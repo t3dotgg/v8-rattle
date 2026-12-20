@@ -43,6 +43,7 @@ use crate::test_::unittests::interpreter::bytecode_expectations_parser::{
     BytecodeExpectationsHeaderOptions, BytecodeExpectationsParser, CollectGoldenFiles,
 };
 use crate::test_::unittests::interpreter::bytecode_expectations_printer::BytecodeExpectationsPrinter;
+use rt::offset_of;
 
 pub static kGoldenFilesPath: rt::Global<*const i8> =
     rt::Global::new(c"test/unittests/interpreter/bytecode_expectations/".as_ptr());
@@ -401,7 +402,7 @@ pub unsafe fn ReadRawJSSnippet(ret: *mut basic_string<i8>, stream: *mut istream)
     rt::check!(
         !ios::op_lnot(rt::virtual_base_const::<ostream, ios>(
             ostream::op_shl_streambuf_ptr(
-                (body_buffer as *mut u8).add(16) as *mut ostream,
+                (body_buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 ios::rdbuf(rt::virtual_base::<istream, ios>(stream, -3))
             ),
             -3
@@ -510,7 +511,12 @@ pub unsafe fn WriteExpectationsToString(
     rt::local!(output_string, stringstream);
     stringstream::ctor(output_string);
     let _output_string = rt::guard(output_string);
-    GenerateExpectationsFile((output_string as *mut u8).add(16) as *mut ostream, snippet_list, platform, options);
+    GenerateExpectationsFile(
+        (output_string as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        snippet_list,
+        platform,
+        options,
+    );
     stringstream::str__const(ret, output_string);
 }
 
@@ -606,7 +612,7 @@ pub unsafe fn CheckBaselineExpectations(
                 if start == usize::MAX {
                     start = 0;
                 } else {
-                    start = start.wrapping_add(1);
+                    start += 1;
                 }
                 // If there is no new line, then these two lines will consume the
                 // remaining characters in the string, because npos - start will
@@ -653,7 +659,7 @@ pub unsafe fn CheckBaselineExpectations(
             if *<basic_string<i8>>::__Cr_op_index_usize_7901d(expected, i) as u8 == b'\n' {
                 line = line.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
     check_failed

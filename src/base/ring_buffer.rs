@@ -50,9 +50,9 @@ impl RingBuffer<f64> {
             result = GCTracer_AverageSurvivalRatio_Lambda::call(
                 &raw const callback,
                 result,
-                *(&raw const (*this).elements_ as *const f64).offset((i as i32).wrapping_sub(1) as isize),
+                *(&raw const (*this).elements_ as *const f64).offset((i as i32 - 1) as isize),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if !(*this).is_full_ {
             return result;
@@ -62,9 +62,9 @@ impl RingBuffer<f64> {
             result = GCTracer_AverageSurvivalRatio_Lambda::call(
                 &raw const callback,
                 result,
-                *(&raw const (*this).elements_ as *const f64).offset((i as i32).wrapping_sub(1) as isize),
+                *(&raw const (*this).elements_ as *const f64).offset((i as i32 - 1) as isize),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         result
     }
@@ -106,9 +106,9 @@ impl RingBuffer<BytesAndDuration> {
             result = AverageSpeed_Lambda::call(
                 &raw const callback,
                 &raw const result,
-                (&raw const (*this).elements_ as *const BytesAndDuration).offset((i as i32).wrapping_sub(1) as isize),
+                (&raw const (*this).elements_ as *const BytesAndDuration).offset((i as i32 - 1) as isize),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if !(*this).is_full_ {
             return result;
@@ -118,9 +118,9 @@ impl RingBuffer<BytesAndDuration> {
             result = AverageSpeed_Lambda::call(
                 &raw const callback,
                 &raw const result,
-                (&raw const (*this).elements_ as *const BytesAndDuration).offset((i as i32).wrapping_sub(1) as isize),
+                (&raw const (*this).elements_ as *const BytesAndDuration).offset((i as i32 - 1) as isize),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         result
     }

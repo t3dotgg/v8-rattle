@@ -26,7 +26,7 @@ use crate::src::ast::prettyprinter::{
 };
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal};
 use crate::src::base::macros::Use;
-use crate::src::base::small_vector::SmallVector_FrameSummary_3;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
     VectorOf_265, base_VectorOf_T_256_72a91, base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b,
@@ -517,10 +517,10 @@ pub unsafe fn AppendErrorString(
             if Isolate::is_execution_terminating(isolate) {
                 return MaybeDirectHandle::<Object>::new();
             }
-            IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, c"<error>".as_ptr() as *const [i8; 8]);
+            IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, rt::literal(b"<error>\0"));
         } else {
             // Formatted thrown exception successfully, append it.
-            IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, c"<error: ".as_ptr() as *const [i8; 9]);
+            IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, rt::literal(b"<error: \0"));
             IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, err_str.ToHandleChecked());
             IncrementalStringBuilder::AppendCharacter(builder, b'>');
         }
@@ -682,7 +682,7 @@ impl ErrorUtils {
             raw_data_for_call_site_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         )) / CallSiteInfo::kCount;
         for i in 0..elems_len {
-            IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, c"\n    at ".as_ptr() as *const [i8; 9]);
+            IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, rt::literal(b"\n    at \0"));
             let frame = CallSiteInfo::ConstructFromRawData(isolate, raw_data_for_call_site_infos, i as i32);
             // TODO(marja): Avoid CallSiteInfo creation since we serialize it right
             // away.
@@ -706,24 +706,15 @@ impl ErrorUtils {
                 if exception_string.is_null() {
                     // Formatting the thrown exception threw again, give up.
 
-                    IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(
-                        builder,
-                        c"<error>".as_ptr() as *const [i8; 8],
-                    );
+                    IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, rt::literal(b"<error>\0"));
                 } else {
                     // Formatted thrown exception successfully, append it.
-                    IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(
-                        builder,
-                        c"<error: ".as_ptr() as *const [i8; 9],
-                    );
+                    IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, rt::literal(b"<error: \0"));
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(
                         builder,
                         exception_string.ToHandleChecked(),
                     );
-                    IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(
-                        builder,
-                        c"<error>".as_ptr() as *const [i8; 8],
-                    );
+                    IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, rt::literal(b"<error>\0"));
                 }
             }
         }
@@ -1641,7 +1632,7 @@ impl ErrorUtils {
             builder,
             DirectHandle::<String_>::internal_new_T_674_f08ef(name),
         );
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c": ".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b": \0"));
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
             builder,
             DirectHandle::<String_>::internal_new_T_674_f08ef(msg),
@@ -1814,7 +1805,8 @@ pub unsafe fn ComputeLocation(isolate: *mut Isolate, target: *mut MessageLocatio
         if FrameSummaries::size(summaries) == 0 {
             return false;
         }
-        let summary = FrameSummary::AsJavaScript(SmallVector_FrameSummary_3::back(&raw mut (*summaries).frames));
+        let summary =
+            FrameSummary::AsJavaScript(<base_SmallVector_fb147<FrameSummary, 3>>::back(&raw mut (*summaries).frames));
         let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
             JSFunction::shared(
                 FrameSummary_JavaScriptFrameSummary::function(summary).internal_op_arrow_const_e867b().op_arrow(),
@@ -1876,20 +1868,20 @@ pub unsafe fn BuildDefaultCallSite(isolate: *mut Isolate, object: DirectHandle<O
         DirectHandle::<String_>::internal_new_T_674_f08ef(Object::TypeOf(isolate, object)),
     );
     if IsString(object.internal_op_deref_const_1a7e3()) {
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c" \"".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b" \"\0"));
         let string =
             internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(object, SourceLocation::CurrentIfDebug());
         // This threshold must be sufficiently far below String::kMaxLength that
         // the {builder}'s result can never exceed that limit.
         let kMaxPrintedStringLength: i32 = 100;
         IncrementalStringBuilder::AppendStringCapped(builder, string, kMaxPrintedStringLength as u32);
-        IncrementalStringBuilder::AppendCStringLiteral::<2, 2>(builder, c"\"".as_ptr() as *const [i8; 2]);
+        IncrementalStringBuilder::AppendCStringLiteral::<2, 2>(builder, rt::literal(b"\"\0"));
     } else if IsNull(object.internal_op_deref_const_1a7e3()) {
-        IncrementalStringBuilder::AppendCStringLiteral::<6, 6>(builder, c" null".as_ptr() as *const [i8; 6]);
+        IncrementalStringBuilder::AppendCStringLiteral::<6, 6>(builder, rt::literal(b" null\0"));
     } else if IsTrue(object.internal_op_deref_const_1a7e3()) {
-        IncrementalStringBuilder::AppendCStringLiteral::<6, 6>(builder, c" true".as_ptr() as *const [i8; 6]);
+        IncrementalStringBuilder::AppendCStringLiteral::<6, 6>(builder, rt::literal(b" true\0"));
     } else if IsFalse(object.internal_op_deref_const_1a7e3()) {
-        IncrementalStringBuilder::AppendCStringLiteral::<7, 7>(builder, c" false".as_ptr() as *const [i8; 7]);
+        IncrementalStringBuilder::AppendCStringLiteral::<7, 7>(builder, rt::literal(b" false\0"));
     } else if IsNumber(object.internal_op_deref_const_1a7e3()) {
         IncrementalStringBuilder::AppendCharacter(builder, b' ');
         IncrementalStringBuilder::AppendString_DirectHandle_String_(

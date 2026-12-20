@@ -258,7 +258,7 @@ pub struct _FillHelper_char_traits_i8 {
 
 impl _FillHelper_char_traits_i8 {
     #[inline(always)]
-    pub unsafe fn __fill_val_(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn __fill_val_(&self) -> *mut i32 { &raw const self.__fill_val__bytes as *mut i32 }
 }
 
 impl _FillHelper_char_traits_i8 {

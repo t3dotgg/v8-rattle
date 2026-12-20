@@ -41,6 +41,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -399,19 +400,18 @@ impl HeapGrowingTest_ConservativeGCInvoked_Test {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_1, internal_MockSpec_fn_a2b42);
-            MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
-                PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
-                    t_2.p(),
-                    {
-                        Field_GCConfig_01c3(t_3.p(), 4, embedder_stack_state::kMayContainHeapPointers);
-                        t_3.live()
-                    },
-                );
-                t_2.live()
-            });
             internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
                 internal_MockSpec_fn_a2b42::call(
-                    t_1.live(),
+                    {
+                        MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
+                            PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(t_2.p(), {
+                        Field_GCConfig_01c3(t_3.p(), offset_of!(GCConfig, stack_state) as isize, embedder_stack_state::kMayContainHeapPointers);
+                        t_3.live()
+                    });
+                            t_2.live()
+                        });
+                        t_1.live()
+                    },
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -547,19 +547,18 @@ impl HeapGrowingTest_InitialHeapSize_Test {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_1, internal_MockSpec_fn_a2b42);
-            MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
-                PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
-                    t_2.p(),
-                    {
-                        Field_GCConfig_01c3(t_3.p(), 4, embedder_stack_state::kMayContainHeapPointers);
-                        t_3.live()
-                    },
-                );
-                t_2.live()
-            });
             internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
                 internal_MockSpec_fn_a2b42::call(
-                    t_1.live(),
+                    {
+                        MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
+                            PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(t_2.p(), {
+                        Field_GCConfig_01c3(t_3.p(), offset_of!(GCConfig, stack_state) as isize, embedder_stack_state::kMayContainHeapPointers);
+                        t_3.live()
+                    });
+                            t_2.live()
+                        });
+                        t_1.live()
+                    },
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -1097,20 +1096,19 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_1, internal_MockSpec_fn_a2b42);
-            MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
-                PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
-                    t_2.p(),
-                    {
-                        Field_GCConfig_01c3(t_3.p(), 4, embedder_stack_state::kMayContainHeapPointers);
-                        t_3.live()
-                    },
-                );
-                t_2.live()
-            });
             internal_TypedExpectation_fn_a107c::Times(
                 internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
                     internal_MockSpec_fn_a2b42::call(
-                        t_1.live(),
+                        {
+                            MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
+                                PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(t_2.p(), {
+                        Field_GCConfig_01c3(t_3.p(), offset_of!(GCConfig, stack_state) as isize, embedder_stack_state::kMayContainHeapPointers);
+                        t_3.live()
+                    });
+                                t_2.live()
+                            });
+                            t_1.live()
+                        },
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
                     ),
@@ -1268,20 +1266,19 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_1, internal_MockSpec_fn_a2b42);
-            MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
-                PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
-                    t_2.p(),
-                    {
-                        Field_GCConfig_01c3(t_3.p(), 4, embedder_stack_state::kMayContainHeapPointers);
-                        t_3.live()
-                    },
-                );
-                t_2.live()
-            });
             internal_TypedExpectation_fn_a107c::Times(
                 internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
                     internal_MockSpec_fn_a2b42::call(
-                        t_1.live(),
+                        {
+                            MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
+                                PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(t_2.p(), {
+                        Field_GCConfig_01c3(t_3.p(), offset_of!(GCConfig, stack_state) as isize, embedder_stack_state::kMayContainHeapPointers);
+                        t_3.live()
+                    });
+                                t_2.live()
+                            });
+                            t_1.live()
+                        },
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
                     ),
@@ -1324,19 +1321,18 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
             rt::temp!(t_10, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
             rt::temp!(t_9, Matcher<GCConfig>);
             rt::temp!(t_8, internal_MockSpec_fn_a2b42);
-            MockGarbageCollector::gmock_CollectGarbage(t_8.p(), gc, {
-                PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
-                    t_9.p(),
-                    {
-                        Field_GCConfig_01c3(t_10.p(), 4, embedder_stack_state::kMayContainHeapPointers);
-                        t_10.live()
-                    },
-                );
-                t_9.live()
-            });
             internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
                 internal_MockSpec_fn_a2b42::call(
-                    t_8.live(),
+                    {
+                        MockGarbageCollector::gmock_CollectGarbage(t_8.p(), gc, {
+                            PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(t_9.p(), {
+                        Field_GCConfig_01c3(t_10.p(), offset_of!(GCConfig, stack_state) as isize, embedder_stack_state::kMayContainHeapPointers);
+                        t_10.live()
+                    });
+                            t_9.live()
+                        });
+                        t_8.live()
+                    },
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
                 ),

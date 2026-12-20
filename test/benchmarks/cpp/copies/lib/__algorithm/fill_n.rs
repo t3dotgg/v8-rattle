@@ -24,7 +24,7 @@ pub unsafe fn __fill_n_7417(
             back_insert_iterator::<vector_ElementOfImplCorpusType>::op_deref(&raw mut __first),
             *__value,
         );
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }

@@ -12,7 +12,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_DebugScriptScope};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_1640};
+use crate::lib::__utility::pair::pair_1640;
 use crate::lib::__vector::vector::{vector_1435, vector_ContextChainElement};
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::base::iterator::base_Reversed_T_104_3096f;
@@ -664,8 +664,8 @@ impl DebugEvaluate_ContextBuilder {
                 while !__Cr_op_eq_T_T_bc68b::<pair_1640>(begin_2, end_2) {
                     'next: {
                         let parts = begin_2.op_deref() as *const pair_1640;
-                        let key = __Cr_get_T_604_b0417::<Handle<String_>, Handle<Object>>(parts);
-                        let original_value = __Cr_get_T_604_94f2d::<Handle<String_>, Handle<Object>>(parts);
+                        let key = &raw const (*parts).first;
+                        let original_value = &raw const (*parts).second;
                         rt::local!(it, LookupIterator);
                         {
                             rt::local!(t_1, PropertyKey);

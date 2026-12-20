@@ -288,14 +288,14 @@ impl Utf8 {
         let N: usize = 16;
         // Don't bother with simd if the string isn't long enough. We're using 2
         // registers, so don't enter the loop unless we can iterate 2 times through.
-        if length < 4usize.wrapping_mul(N) {
+        if length < 4 * N {
             return 0;
         }
         // We're checking ascii by checking the sign bit so make the strings signed.
         let src_s = src as *const i8;
         let dst_s = dest;
         let mut i: usize = 0;
-        while i <= length.wrapping_sub(2usize.wrapping_mul(N)) {
+        while i <= length - 2 * N {
             let v0 = LoadU::<i8, 16>(d, src_s.add(i));
             let v1 = LoadU::<i8, 16>(d, src_s.add(i).add(N));
             let combined = Or::<i8, 16, u8>(v0, v1);
@@ -306,7 +306,7 @@ impl Utf8 {
             } else {
                 break;
             }
-            i = i.wrapping_add(2usize.wrapping_mul(N));
+            i += 2 * N;
         }
         i
     }
@@ -459,7 +459,7 @@ impl Utf16 {
 
     #[inline]
     pub unsafe fn CombineSurrogatePair(lead: u32, trail: u32) -> i32 {
-        0x10000u32.wrapping_add((lead & 0x3ff) << 10).wrapping_add(trail & 0x3ff) as i32
+        (0x10000 + ((lead & 0x3ff) << 10) + (trail & 0x3ff)) as i32
     }
 
     pub const kMaxNonSurrogateCharCode: u32 = 0xffff;
@@ -473,11 +473,11 @@ impl Utf16 {
 
     #[inline]
     pub unsafe fn LeadSurrogate(char_code: u32) -> u16 {
-        0xd800u32.wrapping_add((char_code.wrapping_sub(0x10000) >> 10) & 0x3ff) as u16
+        (0xd800 + ((char_code.wrapping_sub(0x10000) >> 10) & 0x3ff)) as u16
     }
 
     #[inline]
-    pub unsafe fn TrailSurrogate(char_code: u32) -> u16 { 0xdc00u32.wrapping_add(char_code & 0x3ff) as u16 }
+    pub unsafe fn TrailSurrogate(char_code: u32) -> u16 { (0xdc00 + (char_code & 0x3ff)) as u16 }
 }
 
 #[repr(C)]

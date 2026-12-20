@@ -49,6 +49,7 @@ use crate::src::torque::utils::{
     ReportError_string,
 };
 use crate::third_party::libc__::src::src::string::to_string_usize;
+use rt::offset_of;
 
 pub unsafe fn GetOrCreateNamespace(name: *const basic_string<i8>) -> *mut Namespace {
     let mut existing_namespaces = rt::room!(vector_Namespace_ptr);
@@ -230,9 +231,9 @@ impl DeclarationVisitor {
                 rt::temp!(t_1, MessageBuilder);
                 Error_i8_array_ref_Identifier_ptr_ref_i8_array_ref_80::<25, 28>(
                     t_1.p(),
-                    c"Rest parameters require ".as_ptr() as *const [i8; 25],
+                    rt::literal(b"Rest parameters require \0"),
                     &raw mut (*decl).base.name,
-                    c" to be a JavaScript builtin".as_ptr() as *const [i8; 28],
+                    rt::literal(b" to be a JavaScript builtin\0"),
                 );
                 t_1.live();
             }
@@ -248,8 +249,7 @@ impl DeclarationVisitor {
                         {
                             Error_i8_array_ref_80::<60>(
                                 t_2.p(),
-                                c"Return type of JavaScript-linkage builtins has to be JSAny.".as_ptr()
-                                    as *const [i8; 60],
+                                rt::literal(b"Return type of JavaScript-linkage builtins has to be JSAny.\0"),
                             );
                             t_2.live()
                         },
@@ -280,11 +280,7 @@ impl DeclarationVisitor {
                             rt::temp!(t_4, MessageBuilder);
                             MessageBuilder::Position(
                                 {
-                                    Error_i8_array_ref_80::<75>(
-                                        t_4.p(),
-                                        c"Parameters of JavaScript-linkage builtins have to be a supertype of JSAny."
-                                            .as_ptr() as *const [i8; 75],
-                                    );
+                                    Error_i8_array_ref_80::<75>(t_4.p(), rt::literal(b"Parameters of JavaScript-linkage builtins have to be a supertype of JSAny.\0"));
                                     t_4.live()
                                 },
                                 (**vector_TypeExpression_ptr::op_index(&raw mut (*decl).base.parameters.types, i))
@@ -293,7 +289,7 @@ impl DeclarationVisitor {
                             );
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -305,11 +301,11 @@ impl DeclarationVisitor {
                     rt::temp!(t_5, MessageBuilder);
                     rt::ok!(Error_i8_array_ref_1cbd(
                         t_5.p(),
-                        c"Builtin do not support structs as arguments, but argument ".as_ptr() as *const [i8; 59],
+                        rt::literal(b"Builtin do not support structs as arguments, but argument \0"),
                         __Cr_vector_Identifier_ptr_91199::op_index(&raw mut (*signature).parameter_names, i),
-                        c" has type ".as_ptr() as *const [i8; 11],
+                        rt::literal(b" has type \0"),
                         *vector_const_Type_ptr::op_index_const(Signature::types(signature), i),
-                        c".".as_ptr() as *const [i8; 2]
+                        rt::literal(b".\0")
                     ));
                     t_5.live();
                 }
@@ -318,22 +314,21 @@ impl DeclarationVisitor {
                 if !has_custom_interface_descriptor {
                     {
                         rt::temp!(t_6, MessageBuilder);
-                        rt::ok!(Error_i8_array_ref_1f99(t_6.p(), c"Builtin ".as_ptr() as *const [i8; 9], external_name, c" needs a custom interface descriptor, because it uses type ".as_ptr() as *const [i8; 60], parameter_type, c" for argument ".as_ptr() as *const [i8; 15], __Cr_vector_Identifier_ptr_91199::op_index(&raw mut (*signature).parameter_names, i), c". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.".as_ptr() as *const [i8; 176]));
+                        rt::ok!(Error_i8_array_ref_1f99(t_6.p(), rt::literal(b"Builtin \0"), external_name, rt::literal(b" needs a custom interface descriptor, because it uses type \0"), parameter_type, rt::literal(b" for argument \0"), __Cr_vector_Identifier_ptr_91199::op_index(&raw mut (*signature).parameter_names, i), rt::literal(b". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.\0")));
                         t_6.live();
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Type::StructSupertype((*signature).return_type).__Cr_to_bool_const_b2e93() && javascript {
             {
                 rt::temp!(t_7, MessageBuilder);
                 rt::ok!(Error_i8_array_ref_Type_ref_i8_array_ref_80::<72, 2>(
                     t_7.p(),
-                    c"Builtins with JS linkage cannot return structs, but the return type is ".as_ptr()
-                        as *const [i8; 72],
+                    rt::literal(b"Builtins with JS linkage cannot return structs, but the return type is \0"),
                     (*signature).return_type,
-                    c".".as_ptr() as *const [i8; 2]
+                    rt::literal(b".\0")
                 ));
                 t_7.live();
             }
@@ -341,10 +336,7 @@ impl DeclarationVisitor {
         if (*signature).return_type == rt::ok!(TypeOracle::GetVoidType()) {
             {
                 rt::temp!(t_8, MessageBuilder);
-                Error_i8_array_ref_80::<39>(
-                    t_8.p(),
-                    c"Builtins cannot have return type void.".as_ptr() as *const [i8; 39],
-                );
+                Error_i8_array_ref_80::<39>(t_8.p(), rt::literal(b"Builtins cannot have return type void.\0"));
                 t_8.live();
             }
         }
@@ -424,10 +416,9 @@ impl DeclarationVisitor {
         let _signature = rt::guard(signature);
         if vector_const_Type_ptr::empty(&raw const (*signature).parameter_types.types) {
             {
-                ReportError::<85>(
-                    c"Missing parameters for runtime function, at least the context parameter is required.".as_ptr()
-                        as *const [i8; 85],
-                );
+                ReportError::<85>(rt::literal(
+                    b"Missing parameters for runtime function, at least the context parameter is required.\0",
+                ));
                 return rt::nothing();
             };
         }
@@ -437,7 +428,7 @@ impl DeclarationVisitor {
                 == rt::ok!(TypeOracle::GetNoContextType()))
         {
             {
-                ReportError_i8_array_ref_Type_ref_95::<111>(c"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type ".as_ptr() as *const [i8; 111], *vector_const_Type_ptr::op_index(&raw mut (*signature).parameter_types.types, 0));
+                ReportError_i8_array_ref_Type_ref_95::<111>(rt::literal(b"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type \0"), *vector_const_Type_ptr::op_index(&raw mut (*signature).parameter_types.types, 0));
                 return rt::nothing();
             };
         }
@@ -449,8 +440,7 @@ impl DeclarationVisitor {
         {
             {
                 ReportError_i8_array_ref_Type_ref_95::<72>(
-                    c"runtime functions can only return strong tagged values, but found type ".as_ptr()
-                        as *const [i8; 72],
+                    rt::literal(b"runtime functions can only return strong tagged values, but found type \0"),
                     (*signature).return_type,
                 );
                 return rt::nothing();
@@ -466,8 +456,7 @@ impl DeclarationVisitor {
             ) {
                 {
                     ReportError_i8_array_ref_Type_ref_95::<74>(
-                        c"runtime functions can only take strong tagged parameters, but found type ".as_ptr()
-                            as *const [i8; 74],
+                        rt::literal(b"runtime functions can only take strong tagged parameters, but found type \0"),
                         parameter_type,
                     );
                     return rt::nothing();
@@ -526,7 +515,7 @@ impl DeclarationVisitor {
                         != rt::ok!(TypeOracle::GetContextType())))
         {
             {
-                ReportError_i8_array_ref_Type_ref_95::<116>(c"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type ".as_ptr() as *const [i8; 116], *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0));
+                ReportError_i8_array_ref_Type_ref_95::<116>(rt::literal(b"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type \0"), *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0));
                 return rt::nothing();
             };
         }
@@ -629,90 +618,93 @@ impl DeclarationVisitor {
         rt::local!(signature_with_types, Signature);
         rt::ok!(TypeVisitor::MakeSignature(signature_with_types, decl as *const CallableDeclaration));
         let _signature_with_types = rt::guard(signature_with_types);
-        for generic in rt::values(
-            vector_GenericCallable_ptr::begin(generic_list).__i_,
-            vector_GenericCallable_ptr::end(generic_list).__i_,
-        ) {
-            // This argument inference is just to trigger constraint checking on the
-            // generic arguments.
-            rt::local!(inference, TypeArgumentInference);
-            {
-                rt::temp!(t_1, vector_const_Type_ptr);
-                rt::temp!(t_2, vector_optional_const_Type_ptr);
-                rt::ok!(GenericCallable::InferSpecializationTypes(
-                    inference,
-                    generic,
-                    {
-                        rt::ok!(TypeVisitor::ComputeTypeVector(t_1.p(), &raw const (*decl).generic_parameters));
-                        t_1.live()
-                    },
-                    {
-                        *t_2.p() = vector_optional_const_Type_ptr::new();
-                        t_2.live()
-                    }
-                ));
-            }
-            let _inference = rt::guard(inference);
-            if TypeArgumentInference::HasFailed(inference) {
-                continue;
-            }
-            rt::local!(generic_signature_with_types, Signature);
-            {
-                rt::temp!(t_3, SpecializationKey<GenericCallable>);
-                rt::ok!(Self::MakeSpecializedSignature(generic_signature_with_types, {
-                    let v_4 = t_3.p();
-                    (*v_4).generic = generic;
-                    rt::ok!(TypeVisitor::ComputeTypeVector(
-                        &raw mut (*v_4).specialized_types,
-                        &raw const (*decl).generic_parameters
-                    ));
-                    t_3.live()
-                }));
-            }
-            let _generic_signature_with_types = rt::guard(generic_signature_with_types);
-            if Signature::HasSameTypesAs(
-                signature_with_types,
-                generic_signature_with_types,
-                parameter_mode::kIgnoreImplicit,
+        {
+            for generic in rt::values(
+                vector_GenericCallable_ptr::begin(generic_list).__i_,
+                vector_GenericCallable_ptr::end(generic_list).__i_,
             ) {
-                if !matching_generic.is_null() {
-                    rt::local!(stream, stringstream);
-                    stringstream::ctor(stream);
-                    let _stream = rt::guard(stream);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_GenericCallable_ref(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_GenericCallable_ref(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                (stream as *mut u8).add(16) as *mut ostream,
-                                                c"specialization of ".as_ptr(),
-                                            ),
-                                            (*decl).base.name,
-                                        ),
-                                        c" is ambigous, it matches more than one generic declaration (".as_ptr(),
-                                    ),
-                                    matching_generic,
-                                ),
-                                c" and ".as_ptr(),
-                            ),
-                            generic,
-                        ),
-                        c")".as_ptr(),
-                    );
-                    {
-                        rt::temp!(t_5, basic_string<i8>);
+                // This argument inference is just to trigger constraint checking on the
+                // generic arguments.
+                rt::local!(inference, TypeArgumentInference);
+                {
+                    rt::temp!(t_1, vector_const_Type_ptr);
+                    rt::temp!(t_2, vector_optional_const_Type_ptr);
+                    rt::ok!(GenericCallable::InferSpecializationTypes(
+                        inference,
+                        generic,
                         {
-                            ReportError_string({
-                                stringstream::str__const(t_5.p(), stream);
-                                t_5.live()
-                            });
-                            return rt::nothing();
+                            rt::ok!(TypeVisitor::ComputeTypeVector(t_1.p(), &raw const (*decl).generic_parameters));
+                            t_1.live()
+                        },
+                        {
+                            *t_2.p() = vector_optional_const_Type_ptr::new();
+                            t_2.live()
+                        }
+                    ));
+                }
+                let _inference = rt::guard(inference);
+                if TypeArgumentInference::HasFailed(inference) {
+                    continue;
+                }
+                rt::local!(generic_signature_with_types, Signature);
+                {
+                    rt::temp!(t_3, SpecializationKey<GenericCallable>);
+                    rt::ok!(Self::MakeSpecializedSignature(generic_signature_with_types, {
+                        let v_4 = t_3.p();
+                        (*v_4).generic = generic;
+                        rt::ok!(TypeVisitor::ComputeTypeVector(
+                            &raw mut (*v_4).specialized_types,
+                            &raw const (*decl).generic_parameters
+                        ));
+                        t_3.live()
+                    }));
+                }
+                let _generic_signature_with_types = rt::guard(generic_signature_with_types);
+                if Signature::HasSameTypesAs(
+                    signature_with_types,
+                    generic_signature_with_types,
+                    parameter_mode::kIgnoreImplicit,
+                ) {
+                    if !matching_generic.is_null() {
+                        rt::local!(stream, stringstream);
+                        stringstream::ctor(stream);
+                        let _stream = rt::guard(stream);
+                        op_shl_char_traits_i8_i8_ptr(
+                            op_shl_GenericCallable_ref(
+                                op_shl_char_traits_i8_i8_ptr(
+                                    op_shl_GenericCallable_ref(
+                                        op_shl_char_traits_i8_i8_ptr(
+                                            op_shl(
+                                                op_shl_char_traits_i8_i8_ptr(
+                                                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
+                                                    c"specialization of ".as_ptr(),
+                                                ),
+                                                (*decl).base.name,
+                                            ),
+                                            c" is ambigous, it matches more than one generic declaration (".as_ptr(),
+                                        ),
+                                        matching_generic,
+                                    ),
+                                    c" and ".as_ptr(),
+                                ),
+                                generic,
+                            ),
+                            c")".as_ptr(),
+                        );
+                        {
+                            rt::temp!(t_5, basic_string<i8>);
+                            {
+                                ReportError_string({
+                                    stringstream::str__const(t_5.p(), stream);
+                                    t_5.live()
+                                });
+                                return rt::nothing();
+                            }
                         }
                     }
+                    matching_generic = generic;
                 }
-                matching_generic = generic;
             }
         }
         if matching_generic.is_null() {
@@ -722,7 +714,7 @@ impl DeclarationVisitor {
             if vector_GenericCallable_ptr::empty(generic_list) {
                 op_shl(
                     op_shl_char_traits_i8_i8_ptr(
-                        (stream as *mut u8).add(16) as *mut ostream,
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"no generic defined with the name ".as_ptr(),
                     ),
                     (*decl).base.name,
@@ -741,7 +733,7 @@ impl DeclarationVisitor {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl(
                     op_shl_char_traits_i8_i8_ptr(
-                        (stream as *mut u8).add(16) as *mut ostream,
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"specialization of ".as_ptr(),
                     ),
                     (*decl).base.name,
@@ -749,14 +741,20 @@ impl DeclarationVisitor {
                 c" doesn't match any generic declaration\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"specialization signature:".as_ptr(),
             );
             rt::ok!(op_shl_Signature_ref(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\n  ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  ".as_ptr()
+                ),
                 signature_with_types
             ));
-            op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\ncandidates are:".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\ncandidates are:".as_ptr(),
+            );
             for generic in rt::values(
                 vector_GenericCallable_ptr::begin(generic_list).__i_,
                 vector_GenericCallable_ptr::end(generic_list).__i_,
@@ -765,7 +763,10 @@ impl DeclarationVisitor {
                     rt::temp!(t_8, SpecializationKey<GenericCallable>);
                     rt::temp!(t_7, Signature);
                     rt::ok!(op_shl_Signature_ref(
-                        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\n  ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"\n  ".as_ptr()
+                        ),
                         {
                             rt::ok!(Self::MakeSpecializedSignature(t_7.p(), {
                                 let v_9 = t_8.p();
@@ -831,7 +832,7 @@ impl DeclarationVisitor {
             op_shl_char_traits_i8_i8_ptr(
                 rt::ok!(crate::src::torque::types::op_shl(
                     op_shl_char_traits_i8_i8_ptr(
-                        (stream as *mut u8).add(16) as *mut ostream,
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"extern constants must have constexpr type, but found: \"".as_ptr()
                     ),
                     type_
@@ -892,7 +893,7 @@ impl DeclarationVisitor {
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_i8_char_traits_i8_allocator_i8(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    (stream as *mut u8).add(16) as *mut ostream,
+                                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c"Wrong generic argument count for specialization of \"".as_ptr(),
                                 ),
                                 GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
@@ -975,13 +976,13 @@ impl DeclarationVisitor {
         {
             {
                 ReportError_i8_array_ref_66da(
-                    c"missing specialization of ".as_ptr() as *const [i8; 27],
+                    rt::literal(b"missing specialization of \0"),
                     GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
                         (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                     ),
-                    c" with types <".as_ptr() as *const [i8; 14],
+                    rt::literal(b" with types <\0"),
                     &raw const (*key).specialized_types,
-                    c"> declared at ".as_ptr() as *const [i8; 15],
+                    rt::literal(b"> declared at \0"),
                     &mut Declarable::Position((*key).generic as *const Declarable),
                 );
                 return rt::nothing();
@@ -1059,7 +1060,7 @@ impl DeclarationVisitor {
                                 op_shl_char_traits_i8_i8_ptr(
                                     op_shl_i8_char_traits_i8_allocator_i8(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (stream as *mut u8).add(16) as *mut ostream,
+                                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"number of template parameters (".as_ptr(),
                                         ),
                                         {
@@ -1096,7 +1097,7 @@ impl DeclarationVisitor {
             }
         }
         if GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_GetSpecialization_vector_const_Type_ptr_ref_const_07010((*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>, &raw const (*key).specialized_types).__Cr_to_bool_const_b2e93() {
-            { ReportError_i8_array_ref_7f49(c"cannot redeclare specialization of ".as_ptr() as *const [i8; 36], GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name((*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>), c" with types <".as_ptr() as *const [i8; 14], &raw const (*key).specialized_types, c">".as_ptr() as *const [i8; 2]); return rt::nothing() };
+            { ReportError_i8_array_ref_7f49(rt::literal(b"cannot redeclare specialization of \0"), GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name((*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>), rt::literal(b" with types <\0"), &raw const (*key).specialized_types, rt::literal(b">\0")); return rt::nothing() };
         }
         rt::local!(type_signature, Signature);
         if explicit_specialization.__Cr_to_bool_const_b2e93() {
@@ -1122,23 +1123,34 @@ impl DeclarationVisitor {
         let _readable_name = rt::guard(readable_name);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
-                (readable_name as *mut u8).add(16) as *mut ostream,
+                (readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &raw const (*(*declaration).name).value,
             ),
             c"<".as_ptr(),
         );
         let mut first = true;
-        for t in rt::values(
-            vector_const_Type_ptr::begin_const(&raw const (*key).specialized_types).__i_,
-            vector_const_Type_ptr::end_const(&raw const (*key).specialized_types).__i_,
-        ) {
-            if !first {
-                op_shl_char_traits_i8_i8_ptr((readable_name as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+        {
+            for t in rt::values(
+                vector_const_Type_ptr::begin_const(&raw const (*key).specialized_types).__i_,
+                vector_const_Type_ptr::end_const(&raw const (*key).specialized_types).__i_,
+            ) {
+                if !first {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c", ".as_ptr(),
+                    );
+                }
+                rt::ok!(crate::src::torque::types::op_shl(
+                    (readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    t
+                ));
+                first = false;
             }
-            rt::ok!(crate::src::torque::types::op_shl((readable_name as *mut u8).add(16) as *mut ostream, t));
-            first = false;
         }
-        op_shl_char_traits_i8_i8_ptr((readable_name as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c">".as_ptr(),
+        );
         let callable: *mut Callable = if !MacroDeclaration::DynamicCast(declaration as *mut AstNode).is_null() {
             {
                 rt::temp!(t_4, basic_string<i8>);
@@ -1258,7 +1270,7 @@ impl PredeclarationVisitor {
                 let _position_activator = rt::guard(position_activator);
                 rt::ok!(TypeAlias::Resolve(alias));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

@@ -15,7 +15,7 @@ use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
 use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
-use crate::src::base::small_vector::{SmallVector_Block_ptr_8, SmallVector_OpIndex_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
 use crate::src::compiler::turbofan_graph_visualizer::{
@@ -26,6 +26,7 @@ use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::{OpcodeName, Operation, OperationT, StoreOp, op_shl_OpEffects};
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
 use crate::src::zone::zone::Zone;
+use rt::offset_of;
 
 impl JSONTurboshaftGraphWriter {
     pub unsafe fn ctor(
@@ -151,8 +152,8 @@ impl JSONTurboshaftGraphWriter {
                     {
                         let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_2);
                         let target_id = Graph::Index((*this).turboshaft_graph_, op).id() as i32;
-                        rt::local!(inputs, SmallVector_OpIndex_32);
-                        SmallVector_OpIndex_32::base_ctor_T_T_5ce51::<{ base_kInlineSize_ac348 }>(
+                        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+                        <base_SmallVector_fb147<OpIndex, 32>>::base_ctor_T_T_5ce51::<{ base_kInlineSize_ac348 }>(
                             inputs,
                             __Cr_span_af3c9::<OpIndex, *const OpIndex>::__Cr_new_T_465_dbea9(Operation::inputs(op)),
                             rt::zeroed!(allocator<OpIndex>),
@@ -168,8 +169,10 @@ impl JSONTurboshaftGraphWriter {
                             if StoreOp::index(store).base.valid() {
                                 {
                                     let mut t_2 = rt::room!([OpIndex; 3]);
-                                    rt::temp!(t_1, SmallVector_OpIndex_32);
-                                    SmallVector_OpIndex_32::base_ctor_T_T_d881b::<{ base_kInlineSize_ac348 }>(
+                                    rt::temp!(t_1, base_SmallVector_fb147<OpIndex, 32>);
+                                    <base_SmallVector_fb147<OpIndex, 32>>::base_ctor_T_T_d881b::<
+                                        { base_kInlineSize_ac348 },
+                                    >(
                                         t_1.p(),
                                         initializer_list::<OpIndex> {
                                             __begin_: {
@@ -184,16 +187,16 @@ impl JSONTurboshaftGraphWriter {
                                         },
                                         rt::zeroed!(allocator<OpIndex>),
                                     );
-                                    SmallVector_OpIndex_32::base_op_assign_T_50da1::<{ base_kInlineSize_ac348 }>(
-                                        inputs,
-                                        t_1.live(),
-                                    );
+                                    <base_SmallVector_fb147<OpIndex, 32>>::base_op_assign_T_50da1::<
+                                        { base_kInlineSize_ac348 },
+                                    >(inputs, t_1.live());
                                 }
                             }
                         }
-                        for input in
-                            rt::values(SmallVector_OpIndex_32::begin(inputs), SmallVector_OpIndex_32::end(inputs))
-                        {
+                        for input in rt::values(
+                            <base_SmallVector_fb147<OpIndex, 32>>::begin(inputs),
+                            <base_SmallVector_fb147<OpIndex, 32>>::end(inputs),
+                        ) {
                             if !first {
                                 op_shl_char_traits_i8_i8_ptr((*this).os_, c",\n".as_ptr());
                             }
@@ -249,10 +252,13 @@ impl JSONTurboshaftGraphWriter {
             op_shl_char_traits_i8_i8_ptr((*this).os_, c"\"predecessors\":[".as_ptr());
             let mut first_predecessor = true;
             {
-                rt::local!(range_2, SmallVector_Block_ptr_8);
-                Block::Predecessors(range_2, block);
-                let _range_2 = rt::guard(range_2);
-                for at_2 in rt::each(SmallVector_Block_ptr_8::begin(range_2), SmallVector_Block_ptr_8::end(range_2)) {
+                let mut range_2 = rt::room!(base_SmallVector_fb147<*mut Block, 8>);
+                Block::Predecessors(&raw mut range_2, block);
+                let _range_2 = rt::guard(&raw mut range_2);
+                for at_2 in rt::each(
+                    <base_SmallVector_fb147<*mut Block, 8>>::begin(&raw mut range_2),
+                    <base_SmallVector_fb147<*mut Block, 8>>::end(&raw mut range_2),
+                ) {
                     let pred = *at_2 as *const Block;
                     if !first_predecessor {
                         op_shl_char_traits_i8_i8_ptr((*this).os_, c", ".as_ptr());
@@ -299,7 +305,7 @@ pub unsafe fn PrintTurboshaftCustomDataPerOperation(
             let _sstream = rt::guard(sstream);
             if __Cr_function_fn_6139c::call_ostream_ref(
                 printer,
-                (sstream as *mut u8).add(16) as *mut ostream,
+                (sstream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 graph,
                 index,
             ) {
@@ -362,7 +368,7 @@ pub unsafe fn PrintTurboshaftCustomDataPerBlock(
             let index = Block::index(block);
             if __Cr_function_fn_bda26::call_ostream_ref(
                 printer,
-                (sstream as *mut u8).add(16) as *mut ostream,
+                (sstream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 graph,
                 index,
             ) {

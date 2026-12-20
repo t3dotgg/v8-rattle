@@ -183,6 +183,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestParamInfo, internal_DefaultParamName_T_384_a79d7, internal_ValueArray_8966d,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 impl TurboshaftInstructionSelectorTest {
     pub unsafe fn ctor(this: *mut Self) {
@@ -227,7 +228,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 43>(
                             t_1.live(),
-                            c"=== Graph before instruction selection ===".as_ptr() as *const [i8; 43],
+                            rt::literal(b"=== Graph before instruction selection ===\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     ),
@@ -330,7 +331,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 50>(
                             t_5.live(),
-                            c"=== Code sequence after instruction selection ===".as_ptr() as *const [i8; 50],
+                            rt::literal(b"=== Code sequence after instruction selection ===\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     ),
@@ -793,7 +794,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                         &mut __Cr_make_pair_T_T_525_9be21::<i32, Constant>(vreg, a_11),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mut i: usize = 0;
             while i < Instruction::InputCount(instr) {
@@ -837,7 +838,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                         );
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             __Cr_deque_04573::<*mut Instruction>::__Cr_push_back_T_8d4f9::<64>(
                 &raw mut (*ret).instructions_,
@@ -912,7 +913,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                 &raw mut (*ret).deoptimization_entries_,
                 &mut DeoptimizationEntry::descriptor(InstructionSequence::GetDeoptimizationEntry(sequence, i)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_s);
     }
@@ -2542,19 +2543,29 @@ pub static TurboshaftInstructionSelectorPhiTest_Doubleness_Test_VTABLE: rt::Cons
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorPhiTest_Doubleness_Test,
+            base.base_WithParamInterface_MachineType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MachineType> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTest_Doubleness_Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorPhiTest_Doubleness_Test
-                )
+                TurboshaftInstructionSelectorPhiTest_Doubleness_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_Doubleness_Test,
+                    base.base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorPhiTest_Doubleness_Test)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTest_Doubleness_Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorPhiTest_Doubleness_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorPhiTest_Doubleness_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_Doubleness_Test,
+                    base.base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorPhiTest_Doubleness_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_Doubleness_Test,
+                    base.base_WithParamInterface_MachineType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2757,19 +2768,29 @@ pub static TurboshaftInstructionSelectorPhiTest_Referenceness_Test_VTABLE: rt::C
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorPhiTest_Referenceness_Test,
+            base.base_WithParamInterface_MachineType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MachineType> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTest_Referenceness_Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorPhiTest_Referenceness_Test
-                )
+                TurboshaftInstructionSelectorPhiTest_Referenceness_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_Referenceness_Test,
+                    base.base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorPhiTest_Referenceness_Test)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTest_Referenceness_Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorPhiTest_Referenceness_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorPhiTest_Referenceness_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_Referenceness_Test,
+                    base.base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorPhiTest_Referenceness_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_Referenceness_Test,
+                    base.base_WithParamInterface_MachineType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2972,19 +2993,29 @@ pub static TurboshaftInstructionSelectorPhiTest_SingleInput_Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorPhiTest_SingleInput_Test,
+            base.base_WithParamInterface_MachineType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MachineType> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTest_SingleInput_Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorPhiTest_SingleInput_Test
-                )
+                TurboshaftInstructionSelectorPhiTest_SingleInput_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_SingleInput_Test,
+                    base.base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorPhiTest_SingleInput_Test)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTest_SingleInput_Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorPhiTest_SingleInput_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorPhiTest_SingleInput_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_SingleInput_Test,
+                    base.base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorPhiTest_SingleInput_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorPhiTest_SingleInput_Test,
+                    base.base_WithParamInterface_MachineType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3900,10 +3931,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
         for i in 0..return_count {
             SignatureBuilder_8166::AddReturn_LinkageLocation(
                 &raw mut locations,
-                LinkageLocation::ForCallerFrameSlot(
-                    (-1i32).wrapping_sub(i),
-                    Signature::<MachineType>::GetReturn(msig, i as usize),
-                ),
+                LinkageLocation::ForCallerFrameSlot(-1 - i, Signature::<MachineType>::GetReturn(msig, i as usize)),
             );
         }
         // Just put all parameters on the stack.
@@ -6877,19 +6905,29 @@ pub static TurboshaftInstructionSelectorTestWithParam_MachineType_VTABLE: rt::Co
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorTestWithParam_MachineType,
+            base_WithParamInterface_MachineType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MachineType> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorTestWithParam_MachineType::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorTestWithParam_MachineType
-                )
+                TurboshaftInstructionSelectorTestWithParam_MachineType::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorTestWithParam_MachineType,
+                    base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorTestWithParam_MachineType)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorTestWithParam_MachineType::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorTestWithParam_MachineType
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorTestWithParam_MachineType::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorTestWithParam_MachineType,
+                    base_WithParamInterface_MachineType
+                ))
+                    as *mut TurboshaftInstructionSelectorTestWithParam_MachineType);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorTestWithParam_MachineType,
+                    base_WithParamInterface_MachineType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -6954,19 +6992,29 @@ pub static TurboshaftInstructionSelectorChangeUint32ToUint64Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorChangeUint32ToUint64Test,
+            base_WithParamInterface_BinaryOperation
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<BinaryOperation> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorChangeUint32ToUint64Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorChangeUint32ToUint64Test
-                )
+                TurboshaftInstructionSelectorChangeUint32ToUint64Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorChangeUint32ToUint64Test,
+                    base_WithParamInterface_BinaryOperation
+                ))
+                    as *mut TurboshaftInstructionSelectorChangeUint32ToUint64Test)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorChangeUint32ToUint64Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorChangeUint32ToUint64Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorChangeUint32ToUint64Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorChangeUint32ToUint64Test,
+                    base_WithParamInterface_BinaryOperation
+                ))
+                    as *mut TurboshaftInstructionSelectorChangeUint32ToUint64Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorChangeUint32ToUint64Test,
+                    base_WithParamInterface_BinaryOperation
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -7033,19 +7081,29 @@ pub static TurboshaftInstructionSelectorChangeInt32ToInt64Test_VTABLE: rt::Const
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorChangeInt32ToInt64Test,
+            base_WithParamInterface_LoadWithToInt64Extension
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<LoadWithToInt64Extension> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorChangeInt32ToInt64Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorChangeInt32ToInt64Test
-                )
+                TurboshaftInstructionSelectorChangeInt32ToInt64Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorChangeInt32ToInt64Test,
+                    base_WithParamInterface_LoadWithToInt64Extension
+                ))
+                    as *mut TurboshaftInstructionSelectorChangeInt32ToInt64Test)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorChangeInt32ToInt64Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorChangeInt32ToInt64Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorChangeInt32ToInt64Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorChangeInt32ToInt64Test,
+                    base_WithParamInterface_LoadWithToInt64Extension
+                ))
+                    as *mut TurboshaftInstructionSelectorChangeInt32ToInt64Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorChangeInt32ToInt64Test,
+                    base_WithParamInterface_LoadWithToInt64Extension
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -7113,19 +7171,29 @@ pub static TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_VTABLE: r
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
+            base_WithParamInterface_MachInst2
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MachInst2> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test
-                )
+                TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
+                    base_WithParamInterface_MachInst2
+                ))
+                    as *mut TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
+                    base_WithParamInterface_MachInst2
+                ))
+                    as *mut TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
+                    base_WithParamInterface_MachInst2
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -7187,19 +7255,27 @@ pub static TurboshaftInstructionSelectorMemoryAccessTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(TurboshaftInstructionSelectorMemoryAccessTest, base_WithParamInterface_MemoryAccess)
+            as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MemoryAccess> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorMemoryAccessTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorMemoryAccessTest
-                )
+                TurboshaftInstructionSelectorMemoryAccessTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorMemoryAccessTest,
+                    base_WithParamInterface_MemoryAccess
+                ))
+                    as *mut TurboshaftInstructionSelectorMemoryAccessTest)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorMemoryAccessTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorMemoryAccessTest
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorMemoryAccessTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorMemoryAccessTest,
+                    base_WithParamInterface_MemoryAccess
+                ))
+                    as *mut TurboshaftInstructionSelectorMemoryAccessTest);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorMemoryAccessTest,
+                    base_WithParamInterface_MemoryAccess
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -7236,49 +7312,58 @@ pub static TurboshaftInstructionSelectorAddSub128Test_VTABLE: rt::Const<(
         TurboshaftInstructionSelectorTestWithParam_vtable<AddOrSub128, TurboshaftInstructionSelectorAddSub128Test>,
     >,
     rt::VTable<WithParamInterface_vtable<AddOrSub128>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TurboshaftInstructionSelectorTestWithParam_vtable::<
-            AddOrSub128,
-            TurboshaftInstructionSelectorAddSub128Test,
-        > {
-            destroy: TurboshaftInstructionSelectorAddSub128Test::dtor,
-            delete: |p0| unsafe {
-                TurboshaftInstructionSelectorAddSub128Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: TurboshaftInstructionSelectorTestWithParam_vtable::<
+                AddOrSub128,
+                TurboshaftInstructionSelectorAddSub128Test,
+            > {
+                destroy: TurboshaftInstructionSelectorAddSub128Test::dtor,
+                delete: |p0| unsafe {
+                    TurboshaftInstructionSelectorAddSub128Test::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe {
+                    TurboshaftInstructionSelectorTest::SetUp(p0 as *mut TurboshaftInstructionSelectorTest)
+                },
+                TearDown: |p0| unsafe {
+                    TurboshaftInstructionSelectorTest::TearDown(p0 as *mut TurboshaftInstructionSelectorTest)
+                },
+                TestBody: |p0| rt::pure_virtual(),
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+                _of: std::marker::PhantomData,
             },
-            SetUp: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::SetUp(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            TearDown: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::TearDown(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
         },
-    },
-    rt::VTable {
-        offset_to_top: -296,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<AddOrSub128> {
-            destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorAddSub128Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorAddSub128Test
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(TurboshaftInstructionSelectorAddSub128Test, base_WithParamInterface_AddOrSub128)
+                as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<AddOrSub128> {
+                destroy: |p0| unsafe {
+                    TurboshaftInstructionSelectorAddSub128Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        TurboshaftInstructionSelectorAddSub128Test,
+                        base_WithParamInterface_AddOrSub128
+                    ))
+                        as *mut TurboshaftInstructionSelectorAddSub128Test)
+                },
+                delete: |p0| unsafe {
+                    TurboshaftInstructionSelectorAddSub128Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        TurboshaftInstructionSelectorAddSub128Test,
+                        base_WithParamInterface_AddOrSub128
+                    ))
+                        as *mut TurboshaftInstructionSelectorAddSub128Test);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        TurboshaftInstructionSelectorAddSub128Test,
+                        base_WithParamInterface_AddOrSub128
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                TurboshaftInstructionSelectorAddSub128Test::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorAddSub128Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl TurboshaftInstructionSelectorAddSub128Test {
     #[inline]
@@ -7338,19 +7423,29 @@ pub static TurboshaftInstructionSelectorSIMDArchShuffleTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorSIMDArchShuffleTest,
+            base_WithParamInterface_ArchShuffle
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<ArchShuffle> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDArchShuffleTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorSIMDArchShuffleTest
-                )
+                TurboshaftInstructionSelectorSIMDArchShuffleTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDArchShuffleTest,
+                    base_WithParamInterface_ArchShuffle
+                ))
+                    as *mut TurboshaftInstructionSelectorSIMDArchShuffleTest)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDArchShuffleTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorSIMDArchShuffleTest
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorSIMDArchShuffleTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDArchShuffleTest,
+                    base_WithParamInterface_ArchShuffle
+                ))
+                    as *mut TurboshaftInstructionSelectorSIMDArchShuffleTest);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDArchShuffleTest,
+                    base_WithParamInterface_ArchShuffle
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -7415,19 +7510,29 @@ pub static TurboshaftInstructionSelectorBranchIfOverflowTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorBranchIfOverflowTest,
+            base_WithParamInterface_OverflowBinopOp
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<OverflowBinopOp> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorBranchIfOverflowTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorBranchIfOverflowTest
-                )
+                TurboshaftInstructionSelectorBranchIfOverflowTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorBranchIfOverflowTest,
+                    base_WithParamInterface_OverflowBinopOp
+                ))
+                    as *mut TurboshaftInstructionSelectorBranchIfOverflowTest)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorBranchIfOverflowTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorBranchIfOverflowTest
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorBranchIfOverflowTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorBranchIfOverflowTest,
+                    base_WithParamInterface_OverflowBinopOp
+                ))
+                    as *mut TurboshaftInstructionSelectorBranchIfOverflowTest);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorBranchIfOverflowTest,
+                    base_WithParamInterface_OverflowBinopOp
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -7494,19 +7599,29 @@ pub static TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_VTABLE: rt:
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
+            base_WithParamInterface_ShuffleWithZeroInput
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<ShuffleWithZeroInput> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest
-                )
+                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
+                    base_WithParamInterface_ShuffleWithZeroInput
+                ))
+                    as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
+                    base_WithParamInterface_ShuffleWithZeroInput
+                ))
+                    as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
+                    base_WithParamInterface_ShuffleWithZeroInput
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -7574,19 +7689,29 @@ pub static TurboshaftInstructionSelectorSIMDSwizzleConstantTest_VTABLE: rt::Cons
         },
     },
     rt::VTable {
-        offset_to_top: -296,
+        offset_to_top: -(offset_of!(
+            TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
+            base_WithParamInterface_SwizzleConstants
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SwizzleConstants> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDSwizzleConstantTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorSIMDSwizzleConstantTest
-                )
+                TurboshaftInstructionSelectorSIMDSwizzleConstantTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
+                    base_WithParamInterface_SwizzleConstants
+                ))
+                    as *mut TurboshaftInstructionSelectorSIMDSwizzleConstantTest)
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDSwizzleConstantTest::dtor(
-                    (p0 as *mut u8).sub(296) as *mut TurboshaftInstructionSelectorSIMDSwizzleConstantTest
-                );
-                rt::operator_delete((p0 as *mut u8).sub(296) as *mut rt::c_void);
+                TurboshaftInstructionSelectorSIMDSwizzleConstantTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
+                    base_WithParamInterface_SwizzleConstants
+                ))
+                    as *mut TurboshaftInstructionSelectorSIMDSwizzleConstantTest);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
+                    base_WithParamInterface_SwizzleConstants
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },

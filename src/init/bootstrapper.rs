@@ -27,7 +27,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__memory::unique_ptr::unique_ptr_Extension;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_DirectHandle_JSObject_Builtin};
+use crate::lib::__utility::pair::pair_DirectHandle_JSObject_Builtin;
 use crate::lib::array::{__Cr_array_b7f31, array_DirectHandle_Name_2, array_DirectHandle_Name_3};
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{AdaptArgumentsTag, HeapObjectSizeTag};
@@ -256,7 +256,7 @@ impl SourceCodeCache {
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
                         <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             (*this).cache_.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            i.wrapping_add(1),
+                            i + 1,
                         ),
                         SourceLocation::CurrentIfDebug(),
                     ),
@@ -1351,7 +1351,7 @@ impl Genesis {
         let factory = Isolate::factory((*this).isolate_);
         // --- O b j e c t ---
         let inobject_properties = JSObject::kInitialGlobalObjectUnusedPropertiesCount;
-        let instance_size = JSObject::kHeaderSize.wrapping_add(kTaggedSize.wrapping_mul(inobject_properties));
+        let instance_size = JSObject::kHeaderSize + kTaggedSize * inobject_properties;
         let object_fun = CreateFunction_DirectHandle_String_(
             (*this).isolate_,
             DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -2165,7 +2165,7 @@ pub unsafe fn InitializeJSArrayMaps(
             UPDATE_WRITE_BARRIER,
         );
         current_map = new_map;
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2582,7 +2582,7 @@ pub unsafe fn InstallError(
     // Most Error objects consist of a message, a stack trace, and possibly a
     // cause. Reserve three in-object properties for these.
     let in_object_properties: i32 = 3;
-    let kErrorObjectSize = JSObject::kHeaderSize.wrapping_add(in_object_properties.wrapping_mul(kTaggedSize));
+    let kErrorObjectSize = JSObject::kHeaderSize + in_object_properties * kTaggedSize;
     let error_fun = InstallFunction_DirectHandle_String_(
         isolate,
         global,
@@ -8306,7 +8306,7 @@ impl Genesis {
             global,
             c"Promise".as_ptr(),
             instance_types::JS_PROMISE_TYPE,
-            (size_of::<JSPromise>() + (Promise::kEmbedderFieldCount * kEmbedderDataSlotSize) as usize) as i32,
+            (size_of::<JSPromise>() as i32).wrapping_add(Promise::kEmbedderFieldCount * kEmbedderDataSlotSize),
             0,
             DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
                 FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
@@ -9122,7 +9122,7 @@ impl Genesis {
         let raw_json_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_RAW_JSON_TYPE,
-            (size_of::<JSRawJson>() + kTaggedSize as usize) as i32,
+            (size_of::<JSRawJson>() as i32).wrapping_add(kTaggedSize),
             TERMINAL_FAST_ELEMENTS_KIND,
             1,
             allocation_type::kMap,
@@ -12591,13 +12591,12 @@ impl Genesis {
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
-            iterator_prototype,
-            builtin::IteratorPrototypeMap,
-        );
-        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts);
-        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts);
-        SimpleInstallFunction(Self::isolate(this), *base, c"map".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
+        let pair_DirectHandle_JSObject_Builtin { first: base, second: builtin } =
+            pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+                iterator_prototype,
+                builtin::IteratorPrototypeMap,
+            );
+        SimpleInstallFunction(Self::isolate(this), base, c"map".as_ptr(), builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_FILTER_HELPER_TYPE,
@@ -12621,13 +12620,12 @@ impl Genesis {
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_2 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
-            iterator_prototype,
-            builtin::IteratorPrototypeFilter,
-        );
-        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_2);
-        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_2);
-        SimpleInstallFunction(Self::isolate(this), *base, c"filter".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
+        let pair_DirectHandle_JSObject_Builtin { first: base, second: builtin } =
+            pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+                iterator_prototype,
+                builtin::IteratorPrototypeFilter,
+            );
+        SimpleInstallFunction(Self::isolate(this), base, c"filter".as_ptr(), builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_TAKE_HELPER_TYPE,
@@ -12651,13 +12649,12 @@ impl Genesis {
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_3 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
-            iterator_prototype,
-            builtin::IteratorPrototypeTake,
-        );
-        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_3);
-        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_3);
-        SimpleInstallFunction(Self::isolate(this), *base, c"take".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
+        let pair_DirectHandle_JSObject_Builtin { first: base, second: builtin } =
+            pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+                iterator_prototype,
+                builtin::IteratorPrototypeTake,
+            );
+        SimpleInstallFunction(Self::isolate(this), base, c"take".as_ptr(), builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_DROP_HELPER_TYPE,
@@ -12681,13 +12678,12 @@ impl Genesis {
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_4 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
-            iterator_prototype,
-            builtin::IteratorPrototypeDrop,
-        );
-        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_4);
-        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_4);
-        SimpleInstallFunction(Self::isolate(this), *base, c"drop".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
+        let pair_DirectHandle_JSObject_Builtin { first: base, second: builtin } =
+            pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+                iterator_prototype,
+                builtin::IteratorPrototypeDrop,
+            );
+        SimpleInstallFunction(Self::isolate(this), base, c"drop".as_ptr(), builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
@@ -12711,13 +12707,12 @@ impl Genesis {
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_5 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
-            iterator_prototype,
-            builtin::IteratorPrototypeFlatMap,
-        );
-        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_5);
-        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_5);
-        SimpleInstallFunction(Self::isolate(this), *base, c"flatMap".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
+        let pair_DirectHandle_JSObject_Builtin { first: base, second: builtin } =
+            pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+                iterator_prototype,
+                builtin::IteratorPrototypeFlatMap,
+            );
+        SimpleInstallFunction(Self::isolate(this), base, c"flatMap".as_ptr(), builtin, 1, kAdapt, DONT_ENUM);
         // TODO(nikolaos, 434977727): Once the --js-iterator-sequencing flag is
         // removed, remove the three lines below.
         Context::set_initial_iterator_helper_prototype(
@@ -16583,7 +16578,7 @@ impl Genesis {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !Self::CompileExtension(isolate, extension) {
             // We print out the name of the extension that fail to install.
@@ -16903,7 +16898,7 @@ impl Genesis {
                             as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     )) as usize);
-                let raw_key = HashTable::<NameDictionary, NameDictionaryShape>::KeyAt::<
+                let raw_key = HashTable::<NameDictionary, NameDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
                 >(
@@ -16924,7 +16919,7 @@ impl Genesis {
                 }
                 // Set the property.
                 let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                         { NameDictionary::kEntryValueIndex },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },

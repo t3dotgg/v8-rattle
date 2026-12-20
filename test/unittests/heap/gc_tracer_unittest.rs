@@ -315,7 +315,7 @@ impl GCTracerTest_PerGenerationAllocationThroughput_Test {
         let counter3: usize = 30000;
         SampleAllocation(tracer, TimeTicks::FromMsTicksForTesting(time3 as isize), counter3);
         let expected_throughput2: usize = rt::f64_to_usize(
-            (counter3.wrapping_sub(counter2) / time3.wrapping_sub(time2) as usize) as f64 * (1.0 - exp2(-8.0))
+            ((counter3 - counter2) / (time3 - time2) as usize) as f64 * (1.0 - exp2(-8.0))
                 + exp2(-8.0) * expected_throughput1 as f64,
         );
         {
@@ -352,7 +352,7 @@ impl GCTracerTest_PerGenerationAllocationThroughput_Test {
                 c"expected_throughput2".as_ptr(),
                 c"(counter3 - counter2) / (time3 - time2)".as_ptr(),
                 &raw const expected_throughput2,
-                &(counter3.wrapping_sub(counter2) / time3.wrapping_sub(time2) as usize),
+                &((counter3 - counter2) / (time3 - time2) as usize),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -486,7 +486,7 @@ impl GCTracerTest_PerGenerationAllocationThroughput_Test {
         // rate4 = 1 byte/ms, which is less than expected_throughput2 (~34),
         // so we use decrease_decay = 1000ms.
         // decay_exponent = -1000/1000 = -1.0
-        let rate4 = counter4.wrapping_sub(counter3) as f64 / time4.wrapping_sub(time3) as f64;
+        let rate4 = (counter4 - counter3) as f64 / (time4 - time3) as f64;
         // Decrease allocation throughput now to 1 byte/ms.
         {
             let mut gtest_ar = rt::room!(AssertionResult);

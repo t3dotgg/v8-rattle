@@ -12,7 +12,7 @@ use crate::lib::__tree::{__tree_const_iterator_5da7, __tree_node___value_type_i3
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_i32_i32_less_i32_9142};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
-    __Cr_get_T_1086_a7505, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd,
+    __Cr_get_T_1086_a7505, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7, __Cr_tuple_5a701, __Cr_tuple_5e5fd,
     __Cr_tuple_640ff, __Cr_tuple_ae173, make_tuple_StandardCharacterSet_ref, make_tuple_u16_ref_Label_ptr_ref_1148,
     make_tuple_u16_ref_u16_ref_Label_ptr_ref_1148, make_tuple_u16_ref_u16_ref_u16_ref_Label_ptr_ref_1148,
     make_tuple_u32_ref_Label_ptr_ref_1148, make_tuple_u32_ref_u32_ref_Label_ptr_ref_1148, tuple_i32_i32_4cc9,
@@ -80,6 +80,7 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneVector, internal_ZoneMap_10317};
 use crate::src::zone::zone_list::ZoneList;
+use rt::offset_of;
 
 impl BytecodeWriter {
     // Include the non-inl header before the rest of the headers.
@@ -745,7 +746,7 @@ pub struct regexp_BytecodeWriter_Emit_Lambda_114_b9613<const BYTECODE: u8, Args0
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct regexp_BytecodeWriter_Emit_Lambda_114_95dbb<const BYTECODE: u8, Args0, Args1, T = __tuple_impl_fdf0> {
-    pub arguments_tuple: *mut __Cr_tuple_273e7<Args0, Args1, T>,
+    pub arguments_tuple: *mut __Cr_tuple_5a701<Args0, Args1, T>,
     pub this_: *mut BytecodeWriter,
     pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
@@ -1614,14 +1615,14 @@ impl BytecodeWriter {
             for j in 0..kBitsPerByte {
                 if <PrimitiveArrayBase<ByteArray, u8>>::internal_get_i32_const_ed5bf(
                     table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
-                    i.wrapping_add(j),
+                    i + j,
                 ) != 0
                 {
-                    byte |= 1i32.wrapping_shl(j as u32) as u8;
+                    byte |= (1i32 << j) as u8;
                 }
             }
             Self::Emit_u8(this, byte, offset.wrapping_add(i / kBitsPerByte));
-            i = i.wrapping_add(kBitsPerByte);
+            i += kBitsPerByte;
         }
     }
 
@@ -1630,7 +1631,7 @@ impl BytecodeWriter {
         const { assert!(RegExpMacroAssembler::kTableSize / kBitsPerByte == 16) };
         let cursor = src as *const u32;
         for i in 0..BytecodeWriter_EmitOperand_10_const_u8_ptr_kWordCount {
-            Self::Emit_T::<u32>(this, *cursor.offset(i as isize), offset.wrapping_add(i.wrapping_mul(kInt32Size)));
+            Self::Emit_T::<u32>(this, *cursor.offset(i as isize), offset.wrapping_add(i * kInt32Size));
         }
     }
 }
@@ -3180,13 +3181,21 @@ pub static BytecodeGenerator_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -56,
+        offset_to_top: -(offset_of!(BytecodeGenerator, base_BytecodeWriter) as isize),
         type_info: std::ptr::null(),
         slots: BytecodeWriter_vtable {
-            destroy: |p0| unsafe { BytecodeGenerator::dtor((p0 as *mut u8).sub(56) as *mut BytecodeGenerator) },
+            destroy: |p0| unsafe {
+                BytecodeGenerator::dtor(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeGenerator, base_BytecodeWriter)) as *mut BytecodeGenerator
+                )
+            },
             delete: |p0| unsafe {
-                BytecodeGenerator::dtor((p0 as *mut u8).sub(56) as *mut BytecodeGenerator);
-                rt::operator_delete((p0 as *mut u8).sub(56) as *mut rt::c_void);
+                BytecodeGenerator::dtor(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeGenerator, base_BytecodeWriter)) as *mut BytecodeGenerator
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeGenerator, base_BytecodeWriter)) as *mut rt::c_void
+                );
             },
         },
     },

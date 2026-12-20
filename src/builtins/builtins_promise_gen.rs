@@ -28,14 +28,14 @@ impl PromiseBuiltinsAssembler {
                 offset,
                 CodeAssembler::SmiConstant_Tagged_Smi(&raw mut (*this).base.base_CodeAssembler, Smi::zero()),
             );
-            offset = offset.wrapping_add(kTaggedSize);
+            offset += kTaggedSize;
         }
     }
 
     pub unsafe fn AllocateJSPromise(this: *mut Self, context: TNode<Context>) -> TNode<HeapObject> {
         CodeStubAssembler::Allocate(
             this as *mut CodeStubAssembler,
-            (size_of::<JSPromise>() + (Promise::kEmbedderFieldCount * kEmbedderDataSlotSize) as usize) as i32,
+            (size_of::<JSPromise>() as i32).wrapping_add(Promise::kEmbedderFieldCount * kEmbedderDataSlotSize),
             <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         )
     }

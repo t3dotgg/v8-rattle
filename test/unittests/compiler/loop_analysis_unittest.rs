@@ -288,11 +288,11 @@ impl LoopFinderTester {
             let parent: *mut LoopTree_Loop = if i == 0 {
                 std::ptr::null_mut::<LoopTree_Loop>()
             } else {
-                LoopTree::ContainingLoop(tree, *chain.offset(i.wrapping_sub(1) as isize))
+                LoopTree::ContainingLoop(tree, *chain.offset((i - 1) as isize))
             };
             let _cmp = base_CmpEQImpl_T_T_424_a67a9::<LoopTree_Loop>(parent, LoopTree_Loop::parent(loop_));
             rt::check!(_cmp, V8_Fatal, c"parent == loop->parent()");
-            let mut j = i.wrapping_sub(1);
+            let mut j = i - 1;
             while j >= 0 {
                 // This loop should be nested inside all the outer loops.
                 let outer_header = *chain.offset(j as isize);
@@ -303,7 +303,7 @@ impl LoopFinderTester {
                     V8_Fatal,
                     c"!tree->Contains(loop, outer_header)"
                 );
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
         }
     }
@@ -838,7 +838,10 @@ impl LoopAnalysisTest {
             ),
         );
         let _t = rt::guard(t);
-        let nodes = Zone::AllocateArray::<*mut Node>(LoopFinderTester::zone(t), count.wrapping_mul(4) as usize);
+        let nodes = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+            LoopFinderTester::zone(t),
+            count.wrapping_mul(4) as usize,
+        );
         let k11 = MachineGraph::Int32Constant(&raw mut (*t).jsgraph.base, 11);
         let k12 = MachineGraph::Int32Constant(&raw mut (*t).jsgraph.base, 12);
         let mut last = (*t).start;
@@ -913,7 +916,10 @@ impl LoopAnalysisTest {
             ),
         );
         let _t = rt::guard(t);
-        let nodes = Zone::AllocateArray::<*mut Node>(LoopFinderTester::zone(t), count.wrapping_mul(5) as usize);
+        let nodes = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+            LoopFinderTester::zone(t),
+            count.wrapping_mul(5) as usize,
+        );
         let k11 = MachineGraph::Int32Constant(&raw mut (*t).jsgraph.base, 11);
         let k12 = MachineGraph::Int32Constant(&raw mut (*t).jsgraph.base, 12);
         let mut outer: *mut Node = std::ptr::null_mut::<Node>();
@@ -3081,12 +3087,12 @@ impl LoopAnalysisTest_LaMultipleBackedge1_Test {
             let mut j: i32 = 0;
             while j <= i {
                 *(loop_inputs as *mut *mut Node).offset(j as isize) = (*t).start;
-                j = j.wrapping_add(1);
+                j += 1;
             }
             let loop_ = TFGraph::NewNode_i32(
                 &raw mut (*t).graph,
-                CommonOperatorBuilder::Loop(&raw mut (*t).common, 1i32.wrapping_add(i), &FeedbackSource::new()),
-                1i32.wrapping_add(i),
+                CommonOperatorBuilder::Loop(&raw mut (*t).common, 1 + i, &FeedbackSource::new()),
+                1 + i,
                 loop_inputs as *const *mut Node,
                 false,
             );
@@ -3121,12 +3127,12 @@ impl LoopAnalysisTest_LaMultipleBackedge1_Test {
                 let v_2 = body_count;
                 body_count = v_2.wrapping_add(1);
                 *(body as *mut *mut Node).offset(v_2 as isize) = if_true;
-                if b != i.wrapping_sub(1) {
+                if b != i - 1 {
                     let v_3 = body_count;
                     body_count = v_3.wrapping_add(1);
                     *(body as *mut *mut Node).offset(v_3 as isize) = if_false;
                 }
-                Node::ReplaceInput(loop_, 1i32.wrapping_add(b), if_true);
+                Node::ReplaceInput(loop_, 1 + b, if_true);
             }
             TFGraph::SetEnd(&raw mut (*t).graph, exit);
             let mut h: [*mut Node; 1] = [loop_];

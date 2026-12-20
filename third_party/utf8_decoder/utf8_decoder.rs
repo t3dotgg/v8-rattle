@@ -39,8 +39,7 @@ impl Utf8DfaDecoder {
         //  |   |   |   |   |   |   |   |   |   |  E0
         //  |   |   |   |   |   |   |   |   |   |  |   F0
         let type_ = *(Utf8DfaDecoder_Decode_transitions.p() as *const u8).offset(byte as isize);
-        *state = *(Utf8DfaDecoder_Decode_states.p() as *const u8)
-            .offset((*state as i32).wrapping_add(type_ as i32) as isize);
+        *state = *(Utf8DfaDecoder_Decode_states.p() as *const u8).offset((*state as i32 + type_ as i32) as isize);
         *buffer = (*buffer << 6) | (byte as i32 & 0x7Fi32.wrapping_shr((type_ as i32 >> 1) as u32)) as u32;
     }
 }

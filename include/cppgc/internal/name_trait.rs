@@ -251,6 +251,9 @@ pub struct NameTrait<T> {
 pub type NameTrait_CompactableHolder_10 = NameTrait<CompactableHolder<10, 10>>;
 
 #[cfg(feature = "unittests")]
+pub type NameTrait_CompactableHolder_1 = NameTrait<CompactableHolder<1, 1>>;
+
+#[cfg(feature = "unittests")]
 pub type NameTrait_CompactableHolder_3 = NameTrait<CompactableHolder<3, 3>>;
 
 #[cfg(feature = "unittests")]

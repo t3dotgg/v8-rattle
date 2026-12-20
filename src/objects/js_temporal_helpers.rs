@@ -80,7 +80,7 @@ pub unsafe fn ToIntegerWithoutRounding(isolate: *mut Isolate, argument: DirectHa
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<21>(
                         Isolate::factory(isolate),
-                        c"Number not integral.".as_ptr() as *const [i8; 21],
+                        rt::literal(b"Number not integral.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -385,7 +385,7 @@ impl TimeDurationRecord {
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
-                            c"Invalid duration.".as_ptr() as *const [i8; 18],
+                            rt::literal(b"Invalid duration.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -447,7 +447,7 @@ impl DurationRecord {
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
-                            c"Invalid duration.".as_ptr() as *const [i8; 18],
+                            rt::literal(b"Invalid duration.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -486,7 +486,7 @@ pub unsafe fn ToDurationRecord(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<37>(
                         Isolate::factory(isolate),
-                        c"Duration argument must be an object.".as_ptr() as *const [i8; 37],
+                        rt::literal(b"Duration argument must be an object.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -540,7 +540,7 @@ pub unsafe fn ToDurationRecord(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<61>(
                         Isolate::factory(isolate),
-                        c"Duration argument must contain at least one date/time field.".as_ptr() as *const [i8; 61],
+                        rt::literal(b"Duration argument must contain at least one date/time field.\0"),
                         allocation_type::kYoung,
                     ),
                 )

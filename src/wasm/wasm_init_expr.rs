@@ -63,23 +63,23 @@ pub struct WasmInitExpr_Immediate {
 
 impl WasmInitExpr_Immediate {
     #[inline(always)]
-    pub unsafe fn i32_const(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn i32_const(&self) -> *mut i32 { &raw const self.s128_const as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn i64_const(&self) -> *mut isize { &raw const *self as *mut isize }
+    pub unsafe fn i64_const(&self) -> *mut isize { &raw const self.s128_const as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn f32_const(&self) -> *mut f32 { &raw const *self as *mut f32 }
+    pub unsafe fn f32_const(&self) -> *mut f32 { &raw const self.s128_const as *mut f32 }
 
     #[inline(always)]
-    pub unsafe fn f64_const(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn f64_const(&self) -> *mut f64 { &raw const self.s128_const as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn index(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn index(&self) -> *mut u32 { &raw const self.s128_const as *mut u32 }
 
     /// Read with {heap_type()}.
     #[inline(always)]
-    pub unsafe fn heap_type_(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn heap_type_(&self) -> *mut u32 { &raw const self.s128_const as *mut u32 }
 }
 
 impl WasmInitExpr {
@@ -279,7 +279,7 @@ impl WasmInitExpr {
             kF64 => return Self::new_f64(0.0),
             kRefNull => return Self::RefNullConst(type_.heap_type()),
             kS128 => {
-                let mut value: [u8; kSimd128Size as usize] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+                let mut value: [u8; kSimd128Size as usize] = [0; kSimd128Size as usize];
                 return {
                     rt::local!(v_1, Self);
                     Self::ctor(v_1, &raw mut value as *mut u8);
@@ -318,7 +318,7 @@ impl WasmInitExpr {
             kind_: kind,
             operands_: Zone::internal_New_T_102_41a51::<ZoneVector<Self>>(
                 zone,
-                ZoneVector::<Self>::new_T_Zone_ptr(operands, zone),
+                ZoneVector::<Self>::new_T(operands, zone),
             ),
         }
     }

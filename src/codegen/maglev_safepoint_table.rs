@@ -63,7 +63,7 @@ impl MaglevSafepointTable {
     pub unsafe fn ctor(this: *mut Self, instruction_start: usize, safepoint_table_address: usize) {
         (*this).instruction_start_ = instruction_start;
         (*this).safepoint_table_address_ = safepoint_table_address;
-        (*this).stack_slots_ = *Memory::<u32>(safepoint_table_address.wrapping_add(Self::kStackSlotsOffset as usize));
+        (*this).stack_slots_ = *Memory::<u32>(safepoint_table_address + Self::kStackSlotsOffset as usize);
         (*this).length_ = *Memory::<i32>(safepoint_table_address.wrapping_add(Self::kLengthOffset as usize));
         (*this).entry_configuration_ =
             *Memory::<u32>(safepoint_table_address.wrapping_add(Self::kEntryConfigurationOffset as usize));
@@ -83,7 +83,7 @@ impl MaglevSafepointTable {
             if entry.base.trampoline_pc() == pc_offset {
                 return entry.base.pc();
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -200,7 +200,7 @@ impl MaglevSafepointTable {
                 let mut j = bits.wrapping_sub(1);
                 while j >= 0 {
                     ostream::op_shl_u32(os, register_bits.wrapping_shr(j as u32) & 1);
-                    j = j.wrapping_sub(1);
+                    j -= 1;
                 }
             }
             if entry.base.has_deoptimization_index() {
@@ -420,7 +420,7 @@ impl MaglevSafepointTableBuilder_Emit_Lambda_238 {
     pub unsafe fn call(this: *const Self, mut value: i32, mut bytes: i32) {
         while bytes > 0 {
             Assembler::db((*this).assembler, value as u8);
-            bytes = bytes.wrapping_sub(1);
+            bytes -= 1;
             value >>= 8;
         }
     }
@@ -559,18 +559,17 @@ impl MaglevSafepointTable {
     pub const FIELD_LIST_StartOffset: MaglevSafepointTable_Enum = 0 - 1;
     pub const kStackSlotsOffset: MaglevSafepointTable_Enum = 0;
     pub const kStackSlotsOffsetEnd: MaglevSafepointTable_Enum =
-        (Self::kStackSlotsOffset as usize + size_of::<u32>() - 1) as i32;
+        Self::kStackSlotsOffset.wrapping_add(size_of::<u32>() as i32).wrapping_sub(1);
     pub const kLengthOffset: MaglevSafepointTable_Enum = Self::kStackSlotsOffsetEnd + 1;
-    pub const kLengthOffsetEnd: MaglevSafepointTable_Enum =
-        (Self::kLengthOffset as usize + kIntSize as usize - 1) as i32;
+    pub const kLengthOffsetEnd: MaglevSafepointTable_Enum = Self::kLengthOffset.wrapping_add(kIntSize).wrapping_sub(1);
     pub const kEntryConfigurationOffset: MaglevSafepointTable_Enum = Self::kLengthOffsetEnd + 1;
     pub const kEntryConfigurationOffsetEnd: MaglevSafepointTable_Enum =
-        (Self::kEntryConfigurationOffset as usize + kUInt32Size as usize - 1) as i32;
+        Self::kEntryConfigurationOffset.wrapping_add(kUInt32Size).wrapping_sub(1);
     pub const kNumTaggedSlotsOffset: MaglevSafepointTable_Enum = Self::kEntryConfigurationOffsetEnd + 1;
     pub const kNumTaggedSlotsOffsetEnd: MaglevSafepointTable_Enum =
-        (Self::kNumTaggedSlotsOffset as usize + kUInt32Size as usize - 1) as i32;
+        Self::kNumTaggedSlotsOffset.wrapping_add(kUInt32Size).wrapping_sub(1);
     pub const kHeaderSize: MaglevSafepointTable_Enum = Self::kNumTaggedSlotsOffsetEnd + 1;
-    pub const kHeaderSizeEnd: MaglevSafepointTable_Enum = (Self::kHeaderSize as usize + 0 - 1) as i32;
+    pub const kHeaderSizeEnd: MaglevSafepointTable_Enum = Self::kHeaderSize.wrapping_add(0).wrapping_sub(1);
 
     #[inline]
     pub unsafe fn entry_size(this: *const Self) -> i32 {

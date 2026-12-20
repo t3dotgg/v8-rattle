@@ -23,8 +23,7 @@ use crate::lib::tuple::{
 };
 use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::small_vector::{
-    SmallVector_OpIndex_16, SmallVector_OpIndex_4, SmallVector_OpIndex_8, base_kInlineSize_b0ac7,
-    base_kInlineSize_d7631, base_kInlineSize_ff5f3,
+    base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_VectorOf_T_256_5c07f;
@@ -80946,17 +80945,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_8748,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_8748::turboshaft_Map_OpIndex_d2cc5(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_8748_AssembleOutputGraphSimd128Reduce_Lambda::call_OpIndex_fdf4(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -80972,17 +80971,16 @@ impl TailCallOp {
                 mapper,
                 Self::callee(this),
             );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
         OutputGraphAssembler::<GraphVisitor_e067, VariableReducer_2c3b>::turboshaft_Map_Vector_const_OpIndex_67_6eb43::<
             16,
-            64,
             { base_kInlineSize_d7631 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_b633_AssembleOutputGraphDeoptimize_Lambda::call_OpIndex_78c7(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -80994,17 +80992,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_e438,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_e438::turboshaft_Map_OpIndex_68426(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda::call_OpIndex_28c7(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81016,17 +81014,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_9afe,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_9afe::turboshaft_Map_OpIndex_b36bf(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_9afe_AssembleOutputGraphSimd128MoveLane_Lambda::call_OpIndex_1f2c(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81038,17 +81036,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_ba90,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_ba90::turboshaft_Map_OpIndex_4152d(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_ba90_AssembleOutputGraphSimd256Extract128Lane_Lambda::call_OpIndex_426d(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81060,17 +81058,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_1a8e,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_1a8e::turboshaft_Map_OpIndex_57e91(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex_d430(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81082,17 +81080,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_849e,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_849e::turboshaft_Map_OpIndex_bd605(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_571c(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81104,17 +81102,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_f1ab,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_f1ab::turboshaft_Map_OpIndex_6c7ca(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringLocaleCompareIntl_Lambda::call_OpIndex_b924(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81126,17 +81124,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_d438,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_d438::turboshaft_Map_OpIndex_67c75(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_d438_AssembleOutputGraphTryChange_Lambda::call_OpIndex_40d2(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81148,17 +81146,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_34b4,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_34b4::turboshaft_Map_OpIndex_43998(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_34b4_AssembleOutputGraphSimd128LaneMemory_Lambda::call_OpIndex_c34e(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81170,17 +81168,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_84ab,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_84ab::turboshaft_Map_OpIndex_2cab4(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_84ab_AssembleOutputGraphBigIntUnary_Lambda::call_OpIndex_1fe6(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81192,17 +81190,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_84fc,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_84fc::turboshaft_Map_OpIndex_fecbb(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_84fc_AssembleOutputGraphWordUnary_Lambda::call_OpIndex_b031(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81214,17 +81212,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_cf74,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_cf74::turboshaft_Map_OpIndex_c6f1a(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_cf74_AssembleOutputGraphCompareMaps_Lambda::call_OpIndex_8c01(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81236,17 +81234,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_ea42,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_ea42::turboshaft_Map_OpIndex_0d9c1(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_ea42_AssembleOutputGraphSimd256LoadTransform_Lambda::call_OpIndex_c46c(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -81261,14 +81259,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_8748::turboshaft_Map_OpIndex_d2cc5(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_8748_AssembleOutputGraphSimd128Reduce_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_88d27(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_8748_AssembleOutputGraphSimd128Reduce_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_88d27(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81282,14 +81280,13 @@ impl ReturnOp {
                 mapper,
                 Self::pop_count(this).base,
             );
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_e067, VariableReducer_2c3b>::turboshaft_Map_Vector_const_OpIndex_67_6eb43::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
-        >(mapped_return_values, mapper, Self::return_values(this));
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_b633_AssembleOutputGraphDeoptimize_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_86301(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        >(&raw mut mapped_return_values, mapper, Self::return_values(this));
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_b633_AssembleOutputGraphDeoptimize_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_86301(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81300,14 +81297,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_e438::turboshaft_Map_OpIndex_68426(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_5d6e4(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_5d6e4(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81318,14 +81315,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_9afe::turboshaft_Map_OpIndex_b36bf(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_9afe_AssembleOutputGraphSimd128MoveLane_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_d05af(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_9afe_AssembleOutputGraphSimd128MoveLane_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_d05af(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81336,14 +81333,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_ba90::turboshaft_Map_OpIndex_4152d(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_ba90_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_79552(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_ba90_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_79552(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81354,14 +81351,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_1a8e::turboshaft_Map_OpIndex_57e91(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_b3a2e(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_b3a2e(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81372,14 +81369,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_849e::turboshaft_Map_OpIndex_bd605(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_e71e8(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_e71e8(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81390,14 +81387,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_f1ab::turboshaft_Map_OpIndex_6c7ca(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_f1ab_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_ecadb(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_f1ab_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_ecadb(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81408,14 +81405,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_d438::turboshaft_Map_OpIndex_67c75(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_d438_AssembleOutputGraphTryChange_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_3e89c(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_d438_AssembleOutputGraphTryChange_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_3e89c(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81426,14 +81423,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_34b4::turboshaft_Map_OpIndex_43998(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_34b4_AssembleOutputGraphSimd128LaneMemory_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_0aa2c(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_34b4_AssembleOutputGraphSimd128LaneMemory_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_0aa2c(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81444,14 +81441,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_84ab::turboshaft_Map_OpIndex_2cab4(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_84ab_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_fcc28(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_84ab_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_fcc28(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81462,14 +81459,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_84fc::turboshaft_Map_OpIndex_fecbb(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_84fc_AssembleOutputGraphWordUnary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_65134(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_84fc_AssembleOutputGraphWordUnary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_65134(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81480,14 +81477,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_cf74::turboshaft_Map_OpIndex_c6f1a(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_cf74_AssembleOutputGraphCompareMaps_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_73232(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_cf74_AssembleOutputGraphCompareMaps_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_73232(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -81498,14 +81495,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_ea42::turboshaft_Map_OpIndex_0d9c1(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_ea42_AssembleOutputGraphSimd256LoadTransform_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_f563e(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_ea42_AssembleOutputGraphSimd256LoadTransform_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_f563e(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 }
 
@@ -81516,14 +81513,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_8748_AssembleOutputGraphSimd128Reduce_Lambda,
         mapper: *mut OutputGraphAssembler_8748,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_8748_AssembleOutputGraphSimd128Reduce_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_7e811(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_8748_AssembleOutputGraphSimd128Reduce_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_7e811(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81532,16 +81529,17 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_b633_AssembleOutputGraphDeoptimize_Lambda,
         mapper: *mut OutputGraphAssembler<GraphVisitor_e067, VariableReducer_2c3b>,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_e067, VariableReducer_2c3b>::turboshaft_Map_Vector_const_OpIndex_67_6eb43::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
         >(
-            mapped_inputs, mapper, OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>)
+            &raw mut mapped_inputs,
+            mapper,
+            OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_b633_AssembleOutputGraphDeoptimize_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_07aff(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_b633_AssembleOutputGraphDeoptimize_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_07aff(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81550,14 +81548,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda,
         mapper: *mut OutputGraphAssembler_e438,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5bdfb(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5bdfb(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81566,14 +81564,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_9afe_AssembleOutputGraphSimd128MoveLane_Lambda,
         mapper: *mut OutputGraphAssembler_9afe,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_9afe_AssembleOutputGraphSimd128MoveLane_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_324a7(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_9afe_AssembleOutputGraphSimd128MoveLane_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_324a7(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81582,14 +81580,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_ba90_AssembleOutputGraphSimd256Extract128Lane_Lambda,
         mapper: *mut OutputGraphAssembler_ba90,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_ba90_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_00b6c(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_ba90_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_00b6c(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81598,14 +81596,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda,
         mapper: *mut OutputGraphAssembler_1a8e,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_ce5d1(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_ce5d1(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81614,14 +81612,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda,
         mapper: *mut OutputGraphAssembler_849e,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_47a6d(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_47a6d(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81630,14 +81628,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_f1ab_AssembleOutputGraphStringLocaleCompareIntl_Lambda,
         mapper: *mut OutputGraphAssembler_f1ab,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_f1ab_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_422f7(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_f1ab_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_422f7(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81646,14 +81644,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_d438_AssembleOutputGraphTryChange_Lambda,
         mapper: *mut OutputGraphAssembler_d438,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_d438_AssembleOutputGraphTryChange_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_f7cbc(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_d438_AssembleOutputGraphTryChange_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_f7cbc(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81662,14 +81660,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_34b4_AssembleOutputGraphSimd128LaneMemory_Lambda,
         mapper: *mut OutputGraphAssembler_34b4,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_34b4_AssembleOutputGraphSimd128LaneMemory_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_eb349(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_34b4_AssembleOutputGraphSimd128LaneMemory_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_eb349(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81678,14 +81676,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_84ab_AssembleOutputGraphBigIntUnary_Lambda,
         mapper: *mut OutputGraphAssembler_84ab,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_84ab_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_7f0f9(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_84ab_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_7f0f9(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81694,14 +81692,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_84fc_AssembleOutputGraphWordUnary_Lambda,
         mapper: *mut OutputGraphAssembler_84fc,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_84fc_AssembleOutputGraphWordUnary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_e9565(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_84fc_AssembleOutputGraphWordUnary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_e9565(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81710,14 +81708,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_cf74_AssembleOutputGraphCompareMaps_Lambda,
         mapper: *mut OutputGraphAssembler_cf74,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_cf74_AssembleOutputGraphCompareMaps_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_4784d(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_cf74_AssembleOutputGraphCompareMaps_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_4784d(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -81726,14 +81724,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_ea42_AssembleOutputGraphSimd256LoadTransform_Lambda,
         mapper: *mut OutputGraphAssembler_ea42,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_ea42_AssembleOutputGraphSimd256LoadTransform_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_dbe62(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_ea42_AssembleOutputGraphSimd256LoadTransform_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_dbe62(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 }
 
@@ -82402,19 +82400,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_8748::turboshaft_Map_Vector_const_OpIndex_67_14785::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_8748_AssembleOutputGraphSimd128Reduce_Lambda::call_V_LazyFrameState_7c89(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82443,19 +82441,18 @@ impl FastApiCallOp {
                 Self::context(this).base,
             ),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
         OutputGraphAssembler::<GraphVisitor_e067, VariableReducer_2c3b>::turboshaft_Map_Vector_const_OpIndex_67_6eb43::<
             8,
-            32,
             { base_kInlineSize_ff5f3 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_b633_AssembleOutputGraphDeoptimize_Lambda::call_V_LazyFrameState_bfcb(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82476,19 +82473,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_e438::turboshaft_Map_Vector_const_OpIndex_67_59b8b::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda::call_V_LazyFrameState_19a6(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82509,19 +82506,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_9afe::turboshaft_Map_Vector_const_OpIndex_67_45411::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_9afe_AssembleOutputGraphSimd128MoveLane_Lambda::call_V_LazyFrameState_e9ae(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82542,19 +82539,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_ba90::turboshaft_Map_Vector_const_OpIndex_67_03ff3::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_ba90_AssembleOutputGraphSimd256Extract128Lane_Lambda::call_V_LazyFrameState_e7df(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82575,19 +82572,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_1a8e::turboshaft_Map_Vector_const_OpIndex_67_498ff::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda::call_V_LazyFrameState_69c8(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82608,19 +82605,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_849e::turboshaft_Map_Vector_const_OpIndex_67_43229::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda::call_V_LazyFrameState_3b2c(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82641,19 +82638,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_f1ab::turboshaft_Map_Vector_const_OpIndex_67_99f05::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringLocaleCompareIntl_Lambda::call_V_LazyFrameState_f098(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82674,19 +82671,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_d438::turboshaft_Map_Vector_const_OpIndex_67_db531::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_d438_AssembleOutputGraphTryChange_Lambda::call_V_LazyFrameState_808f(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82707,19 +82704,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_34b4::turboshaft_Map_Vector_const_OpIndex_67_d0e49::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_34b4_AssembleOutputGraphSimd128LaneMemory_Lambda::call_V_LazyFrameState_7854(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82740,19 +82737,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_84ab::turboshaft_Map_Vector_const_OpIndex_67_9be0f::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_84ab_AssembleOutputGraphBigIntUnary_Lambda::call_V_LazyFrameState_8ae6(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82773,19 +82770,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_84fc::turboshaft_Map_Vector_const_OpIndex_67_bc349::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_84fc_AssembleOutputGraphWordUnary_Lambda::call_V_LazyFrameState_ae01(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82806,19 +82803,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_cf74::turboshaft_Map_Vector_const_OpIndex_67_a3a15::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_cf74_AssembleOutputGraphCompareMaps_Lambda::call_V_LazyFrameState_b48b(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -82839,19 +82836,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_ea42::turboshaft_Map_Vector_const_OpIndex_67_2bb67::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_ea42_AssembleOutputGraphSimd256LoadTransform_Lambda::call_V_LazyFrameState_546d(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )

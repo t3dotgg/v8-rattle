@@ -9,7 +9,7 @@ use crate::lib::__math::traits::{isfinite_f64, isnan_f64};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::small_vector::SmallVector_i8_128;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
@@ -92,15 +92,15 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
     let _scope = rt::scoped(HandleScope::new(isolate));
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
         let mut time_val = JSDate::CurrentTimeValue(isolate) as f64;
-        rt::local!(buffer, SmallVector_i8_128);
+        rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
         ToDateString(buffer, time_val, Isolate::date_cache(isolate), to_date_string_mode::kLocalDateAndTime);
         let _buffer = rt::guard(buffer);
         let mut result = Handle::<String_>::new();
         if !Factory::NewStringFromUtf8(
             Isolate::factory(isolate),
             basic_string_view::<i8, char_traits_i8>::new_T(
-                SmallVector_i8_128::data(buffer),
-                SmallVector_i8_128::size(buffer),
+                <base_SmallVector_fb147<i8, 128>>::data(buffer),
+                <base_SmallVector_fb147<i8, 128>>::size(buffer),
             ),
             allocation_type::kYoung,
         )
@@ -1668,7 +1668,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToDateString(args: BuiltinArguments, iso
     }
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
-    rt::local!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
     ToDateString(
         buffer,
         JSDate::value(date.internal_op_arrow_const_e867b().op_arrow()),
@@ -1680,8 +1680,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToDateString(args: BuiltinArguments, iso
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
-            SmallVector_i8_128::data(buffer),
-            SmallVector_i8_128::size(buffer),
+            <base_SmallVector_fb147<i8, 128>>::data(buffer),
+            <base_SmallVector_fb147<i8, 128>>::size(buffer),
         ),
         allocation_type::kYoung,
     )
@@ -1743,15 +1743,15 @@ pub unsafe fn Builtin_Impl_DatePrototypeToISOString(args: BuiltinArguments, isol
             false,
         );
     }
-    rt::local!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
     ToDateString(buffer, time_val, Isolate::date_cache(isolate), to_date_string_mode::kISODateAndTime);
     let _buffer = rt::guard(buffer);
     let mut result = Handle::<String_>::new();
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
-            SmallVector_i8_128::data(buffer),
-            SmallVector_i8_128::size(buffer),
+            <base_SmallVector_fb147<i8, 128>>::data(buffer),
+            <base_SmallVector_fb147<i8, 128>>::size(buffer),
         ),
         allocation_type::kYoung,
     )
@@ -1799,7 +1799,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToString(args: BuiltinArguments, isolate
     }
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
-    rt::local!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
     ToDateString(
         buffer,
         JSDate::value(date.internal_op_arrow_const_e867b().op_arrow()),
@@ -1811,8 +1811,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToString(args: BuiltinArguments, isolate
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
-            SmallVector_i8_128::data(buffer),
-            SmallVector_i8_128::size(buffer),
+            <base_SmallVector_fb147<i8, 128>>::data(buffer),
+            <base_SmallVector_fb147<i8, 128>>::size(buffer),
         ),
         allocation_type::kYoung,
     )
@@ -1860,7 +1860,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTimeString(args: BuiltinArguments, iso
     }
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
-    rt::local!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
     ToDateString(
         buffer,
         JSDate::value(date.internal_op_arrow_const_e867b().op_arrow()),
@@ -1872,8 +1872,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTimeString(args: BuiltinArguments, iso
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
-            SmallVector_i8_128::data(buffer),
-            SmallVector_i8_128::size(buffer),
+            <base_SmallVector_fb147<i8, 128>>::data(buffer),
+            <base_SmallVector_fb147<i8, 128>>::size(buffer),
         ),
         allocation_type::kYoung,
     )
@@ -2125,7 +2125,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToUTCString(args: BuiltinArguments, isol
     }
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
-    rt::local!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
     ToDateString(
         buffer,
         JSDate::value(date.internal_op_arrow_const_e867b().op_arrow()),
@@ -2137,8 +2137,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToUTCString(args: BuiltinArguments, isol
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
-            SmallVector_i8_128::data(buffer),
-            SmallVector_i8_128::size(buffer),
+            <base_SmallVector_fb147<i8, 128>>::data(buffer),
+            <base_SmallVector_fb147<i8, 128>>::size(buffer),
         ),
         allocation_type::kYoung,
     )

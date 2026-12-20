@@ -34,11 +34,7 @@ impl Stack {
     /// Currently private as we need to use New/Delete instead.
     /// TODO(426514762): revert this change once its no longer needed.
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).static_stack_ = {
-            let mut v_1: [u8; 1024] = [0; 1024];
-            v_1[0] = 0;
-            v_1
-        };
+        (*this).static_stack_ = [0; Self::kStaticStackSize];
         Stack_ThreadLocal::ctor(&raw mut (*this).thread_local_, this);
     }
 

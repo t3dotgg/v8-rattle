@@ -402,7 +402,7 @@ impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
                     &raw mut gtest_ar,
                     c"static_cast<int>(1 + index)".as_ptr(),
                     c"static_cast<int>(call_descriptor->JSParameterCount())".as_ptr(),
-                    &(1usize.wrapping_add(index) as i32),
+                    &((1 + index) as i32),
                     &(CallDescriptor::JSParameterCount(call_descriptor) as i32),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

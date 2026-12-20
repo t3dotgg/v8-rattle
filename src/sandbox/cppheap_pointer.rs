@@ -7,6 +7,7 @@
 
 use crate::include::v8_internal::{TagRange, kNullCppHeapPointerHandle};
 use crate::include::v8_sandbox::CppHeapPointerTag;
+use crate::src::common::globals::kCppHeapPointerSlotSize;
 use crate::src::objects::slots::CppHeapPointerSlot;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
@@ -102,13 +103,15 @@ impl CppHeapPointerMember {
 /// (see src/sandbox/external-pointer.h), but backed by the CppHeapPointerTable.
 /// The tag is always provided at the call site since cpp_heap_wrappable fields
 /// are shared across multiple embedder tag ranges.
-#[repr(C, align(4))]
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerMember {
-    pub storage_: [i8; size_of::<u32>()],
+    pub storage_: rt::Room<u32>,
 }
 
 impl CppHeapPointerMember {
     #[inline]
     pub unsafe fn storage_address(this: *const Self) -> usize { &raw const (*this).storage_ as *const i8 as usize }
 }
+
+const _: () = assert!(size_of::<CppHeapPointerMember>() == kCppHeapPointerSlotSize as usize);

@@ -131,6 +131,7 @@ use crate::src::wasm::wasm_objects::{
     WasmCustomMap, WasmExportedFunctionData, WasmFuncRef, WasmInternalFunction, WasmModuleObject, WasmStackObject,
 };
 use crate::src::zone::zone::Zone;
+use rt::offset_of;
 
 impl CodeAssembler_CheckedNode<FixedArrayBase, true> {
     #[inline]
@@ -1508,14 +1509,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1528,7 +1535,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1558,14 +1565,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1578,7 +1591,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1602,14 +1615,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1622,7 +1641,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1648,14 +1667,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1668,7 +1693,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1695,14 +1720,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1715,7 +1746,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1745,14 +1776,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1765,7 +1802,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1791,14 +1828,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1811,7 +1854,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1837,14 +1880,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1857,7 +1906,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1883,14 +1932,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1903,7 +1958,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1929,14 +1984,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1949,7 +2010,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -1975,14 +2036,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -1995,7 +2062,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2021,14 +2088,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2041,7 +2114,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2071,14 +2144,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2091,7 +2170,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2121,14 +2200,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2141,7 +2226,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2167,14 +2252,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2187,7 +2278,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2217,14 +2308,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2237,7 +2334,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2263,14 +2360,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2283,7 +2386,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2309,14 +2412,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2329,7 +2438,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2359,14 +2468,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2379,7 +2494,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2405,14 +2520,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2425,7 +2546,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2451,14 +2572,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2471,7 +2598,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2497,14 +2624,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2517,7 +2650,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2543,14 +2676,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2563,7 +2702,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2593,14 +2732,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2613,7 +2758,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2643,14 +2788,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2663,7 +2814,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2689,14 +2840,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2709,7 +2866,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2735,14 +2892,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2755,7 +2918,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2781,14 +2944,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2801,7 +2970,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2827,14 +2996,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2847,7 +3022,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2873,14 +3048,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2893,7 +3074,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2923,14 +3104,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2943,7 +3130,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -2969,14 +3156,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -2989,7 +3182,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3015,14 +3208,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3035,7 +3234,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3065,14 +3264,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3085,7 +3290,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3115,14 +3320,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3135,7 +3346,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3161,14 +3372,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3181,7 +3398,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3208,14 +3425,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3228,7 +3451,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3254,14 +3477,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3274,7 +3503,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3300,14 +3529,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3320,7 +3555,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3350,14 +3585,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3370,7 +3611,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3396,14 +3637,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3416,7 +3663,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3442,14 +3689,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3462,7 +3715,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -3488,14 +3741,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -3508,7 +3767,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(

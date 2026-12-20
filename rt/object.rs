@@ -30,6 +30,12 @@ macro_rules! zeroed {
     };
 }
 
+/// A part of an object with room for a `T` that somebody builds there later. In C++ it is `alignas(T) char storage[sizeof(T)]`, and only casts lead to what is in it.
+// No `MaybeUninit`: Rattle takes none with zeros in it as a constant. Our types have no `Drop`, so nobody looks at what isn't there yet.
+#[repr(transparent)]
+#[derive(Clone, Copy)]
+pub struct Room<T>(T);
+
 /// Where a field starts. Outside of a `const`, Rattle adds up `core::mem::offset_of!` each time that it runs.
 #[macro_export]
 macro_rules! offset_of {

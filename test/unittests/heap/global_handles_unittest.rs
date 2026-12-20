@@ -1096,7 +1096,7 @@ impl GlobalHandlesTest_EternalHandles_Test {
                 rt::check!(_cmp, V8_Fatal, c"i == value->Int32Value(v8_isolate->GetCurrentContext()).FromJust()");
             }
         }
-        let _cmp = CmpEQImpl_i32_usize(2i32.wrapping_mul(kArrayLength), EternalHandles::handles_count(eternal_handles));
+        let _cmp = CmpEQImpl_i32_usize(2 * kArrayLength, EternalHandles::handles_count(eternal_handles));
         rt::check!(_cmp, V8_Fatal, c"2 * kArrayLength == eternal_handles->handles_count()");
         // Create an eternal via the constructor
         {
@@ -1111,10 +1111,7 @@ impl GlobalHandlesTest_EternalHandles_Test {
                 c"object == eternal.Get(v8_isolate)"
             );
         }
-        let _cmp = CmpEQImpl_i32_usize(
-            2i32.wrapping_mul(kArrayLength).wrapping_add(1),
-            EternalHandles::handles_count(eternal_handles),
-        );
+        let _cmp = CmpEQImpl_i32_usize(2 * kArrayLength + 1, EternalHandles::handles_count(eternal_handles));
         rt::check!(_cmp, V8_Fatal, c"2 * kArrayLength + 1 == eternal_handles->handles_count()");
     }
 }
@@ -1228,11 +1225,7 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
             let i = DirectHandle::<crate::src::objects::objects::Object>::internal_new_T_674_84c5b::<String_>(
-                Factory::NewStringFromStaticChars::<5>(
-                    factory,
-                    c"fisk".as_ptr() as *const [i8; 5],
-                    allocation_type::kYoung,
-                ),
+                Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"fisk\0"), allocation_type::kYoung),
             );
             let u = DirectHandle::<crate::src::objects::objects::Object>::internal_new_T_674_84c5b::<
                 internal_Union_e13b5<Smi, HeapNumber>,

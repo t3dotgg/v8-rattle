@@ -17,7 +17,7 @@ use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_Type_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_VectorOf_T_256_de741, base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
@@ -33,8 +33,8 @@ use crate::src::compiler::simplified_operator::{
     ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_18f2, Assembler_GraphVisitor_c1bf, EmitProjectionReducer_511d,
-    GraphEmitter_f757, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_18f2, Assembler_GraphVisitor_c1bf,
+    EmitProjectionReducer_511d, GraphEmitter_f757, ReducerBase,
 };
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, PredecessorIterator};
@@ -14142,15 +14142,18 @@ impl TypeInferenceReducer_7c92 {
 
     #[inline]
     pub unsafe fn turboshaft_GetTupleType_MakeTupleOp_ref_29dfe(this: *mut Self, tuple: *const MakeTupleOp) -> Type {
-        rt::local!(tuple_types, SmallVector_Type_4);
-        SmallVector_Type_4::ctor::<{ base_kInlineSize_b0ac7 }>(tuple_types);
+        rt::local!(tuple_types, base_SmallVector_fb147<Type, 4>);
+        <base_SmallVector_fb147<Type, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(tuple_types);
         let _tuple_types = rt::guard(tuple_types);
         let range_1 = OperationT::<MakeTupleOp>::turboshaft_inputs_const_45803(tuple as *const OperationT<MakeTupleOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
-            SmallVector_Type_4::push_back(tuple_types, Self::turboshaft_GetType_OpIndex_a3e16(this, input));
+            <base_SmallVector_fb147<Type, 4>>::base_push_back_T_935c9(
+                tuple_types,
+                Self::turboshaft_GetType_OpIndex_a3e16(this, input),
+            );
         }
         TupleType::Tuple(
-            base_VectorOf_T_256_5c07f::<Type, 4, 96>(tuple_types),
+            base_VectorOf_T_256_5c07f::<Type, 4>(tuple_types),
             Assembler_GraphVisitor_18f2::graph_zone(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
         )
         .base
@@ -27060,15 +27063,18 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
 
     #[inline]
     pub unsafe fn turboshaft_GetTupleType_MakeTupleOp_ref_7c4c4(this: *mut Self, tuple: *const MakeTupleOp) -> Type {
-        rt::local!(tuple_types, SmallVector_Type_4);
-        SmallVector_Type_4::ctor::<{ base_kInlineSize_b0ac7 }>(tuple_types);
+        rt::local!(tuple_types, base_SmallVector_fb147<Type, 4>);
+        <base_SmallVector_fb147<Type, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(tuple_types);
         let _tuple_types = rt::guard(tuple_types);
         let range_1 = OperationT::<MakeTupleOp>::turboshaft_inputs_const_45803(tuple as *const OperationT<MakeTupleOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
-            SmallVector_Type_4::push_back(tuple_types, Self::turboshaft_GetType_OpIndex_7cf4c(this, input));
+            <base_SmallVector_fb147<Type, 4>>::base_push_back_T_935c9(
+                tuple_types,
+                Self::turboshaft_GetType_OpIndex_7cf4c(this, input),
+            );
         }
         TupleType::Tuple(
-            base_VectorOf_T_256_5c07f::<Type, 4, 96>(tuple_types),
+            base_VectorOf_T_256_5c07f::<Type, 4>(tuple_types),
             Assembler_GraphVisitor_c1bf::graph_zone(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
         )
         .base
@@ -27100,7 +27106,9 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
 
 impl<Next: Copy> TypeInferenceReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     #[inline]
     pub unsafe fn GetInputGraphType(this: *mut Self, ig_index: OpIndex) -> Type {

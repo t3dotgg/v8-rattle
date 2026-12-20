@@ -67,6 +67,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     raw_hash_set_4bd7_iterator, raw_hash_set_9600, raw_hash_set_9600_iterator, raw_hash_set_cc36,
     raw_hash_set_cc36_iterator,
 };
+use rt::offset_of;
 
 pub static kEphemeronEdgeName: rt::Const<basic_string_view<i8, char_traits_i8>> =
     rt::Const::new(basic_string_view::<i8, char_traits_i8> {
@@ -1163,31 +1164,51 @@ pub static GraphBuildingStackVisitor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(GraphBuildingStackVisitor, base_StackVisitor) as isize),
         type_info: std::ptr::null(),
         slots: StackVisitor_vtable {
             destroy: |p0| unsafe {
-                GraphBuildingStackVisitor::dtor((p0 as *mut u8).sub(32) as *mut GraphBuildingStackVisitor)
+                GraphBuildingStackVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_StackVisitor))
+                        as *mut GraphBuildingStackVisitor,
+                )
             },
             delete: |p0| unsafe {
-                GraphBuildingStackVisitor::dtor((p0 as *mut u8).sub(32) as *mut GraphBuildingStackVisitor);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                GraphBuildingStackVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_StackVisitor))
+                        as *mut GraphBuildingStackVisitor,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_StackVisitor)) as *mut rt::c_void
+                );
             },
             VisitPointer: |p0, p1| unsafe {
-                GraphBuildingStackVisitor::VisitPointer((p0 as *mut u8).sub(32) as *mut GraphBuildingStackVisitor, p1)
+                GraphBuildingStackVisitor::VisitPointer(
+                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_StackVisitor))
+                        as *mut GraphBuildingStackVisitor,
+                    p1,
+                )
             },
         },
     },
     rt::VTable {
-        offset_to_top: -40,
+        offset_to_top: -(offset_of!(GraphBuildingStackVisitor, base_Visitor) as isize),
         type_info: std::ptr::null(),
         slots: Visitor_vtable {
             destroy: |p0| unsafe {
-                GraphBuildingStackVisitor::dtor((p0 as *mut u8).sub(40) as *mut GraphBuildingStackVisitor)
+                GraphBuildingStackVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_Visitor))
+                        as *mut GraphBuildingStackVisitor,
+                )
             },
             delete: |p0| unsafe {
-                GraphBuildingStackVisitor::dtor((p0 as *mut u8).sub(40) as *mut GraphBuildingStackVisitor);
-                rt::operator_delete((p0 as *mut u8).sub(40) as *mut rt::c_void);
+                GraphBuildingStackVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_Visitor))
+                        as *mut GraphBuildingStackVisitor,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_Visitor)) as *mut rt::c_void
+                );
             },
             RegisterWeakCallback: |p0, p1, p2| unsafe { Visitor::RegisterWeakCallback(p0, p1, p2) },
             DeferTraceToMutatorThreadIfConcurrent: |p0, p1, p2, p3| unsafe {

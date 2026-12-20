@@ -2539,7 +2539,7 @@ impl JSTypedLowering {
                 control,
             );
             context = effect;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Node::ReplaceInput(node, 0, context);
         Node::ReplaceInput(node, 1, effect);
@@ -2577,7 +2577,7 @@ impl JSTypedLowering {
                 &AccessBuilder::ForContextSlotKnownPointer(Context::PREVIOUS_INDEX as usize),
                 TNode::<HeapObject>::new_T::<Context>(context),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut value = JSGraphAssembler::LoadField_TNode_HeapObject::<Object>(
             gasm,
@@ -2880,7 +2880,7 @@ impl JSTypedLowering {
                 control,
             );
             context = effect;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Node::ReplaceInput(node, 0, context);
         Node::ReplaceInput(node, 1, value);
@@ -2921,7 +2921,7 @@ impl JSTypedLowering {
                 &AccessBuilder::ForContextSlotKnownPointer(Context::PREVIOUS_INDEX as usize),
                 TNode::<HeapObject>::new_T::<Context>(context),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut old_value = JSGraphAssembler::LoadField_TNode_HeapObject::<Object>(
             gasm,
@@ -3633,7 +3633,7 @@ impl JSTypedLowering {
                 );
             if expected_formal_parameter_count > JSParameterCount(arity) {
                 // Formal parameter count without receiver.
-                let formal_count = expected_formal_parameter_count.wrapping_sub(kJSArgcReceiverSlots);
+                let formal_count = expected_formal_parameter_count - kJSArgcReceiverSlots;
                 Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
                 // Underapplication. Massage the arguments to match the expected number of
                 // arguments.

@@ -41,12 +41,12 @@ impl PageAllocatorInitializer {
             Self { page_allocator_: ((**(this_1 as *const *const Platform_vtable)).GetPageAllocator)(this_1) };
         if this.page_allocator_.is_null() {
             if PageAllocatorInitializer_new_default_page_allocator_guard.begin() {
-                LeakyObject::<crate::src::base::page_allocator::PageAllocator, 24>::base_ctor_233_39f90(
+                LeakyObject::<crate::src::base::page_allocator::PageAllocator>::base_ctor_233_39f90(
                     PageAllocatorInitializer_new_default_page_allocator.p(),
                 );
                 PageAllocatorInitializer_new_default_page_allocator_guard.end();
             }
-            this.page_allocator_ = LeakyObject::<crate::src::base::page_allocator::PageAllocator, 24>::base_get_79fc9(
+            this.page_allocator_ = LeakyObject::<crate::src::base::page_allocator::PageAllocator>::base_get_79fc9(
                 PageAllocatorInitializer_new_default_page_allocator.p(),
             ) as *mut PageAllocator;
         }
@@ -55,7 +55,7 @@ impl PageAllocatorInitializer {
 }
 
 pub static PageAllocatorInitializer_new_default_page_allocator: rt::Global<
-    LeakyObject<crate::src::base::page_allocator::PageAllocator, 24>,
+    LeakyObject<crate::src::base::page_allocator::PageAllocator>,
 > = rt::Global::zeroed();
 
 pub static PageAllocatorInitializer_new_default_page_allocator_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -70,17 +70,16 @@ impl PageAllocatorInitializer {
     }
 }
 
-pub static GetPageAllocatorInitializer_object: rt::Global<LeakyObject<PageAllocatorInitializer, 8>> =
-    rt::Global::zeroed();
+pub static GetPageAllocatorInitializer_object: rt::Global<LeakyObject<PageAllocatorInitializer>> = rt::Global::zeroed();
 
 pub static GetPageAllocatorInitializer_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetPageAllocatorInitializer() -> *mut PageAllocatorInitializer {
     if GetPageAllocatorInitializer_object_guard.begin() {
-        LeakyObject::<PageAllocatorInitializer, 8>::base_ctor_233_d5ee4(GetPageAllocatorInitializer_object.p());
+        LeakyObject::<PageAllocatorInitializer>::base_ctor_233_d5ee4(GetPageAllocatorInitializer_object.p());
         GetPageAllocatorInitializer_object_guard.end();
     }
-    LeakyObject::<PageAllocatorInitializer, 8>::base_get_79fc9(GetPageAllocatorInitializer_object.p())
+    LeakyObject::<PageAllocatorInitializer>::base_get_79fc9(GetPageAllocatorInitializer_object.p())
 }
 
 /// We will attempt allocation this many times. After each failure, we call
@@ -91,18 +90,18 @@ pub unsafe fn GetPlatformPageAllocator() -> *mut PageAllocator { (*GetPageAlloca
 
 pub unsafe fn GetPlatformVirtualAddressSpace() -> *mut VirtualAddressSpace {
     if GetPlatformVirtualAddressSpace_vas_guard.begin() {
-        LeakyObject::<crate::src::base::virtual_address_space::VirtualAddressSpace, 48>::base_ctor_233_da077(
+        LeakyObject::<crate::src::base::virtual_address_space::VirtualAddressSpace>::base_ctor_233_da077(
             GetPlatformVirtualAddressSpace_vas.p(),
         );
         GetPlatformVirtualAddressSpace_vas_guard.end();
     }
-    LeakyObject::<crate::src::base::virtual_address_space::VirtualAddressSpace, 48>::base_get_79fc9(
+    LeakyObject::<crate::src::base::virtual_address_space::VirtualAddressSpace>::base_get_79fc9(
         GetPlatformVirtualAddressSpace_vas.p(),
     ) as *mut VirtualAddressSpace
 }
 
 pub static GetPlatformVirtualAddressSpace_vas: rt::Global<
-    LeakyObject<crate::src::base::virtual_address_space::VirtualAddressSpace, 48>,
+    LeakyObject<crate::src::base::virtual_address_space::VirtualAddressSpace>,
 > = rt::Global::zeroed();
 
 pub static GetPlatformVirtualAddressSpace_vas_guard: rt::StaticGuard = rt::StaticGuard::new();

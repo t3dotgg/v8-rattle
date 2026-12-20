@@ -297,10 +297,10 @@ impl HeapAllocatorTest_TryResizeLargeObject_Test {
         );
         let roots = ReadOnlyRoots::new_Isolate_ptr(i_isolate);
         for i in kInitialElements..kResizedElements {
-            rt::check!(HeapAllocator::TryResizeLargeObject(allocator, array.internal_op_deref_const_a21ff().base, <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(i as i32) as usize, <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(i.wrapping_add(1) as i32) as usize), V8_Fatal, c"allocator->TryResizeLargeObject( *array, FixedArray::SizeFor(static_cast<int>(i)), FixedArray::SizeFor(static_cast<int>(i + 1)))");
+            rt::check!(HeapAllocator::TryResizeLargeObject(allocator, array.internal_op_deref_const_a21ff().base, <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(i as i32) as usize, <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c((i + 1) as i32) as usize), V8_Fatal, c"allocator->TryResizeLargeObject( *array, FixedArray::SizeFor(static_cast<int>(i)), FixedArray::SizeFor(static_cast<int>(i + 1)))");
             <TaggedArrayBase<FixedArray, Object>>::internal_set_capacity_u32_00a75(
                 array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i.wrapping_add(1),
+                i + 1,
             );
             MemsetTagged_T::<CompressedObjectSlot>(
                 <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(

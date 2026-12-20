@@ -15,7 +15,7 @@ use crate::src::sandbox::sandbox::Sandbox;
 #[inline(always)]
 pub unsafe fn ReadSandboxedPointerField(field_address: usize, cage_base: PtrComprCageBase) -> usize {
     let sandboxed_pointer = base_ReadUnalignedValue_usize_28_77a81::<usize>(field_address);
-    let offset = sandboxed_pointer.wrapping_shr(kSandboxedPointerShift as u32);
+    let offset = sandboxed_pointer >> kSandboxedPointerShift;
     let pointer = cage_base.address().wrapping_add(offset);
     pointer
 }
@@ -25,6 +25,6 @@ pub unsafe fn WriteSandboxedPointerField(field_address: usize, cage_base: PtrCom
     // The pointer must point into the sandbox.
     rt::check!(Sandbox::Contains(Sandbox::current(), pointer), V8_Fatal, c"Sandbox::current()->Contains(pointer)");
     let offset = pointer.wrapping_sub(cage_base.address());
-    let sandboxed_pointer = offset.wrapping_shl(kSandboxedPointerShift as u32);
+    let sandboxed_pointer = offset << kSandboxedPointerShift;
     base_WriteUnalignedValue_usize_T_53_e5471::<usize>(field_address, sandboxed_pointer);
 }

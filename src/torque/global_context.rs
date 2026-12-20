@@ -35,6 +35,7 @@ use crate::src::torque::source_positions::{
 };
 use crate::src::torque::utils::kBaseNamespaceName;
 use crate::third_party::libc__::src::src::string::to_string_usize;
+use rt::offset_of;
 
 impl GlobalContext {
     pub unsafe fn ctor(this: *mut Self, ast: *mut Ast) {
@@ -91,11 +92,8 @@ impl TargetArchitecture {
     pub unsafe fn ctor(this: *mut Self, force_32bit: bool) {
         (*this).tagged_size_ = if force_32bit { size_of::<i32>() } else { kTaggedSize as usize };
         (*this).raw_ptr_size_ = if force_32bit { size_of::<i32>() } else { kSystemPointerSize as usize };
-        (*this).smi_tag_and_shift_size_ = kSmiTagSize.wrapping_add(if force_32bit {
-            PlatformSmiTagging::kSmiShiftSize as i32
-        } else {
-            kSmiShiftSize
-        });
+        (*this).smi_tag_and_shift_size_ =
+            kSmiTagSize + if force_32bit { PlatformSmiTagging::kSmiShiftSize as i32 } else { kSmiShiftSize };
         (*this).external_ptr_size_ = if force_32bit { size_of::<i32>() } else { kExternalPointerSlotSize as usize };
         (*this).cppheap_ptr_size_ = if force_32bit { size_of::<i32>() } else { kCppHeapPointerSlotSize as usize };
         (*this).trusted_ptr_size_ = if force_32bit { size_of::<i32>() } else { kTrustedPointerSize as usize };
@@ -478,13 +476,19 @@ impl GlobalContext_PerFileStreams {
         (*this).file = SourceId::Invalid();
         stringstream::ctor(&raw mut (*this).csa_headerfile);
 
-        File::ctor(&raw mut (*this).csa_header, (&raw mut (*this).csa_headerfile as *mut u8).add(16) as *mut ostream);
+        File::ctor(
+            &raw mut (*this).csa_header,
+            (&raw mut (*this).csa_headerfile as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        );
 
         (*this).csa_header_rules = vector_KytheInlineMetadata::new();
 
         stringstream::ctor(&raw mut (*this).csa_ccfile);
 
-        File::ctor(&raw mut (*this).csa_cc, (&raw mut (*this).csa_ccfile as *mut u8).add(16) as *mut ostream);
+        File::ctor(
+            &raw mut (*this).csa_cc,
+            (&raw mut (*this).csa_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        );
 
         (*this).csa_cc_rules = vector_KytheInlineMetadata::new();
 
@@ -492,7 +496,8 @@ impl GlobalContext_PerFileStreams {
 
         File::ctor(
             &raw mut (*this).class_definition_cc,
-            (&raw mut (*this).class_definition_ccfile as *mut u8).add(16) as *mut ostream,
+            (&raw mut (*this).class_definition_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                as *mut ostream,
         );
 
         set_SourceId::ctor(&raw mut (*this).required_builtin_includes);

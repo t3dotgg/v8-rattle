@@ -108,7 +108,7 @@ impl LoopFinderImpl {
         (*this).end_ = TFGraph::end(graph);
         (*this).queue_ = ZoneDeque::<*mut Node>::new_Zone_ptr(zone);
         NodeMarker::<bool>::ctor(&raw mut (*this).queued_, graph, 2);
-        (*this).info_ = ZoneVector::<NodeInfo>::new_usize_T_Zone_ptr(
+        (*this).info_ = ZoneVector::<NodeInfo>::internal_new_usize_T_Zone_ptr_9f577(
             TFGraph::NodeCount(graph),
             NodeInfo {
                 node: std::ptr::null_mut::<Node>(),
@@ -118,7 +118,7 @@ impl LoopFinderImpl {
             zone,
         );
         (*this).loops_ = ZoneVector::<TempLoopInfo>::new(zone);
-        (*this).loop_num_ = ZoneVector::<i32>::new_usize_T_Zone_ptr(TFGraph::NodeCount(graph), -1, zone);
+        (*this).loop_num_ = ZoneVector::<i32>::internal_new_usize_T_Zone_ptr_9f577(TFGraph::NodeCount(graph), -1, zone);
         (*this).loop_tree_ = loop_tree;
         (*this).loops_found_ = 0;
         (*this).width_ = 0;
@@ -147,10 +147,8 @@ impl LoopFinderImpl {
             let mut i: i32 = 1;
             while i <= (*this).loops_found_ {
                 let index = (Node::id((*ni).node) as i32).wrapping_mul((*this).width_).wrapping_add(i >> 5);
-                let marked_forward =
-                    (*(*this).forward_.offset(index as isize) & 1u32.wrapping_shl((i & 0x1F) as u32)) != 0;
-                let marked_backward =
-                    (*(*this).backward_.offset(index as isize) & 1u32.wrapping_shl((i & 0x1F) as u32)) != 0;
+                let marked_forward = (*(*this).forward_.offset(index as isize) & (1 << (i & 0x1F))) != 0;
+                let marked_backward = (*(*this).backward_.offset(index as isize) & (1 << (i & 0x1F))) != 0;
                 if marked_forward && marked_backward {
                     PrintF(c"X".as_ptr(), rt::va!());
                 } else if marked_forward {
@@ -196,15 +194,14 @@ impl LoopFinderImpl {
         let mut change = false;
         let mut i: i32 = 0;
         while i < (*this).width_ {
-            let mask: u32 =
-                if i == loop_filter >> 5 { !1u32.wrapping_shl((loop_filter & 0x1F) as u32) } else { 0xFFFFFFFF };
+            let mask: u32 = if i == loop_filter >> 5 { !(1 << (loop_filter & 0x1F)) } else { 0xFFFFFFFF };
             let prev = *tp.offset(i as isize);
             let next = prev | (*fp.offset(i as isize) & mask);
             *tp.offset(i as isize) = next;
             if !change && prev != next {
                 change = true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         change
     }
@@ -216,7 +213,7 @@ impl LoopFinderImpl {
             .backward_
             .offset(Node::id(to).wrapping_mul((*this).width_ as u32).wrapping_add((loop_num >> 5) as u32) as isize);
         let prev = *tp.add(0);
-        let next = prev | 1u32.wrapping_shl((loop_num & 0x1F) as u32);
+        let next = prev | (1 << (loop_num & 0x1F));
         *tp.add(0) = next;
         next != prev
     }
@@ -228,7 +225,7 @@ impl LoopFinderImpl {
             .forward_
             .offset(Node::id(to).wrapping_mul((*this).width_ as u32).wrapping_add((loop_num >> 5) as u32) as isize);
         let prev = *tp.add(0);
-        let next = prev | 1u32.wrapping_shl((loop_num & 0x1F) as u32);
+        let next = prev | (1 << (loop_num & 0x1F));
         *tp.add(0) = next;
         next != prev
     }
@@ -252,7 +249,7 @@ impl LoopFinderImpl {
             if !change && prev != next {
                 change = true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         change
     }
@@ -262,7 +259,7 @@ impl LoopFinderImpl {
         let offset = (Node::id(node) as i32).wrapping_mul((*this).width_).wrapping_add(loop_num >> 5);
         (*(*this).backward_.offset(offset as isize)
             & *(*this).forward_.offset(offset as isize)
-            & 1u32.wrapping_shl((loop_num & 0x1F) as u32))
+            & (1 << (loop_num & 0x1F)))
             != 0
     }
 
@@ -319,7 +316,7 @@ impl LoopFinderImpl {
                         Self::Queue(this, input);
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -400,7 +397,8 @@ impl LoopFinderImpl {
     pub unsafe fn ResizeBackwardMarks(this: *mut Self) {
         let new_width = (*this).width_.wrapping_add(1);
         let max = Self::num_nodes(this);
-        let new_backward = Zone::AllocateArray::<u32>((*this).zone_, new_width.wrapping_mul(max) as usize);
+        let new_backward =
+            Zone::internal_AllocateArray_usize_115_76b27::<u32>((*this).zone_, new_width.wrapping_mul(max) as usize);
         rt::memset(
             new_backward as *mut rt::c_void,
             0i32,
@@ -414,7 +412,7 @@ impl LoopFinderImpl {
                 let mut j: i32 = 0;
                 while j < (*this).width_ {
                     *np.offset(j as isize) = *op.offset(j as isize);
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
         }
@@ -425,7 +423,10 @@ impl LoopFinderImpl {
     #[inline]
     pub unsafe fn ResizeForwardMarks(this: *mut Self) {
         let max = Self::num_nodes(this);
-        (*this).forward_ = Zone::AllocateArray::<u32>((*this).zone_, (*this).width_.wrapping_mul(max) as usize);
+        (*this).forward_ = Zone::internal_AllocateArray_usize_115_76b27::<u32>(
+            (*this).zone_,
+            (*this).width_.wrapping_mul(max) as usize,
+        );
         rt::memset(
             (*this).forward_ as *mut rt::c_void,
             0i32,
@@ -554,7 +555,7 @@ impl LoopFinderImpl {
                 let marks = *(*this).backward_.offset(pos.wrapping_add(i) as isize)
                     & *(*this).forward_.offset(pos.wrapping_add(i) as isize);
                 for j in 0..32i32 {
-                    if (marks & 1u32.wrapping_shl(j as u32)) != 0 {
+                    if (marks & (1 << j)) != 0 {
                         let loop_num = i.wrapping_mul(32).wrapping_add(j);
                         if loop_num == 0 {
                             continue;
@@ -717,7 +718,7 @@ impl LoopFinderImpl {
         let mut i: i32 = 0;
         while i < (*loop_).depth_ {
             PrintF(c"  ".as_ptr(), rt::va!());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         PrintF(c"Loop depth = %d ".as_ptr(), rt::va!((*loop_).depth_));
         let mut i = (*loop_).header_start_;
@@ -729,7 +730,7 @@ impl LoopFinderImpl {
                     i as usize
                 ))),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while i < (*loop_).exits_start_ {
             PrintF(
@@ -739,7 +740,7 @@ impl LoopFinderImpl {
                     i as usize
                 ))),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while i < (*loop_).exits_end_ {
             PrintF(
@@ -749,7 +750,7 @@ impl LoopFinderImpl {
                     i as usize
                 ))),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         PrintF(c"\n".as_ptr(), rt::va!());
         for child in rt::values(
@@ -1208,7 +1209,8 @@ impl LoopTree {
         (*this).zone_ = zone;
         (*this).outer_loops_ = ZoneVector::<*mut LoopTree_Loop>::new(zone);
         (*this).all_loops_ = ZoneVector::<LoopTree_Loop>::new(zone);
-        (*this).node_to_loop_num_ = ZoneVector::<i32>::new_usize_T_Zone_ptr(num_nodes as i32 as usize, -1, zone);
+        (*this).node_to_loop_num_ =
+            ZoneVector::<i32>::internal_new_usize_T_Zone_ptr_9f577(num_nodes as i32 as usize, -1, zone);
         (*this).loop_nodes_ = ZoneVector::<*mut Node>::new(zone);
     }
 }
@@ -1282,7 +1284,7 @@ impl LoopTree {
         }
         let num = *ZoneVector::<i32>::op_index(&raw mut (*this).node_to_loop_num_, Node::id(node) as usize);
         if num > 0 {
-            ZoneVector::<LoopTree_Loop>::op_index(&raw mut (*this).all_loops_, num.wrapping_sub(1) as usize)
+            ZoneVector::<LoopTree_Loop>::op_index(&raw mut (*this).all_loops_, (num - 1) as usize)
         } else {
             std::ptr::null_mut::<LoopTree_Loop>()
         }
@@ -1479,7 +1481,7 @@ impl NodeCopier {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(copy) {
                     Node::ReplaceInput(copy, i, Self::map_u32(this, Node::InputAt(original, i), copy_index));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             __hash_const_iterator_8a8b::op_inc(&raw mut begin_2);
@@ -1521,7 +1523,7 @@ impl NodeCopier {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(copy) {
                     Node::ReplaceInput(copy, i, Self::map_u32(this, Node::InputAt(original, i), copy_index));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }

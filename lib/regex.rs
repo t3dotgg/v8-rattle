@@ -413,17 +413,17 @@ impl regex_traits_i8 {
     pub unsafe fn __regex_traits_value(mut __ch: u8, __radix: i32) -> i32 {
         // '0' <= __ch && __ch <= '7'
         if __is_07(__ch) {
-            return (__ch as i32).wrapping_sub(b'0' as i32);
+            return __ch as i32 - b'0' as i32;
         }
         if __radix != 8 {
             // '8' <= __ch && __ch <= '9'
             if __is_89(__ch) {
-                return (__ch as i32).wrapping_sub(b'0' as i32);
+                return __ch as i32 - b'0' as i32;
             }
             if __radix == 16 {
                 __ch = __to_lower(__ch); // tolower
                 if b'a' <= __ch && __ch <= b'f' {
-                    return (__ch as i32).wrapping_sub(b'a' as i32 - 10);
+                    return __ch as i32 - (b'a' as i32 - 10);
                 }
             }
         }
@@ -2091,34 +2091,34 @@ impl __bracket_expression_i8_regex_traits_i8 {
     #[inline]
     pub unsafe fn __add_char(this: *mut Self, __c: i8) {
         if (*this).__icase_ {
-            vector_i8::__Cr_push_back_T_780bf(
+            vector_i8::__Cr_push_back_T_65ae3(
                 &raw mut (*this).__chars_,
                 regex_traits_i8::translate_nocase(&raw const (*this).__traits_, __c),
             );
         } else if (*this).__collate_ {
-            vector_i8::__Cr_push_back_T_780bf(
+            vector_i8::__Cr_push_back_T_65ae3(
                 &raw mut (*this).__chars_,
                 regex_traits_i8::translate(&raw const (*this).__traits_, __c),
             );
         } else {
-            vector_i8::__Cr_push_back_T_7444b(&raw mut (*this).__chars_, __c);
+            vector_i8::__Cr_push_back_T_6a5d9(&raw mut (*this).__chars_, __c);
         }
     }
 
     #[inline]
     pub unsafe fn __add_neg_char(this: *mut Self, __c: i8) {
         if (*this).__icase_ {
-            vector_i8::__Cr_push_back_T_780bf(
+            vector_i8::__Cr_push_back_T_65ae3(
                 &raw mut (*this).__neg_chars_,
                 regex_traits_i8::translate_nocase(&raw const (*this).__traits_, __c),
             );
         } else if (*this).__collate_ {
-            vector_i8::__Cr_push_back_T_780bf(
+            vector_i8::__Cr_push_back_T_65ae3(
                 &raw mut (*this).__neg_chars_,
                 regex_traits_i8::translate(&raw const (*this).__traits_, __c),
             );
         } else {
-            vector_i8::__Cr_push_back_T_7444b(&raw mut (*this).__neg_chars_, __c);
+            vector_i8::__Cr_push_back_T_6a5d9(&raw mut (*this).__neg_chars_, __c);
         }
     }
 
@@ -2132,7 +2132,7 @@ impl __bracket_expression_i8_regex_traits_i8 {
                         &raw const (*this).__traits_,
                         *<basic_string<i8>>::__Cr_op_index_usize_7901d(__b, i),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 let mut i_2: usize = 0;
                 while i_2 < <basic_string<i8>>::__Cr_size_const_a6eef(__e) {
@@ -2140,7 +2140,7 @@ impl __bracket_expression_i8_regex_traits_i8 {
                         &raw const (*this).__traits_,
                         *<basic_string<i8>>::__Cr_op_index_usize_7901d(__e, i_2),
                     );
-                    i_2 = i_2.wrapping_add(1);
+                    i_2 += 1;
                 }
             } else {
                 let mut i_3: usize = 0;
@@ -2149,7 +2149,7 @@ impl __bracket_expression_i8_regex_traits_i8 {
                         &raw const (*this).__traits_,
                         *<basic_string<i8>>::__Cr_op_index_usize_7901d(__b, i_3),
                     );
-                    i_3 = i_3.wrapping_add(1);
+                    i_3 += 1;
                 }
                 let mut i_4: usize = 0;
                 while i_4 < <basic_string<i8>>::__Cr_size_const_a6eef(__e) {
@@ -2157,7 +2157,7 @@ impl __bracket_expression_i8_regex_traits_i8 {
                         &raw const (*this).__traits_,
                         *<basic_string<i8>>::__Cr_op_index_usize_7901d(__e, i_4),
                     );
-                    i_4 = i_4.wrapping_add(1);
+                    i_4 += 1;
                 }
             }
             {
@@ -5260,7 +5260,7 @@ impl match_results<__wrap_iter<*const i8>> {
             );
             (*vector_ssub_match::op_index(&raw mut (*this).__matches_, i)).matched =
                 (*match_results::<*const i8>::op_index(__m, i)).matched;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).__unmatched_.base.first = __l;
         (*this).__unmatched_.base.second = __l;
@@ -5321,7 +5321,7 @@ impl match_results<__wrap_iter<*const i8>> {
                 } else if *__fmt_first == 92 && __fmt_first.add(1) != __fmt_last {
                     __fmt_first = __fmt_first.add(1);
                     if b'0' as i8 <= *__fmt_first && *__fmt_first <= b'9' as i8 {
-                        let i = (*__fmt_first as i32).wrapping_sub(b'0' as i32) as usize;
+                        let i = (*__fmt_first as i32 - b'0' as i32) as usize;
                         __output_iter = copy_ab45(
                             (*Self::op_index(this, i)).base.first,
                             (*Self::op_index(this, i)).base.second,
@@ -5373,7 +5373,7 @@ impl match_results<__wrap_iter<*const i8>> {
                         _ => {
                             if b'0' as i8 <= *__fmt_first.add(1) && *__fmt_first.add(1) <= b'9' as i8 {
                                 __fmt_first = __fmt_first.add(1);
-                                let mut idx = (*__fmt_first as i32).wrapping_sub(b'0' as i32) as usize;
+                                let mut idx = (*__fmt_first as i32 - b'0' as i32) as usize;
                                 if __fmt_first.add(1) != __fmt_last
                                     && b'0' as i8 <= *__fmt_first.add(1)
                                     && *__fmt_first.add(1) <= b'9' as i8

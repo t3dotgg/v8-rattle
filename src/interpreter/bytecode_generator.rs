@@ -223,7 +223,7 @@ impl BytecodeGenerator_ContextScope {
         let mut i = depth;
         while i > 0 {
             previous = (*previous).outer_;
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         previous
     }
@@ -1323,7 +1323,7 @@ impl BytecodeGenerator_NaryCodeCoverageSlots {
                 &raw mut (*this).coverage_slots_,
                 BytecodeGenerator::AllocateNaryBlockCoverageSlotIfEnabled((*this).generator_, expr, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4187,7 +4187,7 @@ impl BytecodeGenerator {
                             &raw mut assignments,
                         )
                     {
-                        proto_assign_idx = proto_assign_idx.wrapping_add(1);
+                        proto_assign_idx += 1;
                     }
                     let num_assignments = proto_assign_idx.wrapping_sub(stmt_idx);
                     if num_assignments >= (*v8_flags.p()).proto_assign_seq_opt_count.to_u32() as i32 {
@@ -4448,7 +4448,7 @@ pub unsafe fn IsSwitchOptimizable(stmt: *mut SwitchStatement, info: *mut SwitchI
                 }
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // This flag is not allowed to be <= 0.
     // GCC also jump-table optimizes switch statements with 6 cases or more.
@@ -4461,7 +4461,7 @@ pub unsafe fn IsSwitchOptimizable(stmt: *mut SwitchStatement, info: *mut SwitchI
         // than or equal to INT_MAX.
         let min = SwitchInfo::MinCase(info) as isize;
         let max = SwitchInfo::MaxCase(info) as isize;
-        let spread = max.wrapping_sub(min).wrapping_add(1);
+        let spread = max - min + 1;
         // Check if casted spread is acceptable and doesn't overflow.
         if spread <= 2147483647 && IsSpreadAcceptable(spread as i32, ZoneList::<*mut CaseClause>::length(cases)) {
             return true;
@@ -4688,7 +4688,7 @@ impl BytecodeGenerator {
                         // conditionally executed, and need an elision scope.
                         jump_comparison_needs_hole_check_elision_scope = true;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             BytecodeRegisterAllocator::ReleaseRegister(Self::register_allocator(this), tag_holder);
@@ -4732,7 +4732,7 @@ impl BytecodeGenerator {
                 ));
                 Self::VisitStatements(this, CaseClause::statements(clause), 0);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         BytecodeGenerator_HoleCheckElisionMergeScope::MergeIf(
             BytecodeGenerator_ControlScopeForBreakable::merge_elider(scope),
@@ -6724,7 +6724,7 @@ impl BytecodeGenerator {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Define private accessors early, using only a single call to the runtime for
         // each pair of corresponding getters and setters, in the order the first
@@ -6904,7 +6904,7 @@ impl BytecodeGenerator {
                         BytecodeRegisterAllocator::GrowRegisterList(Self::register_allocator(this), &raw mut args);
                     Self::VisitForRegisterValue_Register(this, (*property).base.value(), value);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             BytecodeArrayBuilder::CallRuntime_RegisterList(Self::builder(this), Runtime::kDefineClass, args);
         }
@@ -7118,7 +7118,7 @@ impl BytecodeGenerator {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length((*stmt).fields()) {
             Self::BuildClassProperty(this, *ZoneList::<*mut ClassLiteralProperty>::at((*stmt).fields(), i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -7138,7 +7138,7 @@ impl BytecodeGenerator {
                 }
                 _ => {}
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -7348,7 +7348,7 @@ impl BytecodeGenerator {
                         ConditionalChainControlFlowBuilder::ElseAt(conditional_builder, i);
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if should_visit_else_expression {
                 Self::VisitForAccumulatorValue(this, ConditionalChain::else_expression(expr));
@@ -7637,7 +7637,7 @@ impl BytecodeGenerator {
                     _ => {}
                 }
             }
-            property_index = property_index.wrapping_add(1);
+            property_index += 1;
         }
         // Define accessors, using only a single call to the runtime for each pair
         // of corresponding getters and setters.
@@ -7817,7 +7817,7 @@ impl BytecodeGenerator {
                     _ => {}
                 }
             }
-            property_index = property_index.wrapping_add(1);
+            property_index += 1;
         }
         if !home_object.is_null() {
             BytecodeGenerator_MultipleEntryBlockContextScope::SetEnteredIf(object_literal_context_scope, true);
@@ -11237,7 +11237,7 @@ impl BytecodeGenerator {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(args) {
             Self::VisitAndPushIntoRegisterList(this, *ZoneList::<*mut Expression>::at(args, i), arg_regs);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -12729,7 +12729,7 @@ impl BytecodeGenerator {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Self::IsStringTypeHint(type_hint) && NaryOperation::op(expr) == Token::kAdd {
             // If any operand of an ADD is a String, a String is produced.
@@ -13019,7 +13019,7 @@ impl BytecodeGenerator {
                 BytecodeArrayBuilder::BinaryOperation(Self::builder(this), Token::kAdd, last_part, kFeedbackIsEmbedded);
             }
             last_part_valid = false;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !AstRawString::IsEmpty(*ZoneList::<*const AstRawString>::last(parts)) {
             BytecodeArrayBuilder::StoreAccumulatorInRegister(Self::builder(this), last_part);
@@ -13076,7 +13076,7 @@ impl BytecodeGenerator {
                 true,
             );
             Self::VisitForEffect(this, NaryOperation::subsequent(expr, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         BytecodeArrayBuilder::SetExpressionAsStatementPosition(
             Self::builder(this),
@@ -13159,9 +13159,9 @@ impl BytecodeGenerator {
                 NaryOperation::subsequent(expr, i),
                 then_labels,
                 else_labels,
-                BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i.wrapping_add(1)),
+                BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i + 1),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // The last test has the same then, else and fallthrough as the parent test.
         Self::VisitForTest(
@@ -13311,11 +13311,11 @@ impl BytecodeGenerator {
                     this,
                     NaryOperation::subsequent(expr, i),
                     end_labels,
-                    BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i.wrapping_add(1)),
+                    BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i + 1),
                 ) {
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // We have to visit the last value even if it's true, because we need its
             // actual value.
@@ -13396,11 +13396,11 @@ impl BytecodeGenerator {
                     this,
                     NaryOperation::subsequent(expr, i),
                     end_labels,
-                    BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i.wrapping_add(1)),
+                    BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i + 1),
                 ) {
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // We have to visit the last value even if it's false, because we need its
             // actual value.
@@ -13481,11 +13481,11 @@ impl BytecodeGenerator {
                     this,
                     NaryOperation::subsequent(expr, i),
                     end_labels,
-                    BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i.wrapping_add(1)),
+                    BytecodeGenerator_NaryCodeCoverageSlots::GetSlotFor(coverage_slots, i + 1),
                 ) {
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // We have to visit the last value even if it's nullish, because we need its
             // actual value.

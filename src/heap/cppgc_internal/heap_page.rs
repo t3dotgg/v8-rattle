@@ -25,6 +25,7 @@ use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::remembered_set::SlotSet;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
+use rt::offset_of;
 
 pub unsafe fn AlignAddress(address: *mut u8, alignment: usize) -> *mut u8 {
     RoundUp_usize(address as usize, alignment as isize) as *mut u8
@@ -32,7 +33,7 @@ pub unsafe fn AlignAddress(address: *mut u8, alignment: usize) -> *mut u8 {
 
 impl BasePage {
     pub unsafe fn heap(this: *const Self) -> *mut HeapBase {
-        ((*this).base.heap_handle_ as *mut u8).sub(8) as *mut HeapBase
+        ((*this).base.heap_handle_ as *mut u8).sub(offset_of!(HeapBase, base_HeapHandle)) as *mut HeapBase
     }
 
     pub unsafe fn internal_FromInnerAddress_HeapBase_ptr_void_ptr_5a1ea(

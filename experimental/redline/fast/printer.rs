@@ -247,7 +247,7 @@ impl Printer {
                     _of: std::marker::PhantomData,
                 },
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -302,7 +302,7 @@ impl Printer {
                 Self::Newline(this);
             }
             Self::PrintStatement(this, *__Cr_vector_Statement_ptr_35b77::op_index_const(&raw const (*program).body, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*(*this).options_).pretty && !__Cr_vector_Statement_ptr_35b77::empty(&raw const (*program).body) {
             Self::Emit(this, b'\n' as i8);
@@ -919,7 +919,7 @@ impl Printer {
                 this,
                 *vector_VariableDeclarator_ptr::op_index_const(&raw const (*declaration).declarations, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if with_semicolon {
             Self::Emit(this, b';' as i8);
@@ -962,7 +962,7 @@ impl Printer {
                 );
             }
             Self::PrintPattern(this, *__Cr_vector_Expression_ptr_1a37f::op_index_const(params, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Emit(this, b')' as i8);
     }
@@ -1387,7 +1387,7 @@ impl Printer {
                     } else {
                         Self::PrintProperty(this, Node::Cast_const::<Property>(entry));
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::Emit(this, b'}' as i8);
             }
@@ -1412,14 +1412,14 @@ impl Printer {
                         let element = *__Cr_vector_Expression_ptr_1a37f::op_index_const(&raw const (*p).elements, i)
                             as *const Expression;
                         if element.is_null() {
-                            if i.wrapping_add(1) == __Cr_vector_Expression_ptr_1a37f::size(&raw const (*p).elements) {
+                            if i + 1 == __Cr_vector_Expression_ptr_1a37f::size(&raw const (*p).elements) {
                                 Self::Emit(this, b',' as i8);
                             }
                             break 'next;
                         }
                         Self::PrintPattern(this, element);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::Emit(this, b']' as i8);
             }
@@ -1736,14 +1736,14 @@ impl Printer {
                         let element = *__Cr_vector_Expression_ptr_1a37f::op_index_const(&raw const (*a).elements, i)
                             as *const Expression;
                         if element.is_null() {
-                            if i.wrapping_add(1) == __Cr_vector_Expression_ptr_1a37f::size(&raw const (*a).elements) {
+                            if i + 1 == __Cr_vector_Expression_ptr_1a37f::size(&raw const (*a).elements) {
                                 Self::Emit(this, b',' as i8);
                             }
                             break 'next;
                         }
                         Self::PrintExpression(this, element, kPrecAssign);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::Emit(this, b']' as i8);
             }
@@ -1780,7 +1780,7 @@ impl Printer {
                     } else {
                         Self::PrintProperty(this, Node::Cast_const::<Property>(entry));
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::Emit(this, b'}' as i8);
             }
@@ -2046,7 +2046,7 @@ impl Printer {
                         *__Cr_vector_Expression_ptr_1a37f::op_index_const(&raw const (*s).expressions, i),
                         kPrecAssign,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             node_kind::kYieldExpression => {
@@ -2253,7 +2253,7 @@ impl Printer {
                 );
             }
             Self::PrintExpression(this, *__Cr_vector_Expression_ptr_1a37f::op_index_const(arguments, i), kPrecAssign);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Emit(this, b')' as i8);
     }
@@ -2282,7 +2282,7 @@ impl Printer {
                 );
                 Self::Emit(this, b'}' as i8);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Emit(this, b'`' as i8);
     }

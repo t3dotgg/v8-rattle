@@ -672,7 +672,7 @@ impl BytecodeDecoder {
                             },
                         );
                     }
-                    i = i.wrapping_add(1); // Skip kRegCount.
+                    i += 1; // Skip kRegCount.
                 }
                 // Dealt with in kRegList.
                 operand_type::kNone | operand_type::kRegCount => {
@@ -680,7 +680,7 @@ impl BytecodeDecoder {
                 }
                 _ => {}
             }
-            if i != number_of_operands.wrapping_sub(1) {
+            if i != number_of_operands - 1 {
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
             }
             i = i.wrapping_add(1);

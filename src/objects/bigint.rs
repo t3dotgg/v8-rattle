@@ -24,7 +24,7 @@ use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u32};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed};
 use crate::lib::__math::abs::abs_i32;
 use crate::lib::__math::traits::{isfinite_f64, isnan_f64};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::opaque::ClearRecordedSlotsTag;
 use crate::src::base::bit_field::{
     BitField_bool_0_1, BitField_u32_1_31, BitField_u32_8_24, base_kMask_65ab0, base_kMask_e2ccc, base_kShift_185f4,
@@ -159,8 +159,9 @@ impl MutableBigInt {
 
     #[inline]
     pub unsafe fn set_digit(this: *mut Self, n: u32, value: usize) {
-        <UnalignedValueMember<usize>>::set_value(
-            (BigIntBase::raw_digits(&raw mut (*this).base.base) as *mut UnalignedValueMember<usize>).offset(n as isize),
+        UnalignedValueMember::<usize, 8>::set_value(
+            (BigIntBase::raw_digits(&raw mut (*this).base.base) as *mut UnalignedValueMember<usize, 8>)
+                .offset(n as isize),
             value,
         );
     }
@@ -281,7 +282,7 @@ impl MutableBigInt {
             const { assert!(kMinInt == i32::MIN) };
             Self::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), 0, kMaxInt as usize + 1);
         } else {
-            Self::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), 0, value.wrapping_neg() as usize);
+            Self::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), 0, -value as usize);
         }
         Self::MakeImmutable_Handle_MutableBigInt_301(result)
     }
@@ -292,9 +293,9 @@ impl MutableBigInt {
         }
         let sign = value < 0.0; // -0 was already handled above.
         let double_bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value);
-        let raw_exponent = double_bits.wrapping_shr(Double::kPhysicalSignificandSize as u32) as i32 & 0x7FF;
-        let exponent = raw_exponent.wrapping_sub(0x3FF) as u32;
-        let digits = (exponent / BigIntBase::kDigitBits).wrapping_add(1);
+        let raw_exponent = (double_bits >> Double::kPhysicalSignificandSize) as i32 & 0x7FF;
+        let exponent = (raw_exponent - 0x3FF) as u32;
+        let digits = exponent / BigIntBase::kDigitBits + 1;
         let result = internal_Cast_T_SourceLocation_520_d4b93::<FreshlyAllocatedBigInt, Self>(
             FactoryBase::<Factory>::internal_NewBigInt_u32_AllocationType_cc592(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -325,14 +326,14 @@ impl MutableBigInt {
         // First, build the MSD by shifting the mantissa appropriately.
         let mut digit: usize;
         if msd_topbit < kMantissaTopBit {
-            remaining_mantissa_bits = kMantissaTopBit.wrapping_sub(msd_topbit);
+            remaining_mantissa_bits = kMantissaTopBit - msd_topbit;
             digit = mantissa.wrapping_shr(remaining_mantissa_bits);
             mantissa = mantissa.wrapping_shl(64u32.wrapping_sub(remaining_mantissa_bits));
         } else {
-            digit = mantissa.wrapping_shl(msd_topbit.wrapping_sub(kMantissaTopBit));
+            digit = mantissa << (msd_topbit - kMantissaTopBit);
             mantissa = 0;
         }
-        Self::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), digits.wrapping_sub(1), digit);
+        Self::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), digits - 1, digit);
         // Then fill in the rest of the digits.
         const { assert!(BigIntBase::kMaxLength < kMaxInt as u32) };
         let mut digit_index = digits.wrapping_sub(2) as i32;
@@ -350,7 +351,7 @@ impl MutableBigInt {
                 digit = 0;
             }
             Self::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), digit_index as u32, digit);
-            digit_index = digit_index.wrapping_sub(1);
+            digit_index -= 1;
         }
         Self::MakeImmutable_Handle_MutableBigInt_301(result)
     }
@@ -406,10 +407,8 @@ impl MutableBigInt {
         let mut new_length = old_length;
         if new_length > 0 {
             new_length = new_length.wrapping_sub(1);
-            while new_length > 0
-                && BigIntBase::digit(result.op_arrow() as *const BigIntBase, new_length.wrapping_sub(1)) == 0
-            {
-                new_length = new_length.wrapping_sub(1);
+            while new_length > 0 && BigIntBase::digit(result.op_arrow() as *const BigIntBase, new_length - 1) == 0 {
+                new_length -= 1;
             }
         }
         let to_trim = old_length.wrapping_sub(new_length);
@@ -440,8 +439,7 @@ impl MutableBigInt {
     pub unsafe fn Canonicalize(result: internal_Tagged_c3d49<Self>) {
         // Check if we need to right-trim any leading zero-digits.
         let old_length = BigIntBase::length(result.op_arrow() as *const BigIntBase);
-        if old_length > 0 && BigIntBase::digit(result.op_arrow() as *const BigIntBase, old_length.wrapping_sub(1)) != 0
-        {
+        if old_length > 0 && BigIntBase::digit(result.op_arrow() as *const BigIntBase, old_length - 1) != 0 {
             return;
         }
         Self::CanonicalizeSlow(result, old_length);
@@ -517,7 +515,7 @@ impl BigInt {
                         message_template::kMustBePositive,
                         Factory::NewStringFromStaticChars::<9>(
                             Isolate::factory(isolate),
-                            c"Exponent".as_ptr() as *const [i8; 9],
+                            rt::literal(b"Exponent\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -577,7 +575,7 @@ impl BigInt {
                 == 2
         {
             // Fast path for 2^n.
-            let needed_digits: u32 = 1u32.wrapping_add(n / BigIntBase::kDigitBits);
+            let needed_digits: u32 = 1 + n / BigIntBase::kDigitBits;
             let mut result = Handle::<MutableBigInt>::new();
             if !MutableBigInt::New_Isolate(isolate, needed_digits, allocation_type::kYoung)
                 .internal_ToHandle_T_const_64_1503d(&raw mut result)
@@ -586,12 +584,8 @@ impl BigInt {
             }
             MutableBigInt::InitializeDigits(result.internal_op_arrow_const_e867b().op_arrow(), needed_digits, 0);
             // All bits are zero. Now set the n-th bit.
-            let msd: usize = 1usize.wrapping_shl(n % BigIntBase::kDigitBits);
-            MutableBigInt::set_digit(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                needed_digits.wrapping_sub(1),
-                msd,
-            );
+            let msd: usize = 1 << (n % BigIntBase::kDigitBits);
+            MutableBigInt::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), needed_digits - 1, msd);
             // Result is negative for odd powers of -2n.
             if BigIntBase::sign(base.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
                 MutableBigInt::set_sign(result.internal_op_arrow_const_e867b().op_arrow(), (n & 1) != 0);
@@ -657,15 +651,13 @@ impl BigInt {
         let mut Z = MutableBigInt::rw_digits(result.internal_op_arrow_const_e867b().op_arrow());
         let result_sign = BigIntBase::sign(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase)
             != BigIntBase::sign(y.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase);
-        let mut parts = MultiplySmall(&raw mut Z, &raw mut X, &raw mut Y);
-        let success = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
-        let top_digit = __Cr_get_T_610_04e97::<bool, usize>(&raw mut parts);
-        if *success {
+        let pair { first: success, second: top_digit } = MultiplySmall(&raw mut Z, &raw mut X, &raw mut Y);
+        if success {
             MutableBigInt::set_sign(result.internal_op_arrow_const_e867b().op_arrow(), result_sign);
             return MaybeHandle::<Self>::new_T_39::<Self>(MutableBigInt::MakeImmutable_Handle_MutableBigInt_u32_usize(
                 result,
                 Digits::len(&raw mut Z.base),
-                *top_digit,
+                top_digit,
             ));
         }
         let status = Processor::MultiplyLarge(Isolate::bigint_processor(isolate), &raw mut Z, &raw mut X, &raw mut Y);
@@ -731,15 +723,13 @@ impl BigInt {
         let mut X = BigIntBase::digits(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase);
         let mut Y = BigIntBase::digits(y.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase);
         let mut Z = MutableBigInt::rw_digits(quotient.internal_op_arrow_const_e867b().op_arrow());
-        let mut parts = DivideSmall(&raw mut Z, X, &raw mut Y);
-        let success = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
-        let top_digit = __Cr_get_T_610_04e97::<bool, usize>(&raw mut parts);
-        if *success {
+        let pair { first: success, second: top_digit } = DivideSmall(&raw mut Z, X, &raw mut Y);
+        if success {
             MutableBigInt::set_sign(quotient.internal_op_arrow_const_e867b().op_arrow(), result_sign);
             return MaybeHandle::<Self>::new_T_39::<Self>(MutableBigInt::MakeImmutable_Handle_MutableBigInt_u32_usize(
                 quotient,
                 Digits::len(&raw mut Z.base),
-                *top_digit,
+                top_digit,
             ));
         }
         let status = Processor::DivideLarge(Isolate::bigint_processor(isolate), &raw mut Z, &raw mut X, &raw mut Y);
@@ -793,10 +783,8 @@ impl BigInt {
         let mut X = BigIntBase::digits(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase);
         let mut Y = BigIntBase::digits(y.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase);
         let mut Z = MutableBigInt::rw_digits(remainder.internal_op_arrow_const_e867b().op_arrow());
-        let mut parts = ModuloSmall(&raw mut Z, &raw mut X, &raw mut Y);
-        let success = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
-        let top_digit = __Cr_get_T_610_04e97::<bool, usize>(&raw mut parts);
-        if *success {
+        let pair { first: success, second: top_digit } = ModuloSmall(&raw mut Z, &raw mut X, &raw mut Y);
+        if success {
             MutableBigInt::set_sign(
                 remainder.internal_op_arrow_const_e867b().op_arrow(),
                 BigIntBase::sign(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase),
@@ -804,7 +792,7 @@ impl BigInt {
             return MaybeHandle::<Self>::new_T_39::<Self>(MutableBigInt::MakeImmutable_Handle_MutableBigInt_u32_usize(
                 remainder,
                 Digits::len(&raw mut Z.base),
-                *top_digit,
+                top_digit,
             ));
         }
         let status = Processor::ModuloLarge(Isolate::bigint_processor(isolate), &raw mut Z, &raw mut X, &raw mut Y);
@@ -936,7 +924,7 @@ impl BigInt {
             {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -1110,10 +1098,10 @@ impl BigInt {
             return comparison_result::kLessThan;
         }
         let double_bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const y);
-        let raw_exponent = double_bits.wrapping_shr(Double::kPhysicalSignificandSize as u32) as i32 & 0x7FF;
+        let raw_exponent = (double_bits >> Double::kPhysicalSignificandSize) as i32 & 0x7FF;
         let mut mantissa = double_bits & Double::kSignificandMask;
         // Non-finite doubles are handled above.
-        let exponent = raw_exponent.wrapping_sub(0x3FF);
+        let exponent = raw_exponent - 0x3FF;
         if exponent < 0 {
             // The absolute value of the double is less than 1. Only 0n has an
             // absolute value smaller than that, but we've already covered that case.
@@ -1126,7 +1114,7 @@ impl BigInt {
         );
         let msd_leading_zeros = CountLeadingZeros_usize_64(x_msd);
         let x_bitlength = x_length.wrapping_mul(BigIntBase::kDigitBits).wrapping_sub(msd_leading_zeros);
-        let y_bitlength = exponent.wrapping_add(1) as u32;
+        let y_bitlength = (exponent + 1) as u32;
         if x_bitlength < y_bitlength {
             return AbsoluteLess(x_sign);
         }
@@ -1158,11 +1146,11 @@ impl BigInt {
         // the mantissa.
         let mut compare_mantissa: usize;
         if msd_topbit < kMantissaTopBit {
-            remaining_mantissa_bits = kMantissaTopBit.wrapping_sub(msd_topbit);
+            remaining_mantissa_bits = kMantissaTopBit - msd_topbit;
             compare_mantissa = mantissa.wrapping_shr(remaining_mantissa_bits);
             mantissa = mantissa.wrapping_shl(64u32.wrapping_sub(remaining_mantissa_bits));
         } else {
-            compare_mantissa = mantissa.wrapping_shl(msd_topbit.wrapping_sub(kMantissaTopBit));
+            compare_mantissa = mantissa.wrapping_shl(msd_topbit - kMantissaTopBit);
             mantissa = 0;
         }
         if x_msd > compare_mantissa {
@@ -1180,7 +1168,7 @@ impl BigInt {
                 if size_of::<usize>() != size_of::<usize>() {
                     compare_mantissa = mantissa.wrapping_shr(64 - BigIntBase::kDigitBits);
                     // "& 63" to appease compilers. kDigitBits is 32 here anyway.
-                    mantissa = mantissa.wrapping_shl(BigIntBase::kDigitBits & 63);
+                    mantissa = mantissa << (BigIntBase::kDigitBits & 63);
                 } else {
                     compare_mantissa = mantissa;
                     mantissa = 0;
@@ -1198,7 +1186,7 @@ impl BigInt {
             if digit < compare_mantissa {
                 return AbsoluteLess(x_sign);
             }
-            digit_index = digit_index.wrapping_sub(1);
+            digit_index -= 1;
         }
         // Integer parts are equal; check whether {y} has a fractional part.
         if mantissa != 0 {
@@ -1267,8 +1255,7 @@ impl BigInt {
             // This is Math.log2(10) * (1 << kShift), scaled just far enough to
             // make the computations below always precise (after rounding).
             let kShiftedBitsPerChar: u32 = 425;
-            chars_allocated =
-                (bit_length.wrapping_shl(kShift) / kShiftedBitsPerChar).wrapping_add(1).wrapping_add(sign as u32);
+            chars_allocated = (bit_length << kShift) / kShiftedBitsPerChar + 1 + sign as u32;
             result = FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 chars_allocated,
@@ -1281,8 +1268,8 @@ impl BigInt {
             let mut out = start.offset(chars_allocated as isize);
             while digit != 0 {
                 out = out.sub(1);
-                *out = (b'0' as usize).wrapping_add(digit % 10) as u8;
-                digit = digit / 10;
+                *out = (b'0' as usize + digit % 10) as u8;
+                digit /= 10;
             }
             if sign {
                 out = out.sub(1);
@@ -1377,7 +1364,7 @@ impl BigInt {
         if BigIntBase::length(bigint.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) > 100 {
             return DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<22>(
                 Isolate::factory(isolate),
-                c"<a very large BigInt>".as_ptr() as *const [i8; 22],
+                rt::literal(b"<a very large BigInt>\0"),
                 allocation_type::kYoung,
             ));
         }
@@ -1708,22 +1695,22 @@ impl MutableBigInt {
         // "hidden bit". We also need to hide that MSB, so we shift it out.
         let mut current_digit = x_msd;
         let mut digit_index = x_length.wrapping_sub(1);
-        let shift = msd_leading_zeros.wrapping_add(1).wrapping_add(64 - BigIntBase::kDigitBits);
+        let shift = msd_leading_zeros.wrapping_add(1) + (64 - BigIntBase::kDigitBits);
         let mut mantissa: usize = if shift == 64 { 0 } else { current_digit.wrapping_shl(shift) };
         mantissa >>= 12;
         let mut mantissa_bits_unset = shift.wrapping_sub(12) as i32;
         // If not all mantissa bits are defined yet, get more digits as needed.
         if mantissa_bits_unset >= BigIntBase::kDigitBits as i32 && digit_index > 0 {
-            digit_index = digit_index.wrapping_sub(1);
+            digit_index -= 1;
             current_digit = BigIntBase::digit(x.op_arrow().internal_op_arrow_const_e867b().op_arrow(), digit_index);
-            mantissa |= current_digit.wrapping_shl((mantissa_bits_unset as u32).wrapping_sub(BigIntBase::kDigitBits));
-            mantissa_bits_unset = mantissa_bits_unset.wrapping_sub(BigIntBase::kDigitBits as i32);
+            mantissa |= current_digit.wrapping_shl(mantissa_bits_unset as u32 - BigIntBase::kDigitBits);
+            mantissa_bits_unset -= BigIntBase::kDigitBits as i32;
         }
         if mantissa_bits_unset > 0 && digit_index > 0 {
-            digit_index = digit_index.wrapping_sub(1);
+            digit_index -= 1;
             current_digit = BigIntBase::digit(x.op_arrow().internal_op_arrow_const_e867b().op_arrow(), digit_index);
             mantissa |= current_digit.wrapping_shr(BigIntBase::kDigitBits.wrapping_sub(mantissa_bits_unset as u32));
-            mantissa_bits_unset = mantissa_bits_unset.wrapping_sub(BigIntBase::kDigitBits as i32);
+            mantissa_bits_unset -= BigIntBase::kDigitBits as i32;
         }
         // If there are unconsumed digits left, we may have to round.
         let rounding = Self::DecideRounding(x, mantissa_bits_unset, digit_index as i32, current_digit);
@@ -1731,7 +1718,7 @@ impl MutableBigInt {
             mantissa = mantissa.wrapping_add(1);
             // Incrementing the mantissa can overflow the mantissa bits. In that case
             // the new mantissa will be all zero (plus hidden bit).
-            if mantissa.wrapping_shr(Double::kPhysicalSignificandSize as u32) != 0 {
+            if mantissa >> Double::kPhysicalSignificandSize != 0 {
                 mantissa = 0;
                 exponent = exponent.wrapping_add(1);
                 // Incrementing the exponent can overflow too.
@@ -1747,7 +1734,7 @@ impl MutableBigInt {
         // Assemble the result.
         let sign_bit: usize =
             if BigIntBase::sign(x.op_arrow().internal_op_arrow_const_e867b().op_arrow()) { 1 << 63 } else { 0 };
-        exponent = exponent.wrapping_add(0x3FF).wrapping_shl(Double::kPhysicalSignificandSize as u32);
+        exponent = exponent.wrapping_add(0x3FF) << Double::kPhysicalSignificandSize;
         let double_bits = sign_bit | exponent | mantissa;
         base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const double_bits)
     }
@@ -1787,7 +1774,7 @@ impl MutableBigInt {
             return Self::kRoundUp;
         }
         while digit_index > 0 {
-            digit_index = digit_index.wrapping_sub(1);
+            digit_index -= 1;
             if BigIntBase::digit(x.op_arrow().internal_op_arrow_const_e867b().op_arrow(), digit_index as u32) != 0 {
                 return Self::kRoundUp;
             }
@@ -1947,7 +1934,7 @@ impl BigInt {
         rt::memcpy(
             storage as *mut rt::c_void,
             BigIntBase::raw_digits(this as *mut BigIntBase) as *const rt::c_void,
-            num_digits_to_write.wrapping_mul(BigIntBase::kDigitSize as usize),
+            num_digits_to_write * BigIntBase::kDigitSize as usize,
         );
     }
 
@@ -1976,10 +1963,10 @@ impl BigInt {
         );
         MutableBigInt::initialize_bitfield(result.internal_op_arrow_const_e867b().op_arrow(), sign, length);
         let digits = BigIntBase::raw_digits(result.internal_op_arrow_const_e867b().op_arrow() as *mut BigIntBase)
-            as *mut UnalignedValueMember<usize>;
+            as *mut UnalignedValueMember<usize, 8>;
         rt::memcpy(digits as *mut rt::c_void, digits_storage.begin() as *const rt::c_void, bytelength as usize);
         let padding_start = (digits as usize).wrapping_add(bytelength as usize) as *mut rt::c_void;
-        rt::memset(padding_start, 0i32, length.wrapping_mul(BigIntBase::kDigitSize).wrapping_sub(bytelength) as usize);
+        rt::memset(padding_start, 0i32, (length * BigIntBase::kDigitSize).wrapping_sub(bytelength) as usize);
         MaybeDirectHandle::<Self>::new_T_263::<Self>(MutableBigInt::MakeImmutable_Handle_MutableBigInt_301(result))
     }
 
@@ -2171,8 +2158,8 @@ impl BigInt {
             ));
         }
         const { assert!(BigIntBase::kDigitBits == 64 || BigIntBase::kDigitBits == 32) };
-        let mut length: u32 = (64 / BigIntBase::kDigitBits).wrapping_mul(words64_count);
-        if BigIntBase::kDigitBits == 32 && (*words.offset(words64_count.wrapping_sub(1) as isize) as u64) < 1 << 32 {
+        let mut length: u32 = 64 / BigIntBase::kDigitBits * words64_count;
+        if BigIntBase::kDigitBits == 32 && (*words.offset((words64_count - 1) as isize) as u64) < 1 << 32 {
             length = length.wrapping_sub(1);
         }
         let mut result = Handle::<MutableBigInt>::new();
@@ -2196,8 +2183,8 @@ impl BigInt {
                 let lo = *words.offset((i / 2) as isize);
                 let hi = *words.offset((i / 2) as isize) >> 32;
                 MutableBigInt::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), i, lo);
-                if i.wrapping_add(1) < length {
-                    MutableBigInt::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), i.wrapping_add(1), hi);
+                if i + 1 < length {
+                    MutableBigInt::set_digit(result.internal_op_arrow_const_e867b().op_arrow(), i + 1, hi);
                 }
                 i = i.wrapping_add(2);
             }
@@ -2228,19 +2215,15 @@ impl BigInt {
             let mut i: u32 = 0;
             while i < len && i < available_words {
                 *words.offset(i as isize) = BigIntBase::digit(this as *const BigIntBase, i);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             let mut i: u32 = 0;
             while i < len && available_words > 0 {
                 let lo = BigIntBase::digit(this as *const BigIntBase, i);
-                let hi: usize = if i.wrapping_add(1) < len {
-                    BigIntBase::digit(this as *const BigIntBase, i.wrapping_add(1))
-                } else {
-                    0
-                };
+                let hi: usize = if i + 1 < len { BigIntBase::digit(this as *const BigIntBase, i + 1) } else { 0 };
                 *words.offset((i / 2) as isize) = lo | (hi << 32);
-                available_words = available_words.wrapping_sub(1);
+                available_words -= 1;
                 i = i.wrapping_add(2);
             }
         }
@@ -2389,11 +2372,9 @@ pub unsafe fn MutableBigInt_AbsoluteMulAndCanonicalize(
     let mut X = BigIntBase::digits(x.op_arrow() as *const BigIntBase);
     let mut Y = BigIntBase::digits(y.op_arrow() as *const BigIntBase);
     let mut Z = MutableBigInt::rw_digits(result.op_arrow());
-    let mut parts = MultiplySmall(&raw mut Z, &raw mut X, &raw mut Y);
-    let success = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
-    let top_digit = __Cr_get_T_610_04e97::<bool, usize>(&raw mut parts);
-    if *success {
-        MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut Z.base), *top_digit);
+    let pair { first: success, second: top_digit } = MultiplySmall(&raw mut Z, &raw mut X, &raw mut Y);
+    if success {
+        MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut Z.base), top_digit);
         return 0;
     }
     let isolate = isolate_addr as *mut Isolate;
@@ -2426,11 +2407,9 @@ pub unsafe fn MutableBigInt_AbsoluteDivAndCanonicalize(
     let mut X = BigIntBase::digits(x.op_arrow() as *const BigIntBase);
     let mut Y = BigIntBase::digits(y.op_arrow() as *const BigIntBase);
     let mut Z = MutableBigInt::rw_digits(result.op_arrow());
-    let mut parts = DivideSmall(&raw mut Z, X, &raw mut Y);
-    let success = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
-    let top_digit = __Cr_get_T_610_04e97::<bool, usize>(&raw mut parts);
-    if *success {
-        MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut Z.base), *top_digit);
+    let pair { first: success, second: top_digit } = DivideSmall(&raw mut Z, X, &raw mut Y);
+    if success {
+        MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut Z.base), top_digit);
         return 0;
     }
     let isolate = isolate_addr as *mut Isolate;
@@ -2502,11 +2481,9 @@ pub unsafe fn MutableBigInt_AbsoluteModAndCanonicalize(
     let mut X = BigIntBase::digits(x.op_arrow() as *const BigIntBase);
     let mut Y = BigIntBase::digits(y.op_arrow() as *const BigIntBase);
     let mut Z = MutableBigInt::rw_digits(result.op_arrow());
-    let mut parts = ModuloSmall(&raw mut Z, &raw mut X, &raw mut Y);
-    let success = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
-    let top_digit = __Cr_get_T_610_04e97::<bool, usize>(&raw mut parts);
-    if *success {
-        MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut Z.base), *top_digit);
+    let pair { first: success, second: top_digit } = ModuloSmall(&raw mut Z, &raw mut X, &raw mut Y);
+    if success {
+        MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut Z.base), top_digit);
         return 0;
     }
     let status = Processor::ModuloLarge(Isolate::bigint_processor(isolate), &raw mut Z, &raw mut X, &raw mut Y);
@@ -2742,7 +2719,7 @@ pub unsafe fn RightShiftResultLength(x_addr: usize, x_sign: u32, shift: isize) -
     // Must match the same-named constant in builtins-bigint.tq!
     // TODO(jkummerow): Make this more robust.
     // {length} should be non-negative and fit in 30 bits.
-    (state.must_round_down as u32).wrapping_shl(RightShiftResultLength_kMustRoundDownBitShift) | length
+    ((state.must_round_down as u32) << RightShiftResultLength_kMustRoundDownBitShift) | length
 }
 
 /// Must match the same-named constant in builtins-bigint.tq!
@@ -2778,7 +2755,7 @@ pub unsafe fn MutableBigInt_RightShiftAndCanonicalize(
 pub struct BigIntBase {
     pub base: PrimitiveHeapObject,
     pub bitfield_: atomic_u32,
-    pub flexible_array_member_data_: [UnalignedValueMember<usize>; 0],
+    pub flexible_array_member_data_: [UnalignedValueMember<usize, 8>; 0],
 }
 // kMaxLength definition assumes this:
 const _: () = assert!(BigIntBase::kDigitSize == kSystemPointerSize as u32);
@@ -2830,8 +2807,8 @@ impl BigIntBase {
 
     #[inline]
     pub unsafe fn digit(this: *const Self, n: u32) -> usize {
-        <UnalignedValueMember<usize>>::internal_value_const_7f954(
-            (Self::raw_digits_const(this) as *const UnalignedValueMember<usize>).offset(n as isize),
+        UnalignedValueMember::<usize, 8>::internal_value_const_7f954(
+            (Self::raw_digits_const(this) as *const UnalignedValueMember<usize, 8>).offset(n as isize),
         )
     }
 
@@ -2842,12 +2819,12 @@ impl BigIntBase {
     pub unsafe fn OffsetOfDataStart_BigInt() -> i32 { offset_of!(BigInt, base.flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn raw_digits_const(this: *const Self) -> *const [UnalignedValueMember<usize>; 0] {
+    pub unsafe fn raw_digits_const(this: *const Self) -> *const [UnalignedValueMember<usize, 8>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn raw_digits(this: *mut Self) -> *mut [UnalignedValueMember<usize>; 0] {
+    pub unsafe fn raw_digits(this: *mut Self) -> *mut [UnalignedValueMember<usize, 8>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }

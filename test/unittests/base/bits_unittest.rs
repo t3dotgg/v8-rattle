@@ -1337,9 +1337,9 @@ impl Bits_CountLeadingZeros16_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -1379,7 +1379,7 @@ impl Bits_CountLeadingZeros16_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1582,9 +1582,9 @@ impl Bits_CountLeadingZeros32_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -1624,7 +1624,7 @@ impl Bits_CountLeadingZeros32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1827,9 +1827,9 @@ impl Bits_CountLeadingZeros64_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -1869,7 +1869,7 @@ impl Bits_CountLeadingZeros64_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2099,9 +2099,9 @@ impl Bits_CountTrailingZeros16_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -2141,7 +2141,7 @@ impl Bits_CountTrailingZeros16_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2344,9 +2344,9 @@ impl Bits_CountTrailingZerosu32_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -2386,7 +2386,7 @@ impl Bits_CountTrailingZerosu32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2562,9 +2562,9 @@ impl Bits_CountTrailingZerosi32_Test {
                                                 Message::ctor(t_4.p());
                                                 t_4.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -2604,7 +2604,7 @@ impl Bits_CountTrailingZerosi32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2861,9 +2861,9 @@ impl Bits_CountTrailingZeros64_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -2903,7 +2903,7 @@ impl Bits_CountTrailingZeros64_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3116,9 +3116,9 @@ impl Bits_IsPowerOfTwo32_Test {
                                                 Message::ctor(t_5.p());
                                                 t_5.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -3248,7 +3248,7 @@ impl Bits_IsPowerOfTwo32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: u32 = 2;
         while shift_i <= 31 {
@@ -3271,9 +3271,9 @@ impl Bits_IsPowerOfTwo32_Test {
                                                 Message::ctor(t_18.p());
                                                 t_18.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -3325,7 +3325,7 @@ impl Bits_IsPowerOfTwo32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3521,9 +3521,9 @@ impl Bits_IsPowerOfTwo64_Test {
                                                 Message::ctor(t_5.p());
                                                 t_5.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -3653,7 +3653,7 @@ impl Bits_IsPowerOfTwo64_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: u32 = 2;
         while shift_i <= 63 {
@@ -3676,9 +3676,9 @@ impl Bits_IsPowerOfTwo64_Test {
                                                 Message::ctor(t_18.p());
                                                 t_18.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -3730,7 +3730,7 @@ impl Bits_IsPowerOfTwo64_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3889,9 +3889,9 @@ impl Bits_WhichPowerOfTwo32_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -3931,7 +3931,7 @@ impl Bits_WhichPowerOfTwo32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: i32 = 0;
         while shift_i <= 31 {
@@ -3954,9 +3954,9 @@ impl Bits_WhichPowerOfTwo32_Test {
                                                 Message::ctor(t_5.p());
                                                 t_5.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -3996,7 +3996,7 @@ impl Bits_WhichPowerOfTwo32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -4118,9 +4118,9 @@ impl Bits_WhichPowerOfTwo64_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -4160,7 +4160,7 @@ impl Bits_WhichPowerOfTwo64_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: i32 = 0;
         while shift_i <= 63 {
@@ -4183,9 +4183,9 @@ impl Bits_WhichPowerOfTwo64_Test {
                                                 Message::ctor(t_5.p());
                                                 t_5.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -4225,7 +4225,7 @@ impl Bits_WhichPowerOfTwo64_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -4347,9 +4347,9 @@ impl Bits_RotateRight32_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -4389,7 +4389,7 @@ impl Bits_RotateRight32_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4592,9 +4592,9 @@ impl Bits_RotateRight64_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -4634,7 +4634,7 @@ impl Bits_RotateRight64_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5076,9 +5076,9 @@ impl Bits_SignedAddOverflow32_Test {
                                                 Message::ctor(t_29.p());
                                                 t_29.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -5107,9 +5107,9 @@ impl Bits_SignedAddOverflow32_Test {
                                                                     Message::ctor(t_30.p());
                                                                     t_30.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -5197,7 +5197,7 @@ impl Bits_SignedAddOverflow32_Test {
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }
@@ -5506,9 +5506,9 @@ impl Bits_SignedSubOverflow32_Test {
                                                 Message::ctor(t_22.p());
                                                 t_22.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -5537,9 +5537,9 @@ impl Bits_SignedSubOverflow32_Test {
                                                                     Message::ctor(t_23.p());
                                                                     t_23.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -5627,7 +5627,7 @@ impl Bits_SignedSubOverflow32_Test {
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }
@@ -5776,9 +5776,9 @@ impl Bits_SignedMulHigh32_Test {
                                                 Message::ctor(t_4.p());
                                                 t_4.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -5807,9 +5807,9 @@ impl Bits_SignedMulHigh32_Test {
                                                                     Message::ctor(t_5.p());
                                                                     t_5.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -5856,7 +5856,7 @@ impl Bits_SignedMulHigh32_Test {
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6086,9 +6086,9 @@ impl Bits_SignedMulHighAndAdd32_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -6144,9 +6144,9 @@ impl Bits_SignedMulHighAndAdd32_Test {
                                                                     Message::ctor(t_5.p());
                                                                     t_5.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -6220,7 +6220,7 @@ impl Bits_SignedMulHighAndAdd32_Test {
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }
@@ -6396,9 +6396,9 @@ impl Bits_SignedDiv32_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -6454,9 +6454,9 @@ impl Bits_SignedDiv32_Test {
                                                                     Message::ctor(t_11.p());
                                                                     t_11.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -6557,7 +6557,7 @@ impl Bits_SignedDiv32_Test {
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }
@@ -6733,9 +6733,9 @@ impl Bits_SignedMod32_Test {
                                                 Message::ctor(t_7.p());
                                                 t_7.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -6791,9 +6791,9 @@ impl Bits_SignedMod32_Test {
                                                                     Message::ctor(t_11.p());
                                                                     t_11.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -6894,7 +6894,7 @@ impl Bits_SignedMod32_Test {
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }
@@ -7170,9 +7170,9 @@ impl Bits_UnsignedAddOverflow32_Test {
                                                 Message::ctor(t_19.p());
                                                 t_19.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -7201,9 +7201,9 @@ impl Bits_UnsignedAddOverflow32_Test {
                                                                     Message::ctor(t_20.p());
                                                                     t_20.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -7291,7 +7291,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }
@@ -7413,9 +7413,9 @@ impl Bits_UnsignedDiv32_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -7471,9 +7471,9 @@ impl Bits_UnsignedDiv32_Test {
                                                                     Message::ctor(t_5.p());
                                                                     t_5.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -7540,14 +7540,14 @@ impl Bits_UnsignedDiv32_Test {
                                         }
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
+                                j_i += 1;
                             }
                             i_done = true;
                         }
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }
@@ -7669,9 +7669,9 @@ impl Bits_UnsignedMod32_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"i".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"i\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     i,
                                 ),
@@ -7727,9 +7727,9 @@ impl Bits_UnsignedMod32_Test {
                                                                     Message::ctor(t_5.p());
                                                                     t_5.live()
                                                                 },
-                                                                c"j".as_ptr() as *const [i8; 2],
+                                                                rt::literal(b"j\0"),
                                                             ),
-                                                            c" = ".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b" = \0"),
                                                         ),
                                                         j,
                                                     ),
@@ -7796,14 +7796,14 @@ impl Bits_UnsignedMod32_Test {
                                         }
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
+                                j_i += 1;
                             }
                             i_done = true;
                         }
                     }
                 }
             }
-            i_i = i_i.wrapping_add(1);
+            i_i += 1;
         }
     }
 }

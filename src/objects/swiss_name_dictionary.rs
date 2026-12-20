@@ -100,7 +100,7 @@ impl SwissNameDictionary {
     pub unsafe fn CtrlTableSize(capacity: u32) -> u32 {
         // Doing + |kGroupWidth| due to the copy of first group at the end of control
         // table.
-        capacity.wrapping_add(Self::kGroupWidth).wrapping_mul(kOneByteSize as u32)
+        capacity.wrapping_add(Self::kGroupWidth) * kOneByteSize as u32
     }
 
     /// Returns total size in bytes required for a table of given capacity.
@@ -391,7 +391,7 @@ impl SwissNameDictionary {
         let mask = capacity.wrapping_sub(1);
         let copy_entry = (entry.wrapping_sub(GroupSse2Impl::kWidth as u32) & mask)
             .wrapping_add(1)
-            .wrapping_add((GroupSse2Impl::kWidth - 1) as u32 & mask);
+            .wrapping_add((GroupSse2Impl::kWidth as u32).wrapping_sub(1) & mask);
         *ctrl.offset(copy_entry as isize) = h;
     }
 
@@ -930,7 +930,7 @@ impl SwissNameDictionary {
                 );
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
-            enum_index = enum_index.wrapping_add(1);
+            enum_index += 1;
         }
         Self::SetHash(
             new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -978,7 +978,7 @@ impl SwissNameDictionary {
                 );
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
-            enum_index = enum_index.wrapping_add(1);
+            enum_index += 1;
         }
         Self::SetHash(
             new_table.internal_op_arrow_const_e867b().op_arrow(),
@@ -1033,7 +1033,7 @@ impl SwissNameDictionary {
                 );
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
-            enum_index = enum_index.wrapping_add(1);
+            enum_index += 1;
         }
         Self::SetHash(
             new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1086,7 +1086,7 @@ impl SwissNameDictionary {
                 );
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
-            enum_index = enum_index.wrapping_add(1);
+            enum_index += 1;
         }
         Self::SetHash(
             new_table.internal_op_arrow_const_e867b().op_arrow(),
@@ -1124,7 +1124,7 @@ impl SwissNameDictionary {
                     return false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         for i in 0..Self::UsedCapacity(this) {
             if Self::EntryForEnumerationIndex(this, i) != Self::EntryForEnumerationIndex(other.op_arrow(), i) {
@@ -1320,7 +1320,7 @@ impl SwissNameDictionary {
                 );
                 data_index = data_index.wrapping_add(1);
             }
-            enum_index = enum_index.wrapping_add(1);
+            enum_index += 1;
         }
         Self::Initialize_Isolate(this, isolate, Self::meta_table(this), Self::Capacity(this));
         let mut new_enum_index: u32 = 0;
@@ -1373,7 +1373,7 @@ impl SwissNameDictionary {
                 );
                 data_index = data_index.wrapping_add(1);
             }
-            enum_index = enum_index.wrapping_add(1);
+            enum_index += 1;
         }
         Self::Initialize_LocalIsolate(this, isolate, Self::meta_table(this), Self::Capacity(this));
         let mut new_enum_index: u32 = 0;
@@ -1465,6 +1465,15 @@ impl SwissNameDictionary {
     }
 }
 
+// The largest value we ever have to store in the enumeration table is
+// Capacity() - 1. The largest value we ever have to store for the present or
+// deleted element count is MaxUsableCapacity(Capacity()). All data in the
+// meta table is unsigned. Using this, we verify the values of the constants
+// |kMax1ByteMetaTableCapacity| and |kMax2ByteMetaTableCapacity|.
+const _: () = assert!(SwissNameDictionary::kMax1ByteMetaTableCapacity - 1 <= u8::MAX as u32);
+
+const _: () = assert!(SwissNameDictionary::kMax2ByteMetaTableCapacity - 1 <= u16::MAX as u32);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwissNameDictionary {
@@ -1488,7 +1497,7 @@ impl SwissNameDictionary_IndexIterator {
     /// 0 and pointer compression is disabled.
     #[inline(always)]
     pub unsafe fn dict_(&self) -> *mut DirectHandle<SwissNameDictionary> {
-        (&raw const *self as *mut u8).add(8) as *mut DirectHandle<SwissNameDictionary>
+        &raw const self.dict__bytes as *mut DirectHandle<SwissNameDictionary>
     }
 }
 
@@ -1503,7 +1512,7 @@ impl SwissNameDictionary_IndexIterable {
     /// 0 and pointer compression is disabled.
     #[inline(always)]
     pub unsafe fn dict_(&self) -> *mut DirectHandle<SwissNameDictionary> {
-        &raw const *self as *mut DirectHandle<SwissNameDictionary>
+        &raw const self.dict__bytes as *mut DirectHandle<SwissNameDictionary>
     }
 }
 

@@ -8,8 +8,10 @@
 //
 // From third_party/libc++/src/include/__vector/comparison.h
 
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_258_bc23d;
 use crate::lib::__vector::vector::{
-    vector_DebugSideTableEntry, vector_NumberFormatSpan, vector_Tagged_Object, vector_TestClass1, vector_pair_i32_i32,
+    vector_DebugSideTableEntry, vector_JsType, vector_NumberFormatSpan, vector_Tagged_Object, vector_TestClass1,
+    vector_pair_i32_i32,
 };
 use crate::test_::unittests::copies::lib::__algorithm::equal::{equal_1550, equal_7da0, equal_8b8b, equal_9855, equal_b922};
 
@@ -21,6 +23,17 @@ pub unsafe fn op_eq_pair_i32_i32_4880(__x: *const vector_pair_i32_i32, __y: *con
             vector_pair_i32_i32::begin_const(__x),
             vector_pair_i32_i32::end_const(__x),
             vector_pair_i32_i32::begin_const(__y),
+        )
+}
+
+#[inline]
+pub unsafe fn op_eq_u8_allocator_u8(__x: *const vector_JsType, __y: *const vector_JsType) -> bool {
+    let sz = vector_JsType::size(__x);
+    sz == vector_JsType::size(__y)
+        && __Cr_equal_T_T_T_258_bc23d::<u8>(
+            vector_JsType::begin_const(__x),
+            vector_JsType::end_const(__x),
+            vector_JsType::begin_const(__y),
         )
 }
 

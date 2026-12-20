@@ -2010,6 +2010,8 @@ pub static kCollationWeightsL3: rt::Const<[u8; 256]> = rt::Const::new(rt::filled
 
 pub const kCollationWeightsLength: i32 = rt::len(kCollationWeightsL1.p()) as i32;
 
+const _: () = assert!(kCollationWeightsLength as usize == rt::len(kCollationWeightsL3.p()));
+
 /// Converts the result of lhs vs. rhs comparison to UCollationResult.
 #[inline]
 pub unsafe fn ToUCollationResult(lhs: u32, rhs: u32) -> UCollationResult {
@@ -2389,7 +2391,12 @@ impl Intl {
     pub unsafe fn AsciiCollationWeightsL1() -> *const u8 { &raw const (*kCollationWeightsL1.p())[0] }
 
     pub unsafe fn AsciiCollationWeightsL3() -> *const u8 { &raw const (*kCollationWeightsL3.p())[0] }
+}
 
+// static
+const _: () = assert!(Intl::kAsciiCollationWeightsLength == kCollationWeightsLength);
+
+impl Intl {
     /// https://tc39.es/ecma402/#sec-collator-comparestrings
     pub unsafe fn CompareStrings(
         isolate: *mut Isolate,
@@ -3080,8 +3087,8 @@ pub unsafe fn BestAvailableLocale(
         }
         // 2.c. If pos ≥ 2 and the character "-" occurs at index pos-2 of candidate,
         //      decrease pos by 2.
-        if pos >= 2 && *<basic_string<i8>>::__Cr_op_index_usize_7901d(candidate, pos.wrapping_sub(2)) as u8 == b'-' {
-            pos = pos.wrapping_sub(2);
+        if pos >= 2 && *<basic_string<i8>>::__Cr_op_index_usize_7901d(candidate, pos - 2) as u8 == b'-' {
+            pos -= 2;
         }
         // 2.d. Let candidate be the substring of candidate from position 0,
         //      inclusive, to position pos, exclusive.
@@ -3147,7 +3154,7 @@ pub unsafe fn ParseBCP47Locale(ret: *mut ParsedLocale, locale: basic_string_view
     let mut unicode_extension_end = length;
     // Find the end of the extension production as per the bcp47 grammar
     // by looking for '-' followed by 2 chars and then another '-'.
-    let mut i = unicode_extension_start.wrapping_add(1);
+    let mut i = unicode_extension_start + 1;
     'outer: while i < length.wrapping_sub(2) {
         'next: {
             if *locale.op_index(i) as u8 != b'-' {
@@ -3962,11 +3969,7 @@ impl Intl {
                 Factory::NewRangeError_MessageTemplate_T_T_1090::<String_, String_>(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<4>(
-                        factory,
-                        c"key".as_ptr() as *const [i8; 4],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"key\0"), allocation_type::kYoung),
                     key_str,
                 )
                 .internal_op_deref_const_a21ff()
@@ -4569,7 +4572,7 @@ impl Intl {
                 let valid_forms =
                     DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<21>(
                         Isolate::factory(isolate),
-                        c"NFC, NFD, NFKC, NFKD".as_ptr() as *const [i8; 21],
+                        rt::literal(b"NFC, NFD, NFKC, NFKD\0"),
                         allocation_type::kYoung,
                     ));
                 Isolate::Throw(
@@ -5251,7 +5254,7 @@ impl Intl {
             .is_null()
         {
             rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
-            curr = curr.wrapping_add(1);
+            curr += 1;
         }
         rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
         rt::check!(!id.is_null(), V8_Fatal, c"id != nullptr");
@@ -5777,7 +5780,7 @@ impl Intl {
             &raw mut status,
         );
         // Turn ms into ns
-        (raw_offset.wrapping_add(dst_offset) as isize).wrapping_mul(1000000)
+        raw_offset.wrapping_add(dst_offset) as isize * 1000000
     }
 }
 

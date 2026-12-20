@@ -93,7 +93,7 @@ impl MaglevInliner {
                     TraceLogger::op_shl_i32(
                         TraceLogger::op_shl_i8_array_ref::<44>(
                             TraceLogger::op_shl_TraceIdent_ref(t_1.live(), TraceIdent { _empty: 0 }),
-                            c"Existing opt code's inlined bytecode size: ".as_ptr() as *const [i8; 44],
+                            rt::literal(b"Existing opt code's inlined bytecode size: \0"),
                         ),
                         size,
                     );
@@ -165,7 +165,7 @@ impl MaglevInliner {
                                                         v_2.shared = shared;
                                                         v_2
                                                     }),
-                                                    c"Score: ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Score: \0"),
                                                 ),
                                                 Some(right),
                                             ),
@@ -177,7 +177,7 @@ impl MaglevInliner {
                                 ),
                                 (*call_site).score,
                             ),
-                            c", Node: n".as_ptr() as *const [i8; 10],
+                            rt::literal(b", Node: n\0"),
                         ),
                         MaglevGraphLabeller::NodeId(
                             Graph::graph_labeller((*this).graph_),
@@ -212,15 +212,15 @@ impl MaglevInliner {
                                                     ),
                                                     trace_color::kRed,
                                                 ),
-                                                c"Small budget exhausted (".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"Small budget exhausted (\0"),
                                             ),
                                             Graph::total_inlined_bytecode_size_small((*this).graph_),
                                         ),
-                                        c" > ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" > \0"),
                                     ),
                                     (*this).flags_.max_inlined_bytecode_size_small_total,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
                             trace_color::kReset,
                         );
@@ -275,20 +275,19 @@ impl MaglevInliner {
                                                                 ),
                                                                 trace_color::kRed,
                                                             ),
-                                                            c"Main budget exhausted with candidate (".as_ptr()
-                                                                as *const [i8; 39],
+                                                            rt::literal(b"Main budget exhausted with candidate (\0"),
                                                         ),
                                                         Graph::total_inlined_bytecode_size((*this).graph_),
                                                     ),
-                                                    c" + ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" + \0"),
                                                 ),
                                                 estimated_size,
                                             ),
-                                            c" > ".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" > \0"),
                                         ),
                                         (*this).flags_.max_inlined_bytecode_size_cumulative,
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 ),
                                 trace_color::kReset,
                             );
@@ -471,7 +470,7 @@ impl MaglevInliner {
                             v_2.shared = shared;
                             v_2
                         }),
-                        c"The block containing the call is unreachable.".as_ptr() as *const [i8; 46],
+                        rt::literal(b"The block containing the call is unreachable.\0"),
                     );
                 }
             }
@@ -491,7 +490,7 @@ impl MaglevInliner {
                             v_4.shared = shared;
                             v_4
                         }),
-                        c"Target does not match call site; truncating block.".as_ptr() as *const [i8; 51],
+                        rt::literal(b"Target does not match call site; truncating block.\0"),
                     );
                 }
             }
@@ -638,15 +637,15 @@ impl MaglevInliner {
                                     TraceLogger::op_shl_i32(
                                         TraceLogger::op_shl_i8_array_ref::<11>(
                                             TraceLogger::op_shl_TraceIdent_ref(t_7.live(), TraceIdent { _empty: 0 }),
-                                            c"Generated ".as_ptr() as *const [i8; 11],
+                                            rt::literal(b"Generated \0"),
                                         ),
                                         generated_node_count,
                                     ),
-                                    c" nodes. small_budget += ".as_ptr() as *const [i8; 25],
+                                    rt::literal(b" nodes. small_budget += \0"),
                                 ),
                                 bytecode_length,
                             ),
-                            c" ~~> ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" ~~> \0"),
                         ),
                         Graph::total_inlined_bytecode_size_small((*this).graph_),
                     );
@@ -667,15 +666,15 @@ impl MaglevInliner {
                                     TraceLogger::op_shl_i32(
                                         TraceLogger::op_shl_i8_array_ref::<11>(
                                             TraceLogger::op_shl_TraceIdent_ref(t_9.live(), TraceIdent { _empty: 0 }),
-                                            c"Generated ".as_ptr() as *const [i8; 11],
+                                            rt::literal(b"Generated \0"),
                                         ),
                                         generated_node_count,
                                     ),
-                                    c" nodes. regular_budget += ".as_ptr() as *const [i8; 27],
+                                    rt::literal(b" nodes. regular_budget += \0"),
                                 ),
                                 bytecode_length,
                             ),
-                            c" ~~> ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" ~~> \0"),
                         ),
                         Graph::total_inlined_bytecode_size((*this).graph_),
                     );
@@ -802,7 +801,7 @@ impl MaglevInliner {
             ZoneVector::<*mut BasicBlock>::begin(Graph::blocks((*this).graph_)),
             it,
         ) as usize;
-        __Cr_vector_BasicBlock_ptr_65289::__Cr_ctor_T_T_211_fca0f(
+        __Cr_vector_BasicBlock_ptr_65289::__Cr_ctor_T_T_211_5699f(
             ret,
             ZoneVector::<*mut BasicBlock>::begin(Graph::blocks((*this).graph_)).add(index).add(1),
             ZoneVector::<*mut BasicBlock>::end(Graph::blocks((*this).graph_)),

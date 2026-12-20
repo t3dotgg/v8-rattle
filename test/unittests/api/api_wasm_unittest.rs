@@ -31,7 +31,7 @@ use crate::include::v8_wasm::{
     WasmStreaming_ModuleCachingInterface,
 };
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
-use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_ab743;
 use crate::lib::__algorithm::ranges_equal::equal;
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_i32};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release};
@@ -50,7 +50,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::thread::thread;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_Local_Promise_45d0};
+use crate::lib::__utility::pair::pair_Local_Promise_45d0;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
@@ -1172,8 +1172,8 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
             TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"globalThis.ranImportGetter = false;".as_ptr());
             let mut parts = ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_TestBody_Lambda_214::call(&raw const start_streaming, c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranImportGetter = true; return () => {}; }}})".as_ptr());
             let _parts = rt::guard(&raw mut parts);
-            let promise = __Cr_get_T_610_8d36b::<Local<Promise>, shared_ptr<WasmStreaming>>(&raw mut parts);
-            let streaming = __Cr_get_T_610_04e97::<Local<Promise>, shared_ptr<WasmStreaming>>(&raw mut parts);
+            let promise = &raw mut parts.first;
+            let streaming = &raw mut parts.second;
             WasmStreaming::OnBytesReceived(
                 (*streaming).op_arrow(),
                 ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_TestBody_codeless_module_with_import_bytes.p()
@@ -1401,8 +1401,8 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
             TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"globalThis.ranCachedImportGetter = false;".as_ptr());
             let mut parts_2 = ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_TestBody_Lambda_214::call(&raw const start_streaming, c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranCachedImportGetter = true; return () => {}; }}})".as_ptr());
             let _parts_2 = rt::guard(&raw mut parts_2);
-            let promise = __Cr_get_T_610_8d36b::<Local<Promise>, shared_ptr<WasmStreaming>>(&raw mut parts_2);
-            let streaming = __Cr_get_T_610_04e97::<Local<Promise>, shared_ptr<WasmStreaming>>(&raw mut parts_2);
+            let promise = &raw mut parts_2.first;
+            let streaming = &raw mut parts_2.second;
             WasmStreaming::SetHasCompiledModuleBytes((*streaming).op_arrow());
             WasmStreaming::OnBytesReceived(
                 (*streaming).op_arrow(),
@@ -1609,8 +1609,8 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
                 c"WebAssembly.compileStreaming(null)".as_ptr(),
             );
             let _parts_3 = rt::guard(&raw mut parts_3);
-            let promise = __Cr_get_T_610_8d36b::<Local<Promise>, shared_ptr<WasmStreaming>>(&raw mut parts_3);
-            let streaming = __Cr_get_T_610_04e97::<Local<Promise>, shared_ptr<WasmStreaming>>(&raw mut parts_3);
+            let promise = &raw mut parts_3.first;
+            let streaming = &raw mut parts_3.second;
             WasmStreaming::OnBytesReceived(
                 (*streaming).op_arrow(),
                 kMinimalWasmModuleBytes.p() as *const u8,
@@ -2875,7 +2875,7 @@ impl ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
                 )
             };
             rt::check!(_cmp, V8_Fatal, c"kAttackerUrl == attacker_module->GetCompiledModule().source_url()");
-            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const attacker_context))), attacker_context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(TestWithIsolate::isolate(this as *const TestWithIsolate), c"mod".as_ptr() as *const [i8; 4], new_string_type::kNormal)), Local::<Value>::new_T_373::<WasmModuleObject>(attacker_module))), V8_Fatal, c"attacker_context->Global() ->Set(attacker_context, String::NewFromUtf8Literal(isolate(), \"mod\"), attacker_module) .FromJust()");
+            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const attacker_context))), attacker_context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(TestWithIsolate::isolate(this as *const TestWithIsolate), rt::literal(b"mod\0"), new_string_type::kNormal)), Local::<Value>::new_T_373::<WasmModuleObject>(attacker_module))), V8_Fatal, c"attacker_context->Global() ->Set(attacker_context, String::NewFromUtf8Literal(isolate(), \"mod\"), attacker_module) .FromJust()");
             let stack_val = TestWithIsolate::RunJS(
                 this as *mut TestWithIsolate,
                 c"try {\n  new WebAssembly.Instance(mod).exports.boom();\n} catch (e) {\n  e.stack;\n}".as_ptr(),
@@ -4891,28 +4891,28 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test {
                 (kWasmVersion >> 24) as u8,
                 kTypeSectionCode as u8,
                 5,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 1,
                 kI32Code,
                 kFunctionSectionCode as u8,
                 3,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 11,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 4,
                 0,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 4,
                 0,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_module_bytes_guard.end();
@@ -5905,7 +5905,7 @@ impl ApiWasmTest_OwnedBufferSpanAndMoveSemantics_Test {
         }
         let mut backing = make_unique_usize::<u8>(size_of::<[u8; 4]>());
         let _backing = rt::guard(&raw mut backing);
-        __Cr_copy_T_T_T_128_abaf9::<u8>(
+        __Cr_copy_T_T_T_128_ab743::<u8>(
             __Cr_begin_T_23_2e67b::<u8, 4>(ApiWasmTest_OwnedBufferSpanAndMoveSemantics_Test_TestBody_kPayload.p()),
             __Cr_end_T_28_45b61::<u8, 4>(ApiWasmTest_OwnedBufferSpanAndMoveSemantics_Test_TestBody_kPayload.p()),
             backing.get(),

@@ -16,9 +16,9 @@ pub const kOffsetToFirstCommentEntry: u8 = kUInt32Size as u8;
 
 pub const kOffsetToPCOffset: u8 = 0;
 
-pub const kOffsetToCommentSize: u8 = (kOffsetToPCOffset as i32 + kUInt32Size) as u8;
+pub const kOffsetToCommentSize: u8 = kOffsetToPCOffset.wrapping_add(kUInt32Size as u8);
 
-pub const kOffsetToCommentString: u8 = (kOffsetToCommentSize as i32 + kUInt32Size) as u8;
+pub const kOffsetToCommentString: u8 = kOffsetToCommentSize.wrapping_add(kUInt32Size as u8);
 
 impl CodeCommentEntry {
     pub unsafe fn comment_length(this: *const Self) -> u32 {
@@ -53,7 +53,7 @@ impl CodeCommentsIterator {
     }
 
     pub unsafe fn GetPCOffset(this: *const Self) -> u32 {
-        base_ReadUnalignedValue_usize_28_77a81::<u32>((*this).current_entry_.wrapping_add(kOffsetToPCOffset as usize))
+        base_ReadUnalignedValue_usize_28_77a81::<u32>((*this).current_entry_ + kOffsetToPCOffset as usize)
     }
 
     pub unsafe fn Next(this: *mut Self) {

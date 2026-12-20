@@ -141,6 +141,7 @@ use crate::tools::debug_helper::debug_helper_internal::{
 use crate::tools::debug_helper::heap_constants::{
     FindKnownMapInstanceTypes, FindKnownObject, KnownInstanceType, known_instance_type_confidence,
 };
+use rt::offset_of;
 
 pub static kTaggedValue: rt::Const<[i8; 26]> = rt::Const::new(rt::chars(b"v8::internal::TaggedValue"));
 
@@ -167,7 +168,7 @@ pub unsafe fn AppendAddressAndType(
                     ostream::op_shl_usize(
                         ostream::__Cr_op_shl_fn_912af(
                             op_shl_char_traits_i8_i8_ptr(
-                                (brief_stream as *mut u8).add(16) as *mut ostream,
+                                (brief_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"0x".as_ptr(),
                             ),
                             Some(hex),
@@ -7623,7 +7624,7 @@ impl ReadStringVisitor {
                 /* replace_invalid= */ true,
             ));
             prev_char = character as i32;
-            read_index = read_index.wrapping_add(1);
+            read_index += 1;
         }
         {
             rt::temp!(t_1, basic_string<i8>);
@@ -7647,7 +7648,7 @@ impl ReadStringVisitor {
         let mut type_: *const i8 =
             if (*this).size_per_character_ == 1 { c"char".as_ptr() } else { c"char16_t".as_ptr() };
         __Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-            c"raw_characters".as_ptr() as *const [i8; 15],
+            rt::literal(b"raw_characters\0"),
             &raw mut type_,
             &raw mut (*this).raw_characters_address_,
             &raw mut (*this).num_characters_,
@@ -7672,7 +7673,7 @@ impl ReadStringVisitor {
     pub unsafe fn ReadValue_i8(this: *mut Self, data_address: usize, index: i32) -> Value<i8> {
         let mut value: i8 = 0;
         let validity: MemoryAccessResult = rt::known((*this).accessor_)(
-            data_address.wrapping_add((index as usize).wrapping_mul(size_of::<i8>())),
+            data_address.wrapping_add(index as usize * size_of::<i8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<i8>(),
         );
@@ -7738,8 +7739,7 @@ impl ReadStringVisitor {
     pub unsafe fn ReadStringCharacters_i8(this: *mut Self, object: *const TqString, data_address: usize) {
         let length = Self::GetOrFinish::<i32>(this, TqString::GetLengthValue(object, (*this).accessor_));
         if u16string::__Cr_size_const_46945(&raw const (*this).string_) == 0 {
-            (*this).raw_characters_address_ =
-                data_address.wrapping_add(((*this).index_ as usize).wrapping_mul(size_of::<i8>()));
+            (*this).raw_characters_address_ = data_address.wrapping_add((*this).index_ as usize * size_of::<i8>());
             (*this).size_per_character_ = size_of::<i8>() as i32;
             (*this).num_characters_ = length.min((*this).limit_).wrapping_sub((*this).index_);
         }
@@ -7945,7 +7945,7 @@ impl ReadStringVisitor {
             );
             let external_pointer_table =
                 Self::GetOrFinish::<usize>(this, Self::ReadValue_usize(this, external_pointer_table_address, 0));
-            let index = resource_data.wrapping_shr(kExternalPointerIndexShift) as i32;
+            let index = (resource_data >> kExternalPointerIndexShift) as i32;
             let tagged_data =
                 Self::GetOrFinish::<usize>(this, Self::ReadValue_usize(this, external_pointer_table, index));
             // We don't really need to perform the type check here.
@@ -8016,7 +8016,7 @@ impl ReadStringVisitor {
             );
             let external_pointer_table =
                 Self::GetOrFinish::<usize>(this, Self::ReadValue_usize(this, external_pointer_table_address, 0));
-            let index = resource_data.wrapping_shr(kExternalPointerIndexShift) as i32;
+            let index = (resource_data >> kExternalPointerIndexShift) as i32;
             let tagged_data =
                 Self::GetOrFinish::<usize>(this, Self::ReadValue_usize(this, external_pointer_table, index));
             // We don't really need to perform the type check here.
@@ -9121,15 +9121,15 @@ impl AddInfoVisitor {
             // Can't read the Map. Nothing useful to do.
             return;
         }
-        let mut num_properties = (instance_size.value as i32).wrapping_sub(start_offset.value as i32);
+        let mut num_properties = instance_size.value as i32 - start_offset.value as i32;
         if num_properties > 0 {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 &raw mut (*this).properties_,
                 &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_5a97f::<21>(
-                    c"in-object properties".as_ptr() as *const [i8; 21],
+                    rt::literal(b"in-object properties\0"),
                     kObjectAsStoredInHeap.p(),
                     &mut TqHeapObject::GetMapAddress(&raw const (*object).base.base)
-                        .wrapping_add((start_offset.value as i32).wrapping_mul(kTaggedSize) as usize),
+                        .wrapping_add((start_offset.value as i32 * kTaggedSize) as usize),
                     &raw mut num_properties,
                     kTaggedSize_.p(),
                     &mut rt::scoped(vector_unique_ptr_StructProperty::new()).0,
@@ -9210,7 +9210,7 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
                     overwrite = true;
                     break;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             if overwrite {
                 break 'next;
@@ -9220,7 +9220,7 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
                 vector_unique_ptr_ObjectProperty::op_index(&raw mut extra_info.second, i),
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     {
         rt::temp!(t_3, basic_string<i8>);
@@ -9359,7 +9359,7 @@ pub unsafe fn FirstPageFromRoot(
 ) -> usize {
     let slot = isolate_address
         .wrapping_add(Internals::kIsolateRootsOffset as usize)
-        .wrapping_add((root as usize).wrapping_mul(kSystemPointerSize as usize));
+        .wrapping_add(root as usize * kSystemPointerSize as usize);
     let mut address: usize = 0;
     if rt::known(memory_accessor)(slot, &raw mut address as *mut rt::c_void, size_of::<usize>())
         != memory_access_result::kOk
@@ -9469,11 +9469,7 @@ pub unsafe fn GetObjectProperties(
     type_hint: *const i8,
 ) -> unique_ptr_ObjectPropertiesResult {
     if address as u32 == kClearedWeakHeapObjectLower32 {
-        return make_unique_a6cb(
-            type_check_result::kWeakRef,
-            c"cleared weak ref".as_ptr() as *const [i8; 17],
-            kHeapObject.p(),
-        );
+        return make_unique_a6cb(type_check_result::kWeakRef, rt::literal(b"cleared weak ref\0"), kHeapObject.p());
     }
     let is_weak = (address & kHeapObjectTagMask as usize) == kWeakHeapObjectTag as usize;
     if is_weak {
@@ -9499,7 +9495,10 @@ pub unsafe fn GetObjectProperties(
             ostream::op_shl_i32(
                 ostream::__Cr_op_shl_fn_912af(
                     op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, value),
+                        ostream::op_shl_i32(
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            value,
+                        ),
                         c" (0x".as_ptr(),
                     ),
                     Some(hex),
@@ -9537,7 +9536,7 @@ pub unsafe fn GetStackFrame(
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 &raw mut props,
                 &mut rt::scoped(make_unique_ObjectProperty_9ade(
-                    c"currently_executing_jsfunction".as_ptr() as *const [i8; 31],
+                    rt::literal(b"currently_executing_jsfunction\0"),
                     &mut c"v8::internal::Tagged<v8::internal::JSFunction>".as_ptr(),
                     &mut frame_pointer.wrapping_add(StandardFrameConstants::kFunctionOffset as usize),
                     &mut 1,
@@ -9574,7 +9573,7 @@ pub unsafe fn GetStackFrame(
                                 &raw mut props,
                                 &mut rt::scoped(
                                     __Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_5a97f::<12>(
-                                        c"script_name".as_ptr() as *const [i8; 12],
+                                        rt::literal(b"script_name\0"),
                                         kObjectAsStoredInHeap.p(),
                                         &mut TqScript::GetNameAddress(&raw const script),
                                         &mut 1,
@@ -9589,7 +9588,7 @@ pub unsafe fn GetStackFrame(
                                 &raw mut props,
                                 &mut rt::scoped(
                                     __Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_5a97f::<14>(
-                                        c"script_source".as_ptr() as *const [i8; 14],
+                                        rt::literal(b"script_source\0"),
                                         kObjectAsStoredInHeap.p(),
                                         &mut TqScript::GetSourceAddress(&raw const script),
                                         &mut 1,
@@ -9652,7 +9651,7 @@ pub unsafe fn GetStackFrame(
                                     &raw mut props,
                                     &mut rt::scoped(
                                         __Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_5a97f::<14>(
-                                            c"function_name".as_ptr() as *const [i8; 14],
+                                            rt::literal(b"function_name\0"),
                                             kObjectAsStoredInHeap.p(),
                                             &mut scope_info_address
                                                 .wrapping_sub(kHeapObjectTag as usize)
@@ -9671,7 +9670,7 @@ pub unsafe fn GetStackFrame(
                                     &raw mut props,
                                     &mut rt::scoped(
                                         __Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_4dd9b::<20>(
-                                            c"context_local_names".as_ptr() as *const [i8; 20],
+                                            rt::literal(b"context_local_names\0"),
                                             &mut c"v8::internal::TaggedMember<v8::internal::String>".as_ptr(),
                                             &mut scope_info_address
                                                 .wrapping_sub(kHeapObjectTag as usize)
@@ -9737,7 +9736,7 @@ pub unsafe fn GetStackFrame(
                                 vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                                     &raw mut props,
                                     &mut rt::scoped(make_unique_ObjectProperty_b0f5(
-                                        c"context_local_infos".as_ptr() as *const [i8; 20],
+                                        rt::literal(b"context_local_infos\0"),
                                         kObjectAsStoredInHeap.p(),
                                         &mut scope_info_address
                                             .wrapping_sub(kHeapObjectTag as usize)
@@ -9755,7 +9754,7 @@ pub unsafe fn GetStackFrame(
                             vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
                                 &raw mut position_info_struct_field_list,
                                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<6, 49>(
-                                    c"start".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"start\0"),
                                     kObjectAsStoredInHeap.p(),
                                     &mut 0,
                                     &mut 0,
@@ -9766,7 +9765,7 @@ pub unsafe fn GetStackFrame(
                             vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
                                 &raw mut position_info_struct_field_list,
                                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<4, 49>(
-                                    c"end".as_ptr() as *const [i8; 4],
+                                    rt::literal(b"end\0"),
                                     kObjectAsStoredInHeap.p(),
                                     &mut 4,
                                     &mut 0,
@@ -9778,7 +9777,7 @@ pub unsafe fn GetStackFrame(
                                 &raw mut props,
                                 &mut rt::scoped(
                                     __Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<26, 1>(
-                                        c"function_character_offset".as_ptr() as *const [i8; 26],
+                                        rt::literal(b"function_character_offset\0"),
                                         rt::EMPTY.as_ptr() as *const [i8; 1],
                                         &mut TqScopeInfo::GetPositionInfoAddress(&raw const scope_info),
                                         &mut 1,
@@ -9800,7 +9799,7 @@ pub unsafe fn GetStackFrame(
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 &raw mut props,
                 &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_4dd9b::<9>(
-                    c"receiver".as_ptr() as *const [i8; 9],
+                    rt::literal(b"receiver\0"),
                     &mut c"v8::internal::Tagged<v8::internal::Object>".as_ptr(),
                     &mut frame_pointer.wrapping_add(CommonFrameConstants::kCallerSPOffset as usize),
                     &mut 1,
@@ -9834,7 +9833,7 @@ pub unsafe fn GetStackFrame(
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 &raw mut props,
                 &mut rt::scoped(make_unique_ObjectProperty_ceb9(
-                    c"arguments".as_ptr() as *const [i8; 10],
+                    rt::literal(b"arguments\0"),
                     &mut c"v8::internal::Tagged<v8::internal::Object>".as_ptr(),
                     &mut frame_pointer
                         .wrapping_add(CommonFrameConstants::kCallerSPOffset as usize)

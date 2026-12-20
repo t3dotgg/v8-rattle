@@ -618,7 +618,7 @@ impl Builtins {
                 code,
                 Self::name(Self::FromInt(i)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while i < crate::builtin_definitions::COUNT {
             let builtin_code = DirectHandle::<Code>::FromSlot(builtins.offset(i as isize));
@@ -640,7 +640,7 @@ impl Builtins {
                     }),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

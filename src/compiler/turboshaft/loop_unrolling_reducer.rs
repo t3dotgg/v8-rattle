@@ -8,7 +8,7 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_e6c1};
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_const_Block_ptr_640b,
     unordered_map_const_Block_ptr_edf5,
@@ -24,8 +24,8 @@ use crate::src::base::small_vector::{SmallVector_65d3, base_kInlineSize_d7631};
 use crate::src::common::scoped_modification::ScopedModification;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_5b86, EmitProjectionReducer,
-    GraphEmitter_944f, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_5b86,
+    EmitProjectionReducer, GraphEmitter_944f, ReducerBase,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
@@ -48,7 +48,6 @@ use crate::src::compiler::turboshaft::utils::{
 };
 use crate::src::compiler::turboshaft::value_numbering_reducer::{ValueNumberingReducer_6f0a, ValueNumberingReducer_dc90};
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
-use crate::src::copies::lib::__utility::pair::get_1_const_PhiOp_ptr_const_OpIndex;
 use crate::src::copies::lib::tuple::__tuple_impl_5431;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
@@ -56,6 +55,7 @@ use crate::src::zone::zone_containers::{
     ZoneUnorderedMap_const_Block_ptr_IterationCount,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_1128;
+use rt::offset_of;
 
 impl LoopUnrollingAnalyzer {
     pub unsafe fn DetectUnrollableLoops(this: *mut Self) {
@@ -65,8 +65,8 @@ impl LoopUnrollingAnalyzer {
         let end_1 = unordered_map_const_Block_ptr_640b::end_const(range_1 as *const unordered_map_const_Block_ptr_640b);
         while !__Cr_op_eq_T_T_7a4cb::<*const Block, LoopFinder_LoopInfo>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let start = __Cr_get_T_604_b0417::<*const Block, LoopFinder_LoopInfo>(parts);
-            let info = __Cr_get_T_604_94f2d::<*const Block, LoopFinder_LoopInfo>(parts);
+            let start = &raw const (*parts).first;
+            let info = &raw const (*parts).second;
             let mut iter_count = Self::GetLoopIterationCount(this, info);
             unordered_map_const_Block_ptr_edf5::__Cr_insert_T_cf27f(
                 &raw mut (*this).loop_iteration_count_.base,
@@ -843,7 +843,7 @@ impl StaticCanonicalForLoopMatcher {
                 // There was an overflow, bailing out.
                 break;
             }
-            iter_count = iter_count.wrapping_add(1);
+            iter_count += 1;
         }
         if binop_cst == 0 {
             // If {binop_cst} is 0, the loop should either execute a single time or loop
@@ -960,7 +960,7 @@ impl StaticCanonicalForLoopMatcher {
                 // There was an overflow, bailing out.
                 break;
             }
-            iter_count = iter_count.wrapping_add(1);
+            iter_count += 1;
         }
         if binop_cst == 0 {
             // If {binop_cst} is 0, the loop should either execute a single time or loop
@@ -1077,7 +1077,7 @@ impl StaticCanonicalForLoopMatcher {
                 // There was an overflow, bailing out.
                 break;
             }
-            iter_count = iter_count.wrapping_add(1);
+            iter_count += 1;
         }
         if binop_cst == 0 {
             // If {binop_cst} is 0, the loop should either execute a single time or loop
@@ -1106,7 +1106,7 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
-                let quotient: u32 = rt::div(max.wrapping_sub(init), binop_cst);
+                let quotient = max.wrapping_sub(init) / binop_cst;
                 return IterationCount::Approx(quotient as usize);
             }
             if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
@@ -1130,7 +1130,7 @@ impl StaticCanonicalForLoopMatcher {
                 if DivWillOverflow::<u32>(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
-                let quotient: u32 = rt::div(max.wrapping_sub(init), binop_cst);
+                let quotient = max.wrapping_sub(init) / binop_cst;
                 return IterationCount::Approx(quotient as usize);
             }
             if cmp_op == static_canonical_for_loop_matcher_cmp_op::kEqual
@@ -1152,13 +1152,13 @@ impl StaticCanonicalForLoopMatcher {
                 if DivWillOverflow::<u32>(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
-                let remainder: u32 = rt::rem(max.wrapping_sub(init), binop_cst);
+                let remainder = max.wrapping_sub(init) % binop_cst;
                 if remainder != 0 {
                     // Will loop forever or rely on over/underflow wrap-around to eventually
                     // stop.
                     return IterationCount::new();
                 }
-                let quotient: u32 = rt::div(max.wrapping_sub(init), binop_cst);
+                let quotient = max.wrapping_sub(init) / binop_cst;
                 return IterationCount::Approx(quotient as usize);
             }
         }
@@ -1194,7 +1194,7 @@ impl StaticCanonicalForLoopMatcher {
                 // There was an overflow, bailing out.
                 break;
             }
-            iter_count = iter_count.wrapping_add(1);
+            iter_count += 1;
         }
         if binop_cst == 0 {
             // If {binop_cst} is 0, the loop should either execute a single time or loop
@@ -1223,7 +1223,7 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
-                let quotient: usize = rt::div(max.wrapping_sub(init), binop_cst);
+                let quotient = max.wrapping_sub(init) / binop_cst;
                 return IterationCount::Approx(quotient);
             }
             if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
@@ -1247,7 +1247,7 @@ impl StaticCanonicalForLoopMatcher {
                 if DivWillOverflow::<usize>(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
-                let quotient: usize = rt::div(max.wrapping_sub(init), binop_cst);
+                let quotient = max.wrapping_sub(init) / binop_cst;
                 return IterationCount::Approx(quotient);
             }
             if cmp_op == static_canonical_for_loop_matcher_cmp_op::kEqual
@@ -1269,13 +1269,13 @@ impl StaticCanonicalForLoopMatcher {
                 if DivWillOverflow::<usize>(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
-                let remainder: usize = rt::rem(max.wrapping_sub(init), binop_cst);
+                let remainder = max.wrapping_sub(init) % binop_cst;
                 if remainder != 0 {
                     // Will loop forever or rely on over/underflow wrap-around to eventually
                     // stop.
                     return IterationCount::new();
                 }
-                let quotient: usize = rt::div(max.wrapping_sub(init), binop_cst);
+                let quotient = max.wrapping_sub(init) / binop_cst;
                 return IterationCount::Approx(quotient);
             }
         }
@@ -1867,7 +1867,9 @@ impl LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0> {
 
 impl<Next: Copy> LoopStackCheckElisionReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }
 
 #[repr(C)]
@@ -1909,7 +1911,7 @@ impl LoopUnrollingReducer_c2d0 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_5b86 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_5b86
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_5b86
     }
 
     // TODO(dmercadier): Add static_assert that this is ran as part of a
@@ -2193,7 +2195,7 @@ impl LoopUnrollingReducer_c2d0 {
                         // header to take care of.
                         break 'next;
                     }
-                    SmallVector_65d3::push_back(
+                    SmallVector_65d3::base_push_back_T_935c9(
                         phis,
                         pair::<*const PhiOp, OpIndex>::__Cr_new_T_T_155_a811d(input_phi, phi_index),
                     );
@@ -2211,13 +2213,12 @@ impl LoopUnrollingReducer_c2d0 {
             backedge_block,
         );
         for at_2 in rt::each(SmallVector_65d3::begin(phis), SmallVector_65d3::end(phis)) {
-            let mut parts = *at_2;
-            let input_phi = __Cr_get_T_610_8d36b::<*const PhiOp, OpIndex>(&raw mut parts);
-            let output_phi_index = get_1_const_PhiOp_ptr_const_OpIndex(&raw mut parts);
+            let pair { first: input_phi, second: output_phi_index } = *at_2;
             ReducerBase::<GraphEmitter_944f>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_408a4(
-                (Self::Asm(this) as *mut u8).add(32) as *mut ReducerBase<GraphEmitter_944f>,
-                *input_phi,
-                *output_phi_index,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_GraphVisitor_5b86, base_GraphVisitor_55f6))
+                    as *mut ReducerBase<GraphEmitter_944f>,
+                input_phi,
+                output_phi_index,
                 output_graph_loop,
             );
         }

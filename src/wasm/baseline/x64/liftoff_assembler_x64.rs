@@ -11,7 +11,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_CpuFeatureScope_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::{__Cr_source_location___impl_value_21e07, source_location};
 use crate::lib::string_view::basic_string_view;
@@ -19,7 +19,7 @@ use crate::lib::variant::{get_d1e7, get_if_i32_i32_pair_Register_ValueKind, vari
 use crate::src::base::bits::IsPowerOfTwo_i32;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::base::macros::make_uint64;
-use crate::src::base::small_vector::SmallVector_Slot_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::{
     AssemblerBase, AssemblerOptions, CpuFeatureScope, ExternalAssemblerBuffer, builtin_call_jump_mode,
@@ -68,7 +68,7 @@ use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::utils::{is_int32, is_uint31_usize, is_uint32_isize};
 use crate::src::wasm::baseline::liftoff_assembler::{
     FreezeCacheState, LiftoffAssembler, LiftoffAssembler_CacheState, LiftoffAssembler_Endianness,
-    LiftoffAssembler_SmiCheckMode, LiftoffStackSlots,
+    LiftoffAssembler_SmiCheckMode, LiftoffStackSlots, LiftoffStackSlots_Slot,
 };
 use crate::src::wasm::baseline::liftoff_assembler_defs::kLiftoffFrameSetupFunctionReg;
 use crate::src::wasm::baseline::liftoff_bailout_reasons::kMissingCPUFeature;
@@ -349,7 +349,7 @@ impl LiftoffAssembler {
                 },
                 kScratchRegister,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // Set the new stack and frame pointer.
         Assembler::leaq_Register_Operand(this as *mut Assembler, rsp, {
@@ -1847,7 +1847,7 @@ impl LiftoffAssembler {
                     GetStackSlot(start.wrapping_add(remainder as i32)),
                     Immediate::new(0),
                 );
-                remainder = remainder.wrapping_sub(Self::kStackSlotSize as u32);
+                remainder -= Self::kStackSlotSize as u32;
             }
             if remainder != 0 {
                 Assembler::movl_Operand_Immediate(
@@ -3155,9 +3155,7 @@ impl LiftoffAssembler {
             Assembler::j_Label_ptr(this as *mut Assembler, negative, trap_label, Label::kFar);
             return;
         }
-        let mut parts = *get_d1e7(&raw mut steps);
-        let reg = __Cr_get_T_610_8d36b::<Register, ValueKind>(&raw mut parts);
-        let kind = __Cr_get_T_610_04e97::<Register, ValueKind>(&raw mut parts);
+        let pair { first: reg, second: kind } = *get_d1e7(&raw mut steps);
         let max_steps = kScratchRegister2;
         let scratch = LiftoffRegList::set_LiftoffRegister(
             &raw mut pinned,
@@ -3168,31 +3166,31 @@ impl LiftoffAssembler {
         // wraparound into positive range. {sbbq} sets {scratch} to -1 if there was
         // a borrow (CF=1), and 0 otherwise. {orq}/{orl} then sets {max_steps} to -1
         // if there was a borrow.
-        if *kind == kI64 {
+        if kind == kI64 {
             Assembler::movsxlq(this as *mut Assembler, max_steps, {
-                rt::local!(v_2, Operand);
-                Operand::ctor_Register_i32(v_2, addr, 0);
-                *v_2
-            });
-            Assembler::subq_Register_Register(this as *mut Assembler, max_steps, *reg);
-            Assembler::sbbq_Register_Register(this as *mut Assembler, scratch, scratch);
-            Assembler::orq_Register_Register(this as *mut Assembler, max_steps, scratch);
-        } else {
-            Assembler::movl_Register_Operand(this as *mut Assembler, max_steps, {
                 rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(v_3, addr, 0);
                 *v_3
             });
-            Assembler::subl_Register_Register(this as *mut Assembler, max_steps, *reg);
+            Assembler::subq_Register_Register(this as *mut Assembler, max_steps, reg);
+            Assembler::sbbq_Register_Register(this as *mut Assembler, scratch, scratch);
+            Assembler::orq_Register_Register(this as *mut Assembler, max_steps, scratch);
+        } else {
+            Assembler::movl_Register_Operand(this as *mut Assembler, max_steps, {
+                rt::local!(v_4, Operand);
+                Operand::ctor_Register_i32(v_4, addr, 0);
+                *v_4
+            });
+            Assembler::subl_Register_Register(this as *mut Assembler, max_steps, reg);
             Assembler::sbbl_Register_Register(this as *mut Assembler, scratch, scratch);
             Assembler::orl_Register_Register(this as *mut Assembler, max_steps, scratch);
         }
         Assembler::movl_Operand_Register(
             this as *mut Assembler,
             {
-                rt::local!(v_4, Operand);
-                Operand::ctor_Register_i32(v_4, addr, 0);
-                *v_4
+                rt::local!(v_5, Operand);
+                Operand::ctor_Register_i32(v_5, addr, 0);
+                *v_5
             },
             max_steps,
         );
@@ -7601,7 +7599,7 @@ impl LiftoffAssembler {
             *(&raw mut mask1 as *mut usize).offset(j as isize) <<= 8;
             *(&raw mut mask1 as *mut usize).offset(j as isize) |=
                 if (lane as i32) < kSimd128Size { lane as i32 } else { 0x80i32 } as usize;
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         MacroAssembler::Move_XMMRegister_usize_usize(
             this as *mut MacroAssembler,
@@ -7623,7 +7621,7 @@ impl LiftoffAssembler {
             *(&raw mut mask2 as *mut usize).offset(j as isize) <<= 8;
             *(&raw mut mask2 as *mut usize).offset(j as isize) |=
                 if lane as i32 >= kSimd128Size { (lane & 0x0F) as i32 } else { 0x80i32 } as usize;
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         MacroAssembler::Move_XMMRegister_usize_usize(
             this as *mut MacroAssembler,
@@ -11658,7 +11656,7 @@ impl LiftoffAssembler {
                     LiftoffRegister::new_Register(*(kCArgRegs.p() as *const Register).offset(reg_args as isize)),
                     *arg,
                 );
-                reg_args = reg_args.wrapping_add(1);
+                reg_args += 1;
             } else {
                 rt::local!(dst, Operand);
                 Operand::ctor_Register_i32(dst, rsp, stack_args.wrapping_mul(kSystemPointerSize));
@@ -11772,8 +11770,8 @@ impl LiftoffStackSlots {
         // CodeGenerator::AssembleReturn), like on arm64.
         let mut last_stack_slot = AddArgumentPaddingSlots(param_slots);
         for slot in rt::each(
-            SmallVector_Slot_8::begin(&raw mut (*this).slots_),
-            SmallVector_Slot_8::end(&raw mut (*this).slots_),
+            <base_SmallVector_fb147<LiftoffStackSlots_Slot, 8>>::begin(&raw mut (*this).slots_),
+            <base_SmallVector_fb147<LiftoffStackSlots_Slot, 8>>::end(&raw mut (*this).slots_),
         ) {
             let stack_slot = (*slot).dst_slot_;
             let stack_decrement = last_stack_slot.wrapping_sub(stack_slot).wrapping_mul(kSystemPointerSize);

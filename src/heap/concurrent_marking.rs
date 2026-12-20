@@ -21,7 +21,6 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::comparison::__Cr_op_eq_T_T_206_3472d;
 use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff};
 use crate::lib::__vector::vector::{vector_ContextWorklistPair, vector_unique_ptr_TaskState};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::source_location::{
@@ -831,7 +830,7 @@ impl ConcurrentMarking {
                             }
                         },
                     );
-                    objects_processed = objects_processed.wrapping_add(1);
+                    objects_processed += 1;
                     YoungPendingAllocations::UpdateSnapshotIfOutdated(
                         young_pending_allocations,
                         &raw mut young_pending_snapshot,
@@ -1413,7 +1412,7 @@ impl ConcurrentMarking {
                 &raw mut (*(*vector_unique_ptr_TaskState::op_index(&raw mut (*this).task_state_, i)).op_arrow())
                     .native_context_stats,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1434,8 +1433,8 @@ impl ConcurrentMarking {
             >(&raw const begin_2, &raw const end_2)
             {
                 let parts = raw_hash_set_2e8c_iterator::container_internal_op_deref_const_9abcb(&raw const begin_2);
-                let page = __Cr_get_T_598_adfe9::<*mut MutablePage, unique_ptr_TypedSlots>(parts);
-                let typed_slots = __Cr_get_T_598_ee0ff::<*mut MutablePage, unique_ptr_TypedSlots>(parts);
+                let page = &raw const (*parts).first;
+                let typed_slots = &raw mut (*parts).second;
                 RememberedSet::<2>::MergeTyped(*page, unique_ptr_TypedSlots::new(typed_slots));
                 raw_hash_set_2e8c_iterator::op_inc(&raw mut begin_2);
             }
@@ -1455,7 +1454,7 @@ impl ConcurrentMarking {
                 &raw mut (*(*vector_unique_ptr_TaskState::op_index(&raw mut (*this).task_state_, i)).op_arrow())
                     .marked_bytes,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         result = result.wrapping_add(<__Cr___atomic_base_65f19<usize>>::to_usize(
             &raw const (*this).total_marked_bytes_.base.base,

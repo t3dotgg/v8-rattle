@@ -8,7 +8,7 @@ use crate::src::base::enum_set::EnumSet;
 use crate::src::common::scoped_modification::ScopedModification;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, EmitProjectionReducer_4070, GraphEmitter_9147, ReducerBase,
+    AssemblerData, AssemblerOpInterface, EmitProjectionReducer_4070, GraphEmitter_9147, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::Block;
@@ -62,7 +62,7 @@ impl LoopPeelingReducer_ec23 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_LoopPeelingReducer {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_LoopPeelingReducer
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_LoopPeelingReducer
     }
 
     #[inline]

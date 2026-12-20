@@ -92,7 +92,7 @@ impl AggregatedMemoryHistogram_MockHistogram {
                         (*this).last_value_ = end_value;
                         (*this).last_ms_ = end_ms;
                         end_ms += sample_interval_ms;
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if i == kMaxSamples {
                         // We hit the sample limit, ignore the remaining samples.

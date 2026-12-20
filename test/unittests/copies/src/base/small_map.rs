@@ -165,11 +165,11 @@ impl base_SmallMap_d1e8f<unordered_map_i32_i32> {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare.__Cr_call_T_T_const_d51b9((*((*this).array_() as *mut pair<i32, i32>).add(index)).first, *key) {
                 return &raw mut (*((*this).array_() as *mut pair<i32, i32>).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 4 {
             Self::base_ConvertToRealMap_063cc(this);
@@ -336,7 +336,7 @@ impl base_SmallMap_d1e8f<unordered_map_i32_i32> {
                     ((*this).array_() as *mut pair<i32, i32>).add(i),
                     *((*src).array_() as *const pair<i32, i32>).add(i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -362,7 +362,7 @@ impl SmallMap_38ac {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if select_equal_key_equal_key::<map_i32_MoveOnlyType_i32>::call_i32_ref(
                 &raw mut compare,
                 (*((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add(index)).first,
@@ -370,7 +370,7 @@ impl SmallMap_38ac {
             ) {
                 return &raw mut (*((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 2 {
             Self::base_ConvertToRealMap_4715f(this);
@@ -517,7 +517,7 @@ impl SmallMap_map_i32_Block_ptr_8_equal_key {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if select_equal_key_equal_key::<map_i32_Block_ptr>::call_i32_ref(
                 &raw mut compare,
                 (*((*this).array_() as *mut pair<i32, *mut Block>).add(index)).first,
@@ -525,7 +525,7 @@ impl SmallMap_map_i32_Block_ptr_8_equal_key {
             ) {
                 return &raw mut (*((*this).array_() as *mut pair<i32, *mut Block>).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 8 {
             Self::base_ConvertToRealMap_62d76(this);
@@ -619,7 +619,7 @@ impl SmallMap_fb36 {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if select_equal_key_equal_key::<map_string_CapturedOperation>::call_string_ref(
                 &raw mut compare,
                 &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_CapturedOperation).add(index)).first,
@@ -628,7 +628,7 @@ impl SmallMap_fb36 {
                 return &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_CapturedOperation).add(index))
                     .second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 4 {
             Self::base_ConvertToRealMap_768bc(this);
@@ -695,7 +695,7 @@ impl SmallMap_fb36 {
                 pair_const_string_CapturedOperation::__Cr_dtor_7b4a2(
                     (&raw mut (*this).array_ as *mut pair_const_string_CapturedOperation).add(i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -879,13 +879,13 @@ impl SmallMap_16a0 {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare
                 .call_string_ref(&raw const (*((*this).array_() as *mut pair_const_string_i32).add(index)).first, key)
             {
                 return &raw mut (*((*this).array_() as *mut pair_const_string_i32).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 4 {
             Self::base_ConvertToRealMap_93894(this);
@@ -943,7 +943,7 @@ impl SmallMap_16a0 {
             let mut i: usize = 0;
             while i < (*this).size_ {
                 pair_const_string_i32::__Cr_dtor_aa801(((*this).array_() as *mut pair_const_string_i32).add(i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         (*this).size_ = 0;
@@ -1052,7 +1052,7 @@ impl SmallMap_16a0 {
             let mut i: usize = 0;
             while i < (*this).size_ {
                 pair_const_string_i32::__Cr_dtor_aa801(((*this).array_() as *mut pair_const_string_i32).add(i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -1162,13 +1162,13 @@ impl base_SmallMap_9134b<__Cr_equal_to_7c429<i32>> {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare
                 .__Cr_call_T_T_const_d51b9((*(&raw mut (*this).array_ as *mut pair<i32, i32>).add(index)).first, *key)
             {
                 return &raw mut (*(&raw mut (*this).array_ as *mut pair<i32, i32>).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 4 {
             Self::base_ConvertToRealMap_47ddc(this);
@@ -1222,11 +1222,11 @@ impl SmallMap_2dbe {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare.__Cr_call_T_T_const_d51b9((*((*this).array_() as *mut pair<i32, i32>).add(index)).first, *key) {
                 return &raw mut (*((*this).array_() as *mut pair<i32, i32>).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 4 {
             Self::base_ConvertToRealMap_6dfeb(this);
@@ -1286,11 +1286,11 @@ impl SmallMap_1524 {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare.__Cr_call_T_T_const_d51b9((*((*this).array_() as *mut pair<i32, i32>).add(index)).first, *key) {
                 return &raw mut (*((*this).array_() as *mut pair<i32, i32>).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 4 {
             Self::base_ConvertToRealMap_ec4fd(this);

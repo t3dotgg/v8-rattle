@@ -363,11 +363,11 @@ impl BuildFlags {
         ) {
             {
                 ReportError_i8_array_ref_d26d(
-                    c"Unknown flag used in ".as_ptr() as *const [i8; 22],
+                    rt::literal(b"Unknown flag used in \0"),
                     &raw mut production,
-                    c": ".as_ptr() as *const [i8; 3],
+                    rt::literal(b": \0"),
                     name,
-                    c". Please add it to the list in BuildFlags.".as_ptr() as *const [i8; 43],
+                    rt::literal(b". Please add it to the list in BuildFlags.\0"),
                 );
                 return rt::nothing();
             };
@@ -570,11 +570,11 @@ pub unsafe fn NamingConventionError_string_ref(
                 Lint_string_ref_ec03(
                     t_1.p(),
                     type_,
-                    c" \"".as_ptr() as *const [i8; 3],
+                    rt::literal(b" \"\0"),
                     name,
-                    c"\" does not follow \"".as_ptr() as *const [i8; 20],
+                    rt::literal(b"\" does not follow \"\0"),
                     convention,
-                    c"\" naming convention.".as_ptr() as *const [i8; 21],
+                    rt::literal(b"\" naming convention.\0"),
                 );
                 t_1.live()
             },
@@ -659,8 +659,7 @@ pub unsafe fn CheckNotDeferredStatement(statement: *mut Statement) {
                 rt::temp!(t_1, MessageBuilder);
                 Lint::<72>(
                     t_1.p(),
-                    c"cannot use deferred with a statement block here, it will have no effect".as_ptr()
-                        as *const [i8; 72],
+                    rt::literal(b"cannot use deferred with a statement block here, it will have no effect\0"),
                 );
                 t_1.live();
             }
@@ -675,7 +674,7 @@ pub unsafe fn AddConstexpr(type_: *mut TypeExpression) -> *mut TypeExpression {
             rt::temp!(t_1, MessageBuilder);
             {
                 MessageBuilder::Throw({
-                    Error_i8_array_ref_80::<28>(t_1.p(), c"Unsupported extends clause.".as_ptr() as *const [i8; 28]);
+                    Error_i8_array_ref_80::<28>(t_1.p(), rt::literal(b"Unsupported extends clause.\0"));
                     t_1.live()
                 });
                 return rt::nothing();
@@ -731,9 +730,7 @@ pub unsafe fn MakeCall_IdentifierExpression_ptr(
             if !id.is_null() {
                 if !vector_TypeExpression_ptr::empty(&raw const (*id).generic_arguments) {
                     {
-                        ReportError::<50>(
-                            c"An otherwise label cannot have generic parameters".as_ptr() as *const [i8; 50]
-                        );
+                        ReportError::<50>(rt::literal(b"An otherwise label cannot have generic parameters\0"));
                         return rt::nothing();
                     };
                 }
@@ -1390,10 +1387,7 @@ pub unsafe fn DeprecatedMakeVoidType(
 ) {
     {
         rt::temp!(t_1, MessageBuilder);
-        Error_i8_array_ref_80::<56>(
-            t_1.p(),
-            c"Default void return types are deprecated. Add `: void`.".as_ptr() as *const [i8; 56],
-        );
+        Error_i8_array_ref_80::<56>(t_1.p(), rt::literal(b"Default void return types are deprecated. Add `: void`.\0"));
         t_1.live();
     }
     let result = MakeNode_592d(
@@ -1484,7 +1478,7 @@ pub unsafe fn MakeExternalMacro(
     if !GenericParameters::empty(&raw const generic_parameters) {
         {
             rt::temp!(t_5, MessageBuilder);
-            Error_i8_array_ref_80::<37>(t_5.p(), c"External builtins cannot be generic.".as_ptr() as *const [i8; 37]);
+            Error_i8_array_ref_80::<37>(t_5.p(), rt::literal(b"External builtins cannot be generic.\0"));
             t_5.live();
         }
     }
@@ -1585,9 +1579,9 @@ pub unsafe fn HasAnnotation(
                 Error_i8_ptr_ref_f894(
                     t_1.p(),
                     &raw mut declaration,
-                    c" declarations only support a single ".as_ptr() as *const [i8; 37],
+                    rt::literal(b" declarations only support a single \0"),
                     &raw mut annotation,
-                    c" annotation".as_ptr() as *const [i8; 12],
+                    rt::literal(b" annotation\0"),
                 );
                 t_1.live();
             }
@@ -1660,7 +1654,7 @@ impl AnnotationSet {
                             {
                                 Lint_i8_array_ref_3734(
                                     t_1.p(),
-                                    c"Annotation ".as_ptr() as *const [i8; 12],
+                                    rt::literal(b"Annotation \0"),
                                     &raw mut (*(*a).name).value,
                                     &raw mut error_message,
                                 );
@@ -1687,7 +1681,7 @@ impl AnnotationSet {
                             {
                                 Lint_i8_array_ref_string_ref_84::<22>(
                                     t_4.p(),
-                                    c"Duplicate annotation ".as_ptr() as *const [i8; 22],
+                                    rt::literal(b"Duplicate annotation \0"),
                                     &raw mut (*(*a).name).value,
                                 );
                                 t_4.live()
@@ -1718,7 +1712,7 @@ impl AnnotationSet {
                             {
                                 Lint_i8_array_ref_3734(
                                     t_5.p(),
-                                    c"Annotation ".as_ptr() as *const [i8; 12],
+                                    rt::literal(b"Annotation \0"),
                                     &raw mut (*(*a).name).value,
                                     &raw mut error_message,
                                 );
@@ -1737,7 +1731,7 @@ impl AnnotationSet {
                             {
                                 Lint_i8_array_ref_string_ref_84::<22>(
                                     t_6.p(),
-                                    c"Duplicate annotation ".as_ptr() as *const [i8; 22],
+                                    rt::literal(b"Duplicate annotation \0"),
                                     &raw mut (*(*a).name).value,
                                 );
                                 t_6.live()
@@ -1786,9 +1780,9 @@ impl AnnotationSet {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<12, 44>(
                             t_1.p(),
-                            c"Annotation ".as_ptr() as *const [i8; 12],
+                            rt::literal(b"Annotation \0"),
                             s,
-                            c" requires a string parameter but has an int".as_ptr() as *const [i8; 44],
+                            rt::literal(b" requires a string parameter but has an int\0"),
                         );
                         t_1.live()
                     },
@@ -1834,9 +1828,9 @@ impl AnnotationSet {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<12, 44>(
                             t_1.p(),
-                            c"Annotation ".as_ptr() as *const [i8; 12],
+                            rt::literal(b"Annotation \0"),
                             s,
-                            c" requires an int parameter but has a string".as_ptr() as *const [i8; 44],
+                            rt::literal(b" requires an int parameter but has a string\0"),
                         );
                         t_1.live()
                     },
@@ -2004,14 +1998,14 @@ pub unsafe fn MakeTorqueMacroDeclaration(
         if GenericParameters::empty(&raw const generic_parameters) {
             if !body.__Cr_to_bool_const_b2e93() {
                 {
-                    ReportError::<40>(c"A non-generic declaration needs a body.".as_ptr() as *const [i8; 40]);
+                    ReportError::<40>(rt::literal(b"A non-generic declaration needs a body.\0"));
                     return rt::nothing();
                 };
             }
         } else {
             if export_to_csa {
                 {
-                    ReportError::<31>(c"Cannot export generics to CSA.".as_ptr() as *const [i8; 31]);
+                    ReportError::<31>(rt::literal(b"Cannot export generics to CSA.\0"));
                     return rt::nothing();
                 };
             }
@@ -2421,7 +2415,7 @@ pub unsafe fn YieldInt32(
         if let Some(caught) = rt::caught::<invalid_argument>(c"St16invalid_argument") {
             {
                 rt::temp!(t_1, MessageBuilder);
-                Error_i8_array_ref_80::<20>(t_1.p(), c"Expected an integer".as_ptr() as *const [i8; 20]);
+                Error_i8_array_ref_80::<20>(t_1.p(), rt::literal(b"Expected an integer\0"));
                 t_1.live();
             }
             *ret = {
@@ -2434,7 +2428,7 @@ pub unsafe fn YieldInt32(
         if let Some(caught_2) = rt::caught::<out_of_range>(c"St12out_of_range") {
             {
                 rt::temp!(t_2, MessageBuilder);
-                Error_i8_array_ref_80::<28>(t_2.p(), c"Integer out of 32-bit range".as_ptr() as *const [i8; 28]);
+                Error_i8_array_ref_80::<28>(t_2.p(), rt::literal(b"Integer out of 32-bit range\0"));
                 t_2.live();
             }
             *ret = {
@@ -2472,7 +2466,7 @@ pub unsafe fn YieldDouble(
         if let Some(caught) = rt::caught::<out_of_range>(c"St12out_of_range") {
             {
                 rt::temp!(t_1, MessageBuilder);
-                Error_i8_array_ref_80::<28>(t_1.p(), c"double literal out-of-range".as_ptr() as *const [i8; 28]);
+                Error_i8_array_ref_80::<28>(t_1.p(), rt::literal(b"double literal out-of-range\0"));
                 t_1.live();
             }
             *ret = {
@@ -2531,10 +2525,7 @@ pub unsafe fn YieldIntegerLiteral(
                 rt::temp!(t_2, MessageBuilder);
                 {
                     MessageBuilder::Throw({
-                        Error_i8_array_ref_80::<36>(
-                            t_2.p(),
-                            c"integer literal could not be parsed".as_ptr() as *const [i8; 36],
-                        );
+                        Error_i8_array_ref_80::<36>(t_2.p(), rt::literal(b"integer literal could not be parsed\0"));
                         t_2.live()
                     });
                     return rt::nothing();
@@ -2546,10 +2537,7 @@ pub unsafe fn YieldIntegerLiteral(
                 rt::temp!(t_3, MessageBuilder);
                 {
                     MessageBuilder::Throw({
-                        Error_i8_array_ref_80::<35>(
-                            t_3.p(),
-                            c"integer literal value out of range".as_ptr() as *const [i8; 35],
-                        );
+                        Error_i8_array_ref_80::<35>(t_3.p(), rt::literal(b"integer literal value out of range\0"));
                         t_3.live()
                     });
                     return rt::nothing();
@@ -2782,7 +2770,7 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
     if GenericParameters::empty(&raw const generic_parameters) {
         if !body.__Cr_to_bool_const_b2e93() {
             {
-                ReportError::<40>(c"A non-generic declaration needs a body.".as_ptr() as *const [i8; 40]);
+                ReportError::<40>(rt::literal(b"A non-generic declaration needs a body.\0"));
                 return rt::nothing();
             };
         }
@@ -2794,7 +2782,7 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
     }
     if optional_string::__Cr_to_bool_const_a5a8d(&raw const use_counter_name) && !body.__Cr_to_bool_const_b2e93() {
         {
-            ReportError::<35>(c"@incrementUseCounter needs a body.".as_ptr() as *const [i8; 35]);
+            ReportError::<35>(rt::literal(b"@incrementUseCounter needs a body.\0"));
             return rt::nothing();
         };
     }
@@ -3001,7 +2989,7 @@ pub unsafe fn MakeClassDeclaration(
     } {
         {
             rt::temp!(t_11, MessageBuilder);
-            Error_i8_array_ref_80::<133>(t_11.p(), c"@customCppClass is deprecated. Use 'extern' instead. @generateUniqueMap accomplishes most of what '@export @customCppClass' used to.".as_ptr() as *const [i8; 133]);
+            Error_i8_array_ref_80::<133>(t_11.p(), rt::literal(b"@customCppClass is deprecated. Use 'extern' instead. @generateUniqueMap accomplishes most of what '@export @customCppClass' used to.\0"));
             t_11.live();
         }
     }
@@ -3016,8 +3004,9 @@ pub unsafe fn MakeClassDeclaration(
             rt::temp!(t_13, MessageBuilder);
             Error_i8_array_ref_80::<90>(
                 t_13.p(),
-                c"@customMap is deprecated. Generating a unique map is opt-in now using @generateUniqueMap.".as_ptr()
-                    as *const [i8; 90],
+                rt::literal(
+                    b"@customMap is deprecated. Generating a unique map is opt-in now using @generateUniqueMap.\0",
+                ),
             );
             t_13.live();
         }
@@ -3133,7 +3122,7 @@ pub unsafe fn MakeClassDeclaration(
     let extends: *mut TypeExpression = ParseResultIterator::NextAs_TypeExpression_ptr(child_results);
     if BasicTypeExpression::DynamicCast(extends as *mut AstNode).is_null() {
         {
-            ReportError::<38>(c"Expected type name in extends clause.".as_ptr() as *const [i8; 38]);
+            ReportError::<38>(rt::literal(b"Expected type name in extends clause.\0"));
             return rt::nothing();
         };
     }
@@ -3166,7 +3155,7 @@ pub unsafe fn MakeClassDeclaration(
     } else if do_not_generate_cpp_class {
         {
             rt::temp!(t_22, MessageBuilder);
-            Lint::<48>(t_22.p(), c"Annotation @doNotGenerateCppClass has no effect".as_ptr() as *const [i8; 48]);
+            Lint::<48>(t_22.p(), rt::literal(b"Annotation @doNotGenerateCppClass has no effect\0"));
             t_22.live();
         }
     }
@@ -3713,9 +3702,9 @@ pub unsafe fn MakeCppIncludeDeclaration(
                 rt::temp!(t_1, MessageBuilder);
                 torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<2, 34>(
                     t_1.p(),
-                    c"'".as_ptr() as *const [i8; 2],
+                    rt::literal(b"'\0"),
                     optional_string::__Cr_value_585ec(&raw mut include_selector),
-                    c"' is not a valid include selector".as_ptr() as *const [i8; 34],
+                    rt::literal(b"' is not a valid include selector\0"),
                 );
                 t_1.live();
             }
@@ -3750,9 +3739,9 @@ pub unsafe fn ProcessTorqueImportDeclaration(
             rt::temp!(t_1, MessageBuilder);
             torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 13>(
                 t_1.p(),
-                c"File '".as_ptr() as *const [i8; 7],
+                rt::literal(b"File '\0"),
                 &raw mut import_path,
-                c"' not found.".as_ptr() as *const [i8; 13],
+                rt::literal(b"' not found.\0"),
             );
             t_1.live();
         }
@@ -3767,9 +3756,9 @@ pub unsafe fn ProcessTorqueImportDeclaration(
                 MessageBuilder::Throw({
                     torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 32>(
                         t_2.p(),
-                        c"File '".as_ptr() as *const [i8; 7],
+                        rt::literal(b"File '\0"),
                         &raw mut import_path,
-                        c"'is not part of the source set.".as_ptr() as *const [i8; 32],
+                        rt::literal(b"'is not part of the source set.\0"),
                     );
                     t_2.live()
                 });
@@ -3851,7 +3840,7 @@ pub unsafe fn MakeExternalBuiltin(
     if !GenericParameters::empty(&raw const generic_parameters) {
         {
             rt::temp!(t_6, MessageBuilder);
-            Error_i8_array_ref_80::<37>(t_6.p(), c"External builtins cannot be generic.".as_ptr() as *const [i8; 37]);
+            Error_i8_array_ref_80::<37>(t_6.p(), rt::literal(b"External builtins cannot be generic.\0"));
             t_6.live();
         }
     }
@@ -4091,7 +4080,7 @@ pub unsafe fn MakeIfStatement(
                 .is_null()))
     {
         {
-            ReportError::<40>(c"if-else statements require curly braces".as_ptr() as *const [i8; 40]);
+            ReportError::<40>(rt::literal(b"if-else statements require curly braces\0"));
             return rt::nothing();
         };
     }
@@ -4135,7 +4124,7 @@ pub unsafe fn MakeEnumDeclaration(
     let _current_source_position = rt::guard(current_source_position);
     if !is_extern {
         {
-            ReportError::<39>(c"non-extern enums are not supported yet".as_ptr() as *const [i8; 39]);
+            ReportError::<39>(rt::literal(b"non-extern enums are not supported yet\0"));
             return rt::nothing();
         };
     }
@@ -4167,7 +4156,7 @@ pub unsafe fn MakeEnumDeclaration(
             rt::temp!(t_3, MessageBuilder);
             Lint_i8_array_ref_string_ref_84::<41>(
                 t_3.p(),
-                c"Unnecessary 'constexpr' clause for enum ".as_ptr() as *const [i8; 41],
+                rt::literal(b"Unnecessary 'constexpr' clause for enum \0"),
                 name,
             );
             t_3.live();
@@ -4612,8 +4601,9 @@ pub unsafe fn MakeEnumDeclaration(
                             {
                                 Error_i8_array_ref_80::<73>(
                                     t_38.p(),
-                                    c"Enum constants with custom types require an enum with an extends clause.".as_ptr()
-                                        as *const [i8; 73],
+                                    rt::literal(
+                                        b"Enum constants with custom types require an enum with an extends clause.\0",
+                                    ),
                                 );
                                 t_38.live()
                             },
@@ -5115,7 +5105,7 @@ pub unsafe fn MakeTypeswitchStatement(
                 (*vector_TypeswitchCase::op_index(&raw mut cases, i)).type_
             };
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *ret = {
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
@@ -5221,7 +5211,7 @@ pub unsafe fn MakeVarDeclarationStatement(
     }
     if !initializer.__Cr_to_bool_const_b2e93() && !type_.__Cr_to_bool_const_b2e93() {
         {
-            ReportError::<31>(c"Declaration is missing a type.".as_ptr() as *const [i8; 31]);
+            ReportError::<31>(rt::literal(b"Declaration is missing a type.\0"));
             return rt::nothing();
         };
     }
@@ -5314,10 +5304,7 @@ pub unsafe fn MakeTryLabelExpression(
     if vector_TryHandler_ptr::empty(&raw const handlers) {
         {
             rt::temp!(t_1, MessageBuilder);
-            Error_i8_array_ref_80::<52>(
-                t_1.p(),
-                c"Try blocks without catch or label don't make sense.".as_ptr() as *const [i8; 52],
-            );
+            Error_i8_array_ref_80::<52>(t_1.p(), rt::literal(b"Try blocks without catch or label don't make sense.\0"));
             t_1.live();
         }
     }
@@ -5331,7 +5318,7 @@ pub unsafe fn MakeTryLabelExpression(
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_80::<153>(t_2.p(), c"A catch handler always has to be first, before any label handler, to avoid ambiguity about whether it catches exceptions from preceding handlers or not.".as_ptr() as *const [i8; 153]);
+                        Error_i8_array_ref_80::<153>(t_2.p(), rt::literal(b"A catch handler always has to be first, before any label handler, to avoid ambiguity about whether it catches exceptions from preceding handlers or not.\0"));
                         t_2.live()
                     },
                     (**vector_TryHandler_ptr::op_index(&raw mut handlers, i)).base.pos,
@@ -5342,7 +5329,7 @@ pub unsafe fn MakeTryLabelExpression(
             MakeNode_b79f(result),
             *vector_TryHandler_ptr::op_index(&raw mut handlers, i),
         )) as *mut Statement;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *ret = {
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
@@ -5454,7 +5441,7 @@ pub unsafe fn MakeCatchBlock(
     }
     if vector_string::size(&raw const parameter_names) != 2 {
         {
-            ReportError::<131>(c"A catch clause needs to have exactly two parameters: The exception and the message. How about: \"catch (exception, message) { ...\".".as_ptr() as *const [i8; 131]);
+            ReportError::<131>(rt::literal(b"A catch clause needs to have exactly two parameters: The exception and the message. How about: \"catch (exception, message) { ...\".\0"));
             return rt::nothing();
         };
     }
@@ -5601,7 +5588,7 @@ pub unsafe fn MakeRightShiftIdentifier(
     ) {
         if character as u8 != b'>' {
             {
-                ReportError::<53>(c"right-shift operators may not contain any whitespace".as_ptr() as *const [i8; 53]);
+                ReportError::<53>(rt::literal(b"right-shift operators may not contain any whitespace\0"));
                 return rt::nothing();
             };
         }
@@ -6042,7 +6029,7 @@ pub unsafe fn MakeNameAndExpressionFromExpression(
             || !vector_string::empty(&raw const (*id).namespace_qualification)
         {
             {
-                ReportError::<50>(c"expected a plain identifier without qualification".as_ptr() as *const [i8; 50]);
+                ReportError::<50>(rt::literal(b"expected a plain identifier without qualification\0"));
                 return rt::nothing();
             };
         }
@@ -6058,7 +6045,7 @@ pub unsafe fn MakeNameAndExpressionFromExpression(
         return;
     }
     {
-        ReportError::<41>(c"Constructor parameters need to be named.".as_ptr() as *const [i8; 41]);
+        ReportError::<41>(rt::literal(b"Constructor parameters need to be named.\0"));
         return rt::nothing();
     }
 }
@@ -6207,7 +6194,7 @@ pub unsafe fn MakeClassField(
             rt::temp!(t_11, MessageBuilder);
             Error_i8_array_ref_80::<65>(
                 t_11.p(),
-                c"Incompatible read/write synchronization annotations for a field.".as_ptr() as *const [i8; 65],
+                rt::literal(b"Incompatible read/write synchronization annotations for a field.\0"),
             );
             t_11.live();
         }
@@ -6271,7 +6258,7 @@ pub unsafe fn MakeClassField(
     if deprecated_weak {
         {
             rt::temp!(t_19, MessageBuilder);
-            Error_i8_array_ref_80::<182>(t_19.p(), c"The keyword 'weak' is deprecated. For a field that can contain a normal weak pointer, use type Weak<T>. For a field that should be marked in some custom way, use @customWeakMarking.".as_ptr() as *const [i8; 182]);
+            Error_i8_array_ref_80::<182>(t_19.p(), rt::literal(b"The keyword 'weak' is deprecated. For a field that can contain a normal weak pointer, use type Weak<T>. For a field that should be marked in some custom way, use @customWeakMarking.\0"));
             t_19.live();
         }
         custom_weak_marking = true;
@@ -6284,7 +6271,7 @@ pub unsafe fn MakeClassField(
     if optional && !index.__Cr_to_bool_const_b2e93() {
         {
             rt::temp!(t_20, MessageBuilder);
-            Error_i8_array_ref_80::<122>(t_20.p(), c"Fields using optional specifier must also provide an expression indicating the condition for whether the field is present".as_ptr() as *const [i8; 122]);
+            Error_i8_array_ref_80::<122>(t_20.p(), rt::literal(b"Fields using optional specifier must also provide an expression indicating the condition for whether the field is present\0"));
             t_20.live();
         }
     }
@@ -14914,7 +14901,7 @@ pub unsafe fn ParseTorqueTypeExpression(input: *const basic_string<i8>) -> *mut 
     if !__optional_storage_base_ParseResult::__Cr_has_value_const_c7ad7(&raw const result.base.base.base.base.base) {
         {
             torque_ReportError_i8_array_ref_string_ref_95_63f03::<38>(
-                c"cannot parse Torque type expression: ".as_ptr() as *const [i8; 38],
+                rt::literal(b"cannot parse Torque type expression: \0"),
                 input,
             );
             return rt::nothing();
@@ -14942,7 +14929,7 @@ pub unsafe fn ParseTorqueExpression(input: *const basic_string<i8>) -> *mut Expr
     if !__optional_storage_base_ParseResult::__Cr_has_value_const_c7ad7(&raw const result.base.base.base.base.base) {
         {
             torque_ReportError_i8_array_ref_string_ref_95_63f03::<33>(
-                c"cannot parse Torque expression: ".as_ptr() as *const [i8; 33],
+                rt::literal(b"cannot parse Torque expression: \0"),
                 input,
             );
             return rt::nothing();

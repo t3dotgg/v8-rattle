@@ -1357,7 +1357,7 @@ pub unsafe fn TestConvertAndClampRelativeIndex() {
             );
             FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(ft, index, length, expected);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2578,7 +2578,7 @@ pub unsafe fn TestEntryToIndex_GlobalDictionary() {
             FunctionTester::Call_T_37::<Smi>(ft, handle_Smi(Smi::FromInt(entry as i32), isolate)).ToHandleChecked(),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::EntryToIndex::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_EntryToIndex_InternalIndex_74eb3::<
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
             >(InternalIndex::new(entry as usize)),
@@ -2628,7 +2628,7 @@ pub unsafe fn TestEntryToIndex_NameDictionary() {
             FunctionTester::Call_T_37::<Smi>(ft, handle_Smi(Smi::FromInt(entry as i32), isolate)).ToHandleChecked(),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            HashTable::<NameDictionary, NameDictionaryShape>::EntryToIndex::<
+            HashTable::<NameDictionary, NameDictionaryShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
             >(InternalIndex::new(entry as usize)),
@@ -2888,7 +2888,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
             std::ptr::null_mut::<InternalIndex>(),
         )
         .ToHandleChecked();
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut i: usize = 0;
     while i < rt::len(&raw const keys) {
@@ -2898,11 +2898,10 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
             isolate,
             DirectHandle::<Name>::internal_new_T_674_f08ef(*(&raw mut keys as *mut Handle<Name>).add(i)),
         );
-        let name_index = HashTable::<GlobalDictionary, GlobalDictionaryShape>::EntryToIndex::<
+        let name_index = HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_EntryToIndex_InternalIndex_74eb3::<
             { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
             { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
-        >(entry)
-        .wrapping_add(kEntryKeyIndex);
+        >(entry) + kEntryKeyIndex;
         rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
         let expected_name_index = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(name_index).base),
@@ -2915,7 +2914,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
             expect_found,
             expected_name_index,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut non_existing_keys: [Handle<Name>; 9] = [
         Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
@@ -2992,7 +2991,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
             Handle::<Object>::new_T_172::<Name>(*(&raw mut non_existing_keys as *mut Handle<Name>).add(i)),
             expect_not_found,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -3210,7 +3209,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
             std::ptr::null_mut::<InternalIndex>(),
         )
         .ToHandleChecked();
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut i: usize = 0;
     while i < rt::len(&raw const keys) {
@@ -3224,11 +3223,11 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
             isolate,
             DirectHandle::<Name>::internal_new_T_674_f08ef(*(&raw mut keys as *mut Handle<Name>).add(i)),
         );
-        let name_index = HashTable::<NameDictionary, NameDictionaryShape>::EntryToIndex::<
+        let name_index = HashTable::<NameDictionary, NameDictionaryShape>::internal_EntryToIndex_InternalIndex_1ad61::<
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
         >(entry)
-        .wrapping_add(kEntryKeyIndex);
+            + kEntryKeyIndex;
         rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
         let expected_name_index = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(name_index).base),
@@ -3241,7 +3240,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
             expect_found,
             expected_name_index,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut non_existing_keys: [Handle<Name>; 9] = [
         Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
@@ -3322,7 +3321,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
             Handle::<Object>::new_T_172::<Name>(*(&raw mut non_existing_keys as *mut Handle<Name>).add(i)),
             expect_not_found,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -3572,7 +3571,7 @@ pub unsafe fn TestNumberDictionaryLookup() {
         if entry.is_found() {
             continue;
         }
-        i = i.wrapping_add(1);
+        i += 1;
         let key = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(random_key).base),
             isolate,
@@ -4447,7 +4446,7 @@ pub unsafe fn TestTryHasOwnProperty() {
                 Handle::<Object>::new_T_172::<Name>(name),
                 expect_found,
             );
-            name_index = name_index.wrapping_add(1);
+            name_index += 1;
         }
     }
     {
@@ -4510,7 +4509,7 @@ pub unsafe fn TestTryHasOwnProperty() {
                     Handle::<Object>::new_T_172::<Name>(name),
                     expect_not_found,
                 );
-                key_index = key_index.wrapping_add(1);
+                key_index += 1;
             }
         }
     }
@@ -5118,7 +5117,7 @@ pub unsafe fn TestTryGetOwnProperty() {
                 V8_Fatal,
                 c"Object::SameValue(*expected_value, *value)"
             );
-            name_index = name_index.wrapping_add(1);
+            name_index += 1;
         }
     }
     {
@@ -5187,7 +5186,7 @@ pub unsafe fn TestTryGetOwnProperty() {
                     value.internal_op_deref_const_1a7e3(),
                 );
                 rt::check!(_cmp, V8_Fatal, c"*not_found_symbol == *value");
-                key_index = key_index.wrapping_add(1);
+                key_index += 1;
             }
         }
     }
@@ -6514,7 +6513,7 @@ pub unsafe fn TestAllocateJSObjectFromMap() {
             V8_Fatal,
             c"result->HasFastProperties()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // TODO(cbruni): handle in-object properties
     let object = internal_Cast_T_SourceLocation_520_cef79::<Object, JSObject>(
@@ -6634,7 +6633,7 @@ pub unsafe fn TestAllocationFoldingCSA() {
             UPDATE_WRITE_BARRIER,
             check_bounds::kAlways,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     CodeAssembler::Return_TNode_Object(m as *mut CodeAssembler, TNode::<Object>::new_T::<FixedArray>(result));
     rt::local!(ft, FunctionTester);
@@ -6687,7 +6686,7 @@ pub unsafe fn TestAllocationFoldingCSA() {
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
                 current_array.op_arrow() as *const FixedArrayBase,
             )),
-            i.wrapping_mul(kTaggedSize as u32),
+            i * kTaggedSize as u32,
         );
         rt::check!(_cmp, V8_Fatal, c"current_array->length().value() == i * kTaggedSize");
         if i != 1 {
@@ -6708,7 +6707,7 @@ pub unsafe fn TestAllocationFoldingCSA() {
             );
         }
         prev_array = current_array;
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -8633,7 +8632,7 @@ pub unsafe fn TestArgumentsForEach() {
         rt::local!(sum, TypedCodeAssemblerVariable<Smi>);
         TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(sum, m as *mut CodeAssembler);
         let _sum = rt::guard(sum);
-        let list = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let list = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[sum as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -8850,7 +8849,7 @@ pub unsafe fn TestShortBuiltinCallsThreshold() {
     let kPhysicalMemoryThreshold: usize = 4 * GB as usize;
     // If the physical memory is < kPhysicalMemoryThreshold then the old space
     // size must be below the kShortBuiltinCallsOldSpaceThreshold.
-    let physical_memory = kPhysicalMemoryThreshold.wrapping_sub(MB as usize);
+    let physical_memory = kPhysicalMemoryThreshold - MB as usize;
     let mut old = Heap::OldGenerationSizeFromPhysicalMemory(physical_memory);
     let _cmp = CmpLTImpl_usize_usize(old, kShortBuiltinCallsOldSpaceSizeThreshold);
     rt::check!(_cmp, V8_Fatal, c"old < kShortBuiltinCallsOldSpaceSizeThreshold");
@@ -8859,7 +8858,7 @@ pub unsafe fn TestShortBuiltinCallsThreshold() {
     old = Heap::OldGenerationSizeFromPhysicalMemory(kPhysicalMemoryThreshold);
     let _cmp = CmpGEImpl_usize_usize(old, kShortBuiltinCallsOldSpaceSizeThreshold);
     rt::check!(_cmp, V8_Fatal, c"old >= kShortBuiltinCallsOldSpaceSizeThreshold");
-    old = Heap::OldGenerationSizeFromPhysicalMemory(kPhysicalMemoryThreshold.wrapping_add(MB as usize));
+    old = Heap::OldGenerationSizeFromPhysicalMemory(kPhysicalMemoryThreshold + MB as usize);
     let _cmp = CmpGEImpl_usize_usize(old, kShortBuiltinCallsOldSpaceSizeThreshold);
     rt::check!(_cmp, V8_Fatal, c"old >= kShortBuiltinCallsOldSpaceSizeThreshold");
 }
@@ -10968,8 +10967,7 @@ pub unsafe fn TestDirectMemoryTest16BitWord32Immediate() {
     let buffer_node = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let loaded =
-                CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node, i.wrapping_mul(size_of::<i16>()) as i32);
+            let loaded = CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node, (i * size_of::<i16>()) as i32);
             let masked = TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Word32And_TNode_Int32T(
                 m as *mut CodeAssembler,
                 TNode::<Int32T>::new_T::<Uint16T>(loaded),
@@ -11175,14 +11173,13 @@ pub unsafe fn TestDirectMemoryTest16BitWord32() {
     let buffer_node1 = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         *(constants as *mut TNode<Uint32T>).add(i) = TNode::<Uint32T>::new_T::<Uint16T>(
-            CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node1, i.wrapping_mul(size_of::<i16>()) as i32),
+            CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node1, (i * size_of::<i16>()) as i32),
         );
     }
     let buffer_node2 = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let mut loaded =
-                CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node1, i.wrapping_mul(size_of::<i16>()) as i32);
+            let mut loaded = CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node1, (i * size_of::<i16>()) as i32);
             let mut masked = TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32And_TNode_Uint32T(
                 m as *mut CodeAssembler,
                 TNode::<Uint32T>::new_T::<Uint16T>(loaded),
@@ -11212,8 +11209,7 @@ pub unsafe fn TestDirectMemoryTest16BitWord32() {
                 );
             }
             // Force a memory access relative to a high-number register.
-            loaded =
-                CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node2, i.wrapping_mul(size_of::<i16>()) as i32);
+            loaded = CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node2, (i * size_of::<i16>()) as i32);
             masked = TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32And_TNode_Uint32T(
                 m as *mut CodeAssembler,
                 TNode::<Uint32T>::new_T::<Uint16T>(loaded),
@@ -11361,7 +11357,7 @@ pub unsafe fn TestLoadJSArrayElementsMap() {
             result.internal_op_deref_const_6bcd5(),
         );
         rt::check!(_cmp, V8_Fatal, c"*csa_result == *result");
-        kind = kind.wrapping_add(1);
+        kind += 1;
     }
 }
 
@@ -11718,7 +11714,7 @@ pub unsafe fn TestIsNumberArrayIndex() {
             V8_Fatal,
             c"Object::ToArrayIndex(*index, &array_index) == ((*ft.CallChecked<Smi>(index)).value() == 1)"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -13889,7 +13885,7 @@ pub unsafe fn TestWasmInt32ToHeapNumber() {
                 c"Object::StrictEquals(*result, *expected)"
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -13999,7 +13995,7 @@ pub unsafe fn TestWasmTaggedNonSmiToInt32() {
         let expected = NumberToInt32(DirectHandle::<Object>::internal_new_T_674_f08ef(test_value));
         let _cmp = base_CmpEQImpl_T_T_424_52daf(result, expected);
         rt::check!(_cmp, V8_Fatal, c"result == expected");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -14069,7 +14065,7 @@ pub unsafe fn TestWasmFloat32ToNumber() {
             );
             rt::check!(_cmp, V8_Fatal, c"IsSmi(*result) == IsSmi(*expected)");
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -14139,7 +14135,7 @@ pub unsafe fn TestWasmFloat64ToNumber() {
             );
             rt::check!(_cmp, V8_Fatal, c"IsSmi(*result) == IsSmi(*expected)");
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -14259,7 +14255,7 @@ pub unsafe fn TestWasmTaggedToFloat64() {
             let _cmp = CmpEQImpl_f64_f64(result, expected);
             rt::check!(_cmp, V8_Fatal, c"result == expected");
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -14349,12 +14345,10 @@ pub unsafe fn TestUnsignedSmiShiftLeft() {
     CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
     let shift_bits = base_kShift_20d63;
-    let base: i32 = 1i32.wrapping_shl(kSmiValueSize.wrapping_sub(shift_bits).wrapping_sub(1) as u32);
-    let target = if SmiValuesAre32Bits() {
-        base.wrapping_shl(shift_bits as u32) as u32
-    } else {
-        (base.wrapping_shl(shift_bits as u32) | i32::MIN) as u32
-    } as i32;
+    let base: i32 = 1 << (kSmiValueSize - shift_bits - 1);
+    let target =
+        if SmiValuesAre32Bits() { (base << shift_bits) as u32 } else { ((base << shift_bits) | i32::MIN) as u32 }
+            as i32;
     let a = CodeAssembler::SmiConstant_Tagged_Smi(m as *mut CodeAssembler, Smi::FromInt(base));
     let enum_index = CodeStubAssembler::UnsignedSmiShl(m, a, shift_bits);
     let raw = CodeStubAssembler::TruncateIntPtrToInt32(m, CodeStubAssembler::SmiUntag(m, enum_index));

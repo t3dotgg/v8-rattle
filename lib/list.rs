@@ -621,7 +621,7 @@ impl<_Tp: Copy> __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>> {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
         allocator_traits::<allocator<__list_node<_Tp>>>::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<_Tp>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<_Tp>>,
             __node,
             1,
         );
@@ -855,7 +855,7 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
     pub unsafe fn __Cr_ctor_T_4486f(this: *mut Self, __c: *mut Self) {
         __Cr___list_imp_4eb0f::<_Tp, allocator<_Tp>>::ctor_T(
             this as *mut __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>>,
-            *(&raw mut (*__c).base as *mut allocator<__list_node<_Tp>>),
+            *(&raw mut (*__c).base.__end_ as *mut allocator<__list_node<_Tp>>),
         );
         Self::splice(this, __list_const_iterator::<_Tp>::__Cr_new_T_0113b(Self::end(this)), __c);
     }

@@ -62,7 +62,7 @@ impl TraceExtension {
             Local::<String_>::op_arrow(&raw const name) as *const Value,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<6, 6>(
                 isolate,
-                c"trace".as_ptr() as *const [i8; 6],
+                rt::literal(b"trace\0"),
                 new_string_type::kNormal,
             )),
         ) {
@@ -83,7 +83,7 @@ impl TraceExtension {
             Local::<String_>::op_arrow(&raw const name) as *const Value,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
                 isolate,
-                c"js_trace".as_ptr() as *const [i8; 9],
+                rt::literal(b"js_trace\0"),
                 new_string_type::kNormal,
             )),
         ) {
@@ -104,7 +104,7 @@ impl TraceExtension {
             Local::<String_>::op_arrow(&raw const name) as *const Value,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<12, 12>(
                 isolate,
-                c"js_entry_sp".as_ptr() as *const [i8; 12],
+                rt::literal(b"js_entry_sp\0"),
                 new_string_type::kNormal,
             )),
         ) {
@@ -125,7 +125,7 @@ impl TraceExtension {
             Local::<String_>::op_arrow(&raw const name) as *const Value,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<19, 19>(
                 isolate,
-                c"js_entry_sp_level2".as_ptr() as *const [i8; 19],
+                rt::literal(b"js_entry_sp_level2\0"),
                 new_string_type::kNormal,
             )),
         ) {
@@ -169,7 +169,7 @@ impl TraceExtension {
         )))
         .value() as usize
             & kSmiValueMask;
-        let fp = high_bits.wrapping_shl((kSmiValueSize - 1) as u32) | low_bits;
+        let fp = (high_bits << (kSmiValueSize - 1)) | low_bits;
         rt::printf(c"Trace: %p\n".as_ptr(), rt::va!(fp as *mut rt::c_void));
         fp
     }

@@ -6,6 +6,9 @@
                     and tools/layout puts the code into the order in which it runs. Not with --dev
   --count WHAT      programs that count how often each part of them runs, for a new profile: `blocks` by a compiler with counters ($RATTLE_COUNTING, default:
                     ~/rattle/counting), or `order` for tools/layout. Into out/count-WHAT
+  --frames          also writes tools/profile/frames.txt: what lies in the frame of each function of d8. tools/layout then takes the bytes out that nobody uses, so that
+                    functions that call themselves come as deep as V8's in C++. It is right only for just this machine code, and any other build leaves it unread. It
+                    is from a compiler that is Rattle's own but tells what it does (tools/frames/make.sh; $RATTLE_RECORDING, default: ~/rattle/recording)
   --renew           programs of the build write four lists that are source: Torque's builtins, the bytecodes' handlers, the instance types and the static roots. If a change makes
                     them others, this puts the new ones into the source and builds again. Without it that is an error
   --keep-builtins   the builtins and the snapshot stay as they are, if they are there. That saves half a minute after a change that can't matter to them. It is
@@ -92,6 +95,7 @@ class Build:
         self.threads = options.j or os.cpu_count()
         self.rattle = os.path.abspath(os.path.expanduser(options.rattle))
         self.counting = os.path.abspath(os.path.expanduser(os.environ.get('RATTLE_COUNTING', '~/rattle/counting')))
+        self.recording = os.path.abspath(os.path.expanduser(os.environ.get('RATTLE_RECORDING', '~/rattle/recording')))
         self.clang = os.path.abspath(options.clang) if options.clang else os.path.dirname(os.path.dirname(os.path.realpath(shutil.which('clang') or 'clang')))
         with open(f'{source}/build.json') as f:
             self.plan = json.load(f)
@@ -310,17 +314,20 @@ class Build:
         by_order = by_profile and count != 'blocks'
         compiler = self.counting if count == 'blocks' else self.rattle
         pointers = f'{source}/tools/pointers.py'
-        objects, laid = [f'{at}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts'
+        objects, laid, frames = [f'{at}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts', f'{source}/tools/profile/frames.txt'
 
         def bodies():
             self.compile('bodies', 'v8', *(word for it in ('rattle', *features) for word in ('--feature', f'v8/{it}')), *(['--no-debug-assertions', 'v8'] if how == 'release' else []),
                          '--max-expanded-bytes', str(16 << 30), '--output', checked, '--export-output', f'{checked[:-1]}g',
                          *self.interfaces([self.library[0], self.library[-1], rt]), 'v8.rs', cwd=self.crate)
 
+        def optimized(to):
+            by = ['--profile', self.counts] if by_profile else []
+            return ['-O3', '--whole-program', *by, '--output', to, checked, f'{rt}.rtb', *(f'{it}.rtb' for it in self.library)]
+
         def machine_code():
             if how == 'release':
-                by = ['--profile', self.counts] if by_profile else []
-                self.compile('object', 'v8', '-O3', '--whole-program', *by, '--output', objects[0], checked, f'{rt}.rtb', *(f'{it}.rtb' for it in self.library), by=compiler)
+                self.compile('object', 'v8', *optimized(objects[0]), by=compiler)
             else:
                 self.compile('object', 'v8', '--output', objects[0], checked, *(f'{it}.rtg' for it in [*self.library, rt]))
 
@@ -339,12 +346,27 @@ class Build:
             self.run([f'{self.clang}/bin/clang++', f'{at}/imports.o', *own, *self.plan['link'], *kind, '-Wl,--icf=all', f'-Wl,-Map={at}/image.map',
                       *libraries, runtime, '-ldl', '-lpthread', '-lrt', '-lm', '-o', f'{at}/image'])
 
+        def code_and_source():
+            """What tools/profile/frames.txt has to be for."""
+            return 'of ' + hashlib.sha256(' '.join(map(self.state, [checked, f'{rt}.rtb', *(f'{it}.rtb' for it in self.library), objects[0]])).encode()).hexdigest()
+
+        def look():
+            new = f'{at}/frames.txt'
+            words = [f'{self.recording}/build/rattle', 'object', '--crate-name', 'v8', '--library-crates', ','.join(library), '--threads', str(self.threads), *optimized(f'{at}/again.rts')]
+            self.run(['bash', '-c', f'FRAMES={shlex.quote(new)} exec {shlex.join(words)} > /dev/null'])  # it also prints from where each instruction is
+            if not filecmp.cmp(f'{at}/again.rts', objects[0], shallow=False):
+                raise Failed(f'{self.recording} makes other machine code than {self.rattle}')
+            os.remove(f'{at}/again.rts')
+            with open(new) as f:
+                write(frames, code_and_source() + '\n' + ''.join(sorted(f)))
+
         def order():
             if count:
                 return self.run([self.layout, 'count', objects[0], self.counts, laid]).strip().replace('\n', '; ')
             # With `--thread` no function needs r14 or r15 any more, and V8's machine code calls ours without a stub.
-            how = [*([] if is_library else [f'--thread={thread_register(f"{at}/image")}']), *(['--no-fold'] if name in self.plan['not folded'] else [])]
-            return self.run([self.layout, 'apply', *how, objects[0], self.order, laid]).strip().replace('\n', '; ')
+            how = [*([] if is_library else [f'--thread={thread_register(f"{at}/image")}']), *(['--no-fold'] if name in self.plan['not folded'] else []), *(f'--frames={it}' for it in known)]
+            said = self.run([self.layout, 'apply', *how, objects[0], self.order, laid]).strip().replace('\n', '; ')
+            return said + '; tools/profile/frames.txt is for other code, so frames stay as large as they are' * (name == 'd8' and os.path.exists(frames) and not known)
 
         def link():
             command = [f'{compiler}/build/rattle', 'link', '--crate-name', 'v8', '--library-crates', ','.join(library), '--threads', str(self.threads), '--unproved',
@@ -364,7 +386,13 @@ class Build:
         self.step(f'{way}/{name}/machine code', [checked, f'{rt}.rtb', f'{compiler}/build/rattle', *([self.counts] if by_profile else [])], machine_code, [objects[0]])
         self.step(f'{way}/{name}/image', [*objects, *self.objects, builtins, f'{source}/rt/native', f'{source}/natives.c', f'by {self.clang}', *self.plan['link']], image, [f'{at}/image'])
         if by_order:
-            self.step(f'{way}/{name}/order', [objects[0], self.counts if count else self.order, self.layout, f'{at}/image'], order, [laid])
+            if self.options.frames and name == 'd8' and not count:
+                self.step(f'{way}/{name}/frames', [f'{self.recording}/build/rattle', objects[0]], look, [frames])
+            known = []
+            if not count and os.path.exists(frames):
+                with open(frames) as f:
+                    known = [frames] * (f.readline().strip() == code_and_source())
+            self.step(f'{way}/{name}/order', [objects[0], self.counts if count else self.order, self.layout, f'{at}/image', *known], order, [laid])
         self.step(f'{way}/{name}/link', [laid if by_order else objects[0], *objects[1:], f'{at}/image', pointers], link, [f'{at}/{name}'])
         self.link(f'{at}/{name}', f'{to}/{name}')
         return f'{to}/{name}'
@@ -494,6 +522,7 @@ def arguments(words=None):
     p.add_argument('--dev', action='store_true')
     p.add_argument('--profile')
     p.add_argument('--count', choices=['blocks', 'order'])
+    p.add_argument('--frames', action='store_true')
     p.add_argument('--renew', action='store_true')
     p.add_argument('--keep-builtins', action='store_true')
     p.add_argument('--rattle', default=os.environ.get('RATTLE', '~/rattle/now'))

@@ -56,6 +56,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -244,7 +245,7 @@ pub static SimplifiedLoweringFuzzTest_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [1336],
+        offsets: [offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: SimplifiedLoweringFuzzTest_vtable {
@@ -260,16 +261,29 @@ pub static SimplifiedLoweringFuzzTest_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-1336, -1336, -1336],
-        offset_to_top: -1336,
+        offsets: [
+            -(offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                SimplifiedLoweringFuzzTest::dtor((p0 as *mut u8).sub(1336) as *mut SimplifiedLoweringFuzzTest)
+                SimplifiedLoweringFuzzTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture))
+                        as *mut SimplifiedLoweringFuzzTest,
+                )
             },
             delete: |p0| unsafe {
-                SimplifiedLoweringFuzzTest::dtor((p0 as *mut u8).sub(1336) as *mut SimplifiedLoweringFuzzTest);
-                rt::operator_delete((p0 as *mut u8).sub(1336) as *mut rt::c_void);
+                SimplifiedLoweringFuzzTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture))
+                        as *mut SimplifiedLoweringFuzzTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(SimplifiedLoweringFuzzTest, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_4459::SetUp((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459)
@@ -308,17 +322,32 @@ static SimplifiedLoweringFuzzTest_VTT_TABLES: rt::Const<(
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::dtor((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459)
+                GoogleTestFixtureAdapter_4459::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                )
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::dtor((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459);
-                rt::operator_delete((p0 as *mut u8).sub(1336) as *mut rt::c_void);
+                GoogleTestFixtureAdapter_4459::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::SetUp((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459)
+                GoogleTestFixtureAdapter_4459::SetUp(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                )
             },
             TearDown: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::TearDown((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459)
+                GoogleTestFixtureAdapter_4459::TearDown(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                )
             },
         },
     },
@@ -333,7 +362,8 @@ pub static SimplifiedLoweringFuzzTest_VTT: rt::Const<[*const rt::Table; 4]> = rt
 impl SimplifiedLoweringFuzzTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(1336) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, SimplifiedLoweringFuzzTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -347,7 +377,9 @@ impl SimplifiedLoweringFuzzTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, SimplifiedLoweringFuzzTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(1336) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -489,9 +521,9 @@ impl SimplifiedLoweringTest_SmiConstantToIntPtrConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),

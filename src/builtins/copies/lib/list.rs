@@ -61,7 +61,7 @@ impl __list_imp_3857 {
         );
         __Cr___destroy_at_T_58_6f259::<CodeAssemblerLabel>(__node);
         allocator_traits_d2f5::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<CodeAssemblerLabel>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<CodeAssemblerLabel>>,
             __node,
             1,
         );

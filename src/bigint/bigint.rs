@@ -38,6 +38,9 @@ pub const kToStringFastThreshold: u32 = 23;
 
 pub const kFromStringLargeThreshold: u32 = 25;
 
+// See comment at {kMaxCachedModDivisorSize}.
+const _: () = assert!(Processor::kMaxCachedModDivisorSize < 2 * kKaratsubaThreshold);
+
 // Support for parsing BigInts from Strings, using an Accumulator object
 // for intermediate state.
 
@@ -236,7 +239,7 @@ impl FromStringAccumulator {
                 if bits_left < char_bits {
                     break;
                 }
-                bits_left = bits_left.wrapping_sub(char_bits);
+                bits_left -= char_bits;
                 part = part.wrapping_shl(char_bits as u32) | d;
                 current = current.add(1);
                 if current == end {
@@ -285,7 +288,7 @@ impl FromStringAccumulator {
                 if bits_left < char_bits {
                     break;
                 }
-                bits_left = bits_left.wrapping_sub(char_bits);
+                bits_left -= char_bits;
                 part = part.wrapping_shl(char_bits as u32) | d;
                 current = current.add(1);
                 if current == end {
@@ -421,13 +424,13 @@ impl FromStringAccumulator {
             while i < (*this).stack_parts_used_ {
                 let mut result = (*(&raw mut (*this).stack_parts_ as *mut usize).offset(i as isize) as u128)
                     .wrapping_mul(multiplier as u128);
-                let new_high = result.wrapping_shr(kDigitBits as u32) as usize;
+                let new_high = (result >> kDigitBits) as usize;
                 let low = result as usize;
                 result = (low as u128).wrapping_add(high as u128).wrapping_add(carry as u128);
-                carry = result.wrapping_shr(kDigitBits as u32) as usize;
+                carry = (result >> kDigitBits) as usize;
                 *(&raw mut (*this).stack_parts_ as *mut usize).offset(i as isize) = result as usize;
                 high = new_high;
-                i = i.wrapping_add(1);
+                i += 1;
             }
             high = high.wrapping_add(carry);
             if high != 0 {
@@ -498,7 +501,7 @@ pub unsafe fn digit_ismax(x: usize) -> bool { !x == 0 }
 #[inline]
 pub unsafe fn digit_add2(a: usize, b: usize, carry: *mut usize) -> usize {
     let result = (a as u128).wrapping_add(b as u128);
-    *carry = result.wrapping_shr(kDigitBits as u32) as usize;
+    *carry = (result >> kDigitBits) as usize;
     result as usize
 }
 
@@ -507,7 +510,7 @@ pub unsafe fn digit_add2(a: usize, b: usize, carry: *mut usize) -> usize {
 #[inline]
 pub unsafe fn digit_add3(a: usize, b: usize, c: usize, carry: *mut usize) -> usize {
     let result = (a as u128).wrapping_add(b as u128).wrapping_add(c as u128);
-    *carry = result.wrapping_shr(kDigitBits as u32) as usize;
+    *carry = (result >> kDigitBits) as usize;
     result as usize
 }
 
@@ -515,7 +518,7 @@ pub unsafe fn digit_add3(a: usize, b: usize, c: usize, carry: *mut usize) -> usi
 #[inline]
 pub unsafe fn digit_sub(a: usize, b: usize, borrow: *mut usize) -> usize {
     let result = (a as u128).wrapping_sub(b as u128);
-    *borrow = (result.wrapping_shr(kDigitBits as u32) & 1) as usize;
+    *borrow = ((result >> kDigitBits) & 1) as usize;
     result as usize
 }
 
@@ -524,7 +527,7 @@ pub unsafe fn digit_sub(a: usize, b: usize, borrow: *mut usize) -> usize {
 pub unsafe fn digit_sub2(a: usize, b: usize, borrow_in: usize, borrow_out: *mut usize) -> usize {
     let subtrahend = (b as u128).wrapping_add(borrow_in as u128);
     let result = (a as u128).wrapping_sub(subtrahend);
-    *borrow_out = (result.wrapping_shr(kDigitBits as u32) & 1) as usize;
+    *borrow_out = ((result >> kDigitBits) & 1) as usize;
     result as usize
 }
 
@@ -532,7 +535,7 @@ pub unsafe fn digit_sub2(a: usize, b: usize, borrow_in: usize, borrow_out: *mut 
 #[inline]
 pub unsafe fn digit_mul(a: usize, b: usize, high: *mut usize) -> usize {
     let result = (a as u128).wrapping_mul(b as u128);
-    *high = result.wrapping_shr(kDigitBits as u32) as usize;
+    *high = (result >> kDigitBits) as usize;
     result as usize
 }
 
@@ -556,7 +559,7 @@ pub unsafe fn CompareNoNormalize(mut A: Digits, mut B: Digits) -> i32 {
     }
     let mut i = Digits::len(&raw mut A).wrapping_sub(1) as i32;
     while i >= 0 && Digits::op_index(&raw mut A, i as u32) == Digits::op_index(&raw mut B, i as u32) {
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     if i < 0 {
         return 0;
@@ -673,7 +676,7 @@ pub unsafe fn AddOne(mut Z: RWDigits, mut X: Digits) {
     while carry > 0 && i < Digits::len(&raw mut X) {
         let a_1 = digit_add2(Digits::op_index(&raw mut X, i), carry, &raw mut carry);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if carry > 0 {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), carry);
@@ -684,11 +687,11 @@ pub unsafe fn AddOne(mut Z: RWDigits, mut X: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -707,11 +710,11 @@ pub unsafe fn SubtractOne(mut Z: RWDigits, mut X: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -882,7 +885,7 @@ pub unsafe fn DivideSingle(mut Q: RWDigits, remainder: *mut usize, mut A: Digits
                 top = 0;
                 0
             });
-            j = j.wrapping_add(1);
+            j += 1;
         }
     } else {
         rem = Digits::op_index(&raw mut A, length.wrapping_sub(1));
@@ -908,7 +911,7 @@ pub unsafe fn DivideSingle(mut Q: RWDigits, remainder: *mut usize, mut A: Digits
                 top = 0;
                 0
             });
-            j = j.wrapping_add(1);
+            j += 1;
         }
     }
     *remainder = rem;
@@ -959,7 +962,7 @@ pub unsafe fn DivideSmall(Q: *mut RWDigits, A: Digits, B: *mut Digits) -> pair<b
         while i < Digits::len(Q as *mut Digits) {
             top = 0;
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(Q, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         return pair::<bool, usize>::__Cr_new_T_T_155_a811d(true, top);
     }
@@ -982,13 +985,13 @@ pub unsafe fn ModuloSmall(R: *mut RWDigits, A: *mut Digits, B: *mut Digits) -> p
             top = Digits::op_index(A, i);
             let a_1 = top;
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(R, i), a_1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i = Digits::len(A);
         while i < Digits::len(R as *mut Digits) {
             top = 0;
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(R, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         return pair::<bool, usize>::__Cr_new_T_T_155_a811d(true, top);
     }
@@ -1003,7 +1006,7 @@ pub unsafe fn ModuloSmall(R: *mut RWDigits, A: *mut Digits, B: *mut Digits) -> p
         while i < Digits::len(R as *mut Digits) {
             top = 0;
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(R, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         return pair::<bool, usize>::__Cr_new_T_T_155_a811d(true, top);
     }
@@ -1109,11 +1112,11 @@ pub unsafe fn BitwiseAnd_PosPos(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i) & Digits::op_index(&raw mut Y, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1131,22 +1134,22 @@ pub unsafe fn BitwiseAnd_NegNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         let a_1 = digit_sub(Digits::op_index(&raw mut X, i), x_borrow, &raw mut x_borrow)
             | digit_sub(Digits::op_index(&raw mut Y, i), y_borrow, &raw mut y_borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // (At least) one of the next two loops will perform zero iterations:
     while i < Digits::len(&raw mut X) {
         let a_2 = digit_sub(Digits::op_index(&raw mut X, i), x_borrow, &raw mut x_borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Y) {
         let a_3 = digit_sub(Digits::op_index(&raw mut Y, i), y_borrow, &raw mut y_borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_3);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     Add(Z, 1);
 }
@@ -1162,18 +1165,18 @@ pub unsafe fn BitwiseAnd_PosNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         let a_1 =
             Digits::op_index(&raw mut X, i) & !digit_sub(Digits::op_index(&raw mut Y, i), borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut X) {
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1186,7 +1189,7 @@ pub unsafe fn BitwiseOr_PosPos(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i) | Digits::op_index(&raw mut Y, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // (At least) one of the next two loops will perform zero iterations:
     while i < Digits::len(&raw mut X) {
@@ -1194,18 +1197,18 @@ pub unsafe fn BitwiseOr_PosPos(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Y) {
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut Y, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1222,12 +1225,12 @@ pub unsafe fn BitwiseOr_NegNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         let a_1 = digit_sub(Digits::op_index(&raw mut X, i), x_borrow, &raw mut x_borrow)
             & digit_sub(Digits::op_index(&raw mut Y, i), y_borrow, &raw mut y_borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Any leftover borrows don't matter, the '&' would drop them anyway.
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     Add(Z, 1);
 }
@@ -1242,16 +1245,16 @@ pub unsafe fn BitwiseOr_PosNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         let a_1 =
             digit_sub(Digits::op_index(&raw mut Y, i), borrow, &raw mut borrow) & !Digits::op_index(&raw mut X, i);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Y) {
         let a_2 = digit_sub(Digits::op_index(&raw mut Y, i), borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     Add(Z, 1);
 }
@@ -1269,18 +1272,18 @@ pub unsafe fn BitwiseXor_PosPos(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i) ^ Digits::op_index(&raw mut Y, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Y) {
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut Y, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1295,22 +1298,22 @@ pub unsafe fn BitwiseXor_NegNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         let a_1 = digit_sub(Digits::op_index(&raw mut X, i), x_borrow, &raw mut x_borrow)
             ^ digit_sub(Digits::op_index(&raw mut Y, i), y_borrow, &raw mut y_borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // (At least) one of the next two loops will perform zero iterations:
     while i < Digits::len(&raw mut X) {
         let a_2 = digit_sub(Digits::op_index(&raw mut X, i), x_borrow, &raw mut x_borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Y) {
         let a_3 = digit_sub(Digits::op_index(&raw mut Y, i), y_borrow, &raw mut y_borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_3);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1323,7 +1326,7 @@ pub unsafe fn BitwiseXor_PosNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
     while i < pairs {
         let a_1 = Digits::op_index(&raw mut X, i) ^ digit_sub(Digits::op_index(&raw mut Y, i), borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // (At least) one of the next two loops will perform zero iterations:
     while i < Digits::len(&raw mut X) {
@@ -1331,16 +1334,16 @@ pub unsafe fn BitwiseXor_PosNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Y) {
         let a_2 = digit_sub(Digits::op_index(&raw mut Y, i), borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     Add(Z, 1);
 }
@@ -1352,7 +1355,7 @@ pub unsafe fn LeftShift(mut Z: RWDigits, mut X: Digits, shift: usize) {
     let mut i: u32 = 0;
     while i < digit_shift {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if bits_shift == 0 {
         while i < Digits::len(&raw mut X).wrapping_add(digit_shift) {
@@ -1360,11 +1363,11 @@ pub unsafe fn LeftShift(mut Z: RWDigits, mut X: Digits, shift: usize) {
                 &mut RWDigits::op_index(&raw mut Z, i),
                 Digits::op_index(&raw mut X, i.wrapping_sub(digit_shift)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while i < Digits::len(&raw mut Z.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     } else {
         let mut carry: usize = 0;
@@ -1372,10 +1375,10 @@ pub unsafe fn LeftShift(mut Z: RWDigits, mut X: Digits, shift: usize) {
             let d = Digits::op_index(&raw mut X, i.wrapping_sub(digit_shift));
             RWDigits_WritableDigitReference::op_assign(
                 &mut RWDigits::op_index(&raw mut Z, i),
-                d.wrapping_shl(bits_shift as u32) | carry,
+                (d << bits_shift) | carry,
             );
-            carry = d.wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
-            i = i.wrapping_add(1);
+            carry = d >> (kDigitBits - bits_shift);
+            i += 1;
         }
         if carry != 0 {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), carry);
@@ -1383,7 +1386,7 @@ pub unsafe fn LeftShift(mut Z: RWDigits, mut X: Digits, shift: usize) {
         }
         while i < Digits::len(&raw mut Z.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1399,25 +1402,25 @@ pub unsafe fn RightShift(mut Z: RWDigits, mut X: Digits, shift: usize, state: *c
                 &mut RWDigits::op_index(&raw mut Z, i),
                 Digits::op_index(&raw mut X, i.wrapping_add(digit_shift)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     } else {
-        let mut carry = Digits::op_index(&raw mut X, digit_shift).wrapping_shr(bits_shift as u32);
+        let mut carry = Digits::op_index(&raw mut X, digit_shift) >> bits_shift;
         while i < Digits::len(&raw mut X).wrapping_sub(digit_shift).wrapping_sub(1) {
             let d = Digits::op_index(&raw mut X, i.wrapping_add(digit_shift).wrapping_add(1));
             RWDigits_WritableDigitReference::op_assign(
                 &mut RWDigits::op_index(&raw mut Z, i),
-                d.wrapping_shl(kDigitBits.wrapping_sub(bits_shift) as u32) | carry,
+                (d << (kDigitBits - bits_shift)) | carry,
             );
-            carry = d.wrapping_shr(bits_shift as u32);
-            i = i.wrapping_add(1);
+            carry = d >> bits_shift;
+            i += 1;
         }
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), carry);
         i = i.wrapping_add(1);
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if (*state).must_round_down {
         // Rounding down (a negative value) means adding one to
@@ -1439,7 +1442,7 @@ pub unsafe fn RightShift_ResultLength(mut X: Digits, x_sign: bool, shift: usize,
     // whether it can cause overflow into a new digit.
     let mut must_round_down = false;
     if x_sign {
-        let mask: usize = 1usize.wrapping_shl(bits_shift as u32).wrapping_sub(1);
+        let mask: usize = (1usize << bits_shift).wrapping_sub(1);
         if (Digits::op_index(&raw mut X, digit_shift) & mask) != 0 {
             must_round_down = true;
         } else {
@@ -1468,10 +1471,10 @@ pub unsafe fn RightShift_ResultLength(mut X: Digits, x_sign: bool, shift: usize,
 /// Z := (least significant n bits of X).
 #[inline]
 pub unsafe fn TruncateToNBits(mut Z: RWDigits, mut X: Digits, n: u32) {
-    let digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
+    let digits = n.wrapping_sub(1) / kDigitBits as u32 + 1;
     let bits = (n % kDigitBits as u32) as i32;
     // Copy all digits except the MSD.
-    let last = digits.wrapping_sub(1);
+    let last = digits - 1;
     for i in 0..last {
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut Z, i),
@@ -1481,8 +1484,8 @@ pub unsafe fn TruncateToNBits(mut Z: RWDigits, mut X: Digits, n: u32) {
     // The MSD might contain extra bits that we don't want.
     let mut msd = Digits::op_index(&raw mut X, last);
     if bits != 0 {
-        let drop_ = kDigitBits.wrapping_sub(bits);
-        msd = msd.wrapping_shl(drop_ as u32).wrapping_shr(drop_ as u32);
+        let drop_ = kDigitBits - bits;
+        msd = (msd << drop_) >> drop_;
     }
     RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, last), msd);
 }
@@ -1490,23 +1493,23 @@ pub unsafe fn TruncateToNBits(mut Z: RWDigits, mut X: Digits, n: u32) {
 /// Z := 2**n - (least significant n bits of X).
 #[inline]
 pub unsafe fn TruncateAndSubFromPowerOfTwo(mut Z: RWDigits, mut X: Digits, n: u32) {
-    let digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
+    let digits = n.wrapping_sub(1) / kDigitBits as u32 + 1;
     let bits = (n % kDigitBits as u32) as i32;
     // Process all digits except the MSD. Take X's digits, then simulate leading
     // zeroes.
-    let last = digits.wrapping_sub(1);
+    let last = digits - 1;
     let have_x = last.min(Digits::len(&raw mut X));
     let mut borrow: usize = 0;
     let mut i: u32 = 0;
     while i < have_x {
         let a_1 = digit_sub2(0, Digits::op_index(&raw mut X, i), borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < last {
         let a_2 = digit_sub(0, borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // The MSD might contain extra bits that we don't want.
     let mut msd: usize = if last < Digits::len(&raw mut X) { Digits::op_index(&raw mut X, last) } else { 0 };
@@ -1514,15 +1517,15 @@ pub unsafe fn TruncateAndSubFromPowerOfTwo(mut Z: RWDigits, mut X: Digits, n: u3
         let a_3 = digit_sub2(0, msd, borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, last), a_3);
     } else {
-        let drop_ = kDigitBits.wrapping_sub(bits);
-        msd = msd.wrapping_shl(drop_ as u32).wrapping_shr(drop_ as u32);
-        let minuend_msd: usize = 1usize.wrapping_shl(bits as u32);
+        let drop_ = kDigitBits - bits;
+        msd = (msd << drop_) >> drop_;
+        let minuend_msd: usize = 1 << bits;
         let result_msd = digit_sub2(minuend_msd, msd, borrow, &raw mut borrow);
         // If all subtracted bits were zero, we have to get rid of the
         // materialized minuend_msd again.
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut Z, last),
-            result_msd & minuend_msd.wrapping_sub(1),
+            result_msd & (minuend_msd - 1),
         );
     }
 }
@@ -1531,9 +1534,9 @@ pub unsafe fn TruncateAndSubFromPowerOfTwo(mut Z: RWDigits, mut X: Digits, n: u3
 /// Returns true if the result is negative; Z will hold the absolute value.
 #[inline]
 pub unsafe fn AsIntN(Z: RWDigits, mut X: Digits, x_negative: bool, n: u32) -> bool {
-    let needed_digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
-    let top_digit = Digits::op_index(&raw mut X, needed_digits.wrapping_sub(1));
-    let compare_digit: usize = 1usize.wrapping_shl(n.wrapping_sub(1) % kDigitBits as u32);
+    let needed_digits = n.wrapping_sub(1) / kDigitBits as u32 + 1;
+    let top_digit = Digits::op_index(&raw mut X, needed_digits - 1);
+    let compare_digit: usize = 1 << (n.wrapping_sub(1) % kDigitBits as u32);
     // The canonical algorithm would be: convert negative numbers to two's
     // complement representation, truncate, convert back to sign+magnitude. To
     // avoid the conversions, we predict what the result would be:
@@ -1565,7 +1568,7 @@ pub unsafe fn AsIntN(Z: RWDigits, mut X: Digits, x_negative: bool, n: u32) -> bo
         if Digits::op_index(&raw mut X, i as u32) != 0 {
             return false;
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     true
 }
@@ -1574,7 +1577,7 @@ pub unsafe fn AsIntN(Z: RWDigits, mut X: Digits, x_negative: bool, n: u32) -> bo
 /// Returns -1 when the operation would return X unchanged.
 #[inline]
 pub unsafe fn AsIntNResultLength(mut X: Digits, x_negative: bool, n: u32) -> i32 {
-    let needed_digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
+    let needed_digits = n.wrapping_sub(1) / kDigitBits as u32 + 1;
     // Generally: decide based on number of digits, and bits in the top digit.
     if Digits::len(&raw mut X) < needed_digits {
         return -1;
@@ -1582,8 +1585,8 @@ pub unsafe fn AsIntNResultLength(mut X: Digits, x_negative: bool, n: u32) -> i32
     if Digits::len(&raw mut X) > needed_digits {
         return needed_digits as i32;
     }
-    let top_digit = Digits::op_index(&raw mut X, needed_digits.wrapping_sub(1));
-    let compare_digit: usize = 1usize.wrapping_shl(n.wrapping_sub(1) % kDigitBits as u32);
+    let top_digit = Digits::op_index(&raw mut X, needed_digits - 1);
+    let compare_digit: usize = 1 << (n.wrapping_sub(1) % kDigitBits as u32);
     if top_digit < compare_digit {
         return -1;
     }
@@ -1599,7 +1602,7 @@ pub unsafe fn AsIntNResultLength(mut X: Digits, x_negative: bool, n: u32) -> i32
         if Digits::op_index(&raw mut X, i as u32) != 0 {
             return needed_digits as i32;
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     -1
 }
@@ -1608,7 +1611,7 @@ pub unsafe fn AsIntNResultLength(mut X: Digits, x_negative: bool, n: u32) -> i32
 /// Returns -1 when the operation would return X unchanged.
 #[inline]
 pub unsafe fn AsUintN_Pos_ResultLength(mut X: Digits, n: u32) -> i32 {
-    let needed_digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
+    let needed_digits = n.wrapping_sub(1) / kDigitBits as u32 + 1;
     if Digits::len(&raw mut X) < needed_digits {
         return -1;
     }
@@ -1619,8 +1622,8 @@ pub unsafe fn AsUintN_Pos_ResultLength(mut X: Digits, n: u32) -> i32 {
     if bits_in_top_digit == 0 {
         return -1;
     }
-    let top_digit = Digits::op_index(&raw mut X, needed_digits.wrapping_sub(1));
-    if top_digit.wrapping_shr(bits_in_top_digit as u32) == 0 {
+    let top_digit = Digits::op_index(&raw mut X, needed_digits - 1);
+    if top_digit >> bits_in_top_digit == 0 {
         return -1;
     }
     needed_digits as i32
@@ -2019,6 +2022,8 @@ pub const kLog2DigitBits: i32 = 6;
 
 pub const kDigitBits: i32 = 1 << kLog2DigitBits;
 
+const _: () = assert!(kDigitBits as usize == 8 * size_of::<usize>(), "inconsistent type sizes");
+
 /// Describes an array of digits, also known as a BigInt. Unsigned.
 /// Does not own the memory it points at, and only gives read-only access to it.
 /// Digits are stored in little-endian order.
@@ -2187,11 +2192,7 @@ impl RWDigits {
 
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
-        rt::memset(
-            (*this).base.digits_ as *mut rt::c_void,
-            0i32,
-            ((*this).base.len_ as usize).wrapping_mul(size_of::<usize>()),
-        );
+        rt::memset((*this).base.digits_ as *mut rt::c_void, 0i32, (*this).base.len_ as usize * size_of::<usize>());
     }
 }
 
@@ -2484,4 +2485,4 @@ pub unsafe fn MultiplyResultLength(mut X: Digits, mut Y: Digits) -> u32 {
 pub unsafe fn ModuloResultLength(mut B: Digits) -> u32 { Digits::len(&raw mut B) }
 
 #[inline]
-pub unsafe fn AsUintN_Neg_ResultLength(n: u32) -> u32 { (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1) }
+pub unsafe fn AsUintN_Neg_ResultLength(n: u32) -> u32 { n.wrapping_sub(1) / kDigitBits as u32 + 1 }

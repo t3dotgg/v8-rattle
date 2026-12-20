@@ -16,7 +16,7 @@
 pub unsafe fn bit_cast<From: Copy, To: Copy>(from: *const From) -> To { rt::bit_cast(*from) }
 
 #[inline]
-pub unsafe fn has_single_bit_u32(value: u32) -> bool { value != 0 && (value & value.wrapping_sub(1)) == 0 }
+pub unsafe fn has_single_bit_u32(value: u32) -> bool { value != 0 && (value & (value - 1)) == 0 }
 
 // Count number of 0's from the least significant bit to the most
 //   stopping at the first 1.

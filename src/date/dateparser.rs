@@ -1318,7 +1318,7 @@ impl DateParser_TimeComposer {
             if !Self::IsHour12(*hour) {
                 return false;
             }
-            *hour = *hour % 12;
+            *hour %= 12;
             *hour = (*hour).wrapping_add((*this).hour_offset_);
         }
         if !Self::IsHour(*hour)
@@ -1414,7 +1414,7 @@ impl DateParser_KeywordTable {
                     == *((DateParser_KeywordTable_array.p() as *const [i8; 5]).offset(i as isize) as *const i8)
                         .offset(j as isize) as u32
             {
-                j = j.wrapping_add(1);
+                j += 1;
             }
             // Check if we have a match and the length is legal.
             // Word longer than keyword is only allowed for month names.

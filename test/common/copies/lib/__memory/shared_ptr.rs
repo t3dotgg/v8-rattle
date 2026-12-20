@@ -18,11 +18,9 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::shared_count::__shared_weak_count;
 use crate::lib::__memory::shared_ptr::{
-    __shared_ptr_emplace, __shared_ptr_emplace_FuncData_allocator_FuncData_vtable,
-    __shared_ptr_emplace_ManagedData_b81a_vtable, __shared_ptr_emplace_ddb2_vtable,
-    __shared_ptr_pointer_Expectation_ptr_f419, __shared_ptr_pointer_Expectation_ptr_f419_vtable,
-    __shared_ptr_pointer_f09c, __shared_ptr_pointer_f09c_vtable, enable_shared_from_this, shared_ptr,
-    shared_ptr___shared_ptr_default_delete,
+    __shared_ptr_emplace, __shared_ptr_emplace_vtable, __shared_ptr_pointer_Expectation_ptr_f419,
+    __shared_ptr_pointer_Expectation_ptr_f419_vtable, __shared_ptr_pointer_f09c, __shared_ptr_pointer_f09c_vtable,
+    enable_shared_from_this, shared_ptr, shared_ptr___shared_ptr_default_delete,
 };
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_b9cf3, unique_ptr_Expectation};
 use crate::lib::typeinfo::type_info;
@@ -146,116 +144,114 @@ impl __shared_ptr_pointer_Expectation_ptr_f419 {
     }
 }
 
-unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_0(p0: *mut __shared_ptr_emplace<FrontendChannelImpl, 48>) {
-    __shared_ptr_emplace::<FrontendChannelImpl, 48>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_0(p0: *mut __shared_ptr_emplace<FrontendChannelImpl>) {
+    __shared_ptr_emplace::<FrontendChannelImpl>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_1(p0: *mut __shared_ptr_emplace<FrontendChannelImpl, 48>) {
-    __shared_ptr_emplace::<FrontendChannelImpl, 48>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_1(p0: *mut __shared_ptr_emplace<FrontendChannelImpl>) {
+    __shared_ptr_emplace::<FrontendChannelImpl>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_2(p0: *mut __shared_ptr_emplace<FrontendChannelImpl, 48>) {
-    __shared_ptr_emplace::<FrontendChannelImpl, 48>::__Cr___on_zero_shared_16701(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_2(p0: *mut __shared_ptr_emplace<FrontendChannelImpl>) {
+    __shared_ptr_emplace::<FrontendChannelImpl>::__Cr___on_zero_shared_16701(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_3(
-    p0: *const __shared_ptr_emplace<FrontendChannelImpl, 48>,
+    p0: *const __shared_ptr_emplace<FrontendChannelImpl>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_4(p0: *mut __shared_ptr_emplace<FrontendChannelImpl, 48>) {
-    __shared_ptr_emplace::<FrontendChannelImpl, 48>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ddb2_VTABLE_4(p0: *mut __shared_ptr_emplace<FrontendChannelImpl>) {
+    __shared_ptr_emplace::<FrontendChannelImpl>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_ddb2_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_ddb2_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_ddb2_vtable {
-            destroy: __shared_ptr_emplace_ddb2_VTABLE_0,
-            delete: __shared_ptr_emplace_ddb2_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_ddb2_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_ddb2_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_ddb2_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_ddb2_VTABLE: rt::Const<
+    (rt::VTable<__shared_ptr_emplace_vtable<FrontendChannelImpl>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<FrontendChannelImpl> {
+        destroy: __shared_ptr_emplace_ddb2_VTABLE_0,
+        delete: __shared_ptr_emplace_ddb2_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_ddb2_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_ddb2_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_ddb2_VTABLE_4,
+    },
+},));
 
 unsafe extern "C" fn __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<FuncData, 48>,
+    p0: *mut __shared_ptr_emplace<FuncData>,
 ) {
-    __shared_ptr_emplace::<FuncData, 48>::dtor(p0)
+    __shared_ptr_emplace::<FuncData>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<FuncData, 48>,
+    p0: *mut __shared_ptr_emplace<FuncData>,
 ) {
-    __shared_ptr_emplace::<FuncData, 48>::dtor(p0);
+    __shared_ptr_emplace::<FuncData>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<FuncData, 48>,
+    p0: *mut __shared_ptr_emplace<FuncData>,
 ) {
-    __shared_ptr_emplace::<FuncData, 48>::__Cr___on_zero_shared_1a3f6(p0)
+    __shared_ptr_emplace::<FuncData>::__Cr___on_zero_shared_1a3f6(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_3(
-    p0: *const __shared_ptr_emplace<FuncData, 48>,
+    p0: *const __shared_ptr_emplace<FuncData>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<FuncData, 48>,
+    p0: *mut __shared_ptr_emplace<FuncData>,
 ) {
-    __shared_ptr_emplace::<FuncData, 48>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<FuncData>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_FuncData_allocator_FuncData_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<FuncData>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_FuncData_allocator_FuncData_vtable {
+    slots: __shared_ptr_emplace_vtable::<FuncData> {
         destroy: __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_0,
         delete: __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_FuncData_allocator_FuncData_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_0(p0: *mut __shared_ptr_emplace<ManagedData, 16>) {
-    __shared_ptr_emplace::<ManagedData, 16>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_0(p0: *mut __shared_ptr_emplace<ManagedData>) {
+    __shared_ptr_emplace::<ManagedData>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_1(p0: *mut __shared_ptr_emplace<ManagedData, 16>) {
-    __shared_ptr_emplace::<ManagedData, 16>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_1(p0: *mut __shared_ptr_emplace<ManagedData>) {
+    __shared_ptr_emplace::<ManagedData>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_2(p0: *mut __shared_ptr_emplace<ManagedData, 16>) {
-    __shared_ptr_emplace::<ManagedData, 16>::__Cr___on_zero_shared_971ec(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_2(p0: *mut __shared_ptr_emplace<ManagedData>) {
+    __shared_ptr_emplace::<ManagedData>::__Cr___on_zero_shared_971ec(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_3(
-    p0: *const __shared_ptr_emplace<ManagedData, 16>,
+    p0: *const __shared_ptr_emplace<ManagedData>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_4(p0: *mut __shared_ptr_emplace<ManagedData, 16>) {
-    __shared_ptr_emplace::<ManagedData, 16>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ManagedData_b81a_VTABLE_4(p0: *mut __shared_ptr_emplace<ManagedData>) {
+    __shared_ptr_emplace::<ManagedData>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_ManagedData_b81a_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_ManagedData_b81a_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<ManagedData>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_ManagedData_b81a_vtable {
+    slots: __shared_ptr_emplace_vtable::<ManagedData> {
         destroy: __shared_ptr_emplace_ManagedData_b81a_VTABLE_0,
         delete: __shared_ptr_emplace_ManagedData_b81a_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_ManagedData_b81a_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_ManagedData_b81a_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_ManagedData_b81a_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-impl __shared_ptr_emplace<FrontendChannelImpl, 48> {
+impl __shared_ptr_emplace<FrontendChannelImpl> {
     #[inline]
     pub unsafe fn ctor_TaskRunner_ptr_3f4e(
         this: *mut Self,
@@ -286,7 +282,7 @@ impl __shared_ptr_emplace<FrontendChannelImpl, 48> {
     }
 }
 
-impl __shared_ptr_emplace<FuncData, 48> {
+impl __shared_ptr_emplace<FuncData> {
     #[inline]
     pub unsafe fn ctor_Store_ptr_ref_ef33(
         this: *mut Self,
@@ -316,7 +312,7 @@ impl __shared_ptr_emplace<FuncData, 48> {
     }
 }
 
-impl __shared_ptr_emplace<ManagedData, 16> {
+impl __shared_ptr_emplace<ManagedData> {
     #[inline]
     pub unsafe fn ctor_void_ptr_ref_fn_ref(
         this: *mut Self,
@@ -392,7 +388,7 @@ impl shared_ptr<FrontendChannelImpl> {
     #[inline]
     pub unsafe fn __create_with_control_block_6ae3(
         __p: *mut FrontendChannelImpl,
-        __cntrl: *mut __shared_ptr_emplace<FrontendChannelImpl, 48>,
+        __cntrl: *mut __shared_ptr_emplace<FrontendChannelImpl>,
     ) -> Self {
         let mut r = Self::__Cr_new_2f63b();
         let _r = rt::guard(&raw mut r);
@@ -424,9 +420,9 @@ pub unsafe fn __allocate_shared_impl_3fb8(
     __args_5: Local<Function>,
 ) -> shared_ptr<FrontendChannelImpl> {
     rt::local!(guard, __allocation_guard_92ce);
-    __allocation_guard_92ce::__Cr_ctor_T_usize_52_dbd29::<FrontendChannelImpl>(guard, __alloc, 1);
+    __allocation_guard_92ce::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<FrontendChannelImpl, 48>::ctor_TaskRunner_ptr_3f4e(
+    __shared_ptr_emplace::<FrontendChannelImpl>::ctor_TaskRunner_ptr_3f4e(
         __allocation_guard_92ce::__get(guard),
         __alloc,
         __args,
@@ -436,7 +432,7 @@ pub unsafe fn __allocate_shared_impl_3fb8(
     );
     let control_block = __allocation_guard_92ce::__release_ptr(guard);
     <shared_ptr<FrontendChannelImpl>>::__create_with_control_block_6ae3(
-        __shared_ptr_emplace::<FrontendChannelImpl, 48>::__get_elem(control_block),
+        __shared_ptr_emplace::<FrontendChannelImpl>::__get_elem(control_block),
         control_block,
     )
 }
@@ -448,9 +444,9 @@ pub unsafe fn __allocate_shared_impl_8998(
     __args_4: FuncData_Kind,
 ) -> shared_ptr<FuncData> {
     rt::local!(guard, __allocation_guard_abbc);
-    __allocation_guard_abbc::__Cr_ctor_T_usize_52_dbd29::<FuncData>(guard, __alloc, 1);
+    __allocation_guard_abbc::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<FuncData, 48>::ctor_Store_ptr_ref_ef33(
+    __shared_ptr_emplace::<FuncData>::ctor_Store_ptr_ref_ef33(
         __allocation_guard_abbc::__get(guard),
         __alloc,
         __args,
@@ -458,8 +454,8 @@ pub unsafe fn __allocate_shared_impl_8998(
         __args_4,
     );
     let control_block = __allocation_guard_abbc::__release_ptr(guard);
-    <shared_ptr<FuncData>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<FuncData, 48>>(
-        __shared_ptr_emplace::<FuncData, 48>::__get_elem(control_block),
+    <shared_ptr<FuncData>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<FuncData>::__get_elem(control_block),
         control_block,
     )
 }
@@ -470,17 +466,17 @@ pub unsafe fn __allocate_shared_impl_5c6f(
     __args_3: Option<unsafe fn(*mut rt::c_void)>,
 ) -> shared_ptr<ManagedData> {
     rt::local!(guard, __allocation_guard_8f39);
-    __allocation_guard_8f39::__Cr_ctor_T_usize_52_dbd29::<ManagedData>(guard, __alloc, 1);
+    __allocation_guard_8f39::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<ManagedData, 16>::ctor_void_ptr_ref_fn_ref(
+    __shared_ptr_emplace::<ManagedData>::ctor_void_ptr_ref_fn_ref(
         __allocation_guard_8f39::__get(guard),
         __alloc,
         __args,
         __args_3,
     );
     let control_block = __allocation_guard_8f39::__release_ptr(guard);
-    <shared_ptr<ManagedData>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ManagedData, 16>>(
-        __shared_ptr_emplace::<ManagedData, 16>::__get_elem(control_block),
+    <shared_ptr<ManagedData>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<ManagedData>::__get_elem(control_block),
         control_block,
     )
 }

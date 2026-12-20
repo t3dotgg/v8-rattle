@@ -2085,7 +2085,7 @@ impl CollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
         );
         let _var_entry_table_occupancy = rt::guard(var_entry_table_occupancy);
-        let loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_entry_table_occupancy as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 1]
@@ -3415,7 +3415,7 @@ impl CollectionsBuiltinsAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
         );
         let _var_index = rt::guard(var_index);
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_index as *mut CodeAssemblerVariable, var_offset as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]

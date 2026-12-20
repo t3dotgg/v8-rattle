@@ -477,7 +477,7 @@ pub unsafe fn ConsumeVectorOfStrings(
                 ),
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     <StatusOr<vector_string>>::absl_ctor_T_442_8166d(ret, &raw mut vec);
 }

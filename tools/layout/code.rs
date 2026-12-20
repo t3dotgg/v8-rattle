@@ -319,6 +319,12 @@ fn is_last_call(code: &[u8], at: usize) -> bool {
 
 /// Cuts the code into blocks, or gives `None` if it has something that this doesn't know.
 pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Function<'a>> {
+    cut(code, relocations, false).or_else(|| cut(code, relocations, true))
+}
+
+/// has_rest: behind the last instruction may be constants that no instruction reads any more. The compiler leaves those of a `match` that it has turned into a table, and
+/// then into something better.
+fn cut<'a>(code: &'a [u8], relocations: &'a [Relocation], has_rest: bool) -> Option<Function<'a>> {
     const INSIDE: u8 = 0;
     const START: u8 = 1;
     const LEADER: u8 = 2;
@@ -331,7 +337,12 @@ pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Functi
     let mut leaders = vec![0u32];
     let (mut tables, mut pool) = (Vec::new(), code.len());
     let mut before = 0;
+    let (mut furthest, mut is_over) = (0, false); // of the places that a jump goes to; whether control never comes to `at` from above
     while at < limit {
+        if has_rest && is_over && furthest < at && tables.is_empty() && pool == code.len() {
+            limit = at;
+            break;
+        }
         if at + 16 > pool && code[at..pool].iter().all(|it| *it == FILL) {
             limit = at;
             break;
@@ -360,6 +371,10 @@ pub fn study<'a>(code: &'a [u8], relocations: &'a [Relocation]) -> Option<Functi
             return None;
         }
         let to = to as u32;
+        if !is_linked {
+            furthest = furthest.max(to as usize);
+        }
+        is_over = matches!(it.flow, Flow::Jump | Flow::Stop | Flow::Away);
         if it.data > 0 && !is_linked {
             let place = end as i64 + word32(code, at + it.data) as i32 as i64;
             let is_table = loads_row(code, at, end);

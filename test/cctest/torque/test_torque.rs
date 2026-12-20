@@ -1954,13 +1954,13 @@ pub unsafe fn TestTestBitFieldLoad() {
                         FunctionTester::Val(ft, c as f64),
                         FunctionTester::Val(ft, d as f64),
                     );
-                    d = d.wrapping_add(1);
+                    d += 1;
                 }
-                c = c.wrapping_add(1);
+                c += 1;
             }
-            b = b.wrapping_add(1);
+            b += 1;
         }
-        a = a.wrapping_add(1);
+        a += 1;
     }
 }
 
@@ -2151,13 +2151,13 @@ pub unsafe fn TestTestBitFieldInit() {
                         FunctionTester::Val(ft, c as f64),
                         FunctionTester::Val(ft, d as f64),
                     );
-                    d = d.wrapping_add(1);
+                    d += 1;
                 }
-                c = c.wrapping_add(1);
+                c += 1;
             }
-            b = b.wrapping_add(1);
+            b += 1;
         }
-        a = a.wrapping_add(1);
+        a += 1;
     }
 }
 

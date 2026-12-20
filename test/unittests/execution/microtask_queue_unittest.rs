@@ -91,6 +91,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestNotEmpty, TestParamInfo, internal_ValueArray_b7f49,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertionFailureMessage;
+use rt::offset_of;
 
 pub unsafe fn GetRaw_MicrotaskQueue(
     ptr: *const BasicPersistent<MicrotaskQueue, StrongPersistentPolicy>,
@@ -248,13 +249,27 @@ pub static MicrotaskQueueTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(MicrotaskQueueTest, base_WithParamInterface_MicrotaskQueueTestConfig) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
-            destroy: |p0| unsafe { MicrotaskQueueTest::dtor((p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest) },
+            destroy: |p0| unsafe {
+                MicrotaskQueueTest::dtor(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(MicrotaskQueueTest, base_WithParamInterface_MicrotaskQueueTestConfig))
+                        as *mut MicrotaskQueueTest,
+                )
+            },
             delete: |p0| unsafe {
-                MicrotaskQueueTest::dtor((p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest);
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest::dtor(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(MicrotaskQueueTest, base_WithParamInterface_MicrotaskQueueTestConfig))
+                        as *mut MicrotaskQueueTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(MicrotaskQueueTest, base_WithParamInterface_MicrotaskQueueTestConfig))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -791,19 +806,29 @@ pub static MicrotaskQueueTest_EnqueueAndRun_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_EnqueueAndRun_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_EnqueueAndRun_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_EnqueueAndRun_Test
-                )
+                MicrotaskQueueTest_EnqueueAndRun_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_EnqueueAndRun_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_EnqueueAndRun_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_EnqueueAndRun_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_EnqueueAndRun_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_EnqueueAndRun_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_EnqueueAndRun_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_EnqueueAndRun_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_EnqueueAndRun_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1193,19 +1218,29 @@ pub static MicrotaskQueueTest_SetMicrotasksPolicy_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_SetMicrotasksPolicy_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_SetMicrotasksPolicy_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_SetMicrotasksPolicy_Test
-                )
+                MicrotaskQueueTest_SetMicrotasksPolicy_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_SetMicrotasksPolicy_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_SetMicrotasksPolicy_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_SetMicrotasksPolicy_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_SetMicrotasksPolicy_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_SetMicrotasksPolicy_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_SetMicrotasksPolicy_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_SetMicrotasksPolicy_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_SetMicrotasksPolicy_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1557,19 +1592,29 @@ pub static MicrotaskQueueTest_BufferGrowth_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_BufferGrowth_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_BufferGrowth_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_BufferGrowth_Test
-                )
+                MicrotaskQueueTest_BufferGrowth_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_BufferGrowth_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_BufferGrowth_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_BufferGrowth_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_BufferGrowth_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_BufferGrowth_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_BufferGrowth_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_BufferGrowth_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_BufferGrowth_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2068,19 +2113,27 @@ pub static MicrotaskQueueTest_VisitRoot_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_VisitRoot_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_VisitRoot_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_VisitRoot_Test
-                )
+                MicrotaskQueueTest_VisitRoot_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_VisitRoot_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut MicrotaskQueueTest_VisitRoot_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_VisitRoot_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_VisitRoot_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_VisitRoot_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_VisitRoot_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut MicrotaskQueueTest_VisitRoot_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_VisitRoot_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2132,7 +2185,7 @@ impl MicrotaskQueueTest_VisitRoot_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Ensure that the ring buffer has separate in-use region.
         let mut i: i32 = 0;
-        while (i as isize) < (*MicrotaskQueue_kMinimumCapacity.p() / 2).wrapping_add(1) {
+        while (i as isize) < *MicrotaskQueue_kMinimumCapacity.p() / 2 + 1 {
             MicrotaskQueueTest::internal_Enqueue_Lambda_Lambda_ref_126_04517(
                 this as *mut MicrotaskQueueTest,
                 &mut MicrotaskQueueTest_VisitRoot_Test_TestBody_Lambda_268 { _empty: 0 },
@@ -2141,7 +2194,7 @@ impl MicrotaskQueueTest_VisitRoot_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_isize_i32(&raw mut gtest_ar, c"MicrotaskQueue::kMinimumCapacity / 2 + 1".as_ptr(), c"microtask_queue()->RunMicrotasks(isolate())".as_ptr(), &(*MicrotaskQueue_kMinimumCapacity.p() / 2).wrapping_add(1), &MicrotaskQueue::RunMicrotasks(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>)));
+            EqHelper::Compare_isize_i32(&raw mut gtest_ar, c"MicrotaskQueue::kMinimumCapacity / 2 + 1".as_ptr(), c"microtask_queue()->RunMicrotasks(isolate())".as_ptr(), &(*MicrotaskQueue_kMinimumCapacity.p() / 2 + 1), &MicrotaskQueue::RunMicrotasks(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>)));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2163,7 +2216,7 @@ impl MicrotaskQueueTest_VisitRoot_Test {
         let mut expected = vector_Tagged_Object::new();
         let _expected = rt::guard(&raw mut expected);
         let mut i: i32 = 0;
-        while (i as isize) < (*MicrotaskQueue_kMinimumCapacity.p() / 2).wrapping_add(1) {
+        while (i as isize) < *MicrotaskQueue_kMinimumCapacity.p() / 2 + 1 {
             let microtask = MicrotaskQueueTest::NewMicrotask_Lambda(
                 this as *mut MicrotaskQueueTest,
                 &mut MicrotaskQueueTest_VisitRoot_Test_TestBody_Lambda_275 { _empty: 0 },
@@ -2313,19 +2366,29 @@ pub static MicrotaskQueueTest_PromiseHandlerContext_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_PromiseHandlerContext_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_PromiseHandlerContext_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_PromiseHandlerContext_Test
-                )
+                MicrotaskQueueTest_PromiseHandlerContext_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_PromiseHandlerContext_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_PromiseHandlerContext_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_PromiseHandlerContext_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_PromiseHandlerContext_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_PromiseHandlerContext_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_PromiseHandlerContext_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_PromiseHandlerContext_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_PromiseHandlerContext_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3205,19 +3268,29 @@ pub static MicrotaskQueueTest_DetachGlobal_Enqueue_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_Enqueue_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_Enqueue_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_Enqueue_Test
-                )
+                MicrotaskQueueTest_DetachGlobal_Enqueue_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Enqueue_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_Enqueue_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_Enqueue_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_Enqueue_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_DetachGlobal_Enqueue_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Enqueue_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_Enqueue_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Enqueue_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3412,19 +3485,29 @@ pub static MicrotaskQueueTest_DetachGlobal_Run_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_Run_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_Run_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_Run_Test
-                )
+                MicrotaskQueueTest_DetachGlobal_Run_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Run_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_Run_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_Run_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_Run_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_DetachGlobal_Run_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Run_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_Run_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Run_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3757,40 +3840,55 @@ pub struct MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test_vt
 pub static MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<MicrotaskQueueTestConfig>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots: MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test_vtable {
-                destroy: MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor,
-                delete: |p0| unsafe {
-                    MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                SetUp: |p0| unsafe { MicrotaskQueueTest::SetUp(p0 as *mut MicrotaskQueueTest) },
-                TearDown: |p0| unsafe { MicrotaskQueueTest::TearDown(p0 as *mut MicrotaskQueueTest) },
-                TestBody: MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::TestBody,
-                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test_vtable {
+            destroy: MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor,
+            delete: |p0| unsafe {
+                MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
             },
+            SetUp: |p0| unsafe { MicrotaskQueueTest::SetUp(p0 as *mut MicrotaskQueueTest) },
+            TearDown: |p0| unsafe { MicrotaskQueueTest::TearDown(p0 as *mut MicrotaskQueueTest) },
+            TestBody: MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-        rt::VTable {
-            offset_to_top: -88,
-            type_info: std::ptr::null(),
-            slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
-                destroy: |p0| unsafe {
-                    MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor((p0 as *mut u8).sub(88)
-                        as *mut MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test)
-                },
-                delete: |p0| unsafe {
-                    MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor((p0 as *mut u8).sub(88)
-                        as *mut MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test);
-                    rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
-                },
-                _of: std::marker::PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
+            destroy: |p0| unsafe {
+                MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test,
+                        base.base_WithParamInterface_MicrotaskQueueTestConfig
+                    ),
+                )
+                    as *mut MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test)
             },
+            delete: |p0| unsafe {
+                MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test,
+                        base.base_WithParamInterface_MicrotaskQueueTestConfig
+                    ),
+                )
+                    as *mut MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
         },
-    ));
+    },
+));
 
 impl MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test {
     #[inline]
@@ -3989,19 +4087,29 @@ pub static MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test_VTABL
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test
-                )
+                MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -4688,19 +4796,29 @@ pub static MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test_VTABLE
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test
-                )
+                MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -5052,19 +5170,29 @@ pub static MicrotaskQueueTest_DetachGlobal_HandlerContext_Test_VTABLE: rt::Const
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_HandlerContext_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_HandlerContext_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_HandlerContext_Test
-                )
+                MicrotaskQueueTest_DetachGlobal_HandlerContext_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_HandlerContext_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_HandlerContext_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_HandlerContext_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_HandlerContext_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_DetachGlobal_HandlerContext_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_HandlerContext_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_HandlerContext_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_HandlerContext_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -5275,7 +5403,7 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
                                 results,
                                 MicrotaskQueueTest::NameFromChars::<23>(
                                     this as *mut MicrotaskQueueTest,
-                                    c"stale_resolved_promise".as_ptr() as *const [i8; 23],
+                                    rt::literal(b"stale_resolved_promise\0"),
                                 ),
                             ),
                         ),
@@ -5324,7 +5452,7 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
                                 results,
                                 MicrotaskQueueTest::NameFromChars::<23>(
                                     this as *mut MicrotaskQueueTest,
-                                    c"stale_rejected_promise".as_ptr() as *const [i8; 23],
+                                    rt::literal(b"stale_rejected_promise\0"),
                                 ),
                             ),
                         ),
@@ -5401,7 +5529,7 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
                                 results,
                                 MicrotaskQueueTest::NameFromChars::<22>(
                                     this as *mut MicrotaskQueueTest,
-                                    c"stale_handler_resolve".as_ptr() as *const [i8; 22],
+                                    rt::literal(b"stale_handler_resolve\0"),
                                 ),
                             ),
                         ),
@@ -5450,7 +5578,7 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
                                 results,
                                 MicrotaskQueueTest::NameFromChars::<21>(
                                     this as *mut MicrotaskQueueTest,
-                                    c"stale_handler_reject".as_ptr() as *const [i8; 21],
+                                    rt::literal(b"stale_handler_reject\0"),
                                 ),
                             ),
                         ),
@@ -5536,19 +5664,29 @@ pub static MicrotaskQueueTest_DetachGlobal_Chain_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_Chain_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_Chain_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_Chain_Test
-                )
+                MicrotaskQueueTest_DetachGlobal_Chain_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Chain_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_Chain_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_Chain_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_Chain_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_DetachGlobal_Chain_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Chain_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_Chain_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_Chain_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -5750,19 +5888,29 @@ pub static MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test_VTABLE: rt::Cons
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test
-                )
+                MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -6099,19 +6247,29 @@ pub static MicrotaskQueueTest_MicrotasksScope_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            MicrotaskQueueTest_MicrotasksScope_Test,
+            base.base_WithParamInterface_MicrotaskQueueTestConfig
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
-                MicrotaskQueueTest_MicrotasksScope_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_MicrotasksScope_Test
-                )
+                MicrotaskQueueTest_MicrotasksScope_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_MicrotasksScope_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_MicrotasksScope_Test)
             },
             delete: |p0| unsafe {
-                MicrotaskQueueTest_MicrotasksScope_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut MicrotaskQueueTest_MicrotasksScope_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                MicrotaskQueueTest_MicrotasksScope_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_MicrotasksScope_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                ))
+                    as *mut MicrotaskQueueTest_MicrotasksScope_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MicrotaskQueueTest_MicrotasksScope_Test,
+                    base.base_WithParamInterface_MicrotaskQueueTestConfig
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -6370,22 +6528,16 @@ impl internal_gtest_MicrotaskQueueTest_EvalGenerateName__Lambda_744_e1899 {
     ) {
         <basic_string<i8>>::ctor_0(
             ret,
-            if (*info).param.runtime_promise_hook {
-                c"runtime".as_ptr() as *const [i8; 8]
-            } else {
-                c"builtin".as_ptr() as *const [i8; 8]
-            } as *const i8,
+            if (*info).param.runtime_promise_hook { rt::literal(b"runtime\0") } else { rt::literal(b"builtin\0") }
+                as *const i8,
             rt::zeroed!(allocator<i8>),
         );
         let _name = rt::guard(ret);
         <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"_".as_ptr());
         <basic_string<i8>>::op_add_assign_i8_ptr(
             ret,
-            if (*info).param.callback_v8_data {
-                c"v8data".as_ptr() as *const [i8; 7]
-            } else {
-                c"rawptr".as_ptr() as *const [i8; 7]
-            } as *const i8,
+            if (*info).param.callback_v8_data { rt::literal(b"v8data\0") } else { rt::literal(b"rawptr\0") }
+                as *const i8,
         );
         core::mem::forget(_name);
     }

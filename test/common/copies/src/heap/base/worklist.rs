@@ -118,7 +118,7 @@ impl Worklist_Segment<*mut SomeObject, 64> {
             ) {
                 new_index = new_index.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).base.index_ = new_index as u16;
     }
@@ -154,7 +154,7 @@ impl Worklist_Segment<*mut SomeObject, 64> {
             ) {
                 new_index = new_index.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).base.index_ = new_index as u16;
     }

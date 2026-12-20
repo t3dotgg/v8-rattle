@@ -20,8 +20,8 @@ pub unsafe fn TimesTwo(mut X: RWDigits) {
     while i < Digits::len(&raw mut X.base) {
         let d = RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(&raw mut X, i));
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut X, i), (d << 1) | carry);
-        carry = d.wrapping_shr((kDigitBits - 1) as u32);
-        i = i.wrapping_add(1);
+        carry = d >> (kDigitBits - 1);
+        i += 1;
     }
 }
 
@@ -36,7 +36,7 @@ pub unsafe fn DivideByTwo(mut X: RWDigits) {
     {
         let d = RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(&raw mut X, i));
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut X, i), (d >> 1) | carry);
-        carry = d.wrapping_shl((kDigitBits - 1) as u32);
+        carry = d << (kDigitBits - 1);
     }
 }
 
@@ -50,15 +50,15 @@ pub unsafe fn DivideByThree(mut X: RWDigits) {
     } > 0
     {
         let d = RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(&raw mut X, i));
-        let upper = remainder.wrapping_shl(kHalfDigitBits as u32) | d.wrapping_shr(kHalfDigitBits as u32);
+        let upper = (remainder << kHalfDigitBits) | (d >> kHalfDigitBits);
         let u_result = upper / 3;
-        remainder = upper.wrapping_sub(3usize.wrapping_mul(u_result));
-        let lower = remainder.wrapping_shl(kHalfDigitBits as u32) | (d & kHalfDigitMask);
+        remainder = upper.wrapping_sub(3 * u_result);
+        let lower = (remainder << kHalfDigitBits) | (d & kHalfDigitMask);
         let l_result = lower / 3;
-        remainder = lower.wrapping_sub(3usize.wrapping_mul(l_result));
+        remainder = lower.wrapping_sub(3 * l_result);
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut X, i),
-            u_result.wrapping_shl(kHalfDigitBits as u32) | l_result,
+            (u_result << kHalfDigitBits) | l_result,
         );
     }
 }
@@ -69,16 +69,16 @@ impl ProcessorImpl {
 
     pub unsafe fn Toom3Main(this: *mut Self, mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         // Phase 1: Splitting.
-        let i = (Digits::len(&raw mut X).max(Digits::len(&raw mut Y)).wrapping_sub(1) / 3).wrapping_add(1);
+        let i = Digits::len(&raw mut X).max(Digits::len(&raw mut Y)).wrapping_sub(1) / 3 + 1;
         let X0 = Digits::new_Digits(X, 0, i);
         let X1 = Digits::new_Digits(X, i, i);
-        let X2 = Digits::new_Digits(X, 2u32.wrapping_mul(i), i);
+        let X2 = Digits::new_Digits(X, 2 * i, i);
         let Y0 = Digits::new_Digits(Y, 0, i);
         let Y1 = Digits::new_Digits(Y, i, i);
-        let Y2 = Digits::new_Digits(Y, 2u32.wrapping_mul(i), i);
+        let Y2 = Digits::new_Digits(Y, 2 * i, i);
         // Temporary storage.
-        let p_len = i.wrapping_add(1); // For all px, qx below.
-        let r_len: u32 = 2u32.wrapping_mul(p_len); // For all r_x, Rx below.
+        let p_len = i + 1; // For all px, qx below.
+        let r_len: u32 = 2 * p_len; // For all r_x, Rx below.
         let mut temp_storage = Storage::new(4u32.wrapping_mul(r_len), Processor::platform(this as *mut Processor));
         let _temp_storage = rt::guard(&raw mut temp_storage);
         // We will use the same variable names as the Wikipedia article, as much as
@@ -176,10 +176,10 @@ impl ProcessorImpl {
         let mut j = Digits::len(&raw mut R0);
         while j < Digits::len(&raw mut Z.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, j), 0);
-            j = j.wrapping_add(1);
+            j += 1;
         }
         AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), R1.base);
-        AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, 2u32.wrapping_mul(i)), R2.base);
+        AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, 2 * i), R2.base);
         AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, 3u32.wrapping_mul(i)), R3.base);
         AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, 4u32.wrapping_mul(i)), R4);
     }

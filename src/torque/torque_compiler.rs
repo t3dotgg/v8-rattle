@@ -98,7 +98,7 @@ pub unsafe fn ReadAndParseTorqueFile(path: *const basic_string<i8>) {
                 MessageBuilder::Throw({
                     torque_Error_i8_array_ref_string_ref_80_9533b::<28>(
                         t_4.p(),
-                        c"Cannot open file path/uri: ".as_ptr() as *const [i8; 28],
+                        rt::literal(b"Cannot open file path/uri: \0"),
                         path,
                     );
                     t_4.live()

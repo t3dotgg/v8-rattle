@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__vector/comparison.h
 
-use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_258_bc23d;
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_258_7fa05;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_string};
 use crate::src::copies::lib::__algorithm::equal::equal_df28;
@@ -20,7 +20,7 @@ pub unsafe fn op_eq<_Tp: Copy>(
 ) -> bool {
     let sz = __Cr_vector_a38e9::<_Tp, allocator<_Tp>>::size(__x);
     sz == __Cr_vector_a38e9::<_Tp, allocator<_Tp>>::size(__y)
-        && __Cr_equal_T_T_T_258_bc23d::<_Tp>(
+        && __Cr_equal_T_T_T_258_7fa05::<_Tp>(
             __Cr_vector_a38e9::<_Tp, allocator<_Tp>>::begin_const(__x),
             __Cr_vector_a38e9::<_Tp, allocator<_Tp>>::end_const(__x),
             __Cr_vector_a38e9::<_Tp, allocator<_Tp>>::begin_const(__y),

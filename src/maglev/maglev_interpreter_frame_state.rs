@@ -127,7 +127,7 @@ impl InterpreterFrameState {
                 TraceLogger::op_shl_T::<MergePointInterpreterFrameState>(
                     TraceLogger::op_shl_i8_array_ref::<33>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                        c"Copying frame state from merge @".as_ptr() as *const [i8; 33],
+                        rt::literal(b"Copying frame state from merge @\0"),
                     ),
                     state,
                 );
@@ -145,7 +145,7 @@ impl InterpreterFrameState {
             while reg < MaglevCompilationUnit::register_count(unit) {
                 *RegisterFrameArray::<*mut ValueNode>::op_index(&raw mut (*this).frame_, Register::new(reg)) =
                     std::ptr::null_mut::<ValueNode>();
-                reg = reg.wrapping_add(1);
+                reg += 1;
             }
             *RegisterFrameArray::<*mut ValueNode>::op_index(&raw mut (*this).frame_, Register::virtual_accumulator()) =
                 std::ptr::null_mut::<ValueNode>();
@@ -194,7 +194,10 @@ impl MergePointInterpreterFrameState {
             merge_offset,
             predecessor_count,
             1,
-            Zone::AllocateArray::<*mut BasicBlock>(MaglevCompilationUnit::zone(info), predecessor_count as usize),
+            Zone::internal_AllocateArray_usize_115_76b27::<*mut BasicBlock>(
+                MaglevCompilationUnit::zone(info),
+                predecessor_count as usize,
+            ),
             merge_point_interpreter_frame_state_basic_block_type::kDefault,
             liveness,
             context_scope_info,
@@ -314,7 +317,10 @@ impl MergePointInterpreterFrameState {
             merge_offset,
             predecessor_count,
             0,
-            Zone::AllocateArray::<*mut BasicBlock>(MaglevCompilationUnit::zone(info), predecessor_count as usize),
+            Zone::internal_AllocateArray_usize_115_76b27::<*mut BasicBlock>(
+                MaglevCompilationUnit::zone(info),
+                predecessor_count as usize,
+            ),
             liveness,
         );
         (*state).base.bitfield_ = BitField_bool_3_1::update_u32_bool::<
@@ -581,7 +587,7 @@ impl MergePointInterpreterFrameState {
         {
             std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>()
         } else {
-            Zone::AllocateArray::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>(
+            Zone::internal_AllocateArray_usize_115_76b27::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>(
                 MaglevCompilationUnit::zone(info),
                 CompactInterpreterFrameState::size(&raw const (*this).frame_state_, info),
             )
@@ -613,18 +619,15 @@ pub unsafe fn PrintBeforeMerge(
         TraceLogger::op_shl_i8_array_ref::<2>(
             TraceLogger::op_shl_PrintNodeLabel(
                 TraceLogger::op_shl_i8_array_ref::<3>(
-                    TraceLogger::op_shl_string(
-                        TraceLogger::op_shl_i8_array_ref::<3>(logger, c"  ".as_ptr() as *const [i8; 3]),
-                        {
-                            Register::ToString(t_2.p(), &raw const reg);
-                            t_2.live()
-                        },
-                    ),
-                    c": ".as_ptr() as *const [i8; 3],
+                    TraceLogger::op_shl_string(TraceLogger::op_shl_i8_array_ref::<3>(logger, rt::literal(b"  \0")), {
+                        Register::ToString(t_2.p(), &raw const reg);
+                        t_2.live()
+                    }),
+                    rt::literal(b": \0"),
                 ),
                 &PrintNodeLabel::new(&raw const (*current_value).base.base),
             ),
-            c"<".as_ptr() as *const [i8; 2],
+            rt::literal(b"<\0"),
         );
     }
     if !kna.is_null() && !current_value.is_null() {
@@ -633,7 +636,7 @@ pub unsafe fn PrintBeforeMerge(
             TraceLogger::op_shl_NodeType(logger, &NodeInfo::type_(cur_info));
             if NodeInfo::possible_maps_are_known(cur_info) {
                 TraceLogger::op_shl_usize(
-                    TraceLogger::op_shl_i8_array_ref::<2>(logger, c" ".as_ptr() as *const [i8; 2]),
+                    TraceLogger::op_shl_i8_array_ref::<2>(logger, rt::literal(b" \0")),
                     (*NodeInfo::possible_maps(cur_info)).size::<ObjectData>(),
                 );
             }
@@ -641,10 +644,10 @@ pub unsafe fn PrintBeforeMerge(
     }
     TraceLogger::op_shl_i8_array_ref::<2>(
         TraceLogger::op_shl_PrintNodeLabel(
-            TraceLogger::op_shl_i8_array_ref::<6>(logger, c"> <- ".as_ptr() as *const [i8; 6]),
+            TraceLogger::op_shl_i8_array_ref::<6>(logger, rt::literal(b"> <- \0")),
             &PrintNodeLabel::new(&raw const (*unmerged_value).base.base),
         ),
-        c"<".as_ptr() as *const [i8; 2],
+        rt::literal(b"<\0"),
     );
     if !kna.is_null() && !current_value.is_null() {
         let in_info = KnownNodeAspects::TryGetInfoFor(kna, unmerged_value);
@@ -652,13 +655,13 @@ pub unsafe fn PrintBeforeMerge(
             TraceLogger::op_shl_NodeType(logger, &NodeInfo::type_(in_info));
             if NodeInfo::possible_maps_are_known(in_info) {
                 TraceLogger::op_shl_usize(
-                    TraceLogger::op_shl_i8_array_ref::<2>(logger, c" ".as_ptr() as *const [i8; 2]),
+                    TraceLogger::op_shl_i8_array_ref::<2>(logger, rt::literal(b" \0")),
                     (*NodeInfo::possible_maps(in_info)).size::<ObjectData>(),
                 );
             }
         }
     }
-    TraceLogger::op_shl_i8_array_ref::<2>(logger, c">".as_ptr() as *const [i8; 2]);
+    TraceLogger::op_shl_i8_array_ref::<2>(logger, rt::literal(b">\0"));
 }
 
 pub unsafe fn PrintAfterMerge(
@@ -681,14 +684,14 @@ pub unsafe fn PrintAfterMerge(
         TraceLogger::op_shl_PrintNode(
             TraceLogger::op_shl_i8_array_ref::<3>(
                 TraceLogger::op_shl_PrintNodeLabel(
-                    TraceLogger::op_shl_i8_array_ref::<5>(logger, c" => ".as_ptr() as *const [i8; 5]),
+                    TraceLogger::op_shl_i8_array_ref::<5>(logger, rt::literal(b" => \0")),
                     &PrintNodeLabel::new(&raw const (*merged_value).base.base),
                 ),
-                c": ".as_ptr() as *const [i8; 3],
+                rt::literal(b": \0"),
             ),
             &PrintNode::new(&raw const (*merged_value).base.base, false, false),
         ),
-        c"<".as_ptr() as *const [i8; 2],
+        rt::literal(b"<\0"),
     );
     if !kna.is_null() {
         let out_info = KnownNodeAspects::TryGetInfoFor(kna, merged_value);
@@ -696,13 +699,13 @@ pub unsafe fn PrintAfterMerge(
             TraceLogger::op_shl_NodeType(logger, &NodeInfo::type_(out_info));
             if NodeInfo::possible_maps_are_known(out_info) {
                 TraceLogger::op_shl_usize(
-                    TraceLogger::op_shl_i8_array_ref::<2>(logger, c" ".as_ptr() as *const [i8; 2]),
+                    TraceLogger::op_shl_i8_array_ref::<2>(logger, rt::literal(b" \0")),
                     (*NodeInfo::possible_maps(out_info)).size::<ObjectData>(),
                 );
             }
         }
     }
-    TraceLogger::op_shl_i8_array_ref::<2>(logger, c">".as_ptr() as *const [i8; 2]);
+    TraceLogger::op_shl_i8_array_ref::<2>(logger, rt::literal(b">\0"));
 }
 
 impl MergePointInterpreterFrameState {
@@ -801,11 +804,11 @@ impl MergePointInterpreterFrameState {
                     TraceLogger::op_shl_const_i8_ptr(
                         TraceLogger::op_shl_i8_array_ref::<14>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                            c"Initializing ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"Initializing \0"),
                         ),
                         if optimistic_initial_state { c"optimistic ".as_ptr() } else { rt::EMPTY.as_ptr() },
                     ),
-                    c"loop state...".as_ptr() as *const [i8; 14],
+                    rt::literal(b"loop state...\0"),
                 );
             }
         }
@@ -872,7 +875,7 @@ impl MergePointInterpreterFrameState {
                 });
                 TraceLogger::op_shl_i8_array_ref::<11>(
                     TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                    c"Merging...".as_ptr() as *const [i8; 11],
+                    rt::literal(b"Merging...\0"),
                 );
             }
             Self::PrintVirtualObjects(this, Graph::compilation_info(graph), *(*unmerged).virtual_objects());
@@ -922,7 +925,7 @@ impl LoopMergePointInterpreterFrameState {
                 });
                 TraceLogger::op_shl_i8_array_ref::<25>(
                     TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                    c"Merging loop backedge...".as_ptr() as *const [i8; 25],
+                    rt::literal(b"Merging loop backedge...\0"),
                 );
             }
         }
@@ -1006,7 +1009,7 @@ impl LoopMergePointInterpreterFrameState {
                     });
                     TraceLogger::op_shl_i8_array_ref::<41>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
-                        c"Merging failed, peeling loop instead... ".as_ptr() as *const [i8; 41],
+                        rt::literal(b"Merging failed, peeling loop instead... \0"),
                     );
                 }
             }
@@ -1049,7 +1052,7 @@ impl LoopMergePointInterpreterFrameState {
                 });
                 TraceLogger::op_shl_i8_array_ref::<49>(
                     TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
-                    c"Next peeling not needed due to compatible state.".as_ptr() as *const [i8; 49],
+                    rt::literal(b"Next peeling not needed due to compatible state.\0"),
                 );
             }
         }
@@ -1123,15 +1126,15 @@ impl LoopMergePointInterpreterFrameState_TryMergeLoop_Lambda_455 {
                                         TraceLogger::op_shl_NodeType(
                                             TraceLogger::op_shl_i8_array_ref::<14>(
                                                 t_1.live(),
-                                                c"Cannot merge ".as_ptr() as *const [i8; 14],
+                                                rt::literal(b"Cannot merge \0"),
                                             ),
                                             &raw const new_type,
                                         ),
-                                        c" into ".as_ptr() as *const [i8; 7],
+                                        rt::literal(b" into \0"),
                                     ),
                                     &raw const old_type,
                                 ),
-                                c" for r".as_ptr() as *const [i8; 7],
+                                rt::literal(b" for r\0"),
                             ),
                             reg.index(),
                         );
@@ -1201,7 +1204,7 @@ impl MergePointInterpreterFrameState {
                 TraceLogger::op_shl_T::<Self>(
                     TraceLogger::op_shl_i8_array_ref::<33>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                        c"Merging into exception handler @".as_ptr() as *const [i8; 33],
+                        rt::literal(b"Merging into exception handler @\0"),
                     ),
                     this,
                 );
@@ -1658,7 +1661,7 @@ impl MergePointInterpreterFrameState {
             let mut i: u32 = 0;
             while i < (*this).predecessor_count_ {
                 NodeBase::initialize_input_null(&raw mut (*result).base.base, i as i32);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let merged_type = ValueNode::GetStaticType(merged, Graph::broker(graph));
@@ -1815,7 +1818,7 @@ impl MergePointInterpreterFrameState {
             let mut i: u32 = 0;
             while i < (*this).predecessor_count_ {
                 NodeBase::initialize_input_null(&raw mut (*result).base.base, i as i32);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         <ThreadedListBase<Phi>>::Add(&raw mut (*this).phis_, result);
@@ -1865,14 +1868,14 @@ impl MergePointInterpreterFrameState {
         // Shift predecessors_ by 1.
         let mut i = predecessor_id as u32;
         while i < (*this).predecessor_count_.wrapping_sub(1) {
-            *(*this).predecessors_.offset(i as isize) = *(*this).predecessors_.offset(i.wrapping_add(1) as isize);
+            *(*this).predecessors_.offset(i as isize) = *(*this).predecessors_.offset((i + 1) as isize);
             // Update cache in unconditional control node.
             let control = BasicBlock::control_node(*(*this).predecessors_.offset(i as isize));
             let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
             if !unconditional_control.is_null() {
                 UnconditionalControlNode::set_predecessor_id(unconditional_control, i as i32);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Remove Phi input of index predecessor_id.
         let range_1 = Self::phis(this);
@@ -1887,8 +1890,8 @@ impl MergePointInterpreterFrameState {
             let mut i = predecessor_id;
             while i < NodeBase::input_count(&raw const (*phi).base.base).wrapping_sub(1) {
                 // Do not call change_input, since we don't want to update the use count.
-                NodeBase::move_input(&raw mut (*phi).base.base, i, i.wrapping_add(1));
-                i = i.wrapping_add(1);
+                NodeBase::move_input(&raw mut (*phi).base.base, i, i + 1);
+                i += 1;
             }
             NodeBase::reduce_input_count(&raw mut (*phi).base.base, 1);
             <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
@@ -1913,7 +1916,7 @@ impl MergePointInterpreterFrameState {
                 TraceLogger::op_shl_TraceVirtualObjects_ref(
                     TraceLogger::op_shl_i8_array_ref::<16>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                        c"  - VOs (IFS): ".as_ptr() as *const [i8; 16],
+                        rt::literal(b"  - VOs (IFS): \0"),
                     ),
                     &{
                         let mut v_3 = rt::room!(TraceVirtualObjects);
@@ -1936,7 +1939,7 @@ impl MergePointInterpreterFrameState {
                     TraceLogger::op_shl_TraceVirtualObjects_ref(
                         TraceLogger::op_shl_i8_array_ref::<18>(
                             TraceLogger::op_shl_TraceColor(t_4.live(), trace_color::kInfo),
-                            c"  - VOs (merge): ".as_ptr() as *const [i8; 18],
+                            rt::literal(b"  - VOs (merge): \0"),
                         ),
                         &{
                             let mut v_6 = rt::room!(TraceVirtualObjects);
@@ -2041,7 +2044,7 @@ impl CompactInterpreterFrameState {
     #[inline]
     pub unsafe fn new(info: *const MaglevCompilationUnit, liveness: *const BytecodeLivenessState) -> Self {
         Self {
-            live_registers_and_accumulator_: Zone::AllocateArray::<*mut ValueNode>(
+            live_registers_and_accumulator_: Zone::internal_AllocateArray_usize_115_76b27::<*mut ValueNode>(
                 MaglevCompilationUnit::zone(info),
                 Self::SizeFor(info, liveness),
             ),
@@ -2093,7 +2096,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2117,7 +2120,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2141,7 +2144,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2165,7 +2168,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2189,7 +2192,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2213,7 +2216,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2237,7 +2240,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2251,7 +2254,7 @@ impl CompactInterpreterFrameState {
         while i < MaglevCompilationUnit::parameter_count(info) as i32 {
             let reg = Register::FromParameterIndex(i);
             DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut U>::maglev_call_ValueNode_ptr_ref_Register_const_1fa8b(f, (*this).live_registers_and_accumulator_.offset(i as isize), reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2268,7 +2271,7 @@ impl CompactInterpreterFrameState {
         while i < MaglevCompilationUnit::parameter_count(info) as i32 {
             let reg = Register::FromParameterIndex(i);
             DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda>::maglev_call_ValueNode_ptr_ref_Register_const_29569(f, (*this).live_registers_and_accumulator_.offset(i as isize), reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2282,7 +2285,7 @@ impl CompactInterpreterFrameState {
         while i < MaglevCompilationUnit::parameter_count(info) as i32 {
             let reg = Register::FromParameterIndex(i);
             DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut RewireDeoptFramePhiRefs_Lambda<T>>::maglev_call_ValueNode_ptr_ref_Register_const_c0645(f, (*this).live_registers_and_accumulator_.offset(i as isize), reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2300,7 +2303,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2319,8 +2322,7 @@ impl CompactInterpreterFrameState {
             GraphBuildingNodeProcessor_BuildFrameState_Lambda_6295::<T>::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2351,8 +2353,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_ea571(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2383,8 +2384,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_a45c1(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2415,8 +2415,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_c117b(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2447,8 +2446,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_f1cfb(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2479,8 +2477,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_620cf(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2511,8 +2508,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_ba69d(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2534,7 +2530,7 @@ impl CompactInterpreterFrameState {
         while BytecodeLivenessState_Iterator_::op_ne(&raw const begin_1, &raw const end_1) {
             let register_index = BytecodeLivenessState_Iterator_::op_deref(&raw const begin_1);
             let reg = Register::new(register_index);
-            DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut U>::maglev_call_ValueNode_ptr_ref_Register_const_1fa8b(f, (*this).live_registers_and_accumulator_.offset((MaglevCompilationUnit::parameter_count(info) as i32).wrapping_add(Self::context_register_count_).wrapping_add(live_reg) as isize), reg);
+            DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut U>::maglev_call_ValueNode_ptr_ref_Register_const_1fa8b(f, (*this).live_registers_and_accumulator_.offset((MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_).wrapping_add(live_reg) as isize), reg);
             live_reg = live_reg.wrapping_add(1);
             BytecodeLivenessState_Iterator_::op_inc(&raw mut begin_1);
         }
@@ -2555,7 +2551,7 @@ impl CompactInterpreterFrameState {
         while BytecodeLivenessState_Iterator_::op_ne(&raw const begin_1, &raw const end_1) {
             let register_index = BytecodeLivenessState_Iterator_::op_deref(&raw const begin_1);
             let reg = Register::new(register_index);
-            DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda>::maglev_call_ValueNode_ptr_ref_Register_const_29569(f, (*this).live_registers_and_accumulator_.offset((MaglevCompilationUnit::parameter_count(info) as i32).wrapping_add(Self::context_register_count_).wrapping_add(live_reg) as isize), reg);
+            DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda>::maglev_call_ValueNode_ptr_ref_Register_const_29569(f, (*this).live_registers_and_accumulator_.offset((MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_).wrapping_add(live_reg) as isize), reg);
             live_reg = live_reg.wrapping_add(1);
             BytecodeLivenessState_Iterator_::op_inc(&raw mut begin_1);
         }
@@ -2573,7 +2569,7 @@ impl CompactInterpreterFrameState {
         while BytecodeLivenessState_Iterator_::op_ne(&raw const begin_1, &raw const end_1) {
             let register_index = BytecodeLivenessState_Iterator_::op_deref(&raw const begin_1);
             let reg = Register::new(register_index);
-            DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut RewireDeoptFramePhiRefs_Lambda<T>>::maglev_call_ValueNode_ptr_ref_Register_const_c0645(f, (*this).live_registers_and_accumulator_.offset((MaglevCompilationUnit::parameter_count(info) as i32).wrapping_add(Self::context_register_count_).wrapping_add(live_reg) as isize), reg);
+            DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<T, *mut RewireDeoptFramePhiRefs_Lambda<T>>::maglev_call_ValueNode_ptr_ref_Register_const_c0645(f, (*this).live_registers_and_accumulator_.offset((MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_).wrapping_add(live_reg) as isize), reg);
             live_reg = live_reg.wrapping_add(1);
             BytecodeLivenessState_Iterator_::op_inc(&raw mut begin_1);
         }
@@ -2594,8 +2590,7 @@ impl CompactInterpreterFrameState {
             PrintExceptionHandlerPoint_Lambda::<T>::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -2983,7 +2978,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3007,7 +3002,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3031,7 +3026,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3055,7 +3050,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3079,7 +3074,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3103,7 +3098,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3121,7 +3116,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3139,7 +3134,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3157,7 +3152,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3171,7 +3166,7 @@ impl CompactInterpreterFrameState {
         while i < MaglevCompilationUnit::parameter_count(info) as i32 {
             let reg = Register::FromParameterIndex(i);
             PrintSingleDeoptFrame_Lambda_460::call(f, *(*this).live_registers_and_accumulator_.offset(i as isize), reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3185,7 +3180,7 @@ impl CompactInterpreterFrameState {
         while i < MaglevCompilationUnit::parameter_count(info) as i32 {
             let reg = Register::FromParameterIndex(i);
             PrintSingleDeoptFrame_Lambda_471::call(f, *(*this).live_registers_and_accumulator_.offset(i as isize), reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3203,7 +3198,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3221,7 +3216,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3235,7 +3230,7 @@ impl CompactInterpreterFrameState {
         while i < MaglevCompilationUnit::parameter_count(info) as i32 {
             let reg = Register::FromParameterIndex(i);
             UpdateInterpretedFrame_Lambda::call(f, (*this).live_registers_and_accumulator_.offset(i as isize), reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3253,7 +3248,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3271,7 +3266,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3289,7 +3284,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3307,7 +3302,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3325,7 +3320,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3343,7 +3338,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3361,7 +3356,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3379,7 +3374,7 @@ impl CompactInterpreterFrameState {
                 *(*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3397,7 +3392,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3415,7 +3410,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3433,7 +3428,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3447,7 +3442,7 @@ impl CompactInterpreterFrameState {
         while i < MaglevCompilationUnit::parameter_count(info) as i32 {
             let reg = Register::FromParameterIndex(i);
             CloneDeoptFrame_Lambda::call(f, (*this).live_registers_and_accumulator_.offset(i as isize), reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3465,7 +3460,7 @@ impl CompactInterpreterFrameState {
                 (*this).live_registers_and_accumulator_.offset(i as isize),
                 reg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3484,8 +3479,7 @@ impl CompactInterpreterFrameState {
             MaglevFrameTranslationBuilder_BuildDeoptFrameValues_Lambda_1709::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3516,8 +3510,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_94bf1(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3548,8 +3541,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_0ca03(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3580,8 +3572,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_c30b0(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3612,8 +3603,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_79b62(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3644,8 +3634,7 @@ impl CompactInterpreterFrameState {
             >::maglev_call_ValueNode_ptr_ref_Register_const_63f78(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3670,8 +3659,7 @@ impl CompactInterpreterFrameState {
             MaglevGraphBuilder_GetLatestCheckpointedFrame_Lambda::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3696,8 +3684,7 @@ impl CompactInterpreterFrameState {
             MaglevGraphBuilder_GetDeoptFrameForLazyDeoptHelper_Lambda::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3722,8 +3709,7 @@ impl CompactInterpreterFrameState {
             MaglevGraphBuilder_GetDeoptFrameForEntryStackCheck_Lambda::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3748,8 +3734,7 @@ impl CompactInterpreterFrameState {
             PrintSingleDeoptFrame_Lambda_460::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3774,8 +3759,7 @@ impl CompactInterpreterFrameState {
             PrintSingleDeoptFrame_Lambda_471::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3800,8 +3784,7 @@ impl CompactInterpreterFrameState {
             JSONMaglevGraphWriter_PrintEdgesForDeoptFrame_Lambda_555::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3826,8 +3809,7 @@ impl CompactInterpreterFrameState {
             InterpreterFrameState_CopyFrom_Lambda::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3852,8 +3834,7 @@ impl CompactInterpreterFrameState {
             UpdateInterpretedFrame_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3878,8 +3859,7 @@ impl CompactInterpreterFrameState {
             CandidateAnalyzer_MarkFrameStateReceiverAndFunctionAsEscaping_Lambda::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3904,8 +3884,7 @@ impl CompactInterpreterFrameState {
             MergePointInterpreterFrameState_NewForLoop_Lambda_183::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3930,8 +3909,7 @@ impl CompactInterpreterFrameState {
             MergePointInterpreterFrameState_NewForPeel_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3956,8 +3934,7 @@ impl CompactInterpreterFrameState {
             MergePointInterpreterFrameState_NewForCatchBlock_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -3982,8 +3959,7 @@ impl CompactInterpreterFrameState {
             MergePointInterpreterFrameState_MergePhis_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4008,8 +3984,7 @@ impl CompactInterpreterFrameState {
             LoopMergePointInterpreterFrameState_MergeLoop_Lambda::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4034,8 +4009,7 @@ impl CompactInterpreterFrameState {
             LoopMergePointInterpreterFrameState_TryMergeLoop_Lambda_455::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4060,8 +4034,7 @@ impl CompactInterpreterFrameState {
             LoopMergePointInterpreterFrameState_TryMergeLoop_Lambda_494::call(
                 f,
                 *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4086,8 +4059,7 @@ impl CompactInterpreterFrameState {
             MergePointInterpreterFrameState_MergeThrow_Lambda_537::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4112,8 +4084,7 @@ impl CompactInterpreterFrameState {
             MergePointInterpreterFrameState_New_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4138,8 +4109,7 @@ impl CompactInterpreterFrameState {
             CompactInterpreterFrameState_new_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4164,8 +4134,7 @@ impl CompactInterpreterFrameState {
             CloneDeoptFrame_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4190,8 +4159,7 @@ impl CompactInterpreterFrameState {
             CloneCompactInterpreterFrameState_Lambda::call(
                 f,
                 (*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 ),
                 reg,
@@ -4960,8 +4928,7 @@ impl CompactInterpreterFrameState {
             let register_index = BytecodeLivenessState_Iterator_::op_deref(&raw const begin_1);
             if reg.op_eq(Register::new(register_index)) {
                 return *(*this).live_registers_and_accumulator_.offset(
-                    (MaglevCompilationUnit::parameter_count(info) as i32)
-                        .wrapping_add(Self::context_register_count_)
+                    (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
                         .wrapping_add(live_reg) as isize,
                 );
             }
@@ -4979,8 +4946,7 @@ impl CompactInterpreterFrameState {
 
     #[inline]
     pub unsafe fn SizeFor(info: *const MaglevCompilationUnit, liveness: *const BytecodeLivenessState) -> usize {
-        (MaglevCompilationUnit::parameter_count(info) as i32)
-            .wrapping_add(Self::context_register_count_)
+        (MaglevCompilationUnit::parameter_count(info) as i32 + Self::context_register_count_)
             .wrapping_add(BytecodeLivenessState::live_value_count(liveness)) as usize
     }
 
@@ -5365,7 +5331,7 @@ impl MergePointInterpreterFrameState {
     /// This will be the same value for all incoming merges.
     #[inline(always)]
     pub unsafe fn catch_block_context_register_(&self) -> *mut Register {
-        (&raw const *self as *mut u8).add(88) as *mut Register
+        &raw const self.per_predecessor_alternatives_ as *mut Register
     }
 }
 
@@ -5729,6 +5695,12 @@ impl MergePointInterpreterFrameState {
         >((*this).bitfield_, false);
     }
 }
+
+// These asserts only exist to avoid accidentally bloating the merge states;
+// the sizes can be increased if more fields are actually needed.
+const _: () = assert!(size_of::<MergePointInterpreterFrameState>() == 104);
+
+const _: () = assert!(size_of::<LoopMergePointInterpreterFrameState>() == 136);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

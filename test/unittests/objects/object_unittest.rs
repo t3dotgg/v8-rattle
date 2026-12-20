@@ -190,7 +190,7 @@ pub unsafe fn CheckOneInstanceType(instance_type: InstanceType) {
                     let a_2 = Message::op_shl_InstanceType(
                         Message::op_shl_i8_array_ref::<33>(
                             t_1.live(),
-                            c"Failing IsString mask check for ".as_ptr() as *const [i8; 33],
+                            rt::literal(b"Failing IsString mask check for \0"),
                         ),
                         instance_type,
                     ) as *const Message;
@@ -234,7 +234,7 @@ pub unsafe fn CheckOneInstanceType(instance_type: InstanceType) {
                     let a_6 = Message::op_shl_InstanceType(
                         Message::op_shl_i8_array_ref::<34>(
                             t_5.live(),
-                            c"Failing !IsString mask check for ".as_ptr() as *const [i8; 34],
+                            rt::literal(b"Failing !IsString mask check for \0"),
                         ),
                         instance_type,
                     ) as *const Message;
@@ -827,13 +827,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_10.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -901,13 +901,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_16.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -975,13 +975,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_22.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1049,13 +1049,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_28.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1123,13 +1123,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_34.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1197,13 +1197,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_40.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1271,13 +1271,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_46.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1345,13 +1345,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_52.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1419,13 +1419,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_58.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1493,13 +1493,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_64.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1567,13 +1567,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_70.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1641,13 +1641,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_76.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1715,13 +1715,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_82.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1789,13 +1789,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_88.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1863,13 +1863,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_94.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -1937,13 +1937,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_100.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2011,13 +2011,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_106.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2085,13 +2085,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_112.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2159,13 +2159,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_118.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2233,13 +2233,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_124.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2307,13 +2307,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_130.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2381,13 +2381,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_136.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2455,13 +2455,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_142.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2529,13 +2529,13 @@ impl Object_InstanceTypeListOrder_Test {
                                 Message::op_shl_i8_array_ref::<8>(
                                     Message::op_shl_i8_array_ref::<37>(
                                         t_148.live(),
-                                        c" INSTANCE_TYPE_LIST is not ordered: ".as_ptr() as *const [i8; 37],
+                                        rt::literal(b" INSTANCE_TYPE_LIST is not ordered: \0"),
                                     ),
-                                    c"last = ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b"last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2697,13 +2697,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_4.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2742,13 +2742,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_7.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2787,13 +2787,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_10.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2832,13 +2832,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_13.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2877,13 +2877,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_16.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2922,13 +2922,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_19.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -2967,13 +2967,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_22.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3012,13 +3012,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_25.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3057,13 +3057,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_28.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3102,13 +3102,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_31.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3147,13 +3147,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_34.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3192,13 +3192,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_37.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3237,13 +3237,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_40.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3282,13 +3282,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_43.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3327,13 +3327,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_46.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3372,13 +3372,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_49.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3417,13 +3417,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_52.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3462,13 +3462,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_55.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3507,13 +3507,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_58.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3552,13 +3552,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_61.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3597,13 +3597,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_64.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3642,13 +3642,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_67.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3687,13 +3687,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_70.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3732,13 +3732,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_73.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3777,13 +3777,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_76.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3822,13 +3822,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_79.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3867,13 +3867,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_82.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3912,13 +3912,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_85.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -3957,13 +3957,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_88.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4002,13 +4002,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_91.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4047,13 +4047,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_94.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4092,13 +4092,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_97.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4137,13 +4137,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_100.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4182,13 +4182,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_103.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4227,13 +4227,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_106.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4272,13 +4272,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_109.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4317,13 +4317,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_112.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4362,13 +4362,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_115.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4407,13 +4407,13 @@ impl Object_StructListOrder_Test {
                                 Message::op_shl_i8_array_ref::<9>(
                                     Message::op_shl_i8_array_ref::<30>(
                                         t_118.live(),
-                                        c" STRUCT_LIST is not ordered: ".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" STRUCT_LIST is not ordered: \0"),
                                     ),
-                                    c" last = ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b" last = \0"),
                                 ),
                                 prev as InstanceType,
                             ),
-                            c" vs. current = ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" vs. current = \0"),
                         ),
                         current_type,
                     ) as *const Message;
@@ -4565,7 +4565,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
                 HashTableBase::Capacity(dict.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
             );
             rt::check!(_cmp, V8_Fatal, c"4 == dict->Capacity()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 4th element triggers growth.
         while i <= 5 {
@@ -4584,7 +4584,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
                 HashTableBase::Capacity(dict.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
             );
             rt::check!(_cmp, V8_Fatal, c"8 == dict->Capacity()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 6th element triggers growth.
         while i <= 11 {
@@ -4603,7 +4603,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
                 HashTableBase::Capacity(dict.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
             );
             rt::check!(_cmp, V8_Fatal, c"16 == dict->Capacity()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 12th element triggers growth.
         while i <= 21 {
@@ -4622,7 +4622,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
                 HashTableBase::Capacity(dict.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
             );
             rt::check!(_cmp, V8_Fatal, c"32 == dict->Capacity()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 22nd element triggers growth.
         while i <= 43 {
@@ -4641,7 +4641,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
                 HashTableBase::Capacity(dict.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
             );
             rt::check!(_cmp, V8_Fatal, c"64 == dict->Capacity()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 44th element triggers growth.
         while i <= 50 {
@@ -4660,7 +4660,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
                 HashTableBase::Capacity(dict.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
             );
             rt::check!(_cmp, V8_Fatal, c"128 == dict->Capacity()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // If we grow by larger chunks, the next (sufficiently big) power of 2 is
         // chosen as the capacity.
@@ -6001,7 +6001,7 @@ impl TestWithNativeContext_UnusedParameters_Test_TestBody_Lambda {
         rt::check!(_cmp, V8_Fatal, c"scope_info->ParameterCount() == used_bits.size()");
         let bits = ScopeInfo::unused_parameter_bits(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         for i in 0..32u32 {
-            let unused = (bits.wrapping_shr(i) & 1) != 0;
+            let unused = ((bits >> i) & 1) != 0;
             if (i as usize) < used_bits.size() {
                 let _cmp = CmpEQImpl_bool_bool(*used_bits.begin().offset(i as isize), !unused);
                 rt::check!(_cmp, V8_Fatal, c"used_bits.begin()[i] == !unused");
@@ -9477,7 +9477,7 @@ impl ObjectTest_AddDataPropertyNameCollision_Test {
         ));
         let key = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<11>(
             factory,
-            c"key_string".as_ptr() as *const [i8; 11],
+            rt::literal(b"key_string\0"),
             allocation_type::kYoung,
         ));
         let value1 = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
@@ -9760,7 +9760,7 @@ impl ObjectTest_AddDataPropertyNameCollisionDeprecatedMap_Test {
         );
         let key = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<15>(
             factory,
-            c"corrupted_prop".as_ptr() as *const [i8; 15],
+            rt::literal(b"corrupted_prop\0"),
             allocation_type::kYoung,
         ));
         let value = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
@@ -10130,7 +10130,7 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
                 rt::check!(Object::SetProperty(it, DirectHandle::<Object>::new_T_669::<String_>(v8_str(ii, c"15".as_ptr())), store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError)).v8_IsNothing_const_179c1(), V8_Fatal, c"Object::SetProperty(&it, v8_str(ii, \"15\"), StoreOrigin::kMaybeKeyed, Just(kThrowOnError)) .IsNothing()");
                 Isolate::clear_exception(ii);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

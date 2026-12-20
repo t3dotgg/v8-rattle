@@ -47,6 +47,7 @@ use crate::third_party::google_benchmark_chrome::src::src::reporter::BenchmarkRe
 use crate::third_party::google_benchmark_chrome::src::src::string_util::StrFormat;
 use crate::third_party::google_benchmark_chrome::src::src::timers::LocalDateTimeString;
 use crate::third_party::libc__::src::src::string::to_string_isize;
+use rt::offset_of;
 
 pub unsafe fn StrEscape(ret: *mut basic_string<i8>, s: *const basic_string<i8>) {
     <basic_string<i8>>::ctor(ret);
@@ -164,7 +165,10 @@ pub unsafe fn FormatKV_isize(ret: *mut basic_string<i8>, key: *const basic_strin
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8((ss as *mut u8).add(16) as *mut ostream, b'"' as i8),
+                    op_shl_char_traits_i8(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        b'"' as i8,
+                    ),
                     {
                         StrEscape(t_1.p(), key);
                         t_1.live()
@@ -193,7 +197,10 @@ pub unsafe fn FormatKV(ret: *mut basic_string<i8>, key: *const basic_string<i8>,
         rt::temp!(t_1, basic_string<i8>);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8((ss as *mut u8).add(16) as *mut ostream, b'"' as i8),
+                op_shl_char_traits_i8(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    b'"' as i8,
+                ),
                 {
                     StrEscape(t_1.p(), key);
                     t_1.live()
@@ -205,7 +212,7 @@ pub unsafe fn FormatKV(ret: *mut basic_string<i8>, key: *const basic_string<i8>,
     if isnan_f64(value) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 if value < 0.0 { c"-".as_ptr() } else { rt::EMPTY.as_ptr() },
             ),
             c"NaN".as_ptr(),
@@ -213,17 +220,20 @@ pub unsafe fn FormatKV(ret: *mut basic_string<i8>, key: *const basic_string<i8>,
     } else if isinf_f64(value) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 if value < 0.0 { c"-".as_ptr() } else { rt::EMPTY.as_ptr() },
             ),
             c"Infinity".as_ptr(),
         );
     } else {
         let max_digits10: i32 = 17;
-        let max_fractional_digits10 = max_digits10.wrapping_sub(1);
+        let max_fractional_digits10 = max_digits10 - 1;
         ostream::op_shl_f64(
             op_shl___iom_t5_ref(
-                ostream::__Cr_op_shl_fn_912af((ss as *mut u8).add(16) as *mut ostream, Some(scientific)),
+                ostream::__Cr_op_shl_fn_912af(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    Some(scientific),
+                ),
                 __Cr_setprecision_i32_62ece(max_fractional_digits10),
             ),
             value,
@@ -503,7 +513,7 @@ impl JSONReporter {
                 op_shl_char_traits_i8_i8_ptr(out, c",".as_ptr());
             }
             op_shl_char_traits_i8_i8_ptr(out, c"\n".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_24, basic_string<i8>);

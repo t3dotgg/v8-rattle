@@ -37,8 +37,8 @@ pub unsafe fn ShellEscape(ret: *mut basic_string<i8>, s: basic_string_view<i8, c
                     initializer_list::<pair_string_view_string_view> {
                         __begin_: {
                             t_2 = [pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<2, 5>(
-                                c"'".as_ptr() as *const [i8; 2],
-                                c"'\\''".as_ptr() as *const [i8; 5],
+                                rt::literal(b"'\0"),
+                                rt::literal(b"'\\''\0"),
                             )];
                             &raw const t_2
                         } as *const pair_string_view_string_view,

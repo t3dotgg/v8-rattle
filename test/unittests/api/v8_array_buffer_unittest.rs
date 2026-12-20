@@ -100,7 +100,7 @@ impl ArrayBufferTest_TransferWithDetachKey_Test {
         )));
         let property_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"test_ab".as_ptr() as *const [i8; 8],
+            rt::literal(b"test_ab\0"),
             new_string_type::kNormal,
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(

@@ -9,9 +9,7 @@ use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_5d3e}
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_OpProperties_1};
 use crate::lib::__ranges::transform_view::{op_eq, transform_view, transform_view___iterator};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, __Cr_get_T_598_fcd71, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair,
-};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_VirtualObject_ptr;
 use crate::lib::initializer_list::std__initializer_list_Snapshot_5658b;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, unordered_map_ValueNode_ptr_VirtualObject_ptr, unordered_map_c887};
@@ -19,8 +17,7 @@ use crate::lib::unordered_set::unordered_set_5dff;
 use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
-    SmallVector_MapRef_8, SmallVector_Snapshot_4, SmallVector_ValueNode_ptr_8, base_kInlineSize_b0ac7,
-    base_kInlineSize_ff5f3,
+    SmallVector_Snapshot_4, base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
 };
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_Vector_d161b};
@@ -193,24 +190,28 @@ impl EscapeAnalysisData {
         }
     }
 
-    pub unsafe fn GetMaps(ret: *mut SmallVector_MapRef_8, this: *mut Self, alloc_: *mut InlinedAllocation) {
+    pub unsafe fn GetMaps(
+        ret: *mut base_SmallVector_fb147<MapRef, 8>,
+        this: *mut Self,
+        alloc_: *mut InlinedAllocation,
+    ) {
         let map_node = Self::Get(this, alloc_, offset_of!(HeapObject, map_) as i32);
         rt::local!(seen, ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq);
         ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::internal_ctor_Zone_ptr_usize_b09a3(seen, (*this).zone, 0);
         let _seen = rt::guard(seen);
-        SmallVector_MapRef_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
+        <base_SmallVector_fb147<MapRef, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _maps = rt::guard(ret);
-        rt::local!(worklist, SmallVector_ValueNode_ptr_8);
-        SmallVector_ValueNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<*mut ValueNode, 8>);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
         let maybe_push = EscapeAnalysisData_GetMaps_Lambda { seen, worklist };
         EscapeAnalysisData_GetMaps_Lambda::call(&raw const maybe_push, map_node);
-        while !SmallVector_ValueNode_ptr_8::empty(worklist) {
-            let curr = *SmallVector_ValueNode_ptr_8::back(worklist);
-            SmallVector_ValueNode_ptr_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<*mut ValueNode, 8>>::empty(worklist) {
+            let curr = *<base_SmallVector_fb147<*mut ValueNode, 8>>::back(worklist);
+            <base_SmallVector_fb147<*mut ValueNode, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let maybe_constant = ValueNode::TryGetConstant(curr, (*this).broker);
             if maybe_constant.has_value() {
-                SmallVector_MapRef_8::push_back(
+                <base_SmallVector_fb147<MapRef, 8>>::base_push_back_T_935c9(
                     ret,
                     ObjectRef::AsMap(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
                         &mut maybe_constant.compiler_op_arrow_const_7a341(),
@@ -238,7 +239,7 @@ impl EscapeAnalysisData {
 #[derive(Clone, Copy)]
 pub struct EscapeAnalysisData_GetMaps_Lambda {
     pub seen: *mut ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq,
-    pub worklist: *mut SmallVector_ValueNode_ptr_8,
+    pub worklist: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
 }
 
 impl EscapeAnalysisData_GetMaps_Lambda {
@@ -254,7 +255,7 @@ impl EscapeAnalysisData_GetMaps_Lambda {
             return;
         }
         raw_hash_set_80a2::insert_ValueNode_ptr_0(&raw mut (*(*this).seen).base.base, &raw const node);
-        SmallVector_ValueNode_ptr_8::push_back((*this).worklist, node);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_push_back_T_935c9((*this).worklist, node);
     }
 }
 
@@ -433,18 +434,15 @@ impl EscapeAnalysisData {
                 TraceLogger::op_shl_i8_array_ref::<13>(
                     TraceLogger::op_shl_i32(
                         TraceLogger::op_shl_i8_array_ref::<19>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_1.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c"Marking candidate:".as_ptr() as *const [i8; 19],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b"Marking candidate:\0"),
                         ),
                         MaglevGraphLabeller::NodeId(
                             Self::labeller(this),
                             &raw const (*alloc_).base.base.base.base.base.base,
                         ),
                     ),
-                    c" as escaping".as_ptr() as *const [i8; 13],
+                    rt::literal(b" as escaping\0"),
                 );
             }
         }
@@ -550,7 +548,7 @@ pub unsafe fn AddUsesToInputs(
                     vector_VirtualObject_ptr::__Cr_push_back_T_7444b(&raw mut worklist, (*it.op_arrow()).second);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -827,11 +825,8 @@ impl EscapeAnalysis {
                     rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), tracer_);
                     TraceLogger::op_shl_i8_array_ref::<40>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_1.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"No potential candidate found, stopping.".as_ptr() as *const [i8; 40],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"No potential candidate found, stopping.\0"),
                     );
                 }
             }
@@ -1052,13 +1047,13 @@ impl AnalyzerPrePass {
         mut node: *mut InlinedAllocation,
         p2: *const ProcessingState,
     ) -> ProcessResult {
-        let mut parts = raw_hash_map_7b28::try_emplace_d65d(
+        let inserted = raw_hash_map_7b28::try_emplace_d65d(
             &raw mut (*(*this).data_).candidates.base.base,
             &raw mut node,
             &mut candidate_status::kCanMaybeElide,
-        );
-        let inserted = __Cr_get_T_610_04e97::<raw_hash_set_872d_iterator, bool>(&raw mut parts);
-        if !*inserted {
+        )
+        .second;
+        if !inserted {
             // If {node} is already recorded, it must be because it got marked as
             // CannotElide as the backedge of a loop phi (since otherwise we always
             // visit definitions before uses).
@@ -1158,11 +1153,8 @@ impl CandidateAnalyzer {
                     rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<41>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_1.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"Not recording already-escaping candidate".as_ptr() as *const [i8; 41],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"Not recording already-escaping candidate\0"),
                     );
                 }
             }
@@ -1181,18 +1173,18 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<31>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_2.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Recording potential candidate ".as_ptr() as *const [i8; 31],
+                                    rt::literal(b"Recording potential candidate \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 Self::labeller(this),
                                 &raw const (*node).base.base.base.base.base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
                 );
@@ -1229,12 +1221,8 @@ impl CandidateAnalyzer {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<71>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"Process AssertEscapeAnalysisElided in CandidateAnalyzer: doing nothing".as_ptr()
-                        as *const [i8; 71],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"Process AssertEscapeAnalysisElided in CandidateAnalyzer: doing nothing\0"),
                 );
             }
         }
@@ -1264,23 +1252,23 @@ impl CandidateAnalyzer {
                                         TraceLogger::op_shl_i8_array_ref::<33>(
                                             TraceLogger::op_shl_i8_array_ref::<19>(
                                                 t_1.live(),
-                                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                                rt::literal(b"[escape-analysis] \0"),
                                             ),
-                                            c"Process(StoreMap) for candidate ".as_ptr() as *const [i8; 33],
+                                            rt::literal(b"Process(StoreMap) for candidate \0"),
                                         ),
                                         MaglevGraphLabeller::NodeId(
                                             Self::labeller(this),
                                             &raw const (*alloc_).base.base.base.base.base.base,
                                         ),
                                     ),
-                                    c" (StoreMap id=".as_ptr() as *const [i8; 15],
+                                    rt::literal(b" (StoreMap id=\0"),
                                 ),
                                 MaglevGraphLabeller::NodeId(
                                     Self::labeller(this),
                                     &raw const (*node).base.base.base.base.base,
                                 ),
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
@@ -1320,17 +1308,17 @@ impl CandidateAnalyzer {
                                     TraceLogger::op_shl_i8_array_ref::<25>(
                                         TraceLogger::op_shl_i8_array_ref::<19>(
                                             t_1.live(),
-                                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                            rt::literal(b"[escape-analysis] \0"),
                                         ),
-                                        c"ProcessFieldStore: base=".as_ptr() as *const [i8; 25],
+                                        rt::literal(b"ProcessFieldStore: base=\0"),
                                     ),
                                     MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*base).base.base),
                                 ),
-                                c" offset=".as_ptr() as *const [i8; 9],
+                                rt::literal(b" offset=\0"),
                             ),
                             offset,
                         ),
-                        c" value=".as_ptr() as *const [i8; 8],
+                        rt::literal(b" value=\0"),
                     ),
                     MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*value).base.base),
                 );
@@ -1350,13 +1338,13 @@ impl CandidateAnalyzer {
                             TraceLogger::op_shl_i8_array_ref::<31>(
                                 TraceLogger::op_shl_i8_array_ref::<19>(
                                     t_4.live(),
-                                    c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                    rt::literal(b"[escape-analysis] \0"),
                                 ),
-                                c" > base is actually candidate:".as_ptr() as *const [i8; 31],
+                                rt::literal(b" > base is actually candidate:\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*base).base.base),
                         ),
-                        c" => recording".as_ptr() as *const [i8; 14],
+                        rt::literal(b" => recording\0"),
                     );
                 }
             }
@@ -1374,16 +1362,16 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<23>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_6.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c" > Value is candidate:".as_ptr() as *const [i8; 23],
+                                    rt::literal(b" > Value is candidate:\0"),
                                 ),
                                 MaglevGraphLabeller::NodeId(
                                     Self::labeller(this),
                                     &raw const (*value_alloc).base.base.base.base.base.base,
                                 ),
                             ),
-                            c" => recording dependency".as_ptr() as *const [i8; 25],
+                            rt::literal(b" => recording dependency\0"),
                         );
                     }
                 }
@@ -1398,12 +1386,8 @@ impl CandidateAnalyzer {
                     rt::temp!(t_8, TraceLogger);
                     TraceLogger::ctor(t_8.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<76>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_8.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c" > base is not candidate; checking if value needs to be marked as escaping.".as_ptr()
-                            as *const [i8; 76],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_8.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b" > base is not candidate; checking if value needs to be marked as escaping.\0"),
                     );
                 }
             }
@@ -1430,18 +1414,18 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 Self::labeller(this),
                                 &raw const (*node).base.base.base.base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
                 );
@@ -1476,18 +1460,18 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 Self::labeller(this),
                                 &raw const (*node).base.base.base.base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
                 );
@@ -1522,18 +1506,18 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 Self::labeller(this),
                                 &raw const (*node).base.base.base.base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
                 );
@@ -1567,15 +1551,15 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -1637,15 +1621,15 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -1707,15 +1691,15 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -1822,18 +1806,18 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 Self::labeller(this),
                                 &raw const (*node).base.base.base.base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
                 );
@@ -1872,12 +1856,13 @@ impl CandidateAnalyzer {
         // candidate as escaping. Instead of marking {alloc} as escaped, we could
         // just keep going, and in the Elider, replace this CheckMaps by a similar
         // node that doesn't load the map but take it as input.
-        rt::local!(possible_maps, SmallVector_MapRef_8);
+        rt::local!(possible_maps, base_SmallVector_fb147<MapRef, 8>);
         EscapeAnalysisData::GetMaps(possible_maps, (*this).data_, alloc_);
         let _possible_maps = rt::guard(possible_maps);
-        for object_map in
-            rt::values(SmallVector_MapRef_8::begin(possible_maps), SmallVector_MapRef_8::end(possible_maps))
-        {
+        for object_map in rt::values(
+            <base_SmallVector_fb147<MapRef, 8>>::begin(possible_maps),
+            <base_SmallVector_fb147<MapRef, 8>>::end(possible_maps),
+        ) {
             let mut map_found = false;
             let mut begin_2 = ZoneCompactSet::<MapRef>::begin(maps);
             let end_2 = ZoneCompactSet::<MapRef>::end(maps);
@@ -1915,15 +1900,15 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -1943,11 +1928,8 @@ impl CandidateAnalyzer {
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::op_shl_i8_array_ref::<26>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_3.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c" > receiver is candidate:".as_ptr() as *const [i8; 26],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b" > receiver is candidate:\0"),
                         ),
                         MaglevGraphLabeller::NodeId(
                             Self::labeller(this),
@@ -1970,12 +1952,8 @@ impl CandidateAnalyzer {
                         rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_i8_array_ref::<66>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_5.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c" >> object doesn't have the correct map. Removing from candidates".as_ptr()
-                                as *const [i8; 66],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_5.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b" >> object doesn't have the correct map. Removing from candidates\0"),
                         );
                     }
                 }
@@ -1987,11 +1965,8 @@ impl CandidateAnalyzer {
                     rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<55>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_6.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c" >> object is guranteed to pass Map check; will remove".as_ptr() as *const [i8; 55],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_6.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b" >> object is guranteed to pass Map check; will remove\0"),
                     );
                 }
             }
@@ -2018,15 +1993,15 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -2046,11 +2021,8 @@ impl CandidateAnalyzer {
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::op_shl_i8_array_ref::<26>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_3.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c" > receiver is candidate:".as_ptr() as *const [i8; 26],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b" > receiver is candidate:\0"),
                         ),
                         MaglevGraphLabeller::NodeId(
                             Self::labeller(this),
@@ -2073,12 +2045,8 @@ impl CandidateAnalyzer {
                         rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_i8_array_ref::<66>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_5.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c" >> object doesn't have the correct map. Removing from candidates".as_ptr()
-                                as *const [i8; 66],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_5.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b" >> object doesn't have the correct map. Removing from candidates\0"),
                         );
                     }
                 }
@@ -2090,11 +2058,8 @@ impl CandidateAnalyzer {
                     rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<55>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_6.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c" >> object is guranteed to pass Map check; will remove".as_ptr() as *const [i8; 55],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_6.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b" >> object is guranteed to pass Map check; will remove\0"),
                     );
                 }
             }
@@ -2121,15 +2086,15 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -2149,11 +2114,8 @@ impl CandidateAnalyzer {
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i32(
                         TraceLogger::op_shl_i8_array_ref::<26>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_3.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c" > receiver is candidate:".as_ptr() as *const [i8; 26],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b" > receiver is candidate:\0"),
                         ),
                         MaglevGraphLabeller::NodeId(
                             Self::labeller(this),
@@ -2176,12 +2138,8 @@ impl CandidateAnalyzer {
                         rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_i8_array_ref::<66>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_5.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c" >> object doesn't have the correct map. Removing from candidates".as_ptr()
-                                as *const [i8; 66],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_5.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b" >> object doesn't have the correct map. Removing from candidates\0"),
                         );
                     }
                 }
@@ -2193,11 +2151,8 @@ impl CandidateAnalyzer {
                     rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<55>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_6.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c" >> object is guranteed to pass Map check; will remove".as_ptr() as *const [i8; 55],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_6.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b" >> object is guranteed to pass Map check; will remove\0"),
                     );
                 }
             }
@@ -2296,15 +2251,15 @@ impl CandidateAnalyzer {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*node).base.base),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
                 );
@@ -2364,7 +2319,7 @@ impl CandidateAnalyzer {
             // `i` will be used when querying the FieldValuesTable to look up values
             // in `i`th predecessor instead of in the current block.
             EscapeAnalysisData::MarkAsEscapedIfCandidate((*this).data_, input, i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2554,11 +2509,8 @@ impl FieldValuesTracker {
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_u32(
                     TraceLogger::op_shl_i8_array_ref::<22>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_1.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"PreProcessBasicBlock ".as_ptr() as *const [i8; 22],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"PreProcessBasicBlock \0"),
                     ),
                     BasicBlock::id(block),
                 );
@@ -2595,11 +2547,8 @@ impl FieldValuesTracker {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<29>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> clearing previous new Phis".as_ptr() as *const [i8; 29],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> clearing previous new Phis\0"),
                     );
                 }
             }
@@ -2629,11 +2578,8 @@ impl FieldValuesTracker {
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_u32(
                     TraceLogger::op_shl_i8_array_ref::<21>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_1.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> CreateSnapshotFor ".as_ptr() as *const [i8; 21],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> CreateSnapshotFor \0"),
                     ),
                     BasicBlock::id(block),
                 );
@@ -2662,7 +2608,7 @@ impl FieldValuesTracker {
             predecessor_count: &raw mut predecessor_count,
             state: &raw mut state,
         };
-        FieldValuesTable::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_93f4b(Self::field_values(this), base_VectorOf_T_256_5c07f::<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>, 4, 32>(predecessors_snapshots).to_Vector_const_Snapshot(), &raw const merge_field_values, &NoChangeCallback { _empty: 0 });
+        FieldValuesTable::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_93f4b(Self::field_values(this), base_VectorOf_T_256_5c07f::<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>, 4>(predecessors_snapshots).to_Vector_const_Snapshot(), &raw const merge_field_values, &NoChangeCallback { _empty: 0 });
         need_revisit
     }
 }
@@ -2680,7 +2626,7 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1010 {
         let pred_snapshot =
             *raw_hash_map_c881::op_index_4f73(&raw mut (*(*this).this_).block_snapshots_.base.base, &raw mut pred);
         if pred_snapshot.has_value() {
-            SmallVector_Snapshot_4::push_back((*this).predecessors_snapshots, pred_snapshot.value());
+            SmallVector_Snapshot_4::base_push_back_T_935c9((*this).predecessors_snapshots, pred_snapshot.value());
         } else {
             // If we are visiting a loop header for the 1st time, then the backedge
             // predecessor won't have a value yet.
@@ -2738,10 +2684,8 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                 ZoneVector_pair_Phi_ptr_Key::begin(&raw mut (*(*this).this_).old_phis_),
                 ZoneVector_pair_Phi_ptr_Key::end(&raw mut (*(*this).this_).old_phis_),
             ) {
-                let mut parts = *at_2;
-                let phi = __Cr_get_T_610_8d36b::<*mut Phi, Key>(&raw mut parts);
-                let other_key = __Cr_get_T_610_04e97::<*mut Phi, Key>(&raw mut parts);
-                if (*other_key).op_eq(key) {
+                let pair { first: phi, second: other_key } = *at_2;
+                if other_key.op_eq(key) {
                     // If there was already a Phi in {old_phis_} for {key}, then it
                     // might be referenced within the loop. We thus overwrite it with an
                     // Identity so that those references remain valid. Note that there
@@ -2751,7 +2695,7 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                     // Also note that {phi} will not be added to the graph, but that's
                     // fine: the MaglevGraphOptimizer that runs after this phase will
                     // take care of rewiring the users to bypass this Identity.
-                    NodeBase::OverwriteWithIdentityTo(&raw mut (**phi).base.base, *predecessors.op_index(0));
+                    NodeBase::OverwriteWithIdentityTo(&raw mut (*phi).base.base, *predecessors.op_index(0));
                     break;
                 }
             }
@@ -2774,8 +2718,8 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                 && Tracer::IsEnabled(&raw const (*(*this).this_).tracer_)
             {
                 {
-                    rt::temp!(t_1, TraceLogger);
-                    TraceLogger::ctor(t_1.p(), &raw const (*(*this).this_).tracer_);
+                    rt::temp!(t_2, TraceLogger);
+                    TraceLogger::ctor(t_2.p(), &raw const (*(*this).this_).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<18>(
                         TraceLogger::op_shl_PrintNode(
                             TraceLogger::op_shl_i8_array_ref::<3>(
@@ -2785,23 +2729,23 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                                             TraceLogger::op_shl_i32(
                                                 TraceLogger::op_shl_i8_array_ref::<33>(
                                                     TraceLogger::op_shl_i8_array_ref::<19>(
-                                                        t_1.live(),
-                                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                                        t_2.live(),
+                                                        rt::literal(b"[escape-analysis] \0"),
                                                     ),
-                                                    c"Representation mismatch for key ".as_ptr() as *const [i8; 33],
+                                                    rt::literal(b"Representation mismatch for key \0"),
                                                 ),
                                                 (*Key::data(&raw mut key)).offset,
                                             ),
-                                            c" of ".as_ptr() as *const [i8; 5],
+                                            rt::literal(b" of \0"),
                                         ),
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
                                     MaglevGraphLabeller::NodeId(
                                         FieldValuesTracker::labeller((*this).this_),
                                         &raw const (*(*Key::data(&raw mut key)).base).base.base.base.base.base.base,
                                     ),
                                 ),
-                                c": ".as_ptr() as *const [i8; 3],
+                                rt::literal(b": \0"),
                             ),
                             &PrintNode::new(
                                 &raw const (*(*Key::data(&raw mut key)).base).base.base.base.base.base.base,
@@ -2809,7 +2753,7 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                                 false,
                             ),
                         ),
-                        c" -> escaping base".as_ptr() as *const [i8; 18],
+                        rt::literal(b" -> escaping base\0"),
                     );
                 }
             }
@@ -2837,26 +2781,24 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
             ZoneVector_pair_Phi_ptr_Key::begin(&raw mut (*(*this).this_).old_phis_),
             ZoneVector_pair_Phi_ptr_Key::end(&raw mut (*(*this).this_).old_phis_),
         ) {
-            let mut parts_2 = *at_3;
-            let phi = __Cr_get_T_610_8d36b::<*mut Phi, Key>(&raw mut parts_2);
-            let other_key = __Cr_get_T_610_04e97::<*mut Phi, Key>(&raw mut parts_2);
-            if !(*other_key).op_eq(key) {
+            let pair { first: phi, second: other_key } = *at_3;
+            if !other_key.op_eq(key) {
                 continue;
             }
             let mut any_input_changed = false;
             let mut i: i32 = 0;
-            while i < NodeBase::input_count(&raw const (**phi).base.base) {
-                if NodeBase::input_node(&raw mut (**phi).base.base, i) != *predecessors.op_index(i as usize) {
-                    NodeBase::change_input(&raw mut (**phi).base.base, i, *predecessors.op_index(i as usize));
+            while i < NodeBase::input_count(&raw const (*phi).base.base) {
+                if NodeBase::input_node(&raw mut (*phi).base.base, i) != *predecessors.op_index(i as usize) {
+                    NodeBase::change_input(&raw mut (*phi).base.base, i, *predecessors.op_index(i as usize));
                     any_input_changed = true;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            FieldValuesTracker::RegisterNewPhi((*this).this_, *phi, *(*this).block, key);
+            FieldValuesTracker::RegisterNewPhi((*this).this_, phi, *(*this).block, key);
             if any_input_changed {
-                CandidateAnalyzer::ProcessPhi((*this).this_ as *mut CandidateAnalyzer, *phi);
+                CandidateAnalyzer::ProcessPhi((*this).this_ as *mut CandidateAnalyzer, phi);
             }
-            return *phi as *mut ValueNode;
+            return phi as *mut ValueNode;
         }
         // The "owner" field of Phis is just used for exception phis late in the
         // Maglev backend (register allocator / code generator), which new Phis
@@ -2885,7 +2827,7 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
         let mut i: i32 = 0;
         while i < *(*this).predecessor_count {
             NodeBase::set_input(&raw mut (*phi).base.base, i, *predecessors.op_index(i as usize));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         NodeBase::change_representation(
             &raw mut (*phi).base.base,
@@ -2895,27 +2837,27 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
             && Tracer::IsEnabled(&raw const (*(*this).this_).tracer_)
         {
             {
-                rt::temp!(t_4, TraceLogger);
-                TraceLogger::ctor(t_4.p(), &raw const (*(*this).this_).tracer_);
+                rt::temp!(t_6, TraceLogger);
+                TraceLogger::ctor(t_6.p(), &raw const (*(*this).this_).tracer_);
                 TraceLogger::op_shl_PrintNode(
                     TraceLogger::op_shl_i8_array_ref::<3>(
                         TraceLogger::op_shl_i32(
                             TraceLogger::op_shl_i8_array_ref::<2>(
                                 TraceLogger::op_shl_i8_array_ref::<21>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
-                                        t_4.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        t_6.live(),
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c">> Created new phi: ".as_ptr() as *const [i8; 21],
+                                    rt::literal(b">> Created new phi: \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 FieldValuesTracker::labeller((*this).this_),
                                 &raw const (*phi).base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*phi).base.base, false, false),
                 );
@@ -3005,11 +2947,8 @@ impl FieldValuesTracker {
                         rt::temp!(t_1, TraceLogger);
                         TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_i8_array_ref::<20>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_1.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c"> Will revisit loop".as_ptr() as *const [i8; 20],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b"> Will revisit loop\0"),
                         );
                     }
                 }
@@ -3059,8 +2998,8 @@ impl FieldValuesTracker {
         let range_1 = *raw_hash_map_7950::at(&raw mut (*Self::new_phis(this)).base.base, &raw const header);
         for at_1 in rt::each(ZoneVector_pair_Phi_ptr_Key::begin(range_1), ZoneVector_pair_Phi_ptr_Key::end(range_1)) {
             let parts = at_1;
-            let phi = __Cr_get_T_598_fcd71::<*mut Phi, Key>(parts);
-            let key = __Cr_get_T_598_ee0ff::<*mut Phi, Key>(parts);
+            let phi = &raw mut (*parts).first;
+            let key = &raw mut (*parts).second;
             let alloc_ = (*Key::data(key)).base;
             if EscapeAnalysisData::HasEscaped((*this).data_, alloc_) {
                 // If {alloc} was marked as escaping while visiting the loop, there is
@@ -3088,68 +3027,7 @@ impl FieldValuesTracker {
                 {
                     rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
-                    TraceLogger::op_shl_PrintNode(
-                        TraceLogger::op_shl_i8_array_ref::<3>(
-                            TraceLogger::op_shl_i32(
-                                TraceLogger::op_shl_i8_array_ref::<2>(
-                                    TraceLogger::op_shl_i8_array_ref::<5>(
-                                        TraceLogger::op_shl_PrintNode(
-                                            TraceLogger::op_shl_i8_array_ref::<3>(
-                                                TraceLogger::op_shl_i32(
-                                                    TraceLogger::op_shl_i8_array_ref::<2>(
-                                                        TraceLogger::op_shl_i8_array_ref::<11>(
-                                                            TraceLogger::op_shl_PrintNode(
-                                                                TraceLogger::op_shl_i8_array_ref::<3>(
-                                                                    TraceLogger::op_shl_i32(
-                                                                        TraceLogger::op_shl_i8_array_ref::<2>(
-                                                                            TraceLogger::op_shl_i8_array_ref::<32>(
-                                                                                TraceLogger::op_shl_i8_array_ref::<19>(
-                                                                                    t_1.live(),
-                                                                                    c"[escape-analysis] ".as_ptr()
-                                                                                        as *const [i8; 19],
-                                                                                ),
-                                                                                c">> Updating loop phi backedge: "
-                                                                                    .as_ptr()
-                                                                                    as *const [i8; 32],
-                                                                            ),
-                                                                            c"n".as_ptr() as *const [i8; 2],
-                                                                        ),
-                                                                        MaglevGraphLabeller::NodeId(
-                                                                            Self::labeller(this),
-                                                                            &raw const (**phi).base.base,
-                                                                        ),
-                                                                    ),
-                                                                    c": ".as_ptr() as *const [i8; 3],
-                                                                ),
-                                                                &PrintNode::new(
-                                                                    &raw const (**phi).base.base,
-                                                                    false,
-                                                                    false,
-                                                                ),
-                                                            ),
-                                                            c" backedge ".as_ptr() as *const [i8; 11],
-                                                        ),
-                                                        c"n".as_ptr() as *const [i8; 2],
-                                                    ),
-                                                    MaglevGraphLabeller::NodeId(
-                                                        Self::labeller(this),
-                                                        &raw const (*Phi::backedge(*phi)).base.base,
-                                                    ),
-                                                ),
-                                                c": ".as_ptr() as *const [i8; 3],
-                                            ),
-                                            &PrintNode::new(&raw const (*Phi::backedge(*phi)).base.base, false, false),
-                                        ),
-                                        c" -> ".as_ptr() as *const [i8; 5],
-                                    ),
-                                    c"n".as_ptr() as *const [i8; 2],
-                                ),
-                                MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*backedge_val).base.base),
-                            ),
-                            c": ".as_ptr() as *const [i8; 3],
-                        ),
-                        &PrintNode::new(&raw const (*backedge_val).base.base, false, false),
-                    );
+                    TraceLogger::op_shl_PrintNode(TraceLogger::op_shl_i8_array_ref::<3>(TraceLogger::op_shl_i32(TraceLogger::op_shl_i8_array_ref::<2>(TraceLogger::op_shl_i8_array_ref::<5>(TraceLogger::op_shl_PrintNode(TraceLogger::op_shl_i8_array_ref::<3>(TraceLogger::op_shl_i32(TraceLogger::op_shl_i8_array_ref::<2>(TraceLogger::op_shl_i8_array_ref::<11>(TraceLogger::op_shl_PrintNode(TraceLogger::op_shl_i8_array_ref::<3>(TraceLogger::op_shl_i32(TraceLogger::op_shl_i8_array_ref::<2>(TraceLogger::op_shl_i8_array_ref::<32>(TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")), rt::literal(b">> Updating loop phi backedge: \0")), rt::literal(b"n\0")), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (**phi).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (**phi).base.base, false, false)), rt::literal(b" backedge \0")), rt::literal(b"n\0")), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*Phi::backedge(*phi)).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (*Phi::backedge(*phi)).base.base, false, false)), rt::literal(b" -> \0")), rt::literal(b"n\0")), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*backedge_val).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (*backedge_val).base.base, false, false));
                 }
             }
             NodeBase::change_input(&raw mut (**phi).base.base, Phi::backedge_index(*phi), backedge_val);
@@ -3171,11 +3049,8 @@ impl FieldValuesTracker {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<29>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"MarkEscapingLoopPhiBackedges".as_ptr() as *const [i8; 29],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"MarkEscapingLoopPhiBackedges\0"),
                 );
             }
         }
@@ -3187,11 +3062,8 @@ impl FieldValuesTracker {
                     rt::temp!(t_2, TraceLogger);
                     TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<10>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_2.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> no phis".as_ptr() as *const [i8; 10],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_2.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> no phis\0"),
                     );
                 }
             }
@@ -3215,16 +3087,16 @@ impl FieldValuesTracker {
                                 TraceLogger::op_shl_i8_array_ref::<11>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_3.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"> Marking ".as_ptr() as *const [i8; 11],
+                                    rt::literal(b"> Marking \0"),
                                 ),
                                 MaglevGraphLabeller::NodeId(
                                     Self::labeller(this),
                                     &raw const (*alloc_).base.base.base.base.base.base,
                                 ),
                             ),
-                            c" as escaping".as_ptr() as *const [i8; 13],
+                            rt::literal(b" as escaping\0"),
                         );
                     }
                 }
@@ -17577,22 +17449,20 @@ impl FieldValuesTracker {
 
     #[inline]
     pub unsafe fn RegisterNewPhi(this: *mut Self, phi: *mut Phi, mut block: *mut BasicBlock, key: Key) {
-        let mut parts = raw_hash_map_7950::try_emplace_fc40(
+        let pair { first: it, second: inserted } = raw_hash_map_7950::try_emplace_fc40(
             &raw mut (*Self::new_phis(this)).base.base,
             &raw mut block,
             &mut std::ptr::null_mut::<rt::c_void>(),
         );
-        let it = __Cr_get_T_610_8d36b::<raw_hash_set_ba4b_iterator, bool>(&raw mut parts);
-        let inserted = __Cr_get_T_610_04e97::<raw_hash_set_ba4b_iterator, bool>(&raw mut parts);
-        if *inserted {
-            (*raw_hash_set_ba4b_iterator::op_arrow(it)).second =
+        if inserted {
+            (*raw_hash_set_ba4b_iterator::op_arrow(&raw const it)).second =
                 Zone::internal_New_T_102_41a51::<ZoneVector_pair_Phi_ptr_Key>(
                     Self::zone(this),
                     ZoneVector_pair_Phi_ptr_Key::new(Self::zone(this)),
                 );
         }
         ZoneVector_pair_Phi_ptr_Key::internal_push_back_T_687cb(
-            (*raw_hash_set_ba4b_iterator::op_arrow(it)).second,
+            (*raw_hash_set_ba4b_iterator::op_arrow(&raw const it)).second,
             &mut pair::<*mut Phi, Key>::__Cr_new_T_T_155_a811d(phi, key),
         );
     }
@@ -17628,11 +17498,8 @@ impl EscapeAnalysis {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<34>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"EscapeAnalysis::AnalyzeCandidates".as_ptr() as *const [i8; 34],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"EscapeAnalysis::AnalyzeCandidates\0"),
                 );
             }
         }
@@ -17648,11 +17515,8 @@ impl EscapeAnalysis {
                 rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<23>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_2.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"Running the prepass...".as_ptr() as *const [i8; 23],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_2.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"Running the prepass...\0"),
                 );
             }
         }
@@ -17675,11 +17539,8 @@ impl EscapeAnalysis {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<51>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> No candidates after the pre-pass; stopping here.".as_ptr() as *const [i8; 51],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> No candidates after the pre-pass; stopping here.\0"),
                     );
                 }
             }
@@ -17692,11 +17553,8 @@ impl EscapeAnalysis {
                 rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<29>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_4.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"Running the main analysis...".as_ptr() as *const [i8; 29],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_4.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"Running the main analysis...\0"),
                 );
             }
         }
@@ -17819,11 +17677,8 @@ impl DeoptFrameUpdater {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<28>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> Will UpdateEagerDeoptInfo\0"),
                 );
             }
         }
@@ -17849,11 +17704,8 @@ impl DeoptFrameUpdater {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<28>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> Will UpdateEagerDeoptInfo\0"),
                 );
             }
         }
@@ -17865,11 +17717,8 @@ impl DeoptFrameUpdater {
                 rt::temp!(t_2, TraceLogger);
                 TraceLogger::ctor(t_2.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<27>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_2.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_2.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> Will UpdateLazyDeoptInfo\0"),
                 );
             }
         }
@@ -17895,11 +17744,8 @@ impl DeoptFrameUpdater {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<27>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> Will UpdateLazyDeoptInfo\0"),
                 );
             }
         }
@@ -17967,11 +17813,8 @@ impl DeoptFrameUpdater {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<45>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> UpdateDeoptFrame. Step 1, allocating Vobjs".as_ptr() as *const [i8; 45],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> UpdateDeoptFrame. Step 1, allocating Vobjs\0"),
                 );
             }
         }
@@ -17993,8 +17836,8 @@ impl DeoptFrameUpdater {
         {
             'next: {
                 let parts = raw_hash_set_872d_iterator::container_internal_op_deref_const_30d7d(&raw const begin_1);
-                let node = __Cr_get_T_598_adfe9::<*mut InlinedAllocation, CandidateStatus>(parts);
-                let status = __Cr_get_T_598_ee0ff::<*mut InlinedAllocation, CandidateStatus>(parts);
+                let node = &raw const (*parts).first;
+                let status = &raw mut (*parts).second;
                 if *status == candidate_status::kCannotElide {
                     break 'next;
                 }
@@ -18013,22 +17856,22 @@ impl DeoptFrameUpdater {
                                                 TraceLogger::op_shl_i8_array_ref::<7>(
                                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                                         t_2.live(),
-                                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                                        rt::literal(b"[escape-analysis] \0"),
                                                     ),
-                                                    c">> id=".as_ptr() as *const [i8; 7],
+                                                    rt::literal(b">> id=\0"),
                                                 ),
                                                 next_id,
                                             ),
-                                            c" candidate=".as_ptr() as *const [i8; 12],
+                                            rt::literal(b" candidate=\0"),
                                         ),
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
                                     MaglevGraphLabeller::NodeId(
                                         Self::labeller(this),
                                         &raw const (**node).base.base.base.base.base.base,
                                     ),
                                 ),
-                                c": ".as_ptr() as *const [i8; 3],
+                                rt::literal(b": \0"),
                             ),
                             &PrintNode::new(&raw const (**node).base.base.base.base.base.base, false, false),
                         );
@@ -18050,34 +17893,37 @@ impl DeoptFrameUpdater {
                                         TraceLogger::op_shl_i8_array_ref::<17>(
                                             TraceLogger::op_shl_i8_array_ref::<19>(
                                                 t_4.live(),
-                                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                                rt::literal(b"[escape-analysis] \0"),
                                             ),
-                                            c">>> field_count=".as_ptr() as *const [i8; 17],
+                                            rt::literal(b">>> field_count=\0"),
                                         ),
                                         field_count,
                                     ),
-                                    c" (byte_size=".as_ptr() as *const [i8; 13],
+                                    rt::literal(b" (byte_size=\0"),
                                 ),
                                 VirtualObject::size(existing_vobj),
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
-                let mut slots = Zone::AllocateArray::<*mut ValueNode>(Self::zone(this), field_count as usize);
+                let mut slots = Zone::internal_AllocateArray_usize_115_76b27::<*mut ValueNode>(
+                    Self::zone(this),
+                    field_count as usize,
+                );
                 if !EscapeAnalysisData::HasMapFor((*this).data_, *node) {
                     // This vobj cannot be live at this point of the program.
                     // TODO(dmercadier): if we only snapshot VirtualObjects that are
                     // required by the current DeoptFrame, we shouldn't need this bailout.
                     break 'next;
                 }
-                rt::local!(maps, SmallVector_MapRef_8);
+                rt::local!(maps, base_SmallVector_fb147<MapRef, 8>);
                 EscapeAnalysisData::GetMaps(maps, (*this).data_, *node);
                 let _maps = rt::guard(maps);
                 let vobj = NodeBase::New_VirtualObject_c16e(
                     Self::zone(this),
                     0,
-                    SmallVector_MapRef_8::op_index(maps, 0),
+                    <base_SmallVector_fb147<MapRef, 8>>::op_index(maps, 0),
                     &raw mut next_id,
                     &raw mut object_layout,
                     &raw mut field_count,
@@ -18094,9 +17940,9 @@ impl DeoptFrameUpdater {
                             TraceLogger::op_shl_i8_array_ref::<15>(
                                 TraceLogger::op_shl_i8_array_ref::<19>(
                                     t_6.live(),
-                                    c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                    rt::literal(b"[escape-analysis] \0"),
                                 ),
-                                c">>> new Vobj: ".as_ptr() as *const [i8; 15],
+                                rt::literal(b">>> new Vobj: \0"),
                             ),
                             vobj,
                         );
@@ -18118,11 +17964,8 @@ impl DeoptFrameUpdater {
                 rt::temp!(t_7, TraceLogger);
                 TraceLogger::ctor(t_7.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<47>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_7.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> UpdateDeoptFrame. Step 2: initializing Vobjs".as_ptr() as *const [i8; 47],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_7.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> UpdateDeoptFrame. Step 2: initializing Vobjs\0"),
                 );
             }
         }
@@ -18143,8 +17986,8 @@ impl DeoptFrameUpdater {
         {
             'next: {
                 let parts_2 = raw_hash_set_872d_iterator::container_internal_op_deref_const_30d7d(&raw const begin_2);
-                let node = __Cr_get_T_598_adfe9::<*mut InlinedAllocation, CandidateStatus>(parts_2);
-                let status = __Cr_get_T_598_ee0ff::<*mut InlinedAllocation, CandidateStatus>(parts_2);
+                let node = &raw const (*parts_2).first;
+                let status = &raw mut (*parts_2).second;
                 if *status == candidate_status::kCannotElide {
                     break 'next;
                 }
@@ -18163,22 +18006,22 @@ impl DeoptFrameUpdater {
                                                 TraceLogger::op_shl_i8_array_ref::<7>(
                                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                                         t_8.live(),
-                                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                                        rt::literal(b"[escape-analysis] \0"),
                                                     ),
-                                                    c">> id=".as_ptr() as *const [i8; 7],
+                                                    rt::literal(b">> id=\0"),
                                                 ),
                                                 next_id,
                                             ),
-                                            c" candidate=".as_ptr() as *const [i8; 12],
+                                            rt::literal(b" candidate=\0"),
                                         ),
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
                                     MaglevGraphLabeller::NodeId(
                                         Self::labeller(this),
                                         &raw const (**node).base.base.base.base.base.base,
                                     ),
                                 ),
-                                c": ".as_ptr() as *const [i8; 3],
+                                rt::literal(b": \0"),
                             ),
                             &PrintNode::new(&raw const (**node).base.base.base.base.base.base, false, false),
                         );
@@ -18204,9 +18047,9 @@ impl DeoptFrameUpdater {
                             TraceLogger::op_shl_i8_array_ref::<13>(
                                 TraceLogger::op_shl_i8_array_ref::<19>(
                                     t_10.live(),
-                                    c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                    rt::literal(b"[escape-analysis] \0"),
                                 ),
-                                c">>> vobj id:".as_ptr() as *const [i8; 13],
+                                rt::literal(b">>> vobj id:\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), vobj as *const NodeBase),
                         );
@@ -18230,9 +18073,9 @@ impl DeoptFrameUpdater {
                                 TraceLogger::op_shl_i8_array_ref::<44>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_12.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c">>>> Skipping this vobj: currently not live".as_ptr() as *const [i8; 44],
+                                    rt::literal(b">>>> Skipping this vobj: currently not live\0"),
                                 );
                             }
                         }
@@ -18253,20 +18096,20 @@ impl DeoptFrameUpdater {
                                                 TraceLogger::op_shl_i8_array_ref::<13>(
                                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                                         t_13.live(),
-                                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                                        rt::literal(b"[escape-analysis] \0"),
                                                     ),
-                                                    c">>> vobj_id=".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b">>> vobj_id=\0"),
                                                 ),
                                                 MaglevGraphLabeller::NodeId(
                                                     Self::labeller(this),
                                                     vobj as *const NodeBase,
                                                 ),
                                             ),
-                                            c" offset=".as_ptr() as *const [i8; 9],
+                                            rt::literal(b" offset=\0"),
                                         ),
                                         offset,
                                     ),
-                                    c" value=".as_ptr() as *const [i8; 8],
+                                    rt::literal(b" value=\0"),
                                 ),
                                 MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*field_value).base.base),
                             );
@@ -18344,11 +18187,8 @@ impl Elider {
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_u32(
                     TraceLogger::op_shl_i8_array_ref::<23>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_1.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"PostProcessBasicBlock ".as_ptr() as *const [i8; 23],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"PostProcessBasicBlock \0"),
                     ),
                     BasicBlock::id(block),
                 );
@@ -18365,11 +18205,8 @@ impl Elider {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<21>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> Inserting new phis".as_ptr() as *const [i8; 21],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> Inserting new phis\0"),
                     );
                 }
             }
@@ -18377,7 +18214,7 @@ impl Elider {
             for at_1 in rt::each(ZoneVector_pair_Phi_ptr_Key::begin(range_1), ZoneVector_pair_Phi_ptr_Key::end(range_1))
             {
                 let parts = at_1;
-                let phi = __Cr_get_T_598_fcd71::<*mut Phi, Key>(parts);
+                let phi = &raw mut (*parts).first;
                 BasicBlock::AddPhi(block, *phi);
             }
         }
@@ -18409,18 +18246,18 @@ impl Elider {
                                     TraceLogger::op_shl_i8_array_ref::<9>(
                                         TraceLogger::op_shl_i8_array_ref::<19>(
                                             t_1.live(),
-                                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                            rt::literal(b"[escape-analysis] \0"),
                                         ),
-                                        c"Eliding ".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"Eliding \0"),
                                     ),
-                                    c"n".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"n\0"),
                                 ),
                                 MaglevGraphLabeller::NodeId(
                                     Self::labeller(this),
                                     &raw const (*node).base.base.base.base.base.base,
                                 ),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
                     );
@@ -18441,18 +18278,18 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<13>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_3.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"NOT eliding ".as_ptr() as *const [i8; 13],
+                                    rt::literal(b"NOT eliding \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 Self::labeller(this),
                                 &raw const (*node).base.base.base.base.base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
                 );
@@ -18476,15 +18313,15 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -18498,11 +18335,8 @@ impl Elider {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<40>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> Removing because base has been elided".as_ptr() as *const [i8; 40],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> Removing because base has been elided\0"),
                     );
                 }
             }
@@ -18515,11 +18349,8 @@ impl Elider {
                 rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<10>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_4.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> Keeping".as_ptr() as *const [i8; 10],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_4.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> Keeping\0"),
                 );
             }
         }
@@ -18640,18 +18471,18 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<47>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process AssertEscapeAnalysisElided in Elider: ".as_ptr() as *const [i8; 47],
+                                    rt::literal(b"Process AssertEscapeAnalysisElided in Elider: \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(
                                 Self::labeller(this),
                                 &raw const (*node).base.base.base.base.base,
                             ),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
                 );
@@ -18666,11 +18497,8 @@ impl Elider {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<41>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> Removing because input has been elided".as_ptr() as *const [i8; 41],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> Removing because input has been elided\0"),
                     );
                 }
             }
@@ -18697,15 +18525,15 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -18725,11 +18553,8 @@ impl Elider {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<54>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> vobj must have the right map, so removing CheckMaps".as_ptr() as *const [i8; 54],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> vobj must have the right map, so removing CheckMaps\0"),
                     );
                 }
             }
@@ -18742,11 +18567,8 @@ impl Elider {
                 rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<18>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_4.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> base not elided".as_ptr() as *const [i8; 18],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_4.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> base not elided\0"),
                 );
             }
         }
@@ -18771,15 +18593,15 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -18799,11 +18621,8 @@ impl Elider {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<54>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> vobj must have the right map, so removing CheckMaps".as_ptr() as *const [i8; 54],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> vobj must have the right map, so removing CheckMaps\0"),
                     );
                 }
             }
@@ -18816,11 +18635,8 @@ impl Elider {
                 rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<18>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_4.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> base not elided".as_ptr() as *const [i8; 18],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_4.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> base not elided\0"),
                 );
             }
         }
@@ -18845,15 +18661,15 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<9>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Process ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b"Process \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -18873,11 +18689,8 @@ impl Elider {
                     rt::temp!(t_3, TraceLogger);
                     TraceLogger::ctor(t_3.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<54>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_3.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> vobj must have the right map, so removing CheckMaps".as_ptr() as *const [i8; 54],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_3.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> vobj must have the right map, so removing CheckMaps\0"),
                     );
                 }
             }
@@ -18890,11 +18703,8 @@ impl Elider {
                 rt::temp!(t_4, TraceLogger);
                 TraceLogger::ctor(t_4.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<18>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_4.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"> base not elided".as_ptr() as *const [i8; 18],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_4.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"> base not elided\0"),
                 );
             }
         }
@@ -18944,11 +18754,8 @@ impl Elider {
                     rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<49>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_1.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> Input has been removed, so removing AssumeMaps".as_ptr() as *const [i8; 49],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> Input has been removed, so removing AssumeMaps\0"),
                     );
                 }
             }
@@ -18977,15 +18784,15 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<17>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"ProcessLoad for ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b"ProcessLoad for \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -19006,18 +18813,18 @@ impl Elider {
                                     TraceLogger::op_shl_i8_array_ref::<42>(
                                         TraceLogger::op_shl_i8_array_ref::<19>(
                                             t_3.live(),
-                                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                            rt::literal(b"[escape-analysis] \0"),
                                         ),
-                                        c"> will remove because base is candidate: ".as_ptr() as *const [i8; 42],
+                                        rt::literal(b"> will remove because base is candidate: \0"),
                                     ),
-                                    c"n".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"n\0"),
                                 ),
                                 MaglevGraphLabeller::NodeId(
                                     Self::labeller(this),
                                     &raw const (*alloc_).base.base.base.base.base.base,
                                 ),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*alloc_).base.base.base.base.base.base, false, false),
                     );
@@ -19104,11 +18911,8 @@ impl Elider {
                         rt::temp!(t_5, TraceLogger);
                         TraceLogger::ctor(t_5.p(), &raw const (*this).tracer_);
                         TraceLogger::op_shl_i8_array_ref::<20>(
-                            TraceLogger::op_shl_i8_array_ref::<19>(
-                                t_5.live(),
-                                c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                            ),
-                            c"> Actually removing".as_ptr() as *const [i8; 20],
+                            TraceLogger::op_shl_i8_array_ref::<19>(t_5.live(), rt::literal(b"[escape-analysis] \0")),
+                            rt::literal(b"> Actually removing\0"),
                         );
                     }
                 }
@@ -19121,11 +18925,8 @@ impl Elider {
                     rt::temp!(t_6, TraceLogger);
                     TraceLogger::ctor(t_6.p(), &raw const (*this).tracer_);
                     TraceLogger::op_shl_i8_array_ref::<28>(
-                        TraceLogger::op_shl_i8_array_ref::<19>(
-                            t_6.live(),
-                            c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                        ),
-                        c"> overwriting with Identity".as_ptr() as *const [i8; 28],
+                        TraceLogger::op_shl_i8_array_ref::<19>(t_6.live(), rt::literal(b"[escape-analysis] \0")),
+                        rt::literal(b"> overwriting with Identity\0"),
                     );
                 }
             }
@@ -19155,15 +18956,15 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<32>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Nothing to do for regular node ".as_ptr() as *const [i8; 32],
+                                    rt::literal(b"Nothing to do for regular node \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -19318,15 +19119,15 @@ impl Elider {
                                 TraceLogger::op_shl_i8_array_ref::<32>(
                                     TraceLogger::op_shl_i8_array_ref::<19>(
                                         t_1.live(),
-                                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"[escape-analysis] \0"),
                                     ),
-                                    c"Nothing to do for regular node ".as_ptr() as *const [i8; 32],
+                                    rt::literal(b"Nothing to do for regular node \0"),
                                 ),
-                                c"n".as_ptr() as *const [i8; 2],
+                                rt::literal(b"n\0"),
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), node),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node, false, false),
                 );
@@ -28123,11 +27924,8 @@ impl EscapeAnalysis {
                 rt::temp!(t_1, TraceLogger);
                 TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
                 TraceLogger::op_shl_i8_array_ref::<34>(
-                    TraceLogger::op_shl_i8_array_ref::<19>(
-                        t_1.live(),
-                        c"[escape-analysis] ".as_ptr() as *const [i8; 19],
-                    ),
-                    c"\n\nEscapeAnalysis::ElideCandidates".as_ptr() as *const [i8; 34],
+                    TraceLogger::op_shl_i8_array_ref::<19>(t_1.live(), rt::literal(b"[escape-analysis] \0")),
+                    rt::literal(b"\n\nEscapeAnalysis::ElideCandidates\0"),
                 );
             }
         }

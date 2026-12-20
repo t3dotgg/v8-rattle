@@ -211,7 +211,7 @@ impl HandleScopeImplementer {
                     rt::same_bytes(FullObjectSlot::new_usize_ptr(block.offset(kHandleBlockSize as isize))),
                 );
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // Iterate over live handles in the last block (if any).
         if !DetachableVectorBase::empty(Self::blocks(this) as *const DetachableVectorBase) {
@@ -335,7 +335,7 @@ pub struct HandleScopeImplementer {
 }
 
 impl HandleScopeImplementer {
-    pub const kSizeInBytes: i32 = ((11 * kSystemPointerSize) as u32 + HandleScopeData::kSizeInBytes) as i32;
+    pub const kSizeInBytes: i32 = (11 * kSystemPointerSize).wrapping_add(HandleScopeData::kSizeInBytes as i32);
 }
 
 #[repr(C)]
@@ -397,6 +397,8 @@ impl HandleScopeImplementer {
 
     pub const kEnteredContextsOffset: usize = offset_of!(Self, entered_contexts_);
 }
+
+const _: () = assert!(HandleScopeImplementer::kSizeInBytes as usize == size_of::<HandleScopeImplementer>());
 
 /// fit in one page
 pub const kHandleBlockSize: i32 = KB - 2;

@@ -91,21 +91,21 @@ impl StringTableTest_HasString_Test {
             WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
                 this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             allocation_type::kYoung,
         ));
         let foo2 = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<4>(
             WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
                 this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             allocation_type::kYoung,
         ));
         let bar = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<4>(
             WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
                 this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
-            c"bar".as_ptr() as *const [i8; 4],
+            rt::literal(b"bar\0"),
             allocation_type::kYoung,
         ));
         let string_table = Isolate::string_table(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<

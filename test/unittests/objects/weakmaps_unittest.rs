@@ -572,10 +572,10 @@ pub unsafe fn EphemeronHashTableContainsKey(
     let end_1 = InternalIndex_Range::end(&raw mut range_1);
     while begin_1.op_ne(end_1) {
         let i = InternalIndex::op_deref(&raw mut begin_1);
-        if HashTable::<EphemeronHashTable, EphemeronHashTableShape>::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(
-            table.op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>,
-            i,
-        )
+        if HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_KeyAt_InternalIndex_11b59::<
+            { kEntrySize },
+            { kElementsStartIndex },
+        >(table.op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>, i)
         .base
         .op_eq::<1>(key.base)
         {

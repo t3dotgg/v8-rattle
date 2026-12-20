@@ -59,7 +59,7 @@ impl ZoneVector<CopyAssignable> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<CopyAssignable>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<CopyAssignable>(zone, size)
             } else {
                 std::ptr::null_mut::<CopyAssignable>()
             },
@@ -88,7 +88,7 @@ impl ZoneVector<CopyAssignable> {
         };
         let size = list.size();
         if size > 0 {
-            this.data_ = Zone::AllocateArray::<CopyAssignable>(zone, size);
+            this.data_ = Zone::internal_AllocateArray_usize_115_76b27::<CopyAssignable>(zone, size);
             Self::CopyToNewStorage_CopyAssignable_ptr_CopyAssignable_ptr_CopyAssig(
                 &raw mut this,
                 this.data_,
@@ -168,7 +168,7 @@ impl ZoneVector<CopyAssignable> {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<CopyAssignable>((*this).zone_, new_cap);
+                (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<CopyAssignable>((*this).zone_, new_cap);
                 Self::CopyToNewStorage_CopyAssignable_ptr_CopyAssignable_ptr_CopyAssig(
                     this,
                     (*this).data_,
@@ -422,7 +422,7 @@ impl ZoneVector<CopyAssignable> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<CopyAssignable>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<CopyAssignable>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_CopyAssignable_ptr_CopyAssignable_ptr_CopyAssig(
@@ -455,7 +455,7 @@ impl ZoneVector<CopyAssignable> {
             let old_end = (*this).end_;
             let old_size = Self::size(this);
             let new_capacity = Self::NewCapacity(this, old_size.wrapping_add(count));
-            (*this).data_ = Zone::AllocateArray::<CopyAssignable>((*this).zone_, new_capacity);
+            (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<CopyAssignable>((*this).zone_, new_capacity);
             (*this).end_ = (*this).data_.add(old_size).add(count);
             if !old_data.is_null() {
                 Self::MoveToNewStorage_CopyAssignable_ptr_CopyAssignable_ptr_CopyAssig(
@@ -561,7 +561,7 @@ impl ZoneVector<MoveAssignable> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<MoveAssignable>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<MoveAssignable>(zone, size)
             } else {
                 std::ptr::null_mut::<MoveAssignable>()
             },
@@ -588,7 +588,7 @@ impl ZoneVector<MoveAssignable> {
         };
         let size = list.size();
         if size > 0 {
-            this.data_ = Zone::AllocateArray::<MoveAssignable>(zone, size);
+            this.data_ = Zone::internal_AllocateArray_usize_115_76b27::<MoveAssignable>(zone, size);
             Self::CopyToNewStorage_MoveAssignable_ptr_MoveAssignable_ptr_MoveAssig(
                 &raw mut this,
                 this.data_,
@@ -661,7 +661,7 @@ impl ZoneVector<MoveAssignable> {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<MoveAssignable>((*this).zone_, new_cap);
+                (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<MoveAssignable>((*this).zone_, new_cap);
                 Self::CopyToNewStorage_MoveAssignable_ptr_MoveAssignable_ptr_MoveAssig(
                     this,
                     (*this).data_,
@@ -930,7 +930,7 @@ impl ZoneVector<MoveAssignable> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<MoveAssignable>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<MoveAssignable>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_MoveAssignable_ptr_MoveAssignable_ptr_MoveAssig(
@@ -963,7 +963,7 @@ impl ZoneVector<MoveAssignable> {
             let old_end = (*this).end_;
             let old_size = Self::size(this);
             let new_capacity = Self::NewCapacity(this, old_size.wrapping_add(count));
-            (*this).data_ = Zone::AllocateArray::<MoveAssignable>((*this).zone_, new_capacity);
+            (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<MoveAssignable>((*this).zone_, new_capacity);
             (*this).end_ = (*this).data_.add(old_size).add(count);
             if !old_data.is_null() {
                 Self::MoveToNewStorage_MoveAssignable_ptr_MoveAssignable_ptr_MoveAssig(
@@ -1078,7 +1078,7 @@ impl ZoneVector<NotAssignable> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<NotAssignable>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<NotAssignable>(zone, size)
             } else {
                 std::ptr::null_mut::<NotAssignable>()
             },
@@ -1105,7 +1105,7 @@ impl ZoneVector<NotAssignable> {
         };
         let size = list.size();
         if size > 0 {
-            this.data_ = Zone::AllocateArray::<NotAssignable>(zone, size);
+            this.data_ = Zone::internal_AllocateArray_usize_115_76b27::<NotAssignable>(zone, size);
             Self::CopyToNewStorage_NotAssignable_ptr_NotAssignable_ptr_NotAssignab(
                 &raw mut this,
                 this.data_,
@@ -1178,7 +1178,7 @@ impl ZoneVector<NotAssignable> {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<NotAssignable>((*this).zone_, new_cap);
+                (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<NotAssignable>((*this).zone_, new_cap);
                 Self::CopyToNewStorage_NotAssignable_ptr_NotAssignable_ptr_NotAssignab(
                     this,
                     (*this).data_,
@@ -1443,7 +1443,7 @@ impl ZoneVector<NotAssignable> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<NotAssignable>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<NotAssignable>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_NotAssignable_ptr_NotAssignable_ptr_NotAssignab(
@@ -1476,7 +1476,7 @@ impl ZoneVector<NotAssignable> {
             let old_end = (*this).end_;
             let old_size = Self::size(this);
             let new_capacity = Self::NewCapacity(this, old_size.wrapping_add(count));
-            (*this).data_ = Zone::AllocateArray::<NotAssignable>((*this).zone_, new_capacity);
+            (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<NotAssignable>((*this).zone_, new_capacity);
             (*this).end_ = (*this).data_.add(old_size).add(count);
             if !old_data.is_null() {
                 Self::MoveToNewStorage_NotAssignable_ptr_NotAssignable_ptr_NotAssignab(

@@ -3199,7 +3199,7 @@ impl SmallMapTest_InsertRange_Test {
                     i = i.wrapping_add(1);
                 }
             }
-            elements = elements.wrapping_add(1);
+            elements += 1;
         }
     }
 }
@@ -3538,7 +3538,7 @@ impl SmallMapTest_Erase_Test {
                 c"iter->first".as_ptr(),
                 c"\"monday\"".as_ptr(),
                 &raw const (*iter.base_op_arrow_const_81631()).first,
-                c"monday".as_ptr() as *const [i8; 7],
+                rt::literal(b"monday\0"),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3636,7 +3636,7 @@ impl SmallMapTest_Erase_Test {
                 c"iter->first".as_ptr(),
                 c"\"tuesday\"".as_ptr(),
                 &raw const (*iter.base_op_arrow_const_81631()).first,
-                c"tuesday".as_ptr() as *const [i8; 8],
+                rt::literal(b"tuesday\0"),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3734,7 +3734,7 @@ impl SmallMapTest_Erase_Test {
                 c"iter->first".as_ptr(),
                 c"\"wednesday\"".as_ptr(),
                 &raw const (*iter.base_op_arrow_const_81631()).first,
-                c"wednesday".as_ptr() as *const [i8; 10],
+                rt::literal(b"wednesday\0"),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4040,7 +4040,7 @@ impl SmallMapTest_Erase_Test {
                 c"iter->first".as_ptr(),
                 c"\"monday\"".as_ptr(),
                 &raw const (*iter.base_op_arrow_const_81631()).first,
-                c"monday".as_ptr() as *const [i8; 7],
+                rt::literal(b"monday\0"),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4138,7 +4138,7 @@ impl SmallMapTest_Erase_Test {
                 c"iter->first".as_ptr(),
                 c"\"wednesday\"".as_ptr(),
                 &raw const (*iter.base_op_arrow_const_81631()).first,
-                c"wednesday".as_ptr() as *const [i8; 10],
+                rt::literal(b"wednesday\0"),
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

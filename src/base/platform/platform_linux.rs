@@ -554,7 +554,7 @@ impl SignalSafeMapsParser {
         while current_char as u8 != b'\n' {
             if path_len < MemoryRegion::kMaxPathnameSize - 1 {
                 let v_15 = path_len;
-                path_len = v_15.wrapping_add(1);
+                path_len += 1;
                 *(&raw mut (*entry).pathname as *mut i8).add(v_15) = current_char;
             }
             if !Self::ReadChar(this, &raw mut current_char) {
@@ -592,11 +592,11 @@ impl SignalSafeMapsParser {
                 return false;
             }
             if c >= b'0' as i8 && c <= b'9' as i8 {
-                *out_val = (*out_val << 4) | (c as i32).wrapping_sub(b'0' as i32) as usize;
+                *out_val = (*out_val << 4) | (c as i32 - b'0' as i32) as usize;
             } else if c >= b'a' as i8 && c <= b'f' as i8 {
-                *out_val = (*out_val << 4) | (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10) as usize;
+                *out_val = (*out_val << 4) | (c as i32 - b'a' as i32 + 10) as usize;
             } else if c >= b'A' as i8 && c <= b'F' as i8 {
-                *out_val = (*out_val << 4) | (c as i32).wrapping_sub(b'A' as i32).wrapping_add(10) as usize;
+                *out_val = (*out_val << 4) | (c as i32 - b'A' as i32 + 10) as usize;
             } else {
                 *out_delim = c;
                 return true;
@@ -612,7 +612,7 @@ impl SignalSafeMapsParser {
                 return false;
             }
             if c >= b'0' as i8 && c <= b'9' as i8 {
-                *out_val = (*out_val).wrapping_mul(10).wrapping_add((c as i32).wrapping_sub(b'0' as i32) as usize);
+                *out_val = (*out_val).wrapping_mul(10).wrapping_add((c as i32 - b'0' as i32) as usize);
             } else {
                 *out_delim = c;
                 return true;

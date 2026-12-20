@@ -88,7 +88,7 @@ use crate::src::wasm::value_type::ValueType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_span_a3ba1<_Tp, const _Extent: usize = 128, T = *mut _Tp> {
+pub struct __Cr_span_a3ba1<_Tp, const _Extent: usize, T = *mut _Tp> {
     pub __data_: T,
     pub _of: std::marker::PhantomData<_Tp>,
 }
@@ -513,7 +513,7 @@ impl<_Tp: Copy> __Cr_span_af3c9<_Tp, *const _Tp> {
     }
 
     #[inline]
-    pub unsafe fn size_bytes(self) -> usize { self.__size_.wrapping_mul(size_of::<_Tp>()) }
+    pub unsafe fn __Cr_size_bytes_const_6a7a3(self) -> usize { self.__size_.wrapping_mul(size_of::<_Tp>()) }
 
     #[inline]
     pub unsafe fn __Cr_op_index_usize_const_0f167(self, __idx: usize) -> *const _Tp {

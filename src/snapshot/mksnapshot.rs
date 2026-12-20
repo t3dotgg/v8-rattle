@@ -151,7 +151,7 @@ impl SnapshotFileWriter {
                 rt::fprintf(fp, c",".as_ptr(), rt::va!());
             }
             rt::fprintf(fp, c"%u".as_ptr(), rt::va!(*blob.at(i as usize) as i32));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::fprintf(fp, c"\n".as_ptr(), rt::va!());
     }

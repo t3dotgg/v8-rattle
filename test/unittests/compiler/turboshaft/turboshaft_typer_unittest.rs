@@ -15,7 +15,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::macros::Use;
-use crate::src::base::small_vector::{SmallVector_u32_16, SmallVector_usize_16, base_kInlineSize_d7631};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d7631};
 use crate::src::compiler::turboshaft::typer::{FloatOperationTyper, WordOperationTyper};
 use crate::src::compiler::turboshaft::types::{
     FloatType, Type, WordType, kMinusZero, nan_v_32, nan_v_64, op_shl_Type_ref, turboshaft_kMaxSetSize_a5b73,
@@ -8321,8 +8321,8 @@ pub struct turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df<gtest_Type
 impl turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171<WordType<32>> {
     #[inline]
     pub unsafe fn call(this: *const Self, elements: initializer_list<u32>) -> WordType<32> {
-        rt::temp!(t_1, SmallVector_u32_16);
-        SmallVector_u32_16::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
+        rt::temp!(t_1, base_SmallVector_fb147<u32, 16>);
+        <base_SmallVector_fb147<u32, 16>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
             t_1.p(),
             elements,
             rt::zeroed!(allocator<u32>),
@@ -8353,8 +8353,8 @@ impl turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df<WordType<32>> {
 impl turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171<WordType<64>> {
     #[inline]
     pub unsafe fn call_initializer_list_usize(this: *const Self, elements: initializer_list<usize>) -> WordType<64> {
-        rt::temp!(t_1, SmallVector_usize_16);
-        SmallVector_usize_16::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
+        rt::temp!(t_1, base_SmallVector_fb147<usize, 16>);
+        <base_SmallVector_fb147<usize, 16>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
             t_1.p(),
             elements,
             rt::zeroed!(allocator<usize>),
@@ -16254,8 +16254,8 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_1e803<Wo
 impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f<WordType<32>> {
     #[inline]
     pub unsafe fn call(this: *const Self, elements: initializer_list<u32>) -> WordType<32> {
-        rt::temp!(t_1, SmallVector_u32_16);
-        SmallVector_u32_16::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
+        rt::temp!(t_1, base_SmallVector_fb147<u32, 16>);
+        <base_SmallVector_fb147<u32, 16>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
             t_1.p(),
             elements,
             rt::zeroed!(allocator<u32>),
@@ -16275,8 +16275,8 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_4ec1b<Wo
 impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f<WordType<64>> {
     #[inline]
     pub unsafe fn call_initializer_list_usize(this: *const Self, elements: initializer_list<usize>) -> WordType<64> {
-        rt::temp!(t_1, SmallVector_usize_16);
-        SmallVector_usize_16::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
+        rt::temp!(t_1, base_SmallVector_fb147<usize, 16>);
+        <base_SmallVector_fb147<usize, 16>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
             t_1.p(),
             elements,
             rt::zeroed!(allocator<usize>),
@@ -16319,7 +16319,7 @@ impl WordTyperTest_WidenExponential_Test_TestBody_Lambda_195<WordType<32>> {
         }
         if WordType::<32>::turboshaft_is_wrapping_const_0242d(type_) {
             return WordType::<32>::range_to::<u32>(type_)
-                .wrapping_add(u32::MAX.wrapping_sub(WordType::<32>::range_from::<u32>(type_)))
+                .wrapping_add(u32::MAX - WordType::<32>::range_from::<u32>(type_))
                 .wrapping_add(2);
         }
         WordType::<32>::range_to::<u32>(type_).wrapping_sub(WordType::<32>::range_from::<u32>(type_)).wrapping_add(1)
@@ -16334,7 +16334,7 @@ impl WordTyperTest_WidenExponential_Test_TestBody_Lambda_195<WordType<64>> {
         }
         if WordType::<64>::turboshaft_is_wrapping_const_7711f(type_) {
             return WordType::<64>::range_to::<usize>(type_)
-                .wrapping_add(usize::MAX.wrapping_sub(WordType::<64>::range_from::<usize>(type_)))
+                .wrapping_add(usize::MAX - WordType::<64>::range_from::<usize>(type_))
                 .wrapping_add(2);
         }
         WordType::<64>::range_to::<usize>(type_)
@@ -19622,7 +19622,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
             let mut raw_elements = vector_f32::new();
             let _raw_elements_3 = rt::guard(&raw mut raw_elements);
             for i in 0..turboshaft_kMaxSetSize_a5b73 + 5 {
-                vector_f32::__Cr_push_back_T_780bf(&raw mut raw_elements, i.wrapping_mul(10) as f32);
+                vector_f32::__Cr_push_back_T_780bf(&raw mut raw_elements, (i * 10) as f32);
             }
             let result: FloatType<32> = {
                 rt::temp!(t_40, vector_f32);
@@ -20276,7 +20276,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
             let mut raw_elements = vector_f64::new();
             let _raw_elements_3 = rt::guard(&raw mut raw_elements);
             for i in 0..turboshaft_kMaxSetSize_a5b73 + 5 {
-                vector_f64::__Cr_push_back_T_780bf(&raw mut raw_elements, i.wrapping_mul(10) as f64);
+                vector_f64::__Cr_push_back_T_780bf(&raw mut raw_elements, (i * 10) as f64);
             }
             let result: FloatType<64> = {
                 rt::temp!(t_40, vector_f64);

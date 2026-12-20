@@ -858,7 +858,7 @@ impl VariableDeclarationParsingScope<ParserTypes_Parser, Parser> {
             );
         }
         if !(*this).names_.is_null() {
-            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(
                 (*this).names_,
                 name,
                 ParserBase_Parser::zone(ExpressionScope::<ParserTypes_Parser, Parser>::parser(
@@ -969,7 +969,7 @@ impl VariableDeclarationParsingScope<ParserTypes_PreParser> {
             );
         }
         if !(*this).names_.is_null() {
-            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(
                 (*this).names_,
                 name,
                 ParserBase_PreParser::zone(<ExpressionScope<ParserTypes_PreParser>>::parser(
@@ -1294,7 +1294,7 @@ impl ExpressionParsingScope<ParserTypes_Parser, Parser> {
                 (*ScopedList_pair_VariableProxy_ptr_i32::internal_at_i32_c8f19(&raw mut (*this).variable_list_, i))
                     .first,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1422,7 +1422,7 @@ impl ExpressionParsingScope<ParserTypes_PreParser> {
                 (*ScopedList_pair_VariableProxy_ptr_i32::internal_at_i32_c8f19(&raw mut (*this).variable_list_, i))
                     .first,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1496,7 +1496,7 @@ impl<Types: Copy, T: Copy> ExpressionParsingScope<Types, T> {
                     (*ScopedList_pair_VariableProxy_ptr_i32::internal_at_i32_c8f19(&raw mut (*this).variable_list_, i))
                         .first,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         ScopedList_pair_VariableProxy_ptr_i32::internal_Rewind_i32_612ed(

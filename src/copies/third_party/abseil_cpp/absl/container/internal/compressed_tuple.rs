@@ -31,8 +31,9 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/compressed_tuple.h
 
-use crate::lib::__memory::allocator::allocator_pair_const_u32_SmallVector_u8_8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__utility::in_place::{in_place, in_place_t};
+use crate::lib::__utility::pair::pair_const_u32_SmallVector_u8_8;
 use crate::third_party::abseil_cpp::absl::container::internal::btree::{
     btree_node_c0b6, key_compare_adapter_less_u32_u32_checked_compare,
 };
@@ -45,7 +46,7 @@ impl CompressedTupleImpl_8018 {
     pub unsafe fn new_c34d(
         p1: in_place_t,
         args: key_compare_adapter_less_u32_u32_checked_compare,
-        args_3: allocator_pair_const_u32_SmallVector_u8_8,
+        args_3: allocator<pair_const_u32_SmallVector_u8_8>,
         args_4: *mut btree_node_c0b6,
     ) -> Self {
         let mut this = Self { base: rt::room!(Storage_a4fe), _of: std::marker::PhantomData };
@@ -82,14 +83,14 @@ impl CompressedTuple_checked_compare_acec {
     #[inline]
     pub unsafe fn new_03f2(
         first: key_compare_adapter_less_u32_u32_checked_compare,
-        base: allocator_pair_const_u32_SmallVector_u8_8,
+        base: allocator<pair_const_u32_SmallVector_u8_8>,
         base_3: *mut btree_node_c0b6,
     ) -> Self {
         Self { base: CompressedTupleImpl_8018::new_c34d(in_place, first, base, base_3) }
     }
 
     #[inline]
-    pub unsafe fn get_1(this: *mut Self) -> *mut allocator_pair_const_u32_SmallVector_u8_8 {
+    pub unsafe fn get_1(this: *mut Self) -> *mut allocator<pair_const_u32_SmallVector_u8_8> {
         Storage_95a0::get(this as *mut Storage_95a0)
     }
 

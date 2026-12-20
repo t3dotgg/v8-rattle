@@ -905,8 +905,7 @@ impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDie
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<79>(
                     t_1.live(),
-                    c"When stressing incremental marking, a write barrier may keep the object alive.".as_ptr()
-                        as *const [i8; 79],
+                    rt::literal(b"When stressing incremental marking, a write barrier may keep the object alive.\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),

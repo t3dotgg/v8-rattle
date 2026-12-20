@@ -21,7 +21,7 @@ use crate::src::base::bit_field::{
 use crate::src::base::bits::{CountLeadingZeros32, CountTrailingZeros_usize_64};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::memory::{Memory, base_WriteUnalignedValue_usize_T_53_e5471};
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::safepoint_table_base::{
@@ -88,7 +88,7 @@ impl SafepointTable {
     pub unsafe fn ctor_usize(this: *mut Self, instruction_start: usize, safepoint_table_address: usize) {
         (*this).instruction_start_ = instruction_start;
         (*this).safepoint_table_address_ = safepoint_table_address as *const u8;
-        (*this).stack_slots_ = *Memory::<u32>(safepoint_table_address.wrapping_add(Self::kStackSlotsOffset as usize));
+        (*this).stack_slots_ = *Memory::<u32>(safepoint_table_address + Self::kStackSlotsOffset as usize);
         (*this).byte_length_ =
             BitField_u32_0_30::base_decode_u32_f0a0f::<{ BitField_u32_0_30::base_kMask_7d606 }, { base_kShift_185f4 }>(
                 *Memory::<u32>(safepoint_table_address.wrapping_add(Self::kConfigOffset as usize)),
@@ -198,7 +198,7 @@ pub unsafe fn EncodeSafepointEntry(
     }
     // Compact encoding.
     if skipped_bits >= kMinSkipBits as u32 {
-        let encoded_skipped_bits = skipped_bits.wrapping_sub(kMinSkipBits as u32);
+        let encoded_skipped_bits = skipped_bits - kMinSkipBits as u32;
         emit_uleb(assembler, (encoded_skipped_bits << 2) | 3);
     } else {
         skipped_bits = 0;
@@ -281,7 +281,7 @@ pub unsafe fn DecodeSafepointEntry_1(ptr: *mut *const u8, tagged_slots: *mut Uni
             (cursor as *mut usize).write_unaligned(current);
             cursor = cursor.offset(kSystemPointerSize as isize);
             *ptr = (*ptr).offset(kSystemPointerSize as isize);
-            num_bytes = num_bytes.wrapping_sub(kSystemPointerSize as u32);
+            num_bytes -= kSystemPointerSize as u32;
         }
         while num_bytes > 0 {
             let v_1 = *ptr;
@@ -291,17 +291,17 @@ pub unsafe fn DecodeSafepointEntry_1(ptr: *mut *const u8, tagged_slots: *mut Uni
                 cursor = v_2.add(1);
                 v_2
             } ^= *v_1;
-            num_bytes = num_bytes.wrapping_sub(1);
+            num_bytes -= 1;
         }
         return;
     }
     // Compact encoding.
     let mut skip_bits: u32 = 0;
     if (first_byte & 3) == 3 {
-        skip_bits = (read_uleb(ptr) >> 2).wrapping_add(kMinSkipBits as u32);
+        skip_bits = (read_uleb(ptr) >> 2) + kMinSkipBits as u32;
         if skip_bits >= kBitsPerByte as u32 {
             cursor = cursor.offset((skip_bits / kBitsPerByte as u32) as isize);
-            skip_bits = skip_bits % kBitsPerByte as u32;
+            skip_bits %= kBitsPerByte as u32;
         }
     }
     // The first byte is special: it has the tag, so only 5 bits of payload.
@@ -318,8 +318,8 @@ pub unsafe fn DecodeSafepointEntry_1(ptr: *mut *const u8, tagged_slots: *mut Uni
                 cursor = v_4.add(1);
                 v_4
             } ^= patch as u8;
-            patch = patch.wrapping_shr(kBitsPerByte as u32);
-            bits_in_patch = bits_in_patch.wrapping_sub(kBitsPerByte);
+            patch >>= kBitsPerByte;
+            bits_in_patch -= kBitsPerByte;
         }
         // If there are no more bytes to decode, apply any remaining patch bits
         // and terminate the loop...
@@ -626,8 +626,8 @@ impl SafepointTable {
                     let mut bit: i32 = 0;
                     while bit < kBitsPerByte && i < (*this).stack_slots_ {
                         ostream::op_shl_i32(os, (bits as i32).wrapping_shr(bit as u32) & 1);
-                        bit = bit.wrapping_add(1);
-                        i = i.wrapping_add(1);
+                        bit += 1;
+                        i += 1;
                     }
                 }
                 // The tagged slots bitfield ends at the min stack slot (rounded up to the
@@ -635,7 +635,7 @@ impl SafepointTable {
                 // before the fp, so print zeros for those.
                 while i < (*this).stack_slots_ {
                     ostream::op_shl_i32(os, 0);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             if SafepointEntry::tagged_register_indexes(&raw const (*this).entry_) != 0 {
@@ -645,7 +645,7 @@ impl SafepointTable {
                 let mut j = bits.wrapping_sub(1);
                 while j >= 0 {
                     ostream::op_shl_u32(os, register_bits.wrapping_shr(j as u32) & 1);
-                    j = j.wrapping_sub(1);
+                    j -= 1;
                 }
             }
             if (*this).entry_.base.has_deoptimization_index() {
@@ -857,24 +857,24 @@ pub unsafe fn CompareAndCreateXorPatch(
     let kDataBitShift = BitVector::kDataBitShift;
     let a_length = BitVector::UsedLength(a);
     let b_length = BitVector::UsedLength(b);
-    let a_word_length = a_length.wrapping_add(kDataBits).wrapping_sub(1).wrapping_shr(kDataBitShift as u32);
-    let b_word_length = b_length.wrapping_add(kDataBits).wrapping_sub(1).wrapping_shr(kDataBitShift as u32);
+    let a_word_length = a_length.wrapping_add(kDataBits).wrapping_sub(1) >> kDataBitShift;
+    let b_word_length = b_length.wrapping_add(kDataBits).wrapping_sub(1) >> kDataBitShift;
     let max_common_bits = a_length.min(b_length);
-    let max_common_words = max_common_bits.wrapping_add(kDataBits).wrapping_sub(1).wrapping_shr(kDataBitShift as u32);
+    let max_common_words = max_common_bits.wrapping_add(kDataBits).wrapping_sub(1) >> kDataBitShift;
     let mut different_word: i32 = 0;
     while different_word < max_common_words
         && *(*a).data_begin_.offset(different_word as isize) == *(*b).data_begin_.offset(different_word as isize)
     {
-        different_word = different_word.wrapping_add(1);
+        different_word += 1;
     }
     // We may have found a difference already. Otherwise, if we reached the
     // end of one of the vectors, see if the other has any non-zero bits.
     if different_word == max_common_words {
         while different_word < b_word_length && *(*b).data_begin_.offset(different_word as isize) == 0 {
-            different_word = different_word.wrapping_add(1);
+            different_word += 1;
         }
         while different_word < a_word_length && *(*a).data_begin_.offset(different_word as isize) == 0 {
-            different_word = different_word.wrapping_add(1);
+            different_word += 1;
         }
     }
     // If the overlapping part was identical and only zeros followed in the
@@ -898,7 +898,7 @@ pub unsafe fn CompareAndCreateXorPatch(
         a_length.max(b_length)
     } else {
         let highest_bit = a_length.wrapping_sub(1);
-        let mut result_end_word = highest_bit.wrapping_shr(kDataBitShift as u32);
+        let mut result_end_word = highest_bit >> kDataBitShift;
         while *(*a).data_begin_.offset(result_end_word as isize) == *(*b).data_begin_.offset(result_end_word as isize) {
             result_end_word = result_end_word.wrapping_sub(1);
         }
@@ -985,7 +985,7 @@ impl SafepointEntry {
             as *mut unique_ptr_u8_array;
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_189_36b79::<u8>(t_1.p(), Self::tagged_slots(src));
+            UniqueCopyOf_Vector_const_u8(t_1.p(), Self::tagged_slots(src));
             <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).tagged_slots_, t_1.live());
         }
     }
@@ -1063,11 +1063,11 @@ impl SafepointTable {
     pub const FIELD_LIST_StartOffset: SafepointTable_Enum = 0 - 1;
     pub const kStackSlotsOffset: SafepointTable_Enum = 0;
     pub const kStackSlotsOffsetEnd: SafepointTable_Enum =
-        (Self::kStackSlotsOffset as usize + size_of::<u32>() - 1) as i32;
+        Self::kStackSlotsOffset.wrapping_add(size_of::<u32>() as i32).wrapping_sub(1);
     pub const kConfigOffset: SafepointTable_Enum = Self::kStackSlotsOffsetEnd + 1;
-    pub const kConfigOffsetEnd: SafepointTable_Enum = (Self::kConfigOffset as usize + kUInt32Size as usize - 1) as i32;
+    pub const kConfigOffsetEnd: SafepointTable_Enum = Self::kConfigOffset.wrapping_add(kUInt32Size).wrapping_sub(1);
     pub const kHeaderSize: SafepointTable_Enum = Self::kConfigOffsetEnd + 1;
-    pub const kHeaderSizeEnd: SafepointTable_Enum = (Self::kHeaderSize as usize + 0 - 1) as i32;
+    pub const kHeaderSizeEnd: SafepointTable_Enum = Self::kHeaderSize.wrapping_add(0).wrapping_sub(1);
 
     #[inline]
     pub unsafe fn has_more(this: *const Self) -> bool { (*this).ptr_ < (*this).end_ }

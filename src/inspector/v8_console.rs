@@ -204,7 +204,7 @@ impl ConsoleHelper {
         let mut i: i32 = 0;
         while i < ConsoleCallArguments::Length((*this).m_info) {
             LocalVector::<Value>::push_back(&raw mut arguments, ConsoleCallArguments::op_index((*this).m_info, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::reportCall_span_const_Local_Value(
             this,
@@ -221,7 +221,7 @@ impl ConsoleHelper {
         let mut i: i32 = 0;
         while i < ConsoleCallArguments::Length((*this).m_info) {
             LocalVector::<Value>::push_back(&raw mut arguments, ConsoleCallArguments::op_index((*this).m_info, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if ConsoleCallArguments::Length((*this).m_info) == 0 {
             LocalVector::<Value>::push_back(
@@ -247,7 +247,7 @@ impl ConsoleHelper {
         let mut i: i32 = 1;
         while i < ConsoleCallArguments::Length((*this).m_info) {
             LocalVector::<Value>::push_back(&raw mut arguments, ConsoleCallArguments::op_index((*this).m_info, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::reportCall_span_const_Local_Value(
             this,
@@ -681,7 +681,7 @@ impl V8Console {
         let mut i: i32 = 1;
         while i < ConsoleCallArguments::Length(info) {
             LocalVector::<Value>::push_back(&raw mut arguments, ConsoleCallArguments::op_index(info, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if ConsoleCallArguments::Length(info) < 2 {
             {
@@ -1010,7 +1010,7 @@ impl V8Console {
         let mut i: i32 = 0;
         while i < ConsoleCallArguments::Length(info) {
             LocalVector::<Value>::push_back(&raw mut args, ConsoleCallArguments::op_index(info, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let this_1 = V8InspectorImpl::client((*this).m_inspector);
         ((**(this_1 as *const *const V8InspectorClient_vtable)).consoleTimeStampWithArgs)(
@@ -1074,7 +1074,7 @@ impl V8Console {
         {
             Isolate::ThrowError_i8_array_ref::<43, 43>(
                 isolate,
-                c"First argument must be a non-empty string.".as_ptr() as *const [i8; 43],
+                rt::literal(b"First argument must be a non-empty string.\0"),
             );
             return;
         }
@@ -1196,10 +1196,7 @@ impl TaskInfo {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, 0)))
         {
-            Isolate::ThrowError_i8_array_ref::<35, 35>(
-                isolate,
-                c"First argument must be a function.".as_ptr() as *const [i8; 35],
-            );
+            Isolate::ThrowError_i8_array_ref::<35, 35>(isolate, rt::literal(b"First argument must be a function.\0"));
             return;
         }
         let function = FunctionCallbackInfo::<Value>::op_index::<
@@ -1212,10 +1209,7 @@ impl TaskInfo {
         >(info);
         let taskInfo = Object::Unwrap::<Self, 28417>(isolate, &raw const task);
         if taskInfo.is_null() {
-            Isolate::ThrowError_i8_array_ref::<36, 36>(
-                isolate,
-                c"'run' called with illegal receiver.".as_ptr() as *const [i8; 36],
-            );
+            Isolate::ThrowError_i8_array_ref::<36, 36>(isolate, rt::literal(b"'run' called with illegal receiver.\0"));
             return;
         }
         let console = BasicMember_V8Console_93c9::internal_Get_const_8bca7(&raw const (*taskInfo).m_console);
@@ -1347,7 +1341,7 @@ impl V8Console {
             if createDataProperty(context, values, i as i32, value).v8_IsNothing_const_179c1() {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ReturnValue::<Value>::Set_T::<Array>(
             &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
@@ -2220,7 +2214,7 @@ impl V8Console_CommandLineAPIScope {
                 );
                 break 'outer;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2232,7 +2226,7 @@ impl V8Console_CommandLineAPIScope {
 /// "get"-ting these functions from the global proxy is considered a side-effect.
 /// Otherwise, malicious sites could stash references to these functions through
 /// previews / ValueMirror and use them across origin isolation.
-pub static UnsafeCommandLineAPIFns_object: rt::Global<LeakyObject<set_string_view, 24>> = rt::Global::zeroed();
+pub static UnsafeCommandLineAPIFns_object: rt::Global<LeakyObject<set_string_view>> = rt::Global::zeroed();
 
 pub static UnsafeCommandLineAPIFns_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -2241,7 +2235,7 @@ pub unsafe fn UnsafeCommandLineAPIFns() -> *mut set_string_view {
     // Otherwise, malicious sites could stash references to these functions through
     // previews / ValueMirror and use them across origin isolation.
     if UnsafeCommandLineAPIFns_object_guard.begin() {
-        LeakyObject::<set_string_view, 24>::ctor_initializer_list_string_view(
+        LeakyObject::<set_string_view>::ctor_initializer_list_string_view(
             UnsafeCommandLineAPIFns_object.p(),
             initializer_list_string_view {
                 __begin_: &[
@@ -2287,7 +2281,7 @@ pub unsafe fn UnsafeCommandLineAPIFns() -> *mut set_string_view {
         );
         UnsafeCommandLineAPIFns_object_guard.end();
     }
-    LeakyObject::<set_string_view, 24>::base_get_79fc9(UnsafeCommandLineAPIFns_object.p())
+    LeakyObject::<set_string_view>::base_get_79fc9(UnsafeCommandLineAPIFns_object.p())
 }
 
 pub unsafe fn IsUnsafeCommandLineAPIFn(
@@ -2324,7 +2318,7 @@ pub unsafe fn IsUnsafeCommandLineAPIFn(
             context,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<6, 6>(
                 isolate,
-                c"value".as_ptr() as *const [i8; 6],
+                rt::literal(b"value\0"),
                 new_string_type::kNormal,
             )),
         ),
@@ -2433,7 +2427,7 @@ impl V8Console_CommandLineAPIScope {
                     Local::<Primitive>::new_T_373::<Name>(name.v8_As_const_432_fa655::<Name>()),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2473,7 +2467,7 @@ impl V8Console_CommandLineAPIScope {
                         &raw mut descriptor,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         BasicPersistent::<V8Console_CommandLineAPIScope_Data, StrongPersistentPolicy>::internal_dtor_5e6fd(

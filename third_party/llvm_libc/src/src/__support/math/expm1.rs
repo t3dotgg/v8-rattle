@@ -106,7 +106,7 @@ pub static poly_approx_dd_COEFFS: rt::Const<[NumberPair_f64; 7]> = rt::Const::ne
 ]);
 
 #[inline]
-pub unsafe fn poly_approx_f128(dx: *const DyadicFloat<128>) -> DyadicFloat<128> {
+pub unsafe fn poly_approx_f128(dx: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
     let p = polyeval_DyadicFloat_128_a87a(
         dx,
         &raw const (*poly_approx_f128_COEFFS_128.p())[0],
@@ -120,7 +120,7 @@ pub unsafe fn poly_approx_f128(dx: *const DyadicFloat<128>) -> DyadicFloat<128> 
     p
 }
 
-pub static poly_approx_f128_COEFFS_128: rt::Const<[DyadicFloat<128>; 7]> = rt::Const::new([
+pub static poly_approx_f128_COEFFS_128: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,
@@ -159,7 +159,7 @@ pub static poly_approx_f128_COEFFS_128: rt::Const<[DyadicFloat<128>; 7]> = rt::C
 ]);
 
 #[inline]
-pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<128> {
+pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<128, 2> {
     // Recalculate dx:
 
     let t1 = multiply_add(kd, MLOG_2_EXP2_M12_HI, x); // exact
@@ -167,19 +167,19 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<1
     let t3 = kd * MLOG_2_EXP2_M12_LO; // Error < 2^-133
     let dx = quick_add_128(
         {
-            rt::local!(v_1, DyadicFloat<128>);
-            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, t1);
+            rt::local!(v_1, DyadicFloat<128, 2>);
+            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, t1);
             *v_1
         },
         quick_add_128(
             {
-                rt::local!(v_2, DyadicFloat<128>);
-                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, t2);
+                rt::local!(v_2, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, t2);
                 *v_2
             },
             {
-                rt::local!(v_3, DyadicFloat<128>);
-                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_3, t3);
+                rt::local!(v_3, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_3, t3);
                 *v_3
             },
         ),
@@ -187,8 +187,8 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<1
     // TODO: Skip recalculating exp_mid1 and exp_mid2.
     let exp_mid1 = quick_add_128(
         {
-            rt::local!(v_4, DyadicFloat<128>);
-            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(
+            rt::local!(v_4, DyadicFloat<128, 2>);
+            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
                 v_4,
                 (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).hi,
             );
@@ -196,16 +196,16 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<1
         },
         quick_add_128(
             {
-                rt::local!(v_5, DyadicFloat<128>);
-                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(
+                rt::local!(v_5, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
                     v_5,
                     (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).mid,
                 );
                 *v_5
             },
             {
-                rt::local!(v_6, DyadicFloat<128>);
-                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(
+                rt::local!(v_6, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
                     v_6,
                     (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).lo,
                 );
@@ -215,8 +215,8 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<1
     );
     let exp_mid2 = quick_add_128(
         {
-            rt::local!(v_7, DyadicFloat<128>);
-            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(
+            rt::local!(v_7, DyadicFloat<128, 2>);
+            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
                 v_7,
                 (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).hi,
             );
@@ -224,16 +224,16 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<1
         },
         quick_add_128(
             {
-                rt::local!(v_8, DyadicFloat<128>);
-                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(
+                rt::local!(v_8, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
                     v_8,
                     (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).mid,
                 );
                 *v_8
             },
             {
-                rt::local!(v_9, DyadicFloat<128>);
-                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(
+                rt::local!(v_9, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
                     v_9,
                     (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).lo,
                 );
@@ -243,10 +243,10 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<1
     );
     let exp_mid = quick_mul_128(&raw const exp_mid1, &raw const exp_mid2);
     let hi: i32 = rt::f64_to_i32(kd) >> 12;
-    rt::local!(minus_one, DyadicFloat<128>);
+    rt::local!(minus_one, DyadicFloat<128, 2>);
     {
         rt::local!(t_10, BigInt<128, 2>);
-        <DyadicFloat<128>>::ctor_Sign_i32_BigInt_128_0_ref(minus_one, Sign::NEG, (-127i32).wrapping_sub(hi), *{
+        DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(minus_one, Sign::NEG, -127 - hi, *{
             BigInt::<128, 2>::ctor_u128_void(t_10, lit_u128(c"0x80000000'00000000'00000000'00000000".as_ptr()));
             t_10
         });
@@ -444,7 +444,7 @@ pub unsafe fn expm1(x: f64) -> f64 {
     // -2^(-hi)
     let one_scaled = FPBits_f64::get_val(&FPRepImpl_2_FPBits_f64::create_value(
         Sign::NEG,
-        FPStorage::<2, usize>::internal_EXP_BIAS_a0991.wrapping_sub(hi) as usize,
+        (FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - hi) as usize,
         0,
     ));
     // 2^(mid1 + mid2) - 2^(-hi)
@@ -486,7 +486,7 @@ pub unsafe fn expm1(x: f64) -> f64 {
     let lo = multiply_add(p, mid_lo, hi_part.lo);
     // TODO: The following line leaks encoding abstraction. Use FPBits methods
     // instead.
-    let err: usize = if x_is_neg { (hi.wrapping_neg() as usize) << 52 } else { 0 };
+    let err: usize = if x_is_neg { (-hi as usize) << 52 } else { 0 };
     let err_d = bit_cast::<usize, f64>(&ERR_D.wrapping_add(err));
     let upper = hi_part.hi + (lo + err_d);
     let lower = hi_part.hi + (lo - err_d);
@@ -509,5 +509,5 @@ pub unsafe fn expm1(x: f64) -> f64 {
     }
     // Use 128-bit precision
     let r_f128 = expm1_f128(x, kd, idx1 as i32, idx2 as i32);
-    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r_f128)
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r_f128)
 }

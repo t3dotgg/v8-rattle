@@ -275,7 +275,7 @@ pub unsafe fn uint64_div_wrapper(data: usize) -> i32 {
     if divisor == 0 {
         return 0;
     }
-    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::div(dividend, divisor));
+    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, dividend / divisor);
     1
 }
 
@@ -285,24 +285,24 @@ pub unsafe fn uint64_mod_wrapper(data: usize) -> i32 {
     if divisor == 0 {
         return 0;
     }
-    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::rem(dividend, divisor));
+    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, dividend % divisor);
     1
 }
 
 pub unsafe fn word32_rol_wrapper(input: u32, shift: u32) -> u32 {
-    input.wrapping_shl(shift & 31) | input.wrapping_shr(32u32.wrapping_sub(shift) & 31)
+    (input << (shift & 31)) | input.wrapping_shr(32u32.wrapping_sub(shift) & 31)
 }
 
 pub unsafe fn word32_ror_wrapper(input: u32, shift: u32) -> u32 {
-    input.wrapping_shr(shift & 31) | input.wrapping_shl(32u32.wrapping_sub(shift) & 31)
+    (input >> (shift & 31)) | input.wrapping_shl(32u32.wrapping_sub(shift) & 31)
 }
 
 pub unsafe fn word64_rol_wrapper(input: usize, shift: u32) -> usize {
-    input.wrapping_shl(shift & 63) | input.wrapping_shr(64u32.wrapping_sub(shift) & 63)
+    (input << (shift & 63)) | input.wrapping_shr(64u32.wrapping_sub(shift) & 63)
 }
 
 pub unsafe fn word64_ror_wrapper(input: usize, shift: u32) -> usize {
-    input.wrapping_shr(shift & 63) | input.wrapping_shl(64u32.wrapping_sub(shift) & 63)
+    (input >> (shift & 63)) | input.wrapping_shl(64u32.wrapping_sub(shift) & 63)
 }
 
 pub unsafe fn wasm_int128_add_wrapper(data: usize) {
@@ -348,122 +348,82 @@ pub unsafe fn float64_pow_wrapper(data: usize) {
 pub unsafe fn simd_float_round_wrapper_f64_ceil(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data.wrapping_add(i as usize * size_of::<f64>()));
         let value: f64 = rt::math::ceil(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data.wrapping_add(i as usize * size_of::<f64>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f64_floor(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data.wrapping_add(i as usize * size_of::<f64>()));
         let value: f64 = rt::math::floor(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data.wrapping_add(i as usize * size_of::<f64>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f64_nearbyint(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data.wrapping_add(i as usize * size_of::<f64>()));
         let value: f64 = rt::math::nearbyint(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data.wrapping_add(i as usize * size_of::<f64>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f64_trunc(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data.wrapping_add(i as usize * size_of::<f64>()));
         let value: f64 = rt::math::trunc(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data.wrapping_add(i as usize * size_of::<f64>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_ceilf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data.wrapping_add(i as usize * size_of::<f32>()));
         let value: f32 = rt::math::ceilf(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data.wrapping_add(i as usize * size_of::<f32>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_floorf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data.wrapping_add(i as usize * size_of::<f32>()));
         let value: f32 = rt::math::floorf(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data.wrapping_add(i as usize * size_of::<f32>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_nearbyintf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data.wrapping_add(i as usize * size_of::<f32>()));
         let value: f32 = rt::math::nearbyintf(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data.wrapping_add(i as usize * size_of::<f32>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_truncf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data.wrapping_add(i as usize * size_of::<f32>()));
         let value: f32 = rt::math::truncf(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data.wrapping_add(i as usize * size_of::<f32>()), value);
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_Float16_f16_abs(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_abs(input);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -472,10 +432,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_abs(data: usize) {
 pub unsafe fn simd_float_round_wrapper_Float16_f16_ceil(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_ceil(input);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -484,10 +444,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_ceil(data: usize) {
 pub unsafe fn simd_float_round_wrapper_Float16_f16_floor(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_floor(input);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -496,10 +456,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_floor(data: usize) {
 pub unsafe fn simd_float_round_wrapper_Float16_f16_nearest_int(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_nearest_int(input);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -508,10 +468,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_nearest_int(data: usize) {
 pub unsafe fn simd_float_round_wrapper_Float16_f16_neg(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_neg(input);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -520,10 +480,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_neg(data: usize) {
 pub unsafe fn simd_float_round_wrapper_Float16_f16_sqrt(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_sqrt(input);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -532,10 +492,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_sqrt(data: usize) {
 pub unsafe fn simd_float_round_wrapper_Float16_f16_trunc(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_trunc(input);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -588,73 +548,56 @@ pub unsafe fn f16x8_nearest_int_wrapper(data: usize) { simd_float_round_wrapper_
 pub unsafe fn simd_float16_bin_wrapper_i16_f16_eq(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_eq(lhs, rhs);
-        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(data.wrapping_add(i as usize * size_of::<i16>()), value);
     }
 }
 
 pub unsafe fn simd_float16_bin_wrapper_i16_f16_le(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_le(lhs, rhs);
-        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(data.wrapping_add(i as usize * size_of::<i16>()), value);
     }
 }
 
 pub unsafe fn simd_float16_bin_wrapper_i16_f16_lt(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_lt(lhs, rhs);
-        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(data.wrapping_add(i as usize * size_of::<i16>()), value);
     }
 }
 
 pub unsafe fn simd_float16_bin_wrapper_i16_f16_ne(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_ne(lhs, rhs);
-        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(data.wrapping_add(i as usize * size_of::<i16>()), value);
     }
 }
 
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_add(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_add(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -663,13 +606,12 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_add(data: usize) {
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_div(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_div(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -678,13 +620,12 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_div(data: usize) {
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_max(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_max(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -693,13 +634,12 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_max(data: usize) {
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_min(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_min(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -708,13 +648,12 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_min(data: usize) {
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_mul(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_mul(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -723,13 +662,12 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_mul(data: usize) {
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_pmax(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_pmax(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -738,13 +676,12 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_pmax(data: usize) {
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_pmin(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_pmin(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -753,13 +690,12 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_pmin(data: usize) {
 pub unsafe fn simd_float16_bin_wrapper_Float16_f16_sub(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let lhs = Float16::Read(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
-        let rhs = Float16::Read(
-            data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let lhs = Float16::Read(data.wrapping_add(i as usize * size_of::<Float16>()));
+        let rhs =
+            Float16::Read(data.wrapping_add(kSimd128Size as usize).wrapping_add(i as usize * size_of::<Float16>()));
         let value = f16_sub(lhs, rhs);
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             value,
         );
     }
@@ -834,52 +770,36 @@ pub unsafe fn f16x8_pmax_wrapper(data: usize) { simd_float16_bin_wrapper_Float16
 pub unsafe fn simd_float_un_wrapper_i16_Float16_ConvertToF16S(data: usize) {
     let n = (kSimd128Size as usize / size_of::<i16>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<i16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<i16>(data.wrapping_add(i as usize * size_of::<i16>()));
         let value = ConvertToF16S(input);
-        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(data.wrapping_add(i as usize * size_of::<i16>()), value);
     }
 }
 
 pub unsafe fn simd_float_un_wrapper_u16_Float16_ConvertToF16U(data: usize) {
     let n = (kSimd128Size as usize / size_of::<u16>()) as i32;
     for i in 0..n {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<u16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<u16>(data.wrapping_add(i as usize * size_of::<u16>()));
         let value = ConvertToF16U(input);
-        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(data.wrapping_add(i as usize * size_of::<u16>()), value);
     }
 }
 
 pub unsafe fn simd_float_un_wrapper_Float16_i16_ConvertToIntS(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = ConvertToIntS(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(data.wrapping_add(i as usize * size_of::<Float16>()), value);
     }
 }
 
 pub unsafe fn simd_float_un_wrapper_Float16_u16_ConvertToIntU(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
+        let input = ReadUnalignedValue_Float16(data.wrapping_add(i as usize * size_of::<Float16>()));
         let value = ConvertToIntU(input);
-        base_WriteUnalignedValue_usize_T_53_e5471::<u16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-            value,
-        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<u16>(data.wrapping_add(i as usize * size_of::<Float16>()), value);
     }
 }
 
@@ -938,17 +858,12 @@ pub unsafe fn f32x4_promote_low_f16x8_wrapper(data: usize) {
 
 pub unsafe fn f16x8_demote_f32x4_zero_wrapper(data: usize) {
     for i in 0..4i32 {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
-        );
-        Float16::Write(
-            &mut Float16::FromFloat32(input),
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data.wrapping_add(i as usize * size_of::<f32>()));
+        Float16::Write(&mut Float16::FromFloat32(input), data.wrapping_add(i as usize * size_of::<Float16>()));
     }
     for i in 4..8i32 {
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             Float16::FromFloat32(0.0),
         );
     }
@@ -956,17 +871,15 @@ pub unsafe fn f16x8_demote_f32x4_zero_wrapper(data: usize) {
 
 pub unsafe fn f16x8_demote_f64x2_zero_wrapper(data: usize) {
     for i in 0..2i32 {
-        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
-        );
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data.wrapping_add(i as usize * size_of::<f64>()));
         base_WriteUnalignedValue_usize_T_53_e5471::<u16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())),
+            data.wrapping_add(i as usize * size_of::<u16>()),
             DoubleToFloat16(input),
         );
     }
     for i in 2..8i32 {
         base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
-            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            data.wrapping_add(i as usize * size_of::<Float16>()),
             Float16::FromFloat32(0.0),
         );
     }
@@ -975,7 +888,7 @@ pub unsafe fn f16x8_demote_f64x2_zero_wrapper(data: usize) {
 pub unsafe fn simd_float16_fma_wrapper_Qfma(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let offset = data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>()));
+        let offset = data.wrapping_add(i as usize * size_of::<Float16>());
         let a = Float16::Read(offset);
         let b = Float16::Read(offset.wrapping_add(kSimd128Size as usize));
         let c = Float16::Read(offset.wrapping_add((2 * kSimd128Size) as usize));
@@ -987,7 +900,7 @@ pub unsafe fn simd_float16_fma_wrapper_Qfma(data: usize) {
 pub unsafe fn simd_float16_fma_wrapper_Qfms(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let offset = data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>()));
+        let offset = data.wrapping_add(i as usize * size_of::<Float16>());
         let a = Float16::Read(offset);
         let b = Float16::Read(offset.wrapping_add(kSimd128Size as usize));
         let c = Float16::Read(offset.wrapping_add((2 * kSimd128Size) as usize));
@@ -1468,7 +1381,7 @@ pub unsafe fn find_wasmfx_handler_stack(
         *target_pc =
             StackFrame::ReadPC((*target_fp).wrapping_add(CommonFrameConstants::kCallerPCOffset as usize) as *mut usize);
         *target_sp = (*target_fp).wrapping_add(CommonFrameConstants::kCallerSPOffset as usize);
-        *target_fp = *Memory::<usize>((*target_fp).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize));
+        *target_fp = *Memory::<usize>(*target_fp + CommonFrameConstants::kCallerFPOffset as usize);
         type_ = StackFrame::MarkerToType(*Memory::<isize>(
             (*target_fp).wrapping_add(CommonFrameConstants::kContextOrFrameTypeOffset as usize),
         ));
@@ -1792,7 +1705,7 @@ pub unsafe fn grow_stack(
             let old_pc_address = current_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
             let new_parent_pc_address = relocated_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
             let caller_pc = *(old_pc_address as *mut usize);
-            let caller_fp = *(current_fp.wrapping_add(CommonFrameConstants::kCallerFPOffset as usize) as *mut usize);
+            let caller_fp = *((current_fp + CommonFrameConstants::kCallerFPOffset as usize) as *mut usize);
             let signed_caller_pc = PointerAuthentication::MoveSignedPC(
                 isolate,
                 caller_pc,
@@ -1801,7 +1714,7 @@ pub unsafe fn grow_stack(
             );
             base_WriteUnalignedValue_usize_T_53_e5471::<usize>(new_parent_pc_address, signed_caller_pc);
             base_WriteUnalignedValue_usize_T_53_e5471::<usize>(
-                relocated_fp.wrapping_add(CommonFrameConstants::kCallerFPOffset as usize),
+                relocated_fp + CommonFrameConstants::kCallerFPOffset as usize,
                 caller_fp,
             );
         }

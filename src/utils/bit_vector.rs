@@ -106,7 +106,7 @@ impl BitVector_Iterator_ {
     pub unsafe fn op_inc(this: *mut Self) {
         let bit_in_word = (*this).base.current_index_ & (BitVector::kDataBits - 1);
         if bit_in_word < BitVector::kDataBits - 1 {
-            let remaining_bits = (*(*this).base.ptr_).wrapping_shr(bit_in_word.wrapping_add(1) as u32);
+            let remaining_bits = *(*this).base.ptr_ >> (bit_in_word + 1);
             if remaining_bits != 0 {
                 let next_bit_in_word = CountTrailingZeros_usize_64(remaining_bits) as i32;
                 (*this).base.current_index_ =
@@ -172,8 +172,7 @@ impl BitVector_ReverseIterator {
     pub unsafe fn op_inc(this: *mut Self) {
         let bit_in_word = (*this).base.current_index_ & (BitVector::kDataBits - 1);
         if bit_in_word > 0 {
-            let remaining_bits =
-                (*(*this).base.ptr_).wrapping_shl(BitVector::kDataBits.wrapping_sub(bit_in_word) as u32);
+            let remaining_bits = *(*this).base.ptr_ << (BitVector::kDataBits - bit_in_word);
             if remaining_bits != 0 {
                 let next_bit_in_word = CountLeadingZeros_usize_64(remaining_bits) as i32;
                 (*this).base.current_index_ =
@@ -249,9 +248,9 @@ impl BitVector {
         (*this).data_ = BitVector_DataStorage::new(0);
         (*this).data_begin_ = (*this).data_.inline_();
         (*this).data_end_ = (*this).data_.inline_().add(1);
-        let data_length = length.wrapping_add(Self::kDataBits).wrapping_sub(1).wrapping_shr(Self::kDataBitShift as u32);
+        let data_length = length.wrapping_add(Self::kDataBits).wrapping_sub(1) >> Self::kDataBitShift;
         if data_length > 1 {
-            (*this).data_.ptr_ = Zone::AllocateArray::<usize>(zone, data_length as usize);
+            (*this).data_.ptr_ = Zone::internal_AllocateArray_usize_115_76b27::<usize>(zone, data_length as usize);
             fill_n_usize_ptr_i32_i32((*this).data_.ptr_, data_length, &0);
             (*this).data_begin_ = (*this).data_.ptr_;
             (*this).data_end_ = (*this).data_begin_.offset(data_length as isize);
@@ -266,7 +265,7 @@ impl BitVector {
         (*this).data_end_ = (*this).data_.inline_().add(1);
         if !Self::is_inline(other) {
             let data_length = Self::data_length(other);
-            (*this).data_.ptr_ = Zone::AllocateArray::<usize>(zone, data_length as usize);
+            (*this).data_.ptr_ = Zone::internal_AllocateArray_usize_115_76b27::<usize>(zone, data_length as usize);
             (*this).data_begin_ = (*this).data_.ptr_;
             (*this).data_end_ = (*this).data_begin_.offset(data_length as isize);
             copy_n::<usize>((*other).data_begin_, data_length, (*this).data_begin_);
@@ -355,10 +354,9 @@ impl BitVector {
     #[inline]
     pub unsafe fn Resize(this: *mut Self, new_length: i32, zone: *mut Zone) {
         let old_data_length = Self::data_length(this);
-        let new_data_length =
-            new_length.wrapping_add(Self::kDataBits).wrapping_sub(1).wrapping_shr(Self::kDataBitShift as u32);
+        let new_data_length = new_length.wrapping_add(Self::kDataBits).wrapping_sub(1) >> Self::kDataBitShift;
         if new_data_length > old_data_length {
-            let new_data = Zone::AllocateArray::<usize>(zone, new_data_length as usize);
+            let new_data = Zone::internal_AllocateArray_usize_115_76b27::<usize>(zone, new_data_length as usize);
             // Copy over the data.
             copy_n::<usize>((*this).data_begin_, old_data_length, new_data);
             // Zero out the rest of the data.
@@ -430,7 +428,7 @@ impl BitVector {
         fill_n::<usize>((*this).data_begin_, bulk_size, &!0);
         if partial_size != 0 {
             *(*this).data_begin_.offset(bulk_size as isize) =
-                (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(partial_size) as u32);
+                (!0usize).wrapping_shr((Self::kDataBits - partial_size) as u32);
         }
     }
 
@@ -483,7 +481,7 @@ impl BitVector {
         let mut i: i32 = 0;
         while i < Self::data_length(other) {
             *(*this).data_begin_.offset(i as isize) |= *(*other).data_begin_.offset(i as isize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -497,7 +495,7 @@ impl BitVector {
             if *(*this).data_begin_.offset(i as isize) != old_data {
                 changed = true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         changed
     }
@@ -507,7 +505,7 @@ impl BitVector {
         let mut i: i32 = 0;
         while i < Self::data_length(this) {
             *(*this).data_begin_.offset(i as isize) &= *(*other).data_begin_.offset(i as isize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -521,7 +519,7 @@ impl BitVector {
             if *(*this).data_begin_.offset(i as isize) != old_data {
                 changed = true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         changed
     }
@@ -588,7 +586,7 @@ pub struct BitVector_DataStorage {
 impl BitVector_DataStorage {
     /// valid if <=1 machine word is needed
     #[inline(always)]
-    pub unsafe fn inline_(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn inline_(&self) -> *mut usize { &raw const self.ptr_ as *mut usize }
 }
 
 impl BitVector_DataStorage {
@@ -615,21 +613,20 @@ impl BitVector {
         let start_word = Self::word(index);
         let start_bit = index & (Self::kDataBits - 1);
         if start_bit.wrapping_add(count) <= Self::kDataBits {
-            let mask: usize =
-                (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(count) as u32).wrapping_shl(start_bit as u32);
+            let mask: usize = (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(count) as u32) << start_bit;
             BitVector_Add_Lambda_261::call(&raw const word_op, start_word, mask);
             return;
         }
-        let first_mask: usize = (!0usize).wrapping_shl(start_bit as u32);
+        let first_mask: usize = !0 << start_bit;
         BitVector_Add_Lambda_261::call(&raw const word_op, start_word, first_mask);
-        let mut remaining = count.wrapping_sub(Self::kDataBits.wrapping_sub(start_bit));
+        let mut remaining = count.wrapping_sub(Self::kDataBits - start_bit);
         let mut current_word = start_word.wrapping_add(1);
-        let full_words = remaining.wrapping_shr(Self::kDataBitShift as u32);
+        let full_words = remaining >> Self::kDataBitShift;
         BitVector_Add_Lambda_262::call(&raw const full_words_op, current_word, full_words);
         remaining &= Self::kDataBits - 1;
         if remaining > 0 {
             current_word = current_word.wrapping_add(full_words);
-            let last_mask: usize = (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(remaining) as u32);
+            let last_mask: usize = (!0usize).wrapping_shr((Self::kDataBits - remaining) as u32);
             BitVector_Add_Lambda_261::call(&raw const word_op, current_word, last_mask);
         }
     }
@@ -648,21 +645,20 @@ impl BitVector {
         let start_word = Self::word(index);
         let start_bit = index & (Self::kDataBits - 1);
         if start_bit.wrapping_add(count) <= Self::kDataBits {
-            let mask: usize =
-                (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(count) as u32).wrapping_shl(start_bit as u32);
+            let mask: usize = (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(count) as u32) << start_bit;
             BitVector_Remove_Lambda_284::call(&raw const word_op, start_word, mask);
             return;
         }
-        let first_mask: usize = (!0usize).wrapping_shl(start_bit as u32);
+        let first_mask: usize = !0 << start_bit;
         BitVector_Remove_Lambda_284::call(&raw const word_op, start_word, first_mask);
-        let mut remaining = count.wrapping_sub(Self::kDataBits.wrapping_sub(start_bit));
+        let mut remaining = count.wrapping_sub(Self::kDataBits - start_bit);
         let mut current_word = start_word.wrapping_add(1);
-        let full_words = remaining.wrapping_shr(Self::kDataBitShift as u32);
+        let full_words = remaining >> Self::kDataBitShift;
         BitVector_Remove_Lambda_285::call(&raw const full_words_op, current_word, full_words);
         remaining &= Self::kDataBits - 1;
         if remaining > 0 {
             current_word = current_word.wrapping_add(full_words);
-            let last_mask: usize = (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(remaining) as u32);
+            let last_mask: usize = (!0usize).wrapping_shr((Self::kDataBits - remaining) as u32);
             BitVector_Remove_Lambda_284::call(&raw const word_op, current_word, last_mask);
         }
     }
@@ -676,10 +672,10 @@ impl BitVector {
     pub unsafe fn data_length(this: *const Self) -> i32 { rt::ptr_diff((*this).data_end_, (*this).data_begin_) as i32 }
 
     #[inline(always)]
-    pub unsafe fn word(index: i32) -> i32 { index.wrapping_shr(Self::kDataBitShift as u32) }
+    pub unsafe fn word(index: i32) -> i32 { index >> Self::kDataBitShift }
 
     #[inline(always)]
-    pub unsafe fn bit(index: i32) -> usize { 1usize.wrapping_shl((index & (Self::kDataBits - 1)) as u32) }
+    pub unsafe fn bit(index: i32) -> usize { 1 << (index & (Self::kDataBits - 1)) }
 }
 
 #[repr(C)]

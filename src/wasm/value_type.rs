@@ -26,7 +26,7 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation, machine_semantic};
 use crate::src::codegen::signature::{Signature, SignatureBuilder, SignatureBuilder_FunctionSig_ValueType};
-use crate::src::common::globals::{kSystemPointerSize, kTaggedSize, kTaggedSizeLog2};
+use crate::src::common::globals::{kSystemPointerSize, kTaggedSize, kTaggedSizeLog2, kUInt32Size};
 use crate::src::wasm::signature_hashing::SignatureHasher;
 use crate::src::wasm::wasm_constants::{
     ValueTypeCode, kAnyRefCode, kArrayRefCode, kContRefCode, kEqRefCode, kExnRefCode, kExternRefCode, kF16Code,
@@ -38,6 +38,71 @@ use crate::src::wasm::wasm_constants::{
 use crate::src::wasm::wasm_features::WasmEnabledFeatures;
 use crate::src::zone::zone::Zone;
 use crate::third_party::libc__::src::src::string::to_string_u32;
+
+const _: () = assert!(generic_kind::kAny == (generic_kind::kAny & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kArray == (generic_kind::kArray & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kBottom == (generic_kind::kBottom & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kCont == (generic_kind::kCont & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kEq == (generic_kind::kEq & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kExn == (generic_kind::kExn & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kExtern == (generic_kind::kExtern & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kExternString == (generic_kind::kExternString & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kFunc == (generic_kind::kFunc & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kNoCont == (generic_kind::kNoCont & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kNoExn == (generic_kind::kNoExn & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kNoExtern == (generic_kind::kNoExtern & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kNoFunc == (generic_kind::kNoFunc & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kNoWaitqueue == (generic_kind::kNoWaitqueue & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kNone == (generic_kind::kNone & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kString == (generic_kind::kString & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kStringViewIter == (generic_kind::kStringViewIter & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kStringViewWtf16 == (generic_kind::kStringViewWtf16 & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kStringViewWtf8 == (generic_kind::kStringViewWtf8 & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kStruct == (generic_kind::kStruct & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kTop == (generic_kind::kTop & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kVoid == (generic_kind::kVoid & kGenericKindMask));
+
+const _: () = assert!(generic_kind::kWaitqueue == (generic_kind::kWaitqueue & kGenericKindMask));
+
+const _: () =
+    assert!(generic_kind::kI31 == (generic_kind::kI31 & (kGenericKindMask | BitField_bool_4_1::base_kMask_3af7d)));
+
+const _: () = assert!(numeric_kind::kF16 == (numeric_kind::kF16 & kNumericKindMask));
+
+const _: () = assert!(numeric_kind::kF32 == (numeric_kind::kF32 & kNumericKindMask));
+
+const _: () = assert!(numeric_kind::kF64 == (numeric_kind::kF64 & kNumericKindMask));
+
+const _: () = assert!(numeric_kind::kI16 == (numeric_kind::kI16 & kNumericKindMask));
+
+const _: () = assert!(numeric_kind::kI32 == (numeric_kind::kI32 & kNumericKindMask));
+
+const _: () = assert!(numeric_kind::kI64 == (numeric_kind::kI64 & kNumericKindMask));
+
+const _: () = assert!(numeric_kind::kI8 == (numeric_kind::kI8 & kNumericKindMask));
+
+const _: () = assert!(numeric_kind::kS128 == (numeric_kind::kS128 & kNumericKindMask));
 
 impl ValueTypeBase {
     pub unsafe fn value_type_code_numeric(this: *const Self) -> ValueTypeCode {
@@ -613,6 +678,11 @@ pub mod ref_type_kind {
     pub const kCont: u8 = 4;
     pub const kLastValue: u8 = kCont;
 }
+
+const _: () = assert!(
+    BitField_FastIterableState_0_2::base_kMask_17548
+        == (BitField_bool_0_1::base_kMask_7f9bd | BitField_bool_1_1::base_kMask_abb4b)
+);
 
 /// Useful for HeapTypes, whose "shared" bit is orthogonal to their kind.
 pub const kGenericKindMask: u32 = BitField_u32_9_21::base_kMask_acbe7
@@ -1290,7 +1360,7 @@ impl HeapType {
         Self::Generic(
             *__Cr_array_b7f31::<GenericKind, 27>::op_index_const(
                 HeapType_from_code_kLookupTable.p(),
-                (code as i32).wrapping_sub(kFirst as i32) as usize,
+                (code as i32 - kFirst as i32) as usize,
             ),
             is_shared,
         )
@@ -1782,6 +1852,9 @@ pub unsafe fn unpacked(kind: ValueKind) -> ValueKind {
     if is_packed(kind) { if kind == kF16 { kF32 } else { kI32 } } else { kind }
 }
 
+const _: () =
+    assert!(size_of::<ValueTypeBase>() <= kUInt32Size as usize, "ValueType is small and can be passed by value");
+
 /// Output operator, useful for DCHECKS and others.
 #[inline]
 pub unsafe fn op_shl_ValueType(oss: *mut ostream, type_: ValueType) -> *mut ostream {
@@ -2017,7 +2090,11 @@ impl CanonicalSig_Builder {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, return_count: usize, parameter_count: usize) -> Self {
         Self {
-            base: SignatureBuilder::<CanonicalSig, CanonicalValueType>::new_Zone(zone, return_count, parameter_count),
+            base: SignatureBuilder::<CanonicalSig, CanonicalValueType>::internal_new_Zone_Zone_ptr_usize_usize_24_022aa(
+                zone,
+                return_count,
+                parameter_count,
+            ),
         }
     }
 }

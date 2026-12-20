@@ -53,7 +53,7 @@ pub unsafe fn LengthWithoutIncompleteUtf8(buffer: *mut i8, len: i32) -> i32 {
     // Subsequent bytes of a multi-byte encoding.
     let mut multi_byte_bytes_seen: i32 = 0;
     while answer > 0 {
-        let c = *buffer.offset(answer.wrapping_sub(1) as isize) as i32;
+        let c = *buffer.offset((answer - 1) as isize) as i32;
         // Ends in valid single-byte sequence?
         if (c & LengthWithoutIncompleteUtf8_kUtf8SingleByteMask) == LengthWithoutIncompleteUtf8_kUtf8SingleByteValue {
             return answer;
@@ -61,7 +61,7 @@ pub unsafe fn LengthWithoutIncompleteUtf8(buffer: *mut i8, len: i32) -> i32 {
         // Ends in one or more subsequent bytes of a multi-byte value?
         if (c & LengthWithoutIncompleteUtf8_kMultiByteMask) == LengthWithoutIncompleteUtf8_kMultiByteValue {
             multi_byte_bytes_seen = multi_byte_bytes_seen.wrapping_add(1);
-            answer = answer.wrapping_sub(1);
+            answer -= 1;
         } else if (c & LengthWithoutIncompleteUtf8_kUtf8TwoByteMask) == LengthWithoutIncompleteUtf8_kUtf8TwoByteValue {
             if multi_byte_bytes_seen >= 1 {
                 return answer.wrapping_add(2);
@@ -153,7 +153,7 @@ pub unsafe fn WaitOnFD(fd: i32, mut read_timeout: i32, total_timeout: i32, start
     if read_timeout == -1 || (total_timeout != -1 && total_timeout.wrapping_sub(gone) < read_timeout) {
         read_timeout = total_timeout.wrapping_sub(gone);
     }
-    timeout.tv_usec = (read_timeout % 1000).wrapping_mul(1000) as isize;
+    timeout.tv_usec = (read_timeout % 1000 * 1000) as isize;
     timeout.tv_sec = (read_timeout / 1000) as isize;
     let number_of_fds_ready = select_i32(
         fd.wrapping_add(1),
@@ -293,7 +293,7 @@ impl ExecArgs {
                 *(&raw mut (*this).exec_args_ as *mut *mut i8).offset(i as isize) = c_arg;
             }
             i = i.wrapping_add(1);
-            j = j.wrapping_add(1);
+            j += 1;
         }
         *(&raw mut (*this).exec_args_ as *mut *mut i8).offset(i as isize) = std::ptr::null_mut::<i8>();
         true
@@ -345,10 +345,7 @@ pub unsafe fn GetTimeouts(
                 Isolate::GetCurrentContext(isolate),
             ));
         } else {
-            ThrowError_i8_array_ref::<36, 36>(
-                isolate,
-                c"system: Argument 4 must be a number".as_ptr() as *const [i8; 36],
-            );
+            ThrowError_i8_array_ref::<36, 36>(isolate, rt::literal(b"system: Argument 4 must be a number\0"));
             return false;
         }
     }
@@ -366,10 +363,7 @@ pub unsafe fn GetTimeouts(
                 Isolate::GetCurrentContext(isolate),
             ));
         } else {
-            ThrowError_i8_array_ref::<36, 36>(
-                isolate,
-                c"system: Argument 3 must be a number".as_ptr() as *const [i8; 36],
-            );
+            ThrowError_i8_array_ref::<36, 36>(isolate, rt::literal(b"system: Argument 3 must be a number\0"));
             return false;
         }
     }
@@ -462,7 +456,7 @@ pub unsafe fn GetStdout(
                     {
                         return ThrowError_i8_array_ref::<29, 29>(
                             isolate,
-                            c"Timed out waiting for output".as_ptr() as *const [i8; 29],
+                            rt::literal(b"Timed out waiting for output\0"),
                         );
                     }
                     break 'next;
@@ -474,7 +468,7 @@ pub unsafe fn GetStdout(
             }
             if bytes_read.wrapping_add(fullness) > 0 {
                 let length: i32 = if bytes_read == 0 {
-                    bytes_read.wrapping_add(fullness)
+                    bytes_read + fullness
                 } else {
                     LengthWithoutIncompleteUtf8(buffer as *mut i8, bytes_read.wrapping_add(fullness))
                 };
@@ -486,10 +480,7 @@ pub unsafe fn GetStdout(
                 ));
                 accumulator = String_::Concat(isolate, accumulator, addition);
                 if accumulator.base.base.IsEmpty() {
-                    return ThrowError_i8_array_ref::<22, 22>(
-                        isolate,
-                        c"String limit exceeded".as_ptr() as *const [i8; 22],
-                    );
+                    return ThrowError_i8_array_ref::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
                 }
                 fullness = bytes_read.wrapping_add(fullness).wrapping_sub(length);
                 rt::memcpy(
@@ -528,10 +519,7 @@ pub unsafe fn WaitForChild(
             useconds <<= 1;
         }
         if (read_timeout != -1 && useconds / 1000 > read_timeout) || TimeIsOut(start_time, &raw const total_timeout) {
-            ThrowError_i8_array_ref::<43, 43>(
-                isolate,
-                c"Timed out waiting for process to terminate".as_ptr() as *const [i8; 43],
-            );
+            ThrowError_i8_array_ref::<43, 43>(isolate, rt::literal(b"Timed out waiting for process to terminate\0"));
             kill(pid, 2);
             return false;
         }
@@ -592,10 +580,7 @@ impl Shell {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, 1)))
             {
-                ThrowError_i8_array_ref::<36, 36>(
-                    isolate,
-                    c"system: Argument 2 must be an array".as_ptr() as *const [i8; 36],
-                );
+                ThrowError_i8_array_ref::<36, 36>(isolate, rt::literal(b"system: Argument 2 must be an array\0"));
                 return;
             }
             FunctionCallbackInfo::<Value>::op_index::<
@@ -607,11 +592,11 @@ impl Shell {
             Array::New(isolate, 0)
         };
         if Array::Length(Local::<Array>::op_arrow(&raw const command_args)) > ExecArgs::kMaxArgs {
-            ThrowError_i8_array_ref::<31, 31>(isolate, c"Too many arguments to system()".as_ptr() as *const [i8; 31]);
+            ThrowError_i8_array_ref::<31, 31>(isolate, rt::literal(b"Too many arguments to system()\0"));
             return;
         }
         if FunctionCallbackInfo::<Value>::Length(info) < 1 {
-            ThrowError_i8_array_ref::<30, 30>(isolate, c"Too few arguments to system()".as_ptr() as *const [i8; 30]);
+            ThrowError_i8_array_ref::<30, 30>(isolate, rt::literal(b"Too few arguments to system()\0"));
             return;
         }
         let mut start_time = rt::room!(timeval);
@@ -633,11 +618,11 @@ impl Shell {
         let mut exec_error_fds = rt::room!([i32; 2]);
         let mut stdout_fds = rt::room!([i32; 2]);
         if pipe(&raw mut exec_error_fds as *mut i32) != 0 {
-            ThrowError_i8_array_ref::<21, 21>(isolate, c"pipe syscall failed.".as_ptr() as *const [i8; 21]);
+            ThrowError_i8_array_ref::<21, 21>(isolate, rt::literal(b"pipe syscall failed.\0"));
             return;
         }
         if pipe(&raw mut stdout_fds as *mut i32) != 0 {
-            ThrowError_i8_array_ref::<21, 21>(isolate, c"pipe syscall failed.".as_ptr() as *const [i8; 21]);
+            ThrowError_i8_array_ref::<21, 21>(isolate, rt::literal(b"pipe syscall failed.\0"));
             return;
         }
         let pid = fork();
@@ -684,7 +669,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
         if FunctionCallbackInfo::<Value>::Length(info) != 1 {
-            ThrowError_i8_array_ref::<27, 27>(isolate, c"umask() takes one argument".as_ptr() as *const [i8; 27]);
+            ThrowError_i8_array_ref::<27, 27>(isolate, rt::literal(b"umask() takes one argument\0"));
             return;
         }
         if Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
@@ -706,7 +691,7 @@ impl Shell {
                 previous,
             );
         } else {
-            ThrowError_i8_array_ref::<33, 33>(isolate, c"umask() argument must be numeric".as_ptr() as *const [i8; 33]);
+            ThrowError_i8_array_ref::<33, 33>(isolate, rt::literal(b"umask() argument must be numeric\0"));
         }
     }
 }
@@ -785,17 +770,11 @@ impl Shell {
                     Isolate::GetCurrentContext(isolate),
                 )) as u32;
             } else {
-                ThrowError_i8_array_ref::<41, 41>(
-                    isolate,
-                    c"mkdirp() second argument must be numeric".as_ptr() as *const [i8; 41],
-                );
+                ThrowError_i8_array_ref::<41, 41>(isolate, rt::literal(b"mkdirp() second argument must be numeric\0"));
                 return;
             }
         } else if FunctionCallbackInfo::<Value>::Length(info) != 1 {
-            ThrowError_i8_array_ref::<36, 36>(
-                isolate,
-                c"mkdirp() takes one or two arguments".as_ptr() as *const [i8; 36],
-            );
+            ThrowError_i8_array_ref::<36, 36>(isolate, rt::literal(b"mkdirp() takes one or two arguments\0"));
             return;
         }
         rt::local!(directory, SafeUtf8Value);
@@ -819,7 +798,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
         if FunctionCallbackInfo::<Value>::Length(info) != 1 {
-            ThrowError_i8_array_ref::<28, 28>(isolate, c"rmdir() takes one arguments".as_ptr() as *const [i8; 28]);
+            ThrowError_i8_array_ref::<28, 28>(isolate, rt::literal(b"rmdir() takes one arguments\0"));
             return;
         }
         rt::local!(directory, SafeUtf8Value);
@@ -845,7 +824,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
         if FunctionCallbackInfo::<Value>::Length(info) != 2 {
-            ThrowError_i8_array_ref::<29, 29>(isolate, c"setenv() takes two arguments".as_ptr() as *const [i8; 29]);
+            ThrowError_i8_array_ref::<29, 29>(isolate, rt::literal(b"setenv() takes two arguments\0"));
             return;
         }
         rt::local!(var, SafeUtf8Value);
@@ -882,7 +861,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
         if FunctionCallbackInfo::<Value>::Length(info) != 1 {
-            ThrowError_i8_array_ref::<30, 30>(isolate, c"unsetenv() takes one argument".as_ptr() as *const [i8; 30]);
+            ThrowError_i8_array_ref::<30, 30>(isolate, rt::literal(b"unsetenv() takes one argument\0"));
             return;
         }
         rt::local!(var, SafeUtf8Value);
@@ -914,14 +893,14 @@ impl Shell {
         rt::memset_inline(serv_addr as *mut rt::c_void, 0i32, size_of::<sockaddr_in>());
         (*serv_addr).sin_family = 2;
         (*serv_addr).sin_addr.s_addr = __bswap_32(0x7f000001);
-        (*serv_addr).sin_port = __bswap_16(<ShellOptions_DisallowReassignment<i32>>::to_i32(
+        (*serv_addr).sin_port = __bswap_16(ShellOptions_DisallowReassignment::<i32, false>::to_i32(
             &raw const (*Shell_options.p()).read_from_tcp_port,
         ) as u16);
         if connect(sockfd, serv_addr as *const sockaddr, size_of::<sockaddr_in>() as u32) < 0 {
             rt::fprintf(
                 *stderr.p(),
                 c"Failed to connect to localhost:%d\n".as_ptr(),
-                rt::va!(<ShellOptions_DisallowReassignment<i32>>::get(
+                rt::va!(ShellOptions_DisallowReassignment::<i32, false>::get(
                     &raw const (*Shell_options.p()).read_from_tcp_port
                 )),
             );
@@ -956,7 +935,7 @@ impl Shell {
                     c"Failed to send %s to localhost:%d\n".as_ptr(),
                     rt::va!(
                         name,
-                        <ShellOptions_DisallowReassignment<i32>>::get(
+                        ShellOptions_DisallowReassignment::<i32, false>::get(
                             &raw const (*Shell_options.p()).read_from_tcp_port
                         )
                     ),
@@ -979,7 +958,9 @@ impl Shell {
                 c"Failed to receive %s's length from localhost:%d\n".as_ptr(),
                 rt::va!(
                     name,
-                    <ShellOptions_DisallowReassignment<i32>>::get(&raw const (*Shell_options.p()).read_from_tcp_port)
+                    ShellOptions_DisallowReassignment::<i32, false>::get(
+                        &raw const (*Shell_options.p()).read_from_tcp_port
+                    )
                 ),
             );
             close(sockfd);
@@ -995,7 +976,9 @@ impl Shell {
                 rt::va!(
                     file_length,
                     name,
-                    <ShellOptions_DisallowReassignment<i32>>::get(&raw const (*Shell_options.p()).read_from_tcp_port)
+                    ShellOptions_DisallowReassignment::<i32, false>::get(
+                        &raw const (*Shell_options.p()).read_from_tcp_port
+                    )
                 ),
             );
             close(sockfd);
@@ -1021,7 +1004,7 @@ impl Shell {
                     c"Failed to receive %s from localhost:%d\n".as_ptr(),
                     rt::va!(
                         name,
-                        <ShellOptions_DisallowReassignment<i32>>::get(
+                        ShellOptions_DisallowReassignment::<i32, false>::get(
                             &raw const (*Shell_options.p()).read_from_tcp_port
                         )
                     ),
@@ -1160,7 +1143,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
         if FunctionCallbackInfo::<Value>::Length(info) < 1 {
-            ThrowError_i8_array_ref::<28, 28>(isolate, c"exists() takes one argument".as_ptr() as *const [i8; 28]);
+            ThrowError_i8_array_ref::<28, 28>(isolate, rt::literal(b"exists() takes one argument\0"));
             return;
         }
         rt::local!(file_name, SafeUtf8Value);

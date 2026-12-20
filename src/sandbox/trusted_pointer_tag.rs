@@ -118,6 +118,9 @@ pub const kTrustedPointerEvacuationEntryTag: TrustedPointerTag = 0x7e;
 pub const kTrustedPointerFreeEntryTag: TrustedPointerTag = 0x7f;
 pub const kLastTrustedPointerTag: TrustedPointerTag = 0x7f;
 
+// All tags must fit into the 7 tag bits of an x64 trusted pointer table entry.
+const _: () = assert!(kLastTrustedPointerTag as i32 <= 0x7f);
+
 /// "Fast" tags are those that are powers of two. In that case, we can simply
 /// mask out the tag bit (and the marking bit) from the payload to untag the
 /// pointer. If the tags don't match, we'll be left with a non-canonical pointer
@@ -142,13 +145,13 @@ pub unsafe fn IsFastTrustedPointerTagRange(tag_range: TagRange) -> bool {
     } else {
         let first = tag_range.first;
         let last = tag_range.last;
-        first == 1 && IsPowerOfTwo_i32((last as i32).wrapping_add(1))
+        first == 1 && IsPowerOfTwo_i32(last as i32 + 1)
     }
 }
 
 #[inline(always)]
 pub unsafe fn ComputeUntaggingMaskForFastTrustedPointerTag(tag_range: TagRange) -> usize {
-    !((tag_range.last as usize).wrapping_shl(kTrustedPointerTableTagShift as u32) | kTrustedPointerTableMarkBit)
+    !(((tag_range.last as usize) << kTrustedPointerTableTagShift) | kTrustedPointerTableMarkBit)
 }
 
 pub const kAllSharedTrustedPointerTags: TagRange =

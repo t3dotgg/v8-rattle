@@ -137,7 +137,7 @@ impl DefaultInSandboxAllocator {
                 page_permissions::kNoAccess,
             );
             if backing_memory_base == 0 {
-                backing_memory_size = backing_memory_size / 2;
+                backing_memory_size /= 2;
             }
         }
         if backing_memory_base == 0 {
@@ -423,7 +423,7 @@ impl Sandbox {
         };
         // Fall back to creating a (smaller) partially reserved sandbox.
         while !success && reservation_size > kSandboxMinimumReservationSize {
-            reservation_size = reservation_size / 2;
+            reservation_size /= 2;
             success = Self::InitializeAsPartiallyReservedSandbox(this, platform, vas, kSandboxSize, reservation_size);
         }
         if !success {
@@ -619,7 +619,7 @@ impl Sandbox {
                 size_to_reserve,
             );
             (*this).reservation_base_ = kNullAddress;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).base_ = (*this).reservation_base_;
         (*this).size_ = size;
@@ -720,16 +720,16 @@ impl Sandbox {
 
     pub unsafe fn InitializeDefaultOncePerProcess(platform: *mut Platform, vas: *mut VirtualAddressSpace) {
         if Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard.begin() {
-            LeakyObject::<Self, 104>::base_ctor_233_6b80d(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
+            LeakyObject::<Self>::base_ctor_233_6b80d(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
             Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard.end();
         }
         *Sandbox_default_sandbox_.p() =
-            LeakyObject::<Self, 104>::base_get_79fc9(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
+            LeakyObject::<Self>::base_get_79fc9(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
         Self::Initialize(*Sandbox_default_sandbox_.p(), platform, vas);
     }
 }
 
-pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox: rt::Global<LeakyObject<Sandbox, 104>> =
+pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox: rt::Global<LeakyObject<Sandbox>> =
     rt::Global::zeroed();
 
 pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard: rt::StaticGuard = rt::StaticGuard::new();

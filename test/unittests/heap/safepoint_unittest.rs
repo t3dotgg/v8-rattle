@@ -447,7 +447,7 @@ impl SafepointTest_StopRunningThreads_Test {
                 }
             }
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(safepoint_count, kRuns.wrapping_mul(kSafepoints));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(safepoint_count, kRuns * kSafepoints);
         rt::check!(_cmp, V8_Fatal, c"safepoint_count == kRuns * kSafepoints");
     }
 }

@@ -45,7 +45,7 @@ pub unsafe fn IsValidInput(data: *const u8, size: usize) -> bool {
         // Check balance of parentheses in the data.
         match *ptr.add(i) as u8 {
             b'(' | b'[' | b'{' => {
-                vector_i8::__Cr_push_back_T_7444b(&raw mut parentheses, *ptr.add(i));
+                vector_i8::__Cr_push_back_T_6a5d9(&raw mut parentheses, *ptr.add(i));
             }
             b')' => {
                 if vector_i8::empty(&raw const parentheses) || *vector_i8::back(&raw mut parentheses) as u8 != b'(' {

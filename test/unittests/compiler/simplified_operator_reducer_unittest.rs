@@ -2165,9 +2165,9 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mode".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mode,
                             ),
@@ -2194,9 +2194,9 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"n".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"n\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 n,
                                             ),
@@ -2412,9 +2412,9 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithChangeTaggedToFloat6
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mode".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mode,
                             ),
@@ -2619,9 +2619,9 @@ impl SimplifiedOperatorReducerTest_ChangeInt32ToTaggedWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 n,
                             ),
@@ -2858,9 +2858,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithChangeFloat64ToTagge
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mode".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mode,
                             ),
@@ -3483,9 +3483,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 n,
                             ),
@@ -3714,9 +3714,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithNaNConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"nan".as_ptr() as *const [i8; 4],
+                                        rt::literal(b"nan\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 nan,
                             ),
@@ -3951,9 +3951,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToInt32WithChangeFloat64ToTagged_
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mode".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mode,
                             ),
@@ -4385,9 +4385,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToUint32WithChangeFloat64ToTagged
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mode".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mode,
                             ),
@@ -4821,9 +4821,9 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord3WithChangeFloat64ToTagge
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mode".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mode,
                             ),
@@ -5058,9 +5058,9 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 n,
                             ),
@@ -5292,9 +5292,9 @@ impl SimplifiedOperatorReducerTest_CheckedFloat64ToInt32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 n,
                             ),
@@ -5747,9 +5747,9 @@ impl SimplifiedOperatorReducerTest_CheckHeapObjectWithHeapConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"object".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"object\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 object,
                             ),
@@ -6760,9 +6760,9 @@ impl SimplifiedOperatorReducerTest_NumberAbsWithNumberConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 n,
                             ),
@@ -7397,9 +7397,9 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithHeapConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"o".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"o\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 o,
                             ),
@@ -7618,9 +7618,9 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithNumberConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"n\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 n,
                             ),
@@ -7847,9 +7847,9 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Tes
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"a".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"a\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 a,
                             ),
@@ -7876,9 +7876,9 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Tes
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"b".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"b\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 b,
                                             ),
@@ -8244,9 +8244,9 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstantsNoCh
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"a".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"a\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 a,
                             ),
@@ -8273,9 +8273,9 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstantsNoCh
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"b".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"b\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 b,
                                             ),

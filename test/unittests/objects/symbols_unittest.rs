@@ -182,7 +182,7 @@ impl SymbolsTest_Create_Test {
                 V8_Fatal,
                 c"Object::SameValue(*symbols[i], *symbols[i])"
             );
-            for j in i.wrapping_add(1)..kNumSymbols {
+            for j in i + 1..kNumSymbols {
                 rt::check!(
                     !Object::SameValue(
                         Tagged_Object::new_TaggedImpl_1_usize(

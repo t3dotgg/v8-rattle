@@ -15,7 +15,7 @@ use crate::lib::__hash_table::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_Handle_SharedFunctionInfo, vector_const_NodeBase_ptr};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::fstream::{filebuf, ofstream};
@@ -80,6 +80,7 @@ use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, op_shl_AsEscapedUC16ForJSON_ref};
 use crate::src::utils::utils::op_shl_BytecodeOffset;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::offset_of;
 
 pub unsafe fn RepresentationSuperscript(repr: ValueRepresentation) -> *const i8 {
     match repr {
@@ -319,7 +320,7 @@ impl JSONMaglevGraphWriter {
                     first,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let id = *unordered_map_const_VirtualObject_ptr_i32::__Cr_op_index_T_f7559(
             &raw mut (*this).virtual_object_ids_,
@@ -492,8 +493,8 @@ impl JSONMaglevGraphWriter {
         let end_4 = unordered_map_const_DeoptFrame_ptr_i32::end(&raw mut (*this).deopt_frame_ids_);
         while !__Cr_op_eq_T_T_95895::<*const DeoptFrame, i32>(begin_4, end_4) {
             let parts = begin_4.op_deref() as *const pair<*const DeoptFrame, i32>;
-            let frame = __Cr_get_T_604_b0417::<*const DeoptFrame, i32>(parts);
-            let id = __Cr_get_T_604_94f2d::<*const DeoptFrame, i32>(parts);
+            let frame = &raw const (*parts).first;
+            let id = &raw const (*parts).second;
             Self::PrintEdgesForDeoptFrame(this, *frame, *id, &raw mut first);
             __hash_map_iterator::<__hash_iterator<*mut __hash_node_639c>>::op_inc(&raw mut begin_4);
         }
@@ -501,8 +502,8 @@ impl JSONMaglevGraphWriter {
         let end_5 = unordered_map_const_VirtualObject_ptr_i32::end(&raw mut (*this).virtual_object_ids_);
         while !__Cr_op_eq_T_T_95895::<*const VirtualObject, i32>(begin_5, end_5) {
             let parts_2 = begin_5.op_deref() as *const pair<*const VirtualObject, i32>;
-            let vo = __Cr_get_T_604_b0417::<*const VirtualObject, i32>(parts_2);
-            let id = __Cr_get_T_604_94f2d::<*const VirtualObject, i32>(parts_2);
+            let vo = &raw const (*parts_2).first;
+            let id = &raw const (*parts_2).second;
             Self::PrintEdgesForVirtualObject(this, *vo, *id, &raw mut first);
             __hash_map_iterator::<__hash_iterator<*mut __hash_node_aab3>>::op_inc(&raw mut begin_5);
         }
@@ -533,7 +534,7 @@ impl JSONMaglevGraphWriter {
                 c",".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr((*this).os_, c"\"type\":\"value\"}".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if NodeBase::Is::<{ NodeBase::opcode_of_Phi }>(node) {
             let phi = NodeBase::Cast_const::<Phi>(node);
@@ -837,7 +838,7 @@ impl JSONMaglevGraphWriter {
             if !val.is_null() && NodeBase::Is::<{ NodeBase::opcode_of_VirtualObject }>(&raw const (*val).base.base) {
                 Self::RegisterVirtualObject(this, NodeBase::Cast::<VirtualObject>(&raw mut (*val).base.base));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1034,7 +1035,7 @@ impl JSONMaglevGraphWriter {
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c"empty".as_ptr());
             }
             op_shl_char_traits_i8_i8_ptr((*this).os_, c"\\n".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"\"".as_ptr());
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"}".as_ptr());
@@ -1200,7 +1201,7 @@ impl JSONMaglevGraphWriter {
                 let val_id = Self::GetValueNodeId(this, val, &VirtualObjectList::new());
                 Self::PrintVirtualEdge(this, val_id, id, c"frame-state".as_ptr(), first);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1418,7 +1419,10 @@ pub unsafe fn JsonPrintBytecodeSource(
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
-        Print_1_usize_ostream_ref(feedback_vector.base.base, (stream as *mut u8).add(16) as *mut ostream);
+        Print_1_usize_ostream_ref(
+            feedback_vector.base.base,
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        );
         let mut s = rt::room!(basic_string<i8>);
         stringstream::str__const(&raw mut s, stream);
         let _s = rt::guard(&raw mut s);
@@ -1596,7 +1600,7 @@ pub unsafe fn JsonPrintFunctionSource(
 
 impl MaglevJsonFile {
     pub unsafe fn ctor(this: *mut Self, info: *mut MaglevCompilationInfo, mode: u32) {
-        ios::ctor((this as *mut u8).add(176) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, MaglevJsonFile_VTT.p() as *const *const rt::Table, info, mode);
     }
 
@@ -1625,7 +1629,7 @@ impl MaglevJsonFile {
 
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, MaglevJsonFile_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(176) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
@@ -1730,23 +1734,23 @@ unsafe extern "C" fn MaglevJsonFile_VTABLE_1(p0: *mut MaglevJsonFile) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn MaglevJsonFile_VTABLE_2(p0: *mut ios) {
-    MaglevJsonFile::dtor((p0 as *mut u8).sub(176) as *mut MaglevJsonFile)
+    MaglevJsonFile::dtor((p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)) as *mut MaglevJsonFile)
 }
 unsafe extern "C" fn MaglevJsonFile_VTABLE_3(p0: *mut ios) {
-    MaglevJsonFile::dtor((p0 as *mut u8).sub(176) as *mut MaglevJsonFile);
-    rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+    MaglevJsonFile::dtor((p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)) as *mut MaglevJsonFile);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)) as *mut rt::c_void);
 }
 pub static MaglevJsonFile_VTABLE: rt::Const<(rt::VTableOf<MaglevJsonFile_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [176],
+            offsets: [offset_of!(MaglevJsonFile, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: MaglevJsonFile_vtable { destroy: MaglevJsonFile_VTABLE_0, delete: MaglevJsonFile_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-176],
-            offset_to_top: -176,
+            offsets: [-(offset_of!(MaglevJsonFile, base) as isize)],
+            offset_to_top: -(offset_of!(MaglevJsonFile, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: MaglevJsonFile_VTABLE_2, delete: MaglevJsonFile_VTABLE_3 },
         },
@@ -1757,10 +1761,12 @@ unsafe extern "C" fn MaglevJsonFile_VTT_1(p0: *mut ofstream) {
     ofstream::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn MaglevJsonFile_VTT_2(p0: *mut ios) { ofstream::dtor((p0 as *mut u8).sub(176) as *mut ofstream) }
+unsafe extern "C" fn MaglevJsonFile_VTT_2(p0: *mut ios) {
+    ofstream::dtor((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream)
+}
 unsafe extern "C" fn MaglevJsonFile_VTT_3(p0: *mut ios) {
-    ofstream::dtor((p0 as *mut u8).sub(176) as *mut ofstream);
-    rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+    ofstream::dtor((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut rt::c_void);
 }
 unsafe extern "C" fn MaglevJsonFile_VTT_4(p0: *mut ostream) { ostream::dtor(p0) }
 unsafe extern "C" fn MaglevJsonFile_VTT_5(p0: *mut ostream) {

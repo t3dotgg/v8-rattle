@@ -1772,10 +1772,9 @@ impl internal_FixtureDriver_24c93<ModuleGenerationTest, tuple_i32_i32_vector_u8_
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -1863,10 +1862,9 @@ impl internal_FixtureDriver_24c93<ModuleGenerationTest, tuple_i32_i32_vector_u8>
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -1986,10 +1984,9 @@ impl FixtureDriver_Domain_tuple_i32_e2f4 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2117,10 +2114,9 @@ impl internal_FixtureDriver_24c93<SimdCrossCompilerDeterminismTest, tuple_array_
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2208,10 +2204,9 @@ impl internal_FixtureDriver_24c93<SafepointTableFuzzTest, tuple_set_i32_set_i32>
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2299,10 +2294,9 @@ impl internal_FixtureDriver_24c93<RegExpOneByteTest, tuple_string_Flags_vector_u
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2390,10 +2384,9 @@ impl internal_FixtureDriver_24c93<RegExpTwoByteTest, tuple_string_Flags_vector_u
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2517,10 +2510,9 @@ impl FixtureDriver_7925 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2635,10 +2627,9 @@ impl FixtureDriver_4df8 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2753,10 +2744,9 @@ impl FixtureDriver_1281 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2841,10 +2831,9 @@ impl internal_FixtureDriver_24c93<SimdCrossCompilerDeterminismTest, tuple_WasmOp
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -2976,10 +2965,9 @@ impl internal_FixtureDriver_24c93<Float32CrossCompilerDeterminismTest, tuple_Was
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -3111,10 +3099,9 @@ impl internal_FixtureDriver_24c93<Float32CrossCompilerDeterminismTest, tuple_Was
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -3202,10 +3189,9 @@ impl internal_FixtureDriver_24c93<SimdCrossCompilerDeterminismTest, tuple_WasmOp
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -3293,10 +3279,9 @@ impl internal_FixtureDriver_24c93<SimdCrossCompilerDeterminismTest, tuple_WasmOp
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }
@@ -3384,10 +3369,9 @@ impl internal_FixtureDriver_24c93<SimdCrossCompilerDeterminismTest, tuple_WasmOp
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<82>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?".as_ptr()
-                        as *const [i8; 82],
+                    rt::literal(b"fixture is nullptr. Did you forget to instantiate it in one of the SetUp methods?\0"),
                 ));
             }
         }

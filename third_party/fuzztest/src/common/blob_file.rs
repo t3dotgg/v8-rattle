@@ -50,6 +50,10 @@ pub static kPackBegMagic: rt::Const<[u8; 12]> = rt::Const::new([45, 67, 101, 110
 
 pub static kPackEndMagic: rt::Const<[u8; 12]> = rt::Const::new([45, 101, 100, 101, 112, 105, 116, 110, 101, 67, 45, 0]);
 
+const _: () = assert!(size_of::<[u8; 12]>() == kMagicLen + 1);
+
+const _: () = assert!(size_of::<[u8; 12]>() == kMagicLen + 1);
+
 // TODO(ussuri): Return more informative statuses, at least with the file path
 //  included. That will require adjustments in the test: use
 //  `testing::status::StatusIs` instead of direct `absl::Status` comparisons).
@@ -460,11 +464,11 @@ impl SimpleBlobFileWriter {
                     op_shl_string_view(
                         LogMessage::op_shl_i8_array_ref::<7>(
                             LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                            c"mode: ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"mode: \0"),
                         ),
                         mode,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ));
             }
         }
@@ -838,7 +842,7 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8>) {
     let size = blob.size();
     rt::local!(size_bytes, [u8; size_of::<usize>()]);
     (size_bytes as *mut usize).write_unaligned(size);
-    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+    vector_JsType::insert_const_u8_ptr_0(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         __Cr_begin_T_23_2e67b::<u8, 12>(kPackBegMagic.p()),
@@ -850,19 +854,19 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8>) {
         <basic_string<i8>>::__Cr_begin_97e26(hash),
         <basic_string<i8>>::end(hash),
     );
-    vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+    vector_JsType::insert_u8_ptr_0(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         __Cr_begin_T_23_a9371::<u8, 8>(size_bytes),
         __Cr_end_T_28_6c3bd::<u8, 8>(size_bytes),
     );
-    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+    vector_JsType::insert_const_u8_ptr_0(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         blob.begin(),
         blob.end(),
     );
-    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+    vector_JsType::insert_const_u8_ptr_0(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         __Cr_begin_T_23_2e67b::<u8, 12>(kPackEndMagic.p()),
@@ -914,7 +918,7 @@ pub unsafe fn UnpackBytesFromAppendFile(
             return;
         }
         rt::local!(ba, vector_JsType);
-        vector_JsType::__Cr_ctor_T_T_211_49019(ba, pos, pos.__Cr_op_add_isize_const_3e81d(size as isize));
+        vector_JsType::__Cr_ctor_T_T_211_1a8e7(ba, pos, pos.__Cr_op_add_isize_const_3e81d(size as isize));
         let _ba = rt::guard(ba);
         __wrap_iter::<*const u8>::__Cr_op_add_assign_isize_3d393(&raw mut pos, size as isize);
         if (__Cr_op_sub_T_T_218_d2053::<u8>(vector_JsType::end_const(packed_data), pos) as usize) < kMagicLen {
@@ -960,7 +964,7 @@ pub unsafe fn DefaultBlobFileWriterFactory(riegeli: bool) -> unique_ptr_BlobFile
             ctor_i8_ptr_i32(t_1.p(), c"../../third_party/fuzztest/src/common/blob_file.cc".as_ptr(), 500);
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<60>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"Riegeli unavailable: built with --use_riegeli set to false.".as_ptr() as *const [i8; 60],
+                rt::literal(b"Riegeli unavailable: built with --use_riegeli set to false.\0"),
             ));
         }
     } else {

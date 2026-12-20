@@ -533,7 +533,7 @@ pub unsafe fn CreateErrorResponse_DeserializerState_ref(
     {
         rt::temp!(t_1, basic_string<i8>);
         ProtocolError::SetData(protocol_error.op_arrow(), {
-            DeserializerState::ErrorMessage(t_1.p(), state, MakeSpan::<7>(c"params".as_ptr() as *const [i8; 7]));
+            DeserializerState::ErrorMessage(t_1.p(), state, MakeSpan::<7>(rt::literal(b"params\0")));
             t_1.live()
         });
     }
@@ -744,7 +744,7 @@ impl DomainDispatcher_Callback {
         (*this).backend_impl_ = unique_ptr_WeakPtr::new(&raw mut backend_impl);
         (*this).call_id_ = Dispatchable::CallId(dispatchable);
         (*this).method_ = Dispatchable::Method(dispatchable);
-        vector_JsType::__Cr_ctor_T_T_211_49019(
+        vector_JsType::__Cr_ctor_T_T_211_1a8e7(
             &raw mut (*this).message_,
             Dispatchable::Serialized(dispatchable).begin(),
             Dispatchable::Serialized(dispatchable).__Cr_end_const_2c54d(),
@@ -936,7 +936,7 @@ impl UberDispatcher {
         let dot_idx = DotIdx(method);
         if dot_idx != kNotFound {
             let domain = method.__Cr_subspan_usize_usize_const_b53e7(0, dot_idx);
-            let command = method.__Cr_subspan_usize_usize_const_b53e7(dot_idx.wrapping_add(1), dynamic_extent);
+            let command = method.__Cr_subspan_usize_usize_const_b53e7(dot_idx + 1, dynamic_extent);
             let dispatcher = FindByFirst::<DomainDispatcher>(&raw const (*this).dispatchers_, domain);
             if !dispatcher.is_null() {
                 if ((**(dispatcher as *const *const DomainDispatcher_vtable)).Dispatch)(

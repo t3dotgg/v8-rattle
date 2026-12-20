@@ -1578,7 +1578,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                             &raw mut gtest_ar,
                             c"\"heap\"".as_ptr(),
                             c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
-                            c"heap".as_ptr() as *const [i8; 5],
+                            rt::literal(b"heap\0"),
                             {
                                 CrashKeyStore::ValueForKey(t_48.p(), crash_key_store, {
                                     <basic_string<i8>>::ctor_0(
@@ -1623,7 +1623,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                                 &raw mut gtest_ar,
                                 c"\"heap\"".as_ptr(),
                                 c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
-                                c"heap".as_ptr() as *const [i8; 5],
+                                rt::literal(b"heap\0"),
                                 {
                                     CrashKeyStore::ValueForKey(t_53.p(), crash_key_store, {
                                         <basic_string<i8>>::ctor_0(
@@ -1665,7 +1665,7 @@ impl TestWithPlatform_IsolateCrashKeys_Test {
                             &raw mut gtest_ar,
                             c"\"heap\"".as_ptr(),
                             c"crash_key_store.ValueForKey(\"dump-type\")".as_ptr(),
-                            c"heap".as_ptr() as *const [i8; 5],
+                            rt::literal(b"heap\0"),
                             {
                                 CrashKeyStore::ValueForKey(t_58.p(), crash_key_store, {
                                     <basic_string<i8>>::ctor_0(
@@ -2833,7 +2833,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                         &raw mut gtest_ar,
                         c"\"updated-from-worker\"".as_ptr(),
                         c"crash_key_store.ValueForKey(\"v8-worker-crash-key\")".as_ptr(),
-                        c"updated-from-worker".as_ptr() as *const [i8; 20],
+                        rt::literal(b"updated-from-worker\0"),
                         {
                             CrashKeyStore::ValueForKey(t_6.p(), crash_key_store, {
                                 <basic_string<i8>>::ctor_0(
@@ -2918,7 +2918,7 @@ impl IsolateTest_CrashKeyCallbacksWorkerThread_Test {
                         &raw mut gtest_ar,
                         c"\"direct-value\"".as_ptr(),
                         c"crash_key_store.ValueForKey(\"v8-direct-crash-key\")".as_ptr(),
-                        c"direct-value".as_ptr() as *const [i8; 13],
+                        rt::literal(b"direct-value\0"),
                         {
                             CrashKeyStore::ValueForKey(t_16.p(), crash_key_store, {
                                 <basic_string<i8>>::ctor_0(
@@ -3269,7 +3269,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                 &raw mut gtest_ar,
                 c"\"from-isolate\"".as_ptr(),
                 c"last_value".as_ptr(),
-                c"from-isolate".as_ptr() as *const [i8; 13],
+                rt::literal(b"from-isolate\0"),
                 last_value,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3391,7 +3391,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                         &raw mut gtest_ar,
                         c"\"from-process-wide\"".as_ptr(),
                         c"crash_key_store.ValueForKey(\"v8-deprecated-key\")".as_ptr(),
-                        c"from-process-wide".as_ptr() as *const [i8; 18],
+                        rt::literal(b"from-process-wide\0"),
                         {
                             CrashKeyStore::ValueForKey(t_22.p(), crash_key_store, {
                                 <basic_string<i8>>::ctor_0(
@@ -3429,7 +3429,7 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test {
                     &raw mut gtest_ar,
                     c"\"from-isolate\"".as_ptr(),
                     c"last_value".as_ptr(),
-                    c"from-isolate".as_ptr() as *const [i8; 13],
+                    rt::literal(b"from-isolate\0"),
                     last_value,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -3976,7 +3976,7 @@ impl IsolateTest_IntentionalOomArrayFillCrashKey_Test_TestBody_Lambda_418 {
                 &raw mut gtest_ar,
                 c"\"true\"".as_ptr(),
                 c"value".as_ptr(),
-                c"true".as_ptr() as *const [i8; 5],
+                rt::literal(b"true\0"),
                 &raw const value,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

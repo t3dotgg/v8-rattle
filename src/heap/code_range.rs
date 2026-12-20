@@ -36,16 +36,16 @@ use crate::src::utils::allocation::{
 };
 use crate::src::utils::utils::PrintF;
 
-pub static GetCodeRangeAddressHint_object: rt::Global<LeakyObject<CodeRangeAddressHint, 48>> = rt::Global::zeroed();
+pub static GetCodeRangeAddressHint_object: rt::Global<LeakyObject<CodeRangeAddressHint>> = rt::Global::zeroed();
 
 pub static GetCodeRangeAddressHint_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetCodeRangeAddressHint() -> *mut CodeRangeAddressHint {
     if GetCodeRangeAddressHint_object_guard.begin() {
-        LeakyObject::<CodeRangeAddressHint, 48>::base_ctor_233_0cf91(GetCodeRangeAddressHint_object.p());
+        LeakyObject::<CodeRangeAddressHint>::base_ctor_233_0cf91(GetCodeRangeAddressHint_object.p());
         GetCodeRangeAddressHint_object_guard.end();
     }
-    LeakyObject::<CodeRangeAddressHint, 48>::base_get_79fc9(GetCodeRangeAddressHint_object.p())
+    LeakyObject::<CodeRangeAddressHint>::base_get_79fc9(GetCodeRangeAddressHint_object.p())
 }
 
 pub unsafe fn FunctionInStaticBinaryForAddressHint() {}
@@ -243,7 +243,7 @@ impl CodeRange {
     /// Returns the size of the initial area of a code range, which is marked
     /// writable and reserved to contain unwind information.
     pub unsafe fn GetWritableReservedAreaSize() -> usize {
-        kReservedCodeRangePages.wrapping_mul(MemoryAllocator::GetCommitPageSize() as usize)
+        kReservedCodeRangePages * MemoryAllocator::GetCommitPageSize() as usize
     }
 
     /// Initialize the address space reservation for the code range. The immutable

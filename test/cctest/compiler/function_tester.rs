@@ -270,7 +270,7 @@ impl FunctionTester {
         args: Handle<U>,
         args_3: Handle<V>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 2usize.wrapping_add(1) as i32;
+        let nof_args = (2usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 3] = [
             DirectHandle::<Object>::internal_new_T_674_84c5b::<T>(arg1),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<U>(args),
@@ -293,7 +293,7 @@ impl FunctionTester {
         arg1: Handle<T>,
         args: Handle<U>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 1usize.wrapping_add(1) as i32;
+        let nof_args = (1usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 2] = [
             DirectHandle::<Object>::internal_new_T_674_84c5b::<T>(arg1),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<U>(args),
@@ -337,7 +337,7 @@ impl FunctionTester {
         args_4: Handle<Object>,
         args_5: Handle<Object>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 4usize.wrapping_add(1) as i32;
+        let nof_args = (4usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 5] = [
             DirectHandle::<Object>::internal_new_T_674_f08ef(arg1),
             DirectHandle::<Object>::internal_new_T_674_f08ef(args),
@@ -364,7 +364,7 @@ impl FunctionTester {
         args_3: Handle<Object>,
         args_4: Handle<Object>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 3usize.wrapping_add(1) as i32;
+        let nof_args = (3usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 4] = [
             DirectHandle::<Object>::internal_new_T_674_f08ef(arg1),
             DirectHandle::<Object>::internal_new_T_674_f08ef(args),
@@ -388,7 +388,7 @@ impl FunctionTester {
         arg1: Handle<Object>,
         args: Handle<Object>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 1usize.wrapping_add(1) as i32;
+        let nof_args = (1usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 2] = [
             DirectHandle::<Object>::internal_new_T_674_f08ef(arg1),
             DirectHandle::<Object>::internal_new_T_674_f08ef(args),
@@ -410,7 +410,7 @@ impl FunctionTester {
         arg1: Handle<Object>,
         args: Handle<Smi>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 1usize.wrapping_add(1) as i32;
+        let nof_args = (1usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 2] = [
             DirectHandle::<Object>::internal_new_T_674_f08ef(arg1),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(args),
@@ -447,7 +447,7 @@ impl FunctionTester {
         arg1: Handle<Smi>,
         args: Handle<Object>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 1usize.wrapping_add(1) as i32;
+        let nof_args = (1usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 2] = [
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(arg1),
             DirectHandle::<Object>::internal_new_T_674_f08ef(args),
@@ -475,7 +475,7 @@ impl FunctionTester {
         args_7: Handle<Smi>,
         args_8: Handle<Smi>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 7usize.wrapping_add(1) as i32;
+        let nof_args = (7usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 8] = [
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(arg1),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(args),
@@ -505,7 +505,7 @@ impl FunctionTester {
         args_3: Handle<Smi>,
         args_4: Handle<Smi>,
     ) -> MaybeHandle<Object> {
-        let nof_args = 3usize.wrapping_add(1) as i32;
+        let nof_args = (3usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 4] = [
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(arg1),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(args),

@@ -71,6 +71,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, container_internal_raw_hash_set_60269,
     raw_hash_set_b627_iterator,
 };
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -787,12 +788,12 @@ pub static HeapBase_VTABLE: rt::Const<(rt::VTable<HeapBase_vtable>,)> = rt::Cons
 impl HeapBase {
     #[inline]
     pub unsafe fn internal_From_HeapHandle_ref_39c7f(heap_handle: *mut HeapHandle) -> *mut Self {
-        (heap_handle as *mut u8).sub(8) as *mut Self
+        (heap_handle as *mut u8).sub(offset_of!(Self, base_HeapHandle)) as *mut Self
     }
 
     #[inline]
     pub unsafe fn internal_From_HeapHandle_ref_09794(heap_handle: *const HeapHandle) -> *const Self {
-        (heap_handle as *const u8).sub(8) as *const Self
+        (heap_handle as *const u8).sub(offset_of!(Self, base_HeapHandle)) as *const Self
     }
 
     #[inline]

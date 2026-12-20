@@ -18,7 +18,7 @@ impl __destruct_n {
         let mut i: usize = 0;
         while i < (*this).__size_ {
             pair_span_const_u8_f2cd::__Cr_dtor_b453d(__p);
-            i = i.wrapping_add(1);
+            i += 1;
             __p = __p.add(1);
         }
     }

@@ -445,7 +445,7 @@ impl EarleyParser_SimpleArithmetic_Test {
                 &raw mut gtest_ar,
                 c"\"6\"".as_ptr(),
                 c"result1".as_ptr(),
-                c"6".as_ptr() as *const [i8; 2],
+                rt::literal(b"6\0"),
                 result1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -495,7 +495,7 @@ impl EarleyParser_SimpleArithmetic_Test {
                 &raw mut gtest_ar,
                 c"\"-58\"".as_ptr(),
                 c"result2".as_ptr(),
-                c"-58".as_ptr() as *const [i8; 4],
+                rt::literal(b"-58\0"),
                 result2,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

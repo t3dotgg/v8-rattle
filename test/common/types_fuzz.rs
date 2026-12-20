@@ -670,7 +670,7 @@ impl Types {
                 this,
                 Factory::NewStringFromStaticChars::<46>(
                     Isolate::factory(isolate),
-                    c"I'm a little string value, short and stout...".as_ptr() as *const [i8; 46],
+                    rt::literal(b"I'm a little string value, short and stout...\0"),
                     allocation_type::kYoung,
                 ),
             )),
@@ -681,7 +681,7 @@ impl Types {
                 this,
                 Factory::NewStringFromStaticChars::<53>(
                     Isolate::factory(isolate),
-                    c"Ask not for whom the typer types; it types for thee.".as_ptr() as *const [i8; 53],
+                    rt::literal(b"Ask not for whom the typer types; it types for thee.\0"),
                     allocation_type::kYoung,
                 ),
             )),
@@ -795,19 +795,7 @@ impl Types {
         match RandomNumberGenerator::NextInt_i32((*this).rng_, if depth == 0 { 3 } else { 20 }) {
             0 => {
                 // bitset
-                let n: i32 = 1i32
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
-                    .wrapping_add(1)
+                let n: i32 = (1i32 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1)
                     .wrapping_add(1)
                     .wrapping_add(1)
                     .wrapping_add(1)
@@ -1978,7 +1966,7 @@ impl Types {
                             }
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 result
             }

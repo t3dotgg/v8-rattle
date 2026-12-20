@@ -6,7 +6,7 @@
 
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
-use crate::src::base::small_vector::SmallVector_OpIndex_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::StubCallMode;
@@ -17,7 +17,7 @@ use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_Descriptor, builtin_NonNumberToNumeric, builtin_NonNumberToNumeric_Arguments,
 };
 use crate::src::compiler::turboshaft::call_descriptors_util::IndexTag_0;
-use crate::src::compiler::turboshaft::index::V;
+use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::compiler::turboshaft::operations::TSCallDescriptor;
 use crate::src::objects::union::JSAnyNotNumber;
 use crate::src::zone::zone::Zone;
@@ -64,10 +64,10 @@ impl builtin_NonNumberToNumeric_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_JSAnyNotNumber(
         this: *const Self,
         arg: V<JSAnyNotNumber>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }

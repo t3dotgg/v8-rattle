@@ -73,6 +73,7 @@ use crate::test_::common::node_observer_tester::{ModificationObserver, ObserveNo
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::{LoadStoreOpcodeOf, ToByte_ModuleTypeIndex};
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usize};
+use rt::offset_of;
 
 pub const kDeoptLoopCount: i32 = 1000;
 
@@ -132,7 +133,7 @@ pub unsafe fn start_k_nop() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_nop.p()).name, c"nop".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_nop.p()).signature = TestSignatures::v_v();
     (*k_nop.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_nop.p()).code,
         initializer_list::<u8> { __begin_: &[kExprNop as u8] as *const [u8; 1] as *const u8, __size_: 1 },
     );
@@ -145,7 +146,7 @@ pub unsafe fn start_k_unreachable() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_unreachable.p()).name, c"unreachable".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_unreachable.p()).signature = TestSignatures::v_v();
     (*k_unreachable.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_unreachable.p()).code,
         initializer_list::<u8> { __begin_: &[kExprUnreachable as u8] as *const [u8; 1] as *const u8, __size_: 1 },
     );
@@ -158,7 +159,7 @@ pub unsafe fn start_k_i32_square() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_i32_square.p()).name, c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_i32_square.p()).signature = TestSignatures::i_i();
     (*k_i32_square.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_i32_square.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Mul as u8] as *const [u8; 5]
@@ -175,7 +176,7 @@ pub unsafe fn start_k_i64_square() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_i64_square.p()).name, c"i64_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_i64_square.p()).signature = TestSignatures::l_l();
     (*k_i64_square.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_i64_square.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI64Mul as u8] as *const [u8; 5]
@@ -196,7 +197,7 @@ pub unsafe fn start_k_externref_null_id() {
     );
     (*k_externref_null_id.p()).signature = TestSignatures::a_a();
     (*k_externref_null_id.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_externref_null_id.p()).code,
         initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0] as *const [u8; 2] as *const u8, __size_: 2 },
     );
@@ -209,7 +210,7 @@ pub unsafe fn start_k_f32_square() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_f32_square.p()).name, c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_f32_square.p()).signature = TestSignatures::f_f();
     (*k_f32_square.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_f32_square.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprF32Mul as u8] as *const [u8; 5]
@@ -226,7 +227,7 @@ pub unsafe fn start_k_f64_square() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_f64_square.p()).name, c"f64_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_f64_square.p()).signature = TestSignatures::d_d();
     (*k_f64_square.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_f64_square.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprF64Mul as u8] as *const [u8; 5]
@@ -243,7 +244,7 @@ pub unsafe fn start_k_void_square() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_void_square.p()).name, c"void_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_void_square.p()).signature = TestSignatures::v_i();
     (*k_void_square.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_void_square.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Mul as u8, kExprDrop as u8]
@@ -260,7 +261,7 @@ pub unsafe fn start_k_add() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_add.p()).name, c"add".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_add.p()).signature = TestSignatures::i_ii();
     (*k_add.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_add.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI32Add as u8] as *const [u8; 5]
@@ -277,7 +278,7 @@ pub unsafe fn start_k_i64_add() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_i64_add.p()).name, c"i64_add".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_i64_add.p()).signature = TestSignatures::l_ll();
     (*k_i64_add.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_i64_add.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI64Add as u8] as *const [u8; 5]
@@ -294,7 +295,7 @@ pub unsafe fn start_k_sum3() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_sum3.p()).name, c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_sum3.p()).signature = TestSignatures::i_iii();
     (*k_sum3.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_sum3.p()).code,
         initializer_list::<u8> {
             __begin_: &[
@@ -319,12 +320,12 @@ pub unsafe fn start_k_no_args() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_no_args.p()).name, c"no_args".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_no_args.p()).signature = TestSignatures::i_v();
     (*k_no_args.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_no_args.p()).code,
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -342,7 +343,7 @@ pub unsafe fn start_k_load_i32() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_load_i32.p()).name, c"load_i32".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_i32.p()).signature = TestSignatures::i_i();
     (*k_load_i32.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_load_i32.p()).code,
         initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, 0]
@@ -359,7 +360,7 @@ pub unsafe fn start_k_load_i64() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_load_i64.p()).name, c"load_i64".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_i64.p()).signature = TestSignatures::l_l();
     (*k_load_i64.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_load_i64.p()).code,
         initializer_list::<u8> {
             __begin_: &[
@@ -383,7 +384,7 @@ pub unsafe fn start_k_load_f32() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_load_f32.p()).name, c"load_f32".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_f32.p()).signature = TestSignatures::f_f();
     (*k_load_f32.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_load_f32.p()).code,
         initializer_list::<u8> {
             __begin_: &[
@@ -407,7 +408,7 @@ pub unsafe fn start_k_load_f64() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_load_f64.p()).name, c"load_f64".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_f64.p()).signature = TestSignatures::d_d();
     (*k_load_f64.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_load_f64.p()).code,
         initializer_list::<u8> {
             __begin_: &[
@@ -431,7 +432,7 @@ pub unsafe fn start_k_store_i32() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_store_i32.p()).name, c"store_i32".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_store_i32.p()).signature = TestSignatures::v_ii();
     (*k_store_i32.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_store_i32.p()).code,
         initializer_list::<u8> {
             __begin_: &[
@@ -479,7 +480,7 @@ pub unsafe fn start_k_sum10() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_sum10.p()).name, c"sum10".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_sum10.p()).signature = i_iiiiiiiiii.p();
     (*k_sum10.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_sum10.p()).code,
         initializer_list::<u8> {
             __begin_: &[
@@ -542,7 +543,7 @@ pub unsafe fn start_k_sum_mixed() {
     <basic_string<i8>>::ctor_0(&raw mut (*k_sum_mixed.p()).name, c"sum_mixed".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_sum_mixed.p()).signature = d_ilfd.p();
     (*k_sum_mixed.p()).locals = vector_ValueType::new();
-    vector_JsType::__Cr_ctor_T_494ed(
+    vector_JsType::__Cr_ctor_T_25fe7(
         &raw mut (*k_sum_mixed.p()).code,
         initializer_list::<u8> {
             __begin_: &[
@@ -589,18 +590,18 @@ pub unsafe fn start_k_f32_square_deopt() {
             &raw mut (*k_f32_square_deopt.p()).locals,
             initializer_list::<ValueType> { __begin_: &raw const t_2 as *const ValueType, __size_: 1 },
         );
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             &raw mut (*k_f32_square_deopt.p()).code,
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((1024i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1024i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1024i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1024i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((1024i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((1024i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1024i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1024i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1024i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -609,7 +610,7 @@ pub unsafe fn start_k_f32_square_deopt() {
                     0u8,
                     0u8,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprLocalTee as u8,
                     1u8,
@@ -670,18 +671,18 @@ pub unsafe fn start_k_f64_square_deopt() {
             &raw mut (*k_f64_square_deopt.p()).locals,
             initializer_list::<ValueType> { __begin_: &raw const t_2 as *const ValueType, __size_: 1 },
         );
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             &raw mut (*k_f64_square_deopt.p()).code,
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((1028i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1028i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1028i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1028i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((1028i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((1028i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1028i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1028i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1028i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -690,7 +691,7 @@ pub unsafe fn start_k_f64_square_deopt() {
                     0u8,
                     0u8,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprLocalTee as u8,
                     1u8,
@@ -750,18 +751,18 @@ pub unsafe fn start_k_i32_square_deopt() {
             &raw mut (*k_i32_square_deopt.p()).locals,
             initializer_list::<ValueType> { __begin_: &raw const t_2 as *const ValueType, __size_: 1 },
         );
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             &raw mut (*k_i32_square_deopt.p()).code,
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((1032i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1032i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1032i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1032i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((1032i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((1032i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1032i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1032i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1032i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -770,7 +771,7 @@ pub unsafe fn start_k_i32_square_deopt() {
                     0u8,
                     0u8,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprLocalTee as u8,
                     1u8,
@@ -831,18 +832,18 @@ pub unsafe fn start_k_i64_square_deopt() {
             &raw mut (*k_i64_square_deopt.p()).locals,
             initializer_list::<ValueType> { __begin_: &raw const t_2 as *const ValueType, __size_: 1 },
         );
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             &raw mut (*k_i64_square_deopt.p()).code,
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((1036i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1036i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1036i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1036i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((1036i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((1036i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1036i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1036i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1036i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -851,7 +852,7 @@ pub unsafe fn start_k_i64_square_deopt() {
                     0u8,
                     0u8,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprLocalTee as u8,
                     1u8,
@@ -911,18 +912,18 @@ pub unsafe fn start_k_void_square_deopt() {
             &raw mut (*k_void_square_deopt.p()).locals,
             initializer_list::<ValueType> { __begin_: &raw const t_2 as *const ValueType, __size_: 1 },
         );
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             &raw mut (*k_void_square_deopt.p()).code,
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((1040i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1040i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1040i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1040i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((1040i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((1040i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1040i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1040i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1040i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -931,7 +932,7 @@ pub unsafe fn start_k_void_square_deopt() {
                     0u8,
                     0u8,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprLocalTee as u8,
                     1u8,
@@ -1740,7 +1741,10 @@ impl FastJSWasmCallTester {
         rt::local!(string_stream, stringstream);
         stringstream::ctor(string_stream);
         let _string_stream = rt::guard(string_stream);
-        op_shl_char_traits_i8_i8_ptr((string_stream as *mut u8).add(16) as *mut ostream, c"[".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (string_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"[".as_ptr(),
+        );
         let mut it = ZoneBuffer::begin(&raw const buffer);
         if it != ZoneBuffer::end(&raw const buffer) {
             ostream::__Cr_op_shl_fn_912af(
@@ -1749,7 +1753,7 @@ impl FastJSWasmCallTester {
                         op_shl_i8_char_traits_i8(
                             op_shl_char_traits_i8(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    (string_stream as *mut u8).add(16) as *mut ostream,
+                                    (string_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c"0x".as_ptr(),
                                 ),
                                 setfill_i8(b'0' as i8),
@@ -1771,7 +1775,7 @@ impl FastJSWasmCallTester {
                         op_shl_i8_char_traits_i8(
                             op_shl_char_traits_i8(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    (string_stream as *mut u8).add(16) as *mut ostream,
+                                    (string_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c", 0x".as_ptr(),
                                 ),
                                 setfill_i8(b'0' as i8),
@@ -1786,7 +1790,10 @@ impl FastJSWasmCallTester {
             );
             it = it.add(1);
         }
-        op_shl_char_traits_i8_i8_ptr((string_stream as *mut u8).add(16) as *mut ostream, c"]".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (string_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"]".as_ptr(),
+        );
         stringstream::str__const(ret, string_stream);
     }
 
@@ -2256,10 +2263,16 @@ impl FastJSWasmCallTester {
         let _string_stream = rt::guard(string_stream);
         for i in 0..arity {
             if i > 0 {
-                op_shl_char_traits_i8_i8_ptr((string_stream as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (string_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c", ".as_ptr(),
+                );
             }
             ostream::op_shl_usize(
-                op_shl_char_traits_i8_i8_ptr((string_stream as *mut u8).add(16) as *mut ostream, c"arg".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (string_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"arg".as_ptr(),
+                ),
                 i,
             );
         }
@@ -2952,18 +2965,18 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_RefResult() {
                 &raw mut (*TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt.p()).locals,
                 initializer_list::<ValueType> { __begin_: &raw const t_2 as *const ValueType, __size_: 1 },
             );
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt.p()).code,
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        ((1032i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((1032i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1032i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1032i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((1032i32 >> 28) & ((1 << 7) - 1)) as u8,
                         kExprI32Const as u8,
-                        ((1032i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((1032i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1032i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1032i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2972,7 +2985,7 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_RefResult() {
                         0u8,
                         0u8,
                         kExprI32Const as u8,
-                        (1i32 & ((1 << 7) - 1)) as u8,
+                        1 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Add as u8,
                         kExprLocalTee as u8,
                         1u8,

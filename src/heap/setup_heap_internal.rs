@@ -9860,7 +9860,7 @@ impl Heap {
             let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
             const { assert!(kPreallocatedNumberStringTableSize >= 10) };
             for i in 0..10i32 {
-                let root_index = RootsTable::SingleCharacterStringIndex((b'0' as i32).wrapping_add(i));
+                let root_index = RootsTable::SingleCharacterStringIndex(b'0' as i32 + i);
                 let str_ = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
                     Factory::read_only_roots(factory).object_at(root_index),
                     SourceLocation::CurrentIfDebug(),

@@ -37,11 +37,10 @@ use crate::lib::stdexcept::{__Cr___throw_length_error_i8_ptr_ab1ed, __Cr___throw
 use crate::lib::string::{
     __concatenate_strings_i8_char_traits_i8_allocator_i8, __init_with_sentinel_tag, __uninitialized_size_tag,
     basic_string, basic_string___init_with_sentinel_Lambda, basic_string___long, basic_string___rep,
-    basic_string___short, string___init_with_size_cd14_Lambda,
-    string___init_with_size_const_u8_ptr_const_u8_ptr_Lambda, string___init_with_size_db41_Lambda, u16string,
-    u16string___annotate_new_size, u16string___annotation_guard,
+    string___init_with_size_cd14_Lambda, string___init_with_size_const_u8_ptr_const_u8_ptr_Lambda,
+    string___init_with_size_db41_Lambda, u16string, u16string___annotate_new_size, u16string___annotation_guard,
     u16string___init_with_size_const_i8_ptr_const_i8_ptr_Lambda, u16string___init_with_size_u16_ptr_u16_ptr_Lambda,
-    u16string___rep,
+    u16string___rep, u16string___short,
 };
 use crate::lib::string_view::{basic_string_view, basic_string_view___assume_valid};
 use crate::src::copies::lib::__string::char_traits::{
@@ -303,7 +302,7 @@ impl u16string {
     pub unsafe fn __Cr___reset_internal_buffer___rep_b3452(this: *mut Self, __new_rep: u16string___rep) {
         if Self::__Cr___is_long_const_ec1c7(this) {
             allocator_traits::<allocator<u16>>::__Cr_deallocate_T_T_usize_3a201(
-                this as *mut allocator<u16>,
+                &raw mut (*this).__rep_ as *mut allocator<u16>,
                 Self::__get_long_pointer(this),
                 Self::__get_long_cap(this),
             );
@@ -322,8 +321,10 @@ impl u16string {
             Self::__Cr___set_short_size_usize_43827(this, __size);
             Self::__Cr___get_short_pointer_51b9d(this)
         } else {
-            (*this).__rep_.__l =
-                Self::__allocate_long_buffer_allocator_u16_ref_usize(this as *mut allocator<u16>, __size);
+            (*this).__rep_.__l = Self::__allocate_long_buffer_allocator_u16_ref_usize(
+                &raw mut (*this).__rep_ as *mut allocator<u16>,
+                __size,
+            );
             Self::__get_long_pointer(this)
         }
     }
@@ -335,7 +336,7 @@ impl u16string {
     pub unsafe fn __Cr___align_allocation_size_usize_3b981(__size: usize) -> usize {
         let mut guess = Self::__align_it::<8>(__size.wrapping_add(1));
         if guess == (Self::u16string_Enum___min_cap as i32 + 1) as usize {
-            guess = guess.wrapping_add(1);
+            guess += 1;
         }
         guess
     }
@@ -449,7 +450,7 @@ impl u16string {
         __p_new_stuff: *const u16,
     ) {
         let mut buffer = Self::__allocate_long_buffer_allocator_u16_ref_usize_usize(
-            this as *mut allocator<u16>,
+            &raw mut (*this).__rep_ as *mut allocator<u16>,
             0,
             Self::__Cr___get_amortized_growth_capacity_usize_cdf64(this, __old_cap.wrapping_add(__delta_cap)),
         );
@@ -489,7 +490,7 @@ impl u16string {
         __n_add: usize,
     ) {
         let mut buffer = Self::__allocate_long_buffer_allocator_u16_ref_usize_usize(
-            this as *mut allocator<u16>,
+            &raw mut (*this).__rep_ as *mut allocator<u16>,
             0,
             Self::__Cr___get_amortized_growth_capacity_usize_cdf64(this, __old_cap.wrapping_add(__delta_cap)),
         );
@@ -570,16 +571,7 @@ impl u16string {
         let cap: usize = 11;
         let size = Self::__Cr___get_short_size_const_f29b9(this);
         if __n >= cap {
-            Self::__grow_by_and_replace_u16_ptr(
-                this,
-                cap.wrapping_sub(1),
-                __n.wrapping_sub(cap).wrapping_add(1),
-                size,
-                0,
-                size,
-                __n,
-                __s,
-            );
+            Self::__grow_by_and_replace_u16_ptr(this, cap - 1, __n - cap + 1, size, 0, size, __n, __s);
             return this;
         }
         let mut guard = rt::room!(__scope_guard<u16string___annotate_new_size>);
@@ -621,7 +613,7 @@ impl u16string {
         if Self::__Cr___is_long_const_ec1c7(this) {
             Self::__Cr___reset_internal_buffer___rep_b3452(
                 this,
-                u16string___rep::new___short(rt::zeroed!(basic_string___short<u16, char_traits_u16>)),
+                u16string___rep::new___short(rt::zeroed!(u16string___short)),
             );
         }
         let str_was_short = !Self::__Cr___is_long_const_ec1c7(__str);
@@ -711,7 +703,7 @@ impl u16string {
         u16string___annotation_guard::ctor(g, this);
         let _g = rt::guard(g);
         let buffer = Self::__allocate_long_buffer_allocator_u16_ref_usize_usize(
-            this as *mut allocator<u16>,
+            &raw mut (*this).__rep_ as *mut allocator<u16>,
             Self::__Cr_size_const_46945(this),
             __requested_capacity,
         );

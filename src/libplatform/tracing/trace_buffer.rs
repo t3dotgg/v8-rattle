@@ -87,7 +87,7 @@ impl TraceBufferRingBuffer {
                             this_1,
                             TraceBufferChunk::GetEventAt((*chunk).op_arrow(), j),
                         );
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                 }
                 if i == (*this).chunk_index_ {

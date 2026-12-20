@@ -204,17 +204,14 @@ impl Ostream_AsHex_Test_TestBody_Lambda {
                         Message::op_shl_string(
                             Message::op_shl_i8_array_ref::<7>(
                                 Message::op_shl_const_i8(
-                                    Message::op_shl_i8_array_ref::<12>(
-                                        t_4.live(),
-                                        c"\nexpected: ".as_ptr() as *const [i8; 12],
-                                    ),
+                                    Message::op_shl_i8_array_ref::<12>(t_4.live(), rt::literal(b"\nexpected: \0")),
                                     expected,
                                 ),
-                                c"\ngot: ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"\ngot: \0"),
                             ),
                             &raw const result,
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_6.p(),

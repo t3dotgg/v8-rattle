@@ -224,7 +224,7 @@ impl NodeProperties {
                 index_to_remove = index;
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp = CmpNEImpl_i32_i32(-1, index_to_remove);
         rt::check!(_cmp, V8_Fatal, c"-1 != index_to_remove");

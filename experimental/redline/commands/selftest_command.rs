@@ -56,7 +56,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_Selector_const_Program,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::comparison::op_eq_string_allocator_string;
 use crate::lib::__vector::vector::{vector_BigO, vector_pair_u32_f64, vector_pair_u32_u32, vector_string};
 use crate::lib::initializer_list::{
@@ -467,7 +467,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                         }
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -821,7 +821,7 @@ impl RunD8FlagProfileChecks_Lambda_87 {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_found);
     }
@@ -929,7 +929,7 @@ impl RunD8FlagProfileChecks_Lambda_267 {
                 find_d0eb(
                     vector_string::begin_const(flags),
                     vector_string::end_const(flags),
-                    c"--maglev-as-top-tier".as_ptr() as *const [i8; 21],
+                    rt::literal(b"--maglev-as-top-tier\0"),
                 ),
                 vector_string::end_const(flags),
             ) {
@@ -966,7 +966,7 @@ impl RunD8FlagProfileChecks_Lambda_280 {
             find___wrap_iter_string_ptr::<21>(
                 vector_string::begin(flags),
                 vector_string::end(flags),
-                c"--maglev-as-top-tier".as_ptr() as *const [i8; 21],
+                rt::literal(b"--maglev-as-top-tier\0"),
             ),
             vector_string::end(flags),
         )
@@ -2354,35 +2354,35 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             find___wrap_iter_string_ptr::<43>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr() as *const [i8; 43],
+                rt::literal(b"--max-maglev-eager-inlined-bytecode-size=0\0"),
             ),
             vector_string::end(combined),
         ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<43>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--max-maglev-inlined-bytecode-size-small=0".as_ptr() as *const [i8; 43],
+                rt::literal(b"--max-maglev-inlined-bytecode-size-small=0\0"),
             ),
             vector_string::end(combined),
         ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<19>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--always-sparkplug".as_ptr() as *const [i8; 19],
+                rt::literal(b"--always-sparkplug\0"),
             ),
             vector_string::end(combined),
         ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<24>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--verify-bytecode-light".as_ptr() as *const [i8; 24],
+                rt::literal(b"--verify-bytecode-light\0"),
             ),
             vector_string::end(combined),
         ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<29>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--stress-concurrent-inlining".as_ptr() as *const [i8; 29],
+                rt::literal(b"--stress-concurrent-inlining\0"),
             ),
             vector_string::end(combined),
         );
@@ -2390,28 +2390,28 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             find___wrap_iter_string_ptr::<16>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--maglev-assert".as_ptr() as *const [i8; 16],
+                rt::literal(b"--maglev-assert\0"),
             ),
             vector_string::end(combined),
         ) && !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<15>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--no-sparkplug".as_ptr() as *const [i8; 15],
+                rt::literal(b"--no-sparkplug\0"),
             ),
             vector_string::end(combined),
         ) && !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<23>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
-                c"--verify-bytecode-full".as_ptr() as *const [i8; 23],
+                rt::literal(b"--verify-bytecode-full\0"),
             ),
             vector_string::end(combined),
         );
         let st_count = count___wrap_iter_string_ptr_i8_array(
             vector_string::begin(combined),
             vector_string::end(combined),
-            c"--single-threaded".as_ptr() as *const [i8; 18],
+            rt::literal(b"--single-threaded\0"),
         );
         {
             rt::temp!(t_50, basic_string<i8>);
@@ -2483,7 +2483,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     && low_hit_draws > 200
                     && high_hit_draws > 0
                     && high_hit_draws < 80
-                    && low_hit_draws > high_hit_draws.wrapping_add(120)
+                    && low_hit_draws > high_hit_draws + 120
                     && all_hit_draws == 0,
                 {
                     StringPrintf(
@@ -2620,7 +2620,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                 find___wrap_iter_string_ptr::<21>(
                     vector_string::begin(drawn),
                     vector_string::end(drawn),
-                    c"--sentinel-pool-flag".as_ptr() as *const [i8; 21],
+                    rt::literal(b"--sentinel-pool-flag\0"),
                 ),
                 vector_string::end(drawn),
             ) {
@@ -2629,7 +2629,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     find___wrap_iter_string_ptr::<43>(
                         vector_string::begin(drawn),
                         vector_string::end(drawn),
-                        c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr() as *const [i8; 43],
+                        rt::literal(b"--max-maglev-eager-inlined-bytecode-size=0\0"),
                     ),
                     vector_string::end(drawn),
                 ) {
@@ -2765,8 +2765,8 @@ impl RunCoverageCounterChecks_Lambda_577 {
         CoverageMap::ClearBitmap((*(*this).map).op_arrow());
         for at_1 in rt::each(hits.begin(), hits.end()) {
             let parts = at_1;
-            let edge = __Cr_get_T_604_b0417::<u32, u8>(parts);
-            let count = __Cr_get_T_604_94f2d::<u32, u8>(parts);
+            let edge = &raw const (*parts).first;
+            let count = &raw const (*parts).second;
             *(*(*this).counters).offset(*edge as isize) = *count;
         }
         CoverageMap::Refresh((*(*this).map).op_arrow());
@@ -2875,7 +2875,7 @@ impl RunCoverageCounterChecks_Lambda_793 {
                 find___wrap_iter_string_ptr::<21>(
                     vector_string::begin(drawn),
                     vector_string::end(drawn),
-                    c"--sentinel-pool-flag".as_ptr() as *const [i8; 21],
+                    rt::literal(b"--sentinel-pool-flag\0"),
                 ),
                 vector_string::end(drawn),
             ) {
@@ -3177,7 +3177,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                 );
                 <basic_string<i8>>::op_add_assign_string_ref(regions, t_5.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_7, basic_string<i8>);
@@ -3517,9 +3517,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
             Checker::Check(
                 &raw mut checker,
                 c"infinite loop times out".as_ptr(),
-                (*result).execution.outcome == outcome::kTimedOut
-                    && elapsed >= timeout_us
-                    && elapsed < timeout_us.wrapping_mul(20),
+                (*result).execution.outcome == outcome::kTimedOut && elapsed >= timeout_us && elapsed < timeout_us * 20,
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_30.p(),
@@ -3997,7 +3995,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     result,
                     error,
                 ) && Execution::succeeded(&raw const (*result).execution);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             respawned = ReprlChild::total_spawns(ScriptRunner::child(random_runner.op_arrow())) > spawns_before;
             {

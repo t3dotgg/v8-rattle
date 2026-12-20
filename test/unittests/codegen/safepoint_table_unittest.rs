@@ -4,7 +4,7 @@
 //
 // From test/unittests/codegen/safepoint-table-unittest.cc
 
-use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_ab743;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_0572, unique_ptr_7603, unique_ptr_7d72, unique_ptr_88fd, unique_ptr_AssemblerBuffer,
@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_i32_50d3};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_i32;
@@ -59,6 +59,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver_TestWithZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1280,7 +1281,7 @@ pub static SafepointTableFuzzTest_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [120],
+        offsets: [offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: SafepointTableFuzzTest_vtable {
@@ -1308,16 +1309,28 @@ pub static SafepointTableFuzzTest_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-120, -120, -120],
-        offset_to_top: -120,
+        offsets: [
+            -(offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                SafepointTableFuzzTest::dtor((p0 as *mut u8).sub(120) as *mut SafepointTableFuzzTest)
+                SafepointTableFuzzTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture))
+                        as *mut SafepointTableFuzzTest,
+                )
             },
             delete: |p0| unsafe {
-                SafepointTableFuzzTest::dtor((p0 as *mut u8).sub(120) as *mut SafepointTableFuzzTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SafepointTableFuzzTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture))
+                        as *mut SafepointTableFuzzTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(SafepointTableFuzzTest, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUp(
@@ -1336,53 +1349,65 @@ pub static SafepointTableFuzzTest_VTABLE: rt::Const<(
 static SafepointTableFuzzTest_VTT_TABLES: rt::Const<(
     rt::VTableOf<GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture_vtable, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
-)> = rt::Const::new((
-    rt::VTableOf {
-        offsets: [120],
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture_vtable {
-            destroy: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor,
-            delete: |p0| unsafe {
-                GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUp,
-            TearDown: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TearDown,
-            TestBody: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },
-    rt::VTableOf {
-        offsets: [-120, -120, -120],
-        offset_to_top: -120,
-        type_info: std::ptr::null(),
-        slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
-                )
-            },
-            delete: |p0| unsafe {
-                GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe {
-                GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUp(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
-                )
-            },
-            TearDown: |p0| unsafe {
-                GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TearDown(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
-                )
+)> =
+    rt::Const::new((
+        rt::VTableOf {
+            offsets: [120],
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture_vtable {
+                destroy: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor,
+                delete: |p0| unsafe {
+                    GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUp,
+                TearDown: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TearDown,
+                TestBody: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TestBody,
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+                _of: std::marker::PhantomData,
             },
         },
-    },
-));
+        rt::VTableOf {
+            offsets: [-120, -120, -120],
+            offset_to_top: -120,
+            type_info: std::ptr::null(),
+            slots: PerFuzzTestFixture_vtable {
+                destroy: |p0| unsafe {
+                    GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor((p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    ))
+                        as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture)
+                },
+                delete: |p0| unsafe {
+                    GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor((p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    ))
+                        as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    )) as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe {
+                    GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUp((p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    ))
+                        as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture)
+                },
+                TearDown: |p0| unsafe {
+                    GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TearDown((p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    ))
+                        as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture)
+                },
+            },
+        },
+    ));
 pub static SafepointTableFuzzTest_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
     &raw const SafepointTableFuzzTest_VTABLE.0.0.slots as *const rt::Table,
     &raw const SafepointTableFuzzTest_VTT_TABLES.0.0.slots as *const rt::Table,
@@ -1393,7 +1418,8 @@ pub static SafepointTableFuzzTest_VTT: rt::Const<[*const rt::Table; 4]> = rt::Co
 impl SafepointTableFuzzTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(120) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, SafepointTableFuzzTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -1410,7 +1436,9 @@ impl SafepointTableFuzzTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, SafepointTableFuzzTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -2744,13 +2772,11 @@ impl SafepointTableTest_Bigger_Test {
             pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x700, 0x5df),
         ]; // Beyond the last trampoline.
         for at_4 in rt::each_in(&raw mut fallbacks) {
-            let mut parts = *at_4;
-            let lookup = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
-            let returned = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
+            let pair { first: lookup, second: returned } = *at_4;
             let mut table = rt::room!(SafepointTable);
             SafepointTable::ForTest(&raw mut table, instruction_start, safepoint_table_start);
             let _table_2 = rt::guard(&raw mut table);
-            let entry = SafepointTable::FindEntry(&raw mut table, instruction_start.wrapping_add(*lookup as usize));
+            let entry = SafepointTable::FindEntry(&raw mut table, instruction_start.wrapping_add(lookup as usize));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -2758,23 +2784,23 @@ impl SafepointTableTest_Bigger_Test {
                     c"entry.pc()".as_ptr(),
                     c"returned".as_ptr(),
                     &(*entry).base.pc(),
-                    returned,
+                    &raw const returned,
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_38, Message);
-                        rt::temp!(t_40, AssertHelper);
-                        Message::ctor(t_38.p());
-                        let a_39 = t_38.live() as *const Message;
+                        rt::temp!(t_39, Message);
+                        rt::temp!(t_41, AssertHelper);
+                        Message::ctor(t_39.p());
+                        let a_40 = t_39.live() as *const Message;
                         AssertHelper::ctor(
-                            t_40.p(),
+                            t_41.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                             318,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_40.live(), a_39);
+                        AssertHelper::op_assign(t_41.live(), a_40);
                     }
                 }
             }
@@ -3085,12 +3111,12 @@ pub struct SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
 impl SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, input: initializer_list<u8>, expected: initializer_list<u8>) {
-        __Cr_copy_T_T_T_128_abaf9::<u8>(input.begin(), input.end(), <UniqueArray<u8>>::data((*this).safepoint));
+        __Cr_copy_T_T_T_128_ab743::<u8>(input.begin(), input.end(), <UniqueArray<u8>>::data((*this).safepoint));
         // We could zero out the tail of {safepoint}, but we shouldn't need to:
         // the decoder shouldn't read too far.
         // We can't compare against {expected[i]} directly, so write {expected}
         // into {expected_vector}.
-        __Cr_copy_T_T_T_128_abaf9::<u8>(
+        __Cr_copy_T_T_T_128_ab743::<u8>(
             expected.begin(),
             expected.end(),
             <UniqueArray<u8>>::data((*this).expected_vector),
@@ -3388,7 +3414,7 @@ impl SafepointTableTest_EncodeSafepointEntry_Test_TestBody_Lambda {
             BitVector::Add(bits, bit);
         }
         rt::local!(result, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(result, result_bytes);
+        vector_JsType::__Cr_ctor_T_25fe7(result, result_bytes);
         let _result = rt::guard(result);
         EncodeSafepointEntry(stack_slot_count, common_prefix, bits, assembler);
         let num_bytes_generated = AssemblerBase::pc_offset(assembler as *const AssemblerBase) as usize;
@@ -3454,7 +3480,7 @@ impl SafepointTableTest_EncodeSafepointEntry_Test_TestBody_Lambda {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

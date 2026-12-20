@@ -132,7 +132,7 @@ impl OutputVisitor {
                 &FormatSpecTemplate_655355_262148_262148::new(c"%*ssub {%s".as_ptr()),
                 &raw const (*this).indent,
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                if has_subs { c"\n".as_ptr() as *const [i8; 2] } else { c" ".as_ptr() as *const [i8; 2] },
+                if has_subs { rt::literal(b"\n\0") } else { rt::literal(b" \0") },
             );
             IRObject::visit_OutputVisitor(sub, &mut Self { indent: (*this).indent.wrapping_add(2), out: (*this).out });
             StrAppendFormat_i32_const_i8_ptr(
@@ -163,14 +163,14 @@ pub unsafe fn ReadToken(in_: *mut basic_string_view<i8, char_traits_i8>) -> basi
     let is_literal = ReadToken_Lambda { _empty: 0 };
     if ReadToken_Lambda::call(&raw const is_literal, *(*in_).op_index(0)) {
         while end < (*in_).size() && ReadToken_Lambda::call(&raw const is_literal, *(*in_).op_index(end)) {
-            end = end.wrapping_add(1);
+            end += 1;
         }
     } else if *(*in_).op_index(0) as u8 == b'"' {
         while end < (*in_).size() && *(*in_).op_index(end) as u8 != b'"' {
-            end = end.wrapping_add(1);
+            end += 1;
         }
         if end < (*in_).size() {
-            end = end.wrapping_add(1);
+            end += 1;
         }
     }
     let res = (*in_).__Cr_substr_usize_usize_const_620df(0, end);
@@ -278,7 +278,7 @@ pub unsafe fn ParseImpl(
             ) {
                 return false;
             }
-            if !ParseImpl(vector_IRObject::__Cr_emplace_back_1091_430f3(v), str_, recursion_depth.wrapping_add(1)) {
+            if !ParseImpl(vector_IRObject::__Cr_emplace_back_1091_430f3(v), str_, recursion_depth + 1) {
                 return false;
             }
             if !op_eq_i8_char_traits_i8_1(
@@ -520,11 +520,10 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
             vector_IRObject::__Cr_reserve_usize_583e9(v, vec_size);
             let mut i: usize = 0;
             while i < vec_size {
-                if !BinaryParse(vector_IRObject::__Cr_emplace_back_1091_430f3(v), buf, recursion_depth.wrapping_add(1))
-                {
+                if !BinaryParse(vector_IRObject::__Cr_emplace_back_1091_430f3(v), buf, recursion_depth + 1) {
                     return false;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return true;
         }
@@ -1667,7 +1666,7 @@ impl IRObject {
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut inner = Self::ToCorpus_u8(elem);
             if inner.__Cr_to_bool_const_b2e93() {
-                vector_JsType::__Cr_insert_T_T_500a3(
+                vector_JsType::__Cr_insert_T_T_3760f(
                     &raw mut out,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut out)),
                     __Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut inner),

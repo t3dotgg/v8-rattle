@@ -619,6 +619,8 @@ impl<T: Copy> StatusOr<__Cr_vector_a38e9<T, allocator<T>>> {
     }
 }
 
+pub type StatusOr_u8 = StatusOr<u8, internal_statusor_StatusOrData_af54d<u8>>;
+
 impl<T: Copy> StatusOr<__Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>> {
     #[inline]
     pub unsafe fn absl_ctor_T_442_7947d(this: *mut Self, u: *mut __Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>) {

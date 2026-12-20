@@ -1158,7 +1158,7 @@ impl IteratorsTest_HeapObjectIteratorMultipleSpaces_Test {
             &raw mut objs,
             Handle::<HeapObject>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<11>(
                 factory,
-                c"abcdefghij".as_ptr() as *const [i8; 11],
+                rt::literal(b"abcdefghij\0"),
                 allocation_type::kYoung,
             )),
         );
@@ -1166,7 +1166,7 @@ impl IteratorsTest_HeapObjectIteratorMultipleSpaces_Test {
             &raw mut objs,
             Handle::<HeapObject>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<11>(
                 factory,
-                c"abcdefghij".as_ptr() as *const [i8; 11],
+                rt::literal(b"abcdefghij\0"),
                 allocation_type::kOld,
             )),
         );
@@ -1175,7 +1175,7 @@ impl IteratorsTest_HeapObjectIteratorMultipleSpaces_Test {
         rt::local!(large_str, basic_string<i8>);
         <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
             large_str,
-            large_size.wrapping_sub(1) as usize,
+            (large_size - 1) as usize,
             b'a' as i8,
             rt::zeroed!(allocator<i8>),
         );
@@ -1216,7 +1216,7 @@ impl IteratorsTest_HeapObjectIteratorMultipleSpaces_Test {
                 {
                     __bit_reference::<vector_bool>::op_assign(&mut vector_bool::op_index(found, i), true);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             obj = HeapObjectIterator::Next(iterator);
         }
@@ -1261,7 +1261,7 @@ impl IteratorsTest_HeapObjectIteratorMultipleSpaces_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

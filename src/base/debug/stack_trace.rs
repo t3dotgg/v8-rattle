@@ -11,6 +11,7 @@
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
+use rt::offset_of;
 
 impl StackTrace {
     /// Creates a stacktrace from an existing array of instruction
@@ -48,7 +49,7 @@ impl StackTrace {
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
-        Self::OutputToStream(this, (stream as *mut u8).add(16) as *mut ostream);
+        Self::OutputToStream(this, (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
         stringstream::str__const(ret, stream);
     }
 }

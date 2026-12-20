@@ -43,7 +43,7 @@ pub unsafe fn __allocate_unique_temporary_buffer_const_ExternMacro_ptr(mut __cou
         if !ptr.is_null() {
             break;
         }
-        __count = __count / 2;
+        __count /= 2;
     }
     unique_ptr_40bb::new_T_T_176(ptr, __temporary_buffer_deleter::<*const ExternMacro>::new_isize(__count))
 }

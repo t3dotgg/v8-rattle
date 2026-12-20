@@ -495,7 +495,7 @@ impl ElementsKindTest_JSObjectInObjectAddingProperties_Test {
         // (we always reserve 8 inobject properties slack on top).
         SharedFunctionInfo::set_expected_nof_properties(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            nof_inobject_properties.wrapping_sub(8) as u8,
+            (nof_inobject_properties - 8) as u8,
         );
         let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(42).base),
@@ -583,7 +583,7 @@ impl ElementsKindTest_JSObjectInObjectAddingProperties_Test {
         );
         // Adding one more property will not fit in the in-object properties, thus
         // creating a property store.
-        let index = nof_inobject_properties.wrapping_add(1);
+        let index = nof_inobject_properties + 1;
         let name = TestWithIsolate::MakeName(this as *mut TestWithIsolate, c"property".as_ptr(), index);
         JSObject::DefinePropertyOrElementIgnoreAttributes(
             object,
@@ -1421,7 +1421,7 @@ impl ElementsKindTest_JSArrayAddingElements_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"array->elements()->length().value() <= static_cast<uint32_t>(index)");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            index.wrapping_add(1),
+            index + 1,
             Smi::ToInt(JSArray::length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base),
         );
         rt::check!(_cmp, V8_Fatal, c"index + 1 == Smi::ToInt(array->length())");
@@ -2435,7 +2435,7 @@ impl ElementsKindTest_IsHoleyElementsKindForRead_Test {
                 V8_Fatal,
                 c"ElementsKindIsHoleyElementsKindForRead(kind) == IsHoleyElementsKindForRead(kind)"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2544,7 +2544,7 @@ impl ElementsKindTest_IsHoleyElementsKind_Test {
             let kind = i as ElementsKind;
             let _cmp = CmpEQImpl_bool_bool(ElementsKindIsHoleyElementsKind(kind), IsHoleyElementsKind(kind));
             rt::check!(_cmp, V8_Fatal, c"ElementsKindIsHoleyElementsKind(kind) == IsHoleyElementsKind(kind)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2655,7 +2655,7 @@ impl ElementsKindTest_IsFastPackedElementsKind_Test {
             let kind = i as ElementsKind;
             let _cmp = CmpEQImpl_bool_bool(ElementsKindIsFastPackedElementsKind(kind), IsFastPackedElementsKind(kind));
             rt::check!(_cmp, V8_Fatal, c"ElementsKindIsFastPackedElementsKind(kind) == IsFastPackedElementsKind(kind)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

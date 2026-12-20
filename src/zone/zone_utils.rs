@@ -17,7 +17,7 @@ pub unsafe fn CloneVector_PreparseDataBuilder_ptr(
     if length == 0 {
         return base_Vector_02473::<*mut PreparseDataBuilder>::new();
     }
-    let data = Zone::AllocateArray::<*mut PreparseDataBuilder>(zone, length as usize);
+    let data = Zone::internal_AllocateArray_usize_115_76b27::<*mut PreparseDataBuilder>(zone, length as usize);
     MemCopy(
         data as *mut rt::c_void,
         other.data() as *const rt::c_void,

@@ -30,10 +30,7 @@ impl __traits_base_u128 {
         // There's always a bit set in the upper 64-bits.
         let t: i32 = 128i32.wrapping_sub(__countl_zero_usize((__v >> 64) as usize)).wrapping_mul(1233) >> 12;
         // __t is adjusted since the lookup table misses the lower entries.
-        t.wrapping_sub(
-            (__v < *(__pow10_128.p() as *const u128).offset(t.wrapping_sub(__pow10_128_offset) as isize)) as i32,
-        )
-        .wrapping_add(1)
+        t - (__v < *(__pow10_128.p() as *const u128).offset((t - __pow10_128_offset) as isize)) as i32 + 1
     }
 
     #[inline]

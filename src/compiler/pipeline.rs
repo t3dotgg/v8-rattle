@@ -278,6 +278,7 @@ use crate::src::wasm::wasm_module::{ModuleWireBytes, TypeFeedbackStorage, WasmMo
 use crate::src::wasm::wasm_tier::execution_tier;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneStack, ZoneVector, ZoneVector_pair_i32_i32};
+use rt::offset_of;
 
 pub static kPipelineCompilationJobZoneName: rt::Const<[i8; 30]> =
     rt::Const::new(rt::chars(b"pipeline-compilation-job-zone"));
@@ -1091,7 +1092,10 @@ pub unsafe fn TraceSchedule(
         rt::local!(schedule_stream, stringstream);
         stringstream::ctor(schedule_stream);
         let _schedule_stream = rt::guard(schedule_stream);
-        op_shl_Schedule_ref((schedule_stream as *mut u8).add(16) as *mut ostream, schedule);
+        op_shl_Schedule_ref(
+            (schedule_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            schedule,
+        );
         let mut schedule_string = rt::room!(basic_string<i8>);
         stringstream::str__const(&raw mut schedule_string, schedule_stream);
         let _schedule_string = rt::guard(&raw mut schedule_string);
@@ -5989,9 +5993,10 @@ pub unsafe fn HashGraphForPGO_TFGraph_ptr(graph: *const TFGraph) -> i32 {
     // What's a traversal number? We can't use node IDs because they're not stable
     // build-to-build, so we assign a new number for each node as it is visited.
 
-    let mut state = ZoneVector::<u8>::new_usize_T_Zone_ptr(TFGraph::NodeCount(graph), kUnvisited, local_zone);
+    let mut state =
+        ZoneVector::<u8>::internal_new_usize_T_Zone_ptr_47b1f(TFGraph::NodeCount(graph), kUnvisited, local_zone);
     let mut traversal_numbers =
-        ZoneVector::<u32>::new_usize_T_Zone_ptr(TFGraph::NodeCount(graph), kUnassigned, local_zone);
+        ZoneVector::<u32>::internal_new_usize_T_Zone_ptr_9f577(TFGraph::NodeCount(graph), kUnassigned, local_zone);
     let mut stack = ZoneStack::<*mut Node>::new(local_zone);
     let _stack = rt::guard(&raw mut stack);
     let mut visited_count: u32 = 0;
@@ -6351,10 +6356,7 @@ impl CodeAssemblerCompilationJob {
                 );
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n\"phases\":[".as_ptr());
             }
-            if !PipelineImpl::Run_PrintGraphPhase_i8_array_ref(
-                pipeline,
-                c"V8.TFMachineCode".as_ptr() as *const [i8; 17],
-            ) {
+            if !PipelineImpl::Run_PrintGraphPhase_i8_array_ref(pipeline, rt::literal(b"V8.TFMachineCode\0")) {
                 return CompilationJob::FAILED;
             }
         }
@@ -8021,17 +8023,17 @@ impl Pipeline {
                                                                             op_shl_StdoutStream_const_void_ptr_0(
                                                                                 op_shl_i8_array_ref::<StdoutStream, 19>(
                                                                                     t_6.live(),
-                                                                                    c"Compiled function ".as_ptr()
-                                                                                        as *const [i8; 19],
+                                                                                    rt::literal(
+                                                                                        b"Compiled function \0",
+                                                                                    ),
                                                                                 ),
                                                                                 module as *const rt::c_void,
                                                                             ),
-                                                                            c"#".as_ptr() as *const [i8; 2],
+                                                                            rt::literal(b"#\0"),
                                                                         ),
                                                                         (*compilation_data).func_index,
                                                                     ),
-                                                                    c" using TurboFan, took ".as_ptr()
-                                                                        as *const [i8; 23],
+                                                                    rt::literal(b" using TurboFan, took \0"),
                                                                 ),
                                                                 TimeDelta::InMicroseconds(&raw const time),
                                                             ),
@@ -8039,19 +8041,19 @@ impl Pipeline {
                                                         ),
                                                         ZoneStats::GetMaxAllocatedBytes(zone_stats),
                                                     ),
-                                                    c" / ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" / \0"),
                                                 ),
                                                 ZoneStats::GetTotalAllocatedBytes(zone_stats),
                                             ),
-                                            c" max/total bytes; bodysize ".as_ptr() as *const [i8; 28],
+                                            rt::literal(b" max/total bytes; bodysize \0"),
                                         ),
                                         WasmCompilationData::body_size(compilation_data),
                                     ),
-                                    c" codesize ".as_ptr() as *const [i8; 11],
+                                    rt::literal(b" codesize \0"),
                                 ),
                                 codesize,
                             ),
-                            c" name ".as_ptr() as *const [i8; 7],
+                            rt::literal(b" name \0"),
                         ),
                         (*{
                             *t_7.p() = OptimizedCompilationInfo::GetDebugName(TFPipelineData::info(data));
@@ -8685,7 +8687,7 @@ pub unsafe fn op_shl(out: *mut ostream, s: *const InstructionRangesAsJSON) -> *m
             );
             need_comma = true;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(out, c"}".as_ptr());
     op_shl_char_traits_i8_i8_ptr(out, c", \"blockIdToInstructionRange\": {".as_ptr());

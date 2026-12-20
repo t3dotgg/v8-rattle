@@ -14,6 +14,7 @@ use crate::src::regexp::regexp_ast::{Capture, ClassRanges, TextElement};
 use crate::src::regexp::regexp_compiler::{BoyerMooreLookahead, Compiler, QuickCheckDetails, Trace};
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_list::ZoneList;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -811,17 +812,17 @@ pub struct ActionNode_Union {
 impl ActionNode_Union {
     #[inline(always)]
     pub unsafe fn u_simple(&self) -> *mut ActionNode_Union_Struct_565 {
-        &raw const *self as *mut ActionNode_Union_Struct_565
+        &raw const self.u_submatch as *mut ActionNode_Union_Struct_565
     }
 
     #[inline(always)]
     pub unsafe fn u_empty_match_check(&self) -> *mut ActionNode_Union_Struct_579 {
-        &raw const *self as *mut ActionNode_Union_Struct_579
+        &raw const self.u_submatch as *mut ActionNode_Union_Struct_579
     }
 
     #[inline(always)]
     pub unsafe fn u_eats_at_least(&self) -> *mut ActionNode_Union_Struct_584 {
-        &raw const *self as *mut ActionNode_Union_Struct_584
+        &raw const self.u_submatch as *mut ActionNode_Union_Struct_584
     }
 }
 
@@ -951,7 +952,7 @@ impl TextNode {
         (*this).base.base.vptr = &raw const TextNode_VTABLE.0.0.slots as *const rt::Table;
         (*this).elms_ = Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(
             Node::zone(this as *const Node),
-            ZoneList::<TextElement>::new_i32(1, Node::zone(this as *const Node)),
+            ZoneList::<TextElement>::internal_new_i32_Zone_ptr_73e29(1, Node::zone(this as *const Node)),
         );
         (*this).read_backward_ = read_backward;
         ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(
@@ -1651,7 +1652,7 @@ impl ChoiceNode {
         this.base.vptr = &raw const ChoiceNode_VTABLE.0.0.slots as *const rt::Table;
         this.alternatives_ = Zone::internal_New_T_102_41a51::<ZoneList<GuardedAlternative>>(
             zone,
-            ZoneList::<GuardedAlternative>::new_i32(expected_size, zone),
+            ZoneList::<GuardedAlternative>::internal_new_i32_Zone_ptr_73e29(expected_size, zone),
         );
         this.not_at_start_ = false;
         this.being_calculated_ = false;
@@ -1771,7 +1772,11 @@ impl NegativeLookaroundChoiceNode {
         zone: *mut Zone,
     ) {
         let made_1 = ChoiceNode::new(2, flags, zone);
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 74usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(ChoiceNode, being_calculated_) + size_of::<bool>(),
+        );
         (*this).base.base.vptr = &raw const NegativeLookaroundChoiceNode_VTABLE.0.0.slots as *const rt::Table;
         ChoiceNode::AddAlternative(this as *mut ChoiceNode, this_must_fail);
         ChoiceNode::AddAlternative(this as *mut ChoiceNode, then_do_this);

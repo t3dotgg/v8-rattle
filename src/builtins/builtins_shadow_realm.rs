@@ -6,7 +6,7 @@
 
 use crate::include::v8_maybe::kNullMaybe;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::tuple::tuple_1999;
+use crate::lib::__utility::pair::pair_MaybeDirectHandle_String__bool;
 use crate::opaque::AllowAllocationTag;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_d161b;
@@ -15,7 +15,6 @@ use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::common::globals::{NO_PARSE_RESTRICTION, allocation_type, kNoSourcePosition, new_js_object_type};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::tuple::tie_MaybeDirectHandle_String__bool;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{Isolate, SaveAndSwitchContext};
 use crate::src::execution::messages::MessageLocation;
@@ -241,13 +240,8 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
     // https://tc39.es/proposal-shadowrealm/#sec-performshadowrealmeval
     // 1. Perform ? HostEnsureCanCompileStrings(callerRealm, evalRealm).
     // Run embedder pre-checks before executing the source code.
-    let mut validated_source = MaybeDirectHandle::<String_>::new();
-    let mut unhandled_object = false;
-    let mut t_2 = Compiler::ValidateDynamicCompilationSource(isolate, eval_context, source_text, false);
-    tuple_1999::op_assign_MaybeDirectHandle_String__bool_0(
-        &mut tie_MaybeDirectHandle_String__bool(&raw mut validated_source, &raw mut unhandled_object),
-        &raw mut t_2,
-    );
+    let pair_MaybeDirectHandle_String__bool { first: validated_source, second: unhandled_object } =
+        Compiler::ValidateDynamicCompilationSource(isolate, eval_context, source_text, false);
     if unhandled_object {
         return Isolate::Throw(
             isolate,

@@ -21,7 +21,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc6
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_f64};
+use crate::lib::__utility::pair::pair_const_string_f64;
 use crate::lib::__vector::vector::{
     __Cr_vector_a38e9, vector_BigO, vector_ElementOfImplCorpusType, vector_FakeComponent_ptr, vector_Generator_ptr,
     vector_Mutator_ptr, vector_ParamSpec, vector_f64, vector_pair_string_f64,
@@ -243,8 +243,8 @@ impl AdaptiveSelector<FakeComponent> {
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
         while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
             let parts = begin_2.op_deref() as *const pair_const_string_f64;
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            let name = &raw const (*parts).first;
+            let weight = &raw const (*parts).second;
             if !Self::redline_SetBaseLocked_string_view_f64_92c3f(
                 this,
                 <basic_string<i8>>::to_string_view(name),
@@ -279,14 +279,22 @@ impl AdaptiveSelector<FakeComponent> {
             }
             __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
-        vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_FakeComponent_ptr::size(candidates), &1.0);
-        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_FakeComponent_ptr::size(candidates), &-1.0); // no estimate yet
-        vector_ElementOfImplCorpusType::assign_usize_T(
+        vector_f64::__Cr_assign_usize_T_9111d(
+            &raw mut (*this).factor_,
+            vector_FakeComponent_ptr::size(candidates),
+            &1.0,
+        );
+        vector_f64::__Cr_assign_usize_T_9111d(
+            &raw mut (*this).rate_,
+            vector_FakeComponent_ptr::size(candidates),
+            &-1.0,
+        ); // no estimate yet
+        vector_ElementOfImplCorpusType::__Cr_assign_usize_T_9111d(
             &raw mut (*this).last_cost_,
             vector_FakeComponent_ptr::size(candidates),
             &0,
         );
-        vector_ElementOfImplCorpusType::assign_usize_T(
+        vector_ElementOfImplCorpusType::__Cr_assign_usize_T_9111d(
             &raw mut (*this).last_gain_,
             vector_FakeComponent_ptr::size(candidates),
             &0,
@@ -314,7 +322,7 @@ impl AdaptiveSelector<FakeComponent> {
             Self::redline_UpdateLocked_5d09e(this);
         }
         rt::local!(weights, vector_f64);
-        vector_f64::__Cr_ctor_usize_T_653eb(weights, vector_FakeComponent_ptr::size(candidates), &0.0);
+        vector_f64::__Cr_ctor_usize_T_ba0b3(weights, vector_FakeComponent_ptr::size(candidates), &0.0);
         let _weights = rt::guard(weights);
         let mut total: f64 = 0.0;
         let mut i: usize = 0;
@@ -332,7 +340,7 @@ impl AdaptiveSelector<FakeComponent> {
                     * *vector_f64::op_index(&raw mut (*this).factor_, i);
                 total += *vector_f64::op_index(weights, i);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if total <= 0.0 {
             return kNoChoice;
@@ -386,7 +394,7 @@ impl AdaptiveSelector<FakeComponent> {
                 ))),
                 *vector_f64::op_index_const(&raw const (*this).base_, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
@@ -495,7 +503,7 @@ impl AdaptiveSelector<FakeComponent> {
                 *vector_f64::op_index(&raw mut (*this).base_, i) = weight;
                 return true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         false
     }
@@ -707,8 +715,8 @@ impl AdaptiveSelector<Generator> {
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
         while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
             let parts = begin_2.op_deref() as *const pair_const_string_f64;
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            let name = &raw const (*parts).first;
+            let weight = &raw const (*parts).second;
             if !Self::redline_SetBaseLocked_string_view_f64_f8f87(
                 this,
                 <basic_string<i8>>::to_string_view(name),
@@ -743,14 +751,14 @@ impl AdaptiveSelector<Generator> {
             }
             __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
-        vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_Generator_ptr::size(candidates), &1.0);
-        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Generator_ptr::size(candidates), &-1.0); // no estimate yet
-        vector_ElementOfImplCorpusType::assign_usize_T(
+        vector_f64::__Cr_assign_usize_T_9111d(&raw mut (*this).factor_, vector_Generator_ptr::size(candidates), &1.0);
+        vector_f64::__Cr_assign_usize_T_9111d(&raw mut (*this).rate_, vector_Generator_ptr::size(candidates), &-1.0); // no estimate yet
+        vector_ElementOfImplCorpusType::__Cr_assign_usize_T_9111d(
             &raw mut (*this).last_cost_,
             vector_Generator_ptr::size(candidates),
             &0,
         );
-        vector_ElementOfImplCorpusType::assign_usize_T(
+        vector_ElementOfImplCorpusType::__Cr_assign_usize_T_9111d(
             &raw mut (*this).last_gain_,
             vector_Generator_ptr::size(candidates),
             &0,
@@ -778,7 +786,7 @@ impl AdaptiveSelector<Generator> {
             Self::redline_UpdateLocked_dc485(this);
         }
         rt::local!(weights, vector_f64);
-        vector_f64::__Cr_ctor_usize_T_653eb(weights, vector_Generator_ptr::size(candidates), &0.0);
+        vector_f64::__Cr_ctor_usize_T_ba0b3(weights, vector_Generator_ptr::size(candidates), &0.0);
         let _weights = rt::guard(weights);
         let mut total: f64 = 0.0;
         let mut i: usize = 0;
@@ -796,7 +804,7 @@ impl AdaptiveSelector<Generator> {
                     * *vector_f64::op_index(&raw mut (*this).factor_, i);
                 total += *vector_f64::op_index(weights, i);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if total <= 0.0 {
             return kNoChoice;
@@ -849,7 +857,7 @@ impl AdaptiveSelector<Generator> {
                 ) as *const Component)),
                 *vector_f64::op_index_const(&raw const (*this).base_, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
@@ -1040,8 +1048,8 @@ impl AdaptiveSelector<Mutator> {
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
         while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
             let parts = begin_2.op_deref() as *const pair_const_string_f64;
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            let name = &raw const (*parts).first;
+            let weight = &raw const (*parts).second;
             if !Self::redline_SetBaseLocked_string_view_f64_f8f87(
                 this,
                 <basic_string<i8>>::to_string_view(name),
@@ -1076,14 +1084,14 @@ impl AdaptiveSelector<Mutator> {
             }
             __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
-        vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_Mutator_ptr::size(candidates), &1.0);
-        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Mutator_ptr::size(candidates), &-1.0); // no estimate yet
-        vector_ElementOfImplCorpusType::assign_usize_T(
+        vector_f64::__Cr_assign_usize_T_9111d(&raw mut (*this).factor_, vector_Mutator_ptr::size(candidates), &1.0);
+        vector_f64::__Cr_assign_usize_T_9111d(&raw mut (*this).rate_, vector_Mutator_ptr::size(candidates), &-1.0); // no estimate yet
+        vector_ElementOfImplCorpusType::__Cr_assign_usize_T_9111d(
             &raw mut (*this).last_cost_,
             vector_Mutator_ptr::size(candidates),
             &0,
         );
-        vector_ElementOfImplCorpusType::assign_usize_T(
+        vector_ElementOfImplCorpusType::__Cr_assign_usize_T_9111d(
             &raw mut (*this).last_gain_,
             vector_Mutator_ptr::size(candidates),
             &0,
@@ -1111,7 +1119,7 @@ impl AdaptiveSelector<Mutator> {
             Self::redline_UpdateLocked_dc485(this);
         }
         rt::local!(weights, vector_f64);
-        vector_f64::__Cr_ctor_usize_T_653eb(weights, vector_Mutator_ptr::size(candidates), &0.0);
+        vector_f64::__Cr_ctor_usize_T_ba0b3(weights, vector_Mutator_ptr::size(candidates), &0.0);
         let _weights = rt::guard(weights);
         let mut total: f64 = 0.0;
         let mut i: usize = 0;
@@ -1129,7 +1137,7 @@ impl AdaptiveSelector<Mutator> {
                     * *vector_f64::op_index(&raw mut (*this).factor_, i);
                 total += *vector_f64::op_index(weights, i);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if total <= 0.0 {
             return kNoChoice;
@@ -1181,7 +1189,7 @@ impl AdaptiveSelector<Mutator> {
                 ) as *const Component)),
                 *vector_f64::op_index_const(&raw const (*this).base_, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
@@ -1453,7 +1461,7 @@ impl<T: Copy> AdaptiveSelector<T> {
                 *vector_f64::op_index(&raw mut (*this).base_, i) = weight;
                 return true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         false
     }

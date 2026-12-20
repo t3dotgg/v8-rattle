@@ -108,7 +108,7 @@ pub unsafe fn __make_heap_7a33(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_cb2b(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -131,7 +131,7 @@ pub unsafe fn __make_heap_dfe8(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_2315(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -154,7 +154,7 @@ pub unsafe fn __make_heap_1952(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d88d(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -177,7 +177,7 @@ pub unsafe fn __make_heap_0329(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_b235(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -196,7 +196,7 @@ pub unsafe fn __make_heap_2058(__first: *mut i32, __last: *mut i32, __comp: *mut
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_56a5(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_1f51(__first, __last, __comp, n);
     }
@@ -220,7 +220,7 @@ pub unsafe fn __make_heap_6844(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d132(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -243,7 +243,7 @@ pub unsafe fn __make_heap_dbe7(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_6130(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -266,7 +266,7 @@ pub unsafe fn __make_heap_7c34(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f75a(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -289,7 +289,7 @@ pub unsafe fn __make_heap_f7d7(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_1a4c(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -312,7 +312,7 @@ pub unsafe fn __make_heap_bf05(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_58f0(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -335,7 +335,7 @@ pub unsafe fn __make_heap_86ba(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_8bfe(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -354,7 +354,7 @@ pub unsafe fn __make_heap_719a(__first: AtomicSlot, __last: AtomicSlot, __comp: 
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_95c9(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_8d46(__first, __last, __comp, n);
     }
@@ -378,7 +378,7 @@ pub unsafe fn __make_heap_d307(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_216b(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -401,7 +401,7 @@ pub unsafe fn __make_heap_fc5c(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_8bfc(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -424,7 +424,7 @@ pub unsafe fn __make_heap_5d5e(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f6d3(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_ef30(__first, __last, __comp, n);
     }
@@ -448,7 +448,7 @@ pub unsafe fn __make_heap_ab80(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5cb0(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -471,7 +471,7 @@ pub unsafe fn __make_heap_2df6(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_7ba9(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -494,7 +494,7 @@ pub unsafe fn __make_heap_6819(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ddd2(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -517,7 +517,7 @@ pub unsafe fn __make_heap_ed26(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0398(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -536,7 +536,7 @@ pub unsafe fn __make_heap_06e3(__first: *mut u32, __last: *mut u32, __comp: *mut
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_dafd(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_353b(__first, __last, __comp, n);
     }
@@ -560,7 +560,7 @@ pub unsafe fn __make_heap_WasmCode_ptr_ptr<T: Copy>(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_WasmCode_ptr_ptr::<T>(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -583,7 +583,7 @@ pub unsafe fn __Cr___make_heap_T_T_fn_ref_33_a6ffd<T: Copy>(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __Cr___sift_down_T_fn_ref_isize_isize_29_11d4b::<T>(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -606,7 +606,7 @@ pub unsafe fn __make_heap_4709(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_2584(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -629,7 +629,7 @@ pub unsafe fn __Cr___make_heap_T_T_fn_ref_33_dd7bd<T: Copy>(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __Cr___sift_down_T_fn_ref_isize_isize_29_c9ee7::<T>(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -652,7 +652,7 @@ pub unsafe fn __Cr___make_heap_T_T_fn_ref_33_0bff5<T: Copy>(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __Cr___sift_down_T_fn_ref_isize_isize_29_6a5ab::<T>(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __Cr___sift_up_T_T_fn_ref_isize_32_0b407::<T>(__first, __last, __comp, n);
     }
@@ -676,7 +676,7 @@ pub unsafe fn __make_heap_c1fd(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_751c(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_c754(__first, __last, __comp, n);
     }
@@ -700,7 +700,7 @@ pub unsafe fn __make_heap_a23f(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5512(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_23b5(__first, __last, __comp, n);
     }
@@ -724,7 +724,7 @@ pub unsafe fn __make_heap_c0a1(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_561d(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_7e57(__first, __last, __comp, n);
     }
@@ -748,7 +748,7 @@ pub unsafe fn __make_heap_5f7d(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_80f3(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_038f(__first, __last, __comp, n);
     }
@@ -772,7 +772,7 @@ pub unsafe fn __make_heap_49ce(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_62d5(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_3c43(__first, __last, __comp, n);
     }
@@ -796,7 +796,7 @@ pub unsafe fn __make_heap_624e(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ca33(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_3145(__first, __last, __comp, n);
     }
@@ -820,7 +820,7 @@ pub unsafe fn __make_heap_cc2a(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_c293(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_18b6(__first, __last, __comp, n);
     }
@@ -844,7 +844,7 @@ pub unsafe fn __make_heap_93c3(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_36bd(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_744d(__first, __last, __comp, n);
     }
@@ -868,7 +868,7 @@ pub unsafe fn __make_heap_8b34(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_b673(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_06a9(__first, __last, __comp, n);
     }
@@ -892,7 +892,7 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_f64_ptr(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_6057(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__ClassicAlgPolicy_fn_ref_f64_ptr(__first, __last, __comp, n);
     }
@@ -916,7 +916,7 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_f32_ptr(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_1c40(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__ClassicAlgPolicy_fn_ref_f32_ptr(__first, __last, __comp, n);
     }
@@ -940,7 +940,7 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_i32_ptr(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_8d11(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__ClassicAlgPolicy_fn_ref_i32_ptr(__first, __last, __comp, n);
     }
@@ -964,7 +964,7 @@ pub unsafe fn __make_heap_239c(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d319(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_49c0(__first, __last, __comp, n);
     }
@@ -988,7 +988,7 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_i16_ptr(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_55f8(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__ClassicAlgPolicy_fn_ref_i16_ptr(__first, __last, __comp, n);
     }
@@ -1012,7 +1012,7 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_i8_ptr(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_9196(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__ClassicAlgPolicy_fn_ref_i8_ptr(__first, __last, __comp, n);
     }
@@ -1036,7 +1036,7 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_u8_ptr(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d51a(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__ClassicAlgPolicy_fn_ref_u8_ptr(__first, __last, __comp, n);
     }
@@ -1060,7 +1060,7 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_u32_ptr(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_4ac2(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__ClassicAlgPolicy_fn_ref_u32_ptr(__first, __last, __comp, n);
     }
@@ -1084,7 +1084,7 @@ pub unsafe fn __make_heap_b1be(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_812c(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_90b1(__first, __last, __comp, n);
     }
@@ -1108,7 +1108,7 @@ pub unsafe fn __make_heap_b0ea(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_31fe(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_0580(__first, __last, __comp, n);
     }
@@ -1132,7 +1132,7 @@ pub unsafe fn __make_heap_3fc0(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_7720(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1155,7 +1155,7 @@ pub unsafe fn __make_heap_3be2(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0f57(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1178,7 +1178,7 @@ pub unsafe fn __make_heap_173d(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f8fa(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1201,7 +1201,7 @@ pub unsafe fn __make_heap_d64c(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_a69f(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1224,7 +1224,7 @@ pub unsafe fn __make_heap_e590(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_635d(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_5e17(__first, __last, __comp, n);
     }
@@ -1248,7 +1248,7 @@ pub unsafe fn __make_heap_5117(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_4e10(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_fdb7(__first, __last, __comp, n);
     }
@@ -1272,7 +1272,7 @@ pub unsafe fn __make_heap_53f8(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_adf1(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_a7b1(__first, __last, __comp, n);
     }
@@ -1296,7 +1296,7 @@ pub unsafe fn __make_heap_8f47(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_253c(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_b4d3(__first, __last, __comp, n);
     }
@@ -1320,7 +1320,7 @@ pub unsafe fn __make_heap_6205(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ea4f(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_ae17(__first, __last, __comp, n);
     }
@@ -1340,7 +1340,7 @@ pub unsafe fn __make_heap_156e(__first: UnalignedSlot<i8>, __last: UnalignedSlot
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0d45(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_a5db(__first, __last, __comp, n);
     }
@@ -1360,7 +1360,7 @@ pub unsafe fn __make_heap_2a0a(__first: UnalignedSlot<u8>, __last: UnalignedSlot
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0093(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_2166(__first, __last, __comp, n);
     }
@@ -1384,7 +1384,7 @@ pub unsafe fn __make_heap_449e(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_c1d0(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_dd50(__first, __last, __comp, n);
     }
@@ -1408,7 +1408,7 @@ pub unsafe fn __make_heap_f112(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5eef(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_727c(__first, __last, __comp, n);
     }
@@ -1432,7 +1432,7 @@ pub unsafe fn __make_heap_d563(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ecb5(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_0144(__first, __last, __comp, n);
     }
@@ -1456,7 +1456,7 @@ pub unsafe fn __make_heap_8c24(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ba2f(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1475,7 +1475,7 @@ pub unsafe fn __make_heap_5d36(__first: *mut *mut Capture, __last: *mut *mut Cap
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_48c6(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1498,7 +1498,7 @@ pub unsafe fn __make_heap_9445(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_6037(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_1841(__first, __last, __comp, n);
     }
@@ -1522,7 +1522,7 @@ pub unsafe fn __make_heap_1d04(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f0fa(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up_b73d(__first, __last, __comp, n);
     }
@@ -1546,7 +1546,7 @@ pub unsafe fn __make_heap_a832(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_4beb(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1569,7 +1569,7 @@ pub unsafe fn __make_heap_d88e(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5a8b(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1592,7 +1592,7 @@ pub unsafe fn __make_heap_5d23(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_50fb(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1615,7 +1615,7 @@ pub unsafe fn __make_heap__RangeAlgPolicy_c248(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down__RangeAlgPolicy_3019(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -1634,7 +1634,7 @@ pub unsafe fn __make_heap__RangeAlgPolicy_dde7(__first: *mut i32, __last: *mut i
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down__RangeAlgPolicy_b8c1(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
         __sift_up__RangeAlgPolicy_0c11(__first, __last, __comp, n);
     }

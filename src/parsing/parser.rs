@@ -10,12 +10,11 @@ use crate::include::v8_isolate::{Isolate, Isolate_UseCounterFeature};
 use crate::include::v8_script::ScriptCompiler_CompileOptions;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
 use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_HeritageParsingScope_0,
 };
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::__vector::vector::{__Cr_vector_Declaration_57aa8, vector_JsType, vector_pair_Variable_ptr_Variable_ptr};
 use crate::lib::map::map_ff67;
 use crate::lib::set::set_Variable_ptr;
@@ -51,7 +50,7 @@ use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::pointer_with_payload::PointerWithPayload_Expression_bool_1;
-use crate::src::base::small_vector::{SmallVector_ExportClauseData_d8f1, SmallVector_u32_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::threaded_list::{
     ThreadedListBase, ThreadedListBase_ConstIterator, ThreadedListBase_Iterator_, ThreadedListBase_Parameter_EmptyBase,
@@ -122,12 +121,11 @@ use crate::src::parsing::scanner::{
 };
 use crate::src::parsing::token::{Token, Token_Value};
 use crate::src::runtime::runtime::{Runtime, Runtime_Function, Runtime_FunctionId};
-use crate::src::sandbox::sandbox_malloc::SandboxFreeDeleter;
 use crate::src::strings::unicode::Utf16;
 use crate::src::utils::scoped_list::ScopedList;
 use crate::src::utils::utils::{ArithmeticShiftRight_i32, Modulo};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::SmallZoneVector_ExportClauseData_8;
+use crate::src::zone::zone_containers::SmallZoneVector;
 use crate::src::zone::zone_list::ZoneList;
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
@@ -572,7 +570,7 @@ impl Parser {
                 }
                 Token::kShr => {
                     let shift = (DoubleToInt32(y_val) & 0x1F) as u32;
-                    let value = DoubleToUint32(x_val).wrapping_shr(shift);
+                    let value = DoubleToUint32(x_val) >> shift;
                     *x = AstNodeFactory::NewNumberLiteral(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                         value as f64,
@@ -758,8 +756,8 @@ impl Parser {
         }
         let mut parts = BigIntLiteralToDecimal((*this).local_isolate_, literal);
         let _parts = rt::guard(&raw mut parts);
-        let decimal = __Cr_get_T_610_8d36b::<__Cr_unique_ptr_3dab3<u8, SandboxFreeDeleter>, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<__Cr_unique_ptr_3dab3<u8, SandboxFreeDeleter>, u32>(&raw mut parts);
+        let decimal = &raw mut parts.first;
+        let length = &raw mut parts.second;
         AstValueFactory::GetOneByteString_Vector_const_u8(
             ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
             base_Vector_d161b::<u8>::new_T_usize((*decimal).get(), *length as usize),
@@ -1067,7 +1065,7 @@ impl Parser {
                 &raw mut permissive_args,
                 *<ScopedList<*mut Expression>>::at_const(args, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AstNodeFactory::NewCallRuntime_Function_ptr(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -1668,7 +1666,7 @@ impl Parser {
         );
         let arguments_for_wrapped_function = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
             zone,
-            ZoneList::<*const AstRawString>::new_i32(arguments_length as i32, zone),
+            ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(arguments_length as i32, zone),
         );
         for i in 0..arguments_length {
             let argument_string = AstValueFactory::GetString(
@@ -1683,7 +1681,7 @@ impl Parser {
                 ),
                 &rt::scoped(SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate)).0,
             );
-            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(
                 arguments_for_wrapped_function,
                 argument_string,
                 zone,
@@ -1797,7 +1795,7 @@ impl Parser {
                 ) as *mut Expression
             };
         let wrapped_result_value = Self::WrapREPLResult(this, result_value);
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(block),
             &raw mut (*AstNodeFactory::NewAsyncReturnStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -2393,7 +2391,7 @@ impl Parser {
     }
 
     pub unsafe fn ParseExportClause(
-        ret: *mut SmallZoneVector_ExportClauseData_8,
+        ret: *mut SmallZoneVector<Parser_ExportClauseData, 8>,
         this: *mut Self,
         reserved_loc: *mut Scanner_Location,
         string_literal_local_name_loc: *mut Scanner_Location,
@@ -2416,7 +2414,7 @@ impl Parser {
         //
         // ModuleExportName :
         //   StringLiteral
-        SmallZoneVector_ExportClauseData_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<Parser_ExportClauseData, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             ret,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
         );
@@ -2459,8 +2457,8 @@ impl Parser {
             } else {
                 export_name = local_name;
             }
-            SmallVector_ExportClauseData_d8f1::push_back(
-                ret as *mut SmallVector_ExportClauseData_d8f1,
+            base_SmallVector_cb3a9::<Parser_ExportClauseData, 8>::push_back(
+                ret as *mut base_SmallVector_cb3a9<Parser_ExportClauseData, 8>,
                 Parser_ExportClauseData { export_name, local_name, location },
             );
             if ParserBase_Parser::peek(this as *mut ParserBase_Parser) == Token::kRightBrace {
@@ -2523,7 +2521,7 @@ impl Parser {
         ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kLeftBrace);
         let result = Zone::internal_New_T_102_41a51::<ZoneList<*const Parser_NamedImport>>(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            ZoneList::<*const Parser_NamedImport>::new_i32(
+            ZoneList::<*const Parser_NamedImport>::internal_new_i32_Zone_ptr_73e29(
                 1,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
             ),
@@ -2570,7 +2568,7 @@ impl Parser {
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
                 Parser_NamedImport::new(import_name, local_name, location),
             );
-            ZoneList::<*const Parser_NamedImport>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*const Parser_NamedImport>::internal_Add_T_Zone_ptr_b3f8d(
                 result,
                 import,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -2871,8 +2869,10 @@ impl Parser {
 
         ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kDefault);
         let default_loc = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
-        let mut local_names =
-            ZoneList::<*const AstRawString>::new_i32(1, ParserBase_Parser::zone(this as *const ParserBase_Parser));
+        let mut local_names = ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(
+            1,
+            ParserBase_Parser::zone(this as *const ParserBase_Parser),
+        );
         let mut result: *mut Statement = std::ptr::null_mut::<Statement>();
         let on_1 = ParserBase_Parser::peek(this as *mut ParserBase_Parser);
         match on_1 {
@@ -2913,7 +2913,7 @@ impl Parser {
                 let local_name = AstValueFactory::dot_default_string(ParserBase_Parser::ast_value_factory(
                     this as *const ParserBase_Parser,
                 ));
-                ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(
                     &raw mut local_names,
                     local_name,
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3087,8 +3087,10 @@ impl Parser {
 
         ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kExport);
         let mut result: *mut Statement = std::ptr::null_mut::<Statement>();
-        let mut names =
-            ZoneList::<*const AstRawString>::new_i32(1, ParserBase_Parser::zone(this as *const ParserBase_Parser));
+        let mut names = ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(
+            1,
+            ParserBase_Parser::zone(this as *const ParserBase_Parser),
+        );
         let mut loc = *Scanner::peek_location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
         let on_1 = ParserBase_Parser::peek(this as *mut ParserBase_Parser);
         match on_1 {
@@ -3112,7 +3114,7 @@ impl Parser {
                 // non-FromClause case.
                 let mut reserved_loc = Scanner_Location::invalid();
                 let mut string_literal_local_name_loc = Scanner_Location::invalid();
-                rt::local!(export_data, SmallZoneVector_ExportClauseData_8);
+                rt::local!(export_data, SmallZoneVector<Parser_ExportClauseData, 8>);
                 Self::ParseExportClause(
                     export_data,
                     this,
@@ -3130,8 +3132,9 @@ impl Parser {
                     let module_specifier = Self::ParseModuleSpecifier(this);
                     let import_attributes = Self::ParseImportWithOrAssertClause(this) as *const ImportAttributes;
                     ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
-                    if SmallVector_ExportClauseData_d8f1::empty(export_data as *const SmallVector_ExportClauseData_d8f1)
-                    {
+                    if base_SmallVector_cb3a9::<Parser_ExportClauseData, 8>::empty(
+                        export_data as *const base_SmallVector_cb3a9<Parser_ExportClauseData, 8>,
+                    ) {
                         SourceTextModuleDescriptor::AddEmptyImport(
                             ParserBase_Parser::module(this as *const ParserBase_Parser),
                             module_specifier,
@@ -3141,11 +3144,11 @@ impl Parser {
                         );
                     } else {
                         for data in rt::each(
-                            SmallVector_ExportClauseData_d8f1::begin(
-                                export_data as *mut SmallVector_ExportClauseData_d8f1,
+                            base_SmallVector_cb3a9::<Parser_ExportClauseData, 8>::begin(
+                                export_data as *mut base_SmallVector_cb3a9<Parser_ExportClauseData, 8>,
                             ),
-                            SmallVector_ExportClauseData_d8f1::end(
-                                export_data as *mut SmallVector_ExportClauseData_d8f1,
+                            base_SmallVector_cb3a9::<Parser_ExportClauseData, 8>::end(
+                                export_data as *mut base_SmallVector_cb3a9<Parser_ExportClauseData, 8>,
                             ),
                         ) {
                             SourceTextModuleDescriptor::AddExport_AstRawString_ptr(
@@ -3179,8 +3182,12 @@ impl Parser {
                     }
                     ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
                     for data in rt::each(
-                        SmallVector_ExportClauseData_d8f1::begin(export_data as *mut SmallVector_ExportClauseData_d8f1),
-                        SmallVector_ExportClauseData_d8f1::end(export_data as *mut SmallVector_ExportClauseData_d8f1),
+                        base_SmallVector_cb3a9::<Parser_ExportClauseData, 8>::begin(
+                            export_data as *mut base_SmallVector_cb3a9<Parser_ExportClauseData, 8>,
+                        ),
+                        base_SmallVector_cb3a9::<Parser_ExportClauseData, 8>::end(
+                            export_data as *mut base_SmallVector_cb3a9<Parser_ExportClauseData, 8>,
+                        ),
                     ) {
                         SourceTextModuleDescriptor::AddExport(
                             ParserBase_Parser::module(this as *const ParserBase_Parser),
@@ -3456,7 +3463,7 @@ impl Parser {
             Variable::set_is_used(Declaration::var(declaration));
         }
         if !names.is_null() {
-            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(
                 names,
                 variable_name,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3494,7 +3501,7 @@ impl Parser {
         let proxy = Self::DeclareBoundVariable(this, variable_name, variable_mode::kLet, class_token_pos);
         Variable::set_initializer_position(VariableProxy::var(proxy), end_pos);
         if !names.is_null() {
-            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(
                 names,
                 variable_name,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3550,7 +3557,7 @@ impl Parser {
 
     pub unsafe fn IgnoreCompletion(this: *mut Self, statement: *mut Statement) -> *mut Block {
         let block = AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 1, true);
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(block),
             statement,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3604,7 +3611,7 @@ impl Parser {
         ))
         .base
         .base;
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(switch_block),
             tag_statement,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3619,13 +3626,13 @@ impl Parser {
         );
         let cases_block =
             AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 1, false);
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(cases_block),
             &raw mut (*switch_statement).base.base,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
         );
         Block::set_scope(cases_block, scope);
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(switch_block),
             &raw mut (*cases_block).base.base,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3733,7 +3740,7 @@ impl Parser {
             );
             Self::RecordTryCatchStatementSourceRange(this, statement, catch_range);
             try_block = AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 1, false);
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(try_block),
                 &raw mut (*statement).base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3852,7 +3859,7 @@ impl Parser {
             VariableProxy::set_is_assigned(single_var);
             let init_block =
                 AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 2, true);
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(init_block),
                 AstNodeFactory::NewExpressionStatement(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3907,7 +3914,7 @@ impl Parser {
         ) as *mut Expression;
         Self::InitializeVariables(this, &raw mut each_initialization_statements, NORMAL_VARIABLE, decl);
         *body_block = AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 3, false);
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(*body_block),
             &raw mut (*AstNodeFactory::NewBlock_bool_ScopedList_Statement_ptr_void_ptr_ref(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -4006,7 +4013,7 @@ impl Parser {
             false,
         );
         // Add statement: let x = i.
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(outer_block),
             init,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4038,7 +4045,7 @@ impl Parser {
                 assignment as *mut Expression,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(outer_block),
                 assignment_statement,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4071,14 +4078,14 @@ impl Parser {
                 assignment as *mut Expression,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(outer_block),
                 assignment_statement,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
             );
         }
         // make statement: undefined;
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(outer_block),
             AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -4099,7 +4106,7 @@ impl Parser {
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             kNoSourcePosition,
         );
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(outer_block),
             &raw mut (*outer_loop).base.base.base,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4148,12 +4155,12 @@ impl Parser {
                 ) as *mut Statement;
                 let declaration_pos = (*for_info).parsing_result.descriptor.declaration_pos;
                 Variable::set_initializer_position(VariableProxy::var(proxy), declaration_pos);
-                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                     Block::statements(ignore_completion_block),
                     assignment_statement,
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Make statement: if (first == 1) { first = 0; } else { next; }
             if !next.is_null() {
@@ -4205,7 +4212,7 @@ impl Parser {
                     next,
                     kNoSourcePosition,
                 ) as *mut Statement;
-                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                     Block::statements(ignore_completion_block),
                     clear_first_or_next,
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4235,7 +4242,7 @@ impl Parser {
                 assignment as *mut Expression,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(ignore_completion_block),
                 assignment_statement,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4251,7 +4258,7 @@ impl Parser {
                 .base;
                 let noop = AstNodeFactory::EmptyStatement(ParserBase_Parser::factory(this as *mut ParserBase_Parser))
                     as *mut Statement;
-                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                     Block::statements(ignore_completion_block),
                     AstNodeFactory::NewIfStatement(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -4263,7 +4270,7 @@ impl Parser {
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
                 );
             }
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(inner_block),
                 &raw mut (*ignore_completion_block).base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4334,7 +4341,7 @@ impl Parser {
                     assignment as *mut Expression,
                     kNoSourcePosition,
                 ) as *mut Expression;
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let compound_next_statement = AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -4352,7 +4359,7 @@ impl Parser {
                 compound_next_statement,
                 body,
             );
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(inner_block),
                 &raw mut (*loop_).base.base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4392,7 +4399,7 @@ impl Parser {
                 empty,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(inner_block),
                 &raw mut (*Self::IgnoreCompletion(this, if_flag_break)).base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4471,7 +4478,7 @@ impl Parser {
                     NaryOperation::subsequent_op_position(nary, i),
                 );
                 next = NaryOperation::subsequent(nary, i);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Self::AddArrowFunctionFormalParameters(this, parameters, next, end_pos);
             return;
@@ -5193,7 +5200,7 @@ impl Parser {
                     if position < expected_parameters_end_pos {
                         ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                             this as *mut ParserBase_Parser,
-                            Scanner_Location::new_i32(position, position.wrapping_add(1)),
+                            Scanner_Location::new_i32(position, position + 1),
                             message_template::kArgStringTerminatesParametersEarly,
                         );
                         return;
@@ -5313,7 +5320,7 @@ impl Parser {
         is_static: bool,
     ) {
         if is_static {
-            ZoneList::<*mut ClassLiteralStaticElement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut ClassLiteralStaticElement>::internal_Add_T_Zone_ptr_b3f8d(
                 (*class_info).static_elements,
                 AstNodeFactory::NewClassLiteralStaticElement_ClassLiteralProperty_ptr(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -5323,7 +5330,7 @@ impl Parser {
             );
             return;
         }
-        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_b3f8d(
             (*class_info).instance_fields,
             property,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -5349,7 +5356,7 @@ impl Parser {
             );
             let proxy = Self::CreateSyntheticContextVariableProxy(this, scope, class_info, name, is_static);
             ClassLiteralProperty::set_computed_name_proxy(property, proxy);
-            ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_b3f8d(
                 (*class_info).public_members,
                 property,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -5369,7 +5376,7 @@ impl Parser {
         if kind == ClassLiteralProperty::FIELD || kind == ClassLiteralProperty::AUTO_ACCESSOR {
             Self::AddInstanceFieldOrStaticElement(this, property, class_info, is_static);
         }
-        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_b3f8d(
             (*class_info).private_members,
             property,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -5427,7 +5434,7 @@ impl Parser {
             );
             return;
         }
-        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_b3f8d(
             (*class_info).public_members,
             property,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -5439,7 +5446,7 @@ impl Parser {
         block: *mut Block,
         class_info: *mut ParserBase_Parser_ClassInfo,
     ) {
-        ZoneList::<*mut ClassLiteralStaticElement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut ClassLiteralStaticElement>::internal_Add_T_Zone_ptr_b3f8d(
             (*class_info).static_elements,
             AstNodeFactory::NewClassLiteralStaticElement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -5817,34 +5824,37 @@ impl Parser {
     pub unsafe fn UpdateStatistics_DirectHandle_Script(
         this: *mut Self,
         script: DirectHandle<Script>,
-        use_counts: *mut SmallVector_u32_8,
+        use_counts: *mut base_SmallVector_fb147<u32, 8>,
         preparse_skipped: *mut i32,
     ) {
         // Move statistics to Isolate.
         for feature in 0..Isolate::kUseCounterFeatureCount as i32 {
             if *(&raw mut (*this).use_counts_ as *mut i32).offset(feature as isize) > 0 {
-                SmallVector_u32_8::base_emplace_back_T_219_b70d1(
+                <base_SmallVector_fb147<u32, 8>>::base_emplace_back_T_219_b70d1(
                     use_counts,
                     &mut (feature as Isolate_UseCounterFeature),
                 );
             }
         }
         if Scanner::FoundHtmlComment(&raw const (*this).scanner_) {
-            SmallVector_u32_8::base_emplace_back_T_219_b70d1(use_counts, &mut Isolate::kHtmlComment);
+            <base_SmallVector_fb147<u32, 8>>::base_emplace_back_T_219_b70d1(use_counts, &mut Isolate::kHtmlComment);
             if Script::line_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0
                 && Script::column_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0
             {
-                SmallVector_u32_8::base_emplace_back_T_219_b70d1(
+                <base_SmallVector_fb147<u32, 8>>::base_emplace_back_T_219_b70d1(
                     use_counts,
                     &mut Isolate::kHtmlCommentInExternalScript,
                 );
             }
         }
         if Scanner::SawMagicCommentCompileHintsAll(&raw const (*this).scanner_) {
-            SmallVector_u32_8::base_emplace_back_T_219_b70d1(use_counts, &mut Isolate::kCompileHintsMagicAll);
+            <base_SmallVector_fb147<u32, 8>>::base_emplace_back_T_219_b70d1(
+                use_counts,
+                &mut Isolate::kCompileHintsMagicAll,
+            );
         }
         if Scanner::SawSourceMappingUrlMagicCommentAtSign(&raw const (*this).scanner_) {
-            SmallVector_u32_8::base_emplace_back_T_219_b70d1(
+            <base_SmallVector_fb147<u32, 8>>::base_emplace_back_T_219_b70d1(
                 use_counts,
                 &mut Isolate::kSourceMappingUrlMagicCommentAtSign,
             );
@@ -6115,7 +6125,7 @@ impl Parser {
                 *<ScopedList<*mut Expression>>::at_const(args, i),
                 (**<ScopedList<*mut Expression>>::at_const(args, i)).base.position(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         result as *mut Expression
     }
@@ -6406,7 +6416,7 @@ impl Parser {
                     (*this).reusable_preparser_ as *mut ParserBase_PreParser,
                 );
             }
-            vector_JsType::__Cr_reserve_usize_4df19(&raw mut (*this).preparse_data_buffer_, 128);
+            vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut (*this).preparse_data_buffer_, 128);
         }
         (*this).reusable_preparser_
     }
@@ -6481,9 +6491,9 @@ impl Parser_TemplateLiteral {
     pub unsafe fn new(zone: *mut Zone, pos: i32) -> Self {
         Self {
             _empty: [0; 8],
-            cooked_: ZoneList::<*const AstRawString>::new_i32(8, zone),
-            raw_: ZoneList::<*const AstRawString>::new_i32(8, zone),
-            expressions_: ZoneList::<*mut Expression>::new_i32(8, zone),
+            cooked_: ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(8, zone),
+            raw_: ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(8, zone),
+            expressions_: ZoneList::<*mut Expression>::internal_new_i32_Zone_ptr_73e29(8, zone),
             pos_: pos,
         }
     }
@@ -6508,13 +6518,13 @@ impl Parser_TemplateLiteral {
         end: i32,
         zone: *mut Zone,
     ) {
-        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).cooked_, cooked, zone);
-        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).raw_, raw, zone);
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(&raw mut (*this).cooked_, cooked, zone);
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(&raw mut (*this).raw_, raw, zone);
     }
 
     #[inline]
     pub unsafe fn AddExpression(this: *mut Self, expression: *mut Expression, zone: *mut Zone) {
-        ZoneList::<*mut Expression>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).expressions_, expression, zone);
+        ZoneList::<*mut Expression>::internal_Add_T_Zone_ptr_b3f8d(&raw mut (*this).expressions_, expression, zone);
     }
 }
 
@@ -6800,7 +6810,7 @@ impl Parser {
     pub unsafe fn NewClassPropertyList(this: *const Self, size: i32) -> *mut ZoneList<*mut ClassLiteralProperty> {
         Zone::internal_New_T_102_41a51::<ZoneList<*mut ClassLiteralProperty>>(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            ZoneList::<*mut ClassLiteralProperty>::new_i32(
+            ZoneList::<*mut ClassLiteralProperty>::internal_new_i32_Zone_ptr_73e29(
                 size,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
             ),
@@ -6814,7 +6824,7 @@ impl Parser {
     ) -> *mut ZoneList<*mut ClassLiteralStaticElement> {
         Zone::internal_New_T_102_41a51::<ZoneList<*mut ClassLiteralStaticElement>>(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            ZoneList::<*mut ClassLiteralStaticElement>::new_i32(
+            ZoneList::<*mut ClassLiteralStaticElement>::internal_new_i32_Zone_ptr_73e29(
                 size,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
             ),

@@ -425,7 +425,7 @@ impl RunMachOpsTest_RunInt32AddShift_Test {
                 add_right: 1,
                 shift_left: 1,
                 shift_right: 1,
-                expected: (-2147483647i32).wrapping_sub(1),
+                expected: -2147483647 - 1,
             },
         ];
         let tc_size: usize = size_of::<[RunMachOpsTest_RunInt32AddShift_Test_TestBody_Test_case; 4]>()
@@ -4900,7 +4900,7 @@ impl RunMachOpsTest_CodeGenInt32Binop_Test {
                     RawMachineAssemblerTester_i32::GenerateCode(t);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5203,7 +5203,7 @@ impl RunMachOpsTest_CodeGenInt64Binop_Test {
                     RawMachineAssemblerTester_isize::GenerateCode(t);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6765,7 +6765,7 @@ impl RunMachOpsTest_RunInt64AddShift_Test {
                 add_right: 1,
                 shift_left: 1,
                 shift_right: 1,
-                expected: (-isize::MAX).wrapping_sub(1),
+                expected: -isize::MAX - 1,
             },
         ];
         let tc_size: usize = size_of::<[RunMachOpsTest_RunInt64AddShift_Test_TestBody_Test_case; 4]>()
@@ -7051,7 +7051,7 @@ impl RunMachOpsTest_RunGotoMultiple_Test {
         while i < rt::len(labels) {
             RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, (labels as *mut RawMachineLabel).add(i));
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, (labels as *mut RawMachineLabel).add(i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         RawMachineAssembler::Return(
             &raw mut (*m).base_RawMachineAssembler,
@@ -7187,7 +7187,7 @@ impl RunMachOpsTest_RunBranch_Test {
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         RawMachineAssembler::Return(
             &raw mut (*m).base_RawMachineAssembler,
-            RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0i32.wrapping_sub(constant)),
+            RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0 - constant),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blockb);
         RawMachineAssembler::Return(
@@ -9760,7 +9760,7 @@ impl RunMachOpsTest_RunSwitch2_Test {
         while i < 100 {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, i));
             rt::check!(_cmp, V8_Fatal, c"0 == m.Call(i)");
-            i = i.wrapping_add(25);
+            i += 25;
         }
     }
 }
@@ -9913,7 +9913,7 @@ impl RunMachOpsTest_RunSwitch3_Test {
         while i < 100 {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(2, CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, i));
             rt::check!(_cmp, V8_Fatal, c"2 == m.Call(i)");
-            i = i.wrapping_add(25);
+            i += 25;
         }
     }
 }
@@ -10026,7 +10026,7 @@ impl RunMachOpsTest_RunSwitch4_Test {
         );
         let _m = rt::guard(m);
         let kNumCases: usize = 512;
-        let kNumValues = kNumCases.wrapping_add(1);
+        let kNumValues = kNumCases + 1;
         rt::local!(values, [i32; 513]);
         RandomNumberGenerator::NextBytes(
             Isolate::random_number_generator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
@@ -11095,7 +11095,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32SarP_Test {
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = (i as i32).wrapping_add(j.wrapping_shr(shift));
+                        let expected = (i as i32).wrapping_add(j >> shift);
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::Call_u32_i32_u32(m as *mut CallHelper<i32>, i, j, shift),
@@ -11136,7 +11136,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32SarP_Test {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_shr(shift).wrapping_add(k as i32);
+                        let expected = (i >> shift).wrapping_add(k as i32);
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::Call_i32_u32_u32(m as *mut CallHelper<i32>, i, shift, k),
@@ -11277,7 +11277,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShlP_Test {
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_add(j.wrapping_shl(shift)) as i32;
+                        let expected = i.wrapping_add(j << shift) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -11323,7 +11323,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShlP_Test {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_shl(shift).wrapping_add(k) as i32;
+                        let expected = (i << shift).wrapping_add(k) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -11469,7 +11469,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShrP_Test {
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_add(j.wrapping_shr(shift)) as i32;
+                        let expected = i.wrapping_add(j >> shift) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -11515,7 +11515,7 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShrP_Test {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_shr(shift).wrapping_add(k) as i32;
+                        let expected = (i >> shift).wrapping_add(k) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -11959,9 +11959,9 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                                     match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
                                         as IrOpcode_Value
                                     {
-                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
-                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
-                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        IrOpcode::kWord32Sar => j >> shift,
+                                        IrOpcode::kWord32Shl => ((j as u32) << shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32 >> shift) as i32,
                                         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
                                     };
                                 let expected: i32 = if i.wrapping_add(right as u32) == 0 {
@@ -11978,7 +11978,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                         }
                     }
                 }
-                n = n.wrapping_add(1);
+                n += 1;
             }
         }
     }
@@ -12276,9 +12276,9 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                                     match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
                                         as IrOpcode_Value
                                     {
-                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
-                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
-                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        IrOpcode::kWord32Sar => j >> shift,
+                                        IrOpcode::kWord32Shl => ((j as u32) << shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32 >> shift) as i32,
                                         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
                                     };
                                 let expected = (i.wrapping_add(right as u32) == 0) as i32;
@@ -12291,7 +12291,7 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                         }
                     }
                 }
-                n = n.wrapping_add(1);
+                n += 1;
             }
         }
     }
@@ -12831,7 +12831,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32SarP_Test {
                 let range_2 = ValueHelper::int32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
-                        let expected = (i as i32).wrapping_sub(j.wrapping_shr(shift));
+                        let expected = (i as i32).wrapping_sub(j >> shift);
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::Call_u32_i32_u32(m as *mut CallHelper<i32>, i, j, shift),
@@ -12871,7 +12871,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32SarP_Test {
                 for shift in 0..32u32 {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
-                        let expected = i.wrapping_shr(shift).wrapping_sub(k as i32);
+                        let expected = (i >> shift).wrapping_sub(k as i32);
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::Call_i32_u32_u32(m as *mut CallHelper<i32>, i, shift, k),
@@ -13011,7 +13011,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShlP_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
-                        let expected = i.wrapping_sub(j.wrapping_shl(shift)) as i32;
+                        let expected = i.wrapping_sub(j << shift) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -13057,7 +13057,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShlP_Test {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_shl(shift).wrapping_sub(k) as i32;
+                        let expected = (i << shift).wrapping_sub(k) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -13203,7 +13203,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShrP_Test {
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_sub(j.wrapping_shr(shift));
+                        let expected = i.wrapping_sub(j >> shift);
                         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                             expected,
                             CallHelper::<u32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_0a47f(
@@ -13249,7 +13249,7 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShrP_Test {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
                         // Use uint32_t because signed overflow is UB in C.
-                        let expected = i.wrapping_shr(shift).wrapping_sub(k);
+                        let expected = (i >> shift).wrapping_sub(k);
                         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                             expected,
                             CallHelper::<u32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_0a47f(
@@ -13693,9 +13693,9 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                                     match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
                                         as IrOpcode_Value
                                     {
-                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
-                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
-                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        IrOpcode::kWord32Sar => j >> shift,
+                                        IrOpcode::kWord32Shl => ((j as u32) << shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32 >> shift) as i32,
                                         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
                                     };
                                 let expected: i32 = if i.wrapping_sub(right as u32) == 0 {
@@ -13712,7 +13712,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                         }
                     }
                 }
-                n = n.wrapping_add(1);
+                n += 1;
             }
         }
     }
@@ -14010,9 +14010,9 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                                     match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
                                         as IrOpcode_Value
                                     {
-                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
-                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
-                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        IrOpcode::kWord32Sar => j >> shift,
+                                        IrOpcode::kWord32Shl => ((j as u32) << shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32 >> shift) as i32,
                                         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
                                     };
                                 let expected = (i.wrapping_sub(right as u32) == 0) as i32;
@@ -14025,7 +14025,7 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                         }
                     }
                 }
-                n = n.wrapping_add(1);
+                n += 1;
             }
         }
     }
@@ -14314,7 +14314,7 @@ impl RunMachOpsTest_RunInt32MulHighP_Test {
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
-                let expected = ((i as isize).wrapping_mul(j as isize) >> 32) as i32;
+                let expected = ((i as isize * j as isize) >> 32) as i32;
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     expected,
                     BinopTester::<i32, false>::call_i32(bt as *mut BinopTester<i32, false>, i, j),
@@ -15060,8 +15060,7 @@ impl RunMachOpsTest_RunUint32MulHighP_Test {
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::uint32_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
-                let expected =
-                    base_bit_cast_T_144_2b5b3::<u32, i32>(&(((i as usize).wrapping_mul(j as usize) >> 32) as u32));
+                let expected = base_bit_cast_T_144_2b5b3::<u32, i32>(&(((i as usize * j as usize) >> 32) as u32));
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     expected,
                     BinopTester::<i32, false>::call_i32(
@@ -15384,7 +15383,7 @@ impl RunMachOpsTest_RunUint32DivP_Test {
                     let p0 = i;
                     let p1 = j;
                     if p1 != 0 {
-                        let expected = base_bit_cast_T_144_2b5b3::<u32, i32>(&rt::div(p0, p1));
+                        let expected = base_bit_cast_T_144_2b5b3::<u32, i32>(&(p0 / p1));
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             BinopTester::<i32, false>::call_i32(
@@ -15429,7 +15428,7 @@ impl RunMachOpsTest_RunUint32DivP_Test {
                     let p0 = i;
                     let p1 = j;
                     if p1 != 0 {
-                        let expected = base_bit_cast_T_144_2b5b3::<u32, i32>(&p0.wrapping_add(rt::div(p0, p1)));
+                        let expected = base_bit_cast_T_144_2b5b3::<u32, i32>(&p0.wrapping_add(p0 / p1));
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             BinopTester::<i32, false>::call_i32(
@@ -15749,7 +15748,7 @@ impl RunMachOpsTest_RunUint32ModP_Test {
                     let p0 = i;
                     let p1 = j;
                     if p1 != 0 {
-                        let expected: u32 = rt::rem(p0, p1);
+                        let expected = p0 % p1;
                         let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
@@ -15787,7 +15786,7 @@ impl RunMachOpsTest_RunUint32ModP_Test {
                     let p0 = i;
                     let p1 = j;
                     if p1 != 0 {
-                        let expected = p0.wrapping_add(rt::rem(p0, p1));
+                        let expected = p0.wrapping_add(p0 % p1);
                         let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, p0, p1));
                         rt::check!(_cmp, V8_Fatal, c"expected == bt.call(p0, p1)");
                     }
@@ -16123,7 +16122,7 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShlP_Test {
             for i in rt::values(range_1.begin(), range_1.end()) {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
-                    let expected = i.wrapping_shl(j & 0x1F);
+                    let expected = i << (j & 0x1F);
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
@@ -16291,7 +16290,7 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShrP_Test {
             for i in rt::values(range_1.begin(), range_1.end()) {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
-                    let expected = i.wrapping_shr(j & 0x1F);
+                    let expected = i >> (j & 0x1F);
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, j));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, j)");
                 }
@@ -16459,7 +16458,7 @@ impl RunMachOpsTest_RunWord32AndAndWord32SarP_Test {
             for i in rt::values(range_1.begin(), range_1.end()) {
                 let range_2 = ValueHelper::int32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
-                    let expected = i.wrapping_shr((j & 0x1F) as u32);
+                    let expected = i >> (j & 0x1F);
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(
                         expected,
                         BinopTester::<i32, false>::call_i32(bt as *mut BinopTester<i32, false>, i, j),
@@ -17099,9 +17098,9 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                                     match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
                                         as IrOpcode_Value
                                     {
-                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
-                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
-                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        IrOpcode::kWord32Sar => j >> shift,
+                                        IrOpcode::kWord32Shl => ((j as u32) << shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32 >> shift) as i32,
                                         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
                                     };
                                 let expected: i32 = if (i & right as u32) == 0 {
@@ -17118,7 +17117,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                         }
                     }
                 }
-                n = n.wrapping_add(1);
+                n += 1;
             }
         }
     }
@@ -18139,9 +18138,9 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                                     match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
                                         as IrOpcode_Value
                                     {
-                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
-                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
-                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        IrOpcode::kWord32Sar => j >> shift,
+                                        IrOpcode::kWord32Shl => ((j as u32) << shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32 >> shift) as i32,
                                         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
                                     };
                                 let expected: i32 = if (i | right as u32) == 0 {
@@ -18158,7 +18157,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                         }
                     }
                 }
-                n = n.wrapping_add(1);
+                n += 1;
             }
         }
     }
@@ -19089,9 +19088,9 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                                     match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
                                         as IrOpcode_Value
                                     {
-                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
-                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
-                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        IrOpcode::kWord32Sar => j >> shift,
+                                        IrOpcode::kWord32Shl => ((j as u32) << shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32 >> shift) as i32,
                                         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
                                     };
                                 let expected = if (i ^ right as u32) == 0 {
@@ -19108,7 +19107,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                         }
                     }
                 }
-                n = n.wrapping_add(1);
+                n += 1;
             }
         }
     }
@@ -19235,7 +19234,7 @@ impl RunMachOpsTest_RunWord32ShlP_Test {
             );
             let range_1 = ValueHelper::uint32_vector();
             for j in rt::values(range_1.begin(), range_1.end()) {
-                let expected = j.wrapping_shl(shift);
+                let expected = j << shift;
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     expected,
                     CallHelper::<u32>::compiler_Call_u32_u32_27_35d9f(m as *mut CallHelper<u32>, j),
@@ -19266,7 +19265,7 @@ impl RunMachOpsTest_RunWord32ShlP_Test {
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
-                    let expected = i.wrapping_shl(shift);
+                    let expected = i << shift;
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
@@ -19400,7 +19399,7 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             let range_1 = ValueHelper::uint32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
                 for shift in 0..32u32 {
-                    let expected = (0 == i.wrapping_shl(shift)) as u32;
+                    let expected = (0 == i << shift) as u32;
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
@@ -19433,7 +19432,7 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
-                    let expected = (0 == i.wrapping_shl(shift)) as u32;
+                    let expected = (0 == i << shift) as u32;
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
@@ -19464,7 +19463,7 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             );
             let range_3 = ValueHelper::uint32_vector();
             for i in rt::values(range_3.begin(), range_3.end()) {
-                let expected = (0 == i.wrapping_shl(shift)) as u32;
+                let expected = (0 == i << shift) as u32;
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     expected,
                     CallHelper::<u32>::compiler_Call_u32_u32_27_35d9f(m as *mut CallHelper<u32>, i),
@@ -19497,7 +19496,7 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             );
             let range_4 = ValueHelper::uint32_vector();
             for i in rt::values(range_4.begin(), range_4.end()) {
-                let expected = (0 == i.wrapping_shl(shift)) as u32;
+                let expected = (0 == i << shift) as u32;
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     expected,
                     CallHelper::<u32>::compiler_Call_u32_u32_27_35d9f(m as *mut CallHelper<u32>, i),
@@ -19626,7 +19625,7 @@ impl RunMachOpsTest_RunWord32ShrP_Test {
             );
             let range_1 = ValueHelper::uint32_vector();
             for j in rt::values(range_1.begin(), range_1.end()) {
-                let expected = j.wrapping_shr(shift);
+                let expected = j >> shift;
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     expected,
                     CallHelper::<u32>::compiler_Call_u32_u32_27_35d9f(m as *mut CallHelper<u32>, j),
@@ -19657,7 +19656,7 @@ impl RunMachOpsTest_RunWord32ShrP_Test {
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
-                    let expected = i.wrapping_shr(shift);
+                    let expected = i >> shift;
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
@@ -19814,7 +19813,7 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             );
             let range_1 = ValueHelper::uint32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
-                let expected = if i.wrapping_shl(shift) == 0 {
+                let expected = if i << shift == 0 {
                     RunMachOpsTest_RunWordShiftInBranch_Test_TestBody_constant
                 } else {
                     0u32.wrapping_sub(RunMachOpsTest_RunWordShiftInBranch_Test_TestBody_constant)
@@ -19874,7 +19873,7 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             );
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
-                let expected = if i.wrapping_shr(shift) == 0 {
+                let expected = if i >> shift == 0 {
                     RunMachOpsTest_RunWordShiftInBranch_Test_TestBody_constant
                 } else {
                     0u32.wrapping_sub(RunMachOpsTest_RunWordShiftInBranch_Test_TestBody_constant)
@@ -19934,7 +19933,7 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             );
             let range_3 = ValueHelper::int32_vector();
             for i in rt::values(range_3.begin(), range_3.end()) {
-                let expected = if i.wrapping_shr(shift) == 0 {
+                let expected = if i >> shift == 0 {
                     RunMachOpsTest_RunWordShiftInBranch_Test_TestBody_constant
                 } else {
                     0u32.wrapping_sub(RunMachOpsTest_RunWordShiftInBranch_Test_TestBody_constant)
@@ -20074,7 +20073,7 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             let range_1 = ValueHelper::uint32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
                 for shift in 0..32u32 {
-                    let expected = (0 == i.wrapping_shr(shift)) as u32;
+                    let expected = (0 == i >> shift) as u32;
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
@@ -20107,7 +20106,7 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             let range_2 = ValueHelper::uint32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32u32 {
-                    let expected = (0 == i.wrapping_shr(shift)) as u32;
+                    let expected = (0 == i >> shift) as u32;
                     let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Uint32BinopTester::call(bt, i, shift));
                     rt::check!(_cmp, V8_Fatal, c"expected == bt.call(i, shift)");
                 }
@@ -20138,7 +20137,7 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             );
             let range_3 = ValueHelper::uint32_vector();
             for i in rt::values(range_3.begin(), range_3.end()) {
-                let expected = (0 == i.wrapping_shr(shift)) as u32;
+                let expected = (0 == i >> shift) as u32;
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     expected,
                     CallHelper::<u32>::compiler_Call_u32_u32_27_35d9f(m as *mut CallHelper<u32>, i),
@@ -20171,7 +20170,7 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             );
             let range_4 = ValueHelper::uint32_vector();
             for i in rt::values(range_4.begin(), range_4.end()) {
-                let expected = (0 == i.wrapping_shr(shift)) as u32;
+                let expected = (0 == i >> shift) as u32;
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     expected,
                     CallHelper::<u32>::compiler_Call_u32_u32_27_35d9f(m as *mut CallHelper<u32>, i),
@@ -20300,7 +20299,7 @@ impl RunMachOpsTest_RunWord32SarP_Test {
             );
             let range_1 = ValueHelper::int32_vector();
             for j in rt::values(range_1.begin(), range_1.end()) {
-                let expected = j.wrapping_shr(shift as u32);
+                let expected = j >> shift;
                 let _cmp =
                     base_CmpEQImpl_T_T_424_52daf(expected, CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, j));
                 rt::check!(_cmp, V8_Fatal, c"expected == m.Call(j)");
@@ -20329,7 +20328,7 @@ impl RunMachOpsTest_RunWord32SarP_Test {
             let range_2 = ValueHelper::int32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32i32 {
-                    let expected = i.wrapping_shr(shift as u32);
+                    let expected = i >> shift;
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(
                         expected,
                         BinopTester::<i32, false>::call_i32(bt as *mut BinopTester<i32, false>, i, shift),
@@ -20471,7 +20470,7 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             let range_1 = ValueHelper::int32_vector();
             for i in rt::values(range_1.begin(), range_1.end()) {
                 for shift in 0..32i32 {
-                    let expected = (0 == i.wrapping_shr(shift as u32)) as i32;
+                    let expected = (0 == i >> shift) as i32;
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(
                         expected,
                         BinopTester::<i32, false>::call_i32(bt as *mut BinopTester<i32, false>, i, shift),
@@ -20507,7 +20506,7 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             let range_2 = ValueHelper::int32_vector();
             for i in rt::values(range_2.begin(), range_2.end()) {
                 for shift in 0..32i32 {
-                    let expected = (0 == i.wrapping_shr(shift as u32)) as i32;
+                    let expected = (0 == i >> shift) as i32;
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(
                         expected,
                         BinopTester::<i32, false>::call_i32(bt as *mut BinopTester<i32, false>, i, shift),
@@ -20541,7 +20540,7 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             );
             let range_3 = ValueHelper::int32_vector();
             for i in rt::values(range_3.begin(), range_3.end()) {
-                let expected = (0 == i.wrapping_shr(shift as u32)) as i32;
+                let expected = (0 == i >> shift) as i32;
                 let _cmp =
                     base_CmpEQImpl_T_T_424_52daf(expected, CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, i));
                 rt::check!(_cmp, V8_Fatal, c"expected == m.Call(i)");
@@ -20572,7 +20571,7 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             );
             let range_4 = ValueHelper::int32_vector();
             for i in rt::values(range_4.begin(), range_4.end()) {
-                let expected = (0 == i.wrapping_shr(shift as u32)) as i32;
+                let expected = (0 == i >> shift) as i32;
                 let _cmp =
                     base_CmpEQImpl_T_T_424_52daf(expected, CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, i));
                 rt::check!(_cmp, V8_Fatal, c"expected == m.Call(i)");
@@ -21349,7 +21348,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32SarP_Test {
                 let range_2 = ValueHelper::int32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
-                        let expected = (i == j.wrapping_shr(shift)) as i32;
+                        let expected = (i == j >> shift) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::Call_i32_i32_u32(m as *mut CallHelper<i32>, i, j, shift),
@@ -21389,7 +21388,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32SarP_Test {
                 for shift in 0..32u32 {
                     let range_4 = ValueHelper::int32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
-                        let expected = (i.wrapping_shr(shift) == k) as i32;
+                        let expected = (i >> shift == k) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::Call_i32_u32_i32(m as *mut CallHelper<i32>, i, shift, k),
@@ -21530,7 +21529,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
-                        let expected = (i == j.wrapping_shl(shift)) as i32;
+                        let expected = (i == j << shift) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -21575,7 +21574,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test {
                 for shift in 0..32u32 {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
-                        let expected = (i.wrapping_shl(shift) == k) as i32;
+                        let expected = (i << shift == k) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -21721,7 +21720,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test {
                 let range_2 = ValueHelper::uint32_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     for shift in 0..32u32 {
-                        let expected = (i == j.wrapping_shr(shift)) as i32;
+                        let expected = (i == j >> shift) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -21766,7 +21765,7 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test {
                 for shift in 0..32u32 {
                     let range_4 = ValueHelper::uint32_vector();
                     for k in rt::values(range_4.begin(), range_4.end()) {
-                        let expected = (i.wrapping_shr(shift) == k) as i32;
+                        let expected = (i >> shift == k) as i32;
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
                             CallHelper::<i32>::compiler_Call_u32_u32_u32_u32_u32_u32_27_4e030(
@@ -22106,7 +22105,7 @@ impl RunMachOpsTest_RunDeadInt32Binops_Test {
                     MachineType::Int32(),
                 );
                 let _t = rt::guard(t);
-                let constant = 0x55555usize.wrapping_add(i) as i32;
+                let constant = (0x55555 + i) as i32;
                 RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
                     &raw mut (*t).base_RawMachineAssembler,
                     *(&raw mut kOps as *mut *const Operator).add(i),
@@ -22123,7 +22122,7 @@ impl RunMachOpsTest_RunDeadInt32Binops_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"constant == t.Call(1, 1)");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -28635,7 +28634,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToInt32_Test {
         // We use INT32_MIN as a lower bound because (INT32_MIN - 1) is not
         // representable as float, and no number between (INT32_MIN - 1) and INT32_MIN
         // is.
-        let lower_bound = (-2147483647i32).wrapping_sub(1) as f32;
+        let lower_bound = (-2147483647i32 - 1) as f32;
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
             BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
@@ -29154,21 +29153,15 @@ impl RunMachOpsTest_RunChangeFloat64ToInt32_B_Test {
         }
         for n in 1..31i32 {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                1i32.wrapping_shl(n as u32),
-                BufferedRawMachineAssemblerTester::<i32>::compiler_Call_f64_f64_155_52081(
-                    m,
-                    1i32.wrapping_shl(n as u32) as f64,
-                ),
+                1 << n,
+                BufferedRawMachineAssemblerTester::<i32>::compiler_Call_f64_f64_155_52081(m, (1i32 << n) as f64),
             );
             rt::check!(_cmp, V8_Fatal, c"1 << n == m.Call(static_cast<double>(1 << n))");
         }
         for n in 1..31i32 {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                3i32.wrapping_shl(n as u32),
-                BufferedRawMachineAssemblerTester::<i32>::compiler_Call_f64_f64_155_52081(
-                    m,
-                    3i32.wrapping_shl(n as u32) as f64,
-                ),
+                3 << n,
+                BufferedRawMachineAssemblerTester::<i32>::compiler_Call_f64_f64_155_52081(m, (3i32 << n) as f64),
             );
             rt::check!(_cmp, V8_Fatal, c"3 << n == m.Call(static_cast<double>(3 << n))");
         }
@@ -29300,19 +29293,13 @@ impl RunMachOpsTest_RunChangeFloat64ToUint32_Test {
         // Check various powers of 2.
         for n in 1..31i32 {
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-                1u32.wrapping_shl(n as u32),
-                BufferedRawMachineAssemblerTester::<u32>::compiler_Call_f64_f64_155_f6f5e(
-                    m,
-                    1u32.wrapping_shl(n as u32) as f64,
-                ),
+                1 << n,
+                BufferedRawMachineAssemblerTester::<u32>::compiler_Call_f64_f64_155_f6f5e(m, (1u32 << n) as f64),
             );
             rt::check!(_cmp, V8_Fatal, c"1u << n == m.Call(static_cast<double>(1u << n))");
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-                3u32.wrapping_shl(n as u32),
-                BufferedRawMachineAssemblerTester::<u32>::compiler_Call_f64_f64_155_f6f5e(
-                    m,
-                    3u32.wrapping_shl(n as u32) as f64,
-                ),
+                3 << n,
+                BufferedRawMachineAssemblerTester::<u32>::compiler_Call_f64_f64_155_f6f5e(m, (3u32 << n) as f64),
             );
             rt::check!(_cmp, V8_Fatal, c"3u << n == m.Call(static_cast<double>(3u << n))");
         }
@@ -29683,7 +29670,7 @@ impl RunMachOpsTest_RunDeadChangeInt32ToFloat64_Test {
         let magic: i32 = -2009814067;
         RawMachineAssembler::ChangeInt32ToFloat64(
             &raw mut (*m).base_RawMachineAssembler,
-            RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, magic.wrapping_sub(6888)),
+            RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, magic - 6888),
         );
         RawMachineAssembler::Return(
             &raw mut (*m).base_RawMachineAssembler,
@@ -31655,7 +31642,7 @@ impl RunMachOpsTest_RunFloat64Compare_Test {
                             test,
                             node_type,
                             *(&raw mut inputs as *mut f64).add(input),
-                            *(&raw mut inputs as *mut f64).add(input.wrapping_add(1)),
+                            *(&raw mut inputs as *mut f64).add(input + 1),
                         );
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             expected,
@@ -31663,7 +31650,7 @@ impl RunMachOpsTest_RunFloat64Compare_Test {
                         );
                         rt::check!(_cmp, V8_Fatal, c"expected == m.Call()");
                     }
-                    input = input.wrapping_add(2);
+                    input += 2;
                 }
             }
         }
@@ -31823,7 +31810,7 @@ impl RunMachOpsTest_RunFloat64UnorderedCompare_Test {
                     );
                     rt::check!(_cmp, V8_Fatal, c"0 == t.Call()");
                 }
-                o = o.wrapping_add(1);
+                o += 1;
             }
         }
     }
@@ -32291,9 +32278,9 @@ impl RunMachOpsTest_RunIntPtrCompare_Test {
             RunMachOpsTest::IntPtrCompare(
                 this as *mut RunMachOpsTest,
                 *(&raw mut inputs as *mut isize).add(i),
-                *(&raw mut inputs as *mut isize).add(i.wrapping_add(1)),
+                *(&raw mut inputs as *mut isize).add(i + 1),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -32441,7 +32428,7 @@ impl RunMachOpsTest_RunTestIntPtrArithmetic_Test {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(i, *(inputs as *mut i32).offset(i as isize));
             rt::check!(_cmp, V8_Fatal, c"i == inputs[i]");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                RunMachOpsTest_RunTestIntPtrArithmetic_Test_TestBody_kInputSize.wrapping_sub(i).wrapping_sub(1),
+                RunMachOpsTest_RunTestIntPtrArithmetic_Test_TestBody_kInputSize - i - 1,
                 *(outputs as *mut i32).offset(i as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"kInputSize - i - 1 == outputs[i]");
@@ -32576,7 +32563,7 @@ impl RunMachOpsTest_RunSpillLotsOfThings_Test {
         RawMachineAssembler::Return(&raw mut (*m).base_RawMachineAssembler, one);
         CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>);
         for i in 0..RunMachOpsTest_RunSpillLotsOfThings_Test_TestBody_kInputSize {
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(*(outputs as *mut i32).offset(i as isize), i.wrapping_add(2));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(*(outputs as *mut i32).offset(i as isize), i + 2);
             rt::check!(_cmp, V8_Fatal, c"outputs[i] == i + 2");
         }
     }
@@ -32740,7 +32727,7 @@ impl RunMachOpsTest_RunSpillConstantsAndParameters_Test {
                 for k in 0..RunMachOpsTest_RunSpillConstantsAndParameters_Test_TestBody_kInputSize {
                     expected = AddWithWraparound_i32(
                         expected,
-                        RunMachOpsTest_RunSpillConstantsAndParameters_Test_TestBody_kBase.wrapping_add(k),
+                        RunMachOpsTest_RunSpillConstantsAndParameters_Test_TestBody_kBase + k,
                     );
                 }
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -32750,9 +32737,8 @@ impl RunMachOpsTest_RunSpillConstantsAndParameters_Test {
                 rt::check!(_cmp, V8_Fatal, c"expected == m.Call(i, j)");
                 expected = 0;
                 for k in 0..RunMachOpsTest_RunSpillConstantsAndParameters_Test_TestBody_kInputSize {
-                    expected = expected.wrapping_add(
-                        RunMachOpsTest_RunSpillConstantsAndParameters_Test_TestBody_kBase.wrapping_add(k),
-                    );
+                    expected =
+                        expected.wrapping_add(RunMachOpsTest_RunSpillConstantsAndParameters_Test_TestBody_kBase + k);
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(expected, *(outputs as *mut i32).offset(k as isize));
                     rt::check!(_cmp, V8_Fatal, c"expected == outputs[k]");
                 }
@@ -35156,7 +35142,7 @@ impl RunMachOpsTest_RunTruncateFloat64ToWord32P_Test {
             },
             RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_TestBody_Struct {
                 from: -287524199.5377777,
-                raw: 0x11234567i32.wrapping_neg() as f64,
+                raw: -287524199.0,
             },
             RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_TestBody_Struct {
                 from: 2300193596.302222,
@@ -35293,7 +35279,7 @@ impl RunMachOpsTest_RunTruncateFloat64ToWord32P_Test {
                 CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
             );
             rt::check!(_cmp, V8_Fatal, c"static_cast<int>(expected) == m.Call()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -40000,7 +39986,7 @@ impl RunMachOpsTest_RunFloat64RoundDown2_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"ceil(kValues[i]) == m.Call(kValues[i])");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -40811,7 +40797,7 @@ impl RunMachOpsTest_RunFloat64RoundTruncate_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"trunc(kValues[i]) == m.Call(kValues[i])");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -40947,7 +40933,7 @@ impl RunMachOpsTest_RunFloat64RoundTiesAway_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"round(kValues[i]) == m.Call(kValues[i])");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -43551,7 +43537,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToInt64WithoutCheck_Test {
         let range_1 = ValueHelper::int64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let input = i as f32;
-            if input < 9.223372e18 && input >= (-isize::MAX).wrapping_sub(1) as f32 {
+            if input < 9.223372e18 && input >= (-isize::MAX - 1) as f32 {
                 let _cmp = CmpEQImpl_isize_isize(
                     rt::f32_to_isize(input),
                     BufferedRawMachineAssemblerTester::<isize>::compiler_Call_f32_f32_155_3adf8(m, input),
@@ -43683,7 +43669,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToInt64WithCheck_Test {
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(m, val);
         let range_1 = ValueHelper::float32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            if i < 9.223372e18 && i >= (-isize::MAX).wrapping_sub(1) as f32 {
+            if i < 9.223372e18 && i >= (-isize::MAX - 1) as f32 {
                 let _cmp = CmpEQImpl_isize_isize(
                     rt::f32_to_isize(i),
                     BufferedRawMachineAssemblerTester::<isize>::compiler_Call_f32_f32_155_3adf8(m, i),
@@ -43952,7 +43938,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test {
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(m, val);
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
-            if i < 9.223372036854776e18 && i >= (-isize::MAX).wrapping_sub(1) as f64 {
+            if i < 9.223372036854776e18 && i >= (-isize::MAX - 1) as f64 {
                 // Conversions within this range should succeed.
                 let _cmp = CmpEQImpl_isize_isize(
                     rt::f64_to_isize(i),
@@ -45136,7 +45122,7 @@ impl RunMachOpsTest_RunRoundUint64ToFloat64_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"base::bit_cast<double>(values[i].expected) == m.Call(values[i].input)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -45433,7 +45419,7 @@ impl RunMachOpsTest_RunRoundUint64ToFloat32_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"base::bit_cast<float>(values[i].expected) == m.Call(values[i].input)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

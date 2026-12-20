@@ -18,8 +18,10 @@ use crate::src::common::globals::{PtrComprCageBase, kRelaxedStore};
 use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_e3679};
 use crate::src::objects::compressed_slots::{
-    CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot, ProtectedMaybeObjectSlot,
+    CompressedHeapObjectSlot, CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot,
+    ProtectedMaybeObjectSlot,
 };
+use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
@@ -432,14 +434,14 @@ pub unsafe fn Relaxed_MemsetTagged(start: *mut u32, value: Tagged_MaybeObject, c
 
 /// Fills `start` with `count` `value`s.
 #[inline]
-pub unsafe fn MemsetTagged_T<T: Copy>(start: SlotBase<T, u32>, value: Tagged_MaybeObject, count: usize) {
+pub unsafe fn MemsetTagged_T<T: Copy>(start: SlotBase<T, u32, 4>, value: Tagged_MaybeObject, count: usize) {
     MemsetTagged(start.location(), value, count);
 }
 
 /// Fills `start` with `count` `value`s using relaxed atomic stores.
 #[inline]
 pub unsafe fn Relaxed_MemsetTagged_CompressedObjectSlot(
-    start: SlotBase<CompressedObjectSlot, u32>,
+    start: SlotBase_CompressedObjectSlot_u32_4,
     value: Tagged_MaybeObject,
     count: usize,
 ) {
@@ -454,7 +456,7 @@ pub unsafe fn MemsetPointer(start: FullObjectSlot, value: Tagged_Object, count: 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SlotBase<Subclass, Data, const SlotDataAlignment: usize = 4> {
+pub struct SlotBase<Subclass, Data, const SlotDataAlignment: usize> {
     /// This field usually describes an on-heap address (a slot within an object),
     /// so its type should not be a pointer to another C++ wrapper class.
     /// Type safety is provided by well-defined conversion operations.
@@ -462,20 +464,38 @@ pub struct SlotBase<Subclass, Data, const SlotDataAlignment: usize = 4> {
     pub _of: std::marker::PhantomData<(Subclass, Data)>,
 }
 
+pub type SlotBase_AtomicSlot_u32_4 = SlotBase<AtomicSlot, u32, 4>;
+
+pub type SlotBase_CompressedHeapObjectSlot_u32_4 = SlotBase<CompressedHeapObjectSlot, u32, 4>;
+
+pub type SlotBase_CompressedMaybeObjectSlot_u32_4 = SlotBase<CompressedMaybeObjectSlot, u32, 4>;
+
+pub type SlotBase_CompressedObjectSlot_u32_4 = SlotBase<CompressedObjectSlot, u32, 4>;
+
+pub type SlotBase_CppHeapPointerSlot_u32_4 = SlotBase<CppHeapPointerSlot, u32, 4>;
+
+pub type SlotBase_EmbedderDataSlot_usize_4 = SlotBase<EmbedderDataSlot, usize, 4>;
+
+pub type SlotBase_ExternalPointerSlot_u32_4 = SlotBase<ExternalPointerSlot, u32, 4>;
+
 pub type SlotBase_FullHeapObjectSlot_usize_8 = SlotBase<FullHeapObjectSlot, usize, 8>;
 
 pub type SlotBase_FullMaybeObjectSlot_usize_8 = SlotBase<FullMaybeObjectSlot, usize, 8>;
 
 pub type SlotBase_FullObjectSlot_usize_8 = SlotBase<FullObjectSlot, usize, 8>;
 
+pub type SlotBase_ProtectedMaybeObjectSlot_u32_4 = SlotBase<ProtectedMaybeObjectSlot, u32, 4>;
+
 pub type SlotBase_InstructionStreamSlot_u32_4 =
-    SlotBase<OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>, u32>;
+    SlotBase<OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>, u32, 4>;
 
 pub type SlotBase_OffHeapObjectSlot_u32_4 =
-    SlotBase<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>, u32>;
+    SlotBase<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>, u32, 4>;
 
 pub type SlotBase_ProtectedPointerSlot_u32_4 =
-    SlotBase<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>, u32>;
+    SlotBase<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>, u32, 4>;
+
+pub type SlotBase_TrustedPointerSlot_u32_4 = SlotBase<TrustedPointerSlot, u32, 4>;
 
 pub type SlotBase_UnalignedSlot_f64_f64_1 = SlotBase<UnalignedSlot<f64>, f64, 1>;
 
@@ -573,7 +593,7 @@ impl<Subclass: Copy, Data: Copy, const SlotDataAlignment: usize> SlotBase<Subcla
 
     #[inline]
     pub unsafe fn op_add_assign<const N: usize>(this: *mut Self, i: u32) -> *mut Subclass {
-        (*this).ptr_ = (*this).ptr_.wrapping_add((i as usize).wrapping_mul(N));
+        (*this).ptr_ = (*this).ptr_.wrapping_add(i as usize * N);
         this as *mut Subclass
     }
 
@@ -588,103 +608,99 @@ impl<Subclass: Copy, Data: Copy, const SlotDataAlignment: usize> SlotBase<Subcla
     pub unsafe fn new(ptr: usize) -> Self { Self { ptr_: ptr, _of: std::marker::PhantomData } }
 }
 
-impl SlotBase<CompressedMaybeObjectSlot, u32> {
+impl SlotBase_CompressedMaybeObjectSlot_u32_4 {
     #[inline]
     pub unsafe fn op_le(self, other: Self) -> bool { self.ptr_ <= other.ptr_ }
 
     #[inline]
     pub unsafe fn internal_op_add_u32_const_28566(self, i: u32) -> CompressedMaybeObjectSlot {
-        CompressedMaybeObjectSlot::new(self.ptr_.wrapping_add((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)))
+        CompressedMaybeObjectSlot::new(self.ptr_.wrapping_add(i as usize * internal_kSlotDataSize_4d82c))
     }
 
     #[inline]
     pub unsafe fn internal_op_sub_u32_408ca(this: *mut Self, i: u32) -> CompressedMaybeObjectSlot {
-        CompressedMaybeObjectSlot::new(
-            (*this).ptr_.wrapping_sub((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)),
-        )
+        CompressedMaybeObjectSlot::new((*this).ptr_.wrapping_sub(i as usize * internal_kSlotDataSize_4d82c))
     }
 }
 
-impl SlotBase<AtomicSlot, u32> {
+impl SlotBase_AtomicSlot_u32_4 {
     #[inline]
     pub unsafe fn internal_op_sub_u32_const_40568(self, i: u32) -> AtomicSlot {
-        AtomicSlot::new(self.ptr_.wrapping_sub((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)))
+        AtomicSlot::new(self.ptr_.wrapping_sub(i as usize * internal_kSlotDataSize_4d82c))
     }
 
     #[inline]
     pub unsafe fn internal_op_add_u32_const_32ef9(self, i: u32) -> AtomicSlot {
-        AtomicSlot::new(self.ptr_.wrapping_add((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)))
+        AtomicSlot::new(self.ptr_.wrapping_add(i as usize * internal_kSlotDataSize_4d82c))
     }
 
     #[inline]
     pub unsafe fn internal_op_sub_u32_9d0a4(this: *mut Self, i: u32) -> AtomicSlot {
-        AtomicSlot::new((*this).ptr_.wrapping_sub((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)))
+        AtomicSlot::new((*this).ptr_.wrapping_sub(i as usize * internal_kSlotDataSize_4d82c))
     }
 }
 
 impl<Data: Copy> SlotBase<UnalignedSlot<Data>, Data, 1> {
     #[inline]
     pub unsafe fn internal_op_sub_u32_const_453a7<const N: usize>(self, i: u32) -> UnalignedSlot<Data> {
-        UnalignedSlot::<Data>::new_usize(self.ptr_.wrapping_sub((i as usize).wrapping_mul(N)))
+        UnalignedSlot::<Data>::new_usize(self.ptr_.wrapping_sub(i as usize * N))
     }
 
     #[inline]
     pub unsafe fn internal_op_add_u32_const_e0e13<const N: usize>(self, i: u32) -> UnalignedSlot<Data> {
-        UnalignedSlot::<Data>::new_usize(self.ptr_.wrapping_add((i as usize).wrapping_mul(N)))
+        UnalignedSlot::<Data>::new_usize(self.ptr_.wrapping_add(i as usize * N))
     }
 
     #[inline]
     pub unsafe fn internal_op_sub_u32_61a9d<const N: usize>(this: *mut Self, i: u32) -> UnalignedSlot<Data> {
-        UnalignedSlot::<Data>::new_usize((*this).ptr_.wrapping_sub((i as usize).wrapping_mul(N)))
+        UnalignedSlot::<Data>::new_usize((*this).ptr_.wrapping_sub(i as usize * N))
     }
 }
 
-impl SlotBase<CompressedObjectSlot, u32> {
+impl SlotBase_CompressedObjectSlot_u32_4 {
     #[inline]
     pub unsafe fn internal_op_add_u32_const_c2153(self, i: u32) -> CompressedObjectSlot {
-        CompressedObjectSlot::new(self.ptr_.wrapping_add((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)))
+        CompressedObjectSlot::new(self.ptr_.wrapping_add(i as usize * internal_kSlotDataSize_4d82c))
     }
 
     #[inline]
     pub unsafe fn internal_op_sub_u32_aabba(this: *mut Self, i: u32) -> CompressedObjectSlot {
-        CompressedObjectSlot::new((*this).ptr_.wrapping_sub((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)))
+        CompressedObjectSlot::new((*this).ptr_.wrapping_sub(i as usize * internal_kSlotDataSize_4d82c))
     }
 }
 
 impl SlotBase_FullMaybeObjectSlot_usize_8 {
     #[inline]
     pub unsafe fn internal_op_add_u32_const_ef7a4(self, i: u32) -> FullMaybeObjectSlot {
-        FullMaybeObjectSlot::new(self.ptr_.wrapping_add((i as usize).wrapping_mul(internal_kSlotDataSize_e5c4a)))
+        FullMaybeObjectSlot::new(self.ptr_.wrapping_add(i as usize * internal_kSlotDataSize_e5c4a))
     }
 
     #[inline]
     pub unsafe fn internal_op_sub_u32_7b2c2(this: *mut Self, i: u32) -> FullMaybeObjectSlot {
-        FullMaybeObjectSlot::new((*this).ptr_.wrapping_sub((i as usize).wrapping_mul(internal_kSlotDataSize_e5c4a)))
+        FullMaybeObjectSlot::new((*this).ptr_.wrapping_sub(i as usize * internal_kSlotDataSize_e5c4a))
     }
 }
 
 impl SlotBase_FullObjectSlot_usize_8 {
     #[inline]
     pub unsafe fn internal_op_add_u32_const_8235e(self, i: u32) -> FullObjectSlot {
-        FullObjectSlot::new_usize(self.ptr_.wrapping_add((i as usize).wrapping_mul(internal_kSlotDataSize_e5c4a)))
+        FullObjectSlot::new_usize(self.ptr_.wrapping_add(i as usize * internal_kSlotDataSize_e5c4a))
     }
 
     #[inline]
     pub unsafe fn internal_op_sub_u32_1a78f(this: *mut Self, i: u32) -> FullObjectSlot {
-        FullObjectSlot::new_usize((*this).ptr_.wrapping_sub((i as usize).wrapping_mul(internal_kSlotDataSize_e5c4a)))
+        FullObjectSlot::new_usize((*this).ptr_.wrapping_sub(i as usize * internal_kSlotDataSize_e5c4a))
     }
 }
 
-impl SlotBase<ProtectedMaybeObjectSlot, u32> {
+impl SlotBase_ProtectedMaybeObjectSlot_u32_4 {
     #[inline]
     pub unsafe fn internal_op_add_u32_const_25ea4(self, i: u32) -> ProtectedMaybeObjectSlot {
-        ProtectedMaybeObjectSlot::new_usize(
-            self.ptr_.wrapping_add((i as usize).wrapping_mul(internal_kSlotDataSize_4d82c)),
-        )
+        ProtectedMaybeObjectSlot::new_usize(self.ptr_.wrapping_add(i as usize * internal_kSlotDataSize_4d82c))
     }
 }
 
-impl<Subclass: Copy> SlotBase<Subclass, u32> {
+impl<Subclass: Copy> SlotBase<Subclass, u32, 4> {
     #[inline]
     pub unsafe fn ToVoidPtr(self) -> *mut rt::c_void { self.address() as *mut rt::c_void }
 }
@@ -908,8 +924,13 @@ impl<T: Copy> UnalignedSlot<T> {
     }
 
     #[inline]
-    pub unsafe fn op_index(self, i: i32) -> UnalignedSlot_Reference<T> {
+    pub unsafe fn internal_op_index_i32_const_14a2f(self, i: i32) -> UnalignedSlot_Reference<T> {
         UnalignedSlot_Reference::<T>::new(self.base.address().wrapping_add((i as usize).wrapping_mul(size_of::<T>())))
+    }
+
+    #[inline]
+    pub unsafe fn internal_op_index_i32_const_50763(self, i: i32) -> UnalignedSlot_Reference<T> {
+        UnalignedSlot_Reference::<T>::new(self.base.address().wrapping_add(i as usize * size_of::<T>()))
     }
 }
 
@@ -936,7 +957,7 @@ pub unsafe fn internal_op_sub_T_T_030b3<T: Copy>(a: UnalignedSlot<T>, b: Unalign
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerSlot {
-    pub base: SlotBase<ExternalPointerSlot, u32>,
+    pub base: SlotBase_ExternalPointerSlot_u32_4,
     /// The tag range associated with this slot.
     pub tag_range_: TagRange,
 }
@@ -944,18 +965,20 @@ pub struct ExternalPointerSlot {
 impl ExternalPointerSlot {
     #[inline]
     pub unsafe fn new(ptr: usize, tag_range: ExternalPointerTag) -> Self {
-        Self { base: <SlotBase<Self, u32>>::new(ptr), tag_range_: TagRange::new(tag_range) }
+        Self { base: SlotBase_ExternalPointerSlot_u32_4::new(ptr), tag_range_: TagRange::new(tag_range) }
     }
 
     #[inline]
     pub unsafe fn new_ExternalPointerTagRange(ptr: usize, tag_range: TagRange) -> Self {
-        Self { base: <SlotBase<Self, u32>>::new(ptr), tag_range_: tag_range }
+        Self { base: SlotBase_ExternalPointerSlot_u32_4::new(ptr), tag_range_: tag_range }
     }
 
     #[inline]
     pub unsafe fn new_1_1(member: *mut internal_ExternalPointerMember_b9afb) -> Self {
         Self {
-            base: <SlotBase<Self, u32>>::new(internal_ExternalPointerMember_b9afb::storage_address(member)),
+            base: SlotBase_ExternalPointerSlot_u32_4::new(internal_ExternalPointerMember_b9afb::storage_address(
+                member,
+            )),
             tag_range_: TagRange { first: 1, last: 1 },
         }
     }
@@ -963,7 +986,9 @@ impl ExternalPointerSlot {
     #[inline]
     pub unsafe fn new_58_58(member: *mut internal_ExternalPointerMember_231d9) -> Self {
         Self {
-            base: <SlotBase<Self, u32>>::new(internal_ExternalPointerMember_231d9::storage_address(member)),
+            base: SlotBase_ExternalPointerSlot_u32_4::new(internal_ExternalPointerMember_231d9::storage_address(
+                member,
+            )),
             tag_range_: TagRange { first: 58, last: 58 },
         }
     }
@@ -971,7 +996,9 @@ impl ExternalPointerSlot {
     #[inline]
     pub unsafe fn new_T(member: *mut internal_ExternalPointerMember_b9afb, tag_range: TagRange) -> Self {
         Self {
-            base: <SlotBase<Self, u32>>::new(internal_ExternalPointerMember_b9afb::storage_address(member)),
+            base: SlotBase_ExternalPointerSlot_u32_4::new(internal_ExternalPointerMember_b9afb::storage_address(
+                member,
+            )),
             tag_range_: tag_range,
         }
     }
@@ -992,16 +1019,16 @@ impl ExternalPointerSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerSlot {
-    pub base: SlotBase<CppHeapPointerSlot, u32>,
+    pub base: SlotBase_CppHeapPointerSlot_u32_4,
 }
 
 impl CppHeapPointerSlot {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: <SlotBase<Self, u32>>::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_CppHeapPointerSlot_u32_4::new(ptr) } }
 
     #[inline]
     pub unsafe fn new_CppHeapPointerMember_ptr(member: *mut CppHeapPointerMember) -> Self {
-        Self { base: <SlotBase<Self, u32>>::new(CppHeapPointerMember::storage_address(member)) }
+        Self { base: SlotBase_CppHeapPointerSlot_u32_4::new(CppHeapPointerMember::storage_address(member)) }
     }
 }
 
@@ -1013,7 +1040,7 @@ impl CppHeapPointerSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerSlot {
-    pub base: SlotBase<TrustedPointerSlot, u32>,
+    pub base: SlotBase_TrustedPointerSlot_u32_4,
     /// The tag associated with this slot.
     pub tag_range_: TagRange,
 }
@@ -1021,13 +1048,13 @@ pub struct TrustedPointerSlot {
 impl TrustedPointerSlot {
     #[inline]
     pub unsafe fn new_usize(ptr: usize, tag_range: TagRange) -> Self {
-        Self { base: <SlotBase<Self, u32>>::new(ptr), tag_range_: tag_range }
+        Self { base: SlotBase_TrustedPointerSlot_u32_4::new(ptr), tag_range_: tag_range }
     }
 
     #[inline]
     pub unsafe fn internal_new_T_464_b9111<T: Copy, const N: u16>(member: *mut TrustedPointerMember<T>) -> Self {
         Self {
-            base: <SlotBase<Self, u32>>::new(TrustedPointerMember::<T>::storage_address(member)),
+            base: SlotBase_TrustedPointerSlot_u32_4::new(TrustedPointerMember::<T>::storage_address(member)),
             tag_range_: TagRange { first: N, last: N },
         }
     }
@@ -1035,7 +1062,7 @@ impl TrustedPointerSlot {
     #[inline]
     pub unsafe fn internal_new_T_464_5ede1<T: Copy, const N: u16>(member: *mut TrustedPointerMember<T>) -> Self {
         Self {
-            base: <SlotBase<Self, u32>>::new(TrustedPointerMember::<T>::storage_address(member)),
+            base: SlotBase_TrustedPointerSlot_u32_4::new(TrustedPointerMember::<T>::storage_address(member)),
             tag_range_: TagRange { first: N, last: N },
         }
     }

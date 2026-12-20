@@ -119,7 +119,7 @@ impl poisson_distribution<i8> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -236,7 +236,7 @@ impl poisson_distribution<i32> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -323,7 +323,7 @@ impl poisson_distribution<i32> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -428,7 +428,7 @@ impl poisson_distribution<i64> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -533,7 +533,7 @@ impl poisson_distribution<isize> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -638,7 +638,7 @@ impl poisson_distribution<i16> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -743,7 +743,7 @@ impl poisson_distribution<u8> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -848,7 +848,7 @@ impl poisson_distribution<u32> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -953,7 +953,7 @@ impl poisson_distribution<u64> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -1058,7 +1058,7 @@ impl poisson_distribution<usize> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }
@@ -1163,7 +1163,7 @@ impl poisson_distribution<u16> {
                     }
                 }
                 n = n.wrapping_sub(1);
-                split = split.wrapping_sub(1);
+                split -= 1;
             }
             return n;
         }

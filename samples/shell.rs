@@ -275,7 +275,7 @@ pub unsafe fn Print(info: *const FunctionCallbackInfo<Value>) {
             let cstr = ToCString(str_);
             rt::printf(c"%s".as_ptr(), rt::va!(cstr));
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     rt::printf(c"\n".as_ptr(), rt::va!());
     fflush(*stdout.p());
@@ -290,7 +290,7 @@ pub unsafe fn Read(info: *const FunctionCallbackInfo<Value>) {
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Bad parameters".as_ptr() as *const [i8; 15],
+            rt::literal(b"Bad parameters\0"),
         );
         return;
     }
@@ -311,7 +311,7 @@ pub unsafe fn Read(info: *const FunctionCallbackInfo<Value>) {
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Error loading file".as_ptr() as *const [i8; 19],
+            rt::literal(b"Error loading file\0"),
         );
         return;
     }
@@ -329,7 +329,7 @@ pub unsafe fn Read(info: *const FunctionCallbackInfo<Value>) {
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Error loading file".as_ptr() as *const [i8; 19],
+            rt::literal(b"Error loading file\0"),
         );
         return;
     }
@@ -368,7 +368,7 @@ pub unsafe fn Load(info: *const FunctionCallbackInfo<Value>) {
                     FunctionCallbackInfo::<Value>::GetIsolate::<
                         { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                     >(info),
-                    c"Error loading file".as_ptr() as *const [i8; 19],
+                    rt::literal(b"Error loading file\0"),
                 );
                 return;
             }
@@ -386,7 +386,7 @@ pub unsafe fn Load(info: *const FunctionCallbackInfo<Value>) {
                     FunctionCallbackInfo::<Value>::GetIsolate::<
                         { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                     >(info),
-                    c"Error loading file".as_ptr() as *const [i8; 19],
+                    rt::literal(b"Error loading file\0"),
                 );
                 return;
             }
@@ -406,12 +406,12 @@ pub unsafe fn Load(info: *const FunctionCallbackInfo<Value>) {
                     FunctionCallbackInfo::<Value>::GetIsolate::<
                         { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                     >(info),
-                    c"Error executing file".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Error executing file\0"),
                 );
                 return;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -517,11 +517,11 @@ pub unsafe fn RunMain(
                     let _context_scope = rt::guard(context_scope);
                     let file_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                         isolate,
-                        c"unnamed".as_ptr() as *const [i8; 8],
+                        rt::literal(b"unnamed\0"),
                         new_string_type::kNormal,
                     );
                     let mut source = Local::<String_>::new();
-                    i = i.wrapping_add(1);
+                    i += 1;
                     if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
                         &String_::NewFromUtf8(isolate, *argv.offset(i as isize), new_string_type::kNormal, -1),
                         &raw mut source,
@@ -594,7 +594,7 @@ pub unsafe fn RunShell(isolate: *mut Isolate, context: *const Global<Context>, p
             let _context_scope = rt::guard(context_scope);
             let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 isolate,
-                c"(shell)".as_ptr() as *const [i8; 8],
+                rt::literal(b"(shell)\0"),
                 new_string_type::kNormal,
             );
             ExecuteString(

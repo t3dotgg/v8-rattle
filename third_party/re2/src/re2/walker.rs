@@ -143,7 +143,7 @@ impl<T: Copy> Regexp_Walker<T> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Stack not empty.".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Stack not empty.\0"),
                 ));
             }
             while !stack::<WalkState<T>, __Cr_deque_04573<WalkState<T>>>::__Cr_empty_const_a3607(
@@ -233,7 +233,7 @@ impl Regexp_Walker<bool> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Walk NULL".as_ptr() as *const [i8; 10],
+                    rt::literal(b"Walk NULL\0"),
                 ));
             }
             return top_arg;
@@ -378,7 +378,7 @@ impl Regexp_Walker<i32> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Walk NULL".as_ptr() as *const [i8; 10],
+                    rt::literal(b"Walk NULL\0"),
                 ));
             }
             return top_arg;
@@ -539,7 +539,7 @@ impl Regexp_Walker<Frag> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Walk NULL".as_ptr() as *const [i8; 10],
+                    rt::literal(b"Walk NULL\0"),
                 ));
             }
             return top_arg;
@@ -694,7 +694,7 @@ impl Regexp_Walker<*mut Prefilter_Info> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Walk NULL".as_ptr() as *const [i8; 10],
+                    rt::literal(b"Walk NULL\0"),
                 ));
             }
             return top_arg;
@@ -846,7 +846,7 @@ impl Regexp_Walker<*mut Regexp> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Walk NULL".as_ptr() as *const [i8; 10],
+                    rt::literal(b"Walk NULL\0"),
                 ));
             }
             return top_arg;

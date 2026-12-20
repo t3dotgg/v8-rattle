@@ -102,10 +102,8 @@ use crate::src::base::bit_field::{
 };
 use crate::src::base::bounds::base_IsInRange_T_T_T_20_32219;
 use crate::src::base::lazy_instance::{
-    LazyInstanceImpl_2e52, LazyInstanceImpl_3948, LazyInstanceImpl_CalendarCache_b747,
-    LazyInstanceImpl_DateFormatCache_9311, LazyInstanceImpl_PatternItems_025c, LazyInstanceImpl_Pattern_09c6,
-    LazyInstanceImpl_Pattern_37b9, LazyInstanceImpl_Pattern_64a7, LazyInstanceImpl_Pattern_6f6d,
-    LazyInstanceImpl_Pattern_931b,
+    LazyInstanceImpl, LazyInstanceImpl_2e52, LazyInstanceImpl_3948, LazyInstanceImpl_CalendarCache_b747,
+    LazyInstanceImpl_DateFormatCache_9311, LazyInstanceImpl_PatternItems_025c,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
@@ -623,30 +621,13 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     let a_5 = t_4.p() as *mut PatternMap;
-                    *a_5 = PatternMap::new_i8_array_ref::<6, 7>(
-                        c"EEEEE".as_ptr() as *const [i8; 6],
-                        c"narrow".as_ptr() as *const [i8; 7],
-                    );
-                    *a_5.add(1) = PatternMap::new_i8_array_ref::<5, 5>(
-                        c"EEEE".as_ptr() as *const [i8; 5],
-                        c"long".as_ptr() as *const [i8; 5],
-                    );
-                    *a_5.add(2) = PatternMap::new_i8_array_ref::<4, 6>(
-                        c"EEE".as_ptr() as *const [i8; 4],
-                        c"short".as_ptr() as *const [i8; 6],
-                    );
-                    *a_5.add(3) = PatternMap::new_i8_array_ref::<6, 7>(
-                        c"ccccc".as_ptr() as *const [i8; 6],
-                        c"narrow".as_ptr() as *const [i8; 7],
-                    );
-                    *a_5.add(4) = PatternMap::new_i8_array_ref::<5, 5>(
-                        c"cccc".as_ptr() as *const [i8; 5],
-                        c"long".as_ptr() as *const [i8; 5],
-                    );
-                    *a_5.add(5) = PatternMap::new_i8_array_ref::<4, 6>(
-                        c"ccc".as_ptr() as *const [i8; 4],
-                        c"short".as_ptr() as *const [i8; 6],
-                    );
+                    *a_5 = PatternMap::new_i8_array_ref::<6, 7>(rt::literal(b"EEEEE\0"), rt::literal(b"narrow\0"));
+                    *a_5.add(1) = PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"EEEE\0"), rt::literal(b"long\0"));
+                    *a_5.add(2) = PatternMap::new_i8_array_ref::<4, 6>(rt::literal(b"EEE\0"), rt::literal(b"short\0"));
+                    *a_5.add(3) =
+                        PatternMap::new_i8_array_ref::<6, 7>(rt::literal(b"ccccc\0"), rt::literal(b"narrow\0"));
+                    *a_5.add(4) = PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"cccc\0"), rt::literal(b"long\0"));
+                    *a_5.add(5) = PatternMap::new_i8_array_ref::<4, 6>(rt::literal(b"ccc\0"), rt::literal(b"short\0"));
                     t_4.live()
                 } as *const PatternMap,
                 __size_: 6,
@@ -663,18 +644,9 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     *t_8.p() = [
-                        PatternMap::new_i8_array_ref::<6, 7>(
-                            c"GGGGG".as_ptr() as *const [i8; 6],
-                            c"narrow".as_ptr() as *const [i8; 7],
-                        ),
-                        PatternMap::new_i8_array_ref::<5, 5>(
-                            c"GGGG".as_ptr() as *const [i8; 5],
-                            c"long".as_ptr() as *const [i8; 5],
-                        ),
-                        PatternMap::new_i8_array_ref::<4, 6>(
-                            c"GGG".as_ptr() as *const [i8; 4],
-                            c"short".as_ptr() as *const [i8; 6],
-                        ),
+                        PatternMap::new_i8_array_ref::<6, 7>(rt::literal(b"GGGGG\0"), rt::literal(b"narrow\0")),
+                        PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"GGGG\0"), rt::literal(b"long\0")),
+                        PatternMap::new_i8_array_ref::<4, 6>(rt::literal(b"GGG\0"), rt::literal(b"short\0")),
                     ];
                     t_8.live()
                 } as *const [PatternMap; 3] as *const PatternMap,
@@ -692,22 +664,10 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     *t_9.p() = [
-                        PatternMap::new_i8_array_ref::<3, 8>(
-                            c"yy".as_ptr() as *const [i8; 3],
-                            c"2-digit".as_ptr() as *const [i8; 8],
-                        ),
-                        PatternMap::new_i8_array_ref::<2, 8>(
-                            c"y".as_ptr() as *const [i8; 2],
-                            c"numeric".as_ptr() as *const [i8; 8],
-                        ),
-                        PatternMap::new_i8_array_ref::<3, 8>(
-                            c"YY".as_ptr() as *const [i8; 3],
-                            c"2-digit".as_ptr() as *const [i8; 8],
-                        ),
-                        PatternMap::new_i8_array_ref::<2, 8>(
-                            c"Y".as_ptr() as *const [i8; 2],
-                            c"numeric".as_ptr() as *const [i8; 8],
-                        ),
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"yy\0"), rt::literal(b"2-digit\0")),
+                        PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"y\0"), rt::literal(b"numeric\0")),
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"YY\0"), rt::literal(b"2-digit\0")),
+                        PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"Y\0"), rt::literal(b"numeric\0")),
                     ];
                     t_9.live()
                 } as *const [PatternMap; 4] as *const PatternMap,
@@ -736,46 +696,19 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     let a_12 = t_11.p() as *mut PatternMap;
-                    *a_12 = PatternMap::new_i8_array_ref::<6, 7>(
-                        c"MMMMM".as_ptr() as *const [i8; 6],
-                        c"narrow".as_ptr() as *const [i8; 7],
-                    );
-                    *a_12.add(1) = PatternMap::new_i8_array_ref::<5, 5>(
-                        c"MMMM".as_ptr() as *const [i8; 5],
-                        c"long".as_ptr() as *const [i8; 5],
-                    );
-                    *a_12.add(2) = PatternMap::new_i8_array_ref::<4, 6>(
-                        c"MMM".as_ptr() as *const [i8; 4],
-                        c"short".as_ptr() as *const [i8; 6],
-                    );
-                    *a_12.add(3) = PatternMap::new_i8_array_ref::<3, 8>(
-                        c"MM".as_ptr() as *const [i8; 3],
-                        c"2-digit".as_ptr() as *const [i8; 8],
-                    );
-                    *a_12.add(4) = PatternMap::new_i8_array_ref::<2, 8>(
-                        c"M".as_ptr() as *const [i8; 2],
-                        c"numeric".as_ptr() as *const [i8; 8],
-                    );
-                    *a_12.add(5) = PatternMap::new_i8_array_ref::<6, 7>(
-                        c"LLLLL".as_ptr() as *const [i8; 6],
-                        c"narrow".as_ptr() as *const [i8; 7],
-                    );
-                    *a_12.add(6) = PatternMap::new_i8_array_ref::<5, 5>(
-                        c"LLLL".as_ptr() as *const [i8; 5],
-                        c"long".as_ptr() as *const [i8; 5],
-                    );
-                    *a_12.add(7) = PatternMap::new_i8_array_ref::<4, 6>(
-                        c"LLL".as_ptr() as *const [i8; 4],
-                        c"short".as_ptr() as *const [i8; 6],
-                    );
-                    *a_12.add(8) = PatternMap::new_i8_array_ref::<3, 8>(
-                        c"LL".as_ptr() as *const [i8; 3],
-                        c"2-digit".as_ptr() as *const [i8; 8],
-                    );
-                    *a_12.add(9) = PatternMap::new_i8_array_ref::<2, 8>(
-                        c"L".as_ptr() as *const [i8; 2],
-                        c"numeric".as_ptr() as *const [i8; 8],
-                    );
+                    *a_12 = PatternMap::new_i8_array_ref::<6, 7>(rt::literal(b"MMMMM\0"), rt::literal(b"narrow\0"));
+                    *a_12.add(1) = PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"MMMM\0"), rt::literal(b"long\0"));
+                    *a_12.add(2) = PatternMap::new_i8_array_ref::<4, 6>(rt::literal(b"MMM\0"), rt::literal(b"short\0"));
+                    *a_12.add(3) =
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"MM\0"), rt::literal(b"2-digit\0"));
+                    *a_12.add(4) = PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"M\0"), rt::literal(b"numeric\0"));
+                    *a_12.add(5) =
+                        PatternMap::new_i8_array_ref::<6, 7>(rt::literal(b"LLLLL\0"), rt::literal(b"narrow\0"));
+                    *a_12.add(6) = PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"LLLL\0"), rt::literal(b"long\0"));
+                    *a_12.add(7) = PatternMap::new_i8_array_ref::<4, 6>(rt::literal(b"LLL\0"), rt::literal(b"short\0"));
+                    *a_12.add(8) =
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"LL\0"), rt::literal(b"2-digit\0"));
+                    *a_12.add(9) = PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"L\0"), rt::literal(b"numeric\0"));
                     t_11.live()
                 } as *const PatternMap,
                 __size_: 10,
@@ -798,14 +731,8 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     *t_15.p() = [
-                        PatternMap::new_i8_array_ref::<3, 8>(
-                            c"dd".as_ptr() as *const [i8; 3],
-                            c"2-digit".as_ptr() as *const [i8; 8],
-                        ),
-                        PatternMap::new_i8_array_ref::<2, 8>(
-                            c"d".as_ptr() as *const [i8; 2],
-                            c"numeric".as_ptr() as *const [i8; 8],
-                        ),
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"dd\0"), rt::literal(b"2-digit\0")),
+                        PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"d\0"), rt::literal(b"numeric\0")),
                     ];
                     t_15.live()
                 } as *const [PatternMap; 2] as *const PatternMap,
@@ -829,30 +756,13 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     let a_19 = t_18.p() as *mut PatternMap;
-                    *a_19 = PatternMap::new_i8_array_ref::<6, 7>(
-                        c"BBBBB".as_ptr() as *const [i8; 6],
-                        c"narrow".as_ptr() as *const [i8; 7],
-                    );
-                    *a_19.add(1) = PatternMap::new_i8_array_ref::<6, 7>(
-                        c"bbbbb".as_ptr() as *const [i8; 6],
-                        c"narrow".as_ptr() as *const [i8; 7],
-                    );
-                    *a_19.add(2) = PatternMap::new_i8_array_ref::<5, 5>(
-                        c"BBBB".as_ptr() as *const [i8; 5],
-                        c"long".as_ptr() as *const [i8; 5],
-                    );
-                    *a_19.add(3) = PatternMap::new_i8_array_ref::<5, 5>(
-                        c"bbbb".as_ptr() as *const [i8; 5],
-                        c"long".as_ptr() as *const [i8; 5],
-                    );
-                    *a_19.add(4) = PatternMap::new_i8_array_ref::<2, 6>(
-                        c"B".as_ptr() as *const [i8; 2],
-                        c"short".as_ptr() as *const [i8; 6],
-                    );
-                    *a_19.add(5) = PatternMap::new_i8_array_ref::<2, 6>(
-                        c"b".as_ptr() as *const [i8; 2],
-                        c"short".as_ptr() as *const [i8; 6],
-                    );
+                    *a_19 = PatternMap::new_i8_array_ref::<6, 7>(rt::literal(b"BBBBB\0"), rt::literal(b"narrow\0"));
+                    *a_19.add(1) =
+                        PatternMap::new_i8_array_ref::<6, 7>(rt::literal(b"bbbbb\0"), rt::literal(b"narrow\0"));
+                    *a_19.add(2) = PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"BBBB\0"), rt::literal(b"long\0"));
+                    *a_19.add(3) = PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"bbbb\0"), rt::literal(b"long\0"));
+                    *a_19.add(4) = PatternMap::new_i8_array_ref::<2, 6>(rt::literal(b"B\0"), rt::literal(b"short\0"));
+                    *a_19.add(5) = PatternMap::new_i8_array_ref::<2, 6>(rt::literal(b"b\0"), rt::literal(b"short\0"));
                     t_18.live()
                 } as *const PatternMap,
                 __size_: 6,
@@ -875,38 +785,17 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     let a_23 = t_22.p() as *mut PatternMap;
-                    *a_23 = PatternMap::new_i8_array_ref::<3, 8>(
-                        c"HH".as_ptr() as *const [i8; 3],
-                        c"2-digit".as_ptr() as *const [i8; 8],
-                    );
-                    *a_23.add(1) = PatternMap::new_i8_array_ref::<2, 8>(
-                        c"H".as_ptr() as *const [i8; 2],
-                        c"numeric".as_ptr() as *const [i8; 8],
-                    );
-                    *a_23.add(2) = PatternMap::new_i8_array_ref::<3, 8>(
-                        c"hh".as_ptr() as *const [i8; 3],
-                        c"2-digit".as_ptr() as *const [i8; 8],
-                    );
-                    *a_23.add(3) = PatternMap::new_i8_array_ref::<2, 8>(
-                        c"h".as_ptr() as *const [i8; 2],
-                        c"numeric".as_ptr() as *const [i8; 8],
-                    );
-                    *a_23.add(4) = PatternMap::new_i8_array_ref::<3, 8>(
-                        c"kk".as_ptr() as *const [i8; 3],
-                        c"2-digit".as_ptr() as *const [i8; 8],
-                    );
-                    *a_23.add(5) = PatternMap::new_i8_array_ref::<2, 8>(
-                        c"k".as_ptr() as *const [i8; 2],
-                        c"numeric".as_ptr() as *const [i8; 8],
-                    );
-                    *a_23.add(6) = PatternMap::new_i8_array_ref::<3, 8>(
-                        c"KK".as_ptr() as *const [i8; 3],
-                        c"2-digit".as_ptr() as *const [i8; 8],
-                    );
-                    *a_23.add(7) = PatternMap::new_i8_array_ref::<2, 8>(
-                        c"K".as_ptr() as *const [i8; 2],
-                        c"numeric".as_ptr() as *const [i8; 8],
-                    );
+                    *a_23 = PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"HH\0"), rt::literal(b"2-digit\0"));
+                    *a_23.add(1) = PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"H\0"), rt::literal(b"numeric\0"));
+                    *a_23.add(2) =
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"hh\0"), rt::literal(b"2-digit\0"));
+                    *a_23.add(3) = PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"h\0"), rt::literal(b"numeric\0"));
+                    *a_23.add(4) =
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"kk\0"), rt::literal(b"2-digit\0"));
+                    *a_23.add(5) = PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"k\0"), rt::literal(b"numeric\0"));
+                    *a_23.add(6) =
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"KK\0"), rt::literal(b"2-digit\0"));
+                    *a_23.add(7) = PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"K\0"), rt::literal(b"numeric\0"));
                     t_22.live()
                 } as *const PatternMap,
                 __size_: 8,
@@ -929,14 +818,8 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     *t_26.p() = [
-                        PatternMap::new_i8_array_ref::<3, 8>(
-                            c"mm".as_ptr() as *const [i8; 3],
-                            c"2-digit".as_ptr() as *const [i8; 8],
-                        ),
-                        PatternMap::new_i8_array_ref::<2, 8>(
-                            c"m".as_ptr() as *const [i8; 2],
-                            c"numeric".as_ptr() as *const [i8; 8],
-                        ),
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"mm\0"), rt::literal(b"2-digit\0")),
+                        PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"m\0"), rt::literal(b"numeric\0")),
                     ];
                     t_26.live()
                 } as *const [PatternMap; 2] as *const PatternMap,
@@ -960,14 +843,8 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     *t_29.p() = [
-                        PatternMap::new_i8_array_ref::<3, 8>(
-                            c"ss".as_ptr() as *const [i8; 3],
-                            c"2-digit".as_ptr() as *const [i8; 8],
-                        ),
-                        PatternMap::new_i8_array_ref::<2, 8>(
-                            c"s".as_ptr() as *const [i8; 2],
-                            c"numeric".as_ptr() as *const [i8; 8],
-                        ),
+                        PatternMap::new_i8_array_ref::<3, 8>(rt::literal(b"ss\0"), rt::literal(b"2-digit\0")),
+                        PatternMap::new_i8_array_ref::<2, 8>(rt::literal(b"s\0"), rt::literal(b"numeric\0")),
                     ];
                     t_29.live()
                 } as *const [PatternMap; 2] as *const PatternMap,
@@ -991,30 +868,16 @@ pub unsafe fn BuildPatternItems(ret: *mut vector_PatternItem) {
             initializer_list::<PatternMap> {
                 __begin_: {
                     let a_33 = t_32.p() as *mut PatternMap;
-                    *a_33 = PatternMap::new_i8_array_ref::<5, 5>(
-                        c"zzzz".as_ptr() as *const [i8; 5],
-                        c"long".as_ptr() as *const [i8; 5],
-                    );
-                    *a_33.add(1) = PatternMap::new_i8_array_ref::<2, 6>(
-                        c"z".as_ptr() as *const [i8; 2],
-                        c"short".as_ptr() as *const [i8; 6],
-                    );
-                    *a_33.add(2) = PatternMap::new_i8_array_ref::<5, 11>(
-                        c"OOOO".as_ptr() as *const [i8; 5],
-                        c"longOffset".as_ptr() as *const [i8; 11],
-                    );
-                    *a_33.add(3) = PatternMap::new_i8_array_ref::<2, 12>(
-                        c"O".as_ptr() as *const [i8; 2],
-                        c"shortOffset".as_ptr() as *const [i8; 12],
-                    );
-                    *a_33.add(4) = PatternMap::new_i8_array_ref::<5, 12>(
-                        c"vvvv".as_ptr() as *const [i8; 5],
-                        c"longGeneric".as_ptr() as *const [i8; 12],
-                    );
-                    *a_33.add(5) = PatternMap::new_i8_array_ref::<2, 13>(
-                        c"v".as_ptr() as *const [i8; 2],
-                        c"shortGeneric".as_ptr() as *const [i8; 13],
-                    );
+                    *a_33 = PatternMap::new_i8_array_ref::<5, 5>(rt::literal(b"zzzz\0"), rt::literal(b"long\0"));
+                    *a_33.add(1) = PatternMap::new_i8_array_ref::<2, 6>(rt::literal(b"z\0"), rt::literal(b"short\0"));
+                    *a_33.add(2) =
+                        PatternMap::new_i8_array_ref::<5, 11>(rt::literal(b"OOOO\0"), rt::literal(b"longOffset\0"));
+                    *a_33.add(3) =
+                        PatternMap::new_i8_array_ref::<2, 12>(rt::literal(b"O\0"), rt::literal(b"shortOffset\0"));
+                    *a_33.add(4) =
+                        PatternMap::new_i8_array_ref::<5, 12>(rt::literal(b"vvvv\0"), rt::literal(b"longGeneric\0"));
+                    *a_33.add(5) =
+                        PatternMap::new_i8_array_ref::<2, 13>(rt::literal(b"v\0"), rt::literal(b"shortGeneric\0"));
                     t_32.live()
                 } as *const PatternMap,
                 __size_: 6,
@@ -1343,8 +1206,8 @@ pub unsafe fn CreateData_3_2(ret: *mut vector_PatternData, digit2: *const [i8; 3
                     initializer_list::<PatternMap> {
                         __begin_: {
                             *t_3.p() = [
-                                PatternMap::new_i8_array_ref::<3, 8>(digit2, c"2-digit".as_ptr() as *const [i8; 8]),
-                                PatternMap::new_i8_array_ref::<2, 8>(numeric, c"numeric".as_ptr() as *const [i8; 8]),
+                                PatternMap::new_i8_array_ref::<3, 8>(digit2, rt::literal(b"2-digit\0")),
+                                PatternMap::new_i8_array_ref::<2, 8>(numeric, rt::literal(b"numeric\0")),
                             ];
                             t_3.live()
                         } as *const [PatternMap; 2] as *const PatternMap,
@@ -1425,11 +1288,7 @@ pub struct H11Trait {
 impl H11Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        Pattern::ctor_3_2(
-            allocated_ptr as *mut Pattern,
-            c"KK".as_ptr() as *const [i8; 3],
-            c"K".as_ptr() as *const [i8; 2],
-        );
+        Pattern::ctor_3_2(allocated_ptr as *mut Pattern, rt::literal(b"KK\0"), rt::literal(b"K\0"));
     }
 }
 
@@ -1442,11 +1301,7 @@ pub struct H12Trait {
 impl H12Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        Pattern::ctor_3_2(
-            allocated_ptr as *mut Pattern,
-            c"hh".as_ptr() as *const [i8; 3],
-            c"h".as_ptr() as *const [i8; 2],
-        );
+        Pattern::ctor_3_2(allocated_ptr as *mut Pattern, rt::literal(b"hh\0"), rt::literal(b"h\0"));
     }
 }
 
@@ -1459,11 +1314,7 @@ pub struct H23Trait {
 impl H23Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        Pattern::ctor_3_2(
-            allocated_ptr as *mut Pattern,
-            c"HH".as_ptr() as *const [i8; 3],
-            c"H".as_ptr() as *const [i8; 2],
-        );
+        Pattern::ctor_3_2(allocated_ptr as *mut Pattern, rt::literal(b"HH\0"), rt::literal(b"H\0"));
     }
 }
 
@@ -1476,11 +1327,7 @@ pub struct H24Trait {
 impl H24Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        Pattern::ctor_3_2(
-            allocated_ptr as *mut Pattern,
-            c"kk".as_ptr() as *const [i8; 3],
-            c"k".as_ptr() as *const [i8; 2],
-        );
+        Pattern::ctor_3_2(allocated_ptr as *mut Pattern, rt::literal(b"kk\0"), rt::literal(b"k\0"));
     }
 }
 
@@ -1493,50 +1340,50 @@ pub struct HDefaultTrait {
 impl HDefaultTrait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        Pattern::ctor_3_2(
-            allocated_ptr as *mut Pattern,
-            c"jj".as_ptr() as *const [i8; 3],
-            c"j".as_ptr() as *const [i8; 2],
-        );
+        Pattern::ctor_3_2(allocated_ptr as *mut Pattern, rt::literal(b"jj\0"), rt::literal(b"j\0"));
     }
 }
 
 pub unsafe fn GetPatternData(hour_cycle: JSDateTimeFormat_HourCycle) -> *const vector_PatternData {
     match hour_cycle {
         js_date_time_format_hour_cycle::kH11 => {
-            let this_1 = LazyInstanceImpl_Pattern_09c6::base_Pointer_650c5(GetPatternData_h11.p()) as *const Pattern;
+            let this_1 =
+                LazyInstanceImpl::<Pattern, H11Trait>::base_Pointer_650c5(GetPatternData_h11.p()) as *const Pattern;
             Pattern::Get(this_1)
         }
         js_date_time_format_hour_cycle::kH12 => {
-            let this_2 = LazyInstanceImpl_Pattern_931b::base_Pointer_5cd47(GetPatternData_h12.p()) as *const Pattern;
+            let this_2 =
+                LazyInstanceImpl::<Pattern, H12Trait>::base_Pointer_5cd47(GetPatternData_h12.p()) as *const Pattern;
             Pattern::Get(this_2)
         }
         js_date_time_format_hour_cycle::kH23 => {
-            let this_3 = LazyInstanceImpl_Pattern_6f6d::base_Pointer_c7e86(GetPatternData_h23.p()) as *const Pattern;
+            let this_3 =
+                LazyInstanceImpl::<Pattern, H23Trait>::base_Pointer_c7e86(GetPatternData_h23.p()) as *const Pattern;
             Pattern::Get(this_3)
         }
         js_date_time_format_hour_cycle::kH24 => {
-            let this_4 = LazyInstanceImpl_Pattern_37b9::base_Pointer_f460d(GetPatternData_h24.p()) as *const Pattern;
+            let this_4 =
+                LazyInstanceImpl::<Pattern, H24Trait>::base_Pointer_f460d(GetPatternData_h24.p()) as *const Pattern;
             Pattern::Get(this_4)
         }
         js_date_time_format_hour_cycle::kUndefined => {
-            let this_5 =
-                LazyInstanceImpl_Pattern_64a7::base_Pointer_d85ad(GetPatternData_hDefault.p()) as *const Pattern;
+            let this_5 = LazyInstanceImpl::<Pattern, HDefaultTrait>::base_Pointer_d85ad(GetPatternData_hDefault.p())
+                as *const Pattern;
             Pattern::Get(this_5)
         }
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
 
-pub static GetPatternData_h11: rt::Global<LazyInstanceImpl_Pattern_09c6> = rt::Global::zeroed();
+pub static GetPatternData_h11: rt::Global<LazyInstanceImpl<Pattern, H11Trait>> = rt::Global::zeroed();
 
-pub static GetPatternData_h12: rt::Global<LazyInstanceImpl_Pattern_931b> = rt::Global::zeroed();
+pub static GetPatternData_h12: rt::Global<LazyInstanceImpl<Pattern, H12Trait>> = rt::Global::zeroed();
 
-pub static GetPatternData_h23: rt::Global<LazyInstanceImpl_Pattern_6f6d> = rt::Global::zeroed();
+pub static GetPatternData_h23: rt::Global<LazyInstanceImpl<Pattern, H23Trait>> = rt::Global::zeroed();
 
-pub static GetPatternData_h24: rt::Global<LazyInstanceImpl_Pattern_37b9> = rt::Global::zeroed();
+pub static GetPatternData_h24: rt::Global<LazyInstanceImpl<Pattern, H24Trait>> = rt::Global::zeroed();
 
-pub static GetPatternData_hDefault: rt::Global<LazyInstanceImpl_Pattern_64a7> = rt::Global::zeroed();
+pub static GetPatternData_hDefault: rt::Global<LazyInstanceImpl<Pattern, HDefaultTrait>> = rt::Global::zeroed();
 
 pub unsafe fn GetGMTTzID(ret: *mut basic_string<i8>, input: *const basic_string<i8>) {
     rt::local!(ret_, basic_string<i8>);
@@ -1624,7 +1471,7 @@ pub unsafe fn IsAsciiAlpha(ch: i8) -> bool {
 /// for i under Turkish locale while std::toupper may.
 pub unsafe fn LocaleIndependentAsciiToUpper(ch: i8) -> i8 {
     (if base_IsInRange_T_T_T_20_32219(ch, b'a' as i8, b'z' as i8) {
-        (ch as i32).wrapping_sub(b'a' as i32).wrapping_add(b'A' as i32)
+        ch as i32 - b'a' as i32 + b'A' as i32
     } else {
         ch as i32
     }) as i8
@@ -1633,7 +1480,7 @@ pub unsafe fn LocaleIndependentAsciiToUpper(ch: i8) -> i8 {
 /// Locale independent tolower for ascii range.
 pub unsafe fn LocaleIndependentAsciiToLower(ch: i8) -> i8 {
     (if base_IsInRange_T_T_T_20_32219(ch, b'A' as i8, b'Z' as i8) {
-        (ch as i32).wrapping_sub(b'A' as i32).wrapping_add(b'a' as i32)
+        ch as i32 - b'A' as i32 + b'a' as i32
     } else {
         ch as i32
     }) as i8
@@ -1921,9 +1768,9 @@ pub unsafe fn FractionalSecondDigitsFromPattern(pattern: *const basic_string<i8>
     let mut i: usize = 0;
     while i < <basic_string<i8>>::__Cr_length_const_f9999(pattern) && result < 3 {
         if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(pattern, i) as u8 == b'S' {
-            result = result.wrapping_add(1);
+            result += 1;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     result
 }
@@ -3317,7 +3164,7 @@ pub unsafe fn AdjustDateTimeStyleFormat(
         if set_u16::count_u16_ref(allowed, &raw const ch) > 0 {
             UnicodeString::append(ret, ch);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     core::mem::forget(_result);
 }
@@ -3373,7 +3220,7 @@ pub unsafe fn GetDateTimeFormat(
                 if ch == b'G' as u16 {
                     UnicodeString::append(format_options, ch);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         // c. If required is time or any, then
@@ -3385,7 +3232,7 @@ pub unsafe fn GetDateTimeFormat(
                 if ch == b'h' as u16 || ch == b'H' as u16 || ch == b'k' as u16 || ch == b'K' as u16 {
                     UnicodeString::append(format_options, ch);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -3456,7 +3303,7 @@ pub unsafe fn GetDateTimeFormat(
             }
         }
         last_ch = ch;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // 17. If needDefaults is true, then
     if need_defaults {
@@ -3561,7 +3408,7 @@ pub unsafe fn OrigionalOptions(
         ) {
             UnicodeString::append(ret, ch);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     core::mem::forget(_result);
 }
@@ -5162,7 +5009,7 @@ pub unsafe fn ReplaceHourCycleInPattern(
             }
         }
         last = ch;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     core::mem::forget(_result);
 }
@@ -5496,7 +5343,7 @@ pub unsafe fn ReplaceSkeleton(ret: *mut UnicodeString, input: *mut UnicodeString
                 UnicodeString::op_add_assign_u16(ret, UnicodeString::op_index(input, i));
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     core::mem::forget(_result);
 }
@@ -5959,7 +5806,7 @@ impl JSDateTimeFormat {
         let mut status = U_ZERO_ERROR;
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_calendar) {
             let ca_extension_it =
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"ca".as_ptr() as *const [i8; 3]);
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"ca\0"));
             if __Cr_op_ne_T_T_c0603::<
                 basic_string<i8>,
                 basic_string<i8>,
@@ -5991,7 +5838,7 @@ impl JSDateTimeFormat {
         }
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_numberingSystem) {
             let nu_extension_it =
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"nu".as_ptr() as *const [i8; 3]);
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"nu\0"));
             if __Cr_op_ne_T_T_c0603::<
                 basic_string<i8>,
                 basic_string<i8>,
@@ -6067,7 +5914,7 @@ impl JSDateTimeFormat {
         let mut hc = js_date_time_format_hour_cycle::kUndefined;
         if hour_cycle == js_date_time_format_hour_cycle::kUndefined {
             let hc_extension_it =
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"hc".as_ptr() as *const [i8; 3]);
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"hc\0"));
             if __Cr_op_ne_T_T_c0603::<
                 basic_string<i8>,
                 basic_string<i8>,
@@ -6258,7 +6105,7 @@ impl JSDateTimeFormat {
                 let mut i: i32 = 0;
                 while i < fsd {
                     <basic_string<i8>>::op_add_assign(skeleton, b'S' as i8);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             // i. Let prop be the name given in the Property column of the row.
@@ -6462,12 +6309,12 @@ impl JSDateTimeFormat {
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
-                                c"option".as_ptr() as *const [i8; 7],
+                                rt::literal(b"option\0"),
                                 allocation_type::kYoung,
                             ),
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
-                                c"option".as_ptr() as *const [i8; 7],
+                                rt::literal(b"option\0"),
                                 allocation_type::kYoung,
                             ),
                         )
@@ -6493,7 +6340,7 @@ impl JSDateTimeFormat {
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
-                                c"option".as_ptr() as *const [i8; 7],
+                                rt::literal(b"option\0"),
                                 allocation_type::kYoung,
                             ),
                             FactoryBase::<Factory>::internal_timeStyle_string_c998f(
@@ -6522,7 +6369,7 @@ impl JSDateTimeFormat {
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
-                                c"option".as_ptr() as *const [i8; 7],
+                                rt::literal(b"option\0"),
                                 allocation_type::kYoung,
                             ),
                             FactoryBase::<Factory>::internal_dateStyle_string_37316(
@@ -6739,7 +6586,7 @@ impl JSDateTimeFormat {
                 != js_date_time_format_hour_cycle::kUndefined
         {
             let hc_extension_it =
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"hc".as_ptr() as *const [i8; 3]);
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"hc\0"));
             if __Cr_op_ne_T_T_c0603::<
                 basic_string<i8>,
                 basic_string<i8>,

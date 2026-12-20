@@ -15,17 +15,16 @@ use crate::lib::tuple::{
     __Cr_apply_Lambda_ref_T_1370_2ffa5, __Cr_apply_Lambda_ref_T_1370_4ae3b, __Cr_apply_Lambda_ref_T_1370_7b3f5,
     __Cr_apply_Lambda_ref_T_1370_e5c7b, __Cr_apply_Lambda_ref_T_1370_ea369, __Cr_apply_Lambda_ref_T_1370_ec407,
     __Cr_apply_Lambda_ref_T_1370_f3d21, __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_4f8f5,
-    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_e201b, __Cr_get_T_1102_891b9,
-    __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7, __Cr_tuple_3e009, make_tuple_StandardCharacterSet_ref,
-    make_tuple_u16_ref_Label_ptr_ref_1148, make_tuple_u16_ref_u16_ref_Label_ptr_ref_1148,
-    make_tuple_u16_ref_u16_ref_u16_ref_Label_ptr_ref_1148, make_tuple_u32_ref_Label_ptr_ref_1148,
-    make_tuple_u32_ref_u32_ref_Label_ptr_ref_1148, tuple_1b0e, tuple_8601, tuple_Label_ptr_ZoneVector_u8,
-    tuple_StandardCharacterSet_Label_ptr, tuple_a53f, tuple_ab11, tuple_b53e, tuple_c3a7, tuple_e09b,
-    tuple_i16_Label_ptr, tuple_i16_i16_586d, tuple_i16_i16_8909, tuple_i16_i16_u16_50c0, tuple_i16_i16_u16_i32_318b,
-    tuple_i16_i16_u16_u16_381b, tuple_i16_i16_u16_u32_186c, tuple_i16_i16_u32_u32_35e8, tuple_i16_i32_Label_ptr,
-    tuple_u16_Label_ptr, tuple_u16_StackCheckFlag, tuple_u16_i16, tuple_u16_i32, tuple_u16_i32_Label_ptr,
-    tuple_u16_u16, tuple_u16_u16_Label_ptr, tuple_u16_u16_u16_Label_ptr, tuple_u16_u32_Label_ptr, tuple_u32_Label_ptr,
-    tuple_u32_u32_Label_ptr,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_e201b, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7,
+    __Cr_tuple_3e009, make_tuple_StandardCharacterSet_ref, make_tuple_u16_ref_Label_ptr_ref_1148,
+    make_tuple_u16_ref_u16_ref_Label_ptr_ref_1148, make_tuple_u16_ref_u16_ref_u16_ref_Label_ptr_ref_1148,
+    make_tuple_u32_ref_Label_ptr_ref_1148, make_tuple_u32_ref_u32_ref_Label_ptr_ref_1148, tuple_1b0e, tuple_8601,
+    tuple_Label_ptr_ZoneVector_u8, tuple_StandardCharacterSet_Label_ptr, tuple_a53f, tuple_ab11, tuple_b53e,
+    tuple_c3a7, tuple_e09b, tuple_i16_Label_ptr, tuple_i16_i16_586d, tuple_i16_i16_8909, tuple_i16_i16_u16_50c0,
+    tuple_i16_i16_u16_i32_318b, tuple_i16_i16_u16_u16_381b, tuple_i16_i16_u16_u32_186c, tuple_i16_i16_u32_u32_35e8,
+    tuple_i16_i32_Label_ptr, tuple_u16_Label_ptr, tuple_u16_StackCheckFlag, tuple_u16_i16, tuple_u16_i32,
+    tuple_u16_i32_Label_ptr, tuple_u16_u16, tuple_u16_u16_Label_ptr, tuple_u16_u16_u16_Label_ptr,
+    tuple_u16_u32_Label_ptr, tuple_u32_Label_ptr, tuple_u32_u32_Label_ptr,
 };
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::flags::Flags;
@@ -39,35 +38,11 @@ use crate::src::copies::base::logging::CmpLTImpl_u32_u32;
 use crate::src::copies::lib::tuple::{
     __tuple_impl_1cb3, __tuple_impl_2e8e, __tuple_impl_7230, apply_Lambda_147a, apply_Lambda_1a89, apply_Lambda_2ed1,
     apply_Lambda_4480, apply_Lambda_5f0b, apply_Lambda_8d2d, apply_Lambda_96ae, apply_Lambda_97f6, apply_Lambda_a192,
-    apply_Lambda_cb08, apply_Lambda_db59, apply_Lambda_ee45, apply_Lambda_eedd, get_0_Label_ptr_ZoneVector_u8,
-    get_0_StandardCharacterSet_Label_ptr_1102, get_0_i16_Label_ptr, get_0_i16_i16_7c71, get_0_i16_i16_a5ec,
-    get_0_i16_i16_u16_a6ca, get_0_i16_i16_u16_bf72, get_0_i16_i16_u16_cff4, get_0_i16_i16_u16_e362,
-    get_0_i16_i16_u32_702e, get_0_i16_i32_Label_ptr, get_0_u16_Label_ptr_1102, get_0_u16_StackCheckFlag, get_0_u16_i16,
-    get_0_u16_i32, get_0_u16_i32_Label_ptr, get_0_u16_u16, get_0_u16_u16_Label_ptr_1102,
-    get_0_u16_u16_u16_Label_ptr_1102, get_0_u16_u32_Label_ptr, get_0_u32_Label_ptr_1102, get_0_u32_u32_Label_ptr_1102,
-    get_10_i16_i16_f3b9, get_10_i16_i16_u32_9c63, get_11_i16_i16_206a, get_11_i16_i16_u32_0eb7, get_12_i16_i16_389b,
-    get_13_i16_i16_0607, get_14_i16_i16_6e59, get_15_i16_i16_a68e, get_16_i16_i16_e0ac, get_17_i16_i16_91a0,
-    get_18_i16_i16_f000, get_19_i16_i16_80a8, get_1_Label_ptr_ZoneVector_u8, get_1_StandardCharacterSet_Label_ptr_1102,
-    get_1_i16_Label_ptr, get_1_i16_i16_1c3a, get_1_i16_i16_98f9, get_1_i16_i16_u16_0af3, get_1_i16_i16_u16_57bb,
-    get_1_i16_i16_u16_6c9d, get_1_i16_i16_u16_b3b5, get_1_i16_i16_u32_ca62, get_1_i16_i32_Label_ptr,
-    get_1_u16_Label_ptr_1102, get_1_u16_StackCheckFlag, get_1_u16_i16, get_1_u16_i32, get_1_u16_i32_Label_ptr,
-    get_1_u16_u16, get_1_u16_u16_Label_ptr_1102, get_1_u16_u16_u16_Label_ptr_1102, get_1_u16_u32_Label_ptr,
-    get_1_u32_Label_ptr_1102, get_1_u32_u32_Label_ptr_1102, get_2_i16_i16_48d0, get_2_i16_i16_ec1d,
-    get_2_i16_i16_u16_4749, get_2_i16_i16_u16_9e47, get_2_i16_i16_u16_a290, get_2_i16_i16_u16_ca12,
-    get_2_i16_i16_u32_ef3e, get_2_i16_i32_Label_ptr, get_2_u16_i32_Label_ptr, get_2_u16_u16_Label_ptr_1102,
-    get_2_u16_u16_u16_Label_ptr_1102, get_2_u16_u32_Label_ptr, get_2_u32_u32_Label_ptr_1102, get_3_i16_i16_45fa,
-    get_3_i16_i16_b5e3, get_3_i16_i16_u16_1d16, get_3_i16_i16_u16_67e5, get_3_i16_i16_u16_84a6, get_3_i16_i16_u16_e052,
-    get_3_i16_i16_u32_52f1, get_3_u16_u16_u16_Label_ptr_1102, get_4_i16_i16_881a, get_4_i16_i16_be3e,
-    get_4_i16_i16_u16_22cd, get_4_i16_i16_u16_4d12, get_4_i16_i16_u16_870f, get_4_i16_i16_u16_eaf0,
-    get_4_i16_i16_u32_5825, get_5_i16_i16_3abe, get_5_i16_i16_72ff, get_5_i16_i16_u16_0698, get_5_i16_i16_u16_0d5a,
-    get_5_i16_i16_u16_1758, get_5_i16_i16_u16_1a21, get_5_i16_i16_u32_5c00, get_6_i16_i16_a1f6, get_6_i16_i16_u16_3944,
-    get_6_i16_i16_u16_49bf, get_6_i16_i16_u16_c32c, get_6_i16_i16_u32_b3b3, get_7_i16_i16_f3d6, get_7_i16_i16_u32_1532,
-    get_8_i16_i16_f666, get_8_i16_i16_u32_8239, get_9_i16_i16_0b49, get_9_i16_i16_u32_03a0,
-    make_tuple_Label_ptr_ZoneVector_u8, make_tuple_i16_Label_ptr, make_tuple_i16_i16_37ed, make_tuple_i16_i16_658a,
-    make_tuple_i16_i16_u16_09b7, make_tuple_i16_i16_u16_i32_669a, make_tuple_i16_i16_u16_u16_6534,
-    make_tuple_i16_i16_u16_u32_98b8, make_tuple_i16_i16_u32_u32_a5a6, make_tuple_i16_i32_Label_ptr,
-    make_tuple_u16_StackCheckFlag, make_tuple_u16_i16, make_tuple_u16_i32, make_tuple_u16_i32_Label_ptr,
-    make_tuple_u16_u16, make_tuple_u16_u32_Label_ptr,
+    apply_Lambda_cb08, apply_Lambda_db59, apply_Lambda_ee45, apply_Lambda_eedd, make_tuple_Label_ptr_ZoneVector_u8,
+    make_tuple_i16_Label_ptr, make_tuple_i16_i16_37ed, make_tuple_i16_i16_658a, make_tuple_i16_i16_u16_09b7,
+    make_tuple_i16_i16_u16_i32_669a, make_tuple_i16_i16_u16_u16_6534, make_tuple_i16_i16_u16_u32_98b8,
+    make_tuple_i16_i16_u32_u32_a5a6, make_tuple_i16_i32_Label_ptr, make_tuple_u16_StackCheckFlag, make_tuple_u16_i16,
+    make_tuple_u16_i32, make_tuple_u16_i32_Label_ptr, make_tuple_u16_u16, make_tuple_u16_u32_Label_ptr,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
@@ -119,7 +94,7 @@ impl CodeGenerator {
         (*this).masm_ = masm;
         (*this).bytecode_ = bytecode;
         BytecodeIterator::ctor(&raw mut (*this).iter_, (*this).bytecode_);
-        (*this).labels_ = Zone::AllocateArray::<Label>(
+        (*this).labels_ = Zone::internal_AllocateArray_usize_115_76b27::<Label>(
             &raw mut (*this).zone_,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
                 (*this).bytecode_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TrustedFixedArrayBase,
@@ -1180,86 +1155,74 @@ impl CodeGenerator {
 
     pub unsafe fn Visit_2(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ed5cf::<BytecodeOperands_2, 2>(this);
-        let mut parts = argument_tuple;
-        let label = __Cr_get_T_1102_891b9::<*mut Label>(&raw mut parts);
-        ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).PushBacktrack)((*this).masm_, *label);
+        let label = argument_tuple.parts().0;
+        ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).PushBacktrack)((*this).masm_, label);
     }
 
     pub unsafe fn Visit_3(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_03449::<BytecodeOperands_3, 3>(this);
-        let mut parts = argument_tuple;
-        let register_index = get_0_u16_i16(&raw mut parts);
-        let cp_offset = get_1_u16_i16(&raw mut parts);
+        let (register_index, cp_offset) = argument_tuple.parts_f7b0d();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).WriteCurrentPositionToRegister)(
             (*this).masm_,
-            *register_index as i32,
-            *cp_offset as i32,
+            register_index as i32,
+            cp_offset as i32,
         );
     }
 
     pub unsafe fn Visit_4(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<u16, BytecodeOperands_4, 4, 7>(this);
-        let mut parts = argument_tuple;
-        let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts);
+        let register_index = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).ReadCurrentPositionFromRegister)(
             (*this).masm_,
-            *register_index as i32,
+            register_index as i32,
         );
     }
 
     pub unsafe fn Visit_5(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<u16, BytecodeOperands_5, 5, 7>(this);
-        let mut parts = argument_tuple;
-        let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts);
+        let register_index = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).WriteStackPointerToRegister)(
             (*this).masm_,
-            *register_index as i32,
+            register_index as i32,
         );
     }
 
     pub unsafe fn Visit_6(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<u16, BytecodeOperands_6, 6, 7>(this);
-        let mut parts = argument_tuple;
-        let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts);
+        let register_index = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).ReadStackPointerFromRegister)(
             (*this).masm_,
-            *register_index as i32,
+            register_index as i32,
         );
     }
 
     pub unsafe fn Visit_7(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_7(this);
-        let mut parts = argument_tuple;
-        let register_index = get_0_u16_i32(&raw mut parts);
-        let value = get_1_u16_i32(&raw mut parts);
+        let (register_index, value) = argument_tuple.parts_b9e73();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SetRegister)(
             (*this).masm_,
-            *register_index as i32,
-            *value,
+            register_index as i32,
+            value,
         );
     }
 
     pub unsafe fn Visit_8(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_8(this);
-        let mut parts = argument_tuple;
-        let from_register = get_0_u16_u16(&raw mut parts);
-        let to_register = get_1_u16_u16(&raw mut parts);
+        let (from_register, to_register) = argument_tuple.parts_5c4f0();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).ClearRegisters)(
             (*this).masm_,
-            *from_register as i32,
-            *to_register as i32,
+            from_register as i32,
+            to_register as i32,
         );
     }
 
     pub unsafe fn Visit_9(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_03449::<BytecodeOperands_9, 9>(this);
-        let mut parts = argument_tuple;
-        let register_index = get_0_u16_i16(&raw mut parts);
-        let by = get_1_u16_i16(&raw mut parts);
+        let (register_index, by) = argument_tuple.parts_f7b0d();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).AdvanceRegister)(
             (*this).masm_,
-            *register_index as i32,
-            *by as i32,
+            register_index as i32,
+            by as i32,
         );
     }
 
@@ -1269,23 +1232,20 @@ impl CodeGenerator {
 
     pub unsafe fn Visit_11(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_11(this);
-        let mut parts = argument_tuple;
-        let register_index = get_0_u16_StackCheckFlag(&raw mut parts);
-        let stack_check = get_1_u16_StackCheckFlag(&raw mut parts);
+        let (register_index, stack_check) = argument_tuple.parts_947cb();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).PushRegister)(
             (*this).masm_,
-            *register_index as i32,
-            *stack_check,
+            register_index as i32,
+            stack_check,
         );
     }
 
     pub unsafe fn Visit_12(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<u16, BytecodeOperands_12, 12, 7>(this);
-        let mut parts = argument_tuple;
-        let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts);
+        let register_index = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).PopRegister)(
             (*this).masm_,
-            *register_index as i32,
+            register_index as i32,
         );
     }
 
@@ -1299,267 +1259,221 @@ impl CodeGenerator {
 
     pub unsafe fn Visit_15(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<i16, BytecodeOperands_15, 15, 5>(this);
-        let mut parts = argument_tuple;
-        let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts);
+        let by = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).AdvanceCurrentPosition)(
             (*this).masm_,
-            *by as i32,
+            by as i32,
         );
     }
 
     pub unsafe fn Visit_16(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ed5cf::<BytecodeOperands_16, 16>(this);
-        let mut parts = argument_tuple;
-        let label = __Cr_get_T_1102_891b9::<*mut Label>(&raw mut parts);
-        ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).GoTo)((*this).masm_, *label);
+        let label = argument_tuple.parts().0;
+        ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).GoTo)((*this).masm_, label);
     }
 
     pub unsafe fn Visit_17(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_a497b::<BytecodeOperands_17, 17>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_i32_Label_ptr(&raw mut parts);
-        let bounds_check_offset = get_1_i16_i32_Label_ptr(&raw mut parts);
-        let on_failure = get_2_i16_i32_Label_ptr(&raw mut parts);
+        let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_ddaff();
         RegExpMacroAssembler::LoadCurrentCharacter(
             (*this).masm_,
-            *cp_offset as i32,
-            *on_failure,
+            cp_offset as i32,
+            on_failure,
             true,
             1,
-            *bounds_check_offset,
+            bounds_check_offset,
         );
     }
 
     pub unsafe fn Visit_18(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ea751::<BytecodeOperands_18, 18>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_Label_ptr(&raw mut parts);
-        let on_failure = get_1_i16_Label_ptr(&raw mut parts);
+        let (cp_offset, on_failure) = argument_tuple.parts_14e26();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckPosition)(
             (*this).masm_,
-            *cp_offset as i32,
-            *on_failure,
+            cp_offset as i32,
+            on_failure,
         );
     }
 
     pub unsafe fn Visit_19(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_19(this);
-        let mut parts = argument_tuple;
-        let character_set = get_0_StandardCharacterSet_Label_ptr_1102(&raw mut parts);
-        let on_no_match = get_1_StandardCharacterSet_Label_ptr_1102(&raw mut parts);
+        let (character_set, on_no_match) = argument_tuple.parts_560fb();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckSpecialClassRanges)(
             (*this).masm_,
-            *character_set,
-            *on_no_match,
+            character_set,
+            on_no_match,
         );
     }
 
     pub unsafe fn Visit_20(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_20, 20, 3>(this);
-        let mut parts = argument_tuple;
-        let character = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (character, on_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacter)(
             (*this).masm_,
-            *character as u32,
-            *on_equal,
+            character as u32,
+            on_equal,
         );
     }
 
     pub unsafe fn Visit_21(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_21, 21, 3>(this);
-        let mut parts = argument_tuple;
-        let character = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (character, on_not_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacter)(
             (*this).masm_,
-            *character as u32,
-            *on_not_equal,
+            character as u32,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_22(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_26c33::<BytecodeOperands_22, 22>(this);
-        let mut parts = argument_tuple;
-        let character = get_0_u16_u32_Label_ptr(&raw mut parts);
-        let mask = get_1_u16_u32_Label_ptr(&raw mut parts);
-        let on_equal = get_2_u16_u32_Label_ptr(&raw mut parts);
+        let (character, mask, on_equal) = argument_tuple.parts_d6519();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacterAfterAnd)(
             (*this).masm_,
-            *character as u32,
-            *mask,
-            *on_equal,
+            character as u32,
+            mask,
+            on_equal,
         );
     }
 
     pub unsafe fn Visit_23(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_26c33::<BytecodeOperands_23, 23>(this);
-        let mut parts = argument_tuple;
-        let character = get_0_u16_u32_Label_ptr(&raw mut parts);
-        let mask = get_1_u16_u32_Label_ptr(&raw mut parts);
-        let on_not_equal = get_2_u16_u32_Label_ptr(&raw mut parts);
+        let (character, mask, on_not_equal) = argument_tuple.parts_d6519();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterAnd)(
             (*this).masm_,
-            *character as u32,
-            *mask,
-            *on_not_equal,
+            character as u32,
+            mask,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_24(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_24(this);
-        let mut parts = argument_tuple;
-        let character = get_0_u16_u16_u16_Label_ptr_1102(&raw mut parts);
-        let minus = get_1_u16_u16_u16_Label_ptr_1102(&raw mut parts);
-        let mask = get_2_u16_u16_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_3_u16_u16_u16_Label_ptr_1102(&raw mut parts);
+        let (character, minus, mask, on_not_equal) = argument_tuple.parts_365ad();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterMinusAnd)(
             (*this).masm_,
-            *character,
-            *minus,
-            *mask,
-            *on_not_equal,
+            character,
+            minus,
+            mask,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_25(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_98583::<BytecodeOperands_25, 25>(this);
-        let mut parts = argument_tuple;
-        let from = get_0_u16_u16_Label_ptr_1102(&raw mut parts);
-        let to = get_1_u16_u16_Label_ptr_1102(&raw mut parts);
-        let on_in_range = get_2_u16_u16_Label_ptr_1102(&raw mut parts);
+        let (from, to, on_in_range) = argument_tuple.parts_b3792();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacterInRange)(
             (*this).masm_,
-            *from,
-            *to,
-            *on_in_range,
+            from,
+            to,
+            on_in_range,
         );
     }
 
     pub unsafe fn Visit_26(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_98583::<BytecodeOperands_26, 26>(this);
-        let mut parts = argument_tuple;
-        let from = get_0_u16_u16_Label_ptr_1102(&raw mut parts);
-        let to = get_1_u16_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_in_range = get_2_u16_u16_Label_ptr_1102(&raw mut parts);
+        let (from, to, on_not_in_range) = argument_tuple.parts_b3792();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacterNotInRange)(
             (*this).masm_,
-            *from,
-            *to,
-            *on_not_in_range,
+            from,
+            to,
+            on_not_in_range,
         );
     }
 
     pub unsafe fn Visit_27(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_27, 27, 3>(this);
-        let mut parts = argument_tuple;
-        let limit = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_less = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (limit, on_less) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacterLT)(
             (*this).masm_,
-            *limit,
-            *on_less,
+            limit,
+            on_less,
         );
     }
 
     pub unsafe fn Visit_28(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_28, 28, 3>(this);
-        let mut parts = argument_tuple;
-        let limit = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_greater = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (limit, on_greater) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacterGT)(
             (*this).masm_,
-            *limit,
-            *on_greater,
+            limit,
+            on_greater,
         );
     }
 
     pub unsafe fn Visit_29(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ead91::<BytecodeOperands_29, 29>(this);
-        let mut parts = argument_tuple;
-        let register_index = get_0_u16_i32_Label_ptr(&raw mut parts);
-        let comparand = get_1_u16_i32_Label_ptr(&raw mut parts);
-        let on_less_than = get_2_u16_i32_Label_ptr(&raw mut parts);
+        let (register_index, comparand, on_less_than) = argument_tuple.parts_c29d9();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).IfRegisterLT)(
             (*this).masm_,
-            *register_index as i32,
-            *comparand,
-            *on_less_than,
+            register_index as i32,
+            comparand,
+            on_less_than,
         );
     }
 
     pub unsafe fn Visit_30(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ead91::<BytecodeOperands_30, 30>(this);
-        let mut parts = argument_tuple;
-        let register_index = get_0_u16_i32_Label_ptr(&raw mut parts);
-        let comparand = get_1_u16_i32_Label_ptr(&raw mut parts);
-        let on_greater_or_equal = get_2_u16_i32_Label_ptr(&raw mut parts);
+        let (register_index, comparand, on_greater_or_equal) = argument_tuple.parts_c29d9();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).IfRegisterGE)(
             (*this).masm_,
-            *register_index as i32,
-            *comparand,
-            *on_greater_or_equal,
+            register_index as i32,
+            comparand,
+            on_greater_or_equal,
         );
     }
 
     pub unsafe fn Visit_31(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_31, 31, 7>(this);
-        let mut parts = argument_tuple;
-        let register_index = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_eq = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (register_index, on_eq) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).IfRegisterEqPos)(
             (*this).masm_,
-            *register_index as i32,
-            *on_eq,
+            register_index as i32,
+            on_eq,
         );
     }
 
     pub unsafe fn Visit_32(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ea751::<BytecodeOperands_32, 32>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_Label_ptr(&raw mut parts);
-        let on_at_start = get_1_i16_Label_ptr(&raw mut parts);
+        let (cp_offset, on_at_start) = argument_tuple.parts_14e26();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckAtStart)(
             (*this).masm_,
-            *cp_offset as i32,
-            *on_at_start,
+            cp_offset as i32,
+            on_at_start,
         );
     }
 
     pub unsafe fn Visit_33(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ea751::<BytecodeOperands_33, 33>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_Label_ptr(&raw mut parts);
-        let on_not_at_start = get_1_i16_Label_ptr(&raw mut parts);
+        let (cp_offset, on_not_at_start) = argument_tuple.parts_14e26();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotAtStart)(
             (*this).masm_,
-            *cp_offset as i32,
-            *on_not_at_start,
+            cp_offset as i32,
+            on_not_at_start,
         );
     }
 
     pub unsafe fn Visit_34(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ed5cf::<BytecodeOperands_34, 34>(this);
-        let mut parts = argument_tuple;
-        let on_tos_equals_current_position = __Cr_get_T_1102_891b9::<*mut Label>(&raw mut parts);
+        let on_tos_equals_current_position = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckFixedLengthLoop)(
             (*this).masm_,
-            *on_tos_equals_current_position,
+            on_tos_equals_current_position,
         );
     }
 
     pub unsafe fn Visit_35(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<i16, BytecodeOperands_35, 35, 5>(this);
-        let mut parts = argument_tuple;
-        let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts);
+        let by = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SetCurrentPositionFromEnd)(
             (*this).masm_,
-            *by as i32,
+            by as i32,
         );
     }
 
     pub unsafe fn Visit_36(this: *mut Self) {
-        Self::regexp_GetArgumentValuesAsTuple_69_75a73::<i16, BytecodeOperands_36, 36, 0>(this);
+        let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<i16, BytecodeOperands_36, 36, 0>(this);
+        argument_tuple.parts();
         // Intentionally ignored. Only used in the interpreter.
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).Backtrack)((*this).masm_);
     }
@@ -1596,9 +1510,9 @@ pub unsafe fn CreateBitTableByteArray(
     for i in 0..RegExpMacroAssembler::kTableSize / kBitsPerByte {
         let byte = *ZoneVector::<u8>::op_index_const(table_data, i as usize);
         for j in 0..kBitsPerByte {
-            let bit_set = (byte as i32 & 1i32.wrapping_shl(j as u32)) != 0;
+            let bit_set = (byte as i32 & (1 << j)) != 0;
             // bit_index is the ASCII char code that we want to check against.
-            let bit_index = i.wrapping_mul(kBitsPerByte).wrapping_add(j);
+            let bit_index = i * kBitsPerByte + j;
             <PrimitiveArrayBase<ByteArray, u8>>::set(
                 table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                 bit_index,
@@ -1611,7 +1525,7 @@ pub unsafe fn CreateBitTableByteArray(
                     nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
                     lo_nibble,
                 ) as i32;
-                row |= 1i32.wrapping_shl(hi_nibble as u32);
+                row |= 1 << hi_nibble;
                 <PrimitiveArrayBase<ByteArray, u8>>::set(
                     nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                     lo_nibble,
@@ -1629,14 +1543,14 @@ impl CodeGenerator {
         Self::GetArgumentValuesAsTuple_BytecodeOperands_38(&raw mut argument_tuple, this);
         rt::local!(parts, tuple_Label_ptr_ZoneVector_u8);
         tuple_Label_ptr_ZoneVector_u8::ctor_tuple_Label_ptr_ZoneVector_u8_ref(parts, &raw const argument_tuple);
-        let on_bit_set = get_0_Label_ptr_ZoneVector_u8(parts);
-        let table_data = get_1_Label_ptr_ZoneVector_u8(parts);
+        let on_bit_set = &raw mut (*parts).__base_.base___tuple_leaf_0_Label_ptr_0.__value_;
+        let table_data = &raw mut (*parts).__base_.base___tuple_leaf_1_ZoneVector_u8_0.__value_;
         let table: Handle<ByteArray> = {
             rt::local!(t_1, ZoneVector<u8>);
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector::<u8>::internal_ctor_T_c54d3(t_1, table_data);
+                    ZoneVector::<u8>::ctor_ZoneVector_u8_ref(t_1, table_data);
                     t_1
                 },
                 Handle::<ByteArray>::null(),
@@ -1651,11 +1565,10 @@ impl CodeGenerator {
 
     pub unsafe fn Visit_37(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<i16, BytecodeOperands_37, 37, 5>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts);
+        let cp_offset = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).LoadCurrentCharacterImpl)(
             (*this).masm_,
-            *cp_offset as i32,
+            cp_offset as i32,
             std::ptr::null_mut::<Label>(),
             false,
             CodeGenerator_Visit_37_kChars,
@@ -1669,17 +1582,14 @@ pub const CodeGenerator_Visit_37_kChars: i32 = 1;
 impl CodeGenerator {
     pub unsafe fn Visit_39(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_a497b::<BytecodeOperands_39, 39>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_i32_Label_ptr(&raw mut parts);
-        let bounds_check_offset = get_1_i16_i32_Label_ptr(&raw mut parts);
-        let on_failure = get_2_i16_i32_Label_ptr(&raw mut parts);
+        let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_ddaff();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).LoadCurrentCharacterImpl)(
             (*this).masm_,
-            *cp_offset as i32,
-            *on_failure,
+            cp_offset as i32,
+            on_failure,
             true,
             CodeGenerator_Visit_39_kChars,
-            *bounds_check_offset,
+            bounds_check_offset,
         );
     }
 }
@@ -1689,11 +1599,10 @@ pub const CodeGenerator_Visit_39_kChars: i32 = 2;
 impl CodeGenerator {
     pub unsafe fn Visit_40(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<i16, BytecodeOperands_40, 40, 5>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts);
+        let cp_offset = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).LoadCurrentCharacterImpl)(
             (*this).masm_,
-            *cp_offset as i32,
+            cp_offset as i32,
             std::ptr::null_mut::<Label>(),
             false,
             CodeGenerator_Visit_40_kChars,
@@ -1707,17 +1616,14 @@ pub const CodeGenerator_Visit_40_kChars: i32 = 2;
 impl CodeGenerator {
     pub unsafe fn Visit_41(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_a497b::<BytecodeOperands_41, 41>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_i32_Label_ptr(&raw mut parts);
-        let bounds_check_offset = get_1_i16_i32_Label_ptr(&raw mut parts);
-        let on_failure = get_2_i16_i32_Label_ptr(&raw mut parts);
+        let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_ddaff();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).LoadCurrentCharacterImpl)(
             (*this).masm_,
-            *cp_offset as i32,
-            *on_failure,
+            cp_offset as i32,
+            on_failure,
             true,
             CodeGenerator_Visit_41_kChars,
-            *bounds_check_offset,
+            bounds_check_offset,
         );
     }
 }
@@ -1727,11 +1633,10 @@ pub const CodeGenerator_Visit_41_kChars: i32 = 4;
 impl CodeGenerator {
     pub unsafe fn Visit_42(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_75a73::<i16, BytecodeOperands_42, 42, 5>(this);
-        let mut parts = argument_tuple;
-        let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts);
+        let cp_offset = argument_tuple.parts().0;
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).LoadCurrentCharacterImpl)(
             (*this).masm_,
-            *cp_offset as i32,
+            cp_offset as i32,
             std::ptr::null_mut::<Label>(),
             false,
             CodeGenerator_Visit_42_kChars,
@@ -1745,147 +1650,123 @@ pub const CodeGenerator_Visit_42_kChars: i32 = 4;
 impl CodeGenerator {
     pub unsafe fn Visit_43(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_592cb::<BytecodeOperands_43, 43>(this);
-        let mut parts = argument_tuple;
-        let characters = get_0_u32_Label_ptr_1102(&raw mut parts);
-        let on_equal = get_1_u32_Label_ptr_1102(&raw mut parts);
+        let (characters, on_equal) = argument_tuple.parts_3b1aa();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacter)(
             (*this).masm_,
-            *characters,
-            *on_equal,
+            characters,
+            on_equal,
         );
     }
 
     pub unsafe fn Visit_44(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_592cb::<BytecodeOperands_44, 44>(this);
-        let mut parts = argument_tuple;
-        let characters = get_0_u32_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u32_Label_ptr_1102(&raw mut parts);
+        let (characters, on_not_equal) = argument_tuple.parts_3b1aa();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacter)(
             (*this).masm_,
-            *characters,
-            *on_not_equal,
+            characters,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_45(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_43c05::<BytecodeOperands_45, 45>(this);
-        let mut parts = argument_tuple;
-        let characters = get_0_u32_u32_Label_ptr_1102(&raw mut parts);
-        let mask = get_1_u32_u32_Label_ptr_1102(&raw mut parts);
-        let on_equal = get_2_u32_u32_Label_ptr_1102(&raw mut parts);
+        let (characters, mask, on_equal) = argument_tuple.parts_3d410();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckCharacterAfterAnd)(
             (*this).masm_,
-            *characters,
-            *mask,
-            *on_equal,
+            characters,
+            mask,
+            on_equal,
         );
     }
 
     pub unsafe fn Visit_46(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_43c05::<BytecodeOperands_46, 46>(this);
-        let mut parts = argument_tuple;
-        let characters = get_0_u32_u32_Label_ptr_1102(&raw mut parts);
-        let mask = get_1_u32_u32_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_2_u32_u32_Label_ptr_1102(&raw mut parts);
+        let (characters, mask, on_not_equal) = argument_tuple.parts_3d410();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterAnd)(
             (*this).masm_,
-            *characters,
-            *mask,
-            *on_not_equal,
+            characters,
+            mask,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_47(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_ea751::<BytecodeOperands_47, 47>(this);
-        let mut parts = argument_tuple;
-        let by = get_0_i16_Label_ptr(&raw mut parts);
-        let on_goto = get_1_i16_Label_ptr(&raw mut parts);
+        let (by, on_goto) = argument_tuple.parts_14e26();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).AdvanceCurrentPosition)(
             (*this).masm_,
-            *by as i32,
+            by as i32,
         );
-        ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).GoTo)((*this).masm_, *on_goto);
+        ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).GoTo)((*this).masm_, on_goto);
     }
 
     pub unsafe fn Visit_48(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_48, 48, 7>(this);
-        let mut parts = argument_tuple;
-        let start_reg = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (start_reg, on_not_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotBackReference)(
             (*this).masm_,
-            *start_reg as i32,
+            start_reg as i32,
             false,
-            *on_not_equal,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_49(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_49, 49, 7>(this);
-        let mut parts = argument_tuple;
-        let start_reg = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (start_reg, on_not_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotBackReferenceIgnoreCase)(
             (*this).masm_,
-            *start_reg as i32,
+            start_reg as i32,
             false,
             false,
-            *on_not_equal,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_50(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_50, 50, 7>(this);
-        let mut parts = argument_tuple;
-        let start_reg = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (start_reg, on_not_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotBackReferenceIgnoreCase)(
             (*this).masm_,
-            *start_reg as i32,
+            start_reg as i32,
             false,
             true,
-            *on_not_equal,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_51(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_51, 51, 7>(this);
-        let mut parts = argument_tuple;
-        let start_reg = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (start_reg, on_not_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotBackReference)(
             (*this).masm_,
-            *start_reg as i32,
+            start_reg as i32,
             true,
-            *on_not_equal,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_52(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_52, 52, 7>(this);
-        let mut parts = argument_tuple;
-        let start_reg = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (start_reg, on_not_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotBackReferenceIgnoreCase)(
             (*this).masm_,
-            *start_reg as i32,
+            start_reg as i32,
             true,
             false,
-            *on_not_equal,
+            on_not_equal,
         );
     }
 
     pub unsafe fn Visit_53(this: *mut Self) {
         let argument_tuple = Self::regexp_GetArgumentValuesAsTuple_69_7419f::<BytecodeOperands_53, 53, 7>(this);
-        let mut parts = argument_tuple;
-        let start_reg = get_0_u16_Label_ptr_1102(&raw mut parts);
-        let on_not_equal = get_1_u16_Label_ptr_1102(&raw mut parts);
+        let (start_reg, on_not_equal) = argument_tuple.parts_04682();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).CheckNotBackReferenceIgnoreCase)(
             (*this).masm_,
-            *start_reg as i32,
+            start_reg as i32,
             true,
             true,
-            *on_not_equal,
+            on_not_equal,
         );
         // Bytecodes generated by peephole optimization.
     }
@@ -1899,12 +1780,12 @@ impl CodeGenerator {
         Self::GetArgumentValuesAsTuple_BytecodeOperands_54(&raw mut argument_tuple, this);
         rt::local!(parts, tuple_i16_i16_586d);
         tuple_i16_i16_586d::ctor(parts, &raw const argument_tuple);
-        let cp_offset = get_0_i16_i16_7c71(parts);
-        let advance_by = get_1_i16_i16_1c3a(parts);
-        let table_data = get_2_i16_i16_48d0(parts);
-        let bounds_check_offset = get_3_i16_i16_b5e3(parts);
-        let on_match = get_4_i16_i16_be3e(parts);
-        let on_no_match = get_5_i16_i16_3abe(parts);
+        let cp_offset = &raw mut (*parts).__base_.base___tuple_leaf_0_i16_0.__value_;
+        let advance_by = &raw mut (*parts).__base_.base___tuple_leaf_1_i16_0.__value_;
+        let table_data = &raw mut (*parts).__base_.base___tuple_leaf_2_ZoneVector_u8_0.__value_;
+        let bounds_check_offset = &raw mut (*parts).__base_.base___tuple_leaf_3_i32_0.__value_;
+        let on_match = &raw mut (*parts).__base_.base___tuple_leaf_4_Label_ptr_0.__value_;
+        let on_no_match = &raw mut (*parts).__base_.base___tuple_leaf_5_Label_ptr_0.__value_;
         // Nibble table is optionally constructed if we use SIMD.
         let mut nibble_table = Handle::<ByteArray>::new();
         if ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SkipUntilBitInTableUseSimd)(
@@ -1924,7 +1805,7 @@ impl CodeGenerator {
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector::<u8>::internal_ctor_T_c54d3(t_1, table_data);
+                    ZoneVector::<u8>::ctor_ZoneVector_u8_ref(t_1, table_data);
                     t_1
                 },
                 nibble_table,
@@ -1944,65 +1825,48 @@ impl CodeGenerator {
 
     pub unsafe fn Visit_55(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_55(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_i16_u16_a6ca(&raw mut parts);
-        let advance_by = get_1_i16_i16_u16_0af3(&raw mut parts);
-        let character = get_2_i16_i16_u16_9e47(&raw mut parts);
-        let mask = get_3_i16_i16_u16_1d16(&raw mut parts);
-        let bounds_check_offset = get_4_i16_i16_u16_22cd(&raw mut parts);
-        let on_match = get_5_i16_i16_u16_0d5a(&raw mut parts);
-        let on_no_match = get_6_i16_i16_u16_c32c(&raw mut parts);
+        let (cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match) =
+            argument_tuple.parts_4b80a();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SkipUntilCharAnd)(
             (*this).masm_,
-            *cp_offset as i32,
-            *advance_by as i32,
-            *character as u32,
-            *mask,
-            *bounds_check_offset,
-            *on_match,
-            *on_no_match,
+            cp_offset as i32,
+            advance_by as i32,
+            character as u32,
+            mask,
+            bounds_check_offset,
+            on_match,
+            on_no_match,
         );
     }
 
     pub unsafe fn Visit_56(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_56(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_i16_u16_cff4(&raw mut parts);
-        let advance_by = get_1_i16_i16_u16_b3b5(&raw mut parts);
-        let character = get_2_i16_i16_u16_a290(&raw mut parts);
-        let bounds_check_offset = get_3_i16_i16_u16_e052(&raw mut parts);
-        let on_match = get_4_i16_i16_u16_4d12(&raw mut parts);
-        let on_no_match = get_5_i16_i16_u16_1758(&raw mut parts);
+        let (cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match) =
+            argument_tuple.parts_4a7f1();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SkipUntilChar)(
             (*this).masm_,
-            *cp_offset as i32,
-            *advance_by as i32,
-            *character as u32,
-            *bounds_check_offset,
-            *on_match,
-            *on_no_match,
+            cp_offset as i32,
+            advance_by as i32,
+            character as u32,
+            bounds_check_offset,
+            on_match,
+            on_no_match,
         );
     }
 
     pub unsafe fn Visit_57(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_57(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_i16_u16_bf72(&raw mut parts);
-        let advance_by = get_1_i16_i16_u16_57bb(&raw mut parts);
-        let char1 = get_2_i16_i16_u16_ca12(&raw mut parts);
-        let char2 = get_3_i16_i16_u16_84a6(&raw mut parts);
-        let bounds_check_offset = get_4_i16_i16_u16_870f(&raw mut parts);
-        let on_match = get_5_i16_i16_u16_1a21(&raw mut parts);
-        let on_no_match = get_6_i16_i16_u16_49bf(&raw mut parts);
+        let (cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match) =
+            argument_tuple.parts_cdb05();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SkipUntilCharOrChar)(
             (*this).masm_,
-            *cp_offset as i32,
-            *advance_by as i32,
-            *char1 as u32,
-            *char2 as u32,
-            *bounds_check_offset,
-            *on_match,
-            *on_no_match,
+            cp_offset as i32,
+            advance_by as i32,
+            char1 as u32,
+            char2 as u32,
+            bounds_check_offset,
+            on_match,
+            on_no_match,
         );
     }
 
@@ -2011,19 +1875,19 @@ impl CodeGenerator {
         Self::GetArgumentValuesAsTuple_BytecodeOperands_58(&raw mut argument_tuple, this);
         rt::local!(parts, tuple_i16_i16_u16_50c0);
         tuple_i16_i16_u16_50c0::ctor(parts, &raw const argument_tuple);
-        let cp_offset = get_0_i16_i16_u16_e362(parts);
-        let advance_by = get_1_i16_i16_u16_6c9d(parts);
-        let character = get_2_i16_i16_u16_4749(parts);
-        let table_data = get_3_i16_i16_u16_67e5(parts);
-        let bounds_check_offset = get_4_i16_i16_u16_eaf0(parts);
-        let on_match = get_5_i16_i16_u16_0698(parts);
-        let on_no_match = get_6_i16_i16_u16_3944(parts);
+        let cp_offset = &raw mut (*parts).__base_.base___tuple_leaf_0_i16_0.__value_;
+        let advance_by = &raw mut (*parts).__base_.base___tuple_leaf_1_i16_0.__value_;
+        let character = &raw mut (*parts).__base_.base___tuple_leaf_2_u16_0.__value_;
+        let table_data = &raw mut (*parts).__base_.base___tuple_leaf_3_ZoneVector_u8_0.__value_;
+        let bounds_check_offset = &raw mut (*parts).__base_.base___tuple_leaf_4_i32_0.__value_;
+        let on_match = &raw mut (*parts).__base_.base___tuple_leaf_5_Label_ptr_0.__value_;
+        let on_no_match = &raw mut (*parts).__base_.base___tuple_leaf_6_Label_ptr_0.__value_;
         let table: Handle<ByteArray> = {
             rt::local!(t_1, ZoneVector<u8>);
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector::<u8>::internal_ctor_T_c54d3(t_1, table_data);
+                    ZoneVector::<u8>::ctor_ZoneVector_u8_ref(t_1, table_data);
                     t_1
                 },
                 Handle::<ByteArray>::null(),
@@ -2043,33 +1907,34 @@ impl CodeGenerator {
 
     pub unsafe fn Visit_59(this: *mut Self) {
         let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_59(this);
-        let mut parts = argument_tuple;
-        let cp_offset = get_0_i16_i16_u32_702e(&raw mut parts);
-        let advance_by = get_1_i16_i16_u32_ca62(&raw mut parts);
-        let both_chars = get_2_i16_i16_u32_ef3e(&raw mut parts);
-        let both_mask = get_3_i16_i16_u32_52f1(&raw mut parts);
-        let max_offset = get_4_i16_i16_u32_5825(&raw mut parts);
-        let chars1 = get_5_i16_i16_u32_5c00(&raw mut parts);
-        let mask1 = get_6_i16_i16_u32_b3b3(&raw mut parts);
-        let chars2 = get_7_i16_i16_u32_1532(&raw mut parts);
-        let mask2 = get_8_i16_i16_u32_8239(&raw mut parts);
-        let on_match1 = get_9_i16_i16_u32_03a0(&raw mut parts);
-        let on_match2 = get_10_i16_i16_u32_9c63(&raw mut parts);
-        let on_failure = get_11_i16_i16_u32_0eb7(&raw mut parts);
+        let (
+            cp_offset,
+            advance_by,
+            both_chars,
+            both_mask,
+            max_offset,
+            chars1,
+            mask1,
+            chars2,
+            mask2,
+            on_match1,
+            on_match2,
+            on_failure,
+        ) = argument_tuple.parts_edea6();
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).SkipUntilOneOfMasked)(
             (*this).masm_,
-            *cp_offset as i32,
-            *advance_by as i32,
-            *both_chars,
-            *both_mask,
-            *max_offset,
-            *chars1,
-            *mask1,
-            *chars2,
-            *mask2,
-            *on_match1,
-            *on_match2,
-            *on_failure,
+            cp_offset as i32,
+            advance_by as i32,
+            both_chars,
+            both_mask,
+            max_offset,
+            chars1,
+            mask1,
+            chars2,
+            mask2,
+            on_match1,
+            on_match2,
+            on_failure,
         );
     }
 
@@ -2078,26 +1943,26 @@ impl CodeGenerator {
         Self::GetArgumentValuesAsTuple_BytecodeOperands_60(&raw mut argument_tuple, this);
         rt::local!(parts, tuple_i16_i16_8909);
         tuple_i16_i16_8909::ctor(parts, &raw const argument_tuple);
-        let bc0_cp_offset = get_0_i16_i16_a5ec(parts);
-        let bc0_advance_by = get_1_i16_i16_98f9(parts);
-        let bc0_table = get_2_i16_i16_ec1d(parts);
-        let bc1_bounds_check_offset = get_3_i16_i16_45fa(parts);
-        let bc1_on_failure = get_4_i16_i16_881a(parts);
-        let bc1_cp_offset = get_5_i16_i16_72ff(parts);
-        let bc2_characters = get_6_i16_i16_a1f6(parts);
-        let bc2_mask = get_7_i16_i16_f3d6(parts);
-        let bc3_by = get_8_i16_i16_f666(parts);
-        let bc4_bounds_check_offset = get_9_i16_i16_0b49(parts);
-        let bc4_cp_offset = get_10_i16_i16_f3b9(parts);
-        let bc5_characters = get_11_i16_i16_206a(parts);
-        let bc5_mask = get_12_i16_i16_389b(parts);
-        let bc5_on_equal = get_13_i16_i16_0607(parts);
-        let bc6_characters = get_14_i16_i16_6e59(parts);
-        let bc6_mask = get_15_i16_i16_a68e(parts);
-        let bc6_on_equal = get_16_i16_i16_e0ac(parts);
-        let bc7_characters = get_17_i16_i16_91a0(parts);
-        let bc7_mask = get_18_i16_i16_f000(parts);
-        let fallthrough_jump_target = get_19_i16_i16_80a8(parts);
+        let bc0_cp_offset = &raw mut (*parts).__base_.base___tuple_leaf_0_i16_0.__value_;
+        let bc0_advance_by = &raw mut (*parts).__base_.base___tuple_leaf_1_i16_0.__value_;
+        let bc0_table = &raw mut (*parts).__base_.base___tuple_leaf_2_ZoneVector_u8_0.__value_;
+        let bc1_bounds_check_offset = &raw mut (*parts).__base_.base___tuple_leaf_3_i32_0.__value_;
+        let bc1_on_failure = &raw mut (*parts).__base_.base___tuple_leaf_4_Label_ptr_0.__value_;
+        let bc1_cp_offset = &raw mut (*parts).__base_.base___tuple_leaf_5_i16_0.__value_;
+        let bc2_characters = &raw mut (*parts).__base_.base___tuple_leaf_6_u32_0.__value_;
+        let bc2_mask = &raw mut (*parts).__base_.base___tuple_leaf_7_u32_0.__value_;
+        let bc3_by = &raw mut (*parts).__base_.base___tuple_leaf_8_i16_0.__value_;
+        let bc4_bounds_check_offset = &raw mut (*parts).__base_.base___tuple_leaf_9_i32_0.__value_;
+        let bc4_cp_offset = &raw mut (*parts).__base_.base___tuple_leaf_10_i16_0.__value_;
+        let bc5_characters = &raw mut (*parts).__base_.base___tuple_leaf_11_u32_0.__value_;
+        let bc5_mask = &raw mut (*parts).__base_.base___tuple_leaf_12_u32_0.__value_;
+        let bc5_on_equal = &raw mut (*parts).__base_.base___tuple_leaf_13_Label_ptr_0.__value_;
+        let bc6_characters = &raw mut (*parts).__base_.base___tuple_leaf_14_u32_0.__value_;
+        let bc6_mask = &raw mut (*parts).__base_.base___tuple_leaf_15_u32_0.__value_;
+        let bc6_on_equal = &raw mut (*parts).__base_.base___tuple_leaf_16_Label_ptr_0.__value_;
+        let bc7_characters = &raw mut (*parts).__base_.base___tuple_leaf_17_u32_0.__value_;
+        let bc7_mask = &raw mut (*parts).__base_.base___tuple_leaf_18_u32_0.__value_;
+        let fallthrough_jump_target = &raw mut (*parts).__base_.base___tuple_leaf_19_Label_ptr_0.__value_;
         let mut args = RegExpMacroAssembler_SkipUntilOneOfMasked3Args {
             bc0_cp_offset: *bc0_cp_offset as i32,
             bc0_advance_by: *bc0_advance_by as i32,
@@ -2145,7 +2010,7 @@ impl CodeGenerator {
             CreateBitTableByteArray(
                 (*this).isolate_,
                 {
-                    ZoneVector::<u8>::internal_ctor_T_c54d3(t_1, bc0_table);
+                    ZoneVector::<u8>::ctor_ZoneVector_u8_ref(t_1, bc0_table);
                     t_1
                 },
                 nibble_table,

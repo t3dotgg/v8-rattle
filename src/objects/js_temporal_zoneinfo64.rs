@@ -61,9 +61,9 @@ impl ZoneInfo64Provider {
                     // indexes[URES_INDEX_BUNDLE_TOP] is the number of 32-bit words in the
                     // bundle body.
                     let bundle_top = *body_32.offset((1u32 + 3) as isize);
-                    if bundle_top >= 1u32.wrapping_add(index_length) && bundle_top <= 0x1000000 {
-                        resb_length = (header_length as i32)
-                            .wrapping_add((bundle_top as usize).wrapping_mul(size_of::<u32>()) as i32);
+                    if bundle_top >= 1 + index_length && bundle_top <= 0x1000000 {
+                        resb_length =
+                            (header_length as i32).wrapping_add((bundle_top as usize * size_of::<u32>()) as i32);
                     }
                 }
             }

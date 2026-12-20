@@ -51,7 +51,7 @@ pub unsafe fn op_shr_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *
                 break;
             }
             <basic_string<i8>>::push_back(__str, ch);
-            c = c.wrapping_add(1);
+            c += 1;
             streambuf::sbumpc(ios::rdbuf(rt::virtual_base_const::<istream, ios>(__is, -3)));
         }
         ios_base::width_isize(rt::virtual_base::<istream, ios_base>(__is, -3), 0);

@@ -497,13 +497,13 @@ impl Processor {
         let undef = AstNodeFactory::NewUndefinedLiteral(Self::factory(this), kNoSourcePosition) as *mut Expression;
         let assignment = Self::SetResult(this, undef);
         let b = AstNodeFactory::NewBlock(Self::factory(this), 2, false);
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
             Block::statements(b),
             AstNodeFactory::NewExpressionStatement(Self::factory(this), assignment, kNoSourcePosition)
                 as *mut Statement,
             Self::zone(this),
         );
-        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(Block::statements(b), s, Self::zone(this));
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(Block::statements(b), s, Self::zone(this));
         &raw mut (*b).base.base
     }
 
@@ -520,7 +520,7 @@ impl Processor {
                 return;
             }
             ZoneList::<*mut Statement>::Set(statements, i, (*this).replacement_);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 
@@ -706,7 +706,7 @@ impl Processor {
                     as *mut Statement),
                 Self::zone(this),
             );
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(TryFinallyStatement::finally_block(node)),
                 AstNodeFactory::NewExpressionStatement(Self::factory(this), restore, kNoSourcePosition)
                     as *mut Statement,
@@ -744,7 +744,7 @@ impl Processor {
             if Self::CheckStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         (*this).replacement_ = Self::AssignUndefinedBefore(this, &raw mut (*node).base.base);
         (*this).is_set_ = true;
@@ -999,7 +999,7 @@ impl Rewriter {
                     ))
                     .base
                     .base;
-                    ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+                    ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                         body,
                         result_statement,
                         ParseInfo::zone(info),

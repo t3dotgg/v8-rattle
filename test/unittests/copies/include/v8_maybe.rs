@@ -24,7 +24,7 @@ impl Maybe<vector_JsType> {
     #[inline(always)]
     pub unsafe fn To_vector_u8_ptr(this: *const Self, out: *mut vector_JsType) -> bool {
         if Self::v8_IsJust_const_781cf(this) {
-            vector_JsType::__Cr_op_assign_T_d372b(out, &raw const (*this).value_);
+            vector_JsType::__Cr_op_assign_T_13919(out, &raw const (*this).value_);
         }
         Self::v8_IsJust_const_781cf(this)
     }

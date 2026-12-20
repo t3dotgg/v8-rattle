@@ -29,11 +29,11 @@ pub struct temporal_rs_ParsedDate_from_utf8_result {
 impl temporal_rs_ParsedDate_from_utf8_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedDate {
-        &raw const *self as *mut *mut crate::opaque::ParsedDate
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedDate
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -46,11 +46,11 @@ pub struct temporal_rs_ParsedDate_from_utf16_result {
 impl temporal_rs_ParsedDate_from_utf16_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedDate {
-        &raw const *self as *mut *mut crate::opaque::ParsedDate
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedDate
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -63,11 +63,11 @@ pub struct temporal_rs_ParsedDate_year_month_from_utf8_result {
 impl temporal_rs_ParsedDate_year_month_from_utf8_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedDate {
-        &raw const *self as *mut *mut crate::opaque::ParsedDate
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedDate
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -80,11 +80,11 @@ pub struct temporal_rs_ParsedDate_year_month_from_utf16_result {
 impl temporal_rs_ParsedDate_year_month_from_utf16_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedDate {
-        &raw const *self as *mut *mut crate::opaque::ParsedDate
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedDate
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -97,11 +97,11 @@ pub struct temporal_rs_ParsedDate_month_day_from_utf8_result {
 impl temporal_rs_ParsedDate_month_day_from_utf8_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedDate {
-        &raw const *self as *mut *mut crate::opaque::ParsedDate
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedDate
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -114,11 +114,11 @@ pub struct temporal_rs_ParsedDate_month_day_from_utf16_result {
 impl temporal_rs_ParsedDate_month_day_from_utf16_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedDate {
-        &raw const *self as *mut *mut crate::opaque::ParsedDate
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedDate
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 impl ParsedDate {

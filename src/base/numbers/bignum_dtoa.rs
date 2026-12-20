@@ -159,8 +159,7 @@ pub unsafe fn GenerateShortestDigits(
                 //   For now let's round towards even (since this is what Gay seems to
                 //   do).
 
-                if (*buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize) as i32)
-                    .wrapping_sub(b'0' as i32)
+                if (*buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize) as i32 - b'0' as i32)
                     % 2
                     == 0
                 {
@@ -228,9 +227,9 @@ pub unsafe fn GenerateCountedDigits(
             break;
         }
         *buffer.__Cr_op_index_usize_const_83f89(i as usize) = b'0' as i8;
-        let p_1 = buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(1) as usize);
+        let p_1 = buffer.__Cr_op_index_usize_const_83f89((i - 1) as usize);
         *p_1 = (*p_1).wrapping_add(1);
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     if *buffer.__Cr_op_index_usize_const_83f89(0) as i32 == b'0' as i32 + 10 {
         // Propagate a carry past the top place.

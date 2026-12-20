@@ -24,7 +24,7 @@ pub struct PersistentNode {
 
 impl PersistentNode {
     #[inline(always)]
-    pub unsafe fn next_(&self) -> *mut *mut PersistentNode { &raw const *self as *mut *mut PersistentNode }
+    pub unsafe fn next_(&self) -> *mut *mut PersistentNode { &raw const self.owner_ as *mut *mut PersistentNode }
 }
 
 impl PersistentNode {

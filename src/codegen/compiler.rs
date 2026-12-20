@@ -64,7 +64,7 @@ use crate::src::base::macros::Use;
 use crate::src::base::platform::elapsed_timer::{ElapsedTimer, ScopedTimer};
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::{SmallVector_Handle_Map_8, SmallVector_u32_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{SmallVector_Handle_Map_8, base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::baseline::baseline::{CanCompileWithBaseline, GenerateBaselineCode};
@@ -956,7 +956,10 @@ impl OptimizedCompilationJob {
                             &mut std::ptr::null_mut::<rt::c_void>(),
                         );
                         if !location.is_null() {
-                            SmallVector_Handle_Map_8::push_back(ret, Handle::<Map>::new_usize_ptr(location));
+                            SmallVector_Handle_Map_8::base_push_back_T_935c9(
+                                ret,
+                                Handle::<Map>::new_usize_ptr(location),
+                            );
                         }
                     }
                 }
@@ -2313,7 +2316,7 @@ pub unsafe fn GetOrCompileOptimized(
         {
             FeedbackVector::set_invocation_count(
                 JSFunction::feedback_vector(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                invocation_count.wrapping_add(1),
+                invocation_count + 1,
                 kRelaxedStore,
             );
             return MaybeHandle::<Code>::new();
@@ -2860,7 +2863,7 @@ impl BackgroundCompileTask {
         (*this).is_compiled_scope_ = IsCompiledScope::new();
         (*this).finalize_unoptimized_compilation_data_ = FinalizeUnoptimizedCompilationDataList::new();
         (*this).jobs_to_retry_finalization_on_main_thread_ = DeferredFinalizationJobDataList::new();
-        SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).use_counts_);
+        <base_SmallVector_fb147<u32, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).use_counts_);
         (*this).total_preparse_skipped_ = 0;
         (*this).debug_magic_comment_locations_ = Scanner_DebugMagicCommentLocations::new();
         (*this).input_shared_info_ = MaybeHandle::<SharedFunctionInfo>::new();
@@ -2912,7 +2915,7 @@ impl BackgroundCompileTask {
         (*this).is_compiled_scope_ = IsCompiledScope::new();
         (*this).finalize_unoptimized_compilation_data_ = FinalizeUnoptimizedCompilationDataList::new();
         (*this).jobs_to_retry_finalization_on_main_thread_ = DeferredFinalizationJobDataList::new();
-        SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).use_counts_);
+        <base_SmallVector_fb147<u32, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).use_counts_);
         (*this).total_preparse_skipped_ = 0;
         (*this).debug_magic_comment_locations_ = Scanner_DebugMagicCommentLocations::new();
         (*this).input_shared_info_ = MaybeHandle::<SharedFunctionInfo>::new();
@@ -2942,7 +2945,7 @@ impl BackgroundCompileTask {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_u32_8::base_dtor_3888b(&raw mut (*this).use_counts_);
+        <base_SmallVector_fb147<u32, 8>>::base_dtor_3888b(&raw mut (*this).use_counts_);
         DeferredFinalizationJobDataList::__Cr_dtor_7d269(&raw mut (*this).jobs_to_retry_finalization_on_main_thread_);
         FinalizeUnoptimizedCompilationDataList::__Cr_dtor_6810b(
             &raw mut (*this).finalize_unoptimized_compilation_data_,
@@ -3688,7 +3691,7 @@ impl ConstantPoolPointerForwarder {
                     }
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
     }
 
@@ -4452,7 +4455,7 @@ impl BackgroundMergeTask {
         // concurrently running optimizing compile jobs might be looking at what we
         // release here.
         for index in 0..old_script_infos_len {
-            let i = old_script_infos_len.wrapping_sub(1).wrapping_sub(index);
+            let i = (old_script_infos_len - 1).wrapping_sub(index);
             let maybe_old_info = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
                     as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -4726,8 +4729,8 @@ impl BackgroundCompileTask {
     pub unsafe fn ReportStatistics(this: *mut Self, isolate: *mut Isolate) {
         // Update use-counts.
         for feature in rt::values(
-            SmallVector_u32_8::begin(&raw mut (*this).use_counts_),
-            SmallVector_u32_8::end(&raw mut (*this).use_counts_),
+            <base_SmallVector_fb147<u32, 8>>::begin(&raw mut (*this).use_counts_),
+            <base_SmallVector_fb147<u32, 8>>::end(&raw mut (*this).use_counts_),
         ) {
             Isolate::CountUsage(isolate, feature);
         }
@@ -8115,7 +8118,7 @@ pub struct BackgroundCompileTask {
     pub is_compiled_scope_: IsCompiledScope,
     pub finalize_unoptimized_compilation_data_: FinalizeUnoptimizedCompilationDataList,
     pub jobs_to_retry_finalization_on_main_thread_: DeferredFinalizationJobDataList,
-    pub use_counts_: SmallVector_u32_8,
+    pub use_counts_: base_SmallVector_fb147<u32, 8>,
     pub total_preparse_skipped_: i32,
     /// The source is not available on the background thread, so the debug magic
     /// comment values are created from these locations when finalizing.

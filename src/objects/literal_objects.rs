@@ -915,7 +915,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let existing_value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+        let existing_value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
             { NameDictionary::kEntryValueIndex },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -945,17 +945,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                         enum_order_existing,
                     );
                     Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                        { NameDictionary::kEntryValueIndex },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
@@ -1032,17 +1022,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                         enum_order_existing,
                     );
                     Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                        { NameDictionary::kEntryValueIndex },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else {
                     // The computed value appears before the existing one. Set the
                     // existing entry's enum index to that of the computed one.
@@ -1156,17 +1136,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                     enum_order_existing,
                 );
                 Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    dictionary.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                    Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
             } else {
                 // The computed accessor property appears before the existing data
                 // property. Set the existing entry's enum index to that of the
@@ -1275,15 +1245,16 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let existing_value = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-            { NumberDictionary::kEntryValueIndex },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-        >(
-            dictionary.internal_op_arrow_const_e867b().op_arrow()
-                as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-            entry,
-        );
+        let existing_value =
+            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                { NumberDictionary::kEntryValueIndex },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
+            >(
+                dictionary.internal_op_arrow_const_e867b().op_arrow()
+                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                entry,
+            );
         if value_kind == ClassBoilerplate::kData {
             // Computed value is a normal method.
             if IsAccessorPair(existing_value) {
@@ -1305,17 +1276,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
                         enum_order_existing,
                     );
                     Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
@@ -1380,17 +1341,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
                         enum_order_existing,
                     );
                     Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else {
                     // The computed value appears before the existing one. Set the
                     // existing entry's enum index to that of the computed one.
@@ -1504,17 +1455,7 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
                     enum_order_existing,
                 );
                 Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                    { NumberDictionary::kEntryValueIndex },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                >(
-                    dictionary.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                    entry,
-                    Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
             } else {
                 // The computed accessor property appears before the existing data
                 // property. Set the existing entry's enum index to that of the
@@ -1961,7 +1902,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let existing_value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+        let existing_value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
             { NameDictionary::kEntryValueIndex },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -1991,17 +1932,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                         enum_order_existing,
                     );
                     Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                        { NameDictionary::kEntryValueIndex },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
@@ -2078,17 +2009,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                         enum_order_existing,
                     );
                     Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                        { NameDictionary::kEntryValueIndex },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else {
                     // The computed value appears before the existing one. Set the
                     // existing entry's enum index to that of the computed one.
@@ -2202,17 +2123,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                     enum_order_existing,
                 );
                 Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    dictionary.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                    Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
             } else {
                 // The computed accessor property appears before the existing data
                 // property. Set the existing entry's enum index to that of the
@@ -2318,15 +2229,16 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let existing_value = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-            { NumberDictionary::kEntryValueIndex },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-        >(
-            dictionary.internal_op_arrow_const_e867b().op_arrow()
-                as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-            entry,
-        );
+        let existing_value =
+            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                { NumberDictionary::kEntryValueIndex },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
+            >(
+                dictionary.internal_op_arrow_const_e867b().op_arrow()
+                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                entry,
+            );
         if value_kind == ClassBoilerplate::kData {
             // Computed value is a normal method.
             if IsAccessorPair(existing_value) {
@@ -2348,17 +2260,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
                         enum_order_existing,
                     );
                     Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
@@ -2423,17 +2325,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
                         enum_order_existing,
                     );
                     Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
                 } else {
                     // The computed value appears before the existing one. Set the
                     // existing entry's enum index to that of the computed one.
@@ -2547,17 +2439,7 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
                     enum_order_existing,
                 );
                 Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                    { NumberDictionary::kEntryValueIndex },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                >(
-                    dictionary.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                    entry,
-                    Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
             } else {
                 // The computed accessor property appears before the existing data
                 // property. Set the existing entry's enum index to that of the
@@ -3076,7 +2958,7 @@ impl ClassBoilerplate {
             } else {
                 ObjectDescriptor::<Isolate>::IncElementsCount(desc);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         //
         // Initialize class object template.
@@ -3215,7 +3097,7 @@ impl ClassBoilerplate {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ObjectDescriptor::<Isolate>::Finalize(&raw mut static_desc, isolate);
         ObjectDescriptor::<Isolate>::Finalize(&raw mut instance_desc, isolate);
@@ -3264,7 +3146,7 @@ impl ClassBoilerplate {
             } else {
                 ObjectDescriptor::<LocalIsolate>::IncElementsCount(desc);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         //
         // Initialize class object template.
@@ -3409,7 +3291,7 @@ impl ClassBoilerplate {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ObjectDescriptor::<LocalIsolate>::Finalize(&raw mut static_desc, isolate);
         ObjectDescriptor::<LocalIsolate>::Finalize(&raw mut instance_desc, isolate);

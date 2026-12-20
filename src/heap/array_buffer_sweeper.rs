@@ -369,7 +369,7 @@ impl ArrayBufferSweeper {
         Self::EnsureFinished(this);
         Self::ReleaseAll(this, &raw mut (*this).old_);
         Self::ReleaseAll(this, &raw mut (*this).young_);
-        ExternalMemoryAccounter::dtor(this as *mut ExternalMemoryAccounter);
+        ExternalMemoryAccounter::dtor(&raw mut (*this).heap_ as *mut ExternalMemoryAccounter);
         unique_ptr_SweepingState::__Cr_dtor_faf11(&raw mut (*this).state_);
     }
 
@@ -614,7 +614,7 @@ impl ArrayBufferSweeper {
         }
         (*this).total_bytes_ = (*this).total_bytes_.wrapping_add(bytes);
         ExternalMemoryAccounter::Increase(
-            this as *mut ExternalMemoryAccounter,
+            &raw mut (*this).heap_ as *mut ExternalMemoryAccounter,
             Heap::isolate((*this).heap_) as *mut Isolate,
             bytes,
         );
@@ -626,7 +626,7 @@ impl ArrayBufferSweeper {
         }
         (*this).total_bytes_ = (*this).total_bytes_.wrapping_sub(bytes);
         ExternalMemoryAccounter::Decrease(
-            this as *mut ExternalMemoryAccounter,
+            &raw mut (*this).heap_ as *mut ExternalMemoryAccounter,
             Heap::isolate((*this).heap_) as *mut Isolate,
             bytes,
         );

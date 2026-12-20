@@ -51,7 +51,7 @@ impl SmallUnsignedOperand {
 
     #[inline]
     pub unsafe fn WriteVLQ(this: *mut Self, buffer: *mut ZoneVector<u8>) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(buffer, &mut ((*this).base.value() as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(buffer, &mut ((*this).base.value() as u8));
     }
 }
 
@@ -86,7 +86,7 @@ pub struct UnsignedOperand_WriteVLQ_Lambda {
 impl UnsignedOperand_WriteVLQ_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, value: u8) {
-        ZoneVector::<u8>::internal_push_back_T_8c5cf((*this).buffer, &raw const value);
+        ZoneVector::<u8>::internal_push_back_T_13f07((*this).buffer, &raw const value);
     }
 }
 
@@ -115,7 +115,7 @@ pub struct SignedOperand_WriteVLQ_Lambda {
 impl SignedOperand_WriteVLQ_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, value: u8) -> *mut u8 {
-        ZoneVector::<u8>::internal_push_back_T_8c5cf((*this).buffer, &raw const value);
+        ZoneVector::<u8>::internal_push_back_T_13f07((*this).buffer, &raw const value);
         ZoneVector::<u8>::back((*this).buffer)
     }
 }
@@ -325,7 +325,7 @@ impl FrameTranslationBuilder {
     /// Adds the instruction to contents_, without performing the other steps of
     /// Add().
     pub unsafe fn AddRawToContents(this: *mut Self, opcode: TranslationOpcode) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
     }
 
     pub unsafe fn AddRawToContents_SignedOperand_55c3(
@@ -338,7 +338,7 @@ impl FrameTranslationBuilder {
         mut operands_6: SignedOperand,
         mut operands_7: SignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_4, &raw mut (*this).contents_);
@@ -355,7 +355,7 @@ impl FrameTranslationBuilder {
         mut operands_4: SignedOperand,
         mut operands_5: UnsignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_4, &raw mut (*this).contents_);
@@ -370,7 +370,7 @@ impl FrameTranslationBuilder {
         mut operands_4: UnsignedOperand,
         mut operands_5: SignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
         UnsignedOperand::WriteVLQ(&raw mut operands_4, &raw mut (*this).contents_);
@@ -384,7 +384,7 @@ impl FrameTranslationBuilder {
         mut operands_3: SignedOperand,
         mut operands_4: UnsignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
         UnsignedOperand::WriteVLQ(&raw mut operands_4, &raw mut (*this).contents_);
@@ -396,7 +396,7 @@ impl FrameTranslationBuilder {
         mut operands: SignedOperand,
         mut operands_3: SignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
     }
@@ -408,7 +408,7 @@ impl FrameTranslationBuilder {
         mut operands_3: UnsignedOperand,
         mut operands_4: UnsignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         UnsignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
         UnsignedOperand::WriteVLQ(&raw mut operands_4, &raw mut (*this).contents_);
@@ -420,7 +420,7 @@ impl FrameTranslationBuilder {
         mut operands: SignedOperand,
         mut operands_3: UnsignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         UnsignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
     }
@@ -430,7 +430,7 @@ impl FrameTranslationBuilder {
         opcode: TranslationOpcode,
         mut operands: SignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
     }
 
@@ -439,7 +439,7 @@ impl FrameTranslationBuilder {
         opcode: TranslationOpcode,
         mut operands: SmallUnsignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         SmallUnsignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
     }
 
@@ -450,7 +450,7 @@ impl FrameTranslationBuilder {
         mut operands_3: SignedOperand,
         mut operands_4: SignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         UnsignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
         SignedOperand::WriteVLQ(&raw mut operands_4, &raw mut (*this).contents_);
@@ -462,7 +462,7 @@ impl FrameTranslationBuilder {
         mut operands: UnsignedOperand,
         mut operands_3: UnsignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         UnsignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
         UnsignedOperand::WriteVLQ(&raw mut operands_3, &raw mut (*this).contents_);
     }
@@ -472,7 +472,7 @@ impl FrameTranslationBuilder {
         opcode: TranslationOpcode,
         mut operands: UnsignedOperand,
     ) {
-        ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
+        ZoneVector::<u8>::internal_push_back_T_6f541(&raw mut (*this).contents_, &mut (opcode as u8));
         UnsignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
     }
 
@@ -514,7 +514,7 @@ impl FrameTranslationBuilder {
         // logic decides to start a new basis translation.
         if !(*this).match_previous_allowed_
             || (*this).total_matching_instructions_in_current_translation_
-                > ((*this).instruction_index_within_translation_ / 4).wrapping_mul(3)
+                > (*this).instruction_index_within_translation_ / 4 * 3
         {
             // Use the existing basis translation.
             distance_from_last_start = start_index.wrapping_sub((*this).index_of_basis_translation_start_);
@@ -552,7 +552,7 @@ impl FrameTranslationBuilder {
             // which doesn't match any valid opcode.
             let kMaxShortenableOperand = u8::MAX as i32 - kNumTranslationOpcodes;
             if (*this).matching_instructions_count_ <= kMaxShortenableOperand as usize {
-                ZoneVector::<u8>::internal_push_back_T_ed28d(
+                ZoneVector::<u8>::internal_push_back_T_6f541(
                     &raw mut (*this).contents_,
                     &mut ((kNumTranslationOpcodes as usize).wrapping_add((*this).matching_instructions_count_) as u8),
                 );
@@ -1076,7 +1076,7 @@ impl FrameTranslationBuilder {
                     as *mut PrimitiveArrayBase_TrustedByteArray_4388,
             ) as *mut rt::c_void,
             ZoneVector::<u8>::data(&raw mut (*this).contents_) as *const rt::c_void,
-            ZoneVector::<u8>::size(&raw const (*this).contents_).wrapping_mul(size_of::<u8>()),
+            ZoneVector::<u8>::size(&raw const (*this).contents_) * size_of::<u8>(),
         );
         result
     }
@@ -1282,7 +1282,7 @@ impl FrameTranslationBuilder {
     }
 
     pub unsafe fn StoreRegister_TranslationOpcode(this: *mut Self, opcode: TranslationOpcode, reg: Register) {
-        const { assert!((kNumRegisters as i32 - 1) as u32 <= kDataMask) };
+        const { assert!((kNumRegisters as u32).wrapping_sub(1) <= kDataMask) };
         Self::Add_SmallUnsignedOperand(this, opcode, SmallUnsignedOperand::new(reg.base.code() as u8 as u32));
     }
 

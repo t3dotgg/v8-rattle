@@ -252,7 +252,7 @@ impl RE2_Options {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                             LogMessage::op_shl_i8_array_ref::<18>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"Unknown encoding ".as_ptr() as *const [i8; 18],
+                                rt::literal(b"Unknown encoding \0"),
                             ),
                             &Self::encoding(this),
                         ));
@@ -334,14 +334,14 @@ impl RE2 {
                             op_shl(
                                 LogMessage::op_shl_i8_array_ref::<16>(
                                     LogMessage::InternalStream(t_2.live()),
-                                    c"Error parsing '".as_ptr() as *const [i8; 16],
+                                    rt::literal(b"Error parsing '\0"),
                                 ),
                                 {
                                     trunc(t_3.p(), <basic_string<i8>>::to_string_view((*this).pattern_));
                                     t_3.live()
                                 },
                             ),
-                            c"': ".as_ptr() as *const [i8; 4],
+                            rt::literal(b"': \0"),
                         ),
                         {
                             RegexpStatus::Text(t_4.p(), &raw const status);
@@ -389,14 +389,14 @@ impl RE2 {
                         op_shl(
                             LogMessage::op_shl_i8_array_ref::<18>(
                                 LogMessage::InternalStream(t_7.live()),
-                                c"Error compiling '".as_ptr() as *const [i8; 18],
+                                rt::literal(b"Error compiling '\0"),
                             ),
                             {
                                 trunc(t_8.p(), <basic_string<i8>>::to_string_view((*this).pattern_));
                                 t_8.live()
                             },
                         ),
-                        c"'".as_ptr() as *const [i8; 2],
+                        rt::literal(b"'\0"),
                     ));
                 }
             }
@@ -465,14 +465,14 @@ impl RE2_ReverseProg_Lambda {
                         op_shl(
                             LogMessage::op_shl_i8_array_ref::<26>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"Error reverse compiling '".as_ptr() as *const [i8; 26],
+                                rt::literal(b"Error reverse compiling '\0"),
                             ),
                             {
                                 trunc(t_2.p(), <basic_string<i8>>::to_string_view((*re).pattern_));
                                 t_2.live()
                             },
                         ),
-                        c"'".as_ptr() as *const [i8; 2],
+                        rt::literal(b"'\0"),
                     ));
                 }
             }
@@ -1017,7 +1017,7 @@ impl RE2 {
             for i in 0..n {
                 let c = <basic_string<i8>>::__Cr_op_index_usize_7901d(min, i as usize);
                 if b'a' as i8 <= *c && *c <= b'z' as i8 {
-                    *c = (*c).wrapping_add((b'A' as i32 - b'a' as i32) as i8);
+                    *c = (*c).wrapping_add((b'A' as i8).wrapping_sub(b'a' as i8));
                 }
             }
         }
@@ -1055,10 +1055,10 @@ pub unsafe fn ascii_strcasecmp(mut a: *const i8, mut b: *const i8, len: usize) -
         let x = *a as u8;
         let mut y = *b as u8;
         if b'A' <= y && y <= b'Z' {
-            y = y.wrapping_add((b'a' as i32 - b'A' as i32) as u8);
+            y += (b'a' as i32 - b'A' as i32) as u8;
         }
         if x != y {
-            return (x as i32).wrapping_sub(y as i32);
+            return x as i32 - y as i32;
         }
         a = a.add(1);
         b = b.add(1);
@@ -1107,7 +1107,7 @@ impl RE2 {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<14>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"Invalid RE2: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"Invalid RE2: \0"),
                         ),
                         (*this).error_,
                     ));
@@ -1131,26 +1131,25 @@ impl RE2 {
                                                     LogMessage::op_shl_i8_array_ref::<11>(
                                                         LogMessage::op_shl_i8_array_ref::<38>(
                                                             LogMessage::InternalStream(t_2.live()),
-                                                            c"RE2: invalid startpos, endpos pair. [".as_ptr()
-                                                                as *const [i8; 38],
+                                                            rt::literal(b"RE2: invalid startpos, endpos pair. [\0"),
                                                         ),
-                                                        c"startpos: ".as_ptr() as *const [i8; 11],
+                                                        rt::literal(b"startpos: \0"),
                                                     ),
                                                     startpos,
                                                 ),
-                                                c", ".as_ptr() as *const [i8; 3],
+                                                rt::literal(b", \0"),
                                             ),
-                                            c"endpos: ".as_ptr() as *const [i8; 9],
+                                            rt::literal(b"endpos: \0"),
                                         ),
                                         endpos,
                                     ),
-                                    c", ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b", \0"),
                                 ),
-                                c"text size: ".as_ptr() as *const [i8; 12],
+                                rt::literal(b"text size: \0"),
                             ),
                             text.size(),
                         ),
-                        c"]".as_ptr() as *const [i8; 2],
+                        rt::literal(b"]\0"),
                     ));
                 }
             }
@@ -1273,31 +1272,31 @@ impl RE2 {
                                                                                     LogMessage::InternalStream(
                                                                                         t_4.live(),
                                                                                     ),
-                                                                                    c"DFA out of memory: ".as_ptr()
-                                                                                        as *const [i8; 20],
+                                                                                    rt::literal(
+                                                                                        b"DFA out of memory: \0",
+                                                                                    ),
                                                                                 ),
-                                                                                c"pattern length ".as_ptr()
-                                                                                    as *const [i8; 16],
+                                                                                rt::literal(b"pattern length \0"),
                                                                             ),
                                                                             <basic_string<i8>>::__Cr_size_const_a6eef(
                                                                                 (*this).pattern_,
                                                                             ),
                                                                         ),
-                                                                        c", ".as_ptr() as *const [i8; 3],
+                                                                        rt::literal(b", \0"),
                                                                     ),
-                                                                    c"program size ".as_ptr() as *const [i8; 14],
+                                                                    rt::literal(b"program size \0"),
                                                                 ),
                                                                 Prog::size(prog),
                                                             ),
-                                                            c", ".as_ptr() as *const [i8; 3],
+                                                            rt::literal(b", \0"),
                                                         ),
-                                                        c"list count ".as_ptr() as *const [i8; 12],
+                                                        rt::literal(b"list count \0"),
                                                     ),
                                                     Prog::list_count(prog),
                                                 ),
-                                                c", ".as_ptr() as *const [i8; 3],
+                                                rt::literal(b", \0"),
                                             ),
-                                            c"bytemap range ".as_ptr() as *const [i8; 15],
+                                            rt::literal(b"bytemap range \0"),
                                         ),
                                         Prog::bytemap_range(prog),
                                     ));
@@ -1347,31 +1346,29 @@ impl RE2 {
                                                                         LogMessage::op_shl_i8_array_ref::<16>(
                                                                             LogMessage::op_shl_i8_array_ref::<20>(
                                                                                 LogMessage::InternalStream(t_5.live()),
-                                                                                c"DFA out of memory: ".as_ptr()
-                                                                                    as *const [i8; 20],
+                                                                                rt::literal(b"DFA out of memory: \0"),
                                                                             ),
-                                                                            c"pattern length ".as_ptr()
-                                                                                as *const [i8; 16],
+                                                                            rt::literal(b"pattern length \0"),
                                                                         ),
                                                                         <basic_string<i8>>::__Cr_size_const_a6eef(
                                                                             (*this).pattern_,
                                                                         ),
                                                                     ),
-                                                                    c", ".as_ptr() as *const [i8; 3],
+                                                                    rt::literal(b", \0"),
                                                                 ),
-                                                                c"program size ".as_ptr() as *const [i8; 14],
+                                                                rt::literal(b"program size \0"),
                                                             ),
                                                             Prog::size((*this).prog_),
                                                         ),
-                                                        c", ".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b", \0"),
                                                     ),
-                                                    c"list count ".as_ptr() as *const [i8; 12],
+                                                    rt::literal(b"list count \0"),
                                                 ),
                                                 Prog::list_count((*this).prog_),
                                             ),
-                                            c", ".as_ptr() as *const [i8; 3],
+                                            rt::literal(b", \0"),
                                         ),
-                                        c"bytemap range ".as_ptr() as *const [i8; 15],
+                                        rt::literal(b"bytemap range \0"),
                                     ),
                                     Prog::bytemap_range((*this).prog_),
                                 ));
@@ -1428,31 +1425,29 @@ impl RE2 {
                                                                         LogMessage::op_shl_i8_array_ref::<16>(
                                                                             LogMessage::op_shl_i8_array_ref::<20>(
                                                                                 LogMessage::InternalStream(t_6.live()),
-                                                                                c"DFA out of memory: ".as_ptr()
-                                                                                    as *const [i8; 20],
+                                                                                rt::literal(b"DFA out of memory: \0"),
                                                                             ),
-                                                                            c"pattern length ".as_ptr()
-                                                                                as *const [i8; 16],
+                                                                            rt::literal(b"pattern length \0"),
                                                                         ),
                                                                         <basic_string<i8>>::__Cr_size_const_a6eef(
                                                                             (*this).pattern_,
                                                                         ),
                                                                     ),
-                                                                    c", ".as_ptr() as *const [i8; 3],
+                                                                    rt::literal(b", \0"),
                                                                 ),
-                                                                c"program size ".as_ptr() as *const [i8; 14],
+                                                                rt::literal(b"program size \0"),
                                                             ),
                                                             Prog::size(prog),
                                                         ),
-                                                        c", ".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b", \0"),
                                                     ),
-                                                    c"list count ".as_ptr() as *const [i8; 12],
+                                                    rt::literal(b"list count \0"),
                                                 ),
                                                 Prog::list_count(prog),
                                             ),
-                                            c", ".as_ptr() as *const [i8; 3],
+                                            rt::literal(b", \0"),
                                         ),
-                                        c"bytemap range ".as_ptr() as *const [i8; 15],
+                                        rt::literal(b"bytemap range \0"),
                                     ),
                                     Prog::bytemap_range(prog),
                                 ));
@@ -1468,7 +1463,7 @@ impl RE2 {
                             ctor_i8_ptr_i32_ErrorTag(t_7.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 819);
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                                 LogMessage::InternalStream(t_7.live()),
-                                c"SearchDFA inconsistency".as_ptr() as *const [i8; 24],
+                                rt::literal(b"SearchDFA inconsistency\0"),
                             ));
                         }
                     }
@@ -1527,31 +1522,29 @@ impl RE2 {
                                                                         LogMessage::op_shl_i8_array_ref::<16>(
                                                                             LogMessage::op_shl_i8_array_ref::<20>(
                                                                                 LogMessage::InternalStream(t_8.live()),
-                                                                                c"DFA out of memory: ".as_ptr()
-                                                                                    as *const [i8; 20],
+                                                                                rt::literal(b"DFA out of memory: \0"),
                                                                             ),
-                                                                            c"pattern length ".as_ptr()
-                                                                                as *const [i8; 16],
+                                                                            rt::literal(b"pattern length \0"),
                                                                         ),
                                                                         <basic_string<i8>>::__Cr_size_const_a6eef(
                                                                             (*this).pattern_,
                                                                         ),
                                                                     ),
-                                                                    c", ".as_ptr() as *const [i8; 3],
+                                                                    rt::literal(b", \0"),
                                                                 ),
-                                                                c"program size ".as_ptr() as *const [i8; 14],
+                                                                rt::literal(b"program size \0"),
                                                             ),
                                                             Prog::size((*this).prog_),
                                                         ),
-                                                        c", ".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b", \0"),
                                                     ),
-                                                    c"list count ".as_ptr() as *const [i8; 12],
+                                                    rt::literal(b"list count \0"),
                                                 ),
                                                 Prog::list_count((*this).prog_),
                                             ),
-                                            c", ".as_ptr() as *const [i8; 3],
+                                            rt::literal(b", \0"),
                                         ),
-                                        c"bytemap range ".as_ptr() as *const [i8; 15],
+                                        rt::literal(b"bytemap range \0"),
                                     ),
                                     Prog::bytemap_range((*this).prog_),
                                 ));
@@ -1576,7 +1569,7 @@ impl RE2 {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                         LogMessage::op_shl_i8_array_ref::<29>(
                             LogMessage::InternalStream(t_3.live()),
-                            c"Unexpected re_anchor value: ".as_ptr() as *const [i8; 29],
+                            rt::literal(b"Unexpected re_anchor value: \0"),
                         ),
                         &raw const re_anchor,
                     ));
@@ -1611,7 +1604,7 @@ impl RE2 {
                             ctor_i8_ptr_i32_ErrorTag(t_9.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 888);
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                                 LogMessage::InternalStream(t_9.live()),
-                                c"SearchOnePass inconsistency".as_ptr() as *const [i8; 28],
+                                rt::literal(b"SearchOnePass inconsistency\0"),
                             ));
                         }
                     }
@@ -1625,7 +1618,7 @@ impl RE2 {
                             ctor_i8_ptr_i32_ErrorTag(t_10.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 895);
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<29>(
                                 LogMessage::InternalStream(t_10.live()),
-                                c"SearchBitState inconsistency".as_ptr() as *const [i8; 29],
+                                rt::literal(b"SearchBitState inconsistency\0"),
                             ));
                         }
                     }
@@ -1638,7 +1631,7 @@ impl RE2 {
                         ctor_i8_ptr_i32_ErrorTag(t_11.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 901);
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                             LogMessage::InternalStream(t_11.live()),
-                            c"SearchNFA inconsistency".as_ptr() as *const [i8; 24],
+                            rt::literal(b"SearchNFA inconsistency\0"),
                         ));
                     }
                 }
@@ -1676,7 +1669,7 @@ impl RE2 {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<14>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"Invalid RE2: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"Invalid RE2: \0"),
                         ),
                         (*this).error_,
                     ));
@@ -1710,7 +1703,7 @@ impl RE2 {
         }
         // If we got here, we must have matched the whole pattern.
         for i in 0..n {
-            let s = *vec.offset(i.wrapping_add(1) as isize);
+            let s = *vec.offset((i + 1) as isize);
             if !(**args.offset(i as isize)).Parse(s.data(), s.size()) {
                 // TODO: Should we indicate what the error was?
                 return false;
@@ -1806,7 +1799,7 @@ impl RE2 {
                 s = s.add(1);
                 let c: i32 = if s < end { *s as i32 } else { -1 };
                 if ascii_isdigit(c as u8) {
-                    let n = c.wrapping_sub(b'0' as i32);
+                    let n = c - b'0' as i32;
                     if n > max {
                         max = n;
                     }
@@ -1840,7 +1833,7 @@ impl RE2 {
                 s = s.add(1);
                 let c: i32 = if s < end { *s as i32 } else { -1 };
                 if ascii_isdigit(c as u8) {
-                    let n = c.wrapping_sub(b'0' as i32);
+                    let n = c - b'0' as i32;
                     if n >= veclen {
                         if RE2_Options::log_errors(&raw const (*this).options_) {
                             {
@@ -1856,15 +1849,15 @@ impl RE2 {
                                             LogMessage::op_shl_i32(
                                                 LogMessage::op_shl_i8_array_ref::<23>(
                                                     LogMessage::InternalStream(t_1.live()),
-                                                    c"invalid substitution \\".as_ptr() as *const [i8; 23],
+                                                    rt::literal(b"invalid substitution \\\0"),
                                                 ),
                                                 n,
                                             ),
-                                            c" from ".as_ptr() as *const [i8; 7],
+                                            rt::literal(b" from \0"),
                                         ),
                                         veclen,
                                     ),
-                                    c" groups".as_ptr() as *const [i8; 8],
+                                    rt::literal(b" groups\0"),
                                 ));
                             }
                         }
@@ -1884,7 +1877,7 @@ impl RE2 {
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl_string_view(
                                 LogMessage::op_shl_i8_array_ref::<26>(
                                     LogMessage::InternalStream(t_2.live()),
-                                    c"invalid rewrite pattern: ".as_ptr() as *const [i8; 26],
+                                    rt::literal(b"invalid rewrite pattern: \0"),
                                 ),
                                 rewrite,
                             ));
@@ -1979,7 +1972,7 @@ pub unsafe fn TerminateNumber(
             return rt::EMPTY.as_ptr();
         }
         while n > 0 && ascii_isspace(*str_ as u8) {
-            n = n.wrapping_sub(1);
+            n -= 1;
             str_ = str_.add(1);
         }
     }
@@ -1994,12 +1987,12 @@ pub unsafe fn TerminateNumber(
     let mut neg = false;
     if n >= 1 && *str_.add(0) as u8 == b'-' {
         neg = true;
-        n = n.wrapping_sub(1);
+        n -= 1;
         str_ = str_.add(1);
     }
     if n >= 3 && *str_.add(0) as u8 == b'0' && *str_.add(1) as u8 == b'0' {
         while n >= 3 && *str_.add(2) as u8 == b'0' {
-            n = n.wrapping_sub(1);
+            n -= 1;
             str_ = str_.add(1);
         }
     }

@@ -286,7 +286,7 @@ impl InstructionSequenceTest {
             if (*(&raw mut inputs as *mut InstructionSequenceTest_VReg).add(input_count)).value_ == Self::kNoValue {
                 break;
             }
-            input_count = input_count.wrapping_add(1);
+            input_count += 1;
         }
         let _cmp = CmpLTImpl_i32_usize(0, input_count);
         rt::check!(_cmp, V8_Fatal, c"0 < input_count");
@@ -381,7 +381,7 @@ pub unsafe fn CountInputs(size: usize, inputs: *mut InstructionSequenceTest_Test
         if (*inputs.add(i)).type_ == InstructionSequenceTest::kInvalid {
             break;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     i
 }
@@ -672,7 +672,7 @@ impl InstructionSequenceTest {
         input_size: usize,
         inputs: *mut InstructionSequenceTest_TestOperand,
     ) -> *mut InstructionOperand {
-        let mapped_inputs = Zone::AllocateArray::<InstructionOperand>(
+        let mapped_inputs = Zone::internal_AllocateArray_usize_115_76b27::<InstructionOperand>(
             WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
                 this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
@@ -944,7 +944,7 @@ impl InstructionSequenceTest {
         let _cmp =
             CmpGTImpl_usize_i32(ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_), 0);
         rt::check!(_cmp, V8_Fatal, c"instruction_blocks_.size() > 0");
-        let mut dominator_depth = ZoneVector::<i32>::new_usize_T_Zone_ptr(
+        let mut dominator_depth = ZoneVector::<i32>::internal_new_usize_T_Zone_ptr_9f577(
             ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_),
             -1,
             WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
@@ -1002,7 +1002,7 @@ impl InstructionSequenceTest {
             InstructionBlock::set_dominator(block, dominator);
             *ZoneVector::<i32>::op_index(&raw mut dominator_depth, i) =
                 (*ZoneVector::<i32>::op_index(&raw mut dominator_depth, dominator.ToInt() as usize)).wrapping_add(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

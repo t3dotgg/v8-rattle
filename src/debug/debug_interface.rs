@@ -54,7 +54,7 @@ use crate::src::api::api::{
 };
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_cba87};
-use crate::src::base::small_vector::SmallVector_i8_128;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
@@ -291,7 +291,7 @@ pub unsafe fn GetDateDescription(date: Local<Date>) -> Local<crate::include::v8_
         internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSDate>(receiver, SourceLocation::CurrentIfDebug());
     let i_isolate = Isolate::Current();
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-    rt::local!(buffer, SmallVector_i8_128);
+    rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
     ToDateString(
         buffer,
         JSDate::value(jsdate.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -303,8 +303,8 @@ pub unsafe fn GetDateDescription(date: Local<Date>) -> Local<crate::include::v8_
         Factory::NewStringFromUtf8(
             Isolate::factory(i_isolate),
             basic_string_view::<i8, char_traits_i8>::new_T(
-                SmallVector_i8_128::data(buffer),
-                SmallVector_i8_128::size(buffer),
+                <base_SmallVector_fb147<i8, 128>>::data(buffer),
+                <base_SmallVector_fb147<i8, 128>>::size(buffer),
             ),
             allocation_type::kYoung,
         )
@@ -354,12 +354,9 @@ pub unsafe fn GetFunctionDescription(function: Local<Function>) -> Local<crate::
             let debug_name = GetWasmFunctionDebugName(i_isolate, instance_data, func_index as u32);
             rt::local!(builder, IncrementalStringBuilder);
             IncrementalStringBuilder::ctor(builder, i_isolate);
-            IncrementalStringBuilder::AppendCStringLiteral::<10, 10>(builder, c"function ".as_ptr() as *const [i8; 10]);
+            IncrementalStringBuilder::AppendCStringLiteral::<10, 10>(builder, rt::literal(b"function \0"));
             IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, debug_name);
-            IncrementalStringBuilder::AppendCStringLiteral::<21, 21>(
-                builder,
-                c"() { [native code] }".as_ptr() as *const [i8; 21],
-            );
+            IncrementalStringBuilder::AppendCStringLiteral::<21, 21>(builder, rt::literal(b"() { [native code] }\0"));
             return Utils::ToLocal_DirectHandle_String_(
                 IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
             );
@@ -1009,7 +1006,7 @@ impl ScriptSource {
         }
         {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_T_211_ffbdf(t_1.p(), wire_bytes.begin(), wire_bytes.end());
+            vector_JsType::__Cr_ctor_T_T_211_f6147(t_1.p(), wire_bytes.begin(), wire_bytes.end());
             v8_Just_T_148_aad59::<u8>(ret, t_1.live());
         }
     }
@@ -1443,7 +1440,7 @@ impl Script {
         }
         let mut offset = column;
         if line > 0 {
-            let prev_line_end_offset = GetSmiValue(line_ends, line.wrapping_sub(1));
+            let prev_line_end_offset = GetSmiValue(line_ends, line - 1);
             offset = offset.wrapping_add(prev_line_end_offset.wrapping_add(1));
         }
         let line_end_offset = GetSmiValue(line_ends, line);
@@ -1451,7 +1448,7 @@ impl Script {
             // Be permissive with columns that don't exist,
             // as long as they are clearly within the range
             // of the script.
-            if (line as u32) < lines_end_len.wrapping_sub(1) || mode == script_get_source_offset_mode::kClamp {
+            if (line as u32) < lines_end_len - 1 || mode == script_get_source_offset_mode::kClamp {
                 return v8_Just_T_140_d378b::<i32>(line_end_offset);
             }
             return Maybe::<i32>::v8_new_ec727();
@@ -1651,7 +1648,7 @@ impl WasmScript {
                     },
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_debug_symbols);
     }

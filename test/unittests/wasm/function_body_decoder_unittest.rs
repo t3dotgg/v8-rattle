@@ -78,7 +78,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_fb0e, unique_ptr_fc13, unique_ptr_fcf0, unique_ptr_fd87, unique_ptr_feb2, unique_ptr_ff4a,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_JsType, vector_TypeDefinition, vector_WasmElemSegment, vector_WasmFunction, vector_WasmGlobal,
     vector_WasmMemory, vector_WasmTable, vector_WasmTag,
@@ -287,10 +287,7 @@ use crate::test_::common::wasm::wasm_macro_gen::{
     ExtractPrefixedOpcodeBytes, LoadStoreOpcodeOf, ToByte, ToByte_ModuleTypeIndex, ToByte_ValueTypeCode,
 };
 use crate::test_::unittests::copies::lib::tuple::{
-    get_0_HeapType_HeapType, get_0_HeapType_HeapType_bool, get_0_ValueType_SharedFlag, get_0_ValueType_SharedFlag_1110,
-    get_0_ValueType_bool_SharedFlag_1110, get_1_HeapType_HeapType, get_1_HeapType_HeapType_bool,
-    get_1_ValueType_SharedFlag, get_1_ValueType_SharedFlag_1110, get_1_ValueType_bool_SharedFlag_1110,
-    get_2_HeapType_HeapType_bool, get_2_ValueType_bool_SharedFlag_1110, make_tuple_1dde, make_tuple_7f83,
+    get_0_ValueType_SharedFlag, get_1_ValueType_SharedFlag, make_tuple_1dde, make_tuple_7f83,
     make_tuple_HeapType_ref_HeapType_ref, make_tuple_HeapType_ref_HeapType_ref_bool, make_tuple_HeapType_ref_c488,
     make_tuple_a3dc, make_tuple_c73e,
 };
@@ -332,6 +329,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     internal_CartesianProductHolder_9a64f, internal_ValueArray_a8cdf,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 pub static kCodeGetLocal0: rt::Const<[u8; 2]> = rt::Const::new([kExprLocalGet as u8, 0]);
 
@@ -340,13 +338,13 @@ pub static kCodeGetLocal1: rt::Const<[u8; 2]> = rt::Const::new([kExprLocalGet as
 pub static kCodeSetLocal0: rt::Late<[u8; 4]> = rt::Late::zeroed();
 
 pub unsafe fn start_kCodeSetLocal0() {
-    *kCodeSetLocal0.start() = [kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalSet as u8, 0];
+    *kCodeSetLocal0.start() = [kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprLocalSet as u8, 0];
 }
 
 pub static kCodeTeeLocal0: rt::Late<[u8; 4]> = rt::Late::zeroed();
 
 pub unsafe fn start_kCodeTeeLocal0() {
-    *kCodeTeeLocal0.start() = [kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalTee as u8, 0];
+    *kCodeTeeLocal0.start() = [kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprLocalTee as u8, 0];
 }
 
 pub static kValueTypes: rt::Const<[ValueType; 5]> = rt::Const::new([
@@ -829,7 +827,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
             code.size()
                 .wrapping_add(locals_size)
                 .wrapping_add(if append_end == kAppendEnd { 1i32 } else { 0i32 } as usize);
-        let buffer = Zone::AllocateArray::<u8>(
+        let buffer = Zone::internal_AllocateArray_usize_115_61ec7::<u8>(
             WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
             ),
@@ -1281,11 +1279,11 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
                             );
                         }
                     }
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1334,9 +1332,9 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
                         );
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1367,15 +1365,23 @@ pub static FunctionBodyDecoderTestBase_30c7_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>,
+            base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_dtor_f922b((p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>)
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_dtor_f922b((p0 as *mut u8).sub(offset_of!(FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag)) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_dtor_f922b((p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_dtor_f922b((p0 as *mut u8).sub(offset_of!(FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag)) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestBase<
+                        WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>,
+                    >,
+                    base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1426,7 +1432,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_Va
             code.size()
                 .wrapping_add(locals_size)
                 .wrapping_add(if append_end == kAppendEnd { 1i32 } else { 0i32 } as usize);
-        let buffer = Zone::AllocateArray::<u8>(
+        let buffer = Zone::internal_AllocateArray_usize_115_61ec7::<u8>(
             WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>,
             ),
@@ -1592,15 +1598,21 @@ pub static FunctionBodyDecoderTestBase_011b_VTABLE: rt::Const<(
             },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>,
+            base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::wasm_dtor_a559d((p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>)
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::wasm_dtor_a559d((p0 as *mut u8).sub(offset_of!(FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>, base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag)) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::wasm_dtor_a559d((p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::wasm_dtor_a559d((p0 as *mut u8).sub(offset_of!(FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>, base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag)) as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>,
+                    base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1651,7 +1663,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_Va
             code.size()
                 .wrapping_add(locals_size)
                 .wrapping_add(if append_end == kAppendEnd { 1i32 } else { 0i32 } as usize);
-        let buffer = Zone::AllocateArray::<u8>(
+        let buffer = Zone::internal_AllocateArray_usize_115_61ec7::<u8>(
             WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>,
             ),
@@ -1815,21 +1827,33 @@ pub static FunctionBodyDecoderTestBase_47d4_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+            base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_dtor_128b5(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                        base.base.base.base_WithParamInterface_AddressType
+                    ))
                         as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
                 )
             },
             delete: |p0| unsafe {
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_dtor_128b5(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                        base.base.base.base_WithParamInterface_AddressType
+                    ))
                         as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                    base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1880,7 +1904,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressT
             code.size()
                 .wrapping_add(locals_size)
                 .wrapping_add(if append_end == kAppendEnd { 1i32 } else { 0i32 } as usize);
-        let buffer = Zone::AllocateArray::<u8>(
+        let buffer = Zone::internal_AllocateArray_usize_115_61ec7::<u8>(
             WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
             ),
@@ -2362,7 +2386,7 @@ impl FunctionBodyDecoderTest_Int32Const1_Test {
         while i <= 63 {
             code[1] = (i & 0x7F) as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectValidates_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_afc0f::<2>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2816,7 +2840,7 @@ impl FunctionBodyDecoderTest_Int32Const_fallthru_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_i(),
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
+                __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
             kAppendEnd,
@@ -2929,7 +2953,7 @@ impl FunctionBodyDecoderTest_Int32Const_fallthru2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -3038,7 +3062,7 @@ impl FunctionBodyDecoderTest_Int32Const_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kInc: i32 = 4498211;
         let mut i = kMinInt;
-        while i < kMaxInt.wrapping_sub(kInc) {
+        while i < kMaxInt - kInc {
             // TODO(binji): expand test for other sized int32s; 1 through 5 bytes.
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -3168,7 +3192,7 @@ impl FunctionBodyDecoderTest_Int64Const_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kInc: i32 = 4498211;
         let mut i = kMinInt;
-        while i < kMaxInt.wrapping_sub(kInc) {
+        while i < kMaxInt - kInc {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
                 TestSignatures::l_l(),
@@ -3545,7 +3569,7 @@ impl FunctionBodyDecoderTest_Int32Const_off_end_Test {
                 kOmitEnd,
                 std::ptr::null::<i8>(),
             );
-            size = size.wrapping_add(1);
+            size += 1;
         }
     }
 }
@@ -4908,7 +4932,7 @@ impl FunctionBodyDecoderTest_GetLocal_varint_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_i(),
             initializer_list::<u8> {
-                __begin_: &[kExprLocalGet as u8, (66i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
+                __begin_: &[kExprLocalGet as u8, 66 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
             kAppendEnd,
@@ -4920,7 +4944,7 @@ impl FunctionBodyDecoderTest_GetLocal_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    ((7777i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (97 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((7777i32 >> 7) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 3] as *const u8,
                 __size_: 3,
@@ -4934,7 +4958,7 @@ impl FunctionBodyDecoderTest_GetLocal_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    ((8888i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (184 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((8888i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((8888i32 >> 14) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 4] as *const u8,
@@ -4949,7 +4973,7 @@ impl FunctionBodyDecoderTest_GetLocal_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    ((9999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (15 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((9999i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((9999i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((9999i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -4965,11 +4989,11 @@ impl FunctionBodyDecoderTest_GetLocal_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    ((kMaxLocals.wrapping_sub(1) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((kMaxLocals.wrapping_sub(1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((kMaxLocals.wrapping_sub(1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((kMaxLocals.wrapping_sub(1) >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((kMaxLocals.wrapping_sub(1) >> 28) & ((1 << 7) - 1)) as u8,
+                    (((kMaxLocals - 1) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((((kMaxLocals - 1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((((kMaxLocals - 1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((((kMaxLocals - 1) >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((kMaxLocals - 1) >> 28) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
@@ -4983,10 +5007,10 @@ impl FunctionBodyDecoderTest_GetLocal_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
-                    ((kMaxLocals.wrapping_sub(1) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((kMaxLocals.wrapping_sub(1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((kMaxLocals.wrapping_sub(1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((kMaxLocals.wrapping_sub(1) >> 21) & ((1 << 7) - 1)) as u8,
+                    (((kMaxLocals - 1) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((((kMaxLocals - 1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((((kMaxLocals - 1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((kMaxLocals - 1) >> 21) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
@@ -5009,9 +5033,9 @@ impl FunctionBodyDecoderTest_GetLocal_varint_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, ((kMaxLocals.wrapping_add(1) & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals.wrapping_add(1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals.wrapping_add(1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, ((kMaxLocals.wrapping_add(1) >> 21) & ((1 << 7) - 1)) as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, (((kMaxLocals + 1) & ((1 << 7) - 1)) | 0x80) as u8, ((((kMaxLocals + 1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, ((((kMaxLocals + 1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals + 1) >> 21) & ((1 << 7) - 1)) as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, ((kMaxLocals & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals >> 14) & ((1 << 7) - 1)) | 0x80) as u8, ((kMaxLocals >> 21) & ((1 << 7) - 1)) as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, ((kMaxLocals.wrapping_add(1) & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals.wrapping_add(1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals.wrapping_add(1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, ((kMaxLocals.wrapping_add(1) >> 21) & ((1 << 7) - 1)) as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, (((kMaxLocals + 1) & ((1 << 7) - 1)) | 0x80) as u8, ((((kMaxLocals + 1) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, ((((kMaxLocals + 1) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((kMaxLocals + 1) >> 21) & ((1 << 7) - 1)) as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -5132,13 +5156,13 @@ impl FunctionBodyDecoderTest_GetLocal_toomany_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_v(),
             initializer_list::<u8> {
-                __begin_: &[kExprLocalGet as u8, (66i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
+                __begin_: &[kExprLocalGet as u8, 66 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, (66i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 66 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -5250,14 +5274,14 @@ impl FunctionBodyDecoderTest_Binops_off_end_Test {
         while i < rt::len(kInt32BinopOpcodes.p()) {
             code1[0] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<1>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code1, kAppendEnd, std::ptr::null::<i8>());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut code3: [u8; 3] = [kExprLocalGet as u8, 0, 0]; // [expr] [opcode]
         let mut i: usize = 0;
         while i < rt::len(kInt32BinopOpcodes.p()) {
             code3[2] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<3>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code3, kAppendEnd, std::ptr::null::<i8>());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut code4: [u8; 4] = [kExprLocalGet as u8, 0, 0, 0]; // [expr] [opcode] [opcode]
         let mut i: usize = 0;
@@ -5265,7 +5289,7 @@ impl FunctionBodyDecoderTest_Binops_off_end_Test {
             code4[2] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             code4[3] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<4>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code4, kAppendEnd, std::ptr::null::<i8>());
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5374,7 +5398,7 @@ impl FunctionBodyDecoderTest_BinopsAcrossBlock1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprBlock as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Add as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprBlock as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Add as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -5482,7 +5506,7 @@ impl FunctionBodyDecoderTest_BinopsAcrossBlock2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprBlock as u8, kI32Code, kExprI32Add as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprBlock as u8, kI32Code, kExprI32Add as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -5590,7 +5614,7 @@ impl FunctionBodyDecoderTest_BinopsAcrossBlock3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprIf as u8, kI32Code, kExprI32Add as u8, kExprElse as u8, kExprI32Add as u8, kExprEnd as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprIf as u8, kI32Code, kExprI32Add as u8, kExprElse as u8, kExprI32Add as u8, kExprEnd as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -5810,7 +5834,7 @@ impl FunctionBodyDecoderTest_SetLocal0_void_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalSet as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprLocalSet as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -6370,8 +6394,8 @@ impl FunctionBodyDecoderTest_TeeLocalN_local_Test {
                 1,
             );
             for j in 0..i {
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, i & ((1i32 << 7) - 1) as u8, kExprLocalTee as u8, j] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, i & ((1i32 << 7) - 1) as u8, kExprLocalTee as u8, j] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, i & (1u8 << 7).wrapping_sub(1), kExprLocalTee as u8, j] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, i & (1u8 << 7).wrapping_sub(1), kExprLocalTee as u8, j] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
             }
         }
     }
@@ -6487,15 +6511,15 @@ impl FunctionBodyDecoderTest_BlockN_Test {
             rt::memset_inline(buffer as *mut rt::c_void, kExprNop as i32, size_of::<[u8; 203]>());
             (*buffer)[0] = kExprBlock as u8;
             (*buffer)[1] = kVoidCode;
-            *(buffer as *mut u8).add(i.wrapping_add(2)) = kExprEnd as u8;
+            *(buffer as *mut u8).add(i + 2) = kExprEnd as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_Vector_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
                 TestSignatures::v_i(),
-                base_VectorOf_T_usize_249_a1b3f::<u8>(buffer as *mut u8, i.wrapping_add(3)),
+                base_VectorOf_T_usize_249_a1b3f::<u8>(buffer as *mut u8, i + 3),
                 kAppendEnd,
                 std::ptr::null::<i8>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7184,7 +7208,7 @@ impl FunctionBodyDecoderTest_Block1_i_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code: [u8; 5] =
-            [kExprBlock as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8];
+            [kExprBlock as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8];
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectValidates_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_afc0f::<5>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<5>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<5>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
@@ -7817,7 +7841,7 @@ impl FunctionBodyDecoderTest_Block2_Test {
                     kI32Code,
                     kExprNop as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
@@ -7833,7 +7857,7 @@ impl FunctionBodyDecoderTest_Block2_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprNop as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 6] as *const u8,
@@ -7842,7 +7866,7 @@ impl FunctionBodyDecoderTest_Block2_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -7953,11 +7977,11 @@ impl FunctionBodyDecoderTest_Block2b_Test {
             kExprBlock as u8,
             kI32Code,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprLocalSet as u8,
             0,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprEnd as u8,
         ];
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectValidates_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_afc0f::<9>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
@@ -8079,16 +8103,16 @@ impl FunctionBodyDecoderTest_Block2_fallthru_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (23i32 & ((1 << 7) - 1)) as u8,
+                    23 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 13] as *const u8,
                 __size_: 13,
             },
@@ -8209,15 +8233,15 @@ impl FunctionBodyDecoderTest_Block3_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprI32Const as u8,
-                    (11i32 & ((1 << 7) - 1)) as u8,
+                    11 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 13] as *const u8,
                 __size_: 13,
@@ -8333,11 +8357,11 @@ impl FunctionBodyDecoderTest_Block5_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -8597,17 +8621,17 @@ impl FunctionBodyDecoderTest_BlockType_fail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI64Code, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI64Code, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF64Code, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 56) as u8, kExprEnd as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF64Code, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 56) as u8, kExprEnd as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI64Code, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI64Code, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF64Code, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 56) as u8, kExprEnd as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI64Code, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI64Code, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"type error in fallthru[0]".as_ptr());
     }
 }
@@ -8855,7 +8879,7 @@ impl FunctionBodyDecoderTest_BlockN_off_end_Test {
                 kOmitEnd,
                 std::ptr::null::<i8>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9270,12 +9294,12 @@ impl FunctionBodyDecoderTest_NestedBlock_return_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprReturn as u8,
                     kExprEnd as u8,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 11] as *const u8,
                 __size_: 11,
             },
@@ -9396,12 +9420,12 @@ impl FunctionBodyDecoderTest_BlockBrBinop_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprBr as u8,
                     0,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (2i32 & ((1 << 7) - 1)) as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
                     kExprI32And as u8,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -9534,7 +9558,7 @@ impl FunctionBodyDecoderTest_VoidBlockTypeVariants_Test {
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode | 0x80, 0xFF, 0xFF, 0xFF, 0x7F, kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"invalid block type -64".as_ptr());
         // Multi-byte s33 encodings of value type opcodes (e.g. kI32Code = -1) are
         // invalid.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code | 0x80, 0x7F, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, c"invalid block type -1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code | 0x80, 0x7F, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, c"invalid block type -1".as_ptr());
         // Invalid code, whose last 7 bits coincide with kVoidCode.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode | 0x80, 0x45, kExprEnd as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, c"invalid block type".as_ptr());
         // Concrete signature indices (non-negative s33) can use 1- to 5-byte LEB128.
@@ -9710,7 +9734,7 @@ impl FunctionBodyDecoderTest_If_empty1_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprEnd as u8,
@@ -9833,7 +9857,7 @@ impl FunctionBodyDecoderTest_If_empty2_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprElse as u8,
@@ -9957,7 +9981,7 @@ impl FunctionBodyDecoderTest_If_empty3_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprNop as u8,
@@ -9969,7 +9993,7 @@ impl FunctionBodyDecoderTest_If_empty3_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprIf as u8, kVoidCode, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprElse as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprIf as u8, kVoidCode, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprElse as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -10083,7 +10107,7 @@ impl FunctionBodyDecoderTest_If_empty4_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprElse as u8,
@@ -10095,7 +10119,7 @@ impl FunctionBodyDecoderTest_If_empty4_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprIf as u8, kVoidCode, kExprElse as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprIf as u8, kVoidCode, kExprElse as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -10770,7 +10794,7 @@ impl FunctionBodyDecoderTest_IfSet_Test {
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprEnd as u8,
@@ -10790,7 +10814,7 @@ impl FunctionBodyDecoderTest_IfSet_Test {
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprElse as u8,
@@ -11202,7 +11226,7 @@ impl FunctionBodyDecoderTest_IfElseUnreachable2_Test {
                 let sig = Signature::<ValueType>::new(1, 1, &raw mut types as *const ValueType);
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__da39d::<9>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, kWasmI32.op_eq(*(kValueTypes.p() as *const ValueType).add(i)), &raw const sig, FunctionBodyDecoderTest_IfElseUnreachable2_Test_TestBody_code.p(), kAppendEnd, std::ptr::null::<i8>());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11326,11 +11350,11 @@ impl FunctionBodyDecoderTest_OneArmedIfWithArity_Test {
         if FunctionBodyDecoderTest_OneArmedIfWithArity_Test_TestBody_code_guard.begin() {
             *FunctionBodyDecoderTest_OneArmedIfWithArity_Test_TestBody_code.start() = [
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             FunctionBodyDecoderTest_OneArmedIfWithArity_Test_TestBody_code_guard.end();
@@ -12213,7 +12237,7 @@ impl FunctionBodyDecoderTest_IfElseNop_Test {
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprElse as u8,
@@ -12344,7 +12368,7 @@ impl FunctionBodyDecoderTest_IfBlock1_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprEnd as u8,
@@ -12477,7 +12501,7 @@ impl FunctionBodyDecoderTest_IfBlock1b_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprEnd as u8,
@@ -12607,11 +12631,11 @@ impl FunctionBodyDecoderTest_IfBlock2a_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprEnd as u8,
@@ -12741,11 +12765,11 @@ impl FunctionBodyDecoderTest_IfBlock2b_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0u8,
                     kExprEnd as u8,
@@ -12875,12 +12899,12 @@ impl FunctionBodyDecoderTest_IfElseSet_Test {
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprElse as u8,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprEnd as u8,
@@ -13119,7 +13143,7 @@ impl FunctionBodyDecoderTest_Loop1_Test {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 0,
                 kExprEnd as u8,
@@ -13248,11 +13272,11 @@ impl FunctionBodyDecoderTest_Loop2_Test {
                     kExprLoop as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprEnd as u8,
@@ -13612,7 +13636,7 @@ impl FunctionBodyDecoderTest_Loop2_continue_Test {
                     kExprLoop as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprBr as u8,
@@ -13738,7 +13762,7 @@ impl FunctionBodyDecoderTest_Loop2_break_Test {
                     kExprLoop as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprBr as u8,
@@ -13868,7 +13892,7 @@ impl FunctionBodyDecoderTest_InfiniteLoop1_Test {
                     0,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
@@ -13886,7 +13910,7 @@ impl FunctionBodyDecoderTest_InfiniteLoop1_Test {
                     0,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
@@ -13901,7 +13925,7 @@ impl FunctionBodyDecoderTest_InfiniteLoop1_Test {
                     kExprLoop as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBr as u8,
                     1,
                     kExprEnd as u8,
@@ -14017,7 +14041,7 @@ impl FunctionBodyDecoderTest_InfiniteLoop2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprBr as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprBr as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -14394,8 +14418,8 @@ impl FunctionBodyDecoderTest_LoopType_void_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF64Code, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 56) as u8, kExprEnd as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
     }
@@ -14504,17 +14528,17 @@ impl FunctionBodyDecoderTest_LoopType_fail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF64Code, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 56) as u8, kExprEnd as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF64Code, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 56) as u8, kExprEnd as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF64Code, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.1) >> 56) as u8, kExprEnd as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kI64Code, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kF32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
@@ -14983,7 +15007,7 @@ impl FunctionBodyDecoderTest_Unreachable1_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_i(),
             initializer_list::<u8> {
-                __begin_: &[kExprUnreachable as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8]
+                __begin_: &[kExprUnreachable as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)]
                     as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
@@ -15097,8 +15121,8 @@ impl FunctionBodyDecoderTest_Unreachable2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprUnreachable as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprBr as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprUnreachable as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprBr as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -15206,8 +15230,8 @@ impl FunctionBodyDecoderTest_UnreachableLoop1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprUnreachable as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprBr as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprUnreachable as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprBr as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
@@ -15343,7 +15367,7 @@ impl FunctionBodyDecoderTest_Unreachable_binop1_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprUnreachable as u8,
                     kExprI32And as u8,
                 ] as *const [u8; 4] as *const u8,
@@ -15359,7 +15383,7 @@ impl FunctionBodyDecoderTest_Unreachable_binop1_Test {
                 __begin_: &[
                     kExprUnreachable as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32And as u8,
                 ] as *const [u8; 4] as *const u8,
                 __size_: 4,
@@ -15607,9 +15631,9 @@ impl FunctionBodyDecoderTest_Unreachable_select1_Test {
                 __begin_: &[
                     kExprUnreachable as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelect as u8,
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
@@ -15623,10 +15647,10 @@ impl FunctionBodyDecoderTest_Unreachable_select1_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprUnreachable as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelect as u8,
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
@@ -15640,9 +15664,9 @@ impl FunctionBodyDecoderTest_Unreachable_select1_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprUnreachable as u8,
                     kExprSelect as u8,
                 ] as *const [u8; 6] as *const u8,
@@ -15770,7 +15794,7 @@ impl FunctionBodyDecoderTest_Unreachable_select2_Test {
                     (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8,
                     kExprUnreachable as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelect as u8,
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
@@ -15778,8 +15802,8 @@ impl FunctionBodyDecoderTest_Unreachable_select2_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprUnreachable as u8, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprSelect as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprUnreachable as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprSelect as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprUnreachable as u8, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelect as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprUnreachable as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprSelect as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -16015,7 +16039,7 @@ impl FunctionBodyDecoderTest_UnreachableRefTypes_Test {
                 __begin_: &[
                     kExprUnreachable as u8,
                     kExprI64Const as u8,
-                    ((42isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -16092,7 +16116,7 @@ impl FunctionBodyDecoderTest_UnreachableRefTypes_Test {
                 __begin_: &[
                     kExprUnreachable as u8,
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -16265,7 +16289,7 @@ impl FunctionBodyDecoderTest_UnreachableRefTypes_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprUnreachable as u8, kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprBrOnNull as u8, 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"br_on_null[0] expected object reference, found i32.const of type i32".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprUnreachable as u8, kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprBrOnNull as u8, 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"br_on_null[0] expected object reference, found i32.const of type i32".as_ptr());
         // This tests for a bug where {TypeCheckStackAgainstMerge} did not insert
         // unreachable values into the stack correctly.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
@@ -16303,7 +16327,7 @@ impl FunctionBodyDecoderTest_UnreachableRefTypes_Test {
                     kExprEnd as u8,
                     kExprDrop as u8,
                     kExprI32Const as u8,
-                    ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -16429,10 +16453,10 @@ impl FunctionBodyDecoderTest_If1_Test {
                     kExprIf as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (9i32 & ((1 << 7) - 1)) as u8,
+                    9 & (1u8 << 7).wrapping_sub(1),
                     kExprElse as u8,
                     kExprI32Const as u8,
-                    (8i32 & ((1 << 7) - 1)) as u8,
+                    8 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -16450,7 +16474,7 @@ impl FunctionBodyDecoderTest_If1_Test {
                     kExprIf as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (9i32 & ((1 << 7) - 1)) as u8,
+                    9 & (1u8 << 7).wrapping_sub(1),
                     kExprElse as u8,
                     kExprLocalGet as u8,
                     0,
@@ -16474,7 +16498,7 @@ impl FunctionBodyDecoderTest_If1_Test {
                     0,
                     kExprElse as u8,
                     kExprI32Const as u8,
-                    (8i32 & ((1 << 7) - 1)) as u8,
+                    8 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -16611,7 +16635,7 @@ impl FunctionBodyDecoderTest_If_off_end_Test {
                 kOmitEnd,
                 std::ptr::null::<i8>(),
             );
-            len = len.wrapping_add(1);
+            len += 1;
         }
     }
 }
@@ -16741,10 +16765,10 @@ impl FunctionBodyDecoderTest_If_type1_Test {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             FunctionBodyDecoderTest_If_type1_Test_TestBody_kCode_guard.end();
@@ -16869,14 +16893,14 @@ impl FunctionBodyDecoderTest_If_type2_Test {
         if FunctionBodyDecoderTest_If_type2_Test_TestBody_kCode_guard.begin() {
             *FunctionBodyDecoderTest_If_type2_Test_TestBody_kCode.start() = [
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kI32Code,
                 kExprLocalGet as u8,
                 0,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             FunctionBodyDecoderTest_If_type2_Test_TestBody_kCode_guard.end();
@@ -17004,10 +17028,10 @@ impl FunctionBodyDecoderTest_If_type3_Test {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             FunctionBodyDecoderTest_If_type3_Test_TestBody_kCode_guard.end();
@@ -17138,7 +17162,7 @@ impl FunctionBodyDecoderTest_If_type4_Test {
                 kExprNop as u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             FunctionBodyDecoderTest_If_type4_Test_TestBody_kCode_guard.end();
@@ -17263,11 +17287,11 @@ impl FunctionBodyDecoderTest_If_type5_Test {
         if FunctionBodyDecoderTest_If_type5_Test_TestBody_kCode_guard.begin() {
             *FunctionBodyDecoderTest_If_type5_Test_TestBody_kCode.start() = [
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprNop as u8,
                 kExprEnd as u8,
@@ -18268,7 +18292,7 @@ impl FunctionBodyDecoderTest_MacrosVoid_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((87348i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((87348i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((87348i32 >> 14) & ((1 << 7) - 1)) as u8,
                     kExprLocalSet as u8,
@@ -18285,9 +18309,9 @@ impl FunctionBodyDecoderTest_MacrosVoid_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (24i32 & ((1 << 7) - 1)) as u8,
+                    24 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (40i32 & ((1 << 7) - 1)) as u8,
+                    40 & (1u8 << 7).wrapping_sub(1),
                     LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
                     0,
                     0,
@@ -18924,9 +18948,9 @@ impl FunctionBodyDecoderTest_MultipleReturn_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprReturn as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -18934,7 +18958,7 @@ impl FunctionBodyDecoderTest_MultipleReturn_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_ii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturn as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_ii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturn as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
         let sig_iii_v = Signature::<ValueType>::new(
             3,
             0,
@@ -18946,11 +18970,11 @@ impl FunctionBodyDecoderTest_MultipleReturn_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (44i32 & ((1 << 7) - 1)) as u8,
+                    44 & (1u8 << 7).wrapping_sub(1),
                     kExprReturn as u8,
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
@@ -18958,7 +18982,7 @@ impl FunctionBodyDecoderTest_MultipleReturn_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_iii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprReturn as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_iii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprReturn as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -19086,16 +19110,16 @@ impl FunctionBodyDecoderTest_MultipleReturn_fallthru_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 4] as *const u8,
                 __size_: 4,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_ii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_ii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
         let sig_iii_v = Signature::<ValueType>::new(
             3,
             0,
@@ -19107,18 +19131,18 @@ impl FunctionBodyDecoderTest_MultipleReturn_fallthru_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (44i32 & ((1 << 7) - 1)) as u8,
+                    44 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_iii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_iii_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -19243,7 +19267,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (12i32 & ((1 << 7) - 1)) as u8,
+                    12 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19259,7 +19283,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (13i32 & ((1 << 7) - 1)) as u8,
+                    13 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Sub as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19275,7 +19299,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (14i32 & ((1 << 7) - 1)) as u8,
+                    14 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Mul as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19291,7 +19315,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (15i32 & ((1 << 7) - 1)) as u8,
+                    15 & (1u8 << 7).wrapping_sub(1),
                     kExprI32DivS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19307,7 +19331,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (16i32 & ((1 << 7) - 1)) as u8,
+                    16 & (1u8 << 7).wrapping_sub(1),
                     kExprI32DivU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19323,7 +19347,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (17i32 & ((1 << 7) - 1)) as u8,
+                    17 & (1u8 << 7).wrapping_sub(1),
                     kExprI32RemS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19339,7 +19363,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (18i32 & ((1 << 7) - 1)) as u8,
+                    18 & (1u8 << 7).wrapping_sub(1),
                     kExprI32RemU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19355,7 +19379,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (19i32 & ((1 << 7) - 1)) as u8,
+                    19 & (1u8 << 7).wrapping_sub(1),
                     kExprI32And as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19371,7 +19395,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (20i32 & ((1 << 7) - 1)) as u8,
+                    20 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Ior as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19387,7 +19411,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (21i32 & ((1 << 7) - 1)) as u8,
+                    21 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Xor as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19403,7 +19427,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (22i32 & ((1 << 7) - 1)) as u8,
+                    22 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Shl as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19419,7 +19443,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (23i32 & ((1 << 7) - 1)) as u8,
+                    23 & (1u8 << 7).wrapping_sub(1),
                     kExprI32ShrU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19435,7 +19459,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (24i32 & ((1 << 7) - 1)) as u8,
+                    24 & (1u8 << 7).wrapping_sub(1),
                     kExprI32ShrS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19451,7 +19475,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (24i32 & ((1 << 7) - 1)) as u8,
+                    24 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Ror as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19467,7 +19491,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (24i32 & ((1 << 7) - 1)) as u8,
+                    24 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Rol as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19483,7 +19507,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (25i32 & ((1 << 7) - 1)) as u8,
+                    25 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Eq as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19499,7 +19523,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (25i32 & ((1 << 7) - 1)) as u8,
+                    25 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Ne as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19515,7 +19539,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (26i32 & ((1 << 7) - 1)) as u8,
+                    26 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LtS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19531,7 +19555,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (27i32 & ((1 << 7) - 1)) as u8,
+                    27 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LeS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19547,7 +19571,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (28i32 & ((1 << 7) - 1)) as u8,
+                    28 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LtU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19563,7 +19587,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (29i32 & ((1 << 7) - 1)) as u8,
+                    29 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LeU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19579,7 +19603,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (26i32 & ((1 << 7) - 1)) as u8,
+                    26 & (1u8 << 7).wrapping_sub(1),
                     kExprI32GtS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19595,7 +19619,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (27i32 & ((1 << 7) - 1)) as u8,
+                    27 & (1u8 << 7).wrapping_sub(1),
                     kExprI32GeS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19611,7 +19635,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (28i32 & ((1 << 7) - 1)) as u8,
+                    28 & (1u8 << 7).wrapping_sub(1),
                     kExprI32GtU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19627,7 +19651,7 @@ impl FunctionBodyDecoderTest_MacrosInt32_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (29i32 & ((1 << 7) - 1)) as u8,
+                    29 & (1u8 << 7).wrapping_sub(1),
                     kExprI32GeU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19750,7 +19774,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (12isize & ((1 << 7) - 1)) as u8,
+                    12 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Add as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19766,7 +19790,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (13isize & ((1 << 7) - 1)) as u8,
+                    13 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Sub as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19782,7 +19806,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (14isize & ((1 << 7) - 1)) as u8,
+                    14 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Mul as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19798,7 +19822,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (15isize & ((1 << 7) - 1)) as u8,
+                    15 & (1u8 << 7).wrapping_sub(1),
                     kExprI64DivS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19814,7 +19838,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (16isize & ((1 << 7) - 1)) as u8,
+                    16 & (1u8 << 7).wrapping_sub(1),
                     kExprI64DivU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19830,7 +19854,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (17isize & ((1 << 7) - 1)) as u8,
+                    17 & (1u8 << 7).wrapping_sub(1),
                     kExprI64RemS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19846,7 +19870,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (18isize & ((1 << 7) - 1)) as u8,
+                    18 & (1u8 << 7).wrapping_sub(1),
                     kExprI64RemU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19862,7 +19886,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (19isize & ((1 << 7) - 1)) as u8,
+                    19 & (1u8 << 7).wrapping_sub(1),
                     kExprI64And as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19878,7 +19902,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (20isize & ((1 << 7) - 1)) as u8,
+                    20 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Ior as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19894,7 +19918,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (21isize & ((1 << 7) - 1)) as u8,
+                    21 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Xor as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19910,7 +19934,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (22isize & ((1 << 7) - 1)) as u8,
+                    22 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Shl as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19926,7 +19950,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (23isize & ((1 << 7) - 1)) as u8,
+                    23 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19942,7 +19966,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (24isize & ((1 << 7) - 1)) as u8,
+                    24 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19958,7 +19982,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (24isize & ((1 << 7) - 1)) as u8,
+                    24 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Ror as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19974,7 +19998,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (24isize & ((1 << 7) - 1)) as u8,
+                    24 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Rol as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -19990,7 +20014,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (26isize & ((1 << 7) - 1)) as u8,
+                    26 & (1u8 << 7).wrapping_sub(1),
                     kExprI64LtS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20006,7 +20030,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (27isize & ((1 << 7) - 1)) as u8,
+                    27 & (1u8 << 7).wrapping_sub(1),
                     kExprI64LeS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20022,7 +20046,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (28isize & ((1 << 7) - 1)) as u8,
+                    28 & (1u8 << 7).wrapping_sub(1),
                     kExprI64LtU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20038,7 +20062,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (29isize & ((1 << 7) - 1)) as u8,
+                    29 & (1u8 << 7).wrapping_sub(1),
                     kExprI64LeU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20054,7 +20078,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (26isize & ((1 << 7) - 1)) as u8,
+                    26 & (1u8 << 7).wrapping_sub(1),
                     kExprI64GtS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20070,7 +20094,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (27isize & ((1 << 7) - 1)) as u8,
+                    27 & (1u8 << 7).wrapping_sub(1),
                     kExprI64GeS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20086,7 +20110,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (28isize & ((1 << 7) - 1)) as u8,
+                    28 & (1u8 << 7).wrapping_sub(1),
                     kExprI64GtU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20102,7 +20126,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (29isize & ((1 << 7) - 1)) as u8,
+                    29 & (1u8 << 7).wrapping_sub(1),
                     kExprI64GeU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20118,7 +20142,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (25isize & ((1 << 7) - 1)) as u8,
+                    25 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Eq as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -20134,7 +20158,7 @@ impl FunctionBodyDecoderTest_MacrosInt64_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (25isize & ((1 << 7) - 1)) as u8,
+                    25 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Ne as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -22196,7 +22220,7 @@ impl FunctionBodyDecoderTest_LoadMemOffset_Test {
                 let mut code: [u8; 5] = [kExprI32Const as u8, 0, kExprI32LoadMem as u8, 0, offset as u8];
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectValidates_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_afc0f::<5>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
             }
-            offset = offset.wrapping_add(7);
+            offset += 7;
         }
     }
 }
@@ -22384,7 +22408,7 @@ impl FunctionBodyDecoderTest_LoadMemAlignment_Test {
                 {
                     let mut code: [u8; 6] = [
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         (*(&raw mut values as *mut FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct)
                             .add(i))
                         .instruction as u8,
@@ -22394,9 +22418,9 @@ impl FunctionBodyDecoderTest_LoadMemAlignment_Test {
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<6>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, alignment as u32 <= (*(&raw mut values as *mut FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct).add(i)).maximum_aligment, TestSignatures::v_i(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                alignment = alignment.wrapping_add(1);
+                alignment += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -22517,16 +22541,16 @@ impl FunctionBodyDecoderTest_StoreMemOffset_Test {
             {
                 let mut code: [u8; 7] = [
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
                     0,
                     offset,
                 ];
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectValidates_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_afc0f::<7>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
             }
-            offset = offset.wrapping_add(7);
+            offset += 7;
         }
     }
 }
@@ -22636,7 +22660,7 @@ impl FunctionBodyDecoderTest_StoreMemOffset_void_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -22751,10 +22775,10 @@ impl FunctionBodyDecoderTest_LoadMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LoadMem as u8,
                     0,
-                    (0x45i32 & ((1 << 7) - 1)) as u8,
+                    0x45 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
@@ -22767,10 +22791,10 @@ impl FunctionBodyDecoderTest_LoadMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LoadMem as u8,
                     0,
-                    ((0x3999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (153 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((0x3999i32 >> 7) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
@@ -22784,10 +22808,10 @@ impl FunctionBodyDecoderTest_LoadMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LoadMem as u8,
                     0,
-                    ((0x344445i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (69 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0x344445i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0x344445i32 >> 14) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 7] as *const u8,
@@ -22802,10 +22826,10 @@ impl FunctionBodyDecoderTest_LoadMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LoadMem as u8,
                     0,
-                    ((0x36666667i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (103 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0x36666667i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0x36666667i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0x36666667i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -22929,12 +22953,12 @@ impl FunctionBodyDecoderTest_StoreMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32StoreMem as u8,
                     0,
-                    (0x33i32 & ((1 << 7) - 1)) as u8,
+                    0x33 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
@@ -22947,12 +22971,12 @@ impl FunctionBodyDecoderTest_StoreMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32StoreMem as u8,
                     0,
-                    ((0x1111i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (17 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((0x1111i32 >> 7) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 8] as *const u8,
                 __size_: 8,
@@ -22966,12 +22990,12 @@ impl FunctionBodyDecoderTest_StoreMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32StoreMem as u8,
                     0,
-                    ((0x222222i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (34 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0x222222i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0x222222i32 >> 14) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 9] as *const u8,
@@ -22986,12 +23010,12 @@ impl FunctionBodyDecoderTest_StoreMemOffset_varint_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32StoreMem as u8,
                     0,
-                    ((0x44444444i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (68 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0x44444444i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0x44444444i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0x44444444i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -23118,7 +23142,7 @@ impl FunctionBodyDecoderTest_AllLoadMemCombinations_Test {
                     let mem_type = *(machineTypes.p() as *const MachineType).add(j);
                     let mut code: [u8; 5] = [
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         LoadStoreOpcodeOf(mem_type, false) as u8,
                         0,
                         0,
@@ -23126,9 +23150,9 @@ impl FunctionBodyDecoderTest_AllLoadMemCombinations_Test {
                     let sig = Signature::<ValueType>::new(1, 0, &raw const local_type);
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<5>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, local_type.op_eq(ValueType::For(mem_type)), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -23247,7 +23271,7 @@ impl FunctionBodyDecoderTest_AllStoreMemCombinations_Test {
                     let mem_type = *(machineTypes.p() as *const MachineType).add(j);
                     let mut code: [u8; 7] = [
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprLocalGet as u8,
                         0,
                         LoadStoreOpcodeOf(mem_type, true) as u8,
@@ -23257,9 +23281,9 @@ impl FunctionBodyDecoderTest_AllStoreMemCombinations_Test {
                     let sig = Signature::<ValueType>::new(0, 1, &raw const local_type);
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<7>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, local_type.op_eq(ValueType::For(mem_type)), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -23386,7 +23410,7 @@ impl FunctionBodyDecoderTest_SimpleCalls_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             sig,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (27i32 & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, 1]
+                __begin_: &[kExprI32Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, 1]
                     as *const [u8; 4] as *const u8,
                 __size_: 4,
             },
@@ -23399,9 +23423,9 @@ impl FunctionBodyDecoderTest_SimpleCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (37i32 & ((1 << 7) - 1)) as u8,
+                    37 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((77i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprCallFunction as u8,
                     2,
@@ -23525,7 +23549,7 @@ impl FunctionBodyDecoderTest_CallsWithTooFewArguments_Test {
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::i_ii(), true);
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::f_ff(), true);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprCallFunction as u8, 0] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprCallFunction as u8, 2] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
@@ -23638,7 +23662,7 @@ impl FunctionBodyDecoderTest_CallsWithMismatchedSigs2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let sig = TestSignatures::i_i() as *const Signature<ValueType>;
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::i_i(), true);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (17isize & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(17.1f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.1f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.1f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.1f64 as f32)) >> 24) as u8, kExprCallFunction as u8, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&17.1) >> 56) as u8, kExprCallFunction as u8, 0] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
     }
@@ -23752,12 +23776,12 @@ impl FunctionBodyDecoderTest_CallsWithMismatchedSigs3_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let sig = TestSignatures::i_i() as *const Signature<ValueType>;
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::i_f(), true);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (27isize & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprCallFunction as u8, 0] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::i_d(), true);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (16i32 & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (16isize & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(17.6f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 24) as u8, kExprCallFunction as u8, 1] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
@@ -23882,7 +23906,7 @@ impl FunctionBodyDecoderTest_SimpleReturnCalls_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             sig,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (27i32 & ((1 << 7) - 1)) as u8, kExprReturnCall as u8, 1]
+                __begin_: &[kExprI32Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprReturnCall as u8, 1]
                     as *const [u8; 4] as *const u8,
                 __size_: 4,
             },
@@ -23895,9 +23919,9 @@ impl FunctionBodyDecoderTest_SimpleReturnCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (37i32 & ((1 << 7) - 1)) as u8,
+                    37 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((77i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprReturnCall as u8,
                     2,
@@ -24020,7 +24044,7 @@ impl FunctionBodyDecoderTest_ReturnCallsWithTooFewArguments_Test {
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::i_ii(), true);
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::f_ff(), true);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprReturnCall as u8, 0] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCall as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCall as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprReturnCall as u8, 2] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
@@ -24262,12 +24286,12 @@ impl FunctionBodyDecoderTest_ReturnCallsWithMismatchedSigs_Test {
         let sig = TestSignatures::i_i() as *const Signature<ValueType>;
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::i_f(), true);
         TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::f_f(), true);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprReturnCall as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (27isize & ((1 << 7) - 1)) as u8, kExprReturnCall as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprReturnCall as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprReturnCall as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprReturnCall as u8, 0] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprReturnCall as u8, 1] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(37.2f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(37.2f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(37.2f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(37.2f64 as f32)) >> 24) as u8, kExprReturnCall as u8, 1] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprReturnCall as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprReturnCall as u8, 1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -24397,7 +24421,7 @@ impl FunctionBodyDecoderTest_SimpleIndirectReturnCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprReturnCallIndirect as u8,
                     ToByte_ModuleTypeIndex(sig0),
                     0,
@@ -24413,9 +24437,9 @@ impl FunctionBodyDecoderTest_SimpleIndirectReturnCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (22i32 & ((1 << 7) - 1)) as u8,
+                    22 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprReturnCallIndirect as u8,
                     ToByte_ModuleTypeIndex(sig1),
                     0,
@@ -24431,12 +24455,12 @@ impl FunctionBodyDecoderTest_SimpleIndirectReturnCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (32i32 & ((1 << 7) - 1)) as u8,
+                    32 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    ((72i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (72 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((72i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprReturnCallIndirect as u8,
                     ToByte_ModuleTypeIndex(sig2),
                     0,
@@ -24564,7 +24588,7 @@ impl FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test {
             20,
             address_type::kI32,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte(0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte(0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_v(), kNoSuperType);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -24572,7 +24596,7 @@ impl FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprReturnCallIndirect as u8,
                     ToByte(0),
                     0,
@@ -24582,7 +24606,7 @@ impl FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte(1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte(1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
         TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_i(), kNoSuperType);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -24590,9 +24614,9 @@ impl FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (27i32 & ((1 << 7) - 1)) as u8,
+                    27 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprReturnCallIndirect as u8,
                     ToByte(1),
                     0,
@@ -24602,7 +24626,7 @@ impl FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (27i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte(2), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte(2), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -24718,16 +24742,16 @@ impl FunctionBodyDecoderTest_IndirectReturnCallsWithMismatchedSigs3_Test {
         let sig = TestSignatures::i_i() as *const Signature<ValueType>;
         TestModuleBuilder::AddTable(&raw mut (*this).base.builder, kWasmVoid.base.to_ValueType(), address_type::kI32);
         let sig0 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_f(), kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (27isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (27isize & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
         let sig1 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_d(), kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (16i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (16isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(17.6f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 24) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(17.6f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 24) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -24844,9 +24868,9 @@ impl FunctionBodyDecoderTest_IndirectReturnCallsWithoutTableCrash_Test {
         let sig0 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_v(), kNoSuperType);
         let sig1 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_i(), kNoSuperType);
         let sig2 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_ii(), kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (32i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, ((72i32 & ((1 << 7) - 1)) | 0x80) as u8, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 32 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, (72 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -25263,13 +25287,13 @@ impl FunctionBodyDecoderTest_MultiReturnType_Test {
                                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_ab_v, initializer_list::<u8> { __begin_: &[kExprCallFunction as u8, 0] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
                             }
                         }
-                        d = d.wrapping_add(1);
+                        d += 1;
                     }
-                    c = c.wrapping_add(1);
+                    c += 1;
                 }
-                b = b.wrapping_add(1);
+                b += 1;
             }
-            a = a.wrapping_add(1);
+            a += 1;
         }
     }
 }
@@ -25396,7 +25420,7 @@ impl FunctionBodyDecoderTest_SimpleIndirectCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte_ModuleTypeIndex(sig0),
                     0,
@@ -25412,9 +25436,9 @@ impl FunctionBodyDecoderTest_SimpleIndirectCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (22i32 & ((1 << 7) - 1)) as u8,
+                    22 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte_ModuleTypeIndex(sig1),
                     0,
@@ -25430,12 +25454,12 @@ impl FunctionBodyDecoderTest_SimpleIndirectCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (32i32 & ((1 << 7) - 1)) as u8,
+                    32 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    ((72i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (72 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((72i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte_ModuleTypeIndex(sig2),
                     0,
@@ -25562,20 +25586,20 @@ impl FunctionBodyDecoderTest_IndirectCallsOutOfBounds_Test {
             20,
             address_type::kI32,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte(0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte(0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_v(), kNoSuperType);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             sig,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte(0), 0]
+                __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte(0), 0]
                     as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte(1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte(1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
         TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_i(), kNoSuperType);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -25583,9 +25607,9 @@ impl FunctionBodyDecoderTest_IndirectCallsOutOfBounds_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (27i32 & ((1 << 7) - 1)) as u8,
+                    27 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte(1),
                     0,
@@ -25595,7 +25619,7 @@ impl FunctionBodyDecoderTest_IndirectCallsOutOfBounds_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (27i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte(2), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte(2), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -25709,16 +25733,16 @@ impl FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs1_Test {
         let sig = TestSignatures::i_i() as *const Signature<ValueType>;
         TestModuleBuilder::AddTable(&raw mut (*this).base.builder, kWasmVoid.base.to_ValueType(), address_type::kI32);
         let sig0 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_f(), kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (27isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (27isize & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
         let sig1 = TestModuleBuilder::AddFunction(&raw mut (*this).base.builder, TestSignatures::i_d(), true);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (16i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte(sig1 as i32), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (16isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte(sig1 as i32), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(17.6f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 24) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte(sig1 as i32), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte(sig1 as i32), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte(sig1 as i32), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(17.6f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 24) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte(sig1 as i32), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -25844,9 +25868,9 @@ impl FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs2_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (42i32 & ((1 << 7) - 1)) as u8,
+                    42 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte_ModuleTypeIndex(table_type_index),
                     table_index,
@@ -25865,11 +25889,11 @@ impl FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs2_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (41i32 & ((1 << 7) - 1)) as u8,
+                    41 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (42i32 & ((1 << 7) - 1)) as u8,
+                    42 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte_ModuleTypeIndex(wrong_type_index),
                     table_index,
@@ -25884,7 +25908,7 @@ impl FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs2_Test {
             kWasmExternRef.base.to_ValueType(),
             address_type::kI32,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(table_type_index), non_function_table_index] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"call_indirect: immediate table #1 is not of a function type".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 42 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(table_type_index), non_function_table_index] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"call_indirect: immediate table #1 is not of a function type".as_ptr());
     }
 }
 
@@ -26101,7 +26125,7 @@ impl FunctionBodyDecoderTest_TablesWithFunctionSubtyping_Test {
                     kExprStructNewDefault as u8,
                     ToByte_ModuleTypeIndex(super_struct_index),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte_ModuleTypeIndex(function_type),
                     table,
@@ -26259,9 +26283,9 @@ impl FunctionBodyDecoderTest_IndirectCallsWithoutTableCrash_Test {
         let sig0 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_v(), kNoSuperType);
         let sig1 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_i(), kNoSuperType);
         let sig2 = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_ii(), kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (32i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, ((72i32 & ((1 << 7) - 1)) | 0x80) as u8, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 32 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, (72 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -26752,7 +26776,7 @@ impl FunctionBodyDecoderTest_SimpleImportCalls_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             sig,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, f1]
+                __begin_: &[kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, f1]
                     as *const [u8; 4] as *const u8,
                 __size_: 4,
             },
@@ -26765,9 +26789,9 @@ impl FunctionBodyDecoderTest_SimpleImportCalls_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (32i32 & ((1 << 7) - 1)) as u8,
+                    32 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    ((72i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (72 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((72i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprCallFunction as u8,
                     f2,
@@ -26888,13 +26912,13 @@ impl FunctionBodyDecoderTest_ImportCallsWithMismatchedSigs3_Test {
         let sig = TestSignatures::i_i() as *const Signature<ValueType>;
         let f0 = TestModuleBuilder::AddImport(&raw mut (*this).base.builder, TestSignatures::i_f());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprCallFunction as u8, f0] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, f0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (27isize & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, f0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, f0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, f0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&37.2) >> 56) as u8, kExprCallFunction as u8, f0] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
         let f1 = TestModuleBuilder::AddImport(&raw mut (*this).base.builder, TestSignatures::i_d());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprCallFunction as u8, f1] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (16i32 & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, f1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (16isize & ((1 << 7) - 1)) as u8, kExprCallFunction as u8, f1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, f1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 16 & (1u8 << 7).wrapping_sub(1), kExprCallFunction as u8, f1] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(17.6f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(17.6f64 as f32)) >> 24) as u8, kExprCallFunction as u8, f1] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
@@ -27025,7 +27049,7 @@ impl FunctionBodyDecoderTest_Int32Globals_Test {
                     kExprGlobalSet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
@@ -27146,14 +27170,14 @@ impl FunctionBodyDecoderTest_ImmutableGlobal_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             sig,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprGlobalSet as u8, g0 as u8]
+                __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprGlobalSet as u8, g0 as u8]
                     as *const [u8; 4] as *const u8,
                 __size_: 4,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprGlobalSet as u8, g1 as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprGlobalSet as u8, g1 as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -27270,10 +27294,10 @@ impl FunctionBodyDecoderTest_Int32Globals_fail_Test {
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprGlobalGet as u8, 1] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprGlobalGet as u8, 2] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprGlobalGet as u8, 3] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 1, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 2, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 3, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 1, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 2, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 3, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -28387,9 +28411,9 @@ impl FunctionBodyDecoderTest_AllGetGlobalCombinations_Test {
                     TestModuleBuilder::AddGlobal(builder, global_type, true);
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__52785(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(global_type, local_type, (*this).base.module), &raw const sig, initializer_list::<u8> { __begin_: &[kExprGlobalGet as u8, 0] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -28515,9 +28539,9 @@ impl FunctionBodyDecoderTest_AllSetGlobalCombinations_Test {
                     TestModuleBuilder::AddGlobal(builder, global_type, true);
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__52785(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(local_type, global_type, (*this).base.module), &raw const sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprGlobalSet as u8, 0] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -28686,7 +28710,7 @@ impl FunctionBodyDecoderTest_TableSet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((6i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -28707,7 +28731,7 @@ impl FunctionBodyDecoderTest_TableSet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -28728,7 +28752,7 @@ impl FunctionBodyDecoderTest_TableSet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -28749,7 +28773,7 @@ impl FunctionBodyDecoderTest_TableSet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((8i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -28770,7 +28794,7 @@ impl FunctionBodyDecoderTest_TableSet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((8i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -28791,7 +28815,7 @@ impl FunctionBodyDecoderTest_TableSet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((8i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -28807,17 +28831,17 @@ impl FunctionBodyDecoderTest_TableSet_Test {
             std::ptr::null::<i8>(),
         );
         // Only values of the correct type can be set to a table.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((4i32 & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((4i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_ref1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((9i32 & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, tab_func1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, tab_func2] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((2i32 & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((2i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_ref2] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((9i32 & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_int, kExprTableSet as u8, tab_ref1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_int, kExprTableSet as u8, tab_func1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_typed_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (4 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((4i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_ref1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (9 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, tab_func1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, tab_func2] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (2 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((2i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_ref2] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (9 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_int, kExprTableSet as u8, tab_ref1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_int, kExprTableSet as u8, tab_func1] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_typed_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Out-of-bounds table index should fail.
         let oob_tab: u8 = 37;
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((9i32 & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, oob_tab] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, oob_tab] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (9 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, oob_tab] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, oob_tab] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -28984,7 +29008,7 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((6i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29005,7 +29029,7 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((8i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29026,7 +29050,7 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29047,7 +29071,7 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29068,13 +29092,13 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((6i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprTableGet as u8,
-                    (tab_ref1 & ((1i32 << 7) - 1) as u8) | 0x80,
+                    (tab_ref1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((tab_ref1 as i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprLocalSet as u8,
                     local_ref,
@@ -29090,7 +29114,7 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29111,7 +29135,7 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29127,17 +29151,17 @@ impl FunctionBodyDecoderTest_TableGet_Test {
             std::ptr::null::<i8>(),
         );
         // We cannot store references as any other type.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((4i32 & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((4i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref1, kExprLocalSet as u8, local_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((9i32 & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_ref] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func2, kExprLocalSet as u8, local_ref] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((2i32 & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((2i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref2, kExprLocalSet as u8, local_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((9i32 & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref1, kExprLocalSet as u8, local_int] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_int] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_typed_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (4 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((4i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref1, kExprLocalSet as u8, local_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (9 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_ref] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func2, kExprLocalSet as u8, local_ref] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (2 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((2i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref2, kExprLocalSet as u8, local_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (9 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref1, kExprLocalSet as u8, local_int] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_int] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_typed_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Out-of-bounds table index should fail.
         let oob_tab: u8 = 37;
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((9i32 & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, oob_tab, kExprLocalSet as u8, local_ref] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, oob_tab, kExprLocalSet as u8, local_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (9 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((9i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, oob_tab, kExprLocalSet as u8, local_ref] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, oob_tab, kExprLocalSet as u8, local_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -29504,11 +29528,11 @@ impl FunctionBodyDecoderTest_BreakEnd_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBr as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 10] as *const u8,
@@ -29525,9 +29549,9 @@ impl FunctionBodyDecoderTest_BreakEnd_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBr as u8,
                     0,
                     kExprI32Add as u8,
@@ -29654,13 +29678,13 @@ impl FunctionBodyDecoderTest_BreakIfBinop_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 12] as *const u8,
@@ -29677,11 +29701,11 @@ impl FunctionBodyDecoderTest_BreakIfBinop_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprI32Add as u8,
@@ -29705,7 +29729,7 @@ impl FunctionBodyDecoderTest_BreakIfBinop_Test {
                     (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 16) as u8,
                     (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 24) as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprF32Abs as u8,
@@ -29824,8 +29848,8 @@ impl FunctionBodyDecoderTest_BreakIfBinop_fail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprBrIf as u8, 0, kExprF32Abs as u8, kExprEnd as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&0.0) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 24) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprBrIf as u8, 0, kExprF32Abs as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprBrIf as u8, 0, kExprF32Abs as u8, kExprEnd as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&0.0) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&0.0) >> 24) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprBrIf as u8, 0, kExprF32Abs as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -30051,17 +30075,17 @@ impl FunctionBodyDecoderTest_BreakNesting1_Test {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
-                i.wrapping_add(1) as u8,
+                (i + 1) as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 0,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<21>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, i < 3, TestSignatures::i_i(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
@@ -30179,7 +30203,7 @@ impl FunctionBodyDecoderTest_BreakNesting2_Test {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kVoidCode,
                 kExprBr as u8,
@@ -30307,11 +30331,11 @@ impl FunctionBodyDecoderTest_BreakNesting3_Test {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kVoidCode,
                 kExprBr as u8,
-                i.wrapping_add(1) as u8,
+                (i + 1) as u8,
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprEnd as u8,
@@ -30426,14 +30450,14 @@ impl FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, (7i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprBrIf as u8, 0, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(7.7f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprI32Const as u8, 7 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprBrIf as u8, 0, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(7.7f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 24) as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[
             kExprBlock as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (7i32 & ((1 << 7) - 1)) as u8,
+            7 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprF32Const as u8,
@@ -30442,7 +30466,7 @@ impl FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test {
             (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 16) as u8,
             (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 24) as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprEnd as u8,
@@ -30451,15 +30475,15 @@ impl FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test {
             kExprBlock as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (8i32 & ((1 << 7) - 1)) as u8,
+            8 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprF32Const as u8,
@@ -30468,7 +30492,7 @@ impl FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test {
             (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 16) as u8,
             (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 24) as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprEnd as u8,
@@ -30477,9 +30501,9 @@ impl FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test {
             kExprBlock as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (9i32 & ((1 << 7) - 1)) as u8,
+            9 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprF32Const as u8,
@@ -30488,13 +30512,13 @@ impl FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test {
             (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 16) as u8,
             (base_bit_cast_T_144_2b5b3::<f32, u32>(&(7.7f64 as f32)) >> 24) as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprI32Const as u8,
-            (11i32 & ((1 << 7) - 1)) as u8,
+            11 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBrIf as u8,
             0u8,
             kExprEnd as u8,
@@ -30639,7 +30663,7 @@ impl FunctionBodyDecoderTest_BreakNesting_6_levels_Test {
                     }
                     if (m & 1) != 0 {
                         *(&raw mut code as *mut u8).add(pos) = kExprLoop as u8;
-                        *(&raw mut code as *mut u8).add(pos.wrapping_add(1)) = kVoidCode;
+                        *(&raw mut code as *mut u8).add(pos + 1) = kVoidCode;
                     }
                     m >>= 1;
                 }
@@ -30771,7 +30795,7 @@ impl FunctionBodyDecoderTest_Break_TypeCheck_Test {
                         &mut Signature::<ValueType>::GetReturn(sig, 0) as *mut ValueType as *const ValueTypeBase
                     ),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprLocalGet as u8,
@@ -30791,11 +30815,11 @@ impl FunctionBodyDecoderTest_Break_TypeCheck_Test {
             kExprBlock as u8,
             kI32Code,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprBr as u8,
             0u8,
             kExprEnd as u8,
@@ -30815,7 +30839,7 @@ impl FunctionBodyDecoderTest_Break_TypeCheck_Test {
                     kExprBlock as u8,
                     kF64Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprLocalGet as u8,
@@ -30963,7 +30987,7 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll1_Test {
                             as *mut ValueType
                             as *const ValueTypeBase),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprIf as u8,
                         kVoidCode,
                         kExprLocalGet as u8,
@@ -30977,9 +31001,9 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll1_Test {
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<14>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(*(kValueTypes.p() as *const ValueType).add(j), *(kValueTypes.p() as *const ValueType).add(i), (*this).base.module), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -31101,7 +31125,7 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll2_Test {
                     let sig = Signature::<ValueType>::new(1, 2, &raw mut storage as *const ValueType);
                     let mut code: [u8; 14] = [
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprIf as u8,
                         ValueTypeBase::value_type_code(&mut Signature::<ValueType>::GetReturn(&raw const sig, 0)
                             as *mut ValueType
@@ -31109,7 +31133,7 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll2_Test {
                         kExprLocalGet as u8,
                         0,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprBrIf as u8,
                         0,
                         kExprElse as u8,
@@ -31119,9 +31143,9 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll2_Test {
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<14>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(*(kValueTypes.p() as *const ValueType).add(j), *(kValueTypes.p() as *const ValueType).add(i), (*this).base.module), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -31243,7 +31267,7 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll3_Test {
                     let sig = Signature::<ValueType>::new(1, 2, &raw mut storage as *const ValueType);
                     let mut code: [u8; 14] = [
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprIf as u8,
                         ValueTypeBase::value_type_code(&mut Signature::<ValueType>::GetReturn(&raw const sig, 0)
                             as *mut ValueType
@@ -31254,16 +31278,16 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll3_Test {
                         kExprLocalGet as u8,
                         0,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprBrIf as u8,
                         0,
                         kExprEnd as u8,
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<14>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(*(kValueTypes.p() as *const ValueType).add(j), *(kValueTypes.p() as *const ValueType).add(i), (*this).base.module), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -31382,7 +31406,7 @@ impl FunctionBodyDecoderTest_Break_Unify_Test {
                         kExprBlock as u8,
                         ValueTypeBase::value_type_code(&raw const type_.base),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprIf as u8,
                         kVoidCode,
                         kExprLocalGet as u8,
@@ -31396,7 +31420,7 @@ impl FunctionBodyDecoderTest_Break_Unify_Test {
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<14>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, kWasmI32.op_eq(type_), &raw const sig, &raw mut code1, kAppendEnd, std::ptr::null::<i8>());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -31531,9 +31555,9 @@ impl FunctionBodyDecoderTest_BreakIf_cond_type_Test {
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<9>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, kWasmI32.op_eq(types[2]), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -31669,9 +31693,9 @@ impl FunctionBodyDecoderTest_BreakIf_val_type_Test {
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<12>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(*(kValueTypes.p() as *const ValueType).add(j), *(kValueTypes.p() as *const ValueType).add(i), (*this).base.module), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -31792,7 +31816,7 @@ impl FunctionBodyDecoderTest_BreakIf_Unify_Test {
                         kExprLocalGet as u8,
                         which as u8,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprBrIf as u8,
                         0,
                         kExprDrop as u8,
@@ -31802,7 +31826,7 @@ impl FunctionBodyDecoderTest_BreakIf_Unify_Test {
                     ];
                     FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_Validate_bool_FunctionSig_ptr_u8_array_ref_AppendEnd_i8__20d4d::<12>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, kWasmI32.op_eq(type_), &raw const sig, &raw mut code, kAppendEnd, std::ptr::null::<i8>());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -31911,7 +31935,7 @@ impl FunctionBodyDecoderTest_BrTable0_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBrTable as u8, 0, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBrTable as u8, 0, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -32252,11 +32276,11 @@ impl FunctionBodyDecoderTest_BrTable1a_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    ((67i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (67 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((67i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprBrTable as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
@@ -32376,10 +32400,10 @@ impl FunctionBodyDecoderTest_BrTable1b_Test {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprBrTable as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             FunctionBodyDecoderTest_BrTable1b_Test_TestBody_code_guard.end();
@@ -32507,12 +32531,12 @@ impl FunctionBodyDecoderTest_BrTable2a_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    ((67i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (67 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((67i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprBrTable as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                    0 & (1u8 << 7).wrapping_sub(1),
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -32637,12 +32661,12 @@ impl FunctionBodyDecoderTest_BrTable2b_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    ((67i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (67 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((67i32 >> 7) & ((1 << 7) - 1)) as u8,
                     kExprBrTable as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                    0 & (1u8 << 7).wrapping_sub(1),
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 13] as *const u8,
@@ -32804,19 +32828,19 @@ impl FunctionBodyDecoderTest_BrTableSubtyping_Test {
                     if ValueType::Ref(supertype2).base.kind() == kRef { kRefCode } else { kRefNullCode },
                     (HeapType::code(&ValueType::Ref(supertype2).heap_type()) & 0x7f) as u8,
                     kExprI32Const as u8,
-                    ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((20i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((20i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((20i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((20i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((20i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((30i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((30i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((30i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((30i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -32825,15 +32849,15 @@ impl FunctionBodyDecoderTest_BrTableSubtyping_Test {
                     kExprStructNew as u8,
                     ToByte_ModuleTypeIndex(subtype),
                     kExprI32Const as u8,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((5i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprBrTable as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                    0 & (1u8 << 7).wrapping_sub(1),
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                     kExprEnd as u8,
@@ -33097,7 +33121,7 @@ impl FunctionBodyDecoderTest_BrTable_invalid_br1_Test {
                 kExprLocalGet as u8,
                 0,
                 kExprBrTable as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 (depth & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
             ];
@@ -33217,7 +33241,7 @@ impl FunctionBodyDecoderTest_BrTable_invalid_br2_Test {
                 kExprLocalGet as u8,
                 0,
                 kExprBrTable as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 (depth & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
             ];
@@ -33330,7 +33354,7 @@ impl FunctionBodyDecoderTest_BrTable_arity_mismatch1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprBlock as u8, kI32Code, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprBrTable as u8, (1i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprBlock as u8, kI32Code, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprBrTable as u8, 1 & (1u8 << 7).wrapping_sub(1), 0 & (1u8 << 7).wrapping_sub(1), 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -33439,7 +33463,7 @@ impl FunctionBodyDecoderTest_BrTable_arity_mismatch2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprBlock as u8, kVoidCode, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprBrTable as u8, (1i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprBlock as u8, kVoidCode, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprBrTable as u8, 1 & (1u8 << 7).wrapping_sub(1), 0 & (1u8 << 7).wrapping_sub(1), 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -33549,7 +33573,7 @@ impl FunctionBodyDecoderTest_BrTable_arity_mismatch_loop1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprBlock as u8, kI32Code, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprBrTable as u8, (1i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprBlock as u8, kI32Code, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprBrTable as u8, 1 & (1u8 << 7).wrapping_sub(1), 0 & (1u8 << 7).wrapping_sub(1), 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -33661,7 +33685,7 @@ impl FunctionBodyDecoderTest_BrTable_arity_mismatch_loop2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLoop as u8, kVoidCode, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprBrTable as u8, (1i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLoop as u8, kVoidCode, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprBrTable as u8, 1 & (1u8 << 7).wrapping_sub(1), 0 & (1u8 << 7).wrapping_sub(1), 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -33782,13 +33806,13 @@ impl FunctionBodyDecoderTest_BrTable_loop_block_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprBrTable as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                    0 & (1u8 << 7).wrapping_sub(1),
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 14] as *const u8,
@@ -33914,13 +33938,13 @@ impl FunctionBodyDecoderTest_BrTable_block_loop_Test {
                     kExprBlock as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprBrTable as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                    0 & (1u8 << 7).wrapping_sub(1),
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 14] as *const u8,
@@ -34036,7 +34060,7 @@ impl FunctionBodyDecoderTest_BrTable_type_mismatch1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprBlock as u8, kF32Code, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprBrTable as u8, (1i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprBlock as u8, kF32Code, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprBrTable as u8, 1 & (1u8 << 7).wrapping_sub(1), 0 & (1u8 << 7).wrapping_sub(1), 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -34144,7 +34168,7 @@ impl FunctionBodyDecoderTest_BrTable_type_mismatch2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprBlock as u8, kI32Code, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprBrTable as u8, (1i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprBlock as u8, kI32Code, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprBrTable as u8, 1 & (1u8 << 7).wrapping_sub(1), 0 & (1u8 << 7).wrapping_sub(1), 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprEnd as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -34252,7 +34276,7 @@ impl FunctionBodyDecoderTest_BrTable_type_mismatch_unreachable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprBlock as u8, kI32Code, kExprUnreachable as u8, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprBrTable as u8, (1i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kF32Code, kExprBlock as u8, kI32Code, kExprUnreachable as u8, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprBrTable as u8, 1 & (1u8 << 7).wrapping_sub(1), 0 & (1u8 << 7).wrapping_sub(1), 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -34366,7 +34390,7 @@ impl FunctionBodyDecoderTest_BrUnreachable1_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_i(),
             initializer_list::<u8> {
-                __begin_: &[kExprLocalGet as u8, 0, kExprBrTable as u8, 0, (0i32 & ((1 << 7) - 1)) as u8]
+                __begin_: &[kExprLocalGet as u8, 0, kExprBrTable as u8, 0, 0 & (1u8 << 7).wrapping_sub(1)]
                     as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
@@ -34488,7 +34512,7 @@ impl FunctionBodyDecoderTest_BrUnreachable2_Test {
                     0,
                     kExprBrTable as u8,
                     0,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprNop as u8,
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
@@ -34496,7 +34520,7 @@ impl FunctionBodyDecoderTest_BrUnreachable2_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprBrTable as u8, 0, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprBrTable as u8, 0, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -34611,7 +34635,7 @@ impl FunctionBodyDecoderTest_Brv1_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBr as u8,
                     0,
                     kExprEnd as u8,
@@ -34631,7 +34655,7 @@ impl FunctionBodyDecoderTest_Brv1_Test {
                     kExprLoop as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBr as u8,
                     2,
                     kExprEnd as u8,
@@ -35017,9 +35041,9 @@ impl FunctionBodyDecoderTest_BrvIf1_Test {
                     kExprBlock as u8,
                     kI32Code,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprEnd as u8,
@@ -35147,7 +35171,7 @@ impl FunctionBodyDecoderTest_BrvIf1_type_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprEnd as u8,
@@ -35167,7 +35191,7 @@ impl FunctionBodyDecoderTest_BrvIf1_type_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprEnd as u8,
@@ -35187,7 +35211,7 @@ impl FunctionBodyDecoderTest_BrvIf1_type_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprEnd as u8,
@@ -35207,7 +35231,7 @@ impl FunctionBodyDecoderTest_BrvIf1_type_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprBrIf as u8,
                     0,
                     kExprEnd as u8,
@@ -35324,8 +35348,8 @@ impl FunctionBodyDecoderTest_BrvIf1_type_n_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_f(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprBrIf as u8, 0, kExprEnd as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_d(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprBrIf as u8, 0, kExprEnd as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_f(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLocalGet as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprBrIf as u8, 0, kExprEnd as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_d(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLocalGet as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprBrIf as u8, 0, kExprEnd as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -35442,7 +35466,7 @@ impl FunctionBodyDecoderTest_Select_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelect as u8,
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
@@ -35466,7 +35490,7 @@ impl FunctionBodyDecoderTest_Select_Test {
                     (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8,
                     (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelect as u8,
                 ] as *const [u8; 13] as *const u8,
                 __size_: 13,
@@ -35498,7 +35522,7 @@ impl FunctionBodyDecoderTest_Select_Test {
                     (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.0) >> 48) as u8,
                     (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.0) >> 56) as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelect as u8,
                 ] as *const [u8; 21] as *const u8,
                 __size_: 21,
@@ -35512,11 +35536,11 @@ impl FunctionBodyDecoderTest_Select_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI64Const as u8,
-                    (0isize & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Const as u8,
-                    (0isize & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelect as u8,
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
@@ -35633,8 +35657,8 @@ impl FunctionBodyDecoderTest_Select_needs_value_type_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::a_a(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprSelect as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::c_c(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprSelect as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::a_a(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelect as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::c_c(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelect as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -35868,7 +35892,7 @@ impl FunctionBodyDecoderTest_Select_fail2_Test {
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 0, kExprSelect as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprSelect as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -35979,7 +36003,7 @@ impl FunctionBodyDecoderTest_Select_TypeCheck_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(9.9f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 24) as u8, kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprSelect as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.25) >> 56) as u8, kExprLocalGet as u8, 0, kExprSelect as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(9.9f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 24) as u8, kExprLocalGet as u8, 0, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprSelect as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(9.9f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(9.9f64 as f32)) >> 24) as u8, kExprLocalGet as u8, 0, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelect as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -36096,9 +36120,9 @@ impl FunctionBodyDecoderTest_SelectWithType_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelectWithType as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kI32Code,
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
@@ -36122,9 +36146,9 @@ impl FunctionBodyDecoderTest_SelectWithType_Test {
                     (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8,
                     (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelectWithType as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kF32Code,
                 ] as *const [u8; 15] as *const u8,
                 __size_: 15,
@@ -36156,9 +36180,9 @@ impl FunctionBodyDecoderTest_SelectWithType_Test {
                     (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.0) >> 48) as u8,
                     (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.0) >> 56) as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelectWithType as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kF64Code,
                 ] as *const [u8; 23] as *const u8,
                 __size_: 23,
@@ -36172,13 +36196,13 @@ impl FunctionBodyDecoderTest_SelectWithType_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI64Const as u8,
-                    (0isize & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Const as u8,
-                    (0isize & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelectWithType as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kI64Code,
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
@@ -36196,9 +36220,9 @@ impl FunctionBodyDecoderTest_SelectWithType_Test {
                     kExprRefNull as u8,
                     ToByte_ValueTypeCode(kExternRefCode),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelectWithType as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExternRefCode,
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
@@ -36216,9 +36240,9 @@ impl FunctionBodyDecoderTest_SelectWithType_Test {
                     kExprRefNull as u8,
                     ToByte_ValueTypeCode(kFuncRefCode),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprSelectWithType as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kFuncRefCode,
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
@@ -36333,8 +36357,8 @@ impl FunctionBodyDecoderTest_SelectWithType_fail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprSelectWithType as u8, (1i32 & ((1 << 7) - 1)) as u8, kF32Code] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprSelectWithType as u8, (1i32 & ((1 << 7) - 1)) as u8, kF64Code] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelectWithType as u8, 1 & (1u8 << 7).wrapping_sub(1), kF32Code] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::f_ff(), initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelectWithType as u8, 1 & (1u8 << 7).wrapping_sub(1), kF64Code] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::d_dd(), initializer_list::<u8> { __begin_: &[
             kExprF64Const as u8,
             base_bit_cast_T_144_2b5b3::<f64, usize>(&0.0) as u8,
@@ -36355,14 +36379,14 @@ impl FunctionBodyDecoderTest_SelectWithType_fail_Test {
             (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.0) >> 48) as u8,
             (base_bit_cast_T_144_2b5b3::<f64, usize>(&0.0) >> 56) as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprSelectWithType as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kI64Code,
         ] as *const [u8; 23] as *const u8, __size_: 23 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprSelectWithType as u8, (1i32 & ((1 << 7) - 1)) as u8, kI32Code] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::l_l(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelectWithType as u8, 1 & (1u8 << 7).wrapping_sub(1), kI32Code] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
         // Select with type count > 255 whose low byte is 1 (e.g. 257 = 0x81, 0x02).
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprSelectWithType as u8, ((257i32 & ((1 << 7) - 1)) | 0x80) as u8, ((257i32 >> 7) & ((1 << 7) - 1)) as u8, kI32Code] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Invalid number of types. Select accepts exactly one type".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 0, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprSelectWithType as u8, (1 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((257i32 >> 7) & ((1 << 7) - 1)) as u8, kI32Code] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Invalid number of types. Select accepts exactly one type".as_ptr());
     }
 }
 
@@ -36485,7 +36509,7 @@ impl FunctionBodyDecoderTest_Throw_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -36505,13 +36529,13 @@ impl FunctionBodyDecoderTest_Throw_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -36524,7 +36548,7 @@ impl FunctionBodyDecoderTest_Throw_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kExprThrow as u8, ex3] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8, kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kExprThrow as u8, ex3] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprThrow as u8, 99] as *const [u8; 2] as *const u8, __size_: 2 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
@@ -36667,14 +36691,14 @@ impl FunctionBodyDecoderTest_ThrowUnreachable_Test {
                     kExprThrow as u8,
                     ex1,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprThrow as u8, ex2, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprThrow as u8, ex2, kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprThrow as u8, ex1, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_i(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprThrow as u8, ex2, kExprF32Const as u8, base_bit_cast_T_144_2b5b3::<f32, i32>(&(0.0f64 as f32)) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f32, u32>(&(0.0f64 as f32)) >> 24) as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
     }
@@ -37278,7 +37302,7 @@ impl FunctionBodyDecoderTest_ThrowRef_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kVoidCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
                     0,
                     kExprEnd as u8,
@@ -37420,10 +37444,10 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                 __begin_: &[
                     kExprTryTable as u8,
                     kVoidCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatch,
                     ex,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
@@ -37440,10 +37464,10 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kVoidCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchRef,
                     ex,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                     kExprEnd as u8,
@@ -37461,9 +37485,9 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                 __begin_: &[
                     kExprTryTable as u8,
                     kVoidCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAll,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                 ] as *const [u8; 7] as *const u8,
@@ -37481,9 +37505,9 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kVoidCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                     kExprEnd as u8,
@@ -37504,17 +37528,17 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kVoidCode,
-                    (4i32 & ((1 << 7) - 1)) as u8,
+                    4 & (1u8 << 7).wrapping_sub(1),
                     kCatch,
                     ex,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchRef,
                     ex,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kCatchAll,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                     kExprEnd as u8,
@@ -37535,15 +37559,15 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kVoidCode,
-                    (4i32 & ((1 << 7) - 1)) as u8,
+                    4 & (1u8 << 7).wrapping_sub(1),
                     kCatchAll,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAll,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                     kExprEnd as u8,
@@ -37562,12 +37586,12 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                 __begin_: &[
                     kExprTryTable as u8,
                     kVoidCode,
-                    (2i32 & ((1 << 7) - 1)) as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
                     kCatchAll,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kCatch,
                     ex,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                 ] as *const [u8; 10] as *const u8,
@@ -37594,10 +37618,10 @@ impl FunctionBodyDecoderTest_TryTable_Test {
                     ToByte_ModuleTypeIndex(sig_id),
                     kExprTryTable as u8,
                     kVoidCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchRef,
                     ex,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                     kExprUnreachable as u8,
                     kExprEnd as u8,
@@ -37608,12 +37632,12 @@ impl FunctionBodyDecoderTest_TryTable_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        let kInvalidCatchKind = (kLastCatchKind as i32 + 1) as u8;
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprTryTable as u8, kVoidCode, (1i32 & ((1 << 7) - 1)) as u8, kInvalidCatchKind, ex, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"invalid catch kind in try table".as_ptr());
+        let kInvalidCatchKind = kLastCatchKind.wrapping_add(1);
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprTryTable as u8, kVoidCode, 1 & (1u8 << 7).wrapping_sub(1), kInvalidCatchKind, ex, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"invalid catch kind in try table".as_ptr());
         // Branching to an exnref block with ref-less catch.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kExnRefCode, kExprTryTable as u8, kVoidCode, (1i32 & ((1 << 7) - 1)) as u8, kCatch, ex, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprUnreachable as u8, kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"catch kind generates 0 operands, target block expects 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kExnRefCode, kExprTryTable as u8, kVoidCode, 1 & (1u8 << 7).wrapping_sub(1), kCatch, ex, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprUnreachable as u8, kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"catch kind generates 0 operands, target block expects 1".as_ptr());
         // Branching to a void block with catch-ref.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprTryTable as u8, kVoidCode, (1i32 & ((1 << 7) - 1)) as u8, kCatchRef, ex, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8, kExprUnreachable as u8, kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"catch kind generates 1 operand, target block expects 0".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprBlock as u8, kVoidCode, kExprTryTable as u8, kVoidCode, 1 & (1u8 << 7).wrapping_sub(1), kCatchRef, ex, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8, kExprUnreachable as u8, kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"catch kind generates 1 operand, target block expects 0".as_ptr());
     }
 }
 
@@ -37736,10 +37760,10 @@ impl FunctionBodyDecoderTest_BadTryTable_Test {
                 __begin_: &[
                     kExprTryTable as u8,
                     kVoidCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatch,
                     ex,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprEnd as u8,
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
@@ -37748,7 +37772,7 @@ impl FunctionBodyDecoderTest_BadTryTable_Test {
             std::ptr::null::<i8>(),
         );
         // Using a handler tag for the exception tag
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprTryTable as u8, kVoidCode, (1i32 & ((1 << 7) - 1)) as u8, kCatch, bd, (0i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"tag signature 1 has non-void return".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprTryTable as u8, kVoidCode, 1 & (1u8 << 7).wrapping_sub(1), kCatch, bd, 0 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"tag signature 1 has non-void return".as_ptr());
     }
 }
 
@@ -39400,7 +39424,7 @@ impl FunctionBodyDecoderTest_Regression709741_Test {
                     op_shl_char_traits_i8_i8_ptr(str_ as *mut ostream, c"Expected verification to fail".as_ptr());
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -39516,14 +39540,14 @@ impl FunctionBodyDecoderTest_MemoryInit_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprMemoryInit as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     0,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -39531,7 +39555,7 @@ impl FunctionBodyDecoderTest_MemoryInit_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableInit as u8, (1i32 & ((1 << 7) - 1)) as u8, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableInit as u8, 1 & (1u8 << 7).wrapping_sub(1), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -39644,14 +39668,14 @@ impl FunctionBodyDecoderTest_MemoryInitInvalid_Test {
         TestModuleBuilder::SetDataSegmentCount(&raw mut (*this).base.builder, 1);
         let mut code: [u8; 11] = [
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kNumericPrefix as u8,
             kExprMemoryInit as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             0,
             kExprEnd as u8,
         ];
@@ -39665,7 +39689,7 @@ impl FunctionBodyDecoderTest_MemoryInitInvalid_Test {
                 kOmitEnd,
                 std::ptr::null::<i8>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -39779,14 +39803,14 @@ impl FunctionBodyDecoderTest_DataDrop_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
             initializer_list::<u8> {
-                __begin_: &[kNumericPrefix as u8, kExprDataDrop as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3]
+                __begin_: &[kNumericPrefix as u8, kExprDataDrop as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 3]
                     as *const u8,
                 __size_: 3,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprDataDrop as u8, (1i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprDataDrop as u8, 1 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -39907,14 +39931,14 @@ impl FunctionBodyDecoderTest_DataSegmentIndexUnsigned_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprMemoryInit as u8,
-                    (64i32 & ((1 << 7) - 1)) as u8,
+                    64 & (1u8 << 7).wrapping_sub(1),
                     0,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -39926,8 +39950,8 @@ impl FunctionBodyDecoderTest_DataSegmentIndexUnsigned_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
             initializer_list::<u8> {
-                __begin_: &[kNumericPrefix as u8, kExprDataDrop as u8, (64i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3]
-                    as *const u8,
+                __begin_: &[kNumericPrefix as u8, kExprDataDrop as u8, 64 & (1u8 << 7).wrapping_sub(1)]
+                    as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
             kAppendEnd,
@@ -40047,11 +40071,11 @@ impl FunctionBodyDecoderTest_MemoryCopy_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprMemoryCopy as u8,
                     0,
@@ -40176,11 +40200,11 @@ impl FunctionBodyDecoderTest_MemoryFill_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprMemoryFill as u8,
                     0,
@@ -40299,9 +40323,9 @@ impl FunctionBodyDecoderTest_BulkMemoryOpsWithoutMemory_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprMemoryInit as u8, (0i32 & ((1 << 7) - 1)) as u8, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprMemoryCopy as u8, 0, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprMemoryFill as u8, 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprMemoryInit as u8, 0 & (1u8 << 7).wrapping_sub(1), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprMemoryCopy as u8, 0, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprMemoryFill as u8, 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -40421,14 +40445,14 @@ impl FunctionBodyDecoderTest_TableInit_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprTableInit as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     0,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -40436,7 +40460,7 @@ impl FunctionBodyDecoderTest_TableInit_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableInit as u8, (1i32 & ((1 << 7) - 1)) as u8, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableInit as u8, 1 & (1u8 << 7).wrapping_sub(1), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -40554,7 +40578,7 @@ impl FunctionBodyDecoderTest_TableInitWrongType_Test {
             &raw mut (*this).base.builder,
             kWasmExternRef.base.to_ValueType(),
         ) as u32;
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableInit as u8, (element_index & ((1i32 << 7) - 1) as u32) as u8, table_index as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableInit as u8, (element_index & (1u32 << 7).wrapping_sub(1)) as u8, table_index as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -40669,14 +40693,14 @@ impl FunctionBodyDecoderTest_TableInitInvalid_Test {
         TestModuleBuilder::AddPassiveElementSegment(&raw mut (*this).base.builder, kWasmFuncRef.base.to_ValueType());
         let mut code: [u8; 11] = [
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kNumericPrefix as u8,
             kExprTableInit as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             0,
             kExprEnd as u8,
         ];
@@ -40690,7 +40714,7 @@ impl FunctionBodyDecoderTest_TableInitInvalid_Test {
                 kOmitEnd,
                 std::ptr::null::<i8>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -40808,14 +40832,14 @@ impl FunctionBodyDecoderTest_ElemDrop_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
             initializer_list::<u8> {
-                __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3]
+                __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 3]
                     as *const u8,
                 __size_: 3,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, (1i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, 1 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -40934,14 +40958,14 @@ impl FunctionBodyDecoderTest_TableInitDeclarativeElem_Test {
         TestModuleBuilder::AddDeclarativeElementSegment(&raw mut (*this).base.builder);
         let mut code: [u8; 11] = [
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kNumericPrefix as u8,
             kExprTableInit as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             0,
             kExprEnd as u8,
         ];
@@ -40955,7 +40979,7 @@ impl FunctionBodyDecoderTest_TableInitDeclarativeElem_Test {
                 kOmitEnd,
                 std::ptr::null::<i8>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -41075,14 +41099,14 @@ impl FunctionBodyDecoderTest_DeclarativeElemDrop_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
             initializer_list::<u8> {
-                __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3]
+                __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 3]
                     as *const u8,
                 __size_: 3,
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, (1i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, 1 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -41437,14 +41461,14 @@ impl FunctionBodyDecoderTest_ElemSegmentIndexUnsigned_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprTableInit as u8,
-                    (64i32 & ((1 << 7) - 1)) as u8,
+                    64 & (1u8 << 7).wrapping_sub(1),
                     0,
                 ] as *const [u8; 10] as *const u8,
                 __size_: 10,
@@ -41456,8 +41480,8 @@ impl FunctionBodyDecoderTest_ElemSegmentIndexUnsigned_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
             initializer_list::<u8> {
-                __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, (64i32 & ((1 << 7) - 1)) as u8] as *const [u8; 3]
-                    as *const u8,
+                __begin_: &[kNumericPrefix as u8, kExprElemDrop as u8, 64 & (1u8 << 7).wrapping_sub(1)]
+                    as *const [u8; 3] as *const u8,
                 __size_: 3,
             },
             kAppendEnd,
@@ -41581,11 +41605,11 @@ impl FunctionBodyDecoderTest_TableCopy_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprTableCopy as u8,
                     table_index,
@@ -41714,7 +41738,7 @@ impl FunctionBodyDecoderTest_TableCopyWrongType_Test {
             kWasmExternRef.base.to_ValueType(),
             address_type::kI32,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, dst_table_index, src_table_index] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, dst_table_index, src_table_index] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -41845,7 +41869,7 @@ impl FunctionBodyDecoderTest_TableGrow_Test {
                     kExprRefNull as u8,
                     ToByte_ValueTypeCode(kFuncRefCode),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprTableGrow as u8,
                     tab_func,
@@ -41863,7 +41887,7 @@ impl FunctionBodyDecoderTest_TableGrow_Test {
                     kExprRefNull as u8,
                     ToByte_ValueTypeCode(kExternRefCode),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprTableGrow as u8,
                     tab_ref,
@@ -41874,11 +41898,11 @@ impl FunctionBodyDecoderTest_TableGrow_Test {
             std::ptr::null::<i8>(),
         );
         // FuncRef table cannot be initialized with an ExternRef value.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_a(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableGrow as u8, tab_func] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_a(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableGrow as u8, tab_func] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
         // ExternRef table cannot be initialized with a FuncRef value.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_c(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableGrow as u8, tab_ref] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_c(), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableGrow as u8, tab_ref] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
         // Check that the table index gets verified.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_a(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableGrow as u8, tab_ref.wrapping_add(2)] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_a(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableGrow as u8, tab_ref.wrapping_add(2)] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -42004,7 +42028,7 @@ impl FunctionBodyDecoderTest_TableSize_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprTableSize as u8, tab.wrapping_add(2) as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprTableSize as u8, (tab + 2) as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -42134,11 +42158,11 @@ impl FunctionBodyDecoderTest_TableFill_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprRefNull as u8,
                     ToByte_ValueTypeCode(kFuncRefCode),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprTableFill as u8,
                     tab_func,
@@ -42154,11 +42178,11 @@ impl FunctionBodyDecoderTest_TableFill_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprRefNull as u8,
                     ToByte_ValueTypeCode(kExternRefCode),
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kNumericPrefix as u8,
                     kExprTableFill as u8,
                     tab_ref,
@@ -42169,11 +42193,11 @@ impl FunctionBodyDecoderTest_TableFill_Test {
             std::ptr::null::<i8>(),
         );
         // FuncRef table cannot be initialized with an ExternRef value.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_a(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableFill as u8, tab_func] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_a(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprLocalGet as u8, 0, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableFill as u8, tab_func] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
         // ExternRef table cannot be initialized with a FuncRef value.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_c(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableFill as u8, tab_ref] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_c(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprLocalGet as u8, 0, kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableFill as u8, tab_ref] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
         // Check that the table index gets verified.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_a(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableFill as u8, tab_ref.wrapping_add(2)] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_a(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableFill as u8, tab_ref.wrapping_add(2)] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -42282,12 +42306,12 @@ impl FunctionBodyDecoderTest_TableOpsWithoutTable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableGrow as u8, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableGrow as u8, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kNumericPrefix as u8, kExprTableSize as u8, 0] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_a(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableFill as u8, 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_a(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableFill as u8, 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
         TestModuleBuilder::AddPassiveElementSegment(&raw mut (*this).base.builder, kWasmFuncRef.base.to_ValueType());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableInit as u8, (0i32 & ((1 << 7) - 1)) as u8, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, 0, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableInit as u8, 0 & (1u8 << 7).wrapping_sub(1), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, 0, 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -42418,11 +42442,11 @@ impl FunctionBodyDecoderTest_TableCopyMultiTable_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kNumericPrefix as u8,
                         kExprTableCopy as u8,
                         table_dst as u8,
@@ -42436,10 +42460,10 @@ impl FunctionBodyDecoderTest_TableCopyMultiTable_Test {
             // There is only one table, so table.copy on table 1 should fail.
             table_src = 0;
             table_dst = 1;
-            FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, table_dst as u8, table_src as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+            FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, table_dst as u8, table_src as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
             table_src = 1;
             table_dst = 0;
-            FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, table_dst as u8, table_src as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+            FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, table_dst as u8, table_src as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         }
         {
             rt::local!(builder, TestModuleBuilder);
@@ -42472,11 +42496,11 @@ impl FunctionBodyDecoderTest_TableCopyMultiTable_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kNumericPrefix as u8,
                         kExprTableCopy as u8,
                         table_dst as u8,
@@ -42496,11 +42520,11 @@ impl FunctionBodyDecoderTest_TableCopyMultiTable_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kNumericPrefix as u8,
                         kExprTableCopy as u8,
                         table_dst as u8,
@@ -42519,11 +42543,11 @@ impl FunctionBodyDecoderTest_TableCopyMultiTable_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kNumericPrefix as u8,
                         kExprTableCopy as u8,
                         table_dst as u8,
@@ -42664,14 +42688,14 @@ impl FunctionBodyDecoderTest_TableInitMultiTable_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kNumericPrefix as u8,
                         kExprTableInit as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         table_index as u8,
                     ] as *const [u8; 10] as *const u8,
                     __size_: 10,
@@ -42681,7 +42705,7 @@ impl FunctionBodyDecoderTest_TableInitMultiTable_Test {
             );
             // There is only one table, so table.init on table 1 should fail.
             table_index = 1;
-            FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableInit as u8, (0i32 & ((1 << 7) - 1)) as u8, table_index as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+            FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableInit as u8, 0 & (1u8 << 7).wrapping_sub(1), table_index as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         }
         {
             rt::local!(builder, TestModuleBuilder);
@@ -42713,14 +42737,14 @@ impl FunctionBodyDecoderTest_TableInitMultiTable_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kNumericPrefix as u8,
                         kExprTableInit as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         table_index as u8,
                     ] as *const [u8; 10] as *const u8,
                     __size_: 10,
@@ -42736,14 +42760,14 @@ impl FunctionBodyDecoderTest_TableInitMultiTable_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kNumericPrefix as u8,
                         kExprTableInit as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         table_index as u8,
                     ] as *const [u8; 10] as *const u8,
                     __size_: 10,
@@ -42884,13 +42908,13 @@ impl FunctionBodyDecoderTest_UnpackPackedTypes_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
                         kExprI32Const as u8,
-                        ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -42899,7 +42923,7 @@ impl FunctionBodyDecoderTest_UnpackPackedTypes_Test {
                         kExprStructNew as u8,
                         ToByte_ModuleTypeIndex(type_index),
                         kExprI32Const as u8,
-                        ((-1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((-1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((-1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((-1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -42933,13 +42957,13 @@ impl FunctionBodyDecoderTest_UnpackPackedTypes_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
                         kExprI32Const as u8,
-                        ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -42948,13 +42972,13 @@ impl FunctionBodyDecoderTest_UnpackPackedTypes_Test {
                         kExprArrayNew as u8,
                         ToByte_ModuleTypeIndex(type_index),
                         kExprI32Const as u8,
-                        ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
                         kExprI32Const as u8,
-                        ((12345678i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (78 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((12345678i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((12345678i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((12345678i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -43183,7 +43207,7 @@ impl FunctionBodyDecoderTest_StructOrArrayNewDefault_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -43198,14 +43222,14 @@ impl FunctionBodyDecoderTest_StructOrArrayNewDefault_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((3i32 & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNewDefault as u8, ToByte_ModuleTypeIndex(array_non_def_index), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"array.new_default: array type 4 has non-defaultable element type (ref 3)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (3 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((3i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNewDefault as u8, ToByte_ModuleTypeIndex(array_non_def_index), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"array.new_default: array type 4 has non-defaultable element type (ref 3)".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -43536,7 +43560,7 @@ impl FunctionBodyDecoderTest_NonDefaultableLocals_Test {
                     kExprDrop as u8,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprLocalGet as u8,
@@ -43591,7 +43615,7 @@ impl FunctionBodyDecoderTest_NonDefaultableLocals_Test {
         // branches initialized the local.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprIf as u8,
             kVoidCode,
             kExprLocalGet as u8,
@@ -43609,7 +43633,7 @@ impl FunctionBodyDecoderTest_NonDefaultableLocals_Test {
             kExprDrop as u8,
         ] as *const [u8; 17] as *const u8, __size_: 17 }, kAppendEnd, c"uninitialized non-defaultable local: 1".as_ptr());
         // Initialization does not carry from the "then" branch to the "else" branch.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprIf as u8, kVoidCode, kExprLocalGet as u8, 0, kExprLocalSet as u8, 1, kExprElse as u8, kExprLocalGet as u8, 1, kExprDrop as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, c"uninitialized non-defaultable local: 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprIf as u8, kVoidCode, kExprLocalGet as u8, 0, kExprLocalSet as u8, 1, kExprElse as u8, kExprLocalGet as u8, 1, kExprDrop as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, c"uninitialized non-defaultable local: 1".as_ptr());
         // Initialization is forgotten at the end of a loop.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprLoop as u8, kVoidCode, kExprLocalGet as u8, 0, kExprLocalSet as u8, 1, kExprEnd as u8, kExprLocalGet as u8, 1, kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"uninitialized non-defaultable local: 1".as_ptr());
         // Initialization is forgotten at the end of a try, with or without catch.
@@ -44265,7 +44289,7 @@ impl FunctionBodyDecoderTest_ExactHeapTypeEncoding_Test {
                 __begin_: &[
                     kExprRefNull as u8,
                     kExactCode,
-                    (struct_index & ((1i32 << 7) - 1) as u8) | 0x80,
+                    (struct_index & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((struct_index as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 4] as *const u8,
                 __size_: 4,
@@ -44449,7 +44473,7 @@ impl FunctionBodyDecoderTest_RefIsNull_Test {
             );
         }
         // It fails if the argument type is not a reference type.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefIsNull as u8, kExprDrop as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"ref.is_null[0] expected reference type, found i32.const of type i32".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefIsNull as u8, kExprDrop as u8] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"ref.is_null[0] expected reference type, found i32.const of type i32".as_ptr());
     }
 }
 
@@ -44602,7 +44626,7 @@ impl FunctionBodyDecoderTest_BrOnNull_Test {
                         kExprBrOnNull as u8,
                         0u8,
                         kExprI32Const as u8,
-                        ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -44628,7 +44652,7 @@ impl FunctionBodyDecoderTest_BrOnNull_Test {
                 kExprBrOnNull as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -44971,7 +44995,7 @@ impl FunctionBodyDecoderTest_GCStruct_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -44988,13 +45012,13 @@ impl FunctionBodyDecoderTest_GCStruct_Test {
         // Too few arguments.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(struct_type_index)] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, c"not enough arguments on the stack for struct.new (need 1, got 0)".as_ptr());
         // Too many arguments.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kExprI32Const as u8, ((1i32 & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((1i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(struct_type_index)] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"expected 1 elements on the stack for fallthru, found 2".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (1 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((1i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(struct_type_index)] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"expected 1 elements on the stack for fallthru, found 2".as_ptr());
         // Mistyped arguments.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_v_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(struct_type_index)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"struct.new[0] expected type i32, found local.get of type (ref 0)".as_ptr());
         // Wrongly typed index.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(array_type_index), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"invalid struct index: 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(array_type_index), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"invalid struct index: 1".as_ptr());
         // Out-of-bounds index.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte(42), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"invalid struct index: 42".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte(42), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"invalid struct index: 42".as_ptr());
         // * struct.get *
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -45045,7 +45069,7 @@ impl FunctionBodyDecoderTest_GCStruct_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45070,7 +45094,7 @@ impl FunctionBodyDecoderTest_GCStruct_Test {
                     0,
                     kExprRefAsNonNull as u8,
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45086,13 +45110,13 @@ impl FunctionBodyDecoderTest_GCStruct_Test {
             std::ptr::null::<i8>(),
         );
         // Wrong index.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_v_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructSet as u8, ToByte_ModuleTypeIndex(struct_type_index), field_index.wrapping_add(1)] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"invalid field index: 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_v_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructSet as u8, ToByte_ModuleTypeIndex(struct_type_index), field_index.wrapping_add(1)] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"invalid field index: 1".as_ptr());
         // Mistyped input.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_v_r, initializer_list::<u8> { __begin_: &[
             kExprLocalGet as u8,
             0u8,
             kExprI64Const as u8,
-            ((0isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45108,11 +45132,11 @@ impl FunctionBodyDecoderTest_GCStruct_Test {
             field_index,
         ] as *const [u8; 17] as *const u8, __size_: 17 }, kAppendEnd, c"struct.set[1] expected type i32, found i64.const of type i64".as_ptr());
         // Expecting output.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_i_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructSet as u8, ToByte_ModuleTypeIndex(struct_type_index), field_index] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"expected 1 elements on the stack for fallthru, found 0".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_i_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructSet as u8, ToByte_ModuleTypeIndex(struct_type_index), field_index] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"expected 1 elements on the stack for fallthru, found 0".as_ptr());
         // Setting immutable field.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[
             kExprI32Const as u8,
-            ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45121,7 +45145,7 @@ impl FunctionBodyDecoderTest_GCStruct_Test {
             kExprStructNew as u8,
             ToByte_ModuleTypeIndex(immutable_struct_type_index),
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45292,7 +45316,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
                     kExprRefNull as u8,
                     ToByte_ValueTypeCode(kFuncRefCode),
                     kExprI32Const as u8,
-                    ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45307,13 +45331,13 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             std::ptr::null::<i8>(),
         );
         // Too few arguments.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((10i32 & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((10i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"not enough arguments on the stack for array.new (need 2, got 1)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (10 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((10i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"not enough arguments on the stack for array.new (need 2, got 1)".as_ptr());
         // Mistyped initializer.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, ((10i32 & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((10i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.new[0] expected type funcref, found ref.null of type externref".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI32Const as u8, (10 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((10i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.new[0] expected type funcref, found ref.null of type externref".as_ptr());
         // Mistyped length.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI64Const as u8, ((5isize & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((5isize >> 63) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 16] as *const u8, __size_: 16 }, kAppendEnd, c"array.new[1] expected type i32, found i64.const of type i64".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_r_v, initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI64Const as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((5isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((5isize >> 63) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 16] as *const u8, __size_: 16 }, kAppendEnd, c"array.new[1] expected type i32, found i64.const of type i64".as_ptr());
         // Wrong type index.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI32Const as u8, ((10i32 & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((10i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(struct_type_index), kExprDrop as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"invalid array index: 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI32Const as u8, (10 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((10i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNew as u8, ToByte_ModuleTypeIndex(struct_type_index), kExprDrop as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, c"invalid array index: 1".as_ptr());
         // * array.get *
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -45323,7 +45347,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45347,7 +45371,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
                     0,
                     kExprRefAsNonNull as u8,
                     kExprI32Const as u8,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45366,7 +45390,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             kExprLocalGet as u8,
             0u8,
             kExprI64Const as u8,
-            ((5isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((5isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45382,10 +45406,10 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             kExprDrop as u8,
         ] as *const [u8; 17] as *const u8, __size_: 17 }, kAppendEnd, c"array.get[1] expected type i32, found i64.const of type i64".as_ptr());
         // Mistyped expected type.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_f_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, ((5i32 & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGet as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"type error in fallthru[0] (expected f32, got funcref)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_f_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGet as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"type error in fallthru[0] (expected f32, got funcref)".as_ptr());
         // array.get_s/u fail.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_c_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, ((5i32 & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGetS as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.get_s: Array type 0 has type funcref. Use array.get instead.".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_c_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, ((5i32 & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGetU as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.get_u: Array type 0 has type funcref. Use array.get instead.".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_c_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGetS as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.get_s: Array type 0 has type funcref. Use array.get instead.".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_c_r, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprI32Const as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGetU as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.get_u: Array type 0 has type funcref. Use array.get instead.".as_ptr());
         // * array.set *
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -45395,7 +45419,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45420,7 +45444,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
                     kExprLocalGet as u8,
                     1,
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45438,13 +45462,13 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             std::ptr::null::<i8>(),
         );
         // Non-array type index.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_v_cr, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 1, kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kGCPrefix as u8, kExprArraySet as u8, ToByte_ModuleTypeIndex(struct_type_index)] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, c"invalid array index: 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_v_cr, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 1, kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kGCPrefix as u8, kExprArraySet as u8, ToByte_ModuleTypeIndex(struct_type_index)] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, c"invalid array index: 1".as_ptr());
         // Wrongly typed index.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig_v_cr, initializer_list::<u8> { __begin_: &[
             kExprLocalGet as u8,
             1u8,
             kExprI64Const as u8,
-            ((42isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((42isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45465,13 +45489,13 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             kExprLocalGet as u8,
             1u8,
             kExprI32Const as u8,
-            ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI64Const as u8,
-            ((0isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45521,7 +45545,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45531,7 +45555,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
                     ToByte_ModuleTypeIndex(immutable_array_type_index),
                     1u8,
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45550,13 +45574,13 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             kExprLocalGet as u8,
             0u8,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45699,13 +45723,13 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45726,7 +45750,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45744,7 +45768,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
         // It can't unpack types other than i32.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[
             kExprI64Const as u8,
-            ((0isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45755,7 +45779,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
             (((0isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0isize >> 63) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45765,7 +45789,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
             ToByte_ModuleTypeIndex(array_type_index),
             kExprDrop as u8,
         ] as *const [u8; 21] as *const u8, __size_: 21 }, kAppendEnd, c"array.new[0] expected type i32, found i64.const of type i64".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, ((42isize & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((42isize >> 63) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(struct_type_index), kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"struct.new[0] expected type i32, found i64.const of type i64".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((42isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((42isize >> 63) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprStructNew as u8, ToByte_ModuleTypeIndex(struct_type_index), kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"struct.new[0] expected type i32, found i64.const of type i64".as_ptr());
         // *.set with packed fields works.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -45775,13 +45799,13 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
                     kExprRefNull as u8,
                     ToByte_ModuleTypeIndex(array_type_index),
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45803,7 +45827,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
                     kExprRefNull as u8,
                     ToByte_ModuleTypeIndex(struct_type_index),
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45823,13 +45847,13 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
             kExprRefNull as u8,
             ToByte_ModuleTypeIndex(array_type_index),
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI64Const as u8,
-            ((5isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((5isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45848,7 +45872,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
             kExprRefNull as u8,
             ToByte_ModuleTypeIndex(struct_type_index),
             kExprI64Const as u8,
-            ((42isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((42isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45871,7 +45895,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
                     kExprRefNull as u8,
                     ToByte_ModuleTypeIndex(array_type_index),
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45893,7 +45917,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
                     kExprRefNull as u8,
                     ToByte_ModuleTypeIndex(array_type_index),
                     kExprI32Const as u8,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -45942,7 +45966,7 @@ impl FunctionBodyDecoderTest_PackedFields_Test {
             std::ptr::null::<i8>(),
         );
         // *.get fails.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ModuleTypeIndex(array_type_index), kExprI32Const as u8, ((0i32 & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGet as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.get: Array type 0 has type i8. Use array.get_s or array.get_u instead.".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ModuleTypeIndex(array_type_index), kExprI32Const as u8, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayGet as u8, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"array.get: Array type 0 has type i8. Use array.get_s or array.get_u instead.".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ModuleTypeIndex(struct_type_index), kGCPrefix as u8, kExprStructGet as u8, ToByte_ModuleTypeIndex(struct_type_index), field_index] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, c"struct.get: Field 0 of type 1 has type i16. Use struct.get_s or struct.get_u instead.".as_ptr());
     }
 }
@@ -46230,126 +46254,123 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
             tuple_HeapType_HeapType_bool::new_310a(&mut make_tuple_1dde(kWasmExnRef, kWasmAnyRef, false)),
         ];
         for at_1 in rt::each_in(&raw mut tests) {
-            let mut parts = *at_1;
-            let from_heap = get_0_HeapType_HeapType_bool(&raw mut parts);
-            let to_heap = get_1_HeapType_HeapType_bool(&raw mut parts);
-            let should_pass = get_2_HeapType_HeapType_bool(&raw mut parts);
+            let (from_heap, to_heap, should_pass) = (*at_1).parts_2fc00();
             rt::local!(gtest_trace_4428, ScopedTrace);
             {
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
                 rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_5, basic_string<i8>);
-                rt::temp!(t_1, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_4428,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                     4428,
                     {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                            t_1.p(),
+                            t_2.p(),
                             {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_2.p(),
+                                    t_3.p(),
                                     {
                                         op_add_i8_char_traits_i8_allocator_i8_3740(
-                                            t_3.p(),
+                                            t_4.p(),
                                             c"from_heap = ".as_ptr(),
                                             {
-                                                HeapType::name(t_4.p(), from_heap);
-                                                t_4.live()
+                                                HeapType::name(t_5.p(), &raw const from_heap);
+                                                t_5.live()
                                             },
                                         );
-                                        t_3.live()
+                                        t_4.live()
                                     },
                                     c", to_heap = ".as_ptr(),
                                 );
-                                t_2.live()
+                                t_3.live()
                             },
                             {
-                                HeapType::name(t_5.p(), to_heap);
-                                t_5.live()
+                                HeapType::name(t_6.p(), &raw const to_heap);
+                                t_6.live()
                             },
                         );
-                        t_1.live()
+                        t_2.live()
                     },
                 );
             }
             let _gtest_trace_4428 = rt::guard(gtest_trace_4428);
-            let mut test_reps: [ValueType; 2] = [kWasmI32.to_ValueType(), ValueType::RefNull(*from_heap)];
+            let mut test_reps: [ValueType; 2] = [kWasmI32.to_ValueType(), ValueType::RefNull(from_heap)];
             let test_sig = Signature::<ValueType>::new(1, 1, &raw mut test_reps as *const ValueType);
-            let mut cast_reps: [ValueType; 2] = [ValueType::RefNull(*to_heap), ValueType::RefNull(*from_heap)];
+            let mut cast_reps: [ValueType; 2] = [ValueType::RefNull(to_heap), ValueType::RefNull(from_heap)];
             let cast_sig = Signature::<ValueType>::new(1, 1, &raw mut cast_reps as *const ValueType);
-            if *should_pass {
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+            if should_pass {
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
             } else {
                 let mut error_message = rt::room!(basic_string<i8>);
                 {
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, basic_string<i8>);
-                    rt::temp!(t_6, basic_string<i8>);
-                    let mut t_10 = rt::room!(ValueType);
-                    rt::temp!(t_9, basic_string<i8>);
+                    let mut t_11 = rt::room!(ValueType);
+                    rt::temp!(t_10, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_6.p(),
+                        t_7.p(),
                         {
-                            op_add_i8_char_traits_i8_allocator_i8_3740(t_7.p(), c"local.get of type ".as_ptr(), {
-                                ValueTypeBase::name(t_8.p(), &raw const cast_reps[1].base);
-                                t_8.live()
+                            op_add_i8_char_traits_i8_allocator_i8_3740(t_8.p(), c"local.get of type ".as_ptr(), {
+                                ValueTypeBase::name(t_9.p(), &raw const cast_reps[1].base);
+                                t_9.live()
                             });
-                            t_7.live()
+                            t_8.live()
                         },
                         c" has to be in the same reference type hierarchy as ".as_ptr(),
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         &raw mut error_message,
-                        t_6.live(),
+                        t_7.live(),
                         {
-                            ValueTypeBase::name(t_9.p(), {
-                                t_10 = ValueType::Ref(*to_heap);
-                                &raw const t_10.base
+                            ValueTypeBase::name(t_10.p(), {
+                                t_11 = ValueType::Ref(to_heap);
+                                &raw const t_11.base
                             });
-                            t_9.live()
+                            t_10.live()
                         },
                     );
                 }
                 let _error_message = rt::guard(&raw mut error_message);
                 {
-                    rt::temp!(t_11, basic_string<i8>);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                        op_add_i8_char_traits_i8_allocator_i8(t_11.p(), c"Invalid types for ref.test: ".as_ptr(), &raw const error_message);
-                        t_11.live()
-                    }));
-                }
-                {
                     rt::temp!(t_12, basic_string<i8>);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                        op_add_i8_char_traits_i8_allocator_i8(t_12.p(), c"Invalid types for ref.cast: ".as_ptr(), &raw const error_message);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                        op_add_i8_char_traits_i8_allocator_i8(t_12.p(), c"Invalid types for ref.test: ".as_ptr(), &raw const error_message);
                         t_12.live()
                     }));
                 }
                 {
                     rt::temp!(t_13, basic_string<i8>);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                        op_add_i8_char_traits_i8_allocator_i8(t_13.p(), c"Invalid types for ref.test null: ".as_ptr(), &raw const error_message);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                        op_add_i8_char_traits_i8_allocator_i8(t_13.p(), c"Invalid types for ref.cast: ".as_ptr(), &raw const error_message);
                         t_13.live()
                     }));
                 }
                 {
                     rt::temp!(t_14, basic_string<i8>);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                        op_add_i8_char_traits_i8_allocator_i8(t_14.p(), c"Invalid types for ref.cast null: ".as_ptr(), &raw const error_message);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                        op_add_i8_char_traits_i8_allocator_i8(t_14.p(), c"Invalid types for ref.test null: ".as_ptr(), &raw const error_message);
                         t_14.live()
+                    }));
+                }
+                {
+                    rt::temp!(t_15, basic_string<i8>);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                        op_add_i8_char_traits_i8_allocator_i8(t_15.p(), c"Invalid types for ref.cast null: ".as_ptr(), &raw const error_message);
+                        t_15.live()
                     }));
                 }
             }
         }
         // Trivial type error.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((1i32 & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((1i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprRefTest as u8, ToByte_ModuleTypeIndex(array_heap.ref_index()), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Invalid types for ref.test: i32.const of type i32 has to be in the same reference type hierarchy as (ref 0)".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((1i32 & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((1i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprRefCast as u8, ToByte_ModuleTypeIndex(array_heap.ref_index()), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Invalid types for ref.cast: i32.const of type i32 has to be in the same reference type hierarchy as (ref 0)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (1 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((1i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprRefTest as u8, ToByte_ModuleTypeIndex(array_heap.ref_index()), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Invalid types for ref.test: i32.const of type i32 has to be in the same reference type hierarchy as (ref 0)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (1 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((1i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprRefCast as u8, ToByte_ModuleTypeIndex(array_heap.ref_index()), kExprDrop as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Invalid types for ref.cast: i32.const of type i32 has to be in the same reference type hierarchy as (ref 0)".as_ptr());
         // No casting of cont types
         let mut cont_tests: [tuple_HeapType_HeapType; 6] = [
             tuple_HeapType_HeapType::new_HeapType_IndependentHeapType_0(&mut make_tuple_HeapType_ref_c488(
@@ -46366,84 +46387,82 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
             tuple_HeapType_HeapType::new_b44b(&mut make_tuple_c73e(kWasmNullContRef, kWasmContRef)),
         ];
         for at_2 in rt::each_in(&raw mut cont_tests) {
-            let mut parts_2 = *at_2;
-            let from_heap = get_0_HeapType_HeapType(&raw mut parts_2);
-            let to_heap = get_1_HeapType_HeapType(&raw mut parts_2);
+            let (from_heap, to_heap) = (*at_2).parts_0d6c5();
             rt::local!(gtest_trace_4498, ScopedTrace);
             {
-                rt::temp!(t_18, basic_string<i8>);
-                rt::temp!(t_17, basic_string<i8>);
-                rt::temp!(t_16, basic_string<i8>);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, basic_string<i8>);
-                rt::temp!(t_15, basic_string<i8>);
+                rt::temp!(t_18, basic_string<i8>);
+                rt::temp!(t_21, basic_string<i8>);
+                rt::temp!(t_17, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_4498,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                     4498,
                     {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                            t_15.p(),
+                            t_17.p(),
                             {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_16.p(),
+                                    t_18.p(),
                                     {
                                         op_add_i8_char_traits_i8_allocator_i8_3740(
-                                            t_17.p(),
+                                            t_19.p(),
                                             c"from_heap = ".as_ptr(),
                                             {
-                                                HeapType::name(t_18.p(), from_heap);
-                                                t_18.live()
+                                                HeapType::name(t_20.p(), &raw const from_heap);
+                                                t_20.live()
                                             },
                                         );
-                                        t_17.live()
+                                        t_19.live()
                                     },
                                     c", to_heap = ".as_ptr(),
                                 );
-                                t_16.live()
+                                t_18.live()
                             },
                             {
-                                HeapType::name(t_19.p(), to_heap);
-                                t_19.live()
+                                HeapType::name(t_21.p(), &raw const to_heap);
+                                t_21.live()
                             },
                         );
-                        t_15.live()
+                        t_17.live()
                     },
                 );
             }
             let _gtest_trace_4498 = rt::guard(gtest_trace_4498);
-            let mut test_reps: [ValueType; 2] = [kWasmI32.to_ValueType(), ValueType::RefNull(*from_heap)];
+            let mut test_reps: [ValueType; 2] = [kWasmI32.to_ValueType(), ValueType::RefNull(from_heap)];
             let test_sig = Signature::<ValueType>::new(1, 1, &raw mut test_reps as *const ValueType);
-            let mut cast_reps: [ValueType; 2] = [ValueType::RefNull(*to_heap), ValueType::RefNull(*from_heap)];
+            let mut cast_reps: [ValueType; 2] = [ValueType::RefNull(to_heap), ValueType::RefNull(from_heap)];
             let cast_sig = Signature::<ValueType>::new(1, 1, &raw mut cast_reps as *const ValueType);
             rt::local!(error_message, basic_string<i8>);
             <basic_string<i8>>::ctor_0(error_message, c"may not cast".as_ptr(), rt::zeroed!(allocator<i8>));
             let _error_message_2 = rt::guard(error_message);
             {
-                rt::temp!(t_20, basic_string<i8>);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    op_add_i8_char_traits_i8_allocator_i8(t_20.p(), c"Invalid type for ref.test: ".as_ptr(), error_message);
-                    t_20.live()
-                }));
-            }
-            {
-                rt::temp!(t_21, basic_string<i8>);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    op_add_i8_char_traits_i8_allocator_i8(t_21.p(), c"Invalid type for ref.cast: ".as_ptr(), error_message);
-                    t_21.live()
-                }));
-            }
-            {
                 rt::temp!(t_22, basic_string<i8>);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    op_add_i8_char_traits_i8_allocator_i8(t_22.p(), c"Invalid type for ref.test null: ".as_ptr(), error_message);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    op_add_i8_char_traits_i8_allocator_i8(t_22.p(), c"Invalid type for ref.test: ".as_ptr(), error_message);
                     t_22.live()
                 }));
             }
             {
                 rt::temp!(t_23, basic_string<i8>);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    op_add_i8_char_traits_i8_allocator_i8(t_23.p(), c"Invalid type for ref.cast null: ".as_ptr(), error_message);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    op_add_i8_char_traits_i8_allocator_i8(t_23.p(), c"Invalid type for ref.cast: ".as_ptr(), error_message);
                     t_23.live()
+                }));
+            }
+            {
+                rt::temp!(t_24, basic_string<i8>);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    op_add_i8_char_traits_i8_allocator_i8(t_24.p(), c"Invalid type for ref.test null: ".as_ptr(), error_message);
+                    t_24.live()
+                }));
+            }
+            {
+                rt::temp!(t_25, basic_string<i8>);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(&raw const to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    op_add_i8_char_traits_i8_allocator_i8(t_25.p(), c"Invalid type for ref.cast null: ".as_ptr(), error_message);
+                    t_25.live()
                 }));
             }
         }
@@ -46608,7 +46627,7 @@ impl FunctionBodyDecoderTest_BrOnCastOrCastFail_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -46648,7 +46667,7 @@ impl FunctionBodyDecoderTest_BrOnCastOrCastFail_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -46688,7 +46707,7 @@ impl FunctionBodyDecoderTest_BrOnCastOrCastFail_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -46725,7 +46744,7 @@ impl FunctionBodyDecoderTest_BrOnCastOrCastFail_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -46746,8 +46765,8 @@ impl FunctionBodyDecoderTest_BrOnCastOrCastFail_Test {
         );
         // Wrong branch type.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, Signature::<ValueType>::Build_Zone(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), initializer_list::<ValueType>::new(), initializer_list::<ValueType> { __begin_: &[supertype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprBrOnCast as u8, 1, 0, ToByte_ModuleTypeIndex(super_struct), ToByte_ModuleTypeIndex(sub_struct), kExprUnreachable as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"br_on_cast must target a branch of arity at least 1".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, Signature::<ValueType>::Build_Zone(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), initializer_list::<ValueType> { __begin_: &[subtype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }, initializer_list::<ValueType> { __begin_: &[supertype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kGCPrefix as u8, kExprBrOnCastFail as u8, 1, 0, ToByte_ModuleTypeIndex(super_struct), ToByte_ModuleTypeIndex(sub_struct)] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"type error in branch[0] (expected (ref null 1), got (ref null 0))".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, Signature::<ValueType>::Build_Zone(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), initializer_list::<ValueType> { __begin_: &[subtype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }, initializer_list::<ValueType> { __begin_: &[supertype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kGCPrefix as u8, kExprBrOnCastFail as u8, 3, 0, ToByte_ModuleTypeIndex(super_struct), ToByte_ModuleTypeIndex(sub_struct)] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"type error in branch[0] (expected (ref null 1), got (ref 0))".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, Signature::<ValueType>::Build_Zone(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), initializer_list::<ValueType> { __begin_: &[subtype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }, initializer_list::<ValueType> { __begin_: &[supertype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kGCPrefix as u8, kExprBrOnCastFail as u8, 1, 0, ToByte_ModuleTypeIndex(super_struct), ToByte_ModuleTypeIndex(sub_struct)] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"type error in branch[0] (expected (ref null 1), got (ref null 0))".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, Signature::<ValueType>::Build_Zone(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), initializer_list::<ValueType> { __begin_: &[subtype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }, initializer_list::<ValueType> { __begin_: &[supertype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kGCPrefix as u8, kExprBrOnCastFail as u8, 3, 0, ToByte_ModuleTypeIndex(super_struct), ToByte_ModuleTypeIndex(sub_struct)] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"type error in branch[0] (expected (ref null 1), got (ref 0))".as_ptr());
         // Wrong fallthrough type.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, Signature::<ValueType>::Build_Zone(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), initializer_list::<ValueType> { __begin_: &[subtype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }, initializer_list::<ValueType> { __begin_: &[supertype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }), initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprBrOnCast as u8, 1, 0, ToByte_ModuleTypeIndex(super_struct), ToByte_ModuleTypeIndex(sub_struct)] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"type error in fallthru[0] (expected (ref null 1), got (ref null 0))".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, Signature::<ValueType>::Build_Zone(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), initializer_list::<ValueType> { __begin_: &[subtype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }, initializer_list::<ValueType> { __begin_: &[subtype] as *const [ValueType; 1] as *const ValueType, __size_: 1 }), initializer_list::<u8> { __begin_: &[kExprBlock as u8, if supertype.base.kind() == kRef { kRefCode } else { kRefNullCode }, (HeapType::code(&supertype.heap_type()) & 0x7f) as u8, kExprLocalGet as u8, 0, kGCPrefix as u8, kExprBrOnCastFail as u8, 3, 0, ToByte_ModuleTypeIndex(super_struct), ToByte_ModuleTypeIndex(super_struct), kExprReturn as u8, kExprEnd as u8] as *const [u8; 13] as *const u8, __size_: 13 }, kAppendEnd, c"type error in return[0] (expected (ref null 1), got (ref null 0))".as_ptr());
@@ -47312,7 +47331,7 @@ impl FunctionBodyDecoderTest_LocalTeeTyping_Test {
             ValueType::RefNull(array_type),
             1,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((5i32 & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNewDefault as u8, ToByte_ModuleTypeIndex(array_type.ref_index()), kExprLocalTee as u8, 0] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"expected (ref 0), got (ref null 0)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((5i32 >> 28) & ((1 << 7) - 1)) as u8, kGCPrefix as u8, kExprArrayNewDefault as u8, ToByte_ModuleTypeIndex(array_type.ref_index()), kExprLocalTee as u8, 0] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"expected (ref 0), got (ref null 0)".as_ptr());
     }
 }
 
@@ -48203,7 +48222,7 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderValid_Test {
                     kExprLocalGet as u8,
                     0,
                     kAtomicPrefix as u8,
-                    (kExprI32AtomicLoad as i32 & ((1 << 7) - 1)) as u8,
+                    kExprI32AtomicLoad as u8 & (1u8 << 7).wrapping_sub(1),
                     kMemAccess,
                     order,
                     kOffset,
@@ -48211,9 +48230,9 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderValid_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (42i32 & ((1 << 7) - 1)) as u8,
+                    42 & (1u8 << 7).wrapping_sub(1),
                     kAtomicPrefix as u8,
-                    (kExprI32AtomicStore as i32 & ((1 << 7) - 1)) as u8,
+                    kExprI32AtomicStore as u8 & (1u8 << 7).wrapping_sub(1),
                     kMemAccess,
                     order,
                     kOffset,
@@ -48347,16 +48366,16 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderSeqCstImplicit_Test {
             kExprLocalGet as u8,
             0,
             kAtomicPrefix as u8,
-            (kExprI32AtomicLoad as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicLoad as u8 & (1u8 << 7).wrapping_sub(1),
             kAlignment,
             kOffset,
             kExprDrop as u8,
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (42i32 & ((1 << 7) - 1)) as u8,
+            42 & (1u8 << 7).wrapping_sub(1),
             kAtomicPrefix as u8,
-            (kExprI32AtomicStore as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicStore as u8 & (1u8 << 7).wrapping_sub(1),
             kAlignment,
             kOffset,
         ];
@@ -48483,7 +48502,7 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderInvalid_Test {
             true,
         ));
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
-        let order = (atomic_memory_order::kAcqRel as i32 + 1) as u8;
+        let order = atomic_memory_order::kAcqRel.wrapping_add(1);
         let kAlignment: u8 = 2;
         let kOffset: u8 = 0;
         let kMemAccess = kAlignment | 0x10;
@@ -48493,7 +48512,7 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderInvalid_Test {
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
-                (kExprI32AtomicLoad as i32 & ((1 << 7) - 1)) as u8,
+                kExprI32AtomicLoad as u8 & (1u8 << 7).wrapping_sub(1),
                 kMemAccess,
                 order,
                 kOffset,
@@ -48505,9 +48524,9 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderInvalid_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (42i32 & ((1 << 7) - 1)) as u8,
+            42 & (1u8 << 7).wrapping_sub(1),
             kAtomicPrefix as u8,
-            (kExprI32AtomicStore as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicStore as u8 & (1u8 << 7).wrapping_sub(1),
             kMemAccess,
             order,
             kOffset,
@@ -48645,7 +48664,7 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderInvalidImmediate_Test {
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
-                (kExprI32AtomicLoad as i32 & ((1 << 7) - 1)) as u8,
+                kExprI32AtomicLoad as u8 & (1u8 << 7).wrapping_sub(1),
                 kMemAccess,
                 order,
                 kOffset,
@@ -48657,9 +48676,9 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderInvalidImmediate_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (42i32 & ((1 << 7) - 1)) as u8,
+            42 & (1u8 << 7).wrapping_sub(1),
             kAtomicPrefix as u8,
-            (kExprI32AtomicStore as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicStore as u8 & (1u8 << 7).wrapping_sub(1),
             kMemAccess,
             order,
             kOffset,
@@ -48799,9 +48818,9 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                (42i32 & ((1 << 7) - 1)) as u8,
+                42 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
-                (kExprI32AtomicStore as i32 & ((1 << 7) - 1)) as u8,
+                kExprI32AtomicStore as u8 & (1u8 << 7).wrapping_sub(1),
                 kMemAccess,
                 order,
                 kOffset,
@@ -48877,7 +48896,7 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test_Test
         kExprLocalGet as u8,
         0,
         kAtomicPrefix as u8,
-        (kExprI32AtomicLoad as i32 & ((1 << 7) - 1)) as u8,
+        kExprI32AtomicLoad as u8 & (1u8 << 7).wrapping_sub(1),
         18,
         1,
         0,
@@ -48885,7 +48904,7 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test_Test
     ]);
 
 pub static FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test_TestBody_code_4987: rt::Const<[u8; 3]> =
-    rt::Const::new([kAtomicPrefix as u8, (kExprAtomicFence as i32 & ((1 << 7) - 1)) as u8, 1]);
+    rt::Const::new([kAtomicPrefix as u8, kExprAtomicFence as u8 & (1u8 << 7).wrapping_sub(1), 1]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -48945,7 +48964,7 @@ impl FunctionBodyDecoderTest_AtomicFenceValidation_Test {
             *(&raw mut t_1 as *mut u8).add(1) = atomic_memory_order::kAcqRel;
             let range_1 = initializer_list::<u8> { __begin_: &raw mut t_1 as *const u8, __size_: 2 };
             for order in rt::values(range_1.begin(), range_1.end()) {
-                let code: [u8; 3] = [kAtomicPrefix as u8, (kExprAtomicFence as i32 & ((1 << 7) - 1)) as u8, order];
+                let code: [u8; 3] = [kAtomicPrefix as u8, kExprAtomicFence as u8 & (1u8 << 7).wrapping_sub(1), order];
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectValidates_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_b823f::<3>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), &raw const code, kAppendEnd, std::ptr::null::<i8>());
             }
         }
@@ -49383,23 +49402,23 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderInvalidOnNonAtomic_Test_TestBody_L
     pub unsafe fn call(this: *const Self, opcode: u32, has_lane: bool) {
         let mut code = vector_JsType::new();
         let _code = rt::guard(&raw mut code);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, kExprLocalGet as u8);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, kExprLocalGet as u8);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 1);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, kExprLocalGet as u8);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 2);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, kExprLocalGet as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, kExprLocalGet as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 1);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, kExprLocalGet as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 2);
         if opcode > 0xff {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut code, (opcode >> 8) as u8);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut code, (opcode & 0xff) as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, (opcode >> 8) as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, (opcode & 0xff) as u8);
         } else {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut code, opcode as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, opcode as u8);
         }
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0x10); // Alignment + memory order bit
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0); // sequential consistency
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0); // offset
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0x10); // Alignment + memory order bit
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0); // sequential consistency
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0); // offset
         if has_lane {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0);
         }
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectFailure_Vector_u8(
             (*this).this_ as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -49481,7 +49500,7 @@ impl FunctionBodyDecoderTest_AtomicRMWMemoryOrderValid_Test {
             kExprLocalGet as u8,
             1,
             kAtomicPrefix as u8,
-            (kExprI32AtomicAdd as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicAdd as u8 & (1u8 << 7).wrapping_sub(1),
             kMemAccess,
             order_seqcst,
             kOffset,
@@ -49496,7 +49515,7 @@ impl FunctionBodyDecoderTest_AtomicRMWMemoryOrderValid_Test {
             kExprLocalGet as u8,
             1,
             kAtomicPrefix as u8,
-            (kExprI32AtomicAdd as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicAdd as u8 & (1u8 << 7).wrapping_sub(1),
             kMemAccess,
             order_acqrel,
             kOffset,
@@ -49695,7 +49714,7 @@ pub static FunctionBodyDecoderTest_AtomicRMWMemoryOrderSeqCstImplicit_Test_TestB
         kExprLocalGet as u8,
         1,
         kAtomicPrefix as u8,
-        (kExprI32AtomicAdd as i32 & ((1 << 7) - 1)) as u8,
+        kExprI32AtomicAdd as u8 & (1u8 << 7).wrapping_sub(1),
         2,
         0,
         kExprDrop as u8,
@@ -49772,7 +49791,7 @@ impl FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalid_Test {
             kExprLocalGet as u8,
             1,
             kAtomicPrefix as u8,
-            (kExprI32AtomicAdd as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicAdd as u8 & (1u8 << 7).wrapping_sub(1),
             kMemAccess,
             order,
             kOffset,
@@ -49912,7 +49931,7 @@ impl FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalidImmediate_Test {
             kExprLocalGet as u8,
             1,
             kAtomicPrefix as u8,
-            (kExprI32AtomicAdd as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicAdd as u8 & (1u8 << 7).wrapping_sub(1),
             kMemAccess,
             order,
             kOffset,
@@ -50053,7 +50072,7 @@ impl FunctionBodyDecoderTest_AtomicRMWMemoryOrderAcqRelFeatureGated_Test {
             kExprLocalGet as u8,
             1,
             kAtomicPrefix as u8,
-            (kExprI32AtomicAdd as i32 & ((1 << 7) - 1)) as u8,
+            kExprI32AtomicAdd as u8 & (1u8 << 7).wrapping_sub(1),
             kMemAccess,
             order,
             kOffset,
@@ -50178,9 +50197,8 @@ impl BranchTableIteratorTest {
         rt::local!(decoder, Decoder);
         Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, start, end, 0);
         let _decoder = rt::guard(decoder);
-        rt::local!(operand, BranchTableImmediate);
-        BranchTableImmediate::ctor_FullValidationTag(operand, decoder, start.add(1), Decoder::kFullValidation);
-        let mut iterator = BranchTableIterator::<Decoder_FullValidationTag>::new(decoder, operand);
+        let operand = BranchTableImmediate::new_FullValidationTag(decoder, start.add(1), Decoder::kFullValidation);
+        let mut iterator = BranchTableIterator::<Decoder_FullValidationTag>::new(decoder, &raw const operand);
         while BranchTableIterator::<Decoder_FullValidationTag>::has_next(&raw const iterator) {
             BranchTableIterator::<Decoder_FullValidationTag>::wasm_next_80554(&raw mut iterator);
         }
@@ -50234,9 +50252,8 @@ impl BranchTableIteratorTest {
         rt::local!(decoder, Decoder);
         Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, start, end, 0);
         let _decoder = rt::guard(decoder);
-        rt::local!(operand, BranchTableImmediate);
-        BranchTableImmediate::ctor_FullValidationTag(operand, decoder, start.add(1), Decoder::kFullValidation);
-        let mut iterator = BranchTableIterator::<Decoder_FullValidationTag>::new(decoder, operand);
+        let operand = BranchTableImmediate::new_FullValidationTag(decoder, start.add(1), Decoder::kFullValidation);
+        let mut iterator = BranchTableIterator::<Decoder_FullValidationTag>::new(decoder, &raw const operand);
         while BranchTableIterator::<Decoder_FullValidationTag>::has_next(&raw const iterator) {
             BranchTableIterator::<Decoder_FullValidationTag>::wasm_next_80554(&raw mut iterator);
         }
@@ -50431,7 +50448,7 @@ pub static BranchTableIteratorTest_count0_Test_TestBody_code_5207: rt::Global<[u
 pub static BranchTableIteratorTest_count0_Test_TestBody_code_5208: rt::Global<[u8; 5]> = rt::Global::new([
     kExprBrTable as u8,
     0,
-    ((30000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (48 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((30000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     ((30000i32 >> 14) & ((1 << 7) - 1)) as u8,
 ]);
@@ -50439,7 +50456,7 @@ pub static BranchTableIteratorTest_count0_Test_TestBody_code_5208: rt::Global<[u
 pub static BranchTableIteratorTest_count0_Test_TestBody_code_5209: rt::Global<[u8; 6]> = rt::Global::new([
     kExprBrTable as u8,
     0,
-    ((400000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (128 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((400000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     (((400000i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
     ((400000i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -50451,14 +50468,14 @@ pub static BranchTableIteratorTest_count0_Test_TestBody_code_5211: rt::Global<[u
 pub static BranchTableIteratorTest_count0_Test_TestBody_code_5212: rt::Global<[u8; 4]> = rt::Global::new([
     kExprBrTable as u8,
     0,
-    ((300i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     ((300i32 >> 7) & ((1 << 7) - 1)) as u8,
 ]);
 
 pub static BranchTableIteratorTest_count0_Test_TestBody_code_5213: rt::Global<[u8; 5]> = rt::Global::new([
     kExprBrTable as u8,
     0,
-    ((40000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((40000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     ((40000i32 >> 14) & ((1 << 7) - 1)) as u8,
 ]);
@@ -50466,7 +50483,7 @@ pub static BranchTableIteratorTest_count0_Test_TestBody_code_5213: rt::Global<[u
 pub static BranchTableIteratorTest_count0_Test_TestBody_code_5214: rt::Global<[u8; 6]> = rt::Global::new([
     kExprBrTable as u8,
     0,
-    ((500000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((500000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     (((500000i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
     ((500000i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -50628,7 +50645,7 @@ pub static BranchTableIteratorTest_count1_Test_TestBody_code_5219: rt::Global<[u
 pub static BranchTableIteratorTest_count1_Test_TestBody_code_5220: rt::Global<[u8; 6]> = rt::Global::new([
     kExprBrTable as u8,
     1,
-    ((30000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (48 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((30000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     ((30000i32 >> 14) & ((1 << 7) - 1)) as u8,
     9 & ((1 << 7) - 1),
@@ -50637,7 +50654,7 @@ pub static BranchTableIteratorTest_count1_Test_TestBody_code_5220: rt::Global<[u
 pub static BranchTableIteratorTest_count1_Test_TestBody_code_5221: rt::Global<[u8; 7]> = rt::Global::new([
     kExprBrTable as u8,
     1,
-    ((400000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (128 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((400000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     (((400000i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
     ((400000i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -50655,7 +50672,7 @@ pub static BranchTableIteratorTest_count1_Test_TestBody_code_5223: rt::Global<[u
 pub static BranchTableIteratorTest_count1_Test_TestBody_code_5224: rt::Global<[u8; 6]> = rt::Global::new([
     kExprBrTable as u8,
     1,
-    ((300i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     ((300i32 >> 7) & ((1 << 7) - 1)) as u8,
     (7 & ((1 << 7) - 1)) | 0x80,
     (7 >> 7) & ((1 << 7) - 1),
@@ -50664,7 +50681,7 @@ pub static BranchTableIteratorTest_count1_Test_TestBody_code_5224: rt::Global<[u
 pub static BranchTableIteratorTest_count1_Test_TestBody_code_5225: rt::Global<[u8; 7]> = rt::Global::new([
     kExprBrTable as u8,
     1,
-    ((40000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((40000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     ((40000i32 >> 14) & ((1 << 7) - 1)) as u8,
     (8 & ((1 << 7) - 1)) | 0x80,
@@ -50674,7 +50691,7 @@ pub static BranchTableIteratorTest_count1_Test_TestBody_code_5225: rt::Global<[u
 pub static BranchTableIteratorTest_count1_Test_TestBody_code_5226: rt::Global<[u8; 8]> = rt::Global::new([
     kExprBrTable as u8,
     1,
-    ((500000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((500000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     (((500000i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
     ((500000i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -51995,8 +52012,7 @@ impl WasmOpcodeLengthTest {
     #[inline]
     pub unsafe fn ExpectNonFailure(this: *mut Self, opcode: WasmOpcode) {
         let maybe_prefix = WasmOpcodes::ExtractPrefix(opcode);
-        let mut bytes: [u8; 32] =
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut bytes: [u8; 32] = [0; 32];
         if WasmOpcodes::IsPrefixOpcode(maybe_prefix as WasmOpcode) {
             bytes[0] = maybe_prefix;
             let index = ExtractPrefixedOpcodeBytes(opcode);
@@ -52047,11 +52063,11 @@ impl WasmOpcodeLengthTest {
                             Message::op_shl_const_i8(
                                 Message::op_shl_i8_array_ref::<6>(
                                     Message::op_shl_WasmOpcode(t_1.live(), opcode),
-                                    c" aka ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b" aka \0"),
                                 ),
                                 WasmOpcodes::OpcodeName(opcode),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         WasmError::message(Decoder::error(decoder as *const Decoder)),
                     ) as *const Message;
@@ -53159,20 +53175,20 @@ impl WasmOpcodeLengthTest_I32Const_Test {
             this as *mut WasmOpcodeLengthTest,
             2,
             kExprI32Const,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             3,
             kExprI32Const,
-            ((999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (231 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((999i32 >> 7) & ((1 << 7) - 1)) as u8,
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             4,
             kExprI32Const,
-            ((9999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (15 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((9999i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((9999i32 >> 14) & ((1 << 7) - 1)) as u8,
         );
@@ -53180,7 +53196,7 @@ impl WasmOpcodeLengthTest_I32Const_Test {
             this as *mut WasmOpcodeLengthTest,
             5,
             kExprI32Const,
-            ((999999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (63 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((999999i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((999999i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((999999i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -53189,7 +53205,7 @@ impl WasmOpcodeLengthTest_I32Const_Test {
             this as *mut WasmOpcodeLengthTest,
             6,
             kExprI32Const,
-            ((99999999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((99999999i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((99999999i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((99999999i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53300,20 +53316,20 @@ impl WasmOpcodeLengthTest_I64Const_Test {
             this as *mut WasmOpcodeLengthTest,
             2,
             kExprI64Const,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             3,
             kExprI64Const,
-            ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             4,
             kExprI64Const,
-            ((9999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (15 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((9999i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((9999i32 >> 14) & ((1 << 7) - 1)) as u8,
         );
@@ -53321,7 +53337,7 @@ impl WasmOpcodeLengthTest_I64Const_Test {
             this as *mut WasmOpcodeLengthTest,
             5,
             kExprI64Const,
-            ((99999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (159 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((99999i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((99999i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((99999i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -53330,7 +53346,7 @@ impl WasmOpcodeLengthTest_I64Const_Test {
             this as *mut WasmOpcodeLengthTest,
             6,
             kExprI64Const,
-            ((9999999i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (127 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((9999999i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((9999999i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((9999999i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53340,7 +53356,7 @@ impl WasmOpcodeLengthTest_I64Const_Test {
             this as *mut WasmOpcodeLengthTest,
             7,
             kExprI64Const as u8,
-            ((777777isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (49 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((777777isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((777777isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((777777isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53351,7 +53367,7 @@ impl WasmOpcodeLengthTest_I64Const_Test {
             this as *mut WasmOpcodeLengthTest,
             8,
             kExprI64Const as u8,
-            ((7777777isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (241 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((7777777isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7777777isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7777777isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53363,7 +53379,7 @@ impl WasmOpcodeLengthTest_I64Const_Test {
             this as *mut WasmOpcodeLengthTest,
             9,
             kExprI64Const as u8,
-            ((77777777isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (113 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((77777777isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77777777isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77777777isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53376,7 +53392,7 @@ impl WasmOpcodeLengthTest_I64Const_Test {
             this as *mut WasmOpcodeLengthTest,
             10,
             kExprI64Const as u8,
-            ((777777777isize & ((1 << 7) - 1)) | 0x80) as u8,
+            (113 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((777777777isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((777777777isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((777777777isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53491,20 +53507,20 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             2,
             kExprGlobalGet,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             3,
             kExprGlobalGet,
-            ((33i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (33 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((33i32 >> 7) & ((1 << 7) - 1)) as u8,
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             4,
             kExprGlobalGet,
-            ((44i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((44i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((44i32 >> 14) & ((1 << 7) - 1)) as u8,
         );
@@ -53512,7 +53528,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             5,
             kExprGlobalGet,
-            ((66i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((66i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -53521,7 +53537,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             6,
             kExprGlobalGet,
-            ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((77i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53531,20 +53547,20 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             2,
             kExprRefFunc,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             3,
             kExprRefFunc,
-            ((33i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (33 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((33i32 >> 7) & ((1 << 7) - 1)) as u8,
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             4,
             kExprRefFunc,
-            ((44i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((44i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((44i32 >> 14) & ((1 << 7) - 1)) as u8,
         );
@@ -53552,7 +53568,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             5,
             kExprRefFunc,
-            ((66i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((66i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -53561,7 +53577,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             6,
             kExprRefFunc,
-            ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((77i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53571,20 +53587,20 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             2,
             kExprTableGet,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             3,
             kExprTableGet,
-            ((33i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (33 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((33i32 >> 7) & ((1 << 7) - 1)) as u8,
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             4,
             kExprTableGet,
-            ((44i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((44i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((44i32 >> 14) & ((1 << 7) - 1)) as u8,
         );
@@ -53592,7 +53608,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             5,
             kExprTableGet,
-            ((66i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((66i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -53601,7 +53617,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             6,
             kExprTableGet,
-            ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((77i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53611,20 +53627,20 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             2,
             kExprTableSet,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             3,
             kExprTableSet,
-            ((33i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (33 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((33i32 >> 7) & ((1 << 7) - 1)) as u8,
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             4,
             kExprTableSet,
-            ((44i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((44i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((44i32 >> 14) & ((1 << 7) - 1)) as u8,
         );
@@ -53632,7 +53648,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             5,
             kExprTableSet,
-            ((66i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((66i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -53641,7 +53657,7 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             6,
             kExprTableSet,
-            ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((77i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53651,23 +53667,23 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             3,
             kExprCallIndirect,
-            (1i32 & ((1 << 7) - 1)) as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            1 & (1u8 << 7).wrapping_sub(1),
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             4,
             kExprCallIndirect,
-            (1i32 & ((1 << 7) - 1)) as u8,
-            ((33i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            (33 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((33i32 >> 7) & ((1 << 7) - 1)) as u8,
         );
         WasmOpcodeLengthTest::ExpectLength_WasmOpcode_u8_u8_u8_u8(
             this as *mut WasmOpcodeLengthTest,
             5,
             kExprCallIndirect,
-            (1i32 & ((1 << 7) - 1)) as u8,
-            ((44i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((44i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((44i32 >> 14) & ((1 << 7) - 1)) as u8,
         );
@@ -53675,8 +53691,8 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             6,
             kExprCallIndirect,
-            (1i32 & ((1 << 7) - 1)) as u8,
-            ((66i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((66i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -53685,8 +53701,8 @@ impl WasmOpcodeLengthTest_VariableLength_Test {
             this as *mut WasmOpcodeLengthTest,
             7,
             kExprCallIndirect,
-            (1i32 & ((1 << 7) - 1)) as u8,
-            ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((77i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((77i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -54544,7 +54560,7 @@ impl WasmOpcodeLengthTest_IllegalRefIndices_Test {
             this as *mut WasmOpcodeLengthTest,
             kExprBlock,
             kRefNullCode,
-            ((0x01000000i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x01000000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x01000000i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x01000000i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -55069,14 +55085,14 @@ impl TypeReaderTest {
         rt::local!(decoder, Decoder);
         Decoder::ctor_u8_ptr_u8_ptr_u32(decoder, start, end, 0);
         let _decoder = rt::guard(decoder);
-        let mut parts = read_heap_type_FullValidationTag(
+        let heap_type = read_heap_type_FullValidationTag(
             decoder,
             start,
             (*this).enabled_features_,
             &raw mut (*this).detected_features_,
-        );
-        let heap_type = __Cr_get_T_610_8d36b::<HeapType, u32>(&raw mut parts);
-        *heap_type
+        )
+        .first;
+        heap_type
     }
 }
 
@@ -56435,7 +56451,7 @@ impl LocalDeclDecoderTest_OneLocal_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -56643,7 +56659,7 @@ impl LocalDeclDecoderTest_FiveLocals_Test {
                 }
                 LocalDeclDecoderTest::ExpectRun(this as *mut LocalDeclDecoderTest, decls.local_types, 0, type_, 5);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -56996,7 +57012,7 @@ impl LocalDeclDecoderTest_UseEncoder_Test {
         LocalDeclEncoder::AddLocals(&raw mut local_decls, 1337, kWasmI32.to_ValueType());
         LocalDeclEncoder::AddLocals(&raw mut local_decls, 212, kWasmI64.to_ValueType());
         let size = LocalDeclEncoder::Size(&raw const local_decls);
-        let buffer = Zone::AllocateArray::<u8>(
+        let buffer = Zone::internal_AllocateArray_usize_115_61ec7::<u8>(
             WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
             ),
@@ -57605,14 +57621,14 @@ impl BytecodeIteratorTest_SimpleForeach_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code: [u8; 10] = [
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprElse as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprEnd as u8,
         ];
         rt::local!(iter, BytecodeIterator);
@@ -57829,14 +57845,14 @@ impl BytecodeIteratorTest_ForeachTwice_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code: [u8; 10] = [
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprElse as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprEnd as u8,
         ];
         rt::local!(iter, BytecodeIterator);
@@ -58005,14 +58021,14 @@ impl BytecodeIteratorTest_ForeachOffset_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code: [u8; 10] = [
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprElse as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprEnd as u8,
         ];
         rt::local!(iter, BytecodeIterator);
@@ -58184,9 +58200,9 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
             1,
             kI32Code,
             kExprI32Const as u8,
-            (9i32 & ((1 << 7) - 1)) as u8,
+            9 & (1u8 << 7).wrapping_sub(1),
             kExprI32Const as u8,
-            (11i32 & ((1 << 7) - 1)) as u8,
+            11 & (1u8 << 7).wrapping_sub(1),
         ];
         let mut decls = BodyLocalDecls::new();
         rt::local!(iter, BytecodeIterator);
@@ -58519,19 +58535,29 @@ pub static FunctionBodyDecoderTestOnBothMemoryTypes_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestOnBothMemoryTypes,
+            base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes
-                )
+                FunctionBodyDecoderTestOnBothMemoryTypes::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes,
+                    base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestOnBothMemoryTypes::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes,
+                    base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes,
+                    base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -58673,19 +58699,29 @@ pub static FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test_VTABLE: rt
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test
-                )
+                FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -58735,10 +58771,10 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test {
             &raw mut (*this).base.base.builder,
             *WithParamInterface::<AddressType>::testing_GetParam_d6368(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, !FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, !FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, !FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, !FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -58779,40 +58815,55 @@ pub struct FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test_v
 pub static FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test_VTABLE: rt::Const<(
     rt::VTable<FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<AddressType>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test_vtable {
-                destroy: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor,
-                delete: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-                TestBody: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::TestBody,
-                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test_vtable {
+            destroy: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor,
+            delete: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
             },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-        rt::VTable {
-            offset_to_top: -16,
-            type_info: std::ptr::null(),
-            slots: WithParamInterface_vtable::<AddressType> {
-                destroy: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test)
-                },
-                delete: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test);
-                    rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
-                },
-                _of: std::marker::PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_vtable::<AddressType> {
+            destroy: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
+                        base.base.base.base.base.base_WithParamInterface_AddressType
+                    ),
+                )
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test)
             },
+            delete: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
+                        base.base.base.base.base.base_WithParamInterface_AddressType
+                    ),
+                )
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
         },
-    ));
+    },
+));
 
 impl FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test {
     #[inline]
@@ -58859,15 +58910,15 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test {
         // if the memory is declared as 32-bit memory.
         TestModuleBuilder::AddMemory(&raw mut (*this).base.base.builder, address_type::kI32);
         // Offset is zero encoded in 5 bytes (always works).
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
         // Offset is zero encoded in 6 bytes.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Same with store.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
         // Offset is 2^32+2 (fails validation on memory32).
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, false, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, false, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, false, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, false, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -58909,40 +58960,55 @@ pub struct FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test_v
 pub static FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test_VTABLE: rt::Const<(
     rt::VTable<FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<AddressType>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test_vtable {
-                destroy: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor,
-                delete: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-                TestBody: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::TestBody,
-                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test_vtable {
+            destroy: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor,
+            delete: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
             },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-        rt::VTable {
-            offset_to_top: -16,
-            type_info: std::ptr::null(),
-            slots: WithParamInterface_vtable::<AddressType> {
-                destroy: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test)
-                },
-                delete: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test);
-                    rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
-                },
-                _of: std::marker::PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_vtable::<AddressType> {
+            destroy: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
+                        base.base.base.base.base.base_WithParamInterface_AddressType
+                    ),
+                )
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test)
             },
+            delete: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
+                        base.base.base.base.base.base_WithParamInterface_AddressType
+                    ),
+                )
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
         },
-    ));
+    },
+));
 
 impl FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test {
     #[inline]
@@ -58988,15 +59054,15 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test {
         // Same as above, but on a 64-bit memory.
         TestModuleBuilder::AddMemory(&raw mut (*this).base.base.builder, address_type::kI64);
         // Offset is zero encoded in 5 bytes.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
         // Offset is zero encoded in 6 bytes.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Same with store.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((0usize & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 28) & ((1 << 7) - 1)) as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, (0 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((0usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((0usize >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
         // Offset is 2^32+2.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, true, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), LoadStoreOpcodeOf(MachineType::Int32(), true) as u8, 0, ((((1usize << 32) + 2) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((((1usize << 32) + 2) >> 28) & ((1 << 7) - 1)) | 0x80) as u8, ((((1usize << 32) + 2) >> 35) & ((1 << 7) - 1)) as u8] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -59055,19 +59121,29 @@ pub static FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test_VTABLE: rt::
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test
-                )
+                FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -59178,19 +59254,29 @@ pub static FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test_VTABLE: rt::
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test
-                )
+                FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -59299,40 +59385,55 @@ pub struct FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test_v
 pub static FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test_VTABLE: rt::Const<(
     rt::VTable<FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<AddressType>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots: FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test_vtable {
-                destroy: FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor,
-                delete: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-                TestBody: FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::TestBody,
-                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test_vtable {
+            destroy: FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor,
+            delete: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
             },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-        rt::VTable {
-            offset_to_top: -16,
-            type_info: std::ptr::null(),
-            slots: WithParamInterface_vtable::<AddressType> {
-                destroy: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test)
-                },
-                delete: |p0| unsafe {
-                    FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test);
-                    rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
-                },
-                _of: std::marker::PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_vtable::<AddressType> {
+            destroy: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
+                        base.base.base.base.base.base_WithParamInterface_AddressType
+                    ),
+                )
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test)
             },
+            delete: |p0| unsafe {
+                FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
+                        base.base.base.base.base.base_WithParamInterface_AddressType
+                    ),
+                )
+                    as *mut FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
         },
-    ));
+    },
+));
 
 impl FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test {
     #[inline]
@@ -59387,14 +59488,14 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test {
         let memory1 = TestModuleBuilder::AddMemory(&raw mut (*this).base.base.builder, other_mem_type);
         // Copy from memory0 to memory1 with types i32/i64/i32. Valid if memory0 is
         // 64-bit.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory64(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Copy from memory0 to memory1 with types i64/i32/i32. Valid if memory0 is
         // 32-bit.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory32(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestOnBothMemoryTypes::is_memory32(this as *const FunctionBodyDecoderTestOnBothMemoryTypes), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Passing the size as i64 is always invalid because one memory is always
         // 32-bit.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestOnBothMemoryTypes::is_memory32(this as *const FunctionBodyDecoderTestOnBothMemoryTypes) { c"memory.copy[0] expected type i64, found i32.const of type i32".as_ptr() as *const [i8; 62] } else { c"memory.copy[2] expected type i32, found i64.const of type i64".as_ptr() as *const [i8; 62] } as *const i8);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestOnBothMemoryTypes::is_memory32(this as *const FunctionBodyDecoderTestOnBothMemoryTypes) { c"memory.copy[2] expected type i32, found i64.const of type i64".as_ptr() as *const [i8; 62] } else { c"memory.copy[0] expected type i32, found i64.const of type i64".as_ptr() as *const [i8; 62] } as *const i8);
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestOnBothMemoryTypes::is_memory32(this as *const FunctionBodyDecoderTestOnBothMemoryTypes) { rt::literal(b"memory.copy[0] expected type i64, found i32.const of type i32\0") } else { rt::literal(b"memory.copy[2] expected type i32, found i64.const of type i64\0") } as *const i8);
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprMemoryCopy as u8, memory1, memory0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestOnBothMemoryTypes::is_memory32(this as *const FunctionBodyDecoderTestOnBothMemoryTypes) { rt::literal(b"memory.copy[2] expected type i32, found i64.const of type i64\0") } else { rt::literal(b"memory.copy[0] expected type i32, found i64.const of type i64\0") } as *const i8);
     }
 }
 
@@ -59479,7 +59580,7 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_v(),
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32LoadMem as u8, 0x40, 0, 0]
+                __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32LoadMem as u8, 0x40, 0, 0]
                     as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
@@ -59496,10 +59597,10 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32LoadMem as u8,
                     0x40,
-                    ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -59515,7 +59616,7 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
         // alignment
         // memory index
         // offset
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32LoadMem as u8, 0x40, 1, 0] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32LoadMem as u8, 0x40, 1, 0] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
         // Add another memory; memory index 1 should be valid then.
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
         // alignment
@@ -59525,7 +59626,7 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_v(),
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32LoadMem as u8, 0x40, 1, 0]
+                __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32LoadMem as u8, 0x40, 1, 0]
                     as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
@@ -59536,7 +59637,7 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
         // alignment
         // memory index
         // offset
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32LoadMem as u8, 0x40, 2, 0] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32LoadMem as u8, 0x40, 2, 0] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -59641,15 +59742,27 @@ pub static FunctionBodyDecoderTestTable64_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64,
+            base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64::dtor((p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64)
+                FunctionBodyDecoderTestTable64::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64,
+                    base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut FunctionBodyDecoderTestTable64)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64::dtor((p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64,
+                    base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut FunctionBodyDecoderTestTable64);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64,
+                    base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -59786,19 +59899,29 @@ pub static FunctionBodyDecoderTestTable64_Table64Set_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64Set_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Set_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Set_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64Set_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Set_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Set_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Set_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Set_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64Set_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Set_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Set_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Set_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -59865,8 +59988,8 @@ impl FunctionBodyDecoderTestTable64_Table64Set_Test {
         let sig = Signature::<ValueType>::new(0, 2, &raw mut sig_types as *const ValueType);
         let local_ref: u8 = 0;
         let local_func: u8 = 1;
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, ((6isize & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((6isize >> 63) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, tab_ref1] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, ((7isize & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((7isize >> 63) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_func1] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (6 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((6isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((6isize >> 63) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_ref, kExprTableSet as u8, tab_ref1] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (7 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((7isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((7isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((7isize >> 63) & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, local_func, kExprTableSet as u8, tab_func1] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -59923,19 +60046,29 @@ pub static FunctionBodyDecoderTestTable64_Table64Get_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64Get_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Get_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Get_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64Get_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Get_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Get_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Get_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Get_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64Get_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Get_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Get_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Get_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60002,8 +60135,8 @@ impl FunctionBodyDecoderTestTable64_Table64Get_Test {
         let sig = Signature::<ValueType>::new(0, 2, &raw mut sig_types as *const ValueType);
         let local_ref: u8 = 0;
         let local_func: u8 = 1;
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, ((6isize & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((6isize >> 63) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref1, kExprLocalSet as u8, local_ref] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, ((5isize & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((5isize >> 63) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_func] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (6 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((6isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((6isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((6isize >> 63) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_ref1, kExprLocalSet as u8, local_ref] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), &raw const sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((5isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8, (((5isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8, ((5isize >> 63) & ((1 << 7) - 1)) as u8, kExprTableGet as u8, tab_func1, kExprLocalSet as u8, local_func] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -60061,19 +60194,29 @@ pub static FunctionBodyDecoderTestTable64_Table64CallIndirect_Test_VTABLE: rt::C
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64CallIndirect_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64CallIndirect_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64CallIndirect_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64CallIndirect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64CallIndirect_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64CallIndirect_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64CallIndirect_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64CallIndirect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64CallIndirect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64CallIndirect_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64CallIndirect_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64CallIndirect_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60135,9 +60278,9 @@ impl FunctionBodyDecoderTestTable64_Table64CallIndirect_Test {
             TestModuleBuilder::AddSignature(&raw mut (*this).base.base.builder, TestSignatures::i_i(), kNoSuperType);
         let sig2 =
             TestModuleBuilder::AddSignature(&raw mut (*this).base.base.builder, TestSignatures::i_ii(), kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (32i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, ((72i32 & ((1 << 7) - 1)) | 0x80) as u8, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 32 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, (72 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -60195,19 +60338,29 @@ pub static FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test_VTABLE:
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60271,9 +60424,9 @@ impl FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test {
             TestModuleBuilder::AddSignature(&raw mut (*this).base.base.builder, TestSignatures::i_i(), kNoSuperType);
         let sig2 =
             TestModuleBuilder::AddSignature(&raw mut (*this).base.base.builder, TestSignatures::i_ii(), kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (32i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, ((72i32 & ((1 << 7) - 1)) | 0x80) as u8, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig0), 0] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig1), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), sig, initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 32 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, (72 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((72i32 >> 7) & ((1 << 7) - 1)) as u8, kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprReturnCallIndirect as u8, ToByte_ModuleTypeIndex(sig2), 0] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -60330,19 +60483,29 @@ pub static FunctionBodyDecoderTestTable64_Table64Grow_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64Grow_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Grow_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Grow_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64Grow_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Grow_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Grow_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Grow_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Grow_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64Grow_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Grow_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Grow_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Grow_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60405,8 +60568,8 @@ impl FunctionBodyDecoderTestTable64_Table64Grow_Test {
             20,
             address_type,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::l_c(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI64Const as u8, (1isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableGrow as u8, tab_func] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::l_a(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI64Const as u8, (1isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableGrow as u8, tab_ref] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::l_c(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI64Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableGrow as u8, tab_func] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::l_a(), initializer_list::<u8> { __begin_: &[kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI64Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableGrow as u8, tab_ref] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -60463,19 +60626,29 @@ pub static FunctionBodyDecoderTestTable64_Table64Size_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64Size_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Size_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Size_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64Size_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Size_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Size_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Size_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Size_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64Size_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Size_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Size_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Size_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60587,19 +60760,29 @@ pub static FunctionBodyDecoderTestTable64_Table64Fill_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64Fill_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Fill_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Fill_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64Fill_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Fill_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Fill_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Fill_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Fill_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64Fill_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Fill_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Fill_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Fill_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60662,8 +60845,8 @@ impl FunctionBodyDecoderTestTable64_Table64Fill_Test {
             20,
             address_type,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_c(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (1isize & ((1 << 7) - 1)) as u8, kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI64Const as u8, (1isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableFill as u8, tab_func] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_a(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (1isize & ((1 << 7) - 1)) as u8, kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI64Const as u8, (1isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableFill as u8, tab_ref] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_c(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprRefNull as u8, ToByte_ValueTypeCode(kFuncRefCode), kExprI64Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableFill as u8, tab_func] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_a(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprRefNull as u8, ToByte_ValueTypeCode(kExternRefCode), kExprI64Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableFill as u8, tab_ref] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -60720,19 +60903,29 @@ pub static FunctionBodyDecoderTestTable64_Table64Init_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64Init_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Init_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Init_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64Init_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Init_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Init_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Init_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Init_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64Init_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Init_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Init_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Init_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60788,7 +60981,7 @@ impl FunctionBodyDecoderTestTable64_Table64Init_Test {
             &raw mut (*this).base.base.builder,
             kWasmFuncRef.base.to_ValueType(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableInit as u8, elem_seg & ((1i32 << 7) - 1) as u8, tab_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableInit as u8, elem_seg & (1u8 << 7).wrapping_sub(1), tab_func] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -60845,19 +61038,29 @@ pub static FunctionBodyDecoderTestTable64_Table64Copy_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64Copy_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Copy_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Copy_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64Copy_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Copy_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Copy_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64Copy_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64Copy_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64Copy_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Copy_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64Copy_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64Copy_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -60909,7 +61112,7 @@ impl FunctionBodyDecoderTestTable64_Table64Copy_Test {
             kWasmVoid.base.to_ValueType(),
             address_type,
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
 
@@ -60967,19 +61170,29 @@ pub static FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test_VTABLE:
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test,
+            base.base.base.base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test
-                )
+                FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                ))
+                    as *mut FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test,
+                    base.base.base.base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -61046,14 +61259,14 @@ impl FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test {
         );
         // Copy from `table` to `other_table` with types i32/i64/i32. Valid if `table`
         // is table64 (and hence `other_table` is table32).
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Copy from `table` to `other_table` with types i64/i32/i32. Valid if `table`
         // is table32 (and hence `other_table` is table64).
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table32(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__df5d6(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, FunctionBodyDecoderTestTable64::is_table32(this as *const FunctionBodyDecoderTestTable64), TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, std::ptr::null::<i8>());
         // Passing the size as i64 is always invalid because one table is always 32
         // bit.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64) { c"table.copy[2] expected type i32, found i64.const of type i64".as_ptr() as *const [i8; 61] } else { c"table.copy[0] expected type i64, found i32.const of type i32".as_ptr() as *const [i8; 61] } as *const i8);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, (0isize & ((1 << 7) - 1)) as u8, kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestTable64::is_table32(this as *const FunctionBodyDecoderTestTable64) { c"table.copy[2] expected type i32, found i64.const of type i64".as_ptr() as *const [i8; 61] } else { c"table.copy[0] expected type i32, found i64.const of type i64".as_ptr() as *const [i8; 61] } as *const i8);
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestTable64::is_table64(this as *const FunctionBodyDecoderTestTable64) { rt::literal(b"table.copy[2] expected type i32, found i64.const of type i64\0") } else { rt::literal(b"table.copy[0] expected type i64, found i32.const of type i32\0") } as *const i8);
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_b533b(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressType>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kExprI64Const as u8, 0 & (1u8 << 7).wrapping_sub(1), kNumericPrefix as u8, kExprTableCopy as u8, other_table, table] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, if FunctionBodyDecoderTestTable64::is_table32(this as *const FunctionBodyDecoderTestTable64) { rt::literal(b"table.copy[2] expected type i32, found i64.const of type i64\0") } else { rt::literal(b"table.copy[0] expected type i32, found i64.const of type i64\0") } as *const i8);
     }
 }
 
@@ -61640,7 +61853,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -61651,7 +61864,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
                     ToByte_ModuleTypeIndex(cont_i_i_index),
                     kExprResume as u8,
                     ToByte_ModuleTypeIndex(cont_i_i_index),
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprDrop as u8,
                 ] as *const [u8; 14] as *const u8,
                 __size_: 14,
@@ -61667,7 +61880,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig2_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -61678,7 +61891,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
                     ToByte_ModuleTypeIndex(cont_i_i_index),
                     kExprResume as u8,
                     ToByte_ModuleTypeIndex(cont_i_i_index),
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -61702,7 +61915,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig2_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -61713,7 +61926,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
                     ToByte_ModuleTypeIndex(cont_i_i_index),
                     kExprResume as u8,
                     ToByte_ModuleTypeIndex(cont_i_i_index),
-                    (2i32 & ((1 << 7) - 1)) as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -61742,7 +61955,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig2_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -61753,7 +61966,7 @@ impl FunctionBodyDecoderTest_WasmResume_Test {
                     ToByte_ModuleTypeIndex(cont_i_i_index),
                     kExprResume as u8,
                     ToByte_ModuleTypeIndex(cont_i_i_index),
-                    (2i32 & ((1 << 7) - 1)) as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -61940,12 +62153,12 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
         let func_index = TestModuleBuilder::AddFunction_ModuleTypeIndex(&raw mut (*this).base.builder, sig_index, true);
         let tag_i_i = TestModuleBuilder::AddTag(&raw mut (*this).base.builder, TestSignatures::i_i());
         let tag_v_v = TestModuleBuilder::AddTag(&raw mut (*this).base.builder, TestSignatures::v_v());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResume as u8, ToByte_ModuleTypeIndex(cont_index), (1i32 & ((1 << 7) - 1)) as u8, kExprDrop as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"Invalid tag index".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResume as u8, ToByte_ModuleTypeIndex(cont_index), 1 & (1u8 << 7).wrapping_sub(1), kExprDrop as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"Invalid tag index".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[
             kExprBlock as u8,
             kVoidCode,
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -61956,7 +62169,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -61968,7 +62181,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig1_index),
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -61979,7 +62192,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_v_v as i32),
             0u8,
@@ -61991,7 +62204,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig3_index),
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62002,7 +62215,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_v_v as i32),
             0u8,
@@ -62014,7 +62227,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             kExprBlock as u8,
             kI32Code,
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62025,7 +62238,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -62037,7 +62250,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig1_index),
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62048,7 +62261,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -62060,7 +62273,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig2_index),
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62071,7 +62284,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -62095,14 +62308,14 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprDrop as u8,
         ] as *const [u8; 17] as *const u8, __size_: 17 }, kAppendEnd, c"resume[0] expected type i32, found f64.const of type f64".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[
             kExprBlock as u8,
             kI32Code,
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62113,7 +62326,7 @@ impl FunctionBodyDecoderTest_WasmResumeNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResume as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             2u8,
@@ -62282,7 +62495,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62294,7 +62507,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
                     kExprResumeThrow as u8,
                     ToByte_ModuleTypeIndex(cont1_index),
                     ex_tag,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprDrop as u8,
                 ] as *const [u8; 15] as *const u8,
                 __size_: 15,
@@ -62310,7 +62523,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig1_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62322,7 +62535,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
                     kExprResumeThrow as u8,
                     ToByte_ModuleTypeIndex(cont1_index),
                     ex_tag,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -62346,7 +62559,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig1_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62358,7 +62571,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
                     kExprResumeThrow as u8,
                     ToByte_ModuleTypeIndex(cont1_index),
                     ex_tag,
-                    (2i32 & ((1 << 7) - 1)) as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -62386,7 +62599,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig1_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62398,7 +62611,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrow_Test {
                     kExprResumeThrow as u8,
                     ToByte_ModuleTypeIndex(cont1_index),
                     ex_tag,
-                    (2i32 & ((1 << 7) - 1)) as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -62577,7 +62790,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kExnRefCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
                     0u8,
                     kExprThrow as u8,
@@ -62590,7 +62803,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     ToByte_ModuleTypeIndex(cont1_index),
                     kExprResumeThrowRef as u8,
                     ToByte_ModuleTypeIndex(cont1_index),
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprDrop as u8,
                 ] as *const [u8; 19] as *const u8,
                 __size_: 19,
@@ -62606,7 +62819,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig1_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62615,7 +62828,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kExnRefCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
                     0u8,
                     kExprThrow as u8,
@@ -62628,7 +62841,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     ToByte_ModuleTypeIndex(cont1_index),
                     kExprResumeThrowRef as u8,
                     ToByte_ModuleTypeIndex(cont1_index),
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -62652,7 +62865,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     kExprBlock as u8,
                     ToByte_ModuleTypeIndex(sig1_index),
                     kExprI32Const as u8,
-                    ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62661,7 +62874,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     kExnRefCode,
                     kExprTryTable as u8,
                     kExnRefCode,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kCatchAllRef,
                     0u8,
                     kExprThrow as u8,
@@ -62674,7 +62887,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRef_Test {
                     ToByte_ModuleTypeIndex(cont1_index),
                     kExprResumeThrowRef as u8,
                     ToByte_ModuleTypeIndex(cont1_index),
-                    (2i32 & ((1 << 7) - 1)) as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
                     kOnSuspend,
                     ToByte(tag_i_i as i32),
                     0u8,
@@ -62848,12 +63061,12 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             initializer_list::<ValueType>::new(),
         );
         let sig2_index = TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, sig2, kNoSuperType);
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResumeThrow as u8, ToByte_ModuleTypeIndex(cont_index), 10, (0i32 & ((1 << 7) - 1)) as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"Invalid tag index".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResumeThrow as u8, ToByte_ModuleTypeIndex(cont_index), 10, 0 & (1u8 << 7).wrapping_sub(1), kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"Invalid tag index".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig1_index),
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62865,7 +63078,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             kExprResumeThrow as u8,
             ToByte_ModuleTypeIndex(cont_index),
             tag_i_i,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -62877,7 +63090,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig1_index),
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62889,7 +63102,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             kExprResumeThrow as u8,
             ToByte_ModuleTypeIndex(cont_index),
             ex_tag,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -62897,12 +63110,12 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             kExprEnd as u8,
             kExprDrop as u8,
         ] as *const [u8; 22] as *const u8, __size_: 22 }, kAppendEnd, c"handler generates 2 operands, target block returns 1".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((rt::f64_to_i32(42.0f64) & ((1 << 7) - 1)) | 0x80) as u8, (((rt::f64_to_i32(42.0f64) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((rt::f64_to_i32(42.0f64) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((rt::f64_to_i32(42.0f64) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((rt::f64_to_i32(42.0f64) >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResumeThrow as u8, ToByte_ModuleTypeIndex(cont_index), d_tag, (0i32 & ((1 << 7) - 1)) as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"expected type f64, found i32.const of type i32".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((rt::f64_to_i32(42.0f64) & ((1 << 7) - 1)) | 0x80) as u8, (((rt::f64_to_i32(42.0f64) >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((rt::f64_to_i32(42.0f64) >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((rt::f64_to_i32(42.0f64) >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((rt::f64_to_i32(42.0f64) >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResumeThrow as u8, ToByte_ModuleTypeIndex(cont_index), d_tag, 0 & (1u8 << 7).wrapping_sub(1), kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"expected type f64, found i32.const of type i32".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig2_index),
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62914,7 +63127,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             kExprResumeThrow as u8,
             ToByte_ModuleTypeIndex(cont_index),
             ex_tag,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -62926,7 +63139,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             kExprBlock as u8,
             kI32Code,
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -62938,7 +63151,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowNegative_Test {
             kExprResumeThrow as u8,
             ToByte_ModuleTypeIndex(cont_index),
             ex_tag,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             2u8,
@@ -63086,7 +63299,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test {
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig1_index),
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -63095,7 +63308,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test {
             kExnRefCode,
             kExprTryTable as u8,
             kExnRefCode,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kCatchAllRef,
             0u8,
             kExprThrow as u8,
@@ -63108,7 +63321,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test {
             ToByte_ModuleTypeIndex(cont_index),
             kExprResumeThrowRef as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -63120,7 +63333,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test {
             kExprBlock as u8,
             ToByte_ModuleTypeIndex(sig1_index),
             kExprI32Const as u8,
-            ((43i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -63133,7 +63346,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test {
             kExnRefCode,
             kExprTryTable as u8,
             kExnRefCode,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kCatchAllRef,
             0u8,
             kExprThrow as u8,
@@ -63142,7 +63355,7 @@ impl FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test {
             kExprEnd as u8,
             kExprResumeThrowRef as u8,
             ToByte_ModuleTypeIndex(cont_index),
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kOnSuspend,
             ToByte(tag_i_i as i32),
             0u8,
@@ -63270,7 +63483,7 @@ impl FunctionBodyDecoderTest_WasmSuspend_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -63290,7 +63503,7 @@ impl FunctionBodyDecoderTest_WasmSuspend_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -63314,9 +63527,9 @@ impl FunctionBodyDecoderTest_WasmSuspend_Test {
             kAppendEnd,
             std::ptr::null::<i8>(),
         );
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprSuspend as u8, 12, kExprDrop as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"Invalid tag index: 12".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprSuspend as u8, 12, kExprDrop as u8] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"Invalid tag index: 12".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprSuspend as u8, tag_i_i, kExprDrop as u8] as *const [u8; 3] as *const u8, __size_: 3 }, kAppendEnd, c"not enough arguments on the stack for suspend (need 1, got 0)".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprSuspend as u8, tag_i_i] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"expected 0 elements on the stack for fallthru, found 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprSuspend as u8, tag_i_i] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"expected 0 elements on the stack for fallthru, found 1".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprF64Const as u8, base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) >> 8) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) >> 16) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) >> 24) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) >> 32) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) >> 40) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) >> 48) as u8, (base_bit_cast_T_144_2b5b3::<f64, usize>(&42.0) >> 56) as u8, kExprSuspend as u8, tag_i_i] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, c"suspend[0] expected type i32, found f64.const of type f64".as_ptr());
     }
 }
@@ -63464,7 +63677,7 @@ impl FunctionBodyDecoderTest_WasmSwitch_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -63670,11 +63883,11 @@ impl FunctionBodyDecoderTest_WasmSwitchNegative_Test {
             kExprDrop as u8,
             kExprDrop as u8,
         ] as *const [u8; 18] as *const u8, __size_: 18 }, kAppendEnd, c"switch[0] expected type i32, found f64.const".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct2_index), ToByte(tag_d_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"expecting a (ref null? cont) as last parameter of type 4".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct1_index), ToByte(tag_i_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"return(s) from continuation 6 do not match tag 1".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct3_index), ToByte(tag_d_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"return(s) from continuation 8 do not match tag 0".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct3_index), ToByte(tag_f_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"return(s) from continuation 8 do not match tag 2".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct3_index), ToByte(tag_i_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"tag 1's return types should be a subtype of return continuation 6's return types".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct2_index), ToByte(tag_d_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"expecting a (ref null? cont) as last parameter of type 4".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct1_index), ToByte(tag_i_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"return(s) from continuation 6 do not match tag 1".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct3_index), ToByte(tag_d_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"return(s) from continuation 8 do not match tag 0".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct3_index), ToByte(tag_f_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"return(s) from continuation 8 do not match tag 2".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(ct1_index), kExprSwitch as u8, ToByte_ModuleTypeIndex(ct3_index), ToByte(tag_i_v as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 15] as *const u8, __size_: 15 }, kAppendEnd, c"tag 1's return types should be a subtype of return continuation 6's return types".as_ptr());
     }
 }
 
@@ -63786,9 +63999,9 @@ impl FunctionBodyDecoderTest_WasmNoWasmFx_Test {
             TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_i(), kNoSuperType);
         let func_index = TestModuleBuilder::AddFunction_ModuleTypeIndex(&raw mut (*this).base.builder, sig_index, true);
         let tag_i_i = TestModuleBuilder::AddTag(&raw mut (*this).base.builder, TestSignatures::i_i());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, ((42i32 & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResume as u8, ToByte_ModuleTypeIndex(cont_index), (0i32 & ((1 << 7) - 1)) as u8, kExprDrop as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"Invalid opcode 0xe0 (enable with --wasm-wasmfx)".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprResume as u8, ToByte_ModuleTypeIndex(cont_index), (0i32 & ((1 << 7) - 1)) as u8, kExprDrop as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, c"Invalid opcode 0xe3 (enable with --wasm-wasmfx)".as_ptr());
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprResumeThrowRef as u8, ToByte_ModuleTypeIndex(cont_index), (0i32 & ((1 << 7) - 1)) as u8, kExprDrop as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, c"Invalid opcode 0xe5 (enable with --wasm-wasmfx)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (42 & (1u8 << 7).wrapping_sub(1)) | 0x80, (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8, (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8, ((42i32 >> 28) & ((1 << 7) - 1)) as u8, kExprRefFunc as u8, func_index, kExprContNew as u8, ToByte_ModuleTypeIndex(cont_index), kExprResume as u8, ToByte_ModuleTypeIndex(cont_index), 0 & (1u8 << 7).wrapping_sub(1), kExprDrop as u8] as *const [u8; 14] as *const u8, __size_: 14 }, kAppendEnd, c"Invalid opcode 0xe0 (enable with --wasm-wasmfx)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprResume as u8, ToByte_ModuleTypeIndex(cont_index), 0 & (1u8 << 7).wrapping_sub(1), kExprDrop as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, c"Invalid opcode 0xe3 (enable with --wasm-wasmfx)".as_ptr());
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprResumeThrowRef as u8, ToByte_ModuleTypeIndex(cont_index), 0 & (1u8 << 7).wrapping_sub(1), kExprDrop as u8] as *const [u8; 4] as *const u8, __size_: 4 }, kAppendEnd, c"Invalid opcode 0xe5 (enable with --wasm-wasmfx)".as_ptr());
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), initializer_list::<u8> { __begin_: &[kExprSwitch as u8, ToByte_ModuleTypeIndex(cont_index), ToByte(tag_i_i as i32), kExprDrop as u8, kExprDrop as u8] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, c"Invalid opcode 0xe6 (enable with --wasm-wasmfx)".as_ptr());
     }
 }
@@ -63888,19 +64101,29 @@ pub static FunctionBodyDecoderTestAtomicInvalid_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicInvalid,
+            base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalid::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalid
-                )
+                FunctionBodyDecoderTestAtomicInvalid::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalid)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalid::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalid
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicInvalid::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalid);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -63927,15 +64150,12 @@ pub unsafe fn PrintAtomicGetInvalidParams(
     ret: *mut basic_string<i8>,
     info: TestParamInfo<tuple_ValueType_bool_SharedFlag>,
 ) {
-    let parts = info.param;
-    let element_type = get_0_ValueType_bool_SharedFlag_1110(&raw const parts);
-    let mutability = get_1_ValueType_bool_SharedFlag_1110(&raw const parts);
-    let shared = get_2_ValueType_bool_SharedFlag_1110(&raw const parts);
+    let (element_type, mutability, shared) = info.param.parts_f3eeb();
     let mut elem_type_name = rt::room!(basic_string<i8>);
-    if (*element_type).base.is_ref() {
-        ValueTypeBase::generic_heaptype_name(&raw mut elem_type_name, element_type as *const ValueTypeBase);
+    if element_type.base.is_ref() {
+        ValueTypeBase::generic_heaptype_name(&raw mut elem_type_name, &raw const element_type.base);
     } else {
-        ValueTypeBase::name(&raw mut elem_type_name, element_type as *const ValueTypeBase);
+        ValueTypeBase::name(&raw mut elem_type_name, &raw const element_type.base);
     }
     let _elem_type_name = rt::guard(&raw mut elem_type_name);
     replace(
@@ -63945,25 +64165,25 @@ pub unsafe fn PrintAtomicGetInvalidParams(
         &(b'_' as i8),
     );
     {
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-            t_1.p(),
+            t_2.p(),
             {
                 <basic_string<i8>>::ctor_0(
-                    t_2.p(),
-                    if *mutability { c"mutable_".as_ptr() } else { c"immutable_".as_ptr() },
+                    t_3.p(),
+                    if mutability { c"mutable_".as_ptr() } else { c"immutable_".as_ptr() },
                     rt::zeroed!(allocator<i8>),
                 );
-                t_2.live()
+                t_3.live()
             },
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 c"shared_".as_ptr()
             } else {
                 c"unshared_".as_ptr()
             },
         );
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(ret, t_1.live(), &raw const elem_type_name);
+        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(ret, t_2.live(), &raw const elem_type_name);
     }
 }
 
@@ -64043,19 +64263,29 @@ pub static FunctionBodyDecoderTestAtomicInvalid_Struct_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicInvalid_Struct_Test,
+            base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalid_Struct_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalid_Struct_Test
-                )
+                FunctionBodyDecoderTestAtomicInvalid_Struct_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalid_Struct_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalid_Struct_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalid_Struct_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicInvalid_Struct_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalid_Struct_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -64106,19 +64336,17 @@ impl FunctionBodyDecoderTestAtomicInvalid_Struct_Test {
             wasm_enabled_feature::shared,
             true,
         ));
-        let parts = *WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5();
-        let element_type = get_0_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let mutability = get_1_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let shared = get_2_ValueType_bool_SharedFlag_1110(&raw const parts);
+        let (element_type, mutability, shared) =
+            (*WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5()).parts_f3eeb();
         let struct_heaptype = TestModuleBuilder::AddStruct_ModuleTypeIndex(
             &raw mut (*this).base.base.builder,
             initializer_list_pair_ValueType_bool {
-                __begin_: &[pair::<ValueType, bool>::__Cr_new_T_T_141_d5787(*element_type, *mutability)]
+                __begin_: &[pair::<ValueType, bool>::__Cr_new_T_T_141_d5787(element_type, mutability)]
                     as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
                 __size_: 1,
             },
             kNoSuperType,
-            *shared,
+            shared,
         );
         let struct_type_index = struct_heaptype.ref_index();
         let struct_type = ValueType::Ref(struct_heaptype);
@@ -64126,7 +64354,7 @@ impl FunctionBodyDecoderTestAtomicInvalid_Struct_Test {
         let sig_get = Signature::<ValueType>::Build_WasmModuleSignatureStorage(
             storage,
             initializer_list::<ValueType> {
-                __begin_: &[(*element_type).Unpacked()] as *const [ValueType; 1] as *const ValueType,
+                __begin_: &[element_type.Unpacked()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
             initializer_list::<ValueType> {
@@ -64138,13 +64366,13 @@ impl FunctionBodyDecoderTestAtomicInvalid_Struct_Test {
             storage,
             initializer_list::<ValueType>::new(),
             initializer_list::<ValueType> {
-                __begin_: &[struct_type, (*element_type).Unpacked()] as *const [ValueType; 2] as *const ValueType,
+                __begin_: &[struct_type, element_type.Unpacked()] as *const [ValueType; 2] as *const ValueType,
                 __size_: 2,
             },
         );
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig_get, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kAtomicPrefix as u8, kExprStructAtomicGet as u8, 0, ToByte_ModuleTypeIndex(struct_type_index), 0] as *const [u8; 7] as *const u8, __size_: 7 }, kAppendEnd, c"struct.atomic.get: Field 0 of type 0 has invalid type".as_ptr());
-        if *mutability {
-            let set_is_valid = kWasmI8.op_eq(*element_type) || kWasmI16.op_eq(*element_type);
+        if mutability {
+            let set_is_valid = kWasmI8.op_eq(element_type) || kWasmI16.op_eq(element_type);
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__7d418(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, set_is_valid, sig_set, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kAtomicPrefix as u8, kExprStructAtomicSet as u8, 0, ToByte_ModuleTypeIndex(struct_type_index), 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"struct.atomic.set: Field 0 of type 0 has invalid type".as_ptr());
         } else {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig_set, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kAtomicPrefix as u8, kExprStructAtomicSet as u8, 0, ToByte_ModuleTypeIndex(struct_type_index), 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, c"struct.atomic.set: Field 0 of type 0 is immutable".as_ptr());
@@ -64205,19 +64433,29 @@ pub static FunctionBodyDecoderTestAtomicInvalid_Array_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicInvalid_Array_Test,
+            base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalid_Array_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalid_Array_Test
-                )
+                FunctionBodyDecoderTestAtomicInvalid_Array_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalid_Array_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalid_Array_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalid_Array_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicInvalid_Array_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalid_Array_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalid_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -64268,19 +64506,17 @@ impl FunctionBodyDecoderTestAtomicInvalid_Array_Test {
             wasm_enabled_feature::shared,
             true,
         ));
-        let parts = *WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5();
-        let element_type = get_0_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let mutability = get_1_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let shared = get_2_ValueType_bool_SharedFlag_1110(&raw const parts);
+        let (element_type, mutability, shared) =
+            (*WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5()).parts_f3eeb();
         let array_heaptype =
-            TestModuleBuilder::AddArray(&raw mut (*this).base.base.builder, *element_type, *mutability, *shared);
+            TestModuleBuilder::AddArray(&raw mut (*this).base.base.builder, element_type, mutability, shared);
         let array_type_index = array_heaptype.ref_index();
         let array_type = ValueType::Ref(array_heaptype);
         let storage = &raw mut (*TestModuleBuilder::module(&raw mut (*this).base.base.builder)).signature_storage;
         let sig_get = Signature::<ValueType>::Build_WasmModuleSignatureStorage(
             storage,
             initializer_list::<ValueType> {
-                __begin_: &[(*element_type).Unpacked()] as *const [ValueType; 1] as *const ValueType,
+                __begin_: &[element_type.Unpacked()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
             initializer_list::<ValueType> {
@@ -64292,14 +64528,14 @@ impl FunctionBodyDecoderTestAtomicInvalid_Array_Test {
             storage,
             initializer_list::<ValueType>::new(),
             initializer_list::<ValueType> {
-                __begin_: &[array_type, kWasmI32.to_ValueType(), (*element_type).Unpacked()] as *const [ValueType; 3]
+                __begin_: &[array_type, kWasmI32.to_ValueType(), element_type.Unpacked()] as *const [ValueType; 3]
                     as *const ValueType,
                 __size_: 3,
             },
         );
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig_get, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kAtomicPrefix as u8, kExprArrayAtomicGet as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 8] as *const u8, __size_: 8 }, kAppendEnd, c"array.atomic.get: Array 0 has invalid element type".as_ptr());
-        if *mutability {
-            let set_is_valid = kWasmI8.op_eq(*element_type) || kWasmI16.op_eq(*element_type);
+        if mutability {
+            let set_is_valid = kWasmI8.op_eq(element_type) || kWasmI16.op_eq(element_type);
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__7d418(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, set_is_valid, sig_set, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicSet as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Array type 0 has invalid type".as_ptr());
         } else {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig_set, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicSet as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, c"Array type 0 is immutable".as_ptr());
@@ -64359,19 +64595,29 @@ pub static FunctionBodyDecoderTestAtomicInvalidPacked_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicInvalidPacked,
+            base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalidPacked::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalidPacked
-                )
+                FunctionBodyDecoderTestAtomicInvalidPacked::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalidPacked)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalidPacked::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalidPacked
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicInvalidPacked::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalidPacked);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -64398,14 +64644,12 @@ pub unsafe fn PrintAtomicGetPackedInvalidParams(
     ret: *mut basic_string<i8>,
     info: TestParamInfo<tuple_ValueType_SharedFlag>,
 ) {
-    let parts = info.param;
-    let element_type = get_0_ValueType_SharedFlag_1110(&raw const parts);
-    let shared = get_1_ValueType_SharedFlag_1110(&raw const parts);
+    let (element_type, shared) = info.param.parts_9b336();
     let mut elem_type_name = rt::room!(basic_string<i8>);
-    if (*element_type).base.is_ref() {
-        ValueTypeBase::generic_heaptype_name(&raw mut elem_type_name, element_type as *const ValueTypeBase);
+    if element_type.base.is_ref() {
+        ValueTypeBase::generic_heaptype_name(&raw mut elem_type_name, &raw const element_type.base);
     } else {
-        ValueTypeBase::name(&raw mut elem_type_name, element_type as *const ValueTypeBase);
+        ValueTypeBase::name(&raw mut elem_type_name, &raw const element_type.base);
     }
     let _elem_type_name = rt::guard(&raw mut elem_type_name);
     replace(
@@ -64416,7 +64660,7 @@ pub unsafe fn PrintAtomicGetPackedInvalidParams(
     );
     op_add_i8_char_traits_i8_allocator_i8(
         ret,
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(shared) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
             c"shared_".as_ptr()
         } else {
             c"unshared_".as_ptr()
@@ -64548,19 +64792,29 @@ pub static FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test_VTABLE: rt::Co
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test,
+            base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test
-                )
+                FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -64698,19 +64952,29 @@ pub static FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test,
+            base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test
-                )
+                FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -64838,19 +65102,29 @@ pub static FunctionBodyDecoderTestAtomicRMWInvalid_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicRMWInvalid,
+            base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicRMWInvalid::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicRMWInvalid
-                )
+                FunctionBodyDecoderTestAtomicRMWInvalid::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicRMWInvalid)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicRMWInvalid::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicRMWInvalid
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicRMWInvalid::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicRMWInvalid);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid,
+                    base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -64950,19 +65224,29 @@ pub static FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test_VTABLE: rt::Const
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test,
+            base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test
-                )
+                FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -65013,19 +65297,17 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test {
             wasm_enabled_feature::shared,
             true,
         ));
-        let parts = *WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5();
-        let element_type = get_0_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let mutability = get_1_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let shared = get_2_ValueType_bool_SharedFlag_1110(&raw const parts);
+        let (element_type, mutability, shared) =
+            (*WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5()).parts_f3eeb();
         let struct_heaptype = TestModuleBuilder::AddStruct_ModuleTypeIndex(
             &raw mut (*this).base.base.builder,
             initializer_list_pair_ValueType_bool {
-                __begin_: &[pair::<ValueType, bool>::__Cr_new_T_T_141_d5787(*element_type, *mutability)]
+                __begin_: &[pair::<ValueType, bool>::__Cr_new_T_T_141_d5787(element_type, mutability)]
                     as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
                 __size_: 1,
             },
             kNoSuperType,
-            *shared,
+            shared,
         );
         let struct_type_index = struct_heaptype.ref_index();
         let struct_type = ValueType::Ref(struct_heaptype);
@@ -65033,27 +65315,27 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test {
         let sig = Signature::<ValueType>::Build_WasmModuleSignatureStorage(
             storage,
             initializer_list::<ValueType> {
-                __begin_: &[(*element_type).Unpacked()] as *const [ValueType; 1] as *const ValueType,
+                __begin_: &[element_type.Unpacked()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
             initializer_list::<ValueType> {
-                __begin_: &[struct_type, (*element_type).Unpacked()] as *const [ValueType; 2] as *const ValueType,
+                __begin_: &[struct_type, element_type.Unpacked()] as *const [ValueType; 2] as *const ValueType,
                 __size_: 2,
             },
         ) as *const Signature<ValueType>;
         let sig_cmpxchg = Signature::<ValueType>::Build_WasmModuleSignatureStorage(
             storage,
             initializer_list::<ValueType> {
-                __begin_: &[(*element_type).Unpacked()] as *const [ValueType; 1] as *const ValueType,
+                __begin_: &[element_type.Unpacked()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
             initializer_list::<ValueType> {
-                __begin_: &[struct_type, (*element_type).Unpacked(), (*element_type).Unpacked()]
-                    as *const [ValueType; 3] as *const ValueType,
+                __begin_: &[struct_type, element_type.Unpacked(), element_type.Unpacked()] as *const [ValueType; 3]
+                    as *const ValueType,
                 __size_: 3,
             },
         ) as *const Signature<ValueType>;
-        let error_msg: *const i8 = if *mutability {
+        let error_msg: *const i8 = if mutability {
             c"Field 0 of type 0 has invalid type".as_ptr()
         } else {
             c"Field 0 of type 0 is immutable".as_ptr()
@@ -65064,16 +65346,16 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test {
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kAtomicPrefix as u8, kExprStructAtomicOr as u8, 0, ToByte_ModuleTypeIndex(struct_type_index), 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, error_msg);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kAtomicPrefix as u8, kExprStructAtomicXor as u8, 0, ToByte_ModuleTypeIndex(struct_type_index), 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, error_msg);
         let exchange_valid = IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-            (*element_type).AsNonShared(),
+            element_type.AsNonShared(),
             kWasmAnyRef.base.to_ValueType(),
             TestModuleBuilder::module(&raw mut (*this).base.base.builder),
-        ) && *mutability;
+        ) && mutability;
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__7d418(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, exchange_valid, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kAtomicPrefix as u8, kExprStructAtomicExchange as u8, 0, ToByte_ModuleTypeIndex(struct_type_index), 0] as *const [u8; 9] as *const u8, __size_: 9 }, kAppendEnd, error_msg);
         let compare_exchange_valid = IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-            (*element_type).AsNonShared(),
+            element_type.AsNonShared(),
             kWasmEqRef.base.to_ValueType(),
             TestModuleBuilder::module(&raw mut (*this).base.base.builder),
-        ) && *mutability;
+        ) && mutability;
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__7d418(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, compare_exchange_valid, sig_cmpxchg, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprStructAtomicCompareExchange as u8, 0, ToByte_ModuleTypeIndex(struct_type_index), 0] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, error_msg);
     }
 }
@@ -65131,19 +65413,29 @@ pub static FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test_VTABLE: rt::Const<
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test,
+            base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test
-                )
+                FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test)
             },
             delete: |p0| unsafe {
-                FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                ))
+                    as *mut FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test,
+                    base.base.base.base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -65194,23 +65486,21 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test {
             wasm_enabled_feature::shared,
             true,
         ));
-        let parts = *WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5();
-        let element_type = get_0_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let mutability = get_1_ValueType_bool_SharedFlag_1110(&raw const parts);
-        let shared = get_2_ValueType_bool_SharedFlag_1110(&raw const parts);
+        let (element_type, mutability, shared) =
+            (*WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_GetParam_686a5()).parts_f3eeb();
         let array_heaptype =
-            TestModuleBuilder::AddArray(&raw mut (*this).base.base.builder, *element_type, *mutability, *shared);
+            TestModuleBuilder::AddArray(&raw mut (*this).base.base.builder, element_type, mutability, shared);
         let array_type_index = array_heaptype.ref_index();
         let array_type = ValueType::Ref(array_heaptype);
         let storage = &raw mut (*TestModuleBuilder::module(&raw mut (*this).base.base.builder)).signature_storage;
         let sig = Signature::<ValueType>::Build_WasmModuleSignatureStorage(
             storage,
             initializer_list::<ValueType> {
-                __begin_: &[(*element_type).Unpacked()] as *const [ValueType; 1] as *const ValueType,
+                __begin_: &[element_type.Unpacked()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
             initializer_list::<ValueType> {
-                __begin_: &[array_type, kWasmI32.to_ValueType(), (*element_type).Unpacked()] as *const [ValueType; 3]
+                __begin_: &[array_type, kWasmI32.to_ValueType(), element_type.Unpacked()] as *const [ValueType; 3]
                     as *const ValueType,
                 __size_: 3,
             },
@@ -65218,33 +65508,33 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test {
         let sig_cmpxchg = Signature::<ValueType>::Build_WasmModuleSignatureStorage(
             storage,
             initializer_list::<ValueType> {
-                __begin_: &[(*element_type).Unpacked()] as *const [ValueType; 1] as *const ValueType,
+                __begin_: &[element_type.Unpacked()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
             initializer_list::<ValueType> {
-                __begin_: &[array_type, kWasmI32.to_ValueType(), (*element_type).Unpacked(), (*element_type).Unpacked()]
+                __begin_: &[array_type, kWasmI32.to_ValueType(), element_type.Unpacked(), element_type.Unpacked()]
                     as *const [ValueType; 4] as *const ValueType,
                 __size_: 4,
             },
         ) as *const Signature<ValueType>;
         let error_msg: *const i8 =
-            if *mutability { c"Array type 0 has invalid type".as_ptr() } else { c"Array type 0 is immutable".as_ptr() };
+            if mutability { c"Array type 0 has invalid type".as_ptr() } else { c"Array type 0 is immutable".as_ptr() };
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicAdd as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, error_msg);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicSub as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, error_msg);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicAnd as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, error_msg);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicOr as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, error_msg);
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_8d924(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicXor as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, error_msg);
         let exchange_valid = IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-            (*element_type).AsNonShared(),
+            element_type.AsNonShared(),
             kWasmAnyRef.base.to_ValueType(),
             TestModuleBuilder::module(&raw mut (*this).base.base.builder),
-        ) && *mutability;
+        ) && mutability;
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__7d418(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, exchange_valid, sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kAtomicPrefix as u8, kExprArrayAtomicExchange as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 10] as *const u8, __size_: 10 }, kAppendEnd, error_msg);
         let compare_exchange_valid = IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-            (*element_type).AsNonShared(),
+            element_type.AsNonShared(),
             kWasmEqRef.base.to_ValueType(),
             TestModuleBuilder::module(&raw mut (*this).base.base.builder),
-        ) && *mutability;
+        ) && mutability;
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__7d418(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, compare_exchange_valid, sig_cmpxchg, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprLocalGet as u8, 2, kExprLocalGet as u8, 3, kAtomicPrefix as u8, kExprArrayAtomicCompareExchange as u8, 0, ToByte_ModuleTypeIndex(array_type_index)] as *const [u8; 12] as *const u8, __size_: 12 }, kAppendEnd, error_msg);
     }
 }
@@ -65448,7 +65738,10 @@ impl FunctionBodyDecoderTest_MemoryOrder_Test {
             stringstream::ctor(str_);
             let _str = rt::guard(str_);
             ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"memory_order = ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"memory_order = ".as_ptr(),
+                ),
                 memory_order as i32,
             );
             rt::local!(gtest_trace_7158, ScopedTrace);

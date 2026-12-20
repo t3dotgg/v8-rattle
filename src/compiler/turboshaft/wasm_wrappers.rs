@@ -12,9 +12,9 @@ use crate::include::v8_internal::{Is64, TagRange};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_WasmInlinedFunctionData};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_V_Word32_V_ExposedTrustedObject};
+use crate::lib::__utility::pair::{pair, pair_V_Word32_V_ExposedTrustedObject, pair_V_Word64_V_Word64};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::tuple::{__Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173};
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::opaque::{CanThrowTag, JSDispatchHandleAliasTag, LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::bit_field::{
     BitField_bool_1_1, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_5_1, BitField_bool_6_1,
@@ -25,8 +25,8 @@ use crate::src::base::logging::{
     CmpEQImpl_bool_bool, CmpGEImpl_usize_i32, FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage,
 };
 use crate::src::base::small_vector::{
-    SmallVector_OpIndex_1, SmallVector_OpIndex_16, SmallVector_OpIndex_8, SmallVector_RegisterRepresentation_2,
-    base_kInlineSize_be768, base_kInlineSize_d423a, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
+    base_SmallVector_fb147, base_kInlineSize_be768, base_kInlineSize_d423a, base_kInlineSize_d7631,
+    base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
@@ -83,7 +83,6 @@ use crate::src::compiler::wasm_call_descriptors::WasmCallDescriptors;
 use crate::src::compiler::wasm_compiler_definitions::{GetWasmCallDescriptor_CanonicalValueType, kWasmIndirectFunction};
 use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kNoWriteBarrier};
 use crate::src::copies::base::logging::CmpLTImpl_usize_u16;
-use crate::src::copies::lib::tuple::{get_0_bool_V_HeapObject, get_1_bool_V_HeapObject, get_1_bool_V_Object};
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
 use crate::src::execution::frame_constants::TypedFrameConstants;
 use crate::src::execution::isolate::Isolate;
@@ -116,7 +115,6 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::objects::union::{JSCallable, JSPrimitive, MaybeObject, internal_Union_e13b5};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::trusted_pointer_tag::{
@@ -187,7 +185,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -266,7 +264,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Number_6525::turboshaft_to_V_Number_Number_const_1055_12287(result as *const Var_Number_6525)
@@ -329,7 +327,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var::<Object, Assembler_3cdf>::turboshaft_to_V_Object_Object_const_1055_20185(
@@ -426,7 +424,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
                 return Var::<Object, Assembler_3cdf>::turboshaft_to_V_Object_Object_const_1055_20185(
@@ -547,11 +545,10 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 &__Cr_tuple_39ed7::<V<Object>>::new_OpIndex_ref(ret_),
             );
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::new_OpIndex_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48381(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, Assembler_3cdf::phase_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)), Runtime::kWasmWasmToJSObject, initializer_list::<OpIndex> { __begin_: &[ret_] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_NoContextConstant_1a887(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true))));
-        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_fcaa1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_2);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_fcaa1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 
     pub unsafe fn turboshaft_BuildCallWasmFromWrapper_Zone_ptr_CanonicalSig_ptr_V_Word32_Vector_OpInd_2a886(
@@ -705,8 +702,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             SourceLocation::CurrentIfDebug(),
         );
         let mut js_closure = V::<JSFunction>::new_OpIndex(OpIndex::Invalid());
-        rt::local!(params, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
+        rt::local!(params, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
             params,
             wasm_param_count as usize,
             rt::zeroed!(allocator<OpIndex>),
@@ -724,8 +721,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             // Prepare Param() nodes. Param() nodes can only be created once, so we
             // need to use the same nodes along all possible transformation paths.
             for i in 0..wasm_param_count {
-                *SmallVector_OpIndex_16::op_index(params, i as usize) =
-                    *arguments.op_index(i.wrapping_add(param_offset) as usize);
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(params, i as usize) =
+                    *arguments.op_index((i + param_offset) as usize);
             }
         } else {
             // Create the js_closure and js_context parameters.
@@ -733,7 +730,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             js_context = V::<Context>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, Linkage::GetJSCallContextParamIndex(wasm_param_count.wrapping_add(1)), RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
             // Prepare Param() nodes.
             for i in 0..wasm_param_count {
-                *SmallVector_OpIndex_16::op_index(params, i as usize) = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, i.wrapping_add(param_offset), RegisterRepresentation::Tagged(), std::ptr::null::<i8>());
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(params, i as usize) = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, i + param_offset, RegisterRepresentation::Tagged(), std::ptr::null::<i8>());
             }
         }
         if !IsJSCompatibleSignature((*this).sig_) {
@@ -778,8 +775,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // Convert JS parameters to Wasm values.
         // instance_data
         let args_count = wasm_param_count.wrapping_add(1);
-        rt::local!(args, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
+        rt::local!(args, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
             args,
             args_count as usize,
             rt::zeroed!(allocator<OpIndex>),
@@ -788,7 +785,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         for i in 0..wasm_param_count {
             let arg = Self::turboshaft_FromJS_V_Object_V_Context_CanonicalValueType_OptionalV_8a9fd(
                 this,
-                V::<Object>::new_OpIndex(*SmallVector_OpIndex_16::op_index(params, i as usize)),
+                V::<Object>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 16>>::op_index(params, i as usize)),
                 js_context,
                 Signature::<CanonicalValueType>::GetParam(
                     (*this).sig_ as *const Signature<CanonicalValueType>,
@@ -799,11 +796,11 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             if !arg.has_value() {
                 return V::<Any>::new_OpIndex(OpIndex::Invalid());
             }
-            *SmallVector_OpIndex_16::op_index(args, i.wrapping_add(1) as usize) = arg.value();
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, (i + 1) as usize) = arg.value();
         }
         // Inline the Wasm function body, if possible.
-        rt::local!(returns, SmallVector_OpIndex_1);
-        SmallVector_OpIndex_1::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d423a }>(
+        rt::local!(returns, base_SmallVector_fb147<OpIndex, 1>);
+        <base_SmallVector_fb147<OpIndex, 1>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d423a }>(
             returns,
             Signature::<CanonicalValueType>::return_count((*this).sig_ as *const Signature<CanonicalValueType>),
             rt::zeroed!(allocator<OpIndex>),
@@ -816,23 +813,23 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // target and `implicit_arg` as constants instead of loading them through the
         // JS closure at runtime.
         if !inlining_result.success {
-            let mut parts: pair_V_Word32_V_ExposedTrustedObject = if (*this).is_inlining_into_js_ {
+            let pair_V_Word32_V_ExposedTrustedObject { first: target, second: implicit_arg } = if (*this)
+                .is_inlining_into_js_
+            {
                 WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildFunctionTargetAndImplicitArg_DirectHandle_WasmInternalFunction_ff187(this as *mut WasmGraphBuilderBase<Assembler_3cdf>, DirectHandle::<WasmInternalFunction>::internal_new_T_674_f08ef(inlined_internal_function))
             } else {
                 WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildFunctionTargetAndImplicitArg_V_WasmInternalFunction_334b0(this as *mut WasmGraphBuilderBase<Assembler_3cdf>, internal.value())
             };
-            let target = __Cr_get_T_610_8d36b::<V<WordWithBits<32>>, V<ExposedTrustedObject>>(&raw mut parts);
-            let implicit_arg = __Cr_get_T_610_04e97::<V<WordWithBits<32>>, V<ExposedTrustedObject>>(&raw mut parts);
-            *SmallVector_OpIndex_16::op_index(args, 0) = (*implicit_arg).base;
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, 0) = implicit_arg.base;
             Self::turboshaft_BuildCallWasmFromWrapper_Zone_ptr_CanonicalSig_ptr_V_Word32_Vector_OpInd_2a886(
                 this,
                 Assembler_3cdf::phase_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                     this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
                 )),
                 (*this).sig_,
-                *target,
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args),
-                base_VectorOf_T_256_5c07f::<OpIndex, 1, 4>(returns),
+                target,
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(args),
+                base_VectorOf_T_256_5c07f::<OpIndex, 1>(returns),
                 lazy_frame_state,
                 lazy_deopt_on_throw,
             );
@@ -841,7 +838,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // result(s) to JavaScript value(s).
         V::<Any>::new_T::<Object>(Self::turboshaft_ConvertWasmResultsToJS_Vector_OpIndex_V_Context_328c9(
             this,
-            base_VectorOf_T_256_5c07f::<OpIndex, 1, 4>(returns),
+            base_VectorOf_T_256_5c07f::<OpIndex, 1>(returns),
             js_context,
         ))
     }
@@ -888,8 +885,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             )),
             SourceLocation::CurrentIfDebug(),
         );
-        rt::local!(wasm_params, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
+        rt::local!(wasm_params, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
             wasm_params,
             wasm_count as usize,
             rt::zeroed!(allocator<OpIndex>),
@@ -905,7 +902,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 )
                 .base,
             );
-            *SmallVector_OpIndex_16::op_index(wasm_params, i as usize) = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 1i32.wrapping_add(i), rep, std::ptr::null::<i8>());
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(wasm_params, i as usize) = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 1 + i, rep, std::ptr::null::<i8>());
         }
         let native_context = V::<Context>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ref_, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmImportData, native_context_) as i32));
         if kind == import_call_kind::kRuntimeTypeError {
@@ -928,11 +925,10 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             );
             return;
         }
-        let mut parts = WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildSwitchToTheCentralStackIfNeeded_878eb(
-            this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
-        );
-        let old_sp = __Cr_get_T_610_8d36b::<V<WordWithBits<64>>, V<WordWithBits<64>>>(&raw mut parts);
-        let old_limit = __Cr_get_T_610_04e97::<V<WordWithBits<64>>, V<WordWithBits<64>>>(&raw mut parts);
+        let pair_V_Word64_V_Word64 { first: mut old_sp, second: old_limit } =
+            WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildSwitchToTheCentralStackIfNeeded_878eb(
+                this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
+            );
         let mut suspender = OpIndex::Invalid();
         if suspend == kSuspend {
             {
@@ -973,7 +969,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -981,7 +977,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             // before entering the wasm-to-js wrapper, which means that there are JS
             // frames in the current suspender. JS frames cannot be suspended, so
             // trap.
-            let active_stack_has_js_frames = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WordPtrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f807b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_IntPtrConstant_isize_8b101(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0)), ConstOrV_Word64_usize::new_Word64(*old_sp)).base;
+            let active_stack_has_js_frames = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WordPtrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f807b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_IntPtrConstant_isize_8b101(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0)), ConstOrV_Word64_usize::new_Word64(old_sp)).base;
             {
                 let mut state =
                     rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_79b1>>);
@@ -1015,7 +1011,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
             if (*v8_flags.p()).wasm_wasmfx.to_bool() {
@@ -1024,14 +1020,14 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 let isolate = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_IsolateField_IsolateFieldId_34d1b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, isolate_field_id::kIsolateAddress);
                 let mut sig = rt::room!(FixedSizeSignature_MachineType_1_1);
                 {
-                    let mut t_1 = rt::room!(FixedSizeSignature_MachineType_1);
+                    let mut t_2 = rt::room!(FixedSizeSignature_MachineType_1);
                     internal_FixedSizeSignature_bf14f::<MachineType>::Returns_MachineType(
-                        &raw mut t_1,
+                        &raw mut t_2,
                         MachineType::Int32(),
                     );
                     FixedSizeSignature_MachineType_1::Params_MachineType(
                         &raw mut sig,
-                        &raw mut t_1,
+                        &raw mut t_2,
                         MachineType::Pointer(),
                     );
                 }
@@ -1069,7 +1065,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -1078,7 +1074,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // Check that the central stack has enough space for the outgoing parameters
         // when they exceed the deoptimization stack limit slack (otherwise the JS
         // callee's entry stack check is sufficient).
-        if (pushed_count.wrapping_add(1) as isize).wrapping_mul(kSystemPointerSize as isize)
+        if pushed_count.wrapping_add(1) as isize * kSystemPointerSize as isize
             > kStackLimitSlackForDeoptimizationInBytes as isize
         {
             let stack_limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_IsolateField_IsolateFieldId_34d1b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, isolate_field_id::kRealJsLimit), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::UintPtr(), 0));
@@ -1115,7 +1111,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }
@@ -1136,14 +1132,14 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // 5 extra arguments: receiver, new target, arg count, dispatch handle and
         // context.
         let has_dispatch_handle: bool = if kind == import_call_kind::kUseCallBuiltin { false } else { true };
-        rt::local!(args, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
+        rt::local!(args, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
             args,
             pushed_count.wrapping_add(4).wrapping_add(if has_dispatch_handle { 1 } else { 0 }) as usize,
             rt::zeroed!(allocator<OpIndex>),
         );
         let _args = rt::guard(args);
-        let _cmp = CmpLTImpl_usize_u16(SmallVector_OpIndex_16::size(args), u16::MAX);
+        let _cmp = CmpLTImpl_usize_u16(<base_SmallVector_fb147<OpIndex, 16>>::size(args), u16::MAX);
         rt::check!(
             _cmp,
             V8_Fatal,
@@ -1152,21 +1148,24 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // Position of the first wasm argument in the JS arguments.
         let mut pos: i32 = if kind == import_call_kind::kUseCallBuiltin { 3 } else { 1 };
         {
-            rt::temp!(t_2, SmallVector_OpIndex_16);
+            rt::temp!(t_3, base_SmallVector_fb147<OpIndex, 16>);
             pos = Self::AddArgumentNodes(
                 this,
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(args),
                 pos,
                 {
-                    SmallVector_OpIndex_16::base_ctor_T_2eba1::<{ base_kInlineSize_d7631 }>(t_2.p(), wasm_params);
-                    t_2.live()
+                    <base_SmallVector_fb147<OpIndex, 16>>::base_ctor_T_2eba1::<{ base_kInlineSize_d7631 }>(
+                        t_3.p(),
+                        wasm_params,
+                    );
+                    t_3.live()
                 },
                 (*this).sig_,
                 native_context,
             );
         }
         for _ in wasm_count..expected_arity {
-            *SmallVector_OpIndex_16::op_index(args, pos as usize) = undefined_node.base;
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos as usize) = undefined_node.base;
             pos = pos.wrapping_add(1);
         }
         let callable_node = V::<JSFunction>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ref_, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmImportData, callable_) as i32));
@@ -1193,11 +1192,11 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 );
                 let callee_context = Self::LoadContextFromJSFunction(this, callable_node);
                 // Determine receiver at runtime.
-                *SmallVector_OpIndex_16::op_index(args, 0) =
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, 0) =
                     Self::BuildReceiverNode(this, callable_node, callee_context, undefined_node).base;
-                *SmallVector_OpIndex_16::op_index(args, pos as usize) = undefined_node.base;
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos as usize) = undefined_node.base;
                 pos = pos.wrapping_add(1); // new target
-                *SmallVector_OpIndex_16::op_index(args, pos as usize) =
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos as usize) =
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                             this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -1214,7 +1213,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     )
                     .base;
                 pos = pos.wrapping_add(1); // argument count
-                *SmallVector_OpIndex_16::op_index(args, pos as usize) =
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos as usize) =
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_u32_3ab0d(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                             this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -1231,17 +1230,17 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     )
                     .base;
                 pos = pos.wrapping_add(1);
-                *SmallVector_OpIndex_16::op_index(args, pos as usize) = callee_context.base;
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos as usize) = callee_context.base;
                 pos = pos.wrapping_add(1);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<JSFunction>(callable_node), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args).to_Vector_const_OpIndex_OpIndex(), ts_call_descriptor, OpEffects::new().CanCallAnything()).base
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<JSFunction>(callable_node), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16>(args).to_Vector_const_OpIndex_OpIndex(), ts_call_descriptor, OpEffects::new().CanCallAnything()).base
             }
             import_call_kind::kUseCallBuiltin => {
                 let target = WasmGraphBuilderBase::<Assembler_3cdf>::wasm_GetBuiltinPointerTarget_Builtin_36fa5(
                     this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
                     builtin::Call_ReceiverIsAny,
                 );
-                *SmallVector_OpIndex_16::op_index(args, 0) = callable_node.base;
-                *SmallVector_OpIndex_16::op_index(args, 1) =
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, 0) = callable_node.base;
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, 1) =
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                             this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -1257,7 +1256,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         JSParameterCount(wasm_count),
                     )
                     .base;
-                *SmallVector_OpIndex_16::op_index(args, 2) = undefined_node.base;
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, 2) = undefined_node.base;
                 let call_descriptor = Linkage::GetStubCallDescriptor(
                     Assembler_3cdf::graph_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                         this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -1282,9 +1281,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 // here is only needed if the target is a constructor to throw a
                 // TypeError, if the target is a native function, or if the target is a
                 // callable JSObject, which can only be constructed by the runtime.
-                *SmallVector_OpIndex_16::op_index(args, pos as usize) = native_context.base;
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos as usize) = native_context.base;
                 pos = pos.wrapping_add(1);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(target), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args).to_Vector_const_OpIndex_OpIndex(), ts_call_descriptor, OpEffects::new().CanCallAnything()).base
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(target), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16>(args).to_Vector_const_OpIndex_OpIndex(), ts_call_descriptor, OpEffects::new().CanCallAnything()).base
             }
             _ => FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!()),
         };
@@ -1294,15 +1293,15 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 V::<Object>::new_OpIndex(call),
                 V::<Object>::new_OpIndex(ref_),
                 V::<Object>::new_OpIndex(suspender),
-                old_sp,
-                *old_limit,
+                &raw mut old_sp,
+                old_limit,
             )
             .base;
         }
         // Convert the return value(s) back.
         let mut val = OpIndex::new();
-        rt::local!(wasm_values, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(wasm_values);
+        rt::local!(wasm_values, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(wasm_values);
         let _wasm_values = rt::guard(wasm_values);
         if Signature::<CanonicalValueType>::return_count((*this).sig_ as *const Signature<CanonicalValueType>) == 0 {
             val = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(
@@ -1336,7 +1335,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             val = from_js_val.value();
         } else {
             let fixed_array = Self::BuildMultiReturnFixedArrayFromIterable(this, call, native_context);
-            SmallVector_OpIndex_8::base_resize_usize_32333(
+            <base_SmallVector_fb147<OpIndex, 8>>::base_resize_usize_32333(
                 wasm_values,
                 Signature::<CanonicalValueType>::return_count((*this).sig_ as *const Signature<CanonicalValueType>),
             );
@@ -1348,14 +1347,14 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 if !from_js_val.has_value() {
                     return;
                 }
-                *SmallVector_OpIndex_8::op_index(wasm_values, i as usize) = from_js_val.value();
+                *<base_SmallVector_fb147<OpIndex, 8>>::op_index(wasm_values, i as usize) = from_js_val.value();
                 i = i.wrapping_add(1);
             }
         }
         WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildSwitchBackFromCentralStack_V_Word64_V_Word64_dff19(
             this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
-            *old_sp,
-            *old_limit,
+            old_sp,
+            old_limit,
         );
         if Signature::<CanonicalValueType>::return_count((*this).sig_ as *const Signature<CanonicalValueType>) <= 1 {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Return_OpIndex_518fb(
@@ -1373,7 +1372,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 val,
             );
         } else {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Return_V_Word32_Vector_const_OpIndex_63365(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0), base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(wasm_values).to_Vector_const_OpIndex_OpIndex());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Return_V_Word32_Vector_const_OpIndex_63365(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0), base_VectorOf_T_256_5c07f::<OpIndex, 8>(wasm_values).to_Vector_const_OpIndex_OpIndex());
         }
     }
 
@@ -1391,7 +1390,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // A a shared wasm object could flow here, but we don't need to mark it as
         // shared for TSAN purposes, because we already did so when it flowed into JS.
         Self::AbortIfNot(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_HasInstanceType_V_Object_InstanceType_SharedFlag_ac8f3(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<Object>::new_T::<WasmFuncRef>(func_ref), instance_types::WASM_FUNC_REF_TYPE, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)), abort_reason::kUnexpectedInstanceType);
-        let mut parts =
+        let pair_V_Word32_V_ExposedTrustedObject { first: target, second: instance } =
             WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildFunctionTargetAndImplicitArg_V_WasmInternalFunction_334b0(
                 this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
                 WasmGraphBuilderBase::<Assembler_3cdf>::wasm_LoadInternalFunctionFromFuncRef_V_WasmFuncRef_Kind_5ab81(
@@ -1400,9 +1399,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     LoadOp_Kind::TaggedBase().Immutable(),
                 ),
             );
-        let target = __Cr_get_T_610_8d36b::<V<WordWithBits<32>>, V<ExposedTrustedObject>>(&raw mut parts);
-        let instance = __Cr_get_T_610_04e97::<V<WordWithBits<32>>, V<ExposedTrustedObject>>(&raw mut parts);
-        let mut args = Zone::AllocateVector::<OpIndex>(
+        let mut args = Zone::internal_AllocateVector_usize_126_c0b9f::<OpIndex>(
             Assembler_3cdf::phase_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                 this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
             )),
@@ -1410,7 +1407,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 (*this).sig_ as *const Signature<CanonicalValueType>,
             )),
         );
-        *args.op_index(0) = (*instance).base;
+        *args.op_index(0) = instance.base;
         // Unpack continuation params.
         IterateWasmFXArgBuffer_CanonicalValueType(
             Signature::<CanonicalValueType>::parameters((*this).sig_ as *const Signature<CanonicalValueType>),
@@ -1422,7 +1419,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 },
             ),
         );
-        let mut returns = Zone::AllocateVector::<OpIndex>(
+        let mut returns = Zone::internal_AllocateVector_usize_126_c0b9f::<OpIndex>(
             Assembler_3cdf::phase_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                 this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
             )),
@@ -1434,17 +1431,16 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
             )),
             (*this).sig_,
-            *target,
+            target,
             args,
             returns,
             OptionalV::<LazyFrameState>::new(),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
-        let mut parts_2 = GetBufferSizeAndAlignmentFor_CanonicalValueType(Signature::<CanonicalValueType>::returns(
-            (*this).sig_ as *const Signature<CanonicalValueType>,
-        ));
-        let size = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts_2);
-        let alignment = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts_2);
+        let pair { first: size, second: alignment } =
+            GetBufferSizeAndAlignmentFor_CanonicalValueType(Signature::<CanonicalValueType>::returns(
+                (*this).sig_ as *const Signature<CanonicalValueType>,
+            ));
         // The stack is not freed immediately on return, so the pointer stays valid
         // until its use in the parent stack.
         let mut result_buffer =
@@ -1460,8 +1456,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 .base
                 .base
                 .base,
-                *size,
-                (2 * kSystemPointerSize).max(*alignment),
+                size,
+                (2 * kSystemPointerSize).max(alignment),
                 false,
             )
             .base;
@@ -1502,18 +1498,18 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             )),
             SourceLocation::CurrentIfDebug(),
         );
-        rt::local!(incoming_params, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(incoming_params);
+        rt::local!(incoming_params, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(incoming_params);
         let _incoming_params = rt::guard(incoming_params);
         // Instance.
-        SmallVector_OpIndex_8::push_back(incoming_params, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(incoming_params, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         // Wasm parameters.
         let mut i: i32 = 0;
         while i < Signature::<CanonicalValueType>::parameter_count((*this).sig_ as *const Signature<CanonicalValueType>)
             as i32
         {
-            SmallVector_OpIndex_8::push_back(incoming_params, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, i.wrapping_add(1), WasmGraphBuilderBase::<Assembler_3cdf>::RepresentationFor(this as *mut WasmGraphBuilderBase<Assembler_3cdf>, Signature::<CanonicalValueType>::GetParam((*this).sig_ as *const Signature<CanonicalValueType>, i as usize).base), std::ptr::null::<i8>()));
-            i = i.wrapping_add(1);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(incoming_params, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, i + 1, WasmGraphBuilderBase::<Assembler_3cdf>::RepresentationFor(this as *mut WasmGraphBuilderBase<Assembler_3cdf>, Signature::<CanonicalValueType>::GetParam((*this).sig_ as *const Signature<CanonicalValueType>, i as usize).base), std::ptr::null::<i8>()));
+            i += 1;
         }
         // Store arguments on our stack, then align the stack for calling to C.
         let mut param_bytes: i32 = 0;
@@ -1575,10 +1571,10 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     offset,
                     type_,
                     values,
-                    *SmallVector_OpIndex_8::op_index(incoming_params, i.wrapping_add(1)),
+                    *<base_SmallVector_fb147<OpIndex, 8>>::op_index(incoming_params, i + 1),
                 );
                 offset = offset.wrapping_add(type_.base.value_kind_full_size());
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let function_node =
@@ -1596,7 +1592,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 .base
                 .base
                 .base,
-                V::<Object>::new_OpIndex(*SmallVector_OpIndex_8::op_index(incoming_params, 0)),
+                V::<Object>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(incoming_params, 0)),
                 offset_of!(WasmImportData, callable_) as i32,
             );
         let shared = V::<HeapObject>::new_T::<SharedFunctionInfo>(
@@ -1702,7 +1698,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         builtin::WasmRethrowExplicitContext,
                     )
                     .base;
-                    let context = V::<Context>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, *SmallVector_OpIndex_8::op_index(incoming_params, 0), LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmImportData, native_context_) as i32));
+                    let context = V::<Context>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, *<base_SmallVector_fb147<OpIndex, 8>>::op_index(incoming_params, 0), LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmImportData, native_context_) as i32));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_b33b7::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(rethrow_call_target), initializer_list::<OpIndex> { __begin_: &[return_value, context.base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, ts_call_descriptor, OpEffects::new().CanCallAnything());
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Unreachable_1a77a(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
@@ -1722,7 +1718,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         let return_count =
@@ -1757,8 +1753,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 .base,
             );
         } else {
-            rt::local!(returns, SmallVector_OpIndex_8);
-            SmallVector_OpIndex_8::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_ff5f3 }>(
+            rt::local!(returns, base_SmallVector_fb147<OpIndex, 8>);
+            <base_SmallVector_fb147<OpIndex, 8>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_ff5f3 }>(
                 returns,
                 return_count,
                 rt::zeroed!(allocator<OpIndex>),
@@ -1769,10 +1765,10 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 let type_ =
                     Signature::<CanonicalValueType>::GetReturn((*this).sig_ as *const Signature<CanonicalValueType>, i);
                 let val = Self::SafeLoad(this, values, offset, type_);
-                *SmallVector_OpIndex_8::op_index(returns, i) = val;
+                *<base_SmallVector_fb147<OpIndex, 8>>::op_index(returns, i) = val;
                 offset = offset.wrapping_add(type_.base.value_kind_full_size());
             }
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Return_V_Word32_Vector_const_OpIndex_63365(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0), base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(returns).to_Vector_const_OpIndex_OpIndex());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Return_V_Word32_Vector_const_OpIndex_63365(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0), base_VectorOf_T_256_5c07f::<OpIndex, 8>(returns).to_Vector_const_OpIndex_OpIndex());
         }
     }
 
@@ -1802,8 +1798,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_a0e1b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, fp_value.base, c_entry_fp.base, LoadOp_Kind::RawAligned(), MemoryRepresentation::UintPtr(), kNoWriteBarrier, TypedFrameConstants::kFirstPushedFrameValueOffset, false, kTrustedPointerNullTag);
         let wasm_arg_count =
             Signature::<CanonicalValueType>::parameter_count((*this).sig_ as *const Signature<CanonicalValueType>);
-        rt::local!(args, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
+        rt::local!(args, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
             args,
             wasm_arg_count.wrapping_add(1),
             rt::zeroed!(allocator<OpIndex>),
@@ -1811,12 +1807,13 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         let _args = rt::guard(args); // +1 for instance.
         let mut pos: usize = 0;
         let instance_data = V::<WasmTrustedInstanceData>::Cast_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_LoadTrustedPointer_V_HeapObject_Kind_TrustedPointerTagRange_i32_3af3d(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<HeapObject>::Cast_T::<Object>(object_ref), LoadOp_Kind::TaggedBase().Immutable(), TagRange::new(kWasmTrustedInstanceDataTrustedPointerTag), offset_of!(WasmInstanceObject, trusted_data_) as i32));
-        *SmallVector_OpIndex_16::op_index(args, pos) = instance_data.base;
+        *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos) = instance_data.base;
         pos = pos.wrapping_add(1);
         let mut offset: i32 = 0;
         let range_1 = Signature::<CanonicalValueType>::parameters((*this).sig_ as *const Signature<CanonicalValueType>);
         for type_ in rt::values(range_1.begin(), range_1.end()) {
-            *SmallVector_OpIndex_16::op_index(args, pos) = Self::SafeLoad(this, arg_buffer.base, offset, type_);
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, pos) =
+                Self::SafeLoad(this, arg_buffer.base, offset, type_);
             pos = pos.wrapping_add(1);
             offset = offset.wrapping_add(type_.base.value_kind_full_size());
         }
@@ -1845,7 +1842,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 catch_block,
             ));
             let frame_state = OptionalV::<LazyFrameState>::Nullopt();
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<WordWithBits<32>>(code_entry), frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args).to_Vector_const_OpIndex_OpIndex(), descriptor, OpEffects::new().CanCallAnything()).base
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<WordWithBits<32>>(code_entry), frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 16>(args).to_Vector_const_OpIndex_OpIndex(), descriptor, OpEffects::new().CanCallAnything()).base
         };
         // Handle success: store the return value(s).
         let return_count =
@@ -1933,16 +1930,16 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             SourceLocation::CurrentIfDebug(),
         );
         let import_data = V::<WasmImportData>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, 0, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
-        rt::local!(wasm_params, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(wasm_params);
+        rt::local!(wasm_params, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(wasm_params);
         let _wasm_params = rt::guard(wasm_params);
         {
             let mut i: usize = 0;
             while i < Signature::<CanonicalValueType>::parameter_count(
                 (*this).sig_ as *const Signature<CanonicalValueType>,
             ) {
-                SmallVector_OpIndex_16::push_back(wasm_params, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, i.wrapping_add(1) as i32, WasmGraphBuilderBase::<Assembler_3cdf>::RepresentationFor(this as *mut WasmGraphBuilderBase<Assembler_3cdf>, Signature::<CanonicalValueType>::GetParam((*this).sig_ as *const Signature<CanonicalValueType>, i).base), std::ptr::null::<i8>()));
-                i = i.wrapping_add(1);
+                <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(wasm_params, AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_49a17(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, (i + 1) as i32, WasmGraphBuilderBase::<Assembler_3cdf>::RepresentationFor(this as *mut WasmGraphBuilderBase<Assembler_3cdf>, Signature::<CanonicalValueType>::GetParam((*this).sig_ as *const Signature<CanonicalValueType>, i).base), std::ptr::null::<i8>()));
+                i += 1;
             }
         }
         let native_context =
@@ -2094,25 +2091,24 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 offset_of!(FunctionTemplateInfo, callback_data_) as i32,
             );
         let call_function = FastApiCallFunction { address: c_function.address, signature: c_function.signature };
-        let mut parts = WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildSwitchToTheCentralStackIfNeeded_878eb(
-            this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
-        );
-        let old_sp = __Cr_get_T_610_8d36b::<V<WordWithBits<64>>, V<WordWithBits<64>>>(&raw mut parts);
-        let old_limit = __Cr_get_T_610_04e97::<V<WordWithBits<64>>, V<WordWithBits<64>>>(&raw mut parts);
-        rt::local!(args, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(args);
+        let pair_V_Word64_V_Word64 { first: old_sp, second: old_limit } =
+            WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildSwitchToTheCentralStackIfNeeded_878eb(
+                this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
+            );
+        rt::local!(args, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(args);
         let _args = rt::guard(args);
         let mut i: u32 = 0;
         while i < (*c_function.signature).ArgumentCount() {
             if i == 0 {
-                SmallVector_OpIndex_16::push_back(args, receiver_node.base);
+                <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(args, receiver_node.base);
             } else {
-                SmallVector_OpIndex_16::push_back(
+                <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                     args,
-                    *SmallVector_OpIndex_16::op_index(wasm_params, i.wrapping_sub(1) as usize),
+                    *<base_SmallVector_fb147<OpIndex, 16>>::op_index(wasm_params, (i - 1) as usize),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let params = FastApiCallParameters::Create(
             call_function,
@@ -2123,16 +2119,19 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // It doesn't really matter what we put into {out_reps}, because we have the
         // FastApiCallLoweringReducer in the assembler stack, and it lowers the node
         // on the fly while ignoring the {out_reps} parameter.
-        rt::local!(out_reps, SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::ctor::<{ base_kInlineSize_be768 }>(out_reps);
+        rt::local!(out_reps, base_SmallVector_fb147<RegisterRepresentation, 2>);
+        <base_SmallVector_fb147<RegisterRepresentation, 2>>::ctor::<{ base_kInlineSize_be768 }>(out_reps);
         let _out_reps = rt::guard(out_reps);
-        SmallVector_RegisterRepresentation_2::push_back(out_reps, RegisterRepresentation::Word32());
+        <base_SmallVector_fb147<RegisterRepresentation, 2>>::base_push_back_T_aa061(
+            out_reps,
+            RegisterRepresentation::Word32(),
+        );
         let return_type = *CFunctionInfo::ReturnInfo(c_function.signature);
-        SmallVector_RegisterRepresentation_2::push_back(
+        <base_SmallVector_fb147<RegisterRepresentation, 2>>::base_push_back_T_aa061(
             out_reps,
             RegisterRepresentation::FromCTypeInfo(return_type, (*(*params).c_signature()).GetInt64Representation()),
         );
-        let fast_call_result = V::<Tuple_Word32_Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_FastApiCall_V_LazyFrameState_V_Object_V_Context_Vector_cons_11e29(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), api_data_argument, V::<Context>::new_T::<NativeContext>(native_context), base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args).to_Vector_const_OpIndex_OpIndex(), params, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2, 2>(out_reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation()));
+        let fast_call_result = V::<Tuple_Word32_Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_FastApiCall_V_LazyFrameState_V_Object_V_Context_Vector_cons_11e29(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), api_data_argument, V::<Context>::new_T::<NativeContext>(native_context), base_VectorOf_T_256_5c07f::<OpIndex, 16>(args).to_Vector_const_OpIndex_OpIndex(), params, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2>(out_reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation()));
         // Projection<0> indicates parameter conversion errors. For Wasm, we only
         // choose to use Fast API Calls when parameter conversion cannot fail, so
         // we don't need to check for that here.
@@ -2188,15 +2187,15 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }
-        let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Projection_1_Word32_Any_V_Tuple_Word32_Any_RegisterRepresentation_4358_8632d(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, fast_call_result, *SmallVector_RegisterRepresentation_2::back(out_reps)).base;
+        let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Projection_1_Word32_Any_V_Tuple_Word32_Any_RegisterRepresentation_4358_8632d(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, fast_call_result, *<base_SmallVector_fb147<RegisterRepresentation, 2>>::back(out_reps)).base;
         WasmGraphBuilderBase::<Assembler_3cdf>::wasm_BuildSwitchBackFromCentralStack_V_Word64_V_Word64_dff19(
             this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
-            *old_sp,
-            *old_limit,
+            old_sp,
+            old_limit,
         );
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Return_OpIndex_518fb(
             &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>))
@@ -2651,7 +2650,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         // Check i31 range.
@@ -2687,7 +2686,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, not_i31, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, not_i31, SourceLocation::CurrentIfDebug()).parts();
     }
 
     /// If the object is shared, jumps to `done` with `input`, otherwise falls back
@@ -2871,7 +2870,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             let supertypes_length = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_UntagSmi_V_Smi_99e0e(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<Smi>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_info.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedSigned(), offset_of!(WasmTypeInfo, supertypes_length_) as i32)));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_048bf(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_82bc9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(rtt_depth as u32), ConstOrV_Word32_u32::new_Word32(supertypes_length)), branch_hint::kNone), type_error, rt::zeroed!(__Cr_tuple_ae173));
         }
-        let maybe_match = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_info.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTypeInfo::kSupertypesOffset.wrapping_add(kTaggedSize.wrapping_mul(rtt_depth as i32))));
+        let maybe_match = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_info.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTypeInfo::kSupertypesOffset + kTaggedSize * rtt_depth as i32));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_66f61::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_f91f2(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(maybe_match), V::<MaybeObject>::new_T::<Map>(supertype_rtt)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(input));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_eb6c0(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
     }
@@ -2958,7 +2957,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
-                                iteration = iteration.wrapping_add(1);
+                                iteration += 1;
                             }
                         }
                     }
@@ -2967,7 +2966,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Float32_c488::turboshaft_to_V_Float32_Float32_const_1055_7eca4(result as *const Var_Float32_c488)
@@ -3075,7 +3074,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
-                                iteration = iteration.wrapping_add(1);
+                                iteration += 1;
                             }
                         }
                     }
@@ -3084,7 +3083,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Float64_d2c3::turboshaft_to_V_Float64_Float64_const_1055_0775b(result as *const Var_Float64_d2c3)
@@ -3170,7 +3169,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Word32_56bb::turboshaft_to_V_Word32_Word32_const_1055_a7b8c(result as *const Var_Word32_56bb)
@@ -3475,7 +3474,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         // For non-nullable target types, only perform explicit null checks if
@@ -3549,9 +3548,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_eb6c0(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
             }
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, process_heap_number, SourceLocation::CurrentIfDebug());
-        let is_bound_698 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts);
-        if *is_bound_698 {
+        let is_bound_698 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, process_heap_number, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_698 {
             Self::turboshaft_CanonicalizeHeapNumber_V_HeapNumber_Label_Object_ref_77a5f(
                 this,
                 V::<HeapNumber>::Cast_T::<Object>(input),
@@ -3563,9 +3561,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_eb6c0(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
             }
         }
-        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, unwrap_custom_map, SourceLocation::CurrentIfDebug());
-        let is_bound_707 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_2);
-        if *is_bound_707 {
+        let is_bound_707 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, unwrap_custom_map, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_707 {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<
                 HeapObject,
             >(
@@ -3586,33 +3583,30 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 ),
             );
         }
-        let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_HeapObject_Label_HeapObject_ref_SourceLocation_5684_1f1b9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, check_sharedness, SourceLocation::CurrentIfDebug());
-        let is_bound_711 = get_0_bool_V_HeapObject(&raw mut parts_3);
-        let heap_obj = get_1_bool_V_HeapObject(&raw mut parts_3);
-        if *is_bound_711 {
+        let (is_bound_711, heap_obj) = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_HeapObject_Label_HeapObject_ref_SourceLocation_5684_1f1b9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, check_sharedness, SourceLocation::CurrentIfDebug()).parts_9dd8b();
+        if is_bound_711 {
             if want_any || want_extern {
                 if (*v8_flags.p()).wasm_shared.to_bool()
                     && *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
                 {
                     Self::turboshaft_EnsureObjectSharedness_V_HeapObject_Label_Object_ref_Label_ref_1f7d4(
-                        this, *heap_obj, done, runtime,
+                        this, heap_obj, done, runtime,
                     );
                 } else {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(*heap_obj));
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(heap_obj));
                 }
             } else {
                 Self::turboshaft_CheckWasmObjectSharedness_V_HeapObject_CanonicalValueType_Label_ref_c257c(
-                    this, *heap_obj, type_, type_error,
+                    this, heap_obj, type_, type_error,
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(*heap_obj));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(heap_obj));
             }
         }
-        let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug());
-        let is_bound_724 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_4);
-        if *is_bound_724 {
-            let mut t_5 = rt::room!([OpIndex; 2]);
-            *(&raw mut t_5 as *mut OpIndex) = input.base;
-            *(&raw mut t_5 as *mut OpIndex).add(1) =
+        let is_bound_724 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_724 {
+            let mut t_9 = rt::room!([OpIndex; 2]);
+            *(&raw mut t_9 as *mut OpIndex) = input.base;
+            *(&raw mut t_9 as *mut OpIndex).add(1) =
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_SmiConstant_Tagged_Smi_378bb(
                     &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                         this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -3628,12 +3622,11 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     Smi::FromInt(type_.base.raw_bit_field() as i32),
                 )
                 .base;
-            let inputs = initializer_list::<OpIndex> { __begin_: &raw mut t_5 as *const OpIndex, __size_: 2 };
+            let inputs = initializer_list::<OpIndex> { __begin_: &raw mut t_9 as *const OpIndex, __size_: 2 };
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::new_OpIndex_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48381(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, Assembler_3cdf::phase_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)), Runtime::kWasmJSToWasmObject, inputs, context, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true))));
         }
-        let mut parts_5 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_error, SourceLocation::CurrentIfDebug());
-        let is_bound_733 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_5);
-        if *is_bound_733 {
+        let is_bound_733 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_error, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_733 {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48381(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, Assembler_3cdf::phase_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)), Runtime::kWasmThrowJSTypeError, initializer_list::<OpIndex>::new(), context, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Unreachable_1a77a(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
@@ -3649,9 +3642,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 .base,
             );
         }
-        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_fcaa1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_6);
-        OptionalOpIndex::new_OpIndex((*result).base)
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_fcaa1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        OptionalOpIndex::new_OpIndex(result.base)
     }
 
     #[inline]
@@ -3681,22 +3673,22 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         this: *mut Self,
         args: base_Vector_02473<OpIndex>,
         mut pos: i32,
-        wasm_params: *mut SmallVector_OpIndex_16,
+        wasm_params: *mut base_SmallVector_fb147<OpIndex, 16>,
         sig: *const CanonicalSig,
         context: V<Context>,
     ) -> i32 {
         // Convert wasm numbers to JS values.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_16::size(wasm_params) {
+        while i < <base_SmallVector_fb147<OpIndex, 16>>::size(wasm_params) {
             *args.op_index(pos as usize) = Self::turboshaft_ToJS_OpIndex_CanonicalValueType_V_Context_55637(
                 this,
-                *SmallVector_OpIndex_16::op_index(wasm_params, i),
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(wasm_params, i),
                 Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, i),
                 context,
             )
             .base;
             pos = pos.wrapping_add(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         pos
     }
@@ -3777,7 +3769,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var::<Object, Assembler_3cdf>::turboshaft_to_V_Object_Object_const_1055_20185(
@@ -3837,8 +3829,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
             )),
         );
-        rt::local!(resolve_args, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
+        rt::local!(resolve_args, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
             resolve_args,
             initializer_list::<OpIndex> {
                 __begin_: &[promise_ctor, value.base, native_context] as *const [OpIndex; 3] as *const OpIndex,
@@ -3847,7 +3839,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             rt::zeroed!(allocator<OpIndex>),
         );
         let _resolve_args = rt::guard(resolve_args);
-        let promise = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(promise_resolve), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(resolve_args).to_Vector_const_OpIndex_OpIndex(), resolve_call_desc, OpEffects::new().CanCallAnything()).base;
+        let promise = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(promise_resolve), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16>(resolve_args).to_Vector_const_OpIndex_OpIndex(), resolve_call_desc, OpEffects::new().CanCallAnything()).base;
         let on_fulfilled = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, suspender.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmSuspenderObject, resume_) as i32));
         let on_rejected = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, suspender.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmSuspenderObject, reject_) as i32));
         let promise_then = WasmGraphBuilderBase::<Assembler_3cdf>::wasm_GetBuiltinPointerTarget_Builtin_36fa5(
@@ -3923,11 +3915,11 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
-        rt::local!(args, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
+        rt::local!(args, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
             args,
             initializer_list::<OpIndex> {
                 __begin_: &[
@@ -3944,7 +3936,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             rt::zeroed!(allocator<OpIndex>),
         );
         let _args = rt::guard(args);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(promise_then), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args).to_Vector_const_OpIndex_OpIndex(), then_call_desc, OpEffects::new().CanCallAnything());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(promise_then), OptionalV::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()), base_VectorOf_T_256_5c07f::<OpIndex, 16>(args).to_Vector_const_OpIndex_OpIndex(), then_call_desc, OpEffects::new().CanCallAnything());
         let suspend = Self::turboshaft_GetTargetForBuiltinCall_Builtin_04042(this, builtin::WasmSuspend).base;
         let suspend_call_descriptor = GetBuiltinCallDescriptor(
             builtin::WasmSuspend,
@@ -4138,7 +4130,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Number_abfe::turboshaft_to_V_Number_Number_const_1055_86500(result as *const Var_Number_abfe)
@@ -4196,7 +4188,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var::<Object, Assembler_GraphVisitor_242c>::turboshaft_to_V_Object_Object_const_1055_2fecf(
@@ -4266,7 +4258,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
                 return Var::<Object, Assembler_GraphVisitor_242c>::turboshaft_to_V_Object_Object_const_1055_2fecf(
@@ -4397,11 +4389,10 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 &__Cr_tuple_39ed7::<V<Object>>::new_OpIndex_ref(ret_),
             );
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::new_OpIndex_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_4a96c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, Assembler_GraphVisitor_242c::phase_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)), Runtime::kWasmWasmToJSObject, initializer_list::<OpIndex> { __begin_: &[ret_] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_NoContextConstant_2065e(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true))));
-        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_472ab(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_2);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_472ab(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 
     pub unsafe fn turboshaft_BuildCallWasmFromWrapper_Zone_ptr_CanonicalSig_ptr_V_Word32_Vector_OpInd_e640e(
@@ -4559,8 +4550,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             SourceLocation::CurrentIfDebug(),
         );
         let mut js_closure = V::<JSFunction>::new_OpIndex(OpIndex::Invalid());
-        rt::local!(params, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
+        rt::local!(params, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
             params,
             wasm_param_count as usize,
             rt::zeroed!(allocator<OpIndex>),
@@ -4578,8 +4569,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             // Prepare Param() nodes. Param() nodes can only be created once, so we
             // need to use the same nodes along all possible transformation paths.
             for i in 0..wasm_param_count {
-                *SmallVector_OpIndex_16::op_index(params, i as usize) =
-                    *arguments.op_index(i.wrapping_add(param_offset) as usize);
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(params, i as usize) =
+                    *arguments.op_index((i + param_offset) as usize);
             }
         } else {
             // Create the js_closure and js_context parameters.
@@ -4587,7 +4578,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             js_context = V::<Context>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_c77ad(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, Linkage::GetJSCallContextParamIndex(wasm_param_count.wrapping_add(1)), RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
             // Prepare Param() nodes.
             for i in 0..wasm_param_count {
-                *SmallVector_OpIndex_16::op_index(params, i as usize) = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_c77ad(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, i.wrapping_add(param_offset), RegisterRepresentation::Tagged(), std::ptr::null::<i8>());
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(params, i as usize) = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_c77ad(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, i + param_offset, RegisterRepresentation::Tagged(), std::ptr::null::<i8>());
             }
         }
         if !IsJSCompatibleSignature((*this).sig_) {
@@ -4634,8 +4625,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         // Convert JS parameters to Wasm values.
         // instance_data
         let args_count = wasm_param_count.wrapping_add(1);
-        rt::local!(args, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
+        rt::local!(args, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
             args,
             args_count as usize,
             rt::zeroed!(allocator<OpIndex>),
@@ -4644,7 +4635,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         for i in 0..wasm_param_count {
             let arg = Self::turboshaft_FromJS_V_Object_V_Context_CanonicalValueType_OptionalV_0dca1(
                 this,
-                V::<Object>::new_OpIndex(*SmallVector_OpIndex_16::op_index(params, i as usize)),
+                V::<Object>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 16>>::op_index(params, i as usize)),
                 js_context,
                 Signature::<CanonicalValueType>::GetParam(
                     (*this).sig_ as *const Signature<CanonicalValueType>,
@@ -4655,11 +4646,11 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             if !arg.has_value() {
                 return V::<Any>::new_OpIndex(OpIndex::Invalid());
             }
-            *SmallVector_OpIndex_16::op_index(args, i.wrapping_add(1) as usize) = arg.value();
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, (i + 1) as usize) = arg.value();
         }
         // Inline the Wasm function body, if possible.
-        rt::local!(returns, SmallVector_OpIndex_1);
-        SmallVector_OpIndex_1::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d423a }>(
+        rt::local!(returns, base_SmallVector_fb147<OpIndex, 1>);
+        <base_SmallVector_fb147<OpIndex, 1>>::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d423a }>(
             returns,
             Signature::<CanonicalValueType>::return_count((*this).sig_ as *const Signature<CanonicalValueType>),
             rt::zeroed!(allocator<OpIndex>),
@@ -4674,7 +4665,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 V8_Fatal,
                 c"v8_flags.wasm_in_js_inlining_body"
             );
-            *SmallVector_OpIndex_16::op_index(args, 0) =
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, 0) =
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmInstanceData_84f8f(
                     &raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
                         this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>,
@@ -4703,7 +4694,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 __Cr_optional_15d95::<WasmInlinedFunctionData>::__Cr_value_8f9cf(
                     &raw mut (*this).inlined_function_data_,
                 ),
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(args).to_Vector_const_OpIndex_OpIndex(),
                 lazy_deopt_on_throw,
             );
             // If the body inlining traps unconditionally (e.g., due to an
@@ -4715,7 +4706,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             )) {
                 return V::<Any>::new_OpIndex(OpIndex::Invalid());
             } else if inlining_result.result.base.base.valid() {
-                *SmallVector_OpIndex_1::op_index(returns, 0) = inlining_result.result.value().base;
+                *<base_SmallVector_fb147<OpIndex, 1>>::op_index(returns, 0) = inlining_result.result.value().base;
             }
         }
         // If the Wasm function was not inlined, we need to call it. Even when we
@@ -4724,23 +4715,23 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         // target and `implicit_arg` as constants instead of loading them through the
         // JS closure at runtime.
         if !inlining_result.success {
-            let mut parts: pair_V_Word32_V_ExposedTrustedObject = if (*this).is_inlining_into_js_ {
+            let pair_V_Word32_V_ExposedTrustedObject { first: target, second: implicit_arg } = if (*this)
+                .is_inlining_into_js_
+            {
                 WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::wasm_BuildFunctionTargetAndImplicitArg_DirectHandle_WasmInternalFunction_0e5dd(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>, DirectHandle::<WasmInternalFunction>::internal_new_T_674_f08ef(inlined_internal_function))
             } else {
                 WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::wasm_BuildFunctionTargetAndImplicitArg_V_WasmInternalFunction_a0218(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>, internal.value())
             };
-            let target = __Cr_get_T_610_8d36b::<V<WordWithBits<32>>, V<ExposedTrustedObject>>(&raw mut parts);
-            let implicit_arg = __Cr_get_T_610_04e97::<V<WordWithBits<32>>, V<ExposedTrustedObject>>(&raw mut parts);
-            *SmallVector_OpIndex_16::op_index(args, 0) = (*implicit_arg).base;
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(args, 0) = implicit_arg.base;
             Self::turboshaft_BuildCallWasmFromWrapper_Zone_ptr_CanonicalSig_ptr_V_Word32_Vector_OpInd_e640e(
                 this,
                 Assembler_GraphVisitor_242c::phase_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
                     this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>,
                 )),
                 (*this).sig_,
-                *target,
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(args),
-                base_VectorOf_T_256_5c07f::<OpIndex, 1, 4>(returns),
+                target,
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(args),
+                base_VectorOf_T_256_5c07f::<OpIndex, 1>(returns),
                 lazy_frame_state,
                 lazy_deopt_on_throw,
             );
@@ -4749,7 +4740,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         // result(s) to JavaScript value(s).
         V::<Any>::new_T::<Object>(Self::turboshaft_ConvertWasmResultsToJS_Vector_OpIndex_V_Context_e98fb(
             this,
-            base_VectorOf_T_256_5c07f::<OpIndex, 1, 4>(returns),
+            base_VectorOf_T_256_5c07f::<OpIndex, 1>(returns),
             js_context,
         ))
     }
@@ -5123,7 +5114,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         // Check i31 range.
@@ -5165,7 +5156,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, not_i31, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, not_i31, SourceLocation::CurrentIfDebug()).parts();
     }
 
     #[inline]
@@ -5366,7 +5357,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             let supertypes_length = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_UntagSmi_V_Smi_1dea0(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Smi>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_c8491(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_info.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedSigned(), offset_of!(WasmTypeInfo, supertypes_length_) as i32)));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_42d87(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_94b6d(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(rtt_depth as u32), ConstOrV_Word32_u32::new_Word32(supertypes_length)), branch_hint::kNone), type_error, rt::zeroed!(__Cr_tuple_ae173));
         }
-        let maybe_match = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_c8491(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_info.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTypeInfo::kSupertypesOffset.wrapping_add(kTaggedSize.wrapping_mul(rtt_depth as i32))));
+        let maybe_match = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_c8491(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_info.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTypeInfo::kSupertypesOffset + kTaggedSize * rtt_depth as i32));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_c57a5::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_7d2cc(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(maybe_match), V::<MaybeObject>::new_T::<Map>(supertype_rtt)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(input));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_3a02c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
     }
@@ -5453,7 +5444,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
-                                iteration = iteration.wrapping_add(1);
+                                iteration += 1;
                             }
                         }
                     }
@@ -5462,7 +5453,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Float32_76c0::turboshaft_to_V_Float32_Float32_const_1055_7fb30(result as *const Var_Float32_76c0)
@@ -5570,7 +5561,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
-                                iteration = iteration.wrapping_add(1);
+                                iteration += 1;
                             }
                         }
                     }
@@ -5579,7 +5570,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Float64_2448::turboshaft_to_V_Float64_Float64_const_1055_6ce3e(result as *const Var_Float64_2448)
@@ -5667,7 +5658,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Word32_1714::turboshaft_to_V_Word32_Word32_const_1055_af200(result as *const Var_Word32_1714)
@@ -5978,7 +5969,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         // For non-nullable target types, only perform explicit null checks if
@@ -6056,9 +6047,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_3a02c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
             }
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, process_heap_number, SourceLocation::CurrentIfDebug());
-        let is_bound_698 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts);
-        if *is_bound_698 {
+        let is_bound_698 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, process_heap_number, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_698 {
             Self::turboshaft_CanonicalizeHeapNumber_V_HeapNumber_Label_Object_ref_9c82b(
                 this,
                 V::<HeapNumber>::Cast_T::<Object>(input),
@@ -6070,9 +6060,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_3a02c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
             }
         }
-        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, unwrap_custom_map, SourceLocation::CurrentIfDebug());
-        let is_bound_707 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_2);
-        if *is_bound_707 {
+        let is_bound_707 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, unwrap_custom_map, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_707 {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<
                 HeapObject,
             >(
@@ -6095,33 +6084,30 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 ),
             );
         }
-        let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_HeapObject_Label_HeapObject_ref_SourceLocation_5684_bdc1f(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, check_sharedness, SourceLocation::CurrentIfDebug());
-        let is_bound_711 = get_0_bool_V_HeapObject(&raw mut parts_3);
-        let heap_obj = get_1_bool_V_HeapObject(&raw mut parts_3);
-        if *is_bound_711 {
+        let (is_bound_711, heap_obj) = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_HeapObject_Label_HeapObject_ref_SourceLocation_5684_bdc1f(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, check_sharedness, SourceLocation::CurrentIfDebug()).parts_9dd8b();
+        if is_bound_711 {
             if want_any || want_extern {
                 if (*v8_flags.p()).wasm_shared.to_bool()
                     && *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
                 {
                     Self::turboshaft_EnsureObjectSharedness_V_HeapObject_Label_Object_ref_Label_ref_8144f(
-                        this, *heap_obj, done, runtime,
+                        this, heap_obj, done, runtime,
                     );
                 } else {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(*heap_obj));
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(heap_obj));
                 }
             } else {
                 Self::turboshaft_CheckWasmObjectSharedness_V_HeapObject_CanonicalValueType_Label_ref_4bac1(
-                    this, *heap_obj, type_, type_error,
+                    this, heap_obj, type_, type_error,
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(*heap_obj));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<HeapObject>(heap_obj));
             }
         }
-        let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug());
-        let is_bound_724 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_4);
-        if *is_bound_724 {
-            let mut t_5 = rt::room!([OpIndex; 2]);
-            *(&raw mut t_5 as *mut OpIndex) = input.base;
-            *(&raw mut t_5 as *mut OpIndex).add(1) =
+        let is_bound_724 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, runtime, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_724 {
+            let mut t_9 = rt::room!([OpIndex; 2]);
+            *(&raw mut t_9 as *mut OpIndex) = input.base;
+            *(&raw mut t_9 as *mut OpIndex).add(1) =
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_SmiConstant_Tagged_Smi_dd49c(
                     &raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
                         this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>,
@@ -6139,12 +6125,11 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     Smi::FromInt(type_.base.raw_bit_field() as i32),
                 )
                 .base;
-            let inputs = initializer_list::<OpIndex> { __begin_: &raw mut t_5 as *const OpIndex, __size_: 2 };
+            let inputs = initializer_list::<OpIndex> { __begin_: &raw mut t_9 as *const OpIndex, __size_: 2 };
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<Object>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::new_OpIndex_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_4a96c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, Assembler_GraphVisitor_242c::phase_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)), Runtime::kWasmJSToWasmObject, inputs, context, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true))));
         }
-        let mut parts_5 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_error, SourceLocation::CurrentIfDebug());
-        let is_bound_733 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_5);
-        if *is_bound_733 {
+        let is_bound_733 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_88ae8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_error, SourceLocation::CurrentIfDebug()).parts().0;
+        if is_bound_733 {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_4a96c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, Assembler_GraphVisitor_242c::phase_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)), Runtime::kWasmThrowJSTypeError, initializer_list::<OpIndex>::new(), context, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Unreachable_ab69e(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
@@ -6162,9 +6147,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 .base,
             );
         }
-        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_472ab(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_6);
-        OptionalOpIndex::new_OpIndex((*result).base)
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_472ab(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        OptionalOpIndex::new_OpIndex(result.base)
     }
 
     #[inline]

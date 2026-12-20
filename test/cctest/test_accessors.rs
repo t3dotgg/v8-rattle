@@ -867,7 +867,7 @@ pub unsafe fn HandleAllocatingGetter<const C: i32>(name: Local<Name>, info: *con
                 PropertyCallbackInfo::<Value>::GetIsolate::<
                     { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"foo".as_ptr() as *const [i8; 4],
+                rt::literal(b"foo\0"),
                 new_string_type::kNormal,
             ))];
     }
@@ -879,7 +879,7 @@ pub unsafe fn HandleAllocatingGetter<const C: i32>(name: Local<Name>, info: *con
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         ),
     );

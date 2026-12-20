@@ -1928,10 +1928,10 @@ impl FeedbackVectorTest_VectorLoadICStates_Test {
         let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         rt::local!(maps, DirectHandleSmallVector<Map, 4>);
-        <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
+        DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
         let _maps = rt::guard(maps);
         FeedbackNexus::ExtractMaps(nexus, maps);
-        let _cmp = CmpEQImpl_i32_usize(4, <DirectHandleSmallVector<Map, 4>>::size(maps));
+        let _cmp = CmpEQImpl_i32_usize(4, DirectHandleSmallVector::<Map, 4>::size(maps));
         rt::check!(_cmp, V8_Fatal, c"4 == maps.size()");
         // Finally driven megamorphic.
         TestWithIsolate::TryRunJS(
@@ -2310,10 +2310,10 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
         let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         rt::local!(maps, DirectHandleSmallVector<Map, 4>);
-        <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
+        DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
         let _maps = rt::guard(maps);
         FeedbackNexus::ExtractMaps(nexus, maps);
-        let _cmp = CmpEQImpl_i32_usize(2, <DirectHandleSmallVector<Map, 4>>::size(maps));
+        let _cmp = CmpEQImpl_i32_usize(2, DirectHandleSmallVector::<Map, 4>::size(maps));
         rt::check!(_cmp, V8_Fatal, c"2 == maps.size()");
         // One of the maps should be the o map.
         let mut v8_o = Object::Get_Local_Context_Local_Value(
@@ -2339,8 +2339,8 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
         );
         let mut number_map_found = false;
         let mut o_map_found = false;
-        let mut begin_1 = <DirectHandleSmallVector<Map, 4>>::begin(maps);
-        let end_1 = <DirectHandleSmallVector<Map, 4>>::end(maps);
+        let mut begin_1 = DirectHandleSmallVector::<Map, 4>::begin(maps);
+        let end_1 = DirectHandleSmallVector::<Map, 4>::end(maps);
         while !begin_1.internal_op_eq_T_const_1692_47631(&raw const end_1) {
             let current = *begin_1.internal_op_deref_const_421d1();
             if current.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(number_map.base.base) {
@@ -2358,10 +2358,10 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
         let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         rt::local!(maps2, DirectHandleSmallVector<Map, 4>);
-        <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps2, isolate);
+        DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps2, isolate);
         let _maps2 = rt::guard(maps2);
         FeedbackNexus::ExtractMaps(nexus, maps2);
-        let _cmp = CmpEQImpl_i32_usize(2, <DirectHandleSmallVector<Map, 4>>::size(maps2));
+        let _cmp = CmpEQImpl_i32_usize(2, DirectHandleSmallVector::<Map, 4>::size(maps2));
         rt::check!(_cmp, V8_Fatal, c"2 == maps2.size()");
     }
 }

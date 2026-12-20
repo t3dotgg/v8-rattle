@@ -258,23 +258,18 @@ pub unsafe fn parseBreakpointId(
         // The script and source position are not encoded in this case.
         return true;
     }
-    let lineColumnSeparator = String16::find(breakpointId, b':' as u16, typeLineSeparator.wrapping_add(1));
+    let lineColumnSeparator = String16::find(breakpointId, b':' as u16, typeLineSeparator + 1);
     if lineColumnSeparator == String16::kNotFound {
         return false;
     }
-    let columnSelectorSeparator = String16::find(breakpointId, b':' as u16, lineColumnSeparator.wrapping_add(1));
+    let columnSelectorSeparator = String16::find(breakpointId, b':' as u16, lineColumnSeparator + 1);
     if columnSelectorSeparator == String16::kNotFound {
         return false;
     }
     if !scriptSelector.is_null() {
         {
             rt::temp!(t_2, String16);
-            String16::substring(
-                t_2.p(),
-                breakpointId,
-                columnSelectorSeparator.wrapping_add(1),
-                (2147483647u32 * 2 + 1) as usize,
-            );
+            String16::substring(t_2.p(), breakpointId, columnSelectorSeparator + 1, (2147483647u32 * 2 + 1) as usize);
             String16::v8_inspector_op_assign_String16_ref_3cee2(scriptSelector, t_2.live());
         }
     }
@@ -284,7 +279,7 @@ pub unsafe fn parseBreakpointId(
             String16::substring(
                 t_3.p(),
                 breakpointId,
-                typeLineSeparator.wrapping_add(1),
+                typeLineSeparator + 1,
                 lineColumnSeparator.wrapping_sub(typeLineSeparator).wrapping_sub(1),
             );
             *lineNumber = String16::toInteger(t_3.live(), std::ptr::null_mut::<bool>());
@@ -296,7 +291,7 @@ pub unsafe fn parseBreakpointId(
             String16::substring(
                 t_4.p(),
                 breakpointId,
-                lineColumnSeparator.wrapping_add(1),
+                lineColumnSeparator + 1,
                 columnSelectorSeparator.wrapping_sub(lineColumnSeparator).wrapping_sub(1),
             );
             *columnNumber = String16::toInteger(t_4.live(), std::ptr::null_mut::<bool>());
@@ -383,7 +378,7 @@ pub unsafe fn breakpointHint(
             }
             break;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     {
         rt::temp!(t_2, String16);
@@ -471,7 +466,7 @@ pub unsafe fn adjustBreakpointLocation(
     } {
         return;
     }
-    let searchRegionOffset = (sourceOffset as isize).wrapping_sub(kBreakpointHintMaxSearchOffset).max(0);
+    let searchRegionOffset = (sourceOffset as isize - kBreakpointHintMaxSearchOffset).max(0);
     let offset = (sourceOffset as isize).wrapping_sub(searchRegionOffset) as usize;
     let searchRegionSize = offset.wrapping_add(
         kBreakpointHintMaxSearchOffset.max((prefixLength as usize).wrapping_add(String16::length(hint)) as isize)
@@ -821,7 +816,7 @@ pub unsafe fn isValidRangeOfPositions(ret: *mut DispatchResponse, positions: *co
             }
             return;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     DispatchResponse::Success(ret);
 }
@@ -1408,31 +1403,25 @@ impl V8DebuggerAgentImpl {
             locations,
             &mut rt::scoped(make_unique_T_712::<vector_unique_ptr_Location>(vector_unique_ptr_Location::new())).0,
         );
-        let specified: i32 = (if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
+        let specified: i32 = if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
             &raw const (*optionalURL).base.base.base.base.base,
         ) {
-            1i32
+            1
         } else {
-            0i32
-        })
-        .wrapping_add(
-            if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
-                &raw const (*optionalURLRegex).base.base.base.base.base,
-            ) {
-                1
-            } else {
-                0
-            },
-        )
-        .wrapping_add(
-            if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
-                &raw const (*optionalScriptHash).base.base.base.base.base,
-            ) {
-                1
-            } else {
-                0
-            },
-        );
+            0
+        } + if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
+            &raw const (*optionalURLRegex).base.base.base.base.base,
+        ) {
+            1
+        } else {
+            0
+        } + if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
+            &raw const (*optionalScriptHash).base.base.base.base.base,
+        ) {
+            1
+        } else {
+            0
+        };
         if specified != 1 {
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -3819,7 +3808,7 @@ impl V8DebuggerAgentImpl {
                 ((**(this_6 as *const *const ScopeIterator_vtable)).Done)(this_6)
             } && number > 0
             {
-                number = number.wrapping_sub(1);
+                number -= 1;
                 let this_7 = scopeIterator.op_arrow();
                 ((**(this_7 as *const *const ScopeIterator_vtable)).Advance)(this_7);
             }
@@ -4015,7 +4004,7 @@ impl V8DebuggerAgentImpl {
             ((**(this_7 as *const *const ScopeIterator_vtable)).Done)(this_7)
         } && scopeNumber > 0
         {
-            scopeNumber = scopeNumber.wrapping_sub(1);
+            scopeNumber -= 1;
             let this_8 = scopeIterator.op_arrow();
             ((**(this_8 as *const *const ScopeIterator_vtable)).Advance)(this_8);
         }
@@ -4203,7 +4192,7 @@ impl V8DebuggerAgentImpl {
                 String16::ctor_i8_ptr(t_3.p(), c"|".as_ptr());
                 String16Builder::append_String16_ref(patternBuilder, t_3.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         String16Builder::append_String16_ref(patternBuilder, vector_String16::back(patterns.op_arrow()));
         String16Builder::append(patternBuilder, b')' as i8);
@@ -4754,7 +4743,7 @@ pub unsafe fn getDebugSymbols(
                 &raw mut protocolDebugSymbol,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -5456,7 +5445,7 @@ impl V8DebuggerAgentImpl {
                 &raw mut hitReasons,
                 vector_b469::op_index(&raw mut (*this).m_breakReason, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::clearBreakDetails(this);
         // Make sure that we only include (other: nullptr) once.
@@ -5549,7 +5538,7 @@ impl V8DebuggerAgentImpl {
                         unique_ptr_Value::__Cr_new_T_192_5224d::<DictionaryValue>(&raw mut reason),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             unique_ptr_DictionaryValue::op_assign_unique_ptr_DictionaryValue_ref(
                 &raw mut breakAuxData,

@@ -20,7 +20,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_ElementOfImplCorpusType, vector__ConstructTransaction};
+use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_ElementOfImplCorpusType};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::opaque::SharedFlagTag;
@@ -150,20 +150,6 @@ impl<T: Copy> ElementOfImpl<T, __Cr_vector_a38e9<T, allocator<T>>> {
                 c"../../third_party/fuzztest/src/fuzztest/internal/domains/element_of_impl.h".as_ptr(),
             ),
         );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> ElementOfImpl<__Cr_vector_a38e9<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn internal_GetValue_ElementOfImplCorpusType_const_2afcb(
-        ret: *mut __Cr_vector_a38e9<T, allocator<T>>,
-        this: *const Self,
-        value: ElementOfImplCorpusType,
-    ) where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_b7b0f(ret, __Cr_vector_a38e9::<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>::op_index_const(&raw const (*this).values_, value));
     }
 }
 

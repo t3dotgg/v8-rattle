@@ -15,6 +15,7 @@ use crate::src::snapshot::serializer::Serializer;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 use crate::src::utils::memcopy::CopyBytes;
+use rt::offset_of;
 
 impl SerializedData {
     pub unsafe fn AllocateData(this: *mut Self, size: u32) {
@@ -77,7 +78,11 @@ impl SnapshotData {
     /// Used when producing.
     pub unsafe fn ctor(this: *mut Self, serializer: *const Serializer) {
         let made_1 = SerializedData::new();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 21usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(SerializedData, owns_data_) + size_of::<bool>(),
+        );
         (*this).base.vptr = &raw const SnapshotData_VTABLE.0.0.slots as *const rt::Table;
         let empty = vector_JsType::new();
         let trusted = Serializer::trusted_serializer_const(serializer);

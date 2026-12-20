@@ -68,7 +68,7 @@ impl NonIterableBitMask<u32, 16> {
     #[inline]
     pub unsafe fn LeadingZeros(self) -> u32 {
         let extra_bits = (size_of::<u32>() * 8 - (16 << 0)) as i32;
-        countl_zero_u32(self.mask_.wrapping_shl(extra_bits as u32)) as u32
+        countl_zero_u32(self.mask_ << extra_bits) as u32
     }
 }
 
@@ -174,6 +174,41 @@ pub mod ctrl_t_ {
     /// Special value used in the slow path of resizing.
     pub const kMarkedForSlowTransfer: i8 = -3;
 }
+
+const _: () = assert!(
+    (ctrl_t_::kEmpty as i32 & ctrl_t_::kDeleted as i32 & ctrl_t_::kSentinel as i32 & 0x80) != 0,
+    "Special markers need to have the MSB to make checking for them efficient"
+);
+
+const _: () = assert!(
+    ctrl_t_::kEmpty < ctrl_t_::kSentinel && ctrl_t_::kDeleted < ctrl_t_::kSentinel,
+    "ctrl_t::kEmpty and ctrl_t::kDeleted must be smaller than ctrl_t::kSentinel to make the SIMD test of IsEmptyOrDeleted() efficient"
+);
+
+const _: () = assert!(
+    ctrl_t_::kSentinel == -1,
+    "ctrl_t::kSentinel must be -1 to elide loading it from memory into SIMD registers (pcmpeqd xmm, xmm)"
+);
+
+const _: () = assert!(
+    ctrl_t_::kEmpty == -128,
+    "ctrl_t::kEmpty must be -128 to make the SIMD check for its existence efficient (psignb xmm, xmm)"
+);
+
+const _: () = assert!(
+    (!(ctrl_t_::kEmpty as i32) & !(ctrl_t_::kDeleted as i32) & ctrl_t_::kSentinel as i32 & 0x7F) != 0,
+    "ctrl_t::kEmpty and ctrl_t::kDeleted must share an unset bit that is not shared by ctrl_t::kSentinel to make the scalar test for MaskEmptyOrDeleted() efficient"
+);
+
+const _: () = assert!(
+    ctrl_t_::kDeleted == -2,
+    "ctrl_t::kDeleted must be -2 to make the implementation of ConvertSpecialToEmptyAndFullToDeleted efficient"
+);
+
+const _: () = assert!(
+    ctrl_t_::kEmpty == -128,
+    "ctrl_t::kEmpty must be -128 to use saturated subtraction in ConvertSpecialToEmptyAndFullToDeleted"
+);
 
 /// Helpers for checking the state of a control byte.
 #[inline]

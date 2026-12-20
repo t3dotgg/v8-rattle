@@ -349,7 +349,7 @@ impl Expectations {
                 ),
                 c")\n".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"\n".as_ptr());
     }
@@ -647,7 +647,7 @@ impl Expectations {
         let mut i: i32 = 0;
         while i < (*this).number_of_properties_ {
             *(&raw mut (*this).attributes_ as *mut PropertyAttributes).offset(i as isize) = attributes;
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2029,7 +2029,7 @@ pub unsafe fn TestGeneralizeField(
             expected,
             expected_alert,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if !(*from).representation.IsNone() {
         // Check the cases when the map being reconfigured is NOT a part of the
@@ -2047,7 +2047,7 @@ pub unsafe fn TestGeneralizeField(
                 expected,
                 expected_alert,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Check that reconfiguration to the very same field works correctly.
         let data = *from;
@@ -3336,7 +3336,7 @@ impl FieldTypeTrackingTest_GeneralizeFieldWithAccessorProperties_Test {
             if i == kAccessorProp {
                 // Skip accessor property reconfiguration.
                 *array_DirectHandle_Map_7::op_index(&raw mut maps, i as usize) =
-                    *array_DirectHandle_Map_7::op_index(&raw mut maps, i.wrapping_sub(1) as usize);
+                    *array_DirectHandle_Map_7::op_index(&raw mut maps, (i - 1) as usize);
                 continue;
             }
             let new_map = DirectHandle::<Map>::internal_new_T_674_f08ef(ReconfigureProperty(
@@ -3374,7 +3374,7 @@ impl FieldTypeTrackingTest_GeneralizeFieldWithAccessorProperties_Test {
             rt::check!(
                 i == 0
                     || Map::is_deprecated(
-                        (*array_DirectHandle_Map_7::op_index(&raw mut maps, i.wrapping_sub(1) as usize))
+                        (*array_DirectHandle_Map_7::op_index(&raw mut maps, (i - 1) as usize))
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow()
@@ -3553,7 +3553,7 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
         (*to).representation,
         (*to).type_,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kPropCount {
+    for _ in kSplitProp + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             expectations2,
             map2,
@@ -4988,7 +4988,7 @@ pub unsafe fn TestReconfigureProperty_CustomPropertyAfterTargetMap_TestConfig_Ch
         ));
     }
     map1 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToAccFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 1, &raw mut expectations1, map1);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations1,
             map1,
@@ -5025,7 +5025,7 @@ pub unsafe fn TestReconfigureProperty_CustomPropertyAfterTargetMap_TestConfig_Ch
         representation,
         any_type,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kCustomPropIndex {
+    for _ in kSplitProp + 1..kCustomPropIndex {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5036,7 +5036,7 @@ pub unsafe fn TestReconfigureProperty_CustomPropertyAfterTargetMap_TestConfig_Ch
         ));
     }
     map2 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToAccFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 2, &raw mut expectations2, map2);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5152,7 +5152,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map1 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_SameDataConstantAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 1, &raw mut expectations1, map1);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations1,
             map1,
@@ -5189,7 +5189,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         representation,
         any_type,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kCustomPropIndex {
+    for _ in kSplitProp + 1..kCustomPropIndex {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5200,7 +5200,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map2 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_SameDataConstantAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 2, &raw mut expectations2, map2);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5315,7 +5315,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map1 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_SameAccessorConstantAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 1, &raw mut expectations1, map1);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations1,
             map1,
@@ -5352,7 +5352,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         representation,
         any_type,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kCustomPropIndex {
+    for _ in kSplitProp + 1..kCustomPropIndex {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5363,7 +5363,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map2 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_SameAccessorConstantAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 2, &raw mut expectations2, map2);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5478,7 +5478,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map1 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToAccFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 1, &raw mut expectations1, map1);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations1,
             map1,
@@ -5515,7 +5515,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         representation,
         any_type,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kCustomPropIndex {
+    for _ in kSplitProp + 1..kCustomPropIndex {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5526,7 +5526,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map2 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToAccFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 2, &raw mut expectations2, map2);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5642,7 +5642,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map1 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_DataConstantToDataFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 1, &raw mut expectations1, map1);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations1,
             map1,
@@ -5679,7 +5679,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         representation,
         any_type,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kCustomPropIndex {
+    for _ in kSplitProp + 1..kCustomPropIndex {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5690,7 +5690,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map2 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_DataConstantToDataFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 2, &raw mut expectations2, map2);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5806,7 +5806,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map1 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_DataConstantToAccConstantAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 1, &raw mut expectations1, map1);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations1,
             map1,
@@ -5843,7 +5843,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         representation,
         any_type,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kCustomPropIndex {
+    for _ in kSplitProp + 1..kCustomPropIndex {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5854,7 +5854,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map2 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_DataConstantToAccConstantAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 2, &raw mut expectations2, map2);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -5969,7 +5969,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map1 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToDataFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 1, &raw mut expectations1, map1);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations1,
             map1,
@@ -6006,7 +6006,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         representation,
         any_type,
     ));
-    for _ in kSplitProp.wrapping_add(1)..kCustomPropIndex {
+    for _ in kSplitProp + 1..kCustomPropIndex {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -6017,7 +6017,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         ));
     }
     map2 = FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToDataFieldAfterTargetMap_Test_TestBody_TestConfig::AddPropertyAtBranch(config, 2, &raw mut expectations2, map2);
-    for _ in kCustomPropIndex.wrapping_add(1)..kPropCount {
+    for _ in kCustomPropIndex + 1..kPropCount {
         map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(Expectations::AddDataField(
             &raw mut expectations2,
             map2,
@@ -8421,7 +8421,7 @@ impl FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test {
         let kSplitProp = kPropCount / 2;
         let mut split_map = DirectHandle::<Map>::new();
         let mut map2 = initial_map;
-        for i in 0..kSplitProp.wrapping_add(1) {
+        for i in 0..kSplitProp + 1 {
             if i == kSplitProp {
                 split_map = map2;
             }
@@ -8461,7 +8461,7 @@ impl FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test {
             c"expectations.Check(*split_map, kSplitProp)"
         );
         rt::check!(
-            Expectations::Check_i32(expectations, map2.internal_op_deref_const_6bcd5(), kSplitProp.wrapping_add(1)),
+            Expectations::Check_i32(expectations, map2.internal_op_deref_const_6bcd5(), kSplitProp + 1),
             V8_Fatal,
             c"expectations.Check(*map2, kSplitProp + 1)"
         );
@@ -8806,7 +8806,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset((i - 1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -9176,7 +9176,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset((i - 1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -9546,7 +9546,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset((i - 1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -9916,7 +9916,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset((i - 1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -10192,7 +10192,7 @@ impl FieldTypeTrackingTest_ElementsKindTransitionFromMapOwningDescriptor_Test {
                 let mut i: usize = 0;
                 while i < rt::len(&raw const configs) {
                     field_type_tracking_unittest_TestMultipleElementsKindTransitions_TestConfig_Isolate_ptr_TestConfig_ptr_UpdateDirectionCheck_f8aac(isolate, (&raw mut configs as *mut FieldTypeTrackingTest_ElementsKindTransitionFromMapOwningDescriptor_Test_TestBody_TestConfig).add(i), *direction);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -10350,7 +10350,7 @@ impl FieldTypeTrackingTest_ElementsKindTransitionFromMapNotOwningDescriptor_Test
                 let mut i: usize = 0;
                 while i < rt::len(&raw const configs) {
                     field_type_tracking_unittest_TestMultipleElementsKindTransitions_TestConfig_Isolate_ptr_TestConfig_ptr_UpdateDirectionCheck_68cc4(isolate, (&raw mut configs as *mut FieldTypeTrackingTest_ElementsKindTransitionFromMapNotOwningDescriptor_Test_TestBody_TestConfig).add(i), *direction);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }

@@ -1033,7 +1033,7 @@ impl StructTypesTest_CopyingOffsets_Test {
                 StructTypeBase::mutability(type_ as *const StructTypeBase, i),
                 StructTypeBase::field_offset(type_ as *const StructTypeBase, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         StructTypeBase_BuilderImpl_StructType_ValueType_Zone::set_total_fields_size(
             &raw mut copy_builder,
@@ -1072,7 +1072,7 @@ impl StructTypesTest_CopyingOffsets_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);

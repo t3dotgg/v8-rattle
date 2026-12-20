@@ -501,7 +501,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
             0,
             PossiblyEmptyBuckets_ContainsAndInsert_Test_TestBody_kBuckets as usize,
         );
-        let last = (size_of::<usize>() * kBitsPerByte as usize - 2) as i32;
+        let last = (size_of::<usize>() as i32).wrapping_mul(kBitsPerByte).wrapping_sub(2);
         PossiblyEmptyBuckets::Insert(
             &raw mut possibly_empty_buckets,
             last as usize,
@@ -589,7 +589,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
         }
         PossiblyEmptyBuckets::Insert(
             &raw mut possibly_empty_buckets,
-            last.wrapping_add(1) as usize,
+            (last + 1) as usize,
             PossiblyEmptyBuckets_ContainsAndInsert_Test_TestBody_kBuckets as usize,
         );
         {
@@ -676,7 +676,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PossiblyEmptyBuckets::Contains(
                     &raw mut possibly_empty_buckets,
-                    last.wrapping_add(1) as usize,
+                    (last + 1) as usize,
                 )),
                 expected_result: true,
             };
@@ -817,7 +817,7 @@ impl TypedSlotSet_Iterate_Test {
             let type_ = (i % slot_type::kCleared as u32) as SlotType;
             TypedSlots::Insert(&raw mut set.base, type_, i);
             added = added.wrapping_add(1);
-            i = i.wrapping_add(TypedSlotSet_Iterate_Test_TestBody_kDelta as u32);
+            i += TypedSlotSet_Iterate_Test_TestBody_kDelta as u32;
         }
         let mut iterated: i32 = 0;
         TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_047e3(
@@ -1101,7 +1101,7 @@ impl TypedSlotSet_ClearInvalidSlots_Test {
         let entries: u32 = 10;
         for i in 0..entries {
             let type_ = (i % slot_type::kCleared as u32) as SlotType;
-            TypedSlots::Insert(&raw mut set.base, type_, i.wrapping_mul(kHostDelta as u32));
+            TypedSlots::Insert(&raw mut set.base, type_, i * kHostDelta as u32);
         }
         rt::local!(invalid_ranges, map_u32_u32);
         map_u32_u32::ctor(invalid_ranges);
@@ -1110,12 +1110,9 @@ impl TypedSlotSet_ClearInvalidSlots_Test {
         while i < entries {
             map_u32_u32::__Cr_insert_T_1195_73e39(
                 invalid_ranges,
-                &mut pair::<u32, u32>::__Cr_new_T_T_155_a811d(
-                    i.wrapping_mul(kHostDelta as u32),
-                    i.wrapping_mul(kHostDelta as u32).wrapping_add(1),
-                ),
+                &mut pair::<u32, u32>::__Cr_new_T_T_155_a811d(i * kHostDelta as u32, i * kHostDelta as u32 + 1),
             );
-            i = i.wrapping_add(2);
+            i += 2;
         }
         TypedSlotSet::ClearInvalidSlots(&raw mut set, invalid_ranges);
         let mut it = map_u32_u32::begin::<__tree_node___value_type_u32_u32_void_ptr>(invalid_ranges);
@@ -1256,12 +1253,8 @@ impl TypedSlotSet_Merge_Test {
         let mut set1 = TypedSlotSet::new(0);
         let _set1 = rt::guard(&raw mut set1);
         for i in 0..TypedSlotSet_Merge_Test_TestBody_kEntries {
-            TypedSlots::Insert(&raw mut set0.base, slot_type::kEmbeddedObjectFull, 2u32.wrapping_mul(i));
-            TypedSlots::Insert(
-                &raw mut set1.base,
-                slot_type::kEmbeddedObjectFull,
-                2u32.wrapping_mul(i).wrapping_add(1),
-            );
+            TypedSlots::Insert(&raw mut set0.base, slot_type::kEmbeddedObjectFull, 2 * i);
+            TypedSlots::Insert(&raw mut set1.base, slot_type::kEmbeddedObjectFull, 2 * i + 1);
         }
         let mut count: u32 = 0;
         TypedSlots::Merge(&raw mut set0.base, &raw mut set1 as *mut TypedSlots);

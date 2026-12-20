@@ -47,7 +47,7 @@ use crate::src::base::bounds::base_IsInRange_T_T_T_20_87e67;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
-    base_CmpEQImpl_T_T_424_a50cb, base_CmpEQImpl_T_i32_455_c5fa3, base_CmpNEImpl_T_T_425_301d5,
+    base_CmpEQImpl_T_T_424_a50cb, base_CmpEQImpl_T_i32_455_c5fa3, base_CmpNEImpl_T_T_425_301d5, check, dcheck,
 };
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numbers::double::double_to_uint64;
@@ -166,12 +166,13 @@ use crate::src::objects::hash_table::{
 };
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::{
-    HeapObject, IsAccessorInfo, IsAccessorPair, IsAccessorPair_Tagged_HeapObject, IsAllocationSite_Tagged_HeapObject,
-    IsAtomRegExpData, IsBigInt, IsBigInt_Tagged_HeapObject, IsBytecodeArray, IsBytecodeArray_Tagged_HeapObject, IsCode,
-    IsCode_Tagged_HeapObject, IsContextCell, IsCppGCManagedBase_Tagged_HeapObject, IsDataHandler_Tagged_HeapObject,
-    IsFunctionTemplateInfo, IsHashTable, IsHeapNumber, IsHeapNumber_Tagged_HeapObject, IsHole, IsInstructionStream,
-    IsInterpreterData, IsInterpreterData_Tagged_HeapObject, IsIrRegExpData, IsJSArgumentsObject_Tagged_HeapObject,
-    IsJSArray, IsJSArrayBuffer, IsJSArrayBuffer_Tagged_HeapObject, IsJSArrayIterator, IsJSArray_Tagged_HeapObject,
+    CAGE, FIRST, HeapObject, IsAccessorInfo, IsAccessorPair, IsAccessorPair_Tagged_HeapObject,
+    IsAllocationSite_Tagged_HeapObject, IsAtomRegExpData, IsBigInt, IsBigInt_Tagged_HeapObject, IsBytecodeArray,
+    IsBytecodeArray_Tagged_HeapObject, IsCode, IsCode_Tagged_HeapObject, IsContextCell,
+    IsCppGCManagedBase_Tagged_HeapObject, IsDataHandler_Tagged_HeapObject, IsFunctionTemplateInfo, IsHashTable,
+    IsHeapNumber, IsHeapNumber_Tagged_HeapObject, IsHole, IsInstructionStream, IsInterpreterData,
+    IsInterpreterData_Tagged_HeapObject, IsIrRegExpData, IsJSArgumentsObject_Tagged_HeapObject, IsJSArray,
+    IsJSArrayBuffer, IsJSArrayBuffer_Tagged_HeapObject, IsJSArrayIterator, IsJSArray_Tagged_HeapObject,
     IsJSAsyncFunctionObject, IsJSBoundFunction, IsJSDate_Tagged_HeapObject, IsJSFunction,
     IsJSFunctionOrBoundFunctionOrWrappedFunction, IsJSFunctionOrBoundFunctionOrWrappedFunction_Tagged_HeapObject,
     IsJSFunction_Tagged_HeapObject, IsJSGeneratorObject, IsJSGeneratorObject_Tagged_HeapObject, IsJSGlobalObject,
@@ -191,13 +192,15 @@ use crate::src::objects::heap_object::{
     IsUncompiledData_Tagged_HeapObject, IsUninitializedHeapNumber, IsWasmArray, IsWasmCapiFunctionData,
     IsWasmCustomMap, IsWasmDispatchTable, IsWasmExportedFunctionData, IsWasmExportedFunctionData_Tagged_HeapObject,
     IsWasmFuncRef, IsWasmFunctionData, IsWasmImportData, IsWasmImportData_Tagged_HeapObject, IsWasmInstanceObject,
-    IsWasmModuleObject, IsWasmObject_Tagged_HeapObject, IsWasmStruct, IsWasmTrustedInstanceData, op_eq,
+    IsWasmModuleObject, IsWasmObject_Tagged_HeapObject, IsWasmStruct, IsWasmTrustedInstanceData, LENGTH, TAG,
+    object_at, op_eq, type_of, word,
 };
 use crate::src::objects::hole::{Hole, PropertyCellHole, TheHole, UninitializedHole};
 use crate::src::objects::instance_type::{
     InstanceType, IsBigInt_InstanceType, IsHeapNumber_InstanceType, IsJSApiObject_InstanceType, IsJSReceiverMap,
     IsMap_InstanceType, IsName_InstanceType, IsOddball_InstanceType, IsScopeInfo_InstanceType, IsScript_InstanceType,
-    IsSharedFunctionInfo_InstanceType, IsTemplateInfo_InstanceType,
+    IsSharedFunctionInfo_InstanceType, IsTemplateInfo_InstanceType, kIsNotStringMask, kSeqOneByteStringTag,
+    kStringRepresentationAndEncodingMask, kStringTag,
 };
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
@@ -257,7 +260,9 @@ use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo
 use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, StringShape, String_};
+use crate::src::objects::string::{
+    InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, StringShape, String_,
+};
 use crate::src::objects::string_set::{StringSet, StringSetShape};
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, Struct, Tuple2};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
@@ -280,7 +285,7 @@ use crate::src::sandbox::sandbox::OutsideSandbox;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::strings::string_stream::StringStream;
 use crate::src::utils::memcopy::{
-    CopyChars_u16_u16, CopyChars_u16_u8, CopyChars_u8_u8, internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9,
+    BLOCK, CopyChars_u16_u16, copy_block, internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9, is_on_one_page,
 };
 use crate::src::utils::ostreams::OFStream;
 use crate::src::utils::utils::{DoubleToBoolean, SmiHash32, SmiHash64};
@@ -2590,8 +2595,11 @@ pub unsafe fn ToString(ret: *mut basic_string<i8>, instance_type: InstanceType) 
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"[api object] ".as_ptr()),
-            (instance_type as i16 as i32).wrapping_sub(crate::instance_types::api::kFirstJSApiObjectType),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"[api object] ".as_ptr(),
+            ),
+            instance_type as i16 as i32 - crate::instance_types::api::kFirstJSApiObjectType,
         );
         stringstream::str__const(ret, ss);
         return;
@@ -3968,7 +3976,10 @@ pub unsafe fn ToString(ret: *mut basic_string<i8>, instance_type: InstanceType) 
     let _ss_2 = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_i16(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"[unknown instance type ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"[unknown instance type ".as_ptr(),
+            ),
             instance_type as i16,
         ),
         c"]".as_ptr(),
@@ -4989,7 +5000,7 @@ pub unsafe fn NoSideEffectsErrorToString(
         IncrementalStringBuilder::AppendCStringLiteral::<22, 22>(builder, NoSideEffectsErrorToString_error_suffix.p());
     } else {
         IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, name_str);
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c": ".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b": \0"));
         if (IncrementalStringBuilder::Length(builder) as u32)
             .wrapping_add(String_::length(msg_str.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
             <= String_::kMaxLength
@@ -5203,10 +5214,7 @@ impl Object {
                     builder,
                     Factory::NewSubString_String__DirectHandle(Isolate::factory(isolate), fun_str, 0, 111),
                 );
-                IncrementalStringBuilder::AppendCStringLiteral::<16, 16>(
-                    builder,
-                    c"...<omitted>...".as_ptr() as *const [i8; 16],
-                );
+                IncrementalStringBuilder::AppendCStringLiteral::<16, 16>(builder, rt::literal(b"...<omitted>...\0"));
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(
                     builder,
                     Factory::NewSubString_String__DirectHandle(
@@ -5238,7 +5246,7 @@ impl Object {
             }
             rt::local!(builder, IncrementalStringBuilder);
             IncrementalStringBuilder::ctor(builder, isolate);
-            IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, c"Symbol(".as_ptr() as *const [i8; 8]);
+            IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, rt::literal(b"Symbol(\0"));
             if IsString_Tagged_HeapObject(
                 Symbol::description(symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
             ) {
@@ -5256,7 +5264,7 @@ impl Object {
                     );
                     IncrementalStringBuilder::AppendCStringLiteral::<16, 16>(
                         builder,
-                        c"...<omitted>...".as_ptr() as *const [i8; 16],
+                        rt::literal(b"...<omitted>...\0"),
                     );
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(
                         builder,
@@ -5350,10 +5358,7 @@ impl Object {
                     if String_::length(ctor_name.op_arrow().internal_op_arrow_const_e867b().op_arrow()) != 0 {
                         rt::local!(builder, IncrementalStringBuilder);
                         IncrementalStringBuilder::ctor(builder, isolate);
-                        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(
-                            builder,
-                            c"#<".as_ptr() as *const [i8; 3],
-                        );
+                        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b"#<\0"));
                         IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ctor_name);
                         IncrementalStringBuilder::AppendCharacter(builder, b'>');
                         let mut result = DirectHandle::<String_>::new();
@@ -5452,7 +5457,7 @@ impl Object {
         };
         rt::local!(builder, IncrementalStringBuilder);
         IncrementalStringBuilder::ctor(builder, isolate);
-        IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, c"[object ".as_ptr() as *const [i8; 9]);
+        IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, rt::literal(b"[object \0"));
         // This threshold must be sufficiently far below String::kMaxLength that
         // the {builder}'s result can never exceed that limit.
         let kMaxPrintedStringLength: i32 = 1000;
@@ -6541,7 +6546,7 @@ impl Object {
                 kDefaultMode,
             );
             // 7e. Set index to index + 1. (See loop header.)
-            index = index.wrapping_add(1);
+            index += 1;
         }
         // 8. Return list.
         MaybeDirectHandle::<FixedArray>::new_T_259::<FixedArray>(list)
@@ -8271,28 +8276,23 @@ impl HeapObject {
             return WeakArrayList::AllocatedSize(UncheckedCast_HeapObject_ptr::<WeakArrayList>(this).op_arrow());
         }
         if instance_type == instance_types::SMALL_ORDERED_HASH_SET_TYPE {
-            return SmallOrderedHashTableImpl::<SmallOrderedHashSet>::SizeFor::<
-                { SmallOrderedHashSet::kPrefixSize },
-                { SmallOrderedHashSet::kEntrySize },
-            >(SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_Capacity_const_5a193(
-                UncheckedCast_HeapObject_ptr::<SmallOrderedHashSet>(this).op_arrow()
-                    as *const SmallOrderedHashTableImpl<SmallOrderedHashSet>,
-            ));
+            return SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_SizeFor_i32_77b74(
+                SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_Capacity_const_5a193(
+                    UncheckedCast_HeapObject_ptr::<SmallOrderedHashSet>(this).op_arrow()
+                        as *const SmallOrderedHashTableImpl<SmallOrderedHashSet>,
+                ),
+            );
         }
         if instance_type == instance_types::SMALL_ORDERED_HASH_MAP_TYPE {
-            return SmallOrderedHashTableImpl::<SmallOrderedHashMap>::SizeFor::<
-                { SmallOrderedHashMap::kPrefixSize },
-                { SmallOrderedHashMap::kEntrySize },
-            >(SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_Capacity_const_62cd9(
-                UncheckedCast_HeapObject_ptr::<SmallOrderedHashMap>(this).op_arrow()
-                    as *const SmallOrderedHashTableImpl<SmallOrderedHashMap>,
-            ));
+            return SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_SizeFor_i32_688d9(
+                SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_Capacity_const_62cd9(
+                    UncheckedCast_HeapObject_ptr::<SmallOrderedHashMap>(this).op_arrow()
+                        as *const SmallOrderedHashTableImpl<SmallOrderedHashMap>,
+                ),
+            );
         }
         if instance_type == instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE {
-            return SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::SizeFor::<
-                { SmallOrderedNameDictionary::kPrefixSize },
-                { SmallOrderedNameDictionary::kEntrySize },
-            >(
+            return SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_SizeFor_i32_d615d(
                 SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_Capacity_const_55fd3(
                     UncheckedCast_HeapObject_ptr::<SmallOrderedNameDictionary>(this).op_arrow()
                         as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8499,9 +8499,8 @@ impl HeapObject {
     pub unsafe fn RehashBasedOnMap_Isolate(this: *mut Self, isolate: *mut Isolate) {
         match Map::instance_type(Self::map(this).op_arrow()) {
             instance_types::HASH_TABLE_TYPE => {
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Rehash_dc9c5::<
+                HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Rehash_9a8cd::<
                     { kEntrySize },
-                    { kElementsStartIndex },
                     2,
                     { ObjectHashTableShapeBase::kEntrySize },
                 >(
@@ -8636,9 +8635,8 @@ impl HeapObject {
     pub unsafe fn RehashBasedOnMap_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) {
         match Map::instance_type(Self::map(this).op_arrow()) {
             instance_types::HASH_TABLE_TYPE => {
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Rehash_dc9c5::<
+                HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Rehash_9a8cd::<
                     { kEntrySize },
-                    { kElementsStartIndex },
                     2,
                     { ObjectHashTableShapeBase::kEntrySize },
                 >(
@@ -9866,7 +9864,7 @@ pub unsafe fn AppendUniqueCallbacks_FixedArrayAppender(
             FixedArrayAppender::Insert(key, entry, valid_descriptors, array);
             valid_descriptors = valid_descriptors.wrapping_add(1);
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     valid_descriptors
 }
@@ -12155,7 +12153,7 @@ impl DescriptorArray {
         MemsetTagged_T::<CompressedObjectSlot>(
             Self::GetDescriptorSlot(this, 0).base,
             Tagged_MaybeObject::new_HeapObject(undefined_value),
-            (Self::number_of_all_descriptors(this) as i32).wrapping_mul(Self::kEntrySize) as usize,
+            (Self::number_of_all_descriptors(this) as i32 * Self::kEntrySize) as usize,
         );
     }
 
@@ -12209,7 +12207,7 @@ impl DescriptorArray {
         }
         // Bottom-up max-heap construction.
         // Index of the last node with children.
-        let mut max_parent_index = (len / 2).wrapping_sub(1);
+        let mut max_parent_index = len / 2 - 1;
         let mut i = max_parent_index;
         while i >= 0 {
             let mut parent_index = i;
@@ -12231,7 +12229,7 @@ impl DescriptorArray {
                 // Now element at child_index could be < its children.
                 parent_index = child_index; // parent_hash remains correct.
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // Extract elements and create sorted array.
         let mut i = len.wrapping_sub(1);
@@ -12241,7 +12239,7 @@ impl DescriptorArray {
             // Shift down the new top element.
             let mut parent_index: i32 = 0;
             let parent_hash = Name::hash(Self::GetSortedKey(this, parent_index).op_arrow());
-            max_parent_index = (i / 2).wrapping_sub(1);
+            max_parent_index = i / 2 - 1;
             while parent_index <= max_parent_index {
                 let mut child_index = parent_index.wrapping_mul(2).wrapping_add(1);
                 let mut child_hash = Name::hash(Self::GetSortedKey(this, child_index).op_arrow());
@@ -12258,7 +12256,7 @@ impl DescriptorArray {
                 Self::SwapSortedKeys(this, parent_index, child_index);
                 parent_index = child_index;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 
@@ -12273,7 +12271,7 @@ impl DescriptorArray {
         }
         let mut i = insertion_index;
         while i > 0 {
-            let current_key = Self::GetSortedKey(this, i.wrapping_sub(1));
+            let current_key = Self::GetSortedKey(this, i - 1);
             if Name::hash(current_key.op_arrow()) != desc_hash {
                 return;
             }
@@ -12282,7 +12280,7 @@ impl DescriptorArray {
                 V8_Fatal,
                 c"current_key != *desc->GetKey()"
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 }
@@ -12452,190 +12450,104 @@ pub unsafe fn WriteChunkListToFlat_u8(
     chunk_list_head: internal_Tagged_c3d49<FixedArray>,
     last_chunk_length: u32,
     separator: internal_Tagged_c3d49<String_>,
-    mut sink: *mut u8,
+    sink: *mut u8,
     sink_length: u32,
 ) {
-    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-    let separator_length = String_::length(separator.op_arrow());
-    let use_one_byte_separator_fast_path = separator_length == 1
-        && size_of::<u8>() == 1
-        && StringShape::new_Tagged_String_(separator).IsSequentialOneByte();
-    let mut separator_one_char: u8 = 0;
-    if use_one_byte_separator_fast_path {
-        rt::check!(
-            StringShape::new_Tagged_String_(separator).IsSequentialOneByte(),
-            V8_Fatal,
-            c"StringShape(separator).IsSequentialOneByte()"
-        );
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(String_::length(separator.op_arrow()), 1);
-        rt::check!(_cmp, V8_Fatal, c"separator->length() == 1");
-        separator_one_char = *SeqOneByteString::GetChars(
-            internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqOneByteString>(
-                separator,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
-            no_gc,
-        )
-        .add(0);
+    let as_string = |string: usize| rt::bit_cast::<usize, internal_Tagged_c3d49<String_>>(string);
+    let mut chunk = rt::bit_cast::<_, usize>(chunk_list_head);
+    let cage = chunk & CAGE;
+    let sink_end = sink.wrapping_add(sink_length as usize);
+    let glue = rt::bit_cast::<_, usize>(separator);
+    let glue_length = word(glue, STRING_LENGTH) as usize;
+    let is_simple = is_sequential_one_byte(glue) && glue_length <= SHORT;
+    let mut glue_word = 0;
+    if is_simple {
+        for i in 0..glue_length {
+            glue_word |= (*(glue.wrapping_add(CHARS - TAG + i) as *const u8) as u64) << (8 * i);
+        }
     }
-    let mut num_separators: u32 = 0;
-    let mut repeat_last: u32 = 0;
-    let mut chunk = chunk_list_head;
-    let mut last_element = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
+
+    let mut place = Place { element: 0, sink, needs_separator: false };
+    // The element before the first one of this chunk.
+    let mut last_of_chunk = 0;
     loop {
-        let maybe_next_chunk = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            chunk.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            0,
-        );
-        let is_last_chunk = IsUndefined(maybe_next_chunk);
-        let chunk_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            chunk.op_arrow() as *const FixedArrayBase,
-        ));
-        let length: u32 = if is_last_chunk { last_chunk_length } else { chunk_len };
-        let _cmp = CmpGTImpl_u32_i32(length, 0);
-        rt::check!(_cmp, V8_Fatal, c"length > 0");
-        let _cmp = CmpLEImpl_u32_u32(length, chunk_len);
-        rt::check!(_cmp, V8_Fatal, c"length <= chunk_len");
-        for i in 1..length {
-            let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                chunk.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            );
-            let element_is_special = IsSmi_Tagged_Object(element);
-            // If element is a positive Smi, it represents the number of separators to
-            // write. If it is a negative Smi, it represents the number of times the
-            // last string is repeated.
-            if element_is_special {
-                let mut count: i32 = 0;
-                rt::check!(Object::ToInt32(element, &raw mut count), V8_Fatal, c"Object::ToInt32(element, &count)");
-                if count > 0 {
-                    num_separators = count as u32;
-                    //  Verify that Smis (number of separators) only occur when necessary:
-                    //    1) at the beginning
-                    //    2) at the end
-                    //    3) when the number of separators > 1
-                    //      - It is assumed that consecutive Strings will have one
-                    //      separator,
-                    //        so there is no need for a Smi.
-                } else {
-                    repeat_last = count.wrapping_neg() as u32;
-                    // Repeat is only possible when the previous element is not special.
-                }
+        let next = word(chunk, FIRST);
+        let is_last = next == crate::static_roots::UndefinedValue;
+        let capacity = word(chunk, LENGTH);
+        let length = if is_last { last_chunk_length } else { capacity };
+        check!(length > 0, c"length > 0");
+        check!(length <= capacity, c"length <= chunk_len");
+        let first = chunk.wrapping_add(FIRST + 4 - TAG);
+        let end = first.wrapping_add((length as usize).wrapping_sub(1).wrapping_mul(4));
+        place.element = first;
+        loop {
+            if is_simple {
+                write_short_strings(&raw mut place, end, sink_end as usize, glue_word, glue_length);
             }
-            // Write separator(s) if necessary.
-            if num_separators > 0 && separator_length > 0 {
-                // TODO(pwong): Consider doubling strategy employed by
-                // runtime-strings.cc
-                //              WriteRepeatToFlat().
-                // Fast path for single character, single byte separators.
-                if use_one_byte_separator_fast_path {
-                    rt::memset(sink as *mut rt::c_void, separator_one_char as i32, num_separators as usize);
-                    sink = sink.offset(num_separators as isize);
+            if place.element == end {
+                break;
+            }
+            // If the element is a positive Smi, it represents the number of separators to write. If it is a negative one, it represents the number of times the last string is repeated.
+            let value = *(place.element as *const u32);
+            let is_string = value & TAG as u32 != 0;
+            let count = if is_string { 0 } else { value as i32 >> 1 };
+            let separators = if count > 0 { count as usize } else { place.needs_separator as usize };
+            if separators > 0 && glue_length > 0 {
+                if glue_length == 1 && is_simple {
+                    rt::mem::memset(place.sink.cast(), glue_word as i32, separators);
+                    place.sink = place.sink.wrapping_add(separators);
                 } else {
-                    for _ in 0..num_separators {
-                        String_::WriteToFlat_u8(separator, sink, 0, separator_length);
-                        sink = sink.offset(separator_length as isize);
+                    for _ in 0..separators {
+                        String_::WriteToFlat_u8(separator, place.sink, 0, glue_length as u32);
+                        place.sink = place.sink.wrapping_add(glue_length);
                     }
                 }
-                num_separators = 0;
             }
-            // Repeat the last written string |repeat_last| times (including
-            // separators).
-            if repeat_last > 0 {
-                let string_length = String_::length(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                        last_element,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                );
-                // The implemented logic requires that string length is > 0. Empty
-                // strings are handled by repeating the separator (positive smi in the
-                // fixed array) already.
-                let length_with_sep = string_length.wrapping_add(separator_length);
-                // Only copy separators between elements, not at the start or beginning.
-                let copy_end = sink
-                    .offset(length_with_sep.wrapping_mul(repeat_last) as isize)
-                    .offset((separator_length as isize).wrapping_neg());
-                let mut copy_length = length_with_sep;
-                while sink < copy_end.offset((copy_length as isize).wrapping_neg()) {
-                    rt::memcpy(
-                        sink as *mut rt::c_void,
-                        sink.offset((copy_length as isize).wrapping_neg()) as *const rt::c_void,
-                        (copy_length as usize).wrapping_mul(size_of::<u8>()),
-                    );
-                    sink = sink.offset(copy_length as isize);
-                    copy_length = copy_length.wrapping_mul(2);
-                }
-                let remaining = rt::ptr_diff(copy_end, sink) as u32;
-                if remaining > 0 {
-                    rt::memcpy(
-                        sink as *mut rt::c_void,
-                        sink.offset((remaining as isize).wrapping_neg())
-                            .offset((separator_length as isize).wrapping_neg())
-                            as *const rt::c_void,
-                        (remaining as usize).wrapping_mul(size_of::<u8>()),
-                    );
-                    sink = sink.offset(remaining as isize);
-                }
-                repeat_last = 0;
-                num_separators = 1;
-            }
-            if !element_is_special {
-                let string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    element,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let string_length = String_::length(string.op_arrow());
-                // WriteToFlat is not inlined even with PGO and ThinLTO, so we handle
-                // the common sequential cases here to avoid the call overhead.
-                let shape = StringShape::new_Tagged_String_(string);
-                if shape.IsSequentialOneByte() {
-                    CopyChars_u8_u8(
-                        sink,
-                        SeqOneByteString::GetChars(
-                            internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqOneByteString>(
-                                string,
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
-                            no_gc,
-                        ),
-                        string_length as usize,
-                    );
-                } else if shape.IsSequentialTwoByte() {
-                    CopyChars_u16_u8(
-                        sink,
-                        SeqTwoByteString::GetChars(
-                            internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqTwoByteString>(
-                                string,
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
-                            no_gc,
-                        ),
-                        string_length as usize,
-                    );
+            place.needs_separator = is_string || count < 0;
+            if is_string {
+                let string = cage.wrapping_add(value as usize);
+                let length = word(string, STRING_LENGTH);
+                String_::WriteToFlat_u8(as_string(string), place.sink, 0, length);
+                place.sink = place.sink.wrapping_add(length as usize);
+            } else if count < 0 {
+                // The last string again and again, with separators between them, and always all that is there. The numbers have 32 bits as in C++, so that wrong ones in the sandbox lead to no place outside of it.
+                let last = cage.wrapping_add(if place.element == first {
+                    last_of_chunk
                 } else {
-                    String_::WriteToFlat_u8(string, sink, 0, string_length);
+                    *(place.element.wrapping_sub(4) as *const u32)
+                } as usize);
+                let with_separator = word(last, STRING_LENGTH).wrapping_add(glue_length as u32);
+                let copy_end = place
+                    .sink
+                    .wrapping_add(with_separator.wrapping_mul(count.wrapping_neg() as u32) as usize)
+                    .wrapping_sub(glue_length);
+                let mut there = with_separator;
+                while (place.sink as usize) < (copy_end as usize).wrapping_sub(there as usize) {
+                    rt::mem::memcpy(place.sink.cast(), place.sink.wrapping_sub(there as usize).cast(), there as usize);
+                    place.sink = place.sink.wrapping_add(there as usize);
+                    there = there.wrapping_mul(2);
                 }
-                sink = sink.offset(string_length as isize);
-                // Next string element, needs at least one separator preceding it.
-                num_separators = 1;
+                let rest = (copy_end as usize).wrapping_sub(place.sink as usize) as u32 as usize;
+                if rest > 0 {
+                    rt::mem::memcpy(
+                        place.sink.cast(),
+                        place.sink.wrapping_sub(rest).wrapping_sub(glue_length).cast(),
+                        rest,
+                    );
+                    place.sink = place.sink.wrapping_add(rest);
+                }
             }
-            last_element = element;
+            dcheck!(place.sink as usize <= sink_end as usize, c"sink <= sink_end");
+            place.element = place.element.wrapping_add(4);
         }
-        // Move on to the next chunk.
-        if is_last_chunk {
+        if is_last {
             break;
         }
-        chunk = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            maybe_next_chunk,
-            SourceLocation::CurrentIfDebug(),
-        );
+        last_of_chunk = *(end.wrapping_sub(4) as *const u32);
+        chunk = cage.wrapping_add(next as usize);
     }
     // Verify we have written to the end of the sink.
+    dcheck!(place.sink == sink_end, c"sink == sink_end");
 }
 
 pub unsafe fn WriteChunkListToFlat_u16(
@@ -12753,7 +12665,7 @@ pub unsafe fn WriteChunkListToFlat_u16(
                     rt::memcpy(
                         sink as *mut rt::c_void,
                         sink.offset((copy_length as isize).wrapping_neg()) as *const rt::c_void,
-                        (copy_length as usize).wrapping_mul(size_of::<u16>()),
+                        copy_length as usize * size_of::<u16>(),
                     );
                     sink = sink.offset(copy_length as isize);
                     copy_length = copy_length.wrapping_mul(2);
@@ -12765,7 +12677,7 @@ pub unsafe fn WriteChunkListToFlat_u16(
                         sink.offset((remaining as isize).wrapping_neg())
                             .offset((separator_length as isize).wrapping_neg())
                             as *const rt::c_void,
-                        (remaining as usize).wrapping_mul(size_of::<u16>()),
+                        remaining as usize * size_of::<u16>(),
                     );
                     sink = sink.offset(remaining as isize);
                 }
@@ -14035,7 +13947,7 @@ impl JSPromise {
         for i in 0..length {
             let promise = DirectHandleVector::<Self>::op_index_const(promises, i as usize);
             let resolve_element =
-                Factory::CreatePromiseAllResolveElementFunction(factory, resolve_element_context, i.wrapping_add(1));
+                Factory::CreatePromiseAllResolveElementFunction(factory, resolve_element_context, i + 1);
             let mut args: [DirectHandle<Object>; 3] = [
                 DirectHandle::<Object>::new_T_669::<JSFunction>(resolve_element),
                 DirectHandle::<Object>::new_T_669::<JSFunction>(capability_reject),
@@ -14104,15 +14016,20 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     /// Returns a new HashTable object or reports a fatal OOM error if maximum
     /// table capacity is exceeded.
-    pub unsafe fn New<const N: u32, const M: i32, const K: i32>(
+    pub unsafe fn internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         at_least_space_for: u32,
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> Handle<Derived> {
         let mut result = Handle::<Derived>::new();
-        if Self::TryNew::<N, M, K>(isolate, at_least_space_for, allocation, capacity_option)
-            .internal_To_T_const_80_722a3(&raw mut result)
+        if Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__a5135::<N, M>(
+            isolate,
+            at_least_space_for,
+            allocation,
+            capacity_option,
+        )
+        .internal_To_T_const_80_722a3(&raw mut result)
         {
             return result;
         }
@@ -14120,15 +14037,61 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn New_LocalIsolate_ptr<const N: u32, const M: i32, const K: i32>(
+    pub unsafe fn internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_310cd<const N: i32, const M: i32>(
         isolate: *mut LocalIsolate,
         at_least_space_for: u32,
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> Handle<Derived> {
         let mut result = Handle::<Derived>::new();
-        if Self::TryNew_LocalIsolate_ptr::<N, M, K>(isolate, at_least_space_for, allocation, capacity_option)
-            .internal_To_T_const_80_722a3(&raw mut result)
+        if Self::internal_TryNew_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_8d5af::<N, M>(
+            isolate,
+            at_least_space_for,
+            allocation,
+            capacity_option,
+        )
+        .internal_To_T_const_80_722a3(&raw mut result)
+        {
+            return result;
+        }
+        LocalIsolate::FatalProcessOutOfHeapMemory(isolate, c"invalid table size".as_ptr())
+    }
+
+    pub unsafe fn internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d<const N: i32, const M: i32>(
+        isolate: *mut Isolate,
+        at_least_space_for: u32,
+        allocation: AllocationType,
+        capacity_option: MinimumCapacity,
+    ) -> Handle<Derived> {
+        let mut result = Handle::<Derived>::new();
+        if Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__0aa6d::<N, M>(
+            isolate,
+            at_least_space_for,
+            allocation,
+            capacity_option,
+        )
+        .internal_To_T_const_80_722a3(&raw mut result)
+        {
+            return result;
+        }
+        Isolate::FatalProcessOutOfHeapMemory(isolate, c"invalid table size".as_ptr());
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_59fab<const N: i32, const M: i32>(
+        isolate: *mut LocalIsolate,
+        at_least_space_for: u32,
+        allocation: AllocationType,
+        capacity_option: MinimumCapacity,
+    ) -> Handle<Derived> {
+        let mut result = Handle::<Derived>::new();
+        if Self::internal_TryNew_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_913b3::<N, M>(
+            isolate,
+            at_least_space_for,
+            allocation,
+            capacity_option,
+        )
+        .internal_To_T_const_80_722a3(&raw mut result)
         {
             return result;
         }
@@ -14137,7 +14100,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     /// Returns a new HashTable object or an empty handle if maximum table
     /// capacity is exceeded (no exception is thrown in this case).
-    pub unsafe fn TryNew<const N: u32, const M: i32, const K: i32>(
+    pub unsafe fn internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__a5135<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         at_least_space_for: u32,
         allocation: AllocationType,
@@ -14146,22 +14109,24 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
-            if capacity > N {
+            if capacity > internal_kMaxCapacity_4b0f4 {
                 return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
             }
         } else {
             // Max |at_least_space_for| value that's about to make the table capacity
             // exceed the HashTable::kMaxCapacity.
-            let kMaxAtLeastSpaceFor = N * 2 / 3;
+            let kMaxAtLeastSpaceFor = internal_kMaxCapacity_4b0f4 * 2 / 3;
             if at_least_space_for > kMaxAtLeastSpaceFor {
                 return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
             }
             capacity = HashTableBase::ComputeCapacity(at_least_space_for);
         }
-        MaybeHandle::<Derived>::new_T_39::<Derived>(Self::NewInternal::<M, K>(isolate, capacity, allocation))
+        MaybeHandle::<Derived>::new_T_39::<Derived>(
+            Self::internal_NewInternal_Isolate_ptr_u32_AllocationType_5206_8cd81::<N, M>(isolate, capacity, allocation),
+        )
     }
 
-    pub unsafe fn TryNew_LocalIsolate_ptr<const N: u32, const M: i32, const K: i32>(
+    pub unsafe fn internal_TryNew_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_8d5af<const N: i32, const M: i32>(
         isolate: *mut LocalIsolate,
         at_least_space_for: u32,
         allocation: AllocationType,
@@ -14170,30 +14135,86 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
-            if capacity > N {
+            if capacity > internal_kMaxCapacity_4b0f4 {
                 return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
             }
         } else {
             // Max |at_least_space_for| value that's about to make the table capacity
             // exceed the HashTable::kMaxCapacity.
-            let kMaxAtLeastSpaceFor = N * 2 / 3;
+            let kMaxAtLeastSpaceFor = internal_kMaxCapacity_4b0f4 * 2 / 3;
             if at_least_space_for > kMaxAtLeastSpaceFor {
                 return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
             }
             capacity = HashTableBase::ComputeCapacity(at_least_space_for);
         }
-        MaybeHandle::<Derived>::new_T_39::<Derived>(Self::NewInternal_LocalIsolate_ptr::<M, K>(
-            isolate, capacity, allocation,
-        ))
+        MaybeHandle::<Derived>::new_T_39::<Derived>(
+            Self::internal_NewInternal_LocalIsolate_ptr_u32_AllocationType_5206_121e3::<N, M>(
+                isolate, capacity, allocation,
+            ),
+        )
     }
 
-    pub unsafe fn NewInternal<const N: i32, const M: i32>(
+    pub unsafe fn internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__0aa6d<const N: i32, const M: i32>(
+        isolate: *mut Isolate,
+        at_least_space_for: u32,
+        allocation: AllocationType,
+        capacity_option: MinimumCapacity,
+    ) -> MaybeHandle<Derived> {
+        let capacity: u32;
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
+            capacity = at_least_space_for;
+            if capacity > internal_kMaxCapacity_f9eeb {
+                return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
+            }
+        } else {
+            // Max |at_least_space_for| value that's about to make the table capacity
+            // exceed the HashTable::kMaxCapacity.
+            let kMaxAtLeastSpaceFor = internal_kMaxCapacity_f9eeb * 2 / 3;
+            if at_least_space_for > kMaxAtLeastSpaceFor {
+                return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
+            }
+            capacity = HashTableBase::ComputeCapacity(at_least_space_for);
+        }
+        MaybeHandle::<Derived>::new_T_39::<Derived>(
+            Self::internal_NewInternal_Isolate_ptr_u32_AllocationType_5206_d8f57::<N, M>(isolate, capacity, allocation),
+        )
+    }
+
+    pub unsafe fn internal_TryNew_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_913b3<const N: i32, const M: i32>(
+        isolate: *mut LocalIsolate,
+        at_least_space_for: u32,
+        allocation: AllocationType,
+        capacity_option: MinimumCapacity,
+    ) -> MaybeHandle<Derived> {
+        let capacity: u32;
+        if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
+            capacity = at_least_space_for;
+            if capacity > internal_kMaxCapacity_f9eeb {
+                return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
+            }
+        } else {
+            // Max |at_least_space_for| value that's about to make the table capacity
+            // exceed the HashTable::kMaxCapacity.
+            let kMaxAtLeastSpaceFor = internal_kMaxCapacity_f9eeb * 2 / 3;
+            if at_least_space_for > kMaxAtLeastSpaceFor {
+                return MaybeHandle::<Derived>::new_NullMaybeHandleType(kNullMaybeHandle);
+            }
+            capacity = HashTableBase::ComputeCapacity(at_least_space_for);
+        }
+        MaybeHandle::<Derived>::new_T_39::<Derived>(
+            Self::internal_NewInternal_LocalIsolate_ptr_u32_AllocationType_5206_d1917::<N, M>(
+                isolate, capacity, allocation,
+            ),
+        )
+    }
+
+    pub unsafe fn internal_NewInternal_Isolate_ptr_u32_AllocationType_5206_8cd81<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         capacity: u32,
         allocation: AllocationType,
     ) -> Handle<Derived> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<N, M>(InternalIndex::new(capacity as usize));
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(InternalIndex::new(capacity as usize));
         let array = FactoryBase::<Factory>::internal_NewFixedArrayWithMap_DirectHandle_Map_u32_AllocationType_844d4(
             factory as *mut FactoryBase<Factory>,
             Self::GetMap(Isolate::roots_table(isolate)),
@@ -14209,13 +14230,58 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         table
     }
 
-    pub unsafe fn NewInternal_LocalIsolate_ptr<const N: i32, const M: i32>(
+    pub unsafe fn internal_NewInternal_LocalIsolate_ptr_u32_AllocationType_5206_121e3<const N: i32, const M: i32>(
         isolate: *mut LocalIsolate,
         capacity: u32,
         allocation: AllocationType,
     ) -> Handle<Derived> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<N, M>(InternalIndex::new(capacity as usize));
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(InternalIndex::new(capacity as usize));
+        let array =
+            FactoryBase::<LocalFactory>::internal_NewFixedArrayWithMap_DirectHandle_Map_u32_AllocationType_0de2d(
+                factory as *mut FactoryBase<LocalFactory>,
+                Self::GetMap(LocalIsolate::roots_table(isolate)),
+                length as u32,
+                allocation,
+            );
+        let table =
+            internal_Cast_T_SourceLocation_520_d4b93::<FixedArray, Derived>(array, SourceLocation::CurrentIfDebug());
+        let raw_table = table.internal_op_deref_const_a21ff();
+        HashTableBase::SetNumberOfElements(raw_table.op_arrow() as *mut HashTableBase, 0);
+        HashTableBase::SetNumberOfDeletedElements(raw_table.op_arrow() as *mut HashTableBase, 0);
+        Self::SetCapacity(raw_table.op_arrow() as *mut Self, capacity);
+        table
+    }
+
+    pub unsafe fn internal_NewInternal_Isolate_ptr_u32_AllocationType_5206_d8f57<const N: i32, const M: i32>(
+        isolate: *mut Isolate,
+        capacity: u32,
+        allocation: AllocationType,
+    ) -> Handle<Derived> {
+        let factory = Isolate::factory(isolate);
+        let length = Self::internal_EntryToIndex_InternalIndex_74eb3::<N, M>(InternalIndex::new(capacity as usize));
+        let array = FactoryBase::<Factory>::internal_NewFixedArrayWithMap_DirectHandle_Map_u32_AllocationType_844d4(
+            factory as *mut FactoryBase<Factory>,
+            Self::GetMap(Isolate::roots_table(isolate)),
+            length as u32,
+            allocation,
+        );
+        let table =
+            internal_Cast_T_SourceLocation_520_d4b93::<FixedArray, Derived>(array, SourceLocation::CurrentIfDebug());
+        let raw_table = table.internal_op_deref_const_a21ff();
+        HashTableBase::SetNumberOfElements(raw_table.op_arrow() as *mut HashTableBase, 0);
+        HashTableBase::SetNumberOfDeletedElements(raw_table.op_arrow() as *mut HashTableBase, 0);
+        Self::SetCapacity(raw_table.op_arrow() as *mut Self, capacity);
+        table
+    }
+
+    pub unsafe fn internal_NewInternal_LocalIsolate_ptr_u32_AllocationType_5206_d1917<const N: i32, const M: i32>(
+        isolate: *mut LocalIsolate,
+        capacity: u32,
+        allocation: AllocationType,
+    ) -> Handle<Derived> {
+        let factory = LocalIsolate::factory(isolate);
+        let length = Self::internal_EntryToIndex_InternalIndex_74eb3::<N, M>(InternalIndex::new(capacity as usize));
         let array =
             FactoryBase::<LocalFactory>::internal_NewFixedArrayWithMap_DirectHandle_Map_u32_AllocationType_0de2d(
                 factory as *mut FactoryBase<LocalFactory>,
@@ -14261,7 +14327,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<M, N>(i) as u32;
+                let from_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<M, N>(i) as u32;
                 let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
@@ -14270,13 +14336,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     break 'next;
                 }
                 let hash = BaseNameDictionaryShape::HashForObject(roots, k);
-                let insertion_index =
-                    Self::EntryToIndex::<M, N>(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+                let insertion_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<M, N>(
+                    Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
                         { kDoHashSpreading },
                         { kHashBits },
                         M,
                         N,
-                    >(new_table.op_arrow() as *mut Self, roots, hash)) as u32;
+                    >(new_table.op_arrow() as *mut Self, roots, hash),
+                ) as u32;
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
@@ -14335,7 +14402,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<M, N>(i) as u32;
+                let from_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<M, N>(i) as u32;
                 let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
@@ -14344,13 +14411,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     break 'next;
                 }
                 let hash = NumberDictionaryBaseShape::HashForObject(roots, k);
-                let insertion_index =
-                    Self::EntryToIndex::<M, N>(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+                let insertion_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<M, N>(
+                    Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
                         { kDoHashSpreading },
                         { kHashBits },
                         M,
                         N,
-                    >(new_table.op_arrow() as *mut Self, roots, hash)) as u32;
+                    >(new_table.op_arrow() as *mut Self, roots, hash),
+                ) as u32;
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
@@ -14381,7 +14449,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         HashTableBase::SetNumberOfDeletedElements(new_table.op_arrow() as *mut HashTableBase, 0);
     }
 
-    pub unsafe fn internal_Rehash_T_bcb9f<const N: i32, const M: i32, const K: i32>(
+    pub unsafe fn internal_Rehash_T_5dc7d<const N: i32, const M: i32>(
         this: *mut Self,
         new_table: internal_Tagged_c3d49<Derived>,
     ) {
@@ -14390,7 +14458,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         HeapObject::GetWriteBarrierMode(&raw mut mode, new_table.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
-        for i in HashTableBase::kPrefixStartIndex..N {
+        for i in HashTableBase::kPrefixStartIndex..kElementsStartIndex {
             <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
@@ -14409,7 +14477,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<M, N>(i) as u32;
+                let from_index =
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<N, { kElementsStartIndex }>(i) as u32;
                 let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
@@ -14418,13 +14487,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     break 'next;
                 }
                 let hash = ObjectHashTableShapeBase::HashForObject(roots, k);
-                let insertion_index =
-                    Self::EntryToIndex::<M, N>(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+                let insertion_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<N, { kElementsStartIndex }>(
+                    Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
                         { ObjectHashTableShape::kDoHashSpreading },
                         { ObjectHashTableShape::kHashBits },
-                        M,
                         N,
-                    >(new_table.op_arrow() as *mut Self, roots, hash)) as u32;
+                        { kElementsStartIndex },
+                    >(new_table.op_arrow() as *mut Self, roots, hash),
+                ) as u32;
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
@@ -14434,7 +14504,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
-                for j in 1..K {
+                for j in 1..M {
                     <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
@@ -14529,8 +14599,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         entry2: InternalIndex,
         mode: WriteBarrierMode,
     ) {
-        let index1 = Self::EntryToIndex::<N, M>(entry1);
-        let index2 = Self::EntryToIndex::<N, M>(entry2);
+        let index1 = Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(entry1);
+        let index2 = Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(entry2);
         let mut temp = rt::room::<[Tagged_Object; K]>();
         rt::construct_array(&raw mut temp as *mut Tagged_Object, rt::len(&raw const temp), |e_1| {
             *e_1 = Tagged_Object::new()
@@ -14574,6 +14644,61 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
     }
 
+    pub unsafe fn internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_b5b79<
+        const N: i32,
+        const M: i32,
+        const K: i32,
+    >(
+        this: *mut Self,
+        entry1: InternalIndex,
+        entry2: InternalIndex,
+        mode: WriteBarrierMode,
+    ) {
+        let index1 = Self::internal_EntryToIndex_InternalIndex_74eb3::<N, M>(entry1);
+        let index2 = Self::internal_EntryToIndex_InternalIndex_74eb3::<N, M>(entry2);
+        let mut temp = rt::room!([Tagged_Object; 1]);
+        rt::construct_array(&raw mut temp as *mut Tagged_Object, rt::len(&raw const temp), |e_1| {
+            *e_1 = Tagged_Object::new()
+        });
+        let self_ = this as *mut Derived;
+        for j in 0..K {
+            *(&raw mut temp as *mut Tagged_Object).offset(j as isize) =
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    &raw const (*this).base.base.base,
+                    (index1 + j) as u32,
+                );
+        }
+        Self::set_key_WriteBarrierMode(
+            self_ as *mut Self,
+            index1,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                &raw const (*this).base.base.base,
+                index2 as u32,
+            ),
+            mode,
+        );
+        for j in 1..K {
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                &raw mut (*this).base.base.base,
+                index1.wrapping_add(j) as u32,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    &raw const (*this).base.base.base,
+                    index2.wrapping_add(j) as u32,
+                ),
+                mode,
+            );
+        }
+        Self::set_key_WriteBarrierMode(self_ as *mut Self, index2, temp[0], mode);
+        for j in 1..K {
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                &raw mut (*this).base.base.base,
+                index2.wrapping_add(j) as u32,
+                *(&raw mut temp as *mut Tagged_Object).offset(j as isize),
+                mode,
+            );
+        }
+    }
+
     /// Rehashes the table in-place.
     pub unsafe fn internal_Rehash_d16e3<const N: i32, const M: i32, const K: usize, const L: i32>(this: *mut Self) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -14593,7 +14718,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<N, M>(this, current);
+                let current_key = Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
@@ -14609,7 +14734,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<N, M>(this, target);
+                let target_key = Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, target);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, target_key)
                     || Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_d6171(
                         this, roots.base, target_key, probe, target,
@@ -14644,10 +14769,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<N, M>(this, current).base.op_eq::<1>(the_hole.base.base) {
+            if Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, current).base.op_eq::<1>(the_hole.base.base) {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<N, M>(current).wrapping_add(kEntryKeyIndex),
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(current) + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -14675,7 +14800,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<N, M>(this, current);
+                let current_key = Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
@@ -14691,7 +14816,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<N, M>(this, target);
+                let target_key = Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, target);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, target_key)
                     || Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_bf649(
                         this, roots.base, target_key, probe, target,
@@ -14726,10 +14851,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<N, M>(this, current).base.op_eq::<1>(the_hole.base.base) {
+            if Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, current).base.op_eq::<1>(the_hole.base.base) {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<N, M>(current).wrapping_add(kEntryKeyIndex),
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(current) + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -14739,7 +14864,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         HashTableBase::SetNumberOfDeletedElements(this as *mut HashTableBase, 0);
     }
 
-    pub unsafe fn internal_Rehash_dc9c5<const N: i32, const M: i32, const K: usize, const L: i32>(this: *mut Self) {
+    pub unsafe fn internal_Rehash_9a8cd<const N: i32, const M: usize, const K: i32>(this: *mut Self) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::GetWriteBarrierMode(&raw mut mode, &raw mut (*this).base.base.base.base.base, no_gc);
@@ -14757,7 +14882,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<N, M>(this, current);
+                let current_key = Self::internal_KeyAt_InternalIndex_11b59::<N, { kElementsStartIndex }>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
@@ -14773,7 +14898,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<N, M>(this, target);
+                let target_key = Self::internal_KeyAt_InternalIndex_11b59::<N, { kElementsStartIndex }>(this, target);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, target_key)
                     || Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_f8949(
                         this, roots.base, target_key, probe, target,
@@ -14781,12 +14906,12 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     .op_ne(target)
                 {
                     // Put the current element into the correct position.
-                    Self::internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_9cfe5::<N, M, K, L>(
-                        this,
-                        current,
-                        target,
-                        WriteBarrierModeScope::op_deref(&raw mut mode),
-                    );
+                    Self::internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_9cfe5::<
+                        N,
+                        { kElementsStartIndex },
+                        M,
+                        K,
+                    >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
                     // The other element will be processed on the next iteration,
                     // so don't advance {current} here!
                 } else {
@@ -14808,10 +14933,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<N, M>(this, current).base.op_eq::<1>(the_hole.base.base) {
+            if Self::internal_KeyAt_InternalIndex_11b59::<N, { kElementsStartIndex }>(this, current)
+                .base
+                .op_eq::<1>(the_hole.base.base)
+            {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<N, M>(current).wrapping_add(kEntryKeyIndex),
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<N, { kElementsStartIndex }>(current)
+                        + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -14822,12 +14951,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     }
 
     /// Ensure enough space for n additional elements.
-    pub unsafe fn internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_6810b<
-        const N: u32,
-        const M: i32,
-        const K: i32,
-        const L: i32,
-    >(
+    pub unsafe fn internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_e6f2d<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         table: DirectHandle<Derived>,
         n: i32,
@@ -14847,25 +14971,22 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
-        let new_table = DirectHandle::<Derived>::internal_new_T_674_f08ef(Self::New::<N, M, K>(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        let new_table = DirectHandle::<Derived>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<N, { kElementsStartIndex }>(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
         );
         new_table
     }
 
-    pub unsafe fn internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_fafe5<
-        const N: u32,
-        const M: i32,
-        const K: i32,
-        const L: i32,
-    >(
+    pub unsafe fn internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_6badd<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         table: Handle<Derived>,
         n: i32,
@@ -14883,24 +15004,23 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
-        let new_table = Self::New::<N, M, K>(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        );
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        let new_table =
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<N, { kElementsStartIndex }>(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            );
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_a21ff(),
         );
         new_table
     }
 
-    pub unsafe fn internal_EnsureCapacity_LocalIsolate_ptr_T_i32_AllocationType_5342_40f6f<
-        const N: u32,
+    pub unsafe fn internal_EnsureCapacity_LocalIsolate_ptr_T_i32_AllocationType_5342_05693<
+        const N: i32,
         const M: i32,
-        const K: i32,
-        const L: i32,
     >(
         isolate: *mut LocalIsolate,
         table: DirectHandle<Derived>,
@@ -14921,24 +15041,24 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
-        let new_table = DirectHandle::<Derived>::internal_new_T_674_f08ef(Self::New_LocalIsolate_ptr::<N, M, K>(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        let new_table = DirectHandle::<Derived>::internal_new_T_674_f08ef(
+            Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_310cd::<N, { kElementsStartIndex }>(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
         );
         new_table
     }
 
-    pub unsafe fn internal_EnsureCapacity_LocalIsolate_ptr_T_i32_AllocationType_5342_764c7<
-        const N: u32,
+    pub unsafe fn internal_EnsureCapacity_LocalIsolate_ptr_T_i32_AllocationType_5342_b605b<
+        const N: i32,
         const M: i32,
-        const K: i32,
-        const L: i32,
     >(
         isolate: *mut LocalIsolate,
         table: Handle<Derived>,
@@ -14957,13 +15077,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
-        let new_table = Self::New_LocalIsolate_ptr::<N, M, K>(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        );
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        let new_table =
+            Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_310cd::<N, { kElementsStartIndex }>(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            );
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_a21ff(),
         );
@@ -14972,12 +15093,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     /// Like EnsureCapacity, but returns an empty handle instead of reporting a
     /// fatal OOM error when the maximum table capacity is exceeded.
-    pub unsafe fn internal_TryEnsureCapacity_Isolate_ptr_T_i32_AllocationType_5365_86671<
-        const N: u32,
-        const M: i32,
-        const K: i32,
-        const L: i32,
-    >(
+    pub unsafe fn internal_TryEnsureCapacity_Isolate_ptr_T_i32_AllocationType_5365_a2021<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         table: DirectHandle<Derived>,
         n: i32,
@@ -14998,7 +15114,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
         let mut new_table = DirectHandle::<Derived>::new();
-        if !Self::TryNew::<N, M, K>(
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__a5135::<N, { kElementsStartIndex }>(
             isolate,
             new_nof as u32,
             if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
@@ -15008,19 +15124,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         {
             return MaybeDirectHandle::<Derived>::new();
         }
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
         );
         MaybeDirectHandle::<Derived>::new_T_259::<Derived>(new_table)
     }
 
-    pub unsafe fn internal_TryEnsureCapacity_Isolate_ptr_T_i32_AllocationType_5365_245d3<
-        const N: u32,
-        const M: i32,
-        const K: i32,
-        const L: i32,
-    >(
+    pub unsafe fn internal_TryEnsureCapacity_Isolate_ptr_T_i32_AllocationType_5365_647e3<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         table: Handle<Derived>,
         n: i32,
@@ -15039,7 +15150,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
         let mut new_table = Handle::<Derived>::new();
-        if !Self::TryNew::<N, M, K>(
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__a5135::<N, { kElementsStartIndex }>(
             isolate,
             new_nof as u32,
             if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
@@ -15049,7 +15160,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         {
             return MaybeHandle::<Derived>::new();
         }
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_a21ff(),
         );
@@ -15106,12 +15217,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     }
 
     /// Shrink the hash table.
-    pub unsafe fn internal_Shrink_Isolate_ptr_T_i32_5432_41b01<
-        const N: u32,
-        const M: i32,
-        const K: i32,
-        const L: i32,
-    >(
+    pub unsafe fn internal_Shrink_Isolate_ptr_T_i32_5432_c8f55<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         table: DirectHandle<Derived>,
         additional_capacity: i32,
@@ -15132,25 +15238,22 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
         let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
             && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base);
-        let new_table = DirectHandle::<Derived>::internal_new_T_674_f08ef(Self::New::<N, M, K>(
-            isolate,
-            new_capacity,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_CUSTOM_MINIMUM_CAPACITY,
-        ));
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        let new_table = DirectHandle::<Derived>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<N, { kElementsStartIndex }>(
+                isolate,
+                new_capacity,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_CUSTOM_MINIMUM_CAPACITY,
+            ),
+        );
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
         );
         new_table
     }
 
-    pub unsafe fn internal_Shrink_Isolate_ptr_T_i32_5432_f235b<
-        const N: u32,
-        const M: i32,
-        const K: i32,
-        const L: i32,
-    >(
+    pub unsafe fn internal_Shrink_Isolate_ptr_T_i32_5432_b1d0f<const N: i32, const M: i32>(
         isolate: *mut Isolate,
         table: Handle<Derived>,
         additional_capacity: i32,
@@ -15167,13 +15270,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
         let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
             && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base);
-        let new_table = Self::New::<N, M, K>(
-            isolate,
-            new_capacity,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_CUSTOM_MINIMUM_CAPACITY,
-        );
-        Self::internal_Rehash_T_bcb9f::<K, M, L>(
+        let new_table =
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<N, { kElementsStartIndex }>(
+                isolate,
+                new_capacity,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_CUSTOM_MINIMUM_CAPACITY,
+            );
+        Self::internal_Rehash_T_5dc7d::<N, M>(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_a21ff(),
         );
@@ -15197,7 +15301,30 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         // EnsureCapacity will guarantee the hash table is never full.
         let mut entry = Self::internal_FirstProbe_u32_u32_60065::<N, M>(hash, capacity);
         loop {
-            if !Self::IsKey(roots, Self::KeyAt::<K, L>(this, entry)) {
+            if !Self::IsKey(roots, Self::internal_KeyAt_InternalIndex_11b59::<K, L>(this, entry)) {
+                return entry;
+            }
+            entry = HashTableBase::NextProbe(entry, count, capacity);
+            count = count.wrapping_add(1);
+        }
+    }
+
+    pub unsafe fn internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d<
+        const N: bool,
+        const M: u32,
+        const K: i32,
+        const L: i32,
+    >(
+        this: *mut Self,
+        roots: ReadOnlyRoots,
+        hash: u32,
+    ) -> InternalIndex {
+        let capacity = HashTableBase::Capacity(this as *const HashTableBase);
+        let mut count: u32 = 1;
+        // EnsureCapacity will guarantee the hash table is never full.
+        let mut entry = Self::internal_FirstProbe_u32_u32_60065::<N, M>(hash, capacity);
+        loop {
+            if !Self::IsKey(roots, Self::internal_KeyAt_InternalIndex_a94f5::<K, L>(this, entry)) {
                 return entry;
             }
             entry = HashTableBase::NextProbe(entry, count, capacity);
@@ -15308,8 +15435,9 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         allocation: AllocationType,
     ) -> Handle<EphemeronHashTable> {
         let factory = Isolate::factory(isolate);
-        let length =
-            Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(InternalIndex::new(capacity as usize));
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(
+            InternalIndex::new(capacity as usize),
+        );
         let array = FactoryBase::<Factory>::internal_NewFixedArrayWithMap_DirectHandle_Map_u32_AllocationType_844d4(
             factory as *mut FactoryBase<Factory>,
             DirectHandle::<Map>::internal_new_T_674_f08ef(EphemeronHashTable::GetMap(Isolate::roots_table(isolate))),
@@ -15333,8 +15461,9 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         allocation: AllocationType,
     ) -> Handle<EphemeronHashTable> {
         let factory = LocalIsolate::factory(isolate);
-        let length =
-            Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(InternalIndex::new(capacity as usize));
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(
+            InternalIndex::new(capacity as usize),
+        );
         let array =
             FactoryBase::<LocalFactory>::internal_NewFixedArrayWithMap_DirectHandle_Map_u32_AllocationType_0de2d(
                 factory as *mut FactoryBase<LocalFactory>,
@@ -15383,7 +15512,9 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(i) as u32;
+                let from_index =
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(i)
+                        as u32;
                 let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
@@ -15392,13 +15523,14 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                     break 'next;
                 }
                 let hash = ObjectHashTableShapeBase::HashForObject(roots, k);
-                let insertion_index = Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
-                    Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_286d0(
-                        new_table.op_arrow() as *mut Self,
-                        roots,
-                        hash,
-                    ),
-                ) as u32;
+                let insertion_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_286d0(
+                    new_table.op_arrow() as *mut Self,
+                    roots,
+                    hash,
+                )) as u32;
                 EphemeronHashTable::set_key_WriteBarrierMode(
                     new_table.op_arrow(),
                     insertion_index as i32,
@@ -15454,8 +15586,8 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         entry2: InternalIndex,
         mode: WriteBarrierMode,
     ) {
-        let index1 = Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(entry1);
-        let index2 = Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(entry2);
+        let index1 = Self::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(entry1);
+        let index2 = Self::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(entry2);
         let mut temp = rt::room!([Tagged_Object; 2]);
         rt::construct_array(&raw mut temp as *mut Tagged_Object, rt::len(&raw const temp), |e_1| {
             *e_1 = Tagged_Object::new()
@@ -15517,7 +15649,8 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(this, current);
+                let current_key =
+                    Self::internal_KeyAt_InternalIndex_11b59::<{ kEntrySize }, { kElementsStartIndex }>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
@@ -15533,7 +15666,8 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(this, target);
+                let target_key =
+                    Self::internal_KeyAt_InternalIndex_11b59::<{ kEntrySize }, { kElementsStartIndex }>(this, target);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, target_key)
                     || Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_68d62(
                         this, roots.base, target_key, probe, target,
@@ -15568,11 +15702,14 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(this, current).base.op_eq::<1>(the_hole.base.base)
+            if Self::internal_KeyAt_InternalIndex_11b59::<{ kEntrySize }, { kElementsStartIndex }>(this, current)
+                .base
+                .op_eq::<1>(the_hole.base.base)
             {
                 EphemeronHashTable::set_key_WriteBarrierMode(
                     self_,
-                    Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(current).wrapping_add(kEntryKeyIndex),
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(current)
+                        + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -15864,7 +16001,10 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         // EnsureCapacity will guarantee the hash table is never full.
         let mut entry = Self::internal_FirstProbe_u32_u32_b7059(hash, capacity);
         loop {
-            if !Self::IsKey(roots, Self::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(this, entry)) {
+            if !Self::IsKey(
+                roots,
+                Self::internal_KeyAt_InternalIndex_11b59::<{ kEntrySize }, { kElementsStartIndex }>(this, entry),
+            ) {
                 return entry;
             }
             entry = HashTableBase::NextProbe(entry, count, capacity);
@@ -15975,7 +16115,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<GlobalDictionary> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_74eb3::<
             { Self::internal_kEntrySize_99153 },
             { Self::internal_kElementsStartIndex_1c5bf },
         >(InternalIndex::new(capacity as usize));
@@ -16002,7 +16142,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<GlobalDictionary> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_74eb3::<
             { Self::internal_kEntrySize_99153 },
             { Self::internal_kElementsStartIndex_1c5bf },
         >(InternalIndex::new(capacity as usize));
@@ -16049,7 +16189,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<
+                let from_index = Self::internal_EntryToIndex_InternalIndex_74eb3::<
                     { Self::internal_kEntrySize_99153 },
                     { Self::internal_kElementsStartIndex_1c5bf },
                 >(i) as u32;
@@ -16062,10 +16202,10 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                 }
                 let hash = GlobalDictionaryShape::HashForObject(roots, k);
                 let insertion_index =
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_74eb3::<
                         { Self::internal_kEntrySize_99153 },
                         { Self::internal_kElementsStartIndex_1c5bf },
-                    >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+                    >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                         { kDoHashSpreading },
                         { kHashBits },
                         { Self::internal_kEntrySize_99153 },
@@ -16138,7 +16278,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<
+                let current_key = Self::internal_KeyAt_InternalIndex_a94f5::<
                     { Self::internal_kEntrySize_99153 },
                     { Self::internal_kElementsStartIndex_1c5bf },
                 >(this, current);
@@ -16157,7 +16297,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<
+                let target_key = Self::internal_KeyAt_InternalIndex_a94f5::<
                     { Self::internal_kEntrySize_99153 },
                     { Self::internal_kElementsStartIndex_1c5bf },
                 >(this, target);
@@ -16168,10 +16308,9 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                     .op_ne(target)
                 {
                     // Put the current element into the correct position.
-                    Self::internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_9cfe5::<
+                    Self::internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_b5b79::<
                         { Self::internal_kEntrySize_99153 },
                         { Self::internal_kElementsStartIndex_1c5bf },
-                        1,
                         { GlobalDictionaryShape::kEntrySize },
                     >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
                     // The other element will be processed on the next iteration,
@@ -16195,19 +16334,20 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<{ Self::internal_kEntrySize_99153 }, { Self::internal_kElementsStartIndex_1c5bf }>(
-                this, current,
-            )
+            if Self::internal_KeyAt_InternalIndex_a94f5::<
+                { Self::internal_kEntrySize_99153 },
+                { Self::internal_kElementsStartIndex_1c5bf },
+            >(this, current)
             .base
             .op_eq::<1>(the_hole.base.base)
             {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_74eb3::<
                         { Self::internal_kEntrySize_99153 },
                         { Self::internal_kElementsStartIndex_1c5bf },
                     >(current)
-                    .wrapping_add(kEntryKeyIndex),
+                        + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -16592,7 +16732,7 @@ impl HashTable<NameDictionary, NameDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<NameDictionary> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_247f6 },
             { Self::internal_kElementsStartIndex_b4dfd },
         >(InternalIndex::new(capacity as usize));
@@ -16619,7 +16759,7 @@ impl HashTable<NameDictionary, NameDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<NameDictionary> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_247f6 },
             { Self::internal_kElementsStartIndex_b4dfd },
         >(InternalIndex::new(capacity as usize));
@@ -17044,7 +17184,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
         allocation: AllocationType,
     ) -> Handle<NameToIndexHashTable> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_e199b },
             { Self::internal_kElementsStartIndex_6ed33 },
         >(InternalIndex::new(capacity as usize));
@@ -17071,7 +17211,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
         allocation: AllocationType,
     ) -> Handle<NameToIndexHashTable> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_e199b },
             { Self::internal_kElementsStartIndex_6ed33 },
         >(InternalIndex::new(capacity as usize));
@@ -17121,7 +17261,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<
+                let from_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<
                     { Self::internal_kEntrySize_e199b },
                     { Self::internal_kElementsStartIndex_6ed33 },
                 >(i) as u32;
@@ -17134,7 +17274,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
                 }
                 let hash = NameToIndexShape::HashForObject(roots, k);
                 let insertion_index =
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<
                         { Self::internal_kEntrySize_e199b },
                         { Self::internal_kElementsStartIndex_6ed33 },
                     >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
@@ -17213,7 +17353,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<
+                let current_key = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_e199b },
                     { Self::internal_kElementsStartIndex_6ed33 },
                 >(this, current);
@@ -17232,7 +17372,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<
+                let target_key = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_e199b },
                     { Self::internal_kElementsStartIndex_6ed33 },
                 >(this, target);
@@ -17270,19 +17410,20 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<{ Self::internal_kEntrySize_e199b }, { Self::internal_kElementsStartIndex_6ed33 }>(
-                this, current,
-            )
+            if Self::internal_KeyAt_InternalIndex_11b59::<
+                { Self::internal_kEntrySize_e199b },
+                { Self::internal_kElementsStartIndex_6ed33 },
+            >(this, current)
             .base
             .op_eq::<1>(the_hole.base.base)
             {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<
                         { Self::internal_kEntrySize_e199b },
                         { Self::internal_kElementsStartIndex_6ed33 },
                     >(current)
-                    .wrapping_add(kEntryKeyIndex),
+                        + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -17667,7 +17808,7 @@ impl HashTable<NumberDictionary, NumberDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<NumberDictionary> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_55820 },
             { Self::internal_kElementsStartIndex_d9bd7 },
         >(InternalIndex::new(capacity as usize));
@@ -17694,7 +17835,7 @@ impl HashTable<NumberDictionary, NumberDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<NumberDictionary> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_55820 },
             { Self::internal_kElementsStartIndex_d9bd7 },
         >(InternalIndex::new(capacity as usize));
@@ -18119,7 +18260,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
         allocation: AllocationType,
     ) -> Handle<RegisteredSymbolTable> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_28394 },
             { Self::internal_kElementsStartIndex_cb8d6 },
         >(InternalIndex::new(capacity as usize));
@@ -18146,7 +18287,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
         allocation: AllocationType,
     ) -> Handle<RegisteredSymbolTable> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_28394 },
             { Self::internal_kElementsStartIndex_cb8d6 },
         >(InternalIndex::new(capacity as usize));
@@ -18196,7 +18337,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<
+                let from_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<
                     { Self::internal_kEntrySize_28394 },
                     { Self::internal_kElementsStartIndex_cb8d6 },
                 >(i) as u32;
@@ -18209,7 +18350,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
                 }
                 let hash = RegisteredSymbolTableShape::HashForObject(roots, k);
                 let insertion_index =
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<
                         { Self::internal_kEntrySize_28394 },
                         { Self::internal_kElementsStartIndex_cb8d6 },
                     >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
@@ -18288,7 +18429,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<
+                let current_key = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_28394 },
                     { Self::internal_kElementsStartIndex_cb8d6 },
                 >(this, current);
@@ -18307,7 +18448,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<
+                let target_key = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_28394 },
                     { Self::internal_kElementsStartIndex_cb8d6 },
                 >(this, target);
@@ -18345,19 +18486,20 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<{ Self::internal_kEntrySize_28394 }, { Self::internal_kElementsStartIndex_cb8d6 }>(
-                this, current,
-            )
+            if Self::internal_KeyAt_InternalIndex_11b59::<
+                { Self::internal_kEntrySize_28394 },
+                { Self::internal_kElementsStartIndex_cb8d6 },
+            >(this, current)
             .base
             .op_eq::<1>(the_hole.base.base)
             {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<
                         { Self::internal_kEntrySize_28394 },
                         { Self::internal_kElementsStartIndex_cb8d6 },
                     >(current)
-                    .wrapping_add(kEntryKeyIndex),
+                        + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -18742,7 +18884,7 @@ impl HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<SimpleNameDictionary> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_ee09f },
             { Self::internal_kElementsStartIndex_862f2 },
         >(InternalIndex::new(capacity as usize));
@@ -18769,7 +18911,7 @@ impl HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<SimpleNameDictionary> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_ee09f },
             { Self::internal_kElementsStartIndex_862f2 },
         >(InternalIndex::new(capacity as usize));
@@ -19194,7 +19336,7 @@ impl HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<SimpleNumberDictionary> {
         let factory = Isolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_2c7a7 },
             { Self::internal_kElementsStartIndex_5cd57 },
         >(InternalIndex::new(capacity as usize));
@@ -19221,7 +19363,7 @@ impl HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
         allocation: AllocationType,
     ) -> Handle<SimpleNumberDictionary> {
         let factory = LocalIsolate::factory(isolate);
-        let length = Self::EntryToIndex::<
+        let length = Self::internal_EntryToIndex_InternalIndex_1ad61::<
             { Self::internal_kEntrySize_2c7a7 },
             { Self::internal_kElementsStartIndex_5cd57 },
         >(InternalIndex::new(capacity as usize));
@@ -19573,7 +19715,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<
+                let from_index = Self::internal_EntryToIndex_InternalIndex_1ad61::<
                     { Self::internal_kEntrySize_faf8b },
                     { Self::internal_kElementsStartIndex_ba28f },
                 >(i) as u32;
@@ -19586,7 +19728,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
                 }
                 let hash = CompilationCacheShape::HashForObject(roots, k);
                 let insertion_index =
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<
                         { Self::internal_kEntrySize_faf8b },
                         { Self::internal_kElementsStartIndex_ba28f },
                     >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
@@ -19665,7 +19807,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<
+                let current_key = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_faf8b },
                     { Self::internal_kElementsStartIndex_ba28f },
                 >(this, current);
@@ -19684,7 +19826,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<
+                let target_key = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_faf8b },
                     { Self::internal_kElementsStartIndex_ba28f },
                 >(this, target);
@@ -19722,19 +19864,20 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<{ Self::internal_kEntrySize_faf8b }, { Self::internal_kElementsStartIndex_ba28f }>(
-                this, current,
-            )
+            if Self::internal_KeyAt_InternalIndex_11b59::<
+                { Self::internal_kEntrySize_faf8b },
+                { Self::internal_kElementsStartIndex_ba28f },
+            >(this, current)
             .base
             .op_eq::<1>(the_hole.base.base)
             {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_1ad61::<
                         { Self::internal_kEntrySize_faf8b },
                         { Self::internal_kElementsStartIndex_ba28f },
                     >(current)
-                    .wrapping_add(kEntryKeyIndex),
+                        + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -19764,16 +19907,17 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
-        let new_table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(Self::New::<
-            { internal_kMaxCapacity_4b0f4 },
-            { Self::internal_kEntrySize_faf8b },
-            { Self::internal_kElementsStartIndex_ba28f },
-        >(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let new_table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<
+                { Self::internal_kEntrySize_faf8b },
+                { Self::internal_kElementsStartIndex_ba28f },
+            >(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
         Self::Rehash_Tagged_CompilationCacheTable(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
@@ -19799,8 +19943,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
-        let new_table = Self::New::<
-            { internal_kMaxCapacity_4b0f4 },
+        let new_table = Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<
             { Self::internal_kEntrySize_faf8b },
             { Self::internal_kElementsStartIndex_ba28f },
         >(
@@ -19836,16 +19979,17 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
-        let new_table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(Self::New_LocalIsolate_ptr::<
-            { internal_kMaxCapacity_4b0f4 },
-            { Self::internal_kEntrySize_faf8b },
-            { Self::internal_kElementsStartIndex_ba28f },
-        >(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let new_table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(
+            Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_310cd::<
+                { Self::internal_kEntrySize_faf8b },
+                { Self::internal_kElementsStartIndex_ba28f },
+            >(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
         Self::Rehash_Tagged_CompilationCacheTable(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
@@ -19871,8 +20015,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
-        let new_table = Self::New_LocalIsolate_ptr::<
-            { internal_kMaxCapacity_4b0f4 },
+        let new_table = Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_310cd::<
             { Self::internal_kEntrySize_faf8b },
             { Self::internal_kElementsStartIndex_ba28f },
         >(
@@ -19909,8 +20052,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
         let mut new_table = DirectHandle::<CompilationCacheTable>::new();
-        if !Self::TryNew::<
-            { internal_kMaxCapacity_4b0f4 },
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__a5135::<
             { Self::internal_kEntrySize_faf8b },
             { Self::internal_kElementsStartIndex_ba28f },
         >(
@@ -19949,8 +20091,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
         let mut new_table = Handle::<CompilationCacheTable>::new();
-        if !Self::TryNew::<
-            { internal_kMaxCapacity_4b0f4 },
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__a5135::<
             { Self::internal_kEntrySize_faf8b },
             { Self::internal_kElementsStartIndex_ba28f },
         >(
@@ -19991,16 +20132,17 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         }
         let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
             && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base);
-        let new_table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(Self::New::<
-            { internal_kMaxCapacity_4b0f4 },
-            { Self::internal_kEntrySize_faf8b },
-            { Self::internal_kElementsStartIndex_ba28f },
-        >(
-            isolate,
-            new_capacity,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_CUSTOM_MINIMUM_CAPACITY,
-        ));
+        let new_table = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<
+                { Self::internal_kEntrySize_faf8b },
+                { Self::internal_kElementsStartIndex_ba28f },
+            >(
+                isolate,
+                new_capacity,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_CUSTOM_MINIMUM_CAPACITY,
+            ),
+        );
         Self::Rehash_Tagged_CompilationCacheTable(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
@@ -20025,8 +20167,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         }
         let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
             && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base);
-        let new_table = Self::New::<
-            { internal_kMaxCapacity_4b0f4 },
+        let new_table = Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<
             { Self::internal_kEntrySize_faf8b },
             { Self::internal_kElementsStartIndex_ba28f },
         >(
@@ -20036,6 +20177,478 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
             USE_CUSTOM_MINIMUM_CAPACITY,
         );
         Self::Rehash_Tagged_CompilationCacheTable(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_a21ff(),
+        );
+        new_table
+    }
+}
+
+impl HashTable<ObjectHashSet, ObjectHashSetShape> {
+    pub unsafe fn Rehash_Tagged_ObjectHashSet(this: *mut Self, new_table: internal_Tagged_c3d49<ObjectHashSet>) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let mut mode = rt::room!(WriteBarrierModeScope);
+        HeapObject::GetWriteBarrierMode(&raw mut mode, new_table.op_arrow() as *mut HeapObject, no_gc);
+        let _mode = rt::guard(&raw mut mode);
+        // Copy prefix to new array.
+        for i in HashTableBase::kPrefixStartIndex..Self::internal_kElementsStartIndex_d7850 {
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i as u32,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    &raw const (*this).base.base.base,
+                    i as u32,
+                ),
+                WriteBarrierModeScope::op_deref(&raw mut mode),
+            );
+        }
+        // Rehash the elements.
+        let roots = GetReadOnlyRoots();
+        let mut range_1 = HashTableBase::IterateEntries(this as *const HashTableBase);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
+        let end_1 = InternalIndex_Range::end(&raw mut range_1);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                let from_index = Self::internal_EntryToIndex_InternalIndex_74eb3::<
+                    { Self::internal_kEntrySize_12a2c },
+                    { Self::internal_kElementsStartIndex_d7850 },
+                >(i) as u32;
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    &raw const (*this).base.base.base,
+                    from_index,
+                );
+                if !Self::IsKey(roots, k) {
+                    break 'next;
+                }
+                let hash = ObjectHashTableShapeBase::HashForObject(roots, k);
+                let insertion_index =
+                    Self::internal_EntryToIndex_InternalIndex_74eb3::<
+                        { Self::internal_kEntrySize_12a2c },
+                        { Self::internal_kElementsStartIndex_d7850 },
+                    >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
+                        { ObjectHashTableShape::kDoHashSpreading },
+                        { ObjectHashTableShape::kHashBits },
+                        { Self::internal_kEntrySize_12a2c },
+                        { Self::internal_kElementsStartIndex_d7850 },
+                    >(new_table.op_arrow() as *mut Self, roots, hash)) as u32;
+                Self::set_key_WriteBarrierMode(
+                    new_table.op_arrow() as *mut Self,
+                    insertion_index as i32,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        &raw const (*this).base.base.base,
+                        from_index,
+                    ),
+                    WriteBarrierModeScope::op_deref(&raw mut mode),
+                );
+                for j in 1..ObjectHashSetShape::kEntrySize {
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                        insertion_index.wrapping_add(j as u32),
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            &raw const (*this).base.base.base,
+                            from_index.wrapping_add(j as u32),
+                        ),
+                        WriteBarrierModeScope::op_deref(&raw mut mode),
+                    );
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        HashTableBase::SetNumberOfElements(
+            new_table.op_arrow() as *mut HashTableBase,
+            HashTableBase::NumberOfElements(this as *const HashTableBase) as i32,
+        );
+        HashTableBase::SetNumberOfDeletedElements(new_table.op_arrow() as *mut HashTableBase, 0);
+    }
+
+    pub unsafe fn internal_Rehash_8fb1d(this: *mut Self) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let mut mode = rt::room!(WriteBarrierModeScope);
+        HeapObject::GetWriteBarrierMode(&raw mut mode, &raw mut (*this).base.base.base.base.base, no_gc);
+        let _mode = rt::guard(&raw mut mode);
+        let roots = ReadOnlyHeap::EarlyGetReadOnlyRoots(Tagged_HeapObject::new_HeapObject_ptr(
+            &raw const (*this).base.base.base.base.base,
+        ));
+        let capacity = HashTableBase::Capacity(this as *const HashTableBase);
+        let mut done = false;
+        let mut probe: i32 = 1;
+        while !done {
+            // All elements at entries given by one of the first _probe_ probes
+            // are placed correctly. Other elements might need to be moved.
+            done = true;
+            // {current} is advanced manually below, when appropriate.
+            let mut current = InternalIndex::new(0);
+            while current.raw_value() < capacity as usize {
+                let current_key = Self::internal_KeyAt_InternalIndex_a94f5::<
+                    { Self::internal_kEntrySize_12a2c },
+                    { Self::internal_kElementsStartIndex_d7850 },
+                >(this, current);
+                if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
+                    continue;
+                }
+                let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_f8949(
+                    this,
+                    roots.base,
+                    current_key,
+                    probe,
+                    current,
+                );
+                if current.op_eq(target) {
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
+                    continue;
+                }
+                let target_key = Self::internal_KeyAt_InternalIndex_a94f5::<
+                    { Self::internal_kEntrySize_12a2c },
+                    { Self::internal_kElementsStartIndex_d7850 },
+                >(this, target);
+                if !Self::IsKey_EarlyReadOnlyRoots(roots, target_key)
+                    || Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_f8949(
+                        this, roots.base, target_key, probe, target,
+                    )
+                    .op_ne(target)
+                {
+                    // Put the current element into the correct position.
+                    Self::internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_b5b79::<
+                        { Self::internal_kEntrySize_12a2c },
+                        { Self::internal_kElementsStartIndex_d7850 },
+                        { ObjectHashSetShape::kEntrySize },
+                    >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
+                } else {
+                    // The place for the current element is occupied. Leave the element
+                    // for the next probe.
+                    done = false;
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
+                }
+            }
+            probe = probe.wrapping_add(1);
+        }
+        // Wipe deleted entries.
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
+        let undefined = roots.base.undefined_value().base.base;
+        let self_ = this as *mut ObjectHashSet;
+        let mut range_1 = InternalIndex_Range::new(capacity as usize);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
+        let end_1 = InternalIndex_Range::end(&raw mut range_1);
+        while begin_1.op_ne(end_1) {
+            let mut current = InternalIndex::op_deref(&raw mut begin_1);
+            if Self::internal_KeyAt_InternalIndex_a94f5::<
+                { Self::internal_kEntrySize_12a2c },
+                { Self::internal_kElementsStartIndex_d7850 },
+            >(this, current)
+            .base
+            .op_eq::<1>(the_hole.base.base)
+            {
+                Self::set_key_WriteBarrierMode(
+                    self_ as *mut Self,
+                    Self::internal_EntryToIndex_InternalIndex_74eb3::<
+                        { Self::internal_kEntrySize_12a2c },
+                        { Self::internal_kElementsStartIndex_d7850 },
+                    >(current)
+                        + kEntryKeyIndex,
+                    Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
+                    SKIP_WRITE_BARRIER,
+                );
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        HashTableBase::SetNumberOfDeletedElements(this as *mut HashTableBase, 0);
+    }
+
+    pub unsafe fn EnsureCapacity_Isolate_DirectHandle_DirectHandle_ObjectHashSet(
+        isolate: *mut Isolate,
+        table: DirectHandle<ObjectHashSet>,
+        n: i32,
+        allocation: AllocationType,
+    ) -> DirectHandle<ObjectHashSet> {
+        if Self::HasSufficientCapacityToAdd(table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self, n)
+        {
+            return table;
+        }
+        let capacity = HashTableBase::Capacity(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+        ) as i32;
+        let new_nof = (HashTableBase::NumberOfElements(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+        ) as i32)
+            .wrapping_add(n);
+        let use_old_space = allocation == allocation_type::kOld
+            || (capacity > kMinCapacityForOldGrowth
+                && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
+        let new_table = DirectHandle::<ObjectHashSet>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
+                { Self::internal_kEntrySize_12a2c },
+                { Self::internal_kElementsStartIndex_d7850 },
+            >(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
+        Self::Rehash_Tagged_ObjectHashSet(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_6bcd5(),
+        );
+        new_table
+    }
+
+    pub unsafe fn EnsureCapacity_Isolate_Handle_Handle_ObjectHashSet(
+        isolate: *mut Isolate,
+        table: Handle<ObjectHashSet>,
+        n: i32,
+        allocation: AllocationType,
+    ) -> Handle<ObjectHashSet> {
+        if Self::HasSufficientCapacityToAdd(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, n) {
+            return table;
+        }
+        let capacity =
+            HashTableBase::Capacity(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase) as i32;
+        let new_nof =
+            (HashTableBase::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase)
+                as i32)
+                .wrapping_add(n);
+        let use_old_space = allocation == allocation_type::kOld
+            || (capacity > kMinCapacityForOldGrowth
+                && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
+        let new_table = Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
+            { Self::internal_kEntrySize_12a2c },
+            { Self::internal_kElementsStartIndex_d7850 },
+        >(
+            isolate,
+            new_nof as u32,
+            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+            USE_DEFAULT_MINIMUM_CAPACITY,
+        );
+        Self::Rehash_Tagged_ObjectHashSet(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_a21ff(),
+        );
+        new_table
+    }
+
+    pub unsafe fn EnsureCapacity_LocalIsolate_DirectHandle_DirectHandle_ObjectHashSet(
+        isolate: *mut LocalIsolate,
+        table: DirectHandle<ObjectHashSet>,
+        n: i32,
+        allocation: AllocationType,
+    ) -> DirectHandle<ObjectHashSet> {
+        if Self::HasSufficientCapacityToAdd(table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self, n)
+        {
+            return table;
+        }
+        let capacity = HashTableBase::Capacity(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+        ) as i32;
+        let new_nof = (HashTableBase::NumberOfElements(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+        ) as i32)
+            .wrapping_add(n);
+        let use_old_space = allocation == allocation_type::kOld
+            || (capacity > kMinCapacityForOldGrowth
+                && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
+        let new_table = DirectHandle::<ObjectHashSet>::internal_new_T_674_f08ef(
+            Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_59fab::<
+                { Self::internal_kEntrySize_12a2c },
+                { Self::internal_kElementsStartIndex_d7850 },
+            >(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
+        Self::Rehash_Tagged_ObjectHashSet(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_6bcd5(),
+        );
+        new_table
+    }
+
+    pub unsafe fn EnsureCapacity_LocalIsolate_Handle_Handle_ObjectHashSet(
+        isolate: *mut LocalIsolate,
+        table: Handle<ObjectHashSet>,
+        n: i32,
+        allocation: AllocationType,
+    ) -> Handle<ObjectHashSet> {
+        if Self::HasSufficientCapacityToAdd(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, n) {
+            return table;
+        }
+        let capacity =
+            HashTableBase::Capacity(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase) as i32;
+        let new_nof =
+            (HashTableBase::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase)
+                as i32)
+                .wrapping_add(n);
+        let use_old_space = allocation == allocation_type::kOld
+            || (capacity > kMinCapacityForOldGrowth
+                && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
+        let new_table = Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_59fab::<
+            { Self::internal_kEntrySize_12a2c },
+            { Self::internal_kElementsStartIndex_d7850 },
+        >(
+            isolate,
+            new_nof as u32,
+            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+            USE_DEFAULT_MINIMUM_CAPACITY,
+        );
+        Self::Rehash_Tagged_ObjectHashSet(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_a21ff(),
+        );
+        new_table
+    }
+
+    pub unsafe fn TryEnsureCapacity_Isolate_DirectHandle_DirectHandle_ObjectHashSet(
+        isolate: *mut Isolate,
+        table: DirectHandle<ObjectHashSet>,
+        n: i32,
+        allocation: AllocationType,
+    ) -> MaybeDirectHandle<ObjectHashSet> {
+        if Self::HasSufficientCapacityToAdd(table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self, n)
+        {
+            return MaybeDirectHandle::<ObjectHashSet>::new_T_259::<ObjectHashSet>(table);
+        }
+        let capacity = HashTableBase::Capacity(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+        ) as i32;
+        let new_nof = (HashTableBase::NumberOfElements(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+        ) as i32)
+            .wrapping_add(n);
+        let use_old_space = allocation == allocation_type::kOld
+            || (capacity > kMinCapacityForOldGrowth
+                && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
+        let mut new_table = DirectHandle::<ObjectHashSet>::new();
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__0aa6d::<
+            { Self::internal_kEntrySize_12a2c },
+            { Self::internal_kElementsStartIndex_d7850 },
+        >(
+            isolate,
+            new_nof as u32,
+            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+            USE_DEFAULT_MINIMUM_CAPACITY,
+        )
+        .internal_To_T_const_85_50569(&raw mut new_table)
+        {
+            return MaybeDirectHandle::<ObjectHashSet>::new();
+        }
+        Self::Rehash_Tagged_ObjectHashSet(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_6bcd5(),
+        );
+        MaybeDirectHandle::<ObjectHashSet>::new_T_259::<ObjectHashSet>(new_table)
+    }
+
+    pub unsafe fn TryEnsureCapacity_Isolate_Handle_Handle_ObjectHashSet(
+        isolate: *mut Isolate,
+        table: Handle<ObjectHashSet>,
+        n: i32,
+        allocation: AllocationType,
+    ) -> MaybeHandle<ObjectHashSet> {
+        if Self::HasSufficientCapacityToAdd(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, n) {
+            return MaybeHandle::<ObjectHashSet>::new_T_39::<ObjectHashSet>(table);
+        }
+        let capacity =
+            HashTableBase::Capacity(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase) as i32;
+        let new_nof =
+            (HashTableBase::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase)
+                as i32)
+                .wrapping_add(n);
+        let use_old_space = allocation == allocation_type::kOld
+            || (capacity > kMinCapacityForOldGrowth
+                && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
+        let mut new_table = Handle::<ObjectHashSet>::new();
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__0aa6d::<
+            { Self::internal_kEntrySize_12a2c },
+            { Self::internal_kElementsStartIndex_d7850 },
+        >(
+            isolate,
+            new_nof as u32,
+            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+            USE_DEFAULT_MINIMUM_CAPACITY,
+        )
+        .internal_To_T_const_80_722a3(&raw mut new_table)
+        {
+            return MaybeHandle::<ObjectHashSet>::new();
+        }
+        Self::Rehash_Tagged_ObjectHashSet(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_a21ff(),
+        );
+        MaybeHandle::<ObjectHashSet>::new_T_39::<ObjectHashSet>(new_table)
+    }
+
+    pub unsafe fn Shrink_DirectHandle_DirectHandle_ObjectHashSet(
+        isolate: *mut Isolate,
+        table: DirectHandle<ObjectHashSet>,
+        additional_capacity: i32,
+    ) -> DirectHandle<ObjectHashSet> {
+        let new_capacity = Self::ComputeCapacityWithShrink(
+            HashTableBase::Capacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
+            HashTableBase::NumberOfElements(
+                table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+            )
+            .wrapping_add(additional_capacity as u32),
+        );
+        if new_capacity
+            == HashTableBase::Capacity(
+                table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+            )
+        {
+            return table;
+        }
+        let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
+            && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base);
+        let new_table = DirectHandle::<ObjectHashSet>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
+                { Self::internal_kEntrySize_12a2c },
+                { Self::internal_kElementsStartIndex_d7850 },
+            >(
+                isolate,
+                new_capacity,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_CUSTOM_MINIMUM_CAPACITY,
+            ),
+        );
+        Self::Rehash_Tagged_ObjectHashSet(
+            table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_table.internal_op_deref_const_6bcd5(),
+        );
+        new_table
+    }
+
+    pub unsafe fn Shrink_Handle_Handle_ObjectHashSet(
+        isolate: *mut Isolate,
+        table: Handle<ObjectHashSet>,
+        additional_capacity: i32,
+    ) -> Handle<ObjectHashSet> {
+        let new_capacity = Self::ComputeCapacityWithShrink(
+            HashTableBase::Capacity(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase),
+            HashTableBase::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase)
+                .wrapping_add(additional_capacity as u32),
+        );
+        if new_capacity
+            == HashTableBase::Capacity(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase)
+        {
+            return table;
+        }
+        let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
+            && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base);
+        let new_table = Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
+            { Self::internal_kEntrySize_12a2c },
+            { Self::internal_kElementsStartIndex_d7850 },
+        >(
+            isolate,
+            new_capacity,
+            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+            USE_CUSTOM_MINIMUM_CAPACITY,
+        );
+        Self::Rehash_Tagged_ObjectHashSet(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_a21ff(),
         );
@@ -20069,7 +20682,7 @@ impl HashTable<StringSet, StringSetShape> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let from_index = Self::EntryToIndex::<
+                let from_index = Self::internal_EntryToIndex_InternalIndex_74eb3::<
                     { Self::internal_kEntrySize_30037 },
                     { Self::internal_kElementsStartIndex_24ae1 },
                 >(i) as u32;
@@ -20082,10 +20695,10 @@ impl HashTable<StringSet, StringSetShape> {
                 }
                 let hash = StringSetShape::HashForObject(roots, k);
                 let insertion_index =
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_74eb3::<
                         { Self::internal_kEntrySize_30037 },
                         { Self::internal_kElementsStartIndex_24ae1 },
-                    >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+                    >(Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                         { StringSetShape::kDoHashSpreading },
                         { StringSetShape::kHashBits },
                         { Self::internal_kEntrySize_30037 },
@@ -20161,7 +20774,7 @@ impl HashTable<StringSet, StringSetShape> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::KeyAt::<
+                let current_key = Self::internal_KeyAt_InternalIndex_a94f5::<
                     { Self::internal_kEntrySize_30037 },
                     { Self::internal_kElementsStartIndex_24ae1 },
                 >(this, current);
@@ -20180,7 +20793,7 @@ impl HashTable<StringSet, StringSetShape> {
                     InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::KeyAt::<
+                let target_key = Self::internal_KeyAt_InternalIndex_a94f5::<
                     { Self::internal_kEntrySize_30037 },
                     { Self::internal_kElementsStartIndex_24ae1 },
                 >(this, target);
@@ -20191,10 +20804,9 @@ impl HashTable<StringSet, StringSetShape> {
                     .op_ne(target)
                 {
                     // Put the current element into the correct position.
-                    Self::internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_9cfe5::<
+                    Self::internal_Swap_InternalIndex_InternalIndex_WriteBarrierMode_b5b79::<
                         { Self::internal_kEntrySize_30037 },
                         { Self::internal_kElementsStartIndex_24ae1 },
-                        1,
                         { StringSetShape::kEntrySize },
                     >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
                     // The other element will be processed on the next iteration,
@@ -20218,19 +20830,20 @@ impl HashTable<StringSet, StringSetShape> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
-            if Self::KeyAt::<{ Self::internal_kEntrySize_30037 }, { Self::internal_kElementsStartIndex_24ae1 }>(
-                this, current,
-            )
+            if Self::internal_KeyAt_InternalIndex_a94f5::<
+                { Self::internal_kEntrySize_30037 },
+                { Self::internal_kElementsStartIndex_24ae1 },
+            >(this, current)
             .base
             .op_eq::<1>(the_hole.base.base)
             {
                 Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
-                    Self::EntryToIndex::<
+                    Self::internal_EntryToIndex_InternalIndex_74eb3::<
                         { Self::internal_kEntrySize_30037 },
                         { Self::internal_kElementsStartIndex_24ae1 },
                     >(current)
-                    .wrapping_add(kEntryKeyIndex),
+                        + kEntryKeyIndex,
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
                     SKIP_WRITE_BARRIER,
                 );
@@ -20260,16 +20873,17 @@ impl HashTable<StringSet, StringSetShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
-        let new_table = DirectHandle::<StringSet>::internal_new_T_674_f08ef(Self::New::<
-            { internal_kMaxCapacity_f9eeb },
-            { Self::internal_kEntrySize_30037 },
-            { Self::internal_kElementsStartIndex_24ae1 },
-        >(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let new_table = DirectHandle::<StringSet>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
+                { Self::internal_kEntrySize_30037 },
+                { Self::internal_kElementsStartIndex_24ae1 },
+            >(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
         Self::Rehash_Tagged_StringSet(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
@@ -20295,8 +20909,7 @@ impl HashTable<StringSet, StringSetShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
-        let new_table = Self::New::<
-            { internal_kMaxCapacity_f9eeb },
+        let new_table = Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
             { Self::internal_kEntrySize_30037 },
             { Self::internal_kElementsStartIndex_24ae1 },
         >(
@@ -20332,16 +20945,17 @@ impl HashTable<StringSet, StringSetShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
-        let new_table = DirectHandle::<StringSet>::internal_new_T_674_f08ef(Self::New_LocalIsolate_ptr::<
-            { internal_kMaxCapacity_f9eeb },
-            { Self::internal_kEntrySize_30037 },
-            { Self::internal_kElementsStartIndex_24ae1 },
-        >(
-            isolate,
-            new_nof as u32,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let new_table = DirectHandle::<StringSet>::internal_new_T_674_f08ef(
+            Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_59fab::<
+                { Self::internal_kEntrySize_30037 },
+                { Self::internal_kElementsStartIndex_24ae1 },
+            >(
+                isolate,
+                new_nof as u32,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
         Self::Rehash_Tagged_StringSet(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
@@ -20367,8 +20981,7 @@ impl HashTable<StringSet, StringSetShape> {
         let use_old_space = allocation == allocation_type::kOld
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
-        let new_table = Self::New_LocalIsolate_ptr::<
-            { internal_kMaxCapacity_f9eeb },
+        let new_table = Self::internal_New_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_59fab::<
             { Self::internal_kEntrySize_30037 },
             { Self::internal_kElementsStartIndex_24ae1 },
         >(
@@ -20405,8 +21018,7 @@ impl HashTable<StringSet, StringSetShape> {
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base));
         let mut new_table = DirectHandle::<StringSet>::new();
-        if !Self::TryNew::<
-            { internal_kMaxCapacity_f9eeb },
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__0aa6d::<
             { Self::internal_kEntrySize_30037 },
             { Self::internal_kElementsStartIndex_24ae1 },
         >(
@@ -20445,8 +21057,7 @@ impl HashTable<StringSet, StringSetShape> {
             || (capacity > kMinCapacityForOldGrowth
                 && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base));
         let mut new_table = Handle::<StringSet>::new();
-        if !Self::TryNew::<
-            { internal_kMaxCapacity_f9eeb },
+        if !Self::internal_TryNew_Isolate_ptr_u32_AllocationType_MinimumCapacity__0aa6d::<
             { Self::internal_kEntrySize_30037 },
             { Self::internal_kElementsStartIndex_24ae1 },
         >(
@@ -20487,16 +21098,17 @@ impl HashTable<StringSet, StringSetShape> {
         }
         let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
             && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base);
-        let new_table = DirectHandle::<StringSet>::internal_new_T_674_f08ef(Self::New::<
-            { internal_kMaxCapacity_f9eeb },
-            { Self::internal_kEntrySize_30037 },
-            { Self::internal_kElementsStartIndex_24ae1 },
-        >(
-            isolate,
-            new_capacity,
-            if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
-            USE_CUSTOM_MINIMUM_CAPACITY,
-        ));
+        let new_table = DirectHandle::<StringSet>::internal_new_T_674_f08ef(
+            Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
+                { Self::internal_kEntrySize_30037 },
+                { Self::internal_kElementsStartIndex_24ae1 },
+            >(
+                isolate,
+                new_capacity,
+                if use_old_space { allocation_type::kOld } else { allocation_type::kYoung },
+                USE_CUSTOM_MINIMUM_CAPACITY,
+            ),
+        );
         Self::Rehash_Tagged_StringSet(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
             new_table.internal_op_deref_const_6bcd5(),
@@ -20521,8 +21133,7 @@ impl HashTable<StringSet, StringSetShape> {
         }
         let use_old_space = new_capacity > kMinCapacityForOldGrowth as u32
             && !HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base);
-        let new_table = Self::New::<
-            { internal_kMaxCapacity_f9eeb },
+        let new_table = Self::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
             { Self::internal_kEntrySize_30037 },
             { Self::internal_kElementsStartIndex_24ae1 },
         >(
@@ -20565,10 +21176,11 @@ impl GlobalDictionary {
         >(hash as u32, capacity);
         loop {
             'next: {
-                let element = HashTable::<Self, GlobalDictionaryShape>::KeyAt_RelaxedLoadTag::<
-                    { HashTable::<Self, GlobalDictionaryShape>::internal_kEntrySize_99153 },
-                    { HashTable::<Self, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
-                >(&raw mut (*this).base.base.base, entry, kRelaxedLoad);
+                let element =
+                    HashTable::<Self, GlobalDictionaryShape>::internal_KeyAt_InternalIndex_RelaxedLoadTag_813ab::<
+                        { HashTable::<Self, GlobalDictionaryShape>::internal_kEntrySize_99153 },
+                        { HashTable::<Self, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
+                    >(&raw mut (*this).base.base.base, entry, kRelaxedLoad);
                 if Heap::IsPendingAllocation(Isolate::heap(isolate), element) {
                     return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
                 }
@@ -20597,8 +21209,7 @@ impl GlobalDictionary {
 
 impl StringSet {
     pub unsafe fn New(isolate: *mut Isolate) -> Handle<Self> {
-        HashTable::<Self, StringSetShape>::New::<
-            { internal_kMaxCapacity_f9eeb },
+        HashTable::<Self, StringSetShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<
             { HashTable::<Self, StringSetShape>::internal_kEntrySize_30037 },
             { HashTable::<Self, StringSetShape>::internal_kElementsStartIndex_24ae1 },
         >(isolate, 0, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
@@ -20614,7 +21225,7 @@ impl StringSet {
             );
             let hash =
                 StringSetShape::Hash(ReadOnlyRoots::new_Isolate_ptr(isolate), name.internal_op_deref_const_6bcd5());
-            let entry = HashTable::<Self, StringSetShape>::FindInsertionEntry_Isolate_ptr::<
+            let entry = HashTable::<Self, StringSetShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_97c5f::<
                 { StringSetShape::kDoHashSpreading },
                 { StringSetShape::kHashBits },
                 { HashTable::<Self, StringSetShape>::internal_kEntrySize_30037 },
@@ -20626,7 +21237,7 @@ impl StringSet {
             );
             <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 stringset.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                HashTable::<Self, StringSetShape>::EntryToIndex::<
+                HashTable::<Self, StringSetShape>::internal_EntryToIndex_InternalIndex_74eb3::<
                     { HashTable::<Self, StringSetShape>::internal_kEntrySize_30037 },
                     { HashTable::<Self, StringSetShape>::internal_kElementsStartIndex_24ae1 },
                 >(entry) as u32,
@@ -20664,19 +21275,20 @@ impl RegisteredSymbolTable {
                 allocation_type::kYoung,
             );
         let hash = RegisteredSymbolTableShape::Hash(ReadOnlyRoots::new_Isolate_ptr(isolate), key);
-        let entry = HashTable::<Self, RegisteredSymbolTableShape>::FindInsertionEntry_Isolate_ptr::<
-            { RegisteredSymbolTableShape::kDoHashSpreading },
-            { RegisteredSymbolTableShape::kHashBits },
-            { HashTable::<Self, RegisteredSymbolTableShape>::internal_kEntrySize_28394 },
-            { HashTable::<Self, RegisteredSymbolTableShape>::internal_kElementsStartIndex_cb8d6 },
-        >(
-            table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<Self, RegisteredSymbolTableShape>,
-            isolate,
-            hash,
-        );
+        let entry =
+            HashTable::<Self, RegisteredSymbolTableShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7::<
+                { RegisteredSymbolTableShape::kDoHashSpreading },
+                { RegisteredSymbolTableShape::kHashBits },
+                { HashTable::<Self, RegisteredSymbolTableShape>::internal_kEntrySize_28394 },
+                { HashTable::<Self, RegisteredSymbolTableShape>::internal_kElementsStartIndex_cb8d6 },
+            >(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<Self, RegisteredSymbolTableShape>,
+                isolate,
+                hash,
+            );
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            HashTable::<Self, RegisteredSymbolTableShape>::EntryToIndex::<
+            HashTable::<Self, RegisteredSymbolTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<Self, RegisteredSymbolTableShape>::internal_kEntrySize_28394 },
                 { HashTable::<Self, RegisteredSymbolTableShape>::internal_kElementsStartIndex_cb8d6 },
             >(entry) as u32,
@@ -21400,7 +22012,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                 { kDoHashSpreading },
                 { kHashBits },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
@@ -21449,7 +22061,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                 { kDoHashSpreading },
                 { kHashBits },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
@@ -21490,7 +22102,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry =
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                 { kDoHashSpreading },
                 { kHashBits },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
@@ -21533,7 +22145,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry =
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                 { kDoHashSpreading },
                 { kHashBits },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
@@ -21575,7 +22187,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                 { kDoHashSpreading },
                 { kHashBits },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
@@ -21608,7 +22220,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                 { kDoHashSpreading },
                 { kHashBits },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
@@ -21641,7 +22253,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry =
-            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<
+            HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<
                 { kDoHashSpreading },
                 { kHashBits },
                 { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
@@ -21795,7 +22407,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
             );
         } else {
             // We don't need to copy over the enumeration index.
-            Self::ValueAtPut::<
+            Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
                 { NameDictionary::kEntryValueIndex },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -22220,7 +22832,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
             );
         }
         // We don't need to copy over the enumeration index.
-        Self::ValueAtPut::<
+        Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
             { NumberDictionary::kEntryValueIndex },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -22269,7 +22881,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
             );
         }
         // We don't need to copy over the enumeration index.
-        Self::ValueAtPut::<
+        Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
             { NumberDictionary::kEntryValueIndex },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -22311,7 +22923,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
             Self::UncheckedAdd_Isolate_DirectHandle(isolate, dictionary, key, value, details);
         } else {
             // We don't need to copy over the enumeration index.
-            Self::ValueAtPut::<
+            Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
                 { NumberDictionary::kEntryValueIndex },
                 { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                 { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -22724,7 +23336,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
             );
         }
         // We don't need to copy over the enumeration index.
-        Self::ValueAtPut::<
+        Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
             { SimpleNameDictionary::kEntryValueIndex },
             { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
             { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 },
@@ -22768,7 +23380,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
             );
         } else {
             // We don't need to copy over the enumeration index.
-            Self::ValueAtPut::<
+            Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
                 { SimpleNameDictionary::kEntryValueIndex },
                 { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
                 { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 },
@@ -23079,7 +23691,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
             );
         }
         // We don't need to copy over the enumeration index.
-        Self::ValueAtPut::<
+        Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
             { SimpleNumberDictionary::kEntryValueIndex },
             { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
             { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 },
@@ -23122,7 +23734,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
             );
         } else {
             // We don't need to copy over the enumeration index.
-            Self::ValueAtPut::<
+            Self::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<
                 { SimpleNumberDictionary::kEntryValueIndex },
                 { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
                 {
@@ -23440,7 +24052,7 @@ impl NumberDictionary {
             <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                 &raw mut (*this).base.base.base.base as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::kMaxNumberKeyIndex as u32,
-                Smi::FromInt(key.wrapping_shl(Self::kRequiresSlowElementsTagSize as u32) as i32),
+                Smi::FromInt((key << Self::kRequiresSlowElementsTagSize) as i32),
             );
         }
     }
@@ -23519,7 +24131,7 @@ impl NumberDictionary {
             let i = InternalIndex::op_deref(&raw mut begin_1);
             let mut k = Tagged_Object::new();
             if HashTable::<Self, NumberDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<u32, { HashTable::<Self, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<Self, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(&raw mut (*this).base.base, roots, i, &raw mut k) {
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, pos, Dictionary::<Self, NumberDictionaryShape>::ValueAt::<{ Self::kEntryValueIndex }, { HashTable::<Self, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<Self, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(this as *mut Dictionary<Self, NumberDictionaryShape>, i), WriteBarrierModeScope::op_deref(&raw mut mode));
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, pos, Dictionary::<Self, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<{ Self::kEntryValueIndex }, { HashTable::<Self, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<Self, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(this as *mut Dictionary<Self, NumberDictionaryShape>, i), WriteBarrierModeScope::op_deref(&raw mut mode));
                 pos = pos.wrapping_add(1);
             }
             InternalIndex::op_inc(&raw mut begin_1);
@@ -23583,7 +24195,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
                 {
                     break 'next;
                 }
-                let e = Self::ValueAt::<K, N, M>(dictionary.op_arrow() as *mut Self, i);
+                let e = Self::internal_ValueAt_InternalIndex_cb55b::<K, N, M>(dictionary.op_arrow() as *mut Self, i);
                 if e.base.op_eq::<1>(value.base) {
                     return k;
                 }
@@ -23601,16 +24213,17 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        let mut i =
-            HashTable::<Derived, Shape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(InternalIndex::new(0))
-                as u32;
+        let mut i = HashTable::<Derived, Shape>::internal_EntryToIndex_InternalIndex_1ad61::<
+            { kEntrySize },
+            { kElementsStartIndex },
+        >(InternalIndex::new(0)) as u32;
         while i < length {
             FixedArray::set_the_hole_ReadOnlyRoots(
                 table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut FixedArray,
                 roots,
                 i,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -23627,7 +24240,10 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         FixedArray::set_the_hole_ReadOnlyRoots(
             &raw mut (*this).base.base.base,
             roots,
-            HashTable::<Derived, Shape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(entry) as u32,
+            HashTable::<Derived, Shape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                { kEntrySize },
+                { kElementsStartIndex },
+            >(entry) as u32,
         );
         FixedArray::set_the_hole_ReadOnlyRoots(
             &raw mut (*this).base.base.base,
@@ -23651,7 +24267,7 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
         }
         <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
-            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
+            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { kEntrySize },
                 { kElementsStartIndex },
             >(entry)
@@ -23772,7 +24388,7 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
         let self_ = this as *mut EphemeronHashTable;
         EphemeronHashTable::set_key(
             self_,
-            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
+            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { kEntrySize },
                 { kElementsStartIndex },
             >(entry),
@@ -23795,15 +24411,16 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
         hash: i32,
     ) -> Tagged_Object {
         let roots = GetReadOnlyRoots();
-        let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ kEntrySize }, { kElementsStartIndex }>(this as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, key, hash);
+        let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b::<{ kEntrySize }>(this as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, key, hash);
         if entry.is_not_found() {
             return Tagged_Object::new_TaggedImpl_1_usize(roots.the_hole_value().base.base.base);
         }
         <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
-            HashTable::<ObjectHashTable, ObjectHashTableShape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
-                entry,
-            )
+            HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                { kEntrySize },
+                { kElementsStartIndex },
+            >(entry)
             .wrapping_add(1) as u32,
         )
     }
@@ -23840,7 +24457,7 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
         hash: i32,
     ) -> Handle<ObjectHashTable> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ kEntrySize }, { kElementsStartIndex }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, key, hash);
+        let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b::<{ kEntrySize }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, key, hash);
         // Key is already in table, just overwrite value.
         if entry.is_found() {
             <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
@@ -23859,10 +24476,10 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
             { ObjectHashTableShapeBase::kEntrySize },
         >(isolate, table);
         // Check whether the hash table should be extended.
-        table = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_fafe5::<{ internal_kMaxCapacity_4b0f4 }, { kEntrySize }, { kElementsStartIndex }, { ObjectHashTableShapeBase::kEntrySize }>(isolate, table, 1, allocation_type::kYoung);
+        table = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_6badd::<{ kEntrySize }, { ObjectHashTableShapeBase::kEntrySize }>(isolate, table, 1, allocation_type::kYoung);
         Self::internal_AddEntry_InternalIndex_Tagged_Object_Tagged_Object_5e598(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-            HashTable::<ObjectHashTable, ObjectHashTableShape>::FindInsertionEntry_Isolate_ptr::<
+            HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7::<
                 { ObjectHashTableShape::kDoHashSpreading },
                 { ObjectHashTableShape::kHashBits },
                 { kEntrySize },
@@ -23901,17 +24518,15 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
         hash: i32,
     ) -> Handle<ObjectHashTable> {
         let roots = GetReadOnlyRoots();
-        let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ kEntrySize }, { kElementsStartIndex }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, key, hash);
+        let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b::<{ kEntrySize }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, key, hash);
         if entry.is_not_found() {
             *was_present = false;
             return table;
         }
         *was_present = true;
         Self::RemoveEntry(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, entry);
-        HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Shrink_Isolate_ptr_T_i32_5432_f235b::<
-            { internal_kMaxCapacity_4b0f4 },
+        HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Shrink_Isolate_ptr_T_i32_5432_b1d0f::<
             { kEntrySize },
-            { kElementsStartIndex },
             { ObjectHashTableShapeBase::kEntrySize },
         >(isolate, table, 0)
     }
@@ -23925,9 +24540,10 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
         let self_ = this as *mut ObjectHashTable;
         HashTable::<ObjectHashTable, ObjectHashTableShape>::set_key(
             self_ as *mut HashTable<ObjectHashTable, ObjectHashTableShape>,
-            HashTable::<ObjectHashTable, ObjectHashTableShape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
-                entry,
-            ),
+            HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                { kEntrySize },
+                { kElementsStartIndex },
+            >(entry),
             key,
         );
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
@@ -24047,8 +24663,8 @@ pub unsafe fn RehashObjectHashTableAndGCIfNeeded<T: Copy, U: Copy, const N: i32,
         << 1
         > HashTableBase::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase)
     {
-        HashTable::<T, U>::internal_Rehash_dc9c5::<N, { kElementsStartIndex }, M, K>(
-            table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<T, U>,
+        HashTable::<T, U>::internal_Rehash_9a8cd::<N, M, K>(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<T, U>
         );
     }
     // If we're out of luck, we didn't get a GC recently, and so rehashing
@@ -24071,8 +24687,8 @@ pub unsafe fn RehashObjectHashTableAndGCIfNeeded<T: Copy, U: Copy, const N: i32,
                     StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
                 );
             }
-            HashTable::<T, U>::internal_Rehash_dc9c5::<N, { kElementsStartIndex }, M, K>(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<T, U>,
+            HashTable::<T, U>::internal_Rehash_9a8cd::<N, M, K>(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<T, U>
             );
         }
     }
@@ -24093,7 +24709,7 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
             };
         }
         let hash = Smi::ToInt(hash_obj);
-        let entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }>(this as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape_2>, roots, key, hash);
+        let entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }>(this as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape_2>, roots, key, hash);
         if entry.is_not_found() {
             return __Cr_array_b7f31::<Tagged_Object, 2> {
                 __elems_: [
@@ -24102,11 +24718,12 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
                 ],
             };
         }
-        let start_index = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::EntryToIndex::<
-            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
-            { kElementsStartIndex },
-        >(entry)
-        .wrapping_add(ObjectHashTableShapeBase::kEntryValueIndex);
+        let start_index =
+            HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_EntryToIndex_InternalIndex_1ad61::<
+                { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
+                { kElementsStartIndex },
+            >(entry)
+            .wrapping_add(ObjectHashTableShapeBase::kEntryValueIndex);
         let mut values = __Cr_array_b7f31::<Tagged_Object, 2>::__Cr_new_5b47d();
         for i in 0..2i32 {
             *__Cr_array_b7f31::<Tagged_Object, 2>::op_index(&raw mut values, i as usize) =
@@ -24127,7 +24744,7 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
     ) -> Handle<ObjectTwoHashTable> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = Object::GetOrCreateHash(key.internal_op_deref_const_1a7e3(), isolate).value();
-        let mut entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape_2>, roots, key, hash);
+        let mut entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape_2>, roots, key, hash);
         // Overwrite values if entry is found.
         if entry.is_found() {
             Self::SetEntryValues(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, entry, values);
@@ -24141,21 +24758,11 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
             { ObjectMultiHashTableShape_2::kEntrySize },
         >(isolate, table);
         // Check whether the hash table should be extended.
-        table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_fafe5::<{ internal_kMaxCapacity_4b0f4 }, { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }, { ObjectMultiHashTableShape_2::kEntrySize }>(isolate, table, 1, allocation_type::kYoung);
-        entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::FindInsertionEntry_Isolate_ptr::<
-            { ObjectHashTableShape::kDoHashSpreading },
-            { ObjectHashTableShape::kHashBits },
-            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
-            { kElementsStartIndex },
-        >(
-            table.internal_op_arrow_const_e867b().op_arrow()
-                as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape_2>,
-            isolate,
-            hash as u32,
-        );
+        table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_6badd::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { ObjectMultiHashTableShape_2::kEntrySize }>(isolate, table, 1, allocation_type::kYoung);
+        entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7::<{ ObjectHashTableShape::kDoHashSpreading }, { ObjectHashTableShape::kHashBits }, { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape_2>, isolate, hash as u32);
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::EntryToIndex::<
+            HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
                 { kElementsStartIndex },
             >(entry) as u32,
@@ -24183,8 +24790,13 @@ impl ObjectHashSet {
     pub unsafe fn Add(isolate: *mut Isolate, mut set: Handle<Self>, key: DirectHandle<Object>) -> Handle<Self> {
         let hash = Object::GetOrCreateHash(key.internal_op_deref_const_1a7e3(), isolate).value();
         if !Self::Has_i32(set.internal_op_arrow_const_e867b().op_arrow(), isolate, key, hash) {
-            set = HashTable::<Self, ObjectHashSetShape>::internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_fafe5::<{ internal_kMaxCapacity_f9eeb }, { HashTable::<Self, ObjectHashSetShape>::internal_kEntrySize_12a2c }, { HashTable::<Self, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 }, { ObjectHashSetShape::kEntrySize }>(isolate, set, 1, allocation_type::kYoung);
-            let entry = HashTable::<Self, ObjectHashSetShape>::FindInsertionEntry_Isolate_ptr::<
+            set = HashTable::<Self, ObjectHashSetShape>::EnsureCapacity_Isolate_Handle_Handle_ObjectHashSet(
+                isolate,
+                set,
+                1,
+                allocation_type::kYoung,
+            );
+            let entry = HashTable::<Self, ObjectHashSetShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_97c5f::<
                 { ObjectHashTableShape::kDoHashSpreading },
                 { ObjectHashTableShape::kHashBits },
                 { HashTable::<Self, ObjectHashSetShape>::internal_kEntrySize_12a2c },
@@ -24196,7 +24808,7 @@ impl ObjectHashSet {
             );
             <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 set.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                HashTable::<Self, ObjectHashSetShape>::EntryToIndex::<
+                HashTable::<Self, ObjectHashSetShape>::internal_EntryToIndex_InternalIndex_74eb3::<
                     { HashTable::<Self, ObjectHashSetShape>::internal_kEntrySize_12a2c },
                     { HashTable::<Self, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 },
                 >(entry) as u32,
@@ -24416,7 +25028,7 @@ impl JSWeakCollection {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let mut count: u32 = 0;
         let mut i: u32 = 0;
-        while rt::div(count, values_per_entry as u32) < max_entries
+        while (count / values_per_entry as u32) < max_entries
             && i < HashTableBase::Capacity(
                 table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
             )
@@ -24431,7 +25043,7 @@ impl JSWeakCollection {
                     count = count.wrapping_add(1);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements(
             Isolate::factory(isolate),
@@ -24895,14 +25507,14 @@ impl Smi {
                 *(Smi_LexicographicCompare_kPowersOf10.p() as *const u32)
                     .offset(y_log10.wrapping_sub(x_log10).wrapping_sub(1) as isize),
             );
-            y_scaled = y_scaled / 10;
+            y_scaled /= 10;
             tie = -1;
         } else if y_log10 < x_log10 {
             y_scaled = y_scaled.wrapping_mul(
                 *(Smi_LexicographicCompare_kPowersOf10.p() as *const u32)
                     .offset(x_log10.wrapping_sub(y_log10).wrapping_sub(1) as isize),
             );
-            x_scaled = x_scaled / 10;
+            x_scaled /= 10;
             tie = 1;
         }
         if x_scaled < y_scaled {
@@ -25241,3 +25853,80 @@ impl SharedObjectConditionalSafePublishGuard {
         }
     }
 }
+
+const STRING_LENGTH: usize = core::mem::offset_of!(String_, length_);
+
+const CHARS: usize = core::mem::offset_of!(SeqOneByteString, flexible_array_member_data_);
+
+const PARENT: usize = core::mem::offset_of!(SlicedString, parent_);
+
+const OFFSET: usize = core::mem::offset_of!(SlicedString, offset_);
+
+/// A separator of up to so many characters is one word.
+const SHORT: usize = 8;
+
+/// Where a text is written on: at the next element, with a separator before it or not.
+struct Place {
+    element: usize,
+    sink: *mut u8,
+    needs_separator: bool,
+}
+
+/// Whether these are characters of one byte that stand in the string itself.
+#[inline(always)]
+pub unsafe fn is_sequential_one_byte(string: usize) -> bool {
+    type_of(string) & (kIsNotStringMask | kStringRepresentationAndEncodingMask) as u32
+        == (kStringTag | kSeqOneByteStringTag) as u32
+}
+
+/// Where the characters of a string begin if they are one-byte and stand in it, or in the string that it is a slice of. Else 0.
+#[inline(always)]
+pub unsafe fn usual_characters(string: usize) -> usize {
+    if is_sequential_one_byte(string) {
+        return string.wrapping_add(CHARS - TAG);
+    }
+    let parent = object_at(string, PARENT);
+    if type_of(string) == instance_types::SLICED_ONE_BYTE_STRING_TYPE as u32 && is_sequential_one_byte(parent) {
+        return parent.wrapping_add(CHARS - TAG).wrapping_add((word(string, OFFSET) >> 1) as usize);
+    }
+    0
+}
+
+/// Goes on as long as the elements are short strings of the usual kind and there is space for whole blocks. The last ones need exact copies.
+#[inline(never)]
+unsafe fn write_short_strings(
+    place: *mut Place,
+    elements_end: usize,
+    sink_end: usize,
+    separator: u64,
+    separator_length: usize,
+) {
+    let cage = elements_end & CAGE;
+    let last_start = sink_end.wrapping_sub(SHORT + BLOCK);
+    let mut element = (*place).element;
+    let mut sink = (*place).sink;
+    let mut before = if (*place).needs_separator { separator_length } else { 0 };
+    while element != elements_end {
+        let value = *(element as *const u32);
+        if value & TAG as u32 == 0 || sink as usize > last_start {
+            break;
+        }
+        let string = cage.wrapping_add(value as usize);
+        let length = word(string, STRING_LENGTH) as usize;
+        let chars = usual_characters(string);
+        if chars == 0 || length > BLOCK || !is_on_one_page(chars) {
+            break;
+        }
+        sink.cast::<u64>().write_unaligned(separator);
+        sink = sink.wrapping_add(before);
+        copy_block(sink, chars);
+        sink = sink.wrapping_add(length);
+        before = separator_length;
+        element = element.wrapping_add(4);
+    }
+    (*place).needs_separator = (*place).needs_separator || element != (*place).element;
+    (*place).element = element;
+    (*place).sink = sink;
+}
+
+const kChecked: () = assert!(CHARS == STRING_LENGTH + 4 && LENGTH == 4 && FIRST == size_of::<FixedArrayBase>());

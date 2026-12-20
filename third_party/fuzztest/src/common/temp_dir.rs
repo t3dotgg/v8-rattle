@@ -39,7 +39,7 @@ impl TempDir {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<45>(
                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                            c"Failed to get the root temp directory path: ".as_ptr() as *const [i8; 45],
+                            rt::literal(b"Failed to get the root temp directory path: \0"),
                         ),
                         {
                             message(t_3.p(), &raw const error);
@@ -118,11 +118,11 @@ impl TempDir {
                         LogMessage::op_shl_path(
                             LogMessage::op_shl_i8_array_ref::<34>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"Unable to clean up temporary dir ".as_ptr() as *const [i8; 34],
+                                rt::literal(b"Unable to clean up temporary dir \0"),
                             ),
                             &raw const (*this).path_,
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     {
                         message(t_2.p(), &raw const error);

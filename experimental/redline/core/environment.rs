@@ -5246,44 +5246,44 @@ impl Environment {
             initializer_list::<pair_string_view_string_view> {
                 __begin_: &[
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<2, 1>(
-                        c"a".as_ptr() as *const [i8; 2],
+                        rt::literal(b"a\0"),
                         rt::EMPTY.as_ptr() as *const [i8; 1],
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<7, 2>(
-                        c"(a|b)*".as_ptr() as *const [i8; 7],
-                        c"g".as_ptr() as *const [i8; 2],
+                        rt::literal(b"(a|b)*\0"),
+                        rt::literal(b"g\0"),
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<4, 2>(
-                        c"\\d+".as_ptr() as *const [i8; 4],
-                        c"u".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\\d+\0"),
+                        rt::literal(b"u\0"),
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<3, 2>(
-                        c"^$".as_ptr() as *const [i8; 3],
-                        c"m".as_ptr() as *const [i8; 2],
+                        rt::literal(b"^$\0"),
+                        rt::literal(b"m\0"),
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<7, 3>(
-                        c"[a-z]+".as_ptr() as *const [i8; 7],
-                        c"gi".as_ptr() as *const [i8; 3],
+                        rt::literal(b"[a-z]+\0"),
+                        rt::literal(b"gi\0"),
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<13, 1>(
-                        c"(?<x>a)\\k<x>".as_ptr() as *const [i8; 13],
+                        rt::literal(b"(?<x>a)\\k<x>\0"),
                         rt::EMPTY.as_ptr() as *const [i8; 1],
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<2, 2>(
-                        c".".as_ptr() as *const [i8; 2],
-                        c"s".as_ptr() as *const [i8; 2],
+                        rt::literal(b".\0"),
+                        rt::literal(b"s\0"),
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<4, 2>(
-                        c"a*?".as_ptr() as *const [i8; 4],
-                        c"y".as_ptr() as *const [i8; 2],
+                        rt::literal(b"a*?\0"),
+                        rt::literal(b"y\0"),
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<6, 2>(
-                        c"\\p{L}".as_ptr() as *const [i8; 6],
-                        c"v".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\\p{L}\0"),
+                        rt::literal(b"v\0"),
                     ),
                     pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<5, 2>(
-                        c"(?:)".as_ptr() as *const [i8; 5],
-                        c"d".as_ptr() as *const [i8; 2],
+                        rt::literal(b"(?:)\0"),
+                        rt::literal(b"d\0"),
                     ),
                 ] as *const [pair_string_view_string_view; 10]
                     as *const pair_string_view_string_view,
@@ -5411,12 +5411,7 @@ impl Environment {
         if start == usize::MAX {
             <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut text, json);
         } else {
-            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
-                &raw mut text,
-                json,
-                start.wrapping_add(1),
-                usize::MAX,
-            );
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(&raw mut text, json, start + 1, usize::MAX);
         }
         let _text = rt::guard(&raw mut text);
         if !JsonValue::Parse(<basic_string<i8>>::to_string_view(&raw const text), root, error) {

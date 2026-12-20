@@ -11,44 +11,43 @@
 
 use crate::imports::__get_deleter;
 use crate::lib::__memory::allocation_guard::__allocation_guard_7845;
-use crate::lib::__memory::allocator::{allocator, allocator_de51};
-use crate::lib::__memory::allocator_traits::allocator_traits;
-use crate::lib::__memory::pointer_traits::pointer_traits_67ed;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_133e};
+use crate::lib::__memory::pointer_traits::pointer_traits;
 use crate::lib::__memory::shared_count::{__shared_weak_count, __shared_weak_count_TYPE_INFO};
-use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace, __shared_ptr_emplace_ca6a_vtable, shared_ptr};
+use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace, __shared_ptr_emplace_vtable, shared_ptr};
 use crate::lib::typeinfo::type_info;
 use crate::src::torque::implementation_visitor::LocationReference;
 
-unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_0(p0: *mut __shared_ptr_emplace<LocationReference, 528>) {
-    __shared_ptr_emplace::<LocationReference, 528>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_0(p0: *mut __shared_ptr_emplace<LocationReference>) {
+    __shared_ptr_emplace::<LocationReference>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_1(p0: *mut __shared_ptr_emplace<LocationReference, 528>) {
-    __shared_ptr_emplace::<LocationReference, 528>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_1(p0: *mut __shared_ptr_emplace<LocationReference>) {
+    __shared_ptr_emplace::<LocationReference>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_2(p0: *mut __shared_ptr_emplace<LocationReference, 528>) {
-    __shared_ptr_emplace::<LocationReference, 528>::__Cr___on_zero_shared_16006(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_2(p0: *mut __shared_ptr_emplace<LocationReference>) {
+    __shared_ptr_emplace::<LocationReference>::__Cr___on_zero_shared_16006(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_3(
-    p0: *const __shared_ptr_emplace<LocationReference, 528>,
+    p0: *const __shared_ptr_emplace<LocationReference>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_4(p0: *mut __shared_ptr_emplace<LocationReference, 528>) {
-    __shared_ptr_emplace::<LocationReference, 528>::__Cr___on_zero_shared_weak_2853e(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ca6a_VTABLE_4(p0: *mut __shared_ptr_emplace<LocationReference>) {
+    __shared_ptr_emplace::<LocationReference>::__Cr___on_zero_shared_weak_2853e(p0)
 }
-pub static __shared_ptr_emplace_ca6a_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_ca6a_vtable>,)> =
+pub static __shared_ptr_emplace_ca6a_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_vtable<LocationReference>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: __shared_ptr_emplace_ca6a_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: __shared_ptr_emplace_ca6a_vtable {
+        slots: __shared_ptr_emplace_vtable::<LocationReference> {
             destroy: __shared_ptr_emplace_ca6a_VTABLE_0,
             delete: __shared_ptr_emplace_ca6a_VTABLE_1,
             __on_zero_shared: __shared_ptr_emplace_ca6a_VTABLE_2,
             __get_deleter: __shared_ptr_emplace_ca6a_VTABLE_3,
             __on_zero_shared_weak: __shared_ptr_emplace_ca6a_VTABLE_4,
-            _of: std::marker::PhantomData,
         },
     },));
 
@@ -58,7 +57,7 @@ pub static __shared_ptr_emplace_ca6a_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt
         __shared_weak_count_TYPE_INFO.p() as *const rt::TypeInfo,
     ));
 
-impl __shared_ptr_emplace<LocationReference, 528> {
+impl __shared_ptr_emplace<LocationReference> {
     #[inline]
     pub unsafe fn ctor_LocationReference_ref(
         this: *mut Self,
@@ -85,13 +84,14 @@ impl __shared_ptr_emplace<LocationReference, 528> {
 
     #[inline]
     pub unsafe fn __Cr___on_zero_shared_weak_2853e(this: *mut Self) {
-        let mut tmp: allocator_de51 = allocator_de51::new::<LocationReference>(allocator::<LocationReference> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        });
-        allocator_traits::<allocator_de51>::__Cr_deallocate_T_T_usize_80f13(
+        let mut tmp: allocator<__shared_ptr_emplace<LocationReference>> = allocator::<
+            __shared_ptr_emplace<LocationReference>,
+        >::new::<LocationReference>(
+            allocator::<LocationReference> { _empty: 0, _of: std::marker::PhantomData },
+        );
+        allocator_traits_133e::__Cr_deallocate_T_T_usize_80f13(
             &raw mut tmp,
-            pointer_traits_67ed::pointer_to(this),
+            pointer_traits::<*mut __shared_ptr_emplace<LocationReference>>::pointer_to(this),
             1,
         );
     }
@@ -101,7 +101,7 @@ impl shared_ptr<LocationReference> {
     #[inline]
     pub unsafe fn __create_with_control_block_4432(
         __p: *mut LocationReference,
-        __cntrl: *mut __shared_ptr_emplace<LocationReference, 528>,
+        __cntrl: *mut __shared_ptr_emplace<LocationReference>,
     ) -> Self {
         let mut r: Self = Self::__Cr_new_2f63b();
         let _r = rt::guard(&raw mut r);
@@ -124,11 +124,10 @@ pub unsafe fn __allocate_shared_impl_d86c(
     __allocation_guard_7845::ctor_allocator_LocationReference(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     let p_1 = __allocation_guard_7845::__get(guard);
-    __shared_ptr_emplace::<LocationReference, 528>::ctor_LocationReference_ref(p_1, __alloc, __args);
-    let control_block: *mut __shared_ptr_emplace<LocationReference, 528> =
-        __allocation_guard_7845::__release_ptr(guard);
+    __shared_ptr_emplace::<LocationReference>::ctor_LocationReference_ref(p_1, __alloc, __args);
+    let control_block: *mut __shared_ptr_emplace<LocationReference> = __allocation_guard_7845::__release_ptr(guard);
     <shared_ptr<LocationReference>>::__create_with_control_block_4432(
-        __shared_ptr_emplace::<LocationReference, 528>::__get_elem(control_block),
+        __shared_ptr_emplace::<LocationReference>::__get_elem(control_block),
         control_block,
     )
 }

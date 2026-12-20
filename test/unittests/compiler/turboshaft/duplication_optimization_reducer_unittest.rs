@@ -29,10 +29,8 @@ use crate::src::compiler::turboshaft::operations::{
     BranchOp, ComparisonOp, Operation, OperationT, ParameterOp, SelectOp, comparison_op_kind, opcode,
 };
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
-use crate::src::copies::lib::tuple::get_1_bool_V_Word32;
 use crate::src::flags::flags::FlagValues;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
-use crate::test_::unittests::copies::lib::tuple::get_0_bool_V_Word32_1102;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_BlockIndex_BlockIndex;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_de83;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -458,7 +456,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestB
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         {
@@ -501,7 +499,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestB
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -835,7 +833,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_TestB
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Select_ConstOrV_Word32_u32_ConstOrV_Word32_u32_ConstOr_4f378(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison), ConstOrV_Word32_u32::new_Word32(a), ConstOrV_Word32_u32::new_Word32(b)).base);
@@ -1060,7 +1058,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_TestBod
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         {
@@ -1103,7 +1101,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_TestBod
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -1331,7 +1329,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_Test
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         {
@@ -1360,7 +1358,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_Test
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         {
@@ -1403,7 +1401,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_Test
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -1629,7 +1627,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestB
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         {
@@ -1658,7 +1656,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestB
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         {
@@ -1697,7 +1695,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestB
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -1876,15 +1874,14 @@ impl DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestB
             loop_,
             &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(c),
         );
-        let mut parts =
+        let (mut run_loop_215, mut iteration) =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_BindLoop_LoopLabel_Word32(
                 &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                 loop_,
                 SourceLocation::CurrentIfDebug(),
-            );
-        let run_loop_215 = get_0_bool_V_Word32_1102(&raw mut parts);
-        let mut iteration = get_1_bool_V_Word32(&raw mut parts);
-        while *run_loop_215 {
+            )
+            .parts_80802();
+        while run_loop_215 {
             {
                 let mut state =
                     rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_c6a5>>);
@@ -1908,15 +1905,15 @@ impl DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestB
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_Goto_LoopLabel_Word32(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, loop_, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e5cf1(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*iteration), ConstOrV_Word32_u32::new(1))));
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_Goto_LoopLabel_Word32(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, loop_, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e5cf1(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(iteration), ConstOrV_Word32_u32::new(1))));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_EndLoop_LoopLabel_Word32(
                 &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                 loop_,
             );
-            *run_loop_215 = false;
+            run_loop_215 = false;
         }
     }
 }
@@ -2139,7 +2136,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_TestBo
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         {
@@ -2182,7 +2179,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_TestBo
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }

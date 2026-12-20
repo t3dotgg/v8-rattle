@@ -83,7 +83,7 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
                 }
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     false
 }

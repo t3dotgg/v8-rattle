@@ -43,7 +43,7 @@ impl DestroyAdapter_allocator_Payload_0 {
     ) {
         let mut i = destroy_size;
         while i != 0 {
-            i = i.wrapping_sub(1);
+            i -= 1;
             allocator_traits::<allocator<Payload>>::destroy_Payload_0(*allocator, destroy_first.add(i));
         }
     }
@@ -269,9 +269,8 @@ impl IteratorValueAdapter_290d {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationTransaction<T> {
-    pub allocator_data_: CompressedTuple<allocator<T>, *mut T>,
+    pub allocator_data_: CompressedTuple<allocator<T>, *mut T, *mut T, 1>,
     pub capacity_: usize,
-    pub _of: std::marker::PhantomData<T>,
 }
 
 impl<T: Copy> rt::Destroy for AllocationTransaction<T> {
@@ -283,12 +282,11 @@ impl<T: Copy> AllocationTransaction<T> {
     #[inline]
     pub unsafe fn new(allocator: allocator<T>) -> Self {
         Self {
-            allocator_data_: <CompressedTuple<allocator<T>, *mut T>>::new_mutrtcvoid_ref(
+            allocator_data_: CompressedTuple::<allocator<T>, *mut T, *mut T, 1>::new_mutrtcvoid_ref(
                 allocator,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             ),
             capacity_: 0,
-            _of: std::marker::PhantomData,
         }
     }
 
@@ -305,14 +303,16 @@ impl<T: Copy> AllocationTransaction<T> {
 
     #[inline]
     pub unsafe fn GetAllocator(this: *mut Self) -> *mut allocator<T> {
-        <CompressedTuple<allocator<T>, *mut T>>::container_internal_get_242_a6bd5::<T, 0>(
+        CompressedTuple::<allocator<T>, *mut T, *mut T, 1>::container_internal_get_242_a6bd5::<T, 0>(
             &raw mut (*this).allocator_data_,
         )
     }
 
     #[inline]
     pub unsafe fn GetData(this: *mut Self) -> *mut *mut T {
-        <CompressedTuple<allocator<T>, *mut T>>::container_internal_get_242_be4b9(&raw mut (*this).allocator_data_)
+        CompressedTuple::<allocator<T>, *mut T, *mut T, 1>::container_internal_get_242_be4b9(
+            &raw mut (*this).allocator_data_,
+        )
     }
 
     #[inline]
@@ -322,7 +322,7 @@ impl<T: Copy> AllocationTransaction<T> {
     pub unsafe fn DidAllocate(this: *mut Self) -> bool { !(*Self::GetData(this)).is_null() }
 
     #[inline]
-    pub unsafe fn Allocate(this: *mut Self, requested_capacity: usize) -> *mut T {
+    pub unsafe fn inlined_vector_internal_Allocate_usize_cf5ff(this: *mut Self, requested_capacity: usize) -> *mut T {
         let result = MallocAdapter::<allocator<T>>::Allocate(Self::GetAllocator(this), requested_capacity);
         *Self::GetData(this) = result.data;
         *Self::GetCapacity(this) = result.capacity;
@@ -345,8 +345,8 @@ impl<T: Copy> AllocationTransaction<T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Storage<T, const N: usize, U = Storage_Data<T, N, 40>> {
-    pub metadata_: CompressedTuple<allocator<T>, usize>,
+pub struct Storage<T, const N: usize, U = Storage_Data<T, N>> {
+    pub metadata_: CompressedTuple<allocator<T>, usize, usize, 1>,
     pub data_: U,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -354,7 +354,7 @@ pub struct Storage<T, const N: usize, U = Storage_Data<T, N, 40>> {
 pub type Storage_SourceLocation_1_5f41 = Storage<SourceLocation, 1, Storage_SourceLocation_1_5f41_Data>;
 
 #[cfg(feature = "v8")]
-pub type Storage_FormatArgImpl_4_d87f = Storage<FormatArgImpl, 4, Storage_FormatArgImpl_4_d87f_Data>;
+pub type Storage_FormatArgImpl_4_d87f = Storage<FormatArgImpl, 4, Storage_Data<FormatArgImpl, 4>>;
 
 #[cfg(feature = "unittests")]
 pub type Storage_u8_2048_allocator_u8 = Storage<u8, 2048, Storage_u8_2048_allocator_u8_Data>;
@@ -374,12 +374,14 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
 
     #[inline]
     pub unsafe fn GetSizeAndIsAllocated(this: *mut Self) -> *mut usize {
-        <CompressedTuple<allocator<T>, usize>>::container_internal_get_242_be4b9(&raw mut (*this).metadata_)
+        CompressedTuple::<allocator<T>, usize, usize, 1>::container_internal_get_242_be4b9(&raw mut (*this).metadata_)
     }
 
     #[inline]
     pub unsafe fn GetSizeAndIsAllocated_const(this: *const Self) -> *const usize {
-        <CompressedTuple<allocator<T>, usize>>::container_internal_get_const_247_4569d(&raw const (*this).metadata_)
+        CompressedTuple::<allocator<T>, usize, usize, 1>::container_internal_get_const_247_4569d(
+            &raw const (*this).metadata_,
+        )
     }
 
     #[inline]
@@ -393,12 +395,16 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
 
     #[inline]
     pub unsafe fn GetAllocator(this: *mut Self) -> *mut allocator<T> {
-        <CompressedTuple<allocator<T>, usize>>::container_internal_get_242_a6bd5::<T, 0>(&raw mut (*this).metadata_)
+        CompressedTuple::<allocator<T>, usize, usize, 1>::container_internal_get_242_a6bd5::<T, 0>(
+            &raw mut (*this).metadata_,
+        )
     }
 
     #[inline]
     pub unsafe fn GetAllocator_const(this: *const Self) -> *const allocator<T> {
-        <CompressedTuple<allocator<T>, usize>>::container_internal_get_const_247_fab45(&raw const (*this).metadata_)
+        CompressedTuple::<allocator<T>, usize, usize, 1>::container_internal_get_const_247_fab45(
+            &raw const (*this).metadata_,
+        )
     }
 
     #[inline]
@@ -419,7 +425,7 @@ impl<T: Copy, U: Copy> Storage<T, 1, U> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            metadata_: <CompressedTuple<allocator<T>, usize>>::new(
+            metadata_: CompressedTuple::<allocator<T>, usize, usize, 1>::new(
                 rt::zeroed::<allocator<T>>(),
                 /* size and is_allocated */ 0,
             ),
@@ -429,12 +435,14 @@ impl<T: Copy, U: Copy> Storage<T, 1, U> {
     }
 }
 
-impl<T: Copy, const N: usize, const M: usize> Storage<T, N, Storage_Data<T, N, M>> {
+impl<T: Copy, const N: usize> Storage<T, N, Storage_Data<T, N>> {
     #[inline]
     pub unsafe fn new_T(allocator: allocator<T>) -> Self {
         Self {
-            metadata_: <CompressedTuple<allocator<T>, usize>>::new(allocator, /* size and is_allocated */ 0),
-            data_: rt::room::<Storage_Data<T, N, M>>(),
+            metadata_: CompressedTuple::<allocator<T>, usize, usize, 1>::new(
+                allocator, /* size and is_allocated */ 0,
+            ),
+            data_: rt::room::<Storage_Data<T, N>>(),
             _of: std::marker::PhantomData,
         }
     }
@@ -512,7 +520,7 @@ impl Storage_SourceLocation_1_5f41 {
 
     #[inline]
     pub unsafe fn inlined_vector_internal_GetInlinedData_const_b4dee(this: *const Self) -> *const SourceLocation {
-        &raw const (*(*this).data_.inlined()).inlined_data as *const SourceLocation
+        &raw mut (*(*this).data_.inlined()).inlined_data as *const SourceLocation
     }
 
     #[inline]
@@ -572,7 +580,10 @@ impl Storage_SourceLocation_1_5f41 {
         if new_size > storage_view.capacity {
             let requested_capacity = Self::ComputeCapacity(storage_view.capacity, new_size);
             construct_loop = Span::<SourceLocation, *mut SourceLocation>::new_T_usize(
-                AllocationTransaction::<SourceLocation>::Allocate(&raw mut allocation_tx, requested_capacity),
+                AllocationTransaction::<SourceLocation>::inlined_vector_internal_Allocate_usize_cf5ff(
+                    &raw mut allocation_tx,
+                    requested_capacity,
+                ),
                 new_size,
             );
             destroy_loop =
@@ -637,8 +648,10 @@ impl Storage_SourceLocation_1_5f41 {
         let mut move_values =
             IteratorValueAdapter_88a2::new(move_iterator::<*mut SourceLocation>::new(storage_view.data));
         let requested_capacity = Self::NextCapacity(storage_view.capacity);
-        let construct_data =
-            AllocationTransaction::<SourceLocation>::Allocate(&raw mut allocation_tx, requested_capacity);
+        let construct_data = AllocationTransaction::<SourceLocation>::inlined_vector_internal_Allocate_usize_cf5ff(
+            &raw mut allocation_tx,
+            requested_capacity,
+        );
         let last_ptr = construct_data.add(storage_view.size);
         // Construct new element.
         allocator_traits::<allocator<SourceLocation>>::__Cr_construct_T_T_T_361_17111::<
@@ -779,7 +792,10 @@ impl Storage<Payload, 1> {
         let _allocation_tx = rt::guard(&raw mut allocation_tx);
         let mut move_values = IteratorValueAdapter_edbd::new(move_iterator::<*mut Payload>::new(storage_view.data));
         let requested_capacity = Self::NextCapacity(storage_view.capacity);
-        let construct_data = AllocationTransaction::<Payload>::Allocate(&raw mut allocation_tx, requested_capacity);
+        let construct_data = AllocationTransaction::<Payload>::inlined_vector_internal_Allocate_usize_cf5ff(
+            &raw mut allocation_tx,
+            requested_capacity,
+        );
         let last_ptr = construct_data.add(storage_view.size);
         // Construct new element.
         allocator_traits::<allocator<Payload>>::construct_Payload_Payload_0(*Self::GetAllocator(this), last_ptr, args);
@@ -841,17 +857,11 @@ pub struct Storage_Allocated<T, const N: usize> {
 /// the user requested `N`) without increasing the size of the `InlinedVector`.
 pub const kOptimalInlinedSize: usize = 1;
 
-#[repr(C, align(8))]
+#[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Storage_Inlined<T, const N: usize, const M: usize = 16> {
-    pub inlined_data: [u8; M],
-    pub _of: std::marker::PhantomData<T>,
+pub struct Storage_Inlined<T, const N: usize> {
+    pub inlined_data: rt::Room<[T; N]>,
 }
-
-pub type Storage_Payload_1_allocator_Payload_Inlined = Storage_Inlined<Payload, 1, 40>;
-
-#[cfg(feature = "v8")]
-pub type Storage_FormatArgImpl_4_d87f_Inlined = Storage_Inlined<FormatArgImpl, 4, 64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -862,21 +872,19 @@ pub struct Storage_SourceLocation_1_5f41_Data {
 impl Storage_SourceLocation_1_5f41_Data {
     #[inline(always)]
     pub unsafe fn inlined(&self) -> *mut Storage_Inlined<SourceLocation, 1> {
-        &raw const *self as *mut Storage_Inlined<SourceLocation, 1>
+        &raw const self.allocated as *mut Storage_Inlined<SourceLocation, 1>
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Storage_Data<T, const N: usize, const M: usize = 40> {
-    pub inlined: Storage_Inlined<T, N, M>,
-    pub _of: std::marker::PhantomData<T>,
+pub struct Storage_Data<T, const N: usize> {
+    pub inlined: Storage_Inlined<T, N>,
 }
 
-impl<T: Copy, const N: usize, const M: usize> Storage_Data<T, N, M> {
+impl<T: Copy, const N: usize> Storage_Data<T, N> {
     #[inline(always)]
-    pub unsafe fn allocated(&self) -> *mut Storage_Allocated<T, N> { &raw const *self as *mut Storage_Allocated<T, N> }
+    pub unsafe fn allocated(&self) -> *mut Storage_Allocated<T, N> {
+        &raw const self.inlined as *mut Storage_Allocated<T, N>
+    }
 }
-
-#[cfg(feature = "v8")]
-pub type Storage_FormatArgImpl_4_d87f_Data = Storage_Data<FormatArgImpl, 4, 64>;

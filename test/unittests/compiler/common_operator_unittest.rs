@@ -64,6 +64,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestParamInfo, internal_DefaultParamName_T_384_2e593,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 // -----------------------------------------------------------------------------
 // Shared operators.
@@ -218,15 +219,24 @@ pub static CommonSharedOperatorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(CommonSharedOperatorTest, base_WithParamInterface_SharedOperator) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                CommonSharedOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest)
+                CommonSharedOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CommonSharedOperatorTest, base_WithParamInterface_SharedOperator))
+                        as *mut CommonSharedOperatorTest,
+                )
             },
             delete: |p0| unsafe {
-                CommonSharedOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                CommonSharedOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CommonSharedOperatorTest, base_WithParamInterface_SharedOperator))
+                        as *mut CommonSharedOperatorTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(CommonSharedOperatorTest, base_WithParamInterface_SharedOperator))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -295,19 +305,29 @@ pub static CommonSharedOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            CommonSharedOperatorTest_InstancesAreGloballyShared_Test,
+            base.base_WithParamInterface_SharedOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                CommonSharedOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_InstancesAreGloballyShared_Test
-                )
+                CommonSharedOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_InstancesAreGloballyShared_Test)
             },
             delete: |p0| unsafe {
-                CommonSharedOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_InstancesAreGloballyShared_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                CommonSharedOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_InstancesAreGloballyShared_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_SharedOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -454,19 +474,29 @@ pub static CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Co
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+            base.base_WithParamInterface_SharedOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test
-                )
+                CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test)
             },
             delete: |p0| unsafe {
-                CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_SharedOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -769,19 +799,29 @@ pub static CommonSharedOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            CommonSharedOperatorTest_OpcodeIsCorrect_Test,
+            base.base_WithParamInterface_SharedOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                CommonSharedOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_OpcodeIsCorrect_Test
-                )
+                CommonSharedOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_OpcodeIsCorrect_Test)
             },
             delete: |p0| unsafe {
-                CommonSharedOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_OpcodeIsCorrect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                CommonSharedOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_OpcodeIsCorrect_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_SharedOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -919,19 +959,29 @@ pub static CommonSharedOperatorTest_Properties_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            CommonSharedOperatorTest_Properties_Test,
+            base.base_WithParamInterface_SharedOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                CommonSharedOperatorTest_Properties_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_Properties_Test
-                )
+                CommonSharedOperatorTest_Properties_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_Properties_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_Properties_Test)
             },
             delete: |p0| unsafe {
-                CommonSharedOperatorTest_Properties_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut CommonSharedOperatorTest_Properties_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                CommonSharedOperatorTest_Properties_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_Properties_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut CommonSharedOperatorTest_Properties_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    CommonSharedOperatorTest_Properties_Test,
+                    base.base_WithParamInterface_SharedOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1349,9 +1399,9 @@ impl CommonOperatorTest_End_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"input_count".as_ptr() as *const [i8; 12],
+                                        rt::literal(b"input_count\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 input_count,
                             ),
@@ -1729,9 +1779,9 @@ impl CommonOperatorTest_Return_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"input_count".as_ptr() as *const [i8; 12],
+                                        rt::literal(b"input_count\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 input_count,
                             ),
@@ -2109,9 +2159,9 @@ impl CommonOperatorTest_Branch_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -2517,9 +2567,9 @@ impl CommonOperatorTest_Switch_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"cases".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"cases\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 cases,
                             ),
@@ -2897,9 +2947,9 @@ impl CommonOperatorTest_IfValue_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"value".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"value\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 value,
                             ),
@@ -2925,9 +2975,9 @@ impl CommonOperatorTest_IfValue_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"order".as_ptr() as *const [i8; 6],
+                                                        rt::literal(b"order\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 order,
                                             ),
@@ -3374,9 +3424,9 @@ impl CommonOperatorTest_Select_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"rep".as_ptr() as *const [i8; 4],
+                                        rt::literal(b"rep\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 rep,
                             ),
@@ -3402,9 +3452,9 @@ impl CommonOperatorTest_Select_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -3867,9 +3917,9 @@ impl CommonOperatorTest_Float32Constant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"value".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"value\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 value,
                             ),
@@ -4068,9 +4118,9 @@ impl CommonOperatorTest_Float32Constant_Test {
                                             Message::ctor(t_20.p());
                                             t_20.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -4096,9 +4146,9 @@ impl CommonOperatorTest_Float32Constant_Test {
                                                             Message::ctor(t_21.p());
                                                             t_21.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -4274,9 +4324,9 @@ impl CommonOperatorTest_Float64Constant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"value".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"value\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 value,
                             ),
@@ -4480,9 +4530,9 @@ impl CommonOperatorTest_Float64Constant_Test {
                                             Message::ctor(t_20.p());
                                             t_20.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -4509,9 +4559,9 @@ impl CommonOperatorTest_Float64Constant_Test {
                                                             Message::ctor(t_21.p());
                                                             t_21.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -4687,9 +4737,9 @@ impl CommonOperatorTest_NumberConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"value".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"value\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 value,
                             ),
@@ -4889,9 +4939,9 @@ impl CommonOperatorTest_NumberConstant_Test {
                                             Message::ctor(t_20.p());
                                             t_20.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -4918,9 +4968,9 @@ impl CommonOperatorTest_NumberConstant_Test {
                                                             Message::ctor(t_21.p());
                                                             t_21.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -5743,9 +5793,9 @@ impl CommonOperatorTest_Projection_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"index".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"index\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     index,
                                 ),
@@ -5951,7 +6001,7 @@ impl CommonOperatorTest_Projection_Test {
                     }
                 }
             }
-            index_i = index_i.wrapping_add(1);
+            index_i += 1;
         }
     }
 }

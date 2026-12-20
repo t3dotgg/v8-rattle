@@ -71,7 +71,7 @@ impl Scheduler {
             &raw mut (*this).node_data_,
             node_count_hint,
         );
-        ZoneVector::<Scheduler_SchedulerData>::resize_T(
+        ZoneVector::<Scheduler_SchedulerData>::internal_resize_usize_T_6a373(
             &raw mut (*this).node_data_,
             TFGraph::NodeCount(graph),
             &Self::DefaultSchedulerData(this),
@@ -361,7 +361,7 @@ impl CFGBuilder {
             let mut i = NodeProperties::FirstControlIndex(node);
             while i < max {
                 Self::Queue(this, Node::InputAt(node, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let mut i = ZoneVector::<*mut Node>::begin(&raw mut (*this).control_);
@@ -403,7 +403,7 @@ impl CFGBuilder {
             let mut i = NodeProperties::FirstControlIndex(node);
             while i < max {
                 Self::Queue(this, Node::InputAt(node, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let mut i = ZoneVector::<*mut Node>::begin(&raw mut (*this).control_);
@@ -779,7 +779,7 @@ impl CFGBuilder {
     #[inline]
     pub unsafe fn BuildBlocksForSuccessors(this: *mut Self, node: *mut Node) {
         let successor_cnt = Operator::ControlOutputCount(Node::op(node)) as usize;
-        let successors = Zone::AllocateArray::<*mut Node>((*this).zone_, successor_cnt);
+        let successors = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>((*this).zone_, successor_cnt);
         NodeProperties::CollectControlProjections(node, successors, successor_cnt);
         for index in 0..successor_cnt {
             Self::BuildBlockForNode(this, *successors.add(index));
@@ -892,7 +892,8 @@ impl CFGBuilder {
     #[inline]
     pub unsafe fn ConnectSwitch(this: *mut Self, sw: *mut Node) {
         let successor_count = Operator::ControlOutputCount(Node::op(sw)) as usize;
-        let successor_blocks = Zone::AllocateArray::<*mut BasicBlock>((*this).zone_, successor_count);
+        let successor_blocks =
+            Zone::internal_AllocateArray_usize_115_76b27::<*mut BasicBlock>((*this).zone_, successor_count);
         Self::CollectSuccessorBlocks(this, sw, successor_blocks, successor_count);
         if sw == (*this).component_entry_ {
             for index in 0..successor_count {
@@ -1260,7 +1261,7 @@ impl SpecialRPONumberer {
         let mut stack_depth = Self::Push(this, 0, entry, Self::kBlockUnvisited1);
         let mut num_loops = ZoneVector::<SpecialRPONumberer_LoopInfo>::size(&raw const (*this).loops_) as i32;
         while stack_depth > 0 {
-            let current = stack_depth.wrapping_sub(1);
+            let current = stack_depth - 1;
             let frame = ZoneVector::<SpecialRPONumberer_SpecialRPOStackFrame>::op_index(
                 &raw mut (*this).stack_,
                 current as usize,
@@ -1323,7 +1324,7 @@ impl SpecialRPONumberer {
             while stack_depth > 0 {
                 let frame = ZoneVector::<SpecialRPONumberer_SpecialRPOStackFrame>::op_index(
                     &raw mut (*this).stack_,
-                    stack_depth.wrapping_sub(1) as usize,
+                    (stack_depth - 1) as usize,
                 );
                 let block = (*frame).block;
                 let mut succ: *mut BasicBlock = std::ptr::null_mut::<BasicBlock>();
@@ -1495,7 +1496,7 @@ impl SpecialRPONumberer {
             BitVector::Resize((*loop_).members, Schedule::BasicBlockCount((*this).schedule_) as i32, (*this).zone_);
         }
         // Extend loop information vector.
-        ZoneVector::<SpecialRPONumberer_LoopInfo>::resize_T(
+        ZoneVector::<SpecialRPONumberer_LoopInfo>::internal_resize_usize_T_6a373(
             &raw mut (*this).loops_,
             num_loops,
             &rt::zeroed!(SpecialRPONumberer_LoopInfo),
@@ -1542,7 +1543,7 @@ impl SpecialRPONumberer {
             // Propagate loop membership backwards. All predecessors of M up to the
             // loop header H are members of the loop too. O(|blocks between M and H|).
             while queue_length > 0 {
-                queue_length = queue_length.wrapping_sub(1);
+                queue_length -= 1;
                 let block =
                     (*ZoneVector::<SpecialRPONumberer_SpecialRPOStackFrame>::op_index(queue, queue_length as usize))
                         .block;
@@ -1569,10 +1570,10 @@ impl SpecialRPONumberer {
                                 .block = pred;
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1647,7 +1648,7 @@ impl Scheduler {
         // finding it quickly.
         let kCacheGranularity: i32 = 63;
         let depth_difference = BasicBlock::dominator_depth(b1).wrapping_sub(BasicBlock::dominator_depth(b2));
-        if depth_difference > kCacheGranularity.wrapping_neg() && depth_difference < kCacheGranularity {
+        if depth_difference > -kCacheGranularity && depth_difference < kCacheGranularity {
             for _ in 0..kCacheGranularity {
                 if BasicBlock::dominator_depth(b1) < BasicBlock::dominator_depth(b2) {
                     b2 = BasicBlock::dominator(b2);
@@ -1696,7 +1697,7 @@ impl Scheduler {
                     break;
                 } else if new_cache_entries_cursor < kMaxNewCacheEntries {
                     let v_1 = new_cache_entries_cursor;
-                    new_cache_entries_cursor = v_1.wrapping_add(1);
+                    new_cache_entries_cursor += 1;
                     *(new_cache_entries as *mut i32).offset(v_1 as isize) = BasicBlock::id(b1).ToInt();
                     let v_2 = new_cache_entries_cursor;
                     new_cache_entries_cursor = v_2.wrapping_add(1);
@@ -1714,7 +1715,7 @@ impl Scheduler {
         let mut i: i32 = 0;
         while i < new_cache_entries_cursor {
             let id1 = *(new_cache_entries as *mut i32).offset(i as isize);
-            i = i.wrapping_add(1);
+            i += 1;
             let id2 = *(new_cache_entries as *mut i32).offset(i as isize);
             i = i.wrapping_add(1);
             let entry =
@@ -2615,7 +2616,7 @@ impl ScheduleLateNodeVisitor {
                 rt::va!(Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(copy)),
             );
         }
-        ZoneVector::<Scheduler_SchedulerData>::resize_T(
+        ZoneVector::<Scheduler_SchedulerData>::internal_resize_usize_T_6a373(
             &raw mut (*(*this).scheduler_).node_data_,
             Node::id(copy).wrapping_add(1) as usize,
             &Scheduler::DefaultSchedulerData((*this).scheduler_),
@@ -2704,7 +2705,7 @@ impl Scheduler {
                 op_shl_StdoutStream_Schedule_0(
                     op_shl_i8_array_ref::<StdoutStream, 38>(
                         t_1.live(),
-                        c"Schedule before control flow fusion:\n".as_ptr() as *const [i8; 38],
+                        rt::literal(b"Schedule before control flow fusion:\n\0"),
                     ),
                     (*this).schedule_,
                 );
@@ -2779,7 +2780,7 @@ impl Scheduler {
                 op_shl_StdoutStream_Schedule_0(
                     op_shl_i8_array_ref::<StdoutStream, 37>(
                         t_2.live(),
-                        c"Schedule after control flow fusion:\n".as_ptr() as *const [i8; 37],
+                        rt::literal(b"Schedule after control flow fusion:\n\0"),
                     ),
                     (*this).schedule_,
                 );

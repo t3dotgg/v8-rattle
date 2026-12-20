@@ -439,15 +439,15 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_1.p(),
                         initializer_list::<u8> {
                             __begin_: {
                                 t_3 = [
                                     kExprI32Const as u8,
-                                    (42i32 & ((1 << 7) - 1)) as u8,
+                                    42 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Const as u8,
-                                    (11i32 & ((1 << 7) - 1)) as u8,
+                                    11 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Add as u8,
                                 ];
                                 &raw const t_3
@@ -496,16 +496,16 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_6.p(),
                         initializer_list::<u8> {
                             __begin_: {
                                 t_8 = [
                                     kExprUnreachable as u8,
                                     kExprI32Const as u8,
-                                    (42i32 & ((1 << 7) - 1)) as u8,
+                                    42 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Const as u8,
-                                    (11i32 & ((1 << 7) - 1)) as u8,
+                                    11 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Add as u8,
                                 ];
                                 &raw const t_8
@@ -559,7 +559,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_11.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -571,11 +571,11 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprBrIf as u8,
                                     0,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                 ];
                                 &raw const t_13
                             } as *const u8,
@@ -632,7 +632,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_16.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -642,11 +642,11 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprIf as u8,
                                     kVoidCode,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                 ];
                                 &raw const t_18
                             } as *const u8,
@@ -708,7 +708,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_21.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -718,15 +718,15 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprIf as u8,
                                     kVoidCode,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprElse as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    ((-1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                                    (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                                     (((-1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                                     (((-1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                                     (((-1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -793,7 +793,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_26.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -806,11 +806,11 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     0,
                                     kExprElse as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                 ];
                                 &raw const t_28
                             } as *const u8,
@@ -869,7 +869,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_31.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -879,10 +879,10 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprIf as u8,
                                     kI32Code,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprElse as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprEnd as u8,
                                 ];
                                 &raw const t_33
@@ -988,7 +988,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
             let mut t_48 = rt::room!([WasmCodeRange; 11]);
             rt::temp!(t_38, vector_WasmCodeRange);
             rt::temp!(t_49, vector_ValueType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_37.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -1133,13 +1133,13 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_50.p(),
                         initializer_list::<u8> {
                             __begin_: {
                                 t_53 = [
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprLocalSet as u8,
                                     1,
                                     kExprBlock as u8,
@@ -1149,7 +1149,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprLocalGet as u8,
                                     0,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Eq as u8,
                                     kExprBrIf as u8,
                                     1,
@@ -1163,7 +1163,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprLocalGet as u8,
                                     0,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Sub as u8,
                                     kExprLocalSet as u8,
                                     0,
@@ -1246,7 +1246,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_56.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -1258,15 +1258,15 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprBr as u8,
                                     0,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    ((-1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                                    (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                                     (((-1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                                     (((-1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                                     (((-1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1347,7 +1347,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_61.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -1359,11 +1359,11 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprBrOnNull as u8,
                                     0,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                 ];
                                 &raw const t_63
                             } as *const u8,
@@ -1445,7 +1445,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_66.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -1487,7 +1487,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprTry as u8,
                                     kI32Code,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprThrow as u8,
                                     tag,
                                     kExprCatch as u8,
@@ -1495,11 +1495,11 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprTry as u8,
                                     kI32Code,
                                     kExprI32Const as u8,
-                                    (2i32 & ((1 << 7) - 1)) as u8,
+                                    2 & (1u8 << 7).wrapping_sub(1),
                                     kExprEnd as u8,
                                     kExprCatchAll as u8,
                                     kExprI32Const as u8,
-                                    (3i32 & ((1 << 7) - 1)) as u8,
+                                    3 & (1u8 << 7).wrapping_sub(1),
                                     kExprEnd as u8,
                                     kExprLocalSet as u8,
                                     0,
@@ -1595,7 +1595,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_80.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -1637,17 +1637,17 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprTry as u8,
                                     kI32Code,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprCatch as u8,
                                     tag,
                                     kExprTry as u8,
                                     kI32Code,
                                     kExprI32Const as u8,
-                                    (2i32 & ((1 << 7) - 1)) as u8,
+                                    2 & (1u8 << 7).wrapping_sub(1),
                                     kExprEnd as u8,
                                     kExprCatchAll as u8,
                                     kExprI32Const as u8,
-                                    (3i32 & ((1 << 7) - 1)) as u8,
+                                    3 & (1u8 << 7).wrapping_sub(1),
                                     kExprEnd as u8,
                                     kExprDrop as u8,
                                     kExprF32Ne as u8,
@@ -1721,7 +1721,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_93.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -1730,27 +1730,27 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kVoidCode,
                                     kExprTryTable as u8,
                                     kI32Code,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kCatch,
                                     tag,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprLocalGet as u8,
                                     0,
                                     kExprI32Eqz as u8,
                                     kExprIf as u8,
                                     kVoidCode,
                                     kExprI32Const as u8,
-                                    (23i32 & ((1 << 7) - 1)) as u8,
+                                    23 & (1u8 << 7).wrapping_sub(1),
                                     kExprBr as u8,
                                     1,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (42i32 & ((1 << 7) - 1)) as u8,
+                                    42 & (1u8 << 7).wrapping_sub(1),
                                     kExprEnd as u8,
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (23i32 & ((1 << 7) - 1)) as u8,
+                                    23 & (1u8 << 7).wrapping_sub(1),
                                 ];
                                 &raw const t_95
                             } as *const u8,
@@ -1819,7 +1819,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_98.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -1828,10 +1828,10 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kVoidCode,
                                     kExprTryTable as u8,
                                     kI32Code,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kCatch,
                                     tag,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprLocalGet as u8,
                                     0,
                                     kExprI32Eqz as u8,
@@ -1841,13 +1841,13 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     tag,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (42i32 & ((1 << 7) - 1)) as u8,
+                                    42 & (1u8 << 7).wrapping_sub(1),
                                     kExprEnd as u8,
                                     kExprBr as u8,
                                     1,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (23i32 & ((1 << 7) - 1)) as u8,
+                                    23 & (1u8 << 7).wrapping_sub(1),
                                 ];
                                 &raw const t_100
                             } as *const u8,
@@ -1950,7 +1950,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::v_i(),
                 {
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_103.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -1960,7 +1960,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprIf as u8,
                                     kVoidCode,
                                     kExprI32Const as u8,
-                                    (5i32 & ((1 << 7) - 1)) as u8,
+                                    5 & (1u8 << 7).wrapping_sub(1),
                                     kExprLocalSet as u8,
                                     1,
                                     kExprLocalGet as u8,
@@ -1976,7 +1976,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprIf as u8,
                                     kVoidCode,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprDrop as u8,
                                     kExprBr as u8,
                                     1,
@@ -1986,37 +1986,37 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprBrIf as u8,
                                     0,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprDrop as u8,
                                     kExprEnd as u8,
                                     kExprLocalGet as u8,
                                     1,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Sub as u8,
                                     kExprLocalTee as u8,
                                     1,
                                     kExprI32Const as u8,
-                                    (0i32 & ((1 << 7) - 1)) as u8,
+                                    0 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Ne as u8,
                                     kExprBrIf as u8,
                                     0,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprDrop as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprDrop as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprDrop as u8,
                                     kExprElse as u8,
                                     kExprI32Const as u8,
-                                    (1i32 & ((1 << 7) - 1)) as u8,
+                                    1 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Const as u8,
-                                    (2i32 & ((1 << 7) - 1)) as u8,
+                                    2 & (1u8 << 7).wrapping_sub(1),
                                     kExprI32Add as u8,
                                     kExprDrop as u8,
                                     kExprEnd as u8,

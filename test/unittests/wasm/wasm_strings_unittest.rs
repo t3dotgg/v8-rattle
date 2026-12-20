@@ -188,7 +188,7 @@ impl WasmStringsTest_GeneralizedUTF8Decode_Test {
                     } else {
                         rt::check!(decoder2.failure(), V8_Fatal, c"decoder2.failure()");
                     }
-                    byte2 = byte2.wrapping_add(1);
+                    byte2 += 1;
                 }
             } else if byte1 <= 0xEF {
                 // First byte in [0xE0, 0xEF]: three-byte sequence.
@@ -242,13 +242,13 @@ impl WasmStringsTest_GeneralizedUTF8Decode_Test {
                                     rt::check!(decoder3.failure(), V8_Fatal, c"decoder3.failure()");
                                 }
                             }
-                            byte3 = byte3.wrapping_add(1);
+                            byte3 += 1;
                         }
                     } else {
                         // Second byte not in range: failure.
                         rt::check!(decoder2.failure(), V8_Fatal, c"decoder2.failure()");
                     }
-                    byte2 = byte2.wrapping_add(1);
+                    byte2 += 1;
                 }
             } else if byte1 <= 0xF4 {
                 // First byte in [0xF0, 0xF4]: four-byte sequence.
@@ -279,23 +279,23 @@ impl WasmStringsTest_GeneralizedUTF8Decode_Test {
                                     } else {
                                         rt::check!(decoder4.failure(), V8_Fatal, c"decoder4.failure()");
                                     }
-                                    byte4 = byte4.wrapping_add(1);
+                                    byte4 += 1;
                                 }
                             } else {
                                 rt::check!(decoder3.failure(), V8_Fatal, c"decoder3.failure()");
                             }
-                            byte3 = byte3.wrapping_add(1);
+                            byte3 += 1;
                         }
                     } else {
                         rt::check!(decoder2.failure(), V8_Fatal, c"decoder2.failure()");
                     }
-                    byte2 = byte2.wrapping_add(1);
+                    byte2 += 1;
                 }
             } else {
                 // First byte in [0xF5, 0xFF]: failure.
                 rt::check!(decoder1.failure(), V8_Fatal, c"decoder1.failure()");
             }
-            byte1 = byte1.wrapping_add(1);
+            byte1 += 1;
         }
     }
 

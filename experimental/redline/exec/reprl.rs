@@ -21,7 +21,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{unique_ptr_DataChannel, unique_ptr_ReprlChild};
 use crate::lib::__mutex::once_flag::once_flag;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_const_string};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{vector_i8_ptr, vector_pair_string_string, vector_string};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
@@ -303,8 +303,8 @@ impl ReprlChild {
         while !__Cr_op_eq_T_T_bc68b::<pair_const_string_const_string>(begin_1, end_1) {
             {
                 let parts = begin_1.op_deref() as *const pair_const_string_const_string;
-                let key = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
-                let value = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
+                let key = &raw const (*parts).first;
+                let value = &raw const (*parts).second;
                 rt::local!(entry, basic_string<i8>);
                 <basic_string<i8>>::__Cr_ctor_string_ref_366d5(entry, key);
                 let _entry = rt::guard(entry);
@@ -823,7 +823,7 @@ impl ReprlChild {
             Self::OnChildTerminated(this);
             if (wait_status & 0x7f) == 0 {
                 status = ((wait_status & 0xff00) >> 8) << 8;
-            } else if (wait_status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 {
+            } else if ((wait_status & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
                 status = wait_status & 0x7f;
             } else {
                 {

@@ -315,7 +315,7 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let string_vector = StaticOneByteVector::<4>(c"foo".as_ptr() as *const [i8; 4]);
+        let string_vector = StaticOneByteVector::<4>(rt::literal(b"foo\0"));
         let string: DirectHandle<String_> = {
             rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(
@@ -634,7 +634,7 @@ impl LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let string_vector = StaticOneByteVector::<4>(c"foo".as_ptr() as *const [i8; 4]);
+        let string_vector = StaticOneByteVector::<4>(rt::literal(b"foo\0"));
         let string_1: DirectHandle<String_>;
         let string_2: DirectHandle<String_>;
         {
@@ -1198,7 +1198,7 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
                         >(
                             this as *const WithInternalIsolateMixin<TestWithIsolate>
                         )),
-                        c"foobar-plus-padding-for-length".as_ptr() as *const [i8; 31],
+                        rt::literal(b"foobar-plus-padding-for-length\0"),
                         allocation_type::kYoung,
                     )
                     .internal_op_deref_const_a21ff(),

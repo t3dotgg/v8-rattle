@@ -20,8 +20,8 @@ impl mt19937_64 {
         for __i in 1..312usize {
             *(&raw mut (*this).__x_ as *mut usize).add(__i) = 6364136223846793005usize
                 .wrapping_mul(
-                    *(&raw mut (*this).__x_ as *mut usize).add(__i.wrapping_sub(1))
-                        ^ Self::__rshift::<62>(*(&raw mut (*this).__x_ as *mut usize).add(__i.wrapping_sub(1))),
+                    *(&raw mut (*this).__x_ as *mut usize).add(__i - 1)
+                        ^ Self::__rshift::<62>(*(&raw mut (*this).__x_ as *mut usize).add(__i - 1)),
                 )
                 .wrapping_add(__i)
                 & usize::MAX;

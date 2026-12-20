@@ -46,6 +46,7 @@ use crate::src::torque::utils::{
     ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref, ReportError_string,
     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db,
 };
+use rt::offset_of;
 
 pub unsafe fn EnsureNonempty_GenericCallable_ptr(
     ret: *mut vector_GenericCallable_ptr,
@@ -56,9 +57,9 @@ pub unsafe fn EnsureNonempty_GenericCallable_ptr(
     if vector_GenericCallable_ptr::empty(list) {
         {
             ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref::<13, 8>(
-                c"there is no ".as_ptr() as *const [i8; 13],
+                rt::literal(b"there is no \0"),
                 &raw mut kind,
-                c" named ".as_ptr() as *const [i8; 8],
+                rt::literal(b" named \0"),
                 name,
             );
             return rt::nothing();
@@ -75,9 +76,9 @@ pub unsafe fn EnsureUnique<T: Copy>(
     if __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::empty(list) {
         {
             ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref::<13, 8>(
-                c"there is no ".as_ptr() as *const [i8; 13],
+                rt::literal(b"there is no \0"),
                 &raw mut kind,
-                c" named ".as_ptr() as *const [i8; 8],
+                rt::literal(b" named \0"),
                 name,
             );
             return rt::nothing();
@@ -86,9 +87,9 @@ pub unsafe fn EnsureUnique<T: Copy>(
     if __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::size(list) >= 2 {
         {
             ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref::<24, 2>(
-                c"ambiguous reference to ".as_ptr() as *const [i8; 24],
+                rt::literal(b"ambiguous reference to \0"),
                 &raw mut kind,
-                c" ".as_ptr() as *const [i8; 2],
+                rt::literal(b" \0"),
                 name,
             );
             return rt::nothing();
@@ -105,9 +106,9 @@ pub unsafe fn EnsureUnique_QualifiedName_ref<T: Copy>(
     if __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::empty(list) {
         {
             ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN::<13, 8>(
-                c"there is no ".as_ptr() as *const [i8; 13],
+                rt::literal(b"there is no \0"),
                 &raw mut kind,
-                c" named ".as_ptr() as *const [i8; 8],
+                rt::literal(b" named \0"),
                 name,
             );
             return rt::nothing();
@@ -116,9 +117,9 @@ pub unsafe fn EnsureUnique_QualifiedName_ref<T: Copy>(
     if __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::size(list) >= 2 {
         {
             ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN::<24, 2>(
-                c"ambiguous reference to ".as_ptr() as *const [i8; 24],
+                rt::literal(b"ambiguous reference to \0"),
                 &raw mut kind,
-                c" ".as_ptr() as *const [i8; 2],
+                rt::literal(b" \0"),
                 name,
             );
             return rt::nothing();
@@ -149,12 +150,12 @@ pub unsafe fn CheckAlreadyDeclared_RuntimeFunction(name: *const basic_string<i8>
         let mut scope = *ContextualVariable::<CurrentScope, *mut Scope>::base_Get_20bd7();
         {
             ReportError_i8_array_ref_082e(
-                c"cannot redeclare ".as_ptr() as *const [i8; 18],
+                rt::literal(b"cannot redeclare \0"),
                 name,
-                c" (type ".as_ptr() as *const [i8; 8],
+                rt::literal(b" (type \0"),
                 new_type,
                 &raw mut scope,
-                c")".as_ptr() as *const [i8; 2],
+                rt::literal(b")\0"),
             );
             return rt::nothing();
         };
@@ -183,12 +184,12 @@ pub unsafe fn CheckAlreadyDeclared_TypeAlias(name: *const basic_string<i8>, new_
         let mut scope = *ContextualVariable::<CurrentScope, *mut Scope>::base_Get_20bd7();
         {
             ReportError_i8_array_ref_082e(
-                c"cannot redeclare ".as_ptr() as *const [i8; 18],
+                rt::literal(b"cannot redeclare \0"),
                 name,
-                c" (type ".as_ptr() as *const [i8; 8],
+                rt::literal(b" (type \0"),
                 new_type,
                 &raw mut scope,
-                c")".as_ptr() as *const [i8; 2],
+                rt::literal(b")\0"),
             );
             return rt::nothing();
         };
@@ -217,12 +218,12 @@ pub unsafe fn CheckAlreadyDeclared_Value(name: *const basic_string<i8>, new_type
         let mut scope = *ContextualVariable::<CurrentScope, *mut Scope>::base_Get_20bd7();
         {
             ReportError_i8_array_ref_082e(
-                c"cannot redeclare ".as_ptr() as *const [i8; 18],
+                rt::literal(b"cannot redeclare \0"),
                 name,
-                c" (type ".as_ptr() as *const [i8; 8],
+                rt::literal(b" (type \0"),
                 new_type,
                 &raw mut scope,
-                c")".as_ptr() as *const [i8; 2],
+                rt::literal(b")\0"),
             );
             return rt::nothing();
         };
@@ -239,7 +240,10 @@ impl Declarations {
             let _s = rt::guard(s);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_QualifiedName_ref(
-                    op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"cannot find \"".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"cannot find \"".as_ptr(),
+                    ),
                     name,
                 ),
                 c"\" in global scope".as_ptr(),
@@ -636,9 +640,9 @@ impl Declarations {
             {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<24, 36>(
-                        c"cannot redeclare macro ".as_ptr() as *const [i8; 24],
+                        rt::literal(b"cannot redeclare macro \0"),
                         name,
-                        c" with identical explicit parameters".as_ptr() as *const [i8; 36],
+                        rt::literal(b" with identical explicit parameters\0"),
                     );
                     return rt::nothing();
                 };
@@ -703,9 +707,9 @@ impl Declarations {
             } {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<27, 36>(
-                        c"cannot redeclare operator ".as_ptr() as *const [i8; 27],
+                        rt::literal(b"cannot redeclare operator \0"),
                         name,
-                        c" with identical explicit parameters".as_ptr() as *const [i8; 36],
+                        rt::literal(b" with identical explicit parameters\0"),
                     );
                     return rt::nothing();
                 };
@@ -1175,11 +1179,7 @@ impl Declarations {
         let _d = rt::guard(ret);
         if vector_Declarable_ptr::empty(ret) {
             {
-                ReportError_i8_array_ref_5891(
-                    c"cannot find \"".as_ptr() as *const [i8; 14],
-                    name,
-                    c"\"".as_ptr() as *const [i8; 2],
-                );
+                ReportError_i8_array_ref_5891(rt::literal(b"cannot find \"\0"), name, rt::literal(b"\"\0"));
                 return rt::nothing();
             };
         }

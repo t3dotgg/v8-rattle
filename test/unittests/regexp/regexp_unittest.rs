@@ -64,7 +64,7 @@ use crate::src::base::logging::{
 use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::small_vector::SmallVector_CharacterRange_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{OneByteVector, base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::label::Label;
@@ -1576,7 +1576,7 @@ impl RegExpTest_Errors_Test {
         let mut i: i32 = 0;
         while i <= kMaxCaptures {
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"()".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_1, basic_string<i8>);
@@ -1649,8 +1649,10 @@ pub unsafe fn TestCharacterClassEscapes(c: StandardCharacterSet, pred: Option<un
         c"TestCharacterClassEscapes".as_ptr(),
     );
     let _zone = rt::guard(zone);
-    let ranges =
-        Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new_i32(2, zone));
+    let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
+        zone,
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, zone),
+    );
     CharacterRange::AddClassEscape(c, ranges, false, zone);
     for i in 0..1u32 << 16 {
         let mut in_class = false;
@@ -1658,7 +1660,7 @@ pub unsafe fn TestCharacterClassEscapes(c: StandardCharacterSet, pred: Option<un
         while !in_class && j < ZoneList::<CharacterRange>::length(ranges) {
             let range = ZoneList::<CharacterRange>::at(ranges, j);
             in_class = (*range).from() <= i && i <= (*range).to();
-            j = j.wrapping_add(1);
+            j += 1;
         }
         let _cmp = CmpEQImpl_bool_bool(rt::known(pred)(i), in_class);
         rt::check!(_cmp, V8_Fatal, c"pred(i) == in_class");
@@ -2036,7 +2038,7 @@ impl RegExpTest_MacroAssemblerNativeSuccess_Test {
         let mut captures: [i32; 4] = [42, 37, 87, 117];
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<7>(
             factory,
-            c"foofoo".as_ptr() as *const [i8; 7],
+            rt::literal(b"foofoo\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -2207,7 +2209,7 @@ impl RegExpTest_MacroAssemblerNativeSimple_Test {
         RegExpMacroAssemblerX64::Fail(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<5>(
             factory,
-            c"^foo".as_ptr() as *const [i8; 5],
+            rt::literal(b"^foo\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -2223,7 +2225,7 @@ impl RegExpTest_MacroAssemblerNativeSimple_Test {
         let mut captures: [i32; 4] = [42, 37, 87, 117];
         let mut input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<7>(
             factory,
-            c"foofoo".as_ptr() as *const [i8; 7],
+            rt::literal(b"foofoo\0"),
             allocation_type::kYoung,
         ));
         let mut seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -2253,7 +2255,7 @@ impl RegExpTest_MacroAssemblerNativeSimple_Test {
         rt::check!(_cmp, V8_Fatal, c"-1 == captures[3]");
         input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<10>(
             factory,
-            c"barbarbar".as_ptr() as *const [i8; 10],
+            rt::literal(b"barbarbar\0"),
             allocation_type::kYoung,
         ));
         seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -2415,7 +2417,7 @@ impl RegExpTest_MacroAssemblerNativeSimpleUC16_Test {
         RegExpMacroAssemblerX64::Fail(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<5>(
             factory,
-            c"^foo".as_ptr() as *const [i8; 5],
+            rt::literal(b"^foo\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -2634,7 +2636,7 @@ impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
         RegExpMacroAssemblerX64::Fail(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<11>(
             factory,
-            c"..........".as_ptr() as *const [i8; 11],
+            rt::literal(b"..........\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -2649,7 +2651,7 @@ impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
         let regexp = CreateJSRegExp(source, code, false);
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<7>(
             factory,
-            c"foofoo".as_ptr() as *const [i8; 7],
+            rt::literal(b"foofoo\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -2843,7 +2845,7 @@ impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
         RegExpMacroAssemblerX64::Succeed(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<5>(
             factory,
-            c"....".as_ptr() as *const [i8; 5],
+            rt::literal(b"....\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -3058,7 +3060,7 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
         RegExpMacroAssemblerX64::Fail(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<9>(
             factory,
-            c"^(..)..\x01".as_ptr() as *const [i8; 9],
+            rt::literal(b"^(..)..\x01\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -3073,7 +3075,7 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
         let regexp = CreateJSRegExp(source, code, false);
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<7>(
             factory,
-            c"fooofo".as_ptr() as *const [i8; 7],
+            rt::literal(b"fooofo\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -3221,7 +3223,7 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test {
         RegExpMacroAssemblerX64::Fail(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<9>(
             factory,
-            c"^(..)..\x01".as_ptr() as *const [i8; 9],
+            rt::literal(b"^(..)..\x01\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -3413,7 +3415,7 @@ impl RegExpTest_MacroAssemblernativeAtStart_Test {
         RegExpMacroAssemblerX64::Succeed(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<8>(
             factory,
-            c"(^f|ob)".as_ptr() as *const [i8; 8],
+            rt::literal(b"(^f|ob)\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -3428,7 +3430,7 @@ impl RegExpTest_MacroAssemblernativeAtStart_Test {
         let regexp = CreateJSRegExp(source, code, false);
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<7>(
             factory,
-            c"foobar".as_ptr() as *const [i8; 7],
+            rt::literal(b"foobar\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -3581,7 +3583,7 @@ impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
         RegExpMacroAssemblerX64::Succeed(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<22>(
             factory,
-            c"^(abc)\x01\x01(?!\x01)...(?!\x01)".as_ptr() as *const [i8; 22],
+            rt::literal(b"^(abc)\x01\x01(?!\x01)...(?!\x01)\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -3596,7 +3598,7 @@ impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
         let regexp = CreateJSRegExp(source, code, false);
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<15>(
             factory,
-            c"aBcAbCABCxYzab".as_ptr() as *const [i8; 15],
+            rt::literal(b"aBcAbCABCxYzab\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -3797,7 +3799,7 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         RegExpMacroAssemblerX64::Fail(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<12>(
             factory,
-            c"<loop test>".as_ptr() as *const [i8; 12],
+            rt::literal(b"<loop test>\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -3813,7 +3815,7 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         // String long enough for test (content doesn't matter).
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<16>(
             factory,
-            c"foofoofoofoofoo".as_ptr() as *const [i8; 16],
+            rt::literal(b"foofoofoofoofoo\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -3962,7 +3964,7 @@ impl RegExpTest_MacroAssemblerStackOverflow_Test {
         RegExpMacroAssemblerX64::GoTo(m, &raw mut loop_);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<22>(
             factory,
-            c"<stack overflow test>".as_ptr() as *const [i8; 22],
+            rt::literal(b"<stack overflow test>\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -3978,7 +3980,7 @@ impl RegExpTest_MacroAssemblerStackOverflow_Test {
         // String long enough for test (content doesn't matter).
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -4129,7 +4131,7 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
         RegExpMacroAssemblerX64::Succeed(m);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<27>(
             factory,
-            c"<huge register space test>".as_ptr() as *const [i8; 27],
+            rt::literal(b"<huge register space test>\0"),
             allocation_type::kYoung,
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
@@ -4145,7 +4147,7 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
         // String long enough for test (content doesn't matter).
         let input = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<12>(
             factory,
-            c"sample text".as_ptr() as *const [i8; 12],
+            rt::literal(b"sample text\0"),
             allocation_type::kYoung,
         ));
         let seq_input = internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
@@ -4326,7 +4328,7 @@ impl RegExpTest_MacroAssembler_Test {
         )));
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<7>(
             factory,
-            c"^f(o)o".as_ptr() as *const [i8; 7],
+            rt::literal(b"^f(o)o\0"),
             allocation_type::kYoung,
         ));
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
@@ -4535,10 +4537,10 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
             c = c.wrapping_add(1);
         }
         rt::local!(canonical_to_key, vector_i32);
-        vector_i32::__Cr_ctor_usize_T_653eb(canonical_to_key, 0x10000, &-1);
+        vector_i32::__Cr_ctor_usize_T_ba0b3(canonical_to_key, 0x10000, &-1);
         let _canonical_to_key = rt::guard(canonical_to_key);
         rt::local!(key_to_canonical, vector_i32);
-        vector_i32::__Cr_ctor_usize_T_653eb(key_to_canonical, 0x10000, &-1);
+        vector_i32::__Cr_ctor_usize_T_ba0b3(key_to_canonical, 0x10000, &-1);
         let _key_to_canonical = rt::guard(key_to_canonical);
         let mut c: i32 = 0;
         while c <= 0xffff {
@@ -5193,7 +5195,7 @@ pub unsafe fn TestRangeCaseIndependence(
     let count = expected.length();
     let list = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
         zone,
-        ZoneList::<CharacterRange>::new_i32(count, zone),
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(count, zone),
     );
     ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(list, &raw const input, zone);
     CharacterRange::AddCaseEquivalents(isolate, zone, list, false);
@@ -5331,12 +5333,12 @@ impl RegExpTest_CharacterRangeCaseIndependence_Test {
     }
 }
 
-pub unsafe fn InClass(c: u32, ranges: *const SmallVector_CharacterRange_8) -> bool {
+pub unsafe fn InClass(c: u32, ranges: *const base_SmallVector_fb147<CharacterRange, 8>) -> bool {
     if ranges.is_null() {
         return false;
     }
-    for i in 0..SmallVector_CharacterRange_8::size(ranges) {
-        let range = *SmallVector_CharacterRange_8::at_const(ranges, i);
+    for i in 0..<base_SmallVector_fb147<CharacterRange, 8>>::size(ranges) {
+        let range = *<base_SmallVector_fb147<CharacterRange, 8>>::at_const(ranges, i);
         if range.from() <= c && c <= range.to() {
             return true;
         }
@@ -5399,7 +5401,7 @@ impl RegExpTest_UnicodeRangeSplitter_Test {
         let _zone = rt::guard(zone);
         let base = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(1, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(base, &CharacterRange::Everything(), zone);
         rt::local!(splitter, UnicodeRangeSplitter);
@@ -5589,7 +5591,7 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
         let _zone = rt::guard(zone);
         let list = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(4, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone),
         );
         let mut set = CharacterSet::new_ZoneList_CharacterRange_ptr(list);
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(list, &CharacterRange::Range(10, 20), zone);
@@ -5756,8 +5758,8 @@ impl RegExpTest_CharacterRangeMerge_Test {
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let mut l1 = ZoneList::<CharacterRange>::new_i32(4, zone);
-        let mut l2 = ZoneList::<CharacterRange>::new_i32(4, zone);
+        let mut l1 = ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone);
+        let mut l2 = ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone);
         // Create all combinations of intersections of ranges, both singletons and
         // longer.
 
@@ -5830,8 +5832,8 @@ impl RegExpTest_CharacterRangeMerge_Test {
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                 &raw mut l2,
                 &CharacterRange::Range(
-                    offset.wrapping_add(2i32.wrapping_mul(i)) as u32,
-                    offset.wrapping_add(2i32.wrapping_mul(i)).wrapping_add(3) as u32,
+                    offset.wrapping_add(2 * i) as u32,
+                    offset.wrapping_add(2 * i).wrapping_add(3) as u32,
                 ),
                 zone,
             );
@@ -5888,9 +5890,9 @@ impl RegExpTest_CharacterRangeMerge_Test {
         }
         rt::check!(CharacterRange::IsCanonical(&raw const l1), V8_Fatal, c"regexp::CharacterRange::IsCanonical(&l1)");
         rt::check!(CharacterRange::IsCanonical(&raw const l2), V8_Fatal, c"regexp::CharacterRange::IsCanonical(&l2)");
-        ZoneList::<CharacterRange>::new_i32(4, zone);
-        ZoneList::<CharacterRange>::new_i32(4, zone);
-        ZoneList::<CharacterRange>::new_i32(4, zone);
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone);
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone);
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone);
     }
 }
 
@@ -7035,7 +7037,7 @@ impl RegExpTest_PeepholeNoChange_Test {
         CreatePeepholeNoChangeBytecode(opt as *mut RegExpMacroAssembler);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<5>(
             factory,
-            c"^foo".as_ptr() as *const [i8; 5],
+            rt::literal(b"^foo\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -7216,7 +7218,7 @@ impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
         CreatePeepholeSkipUntilBitInTableBytecode(opt as *mut RegExpMacroAssembler, factory);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -7385,7 +7387,7 @@ impl RegExpTest_PeepholeSkipUntilChar_Test {
         CreatePeepholeSkipUntilCharBytecode(opt as *mut RegExpMacroAssembler);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -7555,7 +7557,7 @@ impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
         CreatePeepholeSkipUntilCharAndBytecode(opt as *mut RegExpMacroAssembler);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -7736,7 +7738,7 @@ impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
         CreatePeepholeSkipUntilCharOrCharBytecode(opt as *mut RegExpMacroAssembler);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -7936,7 +7938,7 @@ impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
         CreatePeepholeSkipUntilGtOrNotBitInTableBytecode(opt as *mut RegExpMacroAssembler, factory);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -8164,7 +8166,7 @@ impl RegExpTest_PeepholeLabelFixupsInside_Test {
         let mut labels: [*const Label; 3] = [&raw const dummy_before, &raw const dummy_after, &raw const dummy_inside];
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -8467,7 +8469,7 @@ impl RegExpTest_PeepholeLabelFixupsComplex_Test {
             [&raw const dummy_before, &raw const dummy_between, &raw const dummy_after, &raw const dummy_inside];
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, false);
@@ -8773,7 +8775,7 @@ impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
         EmitMaskedPrecursorRegion(opt as *mut RegExpMacroAssembler);
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<6>(
             factory,
-            c"dummy".as_ptr() as *const [i8; 6],
+            rt::literal(b"dummy\0"),
             allocation_type::kYoung,
         ));
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_peephole_optimization, true);
@@ -9267,7 +9269,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // 1. Singleton range 'a' (always perfect)
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(1, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
             ranges,
@@ -9321,7 +9323,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // 0x20)
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(2, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
             ranges,
@@ -9380,7 +9382,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // 0x02, 0x01), combinations = 8, total = 4)
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(4, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
             ranges,
@@ -9450,7 +9452,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // [0, 2] and [1, 3] which canonicalize to [0, 3] (perfect, zero bits = 2)
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(2, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Range(0, 2), zone);
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Range(1, 3), zone);
@@ -9504,7 +9506,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // 1s, starts at boundary)
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(1, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Range(0x60, 0x63), zone);
         {
@@ -9554,7 +9556,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // boundary, e.g. not aligned with block of 4)
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(1, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Range(0x61, 0x62), zone);
         {
@@ -9604,7 +9606,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         // trailing 1s, i.e. bit 0 is fixed)
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(1, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, zone),
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Range(0x60, 0x62), zone);
         {
@@ -9761,6 +9763,8 @@ pub static kTwoByteSubjectString: rt::Const<[u16; 36]> = rt::Const::new([
 ]);
 
 pub const kSubjectStringLength: i32 = (rt::len(kOneByteSubjectString.p()) - 1) as i32;
+
+const _: () = assert!(rt::len(kOneByteSubjectString.p()) == rt::len(kTwoByteSubjectString.p()));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10022,7 +10026,7 @@ impl InterruptTest {
                 PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_),
                 crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                     (*this).isolate_,
-                    c"((a*)*)*b".as_ptr() as *const [i8; 10],
+                    rt::literal(b"((a*)*)*b\0"),
                     new_string_type::kNormal,
                 ),
                 crate::include::v8_regexp::RegExp::kNone,
@@ -10286,7 +10290,7 @@ impl InterruptTest {
                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
                     crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<15, 15>(
                         (*this).isolate_,
-                        c"subject_string".as_ptr() as *const [i8; 15],
+                        rt::literal(b"subject_string\0"),
                         new_string_type::kNormal,
                     ),
                 ),

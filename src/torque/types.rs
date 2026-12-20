@@ -41,7 +41,7 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
-use crate::lib::tuple::{tie_usize_ref___ignore_type_ref_1142, tuple_usize_ref___ignore_type_ref, tuple_usize_string};
+use crate::lib::tuple::{tuple_usize_ref___ignore_type_ref, tuple_usize_string};
 use crate::opaque::__value_type_string_const_AggregateType_ptr;
 use crate::src::base::bits::WhichPowerOfTwo_usize;
 use crate::src::base::contextual::ContextualVariable_Scope;
@@ -71,7 +71,9 @@ use crate::src::torque::copies::lib::__optional::comparison::{
 use crate::src::torque::copies::lib::__vector::comparison::op_eq_const_Type_ptr_2185;
 use crate::src::torque::copies::lib::__vector::vector::vector_ObjectSlotKind;
 use crate::src::torque::copies::lib::set::op_eq_const_Type_ptr_2b8f;
-use crate::src::torque::copies::lib::tuple::{get_0_usize_string_1102, make_tuple_usize_ref_string_ref};
+use crate::src::torque::copies::lib::tuple::{
+    get_0_usize_string_1102, make_tuple_usize_ref_string_ref, tie_usize_const___ignore_type,
+};
 use crate::src::torque::copies::src::base::hashing::hash_combine_usize_const_Type_ptr;
 use crate::src::torque::declarable::{
     Callable, CurrentScope, Declarable, GenericType, Macro, Method, Namespace, Scope, TorqueMacro, TypeAlias,
@@ -94,6 +96,7 @@ use crate::src::torque::utils::{
     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997,
 };
 use crate::third_party::libc__::src::src::string::to_string_usize;
+use rt::offset_of;
 
 impl Type {
     /// This custom copy constructor doesn't copy aliases_ and id_ because they
@@ -163,30 +166,44 @@ impl Type {
         stringstream::ctor(result);
         let _result = rt::guard(result);
         let mut i: i32 = 0;
-        let mut begin_1: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(&raw mut (*(this as *mut Self)).aliases_);
-        let end_1: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(&raw mut (*(this as *mut Self)).aliases_);
-        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_1, end_1) {
-            let alias: *const basic_string<i8> =
-                __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
-            if i == 0 {
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, alias),
-                    c" (aka. ".as_ptr(),
-                );
-            } else if i == 1 {
-                op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, alias);
-            } else {
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr()),
-                    alias,
-                );
+        {
+            let mut begin_1: __tree_const_iterator_string_3d7e =
+                set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(&raw mut (*(this as *mut Self)).aliases_);
+            let end_1: __tree_const_iterator_string_3d7e =
+                set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(&raw mut (*(this as *mut Self)).aliases_);
+            while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_1, end_1) {
+                let alias: *const basic_string<i8> =
+                    __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
+                if i == 0 {
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            alias,
+                        ),
+                        c" (aka. ".as_ptr(),
+                    );
+                } else if i == 1 {
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        alias,
+                    );
+                } else {
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c", ".as_ptr(),
+                        ),
+                        alias,
+                    );
+                }
+                i = i.wrapping_add(1);
+                __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_1);
             }
-            i = i.wrapping_add(1);
-            __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_1);
         }
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c")".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c")".as_ptr(),
+        );
         stringstream::str__const(ret, result);
     }
 
@@ -199,10 +216,13 @@ impl Type {
             let _result = rt::guard(result);
             {
                 rt::temp!(t_1, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
-                    rt::ok!(((**(this as *const *const Type_vtable)).SimpleNameImpl)(t_1.p(), this));
-                    t_1.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        rt::ok!(((**(this as *const *const Type_vtable)).SimpleNameImpl)(t_1.p(), this));
+                        t_1.live()
+                    },
+                );
             }
             if MaybeSpecializationKey::__Cr_to_bool_const_a5a8d(Self::GetSpecializedFrom(this)) {
                 let range_1 =
@@ -215,7 +235,10 @@ impl Type {
                     {
                         rt::temp!(t_2, basic_string<i8>);
                         op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"_".as_ptr()),
+                            op_shl_char_traits_i8_i8_ptr(
+                                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c"_".as_ptr(),
+                            ),
                             {
                                 rt::ok!(Self::SimpleName(t_2.p(), t));
                                 t_2.live()
@@ -355,12 +378,12 @@ impl Type {
                 rt::temp!(t_1, MessageBuilder);
                 torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 38>(
                     t_1.p(),
-                    c"Type '".as_ptr() as *const [i8; 7],
+                    rt::literal(b"Type '\0"),
                     {
                         rt::ok!(Self::ToString(t_2.p(), this));
                         t_2.live()
                     },
-                    c"' requires a constexpr representation".as_ptr() as *const [i8; 38],
+                    rt::literal(b"' requires a constexpr representation\0"),
                 );
                 t_1.live();
             }
@@ -413,11 +436,11 @@ impl Type {
         let mut b_supertype = b;
         while diff > 0 {
             a_supertype = Self::parent(a_supertype);
-            diff = diff.wrapping_sub(1);
+            diff -= 1;
         }
         while diff < 0 {
             b_supertype = Self::parent(b_supertype);
-            diff = diff.wrapping_add(1);
+            diff += 1;
         }
         while !a_supertype.is_null() && !b_supertype.is_null() {
             if a_supertype == b_supertype {
@@ -500,12 +523,12 @@ impl Type {
                 rt::temp!(t_1, basic_string<i8>);
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb::<38, 41>(
-                        c"Generated type is required for type '".as_ptr() as *const [i8; 38],
+                        rt::literal(b"Generated type is required for type '\0"),
                         {
                             rt::ok!(Self::ToString(t_1.p(), this));
                             t_1.live()
                         },
-                        c"'. Use 'generates' clause in definition.".as_ptr() as *const [i8; 41],
+                        rt::literal(b"'. Use 'generates' clause in definition.\0"),
                     );
                     return rt::nothing();
                 }
@@ -524,12 +547,12 @@ impl Type {
                 rt::temp!(t_1, basic_string<i8>);
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb::<44, 41>(
-                        c"Generated TNode type is required for type '".as_ptr() as *const [i8; 44],
+                        rt::literal(b"Generated TNode type is required for type '\0"),
                         {
                             rt::ok!(Self::ToString(t_1.p(), this));
                             t_1.live()
                         },
-                        c"'. Use 'generates' clause in definition.".as_ptr() as *const [i8; 41],
+                        rt::literal(b"'. Use 'generates' clause in definition.\0"),
                     );
                     return rt::nothing();
                 }
@@ -673,13 +696,19 @@ impl BuiltinPointerType {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"builtin (".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"builtin (".as_ptr(),
+        );
         rt::ok!(PrintCommaSeparatedList_vector_const_Type_ptr(
-            (result as *mut u8).add(16) as *mut ostream,
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             &raw const (*this).parameter_types_
         ));
         rt::ok!(op_shl(
-            op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c") => ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c") => ".as_ptr()
+            ),
             (*this).return_type_
         ));
         stringstream::str__const(ret, result);
@@ -689,26 +718,37 @@ impl BuiltinPointerType {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"BuiltinPointer".as_ptr());
-        for t in rt::values(
-            vector_const_Type_ptr::begin_const(&raw const (*this).parameter_types_).__i_,
-            vector_const_Type_ptr::end_const(&raw const (*this).parameter_types_).__i_,
-        ) {
-            {
-                rt::temp!(t_1, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"_".as_ptr()),
-                    {
-                        rt::ok!(Type::SimpleName(t_1.p(), t));
-                        t_1.live()
-                    },
-                );
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"BuiltinPointer".as_ptr(),
+        );
+        {
+            for t in rt::values(
+                vector_const_Type_ptr::begin_const(&raw const (*this).parameter_types_).__i_,
+                vector_const_Type_ptr::end_const(&raw const (*this).parameter_types_).__i_,
+            ) {
+                {
+                    rt::temp!(t_1, basic_string<i8>);
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"_".as_ptr(),
+                        ),
+                        {
+                            rt::ok!(Type::SimpleName(t_1.p(), t));
+                            t_1.live()
+                        },
+                    );
+                }
             }
         }
         {
             rt::temp!(t_2, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"_".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"_".as_ptr(),
+                ),
                 {
                     rt::ok!(Type::SimpleName(t_2.p(), (*this).return_type_));
                     t_2.live()
@@ -724,25 +764,37 @@ impl UnionType {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"(".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"(".as_ptr(),
+        );
         let mut first = true;
-        let mut begin_1: __tree_const_iterator_const_Type_ptr_01d5 =
-            set_const_Type_ptr_TypeLess::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<*const Type, *const Type>>(
-                &raw const (*this).types_,
-            );
-        let end_1: __tree_const_iterator_const_Type_ptr_01d5 = set_const_Type_ptr_TypeLess::__Cr_end_const_3a711::<
-            __Cr___tree_node_c55ed<*const Type, *const Type>,
-        >(&raw const (*this).types_);
-        while __Cr_op_ne_T_T_76893::<*const Type, __Cr___tree_node_c55ed<*const Type, *const Type>>(begin_1, end_1) {
-            let t = *__tree_const_iterator_const_Type_ptr_01d5::__Cr_op_deref_const_5e1ef(&raw const begin_1);
-            if !first {
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c" | ".as_ptr());
+        {
+            let mut begin_1: __tree_const_iterator_const_Type_ptr_01d5 =
+                set_const_Type_ptr_TypeLess::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<*const Type, *const Type>>(
+                    &raw const (*this).types_,
+                );
+            let end_1: __tree_const_iterator_const_Type_ptr_01d5 = set_const_Type_ptr_TypeLess::__Cr_end_const_3a711::<
+                __Cr___tree_node_c55ed<*const Type, *const Type>,
+            >(&raw const (*this).types_);
+            while __Cr_op_ne_T_T_76893::<*const Type, __Cr___tree_node_c55ed<*const Type, *const Type>>(begin_1, end_1)
+            {
+                let t = *__tree_const_iterator_const_Type_ptr_01d5::__Cr_op_deref_const_5e1ef(&raw const begin_1);
+                if !first {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c" | ".as_ptr(),
+                    );
+                }
+                first = false;
+                rt::ok!(op_shl((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, t));
+                __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
             }
-            first = false;
-            rt::ok!(op_shl((result as *mut u8).add(16) as *mut ostream, t));
-            __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c")".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c")".as_ptr(),
+        );
         stringstream::str__const(ret, result);
     }
 
@@ -761,15 +813,21 @@ impl UnionType {
         while __Cr_op_ne_T_T_76893::<*const Type, __Cr___tree_node_c55ed<*const Type, *const Type>>(begin_1, end_1) {
             let t = *__tree_const_iterator_const_Type_ptr_01d5::__Cr_op_deref_const_5e1ef(&raw const begin_1);
             if !first {
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"_OR_".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"_OR_".as_ptr(),
+                );
             }
             first = false;
             {
                 rt::temp!(t_1, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
-                    rt::ok!(Type::SimpleName(t_1.p(), t));
-                    t_1.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        rt::ok!(Type::SimpleName(t_1.p(), t));
+                        t_1.live()
+                    },
+                );
             }
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
@@ -867,22 +925,37 @@ impl UnionType {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"Union<".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"Union<".as_ptr(),
+        );
         let mut first = true;
-        let mut begin_3: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(names);
-        let end_3: __tree_const_iterator_string_3d7e = set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(names);
-        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_3, end_3) {
-            let name: *const basic_string<i8> =
-                __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
-            if !first {
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+        {
+            let mut begin_3: __tree_const_iterator_string_3d7e =
+                set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(names);
+            let end_3: __tree_const_iterator_string_3d7e =
+                set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(names);
+            while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_3, end_3) {
+                let name: *const basic_string<i8> =
+                    __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
+                if !first {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c", ".as_ptr(),
+                    );
+                }
+                first = false;
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    name,
+                );
+                __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_3);
             }
-            first = false;
-            op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, name);
-            __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_3);
         }
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c">".as_ptr(),
+        );
         stringstream::str__const(ret, result);
     }
 
@@ -1013,22 +1086,37 @@ impl UnionType {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"Union<".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"Union<".as_ptr(),
+        );
         let mut first = true;
-        let mut begin_3: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(names);
-        let end_3: __tree_const_iterator_string_3d7e = set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(names);
-        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_3, end_3) {
-            let name: *const basic_string<i8> =
-                __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
-            if !first {
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+        {
+            let mut begin_3: __tree_const_iterator_string_3d7e =
+                set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(names);
+            let end_3: __tree_const_iterator_string_3d7e =
+                set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(names);
+            while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_3, end_3) {
+                let name: *const basic_string<i8> =
+                    __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
+                if !first {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c", ".as_ptr(),
+                    );
+                }
+                first = false;
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    name,
+                );
+                __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_3);
             }
-            first = false;
-            op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, name);
-            __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_3);
         }
-        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c">".as_ptr(),
+        );
         stringstream::str__const(ret, result);
     }
 
@@ -1116,10 +1204,7 @@ impl BitFieldStructType {
             }
         }
         {
-            torque_ReportError_i8_array_ref_string_ref_95_63f03::<24>(
-                c"Couldn't find bitfield ".as_ptr() as *const [i8; 24],
-                name,
-            );
+            torque_ReportError_i8_array_ref_string_ref_95_63f03::<24>(rt::literal(b"Couldn't find bitfield \0"), name);
             return rt::nothing();
         }
     }
@@ -1173,11 +1258,11 @@ impl AggregateType {
                         {
                             ReportError_string_ref_5b24(
                                 aggregate_type_name,
-                                c" '".as_ptr() as *const [i8; 3],
+                                rt::literal(b" '\0"),
                                 Self::name(this),
-                                c"' declares a field with the name '".as_ptr() as *const [i8; 35],
+                                rt::literal(b"' declares a field with the name '\0"),
                                 field_name,
-                                c"' more than once".as_ptr() as *const [i8; 17],
+                                rt::literal(b"' more than once\0"),
                             );
                             return rt::nothing();
                         };
@@ -1185,16 +1270,16 @@ impl AggregateType {
                         {
                             ReportError_string_ref_96b2(
                                 aggregate_type_name,
-                                c" '".as_ptr() as *const [i8; 3],
+                                rt::literal(b" '\0"),
                                 Self::name(this),
-                                c"' declares a field with the name '".as_ptr() as *const [i8; 35],
+                                rt::literal(b"' declares a field with the name '\0"),
                                 field_name,
-                                c"' that masks an inherited field from class '".as_ptr() as *const [i8; 45],
+                                rt::literal(b"' that masks an inherited field from class '\0"),
                                 Self::name(
                                     (*__map_iterator::<__tree_iterator_346a>::__Cr_op_arrow_const_f7497(&raw const i))
                                         .second,
                                 ),
-                                c"'".as_ptr() as *const [i8; 2],
+                                rt::literal(b"'\0"),
                             );
                             return rt::nothing();
                         };
@@ -1271,9 +1356,9 @@ impl AggregateType {
             rt::temp!(t_1, basic_string<i8>);
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_21e9d::<10, 11>(
-                    c"no field ".as_ptr() as *const [i8; 10],
+                    rt::literal(b"no field \0"),
                     name,
-                    c" found in ".as_ptr() as *const [i8; 11],
+                    rt::literal(b" found in \0"),
                     {
                         rt::ok!(Type::ToString(t_1.p(), this as *const Type));
                         t_1.live()
@@ -1424,7 +1509,7 @@ impl Type {
         {
             rt::ok!(ToString_i8_array_ref_Type_ref_40::<8>(
                 ret,
-                c"const &".as_ptr() as *const [i8; 8],
+                rt::literal(b"const &\0"),
                 *vector_const_Type_ptr::op_index(
                     &raw mut (*MaybeSpecializationKey::__Cr_op_arrow_85e75(specialized_from)).specialized_types,
                     0
@@ -1437,7 +1522,7 @@ impl Type {
         {
             rt::ok!(ToString_i8_array_ref_Type_ref_40::<2>(
                 ret,
-                c"&".as_ptr() as *const [i8; 2],
+                rt::literal(b"&\0"),
                 *vector_const_Type_ptr::op_index(
                     &raw mut (*MaybeSpecializationKey::__Cr_op_arrow_85e75(specialized_from)).specialized_types,
                     0
@@ -1449,25 +1534,39 @@ impl Type {
         stringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, basename),
+            op_shl_i8_char_traits_i8_allocator_i8(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                basename,
+            ),
             c"<".as_ptr(),
         );
         let mut first = true;
-        let range_1 = &raw mut (*MaybeSpecializationKey::__Cr_op_arrow_85e75(specialized_from)).specialized_types;
-        for t in rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_) {
-            if !first {
-                op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+        {
+            let range_1 = &raw mut (*MaybeSpecializationKey::__Cr_op_arrow_85e75(specialized_from)).specialized_types;
+            for t in rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_) {
+                if !first {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c", ".as_ptr(),
+                    );
+                }
+                {
+                    rt::temp!(t_1, basic_string<i8>);
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        {
+                            rt::ok!(Self::ToString(t_1.p(), t));
+                            t_1.live()
+                        },
+                    );
+                }
+                first = false;
             }
-            {
-                rt::temp!(t_1, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
-                    rt::ok!(Self::ToString(t_1.p(), t));
-                    t_1.live()
-                });
-            }
-            first = false;
         }
-        op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c">".as_ptr(),
+        );
         stringstream::str__const(ret, s);
     }
 }
@@ -1862,8 +1961,7 @@ impl ClassType {
                 MessageBuilder::Throw({
                     Error_i8_array_ref_80::<66>(
                         t_2.p(),
-                        c"Array fields mix types with different GC visitation requirements.".as_ptr()
-                            as *const [i8; 66],
+                        rt::literal(b"Array fields mix types with different GC visitation requirements.\0"),
                     );
                     t_2.live()
                 });
@@ -1911,7 +2009,7 @@ impl ClassType {
 
     pub unsafe fn GetFieldPreceding(this: *const Self, field_index: usize) -> *const Field {
         if field_index > 0 {
-            return vector_Field::op_index_const(&raw const (*this).base.fields_, field_index.wrapping_sub(1));
+            return vector_Field::op_index_const(&raw const (*this).base.fields_, field_index - 1);
         }
         let parent: *const Self = Self::GetSuperClass(this);
         if !parent.is_null() {
@@ -2013,10 +2111,9 @@ impl ClassType {
                         // There's no fundamental reason we couldn't generate functions to get
                         // references instead of slices, but it's not yet implemented.
                         {
-                            ReportError::<67>(
-                                c"Torque doesn't yet support non-indexed fields after indexed fields".as_ptr()
-                                    as *const [i8; 67],
-                            );
+                            ReportError::<67>(rt::literal(
+                                b"Torque doesn't yet support non-indexed fields after indexed fields\0",
+                            ));
                             return rt::nothing();
                         };
                     }
@@ -2192,7 +2289,7 @@ impl ClassType {
                     }
                 }
             }
-            field_index = field_index.wrapping_add(1);
+            field_index += 1;
         }
     }
 
@@ -2355,7 +2452,7 @@ impl ClassType {
                     t_12.live()
                 });
                 tuple_usize_ref___ignore_type_ref::__Cr_op_assign_usize_string_0_tuple_usize_string_ref_853_27145(
-                    &mut tie_usize_ref___ignore_type_ref_1142(&raw mut previous_element_size, ignore_.p()),
+                    &mut tie_usize_const___ignore_type(&raw mut previous_element_size, ignore_.p()),
                     a_13,
                 );
             }
@@ -2720,7 +2817,7 @@ pub unsafe fn PrintSignature(os: *mut ostream, sig: *const Signature, with_names
             }
         }
         rt::ok!(op_shl(os, *vector_const_Type_ptr::op_index_const(&raw const (*sig).parameter_types.types, i)));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if (*sig).parameter_types.var_args {
         if !__Cr_vector_Identifier_ptr_91199::empty(&raw const (*sig).parameter_names) {
@@ -2754,7 +2851,7 @@ pub unsafe fn PrintSignature(os: *mut ostream, sig: *const Signature, with_names
                 c")".as_ptr(),
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2896,11 +2993,11 @@ pub unsafe fn ProjectStructField(
     }
     {
         torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<9, 28, 2>(
-            c"struct '".as_ptr() as *const [i8; 9],
+            rt::literal(b"struct '\0"),
             AggregateType::name(type_ as *const AggregateType),
-            c"' doesn't contain a field '".as_ptr() as *const [i8; 28],
+            rt::literal(b"' doesn't contain a field '\0"),
             fieldname,
-            c"'".as_ptr() as *const [i8; 2],
+            rt::literal(b"'\0"),
         );
         return rt::nothing();
     }
@@ -2963,7 +3060,7 @@ pub unsafe fn LowerParameterTypes_ParameterTypes_ref(
     let mut i: usize = vector_const_Type_ptr::size(&raw const (*parameter_types).types);
     while i < arg_count {
         rt::ok!(AppendLoweredTypes(rt::ok!(TypeOracle::GetObjectType()), ret));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     core::mem::forget(_result);
 }
@@ -3014,9 +3111,9 @@ impl Field {
                     {
                         rt::ok!(Error_i8_array_ref_Type_ref_i8_array_ref_80::<16, 25>(
                             t_1.p(),
-                            c"fields of type ".as_ptr() as *const [i8; 16],
+                            rt::literal(b"fields of type \0"),
                             (*this).name_and_type.type_,
-                            c" are not (yet) supported".as_ptr() as *const [i8; 25]
+                            rt::literal(b" are not (yet) supported\0")
                         ));
                         t_1.live()
                     },
@@ -3137,16 +3234,16 @@ impl Field {
                         {
                             Error_i8_array_ref_0a74(
                                 t_2.p(),
-                                c"field ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"field \0"),
                                 &raw const (*this).name_and_type.name,
-                                c" at offset ".as_ptr() as *const [i8; 12],
+                                rt::literal(b" at offset \0"),
                                 &raw mut at_offset,
-                                c" is not ".as_ptr() as *const [i8; 9],
+                                rt::literal(b" is not \0"),
                                 {
                                     t_3 = 1usize.wrapping_shl(alignment_log_2 as u32);
                                     &raw mut t_3
                                 },
-                                c"-byte aligned.".as_ptr() as *const [i8; 15],
+                                rt::literal(b"-byte aligned.\0"),
                             );
                             t_2.live()
                         },
@@ -3355,7 +3452,10 @@ impl Type {
             rt::local!(result, stringstream);
             stringstream::ctor(result);
             let _result = rt::guard(result);
-            op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"std::tuple<".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"std::tuple<".as_ptr(),
+            );
             let mut first = true;
             {
                 rt::local!(range_1, vector_const_Type_ptr);
@@ -3368,22 +3468,31 @@ impl Type {
                     rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_)
                 {
                     if !first {
-                        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+                        op_shl_char_traits_i8_i8_ptr(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c", ".as_ptr(),
+                        );
                     }
                     first = false;
                     {
                         rt::temp!(t_3, basic_string<i8>);
-                        op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
-                            rt::ok!(((**(field_type as *const *const Type_vtable)).GetRuntimeType)(
-                                t_3.p(),
-                                field_type
-                            ));
-                            t_3.live()
-                        });
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            {
+                                rt::ok!(((**(field_type as *const *const Type_vtable)).GetRuntimeType)(
+                                    t_3.p(),
+                                    field_type
+                                ));
+                                t_3.live()
+                            },
+                        );
                     }
                 }
             }
-            op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c">".as_ptr(),
+            );
             stringstream::str__const(ret, result);
             return;
         }
@@ -3404,7 +3513,10 @@ impl Type {
             rt::local!(result, stringstream);
             stringstream::ctor(result);
             let _result = rt::guard(result);
-            op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"std::tuple<".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"std::tuple<".as_ptr(),
+            );
             let mut first = true;
             {
                 rt::local!(range_1, vector_const_Type_ptr);
@@ -3417,19 +3529,31 @@ impl Type {
                     rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_)
                 {
                     if !first {
-                        op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+                        op_shl_char_traits_i8_i8_ptr(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c", ".as_ptr(),
+                        );
                     }
                     first = false;
                     {
                         rt::temp!(t_1, basic_string<i8>);
-                        op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
-                            rt::ok!(((**(field_type as *const *const Type_vtable)).GetDebugType)(t_1.p(), field_type));
-                            t_1.live()
-                        });
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            {
+                                rt::ok!(((**(field_type as *const *const Type_vtable)).GetDebugType)(
+                                    t_1.p(),
+                                    field_type
+                                ));
+                                t_1.live()
+                            },
+                        );
                     }
                 }
             }
-            op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c">".as_ptr(),
+            );
             stringstream::str__const(ret, result);
             return;
         }
@@ -4054,13 +4178,16 @@ impl TopType {
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, basic_string<i8>);
-            op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"inaccessible ".as_ptr(), {
-                    rt::ok!(Type::ToString(t_2.p(), (*this).source_type_));
-                    t_2.live()
-                });
-                t_1.live()
-            });
+            op_shl_i8_char_traits_i8_allocator_i8(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                {
+                    op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"inaccessible ".as_ptr(), {
+                        rt::ok!(Type::ToString(t_2.p(), (*this).source_type_));
+                        t_2.live()
+                    });
+                    t_1.live()
+                },
+            );
         }
         stringstream::str__const(ret, s);
     }
@@ -4232,7 +4359,7 @@ impl AbstractType {
             if non_constexpr_version.is_null() {
                 {
                     ReportError_i8_array_ref_AbstractType_ref(
-                        c"Cannot find non-constexpr type corresponding to ".as_ptr() as *const [i8; 49],
+                        rt::literal(b"Cannot find non-constexpr type corresponding to \0"),
                         this,
                     );
                     return rt::nothing();

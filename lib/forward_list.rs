@@ -222,7 +222,7 @@ impl<_Tp: Copy> __Cr___forward_list_base_cba2b<_Tp> {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
         allocator_traits::<allocator<__forward_list_node<_Tp>>>::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__forward_list_node<_Tp>>,
+            &raw mut (*this).__before_begin_ as *mut allocator<__forward_list_node<_Tp>>,
             __node,
             1,
         );

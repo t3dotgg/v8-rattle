@@ -101,7 +101,7 @@ pub struct NFA_Thread {
 
 impl NFA_Thread {
     #[inline(always)]
-    pub unsafe fn ref_(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn ref_(&self) -> *mut i32 { &raw const self.next as *mut i32 }
 }
 
 /// State for explicit stack in AddToThreadq.
@@ -146,7 +146,7 @@ impl NFA {
             .wrapping_add(1); // + 1 for start inst
         PODArray::<NFA_AddState>::op_assign(
             &raw mut (*this).stack_,
-            &mut rt::scoped(PODArray::<NFA_AddState>::new_i32(nstack)).0,
+            &mut rt::scoped(PODArray::<NFA_AddState>::re2_new_i32_9ff9b(nstack)).0,
         );
         (*this).freelist_ = std::ptr::null_mut::<NFA_Thread>();
         (*this).match_ = std::ptr::null_mut::<*const i8>();
@@ -342,11 +342,11 @@ impl NFA {
                                                                 LogMessage::op_shl_T(
                                                                     LogMessage::op_shl_i8_array_ref::<11>(
                                                                         LogMessage::InternalStream(t_2.live()),
-                                                                        c"unhandled ".as_ptr() as *const [i8; 11],
+                                                                        rt::literal(b"unhandled \0"),
                                                                     ),
                                                                     &Prog_Inst::opcode(ip),
                                                                 ),
-                                                                c" in AddToThreadq".as_ptr() as *const [i8; 17],
+                                                                rt::literal(b" in AddToThreadq\0"),
                                                             ),
                                                         );
                                                     }
@@ -592,11 +592,11 @@ impl NFA {
                                 LogMessage::op_shl_T(
                                     LogMessage::op_shl_i8_array_ref::<11>(
                                         LogMessage::InternalStream(t_1.live()),
-                                        c"Unhandled ".as_ptr() as *const [i8; 11],
+                                        rt::literal(b"Unhandled \0"),
                                     ),
                                     &Prog_Inst::opcode(ip),
                                 ),
-                                c" in step".as_ptr() as *const [i8; 9],
+                                rt::literal(b" in step\0"),
                             ));
                         }
                     }
@@ -617,7 +617,7 @@ impl NFA {
         while i < (*this).ncapture_ {
             if (*capture.offset(i as isize)).is_null() {
                 <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"(?,?)".as_ptr());
-            } else if (*capture.offset(i.wrapping_add(1) as isize)).is_null() {
+            } else if (*capture.offset((i + 1) as isize)).is_null() {
                 {
                     let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                     let mut t_3 = rt::room!(isize);
@@ -654,7 +654,7 @@ impl NFA {
                             &raw const t_6
                         },
                         {
-                            t_7 = rt::ptr_diff(*capture.offset(i.wrapping_add(1) as isize), (*this).btext_);
+                            t_7 = rt::ptr_diff(*capture.offset((i + 1) as isize), (*this).btext_);
                             &raw const t_7
                         },
                     );
@@ -704,7 +704,7 @@ impl NFA {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<30>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"context does not contain text".as_ptr() as *const [i8; 30],
+                    rt::literal(b"context does not contain text\0"),
                 ));
             }
             return false;
@@ -732,7 +732,7 @@ impl NFA {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<21>(
                         LogMessage::InternalStream(t_2.live()),
-                        c"Bad args: nsubmatch=".as_ptr() as *const [i8; 21],
+                        rt::literal(b"Bad args: nsubmatch=\0"),
                     ),
                     nsubmatch,
                 ));
@@ -860,7 +860,7 @@ impl NFA {
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                                 LogMessage::op_shl_i8_array_ref::<37>(
                                     LogMessage::InternalStream(t_5.live()),
-                                    c"Unexpected opcode in short circuit: ".as_ptr() as *const [i8; 37],
+                                    rt::literal(b"Unexpected opcode in short circuit: \0"),
                                 ),
                                 &Prog_Inst::opcode(ip),
                             ));
@@ -1068,11 +1068,11 @@ impl Prog {
                             LogMessage::op_shl_T(
                                 LogMessage::op_shl_i8_array_ref::<11>(
                                     LogMessage::InternalStream(t_1.live()),
-                                    c"unhandled ".as_ptr() as *const [i8; 11],
+                                    rt::literal(b"unhandled \0"),
                                 ),
                                 &Prog_Inst::opcode(ip),
                             ),
-                            c" in Prog::Fanout()".as_ptr() as *const [i8; 19],
+                            rt::literal(b" in Prog::Fanout()\0"),
                         ));
                     }
                 }

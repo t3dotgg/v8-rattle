@@ -115,7 +115,7 @@ impl FindByFirst_SpanBySpan_Test {
                     &raw mut gtest_ar,
                     c"\"bar1\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
-                    c"bar1".as_ptr() as *const [i8; 5],
+                    rt::literal(b"bar1\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_1.p(),
@@ -158,7 +158,7 @@ impl FindByFirst_SpanBySpan_Test {
                     &raw mut gtest_ar,
                     c"\"bar3\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
-                    c"bar3".as_ptr() as *const [i8; 5],
+                    rt::literal(b"bar3\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_5.p(),
@@ -201,7 +201,7 @@ impl FindByFirst_SpanBySpan_Test {
                     &raw mut gtest_ar,
                     c"\"not_found\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
-                    c"not_found".as_ptr() as *const [i8; 10],
+                    rt::literal(b"not_found\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_9.p(),
@@ -355,7 +355,7 @@ impl FindByFirst_ObjectBySpan_Test {
             &raw mut sorted_object_by_span,
             &mut rt::scoped(__Cr_make_pair_T_T_525_4eb0f::<__Cr_span_af3c9<u8, *const u8>, TestObject>(
                 SpanFrom(c"foo1".as_ptr()),
-                &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(c"bar1".as_ptr() as *const [i8; 5])).0,
+                &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(rt::literal(b"bar1\0"))).0,
             ))
             .0,
         );
@@ -363,7 +363,7 @@ impl FindByFirst_ObjectBySpan_Test {
             &raw mut sorted_object_by_span,
             &mut rt::scoped(__Cr_make_pair_T_T_525_4eb0f::<__Cr_span_af3c9<u8, *const u8>, TestObject>(
                 SpanFrom(c"foo2".as_ptr()),
-                &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(c"bar2".as_ptr() as *const [i8; 5])).0,
+                &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(rt::literal(b"bar2\0"))).0,
             ))
             .0,
         );
@@ -371,7 +371,7 @@ impl FindByFirst_ObjectBySpan_Test {
             &raw mut sorted_object_by_span,
             &mut rt::scoped(__Cr_make_pair_T_T_525_4eb0f::<__Cr_span_af3c9<u8, *const u8>, TestObject>(
                 SpanFrom(c"foo3".as_ptr()),
-                &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(c"bar3".as_ptr() as *const [i8; 5])).0,
+                &mut rt::scoped(make_unique_TestObject_i8_array_ref_0(rt::literal(b"bar3\0"))).0,
             ))
             .0,
         );
@@ -420,7 +420,7 @@ impl FindByFirst_ObjectBySpan_Test {
                 &raw mut gtest_ar,
                 c"\"bar1\"".as_ptr(),
                 c"result->message()".as_ptr(),
-                c"bar1".as_ptr() as *const [i8; 5],
+                rt::literal(b"bar1\0"),
                 TestObject::message(result),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -487,7 +487,7 @@ impl FindByFirst_ObjectBySpan_Test {
                 &raw mut gtest_ar,
                 c"\"bar3\"".as_ptr(),
                 c"result->message()".as_ptr(),
-                c"bar3".as_ptr() as *const [i8; 5],
+                rt::literal(b"bar3\0"),
                 TestObject::message(result),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

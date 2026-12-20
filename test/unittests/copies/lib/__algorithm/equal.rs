@@ -11,7 +11,7 @@
 
 use crate::lib::__algorithm::comp::__equal_to;
 use crate::lib::__algorithm::equal::{
-    __Cr___equal_impl_T_T_T_T___equal_to_ref___identity_ref___identit_cc20b, __equal_iter_impl,
+    __Cr___equal_impl_T_T_T_T___equal_to_ref___identity_ref___identit_90a6d, __equal_impl, __equal_iter_impl,
 };
 use crate::lib::__algorithm::unwrap_iter::{
     __Cr___unwrap_iter_T_62_4b333, __Cr___unwrap_iter_T_62_5a597, __Cr___unwrap_iter_T_62_94129,
@@ -580,6 +580,29 @@ pub unsafe fn __equal_impl_1_187b(
 }
 
 #[inline]
+pub unsafe fn equal_const_u8_ptr_1e50(
+    __first1: *const u8,
+    __last1: *const u8,
+    __first2: __wrap_iter<*const u8>,
+    __last2: __wrap_iter<*const u8>,
+    __pred: __equal_to,
+) -> bool {
+    if rt::ptr_diff(__last1, __first1) != __Cr_op_sub_T_T_218_d2053::<u8>(__last2, __first2) {
+        return false;
+    }
+    let proj = rt::room!(__identity);
+    __equal_impl::<u8, __equal_to, __identity>(
+        __Cr___unwrap_iter_T_62_5a597::<*const u8>(__first1),
+        __Cr___unwrap_iter_T_62_5a597::<*const u8>(__last1),
+        __Cr___unwrap_iter_T_62_94129::<*const u8>(__first2),
+        __Cr___unwrap_iter_T_62_94129::<*const u8>(__last2),
+        __pred,
+        proj,
+        proj,
+    )
+}
+
+#[inline]
 pub unsafe fn equal_const_Value_ptr_63b1(
     __first1: *const DebugSideTable_Entry_Value,
     __last1: *const DebugSideTable_Entry_Value,
@@ -603,6 +626,29 @@ pub unsafe fn equal_const_Value_ptr_63b1(
 }
 
 #[inline]
+pub unsafe fn equal_i32_ptr_const_i32_ptr___equal_to(
+    __first1: *mut i32,
+    __last1: *mut i32,
+    __first2: *const i32,
+    __last2: *const i32,
+    __pred: __equal_to,
+) -> bool {
+    if rt::ptr_diff(__last1, __first1) != rt::ptr_diff(__last2, __first2) {
+        return false;
+    }
+    let proj = rt::room!(__identity);
+    __Cr___equal_impl_T_T_T_T___equal_to_ref___identity_ref___identit_90a6d::<i32>(
+        __Cr___unwrap_iter_T_62_5a597::<*mut i32>(__first1),
+        __Cr___unwrap_iter_T_62_5a597::<*mut i32>(__last1),
+        __Cr___unwrap_iter_T_62_5a597::<*const i32>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*const i32>(__last2),
+        __pred,
+        proj,
+        proj,
+    )
+}
+
+#[inline]
 pub unsafe fn equal_i32_ptr_067b(
     __first1: *mut i32,
     __last1: *mut i32,
@@ -614,7 +660,7 @@ pub unsafe fn equal_i32_ptr_067b(
         return false;
     }
     let proj = rt::room!(__identity);
-    __Cr___equal_impl_T_T_T_T___equal_to_ref___identity_ref___identit_cc20b::<i32>(
+    __Cr___equal_impl_T_T_T_T___equal_to_ref___identity_ref___identit_90a6d::<i32>(
         __Cr___unwrap_iter_T_62_5a597::<*mut i32>(__first1),
         __Cr___unwrap_iter_T_62_5a597::<*mut i32>(__last1),
         __Cr___unwrap_iter_T_62_94129::<*const i32>(__first2),
@@ -626,6 +672,16 @@ pub unsafe fn equal_i32_ptr_067b(
 }
 
 #[inline]
+pub unsafe fn equal_const_u8_ptr_bafa(
+    __first1: *const u8,
+    __last1: *const u8,
+    __first2: __wrap_iter<*const u8>,
+    __last2: __wrap_iter<*const u8>,
+) -> bool {
+    equal_const_u8_ptr_1e50(__first1, __last1, __first2, __last2, rt::zeroed!(__equal_to))
+}
+
+#[inline]
 pub unsafe fn equal_const_Value_ptr_const_Value_ptr(
     __first1: *const DebugSideTable_Entry_Value,
     __last1: *const DebugSideTable_Entry_Value,
@@ -633,6 +689,16 @@ pub unsafe fn equal_const_Value_ptr_const_Value_ptr(
     __last2: *const DebugSideTable_Entry_Value,
 ) -> bool {
     equal_const_Value_ptr_63b1(__first1, __last1, __first2, __last2, rt::zeroed!(__equal_to))
+}
+
+#[inline]
+pub unsafe fn equal_i32_ptr_const_i32_ptr(
+    __first1: *mut i32,
+    __last1: *mut i32,
+    __first2: *const i32,
+    __last2: *const i32,
+) -> bool {
+    equal_i32_ptr_const_i32_ptr___equal_to(__first1, __last1, __first2, __last2, rt::zeroed!(__equal_to))
 }
 
 #[inline]

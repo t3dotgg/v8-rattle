@@ -141,7 +141,7 @@ use crate::src::ast::ast::{Expression, VariableProxy};
 #[cfg(feature = "v8")]
 use crate::src::ast::variables::Variable;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::CallTargetVector;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
@@ -336,9 +336,6 @@ pub type __allocation_result_pair_u32_f64_ptr = __allocation_result<*mut pair<u3
 pub type __allocation_result_pair_u32_u8_ptr = __allocation_result<*mut pair<u32, u8>>;
 
 pub type __allocation_result_pair_u32_u32_ptr = __allocation_result<*mut pair<u32, u32>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_pair_u32_CallTargetVector_ptr = __allocation_result<*mut pair<u32, CallTargetVector>>;
 
 pub type __allocation_result_pair_usize_const_i8_ptr_ptr = __allocation_result<*mut pair<usize, *const i8>>;
 
@@ -613,6 +610,9 @@ pub type __Cr___allocation_result_InstantiationInfo_ptr_a3aff =
     __allocation_result<*mut ParameterizedTestSuiteInfo_InstantiationInfo<WasmUseCounterTest, CompileType>>;
 
 #[cfg(feature = "v8")]
+pub type __allocation_result_SmallVector_OpIndex_2_ptr = __allocation_result<*mut base_SmallVector_fb147<OpIndex, 2>>;
+
+#[cfg(feature = "v8")]
 pub type __allocation_result_JSDispatchHandle_ptr =
     __allocation_result<*mut StrongAlias<JSDispatchHandleAliasTag, u32>>;
 
@@ -757,11 +757,19 @@ pub unsafe fn __Cr___allocate_at_least_T_usize_45_d375d<T: Copy>(
 }
 
 #[inline]
+pub unsafe fn __Cr___allocate_at_least_T_usize_45_7b1e9<T: Copy>(
+    __alloc: *mut allocator<T>,
+    __n: usize,
+) -> __allocation_result<*mut T> {
+    __allocation_result::<*mut T>::new(allocator::<T>::__Cr_allocate_usize_7a77b(__alloc, __n), __n)
+}
+
+#[inline]
 pub unsafe fn __Cr___allocate_at_least_T_usize_45_a23df<T: Copy>(
     __alloc: *mut allocator<T>,
     __n: usize,
 ) -> __allocation_result<*mut T> {
-    __allocation_result::<*mut T>::new(allocator::<T>::__Cr_allocate_usize_a82e9(__alloc, __n), __n)
+    __allocation_result::<*mut T>::new(allocator::<T>::__Cr_allocate_usize_2afb9(__alloc, __n), __n)
 }
 
 #[cfg(feature = "v8")]

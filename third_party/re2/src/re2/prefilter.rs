@@ -60,7 +60,7 @@ impl Prefilter {
                     Self::dtor(p_1);
                     rt::operator_delete(p_1 as *mut rt::c_void);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if !(*this).subs_.is_null() {
                 vector_Prefilter_ptr::__Cr_dtor_6810b((*this).subs_);
@@ -140,7 +140,7 @@ impl Prefilter {
             while i < vector_Prefilter_ptr::size(Self::subs(b)) {
                 let bb = *vector_Prefilter_ptr::op_index(Self::subs(b), i);
                 vector_Prefilter_ptr::__Cr_push_back_T_7444b(Self::subs(a), bb);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             vector_Prefilter_ptr::__Cr_clear_b473f(Self::subs(b));
             if !b.is_null() {
@@ -253,7 +253,7 @@ impl Prefilter {
 pub unsafe fn ToLowerRune(mut r: i32) -> i32 {
     if r < Runeself as i32 {
         if b'A' as i32 <= r && r <= b'Z' as i32 {
-            r = r.wrapping_add(b'a' as i32 - b'A' as i32);
+            r += b'a' as i32 - b'A' as i32;
         }
         return r;
     }
@@ -266,7 +266,7 @@ pub unsafe fn ToLowerRune(mut r: i32) -> i32 {
 
 pub unsafe fn ToLowerRuneLatin1(mut r: i32) -> i32 {
     if b'A' as i32 <= r && r <= b'Z' as i32 {
-        r = r.wrapping_add(b'a' as i32 - b'A' as i32);
+        r += b'a' as i32 - b'A' as i32;
     }
     r
 }
@@ -610,7 +610,7 @@ impl Prefilter_Info {
                 ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/prefilter.cc".as_ptr(), 455);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<15>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"CharClassInfo:".as_ptr() as *const [i8; 15],
+                    rt::literal(b"CharClassInfo:\0"),
                 ));
             }
             let mut i = CharClass::begin(cc);
@@ -623,11 +623,11 @@ impl Prefilter_Info {
                             LogMessage::op_shl_i32(
                                 LogMessage::op_shl_i8_array_ref::<3>(
                                     LogMessage::InternalStream(t_2.live()),
-                                    c"  ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b"  \0"),
                                 ),
                                 (*i).lo,
                             ),
-                            c"-".as_ptr() as *const [i8; 2],
+                            rt::literal(b"-\0"),
                         ),
                         (*i).hi,
                     ));
@@ -669,10 +669,7 @@ impl Prefilter_Info {
                 rt::temp!(t_7, basic_string<i8>);
                 ctor_i8_ptr_i32_ErrorTag(t_6.p(), c"../../third_party/re2/src/re2/prefilter.cc".as_ptr(), 478);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                    LogMessage::op_shl_i8_array_ref::<4>(
-                        LogMessage::InternalStream(t_6.live()),
-                        c" = ".as_ptr() as *const [i8; 4],
-                    ),
+                    LogMessage::op_shl_i8_array_ref::<4>(LogMessage::InternalStream(t_6.live()), rt::literal(b" = \0")),
                     {
                         Self::ToString(t_7.p(), a);
                         t_7.live()
@@ -770,7 +767,7 @@ impl Prefilter {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                     LogMessage::op_shl_i8_array_ref::<23>(
                         LogMessage::InternalStream(t_1.live()),
-                        c"BuildPrefilter::Info: ".as_ptr() as *const [i8; 23],
+                        rt::literal(b"BuildPrefilter::Info: \0"),
                     ),
                     {
                         Regexp::ToString(t_2.p(), re);
@@ -856,7 +853,7 @@ impl Prefilter_Info_Walker {
                             info,
                             Prefilter_Info::LiteralLatin1(*Regexp::runes(re).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 } else {
                     info = Prefilter_Info::Literal(*Regexp::runes(re).add(0));
@@ -866,7 +863,7 @@ impl Prefilter_Info_Walker {
                             info,
                             Prefilter_Info::Literal(*Regexp::runes(re).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
             }
@@ -934,7 +931,7 @@ impl Prefilter_Info_Walker {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                         LogMessage::op_shl_i8_array_ref::<15>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"Bad regexp op ".as_ptr() as *const [i8; 15],
+                            rt::literal(b"Bad regexp op \0"),
                         ),
                         &Regexp::op(re),
                     ));
@@ -952,14 +949,14 @@ impl Prefilter_Info_Walker {
                         op_shl(
                             LogMessage::op_shl_i8_array_ref::<11>(
                                 LogMessage::InternalStream(t_2.live()),
-                                c"BuildInfo ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"BuildInfo \0"),
                             ),
                             {
                                 Regexp::ToString(t_3.p(), re);
                                 t_3.live()
                             },
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     {
                         if !info.is_null() {
@@ -1028,7 +1025,7 @@ impl Prefilter {
                         }
                         <basic_string<i8>>::op_add_assign_string_ref(ret, t_2.live());
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 core::mem::forget(_s);
             }
@@ -1050,7 +1047,7 @@ impl Prefilter {
                         }
                         <basic_string<i8>>::op_add_assign_string_ref(ret, t_3.live());
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 <basic_string<i8>>::op_add_assign_i8_ptr(ret, c")".as_ptr());
                 core::mem::forget(_s_2);
@@ -1067,7 +1064,7 @@ impl Prefilter {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                         LogMessage::op_shl_i8_array_ref::<35>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"Bad op in Prefilter::DebugString: ".as_ptr() as *const [i8; 35],
+                            rt::literal(b"Bad op in Prefilter::DebugString: \0"),
                         ),
                         &raw const (*this).op_,
                     ));
@@ -1161,7 +1158,7 @@ pub unsafe fn AbslHashValue_MixingHashState(mut h: MixingHashState, a: *const Pr
                 h,
                 &raw const (**vector_Prefilter_ptr::op_index((*a).subs_, i)).unique_id_,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
     h

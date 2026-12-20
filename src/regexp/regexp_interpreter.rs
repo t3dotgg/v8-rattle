@@ -21,24 +21,24 @@ use crate::lib::tuple::{
     __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_9cea5,
     __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_a9ffb,
     __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_ae8bb,
-    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_dd351, __Cr_get_T_1102_891b9,
-    __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7, __Cr_tuple_3e009, apply_Lambda_ref_tuple_06aa_ref_1370,
-    apply_Lambda_ref_tuple_0b2f_ref_1370, apply_Lambda_ref_tuple_1b0e_ref_1370, apply_Lambda_ref_tuple_1cf7_ref_1370,
-    apply_Lambda_ref_tuple_24c6_ref_1370, apply_Lambda_ref_tuple_27af_ref_1370, apply_Lambda_ref_tuple_30e5_ref_1370,
-    apply_Lambda_ref_tuple_396f_ref_1370, apply_Lambda_ref_tuple_49dd_ref_1370, apply_Lambda_ref_tuple_5491_ref_1370,
-    apply_Lambda_ref_tuple_63be_ref_1370, apply_Lambda_ref_tuple_65e8_ref_1370, apply_Lambda_ref_tuple_6df8_ref_1370,
-    apply_Lambda_ref_tuple_6eba_ref_1370, apply_Lambda_ref_tuple_8173_ref_1370, apply_Lambda_ref_tuple_8474_ref_1370,
-    apply_Lambda_ref_tuple_8562_ref_1370, apply_Lambda_ref_tuple_8601_ref_1370, apply_Lambda_ref_tuple_a53f_ref_1370,
-    apply_Lambda_ref_tuple_a6ac_ref_1370, apply_Lambda_ref_tuple_a801_ref_1370, apply_Lambda_ref_tuple_ab11_ref_1370,
-    apply_Lambda_ref_tuple_ad12_ref_1370, apply_Lambda_ref_tuple_b53e_ref_1370, apply_Lambda_ref_tuple_be60_ref_1370,
-    apply_Lambda_ref_tuple_bf85_ref_1370, apply_Lambda_ref_tuple_c3a7_ref_1370, apply_Lambda_ref_tuple_d13f_ref_1370,
-    apply_Lambda_ref_tuple_d4ed_ref_1370, apply_Lambda_ref_tuple_d7c3_ref_1370, apply_Lambda_ref_tuple_dcce_ref_1370,
-    apply_Lambda_ref_tuple_def0_ref_1370, apply_Lambda_ref_tuple_df3f_ref_1370, apply_Lambda_ref_tuple_e09b_ref_1370,
-    apply_Lambda_ref_tuple_eb78_ref_1370, apply_Lambda_ref_tuple_ee69_ref_1370, apply_Lambda_ref_tuple_ee9b_ref_1370,
-    apply_Lambda_ref_tuple_eecd_ref_1370, apply_Lambda_ref_tuple_efd7_ref_1370, apply_Lambda_ref_tuple_f16a_ref_1370,
-    apply_Lambda_ref_tuple_f406_ref_1370, apply_Lambda_ref_tuple_fb5d_ref_1370, apply_Lambda_ref_tuple_fdaf_ref_1370,
-    tuple_1b0e, tuple_8601, tuple_StandardCharacterSet_u32, tuple_a53f, tuple_ab11, tuple_b53e, tuple_c3a7, tuple_e09b,
-    tuple_i16_i16_3642, tuple_i16_i16_const_u8_ptr_i32_u32_u32, tuple_i16_i16_u16_3bcd, tuple_i16_i16_u16_i32_u32_u32,
+    __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_dd351, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7,
+    __Cr_tuple_3e009, apply_Lambda_ref_tuple_06aa_ref_1370, apply_Lambda_ref_tuple_0b2f_ref_1370,
+    apply_Lambda_ref_tuple_1b0e_ref_1370, apply_Lambda_ref_tuple_1cf7_ref_1370, apply_Lambda_ref_tuple_24c6_ref_1370,
+    apply_Lambda_ref_tuple_27af_ref_1370, apply_Lambda_ref_tuple_30e5_ref_1370, apply_Lambda_ref_tuple_396f_ref_1370,
+    apply_Lambda_ref_tuple_49dd_ref_1370, apply_Lambda_ref_tuple_5491_ref_1370, apply_Lambda_ref_tuple_63be_ref_1370,
+    apply_Lambda_ref_tuple_65e8_ref_1370, apply_Lambda_ref_tuple_6df8_ref_1370, apply_Lambda_ref_tuple_6eba_ref_1370,
+    apply_Lambda_ref_tuple_8173_ref_1370, apply_Lambda_ref_tuple_8474_ref_1370, apply_Lambda_ref_tuple_8562_ref_1370,
+    apply_Lambda_ref_tuple_8601_ref_1370, apply_Lambda_ref_tuple_a53f_ref_1370, apply_Lambda_ref_tuple_a6ac_ref_1370,
+    apply_Lambda_ref_tuple_a801_ref_1370, apply_Lambda_ref_tuple_ab11_ref_1370, apply_Lambda_ref_tuple_ad12_ref_1370,
+    apply_Lambda_ref_tuple_b53e_ref_1370, apply_Lambda_ref_tuple_be60_ref_1370, apply_Lambda_ref_tuple_bf85_ref_1370,
+    apply_Lambda_ref_tuple_c3a7_ref_1370, apply_Lambda_ref_tuple_d13f_ref_1370, apply_Lambda_ref_tuple_d4ed_ref_1370,
+    apply_Lambda_ref_tuple_d7c3_ref_1370, apply_Lambda_ref_tuple_dcce_ref_1370, apply_Lambda_ref_tuple_def0_ref_1370,
+    apply_Lambda_ref_tuple_df3f_ref_1370, apply_Lambda_ref_tuple_e09b_ref_1370, apply_Lambda_ref_tuple_eb78_ref_1370,
+    apply_Lambda_ref_tuple_ee69_ref_1370, apply_Lambda_ref_tuple_ee9b_ref_1370, apply_Lambda_ref_tuple_eecd_ref_1370,
+    apply_Lambda_ref_tuple_efd7_ref_1370, apply_Lambda_ref_tuple_f16a_ref_1370, apply_Lambda_ref_tuple_f406_ref_1370,
+    apply_Lambda_ref_tuple_fb5d_ref_1370, apply_Lambda_ref_tuple_fdaf_ref_1370, tuple_1b0e, tuple_8601,
+    tuple_StandardCharacterSet_u32, tuple_a53f, tuple_ab11, tuple_b53e, tuple_c3a7, tuple_e09b, tuple_i16_i16_3642,
+    tuple_i16_i16_const_u8_ptr_i32_u32_u32, tuple_i16_i16_u16_3bcd, tuple_i16_i16_u16_i32_u32_u32,
     tuple_i16_i16_u16_u16_i32_u32_u32, tuple_i16_i16_u16_u32_i32_u32_u32, tuple_i16_i16_u32_u32_5949,
     tuple_i16_i32_u32, tuple_i16_u32, tuple_u16_StackCheckFlag, tuple_u16_i16, tuple_u16_i32, tuple_u16_i32_u32,
     tuple_u16_u16, tuple_u16_u16_u16_u32, tuple_u16_u16_u32, tuple_u16_u32, tuple_u16_u32_u32, tuple_u32_const_u8_ptr,
@@ -46,42 +46,20 @@ use crate::lib::tuple::{
 };
 use crate::src::base::bounds::IsInRange_u32_i8;
 use crate::src::base::logging::{CmpLEImpl, CmpLEImpl_i32_i32, V8_Fatal};
-use crate::src::base::small_vector::{SmallVector_i32_64, base_kInlineSize_092cb};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_092cb};
 use crate::src::base::strings::kUC16Size;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::assert_scope::{DisallowJavascriptExecution, internal_PerThreadAssertScopeEmpty_a2f5d};
 use crate::src::common::globals::{kBitsPerByte, kBitsPerByteLog2};
 use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpLTImpl_usize_i32};
 use crate::src::copies::lib::tuple::{
-    __tuple_impl_1cb3, __tuple_impl_2e8e, __tuple_impl_7230, get_0_StandardCharacterSet_u32, get_0_i16_i16_8377,
-    get_0_i16_i16_f40b, get_0_i16_i16_u16_73f0, get_0_i16_i16_u16_i32_u32_u32, get_0_i16_i16_u16_u16_i32_u32_u32,
-    get_0_i16_i16_u16_u32_i32_u32_u32, get_0_i16_i16_u32_ecb3, get_0_i16_i32_u32, get_0_i16_u32,
-    get_0_u16_StackCheckFlag, get_0_u16_i16, get_0_u16_i32, get_0_u16_i32_u32, get_0_u16_u16, get_0_u16_u16_u16_u32,
-    get_0_u16_u16_u32, get_0_u16_u32, get_0_u16_u32_u32, get_0_u32_const_u8_ptr, get_0_u32_u32, get_0_u32_u32_u32_1102,
-    get_10_i16_i16_f85f, get_10_i16_i16_u32_f83d, get_11_i16_i16_7ab4, get_11_i16_i16_u32_444b, get_12_i16_i16_2ddb,
-    get_13_i16_i16_d389, get_14_i16_i16_4040, get_15_i16_i16_0c57, get_16_i16_i16_ae8f, get_17_i16_i16_476f,
-    get_18_i16_i16_df20, get_19_i16_i16_a535, get_1_StandardCharacterSet_u32, get_1_i16_i16_9658, get_1_i16_i16_b1a5,
-    get_1_i16_i16_u16_3fea, get_1_i16_i16_u16_i32_u32_u32, get_1_i16_i16_u16_u16_i32_u32_u32,
-    get_1_i16_i16_u16_u32_i32_u32_u32, get_1_i16_i16_u32_cefa, get_1_i16_i32_u32, get_1_i16_u32, get_1_u16_i16,
-    get_1_u16_i32, get_1_u16_i32_u32, get_1_u16_u16, get_1_u16_u16_u16_u32, get_1_u16_u16_u32, get_1_u16_u32,
-    get_1_u16_u32_u32, get_1_u32_const_u8_ptr, get_1_u32_u32, get_1_u32_u32_u32_1102, get_2_i16_i16_69b3,
-    get_2_i16_i16_95d0, get_2_i16_i16_u16_044b, get_2_i16_i16_u16_i32_u32_u32, get_2_i16_i16_u16_u16_i32_u32_u32,
-    get_2_i16_i16_u16_u32_i32_u32_u32, get_2_i16_i16_u32_24ae, get_2_i16_i32_u32, get_2_u16_i32_u32,
-    get_2_u16_u16_u16_u32, get_2_u16_u16_u32, get_2_u16_u32_u32, get_2_u32_u32_u32_1102, get_3_i16_i16_8b36,
-    get_3_i16_i16_ee6d, get_3_i16_i16_u16_0370, get_3_i16_i16_u16_i32_u32_u32, get_3_i16_i16_u16_u16_i32_u32_u32,
-    get_3_i16_i16_u16_u32_i32_u32_u32, get_3_i16_i16_u32_0fcb, get_3_u16_u16_u16_u32, get_4_i16_i16_27e0,
-    get_4_i16_i16_48e5, get_4_i16_i16_u16_a47b, get_4_i16_i16_u16_i32_u32_u32, get_4_i16_i16_u16_u16_i32_u32_u32,
-    get_4_i16_i16_u16_u32_i32_u32_u32, get_4_i16_i16_u32_90e8, get_5_i16_i16_1dc3, get_5_i16_i16_bbf2,
-    get_5_i16_i16_u16_55e0, get_5_i16_i16_u16_i32_u32_u32, get_5_i16_i16_u16_u16_i32_u32_u32,
-    get_5_i16_i16_u16_u32_i32_u32_u32, get_5_i16_i16_u32_4b70, get_6_i16_i16_657a, get_6_i16_i16_u16_e447,
-    get_6_i16_i16_u16_u16_i32_u32_u32, get_6_i16_i16_u16_u32_i32_u32_u32, get_6_i16_i16_u32_f77b, get_7_i16_i16_0e5b,
-    get_7_i16_i16_u32_c52c, get_8_i16_i16_fc34, get_8_i16_i16_u32_c161, get_9_i16_i16_3479, get_9_i16_i16_u32_96a6,
-    make_tuple_StandardCharacterSet_u32, make_tuple_i16_i16_const_u8_ptr_i32_u32_u32, make_tuple_i16_i16_d476,
-    make_tuple_i16_i16_u16_378e, make_tuple_i16_i16_u16_i32_u32_u32, make_tuple_i16_i16_u16_u16_i32_u32_u32,
-    make_tuple_i16_i16_u16_u32_i32_u32_u32, make_tuple_i16_i16_u32_u32_000e, make_tuple_i16_i32_u32,
-    make_tuple_i16_u32, make_tuple_u16_StackCheckFlag, make_tuple_u16_i16, make_tuple_u16_i32, make_tuple_u16_i32_u32,
-    make_tuple_u16_u16, make_tuple_u16_u16_u16_u32, make_tuple_u16_u16_u32, make_tuple_u16_u32, make_tuple_u16_u32_u32,
-    make_tuple_u32_const_u8_ptr, make_tuple_u32_u32, make_tuple_u32_u32_u32,
+    __tuple_impl_1cb3, __tuple_impl_2e8e, __tuple_impl_7230, make_tuple_StandardCharacterSet_u32,
+    make_tuple_i16_i16_const_u8_ptr_i32_u32_u32, make_tuple_i16_i16_d476, make_tuple_i16_i16_u16_378e,
+    make_tuple_i16_i16_u16_i32_u32_u32, make_tuple_i16_i16_u16_u16_i32_u32_u32, make_tuple_i16_i16_u16_u32_i32_u32_u32,
+    make_tuple_i16_i16_u32_u32_000e, make_tuple_i16_i32_u32, make_tuple_i16_u32, make_tuple_u16_StackCheckFlag,
+    make_tuple_u16_i16, make_tuple_u16_i32, make_tuple_u16_i32_u32, make_tuple_u16_u16, make_tuple_u16_u16_u16_u32,
+    make_tuple_u16_u16_u32, make_tuple_u16_u32, make_tuple_u16_u32_u32, make_tuple_u32_const_u8_ptr,
+    make_tuple_u32_u32, make_tuple_u32_u32_u32,
 };
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
@@ -166,7 +144,7 @@ pub unsafe fn BackRefMatchesNoCase(
             return false;
         }
         // Not letters in the ASCII range and Latin-1 range.
-        if old_char.wrapping_sub(b'a' as u32) > (b'z' as i32 - b'a' as i32) as u32
+        if old_char.wrapping_sub(b'a' as u32) > (b'z' as u32).wrapping_sub(b'a' as u32)
             && !(old_char.wrapping_sub(224) <= (254i32 - 224) as u32 && old_char != 247)
         {
             return false;
@@ -176,7 +154,7 @@ pub unsafe fn BackRefMatchesNoCase(
 }
 
 #[inline]
-pub unsafe fn BitsPerChar<Char: Copy>() -> i32 { (kBitsPerByte as usize * size_of::<Char>()) as i32 }
+pub unsafe fn BitsPerChar<Char: Copy>() -> i32 { kBitsPerByte.wrapping_mul(size_of::<Char>() as i32) }
 
 pub unsafe fn Load2Characters_u8(string: base_Vector_d161b<u8>, index: i32) -> u32 {
     (*string.op_index(index as usize) as i32
@@ -208,7 +186,7 @@ pub unsafe fn Load4Characters_Vector_const_u16_ref(p1: *const base_Vector_d161b<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BacktrackStack {
-    pub data_: SmallVector_i32_64,
+    pub data_: base_SmallVector_fb147<i32, 64>,
 }
 
 impl rt::Destroy for BacktrackStack {
@@ -218,39 +196,41 @@ impl rt::Destroy for BacktrackStack {
 
 impl BacktrackStack {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_64::base_dtor_3888b(&raw mut (*this).data_); }
+    pub unsafe fn dtor(this: *mut Self) { <base_SmallVector_fb147<i32, 64>>::base_dtor_3888b(&raw mut (*this).data_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SmallVector_i32_64::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).data_);
+        <base_SmallVector_fb147<i32, 64>>::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).data_);
     }
 
     #[inline]
     pub unsafe fn push(this: *mut Self, mut v: i32) -> bool {
-        SmallVector_i32_64::base_emplace_back_T_219_b70d1(&raw mut (*this).data_, &raw mut v);
-        SmallVector_i32_64::size(&raw const (*this).data_) as i32 <= Self::kMaxSize
+        <base_SmallVector_fb147<i32, 64>>::base_emplace_back_T_219_b70d1(&raw mut (*this).data_, &raw mut v);
+        <base_SmallVector_fb147<i32, 64>>::size(&raw const (*this).data_) as i32 <= Self::kMaxSize
     }
 
     #[inline]
     pub unsafe fn peek(this: *const Self) -> i32 {
-        rt::check!(!SmallVector_i32_64::empty(&raw const (*this).data_), V8_Fatal, c"!data_.empty()");
-        *SmallVector_i32_64::back_const(&raw const (*this).data_)
+        rt::check!(!<base_SmallVector_fb147<i32, 64>>::empty(&raw const (*this).data_), V8_Fatal, c"!data_.empty()");
+        *<base_SmallVector_fb147<i32, 64>>::back_const(&raw const (*this).data_)
     }
 
     #[inline]
     pub unsafe fn pop(this: *mut Self) -> i32 {
         let v = Self::peek(this);
-        SmallVector_i32_64::base_pop_back_usize_7af63(&raw mut (*this).data_, 1);
+        <base_SmallVector_fb147<i32, 64>>::base_pop_back_usize_7af63(&raw mut (*this).data_, 1);
         v
     }
 
     /// The 'sp' is the index of the first empty element in the stack.
     #[inline]
-    pub unsafe fn sp(this: *const Self) -> i32 { SmallVector_i32_64::size(&raw const (*this).data_) as i32 }
+    pub unsafe fn sp(this: *const Self) -> i32 {
+        <base_SmallVector_fb147<i32, 64>>::size(&raw const (*this).data_) as i32
+    }
 
     #[inline]
     pub unsafe fn set_sp(this: *mut Self, new_sp: u32) {
-        SmallVector_i32_64::base_resize_usize_0a733(&raw mut (*this).data_, new_sp as usize);
+        <base_SmallVector_fb147<i32, 64>>::base_resize_usize_94971(&raw mut (*this).data_, new_sp as usize);
     }
 
     pub const kMaxSize: i32 = (Stack::kMaximumStackSize / size_of::<i32>()) as i32;
@@ -264,7 +244,7 @@ impl BacktrackStack {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterRegisters {
-    pub registers_: SmallVector_i32_64,
+    pub registers_: base_SmallVector_fb147<i32, 64>,
     pub output_registers_: *mut i32,
     pub total_register_count_: i32,
     pub output_register_count_: i32,
@@ -277,7 +257,9 @@ impl rt::Destroy for InterpreterRegisters {
 
 impl InterpreterRegisters {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_64::base_dtor_3888b(&raw mut (*this).registers_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<i32, 64>>::base_dtor_3888b(&raw mut (*this).registers_);
+    }
 
     pub const kNoMatchValue: i32 = -1;
 }
@@ -292,7 +274,7 @@ impl InterpreterRegisters {
         output_registers: *mut i32,
         output_register_count: i32,
     ) {
-        SmallVector_i32_64::ctor_usize_T_T::<{ base_kInlineSize_092cb }>(
+        <base_SmallVector_fb147<i32, 64>>::ctor_usize_T_T::<{ base_kInlineSize_092cb }>(
             &raw mut (*this).registers_,
             total_register_count as usize,
             InterpreterRegisters_kNoMatchValue_.p(),
@@ -316,14 +298,14 @@ impl InterpreterRegisters {
     pub unsafe fn op_index(this: *mut Self, index: usize) -> *mut i32 {
         let _cmp = CmpLTImpl_usize_i32(index, (*this).total_register_count_);
         rt::check!(_cmp, V8_Fatal, c"index < total_register_count_");
-        SmallVector_i32_64::op_index(&raw mut (*this).registers_, index)
+        <base_SmallVector_fb147<i32, 64>>::op_index(&raw mut (*this).registers_, index)
     }
 
     #[inline]
     pub unsafe fn CopyToOutputRegisters(this: *mut Self) {
         MemCopy(
             (*this).output_registers_ as *mut rt::c_void,
-            SmallVector_i32_64::data(&raw mut (*this).registers_) as *const rt::c_void,
+            <base_SmallVector_fb147<i32, 64>>::data(&raw mut (*this).registers_) as *const rt::c_void,
             ((*this).output_register_count_ as usize).wrapping_mul(size_of::<i32>()),
         );
     }
@@ -536,9 +518,9 @@ pub unsafe fn HandleInterrupts_u16(
 
 pub unsafe fn CheckBitInTable(current_char: u32, table: *const u8) -> bool {
     let mask = RegExpMacroAssembler::kTableMask;
-    let b = *table.offset((current_char & mask as u32).wrapping_shr(kBitsPerByteLog2 as u32) as isize) as i32;
+    let b = *table.offset(((current_char & mask as u32) >> kBitsPerByteLog2) as isize) as i32;
     let bit = current_char as i32 & (kBitsPerByte - 1);
-    (b & 1i32.wrapping_shl(bit as u32)) != 0
+    (b & (1 << bit)) != 0
 }
 
 /// Returns true iff 0 <= index < length.
@@ -703,10 +685,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts = argument_tuple;
-                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts);
+                    let label = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    if !BacktrackStack::push(backtrack_stack, *label as i32) {
+                    if !BacktrackStack::push(backtrack_stack, label as i32) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
                     }
                     pc = next_pc;
@@ -724,13 +705,12 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_2 = argument_tuple;
-                    let register_index = get_0_u16_StackCheckFlag(&raw mut parts_2);
+                    let register_index = argument_tuple.parts_947cb().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     // Unused in interpreter.
                     if !BacktrackStack::push(
                         backtrack_stack,
-                        *InterpreterRegisters::op_index(registers, *register_index as usize),
+                        *InterpreterRegisters::op_index(registers, register_index as usize),
                     ) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
                     }
@@ -749,11 +729,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_3 = argument_tuple;
-                    let register_index = get_0_u16_i32(&raw mut parts_3);
-                    let value = get_1_u16_i32(&raw mut parts_3);
+                    let (register_index, value) = argument_tuple.parts_b9e73();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) = *value;
+                    *InterpreterRegisters::op_index(registers, register_index as usize) = value;
                     pc = next_pc;
                 }
                 bytecode::kClearRegisters => {
@@ -769,14 +747,12 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_4 = argument_tuple;
-                    let from_register = get_0_u16_u16(&raw mut parts_4);
-                    let to_register = get_1_u16_u16(&raw mut parts_4);
+                    let (from_register, to_register) = argument_tuple.parts_5c4f0();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let _cmp = CmpLEImpl(*from_register, *to_register);
+                    let _cmp = CmpLEImpl(from_register, to_register);
                     rt::check!(_cmp, V8_Fatal, c"from_register <= to_register");
-                    let mut i = *from_register;
-                    while i <= *to_register {
+                    let mut i = from_register;
+                    while i <= to_register {
                         *InterpreterRegisters::op_index(registers, i as usize) = InterpreterRegisters::kNoMatchValue;
                         i = i.wrapping_add(1);
                     }
@@ -795,12 +771,10 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_5 = argument_tuple;
-                    let register_index = get_0_u16_i16(&raw mut parts_5);
-                    let by = get_1_u16_i16(&raw mut parts_5);
+                    let (register_index, by) = argument_tuple.parts_f7b0d();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let p_1 = InterpreterRegisters::op_index(registers, *register_index as usize);
-                    *p_1 = (*p_1).wrapping_add(*by as i32);
+                    let p_6 = InterpreterRegisters::op_index(registers, register_index as usize);
+                    *p_6 = (*p_6).wrapping_add(by as i32);
                     pc = next_pc;
                 }
                 bytecode::kWriteCurrentPositionToRegister => {
@@ -816,12 +790,10 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_6 = argument_tuple;
-                    let register_index = get_0_u16_i16(&raw mut parts_6);
-                    let cp_offset = get_1_u16_i16(&raw mut parts_6);
+                    let (register_index, cp_offset) = argument_tuple.parts_f7b0d();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) =
-                        current.wrapping_add(*cp_offset as i32);
+                    *InterpreterRegisters::op_index(registers, register_index as usize) =
+                        current.wrapping_add(cp_offset as i32);
                     pc = next_pc;
                 }
                 bytecode::kReadCurrentPositionFromRegister => {
@@ -834,10 +806,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_7 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_7);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    current = *InterpreterRegisters::op_index(registers, *register_index as usize);
+                    current = *InterpreterRegisters::op_index(registers, register_index as usize);
                     pc = next_pc;
                 }
                 bytecode::kWriteStackPointerToRegister => {
@@ -850,10 +821,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_8 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_8);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) =
+                    *InterpreterRegisters::op_index(registers, register_index as usize) =
                         BacktrackStack::sp(backtrack_stack);
                     pc = next_pc;
                 }
@@ -867,12 +837,11 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_9 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_9);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     BacktrackStack::set_sp(
                         backtrack_stack,
-                        *InterpreterRegisters::op_index(registers, *register_index as usize) as u32,
+                        *InterpreterRegisters::op_index(registers, register_index as usize) as u32,
                     );
                     pc = next_pc;
                 }
@@ -891,11 +860,10 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_10 = argument_tuple;
-                    let return_code = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_10);
+                    let return_code = argument_tuple.parts().0;
                     backtrack_count = backtrack_count.wrapping_add(1);
                     if backtrack_count == backtrack_limit {
-                        return *return_code as IrregexpInterpreter_Result_;
+                        return return_code as IrregexpInterpreter_Result_;
                     }
                     let result = HandleInterrupts_u8(
                         isolate,
@@ -922,10 +890,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_11 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_11);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) =
+                    *InterpreterRegisters::op_index(registers, register_index as usize) =
                         BacktrackStack::pop(backtrack_stack);
                     pc = next_pc;
                 }
@@ -954,10 +921,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_12 = argument_tuple;
-                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_12);
+                    let by = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    current = current.wrapping_add(*by as i32);
+                    current = current.wrapping_add(by as i32);
                     pc = next_pc;
                 }
                 bytecode::kGoTo => {
@@ -969,9 +935,8 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_13 = argument_tuple;
-                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_13);
-                    next_pc = code_base.offset(*label as isize);
+                    let label = argument_tuple.parts().0;
+                    next_pc = code_base.offset(label as isize);
                     pc = next_pc;
                 }
                 bytecode::kAdvanceCpAndGoto => {
@@ -986,11 +951,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_14 = argument_tuple;
-                    let by = get_0_i16_u32(&raw mut parts_14);
-                    let on_goto = get_1_i16_u32(&raw mut parts_14);
-                    next_pc = code_base.offset(*on_goto as isize);
-                    current = current.wrapping_add(*by as i32);
+                    let (by, on_goto) = argument_tuple.parts_59719();
+                    next_pc = code_base.offset(on_goto as isize);
+                    current = current.wrapping_add(by as i32);
                     pc = next_pc;
                 }
                 bytecode::kCheckFixedLengthLoop => {
@@ -1003,10 +966,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_15 = argument_tuple;
-                    let on_tos_equals_current_position = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_15);
+                    let on_tos_equals_current_position = argument_tuple.parts().0;
                     if current == BacktrackStack::peek(backtrack_stack) {
-                        next_pc = code_base.offset(*on_tos_equals_current_position as isize);
+                        next_pc = code_base.offset(on_tos_equals_current_position as isize);
                         BacktrackStack::pop(backtrack_stack);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
@@ -1026,15 +988,12 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_16 = argument_tuple;
-                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_16);
-                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_16);
-                    let on_failure = get_2_i16_i32_u32(&raw mut parts_16);
-                    if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        next_pc = code_base.offset(*on_failure as isize);
+                    let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_fae2e();
+                    if !IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
                     }
                     pc = next_pc;
                 }
@@ -1048,10 +1007,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_17 = argument_tuple;
-                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_17);
+                    let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = *subject.op_index(pos as usize) as u32;
                     pc = next_pc;
                 }
@@ -1068,15 +1026,12 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_18 = argument_tuple;
-                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_18);
-                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_18);
-                    let on_failure = get_2_i16_i32_u32(&raw mut parts_18);
-                    if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        next_pc = code_base.offset(*on_failure as isize);
+                    let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_fae2e();
+                    if !IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                        current_char = Load2Characters_u8(subject, current.wrapping_add(*cp_offset as i32));
+                        current_char = Load2Characters_u8(subject, current.wrapping_add(cp_offset as i32));
                     }
                     pc = next_pc;
                 }
@@ -1090,10 +1045,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_19 = argument_tuple;
-                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_19);
+                    let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = Load2Characters_u8(subject, pos);
                     pc = next_pc;
                 }
@@ -1110,15 +1064,12 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_20 = argument_tuple;
-                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_20);
-                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_20);
-                    let on_failure = get_2_i16_i32_u32(&raw mut parts_20);
-                    if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        next_pc = code_base.offset(*on_failure as isize);
+                    let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_fae2e();
+                    if !IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                        current_char = Load4Characters(subject, current.wrapping_add(*cp_offset as i32));
+                        current_char = Load4Characters(subject, current.wrapping_add(cp_offset as i32));
                     }
                     pc = next_pc;
                 }
@@ -1132,10 +1083,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_21 = argument_tuple;
-                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_21);
+                    let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = Load4Characters(subject, pos);
                     pc = next_pc;
                 }
@@ -1152,11 +1102,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_22 = argument_tuple;
-                    let characters = get_0_u32_u32(&raw mut parts_22);
-                    let on_equal = get_1_u32_u32(&raw mut parts_22);
-                    if *characters == current_char {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (characters, on_equal) = argument_tuple.parts_2bc96();
+                    if characters == current_char {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1175,11 +1123,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_23 = argument_tuple;
-                    let character = get_0_u16_u32(&raw mut parts_23);
-                    let on_equal = get_1_u16_u32(&raw mut parts_23);
-                    if *character as u32 == current_char {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (character, on_equal) = argument_tuple.parts_d970f();
+                    if character as u32 == current_char {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1198,11 +1144,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_24 = argument_tuple;
-                    let characters = get_0_u32_u32(&raw mut parts_24);
-                    let on_not_equal = get_1_u32_u32(&raw mut parts_24);
-                    if *characters != current_char {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (characters, on_not_equal) = argument_tuple.parts_2bc96();
+                    if characters != current_char {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1221,11 +1165,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_25 = argument_tuple;
-                    let character = get_0_u16_u32(&raw mut parts_25);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_25);
-                    if *character as u32 != current_char {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (character, on_not_equal) = argument_tuple.parts_d970f();
+                    if character as u32 != current_char {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1244,12 +1186,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_26 = argument_tuple;
-                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_26);
-                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_26);
-                    let on_equal = get_2_u32_u32_u32_1102(&raw mut parts_26);
-                    if *characters == (current_char & *mask) {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (characters, mask, on_equal) = argument_tuple.parts_1cf62();
+                    if characters == (current_char & mask) {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1268,12 +1207,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_27 = argument_tuple;
-                    let character = get_0_u16_u32_u32(&raw mut parts_27);
-                    let mask = get_1_u16_u32_u32(&raw mut parts_27);
-                    let on_equal = get_2_u16_u32_u32(&raw mut parts_27);
-                    if *character as u32 == (current_char & *mask) {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (character, mask, on_equal) = argument_tuple.parts_a0720();
+                    if character as u32 == (current_char & mask) {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1292,12 +1228,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_28 = argument_tuple;
-                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_28);
-                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_28);
-                    let on_not_equal = get_2_u32_u32_u32_1102(&raw mut parts_28);
-                    if *characters != (current_char & *mask) {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (characters, mask, on_not_equal) = argument_tuple.parts_1cf62();
+                    if characters != (current_char & mask) {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1316,12 +1249,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_29 = argument_tuple;
-                    let character = get_0_u16_u32_u32(&raw mut parts_29);
-                    let mask = get_1_u16_u32_u32(&raw mut parts_29);
-                    let on_not_equal = get_2_u16_u32_u32(&raw mut parts_29);
-                    if *character as u32 != (current_char & *mask) {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (character, mask, on_not_equal) = argument_tuple.parts_a0720();
+                    if character as u32 != (current_char & mask) {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1337,13 +1267,9 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut tuple_b53e { __base_: __tuple_impl_2e8e { _empty: 0 }, _of: std::marker::PhantomData },
                     );
-                    let mut parts_30 = argument_tuple;
-                    let character = get_0_u16_u16_u16_u32(&raw mut parts_30);
-                    let minus = get_1_u16_u16_u16_u32(&raw mut parts_30);
-                    let mask = get_2_u16_u16_u16_u32(&raw mut parts_30);
-                    let on_not_equal = get_3_u16_u16_u16_u32(&raw mut parts_30);
-                    if *character as u32 != (current_char.wrapping_sub(*minus as u32) & *mask as u32) {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (character, minus, mask, on_not_equal) = argument_tuple.parts_b4595();
+                    if character as u32 != (current_char.wrapping_sub(minus as u32) & mask as u32) {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1362,12 +1288,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_31 = argument_tuple;
-                    let from = get_0_u16_u16_u32(&raw mut parts_31);
-                    let to = get_1_u16_u16_u32(&raw mut parts_31);
-                    let on_in_range = get_2_u16_u16_u32(&raw mut parts_31);
-                    if *from as u32 <= current_char && current_char <= *to as u32 {
-                        next_pc = code_base.offset(*on_in_range as isize);
+                    let (from, to, on_in_range) = argument_tuple.parts_e045f();
+                    if from as u32 <= current_char && current_char <= to as u32 {
+                        next_pc = code_base.offset(on_in_range as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1386,12 +1309,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_32 = argument_tuple;
-                    let from = get_0_u16_u16_u32(&raw mut parts_32);
-                    let to = get_1_u16_u16_u32(&raw mut parts_32);
-                    let on_not_in_range = get_2_u16_u16_u32(&raw mut parts_32);
-                    if *from as u32 > current_char || current_char > *to as u32 {
-                        next_pc = code_base.offset(*on_not_in_range as isize);
+                    let (from, to, on_not_in_range) = argument_tuple.parts_e045f();
+                    if from as u32 > current_char || current_char > to as u32 {
+                        next_pc = code_base.offset(on_not_in_range as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1410,11 +1330,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_33 = argument_tuple;
-                    let on_bit_set = get_0_u32_const_u8_ptr(&raw mut parts_33);
-                    let table = get_1_u32_const_u8_ptr(&raw mut parts_33);
-                    if CheckBitInTable(current_char, *table) {
-                        next_pc = code_base.offset(*on_bit_set as isize);
+                    let (on_bit_set, table) = argument_tuple.parts_a8faa();
+                    if CheckBitInTable(current_char, table) {
+                        next_pc = code_base.offset(on_bit_set as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1433,11 +1351,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_34 = argument_tuple;
-                    let limit = get_0_u16_u32(&raw mut parts_34);
-                    let on_less = get_1_u16_u32(&raw mut parts_34);
-                    if current_char < *limit as u32 {
-                        next_pc = code_base.offset(*on_less as isize);
+                    let (limit, on_less) = argument_tuple.parts_d970f();
+                    if current_char < limit as u32 {
+                        next_pc = code_base.offset(on_less as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1456,11 +1372,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_35 = argument_tuple;
-                    let limit = get_0_u16_u32(&raw mut parts_35);
-                    let on_greater = get_1_u16_u32(&raw mut parts_35);
-                    if current_char > *limit as u32 {
-                        next_pc = code_base.offset(*on_greater as isize);
+                    let (limit, on_greater) = argument_tuple.parts_d970f();
+                    if current_char > limit as u32 {
+                        next_pc = code_base.offset(on_greater as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1479,12 +1393,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_36 = argument_tuple;
-                    let register_index = get_0_u16_i32_u32(&raw mut parts_36);
-                    let comparand = get_1_u16_i32_u32(&raw mut parts_36);
-                    let on_less_than = get_2_u16_i32_u32(&raw mut parts_36);
-                    if *InterpreterRegisters::op_index(registers, *register_index as usize) < *comparand {
-                        next_pc = code_base.offset(*on_less_than as isize);
+                    let (register_index, comparand, on_less_than) = argument_tuple.parts_75745();
+                    if *InterpreterRegisters::op_index(registers, register_index as usize) < comparand {
+                        next_pc = code_base.offset(on_less_than as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1503,12 +1414,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_37 = argument_tuple;
-                    let register_index = get_0_u16_i32_u32(&raw mut parts_37);
-                    let comparand = get_1_u16_i32_u32(&raw mut parts_37);
-                    let on_greater_or_equal = get_2_u16_i32_u32(&raw mut parts_37);
-                    if *InterpreterRegisters::op_index(registers, *register_index as usize) >= *comparand {
-                        next_pc = code_base.offset(*on_greater_or_equal as isize);
+                    let (register_index, comparand, on_greater_or_equal) = argument_tuple.parts_75745();
+                    if *InterpreterRegisters::op_index(registers, register_index as usize) >= comparand {
+                        next_pc = code_base.offset(on_greater_or_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1527,11 +1435,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_38 = argument_tuple;
-                    let register_index = get_0_u16_u32(&raw mut parts_38);
-                    let on_eq = get_1_u16_u32(&raw mut parts_38);
-                    if *InterpreterRegisters::op_index(registers, *register_index as usize) == current {
-                        next_pc = code_base.offset(*on_eq as isize);
+                    let (register_index, on_eq) = argument_tuple.parts_d970f();
+                    if *InterpreterRegisters::op_index(registers, register_index as usize) == current {
+                        next_pc = code_base.offset(on_eq as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1550,13 +1456,10 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_39 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_39);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_39);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
                             || !CompareCharsEqual_u8_u8(
@@ -1565,7 +1468,7 @@ pub unsafe fn RawMatch_u8(
                                 len as usize,
                             )
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -1587,13 +1490,10 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_40 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_40);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_40);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
                             || !CompareCharsEqual_u8_u8(
@@ -1602,7 +1502,7 @@ pub unsafe fn RawMatch_u8(
                                 len as usize,
                             )
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -1624,18 +1524,15 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_41 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_41);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_41);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
                             || !BackRefMatchesNoCase(isolate, from, current, len, subject, true)
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -1657,18 +1554,15 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_42 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_42);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_42);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
                             || !BackRefMatchesNoCase(isolate, from, current, len, subject, false)
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -1690,18 +1584,15 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_43 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_43);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_43);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
                             || !BackRefMatchesNoCase(isolate, from, current.wrapping_sub(len), len, subject, true)
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -1723,18 +1614,15 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_44 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_44);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_44);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
                             || !BackRefMatchesNoCase(isolate, from, current.wrapping_sub(len), len, subject, false)
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -1756,11 +1644,9 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_45 = argument_tuple;
-                    let cp_offset = get_0_i16_u32(&raw mut parts_45);
-                    let on_at_start = get_1_i16_u32(&raw mut parts_45);
-                    if current.wrapping_add(*cp_offset as i32) == 0 {
-                        next_pc = code_base.offset(*on_at_start as isize);
+                    let (cp_offset, on_at_start) = argument_tuple.parts_59719();
+                    if current.wrapping_add(cp_offset as i32) == 0 {
+                        next_pc = code_base.offset(on_at_start as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1779,13 +1665,11 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_46 = argument_tuple;
-                    let cp_offset = get_0_i16_u32(&raw mut parts_46);
-                    let on_not_at_start = get_1_i16_u32(&raw mut parts_46);
-                    if current.wrapping_add(*cp_offset as i32) == 0 {
+                    let (cp_offset, on_not_at_start) = argument_tuple.parts_59719();
+                    if current.wrapping_add(cp_offset as i32) == 0 {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     } else {
-                        next_pc = code_base.offset(*on_not_at_start as isize);
+                        next_pc = code_base.offset(on_not_at_start as isize);
                     }
                     pc = next_pc;
                 }
@@ -1799,11 +1683,10 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_47 = argument_tuple;
-                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_47);
+                    let by = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    if subject.length().wrapping_sub(current) > *by as i32 {
-                        current = subject.length().wrapping_sub(*by as i32);
+                    if subject.length().wrapping_sub(current) > by as i32 {
+                        current = subject.length().wrapping_sub(by as i32);
                         current_char = *subject.op_index(current.wrapping_sub(1) as usize) as u32;
                     }
                     pc = next_pc;
@@ -1821,12 +1704,10 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_48 = argument_tuple;
-                    let cp_offset = get_0_i16_u32(&raw mut parts_48);
-                    let on_failure = get_1_i16_u32(&raw mut parts_48);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let (cp_offset, on_failure) = argument_tuple.parts_59719();
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     if pos >= subject.length() || pos < 0 {
-                        next_pc = code_base.offset(*on_failure as isize);
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -1845,14 +1726,12 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_49 = argument_tuple;
-                    let character_set = get_0_StandardCharacterSet_u32(&raw mut parts_49);
-                    let on_no_match = get_1_StandardCharacterSet_u32(&raw mut parts_49);
-                    let match_ = CheckSpecialClassRanges_u8(current_char, *character_set);
+                    let (character_set, on_no_match) = argument_tuple.parts_b8883();
+                    let match_ = CheckSpecialClassRanges_u8(current_char, character_set);
                     if match_ {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     } else {
-                        next_pc = code_base.offset(*on_no_match as isize);
+                        next_pc = code_base.offset(on_no_match as isize);
                     }
                     pc = next_pc;
                 }
@@ -1868,23 +1747,18 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_50 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let advance_by = get_1_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let character = get_2_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let bounds_check_offset = get_3_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_match = get_4_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_no_match = get_5_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if *character as u32 == current_char {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_7b734();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if character as u32 == current_char {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharAnd => {
@@ -1899,24 +1773,18 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_51 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let advance_by = get_1_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let character = get_2_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let mask = get_3_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let bounds_check_offset = get_4_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_match = get_5_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_no_match = get_6_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if *character as u32 == (current_char & *mask) {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_49ecf();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if character as u32 == (current_char & mask) {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilBitInTable => {
@@ -1931,23 +1799,18 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_52 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_f40b(&raw mut parts_52);
-                    let advance_by = get_1_i16_i16_b1a5(&raw mut parts_52);
-                    let table = get_2_i16_i16_95d0(&raw mut parts_52);
-                    let bounds_check_offset = get_3_i16_i16_8b36(&raw mut parts_52);
-                    let on_match = get_4_i16_i16_27e0(&raw mut parts_52);
-                    let on_no_match = get_5_i16_i16_bbf2(&raw mut parts_52);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if CheckBitInTable(current_char, *table) {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_171d8();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if CheckBitInTable(current_char, table) {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilGtOrNotBitInTable => {
@@ -1962,29 +1825,23 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_53 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_73f0(&raw mut parts_53);
-                    let advance_by = get_1_i16_i16_u16_3fea(&raw mut parts_53);
-                    let character = get_2_i16_i16_u16_044b(&raw mut parts_53);
-                    let table = get_3_i16_i16_u16_0370(&raw mut parts_53);
-                    let bounds_check_offset = get_4_i16_i16_u16_a47b(&raw mut parts_53);
-                    let on_match = get_5_i16_i16_u16_55e0(&raw mut parts_53);
-                    let on_no_match = get_6_i16_i16_u16_e447(&raw mut parts_53);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if current_char > *character as u32 {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_52737();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if current_char > character as u32 {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        if !CheckBitInTable(current_char, *table) {
-                            next_pc = code_base.offset(*on_match as isize);
+                        if !CheckBitInTable(current_char, table) {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharOrChar => {
@@ -1999,32 +1856,26 @@ pub unsafe fn RawMatch_u8(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_54 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let advance_by = get_1_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char1 = get_2_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char2 = get_3_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let bounds_check_offset = get_4_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_match = get_5_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_no_match = get_6_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
+                    let (cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_d6522();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
                         // The two if-statements below are split up intentionally, as combining
                         // them seems to result in register allocation behaving quite
                         // differently and slowing down the resulting code.
-                        if *char1 as u32 == current_char {
-                            next_pc = code_base.offset(*on_match as isize);
+                        if char1 as u32 == current_char {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        if *char2 as u32 == current_char {
-                            next_pc = code_base.offset(*on_match as isize);
+                        if char2 as u32 == current_char {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked => {
@@ -2036,38 +1887,39 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut tuple_a53f { __base_: __tuple_impl_7230 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
-                    let mut parts_55 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u32_ecb3(&raw mut parts_55);
-                    let advance_by = get_1_i16_i16_u32_cefa(&raw mut parts_55);
-                    let both_chars = get_2_i16_i16_u32_24ae(&raw mut parts_55);
-                    let both_mask = get_3_i16_i16_u32_0fcb(&raw mut parts_55);
-                    let max_offset = get_4_i16_i16_u32_90e8(&raw mut parts_55);
-                    let chars1 = get_5_i16_i16_u32_4b70(&raw mut parts_55);
-                    let mask1 = get_6_i16_i16_u32_f77b(&raw mut parts_55);
-                    let chars2 = get_7_i16_i16_u32_c52c(&raw mut parts_55);
-                    let mask2 = get_8_i16_i16_u32_c161(&raw mut parts_55);
-                    let on_match1 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
-                    let on_match2 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
-                    let on_failure = get_11_i16_i16_u32_444b(&raw mut parts_55);
+                    let (
+                        cp_offset,
+                        advance_by,
+                        both_chars,
+                        both_mask,
+                        max_offset,
+                        chars1,
+                        mask1,
+                        chars2,
+                        mask2,
+                        on_match1,
+                        on_match2,
+                        on_failure,
+                    ) = argument_tuple.parts_e7e5a();
                     // We should only get here in 1-byte mode.
-                    while IndexIsInBounds(current.wrapping_add(*max_offset), subject.length()) {
-                        let mut pos = current.wrapping_add(*cp_offset as i32);
+                    while IndexIsInBounds(current.wrapping_add(max_offset), subject.length()) {
+                        let mut pos = current.wrapping_add(cp_offset as i32);
                         current_char = Load4Characters(subject, pos);
-                        if *both_chars == (current_char & *both_mask) {
-                            if *chars1 == (current_char & *mask1) {
-                                next_pc = code_base.offset(*on_match1 as isize);
+                        if both_chars == (current_char & both_mask) {
+                            if chars1 == (current_char & mask1) {
+                                next_pc = code_base.offset(on_match1 as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
-                            if *chars2 == (current_char & *mask2) {
-                                next_pc = code_base.offset(*on_match2 as isize);
+                            if chars2 == (current_char & mask2) {
+                                next_pc = code_base.offset(on_match2 as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_failure as isize);
+                    next_pc = code_base.offset(on_failure as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked3 => {
@@ -2079,85 +1931,86 @@ pub unsafe fn RawMatch_u8(
                         },
                         &mut tuple_8601 { __base_: __tuple_impl_1cb3 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
-                    let mut parts_56 = argument_tuple;
-                    let bc0_cp_offset = get_0_i16_i16_8377(&raw mut parts_56);
-                    let bc0_advance_by = get_1_i16_i16_9658(&raw mut parts_56);
-                    let bc0_table = get_2_i16_i16_69b3(&raw mut parts_56);
-                    let bc1_bounds_check_offset = get_3_i16_i16_ee6d(&raw mut parts_56);
-                    let bc1_on_failure = get_4_i16_i16_48e5(&raw mut parts_56);
-                    let bc1_cp_offset = get_5_i16_i16_1dc3(&raw mut parts_56);
-                    let bc2_characters = get_6_i16_i16_657a(&raw mut parts_56);
-                    let bc2_mask = get_7_i16_i16_0e5b(&raw mut parts_56);
-                    let bc3_by = get_8_i16_i16_fc34(&raw mut parts_56);
-                    let bc4_bounds_check_offset = get_9_i16_i16_3479(&raw mut parts_56);
-                    let bc4_cp_offset = get_10_i16_i16_f85f(&raw mut parts_56);
-                    let bc5_characters = get_11_i16_i16_7ab4(&raw mut parts_56);
-                    let bc5_mask = get_12_i16_i16_2ddb(&raw mut parts_56);
-                    let bc5_on_equal = get_13_i16_i16_d389(&raw mut parts_56);
-                    let bc6_characters = get_14_i16_i16_4040(&raw mut parts_56);
-                    let bc6_mask = get_15_i16_i16_0c57(&raw mut parts_56);
-                    let bc6_on_equal = get_16_i16_i16_ae8f(&raw mut parts_56);
-                    let bc7_characters = get_17_i16_i16_476f(&raw mut parts_56);
-                    let bc7_mask = get_18_i16_i16_df20(&raw mut parts_56);
-                    let fallthrough_jump_target = get_19_i16_i16_a535(&raw mut parts_56);
+                    let (
+                        bc0_cp_offset,
+                        bc0_advance_by,
+                        bc0_table,
+                        bc1_bounds_check_offset,
+                        bc1_on_failure,
+                        bc1_cp_offset,
+                        bc2_characters,
+                        bc2_mask,
+                        bc3_by,
+                        bc4_bounds_check_offset,
+                        bc4_cp_offset,
+                        bc5_characters,
+                        bc5_mask,
+                        bc5_on_equal,
+                        bc6_characters,
+                        bc6_mask,
+                        bc6_on_equal,
+                        bc7_characters,
+                        bc7_mask,
+                        fallthrough_jump_target,
+                    ) = argument_tuple.parts();
                     // We should only get here in 1-byte mode.
                     loop {
                         // bc0: kSkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
-                        while IndexIsInBounds(current.wrapping_add(*bc0_cp_offset as i32), subject.length()) {
+                        while IndexIsInBounds(current.wrapping_add(bc0_cp_offset as i32), subject.length()) {
                             current_char =
-                                *subject.op_index(current.wrapping_add(*bc0_cp_offset as i32) as usize) as u32;
-                            if CheckBitInTable(current_char, *bc0_table) {
+                                *subject.op_index(current.wrapping_add(bc0_cp_offset as i32) as usize) as u32;
+                            if CheckBitInTable(current_char, bc0_table) {
                                 break;
                             }
-                            current = current.wrapping_add(*bc0_advance_by as i32);
+                            current = current.wrapping_add(bc0_advance_by as i32);
                         }
                         // bc1: kLoad4CurrentChars
-                        if !IndexIsInBounds(current.wrapping_add(*bc1_bounds_check_offset), subject.length()) {
-                            next_pc = code_base.offset(*bc1_on_failure as isize);
+                        if !IndexIsInBounds(current.wrapping_add(bc1_bounds_check_offset), subject.length()) {
+                            next_pc = code_base.offset(bc1_on_failure as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
                         // Load 4 characters
-                        let mut pos = current.wrapping_add(*bc1_cp_offset as i32);
+                        let mut pos = current.wrapping_add(bc1_cp_offset as i32);
                         current_char = Load4Characters(subject, pos);
                         // bc2: AndCheck4Chars
                         // on_equal is constrained to jump to bc4.
-                        if *bc2_characters == (current_char & *bc2_mask) {
+                        if bc2_characters == (current_char & bc2_mask) {
                             // bc4: Load4CurrentChars
                             // on_failure is constrained to jump to bc3 (AdvanceCpAndGoto).
-                            if !IndexIsInBounds(current.wrapping_add(*bc4_bounds_check_offset), subject.length()) {
+                            if !IndexIsInBounds(current.wrapping_add(bc4_bounds_check_offset), subject.length()) {
                                 // bc3: AdvanceCpAndGoto
                                 // on_goto is constrained to jump back to bc0.
-                                current = current.wrapping_add(*bc3_by as i32);
+                                current = current.wrapping_add(bc3_by as i32);
                                 continue;
                             }
                             // TODO(jgruber): Usually we can reuse some of the bytes loaded above.
-                            pos = current.wrapping_add(*bc4_cp_offset as i32);
+                            pos = current.wrapping_add(bc4_cp_offset as i32);
                             current_char = Load4Characters(subject, pos);
                             // bc5: AndCheck4Chars
-                            if *bc5_characters == (current_char & *bc5_mask) {
-                                next_pc = code_base.offset(*bc5_on_equal as isize);
+                            if bc5_characters == (current_char & bc5_mask) {
+                                next_pc = code_base.offset(bc5_on_equal as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                             // bc6: AndCheck4Chars
-                            if *bc6_characters == (current_char & *bc6_mask) {
-                                next_pc = code_base.offset(*bc6_on_equal as isize);
+                            if bc6_characters == (current_char & bc6_mask) {
+                                next_pc = code_base.offset(bc6_on_equal as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                             // bc7: AndCheckNot4Chars
                             // on_not_equal is constrained to jump to bc3.
-                            if *bc7_characters == (current_char & *bc7_mask) {
-                                next_pc = code_base.offset(*fallthrough_jump_target as isize);
+                            if bc7_characters == (current_char & bc7_mask) {
+                                next_pc = code_base.offset(fallthrough_jump_target as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                         }
                         // bc3: AdvanceCpAndGoto
                         // on_goto is constrained to jump back to bc0.
-                        current = current.wrapping_add(*bc3_by as i32);
+                        current = current.wrapping_add(bc3_by as i32);
                     }
                 }
                 // Lint gets confused a lot if we just use !V8_USE_COMPUTED_GOTO or ifndef
@@ -2222,10 +2075,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts = argument_tuple;
-                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts);
+                    let label = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    if !BacktrackStack::push(backtrack_stack, *label as i32) {
+                    if !BacktrackStack::push(backtrack_stack, label as i32) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
                     }
                     pc = next_pc;
@@ -2243,13 +2095,12 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_2 = argument_tuple;
-                    let register_index = get_0_u16_StackCheckFlag(&raw mut parts_2);
+                    let register_index = argument_tuple.parts_947cb().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     // Unused in interpreter.
                     if !BacktrackStack::push(
                         backtrack_stack,
-                        *InterpreterRegisters::op_index(registers, *register_index as usize),
+                        *InterpreterRegisters::op_index(registers, register_index as usize),
                     ) {
                         return MaybeThrowStackOverflow(isolate, call_origin);
                     }
@@ -2268,11 +2119,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_3 = argument_tuple;
-                    let register_index = get_0_u16_i32(&raw mut parts_3);
-                    let value = get_1_u16_i32(&raw mut parts_3);
+                    let (register_index, value) = argument_tuple.parts_b9e73();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) = *value;
+                    *InterpreterRegisters::op_index(registers, register_index as usize) = value;
                     pc = next_pc;
                 }
                 bytecode::kClearRegisters => {
@@ -2288,14 +2137,12 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_4 = argument_tuple;
-                    let from_register = get_0_u16_u16(&raw mut parts_4);
-                    let to_register = get_1_u16_u16(&raw mut parts_4);
+                    let (from_register, to_register) = argument_tuple.parts_5c4f0();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let _cmp = CmpLEImpl(*from_register, *to_register);
+                    let _cmp = CmpLEImpl(from_register, to_register);
                     rt::check!(_cmp, V8_Fatal, c"from_register <= to_register");
-                    let mut i = *from_register;
-                    while i <= *to_register {
+                    let mut i = from_register;
+                    while i <= to_register {
                         *InterpreterRegisters::op_index(registers, i as usize) = InterpreterRegisters::kNoMatchValue;
                         i = i.wrapping_add(1);
                     }
@@ -2314,12 +2161,10 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_5 = argument_tuple;
-                    let register_index = get_0_u16_i16(&raw mut parts_5);
-                    let by = get_1_u16_i16(&raw mut parts_5);
+                    let (register_index, by) = argument_tuple.parts_f7b0d();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let p_1 = InterpreterRegisters::op_index(registers, *register_index as usize);
-                    *p_1 = (*p_1).wrapping_add(*by as i32);
+                    let p_6 = InterpreterRegisters::op_index(registers, register_index as usize);
+                    *p_6 = (*p_6).wrapping_add(by as i32);
                     pc = next_pc;
                 }
                 bytecode::kWriteCurrentPositionToRegister => {
@@ -2335,12 +2180,10 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_6 = argument_tuple;
-                    let register_index = get_0_u16_i16(&raw mut parts_6);
-                    let cp_offset = get_1_u16_i16(&raw mut parts_6);
+                    let (register_index, cp_offset) = argument_tuple.parts_f7b0d();
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) =
-                        current.wrapping_add(*cp_offset as i32);
+                    *InterpreterRegisters::op_index(registers, register_index as usize) =
+                        current.wrapping_add(cp_offset as i32);
                     pc = next_pc;
                 }
                 bytecode::kReadCurrentPositionFromRegister => {
@@ -2353,10 +2196,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_7 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_7);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    current = *InterpreterRegisters::op_index(registers, *register_index as usize);
+                    current = *InterpreterRegisters::op_index(registers, register_index as usize);
                     pc = next_pc;
                 }
                 bytecode::kWriteStackPointerToRegister => {
@@ -2369,10 +2211,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_8 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_8);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) =
+                    *InterpreterRegisters::op_index(registers, register_index as usize) =
                         BacktrackStack::sp(backtrack_stack);
                     pc = next_pc;
                 }
@@ -2386,12 +2227,11 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_9 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_9);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     BacktrackStack::set_sp(
                         backtrack_stack,
-                        *InterpreterRegisters::op_index(registers, *register_index as usize) as u32,
+                        *InterpreterRegisters::op_index(registers, register_index as usize) as u32,
                     );
                     pc = next_pc;
                 }
@@ -2410,11 +2250,10 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_10 = argument_tuple;
-                    let return_code = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_10);
+                    let return_code = argument_tuple.parts().0;
                     backtrack_count = backtrack_count.wrapping_add(1);
                     if backtrack_count == backtrack_limit {
-                        return *return_code as IrregexpInterpreter_Result_;
+                        return return_code as IrregexpInterpreter_Result_;
                     }
                     let result = HandleInterrupts_u16(
                         isolate,
@@ -2441,10 +2280,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_11 = argument_tuple;
-                    let register_index = __Cr_get_T_1102_891b9::<u16>(&raw mut parts_11);
+                    let register_index = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    *InterpreterRegisters::op_index(registers, *register_index as usize) =
+                    *InterpreterRegisters::op_index(registers, register_index as usize) =
                         BacktrackStack::pop(backtrack_stack);
                     pc = next_pc;
                 }
@@ -2473,10 +2311,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_12 = argument_tuple;
-                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_12);
+                    let by = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    current = current.wrapping_add(*by as i32);
+                    current = current.wrapping_add(by as i32);
                     pc = next_pc;
                 }
                 bytecode::kGoTo => {
@@ -2488,9 +2325,8 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_13 = argument_tuple;
-                    let label = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_13);
-                    next_pc = code_base.offset(*label as isize);
+                    let label = argument_tuple.parts().0;
+                    next_pc = code_base.offset(label as isize);
                     pc = next_pc;
                 }
                 bytecode::kAdvanceCpAndGoto => {
@@ -2505,11 +2341,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_14 = argument_tuple;
-                    let by = get_0_i16_u32(&raw mut parts_14);
-                    let on_goto = get_1_i16_u32(&raw mut parts_14);
-                    next_pc = code_base.offset(*on_goto as isize);
-                    current = current.wrapping_add(*by as i32);
+                    let (by, on_goto) = argument_tuple.parts_59719();
+                    next_pc = code_base.offset(on_goto as isize);
+                    current = current.wrapping_add(by as i32);
                     pc = next_pc;
                 }
                 bytecode::kCheckFixedLengthLoop => {
@@ -2522,10 +2356,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_15 = argument_tuple;
-                    let on_tos_equals_current_position = __Cr_get_T_1102_891b9::<u32>(&raw mut parts_15);
+                    let on_tos_equals_current_position = argument_tuple.parts().0;
                     if current == BacktrackStack::peek(backtrack_stack) {
-                        next_pc = code_base.offset(*on_tos_equals_current_position as isize);
+                        next_pc = code_base.offset(on_tos_equals_current_position as isize);
                         BacktrackStack::pop(backtrack_stack);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
@@ -2545,15 +2378,12 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_16 = argument_tuple;
-                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_16);
-                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_16);
-                    let on_failure = get_2_i16_i32_u32(&raw mut parts_16);
-                    if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        next_pc = code_base.offset(*on_failure as isize);
+                    let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_fae2e();
+                    if !IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
                     }
                     pc = next_pc;
                 }
@@ -2567,10 +2397,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_17 = argument_tuple;
-                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_17);
+                    let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = *subject.op_index(pos as usize) as u32;
                     pc = next_pc;
                 }
@@ -2587,15 +2416,12 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_18 = argument_tuple;
-                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_18);
-                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_18);
-                    let on_failure = get_2_i16_i32_u32(&raw mut parts_18);
-                    if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        next_pc = code_base.offset(*on_failure as isize);
+                    let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_fae2e();
+                    if !IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                        current_char = Load2Characters_u16(subject, current.wrapping_add(*cp_offset as i32));
+                        current_char = Load2Characters_u16(subject, current.wrapping_add(cp_offset as i32));
                     }
                     pc = next_pc;
                 }
@@ -2609,10 +2435,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_19 = argument_tuple;
-                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_19);
+                    let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = Load2Characters_u16(subject, pos);
                     pc = next_pc;
                 }
@@ -2629,17 +2454,14 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_20 = argument_tuple;
-                    let cp_offset = get_0_i16_i32_u32(&raw mut parts_20);
-                    let bounds_check_offset = get_1_i16_i32_u32(&raw mut parts_20);
-                    let on_failure = get_2_i16_i32_u32(&raw mut parts_20);
-                    if !IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        next_pc = code_base.offset(*on_failure as isize);
+                    let (cp_offset, bounds_check_offset, on_failure) = argument_tuple.parts_fae2e();
+                    if !IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                         current_char = Load4Characters_Vector_const_u16_ref(
                             &raw const subject,
-                            current.wrapping_add(*cp_offset as i32),
+                            current.wrapping_add(cp_offset as i32),
                         );
                     }
                     pc = next_pc;
@@ -2654,10 +2476,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_21 = argument_tuple;
-                    let cp_offset = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_21);
+                    let cp_offset = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
                     pc = next_pc;
                 }
@@ -2674,11 +2495,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_22 = argument_tuple;
-                    let characters = get_0_u32_u32(&raw mut parts_22);
-                    let on_equal = get_1_u32_u32(&raw mut parts_22);
-                    if *characters == current_char {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (characters, on_equal) = argument_tuple.parts_2bc96();
+                    if characters == current_char {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2697,11 +2516,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_23 = argument_tuple;
-                    let character = get_0_u16_u32(&raw mut parts_23);
-                    let on_equal = get_1_u16_u32(&raw mut parts_23);
-                    if *character as u32 == current_char {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (character, on_equal) = argument_tuple.parts_d970f();
+                    if character as u32 == current_char {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2720,11 +2537,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_24 = argument_tuple;
-                    let characters = get_0_u32_u32(&raw mut parts_24);
-                    let on_not_equal = get_1_u32_u32(&raw mut parts_24);
-                    if *characters != current_char {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (characters, on_not_equal) = argument_tuple.parts_2bc96();
+                    if characters != current_char {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2743,11 +2558,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_25 = argument_tuple;
-                    let character = get_0_u16_u32(&raw mut parts_25);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_25);
-                    if *character as u32 != current_char {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (character, on_not_equal) = argument_tuple.parts_d970f();
+                    if character as u32 != current_char {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2766,12 +2579,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_26 = argument_tuple;
-                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_26);
-                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_26);
-                    let on_equal = get_2_u32_u32_u32_1102(&raw mut parts_26);
-                    if *characters == (current_char & *mask) {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (characters, mask, on_equal) = argument_tuple.parts_1cf62();
+                    if characters == (current_char & mask) {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2790,12 +2600,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_27 = argument_tuple;
-                    let character = get_0_u16_u32_u32(&raw mut parts_27);
-                    let mask = get_1_u16_u32_u32(&raw mut parts_27);
-                    let on_equal = get_2_u16_u32_u32(&raw mut parts_27);
-                    if *character as u32 == (current_char & *mask) {
-                        next_pc = code_base.offset(*on_equal as isize);
+                    let (character, mask, on_equal) = argument_tuple.parts_a0720();
+                    if character as u32 == (current_char & mask) {
+                        next_pc = code_base.offset(on_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2814,12 +2621,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_28 = argument_tuple;
-                    let characters = get_0_u32_u32_u32_1102(&raw mut parts_28);
-                    let mask = get_1_u32_u32_u32_1102(&raw mut parts_28);
-                    let on_not_equal = get_2_u32_u32_u32_1102(&raw mut parts_28);
-                    if *characters != (current_char & *mask) {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (characters, mask, on_not_equal) = argument_tuple.parts_1cf62();
+                    if characters != (current_char & mask) {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2838,12 +2642,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_29 = argument_tuple;
-                    let character = get_0_u16_u32_u32(&raw mut parts_29);
-                    let mask = get_1_u16_u32_u32(&raw mut parts_29);
-                    let on_not_equal = get_2_u16_u32_u32(&raw mut parts_29);
-                    if *character as u32 != (current_char & *mask) {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (character, mask, on_not_equal) = argument_tuple.parts_a0720();
+                    if character as u32 != (current_char & mask) {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2859,13 +2660,9 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut tuple_b53e { __base_: __tuple_impl_2e8e { _empty: 0 }, _of: std::marker::PhantomData },
                     );
-                    let mut parts_30 = argument_tuple;
-                    let character = get_0_u16_u16_u16_u32(&raw mut parts_30);
-                    let minus = get_1_u16_u16_u16_u32(&raw mut parts_30);
-                    let mask = get_2_u16_u16_u16_u32(&raw mut parts_30);
-                    let on_not_equal = get_3_u16_u16_u16_u32(&raw mut parts_30);
-                    if *character as u32 != (current_char.wrapping_sub(*minus as u32) & *mask as u32) {
-                        next_pc = code_base.offset(*on_not_equal as isize);
+                    let (character, minus, mask, on_not_equal) = argument_tuple.parts_b4595();
+                    if character as u32 != (current_char.wrapping_sub(minus as u32) & mask as u32) {
+                        next_pc = code_base.offset(on_not_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2884,12 +2681,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_31 = argument_tuple;
-                    let from = get_0_u16_u16_u32(&raw mut parts_31);
-                    let to = get_1_u16_u16_u32(&raw mut parts_31);
-                    let on_in_range = get_2_u16_u16_u32(&raw mut parts_31);
-                    if *from as u32 <= current_char && current_char <= *to as u32 {
-                        next_pc = code_base.offset(*on_in_range as isize);
+                    let (from, to, on_in_range) = argument_tuple.parts_e045f();
+                    if from as u32 <= current_char && current_char <= to as u32 {
+                        next_pc = code_base.offset(on_in_range as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2908,12 +2702,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_32 = argument_tuple;
-                    let from = get_0_u16_u16_u32(&raw mut parts_32);
-                    let to = get_1_u16_u16_u32(&raw mut parts_32);
-                    let on_not_in_range = get_2_u16_u16_u32(&raw mut parts_32);
-                    if *from as u32 > current_char || current_char > *to as u32 {
-                        next_pc = code_base.offset(*on_not_in_range as isize);
+                    let (from, to, on_not_in_range) = argument_tuple.parts_e045f();
+                    if from as u32 > current_char || current_char > to as u32 {
+                        next_pc = code_base.offset(on_not_in_range as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2932,11 +2723,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_33 = argument_tuple;
-                    let on_bit_set = get_0_u32_const_u8_ptr(&raw mut parts_33);
-                    let table = get_1_u32_const_u8_ptr(&raw mut parts_33);
-                    if CheckBitInTable(current_char, *table) {
-                        next_pc = code_base.offset(*on_bit_set as isize);
+                    let (on_bit_set, table) = argument_tuple.parts_a8faa();
+                    if CheckBitInTable(current_char, table) {
+                        next_pc = code_base.offset(on_bit_set as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2955,11 +2744,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_34 = argument_tuple;
-                    let limit = get_0_u16_u32(&raw mut parts_34);
-                    let on_less = get_1_u16_u32(&raw mut parts_34);
-                    if current_char < *limit as u32 {
-                        next_pc = code_base.offset(*on_less as isize);
+                    let (limit, on_less) = argument_tuple.parts_d970f();
+                    if current_char < limit as u32 {
+                        next_pc = code_base.offset(on_less as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -2978,11 +2765,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_35 = argument_tuple;
-                    let limit = get_0_u16_u32(&raw mut parts_35);
-                    let on_greater = get_1_u16_u32(&raw mut parts_35);
-                    if current_char > *limit as u32 {
-                        next_pc = code_base.offset(*on_greater as isize);
+                    let (limit, on_greater) = argument_tuple.parts_d970f();
+                    if current_char > limit as u32 {
+                        next_pc = code_base.offset(on_greater as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -3001,12 +2786,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_36 = argument_tuple;
-                    let register_index = get_0_u16_i32_u32(&raw mut parts_36);
-                    let comparand = get_1_u16_i32_u32(&raw mut parts_36);
-                    let on_less_than = get_2_u16_i32_u32(&raw mut parts_36);
-                    if *InterpreterRegisters::op_index(registers, *register_index as usize) < *comparand {
-                        next_pc = code_base.offset(*on_less_than as isize);
+                    let (register_index, comparand, on_less_than) = argument_tuple.parts_75745();
+                    if *InterpreterRegisters::op_index(registers, register_index as usize) < comparand {
+                        next_pc = code_base.offset(on_less_than as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -3025,12 +2807,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_37 = argument_tuple;
-                    let register_index = get_0_u16_i32_u32(&raw mut parts_37);
-                    let comparand = get_1_u16_i32_u32(&raw mut parts_37);
-                    let on_greater_or_equal = get_2_u16_i32_u32(&raw mut parts_37);
-                    if *InterpreterRegisters::op_index(registers, *register_index as usize) >= *comparand {
-                        next_pc = code_base.offset(*on_greater_or_equal as isize);
+                    let (register_index, comparand, on_greater_or_equal) = argument_tuple.parts_75745();
+                    if *InterpreterRegisters::op_index(registers, register_index as usize) >= comparand {
+                        next_pc = code_base.offset(on_greater_or_equal as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -3049,11 +2828,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_38 = argument_tuple;
-                    let register_index = get_0_u16_u32(&raw mut parts_38);
-                    let on_eq = get_1_u16_u32(&raw mut parts_38);
-                    if *InterpreterRegisters::op_index(registers, *register_index as usize) == current {
-                        next_pc = code_base.offset(*on_eq as isize);
+                    let (register_index, on_eq) = argument_tuple.parts_d970f();
+                    if *InterpreterRegisters::op_index(registers, register_index as usize) == current {
+                        next_pc = code_base.offset(on_eq as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -3072,13 +2849,10 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_39 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_39);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_39);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
                             || !CompareCharsEqual_u16_u16(
@@ -3087,7 +2861,7 @@ pub unsafe fn RawMatch_u16(
                                 len as usize,
                             )
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -3109,13 +2883,10 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_40 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_40);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_40);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
                             || !CompareCharsEqual_u16_u16(
@@ -3124,7 +2895,7 @@ pub unsafe fn RawMatch_u16(
                                 len as usize,
                             )
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -3146,18 +2917,15 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_41 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_41);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_41);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
                             || !BackRefMatchesNoCase_Vector_const_u16(isolate, from, current, len, subject, true)
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -3179,18 +2947,15 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_42 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_42);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_42);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_add(len) > subject.length()
                             || !BackRefMatchesNoCase_Vector_const_u16(isolate, from, current, len, subject, false)
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -3212,13 +2977,10 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_43 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_43);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_43);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
                             || !BackRefMatchesNoCase_Vector_const_u16(
@@ -3230,7 +2992,7 @@ pub unsafe fn RawMatch_u16(
                                 true,
                             )
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -3252,13 +3014,10 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_44 = argument_tuple;
-                    let start_reg = get_0_u16_u32(&raw mut parts_44);
-                    let on_not_equal = get_1_u16_u32(&raw mut parts_44);
-                    let from = *InterpreterRegisters::op_index(registers, *start_reg as usize);
-                    let len =
-                        (*InterpreterRegisters::op_index(registers, (*start_reg as i32).wrapping_add(1) as usize))
-                            .wrapping_sub(from);
+                    let (start_reg, on_not_equal) = argument_tuple.parts_d970f();
+                    let from = *InterpreterRegisters::op_index(registers, start_reg as usize);
+                    let len = (*InterpreterRegisters::op_index(registers, (start_reg as i32 + 1) as usize))
+                        .wrapping_sub(from);
                     if from >= 0 && len > 0 {
                         if current.wrapping_sub(len) < 0
                             || !BackRefMatchesNoCase_Vector_const_u16(
@@ -3270,7 +3029,7 @@ pub unsafe fn RawMatch_u16(
                                 false,
                             )
                         {
-                            next_pc = code_base.offset(*on_not_equal as isize);
+                            next_pc = code_base.offset(on_not_equal as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
@@ -3292,11 +3051,9 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_45 = argument_tuple;
-                    let cp_offset = get_0_i16_u32(&raw mut parts_45);
-                    let on_at_start = get_1_i16_u32(&raw mut parts_45);
-                    if current.wrapping_add(*cp_offset as i32) == 0 {
-                        next_pc = code_base.offset(*on_at_start as isize);
+                    let (cp_offset, on_at_start) = argument_tuple.parts_59719();
+                    if current.wrapping_add(cp_offset as i32) == 0 {
+                        next_pc = code_base.offset(on_at_start as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -3315,13 +3072,11 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_46 = argument_tuple;
-                    let cp_offset = get_0_i16_u32(&raw mut parts_46);
-                    let on_not_at_start = get_1_i16_u32(&raw mut parts_46);
-                    if current.wrapping_add(*cp_offset as i32) == 0 {
+                    let (cp_offset, on_not_at_start) = argument_tuple.parts_59719();
+                    if current.wrapping_add(cp_offset as i32) == 0 {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     } else {
-                        next_pc = code_base.offset(*on_not_at_start as isize);
+                        next_pc = code_base.offset(on_not_at_start as isize);
                     }
                     pc = next_pc;
                 }
@@ -3335,11 +3090,10 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } },
                     );
-                    let mut parts_47 = argument_tuple;
-                    let by = __Cr_get_T_1102_891b9::<i16>(&raw mut parts_47);
+                    let by = argument_tuple.parts().0;
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
-                    if subject.length().wrapping_sub(current) > *by as i32 {
-                        current = subject.length().wrapping_sub(*by as i32);
+                    if subject.length().wrapping_sub(current) > by as i32 {
+                        current = subject.length().wrapping_sub(by as i32);
                         current_char = *subject.op_index(current.wrapping_sub(1) as usize) as u32;
                     }
                     pc = next_pc;
@@ -3357,12 +3111,10 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_48 = argument_tuple;
-                    let cp_offset = get_0_i16_u32(&raw mut parts_48);
-                    let on_failure = get_1_i16_u32(&raw mut parts_48);
-                    let mut pos = current.wrapping_add(*cp_offset as i32);
+                    let (cp_offset, on_failure) = argument_tuple.parts_59719();
+                    let mut pos = current.wrapping_add(cp_offset as i32);
                     if pos >= subject.length() || pos < 0 {
-                        next_pc = code_base.offset(*on_failure as isize);
+                        next_pc = code_base.offset(on_failure as isize);
                     } else {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     }
@@ -3381,14 +3133,12 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_49 = argument_tuple;
-                    let character_set = get_0_StandardCharacterSet_u32(&raw mut parts_49);
-                    let on_no_match = get_1_StandardCharacterSet_u32(&raw mut parts_49);
-                    let match_ = CheckSpecialClassRanges_u16(current_char, *character_set);
+                    let (character_set, on_no_match) = argument_tuple.parts_b8883();
+                    let match_ = CheckSpecialClassRanges_u16(current_char, character_set);
                     if match_ {
                         next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     } else {
-                        next_pc = code_base.offset(*on_no_match as isize);
+                        next_pc = code_base.offset(on_no_match as isize);
                     }
                     pc = next_pc;
                 }
@@ -3404,23 +3154,18 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_50 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let advance_by = get_1_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let character = get_2_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let bounds_check_offset = get_3_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_match = get_4_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    let on_no_match = get_5_i16_i16_u16_i32_u32_u32(&raw mut parts_50);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if *character as u32 == current_char {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_7b734();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if character as u32 == current_char {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharAnd => {
@@ -3435,24 +3180,18 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_51 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let advance_by = get_1_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let character = get_2_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let mask = get_3_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let bounds_check_offset = get_4_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_match = get_5_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    let on_no_match = get_6_i16_i16_u16_u32_i32_u32_u32(&raw mut parts_51);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if *character as u32 == (current_char & *mask) {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_49ecf();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if character as u32 == (current_char & mask) {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilBitInTable => {
@@ -3467,23 +3206,18 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_52 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_f40b(&raw mut parts_52);
-                    let advance_by = get_1_i16_i16_b1a5(&raw mut parts_52);
-                    let table = get_2_i16_i16_95d0(&raw mut parts_52);
-                    let bounds_check_offset = get_3_i16_i16_8b36(&raw mut parts_52);
-                    let on_match = get_4_i16_i16_27e0(&raw mut parts_52);
-                    let on_no_match = get_5_i16_i16_bbf2(&raw mut parts_52);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if CheckBitInTable(current_char, *table) {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_171d8();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if CheckBitInTable(current_char, table) {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilGtOrNotBitInTable => {
@@ -3498,29 +3232,23 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_53 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_73f0(&raw mut parts_53);
-                    let advance_by = get_1_i16_i16_u16_3fea(&raw mut parts_53);
-                    let character = get_2_i16_i16_u16_044b(&raw mut parts_53);
-                    let table = get_3_i16_i16_u16_0370(&raw mut parts_53);
-                    let bounds_check_offset = get_4_i16_i16_u16_a47b(&raw mut parts_53);
-                    let on_match = get_5_i16_i16_u16_55e0(&raw mut parts_53);
-                    let on_no_match = get_6_i16_i16_u16_e447(&raw mut parts_53);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
-                        if current_char > *character as u32 {
-                            next_pc = code_base.offset(*on_match as isize);
+                    let (cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_52737();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
+                        if current_char > character as u32 {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        if !CheckBitInTable(current_char, *table) {
-                            next_pc = code_base.offset(*on_match as isize);
+                        if !CheckBitInTable(current_char, table) {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilCharOrChar => {
@@ -3535,32 +3263,26 @@ pub unsafe fn RawMatch_u16(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let mut parts_54 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let advance_by = get_1_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char1 = get_2_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let char2 = get_3_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let bounds_check_offset = get_4_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_match = get_5_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    let on_no_match = get_6_i16_i16_u16_u16_i32_u32_u32(&raw mut parts_54);
-                    while IndexIsInBounds(current.wrapping_add(*bounds_check_offset), subject.length()) {
-                        current_char = *subject.op_index(current.wrapping_add(*cp_offset as i32) as usize) as u32;
+                    let (cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match) =
+                        argument_tuple.parts_d6522();
+                    while IndexIsInBounds(current.wrapping_add(bounds_check_offset), subject.length()) {
+                        current_char = *subject.op_index(current.wrapping_add(cp_offset as i32) as usize) as u32;
                         // The two if-statements below are split up intentionally, as combining
                         // them seems to result in register allocation behaving quite
                         // differently and slowing down the resulting code.
-                        if *char1 as u32 == current_char {
-                            next_pc = code_base.offset(*on_match as isize);
+                        if char1 as u32 == current_char {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        if *char2 as u32 == current_char {
-                            next_pc = code_base.offset(*on_match as isize);
+                        if char2 as u32 == current_char {
+                            next_pc = code_base.offset(on_match as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_no_match as isize);
+                    next_pc = code_base.offset(on_no_match as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked => {
@@ -3572,38 +3294,39 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut tuple_a53f { __base_: __tuple_impl_7230 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
-                    let mut parts_55 = argument_tuple;
-                    let cp_offset = get_0_i16_i16_u32_ecb3(&raw mut parts_55);
-                    let advance_by = get_1_i16_i16_u32_cefa(&raw mut parts_55);
-                    let both_chars = get_2_i16_i16_u32_24ae(&raw mut parts_55);
-                    let both_mask = get_3_i16_i16_u32_0fcb(&raw mut parts_55);
-                    let max_offset = get_4_i16_i16_u32_90e8(&raw mut parts_55);
-                    let chars1 = get_5_i16_i16_u32_4b70(&raw mut parts_55);
-                    let mask1 = get_6_i16_i16_u32_f77b(&raw mut parts_55);
-                    let chars2 = get_7_i16_i16_u32_c52c(&raw mut parts_55);
-                    let mask2 = get_8_i16_i16_u32_c161(&raw mut parts_55);
-                    let on_match1 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
-                    let on_match2 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
-                    let on_failure = get_11_i16_i16_u32_444b(&raw mut parts_55);
+                    let (
+                        cp_offset,
+                        advance_by,
+                        both_chars,
+                        both_mask,
+                        max_offset,
+                        chars1,
+                        mask1,
+                        chars2,
+                        mask2,
+                        on_match1,
+                        on_match2,
+                        on_failure,
+                    ) = argument_tuple.parts_e7e5a();
                     // We should only get here in 1-byte mode.
-                    while IndexIsInBounds(current.wrapping_add(*max_offset), subject.length()) {
-                        let mut pos = current.wrapping_add(*cp_offset as i32);
+                    while IndexIsInBounds(current.wrapping_add(max_offset), subject.length()) {
+                        let mut pos = current.wrapping_add(cp_offset as i32);
                         current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
-                        if *both_chars == (current_char & *both_mask) {
-                            if *chars1 == (current_char & *mask1) {
-                                next_pc = code_base.offset(*on_match1 as isize);
+                        if both_chars == (current_char & both_mask) {
+                            if chars1 == (current_char & mask1) {
+                                next_pc = code_base.offset(on_match1 as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
-                            if *chars2 == (current_char & *mask2) {
-                                next_pc = code_base.offset(*on_match2 as isize);
+                            if chars2 == (current_char & mask2) {
+                                next_pc = code_base.offset(on_match2 as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                         }
-                        current = current.wrapping_add(*advance_by as i32);
+                        current = current.wrapping_add(advance_by as i32);
                     }
-                    next_pc = code_base.offset(*on_failure as isize);
+                    next_pc = code_base.offset(on_failure as isize);
                     pc = next_pc;
                 }
                 bytecode::kSkipUntilOneOfMasked3 => {
@@ -3615,85 +3338,86 @@ pub unsafe fn RawMatch_u16(
                         },
                         &mut tuple_8601 { __base_: __tuple_impl_1cb3 { _empty: 0 }, _of: std::marker::PhantomData },
                     );
-                    let mut parts_56 = argument_tuple;
-                    let bc0_cp_offset = get_0_i16_i16_8377(&raw mut parts_56);
-                    let bc0_advance_by = get_1_i16_i16_9658(&raw mut parts_56);
-                    let bc0_table = get_2_i16_i16_69b3(&raw mut parts_56);
-                    let bc1_bounds_check_offset = get_3_i16_i16_ee6d(&raw mut parts_56);
-                    let bc1_on_failure = get_4_i16_i16_48e5(&raw mut parts_56);
-                    let bc1_cp_offset = get_5_i16_i16_1dc3(&raw mut parts_56);
-                    let bc2_characters = get_6_i16_i16_657a(&raw mut parts_56);
-                    let bc2_mask = get_7_i16_i16_0e5b(&raw mut parts_56);
-                    let bc3_by = get_8_i16_i16_fc34(&raw mut parts_56);
-                    let bc4_bounds_check_offset = get_9_i16_i16_3479(&raw mut parts_56);
-                    let bc4_cp_offset = get_10_i16_i16_f85f(&raw mut parts_56);
-                    let bc5_characters = get_11_i16_i16_7ab4(&raw mut parts_56);
-                    let bc5_mask = get_12_i16_i16_2ddb(&raw mut parts_56);
-                    let bc5_on_equal = get_13_i16_i16_d389(&raw mut parts_56);
-                    let bc6_characters = get_14_i16_i16_4040(&raw mut parts_56);
-                    let bc6_mask = get_15_i16_i16_0c57(&raw mut parts_56);
-                    let bc6_on_equal = get_16_i16_i16_ae8f(&raw mut parts_56);
-                    let bc7_characters = get_17_i16_i16_476f(&raw mut parts_56);
-                    let bc7_mask = get_18_i16_i16_df20(&raw mut parts_56);
-                    let fallthrough_jump_target = get_19_i16_i16_a535(&raw mut parts_56);
+                    let (
+                        bc0_cp_offset,
+                        bc0_advance_by,
+                        bc0_table,
+                        bc1_bounds_check_offset,
+                        bc1_on_failure,
+                        bc1_cp_offset,
+                        bc2_characters,
+                        bc2_mask,
+                        bc3_by,
+                        bc4_bounds_check_offset,
+                        bc4_cp_offset,
+                        bc5_characters,
+                        bc5_mask,
+                        bc5_on_equal,
+                        bc6_characters,
+                        bc6_mask,
+                        bc6_on_equal,
+                        bc7_characters,
+                        bc7_mask,
+                        fallthrough_jump_target,
+                    ) = argument_tuple.parts();
                     // We should only get here in 1-byte mode.
                     loop {
                         // bc0: kSkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
-                        while IndexIsInBounds(current.wrapping_add(*bc0_cp_offset as i32), subject.length()) {
+                        while IndexIsInBounds(current.wrapping_add(bc0_cp_offset as i32), subject.length()) {
                             current_char =
-                                *subject.op_index(current.wrapping_add(*bc0_cp_offset as i32) as usize) as u32;
-                            if CheckBitInTable(current_char, *bc0_table) {
+                                *subject.op_index(current.wrapping_add(bc0_cp_offset as i32) as usize) as u32;
+                            if CheckBitInTable(current_char, bc0_table) {
                                 break;
                             }
-                            current = current.wrapping_add(*bc0_advance_by as i32);
+                            current = current.wrapping_add(bc0_advance_by as i32);
                         }
                         // bc1: kLoad4CurrentChars
-                        if !IndexIsInBounds(current.wrapping_add(*bc1_bounds_check_offset), subject.length()) {
-                            next_pc = code_base.offset(*bc1_on_failure as isize);
+                        if !IndexIsInBounds(current.wrapping_add(bc1_bounds_check_offset), subject.length()) {
+                            next_pc = code_base.offset(bc1_on_failure as isize);
                             pc = next_pc;
                             break 'switch_dispatch_continuation;
                         }
                         // Load 4 characters
-                        let mut pos = current.wrapping_add(*bc1_cp_offset as i32);
+                        let mut pos = current.wrapping_add(bc1_cp_offset as i32);
                         current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
                         // bc2: AndCheck4Chars
                         // on_equal is constrained to jump to bc4.
-                        if *bc2_characters == (current_char & *bc2_mask) {
+                        if bc2_characters == (current_char & bc2_mask) {
                             // bc4: Load4CurrentChars
                             // on_failure is constrained to jump to bc3 (AdvanceCpAndGoto).
-                            if !IndexIsInBounds(current.wrapping_add(*bc4_bounds_check_offset), subject.length()) {
+                            if !IndexIsInBounds(current.wrapping_add(bc4_bounds_check_offset), subject.length()) {
                                 // bc3: AdvanceCpAndGoto
                                 // on_goto is constrained to jump back to bc0.
-                                current = current.wrapping_add(*bc3_by as i32);
+                                current = current.wrapping_add(bc3_by as i32);
                                 continue;
                             }
                             // TODO(jgruber): Usually we can reuse some of the bytes loaded above.
-                            pos = current.wrapping_add(*bc4_cp_offset as i32);
+                            pos = current.wrapping_add(bc4_cp_offset as i32);
                             current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
                             // bc5: AndCheck4Chars
-                            if *bc5_characters == (current_char & *bc5_mask) {
-                                next_pc = code_base.offset(*bc5_on_equal as isize);
+                            if bc5_characters == (current_char & bc5_mask) {
+                                next_pc = code_base.offset(bc5_on_equal as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                             // bc6: AndCheck4Chars
-                            if *bc6_characters == (current_char & *bc6_mask) {
-                                next_pc = code_base.offset(*bc6_on_equal as isize);
+                            if bc6_characters == (current_char & bc6_mask) {
+                                next_pc = code_base.offset(bc6_on_equal as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                             // bc7: AndCheckNot4Chars
                             // on_not_equal is constrained to jump to bc3.
-                            if *bc7_characters == (current_char & *bc7_mask) {
-                                next_pc = code_base.offset(*fallthrough_jump_target as isize);
+                            if bc7_characters == (current_char & bc7_mask) {
+                                next_pc = code_base.offset(fallthrough_jump_target as isize);
                                 pc = next_pc;
                                 break 'switch_dispatch_continuation;
                             }
                         }
                         // bc3: AdvanceCpAndGoto
                         // on_goto is constrained to jump back to bc0.
-                        current = current.wrapping_add(*bc3_by as i32);
+                        current = current.wrapping_add(bc3_by as i32);
                     }
                 }
                 // Lint gets confused a lot if we just use !V8_USE_COMPUTED_GOTO or ifndef

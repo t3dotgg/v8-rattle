@@ -40,9 +40,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_V8StackTrace, unique_ptr_V8StackTraceImpl,
 };
 use crate::lib::__tree::{__tree_iterator_be99, __tree_node_84b9};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_make_pair_T_T_525_01d95, __Cr_make_pair_T_T_525_9be21, pair,
-};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_01d95, __Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::__vector::vector::{
     vector_Global_Object, vector_Global_Script, vector_V8StackTraceId, vector_i32, vector_shared_ptr_AsyncStackTrace,
     vector_unique_ptr_V8DebuggerScript, vector_void_ptr,
@@ -94,6 +92,7 @@ use crate::src::inspector::v8_runtime_agent_impl::V8RuntimeAgentImpl;
 use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame, V8StackTraceImpl};
 use crate::src::inspector::v8_value_utils::{createDataProperty, createDataProperty_Local_Object};
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
+use rt::offset_of;
 
 pub const kMaxAsyncTaskStacks: usize = 8 * 1024;
 
@@ -416,8 +415,8 @@ impl V8Debugger {
                             let parts =
                                 __map_iterator::<__tree_iterator_be99>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
                                     as *const pair<i32, unordered_set_i32>;
-                            let candidateContextId = __Cr_get_T_604_b0417::<i32, unordered_set_i32>(parts);
-                            let scriptIds = __Cr_get_T_604_94f2d::<i32, unordered_set_i32>(parts);
+                            let candidateContextId = &raw const (*parts).first;
+                            let scriptIds = &raw const (*parts).second;
                             if V8InspectorImpl::contextGroupId((*this).m_inspector, *candidateContextId)
                                 != contextGroupId
                             {
@@ -457,7 +456,7 @@ impl V8Debugger {
                     .0,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_result);
     }
@@ -1917,11 +1916,7 @@ impl V8Debugger {
                 let mut value = Local::<Value>::new();
                 if isKeyValue
                     && !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                        &Object::Get(
-                            Local::<Array>::op_arrow(&raw const entries) as *mut Object,
-                            context,
-                            i.wrapping_add(1),
-                        ),
+                        &Object::Get(Local::<Array>::op_arrow(&raw const entries) as *mut Object, context, i + 1),
                         &raw mut value,
                     )
                 {
@@ -2186,7 +2181,7 @@ impl V8Debugger {
                     isolate,
                 )),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         resultArray
     }
@@ -2735,7 +2730,7 @@ impl V8Debugger {
         if list_shared_ptr_AsyncStackTrace::size(&raw const (*this).m_allAsyncStacks) <= (*this).m_maxAsyncCallStacks {
             return;
         }
-        let halfOfLimitRoundedUp = ((*this).m_maxAsyncCallStacks / 2).wrapping_add((*this).m_maxAsyncCallStacks % 2);
+        let halfOfLimitRoundedUp = (*this).m_maxAsyncCallStacks / 2 + (*this).m_maxAsyncCallStacks % 2;
         while list_shared_ptr_AsyncStackTrace::size(&raw const (*this).m_allAsyncStacks) > halfOfLimitRoundedUp {
             list_shared_ptr_AsyncStackTrace::__Cr_pop_front_6967a(&raw mut (*this).m_allAsyncStacks);
         }
@@ -3098,16 +3093,30 @@ pub static V8Debugger_VTABLE: rt::Const<(rt::VTable<V8Debugger_vtable>, rt::VTab
             },
         },
         rt::VTable {
-            offset_to_top: -8,
+            offset_to_top: -(offset_of!(V8Debugger, base_AsyncEventDelegate) as isize),
             type_info: std::ptr::null(),
             slots: AsyncEventDelegate_vtable {
-                destroy: |p0| unsafe { V8Debugger::dtor((p0 as *mut u8).sub(8) as *mut V8Debugger) },
+                destroy: |p0| unsafe {
+                    V8Debugger::dtor(
+                        (p0 as *mut u8).sub(offset_of!(V8Debugger, base_AsyncEventDelegate)) as *mut V8Debugger
+                    )
+                },
                 delete: |p0| unsafe {
-                    V8Debugger::dtor((p0 as *mut u8).sub(8) as *mut V8Debugger);
-                    rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                    V8Debugger::dtor(
+                        (p0 as *mut u8).sub(offset_of!(V8Debugger, base_AsyncEventDelegate)) as *mut V8Debugger
+                    );
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(V8Debugger, base_AsyncEventDelegate)) as *mut rt::c_void
+                    );
                 },
                 AsyncEventOccurred: |p0, p1, p2, p3, p4| unsafe {
-                    V8Debugger::AsyncEventOccurred((p0 as *mut u8).sub(8) as *mut V8Debugger, p1, p2, p3, p4)
+                    V8Debugger::AsyncEventOccurred(
+                        (p0 as *mut u8).sub(offset_of!(V8Debugger, base_AsyncEventDelegate)) as *mut V8Debugger,
+                        p1,
+                        p2,
+                        p3,
+                        p4,
+                    )
                 },
             },
         },

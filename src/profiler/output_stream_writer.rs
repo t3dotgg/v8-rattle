@@ -60,7 +60,7 @@ impl OutputStreamWriter {
                         let mut length: usize = 1;
                         let mut cursor: usize = 0;
                         while length <= 4 && *s.add(length) != 0 {
-                            length = length.wrapping_add(1);
+                            length += 1;
                         }
                         let c = Utf8::CalculateValue(s, length, &raw mut cursor);
                         if c != Utf8::kBadChar {

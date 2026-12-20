@@ -344,7 +344,11 @@ impl basic_string<i8> {
                 ptr,
                 size.wrapping_add(1),
             );
-            allocator_traits::<allocator<i8>>::__Cr_deallocate_T_T_usize_3a201(this as *mut allocator<i8>, ptr, cap);
+            allocator_traits::<allocator<i8>>::__Cr_deallocate_T_T_usize_3a201(
+                &raw mut (*this).__rep_ as *mut allocator<i8>,
+                ptr,
+                cap,
+            );
             return;
         }
         if Self::__Cr___align_allocation_size_usize_64001::<16, { Self::string_Enum___min_cap }>(size) == cap {
@@ -353,13 +357,13 @@ impl basic_string<i8> {
         rt::local!(g_2, basic_string___annotation_guard<i8>);
         <basic_string___annotation_guard<i8>>::ctor(g_2, this);
         let _g_2 = rt::guard(g_2);
-        let buffer = Self::__allocate_long_buffer(this as *mut allocator<i8>, size);
+        let buffer = Self::__allocate_long_buffer(&raw mut (*this).__rep_ as *mut allocator<i8>, size);
         // The Standard mandates shrink_to_fit() does not increase the capacity.
         // With equal capacity keep the existing buffer. This avoids extra work
         // due to swapping the elements.
         if buffer.__cap_().wrapping_sub(1) >= Self::__Cr_capacity_const_ace72(this) {
             allocator_traits::<allocator<i8>>::__Cr_deallocate_T_T_usize_3a201(
-                this as *mut allocator<i8>,
+                &raw mut (*this).__rep_ as *mut allocator<i8>,
                 buffer.__data_,
                 buffer.__cap_(),
             );

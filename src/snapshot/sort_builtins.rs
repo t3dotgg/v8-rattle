@@ -112,9 +112,7 @@ impl Cluster {
         vector_i32::__Cr_clear_b473f(&raw mut (*other).targets_);
     }
 
-    pub unsafe fn time_approximation(this: *mut Self) -> usize {
-        ((*this).size_ as usize).wrapping_mul((*this).density_ as usize)
-    }
+    pub unsafe fn time_approximation(this: *mut Self) -> usize { (*this).size_ as usize * (*this).density_ as usize }
 }
 
 impl BuiltinsSorter {
@@ -160,7 +158,7 @@ impl BuiltinsSorter {
                     ),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         sort_e1ea(
             vector_BuiltinDensitySlot::begin(&raw mut (*this).builtin_density_order_),
@@ -268,7 +266,7 @@ impl BuiltinsSorter {
                 );
                 Cluster::Merge(pred_cluster, succ_cluster);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -614,9 +612,9 @@ impl BuiltinsSorter {
                     V8_Fatal,
                     c"AddBuiltinIfNotProcessed(builtin, builtin_order, processed_builtins)"
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For the remaining builtins.
         let mut i = Builtins::kFirst;

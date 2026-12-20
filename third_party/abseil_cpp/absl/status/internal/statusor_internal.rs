@@ -53,9 +53,7 @@ impl<T: Copy> internal_statusor_StatusOrData_c3f43<T> {
     /// When T is const, we need some non-const object we can cast to void* for
     /// the placement new. dummy_ is that object.
     #[inline(always)]
-    pub unsafe fn dummy_(&self) -> *mut StatusOrData_Dummy<T> {
-        (&raw const *self as *mut u8).add(8) as *mut StatusOrData_Dummy<T>
-    }
+    pub unsafe fn dummy_(&self) -> *mut StatusOrData_Dummy<T> { &raw const self.data_ as *mut StatusOrData_Dummy<T> }
 }
 
 #[repr(C)]
@@ -70,7 +68,7 @@ pub struct internal_statusor_StatusOrData_af54d<T> {
 
 impl<T: Copy> internal_statusor_StatusOrData_af54d<T> {
     #[inline(always)]
-    pub unsafe fn data_(&self) -> *mut T { (&raw const *self as *mut u8).add(8) as *mut T }
+    pub unsafe fn data_(&self) -> *mut T { &raw const self.dummy_ as *mut T }
 }
 
 pub type StatusOrData_array_i32_4 = internal_statusor_StatusOrData_c3f43<__Cr_array_b7f31<i32, 4>>;

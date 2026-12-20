@@ -84,7 +84,7 @@ impl StructTypeBase {
             }
             return if Self::is_descriptor(this) { kTaggedSize } else { 0i32 } as u32;
         }
-        *(*this).field_offsets_.offset(index.wrapping_sub(1) as isize)
+        *(*this).field_offsets_.offset((index - 1) as isize)
     }
 
     #[inline]
@@ -170,7 +170,7 @@ impl StructTypeBase {
                 *(*this).field_offsets_.offset(i.wrapping_sub(1) as isize) = offset;
                 offset = offset.wrapping_add(field_size);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         offset = RoundUp_u32(offset, kTaggedSize as isize);
         *(*this).field_offsets_.offset(Self::field_count(this).wrapping_sub(1) as isize) = offset;
@@ -232,9 +232,10 @@ impl<Subclass: Copy, ValueTypeSubclass: Copy> StructTypeBase_BuilderImpl<Subclas
             mutabilities_: std::ptr::null_mut::<bool>(),
             _of: std::marker::PhantomData,
         };
-        this.field_offsets_ = Zone::AllocateArray::<u32>(storage, this.field_count_ as usize);
-        this.buffer_ = Zone::AllocateArray::<ValueTypeSubclass>(storage, field_count as i32 as usize);
-        this.mutabilities_ = Zone::AllocateArray::<bool>(storage, field_count as i32 as usize);
+        this.field_offsets_ = Zone::internal_AllocateArray_usize_115_76b27::<u32>(storage, this.field_count_ as usize);
+        this.buffer_ =
+            Zone::internal_AllocateArray_usize_115_76b27::<ValueTypeSubclass>(storage, field_count as i32 as usize);
+        this.mutabilities_ = Zone::internal_AllocateArray_usize_115_61ec7::<bool>(storage, field_count as i32 as usize);
         this
     }
 

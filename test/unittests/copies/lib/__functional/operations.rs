@@ -16,6 +16,7 @@ use crate::lib::__functional::operations::{
     greater, plus,
 };
 use crate::lib::__utility::pair::{__Cr_op_eq_T_T_441_cbc8b, pair};
+use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::{FastTypeIdType, op_eq};
 use crate::src::codegen::external_reference::ExternalReference;
@@ -29,7 +30,9 @@ use crate::src::wasm::value_type::CanonicalTypeIndex;
 use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterState_Key;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotScopeId;
 use crate::test_::unittests::wasm::run_wasm_simd_unittest::ShuffleKey;
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{DictionaryEntry, op_eq_string};
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
+    DictionaryEntry, op_eq_string, op_eq_vector_u8,
+};
 
 impl plus<f64> {
     #[inline]
@@ -91,6 +94,17 @@ impl equal_to_DictionaryEntry_string {
         __y: *const DictionaryEntry<basic_string<i8>>,
     ) -> bool {
         op_eq_string(__x, __y)
+    }
+}
+
+impl __Cr_equal_to_7c429<DictionaryEntry<vector_JsType>> {
+    #[inline]
+    pub unsafe fn call_DictionaryEntry_vector_u8_ref(
+        self,
+        __x: *const DictionaryEntry<vector_JsType>,
+        __y: *const DictionaryEntry<vector_JsType>,
+    ) -> bool {
+        op_eq_vector_u8(__x, __y)
     }
 }
 

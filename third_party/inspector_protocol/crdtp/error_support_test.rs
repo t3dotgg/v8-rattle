@@ -245,7 +245,7 @@ impl ErrorSupportTest_Nesting_Test {
                 &raw mut gtest_ar,
                 c"\"foo.42.bar: something wrong; foo.bang: one last error\"".as_ptr(),
                 c"out".as_ptr(),
-                c"foo.42.bar: something wrong; foo.bang: one last error".as_ptr() as *const [i8; 54],
+                rt::literal(b"foo.42.bar: something wrong; foo.bang: one last error\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);

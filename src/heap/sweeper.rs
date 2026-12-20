@@ -21,7 +21,7 @@ use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_RwxMemoryWriteScope_0,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::{pair, pair_36a5};
 use crate::lib::__vector::vector::{
     __Cr_vector_NormalPage_ptr_f8e8a, __Cr_vector_a38e9, vector_ConcurrentMajorSweeper, vector_ConcurrentMinorSweeper,
     vector_MutablePage_ptr,
@@ -87,7 +87,10 @@ use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer};
 use crate::src::objects::map::{Map, object_fields};
 use crate::src::objects::objects::Object;
 use crate::src::objects::objects_body_descriptors::EphemeronHashTable_BodyDescriptor;
-use crate::src::objects::slots::{ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c};
+use crate::src::objects::slots::{
+    ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4,
+    TrustedPointerSlot, internal_kSlotDataSize_4d82c,
+};
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorWithCageBases};
@@ -308,9 +311,9 @@ impl Sweeper_MajorSweeperJob {
             if is_main_thread { thread_kind::kMain } else { thread_kind::kBackground },
         ));
         for i in 0..Self::kNumberOfMajorSweepingSpaces {
-            let space_id = (FIRST_SWEEPABLE_SPACE as i32 + 1)
-                .wrapping_add(offset.wrapping_add(i) % Self::kNumberOfMajorSweepingSpaces)
-                as AllocationSpace;
+            let space_id = FIRST_SWEEPABLE_SPACE
+                .wrapping_add(1)
+                .wrapping_add(((offset + i) % Self::kNumberOfMajorSweepingSpaces) as AllocationSpace);
             if !Sweeper_ConcurrentMajorSweeper::ConcurrentSweepSpace(
                 concurrent_sweeper,
                 space_id,
@@ -1189,7 +1192,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
                 Self::VisitPointer(this, table.base, value_slot);
                 let key_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
+                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                         { kEntrySize },
                         { kElementsStartIndex },
                     >(i) as u32,
@@ -1356,8 +1359,8 @@ impl PromotedPageRecordMigratedSlotVisitor {
             let target =
                 slot.Relaxed_Load(ObjectVisitorWithCageBases::cage_base(&raw const (*this).base.base.base.base));
             Self::VisitObjectImpl_Tagged_MaybeObject(this, host, target, slot.base.address());
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -1375,8 +1378,8 @@ impl PromotedPageRecordMigratedSlotVisitor {
                 &raw const (*this).base.base.base.base,
             ));
             Self::VisitObjectImpl_Tagged_Object(this, host, target, slot.base.address());
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }
@@ -1440,17 +1443,15 @@ impl Sweeper_LocalSweeper {
                 let mut begin_1 = LiveObjectRange::<1>::internal_begin_9a9d4(&raw mut range_1);
                 let end_1 = LiveObjectRange::<1>::end(&raw mut range_1);
                 while LiveObjectRange_iterator::<1>::op_ne(&raw const begin_1, end_1) {
-                    let mut parts = LiveObjectRange_iterator::<1>::op_deref(&raw mut begin_1);
-                    let object =
-                        __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-                    let size =
-                        __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-                    PromotedPageRecordMigratedSlotVisitor::Process(&raw mut record_visitor, *object);
+                    let pair_36a5 { first: object, second: mut size } =
+                        LiveObjectRange_iterator::<1>::op_deref(&raw mut begin_1);
+                    PromotedPageRecordMigratedSlotVisitor::Process(&raw mut record_visitor, object);
                     if zapping_mode != zapping_mode::kNone {
-                        let dead_end = (*object).address();
+                        let dead_end = object.address();
                         ZapDeadObjectsInRange((*(*this).sweeper_).heap_, dead_start, dead_end, zapping_mode);
-                        dead_start = dead_end
-                            .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
+                        dead_start = dead_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(
+                            &raw mut size,
+                        ) as usize);
                     }
                     LiveObjectRange_iterator::<1>::internal_op_inc_ea138(&raw mut begin_1);
                 }
@@ -1662,12 +1663,11 @@ pub unsafe fn ZapDeadObjectsOnPage(heap: *mut Heap, p: *mut NormalPage) {
     let mut begin_1 = LiveObjectRange::<0>::internal_begin_129a0(&raw mut range_1);
     let end_1 = LiveObjectRange::<0>::end(&raw mut range_1);
     while LiveObjectRange_iterator::<0>::op_ne(&raw const begin_1, end_1) {
-        let mut parts = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
-        let object = __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-        let size = __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-        let dead_end = (*object).address();
+        let pair_36a5 { first: object, second: mut size } = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
+        let dead_end = object.address();
         ZapDeadObjectsInRange(heap, dead_start, dead_end, zapping_mode);
-        dead_start = dead_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
+        dead_start =
+            dead_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
         LiveObjectRange_iterator::<0>::internal_op_inc_a3102(&raw mut begin_1);
     }
     ZapDeadObjectsInRange(heap, dead_start, BasePage::area_end(p as *const BasePage), zapping_mode);
@@ -2005,7 +2005,7 @@ impl Sweeper {
             __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::__Cr_new_5e35f();
         let _scope = rt::guard(&raw mut scope);
         if BasePage::is_executable(page as *const BasePage) {
-            __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::emplace_i8_array_ref::<27>(&raw mut scope, c"For zeroing unused memory.".as_ptr() as *const [i8; 27]);
+            __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::emplace_i8_array_ref::<27>(&raw mut scope, rt::literal(b"For zeroing unused memory.\0"));
         }
         let discard_area = Self::ComputeDiscardMemoryArea(unused_start, unused_end);
         let kDiscardEmptyPages = true;
@@ -2251,9 +2251,8 @@ impl Sweeper_RawSweep_Lambda {
         let mut begin_1 = LiveObjectRange::<1>::internal_begin_9a9d4(&raw mut live_objects);
         let end_1 = LiveObjectRange::<1>::end(&raw mut live_objects);
         while LiveObjectRange_iterator::<1>::op_ne(&raw const begin_1, end_1) {
-            let mut parts = LiveObjectRange_iterator::<1>::op_deref(&raw mut begin_1);
-            let object = __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            let size = __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
+            let pair_36a5 { first: object, second: mut size } =
+                LiveObjectRange_iterator::<1>::op_deref(&raw mut begin_1);
             SynchronizationPointSupport::BlockIfRequested(
                 SynchronizationPointSupport::Get(),
                 if *(*this).is_main_thread {
@@ -2270,7 +2269,7 @@ impl Sweeper_RawSweep_Lambda {
                     }
                 },
             );
-            let free_end = (*object).address();
+            let free_end = object.address();
             if free_end != *(*this).free_start {
                 Sweeper::FreeAndProcessFreedMemory(
                     (*this).this_,
@@ -2292,9 +2291,9 @@ impl Sweeper_RawSweep_Lambda {
                 );
             }
             *(*this).live_bytes = (*(*this).live_bytes)
-                .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
+                .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
             *(*this).free_start =
-                free_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
+                free_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
             if (*(*this).active_system_pages_after_sweeping).__Cr_to_bool_const_b2e93() {
                 let chunk = BasePage::Chunk(*(*this).p as *mut BasePage);
                 ActiveSystemPages::Add(
@@ -2315,9 +2314,8 @@ impl Sweeper_RawSweep_Lambda {
         let mut begin_1 = LiveObjectRange::<0>::internal_begin_129a0(&raw mut live_objects);
         let end_1 = LiveObjectRange::<0>::end(&raw mut live_objects);
         while LiveObjectRange_iterator::<0>::op_ne(&raw const begin_1, end_1) {
-            let mut parts = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
-            let object = __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            let size = __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
+            let pair_36a5 { first: object, second: mut size } =
+                LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
             SynchronizationPointSupport::BlockIfRequested(
                 SynchronizationPointSupport::Get(),
                 if *(*this).is_main_thread {
@@ -2334,7 +2332,7 @@ impl Sweeper_RawSweep_Lambda {
                     }
                 },
             );
-            let free_end = (*object).address();
+            let free_end = object.address();
             if free_end != *(*this).free_start {
                 Sweeper::FreeAndProcessFreedMemory(
                     (*this).this_,
@@ -2356,9 +2354,9 @@ impl Sweeper_RawSweep_Lambda {
                 );
             }
             *(*this).live_bytes = (*(*this).live_bytes)
-                .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
+                .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
             *(*this).free_start =
-                free_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
+                free_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
             if (*(*this).active_system_pages_after_sweeping).__Cr_to_bool_const_b2e93() {
                 let chunk = BasePage::Chunk(*(*this).p as *mut BasePage);
                 ActiveSystemPages::Add(

@@ -83,10 +83,7 @@ impl FastCApiObject {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        Isolate::ThrowError_i8_array_ref::<29, 29>(
-            isolate,
-            c"Exception from fast callback".as_ptr() as *const [i8; 29],
-        );
+        Isolate::ThrowError_i8_array_ref::<29, 29>(isolate, rt::literal(b"Exception from fast callback\0"));
         0
     }
 
@@ -104,7 +101,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -113,7 +110,7 @@ impl FastCApiObject {
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Exception from slow callback".as_ptr() as *const [i8; 29],
+            rt::literal(b"Exception from slow callback\0"),
         );
     }
 
@@ -130,7 +127,7 @@ impl FastCApiObject {
         if !Value::IsUint8Array(Local::<Object>::op_arrow(&raw const out) as *const Value) {
             Isolate::ThrowError_i8_array_ref::<66, 66>(
                 (*options).isolate,
-                c"Invalid parameter, the second parameter has to be a a Uint8Array.".as_ptr() as *const [i8; 66],
+                rt::literal(b"Invalid parameter, the second parameter has to be a a Uint8Array.\0"),
             );
             return;
         }
@@ -140,7 +137,7 @@ impl FastCApiObject {
         {
             Isolate::ThrowError_i8_array_ref::<51, 51>(
                 (*options).isolate,
-                c"Invalid parameter, destination array is too small.".as_ptr() as *const [i8; 51],
+                rt::literal(b"Invalid parameter, destination array is too small.\0"),
             );
             return;
         }
@@ -170,7 +167,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -193,7 +190,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -257,7 +254,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -373,7 +370,7 @@ impl FastCApiObject {
         if length > 1024 {
             Isolate::ThrowError_i8_array_ref::<53, 53>(
                 isolate,
-                c"Invalid length of array, must be between 0 and 1024.".as_ptr() as *const [i8; 53],
+                rt::literal(b"Invalid length of array, must be between 0 and 1024.\0"),
             );
             return sum;
         }
@@ -400,7 +397,7 @@ impl FastCApiObject {
             } else {
                 Isolate::ThrowError_i8_array_ref::<35, 35>(
                     isolate,
-                    c"unexpected element type in JSArray".as_ptr() as *const [i8; 35],
+                    rt::literal(b"unexpected element type in JSArray\0"),
                 );
                 return sum;
             }
@@ -426,7 +423,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -435,7 +432,7 @@ impl FastCApiObject {
         if !Value::IsArray(Local::<Object>::op_arrow(&raw const seq_arg) as *const Value) {
             Isolate::ThrowError_i8_array_ref::<50, 50>(
                 (*options).isolate,
-                c"This method expects an array as a first argument.".as_ptr() as *const [i8; 50],
+                rt::literal(b"This method expects an array as a first argument.\0"),
             );
             return 0.0;
         }
@@ -444,7 +441,7 @@ impl FastCApiObject {
         if length > 1024 {
             Isolate::ThrowError_i8_array_ref::<53, 53>(
                 (*options).isolate,
-                c"Invalid length of array, must be between 0 and 1024.".as_ptr() as *const [i8; 53],
+                rt::literal(b"Invalid length of array, must be between 0 and 1024.\0"),
             );
             return 0.0;
         }
@@ -477,7 +474,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -486,7 +483,7 @@ impl FastCApiObject {
             (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
             Isolate::ThrowError_i8_array_ref::<42, 42>(
                 isolate,
-                c"This method expects at least 1 arguments.".as_ptr() as *const [i8; 42],
+                rt::literal(b"This method expects at least 1 arguments.\0"),
             );
             return;
         }
@@ -528,7 +525,7 @@ impl FastCApiObject {
         {
             Isolate::ThrowError_i8_array_ref::<50, 50>(
                 isolate,
-                c"This method expects an array as a first argument.".as_ptr() as *const [i8; 50],
+                rt::literal(b"This method expects an array as a first argument.\0"),
             );
             return;
         }
@@ -557,7 +554,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -566,7 +563,7 @@ impl FastCApiObject {
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
             Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
-                c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
+                rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
@@ -601,7 +598,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -610,7 +607,7 @@ impl FastCApiObject {
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
             Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
-                c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
+                rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
@@ -645,7 +642,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -654,7 +651,7 @@ impl FastCApiObject {
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
             Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
-                c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
+                rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
@@ -689,7 +686,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -698,7 +695,7 @@ impl FastCApiObject {
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
             Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
-                c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
+                rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
@@ -737,7 +734,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -746,7 +743,7 @@ impl FastCApiObject {
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
             Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
-                c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
+                rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
@@ -780,7 +777,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -789,7 +786,7 @@ impl FastCApiObject {
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
             Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
-                c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
+                rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
@@ -824,7 +821,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0.0;
         }
@@ -833,7 +830,7 @@ impl FastCApiObject {
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
             Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
-                c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
+                rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
@@ -874,7 +871,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -883,7 +880,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::Length(info) < 1 {
             Isolate::ThrowError_i8_array_ref::<42, 42>(
                 isolate,
-                c"This method expects at least 1 arguments.".as_ptr() as *const [i8; 42],
+                rt::literal(b"This method expects at least 1 arguments.\0"),
             );
             return;
         }
@@ -894,7 +891,7 @@ impl FastCApiObject {
         {
             Isolate::ThrowError_i8_array_ref::<55, 55>(
                 isolate,
-                c"This method expects a TypedArray as a second argument.".as_ptr() as *const [i8; 55],
+                rt::literal(b"This method expects a TypedArray as a second argument.\0"),
             );
             return;
         }
@@ -969,10 +966,7 @@ impl FastCApiObject {
                 Number::New(isolate, sum),
             );
         } else {
-            Isolate::ThrowError_i8_array_ref::<34, 34>(
-                isolate,
-                c"TypedArray type is not supported.".as_ptr() as *const [i8; 34],
-            );
+            Isolate::ThrowError_i8_array_ref::<34, 34>(isolate, rt::literal(b"TypedArray type is not supported.\0"));
             return;
         }
     }
@@ -989,7 +983,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0;
         }
@@ -1014,7 +1008,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -1075,24 +1069,24 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0;
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
-        let result = (arg1_i32 as isize)
-            .wrapping_add(arg2_i32 as isize)
-            .wrapping_add(arg3_i32 as isize)
-            .wrapping_add(arg4_u32 as isize)
-            .wrapping_add(arg5_u32 as isize)
-            .wrapping_add(arg6_u32 as isize)
-            .wrapping_add(arg7_u32 as isize)
-            .wrapping_add(arg8_u32 as isize);
+        let result = arg1_i32 as isize
+            + arg2_i32 as isize
+            + arg3_i32 as isize
+            + arg4_u32 as isize
+            + arg5_u32 as isize
+            + arg6_u32 as isize
+            + arg7_u32 as isize
+            + arg8_u32 as isize;
         if result > 2147483647 {
             return i32::MAX;
         }
-        if result < (-2147483647i32).wrapping_sub(1) as isize {
-            return (-2147483647i32).wrapping_sub(1);
+        if result < (-2147483647i32 - 1) as isize {
+            return -2147483647 - 1;
         }
         result as i32
     }
@@ -1128,22 +1122,22 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0;
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
-        let result = (arg1_i32 as isize)
-            .wrapping_add(arg2_i32 as isize)
-            .wrapping_add(arg3_i32 as isize)
-            .wrapping_add(arg4_u32 as isize)
-            .wrapping_add(arg5_u32 as isize)
-            .wrapping_add(arg6_u32 as isize);
+        let result = arg1_i32 as isize
+            + arg2_i32 as isize
+            + arg3_i32 as isize
+            + arg4_u32 as isize
+            + arg5_u32 as isize
+            + arg6_u32 as isize;
         if result > 2147483647 {
             return i32::MAX;
         }
-        if result < (-2147483647i32).wrapping_sub(1) as isize {
-            return (-2147483647i32).wrapping_sub(1);
+        if result < (-2147483647i32 - 1) as isize {
+            return -2147483647 - 1;
         }
         result as i32
     }
@@ -1199,7 +1193,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -1366,7 +1360,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -1540,7 +1534,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -1595,7 +1589,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Argument out of range.".as_ptr() as *const [i8; 23],
+                rt::literal(b"Argument out of range.\0"),
             );
         }
     }
@@ -1613,7 +1607,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -1668,7 +1662,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Argument out of range.".as_ptr() as *const [i8; 23],
+                rt::literal(b"Argument out of range.\0"),
             );
         }
     }
@@ -1686,7 +1680,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -1741,7 +1735,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Argument out of range.".as_ptr() as *const [i8; 23],
+                rt::literal(b"Argument out of range.\0"),
             );
         }
     }
@@ -1759,7 +1753,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -1814,7 +1808,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Argument out of range.".as_ptr() as *const [i8; 23],
+                rt::literal(b"Argument out of range.\0"),
             );
         }
     }
@@ -2120,7 +2114,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2216,7 +2210,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2312,7 +2306,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2408,7 +2402,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2536,7 +2530,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2548,10 +2542,7 @@ impl FastCApiObject {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, 0)))
         {
-            Isolate::ThrowError_i8_array_ref::<27, 27>(
-                isolate,
-                c"Argument must be a number.".as_ptr() as *const [i8; 27],
-            );
+            Isolate::ThrowError_i8_array_ref::<27, 27>(isolate, rt::literal(b"Argument must be a number.\0"));
             return;
         }
         let param = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
@@ -2562,10 +2553,7 @@ impl FastCApiObject {
             Isolate::GetCurrentContext(isolate),
         )) as f32;
         if !isfinite(param) {
-            Isolate::ThrowError_i8_array_ref::<34, 34>(
-                isolate,
-                c"Argument must be a finite number.".as_ptr() as *const [i8; 34],
-            );
+            Isolate::ThrowError_i8_array_ref::<34, 34>(isolate, rt::literal(b"Argument must be a finite number.\0"));
         }
     }
 
@@ -2582,7 +2570,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2594,10 +2582,7 @@ impl FastCApiObject {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, 0)))
         {
-            Isolate::ThrowError_i8_array_ref::<27, 27>(
-                isolate,
-                c"Argument must be a number.".as_ptr() as *const [i8; 27],
-            );
+            Isolate::ThrowError_i8_array_ref::<27, 27>(isolate, rt::literal(b"Argument must be a number.\0"));
             return;
         }
         let param = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
@@ -2608,10 +2593,7 @@ impl FastCApiObject {
             Isolate::GetCurrentContext(isolate),
         ));
         if !isfinite_f64(param) {
-            Isolate::ThrowError_i8_array_ref::<34, 34>(
-                isolate,
-                c"Argument must be a finite number.".as_ptr() as *const [i8; 34],
-            );
+            Isolate::ThrowError_i8_array_ref::<34, 34>(isolate, rt::literal(b"Argument must be a finite number.\0"));
         }
     }
 
@@ -2626,7 +2608,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return false;
         }
@@ -2663,7 +2645,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2675,7 +2657,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"is_valid_api_object should be called with an argument".as_ptr() as *const [i8; 54],
+                rt::literal(b"is_valid_api_object should be called with an argument\0"),
             );
             return;
         }
@@ -2721,7 +2703,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2750,7 +2732,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2761,7 +2743,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"is_valid_api_object should be called with an argument".as_ptr() as *const [i8; 54],
+                rt::literal(b"is_valid_api_object should be called with an argument\0"),
             );
             return;
         }
@@ -2787,7 +2769,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return false;
         }
@@ -2815,15 +2797,14 @@ impl FastCApiObject {
         ) {
             Isolate::ThrowError_i8_array_ref::<78, 78>(
                 isolate,
-                c"wasm_memory was used when the WebAssembly.Memory was not set on the receiver.".as_ptr()
-                    as *const [i8; 78],
+                rt::literal(b"wasm_memory was used when the WebAssembly.Memory was not set on the receiver.\0"),
             );
             return true;
         }
         if !Value::IsWasmMemoryObject(Local::<Value>::op_arrow(&raw const mem)) {
             Isolate::ThrowError_i8_array_ref::<57, 57>(
                 isolate,
-                c"wasm_memory property is not a WebAssembly.Memory object.".as_ptr() as *const [i8; 57],
+                rt::literal(b"wasm_memory property is not a WebAssembly.Memory object.\0"),
             );
             return true;
         }
@@ -2832,7 +2813,7 @@ impl FastCApiObject {
         if address as usize >= ArrayBufferBase::ByteLength(Local::<ArrayBufferBase>::op_arrow(&raw const buffer)) {
             Isolate::ThrowError_i8_array_ref::<39, 39>(
                 isolate,
-                c"Address out of bounds for Wasm memory.".as_ptr() as *const [i8; 39],
+                rt::literal(b"Address out of bounds for Wasm memory.\0"),
             );
             return true;
         }
@@ -2855,7 +2836,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2864,7 +2845,7 @@ impl FastCApiObject {
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"should be unreachable from wasm".as_ptr() as *const [i8; 32],
+            rt::literal(b"should be unreachable from wasm\0"),
         );
     }
 
@@ -2878,7 +2859,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2891,7 +2872,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get an external.".as_ptr() as *const [i8; 25],
+                rt::literal(b"Did not get an external.\0"),
             );
         }
     }
@@ -2906,7 +2887,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return std::ptr::null_mut::<rt::c_void>();
         }
@@ -2934,7 +2915,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -2966,7 +2947,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return std::ptr::null_mut::<rt::c_void>();
         }
@@ -2991,7 +2972,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3015,7 +2996,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return std::ptr::null_mut::<rt::c_void>();
         }
@@ -3041,7 +3022,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3051,7 +3032,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Invalid number of arguments, expected one.".as_ptr() as *const [i8; 43],
+                rt::literal(b"Invalid number of arguments, expected one.\0"),
             );
             return;
         }
@@ -3074,7 +3055,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get an external.".as_ptr() as *const [i8; 25],
+                rt::literal(b"Did not get an external.\0"),
             );
             return;
         }
@@ -3103,7 +3084,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return false;
         }
@@ -3130,7 +3111,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3140,7 +3121,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
+                rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
             return;
         }
@@ -3164,7 +3145,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get an external as first parameter.".as_ptr() as *const [i8; 44],
+                rt::literal(b"Did not get an external as first parameter.\0"),
             );
             return;
         };
@@ -3180,7 +3161,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get an external as second parameter.".as_ptr() as *const [i8; 45],
+                rt::literal(b"Did not get an external as second parameter.\0"),
             );
             return;
         };
@@ -3204,7 +3185,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0;
         }
@@ -3252,7 +3233,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3262,7 +3243,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
+                rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
             return;
         }
@@ -3279,7 +3260,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a number as first parameter.".as_ptr() as *const [i8; 41],
+                rt::literal(b"Did not get a number as first parameter.\0"),
             );
             return;
         }
@@ -3292,7 +3273,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"First number is out of int64_t range.".as_ptr() as *const [i8; 38],
+                rt::literal(b"First number is out of int64_t range.\0"),
             );
             return;
         }
@@ -3301,7 +3282,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a number as second parameter.".as_ptr() as *const [i8; 42],
+                rt::literal(b"Did not get a number as second parameter.\0"),
             );
             return;
         }
@@ -3314,7 +3295,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Second number is out of int64_t range.".as_ptr() as *const [i8; 39],
+                rt::literal(b"Second number is out of int64_t range.\0"),
             );
             return;
         }
@@ -3339,7 +3320,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3349,7 +3330,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
+                rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
             return;
         }
@@ -3371,7 +3352,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a BigInt as first parameter.".as_ptr() as *const [i8; 41],
+                rt::literal(b"Did not get a BigInt as first parameter.\0"),
             );
             return;
         };
@@ -3385,7 +3366,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a BigInt as second parameter.".as_ptr() as *const [i8; 42],
+                rt::literal(b"Did not get a BigInt as second parameter.\0"),
             );
             return;
         };
@@ -3409,7 +3390,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0;
         }
@@ -3445,7 +3426,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3455,7 +3436,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
+                rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
             return;
         }
@@ -3472,7 +3453,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a number as first parameter.".as_ptr() as *const [i8; 41],
+                rt::literal(b"Did not get a number as first parameter.\0"),
             );
             return;
         }
@@ -3485,7 +3466,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"First number is out of uint64_t range.".as_ptr() as *const [i8; 39],
+                rt::literal(b"First number is out of uint64_t range.\0"),
             );
             return;
         }
@@ -3494,7 +3475,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a number as second parameter.".as_ptr() as *const [i8; 42],
+                rt::literal(b"Did not get a number as second parameter.\0"),
             );
             return;
         }
@@ -3507,7 +3488,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Second number is out of uint64_t range.".as_ptr() as *const [i8; 40],
+                rt::literal(b"Second number is out of uint64_t range.\0"),
             );
             return;
         }
@@ -3532,7 +3513,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3542,7 +3523,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
+                rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
             return;
         }
@@ -3564,7 +3545,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a BigInt as first parameter.".as_ptr() as *const [i8; 41],
+                rt::literal(b"Did not get a BigInt as first parameter.\0"),
             );
             return;
         };
@@ -3578,7 +3559,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Did not get a BigInt as second parameter.".as_ptr() as *const [i8; 42],
+                rt::literal(b"Did not get a BigInt as second parameter.\0"),
             );
             return;
         };
@@ -3611,7 +3592,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return 0;
         }
@@ -3639,7 +3620,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"The attribute requires a number as a new value".as_ptr() as *const [i8; 47],
+                rt::literal(b"The attribute requires a number as a new value\0"),
             );
             return;
         }
@@ -3657,7 +3638,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"New value of attribute is not within int32 range".as_ptr() as *const [i8; 49],
+                rt::literal(b"New value of attribute is not within int32 range\0"),
             );
             return;
         }
@@ -3675,7 +3656,7 @@ impl FastCApiObject {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
             Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3697,7 +3678,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3724,7 +3705,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3751,7 +3732,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3776,7 +3757,7 @@ impl FastCApiObject {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
+                rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
             return;
         }
@@ -3849,7 +3830,7 @@ pub unsafe fn CreateFastCAPIObject(info: *const FunctionCallbackInfo<Value>) {
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"FastCAPI helper must be constructed with new.".as_ptr() as *const [i8; 46],
+            rt::literal(b"FastCAPI helper must be constructed with new.\0"),
         );
         return;
     }
@@ -3868,7 +3849,7 @@ pub unsafe fn CreateFastCAPIObject(info: *const FunctionCallbackInfo<Value>) {
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"supports_fp_params".as_ptr() as *const [i8; 19],
+            rt::literal(b"supports_fp_params\0"),
             new_string_type::kNormal,
         )),
         MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -5539,7 +5520,7 @@ pub unsafe fn CreateLeafInterfaceObject(info: *const FunctionCallbackInfo<Value>
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"LeafInterfaceType helper must be constructed with new.".as_ptr() as *const [i8; 55],
+            rt::literal(b"LeafInterfaceType helper must be constructed with new.\0"),
         );
     }
 }
@@ -5563,7 +5544,7 @@ impl Shell {
             Local::<FunctionTemplate>::op_arrow(&raw const leaf_object_ctor),
             String_::NewFromUtf8Literal_i8_array_ref::<18, 18>(
                 isolate,
-                c"LeafInterfaceType".as_ptr() as *const [i8; 18],
+                rt::literal(b"LeafInterfaceType\0"),
                 new_string_type::kNormal,
             ),
         );
@@ -5585,10 +5566,7 @@ pub unsafe fn D8InterceptCallback(property: Local<Name>, info: *const PropertyCa
     >(info)
     .v8_As_const_432_fa655::<Value>();
     if !Value::IsFunction(Local::<Value>::op_arrow(&raw const data)) {
-        Isolate::ThrowError_i8_array_ref::<40, 40>(
-            isolate,
-            c"Interceptor callback must be a function".as_ptr() as *const [i8; 40],
-        );
+        Isolate::ThrowError_i8_array_ref::<40, 40>(isolate, rt::literal(b"Interceptor callback must be a function\0"));
         return intercepted::kYes;
     }
     let context = Isolate::GetCurrentContext(isolate);
@@ -5650,8 +5628,7 @@ pub unsafe fn ParseAccessPolicy(isolate: *mut Isolate, val: Local<Value>, policy
     }
     Isolate::ThrowError_i8_array_ref::<81, 81>(
         isolate,
-        c"Invalid access policy: expected true, false, \"same-context\", or \"security-token\"".as_ptr()
-            as *const [i8; 81],
+        rt::literal(b"Invalid access policy: expected true, false, \"same-context\", or \"security-token\"\0"),
     );
     false
 }
@@ -5721,7 +5698,7 @@ impl Shell {
         {
             Isolate::ThrowError_i8_array_ref::<49, 49>(
                 isolate,
-                c"Usage: d8.test.createInterceptorObject(function)".as_ptr() as *const [i8; 49],
+                rt::literal(b"Usage: d8.test.createInterceptorObject(function)\0"),
             );
             return;
         }
@@ -5784,7 +5761,7 @@ impl Shell {
         if FunctionCallbackInfo::<Value>::Length(info) == 0 {
             Isolate::ThrowError_i8_array_ref::<49, 49>(
                 isolate,
-                c"Usage: d8.test.createAccessCheckedObject(policy)".as_ptr() as *const [i8; 49],
+                rt::literal(b"Usage: d8.test.createAccessCheckedObject(policy)\0"),
             );
             return;
         }
@@ -5860,7 +5837,7 @@ impl Shell {
         {
             Isolate::ThrowError_i8_array_ref::<70, 70>(
                 isolate,
-                c"Usage: d8.test.createAccessCheckedInterceptorObject(policy, function)".as_ptr() as *const [i8; 70],
+                rt::literal(b"Usage: d8.test.createAccessCheckedInterceptorObject(policy, function)\0"),
             );
             return;
         }
@@ -5957,7 +5934,7 @@ impl Shell {
         {
             Isolate::ThrowError_i8_array_ref::<47, 47>(
                 isolate,
-                c"Usage: d8.test.setAccessPolicy(object, policy)".as_ptr() as *const [i8; 47],
+                rt::literal(b"Usage: d8.test.setAccessPolicy(object, policy)\0"),
             );
             return;
         }
@@ -5969,7 +5946,7 @@ impl Shell {
         if Object::InternalFieldCount(Local::<Object>::op_arrow(&raw const obj)) == 0 {
             Isolate::ThrowError_i8_array_ref::<38, 38>(
                 isolate,
-                c"Object does not support access checks".as_ptr() as *const [i8; 38],
+                rt::literal(b"Object does not support access checks\0"),
             );
             return;
         }

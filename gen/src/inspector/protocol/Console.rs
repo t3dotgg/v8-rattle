@@ -267,32 +267,32 @@ impl ConsoleMessage {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<7>(c"source".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(rt::literal(b"source\0")),
             &raw const (*this).m_source,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<6>(c"level".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"level\0")),
             &raw const (*this).m_level,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"text".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"text\0")),
             &raw const (*this).m_text,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<4>(c"url".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"url\0")),
             &raw const (*this).m_url,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
             serializer,
-            MakeSpan::<5>(c"line".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"line\0")),
             &raw const (*this).m_line,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
             serializer,
-            MakeSpan::<7>(c"column".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(rt::literal(b"column\0")),
             &raw const (*this).m_column,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -314,7 +314,7 @@ impl Frontend {
         let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_ConsoleMessage(
             serializer,
-            MakeSpan::<8>(c"message".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"message\0")),
             message,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(

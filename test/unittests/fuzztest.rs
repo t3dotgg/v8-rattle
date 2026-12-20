@@ -156,7 +156,7 @@ pub unsafe fn SingleString(input: *mut basic_string<i8>) {
             c"input".as_ptr(),
             c"\"V8\"".as_ptr(),
             input,
-            c"V8".as_ptr() as *const [i8; 3],
+            rt::literal(b"V8\0"),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {

@@ -24,7 +24,7 @@ pub unsafe fn __sort_heap_2804(
     while n > 1 {
         __pop_heap_b086(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -39,6 +39,6 @@ pub unsafe fn __sort_heap_7677(
     while n > 1 {
         __pop_heap_13c8(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }

@@ -362,7 +362,7 @@ impl SwissNameDictionaryTest_CapacityFor_Test {
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(64, capacity);
                 rt::check!(_cmp, V8_Fatal, c"64u == capacity");
             }
-            elements = elements.wrapping_add(1);
+            elements += 1;
         }
     }
 }
@@ -548,23 +548,15 @@ impl SwissNameDictionaryTest_SizeFor_Test {
         // meta table:
         let baseline = (size_of::<HeapObject>() + 4 + 4 + kTaggedSize as usize) as u32;
         // ctrl table:
-        let size_0 = baseline.wrapping_add(SwissNameDictionary::kGroupWidth);
+        let size_0 = baseline + SwissNameDictionary::kGroupWidth;
         // data table:
         // ctrl table:
         // property details table:
-        let size_4 = baseline
-            .wrapping_add((4 * 2 * kTaggedSize) as u32)
-            .wrapping_add(4)
-            .wrapping_add(SwissNameDictionary::kGroupWidth)
-            .wrapping_add(4);
+        let size_4 = baseline + (4 * 2 * kTaggedSize) as u32 + 4 + SwissNameDictionary::kGroupWidth + 4;
         // data table:
         // ctrl table:
         // property details table:
-        let size_8 = baseline
-            .wrapping_add((8 * 2 * kTaggedSize) as u32)
-            .wrapping_add(8)
-            .wrapping_add(SwissNameDictionary::kGroupWidth)
-            .wrapping_add(8);
+        let size_8 = baseline + (8 * 2 * kTaggedSize) as u32 + 8 + SwissNameDictionary::kGroupWidth + 8;
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(SwissNameDictionary::SizeFor(0), size_0);
         rt::check!(_cmp, V8_Fatal, c"SwissNameDictionary::SizeFor(0) == size_0");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(SwissNameDictionary::SizeFor(4), size_4);

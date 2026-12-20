@@ -5,10 +5,11 @@
 // From src/compiler/turboshaft/late-escape-analysis-reducer.cc, src/compiler/turboshaft/late-escape-analysis-reducer.h
 
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_const_OpIndex_ZoneVector_OpIndex};
+use crate::lib::__utility::pair::{pair, pair_const_OpIndex_ZoneVector_OpIndex};
 use crate::src::base::iterator::iterator_range;
 use crate::src::compiler::turboshaft::assembler::{
-    Assembler_GraphVisitor_0103, Assembler_GraphVisitor_83cf, Assembler_GraphVisitor_ba3d, EmitProjectionReducer,
+    AssemblerData, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_83cf, Assembler_GraphVisitor_ba3d,
+    EmitProjectionReducer,
 };
 use crate::src::compiler::turboshaft::graph::{Graph, Graph_OperationIterator};
 use crate::src::compiler::turboshaft::index::OpIndex;
@@ -36,15 +37,13 @@ impl LateEscapeAnalysisAnalyzer {
     }
 
     pub unsafe fn RecordAllocateUse(this: *mut Self, alloc_: OpIndex, use_: OpIndex) {
-        let mut parts = raw_hash_map_7ff4::try_emplace_OpIndex_0_Zone_ptr_ref_0(
+        let pair { first: it, second: new_entry } = raw_hash_map_7ff4::try_emplace_OpIndex_0_Zone_ptr_ref_0(
             &raw mut (*this).alloc_uses_.base.base,
             &raw const alloc_,
             &raw mut (*this).phase_zone_,
         );
-        let it = __Cr_get_T_610_8d36b::<raw_hash_set_fec1_iterator, bool>(&raw mut parts);
-        let new_entry = __Cr_get_T_610_04e97::<raw_hash_set_fec1_iterator, bool>(&raw mut parts);
-        let uses = &raw mut (*raw_hash_set_fec1_iterator::op_arrow(it)).second;
-        if *new_entry {
+        let uses = &raw mut (*raw_hash_set_fec1_iterator::op_arrow(&raw const it)).second;
+        if new_entry {
             ZoneVector::<OpIndex>::internal_reserve_usize_5e1d3(
                 uses,
                 (*Graph::Get((*this).graph_, alloc_)).saturated_use_count.GetMaybeSaturated() as usize,
@@ -302,5 +301,7 @@ impl LateEscapeAnalysisReducer<MemoryOptimizationReducer_7f5c> {
 
 impl<Next: Copy> LateEscapeAnalysisReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

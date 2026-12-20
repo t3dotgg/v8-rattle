@@ -20,7 +20,7 @@ use crate::lib::__tree::{
     __tree_iterator_d05c, __tree_node_117c, __tree_node_24fd, __tree_node_2807, __tree_node_36ca, __tree_node_44d3,
     __tree_node_47e4, __tree_node_4ae9, __tree_node_5666, __tree_node_6270, __tree_node_8be6, __tree_node_bafa,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::vector_SpillSlotInfo;
 use crate::lib::initializer_list::initializer_list;
@@ -32,7 +32,7 @@ use crate::lib::map::{
 use crate::src::base::bit_field::{BitField_u8_48_2_usize, BitField_u8_50_1_usize, base_kShift_490fa, base_kShift_8e83e};
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
 use crate::src::base::pointer_with_payload::RegisterState;
-use crate::src::base::small_vector::{SmallVector_ControlNode_ptr_16, base_kInlineSize_d7631};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d7631};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::machine_type::machine_representation;
 use crate::src::codegen::register_base::{RegisterBase, op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr};
@@ -158,19 +158,21 @@ pub unsafe fn HighestPostDominatingHole(mut first: *mut ControlNode, mut second:
     first
 }
 
-pub unsafe fn HighestPostDominatingHole_16(holes: *mut SmallVector_ControlNode_ptr_16) -> *mut ControlNode {
+pub unsafe fn HighestPostDominatingHole_16(
+    holes: *mut base_SmallVector_fb147<*mut ControlNode, 16>,
+) -> *mut ControlNode {
     // Sort them from highest to shortest.
     sort_ControlNode_ptr_ptr_Lambda(
-        SmallVector_ControlNode_ptr_16::begin(holes),
-        SmallVector_ControlNode_ptr_16::end(holes),
+        <base_SmallVector_fb147<*mut ControlNode, 16>>::begin(holes),
+        <base_SmallVector_fb147<*mut ControlNode, 16>>::end(holes),
         HighestPostDominatingHole_16_Lambda { _empty: 0 },
     );
     // Find the highest post dominating hole.
-    let mut post_dominating_hole = *SmallVector_ControlNode_ptr_16::back(holes);
-    SmallVector_ControlNode_ptr_16::base_pop_back_usize_7af63(holes, 1);
-    while SmallVector_ControlNode_ptr_16::size(holes) > 0 {
-        let next_hole = *SmallVector_ControlNode_ptr_16::back(holes);
-        SmallVector_ControlNode_ptr_16::base_pop_back_usize_7af63(holes, 1);
+    let mut post_dominating_hole = *<base_SmallVector_fb147<*mut ControlNode, 16>>::back(holes);
+    <base_SmallVector_fb147<*mut ControlNode, 16>>::base_pop_back_usize_7af63(holes, 1);
+    while <base_SmallVector_fb147<*mut ControlNode, 16>>::size(holes) > 0 {
+        let next_hole = *<base_SmallVector_fb147<*mut ControlNode, 16>>::back(holes);
+        <base_SmallVector_fb147<*mut ControlNode, 16>>::base_pop_back_usize_7af63(holes, 1);
         post_dominating_hole = HighestPostDominatingHole(post_dominating_hole, next_hole);
     }
     post_dominating_hole
@@ -425,8 +427,8 @@ impl StraightForwardRegisterAllocator {
                                 break 'next;
                             }
                             // Calculate the post dominating hole for each target.
-                            rt::local!(holes, SmallVector_ControlNode_ptr_16);
-                            SmallVector_ControlNode_ptr_16::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
+                            rt::local!(holes, base_SmallVector_fb147<*mut ControlNode, 16>);
+                            <base_SmallVector_fb147<*mut ControlNode, 16>>::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
                                 holes,
                                 num_targets as usize,
                                 rt::zeroed!(allocator<*mut ControlNode>),
@@ -434,17 +436,19 @@ impl StraightForwardRegisterAllocator {
                             let _holes = rt::guard(holes);
                             let mut i: i32 = 0;
                             while i < Switch::size(switch_node) {
-                                *SmallVector_ControlNode_ptr_16::op_index(holes, i as usize) =
+                                *<base_SmallVector_fb147<*mut ControlNode, 16>>::op_index(holes, i as usize) =
                                     NearestPostDominatingHole(BasicBlock::control_node(BasicBlockRef::block_ptr(
                                         Switch::targets(switch_node).offset(i as isize),
                                     )));
-                                i = i.wrapping_add(1);
+                                i += 1;
                             }
                             if Switch::has_fallthrough(switch_node) {
-                                *SmallVector_ControlNode_ptr_16::op_index(holes, Switch::size(switch_node) as usize) =
-                                    NearestPostDominatingHole(BasicBlock::control_node(Switch::fallthrough(
-                                        switch_node,
-                                    )));
+                                *<base_SmallVector_fb147<*mut ControlNode, 16>>::op_index(
+                                    holes,
+                                    Switch::size(switch_node) as usize,
+                                ) = NearestPostDominatingHole(BasicBlock::control_node(Switch::fallthrough(
+                                    switch_node,
+                                )));
                             }
                             ControlNode::set_next_post_dominating_hole(control, HighestPostDominatingHole_16(holes));
                         }
@@ -537,7 +541,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut HeapConstant, __tree_node_47e4>(begin_1, end_1) {
             let parts = __map_iterator::<__tree_iterator_aebf>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
                 as *const pair<HeapObjectRef, *mut HeapConstant>;
-            let constant = __Cr_get_T_604_94f2d::<HeapObjectRef, *mut HeapConstant>(parts);
+            let constant = &raw const (*parts).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -549,7 +553,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<RootIndex, *mut RootConstant, __tree_node_44d3>(begin_2, end_2) {
             let parts_2 = __map_iterator::<__tree_iterator_7fcd>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
                 as *const pair<RootIndex, *mut RootConstant>;
-            let constant = __Cr_get_T_604_94f2d::<RootIndex, *mut RootConstant>(parts_2);
+            let constant = &raw const (*parts_2).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
             __map_iterator::<__tree_iterator_7fcd>::op_inc(&raw mut begin_2);
         }
@@ -559,7 +563,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(begin_3, end_3) {
             let parts_3 = __map_iterator::<__tree_iterator_5d2e>::__Cr_op_deref_const_c8ca7(&raw const begin_3)
                 as *const pair<i32, *mut SmiConstant>;
-            let constant = __Cr_get_T_604_94f2d::<i32, *mut SmiConstant>(parts_3);
+            let constant = &raw const (*parts_3).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -571,7 +575,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(begin_4, end_4) {
             let parts_4 = __map_iterator::<__tree_iterator_547e>::__Cr_op_deref_const_c8ca7(&raw const begin_4)
                 as *const pair<i32, *mut TaggedIndexConstant>;
-            let constant = __Cr_get_T_604_94f2d::<i32, *mut TaggedIndexConstant>(parts_4);
+            let constant = &raw const (*parts_4).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -583,7 +587,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(begin_5, end_5) {
             let parts_5 = __map_iterator::<__tree_iterator_a60a>::__Cr_op_deref_const_c8ca7(&raw const begin_5)
                 as *const pair<i32, *mut Int32Constant>;
-            let constant = __Cr_get_T_604_94f2d::<i32, *mut Int32Constant>(parts_5);
+            let constant = &raw const (*parts_5).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
             __map_iterator::<__tree_iterator_a60a>::op_inc(&raw mut begin_5);
         }
@@ -593,7 +597,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(begin_6, end_6) {
             let parts_6 = __map_iterator::<__tree_iterator_8364>::__Cr_op_deref_const_c8ca7(&raw const begin_6)
                 as *const pair<u32, *mut Uint32Constant>;
-            let constant = __Cr_get_T_604_94f2d::<u32, *mut Uint32Constant>(parts_6);
+            let constant = &raw const (*parts_6).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
             __map_iterator::<__tree_iterator_8364>::op_inc(&raw mut begin_6);
         }
@@ -603,7 +607,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(begin_7, end_7) {
             let parts_7 = __map_iterator::<__tree_iterator_4a4b>::__Cr_op_deref_const_c8ca7(&raw const begin_7)
                 as *const pair<isize, *mut IntPtrConstant>;
-            let constant = __Cr_get_T_604_94f2d::<isize, *mut IntPtrConstant>(parts_7);
+            let constant = &raw const (*parts_7).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -615,7 +619,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(begin_8, end_8) {
             let parts_8 = __map_iterator::<__tree_iterator_d05c>::__Cr_op_deref_const_c8ca7(&raw const begin_8)
                 as *const pair<usize, *mut Float64Constant>;
-            let constant = __Cr_get_T_604_94f2d::<usize, *mut Float64Constant>(parts_8);
+            let constant = &raw const (*parts_8).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -627,7 +631,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(begin_9, end_9) {
             let parts_9 = __map_iterator::<__tree_iterator_4424>::__Cr_op_deref_const_c8ca7(&raw const begin_9)
                 as *const pair<usize, *mut HoleyFloat64Constant>;
-            let constant = __Cr_get_T_604_94f2d::<usize, *mut HoleyFloat64Constant>(parts_9);
+            let constant = &raw const (*parts_9).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -639,7 +643,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<usize, *mut HeapConstant, __tree_node_117c>(begin_10, end_10) {
             let parts_10 = __map_iterator::<__tree_iterator_a3f4>::__Cr_op_deref_const_c8ca7(&raw const begin_10)
                 as *const pair<usize, *mut HeapConstant>;
-            let constant = __Cr_get_T_604_94f2d::<usize, *mut HeapConstant>(parts_10);
+            let constant = &raw const (*parts_10).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -651,7 +655,7 @@ impl StraightForwardRegisterAllocator {
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(begin_11, end_11) {
             let parts_11 = __map_iterator::<__tree_iterator_58a7>::__Cr_op_deref_const_c8ca7(&raw const begin_11)
                 as *const pair<HeapObjectRef, *mut TrustedConstant>;
-            let constant = __Cr_get_T_604_94f2d::<HeapObjectRef, *mut TrustedConstant>(parts_11);
+            let constant = &raw const (*parts_11).second;
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
@@ -1724,7 +1728,7 @@ impl StraightForwardRegisterAllocator {
                                 &raw mut (*control_node).base.base.base,
                                 BasicBlockRef::block_ptr(targets.offset(i as isize)),
                             );
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                         if Switch::has_fallthrough(control_node) {
                             Self::InitializeConditionalBranchTarget(
@@ -4520,7 +4524,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         let mut i: i32 = 0;
         while i < *(*this).predecessor_count {
             *RegisterMerge::operand(merge, i as usize) = info_so_far;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // If the register is unallocated at the merge point, fill in the
         // incoming value. Otherwise find the merge-point node in the incoming
@@ -4779,7 +4783,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         let mut i: i32 = 0;
         while i < *(*this).predecessor_count {
             *RegisterMerge::operand(merge, i as usize) = info_so_far;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // If the register is unallocated at the merge point, fill in the
         // incoming value. Otherwise find the merge-point node in the incoming
@@ -4880,8 +4884,8 @@ impl RegallocBlockInfo_RegallocLoopInfo {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self {
-            reload_hints_: ZoneList::<*mut ValueNode>::new_i32(0, zone),
-            spill_hints_: ZoneList::<*mut ValueNode>::new_i32(0, zone),
+            reload_hints_: ZoneList::<*mut ValueNode>::internal_new_i32_Zone_ptr_73e29(0, zone),
+            spill_hints_: ZoneList::<*mut ValueNode>::internal_new_i32_Zone_ptr_73e29(0, zone),
         }
     }
 }

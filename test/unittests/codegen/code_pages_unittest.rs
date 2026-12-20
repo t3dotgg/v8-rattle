@@ -1177,7 +1177,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                 // to be removed later.
                 if num_code_pages > initial_num_code_pages {
                     created_page = (*it.op_arrow()).start;
-                    num_foos_created = n.wrapping_add(1);
+                    num_foos_created = n + 1;
                     break;
                 }
             }
@@ -1950,7 +1950,7 @@ impl SamplingThread {
                 }
             }
         }
-        vector_MemoryRange::__Cr_ctor_T_T_211_fca0f(
+        vector_MemoryRange::__Cr_ctor_T_T_211_5699f(
             ret,
             code_pages_copy as *mut MemoryRange,
             (code_pages_copy as *mut MemoryRange).add(num_pages),

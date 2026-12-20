@@ -21,7 +21,7 @@ use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::flags::Flags;
 use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
 use crate::src::base::logging::{CmpLTImpl_usize_usize, V8_Fatal};
-use crate::src::base::small_vector::{SmallVector_Block_ptr_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{VectorOf_265, base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
@@ -174,14 +174,21 @@ impl Block {
             vector_const_i8_ptr::__Cr_push_back_T_7444b(tree_symbols, tree_cont_symbol);
         }
         // Recursively printing the children of this node.
-        rt::local!(children, SmallVector_Block_ptr_8);
-        DominatorForwardTreeNode_Block::Children(children, (*this).base.base);
-        let _children = rt::guard(children);
-        for child in rt::values(SmallVector_Block_ptr_8::begin(children), SmallVector_Block_ptr_8::end(children)) {
+        let mut children = rt::room!(base_SmallVector_fb147<*mut Self, 8>);
+        DominatorForwardTreeNode_Block::Children(&raw mut children, (*this).base.base);
+        let _children = rt::guard(&raw mut children);
+        for child in rt::values(
+            <base_SmallVector_fb147<*mut Self, 8>>::begin(&raw mut children),
+            <base_SmallVector_fb147<*mut Self, 8>>::end(&raw mut children),
+        ) {
             {
                 rt::temp!(t_1, vector_const_i8_ptr);
                 vector_const_i8_ptr::__Cr_ctor_T_b7b0f(t_1.p(), tree_symbols);
-                Self::PrintDominatorTree(child, t_1.live(), child != *SmallVector_Block_ptr_8::back(children));
+                Self::PrintDominatorTree(
+                    child,
+                    t_1.live(),
+                    child != *<base_SmallVector_fb147<*mut Self, 8>>::back(&raw mut children),
+                );
             }
         }
         // Removing from the stack the "║" or " " corresponding to this node.
@@ -202,17 +209,20 @@ pub unsafe fn op_shl_PrintAsBlockHeader(os: *mut ostream, block_header: PrintAsB
         );
     }
     if {
-        rt::temp!(t_1, SmallVector_Block_ptr_8);
+        rt::temp!(t_1, base_SmallVector_fb147<*mut Block, 8>);
         Block::Predecessors(t_1.p(), block);
-        !SmallVector_Block_ptr_8::empty(t_1.live())
+        !<base_SmallVector_fb147<*mut Block, 8>>::empty(t_1.live())
     } {
         op_shl_char_traits_i8_i8_ptr(os, c" <- ".as_ptr());
         let mut first = true;
         {
-            rt::local!(range_1, SmallVector_Block_ptr_8);
-            Block::Predecessors(range_1, block);
-            let _range_1 = rt::guard(range_1);
-            for at_1 in rt::each(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
+            let mut range_1 = rt::room!(base_SmallVector_fb147<*mut Block, 8>);
+            Block::Predecessors(&raw mut range_1, block);
+            let _range_1 = rt::guard(&raw mut range_1);
+            for at_1 in rt::each(
+                <base_SmallVector_fb147<*mut Block, 8>>::begin(&raw mut range_1),
+                <base_SmallVector_fb147<*mut Block, 8>>::end(&raw mut range_1),
+            ) {
                 let pred = *at_1 as *const Block;
                 if !first {
                     op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
@@ -346,9 +356,12 @@ impl OperationBuffer {
             end_cap_: std::ptr::null_mut::<usize>(),
             operation_sizes_: std::ptr::null_mut::<u16>(),
         };
-        this.end_ = Zone::AllocateArray::<usize>(this.zone_, initial_capacity);
+        this.end_ = Zone::internal_AllocateArray_usize_115_76b27::<usize>(this.zone_, initial_capacity);
         this.begin_ = this.end_;
-        this.operation_sizes_ = Zone::AllocateArray::<u16>(this.zone_, initial_capacity.wrapping_add(1) / kSlotsPerId);
+        this.operation_sizes_ = Zone::internal_AllocateArray_usize_115_76b27::<u16>(
+            this.zone_,
+            initial_capacity.wrapping_add(1) / kSlotsPerId,
+        );
         this.end_cap_ = this.begin_.add(initial_capacity);
         this
     }
@@ -441,7 +454,7 @@ impl OperationBuffer {
     pub unsafe fn Grow(this: *mut Self, min_capacity: usize) {
         let size = Self::size(this) as usize;
         let capacity = Self::capacity(this) as usize;
-        let mut new_capacity: usize = 2usize.wrapping_mul(capacity);
+        let mut new_capacity: usize = 2 * capacity;
         while new_capacity < min_capacity {
             new_capacity = new_capacity.wrapping_mul(2);
         }
@@ -451,17 +464,14 @@ impl OperationBuffer {
             V8_Fatal,
             c"new_capacity < std::numeric_limits<uint32_t>::max() / sizeof(OperationStorageSlot)"
         );
-        let new_buffer = Zone::AllocateArray::<usize>((*this).zone_, new_capacity);
-        rt::memcpy(
-            new_buffer as *mut rt::c_void,
-            (*this).begin_ as *const rt::c_void,
-            size.wrapping_mul(size_of::<usize>()),
-        );
-        let new_operation_sizes = Zone::AllocateArray::<u16>((*this).zone_, new_capacity / kSlotsPerId);
+        let new_buffer = Zone::internal_AllocateArray_usize_115_76b27::<usize>((*this).zone_, new_capacity);
+        rt::memcpy(new_buffer as *mut rt::c_void, (*this).begin_ as *const rt::c_void, size * size_of::<usize>());
+        let new_operation_sizes =
+            Zone::internal_AllocateArray_usize_115_76b27::<u16>((*this).zone_, new_capacity / kSlotsPerId);
         rt::memcpy(
             new_operation_sizes as *mut rt::c_void,
             (*this).operation_sizes_ as *const rt::c_void,
-            (size / kSlotsPerId).wrapping_mul(size_of::<u16>()),
+            size / kSlotsPerId * size_of::<u16>(),
         );
         (*this).begin_ = new_buffer;
         (*this).end_ = new_buffer.add(size);
@@ -503,15 +513,18 @@ impl DominatorForwardTreeNode_Block {
     pub unsafe fn NeighboringChild(self) -> *mut Block { self.neighboring_child_ }
 
     #[inline]
-    pub unsafe fn Children(ret: *mut SmallVector_Block_ptr_8, this: Self) {
-        SmallVector_Block_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
+    pub unsafe fn Children(ret: *mut base_SmallVector_fb147<*mut Block, 8>, this: Self) {
+        <base_SmallVector_fb147<*mut Block, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         let mut child = this.last_child_;
         while !child.is_null() {
-            SmallVector_Block_ptr_8::push_back(ret, child);
+            <base_SmallVector_fb147<*mut Block, 8>>::base_push_back_T_935c9(ret, child);
             child = (*child).base.base.neighboring_child_;
         }
-        __Cr_reverse_T_T_54_e3b37::<*mut Block>(SmallVector_Block_ptr_8::begin(ret), SmallVector_Block_ptr_8::end(ret));
+        __Cr_reverse_T_T_54_e3b37::<*mut Block>(
+            <base_SmallVector_fb147<*mut Block, 8>>::begin(ret),
+            <base_SmallVector_fb147<*mut Block, 8>>::end(ret),
+        );
         core::mem::forget(_result);
     }
 }
@@ -726,15 +739,18 @@ impl Block {
     pub unsafe fn IsBound(this: *const Self) -> bool { (*this).index_.op_ne(BlockIndex::Invalid()) }
 
     #[inline]
-    pub unsafe fn Predecessors(ret: *mut SmallVector_Block_ptr_8, this: *const Self) {
-        SmallVector_Block_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
+    pub unsafe fn Predecessors(ret: *mut base_SmallVector_fb147<*mut Self, 8>, this: *const Self) {
+        <base_SmallVector_fb147<*mut Self, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(ret);
         let _result = rt::guard(ret);
         let mut pred = (*this).last_predecessor_;
         while !pred.is_null() {
-            SmallVector_Block_ptr_8::push_back(ret, pred);
+            <base_SmallVector_fb147<*mut Self, 8>>::base_push_back_T_935c9(ret, pred);
             pred = (*pred).neighboring_predecessor_;
         }
-        __Cr_reverse_T_T_54_e3b37::<*mut Self>(SmallVector_Block_ptr_8::begin(ret), SmallVector_Block_ptr_8::end(ret));
+        __Cr_reverse_T_T_54_e3b37::<*mut Self>(
+            <base_SmallVector_fb147<*mut Self, 8>>::begin(ret),
+            <base_SmallVector_fb147<*mut Self, 8>>::end(ret),
+        );
         core::mem::forget(_result);
     }
 
@@ -4249,8 +4265,7 @@ impl Graph {
 
     #[inline]
     pub unsafe fn op_id_count(this: *const Self) -> u32 {
-        ((OperationBuffer::size(&raw const (*this).operations_) as usize).wrapping_add(kSlotsPerId - 1) / kSlotsPerId)
-            as u32
+        ((OperationBuffer::size(&raw const (*this).operations_) as usize + (kSlotsPerId - 1)) / kSlotsPerId) as u32
     }
 
     #[inline]
@@ -5052,8 +5067,10 @@ impl Graph {
         let kMinCapacity: usize = 32;
         let next_capacity = kMinCapacity.max((*this).all_blocks_.size().wrapping_mul(2));
         let new_block_count = next_capacity.wrapping_sub((*this).all_blocks_.size());
-        let block_storage = Zone::AllocateVector::<Block>((*this).graph_zone_, new_block_count);
-        let new_all_blocks = Zone::AllocateVector::<*mut Block>((*this).graph_zone_, next_capacity);
+        let block_storage =
+            Zone::internal_AllocateVector_usize_126_c0b9f::<Block>((*this).graph_zone_, new_block_count);
+        let new_all_blocks =
+            Zone::internal_AllocateVector_usize_126_c0b9f::<*mut Block>((*this).graph_zone_, next_capacity);
         __Cr_copy_T_T_T_128_8e2cf::<*mut Block>(
             (*this).all_blocks_.begin(),
             (*this).all_blocks_.end(),

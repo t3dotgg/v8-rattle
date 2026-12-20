@@ -84,23 +84,23 @@ impl RegionAllocatorTest_SimpleAllocateRegionAt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
-        let kEnd = kBegin.wrapping_add(kSize);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
+        let kEnd = kBegin + kSize;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
         let mut address = kBegin;
         while address < kEnd {
-            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kEnd.wrapping_sub(address));
+            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kEnd - address);
             rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kEnd - address");
             rt::check!(
                 RegionAllocator::AllocateRegionAt(ra, address, kPageSize, region_allocator_region_state::kAllocated),
                 V8_Fatal,
                 c"ra.AllocateRegionAt(address, kPageSize)"
             );
-            address = address.wrapping_add(kPageSize);
+            address += kPageSize;
         }
         // No free regions left, the allocation should fail.
         let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
@@ -131,7 +131,7 @@ impl RegionAllocatorTest_SimpleAllocateRegionAt_Test {
                 kPageSize,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
-            address = address.wrapping_add(kPageSize);
+            address += kPageSize;
         }
         // Check that the whole region is free and can be fully allocated.
         let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
@@ -243,22 +243,21 @@ impl RegionAllocatorTest_SimpleAllocateRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
-        let kEnd = kBegin.wrapping_add(kSize);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
+        let kEnd = kBegin + kSize;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
         for i in 0..kPageCount {
-            let _cmp =
-                CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize.wrapping_sub(kPageSize.wrapping_mul(i)));
+            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize - kPageSize * i);
             rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize - kPageSize * i");
             let mut address =
                 RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit);
             let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
             rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(address, kBegin.wrapping_add(kPageSize.wrapping_mul(i)));
+            let _cmp = CmpEQImpl_usize_usize(address, kBegin + kPageSize * i);
             rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * i");
         }
         // No free regions left, the allocation should fail.
@@ -282,7 +281,7 @@ impl RegionAllocatorTest_SimpleAllocateRegion_Test {
                 address,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == address");
-            address = address.wrapping_add(kPageSize);
+            address += kPageSize;
         }
         let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
         rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
@@ -389,8 +388,8 @@ impl RegionAllocatorTest_SimpleAllocateAlignedRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -402,7 +401,7 @@ impl RegionAllocatorTest_SimpleAllocateAlignedRegion_Test {
             rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
             rt::check!(IsAligned_usize_usize(address, alignment), V8_Fatal, c"IsAligned(address, alignment)");
         }
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 8usize.wrapping_mul(kPageSize));
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 8 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 8 * kPageSize");
     }
 }
@@ -512,10 +511,10 @@ impl RegionAllocatorTest_AllocateRegionRandom_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (8 * KB) as usize;
         let kPageCountLog: usize = 16;
-        let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
-        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kPageCount: usize = 1 << kPageCountLog;
+        let kSize = kPageSize * kPageCount;
         let kBegin = (153 * MB) as usize;
-        let kEnd = kBegin.wrapping_add(kSize);
+        let kEnd = kBegin + kSize;
         rt::local!(rng, RandomNumberGenerator);
         RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
         rt::local!(ra, RegionAllocator);
@@ -663,9 +662,9 @@ impl RegionAllocatorTest_AllocateBigRegions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCountLog: usize = 10;
-        let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32).wrapping_sub(1);
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kPageCount: usize = (1usize << kPageCountLog).wrapping_sub(1);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -673,14 +672,14 @@ impl RegionAllocatorTest_AllocateBigRegions_Test {
         for i in 0..kPageCountLog {
             let address = RegionAllocator::AllocateRegion(
                 ra,
-                kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32)),
+                kPageSize.wrapping_mul(1 << i),
                 region_allocator_allocation_strategy::kFirstFit,
             );
             let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
             rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
             let _cmp = CmpEQImpl_usize_usize(
                 address,
-                kBegin.wrapping_add(kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32).wrapping_sub(1))),
+                kBegin.wrapping_add(kPageSize.wrapping_mul((1usize << i).wrapping_sub(1))),
             );
             rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * ((size_t{1} << i) - 1)");
         }
@@ -694,8 +693,8 @@ impl RegionAllocatorTest_AllocateBigRegions_Test {
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Try to free one page and ensure that we are able to allocate it again.
         for i in 0..kPageCountLog {
-            let size = kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32));
-            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32).wrapping_sub(1)));
+            let size = kPageSize.wrapping_mul(1 << i);
+            let address = kBegin.wrapping_add(kPageSize.wrapping_mul((1usize << i).wrapping_sub(1)));
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
                 size,
@@ -813,9 +812,9 @@ impl RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCountLog: usize = 10;
-        let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kPageCount: usize = 1 << kPageCountLog;
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -829,15 +828,12 @@ impl RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test {
         for i in 0..kPageCountLog {
             let address = RegionAllocator::AllocateRegion(
                 ra,
-                kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32)),
+                kPageSize.wrapping_mul(1 << i),
                 region_allocator_allocation_strategy::kFirstFit,
             );
             let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
             rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(
-                address,
-                kBegin.wrapping_add(kPageSize.wrapping_mul(1usize.wrapping_shl(i as u32))),
-            );
+            let _cmp = CmpEQImpl_usize_usize(address, kBegin.wrapping_add(kPageSize.wrapping_mul(1 << i)));
             rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * (size_t{1} << i)");
         }
         // No free regions left, the allocation should fail.
@@ -984,9 +980,9 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
         RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
         let kPageSize = (4 * KB) as usize;
         let kPageCountLog: usize = 10;
-        let kPageCount: usize = 1usize.wrapping_shl(kPageCountLog as u32);
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kPageCount: usize = 1 << kPageCountLog;
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -996,7 +992,7 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
                 RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit);
             let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
             rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(address, kBegin.wrapping_add(kPageSize.wrapping_mul(i)));
+            let _cmp = CmpEQImpl_usize_usize(address, kBegin + kPageSize * i);
             rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * i");
         }
         // No free regions left, the allocation should fail.
@@ -1010,18 +1006,18 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
         // Free pages with even indices left-to-right.
         let mut i: usize = 0;
         while i < kPageCount {
-            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(i));
+            let address = kBegin + kPageSize * i;
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
                 kPageSize,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
-            i = i.wrapping_add(2);
+            i += 2;
         }
         // Free pages with odd indices right-to-left.
         let mut i: usize = 1;
         while i < kPageCount {
-            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(kPageCount.wrapping_sub(i)));
+            let address = kBegin + kPageSize * (kPageCount - i);
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
                 kPageSize,
@@ -1029,36 +1025,28 @@ impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
             rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
             // Now we should be able to allocate a double-sized page.
             let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(
-                    ra,
-                    kPageSize.wrapping_mul(2),
-                    region_allocator_allocation_strategy::kFirstFit,
-                ),
-                address.wrapping_sub(kPageSize),
+                RegionAllocator::AllocateRegion(ra, kPageSize * 2, region_allocator_allocation_strategy::kFirstFit),
+                address - kPageSize,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize * 2) == address - kPageSize");
             // .. but there's a window for only one such page.
             let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(
-                    ra,
-                    kPageSize.wrapping_mul(2),
-                    region_allocator_allocation_strategy::kFirstFit,
-                ),
+                RegionAllocator::AllocateRegion(ra, kPageSize * 2, region_allocator_allocation_strategy::kFirstFit),
                 RegionAllocator::kAllocationFailure,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize * 2) == RegionAllocator::kAllocationFailure");
-            i = i.wrapping_add(2);
+            i += 2;
         }
         // Free all the double-sized pages.
         let mut i: usize = 0;
         while i < kPageCount {
-            let address = kBegin.wrapping_add(kPageSize.wrapping_mul(i));
+            let address = kBegin + kPageSize * i;
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                kPageSize.wrapping_mul(2),
+                kPageSize * 2,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize * 2");
-            i = i.wrapping_add(2);
+            i += 2;
         }
         // Check that the whole region is free and can be fully allocated.
         let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
@@ -1172,8 +1160,8 @@ impl RegionAllocatorTest_Fragmentation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (64 * KB) as usize;
         let kPageCount: usize = 9;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -1183,7 +1171,7 @@ impl RegionAllocatorTest_Fragmentation_Test {
                 RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit);
             let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
             rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(address, kBegin.wrapping_add(kPageSize.wrapping_mul(i)));
+            let _cmp = CmpEQImpl_usize_usize(address, kBegin + kPageSize * i);
             rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * i");
         }
         // No free regions left, the allocation should fail.
@@ -1359,23 +1347,23 @@ impl RegionAllocatorTest_FindRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
-        let kEnd = kBegin.wrapping_add(kSize);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
+        let kEnd = kBegin + kSize;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the whole region.
         let mut address = kBegin;
         while address < kEnd {
-            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kEnd.wrapping_sub(address));
+            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kEnd - address);
             rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kEnd - address");
             rt::check!(
                 RegionAllocator::AllocateRegionAt(ra, address, kPageSize, region_allocator_region_state::kAllocated),
                 V8_Fatal,
                 c"ra.AllocateRegionAt(address, kPageSize)"
             );
-            address = address.wrapping_add(kPageSize);
+            address += kPageSize;
         }
         // No free regions left, the allocation should fail.
         let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
@@ -1387,14 +1375,14 @@ impl RegionAllocatorTest_FindRegion_Test {
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // The out-of region requests must return end iterator.
         let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kBegin.wrapping_sub(1)),
+            RegionAllocator::FindRegion(ra, kBegin - 1),
             set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
                 __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
             >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kBegin - 1) == ra.all_regions_.end()");
         let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kBegin.wrapping_sub(kPageSize)),
+            RegionAllocator::FindRegion(ra, kBegin - kPageSize),
             set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
                 __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
             >(&raw mut (*ra).all_regions_),
@@ -1415,14 +1403,14 @@ impl RegionAllocatorTest_FindRegion_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd) == ra.all_regions_.end()");
         let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kEnd.wrapping_add(kPageSize)),
+            RegionAllocator::FindRegion(ra, kEnd + kPageSize),
             set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
                 __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
             >(&raw mut (*ra).all_regions_),
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd + kPageSize) == ra.all_regions_.end()");
         let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kEnd.wrapping_mul(2)),
+            RegionAllocator::FindRegion(ra, kEnd * 2),
             set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
                 __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
             >(&raw mut (*ra).all_regions_),
@@ -1446,7 +1434,7 @@ impl RegionAllocatorTest_FindRegion_Test {
             rt::check!(_cmp, V8_Fatal, c"region->begin() <= address");
             let _cmp = CmpLTImpl_usize_usize(address, (*region).base.end());
             rt::check!(_cmp, V8_Fatal, c"address < region->end()");
-            address = address.wrapping_add(kPageSize / 4);
+            address += kPageSize / 4;
         }
     }
 }
@@ -1551,13 +1539,13 @@ impl RegionAllocatorTest_TrimRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 64;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let address = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
-        let mut size: usize = 37usize.wrapping_mul(kPageSize);
+        let address = kBegin + 13 * kPageSize;
+        let mut size: usize = 37 * kPageSize;
         let mut free_size = kSize.wrapping_sub(size);
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
@@ -1697,8 +1685,8 @@ impl RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 8;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -1706,86 +1694,54 @@ impl RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test {
         for i in 0..kPageCount {
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-                kBegin.wrapping_add(kPageSize.wrapping_mul(i)),
+                kBegin + kPageSize * i,
             );
             rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == kBegin + kPageSize * i");
         }
         // A freed page with allocated neighbours is a free region of its own.
         let mut free_region = AddressRegion::new();
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin.wrapping_add(3usize.wrapping_mul(kPageSize)), &raw mut free_region),
+            RegionAllocator::FreeRegion(ra, kBegin + 3 * kPageSize, &raw mut free_region),
             kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 3 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(
-            free_region,
-            AddressRegion::new_usize(kBegin.wrapping_add(3usize.wrapping_mul(kPageSize)), kPageSize),
-        );
+        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 3 * kPageSize, kPageSize));
         rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 3 * kPageSize, kPageSize)");
         // Freeing its neighbours merges them into it, on either side.
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin.wrapping_add(4usize.wrapping_mul(kPageSize)), &raw mut free_region),
+            RegionAllocator::FreeRegion(ra, kBegin + 4 * kPageSize, &raw mut free_region),
             kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 4 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(
-            free_region,
-            AddressRegion::new_usize(
-                kBegin.wrapping_add(3usize.wrapping_mul(kPageSize)),
-                2usize.wrapping_mul(kPageSize),
-            ),
-        );
+        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 3 * kPageSize, 2 * kPageSize));
         rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 3 * kPageSize, 2 * kPageSize)");
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin.wrapping_add(2usize.wrapping_mul(kPageSize)), &raw mut free_region),
+            RegionAllocator::FreeRegion(ra, kBegin + 2 * kPageSize, &raw mut free_region),
             kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 2 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(
-            free_region,
-            AddressRegion::new_usize(
-                kBegin.wrapping_add(2usize.wrapping_mul(kPageSize)),
-                3usize.wrapping_mul(kPageSize),
-            ),
-        );
+        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 2 * kPageSize, 3 * kPageSize));
         rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 3 * kPageSize)");
         // Freeing the page between two free regions merges all three.
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin.wrapping_add(6usize.wrapping_mul(kPageSize)), &raw mut free_region),
+            RegionAllocator::FreeRegion(ra, kBegin + 6 * kPageSize, &raw mut free_region),
             kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 6 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(
-            free_region,
-            AddressRegion::new_usize(kBegin.wrapping_add(6usize.wrapping_mul(kPageSize)), kPageSize),
-        );
+        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 6 * kPageSize, kPageSize));
         rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 6 * kPageSize, kPageSize)");
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin.wrapping_add(5usize.wrapping_mul(kPageSize)), &raw mut free_region),
+            RegionAllocator::FreeRegion(ra, kBegin + 5 * kPageSize, &raw mut free_region),
             kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 5 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(
-            free_region,
-            AddressRegion::new_usize(
-                kBegin.wrapping_add(2usize.wrapping_mul(kPageSize)),
-                5usize.wrapping_mul(kPageSize),
-            ),
-        );
+        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 2 * kPageSize, 5 * kPageSize));
         rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 5 * kPageSize)");
         // Nothing to free: the out parameter is left alone.
-        let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::FreeRegion(ra, kBegin.wrapping_add(5usize.wrapping_mul(kPageSize)), &raw mut free_region),
-            0,
-        );
+        let _cmp =
+            CmpEQImpl_usize_i32(RegionAllocator::FreeRegion(ra, kBegin + 5 * kPageSize, &raw mut free_region), 0);
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 5 * kPageSize, &free_region) == 0");
-        let _cmp = CmpEQImpl_d0a9(
-            free_region,
-            AddressRegion::new_usize(
-                kBegin.wrapping_add(2usize.wrapping_mul(kPageSize)),
-                5usize.wrapping_mul(kPageSize),
-            ),
-        );
+        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 2 * kPageSize, 5 * kPageSize));
         rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 5 * kPageSize)");
     }
 }
@@ -1891,14 +1847,14 @@ impl RegionAllocatorTest_TryGrowRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 60;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the main region in the middle of the reservation initially.
-        let address = kBegin.wrapping_add(10usize.wrapping_mul(kPageSize));
-        let size: usize = 10usize.wrapping_mul(kPageSize);
+        let address = kBegin + 10 * kPageSize;
+        let size: usize = 10 * kPageSize;
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
             V8_Fatal,
@@ -1906,58 +1862,50 @@ impl RegionAllocatorTest_TryGrowRegion_Test {
         );
         // Grow the allocation to 1 page before the end.
         rt::check!(
-            RegionAllocator::TryGrowRegion(ra, address, 49usize.wrapping_mul(kPageSize)),
+            RegionAllocator::TryGrowRegion(ra, address, 49 * kPageSize),
             V8_Fatal,
             c"ra.TryGrowRegion(address, 49 * kPageSize)"
         );
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 11usize.wrapping_mul(kPageSize));
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 11 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 11 * kPageSize");
         // Allocate in the free regions before and after the main allocation.
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(
-                ra,
-                10usize.wrapping_mul(kPageSize),
-                region_allocator_allocation_strategy::kFirstFit,
-            ),
+            RegionAllocator::AllocateRegion(ra, 10 * kPageSize, region_allocator_allocation_strategy::kFirstFit),
             kBegin,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(10 * kPageSize) == kBegin");
         let _cmp = CmpEQImpl_usize_usize(
             RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin.wrapping_add(59usize.wrapping_mul(kPageSize)),
+            kBegin + 59 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == kBegin + 59 * kPageSize");
         // Free the regions around the main region again.
         let _cmp = CmpEQImpl_usize_usize(
             RegionAllocator::FreeRegion(ra, kBegin, std::ptr::null_mut::<AddressRegion>()),
-            10usize.wrapping_mul(kPageSize),
+            10 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin) == 10 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 10usize.wrapping_mul(kPageSize));
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 10 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 10 * kPageSize");
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(
-                ra,
-                kBegin.wrapping_add(59usize.wrapping_mul(kPageSize)),
-                std::ptr::null_mut::<AddressRegion>(),
-            ),
+            RegionAllocator::FreeRegion(ra, kBegin + 59 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
             kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 59 * kPageSize) == kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 11usize.wrapping_mul(kPageSize));
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 11 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 11 * kPageSize");
         // Try to grow the region on purpose beyond the reservation.
         rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, address, 51usize.wrapping_mul(kPageSize)),
+            !RegionAllocator::TryGrowRegion(ra, address, 51 * kPageSize),
             V8_Fatal,
             c"!ra.TryGrowRegion(address, 51 * kPageSize)"
         );
         let _cmp = CmpEQImpl_usize_usize(
             RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-            49usize.wrapping_mul(kPageSize),
+            49 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == 49 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 60usize.wrapping_mul(kPageSize));
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 60 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 60 * kPageSize");
     }
 }
@@ -2064,14 +2012,14 @@ impl RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 60;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
         // Allocate the main region in the middle of the reservation initially.
-        let address = kBegin.wrapping_add(10usize.wrapping_mul(kPageSize));
-        let size: usize = 10usize.wrapping_mul(kPageSize);
+        let address = kBegin + 10 * kPageSize;
+        let size: usize = 10 * kPageSize;
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
             V8_Fatal,
@@ -2082,8 +2030,8 @@ impl RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
         rt::check!(
             RegionAllocator::AllocateRegionAt(
                 ra,
-                kBegin.wrapping_add(40usize.wrapping_mul(kPageSize)),
-                10usize.wrapping_mul(kPageSize),
+                kBegin + 40 * kPageSize,
+                10 * kPageSize,
                 region_allocator_region_state::kAllocated
             ),
             V8_Fatal,
@@ -2091,22 +2039,22 @@ impl RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
         );
         // Growing to 31 pages should fail.
         rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, address, 31usize.wrapping_mul(kPageSize)),
+            !RegionAllocator::TryGrowRegion(ra, address, 31 * kPageSize),
             V8_Fatal,
             c"!ra.TryGrowRegion(address, 31 * kPageSize)"
         );
         // Grow region to 30 pages.
         rt::check!(
-            RegionAllocator::TryGrowRegion(ra, address, 30usize.wrapping_mul(kPageSize)),
+            RegionAllocator::TryGrowRegion(ra, address, 30 * kPageSize),
             V8_Fatal,
             c"ra.TryGrowRegion(address, 30 * kPageSize)"
         );
         let _cmp = CmpEQImpl_usize_usize(
             RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-            30usize.wrapping_mul(kPageSize),
+            30 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == 30 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 50usize.wrapping_mul(kPageSize));
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 50 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 50 * kPageSize");
     }
 }
@@ -2215,8 +2163,8 @@ impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 80;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -2225,8 +2173,8 @@ impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
         rt::check!(
             RegionAllocator::AllocateRegionAt(
                 ra,
-                kBegin.wrapping_add(10usize.wrapping_mul(kPageSize)),
-                10usize.wrapping_mul(kPageSize),
+                kBegin + 10 * kPageSize,
+                10 * kPageSize,
                 region_allocator_region_state::kAllocated
             ),
             V8_Fatal,
@@ -2235,8 +2183,8 @@ impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
         rt::check!(
             RegionAllocator::AllocateRegionAt(
                 ra,
-                kBegin.wrapping_add(40usize.wrapping_mul(kPageSize)),
-                10usize.wrapping_mul(kPageSize),
+                kBegin + 40 * kPageSize,
+                10 * kPageSize,
                 region_allocator_region_state::kAllocated
             ),
             V8_Fatal,
@@ -2244,45 +2192,29 @@ impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
         );
         // Regular allocations will happen in the first large enough region.
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(
-                ra,
-                10usize.wrapping_mul(kPageSize),
-                region_allocator_allocation_strategy::kFirstFit,
-            ),
+            RegionAllocator::AllocateRegion(ra, 10 * kPageSize, region_allocator_allocation_strategy::kFirstFit),
             kBegin,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(10 * kPageSize) == kBegin");
         let _cmp = CmpEQImpl_usize_usize(
             RegionAllocator::FreeRegion(ra, kBegin, std::ptr::null_mut::<AddressRegion>()),
-            10usize.wrapping_mul(kPageSize),
+            10 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin) == 10 * kPageSize");
         // Now perform some allocation with growing hint to allocate in the largest
         // free region:
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(
-                ra,
-                10usize.wrapping_mul(kPageSize),
-                region_allocator_allocation_strategy::kLargestFit,
-            ),
-            kBegin.wrapping_add(50usize.wrapping_mul(kPageSize)),
+            RegionAllocator::AllocateRegion(ra, 10 * kPageSize, region_allocator_allocation_strategy::kLargestFit),
+            kBegin + 50 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(10 * kPageSize, RegionAllocator::AllocationStrategy::kLargestFit) == kBegin + 50 * kPageSize");
         rt::check!(
-            RegionAllocator::TryGrowRegion(
-                ra,
-                kBegin.wrapping_add(50usize.wrapping_mul(kPageSize)),
-                30usize.wrapping_mul(kPageSize)
-            ),
+            RegionAllocator::TryGrowRegion(ra, kBegin + 50 * kPageSize, 30 * kPageSize),
             V8_Fatal,
             c"ra.TryGrowRegion(kBegin + 50 * kPageSize, 30 * kPageSize)"
         );
         rt::check!(
-            !RegionAllocator::TryGrowRegion(
-                ra,
-                kBegin.wrapping_add(50usize.wrapping_mul(kPageSize)),
-                31usize.wrapping_mul(kPageSize)
-            ),
+            !RegionAllocator::TryGrowRegion(ra, kBegin + 50 * kPageSize, 31 * kPageSize),
             V8_Fatal,
             c"!ra.TryGrowRegion(kBegin + 50 * kPageSize, 31 * kPageSize)"
         );
@@ -2388,13 +2320,13 @@ impl RegionAllocatorTest_AllocateExcluded_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 64;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let address = kBegin.wrapping_add(13usize.wrapping_mul(kPageSize));
-        let size: usize = 37usize.wrapping_mul(kPageSize);
+        let address = kBegin + 13 * kPageSize;
+        let size: usize = 37 * kPageSize;
         rt::check!(
             RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kExcluded),
             V8_Fatal,
@@ -2528,40 +2460,24 @@ impl RegionAllocatorTest_GetLargestFreeRegionSize_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 10;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
+        let kSize = kPageSize * kPageCount;
         let kBegin: usize = 0;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let _cmp =
-            CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 10usize.wrapping_mul(kPageSize));
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 10 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 10 * kPageSize");
-        RegionAllocator::AllocateRegionAt(
-            ra,
-            8usize.wrapping_mul(kPageSize),
-            kPageSize,
-            region_allocator_region_state::kAllocated,
-        );
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 8usize.wrapping_mul(kPageSize));
+        RegionAllocator::AllocateRegionAt(ra, 8 * kPageSize, kPageSize, region_allocator_region_state::kAllocated);
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 8 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 8 * kPageSize");
-        RegionAllocator::AllocateRegionAt(
-            ra,
-            1usize.wrapping_mul(kPageSize),
-            kPageSize,
-            region_allocator_region_state::kAllocated,
-        );
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 6usize.wrapping_mul(kPageSize));
+        RegionAllocator::AllocateRegionAt(ra, 1 * kPageSize, kPageSize, region_allocator_region_state::kAllocated);
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 6 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 6 * kPageSize");
-        RegionAllocator::AllocateRegionAt(
-            ra,
-            5usize.wrapping_mul(kPageSize),
-            kPageSize,
-            region_allocator_region_state::kAllocated,
-        );
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 3usize.wrapping_mul(kPageSize));
+        RegionAllocator::AllocateRegionAt(ra, 5 * kPageSize, kPageSize, region_allocator_region_state::kAllocated);
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 3 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 3 * kPageSize");
-        RegionAllocator::FreeRegion(ra, 5usize.wrapping_mul(kPageSize), std::ptr::null_mut::<AddressRegion>());
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 6usize.wrapping_mul(kPageSize));
+        RegionAllocator::FreeRegion(ra, 5 * kPageSize, std::ptr::null_mut::<AddressRegion>());
+        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 6 * kPageSize);
         rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 6 * kPageSize");
     }
 }
@@ -2666,8 +2582,8 @@ impl RegionAllocatorTest_InvalidAllocationSizes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
@@ -2823,41 +2739,27 @@ impl RegionAllocatorTest_InvalidTrimAndGrow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPageSize = (4 * KB) as usize;
         let kPageCount: usize = 16;
-        let kSize = kPageSize.wrapping_mul(kPageCount);
-        let kBegin = kPageSize.wrapping_mul(153);
+        let kSize = kPageSize * kPageCount;
+        let kBegin = kPageSize * 153;
         rt::local!(ra, RegionAllocator);
         RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
         let _ra = rt::guard(ra);
-        let addr = RegionAllocator::AllocateRegion(
-            ra,
-            4usize.wrapping_mul(kPageSize),
-            region_allocator_allocation_strategy::kFirstFit,
-        );
+        let addr = RegionAllocator::AllocateRegion(ra, 4 * kPageSize, region_allocator_allocation_strategy::kFirstFit);
         let _cmp = CmpNEImpl_usize_usize(addr, RegionAllocator::kAllocationFailure);
         rt::check!(_cmp, V8_Fatal, c"addr != RegionAllocator::kAllocationFailure");
         // Trimming to current or larger size should return 0.
         let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(
-                ra,
-                addr,
-                4usize.wrapping_mul(kPageSize),
-                std::ptr::null_mut::<AddressRegion>(),
-            ),
+            RegionAllocator::TrimRegion(ra, addr, 4 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, 4 * kPageSize) == 0");
         let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(
-                ra,
-                addr,
-                5usize.wrapping_mul(kPageSize),
-                std::ptr::null_mut::<AddressRegion>(),
-            ),
+            RegionAllocator::TrimRegion(ra, addr, 5 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, 5 * kPageSize) == 0");
         let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(ra, addr, kSize.wrapping_add(kPageSize), std::ptr::null_mut::<AddressRegion>()),
+            RegionAllocator::TrimRegion(ra, addr, kSize + kPageSize, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, kSize + kPageSize) == 0");
@@ -2869,17 +2771,17 @@ impl RegionAllocatorTest_InvalidTrimAndGrow_Test {
         // Growing to current, smaller, or out-of-bounds size should return false.
         rt::check!(!RegionAllocator::TryGrowRegion(ra, addr, 0), V8_Fatal, c"!ra.TryGrowRegion(addr, 0)");
         rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, addr, 2usize.wrapping_mul(kPageSize)),
+            !RegionAllocator::TryGrowRegion(ra, addr, 2 * kPageSize),
             V8_Fatal,
             c"!ra.TryGrowRegion(addr, 2 * kPageSize)"
         );
         rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, addr, 4usize.wrapping_mul(kPageSize)),
+            !RegionAllocator::TryGrowRegion(ra, addr, 4 * kPageSize),
             V8_Fatal,
             c"!ra.TryGrowRegion(addr, 4 * kPageSize)"
         );
         rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, addr, kSize.wrapping_add(kPageSize)),
+            !RegionAllocator::TryGrowRegion(ra, addr, kSize + kPageSize),
             V8_Fatal,
             c"!ra.TryGrowRegion(addr, kSize + kPageSize)"
         );
@@ -2890,23 +2792,18 @@ impl RegionAllocatorTest_InvalidTrimAndGrow_Test {
         );
         // Valid trim and grow should still work.
         let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::TrimRegion(
-                ra,
-                addr,
-                2usize.wrapping_mul(kPageSize),
-                std::ptr::null_mut::<AddressRegion>(),
-            ),
-            2usize.wrapping_mul(kPageSize),
+            RegionAllocator::TrimRegion(ra, addr, 2 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
+            2 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, 2 * kPageSize) == 2 * kPageSize");
         rt::check!(
-            RegionAllocator::TryGrowRegion(ra, addr, 3usize.wrapping_mul(kPageSize)),
+            RegionAllocator::TryGrowRegion(ra, addr, 3 * kPageSize),
             V8_Fatal,
             c"ra.TryGrowRegion(addr, 3 * kPageSize)"
         );
         let _cmp = CmpEQImpl_usize_usize(
             RegionAllocator::FreeRegion(ra, addr, std::ptr::null_mut::<AddressRegion>()),
-            3usize.wrapping_mul(kPageSize),
+            3 * kPageSize,
         );
         rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(addr) == 3 * kPageSize");
         let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);

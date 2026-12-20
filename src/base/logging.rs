@@ -38,6 +38,7 @@ use crate::src::objects::tagged::{
     ReadOnly, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Weak, internal_Tagged_351e1, internal_Tagged_91371,
     internal_Tagged_c3d49, internal_Tagged_c7fbf,
 };
+use rt::offset_of;
 
 pub static g_print_stack_trace: rt::Global<Option<unsafe fn()>> = rt::Global::new(None);
 
@@ -282,11 +283,11 @@ unsafe extern "C" fn CheckMessageStream_VTT_1(p0: *mut ostringstream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn CheckMessageStream_VTT_2(p0: *mut ios) {
-    ostringstream::dtor((p0 as *mut u8).sub(112) as *mut ostringstream)
+    ostringstream::dtor((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut ostringstream)
 }
 unsafe extern "C" fn CheckMessageStream_VTT_3(p0: *mut ios) {
-    ostringstream::dtor((p0 as *mut u8).sub(112) as *mut ostringstream);
-    rt::operator_delete((p0 as *mut u8).sub(112) as *mut rt::c_void);
+    ostringstream::dtor((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut ostringstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut rt::c_void);
 }
 unsafe extern "C" fn CheckMessageStream_VTT_4(p0: *mut ostream) { ostream::dtor(p0) }
 unsafe extern "C" fn CheckMessageStream_VTT_5(p0: *mut ostream) {
@@ -344,25 +345,25 @@ unsafe extern "C" fn CheckMessageStream_VTABLE_1(p0: *mut CheckMessageStream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn CheckMessageStream_VTABLE_2(p0: *mut ios) {
-    CheckMessageStream::dtor((p0 as *mut u8).sub(112) as *mut CheckMessageStream)
+    CheckMessageStream::dtor((p0 as *mut u8).sub(offset_of!(CheckMessageStream, base)) as *mut CheckMessageStream)
 }
 unsafe extern "C" fn CheckMessageStream_VTABLE_3(p0: *mut ios) {
-    CheckMessageStream::dtor((p0 as *mut u8).sub(112) as *mut CheckMessageStream);
-    rt::operator_delete((p0 as *mut u8).sub(112) as *mut rt::c_void);
+    CheckMessageStream::dtor((p0 as *mut u8).sub(offset_of!(CheckMessageStream, base)) as *mut CheckMessageStream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(CheckMessageStream, base)) as *mut rt::c_void);
 }
 pub static CheckMessageStream_VTABLE: rt::Const<(
     rt::VTableOf<CheckMessageStream_vtable, 1>,
     rt::VTableOf<ios_vtable, 1>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [112],
+        offsets: [offset_of!(CheckMessageStream, base) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: CheckMessageStream_vtable { destroy: CheckMessageStream_VTABLE_0, delete: CheckMessageStream_VTABLE_1 },
     },
     rt::VTableOf {
-        offsets: [-112],
-        offset_to_top: -112,
+        offsets: [-(offset_of!(CheckMessageStream, base) as isize)],
+        offset_to_top: -(offset_of!(CheckMessageStream, base) as isize),
         type_info: std::ptr::null(),
         slots: ios_vtable { destroy: CheckMessageStream_VTABLE_2, delete: CheckMessageStream_VTABLE_3 },
     },
@@ -371,7 +372,7 @@ pub static CheckMessageStream_VTABLE: rt::Const<(
 impl CheckMessageStream {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(112) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, CheckMessageStream_VTT.p() as *const *const rt::Table);
     }
 
@@ -385,7 +386,7 @@ impl CheckMessageStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, CheckMessageStream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(112) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]

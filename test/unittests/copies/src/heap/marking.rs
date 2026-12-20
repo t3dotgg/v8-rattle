@@ -25,7 +25,7 @@ impl MarkingBitmap {
         if start_index >= end_index {
             return;
         }
-        end_index = end_index.wrapping_sub(1);
+        end_index -= 1;
         let start_cell_index = Self::IndexToCell(start_index);
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);

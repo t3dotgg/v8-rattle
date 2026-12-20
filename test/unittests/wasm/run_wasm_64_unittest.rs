@@ -1243,7 +1243,7 @@ pub unsafe fn RunWasm_Regress5800_Add(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI64Const as u8,
-                ((0isize & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1269,7 +1269,7 @@ pub unsafe fn RunWasm_Regress5800_Add(execution_tier: TestExecutionTier) {
                 kExprBrIf as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1277,7 +1277,7 @@ pub unsafe fn RunWasm_Regress5800_Add(execution_tier: TestExecutionTier) {
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1733,7 +1733,7 @@ pub unsafe fn RunWasm_Regress5800_Sub(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI64Const as u8,
-                ((0isize & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1759,7 +1759,7 @@ pub unsafe fn RunWasm_Regress5800_Sub(execution_tier: TestExecutionTier) {
                 kExprBrIf as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1767,7 +1767,7 @@ pub unsafe fn RunWasm_Regress5800_Sub(execution_tier: TestExecutionTier) {
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3426,7 +3426,7 @@ pub unsafe fn RunWasm_I64ShrUseOnlyLowWord(execution_tier: TestExecutionTier) {
     for i in rt::values(range_1.begin(), range_1.end()) {
         let range_2 = ValueHelper::uint64_vector();
         for j in rt::values(range_2.begin(), range_2.end()) {
-            let expected = i.wrapping_shr((j & 0x3F) as u32) as i32;
+            let expected = (i >> (j & 0x3F)) as i32;
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 expected,
                 CommonWasmRunner_i32_isize_isize::wasm_Call_isize_isize_97911(
@@ -3660,7 +3660,7 @@ pub unsafe fn RunWasm_I64SarUseOnlyLowWord(execution_tier: TestExecutionTier) {
     for i in rt::values(range_1.begin(), range_1.end()) {
         let range_2 = ValueHelper::int64_vector();
         for j in rt::values(range_2.begin(), range_2.end()) {
-            let expected = i.wrapping_shr((j & 0x3F) as u32) as i32;
+            let expected = (i >> (j & 0x3F)) as i32;
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 expected,
                 CommonWasmRunner_i32_isize_isize::wasm_Call_isize_isize_97911(
@@ -4688,7 +4688,7 @@ pub unsafe fn RunWasm_I64DivU(execution_tier: TestExecutionTier) {
                 );
             } else {
                 let _cmp = CmpEQImpl_usize_usize(
-                    rt::div(i, j),
+                    i / j,
                     CommonWasmRunner_usize_usize_usize::wasm_Call_usize_usize_02fe9(
                         r as *mut CommonWasmRunner_usize_usize_usize,
                         i,
@@ -5967,7 +5967,7 @@ pub unsafe fn RunWasm_I64RemU(execution_tier: TestExecutionTier) {
                 );
             } else {
                 let _cmp = CmpEQImpl_usize_usize(
-                    rt::rem(i, j),
+                    i % j,
                     CommonWasmRunner_usize_usize_usize::wasm_Call_usize_usize_02fe9(
                         r as *mut CommonWasmRunner_usize_usize_usize,
                         i,
@@ -7142,7 +7142,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::uint64_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
-                let expected = i.wrapping_shl((j & 0x3F) as u32);
+                let expected = i << (j & 0x3F);
                 let _cmp = CmpEQImpl_usize_usize(
                     expected,
                     CommonWasmRunner_usize_usize_usize::wasm_Call_usize_usize_02fe9(
@@ -7166,7 +7166,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (0isize & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Shl as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7195,7 +7195,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (32isize & ((1 << 7) - 1)) as u8,
+                    32 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Shl as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7224,7 +7224,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (20isize & ((1 << 7) - 1)) as u8,
+                    20 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Shl as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7253,7 +7253,7 @@ pub unsafe fn RunWasm_I64Shl(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (40isize & ((1 << 7) - 1)) as u8,
+                    40 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Shl as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7489,7 +7489,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::uint64_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
-                let expected = i.wrapping_shr((j & 0x3F) as u32);
+                let expected = i >> (j & 0x3F);
                 let _cmp = CmpEQImpl_usize_usize(
                     expected,
                     CommonWasmRunner_usize_usize_usize::wasm_Call_usize_usize_02fe9(
@@ -7513,7 +7513,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (0isize & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7542,7 +7542,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (32isize & ((1 << 7) - 1)) as u8,
+                    32 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7571,7 +7571,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (20isize & ((1 << 7) - 1)) as u8,
+                    20 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7600,7 +7600,7 @@ pub unsafe fn RunWasm_I64ShrU(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (40isize & ((1 << 7) - 1)) as u8,
+                    40 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7836,7 +7836,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
         for i in rt::values(range_1.begin(), range_1.end()) {
             let range_2 = ValueHelper::int64_vector();
             for j in rt::values(range_2.begin(), range_2.end()) {
-                let expected = i.wrapping_shr((j & 0x3F) as u32);
+                let expected = i >> (j & 0x3F);
                 let _cmp = CmpEQImpl_isize_isize(
                     expected,
                     CommonWasmRunner_isize_isize_isize::wasm_Call_isize_isize_1c39d(
@@ -7860,7 +7860,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (0isize & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7889,7 +7889,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (32isize & ((1 << 7) - 1)) as u8,
+                    32 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7918,7 +7918,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (20isize & ((1 << 7) - 1)) as u8,
+                    20 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -7947,7 +7947,7 @@ pub unsafe fn RunWasm_I64ShrS(execution_tier: TestExecutionTier) {
                     kExprLocalGet as u8,
                     0,
                     kExprI64Const as u8,
-                    (40isize & ((1 << 7) - 1)) as u8,
+                    40 & (1u8 << 7).wrapping_sub(1),
                     kExprI64ShrS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -11165,7 +11165,7 @@ pub unsafe fn RunWasm_I64Popcnt(execution_tier: TestExecutionTier) {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"values[i].expected == r.Call(values[i].input)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -11703,7 +11703,7 @@ pub unsafe fn RunWasm_F32UConvertI64(execution_tier: TestExecutionTier) {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"base::bit_cast<float>(values[i].expected) == r.Call(values[i].input)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -12238,7 +12238,7 @@ pub unsafe fn RunWasm_F64UConvertI64(execution_tier: TestExecutionTier) {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"base::bit_cast<double>(values[i].expected) == r.Call(values[i].input)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -14372,7 +14372,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI64Const as u8,
-                    ((0xBCD12340000000Bisize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0xBCD12340000000Bisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Bisize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Bisize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14382,7 +14382,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((0xBCD12340000000Bisize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0xBCD12340000000Bisize >> 56) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((0xBCD12340000000Cisize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0xBCD12340000000Cisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Cisize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Cisize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14392,9 +14392,9 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((0xBCD12340000000Cisize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0xBCD12340000000Cisize >> 56) & ((1 << 7) - 1)) as u8,
                     kExprI32Const as u8,
-                    (0xDi32 & ((1 << 7) - 1)) as u8,
+                    0xD & (1u8 << 7).wrapping_sub(1),
                     kExprI64Const as u8,
-                    ((0xBCD12340000000Eisize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (14 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0xBCD12340000000Eisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Eisize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Eisize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14405,7 +14405,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     ((0xBCD12340000000Eisize >> 56) & ((1 << 7) - 1)) as u8,
                     kExprI32ConvertI64 as u8,
                     kExprI64Const as u8,
-                    ((0xBCD12340000000Fisize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (15 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((0xBCD12340000000Fisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Fisize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((0xBCD12340000000Fisize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14415,7 +14415,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((0xBCD12340000000Fisize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((0xBCD12340000000Fisize >> 56) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693424isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693424isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693424isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693424isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14426,7 +14426,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693424isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693424isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693423isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (17 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693423isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693423isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693423isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14437,7 +14437,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693423isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693423isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693422isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (18 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693422isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693422isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693422isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14448,7 +14448,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693422isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693422isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693421isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (19 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693421isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693421isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693421isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14459,7 +14459,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693421isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693421isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693420isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693420isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693420isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693420isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14470,7 +14470,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693420isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693420isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693419isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (21 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693419isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693419isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693419isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14481,7 +14481,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693419isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693419isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693418isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (22 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693418isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693418isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693418isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14492,7 +14492,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693418isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693418isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693417isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693417isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693417isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693417isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14503,7 +14503,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693417isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693417isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693416isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (24 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693416isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693416isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693416isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14514,7 +14514,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693416isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693416isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693415isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (25 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693415isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693415isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693415isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14525,7 +14525,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693415isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693415isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693414isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (26 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693414isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693414isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693414isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14536,7 +14536,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693414isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693414isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693413isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (27 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693413isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693413isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693413isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14547,7 +14547,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693413isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693413isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693412isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (28 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693412isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693412isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693412isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14558,7 +14558,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
                     (((-4841049366661693412isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                     ((-4841049366661693412isize >> 63) & ((1 << 7) - 1)) as u8,
                     kExprI64Const as u8,
-                    ((-4841049366661693411isize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (29 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((-4841049366661693411isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693411isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((-4841049366661693411isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14576,7 +14576,7 @@ pub unsafe fn RunWasm_CallI64Parameter(execution_tier: TestExecutionTier) {
             },
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            i.wrapping_add(0xB),
+            i + 0xB,
             wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>),
         );
         rt::check!(_cmp, V8_Fatal, c"i + 0xB == r.Call()");
@@ -14805,7 +14805,7 @@ pub unsafe fn RunWasm_CallI64Return(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -14820,7 +14820,7 @@ pub unsafe fn RunWasm_CallI64Return(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI64Const as u8,
-                ((0xBCD12340000000Bisize & ((1 << 7) - 1)) | 0x80) as u8,
+                (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0xBCD12340000000Bisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xBCD12340000000Bisize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xBCD12340000000Bisize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -15699,7 +15699,7 @@ pub unsafe fn RunWasm_I64Clz(execution_tier: TestExecutionTier) {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"values[i].expected == r.Call(values[i].input)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -15998,7 +15998,7 @@ pub unsafe fn RunWasm_I64Ctz(execution_tier: TestExecutionTier) {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"values[i].expected == r.Call(values[i].input)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -16235,7 +16235,7 @@ pub unsafe fn RunWasm_I64Popcnt2(execution_tier: TestExecutionTier) {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"values[i].expected == r.Call(values[i].input)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -17158,28 +17158,25 @@ pub unsafe fn RunWasm_LoadStoreI64_sx(execution_tier: TestExecutionTier) {
             // Try a bunch of different negative values.
             let mut i: i32 = -1;
             while i >= -128 {
-                let size: i32 = 1i32.wrapping_shl(m as u32);
+                let size: i32 = 1 << m;
                 TestingModuleBuilder::BlankMemory(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
-                *memory.offset(size.wrapping_sub(1) as isize) = i as u8; // set the high order byte.
-                let expected = (i as usize).wrapping_shl(size.wrapping_sub(1).wrapping_mul(8) as u32) as isize;
+                *memory.offset((size - 1) as isize) = i as u8; // set the high order byte.
+                let expected = ((i as usize) << ((size - 1) * 8)) as isize;
                 let _cmp = CmpEQImpl_isize_isize(
                     expected,
                     wasm_CommonWasmRunner_43501::<isize>::wasm_Call_d60e7(r as *mut wasm_CommonWasmRunner_43501<isize>),
                 );
                 rt::check!(_cmp, V8_Fatal, c"expected == r.Call()");
-                let _cmp = base_CmpEQImpl_T_T_424_16181(
-                    i as u8,
-                    *memory.offset(8i32.wrapping_add(size).wrapping_sub(1) as isize),
-                );
+                let _cmp = base_CmpEQImpl_T_T_424_16181(i as u8, *memory.offset((8 + size - 1) as isize));
                 rt::check!(_cmp, V8_Fatal, c"static_cast<uint8_t>(i) == memory[8 + size - 1]");
                 for j in size..8 {
-                    let _cmp = CmpEQImpl_i32_u8(255, *memory.offset(8i32.wrapping_add(j) as isize));
+                    let _cmp = CmpEQImpl_i32_u8(255, *memory.offset((8 + j) as isize));
                     rt::check!(_cmp, V8_Fatal, c"255 == memory[8 + j]");
                 }
-                i = i.wrapping_sub(11);
+                i -= 11;
             }
         }
-        m = m.wrapping_add(1);
+        m += 1;
     }
 }
 
@@ -17398,7 +17395,7 @@ pub unsafe fn RunWasm_I64ReinterpretF64(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float64(), false) as u8,
                 0,
                 0,
@@ -17874,7 +17871,7 @@ pub unsafe fn RunWasm_F64ReinterpretI64(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprF64ReinterpretI64 as u8,
@@ -18119,7 +18116,7 @@ pub unsafe fn RunWasm_LoadMemI64(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int64(), false) as u8,
                 0,
                 0,
@@ -18381,7 +18378,7 @@ pub unsafe fn RunWasm_LoadMemI64_alignment(execution_tier: TestExecutionTier) {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         LoadStoreOpcodeOf(MachineType::Int64(), false) as u8,
                         alignment,
                         0,
@@ -18420,7 +18417,7 @@ pub unsafe fn RunWasm_LoadMemI64_alignment(execution_tier: TestExecutionTier) {
             );
             rt::check!(_cmp, V8_Fatal, c"77777777 == r.Call()");
         }
-        alignment = alignment.wrapping_add(1);
+        alignment += 1;
     }
 }
 
@@ -18658,7 +18655,7 @@ pub unsafe fn RunWasm_MemI64_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (8i32 & ((1 << 7) - 1)) as u8,
+                8 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -18675,22 +18672,19 @@ pub unsafe fn RunWasm_MemI64_Sum(execution_tier: TestExecutionTier) {
     );
     // Run 4 trials.
     for i in 0..3i32 {
-        TestingModuleBuilder::RandomizeMemory(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            i.wrapping_mul(33) as u32,
-        );
+        TestingModuleBuilder::RandomizeMemory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), (i * 33) as u32);
         let mut expected: usize = 0;
-        let mut j = kNumElems.wrapping_sub(1) as usize;
+        let mut j = (kNumElems - 1) as usize;
         while j > 0 {
             expected = expected.wrapping_add(TestingModuleBuilder::ReadMemory::<usize>(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.add(j),
             ));
-            j = j.wrapping_sub(1);
+            j -= 1;
         }
         let result = wasm_CommonWasmRunner_ed68f::<usize, i32>::wasm_Call_i32_cc7e2(
             r as *mut wasm_CommonWasmRunner_ed68f<usize, i32>,
-            8i32.wrapping_mul(kNumElems.wrapping_sub(1)),
+            8 * (kNumElems - 1),
         );
         let _cmp = CmpEQImpl_usize_usize(expected, result);
         rt::check!(_cmp, V8_Fatal, c"expected == result");
@@ -18919,7 +18913,7 @@ pub unsafe fn RunWasm_StoreMemI64_alignment(execution_tier: TestExecutionTier) {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprLocalGet as u8,
                         0,
                         LoadStoreOpcodeOf(MachineType::Int64(), true) as u8,
@@ -18954,7 +18948,7 @@ pub unsafe fn RunWasm_StoreMemI64_alignment(execution_tier: TestExecutionTier) {
             );
             rt::check!(_cmp, V8_Fatal, c"kWritten == r.builder().ReadMemory(&memory[0])");
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -19176,7 +19170,7 @@ pub unsafe fn RunWasm_I64Global(execution_tier: TestExecutionTier) {
                 kExprGlobalSet as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 10] as *const u8,
             __size_: 10,
         },
@@ -19205,7 +19199,7 @@ pub unsafe fn RunWasm_I64Global(execution_tier: TestExecutionTier) {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected == r.builder().ReadGlobal(*global).to_i64()");
-        i = i.wrapping_add(111111);
+        i += 111111;
     }
 }
 
@@ -20117,7 +20111,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob_i64(execution_tier: TestExecutionTier)
             );
             TestingModuleBuilder::RandomizeMemory(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                1119i32.wrapping_add(m as i32) as u32,
+                (1119 + m as i32) as u32,
             );
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
@@ -20126,7 +20120,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob_i64(execution_tier: TestExecutionTier)
                         kExprLocalGet as u8,
                         0,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         LoadStoreOpcodeOf(
                             *(RunWasm_StoreMem_offset_oob_i64_machineTypes.p() as *const MachineType).add(m),
                             false,
@@ -20140,13 +20134,13 @@ pub unsafe fn RunWasm_StoreMem_offset_oob_i64(execution_tier: TestExecutionTier)
                         0,
                         8,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                     ] as *const [u8; 12] as *const u8,
                     __size_: 12,
                 },
             );
             let memsize = (*(RunWasm_StoreMem_offset_oob_i64_machineTypes.p() as *const MachineType).add(m)).MemSize();
-            let boundary = (kWasmPageSize - 8).wrapping_sub(memsize as usize) as u32;
+            let boundary = (kWasmPageSize - 8 - memsize as usize) as u32;
             // in bounds.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
@@ -20160,12 +20154,12 @@ pub unsafe fn RunWasm_StoreMem_offset_oob_i64(execution_tier: TestExecutionTier)
                 0,
                 rt::memcmp(
                     memory.add(0) as *const rt::c_void,
-                    memory.offset(8u32.wrapping_add(boundary) as isize) as *const rt::c_void,
+                    memory.offset((8 + boundary) as isize) as *const rt::c_void,
                     memsize as usize,
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == memcmp(&memory[0], &memory[8 + boundary], memsize)");
-            for offset in boundary.wrapping_add(1)..boundary.wrapping_add(19) {
+            for offset in boundary + 1..boundary + 19 {
                 // out of bounds.
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     0xDEADBEEF,
@@ -20179,7 +20173,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob_i64(execution_tier: TestExecutionTier)
                 rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(offset))) & 0xFFFFFFFF");
             }
         }
-        m = m.wrapping_add(1);
+        m += 1;
     }
 }
 
@@ -20404,7 +20398,7 @@ pub unsafe fn RunWasm_Store_i64_narrowed(execution_tier: TestExecutionTier) {
     for opcode in rt::values_in(RunWasm_Store_i64_narrowed_kOpcodes.p()) {
         stored_size_in_bytes = stored_size_in_bytes.wrapping_mul(2).max(1);
         let kBytes: i32 = 24;
-        let mut expected_memory: [u8; 24] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut expected_memory: [u8; 24] = [0; 24];
         rt::local!(r, WasmRunner_i32_i32_isize);
         WasmRunner_i32_i32_isize::wasm_ctor_TestExecutionTier_91_38a93(r, execution_tier);
         let _r = rt::guard(r);
@@ -20426,7 +20420,7 @@ pub unsafe fn RunWasm_Store_i64_narrowed(execution_tier: TestExecutionTier) {
                     0,
                     /* store */ 0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
             },
@@ -20679,7 +20673,7 @@ pub unsafe fn RunWasm_UnalignedInt64Load(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int64(), false) as u8,
                 3,
                 0,
@@ -20908,14 +20902,14 @@ pub unsafe fn RunWasm_UnalignedInt64Store(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI64Const as u8,
-                (1isize & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int64(), true) as u8,
                 3,
                 0,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
         },
@@ -20951,19 +20945,19 @@ pub unsafe fn CompileCallIndirectMany(tier: TestExecutionTier, param: ValueType)
         for p in 0..num_params {
             let mut buf: [u8; 2] = [kExprLocalGet as u8, p];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
             }
         }
         {
             let mut buf_2: [u8; 2] = [kExprI32Const as u8, 0];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
             }
         }
         {
             let mut buf_3: [u8; 3] = [kExprCallIndirect as u8, 1, 0];
             for __i in 0..size_of::<[u8; 3]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
             }
         }
         WasmFunctionCompiler::Build(t, base_VectorOf_T_256_c0fd9::<u8>(&raw mut code).to_Vector_const_u8_u8());
@@ -21238,7 +21232,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
         let _code = rt::guard(&raw mut code);
         // Load the arguments.
         for i in 0..num_params {
-            let offset = i.wrapping_add(1).wrapping_mul(kElemSize);
+            let offset = (i + 1).wrapping_mul(kElemSize);
             let mut buf: [u8; 6] = [
                 kExprI32Const as u8,
                 ((offset & ((1 << 7) - 1)) | 0x80) as u8,
@@ -21248,14 +21242,14 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 0,
             ];
             for __i in 0..size_of::<[u8; 6]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
             }
         }
         // Call the selector function.
         {
             let mut buf_2: [u8; 2] = [kExprCallFunction as u8, WasmFunctionCompiler::function_index(f) as u8];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
             }
         }
         // Store the result in a local.
@@ -21263,14 +21257,14 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
         {
             let mut buf_3: [u8; 2] = [kExprLocalSet as u8, local_index];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
             }
         }
         // Store the result in memory.
         {
             let mut buf_4: [u8; 7] = [
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 local_index,
                 LoadStoreOpcodeOf(result, true) as u8,
@@ -21278,7 +21272,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 0,
             ];
             for __i in 0..size_of::<[u8; 7]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_4 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_4 as *mut u8).add(__i));
             }
         }
         // Return the expected value.
@@ -21289,7 +21283,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 ((kExpected >> 7) & ((1 << 7) - 1)) as u8,
             ];
             for __i in 0..size_of::<[u8; 3]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_5 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_5 as *mut u8).add(__i));
             }
         }
         WasmRunnerBase::Build_u8_ptr(
@@ -21307,7 +21301,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
             rt::check!(_cmp, V8_Fatal, c"kExpected == r.Call()");
             let size = result.MemSize() as i32;
             for i in 0..size {
-                let base = which.wrapping_add(1).wrapping_mul(kElemSize);
+                let base = (which + 1).wrapping_mul(kElemSize);
                 let expected = TestingModuleBuilder::raw_mem_at_u8(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     base.wrapping_add(i),

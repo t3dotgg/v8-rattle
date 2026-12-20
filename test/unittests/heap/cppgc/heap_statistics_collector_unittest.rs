@@ -1225,7 +1225,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                     &raw mut gtest_ar,
                     c"\"LargePageSpace\"".as_ptr(),
                     c"space_stats.name".as_ptr(),
-                    c"LargePageSpace".as_ptr() as *const [i8; 15],
+                    rt::literal(b"LargePageSpace\0"),
                     &raw const (*space_stats).name,
                 );
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -1861,7 +1861,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                     &raw mut gtest_ar,
                     c"\"LargePageSpace\"".as_ptr(),
                     c"space_stats.name".as_ptr(),
-                    c"LargePageSpace".as_ptr() as *const [i8; 15],
+                    rt::literal(b"LargePageSpace\0"),
                     &raw const (*space_stats).name,
                 );
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);

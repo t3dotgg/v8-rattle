@@ -86,7 +86,7 @@ impl PrintExtension {
                 }
                 rt::printf(c"%s".as_ptr(), rt::va!(String__Utf8Value::op_deref(str_)));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::printf(c"\n".as_ptr(), rt::va!());
     }

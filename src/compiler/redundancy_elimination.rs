@@ -173,7 +173,7 @@ impl RedundancyElimination_EffectPathChecks {
         let mut that_size = (*that).size_;
         while that_size > (*this).size_ {
             that_head = (*that_head).next;
-            that_size = that_size.wrapping_sub(1);
+            that_size -= 1;
         }
         while (*this).size_ > that_size {
             (*this).head_ = (*(*this).head_).next;
@@ -428,9 +428,9 @@ impl RedundancyElimination_PathChecksForEffectNodes {
     pub unsafe fn Set(this: *mut Self, node: *mut Node, checks: *const RedundancyElimination_EffectPathChecks) {
         let id = Node::id(node) as usize;
         if id >= ZoneVector::<*const RedundancyElimination_EffectPathChecks>::size(&raw const (*this).info_for_node_) {
-            ZoneVector::<*const RedundancyElimination_EffectPathChecks>::resize_T(
+            ZoneVector::<*const RedundancyElimination_EffectPathChecks>::internal_resize_usize_T_6a373(
                 &raw mut (*this).info_for_node_,
-                id.wrapping_add(1),
+                id + 1,
                 &std::ptr::null::<RedundancyElimination_EffectPathChecks>(),
             );
         }

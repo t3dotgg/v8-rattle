@@ -6,7 +6,8 @@
 
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_c1bf, EmitProjectionReducer_511d, GraphEmitter_b305, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_c1bf, EmitProjectionReducer_511d, GraphEmitter_b305,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::Block;
@@ -264,7 +265,7 @@ impl TypedOptimizationsReducer_5b99 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_c1bf {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_c1bf
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_c1bf
     }
 
     #[inline]

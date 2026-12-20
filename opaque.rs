@@ -118,6 +118,8 @@ use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 #[cfg(feature = "v8")]
+use crate::src::base::small_vector::base_SmallVector_fb147;
+#[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
 use crate::src::base::unique_array::UniqueArray;
@@ -182,7 +184,7 @@ use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
 #[cfg(feature = "v8")]
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::ValueNode;
+use crate::src::maglev::maglev_ir::{InlinedAllocation, ValueNode};
 #[cfg(feature = "v8")]
 use crate::src::objects::backing_store::BackingStore;
 #[cfg(feature = "v8")]
@@ -226,7 +228,7 @@ use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{ZoneVector, internal_ZoneMap_b5bd3};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneVector, internal_ZoneMap_b5bd3};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
 #[cfg(feature = "v8")]
@@ -685,6 +687,9 @@ pub type __hash_value_type_i32_948b =
     __hash_value_type<i32, DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, OffsetListTraits>>;
 
 #[cfg(feature = "v8")]
+pub type __hash_value_type_i32_SmallVector_i32_32 = __hash_value_type<i32, base_SmallVector_fb147<i32, 32>>;
+
+#[cfg(feature = "v8")]
 pub type __hash_value_type_i32_Handle_Object = __hash_value_type<i32, Handle<Object>>;
 
 #[cfg(feature = "v8")]
@@ -1086,6 +1091,9 @@ pub type __value_type_Node_ptr_1ca8 =
 #[cfg(feature = "v8")]
 pub type __value_type_Node_ptr_ebf7 =
     __value_type<*mut Node, compiler_PersistentMap_7e2e3<*mut Node, WasmLoadElimination_FieldOrElementValue>>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_bf72 = __value_type<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>;
 
 #[cfg(feature = "v8")]
 pub type __value_type_Capture_ptr_ZoneList_i32_ptr = __value_type<*mut Capture, *mut ZoneList<i32>>;

@@ -48,7 +48,7 @@ impl MapWord {
         // Smi representing a diff from the source object address in kObjectAlignment
         // chunks.
         let diff = object.base.ptr().wrapping_sub(map_word_host.base.ptr()) as isize;
-        let map_word = Self::new(Smi::FromIntptr(diff.wrapping_shr(kObjectAlignmentBits as u32)).base.ptr());
+        let map_word = Self::new(Smi::FromIntptr(diff >> kObjectAlignmentBits).base.ptr());
         map_word
     }
 
@@ -59,7 +59,7 @@ impl MapWord {
         // pointers are encoded as Smi representing a diff from the source object
         // address in kObjectAlignment chunks. This is required as we are using
         // multiple pointer compression cages in these scenarios.
-        let diff = (Tagged_Smi::new_usize(self.value_).value() as isize).wrapping_mul(kObjectAlignment);
+        let diff = Tagged_Smi::new_usize(self.value_).value() as isize * kObjectAlignment;
         let address = map_word_host.address().wrapping_add(diff as usize);
         HeapObject::FromAddress(address)
     }

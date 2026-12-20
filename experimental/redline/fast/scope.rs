@@ -1624,17 +1624,17 @@ impl ScopeAnalysis {
         let mut analysis = make_unique_ScopeAnalysis_0();
         let _analysis = rt::guard(&raw mut analysis);
         let ids = Tree::id_limit(tree) as usize;
-        __Cr_vector_Scope_ptr_89828::assign_usize_T(
+        __Cr_vector_Scope_ptr_89828::__Cr_assign_usize_T_9111d(
             &raw mut (*analysis.op_arrow()).scope_of_,
             ids,
             &std::ptr::null_mut::<Scope>(),
         );
-        vector_Binding_ptr::assign_usize_T(
+        vector_Binding_ptr::__Cr_assign_usize_T_9111d(
             &raw mut (*analysis.op_arrow()).binding_of_,
             ids,
             &std::ptr::null_mut::<Binding>(),
         );
-        vector_JsType::assign_usize_T(&raw mut (*analysis.op_arrow()).id_flags_, ids, &0);
+        vector_JsType::__Cr_assign_usize_T_28f95(&raw mut (*analysis.op_arrow()).id_flags_, ids, &0);
         let mut builder = ScopeBuilder::new(analysis.get());
         let _builder = rt::guard(&raw mut builder);
         ScopeBuilder::Build(&raw mut builder, tree);
@@ -1675,7 +1675,7 @@ impl ScopeAnalysis {
 
     pub unsafe fn AddFlag(this: *mut Self, identifier: *const Identifier, flag: ScopeAnalysis_IdFlag) {
         if (*identifier).base.base.id as usize >= vector_JsType::size(&raw const (*this).id_flags_) {
-            vector_JsType::resize_T(
+            vector_JsType::resize_u8_ref(
                 &raw mut (*this).id_flags_,
                 (*identifier).base.base.id.wrapping_add(1) as usize,
                 &0,
@@ -2242,7 +2242,7 @@ impl ScopeAnalysis_Dump_Lambda {
                             t_5.live()
                         });
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if __Cr_vector_Identifier_ptr_0287e::size(&raw const (*binding).references) > 8 {
                     <basic_string<i8>>::op_add_assign_i8_ptr((*this).out, c" ...".as_ptr());

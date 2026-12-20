@@ -59,6 +59,13 @@ macro_rules! u16s {
     }};
 }
 
+/// A text of C as C++'s `const char (&text)[N]`, with the zero at its end: `rt::literal(b"Missing \0")`. The compiler counts the letters, so whoever changes the text
+/// hears of each number that doesn't fit any more.
+#[inline(always)]
+pub const fn literal<const N: usize>(text: &'static [u8; N]) -> *const [i8; N] {
+    text as *const [u8; N] as *const [i8; N]
+}
+
 /// The value of `char name[N] = "text"`: the bytes as C's `char`, and zeros up to the array's end.
 pub const fn chars<const N: usize, const M: usize>(text: &[u8; M]) -> [i8; N] {
     let mut result = [0i8; N];

@@ -261,20 +261,20 @@ impl InstructionTable {
             let id = (&raw mut (*this).instructions_ as *mut InstructionDesc).offset(b as isize);
             (*id).mnem = std::ptr::null::<i8>(); // Computed depending on condition code.
             (*id).type_ = JUMP_CONDITIONAL_SHORT_INSTR;
-            b = b.wrapping_add(1);
+            b += 1;
         }
     }
 }
 
 pub unsafe fn GetInstructionTable() -> *mut InstructionTable {
     if GetInstructionTable_object_guard.begin() {
-        LeakyObject::<InstructionTable, 6144>::base_ctor_233_1b9ab(GetInstructionTable_object.p());
+        LeakyObject::<InstructionTable>::base_ctor_233_1b9ab(GetInstructionTable_object.p());
         GetInstructionTable_object_guard.end();
     }
-    LeakyObject::<InstructionTable, 6144>::base_get_79fc9(GetInstructionTable_object.p())
+    LeakyObject::<InstructionTable>::base_get_79fc9(GetInstructionTable_object.p())
 }
 
-pub static GetInstructionTable_object: rt::Global<LeakyObject<InstructionTable, 6144>> = rt::Global::zeroed();
+pub static GetInstructionTable_object: rt::Global<LeakyObject<InstructionTable>> = rt::Global::zeroed();
 
 pub static GetInstructionTable_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -967,8 +967,7 @@ impl DisassemblerX64 {
                             rt::va!(
                                 Self::NameOfCPURegister(this, index),
                                 1i32.wrapping_shl(scale as u32),
-                                if disp < 0 { c"-".as_ptr() as *const [i8; 2] } else { c"+".as_ptr() as *const [i8; 2] }
-                                    as *const i8,
+                                if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
                                 if disp < 0 { disp.wrapping_neg() } else { disp }
                             ),
                         );
@@ -1004,11 +1003,8 @@ impl DisassemblerX64 {
                     Self::get_sib(this, sib, &raw mut scale, &raw mut index, &raw mut base);
                     // EVEX encodes the disp8 as a compressed displacement (disp8*N); for
                     // non-EVEX operands cd8_scale is 1.
-                    let disp: i32 = if mod_ == 2 {
-                        Imm32(modrmp.add(2))
-                    } else {
-                        (Imm8(modrmp.add(2)) as i32).wrapping_mul(cd8_scale as i32)
-                    };
+                    let disp: i32 =
+                        if mod_ == 2 { Imm32(modrmp.add(2)) } else { Imm8(modrmp.add(2)) as i32 * cd8_scale as i32 };
                     // times_1
                     if index == 4 && (base & 7) == 4 && scale == 0 {
                         Self::AppendToBuffer(
@@ -1016,8 +1012,7 @@ impl DisassemblerX64 {
                             c"[%s%s0x%x]".as_ptr(),
                             rt::va!(
                                 Self::NameOfCPURegister(this, base),
-                                if disp < 0 { c"-".as_ptr() as *const [i8; 2] } else { c"+".as_ptr() as *const [i8; 2] }
-                                    as *const i8,
+                                if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
                                 if disp < 0 { disp.wrapping_neg() } else { disp }
                             ),
                         );
@@ -1029,8 +1024,7 @@ impl DisassemblerX64 {
                                 Self::NameOfCPURegister(this, base),
                                 Self::NameOfCPURegister(this, index),
                                 1i32.wrapping_shl(scale as u32),
-                                if disp < 0 { c"-".as_ptr() as *const [i8; 2] } else { c"+".as_ptr() as *const [i8; 2] }
-                                    as *const i8,
+                                if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
                                 if disp < 0 { disp.wrapping_neg() } else { disp }
                             ),
                         );
@@ -1038,18 +1032,14 @@ impl DisassemblerX64 {
                     if mod_ == 2 { 6 } else { 3 }
                 } else {
                     // No sib.
-                    let disp: i32 = if mod_ == 2 {
-                        Imm32(modrmp.add(1))
-                    } else {
-                        (Imm8(modrmp.add(1)) as i32).wrapping_mul(cd8_scale as i32)
-                    };
+                    let disp: i32 =
+                        if mod_ == 2 { Imm32(modrmp.add(1)) } else { Imm8(modrmp.add(1)) as i32 * cd8_scale as i32 };
                     Self::AppendToBuffer(
                         this,
                         c"[%s%s0x%x]".as_ptr(),
                         rt::va!(
                             Self::NameOfCPURegister(this, rm),
-                            if disp < 0 { c"-".as_ptr() as *const [i8; 2] } else { c"+".as_ptr() as *const [i8; 2] }
-                                as *const i8,
+                            if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
                             if disp < 0 { disp.wrapping_neg() } else { disp }
                         ),
                     );
@@ -2512,9 +2502,9 @@ impl DisassemblerX64 {
                         c"%s %s,%s,".as_ptr(),
                         rt::va!(
                             if Self::vector_w(this) {
-                                c"vcvtqsi2ss".as_ptr() as *const [i8; 11]
+                                rt::literal(b"vcvtqsi2ss\0")
                             } else {
-                                c"vcvtlsi2ss".as_ptr() as *const [i8; 11]
+                                rt::literal(b"vcvtlsi2ss\0")
                             } as *const i8,
                             Self::NameOfAVXRegister(this, regop),
                             Self::NameOfAVXRegister(this, vvvv)
@@ -2678,9 +2668,9 @@ impl DisassemblerX64 {
                         c"%s %s,%s,".as_ptr(),
                         rt::va!(
                             if Self::vector_w(this) {
-                                c"vcvtqsi2sd".as_ptr() as *const [i8; 11]
+                                rt::literal(b"vcvtqsi2sd\0")
                             } else {
-                                c"vcvtlsi2sd".as_ptr() as *const [i8; 11]
+                                rt::literal(b"vcvtlsi2sd\0")
                             } as *const i8,
                             Self::NameOfAVXRegister(this, regop),
                             Self::NameOfAVXRegister(this, vvvv)
@@ -4273,11 +4263,7 @@ impl DisassemblerX64 {
             } else if opcode == 0x6E {
                 current = current.offset(Self::PrintOperands(
                     this,
-                    if Self::rex_w(this) {
-                        c"movq".as_ptr() as *const [i8; 5]
-                    } else {
-                        c"movd".as_ptr() as *const [i8; 5]
-                    } as *const i8,
+                    if Self::rex_w(this) { rt::literal(b"movq\0") } else { rt::literal(b"movd\0") } as *const i8,
                     XMMREG_OPER_OP_ORDER,
                     current,
                 ) as isize);
@@ -4287,11 +4273,7 @@ impl DisassemblerX64 {
             } else if opcode == 0x7E {
                 current = current.offset(Self::PrintOperands(
                     this,
-                    if Self::rex_w(this) {
-                        c"movq".as_ptr() as *const [i8; 5]
-                    } else {
-                        c"movd".as_ptr() as *const [i8; 5]
-                    } as *const i8,
+                    if Self::rex_w(this) { rt::literal(b"movq\0") } else { rt::literal(b"movd\0") } as *const i8,
                     OPER_XMMREG_OP_ORDER,
                     current,
                 ) as isize);
@@ -4842,7 +4824,7 @@ impl DisassemblerX64 {
             current = current.add(1);
         } else if opcode >= 0xC8 && opcode <= 0xCF {
             // bswap
-            let reg = (opcode as i32).wrapping_sub(0xC8) | if Self::rex_b(this) { 8 } else { 0 };
+            let reg = (opcode as i32 - 0xC8) | if Self::rex_b(this) { 8 } else { 0 };
             Self::AppendToBuffer(
                 this,
                 c"bswap%c %s".as_ptr(),
@@ -5241,11 +5223,7 @@ impl DisassemblerX64 {
             Self::AppendToBuffer(this, c",%d".as_ptr(), rt::va!((*current & 7) as i32));
             current = current.add(1);
         } else if third_byte == 0x16 {
-            let mnem = if Self::rex_w(this) {
-                c"pextrq".as_ptr() as *const [i8; 7]
-            } else {
-                c"pextrd".as_ptr() as *const [i8; 7]
-            } as *const i8;
+            let mnem = if Self::rex_w(this) { rt::literal(b"pextrq\0") } else { rt::literal(b"pextrd\0") } as *const i8;
             current = current.offset(Self::PrintOperands(this, mnem, OPER_XMMREG_OP_ORDER, current) as isize);
             Self::AppendToBuffer(this, c",%d".as_ptr(), rt::va!((*current & 3) as i32));
             current = current.add(1);
@@ -5260,11 +5238,7 @@ impl DisassemblerX64 {
             Self::AppendToBuffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
             current = current.add(1);
         } else if third_byte == 0x22 {
-            let mnem = if Self::rex_w(this) {
-                c"pinsrq".as_ptr() as *const [i8; 7]
-            } else {
-                c"pinsrd".as_ptr() as *const [i8; 7]
-            } as *const i8;
+            let mnem = if Self::rex_w(this) { rt::literal(b"pinsrq\0") } else { rt::literal(b"pinsrd\0") } as *const i8;
             current = current.offset(Self::PrintOperands(this, mnem, XMMREG_OPER_OP_ORDER, current) as isize);
             Self::AppendToBuffer(this, c",%d".as_ptr(), rt::va!((*current & 3) as i32));
             current = current.add(1);
@@ -5285,77 +5259,50 @@ impl DisassemblerX64 {
             31 => c"nop".as_ptr(),
             // F2/F3 prefix.
             42 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"cvtsi2sd".as_ptr() as *const [i8; 9]
-                } else {
-                    c"cvtsi2ss".as_ptr() as *const [i8; 9]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"cvtsi2sd\0") } else { rt::literal(b"cvtsi2ss\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             81 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"sqrtsd".as_ptr() as *const [i8; 7]
-                } else {
-                    c"sqrtss".as_ptr() as *const [i8; 7]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"sqrtsd\0") } else { rt::literal(b"sqrtss\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             88 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"addsd".as_ptr() as *const [i8; 6]
-                } else {
-                    c"addss".as_ptr() as *const [i8; 6]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"addsd\0") } else { rt::literal(b"addss\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             89 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"mulsd".as_ptr() as *const [i8; 6]
-                } else {
-                    c"mulss".as_ptr() as *const [i8; 6]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"mulsd\0") } else { rt::literal(b"mulss\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             90 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"cvtsd2ss".as_ptr() as *const [i8; 9]
-                } else {
-                    c"cvtss2sd".as_ptr() as *const [i8; 9]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"cvtsd2ss\0") } else { rt::literal(b"cvtss2sd\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             91 => c"cvttps2dq".as_ptr(),
             // F2/F3 prefix.
             93 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"minsd".as_ptr() as *const [i8; 6]
-                } else {
-                    c"minss".as_ptr() as *const [i8; 6]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"minsd\0") } else { rt::literal(b"minss\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             92 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"subsd".as_ptr() as *const [i8; 6]
-                } else {
-                    c"subss".as_ptr() as *const [i8; 6]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"subsd\0") } else { rt::literal(b"subss\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             94 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"divsd".as_ptr() as *const [i8; 6]
-                } else {
-                    c"divss".as_ptr() as *const [i8; 6]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"divsd\0") } else { rt::literal(b"divss\0") })
+                    as *const i8
             }
             // F2/F3 prefix.
             95 => {
-                (if (*this).group_1_prefix_ == 0xF2 {
-                    c"maxsd".as_ptr() as *const [i8; 6]
-                } else {
-                    c"maxss".as_ptr() as *const [i8; 6]
-                }) as *const i8
+                (if (*this).group_1_prefix_ == 0xF2 { rt::literal(b"maxsd\0") } else { rt::literal(b"maxss\0") })
+                    as *const i8
             }
             162 => c"cpuid".as_ptr(),
             163 => c"bt".as_ptr(),
@@ -5521,7 +5468,7 @@ impl DisassemblerX64 {
         }
         // SETZUCC.
         if Self::evex_pp_f2(this) && has_nd && opcode >= 0x40 && opcode <= 0x4F {
-            let cc = (opcode as i32).wrapping_sub(0x40);
+            let cc = opcode as i32 - 0x40;
             let cc_suffix = *(conditional_code_suffix.p() as *const *const i8).offset(cc as isize);
             Self::AppendToBuffer(this, c"setzu%s ".as_ptr(), rt::va!(cc_suffix));
             data = data.offset(Self::PrintRightOperand(this, data) as isize);
@@ -5529,7 +5476,7 @@ impl DisassemblerX64 {
         }
         // CMOVcc and CFCMOVcc.
         if opcode >= 0x40 && opcode <= 0x4F {
-            let cc = (opcode as i32).wrapping_sub(0x40);
+            let cc = opcode as i32 - 0x40;
             let cc_suffix = *(conditional_code_suffix.p() as *const *const i8).offset(cc as isize);
             let nf_set = ((*this).evex_byte3_ & 4) != 0;
             if !has_nd && nf_set {
@@ -6568,6 +6515,16 @@ pub static zmm_regs: rt::Const<[*const i8; 32]> = rt::Const::new([
     c"zmm31".as_ptr(),
 ]);
 
+const _: () = assert!(rt::len(cpu_regs.p()) == 16);
+
+const _: () = assert!(rt::len(byte_cpu_regs.p()) == 16);
+
+const _: () = assert!(rt::len(xmm_regs.p()) == 32);
+
+const _: () = assert!(rt::len(ymm_regs.p()) == 32);
+
+const _: () = assert!(rt::len(zmm_regs.p()) == 32);
+
 impl NameConverter {
     pub unsafe fn NameOfAddress(this: *const Self, addr: *mut u8) -> *const i8 {
         SNPrintF(
@@ -6674,7 +6631,7 @@ impl Disassembler {
             let mut i: i32 = 6i32.wrapping_sub(rt::ptr_diff(pc, prev_pc) as i32);
             while i >= 0 {
                 rt::fprintf(f, c"  ".as_ptr(), rt::va!());
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             rt::fprintf(f, c"  %s\n".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 128>::data(buffer)));
         }

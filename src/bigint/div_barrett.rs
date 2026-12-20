@@ -24,12 +24,12 @@ impl ProcessorImpl {
         let mut i: u32 = 0;
         while i < n {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut X, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while i < 2u32.wrapping_mul(n) {
             let a_1 = digit_sub2(0, Digits::op_index(&raw mut V, i.wrapping_sub(n)), borrow, &raw mut borrow);
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut X, i), a_1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut R = RWDigits::new(std::ptr::null_mut::<usize>(), 0); // We don't need the remainder.
         if n < kBurnikelThreshold {
@@ -54,7 +54,7 @@ impl ProcessorImpl {
         let kWOffset: u32 = 0; // S and W can share their scratch space.
         let kUOffset = vn.wrapping_add(kInvertNewtonExtraSpace);
         // The base case won't work otherwise.
-        let basecase_precision = (kNewtonInversionThreshold - 1).min((vn.wrapping_sub(1) / 2).wrapping_add(1));
+        let basecase_precision = (kNewtonInversionThreshold - 1).min(vn.wrapping_sub(1) / 2 + 1);
         // V must have more digits than the basecase.
         // Step (1): Setup.
         // Calculate precision required at each step.
@@ -66,14 +66,14 @@ impl ProcessorImpl {
         while k > basecase_precision.wrapping_mul(kDigitBits as u32) {
             iteration = iteration.wrapping_add(1);
             *(target_fraction_bits as *mut i32).offset(iteration as isize) = k as i32;
-            k = (k.wrapping_sub(1) / 2).wrapping_add(1);
+            k = k.wrapping_sub(1) / 2 + 1;
         }
         // At this point, k <= kBasecasePrecision*kDigitBits is the number of
         // fraction bits to use in the base case. {iteration} is the highest index
         // in use for f[].
 
         // Step (2): Initial approximation.
-        let initial_digits = (k.wrapping_add(1).wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
+        let initial_digits = k.wrapping_add(1).wrapping_sub(1) / kDigitBits as u32 + 1;
         let top_part_of_v = Digits::new_Digits(V, vn.wrapping_sub(initial_digits), initial_digits);
         Self::InvertBasecase(this, Z, top_part_of_v, scratch);
         RWDigits_WritableDigitReference::op_assign(
@@ -82,7 +82,7 @@ impl ProcessorImpl {
                 .wrapping_add(1),
         ); // Implicit top digit.
         // From now on, we'll keep Z.len updated to the part that's already computed.
-        RWDigits::set_len(&raw mut Z, initial_digits.wrapping_add(1));
+        RWDigits::set_len(&raw mut Z, initial_digits + 1);
         // Step (3): Precision doubling loop.
         loop {
             // (3b): S = Z^2
@@ -93,14 +93,12 @@ impl ProcessorImpl {
             }
             Digits::TrimOne(&raw mut S.base); // Top digit of S is unused.
             // (3c): T = V, truncated so that at least 2k+3 fraction bits remain.
-            let mut fraction_digits: u32 =
-                (2u32.wrapping_mul(k).wrapping_add(3).wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
+            let mut fraction_digits: u32 = 2u32.wrapping_mul(k).wrapping_add(3).wrapping_sub(1) / kDigitBits as u32 + 1;
             let t_len = Digits::len(&raw mut V).min(fraction_digits);
             let mut T = Digits::new_Digits(V, Digits::len(&raw mut V).wrapping_sub(t_len), t_len);
             // (3d): U = T * S, truncated so that at least 2k+1 fraction bits remain
             // (U has one integer digit, which might be zero).
-            fraction_digits =
-                (2u32.wrapping_mul(k).wrapping_add(1).wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
+            fraction_digits = 2u32.wrapping_mul(k).wrapping_add(1).wrapping_sub(1) / kDigitBits as u32 + 1;
             let mut U = RWDigits::new_RWDigits(
                 scratch,
                 kUOffset,
@@ -149,7 +147,7 @@ impl ProcessorImpl {
                     let mut i: u32 = 0;
                     while i < Digits::len(&raw mut Z.base) {
                         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), !0);
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 break;
@@ -228,7 +226,7 @@ impl ProcessorImpl {
         let mut i = Digits::len(&raw mut B);
         while i < Digits::len(&raw mut R.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut R, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut r_high = Digits::op_index(&raw mut A, Digits::len(&raw mut B))
             .wrapping_sub(RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(
@@ -239,7 +237,7 @@ impl ProcessorImpl {
         // Adjust R and Q so that they become the correct remainder and quotient.
         // The number of iterations is guaranteed to be at most some very small
         // constant, unless the caller gave us a bad approximate quotient.
-        if r_high.wrapping_shr((kDigitBits - 1) as u32) == 1 {
+        if r_high >> (kDigitBits - 1) == 1 {
             // (5b): R < 0, so R += B
             let mut q_sub: usize = 0;
             loop {
@@ -345,7 +343,7 @@ impl ProcessorImpl {
             let mut j = to_copy;
             while j < Digits::len(&raw mut target.base) {
                 RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut target, j), 0);
-                j = j.wrapping_add(1);
+                j += 1;
             }
             // Now loop over any remaining iterations.
             let mut i = t.wrapping_sub(3) as i32;
@@ -361,7 +359,7 @@ impl ProcessorImpl {
                 }
                 // (9): Return Q = [Q_(t-2), ..., Q_0]...
                 PutAt(RWDigits::op_add(&raw mut Q, n.wrapping_mul(i as u32)), Qi.base.base, n);
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             Digits::Normalize(&raw mut Ri.base.base);
             // (9): ...and R = R_0 * 2^(-leading_zeros).

@@ -34,8 +34,8 @@
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, equal_to_pair_OpIndex_i32};
 use crate::lib::__memory::allocator::{
-    allocator, allocator_1d69, allocator_1ef3, allocator_4abe, allocator_5983, allocator_8e21, allocator_bcf2,
-    allocator_d3c4, allocator_pair_const_BasePage_ptr_isize, allocator_pair_const_NodeBase_ptr_NodeInfo,
+    allocator, allocator_1d69, allocator_1ef3, allocator_4abe, allocator_8e21, allocator_bcf2, allocator_d3c4,
+    allocator_pair_const_BasePage_ptr_isize, allocator_pair_const_NodeBase_ptr_NodeInfo,
     allocator_pair_const_WasmCodePointer_u32, allocator_pair_const_i32_GapMoveTargets,
     allocator_pair_const_i32_HeapEntry_ptr, allocator_pair_const_i32_i32, allocator_pair_const_u32_HeapEntry_ptr,
     allocator_pair_const_u32_RegallocLoopInfo, allocator_pair_const_usize_i32,
@@ -46,7 +46,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
     __Cr_pair_const_i32_GapMoveTargets_11e30, __Cr_pair_const_i32_GapMoveTargets_a75c9, __Cr_pair_iterator_bool_030b1,
-    __Cr_pair_iterator_bool_9debe, pair, pair_1028, pair_BasicBlock_ptr_MaybeSnapshot,
+    __Cr_pair_iterator_bool_9debe, pair, pair_1028, pair_30cd, pair_BasicBlock_ptr_MaybeSnapshot,
     pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_const_BlockIndex_035c,
     pair_const_OpIndex_0ba2, pair_const_OpIndex_22af, pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex,
     pair_const_V_String__c781, pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr, pair_const_string_const_string,
@@ -60,7 +60,7 @@ use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 use crate::src::base::hashing::hash;
-use crate::src::base::small_vector::{SmallVector_Tagged_HeapObject_1, base_kInlineSize_d423a};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d423a};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::WasmCodePointer;
@@ -438,12 +438,12 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     container_internal_DecomposePair_T_T_266_6527f, container_internal_DecomposePair_T_T_266_bdf85,
     container_internal_DecomposePair_T_T_266_f14f5, container_internal_EqualElement_InlinedAllocation_ptr_Eq_c620f,
     container_internal_EqualElement_LoadTaggedField_ptr_Eq_e7b5e, container_internal_EqualElement_Phi_ptr_Eq_94f16,
-    map_slot_policy, map_slot_policy_BasicBlock_ptr_MaybeSnapshot, map_slot_policy_BlockIndex_36d4,
-    map_slot_policy_NodeBase_ptr_Snapshot, map_slot_policy_OpIndex_ZoneVector_OpIndex, map_slot_policy_Phi_ptr_1dad,
-    map_slot_policy_i32_1556, map_slot_policy_string_HeapEntry_ptr, map_slot_type,
-    map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8, map_slot_type_NodeBase_ptr_Snapshot,
-    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336, map_slot_type_i32_ec83,
-    map_slot_type_string_HeapEntry_ptr,
+    map_slot_policy, map_slot_policy_73fc, map_slot_policy_BasicBlock_ptr_MaybeSnapshot,
+    map_slot_policy_BlockIndex_36d4, map_slot_policy_NodeBase_ptr_Snapshot, map_slot_policy_OpIndex_ZoneVector_OpIndex,
+    map_slot_policy_Phi_ptr_1dad, map_slot_policy_i32_1556, map_slot_policy_string_HeapEntry_ptr, map_slot_type,
+    map_slot_type_2485, map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8,
+    map_slot_type_NodeBase_ptr_Snapshot, map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336,
+    map_slot_type_i32_ec83, map_slot_type_string_HeapEntry_ptr,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEq_Eq, HashEq_Hash, StringEq, StringHash,
@@ -1345,10 +1345,10 @@ impl flat_hash_map_MutablePage_ptr_70d8 {
 
 pub type flat_hash_map_3705 = flat_hash_map<
     Tagged_HeapObject,
-    SmallVector_Tagged_HeapObject_1,
+    base_SmallVector_fb147<Tagged_HeapObject, 1>,
     Object_Hasher,
     Object_KeyEqualSafe,
-    allocator_5983,
+    allocator<pair_30cd>,
     raw_hash_map_d8b2,
 >;
 
@@ -2294,10 +2294,7 @@ impl FlatHashMapPolicyBase {
     }
 
     #[inline]
-    pub unsafe fn apply_a136(
-        f: EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>,
-        args: *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-    ) -> bool {
+    pub unsafe fn apply_a136(f: EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>, args: *mut pair_30cd) -> bool {
         DecomposePair_a2cd(f, args)
     }
 
@@ -4950,12 +4947,7 @@ impl FlatHashMapPolicyBase {
     }
 
     #[inline]
-    pub unsafe fn apply_1c40(
-        f: HashElement_Hasher_0_8,
-        args: *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-    ) -> usize {
-        DecomposePair_b1bc(f, args)
-    }
+    pub unsafe fn apply_1c40(f: HashElement_Hasher_0_8, args: *mut pair_30cd) -> usize { DecomposePair_b1bc(f, args) }
 
     #[inline]
     pub unsafe fn apply_42f6(
@@ -5263,6 +5255,8 @@ pub type FlatHashMapPolicy_string_view_Binding_ptr =
 pub type FlatHashMapPolicy_u32_Snapshot = FlatHashMapPolicy<u32, SnapshotTable_Snapshot<*mut ValueNode>>;
 
 pub type FlatHashMapPolicy_usize_Handle_HeapNumber = FlatHashMapPolicy<usize, Handle<HeapNumber>>;
+
+pub type FlatHashMapPolicy_2488 = FlatHashMapPolicy<Tagged_HeapObject, base_SmallVector_fb147<Tagged_HeapObject, 1>>;
 
 pub type FlatHashMapPolicy_BlockIndex_6995 =
     FlatHashMapPolicy<BlockIndex, __Cr_optional_695cf<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>>;
@@ -5598,35 +5592,37 @@ impl FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots> {
     }
 }
 
-impl FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1> {
+impl FlatHashMapPolicy_2488 {
     #[inline]
     pub unsafe fn construct_c747(
-        alloc_: *mut allocator_5983,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        alloc_: *mut allocator<pair_30cd>,
+        slot: *mut map_slot_type_2485,
         args: *const piecewise_construct_t,
         args_4: *mut __Cr_tuple_39ed7<*const Tagged_HeapObject>,
         args_5: *mut __Cr_tuple_ae173,
     ) {
-        map_slot_policy::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_477_d1fff::<{ base_kInlineSize_d423a }>(alloc_, slot, args, args_4, args_5);
+        map_slot_policy_73fc::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_477_d1fff::<
+            { base_kInlineSize_d423a },
+        >(alloc_, slot, args, args_4, args_5);
     }
 
     #[inline]
     pub unsafe fn destroy_20ff(
-        alloc_: *mut allocator_5983,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        alloc_: *mut allocator<pair_30cd>,
+        slot: *mut map_slot_type_2485,
     ) -> integral_constant<bool> {
-        map_slot_policy::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>::container_internal_destroy_T_T_511_e8fbb(
-            alloc_, slot,
-        )
+        map_slot_policy_73fc::container_internal_destroy_T_T_511_e8fbb(alloc_, slot)
     }
 
     #[inline]
     pub unsafe fn transfer_53b0(
-        alloc_: *mut allocator_5983,
-        new_slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-        old_slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        alloc_: *mut allocator<pair_30cd>,
+        new_slot: *mut map_slot_type_2485,
+        old_slot: *mut map_slot_type_2485,
     ) -> integral_constant<bool> {
-        map_slot_policy::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>::container_internal_transfer_T_T_T_521_df107::<{ base_kInlineSize_d423a }>(alloc_, new_slot, old_slot)
+        map_slot_policy_73fc::container_internal_transfer_T_T_T_521_df107::<{ base_kInlineSize_d423a }>(
+            alloc_, new_slot, old_slot,
+        )
     }
 }
 

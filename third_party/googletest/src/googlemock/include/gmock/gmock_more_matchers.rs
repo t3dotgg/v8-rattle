@@ -56,7 +56,7 @@ impl IsEmptyMatcher {
             return true;
         }
         MatchResultListener::op_shl_usize(
-            MatchResultListener::op_shl::<15>(listener, c"whose size is ".as_ptr() as *const [i8; 15]),
+            MatchResultListener::op_shl::<15>(listener, rt::literal(b"whose size is \0")),
             &unordered_set_string::__Cr_size_const_25261(c),
         );
         false

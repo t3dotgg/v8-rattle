@@ -127,11 +127,7 @@ pub unsafe fn buildInspectorObjectCommon(
         if maxAsyncDepth > 0 {
             crate::gen_::src::inspector::protocol::Runtime::StackTrace::setParent(
                 stackTrace.op_arrow(),
-                AsyncStackTrace::buildInspectorObject(
-                    (*asyncParent).op_arrow(),
-                    debugger,
-                    maxAsyncDepth.wrapping_sub(1),
-                ),
+                AsyncStackTrace::buildInspectorObject((*asyncParent).op_arrow(), debugger, maxAsyncDepth - 1),
             );
         } else if !debugger.is_null() {
             {
@@ -736,7 +732,7 @@ impl V8StackTraceImpl {
                 String16Builder::append_String16_ref(stackTrace, t_5.live());
             }
             String16Builder::append(stackTrace, b')' as i8);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_6, String16);

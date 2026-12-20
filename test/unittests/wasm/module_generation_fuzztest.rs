@@ -44,6 +44,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,7 +71,7 @@ pub static ModuleGenerationTest_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [184],
+        offsets: [offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: ModuleGenerationTest_vtable {
@@ -98,14 +99,28 @@ pub static ModuleGenerationTest_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-184, -184, -184],
-        offset_to_top: -184,
+        offsets: [
+            -(offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { ModuleGenerationTest::dtor((p0 as *mut u8).sub(184) as *mut ModuleGenerationTest) },
+            destroy: |p0| unsafe {
+                ModuleGenerationTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture))
+                        as *mut ModuleGenerationTest,
+                )
+            },
             delete: |p0| unsafe {
-                ModuleGenerationTest::dtor((p0 as *mut u8).sub(184) as *mut ModuleGenerationTest);
-                rt::operator_delete((p0 as *mut u8).sub(184) as *mut rt::c_void);
+                ModuleGenerationTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture))
+                        as *mut ModuleGenerationTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ModuleGenerationTest, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -181,7 +196,8 @@ pub static ModuleGenerationTest_VTT: rt::Const<[*const rt::Table; 4]> = rt::Cons
 impl ModuleGenerationTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(184) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, ModuleGenerationTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -215,7 +231,9 @@ impl ModuleGenerationTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, ModuleGenerationTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(184) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -352,7 +370,7 @@ pub unsafe fn SimdSeeds(ret: *mut vector_tuple_i32_i32_vector_u8_bool) {
     // Regression test for https://crbug.com/469286969.
     let mut regress_469286969: tuple_i32_i32_vector_u8_bool = {
         rt::temp!(t_1, vector_JsType);
-        SimdSeeds_Lambda::call_44(t_1.p(), &raw const VectorFromCstr, c"F\xa8\xa8\xa8\xa8\xa8\xa8\xa8\xe8\xa8\xe1\xa8\x1f\x1f\x1f\xe7\x83\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xa8N\x1f\x1fu\x1f\x1f\xa8\xa8\xbe\xbe\xbe\xbe\xa8".as_ptr() as *const [i8; 44]);
+        SimdSeeds_Lambda::call_44(t_1.p(), &raw const VectorFromCstr, rt::literal(b"F\xa8\xa8\xa8\xa8\xa8\xa8\xa8\xe8\xa8\xe1\xa8\x1f\x1f\x1f\xe7\x83\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xa8N\x1f\x1fu\x1f\x1f\xa8\xa8\xbe\xbe\xbe\xbe\xa8\0"));
         tuple_i32_i32_vector_u8_bool::new_i32_i32_vector_u8_bool_0(1, 0, t_1.live(), &mut false)
     };
     let _regress_469286969 = rt::guard(&raw mut regress_469286969);

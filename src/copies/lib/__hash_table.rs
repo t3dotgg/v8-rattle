@@ -34,11 +34,11 @@ use crate::lib::__hash_table::{
     __hash_const_iterator___hash_node_u32_void_ptr_ptr, __hash_const_iterator_d0c6, __hash_const_iterator_e54f,
     __hash_const_iterator_fe00, __hash_iterator, __hash_iterator_004f, __hash_iterator_0910, __hash_iterator_0e43,
     __hash_iterator_1686, __hash_iterator_189b, __hash_iterator_1be2, __hash_iterator_2436, __hash_iterator_2618,
-    __hash_iterator_2783, __hash_iterator_28a9, __hash_iterator_2d35, __hash_iterator_32a5, __hash_iterator_335f,
-    __hash_iterator_3431, __hash_iterator_3ef3, __hash_iterator_452b, __hash_iterator_46a2, __hash_iterator_47a0,
-    __hash_iterator_4955, __hash_iterator_5891, __hash_iterator_5d52, __hash_iterator_621f, __hash_iterator_65d5,
-    __hash_iterator_6645, __hash_iterator_6fd0, __hash_iterator_7535, __hash_iterator_75f2, __hash_iterator_7b5b,
-    __hash_iterator_88c8, __hash_iterator_8ba6, __hash_iterator_9119, __hash_iterator_9c38,
+    __hash_iterator_2783, __hash_iterator_28a9, __hash_iterator_2d35, __hash_iterator_322c, __hash_iterator_32a5,
+    __hash_iterator_335f, __hash_iterator_3431, __hash_iterator_3ef3, __hash_iterator_452b, __hash_iterator_46a2,
+    __hash_iterator_47a0, __hash_iterator_4955, __hash_iterator_5891, __hash_iterator_5d52, __hash_iterator_621f,
+    __hash_iterator_65d5, __hash_iterator_6645, __hash_iterator_6fd0, __hash_iterator_7535, __hash_iterator_75f2,
+    __hash_iterator_7b5b, __hash_iterator_88c8, __hash_iterator_8ba6, __hash_iterator_9119, __hash_iterator_9c38,
     __hash_iterator___hash_node_OpIndex_void_ptr_ptr, __hash_iterator___hash_node_i32_void_ptr_ptr,
     __hash_iterator___hash_node_u32_void_ptr_ptr, __hash_iterator___hash_node_usize_void_ptr_ptr, __hash_iterator_b055,
     __hash_iterator_b114, __hash_iterator_b235, __hash_iterator_b36f, __hash_iterator_b971, __hash_iterator_b9d3,
@@ -50,10 +50,10 @@ use crate::lib::__hash_table::{
     __hash_node_5227, __hash_node_54bb, __hash_node_54df, __hash_node_5591, __hash_node_55d5, __hash_node_5af7,
     __hash_node_5bed, __hash_node_604b, __hash_node_6213, __hash_node_639c, __hash_node_63f1, __hash_node_65cb,
     __hash_node_67c9, __hash_node_6bfd, __hash_node_6e32, __hash_node_6f99, __hash_node_7449, __hash_node_7511,
-    __hash_node_7615, __hash_node_7906, __hash_node_7c43, __hash_node_7c4a, __hash_node_7fb2, __hash_node_8ab7,
-    __hash_node_8afb, __hash_node_8ce2, __hash_node_9076, __hash_node_911d, __hash_node_922c, __hash_node_9506,
-    __hash_node_9648, __hash_node_98e3, __hash_node_9a30, __hash_node_9a32, __hash_node_9eb7,
-    __hash_node_Handle_HeapObject_void_ptr, __hash_node_Handle_Module_void_ptr, __hash_node_Handle_String__void_ptr,
+    __hash_node_7615, __hash_node_7906, __hash_node_7c43, __hash_node_7c4a, __hash_node_7fb2, __hash_node_8afb,
+    __hash_node_8ce2, __hash_node_9076, __hash_node_911d, __hash_node_922c, __hash_node_9506, __hash_node_9648,
+    __hash_node_98e3, __hash_node_9a30, __hash_node_9a32, __hash_node_9eb7, __hash_node_Handle_HeapObject_void_ptr,
+    __hash_node_Handle_Module_void_ptr, __hash_node_Handle_String__void_ptr,
     __hash_node_Tagged_SourceTextModule_void_ptr, __hash_node_a6ad, __hash_node_b561, __hash_node_b6b4,
     __hash_node_b983, __hash_node_baea, __hash_node_base, __hash_node_base_03cf, __hash_node_base_075a,
     __hash_node_base_1d6a, __hash_node_base_222c, __hash_node_base_279e, __hash_node_base_336e, __hash_node_base_347d,
@@ -64,16 +64,17 @@ use crate::lib::__hash_table::{
     __hash_node_base_8610, __hash_node_base_920d, __hash_node_base___hash_node_OpIndex_void_ptr_ptr,
     __hash_node_base___hash_node_i32_void_ptr_ptr, __hash_node_base___hash_node_u32_void_ptr_ptr,
     __hash_node_base___hash_node_usize_void_ptr_ptr, __hash_node_base_a8e8, __hash_node_base_b21d,
-    __hash_node_base_b990, __hash_node_base_c07d, __hash_node_base_c997, __hash_node_base_c9f8, __hash_node_base_ce89,
-    __hash_node_base_d106, __hash_node_base_d668, __hash_node_base_ddde, __hash_node_base_e37f, __hash_node_base_e528,
-    __hash_node_base_eb0c, __hash_node_base_ecac, __hash_node_base_f4a0, __hash_node_base_fafc, __hash_node_bd3b,
-    __hash_node_be0e, __hash_node_c54d, __hash_node_c5af, __hash_node_c957, __hash_node_d457, __hash_node_d494,
-    __hash_node_d8d5, __hash_node_destructor, __hash_node_df8d, __hash_node_e137, __hash_node_e151, __hash_node_e3c2,
-    __hash_node_e6e8, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b, __hash_node_f869,
-    __hash_node_string_void_ptr, __hash_table_00f3, __hash_table_00f3___emplace_unique_bafa_Lambda_792,
-    __hash_table_00f3___emplace_unique_bafa_Lambda_841, __hash_table_011e, __hash_table_03b1,
-    __hash_table_03b1___emplace_unique_1a51_Lambda_792, __hash_table_03b1___emplace_unique_1a51_Lambda_841,
-    __hash_table_03b9, __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_792,
+    __hash_node_base_b968, __hash_node_base_b990, __hash_node_base_c07d, __hash_node_base_c997, __hash_node_base_c9f8,
+    __hash_node_base_ce89, __hash_node_base_d106, __hash_node_base_d668, __hash_node_base_ddde, __hash_node_base_e37f,
+    __hash_node_base_e528, __hash_node_base_eb0c, __hash_node_base_ecac, __hash_node_base_f4a0, __hash_node_base_fafc,
+    __hash_node_bd3b, __hash_node_be0e, __hash_node_c54d, __hash_node_c5af, __hash_node_c957, __hash_node_d457,
+    __hash_node_d494, __hash_node_d8d5, __hash_node_destructor, __hash_node_df8d, __hash_node_e137, __hash_node_e151,
+    __hash_node_e3c2, __hash_node_e6e8, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b,
+    __hash_node_f869, __hash_node_string_void_ptr, __hash_table_00f3,
+    __hash_table_00f3___emplace_unique_bafa_Lambda_792, __hash_table_00f3___emplace_unique_bafa_Lambda_841,
+    __hash_table_011e, __hash_table_03b1, __hash_table_03b1___emplace_unique_1a51_Lambda_792,
+    __hash_table_03b1___emplace_unique_1a51_Lambda_841, __hash_table_03b9,
+    __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_792,
     __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_841,
     __hash_table_03b9___emplace_unique_dae3_Lambda_792, __hash_table_03b9___emplace_unique_dae3_Lambda_841,
     __hash_table_0467, __hash_table_070f, __hash_table_070f___emplace_unique_6ca3_Lambda_792,
@@ -295,9 +296,9 @@ use crate::lib::__hash_table::{
 use crate::lib::__math::rounding_functions::__math_ceil_f32_c1fa4;
 use crate::lib::__memory::allocator::{
     allocator, allocator_0066, allocator_15da, allocator_2b16, allocator_3772, allocator_5c83, allocator_6b4e,
-    allocator_6c1c, allocator_8a49, allocator___hash_node_String16_void_ptr, allocator___hash_node_i32_void_ptr,
-    allocator___hash_node_u32_void_ptr, allocator_ce01, allocator_e3d5, allocator_fb1f, allocator_fc35, allocator_fe2d,
-    op_eq,
+    allocator_6c1c, allocator_85cf, allocator_8a49, allocator___hash_node_String16_void_ptr,
+    allocator___hash_node_i32_void_ptr, allocator___hash_node_u32_void_ptr, allocator_ce01, allocator_e3d5,
+    allocator_fb1f, allocator_fc35, allocator_fe2d, op_eq,
 };
 use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_34bf, allocator_traits_40d2};
 use crate::lib::__memory::construct_at::{
@@ -367,17 +368,18 @@ use crate::lib::__utility::pair::{
     pair_1bf7, pair_1cc1, pair_1cd4, pair_1fb2, pair_24d8, pair_2762, pair_2a48, pair_2ed6, pair_31c7, pair_334a,
     pair_334e, pair_351e, pair_36b4, pair_37e1, pair_3afd, pair_3dfe, pair_4620, pair_4caf, pair_545e, pair_5c4a,
     pair_5e52, pair_5edd, pair_60c8, pair_69f5, pair_6ae5, pair_6b87, pair_6d4d, pair_6d7b, pair_737e, pair_75ed,
-    pair_7737, pair_7847, pair_78d7, pair_7e48, pair_807c, pair_82de, pair_830a, pair_86aa, pair_90cb, pair_9265,
-    pair_927e, pair_928b, pair_96c3, pair_9755, pair_9e45, pair_Handle_String__Handle_Cell, pair_a097, pair_a2bc,
-    pair_a31a, pair_ab32, pair_ab7c, pair_acab, pair_b117, pair_b12d, pair_b398, pair_b5c7, pair_b5d4, pair_b7e3,
-    pair_b7fa, pair_bdea, pair_cf81, pair_const_Handle_HeapObject_usize, pair_const_JSDispatchHandle_u32,
+    pair_7737, pair_78d7, pair_7e48, pair_807c, pair_82de, pair_830a, pair_86aa, pair_90cb, pair_9265, pair_927e,
+    pair_928b, pair_96c3, pair_9755, pair_9e45, pair_Handle_String__Handle_Cell, pair_a097, pair_a2bc, pair_a31a,
+    pair_ab32, pair_ab7c, pair_acab, pair_b117, pair_b12d, pair_b398, pair_b5c7, pair_b5d4, pair_b7e3, pair_b7fa,
+    pair_bdea, pair_cf81, pair_const_Handle_HeapObject_usize, pair_const_JSDispatchHandle_u32,
     pair_const_Node_ptr_e8ba, pair_const_RpoNumber_2ac4, pair_const_String16_041c, pair_const_Tagged_Map_7408,
     pair_const_i32_3b35, pair_const_i32_534b, pair_const_i32_71f1, pair_const_i32_Global_Value,
-    pair_const_i32_Handle_ScopeInfo, pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e, pair_const_pair_i32_i32_i32,
-    pair_const_pair_i32_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr, pair_const_string_InstanceType,
-    pair_const_string_i32, pair_const_string_vector_Flag_ptr, pair_const_u32_acfb, pair_const_usize_418c,
-    pair_const_usize_Global_Context, pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d290, pair_d50d,
-    pair_d8d8, pair_de84, pair_e15d, pair_e17f, pair_e2f2, pair_e9ac, pair_f057, pair_f0e0, pair_f2f5, pair_fd08,
+    pair_const_i32_Handle_ScopeInfo, pair_const_i32_SmallVector_i32_32, pair_const_i32_Tagged_ScopeInfo,
+    pair_const_i32_f71e, pair_const_pair_i32_i32_i32, pair_const_pair_i32_i8_Node_ptr,
+    pair_const_pair_isize_i8_Node_ptr, pair_const_string_InstanceType, pair_const_string_i32,
+    pair_const_string_vector_Flag_ptr, pair_const_u32_acfb, pair_const_usize_418c, pair_const_usize_Global_Context,
+    pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d290, pair_d50d, pair_d8d8, pair_de84, pair_e15d,
+    pair_e17f, pair_e2f2, pair_e9ac, pair_f057, pair_f0e0, pair_f2f5, pair_fd08,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
@@ -405,7 +407,8 @@ use crate::opaque::{
     __hash_value_type_String16_716b, __hash_value_type_Tagged_HeapObject_Tagged_Map,
     __hash_value_type_Tagged_Map_JSObjectFieldStats, __hash_value_type_a458, __hash_value_type_c768,
     __hash_value_type_const_void_ptr_38e5, __hash_value_type_ebdf, __hash_value_type_eca0, __hash_value_type_i32_948b,
-    __hash_value_type_i32_Global_Value, __hash_value_type_i32_Handle_ScopeInfo, __hash_value_type_i32_Tagged_ScopeInfo,
+    __hash_value_type_i32_Global_Value, __hash_value_type_i32_Handle_ScopeInfo,
+    __hash_value_type_i32_SmallVector_i32_32, __hash_value_type_i32_Tagged_ScopeInfo,
     __hash_value_type_i32_shared_ptr_WasmWrapperHandle, __hash_value_type_i32_weak_ptr_AsyncStackTrace,
     __hash_value_type_i32_weak_ptr_V8DebuggerBarrier, __hash_value_type_pair_i32_i32_i32,
     __hash_value_type_pair_i32_i8_Node_ptr, __hash_value_type_pair_isize_i8_Node_ptr,
@@ -413,7 +416,7 @@ use crate::opaque::{
     __hash_value_type_u32_ZoneList_CharacterRange_ptr, __hash_value_type_usize_Global_Context,
     __hash_value_type_usize_weak_ptr_AsyncStackTrace, __hash_value_type_void_ptr_106d,
 };
-use crate::src::base::small_vector::{SmallVector_i32_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::unique_array::UniqueArray;
@@ -713,24 +716,23 @@ impl __hash_node<__hash_value_type_i32_948b, pair_const_i32_71f1> {
     }
 }
 
-impl __hash_node_8ab7 {
+impl __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32> {
     #[inline]
     pub unsafe fn ctor_d6f9(
         this: *mut Self,
         __hash: usize,
-        __na: allocator<Self>,
+        __na: allocator_85cf,
         __args: piecewise_construct_t,
         __args_4: __Cr_tuple_39ed7<*const i32>,
         __args_5: __Cr_tuple_ae173,
     ) {
-        *(this as *mut __hash_node_base<*mut Self>) =
-            __hash_node_base::<*mut Self>::new_T(std::ptr::null_mut::<__hash_node_base<*mut Self>>());
+        *(this as *mut __hash_node_base_b968) =
+            __hash_node_base_b968::new_T(std::ptr::null_mut::<__hash_node_base_b968>());
         (*this).__hash_ = __hash;
-        allocator_traits::<allocator<Self>>::__Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_6dab5::<
+        allocator_traits::<allocator_85cf>::__Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_6dab5::<
             i32,
             i32,
             32,
-            128,
             { base_kInlineSize_ac348 },
         >(__na, Self::__get_value(this), __args, __args_4, __args_5);
     }
@@ -739,14 +741,14 @@ impl __hash_node_8ab7 {
     pub unsafe fn ctor_6879(
         this: *mut Self,
         __hash: usize,
-        __na: allocator<Self>,
+        __na: allocator_85cf,
         __args: i32,
-        __args_4: *mut SmallVector_i32_32,
+        __args_4: *mut base_SmallVector_fb147<i32, 32>,
     ) {
-        *(this as *mut __hash_node_base<*mut Self>) =
-            __hash_node_base::<*mut Self>::new_T(std::ptr::null_mut::<__hash_node_base<*mut Self>>());
+        *(this as *mut __hash_node_base_b968) =
+            __hash_node_base_b968::new_T(std::ptr::null_mut::<__hash_node_base_b968>());
         (*this).__hash_ = __hash;
-        allocator_traits::<allocator<Self>>::construct_574e(__na, Self::__get_value(this), __args, __args_4);
+        allocator_traits::<allocator_85cf>::construct_574e(__na, Self::__get_value(this), __args, __args_4);
     }
 }
 
@@ -1531,7 +1533,7 @@ impl __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base___hash
     pub unsafe fn __alloc_const(
         this: *const Self,
     ) -> *const allocator<*mut __hash_node_base___hash_node_i32_void_ptr_ptr> {
-        this as *const allocator<*mut __hash_node_base___hash_node_i32_void_ptr_ptr>
+        &raw const (*this).__size_ as *const allocator<*mut __hash_node_base___hash_node_i32_void_ptr_ptr>
     }
 }
 
@@ -1668,20 +1670,25 @@ impl __hash_node_destructor<allocator<__hash_node_2ed0>> {
     }
 }
 
-impl __hash_node_destructor<allocator<__hash_node_8ab7>> {
+impl __hash_node_destructor<allocator_85cf> {
     #[inline]
-    pub unsafe fn call___hash_node_8ab7_ptr(this: *mut Self, __p: *mut __hash_node_8ab7) {
+    pub unsafe fn call___hash_node_8ab7_ptr(
+        this: *mut Self,
+        __p: *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
+    ) {
         if (*this).__value_constructed {
-            allocator_traits::<allocator<__hash_node_8ab7>>::__Cr_destroy_T_T_372_7636b::<i32, i32, 32, 128>(
+            allocator_traits::<allocator_85cf>::__Cr_destroy_T_T_372_7636b::<i32, i32, 32>(
                 *(*this).__na_,
-                __hash_node_8ab7::__get_value(__p),
+                __hash_node::<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>::__get_value(
+                    __p,
+                ),
             );
-            __Cr___destroy_at_T_58_5bb27::<__hash_value_type<i32, SmallVector_i32_32>, pair<i32, SmallVector_i32_32>>(
+            __Cr___destroy_at_T_58_5bb27::<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>(
                 __p,
             );
         }
         if !__p.is_null() {
-            allocator_traits::<allocator<__hash_node_8ab7>>::__Cr_deallocate_T_T_usize_3a201((*this).__na_, __p, 1);
+            allocator_traits::<allocator_85cf>::__Cr_deallocate_T_T_usize_3a201((*this).__na_, __p, 1);
         }
     }
 }
@@ -2467,7 +2474,7 @@ impl __hash_table_a41f {
 impl __hash_table_i32_hash_i32_f592 {
     #[inline]
     pub unsafe fn __node_alloc_const(this: *const Self) -> *const allocator___hash_node_i32_void_ptr {
-        this as *const allocator___hash_node_i32_void_ptr
+        &raw const (*this).__bucket_list_ as *const allocator___hash_node_i32_void_ptr
     }
 
     #[inline]
@@ -3794,7 +3801,7 @@ impl __hash_table_ff4b {
         __args: *const piecewise_construct_t,
         __args_2: *mut __Cr_tuple_39ed7<*const i32>,
         __args_3: *mut __Cr_tuple_ae173,
-    ) -> pair_7847 {
+    ) -> pair<__hash_iterator_322c, bool> {
         __try_key_extraction_i32_Lambda_2d07(
             __hash_table_ff4b___emplace_unique_7993_Lambda_792 { this_: this, _of: std::marker::PhantomData },
             __hash_table_ff4b___emplace_unique_7993_Lambda_841 { this_: this, _of: std::marker::PhantomData },
@@ -3808,8 +3815,8 @@ impl __hash_table_ff4b {
     pub unsafe fn __emplace_unique_i32_ref_SmallVector_i32_32(
         this: *mut Self,
         __args: *mut i32,
-        __args_2: *mut SmallVector_i32_32,
-    ) -> pair_7847 {
+        __args_2: *mut base_SmallVector_fb147<i32, 32>,
+    ) -> pair<__hash_iterator_322c, bool> {
         __try_key_extraction_i32_Lambda_0e88(
             __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792 {
                 this_: this,
@@ -3825,27 +3832,31 @@ impl __hash_table_ff4b {
     }
 
     #[inline]
-    pub unsafe fn __deallocate_node___hash_node_8ab7_ptr(this: *mut Self, __nd: *mut __hash_node_8ab7) {
+    pub unsafe fn __deallocate_node___hash_node_8ab7_ptr(
+        this: *mut Self,
+        __nd: *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
+    ) {
         let alloc_ = Self::__node_alloc(this);
-        allocator_traits::<allocator<__hash_node_8ab7>>::__Cr_destroy_T_T_372_7636b::<i32, i32, 32, 128>(
+        allocator_traits::<allocator_85cf>::__Cr_destroy_T_T_372_7636b::<i32, i32, 32>(
             *alloc_,
-            __hash_node_8ab7::__get_value(__nd),
+            __hash_node::<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>::__get_value(
+                __nd,
+            ),
         );
-        __Cr___destroy_at_T_58_5bb27::<__hash_value_type<i32, SmallVector_i32_32>, pair<i32, SmallVector_i32_32>>(__nd);
-        allocator_traits::<allocator<__hash_node_8ab7>>::__Cr_deallocate_T_T_usize_3a201(alloc_, __nd, 1);
+        __Cr___destroy_at_T_58_5bb27::<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>(
+            __nd,
+        );
+        allocator_traits::<allocator_85cf>::__Cr_deallocate_T_T_usize_3a201(alloc_, __nd, 1);
     }
 
     #[inline]
     pub unsafe fn __deallocate_node_list___hash_node_base_b968_ptr(
         this: *mut Self,
-        mut __np: *mut __hash_node_base<*mut __hash_node_8ab7>,
+        mut __np: *mut __hash_node_base_b968,
     ) {
         while !__np.is_null() {
             let next = (*__np).__next_;
-            Self::__deallocate_node___hash_node_8ab7_ptr(
-                this,
-                __hash_node_base::<*mut __hash_node_8ab7>::__upcast(__np),
-            );
+            Self::__deallocate_node___hash_node_8ab7_ptr(this, __hash_node_base_b968::__upcast(__np));
             __np = next;
         }
     }
@@ -3864,8 +3875,8 @@ impl __hash_table_ff4b {
     ) -> unique_ptr_b348 {
         let na = Self::__node_alloc(this);
         let mut h = unique_ptr_b348::new_T_T_176(
-            allocator_traits::<allocator<__hash_node_8ab7>>::__Cr_allocate_T_usize_1ae15(na, 1),
-            __hash_node_destructor::<allocator<__hash_node_8ab7>>::new(na, false),
+            allocator_traits::<allocator_85cf>::__Cr_allocate_T_usize_1ae15(na, 1),
+            __hash_node_destructor::<allocator_85cf>::new(na, false),
         );
         let _h = rt::guard(&raw mut h);
         __construct_at_1cf9(
@@ -3885,12 +3896,12 @@ impl __hash_table_ff4b {
         this: *mut Self,
         __hash: usize,
         __args: *mut i32,
-        __args_3: *mut SmallVector_i32_32,
+        __args_3: *mut base_SmallVector_fb147<i32, 32>,
     ) -> unique_ptr_b348 {
         let na = Self::__node_alloc(this);
         let mut h = unique_ptr_b348::new_T_T_176(
-            allocator_traits::<allocator<__hash_node_8ab7>>::__Cr_allocate_T_usize_1ae15(na, 1),
-            __hash_node_destructor::<allocator<__hash_node_8ab7>>::new(na, false),
+            allocator_traits::<allocator_85cf>::__Cr_allocate_T_usize_1ae15(na, 1),
+            __hash_node_destructor::<allocator_85cf>::new(na, false),
         );
         let _h = rt::guard(&raw mut h);
         __construct_at_f967(unique_ptr_b348::op_deref(&raw const h), /* hash = */ __hash, *na, *__args, __args_3);
@@ -8062,13 +8073,13 @@ impl __hash_table_8b75 {
         );
         __Cr_swap_T_T_41_4e003::<usize>(&raw mut (*this).__size_, &raw mut (*__u).__size_);
         swap_NativeModule_ptr_cb1e(
-            this as *mut __unordered_map_hasher_NativeModule_ptr_26f3,
-            __u as *mut __unordered_map_hasher_NativeModule_ptr_26f3,
+            &raw mut (*this).__bucket_list_ as *mut __unordered_map_hasher_NativeModule_ptr_26f3,
+            &raw mut (*__u).__bucket_list_ as *mut __unordered_map_hasher_NativeModule_ptr_26f3,
         );
         __Cr_swap_T_T_41_4e003::<f32>(&raw mut (*this).__max_load_factor_, &raw mut (*__u).__max_load_factor_);
         swap_NativeModule_ptr_70c8(
-            this as *mut __unordered_map_equal_NativeModule_ptr_8cfd,
-            __u as *mut __unordered_map_equal_NativeModule_ptr_8cfd,
+            &raw mut (*this).__bucket_list_ as *mut __unordered_map_equal_NativeModule_ptr_8cfd,
+            &raw mut (*__u).__bucket_list_ as *mut __unordered_map_equal_NativeModule_ptr_8cfd,
         );
         if *Self::size(this) > 0 {
             *unique_ptr_3384::__Cr_op_index_usize_const_8e651(
@@ -12593,11 +12604,11 @@ impl __hash_table_ff4b___emplace_unique_7993_Lambda_792 {
         __args2: *const piecewise_construct_t,
         __args2_3: *mut __Cr_tuple_39ed7<*const i32>,
         __args2_4: *mut __Cr_tuple_ae173,
-    ) -> pair_7847 {
+    ) -> pair<__hash_iterator_322c, bool> {
         let hash = (*__hash_table_ff4b::hash_function((*this).this_)).__Cr_call_i32_ref_const_0840f(*__key);
         let mut bc = __hash_table_ff4b::bucket_count((*this).this_);
         let mut inserted = false;
-        let mut nd = std::ptr::null_mut::<__hash_node_base<*mut __hash_node_8ab7>>();
+        let mut nd = std::ptr::null_mut::<__hash_node_base_b968>();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
@@ -12609,15 +12620,15 @@ impl __hash_table_ff4b___emplace_unique_7993_Lambda_792 {
                 if !nd.is_null() {
                     nd = (*nd).__next_;
                     while !nd.is_null()
-                        && (__hash_node_base::<*mut __hash_node_8ab7>::__hash(nd) == hash
-                            || __Cr___constrain_hash_usize_usize_de357(
-                                __hash_node_base::<*mut __hash_node_8ab7>::__hash(nd),
-                                bc,
-                            ) == chash)
+                        && (__hash_node_base_b968::__hash(nd) == hash
+                            || __Cr___constrain_hash_usize_usize_de357(__hash_node_base_b968::__hash(nd), bc) == chash)
                     {
-                        if __hash_node_base::<*mut __hash_node_8ab7>::__hash(nd) == hash
+                        if __hash_node_base_b968::__hash(nd) == hash
                             && (*__hash_table_ff4b::key_eq((*this).this_)).__Cr_call_T_T_const_5d297(
-                                __hash_node_8ab7::__get_value(__hash_node_base::<*mut __hash_node_8ab7>::__upcast(nd)),
+                                __hash_node::<
+                                    __hash_value_type_i32_SmallVector_i32_32,
+                                    pair_const_i32_SmallVector_i32_32,
+                                >::__get_value(__hash_node_base_b968::__upcast(nd)),
                                 *__key,
                             )
                         {
@@ -12652,11 +12663,10 @@ impl __hash_table_ff4b___emplace_unique_7993_Lambda_792 {
                     chash,
                 );
                 if pn.is_null() {
-                    pn = __hash_node_base::<*mut __hash_node_8ab7>::__ptr(&raw mut (*(*this).this_).__first_node_);
+                    pn = __hash_node_base_b968::__ptr(&raw mut (*(*this).this_).__first_node_);
                     (*unique_ptr_b348::__Cr_op_arrow_const_1ffd7(&raw const h)).base.__next_ = (*pn).__next_;
-                    (*pn).__next_ = __hash_node_base::<*mut __hash_node_8ab7>::__ptr(
-                        unique_ptr_b348::__Cr_get_const_01239(&raw const h)
-                            as *mut __hash_node_base<*mut __hash_node_8ab7>,
+                    (*pn).__next_ = __hash_node_base_b968::__ptr(
+                        unique_ptr_b348::__Cr_get_const_01239(&raw const h) as *mut __hash_node_base_b968
                     );
                     // fix up __bucket_list_
                     *unique_ptr_b707::__Cr_op_index_usize_const_8e651(
@@ -12667,29 +12677,27 @@ impl __hash_table_ff4b___emplace_unique_7993_Lambda_792 {
                         *unique_ptr_b707::__Cr_op_index_usize_const_8e651(
                             &raw const (*(*this).this_).__bucket_list_,
                             __Cr___constrain_hash_usize_usize_de357(
-                                __hash_node_base::<*mut __hash_node_8ab7>::__hash(
+                                __hash_node_base_b968::__hash(
                                     (*unique_ptr_b348::__Cr_op_arrow_const_1ffd7(&raw const h)).base.__next_,
                                 ),
                                 bc,
                             ),
-                        ) = __hash_node_base::<*mut __hash_node_8ab7>::__ptr(unique_ptr_b348::__Cr_get_const_01239(
-                            &raw const h,
-                        )
-                            as *mut __hash_node_base<*mut __hash_node_8ab7>);
+                        ) = __hash_node_base_b968::__ptr(
+                            unique_ptr_b348::__Cr_get_const_01239(&raw const h) as *mut __hash_node_base_b968
+                        );
                     }
                 } else {
                     (*unique_ptr_b348::__Cr_op_arrow_const_1ffd7(&raw const h)).base.__next_ = (*pn).__next_;
-                    (*pn).__next_ = unique_ptr_b348::__Cr_get_const_01239(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node_8ab7>;
+                    (*pn).__next_ = unique_ptr_b348::__Cr_get_const_01239(&raw const h) as *mut __hash_node_base_b968;
                 }
-                nd = unique_ptr_b348::release(&raw mut h) as *mut __hash_node_base<*mut __hash_node_8ab7>;
+                nd = unique_ptr_b348::release(&raw mut h) as *mut __hash_node_base_b968;
                 // increment size
                 let p_2 = __hash_table_ff4b::size((*this).this_);
                 *p_2 = (*p_2).wrapping_add(1);
                 inserted = true;
             }
         }
-        pair_7847::__Cr_new_T_T_155_a811d(__hash_iterator::<*mut __hash_node_8ab7>::new_T(nd), inserted)
+        pair::<__hash_iterator_322c, bool>::__Cr_new_T_T_155_a811d(__hash_iterator_322c::new_T(nd), inserted)
     }
 }
 
@@ -12699,12 +12707,12 @@ impl __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792 {
         this: *const Self,
         __key: *const i32,
         __args2: *mut i32,
-        __args2_3: *mut SmallVector_i32_32,
-    ) -> pair_7847 {
+        __args2_3: *mut base_SmallVector_fb147<i32, 32>,
+    ) -> pair<__hash_iterator_322c, bool> {
         let hash = (*__hash_table_ff4b::hash_function((*this).this_)).__Cr_call_i32_ref_const_0840f(*__key);
         let mut bc = __hash_table_ff4b::bucket_count((*this).this_);
         let mut inserted = false;
-        let mut nd = std::ptr::null_mut::<__hash_node_base<*mut __hash_node_8ab7>>();
+        let mut nd = std::ptr::null_mut::<__hash_node_base_b968>();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
@@ -12716,15 +12724,15 @@ impl __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792 {
                 if !nd.is_null() {
                     nd = (*nd).__next_;
                     while !nd.is_null()
-                        && (__hash_node_base::<*mut __hash_node_8ab7>::__hash(nd) == hash
-                            || __Cr___constrain_hash_usize_usize_de357(
-                                __hash_node_base::<*mut __hash_node_8ab7>::__hash(nd),
-                                bc,
-                            ) == chash)
+                        && (__hash_node_base_b968::__hash(nd) == hash
+                            || __Cr___constrain_hash_usize_usize_de357(__hash_node_base_b968::__hash(nd), bc) == chash)
                     {
-                        if __hash_node_base::<*mut __hash_node_8ab7>::__hash(nd) == hash
+                        if __hash_node_base_b968::__hash(nd) == hash
                             && (*__hash_table_ff4b::key_eq((*this).this_)).__Cr_call_T_T_const_5d297(
-                                __hash_node_8ab7::__get_value(__hash_node_base::<*mut __hash_node_8ab7>::__upcast(nd)),
+                                __hash_node::<
+                                    __hash_value_type_i32_SmallVector_i32_32,
+                                    pair_const_i32_SmallVector_i32_32,
+                                >::__get_value(__hash_node_base_b968::__upcast(nd)),
                                 *__key,
                             )
                         {
@@ -12763,11 +12771,10 @@ impl __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792 {
                     chash,
                 );
                 if pn.is_null() {
-                    pn = __hash_node_base::<*mut __hash_node_8ab7>::__ptr(&raw mut (*(*this).this_).__first_node_);
+                    pn = __hash_node_base_b968::__ptr(&raw mut (*(*this).this_).__first_node_);
                     (*unique_ptr_b348::__Cr_op_arrow_const_1ffd7(&raw const h)).base.__next_ = (*pn).__next_;
-                    (*pn).__next_ = __hash_node_base::<*mut __hash_node_8ab7>::__ptr(
-                        unique_ptr_b348::__Cr_get_const_01239(&raw const h)
-                            as *mut __hash_node_base<*mut __hash_node_8ab7>,
+                    (*pn).__next_ = __hash_node_base_b968::__ptr(
+                        unique_ptr_b348::__Cr_get_const_01239(&raw const h) as *mut __hash_node_base_b968
                     );
                     // fix up __bucket_list_
                     *unique_ptr_b707::__Cr_op_index_usize_const_8e651(
@@ -12778,29 +12785,27 @@ impl __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792 {
                         *unique_ptr_b707::__Cr_op_index_usize_const_8e651(
                             &raw const (*(*this).this_).__bucket_list_,
                             __Cr___constrain_hash_usize_usize_de357(
-                                __hash_node_base::<*mut __hash_node_8ab7>::__hash(
+                                __hash_node_base_b968::__hash(
                                     (*unique_ptr_b348::__Cr_op_arrow_const_1ffd7(&raw const h)).base.__next_,
                                 ),
                                 bc,
                             ),
-                        ) = __hash_node_base::<*mut __hash_node_8ab7>::__ptr(unique_ptr_b348::__Cr_get_const_01239(
-                            &raw const h,
-                        )
-                            as *mut __hash_node_base<*mut __hash_node_8ab7>);
+                        ) = __hash_node_base_b968::__ptr(
+                            unique_ptr_b348::__Cr_get_const_01239(&raw const h) as *mut __hash_node_base_b968
+                        );
                     }
                 } else {
                     (*unique_ptr_b348::__Cr_op_arrow_const_1ffd7(&raw const h)).base.__next_ = (*pn).__next_;
-                    (*pn).__next_ = unique_ptr_b348::__Cr_get_const_01239(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node_8ab7>;
+                    (*pn).__next_ = unique_ptr_b348::__Cr_get_const_01239(&raw const h) as *mut __hash_node_base_b968;
                 }
-                nd = unique_ptr_b348::release(&raw mut h) as *mut __hash_node_base<*mut __hash_node_8ab7>;
+                nd = unique_ptr_b348::release(&raw mut h) as *mut __hash_node_base_b968;
                 // increment size
                 let p_2 = __hash_table_ff4b::size((*this).this_);
                 *p_2 = (*p_2).wrapping_add(1);
                 inserted = true;
             }
         }
-        pair_7847::__Cr_new_T_T_155_a811d(__hash_iterator::<*mut __hash_node_8ab7>::new_T(nd), inserted)
+        pair::<__hash_iterator_322c, bool>::__Cr_new_T_T_155_a811d(__hash_iterator_322c::new_T(nd), inserted)
     }
 }
 

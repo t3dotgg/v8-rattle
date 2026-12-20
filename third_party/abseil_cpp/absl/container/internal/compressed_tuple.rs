@@ -46,7 +46,7 @@ use crate::opaque::StorageTag_usize_allocator_InstCond;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::onepass::InstCond;
 #[cfg(feature = "v8")]
-use crate::lib::__memory::allocator::allocator_pair_const_u32_SmallVector_u8_8;
+use crate::lib::__utility::pair::pair_const_u32_SmallVector_u8_8;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
 #[cfg(feature = "v8")]
@@ -162,7 +162,7 @@ pub type Storage_10bd =
 
 #[cfg(feature = "v8")]
 pub type Storage_95a0 = internal_compressed_tuple_Storage_ecc69<
-    allocator_pair_const_u32_SmallVector_u8_8,
+    allocator<pair_const_u32_SmallVector_u8_8>,
     1,
     StorageTag_checked_compare_88bc,
 >;
@@ -291,7 +291,7 @@ pub type CompressedTupleImpl_5eb3 = CompressedTupleImpl<
 
 impl<T: Copy>
     CompressedTupleImpl<
-        CompressedTuple<allocator<T>, *mut T>,
+        CompressedTuple<allocator<T>, *mut T, *mut T, 1>,
         __Cr_integer_sequence_9525d<usize>,
         *mut T,
         1,
@@ -317,7 +317,7 @@ impl<T: Copy>
 
 impl<T: Copy>
     CompressedTupleImpl<
-        CompressedTuple<allocator<T>, usize>,
+        CompressedTuple<allocator<T>, usize, usize, 1>,
         __Cr_integer_sequence_9525d<usize>,
         usize,
         1,
@@ -383,7 +383,7 @@ impl<T: Copy>
 /// https://en.cppreference.com/w/cpp/language/ebo
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CompressedTuple<Ts0, Ts1, T = Ts1, const N: usize = 1> {
+pub struct CompressedTuple<Ts0, Ts1, T, const N: usize> {
     pub base: CompressedTupleImpl<
         CompressedTuple<Ts0, Ts1, T, N>,
         __Cr_integer_sequence_9525d<usize>,
@@ -394,20 +394,21 @@ pub struct CompressedTuple<Ts0, Ts1, T = Ts1, const N: usize = 1> {
     pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
 }
 
-pub type CompressedTuple_a027 = CompressedTuple<allocator<SourceLocation>, *mut SourceLocation>;
+pub type CompressedTuple_a027 = CompressedTuple<allocator<SourceLocation>, *mut SourceLocation, *mut SourceLocation, 1>;
 
-pub type CompressedTuple_allocator_SourceLocation_usize = CompressedTuple<allocator<SourceLocation>, usize>;
+pub type CompressedTuple_allocator_SourceLocation_usize = CompressedTuple<allocator<SourceLocation>, usize, usize, 1>;
 
-pub type CompressedTuple_allocator_Payload_Payload_ptr = CompressedTuple<allocator<Payload>, *mut Payload>;
+pub type CompressedTuple_allocator_Payload_Payload_ptr =
+    CompressedTuple<allocator<Payload>, *mut Payload, *mut Payload, 1>;
 
-pub type CompressedTuple_allocator_Payload_usize = CompressedTuple<allocator<Payload>, usize>;
+pub type CompressedTuple_allocator_Payload_usize = CompressedTuple<allocator<Payload>, usize, usize, 1>;
 
 #[cfg(feature = "v8")]
-pub type CompressedTuple_allocator_FormatArgImpl_usize = CompressedTuple<allocator<FormatArgImpl>, usize>;
+pub type CompressedTuple_allocator_FormatArgImpl_usize = CompressedTuple<allocator<FormatArgImpl>, usize, usize, 1>;
 
-pub type CompressedTuple_allocator_u8_u8_ptr = CompressedTuple<allocator<u8>, *mut u8>;
+pub type CompressedTuple_allocator_u8_u8_ptr = CompressedTuple<allocator<u8>, *mut u8, *mut u8, 1>;
 
-pub type CompressedTuple_allocator_u8_usize = CompressedTuple<allocator<u8>, usize>;
+pub type CompressedTuple_allocator_u8_usize = CompressedTuple<allocator<u8>, usize, usize, 1>;
 
 pub type CompressedTuple_usize_allocator_i32 = CompressedTuple<usize, allocator<i32>, usize, 0>;
 
@@ -416,12 +417,12 @@ pub type CompressedTuple_usize_allocator_InstCond = CompressedTuple<usize, alloc
 
 pub type CompressedTuple_usize_allocator_string_view = CompressedTuple<usize, allocator_string_view, usize, 0>;
 
-impl<T: Copy> CompressedTuple<allocator<T>, *mut T> {
+impl<T: Copy> CompressedTuple<allocator<T>, *mut T, *mut T, 1> {
     #[inline]
     pub unsafe fn new_mutrtcvoid_ref(first: allocator<T>, base: *mut *mut rt::c_void) -> Self {
         Self {
             base: CompressedTupleImpl::<
-                CompressedTuple<allocator<T>, *mut T>,
+                CompressedTuple<allocator<T>, *mut T, *mut T, 1>,
                 __Cr_integer_sequence_9525d<usize>,
                 *mut T,
                 1,
@@ -432,12 +433,12 @@ impl<T: Copy> CompressedTuple<allocator<T>, *mut T> {
     }
 }
 
-impl<T: Copy> CompressedTuple<allocator<T>, usize> {
+impl<T: Copy> CompressedTuple<allocator<T>, usize, usize, 1> {
     #[inline]
     pub unsafe fn new(first: allocator<T>, base: u32) -> Self {
         Self {
             base: CompressedTupleImpl::<
-                CompressedTuple<allocator<T>, usize>,
+                CompressedTuple<allocator<T>, usize, usize, 1>,
                 __Cr_integer_sequence_9525d<usize>,
                 usize,
                 1,
@@ -480,7 +481,7 @@ impl<Ts0: Copy, Ts1: Copy, T: Copy, const N: usize> CompressedTuple<Ts0, Ts1, T,
     }
 }
 
-impl<T: Copy, Ts1: Copy> CompressedTuple<allocator<T>, Ts1> {
+impl<T: Copy, Ts1: Copy> CompressedTuple<allocator<T>, Ts1, Ts1, 1> {
     #[inline]
     pub unsafe fn container_internal_get_242_be4b9(this: *mut Self) -> *mut Ts1 {
         internal_compressed_tuple_Storage_8b923::<Ts1, 1, StorageTag<allocator<T>, Ts1>>::get(

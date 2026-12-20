@@ -894,7 +894,7 @@ pub unsafe fn PrintValue_ElementOfImpl_vector_u8(
     let printer = <ElementOfImpl<vector_JsType>>::internal_GetPrinter_const_b2067(domain);
     {
         rt::temp!(t_1, vector_JsType);
-        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_31d48(
             t_1.p(),
             domain,
             corpus_value,
@@ -912,7 +912,7 @@ pub unsafe fn PrintValue_ElementOfImpl_vector_u16(
     let mut printer = <ElementOfImpl<vector_u16>>::internal_GetPrinter_const_deb33(domain);
     {
         rt::temp!(t_1, vector_u16);
-        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_fe7f9(
             t_1.p(),
             domain,
             corpus_value,
@@ -1586,7 +1586,11 @@ pub unsafe fn PrintValue_e095(
     let printer = ContainerOfImplBase_911b::internal_GetPrinter_const_99025(domain as *const ContainerOfImplBase_911b);
     {
         rt::temp!(t_1, vector_JsType);
-        ContainerOfImplBase_911b::GetValue(t_1.p(), domain as *const ContainerOfImplBase_911b, corpus_value);
+        ContainerOfImplBase_911b::GetValue_vector_u8_ref(
+            t_1.p(),
+            domain as *const ContainerOfImplBase_911b,
+            corpus_value,
+        );
         printer.PrintUserValue_vector_u8(t_1.live(), out, mode);
     }
 }

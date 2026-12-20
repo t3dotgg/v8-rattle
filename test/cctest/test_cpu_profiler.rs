@@ -1094,7 +1094,7 @@ pub unsafe fn TestIssue1398() {
         *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(i as isize) =
             AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                 as *mut rt::c_void;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     (*sample).timestamp = TimeTicks::Now();
     ProfilerEventsProcessor::AddSample(processor, *sample);
@@ -1528,7 +1528,7 @@ pub unsafe fn TotalHitCount(node: *const CpuProfileNode) -> u32 {
     let count = CpuProfileNode::GetChildrenCount(node);
     while i < count {
         hit_count = hit_count.wrapping_add(TotalHitCount(CpuProfileNode::GetChild(node, i)));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     hit_count
 }
@@ -1542,7 +1542,7 @@ pub unsafe fn TotalHitCount_string_ref(node: *const CpuProfileNode, name: *const
     let count = CpuProfileNode::GetChildrenCount(node);
     while i < count {
         hit_count = hit_count.wrapping_add(TotalHitCount_string_ref(CpuProfileNode::GetChild(node, i), name));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     hit_count
 }
@@ -1575,7 +1575,7 @@ pub unsafe fn FindChild(node: *const CpuProfileNode, name: *const i8) -> *const 
         if strcmp(CpuProfileNode::GetFunctionNameStr(child), name) == 0 {
             return child;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<CpuProfileNode>()
 }
@@ -1636,7 +1636,7 @@ pub unsafe fn FindChild_NameLinePair(node: *const CpuProfileNode, pair: NameLine
         {
             return child;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<CpuProfileNode>()
 }
@@ -1967,7 +1967,7 @@ pub unsafe fn TestCollectCpuProfileSamplesOrder() {
         let _cmp = CmpLEImpl_usize_usize(timestamp, end_time);
         rt::check!(_cmp, V8_Fatal, c"timestamp <= end_time");
         current_time = timestamp;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
@@ -3134,7 +3134,7 @@ pub unsafe fn TestCpuProfileDeepStack() {
     let mut i: i32 = 0;
     while i <= 250 {
         node = GetChild_Local_Context(env, node, c"foo".as_ptr());
-        i = i.wrapping_add(1);
+        i += 1;
     }
     rt::check!(
         FindChild_Local_Context(env, node, c"foo".as_ptr()).is_null(),
@@ -6492,7 +6492,7 @@ pub unsafe fn TestMaxSimultaneousProfiles() {
         };
         let _cmp = base_CmpEQImpl_T_T_424_d4273(status, cpu_profiling_status::kStarted);
         rt::check!(_cmp, V8_Fatal, c"status == CpuProfilingStatus::kStarted");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Spin up 101st profiler. Verify status is kErrorTooManyProfilers
     let errorStatus: CpuProfilingStatus = {
@@ -6532,7 +6532,7 @@ pub unsafe fn TestMaxSimultaneousProfiles() {
             );
             CpuProfiler::StopProfiling(profiler, v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(t_7.live())));
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -7411,7 +7411,7 @@ pub unsafe fn TestContextIsolation() {
             // GC State do not have a context
             // first frame and native code reports as external
             rt::check!(crate::include::v8_profiler::CpuProfile::GetSampleState(diff_context_profile, i) == IDLE || crate::include::v8_profiler::CpuProfile::GetSampleState(diff_context_profile, i) == GC || crate::include::v8_profiler::CpuProfile::GetSampleState(diff_context_profile, i) == EXTERNAL, V8_Fatal, c"diff_context_profile->GetSampleState(i) == StateTag::IDLE || diff_context_profile->GetSampleState(i) == StateTag::GC || diff_context_profile->GetSampleState(i) == StateTag::EXTERNAL");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7451,7 +7451,7 @@ pub unsafe fn ValidateEmbedderState(
             );
             rt::check!(_cmp, V8_Fatal, c"profile->GetSampleEmbedderState(i) == expected_tag");
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -7838,7 +7838,7 @@ pub unsafe fn TestSampleContextExtractor() {
             crate::include::v8_profiler::CpuProfile::GetSampleContext(profile, i),
         );
         rt::check!(_cmp, V8_Fatal, c"kSampleContextSentinel == profile->GetSampleContext(i)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // The extractor runs once per captured sample, including any that were
     // dropped before reaching the profile.
@@ -7910,7 +7910,7 @@ pub unsafe fn TestSampleContextExtractorAbsent() {
             V8_Fatal,
             c"(profile->GetSampleContext(i)) == nullptr"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
@@ -7999,7 +7999,7 @@ pub unsafe fn TestSampleContextExtractorPerProfilerIsolation() {
             crate::include::v8_profiler::CpuProfile::GetSampleContext(profile_a, i),
         );
         rt::check!(_cmp, V8_Fatal, c"kExtractorASentinel == profile_a->GetSampleContext(i)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp =
         CmpGEImpl_i32_i32(crate::include::v8_profiler::CpuProfile::GetSamplesCount(profile_b), kCollectSampleCount);
@@ -8011,7 +8011,7 @@ pub unsafe fn TestSampleContextExtractorPerProfilerIsolation() {
             crate::include::v8_profiler::CpuProfile::GetSampleContext(profile_b, i),
         );
         rt::check!(_cmp, V8_Fatal, c"kExtractorBSentinel == profile_b->GetSampleContext(i)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     crate::include::v8_profiler::CpuProfile::Delete(profile_a);
     crate::include::v8_profiler::CpuProfile::Delete(profile_b);
@@ -8075,7 +8075,7 @@ pub unsafe fn TestSampleContextExtractorReplaced() {
                 crate::include::v8_profiler::CpuProfile::GetSampleContext(profile, i),
             );
             rt::check!(_cmp, V8_Fatal, c"session.expected == profile->GetSampleContext(i)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         crate::include::v8_profiler::CpuProfile::Delete(profile);
     }
@@ -8170,7 +8170,7 @@ pub unsafe fn TestSampleContextExtractorOutlivesFirstProfile() {
             crate::include::v8_profiler::CpuProfile::GetSampleContext(profile, i),
         );
         rt::check!(_cmp, V8_Fatal, c"kExtractorASentinel == profile->GetSampleContext(i)");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     crate::include::v8_profiler::CpuProfile::Delete(profile);
     CpuProfiler::Dispose(profiler);
@@ -8537,7 +8537,7 @@ impl FastApiReceiver {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Called with a non-object.".as_ptr() as *const [i8; 26],
+                rt::literal(b"Called with a non-object.\0"),
             );
             return;
         }
@@ -9585,7 +9585,7 @@ pub unsafe fn TestCpuProfileJSONSerializationWithEscapedStrings() {
         let mut i: i32 = 0;
         while i < CpuProfileNode::GetChildrenCount(node) {
             vector_const_CpuProfileNode_ptr::__Cr_push_back_T_780bf(&raw mut stack, CpuProfileNode::GetChild(node, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
     rt::check!(found_special_url, V8_Fatal, c"found_special_url");
@@ -9729,7 +9729,7 @@ pub unsafe fn TestUnalignedFramePointer() {
     {
         *Memory::<usize>(fp.wrapping_add(CommonFrameConstants::kContextOrFrameTypeOffset as usize)) =
             StackFrame::TypeToMarker(StackFrame::INTERNAL) as usize;
-        *Memory::<usize>(fp.wrapping_add(CommonFrameConstants::kCallerFPOffset as usize)) = caller_fp.wrapping_add(1);
+        *Memory::<usize>(fp + CommonFrameConstants::kCallerFPOffset as usize) = caller_fp.wrapping_add(1);
         *Memory::<usize>(fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize)) = pc;
         rt::local!(it, StackFrameIteratorForProfilerForTesting);
         StackFrameIteratorForProfilerForTesting::ctor(it, isolate, pc, fp, sp, kNullAddress, js_entry_sp);

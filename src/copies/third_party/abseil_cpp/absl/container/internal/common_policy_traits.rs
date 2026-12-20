@@ -15,21 +15,21 @@
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
 use crate::lib::__memory::allocator::{
-    allocator, allocator_1d69, allocator_4abe, allocator_5983, allocator_bcf2,
-    allocator_pair_const_NodeBase_ptr_NodeInfo, allocator_pair_const_i32_GapMoveTargets,
-    allocator_pair_const_u32_RegallocLoopInfo, allocator_pair_const_u32_SmallVector_u8_8,
+    allocator, allocator_1d69, allocator_4abe, allocator_bcf2, allocator_pair_const_NodeBase_ptr_NodeInfo,
+    allocator_pair_const_i32_GapMoveTargets, allocator_pair_const_u32_RegallocLoopInfo,
 };
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
-    pair, pair_BasicBlock_ptr_MaybeSnapshot, pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_const_BlockIndex_035c,
-    pair_const_OpIndex_ZoneVector_OpIndex, pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr,
+    pair_30cd, pair_BasicBlock_ptr_MaybeSnapshot, pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd,
+    pair_const_BlockIndex_035c, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_i32_9ae8,
+    pair_const_string_HeapEntry_ptr, pair_const_u32_SmallVector_u8_8,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
-use crate::src::base::small_vector::{SmallVector_Tagged_HeapObject_1, SmallVector_u8_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::base_kInlineSize_ff5f3;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, OffsetListTraits};
@@ -136,9 +136,10 @@ use crate::src::zone::zone_allocator::{
 };
 use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot, FlatHashMapPolicy_BlockIndex_6995,
-    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex,
-    FlatHashMapPolicy_Phi_ptr_04f0, FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_string_HeapEntry_ptr,
+    FlatHashMapPolicy, FlatHashMapPolicy_2488, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot,
+    FlatHashMapPolicy_BlockIndex_6995, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
+    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0, FlatHashMapPolicy_i32_2a0c,
+    FlatHashMapPolicy_string_HeapEntry_ptr,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
@@ -147,13 +148,13 @@ use crate::third_party::abseil_cpp::absl::container::internal::common_policy_tra
     common_policy_traits_5b46, common_policy_traits_5b46_Rank2, common_policy_traits_7196, common_policy_traits_85b7,
     common_policy_traits_85b7_Rank2, common_policy_traits_8aae, common_policy_traits_9679, common_policy_traits_9ac8,
     common_policy_traits_Rank2, common_policy_traits_afba, common_policy_traits_afba_Rank2, common_policy_traits_c855,
-    common_policy_traits_cfd5, common_policy_traits_cfd5_Rank2, common_policy_traits_e33d,
-    common_policy_traits_e33d_Rank2, common_policy_traits_fbd0,
+    common_policy_traits_fbd0,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    map_slot_policy, map_slot_type, map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8,
-    map_slot_type_NodeBase_ptr_Snapshot, map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336,
-    map_slot_type_i32_ec83, map_slot_type_string_HeapEntry_ptr,
+    map_slot_policy_u32_SmallVector_u8_8, map_slot_type, map_slot_type_2485,
+    map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8, map_slot_type_NodeBase_ptr_Snapshot,
+    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336, map_slot_type_i32_ec83,
+    map_slot_type_string_HeapEntry_ptr, map_slot_type_u32_SmallVector_u8_8,
 };
 
 impl common_policy_traits_c855 {
@@ -401,52 +402,48 @@ impl common_policy_traits_322b {
     }
 }
 
-impl common_policy_traits_cfd5 {
+impl common_policy_traits<FlatHashMapPolicy_2488> {
     #[inline]
     pub unsafe fn construct_45ab(
-        alloc_: *mut allocator_5983,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        alloc_: *mut allocator<pair_30cd>,
+        slot: *mut map_slot_type_2485,
         args: *const piecewise_construct_t,
         args_4: *mut __Cr_tuple_39ed7<*const Tagged_HeapObject>,
         args_5: *mut __Cr_tuple_ae173,
     ) {
-        FlatHashMapPolicy::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>::construct_c747(
-            alloc_, slot, args, args_4, args_5,
-        );
+        FlatHashMapPolicy_2488::construct_c747(alloc_, slot, args, args_4, args_5);
     }
 
     #[inline]
     pub unsafe fn destroy_9afc(
-        alloc_: *mut allocator_5983,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        alloc_: *mut allocator<pair_30cd>,
+        slot: *mut map_slot_type_2485,
     ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>::destroy_20ff(alloc_, slot)
+        FlatHashMapPolicy_2488::destroy_20ff(alloc_, slot)
     }
 
     #[inline]
     pub unsafe fn transfer_b161(
-        alloc_: *mut allocator_5983,
-        new_slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-        old_slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        alloc_: *mut allocator<pair_30cd>,
+        new_slot: *mut map_slot_type_2485,
+        old_slot: *mut map_slot_type_2485,
     ) {
         Self::transfer_impl_928a(
             alloc_,
             new_slot,
             old_slot,
-            common_policy_traits_cfd5_Rank2 { _empty: 0, _of: std::marker::PhantomData },
+            common_policy_traits_Rank2::<FlatHashMapPolicy_2488> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 
     #[inline]
     pub unsafe fn transfer_impl_928a(
-        alloc_: *mut allocator_5983,
-        new_slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-        old_slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-        p4: common_policy_traits_cfd5_Rank2,
+        alloc_: *mut allocator<pair_30cd>,
+        new_slot: *mut map_slot_type_2485,
+        old_slot: *mut map_slot_type_2485,
+        p4: common_policy_traits_Rank2<FlatHashMapPolicy_2488>,
     ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>::transfer_53b0(
-            alloc_, new_slot, old_slot,
-        )
+        FlatHashMapPolicy_2488::transfer_53b0(alloc_, new_slot, old_slot)
     }
 }
 
@@ -4511,57 +4508,60 @@ impl common_policy_traits<FlatHashSetPolicy<*mut ValueNode>> {
     }
 }
 
-impl common_policy_traits_e33d {
+impl common_policy_traits<map_slot_policy_u32_SmallVector_u8_8> {
     #[inline]
     pub unsafe fn construct_f71a(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        slot: *mut map_slot_type<u32, SmallVector_u8_8>,
-        args: *mut map_slot_type<u32, SmallVector_u8_8>,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        slot: *mut map_slot_type_u32_SmallVector_u8_8,
+        args: *mut map_slot_type_u32_SmallVector_u8_8,
     ) {
-        map_slot_policy::<u32, SmallVector_u8_8>::construct_e12d(alloc_, slot, args);
+        map_slot_policy_u32_SmallVector_u8_8::construct_e12d(alloc_, slot, args);
     }
 
     #[inline]
     pub unsafe fn construct_109f(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        slot: *mut map_slot_type<u32, SmallVector_u8_8>,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        slot: *mut map_slot_type_u32_SmallVector_u8_8,
         args: *const piecewise_construct_t,
         args_4: *mut __Cr_tuple_39ed7<*const u32>,
         args_5: *mut __Cr_tuple_ae173,
     ) {
-        map_slot_policy::<u32, SmallVector_u8_8>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_477_d1fff::<{ base_kInlineSize_ff5f3 }>(alloc_, slot, args, args_4, args_5);
+        map_slot_policy_u32_SmallVector_u8_8::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_477_d1fff::<{ base_kInlineSize_ff5f3 }>(alloc_, slot, args, args_4, args_5);
     }
 
     #[inline]
     pub unsafe fn construct_efd3(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        slot: *mut map_slot_type<u32, SmallVector_u8_8>,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        slot: *mut map_slot_type_u32_SmallVector_u8_8,
         args: *const piecewise_construct_t,
         args_4: *mut __Cr_tuple_39ed7<*mut u32>,
         args_5: *mut __Cr_tuple_ae173,
     ) {
-        map_slot_policy::<u32, SmallVector_u8_8>::construct_decf(alloc_, slot, args, args_4, args_5);
+        map_slot_policy_u32_SmallVector_u8_8::construct_decf(alloc_, slot, args, args_4, args_5);
     }
 
     #[inline]
     pub unsafe fn destroy_af13(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        slot: *mut map_slot_type<u32, SmallVector_u8_8>,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        slot: *mut map_slot_type_u32_SmallVector_u8_8,
     ) -> integral_constant<bool> {
-        map_slot_policy::<u32, SmallVector_u8_8>::container_internal_destroy_T_T_511_e8fbb(alloc_, slot)
+        map_slot_policy_u32_SmallVector_u8_8::container_internal_destroy_T_T_511_e8fbb(alloc_, slot)
     }
 
     #[inline]
     pub unsafe fn transfer_834a(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        new_slot: *mut map_slot_type<u32, SmallVector_u8_8>,
-        old_slot: *mut map_slot_type<u32, SmallVector_u8_8>,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        new_slot: *mut map_slot_type_u32_SmallVector_u8_8,
+        old_slot: *mut map_slot_type_u32_SmallVector_u8_8,
     ) {
         Self::transfer_impl_ffcf(
             alloc_,
             new_slot,
             old_slot,
-            common_policy_traits_e33d_Rank2 { _empty: 0, _of: std::marker::PhantomData },
+            common_policy_traits_Rank2::<map_slot_policy_u32_SmallVector_u8_8> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
@@ -4570,27 +4570,31 @@ impl common_policy_traits_e33d {
     /// Note: we use remove_const_t so that the two overloads have different args
     /// in the case of sets with explicitly const value_types.
     #[inline]
-    pub unsafe fn element_5a2f(slot: *mut map_slot_type<u32, SmallVector_u8_8>) -> *mut pair<u32, SmallVector_u8_8> {
-        map_slot_policy::<u32, SmallVector_u8_8>::container_internal_element_map_slot_type_u32_SmallVector_u8_8_ptr_94531(slot)
+    pub unsafe fn element_5a2f(slot: *mut map_slot_type_u32_SmallVector_u8_8) -> *mut pair_const_u32_SmallVector_u8_8 {
+        map_slot_policy_u32_SmallVector_u8_8::container_internal_element_map_slot_type_u32_SmallVector_u8_8_ptr_94531(
+            slot,
+        )
     }
 
     #[inline]
     pub unsafe fn element_a8e9(
-        slot: *const map_slot_type<u32, SmallVector_u8_8>,
-    ) -> *const pair<u32, SmallVector_u8_8> {
-        map_slot_policy::<u32, SmallVector_u8_8>::container_internal_element_map_slot_type_u32_SmallVector_u8_8_ptr_ba5f7(slot)
+        slot: *const map_slot_type_u32_SmallVector_u8_8,
+    ) -> *const pair_const_u32_SmallVector_u8_8 {
+        map_slot_policy_u32_SmallVector_u8_8::container_internal_element_map_slot_type_u32_SmallVector_u8_8_ptr_ba5f7(
+            slot,
+        )
     }
 
     #[inline]
     pub unsafe fn transfer_impl_ffcf(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        new_slot: *mut map_slot_type<u32, SmallVector_u8_8>,
-        old_slot: *mut map_slot_type<u32, SmallVector_u8_8>,
-        p4: common_policy_traits_e33d_Rank2,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        new_slot: *mut map_slot_type_u32_SmallVector_u8_8,
+        old_slot: *mut map_slot_type_u32_SmallVector_u8_8,
+        p4: common_policy_traits_Rank2<map_slot_policy_u32_SmallVector_u8_8>,
     ) -> integral_constant<bool> {
-        map_slot_policy::<u32, SmallVector_u8_8>::container_internal_transfer_T_T_T_521_df107::<
-            { base_kInlineSize_ff5f3 },
-        >(alloc_, new_slot, old_slot)
+        map_slot_policy_u32_SmallVector_u8_8::container_internal_transfer_T_T_T_521_df107::<{ base_kInlineSize_ff5f3 }>(
+            alloc_, new_slot, old_slot,
+        )
     }
 }
 

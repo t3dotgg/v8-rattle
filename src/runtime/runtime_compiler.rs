@@ -13,8 +13,8 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf,
 };
+use crate::lib::__utility::pair::pair_MaybeDirectHandle_String__bool;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::tuple_1999;
 use crate::opaque::AllowAllocationTag;
 use crate::src::base::bit_field::{BitField_bool_0_1, BitField_bool_1_1};
 use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
@@ -40,7 +40,6 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::message_template;
 use crate::src::copies::lib::__optional::comparison::op_ge_CodeKind_CodeKind_0;
-use crate::src::copies::lib::tuple::tie_MaybeDirectHandle_String__bool;
 use crate::src::deoptimizer::deoptimize_reason::{deoptimize_reason, lazy_deoptimize_reason};
 use crate::src::deoptimizer::deoptimizer::{Deoptimizer, deoptimizer_code_validity};
 use crate::src::diagnostics::code_tracer::CodeTracer_Scope;
@@ -1387,13 +1386,8 @@ pub unsafe fn CompileGlobalEval(
     let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
     // Check if native context allows code generation from
     // strings. Throw an exception if it doesn't.
-    let mut source = MaybeDirectHandle::<String_>::new();
-    let mut unknown_object = false;
-    let mut t_2 = Compiler::ValidateDynamicCompilationSource(isolate, native_context, source_object, false);
-    tuple_1999::op_assign_MaybeDirectHandle_String__bool_0(
-        &mut tie_MaybeDirectHandle_String__bool(&raw mut source, &raw mut unknown_object),
-        &raw mut t_2,
-    );
+    let pair_MaybeDirectHandle_String__bool { first: source, second: unknown_object } =
+        Compiler::ValidateDynamicCompilationSource(isolate, native_context, source_object, false);
     // If the argument is an unhandled string time, bounce to GlobalEval.
     if unknown_object {
         return Tagged_Object::new_TaggedImpl_1_usize(

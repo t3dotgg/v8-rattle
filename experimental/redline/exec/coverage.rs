@@ -22,17 +22,15 @@ use crate::lib::x86_64_linux_gnu::bits::string_fortified::{memcpy, memset};
 
 #[inline]
 pub unsafe fn GetBit(bits: *const u8, index: u32) -> bool {
-    ((*bits.offset((index / 8) as isize) as i32).wrapping_shr(index % 8) & 1) != 0
+    ((*bits.offset((index / 8) as isize) as i32 >> (index % 8)) & 1) != 0
 }
 
 #[inline]
-pub unsafe fn SetBit(bits: *mut u8, index: u32) {
-    *bits.offset((index / 8) as isize) |= 1u32.wrapping_shl(index % 8) as u8;
-}
+pub unsafe fn SetBit(bits: *mut u8, index: u32) { *bits.offset((index / 8) as isize) |= (1u32 << (index % 8)) as u8; }
 
 #[inline]
 pub unsafe fn ClearBit(bits: *mut u8, index: u32) {
-    *bits.offset((index / 8) as isize) &= !1u32.wrapping_shl(index % 8) as u8;
+    *bits.offset((index / 8) as isize) &= !(1u32 << (index % 8)) as u8;
 }
 
 /// Bit b of the result is set if byte b of `word` (little-endian) is not zero.
@@ -40,7 +38,7 @@ pub unsafe fn ClearBit(bits: *mut u8, index: u32) {
 pub unsafe fn NonZeroBytes(word: usize) -> u8 {
     let kLow7: usize = 0x7f7f7f7f7f7f7f7f;
     // The high bit of each byte: set if the byte is not zero.
-    let high = ((word & kLow7).wrapping_add(kLow7) | word) & !kLow7;
+    let high = (((word & kLow7) + kLow7) | word) & !kLow7;
     // Moves the 8 high bits into the top byte, in byte order.
     (((high >> 7) as u64).wrapping_mul(0x0102040810204080) >> 56) as u8
 }
@@ -159,7 +157,7 @@ impl CoverageMap {
     /// 128 or more.
     pub unsafe fn Bucket(count: u8) -> u32 {
         if count <= 3 {
-            return if count == 0 { 0 } else { (count as u32).wrapping_sub(1) };
+            return if count == 0 { 0 } else { count as u32 - 1 };
         }
         if count < 8 {
             return 3;
@@ -228,7 +226,7 @@ pub unsafe fn CheckHeader(ret: *mut basic_string<i8>, header: *const Header) {
             return;
         }
         next = next.wrapping_add((*region).count);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if next != (*header).num_edges.wrapping_add(1) {
         <basic_string<i8>>::ctor_0(
@@ -291,7 +289,7 @@ impl CoverageMap {
                     count: (*(&raw mut (*header).regions as *mut Region).offset(i as isize)).count,
                 },
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).counters_mode_ = counters;
         (*this).real_edges_ = real_edges;
@@ -321,7 +319,7 @@ impl CoverageMap {
                     let mut i: u32 = 0;
                     while i < (*region).count {
                         vector_BigO::__Cr_push_back_T_780bf(&raw mut (*this).watched_, (*region).first.wrapping_add(i));
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
             }
@@ -385,13 +383,13 @@ impl CoverageMap {
             CoverageMap_FinishInitialization_Lambda::call(&raw const round_up, (*this).num_edges_.wrapping_add(1));
         (*this).edge_bitmap_size_ =
             CoverageMap_FinishInitialization_Lambda::call(&raw const round_up, (*this).real_edges_.wrapping_add(1));
-        vector_JsType::assign_usize_T(
+        vector_JsType::__Cr_assign_usize_T_28f95(
             &raw mut (*this).derived_,
             if (*this).counters_mode_ { (*this).bitmap_size_ } else { 0u32 } as usize,
             &0,
         );
-        vector_JsType::assign_usize_T(&raw mut (*this).virgin_bits_, (*this).bitmap_size_ as usize, &0xff);
-        vector_JsType::assign_usize_T(&raw mut (*this).crash_bits_, (*this).bitmap_size_ as usize, &0xff);
+        vector_JsType::__Cr_assign_usize_T_28f95(&raw mut (*this).virgin_bits_, (*this).bitmap_size_ as usize, &0xff);
+        vector_JsType::__Cr_assign_usize_T_28f95(&raw mut (*this).crash_bits_, (*this).bitmap_size_ as usize, &0xff);
         Self::ResetState(this);
         true
     }
@@ -408,7 +406,7 @@ impl CoverageMap_FinishInitialization_Lambda {
     pub unsafe fn call(this: *const Self, bits_needed: u32) -> u32 {
         let bytes = bits_needed.wrapping_add(7) / 8;
         // A multiple of 8 bytes, so that the scans can use 64-bit words.
-        bytes.wrapping_add(7).wrapping_sub(bytes.wrapping_sub(1) % 8)
+        bytes + 7 - bytes.wrapping_sub(1) % 8
     }
 }
 
@@ -441,7 +439,7 @@ impl CoverageMap {
                 );
                 <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_hex);
     }
@@ -496,7 +494,7 @@ impl CoverageMap {
             return;
         }
         if (*this).counters_mode_ {
-            memset(Self::shm_counters(this) as *mut rt::c_void, 0, ((*this).real_edges_ as usize).wrapping_add(1));
+            memset(Self::shm_counters(this) as *mut rt::c_void, 0, (*this).real_edges_ as usize + 1);
             memset(
                 vector_JsType::data(&raw mut (*this).derived_) as *mut rt::c_void,
                 0,
@@ -518,9 +516,9 @@ impl CoverageMap {
         // Hit bits: counter i maps to bit i, so byte k of the bitmap holds the
         // counters 8k to 8k+7. cov::MaxEdges() leaves room for the last word.
         // NonZeroBytes() makes the 8 bits of a byte at once.
-        let words = ((*this).real_edges_ / 8).wrapping_add(1);
+        let words = (*this).real_edges_ / 8 + 1;
         for k in 0..words {
-            let word: usize = (counters.add((k as usize).wrapping_mul(8)) as *const usize).read_unaligned();
+            let word: usize = (counters.add(k as usize * 8) as *const usize).read_unaligned();
             *out.offset(k as isize) = if word == 0 { 0i32 } else { NonZeroBytes(word) as i32 } as u8;
         }
         memset(
@@ -701,7 +699,7 @@ impl CoverageMap {
             index = index.wrapping_add(1);
         }
         if count > 0 && GetBit(edges, 0) {
-            count = count.wrapping_sub(1);
+            count -= 1;
         }
         count
     }
@@ -758,14 +756,14 @@ impl CoverageMap {
         while index < (*this).bitmap_size_.wrapping_mul(8) {
             ClearBit(vector_JsType::data(&raw mut (*this).virgin_bits_), index);
             ClearBit(vector_JsType::data(&raw mut (*this).crash_bits_), index);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         // Crash deduplication counts only the edges. In the counters layout, the
         // first bucket features are in the last 8 bytes of the edges.
         let mut index = (*this).real_edges_.wrapping_add(1);
         while index < (*this).edge_bitmap_size_.wrapping_mul(8) {
             ClearBit(vector_JsType::data(&raw mut (*this).crash_bits_), index);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         (*this).found_edges_ = 0;
     }

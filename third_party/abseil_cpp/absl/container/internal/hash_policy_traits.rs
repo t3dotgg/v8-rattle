@@ -48,8 +48,6 @@ use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
-#[cfg(feature = "v8")]
 use crate::src::codegen::source_position::SourcePosition;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction::Instruction;
@@ -92,7 +90,7 @@ use crate::src::objects::objects::Object_KeyEqualSafe;
 #[cfg(feature = "v8")]
 use crate::src::objects::string::String_;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
 #[cfg(feature = "v8")]
 use crate::src::objects::union::Union_JSObject_bc8a;
 #[cfg(feature = "v8")]
@@ -201,10 +199,6 @@ pub type hash_policy_traits_27db = hash_policy_traits<FlatHashMapPolicy<*mut Iso
 
 #[cfg(feature = "v8")]
 pub type hash_policy_traits_ac24 = hash_policy_traits<FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_2972 =
-    hash_policy_traits<FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>;
 
 #[cfg(feature = "v8")]
 pub type hash_policy_traits_6b5c = hash_policy_traits<FlatHashMapPolicy<WasmCodePointer, u32>>;

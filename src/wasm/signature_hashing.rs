@@ -83,7 +83,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
         }
         TurboshaftGraphBuildingInterface_GetLiftoffFrameSize_DummyResultCollector::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -100,7 +100,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
             }
             TurboshaftGraphBuildingInterface_GetLiftoffFrameSize_DummyResultCollector::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -203,7 +203,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
         }
         Deoptimizer_GetWasmStackSlotsCounts_DummyResultCollector::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -220,7 +220,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
             }
             Deoptimizer_GetWasmStackSlotsCounts_DummyResultCollector::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -323,7 +323,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
         }
         SignatureBuilder_8166::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -340,7 +340,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
             }
             SignatureBuilder_8166::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -435,7 +435,7 @@ pub unsafe fn IterateSignatureImpl_029c(
         }
         SignatureBuilder_8166::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -452,7 +452,7 @@ pub unsafe fn IterateSignatureImpl_029c(
             }
             SignatureBuilder_8166::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -547,7 +547,7 @@ pub unsafe fn IterateSignatureImpl_c043(
         }
         SignatureBuilder_8166::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -564,7 +564,7 @@ pub unsafe fn IterateSignatureImpl_c043(
             }
             SignatureBuilder_8166::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -659,7 +659,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
         }
         SignatureHasher::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -676,7 +676,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
             }
             SignatureHasher::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -771,7 +771,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
         }
         SignatureHasher::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -788,7 +788,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
             }
             SignatureHasher::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -885,7 +885,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
         }
         SignatureHasher::AddParamAt(
             locations,
-            i.wrapping_add(param_offset),
+            i + param_offset,
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
@@ -904,7 +904,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
             }
             SignatureHasher::AddParamAt(
                 locations,
-                i.wrapping_add(param_offset),
+                i + param_offset,
                 LinkageLocationAllocator::Next(&raw mut params, param),
             );
         }
@@ -1131,7 +1131,7 @@ impl SignatureHasher_Counts {
 impl SignatureHasher {
     #[inline]
     pub unsafe fn GetHash(this: *const Self) -> usize {
-        (*this).rets_.GetHash().wrapping_shl(Self::kTotalWidth as u32) | (*this).params_.GetHash()
+        ((*this).rets_.GetHash() << Self::kTotalWidth) | (*this).params_.GetHash()
     }
 
     #[inline]

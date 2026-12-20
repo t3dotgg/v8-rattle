@@ -54,7 +54,7 @@ impl PerfCounterValues {
             let read_bytes = read(lead, ptr as *mut rt::c_void, size);
             if read_bytes >= size_of::<usize>() as isize {
                 // Actual data bytes are all bytes minus initial padding
-                let data_bytes = (read_bytes as usize).wrapping_sub(size_of::<usize>());
+                let data_bytes = read_bytes as usize - size_of::<usize>();
                 // This should be very cheap since it's in hot cache
                 rt::memmove(ptr as *mut rt::c_void, ptr.add(size_of::<usize>()) as *const rt::c_void, data_bytes);
                 // Increment our counters
@@ -68,21 +68,18 @@ impl PerfCounterValues {
                             op_shl_i32(
                                 op_shl::<8>(
                                     op_shl_i32(
-                                        op_shl::<20>(
-                                            GetErrorLogInstance(),
-                                            c"Error reading lead ".as_ptr() as *const [i8; 20],
-                                        ),
+                                        op_shl::<20>(GetErrorLogInstance(), rt::literal(b"Error reading lead \0")),
                                         &raw const lead,
                                     ),
-                                    c" errno:".as_ptr() as *const [i8; 8],
+                                    rt::literal(b" errno:\0"),
                                 ),
                                 &raw const err,
                             ),
-                            c" ".as_ptr() as *const [i8; 2],
+                            rt::literal(b" \0"),
                         ),
                         &strerror(err),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
                 return 0;
             }
@@ -317,15 +314,15 @@ impl PerfCounters {
                                 op_shl_usize(
                                     op_shl::<42>(
                                         op_shl_usize(GetErrorLogInstance(), &vector_string::size(counter_names)),
-                                        c" counters were requested. The maximum is ".as_ptr() as *const [i8; 42],
+                                        rt::literal(b" counters were requested. The maximum is \0"),
                                     ),
                                     PerfCounterValues_kMaxCounters_.p(),
                                 ),
-                                c" and ".as_ptr() as *const [i8; 6],
+                                rt::literal(b" and \0"),
                             ),
                             &vector_string::size(&raw const valid_names),
                         ),
-                        c" were already added. All remaining counters will be ignored\n".as_ptr() as *const [i8; 61],
+                        rt::literal(b" were already added. All remaining counters will be ignored\n\0"),
                     );
                     // stop the loop and return what we have already
                     break 'outer;
@@ -335,7 +332,7 @@ impl PerfCounters {
                 if <basic_string<i8>>::__Cr_empty_const_672c8(name) {
                     op_shl::<49>(
                         GetErrorLogInstance(),
-                        c"A performance counter name was the empty string\n".as_ptr() as *const [i8; 49],
+                        rt::literal(b"A performance counter name was the empty string\n\0"),
                     );
                     break 'next;
                 }
@@ -389,13 +386,10 @@ impl PerfCounters {
                 if pfm_get != 0 {
                     op_shl::<2>(
                         op_shl_string(
-                            op_shl::<35>(
-                                GetErrorLogInstance(),
-                                c"Unknown performance counter name: ".as_ptr() as *const [i8; 35],
-                            ),
+                            op_shl::<35>(GetErrorLogInstance(), rt::literal(b"Unknown performance counter name: \0")),
                             name,
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                     break 'next;
                 }
@@ -452,12 +446,13 @@ impl PerfCounters {
                                 op_shl_string(
                                     op_shl::<70>(
                                         GetErrorLogInstance(),
-                                        c"***WARNING** Failed to get a file descriptor for performance counter "
-                                            .as_ptr() as *const [i8; 70],
+                                        rt::literal(
+                                            b"***WARNING** Failed to get a file descriptor for performance counter \0",
+                                        ),
                                     ),
                                     name,
                                 ),
-                                c". Ignoring\n".as_ptr() as *const [i8; 12],
+                                rt::literal(b". Ignoring\n\0"),
                             );
                             // We give up on this counter but try to keep going
                             // as the others would be fine
@@ -474,7 +469,7 @@ impl PerfCounters {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Loop through all group leaders activating them
         // There is another option of starting ALL counters in a process but
@@ -494,7 +489,7 @@ impl PerfCounters {
                 // entire batch as recovery would be a mess.
                 op_shl::<68>(
                     GetErrorLogInstance(),
-                    c"***WARNING*** Failed to start counters. Clearing out all counters.\n".as_ptr() as *const [i8; 68],
+                    rt::literal(b"***WARNING*** Failed to start counters. Clearing out all counters.\n\0"),
                 );
                 // Close all performance counters
                 for id in
@@ -730,7 +725,7 @@ impl PerfCountersMeasurement {
                 );
                 vector_pair_string_f64::push_back_pair_string_f64_ref(measurements, t_1.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).valid_read_
     }

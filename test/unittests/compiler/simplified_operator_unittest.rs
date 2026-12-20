@@ -35,6 +35,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
     TestParamInfo, internal_DefaultParamName_T_384_2e593,
 };
+use rt::offset_of;
 
 // -----------------------------------------------------------------------------
 
@@ -364,15 +365,24 @@ pub static SimplifiedPureOperatorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(SimplifiedPureOperatorTest, base_WithParamInterface_PureOperator) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<PureOperator> {
             destroy: |p0| unsafe {
-                SimplifiedPureOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest)
+                SimplifiedPureOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SimplifiedPureOperatorTest, base_WithParamInterface_PureOperator))
+                        as *mut SimplifiedPureOperatorTest,
+                )
             },
             delete: |p0| unsafe {
-                SimplifiedPureOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SimplifiedPureOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SimplifiedPureOperatorTest, base_WithParamInterface_PureOperator))
+                        as *mut SimplifiedPureOperatorTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(SimplifiedPureOperatorTest, base_WithParamInterface_PureOperator))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -439,19 +449,29 @@ pub static SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
+            base.base_WithParamInterface_PureOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<PureOperator> {
             destroy: |p0| unsafe {
-                SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test
-                )
+                SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test)
             },
             delete: |p0| unsafe {
-                SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_PureOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -598,19 +618,29 @@ pub static SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test,
+            base.base_WithParamInterface_PureOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<PureOperator> {
             destroy: |p0| unsafe {
-                SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test
-                )
+                SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test)
             },
             delete: |p0| unsafe {
-                SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_PureOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -911,19 +941,29 @@ pub static SimplifiedPureOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            SimplifiedPureOperatorTest_OpcodeIsCorrect_Test,
+            base.base_WithParamInterface_PureOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<PureOperator> {
             destroy: |p0| unsafe {
-                SimplifiedPureOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_OpcodeIsCorrect_Test
-                )
+                SimplifiedPureOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_OpcodeIsCorrect_Test)
             },
             delete: |p0| unsafe {
-                SimplifiedPureOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_OpcodeIsCorrect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SimplifiedPureOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_OpcodeIsCorrect_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_PureOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1061,19 +1101,29 @@ pub static SimplifiedPureOperatorTest_Properties_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            SimplifiedPureOperatorTest_Properties_Test,
+            base.base_WithParamInterface_PureOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<PureOperator> {
             destroy: |p0| unsafe {
-                SimplifiedPureOperatorTest_Properties_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_Properties_Test
-                )
+                SimplifiedPureOperatorTest_Properties_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_Properties_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_Properties_Test)
             },
             delete: |p0| unsafe {
-                SimplifiedPureOperatorTest_Properties_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedPureOperatorTest_Properties_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SimplifiedPureOperatorTest_Properties_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_Properties_Test,
+                    base.base_WithParamInterface_PureOperator
+                ))
+                    as *mut SimplifiedPureOperatorTest_Properties_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedPureOperatorTest_Properties_Test,
+                    base.base_WithParamInterface_PureOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1380,19 +1430,28 @@ pub static SimplifiedElementAccessOperatorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(SimplifiedElementAccessOperatorTest, base_WithParamInterface_ElementAccess)
+            as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<ElementAccess> {
             destroy: |p0| unsafe {
                 SimplifiedElementAccessOperatorTest::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedElementAccessOperatorTest
+                    (p0 as *mut u8)
+                        .sub(offset_of!(SimplifiedElementAccessOperatorTest, base_WithParamInterface_ElementAccess))
+                        as *mut SimplifiedElementAccessOperatorTest,
                 )
             },
             delete: |p0| unsafe {
                 SimplifiedElementAccessOperatorTest::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedElementAccessOperatorTest
+                    (p0 as *mut u8)
+                        .sub(offset_of!(SimplifiedElementAccessOperatorTest, base_WithParamInterface_ElementAccess))
+                        as *mut SimplifiedElementAccessOperatorTest,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(SimplifiedElementAccessOperatorTest, base_WithParamInterface_ElementAccess))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -1459,19 +1518,29 @@ pub static SimplifiedElementAccessOperatorTest_LoadElement_Test_VTABLE: rt::Cons
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            SimplifiedElementAccessOperatorTest_LoadElement_Test,
+            base.base_WithParamInterface_ElementAccess
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<ElementAccess> {
             destroy: |p0| unsafe {
-                SimplifiedElementAccessOperatorTest_LoadElement_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedElementAccessOperatorTest_LoadElement_Test
-                )
+                SimplifiedElementAccessOperatorTest_LoadElement_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedElementAccessOperatorTest_LoadElement_Test,
+                    base.base_WithParamInterface_ElementAccess
+                ))
+                    as *mut SimplifiedElementAccessOperatorTest_LoadElement_Test)
             },
             delete: |p0| unsafe {
-                SimplifiedElementAccessOperatorTest_LoadElement_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedElementAccessOperatorTest_LoadElement_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SimplifiedElementAccessOperatorTest_LoadElement_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedElementAccessOperatorTest_LoadElement_Test,
+                    base.base_WithParamInterface_ElementAccess
+                ))
+                    as *mut SimplifiedElementAccessOperatorTest_LoadElement_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedElementAccessOperatorTest_LoadElement_Test,
+                    base.base_WithParamInterface_ElementAccess
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1853,19 +1922,29 @@ pub static SimplifiedElementAccessOperatorTest_StoreElement_Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            SimplifiedElementAccessOperatorTest_StoreElement_Test,
+            base.base_WithParamInterface_ElementAccess
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<ElementAccess> {
             destroy: |p0| unsafe {
-                SimplifiedElementAccessOperatorTest_StoreElement_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedElementAccessOperatorTest_StoreElement_Test
-                )
+                SimplifiedElementAccessOperatorTest_StoreElement_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedElementAccessOperatorTest_StoreElement_Test,
+                    base.base_WithParamInterface_ElementAccess
+                ))
+                    as *mut SimplifiedElementAccessOperatorTest_StoreElement_Test)
             },
             delete: |p0| unsafe {
-                SimplifiedElementAccessOperatorTest_StoreElement_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut SimplifiedElementAccessOperatorTest_StoreElement_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                SimplifiedElementAccessOperatorTest_StoreElement_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedElementAccessOperatorTest_StoreElement_Test,
+                    base.base_WithParamInterface_ElementAccess
+                ))
+                    as *mut SimplifiedElementAccessOperatorTest_StoreElement_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SimplifiedElementAccessOperatorTest_StoreElement_Test,
+                    base.base_WithParamInterface_ElementAccess
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },

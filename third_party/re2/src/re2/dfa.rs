@@ -424,11 +424,11 @@ impl DFA {
             .wrapping_add(1); // + 1 for start inst
         // Account for space needed for DFA, q0, q1, stack.
         (*this).mem_budget_ = (*this).mem_budget_.wrapping_sub(size_of::<Self>() as isize);
-        (*this).mem_budget_ = (*this).mem_budget_.wrapping_sub(
-            (Prog::size((*this).prog_).wrapping_add(nmark) as isize)
-                .wrapping_mul((size_of::<i32>() + size_of::<i32>()) as isize)
+        (*this).mem_budget_ = ((*this).mem_budget_ as usize).wrapping_sub(
+            (Prog::size((*this).prog_).wrapping_add(nmark) as usize)
+                .wrapping_mul(size_of::<i32>() + size_of::<i32>())
                 .wrapping_mul(2),
-        ); // q0, q1
+        ) as isize; // q0, q1
         (*this).mem_budget_ =
             (*this).mem_budget_.wrapping_sub((nstack as isize).wrapping_mul(size_of::<i32>() as isize)); // stack
         if (*this).mem_budget_ < 0 {
@@ -459,7 +459,10 @@ impl DFA {
             rt::operator_new(size_of::<DFA_Workq>()) as *mut DFA_Workq,
             DFA_Workq::new(Prog::size((*this).prog_), nmark),
         );
-        PODArray::<i32>::op_assign(&raw mut (*this).stack_, &mut rt::scoped(PODArray::<i32>::new_i32(nstack)).0);
+        PODArray::<i32>::op_assign(
+            &raw mut (*this).stack_,
+            &mut rt::scoped(PODArray::<i32>::re2_new_i32_9ff9b(nstack)).0,
+        );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -575,7 +578,7 @@ impl DFA {
                 }
                 sep = c",".as_ptr();
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
@@ -686,7 +689,7 @@ impl DFA {
         // form: in the former, kInstAlt existed explicitly... and abundantly; in
         // the latter, it's implied between the instructions that compose a list.
         // Thus, because the information wasn't lost, the bug doesn't remanifest.
-        let mut inst = PODArray::<i32>::new_i32(DFA_Workq::size(q));
+        let mut inst = PODArray::<i32>::re2_new_i32_9ff9b(DFA_Workq::size(q));
         let _inst = rt::guard(&raw mut inst);
         let mut n: i32 = 0;
         let mut needflags: u32 = 0; // flags needed by kInstEmptyWidth instructions
@@ -716,7 +719,7 @@ impl DFA {
                     break 'outer;
                 }
                 if DFA_Workq::is_mark(q, id) {
-                    if n > 0 && *inst.op_index(n.wrapping_sub(1)) != -1 {
+                    if n > 0 && *inst.op_index(n - 1) != -1 {
                         sawmark = true;
                         *inst.op_index({
                             let v_2 = n;
@@ -762,8 +765,8 @@ impl DFA {
             }
             it = it.add(1);
         }
-        if n > 0 && *inst.op_index(n.wrapping_sub(1)) == -1 {
-            n = n.wrapping_sub(1);
+        if n > 0 && *inst.op_index(n - 1) == -1 {
+            n -= 1;
         }
         // If there are no empty-width instructions waiting to execute,
         // then the extra flag bits will not be used, so there is no
@@ -843,7 +846,7 @@ impl DFA {
             }
         }
         // Save the needed empty-width flags in the top bits for use later.
-        flag |= needflags.wrapping_shl(Self::kFlagNeedShift);
+        flag |= needflags << Self::kFlagNeedShift;
         let state = Self::CachedState(this, inst.data(), n, flag);
         state
     }
@@ -910,7 +913,7 @@ impl DFA {
         // inst_ is stored separately since it's colder; this also
         // means that the States for a given DFA are the same size
         // class, so the allocator can hopefully pack them better.
-        let space = allocator::<i8>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed!(allocator<i8>), mem as usize);
+        let space = allocator::<i8>::__Cr_allocate_usize_7a77b(&mut rt::zeroed!(allocator<i8>), mem as usize);
         let s = rt::new_at(space as *mut DFA_State, DFA_State::new());
         rt::construct_array(&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>, nnext as usize, |e_4| {
             *e_4 = __Cr_atomic_d8969::<*mut DFA_State>::__Cr_new_4d469()
@@ -998,7 +1001,7 @@ impl DFA {
                 // Explore from the head of the list.
                 Self::AddToQueue(this, q, *(*s).inst_.offset(i as isize), (*s).flag_ & Self::kFlagEmptyMask);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1103,7 +1106,7 @@ impl DFA {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                             LogMessage::op_shl_i8_array_ref::<19>(
                                 LogMessage::InternalStream(t_2.live()),
-                                c"unhandled opcode: ".as_ptr() as *const [i8; 19],
+                                rt::literal(b"unhandled opcode: \0"),
                             ),
                             &Prog_Inst::opcode(ip),
                         ));
@@ -1227,7 +1230,7 @@ impl DFA {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                             LogMessage::op_shl_i8_array_ref::<19>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"unhandled opcode: ".as_ptr() as *const [i8; 19],
+                                rt::literal(b"unhandled opcode: \0"),
                             ),
                             &Prog_Inst::opcode(ip),
                         ));
@@ -1296,7 +1299,7 @@ impl DFA {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                         LogMessage::InternalStream(t_1.live()),
-                        c"DeadState in RunStateOnByte".as_ptr() as *const [i8; 28],
+                        rt::literal(b"DeadState in RunStateOnByte\0"),
                     ));
                 }
                 return std::ptr::null_mut::<DFA_State>();
@@ -1312,7 +1315,7 @@ impl DFA {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<29>(
                         LogMessage::InternalStream(t_2.live()),
-                        c"NULL state in RunStateOnByte".as_ptr() as *const [i8; 29],
+                        rt::literal(b"NULL state in RunStateOnByte\0"),
                     ));
                 }
                 return std::ptr::null_mut::<DFA_State>();
@@ -1327,7 +1330,7 @@ impl DFA {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<43>(
                     LogMessage::InternalStream(t_3.live()),
-                    c"Unexpected special state in RunStateOnByte".as_ptr() as *const [i8; 43],
+                    rt::literal(b"Unexpected special state in RunStateOnByte\0"),
                 ));
             }
             return std::ptr::null_mut::<DFA_State>();
@@ -1347,7 +1350,7 @@ impl DFA {
         // around this byte.  Before the byte we have the flags recorded
         // in the State structure itself.  After the byte we have
         // nothing yet (but that will change: read on).
-        let needflag = (*state).flag_.wrapping_shr(Self::kFlagNeedShift);
+        let needflag = (*state).flag_ >> Self::kFlagNeedShift;
         let mut beforeflag = (*state).flag_ & Self::kFlagEmptyMask;
         let oldbeforeflag = beforeflag;
         let mut afterflag: u32 = 0;
@@ -1596,7 +1599,7 @@ impl DFA_StateSaver {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<36>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"StateSaver failed to restore state.".as_ptr() as *const [i8; 36],
+                    rt::literal(b"StateSaver failed to restore state.\0"),
                 ));
             }
         }
@@ -1724,7 +1727,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -1824,7 +1827,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -1871,7 +1874,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
             }
@@ -1925,7 +1928,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -1967,7 +1970,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -2023,7 +2026,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -2124,7 +2127,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -2171,7 +2174,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
             }
@@ -2225,7 +2228,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -2267,7 +2270,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -2324,7 +2327,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
             (*params).ep = lastmatch as *const i8;
@@ -2426,7 +2429,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -2473,7 +2476,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
                 (*params).ep = lastmatch as *const i8;
@@ -2529,7 +2532,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -2571,7 +2574,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -2627,7 +2630,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
             (*params).ep = lastmatch as *const i8;
@@ -2730,7 +2733,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -2777,7 +2780,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
                 (*params).ep = lastmatch as *const i8;
@@ -2833,7 +2836,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -2875,7 +2878,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -2932,7 +2935,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -3042,7 +3045,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -3089,7 +3092,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
             }
@@ -3143,7 +3146,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -3185,7 +3188,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -3241,7 +3244,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -3352,7 +3355,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -3399,7 +3402,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
             }
@@ -3453,7 +3456,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -3495,7 +3498,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -3552,7 +3555,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
             (*params).ep = lastmatch as *const i8;
@@ -3664,7 +3667,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -3711,7 +3714,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
                 (*params).ep = lastmatch as *const i8;
@@ -3767,7 +3770,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -3809,7 +3812,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -3865,7 +3868,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
             (*params).ep = lastmatch as *const i8;
@@ -3978,7 +3981,7 @@ impl DFA {
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
-                                c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
+                                rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
                         (*params).failed = true;
@@ -4025,7 +4028,7 @@ impl DFA {
                             break;
                         }
                         SparseSet::insert((*params).matches, id);
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                     }
                 }
                 (*params).ep = lastmatch as *const i8;
@@ -4081,7 +4084,7 @@ impl DFA {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
-                            c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
+                            rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
                     (*params).failed = true;
@@ -4123,7 +4126,7 @@ impl DFA {
                         break;
                     }
                     SparseSet::insert((*params).matches, id);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
             }
         }
@@ -4178,10 +4181,9 @@ impl DFA {
     pub unsafe fn FastSearchLoop(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         // Because the methods are private, the Searches array
         // cannot be declared at top level.
-        let index: i32 = 4i32
-            .wrapping_mul((*params).can_prefix_accel as i32)
-            .wrapping_add(2i32.wrapping_mul((*params).want_earliest_match as i32))
-            .wrapping_add(1i32.wrapping_mul((*params).run_forward as i32));
+        let index: i32 = 4 * (*params).can_prefix_accel as i32
+            + 2 * (*params).want_earliest_match as i32
+            + 1 * (*params).run_forward as i32;
         {
             let f_1 = *(DFA_FastSearchLoop_Searches.p() as *mut rt::MemberFn).offset(index as isize);
             f_1.get::<unsafe fn(*mut Self, *mut DFA_SearchParams) -> bool, _>(this)(f_1.adjust(this), params)
@@ -4248,7 +4250,7 @@ impl DFA {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<30>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"context does not contain text".as_ptr() as *const [i8; 30],
+                    rt::literal(b"context does not contain text\0"),
                 ));
             }
             (*params).start = 1usize as *mut DFA_State;
@@ -4305,7 +4307,7 @@ impl DFA {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
                         LogMessage::InternalStream(t_2.live()),
-                        c"Failed to analyze start state.".as_ptr() as *const [i8; 31],
+                        rt::literal(b"Failed to analyze start state.\0"),
                     ));
                 }
                 return false;
@@ -4322,7 +4324,7 @@ impl DFA {
         if Prog::can_prefix_accel((*this).prog_)
             && !(*params).anchored
             && (*params).start > 2usize as *mut DFA_State
-            && (*(*params).start).flag_.wrapping_shr(Self::kFlagNeedShift) == 0
+            && (*(*params).start).flag_ >> Self::kFlagNeedShift == 0
         {
             (*params).can_prefix_accel = true;
         }
@@ -4738,8 +4740,8 @@ impl DFA {
         let mut c: i32 = 0;
         while c < 256 {
             let b = *Prog::bytemap((*this).prog_).offset(c as isize) as i32;
-            while c < 256 - 1 && *Prog::bytemap((*this).prog_).offset(c.wrapping_add(1) as isize) as i32 == b {
-                c = c.wrapping_add(1);
+            while c < 256 - 1 && *Prog::bytemap((*this).prog_).offset((c + 1) as isize) as i32 == b {
+                c += 1;
             }
             *vector_i32::op_index(input, b as usize) = c;
             c = c.wrapping_add(1);
@@ -4972,7 +4974,7 @@ impl DFA {
                     s = ns;
                     break;
                 }
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if !extended {
                 // Done, no need for PrefixSuccessor.

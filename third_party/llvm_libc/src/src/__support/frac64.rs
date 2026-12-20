@@ -18,16 +18,19 @@ use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frac64 {
-    pub base: BigInt<64>,
+    pub base: BigInt<64, 1>,
 }
 
 impl Frac64 {
     #[inline]
-    pub unsafe fn new(p1: array<1>) -> Self { Self { base: <BigInt<64>>::new(p1) } }
+    pub unsafe fn new(p1: array<1>) -> Self { Self { base: BigInt::<64, 1>::new(p1) } }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: usize) {
-        <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(this as *mut BigInt<64>, p1);
+        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(
+            this as *mut BigInt<64, 1>,
+            p1,
+        );
     }
 
     #[inline(always)]
@@ -56,7 +59,9 @@ impl Frac64 {
     ///   0 <= ((a * b) >> 64) - (Frac64(a) * Frac64(b)).val[0] <= 1.
     #[inline(always)]
     pub unsafe fn op_mul(this: *const Self, other: Self) -> Self {
-        Self::new(<BigInt<64>>::quick_mul_hi_BigInt_64_0_ref(this as *const BigInt<64>, &raw const other.base).val)
+        Self::new(
+            BigInt::<64, 1>::quick_mul_hi_BigInt_64_0_ref(this as *const BigInt<64, 1>, &raw const other.base).val,
+        )
     }
 
     #[inline(always)]

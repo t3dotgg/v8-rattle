@@ -28,7 +28,6 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, op_eq, unique_ptr_DebugInfoImpl, unique_ptr_DebugSideTable,
 };
 use crate::lib::__tree::__Cr___tree_node_51565;
-use crate::lib::__utility::pair::__Cr_get_T_604_94f2d;
 use crate::lib::__vector::vector::{
     __Cr_vector_BreakLocation_10815, __Cr_vector_Entry_37bb5, __Cr_vector_Value_ee7f6, vector_CachedDebuggingCode,
     vector_WasmFunction, vector_i32,
@@ -47,9 +46,9 @@ use crate::src::base::iterator::{iterator_range, make_iterator_range};
 use crate::src::base::logging::{CmpLTImpl_usize_usize, V8_Fatal};
 use crate::src::base::memory::{Memory, ReadUnalignedValue_array_i8_16, base_ReadUnalignedValue_usize_28_77a81};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::{SmallVector_i32_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79, op_eq_173};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf, op_eq_const_i32};
 use crate::src::base::vector::{
     base_ArrayVector_T_243_66e3b, base_VectorOf_T_256_0bc23, base_VectorOf_T_256_c0fd9,
     base_VectorOf_T_usize_249_a1b3f, base_Vector_02473, base_Vector_d161b,
@@ -190,8 +189,8 @@ pub unsafe fn FindNewPC(
         }
         SourcePositionTableIterator::Advance(old_it);
     }
-    rt::local!(matching_offsets, SmallVector_i32_4);
-    SmallVector_i32_4::ctor::<{ base_kInlineSize_b0ac7 }>(matching_offsets);
+    rt::local!(matching_offsets, base_SmallVector_fb147<i32, 4>);
+    <base_SmallVector_fb147<i32, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(matching_offsets);
     let _matching_offsets = rt::guard(matching_offsets);
     {
         rt::local!(it, SourcePositionTableIterator);
@@ -203,16 +202,19 @@ pub unsafe fn FindNewPC(
         );
         while !SourcePositionTableIterator::done(it) {
             if SourcePositionTableIterator::source_position(it).ScriptOffset() == byte_offset {
-                SmallVector_i32_4::push_back(matching_offsets, SourcePositionTableIterator::code_offset(it));
+                <base_SmallVector_fb147<i32, 4>>::base_push_back_T_935c9(
+                    matching_offsets,
+                    SourcePositionTableIterator::code_offset(it),
+                );
             }
             SourcePositionTableIterator::Advance(it);
         }
     }
-    let _cmp = CmpLTImpl_usize_usize(remaining_matches, SmallVector_i32_4::size(matching_offsets));
+    let _cmp = CmpLTImpl_usize_usize(remaining_matches, <base_SmallVector_fb147<i32, 4>>::size(matching_offsets));
     rt::check!(_cmp, V8_Fatal, c"remaining_matches < matching_offsets.size()");
-    let code_offset = *SmallVector_i32_4::op_index(
+    let code_offset = *<base_SmallVector_fb147<i32, 4>>::op_index(
         matching_offsets,
-        SmallVector_i32_4::size(matching_offsets).wrapping_sub(1).wrapping_sub(remaining_matches),
+        <base_SmallVector_fb147<i32, 4>>::size(matching_offsets).wrapping_sub(1).wrapping_sub(remaining_matches),
     );
     WasmCode::instruction_start(wasm_code)
         .wrapping_add(code_offset as usize)
@@ -551,11 +553,11 @@ impl DebugInfoImpl {
         let end = vector_CachedDebuggingCode::end(&raw mut (*this).cached_debugging_code_);
         while !__Cr_op_eq_T_T_bc68b::<DebugInfoImpl_CachedDebuggingCode>(it, end) {
             if (*it.op_arrow()).func_index == func_index
-                && op_eq_173::<i32>(
+                && op_eq_const_i32(
                     &raw const (*it.op_arrow()).breakpoint_offsets,
                     __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_465_dbea9(offsets),
                 )
-                && op_eq_173::<i32>(
+                && op_eq_const_i32(
                     &raw const (*it.op_arrow()).dead_breakpoints,
                     __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_465_dbea9(dead_breakpoints),
                 )
@@ -645,12 +647,12 @@ impl DebugInfoImpl {
                 {
                     let v_2 = t_1.p();
                     (*v_2).func_index = func_index;
-                    base_UniqueCopyOf_T_189_36b79::<i32>(t_3.p(), offsets);
+                    UniqueCopyOf::<i32>(t_3.p(), offsets);
                     UniqueArray::<i32, *const i32>::base_ctor_T_79_7626b(
                         &raw mut (*v_2).breakpoint_offsets,
                         t_3.live(),
                     );
-                    base_UniqueCopyOf_T_189_36b79::<i32>(t_4.p(), dead_breakpoints);
+                    UniqueCopyOf::<i32>(t_4.p(), dead_breakpoints);
                     UniqueArray::<i32, *const i32>::base_ctor_T_79_7626b(&raw mut (*v_2).dead_breakpoints, t_4.live());
                     (*v_2).code = new_code;
                     t_1.live()
@@ -1166,7 +1168,7 @@ impl DebugInfoImpl {
             let end_1 = unordered_map_9650::end_const(&raw const (*this).debug_side_tables_);
             while !__Cr_op_eq_T_T_7a4cb::<*const WasmCode, unique_ptr_DebugSideTable>(begin_1, end_1) {
                 let parts = begin_1.op_deref();
-                let table = __Cr_get_T_604_94f2d::<*const WasmCode, unique_ptr_DebugSideTable>(parts);
+                let table = &raw const (*parts).second;
                 result = result.wrapping_add(DebugSideTable::EstimateCurrentMemoryConsumption((*table).op_arrow()));
                 __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_a6ad>>::op_inc(&raw mut begin_1);
             }
@@ -1196,7 +1198,7 @@ impl DebugInfoImpl {
             let end_3 = unordered_map_Isolate_ptr_PerIsolateDebugData::end_const(&raw const (*this).per_isolate_data_);
             while !__Cr_op_eq_T_T_7a4cb::<*mut Isolate, DebugInfoImpl_PerIsolateDebugData>(begin_3, end_3) {
                 let parts_2 = begin_3.op_deref();
-                let data = __Cr_get_T_604_94f2d::<*mut Isolate, DebugInfoImpl_PerIsolateDebugData>(parts_2);
+                let data = &raw const (*parts_2).second;
                 // Inlined handling of {PerIsolateDebugData}.
                 result = result.wrapping_add(ContentSize_46::<i32, vector_i32, __Cr_hash_27b25<i32>>(
                     &raw const (*data).breakpoints_per_function,
@@ -1206,7 +1208,7 @@ impl DebugInfoImpl {
                 let end_4 = unordered_map_i32_vector_i32::end_const(&raw const (*data).breakpoints_per_function);
                 while !__Cr_op_eq_T_T_7a4cb::<i32, vector_i32>(begin_4, end_4) {
                     let parts_3 = begin_4.op_deref();
-                    let breakpoints = __Cr_get_T_604_94f2d::<i32, vector_i32>(parts_3);
+                    let breakpoints = &raw const (*parts_3).second;
                     result = result.wrapping_add(ContentSize::<i32>(breakpoints));
                     __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_5bed>>::op_inc(&raw mut begin_4);
                 }
@@ -2110,7 +2112,7 @@ impl WasmScript {
                 let entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                         as *const TaggedArrayBase<FixedArray, Object>,
-                    i.wrapping_add(1),
+                    i + 1,
                 );
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -2210,7 +2212,7 @@ impl WasmScript {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         false
     }
@@ -2684,11 +2686,11 @@ pub struct DebugSideTable_Entry_Value {
 impl DebugSideTable_Entry_Value {
     /// if kind == kRegister
     #[inline(always)]
-    pub unsafe fn reg_code(&self) -> *mut i32 { (&raw const *self as *mut u8).add(20) as *mut i32 }
+    pub unsafe fn reg_code(&self) -> *mut i32 { &raw const self.i32_const as *mut i32 }
 
     /// if kind == kStack
     #[inline(always)]
-    pub unsafe fn stack_offset(&self) -> *mut i32 { (&raw const *self as *mut u8).add(20) as *mut i32 }
+    pub unsafe fn stack_offset(&self) -> *mut i32 { &raw const self.i32_const as *mut i32 }
 }
 
 impl DebugSideTable_Entry_Value {

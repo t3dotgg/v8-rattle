@@ -141,8 +141,5 @@ pub unsafe fn absl_AbslStringify_StringifySink_StringifySink_ref_Duration_714_6e
 #[inline]
 pub unsafe fn FromInt64_1(v: isize, p2: ratio<1>) -> Duration {
     // Subsecond ratios cannot overflow.
-    MakeNormalizedDuration(
-        v,
-        (v % 1).wrapping_mul(kTicksPerNanosecond).wrapping_mul(1000).wrapping_mul(1000).wrapping_mul(1000),
-    )
+    MakeNormalizedDuration(v, v % 1 * kTicksPerNanosecond * 1000 * 1000 * 1000)
 }

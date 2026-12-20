@@ -62,7 +62,7 @@ impl Smi {
     #[inline]
     pub unsafe fn FromIntptr(value: isize) -> Tagged_Smi {
         let smi_shift_bits = kSmiTagSize + kSmiShiftSize;
-        Tagged_Smi::new_usize((value as usize).wrapping_shl(smi_shift_bits as u32) | kSmiTag as usize)
+        Tagged_Smi::new_usize(((value as usize) << smi_shift_bits) | kSmiTag as usize)
     }
 
     /// Given {value} in [0, 2^31-1], force it into Smi range by changing at most

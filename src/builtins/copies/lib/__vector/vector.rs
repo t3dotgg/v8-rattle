@@ -8,13 +8,19 @@
 //
 // From third_party/libc++/src/include/__vector/vector.h
 
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_f178b;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Block_484a5, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler};
-use crate::lib::__vector::layout::{__vector_layout_0ac3, __vector_layout_6c8f, __vector_layout_unique_ptr_Block_90da};
+use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
+use crate::lib::__vector::layout::{
+    __vector_layout_0ac3, __vector_layout_6c8f, __vector_layout_JsType_allocator_JsType,
+    __vector_layout_unique_ptr_Block_90da,
+};
 use crate::lib::__vector::vector::{
-    vector_CodeAssemblerLabel_ptr, vector_pair_const_i8_ptr_i32, vector_pair_const_i8_ptr_i32__ConstructTransaction,
-    vector_unique_ptr_Block, vector_unique_ptr_Block___destroy_vector, vector_unique_ptr_CodeAssemblerLabel,
+    vector_CodeAssemblerLabel_ptr, vector_JsType, vector_JsType___destroy_vector, vector_pair_const_i8_ptr_i32,
+    vector_pair_const_i8_ptr_i32__ConstructTransaction, vector_unique_ptr_Block,
+    vector_unique_ptr_Block___destroy_vector, vector_unique_ptr_CodeAssemblerLabel,
     vector_unique_ptr_CodeAssemblerLabel___destroy_vector, vector_unique_ptr_Handler,
     vector_unique_ptr_Handler___destroy_vector,
 };
@@ -27,6 +33,29 @@ impl rt::Destroy for vector_pair_const_i8_ptr_i32 {
 impl rt::Destroy for vector_CodeAssemblerLabel_ptr {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector_CodeAssemblerLabel_ptr) { vector_CodeAssemblerLabel_ptr::__Cr_dtor_6810b(this) }
+}
+
+impl vector_JsType {
+    #[inline]
+    pub unsafe fn ctor_u8_ptr_0(this: *mut Self, __first: *mut u8, __last: *mut u8) {
+        (*this).__layout_ = __vector_layout_JsType_allocator_JsType::new();
+        let n = __Cr_distance_T_T_73_f178b::<u8>(__first, __last) as usize;
+        Self::__init_with_size_u8_ptr_u8_ptr(this, __first, __last, n);
+    }
+
+    #[inline]
+    pub unsafe fn __init_with_size_u8_ptr_u8_ptr(this: *mut Self, __first: *mut u8, __last: *mut u8, __n: usize) {
+        let mut guard = rt::room!(__exception_guard_noexceptions<vector_JsType___destroy_vector>);
+        __Cr___make_exception_guard_T_135_366b1::<vector_JsType___destroy_vector>(
+            &raw mut guard,
+            vector_JsType___destroy_vector::new(this),
+        );
+        if __n > 0 {
+            Self::__Cr___vallocate_usize_cbe09(this, __n);
+            Self::__construct_at_end_u8_ptr_u8_ptr(this, __first, __last, __n);
+        }
+        __exception_guard_noexceptions::<vector_JsType___destroy_vector>::__complete(&raw mut guard);
+    }
 }
 
 impl vector_unique_ptr_CodeAssemblerLabel___destroy_vector {

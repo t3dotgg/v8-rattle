@@ -12,11 +12,11 @@ use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_node_Handle_HeapObject_void_ptr};
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter_pair_i32_ValueNode_ptr_ptr};
-use crate::lib::__memory::allocator::{allocator, allocator_pair_const_i32_GapMoveTargets};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__ranges::transform_view::{op_eq, transform_view, transform_view___iterator};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::exchange::exchange_GapMoveTargets_ref;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_DeferredCodeInfo_ptr, vector_EagerDeoptInfo_ptr, vector_LazyDeoptInfo_ptr, vector_NodeBase_ptr,
     vector_isize, vector_pair_i32_ValueNode_ptr,
@@ -386,8 +386,8 @@ use crate::src::base::hashmap::DefaultAllocationPolicy;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_314c1};
 use crate::src::base::pointer_with_payload::RegisterState;
 use crate::src::base::small_vector::{
-    SmallVector_BasicBlock_ptr_8427, SmallVector_Handle_Map_8, SmallVector_Move_16, SmallVector_i32_1,
-    base_kInlineSize_ac348, base_kInlineSize_d423a, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
+    SmallVector_Handle_Map_8, base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_ac348,
+    base_kInlineSize_d423a, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
@@ -561,19 +561,16 @@ use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::identity_map::internal_IdentityMap_03147;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{SmallZoneVector_BasicBlock_ptr_32, ZoneVector};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneVector};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy, container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d, flat_hash_map, flat_hash_map_i32_5357,
     flat_hash_map_i32_c486, flat_hash_map_i32_cb71,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::common::{node_handle, node_handle_67ec, node_handle_base};
+use crate::third_party::abseil_cpp::absl::container::internal::common::{node_handle, node_handle_base};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     container_internal_map_slot_type_i32_GapMoveTargets_5722a,
     container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type,
-};
-use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
-    hash_policy_traits, hash_policy_traits_815f,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
     container_internal_raw_hash_map_b3e01, raw_hash_map_643d,
@@ -583,6 +580,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     raw_hash_set_7aac_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -775,13 +773,11 @@ impl ParallelMoveResolver<Register, false> {
         let mut begin_2 = vector_pair_i32_ValueNode_ptr::begin(&raw mut (*this).materializing_stack_slot_moves_);
         let end_2 = vector_pair_i32_ValueNode_ptr::end(&raw mut (*this).materializing_stack_slot_moves_);
         while !__Cr_op_eq_T_T_bc68b::<pair<i32, *mut ValueNode>>(begin_2, end_2) {
-            let mut parts = *begin_2.op_deref();
-            let stack_slot = __Cr_get_T_610_8d36b::<i32, *mut ValueNode>(&raw mut parts);
-            let node = __Cr_get_T_610_04e97::<i32, *mut ValueNode>(&raw mut parts);
-            ValueNode::LoadToRegister(*node, (*this).masm_, (*this).scratch_);
+            let pair { first: stack_slot, second: node } = *begin_2.op_deref();
+            ValueNode::LoadToRegister(node, (*this).masm_, (*this).scratch_);
             MaglevAssembler::Move_StackSlot_Register(
                 Self::masm(this),
-                StackSlot { index: *stack_slot },
+                StackSlot { index: stack_slot },
                 (*this).scratch_,
             );
             __wrap_iter_pair_i32_ValueNode_ptr_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
@@ -862,7 +858,7 @@ impl ParallelMoveResolver<Register, false> {
             );
             return;
         };
-        SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
+        <base_SmallVector_fb147<i32, 1>>::base_push_back_T_935c9(&raw mut (*targets).stack_slots, target_slot);
     }
 
     /// Finds and clears the targets for a given source. In terms of move graph,
@@ -1168,8 +1164,8 @@ impl ParallelMoveResolver<Register, false> {
             RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |= Self::local_ContinueEmitMoveChain_i32_i32_i32_i32_400_886ed(this, chain_start, target_slot);
         }
@@ -1195,8 +1191,8 @@ impl ParallelMoveResolver<Register, false> {
             RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |=
                 Self::local_ContinueEmitMoveChain_Register_i32_Register_i32_400_5f32a(this, chain_start, target_slot);
@@ -1218,8 +1214,8 @@ impl ParallelMoveResolver<Register, false> {
             RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             MaglevAssembler::Move_StackSlot_Register(Self::masm(this), StackSlot { index: target_slot }, source_reg);
         }
@@ -1354,13 +1350,11 @@ impl ParallelMoveResolver_Register_1 {
         let mut begin_2 = vector_pair_i32_ValueNode_ptr::begin(&raw mut (*this).materializing_stack_slot_moves_);
         let end_2 = vector_pair_i32_ValueNode_ptr::end(&raw mut (*this).materializing_stack_slot_moves_);
         while !__Cr_op_eq_T_T_bc68b::<pair<i32, *mut ValueNode>>(begin_2, end_2) {
-            let mut parts = *begin_2.op_deref();
-            let stack_slot = __Cr_get_T_610_8d36b::<i32, *mut ValueNode>(&raw mut parts);
-            let node = __Cr_get_T_610_04e97::<i32, *mut ValueNode>(&raw mut parts);
-            ValueNode::LoadToRegister(*node, (*this).masm_, (*this).scratch_);
+            let pair { first: stack_slot, second: node } = *begin_2.op_deref();
+            ValueNode::LoadToRegister(node, (*this).masm_, (*this).scratch_);
             MaglevAssembler::Move_StackSlot_Register(
                 Self::masm(this),
-                StackSlot { index: *stack_slot },
+                StackSlot { index: stack_slot },
                 (*this).scratch_,
             );
             __wrap_iter_pair_i32_ValueNode_ptr_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
@@ -1461,7 +1455,7 @@ impl ParallelMoveResolver_Register_1 {
                 );
                 return;
             };
-        SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
+        <base_SmallVector_fb147<i32, 1>>::base_push_back_T_935c9(&raw mut (*targets).stack_slots, target_slot);
         if needs_decompression == kNeedsDecompression {
             (*targets).needs_decompression = kNeedsDecompression;
         }
@@ -1495,20 +1489,21 @@ impl ParallelMoveResolver_Register_1 {
         this: *mut Self,
         source_slot: i32,
     ) {
-        rt::local!(handle, node_handle_67ec);
+        let mut handle = rt::room!(node_handle<ParallelMoveResolver_Register_1_GapMoveTargets>);
         raw_hash_set_7aac::extract_i32_0(
-            handle,
+            &raw mut handle,
             &raw mut (*this).moves_from_stack_slot_.base.base,
             &raw const source_slot,
         );
-        let _handle = rt::guard(handle);
-        if node_handle_base::<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets>::empty(
-            handle as *const node_handle_base<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets>,
-        ) {
+        let _handle = rt::guard(&raw mut handle);
+        if node_handle_base::<ParallelMoveResolver_Register_1_GapMoveTargets>::empty(&raw const handle.base) {
             ParallelMoveResolver_Register_1_GapMoveTargets::ctor(ret);
             return;
         }
-        ParallelMoveResolver_Register_1_GapMoveTargets::ctor_GapMoveTargets_ref(ret, node_handle_67ec::mapped(handle));
+        ParallelMoveResolver_Register_1_GapMoveTargets::ctor_GapMoveTargets_ref(
+            ret,
+            node_handle::<ParallelMoveResolver_Register_1_GapMoveTargets>::mapped(&raw const handle),
+        );
     }
 
     #[inline]
@@ -1783,8 +1778,8 @@ impl ParallelMoveResolver_Register_1 {
             RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |= Self::local_ContinueEmitMoveChain_i32_i32_i32_i32_400_c501f(this, chain_start, target_slot);
         }
@@ -1810,8 +1805,8 @@ impl ParallelMoveResolver_Register_1 {
             RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |=
                 Self::local_ContinueEmitMoveChain_Register_i32_Register_i32_400_1aecf(this, chain_start, target_slot);
@@ -1839,8 +1834,8 @@ impl ParallelMoveResolver_Register_1 {
             RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             MaglevAssembler::Move_StackSlot_Register(Self::masm(this), StackSlot { index: target_slot }, source_reg);
         }
@@ -1992,13 +1987,11 @@ impl ParallelMoveResolver<XMMRegister, false> {
         let mut begin_2 = vector_pair_i32_ValueNode_ptr::begin(&raw mut (*this).materializing_stack_slot_moves_);
         let end_2 = vector_pair_i32_ValueNode_ptr::end(&raw mut (*this).materializing_stack_slot_moves_);
         while !__Cr_op_eq_T_T_bc68b::<pair<i32, *mut ValueNode>>(begin_2, end_2) {
-            let mut parts = *begin_2.op_deref();
-            let stack_slot = __Cr_get_T_610_8d36b::<i32, *mut ValueNode>(&raw mut parts);
-            let node = __Cr_get_T_610_04e97::<i32, *mut ValueNode>(&raw mut parts);
-            ValueNode::LoadToRegister_XMMRegister(*node, (*this).masm_, (*this).scratch_);
+            let pair { first: stack_slot, second: node } = *begin_2.op_deref();
+            ValueNode::LoadToRegister_XMMRegister(node, (*this).masm_, (*this).scratch_);
             MaglevAssembler::Move_StackSlot_XMMRegister(
                 Self::masm(this),
-                StackSlot { index: *stack_slot },
+                StackSlot { index: stack_slot },
                 (*this).scratch_,
             );
             __wrap_iter_pair_i32_ValueNode_ptr_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
@@ -2079,7 +2072,7 @@ impl ParallelMoveResolver<XMMRegister, false> {
             );
             return;
         };
-        SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
+        <base_SmallVector_fb147<i32, 1>>::base_push_back_T_935c9(&raw mut (*targets).stack_slots, target_slot);
     }
 
     #[inline]
@@ -2363,8 +2356,8 @@ impl ParallelMoveResolver<XMMRegister, false> {
             RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |= Self::local_ContinueEmitMoveChain_i32_i32_i32_i32_400_4899f(this, chain_start, target_slot);
         }
@@ -2386,8 +2379,8 @@ impl ParallelMoveResolver<XMMRegister, false> {
             RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |= Self::ContinueEmitMoveChain_XMMRegister_i32(this, chain_start, target_slot);
         }
@@ -2408,8 +2401,8 @@ impl ParallelMoveResolver<XMMRegister, false> {
             RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
         }
         for target_slot in rt::values(
-            SmallVector_i32_1::begin(&raw mut (*targets).stack_slots),
-            SmallVector_i32_1::end(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::begin(&raw mut (*targets).stack_slots),
+            <base_SmallVector_fb147<i32, 1>>::end(&raw mut (*targets).stack_slots),
         ) {
             MaglevAssembler::Move_StackSlot_XMMRegister(Self::masm(this), StackSlot { index: target_slot }, source_reg);
         }
@@ -2499,7 +2492,7 @@ impl<RegisterT: Copy> ParallelMoveResolver_DummyNeedsDecompression<RegisterT> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMoveResolver_GapMoveTargets<RegisterT> {
-    pub stack_slots: SmallVector_i32_1,
+    pub stack_slots: base_SmallVector_fb147<i32, 1>,
     pub registers: RegListBase<RegisterT>,
     pub _of: std::marker::PhantomData<RegisterT>,
 }
@@ -2513,19 +2506,21 @@ impl<RegisterT: Copy> rt::Destroy for ParallelMoveResolver_GapMoveTargets<Regist
 
 impl<RegisterT: Copy> ParallelMoveResolver_GapMoveTargets<RegisterT> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_1::base_dtor_3888b(&raw mut (*this).stack_slots); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<i32, 1>>::base_dtor_3888b(&raw mut (*this).stack_slots);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).stack_slots = rt::zeroed!(SmallVector_i32_1);
-        SmallVector_i32_1::ctor::<{ base_kInlineSize_d423a }>(&raw mut (*this).stack_slots);
+        (*this).stack_slots = rt::zeroed!(base_SmallVector_fb147<i32, 1>);
+        <base_SmallVector_fb147<i32, 1>>::ctor::<{ base_kInlineSize_d423a }>(&raw mut (*this).stack_slots);
         (*this).registers = RegListBase::<RegisterT>::new();
         _ = ParallelMoveResolver_DummyNeedsDecompression::<RegisterT>::new(kDoesNotNeedDecompression);
     }
 
     #[inline]
     pub unsafe fn ctor_GapMoveTargets_ref(this: *mut Self, p1: *mut Self) {
-        SmallVector_i32_1::base_ctor_T_d3893::<{ base_kInlineSize_d423a }>(
+        <base_SmallVector_fb147<i32, 1>>::base_ctor_T_d3893::<{ base_kInlineSize_d423a }, 4>(
             &raw mut (*this).stack_slots,
             &raw mut (*p1).stack_slots,
         );
@@ -2534,7 +2529,7 @@ impl<RegisterT: Copy> ParallelMoveResolver_GapMoveTargets<RegisterT> {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        SmallVector_i32_1::base_op_assign_T_3ce05::<{ base_kInlineSize_d423a }>(
+        <base_SmallVector_fb147<i32, 1>>::base_op_assign_T_3ce05::<4, { base_kInlineSize_d423a }>(
             &raw mut (*this).stack_slots,
             &raw mut (*p1).stack_slots,
         );
@@ -2544,14 +2539,14 @@ impl<RegisterT: Copy> ParallelMoveResolver_GapMoveTargets<RegisterT> {
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        (*this).registers.is_empty() && SmallVector_i32_1::empty(&raw const (*this).stack_slots)
+        (*this).registers.is_empty() && <base_SmallVector_fb147<i32, 1>>::empty(&raw const (*this).stack_slots)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMoveResolver_Register_1_GapMoveTargets {
-    pub stack_slots: SmallVector_i32_1,
+    pub stack_slots: base_SmallVector_fb147<i32, 1>,
     pub registers: RegListBase<Register>,
     /// We only need this field for DecompressIfNeeded, otherwise use an empty
     /// dummy value.
@@ -2567,19 +2562,21 @@ impl rt::Destroy for ParallelMoveResolver_Register_1_GapMoveTargets {
 
 impl ParallelMoveResolver_Register_1_GapMoveTargets {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_1::base_dtor_3888b(&raw mut (*this).stack_slots); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<i32, 1>>::base_dtor_3888b(&raw mut (*this).stack_slots);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).stack_slots = rt::zeroed!(SmallVector_i32_1);
-        SmallVector_i32_1::ctor::<{ base_kInlineSize_d423a }>(&raw mut (*this).stack_slots);
+        (*this).stack_slots = rt::zeroed!(base_SmallVector_fb147<i32, 1>);
+        <base_SmallVector_fb147<i32, 1>>::ctor::<{ base_kInlineSize_d423a }>(&raw mut (*this).stack_slots);
         (*this).registers = RegListBase::<Register>::new();
         (*this).needs_decompression = kDoesNotNeedDecompression;
     }
 
     #[inline]
     pub unsafe fn ctor_GapMoveTargets_ref(this: *mut Self, p1: *mut Self) {
-        SmallVector_i32_1::base_ctor_T_d3893::<{ base_kInlineSize_d423a }>(
+        <base_SmallVector_fb147<i32, 1>>::base_ctor_T_d3893::<{ base_kInlineSize_d423a }, 4>(
             &raw mut (*this).stack_slots,
             &raw mut (*p1).stack_slots,
         );
@@ -2589,7 +2586,7 @@ impl ParallelMoveResolver_Register_1_GapMoveTargets {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        SmallVector_i32_1::base_op_assign_T_3ce05::<{ base_kInlineSize_d423a }>(
+        <base_SmallVector_fb147<i32, 1>>::base_op_assign_T_3ce05::<4, { base_kInlineSize_d423a }>(
             &raw mut (*this).stack_slots,
             &raw mut (*p1).stack_slots,
         );
@@ -2600,7 +2597,7 @@ impl ParallelMoveResolver_Register_1_GapMoveTargets {
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        (*this).registers.is_empty() && SmallVector_i32_1::empty(&raw const (*this).stack_slots)
+        (*this).registers.is_empty() && <base_SmallVector_fb147<i32, 1>>::empty(&raw const (*this).stack_slots)
     }
 }
 
@@ -2611,39 +2608,18 @@ impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
         this: *mut Self,
         source_slot: i32,
     ) where
-        node_handle<
-            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>,
-        >: rt::Destroy,
+        node_handle<ParallelMoveResolver_GapMoveTargets<RegisterT>>: rt::Destroy,
     {
-        rt::local!(
-            handle,
-            node_handle<
-                FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>,
-                allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>,
-            >
-        );
-        container_internal_raw_hash_set_60269::<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>::extract_i32_ref(handle, &raw mut (*this).moves_from_stack_slot_.base.base, &raw const source_slot);
-        let _handle = rt::guard(handle);
-        if node_handle_base::<
-            hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>,
-        >::empty(
-            handle
-                as *const node_handle_base<
-                    hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>,
-                    allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>,
-                >,
-        ) {
+        let mut handle = rt::room::<node_handle<ParallelMoveResolver_GapMoveTargets<RegisterT>>>();
+        container_internal_raw_hash_set_60269::<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>::extract_i32_ref(&raw mut handle, &raw mut (*this).moves_from_stack_slot_.base.base, &raw const source_slot);
+        let _handle = rt::guard(&raw mut handle);
+        if node_handle_base::<ParallelMoveResolver_GapMoveTargets<RegisterT>>::empty(&raw const handle.base) {
             ParallelMoveResolver_GapMoveTargets::<RegisterT>::ctor(ret);
             return;
         }
         ParallelMoveResolver_GapMoveTargets::<RegisterT>::ctor_GapMoveTargets_ref(
             ret,
-            node_handle::<
-                FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>,
-                allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<RegisterT>>>,
-            >::mapped(handle),
+            node_handle::<ParallelMoveResolver_GapMoveTargets<RegisterT>>::mapped(&raw const handle),
         );
     }
 }
@@ -2723,8 +2699,10 @@ impl ExceptionHandlerTrampolineBuilder {
         rt::local!(direct_moves, ParallelMoveResolver_Register_1);
         ParallelMoveResolver_Register_1::local_ctor_MaglevAssembler_ptr_fd7d2(direct_moves, (*this).masm_);
         let _direct_moves = rt::guard(direct_moves);
-        rt::local!(materialising_moves, SmallVector_Move_16);
-        SmallVector_Move_16::ctor::<{ base_kInlineSize_d7631 }>(materialising_moves);
+        rt::local!(materialising_moves, base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>);
+        <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::ctor::<{ base_kInlineSize_d7631 }>(
+            materialising_moves,
+        );
         let _materialising_moves = rt::guard(materialising_moves);
         let mut save_accumulator = false;
         Self::RecordMoves(
@@ -2784,7 +2762,7 @@ impl ExceptionHandlerTrampolineBuilder {
         catch_block: *mut BasicBlock,
         register_frame: *const CompactInterpreterFrameState,
         direct_moves: *mut ParallelMoveResolver_Register_1,
-        materialising_moves: *mut SmallVector_Move_16,
+        materialising_moves: *mut base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>,
         save_accumulator: *mut bool,
     ) {
         if !BasicBlock::has_phi(catch_block) {
@@ -2828,10 +2806,18 @@ impl ExceptionHandlerTrampolineBuilder {
                     | value_representation::kUint32
                     | value_representation::kIntPtr
                     | value_representation::kRawPtr => {
-                        SmallVector_Move_16::emplace_back_35a5(materialising_moves, target, &raw mut source);
+                        <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::emplace_back_35a5(
+                            materialising_moves,
+                            target,
+                            &raw mut source,
+                        );
                     }
                     value_representation::kFloat64 | value_representation::kHoleyFloat64 => {
-                        SmallVector_Move_16::emplace_back_35a5(materialising_moves, target, &raw mut source);
+                        <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::emplace_back_35a5(
+                            materialising_moves,
+                            target,
+                            &raw mut source,
+                        );
                     }
                     value_representation::kNone => {
                         rt::fatal!(V8_Fatal, c"unreachable code");
@@ -2846,10 +2832,10 @@ impl ExceptionHandlerTrampolineBuilder {
     #[inline]
     pub unsafe fn EmitMaterialisationsAndPushResults(
         this: *const Self,
-        moves: *const SmallVector_Move_16,
+        moves: *const base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>,
         save_accumulator: bool,
     ) {
-        if SmallVector_Move_16::empty(moves) {
+        if <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::empty(moves) {
             return;
         }
         // It's possible to optimize this further, at the cost of additional
@@ -2877,7 +2863,10 @@ impl ExceptionHandlerTrampolineBuilder {
         if save_accumulator {
             MaglevAssembler::Push_Register((*this).masm(), kReturnRegister0);
         }
-        for move_ in rt::each(SmallVector_Move_16::begin_const(moves), SmallVector_Move_16::end_const(moves)) {
+        for move_ in rt::each(
+            <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::begin_const(moves),
+            <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::end_const(moves),
+        ) {
             // We consider constants after all other operations, since constants
             // don't need to call NewHeapNumber.
             if IsConstantNode(NodeBase::opcode(&raw const (*(*move_).source).base.base)) {
@@ -2891,11 +2880,11 @@ impl ExceptionHandlerTrampolineBuilder {
     #[inline]
     pub unsafe fn EmitPopMaterialisedResults(
         this: *const Self,
-        moves: *const SmallVector_Move_16,
+        moves: *const base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>,
         save_accumulator: bool,
         scratch: Register,
     ) {
-        if SmallVector_Move_16::empty(moves) {
+        if <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::empty(moves) {
             return;
         }
         AssemblerBase::RecordComment(
@@ -3035,7 +3024,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 current_ix = v_4.wrapping_add(1);
                 *ZoneVector::<*mut BasicBlock>::op_index(blocks, v_4) = block;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ZoneVector::<*mut BasicBlock>::internal_resize_usize_c82b9(blocks, current_ix);
     }
@@ -3055,7 +3044,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             ostream::op_shl_u32(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"-- Block b".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"-- Block b".as_ptr(),
+                ),
                 BasicBlock::id(block),
             );
             {
@@ -3083,7 +3075,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3173,7 +3168,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3310,7 +3308,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3447,7 +3448,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3584,7 +3588,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3721,7 +3728,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3813,7 +3823,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3903,7 +3916,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -3993,7 +4009,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4083,7 +4102,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4173,7 +4195,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4263,7 +4288,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4353,7 +4381,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4490,7 +4521,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4627,7 +4661,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4764,7 +4801,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4855,7 +4895,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -4946,7 +4989,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5037,7 +5083,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5128,7 +5177,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5219,7 +5271,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5310,7 +5365,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5401,7 +5459,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5492,7 +5553,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5583,7 +5647,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5674,7 +5741,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5765,7 +5835,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5856,7 +5929,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -5947,7 +6023,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6038,7 +6117,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6129,7 +6211,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6220,7 +6305,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6311,7 +6399,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6402,7 +6493,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6539,7 +6633,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6672,7 +6769,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6809,7 +6909,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -6946,7 +7049,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -7083,7 +7189,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -7220,7 +7329,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -7357,7 +7469,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -7494,7 +7609,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -7631,7 +7749,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -7768,7 +7889,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -7905,7 +8029,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8042,7 +8169,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8179,7 +8309,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8316,7 +8449,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8453,7 +8589,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8590,7 +8729,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8727,7 +8869,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8864,7 +9009,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -8954,7 +9102,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9091,7 +9242,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9228,7 +9382,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9318,7 +9475,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9408,7 +9568,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9498,7 +9661,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9588,7 +9754,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9678,7 +9847,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9768,7 +9940,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9858,7 +10033,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -9948,7 +10126,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10038,7 +10219,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10128,7 +10312,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10218,7 +10405,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10308,7 +10498,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10398,7 +10591,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10488,7 +10684,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10580,7 +10779,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10670,7 +10872,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10760,7 +10965,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10850,7 +11058,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -10940,7 +11151,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11030,7 +11244,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11120,7 +11337,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11210,7 +11430,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11300,7 +11523,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11390,7 +11616,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11480,7 +11709,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11570,7 +11802,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11660,7 +11895,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11750,7 +11988,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11840,7 +12081,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -11930,7 +12174,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12020,7 +12267,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12110,7 +12360,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12200,7 +12453,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12337,7 +12593,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12474,7 +12733,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12611,7 +12873,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12748,7 +13013,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -12885,7 +13153,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13022,7 +13293,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13159,7 +13433,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13296,7 +13573,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13433,7 +13713,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13570,7 +13853,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13707,7 +13993,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13844,7 +14133,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -13981,7 +14273,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -14118,7 +14413,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -14255,7 +14553,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -14392,7 +14693,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -14529,7 +14833,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -14666,7 +14973,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -14803,7 +15113,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -14940,7 +15253,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15077,7 +15393,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15214,7 +15533,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15351,7 +15673,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15488,7 +15813,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15625,7 +15953,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15762,7 +16093,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15899,7 +16233,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -15991,7 +16328,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -16128,7 +16468,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -16218,7 +16561,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -16355,7 +16701,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -16492,7 +16841,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -16629,7 +16981,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -16766,7 +17121,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -16903,7 +17261,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17040,7 +17401,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17177,7 +17541,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17314,7 +17681,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17451,7 +17821,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17588,7 +17961,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17725,7 +18101,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17862,7 +18241,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -17995,7 +18377,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18085,7 +18470,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18222,7 +18610,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18312,7 +18703,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18449,7 +18843,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18586,7 +18983,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18719,7 +19119,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18809,7 +19212,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -18946,7 +19352,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -19083,7 +19492,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -19220,7 +19632,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -19357,7 +19772,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -19494,7 +19912,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -19631,7 +20052,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -19768,7 +20192,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -19905,7 +20332,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -20042,7 +20472,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -20179,7 +20612,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -20316,7 +20752,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -20453,7 +20892,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -20590,7 +21032,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -20727,7 +21172,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -20864,7 +21312,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21001,7 +21452,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21138,7 +21592,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21275,7 +21732,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21412,7 +21872,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21549,7 +22012,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21686,7 +22152,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21823,7 +22292,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -21960,7 +22432,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -22097,7 +22572,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -22234,7 +22712,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -22371,7 +22852,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -22508,7 +22992,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -22645,7 +23132,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -22782,7 +23272,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -22919,7 +23412,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23009,7 +23505,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23095,7 +23594,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23185,7 +23687,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23322,7 +23827,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23412,7 +23920,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23549,7 +24060,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23686,7 +24200,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23823,7 +24340,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -23960,7 +24480,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -24097,7 +24620,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -24234,7 +24760,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -24371,7 +24900,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -24508,7 +25040,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -24645,7 +25180,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -24782,7 +25320,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -24919,7 +25460,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -25056,7 +25600,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -25193,7 +25740,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -25330,7 +25880,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -25467,7 +26020,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -25604,7 +26160,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -25741,7 +26300,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -25878,7 +26440,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26015,7 +26580,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26152,7 +26720,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26289,7 +26860,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26426,7 +27000,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26563,7 +27140,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26700,7 +27280,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26837,7 +27420,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -26974,7 +27560,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -27111,7 +27700,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -27201,7 +27793,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -27338,7 +27933,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -27475,7 +28073,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -27612,7 +28213,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -27749,7 +28353,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -27886,7 +28493,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28023,7 +28633,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28160,7 +28773,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28297,7 +28913,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28434,7 +29053,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28571,7 +29193,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28708,7 +29333,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28845,7 +29473,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -28982,7 +29613,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -29119,7 +29753,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -29256,7 +29893,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -29393,7 +30033,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -29530,7 +30173,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -29667,7 +30313,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -29804,7 +30453,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -29941,7 +30593,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -30078,7 +30733,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -30215,7 +30873,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -30352,7 +31013,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -30489,7 +31153,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -30626,7 +31293,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -30763,7 +31433,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -30900,7 +31573,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31037,7 +31713,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31174,7 +31853,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31311,7 +31993,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31448,7 +32133,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31585,7 +32273,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31722,7 +32413,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31859,7 +32553,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -31996,7 +32693,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32133,7 +32833,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32270,7 +32973,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32407,7 +33113,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32544,7 +33253,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32681,7 +33393,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32814,7 +33529,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32906,7 +33624,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -32998,7 +33719,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -33135,7 +33859,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -33272,7 +33999,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -33409,7 +34139,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -33546,7 +34279,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -33683,7 +34419,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -33820,7 +34559,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -33957,7 +34699,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -34094,7 +34839,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -34231,7 +34979,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -34368,7 +35119,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -34505,7 +35259,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -34642,7 +35399,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -34779,7 +35539,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -34916,7 +35679,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -35053,7 +35819,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -35190,7 +35959,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -35327,7 +36099,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -35464,7 +36239,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -35601,7 +36379,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -35738,7 +36519,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -35875,7 +36659,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36012,7 +36799,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36149,7 +36939,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36286,7 +37079,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36423,7 +37219,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36560,7 +37359,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36697,7 +37499,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36787,7 +37592,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -36924,7 +37732,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37061,7 +37872,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37198,7 +38012,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37335,7 +38152,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37472,7 +38292,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37609,7 +38432,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37742,7 +38568,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37856,7 +38685,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -37993,7 +38825,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38083,7 +38918,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38173,7 +39011,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38310,7 +39151,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38443,7 +39287,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38529,7 +39376,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38619,7 +39469,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38756,7 +39609,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38893,7 +39749,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -38983,7 +39842,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39120,7 +39982,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39257,7 +40122,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39394,7 +40262,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39531,7 +40402,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39668,7 +40542,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39805,7 +40682,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39895,7 +40775,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -39985,7 +40868,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40075,7 +40961,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40165,7 +41054,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40255,7 +41147,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40345,7 +41240,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40435,7 +41333,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40525,7 +41426,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40615,7 +41519,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40705,7 +41612,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40795,7 +41705,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -40932,7 +41845,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41069,7 +41985,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41159,7 +42078,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41249,7 +42171,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41339,7 +42264,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41429,7 +42357,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41519,7 +42450,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41609,7 +42543,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41699,7 +42636,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41789,7 +42729,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41879,7 +42822,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -41969,7 +42915,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -42106,7 +43055,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -42243,7 +43195,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -42380,7 +43335,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -42517,7 +43475,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -42654,7 +43615,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -42791,7 +43755,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -42928,7 +43895,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43061,7 +44031,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43152,7 +44125,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43289,7 +44265,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43426,7 +44405,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43563,7 +44545,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43700,7 +44685,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43837,7 +44825,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -43974,7 +44965,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44107,7 +45101,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44197,7 +45194,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44287,7 +45287,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44377,7 +45380,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44467,7 +45473,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44557,7 +45566,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44647,7 +45659,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44784,7 +45799,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -44917,7 +45935,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45054,7 +46075,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45191,7 +46215,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45328,7 +46355,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45465,7 +46495,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45555,7 +46588,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45692,7 +46728,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45778,7 +46817,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -45868,7 +46910,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46005,7 +47050,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46142,7 +47190,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46279,7 +47330,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46416,7 +47470,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46553,7 +47610,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46690,7 +47750,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46827,7 +47890,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -46964,7 +48030,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -47101,7 +48170,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -47238,7 +48310,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -47328,7 +48403,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -47465,7 +48543,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -47602,7 +48683,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -47739,7 +48823,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -47876,7 +48963,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48013,7 +49103,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48150,7 +49243,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48287,7 +49383,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48424,7 +49523,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48561,7 +49663,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48698,7 +49803,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48835,7 +49943,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -48972,7 +50083,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -49109,7 +50223,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -49246,7 +50363,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -49383,7 +50503,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -49520,7 +50643,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -49657,7 +50783,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -49794,7 +50923,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -49931,7 +51063,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -50068,7 +51203,10 @@ impl MaglevCodeGeneratingNodeProcessor {
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"--   ".as_ptr(),
+                        ),
                         MaglevGraphLabeller::NodeId(Self::graph_labeller(this), node as *const NodeBase),
                     ),
                     c": ".as_ptr(),
@@ -50263,7 +51401,8 @@ impl MaglevCodeGeneratingNodeProcessor {
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_InstructionOperand_ref(
                                                     op_shl_char_traits_i8_i8_ptr(
-                                                        (ss as *mut u8).add(16) as *mut ostream,
+                                                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                            as *mut ostream,
                                                         c"--   * ".as_ptr(),
                                                     ),
                                                     NodeBase::input(
@@ -50321,7 +51460,8 @@ impl MaglevCodeGeneratingNodeProcessor {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_InstructionOperand_ref(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"--   * ".as_ptr(),
                                                 ),
                                                 &raw const source,
@@ -50431,7 +51571,10 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1048 {
                 op_shl_Register_const_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_InstructionOperand_ref(
-                            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   * ".as_ptr()),
+                            op_shl_char_traits_i8_i8_ptr(
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c"--   * ".as_ptr(),
+                            ),
                             &raw const source,
                         ),
                         c" → ".as_ptr(),
@@ -50490,7 +51633,10 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1072 {
                 op_shl_XMMRegister_const_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_InstructionOperand_ref(
-                            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"--   * ".as_ptr()),
+                            op_shl_char_traits_i8_i8_ptr(
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c"--   * ".as_ptr(),
+                            ),
                             &raw const source,
                         ),
                         c" → ".as_ptr(),
@@ -50576,7 +51722,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                     BasicBlockRef::block_ptr(targets.offset(i as isize)),
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Switch::has_fallthrough(switch_node) {
             Switch::set_fallthrough(
@@ -50596,15 +51742,15 @@ impl MaglevCodeGeneratingNodeProcessor {
 
         // Work queue is a queue of blocks which are deferred, so we'll need to
         // check whether to defer their successors and predecessors.
-        rt::local!(work_queue, SmallZoneVector_BasicBlock_ptr_32);
-        SmallZoneVector_BasicBlock_ptr_32::ctor::<{ base_kInlineSize_ac348 }>(work_queue, (*this).zone_);
+        rt::local!(work_queue, SmallZoneVector<*mut BasicBlock, 32>);
+        SmallZoneVector::<*mut BasicBlock, 32>::ctor::<{ base_kInlineSize_ac348 }>(work_queue, (*this).zone_);
         let mut block_it = Graph::begin(graph);
         while block_it != Graph::end(graph) {
             let mut block = *block_it;
             if BasicBlock::is_deferred(block) {
                 deferred_count = deferred_count.wrapping_add(1);
-                SmallVector_BasicBlock_ptr_8427::base_emplace_back_T_219_08e09(
-                    work_queue as *mut SmallVector_BasicBlock_ptr_8427,
+                base_SmallVector_cb3a9::<*mut BasicBlock, 32>::base_emplace_back_T_219_08e09(
+                    work_queue as *mut base_SmallVector_cb3a9<*mut BasicBlock, 32>,
                     &raw mut block,
                 );
             }
@@ -50614,9 +51760,16 @@ impl MaglevCodeGeneratingNodeProcessor {
         // predecessors / successors. We check whether we should defer a block at
         // most e times. When doing the check, we check each predecessor / successor
         // once.
-        while !SmallVector_BasicBlock_ptr_8427::empty(work_queue as *const SmallVector_BasicBlock_ptr_8427) {
-            let mut block = *SmallVector_BasicBlock_ptr_8427::back(work_queue as *mut SmallVector_BasicBlock_ptr_8427);
-            SmallVector_BasicBlock_ptr_8427::pop_back(work_queue as *mut SmallVector_BasicBlock_ptr_8427, 1);
+        while !base_SmallVector_cb3a9::<*mut BasicBlock, 32>::empty(
+            work_queue as *const base_SmallVector_cb3a9<*mut BasicBlock, 32>,
+        ) {
+            let mut block = *base_SmallVector_cb3a9::<*mut BasicBlock, 32>::back(
+                work_queue as *mut base_SmallVector_cb3a9<*mut BasicBlock, 32>,
+            );
+            base_SmallVector_cb3a9::<*mut BasicBlock, 32>::pop_back(
+                work_queue as *mut base_SmallVector_cb3a9<*mut BasicBlock, 32>,
+                1,
+            );
             // Check if we should defer any successor.
             BasicBlock::maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_07e48(
                 block,
@@ -50641,7 +51794,7 @@ impl MaglevCodeGeneratingNodeProcessor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162 {
-    pub work_queue: *mut SmallZoneVector_BasicBlock_ptr_32,
+    pub work_queue: *mut SmallZoneVector<*mut BasicBlock, 32>,
     pub deferred_count: *mut i32,
 }
 
@@ -50660,8 +51813,8 @@ impl MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162 {
         );
         if should_defer {
             *(*this).deferred_count = (*(*this).deferred_count).wrapping_add(1);
-            SmallVector_BasicBlock_ptr_8427::base_emplace_back_T_219_08e09(
-                (*this).work_queue as *mut SmallVector_BasicBlock_ptr_8427,
+            base_SmallVector_cb3a9::<*mut BasicBlock, 32>::base_emplace_back_T_219_08e09(
+                (*this).work_queue as *mut base_SmallVector_cb3a9<*mut BasicBlock, 32>,
                 &raw mut successor,
             );
             BasicBlock::set_deferred(successor, true);
@@ -50687,7 +51840,7 @@ impl MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1168 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1181 {
-    pub work_queue: *mut SmallZoneVector_BasicBlock_ptr_32,
+    pub work_queue: *mut SmallZoneVector<*mut BasicBlock, 32>,
     pub deferred_count: *mut i32,
 }
 
@@ -50706,8 +51859,8 @@ impl MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1181 {
         );
         if should_defer {
             *(*this).deferred_count = (*(*this).deferred_count).wrapping_add(1);
-            SmallVector_BasicBlock_ptr_8427::base_emplace_back_T_219_08e09(
-                (*this).work_queue as *mut SmallVector_BasicBlock_ptr_8427,
+            base_SmallVector_cb3a9::<*mut BasicBlock, 32>::base_emplace_back_T_219_08e09(
+                (*this).work_queue as *mut base_SmallVector_cb3a9<*mut BasicBlock, 32>,
                 &raw mut predecessor,
             );
             BasicBlock::set_deferred(predecessor, true);
@@ -50870,7 +52023,7 @@ impl MaglevFrameTranslationBuilder {
 
     #[inline]
     pub unsafe fn DeoptStackSlotIndexFromFPOffset(this: *mut Self, offset: i32) -> i32 {
-        1i32.wrapping_sub(offset / kSystemPointerSize)
+        1 - offset / kSystemPointerSize
     }
 
     #[inline]
@@ -50884,13 +52037,14 @@ impl MaglevFrameTranslationBuilder {
     #[inline]
     pub unsafe fn BuildBeginDeopt(this: *mut Self, deopt_info: *mut DeoptInfo) {
         vector_isize::__Cr_clear_b473f(&raw mut (*this).object_ids_);
-        let parts = GetFrameCount(DeoptInfo::top_frame(deopt_info));
+        let DeoptimizationFrameTranslation_FrameCount { total_frame_count: frame_count, js_frame_count: jsframe_count } =
+            GetFrameCount(DeoptInfo::top_frame(deopt_info));
         DeoptInfo::set_translation_index(
             deopt_info,
             FrameTranslationBuilder::BeginTranslation(
                 (*this).translation_array_builder_,
-                parts.total_frame_count,
-                parts.js_frame_count,
+                frame_count,
+                jsframe_count,
                 (*DeoptInfo::feedback_to_update(deopt_info)).IsValid(),
             ),
         );
@@ -51274,7 +52428,7 @@ impl MaglevFrameTranslationBuilder {
                 vector_isize::__Cr_push_back_T_7444b(&raw mut (*this).object_ids_, id);
                 return idx;
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         vector_isize::__Cr_push_back_T_7444b(&raw mut (*this).object_ids_, id);
         Self::kNotDuplicated
@@ -52232,7 +53386,7 @@ impl MaglevCodeGenerator {
                 ),
                 kDefaultMode,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let raw_literals = literals.internal_op_deref_const_6bcd5();
         let mut i: usize = 0;
@@ -52243,7 +53397,7 @@ impl MaglevCodeGenerator {
                 (*ZoneVector::<Handle<Object>>::op_index(&raw mut (*this).deopt_literals_vector_, i))
                     .internal_op_deref_const_2e33d(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         for i in 0..inlined_functions_size {
             let inlined_function_info = *ZoneVector::<OptimizedCompilationInfo_InlinedFunctionHolder>::op_index(
@@ -52368,7 +53522,7 @@ impl MaglevCodeGenerator {
 
     #[inline]
     pub unsafe fn retained_maps(this: *const Self) -> base_Vector_d161b<Handle<Map>> {
-        base_VectorOf_T_256_63da7::<Handle<Map>, 8, 64>(&raw const (*this).retained_maps_)
+        base_VectorOf_T_256_63da7::<Handle<Map>, 8>(&raw const (*this).retained_maps_)
     }
 
     #[inline]

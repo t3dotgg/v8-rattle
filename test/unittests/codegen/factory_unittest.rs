@@ -13,7 +13,7 @@ use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::Assembler;
-use crate::src::common::globals::{CODE_LO_SPACE, allocation_type};
+use crate::src::common::globals::{CODE_LO_SPACE, allocation_type, kMaximalCodeRangeSize, kPlatformRequiresCodeRange};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::handles::handles::DirectHandle;
@@ -157,6 +157,8 @@ impl FactoryCodeBuilderTest_Factory_CodeBuilder_Test {
 /// This needs to be large enough to create a new nosnap Isolate, but smaller
 /// than kMaximalCodeRangeSize so we can recover from the OOM.
 pub const kInstructionSize: i32 = 100 * MB;
+
+const _: () = assert!((kInstructionSize as usize) < kMaximalCodeRangeSize || !kPlatformRequiresCodeRange);
 
 pub unsafe fn NearHeapLimitCallback(
     raw_bool: *mut rt::c_void,

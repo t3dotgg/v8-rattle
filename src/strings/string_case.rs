@@ -48,8 +48,8 @@ pub unsafe fn FastAsciiCasePrefixLength_ToLowercase(mut src: *const i8, length: 
     // We rely on the distance between upper and lower case letters
     // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
-    let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i8).wrapping_sub(1) } else { (b'a' as i8).wrapping_sub(1) };
+    let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i8).wrapping_add(1) } else { (b'z' as i8).wrapping_add(1) };
     let limit = src.offset(length as isize);
     // Only attempt processing one word at a time if src is also aligned.
     if IsAligned_usize_usize(src as usize, size_of::<u32>()) {
@@ -83,8 +83,8 @@ pub unsafe fn FastAsciiCasePrefixLength_ToUppercase(mut src: *const i8, length: 
     // We rely on the distance between upper and lower case letters
     // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
-    let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i8).wrapping_sub(1) } else { (b'a' as i8).wrapping_sub(1) };
+    let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i8).wrapping_add(1) } else { (b'z' as i8).wrapping_add(1) };
     let limit = src.offset(length as isize);
     // Only attempt processing one word at a time if src is also aligned.
     if IsAligned_usize_usize(src as usize, size_of::<u32>()) {
@@ -121,8 +121,8 @@ pub unsafe fn FastAsciiConvert_ToLowercase(mut dst: *mut i8, mut src: *const i8,
     // We rely on the distance between upper and lower case letters
     // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
-    let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i8).wrapping_sub(1) } else { (b'a' as i8).wrapping_sub(1) };
+    let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i8).wrapping_add(1) } else { (b'z' as i8).wrapping_add(1) };
     let limit = src.offset(length as isize);
     // dst is newly allocated and always aligned.
     // Only attempt processing one word at a time if src and dst are aligned.
@@ -180,8 +180,8 @@ pub unsafe fn FastAsciiConvert_ToUppercase(mut dst: *mut i8, mut src: *const i8,
     // We rely on the distance between upper and lower case letters
     // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
-    let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i8).wrapping_sub(1) } else { (b'a' as i8).wrapping_sub(1) };
+    let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i8).wrapping_add(1) } else { (b'z' as i8).wrapping_add(1) };
     let limit = src.offset(length as isize);
     // dst is newly allocated and always aligned.
     // Only attempt processing one word at a time if src and dst are aligned.

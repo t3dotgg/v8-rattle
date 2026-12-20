@@ -237,7 +237,7 @@ pub const UCAL_ORDINAL_MONTH: UCalendarDateFields = 23;
 /// *
 /// One more than the highest normal UCalendarDateFields value.
 /// @deprecated ICU 58 The numeric value may change over time, see ICU ticket #12420.
-pub const UCAL_FIELD_COUNT: UCalendarDateFields = (UCAL_ORDINAL_MONTH as i32 + 1) as u32;
+pub const UCAL_FIELD_COUNT: UCalendarDateFields = UCAL_ORDINAL_MONTH.wrapping_add(1);
 /// *
 /// Field number indicating the
 /// day of the month. This is a synonym for <code>UCAL_DATE</code>.

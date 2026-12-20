@@ -73,6 +73,18 @@ pub static TranslationOpcodeOperandCount_counts: rt::Const<[i32; 47]> = rt::Cons
 
 pub const kMaxTranslationOperandCount: i32 = 6;
 
+const _: () = assert!(0 <= kMaxTranslationOperandCount);
+
+const _: () = assert!(1 <= kMaxTranslationOperandCount);
+
+const _: () = assert!(2 <= kMaxTranslationOperandCount);
+
+const _: () = assert!(3 <= kMaxTranslationOperandCount);
+
+const _: () = assert!(4 <= kMaxTranslationOperandCount);
+
+const _: () = assert!(6 <= kMaxTranslationOperandCount);
+
 #[inline]
 pub unsafe fn TranslationOpcodeIsBegin(o: TranslationOpcode) -> bool {
     o == translation_opcode::BEGIN_WITH_FEEDBACK || o == translation_opcode::BEGIN_WITHOUT_FEEDBACK

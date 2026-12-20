@@ -35,8 +35,7 @@ use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 use crate::src::base::small_vector::{
-    SmallVector_MachineRepresentation_4, SmallVector_Node_ptr_1, SmallVector_Node_ptr_16, SmallVector_Node_ptr_4,
-    base_kInlineSize_b0ac7, base_kInlineSize_d423a, base_kInlineSize_d7631,
+    base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_d423a, base_kInlineSize_d7631,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
@@ -1606,8 +1605,8 @@ impl FastApiCallReducerAssembler {
         // JS arguments.
         let slow_arg_count = (Self::kSlowBuiltinParams + Self::kReceiver).wrapping_add((*this).arity_);
         let value_input_count = FastApiCallNode::ArityForArgc(c_argument_count, slow_arg_count);
-        rt::local!(inputs, SmallVector_Node_ptr_16);
-        SmallVector_Node_ptr_16::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
+        rt::local!(inputs, base_SmallVector_fb147<*mut Node, 16>);
+        <base_SmallVector_fb147<*mut Node, 16>>::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
             inputs,
             value_input_count.wrapping_add(Self::kEffectAndControl) as usize,
             rt::zeroed!(allocator<*mut Node>),
@@ -1616,7 +1615,7 @@ impl FastApiCallReducerAssembler {
         let mut cursor: i32 = 0;
         let v_1 = cursor;
         cursor = v_1.wrapping_add(1);
-        *SmallVector_Node_ptr_16::op_index(inputs, v_1 as usize) = (*this).receiver_;
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, v_1 as usize) = (*this).receiver_;
         // TODO(turbofan): Consider refactoring CFunctionInfo to distinguish
         // between receiver and arguments, simplifying this (and related) spots.
         let js_args_count = c_argument_count.wrapping_sub(Self::kReceiver);
@@ -1624,10 +1623,10 @@ impl FastApiCallReducerAssembler {
             if i < JSCallNodeBase::<997>::compiler_ArgumentCount_const_9a1f4(&raw const n) {
                 let v_2 = cursor;
                 cursor = v_2.wrapping_add(1);
-                *SmallVector_Node_ptr_16::op_index(inputs, v_2 as usize) =
+                *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, v_2 as usize) =
                     JSCallOrConstructNode::Argument(&raw const n.base, i).to_Node_ptr();
             } else {
-                *SmallVector_Node_ptr_16::op_index(inputs, {
+                *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, {
                     let v_3 = cursor;
                     cursor = v_3.wrapping_add(1);
                     v_3
@@ -1734,7 +1733,7 @@ impl FastApiCallReducerAssembler {
 
         // Callback data value for fast Api calls. Unlike slow Api calls, the fast
         // variant passes callback data directly.
-        *SmallVector_Node_ptr_16::op_index(inputs, {
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, {
             let v_4 = cursor;
             cursor = v_4.wrapping_add(1);
             v_4
@@ -1747,7 +1746,7 @@ impl FastApiCallReducerAssembler {
             .compiler_value_const_89a8a(),
         )
         .to_Node_ptr();
-        *SmallVector_Node_ptr_16::op_index(inputs, {
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, {
             let v_5 = cursor;
             cursor = v_5.wrapping_add(1);
             v_5
@@ -1756,18 +1755,18 @@ impl FastApiCallReducerAssembler {
             Handle::<HeapObject>::new_T_172::<Code>(call_api_callback.code()),
         )
         .to_Node_ptr();
-        *SmallVector_Node_ptr_16::op_index(inputs, {
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, {
             let v_6 = cursor;
             cursor = v_6.wrapping_add(1);
             v_6
         } as usize) = GraphAssembler::ExternalConstant(this as *mut GraphAssembler, function_reference);
-        *SmallVector_Node_ptr_16::op_index(inputs, {
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, {
             let v_7 = cursor;
             cursor = v_7.wrapping_add(1);
             v_7
         } as usize) =
             JSGraphAssembler::NumberConstant(this as *mut JSGraphAssembler, (*this).arity_ as f64).to_Node_ptr();
-        *SmallVector_Node_ptr_16::op_index(inputs, {
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, {
             let v_8 = cursor;
             cursor = v_8.wrapping_add(1);
             v_8
@@ -1780,34 +1779,34 @@ impl FastApiCallReducerAssembler {
         .to_Node_ptr();
         let v_9 = cursor;
         cursor = v_9.wrapping_add(1);
-        *SmallVector_Node_ptr_16::op_index(inputs, v_9 as usize) = (*this).receiver_;
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, v_9 as usize) = (*this).receiver_;
         for i in 0..(*this).arity_ {
             let v_10 = cursor;
             cursor = v_10.wrapping_add(1);
-            *SmallVector_Node_ptr_16::op_index(inputs, v_10 as usize) =
+            *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, v_10 as usize) =
                 JSCallReducerAssembler::Argument(this as *const JSCallReducerAssembler, i).to_Node_ptr();
         }
-        *SmallVector_Node_ptr_16::op_index(inputs, {
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, {
             let v_11 = cursor;
             cursor = v_11.wrapping_add(1);
             v_11
         } as usize) = JSCallReducerAssembler::ContextInput(this as *const JSCallReducerAssembler).to_Node_ptr();
         let v_12 = cursor;
         cursor = v_12.wrapping_add(1);
-        *SmallVector_Node_ptr_16::op_index(inputs, v_12 as usize) = continuation_frame_state;
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, v_12 as usize) = continuation_frame_state;
         let v_13 = cursor;
         cursor = v_13.wrapping_add(1);
-        *SmallVector_Node_ptr_16::op_index(inputs, v_13 as usize) =
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, v_13 as usize) =
             GraphAssembler::effect(this as *const GraphAssembler).base.to_Node_ptr();
         let v_14 = cursor;
         cursor = v_14.wrapping_add(1);
-        *SmallVector_Node_ptr_16::op_index(inputs, v_14 as usize) =
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(inputs, v_14 as usize) =
             GraphAssembler::control(this as *const GraphAssembler).base.to_Node_ptr();
         Self::FastApiCall(
             this,
             call_descriptor,
-            SmallVector_Node_ptr_16::begin(inputs),
-            SmallVector_Node_ptr_16::size(inputs),
+            <base_SmallVector_fb147<*mut Node, 16>>::begin(inputs),
+            <base_SmallVector_fb147<*mut Node, 16>>::size(inputs),
         )
     }
 
@@ -2352,7 +2351,7 @@ impl JSCallReducerAssembler {
                 &AccessBuilder::ForJSObjectInObjectProperty(map, i, MachineType::AnyTagged()),
                 JSGraph::UndefinedConstant(JSGraphAssembler::jsgraph(this as *const JSGraphAssembler)).to_Node_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let result = AllocationBuilder::Finish(&raw mut ab);
         GraphAssembler::InitializeEffectControl(
@@ -4121,15 +4120,18 @@ impl IteratingArrayBuiltinReducerAssembler {
     pub unsafe fn ReduceArrayPrototypePush(this: *mut Self, inference: *mut MapInference) -> TNode_Number {
         let num_push_arguments = JSCallReducerAssembler::ArgumentCount(this as *const JSCallReducerAssembler);
         let receiver_maps = MapInference::GetMaps(inference);
-        rt::local!(argument_reps, SmallVector_MachineRepresentation_4);
-        SmallVector_MachineRepresentation_4::ctor::<{ base_kInlineSize_b0ac7 }>(argument_reps);
+        rt::local!(argument_reps, base_SmallVector_fb147<MachineRepresentation, 4>);
+        <base_SmallVector_fb147<MachineRepresentation, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(argument_reps);
         let _argument_reps = rt::guard(argument_reps);
-        rt::local!(argument_nodes, SmallVector_Node_ptr_4);
-        SmallVector_Node_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(argument_nodes);
+        rt::local!(argument_nodes, base_SmallVector_fb147<*mut Node, 4>);
+        <base_SmallVector_fb147<*mut Node, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(argument_nodes);
         let _argument_nodes = rt::guard(argument_nodes);
         for i in 0..num_push_arguments {
-            SmallVector_MachineRepresentation_4::push_back(argument_reps, machine_representation::kTagged);
-            SmallVector_Node_ptr_4::push_back(
+            <base_SmallVector_fb147<MachineRepresentation, 4>>::base_push_back_T_aa061(
+                argument_reps,
+                machine_representation::kTagged,
+            );
+            <base_SmallVector_fb147<*mut Node, 4>>::base_push_back_T_935c9(
                 argument_nodes,
                 JSCallReducerAssembler::Argument(this as *const JSCallReducerAssembler, i).to_Node_ptr(),
             );
@@ -4137,36 +4139,36 @@ impl IteratingArrayBuiltinReducerAssembler {
         let mut receiver = JSCallReducerAssembler::ReceiverInputAs::<JSArray>(this as *const JSCallReducerAssembler);
         let receiver_map =
             JSGraphAssembler::LoadMap(this as *mut JSGraphAssembler, TNode::<HeapObject>::new_T::<JSArray>(receiver));
-        rt::local!(double_label, GraphAssemblerDynamicLabel);
+        let mut double_label = rt::room!(GraphAssemblerDynamicLabel);
         {
-            rt::temp!(t_1, SmallVector_MachineRepresentation_4);
-            SmallVector_MachineRepresentation_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+            rt::temp!(t_1, base_SmallVector_fb147<MachineRepresentation, 4>);
+            <base_SmallVector_fb147<MachineRepresentation, 4>>::ctor_SmallVector_MachineRepresentation_4_ref(
                 t_1.p(),
                 argument_reps,
             );
-            GraphAssembler::MakeLabel_e1a6(double_label, this as *mut GraphAssembler, t_1.live());
+            GraphAssembler::MakeLabel_e1a6(&raw mut double_label, this as *mut GraphAssembler, t_1.live());
         }
-        let _double_label = rt::guard(double_label);
-        rt::local!(smi_label, GraphAssemblerDynamicLabel);
+        let _double_label = rt::guard(&raw mut double_label);
+        let mut smi_label = rt::room!(GraphAssemblerDynamicLabel);
         {
-            rt::temp!(t_2, SmallVector_MachineRepresentation_4);
-            SmallVector_MachineRepresentation_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+            rt::temp!(t_2, base_SmallVector_fb147<MachineRepresentation, 4>);
+            <base_SmallVector_fb147<MachineRepresentation, 4>>::ctor_SmallVector_MachineRepresentation_4_ref(
                 t_2.p(),
                 argument_reps,
             );
-            GraphAssembler::MakeLabel_e1a6(smi_label, this as *mut GraphAssembler, t_2.live());
+            GraphAssembler::MakeLabel_e1a6(&raw mut smi_label, this as *mut GraphAssembler, t_2.live());
         }
-        let _smi_label = rt::guard(smi_label);
-        rt::local!(object_label, GraphAssemblerDynamicLabel);
+        let _smi_label = rt::guard(&raw mut smi_label);
+        let mut object_label = rt::room!(GraphAssemblerDynamicLabel);
         {
-            rt::temp!(t_3, SmallVector_MachineRepresentation_4);
-            SmallVector_MachineRepresentation_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+            rt::temp!(t_3, base_SmallVector_fb147<MachineRepresentation, 4>);
+            <base_SmallVector_fb147<MachineRepresentation, 4>>::ctor_SmallVector_MachineRepresentation_4_ref(
                 t_3.p(),
                 argument_reps,
             );
-            GraphAssembler::MakeLabel_e1a6(object_label, this as *mut GraphAssembler, t_3.live());
+            GraphAssembler::MakeLabel_e1a6(&raw mut object_label, this as *mut GraphAssembler, t_3.live());
         }
-        let _object_label = rt::guard(object_label);
+        let _object_label = rt::guard(&raw mut object_label);
         let mut i: usize = 0;
         while i < (*receiver_maps).size::<ObjectData>() {
             let map = (*receiver_maps).op_index(i);
@@ -4179,13 +4181,13 @@ impl IteratingArrayBuiltinReducerAssembler {
                 );
                 if IsDoubleElementsKind(kind) {
                     {
-                        rt::temp!(t_4, SmallVector_Node_ptr_4);
+                        rt::temp!(t_4, base_SmallVector_fb147<*mut Node, 4>);
                         GraphAssembler::GotoIf_SmallVector_Node_ptr_4(
                             this as *mut GraphAssembler,
                             is_map_equal.to_Node_ptr(),
-                            double_label,
+                            &raw mut double_label,
                             {
-                                SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+                                <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
                                     t_4.p(),
                                     argument_nodes,
                                 );
@@ -4195,13 +4197,13 @@ impl IteratingArrayBuiltinReducerAssembler {
                     }
                 } else if IsSmiElementsKind(kind) {
                     {
-                        rt::temp!(t_5, SmallVector_Node_ptr_4);
+                        rt::temp!(t_5, base_SmallVector_fb147<*mut Node, 4>);
                         GraphAssembler::GotoIf_SmallVector_Node_ptr_4(
                             this as *mut GraphAssembler,
                             is_map_equal.to_Node_ptr(),
-                            smi_label,
+                            &raw mut smi_label,
                             {
-                                SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+                                <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
                                     t_5.p(),
                                     argument_nodes,
                                 );
@@ -4211,13 +4213,13 @@ impl IteratingArrayBuiltinReducerAssembler {
                     }
                 } else {
                     {
-                        rt::temp!(t_6, SmallVector_Node_ptr_4);
+                        rt::temp!(t_6, base_SmallVector_fb147<*mut Node, 4>);
                         GraphAssembler::GotoIf_SmallVector_Node_ptr_4(
                             this as *mut GraphAssembler,
                             is_map_equal.to_Node_ptr(),
-                            object_label,
+                            &raw mut object_label,
                             {
-                                SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+                                <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
                                     t_6.p(),
                                     argument_nodes,
                                 );
@@ -4228,24 +4230,45 @@ impl IteratingArrayBuiltinReducerAssembler {
                 }
             } else if IsDoubleElementsKind(kind) {
                 {
-                    rt::temp!(t_7, SmallVector_Node_ptr_4);
-                    SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_7.p(), argument_nodes);
-                    GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, double_label, t_7.live());
+                    rt::temp!(t_7, base_SmallVector_fb147<*mut Node, 4>);
+                    <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+                        t_7.p(),
+                        argument_nodes,
+                    );
+                    GraphAssembler::Goto_SmallVector_Node_ptr_4(
+                        this as *mut GraphAssembler,
+                        &raw mut double_label,
+                        t_7.live(),
+                    );
                 }
             } else if IsSmiElementsKind(kind) {
                 {
-                    rt::temp!(t_8, SmallVector_Node_ptr_4);
-                    SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_8.p(), argument_nodes);
-                    GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, smi_label, t_8.live());
+                    rt::temp!(t_8, base_SmallVector_fb147<*mut Node, 4>);
+                    <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+                        t_8.p(),
+                        argument_nodes,
+                    );
+                    GraphAssembler::Goto_SmallVector_Node_ptr_4(
+                        this as *mut GraphAssembler,
+                        &raw mut smi_label,
+                        t_8.live(),
+                    );
                 }
             } else {
                 {
-                    rt::temp!(t_9, SmallVector_Node_ptr_4);
-                    SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_9.p(), argument_nodes);
-                    GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, object_label, t_9.live());
+                    rt::temp!(t_9, base_SmallVector_fb147<*mut Node, 4>);
+                    <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+                        t_9.p(),
+                        argument_nodes,
+                    );
+                    GraphAssembler::Goto_SmallVector_Node_ptr_4(
+                        this as *mut GraphAssembler,
+                        &raw mut object_label,
+                        t_9.live(),
+                    );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut return_label = rt::room!(GraphAssemblerLabel_1);
         GraphAssembler::MakeLabel_MachineRepresentation(
@@ -4259,10 +4282,10 @@ impl IteratingArrayBuiltinReducerAssembler {
             num_push_arguments: &raw const num_push_arguments,
             return_label: &raw mut return_label,
         };
-        if GraphAssemblerDynamicLabel::IsUsed(double_label) {
-            GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, double_label);
-            rt::local!(push_arguments, SmallVector_Node_ptr_1);
-            SmallVector_Node_ptr_1::ctor_usize_T::<{ base_kInlineSize_d423a }>(
+        if GraphAssemblerDynamicLabel::IsUsed(&raw const double_label) {
+            GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, &raw mut double_label);
+            rt::local!(push_arguments, base_SmallVector_fb147<*mut Node, 1>);
+            <base_SmallVector_fb147<*mut Node, 1>>::ctor_usize_T::<{ base_kInlineSize_d423a }>(
                 push_arguments,
                 num_push_arguments as usize,
                 rt::zeroed!(allocator<*mut Node>),
@@ -4272,7 +4295,7 @@ impl IteratingArrayBuiltinReducerAssembler {
                 let mut value = JSCallReducerAssembler::CheckNumber(
                     this as *mut JSCallReducerAssembler,
                     TNode::<Object>::UncheckedCast(GraphAssemblerDynamicLabel::compiler_PhiAt_usize_97fde(
-                        double_label,
+                        &raw mut double_label,
                         i as usize,
                     )),
                 )
@@ -4290,7 +4313,7 @@ impl IteratingArrayBuiltinReducerAssembler {
                     ),
                 )
                 .to_Node_ptr();
-                *SmallVector_Node_ptr_1::op_index(push_arguments, i as usize) = value;
+                *<base_SmallVector_fb147<*mut Node, 1>>::op_index(push_arguments, i as usize) = value;
             }
             IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypePush_Lambda::call(
                 &raw const build_array_push,
@@ -4298,10 +4321,10 @@ impl IteratingArrayBuiltinReducerAssembler {
                 push_arguments,
             );
         }
-        if GraphAssemblerDynamicLabel::IsUsed(smi_label) {
-            GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, smi_label);
-            rt::local!(push_arguments, SmallVector_Node_ptr_4);
-            SmallVector_Node_ptr_4::ctor_usize_T::<{ base_kInlineSize_b0ac7 }>(
+        if GraphAssemblerDynamicLabel::IsUsed(&raw const smi_label) {
+            GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, &raw mut smi_label);
+            rt::local!(push_arguments, base_SmallVector_fb147<*mut Node, 4>);
+            <base_SmallVector_fb147<*mut Node, 4>>::ctor_usize_T::<{ base_kInlineSize_b0ac7 }>(
                 push_arguments,
                 num_push_arguments as usize,
                 rt::zeroed!(allocator<*mut Node>),
@@ -4311,30 +4334,38 @@ impl IteratingArrayBuiltinReducerAssembler {
                 let mut value = JSCallReducerAssembler::CheckSmi(
                     this as *mut JSCallReducerAssembler,
                     TNode::<Object>::UncheckedCast(GraphAssemblerDynamicLabel::compiler_PhiAt_usize_97fde(
-                        smi_label, i as usize,
+                        &raw mut smi_label,
+                        i as usize,
                     )),
                 )
                 .to_Node_ptr();
-                *SmallVector_Node_ptr_4::op_index(push_arguments, i as usize) = value;
+                *<base_SmallVector_fb147<*mut Node, 4>>::op_index(push_arguments, i as usize) = value;
             }
             {
-                rt::temp!(t_10, SmallVector_Node_ptr_4);
-                SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_10.p(), push_arguments);
-                GraphAssembler::Goto_SmallVector_Node_ptr_4(this as *mut GraphAssembler, object_label, t_10.live());
+                rt::temp!(t_10, base_SmallVector_fb147<*mut Node, 4>);
+                <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+                    t_10.p(),
+                    push_arguments,
+                );
+                GraphAssembler::Goto_SmallVector_Node_ptr_4(
+                    this as *mut GraphAssembler,
+                    &raw mut object_label,
+                    t_10.live(),
+                );
             }
         }
-        if GraphAssemblerDynamicLabel::IsUsed(object_label) {
-            GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, object_label);
-            rt::local!(push_arguments, SmallVector_Node_ptr_1);
-            SmallVector_Node_ptr_1::ctor_usize_T::<{ base_kInlineSize_d423a }>(
+        if GraphAssemblerDynamicLabel::IsUsed(&raw const object_label) {
+            GraphAssembler::Bind_4294967295(this as *mut GraphAssembler, &raw mut object_label);
+            rt::local!(push_arguments, base_SmallVector_fb147<*mut Node, 1>);
+            <base_SmallVector_fb147<*mut Node, 1>>::ctor_usize_T::<{ base_kInlineSize_d423a }>(
                 push_arguments,
                 num_push_arguments as usize,
                 rt::zeroed!(allocator<*mut Node>),
             );
             let _push_arguments_3 = rt::guard(push_arguments);
             for i in 0..num_push_arguments {
-                *SmallVector_Node_ptr_1::op_index(push_arguments, i as usize) =
-                    GraphAssemblerDynamicLabel::compiler_PhiAt_usize_97fde(object_label, i as usize);
+                *<base_SmallVector_fb147<*mut Node, 1>>::op_index(push_arguments, i as usize) =
+                    GraphAssemblerDynamicLabel::compiler_PhiAt_usize_97fde(&raw mut object_label, i as usize);
             }
             IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypePush_Lambda::call(
                 &raw const build_array_push,
@@ -4358,7 +4389,11 @@ pub struct IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypePush_Lambda
 
 impl IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypePush_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, kind: ElementsKind, push_arguments: *mut SmallVector_Node_ptr_1) {
+    pub unsafe fn call(
+        this: *const Self,
+        kind: ElementsKind,
+        push_arguments: *mut base_SmallVector_fb147<*mut Node, 1>,
+    ) {
         // Only support PACKED_ELEMENTS and PACKED_DOUBLE_ELEMENTS, as "markers" of
         // what the elements array is (a FixedArray or FixedDoubleArray).
         // Load the "length" property of the {receiver}.
@@ -4417,7 +4452,10 @@ impl IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypePush_Lambda {
                         TNode_Number::new_T::<Smi>(length),
                         JSGraphAssembler::NumberConstant((*this).this_ as *mut JSGraphAssembler, i as f64),
                     ),
-                    TNode::<Object>::UncheckedCast(*SmallVector_Node_ptr_1::op_index(push_arguments, i as usize)),
+                    TNode::<Object>::UncheckedCast(*<base_SmallVector_fb147<*mut Node, 1>>::op_index(
+                        push_arguments,
+                        i as usize,
+                    )),
                     kind,
                 );
             }
@@ -7478,7 +7516,7 @@ impl JSCallReducer {
             );
             let input = effect;
             value = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), op, value, input);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
@@ -7976,22 +8014,21 @@ impl JSCallReducer {
                                                                 JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                                                 t_2.live()
                                                             }),
-                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                            rt::literal(b"Missing \0"),
                                                         ),
-                                                        c"name or length descriptors on map ".as_ptr()
-                                                            as *const [i8; 35],
+                                                        rt::literal(b"name or length descriptors on map \0"),
                                                     ),
                                                     receiver_map,
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38],
+                                            rt::literal(b"../../src/compiler/js-call-reducer.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     3422,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -8049,7 +8086,10 @@ impl JSCallReducer {
         let arity_with_bound_this = arity.max(JSCallReducer_ReduceFunctionPrototypeBind_kBoundThis);
         let input_count = arity_with_bound_this
             .wrapping_add(JSCallReducer_ReduceFunctionPrototypeBind_kReceiverContextEffectAndControl);
-        let inputs = Zone::AllocateArray::<*mut Node>(TFGraph::zone(Self::graph(this)), input_count as usize);
+        let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+            TFGraph::zone(Self::graph(this)),
+            input_count as usize,
+        );
         let mut cursor: i32 = 0;
         let v_3 = cursor;
         cursor = v_3.wrapping_add(1);
@@ -8236,7 +8276,7 @@ impl JSCallReducer {
             }
             // The above check also excludes maps for primitive values, which is
             // important because we are not applying [[ToObject]] here as expected.
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !MapInference::RelyOnMapsViaStability(inference, Self::dependencies(this)) {
             return MapInference::NoChange(inference);
@@ -8551,7 +8591,7 @@ impl JSCallReducer {
         let mut i = Operator::ValueInputCount(Node::op(node));
         while i > 2 {
             Node::RemoveInput(node, 2);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         NodeProperties::ChangeOp(node, JSOperatorBuilder::HasInPrototypeChain(Self::javascript(this)));
         Reducer::Changed(node)
@@ -8572,7 +8612,7 @@ impl JSCallReducer {
                 arity,
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            arity = arity.wrapping_add(1);
+            arity += 1;
         }
         while {
             let v_1 = arity;
@@ -8615,7 +8655,7 @@ impl JSCallReducer {
                 arity,
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            arity = arity.wrapping_add(1);
+            arity += 1;
         }
         while {
             let v_1 = arity;
@@ -9050,11 +9090,11 @@ pub unsafe fn CanInlineArrayResizingBuiltin(
             if UnionElementsKindUptoPackedness(kind_ptr, current_kind) {
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
             kind_ptr = kind_ptr.add(1);
         }
         if i == vector_JsType::size(kinds) {
-            vector_JsType::__Cr_push_back_T_7444b(kinds, current_kind);
+            vector_JsType::__Cr_push_back_T_6a5d9(kinds, current_kind);
         }
         ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
     }
@@ -9608,21 +9648,21 @@ impl JSCallReducer {
                                                             JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"target value for context ".as_ptr() as *const [i8; 26],
+                                                    rt::literal(b"target value for context \0"),
                                                 ),
                                                 context,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38],
+                                        rt::literal(b"../../src/compiler/js-call-reducer.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 4364,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -9719,7 +9759,7 @@ impl JSCallReducer {
         while actual_arity > expected_arity {
             let removal_index = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(expected_arity as i32);
             Node::RemoveInput(node, removal_index);
-            actual_arity = actual_arity.wrapping_sub(1);
+            actual_arity -= 1;
         }
         // Add missing inputs.
         while actual_arity < expected_arity {
@@ -9732,7 +9772,7 @@ impl JSCallReducer {
                 insertion_index,
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            actual_arity = actual_arity.wrapping_add(1);
+            actual_arity += 1;
         }
         NodeProperties::ChangeOp(node, op);
         Reducer::Changed(node)
@@ -9776,22 +9816,21 @@ impl JSCallReducer {
                                                             JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"FunctionTemplateInfo for function with SFI ".as_ptr()
-                                                        as *const [i8; 44],
+                                                    rt::literal(b"FunctionTemplateInfo for function with SFI \0"),
                                                 ),
                                                 shared,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38],
+                                        rt::literal(b"../../src/compiler/js-call-reducer.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 4481,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -9916,7 +9955,7 @@ impl JSCallReducer {
                         V8_Fatal,
                         c"!receiver_map.is_access_check_needed() || function_template_info.accept_any_receiver()"
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if CallParameters::speculation_mode(p) != speculation_mode::kAllowSpeculation
                     && !MapInference::RelyOnMapsViaStability(inference, Self::dependencies(this))
@@ -10041,22 +10080,21 @@ impl JSCallReducer {
                                                             JSHeapBroker::Trace(t_4.p(), Self::broker(this));
                                                             t_4.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"call code for function template info ".as_ptr()
-                                                        as *const [i8; 38],
+                                                    rt::literal(b"call code for function template info \0"),
                                                 ),
                                                 function_template_info,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38],
+                                        rt::literal(b"../../src/compiler/js-call-reducer.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 4632,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -10910,8 +10948,8 @@ impl JSCallReducer {
                 if (arity as u32).wrapping_add(bound_arguments_length).wrapping_add(1) > Code::kMaxArguments as u32 {
                     return Reducer::NoChange();
                 }
-                rt::local!(args, SmallVector_Node_ptr_16);
-                SmallVector_Node_ptr_16::ctor::<{ base_kInlineSize_d7631 }>(args);
+                rt::local!(args, base_SmallVector_fb147<*mut Node, 16>);
+                <base_SmallVector_fb147<*mut Node, 16>>::ctor::<{ base_kInlineSize_d7631 }>(args);
                 let _args = rt::guard(args);
                 for i in 0..bound_arguments_length {
                     let maybe_arg = FixedArrayRef::TryGet(&raw const bound_arguments, Self::broker(this), i);
@@ -10933,20 +10971,19 @@ impl JSCallReducer {
                                                                     JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                                                     t_2.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"bound argument".as_ptr() as *const [i8; 15],
+                                                            rt::literal(b"bound argument\0"),
                                                         ),
-                                                        c" (".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b" (\0"),
                                                     ),
-                                                    c"../../src/compiler/js-call-reducer.cc".as_ptr()
-                                                        as *const [i8; 38],
+                                                    rt::literal(b"../../src/compiler/js-call-reducer.cc\0"),
                                                 ),
-                                                c":".as_ptr() as *const [i8; 2],
+                                                rt::literal(b":\0"),
                                             ),
                                             5253,
                                         ),
-                                        c")".as_ptr() as *const [i8; 2],
+                                        rt::literal(b")\0"),
                                     ) as *mut ostream,
                                     Some(endl_i8_char_traits_i8),
                                 );
@@ -10954,7 +10991,7 @@ impl JSCallReducer {
                         }
                         return JSCallReducer_ReduceJSCall_Lambda::call(&raw const NoChangeOrSoftDeopt);
                     }
-                    SmallVector_Node_ptr_16::base_emplace_back_T_219_b70d1(
+                    <base_SmallVector_fb147<*mut Node, 16>>::base_emplace_back_T_219_b70d1(
                         args,
                         &mut JSGraph::ConstantNoHole_ObjectRef(
                             Self::jsgraph(this),
@@ -10984,7 +11021,7 @@ impl JSCallReducer {
                         node,
                         TFGraph::zone(Self::graph(this)),
                         i.wrapping_add(2) as i32,
-                        *SmallVector_Node_ptr_16::op_index(args, i as usize),
+                        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(args, i as usize),
                     );
                     arity = arity.wrapping_add(1);
                 }
@@ -11042,24 +11079,23 @@ impl JSCallReducer {
                                                                     JSHeapBroker::Trace(t_4.p(), Self::broker(this));
                                                                     t_4.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"Unable to reduce JSCall. FeedbackCell ".as_ptr()
-                                                                as *const [i8; 39],
+                                                            rt::literal(b"Unable to reduce JSCall. FeedbackCell \0"),
                                                         ),
                                                         cell,
                                                     ),
-                                                    c" has no FeedbackVector".as_ptr() as *const [i8; 23],
+                                                    rt::literal(b" has no FeedbackVector\0"),
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38],
+                                            rt::literal(b"../../src/compiler/js-call-reducer.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     5306,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -12324,7 +12360,7 @@ impl JSCallReducer {
                                 .wrapping_sub(1);
                             while i >= 0 {
                                 Node::RemoveInput(node, JSCallOrConstructNode::ArgumentIndex(i));
-                                i = i.wrapping_sub(1);
+                                i -= 1;
                             }
                             NodeProperties::ChangeOp(node, JSOperatorBuilder::Create(Self::javascript(this)));
                             return Reducer::Changed(node);
@@ -12349,8 +12385,8 @@ impl JSCallReducer {
                 let bound_arguments_length = FixedArrayBaseRef::length(&raw const bound_arguments.base);
                 // TODO(jgruber): Inline this block below once TryGet is guaranteed to
                 // succeed.
-                rt::local!(args, SmallVector_Node_ptr_16);
-                SmallVector_Node_ptr_16::ctor::<{ base_kInlineSize_d7631 }>(args);
+                rt::local!(args, base_SmallVector_fb147<*mut Node, 16>);
+                <base_SmallVector_fb147<*mut Node, 16>>::ctor::<{ base_kInlineSize_d7631 }>(args);
                 let _args = rt::guard(args);
                 for i in 0..bound_arguments_length {
                     let maybe_arg = FixedArrayRef::TryGet(&raw const bound_arguments, Self::broker(this), i);
@@ -12372,20 +12408,19 @@ impl JSCallReducer {
                                                                     JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                                                     t_2.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"bound argument".as_ptr() as *const [i8; 15],
+                                                            rt::literal(b"bound argument\0"),
                                                         ),
-                                                        c" (".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b" (\0"),
                                                     ),
-                                                    c"../../src/compiler/js-call-reducer.cc".as_ptr()
-                                                        as *const [i8; 38],
+                                                    rt::literal(b"../../src/compiler/js-call-reducer.cc\0"),
                                                 ),
-                                                c":".as_ptr() as *const [i8; 2],
+                                                rt::literal(b":\0"),
                                             ),
                                             6147,
                                         ),
-                                        c")".as_ptr() as *const [i8; 2],
+                                        rt::literal(b")\0"),
                                     ) as *mut ostream,
                                     Some(endl_i8_char_traits_i8),
                                 );
@@ -12393,7 +12428,7 @@ impl JSCallReducer {
                         }
                         return Reducer::NoChange();
                     }
-                    SmallVector_Node_ptr_16::base_emplace_back_T_219_b70d1(
+                    <base_SmallVector_fb147<*mut Node, 16>>::base_emplace_back_T_219_b70d1(
                         args,
                         &mut JSGraph::ConstantNoHole_ObjectRef(
                             Self::jsgraph(this),
@@ -12457,7 +12492,7 @@ impl JSCallReducer {
                         node,
                         TFGraph::zone(Self::graph(this)),
                         JSCallOrConstructNode::ArgumentIndex(i as i32),
-                        *SmallVector_Node_ptr_16::op_index(args, i as usize),
+                        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(args, i as usize),
                     );
                     arity = arity.wrapping_add(1);
                 }
@@ -13484,7 +13519,7 @@ impl JSCallReducer {
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut controls_to_merge, control.base.to_Node_ptr());
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut effects_to_merge, effect.base.to_Node_ptr());
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut values_to_merge, value);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if __Cr_vector_Node_ptr_6063a::size(&raw const controls_to_merge) > 1 {
             let count = __Cr_vector_Node_ptr_6063a::size(&raw const controls_to_merge) as i32;
@@ -13949,7 +13984,7 @@ impl JSCallReducer {
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut controls_to_merge, control.base.to_Node_ptr());
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut effects_to_merge, effect.base.to_Node_ptr());
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut values_to_merge, value);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if __Cr_vector_Node_ptr_6063a::size(&raw const controls_to_merge) > 1 {
             let count = __Cr_vector_Node_ptr_6063a::size(&raw const controls_to_merge) as i32;
@@ -14218,7 +14253,7 @@ impl JSCallReducer {
                     );
                 }
                 let mut t_3 = Self::ReleaseEffectAndControlFromAssembler(this, a);
-                tuple_Effect_ref_Control_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_ea229(
+                tuple_Effect_ref_Control_ref::op_assign_Node_ptr_Node_ptr_0(
                     &mut tie_Effect_Control(&raw mut effect, &raw mut control),
                     &raw mut t_3,
                 );
@@ -16171,7 +16206,7 @@ impl JSCallReducer {
         NodeProperties::ReplaceEffectInput(node, effect.base.to_Node_ptr(), 0);
         while arity > 1 {
             Node::RemoveInput(node, 3);
-            arity = arity.wrapping_sub(1);
+            arity -= 1;
         }
         while arity < 2 {
             Node::InsertInput(
@@ -16180,7 +16215,7 @@ impl JSCallReducer {
                 2,
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            arity = arity.wrapping_add(1);
+            arity += 1;
         }
         NodeProperties::ChangeOp(
             node,
@@ -16406,11 +16441,11 @@ impl JSCallReducer {
         NodeProperties::ReplaceControlInput(node, control.base.to_Node_ptr(), 0);
         while arity > 2 {
             Node::RemoveInput(node, 2);
-            arity = arity.wrapping_sub(1);
+            arity -= 1;
         }
         while arity < 2 {
             Node::InsertInput(node, TFGraph::zone(Self::graph(this)), 2, then_finally);
-            arity = arity.wrapping_add(1);
+            arity += 1;
         }
         Node::ReplaceInput(node, 2, then_finally);
         Node::ReplaceInput(node, 3, catch_finally);
@@ -18457,7 +18492,7 @@ impl JSCallReducer {
                 if MapRef::instance_type(&(*receiver_maps).op_index(i)) != receiver_instance_type {
                     return MapInference::NoChange(inference);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if receiver_instance_type < collection_iterator_instance_type_first
                 || receiver_instance_type > collection_iterator_instance_type_last
@@ -19246,7 +19281,7 @@ impl JSCallReducer {
                         Self::graph(this),
                         SimplifiedOperatorBuilder::NumberSubtract(Self::simplified(this)),
                         byte_length,
-                        JSGraph::ConstantNoHole(Self::jsgraph(this), element_size.wrapping_sub(1) as f64),
+                        JSGraph::ConstantNoHole(Self::jsgraph(this), (element_size - 1) as f64),
                     ),
                 );
             }

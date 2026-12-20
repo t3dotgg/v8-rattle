@@ -89,7 +89,7 @@ use crate::src::api::api::{Utils, ValidateCallbackInfo_Value, ValidateCallbackIn
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::base::platform::memory::Free;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_0cccf};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_u8_array_ref};
 use crate::src::common::assert_scope::AllowJavascriptExecution;
 use crate::src::common::globals::{AllocationHint, allocation_type};
 use crate::src::execution::isolate::Isolate;
@@ -612,7 +612,7 @@ impl ValueSerializerTest {
         }
         let buffer = ValueSerializer::Release(serializer);
         rt::local!(result, vector_JsType);
-        vector_JsType::__Cr_ctor_T_T_211_fca0f(result, buffer.first, buffer.first.add(buffer.second));
+        vector_JsType::ctor_u8_ptr_0(result, buffer.first, buffer.first.add(buffer.second));
         let _result = rt::guard(result);
         let delegate: *mut ValueSerializer_Delegate =
             ((**(this as *const *const ValueSerializerTest_vtable)).GetSerializerDelegate)(this);
@@ -4286,7 +4286,7 @@ impl ValueSerializerTest_DecodeInvalid_Test {
         {
             let mut t_2 = rt::room!([u8; 1]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4302,7 +4302,7 @@ impl ValueSerializerTest_DecodeInvalid_Test {
         {
             let mut t_4 = rt::room!([u8; 3]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4318,7 +4318,7 @@ impl ValueSerializerTest_DecodeInvalid_Test {
         {
             let mut t_6 = rt::room!([u8; 3]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4735,7 +4735,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_2 = rt::room!([u8; 3]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4754,7 +4754,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_4 = rt::room!([u8; 3]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4773,7 +4773,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_6 = rt::room!([u8; 3]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4792,7 +4792,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_8 = rt::room!([u8; 3]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4812,7 +4812,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         let mut value: Local<Value> = {
             let mut t_10 = rt::room!([u8; 6]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4866,7 +4866,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_16 = rt::room!([u8; 6]);
             rt::temp!(t_15, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_15.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4920,7 +4920,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_22 = rt::room!([u8; 6]);
             rt::temp!(t_21, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_21.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -4974,7 +4974,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_28 = rt::room!([u8; 6]);
             rt::temp!(t_27, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_27.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -5029,7 +5029,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_34 = rt::room!([u8; 2]);
             rt::temp!(t_33, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_33.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -5083,7 +5083,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_40 = rt::room!([u8; 2]);
             rt::temp!(t_39, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_39.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -5137,7 +5137,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_46 = rt::room!([u8; 2]);
             rt::temp!(t_45, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_45.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -5191,7 +5191,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
         {
             let mut t_52 = rt::room!([u8; 2]);
             rt::temp!(t_51, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_51.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -5803,24 +5803,24 @@ impl ValueSerializerTest_DecodeArrayStackOverflow_Test {
         let mut payload = vector_JsType::new();
         let _payload = rt::guard(&raw mut payload);
         // Header.
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0xFF);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x0D);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0xFF);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x0D);
         // Nested arrays, each with one element.
         for _ in 0..ValueSerializerTest_DecodeArrayStackOverflow_Test_TestBody_nesting_level {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x41);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 1);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x41);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 1);
         }
         // Innermost array is empty.
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x41);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x24);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x41);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x24);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0);
         // Close nesting.
         for _ in 0..ValueSerializerTest_DecodeArrayStackOverflow_Test_TestBody_nesting_level {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x24);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 1);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x24);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 1);
         }
         ValueSerializerTest::InvalidDecodeTest(this as *mut ValueSerializerTest, &raw const payload);
     }
@@ -5943,23 +5943,23 @@ impl ValueSerializerTest_DecodeObjectStackOverflow_Test {
         let mut payload = vector_JsType::new();
         let _payload = rt::guard(&raw mut payload);
         // Header.
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0xFF);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x0D);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0xFF);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x0D);
         // Nested objects, each with one property 'a'.
         for _ in 0..ValueSerializerTest_DecodeObjectStackOverflow_Test_TestBody_nesting_level {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x6F);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x22);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 1);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x61);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x6F);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x22);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 1);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x61);
         }
         // Innermost array is empty.
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x6F);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x7B);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x6F);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x7B);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0);
         // Close nesting.
         for _ in 0..ValueSerializerTest_DecodeObjectStackOverflow_Test_TestBody_nesting_level {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x7B);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 1);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x7B);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 1);
         }
         ValueSerializerTest::InvalidDecodeTest(this as *mut ValueSerializerTest, &raw const payload);
     }
@@ -6082,12 +6082,12 @@ impl ValueSerializerTest_DecodeVerifyObjectCount_Test {
         let mut payload = vector_JsType::new();
         let _payload = rt::guard(&raw mut payload);
         // Header.
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0xFF);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x0D);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0xFF);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x0D);
         // Repeat SerializationTag:kVerifyObjectCount. This leads to stack overflow.
         for _ in 0..ValueSerializerTest_DecodeVerifyObjectCount_Test_TestBody_nesting_level {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 0x3F);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut payload, 1);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 0x3F);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut payload, 1);
         }
         ValueSerializerTest::InvalidDecodeTest(this as *mut ValueSerializerTest, &raw const payload);
     }
@@ -6706,7 +6706,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
         {
             let mut t_2 = rt::room!([u8; 4]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -6726,7 +6726,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
         {
             let mut t_4 = rt::room!([u8; 4]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -6746,7 +6746,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
         {
             let mut t_6 = rt::room!([u8; 5]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -6766,7 +6766,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
         {
             let mut t_8 = rt::room!([u8; 5]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -6786,7 +6786,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
         {
             let mut t_10 = rt::room!([u8; 11]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -6806,7 +6806,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
         {
             let mut t_12 = rt::room!([u8; 11]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -6826,7 +6826,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
         {
             let mut t_14 = rt::room!([u8; 11]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -7783,7 +7783,7 @@ impl ValueSerializerTest_DecodeBigInt_Test {
         {
             let mut t_2 = rt::room!([u8; 8]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -7805,7 +7805,7 @@ impl ValueSerializerTest_DecodeBigInt_Test {
         {
             let mut t_4 = rt::room!([u8; 12]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -7828,7 +7828,7 @@ impl ValueSerializerTest_DecodeBigInt_Test {
         {
             let mut t_6 = rt::room!([u8; 12]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -7851,7 +7851,7 @@ impl ValueSerializerTest_DecodeBigInt_Test {
         {
             let mut t_8 = rt::room!([u8; 15]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -7874,7 +7874,7 @@ impl ValueSerializerTest_DecodeBigInt_Test {
         {
             let mut t_10 = rt::room!([u8; 5]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -7896,7 +7896,7 @@ impl ValueSerializerTest_DecodeBigInt_Test {
         {
             let mut t_12 = rt::room!([u8; 4]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -7917,7 +7917,7 @@ impl ValueSerializerTest_DecodeBigInt_Test {
         {
             let mut t_14 = rt::room!([u8; 8]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8741,7 +8741,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_2 = rt::room!([u8; 4]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8760,7 +8760,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_4 = rt::room!([u8; 9]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8779,7 +8779,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_6 = rt::room!([u8; 11]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8798,7 +8798,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_8 = rt::room!([u8; 8]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8818,7 +8818,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_10 = rt::room!([u8; 4]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8837,7 +8837,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_12 = rt::room!([u8; 9]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8856,7 +8856,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_14 = rt::room!([u8; 10]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8877,7 +8877,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_16 = rt::room!([u8; 4]);
             rt::temp!(t_15, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_15.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8896,7 +8896,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_18 = rt::room!([u8; 14]);
             rt::temp!(t_17, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_17.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8915,7 +8915,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_20 = rt::room!([u8; 16]);
             rt::temp!(t_19, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_19.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -8934,7 +8934,7 @@ impl ValueSerializerTest_DecodeString_Test {
         {
             let mut t_22 = rt::room!([u8; 8]);
             rt::temp!(t_21, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_21.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -10204,7 +10204,7 @@ impl ValueSerializerTest_DecodeInvalidString_Test {
         {
             let mut t_2 = rt::room!([u8; 6]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -10220,7 +10220,7 @@ impl ValueSerializerTest_DecodeInvalidString_Test {
         {
             let mut t_4 = rt::room!([u8; 6]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -10236,7 +10236,7 @@ impl ValueSerializerTest_DecodeInvalidString_Test {
         {
             let mut t_6 = rt::room!([u8; 8]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -10252,7 +10252,7 @@ impl ValueSerializerTest_DecodeInvalidString_Test {
         {
             let mut t_8 = rt::room!([u8; 7]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -11020,7 +11020,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test {
         {
             let mut t_2 = rt::room!([u8; 8]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -11040,7 +11040,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test {
         {
             let mut t_4 = rt::room!([u8; 16]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -11060,7 +11060,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test {
         {
             let mut t_6 = rt::room!([u8; 16]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -11080,7 +11080,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test {
         {
             let mut t_8 = rt::room!([u8; 34]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -11103,7 +11103,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test {
         {
             let mut t_10 = rt::room!([u8; 54]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -11130,7 +11130,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test {
         {
             let mut t_12 = rt::room!([u8; 20]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -11557,7 +11557,7 @@ impl ValueSerializerTest_InvalidDecodeObjectWithInvalidKeyType_Test {
         {
             let mut t_2 = rt::room!([u8; 10]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -12215,7 +12215,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
         let mut value: Local<Value> = {
             let mut t_2 = rt::room!([u8; 2]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -12279,7 +12279,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
         {
             let mut t_8 = rt::room!([u8; 8]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -12345,7 +12345,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
         {
             let mut t_14 = rt::room!([u8; 8]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -12410,7 +12410,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
         {
             let mut t_20 = rt::room!([u8; 18]);
             rt::temp!(t_19, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_19.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -12430,7 +12430,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
         {
             let mut t_22 = rt::room!([u8; 12]);
             rt::temp!(t_21, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_21.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13362,7 +13362,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_2 = rt::room!([u8; 30]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13385,7 +13385,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_4 = rt::room!([u8; 20]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13408,7 +13408,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_6 = rt::room!([u8; 18]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13428,7 +13428,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_8 = rt::room!([u8; 30]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13451,7 +13451,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_10 = rt::room!([u8; 14]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13471,7 +13471,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_12 = rt::room!([u8; 20]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13493,7 +13493,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_14 = rt::room!([u8; 32]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13516,7 +13516,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_16 = rt::room!([u8; 26]);
             rt::temp!(t_15, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_15.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -13541,7 +13541,7 @@ impl ValueSerializerTest_DecodeArray_Test {
         {
             let mut t_18 = rt::room!([u8; 10]);
             rt::temp!(t_17, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_17.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -14461,7 +14461,7 @@ impl ValueSerializerTest_DecodeInvalidOverLargeArray_Test {
         {
             let mut t_2 = rt::room!([u8; 8]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -14477,7 +14477,7 @@ impl ValueSerializerTest_DecodeInvalidOverLargeArray_Test {
         {
             let mut t_4 = rt::room!([u8; 4]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -15823,7 +15823,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
         let mut value: Local<Value> = {
             let mut t_2 = rt::room!([u8; 4]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -15907,7 +15907,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
         {
             let mut t_11 = rt::room!([u8; 30]);
             rt::temp!(t_10, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_10.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -16000,7 +16000,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
         {
             let mut t_20 = rt::room!([u8; 12]);
             rt::temp!(t_19, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_19.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -16408,7 +16408,7 @@ impl ValueSerializerTest_DecodeDenseArrayContainingUndefinedBackwardCompatibilit
         {
             let mut t_2 = rt::room!([u8; 8]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -16568,7 +16568,7 @@ impl ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test {
         {
             let mut t_2 = rt::room!([u8; 8]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -16587,7 +16587,7 @@ impl ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test {
         {
             let mut t_4 = rt::room!([u8; 8]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17072,7 +17072,7 @@ impl ValueSerializerTest_DecodeDate_Test {
         {
             let mut t_2 = rt::room!([u8; 14]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17091,7 +17091,7 @@ impl ValueSerializerTest_DecodeDate_Test {
         {
             let mut t_4 = rt::room!([u8; 14]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17110,7 +17110,7 @@ impl ValueSerializerTest_DecodeDate_Test {
         {
             let mut t_6 = rt::room!([u8; 14]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17129,7 +17129,7 @@ impl ValueSerializerTest_DecodeDate_Test {
         {
             let mut t_8 = rt::room!([u8; 32]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17825,7 +17825,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_2 = rt::room!([u8; 6]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17844,7 +17844,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_4 = rt::room!([u8; 6]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17863,7 +17863,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_6 = rt::room!([u8; 24]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17885,7 +17885,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_8 = rt::room!([u8; 14]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17904,7 +17904,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_10 = rt::room!([u8; 14]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17923,7 +17923,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_12 = rt::room!([u8; 32]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17945,7 +17945,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_14 = rt::room!([u8; 14]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17965,7 +17965,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_16 = rt::room!([u8; 10]);
             rt::temp!(t_15, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_15.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -17985,7 +17985,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_18 = rt::room!([u8; 26]);
             rt::temp!(t_17, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_17.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -18009,7 +18009,7 @@ impl ValueSerializerTest_DecodeValueObjects_Test {
         {
             let mut t_20 = rt::room!([u8; 11]);
             rt::temp!(t_19, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_19.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -18619,7 +18619,7 @@ impl ValueSerializerTest_DecodeRegExp_Test {
         {
             let mut t_2 = rt::room!([u8; 10]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -18639,7 +18639,7 @@ impl ValueSerializerTest_DecodeRegExp_Test {
         {
             let mut t_4 = rt::room!([u8; 14]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -18659,7 +18659,7 @@ impl ValueSerializerTest_DecodeRegExp_Test {
         {
             let mut t_6 = rt::room!([u8; 12]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -18679,7 +18679,7 @@ impl ValueSerializerTest_DecodeRegExp_Test {
         {
             let mut t_8 = rt::room!([u8; 30]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -18703,7 +18703,7 @@ impl ValueSerializerTest_DecodeRegExp_Test {
         {
             let mut t_10 = rt::room!([u8; 12]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -19085,7 +19085,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test {
         {
             let mut t_2 = rt::room!([u8; 10]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -19105,7 +19105,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test {
         {
             let mut t_4 = rt::room!([u8; 10]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -19125,7 +19125,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test {
         {
             let mut t_6 = rt::room!([u8; 10]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -19375,7 +19375,7 @@ impl ValueSerializerTest_DecodeLinearRegExp_Test {
         let flag_was_enabled = (*v8_flags.p()).enable_experimental_regexp_engine.to_bool();
         // The last byte encodes the regexp flags.
         rt::local!(regexp_encoding, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             regexp_encoding,
             initializer_list::<u8> {
                 __begin_: &[0xFFu8, 9, 0x3F, 0, 0x52, 3, 0x66, 0x6F, 0x6F, 0x6D] as *const [u8; 10] as *const u8,
@@ -19572,7 +19572,7 @@ impl ValueSerializerTest_DecodeHasIndicesRegExp_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The last byte encodes the regexp flags.
         rt::local!(regexp_encoding, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             regexp_encoding,
             initializer_list::<u8> {
                 __begin_: &[0xFFu8, 9, 0x3F, 0, 0x52, 3, 0x66, 0x6F, 0x6F, 0xAD, 1] as *const [u8; 11] as *const u8,
@@ -19763,7 +19763,7 @@ impl ValueSerializerTest_DecodeRegExpUnicodeSets_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The last two bytes encode the regexp flags.
         rt::local!(regexp_encoding, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             regexp_encoding,
             initializer_list::<u8> {
                 __begin_: &[
@@ -19785,7 +19785,7 @@ impl ValueSerializerTest_DecodeRegExpUnicodeSets_Test {
         {
             let mut t_2 = rt::room!([u8; 10]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -20279,7 +20279,7 @@ impl ValueSerializerTest_DecodeMap_Test {
         {
             let mut t_2 = rt::room!([u8; 18]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -20299,7 +20299,7 @@ impl ValueSerializerTest_DecodeMap_Test {
         {
             let mut t_4 = rt::room!([u8; 16]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -20319,7 +20319,7 @@ impl ValueSerializerTest_DecodeMap_Test {
         {
             let mut t_6 = rt::room!([u8; 40]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -21136,7 +21136,7 @@ impl ValueSerializerTest_DecodeSet_Test {
         {
             let mut t_2 = rt::room!([u8; 18]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -21156,7 +21156,7 @@ impl ValueSerializerTest_DecodeSet_Test {
         {
             let mut t_4 = rt::room!([u8; 12]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -21176,7 +21176,7 @@ impl ValueSerializerTest_DecodeSet_Test {
         {
             let mut t_6 = rt::room!([u8; 24]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -22341,7 +22341,7 @@ impl ValueSerializerTest_DecodeArrayBuffer_Test {
         {
             let mut t_2 = rt::room!([u8; 6]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -22360,7 +22360,7 @@ impl ValueSerializerTest_DecodeArrayBuffer_Test {
         {
             let mut t_4 = rt::room!([u8; 10]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -22379,7 +22379,7 @@ impl ValueSerializerTest_DecodeArrayBuffer_Test {
         {
             let mut t_6 = rt::room!([u8; 26]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -22706,7 +22706,7 @@ impl ValueSerializerTest_DecodeInvalidArrayBuffer_Test {
         {
             let mut t_2 = rt::room!([u8; 6]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -22840,7 +22840,7 @@ impl ValueSerializerTest_DecodeInvalidResizableArrayBuffer_Test {
         {
             let mut t_2 = rt::room!([u8; 6]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -23059,7 +23059,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
             TryCatch::ctor(try_catch, isolate);
             let _try_catch = rt::guard(try_catch);
             rt::local!(data, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 data,
                 initializer_list::<u8> {
                     __begin_: &[0xFFu8, 9, 0x3F, 0, 0x42, 3, 0, 0x80, 0xFF, 0] as *const [u8; 10] as *const u8,
@@ -31900,7 +31900,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_2 = rt::room!([u8; 15]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -31919,7 +31919,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_4 = rt::room!([u8; 15]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -31938,7 +31938,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_6 = rt::room!([u8; 17]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -31957,7 +31957,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_8 = rt::room!([u8; 17]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -31976,7 +31976,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_10 = rt::room!([u8; 21]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -31995,7 +31995,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_12 = rt::room!([u8; 21]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -32014,7 +32014,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_14 = rt::room!([u8; 21]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -32033,7 +32033,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_16 = rt::room!([u8; 29]);
             rt::temp!(t_15, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_15.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -32056,7 +32056,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_18 = rt::room!([u8; 17]);
             rt::temp!(t_17, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_17.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -32075,7 +32075,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_20 = rt::room!([u8; 19]);
             rt::temp!(t_19, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_19.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -32094,7 +32094,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_22 = rt::room!([u8; 29]);
             rt::temp!(t_21, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_21.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -32118,7 +32118,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test {
         {
             let mut t_24 = rt::room!([u8; 96]);
             rt::temp!(t_23, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_23.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33244,7 +33244,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_2 = rt::room!([u8; 14]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33264,7 +33264,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_4 = rt::room!([u8; 14]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33284,7 +33284,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_6 = rt::room!([u8; 16]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33304,7 +33304,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_8 = rt::room!([u8; 16]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33324,7 +33324,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_10 = rt::room!([u8; 20]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33344,7 +33344,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_12 = rt::room!([u8; 20]);
             rt::temp!(t_11, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33364,7 +33364,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_14 = rt::room!([u8; 20]);
             rt::temp!(t_13, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33384,7 +33384,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_16 = rt::room!([u8; 28]);
             rt::temp!(t_15, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_15.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33408,7 +33408,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_18 = rt::room!([u8; 15]);
             rt::temp!(t_17, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_17.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33428,7 +33428,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_20 = rt::room!([u8; 18]);
             rt::temp!(t_19, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_19.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33448,7 +33448,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_22 = rt::room!([u8; 28]);
             rt::temp!(t_21, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_21.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -33473,7 +33473,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test {
         {
             let mut t_24 = rt::room!([u8; 95]);
             rt::temp!(t_23, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_23.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -34606,7 +34606,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenData_Test {
         let value: Local<Value> = {
             let mut t_2 = rt::room!([u8; 21]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -35185,7 +35185,7 @@ impl ValueSerializerTest_DecodeInvalidTypedArray_Test {
         {
             let mut t_2 = rt::room!([u8; 10]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -35201,7 +35201,7 @@ impl ValueSerializerTest_DecodeInvalidTypedArray_Test {
         {
             let mut t_4 = rt::room!([u8; 10]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -35217,7 +35217,7 @@ impl ValueSerializerTest_DecodeInvalidTypedArray_Test {
         {
             let mut t_6 = rt::room!([u8; 12]);
             rt::temp!(t_5, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -35233,7 +35233,7 @@ impl ValueSerializerTest_DecodeInvalidTypedArray_Test {
         {
             let mut t_8 = rt::room!([u8; 12]);
             rt::temp!(t_7, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -35249,7 +35249,7 @@ impl ValueSerializerTest_DecodeInvalidTypedArray_Test {
         {
             let mut t_10 = rt::room!([u8; 10]);
             rt::temp!(t_9, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -35689,7 +35689,7 @@ impl ValueSerializerTest_DecodeDataView_Test {
         {
             let mut t_2 = rt::room!([u8; 17]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -36604,7 +36604,7 @@ impl ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Test {
         {
             let mut t_2 = rt::room!([u8; 16]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -36887,7 +36887,7 @@ impl ValueSerializerTest_DecodeArrayWithLengthProperty1_Test {
         {
             let mut t_2 = rt::room!([u8; 23]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -37022,7 +37022,7 @@ impl ValueSerializerTest_DecodeArrayWithLengthProperty2_Test {
         {
             let mut t_2 = rt::room!([u8; 24]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -37157,7 +37157,7 @@ impl ValueSerializerTest_DecodeInvalidDataView_Test {
         {
             let mut t_2 = rt::room!([u8; 10]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -37173,7 +37173,7 @@ impl ValueSerializerTest_DecodeInvalidDataView_Test {
         {
             let mut t_4 = rt::room!([u8; 10]);
             rt::temp!(t_3, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -37333,7 +37333,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
 
     #[inline]
     pub unsafe fn InitializeData(this: *mut Self, data: *const vector_JsType, is_wasm_memory: bool) {
-        vector_JsType::__Cr_op_assign_T_d372b(&raw mut (*this).data_, data);
+        vector_JsType::__Cr_op_assign_T_13919(&raw mut (*this).data_, data);
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
@@ -37815,7 +37815,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
         {
             let mut t_2 = rt::room!([u8; 4]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -38204,7 +38204,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
         {
             let mut t_2 = rt::room!([u8; 4]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -38455,7 +38455,7 @@ pub static ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMem
 impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(data, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             data,
             initializer_list::<u8> { __begin_: &[0u8, 1, 0x80, 0xFF] as *const [u8; 4] as *const u8, __size_: 4 },
         );
@@ -38679,7 +38679,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
         // buffer was already encountered, and so will be encoded with an object
         // backreference.
         rt::local!(data, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             data,
             initializer_list::<u8> { __begin_: &[0u8, 1, 0x80, 0xFF] as *const [u8; 4] as *const u8, __size_: 4 },
         );
@@ -41916,7 +41916,7 @@ impl ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test {
         {
             let mut t_7 = rt::room!([u8; 4]);
             rt::temp!(t_6, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_6.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -44553,7 +44553,7 @@ impl ValueSerializerTestWithWasm {
         rt::local!(wire_bytes, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_189_0cccf::<u8, 46>(t_1.p(), kIncrementerWasm.p());
+            UniqueCopyOf_u8_array_ref::<46>(t_1.p(), kIncrementerWasm.p());
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes, t_1.live());
         }
         let _wire_bytes = rt::guard(wire_bytes);
@@ -46527,7 +46527,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                         ValueSerializerTest::Utf8Value(t_16.p(), this as *mut ValueSerializerTest, name);
                         t_16.live()
                     },
-                    c"Error".as_ptr() as *const [i8; 6],
+                    rt::literal(b"Error\0"),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -46642,7 +46642,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                         ValueSerializerTest::Utf8Value(t_28.p(), this as *mut ValueSerializerTest, message);
                         t_28.live()
                     },
-                    c"hello".as_ptr() as *const [i8; 6],
+                    rt::literal(b"hello\0"),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -47213,7 +47213,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
                         ValueSerializerTest::Utf8Value(t_13.p(), this as *mut ValueSerializerTest, stack);
                         t_13.live()
                     },
-                    c"hello".as_ptr() as *const [i8; 6],
+                    rt::literal(b"hello\0"),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -47598,7 +47598,7 @@ pub static ValueSerializerTest_InvalidLegacyFormatData_Test_VTABLE: rt::Const<(
 impl ValueSerializerTest_InvalidLegacyFormatData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(data, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             data,
             initializer_list::<u8> {
                 __begin_: &[0xFFu8, 0, 0xDE, 0xAD, 0xDA, 0xDA] as *const [u8; 6] as *const u8,

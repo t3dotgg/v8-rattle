@@ -42,13 +42,14 @@ use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::copies::base::logging::CmpEQImpl_usize_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    FloatingEqMatcher_f64, MakePredicateFormatterFromMatcher_EqMatcher_string,
+    ElementsAreArray_array_u16_10, ElementsAreArray_vector_u16, ElementsAreArray_vector_u8, FloatingEqMatcher_f64,
+    MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8, MakePredicateFormatterFromMatcher_EqMatcher_string,
     MakePredicateFormatterFromMatcher_Matcher_Status,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    DoubleEq, ElementsAreArrayMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_EqMatcher_string,
-    internal_MakePredicateFormatterFromMatcher_T_1737_827cb, internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d,
-    testing_ElementsAreArray_T_4636_857bd, testing_ElementsAreArray_T_4636_9e01b,
+    DoubleEq, ElementsAreArray, ElementsAreArrayMatcher, PredicateFormatterFromMatcher,
+    PredicateFormatterFromMatcher_EqMatcher_string, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
+    internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -172,7 +173,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
             }
         }
         rt::local!(hello, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             hello,
             initializer_list::<u8> {
                 __begin_: &[b'H', b'e', b'l', b'o', b' ', b't', b'h', b'e', b'r', b'e', b'!'] as *const [u8; 11]
@@ -219,7 +220,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
             }
         }
         rt::local!(example, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             example,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
@@ -262,7 +263,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
             }
         }
         rt::local!(one, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             one,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1, 1] as *const [u8; 7] as *const u8,
@@ -410,7 +411,7 @@ impl CheckCBORMessage_SmallestValidExample_Test {
         // The smallest example that we consider valid for this lightweight check is
         // an empty dictionary inside of an envelope.
         rt::local!(empty_dict, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             empty_dict,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
@@ -559,7 +560,7 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
         // the encoded unsigned int 7 (CBOR really encodes it as a single byte with
         // value 7).
         rt::local!(not_a_message, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             not_a_message,
             initializer_list::<u8> { __begin_: &[7u8] as *const [u8; 1] as *const u8, __size_: 1 },
         );
@@ -612,7 +613,7 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
                 &raw mut gtest_ar,
                 c"\"7\"".as_ptr(),
                 c"json".as_ptr(),
-                c"7".as_ptr() as *const [i8; 2],
+                rt::literal(b"7\0"),
                 json,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1043,7 +1044,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a] as *const [u8; 2] as *const u8, __size_: 2 },
         );
@@ -1082,7 +1083,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                 }
             }
         }
-        vector_JsType::__Cr_op_assign_T_fb119(
+        vector_JsType::__Cr_op_assign_T_dbf41(
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0] as *const [u8; 3] as *const u8, __size_: 3 },
         );
@@ -1120,7 +1121,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                 }
             }
         }
-        vector_JsType::__Cr_op_assign_T_fb119(
+        vector_JsType::__Cr_op_assign_T_dbf41(
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0] as *const [u8; 4] as *const u8, __size_: 4 },
         );
@@ -1158,7 +1159,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                 }
             }
         }
-        vector_JsType::__Cr_op_assign_T_fb119(
+        vector_JsType::__Cr_op_assign_T_dbf41(
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0, 0] as *const [u8; 5] as *const u8, __size_: 5 },
         );
@@ -1196,7 +1197,7 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
                 }
             }
         }
-        vector_JsType::__Cr_op_assign_T_fb119(
+        vector_JsType::__Cr_op_assign_T_dbf41(
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
@@ -1335,7 +1336,7 @@ impl CheckCBORMessage_MapStartExpected_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1] as *const [u8; 6] as *const u8, __size_: 6 },
         );
@@ -1503,8 +1504,8 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 1>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 1>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<1>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 1> { __elems_: [23] };
                         &raw const t_3
                     });
@@ -1730,8 +1731,8 @@ impl EncodeDecodeInt32Test_RoundtripsUint8_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 2>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 2>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<2>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 2> { __elems_: [24, 42] };
                         &raw const t_3
                     });
@@ -2256,8 +2257,8 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Max_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 5>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 5>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<5>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 5> { __elems_: [26, 0x7f, 0xff, 0xff, 0xff] };
                         &raw const t_3
                     });
@@ -2484,8 +2485,8 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 5>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 5>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<5>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 5> { __elems_: [(1 << 5) | 26, 0x7f, 0xff, 0xff, 0xff] };
                         &raw const t_3
                     });
@@ -2571,7 +2572,7 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
         }
         // It's nice to see how the min int32 value reads in hex:
         // That is, -1 minus the unsigned payload (0x7fffffff, see above).
-        let expected: i32 = (-1i32).wrapping_sub(0x7fffffff);
+        let expected: i32 = -1 - 0x7fffffff;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2745,8 +2746,8 @@ impl EncodeDecodeInt32Test_CantRoundtripUint32_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 5>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 5>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<5>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 5> { __elems_: [26, 0xde, 0xad, 0xbe, 0xef] };
                         &raw const t_3
                     });
@@ -2942,7 +2943,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
             rt::temp!(t_1, [EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase; 6]);
             let a_2 = t_1.p() as *mut EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase;
             let t_8: [u8; 1] = [24];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_8 as *const u8, __size_: 1 },
             );
@@ -2953,7 +2954,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
             );
             let v_3 = a_2.add(1);
             let t_9: [u8; 4] = [27, 0xaa, 0xbb, 0xcc];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_3).data,
                 initializer_list::<u8> { __begin_: &raw const t_9 as *const u8, __size_: 4 },
             );
@@ -2964,7 +2965,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
             );
             let v_4 = a_2.add(2);
             let t_10: [u8; 1] = [29];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_4).data,
                 initializer_list::<u8> { __begin_: &raw const t_10 as *const u8, __size_: 1 },
             );
@@ -2975,7 +2976,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
             );
             let v_5 = a_2.add(3);
             let t_11: [u8; 9] = [(1 << 5) | 27, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_5).data,
                 initializer_list::<u8> { __begin_: &raw const t_11 as *const u8, __size_: 9 },
             );
@@ -2986,7 +2987,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
             );
             let v_6 = a_2.add(4);
             let t_12: [u8; 5] = [(1 << 5) | 26, 0xff, 0xff, 0xff, 0xff];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_6).data,
                 initializer_list::<u8> { __begin_: &raw const t_12 as *const u8, __size_: 5 },
             );
@@ -2997,7 +2998,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
             );
             let v_7 = a_2.add(5);
             let t_13: [u8; 5] = [(1 << 5) | 26, 0x80, 0, 0, 0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_7).data,
                 initializer_list::<u8> { __begin_: &raw const t_13 as *const u8, __size_: 5 },
             );
@@ -3163,7 +3164,7 @@ impl rt::Destroy for EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCa
 impl EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).data, &raw const (*p1).data);
         <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
@@ -3234,8 +3235,8 @@ impl EncodeDecodeInt32Test_RoundtripsMinus24_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 1>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 1>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<1>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 1> { __elems_: [(1 << 5) | 23] };
                         &raw const t_3
                     });
@@ -3922,7 +3923,7 @@ pub unsafe fn String16WireRepToHost(ret: *mut vector_u16, in_: __Cr_span_af3c9<u
     while ii < in_.size() {
         vector_u16::__Cr_push_back_T_780bf(
             ret,
-            ((*in_.__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u16) << 8)
+            ((*in_.__Cr_op_index_usize_const_0f167(ii + 1) as u16) << 8)
                 | *in_.__Cr_op_index_usize_const_0f167(ii) as u16,
         );
         ii = ii.wrapping_add(2);
@@ -4031,8 +4032,8 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
             {
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 21>(t_2.p(), &raw const encoded_expected);
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<21>(t_2.p(), &raw const encoded_expected);
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_6086d(&raw mut gtest_ar, t_1.live(), c"encoded".as_ptr(), &raw const encoded);
@@ -4095,7 +4096,7 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
                 rt::temp!(t_10, ElementsAreArrayMatcher<u16>);
                 rt::temp!(t_9, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>>);
                 internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u16>(t_9.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u16, 10>(t_10.p(), &raw const msg);
+                    ElementsAreArray_array_u16_10(t_10.p(), &raw const msg);
                     t_10.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u16>>::call_vector_u16(
@@ -4449,7 +4450,7 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
                 rt::temp!(t_17, ElementsAreArrayMatcher<u16>);
                 rt::temp!(t_16, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>>);
                 internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u16>(t_16.p(), {
-                    testing_ElementsAreArray_T_4636_857bd::<u16>(t_17.p(), &raw const two_fifty);
+                    ElementsAreArray_vector_u16(t_17.p(), &raw const two_fifty);
                     t_17.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u16>>::call_vector_u16(
@@ -4609,7 +4610,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
             rt::temp!(t_1, [EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase; 4]);
             let a_2 = t_1.p() as *mut EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase;
             let t_6: [u8; 2] = [(2 << 5) | 1, b'a'];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_6 as *const u8, __size_: 2 },
             );
@@ -4620,7 +4621,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
             );
             let v_3 = a_2.add(1);
             let t_7: [u8; 1] = [(2 << 5) | 29];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_3).data,
                 initializer_list::<u8> { __begin_: &raw const t_7 as *const u8, __size_: 1 },
             );
@@ -4631,7 +4632,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
             );
             let v_4 = a_2.add(2);
             let t_8: [u8; 9] = [(2 << 5) | 9, 1, 2, 3, 4, 5, 6, 7, 8];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_4).data,
                 initializer_list::<u8> { __begin_: &raw const t_8 as *const u8, __size_: 9 },
             );
@@ -4642,7 +4643,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
             );
             let v_5 = a_2.add(3);
             let t_9: [u8; 12] = [(2 << 5) | 27, 0x80, 0, 0, 0, 0, 0, 0, 0, b'a', b'b', b'c'];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_5).data,
                 initializer_list::<u8> { __begin_: &raw const t_9 as *const u8, __size_: 12 },
             );
@@ -4809,7 +4810,7 @@ impl rt::Destroy for EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase 
 impl EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).data, &raw const (*p1).data);
         <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
@@ -4900,8 +4901,8 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
             {
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 13>(t_2.p(), &raw const encoded_expected);
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<13>(t_2.p(), &raw const encoded_expected);
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_6086d(&raw mut gtest_ar, t_1.live(), c"encoded".as_ptr(), &raw const encoded);
@@ -4956,7 +4957,7 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
             }
         }
         rt::local!(decoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_T_211_49019(
+        vector_JsType::__Cr_ctor_T_T_211_1a8e7(
             decoded,
             CBORTokenizer::GetString8(tokenizer).begin(),
             CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
@@ -4967,8 +4968,8 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
             {
                 rt::temp!(t_10, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_9, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_9.p(), {
-                    testing_ElementsAreArray_T_4636_857bd::<u8>(t_10.p(), msg);
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_9.p(), {
+                    ElementsAreArray_vector_u8(t_10.p(), msg);
                     t_10.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_6086d(&raw mut gtest_ar, t_9.live(), c"decoded".as_ptr(), decoded);
@@ -5123,7 +5124,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
             rt::temp!(t_1, [EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase; 3]);
             let a_2 = t_1.p() as *mut EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase;
             let t_5: [u8; 1] = [(3 << 5) | 29];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_5 as *const u8, __size_: 1 },
             );
@@ -5134,7 +5135,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
             );
             let v_3 = a_2.add(1);
             let t_6: [u8; 9] = [(3 << 5) | 9, 1, 2, 3, 4, 5, 6, 7, 8];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_3).data,
                 initializer_list::<u8> { __begin_: &raw const t_6 as *const u8, __size_: 9 },
             );
@@ -5145,7 +5146,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
             );
             let v_4 = a_2.add(2);
             let t_7: [u8; 12] = [(3 << 5) | 27, 0x80, 0, 0, 0, 0, 0, 0, 0, b'a', b'b', b'c'];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_4).data,
                 initializer_list::<u8> { __begin_: &raw const t_7 as *const u8, __size_: 12 },
             );
@@ -5312,7 +5313,7 @@ impl rt::Destroy for EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase {
 impl EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).data, &raw const (*p1).data);
         <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
@@ -5374,17 +5375,17 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
             let a_2 = t_1.p() as *mut pair_const_string_const_string;
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<14, 14>(
                 a_2,
-                c"Hello, world.".as_ptr() as *const [i8; 14],
-                c"Hello, world.".as_ptr() as *const [i8; 14],
+                rt::literal(b"Hello, world.\0"),
+                rt::literal(b"Hello, world.\0"),
             );
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<12, 13>(
                 a_2.add(1),
-                c"Above: \xdcber".as_ptr() as *const [i8; 12],
+                rt::literal(b"Above: \xdcber\0"),
                 c"Above: Über".as_ptr() as *const [i8; 13],
             );
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<45, 48>(
                 a_2.add(2),
-                c"\xa5 500 are about \xa3 3.50; a y with umlaut is \xff".as_ptr() as *const [i8; 45],
+                rt::literal(b"\xa5 500 are about \xa3 3.50; a y with umlaut is \xff\0"),
                 c"¥ 500 are about £ 3.50; a y with umlaut is ÿ".as_ptr() as *const [i8; 48],
             );
             vector_pair_string_string::__Cr_ctor_initializer_list_pair_string_string_8eb35(
@@ -5435,7 +5436,7 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
                 }
             }
             rt::local!(decoded, vector_JsType);
-            vector_JsType::__Cr_ctor_T_T_211_49019(
+            vector_JsType::__Cr_ctor_T_T_211_1a8e7(
                 decoded,
                 CBORTokenizer::GetString8(tokenizer).begin(),
                 CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
@@ -5626,7 +5627,7 @@ impl EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test {
             }
         }
         rt::local!(decoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_T_211_49019(
+        vector_JsType::__Cr_ctor_T_T_211_1a8e7(
             decoded,
             CBORTokenizer::GetString8(tokenizer).begin(),
             CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
@@ -5959,7 +5960,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(binary, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             binary,
             initializer_list::<u8> {
                 __begin_: &[b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.']
@@ -5978,8 +5979,8 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 15>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 15>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<15>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 15> {
                             __elems_: [
                                 /* tag 22 indicating base64 interpretation in JSON */ (6 << 5) | 22,
@@ -6091,7 +6092,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
         }
         {
             rt::temp!(t_15, vector_JsType);
-            vector_JsType::__Cr_ctor_T_T_211_49019(
+            vector_JsType::__Cr_ctor_T_T_211_1a8e7(
                 t_15.p(),
                 CBORTokenizer::GetBinary(tokenizer).begin(),
                 CBORTokenizer::GetBinary(tokenizer).__Cr_end_const_2c54d(),
@@ -6103,8 +6104,8 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
             {
                 rt::temp!(t_17, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_16, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_16.p(), {
-                    testing_ElementsAreArray_T_4636_857bd::<u8>(t_17.p(), binary);
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_16.p(), {
+                    ElementsAreArray_vector_u8(t_17.p(), binary);
                     t_17.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_6086d(&raw mut gtest_ar, t_16.live(), c"decoded".as_ptr(), &raw const decoded);
@@ -6270,7 +6271,7 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
                 0,
                 0,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_3 as *const u8, __size_: 10 },
             );
@@ -6437,7 +6438,7 @@ impl rt::Destroy for EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase {
 impl EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).data, &raw const (*p1).data);
         <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
@@ -6516,8 +6517,8 @@ impl EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
                 let mut t_3 = rt::room!(__Cr_array_b7f31<u8, 9>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_1.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 9>(t_2.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_1.p(), {
+                    ElementsAreArray::<9>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 9> {
                             __elems_: [(7 << 5) | 27, 0x3f, 0xd5, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55],
                         };
@@ -7009,19 +7010,19 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut message);
         let pos_after_header = vector_JsType::size(&raw const message);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut message, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut message, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"inner".as_ptr()), &raw mut message);
         let pos_inside_inner = vector_JsType::size(&raw const message);
         let mut inner_envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut inner_envelope, &raw mut message);
         let pos_inside_inner_contents = vector_JsType::size(&raw const message);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut message, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut message, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"foo".as_ptr()), &raw mut message);
         EncodeString8(SpanFrom(c"bar".as_ptr()), &raw mut message);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut message, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut message, EncodeStop());
         let pos_after_inner = vector_JsType::size(&raw const message);
         EnvelopeEncoder::EncodeStop(&raw mut inner_envelope, &raw mut message);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut message, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut message, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut message);
         rt::local!(tokenizer, CBORTokenizer);
         CBORTokenizer::ctor(tokenizer, SpanFrom_T::<u8>(&raw const message));
@@ -7228,7 +7229,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                     &raw mut gtest_ar,
                     c"\"inner\"".as_ptr(),
                     c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
-                    c"inner".as_ptr() as *const [i8; 6],
+                    rt::literal(b"inner\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_22.p(),
@@ -7461,7 +7462,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                     &raw mut gtest_ar,
                     c"\"foo\"".as_ptr(),
                     c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
-                    c"foo".as_ptr() as *const [i8; 4],
+                    rt::literal(b"foo\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_47.p(),
@@ -7528,7 +7529,7 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
                     &raw mut gtest_ar,
                     c"\"bar\"".as_ptr(),
                     c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
-                    c"bar".as_ptr() as *const [i8; 4],
+                    rt::literal(b"bar\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_54.p(),
@@ -7819,8 +7820,8 @@ impl JSONToCBOREncoderTest_SevenBitStrings_Test {
                 let mut t_9 = rt::room!(__Cr_array_b7f31<u8, 4>);
                 rt::temp!(t_8, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_7.p(), {
-                    testing_ElementsAreArray_T_4636_9e01b::<u8, 4>(t_8.p(), {
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_7.p(), {
+                    ElementsAreArray::<4>(t_8.p(), {
                         t_9 = __Cr_array_b7f31::<u8, 4> { __elems_: [(3 << 5) | 3, b'f', b'o', b'o'] };
                         &raw const t_9
                     });
@@ -7960,7 +7961,7 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
         let ascii_in = SpanFrom_string_ref(json);
         ParseJSON(ascii_in, encoder.get());
         rt::local!(expected, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             expected,
             initializer_list::<u8> {
                 __begin_: &[
@@ -7971,13 +7972,13 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
             },
         );
         let _expected = rt::guard(expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xbf); // indef length map start
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 0xbf); // indef length map start
         EncodeString8(SpanFrom(c"string".as_ptr()), expected);
         // This is followed by the encoded string for "Hello, 🌎."
         // So, it's the same bytes that we tested above in
         // EncodeDecodeString16Test.RoundtripsHelloWorld.
         // additional info=
-        vector_JsType::__Cr_push_back_T_780bf(expected, /* major type= */ (2 << 5) | 20);
+        vector_JsType::__Cr_push_back_T_65ae3(expected, /* major type= */ (2 << 5) | 20);
         let mut range_1 = __Cr_array_b7f31::<u8, 20> {
             __elems_: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
@@ -7985,7 +7986,7 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
             __Cr_array_b7f31::<u8, 20>::begin(&raw mut range_1).__i_,
             __Cr_array_b7f31::<u8, 20>::end(&raw mut range_1).__i_,
         ) {
-            vector_JsType::__Cr_push_back_T_7444b(expected, ch);
+            vector_JsType::__Cr_push_back_T_6a5d9(expected, ch);
         }
         EncodeString8(SpanFrom(c"double".as_ptr()), expected);
         EncodeDouble(3.1415, expected);
@@ -7994,27 +7995,27 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
         EncodeString8(SpanFrom(c"negative int".as_ptr()), expected);
         EncodeInt32(-1, expected);
         EncodeString8(SpanFrom(c"bool".as_ptr()), expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, (7 << 5) | 21); // RFC 7049 Section 2.3, Table 2: true
+        vector_JsType::__Cr_push_back_T_65ae3(expected, (7 << 5) | 21); // RFC 7049 Section 2.3, Table 2: true
         EncodeString8(SpanFrom(c"null".as_ptr()), expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, (7 << 5) | 22); // RFC 7049 Section 2.3, Table 2: null
+        vector_JsType::__Cr_push_back_T_65ae3(expected, (7 << 5) | 22); // RFC 7049 Section 2.3, Table 2: null
         EncodeString8(SpanFrom(c"array".as_ptr()), expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xd8); // envelope (tag first byte)
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0x18); // envelope (tag second byte)
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0x5a); // byte string with 32 bit length
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 0xd8); // envelope (tag first byte)
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 0x18); // envelope (tag second byte)
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 0x5a); // byte string with 32 bit length
         // the length is 5 bytes (that's up to end indef length array below).
         let mut range_2 = __Cr_array_b7f31::<u8, 4> { __elems_: [0, 0, 0, 5] };
         for ch in rt::values(
             __Cr_array_b7f31::<u8, 4>::begin(&raw mut range_2).__i_,
             __Cr_array_b7f31::<u8, 4>::end(&raw mut range_2).__i_,
         ) {
-            vector_JsType::__Cr_push_back_T_7444b(expected, ch);
+            vector_JsType::__Cr_push_back_T_6a5d9(expected, ch);
         }
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0x9f); // RFC 7049 Section 2.2.1, indef length array start
-        vector_JsType::__Cr_push_back_T_780bf(expected, 1); // Three UNSIGNED values (easy since Major Type 0)
-        vector_JsType::__Cr_push_back_T_780bf(expected, 2);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 3);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xff); // End indef length array
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xff); // End indef length map
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 0x9f); // RFC 7049 Section 2.2.1, indef length array start
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 1); // Three UNSIGNED values (easy since Major Type 0)
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 2);
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 3);
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 0xff); // End indef length array
+        vector_JsType::__Cr_push_back_T_65ae3(expected, 0xff); // End indef length map
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(status.ok()),
@@ -8057,8 +8058,8 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
             {
                 rt::temp!(t_6, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d::<u8>(t_5.p(), {
-                    testing_ElementsAreArray_T_4636_857bd::<u8>(t_6.p(), expected);
+                MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(t_5.p(), {
+                    ElementsAreArray_vector_u8(t_6.p(), expected);
                     t_6.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_6086d(&raw mut gtest_ar, t_5.live(), c"encoded".as_ptr(), &raw const encoded);
@@ -8493,7 +8494,7 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
             ((**(this_3 as *const *const ParserHandler_vtable)).HandleBinary)(
                 this_3,
                 SpanFrom_T::<u8>({
-                    vector_JsType::__Cr_ctor_T_494ed(
+                    vector_JsType::__Cr_ctor_T_25fe7(
                         t_4.p(),
                         initializer_list::<u8> {
                             __begin_: {
@@ -8591,7 +8592,7 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"foo\\\":\\\"SGVsbG8sIHdvcmxkLg==\\\"}\"".as_ptr(),
                 c"decoded".as_ptr(),
-                c"{\"foo\":\"SGVsbG8sIHdvcmxkLg==\"}".as_ptr() as *const [i8; 31],
+                rt::literal(b"{\"foo\":\"SGVsbG8sIHdvcmxkLg==\"}\0"),
                 decoded,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -8725,7 +8726,7 @@ impl ParseCBORTest_ParseEmptyCBORMessage_Test {
         // of 2, containing a map that's empty (0xbf for map
         // start, and 0xff for map end).
         rt::local!(in_, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             in_,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, 0xbf, 0xff] as *const [u8; 8] as *const u8,
@@ -8780,7 +8781,7 @@ impl ParseCBORTest_ParseEmptyCBORMessage_Test {
                 &raw mut gtest_ar,
                 c"\"{}\"".as_ptr(),
                 c"out".as_ptr(),
-                c"{}".as_ptr() as *const [i8; 3],
+                rt::literal(b"{}\0"),
                 out,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -8903,7 +8904,7 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 27;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
@@ -8911,12 +8912,12 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
             },
         );
         let _bytes = rt::guard(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xbf); // start indef length map.
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0xbf); // start indef length map.
         EncodeString8(SpanFrom(c"msg".as_ptr()), bytes); // key: msg
         // Now write the value, the familiar "Hello, 🌎." where the globe is expressed
         // as two utf16 chars.
         // additional info=
-        vector_JsType::__Cr_push_back_T_780bf(bytes, /* major type= */ (2 << 5) | 20);
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, /* major type= */ (2 << 5) | 20);
         let mut range_1 = __Cr_array_b7f31::<u8, 20> {
             __elems_: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
@@ -8924,9 +8925,9 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
             __Cr_array_b7f31::<u8, 20>::begin(&raw mut range_1).__i_,
             __Cr_array_b7f31::<u8, 20>::end(&raw mut range_1).__i_,
         ) {
-            vector_JsType::__Cr_push_back_T_7444b(bytes, ch);
+            vector_JsType::__Cr_push_back_T_6a5d9(bytes, ch);
         }
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // stop byte
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0xff); // stop byte
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9001,7 +9002,7 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"msg\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
-                c"{\"msg\":\"Hello, \\ud83c\\udf0e.\"}".as_ptr() as *const [i8; 31],
+                rt::literal(b"{\"msg\":\"Hello, \\ud83c\\udf0e.\"}\0"),
                 out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -9124,7 +9125,7 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 11;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, /* envelope */ 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
@@ -9132,12 +9133,12 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
             },
         );
         let _bytes = rt::guard(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeIndefiniteLengthMapStart());
         // Two UTF16 chars.
         EncodeString8(SpanFrom(c"🌎".as_ptr()), bytes);
         // Can be encoded as a single UTF16 char.
         EncodeString8(SpanFrom(c"☾".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeStop());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9212,7 +9213,7 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"\\\\ud83c\\\\udf0e\\\":\\\"\\\\u263e\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
-                c"{\"\\ud83c\\udf0e\":\"\\u263e\"}".as_ptr() as *const [i8; 26],
+                rt::literal(b"{\"\\ud83c\\udf0e\":\"\\u263e\"}\0"),
                 out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -9506,7 +9507,7 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 5;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -9713,7 +9714,7 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -9723,7 +9724,7 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
         let _bytes = rt::guard(bytes); // The byte for starting a map.
         // A key; so value would be next.
         EncodeString8(SpanFrom(c"array".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0x9f); // byte for indefinite length array start.
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0x9f); // byte for indefinite length array start.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9920,7 +9921,7 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 1;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -10124,7 +10125,7 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
@@ -10132,10 +10133,10 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
             },
         );
         let _bytes = rt::guard(bytes); // envelope
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
         EncodeInt32(42, bytes);
-        vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
+        vector_JsType::__Cr_emplace_back_T_1091_d0c91(bytes, EncodeStop());
         rt::local!(out, basic_string<i8>);
         <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
@@ -10184,7 +10185,7 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
                 c"out".as_ptr(),
                 c"\"{\\\"foo\\\":42}\"".as_ptr(),
                 out,
-                c"{\"foo\":42}".as_ptr() as *const [i8; 11],
+                rt::literal(b"{\"foo\":42}\0"),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10306,7 +10307,7 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 7] as *const u8,
@@ -10314,10 +10315,10 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
             },
         );
         let _bytes = rt::guard(bytes); // envelope
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
         EncodeInt32(42, bytes);
-        vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
+        vector_JsType::__Cr_emplace_back_T_1091_d0c91(bytes, EncodeStop());
         rt::local!(out, basic_string<i8>);
         <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
@@ -10366,7 +10367,7 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
                 c"out".as_ptr(),
                 c"\"{\\\"foo\\\":42}\"".as_ptr(),
                 out,
-                c"{\"foo\":42}".as_ptr() as *const [i8; 11],
+                rt::literal(b"{\"foo\":42}\0"),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10487,7 +10488,7 @@ impl ParseCBORTest_NoEmptyEnvelopesAllowed_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
@@ -10668,7 +10669,7 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
         // maps and arrays.
         let kPayloadLen: u8 = 8;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, EncodeIndefiniteLengthMapStart()]
@@ -10690,12 +10691,12 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
             let range_1 = initializer_list::<i32> { __begin_: t_1 as *const i32, __size_: 6 };
             for at_1 in rt::each(range_1.begin(), range_1.end()) {
                 let byte = *at_1 as u8;
-                vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, byte);
+                vector_JsType::__Cr_emplace_back_T_1091_d0c91(bytes, byte);
             }
         }
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 1); // Envelope contents / payload = number 1.
-        vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 1); // Envelope contents / payload = number 1.
+        vector_JsType::__Cr_emplace_back_T_1091_d0c91(bytes, EncodeStop());
         rt::local!(out, basic_string<i8>);
         <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
@@ -10868,7 +10869,7 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 2;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -11046,12 +11047,12 @@ pub unsafe fn MakeNestedCBOR(ret: *mut vector_JsType, depth: i32) {
     for _ in 0..depth {
         vector_EnvelopeEncoder::__Cr_emplace_back_1091_c86c4(&raw mut envelopes);
         EnvelopeEncoder::EncodeStart(vector_EnvelopeEncoder::back(&raw mut envelopes), ret);
-        vector_JsType::__Cr_push_back_T_780bf(ret, 0xbf); // indef length map start
+        vector_JsType::__Cr_push_back_T_65ae3(ret, 0xbf); // indef length map start
         EncodeString8(SpanFrom(c"key".as_ptr()), ret);
     }
     EncodeString8(SpanFrom(c"innermost_value".as_ptr()), ret);
     for _ in 0..depth {
-        vector_JsType::__Cr_push_back_T_780bf(ret, 0xff); // stop byte, finishes map.
+        vector_JsType::__Cr_push_back_T_65ae3(ret, 0xff); // stop byte, finishes map.
         EnvelopeEncoder::EncodeStop(vector_EnvelopeEncoder::back(&raw mut envelopes), ret);
         vector_EnvelopeEncoder::__Cr_pop_back_a6347(&raw mut envelopes);
     }
@@ -11153,7 +11154,7 @@ impl ParseCBORTest_StackLimitExceededError_Test {
                     &raw mut gtest_ar,
                     c"\"{\\\"key\\\":{\\\"key\\\":{\\\"key\\\":\\\"innermost_value\\\"}}}\"".as_ptr(),
                     c"out".as_ptr(),
-                    c"{\"key\":{\"key\":{\"key\":\"innermost_value\"}}}".as_ptr() as *const [i8; 42],
+                    rt::literal(b"{\"key\":{\"key\":{\"key\":\"innermost_value\"}}}\0"),
                     out,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -11232,7 +11233,7 @@ impl ParseCBORTest_StackLimitExceededError_Test {
         while opening_segment_size < vector_JsType::size(small_example)
             && *vector_JsType::op_index(small_example, opening_segment_size) != 0xd8
         {
-            opening_segment_size = opening_segment_size.wrapping_add(1);
+            opening_segment_size += 1;
         }
         {
             // Depth 301: limit exceeded.
@@ -11429,7 +11430,7 @@ impl ParseCBORTest_UnsupportedValueError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 6;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -11439,7 +11440,7 @@ impl ParseCBORTest_UnsupportedValueError_Test {
         let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (6 << 5) | 5); // tags aren't supported yet.
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, (6 << 5) | 5); // tags aren't supported yet.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -11637,7 +11638,7 @@ impl ParseCBORTest_InvalidString16Error_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 11;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -11650,9 +11651,9 @@ impl ParseCBORTest_InvalidString16Error_Test {
         // a BYTE_STRING of length 5 as value; since we interpret these as string16,
         // it's going to be invalid as each character would need two bytes, but
         // 5 isn't divisible by 2.
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (2 << 5) | 5);
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, (2 << 5) | 5);
         for _ in 0..5i32 {
-            vector_JsType::__Cr_push_back_T_780bf(bytes, b' ');
+            vector_JsType::__Cr_push_back_T_65ae3(bytes, b' ');
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11851,7 +11852,7 @@ impl ParseCBORTest_InvalidString8Error_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 6;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -11863,7 +11864,7 @@ impl ParseCBORTest_InvalidString8Error_Test {
         let error_pos = vector_JsType::size(bytes);
         // a STRING of length 5 as value, but we're at the end of the bytes array
         // so it can't be decoded successfully.
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (3 << 5) | 5);
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, (3 << 5) | 5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12061,7 +12062,7 @@ impl ParseCBORTest_InvalidBinaryError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 9;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -12071,11 +12072,11 @@ impl ParseCBORTest_InvalidBinaryError_Test {
         let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (6 << 5) | 22); // base64 hint for JSON; indicates binary
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (2 << 5) | 10); // BYTE_STRING (major type 2) of length 10
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, (6 << 5) | 22); // base64 hint for JSON; indicates binary
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, (2 << 5) | 10); // BYTE_STRING (major type 2) of length 10
         // Just two garbage bytes, not enough for the binary.
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0x31);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0x23);
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0x31);
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0x23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12274,7 +12275,7 @@ impl ParseCBORTest_InvalidDoubleError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 8;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -12284,10 +12285,10 @@ impl ParseCBORTest_InvalidDoubleError_Test {
         let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (7 << 5) | 27); // initial byte for double
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, (7 << 5) | 27); // initial byte for double
         // Just two garbage bytes, not enough to represent an actual double.
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0x31);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0x23);
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0x31);
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0x23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12486,7 +12487,7 @@ impl ParseCBORTest_InvalidSignedError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 14;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -12696,7 +12697,7 @@ impl ParseCBORTest_TrailingJunk_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 12;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -12706,7 +12707,7 @@ impl ParseCBORTest_TrailingJunk_Test {
         let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // Up to here, it's a perfectly fine msg.
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0xff); // Up to here, it's a perfectly fine msg.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12911,7 +12912,7 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPartialPayloadLen: u8 = 5;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPartialPayloadLen, 0xbf] as *const [u8; 7]
@@ -12952,7 +12953,7 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
             }
         }
         EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // map stop
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0xff); // map stop
         rt::local!(out, basic_string<i8>);
         <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
@@ -13121,7 +13122,7 @@ impl EnvelopeHeaderTest_EnvelopeStartLegacy_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -13348,7 +13349,7 @@ impl EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -13574,7 +13575,7 @@ impl EnvelopeHeaderTest_EnvelopeStartShortLen_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -13799,7 +13800,7 @@ impl EnvelopeHeaderTest_ParseFragment_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -14149,7 +14150,7 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPayloadLen: u8 = 12;
         rt::local!(bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             bytes,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
@@ -14160,7 +14161,7 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
         let pos_before_payload = vector_JsType::size(bytes).wrapping_sub(1);
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // A perfectly fine cbor message.
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, 0xff); // A perfectly fine cbor message.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -14189,7 +14190,7 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
             }
         }
         rt::local!(msg, vector_JsType);
-        vector_JsType::__Cr_ctor_T_T_211_53e97(msg, vector_JsType::begin(bytes), vector_JsType::end(bytes));
+        vector_JsType::ctor___wrap_iter_u8_ptr_0(msg, vector_JsType::begin(bytes), vector_JsType::end(bytes));
         let _msg = rt::guard(msg);
         let mut status = AppendString8EntryToCBORMap(SpanFrom(c"foo".as_ptr()), SpanFrom(c"bar".as_ptr()), msg);
         {
@@ -14238,7 +14239,7 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"foo\\\":\\\"bar\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
-                c"{\"key\":\"value\",\"foo\":\"bar\"}".as_ptr() as *const [i8; 28],
+                rt::literal(b"{\"key\":\"value\",\"foo\":\"bar\"}\0"),
                 out,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -14404,7 +14405,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>> {
 
     pub unsafe fn cbor_TestBody_def38(this: *mut Self) {
         rt::local!(encoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             encoded,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
@@ -14536,7 +14537,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>> {
                 &raw mut gtest_ar,
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"key1\\\":\\\"value1\\\",\\\"key2\\\":\\\"value2\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
-                c"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}".as_ptr() as *const [i8; 48],
+                rt::literal(b"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}\0"),
                 out,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -14633,7 +14634,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
 
     pub unsafe fn cbor_TestBody_08e2b(this: *mut Self) {
         rt::local!(encoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             encoded,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
@@ -14745,7 +14746,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
             }
         }
         rt::local!(msg, vector_JsType);
-        vector_JsType::__Cr_ctor_T_T_211_53e97(msg, vector_JsType::begin(encoded), vector_JsType::end(encoded));
+        vector_JsType::ctor___wrap_iter_u8_ptr_0(msg, vector_JsType::begin(encoded), vector_JsType::end(encoded));
         let _msg = rt::guard(msg);
         rt::local!(out, basic_string<i8>);
         <basic_string<i8>>::ctor(out);
@@ -14760,7 +14761,7 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
                 &raw mut gtest_ar,
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"key1\\\":\\\"value1\\\",\\\"key2\\\":\\\"value2\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
-                c"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}".as_ptr() as *const [i8; 48],
+                rt::literal(b"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}\0"),
                 out,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -14892,7 +14893,7 @@ impl AppendString8EntryToMapTest_MapStartExpected_Error_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(msg, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             msg,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1, EncodeIndefiniteLengthArrayStart()] as *const [u8; 7]
@@ -15040,7 +15041,7 @@ impl AppendString8EntryToMapTest_MapStopExpected_Error_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(msg, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             msg,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 42] as *const [u8; 8]
@@ -15190,7 +15191,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
         {
             // Second byte is wrong.
             rt::local!(msg, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 msg,
                 initializer_list::<u8> {
                     __begin_: &[0x5au8, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop(), 0] as *const [u8; 8]
@@ -15238,7 +15239,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
         {
             // Second byte is wrong.
             rt::local!(msg, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 msg,
                 initializer_list::<u8> {
                     __begin_: &[0xd8u8, 0x7a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()]
@@ -15286,7 +15287,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
         {
             // Invalid envelope size example.
             rt::local!(msg, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 msg,
                 initializer_list::<u8> {
                     __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 3, EncodeIndefiniteLengthMapStart(), EncodeStop()]
@@ -15334,7 +15335,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
         {
             // Invalid envelope size example.
             rt::local!(msg, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 msg,
                 initializer_list::<u8> {
                     __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 1, EncodeIndefiniteLengthMapStart(), EncodeStop()]
@@ -15490,7 +15491,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(encoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             encoded,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
@@ -15576,7 +15577,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
                     &raw mut gtest_ar,
                     c"\"value1\"".as_ptr(),
                     c"std::string(result1.begin(), result1.end())".as_ptr(),
-                    c"value1".as_ptr() as *const [i8; 7],
+                    rt::literal(b"value1\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_11.p(),
@@ -15615,7 +15616,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
                     &raw mut gtest_ar,
                     c"\"value2\"".as_ptr(),
                     c"std::string(result2.begin(), result2.end())".as_ptr(),
-                    c"value2".as_ptr() as *const [i8; 7],
+                    rt::literal(b"value2\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_15.p(),
@@ -15749,7 +15750,7 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(encoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             encoded,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
@@ -15835,7 +15836,7 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
                     &raw mut gtest_ar,
                     c"\"value1\"".as_ptr(),
                     c"std::string(result1.begin(), result1.end())".as_ptr(),
-                    c"value1".as_ptr() as *const [i8; 7],
+                    rt::literal(b"value1\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_11.p(),
@@ -15874,7 +15875,7 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
                     &raw mut gtest_ar,
                     c"\"value2\"".as_ptr(),
                     c"std::string(result2.begin(), result2.end())".as_ptr(),
-                    c"value2".as_ptr() as *const [i8; 7],
+                    rt::literal(b"value2\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_15.p(),
@@ -16009,7 +16010,7 @@ impl GetString8ValueFromMapTest_HandlesMissingKey_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(encoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             encoded,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), EncodeStop()] as *const [u8; 8]
@@ -16196,12 +16197,12 @@ impl GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"int_key".as_ptr()), &raw mut encoded);
         EncodeInt32(42, &raw mut encoded);
         EncodeString8(SpanFrom(c"string_key".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"string_value".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result1 = GetString8ValueFromMap(SpanFrom_T::<u8>(&raw const encoded), SpanFrom(c"int_key".as_ptr()));
         {
@@ -16250,7 +16251,7 @@ impl GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test {
                     &raw mut gtest_ar,
                     c"\"string_value\"".as_ptr(),
                     c"std::string(result2.begin(), result2.end())".as_ptr(),
-                    c"string_value".as_ptr() as *const [i8; 13],
+                    rt::literal(b"string_value\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_5.p(),
@@ -16389,7 +16390,7 @@ impl GetString8ValueFromMapTest_HandlesErrorValue_Test {
         // The string key is truncated (missing its data byte), which triggers
         // CBORTokenTag::ERROR_VALUE.
         rt::local!(encoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             encoded,
             initializer_list::<u8> {
                 __begin_: &[
@@ -16550,12 +16551,12 @@ impl GetString8ValueFromMapTest_RejectsDuplicateKeys_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"value1".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"value2".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result = GetString8ValueFromMap(SpanFrom_T::<u8>(&raw const encoded), SpanFrom(c"key".as_ptr()));
         {
@@ -16702,14 +16703,14 @@ impl GetString8ValueFromMapTest_RejectsNestedStructures_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"fake".as_ptr()), &raw mut encoded);
         // Nested map: {"key": "spoofed"}
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"spoofed".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result = GetString8ValueFromMap(SpanFrom_T::<u8>(&raw const encoded), SpanFrom(c"key".as_ptr()));
         {
@@ -16856,7 +16857,7 @@ impl GetString8ValueFromMapTest_RejectsString16Values_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         // "value16" in UTF-16LE
         rt::local!(value16, vector_u16);
@@ -16870,7 +16871,7 @@ impl GetString8ValueFromMapTest_RejectsString16Values_Test {
         );
         let _value16 = rt::guard(value16);
         EncodeString16(SpanFrom_T::<u16>(value16), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result = GetString8ValueFromMap(SpanFrom_T::<u8>(&raw const encoded), SpanFrom(c"key".as_ptr()));
         {
@@ -17017,12 +17018,12 @@ impl GetString8ValueFromMapTest_HandlesEmptyValuesWithDuplicates_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(rt::EMPTY.as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"value2".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result = GetString8ValueFromMap(SpanFrom_T::<u8>(&raw const encoded), SpanFrom(c"key".as_ptr()));
         {
@@ -17170,11 +17171,11 @@ impl GetString8ValueFromMapTest_RejectsTruncatedMap_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         // Missing value here.
 
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result = GetString8ValueFromMap(SpanFrom_T::<u8>(&raw const encoded), SpanFrom(c"key".as_ptr()));
         {
@@ -17316,7 +17317,7 @@ impl GetString8ValueFromMapTest_InvalidMessage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(msg, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             msg,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 42] as *const [u8; 8]
@@ -17466,12 +17467,12 @@ impl HasKeyInMapTest_FindsKeySuccessfully_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key1".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"value1".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"key2".as_ptr()), &raw mut encoded);
         EncodeInt32(42, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -17657,10 +17658,10 @@ impl HasKeyInMapTest_HandlesMissingKey_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key1".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"value1".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -17808,7 +17809,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"string_key".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"value".as_ptr()), &raw mut encoded);
         EncodeString8(SpanFrom(c"int_key".as_ptr()), &raw mut encoded);
@@ -17816,12 +17817,12 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
         EncodeString8(SpanFrom(c"double_key".as_ptr()), &raw mut encoded);
         EncodeDouble(3.14, &raw mut encoded);
         EncodeString8(SpanFrom(c"bool_true_key".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeTrue());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeTrue());
         EncodeString8(SpanFrom(c"bool_false_key".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeFalse());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeFalse());
         EncodeString8(SpanFrom(c"null_key".as_ptr()), &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeNull());
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeNull());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -18167,7 +18168,7 @@ impl HasKeyInMapTest_HandlesErrorValue_Test {
         // The string key is truncated (missing its data byte), which triggers
         // CBORTokenTag::ERROR_VALUE.
         rt::local!(encoded, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             encoded,
             initializer_list::<u8> {
                 __begin_: &[
@@ -18328,12 +18329,12 @@ impl HasKeyInMapTest_AllowsDuplicateKeys_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         EncodeInt32(42, &raw mut encoded);
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
         EncodeInt32(24, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -18479,16 +18480,16 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key1".as_ptr()), &raw mut encoded);
         // Start a nested map as value.
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"inner_key".as_ptr()), &raw mut encoded);
         EncodeInt32(42, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EncodeString8(SpanFrom(c"key2".as_ptr()), &raw mut encoded);
         EncodeInt32(24, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         // We should find top-level keys even with nested structures.
         {
@@ -18716,12 +18717,12 @@ impl HasKeyInMapTest_HandlesTruncation_Test {
         let _encoded = rt::guard(&raw mut encoded);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key1".as_ptr()), &raw mut encoded);
         // Missing value here.
         // Truncated before we can write key2.
 
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         // "key1" is found because we return early on seeing the key.
         {
@@ -18906,7 +18907,7 @@ impl HasKeyInMapTest_InvalidMessage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(msg, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             msg,
             initializer_list::<u8> {
                 __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 42] as *const [u8; 8]

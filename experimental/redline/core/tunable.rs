@@ -171,7 +171,7 @@ impl TunableRegistry {
             rt::local!(text, basic_string<i8>);
             <basic_string<i8>>::ctor_string_view_0(
                 text,
-                item.__Cr_substr_usize_usize_const_620df(eq.wrapping_add(1), usize::MAX),
+                item.__Cr_substr_usize_usize_const_620df(eq + 1, usize::MAX),
                 rt::zeroed!(allocator<i8>),
             );
             let _text = rt::guard(text);

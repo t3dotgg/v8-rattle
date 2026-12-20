@@ -546,7 +546,7 @@ impl EmbeddedFileWriter {
                 current_line_length.wrapping_add(((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable))
                     .HexLiteral)(w, *data.offset(i as isize) as usize));
             current_line_length = WriteLineEndIfNeeded(w, current_line_length, 1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if current_line_length != 0 {
             PlatformEmbeddedFileWriterBase::Newline(w);
@@ -595,7 +595,7 @@ impl EmbeddedFileWriter {
             if Code::has_source_position_table(code.op_arrow()) {
                 let source_position_table = Code::source_position_table(code.op_arrow());
                 rt::local!(data, vector_JsType);
-                vector_JsType::__Cr_ctor_T_T_211_fca0f(
+                vector_JsType::ctor_u8_ptr_0(
                     data,
                     PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
                         source_position_table.op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
@@ -608,7 +608,7 @@ impl EmbeddedFileWriter {
                 if !vector_JsType::empty(data) {
                     any_source_positions = true;
                 }
-                vector_JsType::__Cr_op_assign_T_d372b(
+                vector_JsType::__Cr_op_assign_T_13919(
                     (&raw mut (*this).source_positions_ as *mut vector_JsType).offset(builtin as isize),
                     data,
                 );
@@ -616,14 +616,14 @@ impl EmbeddedFileWriter {
             // Also copy code comments if present.
             if Code::code_comments_size(code.op_arrow()) > 0 {
                 rt::local!(data, vector_JsType);
-                vector_JsType::__Cr_ctor_T_T_211_fca0f(
+                vector_JsType::ctor_u8_ptr_0(
                     data,
                     Code::code_comments(code.op_arrow()) as *mut u8,
                     (Code::code_comments(code.op_arrow()) as *mut u8)
                         .offset(Code::code_comments_size(code.op_arrow()) as isize),
                 );
                 let _data_2 = rt::guard(data);
-                vector_JsType::__Cr_op_assign_T_d372b(
+                vector_JsType::__Cr_op_assign_T_13919(
                     (&raw mut (*this).code_comments_ as *mut vector_JsType).offset(builtin as isize),
                     data,
                 );

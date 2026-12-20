@@ -57,8 +57,8 @@ pub const kBufferSize: i32 = 100;
 /// string if all digits are 0.
 pub unsafe fn TrimRepresentation(representation: *mut i8) {
     let mut len: usize = rt::strlen(representation);
-    while len > 0 && *representation.add(len.wrapping_sub(1)) as u8 == b'0' {
-        len = len.wrapping_sub(1);
+    while len > 0 && *representation.add(len - 1) as u8 == b'0' {
+        len -= 1;
     }
     *representation.add(len) = 0;
 }
@@ -674,7 +674,7 @@ impl FastDtoaTest_FastDtoaGayShortest_Test {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
                 rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp = CmpGTImpl_f64_f64(succeeded as f64 * 1.0 / total as f64, 0.99);
         rt::check!(_cmp, V8_Fatal, c"succeeded * 1.0 / total > 0.99");
@@ -824,7 +824,7 @@ impl FastDtoaTest_FastDtoaGayPrecision_Test {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
                 rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // The precomputed numbers contain many entries with many requested
         // digits. These have a high failure rate and we therefore expect a lower

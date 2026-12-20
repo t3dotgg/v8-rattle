@@ -1023,14 +1023,9 @@ pub unsafe fn __introsort_59fc(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_8b19(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_8b19(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_8b19(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_8b19(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_8b19(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_8b19(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_8b19(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(
                 __first,
                 __first.offset(half_len),
@@ -1160,14 +1155,9 @@ pub unsafe fn __introsort_a52e(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_dca8(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_dca8(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_dca8(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_dca8(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_dca8(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_dca8(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_dca8(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_dca8(__first.offset(half_len), __first, __last.sub(1), __comp);

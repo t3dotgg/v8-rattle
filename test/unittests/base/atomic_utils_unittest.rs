@@ -488,7 +488,7 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bytes, [u8; 8]);
         for i in 0..8i32 {
-            *(bytes as *mut u8).offset(i as isize) = 0xF0i32.wrapping_add(i) as u8;
+            *(bytes as *mut u8).offset(i as isize) = (0xF0 + i) as u8;
         }
         for i in 0..8i32 {
             {
@@ -497,11 +497,11 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
                     &raw mut gtest_ar,
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], i, 0xF7 + i)".as_ptr(),
-                    &0xF0i32.wrapping_add(i),
+                    &(0xF0 + i),
                     &AsAtomicImpl::<i8>::Release_CompareAndSwap_u8(
                         (bytes as *mut u8).offset(i as isize),
                         i as u8,
-                        0xF7i32.wrapping_add(i) as u8,
+                        (0xF7 + i) as u8,
                     ),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -530,11 +530,11 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
                     &raw mut gtest_ar,
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], 0xF0 + i, 0xF7 + i)".as_ptr(),
-                    &0xF0i32.wrapping_add(i),
+                    &(0xF0 + i),
                     &AsAtomicImpl::<i8>::Release_CompareAndSwap_u8(
                         (bytes as *mut u8).offset(i as isize),
-                        0xF0i32.wrapping_add(i) as u8,
-                        0xF7i32.wrapping_add(i) as u8,
+                        (0xF0 + i) as u8,
+                        (0xF7 + i) as u8,
                     ),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -563,7 +563,7 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
                     &raw mut gtest_ar,
                     c"0xF7 + i".as_ptr(),
                     c"bytes[i]".as_ptr(),
-                    &0xF7i32.wrapping_add(i),
+                    &(0xF7 + i),
                     (bytes as *mut u8).offset(i as isize),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -704,7 +704,7 @@ impl ByteIncrementingThread {
         let mut i: i32 = 0;
         while i < (*this).increments_ {
             Self::Increment(this);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -767,7 +767,7 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
         let kByteCount: i32 = 8;
         rt::local!(bytes, [u8; 8]);
         let kThreadsPerByte: i32 = 4;
-        let kThreadCount = kByteCount.wrapping_mul(kThreadsPerByte);
+        let kThreadCount = kByteCount * kThreadsPerByte;
         rt::local!(threads, [ByteIncrementingThread; 32]);
         rt::construct_array(threads as *mut ByteIncrementingThread, rt::len(threads), |e_1| {
             ByteIncrementingThread::ctor(e_1)
@@ -777,8 +777,7 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
             AsAtomicImpl::<i8>::Relaxed_Store_u8((bytes as *mut u8).offset(i as isize), i as u8);
             for j in 0..kThreadsPerByte {
                 ByteIncrementingThread::Initialize(
-                    (threads as *mut ByteIncrementingThread)
-                        .offset(i.wrapping_mul(kThreadsPerByte).wrapping_add(j) as isize),
+                    (threads as *mut ByteIncrementingThread).offset((i * kThreadsPerByte + j) as isize),
                     (bytes as *mut u8).offset(i as isize),
                     kIncrements,
                 );
@@ -801,7 +800,7 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
                     &raw mut gtest_ar,
                     c"i + kIncrements * kThreadsPerByte".as_ptr(),
                     c"AsAtomic8::Relaxed_Load(&bytes[i])".as_ptr(),
-                    &i.wrapping_add(kIncrements.wrapping_mul(kThreadsPerByte)),
+                    &(i + kIncrements * kThreadsPerByte),
                     &AsAtomicImpl::<i8>::Relaxed_Load_u8((bytes as *mut u8).offset(i as isize)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -938,7 +937,7 @@ impl AsAtomicWord_Relaxed_SetBits_Sequential_Test {
                     c"0xF0u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
                     &0xF0,
-                    &(word.wrapping_shr(i.wrapping_mul(8)) & 0xFF),
+                    &((word >> (i * 8)) & 0xFF),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -962,7 +961,7 @@ impl AsAtomicWord_Relaxed_SetBits_Sequential_Test {
         // Set the i-th byte value to i.
         let mut mask: usize = 0xFF;
         for i in 0..size_of::<usize>() as u32 {
-            let byte = (i as usize).wrapping_shl(i.wrapping_mul(8));
+            let byte = (i as usize) << (i * 8);
             AsAtomicImpl::<isize>::Relaxed_SetBits_usize_usize(&raw mut word, byte, mask);
             mask <<= 8;
         }
@@ -1112,7 +1111,7 @@ impl AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test {
                     c"0xF0u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
                     &0xF0,
-                    &(word.wrapping_shr(i.wrapping_mul(8)) & 0xFF),
+                    &((word >> (i * 8)) & 0xFF),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1147,7 +1146,7 @@ impl AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test {
                     c"0xF1u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
                     &0xF1,
-                    &(word.wrapping_shr(i.wrapping_mul(8)) & 0xFF),
+                    &((word >> (i * 8)) & 0xFF),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1282,7 +1281,7 @@ impl AsAtomicWord_Release_SetBits_Sequential_Test {
                     c"0xF0u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
                     &0xF0,
-                    &(word.wrapping_shr(i.wrapping_mul(8)) & 0xFF),
+                    &((word >> (i * 8)) & 0xFF),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1306,7 +1305,7 @@ impl AsAtomicWord_Release_SetBits_Sequential_Test {
         // Set the i-th byte value to i.
         let mut mask: usize = 0xFF;
         for i in 0..size_of::<usize>() as u32 {
-            let byte = (i as usize).wrapping_shl(i.wrapping_mul(8));
+            let byte = (i as usize) << (i * 8);
             AsAtomicImpl::<isize>::Release_SetBits_usize(&raw mut word, byte, mask);
             mask <<= 8;
         }
@@ -1513,11 +1512,7 @@ impl AsAtomicWord_SetBits_Concurrent_Test {
         AsAtomicImpl::<isize>::Relaxed_Store_usize(&raw mut word, 0);
         for i in 0..kThreadCount {
             // Thread i sets bit number i * 2.
-            BitSettingThread::Initialize(
-                (threads as *mut BitSettingThread).offset(i as isize),
-                &raw mut word,
-                i.wrapping_mul(2),
-            );
+            BitSettingThread::Initialize((threads as *mut BitSettingThread).offset(i as isize), &raw mut word, i * 2);
         }
         for i in 0..kThreadCount {
             rt::check!(
@@ -1660,15 +1655,15 @@ pub unsafe fn TestRelaxedMemsetHelper_i32(value: i32, sentinel: i32) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -1706,15 +1701,15 @@ pub unsafe fn TestRelaxedMemsetHelper_i32(value: i32, sentinel: i32) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -1779,15 +1774,15 @@ pub unsafe fn TestRelaxedMemsetHelper_i8(value: i8, sentinel: i8) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -1825,15 +1820,15 @@ pub unsafe fn TestRelaxedMemsetHelper_i8(value: i8, sentinel: i8) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -1898,15 +1893,15 @@ pub unsafe fn TestRelaxedMemsetHelper_u8(value: u8, sentinel: u8) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -1944,15 +1939,15 @@ pub unsafe fn TestRelaxedMemsetHelper_u8(value: u8, sentinel: u8) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -2017,15 +2012,15 @@ pub unsafe fn TestRelaxedMemsetHelper_u32(value: u32, sentinel: u32) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -2063,15 +2058,15 @@ pub unsafe fn TestRelaxedMemsetHelper_u32(value: u32, sentinel: u32) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -2136,15 +2131,15 @@ pub unsafe fn TestRelaxedMemsetHelper_usize(value: usize, sentinel: usize) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -2182,15 +2177,15 @@ pub unsafe fn TestRelaxedMemsetHelper_usize(value: usize, sentinel: usize) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -2255,15 +2250,15 @@ pub unsafe fn TestRelaxedMemsetHelper_u16(value: u16, sentinel: u16) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;
@@ -2301,15 +2296,15 @@ pub unsafe fn TestRelaxedMemsetHelper_u16(value: u16, sentinel: u16) {
                                                     Message::op_shl_i32(
                                                         Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
-                                                            c"offset=".as_ptr() as *const [i8; 8],
+                                                            rt::literal(b"offset=\0"),
                                                         ),
                                                         offset,
                                                     ),
-                                                    c" count=".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b" count=\0"),
                                                 ),
                                                 count,
                                             ),
-                                            c" i=".as_ptr() as *const [i8; 4],
+                                            rt::literal(b" i=\0"),
                                         ),
                                         i,
                                     ) as *const Message;

@@ -448,7 +448,7 @@ impl ScannerTest_Bookmarks_Test {
             ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, src_simple.p() as *const i8);
             let _scanner = rt::guard(&raw mut scanner);
             loop {
-                vector_JsType::__Cr_push_back_T_780bf(
+                vector_JsType::__Cr_push_back_T_65ae3(
                     &raw mut tokens,
                     Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)),
                 );
@@ -485,7 +485,7 @@ impl ScannerTest_Bookmarks_Test {
                         Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
                     );
                     rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[i]) == Token::Name(scanner->Next())");
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Scanner_BookmarkScope::Apply(&raw mut bookmark);
                 let mut i = bookmark_pos;
@@ -495,10 +495,10 @@ impl ScannerTest_Bookmarks_Test {
                         Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
                     );
                     rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[i]) == Token::Name(scanner->Next())");
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
-            bookmark_pos = bookmark_pos.wrapping_add(1);
+            bookmark_pos += 1;
         }
     }
 }
@@ -761,7 +761,7 @@ impl ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test {
             );
             let _scanner = rt::guard(&raw mut scanner);
             loop {
-                vector_JsType::__Cr_push_back_T_780bf(
+                vector_JsType::__Cr_push_back_T_65ae3(
                     &raw mut tokens,
                     Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)),
                 );
@@ -919,7 +919,7 @@ impl ScannerTest_PeekAheadAheadAwaitExpression_Test {
             );
             let _scanner = rt::guard(&raw mut scanner);
             loop {
-                vector_JsType::__Cr_push_back_T_780bf(
+                vector_JsType::__Cr_push_back_T_65ae3(
                     &raw mut tokens,
                     Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)),
                 );

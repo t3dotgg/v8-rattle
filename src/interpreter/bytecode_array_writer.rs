@@ -57,7 +57,7 @@ impl BytecodeArrayWriter {
         (*this).last_bytecode_had_source_info_ = false;
         (*this).elide_noneffectful_bytecodes_ = (*v8_flags.p()).ignition_elide_noneffectful_bytecodes.to_bool();
         (*this).exit_seen_in_block_ = false;
-        ZoneVector::<u8>::internal_reserve_usize_5e1d3(&raw mut (*this).bytecodes_, 512); // Derived via experimentation.
+        ZoneVector::<u8>::internal_reserve_usize_880ad(&raw mut (*this).bytecodes_, 512); // Derived via experimentation.
     }
 
     pub unsafe fn ToBytecodeArray_Isolate(
@@ -329,7 +329,7 @@ impl BytecodeArrayWriter {
         let address = |p| rt::Pointer::address(p) as usize;
         if address((*bytes).capacity_).wrapping_sub(address((*bytes).end_)) < LARGEST {
             let size = address((*bytes).end_).wrapping_sub(address((*bytes).data_));
-            ZoneVector::<u8>::internal_reserve_usize_5e1d3(bytes, size.wrapping_add(LARGEST));
+            ZoneVector::<u8>::internal_reserve_usize_880ad(bytes, size.wrapping_add(LARGEST));
         }
         let mut to = rt::Pointer::address((*bytes).end_);
         let (bytecode, scale) = ((*node).bytecode_, (*node).operand_scale_);
@@ -522,7 +522,7 @@ impl BytecodeArrayWriter {
                 constant_pool_index.wrapping_add(i as usize),
                 Smi::zero(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         BytecodeJumpTable::set_size(table, size);
     }

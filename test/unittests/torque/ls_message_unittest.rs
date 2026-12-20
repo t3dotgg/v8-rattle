@@ -558,7 +558,7 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
                 c"request.method()".as_ptr(),
                 c"\"client/registerCapability\"".as_ptr(),
                 Request::<RegistrationParams>::ls_method_const_ee617(request),
-                c"client/registerCapability".as_ptr() as *const [i8; 26],
+                rt::literal(b"client/registerCapability\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -636,7 +636,7 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
                 c"registration.method()".as_ptr(),
                 c"\"workspace/didChangeWatchedFiles\"".as_ptr(),
                 Registration::method(&raw const registration),
-                c"workspace/didChangeWatchedFiles".as_ptr() as *const [i8; 32],
+                rt::literal(b"workspace/didChangeWatchedFiles\0"),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1505,7 +1505,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
                 c"location.uri()".as_ptr(),
                 c"\"file://base.tq\"".as_ptr(),
                 Location::uri(&raw const location),
-                c"file://base.tq".as_ptr() as *const [i8; 15],
+                rt::literal(b"file://base.tq\0"),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1760,7 +1760,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
         let _result = rt::guard(result);
         {
             rt::temp!(t_1, MessageBuilder);
-            Error_i8_array_ref_80::<27>(t_1.p(), c"compilation failed somehow".as_ptr() as *const [i8; 27]);
+            Error_i8_array_ref_80::<27>(t_1.p(), rt::literal(b"compilation failed somehow\0"));
             t_1.live();
         }
         vector_TorqueMessage::__Cr_op_assign_vector_TorqueMessage_ref_b6ce2(
@@ -1907,7 +1907,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                 c"notification.method()".as_ptr(),
                 c"\"textDocument/publishDiagnostics\"".as_ptr(),
                 Request::<PublishDiagnosticsParams>::ls_method_const_ee617(notification),
-                c"textDocument/publishDiagnostics".as_ptr() as *const [i8; 32],
+                rt::literal(b"textDocument/publishDiagnostics\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1994,7 +1994,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                         Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_10, notification);
                         &raw mut t_10
                     }),
-                    c"<unknown>".as_ptr() as *const [i8; 10],
+                    rt::literal(b"<unknown>\0"),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2104,7 +2104,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                 c"diagnostic.message()".as_ptr(),
                 c"\"compilation failed somehow\"".as_ptr(),
                 Diagnostic::message(&raw const diagnostic),
-                c"compilation failed somehow".as_ptr() as *const [i8; 27],
+                rt::literal(b"compilation failed somehow\0"),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2211,12 +2211,12 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
         };
         {
             rt::temp!(t_2, MessageBuilder);
-            Lint_i8_array_ref(t_2.p(), c"lint error 1".as_ptr() as *const [i8; 13]);
+            Lint_i8_array_ref(t_2.p(), rt::literal(b"lint error 1\0"));
             MessageBuilder::Position(t_2.live(), pos1);
         }
         {
             rt::temp!(t_3, MessageBuilder);
-            Lint_i8_array_ref(t_3.p(), c"lint error 2".as_ptr() as *const [i8; 13]);
+            Lint_i8_array_ref(t_3.p(), rt::literal(b"lint error 2\0"));
             MessageBuilder::Position(t_3.live(), pos2);
         }
         rt::local!(result, TorqueCompilerResult);
@@ -2364,7 +2364,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                 c"notification.method()".as_ptr(),
                 c"\"textDocument/publishDiagnostics\"".as_ptr(),
                 Request::<PublishDiagnosticsParams>::ls_method_const_ee617(notification),
-                c"textDocument/publishDiagnostics".as_ptr() as *const [i8; 32],
+                rt::literal(b"textDocument/publishDiagnostics\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2451,7 +2451,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                         Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_10, notification);
                         &raw mut t_10
                     }),
-                    c"file://test.tq".as_ptr() as *const [i8; 15],
+                    rt::literal(b"file://test.tq\0"),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2561,7 +2561,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                 c"diagnostic1.message()".as_ptr(),
                 c"\"lint error 1\"".as_ptr(),
                 Diagnostic::message(&raw const diagnostic1),
-                c"lint error 1".as_ptr() as *const [i8; 13],
+                rt::literal(b"lint error 1\0"),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2631,7 +2631,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                 c"diagnostic2.message()".as_ptr(),
                 c"\"lint error 2\"".as_ptr(),
                 Diagnostic::message(&raw const diagnostic2),
-                c"lint error 2".as_ptr() as *const [i8; 13],
+                rt::literal(b"lint error 2\0"),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2803,7 +2803,7 @@ impl LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_TestBody_Lambda {
             rt::temp!(t_1, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
             rt::temp!(t_3, AssertHelper);
             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(t_1.p());
-            let a_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::op_shl_i8_array_ref::<29>(t_1.live(), c"Sending unexpected response!".as_ptr() as *const [i8; 29]) as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+            let a_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::op_shl_i8_array_ref::<29>(t_1.live(), rt::literal(b"Sending unexpected response!\0")) as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
             AssertHelper::ctor(
                 t_3.p(),
                 TestPartResult::kFatalFailure,

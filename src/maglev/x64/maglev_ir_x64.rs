@@ -204,11 +204,7 @@ impl CheckJSDataViewBounds {
         let byte_length = ToRegister(Self::ByteLengthInput(this));
         let element_size = ExternalArrayElementSize((*this).element_type_);
         if element_size > 1 {
-            Assembler::subq_Register_Immediate(
-                masm as *mut Assembler,
-                byte_length,
-                Immediate::new(element_size.wrapping_sub(1)),
-            );
+            Assembler::subq_Register_Immediate(masm as *mut Assembler, byte_length, Immediate::new(element_size - 1));
             MaglevAssembler::EmitEagerDeoptIf_CheckJSDataViewBounds(
                 masm,
                 negative,
@@ -2114,11 +2110,7 @@ impl Return {
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, greater, &raw mut drop_dynamic_arg_size, Label::kFar);
         // Drop receiver + arguments according to static formal arguments size.
-        MacroAssembler::Ret_i32(
-            masm as *mut MacroAssembler,
-            formal_params_size.wrapping_mul(kSystemPointerSize),
-            kScratchRegister,
-        );
+        MacroAssembler::Ret_i32(masm as *mut MacroAssembler, formal_params_size * kSystemPointerSize, kScratchRegister);
         Assembler::bind(masm as *mut Assembler, &raw mut drop_dynamic_arg_size);
         // Drop receiver + arguments according to dynamic arguments size.
         MacroAssembler::DropArguments_Register(masm as *mut MacroAssembler, actual_params_size, r9);
@@ -2172,9 +2164,8 @@ impl LoadDictionaryField {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, length, Immediate::new(max_index));
         Assembler::j_Label_ptr(masm as *mut Assembler, below_equal, deferred_fallback, Label::kFar);
         let scratch = length;
-        let key_offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
-            entry_index.wrapping_add(kEntryKeyIndex),
-        );
+        let key_offset =
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(entry_index + kEntryKeyIndex);
         MaglevAssembler::LoadTaggedField_Register(masm, scratch, properties, key_offset);
         MaglevAssembler::CompareTaggedAndJumpIf_Handle_HeapObject(
             masm,

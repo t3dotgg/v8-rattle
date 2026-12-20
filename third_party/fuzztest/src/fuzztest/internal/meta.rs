@@ -40,18 +40,18 @@ use crate::lib::__utility::integer_sequence::{
     __Cr_integer_sequence_092f5, __Cr_integer_sequence_67d9b, __Cr_integer_sequence_6d1a1, __Cr_integer_sequence_70f9b,
     __Cr_integer_sequence_9525d, __Cr_integer_sequence_b668b, integer_sequence_usize_0,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_Value};
+use crate::lib::__utility::pair::pair_const_string_Value;
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, __Cr_vector_a38e9, vector_ASTNode, vector_FieldType, vector_JsType, vector_Module,
     vector_RecursionGroup, vector_i32, vector_u16,
 };
-use crate::lib::array::{__Cr_array_b7f31, get, get_541};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::json::value::Value;
 use crate::lib::list::{list_CopyableAny, list_c801, list_i32};
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{
-    __Cr_get_T_1086_a7505, __Cr_get_T_1094_2d401, __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_c5187,
+    __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_c5187,
     __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_d36b5,
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_23709,
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_549e5,
@@ -111,52 +111,11 @@ use crate::test_::unittests::copies::lib::__optional::optional::__optional_move_
 use crate::test_::unittests::copies::lib::__utility::integer_sequence::integer_sequence_usize_0_1_2_3_4_b593;
 use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::lib::tuple::{
-    get_0_00a2, get_0_05b2, get_0_3660, get_0_3ec2, get_0_4e5b, get_0_4eef, get_0_5166, get_0_5239, get_0_64e6,
-    get_0_6907, get_0_69f3, get_0_6a1c, get_0_7140, get_0_767f, get_0_8fb8, get_0_9229, get_0_92a4, get_0_ASTNode_20dd,
-    get_0_ASTNode_bb29, get_0_CopyableAny_41ca, get_0_CopyableAny_5897, get_0_CopyableAny_63fe, get_0_CopyableAny_9bd6,
-    get_0_CopyableAny_CopyableAny, get_0_CopyableAny_CopyableAny_1094, get_0_ElementOfImplCorpusType_u8,
-    get_0_ElementOfImplCorpusType_u8_1094, get_0_WasmOpcode_2125, get_0_WasmOpcode_5943, get_0_WasmOpcode_64d5,
-    get_0_WasmOpcode_8050, get_0_WasmOpcode_Float32_1094, get_0_WasmOpcode_Float32_Float32_1094, get_0_b0de,
-    get_0_b206, get_0_b2b1, get_0_c41f, get_0_c946, get_0_ccf2, get_0_d924, get_0_de49, get_0_e127, get_0_ee93,
-    get_0_f649, get_0_fc8c, get_0_i32_i32_vector_u8, get_0_i32_i32_vector_u8_1094, get_0_i32_i32_vector_u8_bool,
-    get_0_i32_i32_vector_u8_bool_1094, get_0_list_i32_list_i32, get_0_list_i32_list_i32_1094,
-    get_0_set_i32_set_i32_1094, get_0_string_CopyableAny, get_0_string_CopyableAny_1094,
-    get_0_string_Flags_vector_u16_1094, get_0_string_Flags_vector_u8_1094, get_0_string_string,
-    get_0_string_string_1094, get_0_u8_ElementOfImplCorpusType, get_0_u8_ElementOfImplCorpusType_1094,
-    get_0_vector_i32_i32, get_0_vector_i32_i32_1094, get_10_6f01, get_10_8c26, get_10_WasmOpcode_86d0, get_11_44dc,
-    get_11_54af, get_11_WasmOpcode_0210, get_1_0c85, get_1_0dc5, get_1_1258, get_1_131a, get_1_1587, get_1_3751,
-    get_1_4cda, get_1_56f3, get_1_5ac0, get_1_6458, get_1_6502, get_1_6fb3, get_1_7099, get_1_943f, get_1_969b,
-    get_1_ASTNode_1d35, get_1_ASTNode_e8f0, get_1_CopyableAny_125f, get_1_CopyableAny_128a, get_1_CopyableAny_3d05,
-    get_1_CopyableAny_CopyableAny, get_1_CopyableAny_CopyableAny_1094, get_1_CopyableAny_a65b,
-    get_1_ElementOfImplCorpusType_u8, get_1_ElementOfImplCorpusType_u8_1094, get_1_WasmOpcode_373f,
-    get_1_WasmOpcode_9338, get_1_WasmOpcode_Float32_1094, get_1_WasmOpcode_Float32_Float32_1094, get_1_WasmOpcode_d378,
-    get_1_WasmOpcode_e792, get_1_a758, get_1_a8aa, get_1_ac2d, get_1_b5d4, get_1_b7c7, get_1_b959, get_1_be41,
-    get_1_bf57, get_1_c5f4, get_1_cdbe, get_1_d0df, get_1_d4ce, get_1_e5be, get_1_eecf, get_1_i32_i32_vector_u8,
-    get_1_i32_i32_vector_u8_1094, get_1_i32_i32_vector_u8_bool, get_1_i32_i32_vector_u8_bool_1094,
-    get_1_list_i32_list_i32, get_1_list_i32_list_i32_1094, get_1_set_i32_set_i32_1094, get_1_string_CopyableAny,
-    get_1_string_CopyableAny_1094, get_1_string_Flags_vector_u16_1094, get_1_string_Flags_vector_u8_1094,
-    get_1_string_string, get_1_string_string_1094, get_1_u8_ElementOfImplCorpusType,
-    get_1_u8_ElementOfImplCorpusType_1094, get_1_vector_i32_i32, get_1_vector_i32_i32_1094, get_2_12d7, get_2_12fc,
-    get_2_13a2, get_2_1c1b, get_2_2315, get_2_23cf, get_2_40f3, get_2_4a92, get_2_5215, get_2_5441, get_2_59c0,
-    get_2_5eec, get_2_6ef7, get_2_7706, get_2_9b30, get_2_ASTNode_0935, get_2_ASTNode_604a, get_2_CopyableAny_090c,
-    get_2_CopyableAny_15e4, get_2_CopyableAny_9e14, get_2_CopyableAny_ac78, get_2_WasmOpcode_1d74,
-    get_2_WasmOpcode_1dc9, get_2_WasmOpcode_5758, get_2_WasmOpcode_Float32_Float32_1094, get_2_WasmOpcode_d7eb,
-    get_2_a062, get_2_b45f, get_2_bccc, get_2_e4ae, get_2_e70c, get_2_ed19, get_2_i32_i32_vector_u8,
-    get_2_i32_i32_vector_u8_1094, get_2_i32_i32_vector_u8_bool, get_2_i32_i32_vector_u8_bool_1094,
-    get_2_string_Flags_vector_u16_1094, get_2_string_Flags_vector_u8_1094, get_3_210c, get_3_2e56, get_3_3783,
-    get_3_5322, get_3_7d1f, get_3_833b, get_3_91ac, get_3_9fae, get_3_CopyableAny_6bc6, get_3_CopyableAny_8169,
-    get_3_WasmOpcode_41f5, get_3_WasmOpcode_5159, get_3_WasmOpcode_65ee, get_3_WasmOpcode_a342, get_3_a426, get_3_a710,
-    get_3_abab, get_3_b580, get_3_db21, get_3_e479, get_3_e4e7, get_3_i32_i32_vector_u8_bool,
-    get_3_i32_i32_vector_u8_bool_1094, get_4_10ca, get_4_91b4, get_4_9804, get_4_WasmOpcode_265b,
-    get_4_WasmOpcode_801e, get_4_b96d, get_4_da6a, get_4_f445, get_5_2d55, get_5_529d, get_5_546b, get_5_7ff9,
-    get_5_WasmOpcode_60be, get_5_WasmOpcode_b63c, get_6_3902, get_6_5ce9, get_6_WasmOpcode_5668, get_6_WasmOpcode_cef8,
-    get_6_e58f, get_6_ebc7, get_7_24c7, get_7_2b99, get_7_6336, get_7_WasmOpcode_2695, get_7_WasmOpcode_59d8,
-    get_7_c1e6, get_8_42cc, get_8_9a93, get_8_WasmOpcode_1fe7, get_8_WasmOpcode_6c56, get_8_be3d, get_8_c038,
-    get_9_3520, get_9_WasmOpcode_757a, get_9_b322, tie, tie_0079, tie_03e0, tie_0631, tie_0df4, tie_0e86, tie_1404,
-    tie_2242, tie_2b79, tie_3d49, tie_4f34, tie_55a2, tie_5e37, tie_6642, tie_7121, tie_8879, tie_8923, tie_9278,
-    tie_92cf, tie_9b70, tie_b532, tie_b83f, tie_const_DriverActionKind_const_u8, tie_const_Simd128_const_Simd128,
-    tie_const_Simd128_dd8e, tie_const_Simd128_ec91, tie_const_ValType_const_bool, tie_const_WasmOpcode_3d28,
-    tie_const_WasmOpcode_74e4, tie_const_WasmOpcode_9731, tie_const_WasmOpcode_b9a9, tie_const_WasmOpcode_c005,
+    tie, tie_0079, tie_03e0, tie_0631, tie_0df4, tie_0e86, tie_1404, tie_2242, tie_2b79, tie_3d49, tie_4f34, tie_55a2,
+    tie_5e37, tie_6642, tie_7121, tie_8879, tie_8923, tie_9278, tie_92cf, tie_9b70, tie_b532, tie_b83f,
+    tie_const_DriverActionKind_const_u8, tie_const_Simd128_const_Simd128, tie_const_Simd128_dd8e,
+    tie_const_Simd128_ec91, tie_const_ValType_const_bool, tie_const_WasmOpcode_3d28, tie_const_WasmOpcode_74e4,
+    tie_const_WasmOpcode_9731, tie_const_WasmOpcode_b9a9, tie_const_WasmOpcode_c005,
     tie_const_WasmOpcode_const_Float32, tie_const_WasmOpcode_faac, tie_const_set_i32_const_set_i32,
     tie_const_string_b166, tie_const_string_c335, tie_const_string_const_Value, tie_const_u8_const_EdgeKind,
     tie_const_u8_const_u8_const_bool, tie_const_vector_SubType_const_bool, tie_d4e0, tie_da66, tie_dcc8, tie_e74f,
@@ -38639,7 +38598,7 @@ pub unsafe fn internal_BindAggregate_T_integral_constant_i32_1_276_54fbb<T: Copy
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_39ed7<*const T> {
     let parts = value;
-    let x1 = __Cr_get_T_1094_2d401::<T>(parts);
+    let x1 = &raw const (*parts).__base_.base.__value_;
     crate::lib::tuple::tie::<*const T>(x1)
 }
 
@@ -38680,7 +38639,7 @@ pub unsafe fn internal_BindAggregate_T_integral_constant_i32_1_276_15c1b<T: Copy
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_39ed7<*mut T> {
     let parts = value;
-    let x1 = __Cr_get_T_1086_a7505::<T>(parts);
+    let x1 = &raw mut (*parts).__base_.base.__value_;
     crate::lib::tuple::tie::<*mut T>(x1)
 }
 
@@ -38689,8 +38648,8 @@ pub unsafe fn BindAggregate_const_array_Simd128_2(
     p2: integral_constant<i32>,
 ) -> tuple_Simd128_ref_Simd128_ref {
     let parts = value;
-    let x1 = get_541::<Simd128, 2, 0>(parts);
-    let x2 = get_541::<Simd128, 2, 1>(parts);
+    let x1 = &raw const (*parts).__elems_[0];
+    let x2 = &raw const (*parts).__elems_[1];
     tie_const_Simd128_const_Simd128(x1, x2)
 }
 
@@ -38699,8 +38658,8 @@ pub unsafe fn BindAggregate_const_pair_string_Value(
     p2: integral_constant<i32>,
 ) -> tuple_string_ref_Value_ref {
     let parts = value;
-    let x1 = __Cr_get_T_604_b0417::<basic_string<i8>, Value>(parts);
-    let x2 = __Cr_get_T_604_94f2d::<basic_string<i8>, Value>(parts);
+    let x1 = &raw const (*parts).first;
+    let x2 = &raw const (*parts).second;
     tie_const_string_const_Value(x1, x2)
 }
 
@@ -38709,15 +38668,15 @@ pub unsafe fn BindAggregate_5f15(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_CopyableAny_ref_CopyableAny_ref_72806 {
     let parts = value;
-    let x1 = get_0_CopyableAny_CopyableAny_1094(parts);
-    let x2 = get_1_CopyableAny_CopyableAny_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_CopyableAny_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
     tie_CopyableAny_ref_CopyableAny_ref_1142::<*const CopyableAny>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_9543(value: *const tuple_1705, p2: integral_constant<i32>) -> tuple_e073 {
     let parts = value;
-    let x1 = get_0_767f(parts);
-    let x2 = get_1_3751(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
     tie_ElementOfImplCorpusType_ref_CopyableAny_ref_114::<*const ElementOfImplCorpusType, *const CopyableAny>(x1, x2)
 }
 
@@ -38726,8 +38685,8 @@ pub unsafe fn BindAggregate_1716(
     p2: integral_constant<i32>,
 ) -> tuple_0a34 {
     let parts = value;
-    let x1 = get_0_ElementOfImplCorpusType_u8_1094(parts);
-    let x2 = get_1_ElementOfImplCorpusType_u8_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_u8_0.__value_;
     tie_ElementOfImplCorpusType_ref_u8_ref_1142::<*const ElementOfImplCorpusType, *const u8>(x1, x2)
 }
 
@@ -38736,22 +38695,22 @@ pub unsafe fn BindAggregate_const_tuple_list_i32_list_i32(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_list_i32_ref_list_i32_ref_8ee58 {
     let parts = value;
-    let x1 = get_0_list_i32_list_i32_1094(parts);
-    let x2 = get_1_list_i32_list_i32_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_list_i32_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_list_i32_0.__value_;
     tie_list_i32_ref::<*const list_i32>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_ca0a(value: *const tuple_4b37, p2: integral_constant<i32>) -> tuple_434a {
     let parts = value;
-    let x1 = get_0_c41f(parts);
-    let x2 = get_1_56f3(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_bfb6.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_a4b5.__value_;
     tie_5e37(x1, x2)
 }
 
 pub unsafe fn BindAggregate_caa6(value: *const tuple_7018, p2: integral_constant<i32>) -> tuple_5667 {
     let parts = value;
-    let x1 = get_0_6907(parts);
-    let x2 = get_1_4cda(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_b299.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
     tie_9278(x1, x2)
 }
 
@@ -38760,8 +38719,8 @@ pub unsafe fn BindAggregate_const_tuple_set_i32_set_i32(
     p2: integral_constant<i32>,
 ) -> tuple_set_i32_ref_set_i32_ref {
     let parts = value;
-    let x1 = get_0_set_i32_set_i32_1094(parts);
-    let x2 = get_1_set_i32_set_i32_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_set_i32_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_set_i32_0.__value_;
     tie_const_set_i32_const_set_i32(x1, x2)
 }
 
@@ -38770,8 +38729,8 @@ pub unsafe fn BindAggregate_const_tuple_string_CopyableAny(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_string_ref_CopyableAny_ref_92b4e {
     let parts = value;
-    let x1 = get_0_string_CopyableAny_1094(parts);
-    let x2 = get_1_string_CopyableAny_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_string_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
     tie_string_ref_CopyableAny_ref_1142::<*const basic_string<i8>, *const CopyableAny>(x1, x2)
 }
 
@@ -38780,15 +38739,15 @@ pub unsafe fn BindAggregate_const_tuple_string_string(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_string_ref_string_ref_63dea {
     let parts = value;
-    let x1 = get_0_string_string_1094(parts);
-    let x2 = get_1_string_string_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_string_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_string_0.__value_;
     tie_string_ref_string_ref_1142::<*const basic_string<i8>>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_41e1(value: *const tuple_f893, p2: integral_constant<i32>) -> tuple_99fd {
     let parts = value;
-    let x1 = get_0_3ec2(parts);
-    let x2 = get_1_e5be(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_b4d5.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_bool_0.__value_;
     tie_4f34(x1, x2)
 }
 
@@ -38797,8 +38756,8 @@ pub unsafe fn BindAggregate_const_tuple_vector_i32_i32(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_vector_i32_ref_i32_ref_ba3ab {
     let parts = value;
-    let x1 = get_0_vector_i32_i32_1094(parts);
-    let x2 = get_1_vector_i32_i32_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_vector_i32_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_i32_0.__value_;
     tie_vector_i32_ref::<*const vector_i32, *const i32>(x1, x2)
 }
 
@@ -38807,8 +38766,8 @@ pub unsafe fn BindAggregate_8be5(
     p2: integral_constant<i32>,
 ) -> tuple_u8_ref_a264 {
     let parts = value;
-    let x1 = get_0_u8_ElementOfImplCorpusType_1094(parts);
-    let x2 = get_1_u8_ElementOfImplCorpusType_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_u8_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
     tie_u8_ref_ElementOfImplCorpusType_ref_1142::<*const u8, *const ElementOfImplCorpusType>(x1, x2)
 }
 
@@ -38817,8 +38776,8 @@ pub unsafe fn BindAggregate_const_tuple_WasmOpcode_Float32(
     p2: integral_constant<i32>,
 ) -> tuple_WasmOpcode_ref_Float32_ref {
     let parts = value;
-    let x1 = get_0_WasmOpcode_Float32_1094(parts);
-    let x2 = get_1_WasmOpcode_Float32_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_WasmOpcode_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_Float32_0.__value_;
     tie_const_WasmOpcode_const_Float32(x1, x2)
 }
 
@@ -38864,15 +38823,15 @@ pub unsafe fn BindAggregate_tuple_CopyableAny_CopyableAny(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_CopyableAny_ref_CopyableAny_ref_ad811 {
     let parts = value;
-    let x1 = get_0_CopyableAny_CopyableAny(parts);
-    let x2 = get_1_CopyableAny_CopyableAny(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_CopyableAny_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
     tie_CopyableAny_ref_CopyableAny_ref_1142::<*mut CopyableAny>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_c4c6(value: *mut tuple_1705, p2: integral_constant<i32>) -> tuple_86b7 {
     let parts = value;
-    let x1 = get_0_de49(parts);
-    let x2 = get_1_a8aa(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
     tie_ElementOfImplCorpusType_ref_CopyableAny_ref_114::<*mut ElementOfImplCorpusType, *mut CopyableAny>(x1, x2)
 }
 
@@ -38881,8 +38840,8 @@ pub unsafe fn BindAggregate_tuple_ElementOfImplCorpusType_u8(
     p2: integral_constant<i32>,
 ) -> tuple_f23d {
     let parts = value;
-    let x1 = get_0_ElementOfImplCorpusType_u8(parts);
-    let x2 = get_1_ElementOfImplCorpusType_u8(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_u8_0.__value_;
     tie_ElementOfImplCorpusType_ref_u8_ref_1142::<*mut ElementOfImplCorpusType, *mut u8>(x1, x2)
 }
 
@@ -38891,22 +38850,22 @@ pub unsafe fn BindAggregate_tuple_list_i32_list_i32(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_list_i32_ref_list_i32_ref_f2403 {
     let parts = value;
-    let x1 = get_0_list_i32_list_i32(parts);
-    let x2 = get_1_list_i32_list_i32(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_list_i32_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_list_i32_0.__value_;
     tie_list_i32_ref::<*mut list_i32>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_58d1(value: *mut tuple_4b37, p2: integral_constant<i32>) -> tuple_3caf {
     let parts = value;
-    let x1 = get_0_4eef(parts);
-    let x2 = get_1_1587(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_bfb6.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_a4b5.__value_;
     tie_dcc8(x1, x2)
 }
 
 pub unsafe fn BindAggregate_941e(value: *mut tuple_7018, p2: integral_constant<i32>) -> tuple_d637 {
     let parts = value;
-    let x1 = get_0_5166(parts);
-    let x2 = get_1_969b(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_b299.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
     tie_2b79(x1, x2)
 }
 
@@ -38915,8 +38874,8 @@ pub unsafe fn BindAggregate_tuple_string_CopyableAny(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_string_ref_CopyableAny_ref_f9e27 {
     let parts = value;
-    let x1 = get_0_string_CopyableAny(parts);
-    let x2 = get_1_string_CopyableAny(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_string_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
     tie_string_ref_CopyableAny_ref_1142::<*mut basic_string<i8>, *mut CopyableAny>(x1, x2)
 }
 
@@ -38925,15 +38884,15 @@ pub unsafe fn BindAggregate_tuple_string_string(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_string_ref_string_ref_45939 {
     let parts = value;
-    let x1 = get_0_string_string(parts);
-    let x2 = get_1_string_string(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_string_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_string_0.__value_;
     tie_string_ref_string_ref_1142::<*mut basic_string<i8>>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_ab2b(value: *mut tuple_f893, p2: integral_constant<i32>) -> tuple_3581 {
     let parts = value;
-    let x1 = get_0_00a2(parts);
-    let x2 = get_1_bf57(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_b4d5.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_bool_0.__value_;
     tie_0079(x1, x2)
 }
 
@@ -38942,8 +38901,8 @@ pub unsafe fn BindAggregate_tuple_vector_i32_i32(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_vector_i32_ref_i32_ref_385df {
     let parts = value;
-    let x1 = get_0_vector_i32_i32(parts);
-    let x2 = get_1_vector_i32_i32(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_vector_i32_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_i32_0.__value_;
     tie_vector_i32_ref::<*mut vector_i32, *mut i32>(x1, x2)
 }
 
@@ -38952,8 +38911,8 @@ pub unsafe fn BindAggregate_tuple_u8_ElementOfImplCorpusType(
     p2: integral_constant<i32>,
 ) -> tuple_u8_ref_4ee6 {
     let parts = value;
-    let x1 = get_0_u8_ElementOfImplCorpusType(parts);
-    let x2 = get_1_u8_ElementOfImplCorpusType(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_u8_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
     tie_u8_ref_ElementOfImplCorpusType_ref_1142::<*mut u8, *mut ElementOfImplCorpusType>(x1, x2)
 }
 
@@ -38962,9 +38921,9 @@ pub unsafe fn BindAggregate_const_array_Simd128_3(
     p2: integral_constant<i32>,
 ) -> tuple_Simd128_ref_c67b {
     let parts = value;
-    let x1 = get_541::<Simd128, 3, 0>(parts);
-    let x2 = get_541::<Simd128, 3, 1>(parts);
-    let x3 = get_541::<Simd128, 3, 2>(parts);
+    let x1 = &raw const (*parts).__elems_[0];
+    let x2 = &raw const (*parts).__elems_[1];
+    let x3 = &raw const (*parts).__elems_[2];
     tie_const_Simd128_ec91(x1, x2, x3)
 }
 
@@ -38973,17 +38932,17 @@ pub unsafe fn BindAggregate_de46(
     p2: integral_constant<i32>,
 ) -> tuple_CopyableAny_ref_c39a {
     let parts = value;
-    let x1 = get_0_CopyableAny_63fe(parts);
-    let x2 = get_1_CopyableAny_3d05(parts);
-    let x3 = get_2_CopyableAny_090c(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_CopyableAny_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
     __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_d36b5::<*const CopyableAny>(x1, x2, x3)
 }
 
 pub unsafe fn BindAggregate_79c4(value: *const tuple_b38f, p2: integral_constant<i32>) -> tuple_a943 {
     let parts = value;
-    let x1 = get_0_7140(parts);
-    let x2 = get_1_5ac0(parts);
-    let x3 = get_2_a062(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
     tie_ElementOfImplCorpusType_ref_CopyableAny_ref_Cop::<*const ElementOfImplCorpusType, *const CopyableAny>(
         x1, x2, x3,
     )
@@ -38991,9 +38950,9 @@ pub unsafe fn BindAggregate_79c4(value: *const tuple_b38f, p2: integral_constant
 
 pub unsafe fn BindAggregate_2c45(value: *const tuple_225c, p2: integral_constant<i32>) -> tuple_e6c2 {
     let parts = value;
-    let x1 = get_0_3660(parts);
-    let x2 = get_1_a758(parts);
-    let x3 = get_2_bccc(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_u8_0.__value_;
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_23709::<*const ElementOfImplCorpusType, *const u8>(
         x1, x2, x3,
     )
@@ -39004,9 +38963,9 @@ pub unsafe fn BindAggregate_b4d9(
     p2: integral_constant<i32>,
 ) -> tuple_ASTNode_ref_5ca4 {
     let parts = value;
-    let x1 = get_0_ASTNode_bb29(parts);
-    let x2 = get_1_ASTNode_e8f0(parts);
-    let x3 = get_2_ASTNode_0935(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ASTNode_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
     tie_ASTNode_ref::<*const ASTNode, *const CopyableAny>(x1, x2, x3)
 }
 
@@ -39015,17 +38974,17 @@ pub unsafe fn BindAggregate_const_tuple_i32_i32_vector_u8(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_i32_ref_i32_ref_vector_u8_ref_78261 {
     let parts = value;
-    let x1 = get_0_i32_i32_vector_u8_1094(parts);
-    let x2 = get_1_i32_i32_vector_u8_1094(parts);
-    let x3 = get_2_i32_i32_vector_u8_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_i32_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_i32_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_vector_u8_0.__value_;
     tie_i32_ref_i32_ref_vector_u8_ref_1142::<*const i32, *const vector_JsType>(x1, x2, x3)
 }
 
 pub unsafe fn BindAggregate_ca09(value: *const tuple_fff1, p2: integral_constant<i32>) -> tuple_8727 {
     let parts = value;
-    let x1 = get_0_64e6(parts);
-    let x2 = get_1_0c85(parts);
-    let x3 = get_2_9b30(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_5b9b.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_list_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_a958.__value_;
     tie_55a2(x1, x2, x3)
 }
 
@@ -39034,9 +38993,9 @@ pub unsafe fn BindAggregate_0745(
     p2: integral_constant<i32>,
 ) -> tuple_string_ref_85d2 {
     let parts = value;
-    let x1 = get_0_string_Flags_vector_u8_1094(parts);
-    let x2 = get_1_string_Flags_vector_u8_1094(parts);
-    let x3 = get_2_string_Flags_vector_u8_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_string_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_Flags_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_vector_u8_0.__value_;
     tie_const_string_c335(x1, x2, x3)
 }
 
@@ -39045,9 +39004,9 @@ pub unsafe fn BindAggregate_8b54(
     p2: integral_constant<i32>,
 ) -> tuple_string_ref_4e6b {
     let parts = value;
-    let x1 = get_0_string_Flags_vector_u16_1094(parts);
-    let x2 = get_1_string_Flags_vector_u16_1094(parts);
-    let x3 = get_2_string_Flags_vector_u16_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_string_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_Flags_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_vector_u16_0.__value_;
     tie_const_string_b166(x1, x2, x3)
 }
 
@@ -39056,9 +39015,9 @@ pub unsafe fn BindAggregate_c0ed(
     p2: integral_constant<i32>,
 ) -> tuple_WasmOpcode_ref_b009 {
     let parts = value;
-    let x1 = get_0_WasmOpcode_Float32_Float32_1094(parts);
-    let x2 = get_1_WasmOpcode_Float32_Float32_1094(parts);
-    let x3 = get_2_WasmOpcode_Float32_Float32_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_WasmOpcode_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_Float32_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_Float32_0.__value_;
     tie_const_WasmOpcode_c005(x1, x2, x3)
 }
 
@@ -39095,25 +39054,25 @@ pub unsafe fn BindAggregate_0ed2(
     p2: integral_constant<i32>,
 ) -> tuple_CopyableAny_ref_a2d1 {
     let parts = value;
-    let x1 = get_0_CopyableAny_5897(parts);
-    let x2 = get_1_CopyableAny_128a(parts);
-    let x3 = get_2_CopyableAny_15e4(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_CopyableAny_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
     __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_d36b5::<*mut CopyableAny>(x1, x2, x3)
 }
 
 pub unsafe fn BindAggregate_9b07(value: *mut tuple_b38f, p2: integral_constant<i32>) -> tuple_8946 {
     let parts = value;
-    let x1 = get_0_ccf2(parts);
-    let x2 = get_1_131a(parts);
-    let x3 = get_2_2315(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
     tie_ElementOfImplCorpusType_ref_CopyableAny_ref_Cop::<*mut ElementOfImplCorpusType, *mut CopyableAny>(x1, x2, x3)
 }
 
 pub unsafe fn BindAggregate_cd5c(value: *mut tuple_225c, p2: integral_constant<i32>) -> tuple_bff9 {
     let parts = value;
-    let x1 = get_0_fc8c(parts);
-    let x2 = get_1_7099(parts);
-    let x3 = get_2_5eec(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_u8_0.__value_;
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_23709::<*mut ElementOfImplCorpusType, *mut u8>(x1, x2, x3)
 }
 
@@ -39122,9 +39081,9 @@ pub unsafe fn BindAggregate_1d39(
     p2: integral_constant<i32>,
 ) -> tuple_ASTNode_ref_241d {
     let parts = value;
-    let x1 = get_0_ASTNode_20dd(parts);
-    let x2 = get_1_ASTNode_1d35(parts);
-    let x3 = get_2_ASTNode_604a(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ASTNode_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
     tie_ASTNode_ref::<*mut ASTNode, *mut CopyableAny>(x1, x2, x3)
 }
 
@@ -39133,17 +39092,17 @@ pub unsafe fn BindAggregate_tuple_i32_i32_vector_u8(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_i32_ref_i32_ref_vector_u8_ref_591fd {
     let parts = value;
-    let x1 = get_0_i32_i32_vector_u8(parts);
-    let x2 = get_1_i32_i32_vector_u8(parts);
-    let x3 = get_2_i32_i32_vector_u8(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_i32_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_i32_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_vector_u8_0.__value_;
     tie_i32_ref_i32_ref_vector_u8_ref_1142::<*mut i32, *mut vector_JsType>(x1, x2, x3)
 }
 
 pub unsafe fn BindAggregate_72bb(value: *mut tuple_fff1, p2: integral_constant<i32>) -> tuple_8320 {
     let parts = value;
-    let x1 = get_0_d924(parts);
-    let x2 = get_1_b7c7(parts);
-    let x3 = get_2_1c1b(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_5b9b.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_list_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_a958.__value_;
     tie_8879(x1, x2, x3)
 }
 
@@ -39152,10 +39111,10 @@ pub unsafe fn BindAggregate_const_array_i32_4(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_i32_ref_i32_ref_i32_ref_i32_ref_6d381 {
     let parts = value;
-    let x1 = get_541::<i32, 4, 0>(parts);
-    let x2 = get_541::<i32, 4, 1>(parts);
-    let x3 = get_541::<i32, 4, 2>(parts);
-    let x4 = get_541::<i32, 4, 3>(parts);
+    let x1 = &raw const (*parts).__elems_[0];
+    let x2 = &raw const (*parts).__elems_[1];
+    let x3 = &raw const (*parts).__elems_[2];
+    let x4 = &raw const (*parts).__elems_[3];
     tie_i32_ref_i32_ref_i32_ref_i32_ref_1142::<*const i32>(x1, x2, x3, x4)
 }
 
@@ -39164,10 +39123,10 @@ pub unsafe fn BindAggregate_const_array_Simd128_4(
     p2: integral_constant<i32>,
 ) -> tuple_Simd128_ref_efc2 {
     let parts = value;
-    let x1 = get_541::<Simd128, 4, 0>(parts);
-    let x2 = get_541::<Simd128, 4, 1>(parts);
-    let x3 = get_541::<Simd128, 4, 2>(parts);
-    let x4 = get_541::<Simd128, 4, 3>(parts);
+    let x1 = &raw const (*parts).__elems_[0];
+    let x2 = &raw const (*parts).__elems_[1];
+    let x3 = &raw const (*parts).__elems_[2];
+    let x4 = &raw const (*parts).__elems_[3];
     tie_const_Simd128_dd8e(x1, x2, x3, x4)
 }
 
@@ -39176,19 +39135,19 @@ pub unsafe fn BindAggregate_1db7(
     p2: integral_constant<i32>,
 ) -> tuple_CopyableAny_ref_6307 {
     let parts = value;
-    let x1 = get_0_CopyableAny_9bd6(parts);
-    let x2 = get_1_CopyableAny_a65b(parts);
-    let x3 = get_2_CopyableAny_9e14(parts);
-    let x4 = get_3_CopyableAny_6bc6(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_CopyableAny_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_CopyableAny_0.__value_;
     __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_c5187::<*const CopyableAny>(x1, x2, x3, x4)
 }
 
 pub unsafe fn BindAggregate_28a3(value: *const tuple_c20e, p2: integral_constant<i32>) -> tuple_6910 {
     let parts = value;
-    let x1 = get_0_f649(parts);
-    let x2 = get_1_ac2d(parts);
-    let x3 = get_2_13a2(parts);
-    let x4 = get_3_b580(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_CopyableAny_0.__value_;
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_92253::<*const ElementOfImplCorpusType, *const CopyableAny>(
         x1, x2, x3, x4,
     )
@@ -39196,10 +39155,10 @@ pub unsafe fn BindAggregate_28a3(value: *const tuple_c20e, p2: integral_constant
 
 pub unsafe fn BindAggregate_6684(value: *const tuple_59c5, p2: integral_constant<i32>) -> tuple_b0ae {
     let parts = value;
-    let x1 = get_0_05b2(parts);
-    let x2 = get_1_6458(parts);
-    let x3 = get_2_59c0(parts);
-    let x4 = get_3_833b(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_ElementOfImplCorpusType_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_u8_0.__value_;
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_549e5::<*const ElementOfImplCorpusType, *const u8>(
         x1, x2, x3, x4,
     )
@@ -39207,10 +39166,10 @@ pub unsafe fn BindAggregate_6684(value: *const tuple_59c5, p2: integral_constant
 
 pub unsafe fn BindAggregate_462a(value: *const tuple_292b, p2: integral_constant<i32>) -> tuple_96c9 {
     let parts = value;
-    let x1 = get_0_ee93(parts);
-    let x2 = get_1_cdbe(parts);
-    let x3 = get_2_5215(parts);
-    let x4 = get_3_5322(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_bffa.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_i32_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_92cf(x1, x2, x3, x4)
 }
 
@@ -39219,28 +39178,28 @@ pub unsafe fn BindAggregate_3ff1(
     p2: integral_constant<i32>,
 ) -> tuple_i32_ref_i32_ref_a331 {
     let parts = value;
-    let x1 = get_0_i32_i32_vector_u8_bool_1094(parts);
-    let x2 = get_1_i32_i32_vector_u8_bool_1094(parts);
-    let x3 = get_2_i32_i32_vector_u8_bool_1094(parts);
-    let x4 = get_3_i32_i32_vector_u8_bool_1094(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_i32_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_i32_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_vector_u8_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_i32_ref_i32_ref_vector_u8_ref_bool_ref_1142::<*const i32, *const vector_JsType, *const bool>(x1, x2, x3, x4)
 }
 
 pub unsafe fn BindAggregate_f998(value: *const tuple_array_Simd128_4_a123, p2: integral_constant<i32>) -> tuple_cdce {
     let parts = value;
-    let x1 = get_0_b2b1(parts);
-    let x2 = get_1_0dc5(parts);
-    let x3 = get_2_7706(parts);
-    let x4 = get_3_db21(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_array_Simd128_4_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_FuzzExtMulPairwiseTree_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_i32_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_da66(x1, x2, x3, x4)
 }
 
 pub unsafe fn BindAggregate_b403(value: *const tuple_8356, p2: integral_constant<i32>) -> tuple_a185 {
     let parts = value;
-    let x1 = get_0_5239(parts);
-    let x2 = get_1_1258(parts);
-    let x3 = get_2_e4ae(parts);
-    let x4 = get_3_9fae(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_4a57.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_i32_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_d4e0(x1, x2, x3, x4)
 }
 
@@ -39249,10 +39208,10 @@ pub unsafe fn BindAggregate_41ba(
     p2: integral_constant<i32>,
 ) -> tuple_WasmOpcode_ref_8bdb {
     let parts = value;
-    let x1 = get_0_WasmOpcode_2125(parts);
-    let x2 = get_1_WasmOpcode_e792(parts);
-    let x3 = get_2_WasmOpcode_1d74(parts);
-    let x4 = get_3_WasmOpcode_65ee(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_WasmOpcode_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_array_Simd128_3_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_i32_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_const_WasmOpcode_b9a9(x1, x2, x3, x4)
 }
 
@@ -39261,10 +39220,10 @@ pub unsafe fn BindAggregate_a84c(
     p2: integral_constant<i32>,
 ) -> tuple_WasmOpcode_ref_f45b {
     let parts = value;
-    let x1 = get_0_WasmOpcode_64d5(parts);
-    let x2 = get_1_WasmOpcode_373f(parts);
-    let x3 = get_2_WasmOpcode_1dc9(parts);
-    let x4 = get_3_WasmOpcode_5159(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_WasmOpcode_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_WasmOpcode_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_Simd128_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_vector_FuzzBinopOp_0.__value_;
     tie_const_WasmOpcode_74e4(x1, x2, x3, x4)
 }
 
@@ -39299,10 +39258,10 @@ pub unsafe fn BindAggregate_array_i32_4(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_i32_ref_i32_ref_i32_ref_i32_ref_f0743 {
     let parts = value;
-    let x1 = get::<i32, 4, 0>(parts);
-    let x2 = get::<i32, 4, 1>(parts);
-    let x3 = get::<i32, 4, 2>(parts);
-    let x4 = get::<i32, 4, 3>(parts);
+    let x1 = &raw mut (*parts).__elems_[0];
+    let x2 = &raw mut (*parts).__elems_[1];
+    let x3 = &raw mut (*parts).__elems_[2];
+    let x4 = &raw mut (*parts).__elems_[3];
     tie_i32_ref_i32_ref_i32_ref_i32_ref_1142::<*mut i32>(x1, x2, x3, x4)
 }
 
@@ -39311,19 +39270,19 @@ pub unsafe fn BindAggregate_2b8f(
     p2: integral_constant<i32>,
 ) -> tuple_CopyableAny_ref_1766 {
     let parts = value;
-    let x1 = get_0_CopyableAny_41ca(parts);
-    let x2 = get_1_CopyableAny_125f(parts);
-    let x3 = get_2_CopyableAny_ac78(parts);
-    let x4 = get_3_CopyableAny_8169(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_CopyableAny_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_CopyableAny_0.__value_;
     __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_c5187::<*mut CopyableAny>(x1, x2, x3, x4)
 }
 
 pub unsafe fn BindAggregate_d838(value: *mut tuple_c20e, p2: integral_constant<i32>) -> tuple_4051 {
     let parts = value;
-    let x1 = get_0_b0de(parts);
-    let x2 = get_1_c5f4(parts);
-    let x3 = get_2_4a92(parts);
-    let x4 = get_3_a710(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_CopyableAny_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_CopyableAny_0.__value_;
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_92253::<*mut ElementOfImplCorpusType, *mut CopyableAny>(
         x1, x2, x3, x4,
     )
@@ -39331,10 +39290,10 @@ pub unsafe fn BindAggregate_d838(value: *mut tuple_c20e, p2: integral_constant<i
 
 pub unsafe fn BindAggregate_cfb4(value: *mut tuple_59c5, p2: integral_constant<i32>) -> tuple_2167 {
     let parts = value;
-    let x1 = get_0_69f3(parts);
-    let x2 = get_1_b5d4(parts);
-    let x3 = get_2_12fc(parts);
-    let x4 = get_3_e479(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_ElementOfImplCorpusType_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_u8_0.__value_;
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_549e5::<*mut ElementOfImplCorpusType, *mut u8>(
         x1, x2, x3, x4,
     )
@@ -39342,10 +39301,10 @@ pub unsafe fn BindAggregate_cfb4(value: *mut tuple_59c5, p2: integral_constant<i
 
 pub unsafe fn BindAggregate_3693(value: *mut tuple_292b, p2: integral_constant<i32>) -> tuple_7a98 {
     let parts = value;
-    let x1 = get_0_c946(parts);
-    let x2 = get_1_be41(parts);
-    let x3 = get_2_40f3(parts);
-    let x4 = get_3_210c(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_bffa.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_i32_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_0e86(x1, x2, x3, x4)
 }
 
@@ -39354,29 +39313,29 @@ pub unsafe fn BindAggregate_tuple_i32_i32_vector_u8_bool(
     p2: integral_constant<i32>,
 ) -> tuple_i32_ref_i32_ref_49d1 {
     let parts = value;
-    let x1 = get_0_i32_i32_vector_u8_bool(parts);
-    let x2 = get_1_i32_i32_vector_u8_bool(parts);
-    let x3 = get_2_i32_i32_vector_u8_bool(parts);
-    let x4 = get_3_i32_i32_vector_u8_bool(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_i32_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_i32_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_vector_u8_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_i32_ref_i32_ref_vector_u8_ref_bool_ref_1142::<*mut i32, *mut vector_JsType, *mut bool>(x1, x2, x3, x4)
 }
 
 pub unsafe fn BindAggregate_51e2(value: *mut tuple_8356, p2: integral_constant<i32>) -> tuple_d7a2 {
     let parts = value;
-    let x1 = get_0_6a1c(parts);
-    let x2 = get_1_943f(parts);
-    let x3 = get_2_b45f(parts);
-    let x4 = get_3_e4e7(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_4a57.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_CopyableAny_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_i32_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_bool_0.__value_;
     tie_b532(x1, x2, x3, x4)
 }
 
 pub unsafe fn BindAggregate_3b7f(value: *const tuple_5bd2, p2: integral_constant<i32>) -> tuple_ff39 {
     let parts = value;
-    let x1 = get_0_92a4(parts);
-    let x2 = get_1_d4ce(parts);
-    let x3 = get_2_e70c(parts);
-    let x4 = get_3_2e56(parts);
-    let x5 = get_4_da6a(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_0cc9.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_u8_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_038a.__value_;
+    let x5 = &raw const (*parts).__base_.base___tuple_leaf_4_b8bb.__value_;
     tie_8923(x1, x2, x3, x4, x5)
 }
 
@@ -39396,11 +39355,11 @@ pub unsafe fn BindAggregate_const_SourceModuleSpec(
 
 pub unsafe fn BindAggregate_59d3(value: *mut tuple_5bd2, p2: integral_constant<i32>) -> tuple_078b {
     let parts = value;
-    let x1 = get_0_9229(parts);
-    let x2 = get_1_6fb3(parts);
-    let x3 = get_2_ed19(parts);
-    let x4 = get_3_3783(parts);
-    let x5 = get_4_91b4(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_0cc9.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_u8_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_038a.__value_;
+    let x5 = &raw mut (*parts).__base_.base___tuple_leaf_4_b8bb.__value_;
     tie_03e0(x1, x2, x3, x4, x5)
 }
 
@@ -39422,15 +39381,15 @@ pub unsafe fn BindAggregate_const_FuzzExtMulPairwiseTree(
 
 pub unsafe fn BindAggregate_1cae(value: *const tuple_5abf, p2: integral_constant<i32>) -> tuple_17fb {
     let parts = value;
-    let x1 = get_0_b206(parts);
-    let x2 = get_1_d0df(parts);
-    let x3 = get_2_5441(parts);
-    let x4 = get_3_91ac(parts);
-    let x5 = get_4_10ca(parts);
-    let x6 = get_5_546b(parts);
-    let x7 = get_6_e58f(parts);
-    let x8 = get_7_24c7(parts);
-    let x9 = get_8_9a93(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_ElementOfImplCorpusType_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_ElementOfImplCorpusType_0.__value_;
+    let x5 = &raw const (*parts).__base_.base___tuple_leaf_4_7549.__value_;
+    let x6 = &raw const (*parts).__base_.base___tuple_leaf_5_be6c.__value_;
+    let x7 = &raw const (*parts).__base_.base___tuple_leaf_6_u8_0.__value_;
+    let x8 = &raw const (*parts).__base_.base___tuple_leaf_7_i32_0.__value_;
+    let x9 = &raw const (*parts).__base_.base___tuple_leaf_8_bool_0.__value_;
     tie_1404(x1, x2, x3, x4, x5, x6, x7, x8, x9)
 }
 
@@ -39439,46 +39398,46 @@ pub unsafe fn BindAggregate_7244(
     p2: integral_constant<i32>,
 ) -> tuple_WasmOpcode_ref_d830 {
     let parts = value;
-    let x1 = get_0_WasmOpcode_5943(parts);
-    let x2 = get_1_WasmOpcode_d378(parts);
-    let x3 = get_2_WasmOpcode_5758(parts);
-    let x4 = get_3_WasmOpcode_41f5(parts);
-    let x5 = get_4_WasmOpcode_801e(parts);
-    let x6 = get_5_WasmOpcode_60be(parts);
-    let x7 = get_6_WasmOpcode_5668(parts);
-    let x8 = get_7_WasmOpcode_2695(parts);
-    let x9 = get_8_WasmOpcode_1fe7(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_WasmOpcode_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_WasmOpcode_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_WasmOpcode_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_WasmOpcode_0.__value_;
+    let x5 = &raw const (*parts).__base_.base___tuple_leaf_4_array_Simd128_2_0.__value_;
+    let x6 = &raw const (*parts).__base_.base___tuple_leaf_5_i32_0.__value_;
+    let x7 = &raw const (*parts).__base_.base___tuple_leaf_6_u8_0.__value_;
+    let x8 = &raw const (*parts).__base_.base___tuple_leaf_7_i32_0.__value_;
+    let x9 = &raw const (*parts).__base_.base___tuple_leaf_8_bool_0.__value_;
     tie_const_WasmOpcode_3d28(x1, x2, x3, x4, x5, x6, x7, x8, x9)
 }
 
 pub unsafe fn BindAggregate_666b(value: *mut tuple_5abf, p2: integral_constant<i32>) -> tuple_3d6d {
     let parts = value;
-    let x1 = get_0_8fb8(parts);
-    let x2 = get_1_6502(parts);
-    let x3 = get_2_6ef7(parts);
-    let x4 = get_3_a426(parts);
-    let x5 = get_4_9804(parts);
-    let x6 = get_5_529d(parts);
-    let x7 = get_6_5ce9(parts);
-    let x8 = get_7_c1e6(parts);
-    let x9 = get_8_42cc(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_ElementOfImplCorpusType_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_ElementOfImplCorpusType_0.__value_;
+    let x5 = &raw mut (*parts).__base_.base___tuple_leaf_4_7549.__value_;
+    let x6 = &raw mut (*parts).__base_.base___tuple_leaf_5_be6c.__value_;
+    let x7 = &raw mut (*parts).__base_.base___tuple_leaf_6_u8_0.__value_;
+    let x8 = &raw mut (*parts).__base_.base___tuple_leaf_7_i32_0.__value_;
+    let x9 = &raw mut (*parts).__base_.base___tuple_leaf_8_bool_0.__value_;
     tie_2242(x1, x2, x3, x4, x5, x6, x7, x8, x9)
 }
 
 pub unsafe fn BindAggregate_6214(value: *const tuple_8723, p2: integral_constant<i32>) -> tuple_64ec {
     let parts = value;
-    let x1 = get_0_4e5b(parts);
-    let x2 = get_1_b959(parts);
-    let x3 = get_2_23cf(parts);
-    let x4 = get_3_7d1f(parts);
-    let x5 = get_4_b96d(parts);
-    let x6 = get_5_2d55(parts);
-    let x7 = get_6_ebc7(parts);
-    let x8 = get_7_2b99(parts);
-    let x9 = get_8_be3d(parts);
-    let x10 = get_9_b322(parts);
-    let x11 = get_10_8c26(parts);
-    let x12 = get_11_54af(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_ElementOfImplCorpusType_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_df5c.__value_;
+    let x5 = &raw const (*parts).__base_.base___tuple_leaf_4_array_u8_16_0.__value_;
+    let x6 = &raw const (*parts).__base_.base___tuple_leaf_5_array_u8_16_0.__value_;
+    let x7 = &raw const (*parts).__base_.base___tuple_leaf_6_array_u8_16_0.__value_;
+    let x8 = &raw const (*parts).__base_.base___tuple_leaf_7_array_u8_16_0.__value_;
+    let x9 = &raw const (*parts).__base_.base___tuple_leaf_8_array_u8_16_0.__value_;
+    let x10 = &raw const (*parts).__base_.base___tuple_leaf_9_array_u8_16_0.__value_;
+    let x11 = &raw const (*parts).__base_.base___tuple_leaf_10_i32_0.__value_;
+    let x12 = &raw const (*parts).__base_.base___tuple_leaf_11_bool_0.__value_;
     tie_6642(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12)
 }
 
@@ -39487,35 +39446,35 @@ pub unsafe fn BindAggregate_a246(
     p2: integral_constant<i32>,
 ) -> tuple_WasmOpcode_ref_eda1 {
     let parts = value;
-    let x1 = get_0_WasmOpcode_8050(parts);
-    let x2 = get_1_WasmOpcode_9338(parts);
-    let x3 = get_2_WasmOpcode_d7eb(parts);
-    let x4 = get_3_WasmOpcode_a342(parts);
-    let x5 = get_4_WasmOpcode_265b(parts);
-    let x6 = get_5_WasmOpcode_b63c(parts);
-    let x7 = get_6_WasmOpcode_cef8(parts);
-    let x8 = get_7_WasmOpcode_59d8(parts);
-    let x9 = get_8_WasmOpcode_6c56(parts);
-    let x10 = get_9_WasmOpcode_757a(parts);
-    let x11 = get_10_WasmOpcode_86d0(parts);
-    let x12 = get_11_WasmOpcode_0210(parts);
+    let x1 = &raw const (*parts).__base_.base___tuple_leaf_0_WasmOpcode_0.__value_;
+    let x2 = &raw const (*parts).__base_.base___tuple_leaf_1_WasmOpcode_0.__value_;
+    let x3 = &raw const (*parts).__base_.base___tuple_leaf_2_WasmOpcode_0.__value_;
+    let x4 = &raw const (*parts).__base_.base___tuple_leaf_3_array_Simd128_4_0.__value_;
+    let x5 = &raw const (*parts).__base_.base___tuple_leaf_4_array_u8_16_0.__value_;
+    let x6 = &raw const (*parts).__base_.base___tuple_leaf_5_array_u8_16_0.__value_;
+    let x7 = &raw const (*parts).__base_.base___tuple_leaf_6_array_u8_16_0.__value_;
+    let x8 = &raw const (*parts).__base_.base___tuple_leaf_7_array_u8_16_0.__value_;
+    let x9 = &raw const (*parts).__base_.base___tuple_leaf_8_array_u8_16_0.__value_;
+    let x10 = &raw const (*parts).__base_.base___tuple_leaf_9_array_u8_16_0.__value_;
+    let x11 = &raw const (*parts).__base_.base___tuple_leaf_10_i32_0.__value_;
+    let x12 = &raw const (*parts).__base_.base___tuple_leaf_11_bool_0.__value_;
     tie_const_WasmOpcode_9731(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12)
 }
 
 pub unsafe fn BindAggregate_613c(value: *mut tuple_8723, p2: integral_constant<i32>) -> tuple_0d7b {
     let parts = value;
-    let x1 = get_0_e127(parts);
-    let x2 = get_1_eecf(parts);
-    let x3 = get_2_12d7(parts);
-    let x4 = get_3_abab(parts);
-    let x5 = get_4_f445(parts);
-    let x6 = get_5_7ff9(parts);
-    let x7 = get_6_3902(parts);
-    let x8 = get_7_6336(parts);
-    let x9 = get_8_c038(parts);
-    let x10 = get_9_3520(parts);
-    let x11 = get_10_6f01(parts);
-    let x12 = get_11_44dc(parts);
+    let x1 = &raw mut (*parts).__base_.base___tuple_leaf_0_ElementOfImplCorpusType_0.__value_;
+    let x2 = &raw mut (*parts).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0.__value_;
+    let x3 = &raw mut (*parts).__base_.base___tuple_leaf_2_ElementOfImplCorpusType_0.__value_;
+    let x4 = &raw mut (*parts).__base_.base___tuple_leaf_3_df5c.__value_;
+    let x5 = &raw mut (*parts).__base_.base___tuple_leaf_4_array_u8_16_0.__value_;
+    let x6 = &raw mut (*parts).__base_.base___tuple_leaf_5_array_u8_16_0.__value_;
+    let x7 = &raw mut (*parts).__base_.base___tuple_leaf_6_array_u8_16_0.__value_;
+    let x8 = &raw mut (*parts).__base_.base___tuple_leaf_7_array_u8_16_0.__value_;
+    let x9 = &raw mut (*parts).__base_.base___tuple_leaf_8_array_u8_16_0.__value_;
+    let x10 = &raw mut (*parts).__base_.base___tuple_leaf_9_array_u8_16_0.__value_;
+    let x11 = &raw mut (*parts).__base_.base___tuple_leaf_10_i32_0.__value_;
+    let x12 = &raw mut (*parts).__base_.base___tuple_leaf_11_bool_0.__value_;
     tie_b83f(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12)
 }
 
@@ -39524,22 +39483,22 @@ pub unsafe fn BindAggregate_const_array_u8_16(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_6bd31<*const u8> {
     let parts = value;
-    let x1 = get_541::<u8, 16, 0>(parts);
-    let x2 = get_541::<u8, 16, 1>(parts);
-    let x3 = get_541::<u8, 16, 2>(parts);
-    let x4 = get_541::<u8, 16, 3>(parts);
-    let x5 = get_541::<u8, 16, 4>(parts);
-    let x6 = get_541::<u8, 16, 5>(parts);
-    let x7 = get_541::<u8, 16, 6>(parts);
-    let x8 = get_541::<u8, 16, 7>(parts);
-    let x9 = get_541::<u8, 16, 8>(parts);
-    let x10 = get_541::<u8, 16, 9>(parts);
-    let x11 = get_541::<u8, 16, 10>(parts);
-    let x12 = get_541::<u8, 16, 11>(parts);
-    let x13 = get_541::<u8, 16, 12>(parts);
-    let x14 = get_541::<u8, 16, 13>(parts);
-    let x15 = get_541::<u8, 16, 14>(parts);
-    let x16 = get_541::<u8, 16, 15>(parts);
+    let x1 = &raw const (*parts).__elems_[0];
+    let x2 = &raw const (*parts).__elems_[1];
+    let x3 = &raw const (*parts).__elems_[2];
+    let x4 = &raw const (*parts).__elems_[3];
+    let x5 = &raw const (*parts).__elems_[4];
+    let x6 = &raw const (*parts).__elems_[5];
+    let x7 = &raw const (*parts).__elems_[6];
+    let x8 = &raw const (*parts).__elems_[7];
+    let x9 = &raw const (*parts).__elems_[8];
+    let x10 = &raw const (*parts).__elems_[9];
+    let x11 = &raw const (*parts).__elems_[10];
+    let x12 = &raw const (*parts).__elems_[11];
+    let x13 = &raw const (*parts).__elems_[12];
+    let x14 = &raw const (*parts).__elems_[13];
+    let x15 = &raw const (*parts).__elems_[14];
+    let x16 = &raw const (*parts).__elems_[15];
     tie_u8_ref_u8_ref_u8_ref_u8_ref_u8_ref_u8_ref_u8_re::<*const u8>(
         x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16,
     )
@@ -39550,22 +39509,22 @@ pub unsafe fn BindAggregate_array_u8_16(
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_6bd31<*mut u8> {
     let parts = value;
-    let x1 = get::<u8, 16, 0>(parts);
-    let x2 = get::<u8, 16, 1>(parts);
-    let x3 = get::<u8, 16, 2>(parts);
-    let x4 = get::<u8, 16, 3>(parts);
-    let x5 = get::<u8, 16, 4>(parts);
-    let x6 = get::<u8, 16, 5>(parts);
-    let x7 = get::<u8, 16, 6>(parts);
-    let x8 = get::<u8, 16, 7>(parts);
-    let x9 = get::<u8, 16, 8>(parts);
-    let x10 = get::<u8, 16, 9>(parts);
-    let x11 = get::<u8, 16, 10>(parts);
-    let x12 = get::<u8, 16, 11>(parts);
-    let x13 = get::<u8, 16, 12>(parts);
-    let x14 = get::<u8, 16, 13>(parts);
-    let x15 = get::<u8, 16, 14>(parts);
-    let x16 = get::<u8, 16, 15>(parts);
+    let x1 = &raw mut (*parts).__elems_[0];
+    let x2 = &raw mut (*parts).__elems_[1];
+    let x3 = &raw mut (*parts).__elems_[2];
+    let x4 = &raw mut (*parts).__elems_[3];
+    let x5 = &raw mut (*parts).__elems_[4];
+    let x6 = &raw mut (*parts).__elems_[5];
+    let x7 = &raw mut (*parts).__elems_[6];
+    let x8 = &raw mut (*parts).__elems_[7];
+    let x9 = &raw mut (*parts).__elems_[8];
+    let x10 = &raw mut (*parts).__elems_[9];
+    let x11 = &raw mut (*parts).__elems_[10];
+    let x12 = &raw mut (*parts).__elems_[11];
+    let x13 = &raw mut (*parts).__elems_[12];
+    let x14 = &raw mut (*parts).__elems_[13];
+    let x15 = &raw mut (*parts).__elems_[14];
+    let x16 = &raw mut (*parts).__elems_[15];
     tie_u8_ref_u8_ref_u8_ref_u8_ref_u8_ref_u8_ref_u8_re::<*mut u8>(
         x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16,
     )

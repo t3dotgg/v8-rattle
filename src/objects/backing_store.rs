@@ -726,8 +726,8 @@ impl BackingStore {
             let delta = maximum_pages.wrapping_sub(initial_pages) / 4;
             let sizes: [usize; 4] = [
                 maximum_pages.wrapping_sub(delta),
-                maximum_pages.wrapping_sub(2usize.wrapping_mul(delta)),
-                maximum_pages.wrapping_sub(3usize.wrapping_mul(delta)),
+                maximum_pages.wrapping_sub(2 * delta),
+                maximum_pages.wrapping_sub(3 * delta),
                 initial_pages,
             ];
             for reduced_maximum_pages in rt::values_in(&raw const sizes) {
@@ -1197,19 +1197,19 @@ impl GlobalBackingStoreRegistryImpl {
     }
 }
 
-pub static GetGlobalBackingStoreRegistryImpl_object: rt::Global<LeakyObject<GlobalBackingStoreRegistryImpl, 48>> =
+pub static GetGlobalBackingStoreRegistryImpl_object: rt::Global<LeakyObject<GlobalBackingStoreRegistryImpl>> =
     rt::Global::zeroed();
 
 pub static GetGlobalBackingStoreRegistryImpl_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetGlobalBackingStoreRegistryImpl() -> *mut GlobalBackingStoreRegistryImpl {
     if GetGlobalBackingStoreRegistryImpl_object_guard.begin() {
-        LeakyObject::<GlobalBackingStoreRegistryImpl, 48>::base_ctor_233_4ba4b(
+        LeakyObject::<GlobalBackingStoreRegistryImpl>::base_ctor_233_4ba4b(
             GetGlobalBackingStoreRegistryImpl_object.p(),
         );
         GetGlobalBackingStoreRegistryImpl_object_guard.end();
     }
-    LeakyObject::<GlobalBackingStoreRegistryImpl, 48>::base_get_79fc9(GetGlobalBackingStoreRegistryImpl_object.p())
+    LeakyObject::<GlobalBackingStoreRegistryImpl>::base_get_79fc9(GetGlobalBackingStoreRegistryImpl_object.p())
 }
 
 impl GlobalBackingStoreRegistry {
@@ -1676,21 +1676,21 @@ impl BackingStore_TypeSpecificData {
     /// store.
     #[inline(always)]
     pub unsafe fn v8_api_array_buffer_allocator(&self) -> *mut *mut ArrayBuffer_Allocator {
-        &raw const *self as *mut *mut ArrayBuffer_Allocator
+        &raw const self.v8_api_array_buffer_allocator_shared as *mut *mut ArrayBuffer_Allocator
     }
 
     /// For shared Wasm memories, this is a list of all the attached memory
     /// objects, which is needed to grow shared backing stores.
     #[inline(always)]
     pub unsafe fn shared_wasm_memory_data(&self) -> *mut *mut SharedWasmMemoryData {
-        &raw const *self as *mut *mut SharedWasmMemoryData
+        &raw const self.v8_api_array_buffer_allocator_shared as *mut *mut SharedWasmMemoryData
     }
 
     /// Custom deleter for the backing stores that wrap memory blocks that are
     /// allocated with a custom allocator.
     #[inline(always)]
     pub unsafe fn deleter(&self) -> *mut BackingStore_TypeSpecificData_DeleterInfo {
-        &raw const *self as *mut BackingStore_TypeSpecificData_DeleterInfo
+        &raw const self.v8_api_array_buffer_allocator_shared as *mut BackingStore_TypeSpecificData_DeleterInfo
     }
 }
 

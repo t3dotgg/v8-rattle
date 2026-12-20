@@ -12,10 +12,9 @@ use crate::lib::span::{__Cr_span_af3c9, span_const_i32_3};
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_i32_i32, tuple_i32_i32_i32};
-use crate::src::base::unique_array::{
-    UniqueArray, UniqueCopyOf_usize, base_UniqueCopyOf_T_189_0cccf, base_UniqueCopyOf_T_189_66395,
-};
+use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_usize_181_41b79};
 use crate::test_::unittests::copies::lib::__algorithm::find_if::find_if_i32_ptr_Lambda;
+use crate::test_::unittests::copies::src::base::unique_array::{UniqueCopyOf_i32_array, UniqueCopyOf_span_const_i32};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ElementsAreArray_i32_3, ElementsAre_i32_i32, ElementsAre_i32_i32_i32,
 };
@@ -139,12 +138,12 @@ impl UniqueArrayTest_Equals_Test {
             }
         }
         let mut init_arr1 = rt::room!(UniqueArray<i32>);
-        base_UniqueCopyOf_T_189_0cccf::<i32, 3>(&raw mut init_arr1, UniqueArrayTest_Equals_Test_TestBody_kInit.p());
+        UniqueCopyOf_i32_array(&raw mut init_arr1, UniqueArrayTest_Equals_Test_TestBody_kInit.p());
         let _init_arr1 = rt::guard(&raw mut init_arr1);
         // Note: `const int` should also work: We initialize the unique array, but
         // afterwards it's non-modifiable.
         let mut init_arr2 = rt::room!(UniqueArray<i32>);
-        base_UniqueCopyOf_T_189_66395::<i32>(
+        UniqueCopyOf_span_const_i32(
             &raw mut init_arr2,
             __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_452_73aef::<3>(
                 UniqueArrayTest_Equals_Test_TestBody_kInit.p(),
@@ -502,7 +501,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
             }
         }
         let mut copied_ptr = rt::room!(UniqueArray<i32>);
-        <UniqueArray<i32>>::CopiedFrom_usize(
+        <UniqueArray<i32>>::base_CopiedFrom_T_usize_261f5(
             &raw mut copied_ptr,
             UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p() as *const i32,
             3,
@@ -565,7 +564,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
             }
         }
         let mut copied_span = rt::room!(UniqueArray<i32>);
-        <UniqueArray<i32>>::CopiedFrom(
+        <UniqueArray<i32>>::base_CopiedFrom_span_const_i32_45f68(
             &raw mut copied_span,
             __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_468_d3d23(span_const_i32_3::__Cr_new_T_240b5(
                 UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p(),
@@ -629,7 +628,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
             }
         }
         let mut const_copied_span = rt::room!(UniqueArray<i32, *const i32>);
-        UniqueArray::<i32, *const i32>::CopiedFrom_span_const_i32(
+        UniqueArray::<i32, *const i32>::base_CopiedFrom_span_const_i32_621ce(
             &raw mut const_copied_span,
             __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_468_d3d23(span_const_i32_3::__Cr_new_T_240b5(
                 UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p(),
@@ -693,7 +692,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
             }
         }
         let mut copy_of_ptr = rt::room!(UniqueArray<i32>);
-        UniqueCopyOf_usize::<i32>(
+        base_UniqueCopyOf_T_usize_181_41b79::<i32>(
             &raw mut copy_of_ptr,
             UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p() as *const i32,
             2,
@@ -908,7 +907,7 @@ pub static UniqueArrayTest_MoveConstructionAndAssignment_Test_VTABLE: rt::Const<
 impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut int_arr = rt::room!(UniqueArray<i32>);
-        base_UniqueCopyOf_T_189_0cccf::<i32, 3>(
+        UniqueCopyOf_i32_array(
             &raw mut int_arr,
             UniqueArrayTest_MoveConstructionAndAssignment_Test_TestBody_kValues.p(),
         );

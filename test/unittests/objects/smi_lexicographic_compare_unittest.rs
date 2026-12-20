@@ -131,9 +131,9 @@ impl SmiLexicographicCompareTest_TestSmiLexicographicCompare_Test {
                 let mut xo: isize = -1;
                 while xo <= 1 {
                     AddSigned(smis, xb.wrapping_mul(xf).wrapping_add(xo));
-                    xo = xo.wrapping_add(1);
+                    xo += 1;
                 }
-                xf = xf.wrapping_add(1);
+                xf += 1;
             }
             xb = xb.wrapping_mul(10);
         }
@@ -142,7 +142,7 @@ impl SmiLexicographicCompareTest_TestSmiLexicographicCompare_Test {
             let mut yo: isize = -2;
             while yo <= 2 {
                 AddSigned(smis, yb.wrapping_add(yo));
-                yo = yo.wrapping_add(1);
+                yo += 1;
             }
             yb = yb.wrapping_mul(2);
         }

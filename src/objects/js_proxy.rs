@@ -11,6 +11,7 @@ use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::Tagged_JSPrototype;
 use crate::src::objects::tagged_field::TaggedMember_JSPrototype;
+use rt::offset_of;
 
 impl JSProxy {
     // Include the non-inl header before the rest of the headers.
@@ -80,6 +81,12 @@ impl JSProxy {
 
     pub const kSize: i32 = Self::kHeaderSize;
 }
+
+// kTargetOffset aliases with the elements of JSObject. The fact that
+// JSProxy::target is a Javascript value which cannot be confused with an
+// elements backing store is exploited by loading from this offset from an
+// unknown JSReceiver.
+const _: () = assert!(offset_of!(JSObject, elements_) as i32 == offset_of!(JSProxy, target_) as i32);
 
 /// JSProxyRevocableResult is just a JSObject with a specific initial map.
 /// This initial map adds in-object properties for "proxy" and "revoke".

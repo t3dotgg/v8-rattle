@@ -32,7 +32,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         MemsetTagged_T::<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>>(
             Self::slot(this, InternalIndex::new(0), 0).base.base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Self::empty_element()),
-            capacity.wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize) as usize,
+            (capacity * StringTable_OffHeapStringHashSet::kEntrySize) as usize,
         );
     }
 
@@ -929,10 +929,8 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     ) -> OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>> {
         OffHeapCompressedObjectSlot::<V8HeapCompressionSchemeImpl<MainCage>>::new_u32_ptr(
             (&raw const (*this).elements_ as *const u32).offset(
-                index
-                    .as_uint32()
-                    .wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize as u32)
-                    .wrapping_add(offset as u32) as isize,
+                (index.as_uint32() * StringTable_OffHeapStringHashSet::kEntrySize as u32).wrapping_add(offset as u32)
+                    as isize,
             ),
         )
     }
@@ -1016,9 +1014,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     pub unsafe fn GetSizeExcludingHeader(capacity: i32) -> usize {
         // Subtract sizeof(Tagged_t) from the result, as the member elements_
         // already supplies the storage for the first element.
-        (capacity as usize)
-            .wrapping_mul(size_of::<u32>())
-            .wrapping_mul(StringTable_OffHeapStringHashSet::kEntrySize as usize)
+        ((capacity as usize).wrapping_mul(size_of::<u32>()) * StringTable_OffHeapStringHashSet::kEntrySize as usize)
             .wrapping_sub(size_of::<u32>())
     }
 }

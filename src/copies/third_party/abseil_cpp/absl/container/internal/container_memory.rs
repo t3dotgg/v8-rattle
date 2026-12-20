@@ -18,7 +18,7 @@ use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, equal_to_pair_OpIndex_i32};
 use crate::lib::__memory::allocator::{
     allocator, allocator_bcf2, allocator_pair_const_NodeBase_ptr_NodeInfo, allocator_pair_const_i32_GapMoveTargets,
-    allocator_pair_const_u32_RegallocLoopInfo, allocator_pair_const_u32_SmallVector_u8_8,
+    allocator_pair_const_u32_RegallocLoopInfo,
 };
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
@@ -27,10 +27,11 @@ use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
-    __Cr_pair_iterator_bool_030b1, __Cr_pair_iterator_bool_9debe, pair, pair_1028, pair_BasicBlock_ptr_MaybeSnapshot,
-    pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2,
-    pair_const_OpIndex_22af, pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781,
-    pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr, pair_const_usize_Handle_HeapNumber,
+    __Cr_pair_iterator_bool_030b1, __Cr_pair_iterator_bool_9debe, pair, pair_1028, pair_30cd,
+    pair_BasicBlock_ptr_MaybeSnapshot, pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_const_BlockIndex_035c,
+    pair_const_OpIndex_0ba2, pair_const_OpIndex_22af, pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex,
+    pair_const_V_String__c781, pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr, pair_const_u32_SmallVector_u8_8,
+    pair_const_usize_Handle_HeapNumber,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
@@ -40,7 +41,7 @@ use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 use crate::src::base::hashing::hash;
-use crate::src::base::small_vector::{SmallVector_Tagged_HeapObject_1, SmallVector_u8_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::common::globals::WasmCodePointer;
 use crate::src::compiler::backend::instruction::Instruction;
@@ -453,10 +454,10 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     container_internal_HashKey_Hash_VirtualObject_ptr_1_0_9145d, map_slot_policy,
     map_slot_policy_BasicBlock_ptr_MaybeSnapshot, map_slot_policy_BlockIndex_36d4,
     map_slot_policy_NodeBase_ptr_Snapshot, map_slot_policy_OpIndex_ZoneVector_OpIndex, map_slot_policy_Phi_ptr_1dad,
-    map_slot_policy_i32_1556, map_slot_policy_string_HeapEntry_ptr, map_slot_type,
-    map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8, map_slot_type_NodeBase_ptr_Snapshot,
-    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336, map_slot_type_i32_ec83,
-    map_slot_type_string_HeapEntry_ptr,
+    map_slot_policy_i32_1556, map_slot_policy_string_HeapEntry_ptr, map_slot_policy_u32_SmallVector_u8_8,
+    map_slot_type, map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8,
+    map_slot_type_NodeBase_ptr_Snapshot, map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336,
+    map_slot_type_i32_ec83, map_slot_type_string_HeapEntry_ptr, map_slot_type_u32_SmallVector_u8_8,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEq_Eq, HashEq_Hash, StringEq, StringHash,
@@ -528,14 +529,11 @@ pub unsafe fn DecomposePair_d7e6(f: *mut EqualElement_pair_OpIndex_i32_c3a8, p: 
     )
 }
 
-pub unsafe fn DecomposePair_a2cd(
-    f: EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>,
-    p: *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-) -> bool {
+pub unsafe fn DecomposePair_a2cd(f: EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>, p: *mut pair_30cd) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
     f.call_36a0(
-        *PairConstFirst::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>(p),
+        *PairConstFirst::<Tagged_HeapObject, base_SmallVector_fb147<Tagged_HeapObject, 1>>(p),
         &raw const (*p).first,
         &raw mut (*p).second,
     )
@@ -5593,14 +5591,11 @@ pub unsafe fn DecomposePair_e19a(
     )
 }
 
-pub unsafe fn DecomposePair_b1bc(
-    f: HashElement_Hasher_0_8,
-    p: *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-) -> usize {
+pub unsafe fn DecomposePair_b1bc(f: HashElement_Hasher_0_8, p: *mut pair_30cd) -> usize {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
     f.call_98c4(
-        *PairConstFirst::<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>(p),
+        *PairConstFirst::<Tagged_HeapObject, base_SmallVector_fb147<Tagged_HeapObject, 1>>(p),
         &raw const (*p).first,
         &raw mut (*p).second,
     )
@@ -6210,57 +6205,59 @@ pub unsafe fn DecomposeValue_b64c(
 /// then it is safe to store them in a union and read from either.
 pub const value_: bool = true;
 
-impl map_slot_policy<u32, SmallVector_u8_8> {
+impl map_slot_policy_u32_SmallVector_u8_8 {
     #[inline]
     pub unsafe fn container_internal_element_map_slot_type_u32_SmallVector_u8_8_ptr_94531(
-        slot: *mut map_slot_type<u32, SmallVector_u8_8>,
-    ) -> *mut pair<u32, SmallVector_u8_8> {
+        slot: *mut map_slot_type_u32_SmallVector_u8_8,
+    ) -> *mut pair_const_u32_SmallVector_u8_8 {
         &raw mut (*slot).value
     }
 
     #[inline]
     pub unsafe fn container_internal_element_map_slot_type_u32_SmallVector_u8_8_ptr_ba5f7(
-        slot: *const map_slot_type<u32, SmallVector_u8_8>,
-    ) -> *const pair<u32, SmallVector_u8_8> {
+        slot: *const map_slot_type_u32_SmallVector_u8_8,
+    ) -> *const pair_const_u32_SmallVector_u8_8 {
         &raw const (*slot).value
     }
 
     #[inline]
-    pub unsafe fn key(slot: *const map_slot_type<u32, SmallVector_u8_8>) -> *const u32 {
+    pub unsafe fn key(slot: *const map_slot_type_u32_SmallVector_u8_8) -> *const u32 {
         if value_ { (*slot).key() } else { &raw const (*slot).value.first }
     }
 
     #[inline]
     pub unsafe fn construct_decf(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        slot: *mut map_slot_type<u32, SmallVector_u8_8>,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        slot: *mut map_slot_type_u32_SmallVector_u8_8,
         args: *const piecewise_construct_t,
         args_4: *mut __Cr_tuple_39ed7<*mut u32>,
         args_5: *mut __Cr_tuple_ae173,
     ) {
         Self::emplace(slot);
         if value_ {
-            allocator_traits::<allocator_pair_const_u32_SmallVector_u8_8>::construct_allocator_pair_const_u32_SmallVector_u8_8_ref(*alloc_, (*slot).mutable_value(), *args, *args_4, *args_5);
+            allocator_traits::<allocator<pair_const_u32_SmallVector_u8_8>>::construct_allocator_pair_const_u32_SmallVector_u8_8_ref(*alloc_, (*slot).mutable_value(), *args, *args_4, *args_5);
         } else {
-            allocator_traits::<allocator_pair_const_u32_SmallVector_u8_8>::construct_allocator_pair_const_u32_SmallVector_u8_8_ref(*alloc_, &raw mut (*slot).value, *args, *args_4, *args_5);
+            allocator_traits::<allocator<pair_const_u32_SmallVector_u8_8>>::construct_allocator_pair_const_u32_SmallVector_u8_8_ref(*alloc_, &raw mut (*slot).value, *args, *args_4, *args_5);
         }
     }
 
     /// Construct this slot by moving from another slot.
     #[inline]
     pub unsafe fn construct_e12d(
-        alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
-        slot: *mut map_slot_type<u32, SmallVector_u8_8>,
-        other: *mut map_slot_type<u32, SmallVector_u8_8>,
+        alloc_: *mut allocator<pair_const_u32_SmallVector_u8_8>,
+        slot: *mut map_slot_type_u32_SmallVector_u8_8,
+        other: *mut map_slot_type_u32_SmallVector_u8_8,
     ) {
         Self::emplace(slot);
         if value_ {
-            allocator_traits::<allocator_pair_const_u32_SmallVector_u8_8>::__Cr_construct_T_T_T_361_fbfa7::<
+            allocator_traits::<allocator<pair_const_u32_SmallVector_u8_8>>::__Cr_construct_T_T_T_361_fbfa7::<
                 { base_kInlineSize_ff5f3 },
+                8,
             >(*alloc_, (*slot).mutable_value(), (*other).mutable_value());
         } else {
-            allocator_traits::<allocator_pair_const_u32_SmallVector_u8_8>::__Cr_construct_T_T_T_361_fbfa7::<
+            allocator_traits::<allocator<pair_const_u32_SmallVector_u8_8>>::__Cr_construct_T_T_T_361_fbfa7::<
                 { base_kInlineSize_ff5f3 },
+                8,
             >(*alloc_, &raw mut (*slot).value, &raw mut (*other).value);
         }
     }
@@ -17722,7 +17719,7 @@ impl HashElement_Hasher_0_8 {
         self,
         key: Tagged_HeapObject,
         p2: *const Tagged_HeapObject,
-        p3: *mut SmallVector_Tagged_HeapObject_1,
+        p3: *mut base_SmallVector_fb147<Tagged_HeapObject, 1>,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         Object_Hasher { _empty: 0 }.call(Tagged_Object::new_TaggedImpl_1_usize(key.base)) ^ self.seed
@@ -25055,7 +25052,7 @@ impl EqualElement<Tagged_HeapObject, Object_KeyEqualSafe> {
         self,
         lhs: Tagged_HeapObject,
         p2: *const Tagged_HeapObject,
-        p3: *mut SmallVector_Tagged_HeapObject_1,
+        p3: *mut base_SmallVector_fb147<Tagged_HeapObject, 1>,
     ) -> bool {
         Object_KeyEqualSafe { _empty: 0 }
             .call(Tagged_Object::new_TaggedImpl_1_usize(lhs.base), Tagged_Object::new_TaggedImpl_1_usize(self.rhs.base))

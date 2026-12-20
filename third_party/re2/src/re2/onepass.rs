@@ -248,7 +248,7 @@ impl Prog {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<49>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Cannot use SearchOnePass for unanchored matches.".as_ptr() as *const [i8; 49],
+                    rt::literal(b"Cannot use SearchOnePass for unanchored matches.\0"),
                 ));
             }
             return false;
@@ -302,7 +302,7 @@ impl Prog {
                 // Determine whether we can reach act->next.
                 // If so, advance state and nextmatchcond.
                 if (cond & kEmptyAllFlags) == 0 || Satisfy(cond, context, p) {
-                    let nextindex = cond.wrapping_shr(kIndexShift as u32);
+                    let nextindex = cond >> kIndexShift;
                     state = IndexToNode(nodes, statesize, nextindex as i32);
                     nextmatchcond = (*state).matchcond;
                 } else {
@@ -457,14 +457,14 @@ impl Prog {
             .wrapping_add(Self::inst_count(this, kInstNop))
             .wrapping_add(1); // + 1 for start inst
         rt::local!(stack_storage, FixedArray<InstCond, 64>);
-        <FixedArray<InstCond, 64>>::ctor(stack_storage, stacksize as usize, rt::zeroed!(allocator<InstCond>));
+        FixedArray::<InstCond, 64>::ctor(stack_storage, stacksize as usize, rt::zeroed!(allocator<InstCond>));
         let _stack_storage = rt::guard(stack_storage);
-        let stack = <FixedArray<InstCond, 64>>::data(stack_storage);
+        let stack = FixedArray::<InstCond, 64>::data(stack_storage);
         let size = Self::size(this);
-        rt::local!(nodebyid_storage, FixedArray<i32>);
-        <FixedArray<i32>>::ctor_i32_ref(nodebyid_storage, size as usize, &-1, rt::zeroed!(allocator<i32>));
+        rt::local!(nodebyid_storage, FixedArray<i32, 128>);
+        FixedArray::<i32, 128>::ctor_i32_ref(nodebyid_storage, size as usize, &-1, rt::zeroed!(allocator<i32>));
         let _nodebyid_storage = rt::guard(nodebyid_storage); // indexed by ip
-        let nodebyid = <FixedArray<i32>>::data(nodebyid_storage);
+        let nodebyid = FixedArray::<i32, 128>::data(nodebyid_storage);
         // Originally, nodes was a uint8_t[maxnodes*statesize], but that was
         // unnecessarily optimistic: why allocate a large amount of memory
         // upfront for a large program when it is unlikely to be one-pass?
@@ -584,7 +584,7 @@ impl Prog {
                                         c = c.wrapping_add(1);
                                     }
                                     let act = *(&raw mut (*node).action as *mut u32).offset(b as isize);
-                                    let mut newact = nextindex.wrapping_shl(kIndexShift as u32) as u32 | cond;
+                                    let mut newact = (nextindex << kIndexShift) as u32 | cond;
                                     if matched {
                                         newact |= kMatchWins;
                                     }
@@ -650,7 +650,7 @@ impl Prog {
                                             c = c.wrapping_add(1);
                                         }
                                         let act = *(&raw mut (*node).action as *mut u32).offset(b as isize);
-                                        let mut newact = nextindex.wrapping_shl(kIndexShift as u32) as u32 | cond;
+                                        let mut newact = (nextindex << kIndexShift) as u32 | cond;
                                         if matched {
                                             newact |= kMatchWins;
                                         }
@@ -807,7 +807,7 @@ impl Prog {
                                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                                     LogMessage::op_shl_i8_array_ref::<19>(
                                         LogMessage::InternalStream(t_2.live()),
-                                        c"unhandled opcode: ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b"unhandled opcode: \0"),
                                     ),
                                     &Prog_Inst::opcode(ip),
                                 ));
@@ -827,7 +827,7 @@ impl Prog {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<10>(
                             LogMessage::InternalStream(t_20.live()),
-                            c"bytemap:\n".as_ptr() as *const [i8; 10],
+                            rt::literal(b"bytemap:\n\0"),
                         ),
                         {
                             Self::DumpByteMap(t_21.p(), this);
@@ -842,7 +842,7 @@ impl Prog {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<7>(
                             LogMessage::InternalStream(t_22.live()),
-                            c"prog:\n".as_ptr() as *const [i8; 7],
+                            rt::literal(b"prog:\n\0"),
                         ),
                         {
                             Self::Dump(t_23.p(), this);
@@ -915,13 +915,13 @@ impl Prog {
                                             &raw const t_28
                                         },
                                         {
-                                            t_29 = (*(&raw mut (*node).action as *mut u32).offset(i as isize))
-                                                .wrapping_shr(kIndexShift as u32);
+                                            t_29 = *(&raw mut (*node).action as *mut u32).offset(i as isize)
+                                                >> kIndexShift;
                                             &raw const t_29
                                         },
                                         map_i32_i32::__Cr_op_index_i32_ref_9c362(idmap, {
-                                            t_30 = (*(&raw mut (*node).action as *mut u32).offset(i as isize))
-                                                .wrapping_shr(kIndexShift as u32)
+                                            t_30 = (*(&raw mut (*node).action as *mut u32).offset(i as isize)
+                                                >> kIndexShift)
                                                 as i32;
                                             &raw mut t_30
                                         }),
@@ -940,7 +940,7 @@ impl Prog {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<8>(
                             LogMessage::InternalStream(t_31.live()),
-                            c"nodes:\n".as_ptr() as *const [i8; 8],
+                            rt::literal(b"nodes:\n\0"),
                         ),
                         dump,
                     ));
@@ -949,7 +949,7 @@ impl Prog {
             (*this).dfa_mem_ = (*this).dfa_mem_.wrapping_sub(nalloc.wrapping_mul(statesize) as isize);
             PODArray::<u8>::op_assign(
                 &raw mut (*this).onepass_nodes_,
-                &mut rt::scoped(PODArray::<u8>::new_i32(nalloc.wrapping_mul(statesize))).0,
+                &mut rt::scoped(PODArray::<u8>::re2_new_i32_0cfef(nalloc.wrapping_mul(statesize))).0,
             );
             rt::memmove(
                 (*this).onepass_nodes_.data() as *mut rt::c_void,

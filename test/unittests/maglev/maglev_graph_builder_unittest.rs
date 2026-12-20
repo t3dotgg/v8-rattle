@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_f665,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
@@ -1978,7 +1978,7 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 )));
             let mut parts = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class A {}\n      class B {}\n      class Base1 {\n        constructor(ctor) { return new ctor(); }\n      }\n      function f1(ctor) { return new Base1(ctor); }\n      %PrepareFunctionForOptimization(Base1);\n      %PrepareFunctionForOptimization(f1);\n      f1(A);\n      f1(B);\n      (f1)\n    ".as_ptr());
             let _parts = rt::guard(&raw mut parts);
-            let graph = __Cr_get_T_610_04e97::<unique_ptr_MaglevCompilationInfo, *mut Graph>(&raw mut parts);
+            let graph = &raw mut parts.second;
             let _cmp = base_CmpEQImpl_T_T_424_52daf(1, countNodes::<{ NodeBase::opcode_of_Construct }>(*graph));
             rt::check!(_cmp, V8_Fatal, c"1 == countNodes<Construct>(graph)");
             let _cmp =
@@ -1995,7 +1995,7 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 )));
             let mut parts_2 = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class Base2 {\n        constructor(ctor, arr) { return new ctor(...arr); }\n      }\n      function f2(ctor, arr) { return new Base2(ctor, arr); }\n      %PrepareFunctionForOptimization(Base2);\n      %PrepareFunctionForOptimization(f2);\n      f2(A, [1]);\n      f2(B, [1, 2]);\n      (f2)\n    ".as_ptr());
             let _parts_2 = rt::guard(&raw mut parts_2);
-            let graph = __Cr_get_T_610_04e97::<unique_ptr_MaglevCompilationInfo, *mut Graph>(&raw mut parts_2);
+            let graph = &raw mut parts_2.second;
             let _cmp =
                 base_CmpEQImpl_T_T_424_52daf(1, countNodes::<{ NodeBase::opcode_of_ConstructWithSpread }>(*graph));
             rt::check!(_cmp, V8_Fatal, c"1 == countNodes<ConstructWithSpread>(graph)");
@@ -2013,7 +2013,7 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 )));
             let mut parts_3 = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class Base3 {\n        constructor(ctor, args) { return new ctor(...args); }\n      }\n      function f3(ctor, ...args) { return new Base3(ctor, args); }\n      %PrepareFunctionForOptimization(Base3);\n      %PrepareFunctionForOptimization(f3);\n      f3(A, 1);\n      f3(B, 1, 2);\n      (f3)\n    ".as_ptr());
             let _parts_3 = rt::guard(&raw mut parts_3);
-            let graph = __Cr_get_T_610_04e97::<unique_ptr_MaglevCompilationInfo, *mut Graph>(&raw mut parts_3);
+            let graph = &raw mut parts_3.second;
             let _cmp =
                 base_CmpEQImpl_T_T_424_52daf(1, countNodes::<{ NodeBase::opcode_of_ConstructForwardVarargs }>(*graph));
             rt::check!(_cmp, V8_Fatal, c"1 == countNodes<ConstructForwardVarargs>(graph)");

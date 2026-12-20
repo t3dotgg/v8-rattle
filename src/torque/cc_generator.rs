@@ -48,6 +48,7 @@ use crate::src::torque::utils::{
     ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95, ReportError_string, Stack, StringLiteralQuote,
 };
 use crate::third_party::libc__::src::src::string::to_string_i32;
+use rt::offset_of;
 
 impl CCGenerator {
     pub unsafe fn EmitGraph(
@@ -70,7 +71,7 @@ impl CCGenerator {
         stringstream::ctor(out_buffer);
         let _out_buffer = rt::guard(out_buffer);
         let old_out = (*this).base.out_;
-        (*this).base.out_ = (out_buffer as *mut u8).add(16) as *mut ostream;
+        (*this).base.out_ = (out_buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
         Self::EmitInstruction(
             this,
             &rt::scoped(GotoInstruction::new(ControlFlowGraph::start((*this).base.cfg_))).0,
@@ -251,7 +252,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<47>(c"Not supported in C++ output: PushUninitialized".as_ptr() as *const [i8; 47]);
+            ReportError::<47>(rt::literal(b"Not supported in C++ output: PushUninitialized\0"));
             return rt::nothing();
         }
     }
@@ -262,7 +263,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<48>(c"Not supported in C++ output: PushBuiltinPointer".as_ptr() as *const [i8; 48]);
+            ReportError::<48>(rt::literal(b"Not supported in C++ output: PushBuiltinPointer\0"));
             return rt::nothing();
         }
     }
@@ -273,7 +274,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<58>(c"Not supported in C++ output: NamespaceConstantInstruction".as_ptr() as *const [i8; 58]);
+            ReportError::<58>(rt::literal(b"Not supported in C++ output: NamespaceConstantInstruction\0"));
             return rt::nothing();
         }
     }
@@ -315,7 +316,7 @@ impl CCGenerator {
                             t_1.live()
                         },
                         stack,
-                        (s as *mut u8).add(16) as *mut ostream
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream
                     ));
                 }
                 {
@@ -435,7 +436,7 @@ impl CCGenerator {
                     c");\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  ".as_ptr());
         if Type::StructSupertype(return_type).__Cr_to_bool_const_b2e93() {
@@ -463,7 +464,7 @@ impl CCGenerator {
         ) {
             if vector_const_Type_ptr::size(parameter_types) != 1 {
                 {
-                    ReportError::<42>(c"%RawDownCast must take a single parameter".as_ptr() as *const [i8; 42]);
+                    ReportError::<42>(rt::literal(b"%RawDownCast must take a single parameter\0"));
                     return rt::nothing();
                 };
             }
@@ -477,9 +478,9 @@ impl CCGenerator {
             if !is_subtype {
                 {
                     ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95::<21, 22>(
-                        c"%RawDownCast error: ".as_ptr() as *const [i8; 21],
+                        rt::literal(b"%RawDownCast error: \0"),
                         return_type,
-                        c" is not a subtype of ".as_ptr() as *const [i8; 22],
+                        rt::literal(b" is not a subtype of \0"),
                         original_type,
                     );
                     return rt::nothing();
@@ -531,7 +532,7 @@ impl CCGenerator {
             c"%GetClassMapConstant".as_ptr(),
         ) {
             {
-                ReportError::<55>(c"C++ generator doesn't yet support %GetClassMapConstant".as_ptr() as *const [i8; 55]);
+                ReportError::<55>(rt::literal(b"C++ generator doesn't yet support %GetClassMapConstant\0"));
                 return rt::nothing();
             };
         } else if op_eq_i8_char_traits_i8_allocator_i8(
@@ -545,15 +546,15 @@ impl CCGenerator {
                 }
             {
                 {
-                    ReportError::<64>(
-                        c"%FromConstexpr must take a single parameter with constexpr type".as_ptr() as *const [i8; 64]
-                    );
+                    ReportError::<64>(rt::literal(
+                        b"%FromConstexpr must take a single parameter with constexpr type\0",
+                    ));
                     return rt::nothing();
                 };
             }
             if ((**(return_type as *const *const Type_vtable)).IsConstexpr)(return_type) {
                 {
-                    ReportError::<48>(c"%FromConstexpr must return a non-constexpr type".as_ptr() as *const [i8; 48]);
+                    ReportError::<48>(rt::literal(b"%FromConstexpr must return a non-constexpr type\0"));
                     return rt::nothing();
                 };
             }
@@ -704,7 +705,7 @@ impl CCGenerator {
                     c");\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // We should have inlined any calls requiring complex control flow.
         rt::check!(!(*instruction).catch_block.__Cr_to_bool_const_b2e93(), V8_Fatal, c"!instruction.catch_block");
@@ -789,7 +790,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<51>(c"Not supported in C++ output: CallCsaMacroAndBranch".as_ptr() as *const [i8; 51]);
+            ReportError::<51>(rt::literal(b"Not supported in C++ output: CallCsaMacroAndBranch\0"));
             return rt::nothing();
         }
     }
@@ -800,7 +801,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<42>(c"Not supported in C++ output: MakeLazyNode".as_ptr() as *const [i8; 42]);
+            ReportError::<42>(rt::literal(b"Not supported in C++ output: MakeLazyNode\0"));
             return rt::nothing();
         }
     }
@@ -811,7 +812,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<41>(c"Not supported in C++ output: CallBuiltin".as_ptr() as *const [i8; 41]);
+            ReportError::<41>(rt::literal(b"Not supported in C++ output: CallBuiltin\0"));
             return rt::nothing();
         }
     }
@@ -822,7 +823,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<48>(c"Not supported in C++ output: CallBuiltinPointer".as_ptr() as *const [i8; 48]);
+            ReportError::<48>(rt::literal(b"Not supported in C++ output: CallBuiltinPointer\0"));
             return rt::nothing();
         }
     }
@@ -833,7 +834,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<41>(c"Not supported in C++ output: CallRuntime".as_ptr() as *const [i8; 41]);
+            ReportError::<41>(rt::literal(b"Not supported in C++ output: CallRuntime\0"));
             return rt::nothing();
         }
     }
@@ -997,7 +998,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<42>(c"Not supported in C++ output: GotoExternal".as_ptr() as *const [i8; 42]);
+            ReportError::<42>(rt::literal(b"Not supported in C++ output: GotoExternal\0"));
             return rt::nothing();
         }
     }
@@ -1008,7 +1009,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<36>(c"Not supported in C++ output: Return".as_ptr() as *const [i8; 36]);
+            ReportError::<36>(rt::literal(b"Not supported in C++ output: Return\0"));
             return rt::nothing();
         }
     }
@@ -1235,8 +1236,7 @@ impl CCGenerator {
                         rt::temp!(t_2, MessageBuilder);
                         Error_i8_array_ref_80::<67>(
                             t_2.p(),
-                            c"Not supported in C++ output: LoadReference on non-smi tagged value".as_ptr()
-                                as *const [i8; 67],
+                            rt::literal(b"Not supported in C++ output: LoadReference on non-smi tagged value\0"),
                         );
                         t_2.live();
                     }
@@ -1245,10 +1245,9 @@ impl CCGenerator {
                     // TODO(ishell): generate proper TaggedField<..>::load() call once
                     // there's a real use case.
                     {
-                        ReportError::<70>(
-                            c"Torque doesn't support @cppRelaxedLoad/@cppAcquireLoad on tagged data".as_ptr()
-                                as *const [i8; 70],
-                        );
+                        ReportError::<70>(rt::literal(
+                            b"Torque doesn't support @cppRelaxedLoad/@cppAcquireLoad on tagged data\0",
+                        ));
                         return rt::nothing();
                     };
                 }
@@ -1290,9 +1289,9 @@ impl CCGenerator {
                     }
                     field_synchronization::kAcquireRelease => {
                         {
-                            ReportError::<56>(
-                                c"Torque doesn't support @cppAcquireLoad on untagged data".as_ptr() as *const [i8; 56]
-                            );
+                            ReportError::<56>(rt::literal(
+                                b"Torque doesn't support @cppAcquireLoad on untagged data\0",
+                            ));
                             return rt::nothing();
                         };
                     }
@@ -1421,7 +1420,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<44>(c"Not supported in C++ output: StoreReference".as_ptr() as *const [i8; 44]);
+            ReportError::<44>(rt::literal(b"Not supported in C++ output: StoreReference\0"));
             return rt::nothing();
         }
     }
@@ -1443,7 +1442,7 @@ pub unsafe fn GetBitFieldSpecialization(ret: *mut basic_string<i8>, container: *
                                 op_shl_char_traits_i8_i8_ptr(
                                     op_shl_i8_char_traits_i8_allocator_i8(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (stream as *mut u8).add(16) as *mut ostream,
+                                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"base::BitField<".as_ptr(),
                                         ),
                                         {
@@ -1613,7 +1612,7 @@ impl CCGenerator {
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<43>(c"Not supported in C++ output: StoreBitField".as_ptr() as *const [i8; 43]);
+            ReportError::<43>(rt::literal(b"Not supported in C++ output: StoreBitField\0"));
             return rt::nothing();
         }
     }

@@ -205,12 +205,7 @@ impl TargetOptions {
                     rt::temp!(t_12, basic_string<i8>);
                     <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_11.p(), entry, 0, eq);
                     vector_pair_string_string::emplace_back_string_string(&raw mut (*out).extra_env, t_11.live(), {
-                        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
-                            t_12.p(),
-                            entry,
-                            eq.wrapping_add(1),
-                            usize::MAX,
-                        );
+                        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_12.p(), entry, eq + 1, usize::MAX);
                         t_12.live()
                     });
                 }
@@ -276,7 +271,7 @@ impl TargetOptions {
         }
         vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_d28a5(
             &raw mut (*ret).env,
-            c"SHM_ID".as_ptr() as *const [i8; 7],
+            rt::literal(b"SHM_ID\0"),
             shm_name,
         );
         for kv in rt::each(

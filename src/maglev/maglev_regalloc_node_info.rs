@@ -198,7 +198,7 @@ impl RegallocNodeInfo {
             id_: kInvalidNodeId,
             temporaries_: RegListBase::<Register>::new(),
             double_temporaries_: RegListBase::<XMMRegister>::new(),
-            input_locations_: Zone::AllocateArray::<InputLocation>(zone, input_count as usize),
+            input_locations_: Zone::internal_AllocateArray_usize_115_76b27::<InputLocation>(zone, input_count as usize),
         };
         for i in 0..input_count {
             rt::new_at(this.input_locations_.offset(i as isize), InputLocation::new());
@@ -262,12 +262,12 @@ impl RegallocValueNodeInfo {
     /// Only used by RegAlloc.
     #[inline(always)]
     pub unsafe fn spill_(&self) -> *mut InstructionOperand {
-        (&raw const *self as *mut u8).add(32) as *mut InstructionOperand
+        &raw const self.last_uses_next_use_id_ as *mut InstructionOperand
     }
 
     #[inline(always)]
     pub unsafe fn double_registers_with_result_(&self) -> *mut RegListBase<XMMRegister> {
-        (&raw const *self as *mut u8).add(48) as *mut RegListBase<XMMRegister>
+        &raw const self.registers_with_result_ as *mut RegListBase<XMMRegister>
     }
 }
 

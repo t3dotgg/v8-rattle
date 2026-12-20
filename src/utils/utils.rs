@@ -67,12 +67,12 @@ impl TimedScope {
 }
 
 pub unsafe fn TryAddArrayIndexChar_u8(index: *mut u32, c: u8) -> bool {
-    let d = (c as i32).wrapping_sub(b'0' as i32);
+    let d = c as i32 - b'0' as i32;
     // The maximum index is 4294967294; for the computation below to not
     // exceed that, the previous index value must be <= 429496729 if d <= 4,
     // or <= 429496728 if d >= 5. The (d+3)>>3 computation is a branch-free
     // way to express that.
-    if *index > 429496729u32.wrapping_sub((d.wrapping_add(3) >> 3) as u32) {
+    if *index > 429496729u32.wrapping_sub(((d + 3) >> 3) as u32) {
         return false;
     }
     *index = (*index).wrapping_mul(10).wrapping_add(d as u32);
@@ -93,12 +93,12 @@ pub unsafe fn TryAddArrayIndexChar_u32(index: *mut u32, c: u32) -> bool {
 }
 
 pub unsafe fn TryAddArrayIndexChar_u16(index: *mut u32, c: u16) -> bool {
-    let d = (c as i32).wrapping_sub(b'0' as i32);
+    let d = c as i32 - b'0' as i32;
     // The maximum index is 4294967294; for the computation below to not
     // exceed that, the previous index value must be <= 429496729 if d <= 4,
     // or <= 429496728 if d >= 5. The (d+3)>>3 computation is a branch-free
     // way to express that.
-    if *index > 429496729u32.wrapping_sub((d.wrapping_add(3) >> 3) as u32) {
+    if *index > 429496729u32.wrapping_sub(((d + 3) >> 3) as u32) {
         return false;
     }
     *index = (*index).wrapping_mul(10).wrapping_add(d as u32);
@@ -124,7 +124,7 @@ pub unsafe fn StringToIndex_OneByteStringStream_u32_0(stream: *mut OneByteString
     if !IsDecimalDigit(ch as u32) {
         return false;
     }
-    let d = (ch as i32).wrapping_sub(b'0' as i32);
+    let d = ch as i32 - b'0' as i32;
     let mut result = d as u32;
     while OneByteStringStream::HasMore(stream) {
         // Clang on Mac doesn't think that size_t and uint*_t should be
@@ -160,7 +160,7 @@ pub unsafe fn StringToIndex_StringCharacterStream_u32_0(stream: *mut StringChara
     if !IsDecimalDigit(ch as u32) {
         return false;
     }
-    let d = (ch as i32).wrapping_sub(b'0' as i32);
+    let d = ch as i32 - b'0' as i32;
     let mut result = d as u32;
     while StringCharacterStream::HasMore(stream) {
         // Clang on Mac doesn't think that size_t and uint*_t should be
@@ -199,7 +199,7 @@ pub unsafe fn StringToIndex_StringCharacterStream_usize_1(
     if !IsDecimalDigit(ch as u32) {
         return false;
     }
-    let d = (ch as i32).wrapping_sub(b'0' as i32);
+    let d = ch as i32 - b'0' as i32;
     let mut result = d as usize;
     while StringCharacterStream::HasMore(stream) {
         // Clang on Mac doesn't think that size_t and uint*_t should be
@@ -277,16 +277,13 @@ pub unsafe fn ReadLine(prompt: *const i8) -> *mut i8 {
             return std::ptr::null_mut::<i8>();
         }
         let mut len: usize = rt::strlen(line_buf as *const i8);
-        if len > 1
-            && *(line_buf as *mut i8).add(len.wrapping_sub(2)) == 92
-            && *(line_buf as *mut i8).add(len.wrapping_sub(1)) as u8 == b'\n'
-        {
+        if len > 1 && *(line_buf as *mut i8).add(len - 2) == 92 && *(line_buf as *mut i8).add(len - 1) as u8 == b'\n' {
             // When we read a line that ends with a "\" we remove the escape and
             // append the remainder.
-            *(line_buf as *mut i8).add(len.wrapping_sub(2)) = b'\n' as i8;
-            *(line_buf as *mut i8).add(len.wrapping_sub(1)) = 0;
-            len = len.wrapping_sub(1);
-        } else if len > 0 && *(line_buf as *mut i8).add(len.wrapping_sub(1)) as u8 == b'\n' {
+            *(line_buf as *mut i8).add(len - 2) = b'\n' as i8;
+            *(line_buf as *mut i8).add(len - 1) = 0;
+            len -= 1;
+        } else if len > 0 && *(line_buf as *mut i8).add(len - 1) as u8 == b'\n' {
             // Since we read a new line we are done reading the line. This
             // will exit the loop after copying this buffer into the result.
             keep_going = false;
@@ -300,20 +297,12 @@ pub unsafe fn ReadLine(prompt: *const i8) -> *mut i8 {
             let new_result = NewArray::<i8>(new_len);
             // Copy the existing input into the new array and set the new
             // array as the result.
-            rt::memcpy(
-                new_result as *mut rt::c_void,
-                result as *const rt::c_void,
-                offset.wrapping_mul(kCharSize as usize),
-            );
+            rt::memcpy(new_result as *mut rt::c_void, result as *const rt::c_void, offset * kCharSize as usize);
             internal_DeleteArray_T_63_f1433::<i8>(result);
             result = new_result;
         }
         // Copy the newly read line into the result.
-        rt::memcpy(
-            result.add(offset) as *mut rt::c_void,
-            line_buf as *const rt::c_void,
-            len.wrapping_mul(kCharSize as usize),
-        );
+        rt::memcpy(result.add(offset) as *mut rt::c_void, line_buf as *const rt::c_void, len * kCharSize as usize);
         offset = offset.wrapping_add(len);
     }
     *result.add(offset) = 0;
@@ -609,7 +598,7 @@ pub unsafe fn Abs_isize(a: isize) -> usize {
 pub unsafe fn Modulo(x: f64, y: f64) -> f64 { rt::math::fmod(x, y) }
 
 pub unsafe fn SaturateAdd_u16(a: u16, b: u16) -> u16 {
-    if a as i32 > (u16::MAX as i32).wrapping_sub(b as i32) {
+    if a as i32 > u16::MAX as i32 - b as i32 {
         return u16::MAX;
     }
     a.wrapping_add(b)
@@ -752,8 +741,7 @@ pub unsafe fn SimdMemEqual_u8(lhs: *const u8, rhs: *const u8, count: usize) -> b
     if count == 1 {
         return *lhs == *rhs;
     }
-    let order: usize =
-        (size_of::<usize>() * 8).wrapping_sub(CountLeadingZeros_usize_64(count.wrapping_sub(1)) as usize);
+    let order: usize = (size_of::<usize>() * 8).wrapping_sub(CountLeadingZeros_usize_64(count - 1) as usize);
     match order {
         // count: [2, 2]
         1 => *(lhs as *const u16) == *(rhs as *const u16),
@@ -910,7 +898,7 @@ pub unsafe fn CompareCharsUnsigned_u8_u8(mut lhs: *const u8, mut rhs: *const u8,
     }
     let limit = lhs.add(chars);
     while lhs < limit {
-        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = *lhs as i32 - *rhs as i32;
         if r != 0 {
             return r;
         }
@@ -929,7 +917,7 @@ pub unsafe fn CompareCharsUnsigned_u8_u16(mut lhs: *const u8, mut rhs: *const u1
     }
     let limit = lhs.add(chars);
     while lhs < limit {
-        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = *lhs as i32 - *rhs as i32;
         if r != 0 {
             return r;
         }
@@ -948,7 +936,7 @@ pub unsafe fn CompareCharsUnsigned_u16_u8(mut lhs: *const u16, mut rhs: *const u
     }
     let limit = lhs.add(chars);
     while lhs < limit {
-        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = *lhs as i32 - *rhs as i32;
         if r != 0 {
             return r;
         }
@@ -967,7 +955,7 @@ pub unsafe fn CompareCharsUnsigned_u16_u16(mut lhs: *const u16, mut rhs: *const 
     }
     let limit = lhs.add(chars);
     while lhs < limit {
-        let r = (*lhs as i32).wrapping_sub(*rhs as i32);
+        let r = *lhs as i32 - *rhs as i32;
         if r != 0 {
             return r;
         }

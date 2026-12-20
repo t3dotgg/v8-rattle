@@ -1969,9 +1969,9 @@ impl CompilerTest_GetScriptLineNumber_Test {
         rt::memset_inline(
             __Cr_array_b7f31::<i8, 1016>::data(buffer) as *mut rt::c_void,
             b'\n' as i32,
-            buffer_size.wrapping_sub(1) as usize,
+            (buffer_size - 1) as usize,
         );
-        *__Cr_array_b7f31::<i8, 1016>::op_index(buffer, buffer_size.wrapping_sub(1) as usize) = 0;
+        *__Cr_array_b7f31::<i8, 1016>::op_index(buffer, (buffer_size - 1) as usize) = 0;
         let mut i: i32 = 0;
         while i < max_rows {
             if i > 0 {
@@ -7654,11 +7654,11 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
             *vector_ElementOfImplCorpusType::op_index(&raw mut peak_mem_after_lazy_compile, 0);
         let peak_mem_after_second_to_last_lazy_compile = *vector_ElementOfImplCorpusType::op_index(
             &raw mut peak_mem_after_lazy_compile,
-            kNumLazyCompiles.wrapping_sub(2) as usize,
+            (kNumLazyCompiles - 2) as usize,
         );
         let peak_mem_after_last_lazy_compile = *vector_ElementOfImplCorpusType::op_index(
             &raw mut peak_mem_after_lazy_compile,
-            kNumLazyCompiles.wrapping_sub(1) as usize,
+            (kNumLazyCompiles - 1) as usize,
         );
         MaybeLocal::<crate::include::v8_script::Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
             WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
@@ -7919,7 +7919,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                         ),
                         c" = p ^ ".as_ptr(),
                     ),
-                    k.wrapping_add(1),
+                    k + 1,
                 ),
                 c";\n".as_ptr(),
             );

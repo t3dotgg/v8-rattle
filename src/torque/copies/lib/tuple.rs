@@ -9,13 +9,13 @@
 //
 // From third_party/libc++/src/include/tuple
 
+use crate::lib::__tuple::ignore::__ignore_type;
 use crate::lib::__type_traits::type_list::__type_list_usize_string;
 use crate::lib::__utility::integer_sequence::__integer_sequence_usize_0_1;
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr___tuple_leaf_1_string_ref_0_ff3f8, __Cr___tuple_leaf_ee905, __forward_args, __swallow,
-    __tuple_leaf_1_string_0, get_tuple_usize_ref___ignore_type_ref_ref, tuple_usize_ref___ignore_type_ref,
-    tuple_usize_ref_string_ref, tuple_usize_string,
+    __tuple_leaf_1_string_0, tuple_usize_ref___ignore_type_ref, tuple_usize_ref_string_ref, tuple_usize_string,
 };
 
 impl rt::Destroy for __tuple_leaf_1_string_0 {
@@ -28,6 +28,13 @@ impl __tuple_leaf_1_string_0 {
     pub unsafe fn __Cr_ctor_string_ref_0_string_ref_373_7b27b(this: *mut Self, __t: *mut basic_string<i8>) {
         <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).__value_, __t);
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __tuple_impl_56d6 {
+    pub base___tuple_leaf_0_usize_ref_0: __Cr___tuple_leaf_ee905<0, *mut usize>,
+    pub base___tuple_leaf_1___ignore_type_ref_0: __Cr___tuple_leaf_ee905<1, *const __ignore_type>,
 }
 
 #[repr(C)]
@@ -89,6 +96,21 @@ impl __tuple_impl_8d0e {
     }
 }
 
+impl __tuple_impl_56d6 {
+    #[inline]
+    pub unsafe fn new_usize_ref___ignore_type_ref(
+        p1: __forward_args,
+        __args: *mut usize,
+        __args_3: *const __ignore_type,
+    ) -> Self {
+        Self {
+            base___tuple_leaf_0_usize_ref_0: __Cr___tuple_leaf_ee905::<0, *mut usize>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_1___ignore_type_ref_0:
+                __Cr___tuple_leaf_ee905::<1, *const __ignore_type>::__Cr_new_T_373_ff57d(__args_3),
+        }
+    }
+}
+
 impl __tuple_impl_32e9 {
     #[inline]
     pub unsafe fn new_usize_ref_string_ref(
@@ -111,7 +133,7 @@ pub unsafe fn __memberwise_copy_assign_4db8(
 ) {
     __swallow(
         &mut {
-            *get_tuple_usize_ref___ignore_type_ref_ref(__dest) = *get_0_usize_string_1094(__source);
+            *get_0_usize_ref___ignore_type_ref(__dest) = *get_0_usize_string_1094(__source);
             0
         },
         &mut 0,
@@ -127,7 +149,7 @@ pub unsafe fn __memberwise_forward_assign_45e2(
 ) {
     __swallow(
         &mut {
-            *get_tuple_usize_ref___ignore_type_ref_ref(__dest) = *get_0_usize_string(__source);
+            *get_0_usize_ref___ignore_type_ref(__dest) = *get_0_usize_string(__source);
             0
         },
         &mut 0,
@@ -187,8 +209,38 @@ impl tuple_usize_string {
     }
 }
 
-impl tuple_usize_ref_string_ref {
+impl tuple_usize_ref___ignore_type_ref {
     /// tuple(const T&...) constructors (including allocator_arg_t variants)
+    #[inline]
+    pub unsafe fn new__And_0_usize_ref___ignore_type_ref_596(__t: *mut usize, __t_2: *const __ignore_type) -> Self {
+        Self {
+            __base_: __tuple_impl_56d6::new_usize_ref___ignore_type_ref(__forward_args { _empty: 0 }, __t, __t_2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn op_assign_usize_string_0(this: *mut Self, __tuple: *const tuple_usize_string) -> *mut Self {
+        __memberwise_copy_assign_4db8(this, __tuple, rt::zeroed!(__integer_sequence_usize_0_1));
+        this
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_op_assign_usize_string_0_tuple_usize_string_ref_853_27145(
+        this: *mut Self,
+        __tuple: *mut tuple_usize_string,
+    ) -> *mut Self {
+        __memberwise_forward_assign_45e2(
+            this,
+            __tuple,
+            rt::zeroed!(__type_list_usize_string),
+            rt::zeroed!(__integer_sequence_usize_0_1),
+        );
+        this
+    }
+}
+
+impl tuple_usize_ref_string_ref {
     #[inline]
     pub unsafe fn new__And_0_usize_ref_string_ref_596(__t: *mut usize, __t_2: *mut basic_string<i8>) -> Self {
         Self {
@@ -212,29 +264,12 @@ impl tuple_usize_ref_string_ref {
     }
 }
 
-impl tuple_usize_ref___ignore_type_ref {
-    #[inline]
-    pub unsafe fn op_assign_usize_string_0(this: *mut Self, __tuple: *const tuple_usize_string) -> *mut Self {
-        __memberwise_copy_assign_4db8(this, __tuple, rt::zeroed!(__integer_sequence_usize_0_1));
-        this
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_op_assign_usize_string_0_tuple_usize_string_ref_853_27145(
-        this: *mut Self,
-        __tuple: *mut tuple_usize_string,
-    ) -> *mut Self {
-        __memberwise_forward_assign_45e2(
-            this,
-            __tuple,
-            rt::zeroed!(__type_list_usize_string),
-            rt::zeroed!(__integer_sequence_usize_0_1),
-        );
-        this
-    }
-}
-
 // get
+
+#[inline]
+pub unsafe fn get_0_usize_ref___ignore_type_ref(__t: *mut tuple_usize_ref___ignore_type_ref) -> *mut usize {
+    __Cr___tuple_leaf_ee905::<0, *mut usize>::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_usize_ref_0)
+}
 
 #[inline]
 pub unsafe fn get_0_usize_ref_string_ref(__t: *mut tuple_usize_ref_string_ref) -> *mut usize {
@@ -267,6 +302,14 @@ pub unsafe fn get_0_usize_string_1102(__t: *mut tuple_usize_string) -> *mut usiz
 }
 
 // tie
+
+#[inline]
+pub unsafe fn tie_usize_const___ignore_type(
+    __t: *mut usize,
+    __t_2: *const __ignore_type,
+) -> tuple_usize_ref___ignore_type_ref {
+    tuple_usize_ref___ignore_type_ref::new__And_0_usize_ref___ignore_type_ref_596(__t, __t_2)
+}
 
 #[inline]
 pub unsafe fn tie_usize_string(__t: *mut usize, __t_2: *mut basic_string<i8>) -> tuple_usize_ref_string_ref {

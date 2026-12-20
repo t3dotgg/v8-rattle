@@ -27,7 +27,7 @@ use crate::src::base::container_utils::any_of_Vector_const_OpIndex_Lambda;
 use crate::src::base::flags::Flags;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::SmallVector_Block_ptr_4;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::interface_descriptors::{
@@ -41,9 +41,9 @@ use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_1865, Assembler_GraphVisitor_83cf,
-    ConditionWithHint, EmitProjectionReducer, GraphEmitter_048c, GraphEmitter_94fe, GraphEmitter_fd6c, ReducerBase,
-    kGotoDestination,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_1865,
+    Assembler_GraphVisitor_83cf, ConditionWithHint, EmitProjectionReducer, GraphEmitter_048c, GraphEmitter_94fe,
+    GraphEmitter_fd6c, ReducerBase, kGotoDestination,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
 use crate::src::compiler::turboshaft::call_descriptors_util::CallDescriptorBuilder_NoArguments;
@@ -101,6 +101,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_eq_iterator_ref_iterator_ref_929b3, container_internal_op_ne_iterator_ref_iterator_ref_258f9,
     raw_hash_set_3a4d, raw_hash_set_49ce, raw_hash_set_49ce_iterator, raw_hash_set_9335, raw_hash_set_9335_iterator,
 };
+use rt::offset_of;
 
 pub unsafe fn CreateAllocateBuiltinDescriptor(zone: *mut Zone, isolate: *mut Isolate) -> *const TSCallDescriptor {
     TSCallDescriptor::Create(
@@ -263,11 +264,13 @@ impl MemoryAnalyzer {
             }
         }
         {
-            rt::local!(range_2, SmallVector_Block_ptr_4);
-            SuccessorBlocks(range_2, terminator);
-            let _range_2 = rt::guard(range_2);
-            for successor in rt::values(SmallVector_Block_ptr_4::begin(range_2), SmallVector_Block_ptr_4::end(range_2))
-            {
+            let mut range_2 = rt::room!(base_SmallVector_fb147<*mut Block, 4>);
+            SuccessorBlocks(&raw mut range_2, terminator);
+            let _range_2 = rt::guard(&raw mut range_2);
+            for successor in rt::values(
+                <base_SmallVector_fb147<*mut Block, 4>>::begin(&raw mut range_2),
+                <base_SmallVector_fb147<*mut Block, 4>>::end(&raw mut range_2),
+            ) {
                 Self::MergeCurrentStateIntoSuccessor(this, successor);
             }
         }
@@ -685,7 +688,7 @@ impl MemoryAnalyzer {
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_OpIndex(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    (str_ as *mut u8).add(16) as *mut ostream,
+                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c"MemoryOptimizationReducer could not remove write barrier for operation\n  #"
                                         .as_ptr(),
                                 ),
@@ -2502,5 +2505,7 @@ impl MemoryOptimizationReducer_7f5c {
 
 impl<Next: Copy> MemoryOptimizationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

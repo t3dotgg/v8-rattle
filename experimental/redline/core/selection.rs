@@ -22,7 +22,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_b539b, op_eq};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator, __tree_node_destructor};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair, pair_string_JsonValue};
+use crate::lib::__utility::pair::{pair, pair_string_JsonValue};
 use crate::lib::__vector::vector::{
     __Cr_vector_a38e9, __Cr_vector_pair_string_JsonValue_da383, vector_BigO, vector_FakeComponent_ptr,
     vector_Generator_ptr, vector_Mutator_ptr, vector_ParamSpec, vector_const_Program_ptr, vector_pair_string_f64,
@@ -102,8 +102,8 @@ pub unsafe fn ValidateParams(
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-        let value = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+        let key = &raw const (*parts).first;
+        let value = &raw const (*parts).second;
         let mut spec_: *const ParamSpec = std::ptr::null::<ParamSpec>();
         for s in rt::each(vector_ParamSpec::begin_const(specs).__i_, vector_ParamSpec::end_const(specs).__i_) {
             if op_eq_i8_char_traits_i8_1((*s).name, <basic_string<i8>>::to_string_view(key)) {
@@ -186,8 +186,8 @@ pub unsafe fn ReadWeightOverrides(
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let name = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-        let value = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+        let name = &raw const (*parts).first;
+        let value = &raw const (*parts).second;
         if !JsonValue::is_number(value) || JsonValue::as_number(value) < 0.0 {
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -1079,7 +1079,7 @@ impl<T: Copy> SelectorRegistry<T> {
                     >,
                 >,
             >::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, SelectorRegistry_Entry<T>>(parts);
+            let name = &raw const (*parts).first;
             vector_string::__Cr_push_back_string_ref_ccded(ret, name);
             __map_const_iterator::<
                 __tree_const_iterator<
@@ -1166,8 +1166,8 @@ impl<T: Copy> SelectorRegistry<T> {
                     >,
                 >,
             >::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, SelectorRegistry_Entry<T>>(parts);
-            let entry = __Cr_get_T_604_94f2d::<basic_string<i8>, SelectorRegistry_Entry<T>>(parts);
+            let name = &raw const (*parts).first;
+            let entry = &raw const (*parts).second;
             {
                 rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, basic_string<i8>);

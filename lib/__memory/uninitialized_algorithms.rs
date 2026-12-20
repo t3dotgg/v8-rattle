@@ -11,7 +11,8 @@
 
 use crate::copies::lib::__memory::destroy::__allocator_destroy_b468;
 use crate::lib::__algorithm::copy::{
-    __Cr_copy_T_T_T_128_2080f, __Cr_copy_T_T_T_128_8e2cf, __Cr_copy_T_T_T_128_a1e0f, __Cr_copy_T_T_T_128_abaf9,
+    __Cr_copy_T_T_T_128_2080f, __Cr_copy_T_T_T_128_8e2cf, __Cr_copy_T_T_T_128_8e529, __Cr_copy_T_T_T_128_a1e0f,
+    __Cr_copy_T_T_T_128_ab743, __Cr_copy_T_T_T_128_abaf9,
 };
 use crate::lib::__algorithm::in_out_result::__in_out_result;
 use crate::lib::__algorithm::unwrap_iter::{__Cr___rewrap_iter_T_T_75_3dc93, __Cr___unwrap_iter_T_62_5a597};
@@ -336,8 +337,8 @@ use crate::include::v8_traced_handle::TracedReference;
 use crate::include::v8_wasm::{CompiledWasmModule, WasmModuleObject};
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator::{
-    allocator_1ee2, allocator_772a, allocator_Local, allocator_pair_i32_String16, allocator_pair_u32_CallTargetVector,
-    allocator_shared_ptr_Global_Value, allocator_ssub_match,
+    allocator_1ee2, allocator_772a, allocator_Local, allocator_pair_i32_String16, allocator_shared_ptr_Global_Value,
+    allocator_ssub_match,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::destroy::{
@@ -350,7 +351,9 @@ use crate::lib::__memory::unique_ptr::unique_ptr_DictionaryValue;
 #[cfg(feature = "v8")]
 use crate::lib::__thread::thread::thread;
 #[cfg(feature = "v8")]
-use crate::lib::__utility::pair::{__Cr_pair_fn_void_ptr_77475, pair_1640, pair_Global_Context_const_i8_ptr};
+use crate::lib::__utility::pair::{
+    __Cr_pair_fn_void_ptr_77475, pair_1640, pair_Global_Context_const_i8_ptr, pair_u32_CallTargetVector,
+};
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::vector_ValueType;
 #[cfg(feature = "v8")]
@@ -361,8 +364,6 @@ use crate::lib::tuple::{tuple_ValueNode_ptr_i32, tuple_const_i8_ptr_0dbc, tuple_
 use crate::lib::unordered_map::unordered_map_9342;
 #[cfg(feature = "v8")]
 use crate::lib::variant::{variant_ExitCodeT_SignalT, variant_i8_ElementOfImplCorpusType};
-#[cfg(feature = "v8")]
-use crate::src::base::small_vector::CallTargetVector;
 #[cfg(feature = "v8")]
 use crate::src::base::unique_array::UniqueArray;
 #[cfg(feature = "v8")]
@@ -432,9 +433,11 @@ use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTa
 #[cfg(feature = "v8")]
 use crate::src::maglev::hamt::HAMT;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::{Field, ValueNode};
+use crate::src::maglev::maglev_ir::{Field, PropertyKey, ValueNode};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_kna_map::{KnaMap_LeafNode, KnaMap_TreeNodeBase};
+use crate::src::maglev::maglev_kna_map::{
+    KnaMap_TreeNodeBase, KnaMap_ValueNode_ptr_ValueNode_ptr, maglev_KnaMap_LeafNode_9747f, maglev_KnaMap_LeafNode_cfed5,
+};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects_AvailableExpression, NodeInfo};
 #[cfg(feature = "v8")]
@@ -738,7 +741,7 @@ pub unsafe fn __uninitialized_fill_n_usize<_ValueType: Copy>(
     while __n > 0 {
         rt::new_at(idx, *__x);
         idx = idx.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __exception_guard_noexceptions::<__uninitialized_fill_n_Lambda<_ValueType, usize>>::__complete(&raw mut guard);
     idx
@@ -763,7 +766,7 @@ pub unsafe fn __uninitialized_fill_n<_ValueType: Copy>(
     while __n > 0 {
         rt::new_at(idx, *__x);
         idx = idx.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __exception_guard_noexceptions::<__uninitialized_fill_n_Lambda<_ValueType, i32>>::__complete(&raw mut guard);
     idx
@@ -865,7 +868,7 @@ pub unsafe fn __Cr___uninitialized_value_construct_n_Entry_ptr_usize_220_573ff<T
     while __n > 0 {
         rt::new_at(idx, LayeredHashMap_Entry::<BranchEliminationReducer_KnownCondition<T>>::new());
         idx = idx.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __exception_guard_noexceptions::<
         __uninitialized_value_construct_n_Lambda<LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<T>>>,
@@ -893,7 +896,7 @@ pub unsafe fn __Cr___uninitialized_value_construct_n_Entry_ptr_usize_220_d325d<T
     while __n > 0 {
         rt::new_at(idx, ValueNumberingReducer_Entry::<T>::new());
         idx = idx.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __exception_guard_noexceptions::<__uninitialized_value_construct_n_Lambda<ValueNumberingReducer_Entry<T>>>::__complete(&raw mut guard);
     idx
@@ -1144,6 +1147,18 @@ pub type __uninitialized_move_Tagged_String__2115_Lambda =
 pub type __uninitialized_move_a141_Lambda =
     __uninitialized_move_Lambda<DirectHandleUnchecked<String_>, *mut DirectHandleUnchecked<String_>>;
 
+#[cfg(feature = "unittests")]
+pub type __uninitialized_move_LeafNode_ptr_7439_Lambda = __uninitialized_move_Lambda<
+    *mut maglev_KnaMap_LeafNode_cfed5<i32, i32>,
+    *mut *mut maglev_KnaMap_LeafNode_cfed5<i32, i32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __uninitialized_move_TreeNodeBase_ptr_b33e_Lambda = __uninitialized_move_Lambda<
+    *mut KnaMap_TreeNodeBase<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    *mut *mut KnaMap_TreeNodeBase<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+>;
+
 #[cfg(feature = "v8")]
 pub type __uninitialized_move_TreeNodeBase_ptr_31cc_Lambda = __uninitialized_move_Lambda<
     *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
@@ -1152,14 +1167,14 @@ pub type __uninitialized_move_TreeNodeBase_ptr_31cc_Lambda = __uninitialized_mov
 
 #[cfg(feature = "v8")]
 pub type __uninitialized_move_LeafNode_ptr_ce71_Lambda = __uninitialized_move_Lambda<
-    *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
-    *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
+    *mut maglev_KnaMap_LeafNode_9747f<u32, KnownNodeAspects_AvailableExpression>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<u32, KnownNodeAspects_AvailableExpression>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __uninitialized_move_LeafNode_ptr_e430_Lambda = __uninitialized_move_Lambda<
-    *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
-    *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut maglev_KnaMap_LeafNode_9747f<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<tuple_ValueNode_ptr_i32, *mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
@@ -1175,6 +1190,12 @@ pub type __uninitialized_move_TreeNodeBase_ptr_baa3_Lambda = __uninitialized_mov
 >;
 
 #[cfg(feature = "v8")]
+pub type __uninitialized_move_LeafNode_ptr_6da6_Lambda = __uninitialized_move_Lambda<
+    *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, NodeInfo>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, NodeInfo>,
+>;
+
+#[cfg(feature = "v8")]
 pub type __uninitialized_move_TreeNodeBase_ptr_9389_Lambda = __uninitialized_move_Lambda<
     *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>,
     *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>,
@@ -1183,6 +1204,18 @@ pub type __uninitialized_move_TreeNodeBase_ptr_9389_Lambda = __uninitialized_mov
 #[cfg(feature = "unittests")]
 pub type __uninitialized_move_TreeNodeBase_ptr_101b_Lambda =
     __uninitialized_move_Lambda<*mut KnaMap_TreeNodeBase<i32, i32>, *mut *mut KnaMap_TreeNodeBase<i32, i32>>;
+
+#[cfg(feature = "v8")]
+pub type __uninitialized_move_LeafNode_ptr_ecd8_Lambda = __uninitialized_move_Lambda<
+    *mut maglev_KnaMap_LeafNode_9747f<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __uninitialized_move_LeafNode_ptr_c95a_Lambda = __uninitialized_move_Lambda<
+    *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, *mut ValueNode>,
+>;
 
 #[inline]
 pub unsafe fn __Cr_uninitialized_move_T_T_T_263_ec7d7<T: Copy>(
@@ -1226,6 +1259,18 @@ pub struct uninitialized_move_Lambda<_InputIterator, _ForwardIterator> {
 }
 
 #[cfg(feature = "v8")]
+pub type uninitialized_move_LeafNode_ptr_ptr_bdcc_Lambda = uninitialized_move_Lambda<
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, *mut ValueNode>,
+>;
+
+#[cfg(feature = "v8")]
+pub type uninitialized_move_LeafNode_ptr_ptr_60a8_Lambda = uninitialized_move_Lambda<
+    *mut *mut maglev_KnaMap_LeafNode_9747f<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+>;
+
+#[cfg(feature = "v8")]
 pub type uninitialized_move_eefd_Lambda = uninitialized_move_Lambda<
     *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
     *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
@@ -1247,6 +1292,12 @@ pub type uninitialized_move_Tagged_Map_ptr_Tagged_Map_ptr_Lambda =
 pub type __Cr_uninitialized_move_Snapshot_ptr_Snapshot_ptr_Lambda_265_6d0fa = uninitialized_move_Lambda<
     *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
+>;
+
+#[cfg(feature = "v8")]
+pub type uninitialized_move_9c27_Lambda = uninitialized_move_Lambda<
+    *mut *mut KnaMap_TreeNodeBase<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    *mut *mut KnaMap_TreeNodeBase<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
 >;
 
 #[cfg(feature = "v8")]
@@ -1272,6 +1323,12 @@ pub type uninitialized_move_Handle_Map_ptr_Handle_Map_ptr_Lambda =
     uninitialized_move_Lambda<*mut Handle<Map>, *mut Handle<Map>>;
 
 #[cfg(feature = "v8")]
+pub type uninitialized_move_LeafNode_ptr_ptr_2651_Lambda = uninitialized_move_Lambda<
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, NodeInfo>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, NodeInfo>,
+>;
+
+#[cfg(feature = "v8")]
 pub type uninitialized_move_097e_Lambda = uninitialized_move_Lambda<
     *mut WasmDecoder_DecodeLocals_DecodedLocalEntry<Decoder_NoValidationTag>,
     *mut WasmDecoder_DecodeLocals_DecodedLocalEntry<Decoder_NoValidationTag>,
@@ -1286,8 +1343,8 @@ pub type uninitialized_move_2db6_Lambda = uninitialized_move_Lambda<*mut Handle<
 
 #[cfg(feature = "v8")]
 pub type uninitialized_move_LeafNode_ptr_ptr_811d_Lambda = uninitialized_move_Lambda<
-    *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
-    *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<u32, KnownNodeAspects_AvailableExpression>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<u32, KnownNodeAspects_AvailableExpression>,
 >;
 
 #[cfg(feature = "v8")]
@@ -1320,8 +1377,8 @@ pub type uninitialized_move_V_Boolean_ptr_V_Boolean_ptr_Lambda =
 
 #[cfg(feature = "v8")]
 pub type uninitialized_move_LeafNode_ptr_ptr_93c8_Lambda = uninitialized_move_Lambda<
-    *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
-    *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<tuple_ValueNode_ptr_i32, *mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
@@ -1365,6 +1422,12 @@ pub type uninitialized_move_e4cf_Lambda =
 pub type uninitialized_move_76a7_Lambda = uninitialized_move_Lambda<
     *mut DirectHandleUnchecked<JSGeneratorObject>,
     *mut DirectHandleUnchecked<JSGeneratorObject>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type uninitialized_move_LeafNode_ptr_ptr_70a6_Lambda = uninitialized_move_Lambda<
+    *mut *mut maglev_KnaMap_LeafNode_cfed5<i32, i32>,
+    *mut *mut maglev_KnaMap_LeafNode_cfed5<i32, i32>,
 >;
 
 #[cfg(feature = "v8")]
@@ -1808,7 +1871,7 @@ pub type _AllocatorDestroyRangeReverse_fd7b =
 
 #[cfg(feature = "v8")]
 pub type _AllocatorDestroyRangeReverse_fb8e =
-    _AllocatorDestroyRangeReverse<allocator_pair_u32_CallTargetVector, *mut pair<u32, CallTargetVector>>;
+    _AllocatorDestroyRangeReverse<allocator<pair_u32_CallTargetVector>, *mut pair_u32_CallTargetVector>;
 
 pub type _AllocatorDestroyRangeReverse_734f =
     _AllocatorDestroyRangeReverse<allocator_pair_usize_const_i8_ptr, *mut pair<usize, *const i8>>;
@@ -3225,6 +3288,16 @@ pub unsafe fn __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_1b4fd<_In: Co
 }
 
 #[inline]
+pub unsafe fn __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_3ed1d<_In: Copy>(
+    p1: allocator<_In>,
+    __first1: *const _In,
+    __last1: *const _In,
+    __first2: *mut _In,
+) -> *mut _In {
+    __Cr_copy_T_T_T_128_ab743::<_In>(__first1, __last1, __first2)
+}
+
+#[inline]
 pub unsafe fn __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_b5c97<_In: Copy>(
     p1: allocator<_In>,
     __first1: *const _In,
@@ -3255,6 +3328,16 @@ pub unsafe fn __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_94e95<_In: Co
 }
 
 #[inline]
+pub unsafe fn __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_b6c3f(
+    p1: allocator<u8>,
+    __first1: *mut u8,
+    __last1: *mut u8,
+    __first2: *mut u8,
+) -> *mut u8 {
+    __Cr_copy_T_T_T_128_8e529(__first1, __last1, __first2)
+}
+
+#[inline]
 pub unsafe fn __Cr___uninitialized_allocator_copy_T_T_T_T_370_4c5fd<T: Copy>(
     __alloc: allocator<T>,
     __first1: *const T,
@@ -3280,6 +3363,23 @@ pub unsafe fn __Cr___uninitialized_allocator_copy_T_T_T_T_370_39eed<T: Copy>(
 ) -> *mut T {
     let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const T>(__first1, __last1);
     let result = __Cr___uninitialized_allocator_copy_impl_T_T_T_T_328_6a809::<T>(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<T>(__first2, result)
+}
+
+#[inline]
+pub unsafe fn __Cr___uninitialized_allocator_copy_T_T_T_T_370_435e3<T: Copy>(
+    __alloc: allocator<T>,
+    __first1: *const T,
+    __last1: *const T,
+    __first2: *mut T,
+) -> *mut T {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const T>(__first1, __last1);
+    let result = __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_3ed1d::<T>(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
@@ -3470,6 +3570,23 @@ pub unsafe fn __Cr___uninitialized_allocator_copy_T_T_T_T_370_eca37<T: Copy, con
 }
 
 #[inline]
+pub unsafe fn __Cr___uninitialized_allocator_copy_T_T_T_T_370_b5289(
+    __alloc: allocator<u8>,
+    __first1: __wrap_iter<*mut u8>,
+    __last1: __wrap_iter<*mut u8>,
+    __first2: *mut u8,
+) -> *mut u8 {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_4158b::<*mut u8>(__first1, __last1);
+    let result = __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_b6c3f(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut u8>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<u8>(__first2, result)
+}
+
+#[inline]
 pub unsafe fn __Cr___uninitialized_allocator_copy_T_T_T_T_370_652e5<T: Copy>(
     __alloc: *mut allocator<T>,
     __first1: *const T,
@@ -3606,6 +3723,23 @@ pub unsafe fn __Cr___uninitialized_allocator_copy_T_iterator_iterator_T_370_4426
     __Cr___rewrap_iter_T_T_75_3dc93::<T>(__first2, result)
 }
 
+#[inline]
+pub unsafe fn __Cr___uninitialized_allocator_copy_T_T_T_T_370_08dd9<T: Copy>(
+    __alloc: allocator<T>,
+    __first1: __wrap_iter<*const T>,
+    __last1: __wrap_iter<*const T>,
+    __first2: *mut T,
+) -> *mut T {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_4158b::<*const T>(__first1, __last1);
+    let result = __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_3ed1d::<T>(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<T>(__first2, result)
+}
+
 /// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
 /// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
 /// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
@@ -3630,6 +3764,21 @@ pub unsafe fn __Cr___uninitialized_allocator_relocate_T_T_T_T_402_f3133<_Alloc: 
         __result as *mut rt::c_void,
         __first as *const rt::c_void,
         size_of::<T>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
+    );
+}
+
+#[inline]
+pub unsafe fn __Cr___uninitialized_allocator_relocate_T_T_T_T_402_bff0f<T: Copy>(
+    __alloc: *mut allocator<T>,
+    __first: *mut T,
+    __last: *mut T,
+    __result: *mut T,
+) {
+    // Casting to void* to suppress clang complaining that this is technically UB.
+    rt::memcpy(
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
+        size_of::<T>() * rt::ptr_diff(__last, __first) as usize,
     );
 }
 

@@ -4143,7 +4143,7 @@ pub unsafe fn CopyCtor_Persistent(heap: *mut Heap) {
                     &raw mut gtest_ar,
                     c"i + 2".as_ptr(),
                     c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-                    &i.wrapping_add(2),
+                    &(i + 2),
                     &PersistentRegionBase::NodesInUse(GetRegion_Persistent(heap) as *const PersistentRegionBase),
                 );
                 let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -4747,7 +4747,7 @@ pub unsafe fn CopyCtor_WeakPersistent(heap: *mut Heap) {
                     &raw mut gtest_ar,
                     c"i + 2".as_ptr(),
                     c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-                    &i.wrapping_add(2),
+                    &(i + 2),
                     &PersistentRegionBase::NodesInUse(GetRegion_WeakPersistent(heap) as *const PersistentRegionBase),
                 );
                 let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -5335,7 +5335,7 @@ pub unsafe fn CopyCtor_CrossThreadPersistent(heap: *mut Heap) {
                     &raw mut gtest_ar,
                     c"i + 2".as_ptr(),
                     c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-                    &i.wrapping_add(2),
+                    &(i + 2),
                     &CrossThreadPersistentRegion::NodesInUse(GetRegion_CrossThreadPersistent(heap)),
                 );
                 let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -5923,7 +5923,7 @@ pub unsafe fn CopyCtor_WeakCrossThreadPersistent(heap: *mut Heap) {
                     &raw mut gtest_ar,
                     c"i + 2".as_ptr(),
                     c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-                    &i.wrapping_add(2),
+                    &(i + 2),
                     &CrossThreadPersistentRegion::NodesInUse(GetRegion_WeakCrossThreadPersistent(heap)),
                 );
                 let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);

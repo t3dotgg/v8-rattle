@@ -2693,7 +2693,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2736,7 +2736,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2776,7 +2776,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
                 *__Cr_array_b7f31::<MachineType, 3>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2813,7 +2813,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
                 *__Cr_array_b7f31::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2847,7 +2847,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
                 *__Cr_array_b7f31::<MachineType, 1>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3168,7 +3168,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3211,7 +3211,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3248,7 +3248,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
                 *__Cr_array_b7f31::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3282,7 +3282,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
                 *__Cr_array_b7f31::<MachineType, 1>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3549,7 +3549,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3589,7 +3589,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
                 *__Cr_array_b7f31::<MachineType, 3>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3626,7 +3626,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
                 *__Cr_array_b7f31::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3660,7 +3660,7 @@ impl BufferedRawMachineAssemblerTester<i32> {
                 *__Cr_array_b7f31::<MachineType, 1>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3930,7 +3930,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3973,7 +3973,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4013,7 +4013,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
                 *__Cr_array_b7f31::<MachineType, 3>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4050,7 +4050,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
                 *__Cr_array_b7f31::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4084,7 +4084,7 @@ impl BufferedRawMachineAssemblerTester<isize> {
                 *__Cr_array_b7f31::<MachineType, 1>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4344,7 +4344,7 @@ impl BufferedRawMachineAssemblerTester<i16> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4457,7 +4457,7 @@ impl BufferedRawMachineAssemblerTester<i8> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4570,7 +4570,7 @@ impl BufferedRawMachineAssemblerTester<u8> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4683,7 +4683,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4726,7 +4726,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4760,7 +4760,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
                 *__Cr_array_b7f31::<MachineType, 1>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4980,7 +4980,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5014,7 +5014,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
                 *__Cr_array_b7f31::<MachineType, 1>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5202,7 +5202,7 @@ impl BufferedRawMachineAssemblerTester<u16> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5315,7 +5315,7 @@ impl BufferedRawMachineAssemblerTester<Tagged_HeapObject> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5399,7 +5399,7 @@ impl BufferedRawMachineAssemblerTester<Tagged_Object> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5483,7 +5483,7 @@ impl BufferedRawMachineAssemblerTester<Tagged_Smi> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5567,7 +5567,7 @@ impl BufferedRawMachineAssemblerTester<*mut rt::c_void> {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5736,7 +5736,7 @@ impl BufferedRawMachineAssemblerTester_void {
                 *__Cr_array_8103f::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5777,7 +5777,7 @@ impl BufferedRawMachineAssemblerTester_void {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5815,7 +5815,7 @@ impl BufferedRawMachineAssemblerTester_void {
                 *__Cr_array_b7f31::<MachineType, 3>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5850,7 +5850,7 @@ impl BufferedRawMachineAssemblerTester_void {
                 *__Cr_array_b7f31::<MachineType, 2>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -5877,7 +5877,7 @@ impl BufferedRawMachineAssemblerTester_void {
                 *__Cr_array_b7f31::<MachineType, 1>::op_index(&raw mut p_arr, i),
                 RawMachineAssembler::Parameter(&raw mut (*this).base.base_RawMachineAssembler, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

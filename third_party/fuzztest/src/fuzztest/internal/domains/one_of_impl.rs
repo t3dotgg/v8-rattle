@@ -39,7 +39,7 @@ use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
     Bernoulli_BitGenRef_ref, Uniform_usize_BitGenRef_ref,
 };
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, tuple_0142, tuple_03e4, tuple_043d, tuple_28e7, tuple_3512,
+    __Cr_tuple_39ed7, __Cr_tuple_5a701, __Cr_tuple_5e5fd, tuple_0142, tuple_03e4, tuple_043d, tuple_28e7, tuple_3512,
     tuple_7018, tuple_8f7e, tuple_Domain_Value_6703, tuple_Domain_Value_85b8, tuple_InRangeImpl_i8_ElementOfImpl_i8,
     tuple_cefd, tuple_e332, tuple_ea4e,
 };
@@ -268,7 +268,7 @@ impl OneOfImpl_Domain_Value_566e {
             let mut index = variant_CopyableAny_dc04::__Cr_index_const_f7d35(val);
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_1271e {
-                index = index.wrapping_sub(internal_kNumDomains_1271e);
+                index -= internal_kNumDomains_1271e;
             }
             internal_Switch_4_Lambda_usize_Lambda_63_d5e49(
                 index,
@@ -368,8 +368,8 @@ pub struct internal_OneOfImpl_f5b15<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<
@@ -485,7 +485,7 @@ impl OneOfImpl_Domain_Value_48b3 {
             let mut index = variant_CopyableAny_f486::__Cr_index_const_c68d5(val);
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_e4a7d {
-                index = index.wrapping_sub(internal_kNumDomains_e4a7d);
+                index -= internal_kNumDomains_e4a7d;
             }
             internal_Switch_3_Lambda_usize_Lambda_63_1892b(
                 index,
@@ -661,7 +661,7 @@ impl OneOfImpl_8399 {
             let mut index = variant_37e9::__Cr_index_const_791c8(val);
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_6bf43 {
-                index = index.wrapping_sub(internal_kNumDomains_6bf43);
+                index -= internal_kNumDomains_6bf43;
             }
             internal_Switch_2_Lambda_usize_Lambda_63_ea024(
                 index,
@@ -744,7 +744,7 @@ pub struct internal_OneOfImpl_8f627<Inner0, Inner1, T, U, V> {
         __Cr_vector_a38e9<U, allocator<U>>,
         __Cr_vector_a38e9<T, allocator<T>>,
     >,
-    pub domains_: __Cr_tuple_273e7<Inner0, Inner1, V>,
+    pub domains_: __Cr_tuple_5a701<Inner0, Inner1, V>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
 }
 
@@ -820,7 +820,7 @@ impl OneOfImpl_9ab7 {
             let mut index = (*val).__Cr_index_const_55223();
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_6bf43 {
-                index = index.wrapping_sub(internal_kNumDomains_6bf43);
+                index -= internal_kNumDomains_6bf43;
             }
             internal_Switch_2_Lambda_usize_Lambda_63_59789(
                 index,
@@ -975,7 +975,7 @@ impl OneOfImpl_2538 {
             let mut index = (*val).__Cr_index_const_55223();
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_6bf43 {
-                index = index.wrapping_sub(internal_kNumDomains_6bf43);
+                index -= internal_kNumDomains_6bf43;
             }
             internal_Switch_2_Lambda_usize_Lambda_63_a76e9(
                 index,
@@ -1140,7 +1140,7 @@ impl OneOfImpl_9a48 {
             let mut index = variant_d3fa::__Cr_index_const_f7d35(val);
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_1271e {
-                index = index.wrapping_sub(internal_kNumDomains_1271e);
+                index -= internal_kNumDomains_1271e;
             }
             internal_Switch_4_Lambda_usize_Lambda_63_d76ae(
                 index,
@@ -1303,7 +1303,7 @@ impl OneOfImpl_2674 {
             let mut index = variant_e1d0::__Cr_index_const_f7d35(val);
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_1271e {
-                index = index.wrapping_sub(internal_kNumDomains_1271e);
+                index -= internal_kNumDomains_1271e;
             }
             internal_Switch_4_Lambda_usize_Lambda_63_38011(
                 index,
@@ -1459,7 +1459,7 @@ impl OneOfImpl_bebd {
             let mut index = (*val).__Cr_index_const_55223();
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_6bf43 {
-                index = index.wrapping_sub(internal_kNumDomains_6bf43);
+                index -= internal_kNumDomains_6bf43;
             }
             internal_Switch_2_Lambda_usize_Lambda_63_3a787(
                 index,
@@ -1619,7 +1619,7 @@ impl OneOfImpl_9f26 {
             let mut index = variant_ede0::__Cr_index_const_8e5e9(val);
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_e4a7d {
-                index = index.wrapping_sub(internal_kNumDomains_e4a7d);
+                index -= internal_kNumDomains_e4a7d;
             }
             internal_Switch_3_Lambda_usize_Lambda_63_d2a26(
                 index,
@@ -1709,7 +1709,7 @@ impl rt::Destroy for OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8 {
 impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8 {
     #[inline]
     pub unsafe fn internal_ctor_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ref_5c407(this: *mut Self, p1: *const Self) {
-        DomainBase_b357::domain_implementor_ctor_T_2fe49(this as *mut DomainBase_b357, p1 as *const DomainBase_b357);
+        DomainBase_b357::domain_implementor_ctor_T_c6b23(this as *mut DomainBase_b357, p1 as *const DomainBase_b357);
         tuple_InRangeImpl_i8_ElementOfImpl_i8::__Cr_ctor_tuple_InRangeImpl_i8_ElementOfImpl_i8_ref_48663(
             &raw mut (*this).domains_,
             &raw const (*p1).domains_,
@@ -1778,7 +1778,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8 {
             let mut index = (*val).__Cr_index_const_55223();
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_6bf43 {
-                index = index.wrapping_sub(internal_kNumDomains_6bf43);
+                index -= internal_kNumDomains_6bf43;
             }
             internal_Switch_2_Lambda_usize_Lambda_63_567f4(
                 index,
@@ -1936,7 +1936,7 @@ impl OneOfImpl_a0e3 {
             let mut index = variant_1f78::index(val);
             index = index.wrapping_add(offset);
             if index >= internal_kNumDomains_6bf43 {
-                index = index.wrapping_sub(internal_kNumDomains_6bf43);
+                index -= internal_kNumDomains_6bf43;
             }
             internal_Switch_2_Lambda_usize_Lambda_63_23042(
                 index,
@@ -2057,8 +2057,8 @@ pub struct internal_OneOfImpl_Init_Lambda_59_4f8ed<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<
@@ -2705,8 +2705,8 @@ pub struct internal_OneOfImpl_Mutate_Lambda_75_41315<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<
@@ -3336,8 +3336,8 @@ pub struct internal_OneOfImpl_Mutate_Lambda_80_486f5<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<
@@ -3992,8 +3992,8 @@ pub struct internal_OneOfImpl_GetValue_Lambda_88_90505<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<
@@ -4250,7 +4250,7 @@ impl OneOfImpl_9a48_GetValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_02d5(&raw const (*(*this).this_).domains_);
-        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_31d48(
             ret,
             domain,
             *__Cr_get_T_1378_c24db::<u8>((*this).v),
@@ -4292,7 +4292,7 @@ impl OneOfImpl_9a48_GetValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let domain = get_3_6ebc(&raw const (*(*this).this_).domains_);
-        ContainerOfImplBase_911b::GetValue(
+        ContainerOfImplBase_911b::GetValue_vector_u8_ref(
             ret,
             domain as *const ContainerOfImplBase_911b,
             __Cr_get_T_1378_a6db1::<u8>((*this).v),
@@ -4308,7 +4308,7 @@ impl OneOfImpl_2674_GetValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_4746(&raw const (*(*this).this_).domains_);
-        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_fe7f9(
             ret,
             domain,
             *__Cr_get_T_1378_c24db::<u16>((*this).v),
@@ -4591,8 +4591,8 @@ pub struct internal_OneOfImpl_FromValue_Lambda_96_31d73<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<
@@ -5270,7 +5270,7 @@ impl OneOfImpl_9a48_FromValue_Lambda_96 {
         I: integral_constant<usize>,
     ) -> bool {
         let mut corpus_value = rt::room!(__Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>);
-        ContainerOfImplBase_911b::internal_FromValue_T_const_1274d(
+        ContainerOfImplBase_911b::FromValue_vector_u8_ref(
             &raw mut corpus_value,
             get_3_6ebc(&raw const (*(*this).this_).domains_) as *const ContainerOfImplBase_911b,
             (*this).v,
@@ -5812,8 +5812,8 @@ pub struct internal_OneOfImpl_FromValue_Lambda_108_11ffd<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<
@@ -6167,8 +6167,8 @@ pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_35475<
     V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
     W = __Cr_tuple_39ed7<
         __Cr_list_f801f<
-            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
-            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+            __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
         >,
     >,
     X = __variant_detail___copy_constructor_f4995<

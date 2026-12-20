@@ -303,7 +303,7 @@ pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c
                 // of the address is set, and if so assume that it's a kernel address.
                 FilterCrash(c"Caught harmless memory access violation (kernel space address).".as_ptr());
             }
-            if faultaddr.wrapping_shr(Sandbox::kMaxVirtualAddressBitsForCrashFilter as u32) != 0 {
+            if faultaddr >> Sandbox::kMaxVirtualAddressBitsForCrashFilter != 0 {
                 // On some architectures (e.g., ARM64) unaddressable dereferences
                 // trigger SEGV_MAPERR and the actual faultaddr (instead of SI_KERNEL
                 // with nullptr). Filter out similarly to the non-canonical case above.
@@ -465,12 +465,12 @@ impl SandboxTesting {
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if SandboxTesting_GetInstanceTypeMap_g_known_instance_types_guard.begin() {
-            LeakyObject::<unordered_map_string_InstanceType, 40>::base_ctor_233_999d1(
+            LeakyObject::<unordered_map_string_InstanceType>::base_ctor_233_999d1(
                 SandboxTesting_GetInstanceTypeMap_g_known_instance_types.p(),
             );
             SandboxTesting_GetInstanceTypeMap_g_known_instance_types_guard.end();
         }
-        let types = LeakyObject::<unordered_map_string_InstanceType, 40>::base_get_79fc9(
+        let types = LeakyObject::<unordered_map_string_InstanceType>::base_get_79fc9(
             SandboxTesting_GetInstanceTypeMap_g_known_instance_types.p(),
         );
         let is_initialized = unordered_map_string_InstanceType::size(types) != 0;
@@ -668,7 +668,7 @@ impl SandboxTesting {
                     *unordered_map_string_InstanceType::__Cr_op_index_string_ref_5a87e(types, t_29.live()) =
                         instance_type;
                 }
-                context_type = context_type.wrapping_add(1);
+                context_type += 1;
             }
             {
                 rt::temp!(t_30, basic_string<i8>);
@@ -762,7 +762,7 @@ impl SandboxTesting {
 /// it would be nice to somehow automatically generate this map from the
 /// object definitions and also support the class inheritance hierarchy.
 pub static SandboxTesting_GetInstanceTypeMap_g_known_instance_types: rt::Global<
-    LeakyObject<unordered_map_string_InstanceType, 40>,
+    LeakyObject<unordered_map_string_InstanceType>,
 > = rt::Global::zeroed();
 
 pub static SandboxTesting_GetInstanceTypeMap_g_known_instance_types_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -774,12 +774,12 @@ impl SandboxTesting {
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if SandboxTesting_GetFieldOffsetMap_g_known_fields_guard.begin() {
-            LeakyObject::<unordered_map_InstanceType_fa78, 40>::base_ctor_233_999d1(
+            LeakyObject::<unordered_map_InstanceType_fa78>::base_ctor_233_999d1(
                 SandboxTesting_GetFieldOffsetMap_g_known_fields.p(),
             );
             SandboxTesting_GetFieldOffsetMap_g_known_fields_guard.end();
         }
-        let fields = LeakyObject::<unordered_map_InstanceType_fa78, 40>::base_get_79fc9(
+        let fields = LeakyObject::<unordered_map_InstanceType_fa78>::base_get_79fc9(
             SandboxTesting_GetFieldOffsetMap_g_known_fields.p(),
         );
         let is_initialized = unordered_map_InstanceType_fa78::size(fields) != 0;
@@ -1088,7 +1088,7 @@ impl SandboxTesting {
                             ) = offset_of!(ExternalString, resource_data_) as i32;
                         }
                     }
-                    string_type = string_type.wrapping_add(1);
+                    string_type += 1;
                 }
             }
             {
@@ -1474,7 +1474,7 @@ impl SandboxTesting {
                         },
                     ) = Context::kPreviousOffset;
                 }
-                context_type = context_type.wrapping_add(1);
+                context_type += 1;
             }
             {
                 rt::temp!(t_51, basic_string<i8>);
@@ -1847,9 +1847,8 @@ impl SandboxTesting {
 /// and extended (e.g. when adding a js test for the sandbox). In the future,
 /// it would be nice to somehow automatically generate this map from the
 /// object definitions and also support the class inheritance hierarchy.
-pub static SandboxTesting_GetFieldOffsetMap_g_known_fields: rt::Global<
-    LeakyObject<unordered_map_InstanceType_fa78, 40>,
-> = rt::Global::zeroed();
+pub static SandboxTesting_GetFieldOffsetMap_g_known_fields: rt::Global<LeakyObject<unordered_map_InstanceType_fa78>> =
+    rt::Global::zeroed();
 
 pub static SandboxTesting_GetFieldOffsetMap_g_known_fields_guard: rt::StaticGuard = rt::StaticGuard::new();
 

@@ -35,7 +35,7 @@ use crate::lib::variant::{
 use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_068a;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
-    Helper, OperatorBase, PlacementNew, StatusOrData_Dummy, StatusOrData_string_view, StatusOrData_tuple_string,
+    OperatorBase, PlacementNew, StatusOrData_string_view, StatusOrData_tuple_string,
     StatusOrData_tuple_tuple_CopyableAny, internal_statusor_StatusOrData_af54d, internal_statusor_StatusOrData_c3f43,
 };
 use crate::third_party::abseil_cpp::absl::status::status::Status;
@@ -52,23 +52,6 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_i
 /// This abstraction is here mostly for the gcc performance fix.
 pub unsafe fn PlacementNew_optional_string(p: *mut rt::c_void, __v: *mut basic_string<i8>) {
     optional_string::__Cr_ctor_string_ref_389_f6363(p as *mut optional_string, __v);
-}
-
-/// Helper base class to hold the data and all operations.
-/// We move all this to a base class to allow mixing with the appropriate
-/// TraitsBase specialization.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatusOrData_u8 {
-    pub status_: Status,
-    /// When T is const, we need some non-const object we can cast to void* for
-    /// the placement new. dummy_ is that object.
-    pub dummy_: StatusOrData_Dummy<u8>,
-}
-
-impl StatusOrData_u8 {
-    #[inline(always)]
-    pub unsafe fn data_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(8) }
 }
 
 impl internal_statusor_StatusOrData_c3f43<*mut RemoteFile> {
@@ -865,53 +848,6 @@ impl internal_statusor_StatusOrData_c3f43<variant_37e9> {
     }
 }
 
-impl StatusOrData_u8 {
-    #[inline]
-    pub unsafe fn ctor_u8(this: *mut Self, p1: in_place_t, args: u8) {
-        *(*this).data_() = args;
-        Self::MakeStatus(this);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_const_Status_0(this: *mut Self, v: *const Status) {
-        (*this).status_ = Status::absl_new_Status_ref_6cf16(v);
-        Self::EnsureNotOk(this);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if Self::ok(this) {
-            Status::dtor(&raw mut (*this).status_);
-        } else {
-            Status::dtor(&raw mut (*this).status_);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { Status::ok(&raw const (*this).status_) }
-
-    #[inline]
-    pub unsafe fn EnsureOk(this: *const Self) {
-        if !Self::ok(this) {
-            Helper::Crash(&raw const (*this).status_);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn EnsureNotOk(this: *mut Self) {
-        if Self::ok(this) {
-            Helper::HandleInvalidStatusCtorArg(&raw mut (*this).status_);
-        }
-    }
-
-    /// Construct the status (ie. status_) through placement new with the passed
-    /// argument.
-    #[inline]
-    pub unsafe fn MakeStatus(this: *mut Self) {
-        PlacementNew::<Status>(&raw mut (*this).status_ as *mut rt::c_void, Status::new());
-    }
-}
-
 impl internal_statusor_StatusOrData_af54d<bool> {
     #[inline]
     pub unsafe fn ctor_Status_0(this: *mut Self, v: *mut Status) {
@@ -1064,27 +1000,6 @@ impl OperatorBase<variant_37e9> {
             );
         }
         &raw mut (*Self::self_::<StatusOr_068a>(this)).base.data_
-    }
-}
-
-impl OperatorBase<u8> {
-    #[inline]
-    pub unsafe fn internal_statusor_op_deref_22855(this: *mut Self) -> *mut u8 {
-        StatusOrData_u8::EnsureOk(Self::self_::<StatusOr<u8, StatusOrData_u8>>(this) as *const StatusOrData_u8);
-        (*Self::self_::<StatusOr<u8, StatusOrData_u8>>(this)).base.data_()
-    }
-
-    #[inline]
-    pub unsafe fn internal_statusor_value_6b8cb(this: *mut Self) -> *mut u8 {
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(Self::self_::<StatusOr<u8, StatusOrData_u8>>(this)) {
-            ThrowBadStatusOrAccess(
-                &mut rt::scoped(Status::absl_new_Status_ref_58f20(
-                    &raw mut (*Self::self_::<StatusOr<u8, StatusOrData_u8>>(this)).base.status_,
-                ))
-                .0,
-            );
-        }
-        (*Self::self_::<StatusOr<u8, StatusOrData_u8>>(this)).base.data_()
     }
 }
 

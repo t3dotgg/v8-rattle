@@ -20,8 +20,7 @@ use crate::lib::tuple::{
 };
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::small_vector::{
-    SmallVector_Float32_5, SmallVector_Float32_9, SmallVector_u8_10, SmallVector_u8_16, base_kInlineSize_ce903,
-    base_kInlineSize_d7631, base_kInlineSize_fe6e9,
+    base_SmallVector_fb147, base_kInlineSize_ce903, base_kInlineSize_d7631, base_kInlineSize_fe6e9,
 };
 use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_Vector_d161b};
 use crate::src::utils::boxed_float::Float32;
@@ -72,6 +71,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertionFailureMessage;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -96,7 +96,7 @@ pub static Float32CrossCompilerDeterminismTest_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [88],
+        offsets: [offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: Float32CrossCompilerDeterminismTest_vtable {
@@ -112,20 +112,29 @@ pub static Float32CrossCompilerDeterminismTest_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-88, -88, -88],
-        offset_to_top: -88,
+        offsets: [
+            -(offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
                 Float32CrossCompilerDeterminismTest::dtor(
-                    (p0 as *mut u8).sub(88) as *mut Float32CrossCompilerDeterminismTest
+                    (p0 as *mut u8).sub(offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture))
+                        as *mut Float32CrossCompilerDeterminismTest,
                 )
             },
             delete: |p0| unsafe {
                 Float32CrossCompilerDeterminismTest::dtor(
-                    (p0 as *mut u8).sub(88) as *mut Float32CrossCompilerDeterminismTest
+                    (p0 as *mut u8).sub(offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture))
+                        as *mut Float32CrossCompilerDeterminismTest,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(Float32CrossCompilerDeterminismTest, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_14c1::SetUp((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1)
@@ -164,17 +173,32 @@ static Float32CrossCompilerDeterminismTest_VTT_TABLES: rt::Const<(
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::dtor((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1)
+                GoogleTestFixtureAdapter_14c1::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                )
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::dtor((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1);
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                GoogleTestFixtureAdapter_14c1::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::SetUp((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1)
+                GoogleTestFixtureAdapter_14c1::SetUp(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                )
             },
             TearDown: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::TearDown((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1)
+                GoogleTestFixtureAdapter_14c1::TearDown(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                )
             },
         },
     },
@@ -190,7 +214,9 @@ impl Float32CrossCompilerDeterminismTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, Float32CrossCompilerDeterminismTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(88) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -200,7 +226,8 @@ impl Float32CrossCompilerDeterminismTest {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(88) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, Float32CrossCompilerDeterminismTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -245,7 +272,7 @@ impl Float32CrossCompilerDeterminismTest_IntRepresentation {
     pub unsafe fn Constant(value: Float32) -> __Cr_array_b7f31<u8, 6> {
         __Cr_to_array_T_584_998ed::<u8>(&mut [
             kExprI32Const as u8,
-            ((value.get_bits() as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            ((value.get_bits() & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
             (((value.get_bits() as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((value.get_bits() as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((value.get_bits() as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -273,10 +300,10 @@ impl Float32CrossCompilerDeterminismTest_FloatRepresentation {
     pub unsafe fn ToFloat32(val: f32) -> Float32 { Float32::FromNonSignallingFloat(val) }
 }
 
-pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32: rt::Const<__Cr_array_8103f<u8>> =
+pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32: rt::Const<__Cr_array_8103f<u8, 1>> =
     rt::Const::new(rt::zeroed());
 
-pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32: rt::Const<__Cr_array_8103f<u8>> =
+pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32: rt::Const<__Cr_array_8103f<u8, 1>> =
     rt::Const::new(rt::zeroed());
 
 impl Float32CrossCompilerDeterminismTest_FloatRepresentation {
@@ -539,43 +566,43 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<5>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<5>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ConstantInputs::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
             >::wasm_GetParam_Float32_67_273b7(lhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<5>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<5>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ConstantInputs::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
             >::wasm_GetParam_Float32_67_273b7(rhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_FloatRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_FloatRepresentation>::Call_f32_f32(runner, Float32CrossCompilerDeterminismTest_FloatRepresentation::FromFloat32(lhs), Float32CrossCompilerDeterminismTest_FloatRepresentation::FromFloat32(rhs)))
@@ -602,31 +629,31 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<6>(bytecode, SmallVector_u8_16::end(bytecode), &Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_67_d9d57(lhs));
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<6>(bytecode, <base_SmallVector_fb147<u8, 16>>::end(bytecode), &Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_67_d9d57(lhs));
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<6>(bytecode, SmallVector_u8_16::end(bytecode), &Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_67_d9d57(rhs));
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<6>(bytecode, <base_SmallVector_fb147<u8, 16>>::end(bytecode), &Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_67_d9d57(rhs));
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_IntRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::Call_u32_u32(runner, Float32CrossCompilerDeterminismTest_IntRepresentation::FromFloat32(lhs), Float32CrossCompilerDeterminismTest_IntRepresentation::FromFloat32(rhs)))
@@ -653,45 +680,45 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
                 0,
             >::wasm_GetParam_Float32_84_fbabd(lhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<5>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<5>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
                 0,
             >::wasm_GetParam_Float32_84_7e727(rhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_FloatRepresentation::ToFloat32(
@@ -727,45 +754,45 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<5>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<5>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
                 1,
             >::wasm_GetParam_Float32_84_7e727(lhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
                 1,
             >::wasm_GetParam_Float32_84_fbabd(rhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_FloatRepresentation::ToFloat32(
@@ -801,45 +828,45 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_IntRepresentation,
                 0,
             >::wasm_GetParam_Float32_84_b007f(lhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<6>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<6>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_IntRepresentation,
                 0,
             >::wasm_GetParam_Float32_84_99453(rhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_IntRepresentation::ToFloat32(
@@ -875,45 +902,45 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<6>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<6>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_IntRepresentation,
                 1,
             >::wasm_GetParam_Float32_84_99453(lhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ParamAndConstantInput::<
                 Float32CrossCompilerDeterminismTest_IntRepresentation,
                 1,
             >::wasm_GetParam_Float32_84_b007f(rhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_IntRepresentation::ToFloat32(
@@ -949,43 +976,43 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_TwoParamInputs::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
             >::wasm_GetParam_Float32_102_85e2d::<0>(lhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_TwoParamInputs::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
             >::wasm_GetParam_Float32_102_85e2d::<1>(rhs),
         );
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_FloatRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_TwoParamInputs::<Float32CrossCompilerDeterminismTest_FloatRepresentation>::Call(runner, Float32CrossCompilerDeterminismTest_FloatRepresentation::FromFloat32(lhs), Float32CrossCompilerDeterminismTest_FloatRepresentation::FromFloat32(rhs)))
@@ -1012,31 +1039,31 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_16);
-        SmallVector_u8_16::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 16>);
+        <base_SmallVector_fb147<u8, 16>>::ctor::<{ base_kInlineSize_d7631 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(bytecode, SmallVector_u8_16::end(bytecode), &Float32CrossCompilerDeterminismTest_TwoParamInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_102_a35b9::<0>(lhs));
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(bytecode, <base_SmallVector_fb147<u8, 16>>::end(bytecode), &Float32CrossCompilerDeterminismTest_TwoParamInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_102_a35b9::<0>(lhs));
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::insert_u8_ptr_T_277::<2>(bytecode, SmallVector_u8_16::end(bytecode), &Float32CrossCompilerDeterminismTest_TwoParamInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_102_a35b9::<1>(rhs));
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<2>(bytecode, <base_SmallVector_fb147<u8, 16>>::end(bytecode), &Float32CrossCompilerDeterminismTest_TwoParamInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_102_a35b9::<1>(rhs));
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_16::push_back(bytecode, opcode as u8);
-        SmallVector_u8_16::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 16>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 16>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_16::end(bytecode),
+            <base_SmallVector_fb147<u8, 16>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 16>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert arguments from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_IntRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_TwoParamInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::Call_CommonWasmRunner_u32_u32_u32_ref(runner, Float32CrossCompilerDeterminismTest_IntRepresentation::FromFloat32(lhs), Float32CrossCompilerDeterminismTest_IntRepresentation::FromFloat32(rhs)))
@@ -1062,31 +1089,31 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_10);
-        SmallVector_u8_10::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 10>);
+        <base_SmallVector_fb147<u8, 10>>::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_10::insert_u8_ptr_T_277::<5>(
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<5>(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             &Float32CrossCompilerDeterminismTest_ConstantInputs::<
                 Float32CrossCompilerDeterminismTest_FloatRepresentation,
             >::wasm_GetParam_Float32_67_273b7(input),
         );
-        SmallVector_u8_10::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_10::push_back(bytecode, opcode as u8);
-        SmallVector_u8_10::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 10>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 10>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert argument from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_FloatRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_FloatRepresentation>::Call_f32(runner, Float32CrossCompilerDeterminismTest_FloatRepresentation::FromFloat32(input)))
@@ -1112,25 +1139,25 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_10);
-        SmallVector_u8_10::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 10>);
+        <base_SmallVector_fb147<u8, 10>>::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_10::insert_u8_ptr_T_277::<6>(bytecode, SmallVector_u8_10::end(bytecode), &Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_67_d9d57(input));
-        SmallVector_u8_10::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<6>(bytecode, <base_SmallVector_fb147<u8, 10>>::end(bytecode), &Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_Float32_67_d9d57(input));
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_10::push_back(bytecode, opcode as u8);
-        SmallVector_u8_10::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 10>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 10>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert argument from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_IntRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_ConstantInputs::<Float32CrossCompilerDeterminismTest_IntRepresentation>::Call_u32(runner, Float32CrossCompilerDeterminismTest_IntRepresentation::FromFloat32(input)))
@@ -1156,25 +1183,25 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_10);
-        SmallVector_u8_10::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 10>);
+        <base_SmallVector_fb147<u8, 10>>::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_10::insert_u8_ptr_T_277::<2>(bytecode, SmallVector_u8_10::end(bytecode), &Float32CrossCompilerDeterminismTest_OneParamInput::<Float32CrossCompilerDeterminismTest_FloatRepresentation>::wasm_GetParam_0_Float32_116_73e57(input));
-        SmallVector_u8_10::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<2>(bytecode, <base_SmallVector_fb147<u8, 10>>::end(bytecode), &Float32CrossCompilerDeterminismTest_OneParamInput::<Float32CrossCompilerDeterminismTest_FloatRepresentation>::wasm_GetParam_0_Float32_116_73e57(input));
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32.p(),
         );
-        SmallVector_u8_10::push_back(bytecode, opcode as u8);
-        SmallVector_u8_10::insert_u8_ptr_array_u8_0_ref_277(
+        <base_SmallVector_fb147<u8, 10>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_array_u8_0_ref_277(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 10>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert argument from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_FloatRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_OneParamInput::<Float32CrossCompilerDeterminismTest_FloatRepresentation>::Call(runner, Float32CrossCompilerDeterminismTest_FloatRepresentation::FromFloat32(input)))
@@ -1200,25 +1227,25 @@ impl Float32CrossCompilerDeterminismTest {
         );
         let _runner = rt::guard(runner);
         // Build the bytecode.
-        rt::local!(bytecode, SmallVector_u8_10);
-        SmallVector_u8_10::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
+        rt::local!(bytecode, base_SmallVector_fb147<u8, 10>);
+        <base_SmallVector_fb147<u8, 10>>::ctor::<{ base_kInlineSize_ce903 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
-        SmallVector_u8_10::insert_u8_ptr_T_277::<2>(bytecode, SmallVector_u8_10::end(bytecode), &Float32CrossCompilerDeterminismTest_OneParamInput::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_0_Float32_116_57657(input));
-        SmallVector_u8_10::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<2>(bytecode, <base_SmallVector_fb147<u8, 10>>::end(bytecode), &Float32CrossCompilerDeterminismTest_OneParamInput::<Float32CrossCompilerDeterminismTest_IntRepresentation>::wasm_GetParam_0_Float32_116_57657(input));
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_to_f32.p(),
         );
-        SmallVector_u8_10::push_back(bytecode, opcode as u8);
-        SmallVector_u8_10::insert_u8_ptr_T_277::<1>(
+        <base_SmallVector_fb147<u8, 10>>::base_push_back_T_aa061(bytecode, opcode as u8);
+        <base_SmallVector_fb147<u8, 10>>::insert_u8_ptr_T_277::<1>(
             bytecode,
-            SmallVector_u8_10::end(bytecode),
+            <base_SmallVector_fb147<u8, 10>>::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
         // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
-            base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_5c07f::<u8, 10>(bytecode).to_Vector_const_u8_u8(),
         );
         // Convert argument from Float32, call Wasm, convert result to Float32.
         Float32CrossCompilerDeterminismTest_IntRepresentation::ToFloat32(Float32CrossCompilerDeterminismTest_OneParamInput::<Float32CrossCompilerDeterminismTest_IntRepresentation>::Call_CommonWasmRunner_u32_u32_ref(runner, Float32CrossCompilerDeterminismTest_IntRepresentation::FromFloat32(input)))
@@ -1257,8 +1284,8 @@ impl Float32CrossCompilerDeterminismTest {
         // Liftoff does not special-handle float32 constants, so we only test this
         // one Liftoff mode.
         // Turbofan, inputs as i32.
-        rt::local!(results, SmallVector_Float32_9);
-        SmallVector_Float32_9::base_ctor_T_T_d881b::<{ base_kInlineSize_b9ba5 }>(
+        rt::local!(results, base_SmallVector_fb147<Float32, 9>);
+        <base_SmallVector_fb147<Float32, 9>>::base_ctor_T_T_d881b::<{ base_kInlineSize_b9ba5 }>(
             results,
             initializer_list::<Float32> {
                 __begin_: &[
@@ -1295,8 +1322,8 @@ impl Float32CrossCompilerDeterminismTest {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        Float32::is_nan(SmallVector_Float32_9::op_index(results, 0))
-                            && !Float32::is_quiet_nan(SmallVector_Float32_9::op_index(results, 0)),
+                        Float32::is_nan(<base_SmallVector_fb147<Float32, 9>>::op_index(results, 0))
+                            && !Float32::is_quiet_nan(<base_SmallVector_fb147<Float32, 9>>::op_index(results, 0)),
                     ),
                     expected_result: true,
                 };
@@ -1336,7 +1363,7 @@ impl Float32CrossCompilerDeterminismTest {
             }
         } else {
             // Turbofan, inputs as f32.
-            SmallVector_Float32_9::push_back(
+            <base_SmallVector_fb147<Float32, 9>>::base_push_back_T_935c9(
                 results,
                 Self::GetBinOpResult_4c7d(this, test_execution_tier::kTurbofan, opcode, lhs, rhs),
             );
@@ -1345,15 +1372,15 @@ impl Float32CrossCompilerDeterminismTest {
             // WasmTaggedToFloat32 to pass FP parameters which may turn SNaN params to
             // QNaN which may change the final result.
             if !has_signalling_nan_and_nan_inputs {
-                SmallVector_Float32_9::push_back(
+                <base_SmallVector_fb147<Float32, 9>>::base_push_back_T_935c9(
                     results,
                     Self::GetBinOpResult_d8d5(this, test_execution_tier::kTurbofan, opcode, lhs, rhs),
                 );
-                SmallVector_Float32_9::push_back(
+                <base_SmallVector_fb147<Float32, 9>>::base_push_back_T_935c9(
                     results,
                     Self::GetBinOpResult_7cf3(this, test_execution_tier::kTurbofan, opcode, lhs, rhs),
                 );
-                SmallVector_Float32_9::push_back(
+                <base_SmallVector_fb147<Float32, 9>>::base_push_back_T_935c9(
                     results,
                     Self::GetBinOpResult_aa31(this, test_execution_tier::kTurbofan, opcode, lhs, rhs),
                 );
@@ -1362,7 +1389,7 @@ impl Float32CrossCompilerDeterminismTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(AllResultsEqual(
-                    base_VectorOf_T_256_5c07f::<Float32, 9, 36>(results).to_Vector_const_Float32_Float32(),
+                    base_VectorOf_T_256_5c07f::<Float32, 9>(results).to_Vector_const_Float32_Float32(),
                 )),
                 expected_result: true,
             };
@@ -1393,16 +1420,13 @@ impl Float32CrossCompilerDeterminismTest {
                                 );
                                 t_6.live()
                             }),
-                            c"Different results for different configs: ".as_ptr() as *const [i8; 42],
+                            rt::literal(b"Different results for different configs: \0"),
                         ),
                         {
-                            t_11 = internal_PrintCollection_T_186_9badd::<Float32>(base_VectorOf_T_256_5c07f::<
-                                Float32,
-                                9,
-                                36,
-                            >(
-                                results
-                            ));
+                            t_11 =
+                                internal_PrintCollection_T_186_9badd::<Float32>(
+                                    base_VectorOf_T_256_5c07f::<Float32, 9>(results),
+                                );
                             &raw const t_11
                         },
                     ) as *const Message;
@@ -1445,8 +1469,8 @@ impl Float32CrossCompilerDeterminismTest {
         // Liftoff does not special-handle float32 constants, so we only test this
         // one Liftoff mode.
         // Turbofan, inputs as i32.
-        rt::local!(results, SmallVector_Float32_5);
-        SmallVector_Float32_5::base_ctor_T_T_d881b::<{ base_kInlineSize_fe6e9 }>(
+        rt::local!(results, base_SmallVector_fb147<Float32, 5>);
+        <base_SmallVector_fb147<Float32, 5>>::base_ctor_T_T_d881b::<{ base_kInlineSize_fe6e9 }>(
             results,
             initializer_list::<Float32> {
                 __begin_: &[
@@ -1478,8 +1502,8 @@ impl Float32CrossCompilerDeterminismTest {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        Float32::is_nan(SmallVector_Float32_5::op_index(results, 0))
-                            && !Float32::is_quiet_nan(SmallVector_Float32_5::op_index(results, 0)),
+                        Float32::is_nan(<base_SmallVector_fb147<Float32, 5>>::op_index(results, 0))
+                            && !Float32::is_quiet_nan(<base_SmallVector_fb147<Float32, 5>>::op_index(results, 0)),
                     ),
                     expected_result: true,
                 };
@@ -1519,11 +1543,11 @@ impl Float32CrossCompilerDeterminismTest {
             }
         } else {
             // Turbofan, inputs as f32.
-            SmallVector_Float32_5::push_back(
+            <base_SmallVector_fb147<Float32, 5>>::base_push_back_T_935c9(
                 results,
                 Self::GetUnOpResult_524f(this, test_execution_tier::kTurbofan, opcode, input),
             );
-            SmallVector_Float32_5::push_back(
+            <base_SmallVector_fb147<Float32, 5>>::base_push_back_T_935c9(
                 results,
                 Self::GetUnOpResult_50c1(this, test_execution_tier::kTurbofan, opcode, input),
             );
@@ -1531,7 +1555,7 @@ impl Float32CrossCompilerDeterminismTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(AllResultsEqual(
-                    base_VectorOf_T_256_5c07f::<Float32, 5, 20>(results).to_Vector_const_Float32_Float32(),
+                    base_VectorOf_T_256_5c07f::<Float32, 5>(results).to_Vector_const_Float32_Float32(),
                 )),
                 expected_result: true,
             };
@@ -1561,16 +1585,13 @@ impl Float32CrossCompilerDeterminismTest {
                                 );
                                 t_6.live()
                             }),
-                            c"Different results for different configs: ".as_ptr() as *const [i8; 42],
+                            rt::literal(b"Different results for different configs: \0"),
                         ),
                         {
-                            t_11 = internal_PrintCollection_T_186_9badd::<Float32>(base_VectorOf_T_256_5c07f::<
-                                Float32,
-                                5,
-                                20,
-                            >(
-                                results
-                            ));
+                            t_11 =
+                                internal_PrintCollection_T_186_9badd::<Float32>(
+                                    base_VectorOf_T_256_5c07f::<Float32, 5>(results),
+                                );
                             &raw const t_11
                         },
                     ) as *const Message;

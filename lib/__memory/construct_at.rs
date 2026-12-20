@@ -13,7 +13,6 @@ use crate::include::v8_platform::{Platform, TaskPriority};
 use crate::lib::__functional::hash::__Cr_hash_27b25;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
 use crate::lib::__hash_table::__hash_node;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocation_guard::__allocation_guard;
 use crate::lib::__memory::allocator::{allocator, allocator_37d1, allocator_5c83};
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
@@ -120,6 +119,7 @@ use crate::lib::__tree::{__tree_node_084e, __tree_node_3bdf};
 use crate::lib::__utility::pair::{
     pair_BasicBlock_ptr_MaybeSnapshot, pair_NodeBase_ptr_Snapshot, pair_const_BlockIndex_035c,
     pair_const_OpIndex_ZoneVector_OpIndex, pair_const_Vector_const_u32_Tree_ptr, pair_const_i32_9ae8,
+    pair_const_u32_SmallVector_u8_8,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__variant::monostate::monostate;
@@ -144,7 +144,7 @@ use crate::src::base::discriminated_union::DiscriminatedUnion_f0d8;
 #[cfg(feature = "v8")]
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::{SmallVector_u8_8, base_SmallVector_fb147};
+use crate::src::base::small_vector::base_SmallVector_fb147;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
@@ -1676,22 +1676,6 @@ pub unsafe fn construct_at___tree_node_SourceId_void_ptr_ptr(
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn construct_at_in_place_index_t_3<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
-    p1: in_place_index_t<3>,
-    __args: *const __Cr_vector_a38e9<T, allocator<T>>,
-) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>
-where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::ctor(
-        __location, p1, __args,
-    );
-    __location
-}
-
-#[cfg(feature = "unittests")]
-#[inline]
 pub unsafe fn __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_4a8c9<T: Copy>(
     __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     p1: in_place_index_t<2>,
@@ -1833,14 +1817,13 @@ pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_T_tuple_35_0d1c7<
     U: Copy,
     const N: usize,
     const M: usize,
-    const K: usize,
 >(
-    __location: *mut pair<T, base_SmallVector_fb147<U, N, M>>,
+    __location: *mut pair<T, base_SmallVector_fb147<U, N>>,
     __pc: piecewise_construct_t,
     __first_args: __Cr_tuple_39ed7<*const T>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<T, base_SmallVector_fb147<U, N, M>> {
-    pair::<T, base_SmallVector_fb147<U, N, M>>::__Cr_ctor_piecewise_construct_t_T_tuple_213_d34f5::<K>(
+) -> *mut pair<T, base_SmallVector_fb147<U, N>> {
+    pair::<T, base_SmallVector_fb147<U, N>>::__Cr_ctor_piecewise_construct_t_T_tuple_213_d34f5::<M>(
         __location,
         __pc,
         __first_args,
@@ -2156,12 +2139,12 @@ pub unsafe fn __Cr_construct_at_T_string_ref_T_35_a468b<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn construct_at_T_piecewise_construct_t_tuple_u32_ref_tuple_35(
-    __location: *mut pair<u32, SmallVector_u8_8>,
+    __location: *mut pair_const_u32_SmallVector_u8_8,
     __pc: piecewise_construct_t,
     __first_args: __Cr_tuple_39ed7<*mut u32>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<u32, SmallVector_u8_8> {
-    pair::<u32, SmallVector_u8_8>::ctor_piecewise_construct_t_tuple_u32_ref_tuple_213(
+) -> *mut pair_const_u32_SmallVector_u8_8 {
+    pair_const_u32_SmallVector_u8_8::ctor_piecewise_construct_t_tuple_u32_ref_tuple_213(
         __location,
         __pc,
         __first_args,
@@ -2173,10 +2156,10 @@ pub unsafe fn construct_at_T_piecewise_construct_t_tuple_u32_ref_tuple_35(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_4c233<T: Copy, U: Copy, const N: usize, const M: usize, const K: usize>(
-    __location: *mut pair<T, base_SmallVector_fb147<U, N, M>>,
-    p1: *mut pair<T, base_SmallVector_fb147<U, N, M>>,
-) -> *mut pair<T, base_SmallVector_fb147<U, N, M>> {
-    pair::<T, base_SmallVector_fb147<U, N, M>>::__Cr_ctor_T_f1053::<K>(__location, p1);
+    __location: *mut pair<T, base_SmallVector_fb147<U, N>>,
+    p1: *mut pair<T, base_SmallVector_fb147<U, N>>,
+) -> *mut pair<T, base_SmallVector_fb147<U, N>> {
+    pair::<T, base_SmallVector_fb147<U, N>>::__Cr_ctor_T_f1053::<M, K>(__location, p1);
     __location
 }
 
@@ -2611,20 +2594,6 @@ where
     vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
 {
     __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_T_211_ffbdf(__location, __first, __last);
-    __location
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn __Cr_construct_at_T_T_T_35_40ef5<T: Copy>(
-    __location: *mut __Cr_vector_a38e9<T, allocator<T>>,
-    __first: __wrap_iter<*const T>,
-    __last: __wrap_iter<*const T>,
-) -> *mut __Cr_vector_a38e9<T, allocator<T>>
-where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_T_211_49019(__location, __first, __last);
     __location
 }
 
@@ -4195,19 +4164,6 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_2_ref_list_tuple_i8_ref_43_
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_28e39<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
-    __args: in_place_index_t<3>,
-    __args_3: *const __Cr_vector_a38e9<T, allocator<T>>,
-) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>
-where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    construct_at_in_place_index_t_3::<T>(__location, __args, __args_3)
-}
-
-#[cfg(feature = "unittests")]
-#[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_97085<T: Copy>(
     __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<3>,
@@ -4271,13 +4227,13 @@ pub unsafe fn __Cr___construct_at___union_1_0_monostate_3ca4_ptr_in_place_index_
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_cb09f<T: Copy, U: Copy>(
-    __location: *mut __variant_detail___union_39f7b<0, T, U>,
+    __location: *mut __variant_detail___union_39f7b<0, T, U, 1, 2>,
     __args: in_place_index_t<0>,
     __args_3: T,
-) -> *mut __variant_detail___union_39f7b<0, T, U> {
-    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, U>>(
+) -> *mut __variant_detail___union_39f7b<0, T, U, 1, 2> {
+    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, U, 1, 2>>(
         __location,
-        <__variant_detail___union_39f7b<0, T, U>>::__variant_detail_new_in_place_index_t_0_T_724_b10a5(
+        __variant_detail___union_39f7b::<0, T, U, 1, 2>::__variant_detail_new_in_place_index_t_0_T_724_b10a5(
             __args, __args_3,
         ),
     )
@@ -4286,13 +4242,13 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_cb09f<T: Copy, U
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_T_43_d0a7d<T: Copy, _Args1: Copy>(
-    __location: *mut __variant_detail___union_39f7b<0, T, _Args1>,
+    __location: *mut __variant_detail___union_39f7b<0, T, _Args1, 1, 2>,
     __args: in_place_index_t<1>,
     __args_3: _Args1,
-) -> *mut __variant_detail___union_39f7b<0, T, _Args1> {
-    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, _Args1>>(
+) -> *mut __variant_detail___union_39f7b<0, T, _Args1, 1, 2> {
+    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, _Args1, 1, 2>>(
         __location,
-        <__variant_detail___union_39f7b<0, T, _Args1>>::new_in_place_index_t_1(__args, __args_3),
+        __variant_detail___union_39f7b::<0, T, _Args1, 1, 2>::new_in_place_index_t_1(__args, __args_3),
     )
 }
 
@@ -4582,14 +4538,13 @@ pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_T_tuple_ref_43_6de
     U: Copy,
     const N: usize,
     const M: usize,
-    const K: usize,
 >(
-    __location: *mut pair<T, base_SmallVector_fb147<U, N, M>>,
+    __location: *mut pair<T, base_SmallVector_fb147<U, N>>,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_39ed7<*const T>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<T, base_SmallVector_fb147<U, N, M>> {
-    __Cr_construct_at_T_piecewise_construct_t_T_tuple_35_0d1c7::<T, U, N, M, K>(__location, __args, __args_3, __args_4)
+) -> *mut pair<T, base_SmallVector_fb147<U, N>> {
+    __Cr_construct_at_T_piecewise_construct_t_T_tuple_35_0d1c7::<T, U, N, M>(__location, __args, __args_3, __args_4)
 }
 
 #[cfg(feature = "v8")]
@@ -4981,20 +4936,20 @@ pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_T_tuple_ref_43_801
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __construct_at_T_piecewise_construct_t_ref_tuple_u32_ref_ref_t(
-    __location: *mut pair<u32, SmallVector_u8_8>,
+    __location: *mut pair_const_u32_SmallVector_u8_8,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_39ed7<*mut u32>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<u32, SmallVector_u8_8> {
+) -> *mut pair_const_u32_SmallVector_u8_8 {
     construct_at_T_piecewise_construct_t_tuple_u32_ref_tuple_35(__location, __args, __args_3, __args_4)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_52823<T: Copy, U: Copy, const N: usize, const M: usize, const K: usize>(
-    __location: *mut pair<T, base_SmallVector_fb147<U, N, M>>,
-    __args: *mut pair<T, base_SmallVector_fb147<U, N, M>>,
-) -> *mut pair<T, base_SmallVector_fb147<U, N, M>> {
+    __location: *mut pair<T, base_SmallVector_fb147<U, N>>,
+    __args: *mut pair<T, base_SmallVector_fb147<U, N>>,
+) -> *mut pair<T, base_SmallVector_fb147<U, N>> {
     __Cr_construct_at_T_T_35_4c233::<T, U, N, M, K>(__location, __args)
 }
 
@@ -10544,13 +10499,13 @@ pub unsafe fn __Cr___construct_at_T_T_43_1e265<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_3edb1<_Args1: Copy, T: Copy>(
-    __location: *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+    __location: *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
     __args: in_place_index_t<0>,
     __args_3: _Args1,
-) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>> {
-    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>>(
+) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>> {
+    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>>(
         __location,
-        __Cr_variant_38731::<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>::new_in_place_index_t_0(
+        __Cr_variant_38731::<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>::new_in_place_index_t_0(
             __args, __args_3,
         ),
     )
@@ -10559,13 +10514,13 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_3edb1<_Args1: Co
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_T_43_a61c3<T: Copy, _Args1: Copy>(
-    __location: *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+    __location: *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
     __args: in_place_index_t<1>,
     __args_3: _Args1,
-) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>> {
-    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>>(
+) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>> {
+    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>>(
         __location,
-        __Cr_variant_38731::<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>::new_in_place_index_t_1(
+        __Cr_variant_38731::<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>::new_in_place_index_t_1(
             __args, __args_3,
         ),
     )
@@ -11023,19 +10978,6 @@ pub unsafe fn __Cr___construct_at_T_43_34b7f<T: Copy>(
     )
 }
 
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn __Cr___construct_at_T_T_T_43_e36c3<T: Copy>(
-    __location: *mut __Cr_vector_a38e9<T, allocator<T>>,
-    __args: __wrap_iter<*const T>,
-    __args_3: __wrap_iter<*const T>,
-) -> *mut __Cr_vector_a38e9<T, allocator<T>>
-where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    __Cr_construct_at_T_T_T_35_40ef5::<T>(__location, __args, __args_3)
-}
-
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_24a75<T: Copy>(
@@ -11374,11 +11316,14 @@ pub unsafe fn __construct_at_T_Isolate_ptr_ref_43<const N: u16>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __construct_at_T_i32_ref_Zone_ptr_ref_43<T: Copy>(
-    __location: *mut ZoneList<T>,
+    __location: *mut ZoneList<base_Vector_02473<T>>,
     __args: i32,
     __args_3: *mut Zone,
-) -> *mut ZoneList<T> {
-    __Cr_construct_at_T_T_35_d9053::<ZoneList<T>>(__location, ZoneList::<T>::new_i32(__args, __args_3))
+) -> *mut ZoneList<base_Vector_02473<T>> {
+    __Cr_construct_at_T_T_35_d9053::<ZoneList<base_Vector_02473<T>>>(
+        __location,
+        ZoneList::<base_Vector_02473<T>>::internal_new_i32_Zone_ptr_73e29(__args, __args_3),
+    )
 }
 
 #[cfg(feature = "v8")]
@@ -11651,10 +11596,10 @@ pub unsafe fn __Cr___destroy_at_T_58_89ad5<T: Copy, U: Copy>(__loc: *mut pair<T,
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_45c5b<T: Copy, U: Copy, const N: usize, const M: usize>(
-    __loc: *mut pair<T, base_SmallVector_fb147<U, N, M>>,
+pub unsafe fn __Cr___destroy_at_T_58_45c5b<T: Copy, U: Copy, const N: usize>(
+    __loc: *mut pair<T, base_SmallVector_fb147<U, N>>,
 ) {
-    pair::<T, base_SmallVector_fb147<U, N, M>>::__Cr_dtor_2b49d(__loc);
+    pair::<T, base_SmallVector_fb147<U, N>>::__Cr_dtor_2b49d(__loc);
 }
 
 #[cfg(feature = "v8")]

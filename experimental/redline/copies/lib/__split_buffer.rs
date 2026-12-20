@@ -105,7 +105,7 @@ impl __split_buffer_size_layout_54be {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Hit_Hit_ptr(
-            this as *mut allocator<Hit>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Hit>,
             *__first,
             last,
             new_begin,
@@ -128,7 +128,7 @@ impl __split_buffer_size_layout_adc0 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Rule_Rule_ptr(
-            this as *mut allocator<Rule>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Rule>,
             *__first,
             last,
             new_begin,
@@ -150,7 +150,12 @@ impl __split_buffer_size_layout_ac33 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_6eef(this as *mut allocator<BuiltinGlobal>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_6eef(
+            &raw mut (*this).__front_cap_ as *mut allocator<BuiltinGlobal>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -168,7 +173,12 @@ impl __split_buffer_size_layout_7f9a {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_8f2f(this as *mut allocator<BuiltinType>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_8f2f(
+            &raw mut (*this).__front_cap_ as *mut allocator<BuiltinType>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -186,7 +196,12 @@ impl __split_buffer_size_layout_5f45 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_adb7(this as *mut allocator<DiscoveredApi>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_adb7(
+            &raw mut (*this).__front_cap_ as *mut allocator<DiscoveredApi>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -205,7 +220,7 @@ impl __split_buffer_size_layout_fee3 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_EnumList_EnumList_ptr(
-            this as *mut allocator<EnumList>,
+            &raw mut (*this).__front_cap_ as *mut allocator<EnumList>,
             *__first,
             last,
             new_begin,
@@ -227,7 +242,12 @@ impl __split_buffer_size_layout_6685 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0d8d(this as *mut allocator<ExploreArg>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_0d8d(
+            &raw mut (*this).__front_cap_ as *mut allocator<ExploreArg>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -245,7 +265,12 @@ impl __split_buffer_size_layout_42d0 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0b42(this as *mut allocator<ExploreProbe>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_0b42(
+            &raw mut (*this).__front_cap_ as *mut allocator<ExploreProbe>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -264,7 +289,7 @@ impl __split_buffer_size_layout_750e {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_4306(
-            this as *mut allocator<Fuzzer_TargetFlagEntry>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Fuzzer_TargetFlagEntry>,
             *__first,
             last,
             new_begin,
@@ -286,7 +311,12 @@ impl __split_buffer_size_layout_4347 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_9f6f(this as *mut allocator<GenContext>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_9f6f(
+            &raw mut (*this).__front_cap_ as *mut allocator<GenContext>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -304,7 +334,12 @@ impl __split_buffer_size_layout_9c88 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_78e6(this as *mut allocator<JsonValue>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_78e6(
+            &raw mut (*this).__front_cap_ as *mut allocator<JsonValue>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -322,7 +357,12 @@ impl __split_buffer_size_layout_dd37 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a757(this as *mut allocator<OptionsBag>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_a757(
+            &raw mut (*this).__front_cap_ as *mut allocator<OptionsBag>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -340,7 +380,12 @@ impl __split_buffer_size_layout_66af {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_30df(this as *mut allocator<WasmSignature>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_30df(
+            &raw mut (*this).__front_cap_ as *mut allocator<WasmSignature>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -359,7 +404,7 @@ impl __split_buffer_size_layout_b612 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3c60(
-            this as *mut allocator<pair_string_JsonValue>,
+            &raw mut (*this).__front_cap_ as *mut allocator<pair_string_JsonValue>,
             *__first,
             last,
             new_begin,
@@ -382,7 +427,7 @@ impl __split_buffer_size_layout_b7b8 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_thread_thread_ptr(
-            this as *mut allocator<thread>,
+            &raw mut (*this).__front_cap_ as *mut allocator<thread>,
             *__first,
             last,
             new_begin,

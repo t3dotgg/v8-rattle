@@ -197,9 +197,9 @@ pub unsafe fn RoundWeedCounted(
                 break;
             }
             *buffer.__Cr_op_index_usize_const_83f89(i as usize) = b'0' as i8;
-            let p_2 = buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(1) as usize);
+            let p_2 = buffer.__Cr_op_index_usize_const_83f89((i - 1) as usize);
             *p_2 = (*p_2).wrapping_add(1);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // If the first digit is now '0'+ 10 we had a buffer with all '9's. With the
         // exception of the first digit all digits are now '0'. Simply switch the
@@ -269,7 +269,7 @@ pub unsafe fn fast_divmod(val: *mut u32, divisor: u32, d: *const DivMagic) -> u3
         *val = 0;
         digit
     } else {
-        let q = ((*val as usize).wrapping_mul((*d).mul as usize) >> 32) as u32;
+        let q = ((*val as usize * (*d).mul as usize) >> 32) as u32;
         let t = ((*val).wrapping_sub(q) >> 1).wrapping_add(q);
         let digit = t.wrapping_shr((*d).shift);
         *val = (*val).wrapping_sub(digit.wrapping_mul(divisor));
@@ -495,7 +495,7 @@ pub unsafe fn DigitGen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8, 
             // figure this out itself, but it doesn't.)
             break;
         }
-        divisor = divisor / 10;
+        divisor /= 10;
         divisor_exponent = divisor_exponent.wrapping_sub(1);
     }
     // The integrals have been generated. We are at the point of the decimal
@@ -600,7 +600,7 @@ pub unsafe fn DigitGenCounted(
         if requested_digits == 0 {
             break;
         }
-        divisor = divisor / 10;
+        divisor /= 10;
         divisor_exponent = divisor_exponent.wrapping_sub(1);
     }
     if requested_digits == 0 {
@@ -627,7 +627,7 @@ pub unsafe fn DigitGenCounted(
         let digit = fractionals.wrapping_shr(one.e().wrapping_neg() as u32) as i32;
         *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
         *length = (*length).wrapping_add(1);
-        requested_digits = requested_digits.wrapping_sub(1);
+        requested_digits -= 1;
         fractionals &= one.f().wrapping_sub(1); // Modulo by one.
         *kappa = (*kappa).wrapping_sub(1);
     }

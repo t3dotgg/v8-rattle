@@ -84642,17 +84642,17 @@ impl CommentOperator {
     }
 }
 
-pub static GetMachineOperatorGlobalCache_object: rt::Global<LeakyObject<MachineOperatorGlobalCache, 43728>> =
+pub static GetMachineOperatorGlobalCache_object: rt::Global<LeakyObject<MachineOperatorGlobalCache>> =
     rt::Global::zeroed();
 
 pub static GetMachineOperatorGlobalCache_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetMachineOperatorGlobalCache() -> *mut MachineOperatorGlobalCache {
     if GetMachineOperatorGlobalCache_object_guard.begin() {
-        LeakyObject::<MachineOperatorGlobalCache, 43728>::base_ctor_233_1e0f7(GetMachineOperatorGlobalCache_object.p());
+        LeakyObject::<MachineOperatorGlobalCache>::base_ctor_233_1e0f7(GetMachineOperatorGlobalCache_object.p());
         GetMachineOperatorGlobalCache_object_guard.end();
     }
-    LeakyObject::<MachineOperatorGlobalCache, 43728>::base_get_79fc9(GetMachineOperatorGlobalCache_object.p())
+    LeakyObject::<MachineOperatorGlobalCache>::base_get_79fc9(GetMachineOperatorGlobalCache_object.p())
 }
 
 impl MachineOperatorBuilder {

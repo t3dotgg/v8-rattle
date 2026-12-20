@@ -36,7 +36,7 @@ impl RootsSerializer {
         Serializer::ctor(this as *mut Serializer, isolate, flags);
         *(this as *mut *const rt::Table) = &raw const RootsSerializer_VTABLE.0.0.slots as *const rt::Table;
         (*this).first_root_to_be_serialized_ = first_root_to_be_serialized;
-        bitset_1146::__Cr_ctor_b211b(&raw mut (*this).root_has_been_serialized_);
+        bitset_1146::ctor(&raw mut (*this).root_has_been_serialized_);
         (*this).object_cache_index_map_ = ObjectCacheIndexMap::new(Isolate::heap(isolate));
         (*this).can_be_rehashed_ = true;
         for i in 0..first_root_to_be_serialized as usize {

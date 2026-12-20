@@ -48,7 +48,7 @@ impl BenchmarkReporter {
     }
 
     pub unsafe fn PrintBasicContext(out: *mut ostream, context: *const BenchmarkReporter_Context) {
-        op_shl::<15>(GetNullLogInstance(), c"cannot be null".as_ptr() as *const [i8; 15]);
+        op_shl::<15>(GetNullLogInstance(), rt::literal(b"cannot be null\0"));
         let Out = out;
         // Date/time information is not available on QuRT.
         // Attempting to get it via this call cause the binary to crash.

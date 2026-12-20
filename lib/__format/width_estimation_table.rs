@@ -152,7 +152,7 @@ pub unsafe fn __estimated_width(__code_point: u32) -> i32 {
         return 1;
     }
     i = i.wrapping_sub(1);
-    let upper_bound = (*(__entries.p() as *const u32).offset(i) >> 14)
-        .wrapping_add(*(__entries.p() as *const u32).offset(i) & 0x3fff);
-    1i32.wrapping_add((__code_point <= upper_bound) as i32)
+    let upper_bound =
+        (*(__entries.p() as *const u32).offset(i) >> 14) + (*(__entries.p() as *const u32).offset(i) & 0x3fff);
+    1 + (__code_point <= upper_bound) as i32
 }

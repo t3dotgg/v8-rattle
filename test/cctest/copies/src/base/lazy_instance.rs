@@ -42,14 +42,16 @@ impl LazyInstanceImpl_e29e {
     #[inline]
     pub unsafe fn base_Pointer_06aa0(this: *mut Self) -> *mut map_string_CcTest_ptr {
         Self::base_Init_const_2ab7a(this);
-        StaticallyAllocatedInstanceTrait::<map_string_CcTest_ptr>::MutableInstance::<24>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<map_string_CcTest_ptr>::MutableInstance::<24>(
+            &raw mut (*this).storage_ as *mut [i8; 24],
+        )
     }
 
     #[inline]
     pub unsafe fn Get(this: *const Self) -> *const map_string_CcTest_ptr {
         Self::base_Init_const_2ab7a(this);
         StaticallyAllocatedInstanceTrait::<map_string_CcTest_ptr>::MutableInstance::<24>(
-            &raw mut (*(this as *mut Self)).storage_,
+            &raw mut (*(this as *mut Self)).storage_ as *mut [i8; 24],
         )
     }
 }

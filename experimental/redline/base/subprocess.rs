@@ -232,7 +232,7 @@ pub unsafe fn RunSubprocess(
                     open_count = open_count.wrapping_sub(1);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
     for i in 0..2i32 {
@@ -249,7 +249,7 @@ pub unsafe fn RunSubprocess(
     (*ret).elapsed_us = Stopwatch::ElapsedUs(&raw const stopwatch);
     if (status & 0x7f) == 0 {
         (*ret).exit_code = (status & 0xff00) >> 8;
-    } else if (status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 {
+    } else if ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
         (*ret).signal = status & 0x7f;
     }
     core::mem::forget(_result);

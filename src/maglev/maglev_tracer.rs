@@ -30,6 +30,7 @@ use crate::src::objects::objects::op_shl_Tagged_Object;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfo_Inlineability};
 use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::ostreams::StdoutStream;
+use rt::offset_of;
 
 pub type TraceColor = u8;
 pub mod trace_color {
@@ -169,7 +170,10 @@ impl Tracer {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u16(
                         op_shl_char_traits_i8_i8_ptr(
-                            op_shl((ss as *mut u8).add(16) as *mut ostream, trace_color::kGray),
+                            op_shl(
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                trace_color::kGray,
+                            ),
                             if MaglevCompilationInfo::is_turbolev(info) { c"[TLV:".as_ptr() } else { c"[ML:".as_ptr() },
                         ),
                         MaglevCompilationInfo::trace_id(info),

@@ -1288,7 +1288,7 @@ impl SourceTextModule {
                 isolate,
             );
             Self::CreateExport(isolate, module, cell_index, export_names);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Partially set up indirect exports.
         // For each indirect export, we create the appropriate slot in the export
@@ -1540,7 +1540,7 @@ impl SourceTextModule {
         // must complete for every module in the SCC before any module in the SCC
         // transitions to kLinked below.
         rt::local!(generators, DirectHandleSmallVector<JSGeneratorObject, 4>);
-        <DirectHandleSmallVector<JSGeneratorObject, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
+        DirectHandleSmallVector::<JSGeneratorObject, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
             generators, isolate,
         );
         let _generators = rt::guard(generators);
@@ -1565,7 +1565,7 @@ impl SourceTextModule {
                 {
                     return false;
                 }
-                <DirectHandleSmallVector<JSGeneratorObject, 4>>::push_back(generators, generator);
+                DirectHandleSmallVector::<JSGeneratorObject, 4>::push_back(generators, generator);
                 if required_module
                     .internal_op_deref_const_6bcd5()
                     .base
@@ -1581,7 +1581,7 @@ impl SourceTextModule {
             }
             rt::check!(found, V8_Fatal, c"found");
         }
-        let mut gen_it = <DirectHandleSmallVector<JSGeneratorObject, 4>>::begin(generators);
+        let mut gen_it = DirectHandleSmallVector::<JSGeneratorObject, 4>::begin(generators);
         Self::TransitionComponent_2_Lambda(
             module,
             stack,
@@ -3237,7 +3237,7 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
                     return false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 12. If module.[[PendingAsyncDependencies]] > 0 or module.[[HasTLA]]
         //     is true, then

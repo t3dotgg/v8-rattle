@@ -201,13 +201,13 @@ impl CSVReporter {
                                 op_shl::<16>(
                                     op_shl::<43>(
                                         GetNullLogInstance(),
-                                        c"All counters must be present in each run. ".as_ptr() as *const [i8; 43],
+                                        rt::literal(b"All counters must be present in each run. \0"),
                                     ),
-                                    c"Counter named \"".as_ptr() as *const [i8; 16],
+                                    rt::literal(b"Counter named \"\0"),
                                 ),
                                 &raw const (*cnt).first,
                             ),
-                            c"\" was not in a run after being added to the header".as_ptr() as *const [i8; 51],
+                            rt::literal(b"\" was not in a run after being added to the header\0"),
                         );
                     }
                     __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_4);
@@ -292,7 +292,7 @@ impl CSVReporter {
         >(
             UserCounters::__Cr_find_i8_array_less_string_0_i8_array_ref_const_1404_0d122(
                 &raw const (*run).counters,
-                c"bytes_per_second".as_ptr() as *const [i8; 17],
+                rt::literal(b"bytes_per_second\0"),
             ),
             UserCounters::end_const::<__Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>>(
                 &raw const (*run).counters,
@@ -302,7 +302,7 @@ impl CSVReporter {
                 Out,
                 *Counter::to_f64_ref_const(UserCounters::__Cr_at_i8_array_ref_const_1162_4b537::<17>(
                     &raw const (*run).counters,
-                    c"bytes_per_second".as_ptr() as *const [i8; 17],
+                    rt::literal(b"bytes_per_second\0"),
                 )),
             );
         }
@@ -314,7 +314,7 @@ impl CSVReporter {
         >(
             UserCounters::__Cr_find_i8_array_less_string_0_i8_array_ref_const_1404_0d122(
                 &raw const (*run).counters,
-                c"items_per_second".as_ptr() as *const [i8; 17],
+                rt::literal(b"items_per_second\0"),
             ),
             UserCounters::end_const::<__Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>>(
                 &raw const (*run).counters,
@@ -324,7 +324,7 @@ impl CSVReporter {
                 Out,
                 *Counter::to_f64_ref_const(UserCounters::__Cr_at_i8_array_ref_const_1162_4b537::<17>(
                     &raw const (*run).counters,
-                    c"items_per_second".as_ptr() as *const [i8; 17],
+                    rt::literal(b"items_per_second\0"),
                 )),
             );
         }

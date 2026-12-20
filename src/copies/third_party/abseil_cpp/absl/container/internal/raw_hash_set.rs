@@ -147,7 +147,7 @@
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, equal_to_pair_OpIndex_i32};
 use crate::lib::__memory::allocator::{
-    allocator, allocator_1d69, allocator_4abe, allocator_5983, allocator_bcf2, allocator_pair_const_BasePage_ptr_isize,
+    allocator, allocator_1d69, allocator_4abe, allocator_bcf2, allocator_pair_const_BasePage_ptr_isize,
     allocator_pair_const_NodeBase_ptr_NodeInfo, allocator_pair_const_i32_GapMoveTargets,
     allocator_pair_const_u32_RegallocLoopInfo,
 };
@@ -157,9 +157,9 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
     __Cr_pair_iterator_bool_030b1, __Cr_pair_iterator_bool_9debe, pair, pair_02e7, pair_1007, pair_1028, pair_13cc,
-    pair_15e0, pair_1a51, pair_21d0, pair_25f7, pair_2a25, pair_2de6, pair_30bf, pair_388b, pair_39f5, pair_3ed8,
-    pair_4044, pair_487c, pair_4b34, pair_4c73, pair_4ccb, pair_4de4, pair_5d77, pair_69f4, pair_6be4, pair_6eba,
-    pair_75ec, pair_8706, pair_8bfa, pair_8e9a, pair_9a22, pair_BasicBlock_ptr_MaybeSnapshot,
+    pair_15e0, pair_1a51, pair_21d0, pair_25f7, pair_2a25, pair_2de6, pair_30bf, pair_30cd, pair_388b, pair_39f5,
+    pair_3ed8, pair_4044, pair_487c, pair_4b34, pair_4c73, pair_4ccb, pair_4de4, pair_5d77, pair_69f4, pair_6be4,
+    pair_6eba, pair_75ec, pair_8706, pair_8bfa, pair_8e9a, pair_BasicBlock_ptr_MaybeSnapshot,
     pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_Tagged_String__ptr_bool,
     pair_V_None__ptr_bool, pair_cdf9, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af,
     pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
@@ -176,7 +176,6 @@ use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
-use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::common::globals::WasmCodePointer;
 use crate::src::compiler::backend::instruction::Instruction;
@@ -332,17 +331,17 @@ use crate::src::zone::zone_allocator::{
 };
 use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot, FlatHashMapPolicy_BlockIndex_6995,
-    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
-    FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d, FlatHashMapPolicy_OpIndex_6535,
-    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0, FlatHashMapPolicy_V_String__6c52,
-    FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0, FlatHashMapPolicy_string_HeapEntry_ptr,
-    FlatHashMapPolicy_u32_Snapshot, FlatHashMapPolicy_usize_Handle_HeapNumber,
+    FlatHashMapPolicy, FlatHashMapPolicy_2488, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot,
+    FlatHashMapPolicy_BlockIndex_6995, FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d,
+    FlatHashMapPolicy_OpIndex_6535, FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0,
+    FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+    FlatHashMapPolicy_string_HeapEntry_ptr, FlatHashMapPolicy_u32_Snapshot, FlatHashMapPolicy_usize_Handle_HeapNumber,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::common::{CommonAccess, node_handle_67ec};
+use crate::third_party::abseil_cpp::absl::container::internal::common::{CommonAccess, node_handle};
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
     common_policy_traits, common_policy_traits_1ae7, common_policy_traits_2f96, common_policy_traits_322b,
     common_policy_traits_3486, common_policy_traits_488b, common_policy_traits_5079, common_policy_traits_56b5,
@@ -350,7 +349,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::common_policy_tra
     common_policy_traits_9679, common_policy_traits_9ab1, common_policy_traits_9ac8,
     common_policy_traits_FlatHashMapPolicy_u32_u32, common_policy_traits_FlatHashSetPolicy_Tagged_String_,
     common_policy_traits_FlatHashSetPolicy_V_None_, common_policy_traits_afba, common_policy_traits_c855,
-    common_policy_traits_cfd5, common_policy_traits_d2a3, common_policy_traits_fbd0, common_policy_traits_fffa,
+    common_policy_traits_d2a3, common_policy_traits_fbd0, common_policy_traits_fffa,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     AlignedType, Allocate, Allocate_ZoneAllocator_i8_ptr, Deallocate, EqualElement, EqualElement_02a9,
@@ -619,7 +618,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     container_internal_HashKey_Hash_Phi_ptr_1_0_700d5, container_internal_HashKey_Hash_VirtualObject_ptr_1_0_18328,
     container_internal_HashKey_Hash_VirtualObject_ptr_1_0_9145d,
     container_internal_map_slot_type_i32_GapMoveTargets_5722a,
-    container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type,
+    container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type, map_slot_type_2485,
     map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8,
     map_slot_type_DeoptFrame_ptr_pair_Register_i32, map_slot_type_NodeBase_ptr_Snapshot, map_slot_type_OpIndex_10c9,
     map_slot_type_OpIndex_167a, map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_OpIndex_ca8e,
@@ -631,14 +630,14 @@ use crate::third_party::abseil_cpp::absl::container::internal::hash_function_def
     HashEq_Eq, HashEq_Hash, StringEq, StringHash,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
-    hash_policy_traits, hash_policy_traits_27db, hash_policy_traits_28b8, hash_policy_traits_2972,
-    hash_policy_traits_2eed, hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_4288,
-    hash_policy_traits_491c, hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_6732,
-    hash_policy_traits_6817, hash_policy_traits_6b5c, hash_policy_traits_84c8, hash_policy_traits_9039,
-    hash_policy_traits_9a25, hash_policy_traits_FlatHashMapPolicy_u32_u32,
-    hash_policy_traits_FlatHashSetPolicy_Tagged_String_, hash_policy_traits_FlatHashSetPolicy_V_None_,
-    hash_policy_traits_ac24, hash_policy_traits_b36b, hash_policy_traits_b779, hash_policy_traits_c186,
-    hash_policy_traits_cd7b, hash_policy_traits_e3f1, hash_policy_traits_f58b,
+    hash_policy_traits, hash_policy_traits_27db, hash_policy_traits_28b8, hash_policy_traits_2eed,
+    hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_4288, hash_policy_traits_491c,
+    hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_6732, hash_policy_traits_6817,
+    hash_policy_traits_6b5c, hash_policy_traits_84c8, hash_policy_traits_9039, hash_policy_traits_9a25,
+    hash_policy_traits_FlatHashMapPolicy_u32_u32, hash_policy_traits_FlatHashSetPolicy_Tagged_String_,
+    hash_policy_traits_FlatHashSetPolicy_V_None_, hash_policy_traits_ac24, hash_policy_traits_b36b,
+    hash_policy_traits_b779, hash_policy_traits_c186, hash_policy_traits_cd7b, hash_policy_traits_e3f1,
+    hash_policy_traits_f58b,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::{
     BitMask, GroupSse2Impl, ctrl_t, ctrl_t_, op_ne,
@@ -1512,8 +1511,8 @@ pub static DtorPolicy_R_d55d_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
 });
 
 pub static DtorPolicy_R_65ef_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>() - 1) as u16,
+    slot_size: size_of::<map_slot_type_2485>() as u32,
+    slot_align_mask: (align_of::<map_slot_type_2485>() - 1) as u16,
     destroy_slot: Some(raw_hash_set_3740::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_857bd),
 });
 
@@ -2081,7 +2080,9 @@ impl raw_hash_set_1302 {
     }
 
     #[inline]
-    pub unsafe fn eq_ref(this: *mut Self) -> *mut HashEq_Eq<*mut BasePage> { this as *mut HashEq_Eq<*mut BasePage> }
+    pub unsafe fn eq_ref(this: *mut Self) -> *mut HashEq_Eq<*mut BasePage> {
+        &raw mut (*this).common_ as *mut HashEq_Eq<*mut BasePage>
+    }
 
     #[inline]
     pub unsafe fn container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_863d4(
@@ -2791,7 +2792,9 @@ impl raw_hash_set_9600 {
     }
 
     #[inline]
-    pub unsafe fn eq_ref(this: *mut Self) -> *mut Object_KeyEqualSafe { this as *mut Object_KeyEqualSafe }
+    pub unsafe fn eq_ref(this: *mut Self) -> *mut Object_KeyEqualSafe {
+        &raw mut (*this).common_ as *mut Object_KeyEqualSafe
+    }
 
     #[inline]
     pub unsafe fn container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_95ec7(
@@ -2859,16 +2862,14 @@ impl raw_hash_set_9600 {
 impl raw_hash_set_3740_iterator {
     /// PRECONDITION: not an end() iterator.
     #[inline]
-    pub unsafe fn container_internal_op_deref_const_45176(
-        this: *const Self,
-    ) -> *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1> {
+    pub unsafe fn container_internal_op_deref_const_45176(this: *const Self) -> *mut pair_30cd {
         Self::assert_is_full(this, c"operator*()".as_ptr());
         (*this).container_internal_unchecked_deref_const_8768d()
     }
 
     /// PRECONDITION: not an end() iterator.
     #[inline]
-    pub unsafe fn op_arrow(this: *const Self) -> *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1> {
+    pub unsafe fn op_arrow(this: *const Self) -> *mut pair_30cd {
         Self::assert_is_full(this, c"operator->".as_ptr());
         Self::container_internal_op_deref_const_45176(this)
     }
@@ -2876,10 +2877,8 @@ impl raw_hash_set_3740_iterator {
     /// Dereferences the iterator without ABSL Hardening iterator invalidation
     /// checks.
     #[inline]
-    pub unsafe fn container_internal_unchecked_deref_const_8768d(
-        self,
-    ) -> *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1> {
-        common_policy_traits_cfd5::container_internal_element_T_85_aed8b(self.slot_)
+    pub unsafe fn container_internal_unchecked_deref_const_8768d(self) -> *mut pair_30cd {
+        common_policy_traits::<FlatHashMapPolicy_2488>::container_internal_element_T_85_aed8b(self.slot_)
     }
 }
 
@@ -2914,9 +2913,7 @@ impl raw_hash_set_9085_const_iterator {
 
 impl raw_hash_set_3740_const_iterator {
     #[inline]
-    pub unsafe fn slot(self) -> *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1> {
-        self.inner_.slot()
-    }
+    pub unsafe fn slot(self) -> *mut map_slot_type_2485 { self.inner_.slot() }
 }
 
 impl raw_hash_set_3740 {
@@ -2961,32 +2958,29 @@ impl raw_hash_set_3740 {
     #[inline]
     pub unsafe fn construct_0df8(
         this: *mut Self,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        slot: *mut map_slot_type_2485,
         args: *const piecewise_construct_t,
         args_3: *mut __Cr_tuple_39ed7<*const Tagged_HeapObject>,
         args_4: *mut __Cr_tuple_ae173,
     ) {
-        let mut alloc_ = allocator_5983::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_cfd5::construct_45ab(&raw mut alloc_, slot, args, args_3, args_4);
+        let mut alloc_ = allocator::<pair_30cd>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_2488>::construct_45ab(&raw mut alloc_, slot, args, args_3, args_4);
     }
 
     #[inline]
-    pub unsafe fn destroy(
-        this: *mut Self,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-    ) {
-        let mut alloc_ = allocator_5983::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_cfd5::destroy_9afc(&raw mut alloc_, slot);
+    pub unsafe fn destroy(this: *mut Self, slot: *mut map_slot_type_2485) {
+        let mut alloc_ = allocator::<pair_30cd>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_2488>::destroy_9afc(&raw mut alloc_, slot);
     }
 
     #[inline]
     pub unsafe fn transfer_map_slot_type_2485_ptr(
         this: *mut Self,
-        to: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-        from: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        to: *mut map_slot_type_2485,
+        from: *mut map_slot_type_2485,
     ) {
-        let mut alloc_ = allocator_5983::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_cfd5::transfer_b161(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<pair_30cd>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_2488>::transfer_b161(&raw mut alloc_, to, from);
     }
 
     /// TODO(b/289225379): consider having a helper class that has the impls for
@@ -2998,13 +2992,13 @@ impl raw_hash_set_3740 {
     ) -> raw_hash_set_3740_iterator {
         if Self::empty_when_small(this)
             || !{
-                let a_2 = Self::single_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this);
+                let a_2 = Self::single_slot::<map_slot_type_2485>(this);
                 Self::equal_to_Tagged_HeapObject(this, *key, a_2)
             }
         {
-            Self::end::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this)
+            Self::end::<map_slot_type_2485>(this)
         } else {
-            Self::single_iterator::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this)
+            Self::single_iterator::<map_slot_type_2485>(this)
         }
     }
 
@@ -3016,8 +3010,7 @@ impl raw_hash_set_3740 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this);
-        let slot_array =
-            Self::slot_array::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_2485>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -3031,10 +3024,10 @@ impl raw_hash_set_3740 {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     );
                     if Self::equal_to_Tagged_HeapObject(this, key, slot_array.add(offset)) {
-                        return Self::iterator_at_ptr::<
-                            map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-                        >(
-                            this, ctrl.add(offset), slot_array.add(offset) as *mut rt::c_void
+                        return Self::iterator_at_ptr::<map_slot_type_2485>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
                     if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
@@ -3043,7 +3036,7 @@ impl raw_hash_set_3740 {
                 }
             }
             if g.MaskEmpty().to_bool() {
-                return Self::end::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this);
+                return Self::end::<map_slot_type_2485>(this);
             }
             probe_seq_16::next(&raw mut seq);
         }
@@ -3077,8 +3070,8 @@ impl raw_hash_set_3740 {
     pub unsafe fn erase_meta_only_small(this: *mut Self) {
         EraseMetaOnlySmall(
             Self::common(this),
-            Self::SooEnabled::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(),
-            size_of::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(),
+            Self::SooEnabled::<map_slot_type_2485>(),
+            size_of::<map_slot_type_2485>(),
         );
     }
 
@@ -3088,14 +3081,8 @@ impl raw_hash_set_3740 {
         // it.control().
         EraseMetaOnlyLarge(
             Self::common(this),
-            rt::ptr_diff(
-                it.slot(),
-                Self::slot_array::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(
-                    this,
-                    Self::capacity(this),
-                ),
-            ) as usize,
-            size_of::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(),
+            rt::ptr_diff(it.slot(), Self::slot_array::<map_slot_type_2485>(this, Self::capacity(this))) as usize,
+            size_of::<map_slot_type_2485>(),
         );
     }
 
@@ -3103,16 +3090,16 @@ impl raw_hash_set_3740 {
     pub unsafe fn equal_to_Tagged_HeapObject(
         this: *const Self,
         key: Tagged_HeapObject,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        slot: *mut map_slot_type_2485,
     ) -> bool {
-        hash_policy_traits_2972::apply_8d8e(
+        hash_policy_traits::<FlatHashMapPolicy_2488>::apply_8d8e(
             {
                 let mut v_1 = rt::room!(EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
             },
-            common_policy_traits_cfd5::container_internal_element_T_85_aed8b(slot),
+            common_policy_traits::<FlatHashMapPolicy_2488>::container_internal_element_T_85_aed8b(slot),
         )
     }
 
@@ -3126,16 +3113,13 @@ impl raw_hash_set_3740 {
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of_map_slot_type_2485_ptr(
-        this: *const Self,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-    ) -> usize {
-        hash_policy_traits_2972::apply_0932(
+    pub unsafe fn hash_of_map_slot_type_2485_ptr(this: *const Self, slot: *mut map_slot_type_2485) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy_2488>::apply_0932(
             HashElement_Hasher_0_8::container_internal_new_T_usize_42673(
                 *Self::hash_ref_const(this),
                 (*Self::common_const(this)).seed().seed(),
             ),
-            common_policy_traits_cfd5::container_internal_element_T_85_aed8b(slot),
+            common_policy_traits::<FlatHashMapPolicy_2488>::container_internal_element_T_85_aed8b(slot),
         )
     }
 
@@ -3143,12 +3127,12 @@ impl raw_hash_set_3740 {
     pub unsafe fn find_or_prepare_insert_small_Tagged_HeapObject(
         this: *mut Self,
         key: *const Tagged_HeapObject,
-    ) -> pair_9a22 {
+    ) -> pair<*mut map_slot_type_2485, bool> {
         if !Self::empty_when_small(this) {
-            let a_2 = Self::single_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this);
+            let a_2 = Self::single_slot::<map_slot_type_2485>(this);
             if Self::equal_to_Tagged_HeapObject(this, *key, a_2) {
-                return pair_9a22::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this),
+                return pair::<*mut map_slot_type_2485, bool>::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<map_slot_type_2485>(this),
                     false,
                 );
             }
@@ -3159,29 +3143,29 @@ impl raw_hash_set_3740 {
             v_3.key = *key;
             v_3
         };
-        pair_9a22::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(
-                PrepareInsertSmallNonSoo(
-                    Self::common(this),
-                    Self::container_internal_GetPolicyFunctions_b5c02(),
-                    &raw mut hash_key as *mut rt::c_void,
-                    Some(HashKey_Hasher_Tagged_HeapObject_0_8::container_internal_GetHash_void_ptr_usize_ebee8),
-                ),
-            ),
+        pair::<*mut map_slot_type_2485, bool>::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<map_slot_type_2485>(PrepareInsertSmallNonSoo(
+                Self::common(this),
+                Self::container_internal_GetPolicyFunctions_b5c02(),
+                &raw mut hash_key as *mut rt::c_void,
+                Some(HashKey_Hasher_Tagged_HeapObject_0_8::container_internal_GetHash_void_ptr_usize_ebee8),
+            )),
             true,
         )
     }
 
     #[inline]
-    pub unsafe fn find_or_prepare_insert_large_Tagged_HeapObject(this: *mut Self, key: Tagged_HeapObject) -> pair_9a22 {
+    pub unsafe fn find_or_prepare_insert_large_Tagged_HeapObject(
+        this: *mut Self,
+        key: Tagged_HeapObject,
+    ) -> pair<*mut map_slot_type_2485, bool> {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_Tagged_HeapObject(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array =
-            Self::slot_array::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_2485>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -3195,7 +3179,7 @@ impl raw_hash_set_3740 {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::equal_to_Tagged_HeapObject(this, key, slot) {
-                        return pair_9a22::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair::<*mut map_slot_type_2485, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
                     if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
@@ -3228,8 +3212,8 @@ impl raw_hash_set_3740 {
                         target_group_offset,
                     )
                 };
-                return pair_9a22::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(slot),
+                return pair::<*mut map_slot_type_2485, bool>::__Cr_new_T_T_155_a811d(
+                    Self::to_slot::<map_slot_type_2485>(slot),
                     true,
                 );
             }
@@ -3241,7 +3225,7 @@ impl raw_hash_set_3740 {
     pub unsafe fn find_or_prepare_insert_Tagged_HeapObject(
         this: *mut Self,
         key: *const Tagged_HeapObject,
-    ) -> pair_9a22 {
+    ) -> pair<*mut map_slot_type_2485, bool> {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_Tagged_HeapObject(this, key)
         } else {
@@ -3252,7 +3236,7 @@ impl raw_hash_set_3740 {
     #[inline]
     pub unsafe fn emplace_at_f63d(
         this: *mut Self,
-        slot: *mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+        slot: *mut map_slot_type_2485,
         args: *const piecewise_construct_t,
         args_3: *mut __Cr_tuple_39ed7<*const Tagged_HeapObject>,
         args_4: *mut __Cr_tuple_ae173,
@@ -3269,12 +3253,12 @@ impl raw_hash_set_3740 {
         src: *mut rt::c_void,
         mut count: usize,
     ) {
-        let mut src_slot = Self::to_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(src);
-        let mut dst_slot = Self::to_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(dst);
+        let mut src_slot = Self::to_slot::<map_slot_type_2485>(src);
+        let mut dst_slot = Self::to_slot::<map_slot_type_2485>(dst);
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_2485_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -3286,13 +3270,13 @@ impl raw_hash_set_3740 {
         slot: *mut rt::c_void,
     ) {
         let h = set as *mut Self;
-        Self::destroy(h, Self::to_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(slot));
+        Self::destroy(h, Self::to_slot::<map_slot_type_2485>(slot));
     }
 
     #[inline]
     pub unsafe fn container_internal_get_destroy_slot_fn_c1694() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)>
     {
-        if common_policy_traits_cfd5::destroy_is_trivial::<false>() {
+        if common_policy_traits::<FlatHashMapPolicy_2488>::destroy_is_trivial::<false>() {
             None
         } else {
             Some(Self::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_857bd)
@@ -3310,11 +3294,9 @@ impl raw_hash_set_3740 {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr =
-            Self::to_slot::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<map_slot_type_2485>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots =
-            Self::slot_array::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(set, new_capacity);
+        let new_slots = Self::slot_array::<map_slot_type_2485>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -4903,7 +4885,7 @@ impl raw_hash_set_78a6 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_i32_ec83_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -5275,7 +5257,7 @@ impl raw_hash_set_8904 {
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_ce0eb::<false>(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -5919,7 +5901,7 @@ impl raw_hash_set_8d60 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_Block_ptr_BlockPhis_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -6312,7 +6294,7 @@ impl raw_hash_set_567d {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_BlockIndex_f6c8_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -6974,7 +6956,7 @@ impl raw_hash_set_fec1 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_OpIndex_ZoneVector_OpIndex_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -7269,7 +7251,7 @@ impl raw_hash_set_5e65 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_OpIndex_BaseData_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -9008,7 +8990,7 @@ impl raw_hash_set_4d9d {
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_91d2d::<false>(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -10006,7 +9988,7 @@ impl raw_hash_set_687d {
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_ce0eb::<false>(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -112076,7 +112058,9 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>> {
     }
 
     #[inline]
-    pub unsafe fn char_alloc_ref_const(this: *const Self) -> *const allocator<i8> { this as *const allocator<i8> }
+    pub unsafe fn char_alloc_ref_const(this: *const Self) -> *const allocator<i8> {
+        &raw const (*this).common_ as *const allocator<i8>
+    }
 
     #[inline]
     pub unsafe fn copy_slot_fn(set: *mut rt::c_void, dst: *mut rt::c_void, src: *const rt::c_void) {
@@ -114343,7 +114327,7 @@ impl raw_hash_set_6dd8 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_Isolate_ptr_e1d7_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -114712,7 +114696,7 @@ impl raw_hash_set_1bc9 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_Isolate_ptr_vector_PooledPage_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -115744,7 +115728,7 @@ impl container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_
             Self::container_internal_transfer_map_slot_type_i32_GapMoveTargets_ptr_map_slot_t_c531f(
                 h, dst_slot, src_slot,
             );
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -115839,7 +115823,7 @@ impl raw_hash_set_7aac {
 
     #[inline]
     pub unsafe fn container_internal_extract_const_iterator_fd845(
-        ret: *mut node_handle_67ec,
+        ret: *mut node_handle<ParallelMoveResolver_Register_1_GapMoveTargets>,
         this: *mut Self,
         position: raw_hash_set_7aac_const_iterator,
     ) {
@@ -115852,10 +115836,14 @@ impl raw_hash_set_7aac {
     }
 
     #[inline]
-    pub unsafe fn extract_i32_0(ret: *mut node_handle_67ec, this: *mut Self, key: *const i32) {
+    pub unsafe fn extract_i32_0(
+        ret: *mut node_handle<ParallelMoveResolver_Register_1_GapMoveTargets>,
+        this: *mut Self,
+        key: *const i32,
+    ) {
         let it = Self::find_i32_ref(this, key);
         if it.unchecked_equals(Self::end::<map_slot_type<i32, ParallelMoveResolver_Register_1_GapMoveTargets>>(this)) {
-            *ret = node_handle_67ec::new();
+            *ret = node_handle::<ParallelMoveResolver_Register_1_GapMoveTargets>::new();
         } else {
             Self::container_internal_extract_const_iterator_fd845(ret, this, raw_hash_set_7aac_const_iterator::new(it));
         }
@@ -116043,7 +116031,7 @@ impl raw_hash_set_7aac {
             Self::container_internal_transfer_map_slot_type_i32_GapMoveTargets_ptr_map_slot_t_7dc6d(
                 h, dst_slot, src_slot,
             );
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -116266,7 +116254,7 @@ impl container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_
             Self::container_internal_transfer_map_slot_type_i32_GapMoveTargets_ptr_map_slot_t_c531f(
                 h, dst_slot, src_slot,
             );
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -116551,7 +116539,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_HeapEntry_pt
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_318a5(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -116820,7 +116808,7 @@ impl raw_hash_set_1ad9 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_u32_RegallocLoopInfo_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -117155,7 +117143,7 @@ impl raw_hash_set_2e8c {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_MutablePage_ptr_9767_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -121618,7 +121606,7 @@ pub static raw_hash_set_8f82_GetPolicyFunctions_value: rt::Const<PolicyFunctions
 
 pub static raw_hash_set_8b9b_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*mut ValueNode, *mut ValueNode>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_ValueNode_ptr_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_772aa.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_8b9b::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_c72c8) });
 
-pub static raw_hash_set_3740_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hasher_Tagged_HeapObject_0_8), transfer_n: Some(raw_hash_set_3740::transfer_n_slots_fn), alloc_policy: AllocPolicy_P_40_8_8_40_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_3740::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_802ac) });
+pub static raw_hash_set_3740_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_2485>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hasher_Tagged_HeapObject_0_8), transfer_n: Some(raw_hash_set_3740::transfer_n_slots_fn), alloc_policy: AllocPolicy_P_40_8_8_40_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_3740::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_802ac) });
 
 pub static raw_hash_set_cc36_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_f380), transfer_n: Some(TransferNRelocatable_32), alloc_policy: AllocPolicy_P_32_8_8_32_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_cc36::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_484db) });
 

@@ -407,9 +407,9 @@ impl DeadCodeEliminationTest_BranchWithDeadControlInput_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -1566,9 +1566,9 @@ impl DeadCodeEliminationTest_EndWithOnlyDeadInputs_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"input_count".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"input_count\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     input_count,
                                 ),
@@ -1669,7 +1669,7 @@ impl DeadCodeEliminationTest_EndWithOnlyDeadInputs_Test {
                     }
                 }
             }
-            input_count_i = input_count_i.wrapping_add(1);
+            input_count_i += 1;
         }
     }
 }
@@ -1799,9 +1799,9 @@ impl DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"input_count".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"input_count\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     input_count,
                                 ),
@@ -1902,7 +1902,7 @@ impl DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test {
                     }
                 }
             }
-            input_count_i = input_count_i.wrapping_add(1);
+            input_count_i += 1;
         }
     }
 }
@@ -2710,9 +2710,9 @@ impl DeadCodeEliminationTest_LoopWithDeadFirstInput_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"input_count".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"input_count\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     input_count,
                                 ),
@@ -2816,7 +2816,7 @@ impl DeadCodeEliminationTest_LoopWithDeadFirstInput_Test {
                     }
                 }
             }
-            input_count_i = input_count_i.wrapping_add(1);
+            input_count_i += 1;
         }
     }
 }
@@ -2941,9 +2941,9 @@ impl DeadCodeEliminationTest_LoopWithOnlyDeadInputs_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"input_count".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"input_count\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     input_count,
                                 ),
@@ -3045,7 +3045,7 @@ impl DeadCodeEliminationTest_LoopWithOnlyDeadInputs_Test {
                     }
                 }
             }
-            input_count_i = input_count_i.wrapping_add(1);
+            input_count_i += 1;
         }
     }
 }
@@ -3882,9 +3882,9 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"rep".as_ptr() as *const [i8; 4],
+                                        rt::literal(b"rep\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 rep,
                             ),
@@ -3914,9 +3914,9 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"input_count".as_ptr() as *const [i8; 12],
+                                                            rt::literal(b"input_count\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     input_count,
                                                 ),
@@ -3996,7 +3996,7 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
                                     }
                                 }
                             }
-                            input_count_i = input_count_i.wrapping_add(1);
+                            input_count_i += 1;
                         }
                         rep_done = true;
                     }
@@ -4133,9 +4133,9 @@ impl DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"input_count".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"input_count\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     input_count,
                                 ),
@@ -4238,7 +4238,7 @@ impl DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
                     }
                 }
             }
-            input_count_i = input_count_i.wrapping_add(1);
+            input_count_i += 1;
         }
     }
 }

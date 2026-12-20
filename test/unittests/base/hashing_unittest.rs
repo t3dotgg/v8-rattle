@@ -39,10 +39,13 @@ use crate::src::base::hashing::{
     bit_hash_i8, bit_hash_isize, bit_hash_u16, bit_hash_u32, bit_hash_u64, bit_hash_u8, bit_hash_usize, hash,
     hash_span_const_Foo, hash_span_const_f32, hash_span_const_f64, hash_span_const_i16, hash_span_const_i32,
     hash_span_const_i64, hash_span_const_i8, hash_span_const_isize, hash_span_const_u16, hash_span_const_u32,
-    hash_span_const_u64, hash_span_const_u8, hash_span_const_usize, hash_span_f32_0, hash_span_f64_0, hash_span_i16_0,
-    hash_span_i32_0, hash_span_i64_0, hash_span_i8_0, hash_span_isize_0, hash_span_u16_0, hash_span_u32_0,
-    hash_span_u64_0, hash_span_u8_0, hash_span_usize_0, hash_value_f32, hash_value_f64, hash_value_i16, hash_value_i32,
-    hash_value_i64, hash_value_isize, hash_value_u16, hash_value_u32, hash_value_u64, hash_value_u8, hash_value_usize,
+    hash_span_const_u64, hash_span_const_u8, hash_span_const_usize, hash_span_f32_0, hash_span_f32_128,
+    hash_span_f64_0, hash_span_f64_128, hash_span_i16_0, hash_span_i16_128, hash_span_i32_0, hash_span_i32_128,
+    hash_span_i64_0, hash_span_i64_128, hash_span_i8_0, hash_span_i8_128, hash_span_isize_0, hash_span_isize_128,
+    hash_span_u16_0, hash_span_u16_128, hash_span_u32_0, hash_span_u32_128, hash_span_u64_0, hash_span_u64_128,
+    hash_span_u8_0, hash_span_u8_128, hash_span_usize_0, hash_span_usize_128, hash_value_f32, hash_value_f64,
+    hash_value_i16, hash_value_i32, hash_value_i64, hash_value_isize, hash_value_u16, hash_value_u32, hash_value_u64,
+    hash_value_u8, hash_value_usize,
 };
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -1023,9 +1026,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<f64> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -1051,9 +1054,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<f64> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -1162,9 +1165,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<f32> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -1190,9 +1193,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<f32> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -1301,9 +1304,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i32> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -1329,9 +1332,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i32> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -1440,9 +1443,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i64> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -1468,9 +1471,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i64> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -1579,9 +1582,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<isize> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -1607,9 +1610,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<isize> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -1718,9 +1721,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i16> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -1746,9 +1749,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i16> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -1857,9 +1860,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i8> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -1885,9 +1888,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<i8> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -1994,9 +1997,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u8> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -2022,9 +2025,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u8> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -2131,9 +2134,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u32> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -2159,9 +2162,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u32> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -2270,9 +2273,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u64> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -2298,9 +2301,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u64> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -2409,9 +2412,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<usize> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -2437,9 +2440,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<usize> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -2548,9 +2551,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u16> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -2576,9 +2579,9 @@ impl HashingTest_EqualToImpliesSameHashCode_Test<u16> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -6447,7 +6450,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
         let expected = hash_range_f64_ptr(values as *mut f64, (values as *mut f64).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<f64>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<f64, *const f64>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<f64>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<f64, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_f64_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6512,8 +6515,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<f64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_9c1df(static_span),
+                &hash_span_f64_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_9c1df(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7074,7 +7076,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
         let expected = hash_range_f32_ptr(values as *mut f32, (values as *mut f32).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<f32>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<f32, *const f32>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<f32>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<f32, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_f32_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7139,8 +7141,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<f32>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_b917d(static_span),
+                &hash_span_f32_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_b917d(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7701,7 +7702,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
         let expected = hash_range_i32_ptr(values as *mut i32, (values as *mut i32).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<i32>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<i32>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i32, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i32_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7766,8 +7767,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<i32>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_40a1d(static_span),
+                &hash_span_i32_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_40a1d(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8328,7 +8328,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
         let expected = hash_range_i64_ptr(values as *mut i64, (values as *mut i64).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<i64>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i64, *const i64>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<i64>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i64, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i64_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8393,8 +8393,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<i64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_2a21b(static_span),
+                &hash_span_i64_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_2a21b(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8955,7 +8954,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
         let expected = hash_range_isize_ptr(values as *mut isize, (values as *mut isize).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<isize>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<isize, *const isize>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<isize>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<isize, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_isize_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9020,8 +9019,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<isize>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_7a84b(static_span),
+                &hash_span_isize_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_7a84b(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9582,7 +9580,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
         let expected = hash_range_i16_ptr(values as *mut i16, (values as *mut i16).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<i16>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i16, *const i16>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<i16>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i16, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i16_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9647,8 +9645,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<i16>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_19fd5(static_span),
+                &hash_span_i16_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_19fd5(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10209,7 +10206,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
         let expected = hash_range_i8_ptr(values as *mut i8, (values as *mut i8).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i8, *const i8>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<i8>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i8, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i8_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10274,8 +10271,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<i8>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_af099(static_span),
+                &hash_span_i8_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_af099(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10833,7 +10829,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
         let expected = hash_range_u8_ptr(values as *mut u8, (values as *mut u8).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<u8>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<u8>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u8, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u8_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10898,8 +10894,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<u8>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_1a17f(static_span),
+                &hash_span_u8_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1a17f(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11457,7 +11452,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
         let expected = hash_range_u32_ptr(values as *mut u32, (values as *mut u32).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<u32>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u32, *const u32>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<u32>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u32, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u32_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11522,8 +11517,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<u32>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_a46b3(static_span),
+                &hash_span_u32_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_a46b3(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12084,7 +12078,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
         let expected = hash_range_u64_ptr(values as *mut u64, (values as *mut u64).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<u64>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u64, *const u64>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<u64>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u64, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u64_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12149,8 +12143,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<u64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_1a025(static_span),
+                &hash_span_u64_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1a025(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12711,7 +12704,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
         let expected = hash_range_usize_ptr(values as *mut usize, (values as *mut usize).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<usize>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<usize, *const usize>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<usize>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<usize, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_usize_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12776,8 +12769,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<usize>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_1dcc7(static_span),
+                &hash_span_usize_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1dcc7(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13338,7 +13330,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
         let expected = hash_range_u16_ptr(values as *mut u16, (values as *mut u16).add(rt::len(values)));
         let dynamic_span = <__Cr_span_af3c9<u16>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = <__Cr_span_a3ba1<u16>>::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u16, 128>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u16_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13403,8 +13395,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_a3ba1<u16>> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_15b83(static_span),
+                &hash_span_u16_128 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_15b83(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -15690,9 +15681,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<f64> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -15718,9 +15709,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<f64> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -15829,9 +15820,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<f32> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -15857,9 +15848,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<f32> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -15968,9 +15959,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i32> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -15996,9 +15987,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i32> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -16111,9 +16102,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i64> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -16139,9 +16130,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i64> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -16254,9 +16245,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<isize> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -16282,9 +16273,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<isize> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -16397,9 +16388,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i16> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -16425,9 +16416,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i16> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -16540,9 +16531,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i8> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -16568,9 +16559,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<i8> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -16681,9 +16672,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u8> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -16709,9 +16700,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u8> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -16822,9 +16813,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u32> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -16850,9 +16841,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u32> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -16965,9 +16956,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u64> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -16993,9 +16984,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u64> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -17108,9 +17099,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<usize> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -17136,9 +17127,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<usize> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -17251,9 +17242,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u16> {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"v1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"v1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 v1,
                             ),
@@ -17279,9 +17270,9 @@ impl HashingTest_BitEqualToImpliesSameBitHash_Test<u16> {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"v2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"v2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 v2,
                                             ),
@@ -17432,9 +17423,9 @@ impl HashingTest_HashUsesArgumentDependentLookup_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -17462,9 +17453,9 @@ impl HashingTest_HashUsesArgumentDependentLookup_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),

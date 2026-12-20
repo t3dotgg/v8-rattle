@@ -5,11 +5,12 @@
 //! layout count OBJECT PROFILE NEW      puts a counter into each block of the functions that ran, by the profile
 //! layout plan OBJECT PROFILE COUNTS [STARTS]    prints the best order, as lines of a profile, from the sums of those counters. STARTS are the
 //!                                      sums of programs that only start and end: what these run lies together
-//! layout apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] OBJECT PROFILE NEW      puts the code into that order
+//! layout apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE] OBJECT PROFILE NEW      puts the code into that order
 //! layout check NEW PROGRAM             fails unless each part of the code is where `apply` expected it to be
 //!
 //! Functions with the same code are one before all of this (fold.rs), unless `apply` gets `--no-fold`, and `apply` makes the code that runs
 //! shorter (polish.rs), unless it gets `--no-polish`; with a number the functions from there on stay as they are (tools/layout/find.py).
+//! With `--frames`, what a compiler has said of the functions' frames for the same input, bytes that nobody uses go out of them (frame.rs).
 //! With `--thread`, where the C library's thread local `rt_r14` is, no function needs r14 or r15 any more (free.rs), and `check` does the
 //! rest of that in the finished program.
 //!
@@ -20,6 +21,7 @@
 
 mod code;
 mod fold;
+mod frame;
 mod free;
 mod object;
 mod plan;
@@ -376,7 +378,7 @@ impl Kept {
     }
 }
 
-fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>) {
+fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>, mut maps: HashMap<u64, frame::Map>) {
     let (file, profile) = (read(input), String::from_utf8(read(profile)).unwrap());
     let object = Object::read(&file);
     let mut wanted: HashMap<(u8, u64), usize> = HashMap::new();
@@ -403,12 +405,18 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
     }
 
     let mut all_blocks = fold::read_all(&object);
+    let known: HashSet<_> = all_blocks.iter().flatten().filter(|it| is_code(it)).map(|it| (it.symbol.kind, it.symbol.id)).collect();
+    let missing = wanted.keys().filter(|it| !known.contains(it)).count();
     let mut folded = 0;
     let new_blocks: Vec<Vec<u8>>;
     let (mut sources_of_blocks, mut size) = (object.blocks.clone(), 0);
     if is_folded {
         let same = fold::same(&all_blocks, |it| wanted.get(&(it.kind, it.id)).copied().unwrap_or(usize::MAX));
         (folded, size) = (same.len(), fold::size(&all_blocks, &same));
+        for (one, other) in same.iter().filter(|it| it.0.kind == FUNCTION) {
+            let map = maps.remove(&other.id).and_then(|it| it.join(maps.get(&one.id)?));
+            maps.extend(map.map(|it| (other.id, it)));
+        }
         new_blocks = fold::fold(&object, &all_blocks, &same);
         sources_of_blocks = new_blocks.iter().map(|it| &it[..]).collect();
         all_blocks = sources_of_blocks.iter().map(|it| definitions(it)).collect();
@@ -431,6 +439,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
     let mut crossings = Vec::new();
     let (mut stale, mut unknown, mut tests, mut functions) = (0, 0, 0, 0);
     let mut sums = polish::Sums::default();
+    let mut frames = frame::Sums::default();
     let (mut kept, mut copies) = (Kept::default(), 0);
     let untested = if thread.is_some() { u32::MAX } else { UNTESTED };
     // V8's `V8HeapCompressionSchemeImpl<Cage>::base()` promises that the low half of these is 0.
@@ -479,6 +488,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         if number < polished {
             polish::polish(&mut function, &bases, &words, &mut sums);
         }
+        frames.shrink(&mut function, maps.get(&it.symbol.id), it.name);
         if let Some(thread) = thread {
             match free::free(&mut function, thread) {
                 Some(count) => copies += count,
@@ -563,7 +573,8 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         if let Some(thread) = thread {
             for (k, it) in all.iter().enumerate().filter(|it| moved[i] >> it.0 & 1 == 0) {
                 if matches!(it.symbol.kind, FUNCTION | THUNK) && is_code(it) {
-                    match free::free_definition(it, thread) {
+                    let map = maps.get(&it.symbol.id).filter(|_| it.symbol.kind == FUNCTION);
+                    match free::free_definition(it, thread, |function| frames.shrink(function, map, it.name)) {
                         Some(freed) => new[k] = freed,
                         None => kept.add(it),
                     }
@@ -599,8 +610,11 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
             }
         );
     }
+    if !maps.is_empty() {
+        eprintln!("layout: {frames}");
+    }
     eprintln!(
-        "layout: {functions} functions: {hot} bytes hot, {warm} warm, {cold} cold, {} of tables; {stale} have changed since the profile; {unknown} have something that this doesn't know; {tests} tests of \
+        "layout: {functions} functions: {hot} bytes hot, {warm} warm, {cold} cold, {} of tables; {stale} have changed since the profile, {missing} of the profile's are not here; {unknown} have something that this doesn't know; {tests} tests of \
          the stack are gone; {folded} functions were the same as another ({size} bytes); {} addresses of statics, {} loads, {} masks and {} others went into other \
          instructions or were for nothing, {} starts of a heap are one load again, {} calls go to C directly ({} bytes)",
         hot_tables + warm_tables, sums.addresses, sums.loads, sums.masks, sums.dead, sums.halves, sums.calls, sums.bytes
@@ -688,15 +702,17 @@ fn main() {
     let is_there = |option: &str| words.contains(&option);
     let polished = words.iter().find_map(|it| it.strip_prefix("--no-polish")).map_or(usize::MAX, |it| it.strip_prefix('=').map_or(0, |it| it.parse().unwrap()));
     let thread = words.iter().find_map(|it| it.strip_prefix("--thread=")).map(|it| it.parse().unwrap());
+    let frames = words.iter().find_map(|it| it.strip_prefix("--frames="));
+    let maps = || frames.map_or_else(HashMap::new, |it| frame::Map::read_all(&String::from_utf8(read(it)).unwrap()));
     let rest: Vec<&str> = words.iter().copied().filter(|it| !it.starts_with("--")).collect();
     match rest[..] {
         ["count", input, profile, output] => count(input, profile, output),
         ["plan", input, profile, counts] => plan(input, profile, counts, None),
         ["plan", input, profile, counts, starts] => plan(input, profile, counts, Some(starts)),
-        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread),
+        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread, maps()),
         ["check", input, program] => check(input, program),
         _ => {
-            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM");
+            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM");
             std::process::exit(2);
         }
     }

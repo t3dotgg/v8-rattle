@@ -11,7 +11,7 @@
 
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::src::base::iterator::iterator_range;
-use crate::src::base::small_vector::{SmallVector_LiftoffVarState_be21, SmallVector_Move_16};
+use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_SmallVector_fb147};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::codegen::reglist_base::{RegListBase, RegListBase_ReverseIterator};
 use crate::src::codegen::x64::register_x64::Register;
@@ -22,7 +22,7 @@ use crate::src::maglev::maglev_code_generator::ExceptionHandlerTrampolineBuilder
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::wasm::value_type::ValueType;
-use crate::src::zone::zone_containers::{SmallZoneVector_LiftoffVarState_16, ZoneVector};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneVector};
 
 #[inline]
 pub unsafe fn rbegin_UniqueArray_ValueType(__c: *mut UniqueArray<ValueType>) -> reverse_iterator<*mut ValueType> {
@@ -43,9 +43,9 @@ pub unsafe fn rbegin_RegListBase_Register(__c: RegListBase<Register>) -> RegList
 }
 
 #[inline]
-pub unsafe fn rbegin_c40c(__c: *mut SmallZoneVector_LiftoffVarState_16) -> reverse_iterator<*mut LiftoffVarState> {
+pub unsafe fn rbegin_c40c(__c: *mut SmallZoneVector<LiftoffVarState, 16>) -> reverse_iterator<*mut LiftoffVarState> {
     // --------
-    SmallVector_LiftoffVarState_be21::rbegin(__c as *mut SmallVector_LiftoffVarState_be21)
+    base_SmallVector_cb3a9::<LiftoffVarState, 16>::rbegin(__c as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>)
 }
 
 #[inline]
@@ -56,10 +56,10 @@ pub unsafe fn rbegin_Graph(__c: *mut Graph) -> reverse_iterator<*const *mut Basi
 
 #[inline]
 pub unsafe fn rbegin_SmallVector_Move_16(
-    __c: *const SmallVector_Move_16,
+    __c: *const base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>,
 ) -> reverse_iterator<*mut ExceptionHandlerTrampolineBuilder_Move> {
     // --------
-    SmallVector_Move_16::rbegin_const(__c)
+    <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::rbegin_const(__c)
 }
 
 #[inline]
@@ -89,9 +89,9 @@ pub unsafe fn rend_RegListBase_Register(__c: RegListBase<Register>) -> RegListBa
 }
 
 #[inline]
-pub unsafe fn rend_142a(__c: *mut SmallZoneVector_LiftoffVarState_16) -> reverse_iterator<*mut LiftoffVarState> {
+pub unsafe fn rend_142a(__c: *mut SmallZoneVector<LiftoffVarState, 16>) -> reverse_iterator<*mut LiftoffVarState> {
     // --------
-    SmallVector_LiftoffVarState_be21::rend(__c as *mut SmallVector_LiftoffVarState_be21)
+    base_SmallVector_cb3a9::<LiftoffVarState, 16>::rend(__c as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>)
 }
 
 #[inline]
@@ -102,10 +102,10 @@ pub unsafe fn rend_Graph(__c: *mut Graph) -> reverse_iterator<*const *mut BasicB
 
 #[inline]
 pub unsafe fn rend_SmallVector_Move_16(
-    __c: *const SmallVector_Move_16,
+    __c: *const base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>,
 ) -> reverse_iterator<*mut ExceptionHandlerTrampolineBuilder_Move> {
     // --------
-    SmallVector_Move_16::rend_const(__c)
+    <base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>>::rend_const(__c)
 }
 
 #[inline]

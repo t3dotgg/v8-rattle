@@ -224,7 +224,7 @@ pub struct base_SmallMap_9134b<EqualKey, T = i32> {
 impl<EqualKey: Copy, T: Copy> base_SmallMap_9134b<EqualKey, T> {
     #[inline(always)]
     pub unsafe fn map_(&self) -> *mut __Cr_map_a2b55<T, T, __Cr_less_755af<T>, allocator<pair<T, T>>> {
-        (&raw const *self as *mut u8).add(16) as *mut __Cr_map_a2b55<T, T, __Cr_less_755af<T>, allocator<pair<T, T>>>
+        &raw const self.array_ as *mut __Cr_map_a2b55<T, T, __Cr_less_755af<T>, allocator<pair<T, T>>>
     }
 }
 
@@ -256,7 +256,7 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, MapInit: Copy, T:
 {
     #[inline(always)]
     pub unsafe fn array_(&self) -> *mut [pair<i32, T>; kArraySize] {
-        (&raw const *self as *mut u8).add(16) as *mut [pair<i32, T>; kArraySize]
+        &raw const self.map_ as *mut [pair<i32, T>; kArraySize]
     }
 }
 
@@ -286,11 +286,11 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, MapInit: Copy, co
 {
     #[inline(always)]
     pub unsafe fn array_(&self) -> *mut [pair<T, U>; kArraySize] {
-        (&raw const *self as *mut u8).add(16) as *mut [pair<T, U>; kArraySize]
+        &raw const self.bytes as *mut [pair<T, U>; kArraySize]
     }
 
     #[inline(always)]
-    pub unsafe fn map_(&self) -> *mut NormalMap { (&raw const *self as *mut u8).add(16) as *mut NormalMap }
+    pub unsafe fn map_(&self) -> *mut NormalMap { &raw const self.bytes as *mut NormalMap }
 }
 
 #[cfg(feature = "unittests")]
@@ -320,7 +320,7 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, MapInit: Copy, T:
     base_SmallMap_8e927<NormalMap, kArraySize, EqualKey, MapInit, T, U>
 {
     #[inline(always)]
-    pub unsafe fn map_(&self) -> *mut NormalMap { (&raw const *self as *mut u8).add(16) as *mut NormalMap }
+    pub unsafe fn map_(&self) -> *mut NormalMap { &raw const self.array_ as *mut NormalMap }
 }
 
 pub type SmallMap_bc8d = base_SmallMap_8e927<
@@ -2732,7 +2732,7 @@ impl SmallMap_bc8d {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare.call_string_ref(
                 &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(index)).first,
                 key,
@@ -2740,7 +2740,7 @@ impl SmallMap_bc8d {
                 return &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(index))
                     .second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 9 {
             Self::base_ConvertToRealMap_6a3f2(this);
@@ -2767,7 +2767,7 @@ impl SmallMap_bc8d {
                 pair_const_string_unique_ptr_Calendar::__Cr_dtor_6cda5(
                     (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         (*this).size_ = 0;
@@ -2820,14 +2820,14 @@ impl SmallMap_abde {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare.call_string_ref(
                 &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_d470).add(index)).first,
                 key,
             ) {
                 return &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_d470).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 9 {
             Self::base_ConvertToRealMap_84dc8(this);
@@ -2854,7 +2854,7 @@ impl SmallMap_abde {
                 pair_const_string_d470::__Cr_dtor_18611(
                     (&raw mut (*this).array_ as *mut pair_const_string_d470).add(i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         (*this).size_ = 0;
@@ -2903,14 +2903,14 @@ impl SmallMap_6129 {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if compare.call_string_ref(
                 &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_efc8).add(index)).first,
                 key,
             ) {
                 return &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_efc8).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 9 {
             Self::base_ConvertToRealMap_d66df(this);
@@ -2937,7 +2937,7 @@ impl SmallMap_6129 {
                 pair_const_string_efc8::__Cr_dtor_8bfc3(
                     (&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         (*this).size_ = 0;
@@ -2983,7 +2983,7 @@ impl SmallMap_map_OpIndex_OpIndex_4_equal_key {
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size_;
         while i > 0 {
-            let index = i.wrapping_sub(1);
+            let index = i - 1;
             if select_equal_key_equal_key::<map_OpIndex_OpIndex>::call_OpIndex_ref(
                 &raw mut compare,
                 (*(&raw mut (*this).array_ as *mut pair<OpIndex, OpIndex>).add(index)).first,
@@ -2991,7 +2991,7 @@ impl SmallMap_map_OpIndex_OpIndex_4_equal_key {
             ) {
                 return &raw mut (*(&raw mut (*this).array_ as *mut pair<OpIndex, OpIndex>).add(index)).second;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if (*this).size_ == 4 {
             Self::base_ConvertToRealMap_e06a9(this);

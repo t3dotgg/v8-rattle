@@ -39,8 +39,7 @@ use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_663f, __tree_const_iterator_7675};
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_const_string, pair_const_string_map_string_usize,
-    pair_const_string_usize,
+    pair_const_string_const_string, pair_const_string_map_string_usize, pair_const_string_usize,
 };
 use crate::lib::__vector::vector::{
     __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77, vector_BigO, vector_DiscoveredApi,
@@ -820,8 +819,8 @@ impl Evaluator {
         {
             let parts =
                 __map_const_iterator::<__tree_const_iterator_7675>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, map_string_usize>(parts);
-            let signatures = __Cr_get_T_604_94f2d::<basic_string<i8>, map_string_usize>(parts);
+            let name = &raw const (*parts).first;
+            let signatures = &raw const (*parts).second;
             let top = max_element_07c8(
                 map_string_usize::begin_const::<
                     __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize>,
@@ -841,8 +840,7 @@ impl Evaluator {
             rt::printf(
                 c"  %s %-26s %4llu of %4llu (%5.2f%%)  %s\n".as_ptr(),
                 rt::va!(
-                    if over { c"FAIL".as_ptr() as *const [i8; 5] } else { c"ok  ".as_ptr() as *const [i8; 5] }
-                        as *const i8,
+                    if over { rt::literal(b"FAIL\0") } else { rt::literal(b"ok  \0") } as *const i8,
                     <basic_string<i8>>::__Cr_c_str_const_e0295(name),
                     (*__map_const_iterator::<__tree_const_iterator_663f>::__Cr_op_arrow_const_d574b(&raw const top))
                         .second as u64,
@@ -972,7 +970,7 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
     if (*options).generate {
         vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<6, 1>(
             &raw mut inputs,
-            c"empty".as_ptr() as *const [i8; 6],
+            rt::literal(b"empty\0"),
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
     } else if Flags::Has(
@@ -985,7 +983,7 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
     ) {
         vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_e1ee8(
             &raw mut inputs,
-            c"<source>".as_ptr() as *const [i8; 9],
+            rt::literal(b"<source>\0"),
             &raw mut (*options).source,
         );
     } else {
@@ -1022,8 +1020,8 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
     while !__Cr_op_eq_T_T_bc68b::<pair_const_string_const_string>(begin_4, end_4) {
         {
             let parts = begin_4.op_deref() as *const pair_const_string_const_string;
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
-            let source = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
+            let name = &raw const (*parts).first;
+            let source = &raw const (*parts).second;
             rt::local!(error, basic_string<i8>);
             <basic_string<i8>>::ctor(error);
             let _error_2 = rt::guard(error);
@@ -1294,7 +1292,7 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                     if vector_ProgramPtr::size(&raw const programs) > 1 {
                         *vector_ProgramPtr::op_index(
                             &raw mut programs,
-                            rt::rem(input.wrapping_add(1), vector_ProgramPtr::size(&raw const programs)),
+                            rt::rem(input + 1, vector_ProgramPtr::size(&raw const programs)),
                         )
                     } else {
                         *parent
@@ -1455,7 +1453,7 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                                         __Cr_vector_Statement_ptr_35b77::__Cr_clear_b473f(&raw mut out);
                                     }
                                 }
-                                attempt = attempt.wrapping_add(1);
+                                attempt += 1;
                             }
                             mutation_time_us = mutation_time_us.wrapping_add(Stopwatch::ElapsedUs(&raw const sw));
                             if !generated {
@@ -1485,7 +1483,7 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                                 );
                             }
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 break 'next;
@@ -1539,11 +1537,11 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                             detail,
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
-        input = input.wrapping_add(1);
+        input += 1;
     }
     // Summary.
     let mut components = vector_const_Component_ptr::new();

@@ -15,5 +15,5 @@ pub struct __mbstate_t_Union {
 
 impl __mbstate_t_Union {
     #[inline(always)]
-    pub unsafe fn __wchb(&self) -> *mut [i8; 4] { &raw const *self as *mut [i8; 4] }
+    pub unsafe fn __wchb(&self) -> *mut [i8; 4] { &raw const self.__wch as *mut [i8; 4] }
 }

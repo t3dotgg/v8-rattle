@@ -84,9 +84,9 @@ impl InRegexpImpl {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<33>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Init should generate valid paths".as_ptr() as *const [i8; 33],
+                    rt::literal(b"Init should generate valid paths\0"),
                 ));
             }
         }
@@ -176,7 +176,7 @@ impl InRegexpImpl {
                 &raw mut new_path,
                 *__Cr_vector_Edge_d92ad::op_index(new_subpath, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Found a node in the original path, so we append the remaining substring
         // of the original path.
@@ -197,7 +197,7 @@ impl InRegexpImpl {
                     &raw mut new_path,
                     *__Cr_vector_Edge_d92ad::op_index(path, i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         Self::ValidatePathRoundtrip(this, &raw const new_path);
@@ -221,7 +221,7 @@ impl InRegexpImpl {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<19>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Corpus is invalid!".as_ptr() as *const [i8; 19],
+                    rt::literal(b"Corpus is invalid!\0"),
                 ));
             }
         }
@@ -277,7 +277,7 @@ impl InRegexpImpl {
             );
             let mut edge_index = IRObject::ToCorpus_i32(
                 (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-                    .absl_op_index_usize_const_f35fb(i.wrapping_add(1)),
+                    .absl_op_index_usize_const_f35fb(i + 1),
             );
             if !from_state_id.base.base.base.base.base.__Cr_has_value_const_bef97()
                 || !edge_index.base.base.base.base.base.__Cr_has_value_const_bef97()
@@ -378,7 +378,7 @@ impl InRegexpImpl {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<25>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid path in the DFA!".as_ptr() as *const [i8; 25],
+                    rt::literal(b"Invalid path in the DFA!\0"),
                 ));
             }
         }
@@ -402,7 +402,7 @@ impl InRegexpImpl {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<25>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"Invalid path in the DFA!".as_ptr() as *const [i8; 25],
+                    rt::literal(b"Invalid path in the DFA!\0"),
                 ));
             }
         }
@@ -540,7 +540,7 @@ impl InRegexpImpl {
             let mut idx = to_index;
             while idx < __Cr_vector_Edge_d92ad::size(path) {
                 __Cr_vector_Edge_d92ad::__Cr_push_back_T_7444b(new_path, *__Cr_vector_Edge_d92ad::op_index(path, idx));
-                idx = idx.wrapping_add(1);
+                idx += 1;
             }
             Self::ValidatePathRoundtrip(this, new_path);
             __Cr_vector_Edge_d92ad::__Cr_op_assign_T_3184f(path, new_path);

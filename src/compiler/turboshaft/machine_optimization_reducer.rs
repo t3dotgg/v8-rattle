@@ -33,9 +33,7 @@ use crate::src::base::ieee754::{
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_i32_455_c5fa3};
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numbers::double::Double;
-use crate::src::base::small_vector::{
-    SmallVector_OpIndex_8, SmallVector_usize_32, base_kInlineSize_ac348, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348, base_kInlineSize_ff5f3};
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::common::globals::{BranchHint, branch_hint, kSimd256Size};
 use crate::src::compiler::common_operator::{DeoptimizeParameters, NegateBranchHint, TrapId};
@@ -48,14 +46,14 @@ use crate::src::compiler::js_heap_broker::{
     JSHeapBroker, TryMakeRef_HeapObject, TryMakeRef_Map_Tagged_Map, UnparkedScopeIfNeeded,
 };
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_728f, Assembler_GraphVisitor_0103,
-    Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_1865, Assembler_GraphVisitor_23d7, Assembler_GraphVisitor_5b86,
-    Assembler_GraphVisitor_7bc5, Assembler_GraphVisitor_83cf, Assembler_GraphVisitor_9720, Assembler_GraphVisitor_9ab6,
-    Assembler_GraphVisitor_ba3d, Assembler_GraphVisitor_bef9, Assembler_GraphVisitor_c47c, ConditionWithHint,
-    EmitProjectionReducer, EmitProjectionReducer_3688, GraphEmitter, GraphEmitter_048c, GraphEmitter_12b0,
-    GraphEmitter_3092, GraphEmitter_60e2, GraphEmitter_63d1, GraphEmitter_7f85, GraphEmitter_944f, GraphEmitter_94fe,
-    GraphEmitter_c7ef, GraphEmitter_dc6c, GraphEmitter_e3f4, GraphEmitter_f57e, GraphEmitter_fd6c, ReducerBase,
-    StackBottom,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_728f,
+    Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_1865, Assembler_GraphVisitor_23d7,
+    Assembler_GraphVisitor_5b86, Assembler_GraphVisitor_7bc5, Assembler_GraphVisitor_83cf, Assembler_GraphVisitor_9720,
+    Assembler_GraphVisitor_9ab6, Assembler_GraphVisitor_ba3d, Assembler_GraphVisitor_bef9, Assembler_GraphVisitor_c47c,
+    ConditionWithHint, EmitProjectionReducer, EmitProjectionReducer_3688, GraphEmitter, GraphEmitter_048c,
+    GraphEmitter_12b0, GraphEmitter_3092, GraphEmitter_60e2, GraphEmitter_63d1, GraphEmitter_7f85, GraphEmitter_944f,
+    GraphEmitter_94fe, GraphEmitter_c7ef, GraphEmitter_dc6c, GraphEmitter_e3f4, GraphEmitter_f57e, GraphEmitter_fd6c,
+    ReducerBase, StackBottom,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
@@ -1933,7 +1931,7 @@ impl MachineOptimizationReducer_7662 {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_f09cd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<
@@ -2528,26 +2526,34 @@ impl MachineOptimizationReducer_7662 {
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -2562,24 +2568,24 @@ impl MachineOptimizationReducer_7662 {
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -2617,28 +2623,28 @@ impl MachineOptimizationReducer_7662 {
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_60e88(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_15fbe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_15fbe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_15fbe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_15fbe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -3565,8 +3571,8 @@ impl MachineOptimizationReducer_7662 {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordConstant_usize_WordRepresentation_7a9c4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -3608,8 +3614,8 @@ impl MachineOptimizationReducer_7662 {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordConstant_usize_WordRepresentation_7a9c4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -3932,15 +3938,15 @@ impl MachineOptimizationReducer_7662 {
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_0bdaf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WordConstant_usize_WordRepresentation_7a9c4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -4084,7 +4090,9 @@ impl MachineOptimizationReducer_7662 {
                         hint = NegateBranchHint(hint);
                     }
                     return Self::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_4ca66(
-                        (Self::Asm::<Assembler_GraphVisitor_0a00>(this) as *mut u8).add(32) as *mut Self,
+                        (Self::Asm::<Assembler_GraphVisitor_0a00>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_0a00, base_GraphVisitor_dc2a))
+                            as *mut Self,
                         *__Cr_optional_15d95::<OpIndex>::__Cr_value_f7c19(new_condition),
                         if_true,
                         if_false,
@@ -4107,19 +4115,22 @@ impl MachineOptimizationReducer_7662 {
         if ShouldSkipOptimizationStep() {
             return BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::turboshaft_ReduceDeoptimizeIf_V_Word32_V_EagerFrameState_bool_DeoptimizeParam_3d23f(this as *mut BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>, condition, frame_state, negated, parameters);
         }
-        let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
-        if decision.__Cr_to_bool_const_b2e93() {
-            if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeParameters_ptr_678ee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, frame_state, parameters);
+        {
+            let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
+            if decision.__Cr_to_bool_const_b2e93() {
+                if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeParameters_ptr_678ee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, frame_state, parameters);
+                }
+                // `DeoptimizeIf` doesn't produce a value.
+                return V::<None_>::Invalid();
             }
-            // `DeoptimizeIf` doesn't produce a value.
-            return V::<None_>::Invalid();
         }
         let mut new_condition =
             Self::turboshaft_ReduceBranchCondition_V_Word32_bool_ptr_2927d(this, condition, &raw mut negated);
         if new_condition.__Cr_to_bool_const_b2e93() {
             Self::turboshaft_ReduceDeoptimizeIf_V_Word32_V_EagerFrameState_bool_DeoptimizeParam_3a8a2(
-                (Self::Asm::<Assembler_GraphVisitor_0a00>(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm::<Assembler_GraphVisitor_0a00>(this) as *mut u8)
+                    .add(offset_of!(Assembler_GraphVisitor_0a00, base_GraphVisitor_dc2a)) as *mut Self,
                 *optional_V_Word32::__Cr_value_f7c19(&raw mut new_condition),
                 frame_state,
                 negated,
@@ -4142,19 +4153,23 @@ impl MachineOptimizationReducer_7662 {
             if ShouldSkipOptimizationStep() {
                 break 'no_change;
             }
-            let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
-            if decision.__Cr_to_bool_const_b2e93() {
-                if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_70c26(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, frame_state, trap_id);
+            {
+                let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
+                if decision.__Cr_to_bool_const_b2e93() {
+                    if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_70c26(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, frame_state, trap_id);
+                    }
+                    // `TrapIf` doesn't produce a value.
+                    return V::<None_>::Invalid();
                 }
-                // `TrapIf` doesn't produce a value.
-                return V::<None_>::Invalid();
             }
             let mut new_condition =
                 Self::turboshaft_ReduceBranchCondition_V_Word32_bool_ptr_2927d(this, condition, &raw mut negated);
             if new_condition.__Cr_to_bool_const_b2e93() {
                 return Self::turboshaft_ReduceTrapIf_V_Word32_OptionalV_EagerFrameState_bool_TrapId_ac69a(
-                    (Self::Asm::<Assembler_GraphVisitor_0a00>(this) as *mut u8).add(32) as *mut Self,
+                    (Self::Asm::<Assembler_GraphVisitor_0a00>(this) as *mut u8)
+                        .add(offset_of!(Assembler_GraphVisitor_0a00, base_GraphVisitor_dc2a))
+                        as *mut Self,
                     *optional_V_Word32::__Cr_value_f7c19(&raw mut new_condition),
                     frame_state,
                     negated,
@@ -6832,7 +6847,7 @@ impl MachineOptimizationReducer_4207 {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_a3152(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<Self>::GetVariable(
@@ -7425,26 +7440,34 @@ impl MachineOptimizationReducer_4207 {
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -7459,24 +7482,24 @@ impl MachineOptimizationReducer_4207 {
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -7514,28 +7537,28 @@ impl MachineOptimizationReducer_4207 {
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_87a82(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_6a727(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_6a727(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_6a727(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_6a727(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -8442,8 +8465,8 @@ impl MachineOptimizationReducer_4207 {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordConstant_usize_WordRepresentation_2a81f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -8484,8 +8507,8 @@ impl MachineOptimizationReducer_4207 {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordConstant_usize_WordRepresentation_2a81f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -8801,15 +8824,15 @@ impl MachineOptimizationReducer_4207 {
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_c93cc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_WordConstant_usize_WordRepresentation_2a81f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -11623,7 +11646,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer_71aa::GetVariable(
@@ -12212,26 +12235,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -12246,24 +12277,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -12301,28 +12332,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_a2e1a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_70fd9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_70fd9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_70fd9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_70fd9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -13499,15 +13530,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_b9222(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WordConstant_usize_WordRepresentation_88560(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -16508,7 +16539,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_36fdb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(
@@ -17101,26 +17132,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -17135,24 +17174,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -17190,28 +17229,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_2a063(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_68be7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_68be7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_68be7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_68be7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -18158,8 +18197,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordConstant_usize_WordRepresentation_a05c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -18202,8 +18241,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordConstant_usize_WordRepresentation_a05c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -18535,15 +18574,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_cb234(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordConstant_usize_WordRepresentation_a05c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -21505,7 +21544,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9e6fb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<LateEscapeAnalysisReducer_fa49>::GetVariable(
@@ -22098,26 +22137,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -22132,24 +22179,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -22187,28 +22234,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_d1fd3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_74671(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_74671(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_74671(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_74671(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -23115,8 +23162,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordConstant_usize_WordRepresentation_16852(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -23157,8 +23204,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordConstant_usize_WordRepresentation_16852(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -23476,15 +23523,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_fd315(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_WordConstant_usize_WordRepresentation_16852(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -26354,7 +26401,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_4185d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer_2da5::GetVariable(
@@ -26947,26 +26994,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -26981,24 +27036,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -27036,28 +27091,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_909c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8ea0b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8ea0b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8ea0b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8ea0b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -27944,8 +27999,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordConstant_usize_WordRepresentation_080fa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -27985,8 +28040,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordConstant_usize_WordRepresentation_080fa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -28297,15 +28352,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_4d5c1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WordConstant_usize_WordRepresentation_080fa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -28447,7 +28502,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                         hint = NegateBranchHint(hint);
                     }
                     return Self::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_46f92(
-                        (Self::Asm::<Assembler_GraphVisitor_23d7>(this) as *mut u8).add(32) as *mut Self,
+                        (Self::Asm::<Assembler_GraphVisitor_23d7>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_23d7, base_GraphVisitor_7001))
+                            as *mut Self,
                         *__Cr_optional_15d95::<OpIndex>::__Cr_value_f7c19(new_condition),
                         if_true,
                         if_false,
@@ -28484,19 +28541,22 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                 ),
             );
         }
-        let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
-        if decision.__Cr_to_bool_const_b2e93() {
-            if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeParameters_ptr_9ab22(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, frame_state, parameters);
+        {
+            let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
+            if decision.__Cr_to_bool_const_b2e93() {
+                if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeParameters_ptr_9ab22(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, frame_state, parameters);
+                }
+                // `DeoptimizeIf` doesn't produce a value.
+                return V::<None_>::Invalid();
             }
-            // `DeoptimizeIf` doesn't produce a value.
-            return V::<None_>::Invalid();
         }
         let mut new_condition =
             Self::turboshaft_ReduceBranchCondition_V_Word32_bool_ptr_a5cd2(this, condition, &raw mut negated);
         if new_condition.__Cr_to_bool_const_b2e93() {
             Self::turboshaft_ReduceDeoptimizeIf_V_Word32_V_EagerFrameState_bool_DeoptimizeParam_09f68(
-                (Self::Asm::<Assembler_GraphVisitor_23d7>(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm::<Assembler_GraphVisitor_23d7>(this) as *mut u8)
+                    .add(offset_of!(Assembler_GraphVisitor_23d7, base_GraphVisitor_7001)) as *mut Self,
                 *optional_V_Word32::__Cr_value_f7c19(&raw mut new_condition),
                 frame_state,
                 negated,
@@ -28527,19 +28587,23 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
             if ShouldSkipOptimizationStep() {
                 break 'no_change;
             }
-            let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
-            if decision.__Cr_to_bool_const_b2e93() {
-                if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_e2f52(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, frame_state, trap_id);
+            {
+                let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
+                if decision.__Cr_to_bool_const_b2e93() {
+                    if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_e2f52(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, frame_state, trap_id);
+                    }
+                    // `TrapIf` doesn't produce a value.
+                    return V::<None_>::Invalid();
                 }
-                // `TrapIf` doesn't produce a value.
-                return V::<None_>::Invalid();
             }
             let mut new_condition =
                 Self::turboshaft_ReduceBranchCondition_V_Word32_bool_ptr_a5cd2(this, condition, &raw mut negated);
             if new_condition.__Cr_to_bool_const_b2e93() {
                 return Self::turboshaft_ReduceTrapIf_V_Word32_OptionalV_EagerFrameState_bool_TrapId_89cf7(
-                    (Self::Asm::<Assembler_GraphVisitor_23d7>(this) as *mut u8).add(32) as *mut Self,
+                    (Self::Asm::<Assembler_GraphVisitor_23d7>(this) as *mut u8)
+                        .add(offset_of!(Assembler_GraphVisitor_23d7, base_GraphVisitor_7001))
+                        as *mut Self,
                     *optional_V_Word32::__Cr_value_f7c19(&raw mut new_condition),
                     frame_state,
                     negated,
@@ -31147,7 +31211,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c743e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<LoopPeelingReducer_c5ed>::GetVariable(
@@ -31740,26 +31804,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -31774,24 +31846,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -31829,28 +31901,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_3e523(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_4e40f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_4e40f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_4e40f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_4e40f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -32737,8 +32809,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordConstant_usize_WordRepresentation_e6392(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -32778,8 +32850,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordConstant_usize_WordRepresentation_e6392(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -33090,15 +33162,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_fd746(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WordConstant_usize_WordRepresentation_e6392(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -33240,7 +33312,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                         hint = NegateBranchHint(hint);
                     }
                     return Self::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_535e3(
-                        (Self::Asm::<Assembler_GraphVisitor_9720>(this) as *mut u8).add(32) as *mut Self,
+                        (Self::Asm::<Assembler_GraphVisitor_9720>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_9720, base_GraphVisitor_20bd))
+                            as *mut Self,
                         *__Cr_optional_15d95::<OpIndex>::__Cr_value_f7c19(new_condition),
                         if_true,
                         if_false,
@@ -33277,19 +33351,22 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                 ),
             );
         }
-        let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
-        if decision.__Cr_to_bool_const_b2e93() {
-            if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeParameters_ptr_7ff36(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, frame_state, parameters);
+        {
+            let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
+            if decision.__Cr_to_bool_const_b2e93() {
+                if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeParameters_ptr_7ff36(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, frame_state, parameters);
+                }
+                // `DeoptimizeIf` doesn't produce a value.
+                return V::<None_>::Invalid();
             }
-            // `DeoptimizeIf` doesn't produce a value.
-            return V::<None_>::Invalid();
         }
         let mut new_condition =
             Self::turboshaft_ReduceBranchCondition_V_Word32_bool_ptr_b0d91(this, condition, &raw mut negated);
         if new_condition.__Cr_to_bool_const_b2e93() {
             Self::turboshaft_ReduceDeoptimizeIf_V_Word32_V_EagerFrameState_bool_DeoptimizeParam_0e820(
-                (Self::Asm::<Assembler_GraphVisitor_9720>(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm::<Assembler_GraphVisitor_9720>(this) as *mut u8)
+                    .add(offset_of!(Assembler_GraphVisitor_9720, base_GraphVisitor_20bd)) as *mut Self,
                 *optional_V_Word32::__Cr_value_f7c19(&raw mut new_condition),
                 frame_state,
                 negated,
@@ -33320,19 +33397,23 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
             if ShouldSkipOptimizationStep() {
                 break 'no_change;
             }
-            let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
-            if decision.__Cr_to_bool_const_b2e93() {
-                if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_a7b0a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, frame_state, trap_id);
+            {
+                let mut decision = Self::MatchBoolConstant(this, V::<Any>::new_T::<WordWithBits<32>>(condition));
+                if decision.__Cr_to_bool_const_b2e93() {
+                    if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut decision) != negated {
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_a7b0a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, frame_state, trap_id);
+                    }
+                    // `TrapIf` doesn't produce a value.
+                    return V::<None_>::Invalid();
                 }
-                // `TrapIf` doesn't produce a value.
-                return V::<None_>::Invalid();
             }
             let mut new_condition =
                 Self::turboshaft_ReduceBranchCondition_V_Word32_bool_ptr_b0d91(this, condition, &raw mut negated);
             if new_condition.__Cr_to_bool_const_b2e93() {
                 return Self::turboshaft_ReduceTrapIf_V_Word32_OptionalV_EagerFrameState_bool_TrapId_a35a4(
-                    (Self::Asm::<Assembler_GraphVisitor_9720>(this) as *mut u8).add(32) as *mut Self,
+                    (Self::Asm::<Assembler_GraphVisitor_9720>(this) as *mut u8)
+                        .add(offset_of!(Assembler_GraphVisitor_9720, base_GraphVisitor_20bd))
+                        as *mut Self,
                     *optional_V_Word32::__Cr_value_f7c19(&raw mut new_condition),
                     frame_state,
                     negated,
@@ -36031,7 +36112,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_eae86(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<
@@ -36626,26 +36707,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -36660,24 +36749,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -36715,28 +36804,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_1e726(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_036dd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_036dd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_036dd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_036dd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -37663,8 +37752,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordConstant_usize_WordRepresentation_9b7b3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -37706,8 +37795,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordConstant_usize_WordRepresentation_9b7b3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -38032,15 +38121,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_53f49(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_WordConstant_usize_WordRepresentation_9b7b3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -40923,7 +41012,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_ef9fa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer_e806::GetVariable(
@@ -41516,26 +41605,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -41550,24 +41647,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -41605,28 +41702,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_d86b9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_35509(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_35509(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_35509(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_35509(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -42513,8 +42610,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordConstant_usize_WordRepresentation_193bf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -42554,8 +42651,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordConstant_usize_WordRepresentation_193bf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -42866,15 +42963,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_d9c97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_WordConstant_usize_WordRepresentation_193bf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -46146,7 +46243,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<
@@ -46741,26 +46838,34 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -46775,24 +46880,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -46830,28 +46935,28 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_07b8e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_c80b4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_c80b4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_c80b4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_c80b4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -47918,8 +48023,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordConstant_usize_WordRepresentation_d1382(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -47968,8 +48073,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordConstant_usize_WordRepresentation_d1382(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -48343,15 +48448,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_1d8aa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordConstant_usize_WordRepresentation_d1382(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -51543,7 +51648,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_d05cc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer_60fb::GetVariable(
@@ -52136,26 +52241,34 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -52170,24 +52283,24 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -52225,28 +52338,28 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_0f38a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8489f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8489f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8489f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_8489f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -53233,8 +53346,8 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordConstant_usize_WordRepresentation_5e4e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -53279,8 +53392,8 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordConstant_usize_WordRepresentation_5e4e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -53625,15 +53738,15 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_89f82(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordConstant_usize_WordRepresentation_5e4e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -56554,7 +56667,7 @@ impl MachineOptimizationReducer_de0b {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_59d43(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer::<Self>::GetVariable(
@@ -57147,26 +57260,34 @@ impl MachineOptimizationReducer_de0b {
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -57181,24 +57302,24 @@ impl MachineOptimizationReducer_de0b {
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -57236,28 +57357,28 @@ impl MachineOptimizationReducer_de0b {
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_5d8c1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_156f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_156f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_156f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_156f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -58164,8 +58285,8 @@ impl MachineOptimizationReducer_de0b {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordConstant_usize_WordRepresentation_4f1ed(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -58206,8 +58327,8 @@ impl MachineOptimizationReducer_de0b {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordConstant_usize_WordRepresentation_4f1ed(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -58523,15 +58644,15 @@ impl MachineOptimizationReducer_de0b {
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_37eaf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordConstant_usize_WordRepresentation_4f1ed(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -61450,7 +61571,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                     return V::<Float>::new_OpIndex(VariableReducer_44b5::GetVariable(
@@ -62048,26 +62169,34 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
         //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
 
         let kMaxOperands: usize = 8;
-        rt::local!(operands, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
+        rt::local!(operands, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
         let _operands = rt::guard(operands);
-        rt::local!(worklist, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(worklist);
         let _worklist = rt::guard(worklist);
-        SmallVector_OpIndex_8::push_back(worklist, left.base);
-        SmallVector_OpIndex_8::push_back(worklist, right.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, left.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(worklist, right.base);
         let mut has_shl = false;
         let mut has_shr = false;
         // Searching for a tree of XORs (or ORs).
-        while !SmallVector_OpIndex_8::empty(worklist) && SmallVector_OpIndex_8::size(operands) < kMaxOperands {
-            let current_op = *SmallVector_OpIndex_8::back(worklist);
-            SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist)
+            && <base_SmallVector_fb147<OpIndex, 8>>::size(operands) < kMaxOperands
+        {
+            let current_op = *<base_SmallVector_fb147<OpIndex, 8>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
             let binop = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<WordBinopOp, { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(V_AnyOrNone::new_OpIndex(current_op));
             if !binop.is_null() && (*binop).kind == kind {
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::right_Word(binop).base);
-                SmallVector_OpIndex_8::push_back(worklist, WordBinopOp::left_Word(binop).base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::right_Word(binop).base,
+                );
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+                    worklist,
+                    WordBinopOp::left_Word(binop).base,
+                );
             } else {
-                SmallVector_OpIndex_8::push_back(operands, current_op);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(operands, current_op);
                 let shift = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(current_op));
                 if !shift.is_null() {
                     if (*shift).kind == shift_op_kind::kShiftLeft {
@@ -62082,24 +62211,24 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
         if !has_shl || !has_shr {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
-        if SmallVector_OpIndex_8::size(operands) <= 2 {
+        if <base_SmallVector_fb147<OpIndex, 8>>::size(operands) <= 2 {
             return __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043();
         }
         // Find a rotation pair and combine it with the remaining operands. We
         // reduce at most one pair at a time, as the rest will be caught when
         // reducing the combined result.
         let mut i: usize = 0;
-        while i < SmallVector_OpIndex_8::size(operands) {
+        while i < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
             'next: {
-                let op1 = *SmallVector_OpIndex_8::op_index(operands, i);
+                let op1 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, i);
                 let s1 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op1));
                 if s1.is_null() {
                     break 'next;
                 }
-                let mut j = i.wrapping_add(1);
-                while j < SmallVector_OpIndex_8::size(operands) {
+                let mut j = i + 1;
+                while j < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                     'next2: {
-                        let op2 = *SmallVector_OpIndex_8::op_index(operands, j);
+                        let op2 = *<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, j);
                         let s2 = (*(*this).matcher_).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ShiftOp, { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 }>(V_AnyOrNone::new_OpIndex(op2));
                         if s2.is_null() {
                             break 'next2;
@@ -62137,28 +62266,28 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                                 let ror = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_RotateRight_V_Word_ConstOrV_Word32_u32_WordRepresentation_249f7(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ShiftOp::left::<Word>(shl_node), ConstOrV_Word32_u32::new_Word32(ShiftOp::right(shr_node)), rep);
                                 let mut result = ror;
                                 let mut k: usize = 0;
-                                while k < SmallVector_OpIndex_8::size(operands) {
+                                while k < <base_SmallVector_fb147<OpIndex, 8>>::size(operands) {
                                     'next3: {
                                         if k == i || k == j {
                                             break 'next3;
                                         }
-                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_3b5e1(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::op_index(operands, k)), kind, rep);
+                                        result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_3b5e1(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::op_index(operands, k)), kind, rep);
                                     }
-                                    k = k.wrapping_add(1);
+                                    k += 1;
                                 }
                                 // Combine remaining worklist items to preserve expression.
-                                while !SmallVector_OpIndex_8::empty(worklist) {
-                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_3b5e1(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*SmallVector_OpIndex_8::back(worklist)), kind, rep);
-                                    SmallVector_OpIndex_8::base_pop_back_usize_7af63(worklist, 1);
+                                while !<base_SmallVector_fb147<OpIndex, 8>>::empty(worklist) {
+                                    result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_3b5e1(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, result, V::<Word>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 8>>::back(worklist)), kind, rep);
+                                    <base_SmallVector_fb147<OpIndex, 8>>::base_pop_back_usize_7af63(worklist, 1);
                                 }
                                 return __Cr_optional_15d95::<V<Word>>::__Cr_new_T_389_124fd(result);
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_optional_15d95::<V<Word>>::__Cr_new_0c043()
     }
@@ -63038,8 +63167,8 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let rhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordConstant_usize_WordRepresentation_61d90(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -63081,8 +63210,8 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                         // If the shift has uses, we only apply the transformation if the
                         // result would be GVNed away.
                         let lhs = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordConstant_usize_WordRepresentation_61d90(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, Unsigned_isize(k2).wrapping_shl(k1 as u32), rep_w);
-                        rt::local!(storage, SmallVector_usize_32);
-                        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(storage);
+                        rt::local!(storage, base_SmallVector_fb147<usize, 32>);
+                        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(storage);
                         let _storage_2 = rt::guard(storage);
                         let cmp = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
                             Word,
@@ -63405,15 +63534,15 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                 ) && amount == left_shift_amount
                 {
                     // x << (bit_width - 1) >> (bit_width - 1)  =>  0 - x  if x is 0 or 1
-                    if amount == (rep.base.base.bit_width() as i32).wrapping_sub(1) && Self::IsBit(this, x) {
+                    if amount == rep.base.base.bit_width() as i32 - 1 && Self::IsBit(this, x) {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordSub_V_Word_V_Word_WordRepresentation_3fb03(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordConstant_usize_WordRepresentation_61d90(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, 0, rep), x, rep);
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(8) && Self::IsInt8(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 8 && Self::IsInt8(this, x) {
                         return x;
                     }
                     // x << (bit_width - 8) >> (bit_width - 8)  =>  x  if x is within Int8
-                    if amount <= (rep.base.base.bit_width() as i32).wrapping_sub(16) && Self::IsInt16(this, x) {
+                    if amount <= rep.base.base.bit_width() as i32 - 16 && Self::IsInt16(this, x) {
                         return x;
                     }
                 }
@@ -64712,7 +64841,9 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
 
 impl<Next: Copy> MachineOptimizationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     #[inline]
     pub unsafe fn TryMatchHeapObject(this: *mut Self, idx: V<Any>, depth: i32) -> bool {
@@ -64815,13 +64946,9 @@ impl<Next: Copy> MachineOptimizationReducer<Next> {
         if element_scale > 31 {
             return false;
         }
-        if diff <= i32::MAX.wrapping_shr(element_scale as u32) as isize
-            && diff >= i32::MIN.wrapping_shr(element_scale as u32) as isize
-            && !SignedAddOverflow32(
-                *offset,
-                Unsigned_isize(diff).wrapping_shl(element_scale as u32) as i32,
-                &raw mut new_offset,
-            )
+        if diff <= (i32::MAX >> element_scale) as isize
+            && diff >= (i32::MIN >> element_scale) as isize
+            && !SignedAddOverflow32(*offset, (Unsigned_isize(diff) << element_scale) as i32, &raw mut new_offset)
         {
             *offset = new_offset;
             return true;
@@ -65033,7 +65160,7 @@ impl<Next: Copy> MachineOptimizationReducer<Next> {
 
     #[inline]
     pub unsafe fn CountLeadingSignBits(c: isize, rep: WordRepresentation) -> u16 {
-        CountLeadingSignBits_isize(c).wrapping_sub(64i32.wrapping_sub(rep.base.base.bit_width() as i32) as u32) as u16
+        CountLeadingSignBits_isize(c).wrapping_sub((64 - rep.base.base.bit_width() as i32) as u32) as u16
     }
 }
 

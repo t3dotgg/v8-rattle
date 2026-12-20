@@ -14,6 +14,9 @@ type HandlerWithRegisters = unsafe fn(i32, *mut siginfo_t, *mut ucontext_t);
 /// The program's handler for each signal, as a plain function.
 static HANDLERS: [AtomicUsize; 65] = [const { AtomicUsize::new(0) }; 65];
 
+/// The kernel's handler for each signal that isn't of this program: where this is a library, the one that uses it has some. Who puts it back means the same address.
+static FOUND: [AtomicUsize; 65] = [const { AtomicUsize::new(0) }; 65];
+
 unsafe fn run(signal: i32) {
     fn_from_word::<Handler>(HANDLERS[signal as usize].load(Ordering::Relaxed))(signal);
 }
@@ -40,15 +43,20 @@ pub unsafe fn sigaction(signal: i32, action: *const c_void, old: *mut c_void) ->
     let (action, old) = (action.cast::<libc::sigaction>(), old.cast::<libc::sigaction>());
     let Some(last) = HANDLERS.get(signal as usize) else { return libc::sigaction(signal, action, old) };
     let mut before = last.load(Ordering::Relaxed);
-    let result = if action.is_null() || is_mark((*action).sa_sigaction) {
+    let found = &FOUND[signal as usize];
+    let result = if action.is_null() || is_mark((*action).sa_sigaction) || (*action).sa_sigaction == found.load(Ordering::Relaxed) {
         libc::sigaction(signal, action, old)
     } else {
         // First the handler: the signal may come as soon as the kernel knows.
         before = last.swap(plain_address((*action).sa_sigaction, Signature::WORDS), Ordering::Relaxed);
         libc::sigaction(signal, &libc::sigaction { sa_sigaction: ours((*action).sa_flags), ..*action }, old)
     };
-    if result == 0 && !old.is_null() && is_ours((*old).sa_sigaction) {
-        (*old).sa_sigaction = stub(before);
+    if result == 0 && !old.is_null() {
+        if is_ours((*old).sa_sigaction) {
+            (*old).sa_sigaction = stub(before);
+        } else {
+            found.store((*old).sa_sigaction, Ordering::Relaxed);
+        }
     }
     result
 }

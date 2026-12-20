@@ -49,6 +49,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -89,13 +90,24 @@ pub static BytecodeGeneratorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(BytecodeGeneratorTest, base_WithParamInterface_path) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<path> {
-            destroy: |p0| unsafe { BytecodeGeneratorTest::dtor((p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest) },
+            destroy: |p0| unsafe {
+                BytecodeGeneratorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeGeneratorTest, base_WithParamInterface_path))
+                        as *mut BytecodeGeneratorTest,
+                )
+            },
             delete: |p0| unsafe {
-                BytecodeGeneratorTest::dtor((p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest);
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                BytecodeGeneratorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeGeneratorTest, base_WithParamInterface_path))
+                        as *mut BytecodeGeneratorTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeGeneratorTest, base_WithParamInterface_path))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -363,17 +375,17 @@ pub unsafe fn CompareTexts(
                                     Message::op_shl_i32(
                                         Message::op_shl_i8_array_ref::<37>(
                                             t_1.live(),
-                                            c"Expected has extra lines after line ".as_ptr() as *const [i8; 37],
+                                            rt::literal(b"Expected has extra lines after line \0"),
                                         ),
                                         line_number,
                                     ),
-                                    c"\n".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"\n\0"),
                                 ),
-                                c"  Expected: '".as_ptr() as *const [i8; 14],
+                                rt::literal(b"  Expected: '\0"),
                             ),
                             expected_line,
                         ),
-                        c"'\n".as_ptr() as *const [i8; 3],
+                        rt::literal(b"'\n\0"),
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_3.p(),
@@ -422,17 +434,17 @@ pub unsafe fn CompareTexts(
                                     Message::op_shl_i32(
                                         Message::op_shl_i8_array_ref::<38>(
                                             t_5.live(),
-                                            c"Generated has extra lines after line ".as_ptr() as *const [i8; 38],
+                                            rt::literal(b"Generated has extra lines after line \0"),
                                         ),
                                         line_number,
                                     ),
-                                    c"\n".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"\n\0"),
                                 ),
-                                c"  Generated: '".as_ptr() as *const [i8; 15],
+                                rt::literal(b"  Generated: '\0"),
                             ),
                             generated_line,
                         ),
-                        c"'\n".as_ptr() as *const [i8; 3],
+                        rt::literal(b"'\n\0"),
                     ) as *const Message;
                     AssertHelper::ctor_string_view(
                         t_7.p(),
@@ -490,15 +502,15 @@ pub unsafe fn CompareTexts(
                                 Message::op_shl_path(
                                     Message::op_shl_i8_array_ref::<18>(
                                         t_11.live(),
-                                        c"Inputs differ at ".as_ptr() as *const [i8; 18],
+                                        rt::literal(b"Inputs differ at \0"),
                                     ),
                                     golden_file,
                                 ),
-                                c":".as_ptr() as *const [i8; 2],
+                                rt::literal(b":\0"),
                             ),
                             line_number,
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     ) as *const Message;
                     AssertHelper::ctor(
                         t_13.p(),
@@ -640,41 +652,52 @@ pub struct BytecodeGeneratorTest_ExpectationNonEmpty_Test_vtable {
 pub static BytecodeGeneratorTest_ExpectationNonEmpty_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeGeneratorTest_ExpectationNonEmpty_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<path>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: BytecodeGeneratorTest_ExpectationNonEmpty_Test_vtable {
-            destroy: BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor,
-            delete: |p0| unsafe {
-                BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: BytecodeGeneratorTest_ExpectationNonEmpty_Test_vtable {
+                destroy: BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor,
+                delete: |p0| unsafe {
+                    BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+                TestBody: BytecodeGeneratorTest_ExpectationNonEmpty_Test::TestBody,
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: BytecodeGeneratorTest_ExpectationNonEmpty_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -88,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<path> {
-            destroy: |p0| unsafe {
-                BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_ExpectationNonEmpty_Test
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(
+                BytecodeGeneratorTest_ExpectationNonEmpty_Test,
+                base.base_WithParamInterface_path
+            ) as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<path> {
+                destroy: |p0| unsafe {
+                    BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        BytecodeGeneratorTest_ExpectationNonEmpty_Test,
+                        base.base_WithParamInterface_path
+                    ))
+                        as *mut BytecodeGeneratorTest_ExpectationNonEmpty_Test)
+                },
+                delete: |p0| unsafe {
+                    BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        BytecodeGeneratorTest_ExpectationNonEmpty_Test,
+                        base.base_WithParamInterface_path
+                    ))
+                        as *mut BytecodeGeneratorTest_ExpectationNonEmpty_Test);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        BytecodeGeneratorTest_ExpectationNonEmpty_Test,
+                        base.base_WithParamInterface_path
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_ExpectationNonEmpty_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl BytecodeGeneratorTest_ExpectationNonEmpty_Test {
     #[inline]
@@ -820,19 +843,29 @@ pub static BytecodeGeneratorTest_CompilationMatchesExpectation_Test_VTABLE: rt::
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            BytecodeGeneratorTest_CompilationMatchesExpectation_Test,
+            base.base_WithParamInterface_path
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<path> {
             destroy: |p0| unsafe {
-                BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test
-                )
+                BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeGeneratorTest_CompilationMatchesExpectation_Test,
+                    base.base_WithParamInterface_path
+                ))
+                    as *mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test)
             },
             delete: |p0| unsafe {
-                BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeGeneratorTest_CompilationMatchesExpectation_Test,
+                    base.base_WithParamInterface_path
+                ))
+                    as *mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeGeneratorTest_CompilationMatchesExpectation_Test,
+                    base.base_WithParamInterface_path
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },

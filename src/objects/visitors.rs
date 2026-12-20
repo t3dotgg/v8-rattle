@@ -24,8 +24,8 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::object_predicates::IsHeapObject;
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8,
-    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedObjectSlot_u32_4,
+    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
@@ -219,7 +219,7 @@ impl ClientObjectVisitor {
         while p.base.op_lt(end.base) {
             // The map slot should be handled in VisitMapPointer.
             Self::VisitPointer(this, host, p);
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
     }
 

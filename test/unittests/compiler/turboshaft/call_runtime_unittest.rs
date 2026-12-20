@@ -478,7 +478,7 @@ impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
                                                         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                                                     }
                                                     bound = false as i32;
-                                                    iteration = iteration.wrapping_add(1);
+                                                    iteration += 1;
                                                 }
                                             }
                                         }
@@ -486,7 +486,7 @@ impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
                                             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                                         }
                                         bound = false as i32;
-                                        iteration = iteration.wrapping_add(1);
+                                        iteration += 1;
                                     }
                                 }
                             }
@@ -494,7 +494,7 @@ impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                 }
@@ -502,7 +502,7 @@ impl CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Unreachable_69d17(

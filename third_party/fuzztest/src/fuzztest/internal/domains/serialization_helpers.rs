@@ -59,7 +59,7 @@ use crate::lib::map::map_string_Value;
 use crate::lib::string::{basic_string, string___short};
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
-    __Cr_get_T_1094_2d401, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, tuple_0142,
+    __Cr_get_T_1094_2d401, __Cr_tuple_39ed7, __Cr_tuple_5a701, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, tuple_0142,
     tuple_03e4, tuple_043d, tuple_0e87, tuple_1705, tuple_1b51, tuple_2094, tuple_225c, tuple_243e, tuple_28e7,
     tuple_292b, tuple_3512, tuple_38d3, tuple_3ebf, tuple_4141, tuple_4461, tuple_47a8, tuple_4b37, tuple_4e98,
     tuple_5087, tuple_59c5, tuple_59cb, tuple_5abf, tuple_5bd2, tuple_6925, tuple_6aaf, tuple_7018, tuple_71c3,
@@ -107,36 +107,35 @@ use crate::test_::unittests::copies::lib::tuple::{
     get_0_3ec2, get_0_3f3c, get_0_4746, get_0_4cb4, get_0_4e5b, get_0_50cd, get_0_5239, get_0_5284, get_0_53f6,
     get_0_59d6, get_0_5d6d, get_0_61f6, get_0_64e6, get_0_6907, get_0_6ab7, get_0_6cd7, get_0_6dc3, get_0_6e4e,
     get_0_7066, get_0_7140, get_0_767f, get_0_77bb, get_0_7aeb, get_0_8a2e, get_0_92a4, get_0_9799, get_0_9a9c,
-    get_0_ASTNode_bb29, get_0_CopyableAny_63fe, get_0_CopyableAny_9bd6, get_0_CopyableAny_CopyableAny_1094,
+    get_0_ASTNode_bb29, get_0_CopyableAny_63fe, get_0_CopyableAny_9bd6, get_0_CopyableAny_CopyableAny,
     get_0_Domain_Simd128_1487, get_0_Domain_Simd128_Domain_Simd128_1094, get_0_Domain_Simd128_d622,
-    get_0_Domain_Value_5c01, get_0_Domain_Value_9943, get_0_ElementOfImplCorpusType_u8_1094, get_0_InRangeImpl_i8_7e27,
+    get_0_Domain_Value_5c01, get_0_Domain_Value_9943, get_0_ElementOfImplCorpusType_u8, get_0_InRangeImpl_i8_7e27,
     get_0_a029, get_0_b095, get_0_b09e, get_0_b11b, get_0_b206, get_0_bea3, get_0_c41f, get_0_df2e, get_0_e12d,
     get_0_e134, get_0_ee87, get_0_ee93, get_0_f649, get_0_f8ac, get_0_f986, get_0_i32_i32_tuple_i32_1094,
-    get_0_list_i32_list_i32_1094, get_0_string_CopyableAny_1094, get_0_u8_ElementOfImplCorpusType_1094, get_10_8879,
-    get_10_8c26, get_10_d1a0, get_10_d6cb, get_11_334e, get_11_4729, get_11_54af, get_11_9edb, get_12_0558,
-    get_12_f33a, get_1_0723, get_1_0c85, get_1_1258, get_1_19e0, get_1_20a1, get_1_2199, get_1_3751, get_1_3ebc,
-    get_1_3fad, get_1_449c, get_1_479c, get_1_4cda, get_1_56f3, get_1_5ac0, get_1_5fd1, get_1_61b6, get_1_61c8,
-    get_1_6275, get_1_6458, get_1_6af0, get_1_6bed, get_1_7298, get_1_73ea, get_1_790e, get_1_827e, get_1_898d,
-    get_1_899d, get_1_9afa, get_1_ASTNode_e8f0, get_1_CopyableAny_3d05, get_1_CopyableAny_CopyableAny_1094,
-    get_1_CopyableAny_a65b, get_1_Domain_Simd128_03b1, get_1_Domain_Simd128_Domain_Simd128_1094,
-    get_1_Domain_Simd128_a72e, get_1_Domain_Value_66cb, get_1_Domain_Value_d1a0, get_1_ElementOfImplCorpusType_u8_1094,
-    get_1_InRangeImpl_i8_e73b, get_1_a27b, get_1_a758, get_1_ab47, get_1_ac2d, get_1_b1f6, get_1_b573, get_1_b668,
-    get_1_b959, get_1_bdd0, get_1_c00a, get_1_c1e8, get_1_c3d3, get_1_cdbe, get_1_d0df, get_1_d4ce, get_1_e1f2,
-    get_1_e4cc, get_1_e5be, get_1_e790, get_1_ee9c, get_1_f4eb, get_1_f527, get_1_fbf6, get_1_fd32,
-    get_1_i32_i32_tuple_i32_1094, get_1_list_i32_list_i32_1094, get_1_string_CopyableAny_1094,
-    get_1_u8_ElementOfImplCorpusType_1094, get_2_025d, get_2_0859, get_2_0a6d, get_2_0b3f, get_2_1312, get_2_13a2,
-    get_2_21da, get_2_23cf, get_2_39d7, get_2_4561, get_2_5215, get_2_5441, get_2_59c0, get_2_7695, get_2_8a2d,
-    get_2_9b30, get_2_9c2a, get_2_9dac, get_2_9ead, get_2_ASTNode_0935, get_2_CopyableAny_090c, get_2_CopyableAny_9e14,
-    get_2_Domain_Simd128_1e1c, get_2_Domain_Simd128_d6ff, get_2_Domain_Value_4779, get_2_Domain_Value_eee4, get_2_a062,
-    get_2_a49b, get_2_a6d9, get_2_a94e, get_2_ae75, get_2_b0b8, get_2_b233, get_2_bccc, get_2_c3a2, get_2_d332,
-    get_2_e3c6, get_2_e4ae, get_2_e70c, get_2_fa6f, get_2_i32_i32_tuple_i32_1094, get_3_1b65, get_3_2d1d, get_3_2e56,
-    get_3_3721, get_3_461a, get_3_5322, get_3_6ebc, get_3_7d1f, get_3_833b, get_3_91ac, get_3_9fae,
-    get_3_CopyableAny_6bc6, get_3_Domain_Simd128_d13d, get_3_Domain_Value_3fed, get_3_a970, get_3_aaa3, get_3_ae0a,
-    get_3_b580, get_3_b773, get_3_c155, get_3_c99d, get_4_10ca, get_4_285a, get_4_3452, get_4_4b1b, get_4_831a,
-    get_4_b96d, get_4_c576, get_4_da6a, get_5_2d55, get_5_546b, get_5_81ba, get_5_82a9, get_5_c81b, get_5_cf17,
-    get_6_9ded, get_6_da95, get_6_e58f, get_6_ebc7, get_6_fbc9, get_6_fc7d, get_7_24c7, get_7_2b99, get_7_7e39,
-    get_7_b030, get_7_e085, get_7_fa9e, get_8_2551, get_8_62d7, get_8_9065, get_8_9a93, get_8_a351, get_8_be3d,
-    get_9_2301, get_9_2ea2, get_9_81a5, get_9_b322,
+    get_0_list_i32_list_i32, get_0_string_CopyableAny, get_0_u8_ElementOfImplCorpusType, get_10_8879, get_10_8c26,
+    get_10_d1a0, get_10_d6cb, get_11_334e, get_11_4729, get_11_54af, get_11_9edb, get_12_0558, get_12_f33a, get_1_0723,
+    get_1_0c85, get_1_1258, get_1_19e0, get_1_20a1, get_1_2199, get_1_3751, get_1_3ebc, get_1_3fad, get_1_449c,
+    get_1_479c, get_1_4cda, get_1_56f3, get_1_5ac0, get_1_5fd1, get_1_61b6, get_1_61c8, get_1_6275, get_1_6458,
+    get_1_6af0, get_1_6bed, get_1_7298, get_1_73ea, get_1_790e, get_1_827e, get_1_898d, get_1_899d, get_1_9afa,
+    get_1_ASTNode_e8f0, get_1_CopyableAny_3d05, get_1_CopyableAny_CopyableAny, get_1_CopyableAny_a65b,
+    get_1_Domain_Simd128_03b1, get_1_Domain_Simd128_Domain_Simd128_1094, get_1_Domain_Simd128_a72e,
+    get_1_Domain_Value_66cb, get_1_Domain_Value_d1a0, get_1_ElementOfImplCorpusType_u8, get_1_InRangeImpl_i8_e73b,
+    get_1_a27b, get_1_a758, get_1_ab47, get_1_ac2d, get_1_b1f6, get_1_b573, get_1_b668, get_1_b959, get_1_bdd0,
+    get_1_c00a, get_1_c1e8, get_1_c3d3, get_1_cdbe, get_1_d0df, get_1_d4ce, get_1_e1f2, get_1_e4cc, get_1_e5be,
+    get_1_e790, get_1_ee9c, get_1_f4eb, get_1_f527, get_1_fbf6, get_1_fd32, get_1_i32_i32_tuple_i32_1094,
+    get_1_list_i32_list_i32, get_1_string_CopyableAny, get_1_u8_ElementOfImplCorpusType, get_2_025d, get_2_0859,
+    get_2_0a6d, get_2_0b3f, get_2_1312, get_2_13a2, get_2_21da, get_2_23cf, get_2_39d7, get_2_4561, get_2_5215,
+    get_2_5441, get_2_59c0, get_2_7695, get_2_8a2d, get_2_9b30, get_2_9c2a, get_2_9dac, get_2_9ead, get_2_ASTNode_0935,
+    get_2_CopyableAny_090c, get_2_CopyableAny_9e14, get_2_Domain_Simd128_1e1c, get_2_Domain_Simd128_d6ff,
+    get_2_Domain_Value_4779, get_2_Domain_Value_eee4, get_2_a062, get_2_a49b, get_2_a6d9, get_2_a94e, get_2_ae75,
+    get_2_b0b8, get_2_b233, get_2_bccc, get_2_c3a2, get_2_d332, get_2_e3c6, get_2_e4ae, get_2_e70c, get_2_fa6f,
+    get_2_i32_i32_tuple_i32_1094, get_3_1b65, get_3_2d1d, get_3_2e56, get_3_3721, get_3_461a, get_3_5322, get_3_6ebc,
+    get_3_7d1f, get_3_833b, get_3_91ac, get_3_9fae, get_3_CopyableAny_6bc6, get_3_Domain_Simd128_d13d,
+    get_3_Domain_Value_3fed, get_3_a970, get_3_aaa3, get_3_ae0a, get_3_b580, get_3_b773, get_3_c155, get_3_c99d,
+    get_4_10ca, get_4_285a, get_4_3452, get_4_4b1b, get_4_831a, get_4_b96d, get_4_c576, get_4_da6a, get_5_2d55,
+    get_5_546b, get_5_81ba, get_5_82a9, get_5_c81b, get_5_cf17, get_6_9ded, get_6_da95, get_6_e58f, get_6_ebc7,
+    get_6_fbc9, get_6_fc7d, get_7_24c7, get_7_2b99, get_7_7e39, get_7_b030, get_7_e085, get_7_fa9e, get_8_2551,
+    get_8_62d7, get_8_9065, get_8_9a93, get_8_a351, get_8_be3d, get_9_2301, get_9_2ea2, get_9_81a5, get_9_b322,
 };
 use crate::test_::unittests::copies::lib::variant::{
     __union_1_0_CopyableAny_8e33, get_0_56a9, get_0_5dc2, get_0_86fa, get_0_96e7, get_0_CopyableAny_7171,
@@ -595,7 +594,7 @@ pub type SerializeWithDomainVariant_9de9_Lambda = internal_SerializeWithDomainVa
 #[derive(Clone, Copy)]
 pub struct internal_SerializeWithDomainVariant_Lambda_41_fc66b<Domain0, Domain1, T, U> {
     pub subs: *mut vector_IRObject,
-    pub domains: *const __Cr_tuple_273e7<Domain0, Domain1, U>,
+    pub domains: *const __Cr_tuple_5a701<Domain0, Domain1, U>,
     pub v: *const T,
     pub _of: std::marker::PhantomData<(Domain0, Domain1)>,
 }
@@ -625,9 +624,9 @@ pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
         __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
         __Cr_tuple_39ed7<
             __Cr_list_f801f<
-                __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
                 allocator<
-                    __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                    __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
                 >,
             >,
         >,
@@ -637,13 +636,13 @@ pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
                 __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                 __Cr_tuple_39ed7<
                     __Cr_list_f801f<
-                        __Cr_tuple_273e7<
+                        __Cr_tuple_5a701<
                             basic_string<i8, char_traits_i8, string___short>,
                             CopyableAny,
                             __tuple_impl_2773,
                         >,
                         allocator<
-                            __Cr_tuple_273e7<
+                            __Cr_tuple_5a701<
                                 basic_string<i8, char_traits_i8, string___short>,
                                 CopyableAny,
                                 __tuple_impl_2773,
@@ -658,13 +657,13 @@ pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
                     __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                     __Cr_tuple_39ed7<
                         __Cr_list_f801f<
-                            __Cr_tuple_273e7<
+                            __Cr_tuple_5a701<
                                 basic_string<i8, char_traits_i8, string___short>,
                                 CopyableAny,
                                 __tuple_impl_2773,
                             >,
                             allocator<
-                                __Cr_tuple_273e7<
+                                __Cr_tuple_5a701<
                                     basic_string<i8, char_traits_i8, string___short>,
                                     CopyableAny,
                                     __tuple_impl_2773,
@@ -679,13 +678,13 @@ pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
                     __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                     __Cr_tuple_39ed7<
                         __Cr_list_f801f<
-                            __Cr_tuple_273e7<
+                            __Cr_tuple_5a701<
                                 basic_string<i8, char_traits_i8, string___short>,
                                 CopyableAny,
                                 __tuple_impl_2773,
                             >,
                             allocator<
-                                __Cr_tuple_273e7<
+                                __Cr_tuple_5a701<
                                     basic_string<i8, char_traits_i8, string___short>,
                                     CopyableAny,
                                     __tuple_impl_2773,
@@ -699,13 +698,13 @@ pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
                         __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                         __Cr_tuple_39ed7<
                             __Cr_list_f801f<
-                                __Cr_tuple_273e7<
+                                __Cr_tuple_5a701<
                                     basic_string<i8, char_traits_i8, string___short>,
                                     CopyableAny,
                                     __tuple_impl_2773,
                                 >,
                                 allocator<
-                                    __Cr_tuple_273e7<
+                                    __Cr_tuple_5a701<
                                         basic_string<i8, char_traits_i8, string___short>,
                                         CopyableAny,
                                         __tuple_impl_2773,
@@ -1925,7 +1924,7 @@ pub type ParseWithDomainVariant_4665_Lambda = internal_ParseWithDomainVariant_La
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_ParseWithDomainVariant_Lambda_58_f8c8b<Domain0, Domain1, ReturnT, T> {
-    pub domains: *const __Cr_tuple_273e7<Domain0, Domain1, T>,
+    pub domains: *const __Cr_tuple_5a701<Domain0, Domain1, T>,
     pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<(Domain0, Domain1, ReturnT)>,
 }
@@ -1955,9 +1954,9 @@ pub struct internal_ParseWithDomainVariant_Lambda_58_ec8d9<
         __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
         __Cr_tuple_39ed7<
             __Cr_list_f801f<
-                __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
                 allocator<
-                    __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                    __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
                 >,
             >,
         >,
@@ -1967,13 +1966,13 @@ pub struct internal_ParseWithDomainVariant_Lambda_58_ec8d9<
                 __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                 __Cr_tuple_39ed7<
                     __Cr_list_f801f<
-                        __Cr_tuple_273e7<
+                        __Cr_tuple_5a701<
                             basic_string<i8, char_traits_i8, string___short>,
                             CopyableAny,
                             __tuple_impl_2773,
                         >,
                         allocator<
-                            __Cr_tuple_273e7<
+                            __Cr_tuple_5a701<
                                 basic_string<i8, char_traits_i8, string___short>,
                                 CopyableAny,
                                 __tuple_impl_2773,
@@ -1988,13 +1987,13 @@ pub struct internal_ParseWithDomainVariant_Lambda_58_ec8d9<
                     __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                     __Cr_tuple_39ed7<
                         __Cr_list_f801f<
-                            __Cr_tuple_273e7<
+                            __Cr_tuple_5a701<
                                 basic_string<i8, char_traits_i8, string___short>,
                                 CopyableAny,
                                 __tuple_impl_2773,
                             >,
                             allocator<
-                                __Cr_tuple_273e7<
+                                __Cr_tuple_5a701<
                                     basic_string<i8, char_traits_i8, string___short>,
                                     CopyableAny,
                                     __tuple_impl_2773,
@@ -2009,13 +2008,13 @@ pub struct internal_ParseWithDomainVariant_Lambda_58_ec8d9<
                     __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                     __Cr_tuple_39ed7<
                         __Cr_list_f801f<
-                            __Cr_tuple_273e7<
+                            __Cr_tuple_5a701<
                                 basic_string<i8, char_traits_i8, string___short>,
                                 CopyableAny,
                                 __tuple_impl_2773,
                             >,
                             allocator<
-                                __Cr_tuple_273e7<
+                                __Cr_tuple_5a701<
                                     basic_string<i8, char_traits_i8, string___short>,
                                     CopyableAny,
                                     __tuple_impl_2773,
@@ -2029,13 +2028,13 @@ pub struct internal_ParseWithDomainVariant_Lambda_58_ec8d9<
                         __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
                         __Cr_tuple_39ed7<
                             __Cr_list_f801f<
-                                __Cr_tuple_273e7<
+                                __Cr_tuple_5a701<
                                     basic_string<i8, char_traits_i8, string___short>,
                                     CopyableAny,
                                     __tuple_impl_2773,
                                 >,
                                 allocator<
-                                    __Cr_tuple_273e7<
+                                    __Cr_tuple_5a701<
                                         basic_string<i8, char_traits_i8, string___short>,
                                         CopyableAny,
                                         __tuple_impl_2773,
@@ -3958,8 +3957,8 @@ pub type SerializeWithDomainTuple_Domain_Simd128_2911_Lambda = internal_Serializ
 #[derive(Clone, Copy)]
 pub struct internal_SerializeWithDomainTuple_Lambda_104_b1d73<Domain0, Domain1, T, U, V, W> {
     pub subs: *mut vector_IRObject,
-    pub domains: *const __Cr_tuple_273e7<Domain0, Domain1, V>,
-    pub corpus: *const __Cr_tuple_273e7<T, U, W>,
+    pub domains: *const __Cr_tuple_5a701<Domain0, Domain1, V>,
+    pub corpus: *const __Cr_tuple_5a701<T, U, W>,
     pub _of: std::marker::PhantomData<(Domain0, Domain1, T, U)>,
 }
 
@@ -4341,7 +4340,7 @@ impl SerializeWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda {
                 Domain::<Simd128>::fuzztest_SerializeCorpus_CopyableAny_ref_const_75c38(
                     t_1.p(),
                     get_0_Domain_Simd128_Domain_Simd128_1094((*this).domains),
-                    get_0_CopyableAny_CopyableAny_1094((*this).corpus),
+                    get_0_CopyableAny_CopyableAny((*this).corpus),
                 );
                 t_1.live()
             });
@@ -4349,7 +4348,7 @@ impl SerializeWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda {
                 Domain::<Simd128>::fuzztest_SerializeCorpus_CopyableAny_ref_const_75c38(
                     t_2.p(),
                     get_1_Domain_Simd128_Domain_Simd128_1094((*this).domains),
-                    get_1_CopyableAny_CopyableAny_1094((*this).corpus),
+                    get_1_CopyableAny_CopyableAny((*this).corpus),
                 );
                 t_2.live()
             });
@@ -4539,7 +4538,7 @@ impl SerializeWithDomainTuple_7907_Lambda {
                 ContainerOfImplBase_80f1::SerializeCorpus(
                     t_1.p(),
                     get_0_8a2e((*this).domains) as *const ContainerOfImplBase_80f1,
-                    get_0_string_CopyableAny_1094((*this).corpus),
+                    get_0_string_CopyableAny((*this).corpus),
                 );
                 t_1.live()
             });
@@ -4547,7 +4546,7 @@ impl SerializeWithDomainTuple_7907_Lambda {
                 Domain::<Value>::fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(
                     t_2.p(),
                     get_1_898d((*this).domains),
-                    get_1_string_CopyableAny_1094((*this).corpus),
+                    get_1_string_CopyableAny((*this).corpus),
                 );
                 t_2.live()
             });
@@ -4585,7 +4584,7 @@ impl SerializeWithDomainTuple_ArbitraryImpl_u8_3d09_Lambda {
                 DomainBase_ArbitraryImpl_u8_u8::SerializeCorpus_u8_ref(
                     t_1.p(),
                     get_0_50cd((*this).domains) as *const DomainBase_ArbitraryImpl_u8_u8,
-                    *get_0_u8_ElementOfImplCorpusType_1094((*this).corpus),
+                    *get_0_u8_ElementOfImplCorpusType((*this).corpus),
                 );
                 t_1.live()
             });
@@ -4593,7 +4592,7 @@ impl SerializeWithDomainTuple_ArbitraryImpl_u8_3d09_Lambda {
                 ElementOfImpl_EdgeKind::SerializeCorpus(
                     t_3.p(),
                     get_1_c00a((*this).domains),
-                    *get_1_u8_ElementOfImplCorpusType_1094((*this).corpus),
+                    *get_1_u8_ElementOfImplCorpusType((*this).corpus),
                 );
                 t_3.live()
             });
@@ -4654,7 +4653,7 @@ impl SerializeWithDomainTuple_a8a9_Lambda {
                 ContainerOfImplBase_9389::SerializeCorpus_list_i32_ref(
                     t_1.p(),
                     get_0_5284((*this).domains) as *const ContainerOfImplBase_9389,
-                    get_0_list_i32_list_i32_1094((*this).corpus),
+                    get_0_list_i32_list_i32((*this).corpus),
                 );
                 t_1.live()
             });
@@ -4662,7 +4661,7 @@ impl SerializeWithDomainTuple_a8a9_Lambda {
                 ContainerOfImplBase_9389::SerializeCorpus_list_i32_ref(
                     t_2.p(),
                     get_1_c1e8((*this).domains) as *const ContainerOfImplBase_9389,
-                    get_1_list_i32_list_i32_1094((*this).corpus),
+                    get_1_list_i32_list_i32((*this).corpus),
                 );
                 t_2.live()
             });
@@ -4680,7 +4679,7 @@ impl SerializeWithDomainTuple_ebed_Lambda {
                 ElementOfImpl_DriverActionKind::SerializeCorpus(
                     t_1.p(),
                     get_0_b095((*this).domains),
-                    *get_0_ElementOfImplCorpusType_u8_1094((*this).corpus),
+                    *get_0_ElementOfImplCorpusType_u8((*this).corpus),
                 );
                 t_1.live()
             });
@@ -4688,7 +4687,7 @@ impl SerializeWithDomainTuple_ebed_Lambda {
                 DomainBase_ArbitraryImpl_u8_u8::SerializeCorpus_u8_ref(
                     t_3.p(),
                     get_1_0723((*this).domains) as *const DomainBase_ArbitraryImpl_u8_u8,
-                    *get_1_ElementOfImplCorpusType_u8_1094((*this).corpus),
+                    *get_1_ElementOfImplCorpusType_u8((*this).corpus),
                 );
                 t_3.live()
             });
@@ -7061,7 +7060,7 @@ pub type ParseWithDomainTuple_Domain_Simd128_27d4_Lambda = internal_ParseWithDom
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_ParseWithDomainTuple_Lambda_117_78d5b<Domain0, Domain1, T> {
-    pub domains: *const __Cr_tuple_273e7<Domain0, Domain1, T>,
+    pub domains: *const __Cr_tuple_5a701<Domain0, Domain1, T>,
     pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
     pub _of: std::marker::PhantomData<(Domain0, Domain1)>,

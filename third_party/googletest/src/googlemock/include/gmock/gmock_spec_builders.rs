@@ -101,6 +101,7 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actio
     testing_Action_fn_800e0, testing_Action_fn_ac04e, testing_Action_fn_b56b2, testing_Action_fn_c55fc,
     testing_Action_fn_dd7b1,
 };
+use rt::offset_of;
 
 /// Abstract base class of FunctionMocker.  This is the
 /// type-agnostic part of the function mocker interface.  Its pure
@@ -1235,7 +1236,7 @@ impl<T: Copy> TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1247,7 +1248,8 @@ impl<T: Copy> TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -1271,7 +1273,7 @@ impl<T: Copy> TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
             FunctionMocker::internal_DescribeDefaultActionTo_tuple_ref_ostream_ptr_const_f3f8b::<T>(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -1559,7 +1561,7 @@ impl<T: Copy, U: Copy, V: Copy>
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1571,7 +1573,8 @@ impl<T: Copy, U: Copy, V: Copy>
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -1595,7 +1598,7 @@ impl<T: Copy, U: Copy, V: Copy>
             FunctionMocker::internal_DescribeDefaultActionTo_T_ostream_ptr_const_30155::<T, U, V>(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -1709,7 +1712,7 @@ impl<T: Copy, U: Copy>
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1721,7 +1724,8 @@ impl<T: Copy, U: Copy>
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -1745,7 +1749,7 @@ impl<T: Copy, U: Copy>
             FunctionMocker::internal_DescribeDefaultActionTo_T_ostream_ptr_const_e9a73::<T, U>(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -1953,7 +1957,10 @@ impl UntypedFunctionMockerBase_FailureCleanupHandler {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr(((*this).ss as *mut u8).add(16) as *mut ostream, c"\n".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    ((*this).ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n".as_ptr(),
+                ),
                 {
                     stringstream::str__const(t_1.p(), (*this).why);
                     t_1.live()

@@ -22,7 +22,6 @@ use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, LazyFrameState, V, WordWithBits};
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::{IterationCount, LoopUnrollingAnalyzer};
 use crate::src::compiler::turboshaft::operations::js_stack_check_op_kind;
-use crate::src::copies::lib::tuple::{get_0_bool_LoopLabel_Label, get_1_bool_LoopLabel_Label, get_2_bool_LoopLabel_Label};
 use crate::src::zone::zone_containers::ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_1128;
@@ -44,6 +43,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestParamInfo, internal_DefaultParamName_T_384_2e593,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertionFailureMessage;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -130,19 +130,27 @@ pub static LoopUnrollingAnalyzerSmallLoopTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -272,
+        offset_to_top: -(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_WithParamInterface_BoundedLoop) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<BoundedLoop> {
             destroy: |p0| unsafe {
                 LoopUnrollingAnalyzerSmallLoopTest::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerSmallLoopTest
+                    (p0 as *mut u8)
+                        .sub(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_WithParamInterface_BoundedLoop))
+                        as *mut LoopUnrollingAnalyzerSmallLoopTest,
                 )
             },
             delete: |p0| unsafe {
                 LoopUnrollingAnalyzerSmallLoopTest::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerSmallLoopTest
+                    (p0 as *mut u8)
+                        .sub(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_WithParamInterface_BoundedLoop))
+                        as *mut LoopUnrollingAnalyzerSmallLoopTest,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(272) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_WithParamInterface_BoundedLoop))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -195,19 +203,31 @@ pub static LoopUnrollingAnalyzerPartialUnrollTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -272,
+        offset_to_top: -(offset_of!(LoopUnrollingAnalyzerPartialUnrollTest, base_WithParamInterface_BoundedPartialLoop)
+            as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<BoundedPartialLoop> {
             destroy: |p0| unsafe {
                 LoopUnrollingAnalyzerPartialUnrollTest::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerPartialUnrollTest
+                    (p0 as *mut u8).sub(offset_of!(
+                        LoopUnrollingAnalyzerPartialUnrollTest,
+                        base_WithParamInterface_BoundedPartialLoop
+                    )) as *mut LoopUnrollingAnalyzerPartialUnrollTest,
                 )
             },
             delete: |p0| unsafe {
                 LoopUnrollingAnalyzerPartialUnrollTest::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerPartialUnrollTest
+                    (p0 as *mut u8).sub(offset_of!(
+                        LoopUnrollingAnalyzerPartialUnrollTest,
+                        base_WithParamInterface_BoundedPartialLoop
+                    )) as *mut LoopUnrollingAnalyzerPartialUnrollTest,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(272) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(
+                        LoopUnrollingAnalyzerPartialUnrollTest,
+                        base_WithParamInterface_BoundedPartialLoop
+                    )) as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -727,19 +747,29 @@ pub static LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_VTABLE: rt
         },
     },
     rt::VTable {
-        offset_to_top: -272,
+        offset_to_top: -(offset_of!(
+            LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test,
+            base.base_WithParamInterface_BoundedLoop
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<BoundedLoop> {
             destroy: |p0| unsafe {
-                LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test
-                )
+                LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test)
             },
             delete: |p0| unsafe {
-                LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(272) as *mut rt::c_void);
+                LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -988,9 +1018,9 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda 
                 });
             }
             let _parts = rt::guard(parts);
-            let run_loop_308 = get_0_bool_LoopLabel_Label(parts);
-            let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
-            let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
+            let run_loop_308 = &raw mut (*parts).__base_.base___tuple_leaf_0_bool_0.__value_;
+            let loop_header_xx = &raw mut (*parts).__base_.base___tuple_leaf_1_LoopLabel_0.__value_;
+            let loop_exit_xx = &raw mut (*parts).__base_.base___tuple_leaf_2_Label_0.__value_;
             while *run_loop_308 {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_JSLoopStackCheck_V_Context_V_LazyFrameState_3a433(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_NoContextConstant_1b260(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base), V::<LazyFrameState>::new_OpIndex(TestInstance::BuildFrameState(Asm)));
                 // Advance the {index}.
@@ -1155,19 +1185,29 @@ pub static LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_VTABLE: rt
         },
     },
     rt::VTable {
-        offset_to_top: -272,
+        offset_to_top: -(offset_of!(
+            LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
+            base.base_WithParamInterface_BoundedLoop
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<BoundedLoop> {
             destroy: |p0| unsafe {
-                LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test
-                )
+                LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test)
             },
             delete: |p0| unsafe {
-                LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(272) as *mut rt::c_void);
+                LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1589,9 +1629,9 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda 
                 });
             }
             let _parts = rt::guard(parts);
-            let run_loop_347 = get_0_bool_LoopLabel_Label(parts);
-            let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
-            let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
+            let run_loop_347 = &raw mut (*parts).__base_.base___tuple_leaf_0_bool_0.__value_;
+            let loop_header_xx = &raw mut (*parts).__base_.base___tuple_leaf_1_LoopLabel_0.__value_;
+            let loop_exit_xx = &raw mut (*parts).__base_.base___tuple_leaf_2_Label_0.__value_;
             while *run_loop_347 {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_JSLoopStackCheck_V_Context_V_LazyFrameState_3a433(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_NoContextConstant_1b260(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base), V::<LazyFrameState>::new_OpIndex(TestInstance::BuildFrameState(Asm)));
                 // Advance the {index}.
@@ -1756,19 +1796,29 @@ pub static LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_VTABLE: rt:
         },
     },
     rt::VTable {
-        offset_to_top: -272,
+        offset_to_top: -(offset_of!(
+            LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test,
+            base.base_WithParamInterface_BoundedLoop
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<BoundedLoop> {
             destroy: |p0| unsafe {
-                LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test
-                )
+                LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test)
             },
             delete: |p0| unsafe {
-                LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(272) as *mut rt::c_void);
+                LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test,
+                    base.base_WithParamInterface_BoundedLoop
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1988,9 +2038,9 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda {
                 });
             }
             let _parts = rt::guard(parts);
-            let run_loop_399 = get_0_bool_LoopLabel_Label(parts);
-            let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
-            let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
+            let run_loop_399 = &raw mut (*parts).__base_.base___tuple_leaf_0_bool_0.__value_;
+            let loop_header_xx = &raw mut (*parts).__base_.base___tuple_leaf_1_LoopLabel_0.__value_;
+            let loop_exit_xx = &raw mut (*parts).__base_.base___tuple_leaf_2_Label_0.__value_;
             while *run_loop_399 {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_JSLoopStackCheck_V_Context_V_LazyFrameState_3a433(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_NoContextConstant_1b260(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base), V::<LazyFrameState>::new_OpIndex(TestInstance::BuildFrameState(Asm)));
                 // Advance the {index}.
@@ -2219,19 +2269,29 @@ pub static LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_VTABLE
         },
     },
     rt::VTable {
-        offset_to_top: -272,
+        offset_to_top: -(offset_of!(
+            LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
+            base.base_WithParamInterface_BoundedPartialLoop
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<BoundedPartialLoop> {
             destroy: |p0| unsafe {
-                LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test
-                )
+                LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
+                    base.base_WithParamInterface_BoundedPartialLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test)
             },
             delete: |p0| unsafe {
-                LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test::dtor(
-                    (p0 as *mut u8).sub(272) as *mut LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(272) as *mut rt::c_void);
+                LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
+                    base.base_WithParamInterface_BoundedPartialLoop
+                ))
+                    as *mut LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
+                    base.base_WithParamInterface_BoundedPartialLoop
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2397,9 +2457,9 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lam
                 });
             }
             let _parts = rt::guard(parts);
-            let run_loop_464 = get_0_bool_LoopLabel_Label(parts);
-            let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
-            let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
+            let run_loop_464 = &raw mut (*parts).__base_.base___tuple_leaf_0_bool_0.__value_;
+            let loop_header_xx = &raw mut (*parts).__base_.base___tuple_leaf_1_LoopLabel_0.__value_;
+            let loop_exit_xx = &raw mut (*parts).__base_.base___tuple_leaf_2_Label_0.__value_;
             while *run_loop_464 {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WasmStackCheck_Kind_8f215(
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
@@ -2409,7 +2469,7 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lam
                 let mut i: u32 = 0;
                 while i < (*(*this).params).loop_body_size {
                     Var_Word32_Assembler_VariableReducer::turboshaft_op_assign_ConstOrV_Word32_u32_e08cd(index as *mut Var_Word32_Assembler_VariableReducer, ConstOrV_Word32_u32::new_Word32(EmitBinop(Asm, (*(*this).params).binop, Var_Word32_Assembler_VariableReducer::turboshaft_to_ConstOrV_Word32_u32_Word32_const_1067_8029c(index as *const Var_Word32_Assembler_VariableReducer), ConstOrV_Word32_u32::new(1))));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_EndWhileLoop_LoopLabel_Label_LoopLabel_ref_Label_ref_5775_b8696(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, loop_header_xx, loop_exit_xx);
                 *run_loop_464 = false;

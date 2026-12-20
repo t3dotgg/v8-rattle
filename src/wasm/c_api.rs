@@ -56,7 +56,7 @@ use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedC
 use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
 use crate::src::base::numerics::safe_conversions::checked_cast_i32_CheckOnFailure_usize;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_usize};
+use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_usize_181_0ae59};
 use crate::src::base::vector::{base_VectorOf_T_usize_249_128b5, base_Vector_02473, base_Vector_d161b};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::signature::Signature;
@@ -1344,8 +1344,8 @@ pub unsafe fn VecToString(isolate: *mut Isolate, chars: *const vec<i8>) -> Direc
     let mut length = vec::<i8>::size(chars);
     // Some, but not all, {chars} vectors we get here are null-terminated,
     // so let's be robust to that.
-    if length > 0 && *vec::<i8>::wasm_op_index_usize_const_57e7d(chars, length.wrapping_sub(1)) == 0 {
-        length = length.wrapping_sub(1);
+    if length > 0 && *vec::<i8>::wasm_op_index_usize_const_57e7d(chars, length - 1) == 0 {
+        length -= 1;
     }
     DirectHandle::<String_>::internal_new_T_674_f08ef(
         Factory::NewStringFromUtf8(
@@ -1841,7 +1841,11 @@ impl Module {
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            UniqueCopyOf_usize::<u8>(t_1.p(), vec::<i8>::get_const(binary) as *const u8, vec::<i8>::size(binary));
+            base_UniqueCopyOf_T_usize_181_0ae59::<u8>(
+                t_1.p(),
+                vec::<i8>::get_const(binary) as *const u8,
+                vec::<i8>::size(binary),
+            );
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
         let _bytes = rt::guard(bytes);
@@ -2035,7 +2039,7 @@ impl Module {
         rt::local!(wire_bytes, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            UniqueCopyOf_usize::<u8>(t_1.p(), ptr as *const u8, binary_size);
+            base_UniqueCopyOf_T_usize_181_0ae59::<u8>(t_1.p(), ptr as *const u8, binary_size);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes, t_1.live());
         }
         let _wire_bytes = rt::guard(wire_bytes);
@@ -2227,7 +2231,7 @@ impl FuncData {
         &self,
     ) -> *mut Option<unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer>>
     {
-        (&raw const *self as *mut u8).add(24)
+        &raw const self.callback
             as *mut Option<
                 unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer>,
             >
@@ -2290,7 +2294,7 @@ impl SignatureHelper {
                         .op_arrow(),
                 )),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < vec_unique_ptr_ValType_destroyer::size(FuncType::params(type_)) {
@@ -2301,7 +2305,7 @@ impl SignatureHelper {
                         .op_arrow(),
                 )),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let non_canonical_sig = Signature::<ValueType>::new(
             vec_unique_ptr_ValType_destroyer::size(FuncType::results(type_)),
@@ -2696,7 +2700,7 @@ pub unsafe fn PushArgs(
             }
             _ => {}
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2755,7 +2759,7 @@ pub unsafe fn PopArgs(
             }
             _ => {}
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if DirectHandleVector::<Object>::empty(&raw const ref_values) {
         return;
@@ -2776,7 +2780,7 @@ pub unsafe fn PopArgs(
             }
             ref_index = ref_index.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -3806,7 +3810,7 @@ impl Instance {
                     v8_Nothing_135_f3b17(),
                 ));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, isolate, c"instantiation".as_ptr());
@@ -3979,7 +3983,7 @@ impl Instance {
                 }
                 _ => {}
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *ret = vec_unique_ptr_Extern_destroyer::new(&raw mut exports);
     }
@@ -4079,11 +4083,7 @@ pub unsafe fn wasm_byte_vec_new(out: *mut wasm_byte_vec_t, size: usize, data: *c
     vec::<i8>::wasm_make_uninitialized_usize_5e58d(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     if vec::<i8>::size(&raw const v2) != 0 {
-        rt::memcpy(
-            vec::<i8>::get(&raw mut v2) as *mut rt::c_void,
-            data as *const rt::c_void,
-            size.wrapping_mul(size_of::<i8>()),
-        );
+        rt::memcpy(vec::<i8>::get(&raw mut v2) as *mut rt::c_void, data as *const rt::c_void, size * size_of::<i8>());
     }
     *out = release_byte_vec(&raw mut v2);
 }
@@ -4363,7 +4363,7 @@ pub unsafe fn wasm_valtype_vec_copy(out: *mut wasm_valtype_vec_t, v: *const wasm
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_valtype_vec(&raw mut v2);
 }
@@ -4395,7 +4395,7 @@ pub unsafe fn wasm_valtype_vec_new(out: *mut wasm_valtype_vec_t, size: usize, da
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_valtype_vec(&raw mut v2);
 }
@@ -4415,6 +4415,10 @@ pub unsafe fn wasm_valtype_vec_new_uninitialized(out: *mut wasm_valtype_vec_t, s
         *out = release_valtype_vec(t_1.live());
     }
 }
+
+// Value Types
+const _: () =
+    assert!(size_of::<wasm_valtype_vec_t>() == size_of::<vec_unique_ptr_ValType_destroyer>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_valtype_new(k: u8) -> *mut wasm_valtype_t {
     release_valtype(&mut rt::scoped(ValType::make(reveal_valkind(k))).0)
@@ -4523,7 +4527,7 @@ pub unsafe fn wasm_functype_vec_copy(out: *mut wasm_functype_vec_t, v: *const wa
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_functype_vec(&raw mut v2);
 }
@@ -4555,7 +4559,7 @@ pub unsafe fn wasm_functype_vec_new(out: *mut wasm_functype_vec_t, size: usize, 
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_functype_vec(&raw mut v2);
 }
@@ -4575,6 +4579,12 @@ pub unsafe fn wasm_functype_vec_new_uninitialized(out: *mut wasm_functype_vec_t,
         *out = release_functype_vec(t_1.live());
     }
 }
+
+// Function Types
+const _: () = assert!(
+    size_of::<wasm_functype_vec_t>() == size_of::<vec_unique_ptr_FuncType_destroyer>(),
+    "C/C++ incompatibility"
+);
 
 pub unsafe fn wasm_functype_new(
     params: *mut wasm_valtype_vec_t,
@@ -4702,7 +4712,7 @@ pub unsafe fn wasm_globaltype_vec_copy(out: *mut wasm_globaltype_vec_t, v: *cons
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_globaltype_vec(&raw mut v2);
 }
@@ -4738,7 +4748,7 @@ pub unsafe fn wasm_globaltype_vec_new(
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_globaltype_vec(&raw mut v2);
 }
@@ -4758,6 +4768,12 @@ pub unsafe fn wasm_globaltype_vec_new_uninitialized(out: *mut wasm_globaltype_ve
         *out = release_globaltype_vec(t_1.live());
     }
 }
+
+// Global Types
+const _: () = assert!(
+    size_of::<wasm_globaltype_vec_t>() == size_of::<vec_unique_ptr_GlobalType_destroyer>(),
+    "C/C++ incompatibility"
+);
 
 pub unsafe fn wasm_globaltype_new(content: *mut wasm_valtype_t, mutability: u8) -> *mut wasm_globaltype_t {
     release_globaltype(
@@ -4874,7 +4890,7 @@ pub unsafe fn wasm_tabletype_vec_copy(out: *mut wasm_tabletype_vec_t, v: *const 
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_tabletype_vec(&raw mut v2);
 }
@@ -4906,7 +4922,7 @@ pub unsafe fn wasm_tabletype_vec_new(out: *mut wasm_tabletype_vec_t, size: usize
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_tabletype_vec(&raw mut v2);
 }
@@ -4926,6 +4942,12 @@ pub unsafe fn wasm_tabletype_vec_new_uninitialized(out: *mut wasm_tabletype_vec_
         *out = release_tabletype_vec(t_1.live());
     }
 }
+
+// Table Types
+const _: () = assert!(
+    size_of::<wasm_tabletype_vec_t>() == size_of::<vec_unique_ptr_TableType_destroyer>(),
+    "C/C++ incompatibility"
+);
 
 pub unsafe fn wasm_tabletype_new(element: *mut wasm_valtype_t, limits: *const wasm_limits_t) -> *mut wasm_tabletype_t {
     release_tabletype(
@@ -5044,7 +5066,7 @@ pub unsafe fn wasm_memorytype_vec_copy(out: *mut wasm_memorytype_vec_t, v: *cons
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_memorytype_vec(&raw mut v2);
 }
@@ -5080,7 +5102,7 @@ pub unsafe fn wasm_memorytype_vec_new(
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_memorytype_vec(&raw mut v2);
 }
@@ -5100,6 +5122,12 @@ pub unsafe fn wasm_memorytype_vec_new_uninitialized(out: *mut wasm_memorytype_ve
         *out = release_memorytype_vec(t_1.live());
     }
 }
+
+// Memory Types
+const _: () = assert!(
+    size_of::<wasm_memorytype_vec_t>() == size_of::<vec_unique_ptr_MemoryType_destroyer>(),
+    "C/C++ incompatibility"
+);
 
 pub unsafe fn wasm_memorytype_new(limits: *const wasm_limits_t) -> *mut wasm_memorytype_t {
     release_memorytype(&mut rt::scoped(MemoryType::make(reveal_limits(*limits))).0)
@@ -5226,7 +5254,7 @@ pub unsafe fn wasm_externtype_vec_copy(out: *mut wasm_externtype_vec_t, v: *cons
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_externtype_vec(&raw mut v2);
 }
@@ -5262,7 +5290,7 @@ pub unsafe fn wasm_externtype_vec_new(
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_externtype_vec(&raw mut v2);
 }
@@ -5282,6 +5310,12 @@ pub unsafe fn wasm_externtype_vec_new_uninitialized(out: *mut wasm_externtype_ve
         *out = release_externtype_vec(t_1.live());
     }
 }
+
+// Extern Types
+const _: () = assert!(
+    size_of::<wasm_externtype_vec_t>() == size_of::<vec_unique_ptr_ExternType_destroyer>(),
+    "C/C++ incompatibility"
+);
 
 pub unsafe fn wasm_externtype_kind(et: *const wasm_externtype_t) -> u8 {
     hide_externkind(ExternType::kind(et as *const ExternType))
@@ -5479,7 +5513,7 @@ pub unsafe fn wasm_importtype_vec_copy(out: *mut wasm_importtype_vec_t, v: *cons
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_importtype_vec(&raw mut v2);
 }
@@ -5515,7 +5549,7 @@ pub unsafe fn wasm_importtype_vec_new(
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_importtype_vec(&raw mut v2);
 }
@@ -5535,6 +5569,12 @@ pub unsafe fn wasm_importtype_vec_new_uninitialized(out: *mut wasm_importtype_ve
         *out = release_importtype_vec(t_1.live());
     }
 }
+
+// Import Types
+const _: () = assert!(
+    size_of::<wasm_importtype_vec_t>() == size_of::<vec_unique_ptr_ImportType_destroyer>(),
+    "C/C++ incompatibility"
+);
 
 pub unsafe fn wasm_importtype_new(
     module: *mut wasm_byte_vec_t,
@@ -5668,7 +5708,7 @@ pub unsafe fn wasm_exporttype_vec_copy(out: *mut wasm_exporttype_vec_t, v: *cons
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_exporttype_vec(&raw mut v2);
 }
@@ -5704,7 +5744,7 @@ pub unsafe fn wasm_exporttype_vec_new(
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_exporttype_vec(&raw mut v2);
 }
@@ -5724,6 +5764,12 @@ pub unsafe fn wasm_exporttype_vec_new_uninitialized(out: *mut wasm_exporttype_ve
         *out = release_exporttype_vec(t_1.live());
     }
 }
+
+// Export Types
+const _: () = assert!(
+    size_of::<wasm_exporttype_vec_t>() == size_of::<vec_unique_ptr_ExportType_destroyer>(),
+    "C/C++ incompatibility"
+);
 
 pub unsafe fn wasm_exporttype_new(name: *mut wasm_byte_vec_t, type_: *mut wasm_externtype_t) -> *mut wasm_exporttype_t {
     rt::temp!(t_1, vec<i8>);
@@ -5953,6 +5999,8 @@ pub unsafe fn wasm_val_vec_new_uninitialized(out: *mut wasm_val_vec_t, size: usi
     }
 }
 
+const _: () = assert!(size_of::<wasm_val_t>() == size_of::<Val>(), "C/C++ incompatibility");
+
 pub unsafe fn wasm_val_vec_new(out: *mut wasm_val_vec_t, size: usize, data: *const wasm_val_t) {
     let mut v2 = rt::room!(vec<Val>);
     vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut v2, size);
@@ -5965,7 +6013,7 @@ pub unsafe fn wasm_val_vec_new(out: *mut wasm_val_vec_t, size: usize, data: *con
             let a_2 = t_1.live();
             Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut v2, i), a_2);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_val_vec(&raw mut v2);
 }
@@ -5986,7 +6034,7 @@ pub unsafe fn wasm_val_vec_copy(out: *mut wasm_val_vec_t, v: *const wasm_val_vec
                 Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut v2, i), a_2);
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_val_vec(&raw mut v2);
 }
@@ -6115,7 +6163,7 @@ pub unsafe fn wasm_frame_vec_copy(out: *mut wasm_frame_vec_t, v: *const wasm_fra
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_frame_vec(&raw mut v2);
 }
@@ -6143,7 +6191,7 @@ pub unsafe fn wasm_frame_vec_new(out: *mut wasm_frame_vec_t, size: usize, data: 
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_frame_vec(&raw mut v2);
 }
@@ -6157,6 +6205,9 @@ pub unsafe fn wasm_frame_vec_new_uninitialized(out: *mut wasm_frame_vec_t, size:
         *out = release_frame_vec(t_1.live());
     }
 }
+
+const _: () =
+    assert!(size_of::<wasm_frame_vec_t>() == size_of::<vec_unique_ptr_Frame_destroyer>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_frame_copy(frame: *const wasm_frame_t) -> *mut wasm_frame_t {
     release_frame(&mut rt::scoped(Frame::copy(frame as *const Frame)).0)
@@ -7403,7 +7454,7 @@ pub unsafe fn wasm_extern_vec_copy(out: *mut wasm_extern_vec_t, v: *const wasm_e
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_extern_vec(&raw mut v2);
 }
@@ -7431,7 +7482,7 @@ pub unsafe fn wasm_extern_vec_new(out: *mut wasm_extern_vec_t, size: usize, data
                 a_1,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *out = release_extern_vec(&raw mut v2);
 }
@@ -7445,6 +7496,9 @@ pub unsafe fn wasm_extern_vec_new_uninitialized(out: *mut wasm_extern_vec_t, siz
         *out = release_extern_vec(t_1.live());
     }
 }
+
+const _: () =
+    assert!(size_of::<wasm_extern_vec_t>() == size_of::<vec_unique_ptr_Extern_destroyer>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_extern_kind(external: *const wasm_extern_t) -> u8 {
     hide_externkind(Extern::kind(external as *const Extern))
@@ -7646,7 +7700,7 @@ pub unsafe fn wasm_instance_new(
     while i < vec::<*mut Extern>::size(&raw const v8_imports) {
         *vec::<*mut Extern>::wasm_op_index_usize_4846b(&raw mut v8_imports, i) =
             reveal_extern_wasm_extern_t_ptr_c06d4(*(*imports).data.add(i));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let instance = release_instance(
         &mut rt::scoped(Instance::make(

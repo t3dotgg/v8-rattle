@@ -121,7 +121,7 @@ impl Collector<i8> {
         let mut i: i32 = 0;
         while i < source.length() {
             *position.offset(i as isize) = *source.op_index(i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         base_Vector_02473::<i8>::new_T_usize(position, source.length() as usize)
     }

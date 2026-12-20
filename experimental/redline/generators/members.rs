@@ -976,7 +976,7 @@ pub unsafe fn PlanClassMembers(
             setter.kind = class_member_plan_kind::kSetter;
             vector_Member::__Cr_push_back_T_e0fab(&raw mut (*ret).members, &raw const setter);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     core::mem::forget(_plan);
 }
@@ -2461,7 +2461,7 @@ pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                 &raw mut args,
                 CodeGen::Value(cg, js_type::kUnknown, 1),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     } else {
         name = RandomMemberMethodName(r);

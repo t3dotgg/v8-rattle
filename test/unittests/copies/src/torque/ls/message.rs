@@ -137,7 +137,7 @@ impl DocumentSymbolResponse {
     pub unsafe fn id(this: *const Self) -> i32 {
         rt::f64_to_i32(JsonValue::ToNumber(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<3>(
             Message::object_const(this as *const Message),
-            c"id".as_ptr() as *const [i8; 3],
+            rt::literal(b"id\0"),
         )))
     }
 }

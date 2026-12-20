@@ -32,6 +32,7 @@ use crate::lib::__functional::function::{
     __Cr_function_fn_ccfbc, __Cr_function_fn_d0930,
 };
 use crate::lib::__hash_table::{__hash_node_54bb, __hash_node_5591};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::{
     __Cr_allocator_OnceAction_fn_01d1c, __Cr_allocator_OnceAction_fn_12dd2, allocator, allocator_1011, allocator_176d,
     allocator_375c, allocator_3db1, allocator_4e6e, allocator_5354, allocator_5891, allocator_75ea, allocator_77ff,
@@ -46,7 +47,7 @@ use crate::lib::__memory::allocator_traits::{
     __Cr_allocator_traits_allocator_OnceAction_fn_054af, __Cr_allocator_traits_allocator_OnceAction_fn_2695a,
     __Cr_allocator_traits_allocator_OnceAction_fn_51569, __Cr_allocator_traits_allocator_OnceAction_fn_551fb,
     __Cr_allocator_traits_allocator_OnceAction_fn_d0d7c, allocator_traits, allocator_traits_00ca,
-    allocator_traits_3b36, allocator_traits_6f41, allocator_traits_allocator_Global_Function,
+    allocator_traits_3b36, allocator_traits_6f41, allocator_traits_a3f5, allocator_traits_allocator_Global_Function,
     allocator_traits_allocator_Matcher_Node_ptr, allocator_traits_allocator_PersistentMap_i32_i32,
     allocator_traits_allocator_TracedReference_Object, allocator_traits_allocator_optional_i32,
     allocator_traits_allocator_tuple_CopyableAny, allocator_traits_allocator_tuple_ModuleGraphSpec,
@@ -90,8 +91,8 @@ use crate::lib::__utility::pair::{
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Value_e452e, __Cr_vector_Value_ee7f6, vector_Module, vector_RecursionGroup, vector_SourceModuleSpec,
-    vector_SubType, vector_i32, vector_string,
+    __Cr_vector_Value_e452e, __Cr_vector_Value_ee7f6, vector_JsType, vector_Module, vector_RecursionGroup,
+    vector_SourceModuleSpec, vector_SubType, vector_i32, vector_string, vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::json::value::Value;
@@ -239,38 +240,38 @@ use crate::test_::unittests::copies::lib::__memory::construct_at::{
     __construct_at_WasmElemSegment_4d19, __construct_at_WasmElemSegment_5193, __construct_at_WasmTag_8de6,
     __construct_at_a3d2, __construct_at_a6af, __construct_at_a708, __construct_at_ae30, __construct_at_ae3b,
     __construct_at_b03a, __construct_at_b07e, __construct_at_b0d0, __construct_at_b0ed, __construct_at_b108,
-    __construct_at_b245, __construct_at_b333, __construct_at_b673, __construct_at_b799, __construct_at_b9c3,
-    __construct_at_bbc0, __construct_at_bcb0, __construct_at_bd12, __construct_at_bd70, __construct_at_bdfe,
-    __construct_at_be10, __construct_at_bee4, __construct_at_bf46, __construct_at_c02f, __construct_at_c03a,
-    __construct_at_c144, __construct_at_c36b, __construct_at_c6d6, __construct_at_c735, __construct_at_cad0,
-    __construct_at_cae4, __construct_at_cf38, __construct_at_cffc, __construct_at_d045, __construct_at_d216,
-    __construct_at_d342, __construct_at_d43f, __construct_at_d6fa, __construct_at_dac3, __construct_at_dc28,
-    __construct_at_dcd9, __construct_at_dced, __construct_at_dd64, __construct_at_dd81, __construct_at_de13,
-    __construct_at_dede, __construct_at_dfa6, __construct_at_e330, __construct_at_e43f, __construct_at_e4d1,
-    __construct_at_e5d5, __construct_at_e66e, __construct_at_e705, __construct_at_e73a, __construct_at_ea4b,
-    __construct_at_ec01, __construct_at_ecf7, __construct_at_ed96, __construct_at_eda1, __construct_at_ee47,
-    __construct_at_eee7, __construct_at_f055, __construct_at_f3c2, __construct_at_f5a0, __construct_at_f7cb,
-    __construct_at_fb7b, __construct_at_fc5e, __construct_at_fe13, __construct_at_febd,
+    __construct_at_b1fe, __construct_at_b245, __construct_at_b333, __construct_at_b673, __construct_at_b799,
+    __construct_at_b9c3, __construct_at_bbc0, __construct_at_bcb0, __construct_at_bd12, __construct_at_bd70,
+    __construct_at_bdfe, __construct_at_be10, __construct_at_bee4, __construct_at_bf46, __construct_at_c02f,
+    __construct_at_c03a, __construct_at_c144, __construct_at_c36b, __construct_at_c6d6, __construct_at_c735,
+    __construct_at_cad0, __construct_at_cae4, __construct_at_cf38, __construct_at_cffc, __construct_at_d045,
+    __construct_at_d216, __construct_at_d342, __construct_at_d43f, __construct_at_d6fa, __construct_at_dac3,
+    __construct_at_dc28, __construct_at_dcd9, __construct_at_dced, __construct_at_dd64, __construct_at_dd81,
+    __construct_at_de13, __construct_at_dede, __construct_at_dfa6, __construct_at_e330, __construct_at_e43f,
+    __construct_at_e4d1, __construct_at_e5d5, __construct_at_e66e, __construct_at_e705, __construct_at_e73a,
+    __construct_at_ea4b, __construct_at_ec01, __construct_at_ecf7, __construct_at_ed96, __construct_at_eda1,
+    __construct_at_ee47, __construct_at_eee7, __construct_at_f055, __construct_at_f3c2, __construct_at_f5a0,
+    __construct_at_f7cb, __construct_at_fb7b, __construct_at_fc5e, __construct_at_fe13, __construct_at_febd,
     __construct_at_i8_u8_ref_i8_ptr, __construct_at_list_CopyableAny_d636, __construct_at_list_i32_c99a,
     __construct_at_map_i32_i32_1b3f, __construct_at_map_i32_i32_map_i32_i32_ptr, __construct_at_optional_ASTNode_dcd5,
     __construct_at_optional_i32_optional_i32_ptr, __construct_at_pair_u32_string_7e62, __construct_at_string_view_3334,
     __construct_at_string_view_string_view_ptr, __construct_at_tuple_bool_bool_e22f, __construct_at_tuple_string_4be1,
     __construct_at_tuple_string_5ab0, __construct_at_tuple_string_8358, __construct_at_vector_bool_e42c,
-    __construct_at_vector_string_1d82, __destroy_at_012c, __destroy_at_0690, __destroy_at_0e2d, __destroy_at_1ab3,
-    __destroy_at_1b4f, __destroy_at_1d73, __destroy_at_21a5, __destroy_at_230f, __destroy_at_2386, __destroy_at_2687,
-    __destroy_at_2ffe, __destroy_at_370e, __destroy_at_3f29, __destroy_at_48e5, __destroy_at_4a10, __destroy_at_4e15,
-    __destroy_at_4e28, __destroy_at_5442, __destroy_at_60bb, __destroy_at_62c3, __destroy_at_6a78, __destroy_at_6b47,
-    __destroy_at_6dbe, __destroy_at_7dcd, __destroy_at_8557, __destroy_at_8a86, __destroy_at_8ac7, __destroy_at_911c,
-    __destroy_at_91d1, __destroy_at_947c, __destroy_at_94a2, __destroy_at_94c0, __destroy_at_ASTNode,
-    __destroy_at_AnyInvocable_fn, __destroy_at_Block, __destroy_at_BreakPoint, __destroy_at_BreakpointValues,
-    __destroy_at_CompileResolver, __destroy_at_DebugSideTableEntry, __destroy_at_DeleteCounter,
-    __destroy_at_DictionaryEntry_string, __destroy_at_EmptyResolver, __destroy_at_Entry, __destroy_at_FilePathAndData,
-    __destroy_at_Frame, __destroy_at_FunctionType, __destroy_at_GoldenCase, __destroy_at_IRObject, __destroy_at_Input,
-    __destroy_at_JumpTablePatcher, __destroy_at_JumpTableRunner, __destroy_at_Matcher_string_ref,
-    __destroy_at_MetricsRecorder, __destroy_at_Module, __destroy_at_ModuleGraphSpec, __destroy_at_OnceImpl_usize,
-    __destroy_at_RecursionGroup, __destroy_at_SnapshotSourceScopeData, __destroy_at_SourceModuleSpec,
-    __destroy_at_State, __destroy_at_StateTransition, __destroy_at_StructType, __destroy_at_SubType,
-    __destroy_at_ThreadWithNewIsolate, __destroy_at_UnrecognizedFlag, __destroy_at_Value,
+    __construct_at_vector_string_1d82, __construct_at_vector_u16_6391, __destroy_at_012c, __destroy_at_0690,
+    __destroy_at_0e2d, __destroy_at_1ab3, __destroy_at_1b4f, __destroy_at_1d73, __destroy_at_21a5, __destroy_at_230f,
+    __destroy_at_2386, __destroy_at_2687, __destroy_at_2ffe, __destroy_at_370e, __destroy_at_3f29, __destroy_at_48e5,
+    __destroy_at_4a10, __destroy_at_4e15, __destroy_at_4e28, __destroy_at_5442, __destroy_at_60bb, __destroy_at_62c3,
+    __destroy_at_6a78, __destroy_at_6b47, __destroy_at_6dbe, __destroy_at_7dcd, __destroy_at_8557, __destroy_at_8a86,
+    __destroy_at_8ac7, __destroy_at_911c, __destroy_at_91d1, __destroy_at_947c, __destroy_at_94a2, __destroy_at_94c0,
+    __destroy_at_ASTNode, __destroy_at_AnyInvocable_fn, __destroy_at_Block, __destroy_at_BreakPoint,
+    __destroy_at_BreakpointValues, __destroy_at_CompileResolver, __destroy_at_DebugSideTableEntry,
+    __destroy_at_DeleteCounter, __destroy_at_DictionaryEntry_string, __destroy_at_EmptyResolver, __destroy_at_Entry,
+    __destroy_at_FilePathAndData, __destroy_at_Frame, __destroy_at_FunctionType, __destroy_at_GoldenCase,
+    __destroy_at_IRObject, __destroy_at_Input, __destroy_at_JumpTablePatcher, __destroy_at_JumpTableRunner,
+    __destroy_at_Matcher_string_ref, __destroy_at_MetricsRecorder, __destroy_at_Module, __destroy_at_ModuleGraphSpec,
+    __destroy_at_OnceImpl_usize, __destroy_at_RecursionGroup, __destroy_at_SnapshotSourceScopeData,
+    __destroy_at_SourceModuleSpec, __destroy_at_State, __destroy_at_StateTransition, __destroy_at_StructType,
+    __destroy_at_SubType, __destroy_at_ThreadWithNewIsolate, __destroy_at_UnrecognizedFlag, __destroy_at_Value,
     __destroy_at_VariableDefinition, __destroy_at_a1ab, __destroy_at_a2bd, __destroy_at_a363, __destroy_at_a45d,
     __destroy_at_b521, __destroy_at_b893, __destroy_at_c274, __destroy_at_d7b7, __destroy_at_db2b, __destroy_at_e333,
     __destroy_at_e3c5, __destroy_at_efb4, __destroy_at_f36d, __destroy_at_fa1b, __destroy_at_fff4,
@@ -716,6 +717,17 @@ impl allocator_traits<allocator_DictionaryEntry_string> {
         __p: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __destroy_at_DictionaryEntry_string(__p);
+    }
+}
+
+impl allocator_traits_a3f5 {
+    #[inline]
+    pub unsafe fn construct_371e(
+        p1: allocator<DictionaryEntry<vector_JsType>>,
+        __p: *mut DictionaryEntry<vector_JsType>,
+        __args: *const DictionaryEntry<vector_JsType>,
+    ) {
+        __construct_at_b1fe(__p, __args);
     }
 }
 
@@ -2707,6 +2719,18 @@ impl allocator_traits<allocator<vector_string>> {
         __args: *const vector_string,
     ) {
         __construct_at_vector_string_1d82(__p, __args);
+    }
+}
+
+impl allocator_traits<allocator<vector_u16>> {
+    #[inline]
+    pub unsafe fn construct_vector_u16_7d49(
+        p1: allocator<vector_u16>,
+        __p: *mut vector_u16,
+        __args: __wrap_iter<*const u16>,
+        __args_4: __wrap_iter<*const u16>,
+    ) {
+        __construct_at_vector_u16_6391(__p, __args, __args_4);
     }
 }
 

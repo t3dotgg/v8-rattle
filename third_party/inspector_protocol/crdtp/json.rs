@@ -30,9 +30,9 @@ pub unsafe fn PrintHex_string(value: u16, out: *mut basic_string<i8>) {
         let four_bits: i32 = 0xf & (value as i32).wrapping_shr(4i32.wrapping_mul(ii) as u32);
         <basic_string<i8>>::push_back(
             out,
-            four_bits.wrapping_add(if four_bits <= 9 { b'0' as i32 } else { b'a' as i32 - 10 }) as i8,
+            (four_bits + if four_bits <= 9 { b'0' as i32 } else { b'a' as i32 - 10 }) as i8,
         );
-        ii = ii.wrapping_sub(1);
+        ii -= 1;
     }
 }
 
@@ -40,11 +40,11 @@ pub unsafe fn PrintHex_vector_u8(value: u16, out: *mut vector_JsType) {
     let mut ii: i32 = 3;
     while ii >= 0 {
         let four_bits: i32 = 0xf & (value as i32).wrapping_shr(4i32.wrapping_mul(ii) as u32);
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
-            four_bits.wrapping_add(if four_bits <= 9 { b'0' as i32 } else { b'a' as i32 - 10 }) as u8,
+            (four_bits + if four_bits <= 9 { b'0' as i32 } else { b'a' as i32 - 10 }) as u8,
         );
-        ii = ii.wrapping_sub(1);
+        ii -= 1;
     }
 }
 
@@ -103,7 +103,7 @@ impl State {
             } else {
                 b':' as i8
             };
-            vector_JsType::__Cr_push_back_T_780bf(out, delim as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(out, delim as u8);
         }
         (*this).size_ = (*this).size_.wrapping_add(1);
     }
@@ -173,19 +173,19 @@ pub unsafe fn Base64Encode_vector_u8(in_: *const __Cr_span_af3c9<u8, *const u8>,
         let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
             | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8)
             | *(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(2)) as u32;
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset((twentyfour_bits & 0x3f) as isize) as u8,
         );
@@ -195,34 +195,34 @@ pub unsafe fn Base64Encode_vector_u8(in_: *const __Cr_span_af3c9<u8, *const u8>,
         // Process two input bytes.
         let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
             | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8);
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(out, b'='); // Emit padding.
+        vector_JsType::__Cr_push_back_T_65ae3(out, b'='); // Emit padding.
         return;
     }
     if ii.wrapping_add(1) <= (*in_).size() {
         // Process a single input byte.
         let twentyfour_bits = (*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16;
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(out, b'='); // Emit padding.
-        vector_JsType::__Cr_push_back_T_780bf(out, b'='); // Emit padding.
+        vector_JsType::__Cr_push_back_T_65ae3(out, b'='); // Emit padding.
+        vector_JsType::__Cr_push_back_T_65ae3(out, b'='); // Emit padding.
     }
 }
 
@@ -460,7 +460,7 @@ impl JSONEncoder<basic_string<i8>> {
                     while num_bytes_left > 0 {
                         ii = ii.wrapping_add(1);
                         c = *chars.__Cr_op_index_usize_const_0f167(ii);
-                        num_bytes_left = num_bytes_left.wrapping_sub(1);
+                        num_bytes_left -= 1;
                         // Check the next byte is a continuation byte, that is 10xx xxxx.
                         if (c & 0xc0) != 0x80 {
                             invalid_byte_seen = true;
@@ -484,17 +484,17 @@ impl JSONEncoder<basic_string<i8>> {
                     // using the math described at https://en.wikipedia.org/wiki/UTF-16,
                     // for either one or two 16 bit characters.
                     if codepoint <= 0xffff {
-                        Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                        Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"\\u\0"));
                         PrintHex_string(codepoint as u16, (*this).out_);
                         break 'next;
                     }
-                    codepoint = codepoint.wrapping_sub(0x10000);
+                    codepoint -= 0x10000;
                     // high surrogate
-                    Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
-                    PrintHex_string((codepoint >> 10).wrapping_add(0xd800) as u16, (*this).out_);
+                    Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"\\u\0"));
+                    PrintHex_string(((codepoint >> 10) + 0xd800) as u16, (*this).out_);
                     // low surrogate
-                    Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
-                    PrintHex_string((codepoint & 0x3ff).wrapping_add(0xdc00) as u16, (*this).out_);
+                    Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"\\u\0"));
+                    PrintHex_string(((codepoint & 0x3ff) + 0xdc00) as u16, (*this).out_);
                 }
             }
             ii = ii.wrapping_add(1);
@@ -522,7 +522,7 @@ impl JSONEncoder<basic_string<i8>> {
         // JSON cannot represent NaN or Infinity. So, for compatibility,
         // we behave like the JSON object in web browsers: emit 'null'.
         if !isfinite_f64(value) {
-            Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+            Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, rt::literal(b"null\0"));
             return;
         }
         // If |value| is a scalar, emit it as an int. Taken from json_writer.cc in
@@ -557,7 +557,7 @@ impl JSONEncoder<basic_string<i8>> {
         } else if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
             && *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
         {
-            Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, c"-0".as_ptr() as *const [i8; 3]);
+            Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"-0\0"));
             // Skip the '-' from the original string and emit the rest.
             <basic_string<i8>>::insert___wrap_iter_i8_ptr_0(
                 (*this).out_,
@@ -590,9 +590,9 @@ impl JSONEncoder<basic_string<i8>> {
         }
         State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         if value {
-            Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+            Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, rt::literal(b"true\0"));
         } else {
-            Self::local_Emit_i8_array_ref_380_8eac7::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+            Self::local_Emit_i8_array_ref_380_8eac7::<6>(this, rt::literal(b"false\0"));
         }
     }
 
@@ -602,7 +602,7 @@ impl JSONEncoder<basic_string<i8>> {
             return;
         }
         State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+        Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, rt::literal(b"null\0"));
     }
 
     #[inline]
@@ -852,7 +852,7 @@ impl JSONEncoder<vector_JsType> {
                     while num_bytes_left > 0 {
                         ii = ii.wrapping_add(1);
                         c = *chars.__Cr_op_index_usize_const_0f167(ii);
-                        num_bytes_left = num_bytes_left.wrapping_sub(1);
+                        num_bytes_left -= 1;
                         // Check the next byte is a continuation byte, that is 10xx xxxx.
                         if (c & 0xc0) != 0x80 {
                             invalid_byte_seen = true;
@@ -876,17 +876,17 @@ impl JSONEncoder<vector_JsType> {
                     // using the math described at https://en.wikipedia.org/wiki/UTF-16,
                     // for either one or two 16 bit characters.
                     if codepoint <= 0xffff {
-                        Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                        Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"\\u\0"));
                         PrintHex_vector_u8(codepoint as u16, (*this).out_);
                         break 'next;
                     }
-                    codepoint = codepoint.wrapping_sub(0x10000);
+                    codepoint -= 0x10000;
                     // high surrogate
-                    Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
-                    PrintHex_vector_u8((codepoint >> 10).wrapping_add(0xd800) as u16, (*this).out_);
+                    Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"\\u\0"));
+                    PrintHex_vector_u8(((codepoint >> 10) + 0xd800) as u16, (*this).out_);
                     // low surrogate
-                    Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
-                    PrintHex_vector_u8((codepoint & 0x3ff).wrapping_add(0xdc00) as u16, (*this).out_);
+                    Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"\\u\0"));
+                    PrintHex_vector_u8(((codepoint & 0x3ff) + 0xdc00) as u16, (*this).out_);
                 }
             }
             ii = ii.wrapping_add(1);
@@ -920,7 +920,7 @@ impl JSONEncoder<vector_JsType> {
         // JSON cannot represent NaN or Infinity. So, for compatibility,
         // we behave like the JSON object in web browsers: emit 'null'.
         if !isfinite_f64(value) {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+            Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, rt::literal(b"null\0"));
             return;
         }
         // If |value| is a scalar, emit it as an int. Taken from json_writer.cc in
@@ -955,7 +955,7 @@ impl JSONEncoder<vector_JsType> {
         } else if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
             && *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
         {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, c"-0".as_ptr() as *const [i8; 3]);
+            Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"-0\0"));
             // Skip the '-' from the original string and emit the rest.
             vector_JsType::insert___wrap_iter_i8_ptr_0(
                 (*this).out_,
@@ -994,9 +994,9 @@ impl JSONEncoder<vector_JsType> {
             (*this).out_,
         );
         if value {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+            Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, rt::literal(b"true\0"));
         } else {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+            Self::local_Emit_i8_array_ref_380_3cdc9::<6>(this, rt::literal(b"false\0"));
         }
     }
 
@@ -1009,7 +1009,7 @@ impl JSONEncoder<vector_JsType> {
             __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
-        Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+        Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, rt::literal(b"null\0"));
     }
 
     #[inline]
@@ -1020,7 +1020,7 @@ impl JSONEncoder<vector_JsType> {
 
     #[inline]
     pub unsafe fn local_Emit_i8_a15d7(this: *mut Self, c: i8) {
-        vector_JsType::__Cr_push_back_T_780bf((*this).out_, c as u8);
+        vector_JsType::__Cr_push_back_T_65ae3((*this).out_, c as u8);
     }
 
     #[inline]
@@ -1035,7 +1035,7 @@ impl JSONEncoder<vector_JsType> {
 
     #[inline]
     pub unsafe fn local_Emit_span_const_u8_ref_a0e27(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             (*this).out_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
             bytes.begin(),
@@ -1471,13 +1471,13 @@ impl JsonParser<u8> {
     #[inline]
     pub unsafe fn HexToInt(c: u8) -> i32 {
         if b'0' <= c && c <= b'9' {
-            return (c as i32).wrapping_sub(b'0' as i32);
+            return c as i32 - b'0' as i32;
         }
         if b'A' <= c && c <= b'F' {
-            return (c as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            return c as i32 - b'A' as i32 + 10;
         }
         if b'a' <= c && c <= b'f' {
-            return (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            return c as i32 - b'a' as i32 + 10;
         }
         0
     }
@@ -1531,7 +1531,7 @@ impl JsonParser<u8> {
                 while num_bytes_left > 0 {
                     c = *start as u16;
                     start = start.add(1);
-                    num_bytes_left = num_bytes_left.wrapping_sub(1);
+                    num_bytes_left -= 1;
                     // Check the next byte is a continuation byte, that is 10xx xxxx.
                     if (c & 0xc0) != 0x80 {
                         return false;
@@ -1555,9 +1555,9 @@ impl JsonParser<u8> {
                     vector_u16::__Cr_push_back_T_780bf(output, codepoint as u16);
                     continue;
                 }
-                codepoint = codepoint.wrapping_sub(0x10000);
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint >> 10).wrapping_add(0xd800) as u16); // high surrogate
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint & 0x3ff).wrapping_add(0xdc00) as u16); // low surrogate
+                codepoint -= 0x10000;
+                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint >> 10) + 0xd800) as u16); // high surrogate
+                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint & 0x3ff) + 0xdc00) as u16); // low surrogate
                 continue;
             }
             if 92 != c {
@@ -1678,7 +1678,7 @@ impl JsonParser<u8> {
                 start = token_end;
                 token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
                 while token != ArrayEnd {
-                    Self::ParseValue(this, start, end, &raw mut token_end, depth.wrapping_add(1));
+                    Self::ParseValue(this, start, end, &raw mut token_end, depth + 1);
                     if (*this).error_ {
                         return;
                     }
@@ -1726,7 +1726,7 @@ impl JsonParser<u8> {
                         return;
                     }
                     start = token_end;
-                    Self::ParseValue(this, start, end, &raw mut token_end, depth.wrapping_add(1));
+                    Self::ParseValue(this, start, end, &raw mut token_end, depth + 1);
                     if (*this).error_ {
                         return;
                     }
@@ -2095,13 +2095,13 @@ impl JsonParser<u16> {
     #[inline]
     pub unsafe fn HexToInt_u16(c: u16) -> i32 {
         if b'0' as u16 <= c && c <= b'9' as u16 {
-            return (c as i32).wrapping_sub(b'0' as i32);
+            return c as i32 - b'0' as i32;
         }
         if b'A' as u16 <= c && c <= b'F' as u16 {
-            return (c as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            return c as i32 - b'A' as i32 + 10;
         }
         if b'a' as u16 <= c && c <= b'f' as u16 {
-            return (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            return c as i32 - b'a' as i32 + 10;
         }
         0
     }
@@ -2155,7 +2155,7 @@ impl JsonParser<u16> {
                 while num_bytes_left > 0 {
                     c = *start;
                     start = start.add(1);
-                    num_bytes_left = num_bytes_left.wrapping_sub(1);
+                    num_bytes_left -= 1;
                     // Check the next byte is a continuation byte, that is 10xx xxxx.
                     if (c & 0xc0) != 0x80 {
                         return false;
@@ -2179,9 +2179,9 @@ impl JsonParser<u16> {
                     vector_u16::__Cr_push_back_T_780bf(output, codepoint as u16);
                     continue;
                 }
-                codepoint = codepoint.wrapping_sub(0x10000);
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint >> 10).wrapping_add(0xd800) as u16); // high surrogate
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint & 0x3ff).wrapping_add(0xdc00) as u16); // low surrogate
+                codepoint -= 0x10000;
+                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint >> 10) + 0xd800) as u16); // high surrogate
+                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint & 0x3ff) + 0xdc00) as u16); // low surrogate
                 continue;
             }
             if 92 != c {
@@ -2302,7 +2302,7 @@ impl JsonParser<u16> {
                 start = token_end;
                 token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
                 while token != ArrayEnd {
-                    Self::ParseValue_u16_ptr(this, start, end, &raw mut token_end, depth.wrapping_add(1));
+                    Self::ParseValue_u16_ptr(this, start, end, &raw mut token_end, depth + 1);
                     if (*this).error_ {
                         return;
                     }
@@ -2350,7 +2350,7 @@ impl JsonParser<u16> {
                         return;
                     }
                     start = token_end;
-                    Self::ParseValue_u16_ptr(this, start, end, &raw mut token_end, depth.wrapping_add(1));
+                    Self::ParseValue_u16_ptr(this, start, end, &raw mut token_end, depth + 1);
                     if (*this).error_ {
                         return;
                     }

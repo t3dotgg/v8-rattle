@@ -87,10 +87,10 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         // Allocate a string rope on the managed heap.
         let greeting = MakeGarbageCollected_Rope_i8_array_ref_Rope_ptr(
             Heap::GetAllocationHandle(heap.op_arrow()),
-            c"Hello ".as_ptr() as *const [i8; 7],
+            rt::literal(b"Hello \0"),
             &mut MakeGarbageCollected_Rope_i8_array_ref(
                 Heap::GetAllocationHandle(heap.op_arrow()),
-                c"World!".as_ptr() as *const [i8; 7],
+                rt::literal(b"World!\0"),
             ),
         );
         // Manually trigger garbage collection. The object greeting is held alive

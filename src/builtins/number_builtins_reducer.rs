@@ -13,13 +13,12 @@ use crate::src::codegen::turboshaft_builtins_assembler::{BuiltinsReducer_3ab1, F
 use crate::src::common::globals::{BinaryOperationFeedback, branch_hint};
 use crate::src::common::operation::operation;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, ConditionWithHint, GraphEmitter_b11c,
-    ReducerBase, kUnknown, turboshaft_Label_6dde7,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, ConditionWithHint,
+    GraphEmitter_b11c, ReducerBase, kUnknown, turboshaft_Label_6dde7,
 };
 use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, V, WordWithBits};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::runtime_call_descriptors::runtime_BigIntUnaryOp_Arguments;
-use crate::src::copies::lib::tuple::{get_1_bool_V_BigInt, get_1_bool_V_Object, get_1_bool_V_Word32};
 use crate::src::execution::isolate::Isolate;
 use crate::src::interpreter::interpreter_generator_tsa::BytecodeHandlerReducer_57de;
 use crate::src::objects::bigint::BigInt;
@@ -47,7 +46,9 @@ impl NumberBuiltinsReducer_5626 {
     pub unsafe fn dtor(this: *mut Self) { BytecodeHandlerReducer_57de::dtor(this as *mut BytecodeHandlerReducer_57de); }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_e670
+    }
 
     #[inline]
     pub unsafe fn BitwiseNot(this: *mut Self, context: V<Context>, input: V<Object>) -> V<Object> {
@@ -85,14 +86,13 @@ impl NumberBuiltinsReducer_5626 {
             std::ptr::null_mut::<turboshaft_Label_6dde7<BigInt>>(),
         );
         // Number case.
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, if_number, SourceLocation::CurrentIfDebug());
-        let w32 = get_1_bool_V_Word32(&raw mut parts);
+        let w32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, if_number, SourceLocation::CurrentIfDebug()).parts_80802().1;
         let temp =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ConvertInt32ToNumber_V_Word32_c0f71(
                 &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::Word32BitwiseNot(
                     &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(*w32),
+                    ConstOrV_Word32_u32::new_Word32(w32),
                 ),
             );
         {
@@ -127,7 +127,7 @@ impl NumberBuiltinsReducer_5626 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<
@@ -138,14 +138,12 @@ impl NumberBuiltinsReducer_5626 {
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<internal_Union_e13b5<Smi, HeapNumber>>(temp),
         );
         // BigInt case.
-        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_BigInt_Label_BigInt_ref_SourceLocation_5684_c2f75(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, if_bigint, SourceLocation::CurrentIfDebug());
-        let bigint_value = get_1_bool_V_BigInt(&raw mut parts_2);
+        let bigint_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_BigInt_Label_BigInt_ref_SourceLocation_5684_c2f75(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, if_bigint, SourceLocation::CurrentIfDebug()).parts_d12fc().1;
         if FeedbackCollectorReducer_35d3::HasFeedbackCollector() {
             // Feedback has been set already in `TaggedToWord32OrBigIntImpl`.
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<Object>(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<BigInt>(BuiltinsReducer_3ab1::CallRuntime_BigIntUnaryOp(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base, context, &runtime_BigIntUnaryOp_Arguments { x: *bigint_value, opcode: AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_SmiConstant_Tagged_Smi_f3045(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, Smi::internal_FromEnum_T_92_1a48d(operation::kBitwiseNot)) })));
-        let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_574e9(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_3);
-        *result
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<Object>(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<BigInt>(BuiltinsReducer_3ab1::CallRuntime_BigIntUnaryOp(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base, context, &runtime_BigIntUnaryOp_Arguments { x: bigint_value, opcode: AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_SmiConstant_Tagged_Smi_f3045(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, Smi::internal_FromEnum_T_92_1a48d(operation::kBitwiseNot)) })));
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_574e9(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 }

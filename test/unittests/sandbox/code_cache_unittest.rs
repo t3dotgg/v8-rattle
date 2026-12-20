@@ -145,7 +145,7 @@ pub unsafe fn BytecodeWrapperWithExport(ret: *mut vector_JsType, index: u32) {
     SnapshotByteSink::Put(&raw mut object, SerializerDeserializer::kTrustedPointerPrefix, rt::EMPTY.as_ptr());
     SnapshotByteSink::Put(&raw mut object, SerializerDeserializer::kTrustedExportRef, rt::EMPTY.as_ptr());
     SnapshotByteSink::PutUint30(&raw mut object, index, rt::EMPTY.as_ptr());
-    vector_JsType::__Cr_ctor_T_b7b0f(ret, SnapshotByteSink::data(&raw const object));
+    vector_JsType::__Cr_ctor_T_02379(ret, SnapshotByteSink::data(&raw const object));
 }
 
 /// Corrupted in-sandbox objects must not make the code serializer put arbitrary
@@ -1254,7 +1254,7 @@ impl CodeCacheUntrustedSectionTest {
             )),
         ));
         let _cache = rt::guard(&raw mut cache);
-        vector_JsType::__Cr_ctor_T_T_211_ffbdf(
+        vector_JsType::__Cr_ctor_T_T_211_f6147(
             ret,
             (*cache.op_arrow()).data,
             (*cache.op_arrow()).data.offset((*cache.op_arrow()).length as isize),
@@ -1268,7 +1268,7 @@ impl CodeCacheUntrustedSectionTest {
         Self::ProduceCodeCache(ret, this);
         let _data = rt::guard(ret);
         vector_JsType::__Cr_resize_usize_cfbe3(ret, UntrustedSectionOffset(ret) as usize);
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             ret,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
             vector_JsType::begin_const(SnapshotByteSink::data(root)),
@@ -1289,7 +1289,7 @@ impl CodeCacheUntrustedSectionTest {
             &SerializerDeserializer::kNop,
         );
         while !IsAligned_usize_isize(vector_JsType::size(ret), kPointerAlignment) {
-            vector_JsType::__Cr_push_back_T_780bf(ret, SerializerDeserializer::kNop);
+            vector_JsType::__Cr_push_back_T_65ae3(ret, SerializerDeserializer::kNop);
         }
         UpdateHeader(ret);
         core::mem::forget(_data);
@@ -3272,7 +3272,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
             &raw mut untrusted,
             HeapObject::address(sync_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 .wrapping_add(kTaggedSize as usize) as *const u8,
-            kStringPayloadSlots.wrapping_mul(kTaggedSize as u32) as usize,
+            (kStringPayloadSlots * kTaggedSize as u32) as usize,
             rt::EMPTY.as_ptr(),
         );
         SnapshotByteSink::Put(&raw mut untrusted, SerializerDeserializer::kSynchronize, rt::EMPTY.as_ptr());
@@ -3289,7 +3289,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
         {
             SnapshotByteSink::Put(&raw mut trusted, SerializerDeserializer::kNop, rt::EMPTY.as_ptr());
         }
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             &raw mut cache,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut cache)),
             vector_JsType::begin_const(SnapshotByteSink::data(&raw const trusted)),
@@ -3300,7 +3300,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
             SerializedData::kTrustedPayloadLengthOffset,
             vector_JsType::size(SnapshotByteSink::data(&raw const trusted)) as u32,
         );
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             &raw mut cache,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut cache)),
             vector_JsType::begin_const(SnapshotByteSink::data(&raw const untrusted)),
@@ -3313,7 +3313,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
             &SerializerDeserializer::kNop,
         );
         while !IsAligned_usize_isize(vector_JsType::size(&raw const cache), kPointerAlignment) {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut cache, SerializerDeserializer::kNop);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut cache, SerializerDeserializer::kNop);
         }
         UpdateHeader(&raw mut cache);
         loop {

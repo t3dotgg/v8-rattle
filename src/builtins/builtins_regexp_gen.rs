@@ -1692,6 +1692,8 @@ impl RegExpBuiltinsAssembler {
 
 pub const kInt32SizeLog2: i32 = 2;
 
+const _: () = assert!(kInt32Size == 1 << kInt32SizeLog2);
+
 impl RegExpBuiltinsAssembler {
     /// Grows {match_info} if it cannot hold {register_count} registers and
     /// initializes its header. The caller fills in the capture offsets.
@@ -1819,7 +1821,7 @@ impl RegExpBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_to_offset = rt::guard(var_to_offset);
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[var_to_offset as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                         as *const *mut CodeAssemblerVariable,
@@ -6672,7 +6674,7 @@ impl RegExpBuiltinsAssembler {
         );
         let _var_num_matches = rt::guard(var_num_matches);
         // Loop over multiple batch executions:
-        let mut outer_loop_merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut outer_loop_merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[
                     var_num_matches_in_batch as *mut CodeAssemblerVariable,
@@ -6783,7 +6785,7 @@ impl RegExpBuiltinsAssembler {
                 );
                 let register_count_per_match_intptr =
                     CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, register_count_per_match);
-                let mut inner_loop_merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+                let mut inner_loop_merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                     initializer_list::<*mut CodeAssemblerVariable> {
                         __begin_: &[
                             var_last_index as *mut CodeAssemblerVariable,
@@ -7006,7 +7008,7 @@ impl RegExpBuiltinsAssembler {
         rt::local!(array, GrowableFixedArray);
         GrowableFixedArray::ctor(array, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
         let _array = rt::guard(array);
-        let merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[
                     GrowableFixedArray::var_array(array) as *mut CodeAssemblerVariable,
@@ -7198,7 +7200,7 @@ impl RegExpBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _var_last_match_end = rt::guard(var_last_match_end);
-        let merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let merge_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_result as *mut CodeAssemblerVariable, var_last_match_end as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]

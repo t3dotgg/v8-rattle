@@ -571,7 +571,7 @@ impl TournamentSeeds {
             ) {
                 best = candidate;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         best
     }
@@ -776,7 +776,7 @@ impl ProductiveSeeds {
             {
                 best = candidate;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         best
     }
@@ -961,7 +961,7 @@ impl UniformPartners {
             if candidate != anchor {
                 return candidate;
             }
-            attempt = attempt.wrapping_add(1);
+            attempt += 1;
         }
         kNoChoice
     }
@@ -1452,7 +1452,7 @@ impl RarityState {
         if !vector_BigO::empty(edges)
             && *vector_BigO::back(edges) as usize >= vector_u16::size(&raw const (*this).counts_)
         {
-            vector_u16::resize_T(&raw mut (*this).counts_, (*vector_BigO::back(edges) as usize).wrapping_add(4096), &0);
+            vector_u16::resize_T(&raw mut (*this).counts_, *vector_BigO::back(edges) as usize + 4096, &0);
         }
         let mut weights = FeatureWeights::Active();
         let mut rare = vector_BigO::new();
@@ -1639,14 +1639,14 @@ impl RarityState {
                 if Self::CommonTarget(this, edge) {
                     break 'next;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
                 let score = Self::Score(this, edge, weights);
                 if score > best_score {
                     best = edge;
                     best_score = score;
                 }
             }
-            tries = tries.wrapping_add(1);
+            tries += 1;
         }
         if best_score < 0.0 {
             return kNoChoice;
@@ -1702,7 +1702,7 @@ impl RarityState {
                 best = candidate;
                 best_energy = energy;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*(*vector_const_Program_ptr::op_index_const(candidates, best) as *mut Program)).age += 1.0;
         best
@@ -1716,7 +1716,7 @@ impl RarityState {
         let weights = FeatureWeights::Active();
         for edge in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
             if edge as usize >= vector_u16::size(&raw const (*this).counts_) {
-                vector_u16::resize_T(&raw mut (*this).counts_, (edge as usize).wrapping_add(4096), &0);
+                vector_u16::resize_T(&raw mut (*this).counts_, edge as usize + 4096, &0);
             }
             let is_target = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
             let cap = if is_target { 65535i32 } else { limit as i32 } as u16;
@@ -1847,13 +1847,13 @@ impl RarityState {
                 if energy <= 0.0 {
                     break 'next;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
                 if best == kNoChoice || energy > best_energy {
                     best = candidate;
                     best_energy = energy;
                 }
             }
-            attempts = attempts.wrapping_add(1);
+            attempts += 1;
         }
         if best == kNoChoice {
             let mut attempt: i32 = 0;
@@ -1862,7 +1862,7 @@ impl RarityState {
                 if candidate != anchor {
                     best = candidate;
                 }
-                attempt = attempt.wrapping_add(1);
+                attempt += 1;
             }
             return best;
         }
@@ -2824,7 +2824,7 @@ impl Corpus {
         }
         shared_ptr::<Program, *const Program>::__Cr_new_T_d58d3(*vector_ProgramPtr::op_index_const(
             &raw const (*this).programs_,
-            id.wrapping_sub(1) as usize,
+            (id - 1) as usize,
         ))
     }
 

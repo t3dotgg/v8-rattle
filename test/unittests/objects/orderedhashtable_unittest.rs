@@ -127,12 +127,25 @@ pub unsafe fn HasKey_Handle(isolate: *mut Isolate, table: Handle<OrderedNameDict
 
 /// version for
 /// OrderedHashTable, OrderedHashSet
-pub unsafe fn Delete<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
+pub unsafe fn Delete_OrderedHashMap(
     isolate: *mut Isolate,
-    table: Handle<T>,
+    table: Handle<OrderedHashMap>,
     key: Tagged_Object,
-) -> Handle<T> {
-    OrderedHashTable::<T, N>::Delete::<M, K, L>(isolate, table.internal_op_deref_const_a21ff(), key);
+) -> Handle<OrderedHashMap> {
+    OrderedHashTable::<OrderedHashMap, 2>::Delete(isolate, table.internal_op_deref_const_a21ff(), key);
+    table
+}
+
+pub unsafe fn Delete_OrderedHashSet(
+    isolate: *mut Isolate,
+    table: Handle<OrderedHashSet>,
+    key: Tagged_Object,
+) -> Handle<OrderedHashSet> {
+    OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
+        isolate,
+        table.internal_op_deref_const_a21ff(),
+        key,
+    );
     table
 }
 
@@ -3292,11 +3305,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
         // Delete from an empty hash table
         let key1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
         rt::check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            !OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base)
@@ -3383,11 +3392,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
         );
         // Delete single existing key
         rt::check!(
-            OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base)
@@ -3618,11 +3623,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
         );
         // Delete multiple existing keys
         rt::check!(
-            OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base)
@@ -3692,11 +3693,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
             c"OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
         rt::check!(
-            OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key2.internal_op_deref_const_6bcd5().base.base)
@@ -3766,11 +3763,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
             c"OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
         rt::check!(
-            OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key3.internal_op_deref_const_6bcd5().base.base)
@@ -3841,11 +3834,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
         );
         // Delete non existent key from non new hash table
         rt::check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            !OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key3.internal_op_deref_const_6bcd5().base.base)
@@ -3985,11 +3974,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
             c"!OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
         rt::check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            !OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key2.internal_op_deref_const_6bcd5().base.base)
@@ -4994,11 +4979,7 @@ impl OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test {
         );
         // We shouldn't be able to delete the key!
         rt::check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-                { OrderedHashMap::kPrefixSize },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-                { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-            >(
+            !OrderedHashTable::<OrderedHashMap, 2>::Delete(
                 isolate,
                 map.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key2.internal_op_deref_const_6bcd5().base.base)
@@ -5405,11 +5386,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
         // Delete from an empty hash table
         let key1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
         rt::check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            !OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base)
@@ -5491,11 +5468,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
         );
         // Delete single existing key
         rt::check!(
-            OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base)
@@ -5711,11 +5684,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
         );
         // Delete multiple existing keys
         rt::check!(
-            OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base)
@@ -5785,11 +5754,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
             c"OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
         rt::check!(
-            OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key2.internal_op_deref_const_6bcd5().base.base)
@@ -5859,11 +5824,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
             c"OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
         rt::check!(
-            OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key3.internal_op_deref_const_6bcd5().base.base)
@@ -5934,11 +5895,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
         );
         // Delete non existent key from non new hash table
         rt::check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            !OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key3.internal_op_deref_const_6bcd5().base.base)
@@ -6073,11 +6030,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
             c"!OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
         rt::check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            !OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key2.internal_op_deref_const_6bcd5().base.base)
@@ -7040,11 +6993,7 @@ impl OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test {
         );
         // We shouldn't be able to delete the key!
         rt::check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            !OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 set.internal_op_deref_const_a21ff(),
                 Tagged_Object::new_TaggedImpl_1_usize(key2.internal_op_deref_const_6bcd5().base.base)
@@ -7451,7 +7400,7 @@ impl OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test {
             while j <= i {
                 let key_j = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(j), isolate);
                 rt::check!(OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::internal_HasKey_Isolate_ptr_Handle_HeapObject_Handle_Object_15d95(isolate, set, Handle::<Object>::new_T_172::<Smi>(key_j)), V8_Fatal, c"OrderedHashSetHandler::HasKey(isolate, set, key_j)");
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
         rt::check!(
@@ -7619,7 +7568,7 @@ impl OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test {
             while j <= i {
                 let key_j = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(j), isolate);
                 rt::check!(OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::internal_HasKey_Isolate_ptr_Handle_HeapObject_Handle_Object_5565a(isolate, map, Handle::<Object>::new_T_172::<Smi>(key_j)), V8_Fatal, c"OrderedHashMapHandler::HasKey(isolate, map, key_j)");
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
         rt::check!(
@@ -10632,7 +10581,7 @@ impl OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test {
                 OrderedNameDictionary::Hash(dict.internal_op_arrow_const_e867b().op_arrow()),
             );
             rt::check!(_cmp, V8_Fatal, c"100 == dict->Hash()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10838,9 +10787,9 @@ impl OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test {
                     V8_Fatal,
                     c"OrderedNameDictionaryHandler::FindEntry(isolate, *table, *key_j) .is_found()"
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            for j in i.wrapping_add(1)..1024 {
+            for j in i + 1..1024 {
                 let _cmp = CmpLTImpl_i32_i32(
                     0,
                     rt::snprintf(buf as *mut i8, size_of::<[i8; 10]>(), c"foo%d".as_ptr(), rt::va!(j)),
@@ -11594,11 +11543,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"*found == *other_value");
         found = direct_handle_Object(
-            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::KeyAt::<
-                { SmallOrderedNameDictionary::kKeyIndex },
-                { SmallOrderedNameDictionary::kEntrySize },
-                { SmallOrderedNameDictionary::kPrefixSize },
-            >(
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_KeyAt_InternalIndex_const_e897a(
                 dict.internal_op_arrow_const_e867b().op_arrow()
                     as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
                 entry,
@@ -12462,13 +12407,11 @@ pub unsafe fn TestEmptyOrderedHashTable_OrderedHashMap(
         V8_Fatal,
         c"!HasKey(isolate, table, *key4)"
     );
-    table = Delete::<
-        OrderedHashMap,
-        2,
-        { OrderedHashMap::kPrefixSize },
-        { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-        { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-    >(isolate, table, Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base));
+    table = Delete_OrderedHashMap(
+        isolate,
+        table,
+        Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base),
+    );
     Verify(isolate, DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<OrderedHashMap>(table));
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         3,
@@ -12535,13 +12478,11 @@ pub unsafe fn TestEmptyOrderedHashTable_OrderedHashMap(
         V8_Fatal,
         c"HasKey(isolate, table, *key4)"
     );
-    table = Delete::<
-        OrderedHashMap,
-        2,
-        { OrderedHashMap::kPrefixSize },
-        { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-        { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-    >(isolate, table, Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base));
+    table = Delete_OrderedHashMap(
+        isolate,
+        table,
+        Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base),
+    );
     Verify(isolate, DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<OrderedHashMap>(table));
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         3,
@@ -12781,13 +12722,11 @@ pub unsafe fn TestEmptyOrderedHashTable_OrderedHashSet(
         V8_Fatal,
         c"!HasKey(isolate, table, *key4)"
     );
-    table = Delete::<
-        OrderedHashSet,
-        1,
-        { OrderedHashSet::kPrefixSize },
-        { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-        { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-    >(isolate, table, Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base));
+    table = Delete_OrderedHashSet(
+        isolate,
+        table,
+        Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base),
+    );
     Verify(isolate, DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<OrderedHashSet>(table));
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         3,
@@ -12854,13 +12793,11 @@ pub unsafe fn TestEmptyOrderedHashTable_OrderedHashSet(
         V8_Fatal,
         c"HasKey(isolate, table, *key4)"
     );
-    table = Delete::<
-        OrderedHashSet,
-        1,
-        { OrderedHashSet::kPrefixSize },
-        { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-        { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-    >(isolate, table, Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base));
+    table = Delete_OrderedHashSet(
+        isolate,
+        table,
+        Tagged_Object::new_TaggedImpl_1_usize(key4.internal_op_deref_const_a21ff().base.base),
+    );
     Verify(isolate, DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<OrderedHashSet>(table));
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         3,
@@ -13328,11 +13265,7 @@ impl OrderedHashTableTest_ZeroSizeOrderedHashMap_Test {
         map = OrderedHashTable::<OrderedHashMap, 2>::Shrink_Handle(isolate, map);
         TestEmptyOrderedHashTable_OrderedHashMap(isolate, factory, map);
         let mut map = empty;
-        OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-            { OrderedHashMap::kPrefixSize },
-            { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-            { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-        >(
+        OrderedHashTable::<OrderedHashMap, 2>::Delete(
             isolate,
             map.internal_op_deref_const_a21ff(),
             Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base),
@@ -13552,11 +13485,7 @@ impl OrderedHashTableTest_ZeroSizeOrderedHashSet_Test {
         set = OrderedHashTable::<OrderedHashSet, 1>::Shrink_Handle_Handle_OrderedHashSet(isolate, set);
         TestEmptyOrderedHashTable_OrderedHashSet(isolate, factory, set);
         let mut set = empty;
-        OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-            { OrderedHashSet::kPrefixSize },
-            { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-            { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-        >(
+        OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
             isolate,
             set.internal_op_deref_const_a21ff(),
             Tagged_Object::new_TaggedImpl_1_usize(key1.internal_op_deref_const_d0b72().base),

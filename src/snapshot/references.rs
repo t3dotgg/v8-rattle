@@ -86,6 +86,9 @@ impl SerializerReference {
     }
 }
 
+// SerializerReference has to fit in an IdentityMap value field.
+const _: () = assert!(size_of::<SerializerReference>() <= size_of::<*mut rt::c_void>());
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializerReferenceMap {

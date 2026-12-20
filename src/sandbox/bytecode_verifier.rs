@@ -104,7 +104,7 @@ impl BytecodeVerifier {
                 data >= 0 && data < BytecodeArray::register_count(bytecode.internal_op_arrow_const_e867b().op_arrow()),
                 c"Invalid exception handler data".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -182,7 +182,7 @@ impl BytecodeVerifier {
                             }
                             if count > 1 {
                                 let mut end_index = CheckedNumeric::<i32>::new_i32(start.index());
-                                CheckedNumeric::<i32>::op_add_assign_u32(&raw mut end_index, count.wrapping_sub(1));
+                                CheckedNumeric::<i32>::op_add_assign_u32(&raw mut end_index, count - 1);
                                 Self::Check(end_index.IsValid_i32(), c"Register range end overflows".as_ptr());
                                 let end = Register::new(end_index.ValueOrDie_i32_CheckOnFailure().to_i32_i32());
                                 BytecodeVerifier_VerifyFull_Lambda::call(&raw const VerifyRegister, end, is_output);

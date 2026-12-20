@@ -268,10 +268,10 @@ pub struct Locale_Payload {
 
 impl Locale_Payload {
     #[inline(always)]
-    pub unsafe fn heap(&self) -> *mut Locale_Heap { &raw const *self as *mut Locale_Heap }
+    pub unsafe fn heap(&self) -> *mut Locale_Heap { &raw const self.nest as *mut Locale_Heap }
 
     #[inline(always)]
-    pub unsafe fn type_(&self) -> *mut Locale_ELocaleType { &raw const *self as *mut Locale_ELocaleType }
+    pub unsafe fn type_(&self) -> *mut Locale_ELocaleType { &raw const self.nest as *mut Locale_ELocaleType }
 }
 
 impl Locale_Payload {

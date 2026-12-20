@@ -311,9 +311,8 @@ impl Prog {
         while c < 256 {
             let b = *(&raw mut (*this).bytemap_ as *mut u8).offset(c as isize) as i32;
             let lo = c;
-            while c < 256 - 1 && *(&raw mut (*this).bytemap_ as *mut u8).offset(c.wrapping_add(1) as isize) as i32 == b
-            {
-                c = c.wrapping_add(1);
+            while c < 256 - 1 && *(&raw mut (*this).bytemap_ as *mut u8).offset((c + 1) as isize) as i32 == b {
+                c += 1;
             }
             let hi = c;
             {
@@ -358,7 +357,7 @@ pub unsafe fn IsMatch(prog: *mut Prog, mut ip: *mut Prog_Inst) -> bool {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                         LogMessage::op_shl_i8_array_ref::<31>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"Unexpected opcode in IsMatch: ".as_ptr() as *const [i8; 31],
+                            rt::literal(b"Unexpected opcode in IsMatch: \0"),
                         ),
                         &Prog_Inst::opcode(ip),
                     ));
@@ -671,8 +670,8 @@ impl Prog {
                     // If this Inst is not the last Inst in its list AND the next Inst is
                     // also a ByteRange AND the Insts have the same out, defer the merge.
                     if Prog_Inst::last(ip) == 0
-                        && Prog_Inst::opcode(Self::inst(this, id.wrapping_add(1))) == kInstByteRange
-                        && Prog_Inst::out(ip) == Prog_Inst::out(Self::inst(this, id.wrapping_add(1)))
+                        && Prog_Inst::opcode(Self::inst(this, id + 1)) == kInstByteRange
+                        && Prog_Inst::out(ip) == Prog_Inst::out(Self::inst(this, id + 1))
                     {
                         break 'next;
                     }
@@ -699,9 +698,9 @@ impl Prog {
                                 let mut j: i32 = 0;
                                 let mut i: i32 = 0;
                                 while i < 256 {
-                                    j = i.wrapping_add(1);
+                                    j = i + 1;
                                     while j < 256 && Self::IsWordChar(i as u8) == Self::IsWordChar(j as u8) {
-                                        j = j.wrapping_add(1);
+                                        j += 1;
                                     }
                                     if Self::IsWordChar(i as u8) == isword {
                                         ByteMapBuilder::Mark(builder, i, j.wrapping_sub(1));
@@ -715,7 +714,7 @@ impl Prog {
                     }
                 }
             }
-            id = id.wrapping_add(1);
+            id += 1;
         }
         ByteMapBuilder::Build(builder, &raw mut (*this).bytemap_ as *mut u8, &raw mut (*this).bytemap_range_);
     }
@@ -847,7 +846,7 @@ impl Prog {
             }
             let p_1 = (&raw mut (*this).inst_count_ as *mut i32).offset(Prog_Inst::opcode(ip) as isize);
             *p_1 = (*p_1).wrapping_add(1);
-            id = id.wrapping_add(1);
+            id += 1;
         }
         // Remap start_unanchored and start.
         if Self::start_unanchored(this) != 0 {
@@ -863,7 +862,7 @@ impl Prog {
         (*this).size_ = vector_Inst::size(&raw const flat) as i32;
         PODArray::<Prog_Inst>::op_assign(
             &raw mut (*this).inst_,
-            &mut rt::scoped(PODArray::<Prog_Inst>::new_i32((*this).size_)).0,
+            &mut rt::scoped(PODArray::<Prog_Inst>::re2_new_i32_9ff9b((*this).size_)).0,
         );
         rt::memmove(
             (*this).inst_.data() as *mut rt::c_void,
@@ -875,7 +874,7 @@ impl Prog {
         if (*this).size_ <= 512 {
             PODArray::<u16>::op_assign(
                 &raw mut (*this).list_heads_,
-                &mut rt::scoped(PODArray::<u16>::new_i32((*this).size_)).0,
+                &mut rt::scoped(PODArray::<u16>::re2_new_i32_9ff9b((*this).size_)).0,
             );
             // 0xFF makes it more obvious if we try to look up a non-head.
             rt::memset(
@@ -886,7 +885,7 @@ impl Prog {
             let mut i: i32 = 0;
             while i < (*this).list_count_ {
                 *(*this).list_heads_.op_index(*vector_i32::op_index(flatmap, i as usize)) = i as u16;
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         // BitState allocates a bitmap of size list_count_ * (text.size()+1)
@@ -986,7 +985,7 @@ impl Prog {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                             LogMessage::op_shl_i8_array_ref::<19>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"unhandled opcode: ".as_ptr() as *const [i8; 19],
+                                rt::literal(b"unhandled opcode: \0"),
                             ),
                             &Prog_Inst::opcode(ip),
                         ));
@@ -1048,7 +1047,7 @@ impl Prog {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                             LogMessage::op_shl_i8_array_ref::<19>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"unhandled opcode: ".as_ptr() as *const [i8; 19],
+                                rt::literal(b"unhandled opcode: \0"),
                             ),
                             &Prog_Inst::opcode(ip),
                         ));
@@ -1156,7 +1155,7 @@ impl Prog {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                             LogMessage::op_shl_i8_array_ref::<19>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"unhandled opcode: ".as_ptr() as *const [i8; 19],
+                                rt::literal(b"unhandled opcode: \0"),
                             ),
                             &Prog_Inst::opcode(ip),
                         ));
@@ -1294,7 +1293,7 @@ pub unsafe fn BuildShiftDFA(prefix: *mut basic_string<i8>) -> *mut usize {
     let mut nfa: [u16; 256] = [0; 256];
     for i in 0..size {
         let mut b = *<basic_string<i8>>::__Cr_op_index_usize_7901d(prefix, i) as u8;
-        *(&raw mut nfa as *mut u16).offset(b as isize) |= 1i32.wrapping_shl(i.wrapping_add(1) as u32) as u16;
+        *(&raw mut nfa as *mut u16).offset(b as isize) |= 1i32.wrapping_shl((i + 1) as u32) as u16;
     }
     // This is the `\C*?` for unanchored search.
     for b in 0..256i32 {
@@ -1311,7 +1310,7 @@ pub unsafe fn BuildShiftDFA(prefix: *mut basic_string<i8>) -> *mut usize {
         let mut b = *<basic_string<i8>>::__Cr_op_index_usize_7901d(prefix, dcurr) as u8;
         let ncurr = *(&raw mut states as *mut u16).add(dcurr);
         let nnext = *(&raw mut nfa as *mut u16).offset(b as isize) & ((ncurr << 1) | 1);
-        let mut dnext = dcurr.wrapping_add(1);
+        let mut dnext = dcurr + 1;
         if dnext == size {
             dnext = kShiftDFAFinal;
         }
@@ -1355,7 +1354,7 @@ pub unsafe fn BuildShiftDFA(prefix: *mut basic_string<i8>) -> *mut usize {
             // match U+212A and U+017F, respectively, so they won't occur here when
             // using UTF-8 encoding because the parser will emit character classes.
             if b'a' <= b && b <= b'z' {
-                b = b.wrapping_sub((b'a' as i32 - b'A' as i32) as u8);
+                b -= (b'a' as i32 - b'A' as i32) as u8;
                 *dfa.offset(b as isize) |= dnext.wrapping_mul(6).wrapping_shl(dcurr.wrapping_mul(6) as u32);
             }
             __wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut begin_1);
@@ -1427,14 +1426,14 @@ impl Prog {
                 let next5 = *(*this).prefix_dfa_.offset(b5 as isize);
                 let next6 = *(*this).prefix_dfa_.offset(b6 as isize);
                 let next7 = *(*this).prefix_dfa_.offset(b7 as isize);
-                let curr0 = next0.wrapping_shr((curr & 63) as u32);
-                let curr1 = next1.wrapping_shr((curr0 & 63) as u32);
-                let curr2 = next2.wrapping_shr((curr1 & 63) as u32);
-                let curr3 = next3.wrapping_shr((curr2 & 63) as u32);
-                let curr4 = next4.wrapping_shr((curr3 & 63) as u32);
-                let curr5 = next5.wrapping_shr((curr4 & 63) as u32);
-                let curr6 = next6.wrapping_shr((curr5 & 63) as u32);
-                let curr7 = next7.wrapping_shr((curr6 & 63) as u32);
+                let curr0 = next0 >> (curr & 63);
+                let curr1 = next1 >> (curr0 & 63);
+                let curr2 = next2 >> (curr1 & 63);
+                let curr3 = next3 >> (curr2 & 63);
+                let curr4 = next4 >> (curr3 & 63);
+                let curr5 = next5 >> (curr4 & 63);
+                let curr6 = next6 >> (curr5 & 63);
+                let curr7 = next7 >> (curr6 & 63);
                 if (curr7 & 63) == kShiftDFAFinal * 6 {
                     // At the time of writing, using the same masking subexpressions from
                     // the preceding lines caused Clang to clutter the hot loop computing
@@ -1480,7 +1479,7 @@ impl Prog {
             let b = *p;
             p = p.add(1);
             let next = *(*this).prefix_dfa_.offset(b as isize);
-            curr = next.wrapping_shr((curr & 63) as u32);
+            curr = next >> (curr & 63);
             if (curr & 63) == kShiftDFAFinal * 6 {
                 return p.offset(((*this).prefix_size_ as isize).wrapping_neg()) as *const rt::c_void;
             }
@@ -1649,11 +1648,11 @@ pub struct Prog {
 impl Prog {
     /// first byte of prefix
     #[inline(always)]
-    pub unsafe fn prefix_front_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(40) as *mut i32 }
+    pub unsafe fn prefix_front_(&self) -> *mut i32 { &raw const self.prefix_dfa_ as *mut i32 }
 
     /// last byte of prefix
     #[inline(always)]
-    pub unsafe fn prefix_back_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(44) as *mut i32 }
+    pub unsafe fn prefix_back_(&self) -> *mut i32 { (&raw const self.prefix_dfa_ as *mut u8).add(4) as *mut i32 }
 }
 
 /// Single instruction in regexp program.
@@ -1675,29 +1674,29 @@ impl Prog_Inst {
     ///   the left parenthesis captures into register 2*n
     ///   and the right one captures into register 2*n+1.
     #[inline(always)]
-    pub unsafe fn cap_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(4) as *mut i32 }
+    pub unsafe fn cap_(&self) -> *mut i32 { &raw const self.out1_ as *mut i32 }
 
     /// opcode == kInstMatch
     ///   Match ID to identify this match (for re2::Set).
     #[inline(always)]
-    pub unsafe fn match_id_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(4) as *mut i32 }
+    pub unsafe fn match_id_(&self) -> *mut i32 { &raw const self.out1_ as *mut i32 }
 
     ///   byte range is lo_-hi_ inclusive
     #[inline(always)]
-    pub unsafe fn lo_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(4) }
+    pub unsafe fn lo_(&self) -> *mut u8 { &raw const self.out1_ as *mut u8 }
 
     ///
     #[inline(always)]
-    pub unsafe fn hi_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(5) }
+    pub unsafe fn hi_(&self) -> *mut u8 { (&raw const self.out1_ as *mut u8).add(1) }
 
     /// 15 bits: hint, 1 (low) bit: foldcase
     #[inline(always)]
-    pub unsafe fn hint_foldcase_(&self) -> *mut u16 { (&raw const *self as *mut u8).add(6) as *mut u16 }
+    pub unsafe fn hint_foldcase_(&self) -> *mut u16 { (&raw const self.out1_ as *mut u8).add(2) as *mut u16 }
 
     /// opcode == kInstEmptyWidth
     ///   empty_ is bitwise OR of kEmpty* flags above.
     #[inline(always)]
-    pub unsafe fn empty_(&self) -> *mut EmptyOp { (&raw const *self as *mut u8).add(4) as *mut EmptyOp }
+    pub unsafe fn empty_(&self) -> *mut EmptyOp { &raw const self.out1_ as *mut EmptyOp }
 }
 
 impl Prog_Inst {
@@ -1745,7 +1744,7 @@ impl Prog_Inst {
     #[inline]
     pub unsafe fn Matches(this: *mut Self, mut c: i32) -> bool {
         if Self::foldcase(this) != 0 && b'A' as i32 <= c && c <= b'Z' as i32 {
-            c = c.wrapping_add(b'a' as i32 - b'A' as i32);
+            c += b'a' as i32 - b'A' as i32;
         }
         *(*this).lo_() as i32 <= c && c <= *(*this).hi_() as i32
     }

@@ -3004,7 +3004,7 @@ pub unsafe fn SetAccessPolicy(
                 i as i32,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     for v in rt::each(
         vector_Variable::begin(&raw mut (*ctx).visible).__i_,

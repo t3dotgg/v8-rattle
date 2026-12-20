@@ -6,6 +6,7 @@
 // From src/objects/map-inl.h, src/objects/map.cc, src/objects/map.h
 
 use crate::instance_types;
+use crate::include::v8_internal::Internals;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::min::min_i32;
 use crate::lib::__atomic::atomic::{
@@ -145,6 +146,7 @@ use crate::src::objects::union::{MaybeObject, Union_Smi_4234, Union_Smi_Map_Weak
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::utils::memcopy::CopyTagged;
 use crate::src::wasm::wasm_objects::{WasmCustomMap, WasmStruct, WasmTypeInfo};
+use rt::offset_of;
 
 impl Map {
     // Include the non-inl header before the rest of the headers.
@@ -892,19 +894,17 @@ impl Map {
     /// Size in bytes or kVariableSizeSentinel if instances do not have
     /// a fixed size.
     #[inline]
-    pub unsafe fn instance_size(this: *const Self) -> i32 {
-        Self::instance_size_in_words(this).wrapping_shl(kTaggedSizeLog2 as u32)
-    }
+    pub unsafe fn instance_size(this: *const Self) -> i32 { Self::instance_size_in_words(this) << kTaggedSizeLog2 }
 
     #[inline]
     pub unsafe fn instance_size_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> i32 {
-        Self::instance_size_in_words_AcquireLoadTag(this, tag).wrapping_shl(kTaggedSizeLog2 as u32)
+        Self::instance_size_in_words_AcquireLoadTag(this, tag) << kTaggedSizeLog2
     }
 
     #[inline(always)]
     pub unsafe fn InstanceSizeInWordsFromBytes(size_in_bytes: i32) -> i32 {
         rt::check!(IsAligned_i32_i32(size_in_bytes, kTaggedSize), V8_Fatal, c"IsAligned(size_in_bytes, kTaggedSize)");
-        let size_in_words = size_in_bytes.wrapping_shr(kTaggedSizeLog2 as u32);
+        let size_in_words = size_in_bytes >> kTaggedSizeLog2;
         let _cmp = CmpLEImpl_u32_i32(size_in_words as u32, kMaxUInt8);
         rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
         size_in_words
@@ -1156,7 +1156,7 @@ impl Map {
     pub unsafe fn AccountAddedOutOfObjectPropertyField(this: *mut Self, mut unused_in_property_array: i32) {
         unused_in_property_array = unused_in_property_array.wrapping_sub(1);
         if unused_in_property_array < 0 {
-            unused_in_property_array = unused_in_property_array.wrapping_add(JSObject::kFieldsAdded);
+            unused_in_property_array += JSObject::kFieldsAdded;
         }
         let _cmp = CmpLTImpl_u32_i32(unused_in_property_array as u32, JSObject::kFieldsAdded);
         rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(unused_in_property_array) < JSObject::kFieldsAdded");
@@ -2041,13 +2041,11 @@ impl ExtendedMap {
     pub unsafe fn map_size_in_words(this: *const Self) -> u8 { Self::relaxed_bit_field_ex(this).map_size_in_words() }
 
     #[inline]
-    pub unsafe fn map_size(this: *const Self) -> i32 {
-        (Self::map_size_in_words(this) as i32).wrapping_shl(kTaggedSizeLog2 as u32)
-    }
+    pub unsafe fn map_size(this: *const Self) -> i32 { (Self::map_size_in_words(this) as i32) << kTaggedSizeLog2 }
 
     #[inline]
     pub unsafe fn set_map_kind_and_size(this: *mut Self, kind: ExtendedMapKind, size_in_bytes: i32) {
-        let size_in_words = size_in_bytes.wrapping_shr(kTaggedSizeLog2 as u32);
+        let size_in_words = size_in_bytes >> kTaggedSizeLog2;
         let _cmp = CmpLEImpl_u32_i32(size_in_words as u32, kMaxUInt8);
         rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
         Self::set_relaxed_bit_field_ex(
@@ -3477,7 +3475,7 @@ impl Map {
                     .storage_location()
                     .Next(Self::instance_size_in_words(this), details.field_width_in_words());
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // We didn't find a field, so this must be the first field in the object.
         FieldStorageLocation::First(Self::GetInObjectPropertiesStartInWords(this), Self::instance_size_in_words(this))
@@ -4243,7 +4241,7 @@ impl Map {
         // if there are no dead transitions from that map and this is exactly the
         // case for all the intermediate maps we create here.
         let mut map = split_map;
-        let mut range_1 = InternalIndex_Range::new_usize(split_nof as usize, nof_descriptors.wrapping_sub(1) as usize);
+        let mut range_1 = InternalIndex_Range::new_usize(split_nof as usize, (nof_descriptors - 1) as usize);
         let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
@@ -4261,7 +4259,7 @@ impl Map {
             isolate,
             map,
             DirectHandle::<Self>::internal_new_T_674_f08ef(last_map),
-            InternalIndex::new(nof_descriptors.wrapping_sub(1) as usize),
+            InternalIndex::new((nof_descriptors - 1) as usize),
             descriptors,
             false,
         );
@@ -5039,10 +5037,9 @@ impl Map {
             descriptor,
         );
         let simple_flag: TransitionKindFlag = if insertion_index.as_int()
-            == (DescriptorArray::number_of_descriptors(
-                descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32)
-                .wrapping_sub(1)
+            == DescriptorArray::number_of_descriptors(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                as i32
+                - 1
         {
             SIMPLE_PROPERTY_TRANSITION
         } else {
@@ -6192,6 +6189,8 @@ impl Map {
 
     pub const kSize: i32 = size_of::<Self>() as i32;
 }
+
+const _: () = assert!(offset_of!(Map, instance_type_) == Internals::kMapInstanceTypeOffset as usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

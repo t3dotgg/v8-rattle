@@ -1100,7 +1100,7 @@ pub unsafe fn Bind(
     let mut all = vector_JsType::new();
     let _all = rt::guard(&raw mut all);
     for i in 0..count {
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut all, FromRust(*representations.add(i)));
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut all, FromRust(*representations.add(i)));
     }
     let nodes = CodeAssemblerParameterizedLabelBase::CreatePhis(
         block as *mut CodeAssemblerParameterizedLabelBase,

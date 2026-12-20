@@ -144,7 +144,7 @@ impl StatsCollector_Event {
             rt::len(&raw const (*this).scope_data),
             |e_1| *e_1 = TimeDelta::new(),
         );
-        (*this).concurrent_scope_data = [0, 0, 0];
+        (*this).concurrent_scope_data = [0; StatsCollector::kNumHistogramConcurrentScopeIds as usize];
         (*this).epoch = usize::MAX;
         (*this).collection_type = collection_type::kMajor;
         (*this).marking_type = heap_marking_type::kAtomic;
@@ -965,7 +965,7 @@ impl StatsCollector {
             if !observer.is_null() {
                 StatsCollector_NotifyMarkingCompleted_Lambda::call(&raw const callback, observer);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*this).allocation_observer_deleted_ {
             vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(
@@ -994,7 +994,7 @@ impl StatsCollector {
             if !observer.is_null() {
                 StatsCollector_NotifyAllocatedMemory_Lambda::call(&raw const callback, observer);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*this).allocation_observer_deleted_ {
             vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(
@@ -1023,7 +1023,7 @@ impl StatsCollector {
             if !observer.is_null() {
                 StatsCollector_NotifyFreedMemory_Lambda::call(&raw const callback, observer);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*this).allocation_observer_deleted_ {
             vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(
@@ -1052,7 +1052,7 @@ impl StatsCollector {
             if !observer.is_null() {
                 StatsCollector_AllocatedObjectSizeSafepointImpl_Lambda::call(&raw const callback, observer);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*this).allocation_observer_deleted_ {
             vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(

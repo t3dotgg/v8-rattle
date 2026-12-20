@@ -2001,7 +2001,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
             }
             // Old or new, it should be in the cached set afterwards.
             CheckGetCachedNodesContains(T, n);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2135,7 +2135,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
             }
             // Old or new, it should be in the cached set afterwards.
             CheckGetCachedNodesContains(T, n);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2269,7 +2269,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
             }
             // Old or new, it should be in the cached set afterwards.
             CheckGetCachedNodesContains(T, n);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2400,7 +2400,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test {
             }
             // Old or new, it should be in the cached set afterwards.
             CheckGetCachedNodesContains(T, n);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2540,7 +2540,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
             }
             // Old or new, it should be in the cached set afterwards.
             CheckGetCachedNodesContains(T, n);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

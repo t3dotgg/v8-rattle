@@ -14,7 +14,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::{make_shared_usize_ref, shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_b539b;
 use crate::lib::__tree::{__tree_const_iterator_dbcb, __tree_iterator_d237, __tree_node_77c2};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_WasmCode_ptr;
 use crate::lib::map::{
     __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_usize_WasmCode_ptr,
@@ -362,8 +362,8 @@ impl WasmWrapperCache<ImportWrapperCacheKey> {
             &raw const cache_key,
         );
         let _parts = rt::guard(parts);
-        let result = __Cr_get_T_610_8d36b::<WasmCompilationResult, WasmCode_Kind>(parts);
-        let code_kind = __Cr_get_T_610_04e97::<WasmCompilationResult, WasmCode_Kind>(parts);
+        let result = &raw mut (*parts).first;
+        let code_kind = &raw mut (*parts).second;
         {
             rt::temp!(t_1, WasmCompilationResult);
             WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
@@ -510,8 +510,8 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
             &raw const cache_key,
         );
         let _parts = rt::guard(parts);
-        let result = __Cr_get_T_610_8d36b::<WasmCompilationResult, WasmCode_Kind>(parts);
-        let code_kind = __Cr_get_T_610_04e97::<WasmCompilationResult, WasmCode_Kind>(parts);
+        let result = &raw mut (*parts).first;
+        let code_kind = &raw mut (*parts).second;
         {
             rt::temp!(t_1, WasmCompilationResult);
             WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);

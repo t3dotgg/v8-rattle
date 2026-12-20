@@ -114,8 +114,8 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo};
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8,
-    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedMaybeObjectSlot_u32_4,
+    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
@@ -200,7 +200,7 @@ impl Serializer {
         (*this).recursion_depth_ = 0;
         (*this).flags_ = flags;
         (*this).serializer_tracks_serialization_statistics_ = true;
-        (*this).allocation_size_ = [0, 0, 0, 0];
+        (*this).allocation_size_ = [0; kNumberOfSnapshotSpaces as usize];
     }
 
     pub unsafe fn CountAllocation(this: *mut Self, map: internal_Tagged_c3d49<Map>, size: i32, space: SnapshotSpace) {
@@ -778,7 +778,7 @@ impl Serializer {
         }
         // -1: not selected; -2: selected, awaiting 1st occurrence; >= 0: fixed slot.
         rt::local!(fixed_slot, vector_i16);
-        vector_i16::__Cr_ctor_usize_T_653eb(fixed_slot, vector_BigO::size(&raw const (*this).backref_counts_), &-1);
+        vector_i16::__Cr_ctor_usize_T_ba0b3(fixed_slot, vector_BigO::size(&raw const (*this).backref_counts_), &-1);
         let _fixed_slot = rt::guard(fixed_slot);
         for index in
             rt::values(vector_BigO::begin(&raw mut candidates).__i_, vector_BigO::end(&raw mut candidates).__i_)
@@ -897,7 +897,7 @@ impl Serializer {
             InstructionStream::kCodeAlignmentMinusCodeHeader as usize,
         );
         let size = InstructionStream::Size(istream.op_arrow());
-        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+        vector_JsType::insert_u8_ptr_0(
             &raw mut (*this).code_buffer_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).code_buffer_)),
             istream.base.address() as *mut u8,
@@ -1000,7 +1000,7 @@ impl Serializer_ObjectSerializer {
             if Map::instance_size_in_words(map.op_arrow()) == kVariableSizeSentinel {
                 SnapshotByteSink::PutUint30(
                     (*this).sink_,
-                    size.wrapping_shr(kObjectAlignmentBits as u32) as u32,
+                    (size >> kObjectAlignmentBits) as u32,
                     c"ObjectSizeInWords".as_ptr(),
                 );
             }
@@ -1366,7 +1366,7 @@ impl Serializer_ObjectSerializer {
         Self::SerializePrologue(this, space, allocation_size, map);
         // Output the rest of the imaginary string.
         let bytes_to_output = allocation_size.wrapping_sub(size_of::<HeapObject>() as i32);
-        let slots_to_output = bytes_to_output.wrapping_shr(kTaggedSizeLog2 as u32);
+        let slots_to_output = bytes_to_output >> kTaggedSizeLog2;
         // Output raw data header. Do not bother with common raw length cases here.
         SnapshotByteSink::Put((*this).sink_, SerializerDeserializer::kVariableRawData, c"RawDataForString".as_ptr());
         SnapshotByteSink::PutUint30((*this).sink_, slots_to_output as u32, c"length".as_ptr());
@@ -1574,7 +1574,7 @@ impl Serializer_ObjectSerializer {
             while current.base.op_lt(end.base)
                 && current.load_PtrComprCageBase(cage_base).base.internal_IsSmi_const_be119()
             {
-                <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut current.base,
                 );
             }
@@ -1595,7 +1595,7 @@ impl Serializer_ObjectSerializer {
                     c"ClearedWeakReference".as_ptr(),
                 );
                 (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTaggedSize);
-                <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut current.base,
                 );
             }
@@ -1620,7 +1620,7 @@ impl Serializer_ObjectSerializer {
                 let obj = handle_HeapObject(current_contents, Self::isolate(this));
                 if Serializer::SerializePendingObject((*this).serializer_, obj.internal_op_deref_const_34859()) {
                     (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTaggedSize);
-                    <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                         &raw mut current.base,
                     );
                     continue;
@@ -1652,7 +1652,7 @@ impl Serializer_ObjectSerializer {
                             .base
                             .op_eq::<0>(current.load_PtrComprCageBase(cage_base).base)
                     {
-                        <SlotBase<CompressedMaybeObjectSlot, u32>>::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+                        SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
                             &raw mut repeat_end.base,
                             0,
                         );
@@ -1665,7 +1665,7 @@ impl Serializer_ObjectSerializer {
                     Serializer::PutRepeatRoot((*this).serializer_, repeat_count, root_index);
                 } else {
                     (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTaggedSize);
-                    <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                         &raw mut current.base,
                     );
                     Serializer::SerializeObject((*this).serializer_, obj, serializer_deserializer_slot_type::kAnySlot);
@@ -1771,7 +1771,7 @@ impl Serializer_ObjectSerializer {
             } else {
                 // Encode as FixedRawData instead of RawExternalReference as the target
                 // may be less than kSystemPointerSize large.
-                let size_in_tagged = target_size.wrapping_shr(kTaggedSizeLog2 as u32);
+                let size_in_tagged = target_size >> kTaggedSizeLog2;
                 SnapshotByteSink::Put(
                     (*this).sink_,
                     SerializerDeserializer_BytecodeValueEncoder_96_1_32::internal_Encode_i32_c2fe7::<96>(
@@ -2445,8 +2445,8 @@ impl Serializer {
             chunk_index = chunk_index.wrapping_add(1);
         }
         let chunk_offset = BasePage::Offset(chunk, address) as u32;
-        let encoded = chunk_index.wrapping_shl(SerializerDeserializer::kReadOnlyHeapRefOffsetBits as u32)
-            | chunk_offset.wrapping_shr(kObjectAlignmentBits as u32);
+        let encoded = (chunk_index << SerializerDeserializer::kReadOnlyHeapRefOffsetBits)
+            | (chunk_offset >> kObjectAlignmentBits);
         SnapshotByteSink::Put(sink, SerializerDeserializer::kReadOnlyHeapRef, c"ReadOnlyHeapRef".as_ptr());
         SnapshotByteSink::PutUint30(sink, encoded, c"ReadOnlyHeapRef".as_ptr());
         true

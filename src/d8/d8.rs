@@ -126,11 +126,10 @@ use crate::lib::__tree::{
 };
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_make_pair_T_T_525_57bbf,
-    make_pair_pair_string_ModuleType_ref, make_pair_string_ref_T_525, pair_1397, pair_4c43, pair_9589,
-    pair_Global_Context_Global_Function, pair_Global_Function_Global_Context, pair_Global_String__Global_Module,
-    pair_Local_Context_Local_Function, pair_cca7, pair_const_Global_Module_string, pair_const_string_i32, pair_d90b,
-    pair_ef31,
+    __Cr_make_pair_T_T_525_57bbf, make_pair_pair_string_ModuleType_ref, make_pair_string_ref_T_525, pair_1397,
+    pair_4c43, pair_9589, pair_Global_Context_Global_Function, pair_Global_Function_Global_Context,
+    pair_Global_String__Global_Module, pair_Local_Context_Local_Function, pair_cca7, pair_const_Global_Module_string,
+    pair_const_string_i32, pair_d90b, pair_ef31,
 };
 use crate::lib::__vector::vector::{
     __Cr_vector_shared_ptr_BackingStore_3182a, vector_3d68, vector_3df2, vector_85a0, vector_BigO, vector_BundlePart,
@@ -204,7 +203,7 @@ use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks, op_a
 use crate::src::base::platform::wrappers::{Fclose, Fopen};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::sys_info::SysInfo;
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_usize};
+use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_usize_181_0ae59};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{base_VectorOf_T_256_260ef, base_Vector_02473, base_Vector_d161b};
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
@@ -336,6 +335,7 @@ use crate::src::wasm::wasm_js::WasmJs;
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::wasm::wasm_serialization::{DeserializeNativeModule, WasmSerializer};
 use crate::third_party::libc__::src::src::string::to_string_i32;
+use rt::offset_of;
 
 // gn check complains when not using the v8_fuzzilli or v8_redline arg since the
 // public dep. is added conditionally
@@ -776,7 +776,7 @@ pub unsafe fn TryGetValue(
 
 pub unsafe fn GetWorkerFromInternalField(isolate: *mut Isolate, object: Local<Object>) -> CppGCManaged_Ptr<Worker> {
     if Object::InternalFieldCount(Local::<Object>::op_arrow(&raw const object)) != 1 {
-        ThrowError_i8_array_ref::<21, 21>(isolate, c"this is not a Worker".as_ptr() as *const [i8; 21]);
+        ThrowError_i8_array_ref::<21, 21>(isolate, rt::literal(b"this is not a Worker\0"));
         return CppGCManaged_Ptr::<Worker>::new();
     }
     let handle = Utils::OpenDirectHandle_Data_ptr(
@@ -786,7 +786,7 @@ pub unsafe fn GetWorkerFromInternalField(isolate: *mut Isolate, object: Local<Ob
     if IsSmi_Tagged_Object(handle.internal_op_deref_const_1a7e3()) {
         ThrowError_i8_array_ref::<53, 53>(
             isolate,
-            c"Worker is defunct because main thread is terminating".as_ptr() as *const [i8; 53],
+            rt::literal(b"Worker is defunct because main thread is terminating\0"),
         );
         return CppGCManaged_Ptr::<Worker>::new();
     }
@@ -864,7 +864,7 @@ impl PAInSandboxAllocator {
                 page_permissions::kNoAccess,
             );
             if pool_base == 0 {
-                pool_size = pool_size / 2;
+                pool_size /= 2;
             }
         }
         // The V8 sandbox is guaranteed to be large enough to host the pool.
@@ -1006,10 +1006,7 @@ impl TraceConfigParser {
         json_str: base_Vector_02473<i8>,
     ) {
         if json_str.size() > String_::kMaxLength as usize {
-            Isolate::ThrowError_i8_array_ref::<25, 25>(
-                isolate,
-                c"Trace config is too big.".as_ptr() as *const [i8; 25],
-            );
+            Isolate::ThrowError_i8_array_ref::<25, 25>(isolate, rt::literal(b"Trace config is too big.\0"));
             return;
         }
         let length = checked_cast_i32_CheckOnFailure_usize(json_str.size());
@@ -1086,7 +1083,7 @@ impl TraceConfigParser {
                     let _str = rt::guard(str_);
                     TraceConfig::AddIncludedCategory(trace_config, String__Utf8Value::op_deref(str_));
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return Array::Length(Local::<Array>::op_arrow(&raw const v8_array)) as i32;
         }
@@ -2047,7 +2044,7 @@ impl ModuleEmbedderData {
                 let _assertion_key = rt::guard(assertion_key);
                 if op_eq_i8_char_traits_i8_allocator_i8(assertion_key, c"type".as_ptr()) {
                     let v8_assertion_value =
-                        FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const import_attributes), i.wrapping_add(1))
+                        FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const import_attributes), i + 1)
                             .v8_As_const_432_fa655::<String_>();
                     rt::local!(assertion_value, basic_string<i8>);
                     ToSTLString(assertion_value, isolate, v8_assertion_value);
@@ -2468,14 +2465,16 @@ impl Shell {
         let context = Isolate::GetCurrentContext(isolate);
         let origin = CreateScriptOrigin(isolate, name, script_type::kClassic);
         let mut i: i32 = 1;
-        while i < <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).repeat_compile) {
+        while i < ShellOptions_DisallowReassignment::<i32, false>::to_i32(
+            &raw const (*Shell_options.p()).repeat_compile,
+        ) {
             {
                 let _handle_scope_for_compiling = rt::scoped(HandleScope::new(isolate));
                 if Self::CompileSource_Script(isolate, context, source, &raw const origin).IsEmpty() {
                     return false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut script = Local::<Script>::new();
         if !MaybeLocal::<Script>::v8_ToLocal_T_const_756_2b9e9(
@@ -2912,7 +2911,7 @@ impl Shell {
                     Exception::SyntaxError(
                         String_::NewFromUtf8Literal_i8_array_ref::<43, 43>(
                             isolate,
-                            c"Module source can not be imported for type".as_ptr() as *const [i8; 43],
+                            rt::literal(b"Module source can not be imported for type\0"),
                             new_string_type::kNormal,
                         ),
                         Local::<Value>::new(),
@@ -2950,7 +2949,7 @@ impl Shell {
         if module_type == module_type::kWebAssembly {
             ThrowError_i8_array_ref::<67, 67>(
                 isolate,
-                c"d8: WebAssembly modules are only supported in source phase imports".as_ptr() as *const [i8; 67],
+                rt::literal(b"d8: WebAssembly modules are only supported in source phase imports\0"),
             );
             return MaybeLocal::<Module>::new();
         }
@@ -3332,10 +3331,7 @@ impl Shell {
                     true,
                 );
                 if request_module_type == module_type::kInvalid {
-                    ThrowError_i8_array_ref::<33, 33>(
-                        isolate,
-                        c"Invalid module type was asserted".as_ptr() as *const [i8; 33],
-                    );
+                    ThrowError_i8_array_ref::<33, 33>(isolate, rt::literal(b"Invalid module type was asserted\0"));
                     result = MaybeLocal::<Module>::new();
                     break 'outer;
                 }
@@ -3387,7 +3383,7 @@ impl Shell {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if referrer.base.base.IsEmpty() {
             if result.IsEmpty() {
@@ -3425,7 +3421,7 @@ impl Shell {
             isolate,
             String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 isolate,
-                c"default".as_ptr() as *const [i8; 8],
+                rt::literal(b"default\0"),
                 new_string_type::kInternalized,
             ),
             json_value,
@@ -3460,7 +3456,7 @@ impl Shell {
             isolate,
             String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 isolate,
-                c"default".as_ptr() as *const [i8; 8],
+                rt::literal(b"default\0"),
                 new_string_type::kInternalized,
             ),
             text_value,
@@ -3495,7 +3491,7 @@ impl Shell {
             isolate,
             String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 isolate,
-                c"default".as_ptr() as *const [i8; 8],
+                rt::literal(b"default\0"),
                 new_string_type::kInternalized,
             ),
             bytes_value,
@@ -3728,7 +3724,7 @@ impl Shell {
                 Exception::TypeError(
                     String_::NewFromUtf8Literal_i8_array_ref::<29, 29>(
                         isolate,
-                        c"Invalid host defined options".as_ptr() as *const [i8; 29],
+                        rt::literal(b"Invalid host defined options\0"),
                         new_string_type::kNormal,
                     ),
                     Local::<Value>::new(),
@@ -3747,7 +3743,7 @@ impl Shell {
                 Exception::Error(
                     String_::NewFromUtf8Literal_i8_array_ref::<46, 46>(
                         isolate,
-                        c"Cannot import module from an inactive context".as_ptr() as *const [i8; 46],
+                        rt::literal(b"Cannot import module from an inactive context\0"),
                         new_string_type::kNormal,
                     ),
                     Local::<Value>::new(),
@@ -3807,7 +3803,7 @@ impl Shell {
         let _specifier = rt::guard(&raw mut specifier);
         let url_key = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             isolate,
-            c"url".as_ptr() as *const [i8; 4],
+            rt::literal(b"url\0"),
             new_string_type::kInternalized,
         );
         let url = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -3841,10 +3837,7 @@ impl Shell {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         if context.base.base.IsEmpty() {
-            ThrowError_i8_array_ref::<37, 37>(
-                isolate,
-                c"Failed to create ShadowRealm context".as_ptr() as *const [i8; 37],
-            );
+            ThrowError_i8_array_ref::<37, 37>(isolate, rt::literal(b"Failed to create ShadowRealm context\0"));
             return MaybeLocal::<Context>::new();
         }
         let mut shadow_realm_data = InitializeModuleEmbedderData(context);
@@ -4022,10 +4015,7 @@ impl Shell {
             let mut module_type =
                 ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(specifier, import_attributes, false);
             if module_type == module_type::kInvalid {
-                ThrowError_i8_array_ref::<33, 33>(
-                    isolate,
-                    c"Invalid module type was asserted".as_ptr() as *const [i8; 33],
-                );
+                ThrowError_i8_array_ref::<33, 33>(isolate, rt::literal(b"Invalid module type was asserted\0"));
                 RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver, try_catch);
                 return;
             }
@@ -4270,8 +4260,8 @@ impl Shell {
         let end_1 = vector_85a0::end(range_1);
         while !__Cr_op_eq_T_T_bc68b::<pair_Global_String__Global_Module>(begin_1, end_1) {
             let parts = begin_1.op_deref() as *const pair_Global_String__Global_Module;
-            let source_str = __Cr_get_T_604_b0417::<Global<String_>, Global<Module>>(parts);
-            let mod_ = __Cr_get_T_604_94f2d::<Global<String_>, Global<Module>>(parts);
+            let source_str = &raw const (*parts).first;
+            let mod_ = &raw const (*parts).second;
             let m = PersistentBase::<Module>::Get(mod_ as *const PersistentBase<Module>, isolate);
             let cached_data =
                 ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(Module::GetUnboundModuleScript(Local::<
@@ -4458,7 +4448,7 @@ impl Shell {
             rt::local!(parts, pair_cca7);
             Module::GetStalledTopLevelAwaitMessages(parts, Local::<Module>::op_arrow(&raw const root_module), isolate);
             let _parts = rt::guard(parts);
-            let stalled_messages = __Cr_get_T_610_04e97::<LocalVector<Module>, LocalVector<Message>>(parts);
+            let stalled_messages = &raw mut (*parts).second;
             if LocalVector::<Message>::size(stalled_messages) > 0 {
                 let message = *LocalVector::<Message>::op_index(stalled_messages, 0);
                 Self::ReportException_Local_Message(
@@ -4559,7 +4549,7 @@ impl Shell {
                     Self::ReportException(isolate, try_catch);
                     return false;
                 }
-                r = r.wrapping_add(1);
+                r += 1;
             }
         }
         true
@@ -4691,7 +4681,7 @@ impl PerIsolateData {
                 (*this).isolate_,
             );
             Shell::ReportException_Local_Message((*this).isolate_, message, value);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_3df2::__Cr_clear_08a48(&raw mut (*this).unhandled_promises_);
         (*this).ignore_unhandled_promises_ = false;
@@ -4927,7 +4917,7 @@ impl PerIsolateData {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, arg_offset)))
         {
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return -1;
         }
         let index = Value::Int32Value(
@@ -4942,7 +4932,7 @@ impl PerIsolateData {
             || index as usize >= vector_Realm::size(&raw const (*this).realms_)
             || (*vector_Realm::op_index(&raw mut (*this).realms_, index as usize)).context.base.base.IsEmpty()
         {
-            ThrowError_i8_array_ref::<20, 20>(isolate, c"Invalid realm index".as_ptr() as *const [i8; 20]);
+            ThrowError_i8_array_ref::<20, 20>(isolate, rt::literal(b"Invalid realm index\0"));
             return -1;
         }
         index
@@ -4974,12 +4964,12 @@ impl Shell {
 }
 
 pub unsafe fn SendPerfControlCommand(command: *const i8) -> bool {
-    if <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd) != -1
-        && <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd) != -1
+    if ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd) != -1
+        && ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd) != -1
     {
         let command_len: usize = rt::strlen(command);
         let mut ret_ = write(
-            <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd),
+            ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd),
             command as *const rt::c_void,
             command_len,
         );
@@ -4991,9 +4981,9 @@ pub unsafe fn SendPerfControlCommand(command: *const i8) -> bool {
             rt::fprintf(*stderr.p(), c"perf_ctl write failed to write all bytes\n".as_ptr(), rt::va!());
             return false;
         }
-        let mut ack: [i8; 6] = [0, 0, 0, 0, 0, 0];
+        let mut ack: [i8; 6] = [0; 6];
         ret_ = read(
-            <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd),
+            ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd),
             &raw mut ack as *mut rt::c_void,
             5,
         );
@@ -5039,7 +5029,7 @@ impl Shell {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, 0)))
         {
-            ThrowError_i8_array_ref::<24, 24>(isolate, c"Invalid 'name' argument".as_ptr() as *const [i8; 24]);
+            ThrowError_i8_array_ref::<24, 24>(isolate, rt::literal(b"Invalid 'name' argument\0"));
             return;
         }
         let name = FunctionCallbackInfo::<Value>::op_index::<
@@ -5067,12 +5057,12 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 isolate,
-                c"entryType".as_ptr() as *const [i8; 10],
+                rt::literal(b"entryType\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 isolate,
-                c"mark".as_ptr() as *const [i8; 5],
+                rt::literal(b"mark\0"),
                 new_string_type::kNormal,
             )),
             ReadOnly,
@@ -5083,7 +5073,7 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 isolate,
-                c"name".as_ptr() as *const [i8; 5],
+                rt::literal(b"name\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<String_>(name),
@@ -5095,7 +5085,7 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 isolate,
-                c"startTime".as_ptr() as *const [i8; 10],
+                rt::literal(b"startTime\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<Number>(Number::New(isolate, timestamp)),
@@ -5107,7 +5097,7 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
                 isolate,
-                c"duration".as_ptr() as *const [i8; 9],
+                rt::literal(b"duration\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 0)),
@@ -5122,8 +5112,14 @@ impl Shell {
         );
         if (*Shell_options.p()).scope_linux_perf_to_mark_measure.to_bool() {
             if !SendPerfControlCommand(c"enable".as_ptr()) {
-                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ctl_fd, -1);
-                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ack_fd, -1);
+                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
+                    &raw mut (*Shell_options.p()).perf_ctl_fd,
+                    -1,
+                );
+                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
+                    &raw mut (*Shell_options.p()).perf_ack_fd,
+                    -1,
+                );
             }
         }
     }
@@ -5183,7 +5179,7 @@ impl Shell {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, 0)))
         {
-            ThrowError_i8_array_ref::<24, 24>(isolate, c"Invalid 'name' argument".as_ptr() as *const [i8; 24]);
+            ThrowError_i8_array_ref::<24, 24>(isolate, rt::literal(b"Invalid 'name' argument\0"));
             return;
         }
         let name = FunctionCallbackInfo::<Value>::op_index::<
@@ -5195,8 +5191,14 @@ impl Shell {
         let mut end_timestamp = Self::GetTimestamp();
         if (*Shell_options.p()).scope_linux_perf_to_mark_measure.to_bool() {
             if !SendPerfControlCommand(c"disable".as_ptr()) {
-                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ctl_fd, -1);
-                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ack_fd, -1);
+                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
+                    &raw mut (*Shell_options.p()).perf_ctl_fd,
+                    -1,
+                );
+                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
+                    &raw mut (*Shell_options.p()).perf_ack_fd,
+                    -1,
+                );
             }
         }
         let start_mark = FunctionCallbackInfo::<Value>::op_index::<
@@ -5219,10 +5221,7 @@ impl Shell {
                 >(info, 2)
                 .v8_As_const_432_aaad3();
                 if !Value::IsString(Local::<Value>::op_arrow(&raw const end_mark)) {
-                    ThrowError_i8_array_ref::<27, 27>(
-                        isolate,
-                        c"Expect string as end mark.".as_ptr() as *const [i8; 27],
-                    );
+                    ThrowError_i8_array_ref::<27, 27>(isolate, rt::literal(b"Expect string as end mark.\0"));
                     return;
                 } else if !Self::LookupPerformanceMark(
                     isolate,
@@ -5235,13 +5234,10 @@ impl Shell {
         } else if Value::IsUndefined(Local::<Value>::op_arrow(&raw const start_mark)) {
             // Just use the default start_timestamp = 0;
         } else if !Value::IsObject(Local::<Value>::op_arrow(&raw const start_mark)) {
-            ThrowError_i8_array_ref::<44, 44>(
-                isolate,
-                c"Invalid 'startMark' argument: Not an Object".as_ptr() as *const [i8; 44],
-            );
+            ThrowError_i8_array_ref::<44, 44>(isolate, rt::literal(b"Invalid 'startMark' argument: Not an Object\0"));
             return;
         } else if FunctionCallbackInfo::<Value>::Length(info) > 2 {
-            ThrowError_i8_array_ref::<19, 19>(isolate, c"Too many arguments".as_ptr() as *const [i8; 19]);
+            ThrowError_i8_array_ref::<19, 19>(isolate, rt::literal(b"Too many arguments\0"));
             return;
         } else {
             // Legacy d8 behavior, not spec-compliant, because we expect a
@@ -5254,7 +5250,7 @@ impl Shell {
                     context,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                         isolate,
-                        c"startTime".as_ptr() as *const [i8; 10],
+                        rt::literal(b"startTime\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -5265,7 +5261,7 @@ impl Shell {
             if !Value::IsNumber(Local::<Value>::op_arrow(&raw const start_time_field)) {
                 ThrowError_i8_array_ref::<59, 59>(
                     isolate,
-                    c"Invalid 'startMark' argument: No numeric 'startTime' field".as_ptr() as *const [i8; 59],
+                    rt::literal(b"Invalid 'startMark' argument: No numeric 'startTime' field\0"),
                 );
                 return;
             }
@@ -5354,12 +5350,12 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 isolate,
-                c"entryType".as_ptr() as *const [i8; 10],
+                rt::literal(b"entryType\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 isolate,
-                c"measure".as_ptr() as *const [i8; 8],
+                rt::literal(b"measure\0"),
                 new_string_type::kNormal,
             )),
             ReadOnly,
@@ -5370,7 +5366,7 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 isolate,
-                c"name".as_ptr() as *const [i8; 5],
+                rt::literal(b"name\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<String_>(name),
@@ -5382,7 +5378,7 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 isolate,
-                c"startTime".as_ptr() as *const [i8; 10],
+                rt::literal(b"startTime\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<Number>(Number::New(isolate, start_timestamp)),
@@ -5394,7 +5390,7 @@ impl Shell {
             context,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
                 isolate,
-                c"duration".as_ptr() as *const [i8; 9],
+                rt::literal(b"duration\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<Number>(Number::New(isolate, end_timestamp - start_timestamp)),
@@ -5501,7 +5497,7 @@ impl Shell {
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info, 0)))
         {
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let object = MaybeLocal::<Object>::ToLocalChecked(&mut Value::ToObject(
@@ -5530,10 +5526,7 @@ impl Shell {
             &Object::GetCreationContext_Isolate_ptr(Local::<Object>::op_arrow(&raw const object), isolate),
             &raw mut creation_context,
         ) {
-            ThrowError_i8_array_ref::<37, 37>(
-                isolate,
-                c"object doesn't have creation context".as_ptr() as *const [i8; 37],
-            );
+            ThrowError_i8_array_ref::<37, 37>(isolate, rt::literal(b"object doesn't have creation context\0"));
             return;
         }
         let index = PerIsolateData::RealmFind(data, creation_context);
@@ -5555,7 +5548,7 @@ impl Shell {
         {
             return true;
         }
-        ThrowError_i8_array_ref::<20, 20>(isolate, c"Invalid realm index".as_ptr() as *const [i8; 20]);
+        ThrowError_i8_array_ref::<20, 20>(isolate, rt::literal(b"Invalid realm index\0"));
         false
     }
 
@@ -5575,7 +5568,7 @@ impl Shell {
             // We cannot dispose or navigate away from the main realm, the current
             // realm, the realm we are currently switching to, or any realm on the
             // stack.
-            ThrowError_i8_array_ref::<20, 20>(isolate, c"Invalid realm index".as_ptr() as *const [i8; 20]);
+            ThrowError_i8_array_ref::<20, 20>(isolate, rt::literal(b"Invalid realm index\0"));
             return false;
         }
         Self::ValidateRealmIndex(isolate, data, index)
@@ -5743,7 +5736,7 @@ impl Shell {
                         FunctionCallbackInfo::<Value>::GetIsolate::<
                             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                         >(info),
-                        c"create_own_microtask_queue".as_ptr() as *const [i8; 27],
+                        rt::literal(b"create_own_microtask_queue\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -5916,7 +5909,7 @@ impl Shell {
             return;
         }
         if FunctionCallbackInfo::<Value>::Length(info) < 2 {
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let mut source = Local::<String_>::new();
@@ -5932,16 +5925,12 @@ impl Shell {
             if !Self::ValidateRealmIndex(isolate, data, index) {
                 return;
             }
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let origin = CreateScriptOrigin(
             isolate,
-            String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
-                isolate,
-                c"(d8)".as_ptr() as *const [i8; 5],
-                new_string_type::kNormal,
-            ),
+            String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(isolate, rt::literal(b"(d8)\0"), new_string_type::kNormal),
             script_type::kClassic,
         );
         if Isolate::IsExecutionTerminating(isolate) {
@@ -6051,12 +6040,12 @@ impl Shell {
         } {
             ThrowError_i8_array_ref::<50, 50>(
                 isolate,
-                c"Only capturing from temporary files is supported.".as_ptr() as *const [i8; 50],
+                rt::literal(b"Only capturing from temporary files is supported.\0"),
             );
             return;
         }
         if !V8FileLogger::is_logging(crate::src::execution::isolate::Isolate::v8_file_logger(i_isolate)) {
-            ThrowError_i8_array_ref::<21, 21>(isolate, c"Logging not enabled.".as_ptr() as *const [i8; 21]);
+            ThrowError_i8_array_ref::<21, 21>(isolate, rt::literal(b"Logging not enabled.\0"));
             return;
         }
         rt::local!(raw_log, basic_string<i8>);
@@ -6065,7 +6054,7 @@ impl Shell {
         let log_file =
             V8FileLogger::TearDownAndGetLogFile(crate::src::execution::isolate::Isolate::v8_file_logger(i_isolate));
         if log_file.is_null() {
-            ThrowError_i8_array_ref::<25, 25>(isolate, c"Log file does not exist.".as_ptr() as *const [i8; 25]);
+            ThrowError_i8_array_ref::<25, 25>(isolate, rt::literal(b"Log file does not exist.\0"));
             return;
         }
         let mut exists = false;
@@ -6076,7 +6065,7 @@ impl Shell {
         }
         Fclose(log_file);
         if !exists {
-            ThrowError_i8_array_ref::<25, 25>(isolate, c"Unable to read log file.".as_ptr() as *const [i8; 25]);
+            ThrowError_i8_array_ref::<25, 25>(isolate, rt::literal(b"Unable to read log file.\0"));
             return;
         }
         let result = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -6099,10 +6088,7 @@ impl Shell {
         >(info);
         // Check if the argument is a valid function.
         if FunctionCallbackInfo::<Value>::Length(info) != 1 {
-            ThrowError_i8_array_ref::<38, 38>(
-                isolate,
-                c"Expected function as single argument.".as_ptr() as *const [i8; 38],
-            );
+            ThrowError_i8_array_ref::<38, 38>(isolate, rt::literal(b"Expected function as single argument.\0"));
             return;
         }
         let arg_handle = Utils::OpenHandle_Data_ptr(
@@ -6121,10 +6107,7 @@ impl Shell {
                 .internal_op_deref_const_34859(),
             )
         {
-            ThrowError_i8_array_ref::<38, 38>(
-                isolate,
-                c"Expected function as single argument.".as_ptr() as *const [i8; 38],
-            );
+            ThrowError_i8_array_ref::<38, 38>(isolate, rt::literal(b"Expected function as single argument.\0"));
             return;
         }
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
@@ -6157,7 +6140,7 @@ impl Shell {
                     )
                 };
             if !IsJSFunctionOrBoundFunctionOrWrappedFunction_Tagged_HeapObject(target.base) {
-                ThrowError_i8_array_ref::<29, 29>(isolate, c"Expected function as target.".as_ptr() as *const [i8; 29]);
+                ThrowError_i8_array_ref::<29, 29>(isolate, rt::literal(b"Expected function as target.\0"));
                 return;
             }
             callable = internal_handle_T_Isolate_ptr_72_3c72b::<JSFunctionOrBoundFunctionOrWrappedFunction>(
@@ -6178,10 +6161,7 @@ impl Shell {
         if !SharedFunctionInfo::HasBytecodeArray(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
         ) {
-            ThrowError_i8_array_ref::<40, 40>(
-                isolate,
-                c"Function has no BytecodeArray attached.".as_ptr() as *const [i8; 40],
-            );
+            ThrowError_i8_array_ref::<40, 40>(isolate, rt::literal(b"Function has no BytecodeArray attached.\0"));
             return;
         }
         let bytecodes = internal_handle_T_Isolate_ptr_72_3c72b::<BytecodeArray>(
@@ -6223,10 +6203,7 @@ impl Shell {
                 if BytecodeOffsetIterator::current_bytecode_offset(offset_iterator.op_arrow())
                     != BytecodeArrayIterator::current_offset(bytecode_iterator)
                 {
-                    ThrowError_i8_array_ref::<35, 35>(
-                        isolate,
-                        c"Baseline bytecode offset mismatch.".as_ptr() as *const [i8; 35],
-                    );
+                    ThrowError_i8_array_ref::<35, 35>(isolate, rt::literal(b"Baseline bytecode offset mismatch.\0"));
                     return;
                 }
                 // Check that we map every address to this bytecode correctly.
@@ -6244,7 +6221,7 @@ impl Shell {
                         {
                             ThrowError_i8_array_ref::<49, 49>(
                                 isolate,
-                                c"Baseline bytecode offset mismatch for PC lookup.".as_ptr() as *const [i8; 49],
+                                rt::literal(b"Baseline bytecode offset mismatch for PC lookup.\0"),
                             );
                             return;
                         }
@@ -6257,7 +6234,7 @@ impl Shell {
                 if BytecodeOffsetIterator::done(offset_iterator.op_arrow()) {
                     ThrowError_i8_array_ref::<48, 48>(
                         isolate,
-                        c"Missing bytecode(s) in baseline offset mapping.".as_ptr() as *const [i8; 48],
+                        rt::literal(b"Missing bytecode(s) in baseline offset mapping.\0"),
                     );
                     return;
                 }
@@ -6265,10 +6242,7 @@ impl Shell {
             }
         }
         if has_baseline && !BytecodeOffsetIterator::done(offset_iterator.op_arrow()) {
-            ThrowError_i8_array_ref::<43, 43>(
-                isolate,
-                c"Excess offsets in baseline offset mapping.".as_ptr() as *const [i8; 43],
-            );
+            ThrowError_i8_array_ref::<43, 43>(isolate, rt::literal(b"Excess offsets in baseline offset mapping.\0"));
         }
     }
 
@@ -6364,14 +6338,15 @@ impl Shell {
             // creation.
             ThrowError_i8_array_ref::<71, 71>(
                 isolate,
-                c"d8.promise.setHooks is disabled with --correctness-fuzzer-suppressions".as_ptr() as *const [i8; 71],
+                rt::literal(b"d8.promise.setHooks is disabled with --correctness-fuzzer-suppressions\0"),
             );
             return;
         }
         ThrowError_i8_array_ref::<97, 97>(
             isolate,
-            c"d8.promise.setHooks is disabled due to missing build flag v8_enabale_javascript_in_promise_hooks".as_ptr()
-                as *const [i8; 97],
+            rt::literal(
+                b"d8.promise.setHooks is disabled due to missing build flag v8_enabale_javascript_in_promise_hooks\0",
+            ),
         );
     }
 
@@ -6401,7 +6376,7 @@ impl Shell {
             ) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let pair = ValueSerializer::Release(serializer);
         let buffer = ArrayBuffer::New_usize(isolate, pair.second, backing_store_initialization_mode::kZeroInitialized);
@@ -6436,10 +6411,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info, 0)))
         {
-            ThrowError_i8_array_ref::<41, 41>(
-                isolate,
-                c"Can only deserialize from an ArrayBuffer".as_ptr() as *const [i8; 41],
-            );
+            ThrowError_i8_array_ref::<41, 41>(isolate, rt::literal(b"Can only deserialize from an ArrayBuffer\0"));
             return;
         }
         let mut backing_store = ArrayBufferBase::GetBackingStore(Local::<ArrayBuffer>::op_arrow(
@@ -6487,10 +6459,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info, 0)))
         {
-            ThrowError_i8_array_ref::<42, 42>(
-                isolate,
-                c"First argument must be a WasmModuleObject".as_ptr() as *const [i8; 42],
-            );
+            ThrowError_i8_array_ref::<42, 42>(isolate, rt::literal(b"First argument must be a WasmModuleObject\0"));
             return;
         }
         let module_obj = DirectHandle::<crate::src::wasm::wasm_objects::WasmModuleObject>::internal_new_T_674_f08ef(
@@ -6591,10 +6560,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info, 0)))
         {
-            ThrowError_i8_array_ref::<38, 38>(
-                isolate,
-                c"First argument must be an ArrayBuffer".as_ptr() as *const [i8; 38],
-            );
+            ThrowError_i8_array_ref::<38, 38>(isolate, rt::literal(b"First argument must be an ArrayBuffer\0"));
             return;
         }
         if !Value::IsTypedArray(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
@@ -6602,10 +6568,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info, 1)))
         {
-            ThrowError_i8_array_ref::<37, 37>(
-                isolate,
-                c"Second argument must be a TypedArray".as_ptr() as *const [i8; 37],
-            );
+            ThrowError_i8_array_ref::<37, 37>(isolate, rt::literal(b"Second argument must be a TypedArray\0"));
             return;
         }
         let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
@@ -6642,7 +6605,7 @@ impl Shell {
         if ArrayBufferBase::WasDetached(
             Local::<ArrayBuffer>::op_arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase
         ) {
-            ThrowError_i8_array_ref::<27, 27>(isolate, c"First argument is detached".as_ptr() as *const [i8; 27]);
+            ThrowError_i8_array_ref::<27, 27>(isolate, rt::literal(b"First argument is detached\0"));
             return;
         }
         if ArrayBufferBase::WasDetached(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(Local::<
@@ -6650,10 +6613,7 @@ impl Shell {
         >::op_arrow(
             &raw const wire_bytes_view,
         )))) {
-            ThrowError_i8_array_ref::<37, 37>(
-                isolate,
-                c"Second argument's buffer is detached".as_ptr() as *const [i8; 37],
-            );
+            ThrowError_i8_array_ref::<37, 37>(isolate, rt::literal(b"Second argument's buffer is detached\0"));
             return;
         }
         // Make copies of the provided buffers, to avoid manipulation during
@@ -6672,7 +6632,7 @@ impl Shell {
         }
         let _wire_bytes_vec = rt::guard(wire_bytes_vec);
         let mut serialized_bytes_vec = rt::room!(UniqueArray<u8>);
-        UniqueCopyOf_usize::<u8>(
+        base_UniqueCopyOf_T_usize_181_0ae59::<u8>(
             &raw mut serialized_bytes_vec,
             ArrayBufferBase::Data(
                 Local::<ArrayBuffer>::op_arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase
@@ -6700,10 +6660,7 @@ impl Shell {
                 Shell_wasm_serialized_bytes_mutex_.p(),
             )));
             if unordered_set_usize::count_usize_ref(Shell_wasm_serialized_bytes_hashes_.p(), &raw const hash) == 0 {
-                ThrowError_i8_array_ref::<40, 40>(
-                    isolate,
-                    c"Trying to deserialize manipulated bytes".as_ptr() as *const [i8; 40],
-                );
+                ThrowError_i8_array_ref::<40, 40>(isolate, rt::literal(b"Trying to deserialize manipulated bytes\0"));
                 return;
             }
         }
@@ -6766,8 +6723,7 @@ impl Shell {
                 // above.
                 ThrowError_i8_array_ref::<76, 76>(
                     isolate,
-                    c"Deserialization failed, probably because of mismatched compile time imports".as_ptr()
-                        as *const [i8; 76],
+                    rt::literal(b"Deserialization failed, probably because of mismatched compile time imports\0"),
                 );
                 return;
             }
@@ -6832,7 +6788,7 @@ impl Shell {
         {
             ThrowError_i8_array_ref::<47, 47>(
                 isolate,
-                c"The OnProfileEnd listener has to be a function".as_ptr() as *const [i8; 47],
+                rt::literal(b"The OnProfileEnd listener has to be a function\0"),
             );
             return;
         }
@@ -7013,7 +6969,7 @@ pub unsafe fn WriteToFile(file: *mut _IO_FILE, info: *const FunctionCallbackInfo
                 OS::ExitProcess(1);
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -7069,7 +7025,7 @@ impl Shell {
         {
             file = Fopen(SafeUtf8Value::op_deref(file_name), c"wb".as_ptr());
             if file.is_null() {
-                ThrowError_i8_array_ref::<19, 19>(isolate, c"Error opening file".as_ptr() as *const [i8; 19]);
+                ThrowError_i8_array_ref::<19, 19>(isolate, rt::literal(b"Error opening file\0"));
                 return;
             }
             let data: *mut rt::c_void;
@@ -7108,7 +7064,7 @@ impl Shell {
         } else {
             file = Fopen(SafeUtf8Value::op_deref(file_name), c"w".as_ptr());
             if file.is_null() {
-                ThrowError_i8_array_ref::<19, 19>(isolate, c"Error opening file".as_ptr() as *const [i8; 19]);
+                ThrowError_i8_array_ref::<19, 19>(isolate, rt::literal(b"Error opening file\0"));
                 return;
             }
             WriteToFile(file, info, 1);
@@ -7208,10 +7164,7 @@ impl Shell {
             // If fgets gets an error, throw and give up.
             let input = fgets(buffer as *mut i8, Shell_ReadFromStdin_kBufferSize, *stdin.p());
             if ferror(*stdin.p()) != 0 {
-                ThrowError_i8_array_ref::<31, 31>(
-                    isolate,
-                    c"Error while reading from stdin".as_ptr() as *const [i8; 31],
-                );
+                ThrowError_i8_array_ref::<31, 31>(isolate, rt::literal(b"Error while reading from stdin\0"));
                 return MaybeLocal::<String_>::new();
             }
             if input.is_null() {
@@ -7234,8 +7187,8 @@ impl Shell {
                         length,
                     )),
                 );
-            } else if length > 1 && *(buffer as *mut i8).offset(length.wrapping_sub(2) as isize) == 92 {
-                *(buffer as *mut i8).offset(length.wrapping_sub(2) as isize) = b'\n' as i8;
+            } else if length > 1 && *(buffer as *mut i8).offset((length - 2) as isize) == 92 {
+                *(buffer as *mut i8).offset((length - 2) as isize) = b'\n' as i8;
                 accumulator = String_::Concat(
                     isolate,
                     accumulator,
@@ -7243,7 +7196,7 @@ impl Shell {
                         isolate,
                         buffer as *const i8,
                         new_string_type::kNormal,
-                        length.wrapping_sub(1),
+                        length - 1,
                     )),
                 );
             } else {
@@ -7259,7 +7212,7 @@ impl Shell {
                 ));
             }
             if accumulator.base.base.IsEmpty() {
-                ThrowError_i8_array_ref::<22, 22>(isolate, c"String limit exceeded".as_ptr() as *const [i8; 22]);
+                ThrowError_i8_array_ref::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
                 return MaybeLocal::<String_>::new();
             }
         }
@@ -7303,7 +7256,7 @@ impl Shell {
                     return;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7523,40 +7476,31 @@ impl Shell {
             &raw const maybe_function_string,
             &raw mut function_string,
         ) {
-            ThrowError_i8_array_ref::<37, 37>(
-                isolate,
-                c"Failed to convert function to string".as_ptr() as *const [i8; 37],
-            );
+            ThrowError_i8_array_ref::<37, 37>(isolate, rt::literal(b"Failed to convert function to string\0"));
             return false;
         }
-        *source = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
-            isolate,
-            c"(".as_ptr() as *const [i8; 2],
-            new_string_type::kNormal,
-        );
+        *source =
+            String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(isolate, rt::literal(b"(\0"), new_string_type::kNormal);
         *source = String_::Concat(isolate, *source, function_string);
         if (*source).base.base.IsEmpty() {
-            ThrowError_i8_array_ref::<22, 22>(isolate, c"String limit exceeded".as_ptr() as *const [i8; 22]);
+            ThrowError_i8_array_ref::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
             return false;
         }
-        let middle = String_::NewFromUtf8Literal_i8_array_ref::<3, 3>(
-            isolate,
-            c")(".as_ptr() as *const [i8; 3],
-            new_string_type::kNormal,
-        );
+        let middle =
+            String_::NewFromUtf8Literal_i8_array_ref::<3, 3>(isolate, rt::literal(b")(\0"), new_string_type::kNormal);
         *source = String_::Concat(isolate, *source, middle);
         if (*source).base.base.IsEmpty() {
-            ThrowError_i8_array_ref::<22, 22>(isolate, c"String limit exceeded".as_ptr() as *const [i8; 22]);
+            ThrowError_i8_array_ref::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
             return false;
         }
         if !arguments.base.base.IsEmpty() && !Value::IsUndefined(Local::<Value>::op_arrow(&raw const arguments)) {
             if !Value::IsArray(Local::<Value>::op_arrow(&raw const arguments)) {
-                ThrowError_i8_array_ref::<29, 29>(isolate, c"'arguments' must be an array".as_ptr() as *const [i8; 29]);
+                ThrowError_i8_array_ref::<29, 29>(isolate, rt::literal(b"'arguments' must be an array\0"));
                 return false;
             }
             let comma = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                 isolate,
-                c",".as_ptr() as *const [i8; 2],
+                rt::literal(b",\0"),
                 new_string_type::kNormal,
             );
             let array = arguments.v8_As_const_432_fa655::<Array>();
@@ -7565,17 +7509,14 @@ impl Shell {
                 if i > 0 {
                     *source = String_::Concat(isolate, *source, comma);
                     if (*source).base.base.IsEmpty() {
-                        ThrowError_i8_array_ref::<22, 22>(
-                            isolate,
-                            c"String limit exceeded".as_ptr() as *const [i8; 22],
-                        );
+                        ThrowError_i8_array_ref::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
                         return false;
                     }
                 }
                 let maybe_argument = Object::Get(Local::<Array>::op_arrow(&raw const array) as *mut Object, context, i);
                 let mut argument = Local::<Value>::new();
                 if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(&raw const maybe_argument, &raw mut argument) {
-                    ThrowError_i8_array_ref::<23, 23>(isolate, c"Failed to get argument".as_ptr() as *const [i8; 23]);
+                    ThrowError_i8_array_ref::<23, 23>(isolate, rt::literal(b"Failed to get argument\0"));
                     return false;
                 }
                 if !Value::IsObject(Local::<Value>::op_arrow(&raw const argument))
@@ -7583,7 +7524,7 @@ impl Shell {
                 {
                     ThrowError_i8_array_ref::<53, 53>(
                         isolate,
-                        c"Invalid argument, must be a JSON-serializable object".as_ptr() as *const [i8; 53],
+                        rt::literal(b"Invalid argument, must be a JSON-serializable object\0"),
                     );
                     return false;
                 }
@@ -7592,28 +7533,22 @@ impl Shell {
                     &JSON::Stringify(context, argument, Local::<String_>::new()),
                     &raw mut argument_string,
                 ) {
-                    ThrowError_i8_array_ref::<37, 37>(
-                        isolate,
-                        c"Failed to convert argument to string".as_ptr() as *const [i8; 37],
-                    );
+                    ThrowError_i8_array_ref::<37, 37>(isolate, rt::literal(b"Failed to convert argument to string\0"));
                     return false;
                 }
                 *source = String_::Concat(isolate, *source, argument_string);
                 if (*source).base.base.IsEmpty() {
-                    ThrowError_i8_array_ref::<22, 22>(isolate, c"String limit exceeded".as_ptr() as *const [i8; 22]);
+                    ThrowError_i8_array_ref::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
                     return false;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
-        let suffix = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
-            isolate,
-            c")".as_ptr() as *const [i8; 2],
-            new_string_type::kNormal,
-        );
+        let suffix =
+            String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(isolate, rt::literal(b")\0"), new_string_type::kNormal);
         *source = String_::Concat(isolate, *source, suffix);
         if (*source).base.base.IsEmpty() {
-            ThrowError_i8_array_ref::<22, 22>(isolate, c"String limit exceeded".as_ptr() as *const [i8; 22]);
+            ThrowError_i8_array_ref::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
             return false;
         }
         true
@@ -7722,10 +7657,7 @@ impl Shell {
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info, 0))))
         {
-            ThrowError_i8_array_ref::<44, 44>(
-                isolate,
-                c"1st argument must be a string or a function".as_ptr() as *const [i8; 44],
-            );
+            ThrowError_i8_array_ref::<44, 44>(isolate, rt::literal(b"1st argument must be a string or a function\0"));
             return;
         }
         let mut source = Local::<String_>::new();
@@ -7738,14 +7670,11 @@ impl Shell {
             ) {
                 return;
             }
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         if !FunctionCallbackInfo::<Value>::IsConstructCall(info) {
-            ThrowError_i8_array_ref::<36, 36>(
-                isolate,
-                c"Worker must be constructed with new".as_ptr() as *const [i8; 36],
-            );
+            ThrowError_i8_array_ref::<36, 36>(isolate, rt::literal(b"Worker must be constructed with new\0"));
             return;
         }
         // Initialize the embedder field to 0; if we return early without
@@ -7779,7 +7708,7 @@ impl Shell {
             if String__Utf8Value::op_deref(script).is_null()
                 || String__Utf8Value::length(script) > String_::kMaxLength as usize
             {
-                ThrowError_i8_array_ref::<24, 24>(isolate, c"Can't get worker script".as_ptr() as *const [i8; 24]);
+                ThrowError_i8_array_ref::<24, 24>(isolate, rt::literal(b"Can't get worker script\0"));
                 return;
             }
             // The C++ worker object's lifetime is shared between the
@@ -7810,7 +7739,7 @@ impl Shell {
                 thread_priority::kDefault
             };
             if !Worker::StartWorkerThread(isolate, <shared_ptr<Worker>>::__Cr_new_T_d58d3(worker), priority) {
-                ThrowError_i8_array_ref::<19, 19>(isolate, c"Can't start thread".as_ptr() as *const [i8; 19]);
+                ThrowError_i8_array_ref::<19, 19>(isolate, rt::literal(b"Can't start thread\0"));
                 return;
             }
             PerIsolateData::RegisterWorker(
@@ -7826,7 +7755,7 @@ impl Shell {
         >(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::Length(info) < 1 {
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let mut worker = GetWorkerFromInternalField(
@@ -7989,7 +7918,7 @@ impl OnMessageFromWorkerTask {
                 context,
                 Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                     (*this).isolate_,
-                    c"data".as_ptr() as *const [i8; 5],
+                    rt::literal(b"data\0"),
                     new_string_type::kInternalized,
                 )),
                 value,
@@ -8201,7 +8130,7 @@ impl Shell {
         >(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::Length(info) < 1 {
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let mut worker = GetWorkerFromInternalField(
@@ -8449,7 +8378,7 @@ impl Shell {
         // event handler, add this if we ever actually need it.
         let onerror_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             isolate,
-            c"onerror".as_ptr() as *const [i8; 8],
+            rt::literal(b"onerror\0"),
             new_string_type::kNormal,
         );
         let mut onerror = Local::<Value>::new();
@@ -8758,7 +8687,7 @@ impl Shell {
             ));
             let name = String_::NewFromUtf8Literal_i8_array_ref::<13, 13>(
                 isolate,
-                c"d8-stringify".as_ptr() as *const [i8; 13],
+                rt::literal(b"d8-stringify\0"),
                 new_string_type::kNormal,
             );
             rt::local!(origin, ScriptOrigin);
@@ -8884,7 +8813,7 @@ impl Shell {
             Local::<ObjectTemplate>::op_arrow(&raw const proto_template) as *mut Template,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
                 isolate,
-                c"nodeType".as_ptr() as *const [i8; 9],
+                rt::literal(b"nodeType\0"),
                 new_string_type::kNormal,
             )),
             nodeType,
@@ -8909,7 +8838,7 @@ impl Shell {
             Local::<Name>::new_T_373::<Symbol>(Symbol::GetToStringTag(isolate)),
             Local::<Data>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 isolate,
-                c"global".as_ptr() as *const [i8; 7],
+                rt::literal(b"global\0"),
                 new_string_type::kNormal,
             )),
             None_,
@@ -9217,7 +9146,7 @@ impl Shell {
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
         if FunctionCallbackInfo::<Value>::Length(info) != 1 {
-            ThrowError_i8_array_ref::<27, 27>(isolate, c"chdir() takes one argument".as_ptr() as *const [i8; 27]);
+            ThrowError_i8_array_ref::<27, 27>(isolate, rt::literal(b"chdir() takes one argument\0"));
             return;
         }
         rt::local!(directory, SafeUtf8Value);
@@ -9238,10 +9167,7 @@ impl Shell {
             <basic_string<i8>>::ctor_0(t_1.p(), SafeUtf8Value::op_deref(directory), rt::zeroed!(allocator<i8>));
             !Self::ChangeWorkingDirectory(t_1.live(), /* print_error= */ false)
         } {
-            ThrowError_i8_array_ref::<39, 39>(
-                isolate,
-                c"os.chdir(): Failed to change directory".as_ptr() as *const [i8; 39],
-            );
+            ThrowError_i8_array_ref::<39, 39>(isolate, rt::literal(b"os.chdir(): Failed to change directory\0"));
         }
     }
 
@@ -9273,7 +9199,7 @@ impl Shell {
             c"name".as_ptr(),
             Local::<Data>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<6, 6>(
                 isolate,
-                c"linux".as_ptr() as *const [i8; 6],
+                rt::literal(b"linux\0"),
                 new_string_type::kNormal,
             )),
             ReadOnly,
@@ -9284,7 +9210,9 @@ impl Shell {
             c"d8Path".as_ptr(),
             Local::<Data>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
                 isolate,
-                <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).d8_path),
+                ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                    &raw const (*Shell_options.p()).d8_path,
+                ),
                 new_string_type::kNormal,
                 -1,
             ))),
@@ -9312,7 +9240,7 @@ impl Shell {
             Local::<FunctionTemplate>::op_arrow(&raw const worker_fun_template),
             String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 isolate,
-                c"Worker".as_ptr() as *const [i8; 7],
+                rt::literal(b"Worker\0"),
                 new_string_type::kNormal,
             ),
         );
@@ -9886,7 +9814,7 @@ impl Shell {
             Local::<ObjectTemplate>::op_arrow(&raw const realm_template) as *mut Template,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 isolate,
-                c"shared".as_ptr() as *const [i8; 7],
+                rt::literal(b"shared\0"),
                 new_string_type::kNormal,
             )),
             Some(Self::RealmSharedGet_plain),
@@ -10131,7 +10059,7 @@ impl Shell {
                 Local::<ObjectTemplate>::op_arrow(&raw const test_template) as *mut Template,
                 Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
                     isolate,
-                    c"FastCAPI".as_ptr() as *const [i8; 9],
+                    rt::literal(b"FastCAPI\0"),
                     new_string_type::kNormal,
                 )),
                 Shell_CreateD8Template_Lambda_5136::to_fn(&Shell_CreateD8Template_Lambda_5136 { _empty: 0 }),
@@ -10144,7 +10072,7 @@ impl Shell {
                 Local::<ObjectTemplate>::op_arrow(&raw const test_template) as *mut Template,
                 Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<18, 18>(
                     isolate,
-                    c"LeafInterfaceType".as_ptr() as *const [i8; 18],
+                    rt::literal(b"LeafInterfaceType\0"),
                     new_string_type::kNormal,
                 )),
                 Shell_CreateD8Template_Lambda_5142::to_fn(&Shell_CreateD8Template_Lambda_5142 { _empty: 0 }),
@@ -10477,7 +10405,7 @@ impl Shell {
                 Local::<ObjectTemplate>::op_arrow(&raw const constants_template) as *mut Template,
                 Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<22, 22>(
                     isolate,
-                    c"maxFixedArrayCapacity".as_ptr() as *const [i8; 22],
+                    rt::literal(b"maxFixedArrayCapacity\0"),
                     new_string_type::kInternalized,
                 )),
                 Local::<Data>::new_T_373::<Number>(Number::New_u32(isolate, kMaxFixedArrayCapacity)),
@@ -10487,7 +10415,7 @@ impl Shell {
                 Local::<ObjectTemplate>::op_arrow(&raw const constants_template) as *mut Template,
                 Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<19, 19>(
                     isolate,
-                    c"maxFastArrayLength".as_ptr() as *const [i8; 19],
+                    rt::literal(b"maxFastArrayLength\0"),
                     new_string_type::kInternalized,
                 )),
                 Local::<Data>::new_T_373::<Number>(Number::New_u32(isolate, JSArray::kMaxFastArrayLength)),
@@ -10758,7 +10686,7 @@ impl Shell {
             exception = Exception::Error(
                 String_::NewFromUtf8Literal_i8_array_ref::<19, 19>(
                     isolate,
-                    c"Unhandled Promise.".as_ptr() as *const [i8; 19],
+                    rt::literal(b"Unhandled Promise.\0"),
                     new_string_type::kNormal,
                 ),
                 Local::<Value>::new(),
@@ -10888,7 +10816,7 @@ impl Shell {
             }
             let name = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 isolate,
-                c"arguments".as_ptr() as *const [i8; 10],
+                rt::literal(b"arguments\0"),
                 new_string_type::kInternalized,
             );
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
@@ -10901,7 +10829,7 @@ impl Shell {
         // setup console global.
         let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             isolate,
-            c"console".as_ptr() as *const [i8; 8],
+            rt::literal(b"console\0"),
             new_string_type::kInternalized,
         );
         let console = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -11089,7 +11017,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                     let _function_data = rt::guard(&raw mut function_data);
                     let function = vector_WasmFunction::op_index_const(
                         &raw const (*wasm_module).functions,
-                        ((*wasm_module).num_imported_functions as usize).wrapping_add(declared_function_index),
+                        (*wasm_module).num_imported_functions as usize + declared_function_index,
                     );
                     // Write function stats.
                     {
@@ -11100,10 +11028,8 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                             bytecode_disasm_offsets,
                             &mut (*function).code.offset(),
                         ) as i32;
-                        let first_instruction_offset = *vector_i32::op_index(
-                            &raw mut function_body_offsets,
-                            declared_function_index.wrapping_mul(2),
-                        ) as u32;
+                        let first_instruction_offset =
+                            *vector_i32::op_index(&raw mut function_body_offsets, declared_function_index * 2) as u32;
                         let first_instruction_line = *map_u32_u32::__Cr_op_index_u32_ref_69cb0(
                             bytecode_disasm_offsets,
                             &raw const first_instruction_offset,
@@ -11126,7 +11052,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                             {
                                 rt::temp!(t_5, basic_string<i8>);
                                 op_shl_i8_char_traits_i8_allocator_i8(
-                                    (name_stream as *mut u8).add(16) as *mut ostream,
+                                    (name_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     {
                                         ToSTLString(t_5.p(), isolate, function_name);
                                         t_5.live()
@@ -11137,7 +11063,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_i32(
                                     op_shl_char_traits_i8_i8_ptr(
-                                        (name_stream as *mut u8).add(16) as *mut ostream,
+                                        (name_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"<".as_ptr(),
                                     ),
                                     start_line,
@@ -11193,10 +11119,10 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                                 Coverage_BlockData::Count(&raw const block_data),
                             );
                         }
-                        i_block = i_block.wrapping_add(1);
+                        i_block += 1;
                     }
                 }
-                declared_function_index = declared_function_index.wrapping_add(1);
+                declared_function_index += 1;
             }
             // Write per-line coverage. LCOV uses 1-based line numbers.
             let mut j: usize = 0;
@@ -11206,7 +11132,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                         op_shl_char_traits_i8_i8_ptr(
                             ostream::op_shl_usize(
                                 op_shl_char_traits_i8_i8_ptr(sink as *mut ostream, c"DA:".as_ptr()),
-                                j.wrapping_add(1),
+                                j + 1,
                             ),
                             c",".as_ptr(),
                         ),
@@ -11214,14 +11140,14 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                     ),
                     Some(endl_i8_char_traits_i8),
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_char_traits_i8_i8_ptr(sink as *mut ostream, c"end_of_record".as_ptr()),
                 Some(endl_i8_char_traits_i8),
             );
         }
-        i_script = i_script.wrapping_add(1);
+        i_script += 1;
     }
     rt::printf(
         c"Wrote WebAssembly LCOV data to %s\n".as_ptr(),
@@ -11318,7 +11244,7 @@ impl Shell {
                                 {
                                     rt::temp!(t_4, basic_string<i8>);
                                     op_shl_i8_char_traits_i8_allocator_i8(
-                                        (name_stream as *mut u8).add(16) as *mut ostream,
+                                        (name_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         {
                                             ToSTLString(t_4.p(), isolate, function_name);
                                             t_4.live()
@@ -11329,7 +11255,8 @@ impl Shell {
                                 op_shl_char_traits_i8_i8_ptr(
                                     ostream::op_shl_i32(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (name_stream as *mut u8).add(16) as *mut ostream,
+                                            (name_stream as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                as *mut ostream,
                                             c"<".as_ptr(),
                                         ),
                                         start_line.wrapping_add(1),
@@ -11338,7 +11265,7 @@ impl Shell {
                                 );
                                 op_shl_char_traits_i8_i8_ptr(
                                     ostream::op_shl_i32(
-                                        (name_stream as *mut u8).add(16) as *mut ostream,
+                                        (name_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         Location::GetColumnNumber(&raw const start),
                                     ),
                                     c">".as_ptr(),
@@ -11372,10 +11299,10 @@ impl Shell {
                                 let count = Coverage_BlockData::Count(&raw const block_data);
                                 WriteLcovDataForRange(&raw mut lines, start_line, end_line, count);
                             }
-                            k = k.wrapping_add(1);
+                            k += 1;
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 // Write per-line coverage. LCOV uses 1-based line numbers.
                 let mut j: usize = 0;
@@ -11385,7 +11312,7 @@ impl Shell {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_usize(
                                     op_shl_char_traits_i8_i8_ptr(sink as *mut ostream, c"DA:".as_ptr()),
-                                    j.wrapping_add(1),
+                                    j + 1,
                                 ),
                                 c",".as_ptr(),
                             ),
@@ -11393,14 +11320,14 @@ impl Shell {
                         ),
                         Some(endl_i8_char_traits_i8),
                     );
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_char_traits_i8_i8_ptr(sink as *mut ostream, c"end_of_record".as_ptr()),
                     Some(endl_i8_char_traits_i8),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -11787,7 +11714,9 @@ impl FuzzerMonitor {
 
 impl Shell {
     pub unsafe fn ReadChars(ret: *mut optional_UniqueArray_i8, name: *const i8) {
-        if <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).read_from_tcp_port) >= 0 {
+        if ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).read_from_tcp_port)
+            >= 0
+        {
             Self::ReadCharsFromTcpPort(ret, name);
             return;
         }
@@ -12095,7 +12024,7 @@ impl Shell {
                 }
                 let name = String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                     isolate,
-                    c"(d8)".as_ptr() as *const [i8; 5],
+                    rt::literal(b"(d8)\0"),
                     new_string_type::kNormal,
                 );
                 success = Self::ExecuteSource(
@@ -12252,7 +12181,7 @@ impl InspectorFrontend {
         });
         let callback_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             (*this).isolate_,
-            c"receive".as_ptr() as *const [i8; 8],
+            rt::literal(b"receive\0"),
             new_string_type::kInternalized,
         );
         rt::local!(try_catch, TryCatch);
@@ -12539,7 +12468,7 @@ impl InspectorClient {
         ));
         let function_name = String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
             (*this).isolate_,
-            c"send".as_ptr() as *const [i8; 5],
+            rt::literal(b"send\0"),
             new_string_type::kInternalized,
         );
         rt::check!(
@@ -12598,7 +12527,7 @@ impl InspectorClient {
         let _try_catch = rt::guard(try_catch);
         let callback_name = String_::NewFromUtf8Literal_i8_array_ref::<23, 23>(
             (*this).isolate_,
-            c"handleInspectorMessage".as_ptr() as *const [i8; 23],
+            rt::literal(b"handleInspectorMessage\0"),
             new_string_type::kInternalized,
         );
         let context = PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_);
@@ -12829,7 +12758,7 @@ pub unsafe fn SplitBundle(content: *const basic_string<i8>, parts: *mut vector_B
     // Skip whitespace and comments before the first marker.
     while pos < <basic_string<i8>>::__Cr_length_const_f9999(content) {
         if isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(content, pos) as i32) != 0 {
-            pos = pos.wrapping_add(1);
+            pos += 1;
             continue;
         }
         if pos.wrapping_add(2) <= <basic_string<i8>>::__Cr_length_const_f9999(content)
@@ -12851,7 +12780,7 @@ pub unsafe fn SplitBundle(content: *const basic_string<i8>, parts: *mut vector_B
                 if pos == usize::MAX {
                     return false;
                 }
-                pos = pos.wrapping_add(1);
+                pos += 1;
                 continue;
             } else if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(content, pos.wrapping_add(1)) as u8 == b'*' {
                 // Skip multi-line comment.
@@ -12905,7 +12834,7 @@ pub unsafe fn SplitBundle(content: *const basic_string<i8>, parts: *mut vector_B
             if !<basic_string<i8>>::__Cr_empty_const_672c8(header) && *<basic_string<i8>>::back(header) == 13 {
                 <basic_string<i8>>::pop_back(header);
             }
-            pos = nl_pos.wrapping_add(1);
+            pos = nl_pos + 1;
         }
         // Find the next marker.
         let next_marker = <basic_string<i8>>::find_string_ref(content, marker_prefix, pos);
@@ -13169,7 +13098,7 @@ impl SourceGroup {
                 }
                 file_name = arg;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if file_name.is_null() {
             rt::printf(c"Error: --bundle-reprl needs exactly one bundle file\n".as_ptr(), rt::va!());
@@ -13219,7 +13148,7 @@ impl SourceGroup {
                 if i == (*Shell_options.p()).post_filtering_cwd_index {
                     {
                         rt::temp!(t_1, basic_string<i8>);
-                        <ShellOptions_DisallowReassignment<basic_string<i8>>>::to_string(
+                        ShellOptions_DisallowReassignment_string_0::to_string(
                             t_1.p(),
                             &raw const (*Shell_options.p()).cwd,
                         );
@@ -13232,7 +13161,7 @@ impl SourceGroup {
                     let _handle_scope = rt::scoped(HandleScope::new(isolate));
                     let file_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                         isolate,
-                        c"unnamed".as_ptr() as *const [i8; 8],
+                        rt::literal(b"unnamed\0"),
                         new_string_type::kNormal,
                     );
                     let mut source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -13379,7 +13308,9 @@ impl SourceGroup {
             PerIsolateData::ctor(data, isolate);
             let _data = rt::guard(data);
             let mut i: i32 = 0;
-            while i < <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).stress_runs) {
+            while i < ShellOptions_DisallowReassignment::<i32, false>::to_i32(
+                &raw const (*Shell_options.p()).stress_runs,
+            ) {
                 ParkingSemaphore::ParkedWait_LocalIsolate_ptr(
                     &raw mut (*this).next_semaphore_,
                     crate::src::execution::isolate::Isolate::main_thread_local_isolate(
@@ -13432,7 +13363,7 @@ impl SourceGroup {
                 }
                 Shell::CollectGarbage(isolate);
                 Semaphore::Signal(&raw mut (*this).done_semaphore_.base);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Shell::ResetOnProfileEndListener(isolate);
         }
@@ -13670,15 +13601,27 @@ pub static ProcessMessageTask_VTABLE: rt::Const<(rt::VTable<ProcessMessageTask_v
             },
         },
         rt::VTable {
-            offset_to_top: -32,
+            offset_to_top: -(offset_of!(ProcessMessageTask, base.base_Task) as isize),
             type_info: std::ptr::null(),
             slots: Task_vtable {
-                destroy: |p0| unsafe { ProcessMessageTask::dtor((p0 as *mut u8).sub(32) as *mut ProcessMessageTask) },
-                delete: |p0| unsafe {
-                    ProcessMessageTask::dtor((p0 as *mut u8).sub(32) as *mut ProcessMessageTask);
-                    rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                destroy: |p0| unsafe {
+                    ProcessMessageTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(ProcessMessageTask, base.base_Task)) as *mut ProcessMessageTask
+                    )
                 },
-                Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+                delete: |p0| unsafe {
+                    ProcessMessageTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(ProcessMessageTask, base.base_Task)) as *mut ProcessMessageTask
+                    );
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(ProcessMessageTask, base.base_Task)) as *mut rt::c_void
+                    );
+                },
+                Run: |p0| unsafe {
+                    CancelableTask::Run(
+                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask
+                    )
+                },
             },
         },
     ));
@@ -13774,15 +13717,27 @@ pub static TerminateTask_VTABLE: rt::Const<(rt::VTable<TerminateTask_vtable>, rt
             },
         },
         rt::VTable {
-            offset_to_top: -32,
+            offset_to_top: -(offset_of!(TerminateTask, base.base_Task) as isize),
             type_info: std::ptr::null(),
             slots: Task_vtable {
-                destroy: |p0| unsafe { TerminateTask::dtor((p0 as *mut u8).sub(32) as *mut TerminateTask) },
-                delete: |p0| unsafe {
-                    TerminateTask::dtor((p0 as *mut u8).sub(32) as *mut TerminateTask);
-                    rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                destroy: |p0| unsafe {
+                    TerminateTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(TerminateTask, base.base_Task)) as *mut TerminateTask
+                    )
                 },
-                Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+                delete: |p0| unsafe {
+                    TerminateTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(TerminateTask, base.base_Task)) as *mut TerminateTask
+                    );
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(TerminateTask, base.base_Task)) as *mut rt::c_void
+                    );
+                },
+                Run: |p0| unsafe {
+                    CancelableTask::Run(
+                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask
+                    )
+                },
             },
         },
     ));
@@ -13942,7 +13897,7 @@ impl Worker {
             context,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 (*this).isolate_,
-                c"onmessage".as_ptr() as *const [i8; 10],
+                rt::literal(b"onmessage\0"),
                 new_string_type::kInternalized,
             )),
         );
@@ -13968,7 +13923,7 @@ impl Worker {
                 context,
                 Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                     (*this).isolate_,
-                    c"data".as_ptr() as *const [i8; 5],
+                    rt::literal(b"data\0"),
                     new_string_type::kInternalized,
                 )),
                 value,
@@ -14129,7 +14084,7 @@ impl Worker {
                                 Local::<Value>::new_T_373::<String_>(
                                     String_::NewFromUtf8Literal_i8_array_ref::<12, 12>(
                                         (*this).isolate_,
-                                        c"postMessage".as_ptr() as *const [i8; 12],
+                                        rt::literal(b"postMessage\0"),
                                         new_string_type::kInternalized,
                                     ),
                                 ),
@@ -14162,7 +14117,7 @@ impl Worker {
                                 context,
                                 Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<6, 6>(
                                     (*this).isolate_,
-                                    c"close".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"close\0"),
                                     new_string_type::kInternalized,
                                 )),
                                 Local::<Value>::new_T_373::<Function>(close_fun),
@@ -14195,7 +14150,7 @@ impl Worker {
                                 Local::<Value>::new_T_373::<String_>(
                                     String_::NewFromUtf8Literal_i8_array_ref::<14, 14>(
                                         (*this).isolate_,
-                                        c"importScripts".as_ptr() as *const [i8; 14],
+                                        rt::literal(b"importScripts\0"),
                                         new_string_type::kInternalized,
                                     ),
                                 ),
@@ -14205,7 +14160,7 @@ impl Worker {
                         // First run the script
                         let file_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                             (*this).isolate_,
-                            c"unnamed".as_ptr() as *const [i8; 8],
+                            rt::literal(b"unnamed\0"),
                             new_string_type::kNormal,
                         );
                         let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -14241,7 +14196,7 @@ impl Worker {
                                 Local::<Value>::new_T_373::<String_>(
                                     String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                                         (*this).isolate_,
-                                        c"onmessage".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"onmessage\0"),
                                         new_string_type::kInternalized,
                                     ),
                                 ),
@@ -14299,7 +14254,7 @@ impl Worker {
         >(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::Length(info) < 1 {
-            ThrowError_i8_array_ref::<17, 17>(isolate, c"Invalid argument".as_ptr() as *const [i8; 17]);
+            ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let message = FunctionCallbackInfo::<Value>::op_index::<
@@ -14484,7 +14439,7 @@ impl Shell {
             &raw mut (*v8_flags.p()).flag_processing_mode,
             c"abort-on-error".as_ptr(),
         );
-        <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
+        ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
             &raw mut (*Shell_options.p()).d8_path,
             *argv.add(0),
         );
@@ -14711,7 +14666,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(true),
                 ) {
-                    if <ShellOptions_DisallowReassignment<basic_string<i8>>>::v8_WasSpecified_const_faae1(
+                    if ShellOptions_DisallowReassignment_string_0::v8_WasSpecified_const_faae1(
                         &raw const (*Shell_options.p()).cwd,
                     ) {
                         rt::fatal!(V8_Fatal, c"Only one -C option is allowed.");
@@ -14719,7 +14674,7 @@ impl Shell {
                     {
                         rt::temp!(t_1, basic_string<i8>);
                         <basic_string<i8>>::ctor_0(t_1.p(), flag_value, rt::zeroed!(allocator<i8>));
-                        <ShellOptions_DisallowReassignment<basic_string<i8>>>::op_assign_string(
+                        ShellOptions_DisallowReassignment_string_0::op_assign_string(
                             &raw mut (*Shell_options.p()).cwd,
                             t_1.live(),
                         );
@@ -14790,7 +14745,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).icu_data_file,
                         flag_value,
                     );
@@ -14802,7 +14757,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).icu_locale,
                         flag_value,
                     );
@@ -14814,7 +14769,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).snapshot_blob,
                         flag_value,
                     );
@@ -14905,7 +14860,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).trace_path,
                         flag_value,
                     );
@@ -14917,7 +14872,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).trace_config,
                         flag_value,
                     );
@@ -14939,7 +14894,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).lcov_file,
                         flag_value,
                     );
@@ -14960,7 +14915,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).perf_ctl_fd,
                         atoi(flag_value),
                     );
@@ -14972,7 +14927,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).perf_ack_fd,
                         atoi(flag_value),
                     );
@@ -14993,7 +14948,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).read_from_tcp_port,
                         atoi(flag_value),
                     );
@@ -15031,7 +14986,7 @@ impl Shell {
                             rt::va!(requested_size, clamped_size),
                         );
                     }
-                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).thread_pool_size,
                         clamped_size,
                     );
@@ -15102,7 +15057,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).repeat_compile,
                         atoi(flag_value),
                     );
@@ -15115,7 +15070,7 @@ impl Shell {
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
                     // Value is expressed in MB.
-                    <ShellOptions_DisallowReassignment<usize>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<usize, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).max_serializer_memory,
                         atoi(flag_value).wrapping_mul(MB) as usize,
                     );
@@ -15259,8 +15214,10 @@ impl Shell {
             &raw mut (*Shell_options.p()).simulate_errors,
         );
         if (*Shell_options.p()).scope_linux_perf_to_mark_measure.to_bool() {
-            if <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd) == -1
-                || <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd) == -1
+            if ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd)
+                == -1
+                || ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd)
+                    == -1
             {
                 rt::fprintf(
                     *stderr.p(),
@@ -15307,7 +15264,7 @@ impl Shell {
                 let p_2 = &raw mut (*Shell_options.p()).num_isolates;
                 *p_2 = (*p_2).wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*Shell_options.p()).bundle_reprl.to_bool() && (*Shell_options.p()).num_isolates > 1 {
             rt::printf(c"Error: --bundle-reprl does not support --isolate\n".as_ptr(), rt::va!());
@@ -15319,12 +15276,12 @@ impl Shell {
             n_3,
         );
         rt::construct_array(p_4, n_3, |e_5| SourceGroup::ctor(e_5));
-        <ShellOptions_DisallowReassignment<*mut SourceGroup>>::v8_op_assign_T_afacd(
+        ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::v8_op_assign_T_afacd(
             &raw mut (*Shell_options.p()).isolate_sources,
             p_4,
         );
         *g_num_isolates_for_testing.p() = (*Shell_options.p()).num_isolates;
-        let mut current = <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
+        let mut current = ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
             &raw const (*Shell_options.p()).isolate_sources,
         );
         SourceGroup::Begin(current, argv, 1);
@@ -15336,20 +15293,20 @@ impl Shell {
             } else if strcmp(str_, c"--isolate".as_ptr()) == 0 {
                 SourceGroup::End(current, i);
                 current = current.add(1);
-                SourceGroup::Begin(current, argv, i.wrapping_add(1));
+                SourceGroup::Begin(current, argv, i + 1);
             } else if strcmp(str_, c"--module".as_ptr()) == 0 || strcmp(str_, c"--json".as_ptr()) == 0 {
                 // Pass on to SourceGroup, which understands these options.
             } else if strncmp(str_, c"--".as_ptr(), 2) == 0 {
                 if !(*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
                     ReportFlagWarning(c"unknown flag %s.\nTry --help for options".as_ptr(), rt::va!(str_));
                 }
-            } else if strcmp(str_, c"-e".as_ptr()) == 0 && i.wrapping_add(1) < argc {
+            } else if strcmp(str_, c"-e".as_ptr()) == 0 && i + 1 < argc {
                 Self::set_script_executed();
             } else if strncmp(str_, c"-".as_ptr(), 1) != 0 {
                 // Not a flag, so it must be a script to execute.
                 Self::set_script_executed();
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         SourceGroup::End(current, argc);
         true
@@ -15390,22 +15347,22 @@ impl Shell_SetOptions_Lambda_7522 {
     }
 
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, flag: *mut ShellOptions_DisallowReassignment<T>) {
-        if !<ShellOptions_DisallowReassignment<T>>::v8_WasSpecified_const_faae1(flag) {
+    pub unsafe fn call<T: Copy>(this: *const Self, flag: *mut ShellOptions_DisallowReassignment<T, false>) {
+        if !ShellOptions_DisallowReassignment::<T, false>::v8_WasSpecified_const_faae1(flag) {
             return;
         }
         if *(*this).disallow_unsafe_flags {
             if *check_d8_flag_contradictions.p() {
                 ReportFlagError(
                     c"Command-line provided flag --%s is prohibited by --disallow-unsafe-flags".as_ptr(),
-                    <ShellOptions_DisallowReassignment<T>>::v8_name_const_a64b5(flag),
+                    ShellOptions_DisallowReassignment::<T, false>::v8_name_const_a64b5(flag),
                 );
             } else {
                 ReportFlagWarning(
                     c"resetting d8 flag --%s due to --disallow-unsafe-flags".as_ptr(),
-                    rt::va!(<ShellOptions_DisallowReassignment<T>>::v8_name_const_a64b5(flag)),
+                    rt::va!(ShellOptions_DisallowReassignment::<T, false>::v8_name_const_a64b5(flag)),
                 );
-                <ShellOptions_DisallowReassignment<T>>::Reset(flag);
+                ShellOptions_DisallowReassignment::<T, false>::Reset(flag);
             }
         } else {
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).test_only_unsafe, true);
@@ -15468,14 +15425,14 @@ impl WaitForAllWorkerAndIsolateThreads_Lambda {
         while i < (*Shell_options.p()).num_isolates {
             if !(*Shell_options.p()).bundle.to_bool() {
                 SourceGroup::WaitForThread(
-                    <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
+                    ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
                         &raw const (*Shell_options.p()).isolate_sources,
                     )
                     .offset(i as isize),
                     parked,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Shell::WaitForRunningWorkers(parked);
     }
@@ -15502,14 +15459,14 @@ impl JoinAllWorkerAndIsolateThreads_Lambda {
         while i < (*Shell_options.p()).num_isolates {
             if !(*Shell_options.p()).bundle.to_bool() {
                 SourceGroup::JoinThread(
-                    <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
+                    ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
                         &raw const (*Shell_options.p()).isolate_sources,
                     )
                     .offset(i as isize),
                     parked,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Shell::WaitForRunningWorkers(parked);
     }
@@ -15524,13 +15481,13 @@ impl Shell {
         while i < (*Shell_options.p()).num_isolates {
             if !(*Shell_options.p()).bundle.to_bool() {
                 SourceGroup::StartExecuteInThread(
-                    <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
+                    ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
                         &raw const (*Shell_options.p()).isolate_sources,
                     )
                     .offset(i as isize),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // The Context object, created inside RunMainIsolate, is used after the method
         // returns in some situations:
@@ -15642,7 +15599,7 @@ impl Shell {
         let mut scripts = vector_string::new();
         let _scripts = rt::guard(&raw mut scripts);
         let read_ok = SourceGroup::ReadBundleReprlScripts(
-            <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
+            ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
                 &raw const (*Shell_options.p()).isolate_sources,
             )
             .add(0),
@@ -15671,7 +15628,7 @@ impl Shell {
         }
         let file_name = String_::NewFromUtf8Literal_i8_array_ref::<12, 12>(
             isolate,
-            c"fuzzcode.js".as_ptr() as *const [i8; 12],
+            rt::literal(b"fuzzcode.js\0"),
             new_string_type::kNormal,
         );
         let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -15695,7 +15652,7 @@ impl Shell {
         keep_context_alive: bool,
         mut reprl_script: optional_string_view,
     ) -> bool {
-        if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file)
+        if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file)
             .is_null()
         {
             Coverage::SelectMode(isolate, coverage_mode::kBlockCount);
@@ -15751,7 +15708,7 @@ impl Shell {
                 success = false;
             }
         } else if !SourceGroup::Execute(
-            <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
+            ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
                 &raw const (*Shell_options.p()).isolate_sources,
             )
             .add(0),
@@ -15768,7 +15725,7 @@ impl Shell {
         }
         Self::WriteLcovData(
             isolate,
-            <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file),
+            ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file),
         );
         success
     }
@@ -16262,7 +16219,7 @@ impl Serializer {
         // but this is fine for testing.
         (*this).current_memory_usage_ = (*this).current_memory_usage_.wrapping_add(size);
         if (*this).current_memory_usage_
-            > <ShellOptions_DisallowReassignment<usize>>::to_usize(
+            > ShellOptions_DisallowReassignment::<usize, false>::to_usize(
                 &raw const (*Shell_options.p()).max_serializer_memory,
             )
         {
@@ -16300,7 +16257,7 @@ impl Serializer {
                     if !Value::IsArrayBuffer(Local::<Value>::op_arrow(&raw const element)) {
                         ThrowError_i8_array_ref::<47, 47>(
                             (*this).isolate_,
-                            c"Transfer array elements must be an ArrayBuffer".as_ptr() as *const [i8; 47],
+                            rt::literal(b"Transfer array elements must be an ArrayBuffer\0"),
                         );
                         return v8_Nothing_135_9b137();
                     }
@@ -16315,7 +16272,7 @@ impl Serializer {
                     ) {
                         ThrowError_i8_array_ref::<56, 56>(
                             (*this).isolate_,
-                            c"ArrayBuffer occurs in the transfer array more than once".as_ptr() as *const [i8; 56],
+                            rt::literal(b"ArrayBuffer occurs in the transfer array more than once\0"),
                         );
                         return v8_Nothing_135_9b137();
                     }
@@ -16339,7 +16296,7 @@ impl Serializer {
         } else {
             ThrowError_i8_array_ref::<44, 44>(
                 (*this).isolate_,
-                c"Transfer list must be an Array or undefined".as_ptr() as *const [i8; 44],
+                rt::literal(b"Transfer list must be an Array or undefined\0"),
             );
             v8_Nothing_135_9b137()
         }
@@ -16360,7 +16317,7 @@ impl Serializer {
             ) {
                 ThrowError_i8_array_ref::<59, 59>(
                     (*this).isolate_,
-                    c"ArrayBuffer is not detachable and could not be transferred".as_ptr() as *const [i8; 59],
+                    rt::literal(b"ArrayBuffer is not detachable and could not be transferred\0"),
                 );
                 return v8_Nothing_135_9b137();
             }
@@ -16677,18 +16634,22 @@ impl Shell {
         }
         if !crate::include::v8_initialization::V8::InitializeICUDefaultLocation(
             *argv.add(0),
-            <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).icu_data_file),
+            ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                &raw const (*Shell_options.p()).icu_data_file,
+            ),
         ) {
             rt::fprintf(*stderr.p(), c"%s: Failed to initialize ICU\n".as_ptr(), rt::va!(*argv.add(0)));
             return 1;
         }
-        if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale)
+        if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale)
             .is_null()
         {
             rt::local!(locale, Locale);
             ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                 locale,
-                <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale),
+                ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                    &raw const (*Shell_options.p()).icu_locale,
+                ),
                 std::ptr::null::<i8>(),
                 std::ptr::null::<i8>(),
                 std::ptr::null::<i8>(),
@@ -16716,12 +16677,12 @@ impl Shell {
             if !(*Shell_options.p()).enable_etw_stack_walking.to_bool() {
                 // Default to protobuf format when Perfetto is used and without json
                 // export.
-                let trace_path: *const i8 = if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
+                let trace_path: *const i8 = if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
                     &raw const (*Shell_options.p()).trace_path,
                 )
                 .is_null()
                 {
-                    <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
+                    ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
                         &raw const (*Shell_options.p()).trace_path,
                     )
                 } else {
@@ -16763,7 +16724,9 @@ impl Shell {
             __Cr_unique_ptr_Platform_41566::op_assign_unique_ptr_Platform_ref(
                 g_platform.p(),
                 &mut rt::scoped(NewDefaultPlatform(
-                    <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).thread_pool_size),
+                    ShellOptions_DisallowReassignment::<i32, false>::to_i32(
+                        &raw const (*Shell_options.p()).thread_pool_size,
+                    ),
                     idle_task_support::kEnabled,
                     in_process_stack_dumping,
                     __Cr_unique_ptr_TracingController_f7ec3::__Cr_new_T_192_5224d::<TracingController>(
@@ -16811,11 +16774,13 @@ impl Shell {
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).freeze_flags_after_init, false);
         }
         crate::include::v8_initialization::V8::Initialize();
-        if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).snapshot_blob)
-            .is_null()
+        if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+            &raw const (*Shell_options.p()).snapshot_blob,
+        )
+        .is_null()
         {
             crate::include::v8_initialization::V8::InitializeExternalStartupDataFromFile(
-                <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
+                ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
                     &raw const (*Shell_options.p()).snapshot_blob,
                 ),
             );
@@ -16929,7 +16894,7 @@ impl Shell {
                 result = 0;
                 if (*Shell_options.p()).trace_enabled.to_bool() {
                     let trace_config: *mut TraceConfig;
-                    if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
+                    if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
                         &raw const (*Shell_options.p()).trace_config,
                     )
                     .is_null()
@@ -16937,7 +16902,7 @@ impl Shell {
                         rt::local!(trace_config_json_str, optional_UniqueArray_i8);
                         Self::ReadChars(
                             trace_config_json_str,
-                            <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
+                            ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
                                 &raw const (*Shell_options.p()).trace_config,
                             ),
                         );
@@ -16945,7 +16910,7 @@ impl Shell {
                         if !optional_UniqueArray_i8::__Cr_to_bool_const_a5a8d(trace_config_json_str) {
                             rt::printf(
                                 c"Failed to read trace config from '%s'\n".as_ptr(),
-                                rt::va!(<ShellOptions_DisallowReassignment<*const i8>>::get(
+                                rt::va!(ShellOptions_DisallowReassignment::<*const i8, false>::get(
                                     &raw const (*Shell_options.p()).trace_config
                                 )),
                             );
@@ -16989,25 +16954,25 @@ impl Shell {
                     }
                 }
                 if (*v8_flags.p()).stress_runs.to_i32() > 0 {
-                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
+                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).stress_runs,
                         (*v8_flags.p()).stress_runs.to_i32(),
                     );
                     let mut i: i32 = 0;
-                    while i < <ShellOptions_DisallowReassignment<i32>>::to_i32(
+                    while i < ShellOptions_DisallowReassignment::<i32, false>::to_i32(
                         &raw const (*Shell_options.p()).stress_runs,
                     ) {
                         rt::printf(
                             c"============ Run %d/%d ============\n".as_ptr(),
                             rt::va!(
-                                i.wrapping_add(1),
-                                <ShellOptions_DisallowReassignment<i32>>::get(
+                                i + 1,
+                                ShellOptions_DisallowReassignment::<i32, false>::get(
                                     &raw const (*Shell_options.p()).stress_runs
                                 )
                             ),
                         );
                         let is_last_run = i
-                            == <ShellOptions_DisallowReassignment<i32>>::to_i32(
+                            == ShellOptions_DisallowReassignment::<i32, false>::to_i32(
                                 &raw const (*Shell_options.p()).stress_runs,
                             )
                             .wrapping_sub(1);
@@ -17023,7 +16988,7 @@ impl Shell {
                             }
                             break;
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 } else if ShellOptions_DisallowReassignment::<u32, true>::to_CodeCacheOptions(
                     &raw const (*Shell_options.p()).code_cache_options,
@@ -17778,8 +17743,8 @@ pub unsafe fn ReportFlagError(format: *const i8, name: *const i8) {
 #[derive(Clone, Copy)]
 pub struct ShellOptions {
     pub can_block: ShellOptions_DisallowReassignment<bool, true>,
-    pub d8_path: ShellOptions_DisallowReassignment<*const i8>,
-    pub cwd: ShellOptions_DisallowReassignment<basic_string<i8>>,
+    pub d8_path: ShellOptions_DisallowReassignment<*const i8, false>,
+    pub cwd: ShellOptions_DisallowReassignment_string_0,
     pub post_filtering_cwd_index: i32,
     pub fuzzilli_coverage_statistics: ShellOptions_DisallowReassignment<bool, true>,
     pub fuzzilli_enable_builtins_coverage: ShellOptions_DisallowReassignment<bool, true>,
@@ -17788,7 +17753,7 @@ pub struct ShellOptions {
     pub omit_quit: ShellOptions_DisallowReassignment<bool, true>,
     pub wait_for_background_tasks: ShellOptions_DisallowReassignment<bool, true>,
     pub simulate_errors: ShellOptions_DisallowReassignment<bool, true>,
-    pub stress_runs: ShellOptions_DisallowReassignment<i32>,
+    pub stress_runs: ShellOptions_DisallowReassignment<i32, false>,
     pub interactive_shell: ShellOptions_DisallowReassignment<bool, true>,
     pub test_shell: bool,
     pub expected_to_throw: ShellOptions_DisallowReassignment<bool, true>,
@@ -17805,24 +17770,24 @@ pub struct ShellOptions {
     pub compile_options: ShellOptions_DisallowReassignment<u32, true>,
     pub code_cache_options: ShellOptions_DisallowReassignment<u32, true>,
     pub streaming_compile: ShellOptions_DisallowReassignment<bool, true>,
-    pub isolate_sources: ShellOptions_DisallowReassignment<*mut SourceGroup>,
-    pub icu_data_file: ShellOptions_DisallowReassignment<*const i8>,
-    pub icu_locale: ShellOptions_DisallowReassignment<*const i8>,
-    pub snapshot_blob: ShellOptions_DisallowReassignment<*const i8>,
+    pub isolate_sources: ShellOptions_DisallowReassignment<*mut SourceGroup, false>,
+    pub icu_data_file: ShellOptions_DisallowReassignment<*const i8, false>,
+    pub icu_locale: ShellOptions_DisallowReassignment<*const i8, false>,
+    pub snapshot_blob: ShellOptions_DisallowReassignment<*const i8, false>,
     pub trace_enabled: ShellOptions_DisallowReassignment<bool, true>,
-    pub trace_path: ShellOptions_DisallowReassignment<*const i8>,
-    pub trace_config: ShellOptions_DisallowReassignment<*const i8>,
-    pub lcov_file: ShellOptions_DisallowReassignment<*const i8>,
+    pub trace_path: ShellOptions_DisallowReassignment<*const i8, false>,
+    pub trace_config: ShellOptions_DisallowReassignment<*const i8, false>,
+    pub lcov_file: ShellOptions_DisallowReassignment<*const i8, false>,
     /// Allow linux perf to be started and stopped by performance.mark and
     /// performance.measure, respectively.
     pub scope_linux_perf_to_mark_measure: ShellOptions_DisallowReassignment<bool, true>,
-    pub perf_ctl_fd: ShellOptions_DisallowReassignment<i32>,
-    pub perf_ack_fd: ShellOptions_DisallowReassignment<i32>,
+    pub perf_ctl_fd: ShellOptions_DisallowReassignment<i32, false>,
+    pub perf_ack_fd: ShellOptions_DisallowReassignment<i32, false>,
     pub disable_in_process_stack_traces: ShellOptions_DisallowReassignment<bool, true>,
-    pub read_from_tcp_port: ShellOptions_DisallowReassignment<i32>,
+    pub read_from_tcp_port: ShellOptions_DisallowReassignment<i32, false>,
     pub enable_os_system: ShellOptions_DisallowReassignment<bool, true>,
     pub apply_priority: ShellOptions_DisallowReassignment<bool, true>,
-    pub thread_pool_size: ShellOptions_DisallowReassignment<i32>,
+    pub thread_pool_size: ShellOptions_DisallowReassignment<i32, false>,
     pub stress_delay_tasks: ShellOptions_DisallowReassignment<bool, true>,
     pub arguments: vector_const_i8_ptr,
     pub include_arguments: ShellOptions_DisallowReassignment<bool, true>,
@@ -17834,10 +17799,10 @@ pub struct ShellOptions {
     /// Applies to JSON deserialization.
     pub stress_deserialize: ShellOptions_DisallowReassignment<bool, true>,
     pub compile_only: ShellOptions_DisallowReassignment<bool, true>,
-    pub repeat_compile: ShellOptions_DisallowReassignment<i32>,
+    pub repeat_compile: ShellOptions_DisallowReassignment<i32, false>,
     pub wasm_trap_handler: ShellOptions_DisallowReassignment<bool, true>,
     pub expose_fast_api: ShellOptions_DisallowReassignment<bool, true>,
-    pub max_serializer_memory: ShellOptions_DisallowReassignment<usize>,
+    pub max_serializer_memory: ShellOptions_DisallowReassignment<usize, false>,
     pub bundle: ShellOptions_DisallowReassignment<bool, true>,
     pub bundle_reprl: ShellOptions_DisallowReassignment<bool, true>,
 }
@@ -17851,10 +17816,11 @@ impl ShellOptions {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).can_block = ShellOptions_DisallowReassignment::<bool, true>::new(c"can_block".as_ptr(), true);
-        (*this).d8_path = <ShellOptions_DisallowReassignment<*const i8>>::new(c"d8-path".as_ptr(), rt::EMPTY.as_ptr());
+        (*this).d8_path =
+            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"d8-path".as_ptr(), rt::EMPTY.as_ptr());
         {
             rt::temp!(t_1, basic_string<i8>);
-            <ShellOptions_DisallowReassignment<basic_string<i8>>>::ctor(&raw mut (*this).cwd, c"C".as_ptr(), {
+            ShellOptions_DisallowReassignment_string_0::ctor(&raw mut (*this).cwd, c"C".as_ptr(), {
                 <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
@@ -17873,7 +17839,7 @@ impl ShellOptions {
             ShellOptions_DisallowReassignment::<bool, true>::new(c"wait-for-background-tasks".as_ptr(), true);
         (*this).simulate_errors =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"simulate-errors".as_ptr(), false);
-        (*this).stress_runs = <ShellOptions_DisallowReassignment<i32>>::new(c"stress-runs".as_ptr(), 1);
+        (*this).stress_runs = ShellOptions_DisallowReassignment::<i32, false>::new(c"stress-runs".as_ptr(), 1);
         (*this).interactive_shell = ShellOptions_DisallowReassignment::<bool, true>::new(c"shell".as_ptr(), false);
         (*this).test_shell = false;
         (*this).expected_to_throw = ShellOptions_DisallowReassignment::<bool, true>::new(c"throws".as_ptr(), false);
@@ -17894,34 +17860,42 @@ impl ShellOptions {
             ShellOptions_DisallowReassignment::<u32, true>::new(c"cache".as_ptr(), Self::kNoProduceCache);
         (*this).streaming_compile =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"streaming-compile".as_ptr(), false);
-        (*this).isolate_sources = <ShellOptions_DisallowReassignment<*mut SourceGroup>>::new(
+        (*this).isolate_sources = ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::new(
             c"isolate-sources".as_ptr(),
             std::ptr::null_mut::<SourceGroup>(),
         );
-        (*this).icu_data_file =
-            <ShellOptions_DisallowReassignment<*const i8>>::new(c"icu-data-file".as_ptr(), std::ptr::null::<i8>());
+        (*this).icu_data_file = ShellOptions_DisallowReassignment::<*const i8, false>::new(
+            c"icu-data-file".as_ptr(),
+            std::ptr::null::<i8>(),
+        );
         (*this).icu_locale =
-            <ShellOptions_DisallowReassignment<*const i8>>::new(c"icu-locale".as_ptr(), std::ptr::null::<i8>());
-        (*this).snapshot_blob =
-            <ShellOptions_DisallowReassignment<*const i8>>::new(c"snapshot_blob".as_ptr(), std::ptr::null::<i8>());
+            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"icu-locale".as_ptr(), std::ptr::null::<i8>());
+        (*this).snapshot_blob = ShellOptions_DisallowReassignment::<*const i8, false>::new(
+            c"snapshot_blob".as_ptr(),
+            std::ptr::null::<i8>(),
+        );
         (*this).trace_enabled = ShellOptions_DisallowReassignment::<bool, true>::new(c"trace-enabled".as_ptr(), false);
         (*this).trace_path =
-            <ShellOptions_DisallowReassignment<*const i8>>::new(c"trace-path".as_ptr(), std::ptr::null::<i8>());
-        (*this).trace_config =
-            <ShellOptions_DisallowReassignment<*const i8>>::new(c"trace-config".as_ptr(), std::ptr::null::<i8>());
+            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"trace-path".as_ptr(), std::ptr::null::<i8>());
+        (*this).trace_config = ShellOptions_DisallowReassignment::<*const i8, false>::new(
+            c"trace-config".as_ptr(),
+            std::ptr::null::<i8>(),
+        );
         (*this).lcov_file =
-            <ShellOptions_DisallowReassignment<*const i8>>::new(c"lcov".as_ptr(), std::ptr::null::<i8>());
+            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"lcov".as_ptr(), std::ptr::null::<i8>());
         (*this).scope_linux_perf_to_mark_measure =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"scope-linux-perf-to-mark-measure".as_ptr(), false);
-        (*this).perf_ctl_fd = <ShellOptions_DisallowReassignment<i32>>::new(c"perf-ctl-fd".as_ptr(), -1);
-        (*this).perf_ack_fd = <ShellOptions_DisallowReassignment<i32>>::new(c"perf-ack-fd".as_ptr(), -1);
+        (*this).perf_ctl_fd = ShellOptions_DisallowReassignment::<i32, false>::new(c"perf-ctl-fd".as_ptr(), -1);
+        (*this).perf_ack_fd = ShellOptions_DisallowReassignment::<i32, false>::new(c"perf-ack-fd".as_ptr(), -1);
         (*this).disable_in_process_stack_traces =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"disable-in-process-stack-traces".as_ptr(), false);
-        (*this).read_from_tcp_port = <ShellOptions_DisallowReassignment<i32>>::new(c"read-from-tcp-port".as_ptr(), -1);
+        (*this).read_from_tcp_port =
+            ShellOptions_DisallowReassignment::<i32, false>::new(c"read-from-tcp-port".as_ptr(), -1);
         (*this).enable_os_system =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"enable-os-system".as_ptr(), false);
         (*this).apply_priority = ShellOptions_DisallowReassignment::<bool, true>::new(c"apply-priority".as_ptr(), true);
-        (*this).thread_pool_size = <ShellOptions_DisallowReassignment<i32>>::new(c"thread-pool-size".as_ptr(), 0);
+        (*this).thread_pool_size =
+            ShellOptions_DisallowReassignment::<i32, false>::new(c"thread-pool-size".as_ptr(), 0);
         (*this).stress_delay_tasks =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"stress-delay-tasks".as_ptr(), false);
         (*this).arguments = vector_const_i8_ptr::new();
@@ -17938,13 +17912,15 @@ impl ShellOptions {
         (*this).stress_deserialize =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"stress-deserialize".as_ptr(), false);
         (*this).compile_only = ShellOptions_DisallowReassignment::<bool, true>::new(c"compile-only".as_ptr(), false);
-        (*this).repeat_compile = <ShellOptions_DisallowReassignment<i32>>::new(c"repeat-compile".as_ptr(), 1);
+        (*this).repeat_compile = ShellOptions_DisallowReassignment::<i32, false>::new(c"repeat-compile".as_ptr(), 1);
         (*this).wasm_trap_handler =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"wasm-trap-handler".as_ptr(), true);
         (*this).expose_fast_api =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"expose-fast-api".as_ptr(), false);
-        (*this).max_serializer_memory =
-            <ShellOptions_DisallowReassignment<usize>>::new(c"max-serializer-memory".as_ptr(), (1 * MB) as usize);
+        (*this).max_serializer_memory = ShellOptions_DisallowReassignment::<usize, false>::new(
+            c"max-serializer-memory".as_ptr(),
+            (1 * MB) as usize,
+        );
         (*this).bundle = ShellOptions_DisallowReassignment::<bool, true>::new(c"bundle".as_ptr(), false);
         (*this).bundle_reprl = ShellOptions_DisallowReassignment::<bool, true>::new(c"bundle-reprl".as_ptr(), false);
     }
@@ -17958,7 +17934,7 @@ impl ShellOptions {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        let p_1 = <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
+        let p_1 = ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
             &raw const (*this).isolate_sources,
         );
         if !p_1.is_null() {
@@ -17966,7 +17942,7 @@ impl ShellOptions {
             rt::operator_delete(rt::array_room(p_1));
         }
         vector_const_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).arguments);
-        <ShellOptions_DisallowReassignment<basic_string<i8>>>::dtor(&raw mut (*this).cwd);
+        ShellOptions_DisallowReassignment_string_0::dtor(&raw mut (*this).cwd);
     }
 }
 
@@ -17976,14 +17952,16 @@ impl ShellOptions {
 /// completely.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ShellOptions_DisallowReassignment<T, const kAllowIdenticalAssignment: bool = false> {
+pub struct ShellOptions_DisallowReassignment<T, const kAllowIdenticalAssignment: bool> {
     pub name_: *const i8,
     pub value_: T,
     pub default_value_: T,
     pub specified_: bool,
 }
 
-impl ShellOptions_DisallowReassignment<basic_string<i8>> {
+pub type ShellOptions_DisallowReassignment_string_0 = ShellOptions_DisallowReassignment<basic_string<i8>, false>;
+
+impl ShellOptions_DisallowReassignment_string_0 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).default_value_);
@@ -18055,17 +18033,17 @@ impl ShellOptions_DisallowReassignment<bool, true> {
     pub unsafe fn v8_name_const_23f1a(self) -> *const i8 { self.name_ }
 }
 
-impl ShellOptions_DisallowReassignment<*const i8> {
+impl ShellOptions_DisallowReassignment<*const i8, false> {
     #[inline]
     pub unsafe fn to_i8_ptr(this: *const Self) -> *const i8 { (*this).value_ }
 }
 
-impl ShellOptions_DisallowReassignment<i32> {
+impl ShellOptions_DisallowReassignment<i32, false> {
     #[inline]
     pub unsafe fn to_i32(this: *const Self) -> i32 { (*this).value_ }
 }
 
-impl ShellOptions_DisallowReassignment<usize> {
+impl ShellOptions_DisallowReassignment<usize, false> {
     #[inline]
     pub unsafe fn to_usize(this: *const Self) -> usize { (*this).value_ }
 }
@@ -18078,12 +18056,12 @@ impl ShellOptions_DisallowReassignment<u32, true> {
     pub unsafe fn to_CodeCacheOptions(this: *const Self) -> ShellOptions_CodeCacheOptions { (*this).value_ }
 }
 
-impl ShellOptions_DisallowReassignment<*mut SourceGroup> {
+impl ShellOptions_DisallowReassignment<*mut SourceGroup, false> {
     #[inline]
     pub unsafe fn to_SourceGroup_ptr(this: *const Self) -> *mut SourceGroup { (*this).value_ }
 }
 
-impl<T: Copy> ShellOptions_DisallowReassignment<T> {
+impl<T: Copy> ShellOptions_DisallowReassignment<T, false> {
     #[inline]
     pub unsafe fn get(this: *const Self) -> T { (*this).value_ }
 

@@ -12,9 +12,9 @@ use crate::src::common::globals::{
 };
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_9a5c, Assembler_GraphVisitor_bef9,
-    ConditionWithHint, EmitProjectionReducer_06b8, EmitProjectionReducer_a479, GraphEmitter_3461, GraphEmitter_f57e,
-    ReducerBase,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_9a5c,
+    Assembler_GraphVisitor_bef9, ConditionWithHint, EmitProjectionReducer_06b8, EmitProjectionReducer_a479,
+    GraphEmitter_3461, GraphEmitter_f57e, ReducerBase,
 };
 use crate::src::compiler::turboshaft::fast_api_call_lowering_reducer::FastApiCallLoweringReducer;
 use crate::src::compiler::turboshaft::index::{
@@ -136,7 +136,7 @@ impl DataViewLoweringReducer<MachineLoweringReducer_d739> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         // We need to keep the {object} (either the JSArrayBuffer or the JSDataView)
@@ -212,7 +212,7 @@ impl DataViewLoweringReducer<MachineLoweringReducer_d739> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         let memory_rep = MemoryRepresentation::FromMachineType(machine_type);
@@ -338,7 +338,7 @@ impl DataViewLoweringReducer<VariableReducer<EmitProjectionReducer_a479>> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_5eb68(&raw mut (*Self::Asm::<Assembler_9a5c>(this)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         // We need to keep the {object} (either the JSArrayBuffer or the JSDataView)
@@ -403,7 +403,7 @@ impl DataViewLoweringReducer<VariableReducer<EmitProjectionReducer_a479>> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_5eb68(&raw mut (*Self::Asm::<Assembler_9a5c>(this)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         let memory_rep = MemoryRepresentation::FromMachineType(machine_type);
@@ -421,5 +421,7 @@ impl DataViewLoweringReducer<VariableReducer<EmitProjectionReducer_a479>> {
 
 impl<Next: Copy> DataViewLoweringReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

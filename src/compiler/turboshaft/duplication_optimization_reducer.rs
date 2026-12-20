@@ -6,8 +6,8 @@
 
 use crate::src::base::template_meta_programming::list::{list1_GraphVisitor_7bc6, tmp_list1_032b1};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9, EmitProjectionReducer,
-    GraphEmitter, GraphEmitter_002e, GraphEmitter_2ebf, ReducerBase, StackBottom,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9,
+    EmitProjectionReducer, GraphEmitter, GraphEmitter_002e, GraphEmitter_2ebf, ReducerBase, StackBottom,
 };
 use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_0735};
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
@@ -706,5 +706,7 @@ impl DuplicationOptimizationReducer_4b8e {
 
 impl<Next: Copy> DuplicationOptimizationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

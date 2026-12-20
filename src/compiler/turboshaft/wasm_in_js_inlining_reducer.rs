@@ -33,7 +33,8 @@ use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_inlining::JSInliner;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_242c, EmitProjectionReducer, GraphEmitter_2384, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_242c, EmitProjectionReducer, GraphEmitter_2384,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData_Builder;
@@ -156,7 +157,7 @@ impl WasmInJSInliningReducer_25a5 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_242c {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_242c
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_242c
     }
 
     /// Strip ProcessWasmArgumentOp, returning just the unwrapped value so the op
@@ -365,22 +366,22 @@ impl WasmInJSInliningReducer_25a5 {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 28>(
                                                 t_1.live(),
-                                                c"Considering Wasm function [".as_ptr() as *const [i8; 28],
+                                                rt::literal(b"Considering Wasm function [\0"),
                                             ),
                                             func_idx,
                                         ),
-                                        c"] ".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"] \0"),
                                     ),
                                     {
                                         JSInliner::WasmFunctionNameForTrace(t_2.p(), native_module, func_idx as i32);
                                         t_2.live()
                                     },
                                 ),
-                                c" of module ".as_ptr() as *const [i8; 12],
+                                rt::literal(b" of module \0"),
                             ),
                             module,
                         ),
-                        c" for inlining".as_ptr() as *const [i8; 14],
+                        rt::literal(b" for inlining\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -396,7 +397,7 @@ impl WasmInJSInliningReducer_25a5 {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 51>(
                             t_3.live(),
-                            c"- not inlining: 32-bit platforms are not supported".as_ptr() as *const [i8; 51],
+                            rt::literal(b"- not inlining: 32-bit platforms are not supported\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -412,7 +413,7 @@ impl WasmInJSInliningReducer_25a5 {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 45>(
                             t_4.live(),
-                            c"- not inlining: call to an imported function".as_ptr() as *const [i8; 45],
+                            rt::literal(b"- not inlining: call to an imported function\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -433,7 +434,7 @@ impl WasmInJSInliningReducer_25a5 {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 56>(
                             t_5.live(),
-                            c"- not inlining: call marked with LazyDeoptOnThrow{true}".as_ptr() as *const [i8; 56],
+                            rt::literal(b"- not inlining: call marked with LazyDeoptOnThrow{true}\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -453,7 +454,7 @@ impl WasmInJSInliningReducer_25a5 {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 45>(
                             t_6.live(),
-                            c"- not inlining: a current catch block is set".as_ptr() as *const [i8; 45],
+                            rt::literal(b"- not inlining: a current catch block is set\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -509,10 +510,7 @@ impl WasmInJSInliningReducer_25a5 {
                         StdoutStream::ctor(t_7.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_string_0(
-                                op_shl_i8_array_ref::<StdoutStream, 17>(
-                                    t_7.live(),
-                                    c"- not inlining: ".as_ptr() as *const [i8; 17],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 17>(t_7.live(), rt::literal(b"- not inlining: \0")),
                                 WasmError::message(Decoder::error(can_inline_decoder as *const Decoder)),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
@@ -559,10 +557,8 @@ impl WasmInJSInliningReducer_25a5 {
                 rt::temp!(t_8, StdoutStream);
                 StdoutStream::ctor(t_8.p());
                 ostream::__Cr_op_shl_fn_54236(
-                    op_shl_i8_array_ref::<StdoutStream, 25>(
-                        t_8.live(),
-                        c"- inlining Wasm function".as_ptr() as *const [i8; 25],
-                    ) as *mut ostream,
+                    op_shl_i8_array_ref::<StdoutStream, 25>(t_8.live(), rt::literal(b"- inlining Wasm function\0"))
+                        as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
             }
@@ -805,7 +801,7 @@ impl WasmInJsInliningInterface_f3d6 {
                 );
             }
             *ZoneVector::<OpIndex>::op_index(&raw mut (*this).locals_, i) = arg.base;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Initialize the non-parameter locals.
         let mut index = Signature::<ValueType>::parameter_count((*decoder).base.sig_) as u32;
@@ -842,7 +838,7 @@ impl WasmInJsInliningInterface_f3d6 {
                 .op_eq(type_)
             {
                 *ZoneVector::<OpIndex>::op_index(&raw mut (*this).locals_, index as usize) = op.base;
-                index = index.wrapping_add(1);
+                index += 1;
             }
         }
     }

@@ -7100,7 +7100,7 @@ pub unsafe fn CheckPropertyDefinerCallbackInDefineNamedOwnIC(context: Local<Cont
                 c"define %s\n".as_ptr(),
                 rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(definer_calls.p(), i))),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp = CmpEQImpl_usize_usize(
             vector_string::size(&raw const (*config).intercepted_defines),
@@ -14444,7 +14444,7 @@ pub unsafe fn PETNamedQuery(name: Local<Name>, info: *const PropertyCallbackInfo
             PropertyCallbackInfo::<Integer>::GetIsolate::<
                 { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
             >(info),
-            c"Named query failed.".as_ptr() as *const [i8; 20],
+            rt::literal(b"Named query failed.\0"),
         );
     } else {
         ReturnValue::<Integer>::Set_i32(
@@ -14473,7 +14473,7 @@ pub unsafe fn PETNamedGetter(name: Local<Name>, info: *const PropertyCallbackInf
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Named getter failed.".as_ptr() as *const [i8; 21],
+            rt::literal(b"Named getter failed.\0"),
         );
     } else {
         ReturnValue::<Value>::Set_i32(
@@ -14499,7 +14499,7 @@ pub unsafe fn PETNamedSetter(
         PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info),
-        c"Named setter failed.".as_ptr() as *const [i8; 21],
+        rt::literal(b"Named setter failed.\0"),
     );
     intercepted::kYes
 }
@@ -14513,7 +14513,7 @@ pub unsafe fn PETNamedDeleter(name: Local<Name>, info: *const PropertyCallbackIn
         PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info),
-        c"Named deleter failed.".as_ptr() as *const [i8; 22],
+        rt::literal(b"Named deleter failed.\0"),
     );
     intercepted::kYes
 }
@@ -14531,7 +14531,7 @@ pub unsafe fn PETNamedDefiner(
         PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info),
-        c"Named definer failed.".as_ptr() as *const [i8; 22],
+        rt::literal(b"Named definer failed.\0"),
     );
     intercepted::kYes
 }
@@ -14560,7 +14560,7 @@ pub unsafe fn PETNamedDescriptor(property: Local<Name>, info: *const PropertyCal
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Named descriptor failed.".as_ptr() as *const [i8; 25],
+            rt::literal(b"Named descriptor failed.\0"),
         );
     } else {
         let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
@@ -14629,7 +14629,7 @@ pub unsafe fn PETIndexedQuery(index: u32, info: *const PropertyCallbackInfo<Inte
             PropertyCallbackInfo::<Integer>::GetIsolate::<
                 { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
             >(info),
-            c"Indexed query failed.".as_ptr() as *const [i8; 22],
+            rt::literal(b"Indexed query failed.\0"),
         );
     } else {
         ReturnValue::<Integer>::Set_i32(
@@ -14654,7 +14654,7 @@ pub unsafe fn PETIndexedGetter(index: u32, info: *const PropertyCallbackInfo<Val
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Indexed getter failed.".as_ptr() as *const [i8; 23],
+            rt::literal(b"Indexed getter failed.\0"),
         );
     } else {
         ReturnValue::<Value>::Set_i32(
@@ -14676,7 +14676,7 @@ pub unsafe fn PETIndexedSetter(
         PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info),
-        c"Indexed setter failed.".as_ptr() as *const [i8; 23],
+        rt::literal(b"Indexed setter failed.\0"),
     );
     intercepted::kYes
 }
@@ -14690,7 +14690,7 @@ pub unsafe fn PETIndexedDeleter(index: u32, info: *const PropertyCallbackInfo<Bo
         PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info),
-        c"Indexed deleter failed.".as_ptr() as *const [i8; 24],
+        rt::literal(b"Indexed deleter failed.\0"),
     );
     intercepted::kYes
 }
@@ -14704,7 +14704,7 @@ pub unsafe fn PETIndexedDefiner(
         PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info),
-        c"Indexed definer failed.".as_ptr() as *const [i8; 24],
+        rt::literal(b"Indexed definer failed.\0"),
     );
     intercepted::kYes
 }
@@ -14721,7 +14721,7 @@ pub unsafe fn PETIndexedDescriptor(index: u32, info: *const PropertyCallbackInfo
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"Indexed descriptor failed.".as_ptr() as *const [i8; 27],
+            rt::literal(b"Indexed descriptor failed.\0"),
         );
     } else {
         let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
@@ -15461,7 +15461,7 @@ pub unsafe fn InvokeArgAndMaybeThrowCallback(info: *const FunctionCallbackInfo<V
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info, 1)))
     {
-        Isolate::ThrowError_i8_array_ref::<23, 23>(isolate, c"Direct callback error.".as_ptr() as *const [i8; 23]);
+        Isolate::ThrowError_i8_array_ref::<23, 23>(isolate, rt::literal(b"Direct callback error.\0"));
     }
 }
 
@@ -15477,7 +15477,7 @@ pub unsafe fn UnwindInnerStackThenThrowGetter(
         ctx,
         c"try { globalThis.stress_throw(); } catch {}".as_ptr(),
     ));
-    Isolate::ThrowError_i8_array_ref::<21, 21>(isolate, c"After nested unwind.".as_ptr() as *const [i8; 21]);
+    Isolate::ThrowError_i8_array_ref::<21, 21>(isolate, rt::literal(b"After nested unwind.\0"));
     intercepted::kYes
 }
 
@@ -15511,7 +15511,7 @@ pub unsafe fn SecondaryStackFastApiCallback(receiver: Local<Object>, mode: i32, 
             ),
         );
     } else if mode == 2 {
-        Isolate::ThrowError_i8_array_ref::<16, 16>(isolate, c"Fast API error.".as_ptr() as *const [i8; 16]);
+        Isolate::ThrowError_i8_array_ref::<16, 16>(isolate, rt::literal(b"Fast API error.\0"));
     }
 }
 
@@ -17581,7 +17581,7 @@ pub unsafe fn TestArrayLikeInterceptor() {
     let _array_like = rt::guard(&raw mut array_like);
     vector_i32::__Cr_reserve_usize_4df19(&raw mut array_like.data_, N);
     for i in 0..N {
-        vector_i32::__Cr_push_back_T_780bf(&raw mut array_like.data_, i.wrapping_add(15) as i32);
+        vector_i32::__Cr_push_back_T_780bf(&raw mut array_like.data_, (i + 15) as i32);
     }
     let interceptor_templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     let mut conf = IndexedPropertyHandlerConfiguration::new(

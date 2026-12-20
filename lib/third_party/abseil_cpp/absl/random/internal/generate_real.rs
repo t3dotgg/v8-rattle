@@ -57,7 +57,7 @@ pub unsafe fn GenerateRealFromBits_f64_GenerateNegativeTag_0(mut bits: usize, ex
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
     let val = sign
-        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | ((exp as usize) << random_internal_GenerateRealFromBits_kExp_91_3687a)
         | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
@@ -80,7 +80,7 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_0(mut bits: usize, ex
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
     let val = sign
-        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | ((exp as usize) << random_internal_GenerateRealFromBits_kExp_91_3687a)
         | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
@@ -106,7 +106,7 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_1(mut bits: usize, ex
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
     let val = sign
-        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | ((exp as usize) << random_internal_GenerateRealFromBits_kExp_91_3687a)
         | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
@@ -133,7 +133,7 @@ pub unsafe fn GenerateRealFromBits_f64_GenerateSignedTag_0(mut bits: usize, exp_
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
     let val = sign
-        | (exp as usize).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_3687a as u32)
+        | ((exp as usize) << random_internal_GenerateRealFromBits_kExp_91_3687a)
         | (bits & random_internal_GenerateRealFromBits_kMask_92_ed3d3);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
@@ -156,7 +156,7 @@ pub unsafe fn GenerateRealFromBits_f32_GenerateNegativeTag_0(mut bits: usize, ex
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
     let val = sign
-        | (exp as u32).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_58531 as u32)
+        | ((exp as u32) << random_internal_GenerateRealFromBits_kExp_91_58531)
         | (bits as u32 & random_internal_GenerateRealFromBits_kMask_92_199ef);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
@@ -179,7 +179,7 @@ pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_0(mut bits: usize, ex
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
     let val = sign
-        | (exp as u32).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_58531 as u32)
+        | ((exp as u32) << random_internal_GenerateRealFromBits_kExp_91_58531)
         | (bits as u32 & random_internal_GenerateRealFromBits_kMask_92_199ef);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
@@ -205,7 +205,7 @@ pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_1(mut bits: usize, ex
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
     let val = sign
-        | (exp as u32).wrapping_shl(random_internal_GenerateRealFromBits_kExp_91_58531 as u32)
+        | ((exp as u32) << random_internal_GenerateRealFromBits_kExp_91_58531)
         | (bits as u32 & random_internal_GenerateRealFromBits_kMask_92_199ef);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);

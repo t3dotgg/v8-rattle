@@ -78,8 +78,7 @@ use crate::lib::__ostream::basic_ostream::{op_shl_StdoutStream_fn_0, op_shl_Stdo
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, __Cr_pair_fn_void_ptr_0232b,
-    make_pair_T_i8_array_ref_525, pair,
+    __Cr_make_pair_T_T_525_9be21, __Cr_pair_fn_void_ptr_0232b, make_pair_T_i8_array_ref_525, pair,
 };
 use crate::lib::__vector::erase::erase;
 use crate::lib::__vector::vector::{
@@ -123,9 +122,7 @@ use crate::src::base::platform::memory::{Free, Malloc};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{OS, Stack_PreventNonDefaultParameters};
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
-use crate::src::base::small_vector::{
-    SmallVector_GCRootsProvider_ptr_4, SmallVector_u32_8, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011, base_op_eq_T_T_b5b25, op_shl};
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -335,7 +332,8 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, Relaxed_MemsetTagged_CompressedObjectSlot, SlotBase,
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, Relaxed_MemsetTagged_CompressedObjectSlot,
+    SlotBase_AtomicSlot_u32_4, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4,
     SlotBase_FullObjectSlot_usize_8, SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot,
     internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
@@ -3345,17 +3343,17 @@ impl Heap {
                                 op_shl_StdoutStream_fn_0(
                                     op_shl_i8_array_ref::<StdoutStream, 21>(
                                         t_1.live(),
-                                        c"Pending allocation: ".as_ptr() as *const [i8; 21],
+                                        rt::literal(b"Pending allocation: \0"),
                                     ),
                                     Some(hex),
                                 ),
-                                c"0x".as_ptr() as *const [i8; 3],
+                                rt::literal(b"0x\0"),
                             ),
                             object.base.ptr(),
                         ),
                         Some(dec),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }
@@ -3400,7 +3398,7 @@ impl Heap {
     pub unsafe fn GetNextTemplateSerialNumber(this: *mut Self) -> u32 {
         let mut next_serial_number = Self::next_template_serial_number(this).value() as u32;
         if next_serial_number < Smi::kMaxValue as u32 {
-            next_serial_number = next_serial_number.wrapping_add(1);
+            next_serial_number += 1;
         } else {
             // In case of overflow, restart from a range where it's ok for serial
             // numbers to be non-unique.
@@ -3622,8 +3620,7 @@ impl Heap_AllocationTrackerForDebugging {
             MemoryChunk::Metadata(memory_chunk),
             SourceLocation::CurrentIfDebug(),
         ) as *const BasePage);
-        let value = MemoryChunk::Offset(memory_chunk, object_address) as u32
-            | allocation_space.wrapping_shl(kPageSizeBits as u32);
+        let value = MemoryChunk::Offset(memory_chunk, object_address) as u32 | (allocation_space << kPageSizeBits);
         Self::UpdateAllocationsHash(this, value);
     }
 
@@ -3753,10 +3750,10 @@ impl Heap {
         (*this).gc_prologue_callbacks_ = GCCallbacks::new();
         (*this).gc_epilogue_callbacks_ = GCCallbacks::new();
         Mutex::ctor(&raw mut (*this).global_gc_roots_providers_mutex_);
-        SmallVector_GCRootsProvider_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(
             &raw mut (*this).global_gc_roots_providers_,
         );
-        SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).deferred_counters_);
+        <base_SmallVector_fb147<u32, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).deferred_counters_);
         (*this).promoted_objects_size_ = 0;
         (*this).promotion_ratio_ = 0.0;
         (*this).promotion_rate_ = 0.0;
@@ -3905,8 +3902,8 @@ impl Heap {
         unique_ptr_MarkCompactCollector::__Cr_dtor_ebf05(&raw mut (*this).mark_compact_collector_);
         unique_ptr_Sweeper::__Cr_dtor_79999(&raw mut (*this).sweeper_);
         unique_ptr_GCTracer::__Cr_dtor_0faf8(&raw mut (*this).tracer_);
-        SmallVector_u32_8::base_dtor_3888b(&raw mut (*this).deferred_counters_);
-        SmallVector_GCRootsProvider_ptr_4::base_dtor_3888b(&raw mut (*this).global_gc_roots_providers_);
+        <base_SmallVector_fb147<u32, 8>>::base_dtor_3888b(&raw mut (*this).deferred_counters_);
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::base_dtor_3888b(&raw mut (*this).global_gc_roots_providers_);
         Mutex::dtor(&raw mut (*this).global_gc_roots_providers_mutex_);
         GCCallbacks::dtor(&raw mut (*this).gc_epilogue_callbacks_);
         GCCallbacks::dtor(&raw mut (*this).gc_prologue_callbacks_);
@@ -3987,7 +3984,7 @@ impl Heap {
 
     pub unsafe fn MinOldGenerationSize() -> usize {
         let paged_space_count = (LAST_GROWABLE_PAGED_SPACE as i32 - FIRST_GROWABLE_PAGED_SPACE as i32 + 1) as usize;
-        paged_space_count.wrapping_mul(NormalPage::kPageSize as usize)
+        paged_space_count * NormalPage::kPageSize as usize
     }
 
     pub unsafe fn MaxOldGenerationSize(this: *mut Self) -> usize {
@@ -4464,10 +4461,10 @@ impl Heap {
             );
         }
         rt::local!(categories_lengths, vector_i32);
-        vector_i32::__Cr_ctor_usize_T_653eb(categories_lengths, FreeList::kNumberOfCategories as usize, &0);
+        vector_i32::__Cr_ctor_usize_T_ba0b3(categories_lengths, FreeList::kNumberOfCategories as usize, &0);
         let _categories_lengths = rt::guard(categories_lengths);
         rt::local!(categories_sums, vector_ElementOfImplCorpusType);
-        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_653eb(
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_ba0b3(
             categories_sums,
             FreeList::kNumberOfCategories as usize,
             &0,
@@ -4537,7 +4534,7 @@ impl Heap {
                     *p_1 = (*p_1).wrapping_add(length);
                     let p_2 = vector_ElementOfImplCorpusType::op_index(categories_sums, cat as usize);
                     *p_2 = (*p_2).wrapping_add(sum);
-                    cat = cat.wrapping_add(1);
+                    cat += 1;
                 }
                 if (*v8_flags.p()).trace_gc_freelists_verbose.to_bool() {
                     {
@@ -4610,7 +4607,7 @@ impl Heap {
                 ),
                 if cat == FreeList::kLastCategory { c"\n".as_ptr() } else { c", ".as_ptr() },
             );
-            cat = cat.wrapping_add(1);
+            cat += 1;
         }
         {
             rt::temp!(t_4, basic_string<i8>);
@@ -4646,7 +4643,7 @@ impl Heap {
             rt::temp!(t_7, basic_string<i8>);
             rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl::<GCEpochTag>(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"isolate".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), Self::isolate(this) as *const rt::c_void), c"\"".as_ptr()), c",\"".as_ptr()), c"id".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), &Self::gc_count(this)), c",\"".as_ptr()), c"time_ms".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), Isolate::time_millis_since_init(Self::isolate(this))), c",\"".as_ptr()), c"total_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size(stats)), c",\"".as_ptr()), c"total_heap_size_executable".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size_executable(stats)), c",\"".as_ptr()), c"total_physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_physical_size(stats)), c",\"".as_ptr()), c"total_available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_available_size(stats)), c",\"".as_ptr()), c"used_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::used_heap_size(stats)), c",\"".as_ptr()), c"heap_size_limit".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::heap_size_limit(stats)), c",\"".as_ptr()), c"malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::malloced_memory(stats)), c",\"".as_ptr()), c"external_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::external_memory(stats)), c",\"".as_ptr()), c"peak_malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::peak_malloced_memory(stats)), c",\"".as_ptr()), c"spaces".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"[".as_ptr()), {
+            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl::<GCEpochTag>(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"isolate".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), Self::isolate(this) as *const rt::c_void), c"\"".as_ptr()), c",\"".as_ptr()), c"id".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), &Self::gc_count(this)), c",\"".as_ptr()), c"time_ms".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), Isolate::time_millis_since_init(Self::isolate(this))), c",\"".as_ptr()), c"total_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size(stats)), c",\"".as_ptr()), c"total_heap_size_executable".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size_executable(stats)), c",\"".as_ptr()), c"total_physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_physical_size(stats)), c",\"".as_ptr()), c"total_available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_available_size(stats)), c",\"".as_ptr()), c"used_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::used_heap_size(stats)), c",\"".as_ptr()), c"heap_size_limit".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::heap_size_limit(stats)), c",\"".as_ptr()), c"malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::malloced_memory(stats)), c",\"".as_ptr()), c"external_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::external_memory(stats)), c",\"".as_ptr()), c"peak_malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::peak_malloced_memory(stats)), c",\"".as_ptr()), c"spaces".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"[".as_ptr()), {
                 Heap_DumpJSONHeapStatistics_Lambda::call(t_1.p(), &raw const SpaceStatistics, RO_SPACE as i32);
                 t_1.live()
             }), c",".as_ptr()), {
@@ -4698,7 +4695,7 @@ impl Heap_DumpJSONHeapStatistics_Lambda {
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
-        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"name".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), ToString_AllocationSpace(space_index as AllocationSpace)), c"\"".as_ptr()), c",\"".as_ptr()), c"size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_size(space_stats)), c",\"".as_ptr()), c"used_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_used_size(space_stats)), c",\"".as_ptr()), c"available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_available_size(space_stats)), c",\"".as_ptr()), c"physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::physical_space_size(space_stats)), c"}".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"name".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), ToString_AllocationSpace(space_index as AllocationSpace)), c"\"".as_ptr()), c",\"".as_ptr()), c"size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_size(space_stats)), c",\"".as_ptr()), c"used_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_used_size(space_stats)), c",\"".as_ptr()), c"available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::space_available_size(space_stats)), c",\"".as_ptr()), c"physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapSpaceStatistics::physical_space_size(space_stats)), c"}".as_ptr());
         stringstream::str__const(ret, stream);
     }
 }
@@ -4706,20 +4703,20 @@ impl Heap_DumpJSONHeapStatistics_Lambda {
 impl Heap {
     /// Record statistics after garbage collection.
     pub unsafe fn ReportStatisticsAfterGC(this: *mut Self) {
-        if SmallVector_u32_8::empty(&raw const (*this).deferred_counters_) {
+        if <base_SmallVector_fb147<u32, 8>>::empty(&raw const (*this).deferred_counters_) {
             return;
         }
         // Move the contents into a new SmallVector first, in case
         // {Isolate::CountUsage} puts the counters into {deferred_counters_} again.
-        rt::local!(to_report, SmallVector_u32_8);
-        SmallVector_u32_8::base_ctor_T_d3893::<{ base_kInlineSize_ff5f3 }>(
+        rt::local!(to_report, base_SmallVector_fb147<u32, 8>);
+        <base_SmallVector_fb147<u32, 8>>::base_ctor_T_d3893::<{ base_kInlineSize_ff5f3 }, 32>(
             to_report,
             &raw mut (*this).deferred_counters_,
         );
         let _to_report = rt::guard(to_report);
         Isolate::CountUsage_Vector_const_UseCounterFeature(
             Self::isolate(this),
-            base_VectorOf_T_256_5c07f::<Isolate_UseCounterFeature, 8, 32>(to_report)
+            base_VectorOf_T_256_5c07f::<Isolate_UseCounterFeature, 8>(to_report)
                 .to_Vector_const_UseCounterFeature_UseCounterFeature(),
         );
     }
@@ -4749,9 +4746,9 @@ impl Heap {
     }
 
     pub unsafe fn IncrementDeferredCounts(this: *mut Self, features: base_Vector_d161b<u32>) {
-        SmallVector_u32_8::base_insert_T_T_T_255_82bd3(
+        <base_SmallVector_fb147<u32, 8>>::insert_T(
             &raw mut (*this).deferred_counters_,
-            SmallVector_u32_8::end(&raw mut (*this).deferred_counters_),
+            <base_SmallVector_fb147<u32, 8>>::end(&raw mut (*this).deferred_counters_),
             features.begin(),
             features.end(),
         );
@@ -4909,8 +4906,8 @@ impl Heap {
         // Invoke global GCRootsProviders for all involved Heap.
         let gc_type = GetGCTypeFromGarbageCollector(collector);
         for provider in rt::values(
-            SmallVector_GCRootsProvider_ptr_4::begin(&raw mut (*this).global_gc_roots_providers_),
-            SmallVector_GCRootsProvider_ptr_4::end(&raw mut (*this).global_gc_roots_providers_),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::begin(&raw mut (*this).global_gc_roots_providers_),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::end(&raw mut (*this).global_gc_roots_providers_),
         ) {
             ((**(provider as *const *const GCRootsProvider_vtable)).GCEpilogueInSafepoint)(provider, gc_type);
         }
@@ -5057,8 +5054,8 @@ impl Heap_GarbageCollectionEpilogueInSafepoint_Lambda_1077 {
     pub unsafe fn call(this: *const Self, client: *mut Isolate) {
         let range_1 = &raw mut (*Isolate::heap(client)).global_gc_roots_providers_;
         for provider in rt::values(
-            SmallVector_GCRootsProvider_ptr_4::begin(range_1),
-            SmallVector_GCRootsProvider_ptr_4::end(range_1),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::begin(range_1),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::end(range_1),
         ) {
             ((**(provider as *const *const GCRootsProvider_vtable)).GCEpilogueInSafepoint)(provider, (*this).gc_type);
         }
@@ -5296,7 +5293,7 @@ impl Heap {
                 continue;
             }
             if roots_before == Heap_CollectAllAvailableGarbage_Lambda::call(&raw const num_roots)
-                && attempt.wrapping_add(1) >= Heap_CollectAllAvailableGarbage_kMinNumberOfAttempts
+                && attempt + 1 >= Heap_CollectAllAvailableGarbage_kMinNumberOfAttempts
             {
                 break;
             }
@@ -5637,9 +5634,9 @@ impl Heap_CollectGarbage_Lambda_1511 {
             devtools_trace_event_scope,
             (*this).this_,
             if Heap::IsYoungGenerationCollector((*this).collector) {
-                c"MinorGC".as_ptr() as *const [i8; 8]
+                rt::literal(b"MinorGC\0")
             } else {
-                c"MajorGC".as_ptr() as *const [i8; 8]
+                rt::literal(b"MajorGC\0")
             } as *const i8,
             ToString_GarbageCollectionReason((*this).gc_reason),
         );
@@ -5828,17 +5825,25 @@ pub static TaskOnContextDispose_VTABLE: rt::Const<(rt::VTable<TaskOnContextDispo
             },
         },
         rt::VTable {
-            offset_to_top: -32,
+            offset_to_top: -(offset_of!(TaskOnContextDispose, base.base_Task) as isize),
             type_info: std::ptr::null(),
             slots: Task_vtable {
                 destroy: |p0| unsafe {
-                    TaskOnContextDispose::dtor((p0 as *mut u8).sub(32) as *mut TaskOnContextDispose)
+                    TaskOnContextDispose::dtor((p0 as *mut u8).sub(offset_of!(TaskOnContextDispose, base.base_Task))
+                        as *mut TaskOnContextDispose)
                 },
                 delete: |p0| unsafe {
-                    TaskOnContextDispose::dtor((p0 as *mut u8).sub(32) as *mut TaskOnContextDispose);
-                    rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                    TaskOnContextDispose::dtor((p0 as *mut u8).sub(offset_of!(TaskOnContextDispose, base.base_Task))
+                        as *mut TaskOnContextDispose);
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(TaskOnContextDispose, base.base_Task)) as *mut rt::c_void
+                    );
                 },
-                Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+                Run: |p0| unsafe {
+                    CancelableTask::Run(
+                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask
+                    )
+                },
             },
         },
     ));
@@ -6122,10 +6127,8 @@ impl Heap {
         if IncrementalMarking::IsStopped(Self::incremental_marking(this))
             && IncrementalMarking::CanAndShouldBeStarted(Self::incremental_marking(this))
         {
-            let mut parts = Self::IncrementalMarkingLimitReached(this);
-            let limit = __Cr_get_T_610_8d36b::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
-            let reason = __Cr_get_T_610_04e97::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
-            match *limit {
+            let pair { first: limit, second: reason } = Self::IncrementalMarkingLimitReached(this);
+            match limit {
                 heap_incremental_marking_limit::kHardLimit => {
                     if LocalHeap::is_main_thread_for(local_heap, this) {
                         Self::StartIncrementalMarking(
@@ -6138,7 +6141,7 @@ impl Heap {
                             },
                             gc_callback_flags,
                             garbage_collector::MARK_COMPACTOR,
-                            *reason,
+                            reason,
                         );
                     } else {
                         let _access = rt::scoped(ExecutionAccess::new(Self::isolate(this)));
@@ -6159,8 +6162,8 @@ impl Heap {
                     // This is a fallback case where no appropriate limits have been
                     // configured yet.
                     if LocalHeap::is_main_thread_for(local_heap, this) && !Self::memory_reducer(this).is_null() {
-                        let this_1 = Self::memory_reducer(this);
-                        ((**(this_1 as *const *const MemoryReducerBase_vtable)).NotifyPossibleGarbage)(this_1);
+                        let this_2 = Self::memory_reducer(this);
+                        ((**(this_2 as *const *const MemoryReducerBase_vtable)).NotifyPossibleGarbage)(this_2);
                     }
                 }
                 heap_incremental_marking_limit::kNoLimit => {}
@@ -6472,31 +6475,31 @@ impl Heap_MoveRange_Lambda_2032<CompressedMaybeObjectSlot> {
             let mut src = AtomicSlot::new_CompressedMaybeObjectSlot(src_slot);
             while dst.base.op_lt(atomic_dst_end.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
-                <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         } else {
             // Copy tagged values backwards using relaxed load/stores that do not
             // involve value decompression.
             let atomic_dst_begin = AtomicSlot::new_CompressedMaybeObjectSlot(dst_slot);
             let mut dst = AtomicSlot::new_CompressedMaybeObjectSlot(
-                <SlotBase<CompressedMaybeObjectSlot, u32>>::internal_op_sub_u32_408ca(
+                SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(
                     &mut dst_slot.base.internal_op_add_u32_const_28566(len) as *mut CompressedMaybeObjectSlot
-                        as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+                        as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
                     1,
                 ),
             );
             let mut src = AtomicSlot::new_CompressedMaybeObjectSlot(
-                <SlotBase<CompressedMaybeObjectSlot, u32>>::internal_op_sub_u32_408ca(
+                SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(
                     &mut src_slot.base.internal_op_add_u32_const_28566(len) as *mut CompressedMaybeObjectSlot
-                        as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+                        as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
                     1,
                 ),
             );
             while dst.base.op_ge(atomic_dst_begin.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
-                <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         }
     }
@@ -6519,29 +6522,29 @@ impl Heap_MoveRange_Lambda_2032<CompressedObjectSlot> {
             let mut src = AtomicSlot::new_CompressedObjectSlot(src_slot);
             while dst.base.op_lt(atomic_dst_end.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
-                <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         } else {
             // Copy tagged values backwards using relaxed load/stores that do not
             // involve value decompression.
             let atomic_dst_begin = AtomicSlot::new_CompressedObjectSlot(dst_slot);
             let mut dst =
-                AtomicSlot::new_CompressedObjectSlot(<SlotBase<CompressedObjectSlot, u32>>::internal_op_sub_u32_aabba(
+                AtomicSlot::new_CompressedObjectSlot(SlotBase_CompressedObjectSlot_u32_4::internal_op_sub_u32_aabba(
                     &mut dst_slot.base.internal_op_add_u32_const_c2153(len) as *mut CompressedObjectSlot
-                        as *mut SlotBase<CompressedObjectSlot, u32>,
+                        as *mut SlotBase_CompressedObjectSlot_u32_4,
                     1,
                 ));
             let mut src =
-                AtomicSlot::new_CompressedObjectSlot(<SlotBase<CompressedObjectSlot, u32>>::internal_op_sub_u32_aabba(
+                AtomicSlot::new_CompressedObjectSlot(SlotBase_CompressedObjectSlot_u32_4::internal_op_sub_u32_aabba(
                     &mut src_slot.base.internal_op_add_u32_const_c2153(len) as *mut CompressedObjectSlot
-                        as *mut SlotBase<CompressedObjectSlot, u32>,
+                        as *mut SlotBase_CompressedObjectSlot_u32_4,
                     1,
                 ));
             while dst.base.op_ge(atomic_dst_begin.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
-                <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         }
     }
@@ -6648,8 +6651,8 @@ impl Heap_CopyRange_Lambda_2080<CompressedMaybeObjectSlot> {
         let mut src = AtomicSlot::new_CompressedMaybeObjectSlot(src_slot);
         while dst.base.op_lt(atomic_dst_end.base) {
             AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
         }
     }
 }
@@ -6668,8 +6671,8 @@ impl Heap_CopyRange_Lambda_2080<CompressedObjectSlot> {
         let mut src = AtomicSlot::new_CompressedObjectSlot(src_slot);
         while dst.base.op_lt(atomic_dst_end.base) {
             AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
         }
     }
 }
@@ -7650,7 +7653,7 @@ pub unsafe fn CreateFillerObjectAtImpl(
             <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.unchecked_two_pointer_filler_map()),
         );
         if *StrongAlias::<ClearFreedMemoryModeTag, bool>::to_bool_ref(&raw const clear_memory_mode) {
-            WritableFreeSpace::ClearTagged::<4>(free_space, (size / kTaggedSize).wrapping_sub(1) as usize);
+            WritableFreeSpace::ClearTagged::<4>(free_space, (size / kTaggedSize - 1) as usize);
         }
         // Ensure the filler map is properly initialized.
     } else {
@@ -7660,7 +7663,7 @@ pub unsafe fn CreateFillerObjectAtImpl(
         );
         FreeSpace::SetSize(free_space, size, kRelaxedStore);
         if *StrongAlias::<ClearFreedMemoryModeTag, bool>::to_bool_ref(&raw const clear_memory_mode) {
-            WritableFreeSpace::ClearTagged::<8>(free_space, (size / kTaggedSize).wrapping_sub(2) as usize);
+            WritableFreeSpace::ClearTagged::<8>(free_space, (size / kTaggedSize - 2) as usize);
         }
         // During bootstrapping we need to create a free space object before its
         // map is initialized. In this case we cannot access the map yet, as it
@@ -8032,9 +8035,8 @@ impl Heap {
     ) {
         let new_capacity = new_capacity_raw as i32;
         let old_capacity = old_capacity_raw as i32;
-        let bytes_to_trim = old_capacity
-            .wrapping_sub(new_capacity)
-            .wrapping_mul(crate::src::objects::fixed_primitive_array::kElementSize);
+        let bytes_to_trim =
+            old_capacity.wrapping_sub(new_capacity) * crate::src::objects::fixed_primitive_array::kElementSize;
         // Calculate location of new array end.
         let old_size = <PrimitiveArrayBase<ByteArray, u8>>::internal_SizeFor_i32_899b3(old_capacity);
         let old_end = object.base.address().wrapping_add(old_size as usize);
@@ -8836,17 +8838,27 @@ pub static ActivateMemoryReducerTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(ActivateMemoryReducerTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                ActivateMemoryReducerTask::dtor((p0 as *mut u8).sub(32) as *mut ActivateMemoryReducerTask)
+                ActivateMemoryReducerTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ActivateMemoryReducerTask, base.base_Task))
+                        as *mut ActivateMemoryReducerTask,
+                )
             },
             delete: |p0| unsafe {
-                ActivateMemoryReducerTask::dtor((p0 as *mut u8).sub(32) as *mut ActivateMemoryReducerTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                ActivateMemoryReducerTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ActivateMemoryReducerTask, base.base_Task))
+                        as *mut ActivateMemoryReducerTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ActivateMemoryReducerTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -9483,17 +9495,27 @@ pub static MemoryPressureInterruptTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(MemoryPressureInterruptTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                MemoryPressureInterruptTask::dtor((p0 as *mut u8).sub(32) as *mut MemoryPressureInterruptTask)
+                MemoryPressureInterruptTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MemoryPressureInterruptTask, base.base_Task))
+                        as *mut MemoryPressureInterruptTask,
+                )
             },
             delete: |p0| unsafe {
-                MemoryPressureInterruptTask::dtor((p0 as *mut u8).sub(32) as *mut MemoryPressureInterruptTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                MemoryPressureInterruptTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MemoryPressureInterruptTask, base.base_Task))
+                        as *mut MemoryPressureInterruptTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(MemoryPressureInterruptTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -9670,7 +9692,7 @@ impl Heap {
                 }
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -10369,8 +10391,8 @@ impl Heap {
             }
             ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kStrongRoots);
             for provider in rt::values(
-                SmallVector_GCRootsProvider_ptr_4::begin(&raw mut (*this).global_gc_roots_providers_),
-                SmallVector_GCRootsProvider_ptr_4::end(&raw mut (*this).global_gc_roots_providers_),
+                <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::begin(&raw mut (*this).global_gc_roots_providers_),
+                <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::end(&raw mut (*this).global_gc_roots_providers_),
             ) {
                 ((**(provider as *const *const GCRootsProvider_vtable)).Iterate)(provider, v);
             }
@@ -10598,10 +10620,8 @@ impl Heap {
         // Check that the semi space size doesn't exceed the max possible size of
         // the heap. In Scavenger, 2 semi space are needed so semi space should not
         // exceed half the max heap size.
-        let max_possible_semi_space_size: usize = rt::div(
-            Heap_ConfigureHeap_max_possible_heap_size,
-            if (*v8_flags.p()).minor_ms.to_bool() { 1i32 } else { 2i32 } as usize,
-        );
+        let max_possible_semi_space_size = Heap_ConfigureHeap_max_possible_heap_size
+            / if (*v8_flags.p()).minor_ms.to_bool() { 1i32 } else { 2i32 } as usize;
         (*this).max_semi_space_size_ = (*this).max_semi_space_size_.min(max_possible_semi_space_size);
         if !((*v8_flags.p()).max_heap_size.to_usize() == 0
             || (*v8_flags.p()).max_semi_space_size.to_usize() == 0
@@ -12627,9 +12647,8 @@ impl Heap {
             return false;
         }
         if IncrementalMarking::IsStopped(Self::incremental_marking(this)) {
-            let mut parts = Self::IncrementalMarkingLimitReached(this);
-            let limit = __Cr_get_T_610_8d36b::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
-            if *limit == heap_incremental_marking_limit::kNoLimit {
+            let limit = Self::IncrementalMarkingLimitReached(this).first;
+            if limit == heap_incremental_marking_limit::kNoLimit {
                 // We cannot start incremental marking.
                 return false;
             }
@@ -12730,20 +12749,20 @@ impl Heap {
             // Incremental marking is disabled or it is too early to start.
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 16>(
                 heap_incremental_marking_limit::kNoLimit,
-                c"always allocate".as_ptr() as *const [i8; 16],
+                rt::literal(b"always allocate\0"),
             );
         }
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 27>(
                 heap_incremental_marking_limit::kHardLimit,
-                c"stress incremental marking".as_ptr() as *const [i8; 27],
+                rt::literal(b"stress incremental marking\0"),
             );
         }
         if IncrementalMarking::IsBelowActivationThresholds(Self::incremental_marking(this)) {
             // Incremental marking is disabled or it is too early to start.
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 27>(
                 heap_incremental_marking_limit::kNoLimit,
-                c"below activation threshold".as_ptr() as *const [i8; 27],
+                rt::literal(b"below activation threshold\0"),
             );
         }
         if Self::ShouldStressCompaction(this) || Self::HighMemoryPressure(this) {
@@ -12751,7 +12770,7 @@ impl Heap {
             // start marking immediately.
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 21>(
                 heap_incremental_marking_limit::kHardLimit,
-                c"high memory pressure".as_ptr() as *const [i8; 21],
+                rt::literal(b"high memory pressure\0"),
             );
         }
         if (*v8_flags.p()).stress_marking.to_u32() > 0 {
@@ -12786,7 +12805,7 @@ impl Heap {
                 } else if current_percent >= (*this).stress_marking_percentage_ {
                     return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 26>(
                         heap_incremental_marking_limit::kHardLimit,
-                        c"stress marking percentage".as_ptr() as *const [i8; 26],
+                        rt::literal(b"stress marking percentage\0"),
                     );
                 }
             }
@@ -12803,7 +12822,7 @@ impl Heap {
             {
                 return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 13>(
                     heap_incremental_marking_limit::kHardLimit,
-                    c"hard trigger".as_ptr() as *const [i8; 13],
+                    rt::literal(b"hard trigger\0"),
                 );
             }
             if current_percent > (*v8_flags.p()).incremental_marking_soft_trigger.to_i32()
@@ -12811,12 +12830,12 @@ impl Heap {
             {
                 return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 13>(
                     heap_incremental_marking_limit::kSoftLimit,
-                    c"soft trigger".as_ptr() as *const [i8; 13],
+                    rt::literal(b"soft trigger\0"),
                 );
             }
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 14>(
                 heap_incremental_marking_limit::kNoLimit,
-                c"not triggered".as_ptr() as *const [i8; 14],
+                rt::literal(b"not triggered\0"),
             );
         }
         GCTracer::RecordGCSizeCounters(Self::tracer(this));
@@ -12837,53 +12856,53 @@ impl Heap {
                 // collection.
                 return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 28>(
                     heap_incremental_marking_limit::kFallbackForEmbedderLimit,
-                    c"fallback for embedder limit".as_ptr() as *const [i8; 28],
+                    rt::literal(b"fallback for embedder limit\0"),
                 );
             }
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 23>(
                 heap_incremental_marking_limit::kNoLimit,
-                c"enough space available".as_ptr() as *const [i8; 23],
+                rt::literal(b"enough space available\0"),
             );
         }
         if Self::ShouldOptimizeForMemoryUsage(this) {
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 20>(
                 heap_incremental_marking_limit::kHardLimit,
-                c"optimize for memory".as_ptr() as *const [i8; 20],
+                rt::literal(b"optimize for memory\0"),
             );
         }
         if Self::ShouldOptimizeForLoadTime(this) {
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 23>(
                 heap_incremental_marking_limit::kNoLimit,
-                c"optimize for load time".as_ptr() as *const [i8; 23],
+                rt::literal(b"optimize for load time\0"),
             );
         }
         if Self::ShouldOptimizeForInputHandlingResponsiveness(this) {
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 43>(
                 heap_incremental_marking_limit::kNoLimit,
-                c"optimize for input handling responsiveness".as_ptr() as *const [i8; 43],
+                rt::literal(b"optimize for input handling responsiveness\0"),
             );
         }
         if old_generation_space_available == 0 {
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 40>(
                 heap_incremental_marking_limit::kHardLimit,
-                c"old generation allocation limit reached".as_ptr() as *const [i8; 40],
+                rt::literal(b"old generation allocation limit reached\0"),
             );
         }
         if global_memory_available == 0 {
             return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 32>(
                 heap_incremental_marking_limit::kHardLimit,
-                c"global allocation limit reached".as_ptr() as *const [i8; 32],
+                rt::literal(b"global allocation limit reached\0"),
             );
         }
         if global_memory_available > new_space_target_capacity {
             make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 44>(
                 heap_incremental_marking_limit::kSoftLimit,
-                c"approaching old generation allocation limit".as_ptr() as *const [i8; 44],
+                rt::literal(b"approaching old generation allocation limit\0"),
             )
         } else {
             make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 36>(
                 heap_incremental_marking_limit::kSoftLimit,
-                c"approaching global allocation limit".as_ptr() as *const [i8; 36],
+                rt::literal(b"approaching global allocation limit\0"),
             )
         }
     }
@@ -13098,17 +13117,27 @@ pub static StressConcurrentAllocationTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(StressConcurrentAllocationTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                StressConcurrentAllocationTask::dtor((p0 as *mut u8).sub(32) as *mut StressConcurrentAllocationTask)
+                StressConcurrentAllocationTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(StressConcurrentAllocationTask, base.base_Task))
+                        as *mut StressConcurrentAllocationTask,
+                )
             },
             delete: |p0| unsafe {
-                StressConcurrentAllocationTask::dtor((p0 as *mut u8).sub(32) as *mut StressConcurrentAllocationTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                StressConcurrentAllocationTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(StressConcurrentAllocationTask, base.base_Task))
+                        as *mut StressConcurrentAllocationTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(StressConcurrentAllocationTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -13607,7 +13636,8 @@ impl Heap {
     pub unsafe fn IsolateForCppHeapFinalizers(object: *const rt::c_void) -> *mut Isolate {
         let cpp_heap = (BasePageHandle::heap_handle_const(BasePageHandle::internal_FromPayload_void_ptr_a359b(object))
             as *const u8)
-            .sub(8) as *const crate::src::heap::cppgc_js::cpp_heap::CppHeap;
+            .sub(offset_of!(crate::src::heap::cppgc_js::cpp_heap::CppHeap, base_HeapBase.base_HeapHandle))
+            as *const crate::src::heap::cppgc_js::cpp_heap::CppHeap;
         crate::src::heap::cppgc_js::cpp_heap::CppHeap::isolate(cpp_heap)
     }
 
@@ -13826,7 +13856,7 @@ impl Heap {
                 (&raw mut (*this).space_ as *mut unique_ptr_Space).offset(i as isize),
                 std::ptr::null_mut::<Space>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).read_only_space_ = std::ptr::null_mut::<ReadOnlySpace>();
         MemoryAllocator::TearDown(Self::memory_allocator(this));
@@ -13921,18 +13951,24 @@ impl Heap {
 
     pub unsafe fn AddGlobalGCRootsProvider(this: *mut Self, provider: *mut GCRootsProvider) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).global_gc_roots_providers_mutex_));
-        SmallVector_GCRootsProvider_ptr_4::push_back(&raw mut (*this).global_gc_roots_providers_, provider);
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::base_push_back_T_935c9(
+            &raw mut (*this).global_gc_roots_providers_,
+            provider,
+        );
     }
 
     pub unsafe fn RemoveGlobalGCRootsProvider(this: *mut Self, provider: *mut GCRootsProvider) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).global_gc_roots_providers_mutex_));
         let it = __Cr_find_T_T_T_232_68ed5::<GCRootsProvider>(
-            SmallVector_GCRootsProvider_ptr_4::begin(&raw mut (*this).global_gc_roots_providers_),
-            SmallVector_GCRootsProvider_ptr_4::end(&raw mut (*this).global_gc_roots_providers_),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::begin(&raw mut (*this).global_gc_roots_providers_),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::end(&raw mut (*this).global_gc_roots_providers_),
             &raw const provider,
         );
-        *it = *SmallVector_GCRootsProvider_ptr_4::back(&raw mut (*this).global_gc_roots_providers_);
-        SmallVector_GCRootsProvider_ptr_4::base_pop_back_usize_7af63(&raw mut (*this).global_gc_roots_providers_, 1);
+        *it = *<base_SmallVector_fb147<*mut GCRootsProvider, 4>>::back(&raw mut (*this).global_gc_roots_providers_);
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::base_pop_back_usize_7af63(
+            &raw mut (*this).global_gc_roots_providers_,
+            1,
+        );
     }
 }
 
@@ -14130,7 +14166,7 @@ impl Heap {
                 if maybe_object.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                     break 'next;
                 }
-                let age = WeakArrayList::Get(retained_maps.op_arrow(), i.wrapping_add(1));
+                let age = WeakArrayList::Get(retained_maps.op_arrow(), i + 1);
                 if i != new_length {
                     WeakArrayList::Set_Tagged_MaybeObject(
                         retained_maps.op_arrow(),
@@ -14631,23 +14667,29 @@ pub static UnreachableObjectsFilter_MarkingVisitor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -24,
+        offset_to_top: -(offset_of!(UnreachableObjectsFilter_MarkingVisitor, base_RootVisitor) as isize),
         type_info: std::ptr::null(),
         slots: RootVisitor_vtable {
             destroy: |p0| unsafe {
                 UnreachableObjectsFilter_MarkingVisitor::dtor(
-                    (p0 as *mut u8).sub(24) as *mut UnreachableObjectsFilter_MarkingVisitor
+                    (p0 as *mut u8).sub(offset_of!(UnreachableObjectsFilter_MarkingVisitor, base_RootVisitor))
+                        as *mut UnreachableObjectsFilter_MarkingVisitor,
                 )
             },
             delete: |p0| unsafe {
                 UnreachableObjectsFilter_MarkingVisitor::dtor(
-                    (p0 as *mut u8).sub(24) as *mut UnreachableObjectsFilter_MarkingVisitor
+                    (p0 as *mut u8).sub(offset_of!(UnreachableObjectsFilter_MarkingVisitor, base_RootVisitor))
+                        as *mut UnreachableObjectsFilter_MarkingVisitor,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(UnreachableObjectsFilter_MarkingVisitor, base_RootVisitor))
+                        as *mut rt::c_void,
+                );
             },
             VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
                 UnreachableObjectsFilter_MarkingVisitor::VisitRootPointers(
-                    (p0 as *mut u8).sub(24) as *mut UnreachableObjectsFilter_MarkingVisitor,
+                    (p0 as *mut u8).sub(offset_of!(UnreachableObjectsFilter_MarkingVisitor, base_RootVisitor))
+                        as *mut UnreachableObjectsFilter_MarkingVisitor,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -14657,7 +14699,8 @@ pub static UnreachableObjectsFilter_MarkingVisitor_VTABLE: rt::Const<(
             VisitRootPointer: |p0, p1, p2, p3| unsafe { RootVisitor::VisitRootPointer(p0, p1, p2, rt::same_bytes(p3)) },
             VisitCompressedRootPointers: |p0, p1, p2, p3, p4| unsafe {
                 UnreachableObjectsFilter_MarkingVisitor::VisitCompressedRootPointers(
-                    (p0 as *mut u8).sub(24) as *mut UnreachableObjectsFilter_MarkingVisitor,
+                    (p0 as *mut u8).sub(offset_of!(UnreachableObjectsFilter_MarkingVisitor, base_RootVisitor))
+                        as *mut UnreachableObjectsFilter_MarkingVisitor,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -14823,8 +14866,8 @@ impl UnreachableObjectsFilter_MarkingVisitor {
             {
                 Self::MarkHeapObject(this, heap_object);
             }
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut p as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut p as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -14850,8 +14893,8 @@ impl UnreachableObjectsFilter_MarkingVisitor {
             {
                 Self::MarkHeapObject(this, heap_object);
             }
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut p as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut p as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }
@@ -15096,7 +15139,7 @@ impl Heap_ExternalStringTable {
                     .op_arrow() as *const String_,
                 ) as usize);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_TaggedImpl_1_usize::__Cr_resize_usize_baa5e(&raw mut (*this).old_strings_, last);
         (*this).bytes_ = bytes;
@@ -15133,7 +15176,7 @@ impl Heap_ExternalStringTable {
                     ExternalStringResourceWrapper::DisposeResource(wrapper);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_TaggedImpl_1_usize::__Cr_clear_b473f(&raw mut (*this).old_strings_);
     }
@@ -15151,8 +15194,7 @@ impl Heap {
         *(&raw mut (*this).remembered_unmapped_pages_ as *mut usize)
             .offset((*this).remembered_unmapped_pages_index_ as isize) = page;
         (*this).remembered_unmapped_pages_index_ = (*this).remembered_unmapped_pages_index_.wrapping_add(1);
-        (*this).remembered_unmapped_pages_index_ =
-            (*this).remembered_unmapped_pages_index_ % Self::kRememberedUnmappedPages;
+        (*this).remembered_unmapped_pages_index_ %= Self::kRememberedUnmappedPages;
     }
 
     pub unsafe fn UpdateExternalMemory(this: *mut Self, delta: isize) -> usize {
@@ -18465,9 +18507,9 @@ pub struct Heap {
     /// Global list of GCRootsProvider objects. This should only be used for
     /// objects, which aren't strictly tied to a single thread/LocalHeap.
     pub global_gc_roots_providers_mutex_: Mutex,
-    pub global_gc_roots_providers_: SmallVector_GCRootsProvider_ptr_4,
+    pub global_gc_roots_providers_: base_SmallVector_fb147<*mut GCRootsProvider, 4>,
     pub external_memory_callback_: Option<unsafe fn() -> usize>,
-    pub deferred_counters_: SmallVector_u32_8,
+    pub deferred_counters_: base_SmallVector_fb147<u32, 8>,
     pub promoted_objects_size_: usize,
     pub promotion_ratio_: f64,
     pub promotion_rate_: f64,

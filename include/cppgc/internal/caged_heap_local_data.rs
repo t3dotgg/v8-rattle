@@ -58,7 +58,7 @@ impl AgeTable {
     #[inline(always)]
     pub unsafe fn card(self, offset: usize) -> usize {
         let kGranularityBits: usize = 12;
-        let entry = offset.wrapping_shr(kGranularityBits as u32);
+        let entry = offset >> kGranularityBits;
         entry
     }
 }

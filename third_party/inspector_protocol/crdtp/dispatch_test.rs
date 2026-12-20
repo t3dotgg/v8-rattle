@@ -360,7 +360,7 @@ impl DispatchResponseTest_ServerError_Test {
                 &raw mut gtest_ar,
                 c"\"Oops!\"".as_ptr(),
                 c"error.Message()".as_ptr(),
-                c"Oops!".as_ptr() as *const [i8; 6],
+                rt::literal(b"Oops!\0"),
                 DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -559,7 +559,7 @@ impl DispatchResponseTest_SessionNotFound_Test {
                 &raw mut gtest_ar,
                 c"\"OMG!\"".as_ptr(),
                 c"error.Message()".as_ptr(),
-                c"OMG!".as_ptr() as *const [i8; 5],
+                rt::literal(b"OMG!\0"),
                 DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -753,7 +753,7 @@ impl DispatchResponseTest_InternalError_Test {
                 &raw mut gtest_ar,
                 c"\"Internal error\"".as_ptr(),
                 c"error.Message()".as_ptr(),
-                c"Internal error".as_ptr() as *const [i8; 15],
+                rt::literal(b"Internal error\0"),
                 DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -951,7 +951,7 @@ impl DispatchResponseTest_InvalidParams_Test {
                 &raw mut gtest_ar,
                 c"\"too cool\"".as_ptr(),
                 c"error.Message()".as_ptr(),
-                c"too cool".as_ptr() as *const [i8; 9],
+                rt::literal(b"too cool\0"),
                 DispatchResponse::Message(error),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1394,7 +1394,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
                 &raw mut gtest_ar,
                 c"\"some details\"".as_ptr(),
                 c"fall_through.Message()".as_ptr(),
-                c"some details".as_ptr() as *const [i8; 13],
+                rt::literal(b"some details\0"),
                 DispatchResponse::Message(fall_through),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1609,7 +1609,7 @@ impl DispatchableTest_MessageMustBeAnObject_Test {
                     &raw mut gtest_ar,
                     c"\"Message must be an object\"".as_ptr(),
                     c"empty.DispatchError().Message()".as_ptr(),
-                    c"Message must be an object".as_ptr() as *const [i8; 26],
+                    rt::literal(b"Message must be an object\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_9.p(), empty);
                         t_9.live()
@@ -1902,7 +1902,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
                     &raw mut gtest_ar,
                     c"\"Message must have integer 'id' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"Message must have integer 'id' property".as_ptr() as *const [i8; 40],
+                    rt::literal(b"Message must have integer 'id' property\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_17.p(), dispatchable);
                         t_17.live()
@@ -2197,7 +2197,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
                     &raw mut gtest_ar,
                     c"\"Message must have integer 'id' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"Message must have integer 'id' property".as_ptr() as *const [i8; 40],
+                    rt::literal(b"Message must have integer 'id' property\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_17.p(), dispatchable);
                         t_17.live()
@@ -2493,7 +2493,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
                     &raw mut gtest_ar,
                     c"\"Message must have string 'method' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"Message must have string 'method' property".as_ptr() as *const [i8; 43],
+                    rt::literal(b"Message must have string 'method' property\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_17.p(), dispatchable);
                         t_17.live()
@@ -2784,7 +2784,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
                     &raw mut gtest_ar,
                     c"\"Message must have string 'method' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"Message must have string 'method' property".as_ptr() as *const [i8; 43],
+                    rt::literal(b"Message must have string 'method' property\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_17.p(), dispatchable);
                         t_17.live()
@@ -3080,7 +3080,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
                     &raw mut gtest_ar,
                     c"\"Message may have string 'sessionId' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"Message may have string 'sessionId' property".as_ptr() as *const [i8; 45],
+                    rt::literal(b"Message may have string 'sessionId' property\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_17.p(), dispatchable);
                         t_17.live()
@@ -3375,7 +3375,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
                     &raw mut gtest_ar,
                     c"\"Message may have object 'params' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"Message may have object 'params' property".as_ptr() as *const [i8; 42],
+                    rt::literal(b"Message may have object 'params' property\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_17.p(), dispatchable);
                         t_17.live()
@@ -3662,8 +3662,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
                     &raw mut gtest_ar,
                     c"\"Message has property other than 'id', 'method', 'sessionId', 'params'\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"Message has property other than 'id', 'method', 'sessionId', 'params'".as_ptr()
-                        as *const [i8; 70],
+                    rt::literal(b"Message has property other than 'id', 'method', 'sessionId', 'params'\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_17.p(), dispatchable);
                         t_17.live()
@@ -3954,10 +3953,7 @@ impl DispatchableTest_DuplicateMapKey_Test {
                     rt::temp!(t_14, PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>);
                     rt::temp!(t_16, DispatchResponse);
                     MakePredicateFormatterFromMatcher_eeb3(t_14.p(), {
-                        StartsWith_i8_array(
-                            t_15.p(),
-                            c"CBOR: duplicate map key at position ".as_ptr() as *const [i8; 37],
-                        );
+                        StartsWith_i8_array(t_15.p(), rt::literal(b"CBOR: duplicate map key at position \0"));
                         t_15.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<StartsWithMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_77796(&raw mut gtest_ar, t_14.live(), c"dispatchable.DispatchError().Message()".as_ptr(), DispatchResponse::Message({
@@ -4276,7 +4272,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                         &raw mut gtest_ar,
                         c"\"Foo.executeBar\"".as_ptr(),
                         c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
-                        c"Foo.executeBar".as_ptr() as *const [i8; 15],
+                        rt::literal(b"Foo.executeBar\0"),
                         {
                             <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                                 t_17.p(),
@@ -4314,7 +4310,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                         &raw mut gtest_ar,
                         c"\"f421ssvaz4\"".as_ptr(),
                         c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
-                        c"f421ssvaz4".as_ptr() as *const [i8; 11],
+                        rt::literal(b"f421ssvaz4\0"),
                         {
                             <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                                 t_21.p(),
@@ -4488,7 +4484,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
         let _cbor = rt::guard(&raw mut cbor);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut cbor);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"id".as_ptr()), &raw mut cbor);
         EncodeInt32(42, &raw mut cbor);
         EncodeString8(SpanFrom(c"method".as_ptr()), &raw mut cbor);
@@ -4503,7 +4499,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
         EnvelopeEncoder::EncodeStop(&raw mut params_envelope, &raw mut cbor);
         EncodeString8(SpanFrom(c"sessionId".as_ptr()), &raw mut cbor);
         EncodeString8(SpanFrom(c"f421ssvaz4".as_ptr()), &raw mut cbor);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut cbor);
         rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
@@ -4626,7 +4622,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                     &raw mut gtest_ar,
                     c"\"Foo.executeBar\"".as_ptr(),
                     c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
-                    c"Foo.executeBar".as_ptr() as *const [i8; 15],
+                    rt::literal(b"Foo.executeBar\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_12.p(),
@@ -4664,7 +4660,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                     &raw mut gtest_ar,
                     c"\"f421ssvaz4\"".as_ptr(),
                     c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
-                    c"f421ssvaz4".as_ptr() as *const [i8; 11],
+                    rt::literal(b"f421ssvaz4\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_16.p(),
@@ -4762,7 +4758,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                     &raw mut gtest_ar,
                     c"\"params payload\"".as_ptr(),
                     c"std::string(params_tokenizer.GetString8().begin(), params_tokenizer.GetString8().end())".as_ptr(),
-                    c"params payload".as_ptr() as *const [i8; 15],
+                    rt::literal(b"params payload\0"),
                     {
                         <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_26.p(),
@@ -4799,7 +4795,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                 c"dispatchable.AssociatedData()".as_ptr(),
                 c"\"associated data\"".as_ptr(),
                 &Dispatchable::AssociatedData(dispatchable),
-                c"associated data".as_ptr() as *const [i8; 16],
+                rt::literal(b"associated data\0"),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4927,21 +4923,21 @@ impl DispatchableTest_FaultyCBORTrailingJunk_Test {
         let _cbor = rt::guard(&raw mut cbor);
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut cbor);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"id".as_ptr()), &raw mut cbor);
         EncodeInt32(42, &raw mut cbor);
         EncodeString8(SpanFrom(c"method".as_ptr()), &raw mut cbor);
         EncodeString8(SpanFrom(c"Foo.executeBar".as_ptr()), &raw mut cbor);
         EncodeString8(SpanFrom(c"sessionId".as_ptr()), &raw mut cbor);
         EncodeString8(SpanFrom(c"f421ssvaz4".as_ptr()), &raw mut cbor);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut cbor);
         let trailing_junk_pos = vector_JsType::size(&raw const cbor);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, b't');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, b'r');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, b'a');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, b'i');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut cbor, b'l');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, b't');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, b'r');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, b'a');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, b'i');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut cbor, b'l');
         rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
             dispatchable,
@@ -5055,7 +5051,7 @@ impl DispatchableTest_FaultyCBORTrailingJunk_Test {
                     &raw mut gtest_ar,
                     c"\"CBOR: trailing junk at position 57\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
-                    c"CBOR: trailing junk at position 57".as_ptr() as *const [i8; 35],
+                    rt::literal(b"CBOR: trailing junk at position 57\0"),
                     DispatchResponse::Message({
                         Dispatchable::DispatchError(t_12.p(), dispatchable);
                         t_12.live()
@@ -5243,7 +5239,7 @@ impl CreateErrorResponseTest_SmokeTest_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<69>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32602,\" \"\\\"message\\\":\\\"invalid params message\\\"}}\"".as_ptr(), c"json".as_ptr(), c"{\"id\":42,\"error\":{\"code\":-32602,\"message\":\"invalid params message\"}}".as_ptr() as *const [i8; 69], json);
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<69>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32602,\" \"\\\"message\\\":\\\"invalid params message\\\"}}\"".as_ptr(), c"json".as_ptr(), rt::literal(b"{\"id\":42,\"error\":{\"code\":-32602,\"message\":\"invalid params message\"}}\0"), json);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5424,7 +5420,7 @@ impl CreateErrorNotificationTest_SmokeTest_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"oops!\\\"}}\"".as_ptr(),
                 c"json".as_ptr(),
-                c"{\"error\":{\"code\":-32600,\"message\":\"oops!\"}}".as_ptr() as *const [i8; 44],
+                rt::literal(b"{\"error\":{\"code\":-32600,\"message\":\"oops!\"}}\0"),
                 json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5599,7 +5595,7 @@ impl CreateResponseTest_SmokeTest_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"id\\\":42,\\\"result\\\":{}}\"".as_ptr(),
                 c"json".as_ptr(),
-                c"{\"id\":42,\"result\":{}}".as_ptr() as *const [i8; 22],
+                rt::literal(b"{\"id\":42,\"result\":{}}\0"),
                 json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5777,7 +5773,7 @@ impl CreateNotificationTest_SmokeTest_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"method\\\":\\\"Foo.bar\\\",\\\"params\\\":{}}\"".as_ptr(),
                 c"json".as_ptr(),
-                c"{\"method\":\"Foo.bar\",\"params\":{}}".as_ptr() as *const [i8; 33],
+                rt::literal(b"{\"method\":\"Foo.bar\",\"params\":{}}\0"),
                 json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6042,7 +6038,7 @@ impl UberDispatcherTest_MethodNotFound_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, basic_string<i8>);
-                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<69>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32601,\\\"message\\\":\\\"'Foo.bar' wasn't found\\\"}}\"".as_ptr(), c"channel.JSON()".as_ptr(), c"{\"id\":42,\"error\":{\"code\":-32601,\"message\":\"'Foo.bar' wasn't found\"}}".as_ptr() as *const [i8; 69], {
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<69>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32601,\\\"message\\\":\\\"'Foo.bar' wasn't found\\\"}}\"".as_ptr(), c"channel.JSON()".as_ptr(), rt::literal(b"{\"id\":42,\"error\":{\"code\":-32601,\"message\":\"'Foo.bar' wasn't found\"}}\0"), {
                     TestChannel::JSON(t_5.p(), &raw const channel);
                     t_5.live()
                 });
@@ -6405,7 +6401,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                     &raw mut gtest_ar,
                     &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<
                         ElementsAreMatcher<__Cr_tuple_39ed7<*const i8>>,
-                    >(ElementsAre_i8_array_ref::<8>(c"execute".as_ptr() as *const [i8; 8])),
+                    >(ElementsAre_i8_array_ref::<8>(rt::literal(b"execute\0"))),
                     c"foo->DispatchedCommands()".as_ptr(),
                     {
                         TestDomain::DispatchedCommands(t_11.p(), foo);
@@ -6466,7 +6462,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                     &raw mut gtest_ar,
                     &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<
                         ElementsAreMatcher<__Cr_tuple_39ed7<*const i8>>,
-                    >(ElementsAre_i8_array_ref::<11>(c"redirected".as_ptr() as *const [i8; 11])),
+                    >(ElementsAre_i8_array_ref::<11>(rt::literal(b"redirected\0"))),
                     c"bar->DispatchedCommands()".as_ptr(),
                     {
                         TestDomain::DispatchedCommands(t_19.p(), bar);

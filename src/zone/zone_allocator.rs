@@ -7,7 +7,7 @@
 use crate::lib::__hash_table::__hash_node;
 use crate::lib::__tree::__Cr___tree_node_c55ed;
 use crate::lib::__utility::pair::{
-    pair, pair_0776, pair_1640, pair_265f, pair_6a94, pair_82de, pair_Node_ptr_ZoneCompactSet_MapRef,
+    pair, pair_0776, pair_1640, pair_265f, pair_6a94, pair_71cf, pair_82de, pair_Node_ptr_ZoneCompactSet_MapRef,
     pair_Node_ptr_b17a, pair_Node_ptr_d203, pair_a2f2, pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba,
     pair_const_OpIndex_99ac, pair_const_OpIndex_dd4e, pair_const_RpoNumber_2ac4, pair_const_Vector_const_u32_Tree_ptr,
     pair_const_i32_5ad5, pair_const_i32_5d17, pair_const_i32_71f1, pair_const_i32_cecd,
@@ -24,8 +24,9 @@ use crate::opaque::{
     __hash_value_type_u32_ZoneList_CharacterRange_ptr, __value_type_5775, __value_type_9c3c,
     __value_type_Capture_ptr_ZoneList_i32_ptr, __value_type_MapRef_ZoneVector_MapRef, __value_type_Node_ptr_1ca8,
     __value_type_Node_ptr_ZoneCompactSet_MapRef, __value_type_Node_ptr_ZoneVector_Node_ptr, __value_type_Node_ptr_ebf7,
-    __value_type_Vector_const_u32_Tree_ptr, __value_type_a3a9, __value_type_i32_216e, __value_type_i32_47e8,
-    __value_type_pair_Node_ptr_usize_NodeWithType, __value_type_u32_Vector_InliningTree_ptr, __value_type_u32_f1ab,
+    __value_type_Vector_const_u32_Tree_ptr, __value_type_a3a9, __value_type_bf72, __value_type_i32_216e,
+    __value_type_i32_47e8, __value_type_pair_Node_ptr_usize_NodeWithType, __value_type_u32_Vector_InliningTree_ptr,
+    __value_type_u32_f1ab,
 };
 use crate::src::ast::ast_source_ranges::AstNodeSourceRanges;
 use crate::src::ast::ast_value_factory::AstRawString;
@@ -93,9 +94,7 @@ use crate::src::wasm::baseline::liftoff_compiler::MovableLabel;
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{
-    SmallZoneVector_InlinedAllocation_ptr_2, ZoneUnorderedSet_InlinedAllocation_ptr, ZoneVector_pair_Phi_ptr_Key,
-};
+use crate::src::zone::zone_containers::{ZoneUnorderedSet_InlinedAllocation_ptr, ZoneVector_pair_Phi_ptr_Key};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
     SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData, SnapshotTableTest_KeyData_Test_TestBody_Data,
@@ -191,6 +190,8 @@ pub type ZoneAllocator_db9e =
 pub type ZoneAllocator_beba = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Node_ptr_1ca8, pair_Node_ptr_b17a>>;
 
 pub type ZoneAllocator_5c99 = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Node_ptr_ebf7, pair_Node_ptr_d203>>;
+
+pub type ZoneAllocator_0b7b = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>>;
 
 pub type ZoneAllocator_2b9a =
     ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>>;
@@ -410,8 +411,6 @@ pub type ZoneAllocator_5449 = ZoneAllocator<
     >,
 >;
 
-pub type ZoneAllocator_399b = ZoneAllocator<pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>>;
-
 pub type ZoneAllocator_3b55 = ZoneAllocator<pair<*mut InlinedAllocation, *mut ZoneUnorderedSet_InlinedAllocation_ptr>>;
 
 pub type ZoneAllocator_eebc =
@@ -542,13 +541,22 @@ impl<T: Copy> ZoneAllocator<T> {
     pub unsafe fn new_T<U: Copy>(other: ZoneAllocator<U>) -> Self { Self::new(other.zone()) }
 
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut T { Zone::AllocateArray::<T>((*this).zone_, length) }
+    pub unsafe fn internal_allocate_usize_bbc71(this: *mut Self, length: usize) -> *mut T {
+        Zone::internal_AllocateArray_usize_115_76b27::<T>((*this).zone_, length)
+    }
 
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.zone_ == other.zone_ }
 
     #[inline]
     pub unsafe fn zone(self) -> *mut Zone { self.zone_ }
+}
+
+impl ZoneAllocator<bool> {
+    #[inline]
+    pub unsafe fn internal_allocate_usize_7ff92(this: *mut Self, length: usize) -> *mut bool {
+        Zone::internal_AllocateArray_usize_115_61ec7::<bool>((*this).zone_, length)
+    }
 }
 
 /// A recycling zone allocator maintains a free list of deallocated chunks
@@ -700,7 +708,7 @@ impl<T: Copy> RecyclingZoneAllocator<T> {
             (*this).free_list_ = (*(*this).free_list_).next;
             return return_val;
         }
-        ZoneAllocator::<T>::allocate(this as *mut ZoneAllocator<T>, n)
+        ZoneAllocator::<T>::internal_allocate_usize_bbc71(this as *mut ZoneAllocator<T>, n)
     }
 
     #[inline]

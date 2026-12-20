@@ -31,11 +31,11 @@ pub unsafe fn ErrorIn(line: basic_string_view<i8, char_traits_i8>) -> basic_stri
     }
     let mut begin = pos;
     while begin > 0
-        && (isalnum(*line.op_index(begin.wrapping_sub(1)) as u8 as i32) != 0
-            || *line.op_index(begin.wrapping_sub(1)) as u8 == b'_'
-            || *line.op_index(begin.wrapping_sub(1)) as u8 == b'$')
+        && (isalnum(*line.op_index(begin - 1) as u8 as i32) != 0
+            || *line.op_index(begin - 1) as u8 == b'_'
+            || *line.op_index(begin - 1) as u8 == b'$')
     {
-        begin = begin.wrapping_sub(1);
+        begin -= 1;
     }
     line.__Cr_substr_usize_usize_const_620df(begin, usize::MAX)
 }
@@ -67,7 +67,7 @@ impl Execution {
                     if newline == usize::MAX {
                         break;
                     }
-                    basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut rest, newline.wrapping_add(1));
+                    basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut rest, newline + 1);
                 }
             }
         }

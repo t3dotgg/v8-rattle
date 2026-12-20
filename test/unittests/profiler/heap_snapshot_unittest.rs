@@ -458,7 +458,7 @@ impl HeapSnapshotTest_StringTableRootsAreWeak_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6317,10 +6317,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                         rt::temp!(t_20, AssertHelper);
                         Message::ctor(t_18.p());
                         let a_19 = Message::op_shl_const_i8(
-                            Message::op_shl_i8_array_ref::<17>(
-                                t_18.live(),
-                                c"Edge not found: ".as_ptr() as *const [i8; 17],
-                            ),
+                            Message::op_shl_i8_array_ref::<17>(t_18.live(), rt::literal(b"Edge not found: \0")),
                             edge_name,
                         ) as *const Message;
                         AssertHelper::ctor_string_view(
@@ -6365,7 +6362,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                         let a_23 = Message::op_shl_const_i8(
                             Message::op_shl_i8_array_ref::<26>(
                                 t_22.live(),
-                                c"Edge is true by default: ".as_ptr() as *const [i8; 26],
+                                rt::literal(b"Edge is true by default: \0"),
                             ),
                             edge_name,
                         ) as *const Message;
@@ -6603,10 +6600,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                         rt::temp!(t_45, AssertHelper);
                         Message::ctor(t_43.p());
                         let a_44 = Message::op_shl_const_i8(
-                            Message::op_shl_i8_array_ref::<17>(
-                                t_43.live(),
-                                c"Edge not found: ".as_ptr() as *const [i8; 17],
-                            ),
+                            Message::op_shl_i8_array_ref::<17>(t_43.live(), rt::literal(b"Edge not found: \0")),
                             edge_name,
                         ) as *const Message;
                         AssertHelper::ctor_string_view(
@@ -6649,10 +6643,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                         rt::temp!(t_49, AssertHelper);
                         Message::ctor(t_47.p());
                         let a_48 = Message::op_shl_const_i8(
-                            Message::op_shl_i8_array_ref::<16>(
-                                t_47.live(),
-                                c"Edge is false: ".as_ptr() as *const [i8; 16],
-                            ),
+                            Message::op_shl_i8_array_ref::<16>(t_47.live(), rt::literal(b"Edge is false: \0")),
                             edge_name,
                         ) as *const Message;
                         AssertHelper::ctor_string_view(
@@ -7336,7 +7327,7 @@ impl HeapSnapshotTest_InstructionStreamReferences_Test {
             } else if HeapGraphEdge::type_(edge) == HeapGraphEdge::kWeak {
                 weak_edge_count = weak_edge_count.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);

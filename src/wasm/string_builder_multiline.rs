@@ -199,8 +199,8 @@ impl MultiLineStringBuilder {
                 let mut ptr = buffer_end;
                 loop {
                     ptr = ptr.sub(1);
-                    *ptr = (b'0' as u32).wrapping_add(offset % 10) as i8;
-                    offset = offset / 10;
+                    *ptr = (b'0' as u32 + offset % 10) as i8;
+                    offset /= 10;
                     if offset <= 0 {
                         break;
                     }
@@ -225,7 +225,7 @@ impl MultiLineStringBuilder {
                 last_start = (*l).data;
                 len = (*l).len;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ostream::write(out, last_start, len as isize);
         if !collect_offsets.is_null() {

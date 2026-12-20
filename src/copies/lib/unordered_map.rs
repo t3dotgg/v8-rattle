@@ -140,7 +140,7 @@ use crate::lib::unordered_map::{
 use crate::lib::unordered_set::unordered_set_i32;
 use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::hashing::{hash, hash_pair_i32_i32, hash_pair_i32_i8, hash_pair_isize_i8};
-use crate::src::base::small_vector::SmallVector_i32_32;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::{StrongAlias, hash_JSDispatchHandle};
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::unique_array::UniqueArray;
@@ -1107,7 +1107,7 @@ impl unordered_map_i32_SmallVector_i32_32 {
     pub unsafe fn emplace_i32_ref_SmallVector_i32_32(
         this: *mut Self,
         __args: *mut i32,
-        __args_2: *mut SmallVector_i32_32,
+        __args_2: *mut base_SmallVector_fb147<i32, 32>,
     ) -> pair_2f1f {
         pair_2f1f::__Cr_new_T_185_9f4a5(__hash_table_ff4b::__emplace_unique_i32_ref_SmallVector_i32_32(
             &raw mut (*this).__table_,
@@ -1116,7 +1116,10 @@ impl unordered_map_i32_SmallVector_i32_32 {
         ))
     }
 
-    pub unsafe fn __Cr_op_index_i32_ref_51406(this: *mut Self, __k: *const i32) -> *mut SmallVector_i32_32 {
+    pub unsafe fn __Cr_op_index_i32_ref_51406(
+        this: *mut Self,
+        __k: *const i32,
+    ) -> *mut base_SmallVector_fb147<i32, 32> {
         &raw mut (*__hash_table_ff4b::__emplace_unique_7993(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),

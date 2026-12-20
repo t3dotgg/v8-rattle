@@ -1109,8 +1109,8 @@ impl CSignature {
         let param_count: usize = 0;
         let mut param_arr =
             __Cr_array_8103f::<MachineType, 2> { __elems_: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1164,8 +1164,8 @@ impl CSignature {
                 params_22,
             ],
         };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1209,8 +1209,8 @@ impl CSignature {
                 params_13,
             ],
         };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1252,8 +1252,8 @@ impl CSignature {
                 params, params_4, params_5, params_6, params_7, params_8, params_9, params_10, params_11, params_12,
             ],
         };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1292,8 +1292,8 @@ impl CSignature {
         let mut param_arr = __Cr_array_b7f31::<MachineType, 9> {
             __elems_: [params, params_4, params_5, params_6, params_7, params_8, params_9, params_10, params_11],
         };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1331,8 +1331,8 @@ impl CSignature {
         let mut param_arr = __Cr_array_b7f31::<MachineType, 8> {
             __elems_: [params, params_4, params_5, params_6, params_7, params_8, params_9, params_10],
         };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1366,8 +1366,8 @@ impl CSignature {
         let param_count: usize = 5;
         let mut param_arr =
             __Cr_array_b7f31::<MachineType, 5> { __elems_: [params, params_4, params_5, params_6, params_7] };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1399,8 +1399,8 @@ impl CSignature {
     ) -> *mut Self {
         let param_count: usize = 4;
         let mut param_arr = __Cr_array_b7f31::<MachineType, 4> { __elems_: [params, params_4, params_5, params_6] };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1431,8 +1431,8 @@ impl CSignature {
     ) -> *mut Self {
         let param_count: usize = 3;
         let mut param_arr = __Cr_array_b7f31::<MachineType, 3> { __elems_: [params, params_4, params_5] };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1462,8 +1462,8 @@ impl CSignature {
     ) -> *mut Self {
         let param_count: usize = 2;
         let mut param_arr = __Cr_array_b7f31::<MachineType, 2> { __elems_: [params, params_4] };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {
@@ -1488,8 +1488,8 @@ impl CSignature {
     pub unsafe fn New_MachineType(zone: *mut Zone, ret_: MachineType, params: MachineType) -> *mut Self {
         let param_count: usize = 1;
         let mut param_arr = __Cr_array_b7f31::<MachineType, 1> { __elems_: [params] };
-        let buffer_size = param_count.wrapping_add(if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize);
-        let buffer = Zone::AllocateArray::<MachineType>(zone, buffer_size);
+        let buffer_size = param_count + if ret_.op_eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.op_ne(MachineType::None_()) {

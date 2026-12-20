@@ -31,6 +31,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_char_traits_i8_u8, ostream};
 use crate::lib::__filesystem::path::{op_shl_i8_char_traits_i8, path};
+use crate::lib::sstream::stringstream;
 use crate::src::codegen::machine_type::{MachineRepresentation, op_shl_MachineRepresentation};
 use crate::src::common::globals::BranchHint;
 use crate::src::common::simd128::Simd128;
@@ -62,6 +63,7 @@ use crate::test_::unittests::copies::src::utils::ostreams::{op_shl_Float32_ptr, 
 use crate::test_::unittests::wasm::function_body_decoder_unittest::PrintOpcodes;
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::PrintRecgroupsWithSameId;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use rt::offset_of;
 
 impl Message {
     /// Streams a non-pointer value to this object. If building a version of
@@ -83,7 +85,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_f32(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_f32(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -103,7 +108,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_i64(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_i64(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -123,7 +131,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_i16(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_i16(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -143,7 +154,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_char_traits_i8(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -163,7 +177,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_i8_char_traits_i8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_i8_char_traits_i8(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -183,7 +200,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_u8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_char_traits_i8_u8(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -203,7 +223,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_u32(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_u32(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -223,7 +246,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_u64(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_u64(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -243,7 +269,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_u16(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_u16(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -263,7 +292,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_BranchHint(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_BranchHint(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -283,7 +315,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_HeapObject(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_HeapObject(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -303,7 +338,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_InstanceType(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_InstanceType(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -323,7 +361,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_MachineRepresentation(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_MachineRepresentation(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -346,7 +387,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_i32_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_i32_ptr(((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, val);
         this
     }
 
@@ -369,7 +410,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_Float32_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_Float32_ptr(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -392,7 +436,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_Simd128_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_Simd128_ptr(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -412,7 +459,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_CheckForMinusZeroMode(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_CheckForMinusZeroMode(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -432,7 +482,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_CheckTaggedInputMode(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_CheckTaggedInputMode(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -452,7 +505,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl(((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, val);
         this
     }
 
@@ -472,7 +525,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::compiler::opcodes::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        crate::src::compiler::opcodes::op_shl(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -492,7 +548,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_NumberOperationHint(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_NumberOperationHint(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -512,7 +571,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::compiler::turbofan_types::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        crate::src::compiler::turbofan_types::op_shl(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -533,7 +595,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::compiler::machine_operator_reducer_unittest::op_shl(
-            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             val,
         );
         this
@@ -555,7 +617,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_OptionalOperatorEntry_ref(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_OptionalOperatorEntry_ref(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -576,7 +641,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::compiler::machine_operator_unittest::op_shl(
-            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             val,
         );
         this
@@ -598,7 +663,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::interpreter::bytecodes::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        crate::src::interpreter::bytecodes::op_shl(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -618,7 +686,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_OperandScale_ref(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_OperandScale_ref(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -638,7 +709,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::wasm::value_type::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val.base);
+        crate::src::wasm::value_type::op_shl(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val.base,
+        );
         this
     }
 
@@ -659,7 +733,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::wasm::function_body_decoder_unittest::op_shl(
-            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             val,
         );
         this
@@ -681,7 +755,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_i32(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val as i32);
+        ostream::op_shl_i32(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val as i32,
+        );
         this
     }
 
@@ -702,7 +779,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::wasm::type_canonicalization_fuzztest::op_shl(
-            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             val,
         );
         this
@@ -726,12 +803,12 @@ impl Message {
         // NOLINT
         if pointer.is_null() {
             op_shl_char_traits_i8_i8_ptr(
-                ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+                ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"(null)".as_ptr(),
             );
         } else {
             ostream::op_shl_void_ptr(
-                ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+                ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 pointer as *const rt::c_void,
             );
         }

@@ -55,7 +55,7 @@ impl __independent_bits_engine_mt19937_u32 {
                 sp = 0;
             }
             sp = (sp as usize).wrapping_add(u & (*this).__mask0_) as u32;
-            k = k.wrapping_add(1);
+            k += 1;
         }
         let mut k_2 = (*this).__n0_;
         while k_2 < (*this).__n_ {
@@ -66,13 +66,13 @@ impl __independent_bits_engine_mt19937_u32 {
                     break;
                 }
             }
-            if (*this).__w0_ < w_rt.wrapping_sub(1) {
+            if (*this).__w0_ < w_rt - 1 {
                 sp = sp.wrapping_shl((*this).__w0_.wrapping_add(1) as u32);
             } else {
                 sp = 0;
             }
             sp = (sp as usize).wrapping_add(u_2 & (*this).__mask1_) as u32;
-            k_2 = k_2.wrapping_add(1);
+            k_2 += 1;
         }
         sp
     }
@@ -88,7 +88,7 @@ impl __independent_bits_engine_RandomNumberGenerator_usize {
     pub unsafe fn ctor_RandomNumberGenerator_ref(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) {
         (*this).__e_ = __e;
         (*this).__w_ = __w;
-        (*this).__n_ = ((*this).__w_ / 32).wrapping_add(((*this).__w_ % 32 != 0) as usize);
+        (*this).__n_ = (*this).__w_ / 32 + ((*this).__w_ % 32 != 0) as usize;
         (*this).__w0_ = rt::div((*this).__w_, (*this).__n_);
         if (*this).__w0_ < 64 {
             (*this).__y0_ = 4294967296usize.wrapping_shr((*this).__w0_ as u32).wrapping_shl((*this).__w0_ as u32);
@@ -139,7 +139,7 @@ impl __independent_bits_engine_RandomNumberGenerator_usize {
                 sp = 0;
             }
             sp = sp.wrapping_add((u & (*this).__mask0_) as usize);
-            k = k.wrapping_add(1);
+            k += 1;
         }
         let mut k_2 = (*this).__n0_;
         while k_2 < (*this).__n_ {
@@ -150,13 +150,13 @@ impl __independent_bits_engine_RandomNumberGenerator_usize {
                     break;
                 }
             }
-            if (*this).__w0_ < w_rt.wrapping_sub(1) {
+            if (*this).__w0_ < w_rt - 1 {
                 sp = sp.wrapping_shl((*this).__w0_.wrapping_add(1) as u32);
             } else {
                 sp = 0;
             }
             sp = sp.wrapping_add((u_2 & (*this).__mask1_) as usize);
-            k_2 = k_2.wrapping_add(1);
+            k_2 += 1;
         }
         sp
     }

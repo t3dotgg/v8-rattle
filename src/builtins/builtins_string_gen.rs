@@ -995,18 +995,12 @@ impl StringBuiltinsAssembler {
                     CodeAssembler::IntPtrAdd_TNode_IntPtrT(
                         &raw mut (*this).base.base_CodeAssembler,
                         byte_length,
-                        CodeAssembler::IntPtrConstant(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            kChunk.wrapping_sub(1) as isize,
-                        ),
+                        CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, (kChunk - 1) as isize),
                     ),
                 ),
                 CodeAssembler::UncheckedCast::<IntPtrT, WordT>(
                     &raw mut (*this).base.base_CodeAssembler,
-                    CodeAssembler::IntPtrConstant(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        !kChunk.wrapping_sub(1) as isize,
-                    ),
+                    CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, !(kChunk - 1) as isize),
                 ),
             ),
         );
@@ -1020,7 +1014,7 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _rhs_ptr = rt::guard(rhs_ptr);
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[rhs_ptr as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -1189,7 +1183,7 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _rhs_ptr = rt::guard(rhs_ptr);
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[rhs_ptr as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -3992,7 +3986,7 @@ impl StringFromCharCodeAssembler {
             // Iterate over the incoming arguments, converting them to 8-bit character
             // codes. Stop if any of the conversions generates a code that doesn't fit
             // in 8 bits.
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[var_max_index as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                         as *const *mut CodeAssemblerVariable,
@@ -6590,17 +6584,9 @@ impl StringBuiltinsAssembler {
                 c"CopyStringCharacters ".as_ptr(),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8aa71.p() }),
             ),
-            if from_one_byte {
-                c"ONE_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            } else {
-                c"TWO_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            },
-            c" -> ".as_ptr() as *const [i8; 5],
-            if to_one_byte {
-                c"ONE_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            } else {
-                c"TWO_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            },
+            if from_one_byte { rt::literal(b"ONE_BYTE_ENCODING\0") } else { rt::literal(b"TWO_BYTE_ENCODING\0") },
+            rt::literal(b" -> \0"),
+            if to_one_byte { rt::literal(b"ONE_BYTE_ENCODING\0") } else { rt::literal(b"TWO_BYTE_ENCODING\0") },
         );
         let from_kind: ElementsKind = if from_one_byte { UINT8_ELEMENTS } else { UINT16_ELEMENTS };
         let to_kind: ElementsKind = if to_one_byte { UINT8_ELEMENTS } else { UINT16_ELEMENTS };
@@ -6638,7 +6624,7 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _current_to_offset = rt::guard(current_to_offset);
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[current_to_offset as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -6708,17 +6694,9 @@ impl StringBuiltinsAssembler {
                 c"CopyStringCharacters ".as_ptr(),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9ee45.p() }),
             ),
-            if from_one_byte {
-                c"ONE_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            } else {
-                c"TWO_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            },
-            c" -> ".as_ptr() as *const [i8; 5],
-            if to_one_byte {
-                c"ONE_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            } else {
-                c"TWO_BYTE_ENCODING".as_ptr() as *const [i8; 18]
-            },
+            if from_one_byte { rt::literal(b"ONE_BYTE_ENCODING\0") } else { rt::literal(b"TWO_BYTE_ENCODING\0") },
+            rt::literal(b" -> \0"),
+            if to_one_byte { rt::literal(b"ONE_BYTE_ENCODING\0") } else { rt::literal(b"TWO_BYTE_ENCODING\0") },
         );
         let from_kind: ElementsKind = if from_one_byte { UINT8_ELEMENTS } else { UINT16_ELEMENTS };
         let to_kind: ElementsKind = if to_one_byte { UINT8_ELEMENTS } else { UINT16_ELEMENTS };
@@ -6756,7 +6734,7 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _current_to_offset = rt::guard(current_to_offset);
-        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[current_to_offset as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -7125,7 +7103,7 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_bits = rt::guard(var_bits);
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[var_bits as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                         as *const *mut CodeAssemblerVariable,
@@ -7500,7 +7478,7 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_bits = rt::guard(var_bits);
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[var_bits as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                         as *const *mut CodeAssemblerVariable,

@@ -108,6 +108,8 @@ pub static kVerdictNames: rt::Const<[*const i8; 12]> = rt::Const::new([
     c"skipped".as_ptr(),
 ]);
 
+const _: () = assert!(size_of::<[*const i8; 12]>() / size_of::<*const i8>() == verdict::kCount as usize);
+
 pub unsafe fn IsRealFailure(v: Verdict) -> bool {
     match v {
         verdict::kFalseReject
@@ -314,11 +316,11 @@ pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: basic_string_view<i
     let mut i: usize = 0;
     while i < text.size() {
         while i < text.size() && isspace(*text.op_index(i) as u8 as i32) != 0 {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let start = i;
         while i < text.size() && isspace(*text.op_index(i) as u8 as i32) == 0 {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if i > start {
             vector_string::emplace_back_string_view_ref_1091(
@@ -448,12 +450,12 @@ pub unsafe fn NormalizePositions(text: *mut basic_string<i8>) {
             pos = i;
             continue;
         }
-        i = i.wrapping_add(1);
+        i += 1;
         let digits_start = i;
         while i < <basic_string<i8>>::__Cr_size_const_a6eef(text)
             && isdigit(*<basic_string<i8>>::__Cr_op_index_usize_7901d(text, i) as u8 as i32) != 0
         {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if i == digits_start {
             pos = i;
@@ -463,11 +465,11 @@ pub unsafe fn NormalizePositions(text: *mut basic_string<i8>) {
         if j < <basic_string<i8>>::__Cr_size_const_a6eef(text)
             && *<basic_string<i8>>::__Cr_op_index_usize_7901d(text, j) as u8 == b':'
         {
-            let mut k = j.wrapping_add(1);
+            let mut k = j + 1;
             while k < <basic_string<i8>>::__Cr_size_const_a6eef(text)
                 && isdigit(*<basic_string<i8>>::__Cr_op_index_usize_7901d(text, k) as u8 as i32) != 0
             {
-                k = k.wrapping_add(1);
+                k += 1;
             }
             if k > j.wrapping_add(1) {
                 j = k;
@@ -499,7 +501,7 @@ pub unsafe fn DropSourceEchoLines(ret: *mut basic_string<i8>, text: *const basic
         );
         pos = end.wrapping_add(1);
         if skip > 0 {
-            skip = skip.wrapping_sub(1);
+            skip -= 1;
             // Only the caret line is recognizable; be permissive about the echo.
             let caret_line = !line.empty() && line.find_first_not_of(c" ^".as_ptr(), 0) == usize::MAX;
             if skip == 0 && !caret_line {
@@ -661,7 +663,7 @@ pub unsafe fn FirstDifference(ret: *mut basic_string<i8>, a: *const basic_string
         && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(a, pos)
             == *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(b, pos)
     {
-        pos = pos.wrapping_add(1);
+        pos += 1;
     }
     let line_of = FirstDifference_Lambda { _empty: 0 };
     {
@@ -696,8 +698,8 @@ pub struct FirstDifference_Lambda {
 impl FirstDifference_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, s: *const basic_string<i8>, p: usize) {
-        let mut start = <basic_string<i8>>::rfind(s, b'\n' as i8, if p == 0 { 0 } else { p.wrapping_sub(1) });
-        start = if start == usize::MAX { 0 } else { start.wrapping_add(1) };
+        let mut start = <basic_string<i8>>::rfind(s, b'\n' as i8, if p == 0 { 0 } else { p - 1 });
+        start = if start == usize::MAX { 0 } else { start + 1 };
         let end = <basic_string<i8>>::find(s, b'\n' as i8, p);
         <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
             ret,
@@ -1875,9 +1877,9 @@ impl Harness {
                             )
                         ),
                     );
-                    listed = listed.wrapping_add(1);
+                    listed += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if *(&raw mut counts as *mut usize).add(v) as isize > listed {
                 rt::printf(
@@ -1890,7 +1892,7 @@ impl Harness {
         rt::printf(
             c"\n%s: %zu real failures (max %lld)\n".as_ptr(),
             rt::va!(
-                if pass { c"PASS".as_ptr() as *const [i8; 5] } else { c"FAIL".as_ptr() as *const [i8; 5] } as *const i8,
+                if pass { rt::literal(b"PASS\0") } else { rt::literal(b"FAIL\0") } as *const i8,
                 real_failures,
                 (*this).options_.max_failures as i64
             ),

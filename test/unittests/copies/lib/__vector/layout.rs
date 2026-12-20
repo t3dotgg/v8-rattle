@@ -206,11 +206,13 @@ impl __vector_layout_35c1 {
 
     /// Returns a reference to the stored allocator.
     #[inline]
-    pub unsafe fn __alloc(this: *mut Self) -> *mut allocator<variant_37e9> { this as *mut allocator<variant_37e9> }
+    pub unsafe fn __alloc(this: *mut Self) -> *mut allocator<variant_37e9> {
+        &raw mut (*this).__begin_ as *mut allocator<variant_37e9>
+    }
 
     #[inline]
     pub unsafe fn __alloc_const(this: *const Self) -> *const allocator<variant_37e9> {
-        this as *const allocator<variant_37e9>
+        &raw const (*this).__begin_ as *const allocator<variant_37e9>
     }
 
     /// Returns a pointer to the beginning of the buffer.

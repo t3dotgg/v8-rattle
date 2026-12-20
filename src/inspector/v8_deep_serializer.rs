@@ -390,7 +390,7 @@ pub unsafe fn SerializeMap(
                     &Object::Get(
                         Local::<Array>::op_arrow(&raw const propertiesAndValues) as *mut Object,
                         context,
-                        i.wrapping_add(1),
+                        i + 1,
                     ),
                     &raw mut propertyV8Value,
                 ) {
@@ -436,7 +436,7 @@ pub unsafe fn SerializeMap(
                         ret,
                         keyV8Value,
                         context,
-                        maxDepth.wrapping_sub(1),
+                        maxDepth - 1,
                         additionalParameters,
                         duplicateTracker,
                         &raw mut keyDictionaryProtocolValue,
@@ -455,7 +455,7 @@ pub unsafe fn SerializeMap(
                     ret,
                     propertyV8Value,
                     context,
-                    maxDepth.wrapping_sub(1),
+                    maxDepth - 1,
                     additionalParameters,
                     duplicateTracker,
                     &raw mut propertyProtocolValue,

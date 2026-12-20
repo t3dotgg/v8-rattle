@@ -28,9 +28,7 @@ use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::test_::unittests::copies::lib::tuple::{
-    get_0_i32_TestCaseData_1102, get_1_i32_TestCaseData_1102, make_tuple_5726,
-};
+use crate::test_::unittests::copies::lib::tuple::make_tuple_5726;
 use crate::test_::unittests::interpreter::source_position_matcher::SourcePositionMatcher;
 use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -44,6 +42,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CartesianProductHolder_c81c, ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry,
     TestMetaFactory, TestMetaFactoryBase, TestParamInfo, internal_DefaultParamName_T_384_2e593,
 };
+use rt::offset_of;
 
 pub const kUseFilterExpressionPositions: i32 = 1 << 2;
 
@@ -117,13 +116,24 @@ pub static SourcePositionTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(SourcePositionTest, base_WithParamInterface_tuple_i32_TestCaseData) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_i32_TestCaseData> {
-            destroy: |p0| unsafe { SourcePositionTest::dtor((p0 as *mut u8).sub(88) as *mut SourcePositionTest) },
+            destroy: |p0| unsafe {
+                SourcePositionTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SourcePositionTest, base_WithParamInterface_tuple_i32_TestCaseData))
+                        as *mut SourcePositionTest,
+                )
+            },
             delete: |p0| unsafe {
-                SourcePositionTest::dtor((p0 as *mut u8).sub(88) as *mut SourcePositionTest);
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                SourcePositionTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SourcePositionTest, base_WithParamInterface_tuple_i32_TestCaseData))
+                        as *mut SourcePositionTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(SourcePositionTest, base_WithParamInterface_tuple_i32_TestCaseData))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -313,19 +323,29 @@ pub static SourcePositionTest_SourcePositionsEquivalent_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -88,
+        offset_to_top: -(offset_of!(
+            SourcePositionTest_SourcePositionsEquivalent_Test,
+            base.base_WithParamInterface_tuple_i32_TestCaseData
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_i32_TestCaseData> {
             destroy: |p0| unsafe {
-                SourcePositionTest_SourcePositionsEquivalent_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut SourcePositionTest_SourcePositionsEquivalent_Test
-                )
+                SourcePositionTest_SourcePositionsEquivalent_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SourcePositionTest_SourcePositionsEquivalent_Test,
+                    base.base_WithParamInterface_tuple_i32_TestCaseData
+                ))
+                    as *mut SourcePositionTest_SourcePositionsEquivalent_Test)
             },
             delete: |p0| unsafe {
-                SourcePositionTest_SourcePositionsEquivalent_Test::dtor(
-                    (p0 as *mut u8).sub(88) as *mut SourcePositionTest_SourcePositionsEquivalent_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                SourcePositionTest_SourcePositionsEquivalent_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SourcePositionTest_SourcePositionsEquivalent_Test,
+                    base.base_WithParamInterface_tuple_i32_TestCaseData
+                ))
+                    as *mut SourcePositionTest_SourcePositionsEquivalent_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SourcePositionTest_SourcePositionsEquivalent_Test,
+                    base.base_WithParamInterface_tuple_i32_TestCaseData
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -372,10 +392,9 @@ impl SourcePositionTest_SourcePositionsEquivalent_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // int optimization_bitmap
-        let mut parts = *WithParamInterface::<tuple_i32_TestCaseData>::testing_GetParam_84335();
-        let optimization_bitmap = get_0_i32_TestCaseData_1102(&raw mut parts);
-        let test_case_data = get_1_i32_TestCaseData_1102(&raw mut parts);
-        rt::check!(SourcePositionTest::SourcePositionsMatch(this as *mut SourcePositionTest, *optimization_bitmap, TestCaseData::script(test_case_data), TestCaseData::declaration_parameters(test_case_data), TestCaseData::arguments(test_case_data)), V8_Fatal, c"SourcePositionsMatch(optimization_bitmap, test_case_data.script(), test_case_data.declaration_parameters(), test_case_data.arguments())");
+        let (optimization_bitmap, test_case_data) =
+            (*WithParamInterface::<tuple_i32_TestCaseData>::testing_GetParam_84335()).parts_cb9cc();
+        rt::check!(SourcePositionTest::SourcePositionsMatch(this as *mut SourcePositionTest, optimization_bitmap, TestCaseData::script(&raw const test_case_data), TestCaseData::declaration_parameters(&raw const test_case_data), TestCaseData::arguments(&raw const test_case_data)), V8_Fatal, c"SourcePositionsMatch(optimization_bitmap, test_case_data.script(), test_case_data.declaration_parameters(), test_case_data.arguments())");
     }
 }
 

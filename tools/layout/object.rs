@@ -21,7 +21,7 @@ pub const THUNK: u8 = 6;
 pub const NEAR: u8 = 0;
 
 /// Bytes that the linker fills in. `more` is what some kinds of fields have beside.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Relocation {
     pub offset: u32,
     pub field: u8,

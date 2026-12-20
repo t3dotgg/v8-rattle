@@ -101,7 +101,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
         let mut i: usize = 0;
         while i < Self::num_buckets(slot_set) {
             Self::ReleaseBucket(slot_set, i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AlignedFree((slot_set as *mut u8).offset((kNumBucketsSize as isize).wrapping_neg()) as *mut rt::c_void);
     }
@@ -198,7 +198,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
             }
             // The rest of the current bucket is cleared.
             // Move on to the next bucket.
-            current_bucket = current_bucket.wrapping_add(1);
+            current_bucket += 1;
             current_cell = 0;
         }
         while current_bucket < end_bucket {
@@ -210,7 +210,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
                     Self::ClearBucket(this, bucket, 0, kCellsPerBucket);
                 }
             }
-            current_bucket = current_bucket.wrapping_add(1);
+            current_bucket += 1;
         }
         // All buckets between start_bucket and end_bucket are cleared.
         if current_bucket == buckets {
@@ -222,7 +222,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
         }
         while current_cell < end_cell {
             BasicSlotSet_Bucket::<SlotGranularity>::StoreCell(bucket, current_cell, 0);
-            current_cell = current_cell.wrapping_add(1);
+            current_cell += 1;
         }
         // All cells between start_cell and end_cell are cleared.
         BasicSlotSet_Bucket::<SlotGranularity>::ClearCellBits(bucket, end_cell, !end_mask);
@@ -241,7 +241,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
         let mut current_cell = start_cell;
         while current_cell < kCellsPerBucket {
             BasicSlotSet_Bucket::<SlotGranularity>::StoreCell(bucket, current_cell, 0);
-            current_cell = current_cell.wrapping_add(1);
+            current_cell += 1;
         }
     }
 
@@ -318,10 +318,10 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
         bit_index: *mut i32,
     ) {
         let slot = slot_offset / SlotGranularity;
-        *bucket_index = slot.wrapping_shr(N as u32);
+        *bucket_index = slot >> N;
         // No SBXCHECK() in base.
         rt::check!(*bucket_index < Self::num_buckets(this), V8_Fatal, c"*bucket_index < (num_buckets())");
-        *cell_index = slot.wrapping_shr(kBitsPerCellLog2 as u32) as i32 & (kCellsPerBucket - 1);
+        *cell_index = (slot >> kBitsPerCellLog2) as i32 & (kCellsPerBucket - 1);
         *bit_index = slot as i32 & (kBitsPerCell - 1);
     }
 
@@ -454,7 +454,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -481,7 +481,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -513,7 +513,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -542,7 +542,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -574,7 +574,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -603,7 +603,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -632,7 +632,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -661,7 +661,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -690,7 +690,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -719,7 +719,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -748,7 +748,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -777,7 +777,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -812,7 +812,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -841,7 +841,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -873,7 +873,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -896,7 +896,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -928,7 +928,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -951,7 +951,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -986,7 +986,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -1015,7 +1015,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -1044,7 +1044,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -1067,7 +1067,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -1096,7 +1096,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -1119,7 +1119,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -1148,7 +1148,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell_1(bucket, i);
@@ -1175,7 +1175,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits_1(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -1201,7 +1201,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell_1(bucket, i);
@@ -1228,7 +1228,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits_1(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -1257,7 +1257,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << Self::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell_1(bucket, i);
@@ -1284,7 +1284,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits_1(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -1353,11 +1353,7 @@ pub struct BasicSlotSet_Bucket<const SlotGranularity: usize> {
 
 impl<const SlotGranularity: usize> BasicSlotSet_Bucket<SlotGranularity> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            cells_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        }
-    }
+    pub unsafe fn new() -> Self { Self { cells_: [0; kCellsPerBucket as usize] } }
 
     #[inline]
     pub unsafe fn cell(this: *mut Self, cell_index: i32) -> *mut u32 {
@@ -1424,8 +1420,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset =
-                    bucket_index.wrapping_shl(BasicSlotSet::<4>::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << BasicSlotSet::<4>::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -1448,7 +1443,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
@@ -1480,8 +1475,7 @@ impl BasicSlotSet<4> {
             let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset =
-                    bucket_index.wrapping_shl(BasicSlotSet::<4>::base_kBitsPerBucketLog2_ab72a as u32);
+                let mut cell_offset = bucket_index << BasicSlotSet::<4>::base_kBitsPerBucketLog2_ab72a;
                 let mut i: i32 = 0;
                 while i < kCellsPerBucket {
                     let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
@@ -1510,7 +1504,7 @@ impl BasicSlotSet<4> {
                             BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {

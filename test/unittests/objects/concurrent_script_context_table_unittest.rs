@@ -707,7 +707,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
                 initialized_entries,
                 memory_order_relaxed,
             );
-            initialized_entries = initialized_entries.wrapping_add(1);
+            initialized_entries += 1;
         }
         <__Cr___atomic_base_65f19<i32>>::store(
             &raw mut (*g_initialized_entries.p()).base.base,

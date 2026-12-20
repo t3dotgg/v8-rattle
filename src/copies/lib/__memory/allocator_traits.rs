@@ -33,20 +33,19 @@ use crate::lib::__hash_table::{
     __hash_node_013d, __hash_node_057e, __hash_node_0605, __hash_node_08ec, __hash_node_0e35, __hash_node_1443,
     __hash_node_2ed0, __hash_node_301c, __hash_node_4776, __hash_node_4a94, __hash_node_4e92, __hash_node_5227,
     __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7, __hash_node_63f1, __hash_node_67c9,
-    __hash_node_6f99, __hash_node_7615, __hash_node_7c4a, __hash_node_8ab7, __hash_node_911d, __hash_node_9a30,
-    __hash_node_a6ad, __hash_node_b561, __hash_node_bd3b, __hash_node_be0e, __hash_node_c54d, __hash_node_c5af,
-    __hash_node_d457, __hash_node_d494, __hash_node_df8d, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5,
-    __hash_node_f869,
+    __hash_node_6f99, __hash_node_7615, __hash_node_7c4a, __hash_node_911d, __hash_node_9a30, __hash_node_a6ad,
+    __hash_node_b561, __hash_node_bd3b, __hash_node_be0e, __hash_node_c54d, __hash_node_c5af, __hash_node_d457,
+    __hash_node_d494, __hash_node_df8d, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f869,
 };
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::{
     allocator, allocator_0066, allocator_1ee2, allocator_28b7, allocator_2b16, allocator_3772, allocator_37d1,
     allocator_4deb, allocator_54da, allocator_55cf, allocator_5c83, allocator_6b4e, allocator_6c1c, allocator_772a,
-    allocator_8a49, allocator_Local, allocator_TaggedImpl_1_usize, allocator_UniqueArray_const_u8, allocator_beea,
-    allocator_c2e5, allocator_c6d6, allocator_ce6d, allocator_dbf3, allocator_e3d5, allocator_ecf5, allocator_f4fb,
-    allocator_f909, allocator_fb1f, allocator_fc35, allocator_fe2d, allocator_pair_VariableProxy_ptr_i32,
-    allocator_pair_i32_String16, allocator_pair_u32_CallTargetVector, allocator_pair_usize_const_i8_ptr,
+    allocator_85cf, allocator_8a49, allocator_Local, allocator_SmallVector_OpIndex_2, allocator_TaggedImpl_1_usize,
+    allocator_UniqueArray_const_u8, allocator_beea, allocator_c2e5, allocator_c6d6, allocator_ce6d, allocator_dbf3,
+    allocator_e3d5, allocator_ecf5, allocator_f4fb, allocator_f909, allocator_fb1f, allocator_fc35, allocator_fe2d,
+    allocator_pair_VariableProxy_ptr_i32, allocator_pair_i32_String16, allocator_pair_usize_const_i8_ptr,
     allocator_pair_usize_usize, allocator_ssub_match, allocator_string_view,
 };
 use crate::lib::__memory::allocator_traits::{
@@ -84,27 +83,27 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::thread::thread;
 use crate::lib::__tree::{
     __tree_const_iterator_Segment_007c, __tree_node_05fb, __tree_node_0f1e, __tree_node_1ad7, __tree_node_2b94,
-    __tree_node_3bdf, __tree_node_3e1f, __tree_node_43a7, __tree_node_4a0d, __tree_node_53ab, __tree_node_73e4,
-    __tree_node_84b9, __tree_node_97ae, __tree_node_97bc, __tree_node_9f1a, __tree_node___value_type_i32_i32_void_ptr,
+    __tree_node_3bdf, __tree_node_3e1f, __tree_node_43a7, __tree_node_53ab, __tree_node_73e4, __tree_node_84b9,
+    __tree_node_97ae, __tree_node_97bc, __tree_node_9f1a, __tree_node___value_type_i32_i32_void_ptr,
     __tree_node___value_type_u8_u8_void_ptr, __tree_node_adf4, __tree_node_b09d, __tree_node_b6a4, __tree_node_cc8f,
     __tree_node_e851, __tree_node_f711, __tree_node_f713, __tree_node_f73a,
 };
 use crate::lib::__utility::pair::{
-    pair, pair_0cf4, pair_1640, pair_3afd, pair_9527, pair_Global_Context_const_i8_ptr,
+    pair, pair_0cf4, pair_1640, pair_3afd, pair_71cf, pair_9527, pair_Global_Context_const_i8_ptr,
     pair_Handle_String__Handle_Cell, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef,
     pair_const_String16_041c, pair_const_i32_71f1, pair_const_i32_Global_Value, pair_const_i32_Handle_ScopeInfo,
-    pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e, pair_const_pair_i32_String16_f64,
-    pair_const_pair_i32_String16_i32, pair_const_string_InstanceType, pair_const_string_MeasureUnit,
-    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
-    pair_const_string_d470, pair_const_string_efc8, pair_const_string_i32, pair_const_string_pair_usize_usize,
-    pair_const_string_unique_ptr_Calendar, pair_const_string_usize, pair_const_string_vector_Flag_ptr,
-    pair_const_u32_NameMap, pair_const_u32_e47d, pair_const_usize_Global_Context, pair_shared_ptr_NativeModule_bool,
-    pair_span_const_u8_f2cd,
+    pair_const_i32_SmallVector_i32_32, pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e,
+    pair_const_pair_i32_String16_f64, pair_const_pair_i32_String16_i32, pair_const_string_InstanceType,
+    pair_const_string_MeasureUnit, pair_const_string_OrderedStats, pair_const_string_PhaseStats,
+    pair_const_string_const_string, pair_const_string_d470, pair_const_string_efc8, pair_const_string_i32,
+    pair_const_string_pair_usize_usize, pair_const_string_unique_ptr_Calendar, pair_const_string_usize,
+    pair_const_string_vector_Flag_ptr, pair_const_u32_NameMap, pair_const_u32_e47d, pair_const_usize_Global_Context,
+    pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd, pair_u32_CallTargetVector,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Chunk_c13ac, vector_BigO, vector_DeserializationUnit, vector_Part, vector_UniqueArray_i8,
-    vector_WeakScriptHandle, vector_pair_u32_CallTargetVector,
+    __Cr_vector_Chunk_c13ac, vector_BigO, vector_DeserializationUnit, vector_JsType, vector_Part,
+    vector_UniqueArray_i8, vector_WeakScriptHandle, vector_pair_u32_CallTargetVector,
 };
 use crate::lib::list::__list_node;
 use crate::lib::map::map_i32_V8InspectorSessionImpl_ptr;
@@ -139,7 +138,7 @@ use crate::src::base::address_region::AddressRegion;
 use crate::src::base::platform::platform::Thread_Priority;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::small_map::SmallMap_map_OpIndex_OpIndex_4_equal_key;
-use crate::src::base::small_vector::{CallTargetVector, SmallVector_OpIndex_2, SmallVector_i32_32};
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_d161b;
@@ -239,17 +238,18 @@ use crate::src::copies::lib::__memory::construct_at::{
     __construct_at_pair_usize_usize_75cd, __construct_at_pair_usize_usize_aa1c,
     __construct_at_ssub_match_ssub_match_ptr, __construct_at_string_7dd7, __construct_at_string_i8_ptr_0ada,
     __construct_at_string_string_ptr, __construct_at_string_view_b4ec, __construct_at_u8_u16_ref_u8_ptr,
-    __construct_at_usize_i32_usize_ptr, __destroy_at_050b, __destroy_at_0c64, __destroy_at_1820, __destroy_at_18e4,
-    __destroy_at_1b5b, __destroy_at_1dc4, __destroy_at_2b09, __destroy_at_2ecc, __destroy_at_38de, __destroy_at_43cf,
-    __destroy_at_47d7, __destroy_at_4db4, __destroy_at_4f46, __destroy_at_51af, __destroy_at_5a33, __destroy_at_62f5,
-    __destroy_at_642b, __destroy_at_6d2f, __destroy_at_7448, __destroy_at_76c1, __destroy_at_79bb, __destroy_at_7d96,
-    __destroy_at_7fda, __destroy_at_82cd, __destroy_at_848a, __destroy_at_871a, __destroy_at_8f69, __destroy_at_96d2,
-    __destroy_at_9ce1, __destroy_at_AsyncCallbacks, __destroy_at_AsyncCompilationResolver,
-    __destroy_at_CachedDebuggingCode, __destroy_at_CachedScript, __destroy_at_Chunk, __destroy_at_CodeCacheForTesting,
-    __destroy_at_CodeCommentEntry, __destroy_at_CompiledWasmModule, __destroy_at_ContextChainElement,
-    __destroy_at_ContextWorklistPair, __destroy_at_Counters, __destroy_at_CoverageFunction,
-    __destroy_at_CoverageScript, __destroy_at_CpuProfileDeoptInfo, __destroy_at_DefaultForegroundTaskRunner,
-    __destroy_at_DefaultInSandboxAllocator, __destroy_at_DefaultJobState, __destroy_at_DefaultWorkerThreadsTaskRunner,
+    __construct_at_usize_i32_usize_ptr, __construct_at_vector_u8_1c87, __construct_at_vector_u8_d4f8,
+    __destroy_at_050b, __destroy_at_0c64, __destroy_at_1820, __destroy_at_18e4, __destroy_at_1b5b, __destroy_at_1dc4,
+    __destroy_at_2b09, __destroy_at_2ecc, __destroy_at_38de, __destroy_at_43cf, __destroy_at_47d7, __destroy_at_4db4,
+    __destroy_at_4f46, __destroy_at_51af, __destroy_at_5a33, __destroy_at_62f5, __destroy_at_642b, __destroy_at_6d2f,
+    __destroy_at_7448, __destroy_at_76c1, __destroy_at_79bb, __destroy_at_7d96, __destroy_at_7fda, __destroy_at_82cd,
+    __destroy_at_848a, __destroy_at_871a, __destroy_at_8f69, __destroy_at_96d2, __destroy_at_9ce1,
+    __destroy_at_AsyncCallbacks, __destroy_at_AsyncCompilationResolver, __destroy_at_CachedDebuggingCode,
+    __destroy_at_CachedScript, __destroy_at_Chunk, __destroy_at_CodeCacheForTesting, __destroy_at_CodeCommentEntry,
+    __destroy_at_CompiledWasmModule, __destroy_at_ContextChainElement, __destroy_at_ContextWorklistPair,
+    __destroy_at_Counters, __destroy_at_CoverageFunction, __destroy_at_CoverageScript,
+    __destroy_at_CpuProfileDeoptInfo, __destroy_at_DefaultForegroundTaskRunner, __destroy_at_DefaultInSandboxAllocator,
+    __destroy_at_DefaultJobState, __destroy_at_DefaultWorkerThreadsTaskRunner,
     __destroy_at_DeferredFinalizationJobData, __destroy_at_DelayedEntry, __destroy_at_DeserializationUnit,
     __destroy_at_DisassemblyChunk, __destroy_at_Entry, __destroy_at_EntryMirror, __destroy_at_ExportData,
     __destroy_at_IcuBreakIteratorWithText, __destroy_at_InjectedScript, __destroy_at_InternalPropertyMirror,
@@ -410,8 +410,8 @@ use crate::src::wasm::wasm_js::{
     AsyncCompilationResolver, AsyncInstantiateCompileResultResolver, WasmModuleCompilation_Impl_Resolver,
 };
 use crate::src::wasm::wasm_module::{
-    AdaptiveMap, FunctionTypeFeedback, TypeDefinition, WasmDataSegment, WasmFunction, WasmMemory, WasmModule,
-    WasmStringRefLiteral, WasmTable, WireBytesRef,
+    AdaptiveMap, CallTarget, FunctionTypeFeedback, TypeDefinition, WasmDataSegment, WasmFunction, WasmMemory,
+    WasmModule, WasmStringRefLiteral, WasmTable, WireBytesRef,
 };
 use crate::src::wasm::wasm_objects::WasmDispatchTableData;
 use crate::src::wasm::wasm_serialization::DeserializationUnit;
@@ -419,10 +419,9 @@ use crate::src::wasm::wasm_tier::{ExecutionTier, ForDebugging};
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_allocator::{
-    RecyclingZoneAllocator, ZoneAllocator, ZoneAllocator_19d4, ZoneAllocator_7cd5, ZoneAllocator_92ec,
-    ZoneAllocator_f9a1,
+    RecyclingZoneAllocator, ZoneAllocator, ZoneAllocator_0b7b, ZoneAllocator_19d4, ZoneAllocator_7cd5,
+    ZoneAllocator_92ec, ZoneAllocator_f9a1,
 };
-use crate::src::zone::zone_containers::SmallZoneVector_InlinedAllocation_ptr_2;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_i32_Hash_i32_e113;
 use crate::third_party::inspector_protocol::crdtp::cbor::EnvelopeEncoder;
 use crate::third_party::inspector_protocol::crdtp::error_support::ErrorSupport_Segment;
@@ -781,13 +780,13 @@ impl allocator_traits<allocator_fb1f> {
     }
 }
 
-impl allocator_traits<allocator<__hash_node_8ab7>> {
+impl allocator_traits<allocator_85cf> {
     #[inline]
     pub unsafe fn construct_574e(
-        p1: allocator<__hash_node_8ab7>,
-        __p: *mut pair<i32, SmallVector_i32_32>,
+        p1: allocator_85cf,
+        __p: *mut pair_const_i32_SmallVector_i32_32,
         __args: i32,
-        __args_4: *mut SmallVector_i32_32,
+        __args_4: *mut base_SmallVector_fb147<i32, 32>,
     ) {
         __construct_at_583a(__p, __args, __args_4);
     }
@@ -1705,13 +1704,13 @@ impl allocator_traits<allocator<pair_const_string_const_string>> {
     }
 }
 
-impl allocator_traits<allocator_pair_u32_CallTargetVector> {
+impl allocator_traits<allocator<pair_u32_CallTargetVector>> {
     #[inline]
     pub unsafe fn construct_8c0b(
-        p1: allocator_pair_u32_CallTargetVector,
-        __p: *mut pair<u32, CallTargetVector>,
+        p1: allocator<pair_u32_CallTargetVector>,
+        __p: *mut pair_u32_CallTargetVector,
         __args: u32,
-        __args_4: *mut CallTargetVector,
+        __args_4: *mut base_SmallVector_fb147<CallTarget, 4>,
     ) {
         __construct_at_a735(__p, __args, __args_4);
     }
@@ -1922,6 +1921,27 @@ impl allocator_traits<allocator<unordered_map_9342>> {
     }
 }
 
+impl allocator_traits<allocator<vector_JsType>> {
+    #[inline]
+    pub unsafe fn construct_vector_u8_vector_u8_ref_0(
+        p1: allocator<vector_JsType>,
+        __p: *mut vector_JsType,
+        __args: *const vector_JsType,
+    ) {
+        __construct_at_vector_u8_1c87(__p, __args);
+    }
+
+    #[inline]
+    pub unsafe fn construct_vector_u8_8572(
+        p1: allocator<vector_JsType>,
+        __p: *mut vector_JsType,
+        __args: __wrap_iter<*const u8>,
+        __args_4: __wrap_iter<*const u8>,
+    ) {
+        __construct_at_vector_u8_d4f8(__p, __args, __args_4);
+    }
+}
+
 impl allocator_traits_allocator_weak_ptr_NativeModule {
     #[inline]
     pub unsafe fn construct_d470(
@@ -2062,19 +2082,19 @@ impl allocator_traits<allocator<AddressRegion>> {
     }
 }
 
-impl allocator_traits<allocator<SmallVector_OpIndex_2>> {
+impl allocator_traits<allocator_SmallVector_OpIndex_2> {
     #[inline]
     pub unsafe fn construct_SmallVector_OpIndex_2_0(
-        p1: allocator<SmallVector_OpIndex_2>,
-        __p: *mut SmallVector_OpIndex_2,
+        p1: allocator_SmallVector_OpIndex_2,
+        __p: *mut base_SmallVector_fb147<OpIndex, 2>,
     ) {
         __construct_at_e1e3(__p);
     }
 
     #[inline]
     pub unsafe fn destroy_SmallVector_OpIndex_2_0(
-        p1: allocator<SmallVector_OpIndex_2>,
-        __p: *mut SmallVector_OpIndex_2,
+        p1: allocator_SmallVector_OpIndex_2,
+        __p: *mut base_SmallVector_fb147<OpIndex, 2>,
     ) {
         __destroy_at_SmallVector_OpIndex_2(__p);
     }
@@ -4003,11 +4023,11 @@ impl allocator_traits<ZoneAllocator<__tree_node_b09d>> {
     }
 }
 
-impl allocator_traits<ZoneAllocator<__tree_node_4a0d>> {
+impl allocator_traits<ZoneAllocator_0b7b> {
     #[inline]
     pub unsafe fn construct_f0bb(
-        p1: *mut ZoneAllocator<__tree_node_4a0d>,
-        __p: *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+        p1: *mut ZoneAllocator_0b7b,
+        __p: *mut pair_71cf,
         __args: piecewise_construct_t,
         __args_4: __Cr_tuple_39ed7<*const *mut InlinedAllocation>,
         __args_5: __Cr_tuple_39ed7<*mut *mut Zone>,
@@ -4017,8 +4037,8 @@ impl allocator_traits<ZoneAllocator<__tree_node_4a0d>> {
 
     #[inline]
     pub unsafe fn construct_ab7d(
-        p1: *mut ZoneAllocator<__tree_node_4a0d>,
-        __p: *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+        p1: *mut ZoneAllocator_0b7b,
+        __p: *mut pair_71cf,
         __args: *mut InlinedAllocation,
         __args_4: *mut Zone,
     ) {

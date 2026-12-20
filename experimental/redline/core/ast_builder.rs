@@ -127,9 +127,9 @@ pub unsafe fn Template(
             );
             <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*e).cooked, t_1.live());
         }
-        (*e).tail = i.wrapping_add(1) == vector_string_view::size(strings);
+        (*e).tail = i + 1 == vector_string_view::size(strings);
         vector_TemplateElement_ptr::__Cr_push_back_T_7444b(&raw mut (*tl).quasis, e);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(&raw mut (*tl).expressions, expressions);
     tl

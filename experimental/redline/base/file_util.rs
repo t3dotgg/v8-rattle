@@ -242,7 +242,7 @@ pub unsafe fn BaseName(ret: *mut basic_string<i8>, path: *const basic_string<i8>
         <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, path);
         return;
     }
-    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, path, slash.wrapping_add(1), usize::MAX);
+    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, path, slash + 1, usize::MAX);
 }
 
 /// A data directory of redline (`testdata`, `presets`) found from the location

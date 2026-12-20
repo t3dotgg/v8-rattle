@@ -32,7 +32,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_a67a9, base_CmpNEImpl_T_T_425_71631};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_ZoneBuffer, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8, UniqueCopyOf_ZoneBuffer};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
@@ -250,7 +250,7 @@ pub unsafe fn SyncCompile(bytes: base_Vector_d161b<u8>) -> CppGCManaged_Ptr<Nati
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_3.p(), bytes);
+                    UniqueCopyOf_Vector_const_u8(t_3.p(), bytes);
                     t_3.live()
                 });
                 t_2.live()

@@ -74,6 +74,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     GTestMutexLock, Mutex, MutexBase, ThreadLocal,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFileLocation;
+use rt::offset_of;
 
 pub static g_gmock_mutex: rt::Global<MutexBase> = rt::Global::zeroed();
 
@@ -157,7 +158,7 @@ impl ExpectationBase {
             return;
         }
         rt::local!(expectations, vector_ExpectationBase_ptr);
-        vector_ExpectationBase_ptr::__Cr_ctor_usize_T_653eb(expectations, 1, &{ this });
+        vector_ExpectationBase_ptr::__Cr_ctor_usize_T_ba0b3(expectations, 1, &{ this });
         let _expectations = rt::guard(expectations);
         while !vector_ExpectationBase_ptr::empty(expectations) {
             let exp = *vector_ExpectationBase_ptr::back(expectations);
@@ -187,7 +188,7 @@ impl ExpectationBase {
     pub unsafe fn AllPrerequisitesAreSatisfied(this: *const Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         rt::local!(expectations, vector_const_ExpectationBase_ptr);
-        vector_const_ExpectationBase_ptr::__Cr_ctor_usize_T_653eb(expectations, 1, &{ this });
+        vector_const_ExpectationBase_ptr::__Cr_ctor_usize_T_ba0b3(expectations, 1, &{ this });
         let _expectations = rt::guard(expectations);
         while !vector_const_ExpectationBase_ptr::empty(expectations) {
             let exp = *vector_const_ExpectationBase_ptr::back(expectations);
@@ -215,7 +216,7 @@ impl ExpectationBase {
     pub unsafe fn FindUnsatisfiedPrerequisites(this: *const Self, result: *mut ExpectationSet) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         rt::local!(expectations, vector_const_ExpectationBase_ptr);
-        vector_const_ExpectationBase_ptr::__Cr_ctor_usize_T_653eb(expectations, 1, &{ this });
+        vector_const_ExpectationBase_ptr::__Cr_ctor_usize_T_ba0b3(expectations, 1, &{ this });
         let _expectations = rt::guard(expectations);
         while !vector_const_ExpectationBase_ptr::empty(expectations) {
             let exp = *vector_const_ExpectationBase_ptr::back(expectations);
@@ -317,13 +318,16 @@ impl ExpectationBase {
             rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
-            Self::DescribeLocationTo(this, (ss as *mut u8).add(16) as *mut ostream);
+            Self::DescribeLocationTo(this, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Too ".as_ptr()),
+                                op_shl_char_traits_i8_i8_ptr(
+                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                    c"Too ".as_ptr(),
+                                ),
                                 if too_many { c"many".as_ptr() } else { c"few".as_ptr() },
                             ),
                             c" actions specified in ".as_ptr(),
@@ -334,13 +338,14 @@ impl ExpectationBase {
                 ),
                 c"Expected to be ".as_ptr(),
             );
-            (*Self::cardinality(this)).DescribeTo((ss as *mut u8).add(16) as *mut ostream);
+            (*Self::cardinality(this))
+                .DescribeTo((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(
-                                (ss as *mut u8).add(16) as *mut ostream,
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c", but has ".as_ptr(),
                             ),
                             if too_many { rt::EMPTY.as_ptr() } else { c"only ".as_ptr() },
@@ -353,11 +358,14 @@ impl ExpectationBase {
             );
             if (*this).repeated_action_specified_ {
                 op_shl_char_traits_i8_i8_ptr(
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c" and a WillRepeatedly()".as_ptr(),
                 );
             }
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c".".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c".".as_ptr(),
+            );
             {
                 rt::temp!(t_1, basic_string<i8>);
                 stringstream::str__const(t_1.p(), ss);
@@ -582,11 +590,17 @@ impl UntypedFunctionMockerBase {
                 stringstream::ctor(ss);
                 let _ss = rt::guard(ss);
                 let expectation_name = ExpectationBase::GetDescription(untyped_expectation);
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Actual function ".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"Actual function ".as_ptr(),
+                );
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(expectation_name) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\"".as_ptr()),
+                            op_shl_char_traits_i8_i8_ptr(
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c"\"".as_ptr(),
+                            ),
                             expectation_name,
                         ),
                         c"\" ".as_ptr(),
@@ -595,7 +609,7 @@ impl UntypedFunctionMockerBase {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
-                            (ss as *mut u8).add(16) as *mut ostream,
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"call count doesn't match ".as_ptr(),
                         ),
                         ExpectationBase::source_text(untyped_expectation),
@@ -607,9 +621,12 @@ impl UntypedFunctionMockerBase {
                 // takes care of it.
                 ((**(untyped_expectation as *const *const ExpectationBase_vtable)).MaybeDescribeExtraMatcherTo)(
                     untyped_expectation,
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
-                ExpectationBase::DescribeCallCountTo(untyped_expectation, (ss as *mut u8).add(16) as *mut ostream);
+                ExpectationBase::DescribeCallCountTo(
+                    untyped_expectation,
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                );
                 {
                     rt::temp!(t_1, basic_string<i8>);
                     Expect(

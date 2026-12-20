@@ -180,7 +180,7 @@ impl GapJumpRecord {
                             break 'outer;
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if is_same_instr {
                     // Found an instruction same as the recorded one.
@@ -384,7 +384,7 @@ impl JumpThreading {
                         }
                         break 'outer;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 JumpThreadingState::Forward(&raw mut state, fw);
             }
@@ -403,7 +403,7 @@ impl JumpThreading {
                 } else if FlagValues::trace_turbo_jt.to_bool() {
                     PrintF(c"\n".as_ptr(), rt::va!());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         state.forwarded
@@ -462,7 +462,7 @@ impl JumpThreading {
                             if !instr_move.is_null() {
                                 ParallelMove::Eliminate(instr_move);
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                         // If this block was marked as a handler or a switch target, it can be
                         // unmarked now.
@@ -475,7 +475,7 @@ impl JumpThreading {
                             code, block_rpo,
                         ));
                     }
-                    instr_idx = instr_idx.wrapping_add(1);
+                    instr_idx += 1;
                 }
             }
             // Renumber the blocks so that IsNextInAssemblyOrder() will return true,
@@ -496,7 +496,7 @@ impl JumpThreading {
                     *ZoneVector::<RpoNumber>::op_index(rpo_immediates, i) = fw;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

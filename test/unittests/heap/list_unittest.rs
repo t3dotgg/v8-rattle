@@ -823,7 +823,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                     &raw mut gtest_ar,
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
-                    &i.wrapping_add(1),
+                    &(i + 1),
                     &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -872,7 +872,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                 }
             }
         }
-        let mut i = kSize.wrapping_sub(1);
+        let mut i = kSize - 1;
         while i > 0 {
             List::<TestChunk>::Remove(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
@@ -1200,7 +1200,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                     &raw mut gtest_ar,
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
-                    &i.wrapping_add(1),
+                    &(i + 1),
                     &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1249,7 +1249,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                 }
             }
         }
-        let mut i = kSize.wrapping_sub(1);
+        let mut i = kSize - 1;
         while i > 0 {
             List::<TestChunk>::Remove(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
@@ -1577,7 +1577,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                     &raw mut gtest_ar,
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
-                    &i.wrapping_add(1),
+                    &(i + 1),
                     &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1626,7 +1626,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                 }
             }
         }
-        let mut i = (kSize / 2).wrapping_sub(1);
+        let mut i = kSize / 2 - 1;
         let mut j = kSize / 2;
         while j < kSize {
             List::<TestChunk>::Remove(&raw mut list, (chunks as *mut TestChunk).add(i));
@@ -1686,7 +1686,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                 }
             }
             i = i.wrapping_sub(1);
-            j = j.wrapping_add(1);
+            j += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {

@@ -14,21 +14,18 @@ use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_profiler::CpuProfileDeoptInfo;
 use crate::include::v8_wasm::CompiledWasmModule;
-use crate::lib::__memory::allocator::{
-    allocator, allocator_772a, allocator_Local, allocator_pair_i32_String16, allocator_pair_u32_CallTargetVector,
-};
+use crate::lib::__memory::allocator::{allocator, allocator_772a, allocator_Local, allocator_pair_i32_String16};
 use crate::lib::__memory::allocator_traits::{
     allocator_traits, allocator_traits_allocator_NameMap, allocator_traits_allocator_UniqueArray_i8,
 };
 use crate::lib::__memory::unique_ptr::unique_ptr_DictionaryValue;
-use crate::lib::__utility::pair::{pair, pair_Global_Context_const_i8_ptr};
+use crate::lib::__utility::pair::{pair, pair_Global_Context_const_i8_ptr, pair_u32_CallTargetVector};
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::list::__Cr_list_f801f;
 use crate::lib::regex::__state_i8;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::unordered_map::unordered_map_9342;
-use crate::src::base::small_vector::CallTargetVector;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::codegen::code_comments::CodeCommentEntry;
 use crate::src::codegen::compiler::DeferredFinalizationJobData;
@@ -275,12 +272,12 @@ pub unsafe fn __allocator_destroy_6a66(
 
 #[inline]
 pub unsafe fn __allocator_destroy_ae90(
-    __alloc: allocator_pair_u32_CallTargetVector,
-    mut __first: *mut pair<u32, CallTargetVector>,
-    __last: *mut pair<u32, CallTargetVector>,
+    __alloc: allocator<pair_u32_CallTargetVector>,
+    mut __first: *mut pair_u32_CallTargetVector,
+    __last: *mut pair_u32_CallTargetVector,
 ) {
     while __first != __last {
-        allocator_traits::<allocator_pair_u32_CallTargetVector>::__Cr_destroy_T_T_372_7636b::<u32, CallTarget, 4, 32>(
+        allocator_traits::<allocator<pair_u32_CallTargetVector>>::__Cr_destroy_T_T_372_7636b::<u32, CallTarget, 4>(
             __alloc, __first,
         );
         __first = __first.add(1);
@@ -859,7 +856,7 @@ pub unsafe fn destroy_n_FrameSummary_ptr_usize(mut __first: *mut FrameSummary, m
     while __n > 0 {
         __destroy_at_FrameSummary(__first);
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }

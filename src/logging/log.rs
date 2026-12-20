@@ -26,7 +26,6 @@ use crate::include::v8_unwinder::{IsIdle, LOGGING, RegisterState};
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::__hash_table::__hash_const_iterator_0cb0;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, make_unique_T_712, unique_ptr_JitLogger, unique_ptr_LogFile, unique_ptr_LowLevelLogger,
     unique_ptr_NameBuffer, unique_ptr_PerfBasicLogger, unique_ptr_PerfJitLogger, unique_ptr_Profiler,
@@ -38,7 +37,7 @@ use crate::lib::__optional::optional::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, pair_d290};
+use crate::lib::__utility::pair::pair_d290;
 use crate::lib::__vector::vector::{vector_61ba, vector_SharedLibraryAddress, vector_WasmFunction, vector_line_info_t};
 use crate::lib::ios::{dec, hex};
 use crate::lib::set::set_i32;
@@ -4359,7 +4358,7 @@ impl V8FileLogger {
                 LogFile_MessageBuilder::op_shl_LogSeparator(msg, *V8FileLogger_kNext.p()),
                 *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(i as isize),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
@@ -4972,9 +4971,8 @@ impl EnumerateCompiledFunctions_Lambda_2181 {
         mut sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
         mut c: internal_Tagged_c3d49<AbstractCode>,
     ) {
-        let mut parts = unordered_set_b965::emplace_e766((*this).seen, &raw mut sfi, &raw mut c);
-        let inserted = __Cr_get_T_610_04e97::<__hash_const_iterator_0cb0, bool>(&raw mut parts);
-        if *inserted {
+        let inserted = unordered_set_b965::emplace_e766((*this).seen, &raw mut sfi, &raw mut c).second;
+        if inserted {
             vector_61ba::__Cr_emplace_back_T_T_1091_e37cb(
                 (*this).compiled_funcs,
                 internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(sfi, *(*this).isolate),
@@ -5113,7 +5111,7 @@ pub unsafe fn PrepareLogFileName(os: *mut ostream, isolate: *mut Isolate, file_n
     while *p != 0 {
         if dir_separator_count == 0 {
             AddIsolateIdIfNeeded(os, isolate);
-            dir_separator_count = dir_separator_count.wrapping_sub(1);
+            dir_separator_count -= 1;
         }
         if *p as u8 == b'%' {
             p = p.add(1);

@@ -29,6 +29,7 @@ use crate::src::copies::lib::__utility::integer_sequence::__integer_sequence_usi
 use crate::test_::unittests::copies::lib::tuple::{
     get_0_fn_i32_FunctionRef_fn, get_1_fn_i32_FunctionRef_fn, get_2_fn_i32_FunctionRef_fn,
 };
+use rt::offset_of;
 
 /// enum class future_errc
 pub type future_errc = i32;
@@ -127,7 +128,7 @@ pub struct __assoc_state_i32 {
     pub __mut_: mutex,
     pub __cv_: condition_variable,
     pub __state_: u32,
-    pub __value_: [i8; 4],
+    pub __value_: rt::Room<i32>,
 }
 
 #[repr(C)]
@@ -167,10 +168,14 @@ impl __assoc_state_i32 {
             __mut_: rt::zeroed!(mutex),
             __cv_: rt::zeroed!(condition_variable),
             __state_: 0,
-            __value_: [0; 4],
+            __value_: rt::zeroed!(rt::Room<i32>),
         };
         let made_1 = __assoc_sub_state::new();
-        rt::copy_bytes(&raw mut this as *mut u8, &raw const made_1 as *const u8, 116usize);
+        rt::copy_bytes(
+            &raw mut this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__assoc_sub_state, __state_) + size_of::<u32>(),
+        );
         this.base.vptr = &raw const __assoc_state_i32_VTABLE.0.0.slots as *const rt::Table;
         this
     }

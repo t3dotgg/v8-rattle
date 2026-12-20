@@ -18,7 +18,7 @@ pub unsafe fn ZapBlock(start: usize, size: usize, zap_value: usize) {
     MemsetTagged_T::<CompressedObjectSlot>(
         CompressedObjectSlot::new(start).base,
         Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(Tagged_Object::new_usize(zap_value)),
-        size.wrapping_shr(kTaggedSizeLog2 as u32),
+        size >> kTaggedSizeLog2,
     );
 }
 

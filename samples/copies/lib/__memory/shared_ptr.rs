@@ -15,52 +15,51 @@ use crate::lib::__memory::allocation_guard::__allocation_guard_5112;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::shared_count::__shared_weak_count;
-use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace, __shared_ptr_emplace_DefaultPlatform_7fc4_vtable, shared_ptr};
+use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace, __shared_ptr_emplace_vtable, shared_ptr};
 use crate::lib::typeinfo::type_info;
 
 unsafe extern "C" fn __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<DefaultPlatform, 16>,
+    p0: *mut __shared_ptr_emplace<DefaultPlatform>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatform, 16>::dtor(p0)
+    __shared_ptr_emplace::<DefaultPlatform>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<DefaultPlatform, 16>,
+    p0: *mut __shared_ptr_emplace<DefaultPlatform>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatform, 16>::dtor(p0);
+    __shared_ptr_emplace::<DefaultPlatform>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<DefaultPlatform, 16>,
+    p0: *mut __shared_ptr_emplace<DefaultPlatform>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatform, 16>::__Cr___on_zero_shared_8b276(p0)
+    __shared_ptr_emplace::<DefaultPlatform>::__Cr___on_zero_shared_8b276(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_3(
-    p0: *const __shared_ptr_emplace<DefaultPlatform, 16>,
+    p0: *const __shared_ptr_emplace<DefaultPlatform>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<DefaultPlatform, 16>,
+    p0: *mut __shared_ptr_emplace<DefaultPlatform>,
 ) {
-    __shared_ptr_emplace::<DefaultPlatform, 16>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<DefaultPlatform>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_DefaultPlatform_7fc4_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<DefaultPlatform>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_DefaultPlatform_7fc4_vtable {
+    slots: __shared_ptr_emplace_vtable::<DefaultPlatform> {
         destroy: __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_0,
         delete: __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_DefaultPlatform_7fc4_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-impl __shared_ptr_emplace<DefaultPlatform, 16> {
+impl __shared_ptr_emplace<DefaultPlatform> {
     #[inline]
     pub unsafe fn ctor_allocator_DefaultPlatform(this: *mut Self, __a: allocator<DefaultPlatform>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -87,16 +86,17 @@ impl __shared_ptr_emplace<DefaultPlatform, 16> {
 
 pub unsafe fn __allocate_shared_impl_0d52(__alloc: allocator<DefaultPlatform>) -> shared_ptr<DefaultPlatform> {
     rt::local!(guard, __allocation_guard_5112);
-    __allocation_guard_5112::__Cr_ctor_T_usize_52_dbd29::<DefaultPlatform>(guard, __alloc, 1);
+    __allocation_guard_5112::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<DefaultPlatform, 16>::ctor_allocator_DefaultPlatform(
+    __shared_ptr_emplace::<DefaultPlatform>::ctor_allocator_DefaultPlatform(
         __allocation_guard_5112::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_5112::__release_ptr(guard);
-    <shared_ptr<DefaultPlatform>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<DefaultPlatform, 16>,
-    >(__shared_ptr_emplace::<DefaultPlatform, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<DefaultPlatform>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<DefaultPlatform>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn allocate_shared_DefaultPlatform_85d8(__a: allocator<DefaultPlatform>) -> shared_ptr<DefaultPlatform> {

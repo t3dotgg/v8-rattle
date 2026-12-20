@@ -17,17 +17,15 @@ use crate::lib::__tree::{
     __Cr___tree_iterator_0cf1_a0cf1, __Cr___tree_iterator_0cf1_e0cf1, __Cr___tree_node_c55ed, __tree_07ad, __tree_0a60,
     __tree_1524, __tree_1b91, __tree_1cc0, __tree_2d39, __tree_31fe, __tree_336d, __tree_34ed, __tree_4121,
     __tree_4ebd, __tree_5310, __tree_6eee, __tree_77e3, __tree_b174, __tree_const_iterator_22d6,
-    __tree_const_iterator_2344, __tree_d4a6, __tree_d7a3, __tree_e16a, __tree_ef20,
-    __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_00c8, __tree_iterator_1821, __tree_iterator_2608,
-    __tree_iterator_3432, __tree_iterator_34c1, __tree_iterator_3813, __tree_iterator_846b, __tree_iterator_a6cf,
-    __tree_iterator_af2b, __tree_iterator_b06b, __tree_iterator_b180, __tree_iterator_da91, __tree_iterator_ec79,
-    __tree_node_base_void_ptr,
+    __tree_const_iterator_2344, __tree_d4a6, __tree_d7a3, __tree_e16a, __tree_ef20, __tree_iterator_00c8,
+    __tree_iterator_1821, __tree_iterator_2608, __tree_iterator_3432, __tree_iterator_34c1, __tree_iterator_3813,
+    __tree_iterator_846b, __tree_iterator_a6cf, __tree_iterator_af2b, __tree_iterator_b06b, __tree_iterator_b180,
+    __tree_iterator_da91, __tree_iterator_ec79, __tree_node_base_void_ptr,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_df36d, pair, pair_13c7, pair_b505, pair_const_DefinitionLocation_string,
-    pair_const_ExternMacro_ptr_string, pair_const_string_JsonValue, pair_const_string_LocalValue,
-    pair_const_string_Symbol, pair_const_string_VisitResult, pair_const_string_ab2a, pair_const_string_const_string,
-    pair_d6d5, pair_ddf2, pair_fcb5, pair_fe2e,
+    pair, pair_13c7, pair_b505, pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string,
+    pair_const_string_JsonValue, pair_const_string_LocalValue, pair_const_string_Symbol, pair_const_string_VisitResult,
+    pair_const_string_ab2a, pair_const_string_const_string, pair_d6d5, pair_ddf2, pair_fcb5, pair_fe2e,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::__vector::vector::vector_const_ExternMacro_ptr;
@@ -418,19 +416,15 @@ impl map_string_VisitResult {
         this: *const Self,
         __k: *const basic_string<i8>,
     ) -> *const VisitResult {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
-            __tree_1b91::__Cr___find_equal_string_ref_const_1437_9d9e9(&raw const (*this).__tree_, __k);
-        let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*child).is_null() {
+        let __child =
+            __tree_1b91::__Cr___find_equal_string_ref_const_1437_9d9e9(&raw const (*this).__tree_, __k).second;
+        if (*__child).is_null() {
             {
                 __Cr___throw_out_of_range_i8_ptr_10fbe(c"map::at:  key not found".as_ptr());
                 return rt::nothing();
             };
         }
-        &raw const (*__Cr___tree_node_c55ed::<__value_type_string_VisitResult, pair_const_string_VisitResult>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>>(*child))).second
+        &raw const (*__Cr___tree_node_c55ed::<__value_type_string_VisitResult, pair_const_string_VisitResult>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>>(*__child))).second
     }
 }
 
@@ -616,19 +610,14 @@ impl map_const_ExternMacro_ptr_string {
     }
 
     pub unsafe fn at_ExternMacro_ptr_ref(this: *mut Self, __k: *const *const ExternMacro) -> *mut basic_string<i8> {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
-            __tree_34ed::__find_equal_const_ExternMacro_ptr(&raw mut (*this).__tree_, __k);
-        let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*child).is_null() {
+        let __child = __tree_34ed::__find_equal_const_ExternMacro_ptr(&raw mut (*this).__tree_, __k).second;
+        if (*__child).is_null() {
             {
                 __Cr___throw_out_of_range_i8_ptr_10fbe(c"map::at:  key not found".as_ptr());
                 return rt::nothing();
             };
         }
-        &raw mut (*__Cr___tree_node_c55ed::<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>>(*child))).second
+        &raw mut (*__Cr___tree_node_c55ed::<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>>(*__child))).second
     }
 }
 

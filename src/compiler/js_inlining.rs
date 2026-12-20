@@ -252,15 +252,15 @@ impl JSInliner {
                                     op_shl_StdoutStream_i32_0(
                                         op_shl_i8_array_ref::<StdoutStream, 18>(
                                             t_1.live(),
-                                            c"Inlinee contains ".as_ptr() as *const [i8; 18],
+                                            rt::literal(b"Inlinee contains \0"),
                                         ),
                                         subcall_count,
                                     ),
-                                    c" calls without local exception handler; ".as_ptr() as *const [i8; 41],
+                                    rt::literal(b" calls without local exception handler; \0"),
                                 ),
-                                c"linking to surrounding exception handler.".as_ptr() as *const [i8; 42],
+                                rt::literal(b"linking to surrounding exception handler.\0"),
                             ),
-                            c"\n".as_ptr() as *const [i8; 2],
+                            rt::literal(b"\n\0"),
                         );
                     }
                 }
@@ -658,24 +658,24 @@ impl JSInliner {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 28>(
                                                 t_1.live(),
-                                                c"Considering Wasm function [".as_ptr() as *const [i8; 28],
+                                                rt::literal(b"Considering Wasm function [\0"),
                                             ),
                                             fct_index,
                                         ),
-                                        c"] ".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"] \0"),
                                     ),
                                     {
                                         Self::WasmFunctionNameForTrace(t_2.p(), native_module, fct_index);
                                         t_2.live()
                                     },
                                 ),
-                                c" of module ".as_ptr() as *const [i8; 12],
+                                rt::literal(b" of module \0"),
                             ),
                             JSWasmCallParameters::native_module(wasm_call_params),
                         ),
-                        c" for inlining".as_ptr() as *const [i8; 14],
+                        rt::literal(b" for inlining\0"),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }
@@ -689,10 +689,9 @@ impl JSInliner {
                     op_shl_i8_array_ref::<StdoutStream, 2>(
                         op_shl_i8_array_ref::<StdoutStream, 65>(
                             t_3.live(),
-                            c"- not inlining: another wasm module is already used for inlining".as_ptr()
-                                as *const [i8; 65],
+                            rt::literal(b"- not inlining: another wasm module is already used for inlining\0"),
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                 }
             }
@@ -717,10 +716,9 @@ impl JSInliner {
                     op_shl_i8_array_ref::<StdoutStream, 2>(
                         op_shl_i8_array_ref::<StdoutStream, 62>(
                             t_4.live(),
-                            c"- not inlining: wasm inlining into try catch is not supported".as_ptr()
-                                as *const [i8; 62],
+                            rt::literal(b"- not inlining: wasm inlining into try catch is not supported\0"),
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                 }
             }
@@ -1098,18 +1096,17 @@ impl JSInliner {
                                     op_shl_StdoutStream_f868(
                                         op_shl_i8_array_ref::<StdoutStream, 14>(
                                             t_1.live(),
-                                            c"Not inlining ".as_ptr() as *const [i8; 14],
+                                            rt::literal(b"Not inlining \0"),
                                         ),
                                         shared_info.compiler_op_deref_const_3823a(),
                                     ),
-                                    c" into ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b" into \0"),
                                 ),
                                 outer_shared_info,
                             ),
-                            c" because it had its optimization disabled or may contain breakpoints.".as_ptr()
-                                as *const [i8; 70],
+                            rt::literal(b" because it had its optimization disabled or may contain breakpoints.\0"),
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                 }
             }
@@ -1137,17 +1134,17 @@ impl JSInliner {
                                     op_shl_StdoutStream_f868(
                                         op_shl_i8_array_ref::<StdoutStream, 14>(
                                             t_2.live(),
-                                            c"Not inlining ".as_ptr() as *const [i8; 14],
+                                            rt::literal(b"Not inlining \0"),
                                         ),
                                         shared_info.compiler_op_deref_const_3823a(),
                                     ),
-                                    c" into ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b" into \0"),
                                 ),
                                 outer_shared_info,
                             ),
-                            c" because constructor is not constructable.".as_ptr() as *const [i8; 43],
+                            rt::literal(b" because constructor is not constructable.\0"),
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                 }
             }
@@ -1173,17 +1170,17 @@ impl JSInliner {
                                     op_shl_StdoutStream_f868(
                                         op_shl_i8_array_ref::<StdoutStream, 14>(
                                             t_3.live(),
-                                            c"Not inlining ".as_ptr() as *const [i8; 14],
+                                            rt::literal(b"Not inlining \0"),
                                         ),
                                         shared_info.compiler_op_deref_const_3823a(),
                                     ),
-                                    c" into ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b" into \0"),
                                 ),
                                 outer_shared_info,
                             ),
-                            c" because callee is a class constructor.".as_ptr() as *const [i8; 40],
+                            rt::literal(b" because callee is a class constructor.\0"),
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                 }
             }
@@ -1207,18 +1204,17 @@ impl JSInliner {
                                         op_shl_StdoutStream_f868(
                                             op_shl_i8_array_ref::<StdoutStream, 14>(
                                                 t_4.live(),
-                                                c"Not inlining ".as_ptr() as *const [i8; 14],
+                                                rt::literal(b"Not inlining \0"),
                                             ),
                                             shared_info.compiler_op_deref_const_3823a(),
                                         ),
-                                        c" into ".as_ptr() as *const [i8; 7],
+                                        rt::literal(b" into \0"),
                                     ),
                                     outer_shared_info,
                                 ),
-                                c" because call has exceeded the maximum depth for function inlining.".as_ptr()
-                                    as *const [i8; 68],
+                                rt::literal(b" because call has exceeded the maximum depth for function inlining.\0"),
                             ),
-                            c"\n".as_ptr() as *const [i8; 2],
+                            rt::literal(b"\n\0"),
                         );
                     }
                 }
@@ -1267,17 +1263,17 @@ impl JSInliner {
                                     op_shl_StdoutStream_f868(
                                         op_shl_i8_array_ref::<StdoutStream, 14>(
                                             t_5.live(),
-                                            c"Not inlining ".as_ptr() as *const [i8; 14],
+                                            rt::literal(b"Not inlining \0"),
                                         ),
                                         shared_info.compiler_op_deref_const_3823a(),
                                     ),
-                                    c" into ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b" into \0"),
                                 ),
                                 outer_shared_info,
                             ),
-                            c" because source positions are missing.".as_ptr() as *const [i8; 39],
+                            rt::literal(b" because source positions are missing.\0"),
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                 }
             }
@@ -1295,19 +1291,16 @@ impl JSInliner {
                         op_shl_StdoutStream_f868(
                             op_shl_i8_array_ref::<StdoutStream, 7>(
                                 op_shl_StdoutStream_f868(
-                                    op_shl_i8_array_ref::<StdoutStream, 10>(
-                                        t_6.live(),
-                                        c"Inlining ".as_ptr() as *const [i8; 10],
-                                    ),
+                                    op_shl_i8_array_ref::<StdoutStream, 10>(t_6.live(), rt::literal(b"Inlining \0")),
                                     shared_info.compiler_op_deref_const_3823a(),
                                 ),
-                                c" into ".as_ptr() as *const [i8; 7],
+                                rt::literal(b" into \0"),
                             ),
                             outer_shared_info,
                         ),
                         if !exception_target.is_null() { c" (inside try-block)".as_ptr() } else { rt::EMPTY.as_ptr() },
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }

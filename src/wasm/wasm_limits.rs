@@ -4,7 +4,7 @@
 //
 // From src/wasm/wasm-limits.h
 
-use crate::src::common::globals::kSystemPointerSize;
+use crate::src::common::globals::{kMaxUInt32, kSystemPointerSize};
 use crate::src::wasm::wasm_constants::kWasmPageSize;
 use crate::src::wasm::wasm_engine::{max_mem32_pages, max_mem64_pages};
 
@@ -91,6 +91,24 @@ pub const kV8MaxWasmStringLiterals: usize = 1_000_000;
 /// Strings in import/export/name sections etc. This limit is not standardized.
 /// Discussion: https://github.com/WebAssembly/design/issues/1582
 pub const kV8MaxWasmStringLength: usize = 100_000_000;
+
+const _: () = assert!(kV8MaxWasmTableSize <= 4294967295, "v8 should not exceed WebAssembly's non-web embedding limits");
+
+const _: () = assert!(kV8MaxWasmTableInitEntries <= kV8MaxWasmTableSize, "JS-API should not exceed v8's limit");
+
+// 64-bit platforms support the full spec'ed memory limits.
+const _: () = assert!(
+    kSystemPointerSize == 4
+        || (kV8MaxWasmMemory32Pages == kSpecMaxMemory32Pages && kV8MaxWasmMemory64Pages == kSpecMaxMemory64Pages)
+);
+
+// The following functions are defined in wasm-engine.cc.
+// Maximum number of pages we can allocate, for memory32 and memory64. This
+// might be lower than the number of pages that can be declared (e.g. as
+// maximum): kSpecMaxMemory{32,64}Pages.
+// Even for 64-bit memory, the number of pages is still a 32-bit number for now,
+// which allows for up to 128 TB memories (2**31 * 64k).
+const _: () = assert!(kV8MaxWasmMemory64Pages <= kMaxUInt32 as usize);
 
 #[inline]
 pub unsafe fn max_mem32_bytes() -> usize { (max_mem32_pages() as usize).wrapping_mul(kWasmPageSize) }

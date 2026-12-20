@@ -104,7 +104,7 @@ impl internal_ExternalPointerMember_b9afb {
 
     #[inline]
     pub unsafe fn load_encoded(this: *const Self) -> u32 {
-        base_bit_cast_T_144_2b5b3::<[i8; 4], u32>(&raw const (*this).storage_)
+        base_bit_cast_T_144_2b5b3::<[i8; 4], u32>(&raw const (*this).storage_ as *const [i8; 4])
     }
 
     #[inline]
@@ -244,10 +244,10 @@ pub unsafe fn WriteExternalPointerField<const TAG: u16>(
     );
 }
 
-#[repr(C, align(4))]
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_ExternalPointerMember_b9afb {
-    pub storage_: [i8; size_of::<u32>()],
+    pub storage_: rt::Room<u32>,
 }
 
 /// Specialization of ExternalPointerMember for tags that need callback
@@ -255,8 +255,8 @@ pub struct internal_ExternalPointerMember_b9afb {
 ///
 /// Currently only supports a single tag instead of a tag range, since different
 /// tags need different redirection types.
-#[repr(C, align(4))]
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_ExternalPointerMember_231d9 {
-    pub storage_: [i8; size_of::<u32>()],
+    pub storage_: rt::Room<u32>,
 }

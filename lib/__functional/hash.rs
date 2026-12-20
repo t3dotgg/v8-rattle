@@ -34,7 +34,7 @@ pub struct hash_call_Union<A0> {
 
 impl<A0: Copy> hash_call_Union<A0> {
     #[inline(always)]
-    pub unsafe fn __a(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn __a(&self) -> *mut usize { &raw const self.__t as *mut usize }
 }
 
 #[repr(C)]

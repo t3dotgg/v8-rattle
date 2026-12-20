@@ -352,7 +352,7 @@ impl FreeList {
         let mut cat = minimum_category.wrapping_add(1);
         while page.is_null() && cat <= Self::kLastCategory {
             page = Self::GetPageForCategoryType(this, cat);
-            cat = cat.wrapping_add(1);
+            cat += 1;
         }
         if page.is_null() {
             // Might return a page in which |size_in_bytes| will not fit.
@@ -950,12 +950,10 @@ impl FreeList {
             if size_in_bytes < (*FreeList_categories_min.p())[1] as usize {
                 return 0;
             }
-            return ((size_in_bytes >> 4) as i32).wrapping_sub(1);
+            return (size_in_bytes >> 4) as i32 - 1;
         }
         for cat in ((Self::kPreciseCategoryMaxSize >> 4) - 1) as i32..Self::kLastCategory {
-            if size_in_bytes
-                < *(FreeList_categories_min.p() as *const u32).offset(cat.wrapping_add(1) as isize) as usize
-            {
+            if size_in_bytes < *(FreeList_categories_min.p() as *const u32).offset((cat + 1) as isize) as usize {
                 return cat;
             }
         }
@@ -967,7 +965,7 @@ impl FreeList {
         if size_in_bytes >= (*FreeList_categories_min.p())[23] as usize {
             return Self::kLastCategory;
         }
-        size_in_bytes = size_in_bytes.wrapping_add(Self::kFastPathOffset);
+        size_in_bytes += Self::kFastPathOffset;
         for cat in Self::kFastPathFirstCategory..Self::kLastCategory {
             if size_in_bytes <= *(FreeList_categories_min.p() as *const u32).offset(cat as isize) as usize {
                 return cat;
@@ -982,7 +980,7 @@ impl FreeList {
         let mut i = cat;
         while i >= kFirstCategory && *(&raw mut (*this).next_nonempty_category as *mut i32).offset(i as isize) > cat {
             *(&raw mut (*this).next_nonempty_category as *mut i32).offset(i as isize) = cat;
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 
@@ -993,7 +991,7 @@ impl FreeList {
         while i >= kFirstCategory && *(&raw mut (*this).next_nonempty_category as *mut i32).offset(i as isize) == cat {
             *(&raw mut (*this).next_nonempty_category as *mut i32).offset(i as isize) =
                 *(&raw mut (*this).next_nonempty_category as *mut i32).offset(cat.wrapping_add(1) as isize);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 

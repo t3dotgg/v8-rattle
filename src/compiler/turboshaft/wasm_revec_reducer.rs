@@ -23,7 +23,6 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_9a49;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::{tuple_36be, tuple_beef};
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator,
     unordered_map_OpIndex_17ef, unordered_map_OpIndex_88f0, unordered_map_OpIndex_a721,
@@ -40,8 +39,8 @@ use crate::src::common::globals::{kSimd128Size, kSimd256Size};
 use crate::src::compiler::backend::instruction_codes::{kX64S32x8UnpackHigh, kX64S32x8UnpackLow};
 use crate::src::compiler::backend::simd_shuffle::{ShuffleEntry_32_void, SimdShuffle};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_WasmRevecReducer, EmitProjectionReducer_aeb9, GraphEmitter_461d,
-    ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_WasmRevecReducer, EmitProjectionReducer_aeb9,
+    GraphEmitter_461d, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OperationIterator};
@@ -292,7 +291,6 @@ use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
 use crate::src::compiler::turboshaft::use_map::{Simd128UseMap, UseMap};
 use crate::src::copies::lib::__algorithm::find::find_const_OpIndex_ptr_OpIndex;
 use crate::src::copies::lib::__iterator::advance::advance_ca9d;
-use crate::src::copies::lib::tuple::{tie_77cb, tie_7efd};
 use crate::src::flags::flags::v8_flags;
 use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
 use crate::src::utils::memcopy::CopyChars_u8_u8;
@@ -1483,21 +1481,21 @@ impl SLPTree {
                     it,
                     unordered_map_OpIndex_a721::end(&raw mut (*this).node_to_intersect_packnodes_.base),
                 ) {
-                    let mut result = false;
                     let mut t_4 = ZoneVector::<*mut PackNode>::new((*this).phase_zone_);
-                    let mut t_5 = unordered_map_OpIndex_a721::__Cr_emplace_OpIndex_ref_T_1090_84ab9(
+                    let t_3 = unordered_map_OpIndex_a721::__Cr_emplace_OpIndex_ref_T_1090_84ab9(
                         &raw mut (*this).node_to_intersect_packnodes_.base,
                         &raw mut op_idx,
                         &raw mut t_4,
                     );
-                    tuple_beef::op_assign_8513(&mut tie_7efd(&raw mut it, &raw mut result), &raw mut t_5);
+                    it = t_3.first;
+                    let result = t_3.second;
                 }
                 ZoneVector::<*mut PackNode>::internal_push_back_T_8c5cf(
                     &raw mut (*it.op_arrow()).second,
                     &raw const intersect_pnode,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         intersect_pnode
     }
@@ -1515,14 +1513,14 @@ impl SLPTree {
             it,
             unordered_map_OpIndex_88f0::end(&raw mut (*this).load_to_shuffle_packnodes_.base),
         ) {
-            let mut result = false;
             let mut t_2 = ZoneVector::<*mut ShufflePackNode>::new((*this).phase_zone_);
-            let mut t_3 = unordered_map_OpIndex_88f0::__Cr_emplace_OpIndex_ref_T_1090_84ab9(
+            let t_1 = unordered_map_OpIndex_88f0::__Cr_emplace_OpIndex_ref_T_1090_84ab9(
                 &raw mut (*this).load_to_shuffle_packnodes_.base,
                 &raw mut load_idx,
                 &raw mut t_2,
             );
-            tuple_36be::op_assign_abed(&mut tie_77cb(&raw mut it, &raw mut result), &raw mut t_3);
+            it = t_1.first;
+            let result = t_1.second;
         }
         ZoneVector::<*mut ShufflePackNode>::internal_push_back_T_8c5cf(
             &raw mut (*it.op_arrow()).second,
@@ -1557,7 +1555,7 @@ impl SLPTree {
         }
         for i in 0..2usize {
             // Swap the left and right input if necessary.
-            let node1_input_index: usize = if swap_inputs { 1usize.wrapping_sub(i) } else { i };
+            let node1_input_index: usize = if swap_inputs { 1 - i } else { i };
             let operands = NodeGroup::new(
                 OperationT::<Simd128BinopOp>::turboshaft_input_usize_const_07595(&raw const (*op0).base.base, i).base,
                 OperationT::<Simd128BinopOp>::turboshaft_input_usize_const_07595(
@@ -1747,8 +1745,8 @@ impl SLPTree {
             // x >= 16
 
             for i in 0..kSimd128Size / 4 {
-                if *(shuffle_copy0 as *mut u8).offset(i.wrapping_mul(4) as isize) as i32 != i
-                    || *(shuffle_copy1 as *mut u8).offset(i.wrapping_mul(4) as isize) as i32 != i.wrapping_add(4)
+                if *(shuffle_copy0 as *mut u8).offset((i * 4) as isize) as i32 != i
+                    || *(shuffle_copy1 as *mut u8).offset((i * 4) as isize) as i32 != i + 4
                 {
                     if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                         PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 683i32));
@@ -1756,18 +1754,12 @@ impl SLPTree {
                     }
                     return std::ptr::null_mut::<ShufflePackNode>();
                 }
-                if (*(shuffle_copy0 as *mut u8).offset(i.wrapping_mul(4).wrapping_add(1) as isize) as i32)
-                    < kSimd128Size
-                    || (*(shuffle_copy0 as *mut u8).offset(i.wrapping_mul(4).wrapping_add(2) as isize) as i32)
-                        < kSimd128Size
-                    || (*(shuffle_copy0 as *mut u8).offset(i.wrapping_mul(4).wrapping_add(3) as isize) as i32)
-                        < kSimd128Size
-                    || (*(shuffle_copy1 as *mut u8).offset(i.wrapping_mul(4).wrapping_add(1) as isize) as i32)
-                        < kSimd128Size
-                    || (*(shuffle_copy1 as *mut u8).offset(i.wrapping_mul(4).wrapping_add(2) as isize) as i32)
-                        < kSimd128Size
-                    || (*(shuffle_copy1 as *mut u8).offset(i.wrapping_mul(4).wrapping_add(3) as isize) as i32)
-                        < kSimd128Size
+                if (*(shuffle_copy0 as *mut u8).offset((i * 4 + 1) as isize) as i32) < kSimd128Size
+                    || (*(shuffle_copy0 as *mut u8).offset((i * 4 + 2) as isize) as i32) < kSimd128Size
+                    || (*(shuffle_copy0 as *mut u8).offset((i * 4 + 3) as isize) as i32) < kSimd128Size
+                    || (*(shuffle_copy1 as *mut u8).offset((i * 4 + 1) as isize) as i32) < kSimd128Size
+                    || (*(shuffle_copy1 as *mut u8).offset((i * 4 + 2) as isize) as i32) < kSimd128Size
+                    || (*(shuffle_copy1 as *mut u8).offset((i * 4 + 3) as isize) as i32) < kSimd128Size
                 {
                     if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                         PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Try256ShuffleMatchLoad8x8U".as_ptr(), 693i32));
@@ -1836,8 +1828,8 @@ impl SLPTree {
             // Shuffles are swizzles.
             for i in 0..16i32 {
                 *(shuffle8x32 as *mut u8).offset(i as isize) = (*shuffle0.offset(i as isize) as i32 % 16) as u8;
-                *(shuffle8x32 as *mut u8).offset(i.wrapping_add(16) as isize) =
-                    16i32.wrapping_add(*shuffle1.offset(i as isize) as i32 % 16) as u8;
+                *(shuffle8x32 as *mut u8).offset((i + 16) as isize) =
+                    (16 + *shuffle1.offset(i as isize) as i32 % 16) as u8;
             }
             {
                 rt::local!(shuffle32x8, [u8; 8]);
@@ -1859,15 +1851,14 @@ impl SLPTree {
                 if *shuffle0.offset(i as isize) < 16 {
                     *(shuffle8x32 as *mut u8).offset(i as isize) = *shuffle0.offset(i as isize);
                 } else {
-                    *(shuffle8x32 as *mut u8).offset(i as isize) =
-                        16i32.wrapping_add(*shuffle0.offset(i as isize) as i32) as u8;
+                    *(shuffle8x32 as *mut u8).offset(i as isize) = (16 + *shuffle0.offset(i as isize) as i32) as u8;
                 }
                 if *shuffle1.offset(i as isize) < 16 {
-                    *(shuffle8x32 as *mut u8).offset(i.wrapping_add(16) as isize) =
-                        16i32.wrapping_add(*shuffle1.offset(i as isize) as i32) as u8;
+                    *(shuffle8x32 as *mut u8).offset((i + 16) as isize) =
+                        (16 + *shuffle1.offset(i as isize) as i32) as u8;
                 } else {
-                    *(shuffle8x32 as *mut u8).offset(i.wrapping_add(16) as isize) =
-                        32i32.wrapping_add(*shuffle1.offset(i as isize) as i32) as u8;
+                    *(shuffle8x32 as *mut u8).offset((i + 16) as isize) =
+                        (32 + *shuffle1.offset(i as isize) as i32) as u8;
                 }
             }
             let mut arch_shuffle = std::ptr::null::<ShuffleEntry_32_void>();
@@ -1987,7 +1978,7 @@ impl SLPTree {
             (*(&raw mut lane_extend_info as *mut SLPTree_LaneExtendInfo).offset(lane_index as isize))
                 .extract_lane_index = (*extract_lane).lane;
             current = Simd128ReplaceLaneOp::into(replace_lane).base;
-            lane_index = lane_index.wrapping_sub(1);
+            lane_index -= 1;
         }
         // Get information for lane 0 (splat).
         let splat = Operation::turboshaft_TryCast_1029_2b969::<
@@ -2058,7 +2049,7 @@ impl SLPTree {
             }
             if (*(&raw mut lane_extend_info as *mut SLPTree_LaneExtendInfo).offset(i as isize)).extract_lane_index
                 as i32
-                != (lane_extend_info[0].extract_lane_index as i32).wrapping_add(i)
+                != lane_extend_info[0].extract_lane_index as i32 + i
             {
                 return __Cr_optional_15d95::<SLPTree_ExtendIntToF32x4Info>::__Cr_new_0c043();
             }
@@ -2115,7 +2106,7 @@ impl SLPTree {
         let start_lane =
             (*__Cr_optional_15d95::<SLPTree_ExtendIntToF32x4Info>::__Cr_value_f7c19(&raw mut info0)).start_lane;
         if (*__Cr_optional_15d95::<SLPTree_ExtendIntToF32x4Info>::__Cr_value_f7c19(&raw mut info1)).start_lane as i32
-            != (start_lane as i32).wrapping_add(4)
+            != start_lane as i32 + 4
         {
             return false;
         }
@@ -3524,14 +3515,14 @@ impl WasmRevecAnalyzer {
                 it,
                 unordered_map_OpIndex_a721::end(&raw mut (*this).revectorizable_intersect_node_.base),
             ) {
-                let mut result = false;
                 let mut t_2 = ZoneVector::<*mut PackNode>::new((*this).phase_zone_);
-                let mut t_3 = unordered_map_OpIndex_a721::__Cr_emplace_OpIndex_ref_T_1090_77773(
+                let t_1 = unordered_map_OpIndex_a721::__Cr_emplace_OpIndex_ref_T_1090_77773(
                     &raw mut (*this).revectorizable_intersect_node_.base,
                     &raw const (*entry).first,
                     &raw mut t_2,
                 );
-                tuple_beef::op_assign_8513(&mut tie_7efd(&raw mut it, &raw mut result), &raw mut t_3);
+                it = t_1.first;
+                let result = t_1.second;
             }
             let intersect_pnodes = &raw mut (*it.op_arrow()).second;
             ZoneVector::<*mut PackNode>::internal_insert_T_T_T_332_303ed(
@@ -3559,14 +3550,14 @@ impl WasmRevecAnalyzer {
                 it,
                 unordered_map_OpIndex_88f0::end(&raw mut (*this).revectorizable_load_shuffle_node_.base),
             ) {
-                let mut result = false;
-                let mut t_5 = ZoneVector::<*mut ShufflePackNode>::new((*this).phase_zone_);
-                let mut t_6 = unordered_map_OpIndex_88f0::__Cr_emplace_OpIndex_ref_T_1090_77773(
+                let mut t_4 = ZoneVector::<*mut ShufflePackNode>::new((*this).phase_zone_);
+                let t_3 = unordered_map_OpIndex_88f0::__Cr_emplace_OpIndex_ref_T_1090_77773(
                     &raw mut (*this).revectorizable_load_shuffle_node_.base,
                     &raw const (*entry).first,
-                    &raw mut t_5,
+                    &raw mut t_4,
                 );
-                tuple_36be::op_assign_abed(&mut tie_77cb(&raw mut it, &raw mut result), &raw mut t_6);
+                it = t_3.first;
+                let result = t_3.second;
             }
             let shuffle_pnodes = &raw mut (*it.op_arrow()).second;
             ZoneVector::<*mut ShufflePackNode>::internal_insert_T_T_T_332_303ed(
@@ -3734,7 +3725,7 @@ impl WasmRevecAnalyzer {
                 PrintF(c"}\n".as_ptr(), rt::va!());
             }
         }
-        let mut all_seeds = ZoneVector_pair_OpIndex_OpIndex::internal_new_T_T_Zone_ptr_102_7ae15(
+        let mut all_seeds = ZoneVector_pair_OpIndex_OpIndex::new_5159(
             ZoneVector_pair_OpIndex_OpIndex::begin(&raw mut (*this).store_seeds_),
             ZoneVector_pair_OpIndex_OpIndex::end(&raw mut (*this).store_seeds_),
             (*this).phase_zone_,
@@ -3877,7 +3868,7 @@ impl WasmRevecAnalyzer_DecideVectorize_Lambda_1719 {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -4159,10 +4150,10 @@ pub struct ShufflePackNode_SpecificInfo_Param {
 
 impl ShufflePackNode_SpecificInfo_Param {
     #[inline(always)]
-    pub unsafe fn shufd_control(&self) -> *mut u8 { &raw const *self as *mut u8 }
+    pub unsafe fn shufd_control(&self) -> *mut u8 { &raw const self.splat_index as *mut u8 }
 
     #[inline(always)]
-    pub unsafe fn shufps_control(&self) -> *mut u8 { &raw const *self as *mut u8 }
+    pub unsafe fn shufps_control(&self) -> *mut u8 { &raw const self.splat_index as *mut u8 }
 }
 
 impl ShufflePackNode_SpecificInfo_Param {
@@ -4632,7 +4623,7 @@ impl WasmRevecReducer_77c2 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_WasmRevecReducer {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_WasmRevecReducer
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_WasmRevecReducer
     }
 
     #[inline]
@@ -4862,9 +4853,9 @@ impl WasmRevecReducer_77c2 {
                 // 64-bit); load.offset is the WASM memarg immediate (up to
                 // INT32_MAX). Compute in int64 to avoid signed-int32 overflow that
                 // would sign-extend to a negative base.
-                let splat_offset = ((*ShufflePackNode::info(shuffle_pnode)).splat_index() & lane_mask)
-                    .wrapping_mul(bytes_per_lane) as isize;
-                let offset = splat_offset.wrapping_add((*load).offset as isize);
+                let splat_offset =
+                    (((*ShufflePackNode::info(shuffle_pnode)).splat_index() & lane_mask) * bytes_per_lane) as isize;
+                let offset = splat_offset + (*load).offset as isize;
                 let base = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_4c6ca(&raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(GraphVisitor::<Self>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f4543(&raw mut (*Self::Asm(this)).base_GraphVisitor_17cd, LoadOp::base(load), -1)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::turboshaft_IntPtrConstant_isize_7ea98(&raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base, offset)));
                 let index = V::<WordWithBits<64>>::new_OpIndex(if LoadOp::index(load).has_value() {
                     GraphVisitor::<Self>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f4543(
@@ -5512,7 +5503,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -5577,7 +5568,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -5651,7 +5642,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -5725,7 +5716,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -5790,7 +5781,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -5855,7 +5846,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -5920,7 +5911,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -5985,7 +5976,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6050,7 +6041,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6115,7 +6106,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6180,7 +6171,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6254,7 +6245,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6319,7 +6310,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6393,7 +6384,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6458,7 +6449,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6532,7 +6523,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6597,7 +6588,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6662,7 +6653,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6736,7 +6727,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6801,7 +6792,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6866,7 +6857,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -6940,7 +6931,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7005,7 +6996,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7079,7 +7070,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7153,7 +7144,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7218,7 +7209,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7292,7 +7283,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7357,7 +7348,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7422,7 +7413,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7487,7 +7478,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7552,7 +7543,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7617,7 +7608,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7691,7 +7682,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7765,7 +7756,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7830,7 +7821,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7895,7 +7886,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -7969,7 +7960,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8043,7 +8034,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8108,7 +8099,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8173,7 +8164,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8238,7 +8229,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8303,7 +8294,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8368,7 +8359,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8433,7 +8424,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8507,7 +8498,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8581,7 +8572,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8655,7 +8646,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8720,7 +8711,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8794,7 +8785,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8868,7 +8859,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8933,7 +8924,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8998,7 +8989,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9063,7 +9054,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9128,7 +9119,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9193,7 +9184,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9258,7 +9249,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9323,7 +9314,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9388,7 +9379,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9453,7 +9444,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9518,7 +9509,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9583,7 +9574,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9648,7 +9639,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9713,7 +9704,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9778,7 +9769,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9852,7 +9843,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -9926,7 +9917,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10000,7 +9991,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10074,7 +10065,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10139,7 +10130,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10204,7 +10195,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10278,7 +10269,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10352,7 +10343,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10426,7 +10417,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10500,7 +10491,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10574,7 +10565,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10648,7 +10639,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10713,7 +10704,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10787,7 +10778,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10852,7 +10843,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10917,7 +10908,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -10982,7 +10973,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11056,7 +11047,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11121,7 +11112,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11186,7 +11177,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11251,7 +11242,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11325,7 +11316,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11390,7 +11381,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11455,7 +11446,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11529,7 +11520,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11603,7 +11594,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11668,7 +11659,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11733,7 +11724,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11798,7 +11789,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11863,7 +11854,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -11928,7 +11919,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12002,7 +11993,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12067,7 +12058,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12132,7 +12123,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12197,7 +12188,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12262,7 +12253,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12327,7 +12318,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12392,7 +12383,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12457,7 +12448,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12522,7 +12513,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12587,7 +12578,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12661,7 +12652,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12726,7 +12717,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12791,7 +12782,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12865,7 +12856,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -12939,7 +12930,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13013,7 +13004,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13087,7 +13078,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13161,7 +13152,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13235,7 +13226,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13300,7 +13291,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13374,7 +13365,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13439,7 +13430,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13504,7 +13495,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13569,7 +13560,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13634,7 +13625,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13699,7 +13690,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13764,7 +13755,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13829,7 +13820,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13903,7 +13894,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -13977,7 +13968,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14051,7 +14042,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14116,7 +14107,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14181,7 +14172,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14246,7 +14237,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14311,7 +14302,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14376,7 +14367,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14441,7 +14432,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14506,7 +14497,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14580,7 +14571,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14654,7 +14645,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14719,7 +14710,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14784,7 +14775,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14858,7 +14849,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14923,7 +14914,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -14988,7 +14979,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15062,7 +15053,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15127,7 +15118,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15192,7 +15183,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15266,7 +15257,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15331,7 +15322,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15405,7 +15396,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15470,7 +15461,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15535,7 +15526,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15609,7 +15600,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15683,7 +15674,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15757,7 +15748,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15822,7 +15813,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15896,7 +15887,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -15970,7 +15961,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16044,7 +16035,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16109,7 +16100,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16174,7 +16165,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16239,7 +16230,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16304,7 +16295,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16369,7 +16360,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16443,7 +16434,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16517,7 +16508,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16591,7 +16582,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16665,7 +16656,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16730,7 +16721,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16804,7 +16795,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16869,7 +16860,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -16934,7 +16925,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17008,7 +16999,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17073,7 +17064,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17147,7 +17138,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17221,7 +17212,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17295,7 +17286,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17369,7 +17360,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17434,7 +17425,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17499,7 +17490,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17564,7 +17555,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17638,7 +17629,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17703,7 +17694,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17768,7 +17759,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17842,7 +17833,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17916,7 +17907,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -17981,7 +17972,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -18055,7 +18046,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -18120,7 +18111,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -18194,7 +18185,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -18259,7 +18250,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -18324,7 +18315,7 @@ impl WasmRevecReducer_77c2 {
                     );
                 }
             }
-            idx = idx.wrapping_add(1);
+            idx += 1;
         }
         let revec_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_461d>>::SimdPack128To256(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,

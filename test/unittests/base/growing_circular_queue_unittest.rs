@@ -648,10 +648,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
         // Fill to full capacity and drain repeatedly to exercise wrap-around.
         for round in 0..5i32 {
             for i in 0..kCap {
-                base_GrowingCircularQueue_213cd::<i32>::Enqueue(
-                    &raw mut queue,
-                    round.wrapping_mul(100).wrapping_add(i as i32),
-                );
+                base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, (round * 100).wrapping_add(i as i32));
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -714,7 +711,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     &raw mut gtest_ar,
                     c"round * 100 + 0".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
-                    &round.wrapping_mul(100),
+                    &(round * 100),
                     &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -741,7 +738,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     &raw mut gtest_ar,
                     c"round * 100 + 1".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
-                    &round.wrapping_mul(100).wrapping_add(1),
+                    &(round * 100 + 1),
                     &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -789,8 +786,8 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     }
                 }
             }
-            base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, round.wrapping_mul(100).wrapping_add(50));
-            base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, round.wrapping_mul(100).wrapping_add(51));
+            base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, round * 100 + 50);
+            base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, round * 100 + 51);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -852,7 +849,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                         &raw mut gtest_ar,
                         c"static_cast<int>(round * 100 + i)".as_ptr(),
                         c"queue.Dequeue()".as_ptr(),
-                        &round.wrapping_mul(100).wrapping_add(i as i32),
+                        &(round * 100).wrapping_add(i as i32),
                         &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                     );
                     let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -880,7 +877,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     &raw mut gtest_ar,
                     c"round * 100 + 50".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
-                    &round.wrapping_mul(100).wrapping_add(50),
+                    &(round * 100 + 50),
                     &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -907,7 +904,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     &raw mut gtest_ar,
                     c"round * 100 + 51".as_ptr(),
                     c"queue.Dequeue()".as_ptr(),
-                    &round.wrapping_mul(100).wrapping_add(51),
+                    &(round * 100 + 51),
                     &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                 );
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -1110,7 +1107,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         &raw mut gtest_ar,
                         c"static_cast<size_t>(i + 1)".as_ptr(),
                         c"queue.size()".as_ptr(),
-                        &(i.wrapping_add(1) as usize),
+                        &((i + 1) as usize),
                         &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1307,14 +1304,14 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
             }
             // Now enqueue 20 elements; the first growth happens while wrapped around.
             for i in 0..20i32 {
-                base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, 100i32.wrapping_add(i));
+                base_GrowingCircularQueue_213cd::<i32>::Enqueue(&raw mut queue, 100 + i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_usize_usize(
                         &raw mut gtest_ar,
                         c"static_cast<size_t>(i + 1)".as_ptr(),
                         c"queue.size()".as_ptr(),
-                        &(i.wrapping_add(1) as usize),
+                        &((i + 1) as usize),
                         &base_GrowingCircularQueue_213cd::<i32>::size(&raw const queue),
                     );
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1343,7 +1340,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                         &raw mut gtest_ar,
                         c"100 + i".as_ptr(),
                         c"queue.Dequeue()".as_ptr(),
-                        &100i32.wrapping_add(i),
+                        &(100 + i),
                         &base_GrowingCircularQueue_213cd::<i32>::base_Dequeue_9171a(&raw mut queue),
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);

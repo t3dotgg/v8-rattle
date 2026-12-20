@@ -77,7 +77,7 @@ impl __list_imp_vector_u16_allocator_vector_u16 {
         );
         __Cr___destroy_at_T_58_6f259::<vector_u16>(__node);
         allocator_traits_7cab::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<vector_u16>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<vector_u16>>,
             __node,
             1,
         );

@@ -159,7 +159,7 @@ impl ToStringWalker {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"kRegexpCapture cap() == 0".as_ptr() as *const [i8; 26],
+                            rt::literal(b"kRegexpCapture cap() == 0\0"),
                         ));
                     }
                 }
@@ -189,7 +189,7 @@ pub unsafe fn AppendLiteral(t: *mut basic_string<i8>, mut r: i32, foldcase: bool
         <basic_string<i8>>::append_usize_i8(t, 1, 92);
         <basic_string<i8>>::append_usize_i8(t, 1, r as i8);
     } else if foldcase && b'a' as i32 <= r && r <= b'z' as i32 {
-        r = r.wrapping_sub(b'a' as i32 - b'A' as i32);
+        r -= b'a' as i32 - b'A' as i32;
         <basic_string<i8>>::append_usize_i8(t, 1, b'[' as i8);
         <basic_string<i8>>::append_usize_i8(t, 1, r as i8);
         <basic_string<i8>>::append_usize_i8(t, 1, (r as i8).wrapping_add(b'a' as i8).wrapping_sub(b'A' as i8));
@@ -236,7 +236,7 @@ impl ToStringWalker {
                         *Regexp::runes(re).offset(i as isize),
                         op_and(Regexp::parse_flags(re), Regexp::FoldCase) != 0,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if prec < PrecConcat as i32 {
                     <basic_string<i8>>::append((*this).t_, c")".as_ptr());
@@ -273,7 +273,7 @@ impl ToStringWalker {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_string_ptr(
                             LogMessage::op_shl_i8_array_ref::<17>(
                                 LogMessage::InternalStream(t_1.live()),
-                                c"Bad final char: ".as_ptr() as *const [i8; 17],
+                                rt::literal(b"Bad final char: \0"),
                             ),
                             &raw const (*this).t_,
                         ));

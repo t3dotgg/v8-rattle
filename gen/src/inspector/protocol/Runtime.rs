@@ -52,6 +52,7 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::{
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
+use rt::offset_of;
 
 // ------------- Enum values from types.
 
@@ -185,17 +186,17 @@ impl SerializationOptions {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<14>(c"serialization".as_ptr() as *const [i8; 14]),
+            MakeSpan::<14>(rt::literal(b"serialization\0")),
             &raw const (*this).m_serialization,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
             serializer,
-            MakeSpan::<9>(c"maxDepth".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"maxDepth\0")),
             &raw const (*this).m_maxDepth,
         );
         ContainerSerializer::AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
             serializer,
-            MakeSpan::<21>(c"additionalParameters".as_ptr() as *const [i8; 21]),
+            MakeSpan::<21>(rt::literal(b"additionalParameters\0")),
             (*this).m_additionalParameters,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -395,22 +396,22 @@ impl DeepSerializedValue {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"type".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"type\0")),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_Value_unique_ptr_Value_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             (*this).m_value,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<9>(c"objectId".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"objectId\0")),
             &raw const (*this).m_objectId,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
             serializer,
-            MakeSpan::<25>(c"weakLocalObjectReference".as_ptr() as *const [i8; 25]),
+            MakeSpan::<25>(rt::literal(b"weakLocalObjectReference\0")),
             &raw const (*this).m_weakLocalObjectReference,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -795,52 +796,52 @@ impl RemoteObject {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"type".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"type\0")),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<8>(c"subtype".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"subtype\0")),
             &raw const (*this).m_subtype,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<10>(c"className".as_ptr() as *const [i8; 10]),
+            MakeSpan::<10>(rt::literal(b"className\0")),
             &raw const (*this).m_className,
         );
         ContainerSerializer::AddField_Value_unique_ptr_Value_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             (*this).m_value,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<20>(c"unserializableValue".as_ptr() as *const [i8; 20]),
+            MakeSpan::<20>(rt::literal(b"unserializableValue\0")),
             &raw const (*this).m_unserializableValue,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<12>(c"description".as_ptr() as *const [i8; 12]),
+            MakeSpan::<12>(rt::literal(b"description\0")),
             &raw const (*this).m_description,
         );
         ContainerSerializer::AddField_DeepSerializedValue_unique_ptr_DeepSerializedValue_ref(
             serializer,
-            MakeSpan::<20>(c"deepSerializedValue".as_ptr() as *const [i8; 20]),
+            MakeSpan::<20>(rt::literal(b"deepSerializedValue\0")),
             (*this).m_deepSerializedValue,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<9>(c"objectId".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"objectId\0")),
             &raw const (*this).m_objectId,
         );
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
             serializer,
-            MakeSpan::<8>(c"preview".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"preview\0")),
             (*this).m_preview,
         );
         ContainerSerializer::AddField_CustomPreview_unique_ptr_CustomPreview_ref(
             serializer,
-            MakeSpan::<14>(c"customPreview".as_ptr() as *const [i8; 14]),
+            MakeSpan::<14>(rt::literal(b"customPreview\0")),
             (*this).m_customPreview,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -943,12 +944,12 @@ impl CustomPreview {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<7>(c"header".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(rt::literal(b"header\0")),
             &raw const (*this).m_header,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<13>(c"bodyGetterId".as_ptr() as *const [i8; 13]),
+            MakeSpan::<13>(rt::literal(b"bodyGetterId\0")),
             &raw const (*this).m_bodyGetterId,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -1214,32 +1215,32 @@ impl ObjectPreview {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"type".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"type\0")),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<8>(c"subtype".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"subtype\0")),
             &raw const (*this).m_subtype,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<12>(c"description".as_ptr() as *const [i8; 12]),
+            MakeSpan::<12>(rt::literal(b"description\0")),
             &raw const (*this).m_description,
         );
         ContainerSerializer::AddField_bool(
             serializer,
-            MakeSpan::<9>(c"overflow".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"overflow\0")),
             &raw const (*this).m_overflow,
         );
         ContainerSerializer::AddField_7562(
             serializer,
-            MakeSpan::<11>(c"properties".as_ptr() as *const [i8; 11]),
+            MakeSpan::<11>(rt::literal(b"properties\0")),
             (*this).m_properties,
         );
         ContainerSerializer::AddField_vector_unique_ptr_EntryPreview_unique_ptr_vector_unique_ptr_EntryPreview_ref(
             serializer,
-            MakeSpan::<8>(c"entries".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"entries\0")),
             (*this).m_entries,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -1480,27 +1481,27 @@ impl PropertyPreview {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"name\0")),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"type".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"type\0")),
             &raw const (*this).m_type,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             &raw const (*this).m_value,
         );
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
             serializer,
-            MakeSpan::<13>(c"valuePreview".as_ptr() as *const [i8; 13]),
+            MakeSpan::<13>(rt::literal(b"valuePreview\0")),
             (*this).m_valuePreview,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<8>(c"subtype".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"subtype\0")),
             &raw const (*this).m_subtype,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -1595,12 +1596,12 @@ impl EntryPreview {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
             serializer,
-            MakeSpan::<4>(c"key".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"key\0")),
             (*this).m_key,
         );
         ContainerSerializer::AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             (*this).m_value,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -1926,52 +1927,52 @@ impl PropertyDescriptor {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"name\0")),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             (*this).m_value,
         );
         ContainerSerializer::AddField_bool_optional_bool_ref(
             serializer,
-            MakeSpan::<9>(c"writable".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"writable\0")),
             &raw const (*this).m_writable,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<4>(c"get".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"get\0")),
             (*this).m_get,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<4>(c"set".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"set\0")),
             (*this).m_set,
         );
         ContainerSerializer::AddField_bool(
             serializer,
-            MakeSpan::<13>(c"configurable".as_ptr() as *const [i8; 13]),
+            MakeSpan::<13>(rt::literal(b"configurable\0")),
             &raw const (*this).m_configurable,
         );
         ContainerSerializer::AddField_bool(
             serializer,
-            MakeSpan::<11>(c"enumerable".as_ptr() as *const [i8; 11]),
+            MakeSpan::<11>(rt::literal(b"enumerable\0")),
             &raw const (*this).m_enumerable,
         );
         ContainerSerializer::AddField_bool_optional_bool_ref(
             serializer,
-            MakeSpan::<10>(c"wasThrown".as_ptr() as *const [i8; 10]),
+            MakeSpan::<10>(rt::literal(b"wasThrown\0")),
             &raw const (*this).m_wasThrown,
         );
         ContainerSerializer::AddField_bool_optional_bool_ref(
             serializer,
-            MakeSpan::<6>(c"isOwn".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"isOwn\0")),
             &raw const (*this).m_isOwn,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<7>(c"symbol".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(rt::literal(b"symbol\0")),
             (*this).m_symbol,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -2064,12 +2065,12 @@ impl InternalPropertyDescriptor {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"name\0")),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             (*this).m_value,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -2222,22 +2223,22 @@ impl PrivatePropertyDescriptor {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"name\0")),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             (*this).m_value,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<4>(c"get".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"get\0")),
             (*this).m_get,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<4>(c"set".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"set\0")),
             (*this).m_set,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -2359,17 +2360,17 @@ impl CallArgument {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_Value_unique_ptr_Value_ref(
             serializer,
-            MakeSpan::<6>(c"value".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"value\0")),
             (*this).m_value,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<20>(c"unserializableValue".as_ptr() as *const [i8; 20]),
+            MakeSpan::<20>(rt::literal(b"unserializableValue\0")),
             &raw const (*this).m_unserializableValue,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<9>(c"objectId".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"objectId\0")),
             &raw const (*this).m_objectId,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -2550,29 +2551,25 @@ impl ExecutionContextDescription {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_JsType) {
         rt::local!(serializer, ContainerSerializer);
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
-        ContainerSerializer::AddField_i32(
-            serializer,
-            MakeSpan::<3>(c"id".as_ptr() as *const [i8; 3]),
-            &raw const (*this).m_id,
-        );
+        ContainerSerializer::AddField_i32(serializer, MakeSpan::<3>(rt::literal(b"id\0")), &raw const (*this).m_id);
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<7>(c"origin".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(rt::literal(b"origin\0")),
             &raw const (*this).m_origin,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"name\0")),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<9>(c"uniqueId".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"uniqueId\0")),
             &raw const (*this).m_uniqueId,
         );
         ContainerSerializer::AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
             serializer,
-            MakeSpan::<8>(c"auxData".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"auxData\0")),
             (*this).m_auxData,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -2895,52 +2892,52 @@ impl ExceptionDetails {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_i32(
             serializer,
-            MakeSpan::<12>(c"exceptionId".as_ptr() as *const [i8; 12]),
+            MakeSpan::<12>(rt::literal(b"exceptionId\0")),
             &raw const (*this).m_exceptionId,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"text".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"text\0")),
             &raw const (*this).m_text,
         );
         ContainerSerializer::AddField_i32(
             serializer,
-            MakeSpan::<11>(c"lineNumber".as_ptr() as *const [i8; 11]),
+            MakeSpan::<11>(rt::literal(b"lineNumber\0")),
             &raw const (*this).m_lineNumber,
         );
         ContainerSerializer::AddField_i32(
             serializer,
-            MakeSpan::<13>(c"columnNumber".as_ptr() as *const [i8; 13]),
+            MakeSpan::<13>(rt::literal(b"columnNumber\0")),
             &raw const (*this).m_columnNumber,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<9>(c"scriptId".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"scriptId\0")),
             &raw const (*this).m_scriptId,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<4>(c"url".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"url\0")),
             &raw const (*this).m_url,
         );
         ContainerSerializer::AddField_StackTrace_unique_ptr_StackTrace_ref(
             serializer,
-            MakeSpan::<11>(c"stackTrace".as_ptr() as *const [i8; 11]),
+            MakeSpan::<11>(rt::literal(b"stackTrace\0")),
             (*this).m_stackTrace,
         );
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
             serializer,
-            MakeSpan::<10>(c"exception".as_ptr() as *const [i8; 10]),
+            MakeSpan::<10>(rt::literal(b"exception\0")),
             (*this).m_exception,
         );
         ContainerSerializer::AddField_i32_optional_i32_ref(
             serializer,
-            MakeSpan::<19>(c"executionContextId".as_ptr() as *const [i8; 19]),
+            MakeSpan::<19>(rt::literal(b"executionContextId\0")),
             &raw const (*this).m_executionContextId,
         );
         ContainerSerializer::AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
             serializer,
-            MakeSpan::<18>(c"exceptionMetaData".as_ptr() as *const [i8; 18]),
+            MakeSpan::<18>(rt::literal(b"exceptionMetaData\0")),
             (*this).m_exceptionMetaData,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -3105,27 +3102,27 @@ impl CallFrame {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<13>(c"functionName".as_ptr() as *const [i8; 13]),
+            MakeSpan::<13>(rt::literal(b"functionName\0")),
             &raw const (*this).m_functionName,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<9>(c"scriptId".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"scriptId\0")),
             &raw const (*this).m_scriptId,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<4>(c"url".as_ptr() as *const [i8; 4]),
+            MakeSpan::<4>(rt::literal(b"url\0")),
             &raw const (*this).m_url,
         );
         ContainerSerializer::AddField_i32(
             serializer,
-            MakeSpan::<11>(c"lineNumber".as_ptr() as *const [i8; 11]),
+            MakeSpan::<11>(rt::literal(b"lineNumber\0")),
             &raw const (*this).m_lineNumber,
         );
         ContainerSerializer::AddField_i32(
             serializer,
-            MakeSpan::<13>(c"columnNumber".as_ptr() as *const [i8; 13]),
+            MakeSpan::<13>(rt::literal(b"columnNumber\0")),
             &raw const (*this).m_columnNumber,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -3276,18 +3273,18 @@ impl StackTrace {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<12>(c"description".as_ptr() as *const [i8; 12]),
+            MakeSpan::<12>(rt::literal(b"description\0")),
             &raw const (*this).m_description,
         );
-        ContainerSerializer::v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_unique_ptr_vector_unique_ptr_Call_29f0d(serializer, MakeSpan::<11>(c"callFrames".as_ptr() as *const [i8; 11]), (*this).m_callFrames);
+        ContainerSerializer::v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_unique_ptr_vector_unique_ptr_Call_29f0d(serializer, MakeSpan::<11>(rt::literal(b"callFrames\0")), (*this).m_callFrames);
         ContainerSerializer::AddField_StackTrace_unique_ptr_StackTrace_ref(
             serializer,
-            MakeSpan::<7>(c"parent".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(rt::literal(b"parent\0")),
             (*this).m_parent,
         );
         ContainerSerializer::AddField_StackTraceId_unique_ptr_StackTraceId_ref(
             serializer,
-            MakeSpan::<9>(c"parentId".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"parentId\0")),
             (*this).m_parentId,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -3390,12 +3387,12 @@ impl StackTraceId {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<3>(c"id".as_ptr() as *const [i8; 3]),
+            MakeSpan::<3>(rt::literal(b"id\0")),
             &raw const (*this).m_id,
         );
         ContainerSerializer::AddField_String16_optional_String16_ref(
             serializer,
-            MakeSpan::<11>(c"debuggerId".as_ptr() as *const [i8; 11]),
+            MakeSpan::<11>(rt::literal(b"debuggerId\0")),
             &raw const (*this).m_debuggerId,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -3466,11 +3463,11 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_String16(serializer, MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]), name);
-        ObjectSerializer::AddField_String16(serializer, MakeSpan::<8>(c"payload".as_ptr() as *const [i8; 8]), payload);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan::<5>(rt::literal(b"name\0")), name);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan::<8>(rt::literal(b"payload\0")), payload);
         ObjectSerializer::AddField_i32(
             serializer,
-            MakeSpan::<19>(c"executionContextId".as_ptr() as *const [i8; 19]),
+            MakeSpan::<19>(rt::literal(b"executionContextId\0")),
             &raw const executionContextId,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -3496,28 +3493,20 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_String16(serializer, MakeSpan::<5>(c"type".as_ptr() as *const [i8; 5]), type_);
-        ObjectSerializer::AddField_ec65(serializer, MakeSpan::<5>(c"args".as_ptr() as *const [i8; 5]), args);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan::<5>(rt::literal(b"type\0")), type_);
+        ObjectSerializer::AddField_ec65(serializer, MakeSpan::<5>(rt::literal(b"args\0")), args);
         ObjectSerializer::AddField_i32(
             serializer,
-            MakeSpan::<19>(c"executionContextId".as_ptr() as *const [i8; 19]),
+            MakeSpan::<19>(rt::literal(b"executionContextId\0")),
             &raw const executionContextId,
         );
-        ObjectSerializer::AddField_f64(
-            serializer,
-            MakeSpan::<10>(c"timestamp".as_ptr() as *const [i8; 10]),
-            &raw const timestamp,
-        );
+        ObjectSerializer::AddField_f64(serializer, MakeSpan::<10>(rt::literal(b"timestamp\0")), &raw const timestamp);
         ObjectSerializer::AddField_unique_ptr_StackTrace(
             serializer,
-            MakeSpan::<11>(c"stackTrace".as_ptr() as *const [i8; 11]),
+            MakeSpan::<11>(rt::literal(b"stackTrace\0")),
             stackTrace,
         );
-        ObjectSerializer::AddField_optional_String16(
-            serializer,
-            MakeSpan::<8>(c"context".as_ptr() as *const [i8; 8]),
-            context,
-        );
+        ObjectSerializer::AddField_optional_String16(serializer, MakeSpan::<8>(rt::literal(b"context\0")), context);
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
@@ -3534,10 +3523,10 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_String16(serializer, MakeSpan::<7>(c"reason".as_ptr() as *const [i8; 7]), reason);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan::<7>(rt::literal(b"reason\0")), reason);
         ObjectSerializer::AddField_i32(
             serializer,
-            MakeSpan::<12>(c"exceptionId".as_ptr() as *const [i8; 12]),
+            MakeSpan::<12>(rt::literal(b"exceptionId\0")),
             &raw const exceptionId,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -3557,14 +3546,10 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_f64(
-            serializer,
-            MakeSpan::<10>(c"timestamp".as_ptr() as *const [i8; 10]),
-            &raw const timestamp,
-        );
+        ObjectSerializer::AddField_f64(serializer, MakeSpan::<10>(rt::literal(b"timestamp\0")), &raw const timestamp);
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
             serializer,
-            MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+            MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
             exceptionDetails,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -3584,7 +3569,7 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_8d47(serializer, MakeSpan::<8>(c"context".as_ptr() as *const [i8; 8]), context);
+        ObjectSerializer::AddField_8d47(serializer, MakeSpan::<8>(rt::literal(b"context\0")), context);
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
@@ -3607,12 +3592,12 @@ impl Frontend {
         let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_i32(
             serializer,
-            MakeSpan::<19>(c"executionContextId".as_ptr() as *const [i8; 19]),
+            MakeSpan::<19>(rt::literal(b"executionContextId\0")),
             &raw const executionContextId,
         );
         ObjectSerializer::AddField_String16(
             serializer,
-            MakeSpan::<25>(c"executionContextUniqueId".as_ptr() as *const [i8; 25]),
+            MakeSpan::<25>(rt::literal(b"executionContextUniqueId\0")),
             executionContextUniqueId,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -3651,19 +3636,15 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            serializer,
-            MakeSpan::<7>(c"object".as_ptr() as *const [i8; 7]),
-            object,
-        );
+        ObjectSerializer::AddField_unique_ptr_RemoteObject(serializer, MakeSpan::<7>(rt::literal(b"object\0")), object);
         ObjectSerializer::AddField_unique_ptr_DictionaryValue(
             serializer,
-            MakeSpan::<6>(c"hints".as_ptr() as *const [i8; 6]),
+            MakeSpan::<6>(rt::literal(b"hints\0")),
             hints,
         );
         ObjectSerializer::AddField_optional_i32(
             serializer,
-            MakeSpan::<19>(c"executionContextId".as_ptr() as *const [i8; 19]),
+            MakeSpan::<19>(rt::literal(b"executionContextId\0")),
             &raw const executionContextId,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -3974,15 +3955,21 @@ pub static AwaitPromiseCallbackImpl_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(AwaitPromiseCallbackImpl, base_Callback) as isize),
         type_info: std::ptr::null(),
         slots: DomainDispatcher_Callback_vtable {
             destroy: |p0| unsafe {
-                AwaitPromiseCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut AwaitPromiseCallbackImpl)
+                AwaitPromiseCallbackImpl::dtor((p0 as *mut u8).sub(offset_of!(AwaitPromiseCallbackImpl, base_Callback))
+                    as *mut AwaitPromiseCallbackImpl)
             },
             delete: |p0| unsafe {
-                AwaitPromiseCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut AwaitPromiseCallbackImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                AwaitPromiseCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(AwaitPromiseCallbackImpl, base_Callback))
+                        as *mut AwaitPromiseCallbackImpl,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(AwaitPromiseCallbackImpl, base_Callback)) as *mut rt::c_void
+                );
             },
         },
     },
@@ -4020,14 +4007,10 @@ impl AwaitPromiseCallbackImpl {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            serializer,
-            MakeSpan::<7>(c"result".as_ptr() as *const [i8; 7]),
-            result,
-        );
+        ObjectSerializer::AddField_unique_ptr_RemoteObject(serializer, MakeSpan::<7>(rt::literal(b"result\0")), result);
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
             serializer,
-            MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+            MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
             exceptionDetails,
         );
         {
@@ -4268,15 +4251,23 @@ pub static CallFunctionOnCallbackImpl_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(CallFunctionOnCallbackImpl, base_Callback) as isize),
         type_info: std::ptr::null(),
         slots: DomainDispatcher_Callback_vtable {
             destroy: |p0| unsafe {
-                CallFunctionOnCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut CallFunctionOnCallbackImpl)
+                CallFunctionOnCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CallFunctionOnCallbackImpl, base_Callback))
+                        as *mut CallFunctionOnCallbackImpl,
+                )
             },
             delete: |p0| unsafe {
-                CallFunctionOnCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut CallFunctionOnCallbackImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                CallFunctionOnCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CallFunctionOnCallbackImpl, base_Callback))
+                        as *mut CallFunctionOnCallbackImpl,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(CallFunctionOnCallbackImpl, base_Callback)) as *mut rt::c_void
+                );
             },
         },
     },
@@ -4314,14 +4305,10 @@ impl CallFunctionOnCallbackImpl {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            serializer,
-            MakeSpan::<7>(c"result".as_ptr() as *const [i8; 7]),
-            result,
-        );
+        ObjectSerializer::AddField_unique_ptr_RemoteObject(serializer, MakeSpan::<7>(rt::literal(b"result\0")), result);
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
             serializer,
-            MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+            MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
             exceptionDetails,
         );
         {
@@ -5097,12 +5084,12 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_optional_String16(
                     serializer,
-                    MakeSpan::<9>(c"scriptId".as_ptr() as *const [i8; 9]),
+                    MakeSpan::<9>(rt::literal(b"scriptId\0")),
                     &raw const out_scriptId,
                 );
                 ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
                     serializer,
-                    MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+                    MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
                     out_exceptionDetails,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -5211,35 +5198,42 @@ pub struct EvaluateCallbackImpl_vtable {
 pub static EvaluateCallbackImpl_VTABLE: rt::Const<(
     rt::VTable<EvaluateCallbackImpl_vtable>,
     rt::VTable<DomainDispatcher_Callback_vtable>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: EvaluateCallbackImpl_vtable {
-            sendSuccess: |p0, p1, p2| unsafe {
-                EvaluateCallbackImpl::sendSuccess(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            sendFailure: EvaluateCallbackImpl::sendFailure,
-            fallThrough: EvaluateCallbackImpl::fallThrough,
-            destroy: EvaluateCallbackImpl::dtor,
-            delete: |p0| unsafe {
-                EvaluateCallbackImpl::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },
-    rt::VTable {
-        offset_to_top: -8,
-        type_info: std::ptr::null(),
-        slots: DomainDispatcher_Callback_vtable {
-            destroy: |p0| unsafe { EvaluateCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut EvaluateCallbackImpl) },
-            delete: |p0| unsafe {
-                EvaluateCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut EvaluateCallbackImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: EvaluateCallbackImpl_vtable {
+                sendSuccess: |p0, p1, p2| unsafe {
+                    EvaluateCallbackImpl::sendSuccess(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+                },
+                sendFailure: EvaluateCallbackImpl::sendFailure,
+                fallThrough: EvaluateCallbackImpl::fallThrough,
+                destroy: EvaluateCallbackImpl::dtor,
+                delete: |p0| unsafe {
+                    EvaluateCallbackImpl::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
             },
         },
-    },
-));
+        rt::VTable {
+            offset_to_top: -(offset_of!(EvaluateCallbackImpl, base_Callback) as isize),
+            type_info: std::ptr::null(),
+            slots: DomainDispatcher_Callback_vtable {
+                destroy: |p0| unsafe {
+                    EvaluateCallbackImpl::dtor((p0 as *mut u8).sub(offset_of!(EvaluateCallbackImpl, base_Callback))
+                        as *mut EvaluateCallbackImpl)
+                },
+                delete: |p0| unsafe {
+                    EvaluateCallbackImpl::dtor((p0 as *mut u8).sub(offset_of!(EvaluateCallbackImpl, base_Callback))
+                        as *mut EvaluateCallbackImpl);
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(EvaluateCallbackImpl, base_Callback)) as *mut rt::c_void
+                    );
+                },
+            },
+        },
+    ));
 
 impl EvaluateCallbackImpl {
     #[inline]
@@ -5272,14 +5266,10 @@ impl EvaluateCallbackImpl {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            serializer,
-            MakeSpan::<7>(c"result".as_ptr() as *const [i8; 7]),
-            result,
-        );
+        ObjectSerializer::AddField_unique_ptr_RemoteObject(serializer, MakeSpan::<7>(rt::literal(b"result\0")), result);
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
             serializer,
-            MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+            MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
             exceptionDetails,
         );
         {
@@ -5948,11 +5938,7 @@ impl DomainDispatcherImpl {
                 rt::local!(serializer, ObjectSerializer);
                 ObjectSerializer::ctor(serializer);
                 let _serializer = rt::guard(serializer);
-                ObjectSerializer::AddField_String16(
-                    serializer,
-                    MakeSpan::<3>(c"id".as_ptr() as *const [i8; 3]),
-                    out_id,
-                );
+                ObjectSerializer::AddField_String16(serializer, MakeSpan::<3>(rt::literal(b"id\0")), out_id);
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
@@ -6004,22 +5990,22 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_f64(
                     serializer,
-                    MakeSpan::<9>(c"usedSize".as_ptr() as *const [i8; 9]),
+                    MakeSpan::<9>(rt::literal(b"usedSize\0")),
                     &raw const out_usedSize,
                 );
                 ObjectSerializer::AddField_f64(
                     serializer,
-                    MakeSpan::<10>(c"totalSize".as_ptr() as *const [i8; 10]),
+                    MakeSpan::<10>(rt::literal(b"totalSize\0")),
                     &raw const out_totalSize,
                 );
                 ObjectSerializer::AddField_f64(
                     serializer,
-                    MakeSpan::<21>(c"embedderHeapUsedSize".as_ptr() as *const [i8; 21]),
+                    MakeSpan::<21>(rt::literal(b"embedderHeapUsedSize\0")),
                     &raw const out_embedderHeapUsedSize,
                 );
                 ObjectSerializer::AddField_f64(
                     serializer,
-                    MakeSpan::<19>(c"backingStorageSize".as_ptr() as *const [i8; 19]),
+                    MakeSpan::<19>(rt::literal(b"backingStorageSize\0")),
                     &raw const out_backingStorageSize,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -6298,24 +6284,20 @@ impl DomainDispatcherImpl {
                 rt::local!(serializer, ObjectSerializer);
                 ObjectSerializer::ctor(serializer);
                 let _serializer = rt::guard(serializer);
-                ObjectSerializer::AddField_7a6f(
-                    serializer,
-                    MakeSpan::<7>(c"result".as_ptr() as *const [i8; 7]),
-                    out_result,
-                );
+                ObjectSerializer::AddField_7a6f(serializer, MakeSpan::<7>(rt::literal(b"result\0")), out_result);
                 ObjectSerializer::AddField_62e8(
                     serializer,
-                    MakeSpan::<19>(c"internalProperties".as_ptr() as *const [i8; 19]),
+                    MakeSpan::<19>(rt::literal(b"internalProperties\0")),
                     out_internalProperties,
                 );
                 ObjectSerializer::AddField_3391(
                     serializer,
-                    MakeSpan::<18>(c"privateProperties".as_ptr() as *const [i8; 18]),
+                    MakeSpan::<18>(rt::literal(b"privateProperties\0")),
                     out_privateProperties,
                 );
                 ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
                     serializer,
-                    MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+                    MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
                     out_exceptionDetails,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -6445,7 +6427,7 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_vector_String16(
                     serializer,
-                    MakeSpan::<6>(c"names".as_ptr() as *const [i8; 6]),
+                    MakeSpan::<6>(rt::literal(b"names\0")),
                     out_names,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -6631,7 +6613,7 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_RemoteObject(
                     serializer,
-                    MakeSpan::<8>(c"objects".as_ptr() as *const [i8; 8]),
+                    MakeSpan::<8>(rt::literal(b"objects\0")),
                     out_objects,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -6922,35 +6904,42 @@ pub struct RunScriptCallbackImpl_vtable {
 pub static RunScriptCallbackImpl_VTABLE: rt::Const<(
     rt::VTable<RunScriptCallbackImpl_vtable>,
     rt::VTable<DomainDispatcher_Callback_vtable>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: RunScriptCallbackImpl_vtable {
-            sendSuccess: |p0, p1, p2| unsafe {
-                RunScriptCallbackImpl::sendSuccess(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            sendFailure: RunScriptCallbackImpl::sendFailure,
-            fallThrough: RunScriptCallbackImpl::fallThrough,
-            destroy: RunScriptCallbackImpl::dtor,
-            delete: |p0| unsafe {
-                RunScriptCallbackImpl::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },
-    rt::VTable {
-        offset_to_top: -8,
-        type_info: std::ptr::null(),
-        slots: DomainDispatcher_Callback_vtable {
-            destroy: |p0| unsafe { RunScriptCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut RunScriptCallbackImpl) },
-            delete: |p0| unsafe {
-                RunScriptCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut RunScriptCallbackImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: RunScriptCallbackImpl_vtable {
+                sendSuccess: |p0, p1, p2| unsafe {
+                    RunScriptCallbackImpl::sendSuccess(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+                },
+                sendFailure: RunScriptCallbackImpl::sendFailure,
+                fallThrough: RunScriptCallbackImpl::fallThrough,
+                destroy: RunScriptCallbackImpl::dtor,
+                delete: |p0| unsafe {
+                    RunScriptCallbackImpl::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
             },
         },
-    },
-));
+        rt::VTable {
+            offset_to_top: -(offset_of!(RunScriptCallbackImpl, base_Callback) as isize),
+            type_info: std::ptr::null(),
+            slots: DomainDispatcher_Callback_vtable {
+                destroy: |p0| unsafe {
+                    RunScriptCallbackImpl::dtor((p0 as *mut u8).sub(offset_of!(RunScriptCallbackImpl, base_Callback))
+                        as *mut RunScriptCallbackImpl)
+                },
+                delete: |p0| unsafe {
+                    RunScriptCallbackImpl::dtor((p0 as *mut u8).sub(offset_of!(RunScriptCallbackImpl, base_Callback))
+                        as *mut RunScriptCallbackImpl);
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(RunScriptCallbackImpl, base_Callback)) as *mut rt::c_void
+                    );
+                },
+            },
+        },
+    ));
 
 impl RunScriptCallbackImpl {
     #[inline]
@@ -6983,14 +6972,10 @@ impl RunScriptCallbackImpl {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_unique_ptr_RemoteObject(
-            serializer,
-            MakeSpan::<7>(c"result".as_ptr() as *const [i8; 7]),
-            result,
-        );
+        ObjectSerializer::AddField_unique_ptr_RemoteObject(serializer, MakeSpan::<7>(rt::literal(b"result\0")), result);
         ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
             serializer,
-            MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+            MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
             exceptionDetails,
         );
         {
@@ -7594,15 +7579,23 @@ pub static TerminateExecutionCallbackImpl_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(TerminateExecutionCallbackImpl, base_Callback) as isize),
         type_info: std::ptr::null(),
         slots: DomainDispatcher_Callback_vtable {
             destroy: |p0| unsafe {
-                TerminateExecutionCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut TerminateExecutionCallbackImpl)
+                TerminateExecutionCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TerminateExecutionCallbackImpl, base_Callback))
+                        as *mut TerminateExecutionCallbackImpl,
+                )
             },
             delete: |p0| unsafe {
-                TerminateExecutionCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut TerminateExecutionCallbackImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                TerminateExecutionCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TerminateExecutionCallbackImpl, base_Callback))
+                        as *mut TerminateExecutionCallbackImpl,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(TerminateExecutionCallbackImpl, base_Callback)) as *mut rt::c_void
+                );
             },
         },
     },
@@ -8096,7 +8089,7 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_ExceptionDetails(
                     serializer,
-                    MakeSpan::<17>(c"exceptionDetails".as_ptr() as *const [i8; 17]),
+                    MakeSpan::<17>(rt::literal(b"exceptionDetails\0")),
                     out_exceptionDetails,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -8355,16 +8348,23 @@ pub static RemoteObject_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(RemoteObject, base_RemoteObject) as isize),
         type_info: std::ptr::null(),
         slots: crate::gen_::include::inspector::Runtime::RemoteObject_vtable {
             AppendSerialized: |p0, p1| unsafe {
-                RemoteObject::AppendSerialized((p0 as *const u8).sub(8) as *const RemoteObject, p1)
+                RemoteObject::AppendSerialized(
+                    (p0 as *const u8).sub(offset_of!(RemoteObject, base_RemoteObject)) as *const RemoteObject,
+                    p1,
+                )
             },
-            destroy: |p0| unsafe { RemoteObject::dtor((p0 as *mut u8).sub(8) as *mut RemoteObject) },
+            destroy: |p0| unsafe {
+                RemoteObject::dtor((p0 as *mut u8).sub(offset_of!(RemoteObject, base_RemoteObject)) as *mut RemoteObject)
+            },
             delete: |p0| unsafe {
-                RemoteObject::dtor((p0 as *mut u8).sub(8) as *mut RemoteObject);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                RemoteObject::dtor(
+                    (p0 as *mut u8).sub(offset_of!(RemoteObject, base_RemoteObject)) as *mut RemoteObject
+                );
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(RemoteObject, base_RemoteObject)) as *mut rt::c_void);
             },
         },
     },
@@ -9539,16 +9539,21 @@ pub static StackTrace_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(StackTrace, base_StackTrace) as isize),
         type_info: std::ptr::null(),
         slots: crate::gen_::include::inspector::Runtime::StackTrace_vtable {
             AppendSerialized: |p0, p1| unsafe {
-                StackTrace::AppendSerialized((p0 as *const u8).sub(8) as *const StackTrace, p1)
+                StackTrace::AppendSerialized(
+                    (p0 as *const u8).sub(offset_of!(StackTrace, base_StackTrace)) as *const StackTrace,
+                    p1,
+                )
             },
-            destroy: |p0| unsafe { StackTrace::dtor((p0 as *mut u8).sub(8) as *mut StackTrace) },
+            destroy: |p0| unsafe {
+                StackTrace::dtor((p0 as *mut u8).sub(offset_of!(StackTrace, base_StackTrace)) as *mut StackTrace)
+            },
             delete: |p0| unsafe {
-                StackTrace::dtor((p0 as *mut u8).sub(8) as *mut StackTrace);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                StackTrace::dtor((p0 as *mut u8).sub(offset_of!(StackTrace, base_StackTrace)) as *mut StackTrace);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(StackTrace, base_StackTrace)) as *mut rt::c_void);
             },
         },
     },
@@ -9647,16 +9652,23 @@ pub static StackTraceId_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(StackTraceId, base_StackTraceId) as isize),
         type_info: std::ptr::null(),
         slots: crate::gen_::include::inspector::Runtime::StackTraceId_vtable {
             AppendSerialized: |p0, p1| unsafe {
-                StackTraceId::AppendSerialized((p0 as *const u8).sub(8) as *const StackTraceId, p1)
+                StackTraceId::AppendSerialized(
+                    (p0 as *const u8).sub(offset_of!(StackTraceId, base_StackTraceId)) as *const StackTraceId,
+                    p1,
+                )
             },
-            destroy: |p0| unsafe { StackTraceId::dtor((p0 as *mut u8).sub(8) as *mut StackTraceId) },
+            destroy: |p0| unsafe {
+                StackTraceId::dtor((p0 as *mut u8).sub(offset_of!(StackTraceId, base_StackTraceId)) as *mut StackTraceId)
+            },
             delete: |p0| unsafe {
-                StackTraceId::dtor((p0 as *mut u8).sub(8) as *mut StackTraceId);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                StackTraceId::dtor(
+                    (p0 as *mut u8).sub(offset_of!(StackTraceId, base_StackTraceId)) as *mut StackTraceId
+                );
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(StackTraceId, base_StackTraceId)) as *mut rt::c_void);
             },
         },
     },

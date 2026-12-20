@@ -301,18 +301,18 @@ impl MultipleReturnTest {
                     let mut sign: i32 = 1;
                     while i < count {
                         if i % 3 == 0 {
-                            expect = expect.wrapping_add(sign.wrapping_mul(a.wrapping_add(b)));
+                            expect = expect.wrapping_add(sign.wrapping_mul(a + b));
                         }
                         if i % 3 == 1 {
-                            expect = expect.wrapping_add(sign.wrapping_mul(a.wrapping_sub(b)));
+                            expect = expect.wrapping_add(sign.wrapping_mul(a - b));
                         }
                         if i % 3 == 2 {
-                            expect = expect.wrapping_add(sign.wrapping_mul(a.wrapping_mul(b)));
+                            expect = expect.wrapping_add(sign.wrapping_mul(a * b));
                         }
                         if i % 4 == 0 {
                             sign = sign.wrapping_neg();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     let mut module = AllocateNativeModule(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -552,7 +552,7 @@ impl MultipleReturnTest {
                 // Let {unused_stack_slots + 1} returns be on the stack.
                 // The wasm-linkage provides 2 return registers at the moment, on all
                 // platforms.
-                let return_count: i32 = 2i32.wrapping_add(unused_stack_slots).wrapping_add(1);
+                let return_count: i32 = 2 + unused_stack_slots + 1;
                 let desc = CreateCallDescriptor(zone, return_count, 0, type_);
                 let _handles = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
                 rt::local!(main_zone, Zone);
@@ -680,7 +680,7 @@ impl MultipleReturnTest {
                 rt::check!(_cmp, V8_Fatal, c"expect == mt.Call()");
                 WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), code_pointer);
             }
-            unused_stack_slots = unused_stack_slots.wrapping_add(1);
+            unused_stack_slots += 1;
         }
     }
 }

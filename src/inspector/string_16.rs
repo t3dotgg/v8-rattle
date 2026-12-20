@@ -30,7 +30,7 @@ pub unsafe fn isSpaceOrNewLine(c: u16) -> bool {
 pub unsafe fn charactersToInteger(characters: *const u16, length: usize, ok: *mut bool) -> isize {
     let mut buffer = vector_i8::new();
     let _buffer = rt::guard(&raw mut buffer);
-    vector_i8::__Cr_reserve_usize_4df19(&raw mut buffer, length.wrapping_add(1));
+    vector_i8::__Cr_reserve_usize_eb3ed(&raw mut buffer, length.wrapping_add(1));
     for i in 0..length {
         if !isASCII(*characters.add(i)) {
             if !ok.is_null() {
@@ -38,9 +38,9 @@ pub unsafe fn charactersToInteger(characters: *const u16, length: usize, ok: *mu
             }
             return 0;
         }
-        vector_i8::__Cr_push_back_T_780bf(&raw mut buffer, *characters.add(i) as i8);
+        vector_i8::__Cr_push_back_T_65ae3(&raw mut buffer, *characters.add(i) as i8);
     }
-    vector_i8::__Cr_push_back_T_780bf(&raw mut buffer, 0);
+    vector_i8::__Cr_push_back_T_65ae3(&raw mut buffer, 0);
     let mut endptr = std::ptr::null_mut::<i8>();
     let result = strtoll(vector_i8::data(&raw mut buffer), &raw mut endptr, 10) as isize;
     if !ok.is_null() {
@@ -155,7 +155,7 @@ impl String16 {
         }
         // skip white space from end
         while end != 0 && isSpaceOrNewLine(*Self::characters16(this).add(end)) {
-            end = end.wrapping_sub(1);
+            end -= 1;
         }
         __Cr_make_pair_T_T_525_9be21::<usize, usize>(start, end.wrapping_add(1).wrapping_sub(start))
     }

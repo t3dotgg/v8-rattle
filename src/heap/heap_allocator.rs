@@ -349,7 +349,7 @@ impl HeapAllocator {
         let mut i = FIRST_SPACE as i32;
         while i <= LAST_SPACE as i32 {
             *(&raw mut (*this).spaces_ as *mut *mut Space).offset(i as isize) = Heap::space((*this).heap_, i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (!Heap::new_space((*this).heap_).is_null() || FlagValues::sticky_mark_bits.to_bool())
             && LocalHeap::is_main_thread((*this).local_heap_)

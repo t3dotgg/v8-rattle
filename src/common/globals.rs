@@ -6,8 +6,8 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_internal::{
-    GB, Internals, KB, MB, kHeapObjectTag, kPtrComprCageBaseAlignment, kSmiShiftSize, kSmiTagSize, kSmiValueSize,
-    kWasmCodePointerTableReservationSize,
+    GB, Internals, KB, MB, kApiTaggedSize, kGarbageCollectionReasonMaxValue, kHeapObjectTag,
+    kPtrComprCageBaseAlignment, kSmiShiftSize, kSmiTagSize, kSmiValueSize, kWasmCodePointerTableReservationSize,
 };
 use crate::opaque::{AdaptArgumentsTag, GCEpochTag, JSDispatchHandleAliasTag, SharedFlagTag};
 use crate::src::base::flags::{Flags, base_op_or_T_T_62dcf};
@@ -34,6 +34,9 @@ pub const kStackSpaceRequiredForCompilation: i32 = 40;
 /// Stack checks in functions with `difference between optimized and unoptimized
 /// stack frame sizes <= slack` can simply emit the simple stack check.
 pub const kStackLimitSlackForDeoptimizationInBytes: i32 = 256;
+
+// Sanity-check, assuming that we aim for a real OS stack size of at least 1MB.
+const _: () = assert!(984 * KB + kStackLimitSlackForDeoptimizationInBytes <= MB);
 
 /// This constant is used for detecting whether the machine has >= 4GB of
 /// physical memory by checking the max old space size.
@@ -170,6 +173,11 @@ pub const kReservedCodeRangePages: usize = 0;
 /// These constants define the total trusted space memory per process.
 pub const kMaximalTrustedRangeSize: usize = (1 * GB) as usize;
 
+const _: () = assert!(kSystemPointerSize == 1 << kSystemPointerSizeLog2);
+
+const _: () =
+    assert!(kSystemPointerSize == kInt64Size, "Pointer compression can be enabled only for 64-bit architectures");
+
 pub const kTaggedSize: i32 = kInt32Size;
 
 pub static kTaggedSize_: rt::Const<i32> = rt::Const::new(kTaggedSize);
@@ -203,15 +211,34 @@ pub const kMaxJSDispatchEntries: usize = kJSDispatchTableReservationSize / kJSDi
 
 pub const kJSDispatchHandleShift: u32 = 8;
 
+const _: () = assert!(
+    (1i32 << (32 - kJSDispatchHandleShift)) as usize == kMaxJSDispatchEntries,
+    "kJSDispatchTableReservationSize and kJSDispatchEntryHandleShift don't match"
+);
+
+const _: () = assert!(kTaggedSize == 1 << kTaggedSizeLog2);
+
+const _: () = assert!((kTaggedSize == 8) as i32 == false as i32);
+
+const _: () = assert!(size_of::<u32>() == kTaggedSize as usize);
+
+const _: () = assert!(size_of::<i32>() == kTaggedSize as usize);
+
+const _: () = assert!(kTaggedSize == kApiTaggedSize);
+
 // To support 8GB heaps, all allocations are aligned to at least 8 bytes.
 
 /// This type defines the raw storage type for external (or off-V8 heap) pointers
 /// stored on V8 heap.
 pub const kExternalPointerSlotSize: i32 = size_of::<u32>() as i32;
 
+const _: () = assert!(kExternalPointerSlotSize == kTaggedSize);
+
 /// The storage type for pointers referring to CppHeap objects stored on the V8
 /// heap.
 pub const kCppHeapPointerSlotSize: i32 = size_of::<u32>() as i32;
+
+const _: () = assert!(kCppHeapPointerSlotSize as usize == size_of::<u32>());
 
 // When the sandbox is enabled, trusted pointers are indices into the trusted
 // pointer table. Otherwise they are regular tagged pointers.
@@ -260,6 +287,8 @@ pub const kEmbedderDataSlotSize: i32 = 2 * kTaggedSize;
 
 pub const kEmbedderDataSlotSizeInTaggedSlots: i32 = kEmbedderDataSlotSize / kTaggedSize;
 
+const _: () = assert!(kEmbedderDataSlotSize >= kSystemPointerSize);
+
 pub const kExternalAllocationSoftLimit: usize = Internals::kExternalAllocationSoftLimit;
 
 pub static kExternalAllocationSoftLimit_: rt::Const<usize> = rt::Const::new(kExternalAllocationSoftLimit);
@@ -305,6 +334,8 @@ pub const kSimd128HalfSize: i32 = kSimd128Size / 2;
 pub const kSimd256Size: i32 = 32;
 
 pub const kContiguousReadOnlyReservationSize: usize = (16 * MB) as usize;
+
+const _: () = assert!(!kPlatformRequiresCodeRange || kMinimumCodeRangeSize >= (64 * MB) as usize);
 
 /// The mask here can be used to check whether any Tagged<T> (cage doesn't matter
 /// here) is contained in RO space as follows:
@@ -516,6 +547,12 @@ pub mod lookup_hoisting_mode {
     pub const kLegacySloppy: i32 = 1;
 }
 
+const _: () = assert!(kSmiValueSize <= 32, "Unsupported Smi tagging scheme");
+
+// Smi sign bit position must be 32-bit aligned so we can use sign extension
+// instructions on 64-bit architectures without additional shifts.
+const _: () = assert!((kSmiValueSize + kSmiShiftSize + kSmiTagSize) % 32 == 0, "Unsupported Smi tagging scheme");
+
 /// Mask for the sign bit in a smi.
 pub const kSmiSignMask: isize = (1usize << (kSmiValueSize + kSmiShiftSize + kSmiTagSize - 1)) as isize;
 
@@ -638,6 +675,8 @@ pub const FIRST_GROWABLE_PAGED_SPACE: AllocationSpace = OLD_SPACE;
 pub const LAST_GROWABLE_PAGED_SPACE: AllocationSpace = SHARED_TRUSTED_SPACE;
 pub const FIRST_SWEEPABLE_SPACE: AllocationSpace = NEW_SPACE;
 pub const LAST_SWEEPABLE_SPACE: AllocationSpace = SHARED_TRUSTED_SPACE;
+
+const _: () = assert!(FIRST_SPACE as i32 == 0);
 
 #[inline]
 pub unsafe fn IsAnyCodeSpace(space: AllocationSpace) -> bool { space == CODE_SPACE || space == CODE_LO_SPACE }
@@ -806,6 +845,11 @@ pub mod garbage_collection_reason {
     pub const kFinalizeMinorMSForMajorGC: i32 = 30;
     pub const NUM_REASONS: i32 = 31;
 }
+
+const _: () = assert!(
+    kGarbageCollectionReasonMaxValue == garbage_collection_reason::NUM_REASONS - 1,
+    "The value of kGarbageCollectionReasonMaxValue is inconsistent."
+);
 
 #[inline]
 pub unsafe fn ToString_GarbageCollectionReason(reason: GarbageCollectionReason) -> *const i8 {
@@ -1086,7 +1130,7 @@ pub struct IeeeDoubleLittleEndianArchType {
 
 impl IeeeDoubleLittleEndianArchType {
     #[inline(always)]
-    pub unsafe fn bits(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn bits(&self) -> *mut usize { &raw const self.d as *mut usize }
 }
 
 impl IeeeDoubleLittleEndianArchType {
@@ -1894,6 +1938,37 @@ pub mod for_in_feedback {
     pub const kEnumeratorHolder: u8 = 6;
     pub const kAny: u8 = 7;
 }
+
+const _: () = assert!(
+    (for_in_feedback::kNone as i32 | for_in_feedback::kEnumCacheKeysAndIndices as i32)
+        == for_in_feedback::kEnumCacheKeysAndIndices as i32
+);
+
+const _: () = assert!(
+    (for_in_feedback::kEnumCacheKeysAndIndices as i32 | for_in_feedback::kEnumCacheKeys as i32)
+        == for_in_feedback::kEnumCacheKeys as i32
+);
+
+const _: () =
+    assert!((for_in_feedback::kEnumCacheKeys as i32 | for_in_feedback::kAny as i32) == for_in_feedback::kAny as i32);
+
+const _: () = assert!(
+    (for_in_feedback::kNone as i32 | for_in_feedback::kEnumeratorHolder as i32)
+        == for_in_feedback::kEnumeratorHolder as i32
+);
+
+const _: () = assert!(
+    (for_in_feedback::kEnumCacheKeysAndIndices as i32 | for_in_feedback::kEnumeratorHolder as i32)
+        == for_in_feedback::kAny as i32
+);
+
+const _: () = assert!(
+    (for_in_feedback::kEnumCacheKeys as i32 | for_in_feedback::kEnumeratorHolder as i32)
+        == for_in_feedback::kAny as i32
+);
+
+const _: () =
+    assert!((for_in_feedback::kEnumeratorHolder as i32 | for_in_feedback::kAny as i32) == for_in_feedback::kAny as i32);
 
 pub type UnicodeEncoding = u8;
 pub mod unicode_encoding {

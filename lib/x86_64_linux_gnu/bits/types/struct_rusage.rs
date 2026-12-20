@@ -53,44 +53,44 @@ pub struct rusage {
 
 impl rusage {
     #[inline(always)]
-    pub unsafe fn __ru_maxrss_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(32) as *mut isize }
+    pub unsafe fn __ru_maxrss_word(&self) -> *mut isize { &raw const self.ru_maxrss as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_ixrss_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(40) as *mut isize }
+    pub unsafe fn __ru_ixrss_word(&self) -> *mut isize { &raw const self.ru_ixrss as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_idrss_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(48) as *mut isize }
+    pub unsafe fn __ru_idrss_word(&self) -> *mut isize { &raw const self.ru_idrss as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_isrss_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(56) as *mut isize }
+    pub unsafe fn __ru_isrss_word(&self) -> *mut isize { &raw const self.ru_isrss as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_minflt_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(64) as *mut isize }
+    pub unsafe fn __ru_minflt_word(&self) -> *mut isize { &raw const self.ru_minflt as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_majflt_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(72) as *mut isize }
+    pub unsafe fn __ru_majflt_word(&self) -> *mut isize { &raw const self.ru_majflt as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_nswap_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(80) as *mut isize }
+    pub unsafe fn __ru_nswap_word(&self) -> *mut isize { &raw const self.ru_nswap as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_inblock_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(88) as *mut isize }
+    pub unsafe fn __ru_inblock_word(&self) -> *mut isize { &raw const self.ru_inblock as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_oublock_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(96) as *mut isize }
+    pub unsafe fn __ru_oublock_word(&self) -> *mut isize { &raw const self.ru_oublock as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_msgsnd_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(104) as *mut isize }
+    pub unsafe fn __ru_msgsnd_word(&self) -> *mut isize { &raw const self.ru_msgsnd as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_msgrcv_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(112) as *mut isize }
+    pub unsafe fn __ru_msgrcv_word(&self) -> *mut isize { &raw const self.ru_msgrcv as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_nsignals_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(120) as *mut isize }
+    pub unsafe fn __ru_nsignals_word(&self) -> *mut isize { &raw const self.ru_nsignals as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_nvcsw_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(128) as *mut isize }
+    pub unsafe fn __ru_nvcsw_word(&self) -> *mut isize { &raw const self.ru_nvcsw as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn __ru_nivcsw_word(&self) -> *mut isize { (&raw const *self as *mut u8).add(136) as *mut isize }
+    pub unsafe fn __ru_nivcsw_word(&self) -> *mut isize { &raw const self.ru_nivcsw as *mut isize }
 }

@@ -24,7 +24,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_usize_0, op_shl_i8_array_ref};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_Vector_u8_JumpTablesRef};
 use crate::lib::__vector::vector::{
     vector_DeserializationUnit, vector_JsType, vector_TypeDefinition, vector_UnpublishedWasmCode, vector_WasmCode_ptr,
     vector_i32,
@@ -34,7 +34,7 @@ use crate::lib::source_location::{__Cr_source_location___impl_value_925b7, sourc
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{tuple_Vector_u8_ref_JumpTablesRef_ref, tuple_d4c2};
+use crate::lib::tuple::tuple_d4c2;
 use crate::lib::unordered_map::{unordered_map_dce0, unordered_map_u32_u32};
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal};
@@ -42,7 +42,7 @@ use crate::src::base::macros::Use;
 use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailure_usize;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::{SmallVector_u8_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{
     VectorOf_Vector_const_WellKnownImport_ref, base_VectorOf_T_256_0bc23, base_VectorOf_T_256_5c07f,
@@ -61,7 +61,7 @@ use crate::src::common::globals::{WasmCodePointer, kUInt32Size};
 use crate::src::copies::base::logging::CmpLEImpl_u32_usize;
 use crate::src::copies::base::macros::RoundUp_64_u32;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_DeserializeCodeTask_0;
-use crate::src::copies::lib::tuple::{tie_Vector_u8_JumpTablesRef, tie_eb29};
+use crate::src::copies::lib::tuple::tie_eb29;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagList, FlagValues, v8_flags};
@@ -146,13 +146,10 @@ impl Writer {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(
-                                    t_1.live(),
-                                    c"wrote: ".as_ptr() as *const [i8; 8],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<i32>(),
                     ) as *mut ostream,
@@ -174,13 +171,10 @@ impl Writer {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(
-                                    t_1.live(),
-                                    c"wrote: ".as_ptr() as *const [i8; 8],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<u8>(),
                     ) as *mut ostream,
@@ -202,13 +196,10 @@ impl Writer {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(
-                                    t_1.live(),
-                                    c"wrote: ".as_ptr() as *const [i8; 8],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<u32>(),
                     ) as *mut ostream,
@@ -240,15 +231,15 @@ impl Writer {
                                 op_shl_StdoutStream_usize_0(
                                     op_shl_i8_array_ref::<StdoutStream, 17>(
                                         t_1.live(),
-                                        c"wrote vector of ".as_ptr() as *const [i8; 17],
+                                        rt::literal(b"wrote vector of \0"),
                                     ),
                                     v.size(),
                                 ),
-                                c" elements (total size ".as_ptr() as *const [i8; 23],
+                                rt::literal(b" elements (total size \0"),
                             ),
                             bytes.size(),
                         ),
-                        c" bytes)".as_ptr() as *const [i8; 8],
+                        rt::literal(b" bytes)\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -268,13 +259,10 @@ impl Writer {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(
-                                    t_1.live(),
-                                    c"wrote: ".as_ptr() as *const [i8; 8],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
                                 *value,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<usize>(),
                     ) as *mut ostream,
@@ -296,13 +284,10 @@ impl Writer {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(
-                                    t_1.live(),
-                                    c"wrote: ".as_ptr() as *const [i8; 8],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<ExecutionTier>(),
                     ) as *mut ostream,
@@ -334,15 +319,15 @@ impl Writer {
                                 op_shl_StdoutStream_usize_0(
                                     op_shl_i8_array_ref::<StdoutStream, 17>(
                                         t_1.live(),
-                                        c"wrote vector of ".as_ptr() as *const [i8; 17],
+                                        rt::literal(b"wrote vector of \0"),
                                     ),
                                     v.size(),
                                 ),
-                                c" elements (total size ".as_ptr() as *const [i8; 23],
+                                rt::literal(b" elements (total size \0"),
                             ),
                             bytes.size(),
                         ),
-                        c" bytes)".as_ptr() as *const [i8; 8],
+                        rt::literal(b" bytes)\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -386,13 +371,10 @@ impl Reader {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(
-                                    t_1.live(),
-                                    c"read: ".as_ptr() as *const [i8; 7],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<i32>(),
                     ) as *mut ostream,
@@ -415,13 +397,10 @@ impl Reader {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(
-                                    t_1.live(),
-                                    c"read: ".as_ptr() as *const [i8; 7],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<u8>(),
                     ) as *mut ostream,
@@ -444,13 +423,10 @@ impl Reader {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(
-                                    t_1.live(),
-                                    c"read: ".as_ptr() as *const [i8; 7],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<u32>(),
                     ) as *mut ostream,
@@ -463,8 +439,8 @@ impl Reader {
 
     #[inline]
     pub unsafe fn ReadVector(this: *mut Self, size: usize) -> base_Vector_d161b<u8> {
-        let bytes = base_Vector_d161b::<u8>::new_T_usize((*this).pos_, size.wrapping_mul(size_of::<u8>()));
-        (*this).pos_ = (*this).pos_.add(size.wrapping_mul(size_of::<u8>()));
+        let bytes = base_Vector_d161b::<u8>::new_T_usize((*this).pos_, size * size_of::<u8>());
+        (*this).pos_ = (*this).pos_.add(size * size_of::<u8>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
@@ -478,19 +454,19 @@ impl Reader {
                                         op_shl_StdoutStream_usize_0(
                                             op_shl_i8_array_ref::<StdoutStream, 16>(
                                                 t_1.live(),
-                                                c"read vector of ".as_ptr() as *const [i8; 16],
+                                                rt::literal(b"read vector of \0"),
                                             ),
                                             size,
                                         ),
-                                        c" elements of size ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b" elements of size \0"),
                                     ),
                                     size_of::<u8>(),
                                 ),
-                                c" (total size ".as_ptr() as *const [i8; 14],
+                                rt::literal(b" (total size \0"),
                             ),
-                            size.wrapping_mul(size_of::<u8>()),
+                            size * size_of::<u8>(),
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -511,13 +487,10 @@ impl Reader {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(
-                                    t_1.live(),
-                                    c"read: ".as_ptr() as *const [i8; 7],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
                                 value,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<usize>(),
                     ) as *mut ostream,
@@ -540,13 +513,10 @@ impl Reader {
                     op_shl_StdoutStream_usize_0(
                         op_shl_i8_array_ref::<StdoutStream, 9>(
                             op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(
-                                    t_1.live(),
-                                    c"read: ".as_ptr() as *const [i8; 7],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
-                            c" sized: ".as_ptr() as *const [i8; 9],
+                            rt::literal(b" sized: \0"),
                         ),
                         size_of::<ExecutionTier>(),
                     ) as *mut ostream,
@@ -559,8 +529,8 @@ impl Reader {
 
     #[inline]
     pub unsafe fn ReadVector_WellKnownImport(this: *mut Self, size: usize) -> base_Vector_d161b<u8> {
-        let bytes = base_Vector_d161b::<u8>::new_T_usize((*this).pos_, size.wrapping_mul(size_of::<WellKnownImport>()));
-        (*this).pos_ = (*this).pos_.add(size.wrapping_mul(size_of::<WellKnownImport>()));
+        let bytes = base_Vector_d161b::<u8>::new_T_usize((*this).pos_, size * size_of::<WellKnownImport>());
+        (*this).pos_ = (*this).pos_.add(size * size_of::<WellKnownImport>());
         if FlagValues::trace_wasm_serialization.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
@@ -574,19 +544,19 @@ impl Reader {
                                         op_shl_StdoutStream_usize_0(
                                             op_shl_i8_array_ref::<StdoutStream, 16>(
                                                 t_1.live(),
-                                                c"read vector of ".as_ptr() as *const [i8; 16],
+                                                rt::literal(b"read vector of \0"),
                                             ),
                                             size,
                                         ),
-                                        c" elements of size ".as_ptr() as *const [i8; 19],
+                                        rt::literal(b" elements of size \0"),
                                     ),
                                     size_of::<WellKnownImport>(),
                                 ),
-                                c" (total size ".as_ptr() as *const [i8; 14],
+                                rt::literal(b" (total size \0"),
                             ),
-                            size.wrapping_mul(size_of::<WellKnownImport>()),
+                            size * size_of::<WellKnownImport>(),
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -1790,7 +1760,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
     let end = effect_handlers.end();
     let mut result = vector_JsType::new();
     let _result = rt::guard(&raw mut result);
-    vector_JsType::__Cr_reserve_usize_4df19(&raw mut result, effect_handlers.size());
+    vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut result, effect_handlers.size());
     while src < end {
         let pc_offset = LEBHelper::read_u32v(&raw mut src);
         let tag_and_kind_val = LEBHelper::read_u32v(&raw mut src);
@@ -1802,7 +1772,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         rt::local!(buf, [u8; kMaxVarInt32Size]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
-        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+        vector_JsType::insert_u8_ptr_0(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1810,7 +1780,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         );
         ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, tag_and_kind_val);
-        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+        vector_JsType::insert_u8_ptr_0(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1825,7 +1795,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, handler_pos);
-            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+            vector_JsType::insert_u8_ptr_0(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1833,7 +1803,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, new_sig_id);
-            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+            vector_JsType::insert_u8_ptr_0(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1857,7 +1827,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
     let end = effect_handlers.end();
     let mut result = vector_JsType::new();
     let _result = rt::guard(&raw mut result);
-    vector_JsType::__Cr_reserve_usize_4df19(&raw mut result, effect_handlers.size());
+    vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut result, effect_handlers.size());
     while src < end {
         let pc_offset = LEBHelper::read_u32v(&raw mut src);
         let tag_and_kind_val = LEBHelper::read_u32v(&raw mut src);
@@ -1869,7 +1839,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         rt::local!(buf, [u8; kMaxVarInt32Size]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
-        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+        vector_JsType::insert_u8_ptr_0(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1877,7 +1847,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         );
         ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, tag_and_kind_val);
-        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+        vector_JsType::insert_u8_ptr_0(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1892,7 +1862,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, handler_pos);
-            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+            vector_JsType::insert_u8_ptr_0(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1900,7 +1870,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, new_sig_id);
-            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
+            vector_JsType::insert_u8_ptr_0(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1998,15 +1968,14 @@ impl NativeModuleSerializer {
         let mut size = MeasureHeader(NativeModule::compile_imports((*this).native_module_))
             .wrapping_add(size_of::<usize>())
             .wrapping_add(size_of::<usize>())
-            .wrapping_add((*this).import_statuses_.size().wrapping_mul(size_of::<WellKnownImport>()));
+            .wrapping_add((*this).import_statuses_.size() * size_of::<WellKnownImport>());
         // From {WriteCode}, called repeatedly.
         for code in rt::values((*this).code_table_.begin(), (*this).code_table_.end()) {
             size = size.wrapping_add(Self::MeasureCode(this, code));
         }
         // Tiering budget, wrote in {Write} directly.
         size = size.wrapping_add(
-            ((*NativeModule::module((*this).native_module_)).num_declared_functions as usize)
-                .wrapping_mul(size_of::<u32>()),
+            (*NativeModule::module((*this).native_module_)).num_declared_functions as usize * size_of::<u32>(),
         );
         size
     }
@@ -2263,7 +2232,7 @@ impl NativeModuleSerializer {
                     memory_order_relaxed,
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2864,18 +2833,12 @@ impl NativeModuleDeserializer {
             // Allocate the next code space. Don't allocate more than 90% of
             // {kMaxCodeSpaceSize}, to leave some space for jump tables.
             // Perform the division first to avoid overflow.
-            let max_reservation = RoundUp_64_u32(
-                ((*v8_flags.p()).wasm_max_code_space_size_mb.to_u32().wrapping_mul(MB as u32) / 10).wrapping_mul(9),
-            ) as usize;
+            let max_reservation =
+                RoundUp_64_u32((*v8_flags.p()).wasm_max_code_space_size_mb.to_u32().wrapping_mul(MB as u32) / 10 * 9)
+                    as usize;
             let code_space_size = max_reservation.min((*this).remaining_code_size_);
-            let mut t_2 = NativeModule::AllocateForDeserializedCode((*this).native_module_, code_space_size);
-            tuple_Vector_u8_ref_JumpTablesRef_ref::op_assign_Vector_u8_JumpTablesRef_0(
-                &mut tie_Vector_u8_JumpTablesRef(
-                    &raw mut (*this).current_code_space_,
-                    &raw mut (*this).current_jump_tables_,
-                ),
-                &raw mut t_2,
-            );
+            pair_Vector_u8_JumpTablesRef { first: (*this).current_code_space_, second: (*this).current_jump_tables_ } =
+                NativeModule::AllocateForDeserializedCode((*this).native_module_, code_space_size);
             let _cmp = CmpLEImpl_u32_usize(code_size, (*this).current_code_space_.size());
             rt::check!(_cmp, V8_Fatal, c"code_size <= current_code_space_.size()");
             rt::check!((*this).current_jump_tables_.is_valid(), V8_Fatal, c"current_jump_tables_.is_valid()");
@@ -3128,8 +3091,8 @@ impl NativeModuleDeserializer {
     }
 
     pub unsafe fn ReadTieringBudget(this: *mut Self, reader: *mut Reader) {
-        let size_of_tiering_budget = ((*NativeModule::module((*this).native_module_)).num_declared_functions as usize)
-            .wrapping_mul(size_of::<u32>());
+        let size_of_tiering_budget =
+            (*NativeModule::module((*this).native_module_)).num_declared_functions as usize * size_of::<u32>();
         if size_of_tiering_budget > Reader::current_size(reader) {
             return;
         }
@@ -3185,16 +3148,16 @@ pub unsafe fn HeaderMatches(
     if data.size() < header_size {
         return false;
     }
-    rt::local!(current_header, SmallVector_u8_32);
-    SmallVector_u8_32::ctor_usize_T::<{ base_kInlineSize_ac348 }>(
+    rt::local!(current_header, base_SmallVector_fb147<u8, 32>);
+    <base_SmallVector_fb147<u8, 32>>::ctor_usize_allocator_u8_ref::<{ base_kInlineSize_ac348 }>(
         current_header,
         header_size,
         rt::zeroed!(allocator<u8>),
     );
     let _current_header = rt::guard(current_header);
-    let mut writer = Writer::new(base_VectorOf_T_256_5c07f::<u8, 32, 32>(current_header));
+    let mut writer = Writer::new(base_VectorOf_T_256_5c07f::<u8, 32>(current_header));
     WriteHeader(&raw mut writer, enabled_features, compile_imports);
-    base_VectorOf_T_256_5c07f::<u8, 32, 32>(current_header).op_eq_206(data.SubVector(0, header_size))
+    base_VectorOf_T_256_5c07f::<u8, 32>(current_header).op_eq_206(data.SubVector(0, header_size))
 }
 
 pub unsafe fn DeserializeNativeModule(

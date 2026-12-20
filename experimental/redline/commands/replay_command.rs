@@ -128,7 +128,7 @@ pub unsafe fn CheckDeterminism(
                 vector_BigO::end(&raw mut missing),
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if !vector_BigO::empty(&raw const flaky) {
         CoverageMap::ForgetEdges(ScriptRunner::coverage(runner), &raw const flaky);
@@ -600,13 +600,13 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 );
                 JsonlWriter::Write(&raw mut events, event);
             }
-            if progress_every > 0 && rt::rem(i.wrapping_add(1), progress_every as usize) == 0 {
+            if progress_every > 0 && (i + 1) % progress_every as usize == 0 {
                 Log(
                     log_level::kInfo,
                     *kLog.p(),
                     c"%zu/%zu files, %u edges (%.3f%%), %.1f execs/s".as_ptr(),
                     rt::va!(
-                        i.wrapping_add(1),
+                        i + 1,
                         vector_string::size(&raw const files),
                         CoverageMap::found_edges(ScriptRunner::coverage(runner.op_arrow())),
                         CoverageMap::coverage_fraction(ScriptRunner::coverage(runner.op_arrow())) * 100.0,
@@ -616,7 +616,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 );
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let wall_s = Stopwatch::ElapsedSeconds(&raw const stopwatch);
     let stats = ScriptRunner::stats(runner.op_arrow());

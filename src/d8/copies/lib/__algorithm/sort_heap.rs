@@ -23,6 +23,6 @@ pub unsafe fn __sort_heap_d59b(
     while n > 1 {
         __pop_heap_711a(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }

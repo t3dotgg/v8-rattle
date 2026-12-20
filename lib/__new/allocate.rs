@@ -29,7 +29,31 @@ pub unsafe fn __Cr___libcpp_allocate___element_count_usize_35_e5a2f<_Tp: Copy>(
 }
 
 #[inline]
+pub unsafe fn __Cr___libcpp_allocate___element_count_usize_35_90c5d<_Tp: Copy>(
+    __n: __element_count,
+    __align: usize,
+) -> *mut _Tp {
+    let size = __n * size_of::<_Tp>();
+    if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
+        return rt::operator_new_aligned(size, __align) as *mut _Tp;
+    }
+    rt::operator_new(size) as *mut _Tp
+}
+
+#[inline]
 pub unsafe fn __Cr___libcpp_allocate___element_count_usize_35_15d85<_Tp: Copy>(
+    __n: __element_count,
+    __align: usize,
+) -> *mut _Tp {
+    let size = __n * size_of::<_Tp>();
+    if __Cr___is_overaligned_for_new_usize_d9a6f(__align) {
+        return rt::operator_new_aligned(size, __align) as *mut _Tp;
+    }
+    rt::operator_new(size) as *mut _Tp
+}
+
+#[inline]
+pub unsafe fn __Cr___libcpp_allocate___element_count_usize_35_bfd35<_Tp: Copy>(
     __n: __element_count,
     __align: usize,
 ) -> *mut _Tp {

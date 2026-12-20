@@ -48,20 +48,20 @@ use crate::lib::source_location::{
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
-    __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7, __Cr_tuple_Register_ref_Register_ref_8ec84,
-    apply_Lambda_ref_tuple_Handle_FeedbackVector_ref_1370, tuple_09b5, tuple_1af2, tuple_3902, tuple_51a2, tuple_56a8,
-    tuple_7b02, tuple_7eb5, tuple_9581, tuple_9834, tuple_9cab, tuple_Conversion_3164, tuple_Input_ref_12b2,
-    tuple_Input_ref_182f, tuple_Input_ref_2a0c, tuple_Input_ref_2fd3, tuple_Input_ref_333e, tuple_Input_ref_3407,
-    tuple_Input_ref_3b20, tuple_Input_ref_439f, tuple_Input_ref_57b9, tuple_Input_ref_6539, tuple_Input_ref_684a,
-    tuple_Input_ref_7f6f, tuple_Input_ref_907e, tuple_Input_ref_Input_ref, tuple_Input_ref_Input_ref_Input_ref,
-    tuple_Input_ref_Input_ref_Register_ref, tuple_Input_ref_Input_ref_u32_ref, tuple_Input_ref_Tagged_Smi_ref,
-    tuple_Input_ref_a288, tuple_Input_ref_a3c0, tuple_Input_ref_a606, tuple_Input_ref_a7cc, tuple_Input_ref_b43e,
-    tuple_Input_ref_ba12, tuple_Input_ref_c22c, tuple_Input_ref_cb8b, tuple_Input_ref_f246, tuple_Input_ref_fc71,
-    tuple_Mode_3a5f, tuple_RegisterSnapshot_043c, tuple_RegisterSnapshot_0973, tuple_RegisterSnapshot_2c8f,
-    tuple_RegisterSnapshot_4c92, tuple_RegisterSnapshot_52f3, tuple_RegisterSnapshot_5d7d, tuple_RegisterSnapshot_a153,
-    tuple_Register_1cd8, tuple_Register_2717, tuple_Register_311b, tuple_Register_3245, tuple_Register_40e2,
-    tuple_Register_6a49, tuple_Register_73a2, tuple_Register_ZoneLabelRef, tuple_Register_b27f, tuple_Register_c151,
-    tuple_Register_cf59, tuple_Register_ref_551a, tuple_Register_ref_a90c, tuple_Register_ref_ba4c,
+    __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7, apply_Lambda_ref_tuple_Handle_FeedbackVector_ref_1370, tuple_09b5,
+    tuple_1af2, tuple_3902, tuple_51a2, tuple_56a8, tuple_7b02, tuple_7eb5, tuple_9581, tuple_9834, tuple_9cab,
+    tuple_Conversion_3164, tuple_Input_ref_12b2, tuple_Input_ref_182f, tuple_Input_ref_2a0c, tuple_Input_ref_2fd3,
+    tuple_Input_ref_333e, tuple_Input_ref_3407, tuple_Input_ref_3b20, tuple_Input_ref_439f, tuple_Input_ref_57b9,
+    tuple_Input_ref_6539, tuple_Input_ref_684a, tuple_Input_ref_7f6f, tuple_Input_ref_907e, tuple_Input_ref_Input_ref,
+    tuple_Input_ref_Input_ref_Input_ref, tuple_Input_ref_Input_ref_Register_ref, tuple_Input_ref_Input_ref_u32_ref,
+    tuple_Input_ref_Tagged_Smi_ref, tuple_Input_ref_a288, tuple_Input_ref_a3c0, tuple_Input_ref_a606,
+    tuple_Input_ref_a7cc, tuple_Input_ref_b43e, tuple_Input_ref_ba12, tuple_Input_ref_c22c, tuple_Input_ref_cb8b,
+    tuple_Input_ref_f246, tuple_Input_ref_fc71, tuple_Mode_3a5f, tuple_RegisterSnapshot_043c,
+    tuple_RegisterSnapshot_0973, tuple_RegisterSnapshot_2c8f, tuple_RegisterSnapshot_4c92, tuple_RegisterSnapshot_52f3,
+    tuple_RegisterSnapshot_5d7d, tuple_RegisterSnapshot_a153, tuple_Register_1cd8, tuple_Register_2717,
+    tuple_Register_311b, tuple_Register_3245, tuple_Register_40e2, tuple_Register_6a49, tuple_Register_73a2,
+    tuple_Register_ZoneLabelRef, tuple_Register_b27f, tuple_Register_c151, tuple_Register_cf59,
+    tuple_Register_ref_551a, tuple_Register_ref_Register_ref, tuple_Register_ref_a90c, tuple_Register_ref_ba4c,
     tuple_XMMRegister_c68c, tuple_XMMRegister_e29d, tuple_ZoneLabelRef_2566, tuple_ZoneLabelRef_5582,
     tuple_ZoneLabelRef_5dcb, tuple_ZoneLabelRef_6440, tuple_ZoneLabelRef_67f5, tuple_ZoneLabelRef_6cb9,
     tuple_ZoneLabelRef_9e23, tuple_ZoneLabelRef_9e85, tuple_ZoneLabelRef_Node_ptr, tuple_ZoneLabelRef_d467,
@@ -6879,7 +6879,8 @@ pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Register_ref_Register_
     args_3: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = __Cr_tuple_Register_ref_Register_ref_8ec84::new_Register_ref(args, args_3);
+    let mut args_tuple =
+        tuple_Register_ref_Register_ref::__Cr_new__And_0_Register_ref_Register_ref_596_7d69f(args, args_3);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack

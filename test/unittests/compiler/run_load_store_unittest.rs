@@ -212,7 +212,7 @@ impl RunLoadStoreTest {
                     rt::check!(_cmp, V8_Fatal, c"p1 == m.Call()");
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -409,8 +409,41 @@ impl RunLoadStoreTest {
     }
 
     #[inline]
+    pub unsafe fn InitBuffer_i8(this: *mut Self, buffer: *mut i8, length: usize, type_: MachineType) {
+        let kBufferSize: usize = size_of::<i8>() * length;
+        if !type_.IsTagged() {
+            let raw = buffer as *mut u8;
+            for i in 0..kBufferSize {
+                *raw.add(i) = (i.wrapping_add(kBufferSize) ^ 0xAA) as u8;
+            }
+            return;
+        }
+        // Tagged field loads require values to be properly tagged because of
+        // pointer decompression that may be happenning during load.
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        let smi_view = buffer.add(0) as *mut Tagged_Smi;
+        if type_.IsTaggedSigned() {
+            for i in 0..length {
+                *smi_view.add(i) = Smi::FromInt(i.wrapping_add(kBufferSize) as i32 ^ 0xABCDEF0);
+            }
+        } else {
+            rt::memcpy(
+                buffer.add(0) as *mut rt::c_void,
+                Isolate::roots_table(isolate) as *const rt::c_void,
+                kBufferSize,
+            );
+            if !type_.IsTaggedPointer() {
+                // Also add some Smis if we are checking AnyTagged case.
+                for i in 0..length / 2 {
+                    *smi_view.add(i) = Smi::FromInt(i.wrapping_add(kBufferSize) as i32 ^ 0xABCDEF0);
+                }
+            }
+        }
+    }
+
+    #[inline]
     pub unsafe fn InitBuffer_u8(this: *mut Self, buffer: *mut u8, length: usize, type_: MachineType) {
-        let kBufferSize: usize = size_of::<u8>().wrapping_mul(length);
+        let kBufferSize: usize = size_of::<u8>() * length;
         if !type_.IsTagged() {
             let raw = buffer;
             for i in 0..kBufferSize {
@@ -508,7 +541,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<f64>() as i32),
+                    (offset + i).wrapping_mul(size_of::<f64>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
@@ -576,7 +609,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<f32>() as i32),
+                    (offset + i).wrapping_mul(size_of::<f32>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
@@ -644,7 +677,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<i32>() as i32),
+                    (offset + i).wrapping_mul(size_of::<i32>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -712,7 +745,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<isize>() as i32),
+                    (offset + i).wrapping_mul(size_of::<isize>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
@@ -780,7 +813,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<i16>() as i32),
+                    (offset + i).wrapping_mul(size_of::<i16>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<i16>::compiler_Return_Node_ptr_f5e77(
@@ -818,7 +851,7 @@ impl RunLoadStoreTest {
     pub unsafe fn RunLoadImmIndex_i8(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
         rt::local!(buffer, [i8; 16]);
-        Self::InitBuffer::<i8>(this, buffer as *mut i8, kNumElems as usize, type_);
+        Self::InitBuffer_i8(this, buffer as *mut i8, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
@@ -848,7 +881,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<i8>() as i32),
+                    (offset + i).wrapping_mul(size_of::<i8>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<i8>::compiler_Return_Node_ptr_38744(
@@ -916,7 +949,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<u8>() as i32),
+                    (offset + i).wrapping_mul(size_of::<u8>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<u8>::compiler_Return_Node_ptr_5fa1f(
@@ -984,7 +1017,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<u32>() as i32),
+                    (offset + i).wrapping_mul(size_of::<u32>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<u32>::compiler_Return_Node_ptr_36856(
@@ -1052,7 +1085,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<u16>() as i32),
+                    (offset + i).wrapping_mul(size_of::<u16>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<u16>::compiler_Return_Node_ptr_22e22(
@@ -1121,7 +1154,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<Tagged_HeapObject>() as i32),
+                    (offset + i).wrapping_mul(size_of::<Tagged_HeapObject>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<Tagged_HeapObject>::compiler_Return_Node_ptr_d5d49(
@@ -1190,7 +1223,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<Tagged_Object>() as i32),
+                    (offset + i).wrapping_mul(size_of::<Tagged_Object>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<Tagged_Object>::compiler_Return_Node_ptr_d5d49(
@@ -1259,7 +1292,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<Tagged_Smi>() as i32),
+                    (offset + i).wrapping_mul(size_of::<Tagged_Smi>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<Tagged_Smi>::compiler_Return_Node_ptr_d5d49(
@@ -1327,7 +1360,7 @@ impl RunLoadStoreTest {
                 );
                 let index = RawMachineAssembler::Int32Constant(
                     &raw mut (*m).base.base_RawMachineAssembler,
-                    offset.wrapping_add(i).wrapping_mul(size_of::<*mut rt::c_void>() as i32),
+                    (offset + i).wrapping_mul(size_of::<*mut rt::c_void>() as i32),
                 );
                 if t == kAligned {
                     BufferedRawMachineAssemblerTester::<*mut rt::c_void>::compiler_Return_Node_ptr_2da3c(
@@ -1372,7 +1405,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<f64>(this, in_buffer as *mut f64, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -1382,14 +1415,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<f64>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<f64>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -1397,7 +1430,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<f64>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<f64>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -1466,7 +1499,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<f32>(this, in_buffer as *mut f32, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -1476,14 +1509,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<f32>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<f32>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -1491,7 +1524,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<f32>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<f32>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -1560,7 +1593,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<i32>(this, in_buffer as *mut i32, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -1570,14 +1603,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<i32>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<i32>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -1585,7 +1618,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<i32>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<i32>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -1654,7 +1687,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<isize>(this, in_buffer as *mut isize, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -1664,14 +1697,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<isize>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<isize>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -1679,7 +1712,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<isize>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<isize>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -1751,7 +1784,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<i16>(this, in_buffer as *mut i16, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -1761,14 +1794,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<i16>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<i16>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -1776,7 +1809,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<i16>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<i16>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -1842,10 +1875,10 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value: i8 = 0;
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i8>());
-        Self::InitBuffer::<i8>(this, in_buffer as *mut i8, kNumElems as usize, type_);
+        Self::InitBuffer_i8(this, in_buffer as *mut i8, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -1855,14 +1888,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<i8>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<i8>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -1870,7 +1903,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<i8>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<i8>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -1937,7 +1970,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer_u8(this, in_buffer as *mut u8, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -1947,14 +1980,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<u8>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<u8>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -1962,7 +1995,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<u8>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<u8>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -2031,7 +2064,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<u32>(this, in_buffer as *mut u32, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -2041,14 +2074,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<u32>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<u32>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2056,7 +2089,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<u32>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<u32>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -2125,7 +2158,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<u16>(this, in_buffer as *mut u16, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -2135,14 +2168,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<u16>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<u16>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2150,7 +2183,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<u16>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<u16>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -2229,7 +2262,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<Tagged_HeapObject>(this, in_buffer as *mut Tagged_HeapObject, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -2239,14 +2272,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<Tagged_HeapObject>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<Tagged_HeapObject>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2254,7 +2287,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<Tagged_HeapObject>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<Tagged_HeapObject>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -2332,7 +2365,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<Tagged_Object>(this, in_buffer as *mut Tagged_Object, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -2342,14 +2375,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<Tagged_Object>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<Tagged_Object>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2357,7 +2390,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<Tagged_Object>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<Tagged_Object>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -2431,7 +2464,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer_Tagged_Smi(this, in_buffer as *mut Tagged_Smi, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -2441,14 +2474,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<Tagged_Smi>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<Tagged_Smi>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2456,7 +2489,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<Tagged_Smi>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<Tagged_Smi>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -2535,7 +2568,7 @@ impl RunLoadStoreTest {
         Self::InitBuffer::<*mut rt::c_void>(this, in_buffer as *mut *mut rt::c_void, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -2545,14 +2578,14 @@ impl RunLoadStoreTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<*mut rt::c_void>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<*mut rt::c_void>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2560,7 +2593,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<*mut rt::c_void>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<*mut rt::c_void>() + offset as usize) as isize,
             );
             if t == kAligned {
                 let load = RawMachineAssembler::Load_Node_ptr(
@@ -2649,7 +2682,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     in_buffer as *mut rt::c_void,
@@ -2721,7 +2754,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     in_buffer as *mut rt::c_void,
@@ -2793,7 +2826,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     in_buffer as *mut rt::c_void,
@@ -2865,7 +2898,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     in_buffer as *mut rt::c_void,
@@ -2937,7 +2970,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     &raw mut in_buffer as *mut rt::c_void,
@@ -3009,7 +3042,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     in_buffer as *mut rt::c_void,
@@ -3081,7 +3114,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     &raw mut in_buffer as *mut rt::c_void,
@@ -3153,7 +3186,7 @@ impl RunLoadStoreTest {
                     ),
                 );
                 let _m = rt::guard(m);
-                let OK: i32 = 0x29000i32.wrapping_add(x);
+                let OK: i32 = 0x29000 + x;
                 let in_base = RawMachineAssembler::PointerConstant(
                     &raw mut (*m).base_RawMachineAssembler,
                     in_buffer as *mut rt::c_void,
@@ -3593,7 +3626,7 @@ impl RunLoadStoreTest {
         // Test upper bound.
         input = max;
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (max as i32).wrapping_add(1),
+            max as i32 + 1,
             CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
         );
         rt::check!(_cmp, V8_Fatal, c"max + 1 == m.Call()");
@@ -3606,22 +3639,18 @@ impl RunLoadStoreTest {
             CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<IntType>(max + 2) == m.Call()");
-        let _cmp = CmpEQImpl_i32_i16((min as i32).wrapping_add(1), input);
+        let _cmp = CmpEQImpl_i32_i16(min as i32 + 1, input);
         rt::check!(_cmp, V8_Fatal, c"min + 1 == input");
         // Test all one byte values that are not one byte bounds.
         for i in -127..127i32 {
             input = i as i16;
-            let expected: i32 = if i >= 0 {
-                i.wrapping_add(1)
-            } else {
-                (max as i32).wrapping_add(i.wrapping_sub(min as i32)).wrapping_add(2)
-            };
+            let expected: i32 = if i >= 0 { i + 1 } else { max as i32 + (i - min as i32) + 2 };
             let _cmp = CmpEQImpl_i16_i32(
                 expected as i16,
                 CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
             );
             rt::check!(_cmp, V8_Fatal, c"static_cast<IntType>(expected) == m.Call()");
-            let _cmp = CmpEQImpl_i16_i16(i.wrapping_add(1) as i16, input);
+            let _cmp = CmpEQImpl_i16_i16((i + 1) as i16, input);
             rt::check!(_cmp, V8_Fatal, c"static_cast<IntType>(i + 1) == input");
         }
     }
@@ -3684,7 +3713,7 @@ impl RunLoadStoreTest {
         // Test upper bound.
         input = max;
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (max as i32).wrapping_add(1),
+            max as i32 + 1,
             CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
         );
         rt::check!(_cmp, V8_Fatal, c"max + 1 == m.Call()");
@@ -3697,22 +3726,18 @@ impl RunLoadStoreTest {
             CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<IntType>(max + 2) == m.Call()");
-        let _cmp = CmpEQImpl_i32_i8((min as i32).wrapping_add(1), input);
+        let _cmp = CmpEQImpl_i32_i8(min as i32 + 1, input);
         rt::check!(_cmp, V8_Fatal, c"min + 1 == input");
         // Test all one byte values that are not one byte bounds.
         for i in -127..127i32 {
             input = i as i8;
-            let expected: i32 = if i >= 0 {
-                i.wrapping_add(1)
-            } else {
-                (max as i32).wrapping_add(i.wrapping_sub(min as i32)).wrapping_add(2)
-            };
+            let expected: i32 = if i >= 0 { i + 1 } else { max as i32 + (i - min as i32) + 2 };
             let _cmp = CmpEQImpl_i8_i32_424(
                 expected as i8,
                 CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
             );
             rt::check!(_cmp, V8_Fatal, c"static_cast<IntType>(expected) == m.Call()");
-            let _cmp = base_CmpEQImpl_T_T_424_d0d1d(i.wrapping_add(1) as i8, input);
+            let _cmp = base_CmpEQImpl_T_T_424_d0d1d((i + 1) as i8, input);
             rt::check!(_cmp, V8_Fatal, c"static_cast<IntType>(i + 1) == input");
         }
     }

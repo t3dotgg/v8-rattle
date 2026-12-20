@@ -195,7 +195,7 @@ impl gaussian_distribution_base {
             // Rectangular box. Handles >97% of all cases.
             // For any given box, this handles between 75% and 99% of values.
             // Equivalent to U(01) < (x[i+1] / x[i]), and when i == 0, ~93.5%
-            if abs_f64(x) < *(&raw const (*zg_.p()).x as *const f64).offset(i.wrapping_add(1) as isize) {
+            if abs_f64(x) < *(&raw const (*zg_.p()).x as *const f64).offset((i + 1) as isize) {
                 return x;
             }
             // i == 0: Base box. Sample using a ratio of uniforms.
@@ -211,9 +211,9 @@ impl gaussian_distribution_base {
                 ),
                 0,
             ); // U(0, 1)
-            if *(&raw const (*zg_.p()).f as *const f64).offset(i.wrapping_add(1) as isize)
+            if *(&raw const (*zg_.p()).f as *const f64).offset((i + 1) as isize)
                 + v * (*(&raw const (*zg_.p()).f as *const f64).offset(i as isize)
-                    - *(&raw const (*zg_.p()).f as *const f64).offset(i.wrapping_add(1) as isize))
+                    - *(&raw const (*zg_.p()).f as *const f64).offset((i + 1) as isize))
                 < exp(-0.5 * x * x)
             {
                 return x;

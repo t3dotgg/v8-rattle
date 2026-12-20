@@ -339,7 +339,7 @@ impl TorqueUtils_FileUriDecode_Test {
                         );
                         t_1.live()
                     }),
-                    c"/some/src/file.tq".as_ptr() as *const [i8; 18],
+                    rt::literal(b"/some/src/file.tq\0"),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);

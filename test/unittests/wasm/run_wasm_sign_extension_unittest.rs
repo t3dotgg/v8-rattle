@@ -282,7 +282,7 @@ pub unsafe fn RunWasm_I32SExtendI8(execution_tier: TestExecutionTier) {
     );
     rt::check!(_cmp, V8_Fatal, c"0x7a == r.Call(0x7a)");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
-        0x80i32.wrapping_neg(),
+        -0x80,
         wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
             r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
             0x80,
@@ -543,7 +543,7 @@ pub unsafe fn RunWasm_I32SExtendI16(execution_tier: TestExecutionTier) {
     );
     rt::check!(_cmp, V8_Fatal, c"0x7afa == r.Call(0x7afa)");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
-        0x8000i32.wrapping_neg(),
+        -0x8000,
         wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
             r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
             0x8000,
@@ -804,7 +804,7 @@ pub unsafe fn RunWasm_I64SExtendI8(execution_tier: TestExecutionTier) {
     );
     rt::check!(_cmp, V8_Fatal, c"0x7a == r.Call(0x7a)");
     let _cmp = CmpEQImpl_i32_isize(
-        0x80i32.wrapping_neg(),
+        -0x80,
         wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
             r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
             0x80,
@@ -1065,7 +1065,7 @@ pub unsafe fn RunWasm_I64SExtendI16(execution_tier: TestExecutionTier) {
     );
     rt::check!(_cmp, V8_Fatal, c"0x7afa == r.Call(0x7afa)");
     let _cmp = CmpEQImpl_i32_isize(
-        0x8000i32.wrapping_neg(),
+        -0x8000,
         wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
             r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
             0x8000,
@@ -1326,7 +1326,7 @@ pub unsafe fn RunWasm_I64SExtendI32(execution_tier: TestExecutionTier) {
     );
     rt::check!(_cmp, V8_Fatal, c"0x7fffffff == r.Call(0x7fffffff)");
     let _cmp = CmpEQImpl_i64_isize(
-        0x80000000i64.wrapping_neg(),
+        -0x80000000,
         wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
             r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
             0x80000000,

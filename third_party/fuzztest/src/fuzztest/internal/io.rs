@@ -56,6 +56,7 @@ use crate::third_party::fuzztest::src::common::defs::AsStringView;
 use crate::third_party::fuzztest::src::common::remote_file::RemoteFileGetContents;
 use crate::third_party::fuzztest::src::common::remote_file_oss::{RemotePathExists, RemotePathIsDirectory};
 use crate::third_party::fuzztest::src::fuzztest::internal::logging::GetStderr;
+use rt::offset_of;
 
 /// Writes `contents` to the file at `path`.  Returns true on success, false
 /// otherwise.
@@ -90,7 +91,7 @@ pub unsafe fn WriteFile(
         FPrintF_i8_array_i32_39d4(
             GetStderr(),
             &FormatSpecTemplate_262148_655355_c9f9::new(c"[!] %s:%d: Error writing %s: (%d) %s\n".as_ptr()),
-            c"../../third_party/fuzztest/src/fuzztest/internal/io.cc".as_ptr() as *const [i8; 55],
+            rt::literal(b"../../third_party/fuzztest/src/fuzztest/internal/io.cc\0"),
             &89,
             &raw const path,
             __errno_location(),
@@ -119,7 +120,7 @@ pub unsafe fn ReadFile(ret: *mut optional_string, path: basic_string_view<i8, ch
         FPrintF_i8_array_i32_39d4(
             *stderr.p(),
             &FormatSpecTemplate_262148_655355_c9f9::new(c"[!] %s:%d: Error reading %s: (%d) %s\n".as_ptr()),
-            c"../../third_party/fuzztest/src/fuzztest/internal/io.cc".as_ptr() as *const [i8; 55],
+            rt::literal(b"../../third_party/fuzztest/src/fuzztest/internal/io.cc\0"),
             &104,
             &raw const path,
             __errno_location(),
@@ -132,7 +133,7 @@ pub unsafe fn ReadFile(ret: *mut optional_string, path: basic_string_view<i8, ch
     stringstream::ctor(buffer);
     let _buffer = rt::guard(buffer);
     ostream::op_shl_streambuf_ptr(
-        (buffer as *mut u8).add(16) as *mut ostream,
+        (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         ifstream::rdbuf(stream) as *mut streambuf,
     );
     {
@@ -336,7 +337,7 @@ pub unsafe fn Basename(filename: basic_string_view<i8, char_traits_i8>) -> basic
     if last_slash_pos == usize::MAX {
         filename
     } else {
-        filename.__Cr_substr_usize_usize_const_620df(last_slash_pos.wrapping_add(1), usize::MAX)
+        filename.__Cr_substr_usize_usize_const_620df(last_slash_pos + 1, usize::MAX)
     }
 }
 
@@ -395,13 +396,13 @@ pub unsafe fn ForEachSerializedInput(
                         LogMessage::op_shl_i8_array_ref::<11>(
                             LogMessage::op_shl_i8_array_ref::<40>(
                                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                             ),
-                            c"File path ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"File path \0"),
                         ),
                         file_path,
                     ),
-                    c" does not exist.".as_ptr() as *const [i8; 17],
+                    rt::literal(b" does not exist.\0"),
                 ));
             }
         }
@@ -419,13 +420,13 @@ pub unsafe fn ForEachSerializedInput(
                         LogMessage::op_shl_i8_array_ref::<11>(
                             LogMessage::op_shl_i8_array_ref::<40>(
                                 LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                             ),
-                            c"File path ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"File path \0"),
                         ),
                         file_path,
                     ),
-                    c" is a directory.".as_ptr() as *const [i8; 17],
+                    rt::literal(b" is a directory.\0"),
                 ));
             }
         }
@@ -553,13 +554,13 @@ pub unsafe fn ForEachSerializedInput(
                             LogMessage::op_shl_i8_array_ref::<33>(
                                 LogMessage::op_shl_i8_array_ref::<40>(
                                     LogMessage::InternalStream(t_8.live() as *mut LogMessage),
-                                    c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                    rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                                 ),
-                                c"RemoteFileGetContents failed on ".as_ptr() as *const [i8; 33],
+                                rt::literal(b"RemoteFileGetContents failed on \0"),
                             ),
                             file_path,
                         ),
-                        c", status: ".as_ptr() as *const [i8; 11],
+                        rt::literal(b", status: \0"),
                     ),
                     Status::message(get_contents_status),
                 ));

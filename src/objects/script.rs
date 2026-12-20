@@ -18,7 +18,7 @@ use crate::src::base::bit_field::{
     base_kShift_26d4c, base_kShift_2d3a5, base_kShift_59609, base_kShift_6949d, base_kShift_aba77, base_kShift_f0bc7,
 };
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::small_vector::{SmallVector_i32_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
@@ -1131,7 +1131,7 @@ impl Script {
     }
 
     pub unsafe fn GetLineEnds(
-        ret: *mut SmallVector_i32_32,
+        ret: *mut base_SmallVector_fb147<i32, 32>,
         this: *const Self,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
@@ -1148,8 +1148,8 @@ impl Script {
             );
             return;
         }
-        *ret = rt::zeroed!(SmallVector_i32_32);
-        SmallVector_i32_32::ctor::<{ base_kInlineSize_ac348 }>(ret);
+        *ret = rt::zeroed!(base_SmallVector_fb147<i32, 32>);
+        <base_SmallVector_fb147<i32, 32>>::ctor::<{ base_kInlineSize_ac348 }>(ret);
     }
 
     pub unsafe fn InitLineEndsInternal_Isolate(isolate: *mut Isolate, script: DirectHandle<Self>) {
@@ -1394,10 +1394,10 @@ impl Script {
                 rt::scoped(String_::ToCString(source.op_arrow(), std::ptr::null_mut::<usize>())).0.get(),
             );
         } else {
-            let split_count = (source_length / kSplitMaxLength).wrapping_add(1);
+            let split_count = source_length / kSplitMaxLength + 1;
             for i in 0..split_count {
-                let begin = i.wrapping_mul(kSplitMaxLength);
-                let length = kSplitMaxLength.min(source_length.wrapping_sub(begin));
+                let begin = i * kSplitMaxLength;
+                let length = kSplitMaxLength.min(source_length - begin);
                 let mut split_trace_value = TracedValue::Create();
                 let _split_trace_value = rt::guard(&raw mut split_trace_value);
                 TracedValue::SetInteger(split_trace_value.op_arrow(), c"splitIndex".as_ptr(), i);
@@ -1517,8 +1517,8 @@ pub unsafe fn GetPositionInfoSlow(
     }
 }
 
-pub unsafe fn GetLineEnd_SmallVector_i32_32_ref(vector: *const SmallVector_i32_32, line: i32) -> i32 {
-    *SmallVector_i32_32::op_index_const(vector, line as usize)
+pub unsafe fn GetLineEnd_SmallVector_i32_32_ref(vector: *const base_SmallVector_fb147<i32, 32>, line: i32) -> i32 {
+    *<base_SmallVector_fb147<i32, 32>>::op_index_const(vector, line as usize)
 }
 
 pub unsafe fn GetLineEnd(array: internal_Tagged_c3d49<FixedArray>, line: i32) -> i32 {
@@ -1528,8 +1528,8 @@ pub unsafe fn GetLineEnd(array: internal_Tagged_c3d49<FixedArray>, line: i32) ->
     ))
 }
 
-pub unsafe fn GetLength_SmallVector_i32_32_ref(vector: *const SmallVector_i32_32) -> u32 {
-    SmallVector_i32_32::size(vector) as u32
+pub unsafe fn GetLength_SmallVector_i32_32_ref(vector: *const base_SmallVector_fb147<i32, 32>) -> u32 {
+    <base_SmallVector_fb147<i32, 32>>::size(vector) as u32
 }
 
 pub unsafe fn GetLength(array: internal_Tagged_c3d49<FixedArray>) -> u32 {
@@ -1539,7 +1539,7 @@ pub unsafe fn GetLength(array: internal_Tagged_c3d49<FixedArray>) -> u32 {
 }
 
 pub unsafe fn GetLineEndsContainerPositionInfo_SmallVector_i32_32(
-    ends: *const SmallVector_i32_32,
+    ends: *const base_SmallVector_fb147<i32, 32>,
     mut position: i32,
     info: *mut Script_PositionInfo,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1552,7 +1552,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_SmallVector_i32_32(
     // passed, and positions beyond the end of the script return as failure.
     if position < 0 {
         position = 0;
-    } else if position > GetLineEnd_SmallVector_i32_32_ref(ends, ends_len.wrapping_sub(1) as i32) {
+    } else if position > GetLineEnd_SmallVector_i32_32_ref(ends, (ends_len - 1) as i32) {
         return false;
     }
     // Determine line number by doing a binary search on the line ends array.
@@ -1562,7 +1562,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_SmallVector_i32_32(
         (*info).column = position;
     } else {
         let mut left: i32 = 0;
-        let mut right = ends_len.wrapping_sub(1) as i32;
+        let mut right = (ends_len - 1) as i32;
         while right > 0 {
             let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
             if position > GetLineEnd_SmallVector_i32_32_ref(ends, mid) {
@@ -1594,7 +1594,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_Tagged_FixedArray(
     // passed, and positions beyond the end of the script return as failure.
     if position < 0 {
         position = 0;
-    } else if position > GetLineEnd(*ends, ends_len.wrapping_sub(1) as i32) {
+    } else if position > GetLineEnd(*ends, (ends_len - 1) as i32) {
         return false;
     }
     // Determine line number by doing a binary search on the line ends array.
@@ -1604,7 +1604,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_Tagged_FixedArray(
         (*info).column = position;
     } else {
         let mut left: i32 = 0;
-        let mut right = ends_len.wrapping_sub(1) as i32;
+        let mut right = (ends_len - 1) as i32;
         while right > 0 {
             let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
             if position > GetLineEnd(*ends, mid) {
@@ -1625,7 +1625,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_Tagged_FixedArray(
 impl Script {
     pub unsafe fn GetPositionInfoInternal_SmallVector_i32_32(
         this: *const Self,
-        ends: *const SmallVector_i32_32,
+        ends: *const base_SmallVector_fb147<i32, 32>,
         position: i32,
         info: *mut Script_PositionInfo,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1721,7 +1721,7 @@ impl Script {
         this: *const Self,
         position: i32,
         info: *mut Script_PositionInfo,
-        line_ends: *const SmallVector_i32_32,
+        line_ends: *const base_SmallVector_fb147<i32, 32>,
         offset_flag: Script_OffsetFlag,
     ) -> bool {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -1736,7 +1736,7 @@ impl Script {
         position: i32,
         line: *mut i32,
         column: *mut i32,
-        line_ends: *const SmallVector_i32_32,
+        line_ends: *const base_SmallVector_fb147<i32, 32>,
     ) -> bool {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut info = Script_PositionInfo::new();
@@ -2071,5 +2071,7 @@ pub struct Script_Iterator_ {
 
 impl Script_Iterator_ {
     #[inline(always)]
-    pub unsafe fn iterator_(&self) -> *mut WeakArrayList_Iterator_ { &raw const *self as *mut WeakArrayList_Iterator_ }
+    pub unsafe fn iterator_(&self) -> *mut WeakArrayList_Iterator_ {
+        &raw const self.iterator__bytes as *mut WeakArrayList_Iterator_
+    }
 }

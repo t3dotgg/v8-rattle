@@ -42,7 +42,7 @@ use crate::src::base::logging::{
     CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
     base_CmpEQImpl_T_T_424_d0d1d,
 };
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_ZoneBuffer, base_UniqueCopyOf_T_189_66395};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_ZoneBuffer, UniqueCopyOf_span_const_u8};
 use crate::src::base::vector::{
     VectorOf_span_const_u8_ref, base_ArrayVector_T_243_ac2ff, base_Vector_02473, base_Vector_d161b,
 };
@@ -206,7 +206,7 @@ impl WasmSerializationTester {
         rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_189_66395::<u8>(t_1.p(), (*this).wire_bytes_);
+            UniqueCopyOf_span_const_u8(t_1.p(), (*this).wire_bytes_);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes_copy, t_1.live());
         }
         let _wire_bytes_copy = rt::guard(wire_bytes_copy);
@@ -395,7 +395,8 @@ impl WasmSerializationTester {
             );
             let _compiled_module = rt::guard(compiled_module);
             let uncompiled_bytes = CompiledWasmModule::GetWireBytesRef(compiled_module);
-            let bytes_copy = Zone::AllocateArray::<u8>(Self::zone(this), uncompiled_bytes.size());
+            let bytes_copy =
+                Zone::internal_AllocateArray_usize_115_61ec7::<u8>(Self::zone(this), uncompiled_bytes.size());
             rt::memcpy(
                 bytes_copy as *mut rt::c_void,
                 uncompiled_bytes.data() as *const rt::c_void,
@@ -1978,7 +1979,7 @@ impl WasmSerializationTest_SerializeTieringBudget_Test {
         rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t_3, UniqueArray<u8>);
-            base_UniqueCopyOf_T_189_66395::<u8>(t_3.p(), WasmSerializationTester::wire_bytes(test));
+            UniqueCopyOf_span_const_u8(t_3.p(), WasmSerializationTester::wire_bytes(test));
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes_copy, t_3.live());
         }
         let _wire_bytes_copy = rt::guard(wire_bytes_copy);
@@ -1994,7 +1995,7 @@ impl WasmSerializationTest_SerializeTieringBudget_Test {
                     .add(i),
             );
             rt::check!(_cmp, V8_Fatal, c"mock_budget[i] == native_module->tiering_budget_array()[i]");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2622,16 +2623,16 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                         kExprLocalGet as u8,
                         0u8,
                         kExprI32Const as u8,
-                        (1i32 & ((1 << 7) - 1)) as u8,
+                        1 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Sub as u8,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprCallIndirect as u8,
-                        ToByte((sig_id.base.index & ((1i32 << 7) - 1) as u32) as u8 as i32),
+                        ToByte((sig_id.base.index & (1u32 << 7).wrapping_sub(1)) as u8 as i32),
                         0u8,
                         kExprElse as u8,
                         kExprI32Const as u8,
-                        (42i32 & ((1 << 7) - 1)) as u8,
+                        42 & (1u8 << 7).wrapping_sub(1),
                         kExprEnd as u8,
                         kExprEnd as u8,
                     ] as *const [u8; 19] as *const u8,
@@ -3091,7 +3092,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
             WasmFunctionBuilder::EmitCode(
                 a,
                 initializer_list::<u8> {
-                    __begin_: &[kExprI32Const as u8, (11i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 3]
+                    __begin_: &[kExprI32Const as u8, 11 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 3]
                         as *const u8,
                     __size_: 3,
                 },

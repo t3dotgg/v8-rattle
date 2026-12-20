@@ -8,7 +8,6 @@
 //
 // From third_party/libc++/src/include/__vector/vector_bool.h
 
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_60261;
 use crate::lib::__bit_reference::__bit_iterator;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
@@ -16,6 +15,7 @@ use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_3
 use crate::lib::__utility::exchange::{__Cr___exchange_T_mutrtcvoid_ref_32_ca139, __exchange_usize_ref};
 use crate::lib::__vector::vector_bool::{vector_bool, vector_bool___destroy_vector};
 use crate::lib::initializer_list::initializer_list;
+use crate::src::copies::lib::__algorithm::copy_n::copy_n_usize_ptr_usize_usize_ptr_0;
 use crate::test_::unittests::copies::lib::__algorithm::copy::{__copy_const_bool_ptr_b7b7, __copy_d4a6};
 use crate::test_::unittests::copies::lib::__algorithm::fill_n::fill_n_0ba8;
 use crate::test_::unittests::copies::lib::__iterator::distance::distance___bit_iterator_vector_bool_1;
@@ -119,7 +119,7 @@ impl vector_bool {
         });
         if Self::size(__v) > 0 {
             Self::__vallocate(this, Self::size(__v));
-            __Cr_copy_n_T_usize_T_85_60261::<usize>(
+            copy_n_usize_ptr_usize_usize_ptr_0(
                 (*__v).__begin_,
                 Self::__external_cap_to_internal(Self::size(__v)),
                 (*this).__begin_,

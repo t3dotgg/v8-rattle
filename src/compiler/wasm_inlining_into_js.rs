@@ -6,11 +6,9 @@
 
 use crate::include::v8_internal::Is64;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::opaque::SharedFlagTag;
-use crate::src::base::small_vector::{
-    SmallVector_Node_ptr_8, SmallVector_Value_4, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::signature::Signature;
@@ -159,7 +157,7 @@ impl WasmIntoJSInlinerImpl {
         // We have to add another +1 as the minimum parameter index is actually
         // -1, not 0...
         let params_extended = params.wrapping_add(1);
-        (*this).parameters_ = Zone::AllocateArray::<*mut Node>(zone, params_extended);
+        (*this).parameters_ = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(zone, params_extended);
         let mut i: u32 = 0;
         while (i as usize) < params_extended {
             *(*this).parameters_.offset(i as isize) = std::ptr::null_mut::<Node>();
@@ -182,7 +180,7 @@ impl WasmIntoJSInlinerImpl {
             if index > kWasmInstanceDataParameterIndex {
                 // Add a type guard to keep type information based on the inlinee's
                 // signature.
-                let type_ = Signature::<ValueType>::GetParam((*(*this).body_).sig, index.wrapping_sub(1) as usize);
+                let type_ = Signature::<ValueType>::GetParam((*(*this).body_).sig, (index - 1) as usize);
                 let tf_type = Type::Wasm_ValueType(type_, (*this).module_, TFGraph::zone((*this).graph_));
                 param = GraphAssembler::TypeGuard(&raw mut (*this).gasm_.base, tf_type, param);
             }
@@ -203,84 +201,123 @@ impl WasmIntoJSInlinerImpl {
             return false;
         }
         // Parse body.
-        rt::local!(stack, SmallVector_Value_4);
-        SmallVector_Value_4::ctor::<{ base_kInlineSize_b0ac7 }>(stack);
+        rt::local!(stack, base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>);
+        <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(stack);
         let _stack = rt::guard(stack);
         while (*this).is_inlineable_ {
             let opcode = Self::ReadOpcode(this);
             match opcode {
                 kExprAnyConvertExtern => {
-                    let mut t_2 = Self::ParseAnyConvertExtern(this, *SmallVector_Value_4::back(stack));
-                    WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_2);
+                    let mut t_2 = Self::ParseAnyConvertExtern(
+                        this,
+                        *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                    );
+                    WasmIntoJSInlinerImpl_Value::op_assign(
+                        <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        &raw mut t_2,
+                    );
                 }
                 kExprExternConvertAny => {
-                    let mut t_4 = Self::ParseExternConvertAny(this, *SmallVector_Value_4::back(stack));
-                    WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_4);
+                    let mut t_4 = Self::ParseExternConvertAny(
+                        this,
+                        *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                    );
+                    WasmIntoJSInlinerImpl_Value::op_assign(
+                        <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        &raw mut t_4,
+                    );
                 }
                 kExprRefCast | kExprRefCastNull => {
-                    let mut t_6 =
-                        Self::ParseRefCast(this, *SmallVector_Value_4::back(stack), opcode == kExprRefCastNull);
-                    WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_6);
+                    let mut t_6 = Self::ParseRefCast(
+                        this,
+                        *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        opcode == kExprRefCastNull,
+                    );
+                    WasmIntoJSInlinerImpl_Value::op_assign(
+                        <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        &raw mut t_6,
+                    );
                 }
                 kExprArrayLen => {
-                    let mut t_8 = Self::ParseArrayLen(this, *SmallVector_Value_4::back(stack));
-                    WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_8);
+                    let mut t_8 = Self::ParseArrayLen(
+                        this,
+                        *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                    );
+                    WasmIntoJSInlinerImpl_Value::op_assign(
+                        <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        &raw mut t_8,
+                    );
                 }
                 kExprArrayGet | kExprArrayGetS | kExprArrayGetU => {
-                    let index = *SmallVector_Value_4::back(stack);
-                    SmallVector_Value_4::base_pop_back_usize_7af63(stack, 1);
-                    let array = *SmallVector_Value_4::back(stack);
+                    let index = *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack);
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_pop_back_usize_7af63(stack, 1);
+                    let array = *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack);
                     let mut t_10 = Self::ParseArrayGet(this, array, index, opcode);
-                    WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_10);
+                    WasmIntoJSInlinerImpl_Value::op_assign(
+                        <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        &raw mut t_10,
+                    );
                 }
                 kExprArraySet => {
-                    let value = *SmallVector_Value_4::back(stack);
-                    SmallVector_Value_4::base_pop_back_usize_7af63(stack, 1);
-                    let index = *SmallVector_Value_4::back(stack);
-                    SmallVector_Value_4::base_pop_back_usize_7af63(stack, 1);
-                    let array = *SmallVector_Value_4::back(stack);
-                    SmallVector_Value_4::base_pop_back_usize_7af63(stack, 1);
+                    let value = *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack);
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_pop_back_usize_7af63(stack, 1);
+                    let index = *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack);
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_pop_back_usize_7af63(stack, 1);
+                    let array = *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack);
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_pop_back_usize_7af63(stack, 1);
                     Self::ParseArraySet(this, array, index, value);
                 }
                 kExprStructGet | kExprStructGetS | kExprStructGetU => {
-                    let mut t_12 = Self::ParseStructGet(this, *SmallVector_Value_4::back(stack), opcode);
-                    WasmIntoJSInlinerImpl_Value::op_assign(SmallVector_Value_4::back(stack), &raw mut t_12);
+                    let mut t_12 = Self::ParseStructGet(
+                        this,
+                        *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        opcode,
+                    );
+                    WasmIntoJSInlinerImpl_Value::op_assign(
+                        <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack),
+                        &raw mut t_12,
+                    );
                 }
                 kExprStructSet => {
-                    let value = *SmallVector_Value_4::back(stack);
-                    SmallVector_Value_4::base_pop_back_usize_7af63(stack, 1);
-                    let wasm_struct = *SmallVector_Value_4::back(stack);
-                    SmallVector_Value_4::base_pop_back_usize_7af63(stack, 1);
+                    let value = *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack);
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_pop_back_usize_7af63(stack, 1);
+                    let wasm_struct = *<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack);
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_pop_back_usize_7af63(stack, 1);
                     Self::ParseStructSet(this, wasm_struct, value);
                 }
                 kExprLocalGet => {
-                    SmallVector_Value_4::push_back(stack, Self::ParseLocalGet(this));
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_push_back_T_935c9(
+                        stack,
+                        Self::ParseLocalGet(this),
+                    );
                 }
                 kExprDrop => {
-                    SmallVector_Value_4::base_pop_back_usize_7af63(stack, 1);
+                    <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::base_pop_back_usize_7af63(stack, 1);
                 }
                 kExprEnd => {
-                    let return_count = SmallVector_Value_4::size(stack) as i32;
-                    rt::local!(buf, SmallVector_Node_ptr_8);
-                    SmallVector_Node_ptr_8::ctor_usize_T::<{ base_kInlineSize_ff5f3 }>(
+                    let return_count = <base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::size(stack) as i32;
+                    rt::local!(buf, base_SmallVector_fb147<*mut Node, 8>);
+                    <base_SmallVector_fb147<*mut Node, 8>>::ctor_usize_T::<{ base_kInlineSize_ff5f3 }>(
                         buf,
                         return_count.wrapping_add(3) as usize,
                         rt::zeroed!(allocator<*mut Node>),
                     );
                     let _buf = rt::guard(buf);
-                    *SmallVector_Node_ptr_8::op_index(buf, 0) = MachineGraph::Int32Constant((*this).mcgraph_, 0);
+                    *<base_SmallVector_fb147<*mut Node, 8>>::op_index(buf, 0) =
+                        MachineGraph::Int32Constant((*this).mcgraph_, 0);
                     if return_count != 0 {
-                        *SmallVector_Node_ptr_8::op_index(buf, 1) = (*SmallVector_Value_4::back(stack)).node;
+                        *<base_SmallVector_fb147<*mut Node, 8>>::op_index(buf, 1) =
+                            (*<base_SmallVector_fb147<WasmIntoJSInlinerImpl_Value, 4>>::back(stack)).node;
                     }
-                    *SmallVector_Node_ptr_8::op_index(buf, return_count.wrapping_add(1) as usize) =
+                    *<base_SmallVector_fb147<*mut Node, 8>>::op_index(buf, return_count.wrapping_add(1) as usize) =
                         GraphAssembler::effect(&raw const (*this).gasm_.base).base.to_Node_ptr();
-                    *SmallVector_Node_ptr_8::op_index(buf, return_count.wrapping_add(2) as usize) =
+                    *<base_SmallVector_fb147<*mut Node, 8>>::op_index(buf, return_count.wrapping_add(2) as usize) =
                         GraphAssembler::control(&raw const (*this).gasm_.base).base.to_Node_ptr();
                     let ret_ = TFGraph::NewNode_i32(
                         (*this).graph_,
                         CommonOperatorBuilder::Return(MachineGraph::common((*this).mcgraph_), return_count),
                         return_count.wrapping_add(3),
-                        SmallVector_Node_ptr_8::data(buf),
+                        <base_SmallVector_fb147<*mut Node, 8>>::data(buf),
                         false,
                     );
                     WasmGraphAssembler::MergeControlToEnd(&raw mut (*this).gasm_, ret_);
@@ -398,16 +435,14 @@ impl WasmIntoJSInlinerImpl {
         input: WasmIntoJSInlinerImpl_Value,
         null_succeeds: bool,
     ) -> WasmIntoJSInlinerImpl_Value {
-        let mut parts = Decoder::read_i33v_NoValidationTag(
+        let pair { first: heap_index, second: length } = Decoder::read_i33v_NoValidationTag(
             this as *mut Decoder,
             (*this).base.pc_,
             Decoder_NoName::new(c"signed LEB33".as_ptr()),
         );
-        let heap_index = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
-        (*this).base.pc_ = (*this).base.pc_.offset(*length as isize);
-        if *heap_index < 0 {
-            if (*heap_index & 0x7f) != kArrayRefCode as isize {
+        (*this).base.pc_ = (*this).base.pc_.offset(length as isize);
+        if heap_index < 0 {
+            if (heap_index & 0x7f) != kArrayRefCode as isize {
                 // Abstract casts for non array type are not supported.
                 (*this).is_inlineable_ = false;
                 return WasmIntoJSInlinerImpl_Value {
@@ -428,7 +463,7 @@ impl WasmIntoJSInlinerImpl {
             Self::SetSourcePosition(this, cast);
             return Self::TypeNode(this, cast, target_type);
         }
-        let target_type_index = ModuleTypeIndex { base: TypeIndex { index: *heap_index as u32 } };
+        let target_type_index = ModuleTypeIndex { base: TypeIndex { index: heap_index as u32 } };
         if WasmModule::has_signature((*this).module_, target_type_index) {
             (*this).is_inlineable_ = false;
             return WasmIntoJSInlinerImpl_Value {
@@ -554,15 +589,13 @@ impl WasmIntoJSInlinerImpl {
             (*this).base.pc_ = (*this).base.pc_.add(1);
             return opcode;
         }
-        let mut parts = Decoder::read_prefixed_opcode_NoValidationTag(
+        let pair { first: opcode_with_prefix, second: length } = Decoder::read_prefixed_opcode_NoValidationTag(
             this as *mut Decoder,
             (*this).base.pc_,
             Decoder_NoName::new(c"prefixed opcode".as_ptr()),
         );
-        let opcode_with_prefix = __Cr_get_T_610_8d36b::<WasmOpcode, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<WasmOpcode, u32>(&raw mut parts);
-        (*this).base.pc_ = (*this).base.pc_.offset(*length as isize);
-        *opcode_with_prefix
+        (*this).base.pc_ = (*this).base.pc_.offset(length as isize);
+        opcode_with_prefix
     }
 
     #[inline]

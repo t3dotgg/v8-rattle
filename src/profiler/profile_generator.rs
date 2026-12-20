@@ -287,7 +287,7 @@ pub static CodeEntry_kRootEntryName: rt::Const<*const i8> = rt::Const::new(c"(ro
 impl CodeEntry {
     pub unsafe fn program_entry() -> *mut Self {
         if CodeEntry_program_entry_kProgramEntry_guard.begin() {
-            LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
+            LeakyObject::<Self>::ctor_CodeTag_b1ff(
                 CodeEntry_program_entry_kProgramEntry.p(),
                 log_event_listener_code_tag::kFunction,
                 *CodeEntry_kProgramEntryName.p(),
@@ -299,18 +299,18 @@ impl CodeEntry {
             );
             CodeEntry_program_entry_kProgramEntry_guard.end();
         }
-        LeakyObject::<Self, 80>::base_get_79fc9(CodeEntry_program_entry_kProgramEntry.p())
+        LeakyObject::<Self>::base_get_79fc9(CodeEntry_program_entry_kProgramEntry.p())
     }
 }
 
-pub static CodeEntry_program_entry_kProgramEntry: rt::Global<LeakyObject<CodeEntry, 80>> = rt::Global::zeroed();
+pub static CodeEntry_program_entry_kProgramEntry: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed();
 
 pub static CodeEntry_program_entry_kProgramEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
     pub unsafe fn idle_entry() -> *mut Self {
         if CodeEntry_idle_entry_kIdleEntry_guard.begin() {
-            LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
+            LeakyObject::<Self>::ctor_CodeTag_b1ff(
                 CodeEntry_idle_entry_kIdleEntry.p(),
                 log_event_listener_code_tag::kFunction,
                 *CodeEntry_kIdleEntryName.p(),
@@ -322,18 +322,18 @@ impl CodeEntry {
             );
             CodeEntry_idle_entry_kIdleEntry_guard.end();
         }
-        LeakyObject::<Self, 80>::base_get_79fc9(CodeEntry_idle_entry_kIdleEntry.p())
+        LeakyObject::<Self>::base_get_79fc9(CodeEntry_idle_entry_kIdleEntry.p())
     }
 }
 
-pub static CodeEntry_idle_entry_kIdleEntry: rt::Global<LeakyObject<CodeEntry, 80>> = rt::Global::zeroed();
+pub static CodeEntry_idle_entry_kIdleEntry: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed();
 
 pub static CodeEntry_idle_entry_kIdleEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
     pub unsafe fn gc_entry() -> *mut Self {
         if CodeEntry_gc_entry_kGcEntry_guard.begin() {
-            LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
+            LeakyObject::<Self>::ctor_CodeTag_b1ff(
                 CodeEntry_gc_entry_kGcEntry.p(),
                 log_event_listener_code_tag::kBuiltin,
                 *CodeEntry_kGarbageCollectorEntryName.p(),
@@ -345,18 +345,18 @@ impl CodeEntry {
             );
             CodeEntry_gc_entry_kGcEntry_guard.end();
         }
-        LeakyObject::<Self, 80>::base_get_79fc9(CodeEntry_gc_entry_kGcEntry.p())
+        LeakyObject::<Self>::base_get_79fc9(CodeEntry_gc_entry_kGcEntry.p())
     }
 }
 
-pub static CodeEntry_gc_entry_kGcEntry: rt::Global<LeakyObject<CodeEntry, 80>> = rt::Global::zeroed();
+pub static CodeEntry_gc_entry_kGcEntry: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed();
 
 pub static CodeEntry_gc_entry_kGcEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
     pub unsafe fn unresolved_entry() -> *mut Self {
         if CodeEntry_unresolved_entry_kUnresolvedEntry_guard.begin() {
-            LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
+            LeakyObject::<Self>::ctor_CodeTag_b1ff(
                 CodeEntry_unresolved_entry_kUnresolvedEntry.p(),
                 log_event_listener_code_tag::kFunction,
                 *CodeEntry_kUnresolvedFunctionName.p(),
@@ -368,18 +368,18 @@ impl CodeEntry {
             );
             CodeEntry_unresolved_entry_kUnresolvedEntry_guard.end();
         }
-        LeakyObject::<Self, 80>::base_get_79fc9(CodeEntry_unresolved_entry_kUnresolvedEntry.p())
+        LeakyObject::<Self>::base_get_79fc9(CodeEntry_unresolved_entry_kUnresolvedEntry.p())
     }
 }
 
-pub static CodeEntry_unresolved_entry_kUnresolvedEntry: rt::Global<LeakyObject<CodeEntry, 80>> = rt::Global::zeroed();
+pub static CodeEntry_unresolved_entry_kUnresolvedEntry: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed();
 
 pub static CodeEntry_unresolved_entry_kUnresolvedEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
     pub unsafe fn root_entry() -> *mut Self {
         if CodeEntry_root_entry_kRootEntry_guard.begin() {
-            LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
+            LeakyObject::<Self>::ctor_CodeTag_b1ff(
                 CodeEntry_root_entry_kRootEntry.p(),
                 log_event_listener_code_tag::kFunction,
                 *CodeEntry_kRootEntryName.p(),
@@ -391,11 +391,11 @@ impl CodeEntry {
             );
             CodeEntry_root_entry_kRootEntry_guard.end();
         }
-        LeakyObject::<Self, 80>::base_get_79fc9(CodeEntry_root_entry_kRootEntry.p())
+        LeakyObject::<Self>::base_get_79fc9(CodeEntry_root_entry_kRootEntry.p())
     }
 }
 
-pub static CodeEntry_root_entry_kRootEntry: rt::Global<LeakyObject<CodeEntry, 80>> = rt::Global::zeroed();
+pub static CodeEntry_root_entry_kRootEntry: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed();
 
 pub static CodeEntry_root_entry_kRootEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -852,7 +852,7 @@ impl ProfileNode {
                         (*vector_CpuProfileDeoptFrame::op_index_const(&raw const (*info).stack, index)).position
                     ),
                 );
-                index = index.wrapping_add(1);
+                index += 1;
             }
         }
         let bailout_reason = CodeEntry::bailout_reason((*this).entry_);
@@ -1348,7 +1348,7 @@ impl CpuProfile {
                                 .node,
                         ) as i32,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 TracedValue::EndArray(value.op_arrow());
                 TracedValue::BeginDictionary_i8_ptr(value.op_arrow(), c"trace_ids".as_ptr());
@@ -1393,7 +1393,7 @@ impl CpuProfile {
                             );
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 TracedValue::EndDictionary(value.op_arrow());
             }
@@ -1435,7 +1435,7 @@ impl CpuProfile {
                 );
                 lastTimestamp =
                     (*__Cr_deque_04573::<CpuProfile_SampleInfo>::op_index::<9>(&raw mut (*this).samples_, i)).timestamp;
-                i = i.wrapping_add(1);
+                i += 1;
             }
             TracedValue::EndArray(value.op_arrow());
             let has_non_zero_lines = any_of_b8cf(
@@ -1454,7 +1454,7 @@ impl CpuProfile {
                             .line_and_column
                             .line,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 TracedValue::EndArray(value.op_arrow());
                 TracedValue::BeginArray_i8_ptr(value.op_arrow(), c"columns".as_ptr());
@@ -1466,7 +1466,7 @@ impl CpuProfile {
                             .line_and_column
                             .column,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 TracedValue::EndArray(value.op_arrow());
             }
@@ -1625,7 +1625,7 @@ impl CpuProfileJSONSerializer {
                     (*vector_LineTick::op_index(entries, i as usize)).hit_count,
                 );
                 OutputStreamWriter::AddCharacter((*this).writer_, b'}' as i8);
-                if i != lineCount.wrapping_sub(1) {
+                if i != lineCount - 1 {
                     OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
                 }
             }
@@ -1657,7 +1657,7 @@ impl CpuProfileJSONSerializer {
                 (*this).writer_,
                 CpuProfileNode::GetNodeId(CpuProfileNode::GetChild(node, i)),
             );
-            if i != childrenCount.wrapping_sub(1) {
+            if i != childrenCount - 1 {
                 OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
             }
         }
@@ -1708,7 +1708,7 @@ impl CpuProfileJSONSerializer {
             if i != vector_const_CpuProfileNode_ptr::size(&raw const nodes).wrapping_sub(1) {
                 OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1721,7 +1721,7 @@ impl CpuProfileJSONSerializer {
                 TimeDelta::InMicroseconds(&(*CpuProfile::sample((*this).profile_, i)).timestamp.base.since_origin())
                     as usize;
             OutputStreamWriter::AddNumber_i32((*this).writer_, ts.wrapping_sub(lastTime) as i32);
-            if i != count.wrapping_sub(1) {
+            if i != count - 1 {
                 OutputStreamWriter::AddString((*this).writer_, c",".as_ptr());
             }
             lastTime = ts;
@@ -1735,7 +1735,7 @@ impl CpuProfileJSONSerializer {
                 (*this).writer_,
                 ProfileNode::id((*CpuProfile::sample((*this).profile_, i)).node),
             );
-            if i != count.wrapping_sub(1) {
+            if i != count - 1 {
                 OutputStreamWriter::AddString((*this).writer_, c",".as_ptr());
             }
         }

@@ -47,11 +47,11 @@ pub struct temporal_rs_PlainMonthDay_try_new_with_overflow_result {
 impl temporal_rs_PlainMonthDay_try_new_with_overflow_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::PlainMonthDay {
-        &raw const *self as *mut *mut crate::opaque::PlainMonthDay
+        &raw const self.bytes as *mut *mut crate::opaque::PlainMonthDay
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -64,11 +64,11 @@ pub struct temporal_rs_PlainMonthDay_from_partial_result {
 impl temporal_rs_PlainMonthDay_from_partial_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::PlainMonthDay {
-        &raw const *self as *mut *mut crate::opaque::PlainMonthDay
+        &raw const self.bytes as *mut *mut crate::opaque::PlainMonthDay
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -81,11 +81,11 @@ pub struct temporal_rs_PlainMonthDay_from_parsed_result {
 impl temporal_rs_PlainMonthDay_from_parsed_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::PlainMonthDay {
-        &raw const *self as *mut *mut crate::opaque::PlainMonthDay
+        &raw const self.bytes as *mut *mut crate::opaque::PlainMonthDay
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -98,11 +98,11 @@ pub struct temporal_rs_PlainMonthDay_with_result {
 impl temporal_rs_PlainMonthDay_with_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::PlainMonthDay {
-        &raw const *self as *mut *mut crate::opaque::PlainMonthDay
+        &raw const self.bytes as *mut *mut crate::opaque::PlainMonthDay
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -114,10 +114,10 @@ pub struct temporal_rs_PlainMonthDay_to_plain_date_result {
 
 impl temporal_rs_PlainMonthDay_to_plain_date_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut PlainDate { &raw const *self as *mut *mut PlainDate }
+    pub unsafe fn ok(&self) -> *mut *mut PlainDate { &raw const self.bytes as *mut *mut PlainDate }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -129,10 +129,10 @@ pub struct temporal_rs_PlainMonthDay_epoch_ms_for_utc_result {
 
 impl temporal_rs_PlainMonthDay_epoch_ms_for_utc_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut isize { &raw const *self as *mut isize }
+    pub unsafe fn ok(&self) -> *mut isize { &raw const self.bytes as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 impl PlainMonthDay {

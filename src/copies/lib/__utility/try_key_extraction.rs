@@ -21,11 +21,11 @@ use crate::lib::__hash_table::{
     __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_d079e, __hash_iterator_004f,
     __hash_iterator_0910, __hash_iterator_0e43, __hash_iterator_1686, __hash_iterator_189b, __hash_iterator_1be2,
     __hash_iterator_2436, __hash_iterator_2618, __hash_iterator_2783, __hash_iterator_28a9, __hash_iterator_2d35,
-    __hash_iterator_32a5, __hash_iterator_335f, __hash_iterator_3431, __hash_iterator_3ef3, __hash_iterator_452b,
-    __hash_iterator_46a2, __hash_iterator_47a0, __hash_iterator_4955, __hash_iterator_5891, __hash_iterator_5d52,
-    __hash_iterator_621f, __hash_iterator_65d5, __hash_iterator_6645, __hash_iterator_6fd0, __hash_iterator_7535,
-    __hash_iterator_75f2, __hash_iterator_7b5b, __hash_iterator_88c8, __hash_iterator_8ba6, __hash_iterator_9119,
-    __hash_iterator_9c38, __hash_iterator___hash_node_OpIndex_void_ptr_ptr,
+    __hash_iterator_322c, __hash_iterator_32a5, __hash_iterator_335f, __hash_iterator_3431, __hash_iterator_3ef3,
+    __hash_iterator_452b, __hash_iterator_46a2, __hash_iterator_47a0, __hash_iterator_4955, __hash_iterator_5891,
+    __hash_iterator_5d52, __hash_iterator_621f, __hash_iterator_65d5, __hash_iterator_6645, __hash_iterator_6fd0,
+    __hash_iterator_7535, __hash_iterator_75f2, __hash_iterator_7b5b, __hash_iterator_88c8, __hash_iterator_8ba6,
+    __hash_iterator_9119, __hash_iterator_9c38, __hash_iterator___hash_node_OpIndex_void_ptr_ptr,
     __hash_iterator___hash_node_i32_void_ptr_ptr, __hash_iterator___hash_node_u32_void_ptr_ptr, __hash_iterator_b055,
     __hash_iterator_b114, __hash_iterator_b235, __hash_iterator_b36f, __hash_iterator_b971, __hash_iterator_b9d3,
     __hash_iterator_cd8d, __hash_iterator_d41a, __hash_iterator_d6f5, __hash_iterator_d951, __hash_iterator_e3ed,
@@ -480,8 +480,8 @@ use crate::lib::__utility::pair::{
     pair, pair_0056, pair_02e9, pair_0776, pair_0cf4, pair_0e86, pair_117a, pair_132e, pair_1405, pair_16bb, pair_1bf7,
     pair_1cc1, pair_1cd4, pair_1fb2, pair_24d8, pair_2762, pair_2a48, pair_2ed6, pair_31c7, pair_334a, pair_334e,
     pair_351e, pair_36b4, pair_37e1, pair_3dfe, pair_4620, pair_4caf, pair_545e, pair_5c4a, pair_5e52, pair_5edd,
-    pair_60c8, pair_69f5, pair_6ae5, pair_6b87, pair_6d4d, pair_6d7b, pair_737e, pair_75ed, pair_7737, pair_7847,
-    pair_78d7, pair_7e48, pair_830a, pair_86aa, pair_927e, pair_928b, pair_96c3, pair_9755, pair_9e45,
+    pair_60c8, pair_69f5, pair_6ae5, pair_6b87, pair_6d4d, pair_6d7b, pair_737e, pair_75ed, pair_7737, pair_78d7,
+    pair_7e48, pair_830a, pair_86aa, pair_927e, pair_928b, pair_96c3, pair_9755, pair_9e45,
     pair_Handle_String__Handle_Cell, pair_Isolate_ptr_3e0a, pair_a097, pair_a2bc, pair_a31a, pair_ab32, pair_ab7c,
     pair_acab, pair_b117, pair_b12d, pair_b398, pair_b5c7, pair_b5d4, pair_b7e3, pair_b7fa, pair_bdea, pair_cf81,
     pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba, pair_const_RpoNumber_2ac4,
@@ -511,7 +511,7 @@ use crate::src::ast::ast_source_ranges::{
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::modules::{SourceTextModuleDescriptor_AstModuleRequest, SourceTextModuleDescriptor_Entry};
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::small_vector::SmallVector_i32_32;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::unique_array::UniqueArray;
@@ -2329,8 +2329,8 @@ pub unsafe fn __try_key_extraction_impl_i32_43a0(
     __with_key: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792,
     p3: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_841,
     __arg1: *mut i32,
-    __arg2: *mut SmallVector_i32_32,
-) -> pair_7847 {
+    __arg2: *mut base_SmallVector_fb147<i32, 32>,
+) -> pair<__hash_iterator_322c, bool> {
     __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792::call_i32_ref_i32_ref_SmallVector_i32_32_ref_const(&raw const __with_key, __arg1, __arg1, __arg2)
 }
 
@@ -3163,7 +3163,7 @@ pub unsafe fn __try_key_extraction_impl_i32_30cf(
     __pc: *const piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_39ed7<*const i32>,
     __tuple2: *mut __Cr_tuple_ae173,
-) -> pair_7847 {
+) -> pair<__hash_iterator_322c, bool> {
     __hash_table_ff4b___emplace_unique_7993_Lambda_792::__Cr_call_i32_ref_piecewise_construct_t_ref_tuple_i32_ref_0070b(
         &raw const __with_key,
         __Cr_get_T_1086_dd313::<*const i32>(__tuple1),
@@ -5206,7 +5206,7 @@ pub unsafe fn __try_key_extraction_i32_Lambda_2d07(
     __args: *const piecewise_construct_t,
     __args_4: *mut __Cr_tuple_39ed7<*const i32>,
     __args_5: *mut __Cr_tuple_ae173,
-) -> pair_7847 {
+) -> pair<__hash_iterator_322c, bool> {
     __try_key_extraction_impl_i32_30cf(
         rt::zeroed!(__priority_tag_1),
         __with_key,
@@ -5376,8 +5376,8 @@ pub unsafe fn __try_key_extraction_i32_Lambda_0e88(
     __with_key: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792,
     __without_key: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_841,
     __args: *mut i32,
-    __args_4: *mut SmallVector_i32_32,
-) -> pair_7847 {
+    __args_4: *mut base_SmallVector_fb147<i32, 32>,
+) -> pair<__hash_iterator_322c, bool> {
     __try_key_extraction_impl_i32_43a0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
 }
 

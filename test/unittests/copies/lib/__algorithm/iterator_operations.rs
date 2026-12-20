@@ -56,7 +56,7 @@ impl _IterOps__ClassicAlgPolicy {
                 && __Cr_op_ne_T_T_76893::<usize, __Cr___tree_node_c55ed<usize, usize>>(*__iter, *__sentinel)
             {
                 __tree_const_iterator_usize_1501::op_inc(__iter);
-                dist = dist.wrapping_add(1);
+                dist += 1;
             }
         } else {
             __count = __count.wrapping_neg();
@@ -64,7 +64,7 @@ impl _IterOps__ClassicAlgPolicy {
                 && __Cr_op_ne_T_T_76893::<usize, __Cr___tree_node_c55ed<usize, usize>>(*__iter, *__sentinel)
             {
                 __tree_const_iterator_usize_1501::op_dec(__iter);
-                dist = dist.wrapping_add(1);
+                dist += 1;
             }
         }
         __count.wrapping_sub(dist)

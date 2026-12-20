@@ -335,7 +335,7 @@ impl PersistentMap_i32_5ccd {
         while i < length {
             *PersistentMap_i32_5ccd_FocusedTree::path(tree, i) =
                 *__Cr_array_b7f31::<*const PersistentMap_i32_5ccd_FocusedTree, 32>::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -572,7 +572,7 @@ impl PersistentMap_u32_289a {
         while i < length {
             *PersistentMap_u32_289a_FocusedTree::path(tree, i) =
                 *__Cr_array_b7f31::<*const PersistentMap_u32_289a_FocusedTree, 32>::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -808,7 +808,7 @@ impl compiler_PersistentMap_7e2e3<Variable, *mut Node> {
         while i < length {
             *<PersistentMap_FocusedTree<Variable, *mut Node>>::path(tree, i) =
                 *__Cr_array_const_FocusedTree_ptr_32_60ed0::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -981,7 +981,7 @@ impl compiler_PersistentMap_7e2e3<*mut Node, CsaLoadElimination_FieldInfo> {
         while i < length {
             *<PersistentMap_FocusedTree<*mut Node, CsaLoadElimination_FieldInfo>>::path(tree, i) =
                 *__Cr_array_const_FocusedTree_ptr_32_30b83::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -1093,7 +1093,7 @@ impl PersistentMap_Node_ptr_aaa8 {
         while i < length {
             *PersistentMap_Node_ptr_aaa8_FocusedTree::path(tree, i) =
                 *__Cr_array_b7f31::<*const PersistentMap_Node_ptr_aaa8_FocusedTree, 32>::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -1368,7 +1368,7 @@ impl compiler_PersistentMap_7e2e3<*mut Node, WasmLoadElimination_FieldOrElementV
         while i < length {
             *<PersistentMap_FocusedTree<*mut Node, WasmLoadElimination_FieldOrElementValue>>::path(tree, i) =
                 *__Cr_array_const_FocusedTree_ptr_32_f6107::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -1503,7 +1503,7 @@ impl<Value: Copy, Hasher: Copy> compiler_PersistentMap_7814f<Value, Hasher> {
                     PersistentMap_FocusedTree::<i32, Value, Hasher, internal_ZoneMap_10317<i32, Value>>::path_const(
                         tree, level_,
                     );
-                level_ = level_.wrapping_add(1);
+                level_ += 1;
             }
         }
         *length = level_;
@@ -1706,7 +1706,7 @@ impl<Key: Copy, Value: Copy> compiler_PersistentMap_7e2e3<Key, Value> {
                     path,
                     level_ as usize,
                 ) = <PersistentMap_FocusedTree<Key, Value>>::path_const(tree, level_);
-                level_ = level_.wrapping_add(1);
+                level_ += 1;
             }
         }
         *length = level_;
@@ -3694,7 +3694,7 @@ impl PersistentMap_71cd {
         while i < length {
             *PersistentMap_71cd_FocusedTree::path(tree, i) =
                 *__Cr_array_b7f31::<*const PersistentMap_71cd_FocusedTree, 32>::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -3795,7 +3795,7 @@ impl PersistentMap_pair_Node_ptr_usize_NodeWithType {
                 *__Cr_array_b7f31::<*const PersistentMap_pair_Node_ptr_usize_NodeWithType_FocusedTree, 32>::op_index(
                     path, i as usize,
                 );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }

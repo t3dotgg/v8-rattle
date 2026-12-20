@@ -86,7 +86,7 @@ impl AstFunctionLiteralIdReindexer {
                     (*prop).base.value() as *mut AstNode,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let props = ClassLiteral::public_members(expr);
         let mut i: i32 = 0;
@@ -113,7 +113,7 @@ impl AstFunctionLiteralIdReindexer {
                     (*prop).base.value() as *mut AstNode,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

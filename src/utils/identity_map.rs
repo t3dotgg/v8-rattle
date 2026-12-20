@@ -9,11 +9,9 @@ use crate::lib::__memory::uninitialized_algorithms::uninitialized_fill_n_usize;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{vector_i32, vector_pair_usize_usize};
-use crate::lib::tuple::tuple_i32_ref_bool_ref;
 use crate::src::base::hashing::hash;
 use crate::src::base::hashmap::DefaultAllocationPolicy;
 use crate::src::base::logging::{CmpNEImpl_usize_usize, V8_Fatal};
-use crate::src::copies::lib::tuple::tie_i32_bool;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::gc_callbacks::GCRootsProvider;
 use crate::src::heap::heap::Heap;
@@ -180,18 +178,11 @@ impl IdentityMapBase {
 
     pub unsafe fn Lookup(this: *const Self, key: usize) -> i32 {
         let hash = Self::Hash(this, key);
-        let mut index: i32 = 0;
-        let mut found = false;
-        let mut t_2 = Self::ScanKeysFor(this, key, hash);
-        tuple_i32_ref_bool_ref::op_assign_i32_bool_0(&mut tie_i32_bool(&raw mut index, &raw mut found), &raw mut t_2);
+        let pair { first: mut index, second: mut found } = Self::ScanKeysFor(this, key, hash);
         if !found && (*this).invalidated_ {
             // Miss; rehash if there was a GC, then lookup again.
             Self::Rehash(this as *mut Self);
-            let mut t_4 = Self::ScanKeysFor(this, key, hash);
-            tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
-                &mut tie_i32_bool(&raw mut index, &raw mut found),
-                &raw mut t_4,
-            );
+            pair { first: index, second: found } = Self::ScanKeysFor(this, key, hash);
         }
         if found { index } else { -1 }
     }
@@ -199,13 +190,7 @@ impl IdentityMapBase {
     pub unsafe fn LookupOrInsert(this: *mut Self, key: usize) -> pair<i32, bool> {
         let hash = Self::Hash(this, key);
         // Perform an optimistic lookup.
-        let mut index: i32 = 0;
-        let mut already_exists = false;
-        let mut t_2 = Self::ScanKeysFor(this, key, hash);
-        tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
-            &mut tie_i32_bool(&raw mut index, &raw mut already_exists),
-            &raw mut t_2,
-        );
+        let pair { first: mut index, second: mut already_exists } = Self::ScanKeysFor(this, key, hash);
         if !already_exists {
             // Miss; rehash if there was a GC, then insert.
             if (*this).invalidated_ {
@@ -213,11 +198,7 @@ impl IdentityMapBase {
                 index = -1;
             }
             if index < 0 || Self::ShouldGrow(this) {
-                let mut t_4 = Self::InsertKey(this, key, hash);
-                tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
-                    &mut tie_i32_bool(&raw mut index, &raw mut already_exists),
-                    &raw mut t_4,
-                );
+                pair { first: index, second: already_exists } = Self::InsertKey(this, key, hash);
             } else {
                 // If rehashing is not necessary, and the table is already big enough,
                 // then avoid calling InsertKey because it would search the table again
@@ -286,7 +267,7 @@ impl IdentityMapBase {
             let mut i: i32 = 0;
             while i < (*this).capacity_ {
                 *(*this).keys_.offset(i as isize) = not_mapped;
-                i = i.wrapping_add(1);
+                i += 1;
             }
             (*this).values_ = ((**(this as *const *const IdentityMapBase_vtable)).NewPointerArray)(
                 this,
@@ -302,13 +283,7 @@ impl IdentityMapBase {
                 Self::Rehash(this);
             }
         }
-        let mut index: i32 = 0;
-        let mut already_exists = false;
-        let mut t_2 = Self::InsertKey(this, key, Self::Hash(this, key));
-        tuple_i32_ref_bool_ref::op_assign_i32_bool_0(
-            &mut tie_i32_bool(&raw mut index, &raw mut already_exists),
-            &raw mut t_2,
-        );
+        let pair { first: index, second: already_exists } = Self::InsertKey(this, key, Self::Hash(this, key));
         (*this).values_.offset(index as isize)
     }
 
@@ -350,7 +325,7 @@ impl IdentityMapBase {
             if *(*this).keys_.offset(index as isize) != not_mapped {
                 return index;
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         (*this).capacity_
     }
@@ -388,7 +363,7 @@ impl IdentityMapBase {
                     (*this).size_ = (*this).size_.wrapping_sub(1);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Reinsert all the key/value pairs that were in the wrong place.
         for pair in rt::values(

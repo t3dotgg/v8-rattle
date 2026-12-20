@@ -108,7 +108,7 @@ impl RelocIteratorBase<RelocInfo> {
         let mut x: i32 = 0;
         for i in 0..kIntSize {
             (*this).pos_ = (*this).pos_.sub(1);
-            x |= (*(*this).pos_ as i32).wrapping_shl(i.wrapping_mul(kBitsPerByte) as u32);
+            x |= (*(*this).pos_ as i32) << (i * kBitsPerByte);
         }
         (*this).rinfo_.data_ = x as isize;
     }
@@ -122,7 +122,7 @@ impl RelocIteratorBase<RelocInfo> {
             });
         // The least significant kSmallPCDeltaBits bits will be added
         // later.
-        (*this).rinfo_.pc_ = (*this).rinfo_.pc_.wrapping_add(pc_jump.wrapping_shl(kSmallPCDeltaBits as u32) as usize);
+        (*this).rinfo_.pc_ = (*this).rinfo_.pc_.wrapping_add((pc_jump << kSmallPCDeltaBits) as usize);
     }
 
     #[inline]
@@ -205,8 +205,7 @@ impl RelocIteratorBase<RelocInfo> {
 
     #[inline]
     pub unsafe fn internal_ReadShortTaggedPC_8b035(this: *mut Self) {
-        (*this).rinfo_.pc_ =
-            (*this).rinfo_.pc_.wrapping_add((*(*this).pos_ as i32).wrapping_shr(kTagBits as u32) as usize);
+        (*this).rinfo_.pc_ = (*this).rinfo_.pc_.wrapping_add((*(*this).pos_ as i32 >> kTagBits) as usize);
     }
 }
 
@@ -235,7 +234,7 @@ impl RelocIteratorBase<WritableRelocInfo> {
         let mut x: i32 = 0;
         for i in 0..kIntSize {
             (*this).pos_ = (*this).pos_.sub(1);
-            x |= (*(*this).pos_ as i32).wrapping_shl(i.wrapping_mul(kBitsPerByte) as u32);
+            x |= (*(*this).pos_ as i32) << (i * kBitsPerByte);
         }
         (*this).rinfo_.base.data_ = x as isize;
     }
@@ -250,8 +249,7 @@ impl RelocIteratorBase<WritableRelocInfo> {
         });
         // The least significant kSmallPCDeltaBits bits will be added
         // later.
-        (*this).rinfo_.base.pc_ =
-            (*this).rinfo_.base.pc_.wrapping_add(pc_jump.wrapping_shl(kSmallPCDeltaBits as u32) as usize);
+        (*this).rinfo_.base.pc_ = (*this).rinfo_.base.pc_.wrapping_add((pc_jump << kSmallPCDeltaBits) as usize);
     }
 
     #[inline]
@@ -333,8 +331,7 @@ impl RelocIteratorBase<WritableRelocInfo> {
 
     #[inline]
     pub unsafe fn internal_ReadShortTaggedPC_d189d(this: *mut Self) {
-        (*this).rinfo_.base.pc_ =
-            (*this).rinfo_.base.pc_.wrapping_add((*(*this).pos_ as i32).wrapping_shr(kTagBits as u32) as usize);
+        (*this).rinfo_.base.pc_ = (*this).rinfo_.base.pc_.wrapping_add((*(*this).pos_ as i32 >> kTagBits) as usize);
     }
 }
 
@@ -368,7 +365,7 @@ impl RelocInfoWriter {
             return pc_delta;
         }
         Self::WriteMode(this, RelocInfo::PC_JUMP);
-        let pc_jump = pc_delta.wrapping_shr(kSmallPCDeltaBits as u32);
+        let pc_jump = pc_delta >> kSmallPCDeltaBits;
         base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_86be7(
             &mut RelocInfoWriter_WriteLongPCJump_Lambda { this_: this },
             pc_jump,
@@ -399,7 +396,7 @@ impl RelocInfoWriter {
         // Write a byte of tagged pc-delta, possibly preceded by an explicit pc-jump.
         pc_delta = Self::WriteLongPCJump(this, pc_delta);
         (*this).pos_ = (*this).pos_.sub(1);
-        *(*this).pos_ = (pc_delta.wrapping_shl(kTagBits as u32) | tag as u32) as u8;
+        *(*this).pos_ = ((pc_delta << kTagBits) | tag as u32) as u8;
     }
 
     #[inline]
@@ -412,7 +409,7 @@ impl RelocInfoWriter {
     pub unsafe fn WriteMode(this: *mut Self, rmode: RelocInfo_Mode) {
         const { assert!(RelocInfo::NUMBER_OF_MODES as i32 <= 1 << kLongTagBits) };
         (*this).pos_ = (*this).pos_.sub(1);
-        *(*this).pos_ = ((rmode as i32).wrapping_shl(kTagBits as u32) | kDefaultTag) as u8;
+        *(*this).pos_ = (((rmode as i32) << kTagBits) | kDefaultTag) as u8;
     }
 
     #[inline]
@@ -430,7 +427,7 @@ impl RelocInfoWriter {
             (*this).pos_ = (*this).pos_.sub(1);
             *(*this).pos_ = number as u8;
             // Signed right shift is arithmetic shift.  Tested in test-utils.cc.
-            number = number.wrapping_shr(kBitsPerByte as u32);
+            number = number >> kBitsPerByte;
         }
     }
 
@@ -1139,7 +1136,7 @@ impl<RelocInfoT: Copy> RelocIteratorBase<RelocInfoT> {
 
     #[inline]
     pub unsafe fn GetMode(this: *const Self) -> RelocInfo_Mode {
-        ((*(*this).pos_ as i32).wrapping_shr(kTagBits as u32) & ((1 << kLongTagBits) - 1)) as RelocInfo_Mode
+        ((*(*this).pos_ as i32 >> kTagBits) & ((1 << kLongTagBits) - 1)) as RelocInfo_Mode
     }
 
     #[inline]

@@ -8,7 +8,7 @@ use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
 use crate::lib::__iterator::access::{
     __Cr_begin_T_23_2e67b, __Cr_begin_T_23_a9371, __Cr_end_T_28_45b61, __Cr_end_T_28_6c3bd,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::src::base::bits::CountTrailingZeros_usize_64;
 use crate::src::common::globals::{kBitsPerByte, kSystemPointerSize};
 use crate::src::copies::lib::__algorithm::all_of::all_of_const_usize_ptr_Lambda;
@@ -52,7 +52,13 @@ pub struct SparseBitVector_Segment {
 
 impl SparseBitVector_Segment {
     #[inline]
-    pub unsafe fn new() -> Self { Self { offset: 0, words: [0, 0, 0, 0, 0, 0], next: std::ptr::null_mut::<Self>() } }
+    pub unsafe fn new() -> Self {
+        Self {
+            offset: 0,
+            words: [0; SparseBitVector::kNumWordsPerSegment as usize],
+            next: std::ptr::null_mut::<Self>(),
+        }
+    }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
@@ -108,7 +114,7 @@ impl SparseBitVector_Iterator_ {
                     CountTrailingZeros_usize_64(*(&raw const (*segment).words as *const usize).offset(word as isize))
                         as i32;
                 this.segment_ = segment;
-                this.bit_in_segment_ = word.wrapping_mul(SparseBitVector::kBitsPerWord).wrapping_add(bit_in_word);
+                this.bit_in_segment_ = (word * SparseBitVector::kBitsPerWord).wrapping_add(bit_in_word);
                 return this;
             }
             segment = (*segment).next;
@@ -139,7 +145,7 @@ impl SparseBitVector_Iterator_ {
         let mut bit_in_word = (*this).bit_in_segment_ % SparseBitVector::kBitsPerWord;
         if bit_in_word < SparseBitVector::kBitsPerWord - 1 {
             let remaining_bits = *(&raw const (*(*this).segment_).words as *const usize).offset(word as isize)
-                & usize::MAX.wrapping_shl(1i32.wrapping_add(bit_in_word) as u32);
+                & usize::MAX.wrapping_shl((1 + bit_in_word) as u32);
             if remaining_bits != 0 {
                 let next_bit_in_word = CountTrailingZeros_usize_64(remaining_bits) as i32;
                 (*this).bit_in_segment_ =
@@ -163,7 +169,7 @@ impl SparseBitVector_Iterator_ {
                         word.wrapping_mul(SparseBitVector::kBitsPerWord).wrapping_add(bit_in_word);
                     return;
                 }
-                word = word.wrapping_add(1);
+                word += 1;
             }
             (*this).segment_ = (*(*this).segment_).next;
             word = 0;
@@ -190,7 +196,7 @@ impl SparseBitVector {
                 if segment.is_null() {
                     return false;
                 }
-                if (*segment).offset > i.wrapping_sub(Self::kNumBitsPerSegment) {
+                if (*segment).offset > i - Self::kNumBitsPerSegment {
                     break;
                 }
             }
@@ -214,7 +220,7 @@ impl SparseBitVector {
                     Self::InsertBitAfter(this, last, i);
                     return;
                 }
-                if (*segment).offset > i.wrapping_sub(Self::kNumBitsPerSegment) {
+                if (*segment).offset > i - Self::kNumBitsPerSegment {
                     break;
                 }
             }
@@ -236,7 +242,7 @@ impl SparseBitVector {
                 if segment.is_null() {
                     return;
                 }
-                if (*segment).offset > i.wrapping_sub(Self::kNumBitsPerSegment) {
+                if (*segment).offset > i - Self::kNumBitsPerSegment {
                     break;
                 }
             }
@@ -334,7 +340,7 @@ impl SparseBitVector {
                 SparseBitVector_Segment::new(),
             );
         }
-        (*new_segment).offset = (i / Self::kNumBitsPerSegment).wrapping_mul(Self::kNumBitsPerSegment);
+        (*new_segment).offset = i / Self::kNumBitsPerSegment * Self::kNumBitsPerSegment;
         Self::set(new_segment, i);
         Self::InsertSegmentAfter(this, segment, new_segment);
     }
@@ -350,30 +356,24 @@ impl SparseBitVector {
 
     #[inline]
     pub unsafe fn contains(segment: *const SparseBitVector_Segment, i: i32) -> bool {
-        let mut parts = Self::GetWordAndBitInWord(segment, i);
-        let word = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
-        let bit = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
-        ((*(&raw const (*segment).words as *const usize).offset(*word as isize)).wrapping_shr(*bit as u32) & 1) != 0
+        let pair { first: word, second: bit } = Self::GetWordAndBitInWord(segment, i);
+        ((*(&raw const (*segment).words as *const usize).offset(word as isize)).wrapping_shr(bit as u32) & 1) != 0
     }
 
     #[inline]
     pub unsafe fn set(segment: *mut SparseBitVector_Segment, i: i32) -> bool {
-        let mut parts = Self::GetWordAndBitInWord(segment, i);
-        let word = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
-        let bit = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
-        let p_1 = (&raw mut (*segment).words as *mut usize).offset(*word as isize);
-        *p_1 |= 1usize.wrapping_shl(*bit as u32);
-        *p_1 != 0
+        let pair { first: word, second: bit } = Self::GetWordAndBitInWord(segment, i);
+        let p_2 = (&raw mut (*segment).words as *mut usize).offset(word as isize);
+        *p_2 |= 1usize.wrapping_shl(bit as u32);
+        *p_2 != 0
     }
 
     #[inline]
     pub unsafe fn unset(segment: *mut SparseBitVector_Segment, i: i32) -> bool {
-        let mut parts = Self::GetWordAndBitInWord(segment, i);
-        let word = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
-        let bit = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
-        let p_1 = (&raw mut (*segment).words as *mut usize).offset(*word as isize);
-        *p_1 &= !1usize.wrapping_shl(*bit as u32);
-        *p_1 != 0
+        let pair { first: word, second: bit } = Self::GetWordAndBitInWord(segment, i);
+        let p_2 = (&raw mut (*segment).words as *mut usize).offset(word as isize);
+        *p_2 &= !1usize.wrapping_shl(bit as u32);
+        *p_2 != 0
     }
 
     #[inline]

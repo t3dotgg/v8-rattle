@@ -364,9 +364,7 @@ impl ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test {
                 &raw mut gtest_ar,
                 c"(internal::v8_flags.minor_ms ? 2 : 3) * 2u * MB".as_ptr(),
                 c"constraints.initial_young_generation_size_in_bytes()".as_ptr(),
-                &(if (*v8_flags.p()).minor_ms.to_bool() { 2i32 } else { 3i32 } as u32)
-                    .wrapping_mul(2)
-                    .wrapping_mul(MB as u32),
+                &(if (*v8_flags.p()).minor_ms.to_bool() { 2i32 } else { 3i32 } as u32 * 2 * MB as u32),
                 &ResourceConstraints::initial_young_generation_size_in_bytes(&raw const constraints),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -394,11 +392,7 @@ impl ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test {
                 &raw mut gtest_ar,
                 c"8u * MB - (internal::v8_flags.minor_ms ? 2 : 3) * 2u * MB".as_ptr(),
                 c"constraints.initial_old_generation_size_in_bytes()".as_ptr(),
-                &(8 * MB as u32).wrapping_sub(
-                    (if (*v8_flags.p()).minor_ms.to_bool() { 2i32 } else { 3i32 } as u32)
-                        .wrapping_mul(2)
-                        .wrapping_mul(MB as u32),
-                ),
+                &(8 * MB as u32 - if (*v8_flags.p()).minor_ms.to_bool() { 2i32 } else { 3i32 } as u32 * 2 * MB as u32),
                 &ResourceConstraints::initial_old_generation_size_in_bytes(&raw const constraints),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);

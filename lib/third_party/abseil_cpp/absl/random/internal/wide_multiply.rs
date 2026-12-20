@@ -37,7 +37,7 @@ impl wide_multiply<u8> {
 
 impl wide_multiply<u32> {
     #[inline]
-    pub unsafe fn multiply_u32(a: u32, b: u32) -> usize { (a as usize).wrapping_mul(b as usize) }
+    pub unsafe fn multiply_u32(a: u32, b: u32) -> usize { a as usize * b as usize }
 
     #[inline]
     pub unsafe fn hi_usize(r: usize) -> u32 { (r >> 32) as u32 }
@@ -59,7 +59,7 @@ impl wide_multiply<usize> {
 
 impl wide_multiply<u16> {
     #[inline]
-    pub unsafe fn multiply_u16(a: u16, b: u16) -> u32 { (a as u32).wrapping_mul(b as u32) }
+    pub unsafe fn multiply_u16(a: u16, b: u16) -> u32 { a as u32 * b as u32 }
 
     #[inline]
     pub unsafe fn hi_u32(r: u32) -> u16 { (r >> 16) as u16 }

@@ -224,7 +224,7 @@ pub unsafe fn __stable_sort_move_37cd(
     let l2 = __len / 2;
     let m = __first1.__Cr_op_add_isize_const_972f5(l2);
     __stable_sort_2e85(__first1, m, __comp, l2, __first2, l2);
-    __stable_sort_2e85(m, __last1, __comp, __len.wrapping_sub(l2), __first2.offset(l2), __len.wrapping_sub(l2));
+    __stable_sort_2e85(m, __last1, __comp, __len - l2, __first2.offset(l2), __len - l2);
     __merge_move_construct_19d5(__first1, m, m, __last1, __first2, __comp);
 }
 
@@ -260,7 +260,7 @@ pub unsafe fn __stable_sort_2e85(
         let _h2 =
             rt::scoped(unique_ptr_pair_usize_i32___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
         __stable_sort_move_37cd(__first, m, __comp, l2, __buff);
-        __stable_sort_move_37cd(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
+        __stable_sort_move_37cd(m, __last, __comp, __len - l2, __buff.offset(l2));
         __merge_move_assign_72d1(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
         //         std::__merge<_Compare>(move_iterator<value_type*>(__buff),
         //                                  move_iterator<value_type*>(__buff + __l2),
@@ -270,8 +270,8 @@ pub unsafe fn __stable_sort_2e85(
         return;
     }
     __stable_sort_2e85(__first, m, __comp, l2, __buff, __buff_size);
-    __stable_sort_2e85(m, __last, __comp, __len.wrapping_sub(l2), __buff, __buff_size);
-    __inplace_merge_467a(__first, m, __last, __comp, l2, __len.wrapping_sub(l2), __buff, __buff_size);
+    __stable_sort_2e85(m, __last, __comp, __len - l2, __buff, __buff_size);
+    __inplace_merge_467a(__first, m, __last, __comp, l2, __len - l2, __buff, __buff_size);
 }
 
 pub unsafe fn __stable_sort_impl_5acb(

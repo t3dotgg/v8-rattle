@@ -1164,7 +1164,7 @@ impl RemoteObjectTest_NormalizeRemoteObject_Test {
             context,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"remoteObj".as_ptr() as *const [i8; 10],
+                rt::literal(b"remoteObj\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<Object>(remote_object),

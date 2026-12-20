@@ -269,7 +269,7 @@ impl SemiSpace {
                 memory_allocator_free_mode::kPool,
                 last,
             );
-            num_pages = num_pages.wrapping_sub(1);
+            num_pages -= 1;
         }
         Self::DecrementCommittedPhysicalMemory(this, uncommitted_physical_memory);
     }
@@ -520,7 +520,7 @@ impl SemiSpaceNewSpace {
         while i < (*this).to_space_.quarantined_pages_count_ {
             MutablePage::SetFlagNonExecutable(current_page as *mut MutablePage, MemoryChunk::NEW_SPACE_BELOW_AGE_MARK);
             current_page = NormalPage::next_page(current_page);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*this).age_mark_ != 0 {
             let age_mark_page = NormalPage::FromAllocationAreaAddress((*this).age_mark_);

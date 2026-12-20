@@ -368,7 +368,7 @@ impl WasmFunctionBuilder {
             &raw mut (*this).direct_calls_,
             &raw const call,
         );
-        let mut placeholder_bytes: [u8; kMaxVarInt32Size] = [0, 0, 0, 0, 0];
+        let mut placeholder_bytes: [u8; kMaxVarInt32Size] = [0; kMaxVarInt32Size];
         Self::EmitCode_u8_ptr(
             this,
             &raw mut placeholder_bytes as *const u8,
@@ -479,7 +479,7 @@ impl WasmModuleBuilder {
         let vec =
             &raw mut (*ZoneVector::<WasmModuleBuilder_WasmDataSegment>::back(&raw mut (*this).data_segments_)).data;
         for i in 0..size {
-            ZoneVector::<u8>::internal_push_back_T_8c5cf(vec, data.offset(i as isize));
+            ZoneVector::<u8>::internal_push_back_T_13f07(vec, data.offset(i as isize));
         }
     }
 
@@ -495,7 +495,7 @@ impl WasmModuleBuilder {
         let vec =
             &raw mut (*ZoneVector::<WasmModuleBuilder_WasmDataSegment>::back(&raw mut (*this).data_segments_)).data;
         for i in 0..size {
-            ZoneVector::<u8>::internal_push_back_T_8c5cf(vec, data.offset(i as isize));
+            ZoneVector::<u8>::internal_push_back_T_13f07(vec, data.offset(i as isize));
         }
     }
 
@@ -1026,7 +1026,7 @@ impl WasmModuleBuilder_ImportWriter {
                     first,
                 ))
         {
-            j = j.wrapping_add(1);
+            j += 1;
         }
         j
     }
@@ -1051,7 +1051,7 @@ impl WasmModuleBuilder_ImportWriter {
             && ((*first).encoding == wasm_module_builder_import_encoding::kCompactByModule
                 || Self::SameType(ZoneVector::<WasmModuleBuilder_WasmGlobalImport>::op_index_const(imports, j), first))
         {
-            j = j.wrapping_add(1);
+            j += 1;
         }
         j
     }
@@ -1108,8 +1108,8 @@ impl WasmModuleBuilder {
                 ZoneVector::<WasmModuleBuilder_RecGroup>::begin_const(&raw const (*this).recursive_groups_),
                 ZoneVector::<WasmModuleBuilder_RecGroup>::end_const(&raw const (*this).recursive_groups_),
             ) {
-                let parts = *at_1;
-                type_count = type_count.wrapping_sub(parts.size as usize);
+                let size = (*at_1).size;
+                type_count = type_count.wrapping_sub(size as usize);
             }
             ZoneBuffer::write_size(buffer, type_count);
             let mut next_rec_group: *const WasmModuleBuilder_RecGroup =
@@ -1188,7 +1188,7 @@ impl WasmModuleBuilder {
                                     0i32
                                 } as u8,
                             );
-                            j = j.wrapping_add(1);
+                            j += 1;
                         }
                     }
                     TypeDefinition::kArray => {
@@ -1533,7 +1533,7 @@ impl WasmModuleBuilder {
                 );
                 ZoneBuffer::write_u32v(buffer, function_index);
                 ZoneBuffer::write_string(buffer, (*import).name);
-                function_index = function_index.wrapping_add(1);
+                function_index += 1;
             }
             if num_function_names > 0 {
                 for function in rt::values(
@@ -1618,7 +1618,7 @@ impl ZoneBuffer {
     pub unsafe fn new(zone: *mut Zone, initial: usize) -> Self {
         let mut this = Self {
             zone_: zone,
-            buffer_: Zone::AllocateArray::<u8>(zone, initial),
+            buffer_: Zone::internal_AllocateArray_usize_115_61ec7::<u8>(zone, initial),
             pos_: std::ptr::null_mut::<u8>(),
             end_: std::ptr::null_mut::<u8>(),
         };
@@ -1762,7 +1762,7 @@ impl ZoneBuffer {
     pub unsafe fn EnsureSpace(this: *mut Self, size: usize) {
         if (*this).pos_.add(size) > (*this).end_ {
             let new_size = size.wrapping_add(rt::ptr_diff((*this).end_, (*this).buffer_).wrapping_mul(2) as usize);
-            let new_buffer = Zone::AllocateArray::<u8>((*this).zone_, new_size);
+            let new_buffer = Zone::internal_AllocateArray_usize_115_61ec7::<u8>((*this).zone_, new_size);
             rt::memcpy(
                 new_buffer as *mut rt::c_void,
                 (*this).buffer_ as *const rt::c_void,
@@ -2272,7 +2272,7 @@ pub struct WasmModuleBuilder_WasmDataSegment {
 impl WasmModuleBuilder_WasmDataSegment {
     #[inline]
     pub unsafe fn wasm_ctor_WasmDataSegment_ref_d26f7(this: *mut Self, p1: *const Self) {
-        ZoneVector::<u8>::internal_ctor_T_c54d3(&raw mut (*this).data, &raw const (*p1).data);
+        ZoneVector::<u8>::ctor_ZoneVector_u8_ref(&raw mut (*this).data, &raw const (*p1).data);
         (*this).dest = (*p1).dest;
         (*this).is_active = (*p1).is_active;
     }

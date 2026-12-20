@@ -416,14 +416,14 @@ impl IsolateData {
     pub unsafe fn active_stack_address(this: *const Self) -> usize { &raw const (*this).active_stack_ as usize }
 
     #[inline]
-    pub unsafe fn active_stack_offset() -> i32 { (Self::kActiveStackOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn active_stack_offset() -> i32 { Self::kActiveStackOffset.wrapping_sub(Self::kIsolateRootBias as i32) }
 
     #[inline]
     pub unsafe fn active_suspender_address(this: *const Self) -> usize { &raw const (*this).active_suspender_ as usize }
 
     #[inline]
     pub unsafe fn active_suspender_offset() -> i32 {
-        (Self::kActiveSuspenderOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kActiveSuspenderOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -433,7 +433,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn allocation_site_cache_offset() -> i32 {
-        (Self::kAllocationSiteCacheOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kAllocationSiteCacheOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -443,7 +443,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn api_callback_thunk_argument_offset() -> i32 {
-        (Self::kApiCallbackThunkArgumentOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kApiCallbackThunkArgumentOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -453,14 +453,16 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn builtin_entry_table_offset() -> i32 {
-        (Self::kBuiltinEntryTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kBuiltinEntryTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
     pub unsafe fn builtin_table_address(this: *const Self) -> usize { &raw const (*this).builtin_table_ as usize }
 
     #[inline]
-    pub unsafe fn builtin_table_offset() -> i32 { (Self::kBuiltinTableOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn builtin_table_offset() -> i32 {
+        Self::kBuiltinTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
+    }
 
     #[inline]
     pub unsafe fn builtin_tier0_entry_table_address(this: *const Self) -> usize {
@@ -469,7 +471,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn builtin_tier0_entry_table_offset() -> i32 {
-        (Self::kBuiltinTier0EntryTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kBuiltinTier0EntryTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -479,14 +481,14 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn builtin_tier0_table_offset() -> i32 {
-        (Self::kBuiltinsTier0TableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kBuiltinsTier0TableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
     pub unsafe fn cage_base_address(this: *const Self) -> usize { &raw const (*this).cage_base_ as usize }
 
     #[inline]
-    pub unsafe fn cage_base_offset() -> i32 { (Self::kCageBaseOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn cage_base_offset() -> i32 { Self::kCageBaseOffset.wrapping_sub(Self::kIsolateRootBias as i32) }
 
     #[inline]
     pub unsafe fn continuation_preserved_embedder_data_address(this: *const Self) -> usize {
@@ -495,7 +497,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn continuation_preserved_embedder_data_offset() -> i32 {
-        (Self::kContinuationPreservedEmbedderDataOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kContinuationPreservedEmbedderDataOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -505,14 +507,14 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn cpp_heap_pointer_table_offset() -> i32 {
-        (Self::kCppHeapPointerTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kCppHeapPointerTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
     pub unsafe fn cpu_features_address(this: *const Self) -> usize { &raw const (*this).cpu_features_ as usize }
 
     #[inline]
-    pub unsafe fn cpu_features_offset() -> i32 { (Self::kCpuFeaturesOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn cpu_features_offset() -> i32 { Self::kCpuFeaturesOffset.wrapping_sub(Self::kIsolateRootBias as i32) }
 
     #[inline]
     pub unsafe fn current_microtask_native_context_address(this: *const Self) -> usize {
@@ -521,7 +523,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn current_microtask_native_context_offset() -> i32 {
-        (Self::kCurrentMicrotaskNativeContextOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kCurrentMicrotaskNativeContextOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -531,7 +533,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn current_microtask_queue_offset() -> i32 {
-        (Self::kCurrentMicrotaskQueueOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kCurrentMicrotaskQueueOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -539,7 +541,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn date_cache_stamp_offset() -> i32 {
-        (Self::kDateCacheStampOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kDateCacheStampOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -549,14 +551,16 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn default_locale_may_require_special_case_mapping_offset() -> i32 {
-        (Self::kDefaultLocaleMayRequireSpecialCaseMappingOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kDefaultLocaleMayRequireSpecialCaseMappingOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
     pub unsafe fn embedder_data_address(this: *const Self) -> usize { &raw const (*this).embedder_data_ as usize }
 
     #[inline]
-    pub unsafe fn embedder_data_offset() -> i32 { (Self::kEmbedderDataOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn embedder_data_offset() -> i32 {
+        Self::kEmbedderDataOffset.wrapping_sub(Self::kIsolateRootBias as i32)
+    }
 
     #[inline]
     pub unsafe fn error_message_param_address(this: *const Self) -> usize {
@@ -565,7 +569,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn error_message_param_offset() -> i32 {
-        (Self::kErrorMessageParamOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kErrorMessageParamOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -573,7 +577,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn execution_mode_offset() -> i32 {
-        (Self::kExecutionModeOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kExecutionModeOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -583,7 +587,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn external_pointer_table_offset() -> i32 {
-        (Self::kExternalPointerTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kExternalPointerTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -593,7 +597,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn external_reference_table_offset() -> i32 {
-        (Self::kExternalReferenceTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kExternalReferenceTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -603,7 +607,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn fast_api_call_target_offset() -> i32 {
-        (Self::kFastApiCallTargetOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kFastApiCallTargetOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -613,7 +617,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn fast_c_call_alignment_padding_offset() -> i32 {
-        (Self::kkFastCCallAlignmentPaddingOffsetOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kkFastCCallAlignmentPaddingOffsetOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -623,7 +627,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn fast_c_call_caller_fp_offset() -> i32 {
-        (Self::kFastCCallCallerFPOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kFastCCallCallerFPOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -633,7 +637,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn fast_c_call_caller_pc_offset() -> i32 {
-        (Self::kFastCCallCallerPCOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kFastCCallCallerPCOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -643,7 +647,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn handle_scope_data_offset() -> i32 {
-        (Self::kHandleScopeDataOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kHandleScopeDataOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -653,7 +657,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn handle_scope_implementer_offset() -> i32 {
-        (Self::kHandleScopeImplementerOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kHandleScopeImplementerOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -663,7 +667,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn has_lazy_closures_offset() -> i32 {
-        (Self::kHasLazyClosuresOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kHasLazyClosuresOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -673,7 +677,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn is_date_cache_used_offset() -> i32 {
-        (Self::kIsDateCacheUsedOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kIsDateCacheUsedOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -681,7 +685,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn is_marking_flag_offset() -> i32 {
-        (Self::kIsMarkingFlagOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kIsMarkingFlagOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -691,7 +695,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn is_marking_flag_padding_offset() -> i32 {
-        (Self::kIsMarkingFlagPaddingOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kIsMarkingFlagPaddingOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -701,7 +705,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn is_shared_space_isolate_flag_offset() -> i32 {
-        (Self::kIsSharedSpaceIsolateFlagOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kIsSharedSpaceIsolateFlagOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -711,7 +715,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn js_dispatch_table_offset() -> i32 {
-        (Self::kJSDispatchTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kJSDispatchTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -721,7 +725,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn last_young_allocation_offset() -> i32 {
-        (Self::kLastYoungAllocationOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kLastYoungAllocationOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -731,7 +735,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn long_task_stats_counter_offset() -> i32 {
-        (Self::kLongTaskStatsCounterOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kLongTaskStatsCounterOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -741,7 +745,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn new_allocation_info_offset() -> i32 {
-        (Self::kNewAllocationInfoOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kNewAllocationInfoOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -751,14 +755,16 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn old_allocation_info_offset() -> i32 {
-        (Self::kOldAllocationInfoOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kOldAllocationInfoOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
     pub unsafe fn raw_arguments_address(this: *const Self) -> usize { &raw const (*this).raw_arguments_ as usize }
 
     #[inline]
-    pub unsafe fn raw_arguments_offset() -> i32 { (Self::kRawArgumentsOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn raw_arguments_offset() -> i32 {
+        Self::kRawArgumentsOffset.wrapping_sub(Self::kIsolateRootBias as i32)
+    }
 
     #[inline]
     pub unsafe fn raw_arguments_padding_address(this: *const Self) -> usize {
@@ -767,7 +773,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn raw_arguments_padding_offset() -> i32 {
-        (Self::kRawArgumentsPaddingOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kRawArgumentsPaddingOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -777,7 +783,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn regexp_exec_vector_argument_offset() -> i32 {
-        (Self::kRegexpExecVectorArgumentOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kRegexpExecVectorArgumentOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -787,14 +793,14 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn regexp_static_result_offsets_vector_offset() -> i32 {
-        (Self::kRegExpStaticResultOffsetsVectorOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kRegExpStaticResultOffsetsVectorOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
     pub unsafe fn roots_table_address(this: *const Self) -> usize { &raw const (*this).roots_table_ as usize }
 
     #[inline]
-    pub unsafe fn roots_table_offset() -> i32 { (Self::kRootsTableOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn roots_table_offset() -> i32 { Self::kRootsTableOffset.wrapping_sub(Self::kIsolateRootBias as i32) }
 
     #[inline]
     pub unsafe fn shared_external_pointer_table_address(this: *const Self) -> usize {
@@ -803,7 +809,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn shared_external_pointer_table_offset() -> i32 {
-        (Self::kSharedExternalPointerTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kSharedExternalPointerTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -813,14 +819,14 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn shared_trusted_pointer_table_offset() -> i32 {
-        (Self::kSharedTrustedPointerTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kSharedTrustedPointerTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
     pub unsafe fn stack_guard_address(this: *const Self) -> usize { &raw const (*this).stack_guard_ as usize }
 
     #[inline]
-    pub unsafe fn stack_guard_offset() -> i32 { (Self::kStackGuardOffset as isize - Self::kIsolateRootBias) as i32 }
+    pub unsafe fn stack_guard_offset() -> i32 { Self::kStackGuardOffset.wrapping_sub(Self::kIsolateRootBias as i32) }
 
     #[inline]
     pub unsafe fn stack_is_iterable_address(this: *const Self) -> usize {
@@ -829,7 +835,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn stack_is_iterable_offset() -> i32 {
-        (Self::kStackIsIterableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kStackIsIterableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -839,7 +845,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn stress_deopt_count_offset() -> i32 {
-        (Self::kStressDeoptCountOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kStressDeoptCountOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -849,7 +855,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn tables_alignment_padding_offset() -> i32 {
-        (Self::kTablesAlignmentPaddingOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kTablesAlignmentPaddingOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -857,7 +863,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn thread_local_top_offset() -> i32 {
-        (Self::kThreadLocalTopOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kThreadLocalTopOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -867,7 +873,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn trusted_cage_base_offset() -> i32 {
-        (Self::kTrustedCageBaseOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kTrustedCageBaseOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -877,7 +883,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn trusted_pointer_publishing_scope_offset() -> i32 {
-        (Self::kTrustedPointerPublishingScopeOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kTrustedPointerPublishingScopeOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -887,7 +893,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn trusted_pointer_table_offset() -> i32 {
-        (Self::kTrustedPointerTableOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kTrustedPointerTableOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -897,7 +903,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn uses_shared_heap_flag_offset() -> i32 {
-        (Self::kUsesSharedHeapFlagOffset as isize - Self::kIsolateRootBias) as i32
+        Self::kUsesSharedHeapFlagOffset.wrapping_sub(Self::kIsolateRootBias as i32)
     }
 
     #[inline]
@@ -1705,114 +1711,115 @@ impl IsolateData {
     pub const kThreadLocalTopOffset: IsolateData_Enum = Self::kLongTaskStatsCounterOffsetEnd + 1;
     pub const kThreadLocalTopSize: IsolateData_Enum = ThreadLocalTop::kSizeInBytes as i32;
     pub const kThreadLocalTopOffsetEnd: IsolateData_Enum =
-        (Self::kThreadLocalTopOffset as u32 + ThreadLocalTop::kSizeInBytes - 1) as i32;
+        Self::kThreadLocalTopOffset.wrapping_add(ThreadLocalTop::kSizeInBytes as i32).wrapping_sub(1);
     pub const kHandleScopeDataOffset: IsolateData_Enum = Self::kThreadLocalTopOffsetEnd + 1;
     pub const kHandleScopeDataSize: IsolateData_Enum = HandleScopeData::kSizeInBytes as i32;
     pub const kHandleScopeDataOffsetEnd: IsolateData_Enum =
-        (Self::kHandleScopeDataOffset as u32 + HandleScopeData::kSizeInBytes - 1) as i32;
+        Self::kHandleScopeDataOffset.wrapping_add(HandleScopeData::kSizeInBytes as i32).wrapping_sub(1);
     pub const kHandleScopeImplementerOffset: IsolateData_Enum = Self::kHandleScopeDataOffsetEnd + 1;
     pub const kHandleScopeImplementerSize: IsolateData_Enum = HandleScopeImplementer::kSizeInBytes;
     pub const kHandleScopeImplementerOffsetEnd: IsolateData_Enum =
-        (Self::kHandleScopeImplementerOffset as u32 + HandleScopeImplementer::kSizeInBytes as u32 - 1) as i32;
+        Self::kHandleScopeImplementerOffset.wrapping_add(HandleScopeImplementer::kSizeInBytes).wrapping_sub(1);
     pub const kEmbedderDataOffset: IsolateData_Enum = Self::kHandleScopeImplementerOffsetEnd + 1;
     pub const kEmbedderDataSize: IsolateData_Enum =
-        (Internals::kNumIsolateDataSlots * kSystemPointerSize as u32) as i32;
-    pub const kEmbedderDataOffsetEnd: IsolateData_Enum =
-        (Self::kEmbedderDataOffset as u32 + Internals::kNumIsolateDataSlots * kSystemPointerSize as u32 - 1) as i32;
+        (Internals::kNumIsolateDataSlots as i32).wrapping_mul(kSystemPointerSize);
+    pub const kEmbedderDataOffsetEnd: IsolateData_Enum = Self::kEmbedderDataOffset
+        .wrapping_add((Internals::kNumIsolateDataSlots as i32).wrapping_mul(kSystemPointerSize))
+        .wrapping_sub(1);
     pub const kExternalPointerTableOffset: IsolateData_Enum = Self::kEmbedderDataOffsetEnd + 1;
     pub const kExternalPointerTableSize: IsolateData_Enum = size_of::<ExternalPointerTable>() as i32;
     pub const kExternalPointerTableOffsetEnd: IsolateData_Enum =
-        (Self::kExternalPointerTableOffset as u32 as usize + size_of::<ExternalPointerTable>() - 1) as i32;
+        Self::kExternalPointerTableOffset.wrapping_add(size_of::<ExternalPointerTable>() as i32).wrapping_sub(1);
     pub const kSharedExternalPointerTableOffset: IsolateData_Enum = Self::kExternalPointerTableOffsetEnd + 1;
     pub const kSharedExternalPointerTableSize: IsolateData_Enum = kSystemPointerSize;
     pub const kSharedExternalPointerTableOffsetEnd: IsolateData_Enum =
-        (Self::kSharedExternalPointerTableOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kSharedExternalPointerTableOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kCppHeapPointerTableOffset: IsolateData_Enum = Self::kSharedExternalPointerTableOffsetEnd + 1;
     pub const kCppHeapPointerTableSize: IsolateData_Enum = size_of::<CppHeapPointerTable>() as i32;
     pub const kCppHeapPointerTableOffsetEnd: IsolateData_Enum =
-        (Self::kCppHeapPointerTableOffset as usize + size_of::<CppHeapPointerTable>() - 1) as i32;
+        Self::kCppHeapPointerTableOffset.wrapping_add(size_of::<CppHeapPointerTable>() as i32).wrapping_sub(1);
     pub const kTrustedCageBaseOffset: IsolateData_Enum = Self::kCppHeapPointerTableOffsetEnd + 1;
     pub const kTrustedCageBaseSize: IsolateData_Enum = kSystemPointerSize;
     pub const kTrustedCageBaseOffsetEnd: IsolateData_Enum =
-        (Self::kTrustedCageBaseOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kTrustedCageBaseOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kTrustedPointerTableOffset: IsolateData_Enum = Self::kTrustedCageBaseOffsetEnd + 1;
     pub const kTrustedPointerTableSize: IsolateData_Enum = size_of::<TrustedPointerTable>() as i32;
     pub const kTrustedPointerTableOffsetEnd: IsolateData_Enum =
-        (Self::kTrustedPointerTableOffset as usize + size_of::<TrustedPointerTable>() - 1) as i32;
+        Self::kTrustedPointerTableOffset.wrapping_add(size_of::<TrustedPointerTable>() as i32).wrapping_sub(1);
     pub const kSharedTrustedPointerTableOffset: IsolateData_Enum = Self::kTrustedPointerTableOffsetEnd + 1;
     pub const kSharedTrustedPointerTableSize: IsolateData_Enum = kSystemPointerSize;
     pub const kSharedTrustedPointerTableOffsetEnd: IsolateData_Enum =
-        (Self::kSharedTrustedPointerTableOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kSharedTrustedPointerTableOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kTrustedPointerPublishingScopeOffset: IsolateData_Enum = Self::kSharedTrustedPointerTableOffsetEnd + 1;
     pub const kTrustedPointerPublishingScopeSize: IsolateData_Enum = kSystemPointerSize;
     pub const kTrustedPointerPublishingScopeOffsetEnd: IsolateData_Enum =
-        (Self::kTrustedPointerPublishingScopeOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kTrustedPointerPublishingScopeOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kJSDispatchTableOffset: IsolateData_Enum = Self::kTrustedPointerPublishingScopeOffsetEnd + 1;
     pub const kJSDispatchTableSize: IsolateData_Enum = size_of::<JSDispatchTable>() as i32;
     pub const kJSDispatchTableOffsetEnd: IsolateData_Enum =
-        (Self::kJSDispatchTableOffset as usize + size_of::<JSDispatchTable>() - 1) as i32;
+        Self::kJSDispatchTableOffset.wrapping_add(size_of::<JSDispatchTable>() as i32).wrapping_sub(1);
     pub const kApiCallbackThunkArgumentOffset: IsolateData_Enum = Self::kJSDispatchTableOffsetEnd + 1;
     pub const kApiCallbackThunkArgumentSize: IsolateData_Enum = kSystemPointerSize;
     pub const kApiCallbackThunkArgumentOffsetEnd: IsolateData_Enum =
-        (Self::kApiCallbackThunkArgumentOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kApiCallbackThunkArgumentOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kRegexpExecVectorArgumentOffset: IsolateData_Enum = Self::kApiCallbackThunkArgumentOffsetEnd + 1;
     pub const kRegexpExecVectorArgumentSize: IsolateData_Enum = kSystemPointerSize;
     pub const kRegexpExecVectorArgumentOffsetEnd: IsolateData_Enum =
-        (Self::kRegexpExecVectorArgumentOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kRegexpExecVectorArgumentOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kContinuationPreservedEmbedderDataOffset: IsolateData_Enum = Self::kRegexpExecVectorArgumentOffsetEnd + 1;
     pub const kContinuationPreservedEmbedderDataSize: IsolateData_Enum = kSystemPointerSize;
     pub const kContinuationPreservedEmbedderDataOffsetEnd: IsolateData_Enum =
-        (Self::kContinuationPreservedEmbedderDataOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kContinuationPreservedEmbedderDataOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kCurrentMicrotaskQueueOffset: IsolateData_Enum = Self::kContinuationPreservedEmbedderDataOffsetEnd + 1;
     pub const kCurrentMicrotaskQueueSize: IsolateData_Enum = kSystemPointerSize;
     pub const kCurrentMicrotaskQueueOffsetEnd: IsolateData_Enum =
-        (Self::kCurrentMicrotaskQueueOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kCurrentMicrotaskQueueOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kCurrentMicrotaskNativeContextOffset: IsolateData_Enum = Self::kCurrentMicrotaskQueueOffsetEnd + 1;
     pub const kCurrentMicrotaskNativeContextSize: IsolateData_Enum = kSystemPointerSize;
     pub const kCurrentMicrotaskNativeContextOffsetEnd: IsolateData_Enum =
-        (Self::kCurrentMicrotaskNativeContextOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kCurrentMicrotaskNativeContextOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kAllocationSiteCacheOffset: IsolateData_Enum = Self::kCurrentMicrotaskNativeContextOffsetEnd + 1;
     pub const kAllocationSiteCacheSize: IsolateData_Enum = kSystemPointerSize;
     pub const kAllocationSiteCacheOffsetEnd: IsolateData_Enum =
-        (Self::kAllocationSiteCacheOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kAllocationSiteCacheOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kRootsTableOffset: IsolateData_Enum = Self::kAllocationSiteCacheOffsetEnd + 1;
-    pub const kRootsTableSize: IsolateData_Enum = (RootsTable::kEntriesCount * kSystemPointerSize as usize) as i32;
-    pub const kRootsTableOffsetEnd: IsolateData_Enum =
-        (Self::kRootsTableOffset as usize + RootsTable::kEntriesCount * kSystemPointerSize as usize - 1) as i32;
+    pub const kRootsTableSize: IsolateData_Enum = (RootsTable::kEntriesCount as i32).wrapping_mul(kSystemPointerSize);
+    pub const kRootsTableOffsetEnd: IsolateData_Enum = Self::kRootsTableOffset
+        .wrapping_add((RootsTable::kEntriesCount as i32).wrapping_mul(kSystemPointerSize))
+        .wrapping_sub(1);
     pub const kExternalReferenceTableOffset: IsolateData_Enum = Self::kRootsTableOffsetEnd + 1;
     pub const kExternalReferenceTableSize: IsolateData_Enum = ExternalReferenceTable::kSizeInBytes as i32;
     pub const kExternalReferenceTableOffsetEnd: IsolateData_Enum =
-        (Self::kExternalReferenceTableOffset as usize + ExternalReferenceTable::kSizeInBytes as usize - 1) as i32;
+        Self::kExternalReferenceTableOffset.wrapping_add(ExternalReferenceTable::kSizeInBytes as i32).wrapping_sub(1);
     pub const kBuiltinEntryTableOffset: IsolateData_Enum = Self::kExternalReferenceTableOffsetEnd + 1;
     pub const kBuiltinEntryTableSize: IsolateData_Enum = crate::builtin_definitions::COUNT * kSystemPointerSize;
-    pub const kBuiltinEntryTableOffsetEnd: IsolateData_Enum = (Self::kBuiltinEntryTableOffset as usize
-        + (crate::builtin_definitions::COUNT * kSystemPointerSize) as usize
-        - 1) as i32;
+    pub const kBuiltinEntryTableOffsetEnd: IsolateData_Enum = Self::kBuiltinEntryTableOffset
+        .wrapping_add(crate::builtin_definitions::COUNT * kSystemPointerSize)
+        .wrapping_sub(1);
     pub const kBuiltinTableOffset: IsolateData_Enum = Self::kBuiltinEntryTableOffsetEnd + 1;
     pub const kBuiltinTableSize: IsolateData_Enum = crate::builtin_definitions::COUNT * kSystemPointerSize;
-    pub const kBuiltinTableOffsetEnd: IsolateData_Enum = (Self::kBuiltinTableOffset as usize
-        + (crate::builtin_definitions::COUNT * kSystemPointerSize) as usize
-        - 1) as i32;
+    pub const kBuiltinTableOffsetEnd: IsolateData_Enum =
+        Self::kBuiltinTableOffset.wrapping_add(crate::builtin_definitions::COUNT * kSystemPointerSize).wrapping_sub(1);
     pub const kActiveStackOffset: IsolateData_Enum = Self::kBuiltinTableOffsetEnd + 1;
     pub const kActiveStackSize: IsolateData_Enum = kSystemPointerSize;
     pub const kActiveStackOffsetEnd: IsolateData_Enum =
-        (Self::kActiveStackOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kActiveStackOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kActiveSuspenderOffset: IsolateData_Enum = Self::kActiveStackOffsetEnd + 1;
     pub const kActiveSuspenderSize: IsolateData_Enum = kSystemPointerSize;
     pub const kActiveSuspenderOffsetEnd: IsolateData_Enum =
-        (Self::kActiveSuspenderOffset as usize + kSystemPointerSize as usize - 1) as i32;
+        Self::kActiveSuspenderOffset.wrapping_add(kSystemPointerSize).wrapping_sub(1);
     pub const kDateCacheStampOffset: IsolateData_Enum = Self::kActiveSuspenderOffsetEnd + 1;
     pub const kDateCacheStampSize: IsolateData_Enum = kInt32Size;
     pub const kDateCacheStampOffsetEnd: IsolateData_Enum =
-        (Self::kDateCacheStampOffset as usize + kInt32Size as usize - 1) as i32;
+        Self::kDateCacheStampOffset.wrapping_add(kInt32Size).wrapping_sub(1);
     pub const kIsDateCacheUsedOffset: IsolateData_Enum = Self::kDateCacheStampOffsetEnd + 1;
     pub const kIsDateCacheUsedSize: IsolateData_Enum = kUInt8Size;
     pub const kIsDateCacheUsedOffsetEnd: IsolateData_Enum =
-        (Self::kIsDateCacheUsedOffset as usize + kUInt8Size as usize - 1) as i32;
+        Self::kIsDateCacheUsedOffset.wrapping_add(kUInt8Size).wrapping_sub(1);
     pub const kDefaultLocaleMayRequireSpecialCaseMappingOffset: IsolateData_Enum = Self::kIsDateCacheUsedOffsetEnd + 1;
     pub const kDefaultLocaleMayRequireSpecialCaseMappingSize: IsolateData_Enum = kUInt8Size;
     pub const kDefaultLocaleMayRequireSpecialCaseMappingOffsetEnd: IsolateData_Enum =
-        (Self::kDefaultLocaleMayRequireSpecialCaseMappingOffset as usize + kUInt8Size as usize - 1) as i32;
+        Self::kDefaultLocaleMayRequireSpecialCaseMappingOffset.wrapping_add(kUInt8Size).wrapping_sub(1);
     pub const kRawArgumentsPaddingOffset: IsolateData_Enum =
         Self::kDefaultLocaleMayRequireSpecialCaseMappingOffsetEnd + 1;
     pub const kRawArgumentsPaddingSize: IsolateData_Enum = 2;
@@ -1820,21 +1827,21 @@ impl IsolateData {
     pub const kRawArgumentsOffset: IsolateData_Enum = 64520;
     pub const kRawArgumentsSize: IsolateData_Enum = 2 * kDoubleSize;
     pub const kRawArgumentsOffsetEnd: IsolateData_Enum =
-        (Self::kRawArgumentsOffset as usize + (2 * kDoubleSize) as usize - 1) as i32;
+        Self::kRawArgumentsOffset.wrapping_add(2 * kDoubleSize).wrapping_sub(1);
     pub const kStressDeoptCountOffset: IsolateData_Enum = Self::kRawArgumentsOffsetEnd + 1;
     pub const kStressDeoptCountSize: IsolateData_Enum = kUInt64Size;
     pub const kStressDeoptCountOffsetEnd: IsolateData_Enum =
-        (Self::kStressDeoptCountOffset as usize + kUInt64Size as usize - 1) as i32;
+        Self::kStressDeoptCountOffset.wrapping_add(kUInt64Size).wrapping_sub(1);
     pub const kCpuFeaturesOffset: IsolateData_Enum = Self::kStressDeoptCountOffsetEnd + 1;
     pub const kCpuFeaturesSize: IsolateData_Enum = kInt32Size;
     pub const kCpuFeaturesOffsetEnd: IsolateData_Enum =
-        (Self::kCpuFeaturesOffset as usize + kInt32Size as usize - 1) as i32;
+        Self::kCpuFeaturesOffset.wrapping_add(kInt32Size).wrapping_sub(1);
     pub const kTrailingPaddingOffset: IsolateData_Enum = Self::kCpuFeaturesOffsetEnd + 1;
     pub const kTrailingPaddingSize: IsolateData_Enum = 4;
     pub const kTrailingPaddingOffsetEnd: IsolateData_Enum = 64551;
     pub const kSizeOffset: IsolateData_Enum = 64552;
     pub const kSizeSize: IsolateData_Enum = 0;
-    pub const kSizeOffsetEnd: IsolateData_Enum = (Self::kSizeOffset as usize + 0 - 1) as i32;
+    pub const kSizeOffsetEnd: IsolateData_Enum = Self::kSizeOffset.wrapping_add(0).wrapping_sub(1);
 }
 
 /// Storage for raw values passed from CSA/Torque to runtime functions.

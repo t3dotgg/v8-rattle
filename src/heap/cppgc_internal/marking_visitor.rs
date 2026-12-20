@@ -26,6 +26,7 @@ use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
 use crate::src::heap::cppgc_internal::visitor::{
     ConservativeTracingVisitor, ConservativeTracingVisitor_vtable, RootVisitorBase, VisitorBase,
 };
+use rt::offset_of;
 
 impl MarkingVisitorBase {
     pub unsafe fn ctor(this: *mut Self, heap: *mut HeapBase, marking_state: *mut BasicMarkingState) {
@@ -654,18 +655,30 @@ pub static ConservativeMarkingVisitor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(ConservativeMarkingVisitor, base_StackVisitor) as isize),
         type_info: std::ptr::null(),
         slots: StackVisitor_vtable {
             destroy: |p0| unsafe {
-                ConservativeMarkingVisitor::dtor((p0 as *mut u8).sub(32) as *mut ConservativeMarkingVisitor)
+                ConservativeMarkingVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_StackVisitor))
+                        as *mut ConservativeMarkingVisitor,
+                )
             },
             delete: |p0| unsafe {
-                ConservativeMarkingVisitor::dtor((p0 as *mut u8).sub(32) as *mut ConservativeMarkingVisitor);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                ConservativeMarkingVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_StackVisitor))
+                        as *mut ConservativeMarkingVisitor,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_StackVisitor)) as *mut rt::c_void
+                );
             },
             VisitPointer: |p0, p1| unsafe {
-                ConservativeMarkingVisitor::VisitPointer((p0 as *mut u8).sub(32) as *mut ConservativeMarkingVisitor, p1)
+                ConservativeMarkingVisitor::VisitPointer(
+                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_StackVisitor))
+                        as *mut ConservativeMarkingVisitor,
+                    p1,
+                )
             },
         },
     },

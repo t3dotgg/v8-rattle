@@ -26,10 +26,11 @@ const NATURAL: usize = 256;
 const SEGMENT: usize = 2 << 20;
 /// A segment has its header first, so no block of a page or of runs.rs is this near to its start.
 const BEFORE: usize = 4096;
-/// The places of `Segment::page_shift` and `Segment::pages`, the size of a `Page`, and the place of its `block_size`.
+/// The places of `Segment::page_shift` and `Segment::pages`, the size of a `Page`, and the places of its `start` and its `block_size`.
 const PAGE_SHIFT: usize = 24;
 const PAGES: usize = 128;
 const PAGE: usize = 128;
+const START: usize = 80;
 const BLOCK_SIZE: usize = 88;
 
 /// What a block with its own mapping has in front of it. Such a block begins up to `BEFORE` bytes behind the start of a segment. If `align` is 0 it is one of heap.c's from
@@ -55,13 +56,68 @@ fn layout(size: usize, align: usize) -> Layout {
     unsafe { Layout::from_size_align_unchecked(size, align) }
 }
 
-/// Of a block that a page has. One of runs.rs has a size here that is larger than `SMALL`, and isn't its own.
+/// Where the header of a block's page is.
 #[inline(always)]
-unsafe fn size_of_block(block: *const c_void) -> usize {
+unsafe fn page_of(block: *const c_void) -> usize {
     let address = block as usize;
     let segment = address & !(SEGMENT - 1);
     let page = (address & (SEGMENT - 1)).wrapping_shr(*((segment | PAGE_SHIFT) as *const u32));
-    *(segment.wrapping_add(page.wrapping_mul(PAGE)).wrapping_add(PAGES + BLOCK_SIZE) as *const usize)
+    segment.wrapping_add(page.wrapping_mul(PAGE)).wrapping_add(PAGES)
+}
+
+/// Of a block that a page has. One of runs.rs has a size here that is larger than `SMALL`, and isn't its own.
+#[inline(always)]
+unsafe fn size_of_block(block: *const c_void) -> usize {
+    *((page_of(block) + BLOCK_SIZE) as *const usize)
+}
+
+/// A page of small blocks, and how many places it has for them.
+const IN_PAGE: usize = 0x10000;
+const PLACES: usize = IN_PAGE / ALIGN;
+
+/// For `is_start`: for a size of `n` steps of `ALIGN`, 2^32 less the quotient of 2^32 - 1 and `n`. In 32 bits, `k * n` times that is `k` times the rest and one, which is at most `k * n`, so
+/// less than `PLACES` if that is. Any other number below `PLACES` gives a larger one.
+static PARTS: [u32; (SMALL + ALIGN) / ALIGN] = {
+    let mut parts = [0; (SMALL + ALIGN) / ALIGN];
+    let mut n = 1;
+    while n < parts.len() {
+        parts[n] = (u32::MAX / n as u32).wrapping_neg();
+        n += 1;
+    }
+    parts
+};
+
+/// Whether a block of this size begins there, without a division.
+#[inline(always)]
+unsafe fn is_start(page: usize, size: usize, block: *const c_void) -> bool {
+    // The four bits that have to be 0 come to the front, so one comparison sees these and what is too far away.
+    let at = (block as usize).wrapping_sub(*((page + START) as *const usize)).rotate_right(ALIGN.trailing_zeros());
+    at < PLACES && (at as u32).wrapping_mul(*PARTS.get_unchecked(size / ALIGN)) < PLACES as u32
+}
+
+/// What the library gives. The first word of a free block is the address of the next one, or 0, and the library's `pop` leaves it there. If somebody has written to it since
+/// `free`, the program ends before that address is given out.
+#[inline(always)]
+unsafe fn given(block: *mut c_void) -> *mut c_void {
+    let next = *block.cast::<usize>();
+    if (next ^ block as usize) & !(IN_PAGE - ALIGN) != 0 && next != 0 {
+        return given_before(block, next);
+    }
+    *mark_of(block) = 0;
+    block
+}
+
+/// The next one isn't in the same page. So it is where this thread keeps a few blocks that it has freed of other threads' pages and of full ones.
+#[inline(never)]
+unsafe fn given_before(block: *mut c_void, next: usize) -> *mut c_void {
+    let next = next as *mut c_void;
+    let page = page_of(next);
+    let size = *((page + BLOCK_SIZE) as *const usize);
+    if is_other(next) || size.wrapping_sub(1) >= SMALL || !is_start(page, size, next) {
+        trap();
+    }
+    *mark_of(block) = 0;
+    block
 }
 
 /// Whether it is null or a block with a mapping of its own.
@@ -137,8 +193,7 @@ pub unsafe fn malloc(size: usize) -> *mut c_void {
     if block.is_null() {
         return refused(size, false);
     }
-    *mark_of(block.cast()) = 0;
-    block.cast()
+    given(block.cast())
 }
 
 /// The second word of a small block, where `free` leaves something that no program has there, until `malloc` gives the block out again. So a second `free` of the same
@@ -209,13 +264,14 @@ pub unsafe fn free(block: *mut c_void) {
     if is_other(block) {
         return free_other(block);
     }
-    let size = size_of_block(block);
+    let page = page_of(block);
+    let size = *((page + BLOCK_SIZE) as *const usize);
     // Most of what isn't a block at all has 0 there.
     if size.wrapping_sub(1) >= SMALL {
         return runs::free(block);
     }
     let mark = mark_of(block);
-    if *mark == !(block as usize) {
+    if *mark == !(block as usize) || !is_start(page, size, block) {
         trap();
     }
     *mark = !(block as usize);
@@ -249,6 +305,7 @@ pub unsafe fn calloc(count: usize, size: usize) -> *mut c_void {
     if block.is_null() {
         return refused(size, true);
     }
+    // It has no address of another block any more, or only the end of one if it is shorter than that.
     *mark_of(block.cast()) = 0;
     block.cast()
 }

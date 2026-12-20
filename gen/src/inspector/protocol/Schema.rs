@@ -30,6 +30,7 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::{
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
+use rt::offset_of;
 
 // ------------- Enum values from types.
 
@@ -116,12 +117,12 @@ impl Domain {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"name\0")),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan::<8>(c"version".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"version\0")),
             &raw const (*this).m_version,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -280,11 +281,7 @@ impl DomainDispatcherImpl {
                 rt::local!(serializer, ObjectSerializer);
                 ObjectSerializer::ctor(serializer);
                 let _serializer = rt::guard(serializer);
-                ObjectSerializer::AddField_2776(
-                    serializer,
-                    MakeSpan::<8>(c"domains".as_ptr() as *const [i8; 8]),
-                    out_domains,
-                );
+                ObjectSerializer::AddField_2776(serializer, MakeSpan::<8>(rt::literal(b"domains\0")), out_domains);
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
@@ -391,16 +388,16 @@ pub static Domain_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(Domain, base_Domain) as isize),
         type_info: std::ptr::null(),
         slots: crate::gen_::include::inspector::Schema::Domain_vtable {
             AppendSerialized: |p0, p1| unsafe {
-                Domain::AppendSerialized((p0 as *const u8).sub(8) as *const Domain, p1)
+                Domain::AppendSerialized((p0 as *const u8).sub(offset_of!(Domain, base_Domain)) as *const Domain, p1)
             },
-            destroy: |p0| unsafe { Domain::dtor((p0 as *mut u8).sub(8) as *mut Domain) },
+            destroy: |p0| unsafe { Domain::dtor((p0 as *mut u8).sub(offset_of!(Domain, base_Domain)) as *mut Domain) },
             delete: |p0| unsafe {
-                Domain::dtor((p0 as *mut u8).sub(8) as *mut Domain);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                Domain::dtor((p0 as *mut u8).sub(offset_of!(Domain, base_Domain)) as *mut Domain);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(Domain, base_Domain)) as *mut rt::c_void);
             },
         },
     },

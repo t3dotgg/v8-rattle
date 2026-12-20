@@ -550,9 +550,9 @@ pub unsafe fn TraceMutatorOutputs(
     let range_1 = MutatorSet::candidates(mutators);
     for m in rt::values(vector_Mutator_ptr::begin_const(range_1).__i_, vector_Mutator_ptr::end_const(range_1).__i_) {
         for i in 0..kOutputsPerComponent {
-            let mut rng = Random::new(kSeed.wrapping_add((i as usize).wrapping_mul(7919)).wrapping_add(
-                Program::HashSource(<basic_string<i8>>::to_string_view(Component::name(m as *const Component))),
-            ));
+            let mut rng = Random::new((kSeed + i as usize * 7919).wrapping_add(Program::HashSource(
+                <basic_string<i8>>::to_string_view(Component::name(m as *const Component)),
+            )));
             rt::local!(detail, basic_string<i8>);
             <basic_string<i8>>::ctor(detail);
             let _detail = rt::guard(detail);
@@ -617,7 +617,7 @@ pub unsafe fn FirstDifference(
         if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(expected, i) as u8 == b'\n' {
             line = line.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let line_at = FirstDifference_Lambda { _empty: 0 };
     {
@@ -650,8 +650,8 @@ pub struct FirstDifference_Lambda {
 impl FirstDifference_Lambda {
     #[inline]
     pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, s: *const basic_string<i8>, pos: usize) {
-        let mut start = <basic_string<i8>>::rfind(s, b'\n' as i8, if pos == 0 { 0 } else { pos.wrapping_sub(1) });
-        start = if start == usize::MAX { 0 } else { start.wrapping_add(1) };
+        let mut start = <basic_string<i8>>::rfind(s, b'\n' as i8, if pos == 0 { 0 } else { pos - 1 });
+        start = if start == usize::MAX { 0 } else { start + 1 };
         let end = <basic_string<i8>>::find(s, b'\n' as i8, pos);
         <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
             ret,
@@ -674,17 +674,17 @@ pub unsafe fn StripTrailingWhitespace(ret: *mut basic_string<i8>, text: *const b
         let end: usize = if newline == usize::MAX { <basic_string<i8>>::__Cr_size_const_a6eef(text) } else { newline };
         let mut last = end;
         while last > start
-            && (*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, last.wrapping_sub(1)) as u8 == b' '
-                || *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, last.wrapping_sub(1)) == 9)
+            && (*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, last - 1) as u8 == b' '
+                || *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, last - 1) == 9)
         {
-            last = last.wrapping_sub(1);
+            last -= 1;
         }
         <basic_string<i8>>::append_string_ref_usize_usize(ret, text, start, last.wrapping_sub(start));
         if newline == usize::MAX {
             break;
         }
         <basic_string<i8>>::op_add_assign(ret, b'\n' as i8);
-        start = newline.wrapping_add(1);
+        start = newline + 1;
     }
     core::mem::forget(_out);
 }
@@ -2554,7 +2554,7 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
             err,
         );
         let mut rng = Random::new(42);
-        Random::Range(&raw mut rng, (-isize::MAX).wrapping_sub(1), isize::MAX);
+        Random::Range(&raw mut rng, -isize::MAX - 1, isize::MAX);
         rt::local!(weights, vector_f64);
         vector_f64::__Cr_ctor_T_494ed(
             weights,
@@ -2700,7 +2700,7 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
                     depth_ok = false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         TunableRegistry::Reset(reg);
         Checker::Check(checker, c"codegen: expression recursion depth stays bounded".as_ptr(), depth_ok, err);

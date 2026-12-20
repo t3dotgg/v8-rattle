@@ -194,7 +194,7 @@ impl EscapeAnalysisReducer {
                     Node::ReplaceInput(node, i, ret_);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -238,7 +238,7 @@ impl EscapeAnalysisReducer {
                     Self::ReduceDeoptState(this, input, effect, deduplicator),
                     i,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             NodeHashCache_Constructor::Get(&raw mut new_node)
         } else {

@@ -14,7 +14,6 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_OpIndex_202a};
-use crate::lib::__utility::pair::__Cr_get_T_598_ee0ff;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_OpIndex;
 use crate::lib::sstream::stringstream;
@@ -23,7 +22,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::src::base::flags::Flags;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::small_map::{SmallMap_fb36, SmallMap_fb36_const_iterator, SmallMap_fb36_iterator};
-use crate::src::base::small_vector::{SmallVector_OpIndex_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::machine_type::MachineType;
@@ -199,7 +198,7 @@ impl TestInstance {
     }
 
     pub unsafe fn CompileAsJSBuiltin(this: *mut Self) -> Handle<Code> {
-        let parameter_count = SmallVector_OpIndex_4::size(&raw const (*this).parameters_) as i32;
+        let parameter_count = <base_SmallVector_fb147<OpIndex, 4>>::size(&raw const (*this).parameters_) as i32;
         let call_descriptor = Linkage::GetJSCallDescriptor(
             Self::zone(this),
             false,
@@ -222,7 +221,7 @@ pub struct TestInstance {
     pub zone_: *mut Zone,
     pub context_: Handle<Context>,
     pub captured_operations_: SmallMap_fb36,
-    pub parameters_: SmallVector_OpIndex_4,
+    pub parameters_: base_SmallVector_fb147<OpIndex, 4>,
 }
 
 impl rt::Destroy for TestInstance {
@@ -233,7 +232,7 @@ impl rt::Destroy for TestInstance {
 impl TestInstance {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_OpIndex_4::base_dtor_3888b(&raw mut (*this).parameters_);
+        <base_SmallVector_fb147<OpIndex, 4>>::base_dtor_3888b(&raw mut (*this).parameters_);
         SmallMap_fb36::base_dtor_bb526(&raw mut (*this).captured_operations_);
         unique_ptr_ofstream::__Cr_dtor_95312(&raw mut (*this).stream_);
         unique_ptr_Assembler_VariableReducer::__Cr_dtor_aa150(&raw mut (*this).assembler_);
@@ -340,7 +339,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         CallRuntimeTest_OptionalArguments_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -365,7 +364,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_LoopPeelingSingleInputPhi_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -390,7 +389,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_DCEGoto_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -415,7 +414,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_LoopVar_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -440,7 +439,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -465,7 +464,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ControlFlowTest_BranchElimination_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -490,7 +489,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshNonSharedStructAfterAtomicStructSet_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -515,7 +514,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructEscapedViaAssertNotNull_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -540,7 +539,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructWithTypeCastAndAnnotation_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -565,7 +564,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -592,7 +591,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -617,7 +616,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -642,7 +641,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -667,7 +666,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -692,7 +691,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherLoad_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -717,7 +716,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalBitcastUse_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -742,7 +741,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_537::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -767,7 +766,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_First_Load_Test_TestBody_Lambda_564::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -792,7 +791,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -819,7 +818,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -846,7 +845,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmInterveningNonAtomicStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -873,7 +872,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -900,7 +899,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -927,7 +926,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmTriviallyEliminatedStructGet_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -954,7 +953,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmAtomicStructGetNoElimination_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -981,7 +980,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStructSet_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1008,7 +1007,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAtomicStructSet_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1033,7 +1032,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetInterveningStructSetOnFreshStruct_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1058,7 +1057,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructAfterSupertypeStructSet_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1083,7 +1082,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1108,7 +1107,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1133,7 +1132,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1158,7 +1157,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1183,7 +1182,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1208,7 +1207,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1233,7 +1232,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1258,7 +1257,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         StoreStoreEliminationReducerTest_MergeObjectInitialzationStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1285,7 +1284,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         TypeswitchTest_Simple_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1310,7 +1309,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_PairwiseF32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1335,7 +1334,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1360,7 +1359,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_SingleExtMulI8Dot_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1385,7 +1384,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_AddPairwiseMulI8Dot_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1410,7 +1409,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_UpperToLowerF32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1435,7 +1434,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1460,7 +1459,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1485,7 +1484,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1510,7 +1509,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1535,7 +1534,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1560,7 +1559,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1585,7 +1584,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd128ConstantValueNumbering_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1610,7 +1609,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1635,7 +1634,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd128ShuffleValueNumbering_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1660,7 +1659,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1685,7 +1684,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_Simd256ConstantValueNumbering_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1710,7 +1709,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_count {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i, RegisterRepresentation::Tagged(), std::ptr::null::<i8>()));
         }
         WasmSimdTest_UpperToLowerI32x4AddReduce_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1735,7 +1734,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda::call(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1760,7 +1759,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         ControlFlowTest_SelectLoweringReturnMergeFolding_Test_TestBody_Lambda::call(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -1785,7 +1784,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1812,7 +1811,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1839,7 +1838,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1866,7 +1865,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1893,7 +1892,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1920,7 +1919,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1947,7 +1946,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -1974,7 +1973,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStore_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2001,7 +2000,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_IndexedStore_Invalidates_Offset_On_Other_Object_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -2026,7 +2025,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         LateLoadEliminationReducerTest_CreateSimpleStoreLoadTest_Lambda::<WordWithBits<N>>::call(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -2037,7 +2036,10 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn GetParameter<T: Copy>(this: *mut Self, index: i32) -> V<T> {
-        V::<T>::new_OpIndex(*SmallVector_OpIndex_4::op_index(&raw mut (*this).parameters_, index as usize))
+        V::<T>::new_OpIndex(*<base_SmallVector_fb147<OpIndex, 4>>::op_index(
+            &raw mut (*this).parameters_,
+            index as usize,
+        ))
     }
 
     #[inline]
@@ -2066,7 +2068,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -2091,7 +2093,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2118,7 +2120,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test_TestBody_Lambda::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -2143,7 +2145,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2170,7 +2172,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2197,7 +2199,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2224,7 +2226,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2251,7 +2253,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443::call_TestInstance(
             builder, ret,
@@ -2278,7 +2280,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474::call_TestInstance(
             builder, ret,
@@ -2305,7 +2307,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -2330,7 +2332,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537::call_TestInstance(builder, ret);
         // Need to clear the Assembler before returning so that we don't end up with
@@ -2355,7 +2357,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570::call_TestInstance(
             builder, ret,
@@ -2382,7 +2384,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588::call_TestInstance(
             builder, ret,
@@ -2409,7 +2411,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2436,7 +2438,7 @@ impl TestInstance {
         let start_block = Assembler_VariableReducer::NewBlock(Self::Asm(ret));
         Assembler_VariableReducer::Bind(Self::Asm(ret), start_block, SourceLocation::CurrentIfDebug());
         for i in 0..parameter_reps.size() {
-            SmallVector_OpIndex_4::push_back(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(&raw mut (*ret).parameters_, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Parameter_i32_RegisterRepresentation_i8_ptr_a0604(&raw mut (*Self::Asm(ret)).base_VariableReducer_c677.base.base.base.base, i as i32, *parameter_reps.op_index(i), std::ptr::null::<i8>()));
         }
         MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda::call_TestInstance(
             builder, ret,
@@ -2498,7 +2500,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2542,7 +2544,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2588,7 +2590,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2634,7 +2636,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2680,7 +2682,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2724,7 +2726,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2768,7 +2770,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2814,7 +2816,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2860,7 +2862,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2906,7 +2908,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2952,7 +2954,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2998,7 +3000,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3044,7 +3046,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3090,7 +3092,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3136,7 +3138,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
+                let captured = &raw mut (*parts).second;
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3164,7 +3166,7 @@ impl TestInstance {
 
     #[inline]
     pub unsafe fn GetParameterCount(this: *const Self) -> i32 {
-        SmallVector_OpIndex_4::size(&raw const (*this).parameters_) as i32
+        <base_SmallVector_fb147<OpIndex, 4>>::size(&raw const (*this).parameters_) as i32
     }
 
     #[inline]
@@ -3309,7 +3311,7 @@ impl TestInstance {
         (*this).zone_ = zone;
         (*this).context_ = context;
         SmallMap_fb36::ctor(&raw mut (*this).captured_operations_);
-        SmallVector_OpIndex_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).parameters_);
+        <base_SmallVector_fb147<OpIndex, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).parameters_);
     }
 }
 

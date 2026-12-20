@@ -143,7 +143,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                 ZoneBuffer::write_u32v(buffer, offset);
                 ZoneBuffer::write_u32v(buffer, 1); // Hint length.
                 ZoneBuffer::write_u8(buffer, log_relative_call_count);
-                slot_index = slot_index.wrapping_add(1);
+                slot_index += 1;
             }
             ZoneBuffer::patch_u32v(
                 buffer,
@@ -230,7 +230,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                                 CallSiteFeedback::call_count(slot, call) as f64 * 1e02 / total_count_at_slot as f64,
                             )),
                         );
-                        call = call.wrapping_add(1);
+                        call += 1;
                     }
                     ZoneBuffer::patch_u32v(
                         buffer,
@@ -238,7 +238,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                         ZoneBuffer::offset(buffer).wrapping_sub(hint_offset) as u32,
                     );
                 }
-                slot_index = slot_index.wrapping_add(1);
+                slot_index += 1;
             }
             ZoneBuffer::patch_u32v(buffer, num_hints_offset, num_hints);
         }

@@ -206,7 +206,7 @@ impl DivisionByConstant_Signed32_Test {
                     }
                 }
             }
-            k = k.wrapping_add(1);
+            k += 1;
         }
         let mut k: u32 = 1;
         while k <= (32i32 - 2) as u32 {
@@ -217,7 +217,7 @@ impl DivisionByConstant_Signed32_Test {
                     c"M32(0x80000001U, k - 1, false)".as_ptr(),
                     c"s32(1 << k)".as_ptr(),
                     &MagicNumbersForDivision::<u32>::new(0x80000001, k.wrapping_sub(1), false),
-                    &s32(1i32.wrapping_shl(k)),
+                    &s32(1 << k),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -237,7 +237,7 @@ impl DivisionByConstant_Signed32_Test {
                     }
                 }
             }
-            k = k.wrapping_add(1);
+            k += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -671,8 +671,8 @@ impl DivisionByConstant_Unsigned32_Test {
                     &raw mut gtest_ar,
                     c"M32(1U << (32 - k), 0, false)".as_ptr(),
                     c"u32(1U << k)".as_ptr(),
-                    &MagicNumbersForDivision::<u32>::new(1u32.wrapping_shl(32u32.wrapping_sub(k)), 0, false),
-                    &u32_(1u32.wrapping_shl(k)),
+                    &MagicNumbersForDivision::<u32>::new(1u32.wrapping_shl(32 - k), 0, false),
+                    &u32_(1 << k),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -692,7 +692,7 @@ impl DivisionByConstant_Unsigned32_Test {
                     }
                 }
             }
-            k = k.wrapping_add(1);
+            k += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1175,7 +1175,7 @@ impl DivisionByConstant_Signed64_Test {
                     }
                 }
             }
-            k = k.wrapping_add(1);
+            k += 1;
         }
         let mut k: u32 = 1;
         while k <= (64i32 - 2) as u32 {
@@ -1186,7 +1186,7 @@ impl DivisionByConstant_Signed64_Test {
                     c"M64(0x8000000000000001ULL, k - 1, false)".as_ptr(),
                     c"s64(1LL << k)".as_ptr(),
                     &MagicNumbersForDivision::<usize>::new(0x8000000000000001, k.wrapping_sub(1), false),
-                    &s64(1i64.wrapping_shl(k) as isize),
+                    &s64((1i64 << k) as isize),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1206,7 +1206,7 @@ impl DivisionByConstant_Signed64_Test {
                     }
                 }
             }
-            k = k.wrapping_add(1);
+            k += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1640,8 +1640,8 @@ impl DivisionByConstant_Unsigned64_Test {
                     &raw mut gtest_ar,
                     c"M64(1ULL << (64 - k), 0, false)".as_ptr(),
                     c"u64(1ULL << k)".as_ptr(),
-                    &MagicNumbersForDivision::<usize>::new(1u64.wrapping_shl(64u32.wrapping_sub(k)) as usize, 0, false),
-                    &u64_(1u64.wrapping_shl(k) as usize),
+                    &MagicNumbersForDivision::<usize>::new(1u64.wrapping_shl(64 - k) as usize, 0, false),
+                    &u64_((1u64 << k) as usize),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1661,7 +1661,7 @@ impl DivisionByConstant_Unsigned64_Test {
                     }
                 }
             }
-            k = k.wrapping_add(1);
+            k += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);

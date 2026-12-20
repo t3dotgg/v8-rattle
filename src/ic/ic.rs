@@ -13,11 +13,10 @@ use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::__Cr_function_fn_c0c0a;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_FeedbackNexus_1};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair_DirectHandle_Map_aa6b;
 use crate::lib::__vector::vector::vector_MaybeObjectHandle;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::tuple_Tagged_AbstractCode_ref_i32_ref;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::api::api_arguments::PropertyCallbackArguments;
 use crate::src::ast::ast::ObjectLiteral;
@@ -40,7 +39,6 @@ use crate::src::common::globals::{
     keyed_access_store_mode, new_js_object_type, store_origin, typeof_mode,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::copies::lib::tuple::tie_Tagged_AbstractCode_i32;
 use crate::src::execution::arguments::Arguments;
 use crate::src::execution::frame_constants::CommonFrameConstants;
 use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterator, StackFrame};
@@ -67,7 +65,6 @@ use crate::src::ic::ic_stats::ICStats;
 use crate::src::ic::stub_cache::StubCache;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::tracing_flags::{TracingFlags, TracingFlags_ic_stats};
-use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 use crate::src::objects::casting::{
     Cast_HeapObject_Object_Tagged, TryCast_JSFunction_Object_DirectHandle, internal_Cast_T_SourceLocation_520_7b03b,
@@ -94,9 +91,7 @@ use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::{FieldType, IsAny};
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakHomomorphicFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{
-    HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, kElementsStartIndex, kEntrySize,
-};
+use crate::src::objects::hash_table::{HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, kEntrySize};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     HeapObject, IsAccessorInfo, IsAccessorPair, IsCallableJSFunction, IsDataHandler_Tagged_HeapObject,
@@ -325,13 +320,7 @@ impl IC {
             if keyed_prefix { c"Keyed".as_ptr() } else { rt::EMPTY.as_ptr() },
         );
         <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*ic_info).type_, type_);
-        let mut code_offset: i32 = 0;
-        let mut code = <internal_Tagged_c3d49<AbstractCode>>::new();
-        let mut t_2 = JavaScriptFrame::GetActiveCodeAndOffset(frame);
-        tuple_Tagged_AbstractCode_ref_i32_ref::op_assign_Tagged_AbstractCode_i32_0(
-            &mut tie_Tagged_AbstractCode_i32(&raw mut code, &raw mut code_offset),
-            &raw mut t_2,
-        );
+        let (code, code_offset) = JavaScriptFrame::GetActiveCodeAndOffset(frame).parts_8b9df();
         JavaScriptFrame::CollectFunctionAndOffsetForICStats(Self::isolate(this), function, code, code_offset);
         // Reserve enough space for IC transition state, the longest length is 17.
         <basic_string<i8>>::__Cr_reserve_usize_7eeac(&raw mut (*ic_info).state, 17);
@@ -350,12 +339,12 @@ impl IC {
             (*ic_info).number_of_own_descriptors =
                 Map::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32;
             {
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 to_string_i32(
-                    t_3.p(),
+                    t_2.p(),
                     Map::instance_type(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32,
                 );
-                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ic_info).instance_type, t_3.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ic_info).instance_type, t_2.live());
             }
         } else {
             (*ic_info).map = std::ptr::null_mut::<rt::c_void>();
@@ -380,7 +369,7 @@ impl IC {
         (*this).kind_ = kind;
         (*this).lookup_start_object_map_ = Handle::<Map>::new();
         (*this).accessor_ = MaybeHandle::<Object>::new();
-        <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
+        DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
             &raw mut (*this).target_maps_,
             isolate,
         );
@@ -1042,9 +1031,8 @@ impl IC {
             let mut begin_1 = MapsAndHandlers::begin(maps_and_handlers);
             let end_1 = MapsAndHandlers::end(maps_and_handlers);
             while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_1, end_1) {
-                let mut parts = begin_1.op_deref();
-                let old_handler = __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-                if (*old_handler).op_deref().base.op_ne::<1>(new_smi_handler.base) {
+                let old_handler = begin_1.op_deref().second;
+                if old_handler.op_deref().base.op_ne::<1>(new_smi_handler.base) {
                     return false;
                 }
                 MapsAndHandlers_Iterator_::op_inc(&raw mut begin_1);
@@ -1079,9 +1067,8 @@ impl IC {
         let mut begin_2 = MapsAndHandlers::begin(maps_and_handlers);
         let end_2 = MapsAndHandlers::end(maps_and_handlers);
         while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_2, end_2) {
-            let mut parts_2 = begin_2.op_deref();
-            let map = __Cr_get_T_610_8d36b::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts_2);
-            <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_d53ee(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>, IC_UpdateHomomorphicIC_Lambda::call(&raw const get_hash, (*map).internal_op_deref_const_6bcd5()) as u32, Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>((*map).internal_op_deref_const_6bcd5())), kDefaultMode);
+            let map = begin_2.op_deref().first;
+            <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_d53ee(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>, IC_UpdateHomomorphicIC_Lambda::call(&raw const get_hash, map.internal_op_deref_const_6bcd5()) as u32, Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(map.internal_op_deref_const_6bcd5())), kDefaultMode);
             MapsAndHandlers_Iterator_::op_inc(&raw mut begin_2);
         }
         <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_d53ee(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>, IC_UpdateHomomorphicIC_Lambda::call(&raw const get_hash, Self::lookup_start_object_map(this).internal_op_deref_const_a21ff()) as u32, Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(Self::lookup_start_object_map(this).internal_op_deref_const_a21ff())), kDefaultMode);
@@ -1100,7 +1087,7 @@ pub struct IC_UpdateHomomorphicIC_Lambda {
 impl IC_UpdateHomomorphicIC_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map>) -> i32 {
-        (map.base.base.ptr().wrapping_shr(kTaggedSizeLog2 as u32) & (*(*this).capacity).wrapping_sub(1) as usize) as i32
+        ((map.base.base.ptr() >> kTaggedSizeLog2) & (*(*this).capacity).wrapping_sub(1) as usize) as i32
     }
 }
 
@@ -1355,7 +1342,7 @@ impl IC {
         {
             return false;
         }
-        number_of_valid_maps = number_of_valid_maps.wrapping_add(1);
+        number_of_valid_maps += 1;
         if number_of_valid_maps == 1 {
             Self::ConfigureVectorState_DirectHandle_Name_DirectHandle_Map_MaybeObjectD(
                 this,
@@ -1487,10 +1474,8 @@ impl IC {
         let mut begin_1 = MapsAndHandlers::begin(maps_and_handlers);
         let end_1 = MapsAndHandlers::end(maps_and_handlers);
         while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let mut parts = begin_1.op_deref();
-            let map = __Cr_get_T_610_8d36b::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-            let handler = __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-            Self::UpdateMegamorphicCache(this, *map, name, handler);
+            let pair_DirectHandle_Map_aa6b { first: map, second: handler } = begin_1.op_deref();
+            Self::UpdateMegamorphicCache(this, map, name, &raw const handler);
             MapsAndHandlers_Iterator_::op_inc(&raw mut begin_1);
         }
     }
@@ -1980,7 +1965,7 @@ impl LoadIC {
                         ),
                         IC::isolate(this as *const IC),
                     );
-                    let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ kEntrySize }, { kElementsStartIndex }>(exports.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, DirectHandle::<Object>::new_T_669::<Name>(LookupIterator::name(lookup)), Smi::ToInt(Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(LookupIterator::name(lookup).internal_op_deref_const_6bcd5().base.base))));
+                    let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b::<{ kEntrySize }>(exports.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, DirectHandle::<Object>::new_T_669::<Name>(LookupIterator::name(lookup)), Smi::ToInt(Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(LookupIterator::name(lookup).internal_op_deref_const_6bcd5().base.base))));
                     // We found the accessor, so the entry must exist.
                     rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
                     let value_index =
@@ -2915,20 +2900,17 @@ impl KeyedLoadIC {
         let end_1 = MapsAndHandlers::end(old_maps_and_handlers);
         while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_1, end_1) {
             'next: {
-                let mut parts = begin_1.op_deref();
-                let old_map = __Cr_get_T_610_8d36b::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-                let maybe_old_handler =
-                    __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
+                let pair_DirectHandle_Map_aa6b { first: old_map, second: maybe_old_handler } = begin_1.op_deref();
                 // Filter out deprecated maps to ensure their instances get migrated.
-                if Map::is_deprecated((*old_map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+                if Map::is_deprecated(old_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                     break 'next;
                 }
                 let mut old_load_mode = keyed_access_load_mode::kInBounds;
-                if !(*maybe_old_handler).is_null() {
-                    old_load_mode = LoadHandler::GetKeyedAccessLoadMode((*maybe_old_handler).op_deref());
+                if !maybe_old_handler.is_null() {
+                    old_load_mode = LoadHandler::GetKeyedAccessLoadMode(maybe_old_handler.op_deref());
                 }
                 let tmap = Map::FindElementsKindTransitionedMap(
-                    (*old_map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    old_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IC::isolate(this as *const IC),
                     <__Cr_span_af3c9<DirectHandle<Map>>>::__Cr_new_T_465_20c53(MapsAndHandlers::maps(
                         old_maps_and_handlers,
@@ -2941,7 +2923,7 @@ impl KeyedLoadIC {
                 // (ConsolidateElementLoad) consolidates them without transitioning.
                 if !tmap.base.is_null()
                     && !IsSimpleMapChangeTransition(
-                        Map::elements_kind((*old_map).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                        Map::elements_kind(old_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         Map::elements_kind(tmap.op_arrow()),
                     )
                 {
@@ -2949,22 +2931,22 @@ impl KeyedLoadIC {
                     // among receiver_maps as unstable because the ICs and the optimizing
                     // compilers may perform an elements kind transition for this kind of
                     // receivers.
-                    if Map::is_stable((*old_map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+                    if Map::is_stable(old_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                         Map::NotifyLeafMapLayoutChange(
-                            (*old_map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                            old_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             IC::isolate(this as *const IC),
                         );
                     }
                     MapsAndHandlers::emplace_back(
                         new_maps_and_handlers,
-                        *old_map,
+                        old_map,
                         MaybeObjectDirectHandle::new_MaybeObjectHandle(MaybeObjectHandle::new_Handle_Object(
                             Self::LoadElementHandler(
                                 this,
-                                *old_map,
+                                old_map,
                                 GetUpdatedLoadModeForMap(
                                     IC::isolate(this as *const IC),
-                                    *old_map,
+                                    old_map,
                                     old_load_mode,
                                     new_load_mode,
                                 ),
@@ -2977,14 +2959,14 @@ impl KeyedLoadIC {
                 } else {
                     MapsAndHandlers::emplace_back(
                         new_maps_and_handlers,
-                        *old_map,
+                        old_map,
                         MaybeObjectDirectHandle::new_MaybeObjectHandle(MaybeObjectHandle::new_Handle_Object(
                             Self::LoadElementHandler(
                                 this,
-                                *old_map,
+                                old_map,
                                 GetUpdatedLoadModeForMap(
                                     IC::isolate(this as *const IC),
-                                    *old_map,
+                                    old_map,
                                     old_load_mode,
                                     new_load_mode,
                                 ),
@@ -4542,14 +4524,13 @@ impl KeyedStoreIC {
                 handler,
             );
         } else if MapsAndHandlers::size(target_maps_and_handlers) == 1 {
-            let mut parts = MapsAndHandlers::op_index(target_maps_and_handlers, 0);
-            let map = __Cr_get_T_610_8d36b::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-            let handler = __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
+            let pair_DirectHandle_Map_aa6b { first: map, second: handler } =
+                MapsAndHandlers::op_index(target_maps_and_handlers, 0);
             IC::ConfigureVectorState_DirectHandle_Name_DirectHandle_Map_MaybeObjectD(
                 this as *mut IC,
                 DirectHandle::<Name>::new(),
-                *map,
-                handler,
+                map,
+                &raw const handler,
             );
         } else {
             IC::ConfigureVectorState_DirectHandle_Name_MapsAndHandlers_ref(
@@ -4691,15 +4672,14 @@ impl KeyedStoreIC {
         }
         let mut i: usize = 0;
         while i < MapsAndHandlers::size(receiver_maps_and_handlers) {
-            let mut parts = MapsAndHandlers::op_index(receiver_maps_and_handlers, i);
-            let receiver_map = __Cr_get_T_610_8d36b::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-            let old_handler = __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
+            let pair_DirectHandle_Map_aa6b { first: receiver_map, second: old_handler } =
+                MapsAndHandlers::op_index(receiver_maps_and_handlers, i);
             let mut transition = DirectHandle::<Map>::new();
             let handler: DirectHandle<Object> = if Map::instance_type(
-                (*receiver_map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                receiver_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             ) < instance_types::FIRST_JS_RECEIVER_TYPE
                 || Map::ShouldCheckForReadOnlyElementsInPrototypeChain(
-                    (*receiver_map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    receiver_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IC::isolate(this as *const IC),
                 ) {
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(StoreHandler::StoreSlow_Isolate_ptr(
@@ -4708,15 +4688,15 @@ impl KeyedStoreIC {
                 ))
             } else {
                 let tmap = Map::FindElementsKindTransitionedMap(
-                    (*receiver_map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    receiver_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IC::isolate(this as *const IC),
                     <__Cr_span_af3c9<DirectHandle<Map>>>::new_DirectHandleVector_Map_ref(&raw mut receiver_maps),
                     concurrency_mode::kSynchronous,
                 );
                 if !tmap.base.is_null() {
-                    if Map::is_stable((*receiver_map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+                    if Map::is_stable(receiver_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                         Map::NotifyLeafMapLayoutChange(
-                            (*receiver_map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                            receiver_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             IC::isolate(this as *const IC),
                         );
                     }
@@ -4725,8 +4705,22 @@ impl KeyedStoreIC {
                 }
                 let mut validity_cell = MaybeDirectHandle_Union_Smi_Cell::new();
                 let mut old_handler_obj = Tagged_HeapObject::new();
-                if !(*old_handler).is_null() && (*old_handler).op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut old_handler_obj) && IsDataHandler_Tagged_HeapObject(old_handler_obj) {
-                    validity_cell = MaybeDirectHandle_Union_Smi_Cell::new_T_259::<internal_Union_e13b5<Smi, Cell>>(internal_direct_handle_T_Isolate_ptr_140_5390d::<internal_Union_e13b5<Smi, Cell>>(DataHandler::validity_cell(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<DataHandler>(old_handler_obj, SourceLocation::CurrentIfDebug()).op_arrow()), IC::isolate(this as *const IC)));
+                if !old_handler.is_null() && old_handler.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const::<{
+                    TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965
+                }>(&raw mut old_handler_obj) && IsDataHandler_Tagged_HeapObject(old_handler_obj)
+                {
+                    validity_cell = MaybeDirectHandle_Union_Smi_Cell::new_T_259::<internal_Union_e13b5<Smi, Cell>>(
+                        internal_direct_handle_T_Isolate_ptr_140_5390d::<internal_Union_e13b5<Smi, Cell>>(
+                            DataHandler::validity_cell(
+                                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<DataHandler>(
+                                    old_handler_obj,
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                                .op_arrow(),
+                            ),
+                            IC::isolate(this as *const IC),
+                        ),
+                    );
                 }
                 // TODO(mythria): Do not recompute the handler if we know there is no
                 // change in the handler.
@@ -4738,7 +4732,7 @@ impl KeyedStoreIC {
                 if !transition.is_null() {
                     DirectHandle::<Object>::internal_new_T_674_f08ef(StoreHandler::StoreElementTransition(
                         IC::isolate(this as *const IC),
-                        *receiver_map,
+                        receiver_map,
                         transition,
                         store_mode,
                         validity_cell,
@@ -4746,19 +4740,19 @@ impl KeyedStoreIC {
                 } else {
                     DirectHandle::<Object>::internal_new_T_674_f08ef(Self::StoreElementHandler(
                         this,
-                        *receiver_map,
+                        receiver_map,
                         store_mode,
                         validity_cell,
                     ))
                 }
             };
-            MapsAndHandlers::set_map(receiver_maps_and_handlers, i, *receiver_map);
+            MapsAndHandlers::set_map(receiver_maps_and_handlers, i, receiver_map);
             MapsAndHandlers::set_handler(
                 receiver_maps_and_handlers,
                 i,
                 MaybeObjectDirectHandle::new_DirectHandle_Object(handler),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7715,7 +7709,7 @@ impl IC {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const IC_VTABLE.0.0.slots as *const rt::Table;
-        <DirectHandleSmallVector<Map, 4>>::dtor(&raw mut (*this).target_maps_);
+        DirectHandleSmallVector::<Map, 4>::dtor(&raw mut (*this).target_maps_);
     }
 
     #[inline]
@@ -7805,8 +7799,8 @@ impl IC {
     #[inline]
     pub unsafe fn FirstTargetMap(this: *mut Self) -> internal_Tagged_c3d49<Map> {
         Self::FindTargetMaps(this);
-        if !<DirectHandleSmallVector<Map, 4>>::empty(&raw const (*this).target_maps_) {
-            (*<DirectHandleSmallVector<Map, 4>>::op_index(&raw mut (*this).target_maps_, 0))
+        if !DirectHandleSmallVector::<Map, 4>::empty(&raw const (*this).target_maps_) {
+            (*DirectHandleSmallVector::<Map, 4>::op_index(&raw mut (*this).target_maps_, 0))
                 .internal_op_deref_const_6bcd5()
         } else {
             <internal_Tagged_c3d49<Map>>::new()

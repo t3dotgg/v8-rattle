@@ -30,9 +30,7 @@ use crate::src::base::memory::{Memory, ReadUnalignedValue_Simd128};
 use crate::src::base::numerics::safe_conversions::{
     checked_cast_u32_CheckOnFailure_i32, checked_cast_u32_CheckOnFailure_usize,
 };
-use crate::src::base::small_vector::{
-    SmallVector_TranslatedFrame_3, SmallVector_TranslatedValue_8, base_kInlineSize_c63ae, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_c63ae, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::register_base::{RegisterBase, op_shl_XMMRegister_const_i8_ptr};
 use crate::src::codegen::safepoint_table_base::SafepointEntryBase;
@@ -1405,8 +1403,8 @@ impl TranslatedFrame {
                 internal_handle_T_Isolate_ptr_72_3c72b::<BytecodeArray>((*this).raw_bytecode_array_, isolate);
         }
         for value in rt::each(
-            SmallVector_TranslatedValue_8::begin(&raw mut (*this).values_),
-            SmallVector_TranslatedValue_8::end(&raw mut (*this).values_),
+            <base_SmallVector_fb147<TranslatedValue, 8>>::begin(&raw mut (*this).values_),
+            <base_SmallVector_fb147<TranslatedValue, 8>>::end(&raw mut (*this).values_),
         ) {
             TranslatedValue::Handlify(value);
         }
@@ -1812,7 +1810,7 @@ impl TranslatedFrame {
         let mut values_to_skip: i32 = 1;
         while values_to_skip > 0 {
             // Consume the current element.
-            values_to_skip = values_to_skip.wrapping_sub(1);
+            values_to_skip -= 1;
             // Add all the children.
             values_to_skip = values_to_skip.wrapping_add(TranslatedValue::GetChildrenCount(*iter));
             *iter = (*iter).add(1);
@@ -1833,7 +1831,8 @@ impl TranslatedState {
         type_: CreateArgumentsType,
         trace_file: *mut _IO_FILE,
     ) {
-        let frame = SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, frame_index as usize);
+        let frame =
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, frame_index as usize);
         let length: u32 = if type_ == create_arguments_type::kRestParameter {
             if (*this).actual_argument_count_ > (*this).formal_parameter_count_ {
                 (*this).actual_argument_count_.wrapping_sub((*this).formal_parameter_count_)
@@ -1844,7 +1843,7 @@ impl TranslatedState {
             (*this).actual_argument_count_
         };
         let object_index = vector_ObjectPosition::size(&raw const (*this).object_positions_) as i32;
-        let value_index = SmallVector_TranslatedValue_8::size(&raw const (*frame).values_) as i32;
+        let value_index = <base_SmallVector_fb147<TranslatedValue, 8>>::size(&raw const (*frame).values_) as i32;
         if !trace_file.is_null() {
             PrintF__IO_FILE_ptr(
                 trace_file,
@@ -1931,8 +1930,9 @@ impl TranslatedState {
     ) -> i32 {
         rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
-        let frame = SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, frame_index as usize);
-        let value_index = SmallVector_TranslatedValue_8::size(&raw const (*frame).values_) as i32;
+        let frame =
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, frame_index as usize);
+        let value_index = <base_SmallVector_fb147<TranslatedValue, 8>>::size(&raw const (*frame).values_) as i32;
         let opcode = DeoptTranslationIterator::NextOpcode(iterator);
         match opcode {
             translation_opcode::BEGIN_WITH_FEEDBACK
@@ -2271,8 +2271,9 @@ impl TranslatedState {
     ) -> i32 {
         rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
-        let frame = SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, frame_index as usize);
-        let value_index = SmallVector_TranslatedValue_8::size(&raw const (*frame).values_) as i32;
+        let frame =
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, frame_index as usize);
+        let value_index = <base_SmallVector_fb147<TranslatedValue, 8>>::size(&raw const (*frame).values_) as i32;
         let opcode = DeoptTranslationIterator::NextOpcode(iterator);
         match opcode {
             translation_opcode::BEGIN_WITH_FEEDBACK
@@ -2957,7 +2958,7 @@ impl TranslatedState {
     /// frame. It is used by stack trace generation and various debugging features.
     pub unsafe fn ctor_JavaScriptFrame_ptr(this: *mut Self, frame: *const JavaScriptFrame) {
         (*this).purpose_ = Self::kFrameInspection;
-        SmallVector_TranslatedFrame_3::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames_);
+        <base_SmallVector_fb147<TranslatedFrame, 3>>::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames_);
         (*this).isolate_ = std::ptr::null_mut::<Isolate>();
         (*this).stack_frame_pointer_ = kNullAddress;
         (*this).object_positions_ = vector_ObjectPosition::new();
@@ -3020,7 +3021,10 @@ impl TranslatedState {
         rt::check!(TranslationOpcodeIsBegin(opcode), V8_Fatal, c"TranslationOpcodeIsBegin(opcode)");
         DeoptTranslationIterator::NextOperand(iterator); // Skip the lookback distance.
         let count = DeoptTranslationIterator::NextOperand(iterator);
-        SmallVector_TranslatedFrame_3::base_reserve_usize_ea7f2(&raw mut (*this).frames_, count as usize);
+        <base_SmallVector_fb147<TranslatedFrame, 3>>::base_reserve_usize_ea7f2(
+            &raw mut (*this).frames_,
+            count as usize,
+        );
         DeoptTranslationIterator::NextOperand(iterator); // Drop JS frames count.
         if opcode == translation_opcode::BEGIN_WITH_FEEDBACK {
             Self::ReadUpdateFeedback(
@@ -3046,9 +3050,12 @@ impl TranslatedState {
                     input_frame_pointer,
                     trace_file,
                 );
-                SmallVector_TranslatedFrame_3::push_back_TranslatedFrame(&raw mut (*this).frames_, t_1.live());
+                <base_SmallVector_fb147<TranslatedFrame, 3>>::push_back_TranslatedFrame(
+                    &raw mut (*this).frames_,
+                    t_1.live(),
+                );
             }
-            let frame = SmallVector_TranslatedFrame_3::back(&raw mut (*this).frames_);
+            let frame = <base_SmallVector_fb147<TranslatedFrame, 3>>::back(&raw mut (*this).frames_);
             // Read the values.
             let mut values_to_process = TranslatedFrame::GetValueCount(frame);
             while values_to_process > 0 || !stack_i32::__Cr_empty_const_a3607(&raw const nested_counts) {
@@ -3066,7 +3073,7 @@ impl TranslatedState {
                         let mut j: usize = 0;
                         while j < stack_i32::__Cr_size_const_63596(&raw const nested_counts) {
                             PrintF__IO_FILE_ptr(trace_file, c"  ".as_ptr(), rt::va!());
-                            j = j.wrapping_add(1);
+                            j += 1;
                         }
                     }
                 }
@@ -3117,8 +3124,8 @@ impl TranslatedState {
 
     pub unsafe fn Prepare(this: *mut Self, stack_frame_pointer: usize) {
         for frame in rt::each(
-            SmallVector_TranslatedFrame_3::begin(&raw mut (*this).frames_),
-            SmallVector_TranslatedFrame_3::end(&raw mut (*this).frames_),
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::begin(&raw mut (*this).frames_),
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::end(&raw mut (*this).frames_),
         ) {
             TranslatedFrame::Handlify(frame, Self::isolate(this));
         }
@@ -3138,9 +3145,12 @@ impl TranslatedState {
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<size_t>(object_index) < object_positions_.size()");
         let pos = *vector_ObjectPosition::op_index(&raw mut (*this).object_positions_, object_index as usize);
-        SmallVector_TranslatedValue_8::op_index(
-            &raw mut (*SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize))
-                .values_,
+        <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
+            &raw mut (*<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
+                &raw mut (*this).frames_,
+                pos.frame_index_ as usize,
+            ))
+            .values_,
             pos.value_index_ as usize,
         )
     }
@@ -3155,21 +3165,24 @@ impl TranslatedState {
         let index = TranslatedValue::object_index(slot);
         let pos = *vector_ObjectPosition::op_index(&raw mut (*this).object_positions_, index as usize);
         let mut value_index = pos.value_index_;
-        let frame = SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize);
+        let frame =
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize);
         let _cmp = base_CmpEQImpl_T_T_424_ff5e1::<TranslatedValue>(
             slot,
-            SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize),
+            <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(&raw mut (*frame).values_, value_index as usize),
         );
         rt::check!(_cmp, V8_Fatal, c"slot == &(frame->values_[value_index])");
         // TODO(dmercadier): try to avoid the recursive GetValue call.
         value_index = value_index.wrapping_add(1);
-        let left_slot = SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize);
+        let left_slot =
+            <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(&raw mut (*frame).values_, value_index as usize);
         let left = TranslatedValue::GetValue(left_slot);
         // Skipping the left input that we've just processed. Note that we can't just
         // do `value_index++`, because the left input could itself be a dematerialized
         // string concatenation, in which case it will occupy multiple slots.
         Self::SkipSlots(this, 1, frame, &raw mut value_index);
-        let right_slot = SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize);
+        let right_slot =
+            <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(&raw mut (*frame).values_, value_index as usize);
         let right = TranslatedValue::GetValue(right_slot);
         let result = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>, internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(left, SourceLocation::CurrentIfDebug()), internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(right, SourceLocation::CurrentIfDebug()), allocation_type::kYoung).ToHandleChecked();
         TranslatedValue::set_initialized_storage(slot, Handle::<HeapObject>::new_T_172::<String_>(result));
@@ -3206,8 +3219,10 @@ impl TranslatedState {
         rt::check!(_cmp, V8_Fatal, c"static_cast<size_t>(object_index) < object_positions_.size()");
         let pos = *vector_ObjectPosition::op_index(&raw mut (*this).object_positions_, object_index as usize);
         let mut value_index = pos.value_index_;
-        let frame = SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize);
-        let slot = SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize);
+        let frame =
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize);
+        let slot =
+            <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(&raw mut (*frame).values_, value_index as usize);
         value_index = value_index.wrapping_add(1);
         // Note that we cannot reach this point with kCapturedStringConcats slots,
         // since they have been already finalized in EnsureObjectAllocatedAt and
@@ -3238,13 +3253,13 @@ impl TranslatedState {
                 }
             }
             Self::SkipSlots(this, 1, frame, &raw mut children_init_index);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Read the map.
         // The map should never be materialized, so let us check we already have
         // an existing object here.
         let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            TranslatedValue::kind(SmallVector_TranslatedValue_8::op_index(
+            TranslatedValue::kind(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                 &raw mut (*frame).values_,
                 value_index as usize,
             )),
@@ -3252,7 +3267,7 @@ impl TranslatedState {
         );
         rt::check!(_cmp, V8_Fatal, c"frame->values_[value_index].kind() == TranslatedValue::kTagged");
         let map = internal_Cast_T_SourceLocation_520_d4b93::<Object, Map>(
-            TranslatedValue::GetValue(SmallVector_TranslatedValue_8::op_index(
+            TranslatedValue::GetValue(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                 &raw mut (*frame).values_,
                 value_index as usize,
             )),
@@ -3367,9 +3382,13 @@ impl TranslatedState {
     ) {
         let _cmp = CmpGEImpl_i32_i32(TranslatedValue::GetChildrenCount(slot), 2);
         rt::check!(_cmp, V8_Fatal, c"slot->GetChildrenCount() >= 2");
-        let length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(
-            SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, *value_index as usize),
-        ));
+        let length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(<base_SmallVector_fb147<
+            TranslatedValue,
+            8,
+        >>::op_index(
+            &raw mut (*frame).values_,
+            *value_index as usize,
+        )));
         let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(length, TranslatedValue::GetChildrenCount(slot).wrapping_sub(2));
         rt::check!(_cmp, V8_Fatal, c"length == slot->GetChildrenCount() - 2");
         *value_index = (*value_index).wrapping_add(1);
@@ -3385,14 +3404,14 @@ impl TranslatedState {
         rt::check!(_cmp, V8_Fatal, c"length > 0");
         for i in 0..length {
             rt::check!(
-                !TranslatedValue::IsCapturedObject(SmallVector_TranslatedValue_8::op_index(
+                !TranslatedValue::IsCapturedObject(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                     &raw mut (*frame).values_,
                     *value_index as usize
                 )),
                 V8_Fatal,
                 c"!frame->values_[*value_index].IsCapturedObject()"
             );
-            let value = TranslatedValue::GetDoubleValue(SmallVector_TranslatedValue_8::op_index(
+            let value = TranslatedValue::GetDoubleValue(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                 &raw mut (*frame).values_,
                 *value_index as usize,
             ));
@@ -3409,14 +3428,14 @@ impl TranslatedState {
         slot: *mut TranslatedValue,
     ) {
         rt::check!(
-            !TranslatedValue::IsCapturedObject(SmallVector_TranslatedValue_8::op_index(
+            !TranslatedValue::IsCapturedObject(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                 &raw mut (*frame).values_,
                 *value_index as usize
             )),
             V8_Fatal,
             c"!frame->values_[*value_index].IsCapturedObject()"
         );
-        let mut value = TranslatedValue::GetDoubleValue(SmallVector_TranslatedValue_8::op_index(
+        let mut value = TranslatedValue::GetDoubleValue(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
             &raw mut (*frame).values_,
             *value_index as usize,
         ));
@@ -3438,16 +3457,20 @@ impl TranslatedState {
         slot: *mut TranslatedValue,
     ) {
         rt::check!(
-            !TranslatedValue::IsCapturedObject(SmallVector_TranslatedValue_8::op_index(
+            !TranslatedValue::IsCapturedObject(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                 &raw mut (*frame).values_,
                 *value_index as usize
             )),
             V8_Fatal,
             c"!frame->values_[*value_index].IsCapturedObject()"
         );
-        DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(
-            SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, *value_index as usize),
-        ));
+        DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(<base_SmallVector_fb147<
+            TranslatedValue,
+            8,
+        >>::op_index(
+            &raw mut (*frame).values_,
+            *value_index as usize,
+        )));
         let box_ = Handle::<HeapObject>::new_T_172::<UninitializedHeapNumber>(
             FactoryBase::<Factory>::NewUninitializedHeapNumber_0(
                 Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
@@ -3470,9 +3493,12 @@ impl TranslatedState {
         value_index: *mut i32,
     ) {
         while slots_to_skip > 0 {
-            let slot = SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, *value_index as usize);
+            let slot = <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
+                &raw mut (*frame).values_,
+                *value_index as usize,
+            );
             *value_index = (*value_index).wrapping_add(1);
-            slots_to_skip = slots_to_skip.wrapping_sub(1);
+            slots_to_skip -= 1;
             if TranslatedValue::IsCapturedObject(slot)
                 || TranslatedValue::kind(slot) == TranslatedValue::kCapturedStringConcat
             {
@@ -3489,8 +3515,10 @@ impl TranslatedState {
         rt::check!(_cmp, V8_Fatal, c"static_cast<size_t>(object_index) < object_positions_.size()");
         let pos = *vector_ObjectPosition::op_index(&raw mut (*this).object_positions_, object_index as usize);
         let mut value_index = pos.value_index_;
-        let frame = SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize);
-        let slot = SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize);
+        let frame =
+            <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize);
+        let slot =
+            <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(&raw mut (*frame).values_, value_index as usize);
         value_index = value_index.wrapping_add(1);
         let _cmp =
             base_CmpEQImpl_T_T_424_3247d(TranslatedValue::kAllocated, TranslatedValue::materialization_state(slot));
@@ -3500,7 +3528,7 @@ impl TranslatedState {
         // The map should never be materialized, so let us check we already have
         // an existing object here.
         let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            TranslatedValue::kind(SmallVector_TranslatedValue_8::op_index(
+            TranslatedValue::kind(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                 &raw mut (*frame).values_,
                 value_index as usize,
             )),
@@ -3508,7 +3536,7 @@ impl TranslatedState {
         );
         rt::check!(_cmp, V8_Fatal, c"frame->values_[value_index].kind() == TranslatedValue::kTagged");
         let map = internal_Cast_T_SourceLocation_520_d4b93::<Object, Map>(
-            TranslatedValue::GetValue(SmallVector_TranslatedValue_8::op_index(
+            TranslatedValue::GetValue(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
                 &raw mut (*frame).values_,
                 value_index as usize,
             )),
@@ -3560,9 +3588,14 @@ impl TranslatedState {
             | instance_types::NUMBER_DICTIONARY_TYPE
             | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
                 // Check we have the right size.
-                let array_length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(
-                    SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize),
-                ));
+                let array_length =
+                    checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(<base_SmallVector_fb147<
+                        TranslatedValue,
+                        8,
+                    >>::op_index(
+                        &raw mut (*frame).values_,
+                        value_index as usize,
+                    )));
                 let instance_size =
                     <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(array_length as i32);
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -3606,9 +3639,14 @@ impl TranslatedState {
             }
             instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
                 // Verify that the arguments size is correct.
-                let args_length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(
-                    SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize),
-                ));
+                let args_length =
+                    checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(<base_SmallVector_fb147<
+                        TranslatedValue,
+                        8,
+                    >>::op_index(
+                        &raw mut (*frame).values_,
+                        value_index as usize,
+                    )));
                 let args_size = TaggedArrayBase_bd90::internal_SizeFor_i32_e668d(args_length as i32);
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     args_size,
@@ -3630,10 +3668,11 @@ impl TranslatedState {
             }
             instance_types::PROPERTY_ARRAY_TYPE => {
                 // Check we have the right size.
-                let length_or_hash = TranslatedValue::GetSmiValue(SmallVector_TranslatedValue_8::op_index(
-                    &raw mut (*frame).values_,
-                    value_index as usize,
-                ));
+                let length_or_hash =
+                    TranslatedValue::GetSmiValue(<base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
+                        &raw mut (*frame).values_,
+                        value_index as usize,
+                    ));
                 let array_length = BitField_i32_0_10::base_decode_u32_94e85::<
                     { BitField_i32_0_10::base_kMask_8d526 },
                     { base_kShift_185f4 },
@@ -4216,15 +4255,14 @@ impl TranslatedState {
     }
 
     pub unsafe fn GetFrameFromJSFrameIndex(this: *mut Self, mut jsframe_index: i32) -> *mut TranslatedFrame {
-        for i in 0..SmallVector_TranslatedFrame_3::size(&raw const (*this).frames_) {
-            if TranslatedFrame::IsJavaScriptFrame(TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
-                &raw mut (*this).frames_,
-                i,
-            ))) {
+        for i in 0..<base_SmallVector_fb147<TranslatedFrame, 3>>::size(&raw const (*this).frames_) {
+            if TranslatedFrame::IsJavaScriptFrame(TranslatedFrame::kind(
+                <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, i),
+            )) {
                 if jsframe_index > 0 {
-                    jsframe_index = jsframe_index.wrapping_sub(1);
+                    jsframe_index -= 1;
                 } else {
-                    return SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, i);
+                    return <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, i);
                 }
             }
         }
@@ -4237,35 +4275,37 @@ impl TranslatedState {
         args_count: *mut i32,
     ) -> *mut TranslatedFrame {
         let mut i: usize = 0;
-        while i < SmallVector_TranslatedFrame_3::size(&raw const (*this).frames_) {
-            if TranslatedFrame::IsJavaScriptFrame(TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
-                &raw mut (*this).frames_,
-                i,
-            ))) {
+        while i < <base_SmallVector_fb147<TranslatedFrame, 3>>::size(&raw const (*this).frames_) {
+            if TranslatedFrame::IsJavaScriptFrame(TranslatedFrame::kind(
+                <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, i),
+            )) {
                 if jsframe_index > 0 {
-                    jsframe_index = jsframe_index.wrapping_sub(1);
+                    jsframe_index -= 1;
                 } else {
                     let _cmp = base_CmpEQImpl_T_T_424_cba87(
-                        TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, i)),
+                        TranslatedFrame::kind(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
+                            &raw mut (*this).frames_,
+                            i,
+                        )),
                         TranslatedFrame::kUnoptimizedFunction,
                     );
                     rt::check!(_cmp, V8_Fatal, c"frames_[i].kind() == TranslatedFrame::kUnoptimizedFunction");
                     // We have the JS function frame, now check if it has arguments
                     // adaptor.
                     if i > 0
-                        && TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
+                        && TranslatedFrame::kind(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                             &raw mut (*this).frames_,
-                            i.wrapping_sub(1),
+                            i - 1,
                         )) == TranslatedFrame::kInlinedExtraArguments
                     {
-                        *args_count = TranslatedFrame::height(SmallVector_TranslatedFrame_3::op_index(
+                        *args_count = TranslatedFrame::height(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                             &raw mut (*this).frames_,
-                            i.wrapping_sub(1),
+                            i - 1,
                         )) as i32;
-                        return SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, i.wrapping_sub(1));
+                        return <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, i - 1);
                     }
                     *args_count = BytecodeArray::parameter_count(
-                        TranslatedFrame::bytecode_array(SmallVector_TranslatedFrame_3::op_index(
+                        TranslatedFrame::bytecode_array(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                             &raw mut (*this).frames_,
                             i,
                         ))
@@ -4273,10 +4313,10 @@ impl TranslatedState {
                         .internal_op_arrow_const_e867b()
                         .op_arrow(),
                     ) as i32;
-                    return SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, i);
+                    return <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, i);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         std::ptr::null_mut::<TranslatedFrame>()
     }
@@ -4324,8 +4364,8 @@ impl TranslatedState {
         let mut value_changed = false;
         for i in 0..length {
             let pos = *vector_ObjectPosition::op_index(&raw mut (*this).object_positions_, i as usize);
-            let value_info = SmallVector_TranslatedValue_8::op_index(
-                &raw mut (*SmallVector_TranslatedFrame_3::op_index(
+            let value_info = <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
+                &raw mut (*<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                     &raw mut (*this).frames_,
                     pos.frame_index_ as usize,
                 ))
@@ -4389,16 +4429,18 @@ impl TranslatedState {
                 previously_materialized_objects,
             );
             let _cmp = base_CmpEQImpl_T_T_424_cba87(
-                TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, 0)),
+                TranslatedFrame::kind(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
+                    &raw mut (*this).frames_,
+                    0,
+                )),
                 TranslatedFrame::kUnoptimizedFunction,
             );
             rt::check!(_cmp, V8_Fatal, c"frames_[0].kind() == TranslatedFrame::kUnoptimizedFunction");
             let _cmp = CmpEQImpl_8300(
                 JavaScriptFrame::function(frame),
-                TranslatedValue::GetRawValue(TranslatedFrame::front(SmallVector_TranslatedFrame_3::op_index(
-                    &raw mut (*this).frames_,
-                    0,
-                ))),
+                TranslatedValue::GetRawValue(TranslatedFrame::front(
+                    <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(&raw mut (*this).frames_, 0),
+                )),
             );
             rt::check!(_cmp, V8_Fatal, c"frame->function() == frames_[0].front().GetRawValue()");
             Deoptimizer::DeoptimizeFunction(
@@ -4444,8 +4486,8 @@ impl TranslatedState {
             .op_ne::<1>(marker.internal_op_deref_const_1a7e3().base)
             {
                 let pos = *vector_ObjectPosition::op_index(&raw mut (*this).object_positions_, i as usize);
-                let value_info = SmallVector_TranslatedValue_8::op_index(
-                    &raw mut (*SmallVector_TranslatedFrame_3::op_index(
+                let value_info = <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(
+                    &raw mut (*<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                         &raw mut (*this).frames_,
                         pos.frame_index_ as usize,
                     ))
@@ -4567,38 +4609,36 @@ pub struct TranslatedValue {
 impl TranslatedValue {
     /// kind kTagged. After handlification it is always nullptr.
     #[inline(always)]
-    pub unsafe fn raw_literal_(&self) -> *mut Tagged_Object {
-        (&raw const *self as *mut u8).add(24) as *mut Tagged_Object
-    }
+    pub unsafe fn raw_literal_(&self) -> *mut Tagged_Object { &raw const self.simd128_value_ as *mut Tagged_Object }
 
     /// kind is kUInt32 or kBoolBit.
     #[inline(always)]
-    pub unsafe fn uint32_value_(&self) -> *mut u32 { (&raw const *self as *mut u8).add(24) as *mut u32 }
+    pub unsafe fn uint32_value_(&self) -> *mut u32 { &raw const self.simd128_value_ as *mut u32 }
 
     /// kind is kInt32.
     #[inline(always)]
-    pub unsafe fn int32_value_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
+    pub unsafe fn int32_value_(&self) -> *mut i32 { &raw const self.simd128_value_ as *mut i32 }
 
     /// kind is kUint64ToBigInt.
     #[inline(always)]
-    pub unsafe fn uint64_value_(&self) -> *mut usize { (&raw const *self as *mut u8).add(24) as *mut usize }
+    pub unsafe fn uint64_value_(&self) -> *mut usize { &raw const self.simd128_value_ as *mut usize }
 
     /// kind is kInt64 or kInt64ToBigInt.
     #[inline(always)]
-    pub unsafe fn int64_value_(&self) -> *mut isize { (&raw const *self as *mut u8).add(24) as *mut isize }
+    pub unsafe fn int64_value_(&self) -> *mut isize { &raw const self.simd128_value_ as *mut isize }
 
     /// kind is kFloat
     #[inline(always)]
-    pub unsafe fn float_value_(&self) -> *mut Float32 { (&raw const *self as *mut u8).add(24) as *mut Float32 }
+    pub unsafe fn float_value_(&self) -> *mut Float32 { &raw const self.simd128_value_ as *mut Float32 }
 
     /// kind is kDouble or kHoleyDouble
     #[inline(always)]
-    pub unsafe fn double_value_(&self) -> *mut Float64 { (&raw const *self as *mut u8).add(24) as *mut Float64 }
+    pub unsafe fn double_value_(&self) -> *mut Float64 { &raw const self.simd128_value_ as *mut Float64 }
 
     /// kind is kDuplicatedObject or IsCapturedObject().
     #[inline(always)]
     pub unsafe fn materialization_info_(&self) -> *mut TranslatedValue_MaterializedObjectInfo {
-        (&raw const *self as *mut u8).add(24) as *mut TranslatedValue_MaterializedObjectInfo
+        &raw const self.simd128_value_ as *mut TranslatedValue_MaterializedObjectInfo
     }
 }
 
@@ -4702,7 +4742,7 @@ pub struct TranslatedFrame {
     pub return_value_count_: i32,
     pub formal_parameter_count_: i32,
     pub handle_state_: TranslatedFrame_HandleState,
-    pub values_: SmallVector_TranslatedValue_8,
+    pub values_: base_SmallVector_fb147<TranslatedValue, 8>,
     /// Only for Kind == kJSToWasmBuiltinContinuation
     pub return_kind_: __Cr_optional_15d95<u8>,
     /// Only for Kind == kLiftOffFunction
@@ -4712,12 +4752,12 @@ pub struct TranslatedFrame {
 impl TranslatedFrame {
     #[inline(always)]
     pub unsafe fn shared_info_(&self) -> *mut Handle<SharedFunctionInfo> {
-        (&raw const *self as *mut u8).add(8) as *mut Handle<SharedFunctionInfo>
+        &raw const self.raw_shared_info_ as *mut Handle<SharedFunctionInfo>
     }
 
     #[inline(always)]
     pub unsafe fn bytecode_array_(&self) -> *mut Handle<BytecodeArray> {
-        (&raw const *self as *mut u8).add(16) as *mut Handle<BytecodeArray>
+        &raw const self.raw_bytecode_array_ as *mut Handle<BytecodeArray>
     }
 }
 
@@ -4731,16 +4771,16 @@ impl TranslatedFrame {
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).kind_ = (*p1).kind_;
         (*this).bytecode_offset_ = (*p1).bytecode_offset_;
-        *((this as *mut u8).add(8) as *mut TranslatedFrame_Union_422) =
-            *((p1 as *mut u8).add(8) as *mut TranslatedFrame_Union_422);
-        *((this as *mut u8).add(16) as *mut TranslatedFrame_Union_426) =
-            *((p1 as *mut u8).add(16) as *mut TranslatedFrame_Union_426);
+        *(&raw mut (*this).raw_shared_info_ as *mut TranslatedFrame_Union_422) =
+            *(&raw mut (*p1).raw_shared_info_ as *mut TranslatedFrame_Union_422);
+        *(&raw mut (*this).raw_bytecode_array_ as *mut TranslatedFrame_Union_426) =
+            *(&raw mut (*p1).raw_bytecode_array_ as *mut TranslatedFrame_Union_426);
         (*this).height_ = (*p1).height_;
         (*this).return_value_offset_ = (*p1).return_value_offset_;
         (*this).return_value_count_ = (*p1).return_value_count_;
         (*this).formal_parameter_count_ = (*p1).formal_parameter_count_;
         (*this).handle_state_ = (*p1).handle_state_;
-        SmallVector_TranslatedValue_8::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(
+        <base_SmallVector_fb147<TranslatedValue, 8>>::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).values_,
             &raw mut (*p1).values_,
         );
@@ -4749,7 +4789,9 @@ impl TranslatedFrame {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_TranslatedValue_8::base_dtor_3888b(&raw mut (*this).values_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<TranslatedValue, 8>>::base_dtor_3888b(&raw mut (*this).values_);
+    }
 }
 
 pub type TranslatedFrame_Kind = u32;
@@ -4890,17 +4932,17 @@ impl TranslatedFrame_iterator {
 impl TranslatedFrame {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> TranslatedFrame_iterator {
-        TranslatedFrame_iterator::new(SmallVector_TranslatedValue_8::begin(&raw mut (*this).values_), 0)
+        TranslatedFrame_iterator::new(<base_SmallVector_fb147<TranslatedValue, 8>>::begin(&raw mut (*this).values_), 0)
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> TranslatedFrame_iterator {
-        TranslatedFrame_iterator::new(SmallVector_TranslatedValue_8::end(&raw mut (*this).values_), 0)
+        TranslatedFrame_iterator::new(<base_SmallVector_fb147<TranslatedValue, 8>>::end(&raw mut (*this).values_), 0)
     }
 
     #[inline]
     pub unsafe fn front(this: *mut Self) -> *mut TranslatedValue {
-        SmallVector_TranslatedValue_8::front(&raw mut (*this).values_)
+        <base_SmallVector_fb147<TranslatedValue, 8>>::front(&raw mut (*this).values_)
     }
 
     /// Only for Kind == kJSToWasmBuiltinContinuation
@@ -4929,19 +4971,19 @@ impl TranslatedFrame {
         (*this).return_value_count_ = return_value_count;
         (*this).formal_parameter_count_ = -1;
         (*this).handle_state_ = Self::kRawPointers;
-        SmallVector_TranslatedValue_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).values_);
+        <base_SmallVector_fb147<TranslatedValue, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).values_);
         (*this).return_kind_ = __Cr_optional_15d95::<u8>::__Cr_new_7944d();
         (*this).wasm_function_index_ = -1;
     }
 
     #[inline]
     pub unsafe fn Add(this: *mut Self, value: *const TranslatedValue) {
-        SmallVector_TranslatedValue_8::push_back(&raw mut (*this).values_, *value);
+        <base_SmallVector_fb147<TranslatedValue, 8>>::base_push_back_T_935c9(&raw mut (*this).values_, *value);
     }
 
     #[inline]
     pub unsafe fn ValueAt(this: *mut Self, index: i32) -> *mut TranslatedValue {
-        SmallVector_TranslatedValue_8::op_index(&raw mut (*this).values_, index as usize)
+        <base_SmallVector_fb147<TranslatedValue, 8>>::op_index(&raw mut (*this).values_, index as usize)
     }
 }
 
@@ -4956,7 +4998,7 @@ pub struct TranslatedFrame_Union_422 {
 impl TranslatedFrame_Union_422 {
     #[inline(always)]
     pub unsafe fn shared_info_(&self) -> *mut Handle<SharedFunctionInfo> {
-        &raw const *self as *mut Handle<SharedFunctionInfo>
+        &raw const self.raw_shared_info_ as *mut Handle<SharedFunctionInfo>
     }
 }
 
@@ -4969,7 +5011,7 @@ pub struct TranslatedFrame_Union_426 {
 impl TranslatedFrame_Union_426 {
     #[inline(always)]
     pub unsafe fn bytecode_array_(&self) -> *mut Handle<BytecodeArray> {
-        &raw const *self as *mut Handle<BytecodeArray>
+        &raw const self.raw_bytecode_array_ as *mut Handle<BytecodeArray>
     }
 }
 
@@ -5017,7 +5059,7 @@ impl DeoptimizationLiteralProvider {
 #[derive(Clone, Copy)]
 pub struct TranslatedState {
     pub purpose_: TranslatedState_Purpose,
-    pub frames_: SmallVector_TranslatedFrame_3,
+    pub frames_: base_SmallVector_fb147<TranslatedFrame, 3>,
     pub isolate_: *mut Isolate,
     pub stack_frame_pointer_: usize,
     pub formal_parameter_count_: u32,
@@ -5037,7 +5079,7 @@ impl TranslatedState {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_ObjectPosition::__Cr_dtor_6810b(&raw mut (*this).object_positions_);
-        SmallVector_TranslatedFrame_3::base_dtor_be05c(&raw mut (*this).frames_);
+        <base_SmallVector_fb147<TranslatedFrame, 3>>::base_dtor_be05c(&raw mut (*this).frames_);
     }
 
     // There are two constructors, each for a different purpose:
@@ -5048,7 +5090,7 @@ impl TranslatedState {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).purpose_ = Self::kDeoptimization;
-        SmallVector_TranslatedFrame_3::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames_);
+        <base_SmallVector_fb147<TranslatedFrame, 3>>::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames_);
         (*this).isolate_ = std::ptr::null_mut::<Isolate>();
         (*this).stack_frame_pointer_ = kNullAddress;
         (*this).object_positions_ = vector_ObjectPosition::new();
@@ -5059,16 +5101,18 @@ impl TranslatedState {
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> *mut TranslatedFrame {
-        SmallVector_TranslatedFrame_3::begin(&raw mut (*this).frames_)
+        <base_SmallVector_fb147<TranslatedFrame, 3>>::begin(&raw mut (*this).frames_)
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> *mut TranslatedFrame {
-        SmallVector_TranslatedFrame_3::end(&raw mut (*this).frames_)
+        <base_SmallVector_fb147<TranslatedFrame, 3>>::end(&raw mut (*this).frames_)
     }
 
     #[inline]
-    pub unsafe fn frames(this: *mut Self) -> *mut SmallVector_TranslatedFrame_3 { &raw mut (*this).frames_ }
+    pub unsafe fn frames(this: *mut Self) -> *mut base_SmallVector_fb147<TranslatedFrame, 3> {
+        &raw mut (*this).frames_
+    }
 
     #[inline]
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }

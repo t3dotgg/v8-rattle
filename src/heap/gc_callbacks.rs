@@ -10,7 +10,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::lib::__algorithm::find_if::{find_if_4326, find_if_84a5};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__vector::vector::{__Cr_vector_CallbackData_193c2, __Cr_vector_CallbackData_bed9e};
-use crate::src::base::small_vector::SmallVector_GCRootsProvider_ptr_4;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::visitors::RootVisitor;
 
@@ -18,13 +18,16 @@ impl GCRootsProviderScope {
     #[inline(always)]
     pub unsafe fn new(local_heap: *mut LocalHeap, provider: *mut GCRootsProvider) -> Self {
         let this = Self { local_heap_: local_heap };
-        SmallVector_GCRootsProvider_ptr_4::push_back(&raw mut (*this.local_heap_).roots_providers_, provider);
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::base_push_back_T_935c9(
+            &raw mut (*this.local_heap_).roots_providers_,
+            provider,
+        );
         this
     }
 
     #[inline(always)]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_GCRootsProvider_ptr_4::base_pop_back_usize_7af63(
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::base_pop_back_usize_7af63(
             &raw mut (*(*this).local_heap_).roots_providers_,
             1,
         );

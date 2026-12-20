@@ -47,7 +47,8 @@ use crate::src::objects::dictionary::{
 };
 use crate::src::objects::elements::ElementsAccessor_vtable;
 use crate::src::objects::elements_kind::{
-    ElementsKind, GetHoleyElementsKind, GetMoreGeneralElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_FROZEN_ELEMENTS,
+    ElementsKind, GetHoleyElementsKind, GetMoreGeneralElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS,
+    HOLEY_FROZEN_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS, HOLEY_SEALED_ELEMENTS, HOLEY_SMI_ELEMENTS,
     IsDictionaryElementsKind, IsFrozenElementsKind, IsHoleyElementsKind, IsHoleyElementsKindForRead,
     IsNonextensibleElementsKind, IsSealedElementsKind, IsSmiOrObjectElementsKind, IsStringWrapperElementsKind,
     PACKED_DOUBLE_ELEMENTS, PACKED_FROZEN_ELEMENTS, PACKED_SEALED_ELEMENTS,
@@ -2319,7 +2320,7 @@ impl LookupIterator {
             } else if !JSReceiver::HasFastProperties(
                 (*this).holder_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             ) {
-                Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { NameDictionary::kEntryValueIndex },
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -2406,7 +2407,7 @@ impl LookupIterator {
         }
         let holder = Self::GetHolder::<JSReceiver>(this);
         let dict = JSReceiver::property_dictionary(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let current_value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+        let current_value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
             { NameDictionary::kEntryValueIndex },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -2524,16 +2525,7 @@ impl LookupIterator {
             // Check similar to fast mode case above.
             let dictionary =
                 JSReceiver::property_dictionary(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                dictionary.op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                Self::dictionary_entry(this),
-                value.internal_op_deref_const_1a7e3(),
-                UPDATE_WRITE_BARRIER,
-            );
+            Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, Self::dictionary_entry(this), value.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
         }
     }
 
@@ -3635,6 +3627,30 @@ const HASH_SHIFT: u32 = 2;
 
 /// Of a symbol's flags: a private symbol, name, method or brand.
 const PRIVATE_SYMBOL: u32 = 3;
+
+const kChecked_d8acd: () = assert!(
+    core::mem::offset_of!(LookupIterator, has_property_) == core::mem::offset_of!(LookupIterator, state_) + 4
+        && core::mem::offset_of!(LookupIterator, interceptor_state_)
+            == core::mem::offset_of!(LookupIterator, state_) + 8
+);
+
+const kChecked_791fb: () = assert!(LookupIterator::ACCESSOR as u32 + 1 == LookupIterator::DATA as u32);
+
+const kChecked_8c498: () = assert!(
+    HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 == 3
+        && kHoleNanInt64 as u32 == (kHoleNanInt64 >> 32) as u32
+);
+
+const kChecked_4ef93: () = assert!(
+    HOLEY_SMI_ELEMENTS as u32
+        & HOLEY_ELEMENTS as u32
+        & HOLEY_DOUBLE_ELEMENTS as u32
+        & HOLEY_NONEXTENSIBLE_ELEMENTS as u32
+        & HOLEY_SEALED_ELEMENTS as u32
+        & HOLEY_FROZEN_ELEMENTS as u32
+        & 1
+        == 1
+);
 
 /// The end of a walk, and what `finish` writes for it.
 #[derive(Clone, Copy)]

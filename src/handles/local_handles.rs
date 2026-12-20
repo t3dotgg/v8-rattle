@@ -175,7 +175,7 @@ impl LocalHandles {
                 rt::same_bytes(FullObjectSlot::new_usize_ptr(block)),
                 rt::same_bytes(FullObjectSlot::new_usize_ptr(block.offset(kHandleBlockSize as isize))),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !vector_usize_ptr::empty(&raw const (*this).blocks_) {
             let block = *vector_usize_ptr::back(&raw mut (*this).blocks_);

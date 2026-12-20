@@ -9,7 +9,7 @@ use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::comparison::__Cr_op_eq_T_T_206_ee55d;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_V_Object_0ee8, tuple_V_Object_7238};
 use crate::opaque::{CanThrowTag, SharedFlagTag};
@@ -23,7 +23,7 @@ use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::{TrapId, trap_id};
 use crate::src::compiler::globals::{MemoryAccessKind, kMinusZeroBits, memory_access_kind};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_bef9,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_bef9,
     Assembler_GraphVisitor_c47c, ConditionWithHint, EmitProjectionReducer_3688, GraphEmitter_60e2, GraphEmitter_f57e,
     Label_Object_Word64_Word32, LoopLabel_Object_Word32_Word32, ReducerBase, kUnknown, turboshaft_Label_12b82,
     turboshaft_Label_6dde7, turboshaft_Label_91739,
@@ -51,11 +51,6 @@ use crate::src::compiler::wasm_compiler_definitions::{
     kExactMatchOnly, kWithNullCheck, null_check_strategy,
 };
 use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::lib::tuple::{
-    get_0_bool_V_Object_b542, get_1_bool_V_Object, get_1_bool_V_Object_37e0, get_1_bool_V_Object_8bbc,
-    get_1_bool_V_String_, get_1_bool_V_WasmFuncRef, get_1_bool_V_Word32, get_2_bool_V_Object_1de4,
-    get_2_bool_V_Object_757f, get_3_bool_V_Object_053e, get_3_bool_V_Object_143f,
-};
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::memory_chunk::MemoryChunk;
@@ -480,7 +475,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(object),
         );
         if is_nullable {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, null_label, SourceLocation::CurrentIfDebug());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, null_label, SourceLocation::CurrentIfDebug()).parts();
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_27c3b::<
                 Object,
             >(
@@ -513,7 +508,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             );
         }
         // Canonicalize SMI.
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, smi_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, smi_label, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_27c3b::<
             Object,
         >(
@@ -531,7 +526,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(object),
         );
         // Convert HeapNumber to SMI if possible.
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, heap_number_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, heap_number_label, SourceLocation::CurrentIfDebug()).parts();
         let float_value =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadHeapNumberValue_V_HeapNumber_01606(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this))
@@ -572,7 +567,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             end_label,
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(object),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, int_to_smi_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, int_to_smi_label, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_27c3b::<
             Object,
         >(
@@ -603,7 +598,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, custom_map_wrapper_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, custom_map_wrapper_label, SourceLocation::CurrentIfDebug()).parts();
         let custom_map = V::<WasmCustomMap>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_0aad5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, object.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmCustomMapWrapper, wrapped_) as i32));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_27c3b::<
             Object,
@@ -621,9 +616,8 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             end_label,
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<WasmCustomMap>(custom_map),
         );
-        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_6137e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_6);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_6137e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 
     #[inline]
@@ -661,7 +655,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }
@@ -699,9 +693,8 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             end,
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<JSObject>(wrapper),
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_6137e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_6137e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 
     #[inline]
@@ -726,14 +719,13 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
         null_check: CheckForNull,
         memory_order: __Cr_optional_15d95<u8>,
     ) -> V<Any> {
-        let mut parts = Self::null_checks_for_struct_op(this, null_check, field_index);
-        let explicit_null_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_null_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_null_check {
+        let pair { first: explicit_null_check, second: implicit_null_check } =
+            Self::null_checks_for_struct_op(this, null_check, field_index);
+        if explicit_null_check {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_fc6dc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_IsNull_V_Object_ValueType_b1b08(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Union_WasmStruct_01ff>(object), kWasmAnyRef.base.to_ValueType())), frame_state, trap_id::kTrapNullDereference);
         }
         let mut load_kind: LoadOp_Kind =
-            if *implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
+            if implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase))
         {
             load_kind = load_kind.SharedBase();
@@ -783,14 +775,13 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
         if __Cr_op_eq_T_T_206_ee55d(&raw const memory_order, &atomic_memory_order::kAcqRel) {
             memory_order = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(atomic_memory_order::kSeqCst);
         }
-        let mut parts = Self::null_checks_for_struct_op(this, null_check, field_index);
-        let explicit_null_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_null_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_null_check {
+        let pair { first: explicit_null_check, second: implicit_null_check } =
+            Self::null_checks_for_struct_op(this, null_check, field_index);
+        if explicit_null_check {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_fc6dc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_IsNull_V_Object_ValueType_b1b08(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Union_WasmStruct_01ff>(object), kWasmAnyRef.base.to_ValueType())), frame_state, trap_id::kTrapNullDereference);
         }
         let mut store_kind: LoadOp_Kind =
-            if *implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
+            if implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
         if memory_order.base.base.base.base.base.__Cr_has_value_const_bef97() {
             store_kind = store_kind.Atomic();
         }
@@ -816,10 +807,9 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
         null_check: CheckForNull,
         memory_order: AtomicMemoryOrder,
     ) -> V<Word> {
-        let mut parts = Self::null_checks_for_struct_op(this, null_check, field_index);
-        let explicit_null_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_null_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_null_check {
+        let pair { first: explicit_null_check, second: implicit_null_check } =
+            Self::null_checks_for_struct_op(this, null_check, field_index);
+        if explicit_null_check {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_TrapIf_ConstOrV_Word32_u32_TrapId_4bca6(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this))
                     .base_GraphVisitor_f667
@@ -865,7 +855,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             WasmStruct::FieldOffset(type_, field_index).wrapping_sub(kHeapObjectTag) as usize,
         );
         let kind: MemoryAccessKind =
-            if *implicit_null_check { memory_access_kind::kTrapping } else { memory_access_kind::kNormal };
+            if implicit_null_check { memory_access_kind::kTrapping } else { memory_access_kind::kNormal };
         if bin_op == atomic_rmw_op_bin_op::kCompareExchange {
             V::<Word>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_AtomicCompareExchange_V_Any_V_Word64_OpIndex_OpIndex_RegisterRepresen_dc86e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, V::<Any>::new_T::<Union_WasmStruct_01ff>(object), offset, expected.value(), value, repr.ToRegisterRepresentation(), repr, kind, RegisterRepresentation::Tagged()))
         } else {
@@ -1113,12 +1103,11 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_WasmFuncRef_Label_WasmFuncRef_ref_SourceLocation_5684_3e360(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result_value = get_1_bool_V_WasmFuncRef(&raw mut parts);
-        *result_value
+        let result_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_WasmFuncRef_Label_WasmFuncRef_ref_SourceLocation_5684_3e360(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_b888c().1;
+        result_value
     }
 
     #[inline]
@@ -1135,9 +1124,8 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
         let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_2749d::<String_>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kSeqStringTag)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(string));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_27c3b::<String_>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WasmCallBuiltinThroughJumptable_WasmStringAsWtf16_tuple_V_String__ref_3798_8c77e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(string))));
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_9c3c3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_String_(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_9c3c3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_aa8f2().1;
+        result
     }
 
     #[inline]
@@ -1189,12 +1177,8 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
         let _done = rt::guard(done);
         let original_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadInstanceTypeField_V_Map_ab708(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadMapField_V_Object_SharedFlag_0b6ea(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, original_string, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_c3ef4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_V_Word32_ref_i32_0(original_string, original_type, 0));
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindLoop_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_SourceLocati_30715(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, dispatch, SourceLocation::CurrentIfDebug());
-        let run_loop_672 = get_0_bool_V_Object_b542(&raw mut parts);
-        let string = get_1_bool_V_Object_8bbc(&raw mut parts);
-        let instance_type = get_2_bool_V_Object_1de4(&raw mut parts);
-        let offset = get_3_bool_V_Object_053e(&raw mut parts);
-        while *run_loop_672 {
+        let (mut run_loop_672, string, instance_type, offset) = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindLoop_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_SourceLocati_30715(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, dispatch, SourceLocation::CurrentIfDebug()).parts_1c297();
+        while run_loop_672 {
             {
                 rt::local!(thin_string, turboshaft_Label_12b82);
                 turboshaft_Label_12b82::ctor_dd16(
@@ -1212,38 +1196,35 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _cons_string = rt::guard(cons_string);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word32_Word32_ConditionWithHint_Label_Object_Word32_Word32_re_1deda(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kIsIndirectStringMask))), ConstOrV_Word32_u32::new(WasmLoweringReducer_ReduceStringPrepareForGetCodeUnit_kIsDirectStringTag as u32)), branch_hint::kNone), direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(*string, *instance_type, *offset));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word32_Word32_ConditionWithHint_Label_Object_Word32_Word32_re_1deda(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kIsIndirectStringMask))), ConstOrV_Word32_u32::new(WasmLoweringReducer_ReduceStringPrepareForGetCodeUnit_kIsDirectStringTag as u32)), branch_hint::kNone), direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(string, instance_type, offset));
                 // Handle indirect strings.
-                let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
+                let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_a3005(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kThinStringTag)), branch_hint::kNone), thin_string, rt::zeroed!(__Cr_tuple_ae173));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_a3005(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kConsStringTag)), branch_hint::kNone), cons_string, rt::zeroed!(__Cr_tuple_ae173));
                 // Sliced string.
-                let new_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f6455(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*offset), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_UntagSmi_V_Smi_c32d6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Smi>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForSlicedStringOffset()))));
-                let parent = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForSlicedStringParent());
+                let new_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f6455(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(offset), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_UntagSmi_V_Smi_c32d6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Smi>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForSlicedStringOffset()))));
+                let parent = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForSlicedStringParent());
                 let parent_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadInstanceTypeField_V_Map_ab708(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadMapField_V_Object_SharedFlag_0b6ea(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, parent, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_c3ef4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_9998(parent, parent_type, new_offset));
                 // Thin string.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, thin_string, SourceLocation::CurrentIfDebug());
-                let actual = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForThinStringActual());
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, thin_string, SourceLocation::CurrentIfDebug()).parts();
+                let actual = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForThinStringActual());
                 let actual_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadInstanceTypeField_V_Map_ab708(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadMapField_V_Object_SharedFlag_0b6ea(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, actual, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
                 // ThinStrings always reference (internalized) direct strings.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_tuple_V_Object_0_041c4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(actual, actual_type, *offset));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_tuple_V_Object_0_041c4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(actual, actual_type, offset));
                 // Flat cons string. (Non-flat cons strings are ruled out by
                 // string.as_wtf16.)
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, cons_string, SourceLocation::CurrentIfDebug());
-                let first = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForConsStringFirst());
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, cons_string, SourceLocation::CurrentIfDebug()).parts();
+                let first = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_70d21::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForConsStringFirst());
                 let first_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadInstanceTypeField_V_Map_ab708(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadMapField_V_Object_SharedFlag_0b6ea(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, first, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_c3ef4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_9998(first, first_type, *offset));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_c3ef4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_9998(first, first_type, offset));
             }
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_EndLoop_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_5702_e8a71(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, dispatch);
-            *run_loop_672 = false;
+            run_loop_672 = false;
         }
         {
-            let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_SourceLocation_5_81718(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, direct_string, SourceLocation::CurrentIfDebug());
-            let string = get_1_bool_V_Object_8bbc(&raw mut parts_4);
-            let instance_type = get_2_bool_V_Object_1de4(&raw mut parts_4);
-            let offset = get_3_bool_V_Object_053e(&raw mut parts_4);
-            let is_onebyte = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kStringEncodingMask));
+            let (_, string, instance_type, offset) = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_SourceLocation_5_81718(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, direct_string, SourceLocation::CurrentIfDebug()).parts_1c297();
+            let is_onebyte = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringEncodingMask));
             // Char width shift is 1 - (is_onebyte).
             let charwidth_shift = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b0f47(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(1), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_ce0cd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(is_onebyte), ConstOrV_Word32_u32::new(3))));
             rt::local!(external, turboshaft_Label_12b82);
@@ -1254,29 +1235,26 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                 SourceLocation::CurrentIfDebug(),
             );
             let _external = rt::guard(external);
-            let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
+            let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_a3005(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kExternalStringTag)), branch_hint::kNone), external, rt::zeroed!(__Cr_tuple_ae173));
             // Sequential string.
             let chars_start_offset = AccessBuilder::ForSeqOneByteStringCharacter().header_size;
-            let final_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f6455(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(chars_start_offset.wrapping_sub(kHeapObjectTag) as u32), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f96b1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift))));
+            let final_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f6455(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(chars_start_offset.wrapping_sub(kHeapObjectTag) as u32), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f96b1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift))));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_tuple_V_Object_7_0cd29(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, &{
-                let a_5 = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_c7b63(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(final_offset));
-                tuple_V_Object_7238::new_V_Object_ref_68e5(*string, a_5, charwidth_shift)
+                let a_9 = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_c7b63(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(final_offset));
+                tuple_V_Object_7238::new_V_Object_ref_68e5(string, a_9, charwidth_shift)
             });
             // External string.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, external, SourceLocation::CurrentIfDebug());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, external, SourceLocation::CurrentIfDebug()).parts();
             // offset
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word64_Word32_ConditionWithHint_Label_Object_Word64_Word32_re_aada3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kUncachedExternalStringMask)), branch_hint::kNone), done, &tuple_V_Object_7238::new_V_Object_ref_i32_i32_ref_0(*string, 0, kCharWidthBailoutSentinel));
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word64_Word32_ConditionWithHint_Label_Object_Word64_Word32_re_aada3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8e25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kUncachedExternalStringMask)), branch_hint::kNone), done, &tuple_V_Object_7238::new_V_Object_ref_i32_i32_ref_0(string, 0, kCharWidthBailoutSentinel));
             let field_access = AccessBuilder::ForExternalStringResourceData();
-            let resource = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadExternalPointerFromObject_V_Object_i32_ExternalPointerTag_40976(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, *string, field_access.offset, field_access.external_pointer_tag);
-            let shifted_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f96b1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift));
+            let resource = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_LoadExternalPointerFromObject_V_Object_i32_ExternalPointerTag_40976(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, string, field_access.offset, field_access.external_pointer_tag);
+            let shifted_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f96b1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift));
             let final_offset_external = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_7ce1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(resource), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_c7b63(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(shifted_offset))));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_tuple_V_Object_7_0cd29(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, &tuple_V_Object_7238::new_V_Smi_2d0a(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_SmiConstant_Tagged_Smi_ac452(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, Smi::FromInt(0)), final_offset_external, charwidth_shift));
         }
-        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_SourceLocation_5_26ea3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let base = get_1_bool_V_Object_37e0(&raw mut parts_6);
-        let final_offset = get_2_bool_V_Object_757f(&raw mut parts_6);
-        let charwidth_shift = get_3_bool_V_Object_143f(&raw mut parts_6);
+        let (_, base, final_offset, charwidth_shift) = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_SourceLocation_5_26ea3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_6bab7();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_MakeTuple_initializer_list_V_Any_82422(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this))
                 .base_GraphVisitor_f667
@@ -1290,9 +1268,9 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                 .base,
             initializer_list::<V<Any>> {
                 __begin_: &[
-                    V::<Any>::new_T::<Object>(*base),
-                    V::<Any>::new_T::<WordWithBits<64>>(*final_offset),
-                    V::<Any>::new_T::<WordWithBits<32>>(*charwidth_shift),
+                    V::<Any>::new_T::<Object>(base),
+                    V::<Any>::new_T::<WordWithBits<64>>(final_offset),
+                    V::<Any>::new_T::<WordWithBits<32>>(charwidth_shift),
                 ] as *const [V<Any>; 3] as *const V<Any>,
                 __size_: 3,
             },
@@ -1485,9 +1463,8 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__48cc1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(result));
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_2f42e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
-        let final_result = get_1_bool_V_Word32(&raw mut parts);
-        *final_result
+        let final_result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_2f42e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts_80802().1;
+        final_result
     }
 
     #[inline]
@@ -1641,7 +1618,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_a3005(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_HasInstanceType_V_Object_InstanceType_SharedFlag_2fc6c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, object, instance_types::WASM_STRUCT_TYPE, shared_base), branch_hint::kTrue), fallthrough, rt::zeroed!(__Cr_tuple_ae173));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_TrapIfNot_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_1a44f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_HasInstanceType_V_Object_InstanceType_SharedFlag_2fc6c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, object, instance_types::WASM_CUSTOM_MAP_TYPE, shared_base)), frame_state, trap_id::kTrapIllegalCast);
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_6ba9a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, fallthrough, rt::zeroed!(__Cr_tuple_ae173));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, fallthrough, SourceLocation::CurrentIfDebug());
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, fallthrough, SourceLocation::CurrentIfDebug()).parts();
                 break 'once;
             }
             if to_kind == generic_kind::kString || to_kind == generic_kind::kExternString {
@@ -1653,7 +1630,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_6ba9a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts();
         object
     }
 
@@ -1702,7 +1679,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                 end_label,
             },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_1876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts();
         object
     }
 
@@ -1740,9 +1717,8 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                 end_label,
             },
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_2f42e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Word32(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_2f42e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts_80802().1;
+        result
     }
 
     /// Checks that {map} is the map of a Wasm object (one of the Wasm object
@@ -1782,17 +1758,17 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_63d98(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_ReduceWasmTypeCastRtt_Lambda_1053::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_115d9(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_ReduceWasmTypeCastRtt_Lambda_1053::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_115d9(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -1831,17 +1807,17 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_63d98(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_ReduceWasmTypeCheckRtt_Lambda_1083::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_4714b(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_ReduceWasmTypeCheckRtt_Lambda_1083::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_4714b(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -1880,17 +1856,17 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_63d98(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_BranchOnWasmTypeCheckRtt_Lambda_1253::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_7ffbd(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_BranchOnWasmTypeCheckRtt_Lambda_1253::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_7ffbd(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -1929,17 +1905,17 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_63d98(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_RejectNonWasmObject_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_ac708(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_RejectNonWasmObject_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_ac708(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -1978,17 +1954,17 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_63d98(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_05884(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_acf9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_TrapOnNonWasmObject_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_ca408(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_TrapOnNonWasmObject_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_3688>>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_ca408(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a34f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer_3688>> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6cba6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -3059,7 +3035,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(object),
         );
         if is_nullable {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, null_label, SourceLocation::CurrentIfDebug());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, null_label, SourceLocation::CurrentIfDebug()).parts();
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<
                 Object,
             >(
@@ -3110,7 +3086,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             );
         }
         // Canonicalize SMI.
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, smi_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, smi_label, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<
             Object,
         >(
@@ -3137,7 +3113,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(object),
         );
         // Convert HeapNumber to SMI if possible.
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, heap_number_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, heap_number_label, SourceLocation::CurrentIfDebug()).parts();
         let float_value =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadHeapNumberValue_V_HeapNumber_77344(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this))
@@ -3196,7 +3172,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             end_label,
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(object),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, int_to_smi_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, int_to_smi_label, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<
             Object,
         >(
@@ -3245,7 +3221,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, custom_map_wrapper_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, custom_map_wrapper_label, SourceLocation::CurrentIfDebug()).parts();
         let custom_map = V::<WasmCustomMap>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_f6f79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, object.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmCustomMapWrapper, wrapped_) as i32));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<
             Object,
@@ -3272,9 +3248,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             end_label,
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<WasmCustomMap>(custom_map),
         );
-        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_14410(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_6);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_14410(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 
     #[inline]
@@ -3312,7 +3287,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }
@@ -3359,9 +3334,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             end,
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<JSObject>(wrapper),
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_14410(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_14410(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 
     #[inline]
@@ -3386,14 +3360,13 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
         null_check: CheckForNull,
         memory_order: __Cr_optional_15d95<u8>,
     ) -> V<Any> {
-        let mut parts = Self::null_checks_for_struct_op(this, null_check, field_index);
-        let explicit_null_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_null_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_null_check {
+        let pair { first: explicit_null_check, second: implicit_null_check } =
+            Self::null_checks_for_struct_op(this, null_check, field_index);
+        if explicit_null_check {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_df6a7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_IsNull_V_Object_ValueType_10847(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Union_WasmStruct_01ff>(object), kWasmAnyRef.base.to_ValueType())), frame_state, trap_id::kTrapNullDereference);
         }
         let mut load_kind: LoadOp_Kind =
-            if *implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
+            if implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase))
         {
             load_kind = load_kind.SharedBase();
@@ -3443,14 +3416,13 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
         if __Cr_op_eq_T_T_206_ee55d(&raw const memory_order, &atomic_memory_order::kAcqRel) {
             memory_order = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(atomic_memory_order::kSeqCst);
         }
-        let mut parts = Self::null_checks_for_struct_op(this, null_check, field_index);
-        let explicit_null_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_null_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_null_check {
+        let pair { first: explicit_null_check, second: implicit_null_check } =
+            Self::null_checks_for_struct_op(this, null_check, field_index);
+        if explicit_null_check {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_df6a7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_IsNull_V_Object_ValueType_10847(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Union_WasmStruct_01ff>(object), kWasmAnyRef.base.to_ValueType())), frame_state, trap_id::kTrapNullDereference);
         }
         let mut store_kind: LoadOp_Kind =
-            if *implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
+            if implicit_null_check { LoadOp_Kind::TrapOnNull() } else { LoadOp_Kind::TaggedBase() };
         if memory_order.base.base.base.base.base.__Cr_has_value_const_bef97() {
             store_kind = store_kind.Atomic();
         }
@@ -3476,10 +3448,9 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
         null_check: CheckForNull,
         memory_order: AtomicMemoryOrder,
     ) -> V<Word> {
-        let mut parts = Self::null_checks_for_struct_op(this, null_check, field_index);
-        let explicit_null_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_null_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_null_check {
+        let pair { first: explicit_null_check, second: implicit_null_check } =
+            Self::null_checks_for_struct_op(this, null_check, field_index);
+        if explicit_null_check {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_TrapIf_ConstOrV_Word32_u32_TrapId_83817(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this))
                     .base_GraphVisitor_cc5f
@@ -3552,7 +3523,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             WasmStruct::FieldOffset(type_, field_index).wrapping_sub(kHeapObjectTag) as usize,
         );
         let kind: MemoryAccessKind =
-            if *implicit_null_check { memory_access_kind::kTrapping } else { memory_access_kind::kNormal };
+            if implicit_null_check { memory_access_kind::kTrapping } else { memory_access_kind::kNormal };
         if bin_op == atomic_rmw_op_bin_op::kCompareExchange {
             V::<Word>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_AtomicCompareExchange_V_Any_V_Word64_OpIndex_OpIndex_RegisterRepresen_8de8f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<Any>::new_T::<Union_WasmStruct_01ff>(object), offset, expected.value(), value, repr.ToRegisterRepresentation(), repr, kind, RegisterRepresentation::Tagged()))
         } else {
@@ -3818,12 +3789,11 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_WasmFuncRef_Label_WasmFuncRef_ref_SourceLocation_5684_028a8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result_value = get_1_bool_V_WasmFuncRef(&raw mut parts);
-        *result_value
+        let result_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_WasmFuncRef_Label_WasmFuncRef_ref_SourceLocation_5684_028a8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_b888c().1;
+        result_value
     }
 
     #[inline]
@@ -3840,9 +3810,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
         let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_e1747::<String_>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kSeqStringTag)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(string));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<String_>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WasmCallBuiltinThroughJumptable_WasmStringAsWtf16_tuple_V_String__ref_3798_c60fe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(string))));
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_759d8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_String_(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_759d8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_aa8f2().1;
+        result
     }
 
     #[inline]
@@ -3894,12 +3863,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
         let _done = rt::guard(done);
         let original_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadInstanceTypeField_V_Map_3e710(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadMapField_V_Object_SharedFlag_d802d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, original_string, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_05512(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_V_Word32_ref_i32_0(original_string, original_type, 0));
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindLoop_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_SourceLocati_f96e0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, dispatch, SourceLocation::CurrentIfDebug());
-        let run_loop_672 = get_0_bool_V_Object_b542(&raw mut parts);
-        let string = get_1_bool_V_Object_8bbc(&raw mut parts);
-        let instance_type = get_2_bool_V_Object_1de4(&raw mut parts);
-        let offset = get_3_bool_V_Object_053e(&raw mut parts);
-        while *run_loop_672 {
+        let (mut run_loop_672, string, instance_type, offset) = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindLoop_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_SourceLocati_f96e0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, dispatch, SourceLocation::CurrentIfDebug()).parts_1c297();
+        while run_loop_672 {
             {
                 rt::local!(thin_string, turboshaft_Label_12b82);
                 turboshaft_Label_12b82::ctor_5bb9(
@@ -3917,38 +3882,35 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _cons_string = rt::guard(cons_string);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word32_Word32_ConditionWithHint_Label_Object_Word32_Word32_re_93230(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kIsIndirectStringMask))), ConstOrV_Word32_u32::new(WasmLoweringReducer_ReduceStringPrepareForGetCodeUnit_kIsDirectStringTag as u32)), branch_hint::kNone), direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(*string, *instance_type, *offset));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word32_Word32_ConditionWithHint_Label_Object_Word32_Word32_re_93230(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kIsIndirectStringMask))), ConstOrV_Word32_u32::new(WasmLoweringReducer_ReduceStringPrepareForGetCodeUnit_kIsDirectStringTag as u32)), branch_hint::kNone), direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(string, instance_type, offset));
                 // Handle indirect strings.
-                let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
+                let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_599fd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kThinStringTag)), branch_hint::kNone), thin_string, rt::zeroed!(__Cr_tuple_ae173));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_599fd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kConsStringTag)), branch_hint::kNone), cons_string, rt::zeroed!(__Cr_tuple_ae173));
                 // Sliced string.
-                let new_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_3aadc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*offset), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_UntagSmi_V_Smi_d50ec(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Smi>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForSlicedStringOffset()))));
-                let parent = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForSlicedStringParent());
+                let new_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_3aadc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(offset), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_UntagSmi_V_Smi_d50ec(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Smi>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForSlicedStringOffset()))));
+                let parent = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForSlicedStringParent());
                 let parent_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadInstanceTypeField_V_Map_3e710(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadMapField_V_Object_SharedFlag_d802d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, parent, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_05512(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_9998(parent, parent_type, new_offset));
                 // Thin string.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, thin_string, SourceLocation::CurrentIfDebug());
-                let actual = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForThinStringActual());
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, thin_string, SourceLocation::CurrentIfDebug()).parts();
+                let actual = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForThinStringActual());
                 let actual_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadInstanceTypeField_V_Map_3e710(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadMapField_V_Object_SharedFlag_d802d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, actual, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
                 // ThinStrings always reference (internalized) direct strings.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_tuple_V_Object_0_c8a79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(actual, actual_type, *offset));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_tuple_V_Object_0_c8a79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, direct_string, &tuple_V_Object_0ee8::new_V_Object_ref_9998(actual, actual_type, offset));
                 // Flat cons string. (Non-flat cons strings are ruled out by
                 // string.as_wtf16.)
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, cons_string, SourceLocation::CurrentIfDebug());
-                let first = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, *string, &AccessBuilder::ForConsStringFirst());
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, cons_string, SourceLocation::CurrentIfDebug()).parts();
+                let first = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_072f3::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, string, &AccessBuilder::ForConsStringFirst());
                 let first_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadInstanceTypeField_V_Map_3e710(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadMapField_V_Object_SharedFlag_d802d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, first, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_05512(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_9998(first, first_type, *offset));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_tuple_V_Obje_05512(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, dispatch, &tuple_V_Object_0ee8::new_V_Object_ref_9998(first, first_type, offset));
             }
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_EndLoop_LoopLabel_Object_Word32_Word32_LoopLabel_Object_Word32_Word32_ref_5702_084be(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, dispatch);
-            *run_loop_672 = false;
+            run_loop_672 = false;
         }
         {
-            let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_SourceLocation_5_e4b8b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, direct_string, SourceLocation::CurrentIfDebug());
-            let string = get_1_bool_V_Object_8bbc(&raw mut parts_4);
-            let instance_type = get_2_bool_V_Object_1de4(&raw mut parts_4);
-            let offset = get_3_bool_V_Object_053e(&raw mut parts_4);
-            let is_onebyte = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kStringEncodingMask));
+            let (_, string, instance_type, offset) = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_SourceLocation_5_e4b8b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, direct_string, SourceLocation::CurrentIfDebug()).parts_1c297();
+            let is_onebyte = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringEncodingMask));
             // Char width shift is 1 - (is_onebyte).
             let charwidth_shift = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_76731(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(1), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_5acbf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(is_onebyte), ConstOrV_Word32_u32::new(3))));
             rt::local!(external, turboshaft_Label_12b82);
@@ -3959,29 +3921,26 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                 SourceLocation::CurrentIfDebug(),
             );
             let _external = rt::guard(external);
-            let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
+            let string_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_599fd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(string_representation), ConstOrV_Word32_u32::new(kExternalStringTag)), branch_hint::kNone), external, rt::zeroed!(__Cr_tuple_ae173));
             // Sequential string.
             let chars_start_offset = AccessBuilder::ForSeqOneByteStringCharacter().header_size;
-            let final_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_3aadc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(chars_start_offset.wrapping_sub(kHeapObjectTag) as u32), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c6ed7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift))));
+            let final_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_3aadc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(chars_start_offset.wrapping_sub(kHeapObjectTag) as u32), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c6ed7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift))));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_tuple_V_Object_7_3ca9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, &{
-                let a_5 = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_855c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(final_offset));
-                tuple_V_Object_7238::new_V_Object_ref_68e5(*string, a_5, charwidth_shift)
+                let a_9 = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_855c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(final_offset));
+                tuple_V_Object_7238::new_V_Object_ref_68e5(string, a_9, charwidth_shift)
             });
             // External string.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, external, SourceLocation::CurrentIfDebug());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, external, SourceLocation::CurrentIfDebug()).parts();
             // offset
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word64_Word32_ConditionWithHint_Label_Object_Word64_Word32_re_f6d6d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*instance_type), ConstOrV_Word32_u32::new(kUncachedExternalStringMask)), branch_hint::kNone), done, &tuple_V_Object_7238::new_V_Object_ref_i32_i32_ref_0(*string, 0, kCharWidthBailoutSentinel));
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word64_Word32_ConditionWithHint_Label_Object_Word64_Word32_re_f6d6d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kUncachedExternalStringMask)), branch_hint::kNone), done, &tuple_V_Object_7238::new_V_Object_ref_i32_i32_ref_0(string, 0, kCharWidthBailoutSentinel));
             let field_access = AccessBuilder::ForExternalStringResourceData();
-            let resource = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadExternalPointerFromObject_V_Object_i32_ExternalPointerTag_13e87(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, *string, field_access.offset, field_access.external_pointer_tag);
-            let shifted_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c6ed7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift));
+            let resource = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadExternalPointerFromObject_V_Object_i32_ExternalPointerTag_13e87(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, string, field_access.offset, field_access.external_pointer_tag);
+            let shifted_offset = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c6ed7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(offset), ConstOrV_Word32_u32::new_Word32(charwidth_shift));
             let final_offset_external = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f7d42(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(resource), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_855c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(shifted_offset))));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_tuple_V_Object_7_3ca9b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, &tuple_V_Object_7238::new_V_Smi_2d0a(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_SmiConstant_Tagged_Smi_22a3b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, Smi::FromInt(0)), final_offset_external, charwidth_shift));
         }
-        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_SourceLocation_5_512e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let base = get_1_bool_V_Object_37e0(&raw mut parts_6);
-        let final_offset = get_2_bool_V_Object_757f(&raw mut parts_6);
-        let charwidth_shift = get_3_bool_V_Object_143f(&raw mut parts_6);
+        let (_, base, final_offset, charwidth_shift) = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Word64_Word32_Label_Object_Word64_Word32_ref_SourceLocation_5_512e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_6bab7();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_MakeTuple_initializer_list_V_Any_f6f90(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this))
                 .base_GraphVisitor_cc5f
@@ -4004,9 +3963,9 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                 .base,
             initializer_list::<V<Any>> {
                 __begin_: &[
-                    V::<Any>::new_T::<Object>(*base),
-                    V::<Any>::new_T::<WordWithBits<64>>(*final_offset),
-                    V::<Any>::new_T::<WordWithBits<32>>(*charwidth_shift),
+                    V::<Any>::new_T::<Object>(base),
+                    V::<Any>::new_T::<WordWithBits<64>>(final_offset),
+                    V::<Any>::new_T::<WordWithBits<32>>(charwidth_shift),
                 ] as *const [V<Any>; 3] as *const V<Any>,
                 __size_: 3,
             },
@@ -4244,9 +4203,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__b524d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(result));
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_28cfe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
-        let final_result = get_1_bool_V_Word32(&raw mut parts);
-        *final_result
+        let final_result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_28cfe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts_80802().1;
+        final_result
     }
 
     #[inline]
@@ -4427,7 +4385,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_599fd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_HasInstanceType_V_Object_InstanceType_SharedFlag_bd6c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, object, instance_types::WASM_STRUCT_TYPE, shared_base), branch_hint::kTrue), fallthrough, rt::zeroed!(__Cr_tuple_ae173));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_TrapIfNot_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_f0c00(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_HasInstanceType_V_Object_InstanceType_SharedFlag_bd6c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, object, instance_types::WASM_CUSTOM_MAP_TYPE, shared_base)), frame_state, trap_id::kTrapIllegalCast);
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_9812b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, fallthrough, rt::zeroed!(__Cr_tuple_ae173));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, fallthrough, SourceLocation::CurrentIfDebug());
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, fallthrough, SourceLocation::CurrentIfDebug()).parts();
                 break 'once;
             }
             if to_kind == generic_kind::kString || to_kind == generic_kind::kExternString {
@@ -4439,7 +4397,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_9812b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts();
         object
     }
 
@@ -4484,7 +4442,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                 end_label,
             },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_602e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts();
         object
     }
 
@@ -4518,9 +4476,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                 end_label,
             },
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_28cfe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Word32(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_28cfe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, end_label, SourceLocation::CurrentIfDebug()).parts_80802().1;
+        result
     }
 
     #[inline]
@@ -4566,17 +4523,17 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_8ab5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_ReduceWasmTypeCastRtt_Lambda_1053::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_a7eb0(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_ReduceWasmTypeCastRtt_Lambda_1053::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_a7eb0(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -4624,17 +4581,17 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_8ab5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_ReduceWasmTypeCheckRtt_Lambda_1083::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_10d2a(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_ReduceWasmTypeCheckRtt_Lambda_1083::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_10d2a(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -4682,17 +4639,17 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_8ab5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_BranchOnWasmTypeCheckRtt_Lambda_1253::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_246d5(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_BranchOnWasmTypeCheckRtt_Lambda_1253::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_246d5(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -4738,17 +4695,17 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_8ab5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_RejectNonWasmObject_Lambda::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_4c4f9(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_RejectNonWasmObject_Lambda::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_4c4f9(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -4794,17 +4751,17 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_8ab5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_32d56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_4debf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV_Word32_u32::new_Word32(comparison_value)), branch_hint::kFalse), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    WasmLoweringReducer_TrapOnNonWasmObject_Lambda::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_65e67(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32) as u32)), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
+                    WasmLoweringReducer_TrapOnNonWasmObject_Lambda::<StringEscapeAnalysisReducer_6c3f>::turboshaft_call_ConditionWithHint_EarlyExitConfig_const_65e67(early_exit_handler, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(comparison_value), ConstOrV_Word32_u32::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), branch_hint::kTrue), WasmLoweringReducer_EarlyExitConfig::<StringEscapeAnalysisReducer_6c3f> { negated: true, result_value: false, _of: std::marker::PhantomData });
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -5330,7 +5287,9 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
 
 impl<Next: Copy> WasmLoweringReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     #[inline]
     pub unsafe fn RepresentationFor(this: *mut Self, type_: ValueType, is_signed: bool) -> MemoryRepresentation {

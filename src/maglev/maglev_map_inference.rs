@@ -92,7 +92,7 @@ impl MapInference<MaglevGraphBuilder> {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<42>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                            c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
+                            rt::literal(b"  * MapInference emitting map checks for \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object_).base.base),
                     );
@@ -102,8 +102,8 @@ impl MapInference<MaglevGraphBuilder> {
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
             rt::local!(maps_vector, SmallZoneVector<MapRef, 8>);
-            <SmallZoneVector<MapRef, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
-            <base_SmallVector_cb3a9<MapRef, 8>>::reserve(
+            SmallZoneVector::<MapRef, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
+            base_SmallVector_cb3a9::<MapRef, 8>::reserve(
                 maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                 (*maps).size::<ObjectData>(),
             );
@@ -111,7 +111,7 @@ impl MapInference<MaglevGraphBuilder> {
             let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
                 let m = begin_1.op_deref();
-                <base_SmallVector_cb3a9<MapRef, 8>>::push_back(
+                base_SmallVector_cb3a9::<MapRef, 8>::push_back(
                     maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                     m,
                 );
@@ -120,7 +120,7 @@ impl MapInference<MaglevGraphBuilder> {
             if MaglevGraphBuilder::BuildCheckMaps(
                 (*this).reducer_,
                 (*this).object_,
-                base_VectorOf_T_256_6f4f1::<MapRef, 8, 64>(maps_vector).to_Vector_const_MapRef_MapRef(),
+                base_VectorOf_T_256_6f4f1::<MapRef, 8>(maps_vector).to_Vector_const_MapRef_MapRef(),
                 __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_192e9(),
                 false,
                 false,
@@ -202,7 +202,7 @@ impl MapInference<MaglevReducer_MaglevGraphBuilder> {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<42>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                            c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
+                            rt::literal(b"  * MapInference emitting map checks for \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object_).base.base),
                     );
@@ -212,8 +212,8 @@ impl MapInference<MaglevReducer_MaglevGraphBuilder> {
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
             rt::local!(maps_vector, SmallZoneVector<MapRef, 8>);
-            <SmallZoneVector<MapRef, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
-            <base_SmallVector_cb3a9<MapRef, 8>>::reserve(
+            SmallZoneVector::<MapRef, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
+            base_SmallVector_cb3a9::<MapRef, 8>::reserve(
                 maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                 (*maps).size::<ObjectData>(),
             );
@@ -221,13 +221,13 @@ impl MapInference<MaglevReducer_MaglevGraphBuilder> {
             let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
                 let m = begin_1.op_deref();
-                <base_SmallVector_cb3a9<MapRef, 8>>::push_back(
+                base_SmallVector_cb3a9::<MapRef, 8>::push_back(
                     maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                     m,
                 );
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
-            if MaglevReducer_MaglevGraphBuilder::maglev_BuildCheckMaps_ValueNode_ptr_Vector_const_MapRef_optional_Valu_899aa((*this).reducer_, (*this).object_, base_VectorOf_T_256_6f4f1::<MapRef, 8, 64>(maps_vector).to_Vector_const_MapRef_MapRef(), __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_nullopt_t_f4201(nullopt), false, false).base.IsDoneWithAbort() {
+            if MaglevReducer_MaglevGraphBuilder::maglev_BuildCheckMaps_ValueNode_ptr_Vector_const_MapRef_optional_Valu_899aa((*this).reducer_, (*this).object_, base_VectorOf_T_256_6f4f1::<MapRef, 8>(maps_vector).to_Vector_const_MapRef_MapRef(), __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_nullopt_t_f4201(nullopt), false, false).base.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort();
             }
         }
@@ -304,7 +304,7 @@ impl MapInference<MaglevReducer_MaglevGraphOptimizer> {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<42>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
-                            c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
+                            rt::literal(b"  * MapInference emitting map checks for \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object_).base.base),
                     );
@@ -314,8 +314,8 @@ impl MapInference<MaglevReducer_MaglevGraphOptimizer> {
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
             rt::local!(maps_vector, SmallZoneVector<MapRef, 8>);
-            <SmallZoneVector<MapRef, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
-            <base_SmallVector_cb3a9<MapRef, 8>>::reserve(
+            SmallZoneVector::<MapRef, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
+            base_SmallVector_cb3a9::<MapRef, 8>::reserve(
                 maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                 (*maps).size::<ObjectData>(),
             );
@@ -323,13 +323,13 @@ impl MapInference<MaglevReducer_MaglevGraphOptimizer> {
             let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
                 let m = begin_1.op_deref();
-                <base_SmallVector_cb3a9<MapRef, 8>>::push_back(
+                base_SmallVector_cb3a9::<MapRef, 8>::push_back(
                     maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                     m,
                 );
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
-            if MaglevReducer_MaglevGraphOptimizer::maglev_BuildCheckMaps_ValueNode_ptr_Vector_const_MapRef_optional_Valu_6d450((*this).reducer_, (*this).object_, base_VectorOf_T_256_6f4f1::<MapRef, 8, 64>(maps_vector).to_Vector_const_MapRef_MapRef(), __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_nullopt_t_f4201(nullopt), false, false).base.IsDoneWithAbort() {
+            if MaglevReducer_MaglevGraphOptimizer::maglev_BuildCheckMaps_ValueNode_ptr_Vector_const_MapRef_optional_Valu_6d450((*this).reducer_, (*this).object_, base_VectorOf_T_256_6f4f1::<MapRef, 8>(maps_vector).to_Vector_const_MapRef_MapRef(), __Cr_optional_15d95::<*mut ValueNode>::__Cr_new_nullopt_t_f4201(nullopt), false, false).base.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort();
             }
         }

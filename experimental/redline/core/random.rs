@@ -60,7 +60,7 @@ impl Random {
         let mut l: usize = 0;
         let mut h = Self::MulHigh(Self::Next(this), n, &raw mut l);
         if l < n {
-            let t: usize = rt::rem(0usize.wrapping_sub(n), n);
+            let t: usize = 0usize.wrapping_sub(n) % n;
             while l < t {
                 h = Self::MulHigh(Self::Next(this), n, &raw mut l);
             }
@@ -81,7 +81,7 @@ impl Random {
         if span == usize::MAX {
             return Self::Next(this) as isize;
         }
-        lo.wrapping_add(Self::Uniform(this, span.wrapping_add(1)) as isize)
+        lo.wrapping_add(Self::Uniform(this, span + 1) as isize)
     }
 
     /// Uniform in [0, 1).
@@ -144,7 +144,7 @@ impl Random {
     pub unsafe fn SmallCount(this: *mut Self, max: i32, continue_probability: f64) -> i32 {
         let mut n: i32 = 0;
         while n < max && Self::Chance(this, continue_probability) {
-            n = n.wrapping_add(1);
+            n += 1;
         }
         n
     }

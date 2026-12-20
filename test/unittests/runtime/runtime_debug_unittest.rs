@@ -164,7 +164,7 @@ impl RuntimeTest_ReturnsPrototype_Test {
                     &raw mut gtest_ar,
                     c"\"[[Prototype]]\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
-                    c"[[Prototype]]".as_ptr() as *const [i8; 14],
+                    rt::literal(b"[[Prototype]]\0"),
                     {
                         <basic_string<i8>>::ctor_0(t_4.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_4.live()

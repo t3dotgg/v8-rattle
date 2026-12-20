@@ -27,7 +27,6 @@ use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, OpIndex, V, W
 use crate::src::compiler::turboshaft::operations::{SwitchOp_Case, opcode};
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
-use crate::src::copies::lib::tuple::get_1_bool_V_Word32;
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
@@ -35,7 +34,6 @@ use crate::src::objects::union::MaybeObject;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
-use crate::test_::unittests::copies::lib::tuple::get_0_bool_V_Word32_1102;
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_VariableReducer;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLE_u32_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ControlFlowTest;
@@ -253,7 +251,7 @@ impl ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda {
             turboshaft_Label_12b82::ctor_TestInstance(l, Asm, kUnknown, SourceLocation::CurrentIfDebug());
             let _l = rt::guard(l);
             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_20fa2(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, l, rt::zeroed!(__Cr_tuple_ae173));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8e01b(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, l, SourceLocation::CurrentIfDebug());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8e01b(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, l, SourceLocation::CurrentIfDebug()).parts();
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
@@ -919,7 +917,7 @@ impl ControlFlowTest_DCEGoto_Test_TestBody_Lambda {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(
@@ -1121,16 +1119,15 @@ impl ControlFlowTest_LoopVar_Test_TestBody_Lambda {
             loop_,
             &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0),
         );
-        let mut parts =
+        let (mut run_loop_186, iter) =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_BindLoop_LoopLabel_Word32(
                 &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                 loop_,
                 SourceLocation::CurrentIfDebug(),
-            );
-        let run_loop_186 = get_0_bool_V_Word32_1102(&raw mut parts);
-        let iter = get_1_bool_V_Word32(&raw mut parts);
-        while *run_loop_186 {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_4200d(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_bbe11(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*iter), ConstOrV_Word32_u32::new(42)), branch_hint::kNone), end, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(15));
+            )
+            .parts_80802();
+        while run_loop_186 {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_4200d(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_bbe11(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(iter), ConstOrV_Word32_u32::new(42)), branch_hint::kNone), end, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(15));
             VariableReducer::<EmitProjectionReducer_dbf2>::turboshaft_SetVariable_Variable_OpIndex_667c2(
                 &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677,
                 v1,
@@ -1140,16 +1137,15 @@ impl ControlFlowTest_LoopVar_Test_TestBody_Lambda {
                 )
                 .base,
             );
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_Goto_LoopLabel_Word32(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, loop_, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e5cf1(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*iter), ConstOrV_Word32_u32::new(1))));
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_Goto_LoopLabel_Word32(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, loop_, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e5cf1(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(iter), ConstOrV_Word32_u32::new(1))));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ControlFlowHelper_EndLoop_LoopLabel_Word32(
                 &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                 loop_,
             );
-            *run_loop_186 = false;
+            run_loop_186 = false;
         }
-        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, end, SourceLocation::CurrentIfDebug());
-        let ret_ = get_1_bool_V_Word32(&raw mut parts_2);
-        let t = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Mul_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e9e6b(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*ret_), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(VariableReducer::<EmitProjectionReducer_dbf2>::GetVariable(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677, v1))).base;
+        let ret_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts_80802().1;
+        let t = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Mul_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e9e6b(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(ret_), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(VariableReducer::<EmitProjectionReducer_dbf2>::GetVariable(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677, v1))).base;
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b4cb3(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(t), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(VariableReducer::<EmitProjectionReducer_dbf2>::GetVariable(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677, v2))).base);
     }
 }
@@ -1378,14 +1374,13 @@ impl ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Word32(&raw mut parts);
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_80802().1;
         // Emit enough operations so that `done` is not itself cloned by Return
         // tail-duplication (kMaxOpCountForCloning = 13).
-        let mut acc = *result;
+        let mut acc = result;
         for i in 0..50i32 {
             acc = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e5cf1(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(acc), ConstOrV_Word32_u32::new(i as u32));
         }
@@ -1622,14 +1617,13 @@ impl ControlFlowTest_SelectLoweringReturnMergeFolding_Test_TestBody_Lambda {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_32501(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Word32(&raw mut parts);
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_80802().1;
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            (*result).base,
+            result.base,
         );
     }
 }

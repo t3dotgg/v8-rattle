@@ -544,11 +544,7 @@ impl ValueSerializer {
 
     pub unsafe fn WriteOneByteString(this: *mut Self, chars: base_Vector_d161b<u8>) {
         Self::WriteVarint_u32(this, chars.length() as u32);
-        Self::WriteRawBytes(
-            this,
-            chars.begin() as *const rt::c_void,
-            (chars.length() as usize).wrapping_mul(size_of::<u8>()),
-        );
+        Self::WriteRawBytes(this, chars.begin() as *const rt::c_void, chars.length() as usize * size_of::<u8>());
     }
 
     pub unsafe fn WriteTwoByteString(this: *mut Self, chars: base_Vector_d161b<u16>) {
@@ -1220,7 +1216,7 @@ impl ValueSerializer {
                                 SourceLocation::CurrentIfDebug(),
                             ),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 PACKED_DOUBLE_ELEMENTS => 'switch: {
@@ -1239,7 +1235,7 @@ impl ValueSerializer {
                     while i < length {
                         Self::WriteTag(this, serialization_tag::kDouble);
                         Self::WriteDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 PACKED_ELEMENTS => {
@@ -1276,7 +1272,7 @@ impl ValueSerializer {
                         if !Self::WriteObject(this, element).FromMaybe(&false) {
                             return v8_Nothing_135_9b137();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 _ => {}
@@ -1310,7 +1306,7 @@ impl ValueSerializer {
                         return v8_Nothing_135_9b137();
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mut keys = DirectHandle::<FixedArray>::new();
             if !KeyAccumulator::GetKeys_Isolate_ptr(
@@ -2626,8 +2622,8 @@ impl ValueDeserializer {
             let byte = *(*this).position_;
             has_another_byte = (byte & 0x80) != 0;
             if (shift as usize) < size_of::<u8>() * 8 {
-                value |= ((byte & 0x7F) as i32).wrapping_shl(shift) as u8;
-                shift = shift.wrapping_add(7);
+                value |= (((byte & 0x7F) as i32) << shift) as u8;
+                shift += 7;
             } else {
                 return v8_Just_T_140_d378b::<u8>(value);
             }
@@ -2651,8 +2647,8 @@ impl ValueDeserializer {
             let byte = *(*this).position_;
             has_another_byte = (byte & 0x80) != 0;
             if (shift as usize) < size_of::<u32>() * 8 {
-                value |= ((byte & 0x7F) as u32).wrapping_shl(shift);
-                shift = shift.wrapping_add(7);
+                value |= ((byte & 0x7F) as u32) << shift;
+                shift += 7;
             } else {
                 return v8_Just_T_140_d378b::<u32>(value);
             }
@@ -2676,8 +2672,8 @@ impl ValueDeserializer {
             let byte = *(*this).position_;
             has_another_byte = (byte & 0x80) != 0;
             if (shift as usize) < size_of::<usize>() * 8 {
-                value |= ((byte & 0x7F) as usize).wrapping_shl(shift);
-                shift = shift.wrapping_add(7);
+                value |= ((byte & 0x7F) as usize) << shift;
+                shift += 7;
             } else {
                 return v8_Just_T_140_d378b::<usize>(value);
             }
@@ -2697,7 +2693,7 @@ impl ValueDeserializer {
         if !Maybe::<u32>::v8_To_T_const_78c1d(&Self::ReadVarint_u32(this), &raw mut unsigned_value) {
             return v8_Nothing_135_38e2d();
         }
-        v8_Just_T_148_b0ff5::<i32>((unsigned_value >> 1) as i32 ^ ((unsigned_value & 1) as i32).wrapping_neg())
+        v8_Just_T_148_b0ff5::<i32>((unsigned_value >> 1) as i32 ^ -((unsigned_value & 1) as i32))
     }
 
     pub unsafe fn ReadDouble(this: *mut Self) -> Maybe<f64> {
@@ -3350,7 +3346,7 @@ impl ValueDeserializer {
                     kDefaultMode,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut num_properties: u32 = 0;
         let mut expected_num_properties: u32 = 0;
@@ -3937,7 +3933,7 @@ impl ValueDeserializer {
         }
         let array_buffer = DirectHandle::<JSArrayBuffer>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSArrayBuffer>(
-                Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAt::<
+                Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { SimpleNumberDictionary::kEntryValueIndex },
                     { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
                     {
@@ -4116,10 +4112,7 @@ impl ValueDeserializer {
             }
             _ => {}
         }
-        if element_size == 0
-            || rt::rem(byte_offset, element_size as usize) != 0
-            || rt::rem(byte_length, element_size as usize) != 0
-        {
+        if element_size == 0 || byte_offset % element_size as usize != 0 || byte_length % element_size as usize != 0 {
             return MaybeDirectHandle::<JSArrayBufferView>::new();
         }
         let mut is_length_tracking = false;
@@ -4138,7 +4131,7 @@ impl ValueDeserializer {
             external_array_type,
             buffer,
             byte_offset,
-            rt::div(byte_length, element_size as usize),
+            byte_length / element_size as usize,
             is_length_tracking,
         ));
         let _cmp = CmpEQImpl_bool_bool(
@@ -4967,7 +4960,7 @@ pub unsafe fn SetPropertiesFromKeyValuePairs(
             if !IsValidObjectKey(key.internal_op_deref_const_1a7e3(), isolate) {
                 return v8_Nothing_135_9b137();
             }
-            let value = *data.offset(i.wrapping_add(1) as isize);
+            let value = *data.offset((i + 1) as isize);
             rt::local!(lookup_key, PropertyKey);
             PropertyKey::internal_ctor_Isolate_ptr_T_171_d0afd::<Object>(lookup_key, isolate, key);
             rt::local!(it, LookupIterator);
@@ -5038,8 +5031,8 @@ impl ValueDeserializer {
                         );
                         return MaybeDirectHandle::<Object>::new();
                     }
-                    let begin_properties = DirectHandleVector::<Object>::size(&raw const stack)
-                        .wrapping_sub(2usize.wrapping_mul(num_properties as usize));
+                    let begin_properties =
+                        DirectHandleVector::<Object>::size(&raw const stack).wrapping_sub(2 * num_properties as usize);
                     let js_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
                         Isolate::factory((*this).isolate_),
                         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(
@@ -5097,8 +5090,8 @@ impl ValueDeserializer {
                     if JSArray::SetLength((*this).isolate_, js_array, length).v8_IsEmpty_const_ccf13() {
                         return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
                     }
-                    let begin_properties = DirectHandleVector::<Object>::size(&raw const stack)
-                        .wrapping_sub(2usize.wrapping_mul(num_properties as usize));
+                    let begin_properties =
+                        DirectHandleVector::<Object>::size(&raw const stack).wrapping_sub(2 * num_properties as usize);
                     if num_properties != 0
                         && !SetPropertiesFromKeyValuePairs(
                             (*this).isolate_,

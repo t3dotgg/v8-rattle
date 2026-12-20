@@ -681,10 +681,7 @@ impl SwissTableGroupTest_Match_Test<GroupPortableImpl> {
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = Message::op_shl_usize(
-                    Message::op_shl_i8_array_ref::<30>(
-                        t_25.live(),
-                        c"No test coverage for kWidth==".as_ptr() as *const [i8; 30],
-                    ),
+                    Message::op_shl_i8_array_ref::<30>(t_25.live(), rt::literal(b"No test coverage for kWidth==\0")),
                     GroupPortableImpl::kWidth,
                 ) as *const Message;
                 AssertHelper::ctor(
@@ -914,10 +911,7 @@ impl SwissTableGroupTest_Match_Test<GroupSse2Impl> {
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = Message::op_shl_usize(
-                    Message::op_shl_i8_array_ref::<30>(
-                        t_25.live(),
-                        c"No test coverage for kWidth==".as_ptr() as *const [i8; 30],
-                    ),
+                    Message::op_shl_i8_array_ref::<30>(t_25.live(), rt::literal(b"No test coverage for kWidth==\0")),
                     GroupSse2Impl::kWidth,
                 ) as *const Message;
                 AssertHelper::ctor(
@@ -1147,10 +1141,7 @@ impl SwissTableGroupTest_Match_Test<GroupSse2Polyfill> {
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = Message::op_shl_usize(
-                    Message::op_shl_i8_array_ref::<30>(
-                        t_25.live(),
-                        c"No test coverage for kWidth==".as_ptr() as *const [i8; 30],
-                    ),
+                    Message::op_shl_i8_array_ref::<30>(t_25.live(), rt::literal(b"No test coverage for kWidth==\0")),
                     GroupSse2Polyfill::kWidth,
                 ) as *const Message;
                 AssertHelper::ctor(
@@ -1297,10 +1288,7 @@ impl SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl> {
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = Message::op_shl_usize(
-                    Message::op_shl_i8_array_ref::<30>(
-                        t_7.live(),
-                        c"No test coverage for kWidth==".as_ptr() as *const [i8; 30],
-                    ),
+                    Message::op_shl_i8_array_ref::<30>(t_7.live(), rt::literal(b"No test coverage for kWidth==\0")),
                     GroupPortableImpl::kWidth,
                 ) as *const Message;
                 AssertHelper::ctor(
@@ -1404,10 +1392,7 @@ impl SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl> {
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = Message::op_shl_usize(
-                    Message::op_shl_i8_array_ref::<30>(
-                        t_7.live(),
-                        c"No test coverage for kWidth==".as_ptr() as *const [i8; 30],
-                    ),
+                    Message::op_shl_i8_array_ref::<30>(t_7.live(), rt::literal(b"No test coverage for kWidth==\0")),
                     GroupSse2Impl::kWidth,
                 ) as *const Message;
                 AssertHelper::ctor(
@@ -1511,10 +1496,7 @@ impl SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill> {
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = Message::op_shl_usize(
-                    Message::op_shl_i8_array_ref::<30>(
-                        t_7.live(),
-                        c"No test coverage for kWidth==".as_ptr() as *const [i8; 30],
-                    ),
+                    Message::op_shl_i8_array_ref::<30>(t_7.live(), rt::literal(b"No test coverage for kWidth==\0")),
                     GroupSse2Polyfill::kWidth,
                 ) as *const Message;
                 AssertHelper::ctor(

@@ -87,16 +87,16 @@ impl ProfileDataFromFileInternal {
 #[cfg(feature = "builtins")]
 pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
     if EnsureInitProfileData_data_guard.begin() {
-        LeakyObject::<unordered_map_string_41e4, 40>::base_ctor_233_999d1(EnsureInitProfileData_data.p());
+        LeakyObject::<unordered_map_string_41e4>::base_ctor_233_999d1(EnsureInitProfileData_data.p());
         EnsureInitProfileData_data_guard.end();
     }
     if *EnsureInitProfileData_initialized.p() {
-        return LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p());
+        return LeakyObject::<unordered_map_string_41e4>::base_get_79fc9(EnsureInitProfileData_data.p());
     }
     *EnsureInitProfileData_initialized.p() = true;
     let filename = (*v8_flags.p()).turbo_profiling_input.to_i8_ptr();
     if filename.is_null() {
-        return LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p());
+        return LeakyObject::<unordered_map_string_41e4>::base_get_79fc9(EnsureInitProfileData_data.p());
     }
     rt::local!(file, ifstream);
     ifstream::ctor(file, filename, ios_base::in_);
@@ -184,7 +184,7 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     c"errno == 0 && end != token.c_str()"
                 );
                 let hints_and_hash = unordered_map_string_41e4::__Cr_op_index_string_ref_d34e2(
-                    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p()),
+                    LeakyObject::<unordered_map_string_41e4>::base_get_79fc9(EnsureInitProfileData_data.p()),
                     builtin_name,
                 );
                 // Only the first hint for each branch will be used.
@@ -258,7 +258,7 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     c"errno == 0 && end != executed_count_str.c_str()"
                 );
                 let block_count = unordered_map_string_41e4::__Cr_op_index_string_ref_d34e2(
-                    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p()),
+                    LeakyObject::<unordered_map_string_41e4>::base_get_79fc9(EnsureInitProfileData_data.p()),
                     builtin_name,
                 );
                 ProfileDataFromFileInternal::AddBlockExecutionCount(block_count, block_id as usize, executed_count);
@@ -300,7 +300,7 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     c"errno == 0 && end != token.c_str()"
                 );
                 let hints_and_hash = unordered_map_string_41e4::__Cr_op_index_string_ref_d34e2(
-                    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p()),
+                    LeakyObject::<unordered_map_string_41e4>::base_get_79fc9(EnsureInitProfileData_data.p()),
                     builtin_name,
                 );
                 // We allow concatenating data from several Isolates, but expect them all
@@ -316,7 +316,7 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
             }
         }
     }
-    let range_1 = LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p());
+    let range_1 = LeakyObject::<unordered_map_string_41e4>::base_get_79fc9(EnsureInitProfileData_data.p());
     let mut begin_1 = unordered_map_string_41e4::begin(range_1);
     let end_1 = unordered_map_string_41e4::end(range_1);
     while !__Cr_op_eq_T_T_95895::<basic_string<i8>, ProfileDataFromFileInternal>(begin_1, end_1) {
@@ -329,11 +329,11 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
         );
         __hash_map_iterator::<__hash_iterator_97db>::op_inc(&raw mut begin_1);
     }
-    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p())
+    LeakyObject::<unordered_map_string_41e4>::base_get_79fc9(EnsureInitProfileData_data.p())
 }
 
 #[cfg(feature = "builtins")]
-pub static EnsureInitProfileData_data: rt::Global<LeakyObject<unordered_map_string_41e4, 40>> = rt::Global::zeroed();
+pub static EnsureInitProfileData_data: rt::Global<LeakyObject<unordered_map_string_41e4>> = rt::Global::zeroed();
 
 pub static EnsureInitProfileData_data_guard: rt::StaticGuard = rt::StaticGuard::new();
 

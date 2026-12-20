@@ -281,17 +281,13 @@ pub struct CodeReference {
 
 impl CodeReference {
     #[inline(always)]
-    pub unsafe fn wasm_code_(&self) -> *mut *const WasmCode {
-        (&raw const *self as *mut u8).add(8) as *mut *const WasmCode
-    }
+    pub unsafe fn wasm_code_(&self) -> *mut *const WasmCode { &raw const self.null_ as *mut *const WasmCode }
 
     #[inline(always)]
-    pub unsafe fn code_desc_(&self) -> *mut *const CodeDesc {
-        (&raw const *self as *mut u8).add(8) as *mut *const CodeDesc
-    }
+    pub unsafe fn code_desc_(&self) -> *mut *const CodeDesc { &raw const self.null_ as *mut *const CodeDesc }
 
     #[inline(always)]
-    pub unsafe fn code_(&self) -> *mut Handle<Code> { (&raw const *self as *mut u8).add(8) as *mut Handle<Code> }
+    pub unsafe fn code_(&self) -> *mut Handle<Code> { &raw const self.null_ as *mut Handle<Code> }
 }
 
 impl CodeReference {

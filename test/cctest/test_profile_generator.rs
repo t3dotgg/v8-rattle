@@ -522,7 +522,7 @@ pub unsafe fn TestProfileTreeAddPathFromEnd() {
         std::ptr::null_mut::<CodeEntry>(),
     ];
     rt::local!(path_vec, vector_CodeEntry_ptr);
-    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
+    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_5699f(
         path_vec,
         &raw mut path as *mut *mut CodeEntry,
         (&raw mut path as *mut *mut CodeEntry).add(rt::len(&raw const path)),
@@ -655,7 +655,7 @@ pub unsafe fn TestProfileTreeAddPathFromEnd() {
     rt::check!(_cmp, V8_Fatal, c"2u == node3->self_ticks()");
     let mut path2: [*mut CodeEntry; 3] = [&raw mut entry2, &raw mut entry2, &raw mut entry1];
     rt::local!(path2_vec, vector_CodeEntry_ptr);
-    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
+    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_5699f(
         path2_vec,
         &raw mut path2 as *mut *mut CodeEntry,
         (&raw mut path2 as *mut *mut CodeEntry).add(rt::len(&raw const path2)),
@@ -890,7 +890,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     let _entry1 = rt::guard(&raw mut entry1);
     let mut e1_path: [*mut CodeEntry; 1] = [&raw mut entry1];
     rt::local!(e1_path_vec, vector_CodeEntry_ptr);
-    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
+    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_5699f(
         e1_path_vec,
         &raw mut e1_path as *mut *mut CodeEntry,
         (&raw mut e1_path as *mut *mut CodeEntry).add(rt::len(&raw const e1_path)),
@@ -932,7 +932,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     let _entry2 = rt::guard(&raw mut entry2);
     let mut e2_e1_path: [*mut CodeEntry; 2] = [&raw mut entry2, &raw mut entry1];
     rt::local!(e2_e1_path_vec, vector_CodeEntry_ptr);
-    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
+    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_5699f(
         e2_e1_path_vec,
         &raw mut e2_e1_path as *mut *mut CodeEntry,
         (&raw mut e2_e1_path as *mut *mut CodeEntry).add(rt::len(&raw const e2_e1_path)),
@@ -1000,7 +1000,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     rt::check!(_cmp, V8_Fatal, c"2u == node1->self_ticks()");
     let mut e2_path: [*mut CodeEntry; 1] = [&raw mut entry2];
     rt::local!(e2_path_vec, vector_CodeEntry_ptr);
-    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
+    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_5699f(
         e2_path_vec,
         &raw mut e2_path as *mut *mut CodeEntry,
         (&raw mut e2_path as *mut *mut CodeEntry).add(rt::len(&raw const e2_path)),
@@ -1018,7 +1018,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     let _entry3 = rt::guard(&raw mut entry3);
     let mut e3_path: [*mut CodeEntry; 1] = [&raw mut entry3];
     rt::local!(e3_path_vec, vector_CodeEntry_ptr);
-    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
+    vector_CodeEntry_ptr::__Cr_ctor_T_T_211_5699f(
         e3_path_vec,
         &raw mut e3_path as *mut *mut CodeEntry,
         (&raw mut e3_path as *mut *mut CodeEntry).add(rt::len(&raw const e3_path)),
@@ -1173,14 +1173,10 @@ pub unsafe fn TestCodeMapAddCode() {
     rt::local!(instruction_stream_map, InstructionStreamMap);
     InstructionStreamMap::ctor(instruction_stream_map, storage);
     let _instruction_stream_map = rt::guard(instruction_stream_map);
-    let entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
-    let entry2 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"bbb".as_ptr() as *const [i8; 4]);
-    let entry3 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"ccc".as_ptr() as *const [i8; 4]);
-    let entry4 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"ddd".as_ptr() as *const [i8; 4]);
+    let entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"bbb\0"));
+    let entry3 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"ccc\0"));
+    let entry4 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"ddd\0"));
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1500), entry1, 0x200);
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1700), entry2, 0x100);
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1900), entry3, 0x50);
@@ -1331,10 +1327,8 @@ pub unsafe fn TestCodeMapMoveAndDeleteCode() {
     rt::local!(instruction_stream_map, InstructionStreamMap);
     InstructionStreamMap::ctor(instruction_stream_map, storage);
     let _instruction_stream_map = rt::guard(instruction_stream_map);
-    let entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
-    let entry2 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"bbb".as_ptr() as *const [i8; 4]);
+    let entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"bbb\0"));
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1500), entry1, 0x200);
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1700), entry2, 0x100);
     let _cmp = base_CmpEQImpl_T_T_424_5d25d::<CodeEntry>(
@@ -1384,10 +1378,8 @@ pub unsafe fn TestCodeMapClear() {
     rt::local!(instruction_stream_map, InstructionStreamMap);
     InstructionStreamMap::ctor(instruction_stream_map, storage);
     let _instruction_stream_map = rt::guard(instruction_stream_map);
-    let entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
-    let entry2 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"bbb".as_ptr() as *const [i8; 4]);
+    let entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"bbb\0"));
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1500), entry1, 0x200);
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1700), entry2, 0x100);
     InstructionStreamMap::Clear(instruction_stream_map);
@@ -1458,12 +1450,9 @@ pub unsafe fn TestSymbolizeTickSample() {
     let _instruction_stream_map = rt::guard(instruction_stream_map);
     rt::local!(symbolizer, Symbolizer);
     Symbolizer::ctor(symbolizer, instruction_stream_map);
-    let entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
-    let entry2 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"bbb".as_ptr() as *const [i8; 4]);
-    let entry3 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"ccc".as_ptr() as *const [i8; 4]);
+    let entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"bbb\0"));
+    let entry3 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"ccc\0"));
     InstructionStreamMap::AddCode(Symbolizer::instruction_stream_map(symbolizer), ToAddress(0x1500), entry1, 0x200);
     InstructionStreamMap::AddCode(Symbolizer::instruction_stream_map(symbolizer), ToAddress(0x1700), entry2, 0x100);
     InstructionStreamMap::AddCode(Symbolizer::instruction_stream_map(symbolizer), ToAddress(0x1900), entry3, 0x50);
@@ -1614,12 +1603,9 @@ pub unsafe fn TestSampleIds() {
     let _instruction_stream_map = rt::guard(instruction_stream_map);
     rt::local!(symbolizer, Symbolizer);
     Symbolizer::ctor(symbolizer, instruction_stream_map);
-    let entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
-    let entry2 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"bbb".as_ptr() as *const [i8; 4]);
-    let entry3 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"ccc".as_ptr() as *const [i8; 4]);
+    let entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"bbb\0"));
+    let entry3 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"ccc\0"));
     InstructionStreamMap::AddCode(Symbolizer::instruction_stream_map(symbolizer), ToAddress(0x1500), entry1, 0x200);
     InstructionStreamMap::AddCode(Symbolizer::instruction_stream_map(symbolizer), ToAddress(0x1700), entry2, 0x100);
     InstructionStreamMap::AddCode(Symbolizer::instruction_stream_map(symbolizer), ToAddress(0x1900), entry3, 0x50);
@@ -2433,8 +2419,7 @@ pub unsafe fn TestNoSamples() {
     let _instruction_stream_map = rt::guard(instruction_stream_map);
     rt::local!(symbolizer, Symbolizer);
     Symbolizer::ctor(symbolizer, instruction_stream_map);
-    let entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
+    let entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
     InstructionStreamMap::AddCode(Symbolizer::instruction_stream_map(symbolizer), ToAddress(0x1500), entry1, 0x200);
     // We are building the following calls tree:
     // (root)#1 -> aaa #2 -> aaa #3 - sample1
@@ -2684,7 +2669,7 @@ pub unsafe fn PickChild_CpuProfileNode_ptr(parent: *const CpuProfileNode, name: 
                 return child;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<CpuProfileNode>()
 }
@@ -3246,8 +3231,7 @@ pub unsafe fn TestCodeMapRemoveCode() {
     rt::local!(instruction_stream_map, InstructionStreamMap);
     InstructionStreamMap::ctor(instruction_stream_map, storage);
     let _instruction_stream_map = rt::guard(instruction_stream_map);
-    let entry =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
+    let entry = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1000), entry, 0x100);
     rt::check!(
         InstructionStreamMap::RemoveCode(instruction_stream_map, entry),
@@ -3262,10 +3246,8 @@ pub unsafe fn TestCodeMapRemoveCode() {
     );
     // Test that when two entries share the same address, we remove only the
     // entry that we desired to.
-    let colliding_entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
-    let colliding_entry2 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
+    let colliding_entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
+    let colliding_entry2 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1000), colliding_entry1, 0x100);
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1000), colliding_entry2, 0x100);
     rt::check!(
@@ -3314,12 +3296,9 @@ pub unsafe fn TestCodeMapMoveOverlappingCode() {
     rt::local!(instruction_stream_map, InstructionStreamMap);
     InstructionStreamMap::ctor(instruction_stream_map, storage);
     let _instruction_stream_map = rt::guard(instruction_stream_map);
-    let colliding_entry1 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"aaa".as_ptr() as *const [i8; 4]);
-    let colliding_entry2 =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"bbb".as_ptr() as *const [i8; 4]);
-    let after_entry =
-        CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, c"ccc".as_ptr() as *const [i8; 4]);
+    let colliding_entry1 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"aaa\0"));
+    let colliding_entry2 = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"bbb\0"));
+    let after_entry = CodeEntryStorage::Create::<4>(log_event_listener_code_tag::kFunction, rt::literal(b"ccc\0"));
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1400), colliding_entry1, 0x200);
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1400), colliding_entry2, 0x200);
     InstructionStreamMap::AddCode(instruction_stream_map, ToAddress(0x1800), after_entry, 0x200);

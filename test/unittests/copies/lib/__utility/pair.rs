@@ -188,7 +188,7 @@ impl rt::Destroy for pair_const_i32_string {
 
 impl pair<i32, KnaMap_i32_i32_4> {
     #[inline]
-    pub unsafe fn __Cr_dtor_0c6e9(this: *mut Self) { KnaMap_i32_i32_4::maglev_dtor_0c18b(&raw mut (*this).second); }
+    pub unsafe fn __Cr_dtor_0c6e9(this: *mut Self) { KnaMap_i32_i32_4::dtor(&raw mut (*this).second); }
 
     #[inline]
     pub unsafe fn __Cr_new_pair_i32_KnaMap_i32_i32_4_ref_fcef8(p1: *const Self) -> Self {
@@ -218,7 +218,7 @@ impl pair<i32, KnaMap_i32_i32_4> {
     #[inline]
     pub unsafe fn op_assign_pair_i32_KnaMap_i32_i32_4_ref(this: *mut Self, __p: *mut Self) -> *mut Self {
         (*this).first = (*__p).first;
-        KnaMap_i32_i32_4::maglev_op_assign_KnaMap_i32_i32_4_ref_76c24(&raw mut (*this).second, &raw mut (*__p).second);
+        KnaMap_i32_i32_4::maglev_op_assign_T_000fd(&raw mut (*this).second, &raw mut (*__p).second);
         this
     }
 
@@ -386,6 +386,12 @@ impl pair<vector_i32, vector_i32> {
         vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).first, &raw const (*p1).first);
         vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).second, &raw const (*p1).second);
     }
+
+    #[inline]
+    pub unsafe fn ctor_cfd2(this: *mut Self, __t1: *const vector_i32, __t2: *const vector_i32) {
+        vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).first, __t1);
+        vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).second, __t2);
+    }
 }
 
 impl pair_const_i32_MoveOnlyType_i32 {
@@ -479,6 +485,14 @@ impl pair_const_string_f1fd {
 impl pair<SmallMap_a279_iterator, bool> {
     #[inline]
     pub unsafe fn new_1608() -> Self { Self { first: SmallMap_a279_iterator::new(), second: false } }
+}
+
+impl pair<vector_i8, vector_i32> {
+    #[inline]
+    pub unsafe fn ctor_a8f1(this: *mut Self, __t1: *const vector_i8, __t2: *const vector_i32) {
+        vector_i8::__Cr_ctor_T_02379(&raw mut (*this).first, __t1);
+        vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).second, __t2);
+    }
 }
 
 impl pair_12d1 {

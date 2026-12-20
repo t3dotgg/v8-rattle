@@ -179,7 +179,7 @@ impl ConstantArrayBuilderTest_AllocateAllEntries_Test {
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::k16BitCapacity {
             ConstantArrayBuilder::Insert(builder, i as f64 + 0.5);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), ConstantArrayBuilderTest::k16BitCapacity);
         rt::check!(_cmp, V8_Fatal, c"builder.size() == k16BitCapacity");
@@ -214,7 +214,7 @@ impl ConstantArrayBuilderTest_AllocateAllEntries_Test {
                 V8_Fatal,
                 c"Cast<HeapNumber>(builder.At(i, isolate()).ToHandleChecked())->value() == i + 0.5"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -402,10 +402,7 @@ impl ConstantArrayBuilderTest_ToFixedArray_Test {
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = Message::op_shl_u32(
-                            Message::op_shl_i8_array_ref::<18>(
-                                t_4.live(),
-                                c"Failure at index ".as_ptr() as *const [i8; 18],
-                            ),
+                            Message::op_shl_i8_array_ref::<18>(t_4.live(), rt::literal(b"Failure at index \0")),
                             i,
                         ) as *const Message;
                         AssertHelper::ctor(
@@ -614,10 +611,7 @@ impl ConstantArrayBuilderTest_ToLargeFixedArray_Test {
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = Message::op_shl_u32(
-                            Message::op_shl_i8_array_ref::<18>(
-                                t_4.live(),
-                                c"Failure at index ".as_ptr() as *const [i8; 18],
-                            ),
+                            Message::op_shl_i8_array_ref::<18>(t_4.live(), rt::literal(b"Failure at index \0")),
                             i,
                         ) as *const Message;
                         AssertHelper::ctor(
@@ -854,10 +848,7 @@ impl ConstantArrayBuilderTest_ToLargeFixedArrayWithReservations_Test {
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = Message::op_shl_u32(
-                            Message::op_shl_i8_array_ref::<18>(
-                                t_4.live(),
-                                c"Failure at index ".as_ptr() as *const [i8; 18],
-                            ),
+                            Message::op_shl_i8_array_ref::<18>(t_4.live(), rt::literal(b"Failure at index \0")),
                             i,
                         ) as *const Message;
                         AssertHelper::ctor(
@@ -1034,7 +1025,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
                             ConstantArrayBuilderTest::k8BitCapacity,
                         );
                         rt::check!(_cmp, V8_Fatal, c"builder.size() <= k8BitCapacity");
-                        let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), i.wrapping_add(1));
+                        let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), i + 1);
                         rt::check!(_cmp, V8_Fatal, c"builder.size() == i + 1");
                     } else {
                         let _cmp = CmpGEImpl_usize_usize(
@@ -1048,7 +1039,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
                         );
                         rt::check!(_cmp, V8_Fatal, c"builder.size() == i + reserved + 1");
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 let _cmp = CmpEQImpl_usize_usize(
                     ConstantArrayBuilder::size(builder),
@@ -1120,7 +1111,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
                         V8_Fatal,
                         c"Object::SameValue(value, smi)"
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 let mut i = ConstantArrayBuilderTest::k8BitCapacity;
                 while i < (2 * ConstantArrayBuilderTest::k8BitCapacity).wrapping_add(reserved) {
@@ -1135,7 +1126,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
                         V8_Fatal,
                         c"Object::SameValue(value, smi)"
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             reserved = reserved.wrapping_mul(3);
@@ -1284,9 +1275,9 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
                         ConstantArrayBuilder::CreateReservedEntry(builder, operand_size::kNone),
                         Smi::FromInt(i as i32),
                     );
-                    let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), i.wrapping_add(1));
+                    let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), i + 1);
                     rt::check!(_cmp, V8_Fatal, c"builder.size() == i + 1");
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 for _ in 0..reserved {
                     let operand_size = ConstantArrayBuilder::CreateReservedEntry(builder, operand_size::kNone);
@@ -1318,14 +1309,14 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
                     rt::check!(_cmp, V8_Fatal, c"builder.size() == k8BitCapacity");
                 }
                 let mut i = ConstantArrayBuilderTest::k8BitCapacity;
-                while i < ConstantArrayBuilderTest::k8BitCapacity.wrapping_add(reserved) {
+                while i < ConstantArrayBuilderTest::k8BitCapacity + reserved {
                     let operand_size = ConstantArrayBuilder::CreateReservedEntry(builder, operand_size::kNone);
                     let _cmp = base_CmpEQImpl_T_T_424_2e9a3(operand_size, operand_size::kShort);
                     rt::check!(_cmp, V8_Fatal, c"operand_size == OperandSize::kShort");
                     ConstantArrayBuilder::CommitReservedEntry(builder, operand_size, Smi::FromInt(i as i32));
-                    let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), i.wrapping_add(1));
+                    let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), i + 1);
                     rt::check!(_cmp, V8_Fatal, c"builder.size() == i + 1");
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 AstValueFactory::Internalize_Isolate(
                     ast_factory,
@@ -1346,7 +1337,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
                         constant_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *const TrustedFixedArrayBase,
                     )),
-                    ConstantArrayBuilderTest::k8BitCapacity.wrapping_add(reserved) as u32,
+                    (ConstantArrayBuilderTest::k8BitCapacity + reserved) as u32,
                 );
                 rt::check!(
                     _cmp,
@@ -1354,7 +1345,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
                     c"constant_array->length().value() == static_cast<uint32_t>(k8BitCapacity + reserved)"
                 );
                 let mut i: usize = 0;
-                while i < ConstantArrayBuilderTest::k8BitCapacity.wrapping_add(reserved) {
+                while i < ConstantArrayBuilderTest::k8BitCapacity + reserved {
                     let value = TaggedArrayBase_bb52::internal_get_u32_const_83419(
                         constant_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *const TaggedArrayBase_bb52,
@@ -1378,10 +1369,10 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithWideReservations_Test {
                         V8_Fatal,
                         c"Object::SameValue(value, *isolate()->factory()->NewNumberFromSize(i))"
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
-            reserved = reserved.wrapping_mul(3);
+            reserved *= 3;
         }
     }
 }
@@ -1520,7 +1511,7 @@ impl ConstantArrayBuilderTest_GapFilledWhenLowReservationCommitted_Test {
             rt::check!(_cmp, V8_Fatal, c"OperandSize::kByte == operand_size");
             let _cmp = CmpEQImpl_usize_u32(ConstantArrayBuilder::size(builder), 0);
             rt::check!(_cmp, V8_Fatal, c"builder.size() == 0u");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::k8BitCapacity {
@@ -1531,10 +1522,10 @@ impl ConstantArrayBuilderTest_GapFilledWhenLowReservationCommitted_Test {
             );
             let _cmp = CmpEQImpl_usize_usize(
                 ConstantArrayBuilder::size(builder),
-                i.wrapping_add(ConstantArrayBuilderTest::k8BitCapacity).wrapping_add(1),
+                i + ConstantArrayBuilderTest::k8BitCapacity + 1,
             );
             rt::check!(_cmp, V8_Fatal, c"builder.size() == i + k8BitCapacity + 1");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::k8BitCapacity {
@@ -1542,7 +1533,7 @@ impl ConstantArrayBuilderTest_GapFilledWhenLowReservationCommitted_Test {
             let _cmp =
                 CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), 2 * ConstantArrayBuilderTest::k8BitCapacity);
             rt::check!(_cmp, V8_Fatal, c"builder.size() == 2 * k8BitCapacity");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AstValueFactory::Internalize_Isolate(
             ast_factory,
@@ -1568,7 +1559,7 @@ impl ConstantArrayBuilderTest_GapFilledWhenLowReservationCommitted_Test {
         while i < ConstantArrayBuilderTest::k8BitCapacity {
             let original = TaggedArrayBase_bb52::internal_get_u32_const_83419(
                 constant_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_bb52,
-                ConstantArrayBuilderTest::k8BitCapacity.wrapping_add(i) as u32,
+                (ConstantArrayBuilderTest::k8BitCapacity + i) as u32,
             );
             let duplicate = TaggedArrayBase_bb52::internal_get_u32_const_83419(
                 constant_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_bb52,
@@ -1590,7 +1581,7 @@ impl ConstantArrayBuilderTest_GapFilledWhenLowReservationCommitted_Test {
                 V8_Fatal,
                 c"Object::SameValue(original, *reference)"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1713,7 +1704,7 @@ impl ConstantArrayBuilderTest_GapNotFilledWhenLowReservationDiscarded_Test {
             rt::check!(_cmp, V8_Fatal, c"OperandSize::kByte == operand_size");
             let _cmp = CmpEQImpl_usize_u32(ConstantArrayBuilder::size(builder), 0);
             rt::check!(_cmp, V8_Fatal, c"builder.size() == 0u");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(values, [f64; ConstantArrayBuilderTest::k8BitCapacity]);
         for i in 0..ConstantArrayBuilderTest::k8BitCapacity {
@@ -1724,10 +1715,10 @@ impl ConstantArrayBuilderTest_GapNotFilledWhenLowReservationDiscarded_Test {
             ConstantArrayBuilder::Insert(builder, *(values as *mut f64).add(i));
             let _cmp = CmpEQImpl_usize_usize(
                 ConstantArrayBuilder::size(builder),
-                i.wrapping_add(ConstantArrayBuilderTest::k8BitCapacity).wrapping_add(1),
+                i + ConstantArrayBuilderTest::k8BitCapacity + 1,
             );
             rt::check!(_cmp, V8_Fatal, c"builder.size() == i + k8BitCapacity + 1");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::k8BitCapacity {
@@ -1736,7 +1727,7 @@ impl ConstantArrayBuilderTest_GapNotFilledWhenLowReservationDiscarded_Test {
             let _cmp =
                 CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), 2 * ConstantArrayBuilderTest::k8BitCapacity);
             rt::check!(_cmp, V8_Fatal, c"builder.size() == 2 * k8BitCapacity");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < ConstantArrayBuilderTest::k8BitCapacity {
@@ -1753,7 +1744,7 @@ impl ConstantArrayBuilderTest_GapNotFilledWhenLowReservationDiscarded_Test {
             let original = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 ConstantArrayBuilder::At_Isolate(
                     builder,
-                    ConstantArrayBuilderTest::k8BitCapacity.wrapping_add(i),
+                    ConstantArrayBuilderTest::k8BitCapacity + i,
                     WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
                         this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
@@ -1773,7 +1764,7 @@ impl ConstantArrayBuilderTest_GapNotFilledWhenLowReservationDiscarded_Test {
                 ),
             ));
             rt::check!(duplicate.is_null(), V8_Fatal, c"duplicate.is_null()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1911,7 +1902,7 @@ impl ConstantArrayBuilderTest_HolesWithUnusedReservations_Test {
                 operand_size::kByte,
             );
             rt::check!(_cmp, V8_Fatal, c"builder.CreateReservedEntry() == OperandSize::kByte");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Values are placed before the reserved entries in the same slice.
         let mut i: u32 = 0;
@@ -1921,7 +1912,7 @@ impl ConstantArrayBuilderTest_HolesWithUnusedReservations_Test {
         {
             let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::Insert(builder, i as f64 + 0.5), i as usize);
             rt::check!(_cmp, V8_Fatal, c"builder.Insert(i + 0.5) == static_cast<size_t>(i)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // The next value is pushed into the next slice.
         let _cmp = CmpEQImpl_usize_u32(
@@ -1936,7 +1927,7 @@ impl ConstantArrayBuilderTest_HolesWithUnusedReservations_Test {
         let mut i: u32 = 0;
         while i < *ConstantArrayBuilderTest_HolesWithUnusedReservations_Test_TestBody_kNumberOfHoles.p() {
             ConstantArrayBuilder::DiscardReservedEntry(builder, operand_size::kByte);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AstValueFactory::Internalize_Isolate(
             ast_factory,
@@ -1982,7 +1973,7 @@ impl ConstantArrayBuilderTest_HolesWithUnusedReservations_Test {
                 V8_Fatal,
                 c"Object::SameValue(constant_array->get(i), *isolate()->factory()->the_hole_value())"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp = CmpNEImpl_Tagged_Object_ref::<TheHole>(
             TaggedArrayBase_bb52::internal_get_u32_const_83419(
@@ -2380,7 +2371,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithFixedReservations_Test {
             } else {
                 ConstantArrayBuilder::Insert_Tagged_Smi(builder, Smi::FromInt(i as i32));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp = CmpEQImpl_usize_usize(ConstantArrayBuilder::size(builder), ConstantArrayBuilderTest::k16BitCapacity);
         rt::check!(_cmp, V8_Fatal, c"builder.size() == k16BitCapacity");
@@ -2420,7 +2411,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithFixedReservations_Test {
                     c"Cast<Smi>(*builder.At(i, isolate()).ToHandleChecked()).value() == static_cast<int>(i)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Insert reserved entries.
         let mut i: usize = 0;
@@ -2435,7 +2426,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithFixedReservations_Test {
                     ),
                 )),
             );
-            i = i.wrapping_add(2);
+            i += 2;
         }
         // Check values after reserved entries are inserted.
         let mut i: usize = 0;
@@ -2461,7 +2452,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithFixedReservations_Test {
                 V8_Fatal,
                 c"Cast<Smi>(*builder.At(i, isolate()).ToHandleChecked()).value() == static_cast<int>(i)"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

@@ -7,7 +7,7 @@
 use crate::builtin::__va_list_tag;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_968c};
+use crate::lib::__utility::pair::{pair, pair_968c};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::basic_string;
@@ -339,21 +339,20 @@ impl Decoder {
         name: *const i8,
     ) -> pair<u32, u32> {
         // Prefixed opcodes all use LEB128 encoding.
-        let mut parts = Self::read_u32v_FullValidationTag(this, pc.add(1), c"prefixed opcode index".as_ptr());
-        let index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-        let index_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-        let length = (*index_length).wrapping_add(1); // 1 for prefix byte.
+        let pair { first: index, second: index_length } =
+            Self::read_u32v_FullValidationTag(this, pc.add(1), c"prefixed opcode index".as_ptr());
+        let length = index_length.wrapping_add(1); // 1 for prefix byte.
         // Only support opcodes that go up to 0xFFF (when decoded). Anything
         // bigger will need more than 2 bytes, and the '<< 12' below will be wrong.
-        if Decoder_FullValidationTag::validate && *index > 0xfff {
-            Self::errorf_u32_u8_ptr(this, pc, c"Invalid prefixed opcode %d".as_ptr(), *index);
+        if Decoder_FullValidationTag::validate && index > 0xfff {
+            Self::errorf_u32_u8_ptr(this, pc, c"Invalid prefixed opcode %d".as_ptr(), index);
             // On validation failure we return "unreachable" (opcode 0).
             return pair::<u32, u32>::__Cr_new_T_i32_ref_155_6ed85(kExprUnreachable, 0);
         }
-        if *index > 0xff {
-            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 12) | *index, length);
+        if index > 0xff {
+            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 12) | index, length);
         }
-        pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 8) | *index, length)
+        pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 8) | index, length)
     }
 
     #[inline]
@@ -363,22 +362,20 @@ impl Decoder {
         name: Decoder_NoName,
     ) -> pair<u32, u32> {
         // Prefixed opcodes all use LEB128 encoding.
-        let mut parts =
+        let pair { first: index, second: index_length } =
             Self::read_u32v_NoValidationTag(this, pc.add(1), Decoder_NoName::new(c"prefixed opcode index".as_ptr()));
-        let index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-        let index_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-        let length = (*index_length).wrapping_add(1); // 1 for prefix byte.
+        let length = index_length.wrapping_add(1); // 1 for prefix byte.
         // Only support opcodes that go up to 0xFFF (when decoded). Anything
         // bigger will need more than 2 bytes, and the '<< 12' below will be wrong.
-        if Decoder_NoValidationTag::validate && *index > 0xfff {
-            Self::errorf_u32_u8_ptr(this, pc, c"Invalid prefixed opcode %d".as_ptr(), *index);
+        if Decoder_NoValidationTag::validate && index > 0xfff {
+            Self::errorf_u32_u8_ptr(this, pc, c"Invalid prefixed opcode %d".as_ptr(), index);
             // On validation failure we return "unreachable" (opcode 0).
             return pair::<u32, u32>::__Cr_new_T_i32_ref_155_6ed85(kExprUnreachable, 0);
         }
-        if *index > 0xff {
-            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 12) | *index, length);
+        if index > 0xff {
+            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 12) | index, length);
         }
-        pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 8) | *index, length)
+        pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 8) | index, length)
     }
 
     /// Reads a 8-bit unsigned integer (byte) and advances {pc_}.
@@ -407,48 +404,41 @@ impl Decoder {
     /// Reads a LEB128 variable-length unsigned 32-bit integer and advances {pc_}.
     #[inline]
     pub unsafe fn consume_u32v(this: *mut Self, name: *const i8) -> u32 {
-        let mut parts = Self::read_leb_u32_FullValidationTag_1_32(this, (*this).pc_, name);
-        let result = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-        (*this).pc_ = (*this).pc_.offset(*length as isize);
-        *result
+        let pair { first: result, second: length } = Self::read_leb_u32_FullValidationTag_1_32(this, (*this).pc_, name);
+        (*this).pc_ = (*this).pc_.offset(length as isize);
+        result
     }
 
     #[inline]
     pub unsafe fn consume_u32v_ITracer_ptr(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> u32 {
-        let mut parts = Self::read_leb_u32_FullValidationTag_0_32(this, (*this).pc_, name);
-        let result = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
+        let pair { first: result, second: length } = Self::read_leb_u32_FullValidationTag_0_32(this, (*this).pc_, name);
         if !tracer.is_null() {
-            ((**(tracer as *const *const ITracer_vtable)).Bytes)(tracer, (*this).pc_, *length);
+            ((**(tracer as *const *const ITracer_vtable)).Bytes)(tracer, (*this).pc_, length);
             ((**(tracer as *const *const ITracer_vtable)).Description)(tracer, name);
         }
-        (*this).pc_ = (*this).pc_.offset(*length as isize);
-        *result
+        (*this).pc_ = (*this).pc_.offset(length as isize);
+        result
     }
 
     /// Reads a LEB128 variable-length signed 32-bit integer and advances {pc_}.
     #[inline]
     pub unsafe fn consume_i32v(this: *mut Self, name: *const i8) -> i32 {
-        let mut parts = Self::read_leb_i32_FullValidationTag_1_32(this, (*this).pc_, name);
-        let result = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
-        (*this).pc_ = (*this).pc_.offset(*length as isize);
-        *result
+        let pair { first: result, second: length } = Self::read_leb_i32_FullValidationTag_1_32(this, (*this).pc_, name);
+        (*this).pc_ = (*this).pc_.offset(length as isize);
+        result
     }
 
     /// Reads a LEB128 variable-length unsigned 64-bit integer and advances {pc_}.
     #[inline]
     pub unsafe fn consume_u64v(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> usize {
-        let mut parts = Self::read_leb_usize_FullValidationTag_0_64(this, (*this).pc_, name);
-        let result = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts);
+        let pair { first: result, second: length } =
+            Self::read_leb_usize_FullValidationTag_0_64(this, (*this).pc_, name);
         if !tracer.is_null() {
-            ((**(tracer as *const *const ITracer_vtable)).Bytes)(tracer, (*this).pc_, *length);
+            ((**(tracer as *const *const ITracer_vtable)).Bytes)(tracer, (*this).pc_, length);
             ((**(tracer as *const *const ITracer_vtable)).Description)(tracer, name);
         }
-        (*this).pc_ = (*this).pc_.offset(*length as isize);
-        *result
+        (*this).pc_ = (*this).pc_.offset(length as isize);
+        result
     }
 
     /// Consume {size} bytes and send them to the bit bucket, advancing {pc_}.
@@ -1091,13 +1081,13 @@ impl Decoder {
         let kMaxLength: i32 = (N + 6) / 7;
         let mut result: usize = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (N + 6) / 7 - 1;
             let at_end = Decoder_FullValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as usize).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -1125,7 +1115,7 @@ impl Decoder {
             let sign_ext_shift = ((8 * size_of::<isize>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result =
                 (result.wrapping_shl(sign_ext_shift as u32) as isize).wrapping_shr(sign_ext_shift as u32);
-            return pair::<isize, u32>::__Cr_new_T_T_155_a811d(signed_result, byte_index.wrapping_add(1) as u32);
+            return pair::<isize, u32>::__Cr_new_T_T_155_a811d(signed_result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -1139,13 +1129,13 @@ impl Decoder {
         let kMaxLength: i32 = (N + 6) / 7;
         let mut result: usize = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (N + 6) / 7 - 1;
             let at_end = Decoder_NoValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as usize).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -1156,7 +1146,7 @@ impl Decoder {
             let sign_ext_shift = ((8 * size_of::<isize>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result =
                 (result.wrapping_shl(sign_ext_shift as u32) as isize).wrapping_shr(sign_ext_shift as u32);
-            return pair::<isize, u32>::__Cr_new_T_T_155_a811d(signed_result, byte_index.wrapping_add(1) as u32);
+            return pair::<isize, u32>::__Cr_new_T_T_155_a811d(signed_result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -2097,7 +2087,7 @@ impl Decoder {
             let mut result = *pc as i32;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<i32>()) as i32 - 7;
-            result = result.wrapping_shl(sign_ext_shift as u32).wrapping_shr(sign_ext_shift as u32);
+            result = (result << sign_ext_shift) >> sign_ext_shift;
             return pair::<i32, u32>::__Cr_new_T_i32_ref_155_6ed85(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
@@ -2132,7 +2122,7 @@ impl Decoder {
             let mut result = *pc as i32;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<i32>()) as i32 - 7;
-            result = result.wrapping_shl(sign_ext_shift as u32).wrapping_shr(sign_ext_shift as u32);
+            result = (result << sign_ext_shift) >> sign_ext_shift;
             if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(c"= %li\n".as_ptr(), rt::va!(result as isize));
             }
@@ -2171,7 +2161,7 @@ impl Decoder {
             let mut result = *pc as i32;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<i32>()) as i32 - 7;
-            result = result.wrapping_shl(sign_ext_shift as u32).wrapping_shr(sign_ext_shift as u32);
+            result = (result << sign_ext_shift) >> sign_ext_shift;
             return pair::<i32, u32>::__Cr_new_T_i32_ref_155_6ed85(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
@@ -2200,7 +2190,7 @@ impl Decoder {
             let mut result = *pc as isize;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<isize>()) as i32 - 7;
-            result = result.wrapping_shl(sign_ext_shift as u32).wrapping_shr(sign_ext_shift as u32);
+            result = (result << sign_ext_shift) >> sign_ext_shift;
             return pair::<isize, u32>::__Cr_new_T_i32_ref_155_6ed85(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
@@ -2229,7 +2219,7 @@ impl Decoder {
             let mut result = *pc as isize;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<isize>()) as i32 - 7;
-            result = result.wrapping_shl(sign_ext_shift as u32).wrapping_shr(sign_ext_shift as u32);
+            result = (result << sign_ext_shift) >> sign_ext_shift;
             return pair::<isize, u32>::__Cr_new_T_i32_ref_155_6ed85(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
@@ -2258,7 +2248,7 @@ impl Decoder {
             let mut result = *pc as isize;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<isize>()) as i32 - 7;
-            result = result.wrapping_shl(sign_ext_shift as u32).wrapping_shr(sign_ext_shift as u32);
+            result = (result << sign_ext_shift) >> sign_ext_shift;
             return pair::<isize, u32>::__Cr_new_T_i32_ref_155_6ed85(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
@@ -2287,7 +2277,7 @@ impl Decoder {
             let mut result = *pc as isize;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<isize>()) as i32 - 7;
-            result = result.wrapping_shl(sign_ext_shift as u32).wrapping_shr(sign_ext_shift as u32);
+            result = (result << sign_ext_shift) >> sign_ext_shift;
             return pair::<isize, u32>::__Cr_new_T_i32_ref_155_6ed85(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
@@ -2532,7 +2522,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_7c01d::<32>(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes_32_usize(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2567,7 +2557,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_8dc03(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes_32_usize(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2602,7 +2592,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_7c01d::<33>(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes_33_usize(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2637,7 +2627,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 32768;
             if Self::can_decode_leb_swar(word, terminators) {
-                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2672,7 +2662,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_f199b(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes_64_usize(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2707,7 +2697,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_8dc03(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes_33_usize(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2742,7 +2732,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 32768;
             if Self::can_decode_leb_swar(word, terminators) {
-                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2777,7 +2767,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_f199b(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 let gathered = Self::gather_leb_bytes_64_usize(word);
                 // For signed LEBs, {word} was gathered unmasked in parallel with
                 // {ctz}; a single 64-bit shift pair both discards trailing bytes
@@ -2812,7 +2802,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::can_decode_leb_swar_32_0_1_usize(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes_32_usize(word);
@@ -2842,7 +2832,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 32768;
             if Self::can_decode_leb_swar(word, terminators) {
-                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes(word);
@@ -2872,7 +2862,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_8dc03(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes_32_usize(word);
@@ -2902,7 +2892,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 32768;
             if Self::can_decode_leb_swar(word, terminators) {
-                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_u16_16(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes(word);
@@ -2932,7 +2922,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 2155905024;
             if Self::can_decode_leb_swar_u32(word, terminators) {
-                let length = (CountTrailingZerosNonZero_u32_32(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_u32_32(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes_64_u32(word);
@@ -2962,7 +2952,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_f199b(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes_64_usize(word);
@@ -2992,7 +2982,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 2155905024;
             if Self::can_decode_leb_swar_u32(word, terminators) {
-                let length = (CountTrailingZerosNonZero_u32_32(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_u32_32(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes_64_u32(word);
@@ -3022,7 +3012,7 @@ impl Decoder {
             // Clang folds {length} to the constant 2 without emitting {tzcnt}.
             let terminators = !word & 0x8080808080808000;
             if Self::wasm_can_decode_leb_swar_usize_usize_550_f199b(word, terminators) {
-                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3).wrapping_add(1);
+                let length = (CountTrailingZerosNonZero_usize_64(terminators) >> 3) + 1;
                 // Zero out trailing bytes past the first terminator before gathering.
                 word &= terminators ^ terminators.wrapping_sub(1);
                 let gathered = Self::gather_leb_bytes_64_usize(word);
@@ -3041,13 +3031,13 @@ impl Decoder {
         let kMaxLength: i32 = (32 + 6) / 7;
         let mut result: u32 = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (32 + 6) / 7 - 1;
             let at_end = Decoder_FullValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as u32).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -3074,7 +3064,7 @@ impl Decoder {
             // (e.g. 5th byte of int32_t or 10th byte of int64_t).
             let sign_ext_shift = ((8 * size_of::<i32>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result = (result.wrapping_shl(sign_ext_shift as u32) as i32).wrapping_shr(sign_ext_shift as u32);
-            return pair::<i32, u32>::__Cr_new_T_T_155_a811d(signed_result, byte_index.wrapping_add(1) as u32);
+            return pair::<i32, u32>::__Cr_new_T_T_155_a811d(signed_result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3088,7 +3078,7 @@ impl Decoder {
         let kMaxLength: i32 = (32 + 6) / 7;
         let mut result: u32 = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (32 + 6) / 7 - 1;
             let at_end = Decoder_FullValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
@@ -3097,7 +3087,7 @@ impl Decoder {
                 if FlagValues::trace_wasm_decoder.to_bool() {
                     PrintF(c"%02x ".as_ptr(), rt::va!(b as i32));
                 }
-                result |= ((b & 0x7f) as u32).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -3130,7 +3120,7 @@ impl Decoder {
             if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(c"= %li\n".as_ptr(), rt::va!(signed_result as isize));
             }
-            return pair::<i32, u32>::__Cr_new_T_T_155_a811d(signed_result, byte_index.wrapping_add(1) as u32);
+            return pair::<i32, u32>::__Cr_new_T_T_155_a811d(signed_result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3144,13 +3134,13 @@ impl Decoder {
         let kMaxLength: i32 = (32 + 6) / 7;
         let mut result: u32 = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (32 + 6) / 7 - 1;
             let at_end = Decoder_NoValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as u32).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -3160,7 +3150,7 @@ impl Decoder {
             // (e.g. 5th byte of int32_t or 10th byte of int64_t).
             let sign_ext_shift = ((8 * size_of::<i32>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result = (result.wrapping_shl(sign_ext_shift as u32) as i32).wrapping_shr(sign_ext_shift as u32);
-            return pair::<i32, u32>::__Cr_new_T_T_155_a811d(signed_result, byte_index.wrapping_add(1) as u32);
+            return pair::<i32, u32>::__Cr_new_T_T_155_a811d(signed_result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3174,13 +3164,13 @@ impl Decoder {
         let kMaxLength: i32 = (32 + 6) / 7;
         let mut result: u32 = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (32 + 6) / 7 - 1;
             let at_end = Decoder_FullValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as u32).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -3203,7 +3193,7 @@ impl Decoder {
                     return pair::<u32, u32>::__Cr_new_i32_i32_0_i32_ref_i32_ref_155_2ce67(0, 0);
                 }
             }
-            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(result, byte_index.wrapping_add(1) as u32);
+            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3217,7 +3207,7 @@ impl Decoder {
         let kMaxLength: i32 = (32 + 6) / 7;
         let mut result: u32 = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (32 + 6) / 7 - 1;
             let at_end = Decoder_FullValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
@@ -3226,7 +3216,7 @@ impl Decoder {
                 if FlagValues::trace_wasm_decoder.to_bool() {
                     PrintF(c"%02x ".as_ptr(), rt::va!(b as i32));
                 }
-                result |= ((b & 0x7f) as u32).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -3255,7 +3245,7 @@ impl Decoder {
             if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(c"= %lu\n".as_ptr(), rt::va!(result as usize));
             }
-            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(result, byte_index.wrapping_add(1) as u32);
+            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3269,19 +3259,19 @@ impl Decoder {
         let kMaxLength: i32 = (32 + 6) / 7;
         let mut result: u32 = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (32 + 6) / 7 - 1;
             let at_end = Decoder_NoValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as u32).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
                 continue;
             }
-            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(result, byte_index.wrapping_add(1) as u32);
+            return pair::<u32, u32>::__Cr_new_T_T_155_a811d(result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3295,13 +3285,13 @@ impl Decoder {
         let kMaxLength: i32 = (64 + 6) / 7;
         let mut result: usize = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (64 + 6) / 7 - 1;
             let at_end = Decoder_FullValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as usize).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
@@ -3324,7 +3314,7 @@ impl Decoder {
                     return pair::<usize, u32>::__Cr_new_i32_i32_0_i32_ref_i32_ref_155_1bc18(0, 0);
                 }
             }
-            return pair::<usize, u32>::__Cr_new_T_T_155_a811d(result, byte_index.wrapping_add(1) as u32);
+            return pair::<usize, u32>::__Cr_new_T_T_155_a811d(result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3338,19 +3328,19 @@ impl Decoder {
         let kMaxLength: i32 = (64 + 6) / 7;
         let mut result: usize = 0;
         for byte_index in 0..kMaxLength {
-            let shift = byte_index.wrapping_mul(7);
+            let shift = byte_index * 7;
             let is_last_byte = byte_index == (64 + 6) / 7 - 1;
             let at_end = Decoder_NoValidationTag::validate && pc >= (*this).end_;
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                result |= ((b & 0x7f) as usize).wrapping_shl(shift as u32);
+                result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
                 continue;
             }
-            return pair::<usize, u32>::__Cr_new_T_T_155_a811d(result, byte_index.wrapping_add(1) as u32);
+            return pair::<usize, u32>::__Cr_new_T_T_155_a811d(result, (byte_index + 1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }

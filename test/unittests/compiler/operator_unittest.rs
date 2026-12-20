@@ -2029,7 +2029,7 @@ impl OperatorTest_TestOpParameter_Operator1double_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"values[i] == OpParameter<double>(&op)");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2157,7 +2157,7 @@ impl OperatorTest_TestOpParameter_Operator1float_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"values[i] == OpParameter<float>(&op)");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2286,7 +2286,7 @@ impl OperatorTest_TestOpParameter_Operator1int_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"values[i] == OpParameter<int>(&op)");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

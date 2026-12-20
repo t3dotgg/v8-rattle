@@ -66,7 +66,7 @@ impl Regexp {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<22>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Regexp not destroyed.".as_ptr() as *const [i8; 22],
+                    rt::literal(b"Regexp not destroyed.\0"),
                 ));
             }
         }
@@ -260,7 +260,7 @@ impl Regexp {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_u16(
                         LogMessage::op_shl_i8_array_ref::<21>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"Bad reference count ".as_ptr() as *const [i8; 21],
+                            rt::literal(b"Bad reference count \0"),
                         ),
                         (*re).ref_,
                     ));
@@ -285,7 +285,7 @@ impl Regexp {
                             stack = sub;
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if (*re).nsub_ > 1 {
                     if !subs.is_null() {
@@ -314,7 +314,7 @@ impl Regexp {
             let mut i: i32 = 0;
             while i < *(*this).nrunes_() {
                 *(*(*this).runes_()).offset(i as isize) = *old.offset(i as isize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if !old.is_null() {
                 rt::operator_delete(old as *mut rt::c_void);
@@ -409,7 +409,10 @@ impl Regexp {
         let _subcopy = rt::guard(&raw mut subcopy);
         if op == kRegexpAlternate && can_factor {
             // Going to edit sub; make a copy so we don't step on caller.
-            PODArray::<*mut Self>::op_assign(&raw mut subcopy, &mut rt::scoped(PODArray::<*mut Self>::new_i32(nsub)).0);
+            PODArray::<*mut Self>::op_assign(
+                &raw mut subcopy,
+                &mut rt::scoped(PODArray::<*mut Self>::re2_new_i32_9ff9b(nsub)).0,
+            );
             rt::memmove(
                 subcopy.data() as *mut rt::c_void,
                 sub as *const rt::c_void,
@@ -430,19 +433,19 @@ impl Regexp {
             Self::ctor(re, op, flags);
             Self::AllocSub(re, nbigsub);
             let subs = Self::sub(re);
-            for i in 0..nbigsub.wrapping_sub(1) {
+            for i in 0..nbigsub - 1 {
                 *subs.offset(i as isize) = Self::ConcatOrAlternate(
                     op,
-                    sub.offset(i.wrapping_mul(Self::kMaxNsub as i32) as isize),
+                    sub.offset((i * Self::kMaxNsub as i32) as isize),
                     Self::kMaxNsub as i32,
                     flags,
                     false,
                 );
             }
-            *subs.offset(nbigsub.wrapping_sub(1) as isize) = Self::ConcatOrAlternate(
+            *subs.offset((nbigsub - 1) as isize) = Self::ConcatOrAlternate(
                 op,
-                sub.offset(nbigsub.wrapping_sub(1).wrapping_mul(Self::kMaxNsub as i32) as isize),
-                nsub.wrapping_sub(nbigsub.wrapping_sub(1).wrapping_mul(Self::kMaxNsub as i32)),
+                sub.offset((nbigsub - 1).wrapping_mul(Self::kMaxNsub as i32) as isize),
+                nsub.wrapping_sub((nbigsub - 1).wrapping_mul(Self::kMaxNsub as i32)),
                 flags,
                 false,
             );
@@ -608,7 +611,7 @@ pub unsafe fn TopEqual(a: *mut Regexp, b: *mut Regexp) -> bool {
         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
             LogMessage::op_shl_i8_array_ref::<33>(
                 LogMessage::InternalStream(t_1.live()),
-                c"Unexpected op in Regexp::Equal: ".as_ptr() as *const [i8; 33],
+                rt::literal(b"Unexpected op in Regexp::Equal: \0"),
             ),
             &Regexp::op(a),
         ));
@@ -655,7 +658,7 @@ impl Regexp {
                         }
                         vector_Regexp_ptr::__Cr_push_back_T_7444b(&raw mut stk, a2);
                         vector_Regexp_ptr::__Cr_push_back_T_7444b(&raw mut stk, b2);
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 kRegexpStar | kRegexpPlus | kRegexpQuest | kRegexpRepeat | kRegexpCapture => {
@@ -680,7 +683,7 @@ impl Regexp {
                 break;
             }
             a = *vector_Regexp_ptr::op_index(&raw mut stk, n.wrapping_sub(2));
-            b = *vector_Regexp_ptr::op_index(&raw mut stk, n.wrapping_sub(1));
+            b = *vector_Regexp_ptr::op_index(&raw mut stk, n - 1);
             vector_Regexp_ptr::__Cr_resize_usize_7584b(&raw mut stk, n.wrapping_sub(2));
         }
         true
@@ -827,7 +830,7 @@ impl NumCapturesWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                 LogMessage::InternalStream(t_1.live()),
-                c"NumCapturesWalker::ShortVisit called".as_ptr() as *const [i8; 37],
+                rt::literal(b"NumCapturesWalker::ShortVisit called\0"),
             ));
         }
         ignored
@@ -955,7 +958,7 @@ impl NamedCapturesWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                 LogMessage::InternalStream(t_1.live()),
-                c"NamedCapturesWalker::ShortVisit called".as_ptr() as *const [i8; 39],
+                rt::literal(b"NamedCapturesWalker::ShortVisit called\0"),
             ));
         }
         ignored
@@ -1076,7 +1079,7 @@ impl CaptureNamesWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<38>(
                 LogMessage::InternalStream(t_1.live()),
-                c"CaptureNamesWalker::ShortVisit called".as_ptr() as *const [i8; 38],
+                rt::literal(b"CaptureNamesWalker::ShortVisit called\0"),
             ));
         }
         ignored
@@ -1144,7 +1147,7 @@ impl Regexp {
         }
         let mut i: i32 = 0;
         while i < (*this).nsub_ as i32 && (**Self::sub(this).offset(i as isize)).op_ as i32 == kRegexpBeginText as i32 {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if i == 0 || i >= (*this).nsub_ as i32 {
             return false;
@@ -1153,12 +1156,12 @@ impl Regexp {
         if (*re).op_ as i32 != kRegexpLiteral as i32 && (*re).op_ as i32 != kRegexpLiteralString as i32 {
             return false;
         }
-        i = i.wrapping_add(1);
+        i += 1;
         if i < (*this).nsub_ as i32 {
             let mut j = i;
             while j < (*this).nsub_ as i32 {
                 Self::Incref(*Self::sub(this).offset(j as isize));
-                j = j.wrapping_add(1);
+                j += 1;
             }
             *suffix = Self::Concat(
                 Self::sub(this).offset(i as isize),
@@ -1379,21 +1382,19 @@ impl CharClassBuilder {
             if r < b'a' as i32 {
                 (*this).lower_ = 0;
             } else {
-                (*this).lower_ &= Self::AlphaMask.wrapping_shr((b'z' as i32).wrapping_sub(r) as u32);
+                (*this).lower_ &= Self::AlphaMask >> (b'z' as i32 - r);
             }
         }
         if r < b'Z' as i32 {
             if r < b'A' as i32 {
                 (*this).upper_ = 0;
             } else {
-                (*this).upper_ &= Self::AlphaMask.wrapping_shr((b'Z' as i32).wrapping_sub(r) as u32);
+                (*this).upper_ &= Self::AlphaMask >> (b'Z' as i32 - r);
             }
         }
         loop {
-            let it = RuneRangeSet::find_RuneRange_ref(
-                &raw mut (*this).ranges_,
-                &RuneRange::new_i32(r.wrapping_add(1), Runemax as i32),
-            );
+            let it =
+                RuneRangeSet::find_RuneRange_ref(&raw mut (*this).ranges_, &RuneRange::new_i32(r + 1, Runemax as i32));
             if __Cr_op_eq_T_T_750d1::<RuneRange, __Cr___tree_node_51565<RuneRange>>(it, Self::end(this)) {
                 break;
             }
@@ -1456,7 +1457,7 @@ impl CharClassBuilder {
                 &raw mut (*this).ranges_,
                 vector_RuneRange::op_index(&raw mut v, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).upper_ = Self::AlphaMask & !(*this).upper_;
         (*this).lower_ = Self::AlphaMask & !(*this).lower_;
@@ -1520,8 +1521,8 @@ impl CharClass {
         while n > 0 {
             let m = n / 2;
             if (*rr.offset(m as isize)).hi < r {
-                rr = rr.offset(m.wrapping_add(1) as isize);
-                n = n.wrapping_sub(m.wrapping_add(1));
+                rr = rr.offset((m + 1) as isize);
+                n = n.wrapping_sub(m + 1);
             } else if r < (*rr.offset(m as isize)).lo {
                 n = m;
             } else {
@@ -1875,41 +1876,37 @@ pub struct Regexp {
 impl Regexp {
     /// if nsub_ == 1
     #[inline(always)]
-    pub unsafe fn subone_(&self) -> *mut *mut Regexp { (&raw const *self as *mut u8).add(8) as *mut *mut Regexp }
+    pub unsafe fn subone_(&self) -> *mut *mut Regexp { &raw const self.submany_ as *mut *mut Regexp }
 
     #[inline(always)]
-    pub unsafe fn max_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
+    pub unsafe fn max_(&self) -> *mut i32 { &raw const self.cc_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn min_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(28) as *mut i32 }
+    pub unsafe fn min_(&self) -> *mut i32 { (&raw const self.cc_ as *mut u8).add(4) as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn cap_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
+    pub unsafe fn cap_(&self) -> *mut i32 { &raw const self.cc_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn name_(&self) -> *mut *mut basic_string<i8> {
-        (&raw const *self as *mut u8).add(32) as *mut *mut basic_string<i8>
-    }
+    pub unsafe fn name_(&self) -> *mut *mut basic_string<i8> { &raw const self.ccb_ as *mut *mut basic_string<i8> }
 
     #[inline(always)]
-    pub unsafe fn nrunes_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
+    pub unsafe fn nrunes_(&self) -> *mut i32 { &raw const self.cc_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn runes_(&self) -> *mut *mut i32 { (&raw const *self as *mut u8).add(32) as *mut *mut i32 }
+    pub unsafe fn runes_(&self) -> *mut *mut i32 { &raw const self.ccb_ as *mut *mut i32 }
 
     /// Literal
     #[inline(always)]
-    pub unsafe fn rune_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
+    pub unsafe fn rune_(&self) -> *mut i32 { &raw const self.cc_ as *mut i32 }
 
     /// HaveMatch
     #[inline(always)]
-    pub unsafe fn match_id_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
+    pub unsafe fn match_id_(&self) -> *mut i32 { &raw const self.cc_ as *mut i32 }
 
     /// as big as any other element, for memset
     #[inline(always)]
-    pub unsafe fn the_union_(&self) -> *mut [*mut rt::c_void; 2] {
-        (&raw const *self as *mut u8).add(24) as *mut [*mut rt::c_void; 2]
-    }
+    pub unsafe fn the_union_(&self) -> *mut [*mut rt::c_void; 2] { &raw const self.cc_ as *mut [*mut rt::c_void; 2] }
 }
 
 /// Flags for parsing.  Can be ORed together.

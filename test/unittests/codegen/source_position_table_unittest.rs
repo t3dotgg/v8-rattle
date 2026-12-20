@@ -93,9 +93,7 @@ impl SourcePositionTableTest {
     }
 
     #[inline]
-    pub unsafe fn toPos(this: *mut Self, offset: i32) -> SourcePosition {
-        SourcePosition::new(offset, (offset % 10).wrapping_sub(1))
-    }
+    pub unsafe fn toPos(this: *mut Self, offset: i32) -> SourcePosition { SourcePosition::new(offset, offset % 10 - 1) }
 
     #[inline]
     pub unsafe fn builder(this: *mut Self) -> *mut SourcePositionTableBuilder { &raw mut (*this).builder_ }
@@ -159,7 +157,7 @@ impl SourcePositionTableTest_EncodeStatement_Test {
                 true,
                 true,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // To test correctness, we rely on the assertions in ToSourcePositionTable().
         // (Also below.)
@@ -296,7 +294,7 @@ impl SourcePositionTableTest_EncodeStatementDuplicates_Test {
                 true,
                 true,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // To test correctness, we rely on the assertions in ToSourcePositionTable().
         // (Also below.)
@@ -422,7 +420,7 @@ impl SourcePositionTableTest_EncodeExpression_Test {
                 false,
                 true,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
@@ -560,7 +558,7 @@ impl SourcePositionTableTest_EncodeAscendingPositive_Test {
                     true,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
@@ -700,7 +698,7 @@ impl SourcePositionTableTest_EncodeAscendingNegative_Test {
                     true,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(

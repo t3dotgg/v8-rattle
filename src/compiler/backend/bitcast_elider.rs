@@ -104,7 +104,7 @@ impl BitcastElider {
                     Self::Enqueue(this, input);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

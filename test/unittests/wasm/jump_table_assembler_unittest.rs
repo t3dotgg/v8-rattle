@@ -378,7 +378,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
         let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
         let thunk_slot_buffer: *mut u8 = TestingAssemblerBuffer::start(this_1).offset(kBufferSlotStartOffset as isize);
         rt::local!(used_thunk_slots, bitset_16383);
-        bitset_16383::__Cr_ctor_3823c(used_thunk_slots);
+        bitset_16383::ctor(used_thunk_slots);
         TestingAssemblerBuffer::MakeWritableAndExecutable(buffer.op_arrow());
         // Iterate through jump-table slots to hammer at different alignments within
         // the jump-table, thereby increasing stress for variable-length ISAs.
@@ -462,14 +462,8 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                         &mut TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         &raw mut slot_start,
                         &raw mut slot,
-                        vector_ElementOfImplCorpusType::op_index(
-                            &raw mut patcher_thunks,
-                            2i32.wrapping_mul(i) as usize,
-                        ),
-                        vector_ElementOfImplCorpusType::op_index(
-                            &raw mut patcher_thunks,
-                            2i32.wrapping_mul(i).wrapping_add(1) as usize,
-                        ),
+                        vector_ElementOfImplCorpusType::op_index(&raw mut patcher_thunks, (2 * i) as usize),
+                        vector_ElementOfImplCorpusType::op_index(&raw mut patcher_thunks, (2 * i + 1) as usize),
                         &mut { jump_table_mutex },
                     );
                 }

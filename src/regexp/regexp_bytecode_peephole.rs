@@ -17,7 +17,7 @@ use crate::lib::map::{
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, unordered_map_Bytecode_ba85};
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::allocation_type;
+use crate::src::common::globals::{allocation_type, kSystemPointerSize};
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_BytecodeSequenceNode_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
@@ -138,6 +138,8 @@ pub const local_OpInfo_Get_kType_59_10732: BytecodeOperandType = bytecode_operan
 pub const local_OpInfo_Get_kType_59_bccbe: BytecodeOperandType = bytecode_operand_type::kOffset;
 
 pub const local_OpInfo_Get_kType_59_22032: BytecodeOperandType = bytecode_operand_type::kUint32;
+
+const _: () = assert!(size_of::<OpInfo>() <= kSystemPointerSize as usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -575,7 +577,7 @@ impl BytecodePeephole {
         internal_ZoneMap_10317::<i32, i32>::ctor(&raw mut (*this).jump_destination_fixups_, zone);
         (*this).zone_ = zone;
         (*this).next_src_pc_to_emit_ = 0;
-        ZoneVector::<u8>::internal_reserve_usize_5e1d3(
+        ZoneVector::<u8>::internal_reserve_usize_880ad(
             BytecodeWriter::buffer((*this).dst_writer_),
             BytecodeWriter::length((*this).src_writer_) as usize,
         );
@@ -1047,16 +1049,16 @@ impl BytecodePeephole {
     }
 }
 
-pub static GetStandardSequences_object: rt::Global<LeakyObject<BytecodePeepholeSequences, 144>> = rt::Global::zeroed();
+pub static GetStandardSequences_object: rt::Global<LeakyObject<BytecodePeepholeSequences>> = rt::Global::zeroed();
 
 pub static GetStandardSequences_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetStandardSequences() -> *mut BytecodePeepholeSequences {
     if GetStandardSequences_object_guard.begin() {
-        LeakyObject::<BytecodePeepholeSequences, 144>::base_ctor_233_83308(GetStandardSequences_object.p());
+        LeakyObject::<BytecodePeepholeSequences>::base_ctor_233_83308(GetStandardSequences_object.p());
         GetStandardSequences_object_guard.end();
     }
-    LeakyObject::<BytecodePeepholeSequences, 144>::base_get_79fc9(GetStandardSequences_object.p())
+    LeakyObject::<BytecodePeepholeSequences>::base_get_79fc9(GetStandardSequences_object.p())
 }
 
 impl BytecodePeephole {
@@ -1172,7 +1174,7 @@ impl BytecodePeephole {
                 // Reserve space to overwrite later with the pc after this sequence.
                 BytecodeWriter::Emit_T::<u32>((*this).dst_writer_, 0, arg_map.new_offset());
             }
-            arg_idx = arg_idx.wrapping_add(1);
+            arg_idx += 1;
         }
         // Final alignment.
         BytecodeWriter::Finalize((*this).dst_writer_, bc);

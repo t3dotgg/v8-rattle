@@ -107,6 +107,10 @@ pub struct Header {
     pub regions: [Region; kMaxRegions as usize],
 }
 
+const _: () = assert!(size_of::<Header>() <= kHeaderSize as usize);
+
+const _: () = assert!(kHeaderSize % 8 == 0);
+
 #[inline]
 pub unsafe fn BitsPerEdge(mode: Mode) -> u32 { (if mode == mode::kInline8bitCounters { 8i32 } else { 1i32 }) as u32 }
 
@@ -118,8 +122,6 @@ pub unsafe fn MaxEdges(shm_size: usize, bits_per_edge: u32) -> u32 {
     if bits_per_edge == 0 || shm_size < (kHeaderSize + 16) as usize {
         return 0;
     }
-    let edges: usize =
-        rt::div(shm_size.wrapping_sub(kHeaderSize as usize).wrapping_sub(8).wrapping_mul(8), bits_per_edge as usize)
-            .wrapping_sub(1);
+    let edges = ((shm_size - kHeaderSize as usize - 8).wrapping_mul(8) / bits_per_edge as usize).wrapping_sub(1);
     if edges > 0x7fffffff { 0x7fffffff } else { edges as u32 }
 }

@@ -153,8 +153,7 @@ impl ChunkSource {
                 &raw mut (*this).chunks_,
                 ChunkSource_Chunk {
                     ptr: *chunks as *const u8,
-                    len: (size_of::<i8>() / size_of::<u8>())
-                        .wrapping_mul(char_traits_i8::__Cr_length_i8_ptr_e0c70(*chunks)),
+                    len: size_of::<i8>() / size_of::<u8>() * char_traits_i8::__Cr_length_i8_ptr_e0c70(*chunks),
                 },
             );
             chunks = chunks.add(1);
@@ -1907,7 +1906,7 @@ impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
                 len.wrapping_sub(i).wrapping_sub(1),
             );
             *(buffer as *mut i8).add(i) = 0;
-            *(buffer as *mut i8).add(i.wrapping_add(1)) = *(unicode_utf8.p() as *const i8).add(i);
+            *(buffer as *mut i8).add(i + 1) = *(unicode_utf8.p() as *const i8).add(i);
             *(buffer as *mut i8).add(i.wrapping_add(2)) = 0;
             *(buffer as *mut i8).add(len.wrapping_add(2)) = 0;
             *(buffer as *mut i8).add(len.wrapping_add(3)) = 0;
@@ -2013,7 +2012,7 @@ pub unsafe fn TestCharacterStream(
             Utf16CharacterStream::Advance(stream) as i32,
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(reference[i]) == static_cast<int>(stream->Advance())");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(end as i32, Utf16CharacterStream::pos(stream) as i32);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int>(end) == static_cast<int>(stream->pos())");
@@ -2031,11 +2030,11 @@ pub unsafe fn TestCharacterStream(
     Utf16CharacterStream::Back(stream);
     // Pushback, re-read, pushback again.
     while i > end / 4 {
-        let c0 = *reference.offset(i.wrapping_sub(1) as isize) as i32;
+        let c0 = *reference.offset((i - 1) as isize) as i32;
         let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
         Utf16CharacterStream::Back(stream);
-        i = i.wrapping_sub(1);
+        i -= 1;
         let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
         let c1 = Utf16CharacterStream::Advance(stream) as i32;
@@ -2064,7 +2063,7 @@ pub unsafe fn TestCharacterStream(
             Utf16CharacterStream::Advance(stream) as i32,
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(reference[i]) == static_cast<int>(stream->Advance())");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
@@ -2494,7 +2493,7 @@ impl ScannerStreamsTest_CharacterStreams_Test {
         let mut i: u32 = 0;
         while (i as usize) < rt::len(buffer) {
             *(buffer as *mut i8).offset(i as isize) = (i & 0x7F) as i8;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*buffer)[4096] = 0;
         TestCharacterStreams(buffer as *const i8, (rt::len(buffer) - 1) as u32, 0, 0);
@@ -2638,7 +2637,7 @@ impl ScannerStreamsTest_Regress651333_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"i::Utf16CharacterStream::kEndOfInput == stream->Advance()");
             }
-            len = len.wrapping_add(1);
+            len += 1;
         }
     }
 }
@@ -2724,7 +2723,7 @@ pub unsafe fn TestChunkStreamAgainstReference(cases: *mut *const i8, unicode_exp
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
                 rt::check!(_cmp, V8_Fatal, c"unicode_expected[c][i] == stream->Advance()");
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                 Utf16CharacterStream::kEndOfInput,
@@ -2739,7 +2738,7 @@ pub unsafe fn TestChunkStreamAgainstReference(cases: *mut *const i8, unicode_exp
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
                 rt::check!(_cmp, V8_Fatal, c"unicode_expected[c][i] == stream->Advance()");
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                 Utf16CharacterStream::kEndOfInput,
@@ -2747,7 +2746,7 @@ pub unsafe fn TestChunkStreamAgainstReference(cases: *mut *const i8, unicode_exp
             );
             rt::check!(_cmp, V8_Fatal, c"i::Utf16CharacterStream::kEndOfInput == stream->Advance()");
         }
-        c = c.wrapping_add(1);
+        c += 1;
     }
 }
 
@@ -2852,7 +2851,7 @@ impl ScannerStreamsTest_Regress6377_Test {
                     __size_: 4,
                 },
             );
-            vector_vector_u16::__Cr_ctor_T_721cd(
+            vector_vector_u16::ctor_initializer_list_vector_u16(
                 unicode_expected,
                 initializer_list::<vector_u16> { __begin_: t_1.live() as *const vector_u16, __size_: 4 },
             );
@@ -3004,7 +3003,7 @@ impl ScannerStreamsTest_Regress6836_Test {
                     __size_: 2,
                 },
             );
-            vector_vector_u16::__Cr_ctor_T_721cd(
+            vector_vector_u16::ctor_initializer_list_vector_u16(
                 unicode_expected,
                 initializer_list::<vector_u16> { __begin_: t_1.live() as *const vector_u16, __size_: 3 },
             );
@@ -3195,7 +3194,7 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
                     __size_: 6,
                 },
             );
-            vector_vector_u16::__Cr_ctor_T_721cd(
+            vector_vector_u16::ctor_initializer_list_vector_u16(
                 unicode_expected,
                 initializer_list::<vector_u16> { __begin_: t_1.live() as *const vector_u16, __size_: 6 },
             );
@@ -4043,8 +4042,8 @@ impl OverlongMockSource {
         let size = crate::include::v8_primitive::String_::kMaxLength as usize + 100;
         let buffer = rt::operator_new(rt::array_size::<u8>(size, 0)) as *mut u8;
         rt::memset(buffer as *mut rt::c_void, b'a' as i32, size);
-        *buffer.add(size.wrapping_sub(2)) = 0xC4;
-        *buffer.add(size.wrapping_sub(1)) = 0x80;
+        *buffer.add(size - 2) = 0xC4;
+        *buffer.add(size - 1) = 0x80;
         *src = buffer;
         (*this).returned_ = true;
         size
@@ -4265,18 +4264,18 @@ impl ScannerStreamsTest_Regress523440299_Test {
         let kChunkSize: usize = 4096;
         let mut c0 = vector_JsType::new();
         let _c0 = rt::guard(&raw mut c0);
-        vector_JsType::__Cr_reserve_usize_4df19(&raw mut c0, kChunkSize);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, b'/');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, b'*');
-        for _ in 0..kChunkSize.wrapping_sub(3) {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, b'a');
+        vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut c0, kChunkSize);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut c0, b'/');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut c0, b'*');
+        for _ in 0..kChunkSize - 3 {
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut c0, b'a');
         }
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, 0xE0);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut c0, 0xE0);
         let _cmp = CmpEQImpl_usize_usize(vector_JsType::size(&raw const c0), kChunkSize);
         rt::check!(_cmp, V8_Fatal, c"c0.size() == kChunkSize");
         let mut c1 = vector_JsType::new();
         let _c1 = rt::guard(&raw mut c1);
-        vector_JsType::__Cr_reserve_usize_4df19(&raw mut c1, kChunkSize);
+        vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut c1, kChunkSize);
         rt::local!(head, basic_string<i8>);
         <basic_string<i8>>::ctor_0(
             head,
@@ -4285,34 +4284,34 @@ impl ScannerStreamsTest_Regress523440299_Test {
         );
         let _head = rt::guard(head);
         for c in rt::values(<basic_string<i8>>::__Cr_begin_97e26(head).__i_, <basic_string<i8>>::end(head).__i_) {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, c as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut c1, c as u8);
         }
         let M: usize = 50;
         while vector_JsType::size(&raw const c1) < M {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, b' ');
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut c1, b' ');
         }
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, 0xC2);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, 0xA0);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut c1, 0xC2);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut c1, 0xA0);
         while vector_JsType::size(&raw const c1) < kChunkSize {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, b' ');
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut c1, b' ');
         }
         let _cmp = CmpEQImpl_usize_usize(vector_JsType::size(&raw const c1), kChunkSize);
         rt::check!(_cmp, V8_Fatal, c"c1.size() == kChunkSize");
         let mut c2 = vector_JsType::new();
         let _c2 = rt::guard(&raw mut c2);
         for _ in 0..200usize {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut c2, b' ');
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut c2, b' ');
         }
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut c2, b'}');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut c2, b'\n');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut c2, b'}');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut c2, b'\n');
         rt::local!(chunks, vector_vector_u8);
         {
             rt::temp!(t_1, [vector_JsType; 3]);
             let a_2 = t_1.p() as *mut vector_JsType;
-            vector_JsType::__Cr_ctor_T_b7b0f(a_2, &raw const c0);
-            vector_JsType::__Cr_ctor_T_b7b0f(a_2.add(1), &raw const c1);
-            vector_JsType::__Cr_ctor_T_b7b0f(a_2.add(2), &raw const c2);
-            vector_vector_u8::__Cr_ctor_T_721cd(
+            vector_JsType::__Cr_ctor_T_02379(a_2, &raw const c0);
+            vector_JsType::__Cr_ctor_T_02379(a_2.add(1), &raw const c1);
+            vector_JsType::__Cr_ctor_T_02379(a_2.add(2), &raw const c2);
+            vector_vector_u8::ctor_initializer_list_vector_u8(
                 chunks,
                 initializer_list::<vector_JsType> { __begin_: t_1.live() as *const vector_JsType, __size_: 3 },
             );
@@ -4480,10 +4479,8 @@ impl ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test {
         for i in 0..kLargeSize {
             let _cmp = CmpEQImpl_usize_usize(Utf16CharacterStream::pos(stream.op_arrow()), i);
             rt::check!(_cmp, V8_Fatal, c"stream->pos() == i");
-            let _cmp = CmpEQImpl_u32_u16(
-                Utf16CharacterStream::Advance(stream.op_arrow()),
-                (i % 26).wrapping_add(b'a' as usize) as u16,
-            );
+            let _cmp =
+                CmpEQImpl_u32_u16(Utf16CharacterStream::Advance(stream.op_arrow()), (i % 26 + b'a' as usize) as u16);
             rt::check!(_cmp, V8_Fatal, c"stream->Advance() == static_cast<uint16_t>((i % 26) + 'a')");
         }
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(

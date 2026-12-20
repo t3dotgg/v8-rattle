@@ -325,6 +325,11 @@ impl AllocationSite {
     }
 }
 
+// LINT.IfChange(AllocationSiteCache)
+// The JSArray header must be at least as large as the low address bits that
+// the AllocationSiteCache index computation shifts away.
+const _: () = assert!(JSArray::kHeaderSize >= 1 << AllocationSiteCache::kShift1);
+
 impl AllocationSiteCache {
     /// Maps a tagged JSArray address to a slot in [0, 255]:
     /// - `>> 3` drops bits [2:0] (tag bit 0 and sub-8B offset bits [2:1];
@@ -338,7 +343,7 @@ impl AllocationSiteCache {
     #[inline]
     pub unsafe fn ComputeIndex(object: internal_Tagged_c3d49<JSArray>) -> usize {
         let addr = object.base.base.ptr();
-        (addr.wrapping_shr(Self::kShift1 as u32) ^ addr.wrapping_shr(Self::kShift2 as u32)) & Self::kMask as usize
+        ((addr >> Self::kShift1) ^ (addr >> Self::kShift2)) & Self::kMask as usize
     }
 
     #[inline]

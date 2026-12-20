@@ -112,15 +112,15 @@ impl InductionVariable {
                                     op_shl_u32_ref::<StdoutStream>(
                                         op_shl_i8_array_ref::<StdoutStream, 21>(
                                             t_1.live(),
-                                            c"New upper bound for ".as_ptr() as *const [i8; 21],
+                                            rt::literal(b"New upper bound for \0"),
                                         ),
                                         Node::id(Self::phi(this)),
                                     ),
-                                    c" (loop ".as_ptr() as *const [i8; 8],
+                                    rt::literal(b" (loop \0"),
                                 ),
                                 Node::id(NodeProperties::GetControlInput(Self::phi(this), 0)),
                             ),
-                            c"): ".as_ptr() as *const [i8; 4],
+                            rt::literal(b"): \0"),
                         ),
                         bound,
                     ) as *mut ostream,
@@ -146,15 +146,15 @@ impl InductionVariable {
                                 op_shl_u32_ref::<StdoutStream>(
                                     op_shl_i8_array_ref::<StdoutStream, 21>(
                                         t_1.live(),
-                                        c"New lower bound for ".as_ptr() as *const [i8; 21],
+                                        rt::literal(b"New lower bound for \0"),
                                     ),
                                     Node::id(Self::phi(this)),
                                 ),
-                                c" (loop ".as_ptr() as *const [i8; 8],
+                                rt::literal(b" (loop \0"),
                             ),
                             Node::id(NodeProperties::GetControlInput(Self::phi(this), 0)),
                         ),
-                        c"): ".as_ptr() as *const [i8; 4],
+                        rt::literal(b"): \0"),
                     ),
                     bound,
                 );
@@ -265,7 +265,7 @@ impl LoopVariableOptimizer {
                     Node::InputAt(node, i),
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::Set_Node_ptr_FunctionalList_Constraint_ref(
             &raw mut (*this).limits_,
@@ -537,7 +537,7 @@ impl LoopVariableOptimizer {
                 // Turn the induction variable phi back to normal phi.
                 let value_count: i32 = 2;
                 let control = NodeProperties::GetControlInput(InductionVariable::phi(induction_var), 0);
-                Node::TrimInputCount(InductionVariable::phi(induction_var), value_count.wrapping_add(1));
+                Node::TrimInputCount(InductionVariable::phi(induction_var), value_count + 1);
                 Node::ReplaceInput(InductionVariable::phi(induction_var), value_count, control);
                 NodeProperties::ChangeOp(
                     InductionVariable::phi(induction_var),

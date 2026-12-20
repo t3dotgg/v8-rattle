@@ -112,11 +112,11 @@ pub struct temporal_rs_ZonedDateTime_try_new_with_provider_result {
 impl temporal_rs_ZonedDateTime_try_new_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -129,11 +129,11 @@ pub struct temporal_rs_ZonedDateTime_from_partial_with_provider_result {
 impl temporal_rs_ZonedDateTime_from_partial_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -146,11 +146,11 @@ pub struct temporal_rs_ZonedDateTime_from_parsed_with_provider_result {
 impl temporal_rs_ZonedDateTime_from_parsed_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -163,11 +163,11 @@ pub struct temporal_rs_ZonedDateTime_with_with_provider_result {
 impl temporal_rs_ZonedDateTime_with_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -180,11 +180,11 @@ pub struct temporal_rs_ZonedDateTime_with_timezone_with_provider_result {
 impl temporal_rs_ZonedDateTime_with_timezone_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -196,7 +196,7 @@ pub struct temporal_rs_ZonedDateTime_equals_with_provider_result {
 
 impl temporal_rs_ZonedDateTime_equals_with_provider_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut bool { &raw const *self as *mut bool }
+    pub unsafe fn ok(&self) -> *mut bool { &raw const self.err as *mut bool }
 }
 
 #[repr(C)]
@@ -216,11 +216,11 @@ pub struct temporal_rs_ZonedDateTime_start_of_day_with_provider_result {
 impl temporal_rs_ZonedDateTime_start_of_day_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -233,11 +233,11 @@ pub struct temporal_rs_ZonedDateTime_get_time_zone_transition_with_provider_resu
 impl temporal_rs_ZonedDateTime_get_time_zone_transition_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -249,10 +249,10 @@ pub struct temporal_rs_ZonedDateTime_hours_in_day_with_provider_result {
 
 impl temporal_rs_ZonedDateTime_hours_in_day_with_provider_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn ok(&self) -> *mut f64 { &raw const self.bytes as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -272,11 +272,11 @@ pub struct temporal_rs_ZonedDateTime_with_plain_time_and_provider_result {
 impl temporal_rs_ZonedDateTime_with_plain_time_and_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -289,11 +289,11 @@ pub struct temporal_rs_ZonedDateTime_add_with_provider_result {
 impl temporal_rs_ZonedDateTime_add_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -306,11 +306,11 @@ pub struct temporal_rs_ZonedDateTime_subtract_with_provider_result {
 impl temporal_rs_ZonedDateTime_subtract_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -323,11 +323,11 @@ pub struct temporal_rs_ZonedDateTime_until_with_provider_result {
 impl temporal_rs_ZonedDateTime_until_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Duration {
-        &raw const *self as *mut *mut crate::opaque::Duration
+        &raw const self.bytes as *mut *mut crate::opaque::Duration
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -340,11 +340,11 @@ pub struct temporal_rs_ZonedDateTime_since_with_provider_result {
 impl temporal_rs_ZonedDateTime_since_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Duration {
-        &raw const *self as *mut *mut crate::opaque::Duration
+        &raw const self.bytes as *mut *mut crate::opaque::Duration
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -357,11 +357,11 @@ pub struct temporal_rs_ZonedDateTime_round_with_provider_result {
 impl temporal_rs_ZonedDateTime_round_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]

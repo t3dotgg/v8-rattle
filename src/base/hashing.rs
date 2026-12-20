@@ -30,7 +30,7 @@ pub unsafe fn hash_combine(mut seed: usize, mut hash: usize) -> usize {
     let m: usize = 0xC6A4A7935BD1E995;
     let r: u32 = 47;
     hash = hash.wrapping_mul(m);
-    hash ^= hash.wrapping_shr(r);
+    hash ^= hash >> r;
     hash = hash.wrapping_mul(m);
     seed ^= hash;
     seed = seed.wrapping_mul(m);
@@ -571,27 +571,51 @@ pub type hash_span_const_Foo = hash<__Cr_span_af3c9<Foo, *const Foo>>;
 
 pub type hash_span_f64_0 = hash<__Cr_span_a3ba1<f64, 0>>;
 
+pub type hash_span_f64_128 = hash<__Cr_span_a3ba1<f64, 128>>;
+
 pub type hash_span_f32_0 = hash<__Cr_span_a3ba1<f32, 0>>;
+
+pub type hash_span_f32_128 = hash<__Cr_span_a3ba1<f32, 128>>;
 
 pub type hash_span_i32_0 = hash<__Cr_span_a3ba1<i32, 0>>;
 
+pub type hash_span_i32_128 = hash<__Cr_span_a3ba1<i32, 128>>;
+
 pub type hash_span_i64_0 = hash<__Cr_span_a3ba1<i64, 0>>;
+
+pub type hash_span_i64_128 = hash<__Cr_span_a3ba1<i64, 128>>;
 
 pub type hash_span_isize_0 = hash<__Cr_span_a3ba1<isize, 0>>;
 
+pub type hash_span_isize_128 = hash<__Cr_span_a3ba1<isize, 128>>;
+
 pub type hash_span_i16_0 = hash<__Cr_span_a3ba1<i16, 0>>;
+
+pub type hash_span_i16_128 = hash<__Cr_span_a3ba1<i16, 128>>;
 
 pub type hash_span_i8_0 = hash<__Cr_span_a3ba1<i8, 0>>;
 
+pub type hash_span_i8_128 = hash<__Cr_span_a3ba1<i8, 128>>;
+
 pub type hash_span_u8_0 = hash<__Cr_span_a3ba1<u8, 0>>;
+
+pub type hash_span_u8_128 = hash<__Cr_span_a3ba1<u8, 128>>;
 
 pub type hash_span_u32_0 = hash<__Cr_span_a3ba1<u32, 0>>;
 
+pub type hash_span_u32_128 = hash<__Cr_span_a3ba1<u32, 128>>;
+
 pub type hash_span_u64_0 = hash<__Cr_span_a3ba1<u64, 0>>;
+
+pub type hash_span_u64_128 = hash<__Cr_span_a3ba1<u64, 128>>;
 
 pub type hash_span_usize_0 = hash<__Cr_span_a3ba1<usize, 0>>;
 
+pub type hash_span_usize_128 = hash<__Cr_span_a3ba1<usize, 128>>;
+
 pub type hash_span_u16_0 = hash<__Cr_span_a3ba1<u16, 0>>;
+
+pub type hash_span_u16_128 = hash<__Cr_span_a3ba1<u16, 128>>;
 
 #[cfg(feature = "v8")]
 pub type hash_SharedFlag = hash<StrongAlias<SharedFlagTag, bool>>;

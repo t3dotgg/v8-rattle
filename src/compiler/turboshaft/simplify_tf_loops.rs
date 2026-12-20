@@ -4,12 +4,12 @@
 //
 // From src/compiler/turboshaft/simplify-tf-loops.cc, src/compiler/turboshaft/simplify-tf-loops.h
 
-use crate::src::base::small_vector::{SmallVector_Edge_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, PhiRepresentationOf};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::node::{Node, Node_UseEdges_iterator};
+use crate::src::compiler::node::{Edge, Node, Node_UseEdges_iterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::turbofan_graph::TFGraph;
@@ -33,8 +33,8 @@ impl SimplifyTFLoops {
             node,
             CommonOperatorBuilder::Merge(MachineGraph::common((*this).mcgraph_), Node::InputCount(node)),
         );
-        rt::local!(control_uses, SmallVector_Edge_4);
-        SmallVector_Edge_4::ctor::<{ base_kInlineSize_b0ac7 }>(control_uses);
+        rt::local!(control_uses, base_SmallVector_fb147<Edge, 4>);
+        <base_SmallVector_fb147<Edge, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(control_uses);
         let _control_uses = rt::guard(control_uses);
         let range_1 = Node::use_edges(node);
         let mut begin_1 = range_1.begin();
@@ -44,7 +44,7 @@ impl SimplifyTFLoops {
                 let mut edge = begin_1.op_deref();
                 let use_ = edge.from();
                 if !NodeProperties::IsPhi(use_) {
-                    SmallVector_Edge_4::base_emplace_back_T_219_b70d1(control_uses, &raw mut edge);
+                    <base_SmallVector_fb147<Edge, 4>>::base_emplace_back_T_219_b70d1(control_uses, &raw mut edge);
                     break 'next;
                 }
                 let dominating_input = Node::InputAt(use_, 0);
@@ -85,7 +85,10 @@ impl SimplifyTFLoops {
             }
             Node_UseEdges_iterator::op_inc(&raw mut begin_1);
         }
-        for edge in rt::values(SmallVector_Edge_4::begin(control_uses), SmallVector_Edge_4::end(control_uses)) {
+        for edge in rt::values(
+            <base_SmallVector_fb147<Edge, 4>>::begin(control_uses),
+            <base_SmallVector_fb147<Edge, 4>>::end(control_uses),
+        ) {
             if edge.from() != new_loop {
                 Node::ReplaceInput(edge.from(), edge.index(), new_loop);
             }

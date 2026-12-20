@@ -85,7 +85,7 @@ impl AllNodes {
                     Node_Uses_const_iterator::op_inc(&raw mut begin_2);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

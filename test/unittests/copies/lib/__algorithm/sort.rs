@@ -1724,14 +1724,9 @@ pub unsafe fn __introsort_6d35(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_bd2f(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_bd2f(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_bd2f(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_bd2f(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_bd2f(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_bd2f(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_bd2f(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_bd2f(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -1858,14 +1853,9 @@ pub unsafe fn __introsort_f787(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_702c(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_702c(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_702c(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_702c(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_702c(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_702c(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_702c(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__first, __first.offset(half_len));
         } else {
             __sort3_702c(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -1994,14 +1984,9 @@ pub unsafe fn __introsort_ed49(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_0c06(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_0c06(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_0c06(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_0c06(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_0c06(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_0c06(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_0c06(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(
                 __first,
                 __first.offset(half_len),
@@ -2133,14 +2118,9 @@ pub unsafe fn __introsort_f977(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_d34c(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_d34c(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_d34c(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_d34c(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_d34c(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_d34c(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_d34c(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(
                 __first,
                 __first.offset(half_len),

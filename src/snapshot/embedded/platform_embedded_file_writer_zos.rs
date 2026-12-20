@@ -43,7 +43,7 @@ pub unsafe fn hlasmPrintLine(fp: *mut _IO_FILE, fmt: *const i8, va_: rt::Varargs
         ) as i32);
         // Write continuation mark
         fwrite(c"-\n".as_ptr() as *const rt::c_void, 1, 2, fp);
-        ret_ = ret_.wrapping_sub(kAsmMaxLineLen);
+        ret_ -= kAsmMaxLineLen;
         while ret_ > kAsmContMaxLen {
             // indent by kAsmContIndentLen
             fwrite(hlasmPrintLine_indent.p() as *const rt::c_void, 1, kAsmContIndentLen as usize, fp);
@@ -55,7 +55,7 @@ pub unsafe fn hlasmPrintLine(fp: *mut _IO_FILE, fmt: *const i8, va_: rt::Varargs
             ) as i32);
             // write continuation mark
             fwrite(c"-\n".as_ptr() as *const rt::c_void, 1, 2, fp);
-            ret_ = ret_.wrapping_sub(kAsmContMaxLen);
+            ret_ -= kAsmContMaxLen;
         }
         if ret_ > 0 {
             // indent kAsmContIndentLen blanks

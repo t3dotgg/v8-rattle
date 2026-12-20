@@ -31,12 +31,12 @@ use crate::src::wasm::wasm_opcodes::{WasmOpcode, WasmOpcodes};
 use crate::src::wasm::wasm_tier::{ExecutionTier, ExecutionTierToString};
 use crate::src::wasm::wasm_value::WasmValue;
 
-rt::thread_local! { pub static wasm_traces_object: LeakyObject<WasmTracesForTesting, 56> => |this: *mut LeakyObject<WasmTracesForTesting, 56>| unsafe {
-    LeakyObject::<WasmTracesForTesting, 56>::base_ctor_233_d0465(this);
+rt::thread_local! { pub static wasm_traces_object: LeakyObject<WasmTracesForTesting> => |this: *mut LeakyObject<WasmTracesForTesting>| unsafe {
+    LeakyObject::<WasmTracesForTesting>::base_ctor_233_d0465(this);
 }; }
 
 pub unsafe fn GetWasmTracesForTesting() -> *mut WasmTracesForTesting {
-    LeakyObject::<WasmTracesForTesting, 56>::base_get_79fc9(wasm_traces_object.p())
+    LeakyObject::<WasmTracesForTesting>::base_get_79fc9(wasm_traces_object.p())
 }
 
 pub unsafe fn PrintMemoryTraceValue_f64_usize(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
@@ -195,11 +195,7 @@ pub unsafe fn PrintMemoryTraceString(
             &raw const (*trace_entry).frame_position,
             &raw const (*trace_entry).mem_index,
             WasmOpcodes::OpcodeName(opcode),
-            if (*trace_entry).is_store {
-                c"to  ".as_ptr() as *const [i8; 5]
-            } else {
-                c"from".as_ptr() as *const [i8; 5]
-            },
+            if (*trace_entry).is_store { rt::literal(b"to  \0") } else { rt::literal(b"from\0") },
             &raw const (*trace_entry).offset,
         );
         op_shl(outs, t_2.live());

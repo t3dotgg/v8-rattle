@@ -311,9 +311,9 @@ impl AssemblerBase {
     pub unsafe fn ComputeNewBufferSize(this: *mut Self, strategy: AssemblerBase_BufferGrowthStrategy) -> i32 {
         let old_size = Self::buffer_size(this);
         let new_size_64: isize = if strategy == assembler_base_buffer_growth_strategy::kDouble {
-            2i64.wrapping_mul(old_size as i64) as isize
+            (2 * old_size as i64) as isize
         } else {
-            (2i64.wrapping_mul(old_size as i64) as isize).min((old_size as isize).wrapping_add((1 * MB) as isize))
+            ((2 * old_size as i64) as isize).min(old_size as isize + (1 * MB) as isize)
         };
         if new_size_64 > Self::kMaximalBufferSize as isize {
             V8::FatalProcessOutOfMemory(
@@ -473,7 +473,7 @@ impl AssemblerBase {
             && (*vector_Handle_Code::back(&raw mut (*this).code_targets_)).base.address() == target.base.address()
         {
             // Optimization if we keep jumping to the same code target.
-            current.wrapping_sub(1)
+            current - 1
         } else {
             vector_Handle_Code::__Cr_push_back_T_7444b(&raw mut (*this).code_targets_, target);
             current

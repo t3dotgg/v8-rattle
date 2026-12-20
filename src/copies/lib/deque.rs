@@ -1248,7 +1248,7 @@ impl __Cr_deque_ed089<DeoptimizationLiteral> {
 
 impl __Cr_deque_04573<pair_Tagged_String__i32> {
     #[inline]
-    pub unsafe fn __recommend_blocks(__n: usize) -> usize { (__n / 32).wrapping_add((__n % 32 != 0) as usize) }
+    pub unsafe fn __recommend_blocks(__n: usize) -> usize { __n / 32 + (__n % 32 != 0) as usize }
 
     pub unsafe fn ctor(this: *mut Self, __il: initializer_list<pair_Tagged_String__i32>) {
         (*this).__map_ = __Cr___split_buffer_1b0b7::<*mut pair_Tagged_String__i32>::new();
@@ -1371,11 +1371,11 @@ impl __Cr_deque_04573<pair_Tagged_String__i32> {
                 );
                 nb = nb.wrapping_sub(1);
                 front_capacity = front_capacity.wrapping_add(1);
-                (*this).__start_ = (*this).__start_.wrapping_add(32isize.wrapping_sub(
-                    (__Cr___split_buffer_pointer_layout_dd893::<*mut pair_Tagged_String__i32>::size(
+                (*this).__start_ = (*this).__start_.wrapping_add(
+                    (32 - (__Cr___split_buffer_pointer_layout_dd893::<*mut pair_Tagged_String__i32>::size(
                         &raw const (*this).__map_.base,
-                    ) == 1) as isize,
-                ) as usize);
+                    ) == 1) as isize) as usize,
+                );
             }
             // Done allocating, reorder capacity
             (*this).__start_ = (*this).__start_.wrapping_sub(32usize.wrapping_mul(front_capacity));

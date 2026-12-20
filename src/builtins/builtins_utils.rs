@@ -6,6 +6,7 @@
 // From src/builtins/builtins-utils-inl.h, src/builtins/builtins-utils.h
 
 use crate::src::execution::arguments::Arguments;
+use crate::src::execution::frame_constants::BuiltinExitFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
@@ -117,3 +118,12 @@ impl BuiltinArguments {
     #[inline]
     pub unsafe fn argc_without_receiver(self) -> u32 { self.ulength().wrapping_sub(1) }
 }
+
+const _: () = assert!(BuiltinArguments::kNewTargetIndex == BuiltinExitFrameConstants::kNewTargetIndex);
+
+const _: () = assert!(BuiltinArguments::kTargetIndex == BuiltinExitFrameConstants::kTargetIndex);
+
+const _: () = assert!(BuiltinArguments::kNumExtraArgs == BuiltinExitFrameConstants::kNumExtraArgs);
+
+const _: () =
+    assert!(BuiltinArguments::kNumExtraArgsWithReceiver == BuiltinExitFrameConstants::kNumExtraArgsWithReceiver);

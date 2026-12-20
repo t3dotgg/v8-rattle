@@ -1215,7 +1215,7 @@ pub unsafe fn PrintInputs(os: *mut ostream, node: *const NodeBase, has_regalloc_
             NodeBase::input_const(node, i),
             has_regalloc_data,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
 }
@@ -1342,7 +1342,7 @@ pub unsafe fn PrintTargets(os: *mut ostream, node: *const Switch) {
             op_shl_char_traits_i8_i8_ptr(os, c" b".as_ptr()),
             BasicBlock::id(BasicBlockRef::block_ptr(target)),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if Switch::has_fallthrough(NodeBase::Cast_const::<Switch>(&raw const (*node).base.base.base.base.base)) {
         let fallthrough_target =
@@ -4433,7 +4433,7 @@ impl VirtualObjectList {
 
 impl DeoptInfo {
     pub unsafe fn InitializeInputLocations(this: *mut Self, zone: *mut Zone, count: usize) {
-        (*this).input_locations_ = Zone::AllocateArray::<InputLocation>(zone, count);
+        (*this).input_locations_ = Zone::internal_AllocateArray_usize_115_76b27::<InputLocation>(zone, count);
         // Initialise locations so that they correctly don't have a next use id.
         for i in 0..count {
             rt::new_at((*this).input_locations_.add(i), InputLocation::new());
@@ -10092,7 +10092,7 @@ impl ValueNode {
                     }
                     Self::SetHint(NodeBase::input(&raw mut (*this).base.base, i).node(), hint);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -13416,7 +13416,7 @@ impl GeneratorStore {
                 i,
                 value_representation::kTagged,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13432,7 +13432,7 @@ impl Phi {
                         i,
                         value_representation::kTagged,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             value_representation::kInt32 => {
@@ -13443,7 +13443,7 @@ impl Phi {
                         i,
                         value_representation::kInt32,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             value_representation::kUint32 => {
@@ -13454,7 +13454,7 @@ impl Phi {
                         i,
                         value_representation::kUint32,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             value_representation::kFloat64 => {
@@ -13465,7 +13465,7 @@ impl Phi {
                         i,
                         value_representation::kFloat64,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             value_representation::kHoleyFloat64 => {
@@ -13476,7 +13476,7 @@ impl Phi {
                         i,
                         value_representation::kHoleyFloat64,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             value_representation::kIntPtr | value_representation::kRawPtr | value_representation::kNone => {
@@ -13497,7 +13497,7 @@ impl CallWithArrayLike {
             ValueNode::SetTaggedResultNeedsDecompress(
                 NodeBase::input(&raw mut (*this).base.base.base.base.base.base, i).node(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13524,7 +13524,7 @@ impl CallBuiltin {
                 MachineType::AnyTagged()
             };
             NodeBase::CheckInputIs_ValueRepresentation(&raw const (*this).base.base, i, ToValueRepresentation(type_));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -13549,7 +13549,7 @@ impl CallBuiltin {
             if type_.IsTagged() && !type_.IsTaggedSigned() {
                 ValueNode::SetTaggedResultNeedsDecompress(NodeBase::input(&raw mut (*this).base.base, i).node());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13584,7 +13584,7 @@ impl CallKnownJSFunction {
             let mut i = maglev_kFixedInputCount_8db4f as i32;
             while i < NodeBase::input_count(&raw const (*this).base.base) {
                 NodeBase::CheckInputIs(&raw const (*this).base.base, i, opcode::kProcessWasmArgument);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -20290,8 +20290,7 @@ impl CheckHomomorphicMap {
         );
         // 3. Check key.
         let mut descriptor_key = scratch2;
-        let key_offset =
-            DescriptorArray::OffsetOfDescriptorAt(descriptor_index).wrapping_add(DescriptorArray::kEntryKeyOffset);
+        let key_offset = DescriptorArray::OffsetOfDescriptorAt(descriptor_index) + DescriptorArray::kEntryKeyOffset;
         MaglevAssembler::LoadTaggedField_Register(masm, descriptor_key, scratch, key_offset);
         MaglevAssembler::CompareTaggedAndJumpIf_Handle_HeapObject(
             masm,
@@ -20565,7 +20564,7 @@ impl CheckMapsWithMigration {
         let mut map_handle = Handle::<Map>::new();
         for i in 0..map_count {
             map_handle = MapRef::object(&(*Self::maps(this)).internal_at_usize_const_2c610(i));
-            let last_map = i == map_count.wrapping_sub(1);
+            let last_map = i == map_count - 1;
             if !last_map {
                 MapCompare::Generate(
                     &raw mut map_compare,
@@ -24815,7 +24814,7 @@ impl GeneratorStore {
         let mut i: i32 = 0;
         while i < Self::num_parameters_and_registers(this) {
             UseAny(Self::parameters_and_registers(this, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         NodeBase::RequireSpecificTemporary(
             &raw mut (*this).base.base.base.base.base,
@@ -24875,7 +24874,7 @@ impl GeneratorStore {
                     },
                     MaglevAssembler::kValueCanBeSmi,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         MaglevAssembler::StoreTaggedSignedField_Tagged_Smi(
@@ -27580,7 +27579,7 @@ impl Call {
             UseAny(VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call::maglev_arg_i32_46553::<
                 { maglev_kFixedInputCount_b0dac },
             >(this as *mut VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         UseFixed(Self::ContextInput(this), kContextRegister);
         DefineAsFixed(this as *mut Node, kReturnRegister0);
@@ -27683,7 +27682,7 @@ impl CallForwardVarargs {
                 this as *mut VarargsNodeTMixin_2_dc14,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         UseFixed(Self::ContextInput(this), kContextRegister);
         DefineAsFixed(this as *mut Node, kReturnRegister0);
@@ -27742,7 +27741,7 @@ impl CallSelf {
                 this as *mut VarargsNodeTMixin_4_3d54,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         UseFixed(Self::TargetInput(this), kJavaScriptCallTargetRegister);
         UseFixed(Self::NewTargetInput(this), kJavaScriptCallNewTargetRegister);
@@ -27811,7 +27810,7 @@ impl CallKnownJSFunction {
                 this as *mut VarargsNodeTMixin_4_a083,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         UseFixed(Self::TargetInput(this), kJavaScriptCallTargetRegister);
         UseFixed(Self::NewTargetInput(this), kJavaScriptCallNewTargetRegister);
@@ -27904,7 +27903,7 @@ impl CallKnownBuiltin {
                 this as *mut VarargsNodeTMixin_4_b56e,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         UseFixed(Self::TargetInput(this), kJavaScriptCallTargetRegister);
         UseFixed(Self::NewTargetInput(this), kJavaScriptCallNewTargetRegister);
@@ -27978,7 +27977,7 @@ impl CallKnownApiFunction {
                 this as *mut VarargsNodeTMixin_1_260e,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         DefineAsFixed(&raw mut (*this).base.base.base.base.base, kReturnRegister0);
         if Self::inline_builtin(this) {
@@ -28210,11 +28209,11 @@ impl CallBuiltin {
         let mut i: i32 = 0;
         while i < Self::InputsInRegisterCount(this) {
             UseFixed(NodeBase::input(&raw mut (*this).base.base, i), descriptor.GetRegisterParameter(i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while i < Self::InputCountWithoutContext(this) {
             UseAny(NodeBase::input(&raw mut (*this).base.base, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if has_context {
             UseFixed(NodeBase::input(&raw mut (*this).base.base, i), kContextRegister);
@@ -28350,7 +28349,7 @@ impl CallRuntime {
                 this as *mut VarargsNodeTMixin_1_8cf1,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         DefineAsFixed(this as *mut Node, kReturnRegister0);
     }
@@ -28450,7 +28449,7 @@ impl CallWithSpread {
                 this as *mut VarargsNodeTMixin_2_ea23,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         DefineAsFixed(&raw mut (*this).base.base.base.base.base, kReturnRegister0);
     }
@@ -28542,7 +28541,7 @@ impl Construct {
                 this as *mut VarargsNodeTMixin_3_35b0,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         DefineAsFixed(&raw mut (*this).base.base.base.base.base, kReturnRegister0);
     }
@@ -28592,7 +28591,7 @@ impl ConstructWithSpread {
                 this as *mut VarargsNodeTMixin_3_8683,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         UseFixed(Self::spread(this), StaticCallInterfaceDescriptor::<ConstructWithSpread_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(ConstructWithSpread_WithFeedbackDescriptor::kSpread as i32));
         DefineAsFixed(&raw mut (*this).base.base.base.base.base, kReturnRegister0);
@@ -28647,7 +28646,7 @@ impl ConstructForwardVarargs {
                 this as *mut VarargsNodeTMixin_3_5bfd,
                 i,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         UseFixed(Self::ContextInput(this), kContextRegister);
         DefineAsFixed(this as *mut Node, kReturnRegister0);
@@ -30331,7 +30330,7 @@ impl Switch {
             let block = BasicBlockRef::block_ptr(Self::targets(this).offset(i as isize));
             BasicBlock::set_start_block_of_switch_case(block, true);
             *labels.__Cr_op_index_usize_const_49957(i as usize) = BasicBlock::label(block);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let val = ToRegister(Self::ValueInput(this));
         // Switch requires {val} (the switch's condition) to be 64-bit, but maglev
@@ -32061,7 +32060,7 @@ impl VirtualObject {
             id as i32,
             object_layout,
             slot_count,
-            Zone::AllocateArray::<*mut ValueNode>(zone, slot_count as usize),
+            Zone::internal_AllocateArray_usize_115_76b27::<*mut ValueNode>(zone, slot_count as usize),
         );
         let header_slot_count = (*object_layout).header_fields.length();
         let body_slot_count = (slot_count as i32).wrapping_sub(header_slot_count);
@@ -32069,11 +32068,7 @@ impl VirtualObject {
         rt::check!(_cmp, V8_Fatal, c"body_slot_count >= 0");
         // Initialize to nullptr; we check against this in BuildInlinedAllocation to
         // verify that all slots have been initialized by the caller.
-        rt::memset(
-            (*this).slots_.data() as *mut rt::c_void,
-            0i32,
-            (slot_count as usize).wrapping_mul(size_of::<*mut ValueNode>()),
-        );
+        rt::memset((*this).slots_.data() as *mut rt::c_void, 0i32, slot_count as usize * size_of::<*mut ValueNode>());
     }
 
     pub unsafe fn map_from_slot(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
@@ -32818,7 +32813,7 @@ pub struct BasicBlockRef {
 
 impl BasicBlockRef {
     #[inline(always)]
-    pub unsafe fn next_ref_(&self) -> *mut *mut BasicBlockRef { &raw const *self as *mut *mut BasicBlockRef }
+    pub unsafe fn next_ref_(&self) -> *mut *mut BasicBlockRef { &raw const self.block_ptr_ as *mut *mut BasicBlockRef }
 }
 
 impl BasicBlockRef {
@@ -33265,6 +33260,9 @@ impl InterpretedDeoptFrame {
     }
 }
 
+// Make sure storing/passing deopt frames by value doesn't truncate them.
+const _: () = assert!(size_of::<InterpretedDeoptFrame>() == size_of::<DeoptFrame>());
+
 impl DeoptFrame {
     #[inline]
     pub unsafe fn as_interpreted_const(this: *const Self) -> *const InterpretedDeoptFrame {
@@ -33327,6 +33325,9 @@ impl InlinedArgumentsDeoptFrame {
         )
     }
 }
+
+// Make sure storing/passing deopt frames by value doesn't truncate them.
+const _: () = assert!(size_of::<InlinedArgumentsDeoptFrame>() == size_of::<DeoptFrame>());
 
 impl DeoptFrame {
     #[inline]
@@ -33393,6 +33394,9 @@ impl ConstructInvokeStubDeoptFrame {
         )
     }
 }
+
+// Make sure storing/passing deopt frames by value doesn't truncate them.
+const _: () = assert!(size_of::<ConstructInvokeStubDeoptFrame>() == size_of::<DeoptFrame>());
 
 impl DeoptFrame {
     #[inline]
@@ -33463,6 +33467,9 @@ impl BuiltinContinuationDeoptFrame {
         )
     }
 }
+
+// Make sure storing/passing deopt frames by value doesn't truncate them.
+const _: () = assert!(size_of::<BuiltinContinuationDeoptFrame>() == size_of::<DeoptFrame>());
 
 impl DeoptFrame {
     #[inline]
@@ -37641,7 +37648,9 @@ pub struct NodeBase {
 impl NodeBase {
     /// Valid in the backend processors.
     #[inline(always)]
-    pub unsafe fn regalloc_info_(&self) -> *mut *mut RegallocNodeInfo { &raw const *self as *mut *mut RegallocNodeInfo }
+    pub unsafe fn regalloc_info_(&self) -> *mut *mut RegallocNodeInfo {
+        &raw const self.owner_ as *mut *mut RegallocNodeInfo
+    }
 }
 
 impl NodeBase {
@@ -39145,7 +39154,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ArgumentsElements>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39170,7 +39179,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfFloat64Compare>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39195,7 +39204,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfFloat64IsUndefinedOrHole>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39220,7 +39229,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfFloat64ToBooleanTrue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39245,7 +39254,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfHoleyFloat64ToBooleanTrue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39271,7 +39280,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfInt32BitwiseAndNonZero>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39297,7 +39306,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfInt32Compare>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39322,7 +39331,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfInt32ToBooleanTrue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39347,7 +39356,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfIntPtrToBooleanTrue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39372,7 +39381,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfJSReceiver>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39397,7 +39406,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfReferenceEqual>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39423,7 +39432,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfRootConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39449,7 +39458,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfToBooleanTrue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39475,7 +39484,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfUint32Compare>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39500,7 +39509,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfUndefinedOrNull>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39526,7 +39535,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfUndetectable>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39753,7 +39762,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Round>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39777,7 +39786,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<InitialValue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39800,7 +39809,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Jump>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39848,7 +39857,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadContextSlotNoCells>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39874,7 +39883,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadFixedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39902,7 +39911,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadTaggedField>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39930,7 +39939,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Phi>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39954,7 +39963,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Phi>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39973,7 +39982,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -39996,7 +40005,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TestUndetectable>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -40070,7 +40079,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TruncateUnsafeNumberOrOddballToInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -40100,7 +40109,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<VirtualObject>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -43115,12 +43124,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes =
-            (FixedInputNodeTMixin_0_TerminalControlNode_Abort::input_count::<{ maglev_kInputCount_03479 }>(
-                src as *const FixedInputNodeTMixin_0_TerminalControlNode_Abort,
-            ) as usize)
-                .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        let input_bytes = FixedInputNodeTMixin_0_TerminalControlNode_Abort::input_count::<{ maglev_kInputCount_03479 }>(
+            src as *const FixedInputNodeTMixin_0_TerminalControlNode_Abort,
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Abort>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43138,7 +43146,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43153,11 +43161,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_3d89::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_3d89::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_3d89,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AllocateElementsArray>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43175,7 +43183,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43188,11 +43196,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_0_9a2b::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_9a2b::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_9a2b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AllocationBlock>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43210,7 +43218,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43223,11 +43231,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_b1dd::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_b1dd::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_b1dd,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ArgumentsElements>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43245,7 +43253,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43258,11 +43266,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_70e4::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_70e4::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_70e4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ArgumentsLength>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43280,7 +43288,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43296,11 +43304,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_8a57::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8a57::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8a57,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AssertEscapeAnalysisElided>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43318,7 +43326,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43330,11 +43338,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_b2c6::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_b2c6::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_b2c6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AssertInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43352,7 +43360,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43364,11 +43372,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_abe7::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_abe7::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_abe7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AssertPeeled>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43386,7 +43394,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43401,11 +43409,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ebba::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ebba::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ebba,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AssertRangeFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43423,7 +43431,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43435,11 +43443,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_5b24::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5b24::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5b24,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AssertRangeInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43457,7 +43465,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43469,11 +43477,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_8a27::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8a27::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8a27,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AssumeMap>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43491,7 +43499,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43504,7 +43512,7 @@ impl NodeBase {
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
         let input_bytes = (Self::input_count(src as *const Self) as usize).wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<AssumeType>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43519,7 +43527,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43534,11 +43542,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 120;
-        let input_bytes = (FixedInputNodeTMixin_2_78e0::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_78e0::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_78e0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BigIntBinaryOperation>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43556,7 +43564,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43569,11 +43577,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_966b::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_966b::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_966b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BigIntCompare>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43591,7 +43599,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43604,11 +43612,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_6ea6::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6ea6::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6ea6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BigIntNegate>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43626,7 +43634,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43642,11 +43650,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_007d::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_007d::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_007d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfFloat64Compare>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43664,7 +43672,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43679,11 +43687,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_53f6::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_53f6::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_53f6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfFloat64IsHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43701,7 +43709,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43716,11 +43724,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_241d::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_241d::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_241d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfFloat64IsUndefinedOrHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43738,7 +43746,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43753,11 +43761,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_7d92::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_7d92::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_7d92,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfFloat64ToBooleanTrue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43775,7 +43783,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43790,11 +43798,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_3257::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_3257::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_3257,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfHoleyFloat64ToBooleanTrue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43812,7 +43820,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43827,11 +43835,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_3567::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_3567::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_3567,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfInt32BitwiseAndNonZero>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43849,7 +43857,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43864,11 +43872,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_0107::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_0107::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_0107,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfInt32Compare>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43886,7 +43894,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43901,11 +43909,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_676b::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_676b::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_676b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfInt32ToBooleanTrue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43923,7 +43931,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43938,11 +43946,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_8556::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8556::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8556,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfIntPtrToBooleanTrue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43960,7 +43968,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -43975,11 +43983,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_c83b::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c83b::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c83b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfJSReceiver>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -43997,7 +44005,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44012,11 +44020,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_5ba4::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5ba4::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5ba4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfReferenceEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44034,7 +44042,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44049,11 +44057,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_c48d::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c48d::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c48d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfRootConstant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44071,7 +44079,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44083,11 +44091,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_BranchControlNode_BranchIfSmi::input_count::<
+        let input_bytes = FixedInputNodeTMixin_1_BranchControlNode_BranchIfSmi::input_count::<
             { maglev_kInputCount_faa03 },
-        >(src as *const FixedInputNodeTMixin_1_BranchControlNode_BranchIfSmi) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        >(src as *const FixedInputNodeTMixin_1_BranchControlNode_BranchIfSmi) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfSmi>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44105,7 +44113,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44120,11 +44128,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_1cab::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1cab::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1cab,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfToBooleanTrue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44142,7 +44150,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44157,11 +44165,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_b45f::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_b45f::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_b45f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfTypedArrayBounds>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44179,7 +44187,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44194,11 +44202,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_78ef::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_78ef::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_78ef,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfUint32Compare>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44216,7 +44224,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44231,11 +44239,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_38a8::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_38a8::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_38a8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfUndefinedOrNull>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44253,7 +44261,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44268,11 +44276,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_b4c8::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_b4c8::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_b4c8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BranchIfUndetectable>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44290,7 +44298,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44305,11 +44313,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_699f::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_699f::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_699f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BuiltinStringFromCharCode>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44327,7 +44335,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44343,11 +44351,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_95d8::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_95d8::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_95d8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<BuiltinStringPrototypeCharCodeOrCodePointAt>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44365,7 +44373,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44394,7 +44402,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44423,7 +44431,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44455,7 +44463,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44487,7 +44495,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44516,7 +44524,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44548,7 +44556,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44577,7 +44585,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44606,7 +44614,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44619,11 +44627,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_4_be41::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_be41::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_be41,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CallWithArrayLike>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44641,7 +44649,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44670,7 +44678,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44686,11 +44694,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_834a::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_834a::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_834a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ChangeFloat64ToHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44708,7 +44716,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44724,11 +44732,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_1fc0::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1fc0::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1fc0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ChangeInt32ToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44746,7 +44754,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44762,11 +44770,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_4232::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4232::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4232,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ChangeInt32ToHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44784,7 +44792,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44800,11 +44808,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_1619::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1619::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1619,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ChangeIntPtrToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44822,7 +44830,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44838,11 +44846,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_fc7f::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_fc7f::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_fc7f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ChangeUint32ToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44860,7 +44868,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44876,11 +44884,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_5950::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5950::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5950,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ChangeUint32ToHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44898,7 +44906,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44914,11 +44922,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_b1f9::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_b1f9::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_b1f9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckCacheIndicesNotCleared>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44936,7 +44944,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44951,11 +44959,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_c4a9::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_c4a9::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_c4a9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckConstructResult>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -44973,7 +44981,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -44989,11 +44997,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_1_9c7d::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9c7d::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9c7d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckDerivedConstructResult>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45011,7 +45019,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45027,11 +45035,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_056b::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_056b::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_056b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckDetectableCallable>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45049,7 +45057,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45061,11 +45069,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_f990::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_f990::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_f990,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckDynamicValue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45083,7 +45091,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45095,11 +45103,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_bdb9::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_bdb9::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_bdb9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckFloat64IsSmi>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45117,7 +45125,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45132,11 +45140,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_6755::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6755::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6755,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckFloat64SameValue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45154,7 +45162,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45166,11 +45174,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_9019::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9019::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9019,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckHeapObject>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45188,7 +45196,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45203,11 +45211,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_8eb4::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8eb4::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8eb4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckHoleyFloat64IsSmi>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45225,7 +45233,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45240,11 +45248,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_4bab::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4bab::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4bab,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckHoleyFloat64NotHoleOrUndefined>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45262,7 +45270,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45277,11 +45285,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_4c72::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4c72::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4c72,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckHomomorphicMap>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45299,7 +45307,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45311,11 +45319,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_d783::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d783::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d783,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckInstanceType>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45333,7 +45341,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45348,11 +45356,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_0288::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_0288::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_0288,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckInt32Condition>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45370,7 +45378,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45382,11 +45390,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_e23a::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_e23a::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_e23a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckInt32IsSmi>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45404,7 +45412,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45416,11 +45424,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_dc06::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_dc06::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_dc06,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckIntPtrIsSmi>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45438,7 +45446,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45453,11 +45461,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_cc8f::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_cc8f::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_cc8f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckJSDataViewBounds>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45475,7 +45483,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45490,11 +45498,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_662a::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_662a::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_662a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckJSReceiverOrNullOrUndefined>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45512,7 +45520,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45524,11 +45532,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_bded::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_bded::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_bded,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckMaglevType>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45546,7 +45554,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45558,11 +45566,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_6b05::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6b05::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6b05,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckMaps>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45580,7 +45588,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45595,11 +45603,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_6df7::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_6df7::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_6df7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckMapsWithAlreadyLoadedMap>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45617,7 +45625,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45632,11 +45640,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_a8f0::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_a8f0::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_a8f0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckMapsWithMigration>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45654,7 +45662,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45669,11 +45677,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_255a::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_255a::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_255a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckMapsWithMigrationAndDeopt>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45691,7 +45699,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45703,11 +45711,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_272e::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_272e::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_272e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckNotHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45725,7 +45733,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45737,11 +45745,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_6028::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6028::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6028,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckNotUndefined>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45759,7 +45767,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45771,11 +45779,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_d008::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d008::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d008,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckNumber>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45793,7 +45801,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45805,11 +45813,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_3b04::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_3b04::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_3b04,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckSmi>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45827,7 +45835,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45839,11 +45847,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_4b26::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4b26::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4b26,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45861,7 +45869,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45876,11 +45884,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_9715::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9715::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9715,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckStringOrOddball>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45898,7 +45906,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45913,11 +45921,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_1be9::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1be9::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1be9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckStringOrStringWrapper>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45935,7 +45943,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45947,11 +45955,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_6b51::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6b51::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6b51,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckSymbol>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -45969,7 +45977,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -45984,11 +45992,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_7f6c::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_7f6c::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_7f6c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckTypedArrayBounds>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46006,7 +46014,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46021,11 +46029,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_76bd::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_76bd::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_76bd,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckTypedArrayValid>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46043,7 +46051,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46055,11 +46063,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_c3ca::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c3ca::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c3ca,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckUint32IsSmi>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46077,7 +46085,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46089,11 +46097,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_5497::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5497::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5497,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckValue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46111,7 +46119,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46126,11 +46134,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_f5bb::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f5bb::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f5bb,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckValueEqualsInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46148,7 +46156,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46163,11 +46171,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_48f3::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_48f3::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_48f3,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckValueEqualsString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46185,7 +46193,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46200,11 +46208,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_4185::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4185::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4185,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedFloat64ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46222,7 +46230,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46238,11 +46246,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_5d74::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5d74::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5d74,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedFloat64ToSmiSizedInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46260,7 +46268,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46276,11 +46284,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_cf83::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_cf83::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_cf83,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedFloat64ToUint32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46298,7 +46306,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46314,11 +46322,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_4957::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4957::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4957,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedHoleyFloat64ToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46336,7 +46344,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46352,11 +46360,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_466a::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_466a::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_466a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedHoleyFloat64ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46374,7 +46382,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46390,11 +46398,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_d141::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d141::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d141,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedHoleyFloat64ToSmiSizedInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46412,7 +46420,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46428,11 +46436,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_c838::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c838::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c838,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedHoleyFloat64ToUint32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46450,7 +46458,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46466,11 +46474,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_dcb3::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_dcb3::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_dcb3,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedInt32ToUint32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46488,7 +46496,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46504,11 +46512,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_1c47::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1c47::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1c47,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedIntPtrToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46526,7 +46534,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46542,11 +46550,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_c8d6::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c8d6::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c8d6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedIntPtrToUint32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46564,7 +46572,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46580,11 +46588,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_0de1::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_0de1::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_0de1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedInternalizedString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46602,7 +46610,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46618,11 +46626,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_d198::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d198::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d198,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedNumberOrOddballToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46640,7 +46648,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46656,11 +46664,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_ffaf::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ffaf::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ffaf,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedNumberOrOddballToHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46678,7 +46686,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46694,11 +46702,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_0696::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_0696::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_0696,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedNumberOrOddballToUint8Clamped>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46716,7 +46724,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46732,11 +46740,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_9d83::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9d83::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9d83,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedNumberToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46754,7 +46762,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46770,11 +46778,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_25eb::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_25eb::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_25eb,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedNumberToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46792,7 +46800,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46808,11 +46816,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_2281::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_2281::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_2281,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedObjectToIndex>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46830,7 +46838,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46846,11 +46854,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_cf20::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_cf20::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_cf20,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiDecrement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46868,7 +46876,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46884,11 +46892,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_4d4a::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4d4a::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4d4a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiIncrement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46906,7 +46914,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46922,11 +46930,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_85a8::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_85a8::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_85a8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiSizedInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46944,7 +46952,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46960,11 +46968,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_e356::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_e356::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_e356,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiTagFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -46982,7 +46990,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -46998,11 +47006,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_9fc7::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9fc7::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9fc7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiTagHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47020,7 +47028,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47036,11 +47044,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_beb6::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_beb6::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_beb6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiTagInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47058,7 +47066,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47074,11 +47082,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_00b7::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_00b7::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_00b7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiTagIntPtr>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47096,7 +47104,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47112,11 +47120,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_2918::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_2918::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_2918,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiTagUint32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47134,7 +47142,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47147,11 +47155,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_2d50::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_2d50::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_2d50,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedSmiUntag>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47169,7 +47177,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47185,11 +47193,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_f5e4::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f5e4::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f5e4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckedUint32ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47207,7 +47215,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47220,11 +47228,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_0_8653::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_8653::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_8653,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CheckpointedJump>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47242,7 +47250,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47254,11 +47262,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_ead5::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_ead5::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_ead5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ConsStringMap>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47276,7 +47284,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47289,11 +47297,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_97f7::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_97f7::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_97f7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ConstantGapMove>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47311,7 +47319,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47339,7 +47347,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47371,7 +47379,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47403,7 +47411,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47419,11 +47427,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_6190::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6190::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6190,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ConvertHoleToUndefined>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47441,7 +47449,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47454,11 +47462,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_db24::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_db24::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_db24,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ConvertReceiver>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47476,7 +47484,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47492,11 +47500,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_0_10e5::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_10e5::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_10e5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateArrayLiteral>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47514,7 +47522,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47527,11 +47535,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_13cd::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_13cd::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_13cd,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateClosure>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47549,7 +47557,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47565,11 +47573,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_e135::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_e135::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_e135,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateFastArrayElements>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47587,7 +47595,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47603,11 +47611,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_5bed::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5bed::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5bed,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateFunctionContext>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47625,7 +47633,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47641,11 +47649,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_0_736e::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_736e::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_736e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateObjectLiteral>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47663,7 +47671,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47679,11 +47687,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_0_d304::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_d304::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_d304,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateRegExpLiteral>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47701,7 +47709,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47717,11 +47725,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_0_5994::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_5994::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_5994,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateShallowArrayLiteral>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47739,7 +47747,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47755,11 +47763,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_0_32a6::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_32a6::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_32a6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<CreateShallowObjectLiteral>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47777,7 +47785,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47790,12 +47798,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes =
-            (FixedInputNodeTMixin_0_NodeTMixin_Node_Dead_Dead::input_count::<{ maglev_kInputCount_03479 }>(
-                src as *const FixedInputNodeTMixin_0_NodeTMixin_Node_Dead_Dead,
-            ) as usize)
-                .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        let input_bytes = FixedInputNodeTMixin_0_NodeTMixin_Node_Dead_Dead::input_count::<{ maglev_kInputCount_03479 }>(
+            src as *const FixedInputNodeTMixin_0_NodeTMixin_Node_Dead_Dead,
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Dead>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47813,7 +47820,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47825,11 +47832,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_5114::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_5114::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_5114,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<DeadValue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47847,7 +47854,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47860,11 +47867,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_5c3c::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_5c3c::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_5c3c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<DebugBreak>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47882,7 +47889,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47897,11 +47904,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_5_357d::input_count::<{ maglev_kInputCount_887bb }>(
+        let input_bytes = FixedInputNodeTMixin_5_357d::input_count::<{ maglev_kInputCount_887bb }>(
             src as *const FixedInputNodeTMixin_5_357d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<DefineKeyedOwnGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47919,7 +47926,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47935,11 +47942,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_3_0545::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_0545::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_0545,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<DefineNamedOwnGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47957,7 +47964,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -47970,11 +47977,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_3_08e9::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_08e9::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_08e9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<DeleteProperty>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -47992,7 +47999,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48005,12 +48012,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes =
-            (FixedInputNodeTMixin_0_TerminalControlNode_Deopt::input_count::<{ maglev_kInputCount_03479 }>(
-                src as *const FixedInputNodeTMixin_0_TerminalControlNode_Deopt,
-            ) as usize)
-                .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        let input_bytes = FixedInputNodeTMixin_0_TerminalControlNode_Deopt::input_count::<{ maglev_kInputCount_03479 }>(
+            src as *const FixedInputNodeTMixin_0_TerminalControlNode_Deopt,
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Deopt>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48028,7 +48034,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48043,11 +48049,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_81c0::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_81c0::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_81c0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<EnsureWritableFastElements>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48065,7 +48071,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48081,11 +48087,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_2_d30f::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_d30f::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_d30f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ExtendPropertiesBackingStore>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48103,7 +48109,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48116,11 +48122,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_81d5::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_81d5::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_81d5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<FastCreateClosure>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48138,7 +48144,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48151,11 +48157,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_cf8e::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_cf8e::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_cf8e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Abs>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48173,7 +48179,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48186,11 +48192,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_aab1::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_aab1::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_aab1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Add>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48208,7 +48214,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48221,11 +48227,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_37a7::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_37a7::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_37a7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Compare>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48243,7 +48249,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48256,11 +48262,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_6fea::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_6fea::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_6fea,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Constant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48278,7 +48284,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48294,11 +48300,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_f63e::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f63e::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f63e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64CountLeadingZeros>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48316,7 +48322,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48329,11 +48335,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_cab1::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_cab1::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_cab1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Divide>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48351,7 +48357,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48367,11 +48373,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_7f18::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_7f18::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_7f18,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Exponentiate>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48389,7 +48395,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48405,11 +48411,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_9e94::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_9e94::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_9e94,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Ieee754Binary>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48427,7 +48433,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48443,11 +48449,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_793d::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_793d::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_793d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Ieee754Unary>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48465,7 +48471,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48478,11 +48484,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_aca4::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_aca4::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_aca4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Max>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48500,7 +48506,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48513,11 +48519,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_c44e::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_c44e::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_c44e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Min>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48535,7 +48541,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48548,11 +48554,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_5035::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5035::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5035,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Modulus>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48570,7 +48576,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48583,11 +48589,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_fee4::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_fee4::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_fee4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Multiply>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48605,7 +48611,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48618,11 +48624,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ebc0::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ebc0::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ebc0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Negate>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48640,7 +48646,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48653,11 +48659,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_e640::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_e640::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_e640,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Round>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48675,7 +48681,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48691,11 +48697,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_f1d4::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f1d4::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f1d4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64RoundToFloat32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48713,7 +48719,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48726,11 +48732,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_4cc2::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_4cc2::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_4cc2,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64SameValue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48748,7 +48754,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48764,11 +48770,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_eac7::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_eac7::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_eac7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64SpeculateSafeAdd>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48786,7 +48792,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48799,11 +48805,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_01b1::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_01b1::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_01b1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Sqrt>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48821,7 +48827,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48834,11 +48840,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_332c::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_332c::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_332c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64Subtract>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48856,7 +48862,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48869,11 +48875,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_bd84::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_bd84::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_bd84,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64ToBoolean>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48891,7 +48897,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48907,11 +48913,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_3c1b::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_3c1b::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_3c1b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64ToSilencedFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48929,7 +48935,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48942,11 +48948,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_93dc::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_93dc::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_93dc,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64ToString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48964,7 +48970,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -48977,11 +48983,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_ce0c::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ce0c::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ce0c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64ToTagged>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -48999,7 +49005,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49015,11 +49021,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ed9b::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ed9b::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ed9b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Float64ToUint8Clamped>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49037,7 +49043,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49050,11 +49056,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_5_4cf4::input_count::<{ maglev_kInputCount_887bb }>(
+        let input_bytes = FixedInputNodeTMixin_5_4cf4::input_count::<{ maglev_kInputCount_887bb }>(
             src as *const FixedInputNodeTMixin_5_4cf4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ForInNext>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49072,7 +49078,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49085,11 +49091,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_5e7e::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5e7e::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5e7e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ForInPrepare>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49107,7 +49113,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49120,11 +49126,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_ec87::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_ec87::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_ec87,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<FulfillPromise>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49142,7 +49148,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49157,11 +49163,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 72;
-        let input_bytes = (FixedInputNodeTMixin_0_e1bb::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_e1bb::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_e1bb,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<FunctionEntryStackCheck>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49179,7 +49185,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49191,11 +49197,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_cb8b::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_cb8b::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_cb8b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GapMove>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49213,7 +49219,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49228,11 +49234,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_8310::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_8310::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_8310,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GeneratorRestoreRegister>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49250,7 +49256,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49279,7 +49285,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49291,11 +49297,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_be1d::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_be1d::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_be1d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericAdd>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49313,7 +49319,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49326,11 +49332,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_f53a::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_f53a::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_f53a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericBitwiseAnd>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49348,7 +49354,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49361,11 +49367,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_1_c0f4::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c0f4::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c0f4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericBitwiseNot>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49383,7 +49389,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49396,11 +49402,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_2c6d::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_2c6d::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_2c6d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericBitwiseOr>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49418,7 +49424,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49431,11 +49437,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_4fdc::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_4fdc::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_4fdc,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericBitwiseXor>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49453,7 +49459,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49466,11 +49472,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_1_ff01::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ff01::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ff01,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericDecrement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49488,7 +49494,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49501,11 +49507,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_50ad::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_50ad::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_50ad,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericDivide>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49523,7 +49529,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49536,11 +49542,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_e083::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_e083::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_e083,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49558,7 +49564,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49574,11 +49580,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_efae::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_efae::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_efae,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericExponentiate>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49596,7 +49602,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49612,11 +49618,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_bbfa::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_bbfa::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_bbfa,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericGreaterThan>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49634,7 +49640,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49650,11 +49656,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_dcef::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_dcef::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_dcef,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericGreaterThanOrEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49672,7 +49678,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49685,11 +49691,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_1_b91f::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_b91f::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_b91f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericIncrement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49707,7 +49713,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49720,11 +49726,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_655c::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_655c::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_655c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericLessThan>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49742,7 +49748,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49758,11 +49764,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_5f38::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5f38::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5f38,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericLessThanOrEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49780,7 +49786,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49793,11 +49799,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_a535::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_a535::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_a535,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericModulus>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49815,7 +49821,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49828,11 +49834,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_59d8::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_59d8::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_59d8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericMultiply>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49850,7 +49856,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49863,11 +49869,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_1_b541::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_b541::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_b541,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericNegate>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49885,7 +49891,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49898,11 +49904,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_d624::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_d624::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_d624,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericShiftLeft>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49920,7 +49926,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49933,11 +49939,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_870a::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_870a::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_870a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericShiftRight>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49955,7 +49961,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -49971,11 +49977,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_db9f::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_db9f::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_db9f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericShiftRightLogical>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -49993,7 +49999,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50009,11 +50015,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_302c::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_302c::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_302c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericStrictEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50031,7 +50037,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50044,11 +50050,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_cfc3::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_cfc3::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_cfc3,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GenericSubtract>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50066,7 +50072,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50082,11 +50088,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_0fd9::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_0fd9::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_0fd9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GetContinuationPreservedEmbedderData>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50104,7 +50110,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50117,11 +50123,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_d17f::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_d17f::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_d17f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GetIterator>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50139,7 +50145,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50152,11 +50158,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_3_6a92::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_6a92::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_6a92,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GetKeyedGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50174,7 +50180,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50190,11 +50196,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_1d51::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_1d51::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_1d51,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GetSecondReturnedValue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50212,7 +50218,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50225,11 +50231,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_1_c4db::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c4db::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c4db,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<GetTemplateObject>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50247,7 +50253,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50263,11 +50269,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 72;
-        let input_bytes = (FixedInputNodeTMixin_0_1c97::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_1c97::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_1c97,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<HandleNoHeapWritesInterrupt>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50285,7 +50291,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50300,11 +50306,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_2_3c72::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_3c72::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_3c72,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<HasInPrototypeChain>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50322,7 +50328,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50335,11 +50341,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_3c3f::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_3c3f::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_3c3f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<HeapConstant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50357,7 +50363,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50373,11 +50379,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_a82e::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_a82e::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_a82e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<HoleyFloat64Constant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50395,7 +50401,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50411,11 +50417,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_a035::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_a035::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_a035,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<HoleyFloat64IsUndefinedOrHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50433,7 +50439,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50449,11 +50455,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_50b4::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_50b4::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_50b4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<HoleyFloat64ToTagged>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50471,7 +50477,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50484,11 +50490,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_bb92::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_bb92::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_bb92,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Identity>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50506,7 +50512,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50519,11 +50525,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_d479::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_d479::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_d479,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<InitialValue>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50541,7 +50547,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50554,11 +50560,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_b7ba::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_b7ba::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_b7ba,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<InlinedAllocation>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50576,7 +50582,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50592,11 +50598,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_1742::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1742::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1742,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32AbsWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50614,7 +50620,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50627,11 +50633,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_dc4d::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_dc4d::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_dc4d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Add>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50649,7 +50655,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50665,11 +50671,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_cdb6::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_cdb6::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_cdb6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32AddWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50687,7 +50693,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50700,11 +50706,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_27e8::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_27e8::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_27e8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32BitwiseAnd>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50722,7 +50728,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50735,11 +50741,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_7963::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_7963::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_7963,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32BitwiseNot>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50757,7 +50763,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50770,11 +50776,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_2590::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_2590::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_2590,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32BitwiseOr>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50792,7 +50798,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50805,11 +50811,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_9f7d::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_9f7d::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_9f7d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32BitwiseXor>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50827,7 +50833,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50840,11 +50846,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_8606::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_8606::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_8606,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Compare>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50862,7 +50868,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50875,11 +50881,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_5abe::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_5abe::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_5abe,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Constant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50897,7 +50903,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50913,11 +50919,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_82d7::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_82d7::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_82d7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32CountLeadingZeros>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50935,7 +50941,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50948,11 +50954,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_07fe::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_07fe::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_07fe,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Decrement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -50970,7 +50976,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -50986,11 +50992,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_1947::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1947::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1947,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32DecrementWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51008,7 +51014,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51021,11 +51027,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_51c0::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_51c0::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_51c0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Divide>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51043,7 +51049,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51059,11 +51065,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_712a::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_712a::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_712a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32DivideWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51081,7 +51087,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51094,11 +51100,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_f298::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f298::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f298,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Increment>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51116,7 +51122,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51132,11 +51138,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_ff17::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ff17::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ff17,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32IncrementWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51154,7 +51160,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51170,11 +51176,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_0637::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_0637::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_0637,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ModulusWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51192,7 +51198,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51205,11 +51211,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_9d39::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_9d39::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_9d39,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Multiply>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51227,7 +51233,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51243,11 +51249,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_5a2f::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5a2f::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5a2f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32MultiplyOverflownBits>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51265,7 +51271,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51281,11 +51287,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_d4df::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_d4df::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_d4df,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32MultiplyWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51303,7 +51309,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51319,11 +51325,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_8cca::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8cca::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8cca,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32NegateWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51341,7 +51347,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51354,11 +51360,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_b0fb::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_b0fb::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_b0fb,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ShiftLeft>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51376,7 +51382,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51389,11 +51395,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_a707::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_a707::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_a707,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ShiftRight>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51411,7 +51417,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51427,11 +51433,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_ab75::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_ab75::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_ab75,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ShiftRightLogical>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51449,7 +51455,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51462,11 +51468,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_55c4::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_55c4::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_55c4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32Subtract>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51484,7 +51490,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51500,11 +51506,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_2_a063::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_a063::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_a063,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32SubtractWithOverflow>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51522,7 +51528,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51535,11 +51541,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_2f73::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_2f73::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_2f73,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ToBoolean>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51557,7 +51563,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51570,11 +51576,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_6c19::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6c19::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6c19,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ToNumber>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51592,7 +51598,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51605,11 +51611,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_03a1::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_03a1::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_03a1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ToString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51627,7 +51633,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51643,11 +51649,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_9b74::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9b74::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9b74,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Int32ToUint8Clamped>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51665,7 +51671,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51678,11 +51684,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_b99b::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_b99b::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_b99b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<IntPtrConstant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51700,7 +51706,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51713,11 +51719,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_991e::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_991e::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_991e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<IntPtrToBoolean>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51735,7 +51741,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51748,11 +51754,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_d4bd::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d4bd::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d4bd,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<IntPtrToNumber>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51770,7 +51776,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51783,11 +51789,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_UnconditionalControlNode_Jump::input_count::<
+        let input_bytes = FixedInputNodeTMixin_0_UnconditionalControlNode_Jump::input_count::<
             { maglev_kInputCount_03479 },
-        >(src as *const FixedInputNodeTMixin_0_UnconditionalControlNode_Jump) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        >(src as *const FixedInputNodeTMixin_0_UnconditionalControlNode_Jump) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Jump>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51805,7 +51811,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51817,11 +51823,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_0_eb6e::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_eb6e::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_eb6e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<JumpLoop>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51839,7 +51845,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51851,11 +51857,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_f92f::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f92f::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f92f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadContextSlot>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51873,7 +51879,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51889,11 +51895,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_8852::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8852::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8852,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadContextSlotNoCells>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51911,7 +51917,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51927,11 +51933,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_1c55::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1c55::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1c55,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadDataViewByteLength>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51949,7 +51955,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -51965,11 +51971,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ee0c::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ee0c::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ee0c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadDataViewDataPointer>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -51987,7 +51993,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52003,11 +52009,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_3_0018::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_0018::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_0018,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadDictionaryField>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52025,7 +52031,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52041,11 +52047,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_7bb0::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_7bb0::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_7bb0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadDoubleConstantTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52063,7 +52069,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52079,11 +52085,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_4_f29a::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_f29a::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_f29a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadDoubleDataViewElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52101,7 +52107,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52117,11 +52123,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_7fdc::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_7fdc::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_7fdc,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadDoubleTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52139,7 +52145,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52155,11 +52161,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_47a2::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_47a2::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_47a2,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadEnumCacheLength>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52177,7 +52183,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52193,11 +52199,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_f401::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_f401::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_f401,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadFixedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52215,7 +52221,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52231,11 +52237,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_a18b::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_a18b::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_a18b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadFixedDoubleArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52253,7 +52259,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52266,11 +52272,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_1a6f::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1a6f::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1a6f,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52288,7 +52294,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52301,11 +52307,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_1_c774::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c774::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c774,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadGlobal>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52323,7 +52329,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52339,11 +52345,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_86bc::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_86bc::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_86bc,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadHoleyFixedDoubleArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52361,7 +52367,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52374,11 +52380,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_1200::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1200::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1200,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52396,7 +52402,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52412,11 +52418,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_4_23c6::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_23c6::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_23c6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadInt32DataViewElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52434,7 +52440,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52450,11 +52456,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_3_5a2d::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_5a2d::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_5a2d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadNamedFromSuperGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52472,7 +52478,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52485,11 +52491,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_0d0c::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_0d0c::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_0d0c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadNamedGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52507,7 +52513,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52523,11 +52529,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_9cf8::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9cf8::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9cf8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadSignedIntConstantTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52545,7 +52551,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52561,11 +52567,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_d686::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_d686::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_d686,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadSignedIntTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52583,7 +52589,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52596,11 +52602,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_8ecb::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8ecb::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8ecb,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadTaggedField>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52618,7 +52624,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52634,11 +52640,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_19cd::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_19cd::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_19cd,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadTaggedFieldByFieldIndex>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52656,7 +52662,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52672,11 +52678,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_c634::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c634::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c634,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadTypedArrayLength>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52694,7 +52700,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52710,11 +52716,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_4_a4d1::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_a4d1::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_a4d1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadUint32DataViewElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52732,7 +52738,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52748,11 +52754,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_0af2::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_0af2::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_0af2,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadUnsignedIntConstantTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52770,7 +52776,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52786,11 +52792,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_9c3a::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_9c3a::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_9c3a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LoadUnsignedIntTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52808,7 +52814,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52821,11 +52827,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_996c::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_996c::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_996c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<LogicalNot>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52843,7 +52849,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52859,11 +52865,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_1733::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_1733::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_1733,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<MajorGCForCompilerTesting>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52881,7 +52887,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52893,11 +52899,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_000a::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_000a::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_000a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<MapPrototypeGet>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52915,7 +52921,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52931,11 +52937,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_6a60::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_6a60::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_6a60,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<MapPrototypeGetInt32Key>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52953,7 +52959,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -52969,11 +52975,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_4_e4c7::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_e4c7::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_e4c7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<MaybeGrowFastElements>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -52991,7 +52997,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53007,11 +53013,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_2_3c75::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_3c75::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_3c75,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<MigrateMapIfNeeded>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53029,7 +53035,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53042,11 +53048,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_f776::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_f776::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_f776,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<NewConsString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53064,7 +53070,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53077,11 +53083,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_4626::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4626::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4626,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<NumberToString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53099,7 +53105,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53112,11 +53118,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_1_26fd::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_26fd::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_26fd,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ObjectIsArray>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53134,7 +53140,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53150,11 +53156,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_84f5::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_84f5::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_84f5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ProcessWasmArgument>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53172,7 +53178,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53188,11 +53194,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 128;
-        let input_bytes = (FixedInputNodeTMixin_1_d9b1::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d9b1::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d9b1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ReduceInterruptBudgetForLoop>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53210,7 +53216,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53225,11 +53231,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_e75b::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_e75b::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_e75b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ReduceInterruptBudgetForReturn>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53247,7 +53253,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53259,11 +53265,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_4ed0::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_4ed0::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_4ed0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<RegisterInput>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53281,7 +53287,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53294,11 +53300,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_e3d1::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_e3d1::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_e3d1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<RestLength>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53316,7 +53322,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53329,11 +53335,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_NodeTMixin_Node_Retain_Retain::input_count::<
+        let input_bytes = FixedInputNodeTMixin_1_NodeTMixin_Node_Retain_Retain::input_count::<
             { maglev_kInputCount_faa03 },
-        >(src as *const FixedInputNodeTMixin_1_NodeTMixin_Node_Retain_Retain) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        >(src as *const FixedInputNodeTMixin_1_NodeTMixin_Node_Retain_Retain) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Retain>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53351,7 +53357,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53363,12 +53369,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes =
-            (FixedInputNodeTMixin_1_TerminalControlNode_Return::input_count::<{ maglev_kInputCount_faa03 }>(
-                src as *const FixedInputNodeTMixin_1_TerminalControlNode_Return,
-            ) as usize)
-                .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        let input_bytes = FixedInputNodeTMixin_1_TerminalControlNode_Return::input_count::<{ maglev_kInputCount_faa03 }>(
+            src as *const FixedInputNodeTMixin_1_TerminalControlNode_Return,
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Return>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53386,7 +53391,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53414,7 +53419,7 @@ impl NodeBase {
         while i < Self::input_count(clone as *const Self) {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53427,11 +53432,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_39a7::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_39a7::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_39a7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<RootConstant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53449,7 +53454,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53465,11 +53470,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_d9f9::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d9f9::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d9f9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<SetContinuationPreservedEmbedderData>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53487,7 +53492,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53499,11 +53504,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_4_9205::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_9205::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_9205,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<SetKeyedGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53521,7 +53526,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53534,11 +53539,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_3_0cf0::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_0cf0::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_0cf0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<SetNamedGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53556,7 +53561,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53569,11 +53574,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_eba6::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_eba6::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_eba6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<SetPendingMessage>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53591,7 +53596,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53604,11 +53609,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_5216::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5216::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5216,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<SetPrototypeHas>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53626,7 +53631,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53639,11 +53644,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_de35::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_de35::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_de35,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<SmiConstant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53661,7 +53666,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53674,11 +53679,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_1_52ed::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_52ed::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_52ed,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<SmiToString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53696,7 +53701,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53712,11 +53717,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 72;
-        let input_bytes = (FixedInputNodeTMixin_2_ace4::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_ace4::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_ace4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreContextSlotWithWriteBarrier>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53734,7 +53739,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53749,11 +53754,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_5fdf::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5fdf::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5fdf,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreDoubleConstantTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53771,7 +53776,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53786,11 +53791,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_5_af98::input_count::<{ maglev_kInputCount_887bb }>(
+        let input_bytes = FixedInputNodeTMixin_5_af98::input_count::<{ maglev_kInputCount_887bb }>(
             src as *const FixedInputNodeTMixin_5_af98,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreDoubleDataViewElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53808,7 +53813,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53823,11 +53828,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_eca9::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_eca9::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_eca9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreDoubleTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53845,7 +53850,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53860,11 +53865,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_3_daf4::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_daf4::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_daf4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreFixedArrayElementNoWriteBarrier>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53882,7 +53887,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53897,11 +53902,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_3_0d46::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_0d46::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_0d46,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreFixedArrayElementWithWriteBarrier>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53919,7 +53924,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53934,11 +53939,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_e9b4::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_e9b4::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_e9b4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreFixedDoubleArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53956,7 +53961,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -53971,11 +53976,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_89df::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_89df::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_89df,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreFixedDoubleArrayHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -53993,7 +53998,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54008,11 +54013,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_7db9::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_7db9::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_7db9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreFixedHoleyDoubleArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54030,7 +54035,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54042,11 +54047,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_45d1::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_45d1::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_45d1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54064,7 +54069,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54079,11 +54084,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_31a7::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_31a7::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_31a7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreFloat64ContextCell>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54101,7 +54106,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54113,11 +54118,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_6368::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_6368::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_6368,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreGlobal>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54135,7 +54140,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54151,11 +54156,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_4_720a::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_720a::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_720a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreInArrayLiteralGeneric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54173,7 +54178,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54186,11 +54191,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_f8a7::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_f8a7::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_f8a7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54208,7 +54213,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54223,11 +54228,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_a34a::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_a34a::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_a34a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreInt32ContextCell>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54245,7 +54250,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54260,11 +54265,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_5_74f0::input_count::<{ maglev_kInputCount_887bb }>(
+        let input_bytes = FixedInputNodeTMixin_5_74f0::input_count::<{ maglev_kInputCount_887bb }>(
             src as *const FixedInputNodeTMixin_5_74f0,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreInt32DataViewElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54282,7 +54287,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54297,11 +54302,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_8edd::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_8edd::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_8edd,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreIntConstantTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54319,7 +54324,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54334,11 +54339,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_f47a::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_f47a::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_f47a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreIntTypedArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54356,7 +54361,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54368,11 +54373,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_b043::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_b043::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_b043,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreMap>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54390,7 +54395,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54405,11 +54410,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_e9b5::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_e9b5::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_e9b5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreSmiContextCell>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54427,7 +54432,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54442,11 +54447,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_736e::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_736e::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_736e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreTaggedFieldNoWriteBarrier>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54464,7 +54469,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54479,11 +54484,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_9060::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_9060::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_9060,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreTaggedFieldWithWriteBarrier>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54501,7 +54506,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54516,11 +54521,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_07ce::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_07ce::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_07ce,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StoreTrustedPointerFieldWithWriteBarrier>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54538,7 +54543,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54550,11 +54555,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_35e2::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_35e2::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_35e2,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringAt>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54572,7 +54577,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54585,11 +54590,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_ff33::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_ff33::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_ff33,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringConcat>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54607,7 +54612,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54620,11 +54625,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_2_1de4::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_1de4::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_1de4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54642,7 +54647,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54655,11 +54660,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_07d4::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_07d4::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_07d4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringIndexOf>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54677,7 +54682,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54690,11 +54695,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_5854::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5854::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5854,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringLength>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54712,7 +54717,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54728,11 +54733,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_4_fda4::input_count::<{ maglev_kInputCount_73abe }>(
+        let input_bytes = FixedInputNodeTMixin_4_fda4::input_count::<{ maglev_kInputCount_73abe }>(
             src as *const FixedInputNodeTMixin_4_fda4,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringLocaleCompareIntl>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54750,7 +54755,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54763,11 +54768,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_8d2b::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_8d2b::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_8d2b,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringSlice>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54785,7 +54790,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54798,11 +54803,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_5744::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_5744::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_5744,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<StringSubstring>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54820,7 +54825,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54833,11 +54838,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ConditionalControlNode_Switch::input_count::<
+        let input_bytes = FixedInputNodeTMixin_1_ConditionalControlNode_Switch::input_count::<
             { maglev_kInputCount_faa03 },
-        >(src as *const FixedInputNodeTMixin_1_ConditionalControlNode_Switch) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        >(src as *const FixedInputNodeTMixin_1_ConditionalControlNode_Switch) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Switch>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54855,7 +54860,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54870,11 +54875,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_8e36::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8e36::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8e36,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TaggedCountLeadingZeros>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54892,7 +54897,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54905,11 +54910,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_54ab::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_54ab::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_54ab,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TaggedEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54927,7 +54932,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54943,11 +54948,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_c655::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_c655::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_c655,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TaggedIndexConstant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -54965,7 +54970,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -54978,11 +54983,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_5b30::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_5b30::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_5b30,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TaggedNotEqual>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55000,7 +55005,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55013,11 +55018,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 144;
-        let input_bytes = (FixedInputNodeTMixin_3_709d::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_709d::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_709d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TestInstanceOf>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55035,7 +55040,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55048,11 +55053,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_4062::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_4062::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_4062,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TestTypeOf>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55070,7 +55075,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55083,11 +55088,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ef96::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ef96::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ef96,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TestUndetectable>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55105,7 +55110,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55118,12 +55123,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes =
-            (FixedInputNodeTMixin_1_TerminalControlNode_Throw::input_count::<{ maglev_kInputCount_faa03 }>(
-                src as *const FixedInputNodeTMixin_1_TerminalControlNode_Throw,
-            ) as usize)
-                .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        let input_bytes = FixedInputNodeTMixin_1_TerminalControlNode_Throw::input_count::<{ maglev_kInputCount_faa03 }>(
+            src as *const FixedInputNodeTMixin_1_TerminalControlNode_Throw,
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Throw>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55141,7 +55145,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55156,11 +55160,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_1_050c::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_050c::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_050c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ThrowIfNotCallable>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55178,7 +55182,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55193,11 +55197,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_2_22b5::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_22b5::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_22b5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ThrowIfNotSuperConstructor>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55215,7 +55219,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55230,11 +55234,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_1_0e6d::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_0e6d::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_0e6d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ThrowReferenceErrorIfTdzHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55252,7 +55256,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55267,11 +55271,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_1_5a42::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5a42::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5a42,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ThrowSuperAlreadyCalledIfNotTdzHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55289,7 +55293,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55304,11 +55308,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_1_7314::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_7314::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_7314,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ThrowSuperNotCalledIfTdzHole>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55326,7 +55330,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55338,11 +55342,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_710d::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_710d::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_710d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ToBoolean>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55360,7 +55364,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55376,11 +55380,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_0b1a::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_0b1a::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_0b1a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ToBooleanLogicalNot>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55398,7 +55402,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55411,11 +55415,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_498a::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_498a::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_498a,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ToName>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55433,7 +55437,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55446,11 +55450,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 96;
-        let input_bytes = (FixedInputNodeTMixin_1_e5c1::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_e5c1::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_e5c1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ToNumberOrNumeric>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55468,7 +55472,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55481,11 +55485,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_2bfb::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_2bfb::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_2bfb,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ToObject>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55503,7 +55507,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55516,11 +55520,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 88;
-        let input_bytes = (FixedInputNodeTMixin_2_0839::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_0839::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_0839,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<ToString>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55538,7 +55542,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55554,11 +55558,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_3_10f7::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_10f7::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_10f7,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TransitionAndStoreArrayElement>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55576,7 +55580,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55591,11 +55595,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_2_3dc3::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_3dc3::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_3dc3,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TransitionElementsKind>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55613,7 +55617,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55629,11 +55633,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 64;
-        let input_bytes = (FixedInputNodeTMixin_2_9b2d::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_9b2d::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_9b2d,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TransitionElementsKindOrCheckMap>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55651,7 +55655,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55663,12 +55667,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes =
-            (FixedInputNodeTMixin_0_NodeTMixin_Node_Trap_Trap::input_count::<{ maglev_kInputCount_03479 }>(
-                src as *const FixedInputNodeTMixin_0_NodeTMixin_Node_Trap_Trap,
-            ) as usize)
-                .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        let input_bytes = FixedInputNodeTMixin_0_NodeTMixin_Node_Trap_Trap::input_count::<{ maglev_kInputCount_03479 }>(
+            src as *const FixedInputNodeTMixin_0_NodeTMixin_Node_Trap_Trap,
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Trap>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55686,7 +55689,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55701,11 +55704,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_b540::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_b540::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_b540,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateCheckedNumberAsSafeIntToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55723,7 +55726,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55739,11 +55742,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_e559::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_e559::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_e559,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateCheckedNumberOrOddballToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55761,7 +55764,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55777,11 +55780,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_8050::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8050::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8050,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateFloat64AsSafeIntToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55799,7 +55802,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55815,11 +55818,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_f469::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f469::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f469,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateFloat64ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55837,7 +55840,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55853,11 +55856,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_1872::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_1872::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_1872,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateHoleyFloat64AsSafeIntToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55875,7 +55878,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55891,11 +55894,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_f5b5::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_f5b5::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_f5b5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateHoleyFloat64ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55913,7 +55916,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55929,11 +55932,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_c37c::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_c37c::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_c37c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateUint32ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55951,7 +55954,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -55967,11 +55970,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 56;
-        let input_bytes = (FixedInputNodeTMixin_1_fae6::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_fae6::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_fae6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateUnsafeNumberAsSafeIntToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -55989,7 +55992,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56005,11 +56008,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_5e87::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_5e87::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_5e87,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TruncateUnsafeNumberOrOddballToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56027,7 +56030,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56040,11 +56043,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_bf88::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_bf88::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_bf88,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TrustedConstant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56062,7 +56065,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56078,11 +56081,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_86fb::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_86fb::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_86fb,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<TurbofanStaticAssert>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56100,7 +56103,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56112,11 +56115,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_0b21::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_0b21::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_0b21,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Uint32Constant>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56134,7 +56137,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56147,11 +56150,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 8;
-        let input_bytes = (FixedInputNodeTMixin_1_0626::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_0626::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_0626,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Uint32ToNumber>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56169,7 +56172,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56185,11 +56188,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ac14::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ac14::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ac14,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<Uint32ToUint8Clamped>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56207,7 +56210,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56223,11 +56226,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_918e::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_918e::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_918e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeFloat64ToHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56245,7 +56248,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56261,11 +56264,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ce16::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ce16::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ce16,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeFloat64ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56283,7 +56286,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56299,11 +56302,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_d943::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_d943::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_d943,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeHoleyFloat64ToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56321,7 +56324,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56337,11 +56340,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_17e1::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_17e1::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_17e1,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeHoleyFloat64ToInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56359,7 +56362,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56375,11 +56378,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ef71::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ef71::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ef71,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeInt32ToUint32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56397,7 +56400,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56413,11 +56416,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_cce6::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_cce6::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_cce6,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeNumberOrOddballToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56435,7 +56438,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56451,11 +56454,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_6bb8::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_6bb8::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_6bb8,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeNumberOrOddballToHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56473,7 +56476,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56489,11 +56492,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_ba65::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_ba65::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_ba65,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeNumberToFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56511,7 +56514,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56527,11 +56530,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_055e::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_055e::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_055e,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeSmiTagFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56549,7 +56552,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56565,11 +56568,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_3bd5::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_3bd5::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_3bd5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeSmiTagHoleyFloat64>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56587,7 +56590,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56600,11 +56603,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_2382::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_2382::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_2382,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeSmiTagInt32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56622,7 +56625,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56638,11 +56641,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_86a9::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_86a9::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_86a9,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeSmiTagIntPtr>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56660,7 +56663,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56676,11 +56679,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_0ff5::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_0ff5::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_0ff5,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeSmiTagUint32>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56698,7 +56701,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56711,11 +56714,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_9217::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_9217::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_9217,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnsafeSmiUntag>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56733,7 +56736,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56749,11 +56752,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_1_8633::input_count::<{ maglev_kInputCount_faa03 }>(
+        let input_bytes = FixedInputNodeTMixin_1_8633::input_count::<{ maglev_kInputCount_faa03 }>(
             src as *const FixedInputNodeTMixin_1_8633,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UnwrapStringWrapper>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56771,7 +56774,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56787,11 +56790,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_3_6a5c::input_count::<{ maglev_kInputCount_1e9e4 }>(
+        let input_bytes = FixedInputNodeTMixin_3_6a5c::input_count::<{ maglev_kInputCount_1e9e4 }>(
             src as *const FixedInputNodeTMixin_3_6a5c,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<UpdateJSArrayLength>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56809,7 +56812,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56822,11 +56825,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_0_6333::input_count::<{ maglev_kInputCount_03479 }>(
+        let input_bytes = FixedInputNodeTMixin_0_6333::input_count::<{ maglev_kInputCount_03479 }>(
             src as *const FixedInputNodeTMixin_0_6333,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<VirtualObject>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56844,7 +56847,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -56860,11 +56863,11 @@ impl NodeBase {
         // TODO(victorgomes): this prefix-size computation is duplicated with
         // Allocate(); hoist it into a shared helper so the two can't drift apart.
         let size_before_inputs: usize = 0;
-        let input_bytes = (FixedInputNodeTMixin_2_a0ed::input_count::<{ maglev_kInputCount_cfd34 }>(
+        let input_bytes = FixedInputNodeTMixin_2_a0ed::input_count::<{ maglev_kInputCount_cfd34 }>(
             src as *const FixedInputNodeTMixin_2_a0ed,
-        ) as usize)
-            .wrapping_mul(size_of::<*mut ValueNode>());
-        let size_before_node = size_before_inputs.wrapping_add(input_bytes);
+        ) as usize
+            * size_of::<*mut ValueNode>();
+        let size_before_node = size_before_inputs + input_bytes;
         let total = size_before_node.wrapping_add(size_of::<WeakMapPrototypeGet>());
         let raw = Zone::Allocate(zone, total) as usize as isize;
         let src_lo = (src as usize).wrapping_sub(size_before_node) as isize;
@@ -56882,7 +56885,7 @@ impl NodeBase {
         {
             *Self::input_base(clone as *mut Self).offset((i as isize).wrapping_neg()) =
                 std::ptr::null_mut::<ValueNode>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For ValueNode clones, the byte copy also duplicates `use_count_`
         // from the source. Reset it: the clone has no users yet.
@@ -57548,7 +57551,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Abort>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57617,7 +57620,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ArgumentsLength>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57639,7 +57642,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssertEscapeAnalysisElided>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57664,7 +57667,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssertInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57687,7 +57690,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssertPeeled>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57710,7 +57713,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssertRangeFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57733,7 +57736,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssertRangeInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57756,7 +57759,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssumeMap>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57779,7 +57782,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssumeMap>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57802,7 +57805,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<AssumeType>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57848,7 +57851,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BigIntCompare>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57867,7 +57870,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BigIntNegate>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57891,7 +57894,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfFloat64IsHole>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57916,7 +57919,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfSmi>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -57941,7 +57944,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<BranchIfTypedArrayBounds>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58221,7 +58224,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ChangeFloat64ToHoleyFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58241,7 +58244,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ChangeInt32ToFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58263,7 +58266,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ChangeInt32ToHoleyFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58282,7 +58285,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ChangeIntPtrToFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58301,7 +58304,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ChangeUint32ToFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58323,7 +58326,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ChangeUint32ToHoleyFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58366,7 +58369,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<CheckConstructResult>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -58707,7 +58710,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<CheckMaglevType>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -59598,7 +59601,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ConsStringMap>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -59622,7 +59625,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ConstantGapMove>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -59723,7 +59726,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ConvertHoleToUndefined>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -59747,7 +59750,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ConvertReceiver>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -59801,7 +59804,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<CreateClosure>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -59826,7 +59829,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<CreateFastArrayElements>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -59988,7 +59991,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<DeadValue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60183,7 +60186,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Abs>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60202,7 +60205,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Add>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60225,7 +60228,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Compare>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60248,7 +60251,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Constant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60270,7 +60273,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64CountLeadingZeros>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60289,7 +60292,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Divide>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60308,7 +60311,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Exponentiate>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60333,7 +60336,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Ieee754Binary>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60356,7 +60359,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Ieee754Unary>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60375,7 +60378,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Max>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60394,7 +60397,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Min>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60413,7 +60416,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Modulus>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60432,7 +60435,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Multiply>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60451,7 +60454,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Negate>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60470,7 +60473,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64RoundToFloat32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60489,7 +60492,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64SameValue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60530,7 +60533,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Sqrt>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60549,7 +60552,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Subtract>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60572,7 +60575,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64ToBoolean>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60594,7 +60597,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64ToSilencedFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60655,7 +60658,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64ToUint8Clamped>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60701,7 +60704,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ForInPrepare>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60720,7 +60723,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<FulfillPromise>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60766,7 +60769,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<GapMove>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -60789,7 +60792,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<GeneratorRestoreRegister>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61344,7 +61347,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<GetContinuationPreservedEmbedderData>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61437,7 +61440,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<GetSecondReturnedValue>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61526,7 +61529,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<HeapConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61549,7 +61552,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<HeapConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61572,7 +61575,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<HoleyFloat64Constant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61594,7 +61597,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<HoleyFloat64IsUndefinedOrHole>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61641,7 +61644,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<InlinedAllocation>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61679,7 +61682,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32Add>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61717,7 +61720,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32BitwiseAnd>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61736,7 +61739,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32BitwiseNot>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61755,7 +61758,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32BitwiseOr>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61774,7 +61777,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32BitwiseXor>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61797,7 +61800,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32Compare>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61820,7 +61823,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32Constant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61839,7 +61842,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32CountLeadingZeros>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61858,7 +61861,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32Decrement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61922,7 +61925,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32Increment>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -61986,7 +61989,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32Multiply>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62008,7 +62011,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32MultiplyOverflownBits>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62072,7 +62075,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32ShiftLeft>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62091,7 +62094,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32ShiftRight>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62110,7 +62113,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32ShiftRightLogical>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62129,7 +62132,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32Subtract>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62174,7 +62177,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32ToBoolean>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62235,7 +62238,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Int32ToUint8Clamped>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62258,7 +62261,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<IntPtrConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62281,7 +62284,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<IntPtrToBoolean>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62342,7 +62345,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadDataViewByteLength>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62364,7 +62367,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadDataViewDataPointer>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62415,7 +62418,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadDoubleConstantTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62441,7 +62444,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadDoubleDataViewElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62465,7 +62468,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadDoubleTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62487,7 +62490,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadEnumCacheLength>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62509,7 +62512,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadFixedDoubleArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62529,7 +62532,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62576,7 +62579,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadHoleyFixedDoubleArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62598,7 +62601,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62621,7 +62624,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadInt32DataViewElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62724,7 +62727,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadSignedIntConstantTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62752,7 +62755,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadSignedIntTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62783,7 +62786,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadTaggedField>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62832,7 +62835,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadTypedArrayLength>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62855,7 +62858,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadUint32DataViewElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62880,7 +62883,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadUnsignedIntConstantTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62908,7 +62911,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LoadUnsignedIntTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62930,7 +62933,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<LogicalNot>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62952,7 +62955,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<MajorGCForCompilerTesting>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62971,7 +62974,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<MapPrototypeGet>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -62993,7 +62996,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<MapPrototypeGetInt32Key>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63054,7 +63057,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<NewConsString>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63116,7 +63119,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Phi>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63213,7 +63216,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<RegisterInput>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63232,7 +63235,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<RestLength>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63251,7 +63254,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Retain>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63270,7 +63273,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Return>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63293,7 +63296,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<RootConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63312,7 +63315,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<SetContinuationPreservedEmbedderData>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63381,7 +63384,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<SetPendingMessage>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63400,7 +63403,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<SetPrototypeHas>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63423,7 +63426,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<SmiConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63492,7 +63495,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreDoubleConstantTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63518,7 +63521,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreDoubleDataViewElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63544,7 +63547,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreDoubleTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63615,7 +63618,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreFixedDoubleArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63638,7 +63641,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreFixedDoubleArrayHole>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63657,7 +63660,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreFixedHoleyDoubleArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63684,7 +63687,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreFloat64ContextCell>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63756,7 +63759,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63780,7 +63783,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreInt32ContextCell>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63804,7 +63807,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreInt32DataViewElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63829,7 +63832,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreIntConstantTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -63855,7 +63858,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StoreIntTypedArrayElement>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64164,7 +64167,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StringIndexOf>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64183,7 +64186,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StringLength>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64224,7 +64227,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StringSlice>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64243,7 +64246,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<StringSubstring>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64269,7 +64272,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Switch>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64295,7 +64298,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Switch>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64317,7 +64320,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TaggedCountLeadingZeros>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64336,7 +64339,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TaggedEqual>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64359,7 +64362,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TaggedIndexConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64378,7 +64381,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TaggedNotEqual>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64424,7 +64427,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TestTypeOf>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64584,7 +64587,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ToBoolean>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64607,7 +64610,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<ToBooleanLogicalNot>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64768,7 +64771,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Trap>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64836,7 +64839,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TruncateFloat64ToInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64858,7 +64861,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TruncateHoleyFloat64ToInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64878,7 +64881,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TruncateUint32ToInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64924,7 +64927,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TrustedConstant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64943,7 +64946,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<TurbofanStaticAssert>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -64966,7 +64969,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Uint32Constant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65004,7 +65007,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Uint32ToUint8Clamped>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65026,7 +65029,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeFloat64ToHoleyFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65049,7 +65052,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeHoleyFloat64ToFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65069,7 +65072,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeInt32ToUint32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65092,7 +65095,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeNumberOrOddballToFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65118,7 +65121,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeNumberOrOddballToHoleyFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65140,7 +65143,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeNumberToFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65159,7 +65162,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeSmiTagFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65181,7 +65184,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeSmiTagHoleyFloat64>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65200,7 +65203,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeSmiTagInt32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65219,7 +65222,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeSmiTagIntPtr>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65238,7 +65241,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeSmiTagUint32>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65257,7 +65260,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnsafeSmiUntag>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65276,7 +65279,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UnwrapStringWrapper>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65295,7 +65298,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<UpdateJSArrayLength>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65322,7 +65325,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<VirtualObject>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65358,7 +65361,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<VirtualObject>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65394,7 +65397,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<VirtualObject>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65422,7 +65425,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<VirtualObject>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -65450,7 +65453,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<WeakMapPrototypeGet>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;
@@ -76110,7 +76113,7 @@ impl<const FixedInputCount: usize, Derived: Copy>
             ValueNode::SetTaggedResultNeedsDecompress(
                 NodeBase::input(&raw mut (*this).base.base.base.base.base, i).node(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -76178,7 +76181,7 @@ impl VarargsNodeTMixin_4_a083 {
                 i,
                 value_representation::kTagged,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -83199,7 +83202,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83243,7 +83246,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83279,7 +83282,7 @@ impl VirtualObject {
             if !PrintVirtualObject_Lambda::call(callback, *(*this).slots_.op_index(i as usize), field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83319,7 +83322,7 @@ impl VirtualObject {
             if !VirtualObject_AddDeoptUse_Lambda::call(callback, *(*this).slots_.op_index(i as usize), field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83363,7 +83366,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83409,7 +83412,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut PropagateTruncationProcessor_Process_Lambda_183<T>>::maglev_call_ValueNode_ptr_ref_Field_ref_const_b67a7(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83455,7 +83458,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut PropagateTruncationProcessor_Process_Lambda_128<T>>::maglev_call_ValueNode_ptr_ref_Field_ref_const_a321d(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83501,7 +83504,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut PropagateTruncationProcessor_Process_Lambda_133<T>>::maglev_call_ValueNode_ptr_ref_Field_ref_const_15f29(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83553,7 +83556,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83599,7 +83602,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut PropagateTruncationProcessor_Process_Lambda_188<T>>::maglev_call_ValueNode_ptr_ref_Field_ref_const_cea4d(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83651,7 +83654,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83683,7 +83686,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut T>::maglev_call_ValueNode_ptr_ref_Field_ref_const_36bd9(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -83715,7 +83718,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut RewireDeoptFramePhiRefs_Lambda<T>>::maglev_call_ValueNode_ptr_ref_Field_ref_const_f5ca9(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84025,7 +84028,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84077,7 +84080,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84123,7 +84126,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550>::maglev_call_ValueNode_ptr_ref_Field_ref_const_01466(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84175,7 +84178,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84227,7 +84230,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84279,7 +84282,7 @@ impl VirtualObject {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84325,7 +84328,7 @@ impl VirtualObject {
             if !VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545>::maglev_call_ValueNode_ptr_ref_Field_ref_const_67218(callback, (*this).slots_.op_index(i as usize), &raw const field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84364,7 +84367,7 @@ impl VirtualObject {
             if !MaglevReducer_BuildInlinedAllocation_Lambda::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>::maglev_call_ValueNode_ptr_Field_const_1db6a(callback, *(*this).slots_.op_index(i as usize), field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84396,7 +84399,7 @@ impl VirtualObject {
             if !<MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(i as usize), field) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -84597,7 +84600,7 @@ impl VirtualJSReceiverShape {
         VirtualHeapObjectShape::last_header_slot as u32;
     pub const properties_or_hash_slot: VirtualJSReceiverShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualJSReceiverShape_HeaderSlots = Self::properties_or_hash_slot + 1;
-    pub const last_header_slot: VirtualJSReceiverShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSReceiverShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 #[repr(C)]
@@ -84615,7 +84618,7 @@ impl VirtualJSObjectShape {
     pub const last_base_header_slot: VirtualJSObjectShape_HeaderSlots = VirtualJSReceiverShape::last_header_slot;
     pub const elements_slot: VirtualJSObjectShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualJSObjectShape_HeaderSlots = Self::elements_slot + 1;
-    pub const last_header_slot: VirtualJSObjectShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSObjectShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualJSObjectShape_kFields: rt::Const<__Cr_array_b7f31<Field, 3>> =
@@ -84716,7 +84719,7 @@ impl VirtualJSArrayIteratorShape {
     pub const next_index_slot: VirtualJSArrayIteratorShape_HeaderSlots = Self::iterated_object_slot + 1;
     pub const kind_slot: VirtualJSArrayIteratorShape_HeaderSlots = Self::next_index_slot + 1;
     pub const header_slot_count: VirtualJSArrayIteratorShape_HeaderSlots = Self::kind_slot + 1;
-    pub const last_header_slot: VirtualJSArrayIteratorShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSArrayIteratorShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualJSArrayIteratorShape_kFields: rt::Const<__Cr_array_b7f31<Field, 6>> =
@@ -84780,7 +84783,7 @@ impl VirtualJSStringIteratorShape {
     pub const string_slot: VirtualJSStringIteratorShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const index_slot: VirtualJSStringIteratorShape_HeaderSlots = Self::string_slot + 1;
     pub const header_slot_count: VirtualJSStringIteratorShape_HeaderSlots = Self::index_slot + 1;
-    pub const last_header_slot: VirtualJSStringIteratorShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSStringIteratorShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualJSStringIteratorShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -84833,7 +84836,7 @@ impl VirtualJSMapIteratorShape {
     pub const table_slot: VirtualJSMapIteratorShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const index_slot: VirtualJSMapIteratorShape_HeaderSlots = Self::table_slot + 1;
     pub const header_slot_count: VirtualJSMapIteratorShape_HeaderSlots = Self::index_slot + 1;
-    pub const last_header_slot: VirtualJSMapIteratorShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSMapIteratorShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualJSMapIteratorShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -84886,7 +84889,7 @@ impl VirtualJSIteratorResultShape {
     pub const value_slot: VirtualJSIteratorResultShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const index_slot: VirtualJSIteratorResultShape_HeaderSlots = Self::value_slot + 1;
     pub const header_slot_count: VirtualJSIteratorResultShape_HeaderSlots = Self::index_slot + 1;
-    pub const last_header_slot: VirtualJSIteratorResultShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSIteratorResultShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualJSIteratorResultShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -84939,8 +84942,7 @@ impl VirtualJSPrimitiveWrapperShape {
         VirtualJSObjectShape::last_header_slot;
     pub const value_slot: VirtualJSPrimitiveWrapperShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualJSPrimitiveWrapperShape_HeaderSlots = Self::value_slot + 1;
-    pub const last_header_slot: VirtualJSPrimitiveWrapperShape_HeaderSlots =
-        (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSPrimitiveWrapperShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualJSPrimitiveWrapperShape_kFields: rt::Const<__Cr_array_b7f31<Field, 4>> =
@@ -84992,7 +84994,7 @@ impl VirtualJSRegExpShape {
     pub const data_slot: VirtualJSRegExpShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const flags_slot: VirtualJSRegExpShape_HeaderSlots = Self::data_slot + 1;
     pub const header_slot_count: VirtualJSRegExpShape_HeaderSlots = Self::flags_slot + 1;
-    pub const last_header_slot: VirtualJSRegExpShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualJSRegExpShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualJSRegExpShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> = rt::Const::new(__Cr_array_b7f31::<
@@ -85250,7 +85252,7 @@ impl VirtualFixedArrayShape {
         VirtualHeapObjectShape::last_header_slot as u32;
     pub const length_slot: VirtualFixedArrayShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualFixedArrayShape_HeaderSlots = Self::length_slot + 1;
-    pub const last_header_slot: VirtualFixedArrayShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualFixedArrayShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualFixedArrayShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> =
@@ -85303,7 +85305,7 @@ impl ContextShape {
     pub const last_base_header_slot: ContextShape_HeaderSlots = VirtualHeapObjectShape::last_header_slot as u32;
     pub const length_slot: ContextShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: ContextShape_HeaderSlots = Self::length_slot + 1;
-    pub const last_header_slot: ContextShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: ContextShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static ContextShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> = rt::Const::new(__Cr_array_b7f31::<Field, 2> {
@@ -85358,7 +85360,7 @@ impl VirtualSloppyArgumentsElementsShape {
     pub const arguments_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots = Self::context_slot + 1;
     pub const header_slot_count: VirtualSloppyArgumentsElementsShape_HeaderSlots = Self::arguments_slot + 1;
     pub const last_header_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots =
-        (Self::header_slot_count as i32 - 1) as u32;
+        Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualSloppyArgumentsElementsShape_kFields: rt::Const<__Cr_array_b7f31<Field, 4>> =
@@ -85416,7 +85418,7 @@ impl VirtualHeapNumberShape {
         VirtualHeapObjectShape::last_header_slot as u32;
     pub const value_slot: VirtualHeapNumberShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualHeapNumberShape_HeaderSlots = Self::value_slot + 1;
-    pub const last_header_slot: VirtualHeapNumberShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualHeapNumberShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualHeapNumberShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> =
@@ -85465,7 +85467,7 @@ impl VirtualNameShape {
     pub const last_base_header_slot: VirtualNameShape_HeaderSlots = VirtualHeapObjectShape::last_header_slot as u32;
     pub const raw_hash_field_slot: VirtualNameShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualNameShape_HeaderSlots = Self::raw_hash_field_slot + 1;
-    pub const last_header_slot: VirtualNameShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualNameShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 #[repr(C)]
@@ -85479,7 +85481,7 @@ impl VirtualStringShape {
     pub const last_base_header_slot: VirtualStringShape_HeaderSlots = VirtualNameShape::last_header_slot;
     pub const length_slot: VirtualStringShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualStringShape_HeaderSlots = Self::length_slot + 1;
-    pub const last_header_slot: VirtualStringShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualStringShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 #[repr(C)]
@@ -85500,7 +85502,7 @@ impl VirtualConsStringShape {
     pub const first_slot: VirtualConsStringShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const second_slot: VirtualConsStringShape_HeaderSlots = Self::first_slot + 1;
     pub const header_slot_count: VirtualConsStringShape_HeaderSlots = Self::second_slot + 1;
-    pub const last_header_slot: VirtualConsStringShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualConsStringShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualConsStringShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -85559,7 +85561,7 @@ impl VirtualFixedDoubleArrayShape {
         VirtualHeapObjectShape::last_header_slot as u32;
     pub const length_slot: VirtualFixedDoubleArrayShape_HeaderSlots = Self::last_base_header_slot + 1;
     pub const header_slot_count: VirtualFixedDoubleArrayShape_HeaderSlots = Self::length_slot + 1;
-    pub const last_header_slot: VirtualFixedDoubleArrayShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
+    pub const last_header_slot: VirtualFixedDoubleArrayShape_HeaderSlots = Self::header_slot_count.wrapping_sub(1);
 }
 
 pub static VirtualFixedDoubleArrayShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> =
@@ -89762,10 +89764,10 @@ pub struct PolymorphicAccessInfo {
 
 impl PolymorphicAccessInfo {
     #[inline(always)]
-    pub unsafe fn constant_(&self) -> *mut ObjectRef { (&raw const *self as *mut u8).add(48) as *mut ObjectRef }
+    pub unsafe fn constant_(&self) -> *mut ObjectRef { &raw const self.data_load_ as *mut ObjectRef }
 
     #[inline(always)]
-    pub unsafe fn constant_double_(&self) -> *mut Float64 { (&raw const *self as *mut u8).add(48) as *mut Float64 }
+    pub unsafe fn constant_double_(&self) -> *mut Float64 { &raw const self.data_load_ as *mut Float64 }
 }
 
 pub type PolymorphicAccessInfo_Kind = u32;
@@ -94200,7 +94202,11 @@ impl CallWithSpread {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, bitfield: usize, target: *mut ValueNode, context: *mut ValueNode) {
         let made_1 = VarargsNodeTMixin_2_ea23::maglev_new_usize_3134_5fca1(bitfield);
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 20usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(VarargsNodeTMixin_2_ea23, base.base.base.use_count_) + size_of::<i32>(),
+        );
         NodeBase::set_input(&raw mut (*this).base.base.base.base.base.base, Self::kTargetIndex, target);
         NodeBase::set_input(&raw mut (*this).base.base.base.base.base.base, Self::kContextIndex, context);
     }
@@ -94507,6 +94513,8 @@ impl ReturnedValue {
         ValueNode::GetStaticType(NodeBase::input_node(&raw mut (*this).base.base.base.base, 0), broker)
     }
 }
+
+const _: () = assert!(size_of::<ReturnedValue>() <= size_of::<CallKnownJSFunction>());
 
 /// A call to a known JS builtin whose builtin id is in MAGLEV_REDUCED_BUILTIN.
 /// Carries an EagerDeoptInfo* so the optimizer can speculate.

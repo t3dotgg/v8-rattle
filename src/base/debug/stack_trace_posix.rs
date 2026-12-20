@@ -141,7 +141,7 @@ impl BacktraceOutputHandler {
 pub unsafe fn OutputPointer(pointer: *mut rt::c_void, handler: *mut BacktraceOutputHandler) {
     // This should be more than enough to store a 64-bit number in hex:
     // 16 hex digits + 1 for null-terminator.
-    let mut buf: [i8; 17] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let mut buf: [i8; 17] = [0; 17];
     ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"0x".as_ptr());
     itoa_r(pointer as usize as isize, &raw mut buf as *mut i8, size_of::<[i8; 17]>(), 16, 12);
     ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, &raw mut buf as *const i8);
@@ -214,11 +214,7 @@ pub unsafe fn StackDumpSignalHandler(signal: i32, info: *mut siginfo_t, void_con
     rt::store_volatile(in_signal_handler.p(), 1i32);
     MemoryProtectionKey::SetDefaultPermissionsForAllKeysInSignalHandler(false);
     PrintToStderr(c"Received signal ".as_ptr());
-    let mut buf: [i8; 1024] = {
-        let mut v_1: [i8; 1024] = [0; 1024];
-        v_1[0] = 0;
-        v_1
-    };
+    let mut buf: [i8; 1024] = [0; 1024];
     itoa_r(signal as isize, &raw mut buf as *mut i8, size_of::<[i8; 1024]>(), 10, 0);
     PrintToStderr(&raw mut buf as *const i8);
     if signal == 7 {
@@ -291,9 +287,9 @@ pub unsafe fn StackDumpSignalHandler(signal: i32, info: *mut siginfo_t, void_con
     PrintToStderr(c"\n".as_ptr());
     if *dump_stack_in_signal_handler.p() {
         {
-            rt::temp!(t_2, StackTrace);
-            StackTrace::ctor(t_2.p());
-            StackTrace::Print(t_2.live());
+            rt::temp!(t_1, StackTrace);
+            StackTrace::ctor(t_1.p());
+            StackTrace::Print(t_1.live());
         }
         PrintToStderr(c"[end of stack trace]\n".as_ptr());
     }
@@ -536,7 +532,7 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
     // Handle negative numbers (only for base 10).
     if i < 0 && base == 10 {
         // This does "j = -i" while avoiding integer overflow.
-        j = (i.wrapping_add(1).wrapping_neg() as usize).wrapping_add(1);
+        j = -(i + 1) as usize + 1;
         // Make sure we can write the '-' character.
         n = n.wrapping_add(1);
         if n > sz {
@@ -560,10 +556,10 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
         // Output the next digit.
         let v_2 = ptr;
         ptr = v_2.add(1);
-        *v_2 = *c"0123456789abcdef".as_ptr().add(rt::rem(j, base as usize));
-        j = rt::div(j, base as usize);
+        *v_2 = *c"0123456789abcdef".as_ptr().add(j % base as usize);
+        j /= base as usize;
         if padding > 0 {
-            padding = padding.wrapping_sub(1);
+            padding -= 1;
         }
         if !(j > 0 || padding > 0) {
             break;

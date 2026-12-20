@@ -81,7 +81,7 @@ impl BaselineCompiler {
             );
             register_count = register_count.wrapping_sub(new_target_index.wrapping_add(1));
         }
-        if register_count < 2i32.wrapping_mul(kLoopUnrollSize) {
+        if register_count < 2 * kLoopUnrollSize {
             // If the frame is small enough, just unroll the frame fill completely.
             for _ in 0..register_count {
                 BaselineAssembler::baseline_Push_Register_Register_482_1706e(

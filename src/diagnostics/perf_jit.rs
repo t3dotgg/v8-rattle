@@ -563,7 +563,7 @@ impl PerfJitLogger {
                 SourcePositionTableIterator::Advance(iterator);
             }
         }
-        let mut padding_bytes: [i8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
+        let mut padding_bytes: [i8; 8] = [0; 8];
         Self::LogWriteBytes(this, &raw mut padding_bytes as *const i8, padding as usize);
     }
 
@@ -671,7 +671,7 @@ impl PerfJitLogger {
                 SourcePositionTableIterator::Advance(iterator);
             }
         }
-        let mut padding_bytes: [i8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
+        let mut padding_bytes: [i8; 8] = [0; 8];
         Self::LogWriteBytes(this, &raw mut padding_bytes as *const i8, padding as usize);
     }
 

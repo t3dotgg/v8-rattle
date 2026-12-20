@@ -37,7 +37,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_DebugScriptScope};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_Scope_ptr_7c8f0, vector_i32};
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
@@ -9552,56 +9552,55 @@ impl DebugScopeInfoTest_ReceiverAllocationInfo_Test {
                 }
             }
         }
-        let mut parts = DebugScriptScope::receiver_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
-            &raw mut with_this,
-        ));
-        let this_loc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts);
-        let this_idx = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts);
+        let pair { first: this_loc, second: this_idx } =
+            DebugScriptScope::receiver_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+                &raw mut with_this,
+            ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"this_loc".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
-                this_loc,
+                &raw const this_loc,
                 &variable_allocation_info::CONTEXT,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
+                    rt::temp!(t_32, Message);
+                    rt::temp!(t_34, AssertHelper);
+                    Message::ctor(t_32.p());
+                    let a_33 = t_32.live() as *const Message;
                     AssertHelper::ctor(
-                        t_33.p(),
+                        t_34.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         594,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::op_assign(t_34.live(), a_33);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"this_idx".as_ptr(), c"0".as_ptr(), this_idx, &0);
+            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"this_idx".as_ptr(), c"0".as_ptr(), &raw const this_idx, &0);
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
+                    rt::temp!(t_35, Message);
+                    rt::temp!(t_37, AssertHelper);
+                    Message::ctor(t_35.p());
+                    let a_36 = t_35.live() as *const Message;
                     AssertHelper::ctor(
-                        t_36.p(),
+                        t_37.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         595,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::op_assign(t_37.live(), a_36);
                 }
             }
         }
@@ -10032,56 +10031,55 @@ impl DebugScopeInfoTest_ArgumentsAllocationInfo_Test {
                 }
             }
         }
-        let mut parts = DebugScriptScope::arguments_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
-            &raw mut with_args_stack,
-        ));
-        let stack_loc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts);
-        let stack_idx = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts);
+        let pair { first: stack_loc, second: stack_idx } =
+            DebugScriptScope::arguments_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+                &raw mut with_args_stack,
+            ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"stack_loc".as_ptr(),
                 c"VariableAllocationInfo::STACK".as_ptr(),
-                stack_loc,
+                &raw const stack_loc,
                 &variable_allocation_info::STACK,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
+                    rt::temp!(t_32, Message);
+                    rt::temp!(t_34, AssertHelper);
+                    Message::ctor(t_32.p());
+                    let a_33 = t_32.live() as *const Message;
                     AssertHelper::ctor(
-                        t_33.p(),
+                        t_34.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         629,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::op_assign(t_34.live(), a_33);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"stack_idx".as_ptr(), c"0".as_ptr(), stack_idx, &0);
+            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"stack_idx".as_ptr(), c"0".as_ptr(), &raw const stack_idx, &0);
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
+                    rt::temp!(t_35, Message);
+                    rt::temp!(t_37, AssertHelper);
+                    Message::ctor(t_35.p());
+                    let a_36 = t_35.live() as *const Message;
                     AssertHelper::ctor(
-                        t_36.p(),
+                        t_37.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         630,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::op_assign(t_37.live(), a_36);
                 }
             }
         }
@@ -10101,13 +10099,13 @@ impl DebugScopeInfoTest_ArgumentsAllocationInfo_Test {
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
+                    rt::temp!(t_38, Message);
+                    rt::temp!(t_41, basic_string<i8>);
+                    rt::temp!(t_40, AssertHelper);
+                    Message::ctor(t_38.p());
+                    let a_39 = t_38.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_39.p(),
+                        t_40.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -10117,16 +10115,16 @@ impl DebugScopeInfoTest_ArgumentsAllocationInfo_Test {
                         634,
                         <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_40.p(),
+                                t_41.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"with_args_context.has_value()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_40.live()
+                            t_41.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::op_assign(t_40.live(), a_39);
                 }
                 return;
             }
@@ -10142,13 +10140,13 @@ impl DebugScopeInfoTest_ArgumentsAllocationInfo_Test {
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
+                    rt::temp!(t_42, Message);
+                    rt::temp!(t_45, basic_string<i8>);
+                    rt::temp!(t_44, AssertHelper);
+                    Message::ctor(t_42.p());
+                    let a_43 = t_42.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_43.p(),
+                        t_44.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -10158,69 +10156,68 @@ impl DebugScopeInfoTest_ArgumentsAllocationInfo_Test {
                         635,
                         <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_44.p(),
+                                t_45.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"with_args_context->has_arguments()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_44.live()
+                            t_45.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_43.live(), a_42);
+                    AssertHelper::op_assign(t_44.live(), a_43);
                 }
             }
         }
-        let mut parts_2 = DebugScriptScope::arguments_info(
-            __Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut with_args_context),
-        );
-        let ctx_loc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts_2);
-        let ctx_idx = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts_2);
+        let pair { first: ctx_loc, second: ctx_idx } =
+            DebugScriptScope::arguments_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+                &raw mut with_args_context,
+            ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"ctx_loc".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
-                ctx_loc,
+                &raw const ctx_loc,
                 &variable_allocation_info::CONTEXT,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
+                    rt::temp!(t_47, Message);
+                    rt::temp!(t_49, AssertHelper);
+                    Message::ctor(t_47.p());
+                    let a_48 = t_47.live() as *const Message;
                     AssertHelper::ctor(
-                        t_47.p(),
+                        t_49.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         637,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_47.live(), a_46);
+                    AssertHelper::op_assign(t_49.live(), a_48);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"ctx_idx".as_ptr(), c"0".as_ptr(), ctx_idx, &0);
+            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"ctx_idx".as_ptr(), c"0".as_ptr(), &raw const ctx_idx, &0);
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_48, Message);
-                    rt::temp!(t_50, AssertHelper);
-                    Message::ctor(t_48.p());
-                    let a_49 = t_48.live() as *const Message;
+                    rt::temp!(t_50, Message);
+                    rt::temp!(t_52, AssertHelper);
+                    Message::ctor(t_50.p());
+                    let a_51 = t_50.live() as *const Message;
                     AssertHelper::ctor(
-                        t_50.p(),
+                        t_52.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         638,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_50.live(), a_49);
+                    AssertHelper::op_assign(t_52.live(), a_51);
                 }
             }
         }
@@ -10802,56 +10799,55 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                 }
             }
         }
-        let mut parts = DebugScriptScope::function_variable_info(
-            __Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut with_func_dup),
-        );
-        let dup_loc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts);
-        let dup_idx = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts);
+        let pair { first: dup_loc, second: dup_idx } =
+            DebugScriptScope::function_variable_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+                &raw mut with_func_dup,
+            ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"dup_loc".as_ptr(),
                 c"VariableAllocationInfo::STACK".as_ptr(),
-                dup_loc,
+                &raw const dup_loc,
                 &variable_allocation_info::STACK,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
+                    rt::temp!(t_47, Message);
+                    rt::temp!(t_49, AssertHelper);
+                    Message::ctor(t_47.p());
+                    let a_48 = t_47.live() as *const Message;
                     AssertHelper::ctor(
-                        t_48.p(),
+                        t_49.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         677,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::op_assign(t_49.live(), a_48);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"dup_idx".as_ptr(), c"0".as_ptr(), dup_idx, &0);
+            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"dup_idx".as_ptr(), c"0".as_ptr(), &raw const dup_idx, &0);
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
+                    rt::temp!(t_50, Message);
+                    rt::temp!(t_52, AssertHelper);
+                    Message::ctor(t_50.p());
+                    let a_51 = t_50.live() as *const Message;
                     AssertHelper::ctor(
-                        t_51.p(),
+                        t_52.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         678,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_51.live(), a_50);
+                    AssertHelper::op_assign(t_52.live(), a_51);
                 }
             }
         }
@@ -10879,13 +10875,13 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_52, Message);
-                    rt::temp!(t_55, basic_string<i8>);
-                    rt::temp!(t_54, AssertHelper);
-                    Message::ctor(t_52.p());
-                    let a_53 = t_52.live() as *const Message;
+                    rt::temp!(t_53, Message);
+                    rt::temp!(t_56, basic_string<i8>);
+                    rt::temp!(t_55, AssertHelper);
+                    Message::ctor(t_53.p());
+                    let a_54 = t_53.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_54.p(),
+                        t_55.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -10894,11 +10890,11 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         },
                         680,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(t_55.p(), &raw const gtest_are_.assertion_result, c"with_func_dup->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f1\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_55.live()
+                            GetBoolAssertionFailureMessage(t_56.p(), &raw const gtest_are_.assertion_result, c"with_func_dup->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f1\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                            t_56.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_54.live(), a_53);
+                    AssertHelper::op_assign(t_55.live(), a_54);
                 }
             }
         }
@@ -10918,13 +10914,13 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_56, Message);
-                    rt::temp!(t_59, basic_string<i8>);
-                    rt::temp!(t_58, AssertHelper);
-                    Message::ctor(t_56.p());
-                    let a_57 = t_56.live() as *const Message;
+                    rt::temp!(t_57, Message);
+                    rt::temp!(t_60, basic_string<i8>);
+                    rt::temp!(t_59, AssertHelper);
+                    Message::ctor(t_57.p());
+                    let a_58 = t_57.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_58.p(),
+                        t_59.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -10934,16 +10930,16 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         684,
                         <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_59.p(),
+                                t_60.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"with_func_stack.has_value()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_59.live()
+                            t_60.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_58.live(), a_57);
+                    AssertHelper::op_assign(t_59.live(), a_58);
                 }
                 return;
             }
@@ -10958,13 +10954,13 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_60, Message);
-                    rt::temp!(t_63, basic_string<i8>);
-                    rt::temp!(t_62, AssertHelper);
-                    Message::ctor(t_60.p());
-                    let a_61 = t_60.live() as *const Message;
+                    rt::temp!(t_61, Message);
+                    rt::temp!(t_64, basic_string<i8>);
+                    rt::temp!(t_63, AssertHelper);
+                    Message::ctor(t_61.p());
+                    let a_62 = t_61.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_62.p(),
+                        t_63.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -10974,69 +10970,67 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         685,
                         <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_63.p(),
+                                t_64.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"with_func_stack->has_function_variable()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_63.live()
+                            t_64.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_62.live(), a_61);
+                    AssertHelper::op_assign(t_63.live(), a_62);
                 }
             }
         }
-        let mut parts_2 = DebugScriptScope::function_variable_info(
+        let pair { first: stack_loc, second: stack_idx } = DebugScriptScope::function_variable_info(
             __Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut with_func_stack),
         );
-        let stack_loc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts_2);
-        let stack_idx = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"stack_loc".as_ptr(),
                 c"VariableAllocationInfo::STACK".as_ptr(),
-                stack_loc,
+                &raw const stack_loc,
                 &variable_allocation_info::STACK,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_64, Message);
-                    rt::temp!(t_66, AssertHelper);
-                    Message::ctor(t_64.p());
-                    let a_65 = t_64.live() as *const Message;
+                    rt::temp!(t_66, Message);
+                    rt::temp!(t_68, AssertHelper);
+                    Message::ctor(t_66.p());
+                    let a_67 = t_66.live() as *const Message;
                     AssertHelper::ctor(
-                        t_66.p(),
+                        t_68.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         687,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_66.live(), a_65);
+                    AssertHelper::op_assign(t_68.live(), a_67);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"stack_idx".as_ptr(), c"0".as_ptr(), stack_idx, &0);
+            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"stack_idx".as_ptr(), c"0".as_ptr(), &raw const stack_idx, &0);
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_67, Message);
-                    rt::temp!(t_69, AssertHelper);
-                    Message::ctor(t_67.p());
-                    let a_68 = t_67.live() as *const Message;
+                    rt::temp!(t_69, Message);
+                    rt::temp!(t_71, AssertHelper);
+                    Message::ctor(t_69.p());
+                    let a_70 = t_69.live() as *const Message;
                     AssertHelper::ctor(
-                        t_69.p(),
+                        t_71.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         688,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_69.live(), a_68);
+                    AssertHelper::op_assign(t_71.live(), a_70);
                 }
             }
         }
@@ -11064,13 +11058,13 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_70, Message);
-                    rt::temp!(t_73, basic_string<i8>);
-                    rt::temp!(t_72, AssertHelper);
-                    Message::ctor(t_70.p());
-                    let a_71 = t_70.live() as *const Message;
+                    rt::temp!(t_72, Message);
+                    rt::temp!(t_75, basic_string<i8>);
+                    rt::temp!(t_74, AssertHelper);
+                    Message::ctor(t_72.p());
+                    let a_73 = t_72.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_72.p(),
+                        t_74.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -11079,11 +11073,11 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         },
                         690,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(t_73.p(), &raw const gtest_are_.assertion_result, c"with_func_stack->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f2\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_73.live()
+                            GetBoolAssertionFailureMessage(t_75.p(), &raw const gtest_are_.assertion_result, c"with_func_stack->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f2\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                            t_75.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_72.live(), a_71);
+                    AssertHelper::op_assign(t_74.live(), a_73);
                 }
             }
         }
@@ -11103,13 +11097,13 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_74, Message);
-                    rt::temp!(t_77, basic_string<i8>);
-                    rt::temp!(t_76, AssertHelper);
-                    Message::ctor(t_74.p());
-                    let a_75 = t_74.live() as *const Message;
+                    rt::temp!(t_76, Message);
+                    rt::temp!(t_79, basic_string<i8>);
+                    rt::temp!(t_78, AssertHelper);
+                    Message::ctor(t_76.p());
+                    let a_77 = t_76.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_76.p(),
+                        t_78.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -11119,16 +11113,16 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         694,
                         <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_77.p(),
+                                t_79.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"with_func_context.has_value()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_77.live()
+                            t_79.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_76.live(), a_75);
+                    AssertHelper::op_assign(t_78.live(), a_77);
                 }
                 return;
             }
@@ -11143,13 +11137,13 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_78, Message);
-                    rt::temp!(t_81, basic_string<i8>);
-                    rt::temp!(t_80, AssertHelper);
-                    Message::ctor(t_78.p());
-                    let a_79 = t_78.live() as *const Message;
+                    rt::temp!(t_80, Message);
+                    rt::temp!(t_83, basic_string<i8>);
+                    rt::temp!(t_82, AssertHelper);
+                    Message::ctor(t_80.p());
+                    let a_81 = t_80.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_80.p(),
+                        t_82.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -11159,55 +11153,33 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         695,
                         <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_81.p(),
+                                t_83.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"with_func_context->has_function_variable()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_81.live()
+                            t_83.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_80.live(), a_79);
+                    AssertHelper::op_assign(t_82.live(), a_81);
                 }
             }
         }
-        let mut parts_3 = DebugScriptScope::function_variable_info(
-            __Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut with_func_context),
-        );
-        let ctx_loc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts_3);
-        let ctx_idx = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts_3);
+        let pair { first: ctx_loc, second: ctx_idx } =
+            DebugScriptScope::function_variable_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+                &raw mut with_func_context,
+            ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"ctx_loc".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
-                ctx_loc,
+                &raw const ctx_loc,
                 &variable_allocation_info::CONTEXT,
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_82, Message);
-                    rt::temp!(t_84, AssertHelper);
-                    Message::ctor(t_82.p());
-                    let a_83 = t_82.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_84.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                        697,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_84.live(), a_83);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"ctx_idx".as_ptr(), c"0".as_ptr(), ctx_idx, &0);
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_85, Message);
@@ -11218,10 +11190,31 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                        698,
+                        697,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
                     AssertHelper::op_assign(t_87.live(), a_86);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            CmpHelperGE_i32_i32(&raw mut gtest_ar, c"ctx_idx".as_ptr(), c"0".as_ptr(), &raw const ctx_idx, &0);
+            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_88, Message);
+                    rt::temp!(t_90, AssertHelper);
+                    Message::ctor(t_88.p());
+                    let a_89 = t_88.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_90.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
+                        698,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_90.live(), a_89);
                 }
             }
         }
@@ -11249,13 +11242,13 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_88, Message);
-                    rt::temp!(t_91, basic_string<i8>);
-                    rt::temp!(t_90, AssertHelper);
-                    Message::ctor(t_88.p());
-                    let a_89 = t_88.live() as *const Message;
+                    rt::temp!(t_91, Message);
+                    rt::temp!(t_94, basic_string<i8>);
+                    rt::temp!(t_93, AssertHelper);
+                    Message::ctor(t_91.p());
+                    let a_92 = t_91.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_90.p(),
+                        t_93.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
@@ -11264,11 +11257,11 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
                         },
                         700,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(t_91.p(), &raw const gtest_are_.assertion_result, c"with_func_context->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f1\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_91.live()
+                            GetBoolAssertionFailureMessage(t_94.p(), &raw const gtest_are_.assertion_result, c"with_func_context->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f1\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                            t_94.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_90.live(), a_89);
+                    AssertHelper::op_assign(t_93.live(), a_92);
                 }
             }
         }
@@ -11288,18 +11281,18 @@ impl DebugScopeInfoTest_FunctionVariableInfo_Test {
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_92, Message);
-                    rt::temp!(t_94, AssertHelper);
-                    Message::ctor(t_92.p());
-                    let a_93 = t_92.live() as *const Message;
+                    rt::temp!(t_95, Message);
+                    rt::temp!(t_97, AssertHelper);
+                    Message::ctor(t_95.p());
+                    let a_96 = t_95.live() as *const Message;
                     AssertHelper::ctor(
-                        t_94.p(),
+                        t_97.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         702,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_94.live(), a_93);
+                    AssertHelper::op_assign(t_97.live(), a_96);
                 }
             }
         }
@@ -11593,7 +11586,7 @@ impl DebugScopeInfoTest_ScopeVariables_Test {
                     found_foo = true;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -11956,7 +11949,7 @@ impl DebugScopeInfoTest_ScopeVariables_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -12281,7 +12274,7 @@ impl DebugScopeInfoTest_SyntheticAndReceiverVariables_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -13042,7 +13035,7 @@ impl DebugScopeInfoTest_SyntheticAndReceiverVariables_Test_TestBody_Lambda {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if DebugScriptScope::is_arrow_scope(current) {
             let mut i: i32 = 0;
@@ -13050,7 +13043,7 @@ impl DebugScopeInfoTest_SyntheticAndReceiverVariables_Test_TestBody_Lambda {
                 if DebugScriptScope::variable(current, i).is_receiver {
                     *(*this).arrow_has_receiver = true;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let mut child = DebugScriptScope::first_child(current);
@@ -13266,35 +13259,33 @@ impl DebugScopeInfoTest_FunctionVariableWithLargeContextIndex_Test {
                 return;
             }
         }
-        let mut parts = DebugScriptScope::function_variable_info(
+        let pair { first: alloc_info, second: index } = DebugScriptScope::function_variable_info(
             __Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut func),
         );
-        let alloc_info = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts);
-        let index = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"alloc_info".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
-                alloc_info,
+                &raw const alloc_info,
                 &variable_allocation_info::CONTEXT,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
+                    rt::temp!(t_11, Message);
+                    rt::temp!(t_13, AssertHelper);
+                    Message::ctor(t_11.p());
+                    let a_12 = t_11.live() as *const Message;
                     AssertHelper::ctor(
-                        t_12.p(),
+                        t_13.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         921,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::op_assign(t_13.live(), a_12);
                 }
             }
         }
@@ -13304,24 +13295,24 @@ impl DebugScopeInfoTest_FunctionVariableWithLargeContextIndex_Test {
                 &raw mut gtest_ar,
                 c"index".as_ptr(),
                 c"kManyContextVariables".as_ptr(),
-                index,
+                &raw const index,
                 kManyContextVariables_.p(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
+                    rt::temp!(t_14, Message);
+                    rt::temp!(t_16, AssertHelper);
+                    Message::ctor(t_14.p());
+                    let a_15 = t_14.live() as *const Message;
                     AssertHelper::ctor(
-                        t_15.p(),
+                        t_16.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         922,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::op_assign(t_16.live(), a_15);
                 }
             }
         }
@@ -13540,35 +13531,34 @@ impl DebugScopeInfoTest_ArgumentsWithLargeContextIndex_Test {
                 return;
             }
         }
-        let mut parts = DebugScriptScope::arguments_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
-            &raw mut func,
-        ));
-        let alloc_info = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts);
-        let index = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts);
+        let pair { first: alloc_info, second: index } =
+            DebugScriptScope::arguments_info(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+                &raw mut func,
+            ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_e798(
                 &raw mut gtest_ar,
                 c"alloc_info".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
-                alloc_info,
+                &raw const alloc_info,
                 &variable_allocation_info::CONTEXT,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
+                    rt::temp!(t_11, Message);
+                    rt::temp!(t_13, AssertHelper);
+                    Message::ctor(t_11.p());
+                    let a_12 = t_11.live() as *const Message;
                     AssertHelper::ctor(
-                        t_12.p(),
+                        t_13.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         942,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::op_assign(t_13.live(), a_12);
                 }
             }
         }
@@ -13578,24 +13568,24 @@ impl DebugScopeInfoTest_ArgumentsWithLargeContextIndex_Test {
                 &raw mut gtest_ar,
                 c"index".as_ptr(),
                 c"kManyContextVariables".as_ptr(),
-                index,
+                &raw const index,
                 kManyContextVariables_.p(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
+                    rt::temp!(t_14, Message);
+                    rt::temp!(t_16, AssertHelper);
+                    Message::ctor(t_14.p());
+                    let a_15 = t_14.live() as *const Message;
                     AssertHelper::ctor(
-                        t_15.p(),
+                        t_16.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                         943,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::op_assign(t_16.live(), a_15);
                 }
             }
         }
@@ -13787,7 +13777,7 @@ impl DebugScopeInfoTest_VariableWithLargeParameterSlotIndex_Test {
                     max_index = var.index;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14209,7 +14199,7 @@ impl DebugScopeInfoTest_ContextSlotIndexAboveUint16Max_Test {
                     max_index = var.index;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -21916,7 +21906,7 @@ pub unsafe fn FindFirstScopeOfType(
         if DebugScriptScope::scope_type(&raw const scope) == type_ {
             return __Cr_optional_15d95::<DebugScriptScope>::__Cr_new_T_389_124fd(scope);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     __Cr_optional_15d95::<DebugScriptScope>::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
@@ -24635,10 +24625,7 @@ impl DebugScopeInfoTest_FindClosureScopeMatchesSerializationOrder_Test {
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = Message::op_shl_usize(
-                            Message::op_shl_i8_array_ref::<24>(
-                                t_4.live(),
-                                c"no match for AST scope ".as_ptr() as *const [i8; 24],
-                            ),
+                            Message::op_shl_i8_array_ref::<24>(t_4.live(), rt::literal(b"no match for AST scope \0")),
                             i,
                         ) as *const Message;
                         AssertHelper::ctor_string_view(

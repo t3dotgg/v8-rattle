@@ -131,13 +131,10 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 35>(
                         op_shl_StdoutStream_FeedbackCellRef_0(
-                            op_shl_i8_array_ref::<StdoutStream, 17>(
-                                t_1.live(),
-                                c"Cannot consider ".as_ptr() as *const [i8; 17],
-                            ),
+                            op_shl_i8_array_ref::<StdoutStream, 17>(t_1.live(), rt::literal(b"Cannot consider \0")),
                             feedback_cell,
                         ),
-                        c" for inlining (no feedback vector)".as_ptr() as *const [i8; 35],
+                        rt::literal(b" for inlining (no feedback vector)\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -159,13 +156,10 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 28>(
                         op_shl_StdoutStream_f868(
-                            op_shl_i8_array_ref::<StdoutStream, 17>(
-                                t_2.live(),
-                                c"Cannot consider ".as_ptr() as *const [i8; 17],
-                            ),
+                            op_shl_i8_array_ref::<StdoutStream, 17>(t_2.live(), rt::literal(b"Cannot consider \0")),
                             shared,
                         ),
-                        c" for inlining (no bytecode)".as_ptr() as *const [i8; 28],
+                        rt::literal(b" for inlining (no bytecode)\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -187,13 +181,10 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 35>(
                         op_shl_StdoutStream_f868(
-                            op_shl_i8_array_ref::<StdoutStream, 17>(
-                                t_3.live(),
-                                c"Cannot consider ".as_ptr() as *const [i8; 17],
-                            ),
+                            op_shl_i8_array_ref::<StdoutStream, 17>(t_3.live(), rt::literal(b"Cannot consider \0")),
                             shared,
                         ),
-                        c" for inlining (no feedback vector)".as_ptr() as *const [i8; 35],
+                        rt::literal(b" for inlining (no feedback vector)\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -216,13 +207,10 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 40>(
                         op_shl_StdoutStream_f868(
-                            op_shl_i8_array_ref::<StdoutStream, 17>(
-                                t_4.live(),
-                                c"Not considering ".as_ptr() as *const [i8; 17],
-                            ),
+                            op_shl_i8_array_ref::<StdoutStream, 17>(t_4.live(), rt::literal(b"Not considering \0")),
                             shared,
                         ),
-                        c" for inlining (feedback vector changed)".as_ptr() as *const [i8; 40],
+                        rt::literal(b" for inlining (feedback vector changed)\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -243,15 +231,15 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                                 op_shl_StdoutStream_f868(
                                     op_shl_i8_array_ref::<StdoutStream, 17>(
                                         t_5.live(),
-                                        c"Cannot consider ".as_ptr() as *const [i8; 17],
+                                        rt::literal(b"Cannot consider \0"),
                                     ),
                                     shared,
                                 ),
-                                c" for inlining (reason: ".as_ptr() as *const [i8; 24],
+                                rt::literal(b" for inlining (reason: \0"),
                             ),
                             inlineability,
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -267,13 +255,10 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                 op_shl_StdoutStream_FeedbackVectorRef_0(
                     op_shl_i8_array_ref::<StdoutStream, 20>(
                         op_shl_StdoutStream_f868(
-                            op_shl_i8_array_ref::<StdoutStream, 13>(
-                                t_6.live(),
-                                c"Considering ".as_ptr() as *const [i8; 13],
-                            ),
+                            op_shl_i8_array_ref::<StdoutStream, 13>(t_6.live(), rt::literal(b"Considering \0")),
                             shared,
                         ),
-                        c" for inlining with ".as_ptr() as *const [i8; 20],
+                        rt::literal(b" for inlining with \0"),
                     ),
                     feedback_vector.compiler_op_deref_const_b5237(),
                 ) as *mut ostream,
@@ -497,15 +482,15 @@ impl JSInliningHeuristic {
                                             op_shl_u32_ref::<StdoutStream>(
                                                 op_shl_i8_array_ref::<StdoutStream, 28>(
                                                     t_2.live(),
-                                                    c"Not considering call site #".as_ptr() as *const [i8; 28],
+                                                    rt::literal(b"Not considering call site #\0"),
                                                 ),
                                                 Node::id(node),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         Operator::mnemonic(Node::op(node)),
                                     ),
-                                    c", because of recursive inlining".as_ptr() as *const [i8; 32],
+                                    rt::literal(b", because of recursive inlining\0"),
                                 ) as *mut ostream,
                                 Some(endl_i8_char_traits_i8),
                             );
@@ -552,7 +537,7 @@ impl JSInliningHeuristic {
                     candidate_is_small = candidate_is_small && this_function_small;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !can_inline_candidate {
             return Reducer::NoChange();
@@ -593,11 +578,11 @@ impl JSInliningHeuristic {
                                 op_shl_u32_ref::<StdoutStream>(
                                     op_shl_i8_array_ref::<StdoutStream, 42>(
                                         t_5.live(),
-                                        c"Inlining small function(s) at call site #".as_ptr() as *const [i8; 42],
+                                        rt::literal(b"Inlining small function(s) at call site #\0"),
                                     ),
                                     Node::id(node),
                                 ),
-                                c":".as_ptr() as *const [i8; 2],
+                                rt::literal(b":\0"),
                             ),
                             Operator::mnemonic(Node::op(node)),
                         ) as *mut ostream,
@@ -707,7 +692,7 @@ pub unsafe fn CollectStateValuesOwnedUses(
             *uses_buffer.add(*use_count) = NodeAndIndex { node: state_values, index: i };
             *use_count = (*use_count).wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     true
 }
@@ -743,7 +728,7 @@ impl JSInliningHeuristic {
                 }
                 Node::ReplaceInput(copy, i, processed);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !copy.is_null() { copy } else { state_values }
     }
@@ -1088,7 +1073,7 @@ impl JSInliningHeuristic {
             let p_1 = if_successes.offset(i as isize);
             *p_1 = TFGraph::NewNode_i32(Self::graph(this), Node::op(node), input_count, inputs, false);
             *calls.offset(i as isize) = *p_1;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Mark the control inputs dead, so that we can kill the merge.
         Node::ReplaceInput(
@@ -1189,7 +1174,7 @@ impl JSInliningHeuristic {
             let p_1 = if_successes.offset(i as isize);
             *p_1 = TFGraph::NewNode_i32(Self::graph(this), Node::op(node), input_count, inputs, false);
             *calls.offset(i as isize) = *p_1;
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1241,7 +1226,10 @@ impl JSInliningHeuristic {
         }
         // Setup the inputs for the cloned call nodes.
         let input_count = Node::InputCount(node);
-        let inputs = Zone::AllocateArray::<*mut Node>(TFGraph::zone(Self::graph(this)), input_count as usize);
+        let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+            TFGraph::zone(Self::graph(this)),
+            input_count as usize,
+        );
         for i in 0..input_count {
             *inputs.offset(i as isize) = Node::InputAt(node, i);
         }
@@ -1275,7 +1263,7 @@ impl JSInliningHeuristic {
                     *(calls as *mut *mut Node).offset(i as isize),
                     *(calls as *mut *mut Node).offset(i as isize),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Morph the {if_exception} projection into a join.
             let exception_control = TFGraph::NewNode_i32(
@@ -1363,7 +1351,7 @@ impl JSInliningHeuristic {
                     Node::Kill(call);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AdvancedReducer::Replace(value)
     }
@@ -1545,7 +1533,7 @@ impl JSInliningHeuristic {
                     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c", no bytecode".as_ptr());
                 }
                 ostream::__Cr_op_shl_fn_54236(os as *mut ostream, Some(endl_i8_char_traits_i8));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             __tree_const_iterator_Candidate_7836::op_inc(&raw mut begin_1);
         }

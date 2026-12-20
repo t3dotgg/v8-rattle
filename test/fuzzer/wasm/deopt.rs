@@ -22,7 +22,7 @@ use crate::lib::string::{basic_string, strstr_i8_ptr_i8_ptr_28cc0};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::variant::variant_i32_string;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::{base_VectorOf_T_256_260ef, base_Vector_d161b};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, v8_flags};
@@ -56,6 +56,7 @@ use crate::test_::common::wasm::wasm_module_runner::{CallWasmFunctionForTesting,
 use crate::test_::fuzzer::copies::lib::variant::{op_ne_i32_string, visit_Lambda_b4e7};
 use crate::test_::fuzzer::copies::src::base::logging::CmpEQImpl_7bf1;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
+use rt::offset_of;
 
 pub unsafe fn op_shl(out: *mut ostream, result: *const variant_i32_string) -> *mut ostream {
     visit_Lambda_b4e7(&mut op_shl_Lambda { out }, result);
@@ -396,7 +397,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
         rt::local!(flags, stringstream);
         stringstream::ctor(flags);
         let _flags = rt::guard(flags);
-        ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr((flags as *mut u8).add(16) as *mut ostream, c" --allow-natives-syntax --wasm-deopt --wasm-inlining-ignore-call-counts --wasm-sync-tier-up --wasm-inlining-budget=".as_ptr()), (*v8_flags.p()).wasm_inlining_budget.to_usize()), c" --wasm-inlining-max-size=".as_ptr()), (*v8_flags.p()).wasm_inlining_max_size.to_usize()), c" --wasm-inlining-factor=".as_ptr()), (*v8_flags.p()).wasm_inlining_factor.to_usize());
+        ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr((flags as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c" --allow-natives-syntax --wasm-deopt --wasm-inlining-ignore-call-counts --wasm-sync-tier-up --wasm-inlining-budget=".as_ptr()), (*v8_flags.p()).wasm_inlining_budget.to_usize()), c" --wasm-inlining-max-size=".as_ptr()), (*v8_flags.p()).wasm_inlining_max_size.to_usize()), c" --wasm-inlining-factor=".as_ptr()), (*v8_flags.p()).wasm_inlining_factor.to_usize());
         // The deopt fuzzer generates a different call sequence.
         let emit_call_main = false;
         {
@@ -445,7 +446,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
                 ),
                 c");\n".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ostream::flush(os as *mut ostream);
     }
@@ -467,7 +468,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_5.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_6.p(), buffer);
+                    UniqueCopyOf_Vector_const_u8(t_6.p(), buffer);
                     t_6.live()
                 });
                 t_5.live()

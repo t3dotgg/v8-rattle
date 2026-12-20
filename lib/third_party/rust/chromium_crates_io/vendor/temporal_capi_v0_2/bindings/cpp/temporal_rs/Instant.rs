@@ -42,10 +42,12 @@ pub struct temporal_rs_Instant_try_new_result {
 
 impl temporal_rs_Instant_try_new_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant { &raw const *self as *mut *mut crate::opaque::Instant }
+    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant {
+        &raw const self.bytes as *mut *mut crate::opaque::Instant
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -57,10 +59,12 @@ pub struct temporal_rs_Instant_from_epoch_milliseconds_result {
 
 impl temporal_rs_Instant_from_epoch_milliseconds_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant { &raw const *self as *mut *mut crate::opaque::Instant }
+    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant {
+        &raw const self.bytes as *mut *mut crate::opaque::Instant
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -72,10 +76,12 @@ pub struct temporal_rs_Instant_from_utf8_result {
 
 impl temporal_rs_Instant_from_utf8_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant { &raw const *self as *mut *mut crate::opaque::Instant }
+    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant {
+        &raw const self.bytes as *mut *mut crate::opaque::Instant
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -87,10 +93,12 @@ pub struct temporal_rs_Instant_from_utf16_result {
 
 impl temporal_rs_Instant_from_utf16_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant { &raw const *self as *mut *mut crate::opaque::Instant }
+    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant {
+        &raw const self.bytes as *mut *mut crate::opaque::Instant
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -102,10 +110,12 @@ pub struct temporal_rs_Instant_add_result {
 
 impl temporal_rs_Instant_add_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant { &raw const *self as *mut *mut crate::opaque::Instant }
+    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant {
+        &raw const self.bytes as *mut *mut crate::opaque::Instant
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -117,10 +127,12 @@ pub struct temporal_rs_Instant_subtract_result {
 
 impl temporal_rs_Instant_subtract_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant { &raw const *self as *mut *mut crate::opaque::Instant }
+    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant {
+        &raw const self.bytes as *mut *mut crate::opaque::Instant
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -132,10 +144,10 @@ pub struct temporal_rs_Instant_since_result {
 
 impl temporal_rs_Instant_since_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut Duration { &raw const *self as *mut *mut Duration }
+    pub unsafe fn ok(&self) -> *mut *mut Duration { &raw const self.bytes as *mut *mut Duration }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -147,10 +159,10 @@ pub struct temporal_rs_Instant_until_result {
 
 impl temporal_rs_Instant_until_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut Duration { &raw const *self as *mut *mut Duration }
+    pub unsafe fn ok(&self) -> *mut *mut Duration { &raw const self.bytes as *mut *mut Duration }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -162,10 +174,12 @@ pub struct temporal_rs_Instant_round_result {
 
 impl temporal_rs_Instant_round_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant { &raw const *self as *mut *mut crate::opaque::Instant }
+    pub unsafe fn ok(&self) -> *mut *mut crate::opaque::Instant {
+        &raw const self.bytes as *mut *mut crate::opaque::Instant
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -184,10 +198,10 @@ pub struct temporal_rs_Instant_to_zoned_date_time_iso_with_provider_result {
 
 impl temporal_rs_Instant_to_zoned_date_time_iso_with_provider_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut ZonedDateTime { &raw const *self as *mut *mut ZonedDateTime }
+    pub unsafe fn ok(&self) -> *mut *mut ZonedDateTime { &raw const self.bytes as *mut *mut ZonedDateTime }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 impl Instant {

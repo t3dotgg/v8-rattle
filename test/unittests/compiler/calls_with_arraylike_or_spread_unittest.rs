@@ -693,7 +693,7 @@ pub unsafe fn SumF(info: *const FunctionCallbackInfo<Value>) {
             context,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                 isolate,
-                c"x".as_ptr() as *const [i8; 2],
+                rt::literal(b"x\0"),
                 new_string_type::kNormal,
             )),
         ))),

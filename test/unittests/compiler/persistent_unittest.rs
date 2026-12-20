@@ -441,7 +441,7 @@ impl PersistentMapTest_RefTest_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

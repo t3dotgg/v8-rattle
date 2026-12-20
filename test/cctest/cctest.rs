@@ -716,7 +716,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
             }
             test_arg = arg;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if test_arg.is_null() {
         rt::printf(c"Ran 0 tests.\n".as_ptr(), rt::va!());

@@ -786,7 +786,7 @@ impl DiamondTest_DiamondChainN_Test {
         for i in 1..5i32 {
             Diamond::Chain_Diamond_ref(
                 (&raw mut d as *mut Diamond).offset(i as isize),
-                (&raw mut d as *mut Diamond).offset(i.wrapping_sub(1) as isize),
+                (&raw mut d as *mut Diamond).offset((i - 1) as isize),
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -808,7 +808,7 @@ impl DiamondTest_DiamondChainN_Test {
                             {
                                 <Matcher<*mut Node>>::ctor_Node_ptr(
                                     t_4.p(),
-                                    (*(&raw mut d as *mut Diamond).offset(i.wrapping_sub(1) as isize)).merge,
+                                    (*(&raw mut d as *mut Diamond).offset((i - 1) as isize)).merge,
                                 );
                                 t_4.live()
                             },
@@ -1990,7 +1990,7 @@ impl DiamondTest_DiamondPhis_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

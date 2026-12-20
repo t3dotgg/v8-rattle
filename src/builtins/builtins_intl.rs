@@ -2161,11 +2161,7 @@ pub unsafe fn NumberFormatRange_JSArray_415b(
                 Factory::NewTypeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<6>(
-                        factory,
-                        c"start".as_ptr() as *const [i8; 6],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"start\0"), allocation_type::kYoung),
                     start,
                 )
                 .internal_op_deref_const_a21ff()
@@ -2183,11 +2179,7 @@ pub unsafe fn NumberFormatRange_JSArray_415b(
                 Factory::NewTypeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<4>(
-                        factory,
-                        c"end".as_ptr() as *const [i8; 4],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"end\0"), allocation_type::kYoung),
                     end,
                 )
                 .internal_op_deref_const_a21ff()
@@ -2258,11 +2250,7 @@ pub unsafe fn NumberFormatRange_String__FormatNumericRange(
                 Factory::NewTypeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<6>(
-                        factory,
-                        c"start".as_ptr() as *const [i8; 6],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"start\0"), allocation_type::kYoung),
                     start,
                 )
                 .internal_op_deref_const_a21ff()
@@ -2280,11 +2268,7 @@ pub unsafe fn NumberFormatRange_String__FormatNumericRange(
                 Factory::NewTypeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<4>(
-                        factory,
-                        c"end".as_ptr() as *const [i8; 4],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"end\0"), allocation_type::kYoung),
                     end,
                 )
                 .internal_op_deref_const_a21ff()

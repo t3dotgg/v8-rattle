@@ -22,11 +22,11 @@ use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_Writ
 #[inline(always)]
 pub unsafe fn ReadBoundedSizeField(field_address: usize) -> usize {
     let raw_value = base_ReadUnalignedValue_usize_28_77a81::<usize>(field_address);
-    raw_value.wrapping_shr(kBoundedSizeShift as u32)
+    raw_value >> kBoundedSizeShift
 }
 
 #[inline(always)]
 pub unsafe fn WriteBoundedSizeField(field_address: usize, value: usize) {
-    let raw_value = value.wrapping_shl(kBoundedSizeShift as u32);
+    let raw_value = value << kBoundedSizeShift;
     base_WriteUnalignedValue_usize_T_53_e5471::<usize>(field_address, raw_value);
 }

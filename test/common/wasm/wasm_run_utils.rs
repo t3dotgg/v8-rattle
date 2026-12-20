@@ -1044,7 +1044,7 @@ impl WasmFunctionCompiler {
     pub unsafe fn Build(this: *mut Self, mut bytes: base_Vector_d161b<u8>) {
         let locals_size = LocalDeclEncoder::Size(&raw const (*this).local_decls_);
         let total_size = bytes.size().wrapping_add(locals_size).wrapping_add(1);
-        let buffer = Zone::AllocateArray::<u8>((*this).zone_, total_size);
+        let buffer = Zone::internal_AllocateArray_usize_115_61ec7::<u8>((*this).zone_, total_size);
         // Prepend the local decls to the code.
         LocalDeclEncoder::Emit(&raw const (*this).local_decls_, buffer);
         // Emit the code.

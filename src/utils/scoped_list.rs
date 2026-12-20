@@ -136,7 +136,7 @@ impl ScopedList<*mut Expression> {
         let mut i: i32 = 0;
         while i < list.length() {
             vector_void_ptr::__Cr_push_back_T_780bf((*this).buffer_, *list.at(i as usize) as *mut rt::c_void);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).end_ = (*this).end_.wrapping_add(list.length() as usize);
     }

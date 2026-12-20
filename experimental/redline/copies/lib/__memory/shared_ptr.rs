@@ -17,7 +17,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::shared_count::__shared_weak_count;
 use crate::lib::__memory::shared_ptr::{
-    __shared_ptr_emplace, __shared_ptr_emplace_RarityState_a663_vtable, __shared_ptr_pointer_Program_ptr_214f,
+    __shared_ptr_emplace, __shared_ptr_emplace_vtable, __shared_ptr_pointer_Program_ptr_214f,
     __shared_ptr_pointer_Program_ptr_214f_vtable, shared_ptr, shared_ptr___shared_ptr_default_delete,
 };
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, unique_ptr_Program};
@@ -76,41 +76,40 @@ impl __shared_ptr_pointer_Program_ptr_214f {
     }
 }
 
-unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_0(p0: *mut __shared_ptr_emplace<RarityState, 288>) {
-    __shared_ptr_emplace::<RarityState, 288>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_0(p0: *mut __shared_ptr_emplace<RarityState>) {
+    __shared_ptr_emplace::<RarityState>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_1(p0: *mut __shared_ptr_emplace<RarityState, 288>) {
-    __shared_ptr_emplace::<RarityState, 288>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_1(p0: *mut __shared_ptr_emplace<RarityState>) {
+    __shared_ptr_emplace::<RarityState>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_2(p0: *mut __shared_ptr_emplace<RarityState, 288>) {
-    __shared_ptr_emplace::<RarityState, 288>::__Cr___on_zero_shared_effff(p0)
+unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_2(p0: *mut __shared_ptr_emplace<RarityState>) {
+    __shared_ptr_emplace::<RarityState>::__Cr___on_zero_shared_effff(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_3(
-    p0: *const __shared_ptr_emplace<RarityState, 288>,
+    p0: *const __shared_ptr_emplace<RarityState>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_4(p0: *mut __shared_ptr_emplace<RarityState, 288>) {
-    __shared_ptr_emplace::<RarityState, 288>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_RarityState_a663_VTABLE_4(p0: *mut __shared_ptr_emplace<RarityState>) {
+    __shared_ptr_emplace::<RarityState>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_RarityState_a663_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_RarityState_a663_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<RarityState>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_RarityState_a663_vtable {
+    slots: __shared_ptr_emplace_vtable::<RarityState> {
         destroy: __shared_ptr_emplace_RarityState_a663_VTABLE_0,
         delete: __shared_ptr_emplace_RarityState_a663_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_RarityState_a663_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_RarityState_a663_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_RarityState_a663_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-impl __shared_ptr_emplace<RarityState, 288> {
+impl __shared_ptr_emplace<RarityState> {
     #[inline]
     pub unsafe fn ctor_Params_ref(this: *mut Self, __a: allocator<RarityState>, __args: *const RarityState_Params) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -171,12 +170,12 @@ pub unsafe fn __allocate_shared_impl_b5d5(
     __args: *const RarityState_Params,
 ) -> shared_ptr<RarityState> {
     rt::local!(guard, __allocation_guard_cfb1);
-    __allocation_guard_cfb1::__Cr_ctor_T_usize_52_dbd29::<RarityState>(guard, __alloc, 1);
+    __allocation_guard_cfb1::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<RarityState, 288>::ctor_Params_ref(__allocation_guard_cfb1::__get(guard), __alloc, __args);
+    __shared_ptr_emplace::<RarityState>::ctor_Params_ref(__allocation_guard_cfb1::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_cfb1::__release_ptr(guard);
-    <shared_ptr<RarityState>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<RarityState, 288>>(
-        __shared_ptr_emplace::<RarityState, 288>::__get_elem(control_block),
+    <shared_ptr<RarityState>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<RarityState>::__get_elem(control_block),
         control_block,
     )
 }

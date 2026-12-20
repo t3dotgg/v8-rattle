@@ -18,7 +18,7 @@ use crate::lib::__vector::vector::{
     vector_TypeExpression_ptr, vector_Value_ptr, vector_const_Type_ptr, vector_optional_const_Type_ptr, vector_string,
 };
 use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
-use crate::lib::tuple::{tie_usize_ref___ignore_type_ref_1142, tuple_usize_ref___ignore_type_ref, tuple_usize_string};
+use crate::lib::tuple::{tuple_usize_ref___ignore_type_ref, tuple_usize_string};
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::flags::base_op_and_T_T_10d27;
 use crate::src::base::logging::{FatalNoSecurityImpact, kUnimplementedCodeMessage};
@@ -30,7 +30,7 @@ use crate::src::torque::ast::{
     UnionTypeExpression, ast_node_kind, kThisParameterName,
 };
 use crate::src::torque::constants::{GetNonConstexprName, class_flag, field_synchronization};
-use crate::src::torque::copies::lib::tuple::{get_0_usize_string, get_0_usize_string_1102};
+use crate::src::torque::copies::lib::tuple::{get_0_usize_string, get_0_usize_string_1102, tie_usize_const___ignore_type};
 use crate::src::torque::declarable::{
     Callable, CurrentScope, Declarable, GenericDeclarable, GenericType, Method, Namespace, QualifiedName, Scope,
     SpecializationRequester, TypeAlias,
@@ -213,9 +213,9 @@ impl TypeVisitor {
                 // union types in order to work correctly.
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb::<7, 29>(
-                        c"type \"".as_ptr() as *const [i8; 7],
+                        rt::literal(b"type \"\0"),
                         &raw mut (*(*decl).base.name).value,
-                        c"\" cannot extend a type union".as_ptr() as *const [i8; 29],
+                        rt::literal(b"\" cannot extend a type union\0"),
                     );
                     return rt::nothing();
                 };
@@ -223,7 +223,7 @@ impl TypeVisitor {
         }
         if AbstractTypeDeclaration::IsConstexpr(decl) && AbstractTypeDeclaration::IsTransient(decl) {
             {
-                ReportError::<55>(c"cannot declare a transient type that is also constexpr".as_ptr() as *const [i8; 55]);
+                ReportError::<55>(rt::literal(b"cannot declare a transient type that is also constexpr\0"));
                 return rt::nothing();
             };
         }
@@ -335,7 +335,7 @@ impl TypeVisitor {
             &raw const (*specialized_from).base.base.base.base.base,
         ) {
             {
-                ReportError::<48>(c"Bitfield struct specialization is not supported".as_ptr() as *const [i8; 48]);
+                ReportError::<48>(rt::literal(b"Bitfield struct specialization is not supported\0"));
                 return rt::nothing();
             };
         }
@@ -345,7 +345,7 @@ impl TypeVisitor {
                 rt::temp!(t_1, basic_string<i8>);
                 {
                     torque_ReportError_i8_array_ref_string_ref_95_9c839::<64>(
-                        c"Bitfield struct must extend from an unsigned integer type, not ".as_ptr() as *const [i8; 64],
+                        rt::literal(b"Bitfield struct must extend from an unsigned integer type, not \0"),
                         {
                             rt::ok!(Type::ToString(t_1.p(), parent));
                             t_1.live()
@@ -365,9 +365,9 @@ impl TypeVisitor {
                 rt::temp!(t_2, basic_string<i8>);
                 {
                     ReportError_i8_array_ref_a0d5(
-                        c"Cannot determine size of bitfield struct ".as_ptr() as *const [i8; 42],
+                        rt::literal(b"Cannot determine size of bitfield struct \0"),
                         &raw mut (*(*decl).base.name).value,
-                        c" because of unsized parent type ".as_ptr() as *const [i8; 33],
+                        rt::literal(b" because of unsized parent type \0"),
                         {
                             rt::ok!(Type::ToString(t_2.p(), parent));
                             t_2.live()
@@ -399,7 +399,7 @@ impl TypeVisitor {
             if !rt::ok!(IsAllowedAsBitField(field_type)) {
                 {
                     torque_ReportError_i8_array_ref_string_ref_95_9c839::<31>(
-                        c"Type not allowed as bitfield: ".as_ptr() as *const [i8; 31],
+                        rt::literal(b"Type not allowed as bitfield: \0"),
                         &raw mut (*(*field).name_and_type.name).value,
                     );
                     return rt::nothing();
@@ -424,7 +424,7 @@ impl TypeVisitor {
                         rt::temp!(t_3, basic_string<i8>);
                         {
                             torque_ReportError_i8_array_ref_string_ref_95_9c839::<23>(
-                                c"Size unknown for type ".as_ptr() as *const [i8; 23],
+                                rt::literal(b"Size unknown for type \0"),
                                 {
                                     rt::ok!(Type::ToString(t_3.p(), field_type));
                                     t_3.live()
@@ -442,7 +442,7 @@ impl TypeVisitor {
             if (*field).num_bits < 1 || (*field).num_bits as usize > field_type_size {
                 {
                     torque_ReportError_i8_array_ref_string_ref_95_9c839::<28>(
-                        c"Invalid number of bits for ".as_ptr() as *const [i8; 28],
+                        rt::literal(b"Invalid number of bits for \0"),
                         &raw mut (*(*field).name_and_type.name).value,
                     );
                     return rt::nothing();
@@ -452,7 +452,7 @@ impl TypeVisitor {
             if offset < 0 || (offset as usize).wrapping_add((*field).num_bits as usize) > size {
                 {
                     torque_ReportError_i8_array_ref_string_ref_95_9c839::<29>(
-                        c"Bitfield outside storage in ".as_ptr() as *const [i8; 29],
+                        rt::literal(b"Bitfield outside storage in \0"),
                         &raw mut (*(*decl).base.name).value,
                     );
                     return rt::nothing();
@@ -516,11 +516,11 @@ impl TypeVisitor {
             if ((**(field_type as *const *const Type_vtable)).IsConstexpr)(field_type) {
                 {
                     ReportError_i8_array_ref_ee7d(
-                        c"struct field \"".as_ptr() as *const [i8; 15],
+                        rt::literal(b"struct field \"\0"),
                         &raw mut (*(*field).name_and_type.name).value,
-                        c"\" carries constexpr type \"".as_ptr() as *const [i8; 27],
+                        rt::literal(b"\" carries constexpr type \"\0"),
                         field_type,
-                        c"\"".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\"\0"),
                     );
                     return rt::nothing();
                 };
@@ -563,7 +563,7 @@ impl TypeVisitor {
                 &raw const (*optional_size).base.base.base.base.base,
             ) {
                 let mut field_size: usize = 0;
-                tuple_usize_ref___ignore_type_ref::op_assign_usize_string_0(&mut tie_usize_ref___ignore_type_ref_1142(&raw mut field_size, ignore_.p()), __Cr_optional_695cf::<tuple_usize_string, __optional_move_base_tuple_usize_string_0>::__Cr_op_deref_6c06b(optional_size));
+                tuple_usize_ref___ignore_type_ref::op_assign_usize_string_0(&mut tie_usize_const___ignore_type(&raw mut field_size, ignore_.p()), __Cr_optional_695cf::<tuple_usize_string, __optional_move_base_tuple_usize_string_0>::__Cr_op_deref_6c06b(optional_size));
                 ResidueClass::op_add_assign(
                     &raw mut offset,
                     &ResidueClass::new(field_size, ResidueClass::kMaxModulusLog2),
@@ -602,15 +602,13 @@ impl TypeVisitor {
         if is_shape {
             if base_op_and_T_T_10d27(flags, class_flag::kExtern).base_op_lnot_const_daed5() {
                 {
-                    ReportError::<56>(
-                        c"Shapes must be extern, add \"extern\" to the declaration.".as_ptr() as *const [i8; 56]
-                    );
+                    ReportError::<56>(rt::literal(b"Shapes must be extern, add \"extern\" to the declaration.\0"));
                     return rt::nothing();
                 };
             }
             if base_op_and_T_T_10d27(flags, class_flag::kUndefinedLayout).to_i32() != 0 {
                 {
-                    ReportError::<36>(c"Shapes need to define their layout.".as_ptr() as *const [i8; 36]);
+                    ReportError::<36>(rt::literal(b"Shapes need to define their layout.\0"));
                     return rt::nothing();
                 };
             }
@@ -625,7 +623,7 @@ impl TypeVisitor {
                         MessageBuilder::Throw({
                             rt::ok!(Error_i8_array_ref_Type_ref_80::<37>(
                                 t_3.p(),
-                                c"Shapes need to extend a subclass of ".as_ptr() as *const [i8; 37],
+                                rt::literal(b"Shapes need to extend a subclass of \0"),
                                 rt::ok!(TypeOracle::GetJSObjectType())
                             ));
                             t_3.live()
@@ -647,9 +645,9 @@ impl TypeVisitor {
             if super_class.is_null() {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb::<8, 63>(
-                        c"class \"".as_ptr() as *const [i8; 8],
+                        rt::literal(b"class \"\0"),
                         &raw mut (*(*decl).base.name).value,
-                        c"\" must extend either StrongTagged or an already declared class".as_ptr() as *const [i8; 63],
+                        rt::literal(b"\" must extend either StrongTagged or an already declared class\0"),
                     );
                     return rt::nothing();
                 };
@@ -663,9 +661,9 @@ impl TypeVisitor {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<8, 56>(
                                 t_4.p(),
-                                c"Class \"".as_ptr() as *const [i8; 8],
+                                rt::literal(b"Class \"\0"),
                                 &raw mut (*(*decl).base.name).value,
-                                c"\" defines its layout but extends a class which does not".as_ptr() as *const [i8; 56],
+                                rt::literal(b"\" defines its layout but extends a class which does not\0"),
                             );
                             t_4.live()
                         },
@@ -680,9 +678,9 @@ impl TypeVisitor {
                     rt::temp!(t_5, MessageBuilder);
                     Error_i8_array_ref_Identifier_ptr_ref_i8_array_ref_80::<21, 49>(
                         t_5.p(),
-                        c"cannot export class ".as_ptr() as *const [i8; 21],
+                        rt::literal(b"cannot export class \0"),
                         &raw mut (*decl).base.name,
-                        c" because superclass is neither @export or extern".as_ptr() as *const [i8; 49],
+                        rt::literal(b" because superclass is neither @export or extern\0"),
                     );
                     t_5.live();
                 }
@@ -695,9 +693,9 @@ impl TypeVisitor {
                 rt::temp!(t_6, MessageBuilder);
                 torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<8, 41>(
                     t_6.p(),
-                    c"Class \"".as_ptr() as *const [i8; 8],
+                    rt::literal(b"Class \"\0"),
                     &raw mut (*(*decl).base.name).value,
-                    c"\" requires a layout but doesn't have one".as_ptr() as *const [i8; 41],
+                    rt::literal(b"\" requires a layout but doesn't have one\0"),
                 );
                 t_6.live();
             }
@@ -718,7 +716,7 @@ impl TypeVisitor {
                         rt::temp!(t_8, MessageBuilder);
                         Lint_i8_array_ref_string_ref_84::<42>(
                             t_8.p(),
-                            c"Unnecessary 'generates' clause for class ".as_ptr() as *const [i8; 42],
+                            rt::literal(b"Unnecessary 'generates' clause for class \0"),
                             &raw mut (*(*decl).base.name).value,
                         );
                         t_8.live();
@@ -729,17 +727,14 @@ impl TypeVisitor {
             if base_op_and_T_T_10d27(flags, class_flag::kExport).to_i32() != 0 {
                 {
                     rt::temp!(t_9, MessageBuilder);
-                    Error_i8_array_ref_80::<44>(
-                        t_9.p(),
-                        c"cannot export a class that is marked extern".as_ptr() as *const [i8; 44],
-                    );
+                    Error_i8_array_ref_80::<44>(t_9.p(), rt::literal(b"cannot export a class that is marked extern\0"));
                     t_9.live();
                 }
             }
         } else {
             if optional_string::__Cr_to_bool_const_a5a8d(&raw const (*decl).generates) {
                 {
-                    ReportError::<50>(c"Only extern classes can specify a generated type.".as_ptr() as *const [i8; 50]);
+                    ReportError::<50>(rt::literal(b"Only extern classes can specify a generated type.\0"));
                     return rt::nothing();
                 };
             }
@@ -749,7 +744,7 @@ impl TypeVisitor {
                         rt::temp!(t_10, MessageBuilder);
                         Error_i8_array_ref_80::<47>(
                             t_10.p(),
-                            c"non-external classes must have defined layouts".as_ptr() as *const [i8; 47],
+                            rt::literal(b"non-external classes must have defined layouts\0"),
                         );
                         t_10.live();
                     }
@@ -763,7 +758,7 @@ impl TypeVisitor {
                 rt::temp!(t_11, MessageBuilder);
                 Error_i8_array_ref_80::<66>(
                     t_11.p(),
-                    c"non-extern Torque-defined classes must have unique instance types".as_ptr() as *const [i8; 66],
+                    rt::literal(b"non-extern Torque-defined classes must have unique instance types\0"),
                 );
                 t_11.live();
             }
@@ -776,8 +771,9 @@ impl TypeVisitor {
                 rt::temp!(t_12, MessageBuilder);
                 Error_i8_array_ref_80::<83>(
                     t_12.p(),
-                    c"classes that inherit their instance type must be annotated with @doNotGenerateCast".as_ptr()
-                        as *const [i8; 83],
+                    rt::literal(
+                        b"classes that inherit their instance type must be annotated with @doNotGenerateCast\0",
+                    ),
                 );
                 t_12.live();
             }
@@ -960,8 +956,7 @@ impl TypeVisitor {
                 ) {
                     {
                         ReportError_i8_array_ref_Type_ref_95::<70>(
-                            c"in-object properties only support subtypes of Object, but found type ".as_ptr()
-                                as *const [i8; 70],
+                            rt::literal(b"in-object properties only support subtypes of Object, but found type \0"),
                             field_type,
                         );
                         return rt::nothing();
@@ -969,9 +964,7 @@ impl TypeVisitor {
                 }
                 if (*field_expression).custom_weak_marking {
                     {
-                        ReportError::<51>(
-                            c"in-object properties cannot use @customWeakMarking".as_ptr() as *const [i8; 51]
-                        );
+                        ReportError::<51>(rt::literal(b"in-object properties cannot use @customWeakMarking\0"));
                         return rt::nothing();
                     };
                 }
@@ -1090,10 +1083,7 @@ impl TypeVisitor {
                             rt::temp!(t_6, MessageBuilder);
                             MessageBuilder::Position(
                                 {
-                                    Error_i8_array_ref_80::<24>(
-                                        t_6.p(),
-                                        c"Not a valid field index".as_ptr() as *const [i8; 24],
-                                    );
+                                    Error_i8_array_ref_80::<24>(t_6.p(), rt::literal(b"Not a valid field index\0"));
                                     t_6.live()
                                 },
                                 (*field).pos,
@@ -1123,7 +1113,7 @@ impl TypeVisitor {
                         {
                             Error_i8_array_ref_80::<51>(
                                 t_7.p(),
-                                c"Indexed fields have to be at the end of the object".as_ptr() as *const [i8; 51],
+                                rt::literal(b"Indexed fields have to be at the end of the object\0"),
                             );
                             t_7.live()
                         },
@@ -1151,7 +1141,7 @@ impl TypeVisitor {
         let basic: *mut BasicTypeExpression = BasicTypeExpression::DynamicCast(type_expression as *mut AstNode);
         if basic.is_null() {
             {
-                ReportError::<51>(c"expected basic type expression referring to struct".as_ptr() as *const [i8; 51]);
+                ReportError::<51>(rt::literal(b"expected basic type expression referring to struct\0"));
                 return rt::nothing();
             };
         }
@@ -1191,7 +1181,7 @@ impl TypeVisitor {
                 {
                     ReportError_Type_ref_i8_array_ref(
                         type_,
-                        c" is not a struct or bitfield struct, but used like one".as_ptr() as *const [i8; 55],
+                        rt::literal(b" is not a struct or bitfield struct, but used like one\0"),
                     );
                     return rt::nothing();
                 };
@@ -1240,9 +1230,9 @@ impl TypeVisitor {
         if TypeArgumentInference::HasFailed(inference) {
             {
                 ReportError_i8_array_ref_7f9b(
-                    c"failed to infer type arguments for struct ".as_ptr() as *const [i8; 43],
+                    rt::literal(b"failed to infer type arguments for struct \0"),
                     &raw mut (*basic).name,
-                    c" initialization: ".as_ptr() as *const [i8; 18],
+                    rt::literal(b" initialization: \0"),
                     TypeArgumentInference::GetFailureReason(inference),
                 );
                 return rt::nothing();

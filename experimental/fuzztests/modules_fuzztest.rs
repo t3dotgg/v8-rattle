@@ -38,10 +38,7 @@ use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, T
 use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_b957, __tree_iterator_7924, __tree_iterator_9bf2};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_cca7, pair_const_string_ExportSnapshot,
-    pair_const_string_Global_Module,
-};
+use crate::lib::__utility::pair::{pair_1a71, pair_cca7, pair_const_string_ExportSnapshot, pair_const_string_Global_Module};
 use crate::lib::__vector::vector::{
     vector_DriverActionSpec, vector_EdgeSpec, vector_JsType, vector_Local_String_, vector_SourceModuleSpec,
     vector_StmtSpec, vector_string,
@@ -109,6 +106,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 use crate::third_party::libc__::src::src::string::to_string_usize;
+use rt::offset_of;
 
 /// Provide operator<< and AbslStringify for domain structs that implement
 /// Print(std::ostream&), matching test/unittests/wasm/*-fuzztest.cc.
@@ -507,7 +505,7 @@ impl SourceModuleSpec {
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
             }
             EdgeSpec::Print(vector_EdgeSpec::op_index_const(&raw const (*this).edges, i), os);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_i32(
@@ -530,7 +528,7 @@ impl SourceModuleSpec {
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
             }
             StmtSpec::Print(vector_StmtSpec::op_index_const(&raw const (*this).statements, i), os);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os, c"]}".as_ptr());
     }
@@ -651,7 +649,7 @@ impl ModuleGraphSpec {
                 ),
                 c"\n".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < vector_JsType::size(&raw const (*this).synthetic_modules) {
@@ -665,7 +663,7 @@ impl ModuleGraphSpec {
                 ),
                 c"\n".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os, c"  actions: [".as_ptr());
         let mut i: usize = 0;
@@ -674,7 +672,7 @@ impl ModuleGraphSpec {
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
             }
             op_shl_DriverActionSpec(os, vector_DriverActionSpec::op_index_const(&raw const (*this).actions, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os, c"]\n}".as_ptr());
     }
@@ -860,7 +858,7 @@ impl ModuleGraphTest {
             rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"./m".as_ptr(), {
-                to_string_usize(t_2.p(), rt::rem(idx as usize, num_source));
+                to_string_usize(t_2.p(), idx as usize % num_source);
                 t_2.live()
             });
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c".mjs".as_ptr());
@@ -983,14 +981,11 @@ impl ModuleGraphTest {
     ) -> MaybeLocal<Module> {
         let isolate = Isolate::GetCurrent();
         if (*ModuleGraphTest_active_instance_.p()).is_null() {
-            Isolate::ThrowError_i8_array_ref::<19, 19>(isolate, c"No active instance".as_ptr() as *const [i8; 19]);
+            Isolate::ThrowError_i8_array_ref::<19, 19>(isolate, rt::literal(b"No active instance\0"));
             return MaybeLocal::<Module>::new();
         }
         if Self::HasUnsupportedImportAttributes(isolate, import_attributes) {
-            Isolate::ThrowError_i8_array_ref::<29, 29>(
-                isolate,
-                c"Unsupported import attribute".as_ptr() as *const [i8; 29],
-            );
+            Isolate::ThrowError_i8_array_ref::<29, 29>(isolate, rt::literal(b"Unsupported import attribute\0"));
             return MaybeLocal::<Module>::new();
         }
         rt::local!(spec_utf8, String__Utf8Value);
@@ -1021,7 +1016,7 @@ impl ModuleGraphTest {
                 __Cr___tree_node_c55ed<__value_type_string_Global_Module, pair_const_string_Global_Module>,
             >(&raw mut (**ModuleGraphTest_active_instance_.p()).module_map_),
         ) {
-            Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, c"Module not found".as_ptr() as *const [i8; 17]);
+            Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Module not found\0"));
             return MaybeLocal::<Module>::new();
         }
         MaybeLocal::<Module>::v8_new_T_741_65e77(PersistentBase::<Module>::Get(
@@ -1045,10 +1040,7 @@ impl ModuleGraphTest {
         if (*ModuleGraphTest_active_instance_.p()).is_null()
             || Self::HasUnsupportedImportAttributes(isolate, import_attributes)
         {
-            Isolate::ThrowError_i8_array_ref::<29, 29>(
-                isolate,
-                c"Unsupported import attribute".as_ptr() as *const [i8; 29],
-            );
+            Isolate::ThrowError_i8_array_ref::<29, 29>(isolate, rt::literal(b"Unsupported import attribute\0"));
             return MaybeLocal::<Object>::new();
         }
         rt::local!(spec_utf8, String__Utf8Value);
@@ -1085,7 +1077,7 @@ impl ModuleGraphTest {
                 Exception::SyntaxError(
                     String_::NewFromUtf8Literal_i8_array_ref::<27, 27>(
                         isolate,
-                        c"Source phase not supported".as_ptr() as *const [i8; 27],
+                        rt::literal(b"Source phase not supported\0"),
                         new_string_type::kNormal,
                     ),
                     Local::<Value>::new(),
@@ -1111,11 +1103,8 @@ impl ModuleGraphTest {
         meta: Local<Object>,
     ) {
         let isolate = Isolate::GetCurrent();
-        let url_key = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
-            isolate,
-            c"url".as_ptr() as *const [i8; 4],
-            new_string_type::kNormal,
-        );
+        let url_key =
+            String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(isolate, rt::literal(b"url\0"), new_string_type::kNormal);
         let unused_tmp_array_for_use_macro: [Use; 1] =
             [Use::new::<Maybe<bool>>(&mut Object::CreateDataProperty_Local_Name(
                 Local::<Object>::op_arrow(&raw const meta),
@@ -1235,7 +1224,7 @@ impl ModuleGraphTest {
                         Exception::Error(
                             String_::NewFromUtf8Literal_i8_array_ref::<29, 29>(
                                 isolate,
-                                c"Unsupported import attribute".as_ptr() as *const [i8; 29],
+                                rt::literal(b"Unsupported import attribute\0"),
                                 new_string_type::kNormal,
                             ),
                             Local::<Value>::new(),
@@ -1454,7 +1443,7 @@ impl ModuleGraphTest {
                         Exception::Error(
                             String_::NewFromUtf8Literal_i8_array_ref::<29, 29>(
                                 isolate,
-                                c"Dynamic import limit reached".as_ptr() as *const [i8; 29],
+                                rt::literal(b"Dynamic import limit reached\0"),
                                 new_string_type::kNormal,
                             ),
                             Local::<Value>::new(),
@@ -1546,14 +1535,11 @@ impl ModuleGraphTest {
         }
         let default_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             isolate,
-            c"default".as_ptr() as *const [i8; 8],
+            rt::literal(b"default\0"),
             new_string_type::kNormal,
         );
-        let val_name = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
-            isolate,
-            c"val".as_ptr() as *const [i8; 4],
-            new_string_type::kNormal,
-        );
+        let val_name =
+            String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(isolate, rt::literal(b"val\0"), new_string_type::kNormal);
         {
             let unused_tmp_array_for_use_macro: [Use; 1] =
                 [Use::new::<Maybe<bool>>(&mut Module::SetSyntheticModuleExport(
@@ -1586,7 +1572,7 @@ impl ModuleGraphTest {
                     Exception::Error(
                         String_::NewFromUtf8Literal_i8_array_ref::<16, 16>(
                             isolate,
-                            c"synthetic throw".as_ptr() as *const [i8; 16],
+                            rt::literal(b"synthetic throw\0"),
                             new_string_type::kNormal,
                         ),
                         Local::<Value>::new(),
@@ -1607,7 +1593,7 @@ impl ModuleGraphTest {
                 if !(*ModuleGraphTest_active_instance_.p()).is_null() {
                     let it = map_string_Global_Module::find_i8_array_ref::<9>(
                         &raw mut (**ModuleGraphTest_active_instance_.p()).module_map_,
-                        c"./m0.mjs".as_ptr() as *const [i8; 9],
+                        rt::literal(b"./m0.mjs\0"),
                     );
                     if __Cr_op_ne_T_T_c0603::<
                         basic_string<i8>,
@@ -3525,12 +3511,12 @@ impl ModuleGraphTest {
                     this,
                     vector_StmtSpec::op_index_const(&raw const (*m).statements, i),
                     mod_idx,
-                    i.wrapping_add(1),
+                    i + 1,
                     &raw const ns_vars,
                 );
                 op_shl_i8_char_traits_i8_allocator_i8(body as *mut ostream, t_11.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_12, basic_string<i8>);
@@ -3753,31 +3739,42 @@ impl ModuleGraphTest {
                     )
                     .op_arrow(),
                 ));
-                let mut parts = map_string_ExportSnapshot::emplace_string_ref_ExportSnapshot(
-                    &raw mut (*(this as *mut Self)).export_snapshots_,
-                    &raw const (*pair).first,
-                    &mut ModuleGraphTest_ExportSnapshot { num_elements: nof, has_eval_ns, has_defer_ns },
-                );
-                let it = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_7924>, bool>(&raw mut parts);
-                let inserted = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_7924>, bool>(&raw mut parts);
-                if !*inserted {
-                    if (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(it)).second.finalized()
+                let pair_1a71 { first: it, second: inserted } =
+                    map_string_ExportSnapshot::emplace_string_ref_ExportSnapshot(
+                        &raw mut (*(this as *mut Self)).export_snapshots_,
+                        &raw const (*pair).first,
+                        &mut ModuleGraphTest_ExportSnapshot { num_elements: nof, has_eval_ns, has_defer_ns },
+                    );
+                if !inserted {
+                    if (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(&raw const it))
+                        .second
+                        .finalized()
                         || !any_new_ns
                     {
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             nof,
-                            (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(it))
+                            (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(&raw const it))
                                 .second
                                 .num_elements,
                         );
                         rt::check!(_cmp, V8_Fatal, c"nof == it->second.num_elements");
                     }
-                    (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(it)).second.num_elements = nof;
-                    (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(it)).second.has_eval_ns =
-                        (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(it)).second.has_eval_ns
+                    (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(&raw const it))
+                        .second
+                        .num_elements = nof;
+                    (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(&raw const it))
+                        .second
+                        .has_eval_ns =
+                        (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(&raw const it))
+                            .second
+                            .has_eval_ns
                             || has_eval_ns;
-                    (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(it)).second.has_defer_ns =
-                        (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(it)).second.has_defer_ns
+                    (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(&raw const it))
+                        .second
+                        .has_defer_ns =
+                        (*__map_iterator::<__tree_iterator_7924>::__Cr_op_arrow_const_f7497(&raw const it))
+                            .second
+                            .has_defer_ns
                             || has_defer_ns;
                 }
             }
@@ -4017,12 +4014,12 @@ impl ModuleGraphTest {
         // 2. Create synthetic modules.
         let default_export_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
-            c"default".as_ptr() as *const [i8; 8],
+            rt::literal(b"default\0"),
             new_string_type::kNormal,
         );
         let val_export_name = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             WithIsolateScopeMixin_7a61::isolate(this as *const WithIsolateScopeMixin_7a61),
-            c"val".as_ptr() as *const [i8; 4],
+            rt::literal(b"val\0"),
             new_string_type::kNormal,
         );
         rt::local!(synth_exports, vector_Local_String_);
@@ -4775,7 +4772,7 @@ pub static ModuleGraphFuzzTest_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [2360],
+        offsets: [offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: ModuleGraphFuzzTest_vtable {
@@ -4803,14 +4800,26 @@ pub static ModuleGraphFuzzTest_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-2360, -2360, -2360],
-        offset_to_top: -2360,
+        offsets: [
+            -(offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { ModuleGraphFuzzTest::dtor((p0 as *mut u8).sub(2360) as *mut ModuleGraphFuzzTest) },
+            destroy: |p0| unsafe {
+                ModuleGraphFuzzTest::dtor((p0 as *mut u8).sub(offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture))
+                    as *mut ModuleGraphFuzzTest)
+            },
             delete: |p0| unsafe {
-                ModuleGraphFuzzTest::dtor((p0 as *mut u8).sub(2360) as *mut ModuleGraphFuzzTest);
-                rt::operator_delete((p0 as *mut u8).sub(2360) as *mut rt::c_void);
+                ModuleGraphFuzzTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture))
+                        as *mut ModuleGraphFuzzTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ModuleGraphFuzzTest, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::SetUp(
@@ -4854,23 +4863,35 @@ static ModuleGraphFuzzTest_VTT_TABLES: rt::Const<(
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::dtor(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 )
             },
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::dtor(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(2360) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::SetUp(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 )
             },
             TearDown: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::TearDown(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 )
             },
         },
@@ -4886,7 +4907,8 @@ pub static ModuleGraphFuzzTest_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const
 impl ModuleGraphFuzzTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(2360) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, ModuleGraphFuzzTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -4903,7 +4925,9 @@ impl ModuleGraphFuzzTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, ModuleGraphFuzzTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(2360) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]

@@ -716,7 +716,7 @@ impl StackMemory {
             (*this).limit_.add((*this).size_) as usize
         };
         let kStackBaseSafetyOffset: i32 = 0;
-        memory_limit.wrapping_sub(kStackBaseSafetyOffset as usize)
+        memory_limit - kStackBaseSafetyOffset as usize
     }
 
     #[inline]
@@ -964,7 +964,7 @@ pub unsafe fn IterateWasmFXArgBuffer_CanonicalValueType(
         offset = RoundUp_i32(offset, param_size as isize);
         callback.call_usize(i as usize, offset);
         offset = offset.wrapping_add(param_size);
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     offset
 }
@@ -983,7 +983,7 @@ pub unsafe fn IterateWasmFXArgBuffer_ValueType(
         offset = RoundUp_i32(offset, param_size as isize);
         callback.call_usize(i as usize, offset);
         offset = offset.wrapping_add(param_size);
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     offset
 }

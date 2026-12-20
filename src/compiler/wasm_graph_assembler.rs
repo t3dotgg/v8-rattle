@@ -434,8 +434,7 @@ impl WasmGraphAssembler {
                 this as *mut GraphAssembler,
                 MachineType::Pointer(),
                 isolate_root,
-                IsolateData::external_pointer_table_offset()
-                    .wrapping_add(Internals::kExternalEntityTableBasePointerOffset),
+                IsolateData::external_pointer_table_offset() + Internals::kExternalEntityTableBasePointerOffset,
             )
         };
         // We don't expect to see empty fields here. If this is ever needed, consider
@@ -543,7 +542,7 @@ impl WasmGraphAssembler {
             this,
             MachineType::Uint16(),
             map,
-            (offset_of!(Map, instance_type_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(Map, instance_type_) as i32).wrapping_sub(kHeapObjectTag),
         )
     }
 
@@ -727,7 +726,7 @@ impl WasmGraphAssembler {
             this,
             MachineType::TaggedPointer(),
             js_function,
-            (offset_of!(JSFunction, shared_function_info_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(JSFunction, shared_function_info_) as i32).wrapping_sub(kHeapObjectTag),
         )
     }
 
@@ -736,7 +735,7 @@ impl WasmGraphAssembler {
             this,
             MachineType::TaggedPointer(),
             js_function,
-            (offset_of!(JSFunction, context_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(JSFunction, context_) as i32).wrapping_sub(kHeapObjectTag),
         )
     }
 
@@ -745,7 +744,7 @@ impl WasmGraphAssembler {
         Self::LoadTrustedPointerFromObject(
             this,
             shared,
-            (offset_of!(SharedFunctionInfo, trusted_function_data_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(SharedFunctionInfo, trusted_function_data_) as i32).wrapping_sub(kHeapObjectTag),
             TagRange::new(kWasmExportedFunctionDataTrustedPointerTag),
         )
     }
@@ -759,7 +758,7 @@ impl WasmGraphAssembler {
             this,
             MachineType::AnyTagged(),
             js_array,
-            (offset_of!(JSObject, elements_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(JSObject, elements_) as i32).wrapping_sub(kHeapObjectTag),
         )
     }
 
@@ -1124,7 +1123,7 @@ impl WasmGraphAssembler {
         Self::LoadTrustedPointerFromObject(
             this,
             instance_object,
-            (offset_of!(WasmInstanceObject, trusted_data_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(WasmInstanceObject, trusted_data_) as i32).wrapping_sub(kHeapObjectTag),
             TagRange::new(kWasmTrustedInstanceDataTrustedPointerTag),
         )
     }
@@ -1172,7 +1171,7 @@ impl WasmGraphAssembler {
             )),
             SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Constant(
                 this as *mut GraphAssembler,
-                (higher_limit as i32).wrapping_sub(lower_limit as i32),
+                higher_limit as i32 - lower_limit as i32,
             )),
         )
         .to_Node_ptr()

@@ -985,10 +985,14 @@ impl ConditionalChainControlFlowBuilder {
         (*this).base.vptr = &raw const ConditionalChainControlFlowBuilder_VTABLE.0.0.slots as *const rt::Table;
         BytecodeLabels::ctor(&raw mut (*this).end_labels_, BytecodeArrayBuilder::zone(builder));
         (*this).then_count_ = then_count;
-        (*this).then_labels_list_ =
-            ZoneList::<*mut BytecodeLabels>::new_i32((*this).then_count_ as i32, BytecodeArrayBuilder::zone(builder));
-        (*this).else_labels_list_ =
-            ZoneList::<*mut BytecodeLabels>::new_i32((*this).then_count_ as i32, BytecodeArrayBuilder::zone(builder));
+        (*this).then_labels_list_ = ZoneList::<*mut BytecodeLabels>::internal_new_i32_Zone_ptr_73e29(
+            (*this).then_count_ as i32,
+            BytecodeArrayBuilder::zone(builder),
+        );
+        (*this).else_labels_list_ = ZoneList::<*mut BytecodeLabels>::internal_new_i32_Zone_ptr_73e29(
+            (*this).then_count_ as i32,
+            BytecodeArrayBuilder::zone(builder),
+        );
         (*this).block_coverage_then_slots_ = ZoneVector::<i32>::internal_new_usize_Zone_ptr_a5152(
             (*this).then_count_,
             BytecodeArrayBuilder::zone(builder),
@@ -1001,17 +1005,17 @@ impl ConditionalChainControlFlowBuilder {
         let zone = BytecodeArrayBuilder::zone(builder);
         let mut i: usize = 0;
         while i < (*this).then_count_ {
-            ZoneList::<*mut BytecodeLabels>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut BytecodeLabels>::internal_Add_T_Zone_ptr_b3f8d(
                 &raw mut (*this).then_labels_list_,
                 Zone::New_BytecodeLabels(zone, zone),
                 zone,
             );
-            ZoneList::<*mut BytecodeLabels>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut BytecodeLabels>::internal_Add_T_Zone_ptr_b3f8d(
                 &raw mut (*this).else_labels_list_,
                 Zone::New_BytecodeLabels(zone, zone),
                 zone,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !block_coverage_builder.is_null() {
             let conditional_chain = AstNode::AsConditionalChain(node);
@@ -1039,7 +1043,7 @@ impl ConditionalChainControlFlowBuilder {
                         source_range_kind::kElse,
                         i,
                     );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }

@@ -12,7 +12,7 @@ use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::bit_field::{
     BitField_bool_24_1, BitField_bool_2_1_u8, BitField_bool_3_1_u8, BitField_i32_10_20, base_kShift_f0bc7,
 };
-use crate::src::base::small_vector::SmallVector_OpIndex_32;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{allocation_type, branch_hint, kTaggedAligned};
 use crate::src::compiler::access_builder::AccessBuilder;
@@ -21,13 +21,14 @@ use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::heap_refs::{DescriptorArrayRef, InternalizedStringRef, MapRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_728f, ConditionWithHint,
-    GraphEmitter_dc6c, ReducerBase, ScopedVar, ScopedVar_Word32_7dd6, Var, Var_Word32_dc81, kUnknown,
-    turboshaft_Label_12b82, turboshaft_Label_6dde7, turboshaft_LoopLabel_9a313,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_728f,
+    ConditionWithHint, GraphEmitter_dc6c, ReducerBase, ScopedVar, ScopedVar_Word32_7dd6, Var, Var_Word32_dc81,
+    kUnknown, turboshaft_Label_12b82, turboshaft_Label_6dde7, turboshaft_LoopLabel_9a313,
 };
 use crate::src::compiler::turboshaft::call_descriptors_util::CallDescriptorBuilder_NoArguments;
 use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrV_Word32_u32, ConstOrV_Word64_usize, EagerFrameState, LazyFrameState, OptionalV, V, WordWithBits,
+    Any, ConstOrV_Word32_u32, ConstOrV_Word64_usize, EagerFrameState, LazyFrameState, OpIndex, OptionalV, V,
+    WordWithBits,
 };
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::{LoadOp_Kind, string_comparison_op_kind};
@@ -40,10 +41,6 @@ use crate::src::compiler::turboshaft::runtime_call_descriptors::{
 use crate::src::compiler::turboshaft::simplified_optimization_reducer::SimplifiedOptimizationReducer;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer_44b5;
 use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::lib::tuple::{
-    get_0_bool_V_Map_1102, get_1_bool_V_Boolean, get_1_bool_V_InternalizedString, get_1_bool_V_Map_1102,
-    get_1_bool_V_Object, get_1_bool_V_Smi,
-};
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
@@ -113,7 +110,9 @@ impl TurbolevEarlyLoweringReducer_bb5c {
     // new simplified lowering or in MachineLoweringReducer.
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_728f { (this as *mut u8).sub(32) as *mut Assembler_728f }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_728f {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_728f
+    }
 
     #[inline]
     pub unsafe fn CheckInstanceType(
@@ -275,10 +274,10 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
-        let mut parts =
+        let result =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::ControlFlowHelper_Bind_Label_InternalizedString(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
@@ -294,9 +293,10 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     .base,
                 done,
                 SourceLocation::CurrentIfDebug(),
-            );
-        let result = get_1_bool_V_InternalizedString(&raw mut parts);
-        *result
+            )
+            .parts_6039e()
+            .1;
+        result
     }
 
     #[inline]
@@ -328,7 +328,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
     }
@@ -375,9 +375,8 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             done,
             &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(implicit_receiver),
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_5f792(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_5f792(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result
     }
 
     #[inline]
@@ -401,7 +400,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         // Check if the type of the result is not an object in the ECMA sense.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(Self::JSAnyIsNotPrimitive(this, V::<HeapObject>::Cast_T::<Object>(construct_result)), branch_hint::kTrue), end, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, do_throw, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, do_throw, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, do_throw, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::CallRuntime_a85d(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -435,7 +434,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                 .base
                 .base,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts();
     }
 
     #[inline]
@@ -482,12 +481,11 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Smi_Label_Smi_ref_SourceLocation_5684_6fae4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let length_tagged = get_1_bool_V_Smi(&raw mut parts);
-        *length_tagged
+        let length_tagged = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Smi_Label_Smi_ref_SourceLocation_5684_6fae4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_19d5a().1;
+        length_tagged
     }
 
     #[inline]
@@ -523,9 +521,8 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             end,
             &__Cr_tuple_39ed7::<V<Map>>::__Cr_new_T_617_7c417(map),
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Map_Label_Map_ref_SourceLocation_5684_fcd7a(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Map_1102(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Map_Label_Map_ref_SourceLocation_5684_fcd7a(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts_81f9d().1;
+        result
     }
 
     #[inline]
@@ -590,7 +587,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }
@@ -681,7 +678,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         turboshaft_LoopLabel_9a313::<Map>::ctor_fc06(loop_, this, SourceLocation::CurrentIfDebug());
         let _loop = rt::guard(loop_);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::ControlFlowHelper_Goto_LoopLabel_Map(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, loop_, &__Cr_tuple_39ed7::<V<Map>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadMapField_V_Object_SharedFlag_77825(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, object, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))));
-        let mut parts =
+        let (mut run_loop_284, map) =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::ControlFlowHelper_BindLoop_LoopLabel_Map(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
@@ -697,10 +694,9 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     .base,
                 loop_,
                 SourceLocation::CurrentIfDebug(),
-            );
-        let run_loop_284 = get_0_bool_V_Map_1102(&raw mut parts);
-        let map = get_1_bool_V_Map_1102(&raw mut parts);
-        while *run_loop_284 {
+            )
+            .parts_81f9d();
+        while run_loop_284 {
             {
                 rt::local!(object_is_direct, turboshaft_Label_12b82);
                 turboshaft_Label_12b82::ctor_4949(object_is_direct, this, kUnknown, SourceLocation::CurrentIfDebug());
@@ -715,7 +711,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_936ca(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         } else if iteration == 0
                             && {
-                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_7ac1b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(Self::CheckInstanceTypeIsInRange(this, *map, instance_types::FIRST_TYPE, instance_types::LAST_SPECIAL_RECEIVER_TYPE), branch_hint::kFalse), &raw mut state) as i32;
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_7ac1b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(Self::CheckInstanceTypeIsInRange(this, map, instance_types::FIRST_TYPE, instance_types::LAST_SPECIAL_RECEIVER_TYPE), branch_hint::kFalse), &raw mut state) as i32;
                                 bound
                             } != 0
                         {
@@ -727,26 +723,26 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                                 SourceLocation::CurrentIfDebug(),
                             );
                             let _call_runtime = rt::guard(call_runtime);
-                            let instance_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadInstanceTypeField_V_Map_e451e(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, *map);
+                            let instance_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadInstanceTypeField_V_Map_e451e(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, map);
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_96e50(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(instance_types::JS_PROXY_TYPE as u32)), branch_hint::kNone), call_runtime, rt::zeroed!(__Cr_tuple_ae173));
-                            let bitfield = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<WordWithBits<32>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(*map), &AccessBuilder::ForMapBitField());
+                            let bitfield = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<WordWithBits<32>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map), &AccessBuilder::ForMapBitField());
                             let mask = BitField_bool_2_1_u8::base_kMask_4746c as i32
                                 | BitField_bool_3_1_u8::base_kMask_3f4ff as i32;
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_77dd4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_98f33(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(bitfield), ConstOrV_Word32_u32::new(mask as u32)), branch_hint::kNone), object_is_direct, rt::zeroed!(__Cr_tuple_ae173));
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, call_runtime, rt::zeroed!(__Cr_tuple_ae173));
-                            AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, call_runtime, SourceLocation::CurrentIfDebug());
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, call_runtime, SourceLocation::CurrentIfDebug()).parts();
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_6bfd9::<Boolean>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::CallRuntime_HasInPrototypeChain(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), V::<Context>::new_T::<NativeContext>(native_context), &runtime_HasInPrototypeChain_Arguments { object, prototype: target_proto }, lazy_deopt_on_throw)));
                         }
                         if bound != 0 {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, object_is_direct, rt::zeroed!(__Cr_tuple_ae173));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, object_is_direct, SourceLocation::CurrentIfDebug());
-                let proto = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<HeapObject>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(*map), &AccessBuilder::ForMapPrototype());
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, object_is_direct, SourceLocation::CurrentIfDebug()).parts();
+                let proto = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<HeapObject>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map), &AccessBuilder::ForMapPrototype());
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_86687::<Boolean>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::RootEqual(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<HeapObject>(proto), root_index::kNullValue, (*this).isolate_), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(false_bool));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_86687::<Boolean>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_d3235(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<HeapObject>(proto), V::<MaybeObject>::new_T::<Object>(target_proto)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(true_bool));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::ControlFlowHelper_Goto_LoopLabel_Map(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, loop_, &__Cr_tuple_39ed7::<V<Map>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadMapField_V_Object_SharedFlag_77825(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<HeapObject>(proto), StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))));
@@ -766,11 +762,10 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     .base,
                 loop_,
             );
-            *run_loop_284 = false;
+            run_loop_284 = false;
         }
-        let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Boolean_Label_Boolean_ref_SourceLocation_5684_9863c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Boolean(&raw mut parts_4);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Boolean_Label_Boolean_ref_SourceLocation_5684_9863c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_e2c6b().1;
+        result
     }
 
     #[inline]
@@ -807,7 +802,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var::<Map, Assembler_728f>::to_V_Map_Map(result as *const Var<Map, Assembler_728f>)
@@ -873,7 +868,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             );
             let old_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<Object>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<PropertyArray>(old_property_array), &AccessBuilder::ForPropertyArraySlot(i, repr, true));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_InitializeField_T_FieldAccess_ref_V_Any_3298_e97e9::<PropertyArray>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut new_property_array, &AccessBuilder::ForPropertyArraySlot(i, repr, true), V::<Any>::new_T::<Object>(old_value));
-            i = i.wrapping_add(1);
+            i += 1;
             InternalIndex::op_inc(&raw mut descriptor);
         }
         // Initialize new properties to undefined.
@@ -933,7 +928,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         } else {
@@ -969,7 +964,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         this: *mut Self,
         context: V<Context>,
         generator: V<JSGeneratorObject>,
-        parameters_and_registers: *mut SmallVector_OpIndex_32,
+        parameters_and_registers: *mut base_SmallVector_fb147<OpIndex, 32>,
         suspend_id: i32,
         bytecode_offset: i32,
     ) {
@@ -994,8 +989,8 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             );
         {
             let mut i: i32 = 0;
-            while (i as usize) < SmallVector_OpIndex_32::size(parameters_and_registers) {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, array.base, *SmallVector_OpIndex_32::op_index(parameters_and_registers, i as usize), LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), kFullWriteBarrier, <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(i), false, kTrustedPointerNullTag);
+            while (i as usize) < <base_SmallVector_fb147<OpIndex, 32>>::size(parameters_and_registers) {
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, array.base, *<base_SmallVector_fb147<OpIndex, 32>>::op_index(parameters_and_registers, i as usize), LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), kFullWriteBarrier, <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(i), false, kTrustedPointerNullTag);
                 i = i.wrapping_add(1);
             }
         }
@@ -1134,9 +1129,8 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                 ),
             ),
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Boolean_Label_Boolean_ref_SourceLocation_5684_9863c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Boolean(&raw mut parts);
-        *result
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Boolean_Label_Boolean_ref_SourceLocation_5684_9863c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_e2c6b().1;
+        result
     }
 
     #[inline]

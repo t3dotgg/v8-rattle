@@ -282,8 +282,8 @@ pub unsafe fn __get_property(__code_point: u32) -> __property {
         return __property_::__none;
     }
     i = i.wrapping_sub(1);
-    let upper_bound = (*(__entries.p() as *const u32).offset(i) >> 11)
-        .wrapping_add((*(__entries.p() as *const u32).offset(i) >> 4) & 0x7f);
+    let upper_bound =
+        (*(__entries.p() as *const u32).offset(i) >> 11) + ((*(__entries.p() as *const u32).offset(i) >> 4) & 0x7f);
     if __code_point <= upper_bound {
         return (*(__entries.p() as *const u32).offset(i) & 0xf) as __property;
     }

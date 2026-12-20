@@ -61,7 +61,7 @@ use crate::src::base::bit_field::{
 use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::mutex::MutexGuardIf;
-use crate::src::base::small_vector::{SmallVector_Tagged_String__32, SmallVector_i32_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{SmallVector_Tagged_String__32, base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::base::unique_array::UniqueArray;
@@ -121,8 +121,8 @@ use crate::src::objects::instance_type::{
     InstanceType, IsConsString, IsDirectString, IsExternalString, IsExternalString_InstanceType, IsIndirectString,
     IsInternalizedString, IsOneByteString, IsSeqString, IsSharedString, IsSlicedString, IsThinString, IsTwoByteString,
     IsUncachedExternalString, kConsStringTag, kIsIndirectStringMask, kOneByteStringMapBit, kOneByteStringTag,
-    kStringEncodingMask, kStringMapEncodingMask, kStringRepresentationMask, kTwoByteStringTag,
-    kUncachedExternalStringMask, kUncachedExternalStringTag, kUniqueMapRangeOfStringType,
+    kStringEncodingMask, kStringMapEncodingMask, kStringRepresentationAndEncodingMask, kStringRepresentationMask,
+    kTwoByteStringTag, kUncachedExternalStringMask, kUncachedExternalStringTag, kUniqueMapRangeOfStringType,
 };
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Name_Hash};
@@ -1570,6 +1570,14 @@ impl StringShape {
         IsExternalString(self.map_or_type()) && IsTwoByteString(self.map_or_type())
     }
 }
+
+const _: () = assert!(kStringRepresentationAndEncodingMask == Internals::kStringRepresentationAndEncodingMask as u32);
+
+const _: () = assert!(kStringEncodingMask == Internals::kStringEncodingMask as u32);
+
+const _: () = assert!(crate::include::v8_primitive::String_::ONE_BYTE_ENCODING == kOneByteStringTag);
+
+const _: () = assert!(crate::include::v8_primitive::String_::TWO_BYTE_ENCODING == kTwoByteStringTag);
 
 impl String_ {
     /// Run different behavior for each concrete string class type, to a
@@ -4792,7 +4800,7 @@ impl SeqTwoByteString {
 impl SeqOneByteString {
     #[inline(always)]
     pub unsafe fn DataSizeFor(length: i32) -> i32 {
-        size_of::<Self>().wrapping_add((length as usize).wrapping_mul(size_of::<u8>())) as i32
+        size_of::<Self>().wrapping_add(length as usize * size_of::<u8>()) as i32
     }
 }
 
@@ -4806,14 +4814,14 @@ impl SeqTwoByteString {
 impl SeqOneByteString {
     #[inline(always)]
     pub unsafe fn SizeFor(length: i32) -> i32 {
-        ((Self::DataSizeFor(length) as isize).wrapping_add(kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
+        ((Self::DataSizeFor(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
     }
 }
 
 impl SeqTwoByteString {
     #[inline(always)]
     pub unsafe fn SizeFor(length: i32) -> i32 {
-        ((Self::DataSizeFor(length) as isize).wrapping_add(kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
+        ((Self::DataSizeFor(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
     }
 }
 
@@ -5219,7 +5227,7 @@ pub struct StringCharacterStream {
 
 impl StringCharacterStream {
     #[inline(always)]
-    pub unsafe fn buffer16_(&self) -> *mut *const u16 { (&raw const *self as *mut u8).add(288) as *mut *const u16 }
+    pub unsafe fn buffer16_(&self) -> *mut *const u16 { &raw const self.buffer8_ as *mut *const u16 }
 }
 
 impl rt::Destroy for StringCharacterStream {
@@ -6467,7 +6475,7 @@ impl String_ {
         let mut i = start;
         while i < end && StringCharacterStream::HasMore(stream) {
             op_shl_AsUC16_ref(os, &AsUC16::new(StringCharacterStream::GetNext(stream)));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -6526,7 +6534,7 @@ impl String_ {
             } else {
                 StringStream::Put(accumulator, c as i8);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -7724,7 +7732,7 @@ pub unsafe fn wtf_push(
     value: internal_Tagged_c3d49<String_>,
 ) {
     if !(*top).base.is_null() {
-        SmallVector_Tagged_String__32::push_back(stack, *top);
+        SmallVector_Tagged_String__32::base_push_back_T_935c9(stack, *top);
     }
     *top = value;
 }
@@ -8203,7 +8211,7 @@ impl String_ {
 // LINT.ThenChange(/src/json/json-stringifier.cc:StringDoesNotContainEscapeCharacters)
 
 pub unsafe fn CalculateLineEndsImpl_u8(
-    line_ends: *mut SmallVector_i32_32,
+    line_ends: *mut base_SmallVector_fb147<i32, 32>,
     src: base_Vector_d161b<u8>,
     include_ending_line: bool,
 ) {
@@ -8214,7 +8222,7 @@ pub unsafe fn CalculateLineEndsImpl_u8(
         // one-byte encoding so only \n and \r need to be checked.
         if src_len == 0 {
             if include_ending_line {
-                SmallVector_i32_32::push_back(line_ends, 0);
+                <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, 0);
             }
             return;
         }
@@ -8238,56 +8246,56 @@ pub unsafe fn CalculateLineEndsImpl_u8(
             let mut j: usize = 0;
             while j < stride {
                 if IsLineTerminatorSequence_u8(*data.offset(i as isize), *data.offset(i.wrapping_add(1) as isize)) {
-                    SmallVector_i32_32::push_back(line_ends, i);
+                    <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, i);
                 }
-                j = j.wrapping_add(1);
+                j += 1;
                 i = i.wrapping_add(1);
             }
         }
         // Scalar tail for remaining characters before the last one.
         while i < src_len.wrapping_sub(1) {
-            if IsLineTerminatorSequence_u8(*data.offset(i as isize), *data.offset(i.wrapping_add(1) as isize)) {
-                SmallVector_i32_32::push_back(line_ends, i);
+            if IsLineTerminatorSequence_u8(*data.offset(i as isize), *data.offset((i + 1) as isize)) {
+                <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, i);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Handle the very last character (the loops above stop one short).
         if IsLineTerminatorSequence_u8(*data.offset(src_len.wrapping_sub(1) as isize), 0) {
-            SmallVector_i32_32::push_back(line_ends, src_len.wrapping_sub(1));
+            <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, src_len.wrapping_sub(1));
         }
     }
     if include_ending_line {
         // Include one character beyond the end of script. The rewriter uses that
         // position for the implicit return statement.
-        SmallVector_i32_32::push_back(line_ends, src_len);
+        <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, src_len);
     }
 }
 
 pub unsafe fn CalculateLineEndsImpl_u16(
-    line_ends: *mut SmallVector_i32_32,
+    line_ends: *mut base_SmallVector_fb147<i32, 32>,
     src: base_Vector_d161b<u16>,
     include_ending_line: bool,
 ) {
     let src_len = src.length();
     // UC16 scalar path — must also handle U+2028 and U+2029.
     for i in 0..src_len.wrapping_sub(1) {
-        if IsLineTerminatorSequence_u16(*src.op_index(i as usize), *src.op_index(i.wrapping_add(1) as usize)) {
-            SmallVector_i32_32::push_back(line_ends, i);
+        if IsLineTerminatorSequence_u16(*src.op_index(i as usize), *src.op_index((i + 1) as usize)) {
+            <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, i);
         }
     }
-    if src_len > 0 && IsLineTerminatorSequence_u16(*src.op_index(src_len.wrapping_sub(1) as usize), 0) {
-        SmallVector_i32_32::push_back(line_ends, src_len.wrapping_sub(1));
+    if src_len > 0 && IsLineTerminatorSequence_u16(*src.op_index((src_len - 1) as usize), 0) {
+        <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, src_len - 1);
     }
     if include_ending_line {
         // Include one character beyond the end of script. The rewriter uses that
         // position for the implicit return statement.
-        SmallVector_i32_32::push_back(line_ends, src_len);
+        <base_SmallVector_fb147<i32, 32>>::base_push_back_T_935c9(line_ends, src_len);
     }
 }
 
 impl String_ {
     pub unsafe fn CalculateLineEndsVector_Isolate(
-        ret: *mut SmallVector_i32_32,
+        ret: *mut base_SmallVector_fb147<i32, 32>,
         isolate: *mut Isolate,
         mut src: DirectHandle<Self>,
         include_ending_line: bool,
@@ -8298,7 +8306,7 @@ impl String_ {
     }
 
     pub unsafe fn CalculateLineEndsVector_LocalIsolate(
-        ret: *mut SmallVector_i32_32,
+        ret: *mut base_SmallVector_fb147<i32, 32>,
         isolate: *mut LocalIsolate,
         mut src: DirectHandle<Self>,
         include_ending_line: bool,
@@ -8312,7 +8320,7 @@ impl String_ {
     /// flattening a non-flat string, its contents are copied into a temporary
     /// off-heap buffer.
     pub unsafe fn CalculateLineEndsVector(
-        ret: *mut SmallVector_i32_32,
+        ret: *mut base_SmallVector_fb147<i32, 32>,
         src: internal_Tagged_c3d49<Self>,
         include_ending_line: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -8320,10 +8328,10 @@ impl String_ {
         let length = Self::length(src.op_arrow());
         // Rough estimate of line count based on a roughly estimated average
         // length of packed code. Most scripts have < 32 lines.
-        let line_count_estimate = (length >> 6).wrapping_add(16) as i32;
-        SmallVector_i32_32::ctor::<{ base_kInlineSize_ac348 }>(ret);
+        let line_count_estimate = ((length >> 6) + 16) as i32;
+        <base_SmallVector_fb147<i32, 32>>::ctor::<{ base_kInlineSize_ac348 }>(ret);
         let _line_ends = rt::guard(ret);
-        SmallVector_i32_32::base_reserve_usize_1a041(ret, line_count_estimate as usize);
+        <base_SmallVector_fb147<i32, 32>>::base_reserve_usize_1a041(ret, line_count_estimate as usize);
         // Dispatch on type of strings.
         if Self::IsFlat(src.op_arrow()) {
             let mut content = rt::room!(String__FlatContent);
@@ -8372,10 +8380,10 @@ impl String_ {
         src: DirectHandle<Self>,
         include_ending_line: bool,
     ) -> Handle<FixedArray> {
-        rt::local!(line_ends, SmallVector_i32_32);
+        rt::local!(line_ends, base_SmallVector_fb147<i32, 32>);
         Self::CalculateLineEndsVector_Isolate(line_ends, isolate, src, include_ending_line);
         let _line_ends = rt::guard(line_ends);
-        let line_count = SmallVector_i32_32::size(line_ends) as i32;
+        let line_count = <base_SmallVector_fb147<i32, 32>>::size(line_ends) as i32;
         let array = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             line_count as u32,
@@ -8387,7 +8395,7 @@ impl String_ {
             <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                 raw_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                Smi::FromInt(*SmallVector_i32_32::op_index(line_ends, i as usize)),
+                Smi::FromInt(*<base_SmallVector_fb147<i32, 32>>::op_index(line_ends, i as usize)),
             );
         }
         array
@@ -8398,10 +8406,10 @@ impl String_ {
         src: DirectHandle<Self>,
         include_ending_line: bool,
     ) -> Handle<FixedArray> {
-        rt::local!(line_ends, SmallVector_i32_32);
+        rt::local!(line_ends, base_SmallVector_fb147<i32, 32>);
         Self::CalculateLineEndsVector_LocalIsolate(line_ends, isolate, src, include_ending_line);
         let _line_ends = rt::guard(line_ends);
-        let line_count = SmallVector_i32_32::size(line_ends) as i32;
+        let line_count = <base_SmallVector_fb147<i32, 32>>::size(line_ends) as i32;
         let array = FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
             LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             line_count as u32,
@@ -8413,7 +8421,7 @@ impl String_ {
             <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                 raw_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                Smi::FromInt(*SmallVector_i32_32::op_index(line_ends, i as usize)),
+                Smi::FromInt(*<base_SmallVector_fb147<i32, 32>>::op_index(line_ends, i as usize)),
             );
         }
         array
@@ -8652,11 +8660,8 @@ impl String_ {
         } else if Self::length(x.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
             return comparison_result::kLessThan;
         }
-        let d = (Self::Get(x.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0) as i32).wrapping_sub(Self::Get(
-            y.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            0,
-        )
-            as i32);
+        let d = Self::Get(x.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0) as i32
+            - Self::Get(y.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0) as i32;
         if d < 0 {
             return comparison_result::kLessThan;
         } else if d > 0 {
@@ -8905,31 +8910,31 @@ impl String_ {
                 // $$
                 36 /* '$' */ => {
                     IncrementalStringBuilder::AppendCharacter(builder, b'$');
-                    continue_from_ix = peek_ix.wrapping_add(1);
+                    continue_from_ix = peek_ix + 1;
                 }
                 // $& - match
                 38 /* '&' */ => {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetMatch)(match_));
-                    continue_from_ix = peek_ix.wrapping_add(1);
+                    continue_from_ix = peek_ix + 1;
                 }
                 // $` - prefix
                 96 /* '`' */ => {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetPrefix)(match_));
-                    continue_from_ix = peek_ix.wrapping_add(1);
+                    continue_from_ix = peek_ix + 1;
                 }
                 // $' - suffix
                 39 /* '\'' */ => {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetSuffix)(match_));
-                    continue_from_ix = peek_ix.wrapping_add(1);
+                    continue_from_ix = peek_ix + 1;
                 }
                 48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ => 'switch: {
                     // Valid indices are $1 .. $9, $01 .. $09 and $10 .. $99
-                    let mut scaled_index = (peek as i32).wrapping_sub(b'0' as i32);
+                    let mut scaled_index = peek as i32 - b'0' as i32;
                     let mut advance: i32 = 1;
-                    if peek_ix.wrapping_add(1) < replacement_length {
-                        let next_peek = Self::Get(replacement.op_arrow().internal_op_arrow_const_e867b().op_arrow(), peek_ix.wrapping_add(1) as u32);
+                    if peek_ix + 1 < replacement_length {
+                        let next_peek = Self::Get(replacement.op_arrow().internal_op_arrow_const_e867b().op_arrow(), (peek_ix + 1) as u32);
                         if next_peek >= b'0' as u16 && next_peek <= b'9' as u16 {
-                            let new_scaled_index = scaled_index.wrapping_mul(10).wrapping_add((next_peek as i32).wrapping_sub(b'0' as i32));
+                            let new_scaled_index = scaled_index.wrapping_mul(10).wrapping_add(next_peek as i32 - b'0' as i32);
                             if new_scaled_index < captures_length {
                                 scaled_index = new_scaled_index;
                                 advance = 2;
@@ -8959,14 +8964,14 @@ impl String_ {
                         break 'switch;
                     }
                     let bracket_string = DirectHandle::<Self>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_LookupSingleCharacterStringFromCode_u16_1a98a(factory as *mut FactoryBase<Factory>, b'>' as u16));
-                    let closing_bracket_ix = Self::IndexOf(isolate, replacement, bracket_string, peek_ix.wrapping_add(1) as u32);
+                    let closing_bracket_ix = Self::IndexOf(isolate, replacement, bracket_string, (peek_ix + 1) as u32);
                     if closing_bracket_ix == -1 {
                         // No closing bracket was found, treat '$<' as a string literal.
                         IncrementalStringBuilder::AppendCharacter(builder, b'$');
                         continue_from_ix = peek_ix;
                         break 'switch;
                     }
-                    let capture_name = Factory::NewSubString_String__DirectHandle(factory, replacement, peek_ix.wrapping_add(1) as u32, closing_bracket_ix as u32);
+                    let capture_name = Factory::NewSubString_String__DirectHandle(factory, replacement, (peek_ix + 1) as u32, closing_bracket_ix as u32);
                     let mut capture = DirectHandle::<Self>::new();
                     let mut capture_state: String__Match_CaptureState = 0;
                     if !((**(match_ as *const *const String__Match_vtable)).GetNamedCapture)(match_, rt::same_bytes(capture_name), &raw mut capture_state).internal_To_T_const_289_0bbc7(&raw mut capture) {
@@ -9043,13 +9048,13 @@ pub unsafe fn StringMatchBackwards_u8_u8(
                 if *pattern.op_index(j as usize) != *subject.op_index(i.wrapping_add(j) as usize) {
                     break;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             if j == pattern_length {
                 return i;
             }
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     -1
 }
@@ -9080,13 +9085,13 @@ pub unsafe fn StringMatchBackwards_u8_u16(
                 if *pattern.op_index(j as usize) as i32 != *subject.op_index(i.wrapping_add(j) as usize) as i32 {
                     break;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             if j == pattern_length {
                 return i;
             }
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     -1
 }
@@ -9117,13 +9122,13 @@ pub unsafe fn StringMatchBackwards_u16_u8(
                 if *pattern.op_index(j as usize) as i32 != *subject.op_index(i.wrapping_add(j) as usize) as i32 {
                     break;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             if j == pattern_length {
                 return i;
             }
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     -1
 }
@@ -9154,13 +9159,13 @@ pub unsafe fn StringMatchBackwards_u16_u16(
                 if *pattern.op_index(j as usize) != *subject.op_index(i.wrapping_add(j) as usize) {
                     break;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             if j == pattern_length {
                 return i;
             }
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     -1
 }
@@ -10148,7 +10153,7 @@ pub struct String__FlatContent {
 
 impl String__FlatContent {
     #[inline(always)]
-    pub unsafe fn twobyte_start(&self) -> *mut *const u16 { &raw const *self as *mut *const u16 }
+    pub unsafe fn twobyte_start(&self) -> *mut *const u16 { &raw const self.onebyte_start as *mut *const u16 }
 }
 
 impl String__FlatContent {
@@ -10532,11 +10537,15 @@ pub struct ExternalOneByteString {
     pub base: ExternalString,
 }
 
+const _: () = assert!(size_of::<ExternalOneByteString>() == size_of::<ExternalString>());
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalTwoByteString {
     pub base: ExternalString,
 }
+
+const _: () = assert!(size_of::<ExternalTwoByteString>() == size_of::<ExternalString>());
 
 /// A flat string reader provides random access to the contents of a
 /// string independent of the character width of the string. The handle

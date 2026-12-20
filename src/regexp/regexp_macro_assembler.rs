@@ -201,7 +201,7 @@ pub unsafe fn Hash(ranges: *const ZoneList<CharacterRange>) -> u32 {
     while i < ZoneList::<CharacterRange>::length(ranges) {
         let r = ZoneList::<CharacterRange>::at(ranges, i) as *const CharacterRange;
         seed = hash_combine_usize_u32_u32(seed, &(*r).from(), &(*r).to());
-        i = i.wrapping_add(1);
+        i += 1;
     }
     seed as u32
 }
@@ -279,7 +279,7 @@ pub unsafe fn MakeRangeArray(
             (*r).from() as u16,
         );
         let to = MaskEndOfRangeMarker((*r).to());
-        if i == ranges_length.wrapping_sub(1) && to == kMaxUInt16 as u32 {
+        if i == ranges_length - 1 && to == kMaxUInt16 as u32 {
             // Avoid overflow by leaving the last range open-ended.
             break;
         }
@@ -1085,7 +1085,7 @@ impl NativeRegExpMacroAssembler {
             start_offset.wrapping_add(slice_offset) as u32,
             &raw const no_gc,
         );
-        let byte_length = char_length.wrapping_shl(char_size_shift as u32);
+        let byte_length = char_length << char_size_shift;
         let input_end = input_start.offset(byte_length as isize);
         let res = Self::Execute(
             subject.internal_op_deref_const_6bcd5(),

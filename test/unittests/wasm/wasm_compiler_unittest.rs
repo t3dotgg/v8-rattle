@@ -137,7 +137,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
             *(params as *mut ValueType).add(i) = kWasmExternRef.base.to_ValueType();
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(i.wrapping_add(1) < kMaxCount),
+                    assertion_result: AssertionResult::new_bool_0(i + 1 < kMaxCount),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -172,8 +172,8 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                     }
                 }
             }
-            *(params as *mut ValueType).add(i.wrapping_add(1)) = kWasmI32.to_ValueType();
-            i = i.wrapping_add(2);
+            *(params as *mut ValueType).add(i + 1) = kWasmI32.to_ValueType();
+            i += 2;
         }
         let mut count: usize = 1;
         while count <= kMaxCount {
@@ -193,7 +193,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                     &raw mut gtest_ar,
                     c"count + 1".as_ptr(),
                     c"desc->ParameterCount()".as_ptr(),
-                    &count.wrapping_add(1),
+                    &(count + 1),
                     &CallDescriptor::ParameterCount(desc),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -221,7 +221,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
             let mut i: usize = 1;
             while i < CallDescriptor::ParameterCount(desc) {
                 // InputLocation i + 1, because target is the first input.
-                let location = CallDescriptor::GetInputLocation(desc, i.wrapping_add(1));
+                let location = CallDescriptor::GetInputLocation(desc, i + 1);
                 if CallDescriptor::GetParameterType(desc, i).IsTagged() {
                     if location.IsRegister() {
                         has_tagged_register_param = true;
@@ -310,7 +310,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                         }
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // There should never be a tagged parameter in a register and an untagged
             // parameter on the stack at the same time.
@@ -380,7 +380,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                     }
                 }
             }
-            count = count.wrapping_add(1);
+            count += 1;
         }
     }
 
@@ -503,7 +503,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
         (*types)[2] = kWasmS128.to_ValueType();
         // One F32 parameter slot to misalign the parameter area.
         for i in 0..kParamRegisters {
-            *(types as *mut ValueType).offset(kReturns.wrapping_add(i) as isize) = kWasmF32.to_ValueType();
+            *(types as *mut ValueType).offset((kReturns + i) as isize) = kWasmF32.to_ValueType();
         }
         (*types)[9] = kWasmF32.to_ValueType();
         let sig = Signature::<ValueType>::new(kReturns as usize, kParams as usize, types as *const ValueType);
@@ -615,7 +615,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
         // The stack return slot should be right above our last parameter, and any
         // argument padding slots. The return slot itself should not be padded.
         let padding: i32 = 0;
-        let first_return_slot: i32 = (-1i32).wrapping_sub(padding.wrapping_add(1));
+        let first_return_slot: i32 = -1 - (padding + 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(return_location.IsCallerFrameSlot()),

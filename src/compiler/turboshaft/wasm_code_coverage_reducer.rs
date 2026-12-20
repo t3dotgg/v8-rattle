@@ -5,7 +5,8 @@
 // From src/compiler/turboshaft/wasm-code-coverage-reducer.h
 
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_0103, EmitProjectionReducer, GraphEmitter_fd6c, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_0103, EmitProjectionReducer, GraphEmitter_fd6c,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, None_, V, WordWithBits};
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
@@ -34,7 +35,7 @@ impl WasmCodeCoverageReducer_4963 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_0103 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_0103
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_0103
     }
 
     /// Increments a coverage counter at a given address.

@@ -50,7 +50,7 @@ impl CpuTraceMarkExtension {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"First parameter to cputracemark() must be a unsigned int32.".as_ptr() as *const [i8; 60],
+                rt::literal(b"First parameter to cputracemark() must be a unsigned int32.\0"),
             );
             return;
         }

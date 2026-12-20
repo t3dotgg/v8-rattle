@@ -467,7 +467,7 @@ impl LanguageServerJson_TestJsonStrings_Test {
                 c"basic.ToString()".as_ptr(),
                 c"\"basic\"".as_ptr(),
                 JsonValue::ToString(basic),
-                c"basic".as_ptr() as *const [i8; 6],
+                rt::literal(b"basic\0"),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -533,7 +533,7 @@ impl LanguageServerJson_TestJsonStrings_Test {
                 c"singleQuote.ToString()".as_ptr(),
                 c"\"'\"".as_ptr(),
                 JsonValue::ToString(singleQuote),
-                c"'".as_ptr() as *const [i8; 2],
+                rt::literal(b"'\0"),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -945,7 +945,7 @@ impl LanguageServerJson_TestJsonArrays_Test {
                 c"string_array[1].ToString()".as_ptr(),
                 c"\"b\"".as_ptr(),
                 JsonValue::ToString(JsonArray::op_index_const(string_array, 1)),
-                c"b".as_ptr() as *const [i8; 2],
+                rt::literal(b"b\0"),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1175,7 +1175,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
         }
         let flag = JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<5>(
             JsonValue::ToObject_const(primitive_fields),
-            c"flag".as_ptr() as *const [i8; 5],
+            rt::literal(b"flag\0"),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1244,7 +1244,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
         }
         let id = JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<3>(
             JsonValue::ToObject_const(primitive_fields),
-            c"id".as_ptr() as *const [i8; 3],
+            rt::literal(b"id\0"),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1344,7 +1344,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
         }
         let array = JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<6>(
             JsonValue::ToObject_const(complex_fields),
-            c"array".as_ptr() as *const [i8; 6],
+            rt::literal(b"array\0"),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1403,7 +1403,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
         }
         let object = JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<7>(
             JsonValue::ToObject_const(complex_fields),
-            c"object".as_ptr() as *const [i8; 7],
+            rt::literal(b"object\0"),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1441,7 +1441,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
                 c"JsonValue::STRING".as_ptr(),
                 &raw const (*JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<5>(
                     JsonValue::ToObject_const(object),
-                    c"name".as_ptr() as *const [i8; 5],
+                    rt::literal(b"name\0"),
                 ))
                 .tag,
                 &JsonValue::STRING,
@@ -1473,9 +1473,9 @@ impl LanguageServerJson_TestJsonObjects_Test {
                 c"\"torque\"".as_ptr(),
                 JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<5>(
                     JsonValue::ToObject_const(object),
-                    c"name".as_ptr() as *const [i8; 5],
+                    rt::literal(b"name\0"),
                 )),
-                c"torque".as_ptr() as *const [i8; 7],
+                rt::literal(b"torque\0"),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1650,7 +1650,7 @@ impl LanguageServerJson_ParserError_Test {
                 rt::temp!(t_7, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_6, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_6.p(), {
-                    HasSubstr::<31>(t_7.p(), c"Parser Error: unexpected token".as_ptr() as *const [i8; 31]);
+                    HasSubstr::<31>(t_7.p(), rt::literal(b"Parser Error: unexpected token\0"));
                     t_7.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_6.live(), c"result.error->message".as_ptr(), &raw const (*__Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::__Cr_op_arrow_f3827(&raw mut (*result).error)).message);
@@ -1829,7 +1829,7 @@ impl LanguageServerJson_LexerError_Test {
                 rt::temp!(t_7, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_6, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_6.p(), {
-                    HasSubstr::<27>(t_7.p(), c"Lexer Error: unknown token".as_ptr() as *const [i8; 27]);
+                    HasSubstr::<27>(t_7.p(), rt::literal(b"Lexer Error: unknown token\0"));
                     t_7.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_6.live(), c"result.error->message".as_ptr(), &raw const (*__Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::__Cr_op_arrow_f3827(&raw mut (*result).error)).message);

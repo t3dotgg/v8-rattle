@@ -76,7 +76,7 @@ impl PersistentHandles {
                 rt::same_bytes(FullObjectSlot::new_usize_ptr(block_start)),
                 rt::same_bytes(FullObjectSlot::new_usize_ptr(block_end)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !vector_usize_ptr::empty(&raw const (*this).blocks_) {
             let block_start = *vector_usize_ptr::back(&raw mut (*this).blocks_);

@@ -419,7 +419,7 @@ impl AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test {
                     c"AlignedSlotAllocator::NumSlotsForWidth(slot_size)".as_ptr(),
                     c"(slot_size + kSlotBytes - 1) / kSlotBytes".as_ptr(),
                     &AlignedSlotAllocator::NumSlotsForWidth(slot_size),
-                    &(slot_size.wrapping_add(kSlotBytes).wrapping_sub(1) / kSlotBytes),
+                    &((slot_size + kSlotBytes - 1) / kSlotBytes),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -439,7 +439,7 @@ impl AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test {
                     }
                 }
             }
-            slot_size = slot_size.wrapping_add(1);
+            slot_size += 1;
         }
     }
 }

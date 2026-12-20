@@ -513,8 +513,7 @@ pub unsafe fn PrintReproducerIfRequested(
                 ctor_i8_ptr_i32(t_6.p(), c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(), 223);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<78>(
                     LogMessage::InternalStream(t_6.live() as *mut LogMessage),
-                    c"unsupported reproducer output location type to print reproduction command for".as_ptr()
-                        as *const [i8; 78],
+                    rt::literal(b"unsupported reproducer output location type to print reproduction command for\0"),
                 ));
             }
         }
@@ -661,8 +660,7 @@ impl Runtime {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<78>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Reproducer output directory must not be empty if not reporting to controller.".as_ptr()
-                        as *const [i8; 78],
+                    rt::literal(b"Reproducer output directory must not be empty if not reporting to controller.\0"),
                 ));
             }
         }
@@ -768,7 +766,7 @@ impl Runtime {
                             optional_string::__Cr_value_or_i8_array_ref_i8_array_ref_const_557_0e1a9(
                                 t_1.p(),
                                 &raw const (*this).crash_type_,
-                                c"Generic crash".as_ptr() as *const [i8; 14],
+                                rt::literal(b"Generic crash\0"),
                             );
                             t_1.live()
                         }),
@@ -1187,20 +1185,20 @@ impl Runtime {
                                         LogMessage::op_shl_i8_array_ref::<43>(
                                             LogMessage::op_shl_i8_array_ref::<40>(
                                                 LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                                c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                                rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                                             ),
-                                            c"Not enough time for running the fuzz test ".as_ptr() as *const [i8; 43],
+                                            rt::literal(b"Not enough time for running the fuzz test \0"),
                                         ),
                                         {
                                             FuzzTest::full_name(t_3.p(), test);
                                             t_3.live()
                                         },
                                     ),
-                                    c" for ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b" for \0"),
                                 ),
                                 test_time_limit,
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         has_enough_time,
                     ));
@@ -1703,9 +1701,9 @@ impl FuzzTestFuzzerImpl {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Invalid fixture driver!".as_ptr() as *const [i8; 24],
+                    rt::literal(b"Invalid fixture driver!\0"),
                 ));
             }
         }
@@ -2089,7 +2087,7 @@ impl FuzzTestFuzzerImpl {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
                     LogMessage::InternalStream(t_3.live() as *mut LogMessage),
-                    c"Failed to read minimizer file!".as_ptr() as *const [i8; 31],
+                    rt::literal(b"Failed to read minimizer file!\0"),
                 ));
             }
         }
@@ -2130,7 +2128,7 @@ impl FuzzTestFuzzerImpl_ReadReproducerToMinimize_Lambda {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl_string_view(
                     LogMessage::op_shl_i8_array_ref::<26>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Multiple inputs found in ".as_ptr() as *const [i8; 26],
+                        rt::literal(b"Multiple inputs found in \0"),
                     ),
                     *(*this).file,
                 ));
@@ -2174,7 +2172,7 @@ impl FuzzTestFuzzerImpl {
                 metadata,
                 /* only_shrink= */ false,
             );
-            mutations_at_once = mutations_at_once.wrapping_sub(1);
+            mutations_at_once -= 1;
         }
     }
 
@@ -2258,7 +2256,7 @@ impl FuzzTestFuzzerImpl {
             ) {
                 *vector_f64::op_index(weights, i) = 1.5e02;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_1, discrete_distribution);
@@ -2317,8 +2315,8 @@ impl FuzzTestFuzzerImpl {
         sample: *mut FuzzTestFuzzerImpl_Input,
         write_to_file: bool,
     ) {
-        let parts = Self::TrySample(this, sample, write_to_file);
-        if !(*this).execution_coverage_.is_null() && ((*this).stats_.runs % 4096 == 0 || parts.new_coverage) {
+        let FuzzTestFuzzerImpl_RunResult { new_coverage, run_time } = Self::TrySample(this, sample, write_to_file);
+        if !(*this).execution_coverage_.is_null() && ((*this).stats_.runs % 4096 == 0 || new_coverage) {
             let coverage = GetExecutionCoverage();
             UntypedDomain::UpdateMemoryDictionary(
                 &raw mut (*this).params_domain_,
@@ -2330,11 +2328,11 @@ impl FuzzTestFuzzerImpl {
                 },
             );
         }
-        if !parts.new_coverage {
+        if !new_coverage {
             return;
         }
         // New coverage, update corpus and weights.
-        (*sample).run_time = parts.run_time;
+        (*sample).run_time = run_time;
         __Cr_deque_04573::<FuzzTestFuzzerImpl_Input>::push_back_Input_ref(&raw mut (*this).corpus_, sample);
         Self::UpdateCorpusDistribution(this);
     }
@@ -2807,7 +2805,7 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl_string_view(
                         LogMessage::op_shl_i8_array_ref::<47>(
                             LogMessage::InternalStream(t_5.live() as *mut LogMessage),
-                            c"Could not parse duration in FUZZTEST_FUZZ_FOR=".as_ptr() as *const [i8; 47],
+                            rt::literal(b"Could not parse duration in FUZZTEST_FUZZ_FOR=\0"),
                         ),
                         fuzz_for,
                     ));
@@ -2957,7 +2955,7 @@ impl FuzzTestFuzzerImpl {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<57>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Caller didn't populate minimal_non_fatal_counterexample_".as_ptr() as *const [i8; 57],
+                        rt::literal(b"Caller didn't populate minimal_non_fatal_counterexample_\0"),
                     ));
                 }
             }
@@ -2979,7 +2977,7 @@ impl FuzzTestFuzzerImpl {
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                     true,
                 );
-                num_mutations = num_mutations.wrapping_sub(1);
+                num_mutations -= 1;
             }
             // Only run it if it actually is different. Random mutations might
             // not actually change the value, or we have reached a minimum that can't be
@@ -3178,8 +3176,7 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<74>(
                     LogMessage::InternalStream(t_4.live() as *mut LogMessage),
-                    c"No seed input coverage registered. Test function might be uninstrumented?".as_ptr()
-                        as *const [i8; 74],
+                    rt::literal(b"No seed input coverage registered. Test function might be uninstrumented?\0"),
                 ));
             }
         }
@@ -3246,7 +3243,7 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 {
                     t_6.live(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut mutation_metadata = MutationMetadata::new();
         let coverage = GetExecutionCoverage();
@@ -3369,7 +3366,7 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_call_Lambda_1348 {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<36>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Corpus input weights are outdated!\n".as_ptr() as *const [i8; 36],
+                        rt::literal(b"Corpus input weights are outdated!\n\0"),
                     ));
                 }
             }

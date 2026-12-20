@@ -180,7 +180,7 @@ pub unsafe fn __str_rfind_i8_usize_4210(__p: *const i8, __sz: usize, __c: i8, mu
         return usize::MAX;
     }
     if __pos < __sz {
-        __pos = __pos.wrapping_add(1);
+        __pos += 1;
     } else {
         __pos = __sz;
     }

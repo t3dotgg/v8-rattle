@@ -10,12 +10,13 @@
 // From third_party/libc++/src/include/__algorithm/equal.h
 
 use crate::lib::__algorithm::comp::__equal_to;
+use crate::lib::__algorithm::equal::__Cr___equal_impl_T_T_T_T___equal_to_ref___identity_ref___identit_4bc0f;
 use crate::lib::__algorithm::unwrap_iter::{
     __Cr___unwrap_iter_T_62_4b333, __Cr___unwrap_iter_T_62_5a597, __Cr___unwrap_iter_T_62_94129,
 };
 use crate::lib::__functional::bind_front::__bind_front_t;
 use crate::lib::__functional::identity::__identity;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_d2053, __wrap_iter};
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_5906, __tree_const_iterator_fb22, __tree_node_f711};
 use crate::lib::__type_traits::invoke::__invoke___identity_ref;
 use crate::lib::__utility::pair::{pair, pair_Node_ptr_ZoneCompactSet_MapRef};
@@ -507,6 +508,29 @@ pub unsafe fn __equal_impl_1_2aac(
 }
 
 #[inline]
+pub unsafe fn equal_const_i32_ptr_7767(
+    __first1: *const i32,
+    __last1: *const i32,
+    __first2: __wrap_iter<*const i32>,
+    __last2: __wrap_iter<*const i32>,
+    __pred: __equal_to,
+) -> bool {
+    if rt::ptr_diff(__last1, __first1) != __Cr_op_sub_T_T_218_d2053::<i32>(__last2, __first2) {
+        return false;
+    }
+    let proj = rt::room!(__identity);
+    __Cr___equal_impl_T_T_T_T___equal_to_ref___identity_ref___identit_4bc0f::<i32>(
+        __Cr___unwrap_iter_T_62_5a597::<*const i32>(__first1),
+        __Cr___unwrap_iter_T_62_5a597::<*const i32>(__last1),
+        __Cr___unwrap_iter_T_62_94129::<*const i32>(__first2),
+        __Cr___unwrap_iter_T_62_94129::<*const i32>(__last2),
+        __pred,
+        proj,
+        proj,
+    )
+}
+
+#[inline]
 pub unsafe fn equal_1e91(
     __first1: *const OpIndex,
     __last1: *const OpIndex,
@@ -619,6 +643,16 @@ pub unsafe fn equal_MachineType_ptr_d40b(
         proj,
         proj,
     )
+}
+
+#[inline]
+pub unsafe fn equal_const_i32_ptr_84e4(
+    __first1: *const i32,
+    __last1: *const i32,
+    __first2: __wrap_iter<*const i32>,
+    __last2: __wrap_iter<*const i32>,
+) -> bool {
+    equal_const_i32_ptr_7767(__first1, __last1, __first2, __last2, rt::zeroed!(__equal_to))
 }
 
 #[inline]

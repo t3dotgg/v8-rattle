@@ -333,7 +333,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> {
-                            __begin_: &[3u32, 9, max_value.wrapping_sub(1)] as *const [u32; 3] as *const u32,
+                            __begin_: &[3u32, 9, max_value - 1] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -467,7 +467,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
                         1,
-                        max_value.wrapping_sub(1),
+                        max_value - 1,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
@@ -554,7 +554,7 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        max_value.wrapping_sub(20),
+                        max_value - 20,
                         20,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -1590,7 +1590,7 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        max_value.wrapping_sub(100),
+                        max_value - 100,
                         100,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -1752,7 +1752,7 @@ impl TurboshaftTypesTest_Word32_Test {
             }
         }
         // Range (wrapping)
-        let large_value = max_value.wrapping_sub(1000);
+        let large_value = max_value - 1000;
         let t = WordType::<32>::Range(
             large_value,
             800,
@@ -1921,7 +1921,7 @@ impl TurboshaftTypesTest_Word32_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
-                    &WordType::<32>::Constant(large_value.wrapping_sub(1)),
+                    &WordType::<32>::Constant(large_value - 1),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -2001,7 +2001,7 @@ impl TurboshaftTypesTest_Word32_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
-                    &WordType::<32>::Constant(large_value.wrapping_add(5)),
+                    &WordType::<32>::Constant(large_value + 5),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -2261,7 +2261,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> {
-                            __begin_: &[100u32, max_value.wrapping_sub(100)] as *const [u32; 2] as *const u32,
+                            __begin_: &[100u32, max_value - 100] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -2307,8 +2307,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> {
-                            __begin_: &[large_value.wrapping_sub(1), large_value.wrapping_add(5)] as *const [u32; 2]
-                                as *const u32,
+                            __begin_: &[large_value - 1, large_value + 5] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -2355,8 +2354,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> {
-                            __begin_: &[large_value, large_value.wrapping_add(5), max_value.wrapping_sub(5)]
-                                as *const [u32; 3] as *const u32,
+                            __begin_: &[large_value, large_value + 5, max_value - 5] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -2528,7 +2526,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
                         200,
-                        max_value.wrapping_sub(200),
+                        max_value - 200,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
@@ -2571,7 +2569,7 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        large_value.wrapping_sub(1),
+                        large_value - 1,
                         max_value,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -2659,8 +2657,8 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        large_value.wrapping_add(100),
-                        max_value.wrapping_sub(100),
+                        large_value + 100,
+                        max_value - 100,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
@@ -2748,7 +2746,7 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        large_value.wrapping_add(100),
+                        large_value + 100,
                         700,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -2792,7 +2790,7 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        large_value.wrapping_sub(1),
+                        large_value - 1,
                         799,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -2836,7 +2834,7 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        large_value.wrapping_add(1),
+                        large_value + 1,
                         801,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -3735,7 +3733,7 @@ impl TurboshaftTypesTest_Word32_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Range(
-                        max_value.wrapping_sub(5),
+                        max_value - 5,
                         4,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -4172,7 +4170,7 @@ impl TurboshaftTypesTest_Word64_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Set_initializer_list_usize_ref(
                         initializer_list::<usize> {
-                            __begin_: &[3usize, 9, max_value.wrapping_sub(1)] as *const [usize; 3] as *const usize,
+                            __begin_: &[3usize, 9, max_value - 1] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -4306,7 +4304,7 @@ impl TurboshaftTypesTest_Word64_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
                         1,
-                        max_value.wrapping_sub(1),
+                        max_value - 1,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
@@ -4393,7 +4391,7 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        max_value.wrapping_sub(20),
+                        max_value - 20,
                         20,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -5435,7 +5433,7 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        max_value.wrapping_sub(100),
+                        max_value - 100,
                         100,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -5600,7 +5598,7 @@ impl TurboshaftTypesTest_Word64_Test {
             }
         }
         // Range (wrapping)
-        let large_value = max_value.wrapping_sub(1000);
+        let large_value = max_value - 1000;
         let t = WordType::<64>::Range_usize(
             large_value,
             800,
@@ -5769,7 +5767,7 @@ impl TurboshaftTypesTest_Word64_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
-                    &WordType::<64>::Constant_usize(large_value.wrapping_sub(1)),
+                    &WordType::<64>::Constant_usize(large_value - 1),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -5849,7 +5847,7 @@ impl TurboshaftTypesTest_Word64_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
-                    &WordType::<64>::Constant_usize(large_value.wrapping_add(5)),
+                    &WordType::<64>::Constant_usize(large_value + 5),
                     &raw const t,
                 )),
                 expected_result: true,
@@ -6115,7 +6113,7 @@ impl TurboshaftTypesTest_Word64_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Set_initializer_list_usize_ref(
                         initializer_list::<usize> {
-                            __begin_: &[100usize, max_value.wrapping_sub(100)] as *const [usize; 2] as *const usize,
+                            __begin_: &[100usize, max_value - 100] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -6161,8 +6159,7 @@ impl TurboshaftTypesTest_Word64_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Set_initializer_list_usize_ref(
                         initializer_list::<usize> {
-                            __begin_: &[large_value.wrapping_sub(1), large_value.wrapping_add(5)] as *const [usize; 2]
-                                as *const usize,
+                            __begin_: &[large_value - 1, large_value + 5] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -6209,8 +6206,8 @@ impl TurboshaftTypesTest_Word64_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Set_initializer_list_usize_ref(
                         initializer_list::<usize> {
-                            __begin_: &[large_value, large_value.wrapping_add(5), max_value.wrapping_sub(5)]
-                                as *const [usize; 3] as *const usize,
+                            __begin_: &[large_value, large_value + 5, max_value - 5] as *const [usize; 3]
+                                as *const usize,
                             __size_: 3,
                         },
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
@@ -6382,7 +6379,7 @@ impl TurboshaftTypesTest_Word64_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
                         200,
-                        max_value.wrapping_sub(200),
+                        max_value - 200,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
@@ -6425,7 +6422,7 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        large_value.wrapping_sub(1),
+                        large_value - 1,
                         max_value,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -6513,8 +6510,8 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        large_value.wrapping_add(100),
-                        max_value.wrapping_sub(100),
+                        large_value + 100,
+                        max_value - 100,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
@@ -6602,7 +6599,7 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        large_value.wrapping_add(100),
+                        large_value + 100,
                         700,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -6646,7 +6643,7 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        large_value.wrapping_sub(1),
+                        large_value - 1,
                         799,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -6690,7 +6687,7 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        large_value.wrapping_add(1),
+                        large_value + 1,
                         801,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -7601,7 +7598,7 @@ impl TurboshaftTypesTest_Word64_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<64>::IsSubtypeOf_Word64Type_ref(
                     &WordType::<64>::Range_usize(
-                        max_value.wrapping_sub(5),
+                        max_value - 5,
                         4,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -18799,12 +18796,12 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         // res: |---|                            |---|
         //       res_to (20)             res_from (max - 100)
         let lhs = WordType::<32>::Range(
-            max32.wrapping_sub(100),
+            max32 - 100,
             50,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let rhs = WordType::<32>::Range(
-            max32.wrapping_sub(200),
+            max32 - 200,
             20,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
@@ -18974,7 +18971,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::Equals(
                     Type::AsWord32(&raw const res),
                     &WordType::<32>::Range(
-                        max32.wrapping_sub(100),
+                        max32 - 100,
                         20,
                         TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
@@ -19137,7 +19134,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
-                    max32.wrapping_sub(101),
+                    max32 - 101,
                 )),
                 expected_result: false,
             };
@@ -19177,7 +19174,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
-                    max32.wrapping_sub(100),
+                    max32 - 100,
                 )),
                 expected_result: true,
             };
@@ -19892,7 +19889,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         //   res_to (0)                   res_from (max)
         // -> {0, max} (normalized to Set)
         let lhs = WordType::<32>::Range(
-            max32.wrapping_sub(10),
+            max32 - 10,
             0,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
@@ -20211,7 +20208,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::Contains(
                     Type::AsWord32(&raw const res),
-                    max32.wrapping_sub(1),
+                    max32 - 1,
                 )),
                 expected_result: false,
             };
@@ -20250,7 +20247,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         // 4. Same test with Word64Type
         let max64: usize = usize::MAX;
         let lhs = WordType::<64>::Range_usize(
-            max64.wrapping_sub(10),
+            max64 - 10,
             0,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );

@@ -84,10 +84,10 @@ impl FastUniformBits<u8> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u8;
+        let mut r = (BitGenRef::call(g) - FastUniformBits_Generate_kMin) as u8;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = ((r as i32).wrapping_shl(FastUniformBits_Generate_kShift as u32) as u8)
-                .wrapping_add(BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u8);
+            r = (((r as i32) << FastUniformBits_Generate_kShift) as u8)
+                .wrapping_add((BitGenRef::call(g) - FastUniformBits_Generate_kMin) as u8);
         }
         r
     }
@@ -100,10 +100,10 @@ impl FastUniformBits<u8> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u8;
+        let mut r = (FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin) as u8;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = ((r as i32).wrapping_shl(FastUniformBits_Generate_kShift as u32) as u8)
-                .wrapping_add(FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u8);
+            r = (((r as i32) << FastUniformBits_Generate_kShift) as u8)
+                .wrapping_add((FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin) as u8);
         }
         r
     }
@@ -161,12 +161,12 @@ impl FastUniformBits<u32> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = NonsecureURBGBase_randen_engine_usize::call(g as *mut NonsecureURBGBase_randen_engine_usize)
-            .wrapping_sub(FastUniformBits_Generate_kMin) as u32;
+        let mut r = (NonsecureURBGBase_randen_engine_usize::call(g as *mut NonsecureURBGBase_randen_engine_usize)
+            - FastUniformBits_Generate_kMin) as u32;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = r.wrapping_shl(FastUniformBits_Generate_kShift as u32).wrapping_add(
-                NonsecureURBGBase_randen_engine_usize::call(g as *mut NonsecureURBGBase_randen_engine_usize)
-                    .wrapping_sub(FastUniformBits_Generate_kMin) as u32,
+            r = (r << FastUniformBits_Generate_kShift).wrapping_add(
+                (NonsecureURBGBase_randen_engine_usize::call(g as *mut NonsecureURBGBase_randen_engine_usize)
+                    - FastUniformBits_Generate_kMin) as u32,
             );
         }
         r
@@ -180,11 +180,10 @@ impl FastUniformBits<u32> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u32;
+        let mut r = (BitGenRef::call(g) - FastUniformBits_Generate_kMin) as u32;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = r
-                .wrapping_shl(FastUniformBits_Generate_kShift as u32)
-                .wrapping_add(BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u32);
+            r = (r << FastUniformBits_Generate_kShift)
+                .wrapping_add((BitGenRef::call(g) - FastUniformBits_Generate_kMin) as u32);
         }
         r
     }
@@ -197,11 +196,10 @@ impl FastUniformBits<u32> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u32;
+        let mut r = (FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin) as u32;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = r
-                .wrapping_shl(FastUniformBits_Generate_kShift as u32)
-                .wrapping_add(FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u32);
+            r = (r << FastUniformBits_Generate_kShift)
+                .wrapping_add((FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin) as u32);
         }
         r
     }
@@ -214,11 +212,10 @@ impl FastUniformBits<u32> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = mt19937::__Cr_call_9d43b(g).wrapping_sub(FastUniformBits_Generate_kMin) as u32;
+        let mut r = (mt19937::__Cr_call_9d43b(g) - FastUniformBits_Generate_kMin) as u32;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = r
-                .wrapping_shl(FastUniformBits_Generate_kShift as u32)
-                .wrapping_add(mt19937::__Cr_call_9d43b(g).wrapping_sub(FastUniformBits_Generate_kMin) as u32);
+            r = (r << FastUniformBits_Generate_kShift)
+                .wrapping_add((mt19937::__Cr_call_9d43b(g) - FastUniformBits_Generate_kMin) as u32);
         }
         r
     }
@@ -272,11 +269,9 @@ impl FastUniformBits<usize> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin);
+        let mut r = BitGenRef::call(g) - FastUniformBits_Generate_kMin;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = r
-                .wrapping_shl(FastUniformBits_Generate_kShift as u32)
-                .wrapping_add(BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin));
+            r = (r << FastUniformBits_Generate_kShift).wrapping_add(BitGenRef::call(g) - FastUniformBits_Generate_kMin);
         }
         r
     }
@@ -289,11 +284,10 @@ impl FastUniformBits<usize> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin);
+        let mut r = FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = r
-                .wrapping_shl(FastUniformBits_Generate_kShift as u32)
-                .wrapping_add(FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin));
+            r = (r << FastUniformBits_Generate_kShift)
+                .wrapping_add(FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin);
         }
         r
     }
@@ -306,11 +300,10 @@ impl FastUniformBits<usize> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = mt19937::__Cr_call_9d43b(g).wrapping_sub(FastUniformBits_Generate_kMin);
+        let mut r = mt19937::__Cr_call_9d43b(g) - FastUniformBits_Generate_kMin;
         for _ in 1..FastUniformBits_Generate_mt19937_kIters {
-            r = r
-                .wrapping_shl(FastUniformBits_Generate_mt19937_kShift as u32)
-                .wrapping_add(mt19937::__Cr_call_9d43b(g).wrapping_sub(FastUniformBits_Generate_kMin));
+            r = (r << FastUniformBits_Generate_mt19937_kShift)
+                .wrapping_add(mt19937::__Cr_call_9d43b(g) - FastUniformBits_Generate_kMin);
         }
         r
     }
@@ -352,10 +345,10 @@ impl FastUniformBits<u16> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u16;
+        let mut r = (BitGenRef::call(g) - FastUniformBits_Generate_kMin) as u16;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = ((r as i32).wrapping_shl(FastUniformBits_Generate_kShift as u32) as u16)
-                .wrapping_add(BitGenRef::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u16);
+            r = (((r as i32) << FastUniformBits_Generate_kShift) as u16)
+                .wrapping_add((BitGenRef::call(g) - FastUniformBits_Generate_kMin) as u16);
         }
         r
     }
@@ -368,10 +361,10 @@ impl FastUniformBits<u16> {
         // The simplified version of FastUniformBits works only on URBGs that have
         // a range that is a power of 2. In this case we simply loop and shift without
         // attempting to balance the bits across calls.
-        let mut r = FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u16;
+        let mut r = (FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin) as u16;
         for _ in 1..FastUniformBits_Generate_kIters {
-            r = ((r as i32).wrapping_shl(FastUniformBits_Generate_kShift as u32) as u16)
-                .wrapping_add(FuzzingMockStream::call(g).wrapping_sub(FastUniformBits_Generate_kMin) as u16);
+            r = (((r as i32) << FastUniformBits_Generate_kShift) as u16)
+                .wrapping_add((FuzzingMockStream::call(g) - FastUniformBits_Generate_kMin) as u16);
         }
         r
     }

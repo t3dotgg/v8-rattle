@@ -9,8 +9,9 @@
 // From third_party/libc++/src/include/__algorithm/move_backward.h
 
 use crate::lib::__algorithm::copy_move_common::{
-    __Cr___copy_backward_trivial_impl_T_T_T_68_235a9, __Cr___copy_backward_trivial_impl_T_T_T_68_d3f51,
-    __Cr___copy_move_unwrap_iters_T_T_T_89_775ff, __Cr___copy_move_unwrap_iters_T_T_T_89_b7e09,
+    __Cr___copy_backward_trivial_impl_T_T_T_68_235a9, __Cr___copy_backward_trivial_impl_T_T_T_68_26665,
+    __Cr___copy_backward_trivial_impl_T_T_T_68_d3f51, __Cr___copy_move_unwrap_iters_T_T_T_89_775ff,
+    __Cr___copy_move_unwrap_iters_T_T_T_89_b7e09, __Cr___copy_move_unwrap_iters_T_T_T_89_bde57,
     __Cr___copy_move_unwrap_iters_T_T_T_89_d4abf, __Cr___copy_move_unwrap_iters_T_T_T_89_f7f7f,
 };
 use crate::lib::__algorithm::in_out_result::__in_out_result;
@@ -74,6 +75,16 @@ impl __move_backward_impl__ClassicAlgPolicy {
     }
 
     #[inline]
+    pub unsafe fn __Cr_call_T_T_T_const_110_df1bf<_In: Copy>(
+        self,
+        __first: *mut _In,
+        __last: *mut _In,
+        __result: *mut _In,
+    ) -> __in_out_result<*mut _In, *mut _In> {
+        __Cr___copy_backward_trivial_impl_T_T_T_68_26665::<_In>(__first, __last, __result)
+    }
+
+    #[inline]
     pub unsafe fn __Cr_call_T_T_T_const_110_939ed<_In: Copy, const N: usize>(
         self,
         __first: *mut _In,
@@ -97,6 +108,15 @@ pub unsafe fn __Cr___move_backward_T_T_T_117_78beb<T: Copy>(
     __result: *mut T,
 ) -> __in_out_result<*mut T, *mut T> {
     __Cr___copy_move_unwrap_iters_T_T_T_89_d4abf::<T>(__first, __last, __result)
+}
+
+#[inline]
+pub unsafe fn __Cr___move_backward_T_T_T_117_a30bb<T: Copy>(
+    __first: *mut T,
+    __last: *mut T,
+    __result: *mut T,
+) -> __in_out_result<*mut T, *mut T> {
+    __Cr___copy_move_unwrap_iters_T_T_T_89_bde57::<T>(__first, __last, __result)
 }
 
 #[inline]
@@ -157,6 +177,11 @@ pub unsafe fn __Cr_move_backward_T_T_T_128_7798d<T: Copy>(
     __result: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
 ) -> *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>> {
     __Cr___move_backward_T_T_T_117_96cb1::<T>(__first, __last, __result).__out_
+}
+
+#[inline]
+pub unsafe fn __Cr_move_backward_T_T_T_128_cd9cb(__first: *mut u8, __last: *mut u8, __result: *mut u8) -> *mut u8 {
+    __Cr___move_backward_T_T_T_117_a30bb::<u8>(__first, __last, __result).__out_
 }
 
 #[inline]

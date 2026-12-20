@@ -143,7 +143,7 @@ pub unsafe fn CheckExceptionInfos<const N: usize, const N_2: i32>(
 pub unsafe fn RunWasm_Unreachable(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
     rt::local!(r, wasm_WasmRunner_2f23b<()>);
-    wasm_WasmRunner_2f23b::<()>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
+    wasm_WasmRunner_2f23b::<()>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
@@ -403,7 +403,7 @@ impl WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test {
 /// Trigger a trap for loading from out-of-bounds.
 pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
     rt::local!(r, wasm_WasmRunner_2f23b<()>);
-    wasm_WasmRunner_2f23b::<()>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
+    wasm_WasmRunner_2f23b::<()>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -417,11 +417,11 @@ pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (-3i32 & ((1 << 7) - 1)) as u8,
+                253 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,

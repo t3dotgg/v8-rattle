@@ -136,7 +136,7 @@ impl FreeList {
                 *__Cr_array_b7f31::<*mut FreeList_Entry, 17>::op_index(&raw mut (*other).free_list_tails_, index) =
                     std::ptr::null_mut::<FreeList_Entry>();
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         (*this).biggest_free_list_index_ = (*this).biggest_free_list_index_.max((*other).biggest_free_list_index_);
         (*other).biggest_free_list_index_ = 0;
@@ -180,7 +180,7 @@ impl FreeList {
                     size: HeapObjectHeader::AllocatedSize_0(entry as *const HeapObjectHeader),
                 };
             }
-            index = index.wrapping_sub(1);
+            index -= 1;
             bucket_size >>= 1;
         }
         (*this).biggest_free_list_index_ = index;
@@ -299,7 +299,7 @@ impl FreeList {
                     entry_size.wrapping_add(HeapObjectHeader::AllocatedSize_0(entry as *const HeapObjectHeader));
                 entry = (*entry).Next();
             }
-            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(bucket_size, 1usize.wrapping_shl(i as u32));
+            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(bucket_size, 1 << i);
             vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(free_count, entry_count);
             vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(free_size, entry_size);
         }

@@ -166,7 +166,7 @@ impl BodyDescriptorBase {
             while offset < inobject_fields_start_offset {
                 Self::internal_IteratePointer_Tagged_HeapObject_i32_T_235_873ef::<ExternalPointerSlotInvalidator>(
                     obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                    offset + EmbedderDataSlot::kTaggedPayloadOffset,
                     v,
                 );
                 ExternalPointerSlotInvalidator::VisitCppHeapPointer(
@@ -201,7 +201,7 @@ impl BodyDescriptorBase {
             Self::IteratePointers_ed6d(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::IteratePointer_d4f5(obj, offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset), v);
+                Self::IteratePointer_d4f5(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
                 ObjectVisitor::VisitCppHeapPointer(
                     v as *mut ObjectVisitor,
                     obj,
@@ -235,11 +235,7 @@ impl BodyDescriptorBase {
             Self::IteratePointers_ConcurrentMarkingVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::IteratePointer_ConcurrentMarkingVisitor(
-                    obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
-                    v,
-                );
+                Self::IteratePointer_ConcurrentMarkingVisitor(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
                 MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitCppHeapPointer(
                     v as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
                     obj,
@@ -273,11 +269,7 @@ impl BodyDescriptorBase {
             Self::IteratePointers_MainMarkingVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::IteratePointer_MainMarkingVisitor(
-                    obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
-                    v,
-                );
+                Self::IteratePointer_MainMarkingVisitor(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
                 MarkingVisitorBase::<MainMarkingVisitor>::VisitCppHeapPointer(
                     v as *mut MarkingVisitorBase<MainMarkingVisitor>,
                     obj,
@@ -311,11 +303,7 @@ impl BodyDescriptorBase {
             Self::IteratePointers_SharedHeapObjectVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::IteratePointer_SharedHeapObjectVisitor(
-                    obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
-                    v,
-                );
+                Self::IteratePointer_SharedHeapObjectVisitor(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
                 ObjectVisitor::VisitCppHeapPointer(
                     v as *mut ObjectVisitor,
                     obj,
@@ -349,11 +337,7 @@ impl BodyDescriptorBase {
             Self::IteratePointers_ObjectVisitorForwarder(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::IteratePointer_ObjectVisitorForwarder(
-                    obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
-                    v,
-                );
+                Self::IteratePointer_ObjectVisitorForwarder(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
                 ObjectVisitorForwarder::VisitCppHeapPointer(
                     v,
                     obj,
@@ -387,11 +371,7 @@ impl BodyDescriptorBase {
             Self::IteratePointers_RecordMigratedSlotVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::IteratePointer_RecordMigratedSlotVisitor(
-                    obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
-                    v,
-                );
+                Self::IteratePointer_RecordMigratedSlotVisitor(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
                 ObjectVisitor::VisitCppHeapPointer(
                     v as *mut ObjectVisitor,
                     obj,
@@ -427,7 +407,7 @@ impl BodyDescriptorBase {
             while offset < inobject_fields_start_offset {
                 Self::internal_IteratePointer_Tagged_HeapObject_i32_T_235_873ef::<ScavengerCopiedObjectVisitor>(
                     obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                    offset + EmbedderDataSlot::kTaggedPayloadOffset,
                     v,
                 );
                 ObjectVisitor::VisitCppHeapPointer(
@@ -465,7 +445,7 @@ impl BodyDescriptorBase {
             while offset < inobject_fields_start_offset {
                 Self::internal_IteratePointer_Tagged_HeapObject_i32_T_235_873ef::<ScavengerPromotedObjectVisitor>(
                     obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                    offset + EmbedderDataSlot::kTaggedPayloadOffset,
                     v,
                 );
                 ObjectVisitor::VisitCppHeapPointer(
@@ -503,7 +483,7 @@ impl BodyDescriptorBase {
             while offset < inobject_fields_start_offset {
                 Self::internal_IteratePointer_Tagged_HeapObject_i32_T_235_8fef3::<N>(
                     obj,
-                    offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                    offset + EmbedderDataSlot::kTaggedPayloadOffset,
                     v,
                 );
                 YoungGenerationMarkingVisitor::<N>::VisitCppHeapPointer(
@@ -4913,7 +4893,7 @@ impl DescriptorArray_BodyDescriptor {
             let entry_offset = DescriptorArray::OffsetOfDescriptorAt(i);
             BodyDescriptorBase::IteratePointers_ed6d(
                 obj,
-                entry_offset.wrapping_add(DescriptorArray::kEntryKeyOffset),
+                entry_offset + DescriptorArray::kEntryKeyOffset,
                 entry_offset.wrapping_add(DescriptorArray::kEntryValueOffset),
                 v,
             );
@@ -4944,7 +4924,7 @@ impl DescriptorArray_BodyDescriptor {
             let entry_offset = DescriptorArray::OffsetOfDescriptorAt(i);
             BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(
                 obj,
-                entry_offset.wrapping_add(DescriptorArray::kEntryKeyOffset),
+                entry_offset + DescriptorArray::kEntryKeyOffset,
                 entry_offset.wrapping_add(DescriptorArray::kEntryValueOffset),
                 v,
             );
@@ -4975,7 +4955,7 @@ impl DescriptorArray_BodyDescriptor {
             let entry_offset = DescriptorArray::OffsetOfDescriptorAt(i);
             BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(
                 obj,
-                entry_offset.wrapping_add(DescriptorArray::kEntryKeyOffset),
+                entry_offset + DescriptorArray::kEntryKeyOffset,
                 entry_offset.wrapping_add(DescriptorArray::kEntryValueOffset),
                 v,
             );
@@ -5006,7 +4986,7 @@ impl DescriptorArray_BodyDescriptor {
             let entry_offset = DescriptorArray::OffsetOfDescriptorAt(i);
             BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
                 obj,
-                entry_offset.wrapping_add(DescriptorArray::kEntryKeyOffset),
+                entry_offset + DescriptorArray::kEntryKeyOffset,
                 entry_offset.wrapping_add(DescriptorArray::kEntryValueOffset),
                 v,
             );
@@ -5037,7 +5017,7 @@ impl DescriptorArray_BodyDescriptor {
             let entry_offset = DescriptorArray::OffsetOfDescriptorAt(i);
             BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(
                 obj,
-                entry_offset.wrapping_add(DescriptorArray::kEntryKeyOffset),
+                entry_offset + DescriptorArray::kEntryKeyOffset,
                 entry_offset.wrapping_add(DescriptorArray::kEntryValueOffset),
                 v,
             );
@@ -5066,7 +5046,7 @@ impl DescriptorArray_BodyDescriptor {
             let entry_offset = DescriptorArray::OffsetOfDescriptorAt(i);
             BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(
                 obj,
-                entry_offset.wrapping_add(DescriptorArray::kEntryKeyOffset),
+                entry_offset + DescriptorArray::kEntryKeyOffset,
                 entry_offset.wrapping_add(DescriptorArray::kEntryValueOffset),
                 v,
             );
@@ -5095,7 +5075,7 @@ impl DescriptorArray_BodyDescriptor {
             let entry_offset = DescriptorArray::OffsetOfDescriptorAt(i);
             BodyDescriptorBase::IteratePointers::<N>(
                 obj,
-                entry_offset.wrapping_add(DescriptorArray::kEntryKeyOffset),
+                entry_offset + DescriptorArray::kEntryKeyOffset,
                 entry_offset.wrapping_add(DescriptorArray::kEntryValueOffset),
                 v,
             );
@@ -5386,7 +5366,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ExternalPointerSlotInvalidator(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5413,7 +5393,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ee14(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5440,7 +5420,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ConcurrentMarkingVisitor(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5467,7 +5447,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_MainMarkingVisitor(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5494,7 +5474,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_SharedHeapObjectVisitor(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5521,7 +5501,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ObjectVisitorForwarder(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5548,7 +5528,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_RecordMigratedSlotVisitor(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5575,7 +5555,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ScavengerCopiedObjectVisitor(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5602,7 +5582,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ScavengerPromotedObjectVisitor(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5629,7 +5609,7 @@ impl JSWeakRef_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl::<N>(
             map,
             obj,
-            (offset_of!(JSWeakRef, target_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSWeakRef, target_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5820,7 +5800,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ExternalPointerSlotInvalidator(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5847,7 +5827,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ee14(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5874,7 +5854,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ConcurrentMarkingVisitor(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5901,7 +5881,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_MainMarkingVisitor(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5928,7 +5908,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_SharedHeapObjectVisitor(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5955,7 +5935,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ObjectVisitorForwarder(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -5982,7 +5962,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_RecordMigratedSlotVisitor(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -6009,7 +5989,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ScavengerCopiedObjectVisitor(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -6036,7 +6016,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl_ScavengerPromotedObjectVisitor(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -6063,7 +6043,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
         BodyDescriptorBase::IterateJSObjectBodyImpl::<N>(
             map,
             obj,
-            (offset_of!(JSFinalizationRegistry, next_dirty_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSFinalizationRegistry, next_dirty_) as i32).wrapping_add(kTaggedSize),
             object_size,
             v,
         );
@@ -6085,7 +6065,7 @@ const _: () = assert!(AllocationSite_BodyDescriptor::kEndOffset as usize == size
 impl AllocationSite_BodyDescriptor {
     pub const kStartOffset: i32 = size_of::<HeapObject>() as i32;
 
-    pub const kEndOffset: i32 = (offset_of!(AllocationSite, dependent_code_) + kTaggedSize as usize) as i32;
+    pub const kEndOffset: i32 = (offset_of!(AllocationSite, dependent_code_) as i32).wrapping_add(kTaggedSize);
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
@@ -6456,7 +6436,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_35ff(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -6476,7 +6456,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_ConcurrentMarkingVisitor(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitExternalPointer(
@@ -6505,7 +6485,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_MainMarkingVisitor(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         MarkingVisitorBase::<MainMarkingVisitor>::VisitExternalPointer(
@@ -6534,7 +6514,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_SharedHeapObjectVisitor(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ObjectVisitor::VisitExternalPointer(
@@ -6563,7 +6543,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_ObjectVisitorForwarder(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ObjectVisitorForwarder::VisitExternalPointer(
@@ -6592,7 +6572,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -6612,7 +6592,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerCopiedObjectVisitor(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::internal_VisitExternalPointer_Tagged_HeapObject_ExternalPointerSlot_2ab60(v as *mut ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1>, obj, HeapObject::RawExternalPointerField(obj.op_arrow(), offset_of!(JSArrayBuffer, extension_) as i32, TagRange::new(kArrayBufferExtensionTag)));
@@ -6633,7 +6613,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerPromotedObjectVisitor(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::internal_VisitExternalPointer_Tagged_HeapObject_ExternalPointerSlot_7ab0e(v as *mut ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0>, obj, HeapObject::RawExternalPointerField(obj.op_arrow(), offset_of!(JSArrayBuffer, extension_) as i32, TagRange::new(kArrayBufferExtensionTag)));
@@ -6659,7 +6639,7 @@ impl JSArrayBuffer_BodyDescriptor {
         BodyDescriptorBase::IterateMaybeWeakPointers::<N>(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key_) as i32,
-            (offset_of!(JSArrayBuffer, views_or_detach_key_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBuffer, views_or_detach_key_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         YoungGenerationMarkingVisitor::<N>::VisitExternalPointer(
@@ -6721,7 +6701,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ed6d(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6739,7 +6719,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6757,7 +6737,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_MainMarkingVisitor(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6775,7 +6755,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6793,7 +6773,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6811,7 +6791,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6829,7 +6809,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6847,7 +6827,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6870,7 +6850,7 @@ impl JSArrayBufferView_BodyDescriptor {
         BodyDescriptorBase::IteratePointers::<N>(
             obj,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            (offset_of!(JSArrayBufferView, buffer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSArrayBufferView, buffer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -6911,7 +6891,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ed6d(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -6932,7 +6912,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -6953,7 +6933,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_MainMarkingVisitor(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -6974,7 +6954,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -6995,7 +6975,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -7016,7 +6996,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -7037,7 +7017,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -7058,7 +7038,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -7079,7 +7059,7 @@ impl JSTypedArray_BodyDescriptor {
         BodyDescriptorBase::IteratePointers::<N>(
             obj,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            (offset_of!(JSTypedArray, base_pointer_) + kTaggedSize as usize) as i32,
+            (offset_of!(JSTypedArray, base_pointer_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         // JSObject tail: possible embedder fields + in-object properties.
@@ -7722,7 +7702,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7742,7 +7722,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7762,7 +7742,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7782,7 +7762,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7802,7 +7782,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7822,7 +7802,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7842,7 +7822,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7862,7 +7842,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7880,10 +7860,9 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::SizeFor::<
-            { SmallOrderedHashMap::kPrefixSize },
-            { SmallOrderedHashMap::kEntrySize },
-        >(SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_Capacity_const_62cd9(
+        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_SizeFor_i32_688d9(SmallOrderedHashTableImpl::<
+            SmallOrderedHashMap,
+        >::internal_Capacity_const_62cd9(
             table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedHashMap>
         ))
     }
@@ -7899,7 +7878,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashMap::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetBucketsStartOffset_const_7b342(
@@ -7921,7 +7900,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -7941,7 +7920,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -7961,7 +7940,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -7981,7 +7960,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -8001,7 +7980,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -8021,7 +8000,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -8041,7 +8020,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -8061,7 +8040,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -8079,10 +8058,9 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::SizeFor::<
-            { SmallOrderedHashSet::kPrefixSize },
-            { SmallOrderedHashSet::kEntrySize },
-        >(SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_Capacity_const_5a193(
+        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_SizeFor_i32_77b74(SmallOrderedHashTableImpl::<
+            SmallOrderedHashSet,
+        >::internal_Capacity_const_5a193(
             table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedHashSet>
         ))
     }
@@ -8098,7 +8076,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::DataTableStartOffset::<
+        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_DataTableStartOffset_01423::<
             { SmallOrderedHashSet::kPrefixSize },
         >();
         let end_offset = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_GetBucketsStartOffset_const_0dc3c(
@@ -8120,9 +8098,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8141,9 +8118,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8162,9 +8138,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8183,9 +8158,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8204,9 +8178,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8225,9 +8198,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8246,9 +8218,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8267,9 +8238,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8286,12 +8256,11 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::SizeFor::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-            { SmallOrderedNameDictionary::kEntrySize },
-        >(SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_Capacity_const_55fd3(
-            table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
-        ))
+        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_SizeFor_i32_d615d(
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_Capacity_const_55fd3(
+                table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>
+            ),
+        )
     }
 
     #[inline]
@@ -8305,9 +8274,8 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
             obj,
             SourceLocation::CurrentIfDebug(),
         );
-        let start_offset = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::DataTableStartOffset::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-        >();
+        let start_offset =
+            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_DataTableStartOffset_157c1();
         let end_offset =
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_GetBucketsStartOffset_const_f2121(
                 table.op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -9899,7 +9867,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ed6d(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer::<PromotedPageRecordMigratedSlotVisitor>(
@@ -9927,7 +9895,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer_ConcurrentMarkingVisitor(
@@ -9955,7 +9923,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_MainMarkingVisitor(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer_MainMarkingVisitor(
@@ -9983,7 +9951,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer::<MarkCompactCollector_SharedHeapObjectVisitor>(
@@ -10013,7 +9981,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer_ObjectVisitorForwarder(
@@ -10038,7 +10006,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer_RecordMigratedSlotVisitor(
@@ -10066,7 +10034,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer::<ScavengerCopiedObjectVisitor>(
@@ -10094,7 +10062,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer::<ScavengerPromotedObjectVisitor>(
@@ -10122,7 +10090,7 @@ impl DebugInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers::<N>(
             obj,
             offset_of!(DebugInfo, shared_) as i32,
-            (offset_of!(DebugInfo, coverage_info_) + kTaggedSize as usize) as i32,
+            (offset_of!(DebugInfo, coverage_info_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         BodyDescriptorBase::IterateProtectedPointer::<YoungGenerationMarkingVisitor<N>>(
@@ -14497,7 +14465,7 @@ impl WasmStruct_BodyDescriptor {
                     WasmStruct::RawField(wasm_struct.op_arrow(), offset),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -14528,7 +14496,7 @@ impl WasmStruct_BodyDescriptor {
                     WasmStruct::RawField(wasm_struct.op_arrow(), offset),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -14559,7 +14527,7 @@ impl WasmStruct_BodyDescriptor {
                     WasmStruct::RawField(wasm_struct.op_arrow(), offset),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -14582,7 +14550,7 @@ impl WasmStruct_BodyDescriptor {
             if CanonicalStructType::field(type_, i).base.is_ref() {
                 MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitPointer_Tagged_HeapObject_CompressedObjectSlot_d081e(v as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, wasm_struct.base, WasmStruct::RawField(wasm_struct.op_arrow(), offset));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -14605,7 +14573,7 @@ impl WasmStruct_BodyDescriptor {
             if CanonicalStructType::field(type_, i).base.is_ref() {
                 MarkingVisitorBase::<MainMarkingVisitor>::internal_VisitPointer_Tagged_HeapObject_CompressedObjectSlot_eb457(v as *mut MarkingVisitorBase<MainMarkingVisitor>, wasm_struct.base, WasmStruct::RawField(wasm_struct.op_arrow(), offset));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -14636,7 +14604,7 @@ impl WasmStruct_BodyDescriptor {
                     WasmStruct::RawField(wasm_struct.op_arrow(), offset),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -14663,7 +14631,7 @@ impl WasmStruct_BodyDescriptor {
                     WasmStruct::RawField(wasm_struct.op_arrow(), offset),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -14694,7 +14662,7 @@ impl WasmStruct_BodyDescriptor {
                     WasmStruct::RawField(wasm_struct.op_arrow(), offset),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -15718,7 +15686,7 @@ impl WasmCustomMap_BodyDescriptor {
                     rt::same_bytes(WasmCustomMap::RawField(wasm_struct.op_arrow(), offset)),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -16526,7 +16494,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::internal_IteratePointer_Tagged_HeapObject_i32_T_235_873ef::<
                 ExternalPointerSlotInvalidator,
-            >(obj, offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset), v);
+            >(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
             ExternalPointerSlotInvalidator::VisitCppHeapPointer(
                 v,
                 obj,
@@ -16548,11 +16516,7 @@ impl EmbedderDataArray_BodyDescriptor {
     ) {
         let mut offset = EmbedderDataArray::OffsetOfElementAt(0);
         while offset < object_size {
-            BodyDescriptorBase::IteratePointer_d4f5(
-                obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
-                v,
-            );
+            BodyDescriptorBase::IteratePointer_d4f5(obj, offset + EmbedderDataSlot::kTaggedPayloadOffset, v);
             ObjectVisitor::VisitCppHeapPointer(
                 v as *mut ObjectVisitor,
                 obj,
@@ -16576,7 +16540,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::IteratePointer_ConcurrentMarkingVisitor(
                 obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                offset + EmbedderDataSlot::kTaggedPayloadOffset,
                 v,
             );
             MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitCppHeapPointer(
@@ -16602,7 +16566,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::IteratePointer_MainMarkingVisitor(
                 obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                offset + EmbedderDataSlot::kTaggedPayloadOffset,
                 v,
             );
             MarkingVisitorBase::<MainMarkingVisitor>::VisitCppHeapPointer(
@@ -16628,7 +16592,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::IteratePointer_SharedHeapObjectVisitor(
                 obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                offset + EmbedderDataSlot::kTaggedPayloadOffset,
                 v,
             );
             ObjectVisitor::VisitCppHeapPointer(
@@ -16654,7 +16618,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::IteratePointer_ObjectVisitorForwarder(
                 obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                offset + EmbedderDataSlot::kTaggedPayloadOffset,
                 v,
             );
             ObjectVisitorForwarder::VisitCppHeapPointer(
@@ -16680,7 +16644,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::IteratePointer_RecordMigratedSlotVisitor(
                 obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                offset + EmbedderDataSlot::kTaggedPayloadOffset,
                 v,
             );
             ObjectVisitor::VisitCppHeapPointer(
@@ -16706,7 +16670,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::internal_IteratePointer_Tagged_HeapObject_i32_T_235_873ef::<ObjectVisitor>(
                 obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                offset + EmbedderDataSlot::kTaggedPayloadOffset,
                 v,
             );
             crate::src::objects::visitors::ObjectVisitor::VisitCppHeapPointer(
@@ -16732,7 +16696,7 @@ impl EmbedderDataArray_BodyDescriptor {
         while offset < object_size {
             BodyDescriptorBase::internal_IteratePointer_Tagged_HeapObject_i32_T_235_8fef3::<N>(
                 obj,
-                offset.wrapping_add(EmbedderDataSlot::kTaggedPayloadOffset),
+                offset + EmbedderDataSlot::kTaggedPayloadOffset,
                 v,
             );
             YoungGenerationMarkingVisitor::<N>::VisitCppHeapPointer(
@@ -16773,10 +16737,11 @@ impl EphemeronHashTable_BodyDescriptor {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key_index = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                { kEntrySize },
-                { kElementsStartIndex },
-            >(i);
+            let key_index =
+                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(i);
             let value_index = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i);
             BodyDescriptorBase::IterateEphemeron::<ExternalPointerSlotInvalidator>(
                 obj,
@@ -16810,10 +16775,11 @@ impl EphemeronHashTable_BodyDescriptor {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key_index = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                { kEntrySize },
-                { kElementsStartIndex },
-            >(i);
+            let key_index =
+                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(i);
             let value_index = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i);
             BodyDescriptorBase::IterateEphemeron::<MarkCompactCollector_SharedHeapObjectVisitor>(
                 obj,
@@ -16847,10 +16813,11 @@ impl EphemeronHashTable_BodyDescriptor {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key_index = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                { kEntrySize },
-                { kElementsStartIndex },
-            >(i);
+            let key_index =
+                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(i);
             let value_index = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i);
             BodyDescriptorBase::IterateEphemeron_ObjectVisitorForwarder(
                 obj,
@@ -16884,10 +16851,11 @@ impl EphemeronHashTable_BodyDescriptor {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key_index = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                { kEntrySize },
-                { kElementsStartIndex },
-            >(i);
+            let key_index =
+                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(i);
             let value_index = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i);
             BodyDescriptorBase::IterateEphemeron_RecordMigratedSlotVisitor(
                 obj,
@@ -16921,10 +16889,11 @@ impl EphemeronHashTable_BodyDescriptor {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key_index = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                { kEntrySize },
-                { kElementsStartIndex },
-            >(i);
+            let key_index =
+                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(i);
             let value_index = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i);
             BodyDescriptorBase::IterateEphemeron_ScavengerPromotedObjectVisitor(
                 obj,
@@ -18390,7 +18359,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ed6d(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -18405,7 +18374,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitExternalPointer(
@@ -18429,7 +18398,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_MainMarkingVisitor(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         MarkingVisitorBase::<MainMarkingVisitor>::VisitExternalPointer(
@@ -18453,7 +18422,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ObjectVisitor::VisitExternalPointer(
@@ -18477,7 +18446,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ObjectVisitorForwarder::VisitExternalPointer(
@@ -18501,7 +18470,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
     }
@@ -18516,7 +18485,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::internal_VisitExternalPointer_Tagged_HeapObject_ExternalPointerSlot_2ab60(v as *mut ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1>, obj, HeapObject::RawExternalPointerField(obj.op_arrow(), offset_of!(FunctionTemplateInfo, callback_) as i32, TagRange::new(kFunctionTemplateInfoCallbackTag)));
@@ -18532,7 +18501,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::internal_VisitExternalPointer_Tagged_HeapObject_ExternalPointerSlot_7ab0e(v as *mut ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0>, obj, HeapObject::RawExternalPointerField(obj.op_arrow(), offset_of!(FunctionTemplateInfo, callback_) as i32, TagRange::new(kFunctionTemplateInfoCallbackTag)));
@@ -18548,7 +18517,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
         BodyDescriptorBase::IteratePointers::<N>(
             obj,
             offset_of!(TemplateInfo, template_info_flags_) as i32,
-            (offset_of!(FunctionTemplateInfo, callback_data_) + kTaggedSize as usize) as i32,
+            (offset_of!(FunctionTemplateInfo, callback_data_) as i32).wrapping_add(kTaggedSize),
             v,
         );
         YoungGenerationMarkingVisitor::<N>::VisitExternalPointer(

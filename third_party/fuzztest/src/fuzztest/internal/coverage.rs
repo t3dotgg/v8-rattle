@@ -57,7 +57,7 @@ impl ExecutionCoverage {
     /// Try update comparison coverage score.
     /// If a higher score is found, set new_cmp_ to be mark a new coverage.
     pub unsafe fn UpdateCmpMap(this: *mut Self, mut index: usize, hamming_dist: u8, absolute_dist: u8) {
-        index = index % Self::kCmpCovMapSize;
+        index %= Self::kCmpCovMapSize;
         // Normalize counter value with log2 to reduce corpus size.
         let p_1 = (&raw mut (*this).new_cmp_counter_map_ as *mut u8).add(index);
         *p_1 = (*p_1).wrapping_add(1);
@@ -205,7 +205,7 @@ pub unsafe fn UpdateVectorized(
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<40>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"size cannot be smaller than block size!".as_ptr() as *const [i8; 40],
+                rt::literal(b"size cannot be smaller than block size!\0"),
             ));
         }
     }
@@ -244,7 +244,7 @@ pub unsafe fn UpdateVectorized(
             &raw const merge_data,
             integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
         );
-        size = size.wrapping_sub(kVectorSize);
+        size -= kVectorSize;
         execution_data = execution_data.add(kVectorSize);
         corpus_data = corpus_data.add(kVectorSize);
     }
@@ -373,8 +373,8 @@ impl CorpusCoverage {
     pub unsafe fn ctor(this: *mut Self, mut map_size: usize) {
         let alignment: usize = 64;
         // Round up to a multiple of alignment.
-        map_size = map_size.wrapping_add(alignment.wrapping_sub(1));
-        map_size = map_size.wrapping_sub(rt::rem(map_size, alignment));
+        map_size = map_size.wrapping_add(alignment - 1);
+        map_size = map_size.wrapping_sub(map_size % alignment);
         // And allocate an extra step to make sure the alignment logic has the
         // necessary space.
         map_size = map_size.wrapping_add(alignment);
@@ -402,7 +402,7 @@ impl CorpusCoverage {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<19>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Map size mismatch.".as_ptr() as *const [i8; 19],
+                    rt::literal(b"Map size mismatch.\0"),
                 ));
             }
         }

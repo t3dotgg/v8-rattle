@@ -27,7 +27,7 @@ use crate::src::compiler::code_assembler::CodeAssembler_MessageWithSourceLocatio
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::access_builder::AccessBuilderTS;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, ConditionWithHint,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, ConditionWithHint,
     EmitProjectionReducer_5904, GraphEmitter_b11c, ReducerBase, ScopedVar, Var, kUnknown, turboshaft_Label_12b82,
     turboshaft_Label_6dde7,
 };
@@ -47,7 +47,6 @@ use crate::src::compiler::turboshaft::runtime_call_descriptors::{
 };
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::compiler::write_barrier_kind::kNoWriteBarrier;
-use crate::src::copies::lib::tuple::{get_0_bool_LoopLabel_Label, get_1_bool_LoopLabel_Label, get_2_bool_LoopLabel_Label};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::bigint::BigInt;
@@ -110,7 +109,9 @@ impl FeedbackCollectorReducer_35d3 {
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_e670
+    }
 
     #[inline]
     pub unsafe fn HasFeedbackCollector() -> bool { true }
@@ -290,11 +291,11 @@ impl FeedbackCollectorReducer_35d3 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_34e0f(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts();
     }
 
     #[inline]
@@ -340,7 +341,7 @@ impl FeedbackCollectorReducer_35d3 {
         // Store updated feedback byte back to BytecodeArray.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_16b22(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, (*this).bytecode_array_.base, OptionalOpIndex::new_OpIndex((*this).embedded_feedback_offset_.base), new_feedback.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::Uint8(), kNoWriteBarrier, 0, 0, false, kTrustedPointerNullTag);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_34e0f(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts();
     }
 }
 
@@ -370,7 +371,9 @@ impl BuiltinsReducer_3ab1 {
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_e670
+    }
 
     #[inline]
     pub unsafe fn EmitEpilog(this: *mut Self, catch_block: *mut Block) {
@@ -516,7 +519,7 @@ impl BuiltinsReducer_3ab1 {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }
@@ -537,9 +540,9 @@ impl BuiltinsReducer_3ab1 {
                 });
             }
             let _parts = rt::guard(parts);
-            let run_loop_667 = get_0_bool_LoopLabel_Label(parts);
-            let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
-            let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
+            let run_loop_667 = &raw mut (*parts).__base_.base___tuple_leaf_0_bool_0.__value_;
+            let loop_header_xx = &raw mut (*parts).__base_.base___tuple_leaf_1_LoopLabel_0.__value_;
+            let loop_exit_xx = &raw mut (*parts).__base_.base___tuple_leaf_2_Label_0.__value_;
             while *run_loop_667 {
                 let map = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_LoadMapField_V_Object_SharedFlag_264e4(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, Var::<HeapObject, Assembler_e670>::turboshaft_to_V_Object_Object_const_1055_dfc3c(value_heap_object as *const Var<HeapObject, Assembler_e670>), StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
                 {
@@ -567,7 +570,7 @@ impl BuiltinsReducer_3ab1 {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
                 let instance_type = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_LoadInstanceTypeField_V_Map_c47ce(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, map);
@@ -623,7 +626,7 @@ impl BuiltinsReducer_3ab1 {
                                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                             }
                                             bound = false as i32;
-                                            iteration = iteration.wrapping_add(1);
+                                            iteration += 1;
                                         }
                                     }
                                 }
@@ -637,7 +640,7 @@ impl BuiltinsReducer_3ab1 {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                 }
@@ -692,7 +695,7 @@ impl BuiltinsReducer_3ab1 {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
                 // Not an oddball either -> convert.

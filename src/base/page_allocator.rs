@@ -16,6 +16,32 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{OS, OS_MemoryPermission, os_memory_permission};
 
+const _: () = assert!(
+    crate::include::v8_platform::PageAllocator::kNoAccess as i32 == os_memory_permission::kNoAccess,
+    "mismatching enum: PageAllocator::kNoAccess"
+);
+
+const _: () = assert!(
+    crate::include::v8_platform::PageAllocator::kReadWrite as i32 == os_memory_permission::kReadWrite,
+    "mismatching enum: PageAllocator::kReadWrite"
+);
+
+const _: () = assert!(
+    crate::include::v8_platform::PageAllocator::kReadWriteExecute as i32 == os_memory_permission::kReadWriteExecute,
+    "mismatching enum: PageAllocator::kReadWriteExecute"
+);
+
+const _: () = assert!(
+    crate::include::v8_platform::PageAllocator::kReadExecute as i32 == os_memory_permission::kReadExecute,
+    "mismatching enum: PageAllocator::kReadExecute"
+);
+
+const _: () = assert!(
+    crate::include::v8_platform::PageAllocator::kNoAccessWillJitLater as i32
+        == os_memory_permission::kNoAccessWillJitLater,
+    "mismatching enum: PageAllocator::kNoAccessWillJitLater"
+);
+
 impl PageAllocator {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut crate::include::v8_platform::PageAllocator) = crate::include::v8_platform::PageAllocator::new();

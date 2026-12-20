@@ -16,7 +16,7 @@ use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_81c9,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_81c9,
     ConditionWithHint, GraphEmitter_002e, ReducerBase,
 };
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer_926a;
@@ -52,7 +52,7 @@ impl GrowableStacksReducer_5e3e {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_81c9 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_81c9
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_81c9
     }
 
     #[inline]
@@ -167,7 +167,7 @@ impl GrowableStacksReducer_5e3e {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         V::<None_>::Invalid()

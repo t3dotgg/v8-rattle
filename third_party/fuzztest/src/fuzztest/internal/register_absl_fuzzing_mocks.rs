@@ -311,15 +311,12 @@ impl ImplLogUniform<i8> {
             fuzzing_mock_stream_instruction::kMean => {
                 if a > 0 && b > a {
                     let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
-                    return rt::f64_to_i8((b as i32).wrapping_sub(a as i32) as f64 / log_b_over_a);
+                    return rt::f64_to_i8((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
             fuzzing_mock_stream_instruction::kAlternateVariate => {
-                return FuzzingMockStream::get_int_value_in_range(
-                    &raw mut (*this).urbg,
-                    (b as i32).wrapping_sub(a as i32) as usize,
-                )
-                .wrapping_add(a);
+                return FuzzingMockStream::get_int_value_in_range(&raw mut (*this).urbg, (b as i32 - a as i32) as usize)
+                    .wrapping_add(a);
             }
             _ => {}
         }
@@ -339,7 +336,7 @@ impl ImplLogUniform<i32> {
             fuzzing_mock_stream_instruction::kMean => {
                 if a > 0 && b > a {
                     let log_b_over_a = log_f64(b as f64 / a as f64);
-                    return rt::f64_to_i32(b.wrapping_sub(a) as f64 / log_b_over_a);
+                    return rt::f64_to_i32((b - a) as f64 / log_b_over_a);
                 }
             }
             fuzzing_mock_stream_instruction::kAlternateVariate => {
@@ -364,7 +361,7 @@ impl ImplLogUniform<i64> {
             fuzzing_mock_stream_instruction::kMean => {
                 if a > 0 && b > a {
                     let log_b_over_a = log_f64(b as f64 / a as f64);
-                    return rt::f64_to_i64(b.wrapping_sub(a) as f64 / log_b_over_a);
+                    return rt::f64_to_i64((b - a) as f64 / log_b_over_a);
                 }
             }
             fuzzing_mock_stream_instruction::kAlternateVariate => {
@@ -389,7 +386,7 @@ impl ImplLogUniform<isize> {
             fuzzing_mock_stream_instruction::kMean => {
                 if a > 0 && b > a {
                     let log_b_over_a = log_f64(b as f64 / a as f64);
-                    return rt::f64_to_isize(b.wrapping_sub(a) as f64 / log_b_over_a);
+                    return rt::f64_to_isize((b - a) as f64 / log_b_over_a);
                 }
             }
             fuzzing_mock_stream_instruction::kAlternateVariate => {
@@ -417,13 +414,13 @@ impl ImplLogUniform<i16> {
             fuzzing_mock_stream_instruction::kMean => {
                 if a > 0 && b > a {
                     let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
-                    return rt::f64_to_i16((b as i32).wrapping_sub(a as i32) as f64 / log_b_over_a);
+                    return rt::f64_to_i16((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i16(
                     &raw mut (*this).urbg,
-                    (b as i32).wrapping_sub(a as i32) as usize,
+                    (b as i32 - a as i32) as usize,
                 )
                 .wrapping_add(a);
             }
@@ -445,13 +442,13 @@ impl ImplLogUniform<u8> {
             fuzzing_mock_stream_instruction::kMean => {
                 if a > 0 && b > a {
                     let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
-                    return rt::f64_to_u8((b as i32).wrapping_sub(a as i32) as f64 / log_b_over_a);
+                    return rt::f64_to_u8((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u8(
                     &raw mut (*this).urbg,
-                    (b as i32).wrapping_sub(a as i32) as usize,
+                    (b as i32 - a as i32) as usize,
                 )
                 .wrapping_add(a);
             }
@@ -548,13 +545,13 @@ impl ImplLogUniform<u16> {
             fuzzing_mock_stream_instruction::kMean => {
                 if a > 0 && b > a {
                     let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
-                    return rt::f64_to_u16((b as i32).wrapping_sub(a as i32) as f64 / log_b_over_a);
+                    return rt::f64_to_u16((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u16(
                     &raw mut (*this).urbg,
-                    (b as i32).wrapping_sub(a as i32) as usize,
+                    (b as i32 - a as i32) as usize,
                 )
                 .wrapping_add(a);
             }
@@ -967,9 +964,7 @@ impl ImplUniform<i8> {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return min,
             fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => {
-                return min.wrapping_add(((max as i32).wrapping_sub(min as i32) / 2) as i8);
-            }
+            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as i8),
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range(
@@ -1365,9 +1360,7 @@ impl ImplUniform<i16> {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return min,
             fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => {
-                return min.wrapping_add(((max as i32).wrapping_sub(min as i32) / 2) as i16);
-            }
+            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as i16),
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_i16(
@@ -1432,9 +1425,7 @@ impl ImplUniform<u8> {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return min,
             fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => {
-                return min.wrapping_add(((max as i32).wrapping_sub(min as i32) / 2) as u8);
-            }
+            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as u8),
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_u8(
@@ -1699,9 +1690,7 @@ impl ImplUniform<u16> {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return min,
             fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => {
-                return min.wrapping_add(((max as i32).wrapping_sub(min as i32) / 2) as u16);
-            }
+            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as u16),
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_u16(

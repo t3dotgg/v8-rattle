@@ -24,7 +24,7 @@ use crate::lib::__optional::optional::{
     __Cr___optional_destruct_base_48189, __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95,
     __Cr_optional_695cf,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_DeoptimizationLiteral, vector_LiftoffVarState, vector_ValueToMaterialize, vector_WasmCode_ptr,
     vector_WasmFunction, vector_iterator,
@@ -50,7 +50,7 @@ use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailur
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::small_vector::SmallVector_TranslatedFrame_3;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b};
@@ -406,7 +406,7 @@ impl FrameWriter {
         while i < parameters_count {
             let slot_offset = final_top_offset.wrapping_add(i.wrapping_mul(kSystemPointerSize) as u32);
             Self::WriteTranslatedValueAt(this, slot_offset, iterator, c"stack parameter".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
             TranslatedFrame_iterator::op_inc(iterator);
         }
         (*this).top_offset_ = final_top_offset;
@@ -968,7 +968,7 @@ impl Deoptimizer {
             // no-sandbox-access enforcement when tracing is enabled.
             __Cr_optional_15d95::<DisallowSandboxAccess>::emplace_i8_array_ref_0(
                 &raw mut (*this).disallow_sandbox_access_,
-                c"No sandbox access during deopt".as_ptr() as *const [i8; 31],
+                rt::literal(b"No sandbox access during deopt\0"),
             );
         }
         if (*v8_flags.p()).wasm_deopt.to_bool() && function.base.is_null() {
@@ -1099,7 +1099,7 @@ impl Deoptimizer {
                     FrameDescription::op_delete(p_1 as *mut rt::c_void);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !(*this).output_.is_null() {
             rt::operator_delete((*this).output_ as *mut rt::c_void);
@@ -1399,10 +1399,8 @@ impl Deoptimizer {
             is_topmost,
         );
         let _parts = rt::guard(&raw mut parts);
-        let wasm_code =
-            __Cr_get_T_610_8d36b::<*mut WasmCode, unique_ptr_LiftoffFrameDescriptionForDeopt>(&raw mut parts);
-        let liftoff_description =
-            __Cr_get_T_610_04e97::<*mut WasmCode, unique_ptr_LiftoffFrameDescriptionForDeopt>(&raw mut parts);
+        let wasm_code = &raw mut parts.first;
+        let liftoff_description = &raw mut parts.second;
         let mut parameter_stack_slots: i32 = 0;
         let mut return_stack_slots: i32 = 0;
         let sig = (*vector_WasmFunction::op_index_const(
@@ -1489,7 +1487,7 @@ impl Deoptimizer {
         while i < parameter_stack_slots {
             output_offset = output_offset.wrapping_sub(kSystemPointerSize as u32);
             FrameDescription::SetFrameSlot(output_frame, output_offset, 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Calculate top and update previous caller's pc.
         let top = if is_bottommost {
@@ -1722,9 +1720,8 @@ impl Deoptimizer {
                         rt::check!(TranslatedValue::kind(value) == TranslatedValue::kInt32 || TranslatedValue::kind(value) == TranslatedValue::kUint32, V8_Fatal, c"value.kind() == TranslatedValue::Kind::kInt32 || value.kind() == TranslatedValue::Kind::kUint32");
                         FrameDescription::SetLiftoffFrameSlot32(
                             output_frame,
-                            base_offset
-                                .wrapping_sub((*liftoff_iter.op_arrow()).offset())
-                                .wrapping_add(Deoptimizer_DoComputeWasmLiftoffFrame_kLiftoffStackBias)
+                            (base_offset.wrapping_sub((*liftoff_iter.op_arrow()).offset())
+                                + Deoptimizer_DoComputeWasmLiftoffFrame_kLiftoffStackBias)
                                 as u32,
                             *(*value).int32_value_(),
                         );
@@ -1734,9 +1731,8 @@ impl Deoptimizer {
                         rt::check!(_cmp, V8_Fatal, c"value.kind() == TranslatedValue::Kind::kFloat");
                         FrameDescription::SetLiftoffFrameSlot32(
                             output_frame,
-                            base_offset
-                                .wrapping_sub((*liftoff_iter.op_arrow()).offset())
-                                .wrapping_add(Deoptimizer_DoComputeWasmLiftoffFrame_kLiftoffStackBias)
+                            (base_offset.wrapping_sub((*liftoff_iter.op_arrow()).offset())
+                                + Deoptimizer_DoComputeWasmLiftoffFrame_kLiftoffStackBias)
                                 as u32,
                             TranslatedValue::float_value(value).get_bits() as i32,
                         );
@@ -1912,8 +1908,9 @@ impl Deoptimizer {
             parameter_count,
             parameter_count,
         );
-        let output_frames =
-            SmallVector_TranslatedFrame_3::size(TranslatedState::frames(&raw mut (*this).translated_state_));
+        let output_frames = <base_SmallVector_fb147<TranslatedFrame, 3>>::size(TranslatedState::frames(
+            &raw mut (*this).translated_state_,
+        ));
         let _cmp = CmpGTImpl_usize_i32(output_frames, 0);
         rt::check!(_cmp, V8_Fatal, c"output_frames > 0");
         (*this).output_count_ = output_frames as i32;
@@ -1924,7 +1921,7 @@ impl Deoptimizer {
         // The top output function *should* be the same as the optimized function
         // with the deopt. However, this is not the case in case of inlined return
         // calls. The optimized function still needs to be invalidated.
-        if TranslatedFrame::wasm_function_index(SmallVector_TranslatedFrame_3::op_index(
+        if TranslatedFrame::wasm_function_index(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
             TranslatedState::frames(&raw mut (*this).translated_state_),
             0,
         )) != WasmCode::index((*this).compiled_optimized_wasm_code_)
@@ -1956,7 +1953,7 @@ impl Deoptimizer {
         let mut total_output_frame_size: usize = 0;
         let mut i: i32 = 0;
         while i < (*this).output_count_ {
-            let frame = SmallVector_TranslatedFrame_3::op_index(
+            let frame = <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                 TranslatedState::frames(&raw mut (*this).translated_state_),
                 i as usize,
             );
@@ -1970,7 +1967,7 @@ impl Deoptimizer {
             );
             total_output_frame_size = total_output_frame_size
                 .wrapping_add(FrameDescription::GetFrameSize(*(*this).output_.offset(i as isize)) as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             // Mark the cached feedback result produced by the
@@ -2188,12 +2185,15 @@ impl Deoptimizer {
             Code::parameter_count_without_receiver((*this).compiled_code_.op_arrow()) as u32,
             (*this).actual_argument_count_.wrapping_sub(kJSArgcReceiverSlots) as u32,
         );
-        (*this).bytecode_offset_in_outermost_frame_ = TranslatedFrame::bytecode_offset(
-            SmallVector_TranslatedFrame_3::op_index(TranslatedState::frames(&raw mut (*this).translated_state_), 0),
-        );
+        (*this).bytecode_offset_in_outermost_frame_ =
+            TranslatedFrame::bytecode_offset(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
+                TranslatedState::frames(&raw mut (*this).translated_state_),
+                0,
+            ));
         // Do the input frame to output frame(s) translation.
-        let mut count =
-            SmallVector_TranslatedFrame_3::size(TranslatedState::frames(&raw mut (*this).translated_state_));
+        let mut count = <base_SmallVector_fb147<TranslatedFrame, 3>>::size(TranslatedState::frames(
+            &raw mut (*this).translated_state_,
+        ));
         if Self::is_restart_frame(this) {
             // If the debugger requested to restart a particular frame, only materialize
             // up to that frame.
@@ -2211,7 +2211,7 @@ impl Deoptimizer {
             {
                 (*this).catch_handler_pc_offset_ = LookupCatchHandler(
                     Self::isolate(this),
-                    SmallVector_TranslatedFrame_3::op_index(
+                    <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                         TranslatedState::frames(&raw mut (*this).translated_state_),
                         i,
                     ),
@@ -2235,9 +2235,11 @@ impl Deoptimizer {
         let mut total_output_frame_size: usize = 0;
         let mut i: usize = 0;
         while i < count {
-            let translated_frame =
-                SmallVector_TranslatedFrame_3::op_index(TranslatedState::frames(&raw mut (*this).translated_state_), i);
-            let handle_exception = (*this).deoptimizing_throw_ && i == count.wrapping_sub(1);
+            let translated_frame = <base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
+                TranslatedState::frames(&raw mut (*this).translated_state_),
+                i,
+            );
+            let handle_exception = (*this).deoptimizing_throw_ && i == count - 1;
             match TranslatedFrame::kind(translated_frame) {
                 TranslatedFrame::kUnoptimizedFunction => {
                     Self::DoComputeUnoptimizedFrame(this, translated_frame, frame_index, handle_exception);
@@ -2292,7 +2294,7 @@ impl Deoptimizer {
             }
             total_output_frame_size = total_output_frame_size
                 .wrapping_add(FrameDescription::GetFrameSize(*(*this).output_.offset(frame_index as isize)) as usize);
-            i = i.wrapping_add(1);
+            i += 1;
             frame_index = frame_index.wrapping_add(1);
         }
         let topmost = *(*this).output_.add(count.wrapping_sub(1));
@@ -2557,7 +2559,7 @@ impl Deoptimizer {
         // (including any extra padding). Therefore we should not try to add any
         // padding.
         let should_pad_arguments = !is_bottommost
-            && TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
+            && TranslatedFrame::kind(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                 TranslatedState::frames(&raw mut (*this).translated_state_),
                 frame_index.wrapping_sub(1) as usize,
             )) != TranslatedFrame::kInlinedExtraArguments;
@@ -2623,7 +2625,7 @@ impl Deoptimizer {
         let top_address: isize = if is_bottommost {
             (*this).caller_frame_top_.wrapping_sub(output_frame_size as isize)
         } else {
-            FrameDescription::GetTop(*(*this).output_.offset(frame_index.wrapping_sub(1) as isize))
+            FrameDescription::GetTop(*(*this).output_.offset((frame_index - 1) as isize))
                 .wrapping_sub(output_frame_size as isize)
         };
         FrameDescription::SetTop(output_frame, top_address);
@@ -2667,7 +2669,7 @@ impl Deoptimizer {
         } else {
             FrameWriter::PushApprovedCallerPc(
                 &raw mut frame_writer,
-                FrameDescription::GetPc(*(*this).output_.offset(frame_index.wrapping_sub(1) as isize)),
+                FrameDescription::GetPc(*(*this).output_.offset((frame_index - 1) as isize)),
             );
         }
         // The caller's frame pointer for the bottommost output frame is the same
@@ -2677,7 +2679,7 @@ impl Deoptimizer {
         let caller_fp: isize = if is_bottommost {
             (*this).caller_fp_
         } else {
-            FrameDescription::GetFp(*(*this).output_.offset(frame_index.wrapping_sub(1) as isize))
+            FrameDescription::GetFp(*(*this).output_.offset((frame_index - 1) as isize))
         };
         FrameWriter::PushCallerFp(&raw mut frame_writer, caller_fp);
         let fp_value = top_address.wrapping_add(FrameWriter::top_offset(&raw const frame_writer) as isize);
@@ -2699,7 +2701,7 @@ impl Deoptimizer {
             let mut i: i32 = 0;
             while i < (*this).catch_handler_data_.wrapping_add(1) {
                 TranslatedFrame_iterator::op_post_inc(&raw mut context_pos, 0);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         // Read the context from the translations.
@@ -2710,12 +2712,12 @@ impl Deoptimizer {
         let argc: i32 = if is_bottommost {
             (*this).actual_argument_count_
         } else {
-            let previous_frame_kind = TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
+            let previous_frame_kind = TranslatedFrame::kind(<base_SmallVector_fb147<TranslatedFrame, 3>>::op_index(
                 TranslatedState::frames(&raw mut (*this).translated_state_),
-                frame_index.wrapping_sub(1) as usize,
+                (frame_index - 1) as usize,
             ));
             if previous_frame_kind == TranslatedFrame::kInlinedExtraArguments {
-                FrameDescription::parameter_count(*(*this).output_.offset(frame_index.wrapping_sub(1) as isize))
+                FrameDescription::parameter_count(*(*this).output_.offset((frame_index - 1) as isize))
             } else {
                 parameters_count
             }
@@ -2789,14 +2791,14 @@ impl Deoptimizer {
                     c"stack parameter".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
             TranslatedFrame_iterator::op_inc(&raw mut value_iterator);
         }
         let mut register_slots_written = locals_count as u32;
         // Some architectures must pad the stack frame with extra stack slots
         // to ensure the stack frame is aligned. Do this now.
         while register_slots_written < frame_info.register_stack_slot_count() {
-            register_slots_written = register_slots_written.wrapping_add(1);
+            register_slots_written += 1;
             FrameWriter::PushRawObject(
                 &raw mut frame_writer,
                 Tagged_Object::new_TaggedImpl_1_usize(roots.the_hole_value().base.base.base),
@@ -3508,7 +3510,7 @@ impl Deoptimizer {
                     vector_iterator::op_index(&raw mut register_values, code as usize),
                     &raw const value_iterator,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
                 TranslatedFrame_iterator::op_inc(&raw mut value_iterator);
             }
             let mut i: u32 = 0;
@@ -3518,7 +3520,7 @@ impl Deoptimizer {
                     &raw const value_iterator,
                     c"stack parameter".as_ptr(),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
                 TranslatedFrame_iterator::op_inc(&raw mut value_iterator);
             }
             if BuiltinContinuationFrameInfo::frame_has_result_stack_slot(&raw const frame_info) {
@@ -3585,7 +3587,7 @@ impl Deoptimizer {
                     vector_iterator::op_index(&raw mut register_values, code as usize),
                     &raw const value_iterator,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
                 TranslatedFrame_iterator::op_inc(&raw mut value_iterator);
             }
         }
@@ -3948,7 +3950,7 @@ impl Deoptimizer {
                     fixed_size_above_fp
                         .wrapping_add(stack_slots.wrapping_mul(kSystemPointerSize as u32))
                         .wrapping_sub(CommonFrameConstants::kFixedFrameSizeAboveFp as u32)
-                        .wrapping_add(extra_spills.wrapping_mul(kSystemPointerSize as u32)),
+                        .wrapping_add(extra_spills * kSystemPointerSize as u32),
                     result,
                 );
                 rt::check!(_cmp, V8_Fatal, c"fixed_size_above_fp + (stack_slots * kSystemPointerSize) - CommonFrameConstants::kFixedFrameSizeAboveFp + extra_spills * kSystemPointerSize == result");
@@ -3972,7 +3974,7 @@ impl Deoptimizer {
 
     pub unsafe fn ComputeIncomingArgumentSize(code: internal_Tagged_c3d49<Code>) -> u32 {
         let parameter_slots = Code::parameter_count(code.op_arrow()) as i32;
-        parameter_slots.wrapping_mul(kSystemPointerSize) as u32
+        (parameter_slots * kSystemPointerSize) as u32
     }
 
     pub unsafe fn ComputeDeoptInfo(code: internal_Tagged_c3d49<Code>, pc: usize) -> Deoptimizer_DeoptInfo {

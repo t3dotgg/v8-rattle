@@ -1768,7 +1768,7 @@ impl Parser {
             let mut param = *__Cr_vector_Expression_ptr_1a37f::op_index(params, i);
             let spread = Node::As::<SpreadElement, { SpreadElement::kKind }>(param as *mut Node);
             if !spread.is_null() {
-                if i.wrapping_add(1) != __Cr_vector_Expression_ptr_1a37f::size(params) {
+                if i + 1 != __Cr_vector_Expression_ptr_1a37f::size(params) {
                     {
                         rt::temp!(t_1, basic_string<i8>);
                         <basic_string<i8>>::ctor_0(
@@ -1794,7 +1794,7 @@ impl Parser {
                 }
             }
             __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_7444b(&raw mut (*arrow).base_FunctionData.params, param);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_FunctionState::__Cr_push_back_T_7444b(&raw mut (*this).function_stack_, (*this).function_state_);
         let mut state = Parser_FunctionState::new();
@@ -2490,8 +2490,7 @@ impl Parser {
             }
             Self::Advance(this);
             // `**` is right-associative.
-            let right_min: i32 =
-                if bin_op == binary_op::kExp && !is_logical { precedence.wrapping_sub(1) } else { precedence };
+            let right_min: i32 = if bin_op == binary_op::kExp && !is_logical { precedence - 1 } else { precedence };
             let right = Self::ParseBinary(this, right_min, no_in);
             if right.is_null() {
                 return std::ptr::null_mut::<Expression>();
@@ -3775,7 +3774,7 @@ impl Parser {
                         let entry = *__Cr_vector_Node_ptr_bfb49::op_index(&raw mut (*object).properties, i);
                         let spread = Node::As::<SpreadElement, { SpreadElement::kKind }>(entry);
                         if !spread.is_null() {
-                            if i.wrapping_add(1) != __Cr_vector_Node_ptr_bfb49::size(&raw const (*object).properties) {
+                            if i + 1 != __Cr_vector_Node_ptr_bfb49::size(&raw const (*object).properties) {
                                 {
                                     rt::temp!(t_2, basic_string<i8>);
                                     <basic_string<i8>>::ctor_0(
@@ -3821,7 +3820,7 @@ impl Parser {
                             property as *mut Node,
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return pattern as *mut Expression;
             }
@@ -3842,8 +3841,7 @@ impl Parser {
                         }
                         let spread = Node::As::<SpreadElement, { SpreadElement::kKind }>(element as *mut Node);
                         if !spread.is_null() {
-                            if i.wrapping_add(1) != __Cr_vector_Expression_ptr_1a37f::size(&raw const (*array).elements)
-                            {
+                            if i + 1 != __Cr_vector_Expression_ptr_1a37f::size(&raw const (*array).elements) {
                                 {
                                     rt::temp!(t_4, basic_string<i8>);
                                     <basic_string<i8>>::ctor_0(
@@ -3876,7 +3874,7 @@ impl Parser {
                             converted,
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return pattern as *mut Expression;
             }

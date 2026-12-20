@@ -9,7 +9,7 @@
 // From third_party/libc++/src/include/__algorithm/copy_n.h
 
 use crate::lib::__algorithm::copy::__Cr___copy_T_T_T_122_1c141;
-use crate::lib::__algorithm::copy_n::__Cr___copy_n_T_isize_T_35_a3d21;
+use crate::lib::__algorithm::copy_n::{__Cr___copy_n_T_isize_T_35_9bd7d, __Cr___copy_n_T_isize_T_35_a3d21};
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_0927, __in_out_result_0aba, __in_out_result_4368, __in_out_result_4490,
     __in_out_result_47f6, __in_out_result_6390, __in_out_result_9e08, __in_out_result_a6b9,
@@ -259,4 +259,10 @@ pub unsafe fn copy_n_4986(
 ) -> __wrap_iter<*mut u8> {
     let converted = __n as i32;
     __copy_n_2615(__first, converted as isize, __result).__out_
+}
+
+#[inline]
+pub unsafe fn copy_n_usize_ptr_usize_usize_ptr_0(__first: *mut usize, __n: usize, __result: *mut usize) -> *mut usize {
+    let converted = __n;
+    __Cr___copy_n_T_isize_T_35_9bd7d::<usize>(__first, converted as isize, __result).__out_
 }

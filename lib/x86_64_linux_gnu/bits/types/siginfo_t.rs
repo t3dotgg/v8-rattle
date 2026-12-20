@@ -21,39 +21,45 @@ pub struct siginfo_t_Union {
 impl siginfo_t_Union {
     /// kill().
     #[inline(always)]
-    pub unsafe fn _kill(&self) -> *mut siginfo_t_Union_Struct_56 { &raw const *self as *mut siginfo_t_Union_Struct_56 }
+    pub unsafe fn _kill(&self) -> *mut siginfo_t_Union_Struct_56 {
+        &raw const self._pad as *mut siginfo_t_Union_Struct_56
+    }
 
     /// POSIX.1b timers.
     #[inline(always)]
-    pub unsafe fn _timer(&self) -> *mut siginfo_t_Union_Struct_63 { &raw const *self as *mut siginfo_t_Union_Struct_63 }
+    pub unsafe fn _timer(&self) -> *mut siginfo_t_Union_Struct_63 {
+        &raw const self._pad as *mut siginfo_t_Union_Struct_63
+    }
 
     /// POSIX.1b signals.
     #[inline(always)]
-    pub unsafe fn _rt(&self) -> *mut siginfo_t_Union_Struct_71 { &raw const *self as *mut siginfo_t_Union_Struct_71 }
+    pub unsafe fn _rt(&self) -> *mut siginfo_t_Union_Struct_71 {
+        &raw const self._pad as *mut siginfo_t_Union_Struct_71
+    }
 
     /// SIGCHLD.
     #[inline(always)]
     pub unsafe fn _sigchld(&self) -> *mut siginfo_t_Union_Struct_79 {
-        &raw const *self as *mut siginfo_t_Union_Struct_79
+        &raw const self._pad as *mut siginfo_t_Union_Struct_79
     }
 
     /// SIGILL, SIGFPE, SIGSEGV, SIGBUS.
     #[inline(always)]
     pub unsafe fn _sigfault(&self) -> *mut siginfo_t_Union_Struct_89 {
-        &raw const *self as *mut siginfo_t_Union_Struct_89
+        &raw const self._pad as *mut siginfo_t_Union_Struct_89
     }
 
     /// SIGPOLL.
     #[inline(always)]
     pub unsafe fn _sigpoll(&self) -> *mut siginfo_t_Union_Struct_108 {
-        &raw const *self as *mut siginfo_t_Union_Struct_108
+        &raw const self._pad as *mut siginfo_t_Union_Struct_108
     }
 
     // SIGSYS.
 
     #[inline(always)]
     pub unsafe fn _sigsys(&self) -> *mut siginfo_t_Union_Struct_116 {
-        &raw const *self as *mut siginfo_t_Union_Struct_116
+        &raw const self._pad as *mut siginfo_t_Union_Struct_116
     }
 }
 
@@ -114,7 +120,7 @@ pub struct siginfo_t_Union_Struct_Union {
 impl siginfo_t_Union_Struct_Union {
     /// used when si_code=SEGV_PKUERR
     #[inline(always)]
-    pub unsafe fn _pkey(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn _pkey(&self) -> *mut u32 { &raw const self._addr_bnd as *mut u32 }
 }
 
 /// used when si_code=SEGV_BNDERR

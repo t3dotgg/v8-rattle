@@ -96,7 +96,7 @@ use crate::lib::tuple::{
     __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_10d45, __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_b6ab3,
     __Cr_get_tuple_string_ref_string_ref_ref_1086_1c71d, __Cr_get_tuple_string_ref_string_ref_ref_1086_c83ff,
     __Cr_get_tuple_vector_i32_ref_i32_ref_ref_1086_4c319, __Cr_get_tuple_vector_i32_ref_i32_ref_ref_1086_a1371,
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_6bd31, __Cr_tuple_78ba7, __Cr_tuple_83f8_383f8,
+    __Cr_tuple_39ed7, __Cr_tuple_5a701, __Cr_tuple_5e5fd, __Cr_tuple_6bd31, __Cr_tuple_78ba7, __Cr_tuple_83f8_383f8,
     __tuple_impl_41d2, __tuple_impl_7738, __tuple_impl_b2aa, __tuple_impl_e82b, tuple_078b, tuple_08f8, tuple_0c20,
     tuple_0c57, tuple_0d7b, tuple_166c, tuple_1705, tuple_17fb, tuple_1fef, tuple_2094, tuple_225c, tuple_243e,
     tuple_292b, tuple_2f70, tuple_32f2, tuple_34ca, tuple_38d3, tuple_3d6d, tuple_3ebf, tuple_4141, tuple_43c3,
@@ -153,25 +153,25 @@ use crate::test_::unittests::copies::lib::tuple::{
     get_0_5d6d, get_0_5d6d_tuple_f146_ref, get_0_61f6, get_0_63a2, get_0_64e6, get_0_671b, get_0_6907, get_0_6e4e,
     get_0_6eb7, get_0_6f74, get_0_7066, get_0_7140, get_0_74b8, get_0_767f, get_0_7910, get_0_799e, get_0_7ab1,
     get_0_7cb7, get_0_8a2e, get_0_8a82, get_0_8c12, get_0_8c9f, get_0_8e53, get_0_92a4, get_0_9799, get_0_9988,
-    get_0_9c03, get_0_ASTNode_bb29, get_0_CopyableAny_63fe, get_0_CopyableAny_9bd6, get_0_CopyableAny_CopyableAny_1094,
+    get_0_9c03, get_0_ASTNode_bb29, get_0_CopyableAny_63fe, get_0_CopyableAny_9bd6, get_0_CopyableAny_CopyableAny,
     get_0_Domain_Simd128_1487, get_0_Domain_Simd128_Domain_Simd128, get_0_Domain_Simd128_Domain_Simd128_1094,
     get_0_Domain_Simd128_ce1f, get_0_Domain_Simd128_d622, get_0_Domain_Simd128_e55e, get_0_DriverActionKind_ref_u8_ref,
-    get_0_ElementOfImplCorpusType_u8_1094, get_0_InRangeImpl_u8_00e9, get_0_InRangeImpl_u8_5ee8,
-    get_0_Simd128_ref_4ad5, get_0_Simd128_ref_6a53, get_0_Simd128_ref_Simd128_ref, get_0_ValType_ref_bool_ref,
-    get_0_WasmOpcode_ref_20bf, get_0_WasmOpcode_ref_655b, get_0_WasmOpcode_ref_9cfd, get_0_WasmOpcode_ref_Float32_ref,
-    get_0_WasmOpcode_ref_ddcd, get_0_WasmOpcode_ref_ea20, get_0_a2ec, get_0_aed3, get_0_b095, get_0_b09e, get_0_b11b,
-    get_0_b206, get_0_b97c, get_0_ba56, get_0_ba6c, get_0_bdb6, get_0_bea3, get_0_bf1d, get_0_c41f, get_0_c68b,
-    get_0_c9c0, get_0_ca86, get_0_cb14, get_0_cd43, get_0_d202, get_0_d3c2, get_0_d9ed, get_0_df2e, get_0_e33d,
-    get_0_e3bd, get_0_ea5e, get_0_ee87, get_0_ee93, get_0_eec3, get_0_f06a, get_0_f649, get_0_f69d, get_0_f711,
-    get_0_f775, get_0_f8ac, get_0_f986, get_0_fa77, get_0_fd4a, get_0_i32_i32_vector_u8_1094,
-    get_0_i32_i32_vector_u8_bool_1094, get_0_list_i32_list_i32_1094, get_0_optional_i32_37f4, get_0_optional_i32_6a08,
-    get_0_optional_i32_ac53, get_0_optional_u8_248b, get_0_optional_u8_97dd, get_0_set_i32_ref_set_i32_ref,
-    get_0_string_CopyableAny_1094, get_0_string_ref_2535, get_0_string_ref_Value_ref, get_0_string_ref_a898,
-    get_0_string_string_1094, get_0_u8_ElementOfImplCorpusType_1094, get_0_u8_ref_EdgeKind_ref,
-    get_0_vector_SubType_ref_bool_ref, get_0_vector_i32_i32_1094, get_10_0677, get_10_1421, get_10_8c26, get_10_b249,
-    get_10_bb29, get_10_c559, get_10_d54d, get_10_d6cb, get_10_eee0, get_10_optional_u8_c784, get_11_0abb, get_11_0ce2,
-    get_11_334e, get_11_54af, get_11_6243, get_11_a4c4, get_11_c91c, get_11_d33e, get_11_optional_u8_c327, get_12_83e4,
-    get_12_f928, get_12_optional_u8_f2b2, get_13_6c63, get_13_ee83, get_13_optional_u8_78c9, get_14_206e, get_14_b94a,
+    get_0_ElementOfImplCorpusType_u8, get_0_InRangeImpl_u8_00e9, get_0_InRangeImpl_u8_5ee8, get_0_Simd128_ref_4ad5,
+    get_0_Simd128_ref_6a53, get_0_Simd128_ref_Simd128_ref, get_0_ValType_ref_bool_ref, get_0_WasmOpcode_ref_20bf,
+    get_0_WasmOpcode_ref_655b, get_0_WasmOpcode_ref_9cfd, get_0_WasmOpcode_ref_Float32_ref, get_0_WasmOpcode_ref_ddcd,
+    get_0_WasmOpcode_ref_ea20, get_0_a2ec, get_0_aed3, get_0_b095, get_0_b09e, get_0_b11b, get_0_b206, get_0_b97c,
+    get_0_ba56, get_0_ba6c, get_0_bdb6, get_0_bea3, get_0_bf1d, get_0_c41f, get_0_c68b, get_0_c9c0, get_0_ca86,
+    get_0_cb14, get_0_cd43, get_0_d202, get_0_d3c2, get_0_d9ed, get_0_df2e, get_0_e33d, get_0_e3bd, get_0_ea5e,
+    get_0_ee87, get_0_ee93, get_0_eec3, get_0_f06a, get_0_f649, get_0_f69d, get_0_f711, get_0_f775, get_0_f8ac,
+    get_0_f986, get_0_fa77, get_0_fd4a, get_0_i32_i32_vector_u8_1094, get_0_i32_i32_vector_u8_bool_1094,
+    get_0_list_i32_list_i32, get_0_optional_i32_37f4, get_0_optional_i32_6a08, get_0_optional_i32_ac53,
+    get_0_optional_u8_248b, get_0_optional_u8_97dd, get_0_set_i32_ref_set_i32_ref, get_0_string_CopyableAny,
+    get_0_string_ref_2535, get_0_string_ref_Value_ref, get_0_string_ref_a898, get_0_string_string_1094,
+    get_0_u8_ElementOfImplCorpusType, get_0_u8_ref_EdgeKind_ref, get_0_vector_SubType_ref_bool_ref,
+    get_0_vector_i32_i32_1094, get_10_0677, get_10_1421, get_10_8c26, get_10_b249, get_10_bb29, get_10_c559,
+    get_10_d54d, get_10_d6cb, get_10_eee0, get_10_optional_u8_c784, get_11_0abb, get_11_0ce2, get_11_334e, get_11_54af,
+    get_11_6243, get_11_a4c4, get_11_c91c, get_11_d33e, get_11_optional_u8_c327, get_12_83e4, get_12_f928,
+    get_12_optional_u8_f2b2, get_13_6c63, get_13_ee83, get_13_optional_u8_78c9, get_14_206e, get_14_b94a,
     get_14_optional_u8_cf77, get_15_e9a8, get_15_edc9, get_15_optional_u8_2cee, get_1_0531, get_1_0723, get_1_09e0,
     get_1_0c85, get_1_0e6a, get_1_1090, get_1_1258, get_1_1591, get_1_19e0, get_1_1a2b, get_1_1d11, get_1_1e0c,
     get_1_1e28, get_1_20a1, get_1_2174, get_1_2199, get_1_22dd, get_1_2479, get_1_281f, get_1_2c28, get_1_2e86,
@@ -181,9 +181,9 @@ use crate::test_::unittests::copies::lib::tuple::{
     get_1_6bed, get_1_6cda, get_1_70dd, get_1_73e7, get_1_75a2, get_1_789c, get_1_7c60, get_1_7dde, get_1_7f51,
     get_1_81da, get_1_835d, get_1_87fd, get_1_898d, get_1_899d, get_1_89ca, get_1_8a5c, get_1_8b13, get_1_91fe,
     get_1_95e7, get_1_980d, get_1_9afa, get_1_9cf5, get_1_ASTNode_e8f0, get_1_CopyableAny_3d05,
-    get_1_CopyableAny_CopyableAny_1094, get_1_CopyableAny_a65b, get_1_Domain_Simd128_03b1, get_1_Domain_Simd128_14b3,
+    get_1_CopyableAny_CopyableAny, get_1_CopyableAny_a65b, get_1_Domain_Simd128_03b1, get_1_Domain_Simd128_14b3,
     get_1_Domain_Simd128_685c, get_1_Domain_Simd128_Domain_Simd128, get_1_Domain_Simd128_Domain_Simd128_1094,
-    get_1_Domain_Simd128_a72e, get_1_DriverActionKind_ref_u8_ref, get_1_ElementOfImplCorpusType_u8_1094,
+    get_1_Domain_Simd128_a72e, get_1_DriverActionKind_ref_u8_ref, get_1_ElementOfImplCorpusType_u8,
     get_1_InRangeImpl_u8_2f51, get_1_InRangeImpl_u8_9087, get_1_Simd128_ref_0a22, get_1_Simd128_ref_Simd128_ref,
     get_1_Simd128_ref_d4a3, get_1_ValType_ref_bool_ref, get_1_WasmOpcode_ref_20ed, get_1_WasmOpcode_ref_383e,
     get_1_WasmOpcode_ref_5d6a, get_1_WasmOpcode_ref_9627, get_1_WasmOpcode_ref_Float32_ref, get_1_WasmOpcode_ref_a6d8,
@@ -191,10 +191,10 @@ use crate::test_::unittests::copies::lib::tuple::{
     get_1_b573, get_1_b668, get_1_b959, get_1_bdd0, get_1_c00a, get_1_c1e8, get_1_cb43, get_1_cc57, get_1_cd7b,
     get_1_cdbe, get_1_cf1c, get_1_d0df, get_1_d4ce, get_1_daa7, get_1_dc8e, get_1_e1f2, get_1_e4a6, get_1_e5be,
     get_1_e62a, get_1_e6d4, get_1_e809, get_1_ee84, get_1_ee9c, get_1_f29c, get_1_fafb, get_1_i32_i32_vector_u8_1094,
-    get_1_i32_i32_vector_u8_bool_1094, get_1_list_i32_list_i32_1094, get_1_optional_i32_6fb1, get_1_optional_i32_7426,
+    get_1_i32_i32_vector_u8_bool_1094, get_1_list_i32_list_i32, get_1_optional_i32_6fb1, get_1_optional_i32_7426,
     get_1_optional_i32_c116, get_1_optional_u8_bc6c, get_1_optional_u8_ecdd, get_1_set_i32_ref_set_i32_ref,
-    get_1_string_CopyableAny_1094, get_1_string_ref_658d, get_1_string_ref_Value_ref, get_1_string_ref_e4d1,
-    get_1_string_string_1094, get_1_u8_ElementOfImplCorpusType_1094, get_1_u8_ref_EdgeKind_ref,
+    get_1_string_CopyableAny, get_1_string_ref_658d, get_1_string_ref_Value_ref, get_1_string_ref_e4d1,
+    get_1_string_string_1094, get_1_u8_ElementOfImplCorpusType, get_1_u8_ref_EdgeKind_ref,
     get_1_vector_SubType_ref_bool_ref, get_1_vector_i32_i32_1094, get_2_0065, get_2_06f2, get_2_0859, get_2_0af9,
     get_2_0b3f, get_2_120d, get_2_1312, get_2_13a2, get_2_1403, get_2_1500, get_2_19fa, get_2_23cf, get_2_2a77,
     get_2_2d89, get_2_2e6f, get_2_376f, get_2_39d7, get_2_3a0d, get_2_3ace, get_2_41c7, get_2_4221, get_2_4517,
@@ -235,7 +235,6 @@ use crate::test_::unittests::copies::lib::tuple::{
     get_9_optional_u8_0471,
 };
 use crate::test_::unittests::copies::lib::variant::variant_1f78;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl_DriverActionKind, ElementOfImpl_EdgeKind, ElementOfImpl_OpKind, ElementOfImpl_ThenSettleKind,
     ElementOfImpl_WasmOpcode, ElementOfImpl_WrapperKind,
@@ -248,7 +247,7 @@ use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
 use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
 use crate::third_party::abseil_cpp::absl::status::statusor::{
     StatusOr, StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_bool, StatusOr_tuple_string,
-    StatusOr_tuple_tuple_CopyableAny,
+    StatusOr_tuple_tuple_CopyableAny, StatusOr_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
@@ -933,11 +932,11 @@ pub struct internal_AggregateOfImpl_090a7<T, const REQUIRE_CUSTOM: i32, Inner0, 
     pub base: DomainBase<
         internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
         T,
-        __Cr_tuple_273e7<U, V, W>,
-        __Cr_vector_a38e9<__Cr_tuple_273e7<U, V, W>, allocator<__Cr_tuple_273e7<U, V, W>>>,
+        __Cr_tuple_5a701<U, V, W>,
+        __Cr_vector_a38e9<__Cr_tuple_5a701<U, V, W>, allocator<__Cr_tuple_5a701<U, V, W>>>,
         __Cr_vector_a38e9<T, allocator<T>>,
     >,
-    pub inner_: __Cr_tuple_273e7<Inner0, Inner1, X>,
+    pub inner_: __Cr_tuple_5a701<Inner0, Inner1, X>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
 
@@ -12158,7 +12157,7 @@ pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_2
     pub prng: *mut BitGenRef,
     pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, Y, Z>>,
     pub status: *mut Status,
-    pub results: *mut __Cr_tuple_273e7<W, X, T2>,
+    pub results: *mut __Cr_tuple_5a701<W, X, T2>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V, W, X)>,
 }
 
@@ -12859,7 +12858,7 @@ impl AggregateOfImpl_array_i32_4_0_8b08_InitWithTraversalCtx_Lambda_call_9621_La
 impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_Lambda {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_0_InRangeImpl_u8_00e9(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -12870,11 +12869,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -12882,14 +12881,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_0_optional_u8_97dd((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_10(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_10_b249(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -12900,11 +12899,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -12912,14 +12911,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_10_optional_u8_c784((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_11(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_11_c91c(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -12930,11 +12929,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -12942,14 +12941,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_11_optional_u8_c327((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_12(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_12_f928(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -12960,11 +12959,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -12972,14 +12971,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_12_optional_u8_f2b2((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_13(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_13_6c63(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -12990,11 +12989,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13002,14 +13001,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_13_optional_u8_78c9((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_14(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_14_b94a(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13020,11 +13019,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13032,14 +13031,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_14_optional_u8_cf77((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_15(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_15_e9a8(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13050,11 +13049,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13062,14 +13061,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_15_optional_u8_2cee((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_1_InRangeImpl_u8_9087(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13080,11 +13079,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13092,14 +13091,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_1_optional_u8_ecdd((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_2_InRangeImpl_u8_5fb5(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13110,11 +13109,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13122,14 +13121,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_2_optional_u8_3853((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_3_InRangeImpl_u8_87cc(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13140,11 +13139,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13152,14 +13151,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_3_optional_u8_2b88((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_4_InRangeImpl_u8_c21b(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13170,11 +13169,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13182,14 +13181,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_4_optional_u8_6492((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_5_InRangeImpl_u8_0224(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13200,11 +13199,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13212,14 +13211,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_5_optional_u8_b33f((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_6_InRangeImpl_u8_0ceb(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13230,11 +13229,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13242,14 +13241,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_6_optional_u8_eaab((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_7_InRangeImpl_u8_e196(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13260,11 +13259,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13272,14 +13271,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_7_optional_u8_8d8e((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_8_InRangeImpl_u8_d052(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13290,11 +13289,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13302,14 +13301,14 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_8_optional_u8_1e5e((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_9(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_9_InRangeImpl_u8_4e20(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -13320,11 +13319,11 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -13332,7 +13331,7 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_9_optional_u8_0471((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
@@ -15610,7 +15609,7 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_6_1710(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -15618,11 +15617,11 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
             &mut rt::scoped(InitTraversalContext::<InRangeImpl<u8>>::new::<AggregateOfImpl_0be6>((*this).ctx)).0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -15630,7 +15629,7 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_6_1746((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
@@ -15726,7 +15725,7 @@ impl AggregateOfImpl_DriverActionSpec_3f17_InitWithTraversalCtx_Lambda_call_8b6b
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_ArbitraryImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_u8(
             &raw mut res,
             get_1_cf1c(&raw mut (*(*this).this_).inner_) as *mut DomainBase_ArbitraryImpl_u8_u8,
@@ -15737,11 +15736,11 @@ impl AggregateOfImpl_DriverActionSpec_3f17_InitWithTraversalCtx_Lambda_call_8b6b
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -15749,7 +15748,7 @@ impl AggregateOfImpl_DriverActionSpec_3f17_InitWithTraversalCtx_Lambda_call_8b6b
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_1_e6d4((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
@@ -15761,7 +15760,7 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_InitWithTraversalCtx_Lambda_call_c3cc_Lambd
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_ArbitraryImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_u8(
             &raw mut res,
             get_0_25a2(&raw mut (*(*this).this_).inner_) as *mut DomainBase_ArbitraryImpl_u8_u8,
@@ -15772,11 +15771,11 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_InitWithTraversalCtx_Lambda_call_c3cc_Lambd
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -15784,7 +15783,7 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_InitWithTraversalCtx_Lambda_call_c3cc_Lambd
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_0_optional_u8_248b((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
@@ -15975,7 +15974,7 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_InRangeImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
             &raw mut res,
             get_2_120d(&raw mut (*(*this).this_).inner_) as *mut DomainBase_InRangeImpl_u8_u8,
@@ -15986,11 +15985,11 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -15998,7 +15997,7 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_2_4584((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
@@ -16166,7 +16165,7 @@ impl AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda_call_3eb4_Lambd
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_ArbitraryImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_u8(
             &raw mut res,
             get_3_12c6(&raw mut (*(*this).this_).inner_) as *mut DomainBase_ArbitraryImpl_u8_u8,
@@ -16177,11 +16176,11 @@ impl AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda_call_3eb4_Lambd
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -16189,7 +16188,7 @@ impl AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda_call_3eb4_Lambd
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_3_5af5((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
@@ -16264,7 +16263,7 @@ impl AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda_call_3fa6
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut res = rt::room!(StatusOr_u8);
         DomainBase_ArbitraryImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_u8(
             &raw mut res,
             get_2_cae2(&raw mut (*(*this).this_).inner_) as *mut DomainBase_ArbitraryImpl_u8_u8,
@@ -16275,11 +16274,11 @@ impl AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda_call_3fa6
             .0,
         );
         let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const res) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const res) {
             {
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_1.p(), &raw mut res);
+                    StatusOr_u8::absl_status_667df(t_1.p(), &raw mut res);
                     t_1.live()
                 });
             }
@@ -16287,7 +16286,7 @@ impl AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda_call_3fa6
         }
         __Cr_optional_15d95::<u8>::__Cr_emplace_T_467_7cb11(
             get_2_55a8((*this).results),
-            OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut res as *mut OperatorBase<u8>),
+            OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut res as *mut OperatorBase<u8>),
         );
         true
     }
@@ -16689,7 +16688,7 @@ pub struct AggregateOfImpl_aa58_Mutate_Lambda {
 pub struct internal_AggregateOfImpl_Mutate_Lambda_112_56db3<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V, W, X, Y>
 {
     pub this_: *mut internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
-    pub bound: *mut __Cr_tuple_273e7<*mut U, *mut V, Y>,
+    pub bound: *mut __Cr_tuple_5a701<*mut U, *mut V, Y>,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
     pub only_shrink: *mut bool,
@@ -18876,7 +18875,7 @@ pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_1f355<
     Y,
 > {
     pub this_: *mut internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
-    pub bound: *mut __Cr_tuple_273e7<*const U, *const V, Y>,
+    pub bound: *mut __Cr_tuple_5a701<*const U, *const V, Y>,
     pub cmp_tables: *mut *const TablesOfRecentCompares,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
@@ -20083,7 +20082,7 @@ pub struct AggregateOfImpl_aa58_GetValue_Lambda {
 pub struct internal_AggregateOfImpl_GetValue_Lambda_149_a4a63<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V, W, X>
 {
     pub this_: *const internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
-    pub value: *const __Cr_tuple_273e7<U, V, W>,
+    pub value: *const __Cr_tuple_5a701<U, V, W>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
 
@@ -20457,11 +20456,11 @@ impl AggregateOfImpl_array_Simd128_2_fa4c_GetValue_Lambda {
             __elems_: [
                 Domain::<Simd128>::fuzztest_GetValue_CopyableAny_ref_const_07f53(
                     get_0_Domain_Simd128_Domain_Simd128_1094(&raw const (*(*this).this_).inner_),
-                    get_0_CopyableAny_CopyableAny_1094((*this).value),
+                    get_0_CopyableAny_CopyableAny((*this).value),
                 ),
                 Domain::<Simd128>::fuzztest_GetValue_CopyableAny_ref_const_07f53(
                     get_1_Domain_Simd128_Domain_Simd128_1094(&raw const (*(*this).this_).inner_),
-                    get_1_CopyableAny_CopyableAny_1094((*this).value),
+                    get_1_CopyableAny_CopyableAny((*this).value),
                 ),
             ],
         }
@@ -20541,13 +20540,13 @@ impl AggregateOfImpl_22b7_GetValue_Lambda {
             ContainerOfImplBase_80f1::GetValue_string_ref(
                 t_1.p(),
                 get_0_8a2e(&raw const (*(*this).this_).inner_) as *const ContainerOfImplBase_80f1,
-                get_0_string_CopyableAny_1094((*this).value),
+                get_0_string_CopyableAny((*this).value),
             );
             pair_const_string_Value::ctor_string_Value_0_string_ref(ret, t_1.live(), {
                 Domain::<Value>::fuzztest_GetValue_CopyableAny_ref_const_9e2d5(
                     t_2.p(),
                     get_1_898d(&raw const (*(*this).this_).inner_),
-                    get_1_string_CopyableAny_1094((*this).value),
+                    get_1_string_CopyableAny((*this).value),
                 );
                 t_2.live()
             });
@@ -20599,13 +20598,13 @@ impl AggregateOfImpl_0700_GetValue_Lambda {
             ContainerOfImplBase_9389::GetValue_list_i32_ref(
                 t_1.p(),
                 get_0_5284(&raw const (*(*this).this_).inner_) as *const ContainerOfImplBase_9389,
-                get_0_list_i32_list_i32_1094((*this).value),
+                get_0_list_i32_list_i32((*this).value),
             );
             tuple_set_i32_set_i32::ctor_set_i32_set_i32_0(ret, t_1.live(), {
                 ContainerOfImplBase_9389::GetValue_list_i32_ref(
                     t_2.p(),
                     get_1_c1e8(&raw const (*(*this).this_).inner_) as *const ContainerOfImplBase_9389,
-                    get_1_list_i32_list_i32_1094((*this).value),
+                    get_1_list_i32_list_i32((*this).value),
                 );
                 t_2.live()
             });
@@ -21003,11 +21002,11 @@ impl AggregateOfImpl_DriverActionSpec_3f17_GetValue_Lambda {
         DriverActionSpec {
             kind: ElementOfImpl_DriverActionKind::GetValue(
                 get_0_b095(&raw const (*(*this).this_).inner_),
-                *get_0_ElementOfImplCorpusType_u8_1094((*this).value),
+                *get_0_ElementOfImplCorpusType_u8((*this).value),
             ),
             target: DomainBase_ArbitraryImpl_u8_u8::GetValue(
                 get_1_0723(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_u8_u8,
-                *get_1_ElementOfImplCorpusType_u8_1094((*this).value),
+                *get_1_ElementOfImplCorpusType_u8((*this).value),
             ),
         }
     }
@@ -21019,11 +21018,11 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_GetValue_Lambda {
         EdgeSpec {
             target: DomainBase_ArbitraryImpl_u8_u8::GetValue(
                 get_0_50cd(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_u8_u8,
-                *get_0_u8_ElementOfImplCorpusType_1094((*this).value),
+                *get_0_u8_ElementOfImplCorpusType((*this).value),
             ),
             kind: ElementOfImpl_EdgeKind::GetValue(
                 get_1_c00a(&raw const (*(*this).this_).inner_),
-                *get_1_u8_ElementOfImplCorpusType_1094((*this).value),
+                *get_1_u8_ElementOfImplCorpusType((*this).value),
             ),
         }
     }
@@ -24144,7 +24143,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_c81eb<
 > {
     pub result: *mut Status,
     pub this_: *const internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
-    pub corpus_value: *const __Cr_tuple_273e7<U, V, W>,
+    pub corpus_value: *const __Cr_tuple_5a701<U, V, W>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
 
@@ -26024,7 +26023,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_f
     pub result: *mut Status,
     pub I: *mut integral_constant<usize>,
     pub this_: *const internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
-    pub corpus_value: *const __Cr_tuple_273e7<U, V, W>,
+    pub corpus_value: *const __Cr_tuple_5a701<U, V, W>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
 
@@ -27067,7 +27066,7 @@ impl AggregateOfImpl_array_Simd128_2_fa4c_ValidateCorpusValue_Lambda_call_aba2_L
         Domain::<Simd128>::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_478c7(
             &raw mut s,
             get_0_Domain_Simd128_Domain_Simd128_1094(&raw const (*(*this).this_).inner_),
-            get_0_CopyableAny_CopyableAny_1094((*this).corpus_value),
+            get_0_CopyableAny_CopyableAny((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -27096,7 +27095,7 @@ impl AggregateOfImpl_array_Simd128_2_fa4c_ValidateCorpusValue_Lambda_call_aba2_L
         Domain::<Simd128>::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_478c7(
             &raw mut s,
             get_1_Domain_Simd128_Domain_Simd128_1094(&raw const (*(*this).this_).inner_),
-            get_1_CopyableAny_CopyableAny_1094((*this).corpus_value),
+            get_1_CopyableAny_CopyableAny((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -27334,7 +27333,7 @@ impl AggregateOfImpl_22b7_ValidateCorpusValue_Lambda_call_7495_Lambda {
         Domain::<Value>::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
             &raw mut s,
             get_1_898d(&raw const (*(*this).this_).inner_),
-            get_1_string_CopyableAny_1094((*this).corpus_value),
+            get_1_string_CopyableAny((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -27363,7 +27362,7 @@ impl AggregateOfImpl_22b7_ValidateCorpusValue_Lambda_call_7495_Lambda {
         ContainerOfImplBase_80f1::internal_ValidateCorpusValue_string_ref_const_1121f(
             &raw mut s,
             get_0_8a2e(&raw const (*(*this).this_).inner_) as *const ContainerOfImplBase_80f1,
-            get_0_string_CopyableAny_1094((*this).corpus_value),
+            get_0_string_CopyableAny((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -27750,7 +27749,7 @@ impl AggregateOfImpl_0700_ValidateCorpusValue_Lambda_call_20d5_Lambda {
         ContainerOfImplBase_9389::ValidateCorpusValue_list_i32_ref(
             &raw mut s,
             get_0_5284(&raw const (*(*this).this_).inner_) as *const ContainerOfImplBase_9389,
-            get_0_list_i32_list_i32_1094((*this).corpus_value),
+            get_0_list_i32_list_i32((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -27779,7 +27778,7 @@ impl AggregateOfImpl_0700_ValidateCorpusValue_Lambda_call_20d5_Lambda {
         ContainerOfImplBase_9389::ValidateCorpusValue_list_i32_ref(
             &raw mut s,
             get_1_c1e8(&raw const (*(*this).this_).inner_) as *const ContainerOfImplBase_9389,
-            get_1_list_i32_list_i32_1094((*this).corpus_value),
+            get_1_list_i32_list_i32((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -29233,7 +29232,7 @@ impl AggregateOfImpl_DriverActionSpec_3f17_ValidateCorpusValue_Lambda_call_796f_
         ArbitraryImpl::<u8>::ValidateCorpusValue(
             &raw mut s,
             get_1_0723(&raw const (*(*this).this_).inner_),
-            get_1_ElementOfImplCorpusType_u8_1094((*this).corpus_value),
+            get_1_ElementOfImplCorpusType_u8((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -29262,7 +29261,7 @@ impl AggregateOfImpl_DriverActionSpec_3f17_ValidateCorpusValue_Lambda_call_796f_
         ElementOfImpl_DriverActionKind::ValidateCorpusValue(
             &raw mut s,
             get_0_b095(&raw const (*(*this).this_).inner_),
-            *get_0_ElementOfImplCorpusType_u8_1094((*this).corpus_value),
+            *get_0_ElementOfImplCorpusType_u8((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -29293,7 +29292,7 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_ValidateCorpusValue_Lambda_call_de33_Lambda
         ArbitraryImpl::<u8>::ValidateCorpusValue(
             &raw mut s,
             get_0_50cd(&raw const (*(*this).this_).inner_),
-            get_0_u8_ElementOfImplCorpusType_1094((*this).corpus_value),
+            get_0_u8_ElementOfImplCorpusType((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {
@@ -29322,7 +29321,7 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_ValidateCorpusValue_Lambda_call_de33_Lambda
         ElementOfImpl_EdgeKind::ValidateCorpusValue(
             &raw mut s,
             get_1_c00a(&raw const (*(*this).this_).inner_),
-            *get_1_u8_ElementOfImplCorpusType_1094((*this).corpus_value),
+            *get_1_u8_ElementOfImplCorpusType((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         {

@@ -172,7 +172,7 @@ impl InterpreterState {
                         vector_InstructionOperand::op_index(&raw mut dst_fragments, i),
                         Self::read(copy, vector_InstructionOperand::op_index(&raw mut src_fragments, i)),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 continue;
             }
@@ -231,7 +231,7 @@ impl InterpreterState {
                     vector_InstructionOperand::op_index(&raw mut dst_fragments, i),
                     Self::KeyFor(vector_InstructionOperand::op_index(&raw mut src_fragments, i)),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return;
         }
@@ -630,7 +630,7 @@ impl ParallelMoveCreator {
                         reject = true;
                         break;
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 // Update the sources map, and check that no FP source has multiple
                 // representations.
@@ -668,7 +668,7 @@ impl ParallelMoveCreator {
                                 src_rep,
                             ),
                         );
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                 }
             } else if __Cr_op_eq_T_T_750d1::<
@@ -709,7 +709,7 @@ impl ParallelMoveCreator {
         let mut i: usize = 0;
         while i < vector_InstructionOperand::size(operand_pairs) {
             let dst = vector_InstructionOperand::op_index_const(operand_pairs, i);
-            let src = vector_InstructionOperand::op_index_const(operand_pairs, i.wrapping_add(1));
+            let src = vector_InstructionOperand::op_index_const(operand_pairs, i + 1);
             ParallelMove::AddMove(parallel_move, src, dst);
             i = i.wrapping_add(2);
         }

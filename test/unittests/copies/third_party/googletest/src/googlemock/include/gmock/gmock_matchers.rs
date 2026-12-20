@@ -57,6 +57,7 @@ use crate::lib::__vector::vector::{
     vector_Matcher_u16_ref, vector_Matcher_u32_ref, vector_Matcher_u8_ref, vector_b75c, vector_b99f, vector_i32,
     vector_i8, vector_pair_const_UseCounterFeature_i32, vector_string, vector_u16,
 };
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list_pair_const_UseCounterFeature_i32;
 use crate::lib::ios::ios_base;
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_u32_i32};
@@ -286,6 +287,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_print
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::FloatingPoint;
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{AssertionFailure, AssertionSuccess};
 use crate::third_party::inspector_protocol::crdtp::status::Status;
+use rt::offset_of;
 
 impl MatcherCastImpl_i8_ptr_ref_42de {
     #[inline]
@@ -11131,9 +11133,9 @@ pub unsafe fn CaseInsensitiveStringEquals_string(s1: *const basic_string<i8>, s2
     {
         rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), s1, i1.wrapping_add(1), usize::MAX);
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), s1, i1 + 1, usize::MAX);
         CaseInsensitiveStringEquals_string(t_1.live(), {
-            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_2.p(), s2, i2.wrapping_add(1), usize::MAX);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_2.p(), s2, i2 + 1, usize::MAX);
             t_2.live()
         })
     }
@@ -11585,7 +11587,7 @@ impl AllOfMatcherImpl_Node_ptr {
                 let _explanation = rt::guard(&raw mut explanation);
                 if !success {
                     // Already had a failure.
-                    MatchResultListener::op_shl::<7>(listener, c", and ".as_ptr() as *const [i8; 7]);
+                    MatchResultListener::op_shl::<7>(listener, rt::literal(b", and \0"));
                 }
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                     MatchResultListener::op_shl_string(listener, &raw const explanation);
@@ -11594,16 +11596,13 @@ impl AllOfMatcherImpl_Node_ptr {
                         rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
-                                MatchResultListener::op_shl::<22>(
-                                    listener,
-                                    c"which doesn't match (".as_ptr() as *const [i8; 22],
-                                ),
+                                MatchResultListener::op_shl::<22>(listener, rt::literal(b"which doesn't match (\0")),
                                 {
                                     Self::Describe(t_1.p(), this, matcher);
                                     t_1.live()
                                 },
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
@@ -12002,9 +12001,7 @@ impl VariadicMatcher<*mut Node, __tuple_impl_cd0d> {
     #[inline]
     pub unsafe fn new_Node_ptr_ref(matchers: *mut Node, matchers_2: *mut Node) -> Self {
         Self {
-            matchers_: tuple_Node_ptr_Node_ptr::__Cr_new__And_0_Node_ptr_ref_Node_ptr_ref_596_d30ba(
-                matchers, matchers_2,
-            ),
+            matchers_: tuple_Node_ptr_Node_ptr::new__And_0_Node_ptr_ref(matchers, matchers_2),
             _of: std::marker::PhantomData,
         }
     }
@@ -12172,16 +12169,13 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
                         rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"which matches (".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"which matches (\0")),
                                 {
                                     Self::Describe(t_1.p(), this, matcher);
                                     t_1.live()
                                 },
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
@@ -12351,16 +12345,13 @@ impl AnyOfMatcherImpl_string_ref {
                         rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"which matches (".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"which matches (\0")),
                                 {
                                     Self::Describe_Matcher_string_ref_ref(t_1.p(), this, matcher);
                                     t_1.live()
                                 },
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
@@ -12537,16 +12528,13 @@ impl AnyOfMatcherImpl<*const TryAbortResult> {
                         rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"which matches (".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"which matches (\0")),
                                 {
                                     Self::Describe_Matcher_TryAbortResult_ref_ref(t_1.p(), this, matcher);
                                     t_1.live()
                                 },
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
@@ -12724,16 +12712,13 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
                         rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"which matches (".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"which matches (\0")),
                                 {
                                     Self::Describe_Matcher_Node_ptr_ref_ref(t_1.p(), this, matcher);
                                     t_1.live()
                                 },
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
@@ -12850,7 +12835,10 @@ impl PredicateFormatterFromMatcher<basic_string<i8>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -12859,7 +12847,7 @@ impl PredicateFormatterFromMatcher<basic_string<i8>> {
         );
         MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -12867,7 +12855,7 @@ impl PredicateFormatterFromMatcher<basic_string<i8>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -12875,7 +12863,10 @@ impl PredicateFormatterFromMatcher<basic_string<i8>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -12948,7 +12939,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -12957,7 +12951,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase_TNode_Context_ref::internal_DescribeTo_ostream_ptr_const_32b97(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -12969,7 +12963,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -12977,7 +12971,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13031,7 +13028,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13040,7 +13040,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase_TNode_Int32T_ref::internal_DescribeTo_ostream_ptr_const_be43c(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13052,7 +13052,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13060,7 +13060,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13114,7 +13117,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13123,7 +13129,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase_TNode_IntPtrT_ref::internal_DescribeTo_ostream_ptr_const_e8ce2(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13135,7 +13141,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13143,7 +13149,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13197,7 +13206,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13206,7 +13218,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase_TNode_Object_ref::internal_DescribeTo_ostream_ptr_const_7145e(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13218,7 +13230,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13226,7 +13238,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13280,7 +13295,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13289,7 +13307,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase_TNode_Smi_ref::internal_DescribeTo_ostream_ptr_const_3c2f1(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13301,7 +13319,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13309,7 +13327,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13363,7 +13384,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13372,7 +13396,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase_TNode_Uint32T_ref::internal_DescribeTo_ostream_ptr_const_f8642(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13384,7 +13408,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13392,7 +13416,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13446,7 +13473,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13455,7 +13485,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase_TNode_UintPtrT_ref::internal_DescribeTo_ostream_ptr_const_94b7d(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13467,7 +13497,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13475,7 +13505,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13529,7 +13562,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13538,7 +13574,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         );
         MatcherBase::<*const *mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_86e79(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13547,7 +13583,7 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13555,7 +13591,10 @@ impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13623,7 +13662,10 @@ impl PredicateFormatterFromMatcher<Matcher<Status>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13632,7 +13674,7 @@ impl PredicateFormatterFromMatcher<Matcher<Status>> {
         );
         MatcherBase::<*const Status, Status>::internal_DescribeTo_ostream_ptr_const_9a5d5(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13640,7 +13682,7 @@ impl PredicateFormatterFromMatcher<Matcher<Status>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Status_Status_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13648,7 +13690,10 @@ impl PredicateFormatterFromMatcher<Matcher<Status>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13727,7 +13772,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13736,7 +13784,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
         );
         MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13744,7 +13792,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13752,7 +13800,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13828,7 +13879,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13837,7 +13891,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
         );
         MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13845,7 +13899,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13853,7 +13907,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -13932,7 +13989,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -13941,7 +14001,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
         );
         MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -13949,7 +14009,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -13957,7 +14017,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14031,7 +14094,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14040,7 +14106,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>
         );
         MatcherBase::<*const *mut i8, *mut i8>::internal_DescribeTo_ostream_ptr_const_ae6e7(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14048,7 +14114,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_i8_ptr_i8_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14056,7 +14122,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14157,7 +14226,10 @@ impl PredicateFormatterFromMatcher_EqMatcher_string {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14166,7 +14238,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_string {
         );
         MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14174,7 +14246,7 @@ impl PredicateFormatterFromMatcher_EqMatcher_string {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14182,7 +14254,10 @@ impl PredicateFormatterFromMatcher_EqMatcher_string {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14259,7 +14334,10 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher_pair_const_U
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14268,7 +14346,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher_pair_const_U
         );
         MatcherBase::<*const map_u32_i32, map_u32_i32>::internal_DescribeTo_ostream_ptr_const_28e67(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14276,7 +14354,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher_pair_const_U
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_4409(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14284,7 +14362,106 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher_pair_const_U
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
+                {
+                    StringMatchResultListener::str_(t_1.p(), listener);
+                    t_1.live()
+                },
+            );
+        }
+        {
+            rt::temp!(t_2, AssertionResult);
+            rt::temp!(t_3, basic_string<i8>);
+            AssertionFailure(t_2.p());
+            AssertionResult::ctor(
+                ret,
+                AssertionResult::op_shl_string(t_2.live(), {
+                    stringstream::str__const(t_3.p(), ss);
+                    t_3.live()
+                }),
+            );
+        }
+    }
+}
+
+impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>> {
+    #[inline]
+    pub unsafe fn ctor_ElementsAreArrayMatcher_u8(this: *mut Self, m: *mut ElementsAreArrayMatcher<u8>) {
+        ElementsAreArrayMatcher::<u8>::ctor_ElementsAreArrayMatcher_u8_ref(&raw mut (*this).matcher_, m);
+    }
+
+    #[inline]
+    pub unsafe fn internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_6086d(
+        ret: *mut AssertionResult,
+        this: *const Self,
+        value_text: *const i8,
+        x: *const vector_JsType,
+    ) {
+        // We convert matcher_ to a Matcher<const T&> *now* instead of
+        // when the PredicateFormatterFromMatcher object was constructed,
+        // as matcher_ may be polymorphic (e.g. NotNull()) and we won't
+        // know which type to instantiate it to until we actually see the
+        // type of x here.
+        //
+        // We write SafeMatcherCast<const T&>(matcher_) instead of
+        // Matcher<const T&>(matcher_), as the latter won't compile when
+        // matcher_ has type Matcher<T> (e.g. An<int>()).
+        // We don't write MatcherCast<const T&> either, as that allows
+        // potentially unsafe downcasting of the matcher argument.
+        let mut matcher = rt::room!(Matcher<*const vector_JsType, vector_JsType>);
+        SafeMatcherCast_vector_u8_ref_71d9(&raw mut matcher, &raw const (*this).matcher_);
+        let _matcher = rt::guard(&raw mut matcher);
+        // The expected path here is that the matcher should match (i.e. that most
+        // tests pass) so optimize for this case.
+        if MatcherBase::<*const vector_JsType, vector_JsType>::Matches(&raw const matcher.base, x) {
+            AssertionSuccess(ret);
+            return;
+        }
+        rt::local!(ss, stringstream);
+        stringstream::ctor(ss);
+        let _ss = rt::guard(ss);
+        op_shl_char_traits_i8_i8_ptr(
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
+                    value_text,
+                ),
+                c"\n".as_ptr(),
+            ),
+            c"Expected: ".as_ptr(),
+        );
+        MatcherBase::<*const vector_JsType, vector_JsType>::internal_DescribeTo_ostream_ptr_const_4db96(
+            &raw const matcher.base,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        );
+        // Rerun the matcher to "PrintAndExplain" the failure.
+        rt::local!(listener, StringMatchResultListener);
+        StringMatchResultListener::ctor(listener);
+        let _listener = rt::guard(listener);
+        if MatchPrintAndExplain_const_vector_u8_vector_u8_ref(
+            x,
+            &raw const matcher,
+            listener as *mut MatchResultListener,
+        ) {
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
+                    .as_ptr(),
+            );
+        }
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            op_shl_i8_char_traits_i8_allocator_i8(
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14340,7 +14517,10 @@ impl PredicateFormatterFromMatcher<f64> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14349,7 +14529,7 @@ impl PredicateFormatterFromMatcher<f64> {
         );
         MatcherBase::<*const f64, f64>::internal_DescribeTo_ostream_ptr_const_d5e98(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14357,7 +14537,7 @@ impl PredicateFormatterFromMatcher<f64> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14365,7 +14545,10 @@ impl PredicateFormatterFromMatcher<f64> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14421,7 +14604,10 @@ impl PredicateFormatterFromMatcher<i32> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14430,7 +14616,7 @@ impl PredicateFormatterFromMatcher<i32> {
         );
         MatcherBase::<*const f64, f64>::internal_DescribeTo_ostream_ptr_const_d5e98(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14438,7 +14624,7 @@ impl PredicateFormatterFromMatcher<i32> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14446,7 +14632,10 @@ impl PredicateFormatterFromMatcher<i32> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14502,7 +14691,10 @@ impl PredicateFormatterFromMatcher<BitEqMatcherP<f64>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14511,7 +14703,7 @@ impl PredicateFormatterFromMatcher<BitEqMatcherP<f64>> {
         );
         MatcherBase::<*const f64, f64>::internal_DescribeTo_ostream_ptr_const_d5e98(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14519,7 +14711,7 @@ impl PredicateFormatterFromMatcher<BitEqMatcherP<f64>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14527,7 +14719,10 @@ impl PredicateFormatterFromMatcher<BitEqMatcherP<f64>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14583,7 +14778,10 @@ impl PredicateFormatterFromMatcher<IsInt32MatcherP_i32> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14592,7 +14790,7 @@ impl PredicateFormatterFromMatcher<IsInt32MatcherP_i32> {
         );
         MatcherBase_Local_Value_ref::internal_DescribeTo_ostream_ptr_const_a74fd(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14604,7 +14802,7 @@ impl PredicateFormatterFromMatcher<IsInt32MatcherP_i32> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14612,7 +14810,10 @@ impl PredicateFormatterFromMatcher<IsInt32MatcherP_i32> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14668,7 +14869,10 @@ impl PredicateFormatterFromMatcher<IsNaNMatcher> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14677,7 +14881,7 @@ impl PredicateFormatterFromMatcher<IsNaNMatcher> {
         );
         MatcherBase::<*const f64, f64>::internal_DescribeTo_ostream_ptr_const_d5e98(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14685,7 +14889,7 @@ impl PredicateFormatterFromMatcher<IsNaNMatcher> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14693,7 +14897,10 @@ impl PredicateFormatterFromMatcher<IsNaNMatcher> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14749,7 +14956,10 @@ impl PredicateFormatterFromMatcher<IsStringMatcherP_const_i8_ptr> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14758,7 +14968,7 @@ impl PredicateFormatterFromMatcher<IsStringMatcherP_const_i8_ptr> {
         );
         MatcherBase_Local_Value_ref::internal_DescribeTo_ostream_ptr_const_a74fd(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14770,7 +14980,7 @@ impl PredicateFormatterFromMatcher<IsStringMatcherP_const_i8_ptr> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14778,7 +14988,10 @@ impl PredicateFormatterFromMatcher<IsStringMatcherP_const_i8_ptr> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14834,7 +15047,10 @@ impl PredicateFormatterFromMatcher<IsUndefinedMatcher> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14843,7 +15059,7 @@ impl PredicateFormatterFromMatcher<IsUndefinedMatcher> {
         );
         MatcherBase_Local_Value_ref::internal_DescribeTo_ostream_ptr_const_a74fd(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14855,7 +15071,7 @@ impl PredicateFormatterFromMatcher<IsUndefinedMatcher> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14863,7 +15079,10 @@ impl PredicateFormatterFromMatcher<IsUndefinedMatcher> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -14919,7 +15138,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsEmptyMatcher>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -14928,7 +15150,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsEmptyMatcher>> {
         );
         MatcherBase::<*const unordered_set_string, unordered_set_string>::internal_DescribeTo_ostream_ptr_const_2cf3b(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -14936,7 +15158,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsEmptyMatcher>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_4087(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -14944,7 +15166,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsEmptyMatcher>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15003,21 +15228,24 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeTo_ostream_ptr_const_bbb84(&raw const matcher.base, (ss as *mut u8).add(16) as *mut ostream);
+        MatcherBase::<*const __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeTo_ostream_ptr_const_bbb84(&raw const matcher.base, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_208f(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15025,7 +15253,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15079,7 +15310,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15088,7 +15322,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         );
         MatcherBase::<*const *mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_86e79(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15097,7 +15331,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15105,7 +15339,10 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15161,7 +15398,10 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15170,7 +15410,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         );
         MatcherBase_ZoneVector_Node_ptr_ref::internal_DescribeTo_ostream_ptr_const_47377(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15182,7 +15422,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15190,7 +15430,10 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15244,7 +15487,10 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15253,7 +15499,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         );
         MatcherBase::<*const Node_Uses, Node_Uses>::internal_DescribeTo_ostream_ptr_const_2795d(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15261,7 +15507,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15269,7 +15515,10 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15325,7 +15574,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15334,7 +15586,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         );
         MatcherBase_span_const_i32_ref::internal_DescribeTo_ostream_ptr_const_aa0d2(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15342,7 +15594,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_adac(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15350,7 +15602,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15404,7 +15659,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15413,7 +15671,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         );
         MatcherBase_span_i32_ref::internal_DescribeTo_ostream_ptr_const_b0c5f(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15422,7 +15680,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15430,7 +15688,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15484,7 +15745,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15493,7 +15757,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         );
         MatcherBase_Vector_const_i32_ref::internal_DescribeTo_ostream_ptr_const_27275(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15501,7 +15765,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_7378(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15509,92 +15773,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
-                {
-                    StringMatchResultListener::str_(t_1.p(), listener);
-                    t_1.live()
-                },
-            );
-        }
-        {
-            rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, basic_string<i8>);
-            AssertionFailure(t_2.p());
-            AssertionResult::ctor(
-                ret,
-                AssertionResult::op_shl_string(t_2.live(), {
-                    stringstream::str__const(t_3.p(), ss);
-                    t_3.live()
-                }),
-            );
-        }
-    }
-}
-
-impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>> {
-    #[inline]
-    pub unsafe fn internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_6086d(
-        ret: *mut AssertionResult,
-        this: *const Self,
-        value_text: *const i8,
-        x: *const vector_JsType,
-    ) {
-        // We convert matcher_ to a Matcher<const T&> *now* instead of
-        // when the PredicateFormatterFromMatcher object was constructed,
-        // as matcher_ may be polymorphic (e.g. NotNull()) and we won't
-        // know which type to instantiate it to until we actually see the
-        // type of x here.
-        //
-        // We write SafeMatcherCast<const T&>(matcher_) instead of
-        // Matcher<const T&>(matcher_), as the latter won't compile when
-        // matcher_ has type Matcher<T> (e.g. An<int>()).
-        // We don't write MatcherCast<const T&> either, as that allows
-        // potentially unsafe downcasting of the matcher argument.
-        let mut matcher = rt::room!(Matcher<*const vector_JsType, vector_JsType>);
-        SafeMatcherCast_vector_u8_ref_71d9(&raw mut matcher, &raw const (*this).matcher_);
-        let _matcher = rt::guard(&raw mut matcher);
-        // The expected path here is that the matcher should match (i.e. that most
-        // tests pass) so optimize for this case.
-        if MatcherBase::<*const vector_JsType, vector_JsType>::Matches(&raw const matcher.base, x) {
-            AssertionSuccess(ret);
-            return;
-        }
-        rt::local!(ss, stringstream);
-        stringstream::ctor(ss);
-        let _ss = rt::guard(ss);
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
-                    value_text,
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
                 ),
-                c"\n".as_ptr(),
-            ),
-            c"Expected: ".as_ptr(),
-        );
-        MatcherBase::<*const vector_JsType, vector_JsType>::internal_DescribeTo_ostream_ptr_const_4db96(
-            &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
-        );
-        // Rerun the matcher to "PrintAndExplain" the failure.
-        rt::local!(listener, StringMatchResultListener);
-        StringMatchResultListener::ctor(listener);
-        let _listener = rt::guard(listener);
-        if MatchPrintAndExplain_const_vector_u8_vector_u8_ref(
-            x,
-            &raw const matcher,
-            listener as *mut MatchResultListener,
-        ) {
-            op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
-                c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
-                    .as_ptr(),
-            );
-        }
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15650,7 +15832,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15659,7 +15844,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>> {
         );
         MatcherBase::<*const vector_u16, vector_u16>::internal_DescribeTo_ostream_ptr_const_e9a7b(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15671,7 +15856,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15679,7 +15864,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15735,7 +15923,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15744,7 +15935,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>> {
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15752,7 +15943,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15760,7 +15951,10 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15816,7 +16010,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15825,7 +16022,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         );
         MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15833,7 +16030,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15841,7 +16038,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15895,7 +16095,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15904,7 +16107,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         );
         MatcherBase::<*const BitMask_usize_8_3, BitMask_usize_8_3>::internal_DescribeTo_ostream_ptr_const_237f5(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15912,7 +16115,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -15920,7 +16123,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -15976,7 +16182,10 @@ impl PredicateFormatterFromMatcher_c883 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -15985,7 +16194,7 @@ impl PredicateFormatterFromMatcher_c883 {
         );
         MatcherBase::<*const vector_string, vector_string>::internal_DescribeTo_ostream_ptr_const_f9c16(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -15993,7 +16202,7 @@ impl PredicateFormatterFromMatcher_c883 {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_fb99(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16001,7 +16210,10 @@ impl PredicateFormatterFromMatcher_c883 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16057,7 +16269,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16066,7 +16281,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         );
         MatcherBase::<*const vector_i32, vector_i32>::internal_DescribeTo_ostream_ptr_const_a61f3(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16078,7 +16293,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16086,7 +16301,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16140,7 +16358,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16149,7 +16370,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         );
         MatcherBase::<*const vector_JsType, vector_JsType>::internal_DescribeTo_ostream_ptr_const_4db96(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16161,7 +16382,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16169,7 +16390,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16223,7 +16447,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16232,7 +16459,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         );
         MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16240,7 +16467,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16248,7 +16475,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16302,7 +16532,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16311,7 +16544,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         );
         MatcherBase::<*const BitMask_usize_8_3, BitMask_usize_8_3>::internal_DescribeTo_ostream_ptr_const_237f5(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16319,7 +16552,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16327,7 +16560,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16383,7 +16619,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16392,7 +16631,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         );
         MatcherBase::<*const vector_i32, vector_i32>::internal_DescribeTo_ostream_ptr_const_a61f3(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16404,7 +16643,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16412,7 +16651,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16466,7 +16708,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16475,7 +16720,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         );
         MatcherBase_u32_array_ref::internal_DescribeTo_ostream_ptr_const_163dc(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16487,7 +16732,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16495,7 +16740,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16551,7 +16799,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16560,7 +16811,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         );
         MatcherBase_span_i32_ref::internal_DescribeTo_ostream_ptr_const_b0c5f(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16569,7 +16820,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16577,7 +16828,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16631,7 +16885,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16640,7 +16897,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         );
         MatcherBase::<*const vector_i32, vector_i32>::internal_DescribeTo_ostream_ptr_const_a61f3(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16652,7 +16909,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16660,7 +16917,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16714,7 +16974,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16723,7 +16986,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         );
         MatcherBase::<*const vector_JsType, vector_JsType>::internal_DescribeTo_ostream_ptr_const_4db96(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16735,7 +16998,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16743,7 +17006,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16797,7 +17063,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16806,7 +17075,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         );
         MatcherBase_Vector_const_i32_ref::internal_DescribeTo_ostream_ptr_const_27275(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16814,7 +17083,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_7378(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16822,7 +17091,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16876,7 +17148,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16885,7 +17160,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         );
         MatcherBase_Vector_i32_ref::internal_DescribeTo_ostream_ptr_const_9ed82(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16897,7 +17172,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16905,7 +17180,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -16959,7 +17237,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -16968,7 +17249,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         );
         MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -16976,7 +17257,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -16984,7 +17265,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17038,7 +17322,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17047,7 +17334,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         );
         MatcherBase::<*const BitMask_usize_8_3, BitMask_usize_8_3>::internal_DescribeTo_ostream_ptr_const_237f5(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17055,7 +17342,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17063,7 +17350,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17119,7 +17409,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17128,7 +17421,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         );
         MatcherBase_span_const_i32_ref::internal_DescribeTo_ostream_ptr_const_aa0d2(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17136,7 +17429,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_adac(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17144,7 +17437,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17198,7 +17494,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17207,7 +17506,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         );
         MatcherBase_span_i32_ref::internal_DescribeTo_ostream_ptr_const_b0c5f(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17216,7 +17515,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17224,7 +17523,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17278,7 +17580,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17287,7 +17592,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         );
         MatcherBase::<*const vector_i32, vector_i32>::internal_DescribeTo_ostream_ptr_const_a61f3(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17299,7 +17604,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17307,7 +17612,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17361,7 +17669,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17370,7 +17681,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         );
         MatcherBase_Vector_const_i32_ref::internal_DescribeTo_ostream_ptr_const_27275(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17378,7 +17689,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_7378(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17386,7 +17697,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17440,7 +17754,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17449,7 +17766,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         );
         MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17457,7 +17774,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17465,7 +17782,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17519,7 +17839,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17528,7 +17851,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         );
         MatcherBase::<*const BitMask_usize_8_3, BitMask_usize_8_3>::internal_DescribeTo_ostream_ptr_const_237f5(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17536,7 +17859,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17544,7 +17867,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17600,7 +17926,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17609,7 +17938,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase_span_i32_ref::internal_DescribeTo_ostream_ptr_const_b0c5f(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17618,7 +17947,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         if MatchPrintAndExplain_const_span_i32_span_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17626,7 +17955,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17680,7 +18012,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17689,7 +18024,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase::<*const vector_i32, vector_i32>::internal_DescribeTo_ostream_ptr_const_a61f3(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17701,7 +18036,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17709,7 +18044,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17763,7 +18101,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17772,7 +18113,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17780,7 +18121,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_06e5(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17788,7 +18129,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17842,7 +18186,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17851,7 +18198,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         );
         MatcherBase::<*const BitMask_usize_8_3, BitMask_usize_8_3>::internal_DescribeTo_ostream_ptr_const_237f5(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17859,7 +18206,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_e87d(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17867,7 +18214,10 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -17923,7 +18273,10 @@ impl PredicateFormatterFromMatcher_efc4 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -17932,7 +18285,7 @@ impl PredicateFormatterFromMatcher_efc4 {
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -17940,7 +18293,7 @@ impl PredicateFormatterFromMatcher_efc4 {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -17948,7 +18301,10 @@ impl PredicateFormatterFromMatcher_efc4 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18004,7 +18360,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_BasicBlock_ptr_Basic
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18013,7 +18372,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_BasicBlock_ptr_Basic
         );
         MatcherBase_ZoneVector_BasicBlock_ptr_ref::internal_DescribeTo_ostream_ptr_const_9ea70(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18025,7 +18384,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_BasicBlock_ptr_Basic
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18033,7 +18392,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_BasicBlock_ptr_Basic
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18089,7 +18451,10 @@ impl PredicateFormatterFromMatcher_f3f0 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18098,7 +18463,7 @@ impl PredicateFormatterFromMatcher_f3f0 {
         );
         MatcherBase_ZoneVector_BasicBlock_ptr_ref::internal_DescribeTo_ostream_ptr_const_9ea70(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18110,7 +18475,7 @@ impl PredicateFormatterFromMatcher_f3f0 {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18118,7 +18483,10 @@ impl PredicateFormatterFromMatcher_f3f0 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18174,7 +18542,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_9e96>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18183,7 +18554,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_9e96>> {
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18191,7 +18562,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_9e96>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18199,7 +18570,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_9e96>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18255,7 +18629,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_96ef>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18264,7 +18641,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_96ef>> {
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18272,7 +18649,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_96ef>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18280,7 +18657,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_96ef>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18336,7 +18716,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_458a>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18345,7 +18728,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_458a>> {
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18353,7 +18736,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_458a>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18361,7 +18744,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_458a>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18417,7 +18803,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr_No
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18426,7 +18815,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr_No
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18434,7 +18823,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr_No
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18442,7 +18831,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr_No
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18498,7 +18890,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18507,7 +18902,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         );
         MatcherBase::<*const BasicBlock, BasicBlock>::internal_DescribeTo_ostream_ptr_const_2d697(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18519,7 +18914,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18527,7 +18922,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18581,7 +18979,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18590,7 +18991,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18598,7 +18999,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18606,7 +19007,10 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18662,7 +19066,10 @@ impl PredicateFormatterFromMatcher_3f99 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18671,7 +19078,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         );
         MatcherBase::<*const BasicBlock, BasicBlock>::internal_DescribeTo_ostream_ptr_const_2d697(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18683,7 +19090,7 @@ impl PredicateFormatterFromMatcher_3f99 {
             listener as *mut MatchResultListener,
         ) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18691,7 +19098,10 @@ impl PredicateFormatterFromMatcher_3f99 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18745,7 +19155,10 @@ impl PredicateFormatterFromMatcher_3f99 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18754,7 +19167,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         );
         MatcherBase::<*const Node_Inputs, Node_Inputs>::internal_DescribeTo_ostream_ptr_const_fbe88(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18762,7 +19175,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Inputs_Inputs_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18770,7 +19183,10 @@ impl PredicateFormatterFromMatcher_3f99 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18824,7 +19240,10 @@ impl PredicateFormatterFromMatcher_3f99 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18833,7 +19252,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         );
         MatcherBase::<*const Node_Uses, Node_Uses>::internal_DescribeTo_ostream_ptr_const_2795d(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18841,7 +19260,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18849,7 +19268,10 @@ impl PredicateFormatterFromMatcher_3f99 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18905,7 +19327,10 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18914,7 +19339,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
         );
         MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18922,7 +19347,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_string_string_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -18930,7 +19355,10 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -18981,7 +19409,10 @@ impl PredicateFormatterFromMatcher<EqMatcher<u32>> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -18990,7 +19421,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<u32>> {
         );
         MatcherBase::<*const usize, usize>::internal_DescribeTo_ostream_ptr_const_e60c7(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -18998,7 +19429,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<u32>> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_usize_usize_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19006,7 +19437,10 @@ impl PredicateFormatterFromMatcher<EqMatcher<u32>> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19062,7 +19496,10 @@ impl PredicateFormatterFromMatcher<FloatingEqMatcher_f64> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19071,7 +19508,7 @@ impl PredicateFormatterFromMatcher<FloatingEqMatcher_f64> {
         );
         MatcherBase::<*const f64, f64>::internal_DescribeTo_ostream_ptr_const_d5e98(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19079,7 +19516,7 @@ impl PredicateFormatterFromMatcher<FloatingEqMatcher_f64> {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_f64_f64_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19087,7 +19524,10 @@ impl PredicateFormatterFromMatcher<FloatingEqMatcher_f64> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19143,7 +19583,10 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19152,7 +19595,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         );
         MatcherBase::<*const Node_Uses, Node_Uses>::internal_DescribeTo_ostream_ptr_const_2795d(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19160,7 +19603,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19168,7 +19611,10 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19224,7 +19670,10 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19233,7 +19682,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         );
         MatcherBase::<*const Node_Uses, Node_Uses>::internal_DescribeTo_ostream_ptr_const_2795d(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19241,7 +19690,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19249,7 +19698,10 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19305,7 +19757,10 @@ impl PredicateFormatterFromMatcher_ee2c {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19314,7 +19769,7 @@ impl PredicateFormatterFromMatcher_ee2c {
         );
         MatcherBase::<*const Node_Uses, Node_Uses>::internal_DescribeTo_ostream_ptr_const_2795d(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19322,7 +19777,7 @@ impl PredicateFormatterFromMatcher_ee2c {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_Uses_Uses_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19330,7 +19785,10 @@ impl PredicateFormatterFromMatcher_ee2c {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19381,7 +19839,10 @@ impl PredicateFormatterFromMatcher_2e3d {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19390,7 +19851,7 @@ impl PredicateFormatterFromMatcher_2e3d {
         );
         MatcherBase::<*const i32, i32>::internal_DescribeTo_ostream_ptr_const_f1b5c(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19398,7 +19859,7 @@ impl PredicateFormatterFromMatcher_2e3d {
         let _listener = rt::guard(listener);
         if MatchPrintAndExplain_const_i32_i32_ref(x, &raw const matcher, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19406,7 +19867,10 @@ impl PredicateFormatterFromMatcher_2e3d {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19462,7 +19926,10 @@ impl PredicateFormatterFromMatcher<VariadicMatcher_AnyOfMatcherImpl_3442> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19471,7 +19938,7 @@ impl PredicateFormatterFromMatcher<VariadicMatcher_AnyOfMatcherImpl_3442> {
         );
         MatcherBase::<*const i32, i32>::internal_DescribeTo_ostream_ptr_const_ed0df(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19483,7 +19950,7 @@ impl PredicateFormatterFromMatcher<VariadicMatcher_AnyOfMatcherImpl_3442> {
         >(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19491,7 +19958,10 @@ impl PredicateFormatterFromMatcher<VariadicMatcher_AnyOfMatcherImpl_3442> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19547,7 +20017,10 @@ impl PredicateFormatterFromMatcher_4ab1 {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19556,7 +20029,7 @@ impl PredicateFormatterFromMatcher_4ab1 {
         );
         MatcherBase::<*const *mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_86e79(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19565,7 +20038,7 @@ impl PredicateFormatterFromMatcher_4ab1 {
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19573,7 +20046,10 @@ impl PredicateFormatterFromMatcher_4ab1 {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19629,7 +20105,10 @@ impl PredicateFormatterFromMatcher<*mut Node> {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Value of: ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"Value of: ".as_ptr(),
+                    ),
                     value_text,
                 ),
                 c"\n".as_ptr(),
@@ -19638,7 +20117,7 @@ impl PredicateFormatterFromMatcher<*mut Node> {
         );
         MatcherBase::<*const *mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_86e79(
             &raw const matcher.base,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // Rerun the matcher to "PrintAndExplain" the failure.
         rt::local!(listener, StringMatchResultListener);
@@ -19647,7 +20126,7 @@ impl PredicateFormatterFromMatcher<*mut Node> {
         if MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(x, &raw const matcher, listener as *mut MatchResultListener)
         {
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
                     .as_ptr(),
             );
@@ -19655,7 +20134,10 @@ impl PredicateFormatterFromMatcher<*mut Node> {
         {
             rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n  Actual: ".as_ptr(),
+                ),
                 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
@@ -19771,6 +20253,18 @@ pub unsafe fn MakePredicateFormatterFromMatcher_6138(
             matcher,
         );
         PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::ctor_PolymorphicMatcher_StrEqualityMatcher_string(ret, t_1.live());
+    }
+}
+
+#[inline]
+pub unsafe fn MakePredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8(
+    ret: *mut PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>,
+    matcher: *mut ElementsAreArrayMatcher<u8>,
+) {
+    {
+        rt::temp!(t_1, ElementsAreArrayMatcher<u8>);
+        ElementsAreArrayMatcher::<u8>::ctor_ElementsAreArrayMatcher_u8_ref(t_1.p(), matcher);
+        PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::ctor_ElementsAreArrayMatcher_u8(ret, t_1.live());
     }
 }
 
@@ -19925,10 +20419,10 @@ impl FloatingEqMatcher_Impl<*const f64> {
                 MatchResultListener::op_shl_f64(
                     MatchResultListener::op_shl::<7>(
                         MatchResultListener::op_shl_f64(
-                            MatchResultListener::op_shl::<10>(listener, c"which is ".as_ptr() as *const [i8; 10]),
+                            MatchResultListener::op_shl::<10>(listener, rt::literal(b"which is \0")),
                             &raw const diff,
                         ),
-                        c" from ".as_ptr() as *const [i8; 7],
+                        rt::literal(b" from \0"),
                     ),
                     &raw const (*this).expected_,
                 );
@@ -20058,10 +20552,10 @@ impl FloatingEqMatcher_Impl<f64> {
                 MatchResultListener::op_shl_f64(
                     MatchResultListener::op_shl::<7>(
                         MatchResultListener::op_shl_f64(
-                            MatchResultListener::op_shl::<10>(listener, c"which is ".as_ptr() as *const [i8; 10]),
+                            MatchResultListener::op_shl::<10>(listener, rt::literal(b"which is \0")),
                             &raw const diff,
                         ),
-                        c" from ".as_ptr() as *const [i8; 7],
+                        rt::literal(b" from \0"),
                     ),
                     &raw const (*this).expected_,
                 );
@@ -20224,7 +20718,7 @@ impl FieldMatcher_GCConfig_EmbedderStackState {
     ) -> bool {
         MatchResultListener::op_shl::<4>(
             MatchResultListener::op_shl_string(listener, &raw const (*this).whose_field_),
-            c"is ".as_ptr() as *const [i8; 4],
+            rt::literal(b"is \0"),
         );
         internal_MatchPrintAndExplain_T_T_MatchResultListener_ptr_636_9b891::<
             EmbedderStackState,
@@ -20301,7 +20795,7 @@ impl QuantifierMatcherImpl<*const ZoneVector<*mut Node>> {
                 if matches != all_elements_should_match {
                     MatchResultListener::op_shl_const_i8_ptr(
                         MatchResultListener::op_shl_usize(
-                            MatchResultListener::op_shl::<16>(listener, c"whose element #".as_ptr() as *const [i8; 16]),
+                            MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                             &raw const i,
                         ),
                         &if matches { c" matches".as_ptr() } else { c" doesn't match".as_ptr() },
@@ -20378,7 +20872,7 @@ impl QuantifierMatcherImpl<*const Node_Uses> {
                 if matches != all_elements_should_match {
                     MatchResultListener::op_shl_const_i8_ptr(
                         MatchResultListener::op_shl_usize(
-                            MatchResultListener::op_shl::<16>(listener, c"whose element #".as_ptr() as *const [i8; 16]),
+                            MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                             &raw const i,
                         ),
                         &if matches { c" matches".as_ptr() } else { c" doesn't match".as_ptr() },
@@ -20815,7 +21309,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -20850,20 +21344,17 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_49503(t_4.p(), unmatched_it.op_deref());
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_16acd(
@@ -20884,18 +21375,15 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -21143,7 +21631,7 @@ impl ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>> {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -21178,20 +21666,17 @@ impl ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>> {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_49503(t_4.p(), unmatched_it.op_deref());
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_16acd(
@@ -21212,18 +21697,15 @@ impl ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>> {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -21446,7 +21928,7 @@ impl ElementsAreMatcherImpl<*const vector_i32> {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -21481,20 +21963,17 @@ impl ElementsAreMatcherImpl<*const vector_i32> {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_49503(t_4.p(), unmatched_it.op_deref());
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_16acd(
@@ -21515,18 +21994,15 @@ impl ElementsAreMatcherImpl<*const vector_i32> {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -21744,7 +22220,7 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -21779,20 +22255,17 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 PrintToString_string(t_4.p(), unmatched_it.op_deref());
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase_string_ref::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
@@ -21813,18 +22286,15 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -22071,7 +22541,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -22106,20 +22576,17 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 PrintToString_u8(t_4.p(), unmatched_it.op_deref());
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const u8, u8>::internal_DescribeNegationTo_ostream_ptr_const_8ac3c(
@@ -22140,18 +22607,15 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -22373,7 +22837,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -22408,20 +22872,17 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 PrintToString_u16(t_4.p(), unmatched_it.op_deref());
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const u16, u16>::internal_DescribeNegationTo_ostream_ptr_const_8c04e(
@@ -22442,18 +22903,15 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -22676,7 +23134,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -22711,20 +23169,17 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 PrintToString_u32(t_4.p(), unmatched_it);
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const u32, u32>::internal_DescribeNegationTo_ostream_ptr_const_82a71(
@@ -22745,18 +23200,15 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -23007,7 +23459,7 @@ impl ElementsAreMatcherImpl<*const base_Vector_d161b<i32>> {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -23042,20 +23494,17 @@ impl ElementsAreMatcherImpl<*const base_Vector_d161b<i32>> {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_49503(t_4.p(), unmatched_it);
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_16acd(
@@ -23076,18 +23525,15 @@ impl ElementsAreMatcherImpl<*const base_Vector_d161b<i32>> {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -23313,7 +23759,7 @@ impl ElementsAreMatcherImpl<*const base_Vector_02473<i32>> {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -23348,20 +23794,17 @@ impl ElementsAreMatcherImpl<*const base_Vector_02473<i32>> {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_49503(t_4.p(), unmatched_it);
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_16acd(
@@ -23382,18 +23825,15 @@ impl ElementsAreMatcherImpl<*const base_Vector_02473<i32>> {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -23625,7 +24065,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -23660,20 +24100,17 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_e045f::<BasicBlock>(t_4.p(), unmatched_it);
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const *mut BasicBlock, *mut BasicBlock>::internal_DescribeNegationTo_ostream_ptr_const_2d63a(vector_Matcher_BasicBlock_ptr_ref::op_index_const(&raw const (*this).matchers_, exam_pos) as *const MatcherBase<*const *mut BasicBlock, *mut BasicBlock>, MatchResultListener::stream(listener));
@@ -23690,18 +24127,15 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -23923,7 +24357,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -23958,20 +24392,17 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_e045f::<Node>(t_4.p(), unmatched_it);
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const *mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_d3578(
@@ -23992,18 +24423,15 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -24247,7 +24675,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -24283,13 +24711,10 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_e045f::<Node>(t_4.p(), {
@@ -24299,7 +24724,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const *mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_d3578(
@@ -24320,18 +24745,15 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -24551,7 +24973,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -24587,13 +25009,10 @@ impl ElementsAreMatcherImpl_Uses_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_e045f::<Node>(t_4.p(), {
@@ -24603,7 +25022,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const *mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_d3578(
@@ -24624,18 +25043,15 @@ impl ElementsAreMatcherImpl_Uses_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -24859,7 +25275,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -24895,13 +25311,10 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_49503(t_4.p(), {
@@ -24911,7 +25324,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_16acd(
@@ -24932,18 +25345,15 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -25177,7 +25587,7 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3> {
                 {
                     rt::temp!(t_3, Message);
                     MatchResultListener::op_shl_Message(
-                        MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                        MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                         {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
@@ -25213,13 +25623,10 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3> {
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<16>(
-                                        listener,
-                                        c"whose element #".as_ptr() as *const [i8; 16],
-                                    ),
+                                    MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                     &raw const exam_pos,
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             {
                                 testing_PrintToString_T_1230_49503(t_4.p(), {
@@ -25229,7 +25636,7 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3> {
                                 t_4.live()
                             },
                         ),
-                        c") ".as_ptr() as *const [i8; 3],
+                        rt::literal(b") \0"),
                     );
                 }
                 MatcherBase::<*const i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_16acd(
@@ -25250,18 +25657,15 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3> {
                 let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
                 if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
-                        MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b",\nand \0"));
                     }
                     MatchResultListener::op_shl_string(
                         MatchResultListener::op_shl::<11>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<16>(
-                                    listener,
-                                    c"whose element #".as_ptr() as *const [i8; 16],
-                                ),
+                                MatchResultListener::op_shl::<16>(listener, rt::literal(b"whose element #\0")),
                                 &raw const i,
                             ),
-                            c" matches, ".as_ptr() as *const [i8; 11],
+                            rt::literal(b" matches, \0"),
                         ),
                         s,
                     );
@@ -25431,7 +25835,7 @@ impl UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref {
             }
             let mut irhs: usize = 0;
             while irhs != vector_b75c::size(&raw const (*this).matchers_) {
-                vector_i8::__Cr_push_back_T_780bf(
+                vector_i8::__Cr_push_back_T_65ae3(
                     &raw mut did_match,
                     MatcherBase_dd2b::MatchAndExplain(
                         vector_b75c::op_index_const(&raw const (*this).matchers_, irhs) as *const MatcherBase_dd2b,
@@ -25613,7 +26017,7 @@ impl UnorderedElementsAreMatcherImpl_Uses_ref {
             }
             let mut irhs: usize = 0;
             while irhs != vector_Matcher_Node_ptr_ref::size(&raw const (*this).matchers_) {
-                vector_i8::__Cr_push_back_T_780bf(
+                vector_i8::__Cr_push_back_T_65ae3(
                     &raw mut did_match,
                     MatcherBase::<*const *mut Node, *mut Node>::MatchAndExplain(
                         vector_Matcher_Node_ptr_ref::op_index_const(&raw const (*this).matchers_, irhs)
@@ -26768,6 +27172,69 @@ impl UnorderedElementsAreArrayMatcher_pair_const_UseCounterFeature_i32 {
     }
 }
 
+impl ElementsAreArrayMatcher<u8> {
+    #[inline]
+    pub unsafe fn ctor_ElementsAreArrayMatcher_u8_ref(this: *mut Self, p1: *mut Self) {
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).matchers_, &raw const (*p1).matchers_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor___wrap_iter_const_u8_ptr(
+        this: *mut Self,
+        first: __wrap_iter<*const u8>,
+        last: __wrap_iter<*const u8>,
+    ) {
+        vector_JsType::__Cr_ctor_T_T_211_1a8e7(&raw mut (*this).matchers_, first, last);
+    }
+
+    #[inline]
+    pub unsafe fn to_Matcher_vector_u8_ref_vector_u8_ref(
+        ret: *mut Matcher<*const vector_JsType, vector_JsType>,
+        this: *const Self,
+    ) {
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_vector_u8_ref>())
+            as *mut ElementsAreMatcherImpl_vector_u8_ref;
+        ElementsAreMatcherImpl_vector_u8_ref::ctor___wrap_iter_const_u8_ptr(
+            p_1,
+            vector_JsType::begin_const(&raw const (*this).matchers_),
+            vector_JsType::end_const(&raw const (*this).matchers_),
+        );
+        Matcher::<*const vector_JsType, vector_JsType>::ctor_MatcherInterface_vector_u8_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const vector_JsType>,
+        );
+    }
+}
+
+impl ElementsAreArrayMatcher<u16> {
+    #[inline]
+    pub unsafe fn ctor___wrap_iter_const_u16_ptr(
+        this: *mut Self,
+        first: __wrap_iter<*const u16>,
+        last: __wrap_iter<*const u16>,
+    ) {
+        vector_u16::__Cr_ctor_T_T_211_49019(&raw mut (*this).matchers_, first, last);
+    }
+
+    #[inline]
+    pub unsafe fn to_Matcher_vector_u16_ref_vector_u16_ref(
+        ret: *mut Matcher<*const vector_u16, vector_u16>,
+        this: *const Self,
+    ) {
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_vector_u16_ref>())
+            as *mut ElementsAreMatcherImpl_vector_u16_ref;
+        ElementsAreMatcherImpl_vector_u16_ref::ctor___wrap_iter_const_u16_ptr(
+            p_1,
+            vector_u16::begin_const(&raw const (*this).matchers_),
+            vector_u16::end_const(&raw const (*this).matchers_),
+        );
+        Matcher::<*const vector_u16, vector_u16>::ctor_MatcherInterface_vector_u16_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const vector_u16>,
+        );
+    }
+}
+
 impl ElementsAreArrayMatcher<i32> {
     #[inline]
     pub unsafe fn to_Matcher_span_const_i32_ref_span_const_i32_ref(
@@ -26809,46 +27276,6 @@ impl ElementsAreArrayMatcher<i32> {
     }
 }
 
-impl ElementsAreArrayMatcher<u8> {
-    #[inline]
-    pub unsafe fn to_Matcher_vector_u8_ref_vector_u8_ref(
-        ret: *mut Matcher<*const vector_JsType, vector_JsType>,
-        this: *const Self,
-    ) {
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_vector_u8_ref>())
-            as *mut ElementsAreMatcherImpl_vector_u8_ref;
-        ElementsAreMatcherImpl_vector_u8_ref::ctor___wrap_iter_const_u8_ptr(
-            p_1,
-            vector_JsType::begin_const(&raw const (*this).matchers_),
-            vector_JsType::end_const(&raw const (*this).matchers_),
-        );
-        Matcher::<*const vector_JsType, vector_JsType>::ctor_MatcherInterface_vector_u8_ref_ptr(
-            ret,
-            p_1 as *const MatcherInterface<*const vector_JsType>,
-        );
-    }
-}
-
-impl ElementsAreArrayMatcher<u16> {
-    #[inline]
-    pub unsafe fn to_Matcher_vector_u16_ref_vector_u16_ref(
-        ret: *mut Matcher<*const vector_u16, vector_u16>,
-        this: *const Self,
-    ) {
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_vector_u16_ref>())
-            as *mut ElementsAreMatcherImpl_vector_u16_ref;
-        ElementsAreMatcherImpl_vector_u16_ref::ctor___wrap_iter_const_u16_ptr(
-            p_1,
-            vector_u16::begin_const(&raw const (*this).matchers_),
-            vector_u16::end_const(&raw const (*this).matchers_),
-        );
-        Matcher::<*const vector_u16, vector_u16>::ctor_MatcherInterface_vector_u16_ref_ptr(
-            ret,
-            p_1 as *const MatcherInterface<*const vector_u16>,
-        );
-    }
-}
-
 impl ElementsAreArrayMatcher<*mut Node> {
     #[inline]
     pub unsafe fn to_Matcher_Inputs_ref_Inputs_ref(
@@ -26869,9 +27296,72 @@ impl ElementsAreArrayMatcher<*mut Node> {
     }
 }
 
+// ElementsAreArray(iterator_first, iterator_last)
+// ElementsAreArray(pointer, count)
+// ElementsAreArray(array)
+// ElementsAreArray(container)
+// ElementsAreArray({ e1, e2, ..., en })
+//
+// The ElementsAreArray() functions are like ElementsAre(...), except
+// that they are given a homogeneous sequence rather than taking each
+// element as a function argument. The sequence can be specified as an
+// array, a pointer and count, a vector, an initializer list, or an
+// STL iterator range. In each of these cases, the underlying sequence
+// can be either a sequence of values or a sequence of matchers.
+//
+// All forms of ElementsAreArray() make a copy of the input matcher sequence.
+
+#[inline]
+pub unsafe fn ElementsAreArray___wrap_iter_const_u8_ptr(
+    ret: *mut ElementsAreArrayMatcher<u8>,
+    first: __wrap_iter<*const u8>,
+    last: __wrap_iter<*const u8>,
+) {
+    ElementsAreArrayMatcher::<u8>::ctor___wrap_iter_const_u8_ptr(ret, first, last);
+}
+
+#[inline]
+pub unsafe fn ElementsAreArray___wrap_iter_const_u16_ptr(
+    ret: *mut ElementsAreArrayMatcher<u16>,
+    first: __wrap_iter<*const u16>,
+    last: __wrap_iter<*const u16>,
+) {
+    ElementsAreArrayMatcher::<u16>::ctor___wrap_iter_const_u16_ptr(ret, first, last);
+}
+
 #[inline]
 pub unsafe fn ElementsAreArray_i32_3(ret: *mut ElementsAreArrayMatcher<i32>, array: *const [i32; 3]) {
     ElementsAreArray_usize::<i32>(ret, array as *const i32, 3);
+}
+
+#[inline]
+pub unsafe fn ElementsAreArray_array_u16_10(
+    ret: *mut ElementsAreArrayMatcher<u16>,
+    container: *const __Cr_array_b7f31<u16, 10>,
+) {
+    ElementsAreArray___wrap_iter_const_u16_ptr(
+        ret,
+        __Cr_array_b7f31::<u16, 10>::begin_const(container),
+        __Cr_array_b7f31::<u16, 10>::end_const(container),
+    );
+}
+
+#[inline]
+pub unsafe fn ElementsAreArray_vector_u8(ret: *mut ElementsAreArrayMatcher<u8>, container: *const vector_JsType) {
+    ElementsAreArray___wrap_iter_const_u8_ptr(
+        ret,
+        vector_JsType::begin_const(container),
+        vector_JsType::end_const(container),
+    );
+}
+
+#[inline]
+pub unsafe fn ElementsAreArray_vector_u16(ret: *mut ElementsAreArrayMatcher<u16>, container: *const vector_u16) {
+    ElementsAreArray___wrap_iter_const_u16_ptr(
+        ret,
+        vector_u16::begin_const(container),
+        vector_u16::end_const(container),
+    );
 }
 
 // UnorderedElementsAreArray(iterator_first, iterator_last)

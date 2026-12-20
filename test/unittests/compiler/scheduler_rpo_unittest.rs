@@ -212,7 +212,7 @@ impl SchedulerRPOTest {
             if i > 0 {
                 Schedule::AddSuccessorForTesting(
                     schedule,
-                    *(*loop_).nodes.offset(i.wrapping_sub(1) as isize),
+                    *(*loop_).nodes.offset((i - 1) as isize),
                     *(*loop_).nodes.offset(i as isize),
                 );
             }
@@ -604,12 +604,7 @@ impl SchedulerRPOTest_Line_Test {
                 ),
                 schedule,
             );
-            SchedulerRPOTest::CheckRPONumbers(
-                this as *mut SchedulerRPOTest,
-                order,
-                1i32.wrapping_add(i) as usize,
-                false,
-            );
+            SchedulerRPOTest::CheckRPONumbers(this as *mut SchedulerRPOTest, order, (1 + i) as usize, false);
             let mut j: usize = 0;
             while j < Schedule::BasicBlockCount(schedule) {
                 let block = Schedule::GetBlockById(schedule, BasicBlock_Id::FromSize(j));
@@ -642,7 +637,7 @@ impl SchedulerRPOTest_Line_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
     }

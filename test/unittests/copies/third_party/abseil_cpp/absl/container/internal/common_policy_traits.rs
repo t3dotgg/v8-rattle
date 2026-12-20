@@ -18,7 +18,7 @@ use crate::lib::__memory::allocator::{allocator, allocator_84fc, allocator_Dicti
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{pair_const_string_f1fd, pair_const_string_pair_fn_fn};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::__vector::vector::vector_ASTNode_ptr;
+use crate::lib::__vector::vector::{vector_ASTNode_ptr, vector_JsType};
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, __Cr_tuple_string_view_ref_c4d50, tuple_fn_ref_fn_ref};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
@@ -28,7 +28,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
-    common_policy_traits, common_policy_traits_602a, common_policy_traits_602a_Rank2,
+    common_policy_traits, common_policy_traits_602a, common_policy_traits_602a_Rank2, common_policy_traits_9307,
     common_policy_traits_FlatHashSetPolicy_string, common_policy_traits_FlatHashSetPolicy_string_Rank0,
     common_policy_traits_Rank0, common_policy_traits_Rank2,
 };
@@ -170,6 +170,17 @@ impl common_policy_traits<FlatHashSetPolicy_DictionaryEntry_string> {
     ) {
         Self::construct_0822(alloc_, new_slot, Self::container_internal_element_T_85_c9d7d(old_slot));
         Self::destroy_allocator_DictionaryEntry_string(alloc_, old_slot);
+    }
+}
+
+impl common_policy_traits_9307 {
+    #[inline]
+    pub unsafe fn construct_2720(
+        alloc_: *mut allocator<DictionaryEntry<vector_JsType>>,
+        slot: *mut DictionaryEntry<vector_JsType>,
+        args: *const DictionaryEntry<vector_JsType>,
+    ) {
+        FlatHashSetPolicy::<DictionaryEntry<vector_JsType>>::construct_5cd9(alloc_, slot, args);
     }
 }
 

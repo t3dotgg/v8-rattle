@@ -128,6 +128,7 @@ pub unsafe fn ToPropertyDescriptorFastPath(
     // The value, the getter and the setter.
     let (mut value_handle, mut get, mut set): (usize, usize, usize) = (0, 0, 0);
     let (mut object, mut map) = (object, map);
+    let mut is_simple = true;
     let mut i: usize = 0;
     while i < count {
         let mut entry = cage
@@ -138,7 +139,8 @@ pub unsafe fn ToPropertyDescriptorFastPath(
         let details = rt::bit_cast::<i32, PropertyDetails>(*(entry.wrapping_add(4) as *const i32) >> 1);
         if details.kind() != property_kind::kData {
             // Bail out to slow path.
-            return false;
+            is_simple = false;
+            break;
         }
         let value: usize;
         if details.location() != property_location::kField {
@@ -177,7 +179,8 @@ pub unsafe fn ToPropertyDescriptorFastPath(
         } else if key == crate::static_roots::get_string || key == crate::static_roots::set_string {
             // Bail out to slow path to throw an exception if necessary.
             if value & TAG == 0 || !Map::is_callable((object_at(value, 0) - TAG) as *const Map) {
-                return false;
+                is_simple = false;
+                break;
             }
             let handle: usize = rt::bit_cast(Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                 rt::bit_cast::<usize, Tagged_Object>(value),
@@ -192,13 +195,14 @@ pub unsafe fn ToPropertyDescriptorFastPath(
     }
     if (get | set) != 0 && (value_handle != 0 || flags & 2 << WRITABLE != 0) {
         // Bail out to slow path to throw an exception.
-        return false;
+        is_simple = false;
     }
+    // Also for the slow path, which writes only what it finds: if a getter there deletes a property that was seen here, the descriptor keeps it, as in C++.
     (*desc).bits = flags as u8;
     (*desc).value_ = rt::bit_cast(value_handle);
     (*desc).get_ = rt::bit_cast(get);
     (*desc).set_ = rt::bit_cast(set);
-    true
+    is_simple
 }
 
 pub unsafe fn CreateDataProperty(

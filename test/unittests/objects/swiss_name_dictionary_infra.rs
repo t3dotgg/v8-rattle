@@ -37,7 +37,7 @@ use crate::test_::unittests::objects::swiss_name_dictionary_csa_unittest::CSATes
 use crate::test_::unittests::objects::swiss_name_dictionary_unittest::RuntimeTestRunner;
 
 pub unsafe fn MakeDistinctDetails(ret: *mut vector_PropertyDetails) {
-    vector_PropertyDetails::__Cr_ctor_usize_T_653eb(ret, 32, &PropertyDetails::Empty(property_cell_type::kNoCell));
+    vector_PropertyDetails::__Cr_ctor_usize_T_ba0b3(ret, 32, &PropertyDetails::Empty(property_cell_type::kNoCell));
     let _result = rt::guard(ret);
     let mut i: i32 = 0;
     {
@@ -164,7 +164,7 @@ pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key:
                     V8_Fatal,
                     c"override_with == 0 implies key.h2_override && key.h2_override.value().value != 0"
                 );
-                fake_hash = (override_with.wrapping_shl(kH2Bits as u32) | H2(actual_hash) as u32) as i32;
+                fake_hash = ((override_with << kH2Bits) | H2(actual_hash) as u32) as i32;
             }
             if (*key).h2_override.__Cr_to_bool_const_b2e93() {
                 // Unset  7 bits belonging to H2:
@@ -377,8 +377,7 @@ impl<TestRunner: Copy> TestSequence<TestRunner> {
             vector_BigO::__Cr_ctor_T_494ed(
                 ret,
                 initializer_list::<u32> {
-                    __begin_: &[0u32, capacity.wrapping_sub(2), capacity.wrapping_sub(1)] as *const [u32; 3]
-                        as *const u32,
+                    __begin_: &[0u32, capacity - 2, capacity - 1] as *const [u32; 3] as *const u32,
                     __size_: 3,
                 },
             );
@@ -429,7 +428,7 @@ impl TestSequence<CSATestRunner> {
         mut details: __Cr_optional_15d95<PropertyDetails>,
     ) {
         if !optional_string::__Cr_to_bool_const_a5a8d(value) {
-            optional_string::op_assign_i8_array_ref_0(value, c"dummy_value".as_ptr() as *const [i8; 12]);
+            optional_string::op_assign_i8_array_ref_0(value, rt::literal(b"dummy_value\0"));
         }
         if !details.__Cr_to_bool_const_b2e93() {
             __Cr_optional_15d95::<PropertyDetails>::__Cr_op_assign_T_444_1bbeb(
@@ -748,7 +747,7 @@ impl TestSequence<RuntimeTestRunner> {
         mut details: __Cr_optional_15d95<PropertyDetails>,
     ) {
         if !optional_string::__Cr_to_bool_const_a5a8d(value) {
-            optional_string::op_assign_i8_array_ref_0(value, c"dummy_value".as_ptr() as *const [i8; 12]);
+            optional_string::op_assign_i8_array_ref_0(value, rt::literal(b"dummy_value\0"));
         }
         if !details.__Cr_to_bool_const_b2e93() {
             __Cr_optional_15d95::<PropertyDetails>::__Cr_op_assign_T_444_1bbeb(

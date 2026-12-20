@@ -1830,7 +1830,7 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
                 &Frac256::to_frac64((LOG2_POLY_256.p() as *const Frac256).offset(k as isize)),
                 Frac64::op_shl(&Frac64::op_mul(&raw const p64, y64), 1),
             );
-            k = k.wrapping_sub(1);
+            k -= 1;
         }
     } else {
         let mut k: i32 = 29;
@@ -1839,7 +1839,7 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
                 &Frac256::to_frac64((LOG2_POLY_256.p() as *const Frac256).offset(k as isize)),
                 Frac64::op_shl(&Frac64::op_mul(&raw const p64, y64), 1),
             );
-            k = k.wrapping_sub(1);
+            k -= 1;
         }
     }
     // Step 2: 128-bit evaluation, truncation error at degree 8 is bounded by:
@@ -1852,14 +1852,14 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
         while k >= 8 {
             *p128 = Frac256::to_frac128((LOG2_POLY_256.p() as *const Frac256).offset(k as isize))
                 .op_sub(Frac128::op_mul(p128, y128).op_shl(1));
-            k = k.wrapping_sub(1);
+            k -= 1;
         }
     } else {
         let mut k: i32 = 17;
         while k >= 8 {
             *p128 = Frac256::to_frac128((LOG2_POLY_256.p() as *const Frac256).offset(k as isize))
                 .op_add(Frac128::op_mul(p128, y128).op_shl(1));
-            k = k.wrapping_sub(1);
+            k -= 1;
         }
     }
     // Step 3: 256-bit evaluation.
@@ -1880,7 +1880,7 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
                 (LOG2_POLY_256.p() as *const Frac256).offset(k as isize),
                 &Frac256::op_shl(&Frac256::op_mul(p, &raw const y), 1),
             );
-            k = k.wrapping_sub(1);
+            k -= 1;
         }
     } else {
         let mut k: i32 = 7;
@@ -1889,7 +1889,7 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
                 (LOG2_POLY_256.p() as *const Frac256).offset(k as isize),
                 &Frac256::op_shl(&Frac256::op_mul(p, &raw const y), 1),
             );
-            k = k.wrapping_sub(1);
+            k -= 1;
         }
     }
     // log2(1 + dx) = 2 * y * P(y):
@@ -1973,7 +1973,7 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
                 &Frac256::to_frac64((EXP2_POLY_256.p() as *const Frac256).offset(i as isize)),
                 Frac64::op_shl(&Frac64::op_mul(&raw const p64, u64_), 1),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     } else {
         let mut i: i32 = 20;
@@ -1982,7 +1982,7 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
                 &Frac256::to_frac64((EXP2_POLY_256.p() as *const Frac256).offset(i as isize)),
                 Frac64::op_shl(&Frac64::op_mul(&raw const p64, u64_), 1),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
     // Step 2: 128-bit evaluation, truncation error at degree 6 is bounded by:
@@ -1995,14 +1995,14 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
         while i >= 6 {
             *p128 = Frac256::to_frac128((EXP2_POLY_256.p() as *const Frac256).offset(i as isize))
                 .op_sub(Frac128::op_mul(p128, u128_).op_shl(1));
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     } else {
         let mut i: i32 = 11;
         while i >= 6 {
             *p128 = Frac256::to_frac128((EXP2_POLY_256.p() as *const Frac256).offset(i as isize))
                 .op_add(Frac128::op_mul(p128, u128_).op_shl(1));
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
     // Step 3: 256-bit evaluation.
@@ -2023,7 +2023,7 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
                 (EXP2_POLY_256.p() as *const Frac256).offset(i as isize),
                 &Frac256::op_shl(&Frac256::op_mul(p, &raw const u), 1),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     } else {
         let mut i: i32 = 5;
@@ -2032,7 +2032,7 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
                 (EXP2_POLY_256.p() as *const Frac256).offset(i as isize),
                 &Frac256::op_shl(&Frac256::op_mul(p, &raw const u), 1),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
     // Reconstruction:

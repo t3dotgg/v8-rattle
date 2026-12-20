@@ -15,6 +15,7 @@ use crate::lib::fstream::{filebuf, ofstream};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::basic_string;
+use rt::offset_of;
 
 impl filebuf {
     /// 27.9.1.4 Members:
@@ -35,7 +36,7 @@ impl ofstream {
     /// extension
     #[inline]
     pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) {
-        ios::ctor((this as *mut u8).add(176) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base_string_ref(this, ofstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
 

@@ -102,7 +102,7 @@ pub struct StringComparator_State {
 
 impl StringComparator_State {
     #[inline(always)]
-    pub unsafe fn buffer16_(&self) -> *mut *const u16 { (&raw const *self as *mut u8).add(288) as *mut *const u16 }
+    pub unsafe fn buffer16_(&self) -> *mut *const u16 { &raw const self.buffer8_ as *mut *const u16 }
 }
 
 impl StringComparator_State {

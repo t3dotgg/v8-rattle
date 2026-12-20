@@ -5,7 +5,7 @@
 // From src/builtins/builtins-regexp.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::base_ArrayVector_T_243_ac2ff;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
@@ -451,7 +451,7 @@ pub unsafe fn Builtin_Impl_RegExpLastParenGetter(args: BuiltinArguments, isolate
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string().base.base.base,
         );
     }
-    let last_capture = (length / 2).wrapping_sub(1);
+    let last_capture = length / 2 - 1;
     // We match the SpiderMonkey behavior: return the substring defined by the
     // last pair (after the first pair) of elements of the capture array even if
     // it is empty.
@@ -562,7 +562,7 @@ pub unsafe fn RegExpEscapeImpl_const_u8(
         //   v. Set escaped to the string-concatenation of the code unit 0x005C
         //      (REVERSE SOLIDUS), "x", and hex.
         start = 1;
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(escaped_builder, c"\\x".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(escaped_builder, rt::literal(b"\\x\0"));
         let hex = DoubleToRadixStringView(first_c as f64, 16, double_to_radix_buffer);
         IncrementalStringBuilder::AppendString(escaped_builder, hex);
     } else {
@@ -625,7 +625,7 @@ pub unsafe fn RegExpEscapeImpl_const_u8(
             // An escape to hex. Output \x or \u depending on how many code units.
             IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(
                 escaped_builder,
-                if cp <= 0xFF { c"\\x".as_ptr() as *const [i8; 3] } else { c"\\u".as_ptr() as *const [i8; 3] },
+                if cp <= 0xFF { rt::literal(b"\\x\0") } else { rt::literal(b"\\u\0") },
             );
             let hex = DoubleToRadixStringView(cp as f64, 16, double_to_radix_buffer);
             IncrementalStringBuilder::AppendString(escaped_builder, hex);
@@ -634,7 +634,7 @@ pub unsafe fn RegExpEscapeImpl_const_u8(
             IncrementalStringBuilder::AppendCharacter(escaped_builder, 92);
             IncrementalStringBuilder::AppendCharacter(escaped_builder, cmd);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     IncrementalStringBuilder::Finish(escaped_builder, kThrowOnError)
 }
@@ -670,7 +670,7 @@ pub unsafe fn RegExpEscapeImpl_const_u16(
         //   v. Set escaped to the string-concatenation of the code unit 0x005C
         //      (REVERSE SOLIDUS), "x", and hex.
         start = 1;
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(escaped_builder, c"\\x".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(escaped_builder, rt::literal(b"\\x\0"));
         let hex = DoubleToRadixStringView(first_c as f64, 16, double_to_radix_buffer);
         IncrementalStringBuilder::AppendString(escaped_builder, hex);
     } else {
@@ -725,7 +725,7 @@ pub unsafe fn RegExpEscapeImpl_const_u16(
                         *UniqueArray::<u16, *const u16>::base_op_index_usize_const_40485(source, i.wrapping_add(1))
                             as u32,
                     ) as u32;
-                    i = i.wrapping_add(1);
+                    i += 1;
                 } else {
                     // Lone lead surrogate.
                     cmd = kEscapeToHex;
@@ -755,7 +755,7 @@ pub unsafe fn RegExpEscapeImpl_const_u16(
             // An escape to hex. Output \x or \u depending on how many code units.
             IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(
                 escaped_builder,
-                if cp <= 0xFF { c"\\x".as_ptr() as *const [i8; 3] } else { c"\\u".as_ptr() as *const [i8; 3] },
+                if cp <= 0xFF { rt::literal(b"\\x\0") } else { rt::literal(b"\\u\0") },
             );
             let hex = DoubleToRadixStringView(cp as f64, 16, double_to_radix_buffer);
             IncrementalStringBuilder::AppendString(escaped_builder, hex);
@@ -811,7 +811,7 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
         {
             let mut t_2 = rt::room!(String__FlatContent);
             rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_189_36b79::<u8>(
+            UniqueCopyOf_Vector_const_u8(
                 t_1.p(),
                 String__FlatContent::ToOneByteVector({
                     String_::GetFlatContent(
@@ -840,7 +840,7 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
         {
             let mut t_5 = rt::room!(String__FlatContent);
             rt::temp!(t_4, UniqueArray<u16>);
-            base_UniqueCopyOf_T_189_36b79::<u16>(
+            UniqueCopyOf::<u16>(
                 t_4.p(),
                 String__FlatContent::ToUC16Vector({
                     String_::GetFlatContent(

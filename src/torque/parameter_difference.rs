@@ -44,7 +44,7 @@ impl ParameterDifference {
                 *vector_const_Type_ptr::op_index_const(to, i),
                 *vector_const_Type_ptr::op_index_const(from, i)
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -85,7 +85,7 @@ impl ParameterDifference {
                     return false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         better_parameter_found
     }

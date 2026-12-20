@@ -1105,9 +1105,9 @@ impl Lambda_229 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<52>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"must not set --internal_override_fuzz_test directly".as_ptr() as *const [i8; 52],
+                    rt::literal(b"must not set --internal_override_fuzz_test directly\0"),
                 ));
             }
         }
@@ -1183,9 +1183,9 @@ impl Lambda_245 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<59>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"must not set --internal_override_total_time_limit directly".as_ptr() as *const [i8; 59],
+                    rt::literal(b"must not set --internal_override_total_time_limit directly\0"),
                 ));
             }
         }
@@ -1280,9 +1280,9 @@ impl Lambda_260 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<61>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"must not set --internal_crashing_input_to_reproduce directly".as_ptr() as *const [i8; 61],
+                    rt::literal(b"must not set --internal_crashing_input_to_reproduce directly\0"),
                 ));
             }
         }
@@ -1514,11 +1514,11 @@ pub unsafe fn CreateConfigurationsFromFlags(
                 op_shl_string_view(
                     LogMessage::op_shl_i8_array_ref::<17>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"If specified, --".as_ptr() as *const [i8; 17],
+                        rt::literal(b"If specified, --\0"),
                     ),
                     Flag_optional_usize::Name(FLAGS_jobs.p()),
                 ),
-                c" must be positive.".as_ptr() as *const [i8; 19],
+                rt::literal(b" must be positive.\0"),
             ));
         }
     }
@@ -1748,7 +1748,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"Cannot run in fuzzing and corpus replay mode at the same time.".as_ptr() as *const [i8; 63],
+                rt::literal(b"Cannot run in fuzzing and corpus replay mode at the same time.\0"),
             ));
         }
     }
@@ -1849,9 +1849,9 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
                         <basic_string<i8>>::to_string_view(FLAGS_gtest_filter.p()),
                         b'-' as i8,
                     ) {
-                        c":".as_ptr() as *const [i8; 2]
+                        rt::literal(b":\0")
                     } else {
-                        c"-".as_ptr() as *const [i8; 2]
+                        rt::literal(b"-\0")
                     } as *const i8),
                     &AlphaNum::new_allocator_i8({
                         StrJoin_vector_string(

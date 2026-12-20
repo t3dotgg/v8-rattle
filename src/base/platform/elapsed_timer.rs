@@ -15,7 +15,7 @@ pub struct ElapsedTimer {
 
 impl ElapsedTimer {
     #[inline(always)]
-    pub unsafe fn paused_elapsed_(&self) -> *mut TimeDelta { &raw const *self as *mut TimeDelta }
+    pub unsafe fn paused_elapsed_(&self) -> *mut TimeDelta { &raw const self.start_ticks_ as *mut TimeDelta }
 }
 
 impl ElapsedTimer {

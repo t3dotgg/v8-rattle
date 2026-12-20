@@ -112,9 +112,7 @@ impl JumpTableAssembler {
     /// Returns {true} if the jump fits in the jump table slot, {false} otherwise.
     pub unsafe fn EmitJumpSlot(this: *mut Self, target: usize) -> bool {
         let displacement = target.wrapping_sub(
-            (*this)
-                .pc_
-                .wrapping_add(Self::kJumpTableSlotEntryMarkerSize as usize)
+            ((*this).pc_ + Self::kJumpTableSlotEntryMarkerSize as usize)
                 .wrapping_add(Assembler::kIntraSegmentJmpInstrSize as usize),
         ) as isize;
         if !is_int32(displacement) {
@@ -218,18 +216,15 @@ impl JumpTableAssembler {
     pub unsafe fn SlotOffsetToIndex(slot_offset: u32) -> u32 {
         let line_index = slot_offset / Self::kJumpTableLineSize as u32;
         let line_offset = slot_offset % Self::kJumpTableLineSize as u32;
-        line_index
-            .wrapping_mul(Self::kJumpTableSlotsPerLine as u32)
-            .wrapping_add(line_offset / Self::kJumpTableSlotSize as u32)
+        line_index * Self::kJumpTableSlotsPerLine as u32 + line_offset / Self::kJumpTableSlotSize as u32
     }
 
     /// Translate a jump table index to an offset into the continuous jump table.
     #[inline]
     pub unsafe fn JumpSlotIndexToOffset(slot_index: u32) -> u32 {
         let line_index = slot_index;
-        let line_offset =
-            (slot_index % Self::kJumpTableSlotsPerLine as u32).wrapping_mul(Self::kJumpTableSlotSize as u32);
-        line_index.wrapping_mul(Self::kJumpTableLineSize as u32).wrapping_add(line_offset)
+        let line_offset = slot_index % Self::kJumpTableSlotsPerLine as u32 * Self::kJumpTableSlotSize as u32;
+        line_index.wrapping_mul(Self::kJumpTableLineSize as u32) + line_offset
     }
 
     /// Determine the size of a jump table containing the given number of slots.

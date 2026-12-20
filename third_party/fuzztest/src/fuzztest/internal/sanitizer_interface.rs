@@ -72,7 +72,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<10>(c"data-race".as_ptr() as *const [i8; 10]);
+        return optional_string_view::new_i8_array_ref::<10>(rt::literal(b"data-race\0"));
     }
     if StartsWith(
         error_summary,
@@ -82,7 +82,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<21>(c"destroy-locked-mutex".as_ptr() as *const [i8; 21]);
+        return optional_string_view::new_i8_array_ref::<21>(rt::literal(b"destroy-locked-mutex\0"));
     }
     if StartsWith(
         error_summary,
@@ -92,7 +92,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<21>(c"double-lock-of-mutex".as_ptr() as *const [i8; 21]);
+        return optional_string_view::new_i8_array_ref::<21>(rt::literal(b"double-lock-of-mutex\0"));
     }
     if StartsWith(
         error_summary,
@@ -102,7 +102,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<21>(c"lock-order-inversion".as_ptr() as *const [i8; 21]);
+        return optional_string_view::new_i8_array_ref::<21>(rt::literal(b"lock-order-inversion\0"));
     }
     if StartsWith(
         error_summary,
@@ -112,7 +112,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<28>(c"mutex-held-in-wrong-context".as_ptr() as *const [i8; 28]);
+        return optional_string_view::new_i8_array_ref::<28>(rt::literal(b"mutex-held-in-wrong-context\0"));
     }
     if StartsWith(
         error_summary,
@@ -122,9 +122,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<32>(
-            c"read-lock-of-write-locked-mutex".as_ptr() as *const [i8; 32]
-        );
+        return optional_string_view::new_i8_array_ref::<32>(rt::literal(b"read-lock-of-write-locked-mutex\0"));
     }
     if StartsWith(
         error_summary,
@@ -134,9 +132,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<34>(
-            c"read-unlock-of-write-locked-mutex".as_ptr() as *const [i8; 34]
-        );
+        return optional_string_view::new_i8_array_ref::<34>(rt::literal(b"read-unlock-of-write-locked-mutex\0"));
     }
     if StartsWith(
         error_summary,
@@ -146,7 +142,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<28>(c"signal-handler-spoils-errno".as_ptr() as *const [i8; 28]);
+        return optional_string_view::new_i8_array_ref::<28>(rt::literal(b"signal-handler-spoils-errno\0"));
     }
     if StartsWith(
         error_summary,
@@ -156,9 +152,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<38>(
-            c"signal-unsafe-call-inside-of-a-signal".as_ptr() as *const [i8; 38]
-        );
+        return optional_string_view::new_i8_array_ref::<38>(rt::literal(b"signal-unsafe-call-inside-of-a-signal\0"));
     }
     if StartsWith(
         error_summary,
@@ -168,7 +162,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<12>(c"thread-leak".as_ptr() as *const [i8; 12]);
+        return optional_string_view::new_i8_array_ref::<12>(rt::literal(b"thread-leak\0"));
     }
     if StartsWith(
         error_summary,
@@ -178,7 +172,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<22>(c"unlock-unlocked-mutex".as_ptr() as *const [i8; 22]);
+        return optional_string_view::new_i8_array_ref::<22>(rt::literal(b"unlock-unlocked-mutex\0"));
     }
     if StartsWith(
         error_summary,
@@ -188,7 +182,7 @@ pub unsafe fn MaybeExtractTsanCrashType(
             _of: std::marker::PhantomData,
         },
     ) {
-        return optional_string_view::new_i8_array_ref::<18>(c"use-invalid-mutex".as_ptr() as *const [i8; 18]);
+        return optional_string_view::new_i8_array_ref::<18>(rt::literal(b"use-invalid-mutex\0"));
     }
     optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
@@ -283,7 +277,7 @@ pub unsafe fn ParseCrashTypeFromSanitizerSummary(
     // Explicitly handle summaries like:
     // SUMMARY: AddressSanitizer: 1000 byte(s) leaked in 1000 allocation(s).
     if error_summary.__Cr_find_i8_ptr_usize_const_47807(c"byte(s) leaked".as_ptr(), 0) != usize::MAX {
-        StatusOr_string_view::ctor_i8_array_ref_0(ret, c"memory-leak".as_ptr() as *const [i8; 12]);
+        StatusOr_string_view::ctor_i8_array_ref_0(ret, rt::literal(b"memory-leak\0"));
         return;
     }
     let mut tsan_crash_type = MaybeExtractTsanCrashType(sanitizer_name, error_summary);
@@ -325,14 +319,14 @@ pub unsafe fn __sanitizer_report_error_summary(error_summary: *const i8) {
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_Status(
                 LogMessage::op_shl_i8_array_ref::<41>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Failed to extract sanitizer crash type: ".as_ptr() as *const [i8; 41],
+                    rt::literal(b"Failed to extract sanitizer crash type: \0"),
                 ),
                 StatusOr_string_view::status_const(crash_type),
             ));
         }
     }
     let resolved_crash_type =
-        StatusOr_string_view::value_or_i8_array_ref_0(crash_type, c"Sanitizer crash".as_ptr() as *const [i8; 16]);
+        StatusOr_string_view::value_or_i8_array_ref_0(crash_type, rt::literal(b"Sanitizer crash\0"));
     rt::known(callback)(resolved_crash_type.data(), resolved_crash_type.size());
 }
 

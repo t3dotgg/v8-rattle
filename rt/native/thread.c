@@ -72,7 +72,8 @@ __attribute__((visibility("hidden"))) uintptr_t rt_adopt_thread(void) {
 static void *(*look_up)(pthread_key_t);
 __attribute__((visibility("hidden"))) void *rt_getspecific(pthread_key_t key) __asm__("pthread_getspecific");
 void *rt_getspecific(pthread_key_t key) {
-    if (!look_up) look_up = (void *(*)(pthread_key_t))dlsym(RTLD_NEXT, "pthread_getspecific");
+    // Ours is hidden, so this finds the C library's. RTLD_NEXT wouldn't if the program names the C library before this one.
+    if (!look_up) look_up = (void *(*)(pthread_key_t))dlsym(RTLD_DEFAULT, "pthread_getspecific");
     void *value = look_up(key);
     if (value || key != runtime.key || atomic_load_explicit(&runtime.state, memory_order_acquire) != KNOWN) return value;
     rt_adopt_thread();

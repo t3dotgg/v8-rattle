@@ -406,7 +406,7 @@ impl internal_RunOne_Lambda_Lambda_Lambda_60_b2ab0 {
             );
         }
         if i as usize == I_2.to_usize::<1>() {
-            ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<vector_JsType>::internal_call_const_b2f85(
+            ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<vector_JsType>::internal_call_const_15d5c(
                 (*this).f_2,
             );
         }
@@ -472,7 +472,7 @@ impl internal_RunOne_Lambda_Lambda_Lambda_60_4a526 {
             MemoryDictionaryMutation_Lambda_235::<vector_JsType>::internal_call_const_0757a((*this).f_1);
         }
         if i as usize == I_2.to_usize::<1>() {
-            MemoryDictionaryMutation_Lambda_240::<vector_JsType>::internal_call_const_d9dad((*this).f_2);
+            MemoryDictionaryMutation_Lambda_240::<vector_JsType>::internal_call_const_eb780((*this).f_2);
         }
     }
 }
@@ -771,21 +771,21 @@ pub unsafe fn RandomWalkOrUniformOrDict_5_i8_IntegerDictionary_i8(
     let is_memory_dictionary_compatible_integer =
         size_of::<i8>() == 1 || size_of::<i8>() == 2 || size_of::<i8>() == 4 || size_of::<i8>() == 8;
     let can_use_memory_dictionary = is_memory_dictionary_compatible_integer && !cmp_tables.is_null();
-    let action_count: i32 = 2i32.wrapping_add(can_use_memory_dictionary as i32);
+    let action_count: i32 = 2 + can_use_memory_dictionary as i32;
     let mut action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, action_count);
     // Random walk.
     let is_1 = action == 0;
     action = action.wrapping_sub(1);
     if is_1 {
-        if (max as i32 / 2).wrapping_sub(min as i32 / 2) <= 5 {
+        if max as i32 / 2 - min as i32 / 2 <= 5 {
             *val = SampleFromUniformRange_i8(prng, min, max);
         } else {
             let mut lo = min;
             let mut hi = max;
-            if *val as i32 > (lo as i32).wrapping_add(5) {
+            if *val as i32 > lo as i32 + 5 {
                 lo = (*val).wrapping_sub(5);
             }
-            if (*val as i32) < (hi as i32).wrapping_sub(5) {
+            if (*val as i32) < hi as i32 - 5 {
                 hi = (*val).wrapping_add(5);
             }
             *val = SampleFromUniformRange_i8(prng, lo, hi);
@@ -846,13 +846,13 @@ pub unsafe fn RandomWalkOrUniformOrDict_5_i32_IntegerDictionary_i32(
     let is_memory_dictionary_compatible_integer =
         size_of::<i32>() == 1 || size_of::<i32>() == 2 || size_of::<i32>() == 4 || size_of::<i32>() == 8;
     let can_use_memory_dictionary = is_memory_dictionary_compatible_integer && !cmp_tables.is_null();
-    let action_count: i32 = 2i32.wrapping_add(can_use_memory_dictionary as i32);
+    let action_count: i32 = 2 + can_use_memory_dictionary as i32;
     let mut action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, action_count);
     // Random walk.
     let is_1 = action == 0;
     action = action.wrapping_sub(1);
     if is_1 {
-        if (max / 2).wrapping_sub(min / 2) <= 5 {
+        if max / 2 - min / 2 <= 5 {
             *val = SampleFromUniformRange_i32(prng, min, max);
         } else {
             let mut lo = min;
@@ -921,21 +921,21 @@ pub unsafe fn RandomWalkOrUniformOrDict_5_u8_IntegerDictionary_u8(
     let is_memory_dictionary_compatible_integer =
         size_of::<u8>() == 1 || size_of::<u8>() == 2 || size_of::<u8>() == 4 || size_of::<u8>() == 8;
     let can_use_memory_dictionary = is_memory_dictionary_compatible_integer && !cmp_tables.is_null();
-    let action_count: i32 = 2i32.wrapping_add(can_use_memory_dictionary as i32);
+    let action_count: i32 = 2 + can_use_memory_dictionary as i32;
     let mut action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, action_count);
     // Random walk.
     let is_1 = action == 0;
     action = action.wrapping_sub(1);
     if is_1 {
-        if (max as i32 / 2).wrapping_sub(min as i32 / 2) <= 5 {
+        if max as i32 / 2 - min as i32 / 2 <= 5 {
             *val = SampleFromUniformRange_u8(prng, min, max);
         } else {
             let mut lo = min;
             let mut hi = max;
-            if *val as i32 > (lo as i32).wrapping_add(5) {
+            if *val as i32 > lo as i32 + 5 {
                 lo = (*val).wrapping_sub(5);
             }
-            if (*val as i32) < (hi as i32).wrapping_sub(5) {
+            if (*val as i32) < hi as i32 - 5 {
                 hi = (*val).wrapping_add(5);
             }
             *val = SampleFromUniformRange_u8(prng, lo, hi);
@@ -996,7 +996,7 @@ pub unsafe fn RandomWalkOrUniformOrDict_5_u32_IntegerDictionary_u32(
     let is_memory_dictionary_compatible_integer =
         size_of::<u32>() == 1 || size_of::<u32>() == 2 || size_of::<u32>() == 4 || size_of::<u32>() == 8;
     let can_use_memory_dictionary = is_memory_dictionary_compatible_integer && !cmp_tables.is_null();
-    let action_count: i32 = 2i32.wrapping_add(can_use_memory_dictionary as i32);
+    let action_count: i32 = 2 + can_use_memory_dictionary as i32;
     let mut action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, action_count);
     // Random walk.
     let is_1 = action == 0;
@@ -1071,21 +1071,21 @@ pub unsafe fn RandomWalkOrUniformOrDict_5_u16_IntegerDictionary_u16(
     let is_memory_dictionary_compatible_integer =
         size_of::<u16>() == 1 || size_of::<u16>() == 2 || size_of::<u16>() == 4 || size_of::<u16>() == 8;
     let can_use_memory_dictionary = is_memory_dictionary_compatible_integer && !cmp_tables.is_null();
-    let action_count: i32 = 2i32.wrapping_add(can_use_memory_dictionary as i32);
+    let action_count: i32 = 2 + can_use_memory_dictionary as i32;
     let mut action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, action_count);
     // Random walk.
     let is_1 = action == 0;
     action = action.wrapping_sub(1);
     if is_1 {
-        if (max as i32 / 2).wrapping_sub(min as i32 / 2) <= 5 {
+        if max as i32 / 2 - min as i32 / 2 <= 5 {
             *val = SampleFromUniformRange_u16(prng, min, max);
         } else {
             let mut lo = min;
             let mut hi = max;
-            if *val as i32 > (lo as i32).wrapping_add(5) {
+            if *val as i32 > lo as i32 + 5 {
                 lo = (*val).wrapping_sub(5);
             }
-            if (*val as i32) < (hi as i32).wrapping_sub(5) {
+            if (*val as i32) < hi as i32 - 5 {
                 hi = (*val).wrapping_add(5);
             }
             *val = SampleFromUniformRange_u16(prng, lo, hi);

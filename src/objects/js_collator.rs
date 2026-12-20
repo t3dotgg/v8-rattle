@@ -790,7 +790,7 @@ impl JSCollator {
         let mut status = U_ZERO_ERROR;
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_collation) {
             let co_extension_it =
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"co".as_ptr() as *const [i8; 3]);
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"co\0"));
             if __Cr_op_ne_T_T_c0603::<
                 basic_string<i8>,
                 basic_string<i8>,
@@ -873,7 +873,7 @@ impl JSCollator {
                 basic_string<i8>,
                 __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
             >(
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"co".as_ptr() as *const [i8; 3]),
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"co\0")),
                 map_string_string::end::<
                     __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
                 >(&raw mut (*r).extensions),
@@ -956,8 +956,7 @@ impl JSCollator {
         // then we use it. Otherwise, we check if the numeric value is
         // passed in through the unicode extensions.
         status = U_ZERO_ERROR;
-        let kn_extension_it =
-            map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"kn".as_ptr() as *const [i8; 3]);
+        let kn_extension_it = map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"kn\0"));
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found_numeric) {
             SetNumericOption(icu_collator.get(), numeric);
             if __Cr_op_ne_T_T_c0603::<
@@ -1015,8 +1014,7 @@ impl JSCollator {
         // If the caseFirst value is passed in through the options object,
         // then we use it. Otherwise, we check if the caseFirst value is
         // passed in through the unicode extensions.
-        let kf_extension_it =
-            map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"kf".as_ptr() as *const [i8; 3]);
+        let kf_extension_it = map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"kf\0"));
         if case_first != case_first::kUndefined {
             SetCaseFirstOption(icu_collator.get(), case_first);
             if __Cr_op_ne_T_T_c0603::<
@@ -1285,7 +1283,7 @@ impl CollatorAvailableLocales {
                 });
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut locales, t_1.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_3, set_string);

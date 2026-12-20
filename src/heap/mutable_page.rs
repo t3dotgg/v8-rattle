@@ -468,7 +468,7 @@ impl MutablePage {
         let mut cat = kFirstCategory;
         while cat <= FreeList::kLastCategory {
             length = length.wrapping_add(FreeListCategory::FreeListLength((*this).categories_.offset(cat as isize)));
-            cat = cat.wrapping_add(1);
+            cat += 1;
         }
         length
     }
@@ -782,8 +782,7 @@ impl MutablePage {
 
     #[inline]
     pub unsafe fn SlotSetOffset(remembered_set_type: RememberedSetType) -> isize {
-        offset_of!(Self, slot_set_)
-            .wrapping_add(size_of::<*mut rt::c_void>().wrapping_mul(remembered_set_type as usize)) as isize
+        offset_of!(Self, slot_set_).wrapping_add(size_of::<*mut rt::c_void>() * remembered_set_type as usize) as isize
     }
 }
 

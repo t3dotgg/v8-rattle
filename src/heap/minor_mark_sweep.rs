@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_YoungGenerationMarkingVisitor_0,
 };
 use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair_36a5;
 use crate::lib::__vector::vector::vector_MarkingItem;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_5a3f};
@@ -940,16 +940,7 @@ impl MinorMarkSweepCollector {
                 while begin_1.op_ne(end_1) {
                     let i = InternalIndex::op_deref(&raw mut begin_1);
                     // Keys in EphemeronHashTables must be heap objects.
-                    let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
-                            table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                                { kEntrySize },
-                                { kElementsStartIndex },
-                            >(i) as u32,
-                        )
-                        .base,
-                    );
+                    let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>, HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(i) as u32).base);
                     let key = key_slot.ToHeapObject();
                     if HeapLayout::InYoungGeneration_Tagged_HeapObject(key)
                         && (*(*this).non_atomic_marking_state_)
@@ -993,20 +984,7 @@ impl MinorMarkSweepCollector {
                 ),
             ) {
                 // Keys in EphemeronHashTables must be heap objects.
-                let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
-                        table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                            { kEntrySize },
-                            { kElementsStartIndex },
-                        >(InternalIndex::new(
-                            *raw_hash_set_FlatHashSetPolicy_i32_iterator::container_internal_op_deref_const_e3293(
-                                &raw const iti,
-                            ) as usize,
-                        )) as u32,
-                    )
-                    .base,
-                );
+                let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>, HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(InternalIndex::new(*raw_hash_set_FlatHashSetPolicy_i32_iterator::container_internal_op_deref_const_e3293(&raw const iti) as usize)) as u32).base);
                 let key = key_slot.ToHeapObject();
                 // There may be old generation entries left in the remembered set as
                 // MinorMS only promotes pages after clearing non-live references.
@@ -1353,7 +1331,7 @@ impl MinorMarkSweepCollector {
         } else {
             PagedNewSpace::paged_space(Heap::paged_new_space((*this).heap_)) as *mut PagedSpaceBase
         };
-        let mut free_bytes_of_class: [usize; 4] = [0, 0, 0, 0];
+        let mut free_bytes_of_class: [usize; 4] = [0; 4];
         let mut live_bytes: usize = 0;
         let mut allocatable_bytes: usize = 0;
         let mut begin_1 = PagedSpaceBase::begin(new_space);
@@ -1365,12 +1343,9 @@ impl MinorMarkSweepCollector {
             let mut begin_2 = LiveObjectRange::<0>::internal_begin_129a0(&raw mut range_2);
             let end_2 = LiveObjectRange::<0>::end(&raw mut range_2);
             while LiveObjectRange_iterator::<0>::op_ne(&raw const begin_2, end_2) {
-                let mut parts = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_2);
-                let object =
-                    __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-                let size =
-                    __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-                let free_end = (*object).address();
+                let pair_36a5 { first: object, second: mut size } =
+                    LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_2);
+                let free_end = object.address();
                 if free_end != free_start {
                     let free_bytes = free_end.wrapping_sub(free_start);
                     let mut free_bytes_index: i32 = 0;
@@ -1385,16 +1360,16 @@ impl MinorMarkSweepCollector {
                         .__i_,
                     ) {
                         if free_bytes >= free_size_class_limit {
-                            let p_1 = (&raw mut free_bytes_of_class as *mut usize).offset(free_bytes_index as isize);
-                            *p_1 = (*p_1).wrapping_add(free_bytes);
+                            let p_2 = (&raw mut free_bytes_of_class as *mut usize).offset(free_bytes_index as isize);
+                            *p_2 = (*p_2).wrapping_add(free_bytes);
                         }
                         free_bytes_index = free_bytes_index.wrapping_add(1);
                     }
                 }
-                live_bytes =
-                    live_bytes.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
-                free_start =
-                    free_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(size) as usize);
+                live_bytes = live_bytes
+                    .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
+                free_start = free_end
+                    .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
                 LiveObjectRange_iterator::<0>::internal_op_inc_a3102(&raw mut begin_2);
             }
             let top = Heap::NewSpaceTop((*this).heap_);
@@ -1417,8 +1392,8 @@ impl MinorMarkSweepCollector {
                     .__i_,
                 ) {
                     if free_bytes >= free_size_class_limit {
-                        let p_2 = (&raw mut free_bytes_of_class as *mut usize).offset(free_bytes_index as isize);
-                        *p_2 = (*p_2).wrapping_add(free_bytes);
+                        let p_3 = (&raw mut free_bytes_of_class as *mut usize).offset(free_bytes_index as isize);
+                        *p_3 = (*p_3).wrapping_add(free_bytes);
                     }
                     free_bytes_index = free_bytes_index.wrapping_add(1);
                 }
@@ -1763,7 +1738,7 @@ pub struct YoungGenerationRememberedSetsMarkingWorklist_MarkingItem {
 impl YoungGenerationRememberedSetsMarkingWorklist_MarkingItem {
     #[inline(always)]
     pub unsafe fn typed_slot_set_(&self) -> *mut *mut TypedSlotSet {
-        (&raw const *self as *mut u8).add(24) as *mut *mut TypedSlotSet
+        &raw const self.slot_set_ as *mut *mut TypedSlotSet
     }
 }
 

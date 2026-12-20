@@ -4477,7 +4477,21 @@ pub unsafe fn AbslHashValue_MixingHashState(
     hash_state: MixingHashState,
     str_: basic_string_view<i8, char_traits_i8>,
 ) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_contiguous::<i8>(hash_state, str_.data(), str_.size())
+    HashStateBase_MixingHashState::combine_contiguous_i8(hash_state, str_.data(), str_.size())
+}
+
+// -----------------------------------------------------------------------------
+
+/// Mixes all values in the range [data, data+size) into the hash state.
+/// This overload accepts only uniquely-represented types, and hashes them by
+/// hashing the entire range of bytes.
+pub unsafe fn hash_range_or_bytes_MixingHashState_i8(
+    hash_state: MixingHashState,
+    data: *const i8,
+    size: usize,
+) -> MixingHashState {
+    let bytes = data as *const u8;
+    MixingHashState::combine_contiguous(hash_state, bytes, size_of::<i8>() * size)
 }
 
 impl HashSelect_UniquelyRepresentedProbe {
@@ -4833,5 +4847,19 @@ impl HashStateBase_MixingHashState {
 
     pub unsafe fn combine_ObjectField(state: MixingHashState, value: ObjectField) -> MixingHashState {
         Self::combine(HashSelect_HashValueProbe::<ObjectField>::Invoke_MixingHashState_ObjectField(state, value))
+    }
+
+    /// Combines a contiguous array of `size` elements into a hash state, returning
+    /// the updated state.
+    ///
+    /// NOTE:
+    ///
+    ///   state = H::combine_contiguous(std::move(state), data, size);
+    ///
+    /// is NOT guaranteed to produce the same hash expansion as a for-loop (it may
+    /// perform internal optimizations).  If you need this guarantee, use the
+    /// for-loop instead.
+    pub unsafe fn combine_contiguous_i8(state: MixingHashState, data: *const i8, size: usize) -> MixingHashState {
+        hash_range_or_bytes_MixingHashState_i8(state, data, size)
     }
 }

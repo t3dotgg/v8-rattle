@@ -297,7 +297,7 @@ impl Managed<BreakIterator> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -356,7 +356,7 @@ impl Managed<Collator> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -418,7 +418,7 @@ impl Managed<DateIntervalFormat> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -477,7 +477,7 @@ impl Managed<ListFormatter> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -536,7 +536,7 @@ impl Managed<Locale> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -597,7 +597,7 @@ impl Managed<RelativeDateTimeFormatter> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -655,7 +655,7 @@ impl Managed<SimpleDateFormat> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -715,7 +715,7 @@ impl Managed<LocalizedNumberFormatter> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -774,7 +774,7 @@ impl Managed<FutexManagedObjectWaitList> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -832,7 +832,7 @@ impl TrustedManaged<BackingStore> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             isolate as *mut crate::include::v8_isolate::Isolate,
             estimated_size,
         );
@@ -882,7 +882,7 @@ impl TrustedManaged<WasmDispatchTableData> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             isolate as *mut crate::include::v8_isolate::Isolate,
             estimated_size,
         );
@@ -931,7 +931,7 @@ impl TrustedManaged<NativeModule> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             isolate as *mut crate::include::v8_isolate::Isolate,
             estimated_size,
         );
@@ -1791,7 +1791,7 @@ pub unsafe fn ManagedObjectFinalizerSecondPass(data: *const WeakCallbackInfo<(),
             isolate
         };
     ExternalMemoryAccounter::Decrease(
-        destructor as *mut ExternalMemoryAccounter,
+        &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
         accounter_isolate as *mut crate::include::v8_isolate::Isolate,
         (*destructor).estimated_size_,
     );
@@ -1812,13 +1812,13 @@ impl ManagedPtrDestructor {
         let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
         if (*this).estimated_size_ < new_estimated_size {
             ExternalMemoryAccounter::Increase(
-                this as *mut ExternalMemoryAccounter,
+                &raw mut (*this).base as *mut ExternalMemoryAccounter,
                 v8_isolate,
                 new_estimated_size.wrapping_sub((*this).estimated_size_),
             );
         } else {
             ExternalMemoryAccounter::Decrease(
-                this as *mut ExternalMemoryAccounter,
+                &raw mut (*this).base as *mut ExternalMemoryAccounter,
                 v8_isolate,
                 (*this).estimated_size_.wrapping_sub(new_estimated_size),
             );
@@ -1844,13 +1844,13 @@ impl CppGCManagedWrapper {
         let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
         if (*this).estimated_size_ < new_estimated_size {
             ExternalMemoryAccounter::Increase(
-                this as *mut ExternalMemoryAccounter,
+                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
                 v8_isolate,
                 new_estimated_size.wrapping_sub((*this).estimated_size_),
             );
         } else {
             ExternalMemoryAccounter::Decrease(
-                this as *mut ExternalMemoryAccounter,
+                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
                 v8_isolate,
                 (*this).estimated_size_.wrapping_sub(new_estimated_size),
             );
@@ -1915,7 +1915,7 @@ impl CppGCManagedWrapper {
         (*this).isolate_alive_token_ = <shared_ptr<bool>>::__Cr_new_T_8c1f9(&raw mut isolate_alive_token);
         if (*this).estimated_size_ > 0 && !(*this).isolate_.is_null() {
             ExternalMemoryAccounter::Increase(
-                this as *mut ExternalMemoryAccounter,
+                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
                 (*this).isolate_,
                 (*this).estimated_size_,
             );
@@ -1926,7 +1926,7 @@ impl CppGCManagedWrapper {
     pub unsafe fn dtor(this: *mut Self) {
         if (*this).estimated_size_ > 0 && *(*this).isolate_alive_token_.op_deref() {
             ExternalMemoryAccounter::Decrease(
-                this as *mut ExternalMemoryAccounter,
+                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
                 (*this).isolate_,
                 (*this).estimated_size_,
             );
@@ -1934,7 +1934,7 @@ impl CppGCManagedWrapper {
         if (*this).destructor_.is_some() {
             rt::known((*this).destructor_)((*this).shared_ptr_ptr_);
         }
-        ExternalMemoryAccounter::dtor(this as *mut ExternalMemoryAccounter);
+        ExternalMemoryAccounter::dtor(&raw mut (*this).type_id_ as *mut ExternalMemoryAccounter);
         <shared_ptr<bool>>::dtor(&raw mut (*this).isolate_alive_token_);
     }
 
@@ -2109,7 +2109,9 @@ pub struct ManagedPtrDestructor {
 
 impl ManagedPtrDestructor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ExternalMemoryAccounter::dtor(this as *mut ExternalMemoryAccounter); }
+    pub unsafe fn dtor(this: *mut Self) {
+        ExternalMemoryAccounter::dtor(&raw mut (*this).base as *mut ExternalMemoryAccounter);
+    }
 
     #[inline]
     pub unsafe fn new(

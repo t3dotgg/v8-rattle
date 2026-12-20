@@ -17,7 +17,7 @@ use crate::include::v8_value::Value;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
-use crate::src::base::small_vector::SmallVector_FrameSummary_3;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{AllocationHint, allocation_type, is_strict};
 use crate::src::common::message_template::message_template;
@@ -860,7 +860,7 @@ pub unsafe fn ArgumentsFromDeoptInfo(frame: *mut JavaScriptFrame, inlined_frame_
             kDefaultMode,
         );
         TranslatedFrame_iterator::op_post_inc(&raw mut iter, 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     JSObject::set_elements(
         arguments.internal_op_arrow_const_e867b().op_arrow(),
@@ -1039,7 +1039,10 @@ impl Accessors {
                         while i >= 0 {
                             let frame_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(
                                 FrameSummary_JavaScriptFrameSummary::function(FrameSummary::AsJavaScript(
-                                    SmallVector_FrameSummary_3::op_index(&raw mut (*summaries).frames, i as usize),
+                                    <base_SmallVector_fb147<FrameSummary, 3>>::op_index(
+                                        &raw mut (*summaries).frames,
+                                        i as usize,
+                                    ),
                                 )),
                             );
                             // Don't cross origins boundary we are not allowed to access.
@@ -1059,7 +1062,7 @@ impl Accessors {
                                     GetFrameArguments(isolate, it, i),
                                 );
                             }
-                            i = i.wrapping_sub(1);
+                            i -= 1;
                         }
                     }
                     JavaScriptStackFrameIterator::Advance(it);
@@ -1177,7 +1180,7 @@ impl FrameFunctionIterator {
             if (*this).inlined_frame_index_ <= 0 {
                 if !JavaScriptStackFrameIterator::done(&raw const (*this).frame_iterator_) {
                     JavaScriptStackFrameIterator::Advance(&raw mut (*this).frame_iterator_);
-                    SmallVector_FrameSummary_3::base_clear_d3e4b(&raw mut (*this).summaries_.frames);
+                    <base_SmallVector_fb147<FrameSummary, 3>>::base_clear_d3e4b(&raw mut (*this).summaries_.frames);
                     (*this).inlined_frame_index_ = -1;
                     Self::GetFrames(this);
                 }
@@ -1188,7 +1191,7 @@ impl FrameFunctionIterator {
             (*this).inlined_frame_index_ = (*this).inlined_frame_index_.wrapping_sub(1);
             let next_function =
                 DirectHandle::<JSFunction>::internal_new_T_674_f08ef(FrameSummary_JavaScriptFrameSummary::function(
-                    FrameSummary::AsJavaScript(SmallVector_FrameSummary_3::op_index(
+                    FrameSummary::AsJavaScript(<base_SmallVector_fb147<FrameSummary, 3>>::op_index(
                         &raw mut (*this).summaries_.frames,
                         (*this).inlined_frame_index_ as usize,
                     )),

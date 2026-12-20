@@ -76,7 +76,7 @@ impl FrameElider {
                     InstructionBlock::mark_needs_frame(block);
                     break;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }

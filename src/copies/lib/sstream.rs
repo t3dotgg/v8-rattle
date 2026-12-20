@@ -17,6 +17,7 @@ use crate::lib::sstream::{ostringstream, stringbuf, stringstream};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
+use rt::offset_of;
 
 impl stringbuf {
     #[inline]
@@ -72,7 +73,7 @@ impl istringstream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, istringstream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(120) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -85,7 +86,7 @@ impl istringstream {
 
     #[inline]
     pub unsafe fn __Cr_ctor_string_ref_u32_1dc80(this: *mut Self, __s: *const basic_string<i8>, __wch: u32) {
-        ios::ctor((this as *mut u8).add(120) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::__Cr_ctor_base_string_ref_u32_16935(this, istringstream_VTT.p() as *const *const rt::Table, __s, __wch);
     }
 
@@ -118,7 +119,7 @@ impl ostringstream {
 impl stringstream {
     #[inline]
     pub unsafe fn __Cr_ctor_string_ref_u32_119fb(this: *mut Self, __s: *mut basic_string<i8>, __wch: u32) {
-        ios::ctor((this as *mut u8).add(128) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::__Cr_ctor_base_string_ref_u32_f11db(this, stringstream_VTT.p() as *const *const rt::Table, __s, __wch);
     }
 

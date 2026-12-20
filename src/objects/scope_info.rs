@@ -671,7 +671,7 @@ impl ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
             );
         }
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+            HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_KeyAt_InternalIndex_11b59::<
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
             >(
@@ -704,7 +704,7 @@ impl ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
         let max = (*(*this).range_).internal_max_index_const_e83cb();
         // Increment until iterator points to a valid key or max.
         while (*this).index_.op_lt(max) {
-            let key = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+            let key = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_KeyAt_InternalIndex_11b59::<
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
             >(
@@ -751,7 +751,7 @@ impl ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo>> {
             return ScopeInfo::ContextInlinedLocalName((*this).scope_info().op_arrow(), (*this).index_.as_int());
         }
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+            HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_KeyAt_InternalIndex_11b59::<
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
             >(
@@ -782,7 +782,7 @@ impl ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo>> {
         let max = (*(*this).range_).internal_max_index_const_29c67();
         // Increment until iterator points to a valid key or max.
         while (*this).index_.op_lt(max) {
-            let key = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+            let key = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_KeyAt_InternalIndex_11b59::<
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
             >(
@@ -950,11 +950,11 @@ pub unsafe fn NameToIndexHashTableEquals(
     let max = InternalIndex::new(HashTableBase::Capacity(a.op_arrow() as *const HashTableBase) as usize);
     let entry = InternalIndex::new(0);
     while entry.op_lt(max) {
-        let key_a = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+        let key_a = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_KeyAt_InternalIndex_11b59::<
             { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
             { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
         >(a.op_arrow() as *mut HashTable<NameToIndexHashTable, NameToIndexShape>, entry);
-        let key_b = HashTable::<NameToIndexHashTable, NameToIndexShape>::KeyAt::<
+        let key_b = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_KeyAt_InternalIndex_11b59::<
             { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b },
             { HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
         >(b.op_arrow() as *mut HashTable<NameToIndexHashTable, NameToIndexShape>, entry);
@@ -1113,7 +1113,7 @@ impl ScopeInfo {
                     }
                 }
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         true
     }
@@ -2152,11 +2152,10 @@ impl ScopeInfo {
         let context_local_count: i32 = if is_empty_function || is_native_context { 0 } else { 1 };
         let has_inferred_function_name = is_empty_function;
         // NOTE: Local names are always inlined here, since context_local_count < 2.
-        let length: i32 = 2i32
-            .wrapping_mul(context_local_count)
-            .wrapping_add(if is_empty_function { Self::kFunctionNameEntries } else { 0 })
-            .wrapping_add(if has_inferred_function_name { 1 } else { 0 })
-            .wrapping_add(if is_empty_function { 1 } else { 0 });
+        let length: i32 = 2 * context_local_count
+            + if is_empty_function { Self::kFunctionNameEntries } else { 0 }
+            + if has_inferred_function_name { 1 } else { 0 }
+            + if is_empty_function { 1 } else { 0 };
         let factory = Isolate::factory(isolate);
         let scope_info = DirectHandle::<Self>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
@@ -3408,7 +3407,7 @@ impl SourceTextModuleInfo {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
             <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 Self::regular_exports(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                (i as u32).wrapping_mul(Self::kRegularExportLength).wrapping_add(Self::kRegularExportLocalNameOffset),
+                (i as u32).wrapping_mul(Self::kRegularExportLength) + Self::kRegularExportLocalNameOffset,
             ),
             SourceLocation::CurrentIfDebug(),
         )

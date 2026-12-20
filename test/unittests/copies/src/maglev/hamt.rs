@@ -297,7 +297,7 @@ impl HAMT<i32, i32> {
     pub const maglev_kMask_49d8e: i32 = Self::maglev_kWidth_25d06 - 1;
 
     /// Max shift done by the last level (max tree height).
-    pub const maglev_kMaxShift_5f883: i32 = (size_of::<usize>() * 8 - kBits as usize) as i32;
+    pub const maglev_kMaxShift_5f883: i32 = (size_of::<usize>() as i32).wrapping_mul(8).wrapping_sub(kBits);
 
     #[inline]
     pub unsafe fn InsertInCollisionListRec(
@@ -355,7 +355,7 @@ impl HAMT<i32, i32> {
         // Just create the branch directly.
         if old_bit != new_bit {
             let new_leaf = (*this).NewLeaf(zone, *key, *value, hash, std::ptr::null_mut::<HAMT_Leaf<i32, i32>>());
-            let bitmap: u32 = 1u32.wrapping_shl(old_bit as u32) | 1u32.wrapping_shl(new_bit as u32);
+            let bitmap: u32 = (1 << old_bit) | (1 << new_bit);
             let branch = (*this).NewBranch(zone, bitmap, 2);
             HAMT_Branch::<i32, i32>::set_child(
                 branch,
@@ -370,16 +370,9 @@ impl HAMT<i32, i32> {
             return HAMT_Node::<i32, i32>::new_Branch_ptr(branch);
         }
         // Bitmaps are the same. Recurse.
-        let child = Self::InsertRec(
-            this,
-            zone,
-            HAMT_Node::<i32, i32>::new_Leaf_ptr(leaf),
-            key,
-            value,
-            hash,
-            shift.wrapping_add(kBits),
-        );
-        let branch = (*this).NewBranch(zone, 1u32.wrapping_shl(old_bit as u32), 1);
+        let child =
+            Self::InsertRec(this, zone, HAMT_Node::<i32, i32>::new_Leaf_ptr(leaf), key, value, hash, shift + kBits);
+        let branch = (*this).NewBranch(zone, 1 << old_bit, 1);
         HAMT_Branch::<i32, i32>::set_child(branch, 0, child);
         HAMT_Node::<i32, i32>::new_Branch_ptr(branch)
     }
@@ -430,7 +423,7 @@ impl HAMT<i32, i32> {
             hash,
             std::ptr::null_mut::<HAMT_Leaf<i32, i32>>(),
         ));
-        let new_map = (*branch).bitmap | 1u32.wrapping_shl(bit as u32);
+        let new_map = (*branch).bitmap | (1 << bit);
         let old_count = HAMT_Branch::<i32, i32>::size(branch);
         let copy = (*this).NewBranch(zone, new_map, old_count.wrapping_add(1));
         let src = &raw mut (*branch).children as *mut HAMT_Node<i32, i32>;
@@ -440,7 +433,7 @@ impl HAMT<i32, i32> {
             rt::memcpy(
                 dst as *mut rt::c_void,
                 src as *const rt::c_void,
-                (idx as usize).wrapping_mul(size_of::<HAMT_Node<i32, i32>>()),
+                idx as usize * size_of::<HAMT_Node<i32, i32>>(),
             );
         }
         *dst.offset(idx as isize) = new_child;

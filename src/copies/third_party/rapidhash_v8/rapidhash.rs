@@ -34,7 +34,7 @@
 //
 // From third_party/rapidhash-v8/rapidhash.h
 
-use crate::lib::tuple::{tie_usize_ref_usize_ref_1142, tuple_usize_ref_usize_ref};
+use crate::lib::__utility::pair::pair;
 use crate::src::strings::string_hasher::ConvertTo8BitHashReader;
 use crate::third_party::rapidhash_v8::rapidhash::{PlainHashReader, rapid_mix, rapid_mul128};
 
@@ -67,10 +67,10 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
     if len <= 16 {
         if len >= 4 {
             // Read the first and last 32 bits (they may overlap).
-            let plast = p.add(len.wrapping_sub(4).wrapping_mul(x as usize));
+            let plast = p.add((len - 4) * x as usize);
             a = (PlainHashReader::Read32(p) << 32) | PlainHashReader::Read32(plast);
             // This is equivalent to: delta = (len >= 8) ? 4 : 0;
-            let delta = (len & 24).wrapping_shr((len >> 3) as u32).wrapping_mul(x as usize);
+            let delta = ((len & 24) >> (len >> 3)) * x as usize;
             b = (PlainHashReader::Read32(p.add(delta)) << 32)
                 | PlainHashReader::Read32(plast.offset((delta as isize).wrapping_neg()));
         } else if len > 0 {
@@ -140,15 +140,12 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
         // this must be a signed quantity (or the division would become
         // unsigned, possibly moving the sign bit down into the address).
         // Similarly for x.
-        a = PlainHashReader::Read64(p.offset((i as isize).wrapping_sub(16).wrapping_mul(x as i32 as isize)));
-        b = PlainHashReader::Read64(p.offset((i as isize).wrapping_sub(8).wrapping_mul(x as i32 as isize)));
+        a = PlainHashReader::Read64(p.offset((i as isize).wrapping_sub(16) * x as i32 as isize));
+        b = PlainHashReader::Read64(p.offset((i as isize).wrapping_sub(8) * x as i32 as isize));
     }
     a ^= *secret.add(1);
     b ^= seed;
-    tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-        &mut tie_usize_ref_usize_ref_1142(&raw mut a, &raw mut b),
-        &mut rapid_mul128(a, b),
-    );
+    pair { first: a, second: b } = rapid_mul128(a, b);
     rapid_mix(a ^ *secret.add(0) ^ len, b ^ *secret.add(1))
 }
 
@@ -167,10 +164,10 @@ pub unsafe fn rapidhash_ConvertTo8BitHashReader(
     if len <= 16 {
         if len >= 4 {
             // Read the first and last 32 bits (they may overlap).
-            let plast = p.add(len.wrapping_sub(4).wrapping_mul(x as usize));
+            let plast = p.add((len - 4) * x as usize);
             a = (ConvertTo8BitHashReader::Read32(p) << 32) | ConvertTo8BitHashReader::Read32(plast);
             // This is equivalent to: delta = (len >= 8) ? 4 : 0;
-            let delta = (len & 24).wrapping_shr((len >> 3) as u32).wrapping_mul(x as usize);
+            let delta = ((len & 24) >> (len >> 3)) * x as usize;
             b = (ConvertTo8BitHashReader::Read32(p.add(delta)) << 32)
                 | ConvertTo8BitHashReader::Read32(plast.offset((delta as isize).wrapping_neg()));
         } else if len > 0 {
@@ -256,9 +253,6 @@ pub unsafe fn rapidhash_ConvertTo8BitHashReader(
     }
     a ^= *secret.add(1);
     b ^= seed;
-    tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-        &mut tie_usize_ref_usize_ref_1142(&raw mut a, &raw mut b),
-        &mut rapid_mul128(a, b),
-    );
+    pair { first: a, second: b } = rapid_mul128(a, b);
     rapid_mix(a ^ *secret.add(0) ^ len, b ^ *secret.add(1))
 }

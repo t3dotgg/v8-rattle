@@ -85,7 +85,7 @@ impl FieldIndex {
     #[inline]
     pub unsafe fn ForDetails(map: internal_Tagged_c3d49<Map>, details: PropertyDetails) -> Self {
         let is_inobject = details.is_in_object();
-        let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+        let offset = details.field_offset() as i32 * kTaggedSize;
         let encoding = Self::FieldEncoding(details.representation());
         let inobject_property_count = Map::GetInObjectProperties(map.op_arrow());
         let first_field_offset_in_storage: i32 = if is_inobject {
@@ -153,7 +153,7 @@ impl FieldIndex {
 
     #[inline]
     pub unsafe fn outobject_array_index(self) -> i32 {
-        (self.offset() / kTaggedSize).wrapping_sub(FieldStorageLocation::kFirstOutOfObjectOffsetInWords as i32)
+        self.offset() / kTaggedSize - FieldStorageLocation::kFirstOutOfObjectOffsetInWords as i32
     }
 
     /// Zero-based from the first in-object property. Overflows to out-of-object

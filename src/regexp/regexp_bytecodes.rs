@@ -2699,7 +2699,7 @@ impl BytecodeOperandsBase_38_4_10 {
         .offset(offset as isize)
         .offset(op_offset as isize) as *const u8;
         let end = start.add(16);
-        *ret = ZoneVector::<u8>::internal_new_T_T_Zone_ptr_102_9f7c7(start, end, zone);
+        *ret = ZoneVector::<u8>::new_const_u8_ptr_6ac1(start, end, zone);
     }
 }
 
@@ -2958,7 +2958,7 @@ impl detail_BytecodeOperandsBase_03665<54, 10> {
         .offset(offset as isize)
         .offset(op_offset as isize) as *const u8;
         let end = start.add(16);
-        *ret = ZoneVector::<u8>::internal_new_T_T_Zone_ptr_102_9f7c7(start, end, zone);
+        *ret = ZoneVector::<u8>::new_const_u8_ptr_6ac1(start, end, zone);
     }
 }
 
@@ -3091,7 +3091,7 @@ impl detail_BytecodeOperandsBase_d20ab<58, 10> {
         .offset(offset as isize)
         .offset(op_offset as isize) as *const u8;
         let end = start.add(16);
-        *ret = ZoneVector::<u8>::internal_new_T_T_Zone_ptr_102_9f7c7(start, end, zone);
+        *ret = ZoneVector::<u8>::new_const_u8_ptr_6ac1(start, end, zone);
     }
 }
 
@@ -3276,7 +3276,7 @@ impl BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1 {
         .offset(offset as isize)
         .offset(op_offset as isize) as *const u8;
         let end = start.add(16);
-        *ret = ZoneVector::<u8>::internal_new_T_T_Zone_ptr_102_9f7c7(start, end, zone);
+        *ret = ZoneVector::<u8>::new_const_u8_ptr_6ac1(start, end, zone);
     }
 }
 
@@ -9560,7 +9560,7 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<38> {
                 (*this).os as *mut ostream,
                 &AsHex::new(*val.offset(i as isize) as usize, 2, false),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10595,7 +10595,7 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<54> {
                 (*this).os as *mut ostream,
                 &AsHex::new(*val.offset(i as isize) as usize, 2, false),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10831,7 +10831,7 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<58> {
                 (*this).os as *mut ostream,
                 &AsHex::new(*val.offset(i as isize) as usize, 2, false),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10892,7 +10892,7 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<60> {
                 (*this).os as *mut ostream,
                 &AsHex::new(*val.offset(i as isize) as usize, 2, false),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

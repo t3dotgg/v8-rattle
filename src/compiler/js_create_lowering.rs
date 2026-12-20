@@ -598,7 +598,7 @@ impl JSCreateLowering {
                 let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
                 let argument_count =
                     FrameStateInfo::parameter_count_without_receiver(&raw const args_state_info) as i32;
-                let length = argument_count.wrapping_sub(start_index).max(0);
+                let length = (argument_count - start_index).max(0);
                 const { assert!(JSArray::kHeaderSize == 4 * kTaggedSize) };
                 AllocationBuilder::Allocate(&raw mut a, JSArray::kHeaderSize, allocation_type::kYoung, Type::Any());
                 AllocationBuilder::Store(
@@ -823,7 +823,7 @@ impl JSCreateLowering {
                 &AccessBuilder::ForJSObjectInObjectProperty(initial_map, i, MachineType::AnyTagged()),
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
         AllocationBuilder::FinishAndChange(&raw mut a, node);
@@ -887,7 +887,7 @@ impl JSCreateLowering {
                 &AccessBuilder::ForJSObjectInObjectProperty(initial_map, i, MachineType::AnyTagged()),
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
         AllocationBuilder::FinishAndChange(&raw mut a, node);
@@ -986,7 +986,7 @@ impl JSCreateLowering {
                 &AccessBuilder::ForJSObjectInObjectProperty(initial_map, i, MachineType::AnyTagged()),
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
         AllocationBuilder::FinishAndChange(&raw mut a, node);
@@ -1123,7 +1123,7 @@ impl JSCreateLowering {
             let _values = rt::guard(&raw mut values);
             __Cr_vector_Node_ptr_6063a::__Cr_reserve_usize_4df19(&raw mut values, CreateArrayParameters::arity(p));
             for i in 0..arity {
-                let value = NodeProperties::GetValueInput(node, 2i32.wrapping_add(i));
+                let value = NodeProperties::GetValueInput(node, 2 + i);
                 let value_type = NodeProperties::GetType(value);
                 if !Type::Is(&raw const value_type, Type::SignedSmall()) {
                     values_all_smis = false;
@@ -1582,7 +1582,7 @@ impl JSCreateLowering {
                 &AccessBuilder::ForJSObjectInObjectProperty(function_map, i, MachineType::AnyTagged()),
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
         AllocationBuilder::FinishAndChange(&raw mut a, node);
@@ -1770,7 +1770,7 @@ impl JSCreateLowering {
                 &AccessBuilder::ForJSObjectOffset(offset, kFullWriteBarrier),
                 JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            offset = offset.wrapping_add(kTaggedSize);
+            offset += kTaggedSize;
         }
         AllocationBuilder::FinishAndChange(&raw mut a, node);
         Reducer::Changed(node)
@@ -1888,7 +1888,7 @@ impl JSCreateLowering {
                 &AccessBuilder::ForJSObjectInObjectProperty(map, i, MachineType::AnyTagged()),
                 JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
         AllocationBuilder::FinishAndChange(&raw mut a, node);
@@ -1963,7 +1963,7 @@ impl JSCreateLowering {
             let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
             // Ensure fully covered.
             const { assert!(Context::MIN_CONTEXT_SLOTS as i32 == 2) };
-            let context_length = slot_count.wrapping_add(Context::MIN_CONTEXT_SLOTS as i32);
+            let context_length = slot_count + Context::MIN_CONTEXT_SLOTS as i32;
             match scope_type {
                 EVAL_SCOPE => {
                     AllocationBuilder::AllocateContext(
@@ -2149,7 +2149,7 @@ impl JSCreateLowering {
             // Allocate an empty NameDictionary as backing store for the properties.
             let map = JSHeapBroker::name_dictionary_map(Self::broker(this));
             let capacity = HashTableBase::ComputeCapacity(NameDictionary::kInitialCapacity as u32) as i32;
-            let length = HashTable::<NameDictionary, NameDictionaryShape>::EntryToIndex::<
+            let length = HashTable::<NameDictionary, NameDictionaryShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
             >(InternalIndex::new(capacity as usize));
@@ -2246,7 +2246,7 @@ impl JSCreateLowering {
         let mut offset = JSObject::kHeaderSize;
         while offset < instance_size {
             AllocationBuilder::Store(&raw mut a, &AccessBuilder::ForJSObjectOffset(offset, kNoWriteBarrier), undefined);
-            offset = offset.wrapping_add(kTaggedSize);
+            offset += kTaggedSize;
         }
         effect = AllocationBuilder::Finish(&raw mut a);
         let value = effect;
@@ -2329,7 +2329,7 @@ impl JSCreateLowering {
                 JSGraph::ConstantNoHole(Self::jsgraph(this), i as f64),
                 StateValuesAccess_iterator::node(&raw mut parameters_it),
             );
-            i = i.wrapping_add(1);
+            i += 1;
             StateValuesAccess_iterator::op_inc(&raw mut parameters_it);
         }
         AllocationBuilder::Finish(&raw mut ab)
@@ -2370,7 +2370,7 @@ impl JSCreateLowering {
                 JSGraph::ConstantNoHole(Self::jsgraph(this), i as f64),
                 StateValuesAccess_iterator::node(&raw mut parameters_it),
             );
-            i = i.wrapping_add(1);
+            i += 1;
             StateValuesAccess_iterator::op_inc(&raw mut parameters_it);
         }
         AllocationBuilder::Finish(&raw mut ab)
@@ -2441,7 +2441,7 @@ impl JSCreateLowering {
                 JSGraph::ConstantNoHole(Self::jsgraph(this), i as f64),
                 StateValuesAccess_iterator::node(&raw mut parameters_it),
             );
-            i = i.wrapping_add(1);
+            i += 1;
             StateValuesAccess_iterator::op_inc(&raw mut parameters_it);
         }
         let arguments = AllocationBuilder::Finish(&raw mut ab);
@@ -2866,7 +2866,7 @@ impl JSCreateLowering {
                 &raw mut inobject_fields,
                 &mut make_pair_FieldAccess_ref_Node_ptr_ref(&raw mut access, value),
             );
-            index = index.wrapping_add(1);
+            index += 1;
         }
         // Setup the elements backing store.
         let mut maybe_elements =

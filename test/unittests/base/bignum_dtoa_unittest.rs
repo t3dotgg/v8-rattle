@@ -55,8 +55,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 /// string if all digits are 0.
 pub unsafe fn TrimRepresentation(representation: *mut i8) {
     let mut len: usize = rt::strlen(representation);
-    while len > 0 && *representation.add(len.wrapping_sub(1)) as u8 == b'0' {
-        len = len.wrapping_sub(1);
+    while len > 0 && *representation.add(len - 1) as u8 == b'0' {
+        len -= 1;
     }
     *representation.add(len) = 0;
 }
@@ -689,7 +689,7 @@ impl BignumDtoaTest_BignumDtoaGayShortest_Test {
             rt::check!(_cmp, V8_Fatal, c"current_test.decimal_point == point");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
             rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -816,7 +816,7 @@ impl BignumDtoaTest_BignumDtoaGayFixed_Test {
             TrimRepresentation(buffer.begin());
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
             rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -943,7 +943,7 @@ impl BignumDtoaTest_BignumDtoaGayPrecision_Test {
             TrimRepresentation(buffer.begin());
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
             rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

@@ -207,6 +207,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::libc__::src::src::string::to_string_i32;
+use rt::offset_of;
 
 // --- H e l p e r   F u n c t i o n s
 
@@ -5723,8 +5724,7 @@ pub unsafe fn CallWithBreakPoints(
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
-        let _cmp =
-            base_CmpEQImpl_T_T_424_52daf(i.wrapping_add(1).wrapping_mul(break_point_count), *break_point_hit_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf((i + 1).wrapping_mul(break_point_count), *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"(i + 1) * break_point_count == break_point_hit_count");
     }
 }
@@ -5880,7 +5880,7 @@ pub unsafe fn CallAndGC(context: Local<Context>, recv: Local<Object>, f: Local<F
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1i32.wrapping_add(i.wrapping_mul(3)), *break_point_hit_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1 + i * 3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 + i * 3 == break_point_hit_count");
         // Scavenge and call function.
         InvokeMinorGC(crate::src::execution::isolate::Isolate::Current());
@@ -5891,7 +5891,7 @@ pub unsafe fn CallAndGC(context: Local<Context>, recv: Local<Object>, f: Local<F
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(2i32.wrapping_add(i.wrapping_mul(3)), *break_point_hit_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2 + i * 3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 + i * 3 == break_point_hit_count");
         // Mark sweep (and perhaps compact) and call function.
         InvokeMajorGC(crate::src::execution::isolate::Isolate::Current());
@@ -5902,7 +5902,7 @@ pub unsafe fn CallAndGC(context: Local<Context>, recv: Local<Object>, f: Local<F
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(3i32.wrapping_add(i.wrapping_mul(3)), *break_point_hit_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3 + i * 3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 + i * 3 == break_point_hit_count");
     }
 }
@@ -10884,7 +10884,7 @@ impl DebugTest_DebugBreak_Test {
                 i as i32,
                 &raw mut argv as *mut Local<Value>,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // One break for each function called.
         let _cmp = CmpEQImpl_usize_i32(4 * rt::len(&raw const argv), *break_point_hit_count.p());
@@ -14456,7 +14456,7 @@ impl DebugTest_AfterCompileEventOnBindToContext_Test {
         let mut script_source = ScriptCompiler_Source::new(
             String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 isolate,
-                c"var a=1".as_ptr() as *const [i8; 8],
+                rt::literal(b"var a=1\0"),
                 new_string_type::kNormal,
             ),
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -17095,18 +17095,25 @@ pub static ArchiveRestoreThread_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -48,
+        offset_to_top: -(offset_of!(ArchiveRestoreThread, base_DebugDelegate) as isize),
         type_info: std::ptr::null(),
         slots: DebugDelegate_vtable {
-            destroy: |p0| unsafe { ArchiveRestoreThread::dtor((p0 as *mut u8).sub(48) as *mut ArchiveRestoreThread) },
+            destroy: |p0| unsafe {
+                ArchiveRestoreThread::dtor((p0 as *mut u8).sub(offset_of!(ArchiveRestoreThread, base_DebugDelegate))
+                    as *mut ArchiveRestoreThread)
+            },
             delete: |p0| unsafe {
-                ArchiveRestoreThread::dtor((p0 as *mut u8).sub(48) as *mut ArchiveRestoreThread);
-                rt::operator_delete((p0 as *mut u8).sub(48) as *mut rt::c_void);
+                ArchiveRestoreThread::dtor((p0 as *mut u8).sub(offset_of!(ArchiveRestoreThread, base_DebugDelegate))
+                    as *mut ArchiveRestoreThread);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ArchiveRestoreThread, base_DebugDelegate)) as *mut rt::c_void
+                );
             },
             ScriptCompiled: |p0, p1, p2| unsafe { DebugDelegate::ScriptCompiled(p0, rt::same_bytes(p1), p2) },
             BreakProgramRequested: |p0, p1, p2, p3| unsafe {
                 ArchiveRestoreThread::BreakProgramRequested(
-                    (p0 as *mut u8).sub(48) as *mut ArchiveRestoreThread,
+                    (p0 as *mut u8).sub(offset_of!(ArchiveRestoreThread, base_DebugDelegate))
+                        as *mut ArchiveRestoreThread,
                     rt::same_bytes(p1),
                     p2,
                     rt::same_bytes(p3),
@@ -21196,10 +21203,8 @@ impl DebugTest_SourceInfo_Test {
                     Local::<crate::src::debug::debug_interface::Script>::op_arrow(&raw const script),
                     p,
                 );
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                    Location::GetLineNumber(&raw const location),
-                    start_line_d.wrapping_add(line),
-                );
+                let _cmp =
+                    base_CmpEQImpl_T_T_424_52daf(Location::GetLineNumber(&raw const location), start_line_d + line);
                 rt::check!(_cmp, V8_Fatal, c"location.GetLineNumber() == start_line_d + line");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(Location::GetColumnNumber(&raw const location), column);
                 rt::check!(_cmp, V8_Fatal, c"location.GetColumnNumber() == column");
@@ -21535,7 +21540,7 @@ impl DebugTest_SourceInfo_Test {
                     &crate::src::debug::debug_interface::Script::GetSourceOffset(
                         Local::<crate::src::debug::debug_interface::Script>::op_arrow(&raw const script),
                         {
-                            Location::ctor_i32(t_15, start_line_d.wrapping_add(i), 0);
+                            Location::ctor_i32(t_15, start_line_d + i, 0);
                             t_15
                         },
                         script_get_source_offset_mode::kStrict,
@@ -21544,7 +21549,7 @@ impl DebugTest_SourceInfo_Test {
                 )
             };
             rt::check!(_cmp, V8_Fatal, c"script->GetSourceOffset(v8::debug::Location(start_line_d + i, 0)) == v8::Just(6 + (i * line_length_d) + start_d)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp: bool = {
             rt::local!(t_16, Location);
@@ -21552,7 +21557,7 @@ impl DebugTest_SourceInfo_Test {
                 &crate::src::debug::debug_interface::Script::GetSourceOffset(
                     Local::<crate::src::debug::debug_interface::Script>::op_arrow(&raw const script),
                     {
-                        Location::ctor_i32(t_16, start_line_d.wrapping_add(17), 0);
+                        Location::ctor_i32(t_16, start_line_d + 17, 0);
                         t_16
                     },
                     script_get_source_offset_mode::kStrict,
@@ -25384,7 +25389,7 @@ pub unsafe fn RejectPromiseThroughCppInternal(info: *const FunctionCallbackInfo<
     ) as *mut pair<*mut Isolate, *mut LocalContext>;
     let value1 = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
         (*data).first,
-        c"foo".as_ptr() as *const [i8; 4],
+        rt::literal(b"foo\0"),
         new_string_type::kNormal,
     );
     let resolver =
@@ -26765,7 +26770,7 @@ pub unsafe fn RethrowCallback(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
-    Isolate::ThrowError_i8_array_ref::<6, 6>(isolate, c"Error".as_ptr() as *const [i8; 6]);
+    Isolate::ThrowError_i8_array_ref::<6, 6>(isolate, rt::literal(b"Error\0"));
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::check!(!TryCatch::Message(try_catch).base.base.IsEmpty(), V8_Fatal, c"!try_catch.Message().IsEmpty()");
     PersistentBase::<Message>::v8_Reset_Isolate_ptr_T_465_379b9(

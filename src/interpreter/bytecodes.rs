@@ -3217,6 +3217,38 @@ pub static Bytecodes_kOperandKindSizes: rt::Const<[[OperandSize; BytecodeOperand
         ],
     ]);
 
+const _: () = assert!(bytecode::kStar0 >= bytecode::kFirstShortStar && bytecode::kStar0 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar1 >= bytecode::kFirstShortStar && bytecode::kStar1 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar10 >= bytecode::kFirstShortStar && bytecode::kStar10 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar11 >= bytecode::kFirstShortStar && bytecode::kStar11 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar12 >= bytecode::kFirstShortStar && bytecode::kStar12 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar13 >= bytecode::kFirstShortStar && bytecode::kStar13 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar14 >= bytecode::kFirstShortStar && bytecode::kStar14 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar15 >= bytecode::kFirstShortStar && bytecode::kStar15 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar2 >= bytecode::kFirstShortStar && bytecode::kStar2 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar3 >= bytecode::kFirstShortStar && bytecode::kStar3 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar4 >= bytecode::kFirstShortStar && bytecode::kStar4 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar5 >= bytecode::kFirstShortStar && bytecode::kStar5 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar6 >= bytecode::kFirstShortStar && bytecode::kStar6 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar7 >= bytecode::kFirstShortStar && bytecode::kStar7 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar8 >= bytecode::kFirstShortStar && bytecode::kStar8 <= bytecode::kLastShortStar);
+
+const _: () = assert!(bytecode::kStar9 >= bytecode::kFirstShortStar && bytecode::kStar9 <= bytecode::kLastShortStar);
+
 impl Bytecodes {
     /// Returns string representation of |bytecode|.
     pub unsafe fn ToString(bytecode: Bytecode) -> *const i8 {

@@ -7,7 +7,7 @@
 use crate::imports::{localtime_r, time, tzset};
 use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_BigO, vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmExport,
     vector_WasmFunction, vector_WasmGlobal, vector_WasmImport, vector_WasmMemory, vector_WasmStringRefLiteral,
@@ -587,90 +587,72 @@ impl MjsunitNamesProvider {
             generic_kind::kAny => {
                 op_shl_i8_ptr(
                     out,
-                    if mode == kEmitWireBytes {
-                        c"kAnyRefCode".as_ptr() as *const [i8; 12]
-                    } else {
-                        c"kWasmAnyRef".as_ptr() as *const [i8; 12]
-                    } as *const i8,
+                    if mode == kEmitWireBytes { rt::literal(b"kAnyRefCode\0") } else { rt::literal(b"kWasmAnyRef\0") }
+                        as *const i8,
                 );
             }
             generic_kind::kArray => {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kArrayRefCode".as_ptr() as *const [i8; 14]
+                        rt::literal(b"kArrayRefCode\0")
                     } else {
-                        c"kWasmArrayRef".as_ptr() as *const [i8; 14]
+                        rt::literal(b"kWasmArrayRef\0")
                     } as *const i8,
                 );
             }
             generic_kind::kCont => {
                 op_shl_i8_ptr(
                     out,
-                    if mode == kEmitWireBytes {
-                        c"kContRefCode".as_ptr() as *const [i8; 13]
-                    } else {
-                        c"kWasmContRef".as_ptr() as *const [i8; 13]
-                    } as *const i8,
+                    if mode == kEmitWireBytes { rt::literal(b"kContRefCode\0") } else { rt::literal(b"kWasmContRef\0") }
+                        as *const i8,
                 );
             }
             generic_kind::kEq => {
                 op_shl_i8_ptr(
                     out,
-                    if mode == kEmitWireBytes {
-                        c"kEqRefCode".as_ptr() as *const [i8; 11]
-                    } else {
-                        c"kWasmEqRef".as_ptr() as *const [i8; 11]
-                    } as *const i8,
+                    if mode == kEmitWireBytes { rt::literal(b"kEqRefCode\0") } else { rt::literal(b"kWasmEqRef\0") }
+                        as *const i8,
                 );
             }
             generic_kind::kExn => {
                 op_shl_i8_ptr(
                     out,
-                    if mode == kEmitWireBytes {
-                        c"kExnRefCode".as_ptr() as *const [i8; 12]
-                    } else {
-                        c"kWasmExnRef".as_ptr() as *const [i8; 12]
-                    } as *const i8,
+                    if mode == kEmitWireBytes { rt::literal(b"kExnRefCode\0") } else { rt::literal(b"kWasmExnRef\0") }
+                        as *const i8,
                 );
             }
             generic_kind::kExtern => {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kExternRefCode".as_ptr() as *const [i8; 15]
+                        rt::literal(b"kExternRefCode\0")
                     } else {
-                        c"kWasmExternRef".as_ptr() as *const [i8; 15]
+                        rt::literal(b"kWasmExternRef\0")
                     } as *const i8,
                 );
             }
             generic_kind::kFunc => {
                 op_shl_i8_ptr(
                     out,
-                    if mode == kEmitWireBytes {
-                        c"kFuncRefCode".as_ptr() as *const [i8; 13]
-                    } else {
-                        c"kWasmFuncRef".as_ptr() as *const [i8; 13]
-                    } as *const i8,
+                    if mode == kEmitWireBytes { rt::literal(b"kFuncRefCode\0") } else { rt::literal(b"kWasmFuncRef\0") }
+                        as *const i8,
                 );
             }
             generic_kind::kI31 => {
                 op_shl_i8_ptr(
                     out,
-                    if mode == kEmitWireBytes {
-                        c"kI31RefCode".as_ptr() as *const [i8; 12]
-                    } else {
-                        c"kWasmI31Ref".as_ptr() as *const [i8; 12]
-                    } as *const i8,
+                    if mode == kEmitWireBytes { rt::literal(b"kI31RefCode\0") } else { rt::literal(b"kWasmI31Ref\0") }
+                        as *const i8,
                 );
             }
             generic_kind::kNoCont => {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kNullContRefCode".as_ptr() as *const [i8; 17]
+                        rt::literal(b"kNullContRefCode\0")
                     } else {
-                        c"kWasmNullContRef".as_ptr() as *const [i8; 17]
+                        rt::literal(b"kWasmNullContRef\0")
                     } as *const i8,
                 );
             }
@@ -678,9 +660,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kNullExnRefCode".as_ptr() as *const [i8; 16]
+                        rt::literal(b"kNullExnRefCode\0")
                     } else {
-                        c"kWasmNullExnRef".as_ptr() as *const [i8; 16]
+                        rt::literal(b"kWasmNullExnRef\0")
                     } as *const i8,
                 );
             }
@@ -688,9 +670,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kNullExternRefCode".as_ptr() as *const [i8; 19]
+                        rt::literal(b"kNullExternRefCode\0")
                     } else {
-                        c"kWasmNullExternRef".as_ptr() as *const [i8; 19]
+                        rt::literal(b"kWasmNullExternRef\0")
                     } as *const i8,
                 );
             }
@@ -698,9 +680,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kNullFuncRefCode".as_ptr() as *const [i8; 17]
+                        rt::literal(b"kNullFuncRefCode\0")
                     } else {
-                        c"kWasmNullFuncRef".as_ptr() as *const [i8; 17]
+                        rt::literal(b"kWasmNullFuncRef\0")
                     } as *const i8,
                 );
             }
@@ -708,29 +690,26 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kNullWaitqueueRefCode".as_ptr() as *const [i8; 22]
+                        rt::literal(b"kNullWaitqueueRefCode\0")
                     } else {
-                        c"kWasmNullWaitqueueRef".as_ptr() as *const [i8; 22]
+                        rt::literal(b"kWasmNullWaitqueueRef\0")
                     } as *const i8,
                 );
             }
             generic_kind::kNone => {
                 op_shl_i8_ptr(
                     out,
-                    if mode == kEmitWireBytes {
-                        c"kNullRefCode".as_ptr() as *const [i8; 13]
-                    } else {
-                        c"kWasmNullRef".as_ptr() as *const [i8; 13]
-                    } as *const i8,
+                    if mode == kEmitWireBytes { rt::literal(b"kNullRefCode\0") } else { rt::literal(b"kWasmNullRef\0") }
+                        as *const i8,
                 );
             }
             generic_kind::kString => {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kStringRefCode".as_ptr() as *const [i8; 15]
+                        rt::literal(b"kStringRefCode\0")
                     } else {
-                        c"kWasmStringRef".as_ptr() as *const [i8; 15]
+                        rt::literal(b"kWasmStringRef\0")
                     } as *const i8,
                 );
             }
@@ -738,9 +717,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kStructRefCode".as_ptr() as *const [i8; 15]
+                        rt::literal(b"kStructRefCode\0")
                     } else {
-                        c"kWasmStructRef".as_ptr() as *const [i8; 15]
+                        rt::literal(b"kWasmStructRef\0")
                     } as *const i8,
                 );
             }
@@ -748,9 +727,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kWaitqueueRefCode".as_ptr() as *const [i8; 18]
+                        rt::literal(b"kWaitqueueRefCode\0")
                     } else {
-                        c"kWasmWaitqueueRef".as_ptr() as *const [i8; 18]
+                        rt::literal(b"kWasmWaitqueueRef\0")
                     } as *const i8,
                 );
             }
@@ -758,9 +737,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kStringViewWtf16Code".as_ptr() as *const [i8; 21]
+                        rt::literal(b"kStringViewWtf16Code\0")
                     } else {
-                        c"kWasmStringViewWtf16".as_ptr() as *const [i8; 21]
+                        rt::literal(b"kWasmStringViewWtf16\0")
                     } as *const i8,
                 );
             }
@@ -768,9 +747,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kStringViewWtf8Code".as_ptr() as *const [i8; 20]
+                        rt::literal(b"kStringViewWtf8Code\0")
                     } else {
-                        c"kWasmStringViewWtf8".as_ptr() as *const [i8; 20]
+                        rt::literal(b"kWasmStringViewWtf8\0")
                     } as *const i8,
                 );
             }
@@ -778,9 +757,9 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(
                     out,
                     if mode == kEmitWireBytes {
-                        c"kStringViewIterCode".as_ptr() as *const [i8; 20]
+                        rt::literal(b"kStringViewIterCode\0")
                     } else {
-                        c"kWasmStringViewIter".as_ptr() as *const [i8; 20]
+                        rt::literal(b"kWasmStringViewIter\0")
                     } as *const i8,
                 );
             }
@@ -956,7 +935,7 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(out, c", ".as_ptr());
             }
             Self::PrintValueType(this, out, Signature::<ValueType>::GetParam(sig, i), kEmitObjects);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_i8_ptr(out, c"], [".as_ptr());
         let mut i: usize = 0;
@@ -965,7 +944,7 @@ impl MjsunitNamesProvider {
                 op_shl_i8_ptr(out, c", ".as_ptr());
             }
             Self::PrintValueType(this, out, Signature::<ValueType>::GetReturn(sig, i), kEmitObjects);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_i8_ptr(out, c"])".as_ptr());
     }
@@ -1890,16 +1869,16 @@ impl MjsunitFunctionDis {
 
     #[inline]
     pub unsafe fn PrintPrefixedOpcode(this: *mut Self, out: *mut StringBuilder, prefix: WasmOpcode) -> WasmOpcode {
-        let mut parts =
-            Decoder::read_u32v_FullValidationTag(this as *mut Decoder, (*this).base.base.pc_.add(1), c"LEB32".as_ptr());
-        let prefixed = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let mut prefixed =
+            Decoder::read_u32v_FullValidationTag(this as *mut Decoder, (*this).base.base.pc_.add(1), c"LEB32".as_ptr())
+                .first;
         if Decoder::failed(this as *const Decoder) {
             op_shl_i8_ptr(op_shl_i8_ptr(out, PrefixName(prefix)), c", ".as_ptr());
             return prefix;
         }
-        let shift: i32 = if *prefixed > 0xFF { 12 } else { 8 };
-        let opcode: WasmOpcode = (prefix as i32).wrapping_shl(shift as u32) as u32 | *prefixed;
-        if *prefixed <= 0x7F {
+        let shift: i32 = if prefixed > 0xFF { 12 } else { 8 };
+        let opcode: WasmOpcode = ((prefix as i32) << shift) as u32 | prefixed;
+        if prefixed <= 0x7F {
             if opcode != kExprS128Const {
                 op_shl_i8_ptr(op_shl_i8_ptr(out, PrefixName(prefix)), c", ".as_ptr());
                 op_shl_i8_ptr(op_shl_i8_ptr(out, RawOpcodeName(opcode)), c",".as_ptr());
@@ -1909,7 +1888,7 @@ impl MjsunitFunctionDis {
                 op_shl_i8_ptr(out, c" 0,".as_ptr());
             }
         } else if prefix == kSimdPrefix {
-            if *prefixed > 0xFF {
+            if prefixed > 0xFF {
                 op_shl_i8_ptr(
                     op_shl_i8_ptr(op_shl_i8_ptr(out, c"kSimdPrefix, ...".as_ptr()), RawOpcodeName(opcode)),
                     c",".as_ptr(),
@@ -1937,10 +1916,10 @@ impl MjsunitFunctionDis {
                 ),
                 c", ".as_ptr(),
             );
-            while *prefixed > 0 {
-                let mut chunk = *prefixed & 0x7F;
-                *prefixed >>= 7;
-                if *prefixed != 0 {
+            while prefixed > 0 {
+                let mut chunk = prefixed & 0x7F;
+                prefixed >>= 7;
+                if prefixed != 0 {
                     chunk |= 0x80;
                 }
                 op_shl_i8_ptr(
@@ -2178,15 +2157,13 @@ impl MjsunitFunctionDis {
                 return;
             }
             if *(*this).base.base.pc_ as i32 == kExprI64Const as i32 {
-                rt::local!(imm, ImmI64Immediate);
-                ImmI64Immediate::ctor_FullValidationTag(
-                    imm,
+                let mut imm = ImmI64Immediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
                     <WasmDecoder<Decoder_FullValidationTag>>::wasm_validate_11251,
                 );
-                if length == 2u32.wrapping_add((*imm).length) {
-                    PrintI64Const(out, imm);
+                if length == 2u32.wrapping_add(imm.length) {
+                    PrintI64Const(out, &raw mut imm);
                     return;
                 }
             }
@@ -2306,19 +2283,11 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
         op_shl_i8_ptr((*this).out_, c" 0b".as_ptr());
         op_shl_i8_ptr(
             (*this).out_,
-            if ((*flags).raw_value & 2) != 0 {
-                c"1".as_ptr() as *const [i8; 2]
-            } else {
-                c"0".as_ptr() as *const [i8; 2]
-            } as *const i8,
+            if ((*flags).raw_value & 2) != 0 { rt::literal(b"1\0") } else { rt::literal(b"0\0") } as *const i8,
         );
         op_shl_i8_ptr(
             (*this).out_,
-            if ((*flags).raw_value & 1) != 0 {
-                c"1".as_ptr() as *const [i8; 2]
-            } else {
-                c"0".as_ptr() as *const [i8; 2]
-            } as *const i8,
+            if ((*flags).raw_value & 1) != 0 { rt::literal(b"1\0") } else { rt::literal(b"0\0") } as *const i8,
         );
         op_shl_i8_ptr(
             op_shl_i8_ptr(
@@ -2345,11 +2314,10 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
         // i == table_count is the default case.
         let mut i: u32 = 0;
         while i <= (*imm).table_count {
-            let mut parts = Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-            let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-            pc = pc.offset(*length as isize);
-            Self::WriteUnsignedLEB(this, *target);
+            let pair { first: target, second: length } =
+                Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
+            pc = pc.offset(length as isize);
+            Self::WriteUnsignedLEB(this, target);
             i = i.wrapping_add(1);
         }
     }
@@ -2384,21 +2352,17 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
                 }
             }
             if kind == kCatch || kind == kCatchRef {
-                let mut parts =
+                let pair { first: tag, second: length } =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-                pc = pc.offset(*length as isize);
-                MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, *tag);
+                pc = pc.offset(length as isize);
+                MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, tag);
                 op_shl_i8_ptr((*this).out_, c", ".as_ptr());
             }
-            let mut parts_2 =
+            let pair { first: target, second: length } =
                 Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-            let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
-            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
-            pc = pc.offset(*length as isize);
-            op_shl_i8_ptr(op_shl_u32((*this).out_, *target), c",".as_ptr());
-            i = i.wrapping_add(1);
+            pc = pc.offset(length as isize);
+            op_shl_i8_ptr(op_shl_u32((*this).out_, target), c",".as_ptr());
+            i += 1;
         }
         Indentation::decrease(&raw mut (*(*this).owner_).indentation_);
         Indentation::decrease(&raw mut (*(*this).owner_).indentation_);
@@ -2417,28 +2381,23 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
             pc = pc.add(1);
             if kind == kOnSuspend {
                 op_shl_i8_ptr((*this).out_, c"kOnSuspend, ".as_ptr());
-                let mut parts =
+                let pair { first: tag, second: taglength } =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-                let taglength = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-                pc = pc.offset(*taglength as isize);
-                MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, *tag);
+                pc = pc.offset(taglength as isize);
+                MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, tag);
                 op_shl_i8_ptr((*this).out_, c", ".as_ptr());
-                let mut parts_2 =
+                let pair { first: target, second: label_length } =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
-                let label_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
-                pc = pc.offset(*label_length as isize);
-                op_shl_i8_ptr(op_shl_u32((*this).out_, *target), c",".as_ptr());
+                pc = pc.offset(label_length as isize);
+                op_shl_i8_ptr(op_shl_u32((*this).out_, target), c",".as_ptr());
             } else {
                 op_shl_i8_ptr((*this).out_, c"kOnSwitch, ".as_ptr());
-                let mut parts_3 =
-                    Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
-                MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, *tag);
+                let tag =
+                    Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr()).first;
+                MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, tag);
                 op_shl_i8_ptr((*this).out_, c", ".as_ptr());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Indentation::decrease(&raw mut (*(*this).owner_).indentation_);
         Indentation::decrease(&raw mut (*(*this).owner_).indentation_);
@@ -2861,7 +2820,7 @@ impl MjsunitModuleDis {
                 let mut fi: u32 = 0;
                 while fi < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
                     MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, StructType::field(struct_type, fi), i);
-                    fi = fi.wrapping_add(1);
+                    fi += 1;
                 }
             } else if WasmModule::has_array((*this).module_, ModuleTypeIndex { base: TypeIndex { index: i } }) {
                 MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, (**(*type_).array_type()).element_type(), i);
@@ -2874,7 +2833,7 @@ impl MjsunitModuleDis {
                         Signature::<ValueType>::GetParam(sig, pi),
                         i,
                     );
-                    pi = pi.wrapping_add(1);
+                    pi += 1;
                 }
                 let mut ri: usize = 0;
                 while ri < Signature::<ValueType>::return_count(sig) {
@@ -2883,7 +2842,7 @@ impl MjsunitModuleDis {
                         Signature::<ValueType>::GetReturn(sig, ri),
                         i,
                     );
-                    ri = ri.wrapping_add(1);
+                    ri += 1;
                 }
             } else {
                 MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(
@@ -2989,7 +2948,7 @@ impl MjsunitModuleDis {
                         },
                     );
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c")".as_ptr());
-                    fi = fi.wrapping_add(1);
+                    fi += 1;
                 }
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"]".as_ptr());
                 if !supertype.op_eq(kNoSuperType) {
@@ -3669,7 +3628,7 @@ impl MjsunitModuleDis {
                             expr.index(),
                         );
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"]".as_ptr());
                 if (*segment).element_type == WasmElemSegment::kExpressionElements {
@@ -3910,7 +3869,7 @@ impl MjsunitModuleDis_PrintModule_NeededAt {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, num_types: usize) {
-        vector_BigO::__Cr_ctor_usize_T_653eb(&raw mut (*this).needed_at_, num_types, kMaxUInt32_.p());
+        vector_BigO::__Cr_ctor_usize_T_ba0b3(&raw mut (*this).needed_at_, num_types, kMaxUInt32_.p());
     }
 
     #[inline]

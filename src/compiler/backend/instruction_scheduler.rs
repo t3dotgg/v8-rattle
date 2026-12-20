@@ -17,7 +17,7 @@ use crate::lib::__iterator::back_insert_iterator::back_inserter;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter_pair_ArchInstResource_i8_ptr};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::array::{__Cr_array_b7f31, array_pair_ArchInstResource_i8_6};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
@@ -26,8 +26,7 @@ use crate::src::base::bit_field::{ArchOpcodeField, base_kShift_185f4};
 use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
-    SmallVector_ScheduleGraphNode_ptr_8, SmallVector_aa5e, base_SmallVector_cb3a9, base_kInlineSize_d7631,
-    base_kInlineSize_ff5f3,
+    base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::compiler::backend::instruction::{
@@ -131,9 +130,8 @@ use crate::src::copies::lib::__iterator::advance::advance_9a33;
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    SmallZoneVector, SmallZoneVector_ScheduleGraphNode_ptr_16, ZoneUnorderedMap_i32_ScheduleGraphNode_ptr, ZoneVector,
-};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneUnorderedMap_i32_ScheduleGraphNode_ptr, ZoneVector};
+use rt::offset_of;
 
 impl ResourceAllocation {
     pub unsafe fn PrintState(this: *const Self) {
@@ -181,11 +179,14 @@ impl ResourceAllocation {
 
 impl<const kDirection: u8> InstructionScheduler_SchedulingQueue<kDirection> {
     pub unsafe fn ctor(this: *mut Self, resource_table: ResourceAllocation, zone: *mut Zone) {
-        <SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*mut InstructionScheduler_ScheduleGraphNode, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).ready_,
             zone,
         );
-        SmallZoneVector_ScheduleGraphNode_ptr_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).waiting_, zone);
+        SmallZoneVector::<*mut InstructionScheduler_ScheduleGraphNode, 16>::ctor::<{ base_kInlineSize_d7631 }>(
+            &raw mut (*this).waiting_,
+            zone,
+        );
         (*this).resource_table_ = resource_table;
         (*this).random_number_generator_ = {
             let mut t_1 = rt::room!(RandomNumberGenerator);
@@ -195,11 +196,14 @@ impl<const kDirection: u8> InstructionScheduler_SchedulingQueue<kDirection> {
     }
 
     pub unsafe fn AddNode(this: *mut Self, node: *mut InstructionScheduler_ScheduleGraphNode) {
-        SmallVector_aa5e::push_back(&raw mut (*this).waiting_.base, node);
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 16>::push_back(
+            &raw mut (*this).waiting_.base,
+            node,
+        );
     }
 
     pub unsafe fn AddReady(this: *mut Self, node: *mut InstructionScheduler_ScheduleGraphNode) {
-        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::push_back(
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::push_back(
             &raw mut (*this).ready_.base,
             node,
         );
@@ -211,19 +215,27 @@ impl<const kDirection: u8> InstructionScheduler_SchedulingQueue<kDirection> {
         }
         let IsReady = InstructionScheduler_SchedulingQueue_Advance_Lambda::<kDirection> { cycle };
         let it = partition::<kDirection>(
-            SmallVector_aa5e::begin(&raw mut (*this).waiting_.base),
-            SmallVector_aa5e::end(&raw mut (*this).waiting_.base),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 16>::begin(
+                &raw mut (*this).waiting_.base,
+            ),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 16>::end(
+                &raw mut (*this).waiting_.base,
+            ),
             IsReady,
         );
-        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::insert_ScheduleGraphNode_ptr_ptr(
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::insert_ScheduleGraphNode_ptr_ptr(
             &raw mut (*this).ready_.base,
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(&raw mut (*this).ready_.base),
-            SmallVector_aa5e::begin(&raw mut (*this).waiting_.base),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(&raw mut (*this).ready_.base),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 16>::begin(
+                &raw mut (*this).waiting_.base,
+            ),
             it,
         );
-        SmallVector_aa5e::erase_ScheduleGraphNode_ptr_ptr(
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 16>::erase_ScheduleGraphNode_ptr_ptr(
             &raw mut (*this).waiting_.base,
-            SmallVector_aa5e::begin(&raw mut (*this).waiting_.base),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 16>::begin(
+                &raw mut (*this).waiting_.base,
+            ),
             it,
         );
         ResourceAllocation::Reset(Self::resource_table(this));
@@ -234,12 +246,14 @@ impl<const kDirection: u8> InstructionScheduler_SchedulingQueue<kDirection> {
 
     #[inline]
     pub unsafe fn IsReadyEmpty(this: *const Self) -> bool {
-        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::empty(&raw const (*this).ready_.base)
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::empty(&raw const (*this).ready_.base)
     }
 
     #[inline]
     pub unsafe fn IsWaitingEmpty(this: *const Self) -> bool {
-        SmallVector_aa5e::empty(&raw const (*this).waiting_.base)
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 16>::empty(
+            &raw const (*this).waiting_.base,
+        )
     }
 
     #[inline]
@@ -283,7 +297,7 @@ impl InstructionScheduler_SchedulingQueue<1> {
         this: *mut Self,
         cycle: i32,
     ) -> *mut InstructionScheduler_ScheduleGraphNode {
-        if <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::empty(
+        if base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::empty(
             &raw const (*this).ready_.base,
         ) {
             if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
@@ -292,14 +306,16 @@ impl InstructionScheduler_SchedulingQueue<1> {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-                PrintF(c"Ready instructions:\n".as_ptr(), rt::va!());
+            {
+                if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
+                    PrintF(c"Ready instructions:\n".as_ptr(), rt::va!());
+                }
             }
             for candidate in rt::each(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     &raw mut (*this).ready_.base,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     &raw mut (*this).ready_.base,
                 ),
             ) {
@@ -308,7 +324,7 @@ impl InstructionScheduler_SchedulingQueue<1> {
                     stringstream::ctor(ss);
                     let _ss = rt::guard(ss);
                     op_shl_ArchOpcode_ref(
-                        (ss as *mut u8).add(16) as *mut ostream,
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         &ArchOpcodeField::base_decode_u32_f0a0f::<
                             { ArchOpcodeField::base_kMask_abd1f },
                             { base_kShift_185f4 },
@@ -337,18 +353,20 @@ impl InstructionScheduler_SchedulingQueue<1> {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         // Filter the ready queue to only look at instructions for which we can issue.
-        rt::local!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
-        SmallVector_ScheduleGraphNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(issuable);
+        rt::local!(issuable, base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>);
+        <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            issuable,
+        );
         let _issuable = rt::guard(issuable);
         copy_if::<1, 1>(
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                 &raw mut (*this).ready_.base,
             ),
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(&raw mut (*this).ready_.base),
-            back_inserter::<SmallVector_ScheduleGraphNode_ptr_8>(issuable),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(&raw mut (*this).ready_.base),
+            back_inserter::<base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>(issuable),
             InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_108::<1, 1> { this_: this },
         );
-        if SmallVector_ScheduleGraphNode_ptr_8::empty(issuable) {
+        if <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::empty(issuable) {
             if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
                 PrintF(c"None of ready queue can issue.\n".as_ptr(), rt::va!());
             }
@@ -357,24 +375,25 @@ impl InstructionScheduler_SchedulingQueue<1> {
         if (*v8_flags.p()).turbo_stress_instruction_scheduling.to_bool() {
             // Pop a random node from the queue to perform stress tests on the
             // scheduler.
-            let mut candidate = SmallVector_ScheduleGraphNode_ptr_8::begin(issuable);
+            let mut candidate =
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(issuable);
             advance_9a33(
                 &raw mut candidate,
                 RandomNumberGenerator::NextInt_i32(
                     __Cr_optional_15d95::<RandomNumberGenerator>::__Cr_op_arrow_35013(
                         &raw mut (*this).random_number_generator_,
                     ),
-                    SmallVector_ScheduleGraphNode_ptr_8::size(issuable) as i32,
+                    <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::size(issuable) as i32,
                 ),
             );
             let result = *candidate;
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::erase(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::erase(
                 &raw mut (*this).ready_.base,
                 __Cr_find_T_T_T_232_68ed5::<InstructionScheduler_ScheduleGraphNode>(
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                         &raw mut (*this).ready_.base,
                     ),
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                         &raw mut (*this).ready_.base,
                     ),
                     &raw const result,
@@ -387,20 +406,22 @@ impl InstructionScheduler_SchedulingQueue<1> {
         // the end of the graph.
         let best_candidate =
             __Cr_max_element_ScheduleGraphNode_ptr_ptr_Lambda_ScheduleGraphNode_ptr_ptr_ScheduleGraphNode_ptr_c5c00(
-                SmallVector_ScheduleGraphNode_ptr_8::begin(issuable),
-                SmallVector_ScheduleGraphNode_ptr_8::end(issuable),
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(issuable),
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(issuable),
                 InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_130::<1, 1> { this_: this },
             );
         let result = *best_candidate;
-        if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            PrintF(c"Selected:\n".as_ptr(), rt::va!());
+        {
+            if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
+                PrintF(c"Selected:\n".as_ptr(), rt::va!());
+            }
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
             rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss_2 = rt::guard(ss);
             op_shl_ArchOpcode_ref(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &ArchOpcodeField::base_decode_u32_f0a0f::<{ ArchOpcodeField::base_kMask_abd1f }, { base_kShift_185f4 }>(
                     Instruction::opcode(InstructionScheduler_ScheduleGraphNode::instruction(result)),
                 ),
@@ -416,13 +437,13 @@ impl InstructionScheduler_SchedulingQueue<1> {
                 );
             }
         }
-        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::erase(
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::erase(
             &raw mut (*this).ready_.base,
             __Cr_find_T_T_T_232_68ed5::<InstructionScheduler_ScheduleGraphNode>(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     &raw mut (*this).ready_.base,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     &raw mut (*this).ready_.base,
                 ),
                 &raw const result,
@@ -453,10 +474,10 @@ impl InstructionScheduler_SchedulingQueue<1> {
         // waiting for node to be scheduled.
         let range_1 = InstructionScheduler_ScheduleGraphNode::data_predecessors(node);
         for predecessor in rt::values(
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin_const(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin_const(
                 range_1 as *const base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
             ),
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end_const(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end_const(
                 range_1 as *const base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
             ),
         ) {
@@ -471,7 +492,7 @@ impl InstructionScheduler_SchedulingQueue<1> {
 
 impl InstructionScheduler_SchedulingQueue<0> {
     pub unsafe fn PopBestCandidate_0(this: *mut Self, cycle: i32) -> *mut InstructionScheduler_ScheduleGraphNode {
-        if <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::empty(
+        if base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::empty(
             &raw const (*this).ready_.base,
         ) {
             if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
@@ -480,14 +501,16 @@ impl InstructionScheduler_SchedulingQueue<0> {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-                PrintF(c"Ready instructions:\n".as_ptr(), rt::va!());
+            {
+                if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
+                    PrintF(c"Ready instructions:\n".as_ptr(), rt::va!());
+                }
             }
             for candidate in rt::each(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     &raw mut (*this).ready_.base,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     &raw mut (*this).ready_.base,
                 ),
             ) {
@@ -496,7 +519,7 @@ impl InstructionScheduler_SchedulingQueue<0> {
                     stringstream::ctor(ss);
                     let _ss = rt::guard(ss);
                     op_shl_ArchOpcode_ref(
-                        (ss as *mut u8).add(16) as *mut ostream,
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         &ArchOpcodeField::base_decode_u32_f0a0f::<
                             { ArchOpcodeField::base_kMask_abd1f },
                             { base_kShift_185f4 },
@@ -525,18 +548,20 @@ impl InstructionScheduler_SchedulingQueue<0> {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         // Filter the ready queue to only look at instructions for which we can issue.
-        rt::local!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
-        SmallVector_ScheduleGraphNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(issuable);
+        rt::local!(issuable, base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>);
+        <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            issuable,
+        );
         let _issuable = rt::guard(issuable);
         copy_if::<0, 0>(
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                 &raw mut (*this).ready_.base,
             ),
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(&raw mut (*this).ready_.base),
-            back_inserter::<SmallVector_ScheduleGraphNode_ptr_8>(issuable),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(&raw mut (*this).ready_.base),
+            back_inserter::<base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>(issuable),
             InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_108::<0, 0> { this_: this },
         );
-        if SmallVector_ScheduleGraphNode_ptr_8::empty(issuable) {
+        if <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::empty(issuable) {
             if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
                 PrintF(c"None of ready queue can issue.\n".as_ptr(), rt::va!());
             }
@@ -545,24 +570,25 @@ impl InstructionScheduler_SchedulingQueue<0> {
         if (*v8_flags.p()).turbo_stress_instruction_scheduling.to_bool() {
             // Pop a random node from the queue to perform stress tests on the
             // scheduler.
-            let mut candidate = SmallVector_ScheduleGraphNode_ptr_8::begin(issuable);
+            let mut candidate =
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(issuable);
             advance_9a33(
                 &raw mut candidate,
                 RandomNumberGenerator::NextInt_i32(
                     __Cr_optional_15d95::<RandomNumberGenerator>::__Cr_op_arrow_35013(
                         &raw mut (*this).random_number_generator_,
                     ),
-                    SmallVector_ScheduleGraphNode_ptr_8::size(issuable) as i32,
+                    <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::size(issuable) as i32,
                 ),
             );
             let result = *candidate;
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::erase(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::erase(
                 &raw mut (*this).ready_.base,
                 __Cr_find_T_T_T_232_68ed5::<InstructionScheduler_ScheduleGraphNode>(
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                         &raw mut (*this).ready_.base,
                     ),
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                         &raw mut (*this).ready_.base,
                     ),
                     &raw const result,
@@ -575,20 +601,22 @@ impl InstructionScheduler_SchedulingQueue<0> {
         // the end of the graph.
         let best_candidate =
             __Cr_max_element_ScheduleGraphNode_ptr_ptr_Lambda_ScheduleGraphNode_ptr_ptr_ScheduleGraphNode_ptr_a2e73(
-                SmallVector_ScheduleGraphNode_ptr_8::begin(issuable),
-                SmallVector_ScheduleGraphNode_ptr_8::end(issuable),
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(issuable),
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(issuable),
                 InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_130::<0, 0> { this_: this },
             );
         let result = *best_candidate;
-        if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            PrintF(c"Selected:\n".as_ptr(), rt::va!());
+        {
+            if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
+                PrintF(c"Selected:\n".as_ptr(), rt::va!());
+            }
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
             rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss_2 = rt::guard(ss);
             op_shl_ArchOpcode_ref(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &ArchOpcodeField::base_decode_u32_f0a0f::<{ ArchOpcodeField::base_kMask_abd1f }, { base_kShift_185f4 }>(
                     Instruction::opcode(InstructionScheduler_ScheduleGraphNode::instruction(result)),
                 ),
@@ -604,13 +632,13 @@ impl InstructionScheduler_SchedulingQueue<0> {
                 );
             }
         }
-        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::erase(
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::erase(
             &raw mut (*this).ready_.base,
             __Cr_find_T_T_T_232_68ed5::<InstructionScheduler_ScheduleGraphNode>(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     &raw mut (*this).ready_.base,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     &raw mut (*this).ready_.base,
                 ),
                 &raw const result,
@@ -624,7 +652,7 @@ impl InstructionScheduler_SchedulingQueue<0> {
         this: *mut Self,
         cycle: i32,
     ) -> *mut InstructionScheduler_ScheduleGraphNode {
-        if <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::empty(
+        if base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::empty(
             &raw const (*this).ready_.base,
         ) {
             if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
@@ -633,14 +661,16 @@ impl InstructionScheduler_SchedulingQueue<0> {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-                PrintF(c"Ready instructions:\n".as_ptr(), rt::va!());
+            {
+                if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
+                    PrintF(c"Ready instructions:\n".as_ptr(), rt::va!());
+                }
             }
             for candidate in rt::each(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     &raw mut (*this).ready_.base,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     &raw mut (*this).ready_.base,
                 ),
             ) {
@@ -649,7 +679,7 @@ impl InstructionScheduler_SchedulingQueue<0> {
                     stringstream::ctor(ss);
                     let _ss = rt::guard(ss);
                     op_shl_ArchOpcode_ref(
-                        (ss as *mut u8).add(16) as *mut ostream,
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         &ArchOpcodeField::base_decode_u32_f0a0f::<
                             { ArchOpcodeField::base_kMask_abd1f },
                             { base_kShift_185f4 },
@@ -678,18 +708,20 @@ impl InstructionScheduler_SchedulingQueue<0> {
             return std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         }
         // Filter the ready queue to only look at instructions for which we can issue.
-        rt::local!(issuable, SmallVector_ScheduleGraphNode_ptr_8);
-        SmallVector_ScheduleGraphNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(issuable);
+        rt::local!(issuable, base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>);
+        <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            issuable,
+        );
         let _issuable = rt::guard(issuable);
         copy_if::<0, 1>(
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                 &raw mut (*this).ready_.base,
             ),
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(&raw mut (*this).ready_.base),
-            back_inserter::<SmallVector_ScheduleGraphNode_ptr_8>(issuable),
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(&raw mut (*this).ready_.base),
+            back_inserter::<base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>(issuable),
             InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_108::<0, 1> { this_: this },
         );
-        if SmallVector_ScheduleGraphNode_ptr_8::empty(issuable) {
+        if <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::empty(issuable) {
             if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
                 PrintF(c"None of ready queue can issue.\n".as_ptr(), rt::va!());
             }
@@ -698,24 +730,25 @@ impl InstructionScheduler_SchedulingQueue<0> {
         if (*v8_flags.p()).turbo_stress_instruction_scheduling.to_bool() {
             // Pop a random node from the queue to perform stress tests on the
             // scheduler.
-            let mut candidate = SmallVector_ScheduleGraphNode_ptr_8::begin(issuable);
+            let mut candidate =
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(issuable);
             advance_9a33(
                 &raw mut candidate,
                 RandomNumberGenerator::NextInt_i32(
                     __Cr_optional_15d95::<RandomNumberGenerator>::__Cr_op_arrow_35013(
                         &raw mut (*this).random_number_generator_,
                     ),
-                    SmallVector_ScheduleGraphNode_ptr_8::size(issuable) as i32,
+                    <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::size(issuable) as i32,
                 ),
             );
             let result = *candidate;
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::erase(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::erase(
                 &raw mut (*this).ready_.base,
                 __Cr_find_T_T_T_232_68ed5::<InstructionScheduler_ScheduleGraphNode>(
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                         &raw mut (*this).ready_.base,
                     ),
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                         &raw mut (*this).ready_.base,
                     ),
                     &raw const result,
@@ -728,20 +761,22 @@ impl InstructionScheduler_SchedulingQueue<0> {
         // the end of the graph.
         let best_candidate =
             __Cr_max_element_ScheduleGraphNode_ptr_ptr_Lambda_ScheduleGraphNode_ptr_ptr_ScheduleGraphNode_ptr_c0ec0(
-                SmallVector_ScheduleGraphNode_ptr_8::begin(issuable),
-                SmallVector_ScheduleGraphNode_ptr_8::end(issuable),
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(issuable),
+                <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(issuable),
                 InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_130::<0, 1> { this_: this },
             );
         let result = *best_candidate;
-        if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
-            PrintF(c"Selected:\n".as_ptr(), rt::va!());
+        {
+            if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
+                PrintF(c"Selected:\n".as_ptr(), rt::va!());
+            }
         }
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
             rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss_2 = rt::guard(ss);
             op_shl_ArchOpcode_ref(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &ArchOpcodeField::base_decode_u32_f0a0f::<{ ArchOpcodeField::base_kMask_abd1f }, { base_kShift_185f4 }>(
                     Instruction::opcode(InstructionScheduler_ScheduleGraphNode::instruction(result)),
                 ),
@@ -757,13 +792,13 @@ impl InstructionScheduler_SchedulingQueue<0> {
                 );
             }
         }
-        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::erase(
+        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::erase(
             &raw mut (*this).ready_.base,
             __Cr_find_T_T_T_232_68ed5::<InstructionScheduler_ScheduleGraphNode>(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     &raw mut (*this).ready_.base,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     &raw mut (*this).ready_.base,
                 ),
                 &raw const result,
@@ -793,10 +828,10 @@ impl InstructionScheduler_SchedulingQueue<0> {
         // waiting for node to be scheduled.
         let range_1 = InstructionScheduler_ScheduleGraphNode::data_successors(node);
         for successor in rt::values(
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin_const(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin_const(
                 range_1 as *const base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
             ),
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end_const(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end_const(
                 range_1 as *const base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
             ),
         ) {
@@ -910,10 +945,10 @@ impl InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_130<0, 0> {
 impl InstructionScheduler_ScheduleGraphNode {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, instr: *mut Instruction, resource: ArchInstResource) {
         (*this).instr_ = instr;
-        <SmallZoneVector<*mut Self, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).successors_, zone);
-        <SmallZoneVector<*mut Self, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).data_successors_, zone);
-        <SmallZoneVector<*mut Self, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).predecessors_, zone);
-        <SmallZoneVector<*mut Self, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).data_predecessors_, zone);
+        SmallZoneVector::<*mut Self, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).successors_, zone);
+        SmallZoneVector::<*mut Self, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).data_successors_, zone);
+        SmallZoneVector::<*mut Self, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).predecessors_, zone);
+        SmallZoneVector::<*mut Self, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).data_predecessors_, zone);
         (*this).unscheduled_predecessors_count_ = 0;
         (*this).unscheduled_successor_count_ = 0;
         (*this).latency_ = InstructionScheduler::GetInstructionLatency(instr);
@@ -927,7 +962,7 @@ impl InstructionScheduler_ScheduleGraphNode {
     /// The current instruction will be registered as an unscheduled predecessor
     /// of 'node' (i.e. it must be scheduled before 'node').
     pub unsafe fn AddSuccessor(this: *mut Self, node: *mut Self) {
-        <base_SmallVector_cb3a9<*mut Self, 8>>::push_back(&raw mut (*this).successors_.base, node);
+        base_SmallVector_cb3a9::<*mut Self, 8>::push_back(&raw mut (*this).successors_.base, node);
         (*node).unscheduled_predecessors_count_ = (*node).unscheduled_predecessors_count_.wrapping_add(1);
     }
 
@@ -935,7 +970,7 @@ impl InstructionScheduler_ScheduleGraphNode {
     /// represented by 'node'. The instruction at 'node' will be registered as an
     /// unscheduled successor of the current instruction.
     pub unsafe fn AddPredecessor(this: *mut Self, node: *mut Self) {
-        <base_SmallVector_cb3a9<*mut Self, 8>>::push_back(&raw mut (*this).predecessors_.base, node);
+        base_SmallVector_cb3a9::<*mut Self, 8>::push_back(&raw mut (*this).predecessors_.base, node);
         (*node).unscheduled_successor_count_ = (*node).unscheduled_successor_count_.wrapping_add(1);
     }
 
@@ -943,7 +978,7 @@ impl InstructionScheduler_ScheduleGraphNode {
     /// one. The current instruction will be registered as an unscheduled
     /// predecessor of 'node' (i.e. it must be scheduled before 'node').
     pub unsafe fn AddDataSuccessor(this: *mut Self, node: *mut Self) {
-        <base_SmallVector_cb3a9<*mut Self, 8>>::push_back(&raw mut (*this).data_successors_.base, node);
+        base_SmallVector_cb3a9::<*mut Self, 8>::push_back(&raw mut (*this).data_successors_.base, node);
         Self::AddSuccessor(this, node);
     }
 
@@ -951,7 +986,7 @@ impl InstructionScheduler_ScheduleGraphNode {
     /// represented by 'node'. The instruction at 'node' will be registered as an
     /// unscheduled successor of the current instruction.
     pub unsafe fn AddDataPredecessor(this: *mut Self, node: *mut Self) {
-        <base_SmallVector_cb3a9<*mut Self, 8>>::push_back(&raw mut (*this).data_predecessors_.base, node);
+        base_SmallVector_cb3a9::<*mut Self, 8>::push_back(&raw mut (*this).data_predecessors_.base, node);
         Self::AddPredecessor(this, node);
     }
 }
@@ -960,11 +995,11 @@ impl InstructionScheduler {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, sequence: *mut InstructionSequence) {
         (*this).zone_ = zone;
         (*this).sequence_ = sequence;
-        <SmallZoneVector<*mut Instruction, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*mut Instruction, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).forward_sequence_,
             zone,
         );
-        <SmallZoneVector<*mut Instruction, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*mut Instruction, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).backward_sequence_,
             zone,
         );
@@ -1088,7 +1123,7 @@ impl InstructionScheduler {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Record the virtual registers defined by this instruction.
         let mut i: usize = 0;
@@ -1105,7 +1140,7 @@ impl InstructionScheduler {
                     &mut (*ConstantOperand::compiler_cast_InstructionOperand_ptr_df8c0(output)).virtual_register(),
                 ) = new_node;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ZoneVector::<*mut InstructionScheduler_ScheduleGraphNode>::internal_push_back_T_8c5cf(
             &raw mut (*this).graph_,
@@ -1192,10 +1227,10 @@ impl InstructionScheduler {
                     );
                 }
                 __Cr_for_each_Instruction_ptr_ptr_Lambda_Instruction_ptr_ptr_Instruction_ptr_ptr_Lambda__4618f(
-                    <base_SmallVector_cb3a9<*mut Instruction, 8>>::begin(
+                    base_SmallVector_cb3a9::<*mut Instruction, 8>::begin(
                         Self::forward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>
                     ),
-                    <base_SmallVector_cb3a9<*mut Instruction, 8>>::end(
+                    base_SmallVector_cb3a9::<*mut Instruction, 8>::end(
                         Self::forward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>
                     ),
                     InstructionScheduler_Schedule_Lambda_332 { this_: this },
@@ -1208,10 +1243,10 @@ impl InstructionScheduler {
                     );
                 }
                 for_each_12a2(
-                    <base_SmallVector_cb3a9<*mut Instruction, 8>>::rbegin(
+                    base_SmallVector_cb3a9::<*mut Instruction, 8>::rbegin(
                         Self::backward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>
                     ),
-                    <base_SmallVector_cb3a9<*mut Instruction, 8>>::rend(
+                    base_SmallVector_cb3a9::<*mut Instruction, 8>::rend(
                         Self::backward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>
                     ),
                     InstructionScheduler_Schedule_Lambda_338 { this_: this },
@@ -1226,10 +1261,10 @@ impl InstructionScheduler {
                 Self::ScheduleForward_0(this);
             }
             __Cr_for_each_Instruction_ptr_ptr_Lambda_Instruction_ptr_ptr_Instruction_ptr_ptr_Lambda__49e44(
-                <base_SmallVector_cb3a9<*mut Instruction, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut Instruction, 8>::begin(
                     Self::forward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>
                 ),
-                <base_SmallVector_cb3a9<*mut Instruction, 8>>::end(
+                base_SmallVector_cb3a9::<*mut Instruction, 8>::end(
                     Self::forward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>
                 ),
                 InstructionScheduler_Schedule_Lambda_350 { this_: this },
@@ -1288,8 +1323,8 @@ impl InstructionScheduler {
         );
         (*this).last_deopt_or_trap_ = std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
         (*this).last_side_effect_instr_ = std::ptr::null_mut::<InstructionScheduler_ScheduleGraphNode>();
-        <base_SmallVector_cb3a9<*mut Instruction, 8>>::clear(&raw mut (*this).forward_sequence_.base);
-        <base_SmallVector_cb3a9<*mut Instruction, 8>>::clear(&raw mut (*this).backward_sequence_.base);
+        base_SmallVector_cb3a9::<*mut Instruction, 8>::clear(&raw mut (*this).forward_sequence_.base);
+        base_SmallVector_cb3a9::<*mut Instruction, 8>::clear(&raw mut (*this).backward_sequence_.base);
     }
 
     /// Perform forward scheduling for the current block.
@@ -1318,16 +1353,16 @@ impl InstructionScheduler {
                     cycle,
                 );
                 if !candidate.is_null() {
-                    <base_SmallVector_cb3a9<*mut Instruction, 8>>::push_back(
+                    base_SmallVector_cb3a9::<*mut Instruction, 8>::push_back(
                         Self::forward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>,
                         InstructionScheduler_ScheduleGraphNode::instruction(candidate),
                     );
                     let range_2 = InstructionScheduler_ScheduleGraphNode::successors(candidate);
                     for successor in rt::values(
-                        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                             range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                         ),
-                        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                             range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                         ),
                     ) {
@@ -1380,16 +1415,16 @@ impl InstructionScheduler {
                     cycle,
                 );
                 if !candidate.is_null() {
-                    <base_SmallVector_cb3a9<*mut Instruction, 8>>::push_back(
+                    base_SmallVector_cb3a9::<*mut Instruction, 8>::push_back(
                         Self::forward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>,
                         InstructionScheduler_ScheduleGraphNode::instruction(candidate),
                     );
                     let range_2 = InstructionScheduler_ScheduleGraphNode::successors(candidate);
                     for successor in rt::values(
-                        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                             range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                         ),
-                        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                             range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                         ),
                     ) {
@@ -1444,16 +1479,16 @@ impl InstructionScheduler {
                     cycle,
                 );
                 if !candidate.is_null() {
-                    <base_SmallVector_cb3a9<*mut Instruction, 8>>::push_back(
+                    base_SmallVector_cb3a9::<*mut Instruction, 8>::push_back(
                         Self::backward_sequence(this) as *mut base_SmallVector_cb3a9<*mut Instruction, 8>,
                         InstructionScheduler_ScheduleGraphNode::instruction(candidate),
                     );
                     let range_2 = InstructionScheduler_ScheduleGraphNode::predecessors(candidate);
                     for predecessor in rt::values(
-                        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                             range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                         ),
-                        <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                        base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                             range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                         ),
                     ) {
@@ -2011,10 +2046,10 @@ impl InstructionScheduler {
             let mut max_latency: i32 = 0;
             let range_2 = InstructionScheduler_ScheduleGraphNode::successors(node);
             for successor in rt::values(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     range_2 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                 ),
             ) {
@@ -2037,10 +2072,10 @@ impl InstructionScheduler {
                 let mut max_latency: i32 = 0;
                 let range_4 = InstructionScheduler_ScheduleGraphNode::predecessors(node);
                 for predecessor in rt::values(
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                         range_4 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                     ),
-                    <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                    base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                         range_4 as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                     ),
                 ) {
@@ -2098,15 +2133,13 @@ pub struct ResourceAllocation {
 impl ResourceAllocation {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mut resources: array_pair_ArchInstResource_i8_6) {
-        (*this).total_units_ = __Cr_array_b7f31::<i8, 6> { __elems_: [0, 0, 0, 0, 0, 0] };
-        (*this).free_units_ = __Cr_array_b7f31::<i8, 6> { __elems_: [0, 0, 0, 0, 0, 0] };
+        (*this).total_units_ = __Cr_array_b7f31::<i8, 6> { __elems_: [0; 6] };
+        (*this).free_units_ = __Cr_array_b7f31::<i8, 6> { __elems_: [0; 6] };
         let mut begin_1 = array_pair_ArchInstResource_i8_6::begin(&raw mut resources);
         let end_1 = array_pair_ArchInstResource_i8_6::end(&raw mut resources);
         while !__Cr_op_eq_T_T_bc68b::<pair<ArchInstResource, i8>>(begin_1, end_1) {
-            let mut parts = *begin_1.op_deref();
-            let resource = __Cr_get_T_610_8d36b::<ArchInstResource, i8>(&raw mut parts);
-            let units = __Cr_get_T_610_04e97::<ArchInstResource, i8>(&raw mut parts);
-            Self::SetUnits(this, *resource, *units);
+            let pair { first: resource, second: units } = *begin_1.op_deref();
+            Self::SetUnits(this, resource, units);
             __wrap_iter_pair_ArchInstResource_i8_ptr::__Cr_op_inc_0be8d(&raw mut begin_1);
         }
         Self::Reset(this);
@@ -2301,7 +2334,7 @@ impl InstructionScheduler_ScheduleGraphNode {
 #[derive(Clone, Copy)]
 pub struct InstructionScheduler_SchedulingQueue<const kDirection: u8> {
     pub ready_: SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 8>,
-    pub waiting_: SmallZoneVector_ScheduleGraphNode_ptr_16,
+    pub waiting_: SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 16>,
     pub resource_table_: ResourceAllocation,
     pub random_number_generator_: __Cr_optional_15d95<RandomNumberGenerator>,
 }

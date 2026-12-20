@@ -16,10 +16,12 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{Intercepted, intercepted};
 use crate::include::v8_value::Value;
 use crate::src::api::api::Utils;
-use crate::src::base::small_vector::{SmallVector_usize_16, base_kInlineSize_d7631};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d7631};
 use crate::src::base::vector::base_Vector_d161b;
+use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{InterceptorResult, interceptor_result};
 use crate::src::debug::debug::Debug;
+use crate::src::execution::frame_constants::BuiltinExitFrameConstants;
 use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::vm_state::ExternalCallbackScope;
@@ -136,7 +138,7 @@ impl FunctionCallbackArguments {
     ) {
         Relocatable::ctor(this as *mut Relocatable, isolate);
         (*this).base.vptr = &raw const FunctionCallbackArguments_VTABLE.0.0.slots as *const rt::Table;
-        SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
+        <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
         Self::Initialize_0_usize(
             this,
             isolate,
@@ -157,7 +159,7 @@ impl FunctionCallbackArguments {
     ) {
         Relocatable::ctor(this as *mut Relocatable, isolate);
         (*this).base.vptr = &raw const FunctionCallbackArguments_VTABLE.0.0.slots as *const rt::Table;
-        SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
+        <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
         Self::Initialize_0_DirectHandle_Object(
             this,
             isolate,
@@ -180,7 +182,7 @@ impl FunctionCallbackArguments {
     ) {
         Relocatable::ctor(this as *mut Relocatable, isolate);
         (*this).base.vptr = &raw const FunctionCallbackArguments_VTABLE.0.0.slots as *const rt::Table;
-        SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
+        <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
         Self::Initialize_1_usize(
             this,
             isolate,
@@ -202,7 +204,7 @@ impl FunctionCallbackArguments {
     ) {
         Relocatable::ctor(this as *mut Relocatable, isolate);
         (*this).base.vptr = &raw const FunctionCallbackArguments_VTABLE.0.0.slots as *const rt::Table;
-        SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
+        <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).values_);
         Self::Initialize_1_DirectHandle_Object(
             this,
             isolate,
@@ -223,13 +225,13 @@ impl FunctionCallbackArguments {
         args: base_Vector_d161b<usize>,
     ) {
         let argc = args.size() as u32;
-        SmallVector_usize_16::base_resize_usize_0a733(
+        <base_SmallVector_fb147<usize, 16>>::base_resize_usize_94971(
             &raw mut (*this).values_,
             argc.wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kArgsLength as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as u32)
                 as usize,
         );
-        let values = SmallVector_usize_16::data(&raw mut (*this).values_)
+        let values = <base_SmallVector_fb147<usize, 16>>::data(&raw mut (*this).values_)
             .offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kNewTargetIndex as isize) = 0;
@@ -269,13 +271,13 @@ impl FunctionCallbackArguments {
         args: base_Vector_d161b<DirectHandle<Object>>,
     ) {
         let argc = args.size() as u32;
-        SmallVector_usize_16::base_resize_usize_0a733(
+        <base_SmallVector_fb147<usize, 16>>::base_resize_usize_94971(
             &raw mut (*this).values_,
             argc.wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kArgsLength as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as u32)
                 as usize,
         );
-        let values = SmallVector_usize_16::data(&raw mut (*this).values_)
+        let values = <base_SmallVector_fb147<usize, 16>>::data(&raw mut (*this).values_)
             .offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kNewTargetIndex as isize) = 0;
@@ -315,13 +317,13 @@ impl FunctionCallbackArguments {
         args: base_Vector_d161b<usize>,
     ) {
         let argc = args.size() as u32;
-        SmallVector_usize_16::base_resize_usize_0a733(
+        <base_SmallVector_fb147<usize, 16>>::base_resize_usize_94971(
             &raw mut (*this).values_,
             argc.wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kArgsLength as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as u32)
                 as usize,
         );
-        let values = SmallVector_usize_16::data(&raw mut (*this).values_)
+        let values = <base_SmallVector_fb147<usize, 16>>::data(&raw mut (*this).values_)
             .offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kNewTargetIndex as isize) =
@@ -362,13 +364,13 @@ impl FunctionCallbackArguments {
         args: base_Vector_d161b<DirectHandle<Object>>,
     ) {
         let argc = args.size() as u32;
-        SmallVector_usize_16::base_resize_usize_0a733(
+        <base_SmallVector_fb147<usize, 16>>::base_resize_usize_94971(
             &raw mut (*this).values_,
             argc.wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kArgsLength as u32)
                 .wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as u32)
                 as usize,
         );
-        let values = SmallVector_usize_16::data(&raw mut (*this).values_)
+        let values = <base_SmallVector_fb147<usize, 16>>::data(&raw mut (*this).values_)
             .offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as isize);
         // Initialize frame part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kNewTargetIndex as isize) =
@@ -402,7 +404,7 @@ impl FunctionCallbackArguments {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const FunctionCallbackArguments_VTABLE.0.0.slots as *const rt::Table;
-        SmallVector_usize_16::base_dtor_3888b(&raw mut (*this).values_);
+        <base_SmallVector_fb147<usize, 16>>::base_dtor_3888b(&raw mut (*this).values_);
         Relocatable::dtor(this as *mut Relocatable);
     }
 
@@ -1353,7 +1355,9 @@ impl FunctionCallbackArguments {
                 this,
                 FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstApiArgumentIndex as u32,
             )),
-            rt::same_bytes(FullObjectSlot::new_usize_ptr(SmallVector_usize_16::end(&raw mut (*this).values_))),
+            rt::same_bytes(FullObjectSlot::new_usize_ptr(<base_SmallVector_fb147<usize, 16>>::end(
+                &raw mut (*this).values_,
+            ))),
         );
     }
 }
@@ -1480,7 +1484,7 @@ impl PropertyCallbackArguments {
 pub struct FunctionCallbackArguments {
     pub base: Relocatable,
     /// This default size is enough for passing up to 4 JS arguments.
-    pub values_: SmallVector_usize_16,
+    pub values_: base_SmallVector_fb147<usize, 16>,
 }
 
 #[repr(C)]
@@ -1537,7 +1541,12 @@ impl FunctionCallbackArguments {
         // can be retrieved for iterating purposes.
         // Don't use operator[] because it doesn't allow one past end index.
         FullObjectSlot::new_usize_ptr(
-            SmallVector_usize_16::data_const(&raw const (*this).values_).offset(index as isize),
+            <base_SmallVector_fb147<usize, 16>>::data_const(&raw const (*this).values_).offset(index as isize),
         )
     }
 }
+
+const _: () = assert!(BuiltinArguments::kNumExtraArgs == BuiltinExitFrameConstants::kNumExtraArgs);
+
+const _: () =
+    assert!(BuiltinArguments::kNumExtraArgsWithReceiver == BuiltinExitFrameConstants::kNumExtraArgsWithReceiver);

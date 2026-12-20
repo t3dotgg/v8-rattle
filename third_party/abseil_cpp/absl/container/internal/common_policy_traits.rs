@@ -23,7 +23,7 @@ use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__Con
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::common::globals::WasmCodePointer;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Node;
 #[cfg(feature = "redline")]
@@ -48,8 +48,6 @@ use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
-#[cfg(feature = "v8")]
-use crate::src::base::small_vector::{SmallVector_Tagged_HeapObject_1, SmallVector_u8_8};
 #[cfg(feature = "v8")]
 use crate::src::codegen::source_position::SourcePosition;
 #[cfg(feature = "v8")]
@@ -93,7 +91,7 @@ use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField}
 #[cfg(feature = "v8")]
 use crate::src::objects::string::String_;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
 #[cfg(feature = "v8")]
 use crate::src::objects::union::Union_JSObject_bc8a;
 #[cfg(feature = "v8")]
@@ -203,10 +201,6 @@ pub type common_policy_traits_9ac8 = common_policy_traits<FlatHashMapPolicy<*mut
 pub type common_policy_traits_322b = common_policy_traits<FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_cfd5 =
-    common_policy_traits<FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>;
-
-#[cfg(feature = "v8")]
 pub type common_policy_traits_fffa = common_policy_traits<FlatHashMapPolicy<WasmCodePointer, u32>>;
 
 #[cfg(feature = "v8")]
@@ -280,9 +274,6 @@ pub type common_policy_traits_2f96 =
 
 #[cfg(feature = "v8")]
 pub type common_policy_traits_FlatHashSetPolicy_V_None_ = common_policy_traits<FlatHashSetPolicy<V<None_>>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_e33d = common_policy_traits<map_slot_policy<u32, SmallVector_u8_8>>;
 
 #[cfg(feature = "v8")]
 impl<T: Copy, Args1: Copy> common_policy_traits<FlatHashMapPolicy<T, Args1>> {
@@ -1005,10 +996,6 @@ pub type common_policy_traits_322b_Rank2 =
     common_policy_traits_Rank2<FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_cfd5_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>;
-
-#[cfg(feature = "v8")]
 pub type common_policy_traits_fffa_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<WasmCodePointer, u32>>;
 
 #[cfg(feature = "v8")]
@@ -1065,6 +1052,3 @@ pub type common_policy_traits_5e14_Rank2 =
 #[cfg(feature = "v8")]
 pub type common_policy_traits_3486_Rank2 =
     common_policy_traits_Rank2<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_e33d_Rank2 = common_policy_traits_Rank2<map_slot_policy<u32, SmallVector_u8_8>>;

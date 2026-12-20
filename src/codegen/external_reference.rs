@@ -3131,6 +3131,6 @@ impl ExternalReference {
 
     #[inline]
     pub unsafe fn new_IsolateFieldId(id: IsolateFieldId) -> Self {
-        Self { raw_: (id as usize).wrapping_add(Self::kFirstIsolateFieldIdValue) }
+        Self { raw_: id as usize + Self::kFirstIsolateFieldIdValue }
     }
 }

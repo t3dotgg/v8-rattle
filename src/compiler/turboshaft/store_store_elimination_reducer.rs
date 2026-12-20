@@ -15,10 +15,10 @@ use crate::src::base::intrusive_set::{IntrusiveSet, IntrusiveSetIndex, Intrusive
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::make_uint64;
-use crate::src::base::small_vector::SmallVector_Block_ptr_4;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::vector::{VectorOf_265, base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_46d9, GraphEmitter_2ebf, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, GraphEmitter_2ebf, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator};
@@ -137,11 +137,17 @@ impl MaybeRedundantStoresTable {
         }
         // Collect the snapshots of all successors.
         {
-            rt::local!(successors, SmallVector_Block_ptr_4);
-            SuccessorBlocks(successors, Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, (*this).graph_));
-            let _successors = rt::guard(successors);
+            let mut successors = rt::room!(base_SmallVector_fb147<*mut Block, 4>);
+            SuccessorBlocks(
+                &raw mut successors,
+                Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, (*this).graph_),
+            );
+            let _successors = rt::guard(&raw mut successors);
             internal_ZoneVector_Snapshot_5999f::internal_clear_b4641(&raw mut (*this).successor_snapshots_);
-            for at_1 in rt::each(SmallVector_Block_ptr_4::begin(successors), SmallVector_Block_ptr_4::end(successors)) {
+            for at_1 in rt::each(
+                <base_SmallVector_fb147<*mut Block, 4>>::begin(&raw mut successors),
+                <base_SmallVector_fb147<*mut Block, 4>>::end(&raw mut successors),
+            ) {
                 let successor = *at_1 as *const Block;
                 let mut successor_snapshot =
                     *GrowingSidetable::<__Cr_optional_Snapshot_e77b4, BlockIndex>::detail_op_index_BlockIndex_8a14b(
@@ -446,7 +452,7 @@ impl RedundantStoreAnalysis {
         (*this).mergeable_store_pairs_ = mergeable_store_pairs;
         let mut processed = Graph::block_count((*this).graph_);
         while processed > 0 {
-            let block_index = BlockIndex::new_u32(processed.wrapping_sub(1));
+            let block_index = BlockIndex::new_u32(processed - 1);
             let block = Graph::Get_BlockIndex_const((*this).graph_, block_index);
             Self::ProcessBlock(this, block);
             // If this block is a loop header, check if this loop needs to be
@@ -792,7 +798,9 @@ impl StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab> {
 
 impl<Next: Copy> StoreStoreEliminationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     #[inline]
     pub unsafe fn Analyze(this: *mut Self) {

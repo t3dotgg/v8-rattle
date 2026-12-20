@@ -95,7 +95,7 @@ impl WasmExportWrapperCache {
                 rt::check!(key.base.internal_IsSmi_const_be119(), V8_Fatal, c"key.IsSmi()");
                 let value = TaggedArrayBase_0a70::internal_get_u32_const_1d3fa(
                     wrappers.op_arrow() as *const TaggedArrayBase_0a70,
-                    i.wrapping_add(1),
+                    i + 1,
                 );
                 if value.base.internal_IsSmi_const_be119() {
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(key.base.ToSmi().value(), Self::kUnused);
@@ -547,11 +547,11 @@ impl RunWasmWrappersTest_WrapperReplacement_Test {
                             )
                             .op_arrow(),
                         )),
-                        i.wrapping_sub(1),
+                        i - 1,
                     );
                     rt::check!(_cmp, V8_Fatal, c"Smi::ToInt(main_function_data->wrapper_budget()->value()) == i - 1");
                 }
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             // Get the wrapper-code object after the wrapper replacement.
             let wrapper_after_call = JSFunction::code(
@@ -1394,7 +1394,7 @@ impl RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test {
             WasmFunctionBuilder::EmitCode(
                 f,
                 initializer_list::<u8> {
-                    __begin_: &[kExprI32Const as u8, (1i32 & ((1 << 7) - 1)) as u8, kExprEnd as u8] as *const [u8; 3]
+                    __begin_: &[kExprI32Const as u8, 1 & (1u8 << 7).wrapping_sub(1), kExprEnd as u8] as *const [u8; 3]
                         as *const u8,
                     __size_: 3,
                 },

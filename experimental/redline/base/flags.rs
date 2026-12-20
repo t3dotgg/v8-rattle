@@ -11,7 +11,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __tree_const_iterator_717c, __tree_node_string_void_ptr,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_const_string};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::map::{
     __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_iterator, map_const_string_const_string_less,
@@ -86,7 +86,7 @@ impl Flags {
                     rt::temp!(t_3, basic_string<i8>);
                     <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
-                        arg.__Cr_substr_usize_usize_const_620df(eq.wrapping_add(1), usize::MAX),
+                        arg.__Cr_substr_usize_usize_const_620df(eq + 1, usize::MAX),
                         rt::zeroed!(allocator<i8>),
                     );
                     let a_2 = t_1.live();
@@ -412,7 +412,7 @@ impl Flags {
         {
             let parts =
                 __map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
+            let name = &raw const (*parts).first;
             if __Cr_op_eq_T_T_750d1::<basic_string<i8>, __tree_node_string_void_ptr>(
                 set_string_less::find_string_ref(&raw mut (*(this as *mut Self)).queried_, name),
                 set_string_less::__Cr_end_f4c17::<__tree_node_string_void_ptr>(
@@ -444,8 +444,8 @@ impl Flags {
         {
             let parts =
                 __map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
-            let value = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
+            let name = &raw const (*parts).first;
+            let value = &raw const (*parts).second;
             if !<basic_string<i8>>::__Cr_empty_const_672c8(ret) {
                 <basic_string<i8>>::op_add_assign(ret, b' ' as i8);
             }

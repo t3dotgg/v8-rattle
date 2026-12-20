@@ -33,7 +33,7 @@ use crate::lib::__memory::allocator::{
     allocator_tuple_tuple_CopyableAny,
 };
 use crate::lib::__memory::allocator_traits::{
-    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_Matcher_Node_ptr,
+    allocator_traits, allocator_traits_00ca, allocator_traits_a3f5, allocator_traits_allocator_Matcher_Node_ptr,
     allocator_traits_allocator_TracedReference_Object, allocator_traits_allocator_tuple_CopyableAny,
     allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_b670, allocator_traits_f702,
     allocator_traits_ff4b,
@@ -48,21 +48,21 @@ use crate::lib::__memory::uninitialized_algorithms::{
     _AllocatorDestroyRangeReverse_1653, _AllocatorDestroyRangeReverse_1715, _AllocatorDestroyRangeReverse_1794,
     _AllocatorDestroyRangeReverse_1cd5, _AllocatorDestroyRangeReverse_2159, _AllocatorDestroyRangeReverse_2329,
     _AllocatorDestroyRangeReverse_23b1, _AllocatorDestroyRangeReverse_2d4f, _AllocatorDestroyRangeReverse_2f12,
-    _AllocatorDestroyRangeReverse_340c, _AllocatorDestroyRangeReverse_40e2, _AllocatorDestroyRangeReverse_4c28,
-    _AllocatorDestroyRangeReverse_4c2f, _AllocatorDestroyRangeReverse_4cb2, _AllocatorDestroyRangeReverse_4f51,
-    _AllocatorDestroyRangeReverse_4fa2, _AllocatorDestroyRangeReverse_5183, _AllocatorDestroyRangeReverse_51b3,
-    _AllocatorDestroyRangeReverse_5313, _AllocatorDestroyRangeReverse_5553, _AllocatorDestroyRangeReverse_5eb5,
-    _AllocatorDestroyRangeReverse_5f20, _AllocatorDestroyRangeReverse_620e, _AllocatorDestroyRangeReverse_6314,
-    _AllocatorDestroyRangeReverse_64bd, _AllocatorDestroyRangeReverse_68ab, _AllocatorDestroyRangeReverse_69c6,
-    _AllocatorDestroyRangeReverse_6cb2, _AllocatorDestroyRangeReverse_7005, _AllocatorDestroyRangeReverse_770f,
-    _AllocatorDestroyRangeReverse_786a, _AllocatorDestroyRangeReverse_7b51, _AllocatorDestroyRangeReverse_7c13,
-    _AllocatorDestroyRangeReverse_7eda, _AllocatorDestroyRangeReverse_8061, _AllocatorDestroyRangeReverse_8081,
-    _AllocatorDestroyRangeReverse_812b, _AllocatorDestroyRangeReverse_8258, _AllocatorDestroyRangeReverse_83f7,
-    _AllocatorDestroyRangeReverse_89c1, _AllocatorDestroyRangeReverse_8b8b, _AllocatorDestroyRangeReverse_8c1b,
-    _AllocatorDestroyRangeReverse_906e, _AllocatorDestroyRangeReverse_918c, _AllocatorDestroyRangeReverse_9195,
-    _AllocatorDestroyRangeReverse_9335, _AllocatorDestroyRangeReverse_9776, _AllocatorDestroyRangeReverse_9b48,
-    _AllocatorDestroyRangeReverse_9b64, _AllocatorDestroyRangeReverse_a8a8, _AllocatorDestroyRangeReverse_ab69,
-    _AllocatorDestroyRangeReverse_allocator_ASTNode_ASTNode_ptr,
+    _AllocatorDestroyRangeReverse_340c, _AllocatorDestroyRangeReverse_3c3c, _AllocatorDestroyRangeReverse_40e2,
+    _AllocatorDestroyRangeReverse_4c28, _AllocatorDestroyRangeReverse_4c2f, _AllocatorDestroyRangeReverse_4cb2,
+    _AllocatorDestroyRangeReverse_4f51, _AllocatorDestroyRangeReverse_4fa2, _AllocatorDestroyRangeReverse_5183,
+    _AllocatorDestroyRangeReverse_51b3, _AllocatorDestroyRangeReverse_5313, _AllocatorDestroyRangeReverse_5553,
+    _AllocatorDestroyRangeReverse_5eb5, _AllocatorDestroyRangeReverse_5f20, _AllocatorDestroyRangeReverse_620e,
+    _AllocatorDestroyRangeReverse_6314, _AllocatorDestroyRangeReverse_64bd, _AllocatorDestroyRangeReverse_68ab,
+    _AllocatorDestroyRangeReverse_69c6, _AllocatorDestroyRangeReverse_6cb2, _AllocatorDestroyRangeReverse_7005,
+    _AllocatorDestroyRangeReverse_770f, _AllocatorDestroyRangeReverse_786a, _AllocatorDestroyRangeReverse_7b51,
+    _AllocatorDestroyRangeReverse_7c13, _AllocatorDestroyRangeReverse_7eda, _AllocatorDestroyRangeReverse_8061,
+    _AllocatorDestroyRangeReverse_8081, _AllocatorDestroyRangeReverse_812b, _AllocatorDestroyRangeReverse_8258,
+    _AllocatorDestroyRangeReverse_83f7, _AllocatorDestroyRangeReverse_89c1, _AllocatorDestroyRangeReverse_8b8b,
+    _AllocatorDestroyRangeReverse_8c1b, _AllocatorDestroyRangeReverse_906e, _AllocatorDestroyRangeReverse_918c,
+    _AllocatorDestroyRangeReverse_9195, _AllocatorDestroyRangeReverse_9335, _AllocatorDestroyRangeReverse_9776,
+    _AllocatorDestroyRangeReverse_9b48, _AllocatorDestroyRangeReverse_9b64, _AllocatorDestroyRangeReverse_a8a8,
+    _AllocatorDestroyRangeReverse_ab69, _AllocatorDestroyRangeReverse_allocator_ASTNode_ASTNode_ptr,
     _AllocatorDestroyRangeReverse_allocator_Block_Block_ptr, _AllocatorDestroyRangeReverse_allocator_Frame_Frame_ptr,
     _AllocatorDestroyRangeReverse_allocator_IRObject_IRObject_ptr,
     _AllocatorDestroyRangeReverse_allocator_Input_Input_ptr, _AllocatorDestroyRangeReverse_allocator_Module_Module_ptr,
@@ -95,7 +95,7 @@ use crate::lib::__utility::exception_guard::{
     __Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions,
 };
 use crate::lib::__utility::pair::{pair, pair_3bd7};
-use crate::lib::__vector::vector::{vector_i32, vector_string};
+use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_string};
 use crate::lib::json::value::Value;
 use crate::lib::list::{
     list_6dd3, list_CopyableAny, list_ElementOfImplCorpusType, list_c7b7, list_c801, list_i32,
@@ -161,7 +161,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_2a54_iterator,
+    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_2a54_iterator, raw_hash_set_939e_iterator,
     raw_hash_set_FlatHashSetPolicy_u32_iterator, raw_hash_set_FlatHashSetPolicy_u8_iterator,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
@@ -763,6 +763,56 @@ pub unsafe fn __uninitialized_allocator_copy_impl_d13e(
         __first2 = __first2.add(1);
     }
     __exception_guard_noexceptions::<_AllocatorDestroyRangeReverse_d96f>::__complete(&raw mut guard);
+    __first2
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_impl_bdd1(
+    __alloc: *mut allocator<DictionaryEntry<vector_JsType>>,
+    mut __first1: raw_hash_set_939e_iterator,
+    __last1: raw_hash_set_939e_iterator,
+    mut __first2: *mut DictionaryEntry<vector_JsType>,
+) -> *mut DictionaryEntry<vector_JsType> {
+    let mut destruct_first = __first2;
+    let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_3c3c>);
+    __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_3c3c>(
+        &raw mut guard,
+        _AllocatorDestroyRangeReverse_3c3c::new(__alloc, &raw mut destruct_first, &raw mut __first2),
+    );
+    while container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
+        FlatHashSetPolicy<DictionaryEntry<vector_JsType>>,
+        DictionaryEntry<vector_JsType>,
+    >(&raw const __first1, &raw const __last1)
+    {
+        let a_2 = __first2;
+        let a_3 = raw_hash_set_939e_iterator::container_internal_op_deref_const_e3293(&raw const __first1);
+        allocator_traits_a3f5::construct_371e(*__alloc, a_2, a_3);
+        raw_hash_set_939e_iterator::op_inc(&raw mut __first1);
+        __first2 = __first2.add(1);
+    }
+    __exception_guard_noexceptions::<_AllocatorDestroyRangeReverse_3c3c>::__complete(&raw mut guard);
+    __first2
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_impl_0bf1(
+    __alloc: *mut allocator<DictionaryEntry<vector_JsType>>,
+    mut __first1: *const DictionaryEntry<vector_JsType>,
+    __last1: *const DictionaryEntry<vector_JsType>,
+    mut __first2: *mut DictionaryEntry<vector_JsType>,
+) -> *mut DictionaryEntry<vector_JsType> {
+    let mut destruct_first = __first2;
+    let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_3c3c>);
+    __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_3c3c>(
+        &raw mut guard,
+        _AllocatorDestroyRangeReverse_3c3c::new(__alloc, &raw mut destruct_first, &raw mut __first2),
+    );
+    while __first1 != __last1 {
+        allocator_traits_a3f5::construct_371e(*__alloc, __first2, __first1);
+        __first1 = __first1.add(1);
+        __first2 = __first2.add(1);
+    }
+    __exception_guard_noexceptions::<_AllocatorDestroyRangeReverse_3c3c>::__complete(&raw mut guard);
     __first2
 }
 
@@ -2320,6 +2370,57 @@ pub unsafe fn __uninitialized_allocator_copy_8949(
         __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<basic_string<i8>>>(__first2),
     );
     __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<basic_string<i8>>>(__first2, result)
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_514b(
+    __alloc: *mut allocator<DictionaryEntry<vector_JsType>>,
+    __first1: raw_hash_set_939e_iterator,
+    __last1: raw_hash_set_939e_iterator,
+    __first2: *mut DictionaryEntry<vector_JsType>,
+) -> *mut DictionaryEntry<vector_JsType> {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8a49b::<raw_hash_set_939e_iterator>(__first1, __last1);
+    let result = __uninitialized_allocator_copy_impl_bdd1(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<vector_JsType>>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<vector_JsType>>(__first2, result)
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_4466(
+    __alloc: *mut allocator<DictionaryEntry<vector_JsType>>,
+    __first1: *const DictionaryEntry<vector_JsType>,
+    __last1: *const DictionaryEntry<vector_JsType>,
+    __first2: *mut DictionaryEntry<vector_JsType>,
+) -> *mut DictionaryEntry<vector_JsType> {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const DictionaryEntry<vector_JsType>>(__first1, __last1);
+    let result = __uninitialized_allocator_copy_impl_0bf1(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<vector_JsType>>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<vector_JsType>>(__first2, result)
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_3e96(
+    __alloc: *mut allocator<DictionaryEntry<vector_JsType>>,
+    __first1: __wrap_iter<*const DictionaryEntry<vector_JsType>>,
+    __last1: __wrap_iter<*const DictionaryEntry<vector_JsType>>,
+    __first2: *mut DictionaryEntry<vector_JsType>,
+) -> *mut DictionaryEntry<vector_JsType> {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_4158b::<*const DictionaryEntry<vector_JsType>>(__first1, __last1);
+    let result = __uninitialized_allocator_copy_impl_0bf1(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<vector_JsType>>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<vector_JsType>>(__first2, result)
 }
 
 #[inline]

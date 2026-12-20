@@ -451,7 +451,7 @@ pub unsafe fn ShallowCopyDictionaryTemplate_NameDictionary(
     let end_1 = InternalIndex_Range::end(&raw mut range_1);
     while begin_1.op_ne(end_1) {
         let i = InternalIndex::op_deref(&raw mut begin_1);
-        let value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+        let value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
             { NameDictionary::kEntryValueIndex },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -469,17 +469,7 @@ pub unsafe fn ShallowCopyDictionaryTemplate_NameDictionary(
                 isolate,
             );
             pair = AccessorPair::Copy_(isolate, pair);
-            Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                i,
-                Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                UPDATE_WRITE_BARRIER,
-            );
+            Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
         }
         InternalIndex::op_inc(&raw mut begin_1);
     }
@@ -502,7 +492,7 @@ pub unsafe fn ShallowCopyDictionaryTemplate_NumberDictionary(
     let end_1 = InternalIndex_Range::end(&raw mut range_1);
     while begin_1.op_ne(end_1) {
         let i = InternalIndex::op_deref(&raw mut begin_1);
-        let value = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+        let value = Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
             { NumberDictionary::kEntryValueIndex },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -520,17 +510,7 @@ pub unsafe fn ShallowCopyDictionaryTemplate_NumberDictionary(
                 isolate,
             );
             pair = AccessorPair::Copy_(isolate, pair);
-            Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                { NumberDictionary::kEntryValueIndex },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                i,
-                Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                UPDATE_WRITE_BARRIER,
-            );
+            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
         }
         InternalIndex::op_inc(&raw mut begin_1);
     }
@@ -552,7 +532,7 @@ pub unsafe fn SubstituteValues_NameDictionary(
     while begin_1.op_ne(end_1) {
         'next: {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let maybe_key = HashTable::<NameDictionary, NameDictionaryShape>::KeyAt::<
+            let maybe_key = HashTable::<NameDictionary, NameDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
             >(
@@ -565,7 +545,7 @@ pub unsafe fn SubstituteValues_NameDictionary(
             }
             let key = Handle::<Object>::new_Tagged_Object_Isolate_ptr(maybe_key, isolate);
             let value = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { NameDictionary::kEntryValueIndex },
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -646,17 +626,7 @@ pub unsafe fn SubstituteValues_NameDictionary(
                 {
                     return false;
                 }
-                Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    i,
-                    result.internal_op_deref_const_1a7e3(),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i, result.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
             }
         }
         InternalIndex::op_inc(&raw mut begin_1);
@@ -679,7 +649,7 @@ pub unsafe fn SubstituteValues_NumberDictionary(
     while begin_1.op_ne(end_1) {
         'next: {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let maybe_key = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+            let maybe_key = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                 { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                 { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
             >(
@@ -692,7 +662,7 @@ pub unsafe fn SubstituteValues_NumberDictionary(
             }
             let key = Handle::<Object>::new_Tagged_Object_Isolate_ptr(maybe_key, isolate);
             let value = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { NumberDictionary::kEntryValueIndex },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -773,17 +743,7 @@ pub unsafe fn SubstituteValues_NumberDictionary(
                 {
                     return false;
                 }
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                    { NumberDictionary::kEntryValueIndex },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                >(
-                    dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                    i,
-                    result.internal_op_deref_const_1a7e3(),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i, result.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
             }
         }
         InternalIndex::op_inc(&raw mut begin_1);
@@ -805,7 +765,7 @@ pub unsafe fn UpdateProtectors_NameDictionary(
     while begin_1.op_ne(end_1) {
         'next: {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let maybe_key = HashTable::<NameDictionary, NameDictionaryShape>::KeyAt::<
+            let maybe_key = HashTable::<NameDictionary, NameDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
             >(

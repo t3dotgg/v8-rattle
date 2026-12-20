@@ -44,8 +44,7 @@ use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::hash_table::{
     HashTable, HashTableBase, ObjectHashSet, ObjectHashSetShape, ObjectHashTable, ObjectHashTableBase,
-    ObjectHashTableShape, ObjectHashTableShapeBase, internal_kMaxCapacity_4b0f4, internal_kMaxCapacity_f9eeb,
-    kElementsStartIndex, kEntrySize,
+    ObjectHashTableShape, ObjectHashTableShapeBase, kElementsStartIndex, kEntrySize,
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
@@ -282,7 +281,7 @@ impl DictionaryTest {
                 HashTableBase::NumberOfElements(
                     table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
                 ),
-                i.wrapping_add(1),
+                i + 1,
             );
             rt::check!(_cmp, V8_Fatal, c"table->NumberOfElements() == i + 1");
             rt::check!(HashTable::<ObjectHashTable, ObjectHashTableShape>::FindEntry_Isolate_DirectHandle_Object(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), DirectHandle::<Object>::new_T_669::<JSReceiver>(key)).is_found(), V8_Fatal, c"table->FindEntry(isolate(), key).is_found()");
@@ -447,7 +446,7 @@ impl DictionaryTest {
                 HashTableBase::NumberOfElements(
                     table.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
                 ),
-                i.wrapping_add(2),
+                i + 2,
             );
             rt::check!(_cmp, V8_Fatal, c"table->NumberOfElements() == i + 2");
             rt::check!(ObjectHashSet::Has(table.internal_op_arrow_const_e867b().op_arrow(), WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), DirectHandle::<Object>::new_T_669::<JSReceiver>(key)), V8_Fatal, c"table->Has(isolate(), key)");
@@ -540,7 +539,7 @@ impl DictionaryTest_HashMap_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        DictionaryTest::TestHashMap_ObjectHashTable(this as *mut DictionaryTest, HashTable::<ObjectHashTable, ObjectHashTableShape>::New::<{ internal_kMaxCapacity_4b0f4 }, { kEntrySize }, { kElementsStartIndex }>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), 23, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
+        DictionaryTest::TestHashMap_ObjectHashTable(this as *mut DictionaryTest, HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), 23, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
     }
 }
 
@@ -640,7 +639,7 @@ impl DictionaryTest_HashSet_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        DictionaryTest::TestHashSet_ObjectHashSet(this as *mut DictionaryTest, HashTable::<ObjectHashSet, ObjectHashSetShape>::New::<{ internal_kMaxCapacity_f9eeb }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kEntrySize_12a2c }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 }>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), 23, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
+        DictionaryTest::TestHashSet_ObjectHashSet(this as *mut DictionaryTest, HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<{ HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kEntrySize_12a2c }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 }>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), 23, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
     }
 }
 
@@ -717,16 +716,18 @@ impl ObjectHashTableTest {
     pub unsafe fn insert(this: *mut Self, entry: InternalIndex, key: i32, value: i32) {
         <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             (*this).table_.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            HashTable::<ObjectHashTable, ObjectHashTableShape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
-                entry,
-            ) as u32,
+            HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                { kEntrySize },
+                { kElementsStartIndex },
+            >(entry) as u32,
             Smi::FromInt(key),
         );
         <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             (*this).table_.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            HashTable::<ObjectHashTable, ObjectHashTableShape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
-                entry,
-            )
+            HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                { kEntrySize },
+                { kElementsStartIndex },
+            >(entry)
             .wrapping_add(1) as u32,
             Smi::FromInt(value),
         );
@@ -753,9 +754,8 @@ impl ObjectHashTableTest {
 
     #[inline]
     pub unsafe fn Rehash(this: *mut Self) {
-        HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Rehash_dc9c5::<
+        HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_Rehash_9a8cd::<
             { kEntrySize },
-            { kElementsStartIndex },
             2,
             { ObjectHashTableShapeBase::kEntrySize },
         >((*this).table_.op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>);
@@ -807,26 +807,7 @@ impl DictionaryTest_HashTableRehash_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test almost filled table.
-        let table = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<
-            ObjectHashTable,
-            ObjectHashTableShape,
-        >::New::<
-            { internal_kMaxCapacity_4b0f4 },
-            { kEntrySize },
-            { kElementsStartIndex },
-        >(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
-                WithCppHeap<WithDefaultPlatformMixin<Test>>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                >,
-            ),
-            100,
-            allocation_type::kYoung,
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let table = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), 100, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
         let mut t = ObjectHashTableTest::new(table.internal_op_deref_const_6bcd5());
         let capacity = ObjectHashTableTest::capacity(ObjectHashTableTest::op_arrow(&raw mut t));
         for i in 0..capacity.wrapping_sub(1) {
@@ -843,26 +824,7 @@ impl DictionaryTest_HashTableRehash_Test {
             rt::check!(_cmp, V8_Fatal, c"i == t->lookup(i * i, isolate())");
         }
         // Test half-filled table.
-        let table = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<
-            ObjectHashTable,
-            ObjectHashTableShape,
-        >::New::<
-            { internal_kMaxCapacity_4b0f4 },
-            { kEntrySize },
-            { kElementsStartIndex },
-        >(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
-                WithCppHeap<WithDefaultPlatformMixin<Test>>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                >,
-            ),
-            100,
-            allocation_type::kYoung,
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let table = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), 100, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
         let mut t = ObjectHashTableTest::new(table.internal_op_deref_const_6bcd5());
         let capacity = ObjectHashTableTest::capacity(ObjectHashTableTest::op_arrow(&raw mut t));
         for i in 0..capacity / 2 {

@@ -1434,7 +1434,7 @@ impl LinkageTailCall_MoreRegisterAndStackParametersCaller_Test {
         }
         let stack_param_delta = CallDescriptor::GetStackParameterDelta(desc2, desc1);
         // We might need to drop padding slots from the caller's arguments.
-        let expected: i32 = (-1i32).wrapping_sub(ArgumentPaddingSlots(1));
+        let expected: i32 = -1 - ArgumentPaddingSlots(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(

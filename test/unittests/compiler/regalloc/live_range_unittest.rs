@@ -120,7 +120,7 @@ impl TestRangeBuilder {
             let end = LifetimePosition::FromInt(pair.second);
             rt::check!(start.op_lt(end), V8_Fatal, c"start < end");
             TopLevelLiveRange::AddUseInterval(range, start, end, (*this).zone_);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         let mut begin_1 = set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32>>(&raw mut (*this).uses_);
         let end_1 = set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32>>(&raw mut (*this).uses_);

@@ -111,7 +111,7 @@ impl SimplifiedLoweringVerifier {
                 op_shl_char_traits_i8_i8_ptr(types_str as *mut ostream, c", ".as_ptr());
             }
             Type::PrintTo(vector_Type::op_index_const(types, i), types_str as *mut ostream);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(graph_str, ostringstream);
         ostringstream::ctor(graph_str);
@@ -532,8 +532,8 @@ impl SimplifiedLoweringVerifier {
             IrOpcode::kReturn => {
                 let return_value_count = ValueInputCountOfReturn(Node::op(node));
                 for i in 0..return_value_count {
-                    let mut input_type = Self::InputType(this, node, 1i32.wrapping_add(i));
-                    let mut input_trunc = Self::InputTruncation(this, node, 1i32.wrapping_add(i));
+                    let mut input_type = Self::InputType(this, node, 1 + i);
+                    let mut input_trunc = Self::InputTruncation(this, node, 1 + i);
                     input_trunc = Self::GeneralizeTruncation(this, &raw const input_trunc, &raw const input_type);
                     // No values must be lost due to truncation.
                     let _cmp =
@@ -601,7 +601,7 @@ impl SimplifiedLoweringVerifier {
                         V8_Fatal,
                         c"IsNonTruncatingMachineTypeFor(machine_types->at(i), InputType(node, i), graph_zone())"
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             IrOpcode::kParameter => {

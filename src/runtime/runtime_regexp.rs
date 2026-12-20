@@ -16,7 +16,7 @@ use crate::lib::string::memchr_void_ptr_i32_usize_a01e3;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::flags::{base_op_and_T_T_26ac5, base_op_and_T_T_4be21};
 use crate::src::base::logging::{CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal};
-use crate::src::base::small_vector::{SmallVector_ReplacementPart_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
     OneByteVector, VectorOf_DirectHandleVector_Object_ref, base_VectorOf_T_256_3829b, base_VectorOf_T_256_72a91,
@@ -35,9 +35,8 @@ use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleSmallVector_JSAny_8, DirectHandleSmallVector_Object_8, DirectHandleSmallVector_String__8,
-    DirectHandleVector, Handle, HandleScope, direct_handle_Smi, indirect_handle_Isolate_ptr,
-    internal_direct_handle_T_Isolate_ptr_140_6c2a3,
+    DirectHandle, DirectHandleSmallVector, DirectHandleVector, Handle, HandleScope, direct_handle_Smi,
+    indirect_handle_Isolate_ptr, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
 };
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, array_storage_allocation_mode};
@@ -113,9 +112,9 @@ pub unsafe fn GetArgcForReplaceCallable(num_captures: u32, has_named_captures: b
         return u32::MAX;
     }
     let argc: u32 = if has_named_captures {
-        num_captures.wrapping_add(kAdditionalArgsWithNamedCaptures)
+        num_captures + kAdditionalArgsWithNamedCaptures
     } else {
-        num_captures.wrapping_add(kAdditionalArgsWithoutNamedCaptures)
+        num_captures + kAdditionalArgsWithoutNamedCaptures
     };
     if argc > Code::kMaxArguments as u32 { u32::MAX } else { argc }
 }
@@ -141,8 +140,8 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
     for j in index_in_val as u32..named_capture_count {
         // The format of {capture_name_map} is documented at
         // JSRegExp::kIrregexpCaptureNameMapIndex.
-        let name_ix = j.wrapping_mul(2);
-        let index_ix = j.wrapping_mul(2).wrapping_add(1);
+        let name_ix = j * 2;
+        let index_ix = j * 2 + 1;
         let capture_name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
             TaggedArrayBase_bb52::internal_get_u32_const_83419(
                 capture_name_map.op_arrow() as *const TaggedArrayBase_bb52,
@@ -157,7 +156,7 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
             capture_name_map.op_arrow() as *const TaggedArrayBase_bb52,
             index_ix,
         ));
-        *index_in_out = j.wrapping_add(1) as i32;
+        *index_in_out = (j + 1) as i32;
         break;
     }
     maybe_capture_index
@@ -179,8 +178,8 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
     for j in index_in_val as u32..named_capture_count {
         // The format of {capture_name_map} is documented at
         // JSRegExp::kIrregexpCaptureNameMapIndex.
-        let name_ix = j.wrapping_mul(2);
-        let index_ix = j.wrapping_mul(2).wrapping_add(1);
+        let name_ix = j * 2;
+        let index_ix = j * 2 + 1;
         let capture_name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
             TaggedArrayBase_bb52::internal_get_u32_const_83419(
                 capture_name_map.op_arrow() as *const TaggedArrayBase_bb52,
@@ -198,7 +197,7 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
             capture_name_map.op_arrow() as *const TaggedArrayBase_bb52,
             index_ix,
         ));
-        *index_in_out = j.wrapping_add(1) as i32;
+        *index_in_out = (j + 1) as i32;
         break;
     }
     maybe_capture_index
@@ -220,8 +219,8 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
     for j in index_in_val as u32..named_capture_count {
         // The format of {capture_name_map} is documented at
         // JSRegExp::kIrregexpCaptureNameMapIndex.
-        let name_ix = j.wrapping_mul(2);
-        let index_ix = j.wrapping_mul(2).wrapping_add(1);
+        let name_ix = j * 2;
+        let index_ix = j * 2 + 1;
         let capture_name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
             TaggedArrayBase_bb52::internal_get_u32_const_83419(
                 capture_name_map.op_arrow() as *const TaggedArrayBase_bb52,
@@ -239,7 +238,7 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
             capture_name_map.op_arrow() as *const TaggedArrayBase_bb52,
             index_ix,
         ));
-        *index_in_out = j.wrapping_add(1) as i32;
+        *index_in_out = (j + 1) as i32;
         break;
     }
     maybe_capture_index
@@ -248,8 +247,8 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompiledReplacement {
-    pub parts_: SmallVector_ReplacementPart_8,
-    pub replacement_substrings_: DirectHandleSmallVector_String__8,
+    pub parts_: base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>,
+    pub replacement_substrings_: DirectHandleSmallVector<String_, 8>,
 }
 
 impl rt::Destroy for CompiledReplacement {
@@ -260,14 +259,16 @@ impl rt::Destroy for CompiledReplacement {
 impl CompiledReplacement {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        DirectHandleSmallVector_String__8::dtor(&raw mut (*this).replacement_substrings_);
-        SmallVector_ReplacementPart_8::base_dtor_3888b(&raw mut (*this).parts_);
+        DirectHandleSmallVector::<String_, 8>::dtor(&raw mut (*this).replacement_substrings_);
+        <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_dtor_3888b(&raw mut (*this).parts_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        SmallVector_ReplacementPart_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).parts_);
-        DirectHandleSmallVector_String__8::ctor::<Isolate, { base_kInlineSize_ff5f3 }>(
+        <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).parts_,
+        );
+        DirectHandleSmallVector::<String_, 8>::ctor::<Isolate, { base_kInlineSize_ff5f3 }>(
             &raw mut (*this).replacement_substrings_,
             isolate,
         );
@@ -276,7 +277,7 @@ impl CompiledReplacement {
     /// Number of distinct parts of the replacement pattern.
     #[inline]
     pub unsafe fn parts(this: *mut Self) -> u32 {
-        SmallVector_ReplacementPart_8::size(&raw const (*this).parts_) as u32
+        <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::size(&raw const (*this).parts_) as u32
     }
 }
 
@@ -373,10 +374,7 @@ impl CompiledReplacement {
                         b'$' => {
                             if i > last {
                                 // There is a substring before. Include the first "$".
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                    &raw mut (*this).parts_,
-                                    &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, next_index),
-                                );
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, next_index));
                                 last = next_index.wrapping_add(1); // Continue after the second "$".
                             } else {
                                 // Let the next substring start with the second "$".
@@ -386,48 +384,30 @@ impl CompiledReplacement {
                         }
                         b'`' => {
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                    &raw mut (*this).parts_,
-                                    &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i),
-                                );
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
-                            SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                &raw mut (*this).parts_,
-                                &mut CompiledReplacement_ReplacementPart::SubjectPrefix(),
-                            );
+                            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectPrefix());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         b'\'' => {
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                    &raw mut (*this).parts_,
-                                    &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i),
-                                );
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
-                            SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                &raw mut (*this).parts_,
-                                &mut CompiledReplacement_ReplacementPart::SubjectSuffix(subject_length),
-                            );
+                            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectSuffix(subject_length));
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         b'&' => {
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                    &raw mut (*this).parts_,
-                                    &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i),
-                                );
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
-                            SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                &raw mut (*this).parts_,
-                                &mut CompiledReplacement_ReplacementPart::SubjectMatch(),
-                            );
+                            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectMatch());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         b'0' | b'1' | b'2' | b'3' | b'4' | b'5' | b'6' | b'7' | b'8' | b'9' => {
-                            let mut capture_ref = (c2 as i32).wrapping_sub(b'0' as i32);
+                            let mut capture_ref = c2 as i32 - b'0' as i32;
                             if capture_ref > capture_count {
                                 i = next_index;
                                 break 'next;
@@ -448,15 +428,9 @@ impl CompiledReplacement {
                             }
                             if capture_ref > 0 {
                                 if i > last {
-                                    SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                        &raw mut (*this).parts_,
-                                        &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i),
-                                    );
+                                    <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                                 }
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                    &raw mut (*this).parts_,
-                                    &mut CompiledReplacement_ReplacementPart::SubjectCapture(capture_ref),
-                                );
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectCapture(capture_ref));
                                 last = next_index.wrapping_add(1);
                             }
                             i = next_index;
@@ -484,10 +458,7 @@ impl CompiledReplacement {
                                 break 'switch;
                             }
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                    &raw mut (*this).parts_,
-                                    &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i),
-                                );
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
                             let requested_name =
                                 characters.SubVector(name_start_index as usize, closing_bracket_index as usize);
@@ -504,14 +475,7 @@ impl CompiledReplacement {
                             let mut capture_name_map_index: i32 = 0;
                             while capture_index != -1 {
                                 capture_index = local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedFixedArray_i32_ptr_59_c8729(CompiledReplacement_ParseReplacementPattern_Lambda::<u8> { requested_name }, capture_name_map, &raw mut capture_name_map_index);
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
-                                    &raw mut (*this).parts_,
-                                    &mut if capture_index == -1 {
-                                        CompiledReplacement_ReplacementPart::EmptyReplacement()
-                                    } else {
-                                        CompiledReplacement_ReplacementPart::SubjectCapture(capture_index)
-                                    },
-                                );
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut if capture_index == -1 { CompiledReplacement_ReplacementPart::EmptyReplacement() } else { CompiledReplacement_ReplacementPart::SubjectCapture(capture_index) });
                             }
                             last = closing_bracket_index.wrapping_add(1);
                             i = closing_bracket_index;
@@ -529,7 +493,7 @@ impl CompiledReplacement {
                 // Replacement is simple.  Do not use Apply to do the replacement.
                 return true;
             } else {
-                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
+                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(
                     &raw mut (*this).parts_,
                     &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, length),
                 );
@@ -566,7 +530,7 @@ impl CompiledReplacement {
                         36 /* '$' */ => {
                             if i > last {
                                 // There is a substring before. Include the first "$".
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, next_index));
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, next_index));
                                 last = next_index.wrapping_add(1);  // Continue after the second "$".
                             } else {
                                 // Let the next substring start with the second "$".
@@ -576,30 +540,30 @@ impl CompiledReplacement {
                         }
                         96 /* '`' */ => {
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
-                            SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectPrefix());
+                            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectPrefix());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         39 /* '\'' */ => {
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
-                            SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectSuffix(subject_length));
+                            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectSuffix(subject_length));
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         38 /* '&' */ => {
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
-                            SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectMatch());
+                            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectMatch());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ => {
-                            let mut capture_ref = (c2 as i32).wrapping_sub(b'0' as i32);
+                            let mut capture_ref = c2 as i32 - b'0' as i32;
                             if capture_ref > capture_count {
                                 i = next_index;
                                 break 'next;
@@ -619,9 +583,9 @@ impl CompiledReplacement {
                             }
                             if capture_ref > 0 {
                                 if i > last {
-                                    SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
+                                    <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                                 }
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectCapture(capture_ref));
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::SubjectCapture(capture_ref));
                                 last = next_index.wrapping_add(1);
                             }
                             i = next_index;
@@ -649,7 +613,7 @@ impl CompiledReplacement {
                                 break 'switch;
                             }
                             if i > last {
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, i));
                             }
                             let requested_name = characters.SubVector(name_start_index as usize, closing_bracket_index as usize);
                             // If capture is undefined or does not exist, replace the text
@@ -665,7 +629,7 @@ impl CompiledReplacement {
                             let mut capture_name_map_index: i32 = 0;
                             while capture_index != -1 {
                                 capture_index = local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedFixedArray_i32_ptr_59_fb2ed(CompiledReplacement_ParseReplacementPattern_Lambda::<u16> { requested_name }, capture_name_map, &raw mut capture_name_map_index);
-                                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut if capture_index == -1 { CompiledReplacement_ReplacementPart::EmptyReplacement() } else { CompiledReplacement_ReplacementPart::SubjectCapture(capture_index) });
+                                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(&raw mut (*this).parts_, &mut if capture_index == -1 { CompiledReplacement_ReplacementPart::EmptyReplacement() } else { CompiledReplacement_ReplacementPart::SubjectCapture(capture_index) });
                             }
                             last = closing_bracket_index.wrapping_add(1);
                             i = closing_bracket_index;
@@ -683,7 +647,7 @@ impl CompiledReplacement {
                 // Replacement is simple.  Do not use Apply to do the replacement.
                 return true;
             } else {
-                SmallVector_ReplacementPart_8::base_emplace_back_T_219_b70d1(
+                <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::base_emplace_back_T_219_b70d1(
                     &raw mut (*this).parts_,
                     &mut CompiledReplacement_ReplacementPart::ReplacementSubString(last, length),
                 );
@@ -772,21 +736,21 @@ impl CompiledReplacement {
             }
         }
         // Find substrings of replacement string and create them as String objects.
-        DirectHandleSmallVector_String__8::reserve(
+        DirectHandleSmallVector::<String_, 8>::reserve(
             &raw mut (*this).replacement_substrings_,
             Self::parts(this) as usize,
         );
         let mut substring_index: i32 = 0;
         for part in rt::each(
-            SmallVector_ReplacementPart_8::begin(&raw mut (*this).parts_),
-            SmallVector_ReplacementPart_8::end(&raw mut (*this).parts_),
+            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::begin(&raw mut (*this).parts_),
+            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::end(&raw mut (*this).parts_),
         ) {
             let tag = (*part).tag;
             if tag <= 0 {
                 // A replacement string slice.
                 let from = tag.wrapping_neg();
                 let to = (*part).data;
-                DirectHandleSmallVector_String__8::emplace_back(
+                DirectHandleSmallVector::<String_, 8>::emplace_back(
                     &raw mut (*this).replacement_substrings_,
                     &mut Factory::NewSubString_String__DirectHandle(
                         Isolate::factory(isolate),
@@ -799,7 +763,7 @@ impl CompiledReplacement {
                 (*part).data = substring_index;
                 substring_index = substring_index.wrapping_add(1);
             } else if tag == Self::REPLACEMENT_STRING as i32 {
-                DirectHandleSmallVector_String__8::emplace_back(
+                DirectHandleSmallVector::<String_, 8>::emplace_back(
                     &raw mut (*this).replacement_substrings_,
                     &raw mut replacement,
                 );
@@ -819,8 +783,8 @@ impl CompiledReplacement {
         match_: *mut i32,
     ) {
         for part in rt::each(
-            SmallVector_ReplacementPart_8::begin(&raw mut (*this).parts_),
-            SmallVector_ReplacementPart_8::end(&raw mut (*this).parts_),
+            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::begin(&raw mut (*this).parts_),
+            <base_SmallVector_fb147<CompiledReplacement_ReplacementPart, 8>>::end(&raw mut (*this).parts_),
         ) {
             match (*part).tag as CompiledReplacement_PartType {
                 Self::SUBJECT_PREFIX => {
@@ -845,7 +809,7 @@ impl CompiledReplacement {
                 Self::REPLACEMENT_SUBSTRING | Self::REPLACEMENT_STRING => {
                     ReplacementStringBuilder::AddString(
                         builder,
-                        *DirectHandleSmallVector_String__8::op_index(
+                        *DirectHandleSmallVector::<String_, 8>::op_index(
                             &raw mut (*this).replacement_substrings_,
                             (*part).data as usize,
                         ),
@@ -883,7 +847,7 @@ pub unsafe fn FindOneByteStringIndices(
         }
         vector_i32::__Cr_push_back_T_780bf(indices, rt::ptr_diff(pos, subject_start) as i32);
         pos = pos.add(1);
-        limit = limit.wrapping_sub(1);
+        limit -= 1;
     }
 }
 
@@ -900,7 +864,7 @@ pub unsafe fn FindTwoByteStringIndices(
     while pos < subject_end && limit > 0 {
         if *pos == pattern {
             vector_i32::__Cr_push_back_T_780bf(indices, rt::ptr_diff(pos, subject_start) as i32);
-            limit = limit.wrapping_sub(1);
+            limit -= 1;
         }
         pos = pos.add(1);
     }
@@ -926,7 +890,7 @@ pub unsafe fn FindStringIndices_u8_u8(
         }
         vector_i32::__Cr_push_back_T_7444b(indices, index);
         index = index.wrapping_add(pattern_length);
-        limit = limit.wrapping_sub(1);
+        limit -= 1;
     }
 }
 
@@ -950,7 +914,7 @@ pub unsafe fn FindStringIndices_u8_u16(
         }
         vector_i32::__Cr_push_back_T_7444b(indices, index);
         index = index.wrapping_add(pattern_length);
-        limit = limit.wrapping_sub(1);
+        limit -= 1;
     }
 }
 
@@ -974,7 +938,7 @@ pub unsafe fn FindStringIndices_u16_u8(
         }
         vector_i32::__Cr_push_back_T_7444b(indices, index);
         index = index.wrapping_add(pattern_length);
-        limit = limit.wrapping_sub(1);
+        limit -= 1;
     }
 }
 
@@ -998,7 +962,7 @@ pub unsafe fn FindStringIndices_u16_u16(
         }
         vector_i32::__Cr_push_back_T_7444b(indices, index);
         index = index.wrapping_add(pattern_length);
-        limit = limit.wrapping_sub(1);
+        limit -= 1;
     }
 }
 
@@ -1118,8 +1082,7 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqOneByteString(
         );
     }
     // Detect integer overflow.
-    let result_len_64 = (replacement_len as isize)
-        .wrapping_sub(pattern_len as isize)
+    let result_len_64 = (replacement_len as isize - pattern_len as isize)
         .wrapping_mul(vector_i32::size(indices) as isize)
         .wrapping_add(subject_len as isize);
     let result_len: i32 = if result_len_64 > String_::kMaxLength as isize { kMaxInt } else { result_len_64 as i32 };
@@ -1224,8 +1187,7 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqTwoByteString(
         );
     }
     // Detect integer overflow.
-    let result_len_64 = (replacement_len as isize)
-        .wrapping_sub(pattern_len as isize)
+    let result_len_64 = (replacement_len as isize - pattern_len as isize)
         .wrapping_mul(vector_i32::size(indices) as isize)
         .wrapping_add(subject_len as isize);
     let result_len: i32 = if result_len_64 > String_::kMaxLength as isize { kMaxInt } else { result_len_64 as i32 };
@@ -1902,7 +1864,7 @@ pub unsafe fn __RT_impl_Runtime_StringSplit(args: Arguments<0>, isolate: *mut Is
                         kDefaultMode,
                     );
                     part_start = part_end.wrapping_add(pattern_length);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -2531,8 +2493,8 @@ pub unsafe fn local_ConstructNamedCaptureGroupsObject_Lambda_void_Isolate_ptr_Di
             capture_map.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TrustedFixedArrayBase,
         )) >> 1;
     for i in 0..named_capture_count {
-        let name_ix = i.wrapping_mul(2);
-        let index_ix = i.wrapping_mul(2).wrapping_add(1);
+        let name_ix = i * 2;
+        let index_ix = i * 2 + 1;
         let capture_name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
                 TaggedArrayBase_bb52::internal_get_u32_const_83419(
@@ -2588,8 +2550,8 @@ pub unsafe fn local_ConstructNamedCaptureGroupsObject_Lambda_void_Isolate_ptr_Di
             capture_map.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TrustedFixedArrayBase,
         )) >> 1;
     for i in 0..named_capture_count {
-        let name_ix = i.wrapping_mul(2);
-        let index_ix = i.wrapping_mul(2).wrapping_add(1);
+        let name_ix = i * 2;
+        let index_ix = i * 2 + 1;
         let capture_name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
                 TaggedArrayBase_bb52::internal_get_u32_const_83419(
@@ -4262,8 +4224,8 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             );
         }
     }
-    rt::local!(results, DirectHandleSmallVector_JSAny_8);
-    DirectHandleSmallVector_JSAny_8::ctor::<Isolate, { base_kInlineSize_ff5f3 }>(results, isolate);
+    rt::local!(results, DirectHandleSmallVector<JSAny, 8>);
+    DirectHandleSmallVector::<JSAny, 8>::ctor::<Isolate, { base_kInlineSize_ff5f3 }>(results, isolate);
     let _results = rt::guard(results);
     loop {
         let mut result = DirectHandle::<JSAny>::new();
@@ -4289,7 +4251,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
         if IsNull(result.internal_op_deref_const_8c205().base) {
             break;
         }
-        DirectHandleSmallVector_JSAny_8::emplace_back(results, &raw mut result);
+        DirectHandleSmallVector::<JSAny, 8>::emplace_back(results, &raw mut result);
         if !global {
             break;
         }
@@ -4321,8 +4283,8 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
     rt::local!(builder, IncrementalStringBuilder);
     IncrementalStringBuilder::ctor(builder, isolate);
     let mut next_source_position: u32 = 0;
-    let mut begin_1 = DirectHandleSmallVector_JSAny_8::begin(results);
-    let end_1 = DirectHandleSmallVector_JSAny_8::end(results);
+    let mut begin_1 = DirectHandleSmallVector::<JSAny, 8>::begin(results);
+    let end_1 = DirectHandleSmallVector::<JSAny, 8>::end(results);
     while !begin_1.internal_op_eq_T_const_1692_47631(&raw const end_1) {
         {
             let mut result = begin_1.internal_op_deref_const_421d1() as *const DirectHandle<JSAny>;
@@ -4386,10 +4348,10 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             }
             let position = PositiveNumberToUint32(position_obj.internal_op_deref_const_1a7e3()).min(length);
             // Do not reserve capacity since captures_length is user-controlled.
-            rt::local!(captures, DirectHandleSmallVector_Object_8);
-            DirectHandleSmallVector_Object_8::ctor::<Isolate, { base_kInlineSize_ff5f3 }>(captures, isolate);
+            rt::local!(captures, DirectHandleSmallVector<Object, 8>);
+            DirectHandleSmallVector::<Object, 8>::ctor::<Isolate, { base_kInlineSize_ff5f3 }>(captures, isolate);
             let _captures = rt::guard(captures);
-            DirectHandleSmallVector_Object_8::emplace_back_DirectHandle_String__ref(captures, &raw mut match_);
+            DirectHandleSmallVector::<Object, 8>::emplace_back_DirectHandle_String__ref(captures, &raw mut match_);
             for n in 1..captures_length {
                 let mut capture = DirectHandle::<Object>::new();
                 if !Object::GetElement(isolate, *result, n).internal_To_T_const_85_50569(&raw mut capture) {
@@ -4406,7 +4368,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                         );
                     }
                 }
-                DirectHandleSmallVector_Object_8::emplace_back(captures, &raw mut capture);
+                DirectHandleSmallVector::<Object, 8>::emplace_back(captures, &raw mut capture);
             }
             let mut groups_obj = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
                 FactoryBase::<Factory>::internal_undefined_value_cd139(
@@ -4432,7 +4394,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                 // The first argument is always match string itself. So min argc value
                 // should be 1.
                 let argc = GetArgcForReplaceCallable(
-                    DirectHandleSmallVector_Object_8::size(captures) as u32,
+                    DirectHandleSmallVector::<Object, 8>::size(captures) as u32,
                     has_named_captures,
                 );
                 if argc == u32::MAX {
@@ -4453,9 +4415,9 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                 let _call_args = rt::guard(call_args);
                 let mut cursor: i32 = 0;
                 let mut j: u32 = 0;
-                while (j as usize) < DirectHandleSmallVector_Object_8::size(captures) {
+                while (j as usize) < DirectHandleSmallVector::<Object, 8>::size(captures) {
                     *DirectHandleVector::<Object>::op_index(call_args, cursor as usize) =
-                        *DirectHandleSmallVector_Object_8::op_index(captures, j as usize);
+                        *DirectHandleSmallVector::<Object, 8>::op_index(captures, j as usize);
                     cursor = cursor.wrapping_add(1);
                     j = j.wrapping_add(1);
                 }
@@ -4509,7 +4471,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                     string,
                     match_,
                     position,
-                    base_VectorOf_T_256_3829b::<Object, 8, 64>(captures),
+                    base_VectorOf_T_256_3829b::<Object, 8>(captures),
                     groups_obj,
                 );
                 if !String_::GetSubstitution(isolate, m as *mut String__Match, replace, 0)
@@ -4617,16 +4579,14 @@ pub unsafe fn RegExpMatchGlobalAtom_OneCharPattern_u8_u8(
     let mut matches: i32 = 0;
     let mut submatches = Zero::<u8, 16>(tag);
     let mut last_match_block: *const u8 = std::ptr::null::<u8>();
-    let mut last_match_vec = rt::room!(Mask128<u8>);
+    let mut last_match_vec = rt::room!(Mask128<u8, 16>);
     let mut block = subject.data().offset(start_index as isize);
     let end = subject.data().offset(subject.length() as isize);
     // ReduceSum is expensive, so we gather matches into a vector. max_count is
     // the maximum number of matches we can count in the vector before it
     // overflows.
     let max_count = u8::MAX as i32;
-    while RegExpMatchGlobalAtom_OneCharPattern_u8_u8_stride.wrapping_mul(max_count as usize)
-        <= rt::ptr_diff(end, block) as usize
-    {
+    while RegExpMatchGlobalAtom_OneCharPattern_u8_u8_stride * max_count as usize <= rt::ptr_diff(end, block) as usize {
         let mut i: i32 = 0;
         while i < max_count {
             let input = LoadU::<u8, 16>(tag, block);
@@ -4640,7 +4600,7 @@ pub unsafe fn RegExpMatchGlobalAtom_OneCharPattern_u8_u8(
                 last_match_block = block;
                 last_match_vec = match_;
             }
-            i = i.wrapping_add(1);
+            i += 1;
             block = block.add(RegExpMatchGlobalAtom_OneCharPattern_u8_u8_stride);
         }
         // SumsOf2 promotes the sum of 2 consecutive lanes into a wider lane.
@@ -4726,9 +4686,7 @@ pub unsafe fn RegExpMatchGlobalAtom_OneCharPattern_u16_u8(
     // the maximum number of matches we can count in the vector before it
     // overflows.
     let max_count = u16::MAX as i32;
-    while RegExpMatchGlobalAtom_OneCharPattern_stride.wrapping_mul(max_count as usize)
-        <= rt::ptr_diff(end, block) as usize
-    {
+    while RegExpMatchGlobalAtom_OneCharPattern_stride * max_count as usize <= rt::ptr_diff(end, block) as usize {
         let mut i: i32 = 0;
         while i < max_count {
             let input = LoadU::<u16, 8>(tag, block);
@@ -4742,7 +4700,7 @@ pub unsafe fn RegExpMatchGlobalAtom_OneCharPattern_u16_u8(
                 last_match_block = block;
                 last_match_vec = match_;
             }
-            i = i.wrapping_add(1);
+            i += 1;
             block = block.add(RegExpMatchGlobalAtom_OneCharPattern_stride);
         }
         // SumsOf2 promotes the sum of 2 consecutive lanes into a wider lane.
@@ -4828,9 +4786,7 @@ pub unsafe fn RegExpMatchGlobalAtom_OneCharPattern_u16_u16(
     // the maximum number of matches we can count in the vector before it
     // overflows.
     let max_count = u16::MAX as i32;
-    while RegExpMatchGlobalAtom_OneCharPattern_stride.wrapping_mul(max_count as usize)
-        <= rt::ptr_diff(end, block) as usize
-    {
+    while RegExpMatchGlobalAtom_OneCharPattern_stride * max_count as usize <= rt::ptr_diff(end, block) as usize {
         let mut i: i32 = 0;
         while i < max_count {
             let input = LoadU::<u16, 8>(tag, block);
@@ -4844,7 +4800,7 @@ pub unsafe fn RegExpMatchGlobalAtom_OneCharPattern_u16_u16(
                 last_match_block = block;
                 last_match_vec = match_;
             }
-            i = i.wrapping_add(1);
+            i += 1;
             block = block.add(RegExpMatchGlobalAtom_OneCharPattern_stride);
         }
         // SumsOf2 promotes the sum of 2 consecutive lanes into a wider lane.
@@ -4905,8 +4861,8 @@ pub unsafe fn AdvanceStringIndex_u8(subject: base_Vector_d161b<u8>, index: i32, 
     let subject_length = subject.length();
     if is_unicode && index < subject_length {
         let first = *subject.op_index(index as usize) as u16;
-        if first >= 0xD800 && first <= 0xDBFF && index.wrapping_add(1) < subject_length {
-            let second = *subject.op_index(index.wrapping_add(1) as usize) as u16;
+        if first >= 0xD800 && first <= 0xDBFF && index + 1 < subject_length {
+            let second = *subject.op_index((index + 1) as usize) as u16;
             if second >= 0xDC00 && second <= 0xDFFF {
                 return index.wrapping_add(2);
             }
@@ -4922,8 +4878,8 @@ pub unsafe fn AdvanceStringIndex_u16(subject: base_Vector_d161b<u16>, index: i32
     let subject_length = subject.length();
     if is_unicode && index < subject_length {
         let first = *subject.op_index(index as usize);
-        if first >= 0xD800 && first <= 0xDBFF && index.wrapping_add(1) < subject_length {
-            let second = *subject.op_index(index.wrapping_add(1) as usize);
+        if first >= 0xD800 && first <= 0xDBFF && index + 1 < subject_length {
+            let second = *subject.op_index((index + 1) as usize);
             if second >= 0xDC00 && second <= 0xDFFF {
                 return index.wrapping_add(2);
             }

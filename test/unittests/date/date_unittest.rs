@@ -169,7 +169,7 @@ impl DateCacheMock {
             if Self::Match(this, (*this).rules_.offset(i as isize), year, month, day, time_in_day_sec) {
                 result = (*this).rules_.offset(i as isize);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         result
     }
@@ -225,7 +225,7 @@ impl DateCacheMock {
 
 pub unsafe fn TimeFromYearMonthDay(date_cache: *mut DateCache, year: i32, month: i32, day: i32) -> isize {
     let result = DateCache::DaysFromYearMonth(date_cache, year, month) as isize;
-    result.wrapping_add(day as isize).wrapping_sub(1).wrapping_mul(DateCache::kMsPerDay)
+    (result + day as isize - 1) * DateCache::kMsPerDay
 }
 
 #[repr(C)]
@@ -332,7 +332,7 @@ impl DateTest_DaylightSavingsTime_Test {
         let mut year: i32 = 2100;
         while year >= 2010 {
             DateTest::CheckDST(this as *mut DateTest, TimeFromYearMonthDay(date_cache as *mut DateCache, year, 5, 5));
-            year = year.wrapping_sub(1);
+            year -= 1;
         }
         DateTest::CheckDST(this as *mut DateTest, august_20.wrapping_add(september_10) / 2);
         DateTest::CheckDST(this as *mut DateTest, september_10);

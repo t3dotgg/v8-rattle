@@ -2583,7 +2583,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f64>()),
+        (kElementCount + 2) as usize * size_of::<f64>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Float64Array::New(
@@ -2605,7 +2605,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_ArrayBuffer(
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<f64>()),
+        kElementCount as usize * size_of::<f64>(),
         ArrayBufferView::ByteLength(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -2696,7 +2696,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArr
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f64>()),
+        (kElementCount + 2) as usize * size_of::<f64>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Float64Array::New(
@@ -2718,7 +2718,7 @@ pub unsafe fn TypedArrayTestHelper_f64_Float64Array_a566(array_type: ExternalArr
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<f64>()),
+        kElementCount as usize * size_of::<f64>(),
         ArrayBufferView::ByteLength(Local::<Float64Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -2813,7 +2813,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f32>()),
+        (kElementCount + 2) as usize * size_of::<f32>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Float32Array::New(
@@ -2835,7 +2835,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_ArrayBuffer(
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<f32>()),
+        kElementCount as usize * size_of::<f32>(),
         ArrayBufferView::ByteLength(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -2926,7 +2926,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<f32>()),
+        (kElementCount + 2) as usize * size_of::<f32>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Float32Array::New(
@@ -2948,7 +2948,7 @@ pub unsafe fn TypedArrayTestHelper_f32_Float32Array_3967(array_type: ExternalArr
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<f32>()),
+        kElementCount as usize * size_of::<f32>(),
         ArrayBufferView::ByteLength(Local::<Float32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3039,7 +3039,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i32>()),
+        (kElementCount + 2) as usize * size_of::<i32>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Int32Array::New(
@@ -3061,7 +3061,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(array_type: Extern
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<i32>()),
+        kElementCount as usize * size_of::<i32>(),
         ArrayBufferView::ByteLength(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3156,7 +3156,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i32>()),
+        (kElementCount + 2) as usize * size_of::<i32>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Int32Array::New(
@@ -3178,7 +3178,7 @@ pub unsafe fn TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<i32>()),
+        kElementCount as usize * size_of::<i32>(),
         ArrayBufferView::ByteLength(Local::<Int32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3269,7 +3269,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i16>()),
+        (kElementCount + 2) as usize * size_of::<i16>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Int16Array::New(
@@ -3291,7 +3291,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(array_type: Extern
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<i16>()),
+        kElementCount as usize * size_of::<i16>(),
         ArrayBufferView::ByteLength(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3386,7 +3386,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i16>()),
+        (kElementCount + 2) as usize * size_of::<i16>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Int16Array::New(
@@ -3408,7 +3408,7 @@ pub unsafe fn TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<i16>()),
+        kElementCount as usize * size_of::<i16>(),
         ArrayBufferView::ByteLength(Local::<Int16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3499,7 +3499,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i8>()),
+        (kElementCount + 2) as usize * size_of::<i8>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Int8Array::New(
@@ -3521,7 +3521,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(array_type: External
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<i8>()),
+        kElementCount as usize * size_of::<i8>(),
         ArrayBufferView::ByteLength(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3616,7 +3616,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<i8>()),
+        (kElementCount + 2) as usize * size_of::<i8>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Int8Array::New(
@@ -3638,7 +3638,7 @@ pub unsafe fn TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<i8>()),
+        kElementCount as usize * size_of::<i8>(),
         ArrayBufferView::ByteLength(Local::<Int8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3729,7 +3729,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u8>()),
+        (kElementCount + 2) as usize * size_of::<u8>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint8Array::New(
@@ -3751,7 +3751,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_ArrayBuffer(array_type: Externa
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u8>()),
+        kElementCount as usize * size_of::<u8>(),
         ArrayBufferView::ByteLength(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3846,7 +3846,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u8>()),
+        (kElementCount + 2) as usize * size_of::<u8>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint8Array::New(
@@ -3868,7 +3868,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8Array_SharedArrayBuffer(
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u8>()),
+        kElementCount as usize * size_of::<u8>(),
         ArrayBufferView::ByteLength(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -3963,7 +3963,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u8>()),
+        (kElementCount + 2) as usize * size_of::<u8>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint8ClampedArray::New(
@@ -3985,7 +3985,7 @@ pub unsafe fn TypedArrayTestHelper_u8_Uint8ClampedArray_ArrayBuffer(
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u8>()),
+        kElementCount as usize * size_of::<u8>(),
         ArrayBufferView::ByteLength(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -4079,7 +4079,7 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u8>()),
+        (kElementCount + 2) as usize * size_of::<u8>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint8ClampedArray::New(
@@ -4101,7 +4101,7 @@ pub unsafe fn TypedArrayTestHelper_u8_1f1f(array_type: ExternalArrayType, low: i
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u8>()),
+        kElementCount as usize * size_of::<u8>(),
         ArrayBufferView::ByteLength(Local::<Uint8ClampedArray>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -4195,7 +4195,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u32>()),
+        (kElementCount + 2) as usize * size_of::<u32>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint32Array::New(
@@ -4217,7 +4217,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_ArrayBuffer(array_type: Exter
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u32>()),
+        kElementCount as usize * size_of::<u32>(),
         ArrayBufferView::ByteLength(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -4308,7 +4308,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u32>()),
+        (kElementCount + 2) as usize * size_of::<u32>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint32Array::New(
@@ -4330,7 +4330,7 @@ pub unsafe fn TypedArrayTestHelper_u32_Uint32Array_0a9e(array_type: ExternalArra
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u32>()),
+        kElementCount as usize * size_of::<u32>(),
         ArrayBufferView::ByteLength(Local::<Uint32Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -4421,7 +4421,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = ArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u16>()),
+        (kElementCount + 2) as usize * size_of::<u16>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint16Array::New(
@@ -4443,7 +4443,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_ArrayBuffer(array_type: Exter
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u16>()),
+        kElementCount as usize * size_of::<u16>(),
         ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -4534,7 +4534,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArra
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        (kElementCount.wrapping_add(2) as usize).wrapping_mul(size_of::<u16>()),
+        (kElementCount + 2) as usize * size_of::<u16>(),
         backing_store_initialization_mode::kZeroInitialized,
     );
     let ta = Uint16Array::New(
@@ -4556,7 +4556,7 @@ pub unsafe fn TypedArrayTestHelper_u16_Uint16Array_9de9(array_type: ExternalArra
     );
     rt::check!(_cmp, V8_Fatal, c"2 * sizeof(ElementType) == ta->ByteOffset()");
     let _cmp = CmpEQImpl_usize_usize(
-        (kElementCount as usize).wrapping_mul(size_of::<u16>()),
+        kElementCount as usize * size_of::<u16>(),
         ArrayBufferView::ByteLength(Local::<Uint16Array>::op_arrow(&raw const ta) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"kElementCount * sizeof(ElementType) == ta->ByteLength()");
@@ -4657,9 +4657,7 @@ pub unsafe fn start_register_test_Uint8Array() {
     rt::at_exit!(register_test_Uint8Array.p());
 }
 
-pub unsafe fn TestInt8Array() {
-    TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(kExternalInt8Array, 0x80i32.wrapping_neg() as isize, 0x7F);
-}
+pub unsafe fn TestInt8Array() { TypedArrayTestHelper_i8_Int8Array_ArrayBuffer(kExternalInt8Array, -0x80, 0x7F); }
 
 pub static register_Int8Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
@@ -4708,7 +4706,7 @@ pub unsafe fn start_register_test_Uint16Array() {
 }
 
 pub unsafe fn TestInt16Array() {
-    TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(kExternalInt16Array, 0x8000i32.wrapping_neg() as isize, 0x7FFF);
+    TypedArrayTestHelper_i16_Int16Array_ArrayBuffer(kExternalInt16Array, -0x8000, 0x7FFF);
 }
 
 pub static register_Int16Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -4760,11 +4758,7 @@ pub unsafe fn start_register_test_Uint32Array() {
 }
 
 pub unsafe fn TestInt32Array() {
-    TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(
-        kExternalInt32Array,
-        (-2147483647i32).wrapping_sub(1) as isize,
-        2147483647,
-    );
+    TypedArrayTestHelper_i32_Int32Array_ArrayBuffer(kExternalInt32Array, (-2147483647i32 - 1) as isize, 2147483647);
 }
 
 pub static register_Int32Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -4883,11 +4877,7 @@ pub unsafe fn TestDataView() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let ab = ArrayBuffer::New_usize(
-        isolate,
-        2i32.wrapping_add(kSize) as usize,
-        backing_store_initialization_mode::kZeroInitialized,
-    );
+    let ab = ArrayBuffer::New_usize(isolate, (2 + kSize) as usize, backing_store_initialization_mode::kZeroInitialized);
     let dv = DataView::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), 2, kSize as usize);
     CheckInternalFieldsAreZero::<ArrayBufferView, { ArrayBufferView::kInternalFieldCount }>(
         Local::<ArrayBufferView>::new_T_373::<DataView>(dv),
@@ -4993,7 +4983,7 @@ pub unsafe fn start_register_test_SharedUint8Array() {
 }
 
 pub unsafe fn TestSharedInt8Array() {
-    TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(kExternalInt8Array, 0x80i32.wrapping_neg() as isize, 0x7F);
+    TypedArrayTestHelper_i8_Int8Array_SharedArrayBuffer(kExternalInt8Array, -0x80, 0x7F);
 }
 
 pub static register_SharedInt8Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5047,11 +5037,7 @@ pub unsafe fn start_register_test_SharedUint16Array() {
 }
 
 pub unsafe fn TestSharedInt16Array() {
-    TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(
-        kExternalInt16Array,
-        0x8000i32.wrapping_neg() as isize,
-        0x7FFF,
-    );
+    TypedArrayTestHelper_i16_Int16Array_SharedArrayBuffer(kExternalInt16Array, -0x8000, 0x7FFF);
 }
 
 pub static register_SharedInt16Array: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5109,7 +5095,7 @@ pub unsafe fn start_register_test_SharedUint32Array() {
 pub unsafe fn TestSharedInt32Array() {
     TypedArrayTestHelper_i32_Int32Array_SharedArrayBuffer(
         kExternalInt32Array,
-        (-2147483647i32).wrapping_sub(1) as isize,
+        (-2147483647i32 - 1) as isize,
         2147483647,
     );
 }
@@ -5234,7 +5220,7 @@ pub unsafe fn TestSharedDataView() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let ab = SharedArrayBuffer::New_usize(
         isolate,
-        2i32.wrapping_add(kSize) as usize,
+        (2 + kSize) as usize,
         backing_store_initialization_mode::kZeroInitialized,
     );
     let dv = DataView::New(Local::<ArrayBufferBase>::new_T_373::<SharedArrayBuffer>(ab), 2, kSize as usize);

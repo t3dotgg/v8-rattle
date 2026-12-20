@@ -725,7 +725,7 @@ pub unsafe fn TestTraceEventWithOneArg(platform: *mut MockTracingPlatform) {
             kNoId,
             0,
             c"arg1".as_ptr(),
-            c"abc".as_ptr() as *const [i8; 4],
+            rt::literal(b"abc\0"),
         );
     }
     let mut trace_event_unique_category_group_enabled134 =
@@ -753,7 +753,7 @@ pub unsafe fn TestTraceEventWithOneArg(platform: *mut MockTracingPlatform) {
             kNoId,
             0,
             c"arg1".as_ptr(),
-            c"abc".as_ptr() as *const [i8; 4],
+            rt::literal(b"abc\0"),
         );
     }
     let _cmp = CmpEQImpl_i32_usize(4, MockTracingPlatform::NumberOfTraceObjects(platform));
@@ -845,7 +845,7 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             c"arg1".as_ptr(),
             42,
             c"arg2".as_ptr(),
-            c"abc".as_ptr() as *const [i8; 4],
+            rt::literal(b"abc\0"),
         );
     }
     let mut trace_event_unique_category_group_enabled146 =
@@ -875,7 +875,7 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             c"arg1".as_ptr(),
             42,
             c"arg2".as_ptr(),
-            c"abc".as_ptr() as *const [i8; 4],
+            rt::literal(b"abc\0"),
         );
     }
     let mut trace_event_unique_category_group_enabled147 =
@@ -903,7 +903,7 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             kNoId,
             0,
             c"arg1".as_ptr(),
-            c"abc".as_ptr() as *const [i8; 4],
+            rt::literal(b"abc\0"),
             c"arg2".as_ptr(),
             &mut 43,
         );
@@ -933,7 +933,7 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             kNoId,
             0,
             c"arg1".as_ptr(),
-            c"abc".as_ptr() as *const [i8; 4],
+            rt::literal(b"abc\0"),
             c"arg2".as_ptr(),
             &mut 43,
         );
@@ -1072,7 +1072,7 @@ pub unsafe fn TestScopedTraceEvent(platform: *mut MockTracingPlatform) {
                 kNoId,
                 0,
                 c"arg1".as_ptr(),
-                c"abc".as_ptr() as *const [i8; 4],
+                rt::literal(b"abc\0"),
             );
             ScopedTracer::Initialize(
                 &raw mut trace_event_unique_tracer164,
@@ -1116,7 +1116,7 @@ pub unsafe fn TestScopedTraceEvent(platform: *mut MockTracingPlatform) {
                 kNoId,
                 0,
                 c"arg1".as_ptr(),
-                c"abc".as_ptr() as *const [i8; 4],
+                rt::literal(b"abc\0"),
                 c"arg2".as_ptr(),
                 &mut 42,
             );

@@ -49,8 +49,8 @@ impl CPU {
         // Interpret CPU feature information.
         if num_ids > 0 {
             __cpuid(&raw mut cpu_info as *mut i32, 1);
-            let mut cpu_info70: [i32; 4] = [0, 0, 0, 0];
-            let mut cpu_info71: [i32; 4] = [0, 0, 0, 0];
+            let mut cpu_info70: [i32; 4] = [0; 4];
+            let mut cpu_info71: [i32; 4] = [0; 4];
             if num_ids >= 7 {
                 __cpuid(&raw mut cpu_info70 as *mut i32, 7);
                 // Check the maximum input value for supported leaf 7 sub-leaves
@@ -59,7 +59,7 @@ impl CPU {
                 }
             }
             (*this).stepping_ = cpu_info[0] & 0xF;
-            (*this).model_ = ((cpu_info[0] >> 4) & 0xF).wrapping_add((cpu_info[0] >> 12) & 0xF0);
+            (*this).model_ = ((cpu_info[0] >> 4) & 0xF) + ((cpu_info[0] >> 12) & 0xF0);
             (*this).family_ = (cpu_info[0] >> 8) & 0xF;
             (*this).type_ = (cpu_info[0] >> 12) & 3;
             (*this).ext_model_ = (cpu_info[0] >> 16) & 0xF;
@@ -83,7 +83,7 @@ impl CPU {
             (*this).has_f16c_ = (cpu_info[2] & 0x20000000) != 0;
             (*this).has_apx_f_ = (cpu_info71[3] & 0x00200000) != 0;
             if (cpu_info71[3] & 0x00080000) != 0 && num_ids >= 0x24 {
-                let mut cpu_info24: [i32; 4] = [0, 0, 0, 0];
+                let mut cpu_info24: [i32; 4] = [0; 4];
                 __cpuid(&raw mut cpu_info24 as *mut i32, 0x24);
                 (*this).has_avx10_1_ = (cpu_info24[1] & 0xff) >= 1;
             }

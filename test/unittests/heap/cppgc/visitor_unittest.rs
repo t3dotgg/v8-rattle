@@ -50,6 +50,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -263,16 +264,20 @@ pub static GCedMixinApplication_VTABLE: rt::Const<(
         slots: GCedMixinApplication_vtable { Trace: GCedMixinApplication::Trace },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(GCedMixinApplication, base_OtherPayload) as isize),
         type_info: std::ptr::null(),
         slots: OtherPayload_vtable { GetDummy: |p0| unsafe { OtherPayload::GetDummy(p0) } },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(GCedMixinApplication, base_GCedMixin) as isize),
         type_info: std::ptr::null(),
         slots: GCedMixin_vtable {
             Trace: |p0, p1| unsafe {
-                GCedMixinApplication::Trace((p0 as *const u8).sub(16) as *const GCedMixinApplication, p1)
+                GCedMixinApplication::Trace(
+                    (p0 as *const u8).sub(offset_of!(GCedMixinApplication, base_GCedMixin))
+                        as *const GCedMixinApplication,
+                    p1,
+                )
             },
         },
     },

@@ -95,9 +95,8 @@ pub struct SandboxHardwareSupport {
 
 #[inline(always)]
 pub unsafe fn GetCppHeapPointerTableBase(isolate: *mut Isolate) -> *mut usize {
-    let addr = (isolate as usize)
-        .wrapping_add(Internals::kIsolateCppHeapPointerTableOffset as usize)
-        .wrapping_add(Internals::kExternalEntityTableBasePointerOffset as usize);
+    let addr = (isolate as usize).wrapping_add(Internals::kIsolateCppHeapPointerTableOffset as usize)
+        + Internals::kExternalEntityTableBasePointerOffset as usize;
     *(addr as *mut *mut usize)
 }
 
@@ -114,7 +113,7 @@ pub unsafe fn ReadCppHeapPointerField<T: Copy>(
     // from auto-generated bindings code.
 
     let handle = Internals::ReadRawField::<u32>(heap_object_ptr, offset);
-    let index = handle.wrapping_shr(kExternalPointerIndexShift);
+    let index = handle >> kExternalPointerIndexShift;
     let table = GetCppHeapPointerTableBase(isolate) as *const usize;
     let ptr = table.offset(index as isize) as *const atomic_usize;
     let entry = atomic_load_explicit_usize(ptr, memory_order_relaxed);
@@ -129,12 +128,12 @@ pub unsafe fn ReadCppHeapPointerField<T: Copy>(
     // bit in the LSB. To ignore that during the type check, simply add one to
     // the (shifted) range.
     let kTagShift = kCppHeapPointerTagShift as i32;
-    let first_tag = (tag_range.first as u32).wrapping_shl(kTagShift as u32);
-    let last_tag = (tag_range.last as u32).wrapping_shl(kTagShift as u32).wrapping_add(1);
+    let first_tag = (tag_range.first as u32) << kTagShift;
+    let last_tag = ((tag_range.last as u32) << kTagShift) + 1;
     // Avoid DCE of the entry logic using volatile.
     let mut safe_entry: usize = 0;
     if actual_tag >= first_tag && actual_tag <= last_tag {
-        rt::store_volatile(&raw mut safe_entry, entry.wrapping_shr(kCppHeapPointerPayloadShift as u32));
+        rt::store_volatile(&raw mut safe_entry, entry >> kCppHeapPointerPayloadShift);
     } else {
         // If the type check failed, we simply return nullptr here. That way:
         //  1. The null handle always results in nullptr being returned here, which

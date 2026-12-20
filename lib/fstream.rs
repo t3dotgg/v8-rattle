@@ -22,6 +22,7 @@ use crate::lib::streambuf::streambuf;
 use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::types::__mbstate_t::__mbstate_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -281,7 +282,7 @@ impl ifstream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, ifstream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(184) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -294,7 +295,7 @@ impl ifstream {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, __s: *const i8, __mode: u32) {
-        ios::ctor((this as *mut u8).add(184) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::ctor_base(this, ifstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
@@ -317,7 +318,7 @@ impl ifstream {
     /// extension
     #[inline]
     pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) {
-        ios::ctor((this as *mut u8).add(184) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::ctor_base_string_ref(this, ifstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
@@ -369,7 +370,7 @@ impl ofstream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, ofstream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(176) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -382,7 +383,7 @@ impl ofstream {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(176) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::ctor_base(this, ofstream_VTT.p() as *const *const rt::Table);
     }
@@ -400,7 +401,7 @@ impl ofstream {
 
     #[inline]
     pub unsafe fn ctor_i8_ptr(this: *mut Self, __s: *const i8, __mode: u32) {
-        ios::ctor((this as *mut u8).add(176) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base_i8_ptr(this, ofstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
 

@@ -33,6 +33,7 @@ use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, Objec
 use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope};
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
+use rt::offset_of;
 
 impl crate::include::cppgc::heap::Heap {
     /// *
@@ -430,37 +431,53 @@ pub static Heap_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -744,
+        offset_to_top: -(offset_of!(Heap, base_Heap) as isize),
         type_info: std::ptr::null(),
         slots: crate::include::cppgc::heap::Heap_vtable {
-            destroy: |p0| unsafe { Heap::dtor((p0 as *mut u8).sub(744) as *mut Heap) },
+            destroy: |p0| unsafe { Heap::dtor((p0 as *mut u8).sub(offset_of!(Heap, base_Heap)) as *mut Heap) },
             delete: |p0| unsafe {
-                Heap::dtor((p0 as *mut u8).sub(744) as *mut Heap);
-                rt::operator_delete((p0 as *mut u8).sub(744) as *mut rt::c_void);
+                Heap::dtor((p0 as *mut u8).sub(offset_of!(Heap, base_Heap)) as *mut Heap);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(Heap, base_Heap)) as *mut rt::c_void);
             },
         },
     },
     rt::VTable {
-        offset_to_top: -752,
+        offset_to_top: -(offset_of!(Heap, base_GarbageCollector) as isize),
         type_info: std::ptr::null(),
         slots: GarbageCollector_vtable {
-            CollectGarbage: |p0, p1| unsafe { Heap::CollectGarbage((p0 as *mut u8).sub(752) as *mut Heap, p1) },
-            StartIncrementalGarbageCollection: |p0, p1| unsafe {
-                Heap::StartIncrementalGarbageCollection((p0 as *mut u8).sub(752) as *mut Heap, p1)
+            CollectGarbage: |p0, p1| unsafe {
+                Heap::CollectGarbage((p0 as *mut u8).sub(offset_of!(Heap, base_GarbageCollector)) as *mut Heap, p1)
             },
-            RetryAllocate: |p0, p1| unsafe { Heap::RetryAllocate((p0 as *mut u8).sub(752) as *mut Heap, p1) },
-            epoch: |p0| unsafe { Heap::epoch((p0 as *const u8).sub(752) as *const Heap) },
+            StartIncrementalGarbageCollection: |p0, p1| unsafe {
+                Heap::StartIncrementalGarbageCollection(
+                    (p0 as *mut u8).sub(offset_of!(Heap, base_GarbageCollector)) as *mut Heap,
+                    p1,
+                )
+            },
+            RetryAllocate: |p0, p1| unsafe {
+                Heap::RetryAllocate((p0 as *mut u8).sub(offset_of!(Heap, base_GarbageCollector)) as *mut Heap, p1)
+            },
+            epoch: |p0| unsafe {
+                Heap::epoch((p0 as *const u8).sub(offset_of!(Heap, base_GarbageCollector)) as *const Heap)
+            },
             overridden_stack_state: |p0| unsafe {
-                Heap::overridden_stack_state((p0 as *const u8).sub(752) as *const Heap)
+                Heap::overridden_stack_state(
+                    (p0 as *const u8).sub(offset_of!(Heap, base_GarbageCollector)) as *const Heap
+                )
             },
             set_override_stack_state: |p0, p1| unsafe {
-                Heap::set_override_stack_state((p0 as *mut u8).sub(752) as *mut Heap, p1)
+                Heap::set_override_stack_state(
+                    (p0 as *mut u8).sub(offset_of!(Heap, base_GarbageCollector)) as *mut Heap,
+                    p1,
+                )
             },
             clear_overridden_stack_state: |p0| unsafe {
-                Heap::clear_overridden_stack_state((p0 as *mut u8).sub(752) as *mut Heap)
+                Heap::clear_overridden_stack_state(
+                    (p0 as *mut u8).sub(offset_of!(Heap, base_GarbageCollector)) as *mut Heap
+                )
             },
             UpdateAllocationTimeout: |p0| unsafe {
-                Heap::UpdateAllocationTimeout((p0 as *mut u8).sub(752) as *mut Heap)
+                Heap::UpdateAllocationTimeout((p0 as *mut u8).sub(offset_of!(Heap, base_GarbageCollector)) as *mut Heap)
             },
         },
     },
@@ -469,12 +486,20 @@ pub static Heap_VTABLE: rt::Const<(
 impl Heap {
     #[inline]
     pub unsafe fn internal_From_Heap_ptr_ec67b(heap: *mut crate::include::cppgc::heap::Heap) -> *mut Self {
-        if heap.is_null() { std::ptr::null_mut::<Self>() } else { (heap as *mut u8).sub(744) as *mut Self }
+        if heap.is_null() {
+            std::ptr::null_mut::<Self>()
+        } else {
+            (heap as *mut u8).sub(offset_of!(Self, base_Heap)) as *mut Self
+        }
     }
 
     #[inline]
     pub unsafe fn internal_From_Heap_ptr_4607c(heap: *const crate::include::cppgc::heap::Heap) -> *const Self {
-        if heap.is_null() { std::ptr::null::<Self>() } else { (heap as *const u8).sub(744) as *const Self }
+        if heap.is_null() {
+            std::ptr::null::<Self>()
+        } else {
+            (heap as *const u8).sub(offset_of!(Self, base_Heap)) as *const Self
+        }
     }
 
     #[inline]

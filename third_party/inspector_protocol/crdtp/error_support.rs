@@ -55,7 +55,7 @@ impl ErrorSupport {
                 }
                 _ => {}
             }
-            ii = ii.wrapping_add(1);
+            ii += 1;
         }
         <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).errors_, c": ".as_ptr());
         <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).errors_, error);
@@ -124,7 +124,7 @@ pub struct ErrorSupport_Segment {
 
 impl ErrorSupport_Segment {
     #[inline(always)]
-    pub unsafe fn index(&self) -> *mut usize { (&raw const *self as *mut u8).add(8) as *mut usize }
+    pub unsafe fn index(&self) -> *mut usize { &raw const self.name as *mut usize }
 }
 
 impl ErrorSupport_Segment {

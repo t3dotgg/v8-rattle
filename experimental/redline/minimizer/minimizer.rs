@@ -44,7 +44,6 @@ use crate::lib::__memory::unique_ptr::unique_ptr_Reducer;
 use crate::lib::__split_buffer::{__Cr___split_buffer_03b59, __split_buffer__ConstructTransaction};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__tree_iterator_a2c5, __tree_node_2f8d};
-use crate::lib::__utility::pair::__Cr_get_T_598_ee0ff;
 use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Identifier_ptr_0287e, __Cr_vector_Node_ptr_bfb49,
     __Cr_vector_Slot_9e558, __Cr_vector_Statement_ptr_35b77, __Cr_vector_a38e9, vector_Binding_ptr,
@@ -689,7 +688,7 @@ impl DataflowReducer {
                     *__Cr_vector_Statement_ptr_35b77::op_index_const(all, i),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -700,7 +699,7 @@ impl DataflowReducer {
         // Which top-level statement each node belongs to.
         let kNone: usize = usize::MAX;
         rt::local!(owner, vector_ElementOfImplCorpusType);
-        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_653eb(owner, Tree::id_limit(tree) as usize, &raw const kNone);
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_ba0b3(owner, Tree::id_limit(tree) as usize, &raw const kNone);
         let _owner = rt::guard(owner);
         let mut i: usize = 0;
         while i < __Cr_vector_Statement_ptr_35b77::size(body) {
@@ -717,7 +716,7 @@ impl DataflowReducer {
         let mut i: usize = 0;
         while i < vector_ElementOfImplCorpusType::size(parent) {
             *vector_ElementOfImplCorpusType::op_index(parent, i) = i;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let find = DataflowReducer_Parts_Lambda_353 { parent };
         let mut scopes = ScopeAnalysis::Analyze(tree);
@@ -774,7 +773,7 @@ impl DataflowReducer {
         let end_3 = map_usize_vector_usize::end::<__tree_node_2f8d>(by_root);
         while __Cr_op_ne_T_T_c0603::<usize, vector_ElementOfImplCorpusType, __tree_node_2f8d>(begin_3, end_3) {
             let parts_2 = __map_iterator::<__tree_iterator_a2c5>::__Cr_op_deref_const_c8ca7(&raw const begin_3);
-            let part = __Cr_get_T_598_ee0ff::<usize, vector_ElementOfImplCorpusType>(parts_2);
+            let part = &raw mut (*parts_2).second;
             vector_vector_usize::__Cr_push_back_T_5c91b(ret, part);
             __map_iterator::<__tree_iterator_a2c5>::op_inc(&raw mut begin_3);
         }
@@ -1645,7 +1644,7 @@ impl ExpressionSimplifier {
                         *slot = current as *mut Node;
                         unordered_set_usize::__Cr_insert_usize_ref_a9a43(&raw mut failed, &raw const key);
                     }
-                    alt = alt.wrapping_add(1);
+                    alt += 1;
                 }
                 if progress {
                     // the tree changed: recollect the slots
@@ -2019,7 +2018,7 @@ impl ExpressionSimplifier {
                         &raw const operand,
                         *__Cr_vector_Expression_ptr_1a37f::op_index(&raw mut (*n).arguments, i),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 ExpressionSimplifier_Alternatives_Lambda::call(&raw const operand, (*n).callee);
             }
@@ -2032,7 +2031,7 @@ impl ExpressionSimplifier {
                         &raw const operand,
                         *__Cr_vector_Expression_ptr_1a37f::op_index(&raw mut (*n).arguments, i),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             node_kind::kMemberExpression => {
@@ -2353,12 +2352,12 @@ impl Minimizer {
                 if n > 0 {
                     last_changer = i as i32;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if fixed_point || accepted == 0 || MinimizationHelper::BudgetExhausted(helper) {
                 break;
             }
-            round = round.wrapping_add(1);
+            round += 1;
         }
         // Semantically neutral clean-up that needs no test.
         RemoveEmptyStatements(Tree::root(tree) as *mut Node);
@@ -2376,7 +2375,7 @@ impl MinimizerOptions {
         if (*this).target_time_ms == 0 || exec_time_us == 0 {
             return (*this).max_tests;
         }
-        let affordable: usize = rt::div((*this).target_time_ms.wrapping_mul(1000), exec_time_us);
+        let affordable = (*this).target_time_ms.wrapping_mul(1000) / exec_time_us;
         let tests: i32 = if affordable > (*this).max_tests as usize { (*this).max_tests } else { affordable as i32 };
         tests.max((*this).min_tests.min((*this).max_tests))
     }

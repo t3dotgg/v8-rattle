@@ -6,9 +6,10 @@
 
 use crate::include::cppgc::allocation::{
     AdditionalBytes, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
-    MakeGarbageCollectedTraitBase_CompactableHolder_10, MakeGarbageCollectedTraitBase_CompactableHolder_3,
-    MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large, MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small,
-    MakeGarbageCollectedTraitInternal, MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048,
+    MakeGarbageCollectedTraitBase_CompactableHolder_1, MakeGarbageCollectedTraitBase_CompactableHolder_10,
+    MakeGarbageCollectedTraitBase_CompactableHolder_3, MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large,
+    MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small, MakeGarbageCollectedTraitInternal,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048,
     MakeGarbageCollectedTraitInternal_AllocationDispatcher_17f4,
     MakeGarbageCollectedTraitInternal_AllocationDispatcher_3569,
     MakeGarbageCollectedTraitInternal_AllocationDispatcher_700e,
@@ -31,9 +32,9 @@ use crate::include::cppgc::allocation::{
     MakeGarbageCollectedTraitInternal_AllocationDispatcher_b1bf,
     MakeGarbageCollectedTraitInternal_AllocationDispatcher_c457,
     MakeGarbageCollectedTraitInternal_AllocationDispatcher_dc57,
-    MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e, MakeGarbageCollectedTrait_CompactableHolder_10,
-    MakeGarbageCollectedTrait_CompactableHolder_3, MakeGarbageCollectedTrait_GCedWithInlinedArray_Large,
-    MakeGarbageCollectedTrait_GCedWithInlinedArray_Small,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e, MakeGarbageCollectedTrait_CompactableHolder_1,
+    MakeGarbageCollectedTrait_CompactableHolder_10, MakeGarbageCollectedTrait_CompactableHolder_3,
+    MakeGarbageCollectedTrait_GCedWithInlinedArray_Large, MakeGarbageCollectedTrait_GCedWithInlinedArray_Small,
     internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f,
     internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69,
     internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_9c1a5,
@@ -59,7 +60,7 @@ use crate::include::cppgc::allocation::{
 use crate::include::cppgc::custom_space::CustomSpaceIndex;
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::internal::gc_info::{
-    GCInfoTrait, GCInfoTrait_CompactableHolder_10, GCInfoTrait_CompactableHolder_3,
+    GCInfoTrait, GCInfoTrait_CompactableHolder_1, GCInfoTrait_CompactableHolder_10, GCInfoTrait_CompactableHolder_3,
     GCInfoTrait_GCedWithInlinedArray_Large, GCInfoTrait_GCedWithInlinedArray_Small,
 };
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
@@ -79,7 +80,6 @@ use crate::test_::unittests::heap::cppgc::allocation_unittest::{
     DoubleWordAligned, HeapAllocatedArray, LargeDoubleWordAligned, LargeObjectCheckingPayloadForZeroMemory,
     LargeSampledObject, MovableSampledGCed, MovableSampledHolder, SampledObject,
 };
-use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder;
 use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
     ConcurrentMarkingTest_MarkingInConstructionObjects_Test_TestBody_Lambda, ConcurrentlyTraceable, GCedHolder,
     GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTableBacking, WeakTableHolder,
@@ -150,9 +150,9 @@ use crate::test_::unittests::heap::cppgc::workloads_unittest::{
 use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{GCedWithInlinedArray, ParentWithMixinPointer};
 use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
-    BaseWithoutName, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue, ExternalData,
-    ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef, GCedWithTracedReference,
-    GCedWithWeakMember, WrappedContext,
+    BaseWithoutName, CompactableHolder, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue,
+    ExternalData, ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef,
+    GCedWithTracedReference, GCedWithWeakMember, WrappedContext,
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     CustomSpaceForTest, GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject,
@@ -379,7 +379,7 @@ impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_
         MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            GCInfoTrait::<CompactableHolder<1>>::internal_Index_8dfdd(),
+            GCInfoTrait_CompactableHolder_1::internal_Index_8dfdd(),
         )
     }
 }
@@ -2452,18 +2452,17 @@ impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Wrapp
     }
 }
 
-impl
-    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
-        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
-        0,
-    >
-{
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CompactableHolder, 0> {
     #[inline]
     pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_cd786(
         handle: *mut AllocationHandle,
         size: usize,
     ) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder>::internal_Index_86952())
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<CompactableHolder>::internal_Index_86952(),
+        )
     }
 }
 
@@ -2969,7 +2968,7 @@ impl MakeGarbageCollectedTraitBase_CompactableHolder_10 {
     }
 }
 
-impl MakeGarbageCollectedTraitBase<CompactableHolder<1>> {
+impl MakeGarbageCollectedTraitBase_CompactableHolder_1 {
     #[inline(always)]
     pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_75150(
         handle: *mut AllocationHandle,
@@ -4701,20 +4700,13 @@ impl
     }
 }
 
-impl
-    MakeGarbageCollectedTraitBase<
-        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
-    >
-{
+impl MakeGarbageCollectedTraitBase<CompactableHolder> {
     #[inline(always)]
     pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_4e65b(
         handle: *mut AllocationHandle,
         size: usize,
     ) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
-            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
-            0,
-        >::internal_Invoke_AllocationHandle_ref_usize_cd786(handle, size)
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<CompactableHolder, 0>::internal_Invoke_AllocationHandle_ref_usize_cd786(handle, size)
     }
 }
 
@@ -5121,35 +5113,32 @@ impl MakeGarbageCollectedTrait_CompactableHolder_10 {
     pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_124e2(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-    ) -> *mut CompactableHolder<10, 10> {
+    ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10> {
         let memory =
             MakeGarbageCollectedTraitBase_CompactableHolder_10::cppgc_Allocate_AllocationHandle_ref_usize_74f1d(
                 handle,
-                size_of::<CompactableHolder<10, 10>>(),
+                size_of::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10>>(),
             );
-        let object = memory as *mut CompactableHolder<10, 10>;
-        CompactableHolder::<10, 10>::local_ctor_AllocationHandle_ref_a559a(object, args);
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10>;
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder::<10, 10>::local_ctor_AllocationHandle_ref_a559a(object, args);
         MakeGarbageCollectedTraitBase_CompactableHolder_10::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait<CompactableHolder<1>> {
+impl MakeGarbageCollectedTrait_CompactableHolder_1 {
     #[inline]
     pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_5f0ac(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-    ) -> *mut CompactableHolder<1> {
-        let memory =
-            MakeGarbageCollectedTraitBase::<CompactableHolder<1>>::cppgc_Allocate_AllocationHandle_ref_usize_75150(
-                handle,
-                size_of::<CompactableHolder<1>>(),
-            );
-        let object = memory as *mut CompactableHolder<1>;
-        <CompactableHolder<1>>::local_ctor_AllocationHandle_ref_2ce01(object, args);
-        MakeGarbageCollectedTraitBase::<CompactableHolder<1>>::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
+    ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1> {
+        let memory = MakeGarbageCollectedTraitBase_CompactableHolder_1::cppgc_Allocate_AllocationHandle_ref_usize_75150(
+            handle,
+            size_of::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1>>(),
         );
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1>;
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder::<1, 1>::local_ctor_AllocationHandle_ref_2ce01(object, args);
+        MakeGarbageCollectedTraitBase_CompactableHolder_1::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
@@ -5159,13 +5148,13 @@ impl MakeGarbageCollectedTrait_CompactableHolder_3 {
     pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_b2c29(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-    ) -> *mut CompactableHolder<3, 3> {
+    ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3> {
         let memory = MakeGarbageCollectedTraitBase_CompactableHolder_3::cppgc_Allocate_AllocationHandle_ref_usize_d5240(
             handle,
-            size_of::<CompactableHolder<3, 3>>(),
+            size_of::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3>>(),
         );
-        let object = memory as *mut CompactableHolder<3, 3>;
-        CompactableHolder::<3, 3>::local_ctor_AllocationHandle_ref_1eaf2(object, args);
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3>;
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder::<3, 3>::local_ctor_AllocationHandle_ref_1eaf2(object, args);
         MakeGarbageCollectedTraitBase_CompactableHolder_3::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
@@ -5359,7 +5348,7 @@ impl MakeGarbageCollectedTrait<DynamicallySized> {
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut DynamicallySized {
-        let size_to_allocate: usize = size_of::<DynamicallySized>().wrapping_add(additional_bytes.value as usize);
+        let size_to_allocate: usize = size_of::<DynamicallySized>() + additional_bytes.value as usize;
         let memory = MakeGarbageCollectedTraitBase::<DynamicallySized>::cppgc_Allocate_AllocationHandle_ref_usize_1e90e(
             handle,
             size_to_allocate,
@@ -5569,7 +5558,7 @@ impl MakeGarbageCollectedTrait<Foo> {
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut Foo {
-        let size_to_allocate: usize = size_of::<Foo>().wrapping_add(additional_bytes.value as usize);
+        let size_to_allocate: usize = size_of::<Foo>() + additional_bytes.value as usize;
         let memory = MakeGarbageCollectedTraitBase::<Foo>::cppgc_Allocate_AllocationHandle_ref_usize_2e428(
             handle,
             size_to_allocate,
@@ -7488,7 +7477,7 @@ impl MakeGarbageCollectedTrait<SimpleGCed<64>> {
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut SimpleGCed<64> {
-        let size_to_allocate: usize = size_of::<SimpleGCed<64>>().wrapping_add(additional_bytes.value as usize);
+        let size_to_allocate: usize = size_of::<SimpleGCed<64>>() + additional_bytes.value as usize;
         let memory = MakeGarbageCollectedTraitBase::<SimpleGCed<64>>::cppgc_Allocate_AllocationHandle_ref_usize_9bce4(
             handle,
             size_to_allocate,
@@ -7883,9 +7872,9 @@ impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc_js::unified_
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable {
-        let size_to_allocate: usize =
-            size_of::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>()
-                .wrapping_add(additional_bytes.value as usize);
+        let size_to_allocate: usize = size_of::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
+        >() + additional_bytes.value as usize;
         let memory = MakeGarbageCollectedTraitBase::<
             crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
         >::cppgc_Allocate_AllocationHandle_ref_usize_8a4fd(handle, size_to_allocate);
@@ -8030,28 +8019,20 @@ impl
     }
 }
 
-impl
-    MakeGarbageCollectedTrait<
-        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
-    >
-{
+impl MakeGarbageCollectedTrait<CompactableHolder> {
     #[inline]
     pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_f6a8e(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder {
-        let memory = MakeGarbageCollectedTraitBase::<
-            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
-        >::cppgc_Allocate_AllocationHandle_ref_usize_4e65b(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder>(),
-        );
-        let object =
-            memory as *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder;
-        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder::ctor(object, args);
-        MakeGarbageCollectedTraitBase::<
-            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
-        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    ) -> *mut CompactableHolder {
+        let memory =
+            MakeGarbageCollectedTraitBase::<CompactableHolder>::cppgc_Allocate_AllocationHandle_ref_usize_4e65b(
+                handle,
+                size_of::<CompactableHolder>(),
+            );
+        let object = memory as *mut CompactableHolder;
+        CompactableHolder::ctor(object, args);
+        MakeGarbageCollectedTraitBase::<CompactableHolder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
@@ -8155,7 +8136,7 @@ impl MakeGarbageCollectedTrait<DynamicallySizedObject> {
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut DynamicallySizedObject {
-        let size_to_allocate: usize = size_of::<DynamicallySizedObject>().wrapping_add(additional_bytes.value as usize);
+        let size_to_allocate: usize = size_of::<DynamicallySizedObject>() + additional_bytes.value as usize;
         let memory =
             MakeGarbageCollectedTraitBase::<DynamicallySizedObject>::cppgc_Allocate_AllocationHandle_ref_usize_ed2d2(
                 handle,
@@ -8375,7 +8356,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_33
 pub unsafe fn MakeGarbageCollected_656d(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-) -> *mut CompactableHolder<10, 10> {
+) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10> {
     let object = MakeGarbageCollectedTrait_CompactableHolder_10::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_124e2(handle, args);
     object
 }
@@ -8384,8 +8365,8 @@ pub unsafe fn MakeGarbageCollected_656d(
 pub unsafe fn MakeGarbageCollected_cd5d(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-) -> *mut CompactableHolder<1> {
-    let object = MakeGarbageCollectedTrait::<CompactableHolder<1>>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_5f0ac(handle, args);
+) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1> {
+    let object = MakeGarbageCollectedTrait_CompactableHolder_1::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_5f0ac(handle, args);
     object
 }
 
@@ -8393,7 +8374,7 @@ pub unsafe fn MakeGarbageCollected_cd5d(
 pub unsafe fn MakeGarbageCollected_76fe(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-) -> *mut CompactableHolder<3, 3> {
+) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3> {
     let object = MakeGarbageCollectedTrait_CompactableHolder_3::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_b2c29(handle, args);
     object
 }
@@ -9824,11 +9805,8 @@ pub unsafe fn cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_33
 pub unsafe fn MakeGarbageCollected_edf4(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder {
-    let object =
-        MakeGarbageCollectedTrait::<
-            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
-        >::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_f6a8e(handle, args);
+) -> *mut CompactableHolder {
+    let object = MakeGarbageCollectedTrait::<CompactableHolder>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_f6a8e(handle, args);
     object
 }
 

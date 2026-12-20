@@ -69,7 +69,7 @@ pub unsafe fn CreateEntries(ret: *mut __Cr_vector_Block_04348) {
     let _vector = rt::guard(ret);
     __Cr_vector_Block_04348::__Cr_reserve_usize_e94e0(ret, kPageSizeLog2);
     for i in CreateEntries_kFreeListEntrySizeLog2..kPageSizeLog2 {
-        __Cr_vector_Block_04348::emplace_back_usize(ret, &mut 1usize.wrapping_shl(i as u32));
+        __Cr_vector_Block_04348::emplace_back_usize(ret, &mut (1 << i));
     }
     core::mem::forget(_vector);
 }
@@ -1643,7 +1643,7 @@ impl FreeListTest_Allocate_Test {
         let _blocks = rt::guard(&raw mut blocks);
         __Cr_vector_Block_04348::__Cr_reserve_usize_e94e0(&raw mut blocks, kPageSizeLog2);
         for i in FreeListTest_Allocate_Test_TestBody_kFreeListEntrySizeLog2..kPageSizeLog2 {
-            __Cr_vector_Block_04348::emplace_back_usize(&raw mut blocks, &mut 1usize.wrapping_shl(i as u32));
+            __Cr_vector_Block_04348::emplace_back_usize(&raw mut blocks, &mut (1 << i));
         }
         rt::local!(list, FreeList);
         CreatePopulatedFreeList(list, &raw const blocks);

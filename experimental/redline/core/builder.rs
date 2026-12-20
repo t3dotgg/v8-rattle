@@ -197,7 +197,7 @@ impl Builder {
     }
 
     pub unsafe fn BuildParentMap(this: *mut Self) {
-        __Cr_vector_Node_ptr_bfb49::assign_usize_T(
+        __Cr_vector_Node_ptr_bfb49::__Cr_assign_usize_T_9111d(
             &raw mut (*this).parents_,
             Tree::id_limit((*this).tree_) as usize,
             &std::ptr::null_mut::<Node>(),
@@ -352,7 +352,7 @@ impl Builder_StatementSlots_Lambda {
         let mut i = first;
         while i < __Cr_vector_Statement_ptr_35b77::size(list) {
             __Cr_vector_Slot_60d2d::__Cr_push_back_T_6da8b((*this).slots, &mut Builder_Slot { list, index: i, owner });
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -419,7 +419,7 @@ impl Builder_SlotOf_Lambda {
                 *(*this).result = Builder_Slot { list, index: i, owner };
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2328,8 +2328,8 @@ pub unsafe fn DeriveParameters(builder: *mut Builder, binding: *const Binding, i
                     Builder::GuessType_Expression_ptr(arg)
                 };
             }
-            vector_JsType::__Cr_push_back_T_7444b(&raw mut (*info).parameters, type_);
-            i = i.wrapping_add(1);
+            vector_JsType::__Cr_push_back_T_6a5d9(&raw mut (*info).parameters, type_);
+            i += 1;
         }
         return;
     }

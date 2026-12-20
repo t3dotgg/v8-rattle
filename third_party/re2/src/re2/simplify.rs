@@ -126,7 +126,7 @@ impl Regexp {
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl(
                 LogMessage::op_shl_i8_array_ref::<36>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Case not handled in ComputeSimple: ".as_ptr() as *const [i8; 36],
+                    rt::literal(b"Case not handled in ComputeSimple: \0"),
                 ),
                 (*this).op_,
             ));
@@ -313,7 +313,7 @@ pub unsafe fn ChildArgsChanged(re: *mut Regexp, child_args: *mut *mut Regexp) ->
     while i < Regexp::nsub(re) {
         let newsub = *child_args.offset(i as isize);
         Regexp::Decref(newsub);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     false
 }
@@ -334,7 +334,7 @@ impl CoalesceWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                 LogMessage::InternalStream(t_1.live()),
-                c"CoalesceWalker::ShortVisit called".as_ptr() as *const [i8; 34],
+                rt::literal(b"CoalesceWalker::ShortVisit called\0"),
             ));
         }
         Regexp::Incref(re)
@@ -363,7 +363,7 @@ impl CoalesceWalker {
             let mut i: i32 = 0;
             while i < Regexp::nsub(re) {
                 *nre_subs.offset(i as isize) = *child_args.offset(i as isize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Repeats and Captures have additional data that must be copied.
             if Regexp::op(re) == kRegexpRepeat {
@@ -377,13 +377,13 @@ impl CoalesceWalker {
         let mut can_coalesce = false;
         let mut i: i32 = 0;
         while i < Regexp::nsub(re) {
-            if i.wrapping_add(1) < Regexp::nsub(re)
-                && Self::CanCoalesce(*child_args.offset(i as isize), *child_args.offset(i.wrapping_add(1) as isize))
+            if i + 1 < Regexp::nsub(re)
+                && Self::CanCoalesce(*child_args.offset(i as isize), *child_args.offset((i + 1) as isize))
             {
                 can_coalesce = true;
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !can_coalesce {
             if !ChildArgsChanged(re, child_args) {
@@ -397,18 +397,18 @@ impl CoalesceWalker {
             let mut i: i32 = 0;
             while i < Regexp::nsub(re) {
                 *nre_subs.offset(i as isize) = *child_args.offset(i as isize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return nre;
         }
         let mut i: i32 = 0;
         while i < Regexp::nsub(re) {
-            if i.wrapping_add(1) < Regexp::nsub(re)
-                && Self::CanCoalesce(*child_args.offset(i as isize), *child_args.offset(i.wrapping_add(1) as isize))
+            if i + 1 < Regexp::nsub(re)
+                && Self::CanCoalesce(*child_args.offset(i as isize), *child_args.offset((i + 1) as isize))
             {
-                Self::DoCoalesce(child_args.offset(i as isize), child_args.offset(i.wrapping_add(1) as isize));
+                Self::DoCoalesce(child_args.offset(i as isize), child_args.offset((i + 1) as isize));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Determine how many empty matches were left by DoCoalesce.
         let mut n: i32 = 0;
@@ -433,7 +433,7 @@ impl CoalesceWalker {
                 *nre_subs.offset(j as isize) = *child_args.offset(i as isize);
                 j = j.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         nre
     }
@@ -525,7 +525,7 @@ impl CoalesceWalker {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                         LogMessage::op_shl_i8_array_ref::<32>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"DoCoalesce failed: r1->op() is ".as_ptr() as *const [i8; 32],
+                            rt::literal(b"DoCoalesce failed: r1->op() is \0"),
                         ),
                         &Regexp::op(r1),
                     ));
@@ -662,7 +662,7 @@ impl CoalesceWalker {
                         {
                             rt::temp!(t_12, LogMessage);
                             ctor_i8_ptr_i32_LogSeverity(t_12.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 439, kLogDebugFatal);
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(LogMessage::op_shl_i8_array_ref::<32>(LogMessage::InternalStream(t_12.live()), c"DoCoalesce failed: r2->op() is ".as_ptr() as *const [i8; 32]), &Regexp::op(r2)));
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(LogMessage::op_shl_i8_array_ref::<32>(LogMessage::InternalStream(t_12.live()), rt::literal(b"DoCoalesce failed: r2->op() is \0")), &Regexp::op(r2)));
                         }
                         return;
                     }
@@ -690,7 +690,7 @@ impl SimplifyWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                 LogMessage::InternalStream(t_1.live()),
-                c"SimplifyWalker::ShortVisit called".as_ptr() as *const [i8; 34],
+                rt::literal(b"SimplifyWalker::ShortVisit called\0"),
             ));
         }
         Regexp::Incref(re)
@@ -743,7 +743,7 @@ impl SimplifyWalker {
                 let mut i: i32 = 0;
                 while i < Regexp::nsub(re) {
                     *nre_subs.offset(i as isize) = *child_args.offset(i as isize);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 (*nre).simple_ = true as u8;
                 return nre;
@@ -812,7 +812,7 @@ impl SimplifyWalker {
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                 LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_4.live()),
-                    c"Simplify case not handled: ".as_ptr() as *const [i8; 28],
+                    rt::literal(b"Simplify case not handled: \0"),
                 ),
                 &Regexp::op(re),
             ));
@@ -883,7 +883,7 @@ impl SimplifyWalker {
                 return Regexp::Plus(Regexp::Incref(re), f);
             }
             // General case: x{4,} is xxxx+
-            let mut nre_subs = PODArray::<*mut Regexp>::new_i32(min);
+            let mut nre_subs = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(min);
             let _nre_subs = rt::guard(&raw mut nre_subs);
             for i in 0..min.wrapping_sub(1) {
                 *nre_subs.op_index(i) = Regexp::Incref(re);
@@ -908,7 +908,7 @@ impl SimplifyWalker {
         // Build leading prefix: xx.  Capturing only on the last one.
         let mut nre: *mut Regexp = std::ptr::null_mut::<Regexp>();
         if min > 0 {
-            let mut nre_subs = PODArray::<*mut Regexp>::new_i32(min);
+            let mut nre_subs = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(min);
             let _nre_subs_2 = rt::guard(&raw mut nre_subs);
             for i in 0..min {
                 *nre_subs.op_index(i) = Regexp::Incref(re);
@@ -946,18 +946,18 @@ impl SimplifyWalker {
                                 op_shl(
                                     LogMessage::op_shl_i8_array_ref::<21>(
                                         LogMessage::InternalStream(t_2.live()),
-                                        c"Malformed repeat of ".as_ptr() as *const [i8; 21],
+                                        rt::literal(b"Malformed repeat of \0"),
                                     ),
                                     {
                                         Regexp::ToString(t_3.p(), re);
                                         t_3.live()
                                     },
                                 ),
-                                c" min ".as_ptr() as *const [i8; 6],
+                                rt::literal(b" min \0"),
                             ),
                             min,
                         ),
-                        c" max ".as_ptr() as *const [i8; 6],
+                        rt::literal(b" max \0"),
                     ),
                     max,
                 ));

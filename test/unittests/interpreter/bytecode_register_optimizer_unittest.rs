@@ -28,6 +28,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,15 +71,24 @@ pub static BytecodeRegisterOptimizerTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest::dtor((p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest)
+                BytecodeRegisterOptimizerTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone))
+                        as *mut BytecodeRegisterOptimizerTest,
+                )
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest::dtor((p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone))
+                        as *mut BytecodeRegisterOptimizerTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
@@ -250,26 +260,40 @@ pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_VTAB
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test
-                )
+                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::TestBody(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test
+                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::TestBody((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
+                        base.base_TestWithIsolateAndZone
+                    ),
                 )
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test)
             },
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
@@ -436,26 +460,40 @@ pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_VTABL
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test
-                )
+                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::TestBody(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test
+                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::TestBody((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
+                        base.base_TestWithIsolateAndZone
+                    ),
                 )
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test)
             },
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
@@ -623,26 +661,38 @@ pub static BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE: rt::Co
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test
-                )
+                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::TestBody(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test
-                )
+                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::TestBody((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test)
             },
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
@@ -809,26 +859,38 @@ pub static BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_VTABLE: rt::C
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test
-                )
+                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::TestBody(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test
-                )
+                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::TestBody((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test)
             },
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
@@ -1046,26 +1108,38 @@ pub static BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_VTABLE:
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test
-                )
+                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::TestBody(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test
-                )
+                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::TestBody((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test)
             },
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
@@ -1245,26 +1319,38 @@ pub static BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_VTABLE: rt
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test
-                )
+                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::TestBody(
-                    (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test
-                )
+                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::TestBody((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
+                    base.base_TestWithIsolateAndZone
+                ))
+                    as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test)
             },
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
@@ -1467,23 +1553,42 @@ pub static BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor((p0 as *mut u8).sub(8)
+                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
+                        base.base_TestWithIsolateAndZone
+                    ),
+                )
                     as *mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor((p0 as *mut u8).sub(8)
+                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
+                        base.base_TestWithIsolateAndZone
+                    ),
+                )
                     as *mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::TestBody(
-                    (p0 as *mut u8).sub(8)
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
+                        base.base_TestWithIsolateAndZone
+                    ))
                         as *mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
                 )
             },
@@ -1652,23 +1757,42 @@ pub static BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
+            base.base_TestWithIsolateAndZone
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor((p0 as *mut u8).sub(8)
+                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
+                        base.base_TestWithIsolateAndZone
+                    ),
+                )
                     as *mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor((p0 as *mut u8).sub(8)
+                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
+                        base.base_TestWithIsolateAndZone
+                    ),
+                )
                     as *mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
+                    base.base_TestWithIsolateAndZone
+                )) as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
             TestBody: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::TestBody(
-                    (p0 as *mut u8).sub(8)
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
+                        base.base_TestWithIsolateAndZone
+                    ))
                         as *mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
                 )
             },

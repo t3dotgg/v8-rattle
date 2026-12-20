@@ -21,10 +21,7 @@ use crate::opaque::{LazyDeoptOnThrowTag, ValidationFlagTag};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{V8_Fatal, base_CmpNEImpl_T_T_425_6be21};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::{
-    SmallVector_Node_ptr_1, SmallVector_Node_ptr_16, SmallVector_Node_ptr_19, base_kInlineSize_d423a,
-    base_kInlineSize_d7631,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d423a, base_kInlineSize_d7631};
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
@@ -118,18 +115,19 @@ pub unsafe fn TryWasmInlining(
                                 op_shl_u32_ref::<StdoutStream>(
                                     op_shl_i8_array_ref::<StdoutStream, 64>(
                                         t_1.live(),
-                                        c"- not inlining: function body is larger than max inlinee size (".as_ptr()
-                                            as *const [i8; 64],
+                                        rt::literal(
+                                            b"- not inlining: function body is larger than max inlinee size (\0",
+                                        ),
                                     ),
                                     (*inlinee).code.length(),
                                 ),
-                                c" > ".as_ptr() as *const [i8; 4],
+                                rt::literal(b" > \0"),
                             ),
                             kMaxWasmInlineeSize,
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }
@@ -143,9 +141,9 @@ pub unsafe fn TryWasmInlining(
                 op_shl_i8_array_ref::<StdoutStream, 2>(
                     op_shl_i8_array_ref::<StdoutStream, 37>(
                         t_2.live(),
-                        c"- not inlining: function is imported".as_ptr() as *const [i8; 37],
+                        rt::literal(b"- not inlining: function is imported\0"),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }
@@ -163,9 +161,9 @@ pub unsafe fn TryWasmInlining(
                 op_shl_i8_array_ref::<StdoutStream, 2>(
                     op_shl_i8_array_ref::<StdoutStream, 58>(
                         t_3.live(),
-                        c"- not inlining: module uses experimental 'shared' feature".as_ptr() as *const [i8; 58],
+                        rt::literal(b"- not inlining: module uses experimental 'shared' feature\0"),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }
@@ -196,7 +194,7 @@ pub unsafe fn TryWasmInlining(
                         c"- not inlining: function body contains unsupported instructions".as_ptr()
                     },
                 ),
-                c"\n".as_ptr() as *const [i8; 2],
+                rt::literal(b"\n\0"),
             );
         }
     }
@@ -208,7 +206,7 @@ pub unsafe fn CreateMachineSignature_CanonicalValueType(
     sig: *const Signature<CanonicalValueType>,
     origin: CallOrigin,
 ) -> *mut Signature<u8> {
-    let mut builder = SignatureBuilder_d60a::new(
+    let mut builder = SignatureBuilder_d60a::internal_new_Zone_Zone_ptr_usize_usize_24_466b9(
         zone,
         Signature::<CanonicalValueType>::return_count(sig),
         Signature::<CanonicalValueType>::parameter_count(sig),
@@ -240,7 +238,7 @@ pub unsafe fn CreateMachineSignature_ValueType(
     sig: *const Signature<ValueType>,
     origin: CallOrigin,
 ) -> *mut Signature<u8> {
-    let mut builder = SignatureBuilder_d60a::new(
+    let mut builder = SignatureBuilder_d60a::internal_new_Zone_Zone_ptr_usize_usize_24_466b9(
         zone,
         Signature::<ValueType>::return_count(sig),
         Signature::<ValueType>::parameter_count(sig),
@@ -312,7 +310,7 @@ impl WasmWrapperGraphBuilder {
         TFGraph::SetStart(Self::graph(this), start);
         Self::SetEffectControl(this, start);
         // Initialize parameter nodes.
-        (*this).parameters_ = Zone::AllocateArray::<*mut Node>((*this).zone_, params as usize);
+        (*this).parameters_ = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>((*this).zone_, params as usize);
         for i in 0..params {
             *(*this).parameters_.offset(i as isize) = std::ptr::null_mut::<Node>();
         }
@@ -452,33 +450,40 @@ impl WasmWrapperGraphBuilder {
         let extra: usize = 3; // instance_node, effect, and control.
         let count: usize = 1usize.wrapping_add(param_count).wrapping_add(extra).wrapping_add(has_frame_state);
         // Reallocate the buffer to make space for extra inputs.
-        rt::local!(inputs, SmallVector_Node_ptr_19);
-        SmallVector_Node_ptr_19::ctor_usize_T::<{ SmallVector_Node_ptr_19::base_kInlineSize_246c4 }>(
-            inputs,
-            count,
-            rt::zeroed!(allocator<*mut Node>),
-        );
+        rt::local!(inputs, base_SmallVector_fb147<*mut Node, 19>);
+        <base_SmallVector_fb147<*mut Node, 19>>::ctor_usize_T::<
+            { <base_SmallVector_fb147<*mut Node, 19>>::base_kInlineSize_246c4 },
+        >(inputs, count, rt::zeroed!(allocator<*mut Node>));
         let _inputs = rt::guard(inputs);
         // Make room for the first argument at index 1, just after code.
-        *SmallVector_Node_ptr_19::op_index(inputs, 0) = *args.op_index(0); // code
-        *SmallVector_Node_ptr_19::op_index(inputs, 1) = implicit_first_arg;
+        *<base_SmallVector_fb147<*mut Node, 19>>::op_index(inputs, 0) = *args.op_index(0); // code
+        *<base_SmallVector_fb147<*mut Node, 19>>::op_index(inputs, 1) = implicit_first_arg;
         if param_count > 0 {
             rt::memcpy(
-                SmallVector_Node_ptr_19::op_index(inputs, 2) as *mut rt::c_void,
+                <base_SmallVector_fb147<*mut Node, 19>>::op_index(inputs, 2) as *mut rt::c_void,
                 args.op_index(1) as *const rt::c_void,
                 param_count.wrapping_mul(size_of::<*mut Node>()),
             );
         }
         // Add effect and control inputs.
         if has_frame_state != 0 {
-            *SmallVector_Node_ptr_19::op_index(inputs, param_count.wrapping_add(2)) = frame_state;
+            *<base_SmallVector_fb147<*mut Node, 19>>::op_index(inputs, param_count.wrapping_add(2)) = frame_state;
         }
-        *SmallVector_Node_ptr_19::op_index(inputs, param_count.wrapping_add(has_frame_state).wrapping_add(2)) =
-            Self::effect(this);
-        *SmallVector_Node_ptr_19::op_index(inputs, param_count.wrapping_add(has_frame_state).wrapping_add(3)) =
-            Self::control(this);
-        let call =
-            TFGraph::NewNode_i32(Self::graph(this), op, count as i32, SmallVector_Node_ptr_19::begin(inputs), false);
+        *<base_SmallVector_fb147<*mut Node, 19>>::op_index(
+            inputs,
+            param_count.wrapping_add(has_frame_state).wrapping_add(2),
+        ) = Self::effect(this);
+        *<base_SmallVector_fb147<*mut Node, 19>>::op_index(
+            inputs,
+            param_count.wrapping_add(has_frame_state).wrapping_add(3),
+        ) = Self::control(this);
+        let call = TFGraph::NewNode_i32(
+            Self::graph(this),
+            op,
+            count as i32,
+            <base_SmallVector_fb147<*mut Node, 19>>::begin(inputs),
+            false,
+        );
         // Return calls have no effect output. Other calls are the new effect node.
         if Operator::EffectOutputCount(op) > 0 {
             Self::SetEffect(this, call);
@@ -674,14 +679,14 @@ impl WasmWrapperGraphBuilder {
         this: *mut Self,
         implicit_arg_handle: Handle<TrustedObject>,
         call_target: WasmCodePointer,
-        args: *mut SmallVector_Node_ptr_16,
+        args: *mut base_SmallVector_fb147<*mut Node, 16>,
         frame_state: *mut Node,
     ) -> *mut Node {
         let rets_count =
             Signature::<CanonicalValueType>::return_count((*this).wrapper_sig_ as *const Signature<CanonicalValueType>)
                 as i32;
-        rt::local!(rets, SmallVector_Node_ptr_1);
-        SmallVector_Node_ptr_1::ctor_usize_T::<{ base_kInlineSize_d423a }>(
+        rt::local!(rets, base_SmallVector_fb147<*mut Node, 1>);
+        <base_SmallVector_fb147<*mut Node, 1>>::ctor_usize_T::<{ base_kInlineSize_d423a }>(
             rets,
             rets_count as usize,
             rt::zeroed!(allocator<*mut Node>),
@@ -691,7 +696,7 @@ impl WasmWrapperGraphBuilder {
         // embed its permanent WasmCodePointer and implicit_arg as constants
         // instead of reloading them through the in-sandbox SharedFunctionInfo at
         // runtime.
-        *SmallVector_Node_ptr_16::op_index(args, 0) =
+        *<base_SmallVector_fb147<*mut Node, 16>>::op_index(args, 0) =
             MachineGraph::Uint32Constant((*this).mcgraph_, call_target.value());
         let implicit_arg = TFGraph::NewNode(
             Self::graph(this),
@@ -702,8 +707,8 @@ impl WasmWrapperGraphBuilder {
         );
         Self::BuildWasmCall(
             this,
-            base_VectorOf_T_256_5c07f::<*mut Node, 16, 128>(args),
-            base_VectorOf_T_256_5c07f::<*mut Node, 1, 8>(rets),
+            base_VectorOf_T_256_5c07f::<*mut Node, 16>(args),
+            base_VectorOf_T_256_5c07f::<*mut Node, 1>(rets),
             implicit_arg,
             frame_state,
         );
@@ -716,7 +721,7 @@ impl WasmWrapperGraphBuilder {
             (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
         ) == 1
         {
-            *SmallVector_Node_ptr_1::op_index(rets, 0)
+            *<base_SmallVector_fb147<*mut Node, 1>>::op_index(rets, 0)
         } else {
             rt::fatal!(V8_Fatal, c"unreachable code")
         };
@@ -763,28 +768,28 @@ impl WasmWrapperGraphBuilder {
         let args_count = wasm_param_count.wrapping_add(1); // +1 for wasm_code.
         // Prepare Param() nodes. Param() nodes can only be created once,
         // so we need to use the same nodes along all possible transformation paths.
-        rt::local!(params, SmallVector_Node_ptr_16);
-        SmallVector_Node_ptr_16::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
+        rt::local!(params, base_SmallVector_fb147<*mut Node, 16>);
+        <base_SmallVector_fb147<*mut Node, 16>>::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
             params,
             args_count as usize,
             rt::zeroed!(allocator<*mut Node>),
         );
         let _params = rt::guard(params);
         for i in 0..wasm_param_count {
-            *SmallVector_Node_ptr_16::op_index(params, i as usize) =
-                Self::Param(this, i.wrapping_add(1), std::ptr::null::<i8>()); // Skip the receiver.
+            *<base_SmallVector_fb147<*mut Node, 16>>::op_index(params, i as usize) =
+                Self::Param(this, i + 1, std::ptr::null::<i8>()); // Skip the receiver.
         }
         // Convert JS parameters to wasm numbers using the default transformation
         // and build the call.
-        rt::local!(args, SmallVector_Node_ptr_16);
-        SmallVector_Node_ptr_16::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
+        rt::local!(args, base_SmallVector_fb147<*mut Node, 16>);
+        <base_SmallVector_fb147<*mut Node, 16>>::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
             args,
             args_count as usize,
             rt::zeroed!(allocator<*mut Node>),
         );
         let _args = rt::guard(args);
         for i in 0..wasm_param_count {
-            let mut wasm_param = *SmallVector_Node_ptr_16::op_index(params, i as usize);
+            let mut wasm_param = *<base_SmallVector_fb147<*mut Node, 16>>::op_index(params, i as usize);
             // For Float32 parameters
             // we set UseInfo::CheckedNumberOrOddballAsFloat64 in
             // simplified-lowering and we need to add here a conversion from Float64
@@ -799,11 +804,11 @@ impl WasmWrapperGraphBuilder {
             {
                 wasm_param = GraphAssembler::TruncateFloat64ToFloat32(&raw mut (*this).gasm_.base, wasm_param);
             }
-            *SmallVector_Node_ptr_16::op_index(args, i.wrapping_add(1) as usize) = wasm_param;
+            *<base_SmallVector_fb147<*mut Node, 16>>::op_index(args, (i + 1) as usize) = wasm_param;
         }
         let jsval: *mut Node = {
-            rt::temp!(t_1, SmallVector_Node_ptr_16);
-            SmallVector_Node_ptr_16::base_ctor_T_2eba1::<{ base_kInlineSize_d7631 }>(t_1.p(), args);
+            rt::temp!(t_1, base_SmallVector_fb147<*mut Node, 16>);
+            <base_SmallVector_fb147<*mut Node, 16>>::base_ctor_T_2eba1::<{ base_kInlineSize_d7631 }>(t_1.p(), args);
             Self::BuildCallAndReturn(this, implicit_arg_handle, call_target, t_1.live(), frame_state)
         };
         Self::Return(this, jsval);
@@ -906,11 +911,11 @@ pub unsafe fn CompileWasmImportCallWrapper(
                                 op_shl_i8_array_ref::<StdoutStream, 128>(
                                     op_shl_i8_array_ref::<StdoutStream, 27>(
                                         t_1.live(),
-                                        c"Compiled WasmToJS wrapper ".as_ptr() as *const [i8; 27],
+                                        rt::literal(b"Compiled WasmToJS wrapper \0"),
                                     ),
                                     func_name,
                                 ),
-                                c", took ".as_ptr() as *const [i8; 8],
+                                rt::literal(b", took \0"),
                             ),
                             TimeDelta::InMicroseconds(&raw const time),
                         ),
@@ -970,11 +975,11 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
                                 op_shl_i8_array_ref::<StdoutStream, 128>(
                                     op_shl_i8_array_ref::<StdoutStream, 35>(
                                         t_1.live(),
-                                        c"Compiled WasmContinuation wrapper ".as_ptr() as *const [i8; 35],
+                                        rt::literal(b"Compiled WasmContinuation wrapper \0"),
                                     ),
                                     func_name,
                                 ),
-                                c", took ".as_ptr() as *const [i8; 8],
+                                rt::literal(b", took \0"),
                             ),
                             TimeDelta::InMicroseconds(&raw const time),
                         ),

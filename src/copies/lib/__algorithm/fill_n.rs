@@ -26,7 +26,7 @@ pub unsafe fn __fill_n_5f3d(
     while __n > 0 {
         *__first.op_deref() = std::ptr::null_mut::<FreeList_Entry>();
         __wrap_iter::<*mut *mut FreeList_Entry>::__Cr_op_inc_0be8d(&raw mut __first);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -40,7 +40,7 @@ pub unsafe fn __fill_n___wrap_iter_u8_ptr_isize_i32_0(
     while __n > 0 {
         *__first.op_deref() = *__value as u8;
         __wrap_iter::<*mut u8>::__Cr_op_inc_0be8d(&raw mut __first);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -54,7 +54,7 @@ pub unsafe fn __fill_n_atomic_u32_ptr_f387(
     while __n > 0 {
         atomic_u32::op_assign(__first, (*__value).to_i32() as u32);
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -68,7 +68,7 @@ pub unsafe fn __fill_n_csub_match_ptr_f5f7(
     while __n > 0 {
         sub_match::<*const i8>::op_assign(__first, __value);
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -78,7 +78,7 @@ pub unsafe fn __fill_n_u8_ptr_i32_i32_0(mut __first: *mut u8, mut __n: i32, __va
     while __n > 0 {
         *__first = *__value as u8;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -88,7 +88,7 @@ pub unsafe fn __fill_n_u8_ptr_isize_i32_0(mut __first: *mut u8, mut __n: isize, 
     while __n > 0 {
         *__first = *__value as u8;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -98,7 +98,7 @@ pub unsafe fn __fill_n_u8_ptr_u32_i32_0(mut __first: *mut u8, mut __n: u32, __va
     while __n > 0 {
         *__first = *__value as u8;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -108,7 +108,7 @@ pub unsafe fn __fill_n_u32_ptr_i32_i32_0(mut __first: *mut u32, mut __n: i32, __
     while __n > 0 {
         *__first = *__value as u32;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -118,7 +118,7 @@ pub unsafe fn __fill_n_u32_ptr_u32_i32_0(mut __first: *mut u32, mut __n: u32, __
     while __n > 0 {
         *__first = *__value as u32;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -128,7 +128,7 @@ pub unsafe fn __fill_n_usize_ptr_i32_i32_0(mut __first: *mut usize, mut __n: i32
     while __n > 0 {
         *__first = *__value as usize;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -142,7 +142,7 @@ pub unsafe fn __fill_n_usize_ptr_isize_i32_0(
     while __n > 0 {
         *__first = *__value as usize;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -156,7 +156,7 @@ pub unsafe fn __fill_n_ValueType_ptr_u32_ValueType_0(
     while __n > 0 {
         *__first = *__value;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }

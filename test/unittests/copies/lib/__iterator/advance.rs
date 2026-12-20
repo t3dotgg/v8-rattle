@@ -22,7 +22,7 @@ pub unsafe fn __advance_Iterator_(
 ) {
     while __n > 0 {
         ThreadedListBase_Iterator_::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::base_op_inc_1f8bc(__i);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
 }
 

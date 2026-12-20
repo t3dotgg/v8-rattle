@@ -334,7 +334,7 @@ pub unsafe fn MakeDuration_isize(hi: isize, lo: isize) -> Duration { MakeDuratio
 #[inline]
 pub unsafe fn MakeNormalizedDuration(sec: isize, ticks: isize) -> Duration {
     if ticks < 0 {
-        MakeDuration_isize(sec.wrapping_sub(1), ticks.wrapping_add(kTicksPerSecond))
+        MakeDuration_isize(sec.wrapping_sub(1), ticks + kTicksPerSecond)
     } else {
         MakeDuration_isize(sec, ticks)
     }
@@ -358,7 +358,7 @@ pub unsafe fn OppositeInfinity(d: Duration) -> Duration {
 pub unsafe fn NegateAndSubtractOne(n: isize) -> isize {
     // Note: Good compilers will optimize this expression to ~n when using
     // a two's-complement representation (which is required for int64_t).
-    if n < 0 { n.wrapping_add(1).wrapping_neg() } else { n.wrapping_neg().wrapping_sub(1) }
+    if n < 0 { -(n + 1) } else { -n - 1 }
 }
 
 #[inline]
@@ -367,18 +367,14 @@ pub unsafe fn FromUnixDuration(d: Duration) -> Time { Time::new(d) }
 #[inline]
 pub unsafe fn FromInt64_1000000000(v: isize, p2: ratio<1, 1000000000>) -> Duration {
     // Subsecond ratios cannot overflow.
-    MakeNormalizedDuration(
-        v / 1000000000,
-        (v % 1000000000).wrapping_mul(kTicksPerNanosecond).wrapping_mul(1000).wrapping_mul(1000).wrapping_mul(1000)
-            / 1000000000,
-    )
+    MakeNormalizedDuration(v / 1000000000, v % 1000000000 * kTicksPerNanosecond * 1000 * 1000 * 1000 / 1000000000)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn FromInt64(v: isize, p2: ratio<60>) -> Duration {
     if v <= isize::MAX / 60 && v >= isize::MIN / 60 {
-        MakeDuration(v.wrapping_mul(60), 0)
+        MakeDuration(v * 60, 0)
     } else if v > 0 {
         InfiniteDuration()
     } else {
@@ -420,7 +416,7 @@ pub unsafe fn op_neg(d: Duration) -> Duration {
     } else if IsInfiniteDuration(d) {
         OppositeInfinity(d)
     } else {
-        MakeDuration_isize(NegateAndSubtractOne(GetRepHi(d)), kTicksPerSecond.wrapping_sub(GetRepLo(d) as isize))
+        MakeDuration_isize(NegateAndSubtractOne(GetRepHi(d)), kTicksPerSecond - GetRepLo(d) as isize)
     }
 }
 

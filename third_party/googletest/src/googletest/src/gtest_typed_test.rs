@@ -114,10 +114,10 @@ impl TypedTestSuitePState {
                 if set_string::count_string_ref(tests, name) != 0 {
                     Message::op_shl_i8_array_ref::<28>(
                         Message::op_shl_string(
-                            Message::op_shl_i8_array_ref::<6>(errors, c"Test ".as_ptr() as *const [i8; 6]),
+                            Message::op_shl_i8_array_ref::<6>(errors, rt::literal(b"Test \0")),
                             name,
                         ),
-                        c" is listed more than once.\n".as_ptr() as *const [i8; 28],
+                        rt::literal(b" is listed more than once.\n\0"),
                     );
                     break 'next;
                 }
@@ -126,10 +126,10 @@ impl TypedTestSuitePState {
                 } else {
                     Message::op_shl_i8_array_ref::<35>(
                         Message::op_shl_string(
-                            Message::op_shl_i8_array_ref::<15>(errors, c"No test named ".as_ptr() as *const [i8; 15]),
+                            Message::op_shl_i8_array_ref::<15>(errors, rt::literal(b"No test named \0")),
                             name,
                         ),
-                        c" can be found in this test suite.\n".as_ptr() as *const [i8; 35],
+                        rt::literal(b" can be found in this test suite.\n\0"),
                     );
                 }
             }
@@ -144,13 +144,10 @@ impl TypedTestSuitePState {
             } {
                 Message::op_shl_i8_array_ref::<3>(
                     Message::op_shl_const_i8(
-                        Message::op_shl_i8_array_ref::<25>(
-                            errors,
-                            c"You forgot to list test ".as_ptr() as *const [i8; 25],
-                        ),
+                        Message::op_shl_i8_array_ref::<25>(errors, rt::literal(b"You forgot to list test \0")),
                         (*it).name,
                     ),
-                    c".\n".as_ptr() as *const [i8; 3],
+                    rt::literal(b".\n\0"),
                 );
             }
             it = (*it).next;

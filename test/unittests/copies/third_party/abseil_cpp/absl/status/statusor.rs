@@ -64,7 +64,6 @@ use crate::lib::variant::{
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
     StatusOrData_string_view, StatusOrData_tuple_string, StatusOrData_tuple_tuple_CopyableAny,
     internal_statusor_StatusOrData_af54d, internal_statusor_StatusOrData_c3f43,
@@ -73,7 +72,7 @@ use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
 use crate::third_party::abseil_cpp::absl::status::statusor::{
     StatusOr, StatusOr_5edc, StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_bool, StatusOr_i8,
     StatusOr_string_view, StatusOr_tuple_bool, StatusOr_tuple_i8, StatusOr_tuple_string,
-    StatusOr_tuple_tuple_CopyableAny,
+    StatusOr_tuple_tuple_CopyableAny, StatusOr_u8,
 };
 use crate::third_party::fuzztest::src::common::crashing_input_filename::InputFileComponents;
 use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
@@ -1692,39 +1691,9 @@ impl rt::Destroy for StatusOr<vector_u16> {
     unsafe fn destroy(this: *mut StatusOr<vector_u16>) { <StatusOr<vector_u16>>::absl_dtor_7dba5(this) }
 }
 
-impl rt::Destroy for StatusOr<u8, StatusOrData_u8> {
+impl rt::Destroy for StatusOr_u8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<u8, StatusOrData_u8>) {
-        StatusOr::<u8, StatusOrData_u8>::absl_dtor_96a91(this)
-    }
-}
-
-impl StatusOr<u8, StatusOrData_u8> {
-    #[inline]
-    pub unsafe fn absl_dtor_96a91(this: *mut Self) { StatusOrData_u8::dtor(this as *mut StatusOrData_u8); }
-
-    #[inline]
-    pub unsafe fn ctor_const_Status_0(this: *mut Self, v: *const Status) {
-        StatusOrData_u8::ctor_const_Status_0(this as *mut StatusOrData_u8, v);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_u8_0(this: *mut Self, u: u8) { Self::ctor_u8(this, in_place, u); }
-
-    #[inline]
-    pub unsafe fn absl_ok_const_265d6(this: *const Self) -> bool { Status::ok(&raw const (*this).base.status_) }
-
-    pub unsafe fn ctor_u8(this: *mut Self, p1: in_place_t, args: u8) {
-        StatusOrData_u8::ctor_u8(this as *mut StatusOrData_u8, in_place, args);
-    }
-
-    pub unsafe fn absl_status_526c4(ret: *mut Status, this: *mut Self) {
-        if Self::absl_ok_const_265d6(this) {
-            OkStatus(ret);
-        } else {
-            *ret = Status::absl_new_Status_ref_58f20(&raw mut (*this).base.status_);
-        }
-    }
+    unsafe fn destroy(this: *mut StatusOr_u8) { StatusOr_u8::absl_dtor_bf963(this) }
 }
 
 impl rt::Destroy for StatusOr<u32> {

@@ -287,7 +287,7 @@ impl CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test {
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Code::body_size(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            buffer_size.wrapping_add(unwinding_info_size),
+            buffer_size + unwinding_info_size,
         );
         rt::check!(_cmp, V8_Fatal, c"code->body_size() == buffer_size + unwinding_info_size");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -326,7 +326,7 @@ impl CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test {
             Code::unwinding_info_end(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                 .wrapping_sub(Code::instruction_start(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
                 as i32,
-            buffer_size.wrapping_add(unwinding_info_size),
+            buffer_size + unwinding_info_size,
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(code->unwinding_info_end() - code->instruction_start()) == buffer_size + unwinding_info_size");
     }

@@ -10,7 +10,7 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::imports::stdout;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_internal::{
-    ExternalPointerTag, TagRange, kFirstExternalTypeTag, kHeapObjectTag, kLastExternalTypeTag,
+    ExternalPointerTag, Internals, TagRange, kFirstExternalTypeTag, kHeapObjectTag, kLastExternalTypeTag,
 };
 use crate::include::v8_maybe::{
     Maybe, kNullMaybe, v8_Just_T_140_d378b, v8_Just_T_148_b0ff5, v8_Nothing_135_9b137, v8_Nothing_135_f3b17,
@@ -227,7 +227,7 @@ use crate::src::objects::prototype_info::{PrototypeInfo, PrototypeUsers};
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag, script_type};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::slots::{
-    FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_4d82c,
+    FullObjectSlot, SlotBase_CompressedObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_4d82c,
     internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
@@ -571,8 +571,8 @@ impl JSObject {
                     target_kind = PACKED_ELEMENTS;
                 }
             }
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut elements as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut elements as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
         target_kind
@@ -794,7 +794,7 @@ impl JSObject {
         // here, to avoid reading the map's instance size field twice.
         // See https://crbug.com/355120682.
         let instance_size_in_words = Map::instance_size_in_words(map.op_arrow());
-        let instance_size = instance_size_in_words.wrapping_shl(kTaggedSizeLog2 as u32);
+        let instance_size = instance_size_in_words << kTaggedSizeLog2;
         if instance_size == kVariableSizeSentinel {
             return 0;
         }
@@ -805,9 +805,7 @@ impl JSObject {
         // kSystemPointerSize) anyway.
         let in_object_properties =
             instance_size_in_words.wrapping_sub(Map::GetInObjectPropertiesStartInWords(map.op_arrow()) as i32);
-        instance_size
-            .wrapping_sub(Self::GetEmbedderFieldsStartOffset_Tagged_Map(map))
-            .wrapping_shr(kTaggedSizeLog2 as u32)
+        (instance_size.wrapping_sub(Self::GetEmbedderFieldsStartOffset_Tagged_Map(map)) >> kTaggedSizeLog2)
             .wrapping_sub(in_object_properties)
             / kEmbedderDataSlotSizeInTaggedSlots
     }
@@ -1115,7 +1113,7 @@ impl JSObject {
                     Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base),
                 );
                 current_offset = current_offset.wrapping_add(kEmbedderDataSlotSize as u32);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if is_slack_tracking_in_progress {
@@ -9718,7 +9716,7 @@ impl JSObject {
                     i as u32,
                 )) as usize);
             let k = NameDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index);
-            let value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+            let value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                 { NameDictionary::kEntryValueIndex },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -9780,7 +9778,7 @@ impl JSObject {
                 if field_storage.is_in_object {
                     Self::InObjectPropertyPutAtOffset(
                         object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        (field_storage.offset_in_words as i32).wrapping_mul(kTaggedSize),
+                        field_storage.offset_in_words as i32 * kTaggedSize,
                         value,
                         UPDATE_WRITE_BARRIER,
                     );
@@ -10037,16 +10035,7 @@ pub unsafe fn TestDictionaryPropertiesIntegrityLevel<
             if details.IsConfigurable() {
                 return false;
             }
-            if level_ == FROZEN
-                && (details.kind() == property_kind::kData
-                    || IsAccessorInfo(
-                        crate::src::objects::dictionary::Dictionary::<Dictionary, T>::ValueAt::<L, N, M>(
-                            dict.op_arrow() as *mut crate::src::objects::dictionary::Dictionary<Dictionary, T>,
-                            i,
-                        ),
-                    ))
-                && !details.IsReadOnly()
-            {
+            if level_ == FROZEN && (details.kind() == property_kind::kData || IsAccessorInfo(crate::src::objects::dictionary::Dictionary::<Dictionary, T>::internal_ValueAt_InternalIndex_cb55b::<L, N, M>(dict.op_arrow() as *mut crate::src::objects::dictionary::Dictionary<Dictionary, T>, i))) && !details.IsReadOnly() {
                 return false;
             }
         }
@@ -10431,11 +10420,7 @@ impl JSObject {
                 let mut attrs = attributes as i32;
                 // READ_ONLY is an invalid attribute for JS setters/getters.
                 if (attributes & READ_ONLY) as i32 != 0 && details.kind() == property_kind::kAccessor {
-                    let v = crate::src::objects::dictionary::Dictionary::<Dictionary, T>::ValueAt::<L, N, M>(
-                        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut crate::src::objects::dictionary::Dictionary<Dictionary, T>,
-                        i,
-                    );
+                    let v = crate::src::objects::dictionary::Dictionary::<Dictionary, T>::internal_ValueAt_InternalIndex_cb55b::<L, N, M>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut crate::src::objects::dictionary::Dictionary<Dictionary, T>, i);
                     if IsAccessorPair(v) {
                         attrs &= !(READ_ONLY as i32);
                     }
@@ -10852,7 +10837,7 @@ impl JSObject {
             object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
         );
         handle_Object(
-            Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+            Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                 { NameDictionary::kEntryValueIndex },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -10885,7 +10870,7 @@ impl JSObject {
         if !IsPropertyDictionary(backing_store.base) {
             return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
-        let mut maybe_obj = Dictionary::<NameDictionary, NameDictionaryShape>::TryValueAt::<
+        let mut maybe_obj = Dictionary::<NameDictionary, NameDictionaryShape>::internal_TryValueAt_InternalIndex_41c8d::<
             { NameDictionary::kEntryValueIndex },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -12130,7 +12115,7 @@ pub unsafe fn ShouldConvertToFastElements(
     } else {
         *new_capacity = NumberDictionary::max_number_key(dictionary.op_arrow()).wrapping_add(1);
     }
-    *new_capacity = index.wrapping_add(1).max(*new_capacity);
+    *new_capacity = (index + 1).max(*new_capacity);
     let dictionary_size = HashTableBase::Capacity(dictionary.op_arrow() as *const HashTableBase)
         .wrapping_mul(HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 as u32);
     // Turn fast if the dictionary only saves 50% space.
@@ -12160,7 +12145,7 @@ pub unsafe fn BestFittingFastElementsKind(object: internal_Tagged_c3d49<JSObject
                 break 'next;
             }
             if IsNumber(key) {
-                let value = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+                let value = Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { NumberDictionary::kEntryValueIndex },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -13117,7 +13102,7 @@ impl JSObject {
 
     pub const kMaxFirstInobjectPropertyOffset: i32 = (1 << kFirstInobjectPropertyOffsetBitCount) - 1;
 
-    pub const kEndOfStrongFieldsOffset: i32 = (offset_of!(Self, elements_) + kTaggedSize as usize) as i32;
+    pub const kEndOfStrongFieldsOffset: i32 = (offset_of!(Self, elements_) as i32).wrapping_add(kTaggedSize);
 
     pub const kHeaderSize: i32 = size_of::<Self>() as i32;
 
@@ -13129,6 +13114,12 @@ impl JSObject {
     pub const kMaxJSApiObjectEmbedderFields: i32 =
         (Self::kMaxFirstInobjectPropertyOffset - Self::kHeaderSize - kCppHeapPointerSlotSize) / kEmbedderDataSlotSize;
 }
+
+const _: () = assert!(offset_of!(JSObject, elements_) == size_of::<JSReceiver>());
+
+const _: () = assert!(JSObject::kHeaderSize == Internals::kJSObjectHeaderSize);
+
+const _: () = assert!(JSObject::kMaxInObjectProperties <= kMaxNumberOfDescriptors);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -13200,17 +13191,19 @@ impl JSAccessorPropertyDescriptor {
         (JSObject::kHeaderSize - 1) as u32;
     pub const kGetOffset: JSAccessorPropertyDescriptor_Enum =
         Self::JS_ACCESSOR_PROPERTY_DESCRIPTOR_FIELDS_StartOffset + 1;
-    pub const kGetOffsetEnd: JSAccessorPropertyDescriptor_Enum = (Self::kGetOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kGetOffsetEnd: JSAccessorPropertyDescriptor_Enum =
+        Self::kGetOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kSetOffset: JSAccessorPropertyDescriptor_Enum = Self::kGetOffsetEnd + 1;
-    pub const kSetOffsetEnd: JSAccessorPropertyDescriptor_Enum = (Self::kSetOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSetOffsetEnd: JSAccessorPropertyDescriptor_Enum =
+        Self::kSetOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kEnumerableOffset: JSAccessorPropertyDescriptor_Enum = Self::kSetOffsetEnd + 1;
     pub const kEnumerableOffsetEnd: JSAccessorPropertyDescriptor_Enum =
-        (Self::kEnumerableOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kEnumerableOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kConfigurableOffset: JSAccessorPropertyDescriptor_Enum = Self::kEnumerableOffsetEnd + 1;
     pub const kConfigurableOffsetEnd: JSAccessorPropertyDescriptor_Enum =
-        (Self::kConfigurableOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kConfigurableOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kSize: JSAccessorPropertyDescriptor_Enum = Self::kConfigurableOffsetEnd + 1;
-    pub const kSizeEnd: JSAccessorPropertyDescriptor_Enum = (Self::kSize as i32 + 0 - 1) as u32;
+    pub const kSizeEnd: JSAccessorPropertyDescriptor_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }
 
 /// JSDataPropertyDescriptor is just a JSObject with a specific initial map.
@@ -13228,18 +13221,19 @@ impl JSDataPropertyDescriptor {
     pub const JS_DATA_PROPERTY_DESCRIPTOR_FIELDS_StartOffset: JSDataPropertyDescriptor_Enum =
         (JSObject::kHeaderSize - 1) as u32;
     pub const kValueOffset: JSDataPropertyDescriptor_Enum = Self::JS_DATA_PROPERTY_DESCRIPTOR_FIELDS_StartOffset + 1;
-    pub const kValueOffsetEnd: JSDataPropertyDescriptor_Enum = (Self::kValueOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kValueOffsetEnd: JSDataPropertyDescriptor_Enum =
+        Self::kValueOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kWritableOffset: JSDataPropertyDescriptor_Enum = Self::kValueOffsetEnd + 1;
     pub const kWritableOffsetEnd: JSDataPropertyDescriptor_Enum =
-        (Self::kWritableOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kWritableOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kEnumerableOffset: JSDataPropertyDescriptor_Enum = Self::kWritableOffsetEnd + 1;
     pub const kEnumerableOffsetEnd: JSDataPropertyDescriptor_Enum =
-        (Self::kEnumerableOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kEnumerableOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kConfigurableOffset: JSDataPropertyDescriptor_Enum = Self::kEnumerableOffsetEnd + 1;
     pub const kConfigurableOffsetEnd: JSDataPropertyDescriptor_Enum =
-        (Self::kConfigurableOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kConfigurableOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kSize: JSDataPropertyDescriptor_Enum = Self::kConfigurableOffsetEnd + 1;
-    pub const kSizeEnd: JSDataPropertyDescriptor_Enum = (Self::kSize as i32 + 0 - 1) as u32;
+    pub const kSizeEnd: JSDataPropertyDescriptor_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }
 
 /// JSIteratorResult is just a JSObject with a specific initial map.
@@ -13255,11 +13249,13 @@ pub type JSIteratorResult_Enum = u32;
 impl JSIteratorResult {
     pub const JS_ITERATOR_RESULT_FIELDS_StartOffset: JSIteratorResult_Enum = (JSObject::kHeaderSize - 1) as u32;
     pub const kValueOffset: JSIteratorResult_Enum = Self::JS_ITERATOR_RESULT_FIELDS_StartOffset + 1;
-    pub const kValueOffsetEnd: JSIteratorResult_Enum = (Self::kValueOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kValueOffsetEnd: JSIteratorResult_Enum =
+        Self::kValueOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kDoneOffset: JSIteratorResult_Enum = Self::kValueOffsetEnd + 1;
-    pub const kDoneOffsetEnd: JSIteratorResult_Enum = (Self::kDoneOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kDoneOffsetEnd: JSIteratorResult_Enum =
+        Self::kDoneOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kSize: JSIteratorResult_Enum = Self::kDoneOffsetEnd + 1;
-    pub const kSizeEnd: JSIteratorResult_Enum = (Self::kSize as i32 + 0 - 1) as u32;
+    pub const kSizeEnd: JSIteratorResult_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }
 
 #[repr(C)]
@@ -13400,15 +13396,15 @@ impl JSPromiseWithResolversResult {
     pub const kPromiseOffset: JSPromiseWithResolversResult_Enum =
         Self::JS_PROMISE_WITHRESOLVERS_RESULT_FIELDS_StartOffset + 1;
     pub const kPromiseOffsetEnd: JSPromiseWithResolversResult_Enum =
-        (Self::kPromiseOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kPromiseOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kResolveOffset: JSPromiseWithResolversResult_Enum = Self::kPromiseOffsetEnd + 1;
     pub const kResolveOffsetEnd: JSPromiseWithResolversResult_Enum =
-        (Self::kResolveOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kResolveOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kRejectOffset: JSPromiseWithResolversResult_Enum = Self::kResolveOffsetEnd + 1;
     pub const kRejectOffsetEnd: JSPromiseWithResolversResult_Enum =
-        (Self::kRejectOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kRejectOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kSize: JSPromiseWithResolversResult_Enum = Self::kRejectOffsetEnd + 1;
-    pub const kSizeEnd: JSPromiseWithResolversResult_Enum = (Self::kSize as i32 + 0 - 1) as u32;
+    pub const kSizeEnd: JSPromiseWithResolversResult_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }
 
 /// JSUint8ArraySetFromResult is just a JSObject with a specific initial map.
@@ -13424,12 +13420,13 @@ impl JSUint8ArraySetFromResult {
     pub const JS_UINT8_ARRAY_SET_FROM_RESULT_FIELDS_StartOffset: JSUint8ArraySetFromResult_Enum =
         (JSObject::kHeaderSize - 1) as u32;
     pub const kReadOffset: JSUint8ArraySetFromResult_Enum = Self::JS_UINT8_ARRAY_SET_FROM_RESULT_FIELDS_StartOffset + 1;
-    pub const kReadOffsetEnd: JSUint8ArraySetFromResult_Enum = (Self::kReadOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kReadOffsetEnd: JSUint8ArraySetFromResult_Enum =
+        Self::kReadOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kWrittenOffset: JSUint8ArraySetFromResult_Enum = Self::kReadOffsetEnd + 1;
     pub const kWrittenOffsetEnd: JSUint8ArraySetFromResult_Enum =
-        (Self::kWrittenOffset as i32 + kTaggedSize - 1) as u32;
+        Self::kWrittenOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kSize: JSUint8ArraySetFromResult_Enum = Self::kWrittenOffsetEnd + 1;
-    pub const kSizeEnd: JSUint8ArraySetFromResult_Enum = (Self::kSize as i32 + 0 - 1) as u32;
+    pub const kSizeEnd: JSUint8ArraySetFromResult_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }
 
 #[repr(C)]

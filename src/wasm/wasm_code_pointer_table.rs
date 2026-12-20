@@ -13,7 +13,7 @@ use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
 };
 use crate::lib::__tree::{__tree_iterator_21be, __tree_node_c255};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::{__Cr_pair_Segment_FreelistHead_150a1, pair};
 use crate::lib::__vector::vector::vector_BigO;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_usize_WasmCodePointer};
 use crate::src::base::lazy_instance::LeakyObject;
@@ -222,27 +222,20 @@ impl WasmCodePointerTable {
                 continue;
             }
             // Freelist is (still) empty so extend this space by another segment.
-            let mut parts = SegmentedTable::<WasmCodePointerTableEntry, 134217728>::AllocateAndInitializeSegment(
-                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
-            );
-            let segment = __Cr_get_T_610_8d36b::<
-                SegmentedTable_Segment<WasmCodePointerTableEntry, 134217728>,
-                SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
-            >(&raw mut parts);
-            let freelist = __Cr_get_T_610_04e97::<
-                SegmentedTable_Segment<WasmCodePointerTableEntry, 134217728>,
-                SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
-            >(&raw mut parts);
+            let __Cr_pair_Segment_FreelistHead_150a1 { first: segment, second: mut freelist } =
+                SegmentedTable::<WasmCodePointerTableEntry, 134217728>::AllocateAndInitializeSegment(
+                    this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+                );
             // Do not allocate the last segment, as `kInvalidWasmCodePointer` (-1) masks
             // to its last entry (`kIndexSpaceSize - 1`) and must remain unmapped so
             // calls to invalid code pointers reliably crash.
-            if (*segment).last_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>() == WasmCodePointer::kIndexSpaceSize - 1 {
+            if segment.last_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>() == WasmCodePointer::kIndexSpaceSize - 1 {
                 V8::FatalProcessOutOfMemory(std::ptr::null_mut::<Isolate>(), c"WasmCodePointerTable::AllocateUninitializedEntry".as_ptr(), V8_kNoOOMDetails.p());
             }
             // Take out the first entry before we link it to the freelist_head.
-            allocated_entry = Self::AllocateEntryFromFreelistNonAtomic(this, freelist);
+            allocated_entry = Self::AllocateEntryFromFreelistNonAtomic(this, &raw mut freelist);
             // Merge the new freelist entries into our freelist.
-            Self::LinkFreelist(this, *freelist, (*segment).last_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>());
+            Self::LinkFreelist(this, freelist, segment.last_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>());
             return WasmCodePointer::new_u32(allocated_entry);
         }
     }
@@ -387,17 +380,17 @@ impl WasmCodePointerTable {
     }
 }
 
-pub static GetProcessWideWasmCodePointerTable_object: rt::Global<LeakyObject<WasmCodePointerTable, 80>> =
+pub static GetProcessWideWasmCodePointerTable_object: rt::Global<LeakyObject<WasmCodePointerTable>> =
     rt::Global::zeroed();
 
 pub static GetProcessWideWasmCodePointerTable_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetProcessWideWasmCodePointerTable() -> *mut WasmCodePointerTable {
     if GetProcessWideWasmCodePointerTable_object_guard.begin() {
-        LeakyObject::<WasmCodePointerTable, 80>::base_ctor_233_97e87(GetProcessWideWasmCodePointerTable_object.p());
+        LeakyObject::<WasmCodePointerTable>::base_ctor_233_97e87(GetProcessWideWasmCodePointerTable_object.p());
         GetProcessWideWasmCodePointerTable_object_guard.end();
     }
-    LeakyObject::<WasmCodePointerTable, 80>::base_get_79fc9(GetProcessWideWasmCodePointerTable_object.p())
+    LeakyObject::<WasmCodePointerTable>::base_get_79fc9(GetProcessWideWasmCodePointerTable_object.p())
 }
 
 impl WasmCodePointerTable {
@@ -439,7 +432,7 @@ impl WasmCodePointerTable {
         let mut i: usize = 0;
         while i < vector_BigO::size(entries).wrapping_sub(1) {
             let entry = *vector_BigO::op_index(entries, i);
-            let next_entry = *vector_BigO::op_index(entries, i.wrapping_add(1));
+            let next_entry = *vector_BigO::op_index(entries, i + 1);
             WasmCodePointerTableEntry::MakeFreelistEntry(
                 SegmentedTable::<WasmCodePointerTableEntry, 134217728>::at(
                     this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
@@ -447,7 +440,7 @@ impl WasmCodePointerTable {
                 ),
                 next_entry,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         new_freelist
     }
@@ -566,7 +559,7 @@ impl WasmCodePointerTable {
         while __Cr_op_ne_T_T_c0603::<usize, WasmCodePointer, __tree_node_c255>(begin_1, end_1) {
             let parts = __map_iterator::<__tree_iterator_21be>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
                 as *const pair<usize, WasmCodePointer>;
-            let handle = __Cr_get_T_604_94f2d::<usize, WasmCodePointer>(parts);
+            let handle = &raw const (*parts).second;
             Self::FreeEntry(this, *handle);
             __map_iterator::<__tree_iterator_21be>::op_inc(&raw mut begin_1);
         }

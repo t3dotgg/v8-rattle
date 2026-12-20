@@ -10,8 +10,8 @@ use crate::lib::__utility::integer_sequence::{
 use crate::lib::tuple::{
     __Cr___tuple_impl_babb9, __Cr___tuple_impl_eb22b, __Cr_get_T_1086_1438f, __Cr_get_T_1086_b3a4b,
     __Cr_get_T_1086_bca7d, __Cr_get_T_1086_dd313, __Cr_get_T_1086_eaefb,
-    __Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_45739, __Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_ef117, __Cr_tuple_273e7,
-    __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, __Cr_tuple_83f8_883f8, tuple_4632, tuple_CmpOp_ref_c30e,
+    __Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_45739, __Cr_get_tuple_Kind_ref_Kind_ref_ref_1086_ef117, __Cr_tuple_39ed7,
+    __Cr_tuple_5a701, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, __Cr_tuple_83f8_883f8, tuple_4632, tuple_CmpOp_ref_c30e,
     tuple_Enum_ref_Enum_ref, tuple_InstanceType_ref_4361, tuple_Kind_ref_273b, tuple_Kind_ref_Kind_ref,
     tuple_Kind_ref_Kind_ref_Kind_ref, tuple_abdf, tuple_cfb9, tuple_i32_ref_i32_ref_i32_ref,
 };
@@ -45,7 +45,7 @@ pub struct turboshaft_any_of_da08d<Ts0, T = __tuple_impl_54e7> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_any_of_2aecf<Ts0, T = __Cr___tuple_impl_babb9> {
-    pub base: __Cr_tuple_273e7<*const Ts0, *const Ts0, T>,
+    pub base: __Cr_tuple_5a701<*const Ts0, *const Ts0, T>,
     pub _of: std::marker::PhantomData<Ts0>,
 }
 

@@ -12,12 +12,12 @@ use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_6562b};
-use crate::src::base::small_vector::{SmallVector_const_Block_ptr_128, base_kInlineSize_2d434};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_2d434};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_ReschedulingReducer_GraphVisitor, EmitProjectionReducer_e842, GraphEmitter_6d19,
-    ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_ReschedulingReducer_GraphVisitor, EmitProjectionReducer_e842,
+    GraphEmitter_6d19, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator, block_kind};
@@ -51,7 +51,7 @@ impl ReschedulingReducer_60b4 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_ReschedulingReducer_GraphVisitor {
-        (this as *mut u8).sub(32) as *mut Assembler_ReschedulingReducer_GraphVisitor
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_ReschedulingReducer_GraphVisitor
     }
 
     #[inline]
@@ -61,12 +61,13 @@ impl ReschedulingReducer_60b4 {
         );
         (*this).graph_ = Assembler_ReschedulingReducer_GraphVisitor::input_graph(Self::Asm(this));
         (*this).trace_scheduling_ = false;
-        (*this).op_states_ = FixedOpIndexSidetable::<ReschedulingReducer_60b4_OpState>::new_T(
-            Graph::op_id_count(Assembler_ReschedulingReducer_GraphVisitor::input_graph(Self::Asm(this))) as usize,
-            rescheduling_reducer_60b4_op_state::kPending,
-            Assembler_ReschedulingReducer_GraphVisitor::phase_zone(Self::Asm(this)),
-            Assembler_ReschedulingReducer_GraphVisitor::input_graph(Self::Asm(this)),
-        );
+        (*this).op_states_ =
+            FixedOpIndexSidetable::<ReschedulingReducer_60b4_OpState>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
+                Graph::op_id_count(Assembler_ReschedulingReducer_GraphVisitor::input_graph(Self::Asm(this))) as usize,
+                rescheduling_reducer_60b4_op_state::kPending,
+                Assembler_ReschedulingReducer_GraphVisitor::phase_zone(Self::Asm(this)),
+                Assembler_ReschedulingReducer_GraphVisitor::input_graph(Self::Asm(this)),
+            );
     }
 
     #[inline]
@@ -84,7 +85,7 @@ impl ReschedulingReducer_60b4 {
             );
         }
         if !(*op).effect_handlers.empty() {
-            let output_handlers = Zone::AllocateVector::<EffectHandler>(
+            let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                 Assembler_ReschedulingReducer_GraphVisitor::graph_zone(Self::Asm(this)),
                 (*op).effect_handlers.size(),
             );
@@ -102,7 +103,7 @@ impl ReschedulingReducer_60b4 {
                 } else {
                     (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Assembler_ReschedulingReducer_GraphVisitor::set_effect_handlers_for_next_call(
                 Self::Asm(this),
@@ -296,20 +297,20 @@ impl RandomRescheduler {
 
     #[inline]
     pub unsafe fn VisitAllBlocks(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const((*this).base.base_ReschedulingReducer_60b4.graph_),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::VisitBlock(this, block);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -604,7 +605,7 @@ impl RandomRescheduler {
         if ready_op_count == 0 {
             return OpIndex::Invalid();
         }
-        let pick: usize = rt::rem(RandomNumberGenerator::NextInt64(&raw mut (*this).rng_) as usize, ready_op_count);
+        let pick = RandomNumberGenerator::NextInt64(&raw mut (*this).rng_) as usize % ready_op_count;
         *ZoneVector::<OpIndex>::op_index(&raw mut (*this).ready_ops_, pick)
     }
 

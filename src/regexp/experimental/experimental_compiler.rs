@@ -388,7 +388,7 @@ pub struct Label {
 
 impl Label {
     #[inline(always)]
-    pub unsafe fn bound_index_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(4) as *mut i32 }
+    pub unsafe fn bound_index_(&self) -> *mut i32 { &raw const self.unbound_patch_list_begin_ as *mut i32 }
 }
 
 impl Label {
@@ -416,7 +416,7 @@ impl BytecodeAssembler {
     /// the `tree` size we're going to compile?
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { zone_: zone, code_: ZoneList::<Instruction>::new_i32(0, zone) }
+        Self { zone_: zone, code_: ZoneList::<Instruction>::internal_new_i32_Zone_ptr_73e29(0, zone) }
     }
 
     #[inline]
@@ -1325,7 +1325,7 @@ impl CompileVisitor {
                     this as *mut Visitor,
                     std::ptr::null_mut::<rt::c_void>(),
                 );
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
         } else {
             let range_1 = Alternative::nodes(node);
@@ -1358,7 +1358,7 @@ impl CompileVisitor {
             // union of k intervals is a union of at most k + 1 intervals.
             let negated_ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 (*this).zone_,
-                ZoneList::<CharacterRange>::new_i32(
+                ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(
                     ZoneList::<CharacterRange>::length(ranges).wrapping_add(1),
                     (*this).zone_,
                 ),
@@ -1391,7 +1391,7 @@ impl CompileVisitor {
             let from_uc16 = from as u16;
             let to_uc16 = to.min(kMaxSupportedCodepoint) as u16;
             BytecodeAssembler::ConsumeRange(&raw mut (*this).assembler_, from_uc16, to_uc16);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1433,7 +1433,7 @@ impl CompileVisitor {
                     *data.at(i as usize),
                     *data.at(i as usize),
                 );
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
         } else {
             let range_1 = Atom::data(node);
@@ -1758,7 +1758,7 @@ impl CompileVisitor {
             let mut i: i32 = 0;
             while i < Quantifier::min(node).wrapping_sub(1) {
                 CompileVisitor_VisitQuantifier_Lambda::call(&raw const emit_body);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Compile the optional repetitions, using an optimized plus when
             // possible.
@@ -1784,7 +1784,7 @@ impl CompileVisitor {
             let mut i: i32 = 0;
             while i < Quantifier::min(node) {
                 CompileVisitor_VisitQuantifier_Lambda::call(&raw const emit_body);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Compile the optional repetitions, using stars or repetitions.
             match Quantifier::quantifier_type(node) {
@@ -1933,7 +1933,7 @@ impl CompileVisitor {
                     this as *mut Visitor,
                     std::ptr::null_mut::<rt::c_void>(),
                 );
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
         } else {
             let range_1 = Text::elements(node);

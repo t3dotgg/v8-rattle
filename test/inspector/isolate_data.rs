@@ -215,7 +215,7 @@ impl InspectorIsolateData {
                 (*this).isolate_.get(),
                 String_::NewFromUtf8Literal_i8_array_ref::<15, 15>(
                     (*this).isolate_.get(),
-                    c"notInspectable".as_ptr() as *const [i8; 15],
+                    rt::literal(b"notInspectable\0"),
                     new_string_type::kNormal,
                 ),
             ),
@@ -902,11 +902,7 @@ impl InspectorIsolateData {
         let promise = PromiseRejectMessage::GetPromise(&raw const data);
         let id_private = Private::ForApi(
             isolate,
-            String_::NewFromUtf8Literal_i8_array_ref::<3, 3>(
-                isolate,
-                c"id".as_ptr() as *const [i8; 3],
-                new_string_type::kNormal,
-            ),
+            String_::NewFromUtf8Literal_i8_array_ref::<3, 3>(isolate, rt::literal(b"id\0"), new_string_type::kNormal),
         );
         if PromiseRejectMessage::GetEvent(&raw const data) == kPromiseHandlerAddedAfterReject {
             let mut id = Local::<Value>::new();
@@ -1147,7 +1143,7 @@ impl InspectorIsolateData {
                 context,
                 Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<14, 14>(
                     Self::isolate(this),
-                    c"monitorEvents".as_ptr() as *const [i8; 14],
+                    rt::literal(b"monitorEvents\0"),
                     new_string_type::kNormal,
                 )),
                 Local::<Value>::new_T_373::<Function>(fn_),
@@ -1158,7 +1154,7 @@ impl InspectorIsolateData {
                 context,
                 Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<16, 16>(
                     Self::isolate(this),
-                    c"unmonitorEvents".as_ptr() as *const [i8; 16],
+                    rt::literal(b"unmonitorEvents\0"),
                     new_string_type::kNormal,
                 )),
                 Local::<Value>::new_T_373::<Function>(fn_),
@@ -1179,7 +1175,7 @@ impl InspectorIsolateData {
             origin,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<21, 21>(
                 Self::isolate(this),
-                c"internal-console-api".as_ptr() as *const [i8; 21],
+                rt::literal(b"internal-console-api\0"),
                 new_string_type::kNormal,
             )),
             0,

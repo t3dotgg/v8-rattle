@@ -199,7 +199,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::common_policy_tra
     common_policy_traits_FlatHashSetPolicy_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    Allocate, Deallocate, EqualElement, EqualElement_5e64, EqualElement_FastTypeIdType_9acc,
+    Allocate, Deallocate, EqualElement, EqualElement_0d02, EqualElement_5e64, EqualElement_FastTypeIdType_9acc,
     EqualElement_SnapshotScopeId_b327, EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8,
     EqualElement_string_StringEq, EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16,
     EqualElement_u32_equal_to_u32, EqualElement_u8_equal_to_u8, HashElement_583b,
@@ -516,7 +516,7 @@ pub static DtorPolicy_R_a5a2_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
 pub unsafe fn TransferNRelocatable_1(p1: *mut rt::c_void, dst: *mut rt::c_void, src: *mut rt::c_void, count: usize) {
     // TODO(b/382423690): Experiment with making specialization for power of 2 and
     // non power of 2. This would require passing the size of the slot.
-    rt::memcpy(dst, src, 1usize.wrapping_mul(count));
+    rt::memcpy(dst, src, 1 * count);
 }
 
 #[inline(never)]
@@ -955,7 +955,7 @@ impl raw_hash_set_FlatHashSetPolicy_string {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_string_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -1303,7 +1303,7 @@ impl raw_hash_set_4579 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_i32_vector_ASTNode_ptr_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -1584,7 +1584,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_unique_ptr_M
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_string_unique_ptr_MoveOnlyAny_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -1940,7 +1940,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy_DictionaryEntry_str
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_DictionaryEntry_string_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -2194,7 +2194,7 @@ impl raw_hash_set_9456 {
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_2667b(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -2304,6 +2304,16 @@ impl raw_hash_set_939e {
     }
 
     #[inline]
+    pub unsafe fn construct_DictionaryEntry_vector_u8_ref(
+        this: *mut Self,
+        slot: *mut DictionaryEntry<vector_JsType>,
+        args: *const DictionaryEntry<vector_JsType>,
+    ) {
+        let mut alloc_ = allocator::<DictionaryEntry<vector_JsType>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits_9307::construct_2720(&raw mut alloc_, slot, args);
+    }
+
+    #[inline]
     pub unsafe fn container_internal_destructor_impl_7eace(this: *mut Self) {
         if SwisstableGenerationsEnabled() && Self::maybe_invalid_capacity(this).IsMovedFrom() {
             return;
@@ -2312,6 +2322,23 @@ impl raw_hash_set_939e {
             return;
         }
         Destruct_0(Self::common(this), Self::container_internal_GetDtorPolicy_4b8f9());
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_DictionaryEntry_vector_u8(
+        this: *const Self,
+        key: *const DictionaryEntry<vector_JsType>,
+        slot: *mut DictionaryEntry<vector_JsType>,
+    ) -> bool {
+        hash_policy_traits_9e87::apply_d9f4(
+            &mut {
+                let mut v_1 = rt::room!(EqualElement_0d02);
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<__Cr_equal_to_7c429<DictionaryEntry<vector_JsType>>>(this);
+                v_1
+            },
+            common_policy_traits_9307::container_internal_element_T_85_c9d7d(slot),
+        )
     }
 
     #[inline(always)]
@@ -2348,7 +2375,7 @@ impl raw_hash_set_939e {
         key: *const DictionaryEntry<vector_JsType>,
     ) -> pair_1fdf {
         if !Self::empty_when_small(this) {
-            if Self::container_internal_equal_to_T_T_const_3790_7bca9(
+            if Self::equal_to_DictionaryEntry_vector_u8(
                 this,
                 key,
                 Self::single_slot::<DictionaryEntry<vector_JsType>>(this),
@@ -2400,7 +2427,7 @@ impl raw_hash_set_939e {
                         &raw const seq,
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
-                    if Self::container_internal_equal_to_T_T_const_3790_7bca9(this, key, slot) {
+                    if Self::equal_to_DictionaryEntry_vector_u8(this, key, slot) {
                         return pair_1fdf::__Cr_new_T_T_155_a811d(slot, false);
                     }
                     if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
@@ -2465,6 +2492,17 @@ impl raw_hash_set_939e {
     }
 
     #[inline]
+    pub unsafe fn emplace_at_DictionaryEntry_vector_u8_ref(
+        this: *mut Self,
+        slot: *mut DictionaryEntry<vector_JsType>,
+        args: *const DictionaryEntry<vector_JsType>,
+    ) {
+        Self::construct_DictionaryEntry_vector_u8_ref(this, slot, args);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
+    }
+
+    #[inline]
     pub unsafe fn container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_f339e(
         set: *mut rt::c_void,
         dst: *mut rt::c_void,
@@ -2476,7 +2514,7 @@ impl raw_hash_set_939e {
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_2667b(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -2730,7 +2768,7 @@ impl raw_hash_set_ea0c {
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_2667b(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -5707,7 +5745,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_318a5(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }
@@ -6124,7 +6162,7 @@ impl raw_hash_set_939e_EmplaceDecomposable {
     ) -> pair<raw_hash_set_939e_iterator, bool> {
         let res = raw_hash_set_939e::find_or_prepare_insert_DictionaryEntry_vector_u8((*this).s, key);
         if res.second {
-            raw_hash_set_939e::container_internal_emplace_at_T_T_4063_4a321((*this).s, res.first, args);
+            raw_hash_set_939e::emplace_at_DictionaryEntry_vector_u8_ref((*this).s, res.first, args);
         }
         pair::<raw_hash_set_939e_iterator, bool>::__Cr_new_T_T_155_a811d(
             raw_hash_set_939e::non_iterable_iterator_at_slot::<DictionaryEntry<vector_JsType>>((*this).s, res.first),

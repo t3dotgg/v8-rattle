@@ -10,7 +10,7 @@ use crate::imports::__cxa_demangle;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_846b};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_usize};
+use crate::lib::__utility::pair::pair_const_string_usize;
 use crate::lib::__vector::vector::{vector_string, vector_string_view};
 use crate::lib::ctype::isspace;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_string_usize};
@@ -64,11 +64,7 @@ pub unsafe fn Basename(ret: *mut basic_string<i8>, path: basic_string_view<i8, c
     let slash = path.find_last_of(b'/' as i8, usize::MAX);
     <basic_string<i8>>::ctor_string_view_0(
         ret,
-        if slash == usize::MAX {
-            path
-        } else {
-            path.__Cr_substr_usize_usize_const_620df(slash.wrapping_add(1), usize::MAX)
-        },
+        if slash == usize::MAX { path } else { path.__Cr_substr_usize_usize_const_620df(slash + 1, usize::MAX) },
         rt::zeroed!(allocator<i8>),
     );
 }
@@ -158,8 +154,7 @@ pub unsafe fn ParseBacktraceFrame(
     if close == usize::MAX || close < open {
         return false;
     }
-    let inner =
-        line.__Cr_substr_usize_usize_const_620df(open.wrapping_add(1), close.wrapping_sub(open).wrapping_sub(1));
+    let inner = line.__Cr_substr_usize_usize_const_620df(open + 1, close.wrapping_sub(open).wrapping_sub(1));
     let plus = inner.__Cr_rfind_i8_ptr_usize_const_7158e(c"+0x".as_ptr(), usize::MAX);
     if plus == usize::MAX {
         return false;
@@ -210,7 +205,7 @@ pub unsafe fn ParseSanitizerFrame(line: basic_string_view<i8, char_traits_i8>, s
         if c as u8 == b' ' && depth <= 0 {
             break;
         }
-        end = end.wrapping_add(1);
+        end += 1;
     }
     {
         rt::temp!(t_1, basic_string<i8>);
@@ -251,8 +246,7 @@ pub unsafe fn ShortFunctionName(ret: *mut basic_string<i8>, symbol: *const basic
             let next = <basic_string<i8>>::find(ret, b'(' as i8, paren.wrapping_add(1));
             paren = next;
         } else if paren >= 8
-            && <basic_string<i8>>::compare_usize_usize_i8_ptr_const(ret, paren.wrapping_sub(8), 8, c"operator".as_ptr())
-                == 0
+            && <basic_string<i8>>::compare_usize_usize_i8_ptr_const(ret, paren - 8, 8, c"operator".as_ptr()) == 0
         {
             let next = <basic_string<i8>>::find(ret, b'(' as i8, paren.wrapping_add(2));
             paren = next;
@@ -280,7 +274,7 @@ pub unsafe fn ShortFunctionName(ret: *mut basic_string<i8>, symbol: *const basic
     if last_space != usize::MAX
         && <basic_string<i8>>::find_i8_ptr_usize_const(ret, c"operator ".as_ptr(), 0) == usize::MAX
     {
-        <basic_string<i8>>::erase_usize(ret, 0, last_space.wrapping_add(1));
+        <basic_string<i8>>::erase_usize(ret, 0, last_space + 1);
     }
     core::mem::forget(_name);
 }
@@ -358,8 +352,8 @@ pub unsafe fn RecursionCycle(ret: *mut vector_string, frames: *const vector_stri
     {
         let parts = __map_iterator::<__tree_iterator_846b>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
             as *const pair_const_string_usize;
-        let function = __Cr_get_T_604_b0417::<basic_string<i8>, usize>(parts);
-        let count = __Cr_get_T_604_94f2d::<basic_string<i8>, usize>(parts);
+        let function = &raw const (*parts).first;
+        let count = &raw const (*parts).second;
         if *count >= kMinRecursionRepeats {
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut cycle, function);
             covered = covered.wrapping_add(*count);
@@ -448,7 +442,7 @@ impl CrashSignature {
                                 Basename(
                                     t_5.p(),
                                     rest.__Cr_substr_usize_usize_const_620df(
-                                        open.wrapping_add(1),
+                                        open + 1,
                                         close.wrapping_sub(open).wrapping_sub(1),
                                     ),
                                 );
@@ -542,7 +536,7 @@ impl CrashSignature {
                                 <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(text, t_15.live());
                             }
                             // The check that failed usually follows within a few lines.
-                            let mut j = i.wrapping_add(1);
+                            let mut j = i + 1;
                             while j < vector_string_view::size(lines) && j < i.wrapping_add(6) {
                                 let next = *vector_string_view::op_index(lines, j);
                                 let at = next.find_string_view(*CrashSignature_FromOutput_kCheck.p(), 0);
@@ -573,13 +567,13 @@ impl CrashSignature {
                                     <basic_string<i8>>::op_add_assign_i8_ptr(text, c" sandbox violation".as_ptr());
                                     break;
                                 }
-                                j = j.wrapping_add(1);
+                                j += 1;
                             }
                         }
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 2. Sanitizer reports.
         if <basic_string<i8>>::__Cr_empty_const_672c8(text) {
@@ -643,7 +637,7 @@ impl CrashSignature {
                 // not part of the signature).
                 let space = rest.find(b' ' as i8, 0);
                 if space != usize::MAX {
-                    let mut code = rest.__Cr_substr_usize_usize_const_620df(space.wrapping_add(1), usize::MAX);
+                    let mut code = rest.__Cr_substr_usize_usize_const_620df(space + 1, usize::MAX);
                     let end = code.find(b' ' as i8, 0);
                     if end != usize::MAX {
                         code = code.__Cr_substr_usize_usize_const_620df(0, end);
@@ -680,7 +674,7 @@ impl CrashSignature {
                         );
                         <basic_string<i8>>::op_add_assign_string_ref(text, t_23.live());
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             let mut i: usize = 0;
@@ -694,7 +688,7 @@ impl CrashSignature {
                     );
                     <basic_string<i8>>::op_add_assign_string_ref(text, t_24.live());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if signal == 0 && vector_string::empty(frames) {
                 {

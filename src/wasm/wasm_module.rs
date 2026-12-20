@@ -20,7 +20,7 @@ use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __tree_const_iterator_e556, __tree_iterator_0811, __tree_iterator_2812, __tree_node_e1ab,
     __tree_node_fa79,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_make_pair_T_T_525_9be21, pair, pair_const_u32_NameMap};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_const_u32_NameMap};
 use crate::lib::__vector::vector::{
     __Cr_vector_a38e9, vector_BigO, vector_CanonicalTypeIndex, vector_CustomSectionOffset, vector_JsType,
     vector_NameMap, vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmExport,
@@ -101,7 +101,7 @@ use crate::src::wasm::wasm_constants::{
 };
 use crate::src::wasm::wasm_engine::{max_mem32_pages, max_mem64_pages};
 use crate::src::wasm::wasm_features::{CompileTimeImports, compile_time_import};
-use crate::src::wasm::wasm_limits::kV8MaxWasmFunctionSize;
+use crate::src::wasm::wasm_limits::{kV8MaxRttSubtypingDepth, kV8MaxWasmFunctionSize};
 use crate::src::wasm::wasm_objects::{FeedbackConstants, WasmModuleObject, kInternalize, kNoInternalize};
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::wasm::well_known_imports::{IsCompileTimeImport, WellKnownImport, WellKnownImportsList};
@@ -125,6 +125,9 @@ pub unsafe fn UpdateComputedInformation(memory: *mut WasmMemory) {
         (*memory).bounds_checks = kExplicitBoundsChecks;
     }
 }
+
+// Ensure that the max subtyping depth can be stored in the TypeDefinition.
+const _: () = assert!(kV8MaxRttSubtypingDepth <= u8::MAX as u32);
 
 impl AdaptiveMap<AdaptiveMap<WireBytesRef>> {
     pub unsafe fn wasm_FinishInitialization_44bfe(this: *mut Self) {
@@ -206,7 +209,7 @@ impl AdaptiveMap<AdaptiveMap<WireBytesRef>> {
             {
                 let parts = __map_iterator::<__tree_iterator_2812>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
                     as *const pair_const_u32_NameMap;
-                let inner_map = __Cr_get_T_604_94f2d::<u32, AdaptiveMap<WireBytesRef>>(parts);
+                let inner_map = &raw const (*parts).second;
                 result = result.wrapping_add(
                     AdaptiveMap::<WireBytesRef>::wasm_EstimateCurrentMemoryConsumption_const_f1978(inner_map),
                 );
@@ -1450,7 +1453,7 @@ impl TypeFeedbackStorage {
         let end_1 = unordered_map_u32_FunctionTypeFeedback::end_const(&raw const (*this).feedback_for_function);
         while !__Cr_op_eq_T_T_7a4cb::<u32, FunctionTypeFeedback>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let feedback = __Cr_get_T_604_94f2d::<u32, FunctionTypeFeedback>(parts);
+            let feedback = &raw const (*parts).second;
             result = result.wrapping_add(ContentSize_CallSiteFeedback(&raw const (*feedback).feedback_vector));
             result = result.wrapping_add(
                 <UniqueArray<u32>>::size(&raw const (*feedback).call_targets).wrapping_mul(size_of::<u32>()),
@@ -1483,8 +1486,7 @@ impl WasmModule {
             &raw const (*(this as *mut Self)).type_feedback,
         ));
         // For type_feedback.well_known_imports:
-        result =
-            result.wrapping_add(((*this).num_imported_functions as usize).wrapping_mul(size_of::<WellKnownImport>()));
+        result = result.wrapping_add((*this).num_imported_functions as usize * size_of::<WellKnownImport>());
         result = result.wrapping_add(LazilyGeneratedNames::EstimateCurrentMemoryConsumption(
             &raw const (*(this as *mut Self)).lazily_generated_names,
         ));
@@ -1598,11 +1600,7 @@ pub mod address_type {
 
 #[inline]
 pub unsafe fn AddressTypeToStr(address_type: AddressType) -> *const i8 {
-    (if address_type == address_type::kI32 {
-        c"i32".as_ptr() as *const [i8; 4]
-    } else {
-        c"i64".as_ptr() as *const [i8; 4]
-    }) as *const i8
+    (if address_type == address_type::kI32 { rt::literal(b"i32\0") } else { rt::literal(b"i64\0") }) as *const i8
 }
 
 #[inline]
@@ -1703,7 +1701,7 @@ impl WasmGlobal {
     /// Used for non-imported or non-mutable globals: Index into the instance's
     /// `tagged_globals_buffer` or `untagged_globals_buffer`.
     #[inline(always)]
-    pub unsafe fn index_in_buffer(&self) -> *mut u32 { (&raw const *self as *mut u8).add(16) as *mut u32 }
+    pub unsafe fn index_in_buffer(&self) -> *mut u32 { &raw const self.mutable_imported_global_index as *mut u32 }
 }
 
 /// Static representation of a wasm tag type.
@@ -2058,13 +2056,15 @@ pub struct TypeDefinition {
 
 impl TypeDefinition {
     #[inline(always)]
-    pub unsafe fn struct_type(&self) -> *mut *const StructType { &raw const *self as *mut *const StructType }
+    pub unsafe fn struct_type(&self) -> *mut *const StructType {
+        &raw const self.function_sig as *mut *const StructType
+    }
 
     #[inline(always)]
-    pub unsafe fn array_type(&self) -> *mut *const ArrayType { &raw const *self as *mut *const ArrayType }
+    pub unsafe fn array_type(&self) -> *mut *const ArrayType { &raw const self.function_sig as *mut *const ArrayType }
 
     #[inline(always)]
-    pub unsafe fn cont_type(&self) -> *mut *const ContType { &raw const *self as *mut *const ContType }
+    pub unsafe fn cont_type(&self) -> *mut *const ContType { &raw const self.function_sig as *mut *const ContType }
 }
 
 pub type TypeDefinition_Kind = i8;
@@ -2588,6 +2588,13 @@ impl WasmModuleSignatureStorage {
     }
 
     #[inline]
+    pub unsafe fn AllocateArray_bool(this: *mut Self, count: usize) -> *mut bool {
+        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<bool>());
+        rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
+        Self::Allocate(this, count * size_of::<bool>(), align_of::<bool>()) as *mut bool
+    }
+
+    #[inline]
     pub unsafe fn AllocateArray<T: Copy>(this: *mut Self, count: usize) -> *mut T {
         let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<T>());
         rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
@@ -2652,7 +2659,7 @@ impl WasmModuleSignatureStorage {
         });
         let mut new_storage = vector_JsType::new();
         let _new_storage = rt::guard(&raw mut new_storage);
-        vector_JsType::__Cr_reserve_usize_4df19(&raw mut new_storage, new_length);
+        vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut new_storage, new_length);
         vector_vector_u8::__Cr_push_back_T_5c91b(&raw mut (*this).storage_, &raw mut new_storage);
     }
 }

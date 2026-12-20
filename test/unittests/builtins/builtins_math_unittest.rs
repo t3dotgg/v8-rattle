@@ -1259,10 +1259,10 @@ impl MathXsumTest_RoundingEdgeCases_Test_TestBody_Lambda {
                     let a_2 = Message::op_shl_f64(
                         Message::op_shl_i8_array_ref::<8>(
                             Message::op_shl_f64(
-                                Message::op_shl_i8_array_ref::<8>(t_1.live(), c"Start: ".as_ptr() as *const [i8; 8]),
+                                Message::op_shl_i8_array_ref::<8>(t_1.live(), rt::literal(b"Start: \0")),
                                 start,
                             ),
-                            c", Add: ".as_ptr() as *const [i8; 8],
+                            rt::literal(b", Add: \0"),
                         ),
                         add,
                     ) as *const Message;
@@ -1317,7 +1317,7 @@ pub unsafe fn BignumToDouble(bignum_val: *const Bignum, negative: bool) -> f64 {
     let len: usize = rt::strlen(buffer as *const i8);
     let mut first_nz: usize = 0;
     while first_nz < len && *(buffer as *mut i8).add(first_nz) as u8 == b'0' {
-        first_nz = first_nz.wrapping_add(1);
+        first_nz += 1;
     }
     if first_nz == len {
         return if negative { -0.0 } else { 0.0 };
@@ -1325,11 +1325,11 @@ pub unsafe fn BignumToDouble(bignum_val: *const Bignum, negative: bool) -> f64 {
     let mut first_digit_val: i32 = 0;
     let c = *(buffer as *mut i8).add(first_nz);
     if c >= b'0' as i8 && c <= b'9' as i8 {
-        first_digit_val = (c as i32).wrapping_sub(b'0' as i32);
+        first_digit_val = c as i32 - b'0' as i32;
     } else if c >= b'A' as i8 && c <= b'F' as i8 {
-        first_digit_val = (c as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+        first_digit_val = c as i32 - b'A' as i32 + 10;
     } else if c >= b'a' as i8 && c <= b'f' as i8 {
-        first_digit_val = (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+        first_digit_val = c as i32 - b'a' as i32 + 10;
     }
     let mut msb_in_digit: i32 = 0;
     if first_digit_val >= 8 {
@@ -1350,22 +1350,22 @@ pub unsafe fn BignumToDouble(bignum_val: *const Bignum, negative: bool) -> f64 {
         let mut hex_val: i32 = 0;
         let ch = *(buffer as *mut i8).add(cur);
         if ch >= b'0' as i8 && ch <= b'9' as i8 {
-            hex_val = (ch as i32).wrapping_sub(b'0' as i32);
+            hex_val = ch as i32 - b'0' as i32;
         } else if ch >= b'A' as i8 && ch <= b'F' as i8 {
-            hex_val = (ch as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            hex_val = ch as i32 - b'A' as i32 + 10;
         } else if ch >= b'a' as i8 && ch <= b'f' as i8 {
-            hex_val = (ch as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            hex_val = ch as i32 - b'a' as i32 + 10;
         }
         if bits_filled <= 60 {
             f |= (hex_val as usize).wrapping_shl(60i32.wrapping_sub(bits_filled) as u32);
-            bits_filled = bits_filled.wrapping_add(4);
+            bits_filled += 4;
         } else {
-            let bits_needed: i32 = 64i32.wrapping_sub(bits_filled);
-            let bits_unused: i32 = 4i32.wrapping_sub(bits_needed);
+            let bits_needed: i32 = 64 - bits_filled;
+            let bits_unused: i32 = 4 - bits_needed;
             f |= hex_val.wrapping_shr(bits_unused as u32) as usize;
             bits_filled = 64;
         }
-        cur = cur.wrapping_add(1);
+        cur += 1;
     }
     let mut sticky = false;
     while cur < len {
@@ -1373,7 +1373,7 @@ pub unsafe fn BignumToDouble(bignum_val: *const Bignum, negative: bool) -> f64 {
             sticky = true;
             break;
         }
-        cur = cur.wrapping_add(1);
+        cur += 1;
     }
     let mut mantissa = f >> 11;
     let round_bit = ((f >> 10) & 1) != 0;

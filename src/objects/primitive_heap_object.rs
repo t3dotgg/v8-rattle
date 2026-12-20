@@ -11,3 +11,5 @@ use crate::src::objects::heap_object::HeapObject;
 pub struct PrimitiveHeapObject {
     pub base: HeapObject,
 }
+
+const _: () = assert!(size_of::<PrimitiveHeapObject>() == size_of::<HeapObject>());

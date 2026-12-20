@@ -132,7 +132,7 @@ pub unsafe fn Silence(fd: i32) {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                 WithPerror(LogMessage::InternalStream(t_1.live() as *mut LogMessage)),
-                c"fopen() error".as_ptr() as *const [i8; 14],
+                rt::literal(b"fopen() error\0"),
             ));
         }
     }
@@ -147,7 +147,7 @@ pub unsafe fn Silence(fd: i32) {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<13>(
                 WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
-                c"dup2() error".as_ptr() as *const [i8; 13],
+                rt::literal(b"dup2() error\0"),
             ));
         }
     }
@@ -162,7 +162,7 @@ pub unsafe fn Silence(fd: i32) {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<15>(
                 WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
-                c"fclose() error".as_ptr() as *const [i8; 15],
+                rt::literal(b"fclose() error\0"),
             ));
         }
     }
@@ -185,7 +185,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<45>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"DupAndSilence only accepts stderr or stdout.".as_ptr() as *const [i8; 45],
+                rt::literal(b"DupAndSilence only accepts stderr or stdout.\0"),
             ));
         }
     }
@@ -201,7 +201,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"GetStdoutFdDup() fails.".as_ptr() as *const [i8; 24],
+                    rt::literal(b"GetStdoutFdDup() fails.\0"),
                 ));
             }
         }
@@ -217,7 +217,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
                     WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
-                    c"fdopen(GetStdoutFdDup()) error".as_ptr() as *const [i8; 31],
+                    rt::literal(b"fdopen(GetStdoutFdDup()) error\0"),
                 ));
             }
         }
@@ -233,7 +233,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::InternalStream(t_4.live() as *mut LogMessage),
-                    c"GetStderrFdDup() fails.".as_ptr() as *const [i8; 24],
+                    rt::literal(b"GetStderrFdDup() fails.\0"),
                 ));
             }
         }
@@ -249,7 +249,7 @@ pub unsafe fn DupAndSilence(fd: i32) {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
                     WithPerror(LogMessage::InternalStream(t_5.live() as *mut LogMessage)),
-                    c"fdopen(GetStderrFdDup()) error".as_ptr() as *const [i8; 31],
+                    rt::literal(b"fdopen(GetStderrFdDup()) error\0"),
                 ));
             }
         }
@@ -289,7 +289,7 @@ pub unsafe fn RestoreTargetStdoutAndStderr() {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<68>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"RestoreStderr was called without calling DupandSilenceStderr first.".as_ptr() as *const [i8; 68],
+                rt::literal(b"RestoreStderr was called without calling DupandSilenceStderr first.\0"),
             ));
         }
     }
@@ -330,7 +330,7 @@ pub unsafe fn RestoreTargetStdoutAndStderr() {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<68>(
                 LogMessage::InternalStream(t_4.live() as *mut LogMessage),
-                c"RestoreStdout was called without calling DupandSilenceStdout first.".as_ptr() as *const [i8; 68],
+                rt::literal(b"RestoreStdout was called without calling DupandSilenceStdout first.\0"),
             ));
         }
     }

@@ -3068,7 +3068,7 @@ impl MaglevAssembler {
             stack_cmp_reg = kScratchRegister;
             Assembler::leaq_Register_Operand(this as *mut Assembler, stack_cmp_reg, {
                 rt::local!(v_1, Operand);
-                Operand::ctor_Register_i32(v_1, rsp, stack_check_offset.wrapping_neg());
+                Operand::ctor_Register_i32(v_1, rsp, -stack_check_offset);
                 *v_1
             });
         }
@@ -4036,7 +4036,7 @@ impl MaglevAssembler {
             // worse than fully unrolled pushes.
             let kLoopUnrollSize: i32 = 8;
             let tagged_slots = Graph::tagged_stack_slots(graph) as i32;
-            if tagged_slots < 2i32.wrapping_mul(kLoopUnrollSize) {
+            if tagged_slots < 2 * kLoopUnrollSize {
                 // If the frame is small enough, just unroll the frame fill
                 // completely.
                 for _ in 0..tagged_slots {

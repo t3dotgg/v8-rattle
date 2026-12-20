@@ -22,10 +22,7 @@ use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_const_Item_ptr_8a12, __tree_iterator_a6cf,
     __tree_iterator_b180,
 };
-use crate::lib::__utility::pair::{
-    __Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, pair, pair_const_fn_Symbol, pair_const_string_JsonValue,
-    pair_const_string_Symbol,
-};
+use crate::lib::__utility::pair::{pair, pair_const_fn_Symbol, pair_const_string_JsonValue, pair_const_string_Symbol};
 use crate::lib::__vector::swap::swap;
 use crate::lib::__vector::vector::{
     GenericParameters, JsonArray, LabelAndTypesVector, __Cr_vector_Expression_ptr_8aae8,
@@ -106,6 +103,7 @@ use crate::third_party::abseil_cpp::absl::container::node_hash_map::{NodeHashMap
 use crate::third_party::abseil_cpp::absl::container::node_hash_set::{
     NodeHashSetPolicy_Item, node_hash_set_Item_hash_Item_3d6d,
 };
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -248,18 +246,24 @@ impl Item {
                     continue;
                 }
                 if !first {
-                    op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"  ".as_ptr());
+                    op_shl_char_traits_i8_i8_ptr(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"  ".as_ptr(),
+                    );
                 }
                 {
                     let mut t_3 = rt::room!(MatchedInput);
                     rt::temp!(t_2, basic_string<i8>);
-                    op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
-                        MatchedInput::ToString(t_2.p(), {
-                            t_3 = Self::GetMatchedInput(item, tokens);
-                            &raw const t_3
-                        });
-                        t_2.live()
-                    });
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        {
+                            MatchedInput::ToString(t_2.p(), {
+                                t_3 = Self::GetMatchedInput(item, tokens);
+                                &raw const t_3
+                            });
+                            t_2.live()
+                        },
+                    );
                 }
                 first = false;
             }
@@ -284,7 +288,7 @@ impl Item {
                             op_shl_char_traits_i8_i8_ptr(
                                 op_shl_i8_char_traits_i8_allocator_i8(
                                     op_shl_char_traits_i8_i8_ptr(
-                                        (s as *mut u8).add(16) as *mut ostream,
+                                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"Ambiguous grammer rules for \"".as_ptr(),
                                     ),
                                     {
@@ -337,7 +341,7 @@ impl Item {
                                 op_shl_char_traits_i8_i8_ptr(
                                     op_shl_i8_char_traits_i8_allocator_i8(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (s as *mut u8).add(16) as *mut ostream,
+                                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"Ambiguous grammer rules for \"".as_ptr(),
                                         ),
                                         {
@@ -507,8 +511,8 @@ impl Lexer {
         while op_ne_e639(begin_2, end_2) {
             'next: {
                 let parts: *mut pair_const_string_Symbol = begin_2.__Cr_op_deref_const_b306b();
-                let keyword: *const basic_string<i8> = __Cr_get_T_598_adfe9::<basic_string<i8>, Symbol>(parts);
-                let keyword_symbol: *mut Symbol = __Cr_get_T_598_ee0ff::<basic_string<i8>, Symbol>(parts);
+                let keyword = &raw const (*parts).first;
+                let keyword_symbol = &raw mut (*parts).second;
                 if (rt::ptr_diff(end, token_start) as usize) < <basic_string<i8>>::__Cr_size_const_a6eef(keyword) {
                     break 'next;
                 }
@@ -692,7 +696,7 @@ pub unsafe fn RunEarleyAlgorithm(
                     } else {
                         vector_Item::__Cr_push_back_T_55f55(&raw mut worklist, &mut Item::new(rule, 0, pos, pos));
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }

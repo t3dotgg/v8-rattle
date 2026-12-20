@@ -34,6 +34,7 @@ use crate::src::torque::utils::{
     torque_Error_i8_array_ref_string_ref_80_9533b, torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1,
     torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b,
 };
+use rt::offset_of;
 
 /// Contains all necessary state for a single class type during the process of
 /// assigning instance types, and provides a convenient way to access the list of
@@ -67,7 +68,7 @@ impl InstanceTypeTree {
             type_,
             children: vector_unique_ptr_InstanceTypeTree::new(),
             start: i32::MAX,
-            end: (-2147483647i32).wrapping_sub(1),
+            end: -2147483647 - 1,
             value: -1,
             num_values: 0,
             num_own_values: 0,
@@ -128,9 +129,9 @@ pub unsafe fn BuildInstanceTypeTree() -> unique_ptr_InstanceTypeTree {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1::<43, 6>(
                                 t_1.p(),
-                                c"Expected only one root class type. Found: ".as_ptr() as *const [i8; 43],
+                                rt::literal(b"Expected only one root class type. Found: \0"),
                                 AggregateType::name((*root.op_arrow()).type_ as *const AggregateType),
-                                c" and ".as_ptr() as *const [i8; 6],
+                                rt::literal(b" and \0"),
                                 AggregateType::name((*(*type_tree).op_arrow()).type_ as *const AggregateType),
                             );
                             t_1.live()
@@ -188,7 +189,7 @@ pub unsafe fn PropagateInstanceTypeConstraints(root: *mut InstanceTypeTree) {
                     {
                         torque_Error_i8_array_ref_string_ref_80_9533b::<50>(
                             t_1.p(),
-                            c"Instance type value requested for abstract class ".as_ptr() as *const [i8; 50],
+                            rt::literal(b"Instance type value requested for abstract class \0"),
                             AggregateType::name((*root).type_ as *const AggregateType),
                         );
                         t_1.live()
@@ -219,9 +220,9 @@ pub unsafe fn SelectOwnValues(root: *mut InstanceTypeTree, start_value: i32) -> 
                 {
                     Error_i8_array_ref_5ceb(
                         t_1.p(),
-                        c"Failed to assign instance type ".as_ptr() as *const [i8; 32],
+                        rt::literal(b"Failed to assign instance type \0"),
                         &raw mut (*root).value,
-                        c" to ".as_ptr() as *const [i8; 5],
+                        rt::literal(b" to \0"),
                         AggregateType::name((*root).type_ as *const AggregateType),
                     );
                     t_1.live()
@@ -275,9 +276,9 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                 {
                     Error_i8_array_ref_5ceb(
                         t_1.p(),
-                        c"Failed to assign instance type ".as_ptr() as *const [i8; 32],
+                        rt::literal(b"Failed to assign instance type \0"),
                         &raw mut (*root.op_arrow()).start,
-                        c" to ".as_ptr() as *const [i8; 5],
+                        rt::literal(b" to \0"),
                         AggregateType::name((*root.op_arrow()).type_ as *const AggregateType),
                     );
                     t_1.live()
@@ -315,11 +316,11 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b::<56, 6, 32>(
                                 t_2.p(),
-                                c"Two classes requested to be the highest instance type: ".as_ptr() as *const [i8; 56],
+                                rt::literal(b"Two classes requested to be the highest instance type: \0"),
                                 AggregateType::name((*highest_child.op_arrow()).type_ as *const AggregateType),
-                                c" and ".as_ptr() as *const [i8; 6],
+                                rt::literal(b" and \0"),
                                 AggregateType::name((*(*child).op_arrow()).type_ as *const AggregateType),
-                                c" within range for parent class ".as_ptr() as *const [i8; 32],
+                                rt::literal(b" within range for parent class \0"),
                                 AggregateType::name((*root.op_arrow()).type_ as *const AggregateType),
                             );
                             t_2.live()
@@ -333,12 +334,7 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                     rt::temp!(t_3, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            torque_Error_i8_array_ref_string_ref_80_9533b::<86>(
-                                t_3.p(),
-                                c"Class requested to be both highest and lowest instance type within its parent range: "
-                                    .as_ptr() as *const [i8; 86],
-                                AggregateType::name((*(*child).op_arrow()).type_ as *const AggregateType),
-                            );
+                            torque_Error_i8_array_ref_string_ref_80_9533b::<86>(t_3.p(), rt::literal(b"Class requested to be both highest and lowest instance type within its parent range: \0"), AggregateType::name((*(*child).op_arrow()).type_ as *const AggregateType));
                             t_3.live()
                         },
                         ClassType::GetPosition((*(*child).op_arrow()).type_),
@@ -354,11 +350,11 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b::<55, 6, 32>(
                                 t_4.p(),
-                                c"Two classes requested to be the lowest instance type: ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"Two classes requested to be the lowest instance type: \0"),
                                 AggregateType::name((*lowest_child.op_arrow()).type_ as *const AggregateType),
-                                c" and ".as_ptr() as *const [i8; 6],
+                                rt::literal(b" and \0"),
                                 AggregateType::name((*(*child).op_arrow()).type_ as *const AggregateType),
-                                c" within range for parent class ".as_ptr() as *const [i8; 32],
+                                rt::literal(b" within range for parent class \0"),
                                 AggregateType::name((*root.op_arrow()).type_ as *const AggregateType),
                             );
                             t_4.live()
@@ -834,14 +830,14 @@ impl ImplementationVisitor {
                 rt::temp!(t_1, basic_string<i8>);
                 PrintInstanceTypes(
                     instance_types.get(),
-                    (assigned_instance_types as *mut u8).add(16) as *mut ostream,
-                    (values_list as *mut u8).add(16) as *mut ostream,
-                    (debug_reader_classes_single as *mut u8).add(16) as *mut ostream,
-                    (debug_reader_classes_multiple as *mut u8).add(16) as *mut ostream,
-                    (debug_reader_classes_range as *mut u8).add(16) as *mut ostream,
-                    (it_list_single as *mut u8).add(16) as *mut ostream,
-                    (it_list_multiple as *mut u8).add(16) as *mut ostream,
-                    (it_list_range as *mut u8).add(16) as *mut ostream,
+                    (assigned_instance_types as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    (values_list as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    (debug_reader_classes_single as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    (debug_reader_classes_multiple as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    (debug_reader_classes_range as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    (it_list_single as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    (it_list_multiple as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    (it_list_range as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     {
                         <basic_string<i8>>::ctor_0(t_1.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
@@ -862,48 +858,64 @@ impl ImplementationVisitor {
             rt::local!(guard, IncludeGuardScope);
             {
                 rt::temp!(t_2, basic_string<i8>);
-                IncludeGuardScope::ctor(guard, (header as *mut u8).add(16) as *mut ostream, {
-                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), file_name);
-                    t_2.live()
-                });
+                IncludeGuardScope::ctor(
+                    guard,
+                    (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), file_name);
+                        t_2.live()
+                    },
+                );
             }
             let _guard = rt::guard(guard);
             op_shl_char_traits_i8_i8_ptr(
-                (header as *mut u8).add(16) as *mut ostream,
+                (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"// Instance types for all classes except for those that use InstanceType as flags.\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (header as *mut u8).add(16) as *mut ostream,
+                (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define TORQUE_ASSIGNED_INSTANCE_TYPES(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_3, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_3.p(), assigned_instance_types);
-                    t_3.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), assigned_instance_types);
+                        t_3.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (header as *mut u8).add(16) as *mut ostream,
+                (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"// Instance types for all classes except for those that use\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (header as *mut u8).add(16) as *mut ostream,
+                (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"// InstanceType as flags.\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (header as *mut u8).add(16) as *mut ostream,
+                (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define TORQUE_ASSIGNED_INSTANCE_TYPE_LIST(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_4, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_4.p(), values_list);
-                    t_4.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_4.p(), values_list);
+                        t_4.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
         }
         {
             rt::temp!(t_6, basic_string<i8>);
@@ -954,7 +966,7 @@ impl ImplementationVisitor {
                 rt::temp!(t_8, basic_string<i8>);
                 IncludeGuardScope::ctor(
                     debug_classes_guard,
-                    (debug_classes_header as *mut u8).add(16) as *mut ostream,
+                    (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     {
                         <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_8.p(), debug_classes_file);
                         t_8.live()
@@ -962,48 +974,66 @@ impl ImplementationVisitor {
                 );
             }
             let _debug_classes_guard = rt::guard(debug_classes_guard);
-            op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes that have a\n// Torque body and a single corresponding instance type. The\n// INSTANCE_TYPE symbols resolve via the IT enum provided by\n// instance-types-gen.h (which forwards to metagen's emission\n// by default).\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes that have a\n// Torque body and a single corresponding instance type. The\n// INSTANCE_TYPE symbols resolve via the IT enum provided by\n// instance-types-gen.h (which forwards to metagen's emission\n// by default).\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (debug_classes_header as *mut u8).add(16) as *mut ostream,
+                (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define TORQUE_DEBUG_READER_CLASSES_SINGLE(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_9, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_9.p(), debug_reader_classes_single);
-                    t_9.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_9.p(), debug_reader_classes_single);
+                        t_9.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (debug_classes_header as *mut u8).add(16) as *mut ostream,
+                (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"// Same, for classes whose IT is also held by subclasses.\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (debug_classes_header as *mut u8).add(16) as *mut ostream,
+                (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define TORQUE_DEBUG_READER_CLASSES_MULTIPLE(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_10, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_10.p(), debug_reader_classes_multiple);
-                    t_10.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_10.p(), debug_reader_classes_multiple);
+                        t_10.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
-            op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"// Triples of (ClassName, FIRST_TYPE, LAST_TYPE) for classes with\n// a Torque body that span a contiguous IT range.\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (debug_classes_header as *mut u8).add(16) as *mut ostream,
+                (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
+            op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"// Triples of (ClassName, FIRST_TYPE, LAST_TYPE) for classes with\n// a Torque body that span a contiguous IT range.\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define TORQUE_DEBUG_READER_CLASSES_RANGE(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_11, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_11.p(), debug_reader_classes_range);
-                    t_11.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_11.p(), debug_reader_classes_range);
+                        t_11.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (debug_classes_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
         }
         {
             rt::temp!(t_13, basic_string<i8>);
@@ -1054,57 +1084,79 @@ impl ImplementationVisitor {
             rt::local!(it_lists_guard, IncludeGuardScope);
             {
                 rt::temp!(t_15, basic_string<i8>);
-                IncludeGuardScope::ctor(it_lists_guard, (it_lists_header as *mut u8).add(16) as *mut ostream, {
-                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_15.p(), it_lists_file);
-                    t_15.live()
-                });
+                IncludeGuardScope::ctor(
+                    it_lists_guard,
+                    (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_15.p(), it_lists_file);
+                        t_15.live()
+                    },
+                );
             }
             let _it_lists_guard = rt::guard(it_lists_guard);
             op_shl_char_traits_i8_i8_ptr(
-                (it_lists_header as *mut u8).add(16) as *mut ostream,
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#if !V8_USE_METAGEN\n".as_ptr(),
             );
-            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes whose instance\n// type is unique to them (no subclasses share it).\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes whose instance\n// type is unique to them (no subclasses share it).\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (it_lists_header as *mut u8).add(16) as *mut ostream,
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define INSTANCE_TYPE_LIST_SINGLE(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_16, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_16.p(), it_list_single);
-                    t_16.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_16.p(), it_list_single);
+                        t_16.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
-            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes that have their\n// own instance type and whose subclasses share it.\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (it_lists_header as *mut u8).add(16) as *mut ostream,
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
+            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes that have their\n// own instance type and whose subclasses share it.\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define INSTANCE_TYPE_LIST_MULTIPLE(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_17, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_17.p(), it_list_multiple);
-                    t_17.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_17.p(), it_list_multiple);
+                        t_17.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
-            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"// Triples of (ClassName, FIRST_TYPE, LAST_TYPE) for classes that\n// span a contiguous range of instance types.\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (it_lists_header as *mut u8).add(16) as *mut ostream,
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
+            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"// Triples of (ClassName, FIRST_TYPE, LAST_TYPE) for classes that\n// span a contiguous range of instance types.\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define INSTANCE_TYPE_LIST_RANGE(V) \\\n".as_ptr(),
             );
             {
                 rt::temp!(t_18, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_18.p(), it_list_range);
-                    t_18.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_18.p(), it_list_range);
+                        t_18.live()
+                    },
+                );
             }
-            op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (it_lists_header as *mut u8).add(16) as *mut ostream,
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                (it_lists_header as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#endif  // !V8_USE_METAGEN\n".as_ptr(),
             );
         }

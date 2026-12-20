@@ -1,12 +1,12 @@
 // From gen/torque-generated/debug-macros.cc
 
 use crate::include::v8_internal::kHeapObjectTag;
-use crate::lib::tuple::{tuple_usize_isize_isize, tuple_usize_ref_isize_ref_isize_ref};
+use crate::lib::tuple::tuple_usize_isize_isize;
 use crate::src::common::globals::int31_t;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::torque::runtime_support::CastToUnderlyingTypeIfEnum;
-use crate::tools::debug_helper::copies::lib::tuple::{make_tuple_usize_ref_isize_ref_isize_ref, tie_usize_isize_isize};
+use crate::tools::debug_helper::copies::lib::tuple::make_tuple_usize_ref_isize_ref_isize_ref;
 use crate::tools::debug_helper::debug_helper::{MemoryAccessResult, memory_access_result};
 use crate::tools::debug_helper::debug_helper_internal::{EnsureDecompressed, Value};
 use crate::tools::debug_helper::debug_macro_shims::{
@@ -20,9 +20,6 @@ pub unsafe fn TqDebugFieldSliceFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -63,12 +60,7 @@ pub unsafe fn TqDebugFieldSliceFixedArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -80,9 +72,6 @@ pub unsafe fn TqDebugFieldSliceContextElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -123,12 +112,7 @@ pub unsafe fn TqDebugFieldSliceContextElements(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -140,9 +124,6 @@ pub unsafe fn TqDebugFieldSliceWeakFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -183,12 +164,7 @@ pub unsafe fn TqDebugFieldSliceWeakFixedArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -200,9 +176,6 @@ pub unsafe fn TqDebugFieldSliceSloppyArgumentsElementsObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -246,12 +219,7 @@ pub unsafe fn TqDebugFieldSliceSloppyArgumentsElementsObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Smi_OR_TheHole_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Smi_OR_TheHole_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -263,9 +231,6 @@ pub unsafe fn TqDebugFieldSliceWeakArrayListObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -306,12 +271,7 @@ pub unsafe fn TqDebugFieldSliceWeakArrayListObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -323,9 +283,6 @@ pub unsafe fn TqDebugFieldSliceBytecodeArrayBytes(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
@@ -369,12 +326,7 @@ pub unsafe fn TqDebugFieldSliceBytecodeArrayBytes(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -386,9 +338,6 @@ pub unsafe fn TqDebugFieldSliceScriptContextTableObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -432,12 +381,7 @@ pub unsafe fn TqDebugFieldSliceScriptContextTableObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Context_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Context_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -449,9 +393,6 @@ pub unsafe fn TqDebugFieldSliceFixedDoubleArrayValues(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -494,12 +435,8 @@ pub unsafe fn TqDebugFieldSliceFixedDoubleArrayValues(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_float64_or_undefined_or_hole_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) =
+        TqDebugNewMutableSlice_float64_or_undefined_or_hole_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -511,9 +448,6 @@ pub unsafe fn TqDebugFieldSliceByteArrayValues(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -554,12 +488,7 @@ pub unsafe fn TqDebugFieldSliceByteArrayValues(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -571,9 +500,6 @@ pub unsafe fn TqDebugFieldSliceRegExpMatchInfoObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -617,12 +543,7 @@ pub unsafe fn TqDebugFieldSliceRegExpMatchInfoObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Smi_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Smi_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -634,9 +555,6 @@ pub unsafe fn TqDebugFieldSliceCoverageInfoSlots(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -677,12 +595,7 @@ pub unsafe fn TqDebugFieldSliceCoverageInfoSlots(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_CoverageInfoSlot_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_CoverageInfoSlot_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -694,9 +607,6 @@ pub unsafe fn TqDebugFieldSliceDescriptorArrayEntries(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -740,12 +650,7 @@ pub unsafe fn TqDebugFieldSliceDescriptorArrayEntries(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_DescriptorEntry_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_DescriptorEntry_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -757,9 +662,6 @@ pub unsafe fn TqDebugFieldSliceClosureFeedbackCellArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -800,12 +702,7 @@ pub unsafe fn TqDebugFieldSliceClosureFeedbackCellArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_FeedbackCell_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_FeedbackCell_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -817,9 +714,6 @@ pub unsafe fn TqDebugFieldSliceFeedbackVectorRawFeedbackSlots(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -863,12 +757,7 @@ pub unsafe fn TqDebugFieldSliceFeedbackVectorRawFeedbackSlots(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -880,9 +769,6 @@ pub unsafe fn TqDebugFieldSliceTrustedFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -923,12 +809,7 @@ pub unsafe fn TqDebugFieldSliceTrustedFixedArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -940,9 +821,6 @@ pub unsafe fn TqDebugFieldSliceProtectedFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -986,12 +864,8 @@ pub unsafe fn TqDebugFieldSliceProtectedFixedArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) =
+        TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1003,9 +877,6 @@ pub unsafe fn TqDebugFieldSliceWeakHomomorphicFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1046,12 +917,7 @@ pub unsafe fn TqDebugFieldSliceWeakHomomorphicFixedArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1063,9 +929,6 @@ pub unsafe fn TqDebugFieldSliceTrustedWeakFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1106,12 +969,7 @@ pub unsafe fn TqDebugFieldSliceTrustedWeakFixedArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_MaybeObject_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1123,9 +981,6 @@ pub unsafe fn TqDebugFieldSliceProtectedWeakFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1172,13 +1027,10 @@ pub unsafe fn TqDebugFieldSliceProtectedWeakFixedArrayObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 =
-        TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_OR_Weak_TrustedObject_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) =
+        TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_OR_Weak_TrustedObject_0(accessor, p_o, tmp3, tmp2)
+            .value
+            .parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1190,9 +1042,6 @@ pub unsafe fn TqDebugFieldSliceArrayListObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1233,12 +1082,7 @@ pub unsafe fn TqDebugFieldSliceArrayListObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1250,9 +1094,6 @@ pub unsafe fn TqDebugFieldSliceTrustedByteArrayValues(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1293,12 +1134,7 @@ pub unsafe fn TqDebugFieldSliceTrustedByteArrayValues(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1310,9 +1146,6 @@ pub unsafe fn TqDebugFieldSliceJSInterceptorMapExtendedPadding(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp2: usize = 0;
-    let mut tmp3: isize = 0;
-    let mut tmp4: isize = 0;
     if TqDebugConvert_intptr_constexpr_IntegerLiteral_0(accessor, IntegerLiteral::new(false, 2)).validity
         != memory_access_result::kOk
     {
@@ -1342,12 +1175,7 @@ pub unsafe fn TqDebugFieldSliceJSInterceptorMapExtendedPadding(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp2, &raw mut tmp3, &raw mut tmp4),
-        a_1,
-    );
+    let (tmp2, tmp3, tmp4) = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp2, tmp3, tmp4),
@@ -1359,9 +1187,6 @@ pub unsafe fn TqDebugFieldSliceRegExpDataQuickCheckRejectBitset(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp2: usize = 0;
-    let mut tmp3: isize = 0;
-    let mut tmp4: isize = 0;
     if TqDebugConvert_intptr_constexpr_IntegerLiteral_0(accessor, IntegerLiteral::new(false, 8)).validity
         != memory_access_result::kOk
     {
@@ -1391,12 +1216,7 @@ pub unsafe fn TqDebugFieldSliceRegExpDataQuickCheckRejectBitset(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint32_0(accessor, p_o, tmp1, tmp0);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp2, &raw mut tmp3, &raw mut tmp4),
-        a_1,
-    );
+    let (tmp2, tmp3, tmp4) = TqDebugNewMutableSlice_uint32_0(accessor, p_o, tmp1, tmp0).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp2, tmp3, tmp4),
@@ -1408,9 +1228,6 @@ pub unsafe fn TqDebugFieldSliceObjectBoilerplateDescriptionObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1454,12 +1271,7 @@ pub unsafe fn TqDebugFieldSliceObjectBoilerplateDescriptionObjects(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1471,9 +1283,6 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedHashSetPadding(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp2: usize = 0;
-    let mut tmp3: isize = 0;
-    let mut tmp4: isize = 0;
     if TqDebugConvert_intptr_constexpr_IntegerLiteral_0(accessor, IntegerLiteral::new(false, 1)).validity
         != memory_access_result::kOk
     {
@@ -1500,12 +1309,7 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedHashSetPadding(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp2, &raw mut tmp3, &raw mut tmp4),
-        a_1,
-    );
+    let (tmp2, tmp3, tmp4) = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp2, tmp3, tmp4),
@@ -1517,9 +1321,6 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedHashMapPadding(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp2: usize = 0;
-    let mut tmp3: isize = 0;
-    let mut tmp4: isize = 0;
     if TqDebugConvert_intptr_constexpr_IntegerLiteral_0(accessor, IntegerLiteral::new(false, 1)).validity
         != memory_access_result::kOk
     {
@@ -1546,12 +1347,7 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedHashMapPadding(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp2, &raw mut tmp3, &raw mut tmp4),
-        a_1,
-    );
+    let (tmp2, tmp3, tmp4) = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp2, tmp3, tmp4),
@@ -1563,9 +1359,6 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedNameDictionaryPadding1(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp2: usize = 0;
-    let mut tmp3: isize = 0;
-    let mut tmp4: isize = 0;
     if TqDebugConvert_intptr_constexpr_IntegerLiteral_0(accessor, IntegerLiteral::new(false, 1)).validity
         != memory_access_result::kOk
     {
@@ -1592,12 +1385,7 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedNameDictionaryPadding1(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp2, &raw mut tmp3, &raw mut tmp4),
-        a_1,
-    );
+    let (tmp2, tmp3, tmp4) = TqDebugNewMutableSlice_uint8_0(accessor, p_o, tmp1, tmp0).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp2, tmp3, tmp4),
@@ -1609,9 +1397,6 @@ pub unsafe fn TqDebugFieldSlicePrototypeInfoCachedHandler(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp2: usize = 0;
-    let mut tmp3: isize = 0;
-    let mut tmp4: isize = 0;
     if TqDebugConvert_intptr_constexpr_int31_0(accessor, int31_t::new(PrototypeInfo::kCachedHandlerCount as i32))
         .validity
         != memory_access_result::kOk
@@ -1647,12 +1432,8 @@ pub unsafe fn TqDebugFieldSlicePrototypeInfoCachedHandler(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Zero_OR_LoadHandler_0(accessor, p_o, tmp1, tmp0);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp2, &raw mut tmp3, &raw mut tmp4),
-        a_1,
-    );
+    let (tmp2, tmp3, tmp4) =
+        TqDebugNewMutableSlice_Zero_OR_LoadHandler_0(accessor, p_o, tmp1, tmp0).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp2, tmp3, tmp4),
@@ -1664,9 +1445,6 @@ pub unsafe fn TqDebugFieldSliceSeqOneByteStringChars(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
@@ -1707,12 +1485,7 @@ pub unsafe fn TqDebugFieldSliceSeqOneByteStringChars(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewConstSlice_char8_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewConstSlice_char8_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1724,9 +1497,6 @@ pub unsafe fn TqDebugFieldSliceSeqTwoByteStringChars(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
@@ -1767,12 +1537,7 @@ pub unsafe fn TqDebugFieldSliceSeqTwoByteStringChars(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewConstSlice_char16_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewConstSlice_char16_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1784,9 +1549,6 @@ pub unsafe fn TqDebugFieldSliceTurboshaftWord32SetTypeElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1827,12 +1589,7 @@ pub unsafe fn TqDebugFieldSliceTurboshaftWord32SetTypeElements(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint32_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_uint32_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1844,9 +1601,6 @@ pub unsafe fn TqDebugFieldSliceTurboshaftWord64SetTypeElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp7: usize = 0;
-    let mut tmp8: isize = 0;
-    let mut tmp9: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
@@ -1911,12 +1665,7 @@ pub unsafe fn TqDebugFieldSliceTurboshaftWord64SetTypeElements(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_uint32_0(accessor, p_o, tmp6, tmp5);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp7, &raw mut tmp8, &raw mut tmp9),
-        a_1,
-    );
+    let (tmp7, tmp8, tmp9) = TqDebugNewMutableSlice_uint32_0(accessor, p_o, tmp6, tmp5).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp7, tmp8, tmp9),
@@ -1928,9 +1677,6 @@ pub unsafe fn TqDebugFieldSliceTurboshaftFloat64SetTypeElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
@@ -1971,12 +1717,7 @@ pub unsafe fn TqDebugFieldSliceTurboshaftFloat64SetTypeElements(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_float64_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_float64_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -1988,9 +1729,6 @@ pub unsafe fn TqDebugFieldSliceWasmTypeInfoSupertypes(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp4: usize = 0;
-    let mut tmp5: isize = 0;
-    let mut tmp6: isize = 0;
     if TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(12)).validity != memory_access_result::kOk {
         return Value::<tuple_usize_isize_isize> {
             validity: TqDebugFromConstexpr_intptr_constexpr_int31_0(accessor, int31_t::new(12)).validity,
@@ -2034,12 +1772,7 @@ pub unsafe fn TqDebugFieldSliceWasmTypeInfoSupertypes(
             value: tuple_usize_isize_isize::new_61d7(),
         };
     }
-    let mut t_2 = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2);
-    let a_1 = &raw mut t_2.value;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp4, &raw mut tmp5, &raw mut tmp6),
-        a_1,
-    );
+    let (tmp4, tmp5, tmp6) = TqDebugNewMutableSlice_Object_0(accessor, p_o, tmp3, tmp2).value.parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp4, tmp5, tmp6),
@@ -2100,13 +1833,7 @@ pub unsafe fn TqDebugNewMutableSlice_Object_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2132,13 +1859,7 @@ pub unsafe fn TqDebugNewMutableSlice_MaybeObject_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2152,13 +1873,7 @@ pub unsafe fn TqDebugNewMutableSlice_Smi_OR_TheHole_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2172,13 +1887,7 @@ pub unsafe fn TqDebugNewMutableSlice_uint8_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2192,13 +1901,7 @@ pub unsafe fn TqDebugNewMutableSlice_Context_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2212,13 +1915,7 @@ pub unsafe fn TqDebugNewMutableSlice_float64_or_undefined_or_hole_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2232,13 +1929,7 @@ pub unsafe fn TqDebugNewMutableSlice_Smi_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2264,13 +1955,7 @@ pub unsafe fn TqDebugNewMutableSlice_CoverageInfoSlot_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2300,13 +1985,7 @@ pub unsafe fn TqDebugNewMutableSlice_DescriptorEntry_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2320,13 +1999,7 @@ pub unsafe fn TqDebugNewMutableSlice_FeedbackCell_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2340,13 +2013,7 @@ pub unsafe fn TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2360,13 +2027,7 @@ pub unsafe fn TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_OR_We
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2395,13 +2056,7 @@ pub unsafe fn TqDebugNewMutableSlice_uint32_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2430,13 +2085,7 @@ pub unsafe fn TqDebugNewMutableSlice_Zero_OR_LoadHandler_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2450,13 +2099,7 @@ pub unsafe fn TqDebugNewConstSlice_char8_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2470,13 +2113,7 @@ pub unsafe fn TqDebugNewConstSlice_char16_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),
@@ -2498,13 +2135,7 @@ pub unsafe fn TqDebugNewMutableSlice_float64_0(
     p_offset: isize,
     p_length: isize,
 ) -> Value<tuple_usize_isize_isize> {
-    let mut tmp0: usize = 0;
-    let mut tmp1: isize = 0;
-    let mut tmp2: isize = 0;
-    tuple_usize_ref_isize_ref_isize_ref::op_assign_usize_isize_isize_0(
-        &mut tie_usize_isize_isize(&raw mut tmp0, &raw mut tmp1, &raw mut tmp2),
-        &mut make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length),
-    );
+    let (tmp0, tmp1, tmp2) = make_tuple_usize_ref_isize_ref_isize_ref(p_object, p_offset, p_length).parts_c1f96();
     Value::<tuple_usize_isize_isize> {
         validity: memory_access_result::kOk,
         value: make_tuple_usize_ref_isize_ref_isize_ref(tmp0, tmp1, tmp2),

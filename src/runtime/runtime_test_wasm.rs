@@ -36,7 +36,7 @@ use crate::src::base::logging::{CmpGEImpl_usize_i32, V8_Fatal, base_CmpEQImpl_T_
 use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{base_VectorOf_T_256_28c37, base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::builtins::builtins::Builtins;
@@ -146,7 +146,7 @@ impl WasmCompileControls {
 /// We need per-isolate controls, because we sometimes run tests in multiple
 /// isolates concurrently. Methods need to hold the accompanying mutex on access.
 /// To avoid upsetting the static initializer count, we lazy initialize this.
-pub static GetPerIsolateWasmControls_object: rt::Global<LeakyObject<WasmCompileControlsMap, 24>> = rt::Global::zeroed();
+pub static GetPerIsolateWasmControls_object: rt::Global<LeakyObject<WasmCompileControlsMap>> = rt::Global::zeroed();
 
 pub static GetPerIsolateWasmControls_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -155,10 +155,10 @@ pub unsafe fn GetPerIsolateWasmControls() -> *mut WasmCompileControlsMap {
     // isolates concurrently. Methods need to hold the accompanying mutex on access.
     // To avoid upsetting the static initializer count, we lazy initialize this.
     if GetPerIsolateWasmControls_object_guard.begin() {
-        LeakyObject::<WasmCompileControlsMap, 24>::base_ctor_233_05fa0(GetPerIsolateWasmControls_object.p());
+        LeakyObject::<WasmCompileControlsMap>::base_ctor_233_05fa0(GetPerIsolateWasmControls_object.p());
         GetPerIsolateWasmControls_object_guard.end();
     }
-    LeakyObject::<WasmCompileControlsMap, 24>::base_get_79fc9(GetPerIsolateWasmControls_object.p())
+    LeakyObject::<WasmCompileControlsMap>::base_get_79fc9(GetPerIsolateWasmControls_object.p())
 }
 
 pub static g_PerIsolateWasmControlsMutex: rt::Global<LazyMutex> = rt::Global::zeroed();
@@ -461,11 +461,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceEnter(args: Arguments<0>, isolate: *mut
     );
     let name = ModuleWireBytes::GetNameOrNull(&raw const wire_bytes, name_ref);
     let code: *mut WasmCode = WasmFrame::wasm_code(frame);
-    PrintF(
-        if WasmCode::is_liftoff(code) { c"~".as_ptr() as *const [i8; 2] } else { c"*".as_ptr() as *const [i8; 2] }
-            as *const i8,
-        rt::va!(),
-    );
+    PrintF(if WasmCode::is_liftoff(code) { rt::literal(b"~\0") } else { rt::literal(b"*\0") } as *const i8, rt::va!());
     if name.empty() {
         PrintF(c"wasm-function[%d] {\n".as_ptr(), rt::va!(func_index));
     } else {
@@ -736,10 +732,10 @@ pub unsafe fn __RT_impl_Runtime_GenerateWasmCompilationHints(
                                 ))
                             ),
                         );
-                        call = call.wrapping_add(1);
+                        call += 1;
                     }
                 }
-                num_slot = num_slot.wrapping_add(1);
+                num_slot += 1;
             }
         }
     }
@@ -1230,7 +1226,7 @@ pub unsafe fn CreateWasmObject(
     rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
         rt::temp!(t_1, UniqueArray<u8>);
-        base_UniqueCopyOf_T_189_36b79::<u8>(t_1.p(), module_bytes);
+        UniqueCopyOf_Vector_const_u8(t_1.p(), module_bytes);
         UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
     }
     let _bytes = rt::guard(bytes);
@@ -1970,7 +1966,7 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(args: Arguments<0>, iso
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_3.p(), module_bytes);
+                    UniqueCopyOf_Vector_const_u8(t_3.p(), module_bytes);
                     t_3.live()
                 });
                 t_2.live()

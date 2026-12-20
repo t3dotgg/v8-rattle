@@ -21,6 +21,7 @@ use crate::test_::unittests::test_utils::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixture_vtable};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46,7 +47,7 @@ pub static GoogleTestFixtureAdapter_ModuleGraphTest_a649_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [2360],
+        offsets: [offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: GoogleTestFixtureAdapter_vtable::<ModuleGraphTest, GoogleTestFixtureAdapter_ModuleGraphTest_a649> {
@@ -63,29 +64,45 @@ pub static GoogleTestFixtureAdapter_ModuleGraphTest_a649_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-2360, -2360, -2360],
-        offset_to_top: -2360,
+        offsets: [
+            -(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::dtor(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 )
             },
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::dtor(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(2360) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::SetUp(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 )
             },
             TearDown: |p0| unsafe {
                 GoogleTestFixtureAdapter_ModuleGraphTest_a649::TearDown(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_ModuleGraphTest_a649, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_ModuleGraphTest_a649,
                 )
             },
         },
@@ -108,7 +125,9 @@ impl GoogleTestFixtureAdapter_ModuleGraphTest_a649 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, GoogleTestFixtureAdapter_ModuleGraphTest_a649_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(2360) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -147,7 +166,7 @@ pub static GoogleTestFixtureAdapter_TestWithContext_c75b_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [88],
+        offsets: [offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: GoogleTestFixtureAdapter_TestWithContext_c75b_vtable {
@@ -164,29 +183,45 @@ pub static GoogleTestFixtureAdapter_TestWithContext_c75b_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-88, -88, -88],
-        offset_to_top: -88,
+        offsets: [
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::dtor(
-                    (p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_TestWithContext_c75b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithContext_c75b,
                 )
             },
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::dtor(
-                    (p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_TestWithContext_c75b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithContext_c75b,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
-                    (p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_TestWithContext_c75b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithContext_c75b,
                 )
             },
             TearDown: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::TearDown(
-                    (p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_TestWithContext_c75b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithContext_c75b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithContext_c75b,
                 )
             },
         },
@@ -209,7 +244,9 @@ impl GoogleTestFixtureAdapter_TestWithContext_c75b {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, GoogleTestFixtureAdapter_TestWithContext_c75b_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(88) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -248,7 +285,7 @@ pub static GoogleTestFixtureAdapter_TestWithPlatform_a22b_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [24],
+        offsets: [offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: GoogleTestFixtureAdapter_TestWithPlatform_a22b_vtable {
@@ -265,29 +302,45 @@ pub static GoogleTestFixtureAdapter_TestWithPlatform_a22b_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-24, -24, -24],
-        offset_to_top: -24,
+        offsets: [
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithPlatform_a22b::dtor(
-                    (p0 as *mut u8).sub(24) as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b,
                 )
             },
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithPlatform_a22b::dtor(
-                    (p0 as *mut u8).sub(24) as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithPlatform_a22b::SetUp(
-                    (p0 as *mut u8).sub(24) as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b,
                 )
             },
             TearDown: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithPlatform_a22b::TearDown(
-                    (p0 as *mut u8).sub(24) as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b
+                    (p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter_TestWithPlatform_a22b, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_TestWithPlatform_a22b,
                 )
             },
         },
@@ -310,7 +363,9 @@ impl GoogleTestFixtureAdapter_TestWithPlatform_a22b {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, GoogleTestFixtureAdapter_TestWithPlatform_a22b_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(24) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -351,7 +406,7 @@ pub static GoogleTestFixtureAdapter_14c1_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [88],
+        offsets: [offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: GoogleTestFixtureAdapter_14c1_vtable {
@@ -368,22 +423,41 @@ pub static GoogleTestFixtureAdapter_14c1_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-88, -88, -88],
-        offset_to_top: -88,
+        offsets: [
+            -(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::dtor((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1)
+                GoogleTestFixtureAdapter_14c1::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                )
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::dtor((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1);
-                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+                GoogleTestFixtureAdapter_14c1::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::SetUp((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1)
+                GoogleTestFixtureAdapter_14c1::SetUp(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                )
             },
             TearDown: |p0| unsafe {
-                GoogleTestFixtureAdapter_14c1::TearDown((p0 as *mut u8).sub(88) as *mut GoogleTestFixtureAdapter_14c1)
+                GoogleTestFixtureAdapter_14c1::TearDown(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_14c1, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_14c1,
+                )
             },
         },
     },
@@ -407,7 +481,9 @@ impl GoogleTestFixtureAdapter_14c1 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, GoogleTestFixtureAdapter_14c1_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(88) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -450,7 +526,9 @@ pub static GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture_VTABLE: rt::
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [120],
+        offsets: [
+            offset_of!(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture, base_PerFuzzTestFixture) as isize
+        ],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture_vtable {
@@ -467,29 +545,51 @@ pub static GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture_VTABLE: rt::
         },
     },
     rt::VTableOf {
-        offsets: [-120, -120, -120],
-        offset_to_top: -120,
+        offsets: [
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture, base_PerFuzzTestFixture)
+            as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
+                    (p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    )) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
                 )
             },
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::dtor(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
+                    (p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    )) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    )) as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUp(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
+                    (p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    )) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
                 )
             },
             TearDown: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TearDown(
-                    (p0 as *mut u8).sub(120) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture
+                    (p0 as *mut u8).sub(offset_of!(
+                        GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
+                        base_PerFuzzTestFixture
+                    )) as *mut GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
                 )
             },
         },
@@ -518,7 +618,9 @@ impl GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture {
             this,
             GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture_VTT.p() as *const *const rt::Table,
         );
-        PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -556,7 +658,7 @@ pub static GoogleTestFixtureAdapter_4459_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [1336],
+        offsets: [offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: GoogleTestFixtureAdapter_vtable::<SimplifiedLoweringTest, GoogleTestFixtureAdapter_4459> {
@@ -573,22 +675,41 @@ pub static GoogleTestFixtureAdapter_4459_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-1336, -1336, -1336],
-        offset_to_top: -1336,
+        offsets: [
+            -(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::dtor((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459)
+                GoogleTestFixtureAdapter_4459::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                )
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::dtor((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459);
-                rt::operator_delete((p0 as *mut u8).sub(1336) as *mut rt::c_void);
+                GoogleTestFixtureAdapter_4459::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::SetUp((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459)
+                GoogleTestFixtureAdapter_4459::SetUp(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                )
             },
             TearDown: |p0| unsafe {
-                GoogleTestFixtureAdapter_4459::TearDown((p0 as *mut u8).sub(1336) as *mut GoogleTestFixtureAdapter_4459)
+                GoogleTestFixtureAdapter_4459::TearDown(
+                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter_4459, base_PerFuzzTestFixture))
+                        as *mut GoogleTestFixtureAdapter_4459,
+                )
             },
         },
     },
@@ -610,7 +731,9 @@ impl GoogleTestFixtureAdapter_4459 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, GoogleTestFixtureAdapter_4459_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(1336) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]

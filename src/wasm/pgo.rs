@@ -8,15 +8,13 @@ use crate::imports::{ferror, fseek, ftell, fwrite, rewind};
 use crate::lib::__algorithm::sort::sort___wrap_iter_u32_ptr;
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__hash_table::{__hash_const_iterator, __hash_iterator, __hash_node_d494};
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_d494};
 use crate::lib::__memory::unique_ptr::unique_ptr_ProfileInformation;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair_54ef;
 use crate::lib::__vector::vector::vector_BigO;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::unordered_map::{
-    __Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, __hash_map_iterator, unordered_map_u32_FunctionTypeFeedback,
-};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_u32_FunctionTypeFeedback};
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_314c1, base_CmpEQImpl_T_T_424_52daf,
@@ -181,7 +179,7 @@ impl ProfileGenerator {
                 (if was_executed { kFunctionExecutedBit as i32 } else { 0i32 }
                     | if was_tiered_up { kFunctionTieredUpBit as i32 } else { 0 }) as u8,
             );
-            declared_index = declared_index.wrapping_add(1);
+            declared_index += 1;
         }
     }
 }
@@ -260,19 +258,14 @@ pub unsafe fn DeserializeTypeFeedback(decoder: *mut Decoder, module: *const Wasm
             }
             // Finally, insert the new feedback into the map. Overwrite existing
             // feedback, but check for consistency.
-            let mut parts = unordered_map_u32_FunctionTypeFeedback::emplace_u32_ref_FunctionTypeFeedback(
-                feedback_for_function,
-                &raw mut function_index,
-                &raw mut function_feedback,
-            );
-            let feedback_it = __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator<*mut __hash_node_d494>>, bool>(
-                &raw mut parts,
-            );
-            let is_new = __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_d494>>, bool>(
-                &raw mut parts,
-            );
-            if !*is_new {
-                let old_feedback = &raw mut (*(*feedback_it).op_arrow()).second;
+            let pair_54ef { first: feedback_it, second: is_new } =
+                unordered_map_u32_FunctionTypeFeedback::emplace_u32_ref_FunctionTypeFeedback(
+                    feedback_for_function,
+                    &raw mut function_index,
+                    &raw mut function_feedback,
+                );
+            if !is_new {
+                let old_feedback = &raw mut (*feedback_it.op_arrow()).second;
                 rt::check!(<UniqueArray<CallSiteFeedback>>::empty(&raw const (*old_feedback).feedback_vector) || <UniqueArray<CallSiteFeedback>>::size(&raw const (*old_feedback).feedback_vector) == feedback_vector_size as usize, V8_Fatal, c"old_feedback.feedback_vector.empty() || old_feedback.feedback_vector.size() == feedback_vector_size");
                 let _cmp =
                     CmpEQImpl_1f9a(&raw const (*old_feedback).call_targets, &raw const function_feedback.call_targets);
@@ -283,7 +276,7 @@ pub unsafe fn DeserializeTypeFeedback(decoder: *mut Decoder, module: *const Wasm
                 );
             }
         }
-        missing_entries = missing_entries.wrapping_sub(1);
+        missing_entries -= 1;
     }
 }
 

@@ -637,3 +637,5 @@ impl StackGuard_ThreadLocal {
         Relaxed_Load_i8((&raw mut (*this).interrupt_requested_ as *mut i8).offset(level_ as isize)) != 0
     }
 }
+
+const _: () = assert!(StackGuard::kSizeInBytes as usize == size_of::<StackGuard>());

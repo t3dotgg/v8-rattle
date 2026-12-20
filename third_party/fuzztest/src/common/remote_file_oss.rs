@@ -142,13 +142,13 @@ impl LocalRemoteFile {
                         LogMessage::op_shl_i8_array_ref::<8>(
                             LogMessage::op_shl_i8_array_ref::<29>(
                                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                c"Dtor called before Close(): ".as_ptr() as *const [i8; 29],
+                                rt::literal(b"Dtor called before Close(): \0"),
                             ),
-                            c"path_: ".as_ptr() as *const [i8; 8],
+                            rt::literal(b"path_: \0"),
                         ),
                         &raw const (*this).path_,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ));
             }
         }
@@ -405,23 +405,23 @@ impl LocalRemoteFile {
                                             LogMessage::op_shl_isize(
                                                 LogMessage::op_shl_i8_array_ref::<12>(
                                                     LogMessage::InternalStream(t_11.live() as *mut LogMessage),
-                                                    c"file_size: ".as_ptr() as *const [i8; 12],
+                                                    rt::literal(b"file_size: \0"),
                                                 ),
                                                 file_size,
                                             ),
-                                            c" ".as_ptr() as *const [i8; 2],
+                                            rt::literal(b" \0"),
                                         ),
-                                        c"elt_size: ".as_ptr() as *const [i8; 11],
+                                        rt::literal(b"elt_size: \0"),
                                     ),
                                     LocalRemoteFile_Read_elt_size,
                                 ),
-                                c" ".as_ptr() as *const [i8; 2],
+                                rt::literal(b" \0"),
                             ),
-                            c"path_: ".as_ptr() as *const [i8; 8],
+                            rt::literal(b"path_: \0"),
                         ),
                         &raw const (*this).path_,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ));
             }
         }
@@ -1365,19 +1365,19 @@ pub unsafe fn HandleGlobError(epath: *const i8, eerrno: i32) -> i32 {
                             LogMessage::op_shl_i8_array_ref::<8>(
                                 LogMessage::op_shl_i8_array_ref::<28>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Error while globbing path: ".as_ptr() as *const [i8; 28],
+                                    rt::literal(b"Error while globbing path: \0"),
                                 ),
-                                c"epath: ".as_ptr() as *const [i8; 8],
+                                rt::literal(b"epath: \0"),
                             ),
                             &raw const epath,
                         ),
-                        c" ".as_ptr() as *const [i8; 2],
+                        rt::literal(b" \0"),
                     ),
-                    c"eerrno: ".as_ptr() as *const [i8; 9],
+                    rt::literal(b"eerrno: \0"),
                 ),
                 eerrno,
             ),
-            c" ".as_ptr() as *const [i8; 2],
+            rt::literal(b" \0"),
         ));
     }
     -1

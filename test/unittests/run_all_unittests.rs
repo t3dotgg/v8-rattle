@@ -105,7 +105,7 @@ pub unsafe fn ExtractForkServerFlag(argc: *mut i32, argv: *mut *mut i8) -> bool 
             write_idx = v_1.wrapping_add(1);
             *argv.offset(v_1 as isize) = *argv.offset(read_idx as isize);
         }
-        read_idx = read_idx.wrapping_add(1);
+        read_idx += 1;
     }
     *argv.offset(write_idx as isize) = std::ptr::null_mut::<i8>();
     *argc = write_idx;
@@ -298,8 +298,8 @@ pub unsafe fn RunForkServer() -> i32 {
         if waited == pid {
             if (status & 0x7f) == 0 {
                 exit_code = (status & 0xff00) >> 8;
-            } else if (status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 {
-                exit_code = (status & 0x7f).wrapping_neg();
+            } else if ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
+                exit_code = -(status & 0x7f);
             }
         }
         let mut header = rt::room!(basic_string<i8>);

@@ -21,8 +21,8 @@ pub unsafe fn BitWidth_u8(v: u8) -> i32 {
     // Don't hardcode `64` to make sure this code does not trigger compiler
     // warnings in smaller types.
     let half_bits = (size_of::<u8>() * 8 / 2) as i32;
-    if size_of::<u8>() == 16 && (v as i32).wrapping_shr(half_bits as u32) != 0 {
-        bit_width_usize((v as i32).wrapping_shr(half_bits as u32) as usize).wrapping_add(half_bits)
+    if size_of::<u8>() == 16 && v as i32 >> half_bits != 0 {
+        bit_width_usize((v as i32 >> half_bits) as usize).wrapping_add(half_bits)
     } else {
         bit_width_usize(v as usize)
     }
@@ -33,8 +33,8 @@ pub unsafe fn BitWidth_u32(v: u32) -> i32 {
     // Don't hardcode `64` to make sure this code does not trigger compiler
     // warnings in smaller types.
     let half_bits = (size_of::<u32>() * 8 / 2) as i32;
-    if size_of::<u32>() == 16 && v.wrapping_shr(half_bits as u32) != 0 {
-        bit_width_usize(v.wrapping_shr(half_bits as u32) as usize).wrapping_add(half_bits)
+    if size_of::<u32>() == 16 && v >> half_bits != 0 {
+        bit_width_usize((v >> half_bits) as usize).wrapping_add(half_bits)
     } else {
         bit_width_usize(v as usize)
     }
@@ -45,8 +45,8 @@ pub unsafe fn BitWidth_usize(v: usize) -> i32 {
     // Don't hardcode `64` to make sure this code does not trigger compiler
     // warnings in smaller types.
     let half_bits = (size_of::<usize>() * 8 / 2) as i32;
-    if size_of::<usize>() == 16 && v.wrapping_shr(half_bits as u32) != 0 {
-        bit_width_usize(v.wrapping_shr(half_bits as u32)).wrapping_add(half_bits)
+    if size_of::<usize>() == 16 && v >> half_bits != 0 {
+        bit_width_usize(v >> half_bits).wrapping_add(half_bits)
     } else {
         bit_width_usize(v)
     }
@@ -57,8 +57,8 @@ pub unsafe fn BitWidth_u16(v: u16) -> i32 {
     // Don't hardcode `64` to make sure this code does not trigger compiler
     // warnings in smaller types.
     let half_bits = (size_of::<u16>() * 8 / 2) as i32;
-    if size_of::<u16>() == 16 && (v as i32).wrapping_shr(half_bits as u32) != 0 {
-        bit_width_usize((v as i32).wrapping_shr(half_bits as u32) as usize).wrapping_add(half_bits)
+    if size_of::<u16>() == 16 && v as i32 >> half_bits != 0 {
+        bit_width_usize((v as i32 >> half_bits) as usize).wrapping_add(half_bits)
     } else {
         bit_width_usize(v as usize)
     }

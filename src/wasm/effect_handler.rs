@@ -16,7 +16,7 @@ pub struct EffectHandlerTagIndex {
 
 impl EffectHandlerTagIndex {
     #[inline(always)]
-    pub unsafe fn tag_and_kind(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn tag_and_kind(&self) -> *mut u32 { &raw const self.tag_and_kind_bytes as *mut u32 }
 }
 
 impl EffectHandlerTagIndex {

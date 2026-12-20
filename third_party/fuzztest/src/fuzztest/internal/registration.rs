@@ -32,7 +32,7 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSin
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, tuple_WasmOpcode_25df,
+    __Cr_tuple_39ed7, __Cr_tuple_5a701, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, tuple_WasmOpcode_25df,
     tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32,
     tuple_WasmOpcode_ca5a, tuple_array_Simd128_4_a123, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
     tuple_set_i32_set_i32, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_string,
@@ -422,7 +422,7 @@ impl RegistrationWithDomainsBase_array_Simd128_4_dfa1 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_RegistrationWithDomainsBase_b6571<Args0, Args1, T = __tuple_impl_55a5> {
-    pub domains_: Domain<__Cr_tuple_273e7<Args0, Args1, T>>,
+    pub domains_: Domain<__Cr_tuple_5a701<Args0, Args1, T>>,
     pub _of: std::marker::PhantomData<(Args0, Args1, T)>,
 }
 
@@ -452,11 +452,11 @@ impl RegistrationWithDomainsBase_set_i32_set_i32 {
 impl<Args0: Copy, Args1: Copy, T: Copy> internal_RegistrationWithDomainsBase_b6571<Args0, Args1, T> {
     #[inline]
     pub unsafe fn dtor<U: Copy, V: Copy>(this: *mut Self) {
-        Domain::<__Cr_tuple_273e7<Args0, Args1, T>>::dtor::<U, V>(&raw mut (*this).domains_);
+        Domain::<__Cr_tuple_5a701<Args0, Args1, T>>::dtor::<U, V>(&raw mut (*this).domains_);
     }
 
     #[inline]
-    pub unsafe fn GetDomains(this: *const Self) -> *const Domain<__Cr_tuple_273e7<Args0, Args1, T>> {
+    pub unsafe fn GetDomains(this: *const Self) -> *const Domain<__Cr_tuple_5a701<Args0, Args1, T>> {
         &raw const (*this).domains_
     }
 }

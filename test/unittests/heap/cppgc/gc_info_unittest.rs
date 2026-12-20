@@ -656,8 +656,7 @@ impl GCInfoTraitTest_SectionBoundaries_Test {
                 }
             }
         }
-        let basic_info =
-            (__start_gc_info_section.p() as *const GCInfo).offset((basic_index as i32).wrapping_sub(1) as isize);
+        let basic_info = (__start_gc_info_section.p() as *const GCInfo).offset((basic_index as i32 - 1) as isize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1415_637aa(

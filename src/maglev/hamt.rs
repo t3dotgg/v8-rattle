@@ -370,7 +370,7 @@ impl HAMT<*mut ValueNode, Range> {
     pub const maglev_kMask_16ac3: i32 = Self::maglev_kWidth_d0a23 - 1;
 
     /// Max shift done by the last level (max tree height).
-    pub const maglev_kMaxShift_4f6d1: i32 = (size_of::<usize>() * 8 - kBits as usize) as i32;
+    pub const maglev_kMaxShift_4f6d1: i32 = (size_of::<usize>() as i32).wrapping_mul(8).wrapping_sub(kBits);
 
     #[inline]
     pub unsafe fn InsertInCollisionListRec_ValueNode_ptr_ref(
@@ -435,7 +435,7 @@ impl HAMT<*mut ValueNode, Range> {
         if old_bit != new_bit {
             let new_leaf =
                 (*this).NewLeaf(zone, *key, *value, hash, std::ptr::null_mut::<HAMT_Leaf<*mut ValueNode, Range>>());
-            let bitmap: u32 = 1u32.wrapping_shl(old_bit as u32) | 1u32.wrapping_shl(new_bit as u32);
+            let bitmap: u32 = (1 << old_bit) | (1 << new_bit);
             let branch = (*this).NewBranch(zone, bitmap, 2);
             HAMT_Branch::<*mut ValueNode, Range>::set_child(
                 branch,
@@ -457,9 +457,9 @@ impl HAMT<*mut ValueNode, Range> {
             key,
             value,
             hash,
-            shift.wrapping_add(kBits),
+            shift + kBits,
         );
-        let branch = (*this).NewBranch(zone, 1u32.wrapping_shl(old_bit as u32), 1);
+        let branch = (*this).NewBranch(zone, 1 << old_bit, 1);
         HAMT_Branch::<*mut ValueNode, Range>::set_child(branch, 0, child);
         HAMT_Node::<*mut ValueNode, Range>::new_Branch_ptr(branch)
     }
@@ -518,7 +518,7 @@ impl HAMT<*mut ValueNode, Range> {
             hash,
             std::ptr::null_mut::<HAMT_Leaf<*mut ValueNode, Range>>(),
         ));
-        let new_map = (*branch).bitmap | 1u32.wrapping_shl(bit as u32);
+        let new_map = (*branch).bitmap | (1 << bit);
         let old_count = HAMT_Branch::<*mut ValueNode, Range>::size(branch);
         let copy = (*this).NewBranch(zone, new_map, old_count.wrapping_add(1));
         let src = &raw mut (*branch).children as *mut HAMT_Node<*mut ValueNode, Range>;
@@ -528,7 +528,7 @@ impl HAMT<*mut ValueNode, Range> {
             rt::memcpy(
                 dst as *mut rt::c_void,
                 src as *const rt::c_void,
-                (idx as usize).wrapping_mul(size_of::<HAMT_Node<*mut ValueNode, Range>>()),
+                idx as usize * size_of::<HAMT_Node<*mut ValueNode, Range>>(),
             );
         }
         *dst.offset(idx as isize) = new_child;

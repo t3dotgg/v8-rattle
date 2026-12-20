@@ -50,6 +50,8 @@ impl UnboundModuleScript {
     pub const kNoScriptId: i32 = 0;
 }
 
+const _: () = assert!(UnboundModuleScript::kNoScriptId == UnboundScript::kNoScriptId);
+
 /// *
 /// A location in JavaScript source.
 #[repr(C)]

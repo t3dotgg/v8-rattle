@@ -42,7 +42,7 @@ use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::Thread;
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::base::small_vector::{SmallVector_TaskRunner_ptr_2, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::src::execution::isolate::{DisableEmbeddedBlobRefcounting, FreeCurrentEmbeddedBlob};
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
@@ -64,10 +64,10 @@ use crate::test_::inspector::tasks::{
 };
 use crate::test_::inspector::utils::{ToBytes, ToV8String, ToV8String_string_ref, ToV8String_vector_u8_ref, ToVector};
 
-pub static task_runners: rt::Global<SmallVector_TaskRunner_ptr_2> = rt::Global::zeroed();
+pub static task_runners: rt::Global<base_SmallVector_fb147<*mut TaskRunner, 2>> = rt::Global::zeroed();
 
 pub unsafe fn start_task_runners() {
-    SmallVector_TaskRunner_ptr_2::ctor::<{ base_kInlineSize_be768 }>(task_runners.p());
+    <base_SmallVector_fb147<*mut TaskRunner, 2>>::ctor::<{ base_kInlineSize_be768 }>(task_runners.p());
     rt::at_exit!(task_runners.p());
 }
 
@@ -120,7 +120,7 @@ impl GlobalToStringTagExtension {
             Local::<Name>::new_T_373::<Symbol>(Symbol::GetToStringTag(isolate)),
             Local::<Data>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 isolate,
-                c"global".as_ptr() as *const [i8; 7],
+                rt::literal(b"global\0"),
                 new_string_type::kNormal,
             )),
             None_,
@@ -684,7 +684,7 @@ impl UtilsExtension {
                     rt::fatal!(V8_Fatal, c"Error in fwrite\n");
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::printf(c"\n".as_ptr(), rt::va!());
         fflush(*stdout.p());
@@ -697,8 +697,8 @@ impl UtilsExtension {
         // Only terminate, so not join the threads here, since joining concurrently
         // from multiple threads can be undefined behaviour (see pthread_join).
         for task_runner in rt::values(
-            SmallVector_TaskRunner_ptr_2::begin(task_runners.p()),
-            SmallVector_TaskRunner_ptr_2::end(task_runners.p()),
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::begin(task_runners.p()),
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::end(task_runners.p()),
         ) {
             TaskRunner::Terminate(task_runner);
         }
@@ -749,7 +749,7 @@ impl UtilsExtension {
             <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(chars, t_1.live());
         }
         if !exists {
-            Isolate::ThrowError_i8_array_ref::<19, 19>(isolate, c"Error reading file".as_ptr() as *const [i8; 19]);
+            Isolate::ThrowError_i8_array_ref::<19, 19>(isolate, rt::literal(b"Error reading file\0"));
             return false;
         }
         true
@@ -2046,7 +2046,7 @@ impl ConsoleExtension {
     pub unsafe fn Run(this: *mut Self, isolate: *mut Isolate, global: Local<ObjectTemplate>) {
         let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             isolate,
-            c"console".as_ptr() as *const [i8; 8],
+            rt::literal(b"console\0"),
             new_string_type::kNormal,
         );
         Template::SetNativeDataProperty(
@@ -2070,7 +2070,7 @@ impl ConsoleExtension {
         let context = Isolate::GetCurrentContext(isolate);
         let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             isolate,
-            c"console".as_ptr() as *const [i8; 8],
+            rt::literal(b"console\0"),
             new_string_type::kNormal,
         );
         let console = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -2898,7 +2898,7 @@ impl InspectorExtension {
         let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
             { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
-        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, c"Getter is called".as_ptr() as *const [i8; 17]);
+        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Getter is called\0"));
     }
 
     pub unsafe fn AccessorGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
@@ -2914,7 +2914,7 @@ impl InspectorExtension {
         let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info);
-        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, c"Setter is called".as_ptr() as *const [i8; 17]);
+        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Setter is called\0"));
     }
 
     pub unsafe fn AccessorSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
@@ -3320,7 +3320,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 *argv.offset(i as isize) = std::ptr::null_mut::<i8>();
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if enable_wasm_trap_handler {
         // Enable the WebAssembly trap handler in inspector-test to match d8/Chrome.
@@ -3339,7 +3339,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
             }
             if strcmp(*argv.offset(i as isize), c"--embed".as_ptr()) == 0 {
                 let v_1 = i;
-                i = v_1.wrapping_add(1);
+                i += 1;
                 *argv.offset(v_1 as isize) = std::ptr::null_mut::<i8>();
                 rt::printf(c"Embedding script '%s'\n".as_ptr(), rt::va!(*argv.offset(i as isize)));
                 startup_data = CreateSnapshotDataBlobInternalForInspectorTest(
@@ -3436,8 +3436,8 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
         UtilsExtension::set_backend_task_runner(backend_runner);
         {
             let mut t_11 = rt::room!([*mut TaskRunner; 2]);
-            rt::temp!(t_10, SmallVector_TaskRunner_ptr_2);
-            SmallVector_TaskRunner_ptr_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+            rt::temp!(t_10, base_SmallVector_fb147<*mut TaskRunner, 2>);
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
                 t_10.p(),
                 initializer_list::<*mut TaskRunner> {
                     __begin_: {
@@ -3448,7 +3448,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 },
                 rt::zeroed!(allocator<*mut TaskRunner>),
             );
-            SmallVector_TaskRunner_ptr_2::base_op_assign_T_3ce05::<{ base_kInlineSize_be768 }>(
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::base_op_assign_T_3ce05::<16, { base_kInlineSize_be768 }>(
                 task_runners.p(),
                 t_10.live(),
             );
@@ -3477,7 +3477,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                     ),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Thread::Join(frontend_runner as *mut Thread);
         Thread::Join(backend_runner as *mut Thread);

@@ -123,6 +123,7 @@ use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::tagged::internal_Tagged_351e1;
 use crate::src::objects::union::Union_JSObject_bc8a;
 use crate::src::profiler::heap_profiler::{HeapProfiler, HeapProfilerNativeMoveListener};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -611,22 +612,31 @@ pub static UnifiedHeapConservativeMarkingVisitor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor) as isize),
         type_info: std::ptr::null(),
         slots: StackVisitor_vtable {
             destroy: |p0| unsafe {
                 UnifiedHeapConservativeMarkingVisitor::dtor(
-                    (p0 as *mut u8).sub(32) as *mut UnifiedHeapConservativeMarkingVisitor
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor))
+                        as *mut UnifiedHeapConservativeMarkingVisitor,
                 )
             },
             delete: |p0| unsafe {
                 UnifiedHeapConservativeMarkingVisitor::dtor(
-                    (p0 as *mut u8).sub(32) as *mut UnifiedHeapConservativeMarkingVisitor
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor))
+                        as *mut UnifiedHeapConservativeMarkingVisitor,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor))
+                        as *mut rt::c_void,
+                );
             },
             VisitPointer: |p0, p1| unsafe {
-                ConservativeMarkingVisitor::VisitPointer((p0 as *mut u8).sub(32) as *mut ConservativeMarkingVisitor, p1)
+                ConservativeMarkingVisitor::VisitPointer(
+                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_StackVisitor))
+                        as *mut ConservativeMarkingVisitor,
+                    p1,
+                )
             },
         },
     },
@@ -1298,11 +1308,16 @@ pub static MoveListenerImpl_VTABLE: rt::Const<(rt::VTable<MoveListenerImpl_vtabl
             },
         },
         rt::VTable {
-            offset_to_top: -16,
+            offset_to_top: -(offset_of!(MoveListenerImpl, base_MoveListener) as isize),
             type_info: std::ptr::null(),
             slots: MoveListener_vtable {
                 OnMove: |p0, p1, p2, p3| unsafe {
-                    MoveListenerImpl::OnMove((p0 as *mut u8).sub(16) as *mut MoveListenerImpl, p1, p2, p3)
+                    MoveListenerImpl::OnMove(
+                        (p0 as *mut u8).sub(offset_of!(MoveListenerImpl, base_MoveListener)) as *mut MoveListenerImpl,
+                        p1,
+                        p2,
+                        p3,
+                    )
                 },
             },
         },
@@ -2601,28 +2616,39 @@ pub static CppHeap_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -744,
+        offset_to_top: -(offset_of!(CppHeap, base_CppHeap) as isize),
         type_info: std::ptr::null(),
         slots: crate::include::v8_cppgc::CppHeap_vtable {
-            destroy: |p0| unsafe { CppHeap::dtor((p0 as *mut u8).sub(744) as *mut CppHeap) },
+            destroy: |p0| unsafe {
+                CppHeap::dtor((p0 as *mut u8).sub(offset_of!(CppHeap, base_CppHeap)) as *mut CppHeap)
+            },
             delete: |p0| unsafe {
-                CppHeap::dtor((p0 as *mut u8).sub(744) as *mut CppHeap);
-                rt::operator_delete((p0 as *mut u8).sub(744) as *mut rt::c_void);
+                CppHeap::dtor((p0 as *mut u8).sub(offset_of!(CppHeap, base_CppHeap)) as *mut CppHeap);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(CppHeap, base_CppHeap)) as *mut rt::c_void);
             },
         },
     },
     rt::VTable {
-        offset_to_top: -752,
+        offset_to_top: -(offset_of!(CppHeap, base_AllocationObserver) as isize),
         type_info: std::ptr::null(),
         slots: StatsCollector_AllocationObserver_vtable {
             AllocatedObjectSizeIncreased: |p0, p1| unsafe {
-                CppHeap::AllocatedObjectSizeIncreased((p0 as *mut u8).sub(752) as *mut CppHeap, p1)
+                CppHeap::AllocatedObjectSizeIncreased(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_AllocationObserver)) as *mut CppHeap,
+                    p1,
+                )
             },
             AllocatedObjectSizeDecreased: |p0, p1| unsafe {
-                CppHeap::AllocatedObjectSizeDecreased((p0 as *mut u8).sub(752) as *mut CppHeap, p1)
+                CppHeap::AllocatedObjectSizeDecreased(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_AllocationObserver)) as *mut CppHeap,
+                    p1,
+                )
             },
             ResetAllocatedObjectSize: |p0, p1| unsafe {
-                CppHeap::ResetAllocatedObjectSize((p0 as *mut u8).sub(752) as *mut CppHeap, p1)
+                CppHeap::ResetAllocatedObjectSize(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_AllocationObserver)) as *mut CppHeap,
+                    p1,
+                )
             },
             AllocatedSizeIncreased: |p0, p1| unsafe {
                 StatsCollector_AllocationObserver::AllocatedSizeIncreased(p0, p1)
@@ -2633,26 +2659,50 @@ pub static CppHeap_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -760,
+        offset_to_top: -(offset_of!(CppHeap, base_GarbageCollector) as isize),
         type_info: std::ptr::null(),
         slots: GarbageCollector_vtable {
-            CollectGarbage: |p0, p1| unsafe { CppHeap::CollectGarbage((p0 as *mut u8).sub(760) as *mut CppHeap, p1) },
-            StartIncrementalGarbageCollection: |p0, p1| unsafe {
-                CppHeap::StartIncrementalGarbageCollection((p0 as *mut u8).sub(760) as *mut CppHeap, p1)
+            CollectGarbage: |p0, p1| unsafe {
+                CppHeap::CollectGarbage(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
+                    p1,
+                )
             },
-            RetryAllocate: |p0, p1| unsafe { CppHeap::RetryAllocate((p0 as *mut u8).sub(760) as *mut CppHeap, p1) },
-            epoch: |p0| unsafe { CppHeap::epoch((p0 as *const u8).sub(760) as *const CppHeap) },
+            StartIncrementalGarbageCollection: |p0, p1| unsafe {
+                CppHeap::StartIncrementalGarbageCollection(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            RetryAllocate: |p0, p1| unsafe {
+                CppHeap::RetryAllocate(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            epoch: |p0| unsafe {
+                CppHeap::epoch((p0 as *const u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *const CppHeap)
+            },
             overridden_stack_state: |p0| unsafe {
-                CppHeap::overridden_stack_state((p0 as *const u8).sub(760) as *const CppHeap)
+                CppHeap::overridden_stack_state(
+                    (p0 as *const u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *const CppHeap
+                )
             },
             set_override_stack_state: |p0, p1| unsafe {
-                CppHeap::set_override_stack_state((p0 as *mut u8).sub(760) as *mut CppHeap, p1)
+                CppHeap::set_override_stack_state(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
+                    p1,
+                )
             },
             clear_overridden_stack_state: |p0| unsafe {
-                CppHeap::clear_overridden_stack_state((p0 as *mut u8).sub(760) as *mut CppHeap)
+                CppHeap::clear_overridden_stack_state(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap
+                )
             },
             UpdateAllocationTimeout: |p0| unsafe {
-                CppHeap::UpdateAllocationTimeout((p0 as *mut u8).sub(760) as *mut CppHeap)
+                CppHeap::UpdateAllocationTimeout(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap
+                )
             },
         },
     },
@@ -2740,7 +2790,11 @@ impl CppHeap_MetricRecorderAdapter {
 impl CppHeap {
     #[inline]
     pub unsafe fn From(heap: *mut crate::include::v8_cppgc::CppHeap) -> *mut Self {
-        if heap.is_null() { std::ptr::null_mut::<Self>() } else { (heap as *mut u8).sub(744) as *mut Self }
+        if heap.is_null() {
+            std::ptr::null_mut::<Self>()
+        } else {
+            (heap as *mut u8).sub(offset_of!(Self, base_CppHeap)) as *mut Self
+        }
     }
 
     #[inline]

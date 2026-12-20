@@ -3025,7 +3025,7 @@ impl SharedFunctionInfo {
         }
         rt::local!(builder, IncrementalStringBuilder);
         IncrementalStringBuilder::ctor(builder, isolate);
-        IncrementalStringBuilder::AppendCStringLiteral::<10, 10>(builder, c"function ".as_ptr() as *const [i8; 10]);
+        IncrementalStringBuilder::AppendCStringLiteral::<10, 10>(builder, rt::literal(b"function \0"));
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
             builder,
             DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
@@ -3049,7 +3049,7 @@ impl SharedFunctionInfo {
         ));
         for i in 0..argc {
             if i > 0 {
-                IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c", ".as_ptr() as *const [i8; 3]);
+                IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b", \0"));
             }
             IncrementalStringBuilder::AppendString_DirectHandle_String_(
                 builder,
@@ -3066,12 +3066,12 @@ impl SharedFunctionInfo {
                 ),
             );
         }
-        IncrementalStringBuilder::AppendCStringLiteral::<5, 5>(builder, c") {\n".as_ptr() as *const [i8; 5]);
+        IncrementalStringBuilder::AppendCStringLiteral::<5, 5>(builder, rt::literal(b") {\n\0"));
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
             builder,
             DirectHandle::<String_>::internal_new_T_674_f08ef(source),
         );
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c"\n}".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b"\n}\0"));
         let mut result = DirectHandle::<String_>::new();
         if IncrementalStringBuilder::Finish(builder, kDontThrow).internal_ToHandle_T_const_282_87837(&raw mut result) {
             return Handle::<Object>::new_T_172::<String_>(indirect_handle_Isolate_ptr::<String_>(result, isolate));
@@ -3645,7 +3645,7 @@ impl PreparseData {
 
     #[inline]
     pub unsafe fn ChildrenOffsetInData(data_length: i32) -> i32 {
-        RoundUp_i32(data_length.wrapping_mul(kByteSize), kTaggedSize as isize)
+        RoundUp_i32(data_length * kByteSize, kTaggedSize as isize)
     }
 
     #[inline]
@@ -3723,7 +3723,7 @@ pub struct UncompiledDataWithoutPreparseDataWithJob {
 
 impl UncompiledDataWithoutPreparseDataWithJob {
     #[inline(always)]
-    pub unsafe fn job_(&self) -> *mut usize { (&raw const *self as *mut u8).add(20) as *mut usize }
+    pub unsafe fn job_(&self) -> *mut usize { &raw const self.job__bytes as *mut usize }
 }
 
 impl UncompiledDataWithoutPreparseDataWithJob {
@@ -3743,7 +3743,7 @@ pub struct UncompiledDataWithPreparseDataAndJob {
 
 impl UncompiledDataWithPreparseDataAndJob {
     #[inline(always)]
-    pub unsafe fn job_(&self) -> *mut usize { (&raw const *self as *mut u8).add(24) as *mut usize }
+    pub unsafe fn job_(&self) -> *mut usize { &raw const self.job__bytes as *mut usize }
 }
 
 impl UncompiledDataWithPreparseDataAndJob {
@@ -3912,12 +3912,12 @@ pub struct SharedFunctionInfo_BytecodeArrays {
 impl SharedFunctionInfo_BytecodeArrays {
     #[inline(always)]
     pub unsafe fn original(&self) -> *mut internal_Tagged_c3d49<BytecodeArray> {
-        &raw const *self as *mut internal_Tagged_c3d49<BytecodeArray>
+        &raw const self.original_bytes as *mut internal_Tagged_c3d49<BytecodeArray>
     }
 
     #[inline(always)]
     pub unsafe fn active(&self) -> *mut internal_Tagged_c3d49<BytecodeArray> {
-        (&raw const *self as *mut u8).add(8) as *mut internal_Tagged_c3d49<BytecodeArray>
+        &raw const self.active_bytes as *mut internal_Tagged_c3d49<BytecodeArray>
     }
 }
 
@@ -3955,7 +3955,7 @@ impl SharedFunctionInfo {
 
     pub const kFunctionTokenOutOfRange: u16 = 65535;
 
-    pub const kEndOfStrongFieldsOffset: i32 = (offset_of!(Self, script_) + kTaggedSize as usize) as i32;
+    pub const kEndOfStrongFieldsOffset: i32 = (offset_of!(Self, script_) as i32).wrapping_add(kTaggedSize);
 
     pub const kSize: i32 = size_of::<Self>() as i32;
 }

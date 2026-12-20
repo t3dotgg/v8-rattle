@@ -161,7 +161,7 @@ impl NormalPage {
         let mut i = kFirstCategory;
         while i <= FreeList::kLastCategory {
             FreeListCategory::Initialize((*this).base.categories_.offset(i as isize), i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

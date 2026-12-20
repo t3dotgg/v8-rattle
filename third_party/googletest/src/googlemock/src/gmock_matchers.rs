@@ -53,6 +53,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::{Message, op_shl};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{GTEST_FATAL, GTestLog};
 use crate::third_party::googletest::src::googletest::src::gtest::IsTrue;
+use rt::offset_of;
 
 pub unsafe fn FormatMatcherDescription(
     ret: *mut basic_string<i8>,
@@ -183,12 +184,12 @@ impl MaxBipartiteMatchState {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *const MatchMatrix) {
         (*this).graph_ = graph;
-        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_653eb(
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_ba0b3(
             &raw mut (*this).left_,
             MatchMatrix::LhsSize((*this).graph_),
             MaxBipartiteMatchState_kUnused_.p(),
         );
-        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_653eb(
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_ba0b3(
             &raw mut (*this).right_,
             MatchMatrix::RhsSize((*this).graph_),
             MaxBipartiteMatchState_kUnused_.p(),
@@ -245,9 +246,9 @@ impl MaxBipartiteMatchState {
                 }
             }
             // 'seen' initialized to 'graph_->RhsSize()' copies of 0.
-            vector_i8::assign_usize_T(&raw mut seen, MatchMatrix::RhsSize((*this).graph_), &0);
+            vector_i8::__Cr_assign_usize_T_28f95(&raw mut seen, MatchMatrix::RhsSize((*this).graph_), &0);
             Self::TryAugment(this, ilhs, &raw mut seen);
-            ilhs = ilhs.wrapping_add(1);
+            ilhs += 1;
         }
         *ret = vector_pair_usize_usize::new();
         let _result = rt::guard(ret);
@@ -326,7 +327,7 @@ impl MaxBipartiteMatchState {
                     return true;
                 }
             }
-            irhs = irhs.wrapping_add(1);
+            irhs += 1;
         }
         false
     }
@@ -386,9 +387,9 @@ impl MatchMatrix {
                     return true;
                 }
                 *b = 0;
-                irhs = irhs.wrapping_add(1);
+                irhs += 1;
             }
-            ilhs = ilhs.wrapping_add(1);
+            ilhs += 1;
         }
         false
     }
@@ -400,9 +401,9 @@ impl MatchMatrix {
             while irhs < Self::RhsSize(this) {
                 let b = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
                 *b = (rand() & 1) as i8; // NOLINT
-                irhs = irhs.wrapping_add(1);
+                irhs += 1;
             }
-            ilhs = ilhs.wrapping_add(1);
+            ilhs += 1;
         }
     }
 
@@ -413,14 +414,17 @@ impl MatchMatrix {
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         let mut i: usize = 0;
         while i < Self::LhsSize(this) {
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, sep);
+            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, sep);
             let mut j: usize = 0;
             while j < Self::RhsSize(this) {
-                ostream::op_shl_bool((ss as *mut u8).add(16) as *mut ostream, Self::HasEdge(this, i, j));
-                j = j.wrapping_add(1);
+                ostream::op_shl_bool(
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    Self::HasEdge(this, i, j),
+                );
+                j += 1;
             }
             sep = c";".as_ptr();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         stringstream::str__const(ret, ss);
     }
@@ -605,13 +609,13 @@ impl UnorderedElementsAreMatcherImplBase {
                     rt::temp!(t_1, Message);
                     MatchResultListener::op_shl::<2>(
                         MatchResultListener::op_shl_Message(
-                            MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
+                            MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
                             {
                                 Self::Elements(t_1.p(), MatchMatrix::LhsSize(matrix));
                                 t_1.live()
                             },
                         ),
-                        c"\n".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\n\0"),
                     );
                 }
             }
@@ -630,9 +634,9 @@ impl UnorderedElementsAreMatcherImplBase {
                 let matched = MatchMatrix::HasEdge(matrix, ilhs, irhs) as i8;
                 *vector_i8::op_index(element_matched, ilhs) |= matched;
                 *vector_i8::op_index(matcher_matched, irhs) |= matched;
-                irhs = irhs.wrapping_add(1);
+                irhs += 1;
             }
-            ilhs = ilhs.wrapping_add(1);
+            ilhs += 1;
         }
         if (Self::match_flags(this) & UnorderedMatcherRequire::Superset) as i32 != 0 {
             let mut sep: *const i8 = c"where the following matchers don't match any elements:\n".as_ptr();
@@ -648,11 +652,11 @@ impl UnorderedElementsAreMatcherImplBase {
                             MatchResultListener::op_shl_usize(
                                 MatchResultListener::op_shl::<10>(
                                     MatchResultListener::op_shl_const_i8_ptr(listener, &raw const sep),
-                                    c"matcher #".as_ptr() as *const [i8; 10],
+                                    rt::literal(b"matcher #\0"),
                                 ),
                                 &raw const mi,
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         );
                         let this_2 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, mi);
                         ((**(this_2 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(
@@ -687,11 +691,11 @@ impl UnorderedElementsAreMatcherImplBase {
                                             MatchResultListener::op_shl_const_i8_ptr(listener, &raw const outer_sep),
                                             &raw const sep,
                                         ),
-                                        c"element #".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"element #\0"),
                                     ),
                                     &raw const ei,
                                 ),
-                                c": ".as_ptr() as *const [i8; 3],
+                                rt::literal(b": \0"),
                             ),
                             vector_string::op_index_const(element_printouts, ei),
                         );
@@ -718,7 +722,7 @@ impl UnorderedElementsAreMatcherImplBase {
             && max_flow < MatchMatrix::RhsSize(matrix)
         {
             if MatchResultListener::IsInterested(listener) {
-                MatchResultListener::op_shl::<30>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<5>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<89>(listener, c"where no permutation of the elements can satisfy all matchers, and the closest match is ".as_ptr() as *const [i8; 89]), &raw const max_flow), c" of ".as_ptr() as *const [i8; 5]), &MatchMatrix::RhsSize(matrix)), c" matchers with the pairings:\n".as_ptr() as *const [i8; 30]);
+                MatchResultListener::op_shl::<30>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<5>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<89>(listener, rt::literal(b"where no permutation of the elements can satisfy all matchers, and the closest match is \0")), &raw const max_flow), rt::literal(b" of \0")), &MatchMatrix::RhsSize(matrix)), rt::literal(b" matchers with the pairings:\n\0"));
                 LogElementMatcherPairVec(matches, MatchResultListener::stream(listener));
             }
             return false;
@@ -733,16 +737,15 @@ impl UnorderedElementsAreMatcherImplBase {
                             MatchResultListener::op_shl_usize(
                                 MatchResultListener::op_shl::<65>(
                                     listener,
-                                    c"where not all elements can be matched, and the closest match is ".as_ptr()
-                                        as *const [i8; 65],
+                                    rt::literal(b"where not all elements can be matched, and the closest match is \0"),
                                 ),
                                 &raw const max_flow,
                             ),
-                            c" of ".as_ptr() as *const [i8; 5],
+                            rt::literal(b" of \0"),
                         ),
                         &MatchMatrix::RhsSize(matrix),
                     ),
-                    c" matchers with the pairings:\n".as_ptr() as *const [i8; 30],
+                    rt::literal(b" matchers with the pairings:\n\0"),
                 );
                 LogElementMatcherPairVec(matches, MatchResultListener::stream(listener));
             }
@@ -758,16 +761,16 @@ impl UnorderedElementsAreMatcherImplBase {
                             MatchResultListener::op_shl_usize(
                                 MatchResultListener::op_shl::<13>(
                                     MatchResultListener::op_shl_const_i8_ptr(listener, &raw const sep),
-                                    c" - element #".as_ptr() as *const [i8; 13],
+                                    rt::literal(b" - element #\0"),
                                 ),
                                 &raw const (*vector_pair_usize_usize::op_index(matches, mi)).first,
                             ),
-                            c" is matched by matcher #".as_ptr() as *const [i8; 25],
+                            rt::literal(b" is matched by matcher #\0"),
                         ),
                         &raw const (*vector_pair_usize_usize::op_index(matches, mi)).second,
                     );
                     sep = c",\n".as_ptr();
-                    mi = mi.wrapping_add(1);
+                    mi += 1;
                 }
             }
         }

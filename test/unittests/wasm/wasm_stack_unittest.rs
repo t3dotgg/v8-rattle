@@ -557,7 +557,7 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_
 pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
     rt::local!(r, wasm_WasmRunner_2f23b<i32>);
-    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_8fab4(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
+    wasm_WasmRunner_2f23b::<i32>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_8fab4(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
     let _r = rt::guard(r);
     rt::local!(trap_code, vector_JsType);
     vector_JsType::__Cr_ctor_usize_T_653eb(trap_code, 1, &(kExprUnreachable as u8));
@@ -904,13 +904,13 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test {
 pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmError(execution_tier: TestExecutionTier) {
     for pos_shift in 0..3i32 {
         // Test a position with 1, 2 or 3 bytes needed to represent it.
-        let unreachable_pos: i32 = 1i32.wrapping_shl(8i32.wrapping_mul(pos_shift) as u32);
+        let unreachable_pos: i32 = 1i32.wrapping_shl((8 * pos_shift) as u32);
         // Create a WasmRunner with stack checks and traps enabled.
         rt::local!(r, wasm_WasmRunner_2f23b<i32>);
-        wasm_WasmRunner_2f23b::<i32>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_8fab4(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
+        wasm_WasmRunner_2f23b::<i32>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_8fab4(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
         let _r = rt::guard(r);
         rt::local!(trap_code, vector_JsType);
-        vector_JsType::__Cr_ctor_usize_T_653eb(trap_code, unreachable_pos.wrapping_add(1) as usize, &(kExprNop as u8));
+        vector_JsType::__Cr_ctor_usize_T_653eb(trap_code, (unreachable_pos + 1) as usize, &(kExprNop as u8));
         let _trap_code = rt::guard(trap_code);
         *vector_JsType::op_index(trap_code, unreachable_pos as usize) = kExprUnreachable as u8;
         WasmRunnerBase::Build_u8_ptr(

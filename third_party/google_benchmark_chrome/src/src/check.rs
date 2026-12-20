@@ -53,21 +53,18 @@ impl CheckHandler {
                     op_shl_string_view(
                         op_shl::<3>(
                             op_shl_i32(
-                                op_shl::<2>(
-                                    op_shl_string_view((*this).log_, &raw const file),
-                                    c":".as_ptr() as *const [i8; 2],
-                                ),
+                                op_shl::<2>(op_shl_string_view((*this).log_, &raw const file), rt::literal(b":\0")),
                                 &raw const line,
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &raw const func,
                     ),
-                    c": Check `".as_ptr() as *const [i8; 10],
+                    rt::literal(b": Check `\0"),
                 ),
                 &raw const check,
             ),
-            c"' failed. ".as_ptr() as *const [i8; 11],
+            rt::literal(b"' failed. \0"),
         );
     }
 

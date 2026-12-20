@@ -67,11 +67,11 @@ pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
     rt::local!(m_x_frac, Frac128);
     Frac128::ctor_usize_array_ref(m_x_frac, &[0, mant_x]); // lsb = 2^-127
     let m_x2: BigInt<128, 2> = {
-        let mut t_1 = rt::room!(BigInt<64>);
-        let mut t_2 = rt::room!(BigInt<64>);
-        <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
-        <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_2, mant_x);
-        <BigInt<64>>::ful_mul::<128, 2>(&raw mut t_1, &raw mut t_2)
+        let mut t_1 = rt::room!(BigInt<64, 1>);
+        let mut t_2 = rt::room!(BigInt<64, 1>);
+        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
+        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_2, mant_x);
+        BigInt::<64, 1>::ful_mul::<128, 2>(&raw mut t_1, &raw mut t_2)
     }; // lsb = 2^-126
     // Since Frac128(m_x2.val) represents m_x^2 / 4 (lsb = 2^-128) and m_x_frac
     // represents m_x / 2 (lsb = 2^-127), their Frac128 product (>> 128)
@@ -88,7 +88,7 @@ pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
     while i >= 0 {
         p = Frac128::op_mul(&raw const p, x2_frac)
             .op_add(*(SINH_SMALL_POLY_128.p() as *const Frac128).offset(i as isize));
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     // Reconstruction of |sinh(x)| = |x| + |x|^3 * P(x^2):
     // Since y_poly = m_x3 * p represents m_x^3 * P(x^2) with lsb = 2^-125,
@@ -114,12 +114,12 @@ pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
         }
         exp_res = exp_res.wrapping_add(1);
     }
-    rt::local!(r, DyadicFloat<128>);
-    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(r);
+    rt::local!(r, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(r);
     (*r).sign = xbits.base.base.base.internal_sign_const_a8b5d();
     (*r).exponent = exp_res;
     (*r).mantissa = x_m;
-    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(r)
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(r)
 }
 
 /// Polynomial approximations for sinh(u * log(2)) and cosh(u * log(2)) - 1 on
@@ -199,8 +199,8 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     //   LOG2_E_192.log2_b has lsb = 2^-191
     //   p = mant_x * LOG2_E_192.log2_b has lsb = 2^(exp_x - 254)
     let mut p: BigInt<256, 4> = {
-        let mut t_1 = rt::room!(BigInt<64>);
-        <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
+        let mut t_1 = rt::room!(BigInt<64, 1>);
+        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
         BigInt::<192, 3>::ful_mul::<256, 4>(&raw const (*LOG2_E_192.p()).log2_b, &raw mut t_1)
     };
     // Nearest-integer range reduction:
@@ -253,7 +253,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     let hi_m = k_m >> 4;
     let idx_m = (k_m & 0x0f) as u32;
     let m_p = (*(EXP2_MID_FRAC128.p() as *const Frac128).offset(idx_p as isize)).op_shr(1); // lsb = 2^-127
-    let shift_m = hi_p.wrapping_sub(hi_m).wrapping_add(1) as u32;
+    let shift_m = (hi_p - hi_m + 1) as u32;
     rt::local!(m_m, Frac128);
     Frac128::ctor(m_m, 0);
     if shift_m < 128 {
@@ -283,7 +283,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
             &Frac64::op_mul(&raw const even_lo, w_hi),
             *(EXP2_COSH_W_LO64.p() as *const Frac64).offset(i as isize),
         );
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     odd_lo = Frac64::op_add(&Frac64::op_mul(&raw const odd_lo, w_hi), {
         rt::local!(v_2, Frac64);
@@ -316,7 +316,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     while i >= 0 {
         *p_odd = Frac128::op_mul(p_odd, w).op_add(*(EXP2_SINH_W_128.p() as *const Frac128).offset(i as isize));
         *p_even = Frac128::op_mul(p_even, w).op_add(*(EXP2_COSH_W_128.p() as *const Frac128).offset(i as isize));
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     // Reconstruct:
     //   r_m = s + s_w * P_even(w) + sign(u) * d_v * P_odd(w)
@@ -327,7 +327,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     // Normalize r_m and round 2^hi_p * r_m (with lsb = 2^(hi_p - 127)) to double
     // in the current rounding mode:
     let sign: Sign = if is_sinh { xbits.base.base.base.internal_sign_const_a8b5d() } else { Sign::POS };
-    rt::local!(r, DyadicFloat<128>);
-    <DyadicFloat<128>>::ctor_Sign_i32_BigInt_128_0_ref(r, sign, hi_p.wrapping_sub(127), r_m.base);
-    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(r)
+    rt::local!(r, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(r, sign, hi_p - 127, r_m.base);
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(r)
 }

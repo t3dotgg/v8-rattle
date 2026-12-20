@@ -127,7 +127,7 @@ pub unsafe fn BuiltinIndexFromBytecode(bytecode: Bytecode, operand_scale: Operan
         if offset == kIllegalBytecodeHandlerEncoding {
             return builtin::IllegalHandler;
         } else {
-            index = kNumberOfBytecodeHandlers.wrapping_add(offset as i32);
+            index = kNumberOfBytecodeHandlers + offset as i32;
             if operand_scale == operand_scale::kQuadruple {
                 index = index.wrapping_add(kNumberOfWideBytecodeHandlers);
             }

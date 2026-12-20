@@ -227,7 +227,7 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
                 op_div(
                     t_1.p(),
                     {
-                        path::ctor_i8_array_ref::<6>(t_2.p(), c"../..".as_ptr() as *const [i8; 6], path::auto_format);
+                        path::ctor_i8_array_ref::<6>(t_2.p(), rt::literal(b"../..\0"), path::auto_format);
                         t_2.live()
                     },
                     directory_path,
@@ -265,7 +265,7 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
                     rt::temp!(t_4, path);
                     path::extension(t_3.p(), directory_entry::path(entry));
                     op_eq(t_3.live(), {
-                        path::ctor_i8_array_ref::<8>(t_4.p(), c".golden".as_ptr() as *const [i8; 8], path::auto_format);
+                        path::ctor_i8_array_ref::<8>(t_4.p(), rt::literal(b".golden\0"), path::auto_format);
                         t_4.live()
                     })
                 } {

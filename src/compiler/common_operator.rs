@@ -8882,17 +8882,17 @@ impl CommonOperatorGlobalCache_StateValuesOperator<8> {
     }
 }
 
-pub static GetCommonOperatorGlobalCache_object: rt::Global<LeakyObject<CommonOperatorGlobalCache, 6184>> =
+pub static GetCommonOperatorGlobalCache_object: rt::Global<LeakyObject<CommonOperatorGlobalCache>> =
     rt::Global::zeroed();
 
 pub static GetCommonOperatorGlobalCache_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetCommonOperatorGlobalCache() -> *mut CommonOperatorGlobalCache {
     if GetCommonOperatorGlobalCache_object_guard.begin() {
-        LeakyObject::<CommonOperatorGlobalCache, 6184>::base_ctor_233_21e75(GetCommonOperatorGlobalCache_object.p());
+        LeakyObject::<CommonOperatorGlobalCache>::base_ctor_233_21e75(GetCommonOperatorGlobalCache_object.p());
         GetCommonOperatorGlobalCache_object_guard.end();
     }
-    LeakyObject::<CommonOperatorGlobalCache, 6184>::base_get_79fc9(GetCommonOperatorGlobalCache_object.p())
+    LeakyObject::<CommonOperatorGlobalCache>::base_get_79fc9(GetCommonOperatorGlobalCache_object.p())
 }
 
 impl CommonOperatorBuilder {
@@ -9301,7 +9301,7 @@ impl CommonOperatorBuilder {
             IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"TrapIf".as_ptr(),
-            1i32.wrapping_add(has_frame_state as i32) as usize,
+            (1 + has_frame_state as i32) as usize,
             1,
             1,
             0,
@@ -9389,7 +9389,7 @@ impl CommonOperatorBuilder {
             IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
-            1i32.wrapping_add(has_frame_state as i32) as usize,
+            (1 + has_frame_state as i32) as usize,
             1,
             1,
             0,
@@ -10882,7 +10882,7 @@ impl SparseInputMask {
     pub const kEntryMask: u32 = 1;
 
     /// The number of bits in the mask, minus one for the end marker.
-    pub const kMaxSparseInputs: i32 = (size_of::<u32>() * kBitsPerByte as usize - 1) as i32;
+    pub const kMaxSparseInputs: i32 = (size_of::<u32>() as i32).wrapping_mul(kBitsPerByte).wrapping_sub(1);
 }
 
 /// An iterator over a node's sparse inputs.

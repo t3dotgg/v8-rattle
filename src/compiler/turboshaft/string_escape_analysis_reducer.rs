@@ -8,12 +8,12 @@ use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__utility::pair::{pair, pair_const_V_String__c781};
 use crate::src::base::iterator::{base_Reversed_T_112_9e7f9, iterator_range};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_const_Operation_ptr_16, base_kInlineSize_d7631};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d7631};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::CreateArgumentsType;
 use crate::src::compiler::frame_states::FrameStateInfo;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_bef9, GraphEmitter_f57e, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_bef9, GraphEmitter_f57e, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::deopt_data::{
@@ -49,10 +49,10 @@ impl StringEscapeAnalyzer {
     pub unsafe fn Run(this: *mut Self) {
         let mut processed = Graph::block_count((*this).graph_);
         while processed > 0 {
-            let block_index = BlockIndex::new_u32(processed.wrapping_sub(1));
+            let block_index = BlockIndex::new_u32(processed - 1);
             let block = Graph::Get_BlockIndex_const((*this).graph_, block_index);
             Self::ProcessBlock(this, block);
-            processed = processed.wrapping_sub(1);
+            processed -= 1;
         }
         // Because of loop phis, some StringConcat could now be escaping even though
         // they weren't escaping on first use.
@@ -165,20 +165,20 @@ impl StringEscapeAnalyzer {
     }
 
     pub unsafe fn RecursivelyMarkAllStringConcatInputsAsEscaping(this: *mut Self, concat: *const Operation) {
-        rt::local!(to_mark, SmallVector_const_Operation_ptr_16);
-        SmallVector_const_Operation_ptr_16::ctor::<{ base_kInlineSize_d7631 }>(to_mark);
+        rt::local!(to_mark, base_SmallVector_fb147<*const Operation, 16>);
+        <base_SmallVector_fb147<*const Operation, 16>>::ctor::<{ base_kInlineSize_d7631 }>(to_mark);
         let _to_mark = rt::guard(to_mark);
-        SmallVector_const_Operation_ptr_16::push_back(to_mark, concat);
-        while !SmallVector_const_Operation_ptr_16::empty(to_mark) {
-            let curr = *SmallVector_const_Operation_ptr_16::back(to_mark);
-            SmallVector_const_Operation_ptr_16::base_pop_back_usize_7af63(to_mark, 1);
+        <base_SmallVector_fb147<*const Operation, 16>>::base_push_back_T_935c9(to_mark, concat);
+        while !<base_SmallVector_fb147<*const Operation, 16>>::empty(to_mark) {
+            let curr = *<base_SmallVector_fb147<*const Operation, 16>>::back(to_mark);
+            <base_SmallVector_fb147<*const Operation, 16>>::base_pop_back_usize_7af63(to_mark, 1);
             let range_1 = Operation::inputs(curr);
             for at_1 in rt::each(range_1.begin(), range_1.end()) {
                 let input_index = V::<Any>::new_OpIndex(*at_1);
                 let input = Graph::Get_const((*this).graph_, input_index.base);
                 if IsStringConcatenation(input) && !Self::IsEscaping(this, input_index.base) {
                     Self::MarkAsEscaping(this, input_index.base);
-                    SmallVector_const_Operation_ptr_16::push_back(to_mark, input);
+                    <base_SmallVector_fb147<*const Operation, 16>>::base_push_back_T_935c9(to_mark, input);
                 }
             }
         }
@@ -292,7 +292,12 @@ impl StringEscapeAnalyzer {
             max_frame_state_input_count_: 0,
         };
         this.escaping_operations_and_frame_states_to_reconstruct_ =
-            FixedOpIndexSidetable::<bool>::new_T(Graph::op_id_count(graph) as usize, false, this.zone_, graph);
+            FixedOpIndexSidetable::<bool>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_50e0d(
+                Graph::op_id_count(graph) as usize,
+                false,
+                this.zone_,
+                graph,
+            );
         this.maybe_non_escaping_string_concats_ = ZoneVector::<V<String_>>::new(phase_zone);
         this.maybe_to_reconstruct_frame_states_ = ZoneVector::<V_AnyFrameState>::new(phase_zone);
         this.max_frame_state_input_count_ = 0;
@@ -381,7 +386,7 @@ impl StringEscapeAnalysisReducer_6c3f {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_bef9 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_bef9
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_bef9
     }
 
     #[inline]
@@ -582,7 +587,7 @@ impl StringEscapeAnalysisReducer_6c3f {
         let mut i: i32 = 0;
         while i < FrameStateInfo::parameter_count(info) as i32 {
             Self::BuildFrameStateInput(this, builder, &raw mut it, deduplicator);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Context
         Self::BuildFrameStateInput(this, builder, &raw mut it, deduplicator);
@@ -590,13 +595,13 @@ impl StringEscapeAnalysisReducer_6c3f {
         let mut i: i32 = 0;
         while i < FrameStateInfo::local_count(info) {
             Self::BuildFrameStateInput(this, builder, &raw mut it, deduplicator);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Accumulator
         let mut i: i32 = 0;
         while i < FrameStateInfo::stack_count(info) {
             Self::BuildFrameStateInput(this, builder, &raw mut it, deduplicator);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_ad050(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, FrameStateData_Builder::Inputs(builder), FrameStateData_Builder::inlined(builder), FrameStateData_Builder::AllocateFrameStateData(builder, info, Assembler_GraphVisitor_bef9::graph_zone(Self::Asm(this))))
     }
@@ -643,7 +648,7 @@ impl StringEscapeAnalysisReducer_6c3f {
                 let mut i: u32 = 0;
                 while i < field_count {
                     Self::BuildFrameStateInput(this, builder, it, deduplicator);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             frame_state_data_instr::kDematerializedObjectReference => {
@@ -752,7 +757,7 @@ pub struct StringEscapeAnalysisReducer_6c3f_ElidedStringPart_Union {
 
 impl StringEscapeAnalysisReducer_6c3f_ElidedStringPart_Union {
     #[inline(always)]
-    pub unsafe fn ig_index(&self) -> *mut V<String_> { &raw const *self as *mut V<String_> }
+    pub unsafe fn ig_index(&self) -> *mut V<String_> { &raw const self.og_index as *mut V<String_> }
 }
 
 impl StringEscapeAnalysisReducer_6c3f_ElidedStringPart {

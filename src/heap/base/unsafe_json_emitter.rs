@@ -7,16 +7,23 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
+use rt::offset_of;
 
 impl UnsafeJsonEmitter {
     pub unsafe fn object_start(this: *mut Self) -> *mut Self {
-        op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c"{".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"{".as_ptr(),
+        );
         (*this).first_ = true;
         this
     }
 
     pub unsafe fn object_end(this: *mut Self) -> *mut Self {
-        op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c"}".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"}".as_ptr(),
+        );
         this
     }
 
@@ -28,7 +35,7 @@ impl UnsafeJsonEmitter {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                    (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\"".as_ptr(),
                 ),
                 name,
@@ -65,7 +72,10 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn p_bool(this: *mut Self, name: *const i8, value: bool) -> *mut Self {
         if !(*this).first_ {
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c",".as_ptr(),
+            );
         }
         Self::emit_property_name(this, name);
         Self::emit_value(this, value);
@@ -76,7 +86,10 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn p_const_i8_ptr(this: *mut Self, name: *const i8, value: *const i8) -> *mut Self {
         if !(*this).first_ {
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c",".as_ptr(),
+            );
         }
         Self::emit_property_name(this, name);
         Self::emit_value_i8_ptr(this, value);
@@ -87,7 +100,10 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn p_f64(this: *mut Self, name: *const i8, value: f64) -> *mut Self {
         if !(*this).first_ {
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c",".as_ptr(),
+            );
         }
         Self::emit_property_name(this, name);
         Self::emit_value_f64(this, value);
@@ -98,7 +114,10 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn p_i32(this: *mut Self, name: *const i8, value: i32) -> *mut Self {
         if !(*this).first_ {
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c",".as_ptr(),
+            );
         }
         Self::emit_property_name(this, name);
         Self::emit_value_i32(this, value);
@@ -109,7 +128,10 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn p_usize(this: *mut Self, name: *const i8, value: usize) -> *mut Self {
         if !(*this).first_ {
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c",".as_ptr(),
+            );
         }
         Self::emit_property_name(this, name);
         Self::emit_value_usize(this, value);
@@ -120,7 +142,7 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn emit_value(this: *mut Self, b: bool) {
         op_shl_char_traits_i8_i8_ptr(
-            (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             if b { c"true".as_ptr() } else { c"false".as_ptr() },
         );
     }
@@ -130,7 +152,7 @@ impl UnsafeJsonEmitter {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                    (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\"".as_ptr(),
                 ),
                 value,
@@ -141,16 +163,25 @@ impl UnsafeJsonEmitter {
 
     #[inline]
     pub unsafe fn emit_value_f64(this: *mut Self, value: f64) {
-        ostream::op_shl_f64((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, value);
+        ostream::op_shl_f64(
+            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn emit_value_i32(this: *mut Self, value: i32) {
-        ostream::op_shl_i32((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, value);
+        ostream::op_shl_i32(
+            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn emit_value_usize(this: *mut Self, value: usize) {
-        ostream::op_shl_usize((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, value);
+        ostream::op_shl_usize(
+            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            value,
+        );
     }
 }

@@ -331,7 +331,7 @@ impl WasmLoopAssignmentAnalyzerTest_Empty1_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             (*this).base.num_locals = (*this).base.num_locals.wrapping_add(1);
         }
@@ -443,7 +443,7 @@ impl WasmLoopAssignmentAnalyzerTest_One_Test {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 i as u8,
                 kExprEnd as u8,
@@ -483,7 +483,7 @@ impl WasmLoopAssignmentAnalyzerTest_One_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
     }
@@ -595,7 +595,7 @@ impl WasmLoopAssignmentAnalyzerTest_TeeOne_Test {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 i as u8,
                 kExprEnd as u8,
@@ -635,7 +635,7 @@ impl WasmLoopAssignmentAnalyzerTest_TeeOne_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
     }
@@ -746,12 +746,12 @@ impl WasmLoopAssignmentAnalyzerTest_OneBeyond_Test {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 i as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 1,
             ];
@@ -790,7 +790,7 @@ impl WasmLoopAssignmentAnalyzerTest_OneBeyond_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
     }
@@ -902,11 +902,11 @@ impl WasmLoopAssignmentAnalyzerTest_Two_Test {
                     kExprLoop as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     i as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     j as u8,
                     kExprEnd as u8,
@@ -947,7 +947,7 @@ impl WasmLoopAssignmentAnalyzerTest_Two_Test {
                             }
                         }
                     }
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
             }
         }
@@ -1060,18 +1060,18 @@ impl WasmLoopAssignmentAnalyzerTest_NestedIf_Test {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 0,
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 i as u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 1,
                 kExprEnd as u8,
@@ -1113,7 +1113,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedIf_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
     }
@@ -1226,7 +1226,7 @@ impl WasmLoopAssignmentAnalyzerTest_BigLocal_Test {
                     kExprLoop as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (11i32 & ((1 << 7) - 1)) as u8,
+                    11 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     ((i & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1269,7 +1269,7 @@ impl WasmLoopAssignmentAnalyzerTest_BigLocal_Test {
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
             i = rt::f64_to_i32(i as f64 * 1.5);
@@ -1385,7 +1385,7 @@ impl WasmLoopAssignmentAnalyzerTest_Break_Test {
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprLocalSet as u8,
             1,
             kExprBr as u8,
@@ -1393,7 +1393,7 @@ impl WasmLoopAssignmentAnalyzerTest_Break_Test {
             kExprEnd as u8,
             kExprEnd as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprLocalSet as u8,
             0,
         ];
@@ -1433,7 +1433,7 @@ impl WasmLoopAssignmentAnalyzerTest_Break_Test {
                     }
                 }
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
     }
 
@@ -1549,7 +1549,7 @@ impl WasmLoopAssignmentAnalyzerTest_Loop1_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kExprI32Sub as u8,
             kExprLocalSet as u8,
             3,
@@ -1596,7 +1596,7 @@ impl WasmLoopAssignmentAnalyzerTest_Loop1_Test {
                     }
                 }
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
     }
 
@@ -1728,7 +1728,7 @@ impl WasmLoopAssignmentAnalyzerTest_Loop2_Test {
             kExprLocalGet as u8,
             kIter,
             kExprI32Const as u8,
-            (4i32 & ((1 << 7) - 1)) as u8,
+            4 & (1u8 << 7).wrapping_sub(1),
             kExprI32Sub as u8,
             kExprLocalSet as u8,
             kIter,
@@ -1738,7 +1738,7 @@ impl WasmLoopAssignmentAnalyzerTest_Loop2_Test {
             kExprEnd as u8,
             kExprEnd as u8,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprLocalGet as u8,
             kSum,
             LoadStoreOpcodeOf(MachineType::Float32(), true) as u8,
@@ -1784,7 +1784,7 @@ impl WasmLoopAssignmentAnalyzerTest_Loop2_Test {
                     }
                 }
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
     }
 
@@ -1939,7 +1939,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
                     }
                 }
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2015,7 +2015,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
                     }
                 }
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2454,7 +2454,7 @@ impl WasmLoopAssignmentAnalyzerTest_regress_642867_Test {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 0xFA,
                 0xFF,

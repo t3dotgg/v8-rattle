@@ -12,8 +12,8 @@ use crate::lib::__functional::function::__Cr_function_fn_be4d5;
 use crate::lib::__memory::unique_ptr::{make_unique_usize, unique_ptr_AssemblerBuffer};
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_JsType;
-use crate::lib::tuple::__Cr_tuple_Register_ref_Register_ref_bc214;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
 use crate::opaque::{CodeObjectRequiredTag, MarkAsIndirectJumpTargetTag};
 use crate::src::base::bit_field::{
@@ -72,7 +72,6 @@ use crate::src::common::globals::{
 };
 use crate::src::common::operation::operation;
 use crate::src::copies::base::macros::RoundUp_i32;
-use crate::src::copies::lib::tuple::tie_Register_Register;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
@@ -5687,7 +5686,7 @@ impl BaselineCompiler {
         (*this).bytecode_offset_table_builder_ = BytecodeOffsetTableBuilder::new();
         (*this).allow_sparkplug_plus_ =
             (*v8_flags.p()).sparkplug_plus.to_bool() && LocalIsolate::is_short_builtin_calls_enabled(local_isolate);
-        (*this).labels_ = Zone::AllocateArray::<Label>(
+        (*this).labels_ = Zone::internal_AllocateArray_usize_115_76b27::<Label>(
             &raw mut (*this).zone_,
             BytecodeArray::length((*this).bytecode_.internal_op_arrow_const_e867b().op_arrow()) as usize,
         );
@@ -5702,9 +5701,11 @@ impl BaselineCompiler {
         //   16 + (bytecode size) / 4
         BytecodeOffsetTableBuilder::Reserve(
             &raw mut (*this).bytecode_offset_table_builder_,
-            bit_ceil_usize(16i32.wrapping_add(
-                HeapObject::Size((*this).bytecode_.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject) / 4,
-            ) as usize),
+            bit_ceil_usize(
+                (16 + HeapObject::Size(
+                    (*this).bytecode_.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+                ) / 4) as usize,
+            ),
         );
     }
 
@@ -5717,7 +5718,7 @@ impl BaselineCompiler {
             let mut i: u32 = 0;
             while i < HandlerTable::NumberOfRangeEntries(table) {
                 Self::MarkIndirectJumpTarget(this, HandlerTable::GetRangeHandler(table, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             while !BytecodeArrayIterator::done(&raw const (*this).iterator_) {
                 Self::PreVisitSingleBytecode(this);
@@ -5827,13 +5828,8 @@ impl BaselineCompiler {
         val0: crate::src::codegen::x64::register_x64::Register,
         val1: crate::src::codegen::x64::register_x64::Register,
     ) {
-        let mut reg0 = Register::new(Register::kInvalidIndex);
-        let mut reg1 = Register::new(Register::kInvalidIndex);
-        let mut t_2 = BytecodeArrayIterator::GetRegisterPairOperand(Self::iterator(this), operand_index);
-        __Cr_tuple_Register_ref_Register_ref_bc214::op_assign_Register_Register_0(
-            &mut tie_Register_Register(&raw mut reg0, &raw mut reg1),
-            &raw mut t_2,
-        );
+        let pair { first: reg0, second: reg1 } =
+            BytecodeArrayIterator::GetRegisterPairOperand(Self::iterator(this), operand_index);
         BaselineAssembler::StoreRegister(&raw mut (*this).basm_, reg0, val0);
         BaselineAssembler::StoreRegister(&raw mut (*this).basm_, reg1, val1);
     }
@@ -13604,13 +13600,8 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn VisitForInNext(this: *mut Self) {
-        let mut cache_type = Register::new(Register::kInvalidIndex);
-        let mut cache_array = Register::new(Register::kInvalidIndex);
-        let mut t_2 = BytecodeArrayIterator::GetRegisterPairOperand(Self::iterator(this), 2);
-        __Cr_tuple_Register_ref_Register_ref_bc214::op_assign_Register_Register_0(
-            &mut tie_Register_Register(&raw mut cache_type, &raw mut cache_array),
-            &raw mut t_2,
-        );
+        let pair { first: cache_type, second: cache_array } =
+            BytecodeArrayIterator::GetRegisterPairOperand(Self::iterator(this), 2);
         Self::CallBuiltin_1129_u32_68d9(
             this,
             /* vector slot */ Self::FeedbackSlot(this, 3),
@@ -13990,7 +13981,7 @@ impl BytecodeOffsetTableBuilder {
 
     #[inline]
     pub unsafe fn Reserve(this: *mut Self, size: usize) {
-        vector_JsType::__Cr_reserve_usize_4df19(&raw mut (*this).bytes_, size);
+        vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut (*this).bytes_, size);
     }
 }
 

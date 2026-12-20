@@ -31,19 +31,20 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    AlignedType, EqualElement, EqualElement_5e64, EqualElement_FastTypeIdType_9acc, EqualElement_SnapshotScopeId_b327,
-    EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8, EqualElement_string_StringEq,
-    EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16, EqualElement_u8_equal_to_u8, HashElement_583b,
-    HashElement_586e, HashElement_9783, HashElement_Hash_DictionaryEntry_string_1_0,
-    HashElement_Hash_FastTypeIdType_1_0, HashElement_Hash_SnapshotScopeId_1_0, HashElement_Hash_u16_1_0,
-    HashElement_Hash_u32_1_0, HashElement_Hash_u8_1_0, HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8,
-    HashElement_StringHash_1_0, HashKey_20ff, HashKey_7208, HashKey_864a, HashKey_Hash_Regexp_ptr_1_0,
-    HashKey_Hash_State_ptr_1_0, HashKey_Hash_u16_u16_1_0, HashKey_Hash_u32_i32_1_0, HashKey_Hash_u8_i8_1_0,
-    HashKey_Hash_u8_u8_1_0, HashKey_PrefilterHash_Prefilter_ptr_0_8, HashKey_StateHash_State_ptr_0_8,
-    HashKey_StringHash_string_1_0, HashKey_d8e6, HashKey_e643, HashKey_ef0b, IsDestructionTrivial, PairConstFirst,
-    container_internal_HashElement_Hash_1_0_46bd6, container_internal_HashElement_Hash_1_0_8d4a9, map_slot_policy,
-    map_slot_policy_string_pair_fn_fn, map_slot_policy_string_unique_ptr_MoveOnlyAny, map_slot_type,
-    map_slot_type_string_pair_fn_fn, map_slot_type_string_unique_ptr_MoveOnlyAny,
+    AlignedType, EqualElement, EqualElement_0d02, EqualElement_5e64, EqualElement_FastTypeIdType_9acc,
+    EqualElement_SnapshotScopeId_b327, EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8,
+    EqualElement_string_StringEq, EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16,
+    EqualElement_u8_equal_to_u8, HashElement_583b, HashElement_586e, HashElement_9783,
+    HashElement_Hash_DictionaryEntry_string_1_0, HashElement_Hash_FastTypeIdType_1_0,
+    HashElement_Hash_SnapshotScopeId_1_0, HashElement_Hash_u16_1_0, HashElement_Hash_u32_1_0, HashElement_Hash_u8_1_0,
+    HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, HashElement_StringHash_1_0, HashKey_20ff, HashKey_7208,
+    HashKey_864a, HashKey_Hash_Regexp_ptr_1_0, HashKey_Hash_State_ptr_1_0, HashKey_Hash_u16_u16_1_0,
+    HashKey_Hash_u32_i32_1_0, HashKey_Hash_u8_i8_1_0, HashKey_Hash_u8_u8_1_0, HashKey_PrefilterHash_Prefilter_ptr_0_8,
+    HashKey_StateHash_State_ptr_0_8, HashKey_StringHash_string_1_0, HashKey_d8e6, HashKey_e643, HashKey_ef0b,
+    IsDestructionTrivial, PairConstFirst, container_internal_HashElement_Hash_1_0_46bd6,
+    container_internal_HashElement_Hash_1_0_8d4a9, map_slot_policy, map_slot_policy_string_pair_fn_fn,
+    map_slot_policy_string_unique_ptr_MoveOnlyAny, map_slot_type, map_slot_type_string_pair_fn_fn,
+    map_slot_type_string_unique_ptr_MoveOnlyAny,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Hash, StringEq, StringHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
@@ -88,7 +89,7 @@ pub unsafe fn Allocate_1_allocator_i8(alloc_: *mut allocator<i8>, n: usize) -> *
     // rpc/types.h, so we can't name the variable "mem_alloc" and initialize it
     // with the "foo(bar)" syntax.
     let mut my_mem_alloc = allocator_AlignedType_1::new::<i8>(*alloc_);
-    let p = allocator_traits::<allocator_AlignedType_1>::__Cr_allocate_T_usize_1ae15(
+    let p = allocator_traits::<allocator_AlignedType_1>::__Cr_allocate_T_usize_80731(
         &raw mut my_mem_alloc,
         n.wrapping_add(size_of::<AlignedType<1, i8>>()).wrapping_sub(1),
     ) as *mut rt::c_void;
@@ -189,6 +190,11 @@ pub unsafe fn DecomposeValue_f5f0(f: EqualElement_i8_equal_to_u8, arg: *mut u8) 
 pub unsafe fn DecomposeValue_fc36(f: *mut EqualElement_5e64, arg: *mut DictionaryEntry<basic_string<i8>>) -> bool {
     let key = arg as *const DictionaryEntry<basic_string<i8>>;
     EqualElement_5e64::call_27c5(f, key, arg)
+}
+
+pub unsafe fn DecomposeValue_e555(f: *mut EqualElement_0d02, arg: *mut DictionaryEntry<vector_JsType>) -> bool {
+    let key = arg as *const DictionaryEntry<vector_JsType>;
+    EqualElement_0d02::call_ba04(f, key, arg)
 }
 
 pub unsafe fn DecomposeValue_f249(f: EqualElement_i32_equal_to_u32, arg: *mut u32) -> bool {
@@ -1043,6 +1049,18 @@ impl EqualElement_5e64 {
     ) -> bool {
         equal_to_DictionaryEntry_string { _empty: 0, _of: std::marker::PhantomData }
             .call_DictionaryEntry_string_ref(lhs, (*this).rhs)
+    }
+}
+
+impl EqualElement_0d02 {
+    #[inline]
+    pub unsafe fn call_ba04(
+        this: *const Self,
+        lhs: *const DictionaryEntry<vector_JsType>,
+        p2: *mut DictionaryEntry<vector_JsType>,
+    ) -> bool {
+        __Cr_equal_to_7c429::<DictionaryEntry<vector_JsType>> { _empty: 0, _of: std::marker::PhantomData }
+            .call_DictionaryEntry_vector_u8_ref(lhs, (*this).rhs)
     }
 }
 

@@ -156,7 +156,7 @@ impl TaggedPayload<TrustedPointerTableEntry_TrustedPointerTaggingScheme> {
     #[inline]
     pub unsafe fn SetTag(this: *mut Self, tag: TrustedPointerTag) {
         (*this).encoded_word_ = ((*this).encoded_word_ & !Self::internal_kTagMask_bf561)
-            | (tag as usize).wrapping_shl(Self::internal_kTagShift_0bc9d as u32);
+            | ((tag as usize) << Self::internal_kTagShift_0bc9d);
     }
 
     #[inline]
@@ -180,14 +180,14 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
 
     #[inline]
     pub unsafe fn Tag<const N: usize, const M: usize>(pointer: usize, tag: u16) -> usize {
-        pointer.wrapping_shl(N as u32) | (tag as usize).wrapping_shl(M as u32)
+        (pointer << N) | ((tag as usize) << M)
     }
 
     #[inline]
     pub unsafe fn CheckTag<const N: usize, const M: usize>(content: usize, tag_range: TagRange) -> bool {
         // TODO(saelo): we should probably also check that the bits that are neither
         // part of the tag nor the payload are zero.
-        let tag = (content & N).wrapping_shr(M as u32) as u16;
+        let tag = ((content & N) >> M) as u16;
         tag_range.internal_Contains_T_const_a3e8b(tag)
     }
 
@@ -197,7 +197,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
         tag_range: TagRange,
     ) -> usize {
         let content = self.encoded_word_;
-        if Self::CheckTag::<N, M>(content, tag_range) { (content & K).wrapping_shr(L as u32) } else { kNullAddress }
+        if Self::CheckTag::<N, M>(content, tag_range) { (content & K) >> L } else { kNullAddress }
     }
 
     #[inline]
@@ -207,7 +207,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     ) -> usize {
         let content = self.encoded_word_;
         rt::check!(Self::CheckTag::<N, M>(content, tag_range), V8_Fatal, c"CheckTag(content, tag_range)");
-        (content & K).wrapping_shr(L as u32)
+        (content & K) >> L
     }
 
     #[inline]
@@ -235,16 +235,14 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
         self,
     ) -> __Cr_optional_15d95<u32> {
         if self.IsTaggedWith::<N, M>(K) {
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd((self.encoded_word_ & L).wrapping_shr(N2 as u32) as u32)
+            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(((self.encoded_word_ & L) >> N2) as u32)
         } else {
             __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt)
         }
     }
 
     #[inline]
-    pub unsafe fn ExtractTag<const N: usize, const M: usize>(self) -> u16 {
-        (self.encoded_word_ & N).wrapping_shr(M as u32) as u16
-    }
+    pub unsafe fn ExtractTag<const N: usize, const M: usize>(self) -> u16 { ((self.encoded_word_ & N) >> M) as u16 }
 
     #[inline]
     pub unsafe fn ContainsEvacuationEntry<const N: usize, const M: usize, const K: u16>(self) -> bool {

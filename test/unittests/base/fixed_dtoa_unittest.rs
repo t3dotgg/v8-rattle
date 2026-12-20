@@ -1825,7 +1825,7 @@ impl FixedDtoaTest_FastFixedDtoaGayFixed_Test {
             rt::check!(_cmp, V8_Fatal, c"number_digits >= length - point");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
             rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

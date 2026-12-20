@@ -5,7 +5,7 @@
 // From src/compiler/turboshaft/maglev-assert-types-reducer.h
 
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_46d9, GraphEmitter_2ebf, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, GraphEmitter_2ebf, ReducerBase,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::builtin_CheckMaglevType_Arguments;
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer_ca24;
@@ -33,7 +33,7 @@ impl MaglevAssertTypesReducer_48ed {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_46d9 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_46d9
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_46d9
     }
 
     #[inline]

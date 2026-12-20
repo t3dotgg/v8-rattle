@@ -303,7 +303,7 @@ impl JsHttpRequestProcessor {
         // Process function from the global object.
         let process_name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
             Self::GetIsolate(this),
-            c"Process".as_ptr() as *const [i8; 8],
+            rt::literal(b"Process\0"),
             new_string_type::kNormal,
         );
         let mut process_val = Local::<Value>::new();
@@ -387,7 +387,7 @@ impl JsHttpRequestProcessor {
             context,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 Self::GetIsolate(this),
-                c"options".as_ptr() as *const [i8; 8],
+                rt::literal(b"options\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<Object>(opts_obj),
@@ -398,7 +398,7 @@ impl JsHttpRequestProcessor {
             context,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 Self::GetIsolate(this),
-                c"output".as_ptr() as *const [i8; 7],
+                rt::literal(b"output\0"),
                 new_string_type::kNormal,
             )),
             Local::<Value>::new_T_373::<Object>(output_obj),
@@ -844,7 +844,7 @@ impl JsHttpRequestProcessor {
             Local::<ObjectTemplate>::op_arrow(&raw const result) as *mut Template,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 isolate,
-                c"path".as_ptr() as *const [i8; 5],
+                rt::literal(b"path\0"),
                 new_string_type::kInternalized,
             )),
             Some(Self::GetPath_plain),
@@ -858,7 +858,7 @@ impl JsHttpRequestProcessor {
             Local::<ObjectTemplate>::op_arrow(&raw const result) as *mut Template,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
                 isolate,
-                c"referrer".as_ptr() as *const [i8; 9],
+                rt::literal(b"referrer\0"),
                 new_string_type::kInternalized,
             )),
             Some(Self::GetReferrer_plain),
@@ -872,7 +872,7 @@ impl JsHttpRequestProcessor {
             Local::<ObjectTemplate>::op_arrow(&raw const result) as *mut Template,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 isolate,
-                c"host".as_ptr() as *const [i8; 5],
+                rt::literal(b"host\0"),
                 new_string_type::kInternalized,
             )),
             Some(Self::GetHost_plain),
@@ -886,7 +886,7 @@ impl JsHttpRequestProcessor {
             Local::<ObjectTemplate>::op_arrow(&raw const result) as *mut Template,
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 isolate,
-                c"userAgent".as_ptr() as *const [i8; 10],
+                rt::literal(b"userAgent\0"),
                 new_string_type::kInternalized,
             )),
             Some(Self::GetUserAgent_plain),
@@ -1009,12 +1009,7 @@ pub unsafe fn ParseOptions(
             <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(&raw mut key, arg, 0, index);
             let _key = rt::guard(&raw mut key);
             let mut value = rt::room!(basic_string<i8>);
-            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
-                &raw mut value,
-                arg,
-                index.wrapping_add(1),
-                usize::MAX,
-            );
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(&raw mut value, arg, index + 1, usize::MAX);
             let _value = rt::guard(&raw mut value);
             <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                 map_string_string::__Cr_op_index_string_ref_b441d(options, &raw const key),

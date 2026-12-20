@@ -128,7 +128,7 @@ impl JsonEncoder_OverlongEncodings_Test {
         // sequence. This is called an overlong encoding, because only 1 byte
         // is needed to represent 0x7f as UTF8.
         rt::local!(chars, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             chars,
             initializer_list::<u8> {
                 __begin_: &[
@@ -148,7 +148,7 @@ impl JsonEncoder_OverlongEncodings_Test {
                 &raw mut gtest_ar,
                 c"\"\\\"\\\"\"".as_ptr(),
                 c"out".as_ptr(),
-                c"\"\"".as_ptr() as *const [i8; 3],
+                rt::literal(b"\"\"\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -399,21 +399,21 @@ impl JsonEncoder_NotAContinuationByte_Test {
         // 'H', of "Hello".
         let mut chars = vector_JsType::new();
         let _chars = rt::guard(&raw mut chars);
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             &raw mut chars,
             *<basic_string<i8>>::__Cr_op_index_usize_7901d(world, 0) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             &raw mut chars,
             *<basic_string<i8>>::__Cr_op_index_usize_7901d(world, 1) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut chars, b'!');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut chars, b'?');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut chars, b'H');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut chars, b'e');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut chars, b'l');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut chars, b'l');
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut chars, b'o');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut chars, b'!');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut chars, b'?');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut chars, b'H');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut chars, b'e');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut chars, b'l');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut chars, b'l');
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut chars, b'o');
         let this_13 = writer.op_arrow();
         ((**(this_13 as *const *const ParserHandler_vtable)).HandleString8)(
             this_13,
@@ -425,7 +425,7 @@ impl JsonEncoder_NotAContinuationByte_Test {
                 &raw mut gtest_ar,
                 c"\"\\\"Hello\\\"\"".as_ptr(),
                 c"out".as_ptr(),
-                c"\"Hello\"".as_ptr() as *const [i8; 8],
+                rt::literal(b"\"Hello\"\0"),
                 out,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -578,7 +578,7 @@ impl JsonEncoder_EscapesLoneHighSurrogates_Test {
                 &raw mut gtest_ar,
                 c"\"\\\"a\\\\ud800b\\\\udadac\\\\udbffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
-                c"\"a\\ud800b\\udadac\\udbffd\"".as_ptr() as *const [i8; 25],
+                rt::literal(b"\"a\\ud800b\\udadac\\udbffd\"\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -729,7 +729,7 @@ impl JsonEncoder_EscapesLoneLowSurrogates_Test {
                 &raw mut gtest_ar,
                 c"\"\\\"a\\\\udc00b\\\\udedec\\\\udfffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
-                c"\"a\\udc00b\\udedec\\udfffd\"".as_ptr() as *const [i8; 25],
+                rt::literal(b"\"a\\udc00b\\udedec\\udfffd\"\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -878,7 +878,7 @@ impl JsonEncoder_EscapesFFFF_Test {
                 &raw mut gtest_ar,
                 c"\"\\\"abc\\\\uffffd\\\"\"".as_ptr(),
                 c"out".as_ptr(),
-                c"\"abc\\uffffd\"".as_ptr() as *const [i8; 13],
+                rt::literal(b"\"abc\\uffffd\"\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1000,7 +1000,7 @@ impl JsonEncoder_Passes0x7FString8_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(chars, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             chars,
             initializer_list::<u8> { __begin_: &[b'a', 0x7f, b'b'] as *const [u8; 3] as *const u8, __size_: 3 },
         );
@@ -1022,7 +1022,7 @@ impl JsonEncoder_Passes0x7FString8_Test {
                 &raw mut gtest_ar,
                 c"\"\\\"a\\x7f\" \"b\\\"\"".as_ptr(),
                 c"out".as_ptr(),
-                c"\"a\x7fb\"".as_ptr() as *const [i8; 6],
+                rt::literal(b"\"a\x7fb\"\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1169,7 +1169,7 @@ impl JsonEncoder_Passes0x7FString16_Test {
                 &raw mut gtest_ar,
                 c"\"\\\"a\\x7f\" \"b\\\"\"".as_ptr(),
                 c"out".as_ptr(),
-                c"\"a\x7fb\"".as_ptr() as *const [i8; 6],
+                rt::literal(b"\"a\x7fb\"\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1349,7 +1349,7 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
                     &raw mut gtest_ar,
                     c"\"[\\\"\\\"\"".as_ptr(),
                     c"out".as_ptr(),
-                    c"[\"\"".as_ptr() as *const [i8; 4],
+                    rt::literal(b"[\"\"\0"),
                     out,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1391,7 +1391,7 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
                     &raw mut gtest_ar,
                     c"\"[\\\"\\\",\\\"Hello, \\\"\"".as_ptr(),
                     c"out".as_ptr(),
-                    c"[\"\",\"Hello, \"".as_ptr() as *const [i8; 14],
+                    rt::literal(b"[\"\",\"Hello, \"\0"),
                     out,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1664,7 +1664,7 @@ impl JsonStdStringWriterTest_HelloWorld_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<172>(&raw mut gtest_ar, c"\"{\\\"msg1\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg1-as-utf8\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg2\\\":\\\"\\\\\\\\\\\\b\\\\r\\\\n\\\\t\\\\f\\\\\\\"\\\",\" \"\\\"nested\\\":{\\\"double\\\":3.1415,\\\"int\\\":-42,\" \"\\\"bool\\\":false,\\\"null\\\":null},\\\"array\\\":[1,2,3]}\"".as_ptr(), c"out".as_ptr(), c"{\"msg1\":\"Hello, \\ud83c\\udf0e.\",\"msg1-as-utf8\":\"Hello, \\ud83c\\udf0e.\",\"msg2\":\"\\\\\\b\\r\\n\\t\\f\\\"\",\"nested\":{\"double\":3.1415,\"int\":-42,\"bool\":false,\"null\":null},\"array\":[1,2,3]}".as_ptr() as *const [i8; 172], out);
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<172>(&raw mut gtest_ar, c"\"{\\\"msg1\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg1-as-utf8\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\",\" \"\\\"msg2\\\":\\\"\\\\\\\\\\\\b\\\\r\\\\n\\\\t\\\\f\\\\\\\"\\\",\" \"\\\"nested\\\":{\\\"double\\\":3.1415,\\\"int\\\":-42,\" \"\\\"bool\\\":false,\\\"null\\\":null},\\\"array\\\":[1,2,3]}\"".as_ptr(), c"out".as_ptr(), rt::literal(b"{\"msg1\":\"Hello, \\ud83c\\udf0e.\",\"msg1-as-utf8\":\"Hello, \\ud83c\\udf0e.\",\"msg2\":\"\\\\\\b\\r\\n\\t\\f\\\"\",\"nested\":{\"double\":3.1415,\"int\":-42,\"bool\":false,\"null\":null},\"array\":[1,2,3]}\0"), out);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1808,7 +1808,7 @@ impl JsonStdStringWriterTest_ScalarsAreRenderedAsInt_Test {
                 &raw mut gtest_ar,
                 c"-0x1fffffffffffff".as_ptr(),
                 c"-9007199254740991".as_ptr(),
-                0x1fffffffffffffisize.wrapping_neg(),
+                -0x1fffffffffffff,
                 -9007199254740991,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1906,7 +1906,7 @@ impl JsonStdStringWriterTest_ScalarsAreRenderedAsInt_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<89>(&raw mut gtest_ar, c"\"{\\\"Number.MIN_SAFE_INTEGER\\\":-9007199254740991,\" \"\\\"Number.MAX_SAFE_INTEGER\\\":9007199254740991}\"".as_ptr(), c"out".as_ptr(), c"{\"Number.MIN_SAFE_INTEGER\":-9007199254740991,\"Number.MAX_SAFE_INTEGER\":9007199254740991}".as_ptr() as *const [i8; 89], out);
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<89>(&raw mut gtest_ar, c"\"{\\\"Number.MIN_SAFE_INTEGER\\\":-9007199254740991,\" \"\\\"Number.MAX_SAFE_INTEGER\\\":9007199254740991}\"".as_ptr(), c"out".as_ptr(), rt::literal(b"{\"Number.MIN_SAFE_INTEGER\":-9007199254740991,\"Number.MAX_SAFE_INTEGER\":9007199254740991}\0"), out);
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2095,7 +2095,7 @@ impl JsonStdStringWriterTest_RepresentingNonFiniteValuesAsNull_Test {
                 &raw mut gtest_ar,
                 c"\"{\\\"Infinity\\\":null,\\\"-Infinity\\\":null,\\\"NaN\\\":null}\"".as_ptr(),
                 c"out".as_ptr(),
-                c"{\"Infinity\":null,\"-Infinity\":null,\"NaN\":null}".as_ptr() as *const [i8; 46],
+                rt::literal(b"{\"Infinity\":null,\"-Infinity\":null,\"NaN\":null}\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2238,7 +2238,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                 ((**(this_1 as *const *const ParserHandler_vtable)).HandleBinary)(
                     this_1,
                     SpanFrom_T::<u8>({
-                        vector_JsType::__Cr_ctor_T_494ed(
+                        vector_JsType::__Cr_ctor_T_25fe7(
                             t_2.p(),
                             initializer_list::<u8> {
                                 __begin_: {
@@ -2295,7 +2295,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     &raw mut gtest_ar,
                     c"\"\\\"TWFu\\\"\"".as_ptr(),
                     c"out".as_ptr(),
-                    c"\"TWFu\"".as_ptr() as *const [i8; 7],
+                    rt::literal(b"\"TWFu\"\0"),
                     out,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2331,7 +2331,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                 ((**(this_11 as *const *const ParserHandler_vtable)).HandleBinary)(
                     this_11,
                     SpanFrom_T::<u8>({
-                        vector_JsType::__Cr_ctor_T_494ed(
+                        vector_JsType::__Cr_ctor_T_25fe7(
                             t_12.p(),
                             initializer_list::<u8> {
                                 __begin_: {
@@ -2388,7 +2388,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     &raw mut gtest_ar,
                     c"\"\\\"TWE=\\\"\"".as_ptr(),
                     c"out".as_ptr(),
-                    c"\"TWE=\"".as_ptr() as *const [i8; 7],
+                    rt::literal(b"\"TWE=\"\0"),
                     out,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2424,7 +2424,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                 ((**(this_21 as *const *const ParserHandler_vtable)).HandleBinary)(
                     this_21,
                     SpanFrom_T::<u8>({
-                        vector_JsType::__Cr_ctor_T_494ed(
+                        vector_JsType::__Cr_ctor_T_25fe7(
                             t_22.p(),
                             initializer_list::<u8> {
                                 __begin_: {
@@ -2481,7 +2481,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     &raw mut gtest_ar,
                     c"\"\\\"TQ==\\\"\"".as_ptr(),
                     c"out".as_ptr(),
-                    c"\"TQ==\"".as_ptr() as *const [i8; 7],
+                    rt::literal(b"\"TQ==\"\0"),
                     out,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -2518,7 +2518,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                 ((**(this_31 as *const *const ParserHandler_vtable)).HandleBinary)(
                     this_31,
                     SpanFrom_T::<u8>({
-                        vector_JsType::__Cr_ctor_T_494ed(
+                        vector_JsType::__Cr_ctor_T_25fe7(
                             t_32.p(),
                             initializer_list::<u8> {
                                 __begin_: {
@@ -2576,7 +2576,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
                     &raw mut gtest_ar,
                     c"\"\\\"SGVsbG8sIHdvcmxkLg==\\\"\"".as_ptr(),
                     c"out".as_ptr(),
-                    c"\"SGVsbG8sIHdvcmxkLg==\"".as_ptr() as *const [i8; 23],
+                    rt::literal(b"\"SGVsbG8sIHdvcmxkLg==\"\0"),
                     out,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -2904,7 +2904,7 @@ impl JsonStdStringWriterTest_DoubleToString_LeadingZero_Test {
                 &raw mut gtest_ar,
                 c"\"[0.1,-0.7]\"".as_ptr(),
                 c"out".as_ptr(),
-                c"[0.1,-0.7]".as_ptr() as *const [i8; 11],
+                rt::literal(b"[0.1,-0.7]\0"),
                 out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3328,7 +3328,7 @@ impl JsonParserTest_SimpleDictionary_Test {
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: foo\\n\" \"int: 42\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
-                    c"map begin\nstring16: foo\nint: 42\nmap end\n".as_ptr() as *const [i8; 41],
+                    rt::literal(b"map begin\nstring16: foo\nint: 42\nmap end\n\0"),
                     {
                         Log::str_(t_5.p(), &raw const (*this).base.log_);
                         t_5.live()
@@ -3508,7 +3508,7 @@ impl JsonParserTest_UsAsciiDelCornerCase_Test {
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: foo\\n\" \"string16: a\\x7f\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
-                    c"map begin\nstring16: foo\nstring16: a\x7f\nmap end\n".as_ptr() as *const [i8; 46],
+                    rt::literal(b"map begin\nstring16: foo\nstring16: a\x7f\nmap end\n\0"),
                     {
                         Log::str_(t_5.p(), &raw const (*this).base.log_);
                         t_5.live()
@@ -3725,7 +3725,7 @@ impl JsonParserTest_Whitespace_Test {
                     &raw mut gtest_ar,
                     c"\"map begin\\n\" \"string16: msg\\n\" \"string16: Hello, world.\\n\" \"map end\\n\"".as_ptr(),
                     c"log_.str()".as_ptr(),
-                    c"map begin\nstring16: msg\nstring16: Hello, world.\nmap end\n".as_ptr() as *const [i8; 57],
+                    rt::literal(b"map begin\nstring16: msg\nstring16: Hello, world.\nmap end\n\0"),
                     {
                         Log::str_(t_5.p(), &raw const (*this).base.log_);
                         t_5.live()
@@ -3899,7 +3899,7 @@ impl JsonParserTest_NestedDictionary_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, basic_string<i8>);
-                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<126>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: bar\\n\" \"map begin\\n\" \"string16: baz\\n\" \"int: 1\\n\" \"map end\\n\" \"string16: bar2\\n\" \"int: 2\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), c"map begin\nstring16: foo\nmap begin\nstring16: bar\nmap begin\nstring16: baz\nint: 1\nmap end\nstring16: bar2\nint: 2\nmap end\nmap end\n".as_ptr() as *const [i8; 126], {
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<126>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: bar\\n\" \"map begin\\n\" \"string16: baz\\n\" \"int: 1\\n\" \"map end\\n\" \"string16: bar2\\n\" \"int: 2\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\nmap begin\nstring16: bar\nmap begin\nstring16: baz\nint: 1\nmap end\nstring16: bar2\nint: 2\nmap end\nmap end\n\0"), {
                     Log::str_(t_5.p(), &raw const (*this).base.log_);
                     t_5.live()
                 });
@@ -4067,7 +4067,7 @@ impl JsonParserTest_Doubles_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, basic_string<i8>);
-                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<77>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"double: 3.1415\\n\" \"string16: bar\\n\" \"double: 3.1415\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), c"map begin\nstring16: foo\ndouble: 3.1415\nstring16: bar\ndouble: 3.1415\nmap end\n".as_ptr() as *const [i8; 77], {
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<77>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"double: 3.1415\\n\" \"string16: bar\\n\" \"double: 3.1415\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\ndouble: 3.1415\nstring16: bar\ndouble: 3.1415\nmap end\n\0"), {
                     Log::str_(t_5.p(), &raw const (*this).base.log_);
                     t_5.live()
                 });
@@ -4601,7 +4601,7 @@ impl JsonParserTest_Unicode_ParseUtf16_SingleEscapeUpToFFFF_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, basic_string<i8>);
-                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<57>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: escape\\n\" \"string16: \\xEF\\xBF\\xBF or \\xEF\\xBF\\xBF\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), c"map begin\nstring16: escape\nstring16: \xef\xbf\xbf or \xef\xbf\xbf\nmap end\n".as_ptr() as *const [i8; 57], {
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<57>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: escape\\n\" \"string16: \\xEF\\xBF\\xBF or \\xEF\\xBF\\xBF\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: escape\nstring16: \xef\xbf\xbf or \xef\xbf\xbf\nmap end\n\0"), {
                     Log::str_(t_5.p(), &raw const (*this).base.log_);
                     t_5.live()
                 });
@@ -5253,7 +5253,7 @@ impl JsonParserTest_StackLimitExceededError_BelowLimit_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, basic_string<i8>);
-                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<105>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"int: 42\\n\" \"map end\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), c"map begin\nstring16: foo\nmap begin\nstring16: foo\nmap begin\nstring16: foo\nint: 42\nmap end\nmap end\nmap end\n".as_ptr() as *const [i8; 105], {
+                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<105>(&raw mut gtest_ar, c"\"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"map begin\\n\" \"string16: foo\\n\" \"int: 42\\n\" \"map end\\n\" \"map end\\n\" \"map end\\n\"".as_ptr(), c"log_.str()".as_ptr(), rt::literal(b"map begin\nstring16: foo\nmap begin\nstring16: foo\nmap begin\nstring16: foo\nint: 42\nmap end\nmap end\nmap end\n\0"), {
                     Log::str_(t_5.p(), &raw const (*this).base.log_);
                     t_5.live()
                 });

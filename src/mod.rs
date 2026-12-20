@@ -38,7 +38,6 @@ pub mod flags;
 pub mod gen_;
 #[cfg(feature = "v8")]
 pub mod handles;
-#[cfg(feature = "v8")]
 pub mod heap;
 #[cfg(feature = "v8")]
 pub mod ic;
@@ -58,7 +57,6 @@ pub mod logging;
 #[cfg(feature = "v8")]
 pub mod maglev;
 pub mod numbers;
-#[cfg(feature = "v8")]
 pub mod objects;
 #[cfg(feature = "v8")]
 pub mod parsing;

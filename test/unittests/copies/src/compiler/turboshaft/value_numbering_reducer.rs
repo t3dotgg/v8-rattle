@@ -20010,7 +20010,7 @@ impl ValueNumberingReducer_c194 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 

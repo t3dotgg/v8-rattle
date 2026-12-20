@@ -35,6 +35,7 @@ use crate::lib::__functional::function::{
     __Cr_function_fn_96194, __Cr_function_fn_ccfbc, __Cr_function_fn_d0930, __policy_storage,
 };
 use crate::lib::__hash_table::{__hash_node, __hash_node_54bb, __hash_node_54df, __hash_node_5591};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::{
     allocator, allocator_1011, allocator_3e41, allocator_4e6e, allocator_5354, allocator_5891, allocator_5c83,
     allocator_856a, allocator_9476, allocator_94d0, allocator_9b15, allocator_a10f, allocator_d23a, allocator_e7c9,
@@ -87,11 +88,11 @@ use crate::lib::__utility::pair::{
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, __Cr_vector_Value_e452e, __Cr_vector_Value_ee7f6, vector_ASTNode, vector_IRObject,
-    vector_Module, vector_RecursionGroup, vector_SourceModuleSpec, vector_SubType, vector_i32, vector_map_string_Value,
-    vector_set_i32, vector_string, vector_vector_DriverActionSpec, vector_vector_EdgeSpec, vector_vector_FieldType,
-    vector_vector_FuzzBinopOp, vector_vector_Module, vector_vector_RecursionGroup, vector_vector_SourceModuleSpec,
-    vector_vector_StmtSpec, vector_vector_SubType, vector_vector_ValType, vector_vector_Value, vector_vector_i32,
-    vector_vector_u16, vector_vector_u8,
+    vector_JsType, vector_Module, vector_RecursionGroup, vector_SourceModuleSpec, vector_SubType, vector_i32,
+    vector_map_string_Value, vector_set_i32, vector_string, vector_u16, vector_vector_DriverActionSpec,
+    vector_vector_EdgeSpec, vector_vector_FieldType, vector_vector_FuzzBinopOp, vector_vector_Module,
+    vector_vector_RecursionGroup, vector_vector_SourceModuleSpec, vector_vector_StmtSpec, vector_vector_SubType,
+    vector_vector_ValType, vector_vector_Value, vector_vector_i32, vector_vector_u16, vector_vector_u8,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::initializer_list::initializer_list;
@@ -121,10 +122,10 @@ use crate::lib::tuple::{
     tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_string, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
-    __union_0_0_47b5, __union_0_0_d626, __union_0_0_i8_ElementOfImplCorpusType, __union_1_0_48b1,
-    __union_1_0_CopyableAny_6f70, __union_1_0_FunctionType_3b3d, __union_1_0_monostate_959e, variant_00fe,
-    variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_FunctionType_a37b, variant_d3fa,
-    variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
+    __union_0_0_47b5, __union_0_0_d626, __union_0_0_i8_ElementOfImplCorpusType, __union_1_0_19a5, __union_1_0_48b1,
+    __union_1_0_CopyableAny_6f70, __union_1_0_FunctionType_3b3d, __union_1_0_a1c4, __union_1_0_monostate_959e,
+    variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_FunctionType_a37b,
+    variant_d3fa, variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
 };
 use crate::opaque::{
     SharedFlagTag, __hash_value_type_string_CachedKey, __hash_value_type_string_bool, __hash_value_type_string_i32,
@@ -459,6 +460,15 @@ pub unsafe fn construct_at_4185(
     p1: *mut DictionaryEntry<basic_string<i8>>,
 ) -> *mut DictionaryEntry<basic_string<i8>> {
     DictionaryEntry::<basic_string<i8>>::internal_ctor_DictionaryEntry_string_ref_722f1(__location, p1);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_31be(
+    __location: *mut DictionaryEntry<vector_JsType>,
+    p1: *const DictionaryEntry<vector_JsType>,
+) -> *mut DictionaryEntry<vector_JsType> {
+    DictionaryEntry::<vector_JsType>::ctor_DictionaryEntry_vector_u8_ref(__location, p1);
     __location
 }
 
@@ -908,6 +918,26 @@ pub unsafe fn construct_at_1e19(
     __args: *mut __Cr_tuple_39ed7<list_CopyableAny>,
 ) -> *mut __union_1_0_CopyableAny_6f70 {
     __union_1_0_CopyableAny_6f70::ctor_1_tuple_list_CopyableAny(__location, p1, __args);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_a6b6(
+    __location: *mut __union_1_0_a1c4,
+    p1: in_place_index_t<3>,
+    __args: *const vector_JsType,
+) -> *mut __union_1_0_a1c4 {
+    __union_1_0_a1c4::ctor_3_vector_u8_ref(__location, p1, __args);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_ae2e(
+    __location: *mut __union_1_0_19a5,
+    p1: in_place_index_t<3>,
+    __args: *const vector_u16,
+) -> *mut __union_1_0_19a5 {
+    __union_1_0_19a5::ctor_3_vector_u16_ref(__location, p1, __args);
     __location
 }
 
@@ -1784,6 +1814,16 @@ pub unsafe fn construct_at_vector_string_vector_string_ptr(
 }
 
 #[inline]
+pub unsafe fn construct_at_vector_u16_vector_u16_ptr(
+    __location: *mut vector_u16,
+    __first: __wrap_iter<*const u16>,
+    __last: __wrap_iter<*const u16>,
+) -> *mut vector_u16 {
+    vector_u16::__Cr_ctor_T_T_211_49019(__location, __first, __last);
+    __location
+}
+
+#[inline]
 pub unsafe fn construct_at_IsolateWrapper_8127(
     __location: *mut IsolateWrapper,
     counters_mode: CountersMode,
@@ -2328,6 +2368,14 @@ pub unsafe fn __construct_at_468a(
     __args: *mut DictionaryEntry<basic_string<i8>>,
 ) -> *mut DictionaryEntry<basic_string<i8>> {
     construct_at_4185(__location, __args)
+}
+
+#[inline]
+pub unsafe fn __construct_at_b1fe(
+    __location: *mut DictionaryEntry<vector_JsType>,
+    __args: *const DictionaryEntry<vector_JsType>,
+) -> *mut DictionaryEntry<vector_JsType> {
+    construct_at_31be(__location, __args)
 }
 
 #[inline]
@@ -2927,6 +2975,24 @@ pub unsafe fn __construct_at_8d40(
     __args_3: *mut __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
 ) -> *mut __union_1_0_CopyableAny_6f70 {
     construct_at_2e10(__location, __args, __args_3)
+}
+
+#[inline]
+pub unsafe fn __construct_at_2ef6(
+    __location: *mut __union_1_0_a1c4,
+    __args: in_place_index_t<3>,
+    __args_3: *const vector_JsType,
+) -> *mut __union_1_0_a1c4 {
+    construct_at_a6b6(__location, __args, __args_3)
+}
+
+#[inline]
+pub unsafe fn __construct_at_10cd(
+    __location: *mut __union_1_0_19a5,
+    __args: in_place_index_t<3>,
+    __args_3: *const vector_u16,
+) -> *mut __union_1_0_19a5 {
+    construct_at_ae2e(__location, __args, __args_3)
 }
 
 #[inline]
@@ -5285,6 +5351,15 @@ pub unsafe fn __construct_at_vector_string_1d82(
 }
 
 #[inline]
+pub unsafe fn __construct_at_vector_u16_6391(
+    __location: *mut vector_u16,
+    __args: __wrap_iter<*const u16>,
+    __args_3: __wrap_iter<*const u16>,
+) -> *mut vector_u16 {
+    construct_at_vector_u16_vector_u16_ptr(__location, __args, __args_3)
+}
+
+#[inline]
 pub unsafe fn __construct_at_Matcher_i32_ref_3620(
     __location: *mut Matcher_i32_ref,
     __args: *mut Matcher_i32_ref,
@@ -5663,10 +5738,7 @@ pub unsafe fn __construct_at_35db(
     __args: initializer_list<Trivial>,
     __args_3: *mut Zone,
 ) -> *mut ZoneVector<Trivial> {
-    __Cr_construct_at_T_T_35_d9053::<ZoneVector<Trivial>>(
-        __location,
-        ZoneVector::<Trivial>::new_T_Zone_ptr(__args, __args_3),
-    )
+    __Cr_construct_at_T_T_35_d9053::<ZoneVector<Trivial>>(__location, ZoneVector::<Trivial>::new_T(__args, __args_3))
 }
 
 #[inline]

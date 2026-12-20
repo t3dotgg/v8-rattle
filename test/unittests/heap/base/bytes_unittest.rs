@@ -1075,10 +1075,10 @@ impl BytesAndDurationTest_RingBufferAverage_Test {
         RingBuffer::<BytesAndDuration>::ctor(buffer);
         let mut sum: usize = 0;
         for i in 0..kSize as usize {
-            sum = sum.wrapping_add(i.wrapping_add(1));
+            sum = sum.wrapping_add(i + 1);
             RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
                 buffer,
-                &BytesAndDuration::new_usize(i.wrapping_add(1), TimeDelta::FromMillisecondsD(1.0)),
+                &BytesAndDuration::new_usize(i + 1, TimeDelta::FromMillisecondsD(1.0)),
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1086,7 +1086,7 @@ impl BytesAndDurationTest_RingBufferAverage_Test {
                     &raw mut gtest_ar,
                     c"static_cast<double>(sum) / (i + 1)".as_ptr(),
                     c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
-                    sum as f64 / i.wrapping_add(1) as f64,
+                    sum as f64 / (i + 1) as f64,
                     *__Cr_optional_15d95::<f64>::__Cr_op_deref_cb595(&mut AverageSpeed(
                         buffer,
                         BytesAndDuration::new(),

@@ -82,8 +82,8 @@ impl TqHeapObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 46>(
-                c"map".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::Map>".as_ptr() as *const [i8; 46],
+                rt::literal(b"map\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Map>\0"),
                 &mut Self::GetMapAddress(this),
                 &mut 1,
                 &mut 4,
@@ -142,7 +142,7 @@ impl TqFixedArrayBase {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -206,8 +206,8 @@ impl TqFixedArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -301,7 +301,7 @@ impl TqHeapNumber {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"value".as_ptr() as *const [i8; 6],
+                rt::literal(b"value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
@@ -362,7 +362,7 @@ impl TqName {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
-                c"hash_field_type".as_ptr() as *const [i8; 16],
+                rt::literal(b"hash_field_type\0"),
                 &mut c"Name::HashFieldType".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -374,7 +374,7 @@ impl TqName {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
-                c"hash".as_ptr() as *const [i8; 5],
+                rt::literal(b"hash\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 30,
@@ -386,7 +386,7 @@ impl TqName {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"array_index_value".as_ptr() as *const [i8; 18],
+                rt::literal(b"array_index_value\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 24,
@@ -398,7 +398,7 @@ impl TqName {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"array_index_length".as_ptr() as *const [i8; 19],
+                rt::literal(b"array_index_length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 6,
@@ -410,7 +410,7 @@ impl TqName {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<33>(
-                c"is_internalized_forwarding_index".as_ptr() as *const [i8; 33],
+                rt::literal(b"is_internalized_forwarding_index\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -422,7 +422,7 @@ impl TqName {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
-                c"is_external_forwarding_index".as_ptr() as *const [i8; 29],
+                rt::literal(b"is_external_forwarding_index\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -434,7 +434,7 @@ impl TqName {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
-                c"forwarding_index_value".as_ptr() as *const [i8; 23],
+                rt::literal(b"forwarding_index_value\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 28,
@@ -446,7 +446,7 @@ impl TqName {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"raw_hash_field".as_ptr() as *const [i8; 15],
+                rt::literal(b"raw_hash_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetRawHashFieldAddress(this),
                 &mut 1,
@@ -506,7 +506,7 @@ impl TqString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -579,7 +579,7 @@ impl TqSymbol {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"private_symbol_kind".as_ptr() as *const [i8; 20],
+                rt::literal(b"private_symbol_kind\0"),
                 &mut c"PrivateSymbolKind".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -591,7 +591,7 @@ impl TqSymbol {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"is_well_known_symbol".as_ptr() as *const [i8; 21],
+                rt::literal(b"is_well_known_symbol\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -603,7 +603,7 @@ impl TqSymbol {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
-                c"is_in_public_symbol_table".as_ptr() as *const [i8; 26],
+                rt::literal(b"is_in_public_symbol_table\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -615,7 +615,7 @@ impl TqSymbol {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"is_interesting_symbol".as_ptr() as *const [i8; 22],
+                rt::literal(b"is_interesting_symbol\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -627,7 +627,7 @@ impl TqSymbol {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -642,8 +642,8 @@ impl TqSymbol {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 62>(
-                c"description".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"description\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetDescriptionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -758,7 +758,7 @@ impl TqOddball {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
-                c"to_number_raw".as_ptr() as *const [i8; 14],
+                rt::literal(b"to_number_raw\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetToNumberRawAddress(this),
                 &mut 1,
@@ -773,8 +773,8 @@ impl TqOddball {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"to_string".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"to_string\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetToStringAddress(this),
                 &mut 1,
                 &mut 4,
@@ -788,8 +788,8 @@ impl TqOddball {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"to_number".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"to_number\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetToNumberAddress(this),
                 &mut 1,
                 &mut 4,
@@ -803,8 +803,8 @@ impl TqOddball {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"type_of".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"type_of\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetTypeOfAddress(this),
                 &mut 1,
                 &mut 4,
@@ -818,8 +818,8 @@ impl TqOddball {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"kind".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"kind\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetKindAddress(this),
                 &mut 1,
                 &mut 4,
@@ -962,8 +962,8 @@ impl TqJSReceiver {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"properties_or_hash".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"properties_or_hash\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPropertiesOrHashAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1037,8 +1037,8 @@ impl TqContext {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"length".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1054,8 +1054,8 @@ impl TqContext {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<9, 49>(
-                    c"elements".as_ptr() as *const [i8; 9],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"elements\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -1118,8 +1118,8 @@ impl TqJSObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 57>(
-                c"elements".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::FixedArrayBase>".as_ptr() as *const [i8; 57],
+                rt::literal(b"elements\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArrayBase>\0"),
                 &mut Self::GetElementsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1227,8 +1227,8 @@ impl TqJSPromise {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"reactions_or_result".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"reactions_or_result\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetReactionsOrResultAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1243,7 +1243,7 @@ impl TqJSPromise {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"status".as_ptr() as *const [i8; 7],
+                rt::literal(b"status\0"),
                 &mut c"Promise::PromiseState".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -1255,7 +1255,7 @@ impl TqJSPromise {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
-                c"is_native_resolver_invoked".as_ptr() as *const [i8; 27],
+                rt::literal(b"is_native_resolver_invoked\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -1267,7 +1267,7 @@ impl TqJSPromise {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"has_handler".as_ptr() as *const [i8; 12],
+                rt::literal(b"has_handler\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -1279,7 +1279,7 @@ impl TqJSPromise {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"is_silent".as_ptr() as *const [i8; 10],
+                rt::literal(b"is_silent\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -1291,7 +1291,7 @@ impl TqJSPromise {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"async_task_id".as_ptr() as *const [i8; 14],
+                rt::literal(b"async_task_id\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 26,
@@ -1302,8 +1302,8 @@ impl TqJSPromise {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1457,7 +1457,7 @@ impl TqJSFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"dispatch_handle".as_ptr() as *const [i8; 16],
+                rt::literal(b"dispatch_handle\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetDispatchHandleAddress(this),
                 &mut 1,
@@ -1472,8 +1472,8 @@ impl TqJSFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 61>(
-                c"shared_function_info".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>".as_ptr() as *const [i8; 61],
+                rt::literal(b"shared_function_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::GetSharedFunctionInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1487,8 +1487,8 @@ impl TqJSFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 50>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Context>".as_ptr() as *const [i8; 50],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1502,8 +1502,8 @@ impl TqJSFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 55>(
-                c"feedback_cell".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::FeedbackCell>".as_ptr() as *const [i8; 55],
+                rt::literal(b"feedback_cell\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FeedbackCell>\0"),
                 &mut Self::GetFeedbackCellAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1595,8 +1595,8 @@ impl TqWeakFixedArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -1664,7 +1664,7 @@ impl TqForeign {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"foreign_address".as_ptr() as *const [i8; 16],
+                rt::literal(b"foreign_address\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetForeignAddressAddress(this),
                 &mut 1,
@@ -1750,8 +1750,8 @@ impl TqJSProxy {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"target".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"target\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetTargetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1765,8 +1765,8 @@ impl TqJSProxy {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"handler".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1781,7 +1781,7 @@ impl TqJSProxy {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -1885,8 +1885,8 @@ impl TqJSBoundFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 53>(
-                c"bound_target_function".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_target_function\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetBoundTargetFunctionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1900,8 +1900,8 @@ impl TqJSBoundFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"bound_this".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"bound_this\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBoundThisAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1915,8 +1915,8 @@ impl TqJSBoundFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 53>(
-                c"bound_arguments".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_arguments\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetBoundArgumentsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -1999,8 +1999,8 @@ impl TqJSWrappedFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 53>(
-                c"wrapped_target_function".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"wrapped_target_function\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetWrappedTargetFunctionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2014,8 +2014,8 @@ impl TqJSWrappedFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 56>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::NativeContext>".as_ptr() as *const [i8; 56],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2077,7 +2077,7 @@ impl TqJSAPIObjectWithEmbedderSlots {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
-                c"cpp_heap_wrappable".as_ptr() as *const [i8; 19],
+                rt::literal(b"cpp_heap_wrappable\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppHeapWrappableAddress(this),
                 &mut 1,
@@ -2169,7 +2169,7 @@ impl TqJSSpecialObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
-                c"cpp_heap_wrappable".as_ptr() as *const [i8; 19],
+                rt::literal(b"cpp_heap_wrappable\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppHeapWrappableAddress(this),
                 &mut 1,
@@ -2443,7 +2443,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
-                c"instance_size_in_words".as_ptr() as *const [i8; 23],
+                rt::literal(b"instance_size_in_words\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetInstanceSizeInWordsAddress(this),
                 &mut 1,
@@ -2461,7 +2461,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<56>(
-                c"inobject_properties_start_or_constructor_function_index".as_ptr() as *const [i8; 56],
+                rt::literal(b"inobject_properties_start_or_constructor_function_index\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetInobjectPropertiesStartOrConstructorFunctionIndexAddress(this),
                 &mut 1,
@@ -2478,7 +2478,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<38>(
-                c"used_or_unused_instance_size_in_words".as_ptr() as *const [i8; 38],
+                rt::literal(b"used_or_unused_instance_size_in_words\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetUsedOrUnusedInstanceSizeInWordsAddress(this),
                 &mut 1,
@@ -2494,7 +2494,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"visitor_id".as_ptr() as *const [i8; 11],
+                rt::literal(b"visitor_id\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetVisitorIdAddress(this),
                 &mut 1,
@@ -2510,7 +2510,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
-                c"instance_type".as_ptr() as *const [i8; 14],
+                rt::literal(b"instance_type\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut Self::GetInstanceTypeAddress(this),
                 &mut 1,
@@ -2526,7 +2526,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"is_callable".as_ptr() as *const [i8; 12],
+                rt::literal(b"is_callable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2538,7 +2538,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
-                c"is_undetectable".as_ptr() as *const [i8; 16],
+                rt::literal(b"is_undetectable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2550,7 +2550,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"has_named_interceptor".as_ptr() as *const [i8; 22],
+                rt::literal(b"has_named_interceptor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2562,7 +2562,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
-                c"is_access_check_needed".as_ptr() as *const [i8; 23],
+                rt::literal(b"is_access_check_needed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2574,7 +2574,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
-                c"has_indexed_interceptor".as_ptr() as *const [i8; 24],
+                rt::literal(b"has_indexed_interceptor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2586,7 +2586,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"is_constructor".as_ptr() as *const [i8; 15],
+                rt::literal(b"is_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2598,7 +2598,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
-                c"is_extended_map".as_ptr() as *const [i8; 16],
+                rt::literal(b"is_extended_map\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2610,7 +2610,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"bit_field".as_ptr() as *const [i8; 10],
+                rt::literal(b"bit_field\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
@@ -2626,7 +2626,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"new_target_is_base".as_ptr() as *const [i8; 19],
+                rt::literal(b"new_target_is_base\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2638,7 +2638,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
-                c"is_immutable_prototype".as_ptr() as *const [i8; 23],
+                rt::literal(b"is_immutable_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2650,7 +2650,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"elements_kind".as_ptr() as *const [i8; 14],
+                rt::literal(b"elements_kind\0"),
                 &mut c"ElementsKind".as_ptr(),
                 &mut 0,
                 &mut 6,
@@ -2662,7 +2662,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"bit_field2".as_ptr() as *const [i8; 11],
+                rt::literal(b"bit_field2\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetBitField2Address(this),
                 &mut 1,
@@ -2678,7 +2678,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"enum_length".as_ptr() as *const [i8; 12],
+                rt::literal(b"enum_length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 10,
@@ -2690,7 +2690,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
-                c"number_of_own_descriptors".as_ptr() as *const [i8; 26],
+                rt::literal(b"number_of_own_descriptors\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 10,
@@ -2702,7 +2702,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"is_prototype_map".as_ptr() as *const [i8; 17],
+                rt::literal(b"is_prototype_map\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2714,7 +2714,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"is_dictionary_map".as_ptr() as *const [i8; 18],
+                rt::literal(b"is_dictionary_map\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2726,7 +2726,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"owns_descriptors".as_ptr() as *const [i8; 17],
+                rt::literal(b"owns_descriptors\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2738,7 +2738,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
-                c"is_in_retained_map_list".as_ptr() as *const [i8; 24],
+                rt::literal(b"is_in_retained_map_list\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2750,7 +2750,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"is_deprecated".as_ptr() as *const [i8; 14],
+                rt::literal(b"is_deprecated\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2762,7 +2762,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"is_unstable".as_ptr() as *const [i8; 12],
+                rt::literal(b"is_unstable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2774,7 +2774,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"is_migration_target".as_ptr() as *const [i8; 20],
+                rt::literal(b"is_migration_target\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2786,7 +2786,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"is_extensible".as_ptr() as *const [i8; 14],
+                rt::literal(b"is_extensible\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2798,7 +2798,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<32>(
-                c"may_have_interesting_properties".as_ptr() as *const [i8; 32],
+                rt::literal(b"may_have_interesting_properties\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -2810,7 +2810,7 @@ impl TqMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"construction_counter".as_ptr() as *const [i8; 21],
+                rt::literal(b"construction_counter\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -2822,7 +2822,7 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"bit_field3".as_ptr() as *const [i8; 11],
+                rt::literal(b"bit_field3\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitField3Address(this),
                 &mut 1,
@@ -2837,8 +2837,8 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 53>(
-                c"prototype".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"prototype\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPrototypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2854,8 +2854,8 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<46, 49>(
-                c"constructor_or_back_pointer_or_native_context".as_ptr() as *const [i8; 46],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"constructor_or_back_pointer_or_native_context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetConstructorOrBackPointerOrNativeContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2869,8 +2869,8 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"instance_descriptors".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"instance_descriptors\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetInstanceDescriptorsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2884,8 +2884,8 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 53>(
-                c"dependent_code".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"dependent_code\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetDependentCodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2899,8 +2899,8 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 49>(
-                c"prototype_validity_cell".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"prototype_validity_cell\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPrototypeValidityCellAddress(this),
                 &mut 1,
                 &mut 4,
@@ -2915,8 +2915,8 @@ impl TqMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<30, 49>(
-                c"transitions_or_prototype_info".as_ptr() as *const [i8; 30],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"transitions_or_prototype_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTransitionsOrPrototypeInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3076,8 +3076,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 65>(
-                c"finalization_registry".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::JSFinalizationRegistry>".as_ptr() as *const [i8; 65],
+                rt::literal(b"finalization_registry\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSFinalizationRegistry>\0"),
                 &mut Self::GetFinalizationRegistryAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3091,8 +3091,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"holdings".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"holdings\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetHoldingsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3106,8 +3106,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"target".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"target\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetTargetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3121,8 +3121,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 53>(
-                c"unregister_token".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"unregister_token\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetUnregisterTokenAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3136,8 +3136,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 53>(
-                c"prev".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"prev\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPrevAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3151,8 +3151,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 53>(
-                c"next".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetNextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3166,8 +3166,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"key_list_prev".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"key_list_prev\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetKeyListPrevAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3181,8 +3181,8 @@ impl TqWeakCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"key_list_next".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"key_list_next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetKeyListNextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3243,7 +3243,7 @@ impl TqTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"is_cacheable".as_ptr() as *const [i8; 13],
+                rt::literal(b"is_cacheable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3255,7 +3255,7 @@ impl TqTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
-                c"should_promote_to_read_only".as_ptr() as *const [i8; 28],
+                rt::literal(b"should_promote_to_read_only\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3267,7 +3267,7 @@ impl TqTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"serial_number".as_ptr() as *const [i8; 14],
+                rt::literal(b"serial_number\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 29,
@@ -3278,8 +3278,8 @@ impl TqTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"template_info_flags".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"template_info_flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTemplateInfoFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3373,8 +3373,8 @@ impl TqTemplateInfoWithProperties {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"number_of_properties".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"number_of_properties\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNumberOfPropertiesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3388,8 +3388,8 @@ impl TqTemplateInfoWithProperties {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"property_list".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"property_list\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPropertyListAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3403,8 +3403,8 @@ impl TqTemplateInfoWithProperties {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 53>(
-                c"property_accessors".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"property_accessors\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPropertyAccessorsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3637,8 +3637,8 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 62>(
-                c"class_name".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"class_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetClassNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3652,8 +3652,8 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 62>(
-                c"interface_name".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"interface_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetInterfaceNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3667,8 +3667,8 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 53>(
-                c"signature".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"signature\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetSignatureAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3682,8 +3682,8 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 53>(
-                c"rare_data".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"rare_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetRareDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3697,8 +3697,8 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"shared_function_info".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"shared_function_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetSharedFunctionInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3712,8 +3712,8 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"cached_property_name".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"cached_property_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCachedPropertyNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3727,8 +3727,8 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"callback_data".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"callback_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCallbackDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -3743,7 +3743,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<32>(
-                c"is_object_template_call_handler".as_ptr() as *const [i8; 32],
+                rt::literal(b"is_object_template_call_handler\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3755,7 +3755,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"has_side_effects".as_ptr() as *const [i8; 17],
+                rt::literal(b"has_side_effects\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3767,7 +3767,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"undetectable".as_ptr() as *const [i8; 13],
+                rt::literal(b"undetectable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3779,7 +3779,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"needs_access_check".as_ptr() as *const [i8; 19],
+                rt::literal(b"needs_access_check\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3791,7 +3791,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"read_only_prototype".as_ptr() as *const [i8; 20],
+                rt::literal(b"read_only_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3803,7 +3803,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"remove_prototype".as_ptr() as *const [i8; 17],
+                rt::literal(b"remove_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3815,7 +3815,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"accept_any_receiver".as_ptr() as *const [i8; 20],
+                rt::literal(b"accept_any_receiver\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3827,7 +3827,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"published".as_ptr() as *const [i8; 10],
+                rt::literal(b"published\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -3839,7 +3839,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<43>(
-                c"allowed_receiver_instance_type_range_start".as_ptr() as *const [i8; 43],
+                rt::literal(b"allowed_receiver_instance_type_range_start\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut 0,
                 &mut 12,
@@ -3851,7 +3851,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<41>(
-                c"allowed_receiver_instance_type_range_end".as_ptr() as *const [i8; 41],
+                rt::literal(b"allowed_receiver_instance_type_range_end\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut 0,
                 &mut 12,
@@ -3863,7 +3863,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
-                c"flag".as_ptr() as *const [i8; 5],
+                rt::literal(b"flag\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagAddress(this),
                 &mut 1,
@@ -3879,7 +3879,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"int16_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -3895,7 +3895,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
-                c"instance_type".as_ptr() as *const [i8; 14],
+                rt::literal(b"instance_type\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut Self::GetInstanceTypeAddress(this),
                 &mut 1,
@@ -3911,7 +3911,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
-                c"exception_context".as_ptr() as *const [i8; 18],
+                rt::literal(b"exception_context\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetExceptionContextAddress(this),
                 &mut 1,
@@ -3927,7 +3927,7 @@ impl TqFunctionTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"callback".as_ptr() as *const [i8; 9],
+                rt::literal(b"callback\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetCallbackAddress(this),
                 &mut 1,
@@ -3989,7 +3989,7 @@ impl TqWasmFuncRef {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
-                c"trusted_internal".as_ptr() as *const [i8; 17],
+                rt::literal(b"trusted_internal\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedInternalAddress(this),
                 &mut 1,
@@ -4075,8 +4075,8 @@ impl TqJSCollection {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"table".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"table\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4245,8 +4245,8 @@ impl TqPromiseCapability {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"promise".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"promise\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPromiseAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4260,8 +4260,8 @@ impl TqPromiseCapability {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"resolve".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"resolve\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetResolveAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4275,8 +4275,8 @@ impl TqPromiseCapability {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"reject".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"reject\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRejectAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4387,8 +4387,8 @@ impl TqJSArrayBufferView {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 56>(
-                c"buffer".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::JSArrayBuffer>".as_ptr() as *const [i8; 56],
+                rt::literal(b"buffer\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSArrayBuffer>\0"),
                 &mut Self::GetBufferAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4403,7 +4403,7 @@ impl TqJSArrayBufferView {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"is_length_tracking".as_ptr() as *const [i8; 19],
+                rt::literal(b"is_length_tracking\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4415,7 +4415,7 @@ impl TqJSArrayBufferView {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"is_backed_by_rab".as_ptr() as *const [i8; 17],
+                rt::literal(b"is_backed_by_rab\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4427,7 +4427,7 @@ impl TqJSArrayBufferView {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"bit_field".as_ptr() as *const [i8; 10],
+                rt::literal(b"bit_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
@@ -4443,7 +4443,7 @@ impl TqJSArrayBufferView {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"raw_byte_offset".as_ptr() as *const [i8; 16],
+                rt::literal(b"raw_byte_offset\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawByteOffsetAddress(this),
                 &mut 1,
@@ -4459,7 +4459,7 @@ impl TqJSArrayBufferView {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"raw_byte_length".as_ptr() as *const [i8; 16],
+                rt::literal(b"raw_byte_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawByteLengthAddress(this),
                 &mut 1,
@@ -4554,7 +4554,7 @@ impl TqJSTypedArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"raw_length".as_ptr() as *const [i8; 11],
+                rt::literal(b"raw_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawLengthAddress(this),
                 &mut 1,
@@ -4570,7 +4570,7 @@ impl TqJSTypedArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
-                c"external_pointer".as_ptr() as *const [i8; 17],
+                rt::literal(b"external_pointer\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::GetExternalPointerAddress(this),
                 &mut 1,
@@ -4585,8 +4585,8 @@ impl TqJSTypedArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"base_pointer".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"base_pointer\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBasePointerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4659,8 +4659,8 @@ impl TqDataHandler {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"smi_handler".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"smi_handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSmiHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4674,8 +4674,8 @@ impl TqDataHandler {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"validity_cell".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"validity_cell\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetValidityCellAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4884,8 +4884,8 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"data".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -4900,7 +4900,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"can_intercept_symbols".as_ptr() as *const [i8; 22],
+                rt::literal(b"can_intercept_symbols\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4912,7 +4912,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"non_masking".as_ptr() as *const [i8; 12],
+                rt::literal(b"non_masking\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4924,7 +4924,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
-                c"named".as_ptr() as *const [i8; 6],
+                rt::literal(b"named\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4936,7 +4936,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"has_no_side_effect".as_ptr() as *const [i8; 19],
+                rt::literal(b"has_no_side_effect\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4948,7 +4948,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
-                c"has_new_callbacks_signature".as_ptr() as *const [i8; 28],
+                rt::literal(b"has_new_callbacks_signature\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4960,7 +4960,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
-                c"has_dont_delete_property".as_ptr() as *const [i8; 25],
+                rt::literal(b"has_dont_delete_property\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -4972,7 +4972,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -4988,7 +4988,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"getter".as_ptr() as *const [i8; 7],
+                rt::literal(b"getter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetGetterAddress(this),
                 &mut 1,
@@ -5004,7 +5004,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"setter".as_ptr() as *const [i8; 7],
+                rt::literal(b"setter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetSetterAddress(this),
                 &mut 1,
@@ -5020,7 +5020,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"query".as_ptr() as *const [i8; 6],
+                rt::literal(b"query\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetQueryAddress(this),
                 &mut 1,
@@ -5036,7 +5036,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"descriptor".as_ptr() as *const [i8; 11],
+                rt::literal(b"descriptor\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetDescriptorAddress(this),
                 &mut 1,
@@ -5052,7 +5052,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<8>(
-                c"deleter".as_ptr() as *const [i8; 8],
+                rt::literal(b"deleter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetDeleterAddress(this),
                 &mut 1,
@@ -5068,7 +5068,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"enumerator".as_ptr() as *const [i8; 11],
+                rt::literal(b"enumerator\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetEnumeratorAddress(this),
                 &mut 1,
@@ -5084,7 +5084,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<8>(
-                c"definer".as_ptr() as *const [i8; 8],
+                rt::literal(b"definer\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetDefinerAddress(this),
                 &mut 1,
@@ -5100,7 +5100,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"index_of".as_ptr() as *const [i8; 9],
+                rt::literal(b"index_of\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetIndexOfAddress(this),
                 &mut 1,
@@ -5116,7 +5116,7 @@ impl TqInterceptorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
-                c"iterable_to_list".as_ptr() as *const [i8; 17],
+                rt::literal(b"iterable_to_list\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetIterableToListAddress(this),
                 &mut 1,
@@ -5221,8 +5221,8 @@ impl TqAccessCheckInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"callback".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"callback\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCallbackAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5236,8 +5236,8 @@ impl TqAccessCheckInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 49>(
-                c"named_interceptor".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"named_interceptor\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNamedInterceptorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5251,8 +5251,8 @@ impl TqAccessCheckInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"indexed_interceptor".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"indexed_interceptor\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIndexedInterceptorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5266,8 +5266,8 @@ impl TqAccessCheckInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"data".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5382,8 +5382,8 @@ impl TqAccessorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"data".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5397,8 +5397,8 @@ impl TqAccessorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 47>(
-                c"name".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Name>".as_ptr() as *const [i8; 47],
+                rt::literal(b"name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Name>\0"),
                 &mut Self::GetNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5413,7 +5413,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"getter".as_ptr() as *const [i8; 7],
+                rt::literal(b"getter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetGetterAddress(this),
                 &mut 1,
@@ -5429,7 +5429,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"setter".as_ptr() as *const [i8; 7],
+                rt::literal(b"setter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetSetterAddress(this),
                 &mut 1,
@@ -5445,7 +5445,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"is_sloppy".as_ptr() as *const [i8; 10],
+                rt::literal(b"is_sloppy\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -5457,7 +5457,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"replace_on_access".as_ptr() as *const [i8; 18],
+                rt::literal(b"replace_on_access\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -5469,7 +5469,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
-                c"getter_side_effect_type".as_ptr() as *const [i8; 24],
+                rt::literal(b"getter_side_effect_type\0"),
                 &mut c"SideEffectType".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -5481,7 +5481,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
-                c"setter_side_effect_type".as_ptr() as *const [i8; 24],
+                rt::literal(b"setter_side_effect_type\0"),
                 &mut c"SideEffectType".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -5493,7 +5493,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"initial_attributes".as_ptr() as *const [i8; 19],
+                rt::literal(b"initial_attributes\0"),
                 &mut c"PropertyAttributes".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -5505,7 +5505,7 @@ impl TqAccessorInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -5611,8 +5611,8 @@ impl TqJSSloppyArgumentsObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"length".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5626,8 +5626,8 @@ impl TqJSSloppyArgumentsObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"callee".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"callee\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCalleeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5686,8 +5686,8 @@ impl TqJSStrictArgumentsObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"length".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5775,8 +5775,8 @@ impl TqSloppyArgumentsElements {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 50>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Context>".as_ptr() as *const [i8; 50],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5790,8 +5790,8 @@ impl TqSloppyArgumentsElements {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 53>(
-                c"arguments".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"arguments\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetArgumentsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5808,8 +5808,8 @@ impl TqSloppyArgumentsElements {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -5875,8 +5875,8 @@ impl TqAliasedArgumentsEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"aliased_context_slot".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"aliased_context_slot\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetAliasedContextSlotAddress(this),
                 &mut 1,
                 &mut 4,
@@ -5996,7 +5996,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
-                c"code_object".as_ptr() as *const [i8; 12],
+                rt::literal(b"code_object\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetCodeObjectAddress(this),
                 &mut 1,
@@ -6011,8 +6011,8 @@ impl TqCallSiteInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"receiver_or_instance".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"receiver_or_instance\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetReceiverOrInstanceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6026,8 +6026,8 @@ impl TqCallSiteInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"function".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"function\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFunctionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6042,8 +6042,8 @@ impl TqCallSiteInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<31, 49>(
-                c"code_offset_or_source_position".as_ptr() as *const [i8; 31],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"code_offset_or_source_position\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCodeOffsetOrSourcePositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6058,7 +6058,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"is_wasm".as_ptr() as *const [i8; 8],
+                rt::literal(b"is_wasm\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -6070,7 +6070,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"is_strict".as_ptr() as *const [i8; 10],
+                rt::literal(b"is_strict\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -6082,7 +6082,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"is_constructor".as_ptr() as *const [i8; 15],
+                rt::literal(b"is_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -6094,7 +6094,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
-                c"is_async".as_ptr() as *const [i8; 9],
+                rt::literal(b"is_async\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -6106,7 +6106,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"is_builtin".as_ptr() as *const [i8; 11],
+                rt::literal(b"is_builtin\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -6118,7 +6118,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
-                c"is_source_position_computed".as_ptr() as *const [i8; 28],
+                rt::literal(b"is_source_position_computed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -6130,7 +6130,7 @@ impl TqCallSiteInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
-                c"is_deferred_baseline_frame".as_ptr() as *const [i8; 27],
+                rt::literal(b"is_deferred_baseline_frame\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -6141,8 +6141,8 @@ impl TqCallSiteInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6196,8 +6196,8 @@ impl TqCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"maybe_value".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"maybe_value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMaybeValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6288,7 +6288,7 @@ impl TqWeakArrayList {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"capacity".as_ptr() as *const [i8; 9],
+                rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
@@ -6304,7 +6304,7 @@ impl TqWeakArrayList {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -6322,8 +6322,8 @@ impl TqWeakArrayList {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -6391,7 +6391,7 @@ impl TqExposedTrustedObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<21>(
-                c"self_trusted_pointer".as_ptr() as *const [i8; 21],
+                rt::literal(b"self_trusted_pointer\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetSelfTrustedPointerAddress(this),
                 &mut 1,
@@ -6582,7 +6582,7 @@ impl TqBytecodeArray {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetBytesAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
+            Self::GetBytesAddress(this).wrapping_add(offset * size_of::<u8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<u8>(),
         );
@@ -6601,8 +6601,8 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"length".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6616,8 +6616,8 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 58>(
-                c"wrapper".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::BytecodeWrapper>".as_ptr() as *const [i8; 58],
+                rt::literal(b"wrapper\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::BytecodeWrapper>\0"),
                 &mut Self::GetWrapperAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6631,8 +6631,8 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 49>(
-                c"source_position_table".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"source_position_table\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSourcePositionTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6646,8 +6646,8 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"handler_table".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"handler_table\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetHandlerTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6661,8 +6661,8 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"constant_pool".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"constant_pool\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetConstantPoolAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6677,7 +6677,7 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"frame_size".as_ptr() as *const [i8; 11],
+                rt::literal(b"frame_size\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetFrameSizeAddress(this),
                 &mut 1,
@@ -6693,7 +6693,7 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"parameter_size".as_ptr() as *const [i8; 15],
+                rt::literal(b"parameter_size\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetParameterSizeAddress(this),
                 &mut 1,
@@ -6709,7 +6709,7 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
-                c"max_arguments".as_ptr() as *const [i8; 14],
+                rt::literal(b"max_arguments\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetMaxArgumentsAddress(this),
                 &mut 1,
@@ -6726,7 +6726,7 @@ impl TqBytecodeArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<42>(
-                c"incoming_new_target_or_generator_register".as_ptr() as *const [i8; 42],
+                rt::literal(b"incoming_new_target_or_generator_register\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetIncomingNewTargetOrGeneratorRegisterAddress(this),
                 &mut 1,
@@ -6745,7 +6745,7 @@ impl TqBytecodeArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<6>(
-                    c"bytes".as_ptr() as *const [i8; 6],
+                    rt::literal(b"bytes\0"),
                     &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -6812,7 +6812,7 @@ impl TqBytecodeWrapper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"bytecode".as_ptr() as *const [i8; 9],
+                rt::literal(b"bytecode\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetBytecodeAddress(this),
                 &mut 1,
@@ -6921,7 +6921,7 @@ impl TqScriptContextTable {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"capacity".as_ptr() as *const [i8; 9],
+                rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
@@ -6937,7 +6937,7 @@ impl TqScriptContextTable {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -6952,8 +6952,8 @@ impl TqScriptContextTable {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 63>(
-                c"names_to_context_index".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::NameToIndexHashTable>".as_ptr() as *const [i8; 63],
+                rt::literal(b"names_to_context_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::NameToIndexHashTable>\0"),
                 &mut Self::GetNamesToContextIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -6970,8 +6970,8 @@ impl TqScriptContextTable {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 50>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Context>".as_ptr() as *const [i8; 50],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -7080,8 +7080,8 @@ impl TqContextCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"tagged_value".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"tagged_value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTaggedValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7095,8 +7095,8 @@ impl TqContextCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 56>(
-                c"dependent_code".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::WeakArrayList>".as_ptr() as *const [i8; 56],
+                rt::literal(b"dependent_code\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::WeakArrayList>\0"),
                 &mut Self::GetDependentCodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7111,7 +7111,7 @@ impl TqContextCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"state".as_ptr() as *const [i8; 6],
+                rt::literal(b"state\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetStateAddress(this),
                 &mut 1,
@@ -7127,7 +7127,7 @@ impl TqContextCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"double_value".as_ptr() as *const [i8; 13],
+                rt::literal(b"double_value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetDoubleValueAddress(this),
                 &mut 1,
@@ -7224,7 +7224,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"scope_type".as_ptr() as *const [i8; 11],
+                rt::literal(b"scope_type\0"),
                 &mut c"ScopeType".as_ptr(),
                 &mut 0,
                 &mut 4,
@@ -7236,7 +7236,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
-                c"sloppy_eval_can_extend_vars".as_ptr() as *const [i8; 28],
+                rt::literal(b"sloppy_eval_can_extend_vars\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7248,7 +7248,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"language_mode".as_ptr() as *const [i8; 14],
+                rt::literal(b"language_mode\0"),
                 &mut c"LanguageMode".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7260,7 +7260,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"declaration_scope".as_ptr() as *const [i8; 18],
+                rt::literal(b"declaration_scope\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7272,7 +7272,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"receiver_variable".as_ptr() as *const [i8; 18],
+                rt::literal(b"receiver_variable\0"),
                 &mut c"VariableAllocationInfo".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -7284,7 +7284,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<30>(
-                c"class_scope_has_private_brand".as_ptr() as *const [i8; 30],
+                rt::literal(b"class_scope_has_private_brand\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7296,7 +7296,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
-                c"has_saved_class_variable".as_ptr() as *const [i8; 25],
+                rt::literal(b"has_saved_class_variable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7308,7 +7308,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"allocates_arguments".as_ptr() as *const [i8; 20],
+                rt::literal(b"allocates_arguments\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7320,7 +7320,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"function_variable".as_ptr() as *const [i8; 18],
+                rt::literal(b"function_variable\0"),
                 &mut c"VariableAllocationInfo".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -7332,7 +7332,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
-                c"has_inferred_function_name".as_ptr() as *const [i8; 27],
+                rt::literal(b"has_inferred_function_name\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7344,7 +7344,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"has_simple_parameters".as_ptr() as *const [i8; 22],
+                rt::literal(b"has_simple_parameters\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7356,7 +7356,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"function_kind".as_ptr() as *const [i8; 14],
+                rt::literal(b"function_kind\0"),
                 &mut c"FunctionKind".as_ptr(),
                 &mut 0,
                 &mut 5,
@@ -7368,7 +7368,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"has_outer_scope_info".as_ptr() as *const [i8; 21],
+                rt::literal(b"has_outer_scope_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7380,7 +7380,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
-                c"is_debug_evaluate_scope".as_ptr() as *const [i8; 24],
+                rt::literal(b"is_debug_evaluate_scope\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7392,7 +7392,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
-                c"force_context_allocation".as_ptr() as *const [i8; 25],
+                rt::literal(b"force_context_allocation\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7404,7 +7404,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
-                c"private_name_lookup_skips_outer_class".as_ptr() as *const [i8; 38],
+                rt::literal(b"private_name_lookup_skips_outer_class\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7416,7 +7416,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
-                c"has_context_extension_slot".as_ptr() as *const [i8; 27],
+                rt::literal(b"has_context_extension_slot\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7428,7 +7428,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
-                c"some_context_has_extension".as_ptr() as *const [i8; 27],
+                rt::literal(b"some_context_has_extension\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7440,7 +7440,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"is_hidden".as_ptr() as *const [i8; 10],
+                rt::literal(b"is_hidden\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7452,7 +7452,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"is_wrapped_function".as_ptr() as *const [i8; 20],
+                rt::literal(b"is_wrapped_function\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7464,7 +7464,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"has_context_cells".as_ptr() as *const [i8; 18],
+                rt::literal(b"has_context_cells\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7476,7 +7476,7 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"is_hoisted_in_context".as_ptr() as *const [i8; 22],
+                rt::literal(b"is_hoisted_in_context\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -7488,7 +7488,7 @@ impl TqScopeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -7503,8 +7503,8 @@ impl TqScopeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"parameter_count".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"parameter_count\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetParameterCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7518,8 +7518,8 @@ impl TqScopeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"context_local_count".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"context_local_count\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetContextLocalCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7533,8 +7533,8 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut position_info_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<6, 49>(
-                c"start".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"start\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 0,
                 &mut 0,
                 &mut 0,
@@ -7544,8 +7544,8 @@ impl TqScopeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut position_info_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<4, 49>(
-                c"end".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"end\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
                 &mut 0,
                 &mut 0,
@@ -7555,7 +7555,7 @@ impl TqScopeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 1>(
-                c"position_info".as_ptr() as *const [i8; 14],
+                rt::literal(b"position_info\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::GetPositionInfoAddress(this),
                 &mut 1,
@@ -7605,7 +7605,7 @@ impl TqFixedDoubleArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<7, 1>(
-                    c"values".as_ptr() as *const [i8; 7],
+                    rt::literal(b"values\0"),
                     rt::EMPTY.as_ptr() as *const [i8; 1],
                     &mut (*this)
                         .base
@@ -7655,7 +7655,7 @@ impl TqByteArray {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetValuesAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
+            Self::GetValuesAddress(this).wrapping_add(offset * size_of::<u8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<u8>(),
         );
@@ -7678,7 +7678,7 @@ impl TqByteArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<7>(
-                    c"values".as_ptr() as *const [i8; 7],
+                    rt::literal(b"values\0"),
                     &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -7792,8 +7792,8 @@ impl TqRegExpMatchInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<28, 49>(
-                c"number_of_capture_registers".as_ptr() as *const [i8; 28],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"number_of_capture_registers\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNumberOfCaptureRegistersAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7807,8 +7807,8 @@ impl TqRegExpMatchInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"last_subject".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"last_subject\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLastSubjectAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7822,8 +7822,8 @@ impl TqRegExpMatchInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"last_input".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"last_input\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLastInputAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7840,8 +7840,8 @@ impl TqRegExpMatchInfo {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -7909,7 +7909,7 @@ impl TqCppHeapExternalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
-                c"cpp_heap_wrappable".as_ptr() as *const [i8; 19],
+                rt::literal(b"cpp_heap_wrappable\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppHeapWrappableAddress(this),
                 &mut 1,
@@ -7980,8 +7980,8 @@ impl TqBreakPoint {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<3, 49>(
-                c"id".as_ptr() as *const [i8; 3],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"id\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -7995,8 +7995,8 @@ impl TqBreakPoint {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"condition".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"condition\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetConditionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8069,8 +8069,8 @@ impl TqBreakPointInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"source_position".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"source_position\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSourcePositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8084,8 +8084,8 @@ impl TqBreakPointInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"break_points".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"break_points\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBreakPointsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8237,8 +8237,8 @@ impl TqDebugInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 61>(
-                c"shared".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>".as_ptr() as *const [i8; 61],
+                rt::literal(b"shared\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::GetSharedAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8253,7 +8253,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"side_effect_state".as_ptr() as *const [i8; 18],
+                rt::literal(b"side_effect_state\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -8265,7 +8265,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"debug_is_blackboxed".as_ptr() as *const [i8; 20],
+                rt::literal(b"debug_is_blackboxed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8277,7 +8277,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
-                c"computed_debug_is_blackboxed".as_ptr() as *const [i8; 29],
+                rt::literal(b"computed_debug_is_blackboxed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8289,7 +8289,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"debugging_id".as_ptr() as *const [i8; 13],
+                rt::literal(b"debugging_id\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 20,
@@ -8300,8 +8300,8 @@ impl TqDebugInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"debugger_hints".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"debugger_hints\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDebuggerHintsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8315,8 +8315,8 @@ impl TqDebugInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"break_points".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"break_points\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetBreakPointsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8331,7 +8331,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"has_break_info".as_ptr() as *const [i8; 15],
+                rt::literal(b"has_break_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8343,7 +8343,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
-                c"prepared_for_debug_execution".as_ptr() as *const [i8; 29],
+                rt::literal(b"prepared_for_debug_execution\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8355,7 +8355,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"has_coverage_info".as_ptr() as *const [i8; 18],
+                rt::literal(b"has_coverage_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8367,7 +8367,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"break_at_entry".as_ptr() as *const [i8; 15],
+                rt::literal(b"break_at_entry\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8379,7 +8379,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"can_break_at_entry".as_ptr() as *const [i8; 19],
+                rt::literal(b"can_break_at_entry\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8391,7 +8391,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"debug_execution_mode".as_ptr() as *const [i8; 21],
+                rt::literal(b"debug_execution_mode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8403,7 +8403,7 @@ impl TqDebugInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
-                c"deoptimized_for_break_info".as_ptr() as *const [i8; 27],
+                rt::literal(b"deoptimized_for_break_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8414,8 +8414,8 @@ impl TqDebugInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8429,8 +8429,8 @@ impl TqDebugInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"coverage_info".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"coverage_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetCoverageInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8444,8 +8444,8 @@ impl TqDebugInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 49>(
-                c"original_bytecode_array".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"original_bytecode_array\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetOriginalBytecodeArrayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8459,8 +8459,8 @@ impl TqDebugInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"debug_bytecode_array".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"debug_bytecode_array\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDebugBytecodeArrayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8522,7 +8522,7 @@ impl TqCoverageInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"slot_count".as_ptr() as *const [i8; 11],
+                rt::literal(b"slot_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetSlotCountAddress(this),
                 &mut 1,
@@ -8538,7 +8538,7 @@ impl TqCoverageInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"start_source_position".as_ptr() as *const [i8; 22],
+                rt::literal(b"start_source_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 0,
@@ -8550,7 +8550,7 @@ impl TqCoverageInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"end_source_position".as_ptr() as *const [i8; 20],
+                rt::literal(b"end_source_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 4,
                 &mut 0,
@@ -8562,7 +8562,7 @@ impl TqCoverageInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"block_count".as_ptr() as *const [i8; 12],
+                rt::literal(b"block_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 8,
                 &mut 0,
@@ -8574,7 +8574,7 @@ impl TqCoverageInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"padding".as_ptr() as *const [i8; 8],
+                rt::literal(b"padding\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 12,
                 &mut 0,
@@ -8587,7 +8587,7 @@ impl TqCoverageInfo {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<6, 1>(
-                    c"slots".as_ptr() as *const [i8; 6],
+                    rt::literal(b"slots\0"),
                     rt::EMPTY.as_ptr() as *const [i8; 1],
                     &mut (*this)
                         .base
@@ -8701,8 +8701,8 @@ impl TqStackFrameInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 53>(
-                c"shared_or_script".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"shared_or_script\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetSharedOrScriptAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8716,8 +8716,8 @@ impl TqStackFrameInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"function_name".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"function_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetFunctionNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8732,7 +8732,7 @@ impl TqStackFrameInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"is_constructor".as_ptr() as *const [i8; 15],
+                rt::literal(b"is_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -8743,8 +8743,8 @@ impl TqStackFrameInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8759,8 +8759,8 @@ impl TqStackFrameInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<35, 49>(
-                c"bytecode_offset_or_source_position".as_ptr() as *const [i8; 35],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"bytecode_offset_or_source_position\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBytecodeOffsetOrSourcePositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8830,8 +8830,8 @@ impl TqStackTraceInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<3, 49>(
-                c"id".as_ptr() as *const [i8; 3],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"id\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8845,8 +8845,8 @@ impl TqStackTraceInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"frames".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"frames\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetFramesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8921,8 +8921,8 @@ impl TqErrorStackData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<48, 49>(
-                c"raw_data_for_call_site_infos_or_formatted_stack".as_ptr() as *const [i8; 48],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"raw_data_for_call_site_infos_or_formatted_stack\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRawDataForCallSiteInfosOrFormattedStackAddress(this),
                 &mut 1,
                 &mut 4,
@@ -8936,8 +8936,8 @@ impl TqErrorStackData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 57>(
-                c"stack_trace".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::StackTraceInfo>".as_ptr() as *const [i8; 57],
+                rt::literal(b"stack_trace\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::StackTraceInfo>\0"),
                 &mut Self::GetStackTraceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9007,8 +9007,8 @@ impl TqDebugScriptScopeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 52>(
-                c"numeric_data".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::ByteArray>".as_ptr() as *const [i8; 52],
+                rt::literal(b"numeric_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::GetNumericDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9022,8 +9022,8 @@ impl TqDebugScriptScopeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"string_table".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"string_table\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetStringTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9093,8 +9093,8 @@ impl TqEnumCache {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 53>(
-                c"keys".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"keys\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetKeysAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9108,8 +9108,8 @@ impl TqEnumCache {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"indices".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"indices\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetIndicesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9222,7 +9222,7 @@ impl TqDescriptorArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<26>(
-                c"number_of_all_descriptors".as_ptr() as *const [i8; 26],
+                rt::literal(b"number_of_all_descriptors\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetNumberOfAllDescriptorsAddress(this),
                 &mut 1,
@@ -9238,7 +9238,7 @@ impl TqDescriptorArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<22>(
-                c"number_of_descriptors".as_ptr() as *const [i8; 22],
+                rt::literal(b"number_of_descriptors\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetNumberOfDescriptorsAddress(this),
                 &mut 1,
@@ -9254,7 +9254,7 @@ impl TqDescriptorArray {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"fast_iterable".as_ptr() as *const [i8; 14],
+                rt::literal(b"fast_iterable\0"),
                 &mut c"DescriptorArray::FastIterableState".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -9266,7 +9266,7 @@ impl TqDescriptorArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -9281,8 +9281,8 @@ impl TqDescriptorArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 52>(
-                c"enum_cache".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::EnumCache>".as_ptr() as *const [i8; 52],
+                rt::literal(b"enum_cache\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::EnumCache>\0"),
                 &mut Self::GetEnumCacheAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9296,8 +9296,8 @@ impl TqDescriptorArray {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut entries_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<4, 62>(
-                c"key".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"key\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut 0,
                 &mut 0,
                 &mut 0,
@@ -9307,8 +9307,8 @@ impl TqDescriptorArray {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut entries_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<8, 49>(
-                c"details".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"details\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
                 &mut 0,
                 &mut 0,
@@ -9318,8 +9318,8 @@ impl TqDescriptorArray {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut entries_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<6, 49>(
-                c"value".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 8,
                 &mut 0,
                 &mut 0,
@@ -9332,7 +9332,7 @@ impl TqDescriptorArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 1>(
-                    c"entries".as_ptr() as *const [i8; 8],
+                    rt::literal(b"entries\0"),
                     rt::EMPTY.as_ptr() as *const [i8; 1],
                     &mut (*this)
                         .base
@@ -9395,8 +9395,8 @@ impl TqEmbedderDataArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"length".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9488,8 +9488,8 @@ impl TqFeedbackCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 53>(
-                c"value".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9504,7 +9504,7 @@ impl TqFeedbackCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"dispatch_handle".as_ptr() as *const [i8; 16],
+                rt::literal(b"dispatch_handle\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetDispatchHandleAddress(this),
                 &mut 1,
@@ -9520,7 +9520,7 @@ impl TqFeedbackCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
-                c"interrupt_budget".as_ptr() as *const [i8; 17],
+                rt::literal(b"interrupt_budget\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetInterruptBudgetAddress(this),
                 &mut 1,
@@ -9584,8 +9584,8 @@ impl TqClosureFeedbackCellArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 55>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::FeedbackCell>".as_ptr() as *const [i8; 55],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::FeedbackCell>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -9785,7 +9785,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -9801,7 +9801,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
-                c"invocation_count".as_ptr() as *const [i8; 17],
+                rt::literal(b"invocation_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetInvocationCountAddress(this),
                 &mut 1,
@@ -9818,7 +9818,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<31>(
-                c"invocation_count_before_stable".as_ptr() as *const [i8; 31],
+                rt::literal(b"invocation_count_before_stable\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetInvocationCountBeforeStableAddress(this),
                 &mut 1,
@@ -9834,7 +9834,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"osr_urgency".as_ptr() as *const [i8; 12],
+                rt::literal(b"osr_urgency\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -9846,7 +9846,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
-                c"maybe_has_turbofan_osr_code".as_ptr() as *const [i8; 28],
+                rt::literal(b"maybe_has_turbofan_osr_code\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -9858,7 +9858,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
-                c"maybe_has_maglev_osr_code".as_ptr() as *const [i8; 26],
+                rt::literal(b"maybe_has_maglev_osr_code\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -9870,7 +9870,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
-                c"dont_use_these_bits_unless_beneficial".as_ptr() as *const [i8; 38],
+                rt::literal(b"dont_use_these_bits_unless_beneficial\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -9882,7 +9882,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"osr_state".as_ptr() as *const [i8; 10],
+                rt::literal(b"osr_state\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetOsrStateAddress(this),
                 &mut 1,
@@ -9898,7 +9898,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"tiering_in_progress".as_ptr() as *const [i8; 20],
+                rt::literal(b"tiering_in_progress\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -9910,7 +9910,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
-                c"osr_tiering_in_progress".as_ptr() as *const [i8; 24],
+                rt::literal(b"osr_tiering_in_progress\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -9922,7 +9922,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<36>(
-                c"interrupt_budget_reset_by_ic_change".as_ptr() as *const [i8; 36],
+                rt::literal(b"interrupt_budget_reset_by_ic_change\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -9934,7 +9934,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<36>(
-                c"all_your_bits_are_belong_to_jgruber".as_ptr() as *const [i8; 36],
+                rt::literal(b"all_your_bits_are_belong_to_jgruber\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 13,
@@ -9946,7 +9946,7 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -9961,8 +9961,8 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 61>(
-                c"shared_function_info".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>".as_ptr() as *const [i8; 61],
+                rt::literal(b"shared_function_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::GetSharedFunctionInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9977,8 +9977,8 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<28, 67>(
-                c"closure_feedback_cell_array".as_ptr() as *const [i8; 28],
-                c"v8::internal::TaggedMember<v8::internal::ClosureFeedbackCellArray>".as_ptr() as *const [i8; 67],
+                rt::literal(b"closure_feedback_cell_array\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ClosureFeedbackCellArray>\0"),
                 &mut Self::GetClosureFeedbackCellArrayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -9992,8 +9992,8 @@ impl TqFeedbackVector {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 55>(
-                c"parent_feedback_cell".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::FeedbackCell>".as_ptr() as *const [i8; 55],
+                rt::literal(b"parent_feedback_cell\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FeedbackCell>\0"),
                 &mut Self::GetParentFeedbackCellAddress(this),
                 &mut 1,
                 &mut 4,
@@ -10010,8 +10010,8 @@ impl TqFeedbackVector {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<19, 49>(
-                    c"raw_feedback_slots".as_ptr() as *const [i8; 19],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"raw_feedback_slots\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this).base.base.address_.wrapping_sub(kHeapObjectTag as usize).wrapping_add(
                         *get_1_usize_isize_isize(&raw mut indexed_field_slice_raw_feedback_slots.value) as usize,
                     ),
@@ -10090,7 +10090,7 @@ impl TqFeedbackMetadata {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"slot_count".as_ptr() as *const [i8; 11],
+                rt::literal(b"slot_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetSlotCountAddress(this),
                 &mut 1,
@@ -10107,7 +10107,7 @@ impl TqFeedbackMetadata {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<26>(
-                c"create_closure_slot_count".as_ptr() as *const [i8; 26],
+                rt::literal(b"create_closure_slot_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetCreateClosureSlotCountAddress(this),
                 &mut 1,
@@ -10167,7 +10167,7 @@ impl TqTrustedFixedArrayBase {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -10231,8 +10231,8 @@ impl TqTrustedFixedArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -10303,8 +10303,8 @@ impl TqProtectedFixedArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -10375,8 +10375,8 @@ impl TqWeakHomomorphicFixedArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -10446,8 +10446,8 @@ impl TqTrustedWeakFixedArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -10518,8 +10518,8 @@ impl TqProtectedWeakFixedArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -10618,7 +10618,7 @@ impl TqArrayList {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"capacity".as_ptr() as *const [i8; 9],
+                rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
@@ -10634,7 +10634,7 @@ impl TqArrayList {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -10651,8 +10651,8 @@ impl TqArrayList {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -10700,7 +10700,7 @@ impl TqTrustedByteArray {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetValuesAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
+            Self::GetValuesAddress(this).wrapping_add(offset * size_of::<u8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<u8>(),
         );
@@ -10723,7 +10723,7 @@ impl TqTrustedByteArray {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<7>(
-                    c"values".as_ptr() as *const [i8; 7],
+                    rt::literal(b"values\0"),
                     &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -10793,7 +10793,7 @@ impl TqTrustedForeign {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"foreign_address".as_ptr() as *const [i8; 16],
+                rt::literal(b"foreign_address\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::GetForeignAddressAddress(this),
                 &mut 1,
@@ -10852,7 +10852,7 @@ impl TqUninitializedHeapNumber {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"value".as_ptr() as *const [i8; 6],
+                rt::literal(b"value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
@@ -10999,8 +10999,8 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"views_or_detach_key".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"views_or_detach_key\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetViewsOrDetachKeyAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11015,7 +11015,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"raw_byte_length".as_ptr() as *const [i8; 16],
+                rt::literal(b"raw_byte_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawByteLengthAddress(this),
                 &mut 1,
@@ -11031,7 +11031,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
-                c"raw_max_byte_length".as_ptr() as *const [i8; 20],
+                rt::literal(b"raw_max_byte_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::GetRawMaxByteLengthAddress(this),
                 &mut 1,
@@ -11047,7 +11047,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
-                c"backing_store".as_ptr() as *const [i8; 14],
+                rt::literal(b"backing_store\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::GetBackingStoreAddress(this),
                 &mut 1,
@@ -11063,7 +11063,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"extension".as_ptr() as *const [i8; 10],
+                rt::literal(b"extension\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetExtensionAddress(this),
                 &mut 1,
@@ -11079,7 +11079,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"is_external".as_ptr() as *const [i8; 12],
+                rt::literal(b"is_external\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -11091,7 +11091,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"is_detachable".as_ptr() as *const [i8; 14],
+                rt::literal(b"is_detachable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -11103,7 +11103,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"was_detached".as_ptr() as *const [i8; 13],
+                rt::literal(b"was_detached\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -11115,7 +11115,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"is_shared".as_ptr() as *const [i8; 10],
+                rt::literal(b"is_shared\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -11127,7 +11127,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"is_resizable_by_js".as_ptr() as *const [i8; 19],
+                rt::literal(b"is_resizable_by_js\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -11139,7 +11139,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"is_immutable".as_ptr() as *const [i8; 13],
+                rt::literal(b"is_immutable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -11151,7 +11151,7 @@ impl TqJSArrayBuffer {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"bit_field".as_ptr() as *const [i8; 10],
+                rt::literal(b"bit_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
@@ -11242,7 +11242,7 @@ impl TqJSDataViewOrRabGsabDataView {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"data_pointer".as_ptr() as *const [i8; 13],
+                rt::literal(b"data_pointer\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::GetDataPointerAddress(this),
                 &mut 1,
@@ -11362,8 +11362,8 @@ impl TqJSFunctionWithPrototype {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<25, 53>(
-                c"prototype_or_initial_map".as_ptr() as *const [i8; 25],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"prototype_or_initial_map\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPrototypeOrInitialMapAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11450,8 +11450,8 @@ impl TqJSArrayIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 53>(
-                c"iterated_object".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"iterated_object\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetIteratedObjectAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11465,8 +11465,8 @@ impl TqJSArrayIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"next_index".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"next_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNextIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11480,8 +11480,8 @@ impl TqJSArrayIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"kind".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"kind\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetKindAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11538,8 +11538,8 @@ impl TqJSArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"length".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11635,8 +11635,8 @@ impl TqTemplateLiteralObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 50>(
-                c"raw".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::JSArray>".as_ptr() as *const [i8; 50],
+                rt::literal(b"raw\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSArray>\0"),
                 &mut Self::GetRawAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11650,8 +11650,8 @@ impl TqTemplateLiteralObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"function_literal_id".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"function_literal_id\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFunctionLiteralIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11665,8 +11665,8 @@ impl TqTemplateLiteralObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"slot_id".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"slot_id\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSlotIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11737,8 +11737,8 @@ impl TqJSCollectionIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"table".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"table\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11752,8 +11752,8 @@ impl TqJSCollectionIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"index".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -11810,8 +11810,8 @@ impl TqJSWeakCollection {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"table".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"table\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12025,8 +12025,8 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 53>(
-                c"stack".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"stack\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetStackAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12041,7 +12041,7 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
-                c"state".as_ptr() as *const [i8; 6],
+                rt::literal(b"state\0"),
                 &mut c"DisposableStackState".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -12053,7 +12053,7 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"needs_await".as_ptr() as *const [i8; 12],
+                rt::literal(b"needs_await\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -12065,7 +12065,7 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"has_awaited".as_ptr() as *const [i8; 12],
+                rt::literal(b"has_awaited\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -12077,7 +12077,7 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
-                c"suppressed_error_created".as_ptr() as *const [i8; 25],
+                rt::literal(b"suppressed_error_created\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -12089,7 +12089,7 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 27,
@@ -12100,8 +12100,8 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"status".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"status\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetStatusAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12115,8 +12115,8 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"error".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"error\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetErrorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12130,8 +12130,8 @@ impl TqJSDisposableStackBase {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"error_message".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"error_message\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetErrorMessageAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12365,8 +12365,8 @@ impl TqJSGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"function".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::JSFunction>".as_ptr() as *const [i8; 53],
+                rt::literal(b"function\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSFunction>\0"),
                 &mut Self::GetFunctionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12380,8 +12380,8 @@ impl TqJSGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 50>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Context>".as_ptr() as *const [i8; 50],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12395,8 +12395,8 @@ impl TqJSGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"receiver".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"receiver\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetReceiverAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12410,8 +12410,8 @@ impl TqJSGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"input_or_debug_pos".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"input_or_debug_pos\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetInputOrDebugPosAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12425,8 +12425,8 @@ impl TqJSGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"resume_mode".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"resume_mode\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetResumeModeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12440,8 +12440,8 @@ impl TqJSGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"continuation".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"continuation\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetContinuationAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12456,8 +12456,8 @@ impl TqJSGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<25, 53>(
-                c"parameters_and_registers".as_ptr() as *const [i8; 25],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"parameters_and_registers\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetParametersAndRegistersAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12556,8 +12556,8 @@ impl TqJSAsyncFunctionObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 52>(
-                c"promise".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::JSPromise>".as_ptr() as *const [i8; 52],
+                rt::literal(b"promise\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSPromise>\0"),
                 &mut Self::GetPromiseAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12571,8 +12571,8 @@ impl TqJSAsyncFunctionObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 53>(
-                c"await_resolve_closure".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"await_resolve_closure\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetAwaitResolveClosureAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12586,8 +12586,8 @@ impl TqJSAsyncFunctionObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"await_reject_closure".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"await_reject_closure\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetAwaitRejectClosureAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12663,8 +12663,8 @@ impl TqJSAsyncGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 53>(
-                c"queue".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"queue\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetQueueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12678,8 +12678,8 @@ impl TqJSAsyncGeneratorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"is_awaiting".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"is_awaiting\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIsAwaitingAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12777,8 +12777,8 @@ impl TqAsyncGeneratorRequest {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 53>(
-                c"next".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetNextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12792,8 +12792,8 @@ impl TqAsyncGeneratorRequest {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"resume_mode".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"resume_mode\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetResumeModeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12807,8 +12807,8 @@ impl TqAsyncGeneratorRequest {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"value".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12822,8 +12822,8 @@ impl TqAsyncGeneratorRequest {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 52>(
-                c"promise".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::JSPromise>".as_ptr() as *const [i8; 52],
+                rt::literal(b"promise\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSPromise>\0"),
                 &mut Self::GetPromiseAddress(this),
                 &mut 1,
                 &mut 4,
@@ -12882,7 +12882,7 @@ impl TqExtendedMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_ex_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
-                c"map_kind".as_ptr() as *const [i8; 9],
+                rt::literal(b"map_kind\0"),
                 &mut c"ExtendedMapKind".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -12894,7 +12894,7 @@ impl TqExtendedMap {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_ex_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"map_size_in_words".as_ptr() as *const [i8; 18],
+                rt::literal(b"map_size_in_words\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut 0,
                 &mut 5,
@@ -12906,7 +12906,7 @@ impl TqExtendedMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"bit_field_ex".as_ptr() as *const [i8; 13],
+                rt::literal(b"bit_field_ex\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetBitFieldExAddress(this),
                 &mut 1,
@@ -12964,7 +12964,7 @@ impl TqJSInterceptorMap {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetExtendedPaddingAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
+            Self::GetExtendedPaddingAddress(this).wrapping_add(offset * size_of::<u8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<u8>(),
         );
@@ -13035,7 +13035,7 @@ impl TqJSInterceptorMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -13054,7 +13054,7 @@ impl TqJSInterceptorMap {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<17>(
-                    c"extended_padding".as_ptr() as *const [i8; 17],
+                    rt::literal(b"extended_padding\0"),
                     &mut c"uint8_t".as_ptr(),
                     &mut (*this).base.base.base.base.address_.wrapping_sub(kHeapObjectTag as usize).wrapping_add(
                         *get_1_usize_isize_isize(&raw mut indexed_field_slice_extended_padding.value) as usize,
@@ -13072,8 +13072,8 @@ impl TqJSInterceptorMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 58>(
-                c"named_interceptor".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::InterceptorInfo>".as_ptr() as *const [i8; 58],
+                rt::literal(b"named_interceptor\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::InterceptorInfo>\0"),
                 &mut Self::GetNamedInterceptorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13087,8 +13087,8 @@ impl TqJSInterceptorMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 58>(
-                c"indexed_interceptor".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::InterceptorInfo>".as_ptr() as *const [i8; 58],
+                rt::literal(b"indexed_interceptor\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::InterceptorInfo>\0"),
                 &mut Self::GetIndexedInterceptorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13102,8 +13102,8 @@ impl TqJSInterceptorMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 47>(
-                c"fast_case_validity_cell".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::Cell>".as_ptr() as *const [i8; 47],
+                rt::literal(b"fast_case_validity_cell\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Cell>\0"),
                 &mut Self::GetFastCaseValidityCellAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13160,8 +13160,8 @@ impl TqJSIteratorHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"state".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"state\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetStateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13208,8 +13208,8 @@ impl TqJSIteratorHelperSimple {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut underlying_iterator_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<7, 53>(
-                c"object".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"object\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut 0,
                 &mut 0,
                 &mut 0,
@@ -13219,8 +13219,8 @@ impl TqJSIteratorHelperSimple {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut underlying_iterator_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<5, 49>(
-                c"next".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
                 &mut 0,
                 &mut 0,
@@ -13230,7 +13230,7 @@ impl TqJSIteratorHelperSimple {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 1>(
-                c"underlying_iterator".as_ptr() as *const [i8; 20],
+                rt::literal(b"underlying_iterator\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::GetUnderlyingIteratorAddress(this),
                 &mut 1,
@@ -13307,8 +13307,8 @@ impl TqJSIteratorMapHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"mapper".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"mapper\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetMapperAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13322,8 +13322,8 @@ impl TqJSIteratorMapHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"counter".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"counter\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCounterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13399,8 +13399,8 @@ impl TqJSIteratorFilterHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 53>(
-                c"predicate".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"predicate\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetPredicateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13414,8 +13414,8 @@ impl TqJSIteratorFilterHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"counter".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"counter\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCounterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13474,8 +13474,8 @@ impl TqJSIteratorTakeHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"remaining".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"remaining\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRemainingAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13534,8 +13534,8 @@ impl TqJSIteratorDropHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"remaining".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"remaining\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRemainingAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13615,8 +13615,8 @@ impl TqJSIteratorFlatMapHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"mapper".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"mapper\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetMapperAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13630,8 +13630,8 @@ impl TqJSIteratorFlatMapHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"counter".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"counter\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCounterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13645,8 +13645,8 @@ impl TqJSIteratorFlatMapHelper {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut inner_iterator_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<7, 53>(
-                c"object".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"object\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut 0,
                 &mut 0,
                 &mut 0,
@@ -13656,8 +13656,8 @@ impl TqJSIteratorFlatMapHelper {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut inner_iterator_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<5, 49>(
-                c"next".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
                 &mut 0,
                 &mut 0,
@@ -13667,7 +13667,7 @@ impl TqJSIteratorFlatMapHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 1>(
-                c"inner_iterator".as_ptr() as *const [i8; 15],
+                rt::literal(b"inner_iterator\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::GetInnerIteratorAddress(this),
                 &mut 1,
@@ -13744,8 +13744,8 @@ impl TqJSIteratorConcatHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 53>(
-                c"iterables".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"iterables\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetIterablesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13759,8 +13759,8 @@ impl TqJSIteratorConcatHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"current".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"current\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCurrentAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13874,8 +13874,8 @@ impl TqJSIteratorZipHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"underlying_iterators".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"underlying_iterators\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetUnderlyingIteratorsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13889,8 +13889,8 @@ impl TqJSIteratorZipHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"mode".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"mode\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetModeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13904,8 +13904,8 @@ impl TqJSIteratorZipHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"active_count".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"active_count\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetActiveCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13919,8 +13919,8 @@ impl TqJSIteratorZipHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"padding".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"padding\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetPaddingAddress(this),
                 &mut 1,
                 &mut 4,
@@ -13979,8 +13979,8 @@ impl TqJSIteratorZipKeyedHelper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 53>(
-                c"keys".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"keys\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetKeysAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14038,7 +14038,7 @@ impl TqJSExternalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"value".as_ptr() as *const [i8; 6],
+                rt::literal(b"value\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
@@ -14146,8 +14146,8 @@ impl TqJSGlobalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 56>(
-                c"global_proxy".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::JSGlobalProxy>".as_ptr() as *const [i8; 56],
+                rt::literal(b"global_proxy\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSGlobalProxy>\0"),
                 &mut Self::GetGlobalProxyAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14161,8 +14161,8 @@ impl TqJSGlobalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 56>(
-                c"global_proxy_for_api".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::JSGlobalProxy>".as_ptr() as *const [i8; 56],
+                rt::literal(b"global_proxy_for_api\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSGlobalProxy>\0"),
                 &mut Self::GetGlobalProxyForApiAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14221,8 +14221,8 @@ impl TqJSPrimitiveWrapper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"value".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14396,8 +14396,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"message_type".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"message_type\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMessageTypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14411,8 +14411,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"argument".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"argument\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetArgumentAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14426,8 +14426,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"script".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Script>".as_ptr() as *const [i8; 49],
+                rt::literal(b"script\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Script>\0"),
                 &mut Self::GetScriptAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14441,8 +14441,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 53>(
-                c"stack_trace".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"stack_trace\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetStackTraceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14456,8 +14456,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"shared_info".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"shared_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSharedInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14471,8 +14471,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"bytecode_offset".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"bytecode_offset\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBytecodeOffsetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14486,8 +14486,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"start_position".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"start_position\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetStartPositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14501,8 +14501,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"end_position".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"end_position\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetEndPositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14516,8 +14516,8 @@ impl TqJSMessageObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"error_level".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"error_level\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetErrorLevelAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14687,7 +14687,7 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"value".as_ptr() as *const [i8; 6],
+                rt::literal(b"value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
@@ -14702,8 +14702,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"year".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"year\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetYearAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14717,8 +14717,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"month".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"month\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMonthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14732,8 +14732,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 49>(
-                c"day".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"day\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14747,8 +14747,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"weekday".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"weekday\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetWeekdayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14762,8 +14762,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"hour".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"hour\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetHourAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14777,8 +14777,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 49>(
-                c"min".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"min\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMinAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14792,8 +14792,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 49>(
-                c"sec".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"sec\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSecAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14807,8 +14807,8 @@ impl TqJSDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"cache_stamp".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"cache_stamp\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCacheStampAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14881,8 +14881,8 @@ impl TqJSAsyncFromSyncIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"sync_iterator".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"sync_iterator\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetSyncIteratorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14896,8 +14896,8 @@ impl TqJSAsyncFromSyncIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"next".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14967,8 +14967,8 @@ impl TqJSStringIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"string".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"string\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetStringAddress(this),
                 &mut 1,
                 &mut 4,
@@ -14982,8 +14982,8 @@ impl TqJSStringIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"index".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15029,8 +15029,8 @@ impl TqJSValidIteratorWrapper {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut underlying_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<7, 53>(
-                c"object".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"object\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut 0,
                 &mut 0,
                 &mut 0,
@@ -15040,8 +15040,8 @@ impl TqJSValidIteratorWrapper {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut underlying_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r::<5, 49>(
-                c"next".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
                 &mut 0,
                 &mut 0,
@@ -15051,7 +15051,7 @@ impl TqJSValidIteratorWrapper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 1>(
-                c"underlying".as_ptr() as *const [i8; 11],
+                rt::literal(b"underlying\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::GetUnderlyingAddress(this),
                 &mut 1,
@@ -15122,8 +15122,8 @@ impl TqJSProxyRevocableResult {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"proxy".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"proxy\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetProxyAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15137,8 +15137,8 @@ impl TqJSProxyRevocableResult {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"revoke".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"revoke\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRevokeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15256,8 +15256,8 @@ impl TqJSRegExpStringIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 53>(
-                c"iterating_reg_exp".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"iterating_reg_exp\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetIteratingRegExpAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15271,8 +15271,8 @@ impl TqJSRegExpStringIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"iterated_string".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"iterated_string\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetIteratedStringAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15287,7 +15287,7 @@ impl TqJSRegExpStringIterator {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
-                c"done".as_ptr() as *const [i8; 5],
+                rt::literal(b"done\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -15299,7 +15299,7 @@ impl TqJSRegExpStringIterator {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"global".as_ptr() as *const [i8; 7],
+                rt::literal(b"global\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -15311,7 +15311,7 @@ impl TqJSRegExpStringIterator {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"unicode".as_ptr() as *const [i8; 8],
+                rt::literal(b"unicode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -15322,8 +15322,8 @@ impl TqJSRegExpStringIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15515,8 +15515,8 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"type_tag".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"type_tag\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTypeTagAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15530,8 +15530,8 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"original_source".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"original_source\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetOriginalSourceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15545,8 +15545,8 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"escaped_source".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"escaped_source\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetEscapedSourceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15560,8 +15560,8 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15575,8 +15575,8 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 60>(
-                c"wrapper".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::RegExpDataWrapper>".as_ptr() as *const [i8; 60],
+                rt::literal(b"wrapper\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::RegExpDataWrapper>\0"),
                 &mut Self::GetWrapperAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15591,7 +15591,7 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
-                c"quick_check_mask".as_ptr() as *const [i8; 17],
+                rt::literal(b"quick_check_mask\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetQuickCheckMaskAddress(this),
                 &mut 1,
@@ -15607,7 +15607,7 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
-                c"quick_check_value".as_ptr() as *const [i8; 18],
+                rt::literal(b"quick_check_value\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetQuickCheckValueAddress(this),
                 &mut 1,
@@ -15627,7 +15627,7 @@ impl TqRegExpData {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<26>(
-                    c"quick_check_reject_bitset".as_ptr() as *const [i8; 26],
+                    rt::literal(b"quick_check_reject_bitset\0"),
                     &mut c"uint32_t".as_ptr(),
                     &mut (*this).base.base.base.base.address_.wrapping_sub(kHeapObjectTag as usize).wrapping_add(
                         *get_1_usize_isize_isize(&raw mut indexed_field_slice_quick_check_reject_bitset.value) as usize,
@@ -15646,7 +15646,7 @@ impl TqRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"internal_flags".as_ptr() as *const [i8; 15],
+                rt::literal(b"internal_flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetInternalFlagsAddress(this),
                 &mut 1,
@@ -15706,8 +15706,8 @@ impl TqAtomRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"pattern".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"pattern\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetPatternAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15936,8 +15936,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"latin1_bytecode".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"latin1_bytecode\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLatin1BytecodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15951,8 +15951,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"uc16_bytecode".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"uc16_bytecode\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetUc16BytecodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15966,8 +15966,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 49>(
-                c"capture_name_map".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"capture_name_map\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCaptureNameMapAddress(this),
                 &mut 1,
                 &mut 4,
@@ -15982,7 +15982,7 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
-                c"latin1_code".as_ptr() as *const [i8; 12],
+                rt::literal(b"latin1_code\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetLatin1CodeAddress(this),
                 &mut 1,
@@ -15998,7 +15998,7 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"uc16_code".as_ptr() as *const [i8; 10],
+                rt::literal(b"uc16_code\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetUc16CodeAddress(this),
                 &mut 1,
@@ -16013,8 +16013,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"max_register_count".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"max_register_count\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMaxRegisterCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16028,8 +16028,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"capture_count".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"capture_count\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCaptureCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16043,8 +16043,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"ticks_until_tier_up".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"ticks_until_tier_up\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetTicksUntilTierUpAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16058,8 +16058,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"backtrack_limit".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"backtrack_limit\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBacktrackLimitAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16074,7 +16074,7 @@ impl TqIrRegExpData {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"can_be_zero_length".as_ptr() as *const [i8; 19],
+                rt::literal(b"can_be_zero_length\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -16086,7 +16086,7 @@ impl TqIrRegExpData {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"is_linear_executable".as_ptr() as *const [i8; 21],
+                rt::literal(b"is_linear_executable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -16097,8 +16097,8 @@ impl TqIrRegExpData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"bit_field".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"bit_field\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16156,7 +16156,7 @@ impl TqRegExpDataWrapper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
-                c"data".as_ptr() as *const [i8; 5],
+                rt::literal(b"data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
@@ -16229,7 +16229,7 @@ impl TqJSRegExp {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
-                c"data".as_ptr() as *const [i8; 5],
+                rt::literal(b"data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
@@ -16244,8 +16244,8 @@ impl TqJSRegExp {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16376,8 +16376,8 @@ impl TqJSRegExpResult {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"index".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16391,8 +16391,8 @@ impl TqJSRegExpResult {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"input".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"input\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetInputAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16406,8 +16406,8 @@ impl TqJSRegExpResult {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"groups".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"groups\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetGroupsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16421,8 +16421,8 @@ impl TqJSRegExpResult {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"regexp_input".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"regexp_input\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetRegexpInputAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16436,8 +16436,8 @@ impl TqJSRegExpResult {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 49>(
-                c"regexp_last_index".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"regexp_last_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRegexpLastIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16496,8 +16496,8 @@ impl TqJSRegExpResultWithIndices {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"indices".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"indices\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIndicesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16556,8 +16556,8 @@ impl TqJSRegExpResultIndices {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"groups".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"groups\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetGroupsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16616,8 +16616,8 @@ impl TqJSShadowRealm {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 56>(
-                c"native_context".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::NativeContext>".as_ptr() as *const [i8; 56],
+                rt::literal(b"native_context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::GetNativeContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16763,8 +16763,8 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 56>(
-                c"native_context".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::NativeContext>".as_ptr() as *const [i8; 56],
+                rt::literal(b"native_context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::GetNativeContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16778,8 +16778,8 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"cleanup".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"cleanup\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetCleanupAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16793,8 +16793,8 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"active_cells".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"active_cells\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetActiveCellsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16808,8 +16808,8 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"cleared_cells".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"cleared_cells\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetClearedCellsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16823,8 +16823,8 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"key_map".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"key_map\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetKeyMapAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16838,8 +16838,8 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 53>(
-                c"next_dirty".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"next_dirty\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetNextDirtyAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16854,7 +16854,7 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"scheduled_for_cleanup".as_ptr() as *const [i8; 22],
+                rt::literal(b"scheduled_for_cleanup\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -16865,8 +16865,8 @@ impl TqJSFinalizationRegistry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -16922,8 +16922,8 @@ impl TqJSWeakRef {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"target".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"target\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetTargetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17014,8 +17014,8 @@ impl TqObjectBoilerplateDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"backing_store_size".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"backing_store_size\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBackingStoreSizeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17029,8 +17029,8 @@ impl TqObjectBoilerplateDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17047,8 +17047,8 @@ impl TqObjectBoilerplateDescription {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<8, 49>(
-                    c"objects".as_ptr() as *const [i8; 8],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"objects\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -17128,8 +17128,8 @@ impl TqArrayBoilerplateDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17143,8 +17143,8 @@ impl TqArrayBoilerplateDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 57>(
-                c"constant_elements".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::FixedArrayBase>".as_ptr() as *const [i8; 57],
+                rt::literal(b"constant_elements\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArrayBase>\0"),
                 &mut Self::GetConstantElementsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17216,7 +17216,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
-                c"data".as_ptr() as *const [i8; 5],
+                rt::literal(b"data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
@@ -17232,7 +17232,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"global".as_ptr() as *const [i8; 7],
+                rt::literal(b"global\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17244,7 +17244,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"ignore_case".as_ptr() as *const [i8; 12],
+                rt::literal(b"ignore_case\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17256,7 +17256,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"multiline".as_ptr() as *const [i8; 10],
+                rt::literal(b"multiline\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17268,7 +17268,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"sticky".as_ptr() as *const [i8; 7],
+                rt::literal(b"sticky\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17280,7 +17280,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"unicode".as_ptr() as *const [i8; 8],
+                rt::literal(b"unicode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17292,7 +17292,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"dot_all".as_ptr() as *const [i8; 8],
+                rt::literal(b"dot_all\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17304,7 +17304,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"linear".as_ptr() as *const [i8; 7],
+                rt::literal(b"linear\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17316,7 +17316,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"has_indices".as_ptr() as *const [i8; 12],
+                rt::literal(b"has_indices\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17328,7 +17328,7 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"unicode_sets".as_ptr() as *const [i8; 13],
+                rt::literal(b"unicode_sets\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -17339,8 +17339,8 @@ impl TqRegExpBoilerplateDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17501,8 +17501,8 @@ impl TqClassBoilerplate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"arguments_count".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"arguments_count\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetArgumentsCountAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17517,8 +17517,8 @@ impl TqClassBoilerplate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<27, 49>(
-                c"static_properties_template".as_ptr() as *const [i8; 27],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"static_properties_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetStaticPropertiesTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17533,8 +17533,8 @@ impl TqClassBoilerplate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<25, 49>(
-                c"static_elements_template".as_ptr() as *const [i8; 25],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"static_elements_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetStaticElementsTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17549,8 +17549,8 @@ impl TqClassBoilerplate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<27, 53>(
-                c"static_computed_properties".as_ptr() as *const [i8; 27],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"static_computed_properties\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetStaticComputedPropertiesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17565,8 +17565,8 @@ impl TqClassBoilerplate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<29, 49>(
-                c"instance_properties_template".as_ptr() as *const [i8; 29],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"instance_properties_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetInstancePropertiesTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17581,8 +17581,8 @@ impl TqClassBoilerplate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<27, 49>(
-                c"instance_elements_template".as_ptr() as *const [i8; 27],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"instance_elements_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetInstanceElementsTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17597,8 +17597,8 @@ impl TqClassBoilerplate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<29, 53>(
-                c"instance_computed_properties".as_ptr() as *const [i8; 29],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"instance_computed_properties\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetInstanceComputedPropertiesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17688,8 +17688,8 @@ impl TqPrototypeSharedClosureInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 71>(
-                c"boilerplate_description".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::ObjectBoilerplateDescription>".as_ptr() as *const [i8; 71],
+                rt::literal(b"boilerplate_description\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ObjectBoilerplateDescription>\0"),
                 &mut Self::GetBoilerplateDescriptionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17704,8 +17704,8 @@ impl TqPrototypeSharedClosureInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<28, 67>(
-                c"closure_feedback_cell_array".as_ptr() as *const [i8; 28],
-                c"v8::internal::TaggedMember<v8::internal::ClosureFeedbackCellArray>".as_ptr() as *const [i8; 67],
+                rt::literal(b"closure_feedback_cell_array\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ClosureFeedbackCellArray>\0"),
                 &mut Self::GetClosureFeedbackCellArrayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17719,8 +17719,8 @@ impl TqPrototypeSharedClosureInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 50>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Context>".as_ptr() as *const [i8; 50],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17781,7 +17781,7 @@ impl TqCppGCManagedBase {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"cpp_gc_wrapper".as_ptr() as *const [i8; 15],
+                rt::literal(b"cpp_gc_wrapper\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetCppGcWrapperAddress(this),
                 &mut 1,
@@ -17852,8 +17852,8 @@ impl TqMegaDomHandler {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"accessor".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"accessor\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetAccessorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17867,8 +17867,8 @@ impl TqMegaDomHandler {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -17929,8 +17929,8 @@ impl TqMicrotask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<37, 49>(
-                c"continuation_preserved_embedder_data".as_ptr() as *const [i8; 37],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"continuation_preserved_embedder_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetContinuationPreservedEmbedderDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18000,8 +18000,8 @@ impl TqCallbackTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 50>(
-                c"callback".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"callback\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetCallbackAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18015,8 +18015,8 @@ impl TqCallbackTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"data".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18086,8 +18086,8 @@ impl TqCallableTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"callable".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"callable\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetCallableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18101,8 +18101,8 @@ impl TqCallableTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 56>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::NativeContext>".as_ptr() as *const [i8; 56],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18186,8 +18186,8 @@ impl TqAsyncResumeTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 60>(
-                c"generator".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::JSGeneratorObject>".as_ptr() as *const [i8; 60],
+                rt::literal(b"generator\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSGeneratorObject>\0"),
                 &mut Self::GetGeneratorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18201,8 +18201,8 @@ impl TqAsyncResumeTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"value".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18216,8 +18216,8 @@ impl TqAsyncResumeTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"kind".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"kind\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetKindAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18367,8 +18367,8 @@ impl TqModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"exports".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"exports\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetExportsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18382,8 +18382,8 @@ impl TqModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"hash".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"hash\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetHashAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18397,8 +18397,8 @@ impl TqModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"status".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"status\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetStatusAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18412,8 +18412,8 @@ impl TqModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 53>(
-                c"module_namespace".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"module_namespace\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetModuleNamespaceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18428,8 +18428,8 @@ impl TqModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<26, 53>(
-                c"deferred_module_namespace".as_ptr() as *const [i8; 26],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"deferred_module_namespace\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetDeferredModuleNamespaceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18443,8 +18443,8 @@ impl TqModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"exception".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"exception\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetExceptionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18458,8 +18458,8 @@ impl TqModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"top_level_capability".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"top_level_capability\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetTopLevelCapabilityAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18519,8 +18519,8 @@ impl TqJSModuleNamespace {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"module".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Module>".as_ptr() as *const [i8; 49],
+                rt::literal(b"module\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Module>\0"),
                 &mut Self::GetModuleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18624,8 +18624,8 @@ impl TqScriptOrModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"resource_name".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"resource_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetResourceNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18639,8 +18639,8 @@ impl TqScriptOrModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"host_defined_options".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"host_defined_options\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetHostDefinedOptionsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -18819,7 +18819,7 @@ impl TqSmallOrderedHashSet {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetPaddingAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
+            Self::GetPaddingAddress(this).wrapping_add(offset * size_of::<u8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<u8>(),
         );
@@ -18839,7 +18839,7 @@ impl TqSmallOrderedHashSet {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
-                c"number_of_elements".as_ptr() as *const [i8; 19],
+                rt::literal(b"number_of_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfElementsAddress(this),
                 &mut 1,
@@ -18856,7 +18856,7 @@ impl TqSmallOrderedHashSet {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
-                c"number_of_deleted_elements".as_ptr() as *const [i8; 27],
+                rt::literal(b"number_of_deleted_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfDeletedElementsAddress(this),
                 &mut 1,
@@ -18872,7 +18872,7 @@ impl TqSmallOrderedHashSet {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
-                c"number_of_buckets".as_ptr() as *const [i8; 18],
+                rt::literal(b"number_of_buckets\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfBucketsAddress(this),
                 &mut 1,
@@ -18891,7 +18891,7 @@ impl TqSmallOrderedHashSet {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<8>(
-                    c"padding".as_ptr() as *const [i8; 8],
+                    rt::literal(b"padding\0"),
                     &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -18995,7 +18995,7 @@ impl TqSmallOrderedHashMap {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetPaddingAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
+            Self::GetPaddingAddress(this).wrapping_add(offset * size_of::<u8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<u8>(),
         );
@@ -19015,7 +19015,7 @@ impl TqSmallOrderedHashMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
-                c"number_of_elements".as_ptr() as *const [i8; 19],
+                rt::literal(b"number_of_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfElementsAddress(this),
                 &mut 1,
@@ -19032,7 +19032,7 @@ impl TqSmallOrderedHashMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
-                c"number_of_deleted_elements".as_ptr() as *const [i8; 27],
+                rt::literal(b"number_of_deleted_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfDeletedElementsAddress(this),
                 &mut 1,
@@ -19048,7 +19048,7 @@ impl TqSmallOrderedHashMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
-                c"number_of_buckets".as_ptr() as *const [i8; 18],
+                rt::literal(b"number_of_buckets\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfBucketsAddress(this),
                 &mut 1,
@@ -19067,7 +19067,7 @@ impl TqSmallOrderedHashMap {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<8>(
-                    c"padding".as_ptr() as *const [i8; 8],
+                    rt::literal(b"padding\0"),
                     &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -19186,7 +19186,7 @@ impl TqSmallOrderedNameDictionary {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetPadding1Address(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
+            Self::GetPadding1Address(this).wrapping_add(offset * size_of::<u8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<u8>(),
         );
@@ -19206,7 +19206,7 @@ impl TqSmallOrderedNameDictionary {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
-                c"hash".as_ptr() as *const [i8; 5],
+                rt::literal(b"hash\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetHashAddress(this),
                 &mut 1,
@@ -19222,7 +19222,7 @@ impl TqSmallOrderedNameDictionary {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
-                c"number_of_elements".as_ptr() as *const [i8; 19],
+                rt::literal(b"number_of_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfElementsAddress(this),
                 &mut 1,
@@ -19239,7 +19239,7 @@ impl TqSmallOrderedNameDictionary {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
-                c"number_of_deleted_elements".as_ptr() as *const [i8; 27],
+                rt::literal(b"number_of_deleted_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfDeletedElementsAddress(this),
                 &mut 1,
@@ -19255,7 +19255,7 @@ impl TqSmallOrderedNameDictionary {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
-                c"number_of_buckets".as_ptr() as *const [i8; 18],
+                rt::literal(b"number_of_buckets\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetNumberOfBucketsAddress(this),
                 &mut 1,
@@ -19274,7 +19274,7 @@ impl TqSmallOrderedNameDictionary {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<10>(
-                    c"padding_1".as_ptr() as *const [i8; 10],
+                    rt::literal(b"padding_1\0"),
                     &mut c"uint8_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -19407,8 +19407,8 @@ impl TqPromiseReaction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<37, 49>(
-                c"continuation_preserved_embedder_data".as_ptr() as *const [i8; 37],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"continuation_preserved_embedder_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetContinuationPreservedEmbedderDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19422,8 +19422,8 @@ impl TqPromiseReaction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"next".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19437,8 +19437,8 @@ impl TqPromiseReaction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 53>(
-                c"reject_handler".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"reject_handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetRejectHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19452,8 +19452,8 @@ impl TqPromiseReaction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 53>(
-                c"fulfill_handler".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"fulfill_handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetFulfillHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19467,8 +19467,8 @@ impl TqPromiseReaction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 53>(
-                c"promise_or_capability".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"promise_or_capability\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPromiseOrCapabilityAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19570,8 +19570,8 @@ impl TqPromiseReactionJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"argument".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"argument\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetArgumentAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19585,8 +19585,8 @@ impl TqPromiseReactionJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 50>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Context>".as_ptr() as *const [i8; 50],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19600,8 +19600,8 @@ impl TqPromiseReactionJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"handler".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19615,8 +19615,8 @@ impl TqPromiseReactionJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 53>(
-                c"promise_or_capability".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"promise_or_capability\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPromiseOrCapabilityAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19773,8 +19773,8 @@ impl TqPromiseResolveThenableJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 50>(
-                c"context".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Context>".as_ptr() as *const [i8; 50],
+                rt::literal(b"context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::GetContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19788,8 +19788,8 @@ impl TqPromiseResolveThenableJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 52>(
-                c"promise_to_resolve".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::JSPromise>".as_ptr() as *const [i8; 52],
+                rt::literal(b"promise_to_resolve\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSPromise>\0"),
                 &mut Self::GetPromiseToResolveAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19803,8 +19803,8 @@ impl TqPromiseResolveThenableJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"thenable".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"thenable\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetThenableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19818,8 +19818,8 @@ impl TqPromiseResolveThenableJobTask {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 53>(
-                c"then".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"then\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetThenAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19878,8 +19878,8 @@ impl TqPropertyArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"length_and_hash".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"length_and_hash\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLengthAndHashAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19983,8 +19983,8 @@ impl TqPropertyCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 47>(
-                c"name".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Name>".as_ptr() as *const [i8; 47],
+                rt::literal(b"name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Name>\0"),
                 &mut Self::GetNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -19998,8 +19998,8 @@ impl TqPropertyCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"property_details_raw".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"property_details_raw\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPropertyDetailsRawAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20013,8 +20013,8 @@ impl TqPropertyCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"value".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20028,8 +20028,8 @@ impl TqPropertyCell {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 56>(
-                c"dependent_code".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::WeakArrayList>".as_ptr() as *const [i8; 56],
+                rt::literal(b"dependent_code\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::WeakArrayList>\0"),
                 &mut Self::GetDependentCodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20128,7 +20128,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"is_enumerable".as_ptr() as *const [i8; 14],
+                rt::literal(b"is_enumerable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20140,7 +20140,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"has_enumerable".as_ptr() as *const [i8; 15],
+                rt::literal(b"has_enumerable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20152,7 +20152,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
-                c"is_configurable".as_ptr() as *const [i8; 16],
+                rt::literal(b"is_configurable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20164,7 +20164,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"has_configurable".as_ptr() as *const [i8; 17],
+                rt::literal(b"has_configurable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20176,7 +20176,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"is_writable".as_ptr() as *const [i8; 12],
+                rt::literal(b"is_writable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20188,7 +20188,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"has_writable".as_ptr() as *const [i8; 13],
+                rt::literal(b"has_writable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20200,7 +20200,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"has_value".as_ptr() as *const [i8; 10],
+                rt::literal(b"has_value\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20212,7 +20212,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"has_get".as_ptr() as *const [i8; 8],
+                rt::literal(b"has_get\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20224,7 +20224,7 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"has_set".as_ptr() as *const [i8; 8],
+                rt::literal(b"has_set\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20235,8 +20235,8 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20250,8 +20250,8 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"value".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"value\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetValueAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20265,8 +20265,8 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 49>(
-                c"get".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"get\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetGetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20280,8 +20280,8 @@ impl TqPropertyDescriptorObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 49>(
-                c"set".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"set\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20454,8 +20454,8 @@ impl TqPrototypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 53>(
-                c"module_namespace".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"module_namespace\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetModuleNamespaceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20469,8 +20469,8 @@ impl TqPrototypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"prototype_users".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"prototype_users\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPrototypeUsersAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20485,8 +20485,8 @@ impl TqPrototypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<27, 49>(
-                c"prototype_chain_enum_cache".as_ptr() as *const [i8; 27],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"prototype_chain_enum_cache\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPrototypeChainEnumCacheAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20500,8 +20500,8 @@ impl TqPrototypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"registry_slot".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"registry_slot\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRegistrySlotAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20516,7 +20516,7 @@ impl TqPrototypeInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"should_be_fast".as_ptr() as *const [i8; 15],
+                rt::literal(b"should_be_fast\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -20527,8 +20527,8 @@ impl TqPrototypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"bit_field".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"bit_field\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20542,8 +20542,8 @@ impl TqPrototypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"derived_maps".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"derived_maps\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetDerivedMapsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20558,8 +20558,8 @@ impl TqPrototypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<30, 53>(
-                c"prototype_shared_closure_info".as_ptr() as *const [i8; 30],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"prototype_shared_closure_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPrototypeSharedClosureInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20576,8 +20576,8 @@ impl TqPrototypeInfo {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<15, 49>(
-                    c"cached_handler".as_ptr() as *const [i8; 15],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"cached_handler\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this).base.base.base.address_.wrapping_sub(kHeapObjectTag as usize).wrapping_add(
                         *get_1_usize_isize_isize(&raw mut indexed_field_slice_cached_handler.value) as usize,
                     ),
@@ -20895,8 +20895,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 62>(
-                c"source".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"source\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetSourceAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20910,8 +20910,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"name".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20925,8 +20925,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"line_offset".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"line_offset\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLineOffsetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20940,8 +20940,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"column_offset".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"column_offset\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetColumnOffsetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20955,8 +20955,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"script_type".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"script_type\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetScriptTypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20970,8 +20970,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"line_ends".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"line_ends\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetLineEndsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -20985,8 +20985,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<3, 49>(
-                c"id".as_ptr() as *const [i8; 3],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"id\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21001,8 +21001,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<38, 53>(
-                c"eval_from_shared_or_wrapped_arguments".as_ptr() as *const [i8; 38],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"eval_from_shared_or_wrapped_arguments\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetEvalFromSharedOrWrappedArgumentsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21016,8 +21016,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"eval_from_position".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"eval_from_position\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetEvalFromPositionAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21031,8 +21031,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"eval_from_scope_info".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"eval_from_scope_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetEvalFromScopeInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21046,8 +21046,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 53>(
-                c"infos".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"infos\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetInfosAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21062,8 +21062,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<33, 53>(
-                c"compiled_lazy_function_positions".as_ptr() as *const [i8; 33],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"compiled_lazy_function_positions\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetCompiledLazyFunctionPositionsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21078,7 +21078,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"compilation_kind".as_ptr() as *const [i8; 17],
+                rt::literal(b"compilation_kind\0"),
                 &mut c"Script::CompilationKind".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -21090,7 +21090,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"compilation_state".as_ptr() as *const [i8; 18],
+                rt::literal(b"compilation_state\0"),
                 &mut c"Script::CompilationState".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21102,7 +21102,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"is_repl_mode".as_ptr() as *const [i8; 13],
+                rt::literal(b"is_repl_mode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21114,7 +21114,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"origin_options".as_ptr() as *const [i8; 15],
+                rt::literal(b"origin_options\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 4,
@@ -21126,7 +21126,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"break_on_entry".as_ptr() as *const [i8; 15],
+                rt::literal(b"break_on_entry\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21138,7 +21138,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"produce_compile_hints".as_ptr() as *const [i8; 22],
+                rt::literal(b"produce_compile_hints\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21150,7 +21150,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"deserialized".as_ptr() as *const [i8; 13],
+                rt::literal(b"deserialized\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21162,7 +21162,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"outer_language_mode".as_ptr() as *const [i8; 20],
+                rt::literal(b"outer_language_mode\0"),
                 &mut c"LanguageMode".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21174,7 +21174,7 @@ impl TqScript {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"is_embedded".as_ptr() as *const [i8; 12],
+                rt::literal(b"is_embedded\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21185,8 +21185,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21200,8 +21200,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 62>(
-                c"source_url".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"source_url\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetSourceUrlAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21215,8 +21215,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"source_mapping_url".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"source_mapping_url\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSourceMappingUrlAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21230,8 +21230,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 62>(
-                c"debug_id".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"debug_id\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetDebugIdAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21245,8 +21245,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"host_defined_options".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"host_defined_options\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetHostDefinedOptionsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21260,8 +21260,8 @@ impl TqScript {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 62>(
-                c"source_hash".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"source_hash\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetSourceHashAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21337,7 +21337,7 @@ impl TqPreparseData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
-                c"data_length".as_ptr() as *const [i8; 12],
+                rt::literal(b"data_length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetDataLengthAddress(this),
                 &mut 1,
@@ -21353,7 +21353,7 @@ impl TqPreparseData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
-                c"children_length".as_ptr() as *const [i8; 16],
+                rt::literal(b"children_length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetChildrenLengthAddress(this),
                 &mut 1,
@@ -21430,8 +21430,8 @@ impl TqInterpreterData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"bytecode_array".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"bytecode_array\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBytecodeArrayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21445,8 +21445,8 @@ impl TqInterpreterData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 49>(
-                c"interpreter_trampoline".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"interpreter_trampoline\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetInterpreterTrampolineAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21737,7 +21737,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<22>(
-                c"trusted_function_data".as_ptr() as *const [i8; 22],
+                rt::literal(b"trusted_function_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedFunctionDataAddress(this),
                 &mut 1,
@@ -21752,8 +21752,8 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 49>(
-                c"untrusted_function_data".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"untrusted_function_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetUntrustedFunctionDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21767,8 +21767,8 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"name_or_scope_info".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"name_or_scope_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNameOrScopeInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21783,8 +21783,8 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<38, 53>(
-                c"outer_scope_info_or_feedback_metadata".as_ptr() as *const [i8; 38],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"outer_scope_info_or_feedback_metadata\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetOuterScopeInfoOrFeedbackMetadataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21798,8 +21798,8 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"script".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"script\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetScriptAddress(this),
                 &mut 1,
                 &mut 4,
@@ -21814,7 +21814,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -21830,7 +21830,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
-                c"formal_parameter_count".as_ptr() as *const [i8; 23],
+                rt::literal(b"formal_parameter_count\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFormalParameterCountAddress(this),
                 &mut 1,
@@ -21846,7 +21846,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<22>(
-                c"function_token_offset".as_ptr() as *const [i8; 22],
+                rt::literal(b"function_token_offset\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFunctionTokenOffsetAddress(this),
                 &mut 1,
@@ -21862,7 +21862,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<24>(
-                c"expected_nof_properties".as_ptr() as *const [i8; 24],
+                rt::literal(b"expected_nof_properties\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetExpectedNofPropertiesAddress(this),
                 &mut 1,
@@ -21878,7 +21878,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<30>(
-                c"class_scope_has_private_brand".as_ptr() as *const [i8; 30],
+                rt::literal(b"class_scope_has_private_brand\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21890,7 +21890,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<40>(
-                c"has_static_private_methods_or_accessors".as_ptr() as *const [i8; 40],
+                rt::literal(b"has_static_private_methods_or_accessors\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21902,7 +21902,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
-                c"is_sparkplug_compiling".as_ptr() as *const [i8; 23],
+                rt::literal(b"is_sparkplug_compiling\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21914,7 +21914,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
-                c"maglev_compilation_failed".as_ptr() as *const [i8; 26],
+                rt::literal(b"maglev_compilation_failed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21926,7 +21926,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
-                c"cached_tiering_decision".as_ptr() as *const [i8; 24],
+                rt::literal(b"cached_tiering_decision\0"),
                 &mut c"CachedTieringDecision".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -21938,7 +21938,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
-                c"function_context_independent_compiled".as_ptr() as *const [i8; 38],
+                rt::literal(b"function_context_independent_compiled\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21950,7 +21950,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"flags2".as_ptr() as *const [i8; 7],
+                rt::literal(b"flags2\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetFlags2Address(this),
                 &mut 1,
@@ -21966,7 +21966,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"function_kind".as_ptr() as *const [i8; 14],
+                rt::literal(b"function_kind\0"),
                 &mut c"FunctionKind".as_ptr(),
                 &mut 0,
                 &mut 5,
@@ -21978,7 +21978,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"is_native".as_ptr() as *const [i8; 10],
+                rt::literal(b"is_native\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -21990,7 +21990,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"is_strict".as_ptr() as *const [i8; 10],
+                rt::literal(b"is_strict\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22002,7 +22002,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"function_syntax_kind".as_ptr() as *const [i8; 21],
+                rt::literal(b"function_syntax_kind\0"),
                 &mut c"FunctionSyntaxKind".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -22014,7 +22014,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"is_class_constructor".as_ptr() as *const [i8; 21],
+                rt::literal(b"is_class_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22026,7 +22026,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
-                c"has_duplicate_parameters".as_ptr() as *const [i8; 25],
+                rt::literal(b"has_duplicate_parameters\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22038,7 +22038,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
-                c"allow_lazy_compilation".as_ptr() as *const [i8; 23],
+                rt::literal(b"allow_lazy_compilation\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22050,7 +22050,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"function_map_index".as_ptr() as *const [i8; 19],
+                rt::literal(b"function_map_index\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 5,
@@ -22062,7 +22062,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
-                c"disabled_optimization_reason".as_ptr() as *const [i8; 29],
+                rt::literal(b"disabled_optimization_reason\0"),
                 &mut c"BailoutReason".as_ptr(),
                 &mut 0,
                 &mut 4,
@@ -22074,7 +22074,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
-                c"requires_instance_members_initializer".as_ptr() as *const [i8; 38],
+                rt::literal(b"requires_instance_members_initializer\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22086,7 +22086,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"construct_as_builtin".as_ptr() as *const [i8; 21],
+                rt::literal(b"construct_as_builtin\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22098,7 +22098,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
-                c"name_should_print_as_anonymous".as_ptr() as *const [i8; 31],
+                rt::literal(b"name_should_print_as_anonymous\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22110,7 +22110,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
-                c"has_reported_binary_coverage".as_ptr() as *const [i8; 29],
+                rt::literal(b"has_reported_binary_coverage\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22122,7 +22122,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"is_top_level".as_ptr() as *const [i8; 13],
+                rt::literal(b"is_top_level\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22134,7 +22134,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"properties_are_final".as_ptr() as *const [i8; 21],
+                rt::literal(b"properties_are_final\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22146,7 +22146,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
-                c"private_name_lookup_skips_outer_class".as_ptr() as *const [i8; 38],
+                rt::literal(b"private_name_lookup_skips_outer_class\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22158,7 +22158,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"is_hoisted_in_context".as_ptr() as *const [i8; 22],
+                rt::literal(b"is_hoisted_in_context\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22170,7 +22170,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
-                c"class_initializer_allows_await".as_ptr() as *const [i8; 31],
+                rt::literal(b"class_initializer_allows_await\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -22182,7 +22182,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"flags".as_ptr() as *const [i8; 6],
+                rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
@@ -22198,7 +22198,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
-                c"function_literal_id".as_ptr() as *const [i8; 20],
+                rt::literal(b"function_literal_id\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetFunctionLiteralIdAddress(this),
                 &mut 1,
@@ -22214,7 +22214,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"unique_id".as_ptr() as *const [i8; 10],
+                rt::literal(b"unique_id\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetUniqueIdAddress(this),
                 &mut 1,
@@ -22230,7 +22230,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"age".as_ptr() as *const [i8; 4],
+                rt::literal(b"age\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetAgeAddress(this),
                 &mut 1,
@@ -22246,7 +22246,7 @@ impl TqSharedFunctionInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
-                c"feedback_slot".as_ptr() as *const [i8; 14],
+                rt::literal(b"feedback_slot\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetFeedbackSlotAddress(this),
                 &mut 1,
@@ -22303,8 +22303,8 @@ impl TqSharedFunctionInfoWrapper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 61>(
-                c"shared_info".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>".as_ptr() as *const [i8; 61],
+                rt::literal(b"shared_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::GetSharedInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22397,8 +22397,8 @@ impl TqUncompiledData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"inferred_name".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"inferred_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetInferredNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22413,7 +22413,7 @@ impl TqUncompiledData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"start_position".as_ptr() as *const [i8; 15],
+                rt::literal(b"start_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetStartPositionAddress(this),
                 &mut 1,
@@ -22429,7 +22429,7 @@ impl TqUncompiledData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"end_position".as_ptr() as *const [i8; 13],
+                rt::literal(b"end_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::GetEndPositionAddress(this),
                 &mut 1,
@@ -22524,8 +22524,8 @@ impl TqUncompiledDataWithPreparseData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 55>(
-                c"preparse_data".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::PreparseData>".as_ptr() as *const [i8; 55],
+                rt::literal(b"preparse_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PreparseData>\0"),
                 &mut Self::GetPreparseDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22589,7 +22589,7 @@ impl TqUncompiledDataWithoutPreparseDataWithJob {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"job".as_ptr() as *const [i8; 4],
+                rt::literal(b"job\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::GetJobAddress(this),
                 &mut 1,
@@ -22650,7 +22650,7 @@ impl TqUncompiledDataWithPreparseDataAndJob {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"job".as_ptr() as *const [i8; 4],
+                rt::literal(b"job\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::GetJobAddress(this),
                 &mut 1,
@@ -22791,8 +22791,8 @@ impl TqOnHeapBasicBlockProfilerData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 52>(
-                c"block_ids".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::ByteArray>".as_ptr() as *const [i8; 52],
+                rt::literal(b"block_ids\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::GetBlockIdsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22806,8 +22806,8 @@ impl TqOnHeapBasicBlockProfilerData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 52>(
-                c"counts".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::ByteArray>".as_ptr() as *const [i8; 52],
+                rt::literal(b"counts\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::GetCountsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22821,8 +22821,8 @@ impl TqOnHeapBasicBlockProfilerData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 52>(
-                c"branches".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::ByteArray>".as_ptr() as *const [i8; 52],
+                rt::literal(b"branches\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::GetBranchesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22836,8 +22836,8 @@ impl TqOnHeapBasicBlockProfilerData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"name".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22851,8 +22851,8 @@ impl TqOnHeapBasicBlockProfilerData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"schedule".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"schedule\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetScheduleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22866,8 +22866,8 @@ impl TqOnHeapBasicBlockProfilerData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"code".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"code\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetCodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -22881,8 +22881,8 @@ impl TqOnHeapBasicBlockProfilerData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"hash".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"hash\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetHashAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23096,8 +23096,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 53>(
-                c"code".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"code\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetCodeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23111,8 +23111,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 53>(
-                c"regular_exports".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"regular_exports\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetRegularExportsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23126,8 +23126,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 53>(
-                c"regular_imports".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"regular_imports\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetRegularImportsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23141,8 +23141,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 53>(
-                c"requested_modules".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"requested_modules\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetRequestedModulesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23156,8 +23156,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 53>(
-                c"import_meta".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"import_meta\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetImportMetaAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23171,8 +23171,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 53>(
-                c"cycle_root".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"cycle_root\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetCycleRootAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23186,8 +23186,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 52>(
-                c"async_parent_modules".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::ArrayList>".as_ptr() as *const [i8; 52],
+                rt::literal(b"async_parent_modules\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ArrayList>\0"),
                 &mut Self::GetAsyncParentModulesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23201,8 +23201,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"dfs_index".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"dfs_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDfsIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23216,8 +23216,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"dfs_ancestor_index".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"dfs_ancestor_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDfsAncestorIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23232,8 +23232,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<27, 49>(
-                c"pending_async_dependencies".as_ptr() as *const [i8; 27],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"pending_async_dependencies\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPendingAsyncDependenciesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23248,7 +23248,7 @@ impl TqSourceTextModule {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"has_toplevel_await".as_ptr() as *const [i8; 19],
+                rt::literal(b"has_toplevel_await\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -23260,7 +23260,7 @@ impl TqSourceTextModule {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
-                c"async_evaluation_ordinal".as_ptr() as *const [i8; 25],
+                rt::literal(b"async_evaluation_ordinal\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 30,
@@ -23271,8 +23271,8 @@ impl TqSourceTextModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23359,8 +23359,8 @@ impl TqModuleRequest {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"specifier".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"specifier\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetSpecifierAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23374,8 +23374,8 @@ impl TqModuleRequest {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 53>(
-                c"import_attributes".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"import_attributes\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetImportAttributesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23390,7 +23390,7 @@ impl TqModuleRequest {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
-                c"phase".as_ptr() as *const [i8; 6],
+                rt::literal(b"phase\0"),
                 &mut c"ModuleImportPhase".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -23402,7 +23402,7 @@ impl TqModuleRequest {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
-                c"position".as_ptr() as *const [i8; 9],
+                rt::literal(b"position\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 29,
@@ -23413,8 +23413,8 @@ impl TqModuleRequest {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23557,8 +23557,8 @@ impl TqSourceTextModuleInfoEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 62>(
-                c"export_name".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"export_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetExportNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23572,8 +23572,8 @@ impl TqSourceTextModuleInfoEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 62>(
-                c"local_name".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"local_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetLocalNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23587,8 +23587,8 @@ impl TqSourceTextModuleInfoEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 62>(
-                c"import_name".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>".as_ptr() as *const [i8; 62],
+                rt::literal(b"import_name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::GetImportNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23602,8 +23602,8 @@ impl TqSourceTextModuleInfoEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"module_request".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"module_request\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetModuleRequestAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23617,8 +23617,8 @@ impl TqSourceTextModuleInfoEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"cell_index".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"cell_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCellIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23632,8 +23632,8 @@ impl TqSourceTextModuleInfoEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"beg_pos".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"beg_pos\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetBegPosAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23647,8 +23647,8 @@ impl TqSourceTextModuleInfoEntry {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"end_pos".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"end_pos\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetEndPosAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23724,8 +23724,8 @@ impl TqConsString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"first".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"first\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetFirstAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23739,8 +23739,8 @@ impl TqConsString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"second".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"second\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetSecondAddress(this),
                 &mut 1,
                 &mut 4,
@@ -23817,7 +23817,7 @@ impl TqExternalString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"resource".as_ptr() as *const [i8; 9],
+                rt::literal(b"resource\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::GetResourceAddress(this),
                 &mut 1,
@@ -23833,7 +23833,7 @@ impl TqExternalString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
-                c"resource_data".as_ptr() as *const [i8; 14],
+                rt::literal(b"resource_data\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetResourceDataAddress(this),
                 &mut 1,
@@ -23989,7 +23989,7 @@ impl TqSeqOneByteString {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
-            Self::GetCharsAddress(this).wrapping_add(offset.wrapping_mul(size_of::<i8>())),
+            Self::GetCharsAddress(this).wrapping_add(offset * size_of::<i8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<i8>(),
         );
@@ -24012,7 +24012,7 @@ impl TqSeqOneByteString {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<6>(
-                    c"chars".as_ptr() as *const [i8; 6],
+                    rt::literal(b"chars\0"),
                     &mut c"char".as_ptr(),
                     &mut (*this)
                         .base
@@ -24088,7 +24088,7 @@ impl TqSeqTwoByteString {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<6>(
-                    c"chars".as_ptr() as *const [i8; 6],
+                    rt::literal(b"chars\0"),
                     &mut c"char16_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -24175,8 +24175,8 @@ impl TqSlicedString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"parent".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"parent\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetParentAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24190,8 +24190,8 @@ impl TqSlicedString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"offset".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"offset\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetOffsetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24250,8 +24250,8 @@ impl TqThinString {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 61>(
-                c"actual".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::InternalizedString>".as_ptr() as *const [i8; 61],
+                rt::literal(b"actual\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::InternalizedString>\0"),
                 &mut Self::GetActualAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24355,8 +24355,8 @@ impl TqForInEnumeratorHolder {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 46>(
-                c"enum_cache_map".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Map>".as_ptr() as *const [i8; 46],
+                rt::literal(b"enum_cache_map\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Map>\0"),
                 &mut Self::GetEnumCacheMapAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24370,8 +24370,8 @@ impl TqForInEnumeratorHolder {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 53>(
-                c"named_keys".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"named_keys\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetNamedKeysAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24385,8 +24385,8 @@ impl TqForInEnumeratorHolder {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"elements_length".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"elements_length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetElementsLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24400,8 +24400,8 @@ impl TqForInEnumeratorHolder {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 49>(
-                c"cache_length".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"cache_length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCacheLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24488,7 +24488,7 @@ impl TqSwissNameDictionary {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
-                c"hash".as_ptr() as *const [i8; 5],
+                rt::literal(b"hash\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetHashAddress(this),
                 &mut 1,
@@ -24504,7 +24504,7 @@ impl TqSwissNameDictionary {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"capacity".as_ptr() as *const [i8; 9],
+                rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCapacityAddress(this),
                 &mut 1,
@@ -24519,8 +24519,8 @@ impl TqSwissNameDictionary {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 52>(
-                c"meta_table".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::ByteArray>".as_ptr() as *const [i8; 52],
+                rt::literal(b"meta_table\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::GetMetaTableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24624,8 +24624,8 @@ impl TqSyntheticModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"name".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"name\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetNameAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24639,8 +24639,8 @@ impl TqSyntheticModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"export_names".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"export_names\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetExportNamesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24654,8 +24654,8 @@ impl TqSyntheticModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 50>(
-                c"evaluation_steps".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"evaluation_steps\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetEvaluationStepsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24669,8 +24669,8 @@ impl TqSyntheticModule {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"host_defined_options".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"host_defined_options\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetHostDefinedOptionsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24743,8 +24743,8 @@ impl TqTemplateObjectDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 53>(
-                c"raw_strings".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"raw_strings\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetRawStringsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24758,8 +24758,8 @@ impl TqTemplateObjectDescription {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 53>(
-                c"cooked_strings".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"cooked_strings\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetCookedStringsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24954,8 +24954,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 53>(
-                c"prototype_template".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"prototype_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPrototypeTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24970,8 +24970,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<28, 53>(
-                c"prototype_provider_template".as_ptr() as *const [i8; 28],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"prototype_provider_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPrototypeProviderTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -24985,8 +24985,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 53>(
-                c"parent_template".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"parent_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetParentTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25000,8 +25000,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 53>(
-                c"named_property_handler".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"named_property_handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetNamedPropertyHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25016,8 +25016,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<25, 53>(
-                c"indexed_property_handler".as_ptr() as *const [i8; 25],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"indexed_property_handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetIndexedPropertyHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25031,8 +25031,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 53>(
-                c"instance_template".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"instance_template\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetInstanceTemplateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25046,8 +25046,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 53>(
-                c"instance_call_handler".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"instance_call_handler\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetInstanceCallHandlerAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25061,8 +25061,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 53>(
-                c"access_check_info".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"access_check_info\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetAccessCheckInfoAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25076,8 +25076,8 @@ impl TqFunctionTemplateRareData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 53>(
-                c"c_function_overloads".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"c_function_overloads\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetCFunctionOverloadsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25147,8 +25147,8 @@ impl TqObjectTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 53>(
-                c"constructor".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"constructor\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetConstructorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25163,7 +25163,7 @@ impl TqObjectTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
-                c"is_immutable_prototype".as_ptr() as *const [i8; 23],
+                rt::literal(b"is_immutable_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25175,7 +25175,7 @@ impl TqObjectTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"is_code_kind".as_ptr() as *const [i8; 13],
+                rt::literal(b"is_code_kind\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25187,7 +25187,7 @@ impl TqObjectTemplateInfo {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"embedder_field_count".as_ptr() as *const [i8; 21],
+                rt::literal(b"embedder_field_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 28,
@@ -25198,8 +25198,8 @@ impl TqObjectTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 49>(
-                c"data".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25258,8 +25258,8 @@ impl TqDictionaryTemplateInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 53>(
-                c"property_names".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"property_names\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetPropertyNamesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -25361,7 +25361,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
-                c"unused_padding_field1".as_ptr() as *const [i8; 22],
+                rt::literal(b"unused_padding_field1\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25373,7 +25373,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"other_unsigned31".as_ptr() as *const [i8; 17],
+                rt::literal(b"other_unsigned31\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25385,7 +25385,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"other_unsigned32".as_ptr() as *const [i8; 17],
+                rt::literal(b"other_unsigned32\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25397,7 +25397,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"other_signed32".as_ptr() as *const [i8; 15],
+                rt::literal(b"other_signed32\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25409,7 +25409,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"other_number".as_ptr() as *const [i8; 13],
+                rt::literal(b"other_number\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25421,7 +25421,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"other_string".as_ptr() as *const [i8; 13],
+                rt::literal(b"other_string\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25433,7 +25433,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"negative31".as_ptr() as *const [i8; 11],
+                rt::literal(b"negative31\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25445,7 +25445,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
-                c"null".as_ptr() as *const [i8; 5],
+                rt::literal(b"null\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25457,7 +25457,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"undefined".as_ptr() as *const [i8; 10],
+                rt::literal(b"undefined\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25469,7 +25469,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"boolean".as_ptr() as *const [i8; 8],
+                rt::literal(b"boolean\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25481,7 +25481,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"unsigned30".as_ptr() as *const [i8; 11],
+                rt::literal(b"unsigned30\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25493,7 +25493,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"minus_zero".as_ptr() as *const [i8; 11],
+                rt::literal(b"minus_zero\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25505,7 +25505,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<4>(
-                c"nan".as_ptr() as *const [i8; 4],
+                rt::literal(b"nan\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25517,7 +25517,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"symbol".as_ptr() as *const [i8; 7],
+                rt::literal(b"symbol\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25529,7 +25529,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"internalized_string".as_ptr() as *const [i8; 20],
+                rt::literal(b"internalized_string\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25541,7 +25541,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"other_callable".as_ptr() as *const [i8; 15],
+                rt::literal(b"other_callable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25553,7 +25553,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"other_object".as_ptr() as *const [i8; 13],
+                rt::literal(b"other_object\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25565,7 +25565,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"other_undetectable".as_ptr() as *const [i8; 19],
+                rt::literal(b"other_undetectable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25577,7 +25577,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"callable_proxy".as_ptr() as *const [i8; 15],
+                rt::literal(b"callable_proxy\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25589,7 +25589,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"other_proxy".as_ptr() as *const [i8; 12],
+                rt::literal(b"other_proxy\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25601,7 +25601,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"callable_function".as_ptr() as *const [i8; 18],
+                rt::literal(b"callable_function\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25613,7 +25613,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"class_constructor".as_ptr() as *const [i8; 18],
+                rt::literal(b"class_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25625,7 +25625,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"bound_function".as_ptr() as *const [i8; 15],
+                rt::literal(b"bound_function\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25637,7 +25637,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"other_internal".as_ptr() as *const [i8; 15],
+                rt::literal(b"other_internal\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25649,7 +25649,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"external_pointer".as_ptr() as *const [i8; 17],
+                rt::literal(b"external_pointer\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25661,7 +25661,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
-                c"array".as_ptr() as *const [i8; 6],
+                rt::literal(b"array\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25673,7 +25673,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"unsigned_big_int63".as_ptr() as *const [i8; 19],
+                rt::literal(b"unsigned_big_int63\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25685,7 +25685,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
-                c"other_unsigned_big_int64".as_ptr() as *const [i8; 25],
+                rt::literal(b"other_unsigned_big_int64\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25697,7 +25697,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"negative_big_int63".as_ptr() as *const [i8; 19],
+                rt::literal(b"negative_big_int63\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25709,7 +25709,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"other_big_int".as_ptr() as *const [i8; 14],
+                rt::literal(b"other_big_int\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25721,7 +25721,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"wasm_object".as_ptr() as *const [i8; 12],
+                rt::literal(b"wasm_object\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25733,7 +25733,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"sandboxed_pointer".as_ptr() as *const [i8; 18],
+                rt::literal(b"sandboxed_pointer\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25745,7 +25745,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
-                c"bitset_low".as_ptr() as *const [i8; 11],
+                rt::literal(b"bitset_low\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitsetLowAddress(this),
                 &mut 1,
@@ -25761,7 +25761,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"machine".as_ptr() as *const [i8; 8],
+                rt::literal(b"machine\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25773,7 +25773,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
-                c"hole".as_ptr() as *const [i8; 5],
+                rt::literal(b"hole\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25785,7 +25785,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"string_wrapper".as_ptr() as *const [i8; 15],
+                rt::literal(b"string_wrapper\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25797,7 +25797,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"typed_array".as_ptr() as *const [i8; 12],
+                rt::literal(b"typed_array\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -25809,7 +25809,7 @@ impl TqTurbofanBitsetType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
-                c"bitset_high".as_ptr() as *const [i8; 12],
+                rt::literal(b"bitset_high\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitsetHighAddress(this),
                 &mut 1,
@@ -25880,8 +25880,8 @@ impl TqTurbofanUnionType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 55>(
-                c"type1".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::TurbofanType>".as_ptr() as *const [i8; 55],
+                rt::literal(b"type1\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::TurbofanType>\0"),
                 &mut Self::GetType1Address(this),
                 &mut 1,
                 &mut 4,
@@ -25895,8 +25895,8 @@ impl TqTurbofanUnionType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 55>(
-                c"type2".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::TurbofanType>".as_ptr() as *const [i8; 55],
+                rt::literal(b"type2\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::TurbofanType>\0"),
                 &mut Self::GetType2Address(this),
                 &mut 1,
                 &mut 4,
@@ -25969,7 +25969,7 @@ impl TqTurbofanRangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"min".as_ptr() as *const [i8; 4],
+                rt::literal(b"min\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetMinAddress(this),
                 &mut 1,
@@ -25985,7 +25985,7 @@ impl TqTurbofanRangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"max".as_ptr() as *const [i8; 4],
+                rt::literal(b"max\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetMaxAddress(this),
                 &mut 1,
@@ -26042,8 +26042,8 @@ impl TqTurbofanHeapConstantType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"constant".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"constant\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetConstantAddress(this),
                 &mut 1,
                 &mut 4,
@@ -26101,7 +26101,7 @@ impl TqTurbofanOtherNumberConstantType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"constant".as_ptr() as *const [i8; 9],
+                rt::literal(b"constant\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetConstantAddress(this),
                 &mut 1,
@@ -26233,7 +26233,7 @@ impl TqTurboshaftWord32RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
-                c"from".as_ptr() as *const [i8; 5],
+                rt::literal(b"from\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFromAddress(this),
                 &mut 1,
@@ -26249,7 +26249,7 @@ impl TqTurboshaftWord32RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<3>(
-                c"to".as_ptr() as *const [i8; 3],
+                rt::literal(b"to\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetToAddress(this),
                 &mut 1,
@@ -26327,7 +26327,7 @@ impl TqTurboshaftWord32SetType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"set_size".as_ptr() as *const [i8; 9],
+                rt::literal(b"set_size\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSetSizeAddress(this),
                 &mut 1,
@@ -26346,7 +26346,7 @@ impl TqTurboshaftWord32SetType {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<9>(
-                    c"elements".as_ptr() as *const [i8; 9],
+                    rt::literal(b"elements\0"),
                     &mut c"uint32_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -26487,7 +26487,7 @@ impl TqTurboshaftWord64RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"from_high".as_ptr() as *const [i8; 10],
+                rt::literal(b"from_high\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFromHighAddress(this),
                 &mut 1,
@@ -26503,7 +26503,7 @@ impl TqTurboshaftWord64RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"from_low".as_ptr() as *const [i8; 9],
+                rt::literal(b"from_low\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetFromLowAddress(this),
                 &mut 1,
@@ -26519,7 +26519,7 @@ impl TqTurboshaftWord64RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<8>(
-                c"to_high".as_ptr() as *const [i8; 8],
+                rt::literal(b"to_high\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetToHighAddress(this),
                 &mut 1,
@@ -26535,7 +26535,7 @@ impl TqTurboshaftWord64RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"to_low".as_ptr() as *const [i8; 7],
+                rt::literal(b"to_low\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetToLowAddress(this),
                 &mut 1,
@@ -26613,7 +26613,7 @@ impl TqTurboshaftWord64SetType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"set_size".as_ptr() as *const [i8; 9],
+                rt::literal(b"set_size\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSetSizeAddress(this),
                 &mut 1,
@@ -26632,7 +26632,7 @@ impl TqTurboshaftWord64SetType {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<9>(
-                    c"elements".as_ptr() as *const [i8; 9],
+                    rt::literal(b"elements\0"),
                     &mut c"uint32_t".as_ptr(),
                     &mut (*this)
                         .base
@@ -26703,7 +26703,7 @@ impl TqTurboshaftFloat64Type {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<4>(
-                c"nan".as_ptr() as *const [i8; 4],
+                rt::literal(b"nan\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -26715,7 +26715,7 @@ impl TqTurboshaftFloat64Type {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"minus_zero".as_ptr() as *const [i8; 11],
+                rt::literal(b"minus_zero\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -26727,7 +26727,7 @@ impl TqTurboshaftFloat64Type {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
-                c"unused".as_ptr() as *const [i8; 7],
+                rt::literal(b"unused\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
                 &mut 30,
@@ -26739,7 +26739,7 @@ impl TqTurboshaftFloat64Type {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"special_values".as_ptr() as *const [i8; 15],
+                rt::literal(b"special_values\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSpecialValuesAddress(this),
                 &mut 1,
@@ -26828,7 +26828,7 @@ impl TqTurboshaftFloat64RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"_padding".as_ptr() as *const [i8; 9],
+                rt::literal(b"_padding\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetPaddingAddress(this),
                 &mut 1,
@@ -26844,7 +26844,7 @@ impl TqTurboshaftFloat64RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"min".as_ptr() as *const [i8; 4],
+                rt::literal(b"min\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetMinAddress(this),
                 &mut 1,
@@ -26860,7 +26860,7 @@ impl TqTurboshaftFloat64RangeType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"max".as_ptr() as *const [i8; 4],
+                rt::literal(b"max\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::GetMaxAddress(this),
                 &mut 1,
@@ -26938,7 +26938,7 @@ impl TqTurboshaftFloat64SetType {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
-                c"set_size".as_ptr() as *const [i8; 9],
+                rt::literal(b"set_size\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetSetSizeAddress(this),
                 &mut 1,
@@ -26957,7 +26957,7 @@ impl TqTurboshaftFloat64SetType {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<9>(
-                    c"elements".as_ptr() as *const [i8; 9],
+                    rt::literal(b"elements\0"),
                     &mut c"double".as_ptr(),
                     &mut (*this)
                         .base
@@ -27208,8 +27208,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"receiver".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"receiver\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetReceiverAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27223,8 +27223,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 46>(
-                c"initial_receiver_map".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Map>".as_ptr() as *const [i8; 46],
+                rt::literal(b"initial_receiver_map\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Map>\0"),
                 &mut Self::GetInitialReceiverMapAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27238,8 +27238,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 49>(
-                c"initial_receiver_length".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"initial_receiver_length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetInitialReceiverLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27253,8 +27253,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 53>(
-                c"user_cmp_fn".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"user_cmp_fn\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetUserCmpFnAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27268,8 +27268,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 50>(
-                c"is_reset_to_generic".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Boolean>".as_ptr() as *const [i8; 50],
+                rt::literal(b"is_reset_to_generic\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Boolean>\0"),
                 &mut Self::GetIsResetToGenericAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27283,8 +27283,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"min_gallop".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"min_gallop\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMinGallopAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27298,8 +27298,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 49>(
-                c"pending_runs_size".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"pending_runs_size\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPendingRunsSizeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27313,8 +27313,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"pending_runs".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"pending_runs\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetPendingRunsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27328,8 +27328,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 53>(
-                c"pending_powers".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"pending_powers\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetPendingPowersAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27343,8 +27343,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 53>(
-                c"work_array".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"work_array\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetWorkArrayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27358,8 +27358,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 53>(
-                c"temp_array".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"temp_array\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetTempArrayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27373,8 +27373,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"sort_length".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"sort_length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSortLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27388,8 +27388,8 @@ impl TqSortState {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<20, 49>(
-                c"number_of_undefined".as_ptr() as *const [i8; 20],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"number_of_undefined\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetNumberOfUndefinedAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27541,8 +27541,8 @@ impl TqJSV8BreakIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27556,8 +27556,8 @@ impl TqJSV8BreakIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 59>(
-                c"icu_iterator_with_text".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"icu_iterator_with_text\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetIcuIteratorWithTextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27571,8 +27571,8 @@ impl TqJSV8BreakIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 53>(
-                c"bound_adopt_text".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_adopt_text\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundAdoptTextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27586,8 +27586,8 @@ impl TqJSV8BreakIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 53>(
-                c"bound_first".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_first\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundFirstAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27601,8 +27601,8 @@ impl TqJSV8BreakIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 53>(
-                c"bound_next".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_next\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundNextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27616,8 +27616,8 @@ impl TqJSV8BreakIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"bound_current".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_current\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundCurrentAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27631,8 +27631,8 @@ impl TqJSV8BreakIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 53>(
-                c"bound_break_type".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_break_type\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundBreakTypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27719,8 +27719,8 @@ impl TqJSCollator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 50>(
-                c"icu_collator".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_collator\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuCollatorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27734,8 +27734,8 @@ impl TqJSCollator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 53>(
-                c"bound_compare".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_compare\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundCompareAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27749,8 +27749,8 @@ impl TqJSCollator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27882,8 +27882,8 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27897,8 +27897,8 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 50>(
-                c"icu_locale".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27912,8 +27912,8 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 50>(
-                c"icu_simple_date_format".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_simple_date_format\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuSimpleDateFormatAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27928,8 +27928,8 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<25, 50>(
-                c"icu_date_interval_format".as_ptr() as *const [i8; 25],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_date_interval_format\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuDateIntervalFormatAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27943,8 +27943,8 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"bound_format".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_format\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundFormatAddress(this),
                 &mut 1,
                 &mut 4,
@@ -27959,7 +27959,7 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"hour_cycle".as_ptr() as *const [i8; 11],
+                rt::literal(b"hour_cycle\0"),
                 &mut c"JSDateTimeFormat::HourCycle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -27971,7 +27971,7 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"date_style".as_ptr() as *const [i8; 11],
+                rt::literal(b"date_style\0"),
                 &mut c"JSDateTimeFormat::DateTimeStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -27983,7 +27983,7 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"time_style".as_ptr() as *const [i8; 11],
+                rt::literal(b"time_style\0"),
                 &mut c"JSDateTimeFormat::DateTimeStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -27995,7 +27995,7 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
-                c"has_to_locale_string_time_zone".as_ptr() as *const [i8; 31],
+                rt::literal(b"has_to_locale_string_time_zone\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28007,7 +28007,7 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
-                c"explicit_components_in_options".as_ptr() as *const [i8; 31],
+                rt::literal(b"explicit_components_in_options\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 11,
@@ -28018,8 +28018,8 @@ impl TqJSDateTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28089,8 +28089,8 @@ impl TqJSDisplayNames {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 59>(
-                c"internal".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"internal\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetInternalAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28105,7 +28105,7 @@ impl TqJSDisplayNames {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
-                c"style".as_ptr() as *const [i8; 6],
+                rt::literal(b"style\0"),
                 &mut c"JSDisplayNames::Style".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28117,7 +28117,7 @@ impl TqJSDisplayNames {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
-                c"fallback".as_ptr() as *const [i8; 9],
+                rt::literal(b"fallback\0"),
                 &mut c"JSDisplayNames::Fallback".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28129,7 +28129,7 @@ impl TqJSDisplayNames {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
-                c"language_display".as_ptr() as *const [i8; 17],
+                rt::literal(b"language_display\0"),
                 &mut c"JSDisplayNames::LanguageDisplay".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28140,8 +28140,8 @@ impl TqJSDisplayNames {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28246,7 +28246,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
-                c"style".as_ptr() as *const [i8; 6],
+                rt::literal(b"style\0"),
                 &mut c"JSDurationFormat::Style".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28258,7 +28258,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"years_style".as_ptr() as *const [i8; 12],
+                rt::literal(b"years_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28270,7 +28270,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"months_style".as_ptr() as *const [i8; 13],
+                rt::literal(b"months_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28282,7 +28282,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"weeks_style".as_ptr() as *const [i8; 12],
+                rt::literal(b"weeks_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28294,7 +28294,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
-                c"days_style".as_ptr() as *const [i8; 11],
+                rt::literal(b"days_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28306,7 +28306,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"hours_style".as_ptr() as *const [i8; 12],
+                rt::literal(b"hours_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -28318,7 +28318,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"minutes_style".as_ptr() as *const [i8; 14],
+                rt::literal(b"minutes_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -28330,7 +28330,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"seconds_style".as_ptr() as *const [i8; 14],
+                rt::literal(b"seconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -28342,7 +28342,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"milliseconds_style".as_ptr() as *const [i8; 19],
+                rt::literal(b"milliseconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -28354,7 +28354,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
-                c"microseconds_style".as_ptr() as *const [i8; 19],
+                rt::literal(b"microseconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -28366,7 +28366,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"nanoseconds_style".as_ptr() as *const [i8; 18],
+                rt::literal(b"nanoseconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
                 &mut 3,
@@ -28378,7 +28378,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
-                c"separator".as_ptr() as *const [i8; 10],
+                rt::literal(b"separator\0"),
                 &mut c"JSDurationFormat::Separator".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28389,8 +28389,8 @@ impl TqJSDurationFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<12, 49>(
-                c"style_flags".as_ptr() as *const [i8; 12],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"style_flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetStyleFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28405,7 +28405,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"years_display".as_ptr() as *const [i8; 14],
+                rt::literal(b"years_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28417,7 +28417,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
-                c"months_display".as_ptr() as *const [i8; 15],
+                rt::literal(b"months_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28429,7 +28429,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"weeks_display".as_ptr() as *const [i8; 14],
+                rt::literal(b"weeks_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28441,7 +28441,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
-                c"days_display".as_ptr() as *const [i8; 13],
+                rt::literal(b"days_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28453,7 +28453,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
-                c"hours_display".as_ptr() as *const [i8; 14],
+                rt::literal(b"hours_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28465,7 +28465,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
-                c"minutes_display".as_ptr() as *const [i8; 16],
+                rt::literal(b"minutes_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28477,7 +28477,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
-                c"seconds_display".as_ptr() as *const [i8; 16],
+                rt::literal(b"seconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28489,7 +28489,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"milliseconds_display".as_ptr() as *const [i8; 21],
+                rt::literal(b"milliseconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28501,7 +28501,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
-                c"microseconds_display".as_ptr() as *const [i8; 21],
+                rt::literal(b"microseconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28513,7 +28513,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
-                c"nanoseconds_display".as_ptr() as *const [i8; 20],
+                rt::literal(b"nanoseconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28525,7 +28525,7 @@ impl TqJSDurationFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
-                c"fractional_digits".as_ptr() as *const [i8; 18],
+                rt::literal(b"fractional_digits\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
                 &mut 4,
@@ -28536,8 +28536,8 @@ impl TqJSDurationFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"display_flags".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"display_flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetDisplayFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28551,8 +28551,8 @@ impl TqJSDurationFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 50>(
-                c"icu_locale".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28566,8 +28566,8 @@ impl TqJSDurationFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 50>(
-                c"icu_number_formatter".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_number_formatter\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuNumberFormatterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28654,8 +28654,8 @@ impl TqJSListFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28669,8 +28669,8 @@ impl TqJSListFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 50>(
-                c"icu_formatter".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_formatter\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuFormatterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28685,7 +28685,7 @@ impl TqJSListFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
-                c"style".as_ptr() as *const [i8; 6],
+                rt::literal(b"style\0"),
                 &mut c"JSListFormat::Style".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28697,7 +28697,7 @@ impl TqJSListFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
-                c"type".as_ptr() as *const [i8; 5],
+                rt::literal(b"type\0"),
                 &mut c"JSListFormat::Type".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -28708,8 +28708,8 @@ impl TqJSListFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28765,8 +28765,8 @@ impl TqJSLocale {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 50>(
-                c"icu_locale".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28853,8 +28853,8 @@ impl TqJSNumberFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28868,8 +28868,8 @@ impl TqJSNumberFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 50>(
-                c"icu_number_formatter".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_number_formatter\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuNumberFormatterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28883,8 +28883,8 @@ impl TqJSNumberFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"bound_format".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"bound_format\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetBoundFormatAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28968,8 +28968,8 @@ impl TqJSPluralRules {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -28984,7 +28984,7 @@ impl TqJSPluralRules {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
-                c"type".as_ptr() as *const [i8; 5],
+                rt::literal(b"type\0"),
                 &mut c"JSPluralRules::Type".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -28995,8 +28995,8 @@ impl TqJSPluralRules {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29010,8 +29010,8 @@ impl TqJSPluralRules {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 59>(
-                c"internal".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"internal\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetInternalAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29115,8 +29115,8 @@ impl TqJSRelativeTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29130,8 +29130,8 @@ impl TqJSRelativeTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 49>(
-                c"numberingSystem".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"numberingSystem\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetNumberingSystemAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29145,8 +29145,8 @@ impl TqJSRelativeTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 50>(
-                c"icu_formatter".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_formatter\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuFormatterAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29161,7 +29161,7 @@ impl TqJSRelativeTimeFormat {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
-                c"numeric".as_ptr() as *const [i8; 8],
+                rt::literal(b"numeric\0"),
                 &mut c"JSRelativeTimeFormat::Numeric".as_ptr(),
                 &mut 0,
                 &mut 1,
@@ -29172,8 +29172,8 @@ impl TqJSRelativeTimeFormat {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29260,8 +29260,8 @@ impl TqJSSegmentIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 59>(
-                c"icu_iterator_with_text".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"icu_iterator_with_text\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetIcuIteratorWithTextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29275,8 +29275,8 @@ impl TqJSSegmentIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"raw_string".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"raw_string\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetRawStringAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29291,7 +29291,7 @@ impl TqJSSegmentIterator {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"granularity".as_ptr() as *const [i8; 12],
+                rt::literal(b"granularity\0"),
                 &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -29302,8 +29302,8 @@ impl TqJSSegmentIterator {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29388,8 +29388,8 @@ impl TqJSSegmentDataObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 49>(
-                c"segment".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"segment\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetSegmentAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29403,8 +29403,8 @@ impl TqJSSegmentDataObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"index".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29418,8 +29418,8 @@ impl TqJSSegmentDataObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"input".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"input\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetInputAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29480,8 +29480,8 @@ impl TqJSSegmentDataObjectWithIsWordLike {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 50>(
-                c"is_word_like".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::Boolean>".as_ptr() as *const [i8; 50],
+                rt::literal(b"is_word_like\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Boolean>\0"),
                 &mut Self::GetIsWordLikeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29568,8 +29568,8 @@ impl TqJSSegmenter {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"locale".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"locale\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetLocaleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29583,8 +29583,8 @@ impl TqJSSegmenter {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 50>(
-                c"icu_break_iterator".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Foreign>".as_ptr() as *const [i8; 50],
+                rt::literal(b"icu_break_iterator\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::GetIcuBreakIteratorAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29599,7 +29599,7 @@ impl TqJSSegmenter {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"granularity".as_ptr() as *const [i8; 12],
+                rt::literal(b"granularity\0"),
                 &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -29610,8 +29610,8 @@ impl TqJSSegmenter {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29698,8 +29698,8 @@ impl TqJSSegments {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 59>(
-                c"icu_iterator_with_text".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"icu_iterator_with_text\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetIcuIteratorWithTextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29713,8 +29713,8 @@ impl TqJSSegments {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"raw_string".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"raw_string\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetRawStringAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29729,7 +29729,7 @@ impl TqJSSegments {
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
-                c"granularity".as_ptr() as *const [i8; 12],
+                rt::literal(b"granularity\0"),
                 &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
                 &mut 2,
@@ -29740,8 +29740,8 @@ impl TqJSSegments {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"flags".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29797,8 +29797,8 @@ impl TqJSTemporalDuration {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 59>(
-                c"duration".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"duration\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetDurationAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29854,8 +29854,8 @@ impl TqJSTemporalInstant {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 59>(
-                c"instant".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"instant\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetInstantAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29911,8 +29911,8 @@ impl TqJSTemporalPlainDateTime {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 59>(
-                c"date_time".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"date_time\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetDateTimeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -29968,8 +29968,8 @@ impl TqJSTemporalPlainDate {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 59>(
-                c"date".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"date\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetDateAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30025,8 +30025,8 @@ impl TqJSTemporalPlainMonthDay {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 59>(
-                c"month_day".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"month_day\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetMonthDayAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30082,8 +30082,8 @@ impl TqJSTemporalPlainTime {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<5, 59>(
-                c"time".as_ptr() as *const [i8; 5],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"time\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetTimeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30139,8 +30139,8 @@ impl TqJSTemporalPlainYearMonth {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 59>(
-                c"year_month".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"year_month\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetYearMonthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30199,8 +30199,8 @@ impl TqJSTemporalZonedDateTime {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<16, 59>(
-                c"zoned_date_time".as_ptr() as *const [i8; 16],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"zoned_date_time\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetZonedDateTimeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30341,8 +30341,8 @@ impl TqWasmImportData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<34, 49>(
-                c"protected_importing_instance_data".as_ptr() as *const [i8; 34],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"protected_importing_instance_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetProtectedImportingInstanceDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30356,8 +30356,8 @@ impl TqWasmImportData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 56>(
-                c"native_context".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::NativeContext>".as_ptr() as *const [i8; 56],
+                rt::literal(b"native_context\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::GetNativeContextAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30371,8 +30371,8 @@ impl TqWasmImportData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"callable".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"callable\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetCallableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30386,8 +30386,8 @@ impl TqWasmImportData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 47>(
-                c"wrapper_budget".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Cell>".as_ptr() as *const [i8; 47],
+                rt::literal(b"wrapper_budget\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Cell>\0"),
                 &mut Self::GetWrapperBudgetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30402,7 +30402,7 @@ impl TqWasmImportData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"sig".as_ptr() as *const [i8; 4],
+                rt::literal(b"sig\0"),
                 &mut c"const wasm::CanonicalSig*".as_ptr(),
                 &mut Self::GetSigAddress(this),
                 &mut 1,
@@ -30418,7 +30418,7 @@ impl TqWasmImportData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
-                c"bit_field".as_ptr() as *const [i8; 10],
+                rt::literal(b"bit_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetBitFieldAddress(this),
                 &mut 1,
@@ -30511,7 +30511,7 @@ impl TqWasmInstanceObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"trusted_data".as_ptr() as *const [i8; 13],
+                rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
@@ -30526,8 +30526,8 @@ impl TqWasmInstanceObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 59>(
-                c"module_object".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::WasmModuleObject>".as_ptr() as *const [i8; 59],
+                rt::literal(b"module_object\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmModuleObject>\0"),
                 &mut Self::GetModuleObjectAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30541,8 +30541,8 @@ impl TqWasmInstanceObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 51>(
-                c"exports_object".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::JSObject>".as_ptr() as *const [i8; 51],
+                rt::literal(b"exports_object\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSObject>\0"),
                 &mut Self::GetExportsObjectAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30629,8 +30629,8 @@ impl TqWasmFastApiCallData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 53>(
-                c"signature".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"signature\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetSignatureAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30644,8 +30644,8 @@ impl TqWasmFastApiCallData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"callback_data".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"callback_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCallbackDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30659,8 +30659,8 @@ impl TqWasmFastApiCallData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"cached_map".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"cached_map\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCachedMapAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30783,8 +30783,8 @@ impl TqWasmInternalFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<23, 49>(
-                c"protected_implicit_arg".as_ptr() as *const [i8; 23],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"protected_implicit_arg\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetProtectedImplicitArgAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30798,8 +30798,8 @@ impl TqWasmInternalFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"external".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"external\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetExternalAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30813,8 +30813,8 @@ impl TqWasmInternalFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"function_index".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"function_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFunctionIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30829,7 +30829,7 @@ impl TqWasmInternalFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
-                c"call_target".as_ptr() as *const [i8; 12],
+                rt::literal(b"call_target\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCallTargetAddress(this),
                 &mut 1,
@@ -30845,7 +30845,7 @@ impl TqWasmInternalFunction {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
-                c"sig".as_ptr() as *const [i8; 4],
+                rt::literal(b"sig\0"),
                 &mut c"const wasm::CanonicalSig*".as_ptr(),
                 &mut Self::GetSigAddress(this),
                 &mut 1,
@@ -30937,8 +30937,8 @@ impl TqWasmFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 54>(
-                c"func_ref".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::WasmFuncRef>".as_ptr() as *const [i8; 54],
+                rt::literal(b"func_ref\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmFuncRef>\0"),
                 &mut Self::GetFuncRefAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30952,8 +30952,8 @@ impl TqWasmFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 49>(
-                c"js_promise_flags".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"js_promise_flags\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetJsPromiseFlagsAddress(this),
                 &mut 1,
                 &mut 4,
@@ -30967,8 +30967,8 @@ impl TqWasmFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<19, 49>(
-                c"protected_internal".as_ptr() as *const [i8; 19],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"protected_internal\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetProtectedInternalAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31108,8 +31108,8 @@ impl TqWasmExportedFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<24, 49>(
-                c"protected_instance_data".as_ptr() as *const [i8; 24],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"protected_instance_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetProtectedInstanceDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31123,8 +31123,8 @@ impl TqWasmExportedFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"function_index".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"function_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetFunctionIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31138,8 +31138,8 @@ impl TqWasmExportedFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 47>(
-                c"wrapper_budget".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Cell>".as_ptr() as *const [i8; 47],
+                rt::literal(b"wrapper_budget\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Cell>\0"),
                 &mut Self::GetWrapperBudgetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31153,8 +31153,8 @@ impl TqWasmExportedFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<17, 49>(
-                c"packed_args_size".as_ptr() as *const [i8; 17],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"packed_args_size\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetPackedArgsSizeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31169,7 +31169,7 @@ impl TqWasmExportedFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"c_wrapper_code".as_ptr() as *const [i8; 15],
+                rt::literal(b"c_wrapper_code\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetCWrapperCodeAddress(this),
                 &mut 1,
@@ -31232,8 +31232,8 @@ impl TqWasmCapiFunctionData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 59>(
-                c"embedder_data".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"embedder_data\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetEmbedderDataAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31308,7 +31308,7 @@ impl TqWasmResumeData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
-                c"trusted_suspender".as_ptr() as *const [i8; 18],
+                rt::literal(b"trusted_suspender\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedSuspenderAddress(this),
                 &mut 1,
@@ -31323,8 +31323,8 @@ impl TqWasmResumeData {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 49>(
-                c"on_resume".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"on_resume\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetOnResumeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31438,7 +31438,7 @@ impl TqWasmSuspenderObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"stack".as_ptr() as *const [i8; 6],
+                rt::literal(b"stack\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::GetStackAddress(this),
                 &mut 1,
@@ -31453,8 +31453,8 @@ impl TqWasmSuspenderObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"parent".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"parent\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetParentAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31468,8 +31468,8 @@ impl TqWasmSuspenderObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"promise".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"promise\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetPromiseAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31483,8 +31483,8 @@ impl TqWasmSuspenderObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"resume".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"resume\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetResumeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31498,8 +31498,8 @@ impl TqWasmSuspenderObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 53>(
-                c"reject".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"reject\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetRejectAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31555,8 +31555,8 @@ impl TqWasmContinuationObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 58>(
-                c"stack_obj".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::WasmStackObject>".as_ptr() as *const [i8; 58],
+                rt::literal(b"stack_obj\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmStackObject>\0"),
                 &mut Self::GetStackObjAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31614,7 +31614,7 @@ impl TqWasmStackObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
-                c"stack".as_ptr() as *const [i8; 6],
+                rt::literal(b"stack\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::GetStackAddress(this),
                 &mut 1,
@@ -31671,8 +31671,8 @@ impl TqWasmExceptionTag {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<6, 49>(
-                c"index".as_ptr() as *const [i8; 6],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31745,8 +31745,8 @@ impl TqWasmModuleObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 59>(
-                c"managed_native_module".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"managed_native_module\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetManagedNativeModuleAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31760,8 +31760,8 @@ impl TqWasmModuleObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"script".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Script>".as_ptr() as *const [i8; 49],
+                rt::literal(b"script\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Script>\0"),
                 &mut Self::GetScriptAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31952,8 +31952,8 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 53>(
-                c"entries".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::FixedArray>".as_ptr() as *const [i8; 53],
+                rt::literal(b"entries\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::GetEntriesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31967,8 +31967,8 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"current_length".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"current_length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCurrentLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31982,8 +31982,8 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<15, 49>(
-                c"maximum_length".as_ptr() as *const [i8; 15],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"maximum_length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMaximumLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -31997,8 +31997,8 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"raw_type".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"raw_type\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRawTypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32013,7 +32013,7 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
-                c"trusted_dispatch_table".as_ptr() as *const [i8; 23],
+                rt::literal(b"trusted_dispatch_table\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDispatchTableAddress(this),
                 &mut 1,
@@ -32029,7 +32029,7 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"trusted_data".as_ptr() as *const [i8; 13],
+                rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
@@ -32045,7 +32045,7 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"address_type".as_ptr() as *const [i8; 13],
+                rt::literal(b"address_type\0"),
                 &mut c"wasm::AddressType".as_ptr(),
                 &mut Self::GetAddressTypeAddress(this),
                 &mut 1,
@@ -32062,7 +32062,7 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
-                c"padding_for_address_type_0".as_ptr() as *const [i8; 27],
+                rt::literal(b"padding_for_address_type_0\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetPaddingForAddressType0Address(this),
                 &mut 1,
@@ -32079,7 +32079,7 @@ impl TqWasmTableObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
-                c"padding_for_address_type_1".as_ptr() as *const [i8; 27],
+                rt::literal(b"padding_for_address_type_1\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetPaddingForAddressType1Address(this),
                 &mut 1,
@@ -32238,8 +32238,8 @@ impl TqWasmMemoryObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<13, 53>(
-                c"array_buffer".as_ptr() as *const [i8; 13],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"array_buffer\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetArrayBufferAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32253,8 +32253,8 @@ impl TqWasmMemoryObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<22, 59>(
-                c"managed_backing_store".as_ptr() as *const [i8; 22],
-                c"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>".as_ptr() as *const [i8; 59],
+                rt::literal(b"managed_backing_store\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::GetManagedBackingStoreAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32268,8 +32268,8 @@ impl TqWasmMemoryObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<14, 49>(
-                c"maximum_pages".as_ptr() as *const [i8; 14],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"maximum_pages\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetMaximumPagesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32283,8 +32283,8 @@ impl TqWasmMemoryObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<10, 56>(
-                c"instances".as_ptr() as *const [i8; 10],
-                c"v8::internal::TaggedMember<v8::internal::WeakArrayList>".as_ptr() as *const [i8; 56],
+                rt::literal(b"instances\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::WeakArrayList>\0"),
                 &mut Self::GetInstancesAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32299,7 +32299,7 @@ impl TqWasmMemoryObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"address_type".as_ptr() as *const [i8; 13],
+                rt::literal(b"address_type\0"),
                 &mut c"wasm::AddressType".as_ptr(),
                 &mut Self::GetAddressTypeAddress(this),
                 &mut 1,
@@ -32315,7 +32315,7 @@ impl TqWasmMemoryObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
-                c"padding_for_flags_0".as_ptr() as *const [i8; 20],
+                rt::literal(b"padding_for_flags_0\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::GetPaddingForFlags0Address(this),
                 &mut 1,
@@ -32331,7 +32331,7 @@ impl TqWasmMemoryObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
-                c"padding_for_flags_1".as_ptr() as *const [i8; 20],
+                rt::literal(b"padding_for_flags_1\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::GetPaddingForFlags1Address(this),
                 &mut 1,
@@ -32446,7 +32446,7 @@ impl TqWasmGlobalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"trusted_data".as_ptr() as *const [i8; 13],
+                rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
@@ -32461,8 +32461,8 @@ impl TqWasmGlobalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 57>(
-                c"buffer".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::FixedArrayBase>".as_ptr() as *const [i8; 57],
+                rt::literal(b"buffer\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArrayBase>\0"),
                 &mut Self::GetBufferAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32476,8 +32476,8 @@ impl TqWasmGlobalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"offset".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"offset\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetOffsetAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32491,8 +32491,8 @@ impl TqWasmGlobalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 49>(
-                c"raw_type".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"raw_type\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetRawTypeAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32506,8 +32506,8 @@ impl TqWasmGlobalObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 49>(
-                c"is_mutable".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"is_mutable\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetIsMutableAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32595,8 +32595,8 @@ impl TqWasmTagObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<4, 53>(
-                c"tag".as_ptr() as *const [i8; 4],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"tag\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetTagAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32610,8 +32610,8 @@ impl TqWasmTagObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<21, 49>(
-                c"canonical_type_index".as_ptr() as *const [i8; 21],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"canonical_type_index\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetCanonicalTypeIndexAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32626,7 +32626,7 @@ impl TqWasmTagObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
-                c"trusted_data".as_ptr() as *const [i8; 13],
+                rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::GetTrustedDataAddress(this),
                 &mut 1,
@@ -32741,7 +32741,7 @@ impl TqWasmTypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
-                c"canonical_type".as_ptr() as *const [i8; 15],
+                rt::literal(b"canonical_type\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCanonicalTypeAddress(this),
                 &mut 1,
@@ -32757,7 +32757,7 @@ impl TqWasmTypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
-                c"canonical_element_type".as_ptr() as *const [i8; 23],
+                rt::literal(b"canonical_element_type\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetCanonicalElementTypeAddress(this),
                 &mut 1,
@@ -32772,8 +32772,8 @@ impl TqWasmTypeInfo {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<18, 49>(
-                c"supertypes_length".as_ptr() as *const [i8; 18],
-                c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                rt::literal(b"supertypes_length\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::GetSupertypesLengthAddress(this),
                 &mut 1,
                 &mut 4,
@@ -32790,8 +32790,8 @@ impl TqWasmTypeInfo {
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i::<11, 49>(
-                    c"supertypes".as_ptr() as *const [i8; 11],
-                    c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr() as *const [i8; 49],
+                    rt::literal(b"supertypes\0"),
+                    rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                     &mut (*this)
                         .base
                         .base
@@ -32912,7 +32912,7 @@ impl TqWasmArray {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"length".as_ptr() as *const [i8; 7],
+                rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetLengthAddress(this),
                 &mut 1,
@@ -32986,8 +32986,8 @@ impl TqWasmCustomMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<11, 53>(
-                c"js_wrapper".as_ptr() as *const [i8; 11],
-                c"v8::internal::TaggedMember<v8::internal::HeapObject>".as_ptr() as *const [i8; 53],
+                rt::literal(b"js_wrapper\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::GetJsWrapperAddress(this),
                 &mut 1,
                 &mut 4,
@@ -33002,8 +33002,8 @@ impl TqWasmCustomMap {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<27, 56>(
-                c"native_context_for_wrapper".as_ptr() as *const [i8; 27],
-                c"v8::internal::TaggedMember<v8::internal::NativeContext>".as_ptr() as *const [i8; 56],
+                rt::literal(b"native_context_for_wrapper\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::GetNativeContextForWrapperAddress(this),
                 &mut 1,
                 &mut 4,
@@ -33059,8 +33059,8 @@ impl TqWasmCustomMapWrapper {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<8, 56>(
-                c"wrapped".as_ptr() as *const [i8; 8],
-                c"v8::internal::TaggedMember<v8::internal::WasmCustomMap>".as_ptr() as *const [i8; 56],
+                rt::literal(b"wrapped\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmCustomMap>\0"),
                 &mut Self::GetWrappedAddress(this),
                 &mut 1,
                 &mut 4,
@@ -33131,8 +33131,8 @@ impl TqWasmStringViewIter {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<7, 49>(
-                c"string".as_ptr() as *const [i8; 7],
-                c"v8::internal::TaggedMember<v8::internal::String>".as_ptr() as *const [i8; 49],
+                rt::literal(b"string\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::GetStringAddress(this),
                 &mut 1,
                 &mut 4,
@@ -33147,7 +33147,7 @@ impl TqWasmStringViewIter {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
-                c"offset".as_ptr() as *const [i8; 7],
+                rt::literal(b"offset\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::GetOffsetAddress(this),
                 &mut 1,
@@ -33204,8 +33204,8 @@ impl TqWasmSuspendingObject {
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_df1f7::<9, 53>(
-                c"callable".as_ptr() as *const [i8; 9],
-                c"v8::internal::TaggedMember<v8::internal::JSReceiver>".as_ptr() as *const [i8; 53],
+                rt::literal(b"callable\0"),
+                rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::GetCallableAddress(this),
                 &mut 1,
                 &mut 4,

@@ -101,8 +101,8 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     let k_biased = multiply_add(x_2, LOG2_E_SCALE, ROUND_BIAS);
     let kd = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
     let k_p = (bit_cast::<f64, usize>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
-    let k_m = k_p.wrapping_neg();
-    let hi_m = k_m.wrapping_shr(EXP_N_BITS as u32);
+    let k_m = -k_p;
+    let hi_m = k_m >> EXP_N_BITS;
     let idx_m = (k_m & EXP_MASK) as u32;
     // Scale m = EXP2_MID[idx_m] by 2^hi_m:
     // For 2^-3 <= |x| < 0x1.30fc1931f09cap+4, hi_m is in [-56, 0], so scaling by

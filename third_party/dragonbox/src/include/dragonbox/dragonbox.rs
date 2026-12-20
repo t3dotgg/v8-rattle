@@ -77,7 +77,7 @@ impl ieee754_binary_traits_ieee754_binary64_usize {
     /// on the right. This function does not do bias adjustment.
     #[inline]
     pub unsafe fn extract_exponent_bits(u: usize) -> i32 {
-        u.wrapping_shr(ieee754_binary64::significand_bits as u32) as i32 & ((1 << ieee754_binary64::exponent_bits) - 1)
+        (u >> ieee754_binary64::significand_bits) as i32 & ((1 << ieee754_binary64::exponent_bits) - 1)
     }
 
     /// Remove the exponent bits and extract significand bits together with the sign bit.
@@ -267,7 +267,7 @@ impl log_compute_impl_ea471<{ -1074 }, 971> {
     pub unsafe fn compute<const N: isize, const M: isize, const K: usize>(e: i32) -> i32 {
         // The sign is irrelevant for the mathematical validity of the formula, but
         // assuming positivity makes the overflow analysis simpler.
-        (e as isize).wrapping_mul(N).wrapping_sub(M).wrapping_shr(K as u32) as i32
+        ((e as isize * N - M) >> K) as i32
     }
 }
 
@@ -276,10 +276,8 @@ impl log_compute_impl_ea471<{ -292 }, 326> {
     pub unsafe fn compute_isize_i32(e: i32) -> isize {
         // The sign is irrelevant for the mathematical validity of the formula, but
         // assuming positivity makes the overflow analysis simpler.
-        (e as isize)
-            .wrapping_mul(floor_log2_pow10_info_2::multiply)
-            .wrapping_sub(floor_log2_pow10_info_2::subtract)
-            .wrapping_shr(floor_log2_pow10_info_2::shift as u32)
+        (e as isize * floor_log2_pow10_info_2::multiply - floor_log2_pow10_info_2::subtract)
+            >> floor_log2_pow10_info_2::shift
     }
 }
 
@@ -407,7 +405,7 @@ pub unsafe fn check_divisibility_and_divide_by_pow10_2_usize(n: *mut usize) -> b
     let prod = (*n).wrapping_mul(divide_by_pow10_info_2_usize::magic_number);
     let mask: usize = (1 << divide_by_pow10_info_2_usize::shift_amount) - 1;
     let result = (prod & mask) < divide_by_pow10_info_2_usize::magic_number;
-    *n = prod.wrapping_shr(divide_by_pow10_info_2_usize::shift_amount as u32);
+    *n = prod >> divide_by_pow10_info_2_usize::shift_amount;
     result
 }
 
@@ -1321,24 +1319,18 @@ impl multiplication_traits_1d93 {
 
     #[inline]
     pub unsafe fn compute_left_endpoint_for_shorter_interval_case_i32(cache: uint128, beta: i32) -> usize {
-        cache
-            .high()
-            .wrapping_sub(cache.high().wrapping_shr((multiplication_traits_base_7e8e::significand_bits + 2) as u32))
-            .wrapping_shr(
-                (multiplication_traits_base_7e8e::total_bits - multiplication_traits_base_7e8e::significand_bits - 1)
-                    .wrapping_sub(beta) as u32,
-            )
+        cache.high().wrapping_sub(cache.high() >> (multiplication_traits_base_7e8e::significand_bits + 2)).wrapping_shr(
+            (multiplication_traits_base_7e8e::total_bits - multiplication_traits_base_7e8e::significand_bits - 1)
+                .wrapping_sub(beta) as u32,
+        )
     }
 
     #[inline]
     pub unsafe fn compute_right_endpoint_for_shorter_interval_case_i32(cache: uint128, beta: i32) -> usize {
-        cache
-            .high()
-            .wrapping_add(cache.high().wrapping_shr((multiplication_traits_base_7e8e::significand_bits + 1) as u32))
-            .wrapping_shr(
-                (multiplication_traits_base_7e8e::total_bits - multiplication_traits_base_7e8e::significand_bits - 1)
-                    .wrapping_sub(beta) as u32,
-            )
+        cache.high().wrapping_add(cache.high() >> (multiplication_traits_base_7e8e::significand_bits + 1)).wrapping_shr(
+            (multiplication_traits_base_7e8e::total_bits - multiplication_traits_base_7e8e::significand_bits - 1)
+                .wrapping_sub(beta) as u32,
+        )
     }
 
     #[inline]
@@ -1471,7 +1463,7 @@ impl impl__9210 {
                 {
                     decimal_significand = decimal_significand.wrapping_sub(1);
                 } else if decimal_significand < xi {
-                    decimal_significand = decimal_significand.wrapping_add(1);
+                    decimal_significand += 1;
                 }
                 return return_sign_t::handle_sign_79f7(
                     s,

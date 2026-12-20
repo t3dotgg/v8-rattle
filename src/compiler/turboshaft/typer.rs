@@ -18,13 +18,12 @@ use crate::lib::__math::modulo::modf;
 use crate::lib::__math::traits::{isfinite, isfinite_f64, isnan, isnan_f64};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_f32, vector_f64};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::tuple_Type_ref_Type_ref;
 use crate::src::base::container_utils::{
     base_erase_if_vector_f32_Lambda_vector_f32_ref_Lambda_ref_82_3358a,
     base_erase_if_vector_f32_Lambda_vector_f32_ref_Lambda_ref_82_53534,
@@ -37,9 +36,7 @@ use crate::src::base::container_utils::{
     sort_vector_f32, sort_vector_f64,
 };
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{
-    SmallVector_Type_4, SmallVector_u32_16, SmallVector_usize_16, base_kInlineSize_b0ac7, base_kInlineSize_d7631,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_d7631};
 use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_Vector_d161b};
 use crate::src::compiler::turboshaft::index::{Any, OpIndex};
 use crate::src::compiler::turboshaft::operations::{
@@ -56,11 +53,11 @@ use crate::src::compiler::turboshaft::types::{
     next_smaller_u32, op_shl, turboshaft_kMaxSetSize_a5b73, turboshaft_kMaxSetSize_e2510, type_kind,
     type_resolution_mode,
 };
-use crate::src::copies::lib::tuple::tie_Type_Type;
 use crate::src::numbers::conversions::IsMinusZero;
 use crate::src::numbers::ieee754::pow;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::zone::zone::Zone;
+use rt::offset_of;
 
 impl Typer_BranchRefinements {
     pub unsafe fn RefineTypes(this: *mut Self, condition: *const Operation, then_branch: bool, zone: *mut Zone) {
@@ -135,7 +132,7 @@ impl Typer_BranchRefinements {
                     rt::local!(r_restrict, Type);
                     Type::ctor(r_restrict);
                     if is_less_than {
-                        let mut t_2: pair<Type, Type> = if then_branch {
+                        pair { first: *l_restrict, second: *r_restrict } = if then_branch {
                             WordOperationTyper::<32>::RestrictionForUnsignedLessThan_True(
                                 &raw const l,
                                 &raw const r,
@@ -148,12 +145,8 @@ impl Typer_BranchRefinements {
                                 zone,
                             )
                         };
-                        tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(l_restrict, r_restrict),
-                            &raw mut t_2,
-                        );
                     } else {
-                        let mut t_4: pair<Type, Type> = if then_branch {
+                        pair { first: *l_restrict, second: *r_restrict } = if then_branch {
                             WordOperationTyper::<32>::RestrictionForUnsignedLessThanOrEqual_True(
                                 &raw const l,
                                 &raw const r,
@@ -166,10 +159,6 @@ impl Typer_BranchRefinements {
                                 zone,
                             )
                         };
-                        tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(l_restrict, r_restrict),
-                            &raw mut t_4,
-                        );
                     }
                     // Special handling for word32 restriction, because the inputs might
                     // have been truncated from word64 implicitly.
@@ -184,17 +173,13 @@ impl Typer_BranchRefinements {
                     rt::local!(r_restrict, Type);
                     Type::ctor(r_restrict);
                     if is_less_than {
-                        let mut t_6: pair<Type, Type> = if then_branch {
+                        pair { first: *l_restrict, second: *r_restrict } = if then_branch {
                             FloatOperationTyper::<64>::RestrictionForLessThan_True(&raw const l, &raw const r, zone)
                         } else {
                             FloatOperationTyper::<64>::RestrictionForLessThan_False(&raw const l, &raw const r, zone)
                         };
-                        tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(l_restrict, r_restrict),
-                            &raw mut t_6,
-                        );
                     } else {
-                        let mut t_8: pair<Type, Type> = if then_branch {
+                        pair { first: *l_restrict, second: *r_restrict } = if then_branch {
                             FloatOperationTyper::<64>::RestrictionForLessThanOrEqual_True(
                                 &raw const l,
                                 &raw const r,
@@ -207,10 +192,6 @@ impl Typer_BranchRefinements {
                                 zone,
                             )
                         };
-                        tuple_Type_ref_Type_ref::op_assign_Type_Type_0(
-                            &mut tie_Type_Type(l_restrict, r_restrict),
-                            &raw mut t_8,
-                        );
                     }
                     *l_refined = if Type::IsNone(l_restrict) {
                         Type::None_()
@@ -306,19 +287,21 @@ impl WordOperationTyper<32> {
     pub const turboshaft_max_695d0: u32 = u32::MAX;
 
     #[inline]
-    pub unsafe fn FromElements(elements: *mut SmallVector_u32_16, zone: *mut Zone) -> WordType<32> {
-        base_sort_T_128_7d6e7::<16, 64>(elements);
-        let it = unique_u32_ptr(SmallVector_u32_16::begin(elements), SmallVector_u32_16::end(elements));
-        SmallVector_u32_16::base_pop_back_usize_7af63(
+    pub unsafe fn FromElements(elements: *mut base_SmallVector_fb147<u32, 16>, zone: *mut Zone) -> WordType<32> {
+        base_sort_T_128_7d6e7::<16>(elements);
+        let it = unique_u32_ptr(
+            <base_SmallVector_fb147<u32, 16>>::begin(elements),
+            <base_SmallVector_fb147<u32, 16>>::end(elements),
+        );
+        <base_SmallVector_fb147<u32, 16>>::base_pop_back_usize_7af63(
             elements,
-            __Cr_distance_T_T_73_f178b::<u32>(it, SmallVector_u32_16::end(elements)) as usize,
+            __Cr_distance_T_T_73_f178b::<u32>(it, <base_SmallVector_fb147<u32, 16>>::end(elements)) as usize,
         );
-        if SmallVector_u32_16::size(elements) <= turboshaft_kMaxSetSize_e2510 as usize {
-            return WordType::<32>::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16, 64>(elements, zone);
+        if <base_SmallVector_fb147<u32, 16>>::size(elements) <= turboshaft_kMaxSetSize_e2510 as usize {
+            return WordType::<32>::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16>(elements, zone);
         }
-        let range = Self::MakeRange_Vector_const_u32(
-            base_VectorOf_T_256_5c07f::<u32, 16, 64>(elements).to_Vector_const_u32_u32(),
-        );
+        let range =
+            Self::MakeRange_Vector_const_u32(base_VectorOf_T_256_5c07f::<u32, 16>(elements).to_Vector_const_u32_u32());
         let result = WordType::<32>::Range(range.first, range.second, zone);
         result
     }
@@ -359,7 +342,7 @@ impl WordOperationTyper<32> {
             {
                 to_index = to_index.wrapping_add(1);
             } else {
-                from_index = from_index.wrapping_sub(1);
+                from_index -= 1;
             }
         }
         pair::<u32, u32>::__Cr_new_T_T_141_d5787(*elements.op_index(from_index), *elements.op_index(to_index))
@@ -371,7 +354,7 @@ impl WordOperationTyper<32> {
     #[inline]
     pub unsafe fn distance_u32(from: u32, to: u32) -> u32 {
         if Self::is_wrapping_u32(from, to) {
-            Self::turboshaft_max_695d0.wrapping_sub(from).wrapping_add(to)
+            (Self::turboshaft_max_695d0 - from).wrapping_add(to)
         } else {
             to.wrapping_sub(from)
         }
@@ -391,25 +374,28 @@ impl WordOperationTyper<32> {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if WordType::<32>::is_set(lhs) && WordType::<32>::is_set(rhs) {
-            rt::local!(result_elements, SmallVector_u32_16);
-            SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<u32, 16>);
+            <base_SmallVector_fb147<u32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < WordType::<32>::set_size(lhs) {
                 let mut j: i32 = 0;
                 while j < WordType::<32>::set_size(rhs) {
-                    SmallVector_u32_16::push_back(
+                    <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(
                         result_elements,
                         WordType::<32>::set_element::<u32>(lhs, i)
                             .wrapping_add(WordType::<32>::set_element::<u32>(rhs, j)),
                     );
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return {
-                rt::temp!(t_1, SmallVector_u32_16);
-                SmallVector_u32_16::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(t_1.p(), result_elements);
+                rt::temp!(t_1, base_SmallVector_fb147<u32, 16>);
+                <base_SmallVector_fb147<u32, 16>>::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(
+                    t_1.p(),
+                    result_elements,
+                );
                 Self::FromElements(t_1.live(), zone)
             };
         }
@@ -420,7 +406,7 @@ impl WordOperationTyper<32> {
         // Check: (lhs.to - lhs.from + 1) + rhs.to - rhs.from < max
         // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
         // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
-        if Self::distance(x).wrapping_add(1) < Self::turboshaft_max_695d0.wrapping_sub(Self::distance(y)) {
+        if Self::distance(x).wrapping_add(1) < Self::turboshaft_max_695d0 - Self::distance(y) {
             return WordType::<32>::Range(x.first.wrapping_add(y.first), x.second.wrapping_add(y.second), zone);
         }
         WordType::<32>::turboshaft_Any_a89b2()
@@ -434,25 +420,28 @@ impl WordOperationTyper<32> {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if WordType::<32>::is_set(lhs) && WordType::<32>::is_set(rhs) {
-            rt::local!(result_elements, SmallVector_u32_16);
-            SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<u32, 16>);
+            <base_SmallVector_fb147<u32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < WordType::<32>::set_size(lhs) {
                 let mut j: i32 = 0;
                 while j < WordType::<32>::set_size(rhs) {
-                    SmallVector_u32_16::push_back(
+                    <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(
                         result_elements,
                         WordType::<32>::set_element::<u32>(lhs, i)
                             .wrapping_sub(WordType::<32>::set_element::<u32>(rhs, j)),
                     );
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return {
-                rt::temp!(t_1, SmallVector_u32_16);
-                SmallVector_u32_16::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(t_1.p(), result_elements);
+                rt::temp!(t_1, base_SmallVector_fb147<u32, 16>);
+                <base_SmallVector_fb147<u32, 16>>::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(
+                    t_1.p(),
+                    result_elements,
+                );
                 Self::FromElements(t_1.live(), zone)
             };
         }
@@ -464,7 +453,7 @@ impl WordOperationTyper<32> {
             // Check: (lhs.to - lhs.from + 1) + rhs.to - rhs.from < max
             // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
             // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
-            if Self::distance(x).wrapping_add(1) < Self::turboshaft_max_695d0.wrapping_sub(Self::distance(y)) {
+            if Self::distance(x).wrapping_add(1) < Self::turboshaft_max_695d0 - Self::distance(y) {
                 return WordType::<32>::Range(x.first.wrapping_sub(y.second), x.second.wrapping_sub(y.first), zone);
             }
         }
@@ -662,20 +651,23 @@ impl WordOperationTyper<64> {
 
     #[inline]
     pub unsafe fn FromElements_SmallVector_usize_16(
-        elements: *mut SmallVector_usize_16,
+        elements: *mut base_SmallVector_fb147<usize, 16>,
         zone: *mut Zone,
     ) -> WordType<64> {
-        base_sort_T_128_7dbc3::<16, 128>(elements);
-        let it = unique_usize_ptr(SmallVector_usize_16::begin(elements), SmallVector_usize_16::end(elements));
-        SmallVector_usize_16::base_pop_back_usize_7af63(
-            elements,
-            __Cr_distance_T_T_73_f178b::<usize>(it, SmallVector_usize_16::end(elements)) as usize,
+        base_sort_T_128_7dbc3::<16>(elements);
+        let it = unique_usize_ptr(
+            <base_SmallVector_fb147<usize, 16>>::begin(elements),
+            <base_SmallVector_fb147<usize, 16>>::end(elements),
         );
-        if SmallVector_usize_16::size(elements) <= turboshaft_kMaxSetSize_e2510 as usize {
-            return WordType::<64>::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16, 128>(elements, zone);
+        <base_SmallVector_fb147<usize, 16>>::base_pop_back_usize_7af63(
+            elements,
+            __Cr_distance_T_T_73_f178b::<usize>(it, <base_SmallVector_fb147<usize, 16>>::end(elements)) as usize,
+        );
+        if <base_SmallVector_fb147<usize, 16>>::size(elements) <= turboshaft_kMaxSetSize_e2510 as usize {
+            return WordType::<64>::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16>(elements, zone);
         }
         let range = Self::MakeRange_Vector_const_usize(
-            base_VectorOf_T_256_5c07f::<usize, 16, 128>(elements).to_Vector_const_usize_usize(),
+            base_VectorOf_T_256_5c07f::<usize, 16>(elements).to_Vector_const_usize_usize(),
         );
         let result = WordType::<64>::Range_usize(range.first, range.second, zone);
         result
@@ -709,7 +701,7 @@ impl WordOperationTyper<64> {
             {
                 to_index = to_index.wrapping_add(1);
             } else {
-                from_index = from_index.wrapping_sub(1);
+                from_index -= 1;
             }
         }
         pair::<usize, usize>::__Cr_new_T_T_141_d5787(*elements.op_index(from_index), *elements.op_index(to_index))
@@ -723,7 +715,7 @@ impl WordOperationTyper<64> {
     #[inline]
     pub unsafe fn distance_usize(from: usize, to: usize) -> usize {
         if Self::is_wrapping_usize(from, to) {
-            Self::turboshaft_max_7c439.wrapping_sub(from).wrapping_add(to)
+            (Self::turboshaft_max_7c439 - from).wrapping_add(to)
         } else {
             to.wrapping_sub(from)
         }
@@ -749,25 +741,28 @@ impl WordOperationTyper<64> {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if WordType::<64>::is_set(lhs) && WordType::<64>::is_set(rhs) {
-            rt::local!(result_elements, SmallVector_usize_16);
-            SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<usize, 16>);
+            <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < WordType::<64>::set_size(lhs) {
                 let mut j: i32 = 0;
                 while j < WordType::<64>::set_size(rhs) {
-                    SmallVector_usize_16::push_back(
+                    <base_SmallVector_fb147<usize, 16>>::base_push_back_T_935c9(
                         result_elements,
                         WordType::<64>::set_element::<usize>(lhs, i)
                             .wrapping_add(WordType::<64>::set_element::<usize>(rhs, j)),
                     );
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return {
-                rt::temp!(t_1, SmallVector_usize_16);
-                SmallVector_usize_16::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(t_1.p(), result_elements);
+                rt::temp!(t_1, base_SmallVector_fb147<usize, 16>);
+                <base_SmallVector_fb147<usize, 16>>::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(
+                    t_1.p(),
+                    result_elements,
+                );
                 Self::FromElements_SmallVector_usize_16(t_1.live(), zone)
             };
         }
@@ -779,7 +774,7 @@ impl WordOperationTyper<64> {
         // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
         // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
         if Self::distance_pair_usize_usize_ref(x).wrapping_add(1)
-            < Self::turboshaft_max_7c439.wrapping_sub(Self::distance_pair_usize_usize_ref(y))
+            < Self::turboshaft_max_7c439 - Self::distance_pair_usize_usize_ref(y)
         {
             return WordType::<64>::Range_usize(x.first.wrapping_add(y.first), x.second.wrapping_add(y.second), zone);
         }
@@ -798,25 +793,28 @@ impl WordOperationTyper<64> {
         // If both sides are decently small sets, we produce the product set (which
         // we convert to a range if it exceeds the set limit).
         if WordType::<64>::is_set(lhs) && WordType::<64>::is_set(rhs) {
-            rt::local!(result_elements, SmallVector_usize_16);
-            SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<usize, 16>);
+            <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < WordType::<64>::set_size(lhs) {
                 let mut j: i32 = 0;
                 while j < WordType::<64>::set_size(rhs) {
-                    SmallVector_usize_16::push_back(
+                    <base_SmallVector_fb147<usize, 16>>::base_push_back_T_935c9(
                         result_elements,
                         WordType::<64>::set_element::<usize>(lhs, i)
                             .wrapping_sub(WordType::<64>::set_element::<usize>(rhs, j)),
                     );
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return {
-                rt::temp!(t_1, SmallVector_usize_16);
-                SmallVector_usize_16::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(t_1.p(), result_elements);
+                rt::temp!(t_1, base_SmallVector_fb147<usize, 16>);
+                <base_SmallVector_fb147<usize, 16>>::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(
+                    t_1.p(),
+                    result_elements,
+                );
                 Self::FromElements_SmallVector_usize_16(t_1.live(), zone)
             };
         }
@@ -829,7 +827,7 @@ impl WordOperationTyper<64> {
             // =====> (lhs.to - lhs.from + 1) < max - rhs.to + rhs.from
             // =====> (lhs.to - lhs.from + 1) < max - (rhs.to - rhs.from)
             if Self::distance_pair_usize_usize_ref(x).wrapping_add(1)
-                < Self::turboshaft_max_7c439.wrapping_sub(Self::distance_pair_usize_usize_ref(y))
+                < Self::turboshaft_max_7c439 - Self::distance_pair_usize_usize_ref(y)
             {
                 return WordType::<64>::Range_usize(
                     x.first.wrapping_sub(y.second),
@@ -1036,7 +1034,7 @@ impl FloatOperationTyper<32> {
                 &raw const CombineWithLeft,
                 FloatType::<32>::set_element::<f32>(l, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if FloatType::<32>::has_minus_zero(l) {
             <FloatOperationTyper_ProductSet_Lambda_482<32>>::call(&raw const CombineWithLeft, -0.0f64 as f32);
@@ -1113,17 +1111,13 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts);
-        let mut parts_2 = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
         let mut results = rt::room!(__Cr_array_b7f31<f32, 4>);
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = *l_min + *r_min;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = *l_min + *r_max;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = *l_max + *r_min;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = *l_max + *r_max;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = l_min + r_min;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = l_min + r_max;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = l_max + r_min;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = l_max + r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
             if isnan(*__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, i as usize)) {
@@ -1179,17 +1173,13 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts);
-        let mut parts_2 = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
         let mut results = rt::room!(__Cr_array_b7f31<f32, 4>);
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = *l_min - *r_min;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = *l_min - *r_max;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = *l_max - *r_min;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = *l_max - *r_max;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = l_min - r_min;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = l_min - r_max;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = l_max - r_min;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = l_max - r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
             if isnan(*__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, i as usize)) {
@@ -1253,17 +1243,13 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts);
-        let mut parts_2 = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
         let mut results = rt::room!(__Cr_array_b7f31<f32, 4>);
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = *l_min * *r_min;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = *l_min * *r_max;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = *l_max * *r_min;
-        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = *l_max * *r_max;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = l_min * r_min;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = l_min * r_max;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = l_max * r_min;
+        *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = l_max * r_max;
         for i in 0..4i32 {
             if isnan(*__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, i as usize)) {
                 return FloatType::<32>::turboshaft_Any_u32_8dcbf(kNaN | kMinusZero).base;
@@ -1271,17 +1257,17 @@ impl FloatOperationTyper<32> {
         }
         let mut result_min = array_min_f32_4(&raw const results);
         let mut result_max = array_max_f32_4(&raw const results);
-        if result_min as f64 <= 0.0 && 0.0 <= result_max as f64 && ((*l_min as f64) < 0.0 || (*r_min as f64) < 0.0) {
+        if result_min as f64 <= 0.0 && 0.0 <= result_max as f64 && ((l_min as f64) < 0.0 || (r_min as f64) < 0.0) {
             special_values |= kMinusZero;
             // Remove -0.
             result_min = (result_min as f64 + 0.0) as f32;
             result_max = (result_max as f64 + 0.0) as f32;
         }
         // 0 * V8_INFINITY is NaN, regardless of sign
-        if ((*l_min == -Self::turboshaft_inf_140f8 || *l_max == Self::turboshaft_inf_140f8)
-            && (*r_min as f64 <= 0.0 && 0.0 <= *r_max as f64))
-            || ((*r_min == -Self::turboshaft_inf_140f8 || *r_max == Self::turboshaft_inf_140f8)
-                && (*l_min as f64 <= 0.0 && 0.0 <= *l_max as f64))
+        if ((l_min == -Self::turboshaft_inf_140f8 || l_max == Self::turboshaft_inf_140f8)
+            && (r_min as f64 <= 0.0 && 0.0 <= r_max as f64))
+            || ((r_min == -Self::turboshaft_inf_140f8 || r_max == Self::turboshaft_inf_140f8)
+                && (l_min as f64 <= 0.0 && 0.0 <= l_max as f64))
         {
             special_values |= kNaN;
         }
@@ -1307,45 +1293,41 @@ impl FloatOperationTyper<32> {
                 return result;
             }
         }
-        let mut parts = FloatType::<32>::turboshaft_minmax_const_fac19(l);
-        let l_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts);
-        let mut parts_2 = FloatType::<32>::turboshaft_minmax_const_fac19(r);
-        let r_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<32>::turboshaft_minmax_const_fac19(l);
+        let pair { first: r_min, second: r_max } = FloatType::<32>::turboshaft_minmax_const_fac19(r);
         let maybe_nan = FloatType::<32>::has_nan(l)
             || Self::IsZeroish(r)
-            || ((*l_min == -Self::turboshaft_inf_140f8 || *l_max == Self::turboshaft_inf_140f8)
-                && (*r_min == -Self::turboshaft_inf_140f8 || *r_max == Self::turboshaft_inf_140f8));
+            || ((l_min == -Self::turboshaft_inf_140f8 || l_max == Self::turboshaft_inf_140f8)
+                && (r_min == -Self::turboshaft_inf_140f8 || r_max == Self::turboshaft_inf_140f8));
         // Try to rule out -0.
         // -0 / r (r > 0)
         // 0 / r (r < 0)
         let mut maybe_minuszero =
-            (FloatType::<32>::has_minus_zero(l) && *r_max > 0.0) || (FloatType::<32>::Contains(l, 0.0) && *r_min < 0.0);
+            (FloatType::<32>::has_minus_zero(l) && r_max > 0.0) || (FloatType::<32>::Contains(l, 0.0) && r_min < 0.0);
         // if l can be negative and r can be positive, check if it can happen that
         // the division can produce a minus zero. by dividing a small negative
         // number by a large positive number.
-        if !maybe_minuszero && *l_min < 0.0 && *r_max > 0.0 {
-            let closest_neg: f32 = if *l_max < 0.0 { *l_max } else { -1e-45 };
-            maybe_minuszero = is_minus_zero_f32(closest_neg / *r_max);
+        if !maybe_minuszero && l_min < 0.0 && r_max > 0.0 {
+            let closest_neg: f32 = if l_max < 0.0 { l_max } else { -1e-45 };
+            maybe_minuszero = is_minus_zero_f32(closest_neg / r_max);
         }
         // Repeat the same for a small positive number and a large negative number.
-        if !maybe_minuszero && *l_max > 0.0 && *r_min < 0.0 {
-            let closest_pos: f32 = if *l_min > 0.0 { *l_min } else { 1e-45 };
-            maybe_minuszero = is_minus_zero_f32(closest_pos / *r_min);
+        if !maybe_minuszero && l_max > 0.0 && r_min < 0.0 {
+            let closest_pos: f32 = if l_min > 0.0 { l_min } else { 1e-45 };
+            maybe_minuszero = is_minus_zero_f32(closest_pos / r_min);
         }
         let special_values: u32 = if maybe_nan { kNaN } else { 0 } | if maybe_minuszero { kMinusZero } else { 0 };
-        let r_all_positive = *r_min >= 0.0 && !FloatType::<32>::has_minus_zero(r);
-        let r_all_negative = *r_max < 0.0;
+        let r_all_positive = r_min >= 0.0 && !FloatType::<32>::has_minus_zero(r);
+        let r_all_negative = r_max < 0.0;
         // If r doesn't span 0, we can try to compute a more precise type.
         if r_all_positive || r_all_negative {
             // If r does not contain 0 or -0, we can compute a range.
-            if *r_min > 0.0 && !FloatType::<32>::has_minus_zero(r) {
+            if r_min > 0.0 && !FloatType::<32>::has_minus_zero(r) {
                 let mut results = rt::room!(__Cr_array_b7f31<f32, 4>);
-                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = *l_min / *r_min;
-                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = *l_min / *r_max;
-                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = *l_max / *r_min;
-                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = *l_max / *r_max;
+                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 0) = l_min / r_min;
+                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 1) = l_min / r_max;
+                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 2) = l_max / r_min;
+                *__Cr_array_b7f31::<f32, 4>::op_index(&raw mut results, 3) = l_max / r_max;
                 for res in rt::values(
                     __Cr_array_b7f31::<f32, 4>::begin(&raw mut results).__i_,
                     __Cr_array_b7f31::<f32, 4>::end(&raw mut results).__i_,
@@ -1359,7 +1341,7 @@ impl FloatOperationTyper<32> {
                 return Self::Range(result_min, result_max, special_values, zone).base;
             }
             // Otherwise we try to check for the sign of the result.
-            if *l_max < 0.0 {
+            if l_max < 0.0 {
                 if r_all_positive {
                     // All values are negative.
                     return Self::Range(-Self::turboshaft_inf_140f8, next_smaller_f32(0.0), special_values, zone).base;
@@ -1367,7 +1349,7 @@ impl FloatOperationTyper<32> {
                     // All values are positive.
                     return Self::Range(0.0, Self::turboshaft_inf_140f8, special_values, zone).base;
                 }
-            } else if *l_min >= 0.0 && !FloatType::<32>::has_minus_zero(l) {
+            } else if l_min >= 0.0 && !FloatType::<32>::has_minus_zero(l) {
                 if r_all_positive {
                     // All values are positive.
                     return Self::Range(0.0, Self::turboshaft_inf_140f8, special_values, zone).base;
@@ -1404,17 +1386,13 @@ impl FloatOperationTyper<32> {
         let special_values: u32 = if maybe_nan { kNaN } else { 0 } | if maybe_minuszero { kMinusZero } else { 0 };
         // For integer inputs {l} and {r} we can infer a precise type.
         if Self::IsIntegerSet(&raw const l) && Self::IsIntegerSet(&raw const r) {
-            let mut parts = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
-            let l_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts);
-            let l_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts);
-            let mut parts_2 = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
-            let r_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts_2);
-            let r_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts_2);
+            let pair { first: l_min, second: l_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
+            let pair { first: r_min, second: r_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
             // l % r is:
             // - never greater than abs(l)
             // - never greater than abs(r) - 1
-            let l_abs: f32 = rt::max(crate::lib::__math::abs::abs(*l_min), crate::lib::__math::abs::abs(*l_max));
-            let mut r_abs: f32 = rt::max(crate::lib::__math::abs::abs(*r_min), crate::lib::__math::abs::abs(*r_max));
+            let l_abs: f32 = rt::max(crate::lib::__math::abs::abs(l_min), crate::lib::__math::abs::abs(l_max));
+            let mut r_abs: f32 = rt::max(crate::lib::__math::abs::abs(r_min), crate::lib::__math::abs::abs(r_max));
             // If rhs is 0, we can only produce NaN.
             if r_abs == 0.0 {
                 return FloatType::<32>::NaN::<{ FloatType::<32>::turboshaft_KIND_e2278 }>().base;
@@ -1423,10 +1401,10 @@ impl FloatOperationTyper<32> {
             let abs: f32 = rt::min(l_abs, r_abs);
             let mut min = 0.0f64 as f32;
             let mut max = 0.0f64 as f32;
-            if *l_min as f64 >= 0.0 {
+            if l_min as f64 >= 0.0 {
                 // {l} positive.
                 max = abs;
-            } else if *l_max as f64 <= 0.0 {
+            } else if l_max as f64 <= 0.0 {
                 // {l} negative.
                 min = (0.0 - abs as f64) as f32;
             } else {
@@ -1436,19 +1414,19 @@ impl FloatOperationTyper<32> {
             }
             if min == max {
                 return {
-                    let mut t_2 = rt::room!([f32; 1]);
-                    rt::temp!(t_1, vector_f32);
+                    let mut t_4 = rt::room!([f32; 1]);
+                    rt::temp!(t_3, vector_f32);
                     vector_f32::__Cr_ctor_T_494ed(
-                        t_1.p(),
+                        t_3.p(),
                         initializer_list::<f32> {
                             __begin_: {
-                                t_2 = [min];
-                                &raw const t_2
+                                t_4 = [min];
+                                &raw const t_4
                             } as *const f32,
                             __size_: 1,
                         },
                     );
-                    Self::Set(t_1.live(), special_values, zone).base
+                    Self::Set(t_3.live(), special_values, zone).base
                 };
             }
             return Self::Range(min, max, special_values, zone).base;
@@ -1493,14 +1471,10 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts);
-        let mut parts_2 = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts_2);
-        let min: f32 = rt::min(*l_min, *r_min);
-        let max: f32 = rt::min(*l_max, *r_max);
+        let pair { first: l_min, second: l_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
+        let min: f32 = rt::min(l_min, r_min);
+        let max: f32 = rt::min(l_max, r_max);
         Self::Range(min, max, special_values, zone).base
     }
 
@@ -1540,14 +1514,10 @@ impl FloatOperationTyper<32> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts);
-        let mut parts_2 = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f32, f32>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f32, f32>(&raw mut parts_2);
-        let min: f32 = rt::max(*l_min, *r_min);
-        let max: f32 = rt::max(*l_max, *r_max);
+        let pair { first: l_min, second: l_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<32>::turboshaft_minmax_const_fac19(&raw const r);
+        let min: f32 = rt::max(l_min, r_min);
+        let max: f32 = rt::max(l_max, r_max);
         Self::Range(min, max, special_values, zone).base
     }
 
@@ -1813,7 +1783,7 @@ impl FloatOperationTyper<64> {
                 &raw const CombineWithLeft,
                 FloatType::<64>::set_element::<f64>(l, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if FloatType::<64>::has_minus_zero(l) {
             FloatOperationTyper_ProductSet_Lambda_482::<64, f64>::call_f64(&raw const CombineWithLeft, -0.0);
@@ -1899,17 +1869,13 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts);
-        let mut parts_2 = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
         let mut results = rt::room!(__Cr_array_b7f31<f64, 4>);
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = *l_min + *r_min;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = *l_min + *r_max;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = *l_max + *r_min;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = *l_max + *r_max;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = l_min + r_min;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = l_min + r_max;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = l_max + r_min;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = l_max + r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
             if isnan_f64(*__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, i as usize)) {
@@ -1973,17 +1939,13 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts);
-        let mut parts_2 = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
         let mut results = rt::room!(__Cr_array_b7f31<f64, 4>);
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = *l_min - *r_min;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = *l_min - *r_max;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = *l_max - *r_min;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = *l_max - *r_max;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = l_min - r_min;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = l_min - r_max;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = l_max - r_min;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = l_max - r_max;
         let mut nans: i32 = 0;
         for i in 0..4i32 {
             if isnan_f64(*__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, i as usize)) {
@@ -2055,17 +2017,13 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts);
-        let mut parts_2 = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
         let mut results = rt::room!(__Cr_array_b7f31<f64, 4>);
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = *l_min * *r_min;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = *l_min * *r_max;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = *l_max * *r_min;
-        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = *l_max * *r_max;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = l_min * r_min;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = l_min * r_max;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = l_max * r_min;
+        *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = l_max * r_max;
         for i in 0..4i32 {
             if isnan_f64(*__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, i as usize)) {
                 return FloatType::<64>::turboshaft_Any_u32_09bcf(kNaN | kMinusZero).base;
@@ -2073,17 +2031,17 @@ impl FloatOperationTyper<64> {
         }
         let mut result_min = array_min_f64_4(&raw const results);
         let mut result_max = array_max_f64_4(&raw const results);
-        if result_min <= 0.0 && 0.0 <= result_max && (*l_min < 0.0 || *r_min < 0.0) {
+        if result_min <= 0.0 && 0.0 <= result_max && (l_min < 0.0 || r_min < 0.0) {
             special_values |= kMinusZero;
             // Remove -0.
             result_min += 0.0;
             result_max += 0.0;
         }
         // 0 * V8_INFINITY is NaN, regardless of sign
-        if ((*l_min == -Self::turboshaft_inf_ec858 || *l_max == Self::turboshaft_inf_ec858)
-            && (*r_min <= 0.0 && 0.0 <= *r_max))
-            || ((*r_min == -Self::turboshaft_inf_ec858 || *r_max == Self::turboshaft_inf_ec858)
-                && (*l_min <= 0.0 && 0.0 <= *l_max))
+        if ((l_min == -Self::turboshaft_inf_ec858 || l_max == Self::turboshaft_inf_ec858)
+            && (r_min <= 0.0 && 0.0 <= r_max))
+            || ((r_min == -Self::turboshaft_inf_ec858 || r_max == Self::turboshaft_inf_ec858)
+                && (l_min <= 0.0 && 0.0 <= l_max))
         {
             special_values |= kNaN;
         }
@@ -2109,45 +2067,41 @@ impl FloatOperationTyper<64> {
                 return result;
             }
         }
-        let mut parts = FloatType::<64>::turboshaft_minmax_const_c4a08(l);
-        let l_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts);
-        let mut parts_2 = FloatType::<64>::turboshaft_minmax_const_c4a08(r);
-        let r_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts_2);
+        let pair { first: l_min, second: l_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(l);
+        let pair { first: r_min, second: r_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(r);
         let maybe_nan = FloatType::<64>::has_nan(l)
             || Self::IsZeroish_Float64Type_ref(r)
-            || ((*l_min == -Self::turboshaft_inf_ec858 || *l_max == Self::turboshaft_inf_ec858)
-                && (*r_min == -Self::turboshaft_inf_ec858 || *r_max == Self::turboshaft_inf_ec858));
+            || ((l_min == -Self::turboshaft_inf_ec858 || l_max == Self::turboshaft_inf_ec858)
+                && (r_min == -Self::turboshaft_inf_ec858 || r_max == Self::turboshaft_inf_ec858));
         // Try to rule out -0.
         // -0 / r (r > 0)
         // 0 / r (r < 0)
-        let mut maybe_minuszero = (FloatType::<64>::has_minus_zero(l) && *r_max > 0.0)
-            || (FloatType::<64>::Contains_f64(l, 0.0) && *r_min < 0.0);
+        let mut maybe_minuszero = (FloatType::<64>::has_minus_zero(l) && r_max > 0.0)
+            || (FloatType::<64>::Contains_f64(l, 0.0) && r_min < 0.0);
         // if l can be negative and r can be positive, check if it can happen that
         // the division can produce a minus zero. by dividing a small negative
         // number by a large positive number.
-        if !maybe_minuszero && *l_min < 0.0 && *r_max > 0.0 {
-            let closest_neg: f64 = if *l_max < 0.0 { *l_max } else { -5e-324 };
-            maybe_minuszero = is_minus_zero_f64(closest_neg / *r_max);
+        if !maybe_minuszero && l_min < 0.0 && r_max > 0.0 {
+            let closest_neg: f64 = if l_max < 0.0 { l_max } else { -5e-324 };
+            maybe_minuszero = is_minus_zero_f64(closest_neg / r_max);
         }
         // Repeat the same for a small positive number and a large negative number.
-        if !maybe_minuszero && *l_max > 0.0 && *r_min < 0.0 {
-            let closest_pos: f64 = if *l_min > 0.0 { *l_min } else { 5e-324 };
-            maybe_minuszero = is_minus_zero_f64(closest_pos / *r_min);
+        if !maybe_minuszero && l_max > 0.0 && r_min < 0.0 {
+            let closest_pos: f64 = if l_min > 0.0 { l_min } else { 5e-324 };
+            maybe_minuszero = is_minus_zero_f64(closest_pos / r_min);
         }
         let special_values: u32 = if maybe_nan { kNaN } else { 0 } | if maybe_minuszero { kMinusZero } else { 0 };
-        let r_all_positive = *r_min >= 0.0 && !FloatType::<64>::has_minus_zero(r);
-        let r_all_negative = *r_max < 0.0;
+        let r_all_positive = r_min >= 0.0 && !FloatType::<64>::has_minus_zero(r);
+        let r_all_negative = r_max < 0.0;
         // If r doesn't span 0, we can try to compute a more precise type.
         if r_all_positive || r_all_negative {
             // If r does not contain 0 or -0, we can compute a range.
-            if *r_min > 0.0 && !FloatType::<64>::has_minus_zero(r) {
+            if r_min > 0.0 && !FloatType::<64>::has_minus_zero(r) {
                 let mut results = rt::room!(__Cr_array_b7f31<f64, 4>);
-                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = *l_min / *r_min;
-                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = *l_min / *r_max;
-                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = *l_max / *r_min;
-                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = *l_max / *r_max;
+                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 0) = l_min / r_min;
+                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 1) = l_min / r_max;
+                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 2) = l_max / r_min;
+                *__Cr_array_b7f31::<f64, 4>::op_index(&raw mut results, 3) = l_max / r_max;
                 for res in rt::values(
                     __Cr_array_b7f31::<f64, 4>::begin(&raw mut results).__i_,
                     __Cr_array_b7f31::<f64, 4>::end(&raw mut results).__i_,
@@ -2161,7 +2115,7 @@ impl FloatOperationTyper<64> {
                 return Self::Range_f64(result_min, result_max, special_values, zone).base;
             }
             // Otherwise we try to check for the sign of the result.
-            if *l_max < 0.0 {
+            if l_max < 0.0 {
                 if r_all_positive {
                     // All values are negative.
                     return Self::Range_f64(-Self::turboshaft_inf_ec858, next_smaller_f64(0.0), special_values, zone)
@@ -2170,7 +2124,7 @@ impl FloatOperationTyper<64> {
                     // All values are positive.
                     return Self::Range_f64(0.0, Self::turboshaft_inf_ec858, special_values, zone).base;
                 }
-            } else if *l_min >= 0.0 && !FloatType::<64>::has_minus_zero(l) {
+            } else if l_min >= 0.0 && !FloatType::<64>::has_minus_zero(l) {
                 if r_all_positive {
                     // All values are positive.
                     return Self::Range_f64(0.0, Self::turboshaft_inf_ec858, special_values, zone).base;
@@ -2216,17 +2170,13 @@ impl FloatOperationTyper<64> {
         let special_values: u32 = if maybe_nan { kNaN } else { 0 } | if maybe_minuszero { kMinusZero } else { 0 };
         // For integer inputs {l} and {r} we can infer a precise type.
         if Self::IsIntegerSet_Float64Type_ref(&raw const l) && Self::IsIntegerSet_Float64Type_ref(&raw const r) {
-            let mut parts = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
-            let l_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts);
-            let l_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts);
-            let mut parts_2 = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
-            let r_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts_2);
-            let r_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts_2);
+            let pair { first: l_min, second: l_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
+            let pair { first: r_min, second: r_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
             // l % r is:
             // - never greater than abs(l)
             // - never greater than abs(r) - 1
-            let l_abs: f64 = rt::max(abs_f64(*l_min), abs_f64(*l_max));
-            let mut r_abs: f64 = rt::max(abs_f64(*r_min), abs_f64(*r_max));
+            let l_abs: f64 = rt::max(abs_f64(l_min), abs_f64(l_max));
+            let mut r_abs: f64 = rt::max(abs_f64(r_min), abs_f64(r_max));
             // If rhs is 0, we can only produce NaN.
             if r_abs == 0.0 {
                 return FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>().base;
@@ -2235,10 +2185,10 @@ impl FloatOperationTyper<64> {
             let abs: f64 = rt::min(l_abs, r_abs);
             let mut min: f64 = 0.0;
             let mut max: f64 = 0.0;
-            if *l_min >= 0.0 {
+            if l_min >= 0.0 {
                 // {l} positive.
                 max = abs;
-            } else if *l_max <= 0.0 {
+            } else if l_max <= 0.0 {
                 // {l} negative.
                 min = 0.0 - abs;
             } else {
@@ -2248,19 +2198,19 @@ impl FloatOperationTyper<64> {
             }
             if min == max {
                 return {
-                    let mut t_2 = rt::room!([f64; 1]);
-                    rt::temp!(t_1, vector_f64);
+                    let mut t_4 = rt::room!([f64; 1]);
+                    rt::temp!(t_3, vector_f64);
                     vector_f64::__Cr_ctor_T_494ed(
-                        t_1.p(),
+                        t_3.p(),
                         initializer_list::<f64> {
                             __begin_: {
-                                t_2 = [min];
-                                &raw const t_2
+                                t_4 = [min];
+                                &raw const t_4
                             } as *const f64,
                             __size_: 1,
                         },
                     );
-                    Self::Set_vector_f64(t_1.live(), special_values, zone).base
+                    Self::Set_vector_f64(t_3.live(), special_values, zone).base
                 };
             }
             return Self::Range_f64(min, max, special_values, zone).base;
@@ -2313,14 +2263,10 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts);
-        let mut parts_2 = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts_2);
-        let min: f64 = rt::min(*l_min, *r_min);
-        let max: f64 = rt::min(*l_max, *r_max);
+        let pair { first: l_min, second: l_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
+        let min: f64 = rt::min(l_min, r_min);
+        let max: f64 = rt::min(l_max, r_max);
         Self::Range_f64(min, max, special_values, zone).base
     }
 
@@ -2368,14 +2314,10 @@ impl FloatOperationTyper<64> {
             }
         }
         // Otherwise just construct a range.
-        let mut parts = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
-        let l_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts);
-        let l_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts);
-        let mut parts_2 = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
-        let r_min = __Cr_get_T_610_8d36b::<f64, f64>(&raw mut parts_2);
-        let r_max = __Cr_get_T_610_04e97::<f64, f64>(&raw mut parts_2);
-        let min: f64 = rt::max(*l_min, *r_min);
-        let max: f64 = rt::max(*l_max, *r_max);
+        let pair { first: l_min, second: l_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const l);
+        let pair { first: r_min, second: r_max } = FloatType::<64>::turboshaft_minmax_const_c4a08(&raw const r);
+        let min: f64 = rt::max(l_min, r_min);
+        let max: f64 = rt::max(l_max, r_max);
         Self::Range_f64(min, max, special_values, zone).base
     }
 
@@ -2740,7 +2682,7 @@ impl FloatOperationTyper_ProductSet_Lambda_482<32> {
                     FloatType::<32>::set_element::<f32>((*this).r, j),
                 ),
             );
-            j = j.wrapping_add(1);
+            j += 1;
         }
         if FloatType::<32>::has_minus_zero((*this).r) {
             vector_f32::__Cr_push_back_T_780bf(
@@ -2770,7 +2712,7 @@ impl FloatOperationTyper_ProductSet_Lambda_482<64, f64> {
                     FloatType::<64>::set_element::<f64>((*this).r, j),
                 ),
             );
-            j = j.wrapping_add(1);
+            j += 1;
         }
         if FloatType::<64>::has_minus_zero((*this).r) {
             vector_f64::__Cr_push_back_T_780bf(
@@ -3016,13 +2958,13 @@ impl Typer {
         if reps.size() == 1 {
             return Self::TypeForRepresentation(*reps.op_index(0));
         }
-        rt::local!(tuple_types, SmallVector_Type_4);
-        SmallVector_Type_4::ctor::<{ base_kInlineSize_b0ac7 }>(tuple_types);
+        rt::local!(tuple_types, base_SmallVector_fb147<Type, 4>);
+        <base_SmallVector_fb147<Type, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(tuple_types);
         let _tuple_types = rt::guard(tuple_types);
         for rep in rt::values(reps.begin(), reps.end()) {
-            SmallVector_Type_4::push_back(tuple_types, Self::TypeForRepresentation(rep));
+            <base_SmallVector_fb147<Type, 4>>::base_push_back_T_935c9(tuple_types, Self::TypeForRepresentation(rep));
         }
-        TupleType::Tuple(base_VectorOf_T_256_5c07f::<Type, 4, 96>(tuple_types), zone).base
+        TupleType::Tuple(base_VectorOf_T_256_5c07f::<Type, 4>(tuple_types), zone).base
     }
 
     #[inline]
@@ -3767,16 +3709,19 @@ impl Typer {
             // The input is implicitly converted to word32.
             let w64 = Type::AsWord64(input);
             if WordType::<64>::is_set(w64) {
-                rt::local!(elements, SmallVector_u32_16);
-                SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(elements);
+                rt::local!(elements, base_SmallVector_fb147<u32, 16>);
+                <base_SmallVector_fb147<u32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(elements);
                 let _elements = rt::guard(elements);
                 let range_1 = WordType::<64>::set_elements::<usize>(w64);
                 for e in rt::values(range_1.begin(), range_1.end()) {
-                    SmallVector_u32_16::push_back(elements, e as u32);
+                    <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(elements, e as u32);
                 }
                 return {
-                    rt::temp!(t_1, SmallVector_u32_16);
-                    SmallVector_u32_16::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(t_1.p(), elements);
+                    rt::temp!(t_1, base_SmallVector_fb147<u32, 16>);
+                    <base_SmallVector_fb147<u32, 16>>::base_ctor_T_7725f::<{ base_kInlineSize_d7631 }>(
+                        t_1.p(),
+                        elements,
+                    );
                     WordOperationTyper::<32>::FromElements(t_1.live(), zone)
                 };
             }
@@ -3890,7 +3835,7 @@ impl Typer {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
-        op_shl((s as *mut u8).add(16) as *mut ostream, expected);
+        op_shl((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, expected);
         {
             rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);

@@ -73,12 +73,12 @@ impl ValueTest_TypecheckWitness_Test {
         )));
         let foo = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         );
         let bar = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"bar".as_ptr() as *const [i8; 4],
+            rt::literal(b"bar\0"),
             new_string_type::kNormal,
         );
         rt::local!(witness, TypecheckWitness);
@@ -740,7 +740,7 @@ impl ValueTest_ToUint32_Test {
         }
         let neg_str = Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"-37".as_ptr() as *const [i8; 4],
+            rt::literal(b"-37\0"),
             new_string_type::kNormal,
         ));
         let str_uint32 = MaybeLocal::<Uint32>::ToLocalChecked(&mut Value::ToUint32(

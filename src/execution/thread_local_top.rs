@@ -270,3 +270,5 @@ impl ThreadLocalTop {
     #[inline]
     pub unsafe fn CallDepthIsZero(this: *const Self) -> bool { (*this).last_api_entry_ == kNullAddress }
 }
+
+const _: () = assert!(ThreadLocalTop::kSizeInBytes as usize == size_of::<ThreadLocalTop>());

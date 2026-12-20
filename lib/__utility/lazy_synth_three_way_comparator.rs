@@ -170,7 +170,7 @@ pub type __lazy_compare_result_StoreInfoCompare_604e = __lazy_compare_result<Sto
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_b747 =
-    __lazy_compare_result<ParserImpl_CaptureNameLess<u8>, *mut Capture>;
+    __lazy_compare_result<ParserImpl_CaptureNameLess<u8, 0>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_2381 =
@@ -178,7 +178,7 @@ pub type __lazy_compare_result_CaptureNameLess_2381 =
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_f774 =
-    __lazy_compare_result<ParserImpl_CaptureNameLess<u16>, *mut Capture>;
+    __lazy_compare_result<ParserImpl_CaptureNameLess<u16, 0>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_b279 =
@@ -459,7 +459,7 @@ pub type __lazy_synth_three_way_comparator_StoreInfoCompare_dfb1 =
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_21b2 =
-    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u8>, *mut Capture>;
+    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u8, 0>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_3c6d =
@@ -467,7 +467,7 @@ pub type __lazy_synth_three_way_comparator_CaptureNameLess_3c6d =
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_23a6 =
-    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u16>, *mut Capture>;
+    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u16, 0>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_a668 =

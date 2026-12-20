@@ -1402,7 +1402,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         let mut i: usize = 0;
         while i < rt::len(end) {
             BytecodeArrayBuilder::Bind(builder, (end as *mut BytecodeLabel).add(i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Return must be the last instruction.
         BytecodeArrayBuilder::Return(builder);
@@ -1427,10 +1427,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         rt::check!(_cmp, V8_Fatal, c"the_array->frame_size() == builder.total_register_count() * kSystemPointerSize");
         // Build scorecard of bytecodes encountered in the BytecodeArray.
         rt::local!(scorecard, vector_i32);
-        vector_i32::__Cr_ctor_usize_b679f(
-            scorecard,
-            (Bytecodes::ToByte(bytecode::kLast) as i32).wrapping_add(1) as usize,
-        );
+        vector_i32::__Cr_ctor_usize_b679f(scorecard, (Bytecodes::ToByte(bytecode::kLast) as i32 + 1) as usize);
         let _scorecard = rt::guard(scorecard);
         let mut final_bytecode = bytecode::kLdaZero;
         let mut i: i32 = 0;
@@ -1444,10 +1441,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             if Bytecodes::IsPrefixScalingBytecode(final_bytecode) {
                 operand_scale = Bytecodes::PrefixBytecodeToOperandScale(final_bytecode);
                 prefix_offset = 1;
-                code = BytecodeArray::get(
-                    the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    i.wrapping_add(1),
-                );
+                code = BytecodeArray::get(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i + 1);
                 let p_11 = vector_i32::op_index(scorecard, code as usize);
                 *p_11 = (*p_11).wrapping_add(1);
                 final_bytecode = Bytecodes::FromByte(code);
@@ -7939,10 +7933,10 @@ impl BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
                         ),
                     ),
                 );
-                let total_registers = locals.wrapping_add(temps);
+                let total_registers = locals + temps;
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     BytecodeArray::frame_size(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    total_registers.wrapping_mul(kSystemPointerSize),
+                    total_registers * kSystemPointerSize,
                 );
                 rt::check!(_cmp, V8_Fatal, c"the_array->frame_size() == total_registers * kSystemPointerSize");
             }
@@ -8875,7 +8869,7 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
             rt::check!(_cmp, V8_Fatal, c"Bytecodes::NumberOfOperands(Bytecode::kJumpLoop) == 3");
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                 BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0),
-                i.wrapping_mul(6).wrapping_add(6),
+                i * 6 + 6,
             );
             rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == i * 6 + 6");
             BytecodeArrayIterator::Advance(iterator);
@@ -9029,7 +9023,7 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
             BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(
                 builder,
                 small_jump_table,
-                small_jump_table_base.wrapping_add(i),
+                small_jump_table_base + i,
             ));
         }
         BytecodeArrayBuilder::Return(builder);
@@ -9209,7 +9203,7 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
             BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(
                 builder,
                 large_jump_table,
-                large_jump_table_base.wrapping_add(i),
+                large_jump_table_base + i,
             ));
         }
         BytecodeArrayBuilder::Return(builder);

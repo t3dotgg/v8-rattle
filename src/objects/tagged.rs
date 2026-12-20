@@ -201,7 +201,7 @@ impl Tagged_TaggedIndex {
     #[inline(always)]
     pub unsafe fn value(self) -> isize {
         // Truncate and shift down (requires >> to be sign extending).
-        (self.base.ptr() as isize).wrapping_shr(kSmiTagSize as u32)
+        self.base.ptr() as isize >> kSmiTagSize
     }
 }
 

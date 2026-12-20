@@ -49,7 +49,7 @@ pub unsafe fn acosh(x: f64) -> f64 {
             // acosh(huge)=log(2x)
             log(x) + acosh_ln2
         }
-    } else if (hx.wrapping_sub(0x3FF00000) as u32 | lx) == 0 {
+    } else if ((hx - 0x3FF00000) as u32 | lx) == 0 {
         // acosh(1) = 0
         0.0
     } else if hx > 0x40000000 {

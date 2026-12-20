@@ -10,6 +10,7 @@ use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
+use rt::offset_of;
 
 impl FileOutputStream {
     pub unsafe fn WriteAsciiChunk(this: *mut Self, data: *mut i8, size: i32) -> OutputStream_WriteResult {
@@ -22,7 +23,11 @@ impl FileOutputStream {
 
 impl StringOutputStream {
     pub unsafe fn WriteAsciiChunk(this: *mut Self, data: *mut i8, size: i32) -> OutputStream_WriteResult {
-        ostream::write((&raw mut (*this).os_ as *mut u8).add(16) as *mut ostream, data, size as isize);
+        ostream::write(
+            (&raw mut (*this).os_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            data,
+            size as isize,
+        );
         OutputStream::kContinue
     }
 

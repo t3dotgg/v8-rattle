@@ -746,11 +746,7 @@ impl IsolateGroup {
         (*this).memory_pool_ = unique_ptr_MemoryPool::new_157();
         (*this).init_code_range_ = atomic_u8::__Cr_new_T_c444d(0);
         (*this).code_range_ = unique_ptr_CodeRange::new_157();
-        (*this).external_ref_table_ = {
-            let mut v_1: [usize; 1578] = [0; 1578];
-            v_1[0] = 0;
-            v_1
-        };
+        (*this).external_ref_table_ = [0; ExternalReferenceTable::kSizeIsolateIndependent as usize];
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).read_only_artifacts_ = unique_ptr_ReadOnlyArtifacts::new_157();
         (*this).shared_read_only_heap_ = std::ptr::null_mut::<ReadOnlyHeap>();
@@ -763,7 +759,7 @@ impl IsolateGroup {
         rt::construct_array(
             &raw mut (*this).metadata_pointer_table_ as *mut IsolateGroup_BasePageTableEntry,
             rt::len(&raw const (*this).metadata_pointer_table_),
-            |e_2| *e_2 = IsolateGroup_BasePageTableEntry::new(),
+            |e_1| *e_1 = IsolateGroup_BasePageTableEntry::new(),
         );
         TrustedRange::ctor(&raw mut (*this).trusted_range_);
     }

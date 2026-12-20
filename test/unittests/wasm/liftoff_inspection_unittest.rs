@@ -277,7 +277,7 @@ impl LiftoffCompileEnvironment {
         return_types: initializer_list<ValueType>,
         param_types: initializer_list<ValueType>,
     ) -> *mut Signature<ValueType> {
-        let storage = Zone::AllocateArray::<ValueType>(
+        let storage = Zone::internal_AllocateArray_usize_115_76b27::<ValueType>(
             &raw mut (*this).zone_,
             return_types.size().wrapping_add(param_types.size()),
         );
@@ -763,7 +763,7 @@ impl LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (47i32 & ((1 << 7) - 1)) as u8,
+                    47 & (1u8 << 7).wrapping_sub(1),
                     kExprCallIndirect as u8,
                     ToByte(0),
                     0,
@@ -1493,7 +1493,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (13i32 & ((1 << 7) - 1)) as u8,
+                    13 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalSet as u8,
                     0,
                     kExprLocalGet as u8,
@@ -1684,7 +1684,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (47i32 & ((1 << 7) - 1)) as u8,
+                    47 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalGet as u8,
                     0,
                     kExprCallIndirect as u8,
@@ -1896,7 +1896,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (42i32 & ((1 << 7) - 1)) as u8,
+                    42 & (1u8 << 7).wrapping_sub(1),
                     kExprLoop as u8,
                     kVoidCode,
                     kExprLocalGet as u8,
@@ -2462,7 +2462,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
                         kExprTry as u8,
                         ValueTypeBase::value_type_code(kWasmI32_.p() as *const ValueTypeBase),
                         kExprI32Const as u8,
-                        ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2471,7 +2471,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
                         ex as u8,
                         kExprCatchAll as u8,
                         kExprI32Const as u8,
-                        ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,

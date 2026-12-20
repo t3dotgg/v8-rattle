@@ -50,8 +50,6 @@ use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Pay
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::inlined_vector::Storage_u8_2048_allocator_u8_Data;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::Storage_FormatArgImpl_4_d87f_Data;
 
 /// -----------------------------------------------------------------------------
 /// InlinedVector
@@ -65,7 +63,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::S
 /// designed to cover the same API footprint as covered by `std::vector`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InlinedVector<T, const N: usize, U = Storage_Data<T, N, 40>> {
+pub struct InlinedVector<T, const N: usize, U = Storage_Data<T, N>> {
     pub storage_: Storage<T, N, U>,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -78,7 +76,7 @@ impl rt::Destroy for InlinedVector<Payload, 1> {
 }
 
 #[cfg(feature = "v8")]
-pub type InlinedVector_FormatArgImpl_4 = InlinedVector<FormatArgImpl, 4, Storage_FormatArgImpl_4_d87f_Data>;
+pub type InlinedVector_FormatArgImpl_4 = InlinedVector<FormatArgImpl, 4, Storage_Data<FormatArgImpl, 4>>;
 
 #[cfg(feature = "unittests")]
 pub type InlinedVector_u8_2048 = InlinedVector<u8, 2048, Storage_u8_2048_allocator_u8_Data>;

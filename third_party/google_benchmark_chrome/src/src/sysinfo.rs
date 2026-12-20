@@ -174,9 +174,9 @@ pub unsafe fn CpuScaling(num_cpus: i32) -> CPUInfo_Scaling {
             let mut governor_file = rt::room!(basic_string<i8>);
             StrCat_i8_array_ref_b779(
                 &raw mut governor_file,
-                c"/sys/devices/system/cpu/cpu".as_ptr() as *const [i8; 28],
+                rt::literal(b"/sys/devices/system/cpu/cpu\0"),
                 &raw mut cpu,
-                c"/cpufreq/scaling_governor".as_ptr() as *const [i8; 26],
+                rt::literal(b"/cpufreq/scaling_governor\0"),
             );
             let _governor_file = rt::guard(&raw mut governor_file);
             if ReadFromFile_string(&raw const governor_file, res)
@@ -255,19 +255,13 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
         CPUInfo_CacheInfo::ctor(info);
         let _info = rt::guard(info);
         let mut fpath = rt::room!(basic_string<i8>);
-        StrCat_string_ref_f308(
-            &raw mut fpath,
-            dir,
-            c"index".as_ptr() as *const [i8; 6],
-            &mut { idx },
-            c"/".as_ptr() as *const [i8; 2],
-        );
+        StrCat_string_ref_f308(&raw mut fpath, dir, rt::literal(b"index\0"), &mut { idx }, rt::literal(b"/\0"));
         let _fpath = rt::guard(&raw mut fpath);
         idx = idx.wrapping_add(1);
         rt::local!(f, ifstream);
         {
             rt::temp!(t_1, basic_string<i8>);
-            StrCat::<5>(t_1.p(), &raw mut fpath, c"size".as_ptr() as *const [i8; 5]);
+            StrCat::<5>(t_1.p(), &raw mut fpath, rt::literal(b"size\0"));
             ifstream::ctor(f, <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()), ios_base::in_);
         }
         let _f = rt::guard(f);
@@ -280,22 +274,20 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
         istream::op_shr(f as *mut istream, &raw mut (*info).size);
         if ios::fail(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
             PrintErrorAndDie_string_ref::<28, 6>(
-                c"Failed while reading file '".as_ptr() as *const [i8; 28],
+                rt::literal(b"Failed while reading file '\0"),
                 &raw mut fpath,
-                c"size'".as_ptr() as *const [i8; 6],
+                rt::literal(b"size'\0"),
             );
         }
         if ios::good(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
             op_shr_i8_char_traits_i8_allocator_i8(f as *mut istream, suffix);
             if ios::bad(rt::virtual_base_const::<ifstream, ios>(f, -3)) {
-                PrintErrorAndDie::<54>(
-                    c"Invalid cache size format: failed to read size suffix".as_ptr() as *const [i8; 54]
-                );
+                PrintErrorAndDie::<54>(rt::literal(b"Invalid cache size format: failed to read size suffix\0"));
             } else if ios::to_bool(rt::virtual_base_const::<ifstream, ios>(f, -3))
                 && !op_eq_i8_char_traits_i8_allocator_i8(suffix, c"K".as_ptr())
             {
                 PrintErrorAndDie_i8_array_ref_string_ref(
-                    c"Invalid cache size format: Expected bytes ".as_ptr() as *const [i8; 43],
+                    rt::literal(b"Invalid cache size format: Expected bytes \0"),
                     suffix,
                 );
             } else if op_eq_i8_char_traits_i8_allocator_i8(suffix, c"K".as_ptr()) {
@@ -304,24 +296,24 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
         }
         if {
             rt::temp!(t_2, basic_string<i8>);
-            StrCat::<5>(t_2.p(), &raw mut fpath, c"type".as_ptr() as *const [i8; 5]);
+            StrCat::<5>(t_2.p(), &raw mut fpath, rt::literal(b"type\0"));
             !ReadFromFile_string(t_2.live(), &raw mut (*info).type_)
         } {
             PrintErrorAndDie_string_ref::<26, 5>(
-                c"Failed to read from file ".as_ptr() as *const [i8; 26],
+                rt::literal(b"Failed to read from file \0"),
                 &raw mut fpath,
-                c"type".as_ptr() as *const [i8; 5],
+                rt::literal(b"type\0"),
             );
         }
         if {
             rt::temp!(t_3, basic_string<i8>);
-            StrCat::<6>(t_3.p(), &raw mut fpath, c"level".as_ptr() as *const [i8; 6]);
+            StrCat::<6>(t_3.p(), &raw mut fpath, rt::literal(b"level\0"));
             !ReadFromFile_i32(t_3.live(), &raw mut (*info).level_)
         } {
             PrintErrorAndDie_string_ref::<26, 6>(
-                c"Failed to read from file ".as_ptr() as *const [i8; 26],
+                rt::literal(b"Failed to read from file \0"),
                 &raw mut fpath,
-                c"level".as_ptr() as *const [i8; 6],
+                rt::literal(b"level\0"),
             );
         }
         rt::local!(map_str, basic_string<i8>);
@@ -329,13 +321,13 @@ pub unsafe fn GetCacheSizesFromKVFS(ret: *mut vector_CacheInfo) {
         let _map_str = rt::guard(map_str);
         if {
             rt::temp!(t_4, basic_string<i8>);
-            StrCat::<15>(t_4.p(), &raw mut fpath, c"shared_cpu_map".as_ptr() as *const [i8; 15]);
+            StrCat::<15>(t_4.p(), &raw mut fpath, rt::literal(b"shared_cpu_map\0"));
             !ReadFromFile_string(t_4.live(), map_str)
         } {
             PrintErrorAndDie_string_ref::<26, 15>(
-                c"Failed to read from file ".as_ptr() as *const [i8; 26],
+                rt::literal(b"Failed to read from file \0"),
                 &raw mut fpath,
-                c"shared_cpu_map".as_ptr() as *const [i8; 15],
+                rt::literal(b"shared_cpu_map\0"),
             );
         }
         {
@@ -375,7 +367,7 @@ pub unsafe fn GetNumCPUsImpl() -> i32 {
     let num_cpu = sysconf(_SC_NPROCESSORS_ONLN as i32) as i32;
     if num_cpu < 0 {
         PrintErrorAndDie_i8_array_ref_i8_ptr(
-            c"sysconf(_SC_NPROCESSORS_ONLN) failed with error: ".as_ptr() as *const [i8; 50],
+            rt::literal(b"sysconf(_SC_NPROCESSORS_ONLN) failed with error: \0"),
             &mut strerror(*__errno_location()),
         );
     }
@@ -422,7 +414,7 @@ impl ThreadAffinityGuard {
         if !(*this).reset_affinity {
             return;
         }
-        PrintErrorAndDie::<32>(c"Failed to reset thread affinity".as_ptr() as *const [i8; 32])
+        PrintErrorAndDie::<32>(rt::literal(b"Failed to reset thread affinity\0"))
     }
 
     #[inline]
@@ -510,12 +502,7 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
         if split_idx != usize::MAX {
             {
                 rt::temp!(t_4, basic_string<i8>);
-                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
-                    t_4.p(),
-                    ln,
-                    split_idx.wrapping_add(1),
-                    usize::MAX,
-                );
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_4.p(), ln, split_idx + 1, usize::MAX);
                 <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(value, t_4.live());
             }
         }
@@ -625,7 +612,7 @@ pub const GetCPUCyclesPerSecond_estimate_time_s: f64 = 1.0;
 pub const GetCPUCyclesPerSecond_batch_size: usize = 10000;
 
 pub unsafe fn GetLoadAvg(ret: *mut vector_f64) {
-    vector_f64::__Cr_ctor_usize_T_653eb(ret, GetLoadAvg_kMaxSamples as usize, &0.0);
+    vector_f64::__Cr_ctor_usize_T_ba0b3(ret, GetLoadAvg_kMaxSamples as usize, &0.0);
     let _res = rt::guard(ret);
     let nelem = getloadavg(vector_f64::data(ret), GetLoadAvg_kMaxSamples);
     if nelem < 1 {

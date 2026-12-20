@@ -183,7 +183,7 @@ pub unsafe fn RegexCheck(
         status = RegexParser::ProcessPattern(parser, line, pattern);
         let _cmp = base_CmpEQImpl_T_T_424_d4273(status, regex_parser_status::kSuccess);
         rt::check!(_cmp, V8_Fatal, c"status == RegexParser::Status::kSuccess");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let line = vector_string::op_index_const(inputs, i);
     let pattern = vector_string::op_index_const(patterns, i);
@@ -1601,7 +1601,7 @@ impl RegexParser {
     pub const kFullSubmatch: RegexParser_SymbolMatchIndex = 0;
     pub const kName: RegexParser_SymbolMatchIndex = 1;
     pub const kDefRegex: RegexParser_SymbolMatchIndex = 2;
-    pub const kSize: RegexParser_SymbolMatchIndex = (Self::kDefRegex as i32 + 1) as u32;
+    pub const kSize: RegexParser_SymbolMatchIndex = Self::kDefRegex.wrapping_add(1);
 
     /// Processes a symbol reference: for definitions it adds the symbol regex, for
     /// uses it adds actual literal from a previously matched definition. Also
@@ -1791,7 +1791,7 @@ impl RegexParser {
                     // We replaced use with matched definition value literal.
                 }
             }
-            vec_pos = vec_pos.wrapping_add(1);
+            vec_pos += 1;
         }
         regex_parser_status::kSuccess
     }
@@ -1807,7 +1807,7 @@ impl RegexParser {
         let size = vector_SymbolVectorElem::size(groups_vector);
         while vec_pos < size {
             {
-                let match_pos = vec_pos.wrapping_add(1);
+                let match_pos = vec_pos + 1;
                 rt::local!(elem, RegexParser_SymbolVectorElem);
                 RegexParser_SymbolVectorElem::internal_ctor_SymbolVectorElem_ref_06ba6(
                     elem,
@@ -1836,7 +1836,7 @@ impl RegexParser {
                     // Silence warning about unused variable.
                 }
             }
-            vec_pos = vec_pos.wrapping_add(1);
+            vec_pos += 1;
         }
     }
 }

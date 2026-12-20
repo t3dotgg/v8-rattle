@@ -51,6 +51,7 @@ use crate::src::torque::utils::{
     ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40, kTestNamespaceName,
     torque_ReportError_i8_array_ref_string_ref_95_63f03,
 };
+use rt::offset_of;
 
 impl QualifiedName {
     pub unsafe fn Parse(ret: *mut Self, mut qualified_name: basic_string_view<i8, char_traits_i8>) {
@@ -290,9 +291,9 @@ impl TypeConstraint {
                     optional_string::__Cr_ctor_string_ref_389_f6363(ret, {
                         rt::ok!(ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40::<10, 21>(
                             t_2.p(),
-                            c"expected ".as_ptr() as *const [i8; 10],
+                            rt::literal(b"expected \0"),
                             type_,
-                            c" to be a subtype of ".as_ptr() as *const [i8; 21],
+                            rt::literal(b" to be a subtype of \0"),
                             *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(
                                 &raw const (*this).upper_bound
                             )
@@ -345,7 +346,7 @@ pub unsafe fn FindConstraintViolation(
                 return;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
 }
@@ -490,7 +491,7 @@ impl TypeAlias {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
-                            (s as *mut u8).add(16) as *mut ostream,
+                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"Cannot create type ".as_ptr(),
                         ),
                         &raw const (*(*decl).name).value,
@@ -925,7 +926,7 @@ impl Scope {
                 if !child.is_null() {
                     {
                         torque_ReportError_i8_array_ref_string_ref_95_63f03::<30>(
-                            c"ambiguous reference to scope ".as_ptr() as *const [i8; 30],
+                            rt::literal(b"ambiguous reference to scope \0"),
                             vector_string::front_const(&raw const (*name).namespace_qualification),
                         );
                         return rt::nothing();
@@ -1608,7 +1609,7 @@ impl Macro {
         (*this).supports_tsa_ = false;
         if (*signature).parameter_types.var_args {
             {
-                ReportError::<38>(c"Varargs are not supported for macros.".as_ptr() as *const [i8; 38]);
+                ReportError::<38>(rt::literal(b"Varargs are not supported for macros.\0"));
                 return rt::nothing();
             };
         }
@@ -2378,7 +2379,7 @@ impl Intrinsic {
         *(this as *mut *const rt::Table) = &raw const Intrinsic_VTABLE.0.0.slots as *const rt::Table;
         if (*signature).parameter_types.var_args {
             {
-                ReportError::<42>(c"Varargs are not supported for intrinsics.".as_ptr() as *const [i8; 42]);
+                ReportError::<42>(rt::literal(b"Varargs are not supported for intrinsics.\0"));
                 return rt::nothing();
             };
         }

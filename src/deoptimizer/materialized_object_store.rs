@@ -112,7 +112,7 @@ impl MaterializedObjectStore {
                 i,
                 <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    i.wrapping_add(1),
+                    i + 1,
                 ),
                 kDefaultMode,
             );

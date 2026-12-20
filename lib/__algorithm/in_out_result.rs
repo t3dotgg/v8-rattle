@@ -25,6 +25,7 @@ use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::address_region::AddressRegion;
+use crate::src::heap::spaces::PageIteratorImpl;
 #[cfg(feature = "benchmarks")]
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporter_Run;
 #[cfg(feature = "redline")]
@@ -124,13 +125,9 @@ use crate::lib::variant::variant_HistogramUpdate_4b84;
 #[cfg(feature = "v8")]
 use crate::src::base::discriminated_union::DiscriminatedUnion_f0d8;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_ScheduleGraphNode_ptr_8;
-#[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
 use crate::src::base::vector::base_Vector_d161b;
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler_ScheduleGraphNode;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction_selector_impl::CaseInfo;
 #[cfg(feature = "v8")]
@@ -163,17 +160,17 @@ use crate::src::heap::memory_pool::{MemoryPool_PooledVirtualMemory, PooledPage};
 #[cfg(feature = "v8")]
 use crate::src::heap::normal_page::NormalPage;
 #[cfg(feature = "v8")]
-use crate::src::heap::spaces::PageIteratorImpl;
-#[cfg(feature = "v8")]
 use crate::src::inspector::v8_stack_trace_impl::StackFrame;
 #[cfg(feature = "v8")]
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner_Nestability;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, MaglevGraphBuilder_MaglevSubGraphBuilder};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::ValueNode;
+use crate::src::maglev::maglev_ir::{PropertyKey, ValueNode};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_kna_map::{KnaMap_LeafNode, KnaMap_TreeNodeBase};
+use crate::src::maglev::maglev_kna_map::{
+    KnaMap_TreeNodeBase, KnaMap_ValueNode_ptr_ValueNode_ptr, maglev_KnaMap_LeafNode_9747f, maglev_KnaMap_LeafNode_cfed5,
+};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects_AvailableExpression, NodeInfo};
 #[cfg(feature = "v8")]
@@ -866,12 +863,6 @@ pub type __in_out_result_1fa1 = __in_out_result<
 #[cfg(feature = "v8")]
 pub type __in_out_result_CaseInfo_ptr_2337 = __in_out_result<*mut CaseInfo, __wrap_iter<*mut CaseInfo>>;
 
-#[cfg(feature = "v8")]
-pub type __in_out_result_e726 = __in_out_result<
-    *mut *mut InstructionScheduler_ScheduleGraphNode,
-    back_insert_iterator<SmallVector_ScheduleGraphNode_ptr_8>,
->;
-
 #[cfg(feature = "unittests")]
 pub type __in_out_result_62bd = __in_out_result<
     *mut *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
@@ -1111,13 +1102,17 @@ pub type __in_out_result_V_Word64_ptr_V_Word64_ptr =
     __in_out_result<*mut V<WordWithBits<64>>, *mut V<WordWithBits<64>>>;
 
 #[cfg(feature = "unittests")]
+pub type __in_out_result_LeafNode_ptr_ptr_e8e4 =
+    __in_out_result<*mut *mut maglev_KnaMap_LeafNode_cfed5<i32, i32>, *mut *mut maglev_KnaMap_LeafNode_cfed5<i32, i32>>;
+
+#[cfg(feature = "unittests")]
 pub type __in_out_result_4e23 =
     __in_out_result<*mut *mut KnaMap_TreeNodeBase<i32, i32>, *mut *mut KnaMap_TreeNodeBase<i32, i32>>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_LeafNode_ptr_ptr_cc15 = __in_out_result<
-    *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
-    *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<tuple_ValueNode_ptr_i32, *mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
@@ -1128,8 +1123,8 @@ pub type __in_out_result_d874 = __in_out_result<
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_LeafNode_ptr_ptr_65d8 = __in_out_result<
-    *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
-    *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<u32, KnownNodeAspects_AvailableExpression>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<u32, KnownNodeAspects_AvailableExpression>,
 >;
 
 #[cfg(feature = "v8")]
@@ -1139,9 +1134,33 @@ pub type __in_out_result_5930 = __in_out_result<
 >;
 
 #[cfg(feature = "v8")]
+pub type __in_out_result_LeafNode_ptr_ptr_5660 = __in_out_result<
+    *mut *mut maglev_KnaMap_LeafNode_9747f<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_d06c = __in_out_result<
+    *mut *mut KnaMap_TreeNodeBase<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    *mut *mut KnaMap_TreeNodeBase<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_LeafNode_ptr_ptr_dac5 = __in_out_result<
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, NodeInfo>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, NodeInfo>,
+>;
+
+#[cfg(feature = "v8")]
 pub type __in_out_result_5443 = __in_out_result<
     *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
     *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_LeafNode_ptr_ptr_c1c5 = __in_out_result<
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, *mut ValueNode>,
+    *mut *mut maglev_KnaMap_LeafNode_9747f<*mut ValueNode, *mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]

@@ -2933,7 +2933,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_71bb0(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -3274,7 +3274,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_dc908(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -3618,7 +3618,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_11919<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -3962,7 +3962,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_ab607<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -4306,7 +4306,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_d113f<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -4650,7 +4650,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_4f301<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -4994,7 +4994,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_63b47<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -5338,7 +5338,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_7bf55<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -5679,7 +5679,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_7df8a(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -6020,7 +6020,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_70525(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -6364,7 +6364,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_e0eb9<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -6708,7 +6708,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_d1777<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -7052,7 +7052,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_9e76b<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -7393,7 +7393,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_48c07(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -7737,7 +7737,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_197cb<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -8078,7 +8078,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_66b52(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -8422,7 +8422,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_7df8b<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -8763,7 +8763,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_b487f(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -9107,7 +9107,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_5752f<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -9451,7 +9451,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_32497<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -9795,7 +9795,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_19703<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -10139,7 +10139,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_9c9a5<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -10483,7 +10483,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f03e5<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -10827,7 +10827,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_2f91d<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -11171,7 +11171,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_356b3<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -11512,7 +11512,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_972c6(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -11856,7 +11856,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_dc0e3<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -12200,7 +12200,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f0a3f<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -12544,7 +12544,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_94ee5<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -12885,7 +12885,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_5d9a1(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -13226,7 +13226,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_9994a(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -13570,7 +13570,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f7d13<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -13914,7 +13914,7 @@ pub unsafe fn fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_ae079<T: Copy>(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -14255,7 +14255,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_79666(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -14596,7 +14596,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_af14f(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -14937,7 +14937,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_4b007(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -15278,7 +15278,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_05214(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -15619,7 +15619,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_f57f2(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {
@@ -15960,7 +15960,7 @@ pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_eaeef(
                         f,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         node_kind::kTaggedTemplateExpression => {

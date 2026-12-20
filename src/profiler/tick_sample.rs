@@ -26,7 +26,7 @@ use crate::src::wasm::stacks::StackMemory;
 
 pub unsafe fn IsSamePage(ptr1: usize, ptr2: usize) -> bool {
     let kPageSize: u32 = 4096;
-    let mask = !(kPageSize.wrapping_sub(1) as usize);
+    let mask = !((kPageSize - 1) as usize);
     (ptr1 & mask) == (ptr2 & mask)
 }
 
@@ -324,7 +324,7 @@ impl TickSample {
                         && (bytecode_offset as u32 as isize & kSmiTagMask) == kSmiTag as isize
                     {
                         let v_2 = i;
-                        i = v_2.wrapping_add(1);
+                        i += 1;
                         *frames.add(v_2) = bytecode_array.wrapping_add(Internals::SmiValue(bytecode_offset) as usize)
                             as *mut rt::c_void;
                         break 'next;
@@ -355,7 +355,7 @@ impl TickSample {
                 c"    %p\n".as_ptr(),
                 rt::va!(*(&raw const (*this).stack as *const *mut rt::c_void).offset(i as isize)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         PrintF(c" - has_external_callback: %d\n".as_ptr(), rt::va!((*this).has_external_callback as i32));
         PrintF(
@@ -407,9 +407,7 @@ pub struct TickSample {
 
 impl TickSample {
     #[inline(always)]
-    pub unsafe fn external_callback_entry(&self) -> *mut *mut rt::c_void {
-        (&raw const *self as *mut u8).add(8) as *mut *mut rt::c_void
-    }
+    pub unsafe fn external_callback_entry(&self) -> *mut *mut rt::c_void { &raw const self.tos as *mut *mut rt::c_void }
 }
 const _: () = assert!(size_of::<u16>() * kBitsPerByte as usize >= TickSample::kMaxFramesCountLog2 as usize);
 

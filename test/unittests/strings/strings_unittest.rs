@@ -167,8 +167,8 @@ impl MyRandomNumberGenerator {
             seed.wrapping_add(MyRandomNumberGenerator_init_phi).wrapping_add(MyRandomNumberGenerator_init_phi);
         for j in 3..Self::kQSize {
             *(&raw mut (*this).Q as *mut u32).offset(j as isize) = *(&raw mut (*this).Q as *mut u32)
-                .offset(j.wrapping_sub(3) as isize)
-                ^ *(&raw mut (*this).Q as *mut u32).offset(j.wrapping_sub(2) as isize)
+                .offset((j - 3) as isize)
+                ^ *(&raw mut (*this).Q as *mut u32).offset((j - 2) as isize)
                 ^ MyRandomNumberGenerator_init_phi
                 ^ j;
         }
@@ -183,13 +183,11 @@ impl MyRandomNumberGenerator {
         let a: usize = 18782;
         let r: u32 = 0xFFFFFFFE;
         (*this).i = (*this).i.wrapping_add(1) & (Self::kQSize - 1);
-        let t = a
-            .wrapping_mul(*(&raw mut (*this).Q as *mut u32).offset((*this).i as isize) as usize)
-            .wrapping_add((*this).c as usize);
+        let t = a * *(&raw mut (*this).Q as *mut u32).offset((*this).i as isize) as usize + (*this).c as usize;
         (*this).c = (t >> 32) as u32;
         let mut x = (t as u32).wrapping_add((*this).c);
         if x < (*this).c {
-            x = x.wrapping_add(1);
+            x += 1;
             (*this).c = (*this).c.wrapping_add(1);
         }
         let p_1 = (&raw mut (*this).Q as *mut u32).offset((*this).i as isize);
@@ -544,7 +542,7 @@ pub unsafe fn InitializeBuildingBlocks(
                 String_::length((*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow())
                     .wrapping_sub(slice_tail_chars),
             );
-            j = j.wrapping_sub(1);
+            j -= 1;
         }
         rt::check!(
             len == String_::length((*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow())
@@ -900,7 +898,7 @@ pub unsafe fn ConstructRight(data: *mut ConsStringGenerationData, depth: i32) ->
             .chars_
             .wrapping_add(String_::length(block.internal_op_arrow_const_e867b().op_arrow()) as i32);
         answer = next;
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     (*data).stats_.right_traversals_ = (*data).stats_.leaves_.wrapping_sub(2);
     answer
@@ -920,9 +918,9 @@ pub unsafe fn ConstructBalancedHelper(data: *mut ConsStringGenerationData, from:
             ConsStringGenerationData::block(data, from).internal_op_arrow_const_e867b().op_arrow(),
         ) as i32);
         (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-            ConsStringGenerationData::block(data, from.wrapping_add(1)).internal_op_arrow_const_e867b().op_arrow(),
+            ConsStringGenerationData::block(data, from + 1).internal_op_arrow_const_e867b().op_arrow(),
         ) as i32);
-        return FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, from), ConsStringGenerationData::block(data, from.wrapping_add(1)), allocation_type::kYoung).ToHandleChecked();
+        return FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, from), ConsStringGenerationData::block(data, from + 1), allocation_type::kYoung).ToHandleChecked();
     }
     let part1 = ConstructBalancedHelper(data, from, from.wrapping_add(to.wrapping_sub(from) / 2));
     let part2 = ConstructBalancedHelper(data, from.wrapping_add(to.wrapping_sub(from) / 2), to);
@@ -986,7 +984,7 @@ pub unsafe fn TraverseFirst(s1: DirectHandle<String_>, s2: DirectHandle<String_>
         let c = StringCharacterStream::GetNext(character_stream_1);
         let _cmp = base_CmpEQImpl_T_T_424_eb435(c, StringCharacterStream::GetNext(character_stream_2));
         rt::check!(_cmp, V8_Fatal, c"c == character_stream_2.GetNext()");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     String_::Get(
         s1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1663,7 +1661,7 @@ pub unsafe fn InitializeGenerationData(mut test_case: i32, data: *mut ConsString
         }
     }
     // Must remove the influence of the above decision.
-    test_case = test_case / kBalances;
+    test_case /= kBalances;
     // Choose tree length.
     match test_case % kTreeLengths {
         0 => {
@@ -1687,7 +1685,7 @@ pub unsafe fn InitializeGenerationData(mut test_case: i32, data: *mut ConsString
         }
     }
     // Must remove the influence of the above decision.
-    test_case = test_case / kTreeLengths;
+    test_case /= kTreeLengths;
     // Choose how much we allow empty nodes, including not at all.
     (*data).empty_leaf_threshold_ = 0.03 * (test_case % kEmptyLeaves) as f64;
 }
@@ -1868,11 +1866,11 @@ impl StringsTest_DeepOneByte_Test {
         )
         .ToHandleChecked();
         let foo_string =
-            Factory::NewStringFromStaticChars::<4>(factory, c"foo".as_ptr() as *const [i8; 4], allocation_type::kYoung);
+            Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"foo\0"), allocation_type::kYoung);
         let mut i: i32 = 0;
         while i < kDeepOneByteDepth {
             string = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, string, foo_string, allocation_type::kYoung).ToHandleChecked();
-            i = i.wrapping_add(10);
+            i += 10;
         }
         let flat_string = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, string, foo_string, allocation_type::kYoung).ToHandleChecked();
         String_::Flatten_String__Handle(isolate, flat_string, allocation_type::kYoung);
@@ -2077,7 +2075,7 @@ impl StringsTest_Utf8Conversion_Test {
                 let _cmp = CmpEQImpl_i8_i8(kNoChar, *(buffer as *mut i8).offset(j as isize));
                 rt::check!(_cmp, V8_Fatal, c"kNoChar == buffer[j]");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2552,7 +2550,7 @@ impl StringsTest_ExternalShortStringAdd_Test {
         // Generate short one-byte and two-byte external strings.
         let mut i: i32 = 0;
         while i <= StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength {
-            let one_byte = NewArray::<i8>(i.wrapping_add(1) as usize);
+            let one_byte = NewArray::<i8>((i + 1) as usize);
             for j in 0..i {
                 *one_byte.offset(j as isize) = b'a' as i8;
             }
@@ -2583,7 +2581,7 @@ impl StringsTest_ExternalShortStringAdd_Test {
                 )),
                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(one_byte_external_string),
             ));
-            let non_one_byte = NewArray::<u16>(i.wrapping_add(1) as usize);
+            let non_one_byte = NewArray::<u16>((i + 1) as usize);
             for j in 0..i {
                 *non_one_byte.offset(j as isize) = 0x1234;
             }
@@ -2614,7 +2612,7 @@ impl StringsTest_ExternalShortStringAdd_Test {
                 )),
                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(non_one_byte_external_string),
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Add the arrays with the short external strings in the global object.
         let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::v8_context::<
@@ -3386,7 +3384,7 @@ impl StringsTest_CachedHashOverflow_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"value == result->ToInt32(context).ToLocalChecked()->Value()");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3502,7 +3500,7 @@ impl StringsTest_SliceFromCons_Test {
         )));
         let string = Factory::NewStringFromStaticChars::<19>(
             factory,
-            c"parentparentparent".as_ptr() as *const [i8; 19],
+            rt::literal(b"parentparentparent\0"),
             allocation_type::kYoung,
         );
         let parent = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, string, string, allocation_type::kYoung).ToHandleChecked();
@@ -4297,7 +4295,7 @@ pub unsafe fn ExternalizeDuringJsonStringifyCallback(args: *const FunctionCallba
             context,
             crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                 isolate,
-                c"p".as_ptr() as *const [i8; 2],
+                rt::literal(b"p\0"),
                 new_string_type::kNormal,
             ),
             std::ptr::null_mut::<ScriptOrigin>(),
@@ -4412,7 +4410,7 @@ impl StringsTest_ExternalizeDuringJsonStringify_Test {
             local_context,
             StringsTest_ExternalizeDuringJsonStringify_Test_TestBody_script.p() as *const i8,
         );
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<crate::include::v8_primitive::String_>::op_arrow(&crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<59, 59>(isolate, c"[{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}]".as_ptr() as *const [i8; 59], new_string_type::kNormal)) as *const Value, local_context, stringified)), V8_Fatal, c"v8::String::NewFromUtf8Literal( isolate, R\"([{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}])\") ->Equals(local_context, stringified) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<crate::include::v8_primitive::String_>::op_arrow(&crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<59, 59>(isolate, rt::literal(b"[{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}]\0"), new_string_type::kNormal)) as *const Value, local_context, stringified)), V8_Fatal, c"v8::String::NewFromUtf8Literal( isolate, R\"([{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}])\") ->Equals(local_context, stringified) .FromJust()");
     }
 }
 
@@ -5719,7 +5717,7 @@ impl StringsTest_StringOOMNewStringFromUtf8_Test {
         rt::memset(
             <UniqueArray<i8>>::begin(&raw const dummy) as *mut rt::c_void,
             0i32,
-            <UniqueArray<i8>>::size(&raw const dummy).wrapping_mul(size_of::<i8>()),
+            <UniqueArray<i8>>::size(&raw const dummy) * size_of::<i8>(),
         );
         rt::check!(
             Factory::NewStringFromUtf8(
@@ -5738,7 +5736,7 @@ impl StringsTest_StringOOMNewStringFromUtf8_Test {
         rt::memset(
             <UniqueArray<i8>>::begin(&raw const dummy) as *mut rt::c_void,
             0x20i32,
-            <UniqueArray<i8>>::size(&raw const dummy).wrapping_mul(size_of::<i8>()),
+            <UniqueArray<i8>>::size(&raw const dummy) * size_of::<i8>(),
         );
         rt::check!(
             crate::src::execution::isolate::Isolate::has_exception(isolate),
@@ -5863,7 +5861,7 @@ impl StringsTest_StringOOMNewStringFromOneByte_Test {
         rt::memset(
             <UniqueArray<u8>>::begin(&raw const dummy) as *mut rt::c_void,
             0i32,
-            <UniqueArray<u8>>::size(&raw const dummy).wrapping_mul(size_of::<u8>()),
+            <UniqueArray<u8>>::size(&raw const dummy) * size_of::<u8>(),
         );
         rt::check!(
             FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
@@ -5882,7 +5880,7 @@ impl StringsTest_StringOOMNewStringFromOneByte_Test {
         rt::memset(
             <UniqueArray<u8>>::begin(&raw const dummy) as *mut rt::c_void,
             0x20i32,
-            <UniqueArray<u8>>::size(&raw const dummy).wrapping_mul(size_of::<u8>()),
+            <UniqueArray<u8>>::size(&raw const dummy) * size_of::<u8>(),
         );
         rt::check!(
             crate::src::execution::isolate::Isolate::has_exception(isolate),
@@ -6316,7 +6314,7 @@ impl StringsTest_ExternalStringIndexOf_Test {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"result_position == RunJS(source)->Int32Value(v8_context()).FromJust()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             -1,
@@ -6724,7 +6722,7 @@ impl StringsTest_HashArrayIndexStrings_Test {
         let n = rt::len(&raw const tests) as i32;
         while i < n {
             TestString(isolate, (&raw mut tests as *mut IndexData).offset(i as isize));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6842,7 +6840,7 @@ impl StringsTest_ArrayIndexHashRoundTrip_Test {
             let decoded = StringHasher::DecodeArrayIndexFromHashField_HashSeed(raw_hash_field, seed);
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(value, decoded);
             rt::check!(_cmp, V8_Fatal, c"value == decoded");
-            value = value.wrapping_add(1);
+            value += 1;
         }
     }
 }
@@ -6952,17 +6950,17 @@ impl StringsTest_StringEquals_Test {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let foo_str = crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             isolate,
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         );
         let bar_str = crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             isolate,
-            c"bar".as_ptr() as *const [i8; 4],
+            rt::literal(b"bar\0"),
             new_string_type::kNormal,
         );
         let foo_str2 = crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             isolate,
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         );
         let two_byte_source = AsciiToTwoByteString(c"foo".as_ptr());

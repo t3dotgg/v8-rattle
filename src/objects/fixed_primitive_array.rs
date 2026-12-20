@@ -147,13 +147,13 @@ impl PrimitiveArrayBase<ByteArray, u8> {
     /// TODO(375937549): Convert to use uint32_t.
     #[inline]
     pub unsafe fn internal_SizeFor_i32_899b3(length: i32) -> i32 {
-        ((Self::internal_OffsetOfElementAt_i32_f163e(length) as isize).wrapping_add(kObjectAlignmentMask)
-            & !kObjectAlignmentMask) as i32
+        ((Self::internal_OffsetOfElementAt_i32_f163e(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask)
+            as i32
     }
 
     #[inline]
     pub unsafe fn internal_OffsetOfElementAt_i32_f163e(index: i32) -> i32 {
-        ByteArray::OffsetOfDataStart_ByteArray().wrapping_add(index.wrapping_mul(kElementSize))
+        ByteArray::OffsetOfDataStart_ByteArray().wrapping_add(index * kElementSize)
     }
 }
 
@@ -244,8 +244,8 @@ impl PrimitiveArrayBase<FixedDoubleArray, f64> {
 
     #[inline]
     pub unsafe fn internal_SizeFor_i32_1c1a1(length: i32) -> i32 {
-        ((Self::internal_OffsetOfElementAt_i32_73d83(length) as isize).wrapping_add(kObjectAlignmentMask)
-            & !kObjectAlignmentMask) as i32
+        ((Self::internal_OffsetOfElementAt_i32_73d83(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask)
+            as i32
     }
 
     #[inline]
@@ -345,13 +345,13 @@ impl PrimitiveArrayBase_TrustedByteArray_4388 {
 
     #[inline]
     pub unsafe fn internal_SizeFor_i32_8a283(length: i32) -> i32 {
-        ((Self::internal_OffsetOfElementAt_i32_3ec18(length) as isize).wrapping_add(kObjectAlignmentMask)
-            & !kObjectAlignmentMask) as i32
+        ((Self::internal_OffsetOfElementAt_i32_3ec18(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask)
+            as i32
     }
 
     #[inline]
     pub unsafe fn internal_OffsetOfElementAt_i32_3ec18(index: i32) -> i32 {
-        TrustedByteArray::OffsetOfDataStart_TrustedByteArray().wrapping_add(index.wrapping_mul(kElementSize))
+        TrustedByteArray::OffsetOfDataStart_TrustedByteArray().wrapping_add(index * kElementSize)
     }
 }
 
@@ -679,8 +679,7 @@ impl<T: Copy> FixedIntegerArrayBase<T, ByteArray> {
     }
 
     pub unsafe fn internal_get_element_address_u32_const_60e25(this: *const Self, index: u32) -> usize {
-        (ByteArray::values_const(this as *const ByteArray) as *const u8)
-            .add((index as usize).wrapping_mul(size_of::<T>())) as usize
+        (ByteArray::values_const(this as *const ByteArray) as *const u8).add(index as usize * size_of::<T>()) as usize
     }
 
     /// Get/set the contents of this array.
@@ -725,7 +724,7 @@ impl FixedIntegerArrayBase<usize, TrustedByteArray> {
 
     pub unsafe fn internal_get_element_address_u32_const_e2b11(this: *const Self, index: u32) -> usize {
         (TrustedByteArray::values_const(this as *const TrustedByteArray) as *const u8)
-            .add((index as usize).wrapping_mul(size_of::<usize>())) as usize
+            .add(index as usize * size_of::<usize>()) as usize
     }
 
     pub unsafe fn internal_get_u32_const_2f1a0(this: *const Self, index: u32) -> usize {

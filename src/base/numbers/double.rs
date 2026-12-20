@@ -59,7 +59,7 @@ impl Double {
             e = e.wrapping_sub(1);
         }
         // Do the final shifts in one go.
-        f = f.wrapping_shl((DiyFp::kSignificandSize - Self::kSignificandSize) as u32);
+        f <<= DiyFp::kSignificandSize - Self::kSignificandSize;
         e = e.wrapping_sub(DiyFp::kSignificandSize - Self::kSignificandSize);
         DiyFp::new_usize(f, e)
     }
@@ -91,15 +91,15 @@ impl Double {
             return Self::kDenormalExponent;
         }
         let d64 = self.AsUint64();
-        let biased_e = (d64 & Self::kExponentMask).wrapping_shr(Self::kPhysicalSignificandSize as u32) as i32;
-        biased_e.wrapping_sub(Self::kExponentBias)
+        let biased_e = ((d64 & Self::kExponentMask) >> Self::kPhysicalSignificandSize) as i32;
+        biased_e - Self::kExponentBias
     }
 
     #[inline]
     pub unsafe fn Significand(self) -> usize {
         let d64 = self.AsUint64();
         let significand = d64 & Self::kSignificandMask;
-        if !self.IsDenormal() { significand.wrapping_add(Self::kHiddenBit) } else { significand }
+        if !self.IsDenormal() { significand + Self::kHiddenBit } else { significand }
     }
 
     /// Returns true if the double is a denormal.

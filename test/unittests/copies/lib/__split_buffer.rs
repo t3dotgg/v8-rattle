@@ -23,7 +23,7 @@ use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_primitive::String_;
 use crate::include::v8_traced_handle::TracedReference;
-use crate::lib::__algorithm::move_::__Cr_move__T_T_T_118_aa873;
+use crate::lib::__algorithm::move_::{__Cr_move__T_T_T_118_aa873, __Cr_move__T_T_T_118_fe517};
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_400bf;
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr};
@@ -35,7 +35,7 @@ use crate::lib::__memory::allocator::{
     allocator_optional_ASTNode, allocator_string_view, allocator_tuple_string, allocator_tuple_tuple_CopyableAny,
 };
 use crate::lib::__memory::allocator_traits::{
-    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_tuple_CopyableAny,
+    allocator_traits, allocator_traits_00ca, allocator_traits_a3f5, allocator_traits_allocator_tuple_CopyableAny,
     allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_b670, allocator_traits_f702,
     allocator_traits_ff4b,
 };
@@ -108,32 +108,33 @@ use crate::lib::__split_buffer::{
     __split_buffer_size_layout_1e35, __split_buffer_size_layout_1e9b, __split_buffer_size_layout_2103,
     __split_buffer_size_layout_2236, __split_buffer_size_layout_2271, __split_buffer_size_layout_28ac,
     __split_buffer_size_layout_2beb, __split_buffer_size_layout_2d4d, __split_buffer_size_layout_2e64,
-    __split_buffer_size_layout_3161, __split_buffer_size_layout_358c, __split_buffer_size_layout_35f7,
-    __split_buffer_size_layout_37cc, __split_buffer_size_layout_38be, __split_buffer_size_layout_39e2,
-    __split_buffer_size_layout_3a03, __split_buffer_size_layout_3c82, __split_buffer_size_layout_3f8c,
-    __split_buffer_size_layout_43cb, __split_buffer_size_layout_4445, __split_buffer_size_layout_4496,
-    __split_buffer_size_layout_4a94, __split_buffer_size_layout_5212, __split_buffer_size_layout_5240,
-    __split_buffer_size_layout_52c6, __split_buffer_size_layout_5663, __split_buffer_size_layout_5781,
-    __split_buffer_size_layout_59b6, __split_buffer_size_layout_5bb4, __split_buffer_size_layout_64df,
-    __split_buffer_size_layout_659c, __split_buffer_size_layout_6751, __split_buffer_size_layout_6846,
-    __split_buffer_size_layout_6aae, __split_buffer_size_layout_6c02, __split_buffer_size_layout_6d1e,
-    __split_buffer_size_layout_6f53, __split_buffer_size_layout_6fe3, __split_buffer_size_layout_7065,
-    __split_buffer_size_layout_7163, __split_buffer_size_layout_7195, __split_buffer_size_layout_7243,
-    __split_buffer_size_layout_745d, __split_buffer_size_layout_76c1, __split_buffer_size_layout_7942,
-    __split_buffer_size_layout_79ff, __split_buffer_size_layout_7afe, __split_buffer_size_layout_7c22,
-    __split_buffer_size_layout_7f58, __split_buffer_size_layout_833f, __split_buffer_size_layout_859b,
-    __split_buffer_size_layout_88fd, __split_buffer_size_layout_8913, __split_buffer_size_layout_89d5,
-    __split_buffer_size_layout_9215, __split_buffer_size_layout_9b9d, __split_buffer_size_layout_a065,
-    __split_buffer_size_layout_a643, __split_buffer_size_layout_a6f0, __split_buffer_size_layout_a7af,
-    __split_buffer_size_layout_ae08, __split_buffer_size_layout_aec3, __split_buffer_size_layout_b6c5,
-    __split_buffer_size_layout_b780, __split_buffer_size_layout_bcc0, __split_buffer_size_layout_bdf2,
-    __split_buffer_size_layout_c5dc, __split_buffer_size_layout_c786, __split_buffer_size_layout_c930,
-    __split_buffer_size_layout_cb77, __split_buffer_size_layout_cc22, __split_buffer_size_layout_cd98,
-    __split_buffer_size_layout_cf28, __split_buffer_size_layout_d011, __split_buffer_size_layout_d05d,
-    __split_buffer_size_layout_d1de, __split_buffer_size_layout_d37c, __split_buffer_size_layout_e6d6,
-    __split_buffer_size_layout_e71c, __split_buffer_size_layout_e911, __split_buffer_size_layout_ebae,
-    __split_buffer_size_layout_ee0d, __split_buffer_size_layout_ef52, __split_buffer_size_layout_f398,
-    __split_buffer_size_layout_f8b9, __split_buffer_size_layout_fa19, __split_buffer_string_view_d355,
+    __split_buffer_size_layout_3161, __split_buffer_size_layout_344a, __split_buffer_size_layout_358c,
+    __split_buffer_size_layout_35f7, __split_buffer_size_layout_37cc, __split_buffer_size_layout_38be,
+    __split_buffer_size_layout_39e2, __split_buffer_size_layout_3a03, __split_buffer_size_layout_3c82,
+    __split_buffer_size_layout_3f8c, __split_buffer_size_layout_43cb, __split_buffer_size_layout_4445,
+    __split_buffer_size_layout_4496, __split_buffer_size_layout_4a94, __split_buffer_size_layout_5212,
+    __split_buffer_size_layout_5240, __split_buffer_size_layout_52c6, __split_buffer_size_layout_5663,
+    __split_buffer_size_layout_5781, __split_buffer_size_layout_59b6, __split_buffer_size_layout_5bb4,
+    __split_buffer_size_layout_64df, __split_buffer_size_layout_659c, __split_buffer_size_layout_6751,
+    __split_buffer_size_layout_6846, __split_buffer_size_layout_6aae, __split_buffer_size_layout_6c02,
+    __split_buffer_size_layout_6d1e, __split_buffer_size_layout_6f53, __split_buffer_size_layout_6fe3,
+    __split_buffer_size_layout_7065, __split_buffer_size_layout_7163, __split_buffer_size_layout_7195,
+    __split_buffer_size_layout_7243, __split_buffer_size_layout_745d, __split_buffer_size_layout_76c1,
+    __split_buffer_size_layout_7942, __split_buffer_size_layout_79ff, __split_buffer_size_layout_7a2b,
+    __split_buffer_size_layout_7afe, __split_buffer_size_layout_7c22, __split_buffer_size_layout_7f58,
+    __split_buffer_size_layout_833f, __split_buffer_size_layout_859b, __split_buffer_size_layout_88fd,
+    __split_buffer_size_layout_8913, __split_buffer_size_layout_89d5, __split_buffer_size_layout_9215,
+    __split_buffer_size_layout_9b9d, __split_buffer_size_layout_a065, __split_buffer_size_layout_a643,
+    __split_buffer_size_layout_a6f0, __split_buffer_size_layout_a7af, __split_buffer_size_layout_ae08,
+    __split_buffer_size_layout_aec3, __split_buffer_size_layout_b6c5, __split_buffer_size_layout_b780,
+    __split_buffer_size_layout_bcc0, __split_buffer_size_layout_bdf2, __split_buffer_size_layout_c5dc,
+    __split_buffer_size_layout_c786, __split_buffer_size_layout_c930, __split_buffer_size_layout_cb77,
+    __split_buffer_size_layout_cc22, __split_buffer_size_layout_cd98, __split_buffer_size_layout_cf28,
+    __split_buffer_size_layout_d011, __split_buffer_size_layout_d05d, __split_buffer_size_layout_d1de,
+    __split_buffer_size_layout_d37c, __split_buffer_size_layout_e6d6, __split_buffer_size_layout_e71c,
+    __split_buffer_size_layout_e911, __split_buffer_size_layout_ebae, __split_buffer_size_layout_ee0d,
+    __split_buffer_size_layout_ef52, __split_buffer_size_layout_f398, __split_buffer_size_layout_f8b9,
+    __split_buffer_size_layout_fa19, __split_buffer_string_view_d355,
     __split_buffer_string_view_d355__ConstructTransaction, __split_buffer_tuple_string_6d62,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
@@ -313,7 +314,12 @@ impl __split_buffer_size_layout_859b {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_7a1b(this as *mut allocator_AnyInvocable_fn, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_7a1b(
+            &raw mut (*this).__front_cap_ as *mut allocator_AnyInvocable_fn,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -332,7 +338,7 @@ impl __split_buffer_size_layout_d011 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Block_Block_ptr(
-            this as *mut allocator<Block>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Block>,
             *__first,
             last,
             new_begin,
@@ -354,7 +360,12 @@ impl __split_buffer_size_layout_0e77 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_e4a6(this as *mut allocator_375c, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_e4a6(
+            &raw mut (*this).__front_cap_ as *mut allocator_375c,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -372,7 +383,12 @@ impl __split_buffer_size_layout_7942 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_072f(this as *mut allocator_3db1, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_072f(
+            &raw mut (*this).__front_cap_ as *mut allocator_3db1,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -391,7 +407,7 @@ impl __split_buffer_size_layout_0956 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_fd6d(
-            this as *mut allocator<BasicMember_const_GCed_a77d>,
+            &raw mut (*this).__front_cap_ as *mut allocator<BasicMember_const_GCed_a77d>,
             *__first,
             last,
             new_begin,
@@ -413,7 +429,12 @@ impl __split_buffer_size_layout_bcc0 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ba30(this as *mut allocator_ce71, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_ba30(
+            &raw mut (*this).__front_cap_ as *mut allocator_ce71,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -431,7 +452,12 @@ impl __split_buffer_size_layout_7f58 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_2057(this as *mut allocator_75ea, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_2057(
+            &raw mut (*this).__front_cap_ as *mut allocator_75ea,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -450,7 +476,7 @@ impl __split_buffer_size_layout_00ca {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_1759(
-            this as *mut allocator<BasicPersistent_GCed_240_StrongPersistentPolicy>,
+            &raw mut (*this).__front_cap_ as *mut allocator<BasicPersistent_GCed_240_StrongPersistentPolicy>,
             *__first,
             last,
             new_begin,
@@ -472,7 +498,12 @@ impl __split_buffer_size_layout_358c {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_6050(this as *mut allocator_77ff, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_6050(
+            &raw mut (*this).__front_cap_ as *mut allocator_77ff,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -490,7 +521,12 @@ impl __split_buffer_size_layout_833f {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_2a24(this as *mut allocator<CopyableAny>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_2a24(
+            &raw mut (*this).__front_cap_ as *mut allocator<CopyableAny>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -518,12 +554,22 @@ impl __split_buffer_size_layout_833f {
         let last = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_2a24(this as *mut allocator<CopyableAny>, __pivot, last, Self::end(this));
+        __uninitialized_allocator_relocate_2a24(
+            &raw mut (*this).__front_cap_ as *mut allocator<CopyableAny>,
+            __pivot,
+            last,
+            Self::end(this),
+        );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_2a24(this as *mut allocator<CopyableAny>, *__first, __pivot, new_begin);
+        __uninitialized_allocator_relocate_2a24(
+            &raw mut (*this).__front_cap_ as *mut allocator<CopyableAny>,
+            *__first,
+            __pivot,
+            new_begin,
+        );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
         *__n = 0; // All the objects have been destroyed by relocating them.
@@ -544,7 +590,7 @@ impl __split_buffer_size_layout_150c {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_d140(
-            this as *mut allocator_DictionaryEntry_string,
+            &raw mut (*this).__front_cap_ as *mut allocator_DictionaryEntry_string,
             *__first,
             last,
             new_begin,
@@ -568,7 +614,7 @@ impl __split_buffer_size_layout_150c {
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __uninitialized_allocator_relocate_d140(
-            this as *mut allocator_DictionaryEntry_string,
+            &raw mut (*this).__front_cap_ as *mut allocator_DictionaryEntry_string,
             __pivot,
             last,
             Self::end(this),
@@ -578,7 +624,7 @@ impl __split_buffer_size_layout_150c {
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_d140(
-            this as *mut allocator_DictionaryEntry_string,
+            &raw mut (*this).__front_cap_ as *mut allocator_DictionaryEntry_string,
             *__first,
             __pivot,
             new_begin,
@@ -602,7 +648,12 @@ impl __split_buffer_size_layout_59b6 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_cd25(this as *mut allocator<FilePathAndData>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_cd25(
+            &raw mut (*this).__front_cap_ as *mut allocator<FilePathAndData>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -621,7 +672,7 @@ impl __split_buffer_size_layout_8913 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Input_Input_ptr(
-            this as *mut allocator<FuzzTestFuzzerImpl_Input>,
+            &raw mut (*this).__front_cap_ as *mut allocator<FuzzTestFuzzerImpl_Input>,
             *__first,
             last,
             new_begin,
@@ -644,7 +695,7 @@ impl __split_buffer_size_layout_0b0b {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_State_State_ptr(
-            this as *mut allocator<RegexpDFA_State>,
+            &raw mut (*this).__front_cap_ as *mut allocator<RegexpDFA_State>,
             *__first,
             last,
             new_begin,
@@ -667,7 +718,7 @@ impl __split_buffer_size_layout_e6d6 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_6843(
-            this as *mut allocator<RegexpDFA_State_StateTransition>,
+            &raw mut (*this).__front_cap_ as *mut allocator<RegexpDFA_State_StateTransition>,
             *__first,
             last,
             new_begin,
@@ -690,7 +741,7 @@ impl __split_buffer_size_layout_3a03 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_ASTNode_ASTNode_ptr(
-            this as *mut allocator<ASTNode>,
+            &raw mut (*this).__front_cap_ as *mut allocator<ASTNode>,
             *__first,
             last,
             new_begin,
@@ -713,7 +764,7 @@ impl __split_buffer_size_layout_cb77 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_IRObject_IRObject_ptr(
-            this as *mut allocator<IRObject>,
+            &raw mut (*this).__front_cap_ as *mut allocator<IRObject>,
             *__first,
             last,
             new_begin,
@@ -736,7 +787,7 @@ impl __split_buffer_size_layout_7c22 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Frame_Frame_ptr(
-            this as *mut allocator<Frame>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Frame>,
             *__first,
             last,
             new_begin,
@@ -759,7 +810,7 @@ impl __split_buffer_size_layout_ee0d {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Entry_Entry_ptr(
-            this as *mut allocator<PrefilterTree_Entry>,
+            &raw mut (*this).__front_cap_ as *mut allocator<PrefilterTree_Entry>,
             *__first,
             last,
             new_begin,
@@ -781,7 +832,12 @@ impl __split_buffer_size_layout_37cc {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ae26(this as *mut allocator<list_CopyableAny>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_ae26(
+            &raw mut (*this).__front_cap_ as *mut allocator<list_CopyableAny>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -799,7 +855,12 @@ impl __split_buffer_size_layout_1d76 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_e208(this as *mut allocator<list_6dd3>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_e208(
+            &raw mut (*this).__front_cap_ as *mut allocator<list_6dd3>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -818,7 +879,7 @@ impl __split_buffer_size_layout_5240 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_85c4(
-            this as *mut allocator<list_tuple_string_CopyableAny>,
+            &raw mut (*this).__front_cap_ as *mut allocator<list_tuple_string_CopyableAny>,
             *__first,
             last,
             new_begin,
@@ -840,7 +901,12 @@ impl __split_buffer_size_layout_1e35 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0d5b(this as *mut allocator<list_c7b7>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_0d5b(
+            &raw mut (*this).__front_cap_ as *mut allocator<list_c7b7>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -858,7 +924,12 @@ impl __split_buffer_size_layout_3c82 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c27c(this as *mut allocator<list_24c3>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_c27c(
+            &raw mut (*this).__front_cap_ as *mut allocator<list_24c3>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -876,7 +947,12 @@ impl __split_buffer_size_layout_b6c5 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_f5ad(this as *mut allocator<map_i32_i32>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_f5ad(
+            &raw mut (*this).__front_cap_ as *mut allocator<map_i32_i32>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -894,7 +970,12 @@ impl __split_buffer_size_layout_aec3 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_82c8(this as *mut allocator_optional_ASTNode, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_82c8(
+            &raw mut (*this).__front_cap_ as *mut allocator_optional_ASTNode,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -913,7 +994,7 @@ impl __split_buffer_size_layout_5781 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_add2(
-            this as *mut allocator<tuple_CopyableAny_7dda>,
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_CopyableAny_7dda>,
             *__first,
             last,
             new_begin,
@@ -936,7 +1017,7 @@ impl __Cr___split_buffer_size_layout_4213_34213 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_22b7(
-            this as *mut allocator<tuple_CopyableAny_aefe>,
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_CopyableAny_aefe>,
             *__first,
             last,
             new_begin,
@@ -959,7 +1040,7 @@ impl __split_buffer_size_layout_35f7 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_91fc(
-            this as *mut allocator<tuple_CopyableAny_CopyableAny>,
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_CopyableAny_CopyableAny>,
             *__first,
             last,
             new_begin,
@@ -982,7 +1063,7 @@ impl __split_buffer_size_layout_f8b9 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3374(
-            this as *mut allocator<__Cr_tuple_39ed7<CopyableAny>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<__Cr_tuple_39ed7<CopyableAny>>,
             *__first,
             last,
             new_begin,
@@ -1004,7 +1085,12 @@ impl __split_buffer_size_layout_09b0 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_cc2c(this as *mut allocator<tuple_b38f>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_cc2c(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_b38f>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1022,7 +1108,12 @@ impl __split_buffer_size_layout_19de {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0c79(this as *mut allocator<tuple_1705>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_0c79(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_1705>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1040,7 +1131,12 @@ impl __split_buffer_size_layout_c786 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_40e9(this as *mut allocator<tuple_c20e>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_40e9(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_c20e>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1058,7 +1154,12 @@ impl __split_buffer_size_layout_4496 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_dfaa(this as *mut allocator<tuple_5abf>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_dfaa(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_5abf>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1076,7 +1177,12 @@ impl __split_buffer_size_layout_e71c {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3a08(this as *mut allocator<tuple_8723>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_3a08(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_8723>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1094,7 +1200,12 @@ impl __split_buffer_size_layout_76c1 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_273f(this as *mut allocator<tuple_292b>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_273f(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_292b>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1113,7 +1224,7 @@ impl __split_buffer_size_layout_7243 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_e529(
-            this as *mut allocator<tuple_ASTNode_CopyableAny_CopyableAny>,
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_ASTNode_CopyableAny_CopyableAny>,
             *__first,
             last,
             new_begin,
@@ -1136,7 +1247,7 @@ impl __split_buffer_size_layout_04d8 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_ac21(
-            this as *mut allocator<__Cr_tuple_39ed7<list_CopyableAny>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<__Cr_tuple_39ed7<list_CopyableAny>>,
             *__first,
             last,
             new_begin,
@@ -1159,7 +1270,7 @@ impl __split_buffer_size_layout_659c {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_89ee(
-            this as *mut allocator<tuple_list_i32_list_i32>,
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_list_i32_list_i32>,
             *__first,
             last,
             new_begin,
@@ -1181,7 +1292,12 @@ impl __split_buffer_size_layout_2beb {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3d6b(this as *mut allocator<tuple_fff1>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_3d6b(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_fff1>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1200,7 +1316,7 @@ impl __split_buffer_size_layout_a643 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_7cf5(
-            this as *mut allocator<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>,
             *__first,
             last,
             new_begin,
@@ -1222,7 +1338,12 @@ impl __split_buffer_size_layout_6fe3 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c3d5(this as *mut allocator<tuple_4b37>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_c3d5(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_4b37>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1240,7 +1361,12 @@ impl __split_buffer_size_layout_04e4 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_60ff(this as *mut allocator<tuple_7018>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_60ff(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_7018>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1259,7 +1385,7 @@ impl __split_buffer_size_layout_cf28 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_02b9(
-            this as *mut allocator<__Cr_tuple_39ed7<list_c801>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<__Cr_tuple_39ed7<list_c801>>,
             *__first,
             last,
             new_begin,
@@ -1281,7 +1407,12 @@ impl __split_buffer_size_layout_2271 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_4245(this as *mut allocator<tuple_5bd2>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_4245(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_5bd2>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1300,7 +1431,7 @@ impl __split_buffer_size_layout_cc22 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_32c2(
-            this as *mut allocator<__Cr_tuple_39ed7<list_24c3>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<__Cr_tuple_39ed7<list_24c3>>,
             *__first,
             last,
             new_begin,
@@ -1323,7 +1454,7 @@ impl __split_buffer_size_layout_e911 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_e27d(
-            this as *mut allocator<tuple_string_CopyableAny>,
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_string_CopyableAny>,
             *__first,
             last,
             new_begin,
@@ -1345,7 +1476,12 @@ impl __split_buffer_size_layout_43cb {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_6d65(this as *mut allocator<tuple_8356>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_6d65(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_8356>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1364,7 +1500,7 @@ impl __split_buffer_size_layout_0d47 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_15ad(
-            this as *mut allocator_tuple_tuple_CopyableAny,
+            &raw mut (*this).__front_cap_ as *mut allocator_tuple_tuple_CopyableAny,
             *__first,
             last,
             new_begin,
@@ -1387,7 +1523,7 @@ impl __split_buffer_size_layout_5663 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_f4ed(
-            this as *mut allocator<__Cr_tuple_39ed7<tuple_fff1>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<__Cr_tuple_39ed7<tuple_fff1>>,
             *__first,
             last,
             new_begin,
@@ -1409,7 +1545,12 @@ impl __split_buffer_size_layout_fa19 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ad02(this as *mut allocator<tuple_d73d>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_ad02(
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_d73d>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1428,7 +1569,7 @@ impl __split_buffer_size_layout_d37c {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_c1d2(
-            this as *mut allocator<variant_CopyableAny_dc04>,
+            &raw mut (*this).__front_cap_ as *mut allocator<variant_CopyableAny_dc04>,
             *__first,
             last,
             new_begin,
@@ -1451,7 +1592,7 @@ impl __split_buffer_size_layout_1403 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_03af(
-            this as *mut allocator<variant_CopyableAny_f486>,
+            &raw mut (*this).__front_cap_ as *mut allocator<variant_CopyableAny_f486>,
             *__first,
             last,
             new_begin,
@@ -1473,7 +1614,12 @@ impl __split_buffer_size_layout_c930 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_4eea(this as *mut allocator<variant_d3fa>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_4eea(
+            &raw mut (*this).__front_cap_ as *mut allocator<variant_d3fa>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1491,7 +1637,12 @@ impl __split_buffer_size_layout_7195 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_0554(this as *mut allocator<variant_e1d0>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_0554(
+            &raw mut (*this).__front_cap_ as *mut allocator<variant_e1d0>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1509,7 +1660,12 @@ impl __split_buffer_size_layout_1e9b {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_97fb(this as *mut allocator<variant_00fe>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_97fb(
+            &raw mut (*this).__front_cap_ as *mut allocator<variant_00fe>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1527,7 +1683,12 @@ impl __split_buffer_size_layout_6c02 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_e7d0(this as *mut allocator<variant_37e9>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_e7d0(
+            &raw mut (*this).__front_cap_ as *mut allocator<variant_37e9>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1545,7 +1706,12 @@ impl __split_buffer_size_layout_18e9 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_b71a(this as *mut allocator<Matcher_i32_ref>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_b71a(
+            &raw mut (*this).__front_cap_ as *mut allocator<Matcher_i32_ref>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1563,7 +1729,12 @@ impl __split_buffer_size_layout_f398 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_6e7d(this as *mut allocator<Matcher_f37d>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_6e7d(
+            &raw mut (*this).__front_cap_ as *mut allocator<Matcher_f37d>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1581,7 +1752,12 @@ impl __split_buffer_size_layout_6846 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_f92b(this as *mut allocator<Matcher_string_ref>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_f92b(
+            &raw mut (*this).__front_cap_ as *mut allocator<Matcher_string_ref>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1599,7 +1775,12 @@ impl __split_buffer_size_layout_3f8c {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_f0e8(this as *mut allocator_Matcher_u8_ref, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_f0e8(
+            &raw mut (*this).__front_cap_ as *mut allocator_Matcher_u8_ref,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1617,7 +1798,12 @@ impl __split_buffer_size_layout_d05d {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ea3f(this as *mut allocator_Matcher_u32_ref, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_ea3f(
+            &raw mut (*this).__front_cap_ as *mut allocator_Matcher_u32_ref,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1635,7 +1821,12 @@ impl __split_buffer_size_layout_4445 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_798e(this as *mut allocator_Matcher_u16_ref, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_798e(
+            &raw mut (*this).__front_cap_ as *mut allocator_Matcher_u16_ref,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1654,7 +1845,7 @@ impl __split_buffer_size_layout_ebae {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_549d(
-            this as *mut allocator<Matcher_TryAbortResult_ref>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Matcher_TryAbortResult_ref>,
             *__first,
             last,
             new_begin,
@@ -1677,7 +1868,7 @@ impl __split_buffer_size_layout_ae08 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_d7bd(
-            this as *mut allocator_Matcher_BasicBlock_ptr_ref,
+            &raw mut (*this).__front_cap_ as *mut allocator_Matcher_BasicBlock_ptr_ref,
             *__first,
             last,
             new_begin,
@@ -1699,7 +1890,12 @@ impl __split_buffer_size_layout_39e2 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_6c1a(this as *mut allocator<Matcher<*mut Node>>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_6c1a(
+            &raw mut (*this).__front_cap_ as *mut allocator<Matcher<*mut Node>>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1717,7 +1913,12 @@ impl __split_buffer_size_layout_64df {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3db4(this as *mut allocator_Matcher_Node_ptr_ref, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_3db4(
+            &raw mut (*this).__front_cap_ as *mut allocator_Matcher_Node_ptr_ref,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1736,7 +1937,7 @@ impl __split_buffer_size_layout_a065 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3989(
-            this as *mut allocator<TracedReference<Object>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<TracedReference<Object>>,
             *__first,
             last,
             new_begin,
@@ -1759,7 +1960,7 @@ impl __split_buffer_size_layout_bdf2 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_490c(
-            this as *mut allocator<SnapshotSourceScopeData>,
+            &raw mut (*this).__front_cap_ as *mut allocator<SnapshotSourceScopeData>,
             *__first,
             last,
             new_begin,
@@ -1781,7 +1982,12 @@ impl __split_buffer_size_layout_6d1e {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_de1e(this as *mut allocator<VariableDefinition>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_de1e(
+            &raw mut (*this).__front_cap_ as *mut allocator<VariableDefinition>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1799,7 +2005,12 @@ impl __split_buffer_size_layout_7163 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_bf4a(this as *mut allocator<GoldenCase>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_bf4a(
+            &raw mut (*this).__front_cap_ as *mut allocator<GoldenCase>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1817,7 +2028,12 @@ impl __split_buffer_size_layout_cd98 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_8b13(this as *mut allocator<DebugSideTableEntry>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_8b13(
+            &raw mut (*this).__front_cap_ as *mut allocator<DebugSideTableEntry>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1839,7 +2055,7 @@ impl __split_buffer_size_layout_1a1e {
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_Value_Value_ptr(
-            this as *mut allocator<Value>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Value>,
             __pivot,
             last,
             Self::end(this),
@@ -1849,7 +2065,7 @@ impl __split_buffer_size_layout_1a1e {
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_Value_Value_ptr(
-            this as *mut allocator<Value>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Value>,
             *__first,
             __pivot,
             new_begin,
@@ -1877,7 +2093,7 @@ impl __split_buffer_size_layout_745d {
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __uninitialized_allocator_relocate_2b99(
-            this as *mut allocator<SourceModuleSpec>,
+            &raw mut (*this).__front_cap_ as *mut allocator<SourceModuleSpec>,
             __pivot,
             last,
             Self::end(this),
@@ -1886,7 +2102,12 @@ impl __split_buffer_size_layout_745d {
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_2b99(this as *mut allocator<SourceModuleSpec>, *__first, __pivot, new_begin);
+        __uninitialized_allocator_relocate_2b99(
+            &raw mut (*this).__front_cap_ as *mut allocator<SourceModuleSpec>,
+            *__first,
+            __pivot,
+            new_begin,
+        );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
         *__n = 0; // All the objects have been destroyed by relocating them.
@@ -1910,7 +2131,7 @@ impl __Cr___split_buffer_size_layout_7fc1_47fc1 {
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_Module_Module_ptr(
-            this as *mut allocator<Module>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Module>,
             __pivot,
             last,
             Self::end(this),
@@ -1920,7 +2141,7 @@ impl __Cr___split_buffer_size_layout_7fc1_47fc1 {
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_Module_Module_ptr(
-            this as *mut allocator<Module>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Module>,
             *__first,
             __pivot,
             new_begin,
@@ -1947,12 +2168,22 @@ impl __split_buffer_size_layout_79ff {
         let last = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_066a(this as *mut allocator<RecursionGroup>, __pivot, last, Self::end(this));
+        __uninitialized_allocator_relocate_066a(
+            &raw mut (*this).__front_cap_ as *mut allocator<RecursionGroup>,
+            __pivot,
+            last,
+            Self::end(this),
+        );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_066a(this as *mut allocator<RecursionGroup>, *__first, __pivot, new_begin);
+        __uninitialized_allocator_relocate_066a(
+            &raw mut (*this).__front_cap_ as *mut allocator<RecursionGroup>,
+            *__first,
+            __pivot,
+            new_begin,
+        );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
         *__n = 0; // All the objects have been destroyed by relocating them.
@@ -1976,7 +2207,7 @@ impl __split_buffer_size_layout_0fa5 {
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_SubType_SubType_ptr(
-            this as *mut allocator<SubType>,
+            &raw mut (*this).__front_cap_ as *mut allocator<SubType>,
             __pivot,
             last,
             Self::end(this),
@@ -1986,7 +2217,7 @@ impl __split_buffer_size_layout_0fa5 {
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_SubType_SubType_ptr(
-            this as *mut allocator<SubType>,
+            &raw mut (*this).__front_cap_ as *mut allocator<SubType>,
             *__first,
             __pivot,
             new_begin,
@@ -9193,6 +9424,31 @@ impl __Cr___split_buffer_03b59<PositionTableEntry> {
     }
 }
 
+impl __Cr___split_buffer_03b59<DictionaryEntry<vector_JsType>> {
+    #[inline]
+    pub unsafe fn __construct_at_end_with_size_1aa9(
+        this: *mut Self,
+        mut __first: __wrap_iter<*const DictionaryEntry<vector_JsType>>,
+        __n: usize,
+    ) {
+        let mut tx = __split_buffer_dc67__ConstructTransaction::new(
+            this,
+            __split_buffer_size_layout_7a2b::end(this as *mut __split_buffer_size_layout_7a2b),
+            __n,
+        );
+        let _tx = rt::guard(&raw mut tx);
+        while tx.__pos_ != tx.__end_ {
+            allocator_traits_a3f5::construct_371e(
+                *__split_buffer_size_layout_7a2b::__get_allocator(this as *mut __split_buffer_size_layout_7a2b),
+                tx.__pos_,
+                __first.op_deref(),
+            );
+            tx.__pos_ = tx.__pos_.add(1);
+            __wrap_iter::<*const DictionaryEntry<vector_JsType>>::__Cr_op_inc_9f5ff(&raw mut __first);
+        }
+    }
+}
+
 impl __split_buffer_string_view_d355 {
     #[inline]
     pub unsafe fn __construct_at_end_with_size___wrap_iter_raw_view_ptr(
@@ -9280,6 +9536,65 @@ impl __split_buffer_i32_9647 {
     pub unsafe fn __Cr_dtor_9c740(this: *mut Self) {
         Self::clear(this);
         if !__split_buffer_size_layout_a6f0::__front_cap(this as *mut __split_buffer_size_layout_a6f0).is_null() {}
+    }
+}
+
+impl __Cr___split_buffer_03b59<u8> {
+    #[inline]
+    pub unsafe fn emplace_back_u8_ref(this: *mut Self, __args: *const u8) {
+        let mut end = __split_buffer_size_layout_344a::end(this as *mut __split_buffer_size_layout_344a);
+        if __split_buffer_size_layout_344a::__back_spare(this as *const __split_buffer_size_layout_344a) == 0 {
+            if __split_buffer_size_layout_344a::__front_spare(this as *const __split_buffer_size_layout_344a) > 0 {
+                let mut d =
+                    __split_buffer_size_layout_344a::__front_spare(this as *const __split_buffer_size_layout_344a)
+                        as isize;
+                d = d.wrapping_add(1) / 2;
+                end = __Cr_move__T_T_T_118_fe517(
+                    __split_buffer_size_layout_344a::begin(this as *mut __split_buffer_size_layout_344a),
+                    end,
+                    __split_buffer_size_layout_344a::begin(this as *mut __split_buffer_size_layout_344a)
+                        .offset(d.wrapping_neg()),
+                );
+                __split_buffer_size_layout_344a::__set_valid_range(
+                    this as *mut __split_buffer_size_layout_344a,
+                    __split_buffer_size_layout_344a::begin(this as *mut __split_buffer_size_layout_344a)
+                        .offset(d.wrapping_neg()),
+                    end,
+                );
+            } else {
+                let c: usize = 2usize
+                    .wrapping_mul(__split_buffer_size_layout_344a::capacity(
+                        this as *const __split_buffer_size_layout_344a,
+                    ))
+                    .max(1);
+                rt::local!(t, Self);
+                Self::__Cr_ctor_usize_usize_T_7c5bb(
+                    t,
+                    c,
+                    c / 4,
+                    *__split_buffer_size_layout_344a::__get_allocator(this as *mut __split_buffer_size_layout_344a),
+                );
+                let _t = rt::guard(t);
+                Self::__Cr___construct_at_end_T_T_789_ff967(
+                    t,
+                    move_iterator::<*mut u8>::new(__split_buffer_size_layout_344a::begin(
+                        this as *mut __split_buffer_size_layout_344a,
+                    )),
+                    move_iterator::<*mut u8>::new(end),
+                );
+                __split_buffer_size_layout_344a::__swap_without_allocator(
+                    this as *mut __split_buffer_size_layout_344a,
+                    t as *mut __split_buffer_size_layout_344a,
+                );
+            }
+        }
+        allocator_traits::<allocator<u8>>::__Cr_construct_T_T_T_361_17111::<allocator<u8>, u8>(
+            *__split_buffer_size_layout_344a::__get_allocator(this as *mut __split_buffer_size_layout_344a),
+            end,
+            *__args,
+        );
+        end = end.add(1);
+        __split_buffer_size_layout_344a::__set_sentinel(this as *mut __split_buffer_size_layout_344a, end);
     }
 }
 

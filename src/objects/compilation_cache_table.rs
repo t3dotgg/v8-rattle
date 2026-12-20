@@ -66,7 +66,7 @@ impl CompilationCacheTable {
     pub unsafe fn PrimaryValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
-            HashTable::<Self, CompilationCacheShape>::EntryToIndex::<
+            HashTable::<Self, CompilationCacheShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
                 { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
             >(entry)
@@ -83,7 +83,7 @@ impl CompilationCacheTable {
     ) {
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base.base,
-            HashTable::<Self, CompilationCacheShape>::EntryToIndex::<
+            HashTable::<Self, CompilationCacheShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
                 { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
             >(entry)
@@ -99,7 +99,7 @@ impl CompilationCacheTable {
         internal_Cast_Tagged_Object_SourceLocation_520_b46eb::<internal_Union_e13b5<TheHole, WeakFixedArray>>(
             <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base.base.base,
-                HashTable::<Self, CompilationCacheShape>::EntryToIndex::<
+                HashTable::<Self, CompilationCacheShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                     { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
                     { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
                 >(entry)
@@ -118,7 +118,7 @@ impl CompilationCacheTable {
     ) {
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base.base,
-            HashTable::<Self, CompilationCacheShape>::EntryToIndex::<
+            HashTable::<Self, CompilationCacheShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
                 { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
             >(entry)
@@ -1037,7 +1037,7 @@ impl CompilationCacheTable {
         if entry.is_not_found() {
             return CompilationCacheScriptLookupResult::new();
         }
-        let key_in_table = HashTable::<Self, CompilationCacheShape>::KeyAt::<
+        let key_in_table = HashTable::<Self, CompilationCacheShape>::internal_KeyAt_InternalIndex_11b59::<
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
             { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
         >(
@@ -1105,7 +1105,7 @@ impl CompilationCacheTable {
         if entry.is_not_found() {
             return empty_result;
         }
-        if !IsFixedArray(HashTable::<Self, CompilationCacheShape>::KeyAt::<
+        if !IsFixedArray(HashTable::<Self, CompilationCacheShape>::internal_KeyAt_InternalIndex_11b59::<
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
             { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
         >(
@@ -1257,7 +1257,7 @@ impl CompilationCacheTable {
         let found_existing = entry.is_found();
         if !found_existing {
             cache = Self::EnsureScriptTableCapacity(isolate, cache);
-            entry = HashTable::<Self, CompilationCacheShape>::FindInsertionEntry_Isolate_ptr::<
+            entry = HashTable::<Self, CompilationCacheShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7::<
                 { CompilationCacheShape::kDoHashSpreading },
                 { CompilationCacheShape::kHashBits },
                 { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
@@ -1278,7 +1278,7 @@ impl CompilationCacheTable {
         // 4. A new instance of the script, S2, is compiled and placed into the cache.
         // 5. The merge from step 1 finishes on the main thread, still using S1, and
         //    places S1 into the cache, replacing S2.
-        HashTable::<Self, CompilationCacheShape>::SetKeyAt::<
+        HashTable::<Self, CompilationCacheShape>::internal_SetKeyAt_InternalIndex_Tagged_Object_WriteBarrierMode_1f6db::<
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
             { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
         >(
@@ -1320,7 +1320,7 @@ impl CompilationCacheTable {
         if entry.is_not_found() {
             return;
         }
-        if !IsFixedArray(HashTable::<Self, CompilationCacheShape>::KeyAt::<
+        if !IsFixedArray(HashTable::<Self, CompilationCacheShape>::internal_KeyAt_InternalIndex_11b59::<
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
             { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
         >(
@@ -1355,7 +1355,7 @@ impl CompilationCacheTable {
         );
         // Create a dummy entry to mark that this key has already been inserted once.
         cache = HashTable::<Self, CompilationCacheShape>::EnsureCapacity_Isolate_DirectHandle_DirectHandle_CompilationCacheTable(isolate, cache, 1, allocation_type::kYoung);
-        let entry = HashTable::<Self, CompilationCacheShape>::FindInsertionEntry_Isolate_ptr::<
+        let entry = HashTable::<Self, CompilationCacheShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7::<
             { CompilationCacheShape::kDoHashSpreading },
             { CompilationCacheShape::kHashBits },
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
@@ -1366,7 +1366,7 @@ impl CompilationCacheTable {
             HashTableKey::Hash(&raw const key.base),
         );
         let k = EvalCacheKey::AsHandle(&raw mut key, isolate);
-        HashTable::<Self, CompilationCacheShape>::SetKeyAt::<
+        HashTable::<Self, CompilationCacheShape>::internal_SetKeyAt_InternalIndex_Tagged_Object_WriteBarrierMode_1f6db::<
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
             { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
         >(
@@ -1408,7 +1408,7 @@ impl CompilationCacheTable {
     ) -> DirectHandle<Self> {
         let key = RegExpKey::new(isolate, src, flags);
         cache = HashTable::<Self, CompilationCacheShape>::EnsureCapacity_Isolate_DirectHandle_DirectHandle_CompilationCacheTable(isolate, cache, 1, allocation_type::kYoung);
-        let entry = HashTable::<Self, CompilationCacheShape>::FindInsertionEntry_Isolate_ptr::<
+        let entry = HashTable::<Self, CompilationCacheShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7::<
             { CompilationCacheShape::kDoHashSpreading },
             { CompilationCacheShape::kHashBits },
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
@@ -1420,7 +1420,7 @@ impl CompilationCacheTable {
         );
         // We store the value in the key slot, and compare the search key
         // to the stored value with a custom IsMatch function during lookups.
-        HashTable::<Self, CompilationCacheShape>::SetKeyAt::<
+        HashTable::<Self, CompilationCacheShape>::internal_SetKeyAt_InternalIndex_Tagged_Object_WriteBarrierMode_1f6db::<
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
             { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
         >(
@@ -1457,7 +1457,7 @@ impl CompilationCacheTable {
     }
 
     pub unsafe fn RemoveEntry(this: *mut Self, entry: InternalIndex) {
-        let entry_index = HashTable::<Self, CompilationCacheShape>::EntryToIndex::<
+        let entry_index = HashTable::<Self, CompilationCacheShape>::internal_EntryToIndex_InternalIndex_1ad61::<
             { HashTable::<Self, CompilationCacheShape>::internal_kEntrySize_faf8b },
             { HashTable::<Self, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
         >(entry);

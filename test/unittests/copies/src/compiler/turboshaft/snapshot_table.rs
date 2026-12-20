@@ -69,7 +69,7 @@ use crate::src::compiler::turboshaft::snapshot_table::{
     SnapshotTable_i32_LogEntry, Variable,
     turboshaft_ChangeTrackingSnapshotTable_Table_bool_KeyData_StartNewSnapshot_Lambda_Lambda_544_0c122,
     turboshaft_ChangeTrackingSnapshotTable_Table_bool_KeyData_StartNewSnapshot_Lambda_Lambda_544_a3981,
-    turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
+    turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633, turboshaft_kNoMergeOffset_1e07f,
 };
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_c194;
@@ -249,6 +249,50 @@ impl SnapshotTable_bool_KeyData {
         (*this).current_snapshot_ = snapshot;
     }
 
+    pub unsafe fn RecordMergeValue_SnapshotTableEntry_bool_KeyData_ref(
+        this: *mut Self,
+        entry: *mut turboshaft_SnapshotTableEntry_13633<
+            bool,
+            SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData,
+        >,
+        value: *const bool,
+        predecessor_index: u32,
+        predecessor_count: u32,
+    ) {
+        if predecessor_index == (*entry).last_merged_predecessor {
+            // We already recorded a later value for this predecessor, so we should skip
+            // earlier values.
+            return;
+        }
+        if (*entry).merge_offset == turboshaft_kNoMergeOffset_1e07f {
+            // Allocate space for the merge values. All the merge values are initialized
+            // to the value from the parent snapshot. This way, we get the right value
+            // for predecessors that did not change the value.
+            let _cmp = CmpLEImpl_usize_u32(
+                ZoneVector::<bool>::size(&raw const (*this).merge_values_).wrapping_add(predecessor_count as usize),
+                u32::MAX,
+            );
+            rt::check!(
+                _cmp,
+                V8_Fatal,
+                c"merge_values_.size() + predecessor_count <= std::numeric_limits<uint32_t>::max()"
+            );
+            (*entry).merge_offset = ZoneVector::<bool>::size(&raw const (*this).merge_values_) as u32;
+            ZoneVector_2cf1::internal_push_back_T_ed28d(&raw mut (*this).merging_entries_, &mut { entry });
+            ZoneVector::<bool>::insert_bool_ptr(
+                &raw mut (*this).merge_values_,
+                ZoneVector::<bool>::end(&raw mut (*this).merge_values_),
+                predecessor_count as usize,
+                &raw const (*entry).value,
+            );
+        }
+        *ZoneVector::<bool>::op_index(
+            &raw mut (*this).merge_values_,
+            (*entry).merge_offset.wrapping_add(predecessor_index) as usize,
+        ) = *value;
+        (*entry).last_merged_predecessor = predecessor_index;
+    }
+
     pub unsafe fn turboshaft_MoveToNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_428_4e2be(
         this: *mut Self,
         predecessors: base_Vector_const_Snapshot_1e005,
@@ -346,7 +390,7 @@ impl SnapshotTable_bool_KeyData {
                 let end_1 = range_1.base_end_const_3780d();
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_bool_KeyData_LogEntry>(begin_1, end_1) {
                     let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_bool_KeyData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::RecordMergeValue_SnapshotTableEntry_bool_KeyData_ref(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -416,7 +460,7 @@ impl SnapshotTable_bool_KeyData {
                 let end_1 = range_1.base_end_const_3780d();
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_bool_KeyData_LogEntry>(begin_1, end_1) {
                     let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_bool_KeyData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::RecordMergeValue_SnapshotTableEntry_bool_KeyData_ref(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -835,7 +879,7 @@ impl SnapshotTable_i32 {
                 let end_1 = range_1.base_end_const_3780d();
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_i32_LogEntry>(begin_1, end_1) {
                     let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_i32_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_f7f99(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -897,7 +941,7 @@ impl SnapshotTable_i32 {
                 let end_1 = range_1.base_end_const_3780d();
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_i32_LogEntry>(begin_1, end_1) {
                     let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_i32_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_f7f99(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -959,7 +1003,7 @@ impl SnapshotTable_i32 {
                 let end_1 = range_1.base_end_const_3780d();
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_i32_LogEntry>(begin_1, end_1) {
                     let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_i32_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_f7f99(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1029,7 +1073,7 @@ impl SnapshotTable_i32 {
                 let end_1 = range_1.base_end_const_3780d();
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_i32_LogEntry>(begin_1, end_1) {
                     let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_i32_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_f7f99(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1374,7 +1418,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1442,7 +1486,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1510,7 +1554,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1578,7 +1622,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1646,7 +1690,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1721,7 +1765,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1789,7 +1833,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1859,7 +1903,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -1936,7 +1980,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -2004,7 +2048,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -2072,7 +2116,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -2140,7 +2184,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -2210,7 +2254,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -2287,7 +2331,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
@@ -2355,7 +2399,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,

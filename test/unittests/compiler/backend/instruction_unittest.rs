@@ -280,7 +280,7 @@ impl InstructionTest {
         while i < vector_InstructionOperand::size(operand_pairs) {
             ParallelMove::AddMove(
                 parallel_move,
-                vector_InstructionOperand::op_index_const(operand_pairs, i.wrapping_add(1)),
+                vector_InstructionOperand::op_index_const(operand_pairs, i + 1),
                 vector_InstructionOperand::op_index_const(operand_pairs, i),
             );
             i = i.wrapping_add(2);
@@ -421,7 +421,7 @@ impl InstructionTest_OperandInterference_Test {
                     }
                 }
             }
-            for j in i.wrapping_add(1)..RegisterConfiguration::kMaxGeneralRegisters {
+            for j in i + 1..RegisterConfiguration::kMaxGeneralRegisters {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Interfere(
@@ -684,7 +684,7 @@ impl InstructionTest_OperandInterference_Test {
                             machine_representation::kSimd128,
                             i,
                             kWord,
-                            i.wrapping_sub(j),
+                            i - j,
                         )),
                         expected_result: true,
                     };
@@ -721,7 +721,7 @@ impl InstructionTest_OperandInterference_Test {
                             machine_representation::kSimd128,
                             i,
                             kFloat,
-                            i.wrapping_sub(j),
+                            i - j,
                         )),
                         expected_result: true,
                     };
@@ -758,7 +758,7 @@ impl InstructionTest_OperandInterference_Test {
                             machine_representation::kSimd128,
                             i,
                             kDouble,
-                            i.wrapping_sub(j),
+                            i - j,
                         )),
                         expected_result: true,
                     };
@@ -795,7 +795,7 @@ impl InstructionTest_OperandInterference_Test {
                             machine_representation::kSimd128,
                             i,
                             machine_representation::kSimd128,
-                            i.wrapping_sub(j),
+                            i - j,
                         )),
                         expected_result: true,
                     };
@@ -1092,7 +1092,7 @@ impl InstructionTest_OperandInterference_Test {
                         }
                     }
                 }
-                for j in i.wrapping_add(1)..RegisterConfiguration::kMaxFPRegisters {
+                for j in i + 1..RegisterConfiguration::kMaxFPRegisters {
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(Interfere(
@@ -1193,7 +1193,7 @@ impl InstructionTest_OperandInterference_Test {
                         assertion_result: AssertionResult::new_bool_0(Interfere(
                             LocationOperand::REGISTER,
                             kFloat,
-                            i.wrapping_mul(2),
+                            i * 2,
                             kDouble,
                             i,
                         )),
@@ -1236,7 +1236,7 @@ impl InstructionTest_OperandInterference_Test {
                         assertion_result: AssertionResult::new_bool_0(Interfere(
                             LocationOperand::REGISTER,
                             kFloat,
-                            i.wrapping_mul(2).wrapping_add(1),
+                            i * 2 + 1,
                             kDouble,
                             i,
                         )),
@@ -1281,7 +1281,7 @@ impl InstructionTest_OperandInterference_Test {
                             kDouble,
                             i,
                             kFloat,
-                            i.wrapping_mul(2),
+                            i * 2,
                         )),
                         expected_result: true,
                     };
@@ -1324,7 +1324,7 @@ impl InstructionTest_OperandInterference_Test {
                             kDouble,
                             i,
                             kFloat,
-                            i.wrapping_mul(2).wrapping_add(1),
+                            i * 2 + 1,
                         )),
                         expected_result: true,
                     };
@@ -1360,13 +1360,13 @@ impl InstructionTest_OperandInterference_Test {
                         }
                     }
                 }
-                for j in i.wrapping_add(1)..RegisterConfiguration::kMaxFPRegisters {
+                for j in i + 1..RegisterConfiguration::kMaxFPRegisters {
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(Interfere(
                                 LocationOperand::REGISTER,
                                 kFloat,
-                                i.wrapping_mul(2),
+                                i * 2,
                                 kDouble,
                                 j,
                             )),
@@ -1410,7 +1410,7 @@ impl InstructionTest_OperandInterference_Test {
                             assertion_result: AssertionResult::new_bool_0(Interfere(
                                 LocationOperand::REGISTER,
                                 kFloat,
-                                i.wrapping_mul(2).wrapping_add(1),
+                                i * 2 + 1,
                                 kDouble,
                                 j,
                             )),
@@ -1457,7 +1457,7 @@ impl InstructionTest_OperandInterference_Test {
                                 kDouble,
                                 i,
                                 kFloat,
-                                j.wrapping_mul(2),
+                                j * 2,
                             )),
                             expected_result: false,
                         };
@@ -1501,7 +1501,7 @@ impl InstructionTest_OperandInterference_Test {
                                 kDouble,
                                 i,
                                 kFloat,
-                                j.wrapping_mul(2).wrapping_add(1),
+                                j * 2 + 1,
                             )),
                             expected_result: false,
                         };
@@ -1743,13 +1743,10 @@ impl InstructionTest_PrepareInsertAfter_Test {
             rt::check!(_cmp, V8_Fatal, c"kSimd128Slots >= 1");
             let q0 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kSimd128, 0).base.base;
             let q1 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kSimd128, 1).base.base;
-            let s128_top = AllocatedOperand::new(
-                LocationOperand::STACK_SLOT,
-                machine_representation::kSimd128,
-                kSimd128Slots.wrapping_sub(1),
-            )
-            .base
-            .base;
+            let s128_top =
+                AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kSimd128, kSimd128Slots - 1)
+                    .base
+                    .base;
             let mut to_eliminate =
                 ZoneVector::<*mut MoveOperands>::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                     this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
@@ -2782,11 +2779,11 @@ impl InstructionTest_InstructionOperands_Test {
                             c"temps[z].Equals(*m->TempAt(z))"
                         );
                     }
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

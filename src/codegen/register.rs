@@ -23,8 +23,8 @@ pub unsafe fn AreAliased_Register_Register_Register(regs: Register, regs_2: Regi
         __size_: 3,
     })
     .Count() as i32;
-    let num_given_regs: i32 = (if regs.base.is_valid() { 1i32 } else { 0i32 })
-        .wrapping_add(if regs_2.base.is_valid() { 1 } else { 0 })
-        .wrapping_add(if regs_3.base.is_valid() { 1 } else { 0 });
+    let num_given_regs: i32 = if regs.base.is_valid() { 1 } else { 0 }
+        + if regs_2.base.is_valid() { 1 } else { 0 }
+        + if regs_3.base.is_valid() { 1 } else { 0 };
     num_different_regs < num_given_regs
 }

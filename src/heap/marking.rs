@@ -92,7 +92,7 @@ impl MarkingBitmap {
         if start_index >= end_index {
             return;
         }
-        end_index = end_index.wrapping_sub(1);
+        end_index -= 1;
         let start_cell_index = Self::IndexToCell(start_index);
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);
@@ -127,7 +127,7 @@ impl MarkingBitmap {
         if start_index >= end_index {
             return;
         }
-        end_index = end_index.wrapping_sub(1);
+        end_index -= 1;
         let start_cell_index = Self::IndexToCell(start_index);
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);
@@ -159,7 +159,7 @@ impl MarkingBitmap {
         if start_index >= end_index {
             return;
         }
-        end_index = end_index.wrapping_sub(1);
+        end_index -= 1;
         let start_cell_index = Self::IndexToCell(start_index);
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);
@@ -224,9 +224,7 @@ impl MarkingBitmap {
     }
 
     #[inline(always)]
-    pub unsafe fn AddressToIndex(address: usize) -> u32 {
-        MemoryChunk::AddressToOffset(address).wrapping_shr(kTaggedSizeLog2 as u32)
-    }
+    pub unsafe fn AddressToIndex(address: usize) -> u32 { MemoryChunk::AddressToOffset(address) >> kTaggedSizeLog2 }
 
     #[inline(always)]
     pub unsafe fn LimitAddressToIndex(address: usize) -> u32 {
@@ -267,7 +265,7 @@ impl MarkingBitmap {
         // whose previous markbit (if it exists) is unset.
         // First, iterate backwards to find a cell with any set markbit.
         while cell == 0 && cell_index > start_cell_index {
-            cell_index = cell_index.wrapping_sub(1);
+            cell_index -= 1;
             cell = *cells.offset(cell_index as isize);
         }
         if cell == 0 {
@@ -434,7 +432,7 @@ impl MarkingBitmap {
         if start_index >= end_index {
             return false;
         }
-        end_index = end_index.wrapping_sub(1);
+        end_index -= 1;
         let start_cell_index = Self::IndexToCell(start_index);
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);
@@ -463,7 +461,7 @@ impl MarkingBitmap {
         if start_index >= end_index {
             return true;
         }
-        end_index = end_index.wrapping_sub(1);
+        end_index -= 1;
         let start_cell_index = Self::IndexToCell(start_index);
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);
@@ -494,11 +492,7 @@ pub unsafe fn PrintWord(word: usize, himask: usize) {
         if (mask & himask) != 0 {
             PrintF(c"[".as_ptr(), rt::va!());
         }
-        PrintF(
-            if (mask & word) != 0 { c"1".as_ptr() as *const [i8; 2] } else { c"0".as_ptr() as *const [i8; 2] }
-                as *const i8,
-            rt::va!(),
-        );
+        PrintF(if (mask & word) != 0 { rt::literal(b"1\0") } else { rt::literal(b"0\0") } as *const i8, rt::va!());
         if (mask & himask) != 0 {
             PrintF(c"]".as_ptr(), rt::va!());
         }
@@ -675,14 +669,14 @@ impl MarkingBitmap {
     pub const kSize: usize = Self::kCellsCount * Self::kBytesPerCell as usize;
 
     #[inline(always)]
-    pub unsafe fn IndexToCell(index: u32) -> u32 { index.wrapping_shr(Self::kBitsPerCellLog2) }
+    pub unsafe fn IndexToCell(index: u32) -> u32 { index >> Self::kBitsPerCellLog2 }
 
     #[inline(always)]
-    pub unsafe fn IndexToAddressOffset(index: u32) -> usize { index.wrapping_shl(kTaggedSizeLog2 as u32) as usize }
+    pub unsafe fn IndexToAddressOffset(index: u32) -> usize { (index << kTaggedSizeLog2) as usize }
 
     #[inline(always)]
     pub unsafe fn CellToBase(cell_index: u32) -> usize {
-        Self::IndexToAddressOffset(cell_index.wrapping_shl(Self::kBitsPerCellLog2))
+        Self::IndexToAddressOffset(cell_index << Self::kBitsPerCellLog2)
     }
 
     #[inline(always)]
@@ -695,11 +689,7 @@ impl MarkingBitmap {
     pub unsafe fn Cast(addr: usize) -> *mut Self { addr as *mut Self }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        let mut v_1: [usize; 1024] = [0; 1024];
-        v_1[0] = 0;
-        (*this).cells_ = v_1;
-    }
+    pub unsafe fn ctor(this: *mut Self) { (*this).cells_ = [0; Self::kCellsCount]; }
 
     #[inline(always)]
     pub unsafe fn cells(this: *mut Self) -> *mut usize { &raw mut (*this).cells_ as *mut usize }

@@ -14460,7 +14460,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         ValueTypeBase::name(t_1344.p(), &raw const (*kWasmI31Ref_.p()).base.base);
                         t_1344.live()
                     },
-                    c"i31ref".as_ptr() as *const [i8; 7],
+                    rt::literal(b"i31ref\0"),
                 );
             }
             let _gtest_ar_260 = rt::guard(&raw mut gtest_ar);
@@ -14631,7 +14631,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         ValueTypeBase::name(t_1363.p(), &raw const (*kWasmRefI31_.p()).base.base);
                         t_1363.live()
                     },
-                    c"(ref i31)".as_ptr() as *const [i8; 10],
+                    rt::literal(b"(ref i31)\0"),
                 );
             }
             let _gtest_ar_262 = rt::guard(&raw mut gtest_ar);
@@ -14802,7 +14802,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         ValueTypeBase::name(t_1382.p(), &raw const (*kWasmEqRef_.p()).base.base);
                         t_1382.live()
                     },
-                    c"eqref".as_ptr() as *const [i8; 6],
+                    rt::literal(b"eqref\0"),
                 );
             }
             let _gtest_ar_264 = rt::guard(&raw mut gtest_ar);
@@ -14936,7 +14936,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         ValueTypeBase::name(t_1397.p(), &raw const (*kWasmAnyRef_.p()).base.base);
                         t_1397.live()
                     },
-                    c"anyref".as_ptr() as *const [i8; 7],
+                    rt::literal(b"anyref\0"),
                 );
             }
             let _gtest_ar_266 = rt::guard(&raw mut gtest_ar);
@@ -15070,7 +15070,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         ValueTypeBase::name(t_1412.p(), &raw const (*kWasmNullRef_.p()).base.base);
                         t_1412.live()
                     },
-                    c"nullref".as_ptr() as *const [i8; 8],
+                    rt::literal(b"nullref\0"),
                 );
             }
             let _gtest_ar_268 = rt::guard(&raw mut gtest_ar);
@@ -15325,7 +15325,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         ValueTypeBase::name(t_1440.p(), &raw const struct_or_i31.base);
                         t_1440.live()
                     },
-                    c"(ref 0)|i31".as_ptr() as *const [i8; 12],
+                    rt::literal(b"(ref 0)|i31\0"),
                 );
             }
             let _gtest_ar_273 = rt::guard(&raw mut gtest_ar);

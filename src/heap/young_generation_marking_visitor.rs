@@ -35,7 +35,8 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::objects_body_descriptors::EphemeronHashTable_BodyDescriptor;
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, SlotBase, TrustedPointerSlot,
+    CppHeapPointerSlot, ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot,
+    SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4, TrustedPointerSlot,
     internal_kSlotDataSize_4d82c,
 };
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
@@ -387,8 +388,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::VisitObjectViaSlot_CompressedMaybeObjectSlot(this, slot);
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -403,8 +404,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::VisitObjectViaSlot_CompressedObjectSlot(this, slot);
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }

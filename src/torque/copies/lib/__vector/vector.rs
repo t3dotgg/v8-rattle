@@ -748,7 +748,7 @@ impl vector_ObjectSlotKind {
         if cap >= ms / 2 {
             return ms;
         }
-        2usize.wrapping_mul(cap).max(__new_size)
+        (2 * cap).max(__new_size)
     }
 
     #[inline(never)]
@@ -779,7 +779,7 @@ impl vector_ObjectSlotKind {
             v as *mut __Cr___split_buffer_size_layout_1fc79<__split_buffer_ObjectSlotKind_dde7, ObjectSlotKind>,
             end,
         );
-        __vector_layout_JsType_allocator_JsType::__Cr___relocate_T_1d32f::<__split_buffer_ObjectSlotKind_dde7>(
+        __vector_layout_JsType_allocator_JsType::__Cr___relocate_T_9f4ef::<__split_buffer_ObjectSlotKind_dde7>(
             &raw mut (*this).__layout_,
             v,
         );

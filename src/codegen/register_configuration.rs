@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_i8_ptr_array_deb9d, unique_ptr_i32_array};
 use crate::src::base::lazy_instance::LeakyObject;
-use crate::src::codegen::machine_type::MachineRepresentation;
+use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::codegen::register_base::{RegisterBase, kNumRegisters};
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{
@@ -53,6 +53,8 @@ pub static kAllocatableDoubleCodes: rt::Const<[i32; 15]> = rt::Const::new([
     kDoubleCode_xmm13 as i32,
     kDoubleCode_xmm14 as i32,
 ]);
+
+const _: () = assert!(RegisterConfiguration::kMaxGeneralRegisters >= kNumRegisters as i32);
 
 pub unsafe fn get_num_simd128_registers() -> i32 { 0 }
 
@@ -123,19 +125,19 @@ impl ArchDefaultRegisterConfiguration {
     }
 }
 
-pub static GetDefaultRegisterConfiguration_object: rt::Global<LeakyObject<ArchDefaultRegisterConfiguration, 480>> =
+pub static GetDefaultRegisterConfiguration_object: rt::Global<LeakyObject<ArchDefaultRegisterConfiguration>> =
     rt::Global::zeroed();
 
 pub static GetDefaultRegisterConfiguration_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetDefaultRegisterConfiguration() -> *mut ArchDefaultRegisterConfiguration {
     if GetDefaultRegisterConfiguration_object_guard.begin() {
-        LeakyObject::<ArchDefaultRegisterConfiguration, 480>::base_ctor_233_74a46(
+        LeakyObject::<ArchDefaultRegisterConfiguration>::base_ctor_233_74a46(
             GetDefaultRegisterConfiguration_object.p(),
         );
         GetDefaultRegisterConfiguration_object_guard.end();
     }
-    LeakyObject::<ArchDefaultRegisterConfiguration, 480>::base_get_79fc9(GetDefaultRegisterConfiguration_object.p())
+    LeakyObject::<ArchDefaultRegisterConfiguration>::base_get_79fc9(GetDefaultRegisterConfiguration_object.p())
 }
 
 /// RestrictedRegisterConfiguration uses the subset of allocatable general
@@ -237,7 +239,7 @@ impl RegisterConfiguration {
                     RegisterName(RegisterBase::<Register>::internal_from_code_i8_468cf(i as i8));
                 counter = counter.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let p_3 =
             rt::operator_new(size_of::<RestrictedRegisterConfiguration>()) as *mut RestrictedRegisterConfiguration;
@@ -288,13 +290,13 @@ impl RegisterConfiguration {
         while i < (*this).num_allocatable_general_registers_ {
             (*this).allocatable_general_codes_mask_ |=
                 1i32.wrapping_shl(*(*this).allocatable_general_codes_.offset(i as isize) as u32);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < (*this).num_allocatable_double_registers_ {
             (*this).allocatable_double_codes_mask_ |=
                 1i32.wrapping_shl(*(*this).allocatable_double_codes_.offset(i as isize) as u32);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if (*this).fp_aliasing_kind_ == aliasing_kind::kCombine {
             (*this).num_float_registers_ = if (*this).num_double_registers_.wrapping_mul(2) <= Self::kMaxFPRegisters {
@@ -315,11 +317,10 @@ impl RegisterConfiguration {
                     *(&raw mut (*this).allocatable_float_codes_ as *mut i32).offset(v_1 as isize) = base_code;
                     let v_2 = (*this).num_allocatable_float_registers_;
                     (*this).num_allocatable_float_registers_ = v_2.wrapping_add(1);
-                    *(&raw mut (*this).allocatable_float_codes_ as *mut i32).offset(v_2 as isize) =
-                        base_code.wrapping_add(1);
+                    *(&raw mut (*this).allocatable_float_codes_ as *mut i32).offset(v_2 as isize) = base_code + 1;
                     (*this).allocatable_float_codes_mask_ |= 3i32.wrapping_shl(base_code as u32);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             (*this).num_simd128_registers_ = (*this).num_double_registers_ / 2;
             (*this).num_allocatable_simd128_registers_ = 0;
@@ -335,7 +336,7 @@ impl RegisterConfiguration {
                     (*this).allocatable_simd128_codes_mask_ |= 1i32.wrapping_shl(next_simd128_code as u32);
                 }
                 last_simd128_code = next_simd128_code;
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).fp_aliasing_kind_ == aliasing_kind::kOverlap {
             (*this).num_simd128_registers_ = (*this).num_double_registers_;
@@ -349,7 +350,7 @@ impl RegisterConfiguration {
                 *(&raw mut (*this).allocatable_float_codes_ as *mut i32).offset(i as isize) = *p_4;
                 *(&raw mut (*this).allocatable_simd256_codes_ as *mut i32).offset(i as isize) =
                     *(*this).allocatable_double_codes_.offset(i as isize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             (*this).allocatable_simd128_codes_mask_ = (*this).allocatable_double_codes_mask_;
             (*this).allocatable_float_codes_mask_ = (*this).allocatable_simd128_codes_mask_;
@@ -363,7 +364,7 @@ impl RegisterConfiguration {
             while i < (*this).num_allocatable_float_registers_ {
                 *(&raw mut (*this).allocatable_float_codes_ as *mut i32).offset(i as isize) =
                     *(*this).allocatable_double_codes_.offset(i as isize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             (*this).allocatable_float_codes_mask_ = (*this).allocatable_double_codes_mask_;
             for i in 0..num_allocatable_simd128_registers {
@@ -374,11 +375,20 @@ impl RegisterConfiguration {
             while i < (*this).num_allocatable_simd128_registers_ {
                 (*this).allocatable_simd128_codes_mask_ |= 1i32
                     .wrapping_shl(*(&raw mut (*this).allocatable_simd128_codes_ as *mut i32).offset(i as isize) as u32);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
+}
 
+// Assert that kFloat32, kFloat64, kSimd128 and kSimd256 are consecutive values.
+const _: () = assert!(machine_representation::kSimd256 as i32 == machine_representation::kSimd128 as i32 + 1);
+
+const _: () = assert!(machine_representation::kSimd128 as i32 == machine_representation::kFloat64 as i32 + 1);
+
+const _: () = assert!(machine_representation::kFloat64 as i32 == machine_representation::kFloat32 as i32 + 1);
+
+impl RegisterConfiguration {
     /// Aliasing calculations for floating point registers, when fp_aliasing_kind()
     /// is COMBINE. Currently only implemented for kFloat32, kFloat64, or kSimd128
     /// reps. Returns the number of aliases, and if > 0, alias_base_index is set to
@@ -397,7 +407,7 @@ impl RegisterConfiguration {
         let rep_int = rep as i32;
         let other_rep_int = other_rep as i32;
         if rep_int > other_rep_int {
-            let shift = rep_int.wrapping_sub(other_rep_int);
+            let shift = rep_int - other_rep_int;
             let base_index = index.wrapping_shl(shift as u32);
             if base_index >= Self::kMaxFPRegisters {
                 // Alias indices would be out of FP register range.
@@ -406,7 +416,7 @@ impl RegisterConfiguration {
             *alias_base_index = base_index;
             return 1i32.wrapping_shl(shift as u32);
         }
-        let shift = other_rep_int.wrapping_sub(rep_int);
+        let shift = other_rep_int - rep_int;
         *alias_base_index = index.wrapping_shr(shift as u32);
         1
     }
@@ -427,10 +437,10 @@ impl RegisterConfiguration {
         let rep_int = rep as i32;
         let other_rep_int = other_rep as i32;
         if rep_int > other_rep_int {
-            let shift = rep_int.wrapping_sub(other_rep_int);
+            let shift = rep_int - other_rep_int;
             return index == other_index.wrapping_shr(shift as u32);
         }
-        let shift = other_rep_int.wrapping_sub(rep_int);
+        let shift = other_rep_int - rep_int;
         index.wrapping_shr(shift as u32) == other_index
     }
 }

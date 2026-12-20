@@ -31,6 +31,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -108,11 +109,11 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
                     .add(i))
                 .length
                 {
-                    op_shl_char_traits_i8(ostream::op_shl_u32(op_shl_i8_char_traits_i8((expected_ss as *mut u8).add(16) as *mut ostream, setw(2)), *(&raw const (*(BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_cases.p() as *const BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_BytecodesAndResult).add(i)).bytecode as *const u8).add(b) as u32), b' ' as i8);
+                    op_shl_char_traits_i8(ostream::op_shl_u32(op_shl_i8_char_traits_i8((expected_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, setw(2)), *(&raw const (*(BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_cases.p() as *const BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_BytecodesAndResult).add(i)).bytecode as *const u8).add(b) as u32), b' ' as i8);
                 }
                 ios::copyfmt(rt::virtual_base::<stringstream, ios>(expected_ss, -3), default_format);
                 op_shl_char_traits_i8_i8_ptr(
-                    (expected_ss as *mut u8).add(16) as *mut ostream,
+                    (expected_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     (*(BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_cases.p()
                         as *const BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_BytecodesAndResult)
                         .add(i))
@@ -123,7 +124,7 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
                 stringstream::ctor(actual_ss);
                 let _actual_ss = rt::guard(actual_ss);
                 BytecodeDecoder::Decode(
-                    (actual_ss as *mut u8).add(16) as *mut ostream,
+                    (actual_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     &raw const (*(BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_cases.p()
                         as *const BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_BytecodesAndResult)
                         .add(i))
@@ -143,7 +144,7 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
                 };
                 rt::check!(_cmp, V8_Fatal, c"actual_ss.str() == expected_ss.str()");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

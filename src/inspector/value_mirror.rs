@@ -493,7 +493,7 @@ pub unsafe fn abbreviateString(ret: *mut String16, value: *const String16, mode:
     }
     {
         rt::temp!(t_4, String16);
-        String16::substring(t_4.p(), value, 0, maxLength.wrapping_sub(1));
+        String16::substring(t_4.p(), value, 0, maxLength - 1);
         String16::concat_String16_u16(ret, t_4.live(), ellipsis);
     }
 }
@@ -2829,7 +2829,7 @@ impl EntryMirror {
                     &Object::Get(
                         Local::<Array>::op_arrow(&raw const entries) as *mut Object,
                         context,
-                        if isKeyValue { i.wrapping_add(1) } else { i },
+                        if isKeyValue { i + 1 } else { i },
                     ),
                     &raw mut tmp,
                 ) {
@@ -3116,33 +3116,33 @@ pub unsafe fn getInternalPropertiesForPreview(
     {
         vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<19>(
             &raw mut allowlist,
-            c"[[PrimitiveValue]]".as_ptr() as *const [i8; 19],
+            rt::literal(b"[[PrimitiveValue]]\0"),
         );
     } else if Value::IsPromise(Local::<Object>::op_arrow(&raw const object) as *const Value) {
         vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<17>(
             &raw mut allowlist,
-            c"[[PromiseState]]".as_ptr() as *const [i8; 17],
+            rt::literal(b"[[PromiseState]]\0"),
         );
         vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<18>(
             &raw mut allowlist,
-            c"[[PromiseResult]]".as_ptr() as *const [i8; 18],
+            rt::literal(b"[[PromiseResult]]\0"),
         );
     } else if Value::IsGeneratorObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
         vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<19>(
             &raw mut allowlist,
-            c"[[GeneratorState]]".as_ptr() as *const [i8; 19],
+            rt::literal(b"[[GeneratorState]]\0"),
         );
     } else if Value::IsWeakRef(Local::<Object>::op_arrow(&raw const object) as *const Value) {
         vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<18>(
             &raw mut allowlist,
-            c"[[WeakRefTarget]]".as_ptr() as *const [i8; 18],
+            rt::literal(b"[[WeakRefTarget]]\0"),
         );
     } else if Value::IsModuleNamespaceObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
         // Having it in the preview lets the front-end tell an unevaluated namespace
         // from an evaluated one without a second round trip.
         vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<17>(
             &raw mut allowlist,
-            c"[[ModuleStatus]]".as_ptr() as *const [i8; 17],
+            rt::literal(b"[[ModuleStatus]]\0"),
         );
     }
     for mirror in rt::each(
@@ -3585,7 +3585,7 @@ impl ObjectMirror {
                         );
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             getPrivatePropertiesForPreview(context, objectForPreview, nameLimit, &raw mut overflow, properties.get());
             if Isolate::IsExecutionTerminating(isolate) {
@@ -3665,7 +3665,7 @@ impl ObjectMirror {
                             &raw mut preview,
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             if Isolate::IsExecutionTerminating(isolate) {
@@ -4432,11 +4432,7 @@ impl ValueMirror {
                     }
                     let mut value = Local::<Value>::new();
                     if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                        &Object::Get(
-                            Local::<Array>::op_arrow(&raw const properties) as *mut Object,
-                            context,
-                            i.wrapping_add(1),
-                        ),
+                        &Object::Get(Local::<Array>::op_arrow(&raw const properties) as *mut Object, context, i + 1),
                         &raw mut value,
                     ) {
                         TryCatch::Reset(tryCatch);
@@ -5083,7 +5079,7 @@ impl ValueMirror {
             return {
                 rt::temp!(t_91, String16);
                 rt::temp!(t_93, unique_ptr_ObjectMirror);
-                let a_90 = c"internal#scopeList".as_ptr() as *const [i8; 19];
+                let a_90 = rt::literal(b"internal#scopeList\0");
                 descriptionForScopeList(t_91.p(), array);
                 let a_92 = t_91.live();
                 *t_93.p() = make_unique_Local_Array_ref::<19>(array, a_90, a_92);
@@ -5095,7 +5091,7 @@ impl ValueMirror {
             return {
                 rt::temp!(t_96, String16);
                 rt::temp!(t_98, unique_ptr_ObjectMirror);
-                let a_95 = c"internal#privateMethodList".as_ptr() as *const [i8; 27];
+                let a_95 = rt::literal(b"internal#privateMethodList\0");
                 descriptionForPrivateMethodList(t_96.p(), array);
                 let a_97 = t_96.live();
                 *t_98.p() = make_unique_Local_Array_ref::<27>(array, a_95, a_97);
@@ -5112,7 +5108,7 @@ impl ValueMirror {
             return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
                 &mut rt::scoped(make_unique_Local_Object_ref_i8_array_ref_String16_ref_712::<15>(
                     object,
-                    c"internal#entry".as_ptr() as *const [i8; 15],
+                    rt::literal(b"internal#entry\0"),
                     description,
                 ))
                 .0,
@@ -5128,7 +5124,7 @@ impl ValueMirror {
             return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
                 &mut rt::scoped(make_unique_Local_Object_ref_i8_array_ref_String16_ref_712::<15>(
                     object,
-                    c"internal#scope".as_ptr() as *const [i8; 15],
+                    rt::literal(b"internal#scope\0"),
                     description,
                 ))
                 .0,
@@ -5144,7 +5140,7 @@ impl ValueMirror {
             return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
                 &mut rt::scoped(make_unique_Local_Object_ref_i8_array_ref_String16_ref_712::<23>(
                     object,
-                    c"internal#privateMethod".as_ptr() as *const [i8; 23],
+                    rt::literal(b"internal#privateMethod\0"),
                     description,
                 ))
                 .0,

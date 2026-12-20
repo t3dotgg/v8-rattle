@@ -87,11 +87,8 @@ pub unsafe fn GetThreadCount() -> usize {
         Message::GetString(
             filename,
             Message::op_shl_i8_array_ref::<6>(
-                Message::op_shl_i32(
-                    Message::op_shl_i8_array_ref::<7>(t_1.live(), c"/proc/".as_ptr() as *const [i8; 7]),
-                    getpid(),
-                ),
-                c"/stat".as_ptr() as *const [i8; 6],
+                Message::op_shl_i32(Message::op_shl_i8_array_ref::<7>(t_1.live(), rt::literal(b"/proc/\0")), getpid()),
+                rt::literal(b"/stat\0"),
             ),
         );
     }
@@ -136,7 +133,7 @@ impl RE {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<40>(
                     t_1.live(),
-                    c"NULL is not a valid regular expression.".as_ptr() as *const [i8; 40],
+                    rt::literal(b"NULL is not a valid regular expression.\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -218,13 +215,13 @@ impl GTestLog {
     pub unsafe fn ctor(this: *mut Self, severity: GTestLogSeverity, file: *const i8, line: i32) {
         (*this).severity_ = severity;
         let marker = if severity == GTEST_INFO {
-            c"[  INFO ]".as_ptr() as *const [i8; 10]
+            rt::literal(b"[  INFO ]\0")
         } else if severity == GTEST_WARNING {
-            c"[WARNING]".as_ptr() as *const [i8; 10]
+            rt::literal(b"[WARNING]\0")
         } else if severity == GTEST_ERROR {
-            c"[ ERROR ]".as_ptr() as *const [i8; 10]
+            rt::literal(b"[ ERROR ]\0")
         } else {
-            c"[ FATAL ]".as_ptr() as *const [i8; 10]
+            rt::literal(b"[ FATAL ]\0")
         } as *const i8;
         {
             rt::temp!(t_1, basic_string<i8>);
@@ -497,10 +494,7 @@ pub unsafe fn FlagToEnvVar(ret: *mut basic_string<i8>, flag: *const i8) {
         Message::ctor(t_1.p());
         Message::GetString(
             full_flag,
-            Message::op_shl_const_i8(
-                Message::op_shl_i8_array_ref::<7>(t_1.live(), c"gtest_".as_ptr() as *const [i8; 7]),
-                flag,
-            ),
+            Message::op_shl_const_i8(Message::op_shl_i8_array_ref::<7>(t_1.live(), rt::literal(b"gtest_\0")), flag),
         );
     }
     let _full_flag = rt::guard(full_flag);
@@ -536,16 +530,16 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
                 Message::op_shl_i8_array_ref::<13>(
                     Message::op_shl_i8_array_ref::<50>(
                         Message::op_shl_Message(
-                            Message::op_shl_i8_array_ref::<10>(msg, c"WARNING: ".as_ptr() as *const [i8; 10]),
+                            Message::op_shl_i8_array_ref::<10>(msg, rt::literal(b"WARNING: \0")),
                             src_text,
                         ),
-                        c" is expected to be a 32-bit integer, but actually".as_ptr() as *const [i8; 50],
+                        rt::literal(b" is expected to be a 32-bit integer, but actually\0"),
                     ),
-                    c" has value \"".as_ptr() as *const [i8; 13],
+                    rt::literal(b" has value \"\0"),
                 ),
                 str_,
             ),
-            c"\".\n".as_ptr() as *const [i8; 4],
+            rt::literal(b"\".\n\0"),
         );
         {
             rt::temp!(t_1, basic_string<i8>);
@@ -565,7 +559,7 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
     // The parsed value overflows as a long.  (strtol() returns
     // LONG_MAX or LONG_MIN when the input overflows.)
     // The parsed value overflows as an int32_t.
-    if long_value == isize::MAX || long_value == (-isize::MAX).wrapping_sub(1) || result as isize != long_value {
+    if long_value == isize::MAX || long_value == -isize::MAX - 1 || result as isize != long_value {
         rt::local!(msg, Message);
         Message::ctor(msg);
         let _msg_2 = rt::guard(msg);
@@ -574,16 +568,16 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
                 Message::op_shl_i8_array_ref::<12>(
                     Message::op_shl_i8_array_ref::<50>(
                         Message::op_shl_Message(
-                            Message::op_shl_i8_array_ref::<10>(msg, c"WARNING: ".as_ptr() as *const [i8; 10]),
+                            Message::op_shl_i8_array_ref::<10>(msg, rt::literal(b"WARNING: \0")),
                             src_text,
                         ),
-                        c" is expected to be a 32-bit integer, but actually".as_ptr() as *const [i8; 50],
+                        rt::literal(b" is expected to be a 32-bit integer, but actually\0"),
                     ),
-                    c" has value ".as_ptr() as *const [i8; 12],
+                    rt::literal(b" has value \0"),
                 ),
                 str_,
             ),
-            c", which overflows.\n".as_ptr() as *const [i8; 20],
+            rt::literal(b", which overflows.\n\0"),
         );
         {
             rt::temp!(t_2, basic_string<i8>);
@@ -634,7 +628,7 @@ pub unsafe fn Int32FromGTestEnv(flag: *const i8, default_value: i32) -> i32 {
         Message::ctor(t_1.p());
         !ParseInt32(
             Message::op_shl_string(
-                Message::op_shl_i8_array_ref::<22>(t_1.live(), c"Environment variable ".as_ptr() as *const [i8; 22]),
+                Message::op_shl_i8_array_ref::<22>(t_1.live(), rt::literal(b"Environment variable \0")),
                 env_var,
             ),
             string_value,

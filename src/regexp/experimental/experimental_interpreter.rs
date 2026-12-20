@@ -475,7 +475,7 @@ impl<Character: Copy> NfaInterpreter<Character> {
             } else {
                 Self::DestroyThread(this, t);
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         ZoneList::<NfaInterpreter_InterpreterThread<Character>>::Rewind(&raw mut (*this).blocked_threads_, 0);
     }
@@ -981,7 +981,7 @@ impl NfaInterpreter<u8> {
         (*this).input_index_ = input_index;
         (*this).clock = 0;
         (*this).pc_last_input_index_ = base_Vector_02473::<NfaInterpreter_LastInputIndex<u8>>::new_T_usize(
-            Zone::AllocateArray::<NfaInterpreter_LastInputIndex<u8>>(
+            Zone::internal_AllocateArray_usize_115_76b27::<NfaInterpreter_LastInputIndex<u8>>(
                 zone,
                 *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
                     bytecode.op_arrow() as *const TrustedFixedArrayBase,
@@ -991,8 +991,10 @@ impl NfaInterpreter<u8> {
                 bytecode.op_arrow() as *const TrustedFixedArrayBase,
             )) as usize,
         );
-        (*this).active_threads_ = ZoneList::<NfaInterpreter_InterpreterThread<u8>>::new_i32(0, zone);
-        (*this).blocked_threads_ = ZoneList::<NfaInterpreter_InterpreterThread<u8>>::new_i32(0, zone);
+        (*this).active_threads_ =
+            ZoneList::<NfaInterpreter_InterpreterThread<u8>>::internal_new_i32_Zone_ptr_73e29(0, zone);
+        (*this).blocked_threads_ =
+            ZoneList::<NfaInterpreter_InterpreterThread<u8>>::internal_new_i32_Zone_ptr_73e29(0, zone);
         (*this).register_array_allocator_ = RecyclingZoneAllocator::<i32>::new(zone);
         (*this).lookaround_match_index_array_allocator_ =
             __Cr_optional_15d95::<RecyclingZoneAllocator<i32>>::__Cr_new_nullopt_t_7c9c5(nullopt);
@@ -1004,7 +1006,7 @@ impl NfaInterpreter<u8> {
             __Cr_optional_15d95::<RecyclingZoneAllocator<usize>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         (*this).best_match_thread_ =
             __Cr_optional_15d95::<NfaInterpreter_InterpreterThread<u8>>::__Cr_new_nullopt_t_7c9c5(nullopt);
-        (*this).lookarounds_ = ZoneList::<NfaInterpreter_LookaroundInfo<u8>>::new_i32(0, zone);
+        (*this).lookarounds_ = ZoneList::<NfaInterpreter_LookaroundInfo<u8>>::internal_new_i32_Zone_ptr_73e29(0, zone);
         (*this).lookaround_table_ = optional_ZoneVector_ZoneVector_bool::__Cr_new_nullopt_t_77985(nullopt);
         (*this).lookbehind_table_ = optional_ZoneList_bool::__Cr_new_nullopt_t_9c70a(nullopt);
         (*this).only_captureless_lookbehinds_ = true;
@@ -1086,7 +1088,7 @@ impl NfaInterpreter<u8> {
         }
         // Iniitializes the lookaround truth table and required allocators.
         if (*this).only_captureless_lookbehinds_ {
-            optional_ZoneList_bool::emplace_i32_ref(
+            optional_ZoneList_bool::__Cr_emplace_i32_Zone_ptr_ref_0_i32_ref_Zone_ptr_ref_467_56380(
                 &raw mut (*this).lookbehind_table_,
                 &mut ZoneList::<NfaInterpreter_LookaroundInfo<u8>>::length(&raw const (*this).lookarounds_),
                 &raw mut (*this).zone_,
@@ -1118,7 +1120,7 @@ impl NfaInterpreter<u8> {
                     &mut (*this).input_.length().wrapping_add(1),
                     &raw mut (*this).zone_,
                 );
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
         }
         // Precomputes the memory consumption of a single thread, to be used by
@@ -1265,7 +1267,7 @@ impl NfaInterpreter<u8> {
             if err_code != RegExp::kInternalRegExpSuccess {
                 return err_code;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         (*this).reverse_ = false;
         (*this).current_lookaround_ = -1;
@@ -1344,7 +1346,7 @@ impl NfaInterpreter<u8> {
                     ),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         RegExp::kInternalRegExpSuccess
     }
@@ -1540,7 +1542,7 @@ impl NfaInterpreter<u8> {
                     ),
                     (*this).zone_,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let err_code = Self::local_RunActiveThreadsToEnd_b0561(this);
@@ -1937,7 +1939,7 @@ impl NfaInterpreter<u16> {
         (*this).input_index_ = input_index;
         (*this).clock = 0;
         (*this).pc_last_input_index_ = base_Vector_02473::<NfaInterpreter_LastInputIndex<u16>>::new_T_usize(
-            Zone::AllocateArray::<NfaInterpreter_LastInputIndex<u16>>(
+            Zone::internal_AllocateArray_usize_115_76b27::<NfaInterpreter_LastInputIndex<u16>>(
                 zone,
                 *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
                     bytecode.op_arrow() as *const TrustedFixedArrayBase,
@@ -1947,8 +1949,10 @@ impl NfaInterpreter<u16> {
                 bytecode.op_arrow() as *const TrustedFixedArrayBase,
             )) as usize,
         );
-        (*this).active_threads_ = ZoneList::<NfaInterpreter_InterpreterThread<u16>>::new_i32(0, zone);
-        (*this).blocked_threads_ = ZoneList::<NfaInterpreter_InterpreterThread<u16>>::new_i32(0, zone);
+        (*this).active_threads_ =
+            ZoneList::<NfaInterpreter_InterpreterThread<u16>>::internal_new_i32_Zone_ptr_73e29(0, zone);
+        (*this).blocked_threads_ =
+            ZoneList::<NfaInterpreter_InterpreterThread<u16>>::internal_new_i32_Zone_ptr_73e29(0, zone);
         (*this).register_array_allocator_ = RecyclingZoneAllocator::<i32>::new(zone);
         (*this).lookaround_match_index_array_allocator_ =
             __Cr_optional_15d95::<RecyclingZoneAllocator<i32>>::__Cr_new_nullopt_t_7c9c5(nullopt);
@@ -1960,7 +1964,7 @@ impl NfaInterpreter<u16> {
             __Cr_optional_15d95::<RecyclingZoneAllocator<usize>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         (*this).best_match_thread_ =
             __Cr_optional_15d95::<NfaInterpreter_InterpreterThread<u16>>::__Cr_new_nullopt_t_7c9c5(nullopt);
-        (*this).lookarounds_ = ZoneList::<NfaInterpreter_LookaroundInfo<u16>>::new_i32(0, zone);
+        (*this).lookarounds_ = ZoneList::<NfaInterpreter_LookaroundInfo<u16>>::internal_new_i32_Zone_ptr_73e29(0, zone);
         (*this).lookaround_table_ = optional_ZoneVector_ZoneVector_bool::__Cr_new_nullopt_t_77985(nullopt);
         (*this).lookbehind_table_ = optional_ZoneList_bool::__Cr_new_nullopt_t_9c70a(nullopt);
         (*this).only_captureless_lookbehinds_ = true;
@@ -2046,7 +2050,7 @@ impl NfaInterpreter<u16> {
         }
         // Iniitializes the lookaround truth table and required allocators.
         if (*this).only_captureless_lookbehinds_ {
-            optional_ZoneList_bool::emplace_i32_ref(
+            optional_ZoneList_bool::__Cr_emplace_i32_Zone_ptr_ref_0_i32_ref_Zone_ptr_ref_467_56380(
                 &raw mut (*this).lookbehind_table_,
                 &mut ZoneList::<NfaInterpreter_LookaroundInfo<u16>>::length(&raw const (*this).lookarounds_),
                 &raw mut (*this).zone_,
@@ -2078,7 +2082,7 @@ impl NfaInterpreter<u16> {
                     &mut (*this).input_.length().wrapping_add(1),
                     &raw mut (*this).zone_,
                 );
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
         }
         // Precomputes the memory consumption of a single thread, to be used by
@@ -2220,7 +2224,7 @@ impl NfaInterpreter<u16> {
             if err_code != RegExp::kInternalRegExpSuccess {
                 return err_code;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         (*this).reverse_ = false;
         (*this).current_lookaround_ = -1;
@@ -2298,7 +2302,7 @@ impl NfaInterpreter<u16> {
                     ),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         RegExp::kInternalRegExpSuccess
     }
@@ -2486,7 +2490,7 @@ impl NfaInterpreter<u16> {
                     ),
                     (*this).zone_,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let err_code = Self::local_RunActiveThreadsToEnd_51819(this);

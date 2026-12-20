@@ -22,7 +22,7 @@ pub unsafe fn ToString(ret: *mut basic_string<i8>, liveness: *const BytecodeLive
         } else {
             *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, i as usize) = b'.' as i8;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if BytecodeLivenessState::AccumulatorIsLive(liveness) {
         *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, BytecodeLivenessState::register_count(liveness) as usize) =
@@ -206,7 +206,9 @@ pub struct BytecodeLivenessMap {
 impl BytecodeLivenessMap {
     #[inline]
     pub unsafe fn new(bytecode_size: i32, zone: *mut Zone) -> Self {
-        Self { liveness_: Zone::AllocateArray::<BytecodeLiveness>(zone, bytecode_size as usize) }
+        Self {
+            liveness_: Zone::internal_AllocateArray_usize_115_76b27::<BytecodeLiveness>(zone, bytecode_size as usize),
+        }
     }
 
     #[inline]

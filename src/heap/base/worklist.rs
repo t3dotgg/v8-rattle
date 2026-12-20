@@ -279,10 +279,7 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist_Segment<EntryType, Min
         if result.ptr.is_null() {
             FatalOOM(oom_type::kProcess, c"Worklist::Segment::Create".as_ptr());
         }
-        rt::new_at(
-            result.ptr as *mut Self,
-            Self::new(Self::CapacityForMallocSize(result.count.wrapping_mul(size_of::<i8>()))),
-        )
+        rt::new_at(result.ptr as *mut Self, Self::new(Self::CapacityForMallocSize(result.count * size_of::<i8>())))
     }
 
     #[inline]
@@ -343,7 +340,7 @@ impl Worklist_Tagged_EphemeronHashTable_128_Segment {
                 &raw const callback,
                 *Self::entry_const(this, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

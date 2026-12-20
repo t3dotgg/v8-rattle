@@ -571,18 +571,18 @@ impl BytecodeExpectationsPrinter {
                 op_shl_char_traits_i8_i8_ptr(
                     stream,
                     if SourcePositionTableIterator::is_breakable(source_iterator) {
-                        c" S> */ ".as_ptr() as *const [i8; 8]
+                        rt::literal(b" S> */ \0")
                     } else {
-                        c" s> */ ".as_ptr() as *const [i8; 8]
+                        rt::literal(b" s> */ \0")
                     } as *const i8,
                 );
             } else {
                 op_shl_char_traits_i8_i8_ptr(
                     stream,
                     if SourcePositionTableIterator::is_breakable(source_iterator) {
-                        c" E> */ ".as_ptr() as *const [i8; 8]
+                        rt::literal(b" E> */ \0")
                     } else {
-                        c" e> */ ".as_ptr() as *const [i8; 8]
+                        rt::literal(b" e> */ \0")
                     } as *const i8,
                 );
             }
@@ -618,7 +618,7 @@ impl BytecodeExpectationsPrinter {
                 stream,
                 &AsEscapedUC16ForJSON::new(crate::src::objects::string::String_::Get(string.op_arrow(), i as u32)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8(stream, b'"' as i8);
     }
@@ -809,7 +809,7 @@ impl BytecodeExpectationsPrinter {
                 ),
                 c"],\n".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(stream, c"]\n".as_ptr());
     }

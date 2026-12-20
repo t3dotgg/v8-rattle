@@ -11,7 +11,7 @@ use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_WasmCode_ptr
 use crate::lib::__atomic::memory_order::memory_order_acquire;
 use crate::lib::__memory::shared_ptr::{make_shared_usize_ref, shared_ptr, weak_ptr};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_a457};
 use crate::src::base::hashing::kCollidingHash;
 use crate::src::base::logging::V8_Fatal;
@@ -125,8 +125,8 @@ impl WasmImportWrapperCache {
         rt::local!(parts, pair<WasmCompilationResult, WasmCode_Kind>);
         Self::CompileWrapper(parts, this, isolate, cache_key);
         let _parts = rt::guard(parts);
-        let result = __Cr_get_T_610_8d36b::<WasmCompilationResult, WasmCode_Kind>(parts);
-        let code_kind = __Cr_get_T_610_04e97::<WasmCompilationResult, WasmCode_Kind>(parts);
+        let result = &raw mut (*parts).first;
+        let code_kind = &raw mut (*parts).second;
         {
             rt::temp!(t_1, WasmCompilationResult);
             WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);

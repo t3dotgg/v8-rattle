@@ -6,9 +6,9 @@
 
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::name_trait::{
-    HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait, NameTrait_CompactableHolder_10,
-    NameTrait_CompactableHolder_3, NameTrait_GCedWithInlinedArray_Large, NameTrait_GCedWithInlinedArray_Small,
-    heap_object_name_for_unnamed_object,
+    HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait, NameTrait_CompactableHolder_1,
+    NameTrait_CompactableHolder_10, NameTrait_CompactableHolder_3, NameTrait_GCedWithInlinedArray_Large,
+    NameTrait_GCedWithInlinedArray_Small, heap_object_name_for_unnamed_object,
 };
 use crate::include::cppgc::name_provider::{NameProvider, NameProvider_kHiddenName};
 use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
@@ -19,7 +19,6 @@ use crate::test_::unittests::heap::cppgc::allocation_unittest::{
     LargeObjectCheckingPayloadForZeroMemory, LargeSampledObject, MovableSampledGCed, MovableSampledHolder,
     SampledObject,
 };
-use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder;
 use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
     ConcurrentlyTraceable, GCedHolder, GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTableBacking,
     WeakTableHolder,
@@ -72,9 +71,9 @@ use crate::test_::unittests::heap::cppgc::workloads_unittest::{
 use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{Child, GCedWithInlinedArray, ParentWithMixinPointer};
 use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
-    BaseWithoutName, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue, ExternalData,
-    ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef, GCedWithTracedReference,
-    GCedWithWeakMember, WrappedContext,
+    BaseWithoutName, CompactableHolder, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue,
+    ExternalData, ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef,
+    GCedWithTracedReference, GCedWithWeakMember, WrappedContext,
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject, WrappedData,
@@ -1741,7 +1740,7 @@ impl NameTrait_CompactableHolder_10 {
     }
 }
 
-impl NameTrait<CompactableHolder<1>> {
+impl NameTrait_CompactableHolder_1 {
     #[inline]
     pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_2e744(
         obj: *const rt::c_void,
@@ -4494,7 +4493,7 @@ impl NameTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_un
     }
 }
 
-impl NameTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder> {
+impl NameTrait<CompactableHolder> {
     #[inline]
     pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_78975(
         obj: *const rt::c_void,

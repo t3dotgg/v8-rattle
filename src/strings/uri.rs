@@ -85,13 +85,13 @@ pub unsafe fn AddToBuffer_u8(
     buffer: *mut vector_JsType,
 ) {
     if is_uri && IsReservedPredicate(decoded) {
-        vector_JsType::__Cr_push_back_T_780bf(buffer, b'%');
+        vector_JsType::__Cr_push_back_T_65ae3(buffer, b'%');
         let first = String__FlatContent::Get(uri_content, index.wrapping_add(1) as u32);
         let second = String__FlatContent::Get(uri_content, index.wrapping_add(2) as u32);
-        vector_JsType::__Cr_push_back_T_780bf(buffer, first as u8);
-        vector_JsType::__Cr_push_back_T_780bf(buffer, second as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(buffer, first as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(buffer, second as u8);
     } else {
-        vector_JsType::__Cr_push_back_T_780bf(buffer, decoded as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(buffer, decoded as u8);
     }
 }
 
@@ -220,7 +220,7 @@ pub unsafe fn IntoOneAndTwoByte(
             if code as u32 > Utf8::kMaxOneByteChar {
                 return IntoTwoByte(k, is_uri, uri_length, &raw mut uri_content, two_byte_buffer);
             }
-            vector_JsType::__Cr_push_back_T_780bf(one_byte_buffer, code as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(one_byte_buffer, code as u8);
         }
         k = k.wrapping_add(1);
     }
@@ -405,11 +405,7 @@ impl ResizableBuffer_u8 {
             return false;
         }
         let new_data = rt::operator_new(rt::array_size::<u8>(new_capacity, 0)) as *mut u8;
-        rt::memcpy(
-            new_data as *mut rt::c_void,
-            (*this).data_ as *const rt::c_void,
-            (*this).size_.wrapping_mul(size_of::<u8>()),
-        );
+        rt::memcpy(new_data as *mut rt::c_void, (*this).data_ as *const rt::c_void, (*this).size_ * size_of::<u8>());
         if !(*this).data_.is_null() {
             rt::operator_delete((*this).data_ as *mut rt::c_void);
         }
@@ -490,7 +486,7 @@ pub unsafe fn EncodeHelperTwoByte(
         'next: {
             let cc1 = *uri_content.op_index(k as usize);
             if Utf16::IsLeadSurrogate(cc1 as i32) {
-                k = k.wrapping_add(1);
+                k += 1;
                 if k >= uri_content.length() {
                     // A lead surrogate was found without a tail surrogate.
                     return encode_status::kUriError;
@@ -834,7 +830,7 @@ pub unsafe fn UnescapePrivate_u8(isolate: *mut Isolate, source: Handle<String_>)
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     let mut search = StringSearch::<u8, u8>::internal_new_Isolate_ptr_Vector_const_u8_65b61(
         isolate,
-        StaticOneByteVector::<2>(c"%".as_ptr() as *const [i8; 2]),
+        StaticOneByteVector::<2>(rt::literal(b"%\0")),
     );
     let index = StringSearch::<u8, u8>::Search(
         &raw mut search,
@@ -851,7 +847,7 @@ pub unsafe fn UnescapePrivate_u16(isolate: *mut Isolate, source: Handle<String_>
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     let mut search = StringSearch::<u8, u16>::internal_new_Isolate_ptr_Vector_const_u8_6f7ab(
         isolate,
-        StaticOneByteVector::<2>(c"%".as_ptr() as *const [i8; 2]),
+        StaticOneByteVector::<2>(rt::literal(b"%\0")),
     );
     let index = StringSearch::<u8, u16>::Search(
         &raw mut search,

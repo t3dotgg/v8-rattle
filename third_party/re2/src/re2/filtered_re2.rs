@@ -41,7 +41,7 @@ impl FilteredRE2 {
                 RE2::dtor(p_1);
                 rt::operator_delete(p_1 as *mut rt::c_void);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         unique_ptr_PrefilterTree::__Cr_dtor_ef5a0(&raw mut (*this).prefilter_tree_);
         vector_RE2_ptr::__Cr_dtor_6810b(&raw mut (*this).re2_vec_);
@@ -88,11 +88,11 @@ impl FilteredRE2 {
                             op_shl_string_view(
                                 LogMessage::op_shl_i8_array_ref::<48>(
                                     LogMessage::InternalStream(t_2.live()),
-                                    c"Couldn't compile regular expression, skipping: ".as_ptr() as *const [i8; 48],
+                                    rt::literal(b"Couldn't compile regular expression, skipping: \0"),
                                 ),
                                 pattern,
                             ),
-                            c" due to error ".as_ptr() as *const [i8; 15],
+                            rt::literal(b" due to error \0"),
                         ),
                         RE2::error(re),
                     ));
@@ -122,7 +122,7 @@ impl FilteredRE2 {
                 ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/filtered_re2.cc".as_ptr(), 72);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Compile called already.".as_ptr() as *const [i8; 24],
+                    rt::literal(b"Compile called already.\0"),
                 ));
             }
             return;
@@ -136,7 +136,7 @@ impl FilteredRE2 {
         while i < vector_RE2_ptr::size(&raw const (*this).re2_vec_) {
             let prefilter = Prefilter::FromRE2(*vector_RE2_ptr::op_index(&raw mut (*this).re2_vec_, i));
             PrefilterTree::Add((*this).prefilter_tree_.op_arrow(), prefilter);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_string::__Cr_clear_1091c(atoms);
         PrefilterTree::Compile((*this).prefilter_tree_.op_arrow(), atoms);
@@ -153,7 +153,7 @@ impl FilteredRE2 {
             if RE2::PartialMatch(text, *vector_RE2_ptr::op_index_const(&raw const (*this).re2_vec_, i)) {
                 return i as i32;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         -1
     }
@@ -177,7 +177,7 @@ impl FilteredRE2 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"FirstMatch called before Compile.".as_ptr() as *const [i8; 34],
+                    rt::literal(b"FirstMatch called before Compile.\0"),
                 ));
             }
             return -1;
@@ -196,7 +196,7 @@ impl FilteredRE2 {
             ) {
                 return *vector_i32::op_index(&raw mut regexps, i);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         -1
     }
@@ -224,7 +224,7 @@ impl FilteredRE2 {
             ) {
                 vector_i32::__Cr_push_back_T_7444b(matching_regexps, *vector_i32::op_index(&raw mut regexps, i));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         !vector_i32::empty(matching_regexps)
     }

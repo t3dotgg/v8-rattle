@@ -83,6 +83,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 pub static kFunctionName: rt::Const<[i8; 2]> = rt::Const::new(rt::chars(b"f"));
 
@@ -570,10 +571,14 @@ impl BytecodeGraphTester {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExpectedSnippet<const N: i32, T = Handle<Object>, const M: usize = 1> {
+pub struct ExpectedSnippet<const N: i32, T, const M: usize> {
     pub code_snippet: *const i8,
     pub return_value_and_parameters: [T; M],
 }
+
+pub type ExpectedSnippet_0_const_i8_ptr = ExpectedSnippet<0, *const i8, 1>;
+
+pub type ExpectedSnippet_0 = ExpectedSnippet<0, Handle<Object>, 1>;
 
 pub type ExpectedSnippet_1 = ExpectedSnippet<1, Handle<Object>, 2>;
 
@@ -581,7 +586,7 @@ pub type ExpectedSnippet_2 = ExpectedSnippet<2, Handle<Object>, 3>;
 
 pub type ExpectedSnippet_3 = ExpectedSnippet<3, Handle<Object>, 4>;
 
-impl<T: Copy> ExpectedSnippet<0, T> {
+impl<T: Copy> ExpectedSnippet<0, T, 1> {
     #[inline]
     pub unsafe fn compiler_return_value_const_1e261(self) -> T { self.return_value_and_parameters[0] }
 }
@@ -702,7 +707,7 @@ impl RunBytecodeGraphBuilderTest {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -757,7 +762,7 @@ impl RunBytecodeGraphBuilderTest {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -765,7 +770,7 @@ impl RunBytecodeGraphBuilderTest {
     pub unsafe fn TestBytecodeGraphBuilderGlobals(this: *mut Self, shard: usize) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 321;\n function f() { return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 321))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 321;\nfunction f() { global = 123; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 123))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = function() { return 'abc'};\nfunction f() { return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 456;\nfunction f() { 'use strict'; return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 456))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 987;\nfunction f() { 'use strict'; global = 789; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 789))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = function() { return 'xyz'};\nfunction f() { 'use strict'; return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() {\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nreturn global; };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() { 'use strict';\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nglobal = 'xyz'; return global };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() { return typeof(undeclared_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var defined_var = 10; function f() { return typeof(defined_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet_0; 10] = [ExpectedSnippet_0 { code_snippet: c"var global = 321;\n function f() { return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 321))] }, ExpectedSnippet_0 { code_snippet: c"var global = 321;\nfunction f() { global = 123; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 123))] }, ExpectedSnippet_0 { code_snippet: c"var global = function() { return 'abc'};\nfunction f() { return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var global = 456;\nfunction f() { 'use strict'; return global; };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 456))] }, ExpectedSnippet_0 { code_snippet: c"var global = 987;\nfunction f() { 'use strict'; global = 789; return global };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 789))] }, ExpectedSnippet_0 { code_snippet: c"var global = function() { return 'xyz'};\nfunction f() { 'use strict'; return global(); };\n f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() {\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nreturn global; };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abc".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var global = 'abc'; var global_obj = {val:123};\nfunction f() { 'use strict';\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\n var b = global_obj.name;\nglobal = 'xyz'; return global };\n f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"xyz".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"function f() { return typeof(undeclared_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var defined_var = 10; function f() { return typeof(defined_var); }\n; f();\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             'next: {
@@ -774,7 +779,7 @@ impl RunBytecodeGraphBuilderTest {
                 }
                 let mut tester = BytecodeGraphTester::new(
                     isolate,
-                    (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                    (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                     kFunctionName.p() as *const i8,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
@@ -785,7 +790,7 @@ impl RunBytecodeGraphBuilderTest {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -793,7 +798,7 @@ impl RunBytecodeGraphBuilderTest {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -813,7 +818,7 @@ impl RunBytecodeGraphBuilderTest {
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_i32(
                             op_shl_char_traits_i8_i8_ptr(
-                                (filler_os as *mut u8).add(16) as *mut ostream,
+                                (filler_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"var x_ = 'x_".as_ptr(),
                             ),
                             i,
@@ -830,7 +835,7 @@ impl RunBytecodeGraphBuilderTest {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
-                            (script_os as *mut u8).add(16) as *mut ostream,
+                            (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"function ".as_ptr(),
                         ),
                         kFunctionName.p() as *const i8,
@@ -838,21 +843,27 @@ impl RunBytecodeGraphBuilderTest {
                     c"(a) {\n".as_ptr(),
                 );
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr((script_os as *mut u8).add(16) as *mut ostream, c"  ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"  ".as_ptr(),
+                    ),
                     &raw const filler,
                 );
                 op_shl_char_traits_i8_i8_ptr(
-                    (script_os as *mut u8).add(16) as *mut ostream,
+                    (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"  for (var i = a; i < 2; i++) {\n".as_ptr(),
                 );
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr((script_os as *mut u8).add(16) as *mut ostream, c"  ".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"  ".as_ptr(),
+                    ),
                     &raw const filler,
                 );
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
-                            (script_os as *mut u8).add(16) as *mut ostream,
+                            (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"    if (i == 0) { ".as_ptr(),
                         ),
                         &raw const filler,
@@ -862,7 +873,7 @@ impl RunBytecodeGraphBuilderTest {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
-                            (script_os as *mut u8).add(16) as *mut ostream,
+                            (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"    else if (i == a) { ".as_ptr(),
                         ),
                         &raw const filler,
@@ -872,19 +883,28 @@ impl RunBytecodeGraphBuilderTest {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
-                            (script_os as *mut u8).add(16) as *mut ostream,
+                            (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"    else { ".as_ptr(),
                         ),
                         &raw const filler,
                     ),
                     c" }\n".as_ptr(),
                 );
-                op_shl_char_traits_i8_i8_ptr((script_os as *mut u8).add(16) as *mut ostream, c"  }\n".as_ptr());
-                op_shl_char_traits_i8_i8_ptr((script_os as *mut u8).add(16) as *mut ostream, c"  return i;\n".as_ptr());
-                op_shl_char_traits_i8_i8_ptr((script_os as *mut u8).add(16) as *mut ostream, c"}\n".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"  }\n".as_ptr(),
+                );
+                op_shl_char_traits_i8_i8_ptr(
+                    (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"  return i;\n".as_ptr(),
+                );
+                op_shl_char_traits_i8_i8_ptr(
+                    (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"}\n".as_ptr(),
+                );
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        (script_os as *mut u8).add(16) as *mut ostream,
+                        (script_os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         kFunctionName.p() as *const i8,
                     ),
                     c"(0);\n".as_ptr(),
@@ -927,7 +947,7 @@ impl RunBytecodeGraphBuilderTest {
                     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(*return_val).value() == results[a]");
                 }
             }
-            constants = constants.wrapping_add(kStep);
+            constants += kStep;
         }
     }
 }
@@ -984,92 +1004,92 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderReturnStatements_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 15] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 15] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"return;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return null;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Null>(
                     FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return true;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(
                     FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return false;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<False>(
                     FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 0;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return +1;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return -1;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, -1),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return +127;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 127),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return -128;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, -128),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 0.001;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.001),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 3.7e-60;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 3.7e-60),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return -3.7e60;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, -3.7e60),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return '';".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, rt::EMPTY.as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 'catfood';".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"catfood".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return NaN;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<HeapNumber>(
                     FactoryBase::<Factory>::internal_nan_value_cf2f3(factory as *mut FactoryBase<Factory>),
@@ -1085,7 +1105,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderReturnStatements_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -1102,7 +1122,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderReturnStatements_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -1110,7 +1130,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderReturnStatements_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1220,32 +1240,32 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderPrimitiveExpressions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 5] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 5] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"return 1 + 1;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 2),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 20 - 30;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, -10),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 4 * 100;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 400),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 100 / 5;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 20),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return 25 % 7;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 4),
@@ -1261,7 +1281,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderPrimitiveExpressions_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -1278,7 +1298,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderPrimitiveExpressions_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -1286,7 +1306,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderPrimitiveExpressions_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1613,7 +1633,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTwoParameterTests_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1767,7 +1787,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderNamedLoad_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1922,7 +1942,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderKeyedLoad_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2554,7 +2574,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderPropertyCall_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2664,13 +2684,13 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallNew_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter() { this.count = 20; }\nfunction f() {\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter(arg0) { this.count = 17; this.x = arg0; }\nfunction f() {\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function counter(arg0, arg1) {\n  this.count = 17; this.x = arg0; this.y = arg1;\n}\nfunction f() {\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 25))] }];
+        let mut snippets: [ExpectedSnippet_0; 3] = [ExpectedSnippet_0 { code_snippet: c"function counter() { this.count = 20; }\nfunction f() {\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet_0 { code_snippet: c"function counter(arg0) { this.count = 17; this.x = arg0; }\nfunction f() {\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet_0 { code_snippet: c"function counter(arg0, arg1) {\n  this.count = 17; this.x = arg0; this.y = arg1;\n}\nfunction f() {\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 25))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
                 let mut tester = BytecodeGraphTester::new(
                     isolate,
-                    (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                    (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                     kFunctionName.p() as *const i8,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
@@ -2681,7 +2701,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallNew_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -2689,7 +2709,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallNew_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2799,13 +2819,13 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateClosure_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter() { this.count = 20; }\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter(arg0) { this.count = 17; this.x = arg0; }\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {\n  function counter(arg0, arg1) {\n    this.count = 17; this.x = arg0; this.y = arg1;\n  }\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 25))] }];
+        let mut snippets: [ExpectedSnippet_0; 3] = [ExpectedSnippet_0 { code_snippet: c"function f() {\n  function counter() { this.count = 20; }\n  var c = new counter();\n  return c.count;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet_0 { code_snippet: c"function f() {\n  function counter(arg0) { this.count = 17; this.x = arg0; }\n  var c = new counter(6);\n  return c.count + c.x;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 23))] }, ExpectedSnippet_0 { code_snippet: c"function f() {\n  function counter(arg0, arg1) {\n    this.count = 17; this.x = arg0; this.y = arg1;\n  }\n  var c = new counter(3, 5);\n  return c.count + c.x + c.y;\n}; f()".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 25))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
                 let mut tester = BytecodeGraphTester::new(
                     isolate,
-                    (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                    (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                     kFunctionName.p() as *const i8,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
@@ -2816,7 +2836,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateClosure_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -2824,7 +2844,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateClosure_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3009,7 +3029,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallRuntime_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3439,52 +3459,52 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderToName_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 8] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 8] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"var a = 'val'; var obj = {[a] : 10}; return obj.val;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var a = 20; var obj = {[a] : 10}; return obj['20'];".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var a = 20; var obj = {[a] : 10}; return obj[20];".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var a = {val:23}; var obj = {[a] : 10}; return obj[a];".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var a = {val:23}; var obj = {[a] : 10}; return obj['[object Object]'];".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var a = {toString : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;"
                     .as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var a = {valueOf : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;"
                     .as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet:
                     c"var a = {[Symbol.toPrimitive] : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;"
                         .as_ptr(),
@@ -3502,7 +3522,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderToName_Test {
                     c"function %s() { %s }\n%s({});".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -3519,7 +3539,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderToName_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -3527,7 +3547,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderToName_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3754,7 +3774,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLogicalNot_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3971,7 +3991,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTypeOf_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -4257,7 +4277,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCompareTypeOf_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -4589,7 +4609,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCountOperation_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -4839,7 +4859,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDelete_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -4949,7 +4969,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {return delete this;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { return delete obj[1]; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { 'use strict';  return delete obj[1];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"obj = {1 : 10, 2 : 20};function f() { delete obj[1]; return obj[2];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function f() {  var obj = {1 : 10, 2 : 20};  function inner() { return obj[1]; };  return delete obj[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }];
+        let mut snippets: [ExpectedSnippet_0; 10] = [ExpectedSnippet_0 { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"function f() {return delete this;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; return delete obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"var obj = {val : 10, type : 'int'};function f() {'use strict'; delete obj.val; return obj.val;};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { return delete obj[1]; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"var obj = {1 : 10, 2 : 20};function f() { 'use strict';  return delete obj[1];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"obj = {1 : 10, 2 : 20};function f() { delete obj[1]; return obj[2];};".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 20))] }, ExpectedSnippet_0 { code_snippet: c"function f() {  var obj = {1 : 10, 2 : 20};  function inner() { return obj[1]; };  return delete obj[1];}".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -4958,7 +4978,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteGlobal_Test {
                     <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(script),
                     c"%s %s({});".as_ptr(),
                     rt::va!(
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -4975,7 +4995,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteGlobal_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -4983,7 +5003,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteGlobal_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5098,14 +5118,14 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteLookupSlot_Test {
             c"var f;var x = 1;y = 10;var obj = {val:10};var z = 30;function f1() {  var z = 20;  eval(\"function t() {"
                 .as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t; t();\");}f1();".as_ptr();
-        let mut snippets: [ExpectedSnippet<0>; 2] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 2] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"return delete y;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<True>(
                     FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return delete z;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<False>(
                     FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>),
@@ -5121,7 +5141,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteLookupSlot_Test {
                     c"%s %s %s".as_ptr(),
                     rt::va!(
                         function_prologue,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         function_epilogue
                     ),
                 );
@@ -5135,7 +5155,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteLookupSlot_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -5143,7 +5163,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDeleteLookupSlot_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5255,38 +5275,38 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlot_Test {
         let factory = Isolate::factory(isolate);
         let function_prologue: *const i8 = c"var f;var x = 12;y = 10;var obj = {val:3.1414};var z = 30;function f1() {  var z = 20;  eval(\"function t() {".as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t; t();\");}f1();".as_ptr();
-        let mut snippets: [ExpectedSnippet<0>; 6] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 6] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 12.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return obj.val;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 3.1414),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return typeof x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return typeof dummy;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"undefined".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"x = 23; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 23.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; obj.val = 23.456; return obj.val;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 23.456),
@@ -5302,7 +5322,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlot_Test {
                     c"%s %s %s".as_ptr(),
                     rt::va!(
                         function_prologue,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         function_epilogue
                     ),
                 );
@@ -5316,7 +5336,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlot_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -5324,7 +5344,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlot_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5437,20 +5457,20 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
         // Testing with eval called in the current context.
         let inner_eval_prologue: *const i8 = c"var x = 0; function inner() {".as_ptr();
         let inner_eval_epilogue: *const i8 = c"}; return inner();".as_ptr();
-        let mut inner_eval_snippets: [ExpectedSnippet<0>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut inner_eval_snippets: [ExpectedSnippet_0; 3] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"eval(''); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"eval('var x = 1'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 1.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; eval('var x = 1'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
@@ -5467,7 +5487,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
                     rt::va!(
                         kFunctionName.p() as *const i8,
                         inner_eval_prologue,
-                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         inner_eval_epilogue,
                         kFunctionName.p() as *const i8
                     ),
@@ -5485,7 +5505,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -5493,25 +5513,25 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
                     c"Object::SameValue(*return_value, *inner_eval_snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Testing with eval called in a parent context.
         let outer_eval_prologue: *const i8 = rt::EMPTY.as_ptr();
         let outer_eval_epilogue: *const i8 = c"function inner() { return x; }; return inner();".as_ptr();
-        let mut outer_eval_snippets: [ExpectedSnippet<0>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut outer_eval_snippets: [ExpectedSnippet_0; 3] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 0; eval('');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 0; eval('var x = 1');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 1.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; var x = 0; eval('var x = 1');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
@@ -5528,7 +5548,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
                     rt::va!(
                         kFunctionName.p() as *const i8,
                         outer_eval_prologue,
-                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         outer_eval_epilogue,
                         kFunctionName.p() as *const i8
                     ),
@@ -5546,7 +5566,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -5554,7 +5574,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupContextSlot_Test {
                     c"Object::SameValue(*return_value, *outer_eval_snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5667,20 +5687,20 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
         // Testing with eval called in the current context.
         let inner_eval_prologue: *const i8 = c"x = 0; function inner() {".as_ptr();
         let inner_eval_epilogue: *const i8 = c"}; return inner();".as_ptr();
-        let mut inner_eval_snippets: [ExpectedSnippet<0>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut inner_eval_snippets: [ExpectedSnippet_0; 3] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"eval(''); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"eval('var x = 1'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 1.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; eval('var x = 1'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
@@ -5697,7 +5717,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
                     rt::va!(
                         kFunctionName.p() as *const i8,
                         inner_eval_prologue,
-                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         inner_eval_epilogue,
                         kFunctionName.p() as *const i8
                     ),
@@ -5715,7 +5735,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut inner_eval_snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -5723,25 +5743,25 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
                     c"Object::SameValue(*return_value, *inner_eval_snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Testing with eval called in a parent context.
         let outer_eval_prologue: *const i8 = rt::EMPTY.as_ptr();
         let outer_eval_epilogue: *const i8 = c"function inner() { return x; }; return inner();".as_ptr();
-        let mut outer_eval_snippets: [ExpectedSnippet<0>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut outer_eval_snippets: [ExpectedSnippet_0; 3] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"x = 0; eval('');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"x = 0; eval('var x = 1');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 1.0),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; x = 0; eval('var x = 1');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 0.0),
@@ -5758,7 +5778,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
                     rt::va!(
                         kFunctionName.p() as *const i8,
                         outer_eval_prologue,
-                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         outer_eval_epilogue,
                         kFunctionName.p() as *const i8
                     ),
@@ -5776,7 +5796,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut outer_eval_snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -5784,7 +5804,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupGlobalSlot_Test {
                     c"Object::SameValue(*return_value, *outer_eval_snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5896,7 +5916,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlotWide_Test {
         let factory = Isolate::factory(isolate);
         let function_prologue: *const i8 = c"var f;var x = 12;y = 10;var obj = {val:3.1414};var z = 30;function f1() {  var z = 20;  eval(\"function t() {".as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t; t();\");}f1();".as_ptr();
-        let mut snippets: [ExpectedSnippet<0>; 4] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 12.0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return typeof x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x = 23;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 23.0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"'use strict';y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return obj.val = 23.456;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 23.456))] }];
+        let mut snippets: [ExpectedSnippet_0; 4] = [ExpectedSnippet_0 { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 12.0))] }, ExpectedSnippet_0 { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return typeof x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return x = 23;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 23.0))] }, ExpectedSnippet_0 { code_snippet: c"'use strict';y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;y = 2.3;return obj.val = 23.456;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 23.456))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -5906,7 +5926,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlotWide_Test {
                     c"%s %s %s".as_ptr(),
                     rt::va!(
                         function_prologue,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         function_epilogue
                     ),
                 );
@@ -5920,7 +5940,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlotWide_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -5928,7 +5948,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLookupSlotWide_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6037,16 +6057,16 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallLookupSlot_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 3] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 3] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"g = function(){ return 2 }; eval(''); return g();".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(2), isolate))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"g = function(){ return 2 }; eval('g = function() {return 3}');\nreturn g();".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(3), isolate))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet:
                     c"g = { x: function(){ return this.y }, y: 20 };\neval('g = { x: g.x, y: 30 }');\nreturn g.x();"
                         .as_ptr(),
@@ -6065,7 +6085,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallLookupSlot_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -6082,7 +6102,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallLookupSlot_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -6090,7 +6110,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCallLookupSlot_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6198,33 +6218,33 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEval_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 16] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 16] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"return eval('1;');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(1), isolate))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return eval('100 * 20;');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(2000),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; return eval('x + 20;');".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(30),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; eval('x = 33;'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(33),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; var x = 20; var z = 0;\neval('var x = 33; z = x;'); return x + z;"
                     .as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
@@ -6232,66 +6252,66 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEval_Test {
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"eval('var x = 33;'); eval('var y = x + 20'); return x + y;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(86),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 1; eval('for(i = 0; i < 10; i++) x = x + 1;'); return x".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(11),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; eval('var x = 20;'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(20),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 1; eval('\"use strict\"; var x = 2;'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(1), isolate))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; var x = 1; eval('var x = 2;'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(1), isolate))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; eval('x + 20;'); return typeof x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"eval('var y = 10;'); return typeof unallocated;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"undefined".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; eval('var y = 10;'); return typeof unallocated;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"undefined".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"eval('var x = 10;'); return typeof x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = {}; eval('var x = 10;'); return typeof x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"number".as_ptr()),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"'use strict'; var x = {}; eval('var x = 10;'); return typeof x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(
                     TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"object".as_ptr()),
@@ -6307,7 +6327,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEval_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -6324,7 +6344,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEval_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -6332,7 +6352,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEval_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6507,7 +6527,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEvalParams_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6616,13 +6636,13 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEvalGlobal_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 2] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function add_global() { eval('function f() { z = 33; }; f()'); };function f() { add_global(); return z; }; f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(33), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"function add_global() {\n eval('\"use strict\"; function f() { y = 33; };      try { f() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet_0; 2] = [ExpectedSnippet_0 { code_snippet: c"function add_global() { eval('function f() { z = 33; }; f()'); };function f() { add_global(); return z; }; f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(33), isolate))] }, ExpectedSnippet_0 { code_snippet: c"function add_global() {\n eval('\"use strict\"; function f() { y = 33; };      try { f() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"undefined".as_ptr()))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
                 let mut tester = BytecodeGraphTester::new(
                     isolate,
-                    (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                    (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                     kFunctionName.p() as *const i8,
                 );
                 let mut callable = rt::room!(BytecodeGraphCallable);
@@ -6633,7 +6653,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEvalGlobal_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -6641,7 +6661,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderEvalGlobal_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6901,12 +6921,12 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCompare_Test {
                             V8_Fatal,
                             c"Object::SameValue(*return_value, *factory->ToBoolean(result))"
                         );
-                        k = k.wrapping_add(1);
+                        k += 1;
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7212,7 +7232,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTestIn_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7406,7 +7426,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTestInstanceOf_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7515,7 +7535,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryCatch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 4] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(3), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(6), isolate))] }];
+        let mut snippets: [ExpectedSnippet_0; 4] = [ExpectedSnippet_0 { code_snippet: c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(2), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(2), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(3), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(6), isolate))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -7525,7 +7545,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryCatch_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -7542,7 +7562,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryCatch_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -7550,7 +7570,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryCatch_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7659,7 +7679,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 6] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(4), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(23), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2; throw 23; } finally { return a; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(2), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(13), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(23), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(27), isolate))] }];
+        let mut snippets: [ExpectedSnippet_0; 6] = [ExpectedSnippet_0 { code_snippet: c"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(4), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(23), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a = 1; try { a = 2; throw 23; } finally { return a; };".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(2), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(13), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(23), isolate))] }, ExpectedSnippet_0 { code_snippet: c"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(27), isolate))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -7669,7 +7689,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally1_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -7686,7 +7706,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally1_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -7694,7 +7714,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally1_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7803,12 +7823,12 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0, *const i8>; 2] = [
-            ExpectedSnippet::<0, *const i8, 1> {
+        let mut snippets: [ExpectedSnippet_0_const_i8_ptr; 2] = [
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"var a = 1; try { a = 2; throw 23; } finally { a = 3 }; return a;".as_ptr(),
                 return_value_and_parameters: [c"Uncaught 23".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"var a = 1; try { a = 2; throw 23; } finally { throw 42; };".as_ptr(),
                 return_value_and_parameters: [c"Uncaught 42".as_ptr()],
             },
@@ -7822,7 +7842,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally2_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0, *const i8>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0_const_i8_ptr).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -7836,7 +7856,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally2_Test {
                 )));
                 let expected_string = TestWithIsolate::NewString(
                     this as *mut TestWithIsolate,
-                    (*(&raw mut snippets as *mut ExpectedSnippet<0, *const i8>).add(i))
+                    (*(&raw mut snippets as *mut ExpectedSnippet_0_const_i8_ptr).add(i))
                         .compiler_return_value_const_1e261(),
                 );
                 rt::check!(
@@ -7853,7 +7873,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderTryFinally2_Test {
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7963,24 +7983,24 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderThrow_Test {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         // TODO(mythria): Add more tests when real try-catch and deoptimization
         // information are supported.
-        let mut snippets: [ExpectedSnippet<0, *const i8>; 5] = [
-            ExpectedSnippet::<0, *const i8, 1> {
+        let mut snippets: [ExpectedSnippet_0_const_i8_ptr; 5] = [
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"throw undefined;".as_ptr(),
                 return_value_and_parameters: [c"Uncaught undefined".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"throw 1;".as_ptr(),
                 return_value_and_parameters: [c"Uncaught 1".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"throw 'Error';".as_ptr(),
                 return_value_and_parameters: [c"Uncaught Error".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"throw 'Error1'; throw 'Error2'".as_ptr(),
                 return_value_and_parameters: [c"Uncaught Error1".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"var a = true; if (a) { throw 'Error'; }".as_ptr(),
                 return_value_and_parameters: [c"Uncaught Error".as_ptr()],
             },
@@ -7994,7 +8014,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderThrow_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0, *const i8>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0_const_i8_ptr).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -8008,7 +8028,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderThrow_Test {
                 )));
                 let expected_string = TestWithIsolate::NewString(
                     this as *mut TestWithIsolate,
-                    (*(&raw mut snippets as *mut ExpectedSnippet<0, *const i8>).add(i))
+                    (*(&raw mut snippets as *mut ExpectedSnippet_0_const_i8_ptr).add(i))
                         .compiler_return_value_const_1e261(),
                 );
                 rt::check!(
@@ -8025,7 +8045,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderThrow_Test {
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8134,7 +8154,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderContext_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 3] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner';   (function() {x}); }return(x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"outer".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x}; }return(innerFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"inner outer".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x;};   {     let x = 'innermost ';     var innerMostFunc = function() {return x + innerFunc();};   }   x = 'inner_changed '; } return(innerMostFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"innermost inner_changed outer".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet_0; 3] = [ExpectedSnippet_0 { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner';   (function() {x}); }return(x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"outer".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x}; }return(innerFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"inner outer".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var x = 'outer';function f() { 'use strict'; {   let x = 'inner ';   var innerFunc = function() {return x;};   {     let x = 'innermost ';     var innerMostFunc = function() {return x + innerFunc();};   }   x = 'inner_changed '; } return(innerMostFunc() + x);}f();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"innermost inner_changed outer".as_ptr()))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -8142,7 +8162,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderContext_Test {
                 SNPrintF(
                     <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(script),
                     c"%s".as_ptr(),
-                    rt::va!((*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet),
+                    rt::va!((*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet),
                 );
                 let mut tester =
                     BytecodeGraphTester::new(isolate, __Cr_array_b7f31::<i8, 1024>::data(script), c"f".as_ptr());
@@ -8154,7 +8174,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderContext_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -8162,7 +8182,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderContext_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8305,7 +8325,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderLoadContextNoCell_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8415,38 +8435,38 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateArgumentsNoParameters
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 6] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 6] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"function f() {return arguments[0];}".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"function f(a) {return arguments[0];}".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"function f() {'use strict'; return arguments[0];}".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"function f(a) {'use strict'; return arguments[0];}".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"function f(...restArgs) {return restArgs[0];}".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"function f(a, ...restArgs) {return restArgs[0];}".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
@@ -8461,7 +8481,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateArgumentsNoParameters
                     <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(script),
                     c"%s\n%s();".as_ptr(),
                     rt::va!(
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -8478,7 +8498,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateArgumentsNoParameters
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -8486,7 +8506,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateArgumentsNoParameters
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8642,7 +8662,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateArguments_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8797,7 +8817,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderCreateRestArguments_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8908,7 +8928,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderRegExpLiterals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 7] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /abd/.exec('cccabbdd');".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /ab+d/.exec('cccabbdd')[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return /AbC/i.exec('ssaBC')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return 'ssaBC'.match(/AbC/i)[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return 'ssaBCtAbC'.match(/(AbC)/gi)[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"AbC".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet_0; 7] = [ExpectedSnippet_0 { code_snippet: c"return /abd/.exec('cccabbdd');".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;a = 3.1414;return /ab+d/.exec('cccabbdd')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"abbd".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"return /ab+d/.exec('cccabbdd')[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"return /AbC/i.exec('ssaBC')[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"return 'ssaBC'.match(/AbC/i)[0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"aBC".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"return 'ssaBCtAbC'.match(/(AbC)/gi)[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"AbC".as_ptr()))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -8918,7 +8938,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderRegExpLiterals_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -8935,7 +8955,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderRegExpLiterals_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -8943,7 +8963,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderRegExpLiterals_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9053,7 +9073,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderArrayLiterals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 10] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return ['a', 'b', 'c'][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"c".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 100; return [a, a++, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 103))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 100; return [a, ++a, a + 2, a + 3][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 101))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 9.2;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;return [a, ++a, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 12.34))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return [[1, 2, 3], ['a', 'b', 'c']][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"a".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][0][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"1t".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet_0; 10] = [ExpectedSnippet_0 { code_snippet: c"return [][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] }, ExpectedSnippet_0 { code_snippet: c"return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet_0 { code_snippet: c"var a;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;a = 9.87;return [1, 3, 2][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 3))] }, ExpectedSnippet_0 { code_snippet: c"return ['a', 'b', 'c'][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"c".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var a = 100; return [a, a++, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 103))] }, ExpectedSnippet_0 { code_snippet: c"var a = 100; return [a, ++a, a + 2, a + 3][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 101))] }, ExpectedSnippet_0 { code_snippet: c"var a = 9.2;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;a = 9.34;return [a, ++a, a + 2, a + 3][2];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 12.34))] }, ExpectedSnippet_0 { code_snippet: c"return [[1, 2, 3], ['a', 'b', 'c']][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"a".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][0][1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"var t = 't'; return [[t, t + 'est'], [1 + t]][1][0];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"1t".as_ptr()))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -9063,7 +9083,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderArrayLiterals_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -9080,7 +9100,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderArrayLiterals_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -9088,7 +9108,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderArrayLiterals_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9198,25 +9218,25 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderObjectLiterals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 18] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"string".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\nreturn { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"string".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { name: 'string', val: 9.2 }['name'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"string".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 15; return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1.23))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 15; var b = 'val'; return { name: 'string', val: a }[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 6))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { func: function() { return 'test' } }.func();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return { get a() { return 22; } }.a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 22))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 123; return { 1: a }[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 123))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"return Object.getPrototypeOf({ __proto__: null });".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'test'; return { [a]: 1 }.test;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"testing".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"proto_str".as_ptr()))] },
-            ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 987))] },
+        let mut snippets: [ExpectedSnippet_0; 18] = [
+            ExpectedSnippet_0 { code_snippet: c"return { }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))] },
+            ExpectedSnippet_0 { code_snippet: c"return { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"string".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"var a;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\na = 1.23;\nreturn { name: 'string', val: 9.2 }.name;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"string".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"return { name: 'string', val: 9.2 }['name'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"string".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = 15; return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] },
+            ExpectedSnippet_0 { code_snippet: c"var a;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;a = 1.23;return { name: 'string', val: a }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1.23))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = 15; var b = 'val'; return { name: 'string', val: a }[b];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 6))] },
+            ExpectedSnippet_0 { code_snippet: c"return { func: function() { return 'test' } }.func();".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"return { get a() { return 22; } }.a;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 22))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"test".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = 123; return { 1: a }[1];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 123))] },
+            ExpectedSnippet_0 { code_snippet: c"return Object.getPrototypeOf({ __proto__: null });".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = 'test'; return { [a]: 1 }.test;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"testing".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"proto_str".as_ptr()))] },
+            ExpectedSnippet_0 { code_snippet: c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 987))] },
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
@@ -9227,7 +9247,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderObjectLiterals_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -9244,7 +9264,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderObjectLiterals_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -9252,7 +9272,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderObjectLiterals_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9405,7 +9425,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIf_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9602,7 +9622,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConditionalOperator_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9835,7 +9855,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderSwitch_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10068,7 +10088,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderSwitchMerge_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10337,7 +10357,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderNestedSwitch_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10447,7 +10467,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderBreakableBlocks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 2] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0;\nmy_heart: {\n  x = x + 1;\n  break my_heart;\n  x = x + 2;\n}\nreturn x;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\noutta_here: {\n  for (var x = 0; x < 10; ++x) {\n    for (var y = 0; y < 3; ++y) {\n      ++sum;\n      if (x + y == 12) { break outta_here; }\n    }\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 3e01))] }];
+        let mut snippets: [ExpectedSnippet_0; 2] = [ExpectedSnippet_0 { code_snippet: c"var x = 0;\nmy_heart: {\n  x = x + 1;\n  break my_heart;\n  x = x + 2;\n}\nreturn x;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\noutta_here: {\n  for (var x = 0; x < 10; ++x) {\n    for (var y = 0; y < 3; ++y) {\n      ++sum;\n      if (x + y == 12) { break outta_here; }\n    }\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 3e01))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -10457,7 +10477,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderBreakableBlocks_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -10474,7 +10494,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderBreakableBlocks_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -10482,7 +10502,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderBreakableBlocks_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10591,7 +10611,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWhile_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 6] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (x < 1) { x *= 100; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0; while (x < 7) { y += x * x; x += 1; } return y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 91))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (true) { x += 1; if (x == 10) break; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; while (false) { x += 1; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0;\nwhile (true) {\n  while (x < 10) {\n    x = x * x + 1;\n  }  x += 1;\n  break;\n}\nreturn x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 27))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0;\nwhile (x < 7) {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n}\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 16))] }];
+        let mut snippets: [ExpectedSnippet_0; 6] = [ExpectedSnippet_0 { code_snippet: c"var x = 1; while (x < 1) { x *= 100; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet_0 { code_snippet: c"var x = 1, y = 0; while (x < 7) { y += x * x; x += 1; } return y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 91))] }, ExpectedSnippet_0 { code_snippet: c"var x = 1; while (true) { x += 1; if (x == 10) break; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10))] }, ExpectedSnippet_0 { code_snippet: c"var x = 1; while (false) { x += 1; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet_0 { code_snippet: c"var x = 0;\nwhile (true) {\n  while (x < 10) {\n    x = x * x + 1;\n  }  x += 1;\n  break;\n}\nreturn x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 27))] }, ExpectedSnippet_0 { code_snippet: c"var x = 1, y = 0;\nwhile (x < 7) {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n}\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 16))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -10601,7 +10621,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWhile_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -10618,7 +10638,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWhile_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -10626,7 +10646,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWhile_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10735,7 +10755,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 5] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x *= 100; } while (x < 100); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x = x * x + 1; } while (x < 7) return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 26))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1; do { x += 1; } while (false); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 1, y = 0;\ndo {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n} while (x < 7);\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 16))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var x = 0, sum = 0;\ndo {\n  do {\n    ++sum;\n    ++x;\n  } while (sum < 1 || x < 2)\n  do {\n    ++x;\n  } while (x < 1)\n} while (sum < 3)\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 3.0))] }];
+        let mut snippets: [ExpectedSnippet_0; 5] = [ExpectedSnippet_0 { code_snippet: c"var x = 1; do { x *= 100; } while (x < 100); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet_0 { code_snippet: c"var x = 1; do { x = x * x + 1; } while (x < 7) return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 26))] }, ExpectedSnippet_0 { code_snippet: c"var x = 1; do { x += 1; } while (false); return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet_0 { code_snippet: c"var x = 1, y = 0;\ndo {\n  x += 1;\n  if (x == 2) continue;\n  if (x == 3) continue;\n  y += x * x;\n  if (x == 4) break;\n} while (x < 7);\nreturn y;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 16))] }, ExpectedSnippet_0 { code_snippet: c"var x = 0, sum = 0;\ndo {\n  do {\n    ++sum;\n    ++x;\n  } while (sum < 1 || x < 2)\n  do {\n    ++x;\n  } while (x < 1)\n} while (sum < 3)\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 3.0))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -10745,7 +10765,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDo_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -10762,7 +10782,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDo_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -10770,7 +10790,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDo_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10877,7 +10897,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderFor_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 11] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0;; x = 2 * x + 1) { if (x > 10) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; true; x = 2 * x + 1) { if (x > 100) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 127))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; false; x = 2 * x + 1) { if (x > 100) return x; } return 0;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) { x = x; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) {} return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 200; x += 1) {\n  if (x % 2) continue;\n  if (sum > 10) break;\n  sum += x;\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 12))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  if (w == 1) break;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 6))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 3; w++) {\n  if (w == 1) continue;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 18))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 1; x < 10; x += 2) {\n  for (var y = x; y < x + 2; y++) {\n    sum += y * y;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 385))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 50))] }];
+        let mut snippets: [ExpectedSnippet_0; 11] = [ExpectedSnippet_0 { code_snippet: c"for (var x = 0;; x = 2 * x + 1) { if (x > 10) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet_0 { code_snippet: c"for (var x = 0; true; x = 2 * x + 1) { if (x > 100) return x; }".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 127))] }, ExpectedSnippet_0 { code_snippet: c"for (var x = 0; false; x = 2 * x + 1) { if (x > 100) return x; } return 0;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet_0 { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) { x = x; } return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet_0 { code_snippet: c"for (var x = 0; x < 200; x = 2 * x + 1) {} return x;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 255))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 200; x += 1) {\n  if (x % 2) continue;\n  if (sum > 10) break;\n  sum += x;\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 12))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 15))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 2; w++) {\n  if (w == 1) break;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 6))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var w = 0; w < 3; w++) {\n  if (w == 1) continue;\n  for (var x = 0; x < 200; x += 1) {\n    if (x % 2) continue;\n    if (x > 4) break;\n    sum += x + w;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 18))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var x = 1; x < 10; x += 2) {\n  for (var y = x; y < x + 2; y++) {\n    sum += y * y;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 385))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nfor (var x = 0; x < 5; x++) {\n  for (var y = 0; y < 5; y++) {\n    ++sum;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 50))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -10887,7 +10907,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderFor_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -10904,7 +10924,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderFor_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -10912,7 +10932,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderFor_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11019,7 +11039,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForIn_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 8] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nvar empty = null;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 100;\nvar empty = 1;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"for (var x in [ 10, 20, 30 ]) {}\nreturn 2;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var last = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  last = x;\n}\nreturn +last;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  first = +x;\n  if (first > 0) break;\n}\nreturn first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  if (first >= 0) continue;\n  first = x;\n}\nreturn +first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 21))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    if (sum == 7) break;\n    if (sum == 6) continue;\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 6))] }];
+        let mut snippets: [ExpectedSnippet_0; 8] = [ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nvar empty = null;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 100;\nvar empty = 1;\nfor (var x in empty) { sum++; }\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 100))] }, ExpectedSnippet_0 { code_snippet: c"for (var x in [ 10, 20, 30 ]) {}\nreturn 2;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet_0 { code_snippet: c"var last = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  last = x;\n}\nreturn +last;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 2))] }, ExpectedSnippet_0 { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  first = +x;\n  if (first > 0) break;\n}\nreturn first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 1))] }, ExpectedSnippet_0 { code_snippet: c"var first = -1;\nfor (var x in [ 10, 20, 30 ]) {\n  if (first >= 0) continue;\n  first = x;\n}\nreturn +first;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 0))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 21))] }, ExpectedSnippet_0 { code_snippet: c"var sum = 0;\nfor (var x in [ 10, 20, 30 ]) {\n  for (var y in [ 11, 22, 33, 44, 55, 66, 77 ]) {\n    if (sum == 7) break;\n    if (sum == 6) continue;\n    sum += 1;\n  }\n}\nreturn sum;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 6))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -11029,7 +11049,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForIn_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -11046,7 +11066,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForIn_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -11054,7 +11074,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForIn_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11162,7 +11182,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForOf_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 12] = [ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(22), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"raboof".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(6), isolate))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"12undefined".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"foo".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"fooar".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"125674".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"1234567".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"1234undefined567".as_ptr()))] }, ExpectedSnippet::<0, Handle<Object>, 1> { code_snippet: c"  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"dcba".as_ptr()))] }];
+        let mut snippets: [ExpectedSnippet_0; 12] = [ExpectedSnippet_0 { code_snippet: c"  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(22), isolate))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"raboof".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(6), isolate))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"12undefined".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r;".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"123".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"foo".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"fooar".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"125674".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"1234567".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"1234undefined567".as_ptr()))] }, ExpectedSnippet_0 { code_snippet: c"  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n".as_ptr(), return_value_and_parameters: [Handle::<Object>::new_T_172::<crate::src::objects::string::String_>(TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"dcba".as_ptr()))] }];
         let mut i: usize = 0;
         while i < rt::len(&raw const snippets) {
             {
@@ -11172,7 +11192,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForOf_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -11189,7 +11209,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForOf_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -11197,7 +11217,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderForOf_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11734,22 +11754,22 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWithStatement_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut snippets: [ExpectedSnippet<0>; 4] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 4] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"with({x:42}) return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(42),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"with({}) { var y = 10; return y;}".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(10),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var y = {x:42}; function inner() {   var x = 20;   with(y) return x;}return inner();"
                     .as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
@@ -11757,7 +11777,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWithStatement_Test {
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var y = {x:42}; function inner(o) {   var x = 20;   with(o) return x;}return inner(y);"
                     .as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
@@ -11775,7 +11795,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWithStatement_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -11792,7 +11812,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWithStatement_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -11800,7 +11820,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderWithStatement_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11911,81 +11931,81 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         // const declarations are block scoped.
-        let mut snippets: [ExpectedSnippet<0>; 12] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 12] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"const x = 3; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(3), isolate))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x = 10; x = x + 20; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(30),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x = 10; x = 20; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(20),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x; x = 20; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(20),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
                 )],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; { let x = 30; } return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(10),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x = 10; { let x = 20; } return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(10),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; eval('let x = 20;'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(10),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; eval('const x = 20;'); return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(10),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; { const x = 20; } return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(10),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var x = 10; { const x = 20; return x;} return -1;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(20),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet:
                     c"var a = 10;\nfor (var i = 0; i < 10; ++i) {\n const x = i;\n a = a + x;\n}\nreturn a;\n".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
@@ -12004,7 +12024,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -12021,7 +12041,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -12029,7 +12049,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Tests for strict mode.
         let mut i: usize = 0;
@@ -12041,7 +12061,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -12058,7 +12078,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -12066,7 +12086,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclaration_Test {
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12176,26 +12196,26 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
-        let mut snippets: [ExpectedSnippet<0>; 4] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut snippets: [ExpectedSnippet_0; 4] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"const x = 3; function f1() {return x;}; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(3), isolate))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x = 10; x = x + 20; function f1() {return x;}; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(30),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x; x = 20; function f1() {return x;}; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(20),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"let x; function f1() {return x;}; return x;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                     FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
@@ -12212,7 +12232,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -12229,7 +12249,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -12237,7 +12257,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Tests for strict mode.
         let mut i: usize = 0;
@@ -12249,7 +12269,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i)).code_snippet,
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -12266,7 +12286,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut snippets as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut snippets as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -12274,7 +12294,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstDeclarationLookupSlots
                     c"Object::SameValue(*return_value, *snippets[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12387,43 +12407,43 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstInLookupContextChain_T
         let prologue: *const i8 = c"function OuterMost() {\n  const outerConst = 10;\n  let outerLet = 20;\n  function Outer() {\n    function Inner() {\n      this.innerFunc = function() { ".as_ptr();
         let epilogue: *const i8 = c"      }\n    }\n    this.getInnerFunc =         function() {return new Inner().innerFunc;}\n  }\n  this.getOuterFunc =     function() {return new Outer().getInnerFunc();}}\nvar f = new OuterMost().getOuterFunc();\nf();\n".as_ptr();
         // Tests for let / constant.
-        let mut const_decl: [ExpectedSnippet<0>; 6] = [
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+        let mut const_decl: [ExpectedSnippet_0; 6] = [
+            ExpectedSnippet_0 {
                 code_snippet: c"return outerConst;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(10),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"return outerLet;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(20),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"outerLet = 30; return outerLet;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(30),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var outerLet = 40; return outerLet;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(40),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"var outerConst = 50; return outerConst;".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(50),
                     isolate,
                 ))],
             },
-            ExpectedSnippet::<0, Handle<Object>, 1> {
+            ExpectedSnippet_0 {
                 code_snippet: c"try { outerConst = 30 } catch(e) { return -1; }".as_ptr(),
                 return_value_and_parameters: [Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(-1),
@@ -12438,11 +12458,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstInLookupContextChain_T
                 SNPrintF(
                     <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(script),
                     c"%s %s %s".as_ptr(),
-                    rt::va!(
-                        prologue,
-                        (*(&raw mut const_decl as *mut ExpectedSnippet<0>).add(i)).code_snippet,
-                        epilogue
-                    ),
+                    rt::va!(prologue, (*(&raw mut const_decl as *mut ExpectedSnippet_0).add(i)).code_snippet, epilogue),
                 );
                 let mut tester =
                     BytecodeGraphTester::new(isolate, __Cr_array_b7f31::<i8, 1024>::data(script), c"*".as_ptr());
@@ -12454,7 +12470,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstInLookupContextChain_T
                 rt::check!(
                     Object::SameValue(
                         return_value.internal_op_deref_const_1a7e3(),
-                        (*(&raw mut const_decl as *mut ExpectedSnippet<0>).add(i))
+                        (*(&raw mut const_decl as *mut ExpectedSnippet_0).add(i))
                             .compiler_return_value_const_1e261()
                             .internal_op_deref_const_2e33d()
                     ),
@@ -12462,7 +12478,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderConstInLookupContextChain_T
                     c"Object::SameValue(*return_value, *const_decl[i].return_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12572,32 +12588,32 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let mut illegal_const_decl: [ExpectedSnippet<0, *const i8>; 6] = [
-            ExpectedSnippet::<0, *const i8, 1> {
+        let mut illegal_const_decl: [ExpectedSnippet_0_const_i8_ptr; 6] = [
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"const x = x = 10 + 3; return x;".as_ptr(),
                 return_value_and_parameters: [
                     c"Uncaught ReferenceError: Cannot access 'x' before initialization".as_ptr()
                 ],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"const x = 10; x = 20; return x;".as_ptr(),
                 return_value_and_parameters: [c"Uncaught TypeError: Assignment to constant variable.".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"const x = 10; { x = 20; } return x;".as_ptr(),
                 return_value_and_parameters: [c"Uncaught TypeError: Assignment to constant variable.".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"const x = 10; eval('x = 20;'); return x;".as_ptr(),
                 return_value_and_parameters: [c"Uncaught TypeError: Assignment to constant variable.".as_ptr()],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"let x = x + 10; return x;".as_ptr(),
                 return_value_and_parameters: [
                     c"Uncaught ReferenceError: Cannot access 'x' before initialization".as_ptr()
                 ],
             },
-            ExpectedSnippet::<0, *const i8, 1> {
+            ExpectedSnippet_0_const_i8_ptr {
                 code_snippet: c"'use strict'; (function f1() { f1 = 123; })() ".as_ptr(),
                 return_value_and_parameters: [c"Uncaught TypeError: Assignment to constant variable.".as_ptr()],
             },
@@ -12612,7 +12628,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
                     c"function %s() { %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut illegal_const_decl as *mut ExpectedSnippet<0, *const i8>).add(i)).code_snippet,
+                        (*(&raw mut illegal_const_decl as *mut ExpectedSnippet_0_const_i8_ptr).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -12626,7 +12642,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
                 )));
                 let expected_string = TestWithIsolate::NewString(
                     this as *mut TestWithIsolate,
-                    (*(&raw mut illegal_const_decl as *mut ExpectedSnippet<0, *const i8>).add(i))
+                    (*(&raw mut illegal_const_decl as *mut ExpectedSnippet_0_const_i8_ptr).add(i))
                         .compiler_return_value_const_1e261(),
                 );
                 rt::check!(
@@ -12643,7 +12659,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Tests for strict mode.
         let mut i: usize = 0;
@@ -12655,7 +12671,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
                     c"function %s() {'use strict'; %s }\n%s();".as_ptr(),
                     rt::va!(
                         kFunctionName.p() as *const i8,
-                        (*(&raw mut illegal_const_decl as *mut ExpectedSnippet<0, *const i8>).add(i)).code_snippet,
+                        (*(&raw mut illegal_const_decl as *mut ExpectedSnippet_0_const_i8_ptr).add(i)).code_snippet,
                         kFunctionName.p() as *const i8
                     ),
                 );
@@ -12669,7 +12685,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
                 )));
                 let expected_string = TestWithIsolate::NewString(
                     this as *mut TestWithIsolate,
-                    (*(&raw mut illegal_const_decl as *mut ExpectedSnippet<0, *const i8>).add(i))
+                    (*(&raw mut illegal_const_decl as *mut ExpectedSnippet_0_const_i8_ptr).add(i))
                         .compiler_return_value_const_1e261(),
                 );
                 rt::check!(
@@ -12686,7 +12702,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderIllegalConstDeclaration_Tes
                     c"message->Equals(v8_isolate()->GetCurrentContext(), expected_string) .FromJust()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12898,7 +12914,7 @@ impl RunBytecodeGraphBuilderTest_BytecodeGraphBuilderDebuggerStatement_Test {
             ),
             &raw mut delegate as *mut DebugDelegate,
         );
-        let snippet = ExpectedSnippet::<0, Handle<Object>, 1> {
+        let snippet = ExpectedSnippet_0 {
             code_snippet: c"function f() {  debugger;}f();".as_ptr(),
             return_value_and_parameters: [Handle::<Object>::new_T_172::<Undefined>(
                 FactoryBase::<Factory>::internal_undefined_value_cd139(

@@ -82,7 +82,7 @@ impl StatusTest_StatusToASCIIString_Test {
                     &raw mut gtest_ar,
                     c"\"OK\"".as_ptr(),
                     c"ok_status.ToASCIIString()".as_ptr(),
-                    c"OK".as_ptr() as *const [i8; 3],
+                    rt::literal(b"OK\0"),
                     {
                         Status::ToASCIIString(t_1.p(), &raw const ok_status);
                         t_1.live()
@@ -116,7 +116,7 @@ impl StatusTest_StatusToASCIIString_Test {
                     &raw mut gtest_ar,
                     c"\"JSON: colon expected at position 42\"".as_ptr(),
                     c"json_error.ToASCIIString()".as_ptr(),
-                    c"JSON: colon expected at position 42".as_ptr() as *const [i8; 36],
+                    rt::literal(b"JSON: colon expected at position 42\0"),
                     {
                         Status::ToASCIIString(t_5.p(), &raw const json_error);
                         t_5.live()
@@ -150,7 +150,7 @@ impl StatusTest_StatusToASCIIString_Test {
                     &raw mut gtest_ar,
                     c"\"CBOR: trailing junk at position 21\"".as_ptr(),
                     c"cbor_error.ToASCIIString()".as_ptr(),
-                    c"CBOR: trailing junk at position 21".as_ptr() as *const [i8; 35],
+                    rt::literal(b"CBOR: trailing junk at position 21\0"),
                     {
                         Status::ToASCIIString(t_9.p(), &raw const cbor_error);
                         t_9.live()

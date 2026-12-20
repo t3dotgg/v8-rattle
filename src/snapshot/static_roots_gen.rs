@@ -9,7 +9,6 @@ use crate::instance_types;
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__tree::{__tree_const_iterator_e7b7, __tree_node_8a31};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417};
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::{dec, hex, ios_base};
 use crate::lib::list::{__Cr_op_ne_T_T_7f2bb, __list_const_iterator, list_RootIndex};
@@ -1173,8 +1172,8 @@ impl StaticRootsTableGen {
         while __Cr_op_ne_T_T_02a41::<u32, list_RootIndex, __tree_node_8a31>(begin_1, end_1) {
             let parts =
                 __map_const_iterator::<__tree_const_iterator_e7b7>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let ptr = __Cr_get_T_604_b0417::<u32, list_RootIndex>(parts);
-            let roots = __Cr_get_T_604_94f2d::<u32, list_RootIndex>(parts);
+            let ptr = &raw const (*parts).first;
+            let roots = &raw const (*parts).second;
             let mut begin_2 = list_RootIndex::begin_const(roots);
             let end_2 = list_RootIndex::end_const(roots);
             while __Cr_op_ne_T_T_7f2bb::<RootIndex>(begin_2, end_2) {

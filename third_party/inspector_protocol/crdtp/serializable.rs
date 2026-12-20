@@ -68,7 +68,7 @@ impl PreSerialized {
 
     #[inline]
     pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             out,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
             vector_JsType::begin_const(&raw const (*this).bytes_),

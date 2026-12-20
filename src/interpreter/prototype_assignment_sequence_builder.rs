@@ -51,7 +51,7 @@ impl ProtoAssignmentSeqBuilder {
                 value.internal_op_deref_const_1a7e3(),
             );
             position = position.wrapping_add(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ObjectBoilerplateDescription::set_flags(
             boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),
@@ -91,7 +91,7 @@ impl ProtoAssignmentSeqBuilder {
                 value.internal_op_deref_const_1a7e3(),
             );
             position = position.wrapping_add(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ObjectBoilerplateDescription::set_flags(
             boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),

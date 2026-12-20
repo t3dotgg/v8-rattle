@@ -76,12 +76,15 @@ use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor_string;
+use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::{MapToLocalCode, StatusRep};
+
+const _: () =
+    assert!(align_of::<StatusRep>() >= 4, "absl::Status assumes it can use the bottom 2 bits of a StatusRep*.");
 
 /// StatusCodeToString()
 ///
@@ -200,31 +203,31 @@ pub unsafe fn op_shl(os: *mut ostream, code: StatusCode) -> *mut ostream {
 impl Status {
     pub unsafe fn EmptyString() -> *const basic_string<i8> {
         if Status_EmptyString_kEmpty_guard.begin() {
-            NoDestructor_string::absl_ctor_0_121_eb742(Status_EmptyString_kEmpty.start());
+            NoDestructor::<basic_string<i8>>::absl_ctor_0_121_eb742(Status_EmptyString_kEmpty.start());
             Status_EmptyString_kEmpty_guard.end();
         }
-        NoDestructor_string::get_const(Status_EmptyString_kEmpty.p())
+        NoDestructor::<basic_string<i8>>::get_const(Status_EmptyString_kEmpty.p())
     }
 }
 
-pub static Status_EmptyString_kEmpty: rt::Late<NoDestructor_string> = rt::Late::zeroed();
+pub static Status_EmptyString_kEmpty: rt::Late<NoDestructor<basic_string<i8>>> = rt::Late::zeroed();
 
 pub static Status_EmptyString_kEmpty_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Status {
     pub unsafe fn MovedFromString() -> *const basic_string<i8> {
         if Status_MovedFromString_kMovedFrom_guard.begin() {
-            NoDestructor_string::ctor_i8_array_ref_0(
+            NoDestructor::<basic_string<i8>>::ctor_i8_array_ref_0(
                 Status_MovedFromString_kMovedFrom.start(),
                 Status_kMovedFromString.p(),
             );
             Status_MovedFromString_kMovedFrom_guard.end();
         }
-        NoDestructor_string::get_const(Status_MovedFromString_kMovedFrom.p())
+        NoDestructor::<basic_string<i8>>::get_const(Status_MovedFromString_kMovedFrom.p())
     }
 }
 
-pub static Status_MovedFromString_kMovedFrom: rt::Late<NoDestructor_string> = rt::Late::zeroed();
+pub static Status_MovedFromString_kMovedFrom: rt::Late<NoDestructor<basic_string<i8>>> = rt::Late::zeroed();
 
 pub static Status_MovedFromString_kMovedFrom_guard: rt::StaticGuard = rt::StaticGuard::new();
 

@@ -19,7 +19,7 @@ use crate::opaque::__value_type_Vector_const_u32_Tree_ptr;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numerics::safe_conversions::saturated_cast_u8_SaturationDefaultLimits_i32;
-use crate::src::base::small_vector::{SmallVector_CharacterRange_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::vector::{base_ArrayVector_T_243_66e3b, base_Vector_d161b};
 use crate::src::copies::lib::__utility::swap::swap_ZoneList_CharacterRange;
 use crate::src::execution::isolate::Isolate;
@@ -81,8 +81,10 @@ impl Tree {
 impl Atom {
     pub unsafe fn ToNodeImpl(this: *mut Self, compiler: *mut Compiler, on_success: *mut Node) -> *mut Node {
         let zone = Compiler::zone(compiler);
-        let elms =
-            Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(zone, ZoneList::<TextElement>::new_i32(1, zone));
+        let elms = Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(
+            zone,
+            ZoneList::<TextElement>::internal_new_i32_Zone_ptr_73e29(1, zone),
+        );
         ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(elms, &TextElement::FromAtom(this), zone);
         let result = Zone::internal_New_T_102_41a51::<TextNode>(
             zone,
@@ -122,7 +124,7 @@ pub unsafe fn CompareInverseRanges(
     mut length: i32,
 ) -> bool {
     length = length.wrapping_sub(1); // Remove final marker.
-    if ZoneList::<CharacterRange>::length(ranges) != (length >> 1).wrapping_add(1) {
+    if ZoneList::<CharacterRange>::length(ranges) != (length >> 1) + 1 {
         return false;
     }
     let mut range = *ZoneList::<CharacterRange>::at(ranges, 0);
@@ -134,8 +136,8 @@ pub unsafe fn CompareInverseRanges(
         if *special_class.offset(i as isize) as u32 != range.to().wrapping_add(1) {
             return false;
         }
-        range = *ZoneList::<CharacterRange>::at(ranges, (i >> 1).wrapping_add(1));
-        if *special_class.offset(i.wrapping_add(1) as isize) as u32 != range.from() {
+        range = *ZoneList::<CharacterRange>::at(ranges, (i >> 1) + 1);
+        if *special_class.offset((i + 1) as isize) as u32 != range.from() {
             return false;
         }
         i = i.wrapping_add(2);
@@ -152,7 +154,7 @@ pub unsafe fn CompareRanges(ranges: *mut ZoneList<CharacterRange>, special_class
     while i < length {
         let range = *ZoneList::<CharacterRange>::at(ranges, i >> 1);
         if range.from() != *special_class.offset(i as isize) as u32
-            || range.to() != (*special_class.offset(i.wrapping_add(1) as isize)).wrapping_sub(1) as u32
+            || range.to() != (*special_class.offset((i + 1) as isize)).wrapping_sub(1) as u32
         {
             return false;
         }
@@ -227,10 +229,14 @@ impl ClassRanges {
 
 impl UnicodeRangeSplitter {
     pub unsafe fn ctor(this: *mut Self, base: *mut ZoneList<CharacterRange>) {
-        SmallVector_CharacterRange_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).bmp_);
-        SmallVector_CharacterRange_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).lead_surrogates_);
-        SmallVector_CharacterRange_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).trail_surrogates_);
-        SmallVector_CharacterRange_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).non_bmp_);
+        <base_SmallVector_fb147<CharacterRange, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).bmp_);
+        <base_SmallVector_fb147<CharacterRange, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).lead_surrogates_,
+        );
+        <base_SmallVector_fb147<CharacterRange, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).trail_surrogates_,
+        );
+        <base_SmallVector_fb147<CharacterRange, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).non_bmp_);
         // The unicode range splitter categorizes given character ranges into:
         // - Code points from the BMP representable by one code unit.
         // - Code points outside the BMP that need to be split into
@@ -243,7 +249,7 @@ impl UnicodeRangeSplitter {
         let mut i: i32 = 0;
         while i < ZoneList::<CharacterRange>::length(base) {
             Self::AddRange(this, *ZoneList::<CharacterRange>::at(base, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -258,7 +264,7 @@ impl UnicodeRangeSplitter {
         const { assert!(kTrailSurrogateEnd + 1 < kNonBmpStart - 1) };
         const { assert!(kNonBmpStart - 1 + 1 == kNonBmpStart) };
         const { assert!(kNonBmpStart < kNonBmpEnd) };
-        let kTargets: [*mut SmallVector_CharacterRange_8; 5] = [
+        let kTargets: [*mut base_SmallVector_fb147<CharacterRange, 8>; 5] = [
             &raw mut (*this).bmp_,
             &raw mut (*this).lead_surrogates_,
             &raw mut (*this).trail_surrogates_,
@@ -282,8 +288,8 @@ impl UnicodeRangeSplitter {
             if from > to {
                 continue;
             }
-            SmallVector_CharacterRange_8::base_emplace_back_T_219_b70d1(
-                *(&raw const kTargets as *const *mut SmallVector_CharacterRange_8).offset(i as isize),
+            <base_SmallVector_fb147<CharacterRange, 8>>::base_emplace_back_T_219_b70d1(
+                *(&raw const kTargets as *const *mut base_SmallVector_fb147<CharacterRange, 8>).offset(i as isize),
                 &mut CharacterRange::Range(from, to),
             );
         }
@@ -300,24 +306,27 @@ pub const UnicodeRangeSplitter_AddRange_kCount: i32 = rt::len(UnicodeRangeSplitt
 
 /// Translates between new and old V8-isms (SmallVector, ZoneList).
 pub unsafe fn ToCanonicalZoneList(
-    v: *const SmallVector_CharacterRange_8,
+    v: *const base_SmallVector_fb147<CharacterRange, 8>,
     zone: *mut Zone,
 ) -> *mut ZoneList<CharacterRange> {
-    if SmallVector_CharacterRange_8::empty(v) {
+    if <base_SmallVector_fb147<CharacterRange, 8>>::empty(v) {
         return std::ptr::null_mut::<ZoneList<CharacterRange>>();
     }
     let result = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
         zone,
-        ZoneList::<CharacterRange>::new_i32(SmallVector_CharacterRange_8::size(v) as i32, zone),
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(
+            <base_SmallVector_fb147<CharacterRange, 8>>::size(v) as i32,
+            zone,
+        ),
     );
     let mut i: usize = 0;
-    while i < SmallVector_CharacterRange_8::size(v) {
+    while i < <base_SmallVector_fb147<CharacterRange, 8>>::size(v) {
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
             result,
-            SmallVector_CharacterRange_8::at_const(v, i),
+            <base_SmallVector_fb147<CharacterRange, 8>>::at_const(v, i),
             zone,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     CharacterRange::Canonicalize(result);
     result
@@ -379,8 +388,10 @@ pub unsafe fn AddNonBmpSurrogatePairs(
     rt::local!(grouped_by_leading, ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr);
     ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr::ctor_Zone_ptr(grouped_by_leading, zone, 0);
     let _grouped_by_leading = rt::guard(grouped_by_leading);
-    let mut leading_with_full_trailing_range =
-        Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new_i32(1, zone));
+    let mut leading_with_full_trailing_range = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
+        zone,
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, zone),
+    );
     let AddRange = AddNonBmpSurrogatePairs_Lambda {
         grouped_by_leading,
         leading_with_full_trailing_range: &raw mut leading_with_full_trailing_range,
@@ -440,7 +451,7 @@ pub unsafe fn AddNonBmpSurrogatePairs(
                 );
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Create the actual TextNode now that ranges are fully grouped.
     if !ZoneList::<CharacterRange>::is_empty(leading_with_full_trailing_range) {
@@ -505,7 +516,7 @@ impl AddNonBmpSurrogatePairs_Lambda {
                 &raw const leading_range,
             ) = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 *(*this).zone,
-                ZoneList::<CharacterRange>::new_i32(2, *(*this).zone),
+                ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, *(*this).zone),
             );
         }
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
@@ -661,7 +672,7 @@ impl CharacterRange {
                 (*ZoneList::<Self>::at(ranges, i)).from() as i32,
                 (*ZoneList::<Self>::at(ranges, i)).to() as i32,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Clear the ranges list without freeing the backing store.
         ZoneList::<Self>::Rewind(ranges, 0);
@@ -673,7 +684,7 @@ impl CharacterRange {
                 &Self::Range(getRangeStart(set, i) as u32, getRangeEnd(set, i) as u32),
                 zone,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // No errors and everything we collected have been ranges.
         Self::Canonicalize(ranges);
@@ -718,7 +729,7 @@ impl ClassRanges {
             // internally created for an empty set.
             let negated = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 zone,
-                ZoneList::<CharacterRange>::new_i32(2, zone),
+                ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, zone),
             );
             CharacterRange::Negate(ranges, negated, zone);
             ranges = negated;
@@ -772,8 +783,10 @@ impl ClassSetOperand {
             let backtrack = Zone::New_EndNode(zone, EndNode::BACKTRACK, Compiler::flags(compiler), zone) as *mut Node;
             return backtrack;
         }
-        let alternatives =
-            Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(zone, ZoneList::<*mut Tree>::new_i32(size, zone));
+        let alternatives = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
+            zone,
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(size, zone),
+        );
         // Strings are sorted by length first (larger strings before shorter ones).
         // See the comment on CharacterClassStrings.
         // Empty strings (if present) are added after character ranges.
@@ -792,7 +805,7 @@ impl ClassSetOperand {
                 if ((**(string.second as *const *const Tree_vtable)).IsEmpty)(string.second) {
                     empty_string = string.second;
                 } else {
-                    ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(alternatives, string.second, zone);
+                    ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(alternatives, string.second, zone);
                 }
                 __map_iterator::<__tree_iterator_8fad>::op_inc(&raw mut begin_1);
             }
@@ -802,7 +815,7 @@ impl ClassSetOperand {
             // (e.g. before building complements).
             // It is therefore the parsers responsibility to case fold (sub-) ranges
             // before creating ClassSetOperands.
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                 alternatives,
                 Zone::New_ClassRanges(
                     zone,
@@ -814,7 +827,7 @@ impl ClassSetOperand {
             );
         }
         if !empty_string.is_null() {
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(alternatives, empty_string, zone);
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(alternatives, empty_string, zone);
         }
         let tree: *mut Tree = if size == 1 {
             *ZoneList::<*mut Tree>::first(alternatives)
@@ -831,7 +844,7 @@ impl ClassSetExpression {
         let zone = Compiler::zone(compiler);
         let temp_ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(4, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(4, zone),
         );
         let root = Self::ComputeExpression(this as *mut Tree, temp_ranges, zone);
         let node = Tree::ToNode(root as *mut Tree, compiler, on_success);
@@ -982,7 +995,7 @@ impl ClassSetExpression {
                     let op =
                         Self::ComputeExpression(*ZoneList::<*mut Tree>::at(Self::operands(node), i), temp_ranges, zone);
                     ClassSetOperand::Union(result, op, zone);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 CharacterRange::Canonicalize(ClassSetOperand::ranges(result));
             }
@@ -992,7 +1005,7 @@ impl ClassSetExpression {
                     let op =
                         Self::ComputeExpression(*ZoneList::<*mut Tree>::at(Self::operands(node), i), temp_ranges, zone);
                     ClassSetOperand::Intersect(result, op, temp_ranges, zone);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             class_set_expression_operation_type::kSubtraction => {
@@ -1001,7 +1014,7 @@ impl ClassSetExpression {
                     let op =
                         Self::ComputeExpression(*ZoneList::<*mut Tree>::at(Self::operands(node), i), temp_ranges, zone);
                     ClassSetOperand::Subtract(result, op, temp_ranges, zone);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             _ => {}
@@ -1104,7 +1117,7 @@ impl Disjunction {
                 if StartsWithAtom(alternative) {
                     break;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // i is length or it is the index of an atom.
             if i == length {
@@ -1117,7 +1130,7 @@ impl Disjunction {
                 if !StartsWithAtom(alternative) {
                     break;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Sort atoms to bring common prefixes together. A case-insensitive sort
             // must preserve the order of alternatives whose first characters are
@@ -1177,7 +1190,7 @@ impl Disjunction {
                 let v_1 = write_posn;
                 write_posn = v_1.wrapping_add(1);
                 *ZoneList::<*mut Tree>::at(alternatives, v_1) = *ZoneList::<*mut Tree>::at(alternatives, i);
-                i = i.wrapping_add(1);
+                i += 1;
                 continue;
             }
             let atom = FirstAtom(alternative);
@@ -1196,7 +1209,7 @@ impl Disjunction {
                     break;
                 }
                 prefix_length = prefix_length.min(Atom::length(alt_atom));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i > first_with_prefix.wrapping_add(2) {
                 // Found worthwhile run of alternatives with common prefix of at least one
@@ -1218,9 +1231,9 @@ impl Disjunction {
                             prefix_length = k;
                             break;
                         }
-                        k = k.wrapping_add(1);
+                        k += 1;
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 let prefix = Zone::internal_New_T_102_41a51::<Atom>(
                     zone,
@@ -1228,12 +1241,12 @@ impl Disjunction {
                 );
                 let pair = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
                     zone,
-                    ZoneList::<*mut Tree>::new_i32(2, zone),
+                    ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(2, zone),
                 );
-                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(pair, prefix as *mut Tree, zone);
+                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(pair, prefix as *mut Tree, zone);
                 let suffixes = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
                     zone,
-                    ZoneList::<*mut Tree>::new_i32(run_length, zone),
+                    ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(run_length, zone),
                 );
                 for j in 0..run_length {
                     let this_3 = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_with_prefix));
@@ -1242,7 +1255,7 @@ impl Disjunction {
                         let old_atom: *mut Atom = ((**(this_4 as *const *const Tree_vtable)).AsAtom)(this_4);
                         let len = Atom::length(old_atom);
                         if len == prefix_length {
-                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                                 suffixes,
                                 Zone::internal_New_T_102_41a51::<Empty>(zone, Empty::new()) as *mut Tree,
                                 zone,
@@ -1252,7 +1265,7 @@ impl Disjunction {
                                 zone,
                                 Atom::new(Atom::data(old_atom).SubVector(prefix_length as usize, len as usize)),
                             ) as *mut Tree;
-                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(suffixes, suffix, zone);
+                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(suffixes, suffix, zone);
                         }
                     } else {
                         let new_text = Zone::internal_New_T_102_41a51::<Text>(zone, Text::new(zone));
@@ -1270,12 +1283,12 @@ impl Disjunction {
                         let mut k: i32 = 1;
                         while k < ZoneList::<TextElement>::length(Text::elements(old_text)) {
                             Text::AddElement(new_text, *ZoneList::<TextElement>::at(Text::elements(old_text), k), zone);
-                            k = k.wrapping_add(1);
+                            k += 1;
                         }
                         if ZoneList::<TextElement>::length(Text::elements(new_text)) != 0 {
-                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(suffixes, new_text as *mut Tree, zone);
+                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(suffixes, new_text as *mut Tree, zone);
                         } else {
-                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+                            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                                 suffixes,
                                 Zone::internal_New_T_102_41a51::<Empty>(zone, Empty::new()) as *mut Tree,
                                 zone,
@@ -1283,7 +1296,7 @@ impl Disjunction {
                         }
                     }
                 }
-                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                     pair,
                     Zone::New_Disjunction(zone, suffixes) as *mut Tree,
                     zone,
@@ -1318,7 +1331,7 @@ impl Disjunction {
                 let v_1 = write_posn;
                 write_posn = v_1.wrapping_add(1);
                 *ZoneList::<*mut Tree>::at(alternatives, v_1) = *ZoneList::<*mut Tree>::at(alternatives, i);
-                i = i.wrapping_add(1);
+                i += 1;
                 continue;
             }
             let atom: *mut Atom = ((**(alternative as *const *const Tree_vtable)).AsAtom)(alternative);
@@ -1345,14 +1358,14 @@ impl Disjunction {
                     break;
                 }
                 contains_trail_surrogate |= Utf16::IsTrailSurrogate(*Atom::data(alt_atom).at(0) as i32);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i > first_in_run.wrapping_add(1) {
                 // Found non-trivial run of single-character alternatives.
                 let run_length = i.wrapping_sub(first_in_run);
                 let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                     zone,
-                    ZoneList::<CharacterRange>::new_i32(2, zone),
+                    ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, zone),
                 );
                 for j in 0..run_length {
                     let this_3 = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_in_run));
@@ -1460,8 +1473,10 @@ pub unsafe fn BoundaryAssertionAsLookaround(
         c"NeedsUnicodeCaseEquivalents(compiler->flags())"
     );
     let zone = Compiler::zone(compiler);
-    let word_range =
-        Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(zone, ZoneList::<CharacterRange>::new_i32(2, zone));
+    let word_range = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
+        zone,
+        ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, zone),
+    );
     CharacterRange::AddClassEscape(standard_character_set::kWord, word_range, true, zone);
     let stack_register = Compiler::UnicodeLookaroundStackRegister(compiler);
     let position_register = Compiler::UnicodeLookaroundPositionRegister(compiler);
@@ -1586,7 +1601,7 @@ impl Assertion {
                 );
                 let crlf_elms = Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(
                     zone,
-                    ZoneList::<TextElement>::new_i32(1, zone),
+                    ZoneList::<TextElement>::internal_new_i32_Zone_ptr_73e29(1, zone),
                 );
                 ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(
                     crlf_elms,
@@ -1642,7 +1657,7 @@ impl Assertion {
                 // Create a newline atom.
                 let newline_ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                     zone,
-                    ZoneList::<CharacterRange>::new_i32(3, zone),
+                    ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(3, zone),
                 );
                 CharacterRange::AddClassEscape(standard_character_set::kLineTerminator, newline_ranges, false, zone);
                 let submatch_success = ActionNode::PositiveSubmatchSuccess(
@@ -1916,14 +1931,14 @@ impl AssertionSequenceRewriter {
             {
                 needs_flattening = true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !has_assertion && !needs_flattening {
             return terms;
         }
         let flattened = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
             zone,
-            ZoneList::<*mut Tree>::new_i32(ZoneList::<*mut Tree>::length(terms), zone),
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(ZoneList::<*mut Tree>::length(terms), zone),
         );
         let mut seen_assertions: u32 = 0;
         let mut sequence_start_idx: i32 = -1;
@@ -1937,7 +1952,7 @@ impl AssertionSequenceRewriter {
                 &raw mut seen_assertions,
                 &raw mut sequence_start_idx,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         flattened
     }
@@ -1985,9 +2000,9 @@ impl AssertionSequenceRewriter {
                 ZoneList::<*mut Tree>::Rewind(list, *sequence_start_idx);
                 let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                     zone,
-                    ZoneList::<CharacterRange>::new_i32(0, zone),
+                    ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(0, zone),
                 );
-                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                     list,
                     Zone::New_ClassRanges(zone, zone, ranges, <Flags<u32>>::base_new_fa6b1()) as *mut Tree,
                     zone,
@@ -1997,7 +2012,7 @@ impl AssertionSequenceRewriter {
             if *sequence_start_idx == -1 {
                 *sequence_start_idx = ZoneList::<*mut Tree>::length(list);
             }
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(list, term, zone);
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(list, term, zone);
         } else if ((**(term as *const *const Tree_vtable)).IsAlternative)(term) {
             let alternative: *mut Alternative = ((**(term as *const *const Tree_vtable)).AsAlternative)(term);
             let nodes = Alternative::nodes(alternative);
@@ -2011,7 +2026,7 @@ impl AssertionSequenceRewriter {
                     seen_assertions,
                     sequence_start_idx,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if ((**(term as *const *const Tree_vtable)).IsGroup)(term) {
             let group: *mut Group = ((**(term as *const *const Tree_vtable)).AsGroup)(term);
@@ -2027,12 +2042,12 @@ impl AssertionSequenceRewriter {
             } else {
                 *seen_assertions = 0;
                 *sequence_start_idx = -1;
-                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(list, term, zone);
+                ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(list, term, zone);
             }
         } else {
             *seen_assertions = 0;
             *sequence_start_idx = -1;
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(list, term, zone);
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(list, term, zone);
         }
     }
 }
@@ -2045,13 +2060,13 @@ impl Alternative {
             let mut i: i32 = 0;
             while i < ZoneList::<*mut Tree>::length(children) {
                 current = Tree::ToNode(*ZoneList::<*mut Tree>::at(children, i), compiler, current);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             let mut i = ZoneList::<*mut Tree>::length(children).wrapping_sub(1);
             while i >= 0 {
                 current = Tree::ToNode(*ZoneList::<*mut Tree>::at(children, i), compiler, current);
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
         }
         current
@@ -2066,7 +2081,7 @@ pub unsafe fn AddClass(elmv: *const i32, mut elmc: i32, ranges: *mut ZoneList<Ch
             ranges,
             &CharacterRange::Range(
                 *elmv.offset(i as isize) as u32,
-                (*elmv.offset(i.wrapping_add(1) as isize)).wrapping_sub(1) as u32,
+                (*elmv.offset((i + 1) as isize)).wrapping_sub(1) as u32,
             ),
             zone,
         );
@@ -2084,7 +2099,7 @@ pub unsafe fn AddClassNegated(elmv: *const i32, mut elmc: i32, ranges: *mut Zone
             &CharacterRange::Range(last as u32, (*elmv.offset(i as isize)).wrapping_sub(1) as u32),
             zone,
         );
-        last = *elmv.offset(i.wrapping_add(1) as isize) as u16;
+        last = *elmv.offset((i + 1) as isize) as u16;
         i = i.wrapping_add(2);
     }
     ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
@@ -2109,13 +2124,17 @@ impl CharacterRange {
             // https://tc39.es/ecma262/#sec-runtime-semantics-wordcharacters-abstract-operation
             // In case of unicode and ignore_case, we need to create the closure over
             // case equivalent characters before negating.
-            let mut new_ranges =
-                Zone::internal_New_T_102_41a51::<ZoneList<Self>>(zone, ZoneList::<Self>::new_i32(2, zone));
+            let mut new_ranges = Zone::internal_New_T_102_41a51::<ZoneList<Self>>(
+                zone,
+                ZoneList::<Self>::internal_new_i32_Zone_ptr_73e29(2, zone),
+            );
             AddClass(kWordRanges.p() as *const i32, kWordRangeCount, new_ranges, zone);
             Self::AddUnicodeCaseEquivalents(new_ranges, zone);
             if standard_character_set == standard_character_set::kNotWord {
-                let negated =
-                    Zone::internal_New_T_102_41a51::<ZoneList<Self>>(zone, ZoneList::<Self>::new_i32(2, zone));
+                let negated = Zone::internal_New_T_102_41a51::<ZoneList<Self>>(
+                    zone,
+                    ZoneList::<Self>::internal_new_i32_Zone_ptr_73e29(2, zone),
+                );
                 Self::Negate(new_ranges, negated, zone);
                 new_ranges = negated;
             }
@@ -2208,7 +2227,7 @@ impl CharacterRange {
             } else {
                 ZoneList::<Self>::internal_Add_T_Zone_ptr_a1ac3(ranges, &Self::Range(from as u32, to as u32), zone);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2234,7 +2253,7 @@ impl CharacterSet {
         if (*this).ranges_.is_null() {
             (*this).ranges_ = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 zone,
-                ZoneList::<CharacterRange>::new_i32(2, zone),
+                ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, zone),
             );
             CharacterRange::AddClassEscape(
                 *__Cr_optional_15d95::<i8>::__Cr_value_f7c19(&raw mut (*this).standard_set_type_),
@@ -2256,7 +2275,7 @@ pub unsafe fn MoveRanges(list: *mut ZoneList<CharacterRange>, from: i32, to: i32
         while i >= 0 {
             *ZoneList::<CharacterRange>::at(list, to.wrapping_add(i)) =
                 *ZoneList::<CharacterRange>::at(list, from.wrapping_add(i));
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     } else {
         for i in 0..count {
@@ -2289,7 +2308,7 @@ pub unsafe fn InsertRangeInCanonicalList(
             start_pos = i.wrapping_add(1);
             break;
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     // Inserted range overlaps, or is adjacent to, ranges at positions
     // [start_pos..end_pos[. Ranges before start_pos or at or after end_pos are
@@ -2301,7 +2320,7 @@ pub unsafe fn InsertRangeInCanonicalList(
     if start_pos == end_pos {
         // Insert between existing ranges at position start_pos.
         if start_pos < count {
-            MoveRanges(list, start_pos, start_pos.wrapping_add(1), count.wrapping_sub(start_pos));
+            MoveRanges(list, start_pos, start_pos + 1, count.wrapping_sub(start_pos));
         }
         *ZoneList::<CharacterRange>::at(list, start_pos) = insert;
         return count.wrapping_add(1);
@@ -2357,7 +2376,7 @@ impl CharacterRange {
                 break;
             }
             max = current.to();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Canonical until the i'th range. If that's all of them, we are done.
         if i == n {
@@ -2401,7 +2420,7 @@ impl CharacterRange {
                 zone,
             );
             from = range.to().wrapping_add(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if from < Self::kMaxCodePoint as u32 {
             ZoneList::<Self>::internal_Add_T_Zone_ptr_a1ac3(
@@ -2424,11 +2443,11 @@ impl CharacterRange {
         while lhs_index < ZoneList::<Self>::length(lhs) && rhs_index < ZoneList::<Self>::length(rhs) {
             // Skip non-overlapping ranges.
             if (*ZoneList::<Self>::at(lhs, lhs_index)).to() < (*ZoneList::<Self>::at(rhs, rhs_index)).from() {
-                lhs_index = lhs_index.wrapping_add(1);
+                lhs_index += 1;
                 continue;
             }
             if (*ZoneList::<Self>::at(rhs, rhs_index)).to() < (*ZoneList::<Self>::at(lhs, lhs_index)).from() {
-                rhs_index = rhs_index.wrapping_add(1);
+                rhs_index += 1;
                 continue;
             }
             let from =
@@ -2451,9 +2470,9 @@ impl CharacterRange {
             let lhs_range = ZoneList::<Self>::at(lhs, lhs_index) as *const Self;
             let rhs_range = ZoneList::<Self>::at(rhs, rhs_index) as *const Self;
             if (*lhs_range).to() < (*rhs_range).from() {
-                lhs_index = lhs_index.wrapping_add(1);
+                lhs_index += 1;
             } else if (*rhs_range).to() < (*lhs_range).from() {
-                rhs_index = rhs_index.wrapping_add(1);
+                rhs_index += 1;
             } else {
                 return true;
             }
@@ -2558,12 +2577,12 @@ impl CharacterRange {
 
         let mut n = ZoneList::<Self>::length(ranges);
         while n > 0 {
-            let r = ZoneList::<Self>::at(ranges, n.wrapping_sub(1));
+            let r = ZoneList::<Self>::at(ranges, n - 1);
             if (*r).from() <= CharacterRange_ClampToOneByte_max_char {
                 (*r).to_ = (*r).to_.min(CharacterRange_ClampToOneByte_max_char);
                 break;
             }
-            n = n.wrapping_sub(1);
+            n -= 1;
         }
         ZoneList::<Self>::Rewind(ranges, n);
     }

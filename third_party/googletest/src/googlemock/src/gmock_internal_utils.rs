@@ -97,7 +97,7 @@ pub unsafe fn JoinAsKeyValueTuple(
             JoinAsKeyValueTuple_Lambda::call(t_3.p(), &raw const build_one, i);
             <basic_string<i8>>::op_add_assign_string_ref(ret, t_3.live());
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     <basic_string<i8>>::op_add_assign_i8_ptr(ret, c")".as_ptr());
     core::mem::forget(_result);
@@ -340,10 +340,7 @@ pub static kUnBase64: rt::Const<__Cr_array_b7f31<i8, 256>> = rt::Const::new(__Cr
 pub unsafe fn Base64Unescape(encoded: *const basic_string<i8>, decoded: *mut basic_string<i8>) -> bool {
     <basic_string<i8>>::clear(decoded);
     let encoded_len = <basic_string<i8>>::__Cr_size_const_a6eef(encoded);
-    <basic_string<i8>>::__Cr_reserve_usize_7eeac(
-        decoded,
-        3usize.wrapping_mul(encoded_len / 4).wrapping_add(encoded_len % 4),
-    );
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(decoded, 3 * (encoded_len / 4) + encoded_len % 4);
     let mut bit_pos: i32 = 0;
     let mut dst: i8 = 0;
     let mut begin_1 = <basic_string<i8>>::__Cr_begin_const_a7072(encoded);

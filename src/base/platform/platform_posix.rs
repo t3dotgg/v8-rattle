@@ -52,17 +52,17 @@ pub const kNoThread: usize = 0;
 
 pub static g_gc_fake_mmap: rt::Global<*const i8> = rt::Global::new(std::ptr::null::<i8>());
 
-pub static GetPlatformRandomNumberGenerator_object: rt::Global<LeakyObject<RandomNumberGenerator, 24>> =
+pub static GetPlatformRandomNumberGenerator_object: rt::Global<LeakyObject<RandomNumberGenerator>> =
     rt::Global::zeroed();
 
 pub static GetPlatformRandomNumberGenerator_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetPlatformRandomNumberGenerator() -> *mut RandomNumberGenerator {
     if GetPlatformRandomNumberGenerator_object_guard.begin() {
-        LeakyObject::<RandomNumberGenerator, 24>::base_ctor_233_024fa(GetPlatformRandomNumberGenerator_object.p());
+        LeakyObject::<RandomNumberGenerator>::base_ctor_233_024fa(GetPlatformRandomNumberGenerator_object.p());
         GetPlatformRandomNumberGenerator_object_guard.end();
     }
-    LeakyObject::<RandomNumberGenerator, 24>::base_get_79fc9(GetPlatformRandomNumberGenerator_object.p())
+    LeakyObject::<RandomNumberGenerator>::base_get_79fc9(GetPlatformRandomNumberGenerator_object.p())
 }
 
 pub static rng_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
@@ -803,7 +803,7 @@ impl OS {
         if n < 0 || n as usize >= length {
             // If the length is zero, the assignment fails.
             if length > 0 {
-                *str_.add(length.wrapping_sub(1)) = 0;
+                *str_.add(length - 1) = 0;
             }
             -1
         } else {

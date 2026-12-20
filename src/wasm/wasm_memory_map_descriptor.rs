@@ -132,7 +132,7 @@ impl WasmMemoryMapDescriptor {
         if !(*this).mapped_memory_.base.base.IsEmpty() {
             Isolate::ThrowError_i8_array_ref::<51, 51>(
                 isolate,
-                c"WasmMemoryMapDescriptor::Map called more than once".as_ptr() as *const [i8; 51],
+                rt::literal(b"WasmMemoryMapDescriptor::Map called more than once\0"),
             );
             return 0;
         }

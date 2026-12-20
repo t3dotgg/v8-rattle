@@ -700,7 +700,7 @@ pub unsafe fn ExtractRustResult_bool(
             if !success {
                 msg = Factory::NewStringFromStaticChars::<13>(
                     Isolate::factory(isolate),
-                    c"(utf8 error)".as_ptr() as *const [i8; 13],
+                    rt::literal(b"(utf8 error)\0"),
                     allocation_type::kYoung,
                 );
             }
@@ -708,7 +708,7 @@ pub unsafe fn ExtractRustResult_bool(
             // We need to have *some* message here even if Rust doesn't have one
             msg = Factory::NewStringFromStaticChars::<19>(
                 Isolate::factory(isolate),
-                c"Unspecified error.".as_ptr() as *const [i8; 19],
+                rt::literal(b"Unspecified error.\0"),
                 allocation_type::kYoung,
             );
         }
@@ -778,7 +778,7 @@ pub unsafe fn ExtractRustResult_bool(
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
-                                c"Internal error:".as_ptr() as *const [i8; 16],
+                                rt::literal(b"Internal error:\0"),
                                 allocation_type::kYoung,
                             ),
                             msg,
@@ -816,7 +816,7 @@ pub unsafe fn ExtractRustResult_f64(isolate: *mut Isolate, rust_result: *mut res
             if !success {
                 msg = Factory::NewStringFromStaticChars::<13>(
                     Isolate::factory(isolate),
-                    c"(utf8 error)".as_ptr() as *const [i8; 13],
+                    rt::literal(b"(utf8 error)\0"),
                     allocation_type::kYoung,
                 );
             }
@@ -824,7 +824,7 @@ pub unsafe fn ExtractRustResult_f64(isolate: *mut Isolate, rust_result: *mut res
             // We need to have *some* message here even if Rust doesn't have one
             msg = Factory::NewStringFromStaticChars::<19>(
                 Isolate::factory(isolate),
-                c"Unspecified error.".as_ptr() as *const [i8; 19],
+                rt::literal(b"Unspecified error.\0"),
                 allocation_type::kYoung,
             );
         }
@@ -894,7 +894,7 @@ pub unsafe fn ExtractRustResult_f64(isolate: *mut Isolate, rust_result: *mut res
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
-                                c"Internal error:".as_ptr() as *const [i8; 16],
+                                rt::literal(b"Internal error:\0"),
                                 allocation_type::kYoung,
                             ),
                             msg,
@@ -935,7 +935,7 @@ pub unsafe fn ExtractRustResult_isize(
             if !success {
                 msg = Factory::NewStringFromStaticChars::<13>(
                     Isolate::factory(isolate),
-                    c"(utf8 error)".as_ptr() as *const [i8; 13],
+                    rt::literal(b"(utf8 error)\0"),
                     allocation_type::kYoung,
                 );
             }
@@ -943,7 +943,7 @@ pub unsafe fn ExtractRustResult_isize(
             // We need to have *some* message here even if Rust doesn't have one
             msg = Factory::NewStringFromStaticChars::<19>(
                 Isolate::factory(isolate),
-                c"Unspecified error.".as_ptr() as *const [i8; 19],
+                rt::literal(b"Unspecified error.\0"),
                 allocation_type::kYoung,
             );
         }
@@ -1013,7 +1013,7 @@ pub unsafe fn ExtractRustResult_isize(
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
-                                c"Internal error:".as_ptr() as *const [i8; 16],
+                                rt::literal(b"Internal error:\0"),
                                 allocation_type::kYoung,
                             ),
                             msg,
@@ -1051,7 +1051,7 @@ pub unsafe fn ExtractRustResult_i8(isolate: *mut Isolate, rust_result: *mut resu
             if !success {
                 msg = Factory::NewStringFromStaticChars::<13>(
                     Isolate::factory(isolate),
-                    c"(utf8 error)".as_ptr() as *const [i8; 13],
+                    rt::literal(b"(utf8 error)\0"),
                     allocation_type::kYoung,
                 );
             }
@@ -1059,7 +1059,7 @@ pub unsafe fn ExtractRustResult_i8(isolate: *mut Isolate, rust_result: *mut resu
             // We need to have *some* message here even if Rust doesn't have one
             msg = Factory::NewStringFromStaticChars::<19>(
                 Isolate::factory(isolate),
-                c"Unspecified error.".as_ptr() as *const [i8; 19],
+                rt::literal(b"Unspecified error.\0"),
                 allocation_type::kYoung,
             );
         }
@@ -1129,7 +1129,7 @@ pub unsafe fn ExtractRustResult_i8(isolate: *mut Isolate, rust_result: *mut resu
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
-                                c"Internal error:".as_ptr() as *const [i8; 16],
+                                rt::literal(b"Internal error:\0"),
                                 allocation_type::kYoung,
                             ),
                             msg,
@@ -1171,7 +1171,7 @@ pub unsafe fn ExtractRustResult_string(
             if !success {
                 msg = Factory::NewStringFromStaticChars::<13>(
                     Isolate::factory(isolate),
-                    c"(utf8 error)".as_ptr() as *const [i8; 13],
+                    rt::literal(b"(utf8 error)\0"),
                     allocation_type::kYoung,
                 );
             }
@@ -1179,7 +1179,7 @@ pub unsafe fn ExtractRustResult_string(
             // We need to have *some* message here even if Rust doesn't have one
             msg = Factory::NewStringFromStaticChars::<19>(
                 Isolate::factory(isolate),
-                c"Unspecified error.".as_ptr() as *const [i8; 19],
+                rt::literal(b"Unspecified error.\0"),
                 allocation_type::kYoung,
             );
         }
@@ -1252,7 +1252,7 @@ pub unsafe fn ExtractRustResult_string(
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
-                                c"Internal error:".as_ptr() as *const [i8; 16],
+                                rt::literal(b"Internal error:\0"),
                                 allocation_type::kYoung,
                             ),
                             msg,
@@ -1295,11 +1295,11 @@ where
         if __optional_storage_base_string_view::__Cr_has_value_const_8f61d(&raw const err.msg.base.base.base.base.base) {
             let success = Factory::NewStringFromUtf8(Isolate::factory(isolate), *optional_string_view::__Cr_value_8f9cf(&raw mut err.msg), allocation_type::kYoung).internal_ToHandle_T_const_64_1503d(&raw mut msg);
             if !success {
-                msg = Factory::NewStringFromStaticChars::<13>(Isolate::factory(isolate), c"(utf8 error)".as_ptr() as *const [i8; 13], allocation_type::kYoung);
+                msg = Factory::NewStringFromStaticChars::<13>(Isolate::factory(isolate), rt::literal(b"(utf8 error)\0"), allocation_type::kYoung);
             }
         } else {
             // We need to have *some* message here even if Rust doesn't have one
-            msg = Factory::NewStringFromStaticChars::<19>(Isolate::factory(isolate), c"Unspecified error.".as_ptr() as *const [i8; 19], allocation_type::kYoung);
+            msg = Factory::NewStringFromStaticChars::<19>(Isolate::factory(isolate), rt::literal(b"Unspecified error.\0"), allocation_type::kYoung);
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
@@ -1317,7 +1317,7 @@ where
             _ => {
                 // These cases shouldn't happen; the spec doesn't currently trigger
                 // these errors
-                Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewError_Handle_String__Handle_String_(Isolate::factory(isolate), message_template::kTemporalWithArg, Factory::NewStringFromStaticChars::<16>(Isolate::factory(isolate), c"Internal error:".as_ptr() as *const [i8; 16], allocation_type::kYoung), msg).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewError_Handle_String__Handle_String_(Isolate::factory(isolate), message_template::kTemporalWithArg, Factory::NewStringFromStaticChars::<16>(Isolate::factory(isolate), rt::literal(b"Internal error:\0"), allocation_type::kYoung), msg).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return Maybe::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::v8_new_NullMaybeType_67ea3(kNullMaybe);
             }
         }
@@ -1370,7 +1370,7 @@ pub unsafe fn ExtractRustResult_OwnedRelativeTo(
             if !success {
                 msg = Factory::NewStringFromStaticChars::<13>(
                     Isolate::factory(isolate),
-                    c"(utf8 error)".as_ptr() as *const [i8; 13],
+                    rt::literal(b"(utf8 error)\0"),
                     allocation_type::kYoung,
                 );
             }
@@ -1378,7 +1378,7 @@ pub unsafe fn ExtractRustResult_OwnedRelativeTo(
             // We need to have *some* message here even if Rust doesn't have one
             msg = Factory::NewStringFromStaticChars::<19>(
                 Isolate::factory(isolate),
-                c"Unspecified error.".as_ptr() as *const [i8; 19],
+                rt::literal(b"Unspecified error.\0"),
                 allocation_type::kYoung,
             );
         }
@@ -1448,7 +1448,7 @@ pub unsafe fn ExtractRustResult_OwnedRelativeTo(
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
-                                c"Internal error:".as_ptr() as *const [i8; 16],
+                                rt::literal(b"Internal error:\0"),
                                 allocation_type::kYoung,
                             ),
                             msg,
@@ -1491,7 +1491,7 @@ pub unsafe fn ExtractRustResult_TimeZone(
             if !success {
                 msg = Factory::NewStringFromStaticChars::<13>(
                     Isolate::factory(isolate),
-                    c"(utf8 error)".as_ptr() as *const [i8; 13],
+                    rt::literal(b"(utf8 error)\0"),
                     allocation_type::kYoung,
                 );
             }
@@ -1499,7 +1499,7 @@ pub unsafe fn ExtractRustResult_TimeZone(
             // We need to have *some* message here even if Rust doesn't have one
             msg = Factory::NewStringFromStaticChars::<19>(
                 Isolate::factory(isolate),
-                c"Unspecified error.".as_ptr() as *const [i8; 19],
+                rt::literal(b"Unspecified error.\0"),
                 allocation_type::kYoung,
             );
         }
@@ -1569,7 +1569,7 @@ pub unsafe fn ExtractRustResult_TimeZone(
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
-                                c"Internal error:".as_ptr() as *const [i8; 16],
+                                rt::literal(b"Internal error:\0"),
                                 allocation_type::kYoung,
                             ),
                             msg,
@@ -2522,7 +2522,7 @@ pub unsafe fn ToPositiveIntegerWithTruncation(isolate: *mut Isolate, argument: D
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<27>(
                         Isolate::factory(isolate),
-                        c"Expected positive integer.".as_ptr() as *const [i8; 27],
+                        rt::literal(b"Expected positive integer.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -3976,7 +3976,7 @@ pub unsafe fn ValidateTemporalUnitValue(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<27>(
                             Isolate::factory(isolate),
-                            c"Auto unit not allowed here".as_ptr() as *const [i8; 27],
+                            rt::literal(b"Auto unit not allowed here\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -4001,7 +4001,7 @@ pub unsafe fn ValidateTemporalUnitValue(
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<34>(
                                 Isolate::factory(isolate),
-                                c"Found date unit, expect time unit".as_ptr() as *const [i8; 34],
+                                rt::literal(b"Found date unit, expect time unit\0"),
                                 allocation_type::kYoung,
                             ),
                         )
@@ -4027,7 +4027,7 @@ pub unsafe fn ValidateTemporalUnitValue(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<34>(
                             Isolate::factory(isolate),
-                            c"Found date unit, expect time unit".as_ptr() as *const [i8; 34],
+                            rt::literal(b"Found date unit, expect time unit\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -4069,7 +4069,7 @@ pub unsafe fn CanonicalizeCalendar(
                     message_template::kTemporalWithArg,
                     Factory::NewStringFromStaticChars::<22>(
                         Isolate::factory(isolate),
-                        c"Unknown calendar type".as_ptr() as *const [i8; 22],
+                        rt::literal(b"Unknown calendar type\0"),
                         allocation_type::kYoung,
                     ),
                     calendar,
@@ -4601,7 +4601,7 @@ pub unsafe fn ToTemporalCalendarIdentifier(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<55>(
                         Isolate::factory(isolate),
-                        c"Calendar must be string or calendared Temporal object.".as_ptr() as *const [i8; 55],
+                        rt::literal(b"Calendar must be string or calendared Temporal object.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -4640,7 +4640,7 @@ pub unsafe fn ToTemporalCalendarIdentifier(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<24>(
                         Isolate::factory(isolate),
-                        c"Invalid calendar string".as_ptr() as *const [i8; 24],
+                        rt::literal(b"Invalid calendar string\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -5798,7 +5798,7 @@ impl TimeRecord {
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<22>(
                                 Isolate::factory(isolate),
-                                c"Invalid time provided".as_ptr() as *const [i8; 22],
+                                rt::literal(b"Invalid time provided\0"),
                                 allocation_type::kYoung,
                             ),
                         )
@@ -6169,7 +6169,7 @@ pub unsafe fn GetSingleDurationFieldInteger(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<29>(
                             Isolate::factory(isolate),
-                            c"Duration field out of range.".as_ptr() as *const [i8; 29],
+                            rt::literal(b"Duration field out of range.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -6224,7 +6224,7 @@ pub unsafe fn ToOffsetString(ret: *mut Maybe<basic_string<i8>>, isolate: *mut Is
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<23>(
                         Isolate::factory(isolate),
-                        c"Offset must be string.".as_ptr() as *const [i8; 23],
+                        rt::literal(b"Offset must be string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -6291,7 +6291,7 @@ pub unsafe fn ToTemporalTimeZoneIdentifier(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<50>(
                         Isolate::factory(isolate),
-                        c"Time zone must be string or ZonedDateTime object.".as_ptr() as *const [i8; 50],
+                        rt::literal(b"Time zone must be string or ZonedDateTime object.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -6338,7 +6338,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
-                        c"Must provide a duration.".as_ptr() as *const [i8; 25],
+                        rt::literal(b"Must provide a duration.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -6559,7 +6559,7 @@ pub unsafe fn ToTemporalPartialDurationRecord(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<43>(
                         Isolate::factory(isolate),
-                        c"Did not provide any valid Duration fields.".as_ptr() as *const [i8; 43],
+                        rt::literal(b"Did not provide any valid Duration fields.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -6809,7 +6809,7 @@ pub unsafe fn ToTemporalTimeRecord(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<38>(
                         Isolate::factory(isolate),
-                        c"Must specify at least one time field.".as_ptr() as *const [i8; 38],
+                        rt::literal(b"Must specify at least one time field.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -7749,7 +7749,7 @@ pub unsafe fn PrepareCalendarFields(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<42>(
                         Isolate::factory(isolate),
-                        c"Must specify at least one calendar field.".as_ptr() as *const [i8; 42],
+                        rt::literal(b"Must specify at least one calendar field.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -8059,7 +8059,7 @@ pub unsafe fn ToTemporalDurationRust(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<46>(
                             Isolate::factory(isolate),
-                            c"Duration argument must be Duration or string.".as_ptr() as *const [i8; 46],
+                            rt::literal(b"Duration argument must be Duration or string.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -8259,7 +8259,7 @@ pub unsafe fn ToTemporalInstant(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
-                        c"Instant argument must be Instant or string.".as_ptr() as *const [i8; 44],
+                        rt::literal(b"Instant argument must be Instant or string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -8352,7 +8352,7 @@ pub unsafe fn ToTemporalTime(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
-                        c"Time-like argument must be object or string".as_ptr() as *const [i8; 44],
+                        rt::literal(b"Time-like argument must be object or string\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -8485,7 +8485,7 @@ pub unsafe fn ToTemporalTime(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<44>(
                             Isolate::factory(isolate),
-                            c"Time-like argument must be object or string".as_ptr() as *const [i8; 44],
+                            rt::literal(b"Time-like argument must be object or string\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -8613,7 +8613,7 @@ pub unsafe fn ToTemporalDate(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<40>(
                         Isolate::factory(isolate),
-                        c"Date argument must be object or string.".as_ptr() as *const [i8; 40],
+                        rt::literal(b"Date argument must be object or string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -8753,7 +8753,7 @@ pub unsafe fn ToTemporalDate(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<40>(
                             Isolate::factory(isolate),
-                            c"Date argument must be object or string.".as_ptr() as *const [i8; 40],
+                            rt::literal(b"Date argument must be object or string.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -8861,7 +8861,7 @@ pub unsafe fn ToTemporalDateTime(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
-                        c"DateTime argument must be object or string.".as_ptr() as *const [i8; 44],
+                        rt::literal(b"DateTime argument must be object or string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -9010,7 +9010,7 @@ pub unsafe fn ToTemporalDateTime(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<44>(
                             Isolate::factory(isolate),
-                            c"DateTime argument must be object or string.".as_ptr() as *const [i8; 44],
+                            rt::literal(b"DateTime argument must be object or string.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -9118,7 +9118,7 @@ pub unsafe fn ToTemporalYearMonth(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<45>(
                         Isolate::factory(isolate),
-                        c"YearMonth argument must be object or string.".as_ptr() as *const [i8; 45],
+                        rt::literal(b"YearMonth argument must be object or string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -9233,7 +9233,7 @@ pub unsafe fn ToTemporalYearMonth(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<45>(
                             Isolate::factory(isolate),
-                            c"YearMonth argument must be object or string.".as_ptr() as *const [i8; 45],
+                            rt::literal(b"YearMonth argument must be object or string.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -9415,7 +9415,7 @@ pub unsafe fn ToTemporalZonedDateTime(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<49>(
                         Isolate::factory(isolate),
-                        c"ZonedDateTime argument must be object or string.".as_ptr() as *const [i8; 49],
+                        rt::literal(b"ZonedDateTime argument must be object or string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -9550,7 +9550,7 @@ pub unsafe fn ToTemporalZonedDateTime(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<49>(
                             Isolate::factory(isolate),
-                            c"ZonedDateTime argument must be object or string.".as_ptr() as *const [i8; 49],
+                            rt::literal(b"ZonedDateTime argument must be object or string.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -9673,7 +9673,7 @@ pub unsafe fn ToTemporalMonthDay(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
-                        c"MonthDay argument must be object or string.".as_ptr() as *const [i8; 44],
+                        rt::literal(b"MonthDay argument must be object or string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -9793,7 +9793,7 @@ pub unsafe fn ToTemporalMonthDay(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<44>(
                             Isolate::factory(isolate),
-                            c"MonthDay argument must be object or string.".as_ptr() as *const [i8; 44],
+                            rt::literal(b"MonthDay argument must be object or string.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -10095,7 +10095,7 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<37>(
                         Isolate::factory(isolate),
-                        c"relativeTo must be object or string.".as_ptr() as *const [i8; 37],
+                        rt::literal(b"relativeTo must be object or string.\0"),
                         allocation_type::kYoung,
                     ),
                 )
@@ -10348,7 +10348,7 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<37>(
                             Isolate::factory(isolate),
-                            c"relativeTo must be object or string.".as_ptr() as *const [i8; 37],
+                            rt::literal(b"relativeTo must be object or string.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -12264,7 +12264,7 @@ impl JSTemporalDuration {
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<33>(
                             Isolate::factory(isolate),
-                            c"Must specify a totalOf parameter".as_ptr() as *const [i8; 33],
+                            rt::literal(b"Must specify a totalOf parameter\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -12306,7 +12306,7 @@ impl JSTemporalDuration {
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<27>(
                                 Isolate::factory(isolate),
-                                c"totalOf must be an object.".as_ptr() as *const [i8; 27],
+                                rt::literal(b"totalOf must be an object.\0"),
                                 allocation_type::kYoung,
                             ),
                         )
@@ -16320,7 +16320,7 @@ impl JSTemporalZonedDateTime {
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<25>(
                             Isolate::factory(isolate),
-                            c"Time zone must be string".as_ptr() as *const [i8; 25],
+                            rt::literal(b"Time zone must be string\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -16836,7 +16836,7 @@ impl JSTemporalZonedDateTime {
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<29>(
                             Isolate::factory(isolate),
-                            c"smallestUnit cannot be Hour.".as_ptr() as *const [i8; 29],
+                            rt::literal(b"smallestUnit cannot be Hour.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -17392,7 +17392,7 @@ impl JSTemporalZonedDateTime {
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<36>(
                             Isolate::factory(isolate),
-                            c"Must specify a direction parameter.".as_ptr() as *const [i8; 36],
+                            rt::literal(b"Must specify a direction parameter.\0"),
                             allocation_type::kYoung,
                         ),
                     )
@@ -17438,7 +17438,7 @@ impl JSTemporalZonedDateTime {
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<41>(
                                 Isolate::factory(isolate),
-                                c"directionParam must be object or string.".as_ptr() as *const [i8; 41],
+                                rt::literal(b"directionParam must be object or string.\0"),
                                 allocation_type::kYoung,
                             ),
                         )
@@ -17686,7 +17686,7 @@ impl JSTemporalInstant {
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<25>(
                             Isolate::factory(isolate),
-                            c"Expected finite integer.".as_ptr() as *const [i8; 25],
+                            rt::literal(b"Expected finite integer.\0"),
                             allocation_type::kYoung,
                         ),
                     )

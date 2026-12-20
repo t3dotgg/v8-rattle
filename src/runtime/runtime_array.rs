@@ -544,7 +544,7 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: Arguments<0>, isolate: 
                 );
             }
         }
-        index = index.wrapping_add(1);
+        index += 1;
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base)
 }
@@ -781,7 +781,7 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: Arguments<0>, isolate: *mut I
                 }
             }
         }
-        index = index.wrapping_add(1);
+        index += 1;
     }
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base)
 }

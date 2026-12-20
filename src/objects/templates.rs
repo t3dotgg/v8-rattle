@@ -1637,7 +1637,7 @@ pub unsafe fn CreateSlowJSObjectWithProperties(
             )
             .ToHandleChecked();
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     JSReceiver::set_raw_properties_or_hash(
         object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
@@ -1746,7 +1746,7 @@ impl DictionaryTemplateInfo {
                                 ),
                             ));
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if can_use_cached_map {
                     // Create the object from the cached map.
@@ -1789,7 +1789,7 @@ impl DictionaryTemplateInfo {
                             value.internal_op_deref_const_1a7e3(),
                             SKIP_WRITE_BARRIER,
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return DirectHandle::<JSObject>::internal_new_T_674_f08ef(object);
                 }
@@ -1874,7 +1874,7 @@ impl DictionaryTemplateInfo {
                 );
                 current_property_index = current_property_index.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if can_use_map_cache {
             TemplateInfo::CacheTemplateInstantiation(

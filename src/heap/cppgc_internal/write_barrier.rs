@@ -149,14 +149,14 @@ impl WriteBarrier {
 impl YoungGenerationEnabler {
     pub unsafe fn Instance() -> *mut Self {
         if YoungGenerationEnabler_Instance_instance_guard.begin() {
-            LeakyObject::<Self, 16>::base_ctor_233_ccc0c(YoungGenerationEnabler_Instance_instance.p());
+            LeakyObject::<Self>::base_ctor_233_ccc0c(YoungGenerationEnabler_Instance_instance.p());
             YoungGenerationEnabler_Instance_instance_guard.end();
         }
-        LeakyObject::<Self, 16>::base_get_79fc9(YoungGenerationEnabler_Instance_instance.p())
+        LeakyObject::<Self>::base_get_79fc9(YoungGenerationEnabler_Instance_instance.p())
     }
 }
 
-pub static YoungGenerationEnabler_Instance_instance: rt::Global<LeakyObject<YoungGenerationEnabler, 16>> =
+pub static YoungGenerationEnabler_Instance_instance: rt::Global<LeakyObject<YoungGenerationEnabler>> =
     rt::Global::zeroed();
 
 pub static YoungGenerationEnabler_Instance_instance_guard: rt::StaticGuard = rt::StaticGuard::new();

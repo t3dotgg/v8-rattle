@@ -66,9 +66,9 @@ pub unsafe fn exp10(x: f64) -> f64 {
     if x_u << 16 == 0 {
         let d = ((x_u >> 48) as u32).wrapping_sub(0x3ff0);
         if d <= 0x46 {
-            let scaled: u32 = (16 | (d & 0xf)).wrapping_shl(d >> 4);
+            let scaled: u32 = (16 | (d & 0xf)) << (d >> 4);
             if (scaled & 0xf) == 0 {
-                return *(EXP10_EXACT.p() as *const f64).offset((scaled >> 4).wrapping_sub(1) as isize);
+                return *(EXP10_EXACT.p() as *const f64).offset(((scaled >> 4) - 1) as isize);
             }
         }
     }

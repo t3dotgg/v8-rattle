@@ -21,7 +21,7 @@ pub unsafe fn __str_find_last_of_i8_usize_ac27(
 ) -> usize {
     if __n != 0 {
         if __pos < __sz {
-            __pos = __pos.wrapping_add(1);
+            __pos += 1;
         } else {
             __pos = __sz;
         }
@@ -40,7 +40,7 @@ pub unsafe fn __str_find_last_of_i8_usize_ac27(
 #[inline]
 pub unsafe fn __str_find_last_not_of_i8_usize_2c3e(__p: *const i8, __sz: usize, __c: i8, mut __pos: usize) -> usize {
     if __pos < __sz {
-        __pos = __pos.wrapping_add(1);
+        __pos += 1;
     } else {
         __pos = __sz;
     }

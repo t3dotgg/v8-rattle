@@ -99,7 +99,7 @@ impl WritableJitAllocation {
         (*this).address_ = addr;
         (*this).write_scope_ =
             __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::new_i8_array_ref_0(
-                c"WritableJitAllocation".as_ptr() as *const [i8; 22],
+                rt::literal(b"WritableJitAllocation\0"),
             );
         (*this).page_ref_ = {
             rt::temp!(t_1, ThreadIsolation_JitPageReference);
@@ -143,7 +143,7 @@ impl WritableJitAllocation {
     /// Used for patchable baseline JIT.
     #[inline(always)]
     pub unsafe fn new(addr: usize, size: usize) -> Self {
-        Self { address_: addr, write_scope_: __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::new_i8_array_ref_0(c"WritableJitAllocation".as_ptr() as *const [i8; 22]), page_ref_: __Cr_optional_695cf::<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>::__Cr_new_5e35f(), allocation_: ThreadIsolation_JitAllocation::new(size, thread_isolation_jit_allocation_type::kInstructionStream), enforce_write_api_: false }
+        Self { address_: addr, write_scope_: __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::new_i8_array_ref_0(rt::literal(b"WritableJitAllocation\0")), page_ref_: __Cr_optional_695cf::<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>::__Cr_new_5e35f(), allocation_: ThreadIsolation_JitAllocation::new(size, thread_isolation_jit_allocation_type::kInstructionStream), enforce_write_api_: false }
     }
 
     #[inline(always)]

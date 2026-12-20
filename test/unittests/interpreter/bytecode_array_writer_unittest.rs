@@ -426,7 +426,7 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
             SourcePositionTableIterator::Advance(source_iterator);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }
@@ -773,7 +773,7 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
             SourcePositionTableIterator::Advance(source_iterator);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }
@@ -1061,7 +1061,7 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
             SourcePositionTableIterator::Advance(source_iterator);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }
@@ -1382,7 +1382,7 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"source_iterator.is_statement() == expected.is_statement");
             SourcePositionTableIterator::Advance(source_iterator);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(SourcePositionTableIterator::done(source_iterator), V8_Fatal, c"source_iterator.done()");
     }

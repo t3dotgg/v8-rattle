@@ -24,6 +24,7 @@ use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::heap::new_spaces::{NewSpace, NewSpace_vtable};
 use crate::src::heap::paged_spaces::{PagedSpaceBase, StickySpace};
 use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, CancelableTaskManager};
+use rt::offset_of;
 
 pub unsafe fn YoungGenerationTaskTriggerSize(heap: *mut Heap) -> usize {
     let young_capacity: usize = if FlagValues::sticky_mark_bits.to_bool() {
@@ -207,15 +208,27 @@ pub static MinorGCJob_Task_VTABLE: rt::Const<(rt::VTable<MinorGCJob_Task_vtable>
             },
         },
         rt::VTable {
-            offset_to_top: -32,
+            offset_to_top: -(offset_of!(MinorGCJob_Task, base.base_Task) as isize),
             type_info: std::ptr::null(),
             slots: Task_vtable {
-                destroy: |p0| unsafe { MinorGCJob_Task::dtor((p0 as *mut u8).sub(32) as *mut MinorGCJob_Task) },
-                delete: |p0| unsafe {
-                    MinorGCJob_Task::dtor((p0 as *mut u8).sub(32) as *mut MinorGCJob_Task);
-                    rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                destroy: |p0| unsafe {
+                    MinorGCJob_Task::dtor(
+                        (p0 as *mut u8).sub(offset_of!(MinorGCJob_Task, base.base_Task)) as *mut MinorGCJob_Task
+                    )
                 },
-                Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+                delete: |p0| unsafe {
+                    MinorGCJob_Task::dtor(
+                        (p0 as *mut u8).sub(offset_of!(MinorGCJob_Task, base.base_Task)) as *mut MinorGCJob_Task
+                    );
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(MinorGCJob_Task, base.base_Task)) as *mut rt::c_void
+                    );
+                },
+                Run: |p0| unsafe {
+                    CancelableTask::Run(
+                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask
+                    )
+                },
             },
         },
     ));

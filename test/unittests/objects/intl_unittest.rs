@@ -1090,7 +1090,7 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
                     ),
                 );
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
         let collator_constructor = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
@@ -1162,7 +1162,7 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
                         &raw mut ascii_strings,
                         i,
                     ));
-                    let mut j = i.wrapping_add(1);
+                    let mut j = i + 1;
                     while j < vector_Handle_String_::size(&raw const ascii_strings) {
                         let rhs = DirectHandle::<String_>::internal_new_T_674_f08ef(*vector_Handle_String_::op_index(
                             &raw mut ascii_strings,
@@ -1201,9 +1201,9 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
                             ),
                         );
                         rt::check!(_cmp, V8_Fatal, c"Intl::CompareStrings(i_isolate(), *collator->icu_collator()->ptr(), lhs, rhs, Intl::CompareStringsOptions::kNone) == Intl::CompareStrings(i_isolate(), *collator->icu_collator()->ptr(), lhs, rhs, Intl::CompareStringsOptions::kTryFastPath)");
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_1);

@@ -23,6 +23,7 @@ use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -397,7 +398,7 @@ impl ostream {
 
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, ostream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(8) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {}

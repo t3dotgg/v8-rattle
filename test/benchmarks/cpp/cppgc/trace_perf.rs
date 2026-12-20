@@ -29,6 +29,7 @@ use crate::test_::benchmarks::cpp::cppgc::copies::lib::source_location::{
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -137,15 +138,20 @@ pub static GCedWithMixin_VTABLE: rt::Const<(
         slots: GCedWithMixin_vtable { Trace: GCedWithMixin::Trace },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(GCedWithMixin, base_OtherPayload) as isize),
         type_info: std::ptr::null(),
         slots: OtherPayload_vtable { DummyGetter: |p0| unsafe { OtherPayload::DummyGetter(p0) } },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(GCedWithMixin, base_Mixin) as isize),
         type_info: std::ptr::null(),
         slots: Mixin_vtable {
-            Trace: |p0, p1| unsafe { GCedWithMixin::Trace((p0 as *const u8).sub(16) as *const GCedWithMixin, p1) },
+            Trace: |p0, p1| unsafe {
+                GCedWithMixin::Trace(
+                    (p0 as *const u8).sub(offset_of!(GCedWithMixin, base_Mixin)) as *const GCedWithMixin,
+                    p1,
+                )
+            },
         },
     },
 ));

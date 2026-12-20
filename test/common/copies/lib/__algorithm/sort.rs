@@ -1448,14 +1448,9 @@ pub unsafe fn __introsort_9829(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_a88e(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_a88e(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_a88e(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_a88e(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_a88e(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_a88e(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_a88e(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(
                 __first,
                 __first.offset(half_len),
@@ -1589,14 +1584,9 @@ pub unsafe fn __introsort_07d7(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_9c22(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_9c22(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_9c22(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_9c22(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_9c22(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_9c22(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_9c22(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__first, __first.offset(half_len));
         } else {
             __sort3_9c22(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -1734,14 +1724,9 @@ pub unsafe fn __introsort_023b(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_82ae(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_82ae(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_82ae(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_82ae(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_82ae(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_82ae(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_82ae(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__first, __first.offset(half_len));
         } else {
             __sort3_82ae(__first.offset(half_len), __first, __last.sub(1), __comp);

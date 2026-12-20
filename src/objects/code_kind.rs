@@ -72,6 +72,10 @@ pub mod code_kind {
     pub const WASM_STACK_ENTRY: u8 = 14;
 }
 
+const _: () = assert!(code_kind::INTERPRETED_FUNCTION < code_kind::BASELINE);
+
+const _: () = assert!(code_kind::BASELINE < code_kind::TURBOFAN_JS);
+
 #[inline]
 pub unsafe fn CodeKindIsBaselinedJSFunction(kind: CodeKind) -> bool { kind == code_kind::BASELINE }
 

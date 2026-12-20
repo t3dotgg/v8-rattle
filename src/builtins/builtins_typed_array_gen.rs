@@ -107,7 +107,7 @@ impl TypedArrayBuiltinsAssembler {
                 offset,
                 CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 0),
             );
-            offset = offset.wrapping_add(kTaggedSize);
+            offset += kTaggedSize;
         }
     }
 
@@ -211,7 +211,7 @@ impl TypedArrayBuiltinsAssembler {
                 offset,
                 CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 0),
             );
-            offset = offset.wrapping_add(kTaggedSize);
+            offset += kTaggedSize;
         }
         buffer
     }

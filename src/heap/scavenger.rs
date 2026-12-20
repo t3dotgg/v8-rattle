@@ -23,7 +23,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair, pair_0cf4, pair_b12d};
+use crate::lib::__utility::pair::{pair, pair_0cf4, pair_b12d};
 use crate::lib::__vector::vector::{
     PinnedObjects, vector_4946, vector_6a07, vector_b750, vector_pair_usize_usize, vector_unique_ptr_Scavenger,
 };
@@ -121,8 +121,9 @@ use crate::src::objects::maybe_object::{
 use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, SKIP_WRITE_BARRIER_FOR_GC};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullHeapObjectSlot, FullMaybeObjectSlot, FullObjectSlot, SlotBase,
-    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    ExternalPointerSlot, FullHeapObjectSlot, FullMaybeObjectSlot, FullObjectSlot,
+    SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8,
+    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, InternalizedString, String_, ThinString};
@@ -994,8 +995,8 @@ impl ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1> {
                     );
                 }
             }
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -1036,8 +1037,8 @@ impl ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1> {
                     );
                 }
             }
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }
@@ -1308,8 +1309,8 @@ impl ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0> {
                     );
                 }
             }
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -1346,8 +1347,8 @@ impl ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0> {
                     );
                 }
             }
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }
@@ -1954,7 +1955,7 @@ impl ScavengerJobTask {
                 {
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -3061,8 +3062,8 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
         let end_1 = vector_pair_usize_usize::end(pinned_objects_on_page);
         while !__Cr_op_eq_T_T_bc68b::<pair<usize, usize>>(begin_1, end_1) {
             let parts = begin_1.op_deref() as *const pair<usize, usize>;
-            let object_adress = __Cr_get_T_604_b0417::<usize, usize>(parts);
-            let object_size = __Cr_get_T_604_94f2d::<usize, usize>(parts);
+            let object_adress = &raw const (*parts).first;
+            let object_size = &raw const (*parts).second;
             if start != *object_adress {
                 let filler_size = (*object_adress).wrapping_sub(start);
                 __Cr_function_fn_e5c12::call(
@@ -3207,16 +3208,7 @@ impl ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 // Keys in EphemeronHashTables must be heap objects.
-                let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
-                        table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                            { kEntrySize },
-                            { kElementsStartIndex },
-                        >(i) as u32,
-                    )
-                    .base,
-                );
+                let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>, HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(i) as u32).base);
                 let key = key_slot.ToHeapObject();
                 // If the key is not in the from page, it's not being scavenged.
                 if !Heap::InFromPage_Tagged_HeapObject(key) {
@@ -3265,20 +3257,7 @@ impl ScavengerEphemeronProcessor {
                 ),
             ) {
                 // Keys in EphemeronHashTables must be heap objects.
-                let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
-                        table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                            { kEntrySize },
-                            { kElementsStartIndex },
-                        >(InternalIndex::new(
-                            *raw_hash_set_FlatHashSetPolicy_i32_iterator::container_internal_op_deref_const_e3293(
-                                &raw const iti,
-                            ) as usize,
-                        )) as u32,
-                    )
-                    .base,
-                );
+                let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>, HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(InternalIndex::new(*raw_hash_set_FlatHashSetPolicy_i32_iterator::container_internal_op_deref_const_e3293(&raw const iti) as usize)) as u32).base);
                 let key = key_slot.ToHeapObject();
                 // If the key is not young, we don't need it in the remembered set.
                 if !HeapLayout::InYoungGeneration_Tagged_HeapObject(key) {
@@ -3371,7 +3350,7 @@ pub unsafe fn NumberOfScavengeTasks(heap: *mut Heap) -> i32 {
         return 1;
     }
     let num_scavenge_tasks =
-        (SemiSpaceNewSpace::TotalCapacity(SemiSpaceNewSpace::From(Heap::new_space(heap))) as i32 / MB).wrapping_add(1);
+        SemiSpaceNewSpace::TotalCapacity(SemiSpaceNewSpace::From(Heap::new_space(heap))) as i32 / MB + 1;
     if NumberOfScavengeTasks_num_cores_guard.begin() {
         let this_1 = V8::GetCurrentPlatform();
         *NumberOfScavengeTasks_num_cores.p() =

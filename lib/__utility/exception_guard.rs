@@ -98,11 +98,8 @@ use crate::src::maglev::maglev_compilation_unit::ContextScopeInfo;
 use crate::src::maglev::maglev_ir::{ControlNode, InlinedAllocation, ValueNode};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_kna_map::{
-    KnaMap_58f6_LeafNode, KnaMap_58f6_TreeNodeBase, KnaMap_PropertyKey_959f_LeafNode,
-    KnaMap_PropertyKey_959f_TreeNodeBase, KnaMap_ValueNode_ptr_NodeInfo_LeafNode,
-    KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode, KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode,
+    KnaMap_58f6_LeafNode, KnaMap_58f6_TreeNodeBase, KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode,
     KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase, KnaMap_i32_i32_4_LeafNode, KnaMap_i32_i32_4_TreeNodeBase,
-    KnaMap_i32_i32_LeafNode,
 };
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_range_analysis::NodeRanges_BlockState;
@@ -363,14 +360,6 @@ pub type __Cr___exception_guard_noexceptions_Lambda_44b9f = __exception_guard_no
 pub type __Cr___exception_guard_noexceptions_Lambda_3668b =
     __exception_guard_noexceptions<__uninitialized_move_Lambda<i32, *mut i32>>;
 
-#[cfg(feature = "v8")]
-pub type __Cr___exception_guard_noexceptions_Lambda_7b330 = __exception_guard_noexceptions<
-    __uninitialized_move_Lambda<
-        *mut KnaMap_ValueNode_ptr_NodeInfo_LeafNode,
-        *mut *mut KnaMap_ValueNode_ptr_NodeInfo_LeafNode,
-    >,
->;
-
 #[cfg(feature = "unittests")]
 pub type __Cr___exception_guard_noexceptions_Lambda_7f7d5 = __exception_guard_noexceptions<
     __uninitialized_move_Lambda<
@@ -395,11 +384,6 @@ pub type __Cr___exception_guard_noexceptions_Lambda_26b3d =
 #[cfg(feature = "unittests")]
 pub type __Cr___exception_guard_noexceptions_Lambda_5803d =
     __exception_guard_noexceptions<__uninitialized_move_Lambda<Float32, *const Float32>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___exception_guard_noexceptions_Lambda_448b7 = __exception_guard_noexceptions<
-    __uninitialized_move_Lambda<*mut KnaMap_PropertyKey_959f_LeafNode, *mut *mut KnaMap_PropertyKey_959f_LeafNode>,
->;
 
 pub type __Cr___exception_guard_noexceptions_Lambda_54b9c =
     __exception_guard_noexceptions<__uninitialized_move_Lambda<f32, *mut f32>>;
@@ -453,14 +437,6 @@ pub type __Cr___exception_guard_noexceptions_Lambda_cd2e4 = __exception_guard_no
     __uninitialized_move_Lambda<
         *mut KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase,
         *mut *mut KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase,
-    >,
->;
-
-#[cfg(feature = "v8")]
-pub type __Cr___exception_guard_noexceptions_Lambda_53c37 = __exception_guard_noexceptions<
-    __uninitialized_move_Lambda<
-        *mut KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode,
-        *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode,
     >,
 >;
 
@@ -525,11 +501,6 @@ pub type __Cr___exception_guard_noexceptions_Lambda_5626e =
 #[cfg(feature = "v8")]
 pub type __Cr___exception_guard_noexceptions_Lambda_ee818 =
     __exception_guard_noexceptions<__uninitialized_move_Lambda<tuple_ValueNode_ptr_i32, *mut tuple_ValueNode_ptr_i32>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___exception_guard_noexceptions_Lambda_93a28 = __exception_guard_noexceptions<
-    __uninitialized_move_Lambda<*mut KnaMap_i32_i32_LeafNode, *mut *mut KnaMap_i32_i32_LeafNode>,
->;
 
 #[cfg(feature = "v8")]
 pub type __Cr___exception_guard_noexceptions_Lambda_867d9 = __exception_guard_noexceptions<
@@ -721,14 +692,6 @@ pub type __Cr___exception_guard_noexceptions_Lambda_4bc91 =
 #[cfg(feature = "v8")]
 pub type __Cr___exception_guard_noexceptions_Lambda_da31f =
     __exception_guard_noexceptions<__uninitialized_move_Lambda<CharacterRange, *mut CharacterRange>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___exception_guard_noexceptions_Lambda_70f6d = __exception_guard_noexceptions<
-    __uninitialized_move_Lambda<
-        *mut KnaMap_PropertyKey_959f_TreeNodeBase,
-        *mut *mut KnaMap_PropertyKey_959f_TreeNodeBase,
-    >,
->;
 
 #[cfg(feature = "v8")]
 pub type __Cr___exception_guard_noexceptions_Lambda_35a7a = __exception_guard_noexceptions<

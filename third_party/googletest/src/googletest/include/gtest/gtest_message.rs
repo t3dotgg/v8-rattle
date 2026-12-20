@@ -36,6 +36,7 @@ use crate::lib::__memory::unique_ptr::unique_ptr_stringstream;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use rt::offset_of;
 
 /// The Message class works like an ostream repeater.
 ///
@@ -88,10 +89,13 @@ impl Message {
         // NOLINT
         {
             rt::temp!(t_2, basic_string<i8>);
-            op_shl_i8_char_traits_i8_allocator_i8((this.ss_.op_deref() as *mut u8).add(16) as *mut ostream, {
-                Self::GetString(t_2.p(), msg);
-                t_2.live()
-            });
+            op_shl_i8_char_traits_i8_allocator_i8(
+                (this.ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                {
+                    Self::GetString(t_2.p(), msg);
+                    t_2.live()
+                },
+            );
         }
         this
     }
@@ -115,7 +119,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_char_traits_i8(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -135,7 +142,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val as *const i8);
+        op_shl_char_traits_i8_i8_ptr(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val as *const i8,
+        );
         this
     }
 
@@ -155,7 +165,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_f64(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_f64(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -175,7 +188,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_i32(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_i32(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -195,7 +211,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_isize(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_isize(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -215,7 +234,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_i8_char_traits_i8_allocator_i8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_i8_char_traits_i8_allocator_i8(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -235,7 +257,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        op_shl(((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, val);
         this
     }
 
@@ -256,7 +278,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::third_party::googletest::src::googletest::src::gtest_test_part::op_shl(
-            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             val,
         );
         this
@@ -278,7 +300,10 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_usize(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_usize(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 
@@ -300,11 +325,14 @@ impl Message {
         // NOLINT
         if pointer.is_null() {
             op_shl_char_traits_i8_i8_ptr(
-                ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+                ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"(null)".as_ptr(),
             );
         } else {
-            op_shl_char_traits_i8_i8_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, pointer);
+            op_shl_char_traits_i8_i8_ptr(
+                ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                pointer,
+            );
         }
         this
     }
@@ -314,11 +342,14 @@ impl Message {
         // NOLINT
         if pointer.is_null() {
             op_shl_char_traits_i8_i8_ptr(
-                ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
+                ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"(null)".as_ptr(),
             );
         } else {
-            op_shl_char_traits_i8_i8_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, pointer);
+            op_shl_char_traits_i8_i8_ptr(
+                ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                pointer,
+            );
         }
         this
     }
@@ -331,7 +362,10 @@ impl Message {
     /// compiler.
     #[inline]
     pub unsafe fn op_shl(this: *mut Self, val: Option<unsafe fn(*mut ostream) -> *mut ostream>) -> *mut Self {
-        ostream::__Cr_op_shl_fn_54236(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
+        ostream::__Cr_op_shl_fn_54236(
+            ((*this).ss_.op_deref() as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            val,
+        );
         this
     }
 

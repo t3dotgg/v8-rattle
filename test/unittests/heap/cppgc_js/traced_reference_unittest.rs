@@ -2669,7 +2669,7 @@ impl TracedReferenceTest_NoWriteBarrierOnConstruction_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Write barrier tests require incremental marking".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Write barrier tests require incremental marking\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -2924,7 +2924,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapReset_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Write barrier tests require incremental marking".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Write barrier tests require incremental marking\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -3180,7 +3180,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackReset_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Write barrier tests require incremental marking".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Write barrier tests require incremental marking\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -3436,7 +3436,7 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Write barrier tests require incremental marking".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Write barrier tests require incremental marking\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -3730,7 +3730,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Write barrier tests require incremental marking".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Write barrier tests require incremental marking\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -4023,7 +4023,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Write barrier tests require incremental marking".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Write barrier tests require incremental marking\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -4318,7 +4318,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Write barrier tests require incremental marking".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Write barrier tests require incremental marking\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -4590,7 +4590,7 @@ impl ResettingPreFinalizer {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, object: Local<Object>) {
         PrefinalizerRegistration::ctor(
-            this as *mut PrefinalizerRegistration,
+            &raw mut (*this).ref_ as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );

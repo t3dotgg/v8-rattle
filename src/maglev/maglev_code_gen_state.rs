@@ -245,9 +245,7 @@ impl MaglevCodeGenState {
             (*this).compilation_info_,
         )) as i32;
         let stack_slots = (*this).tagged_slots_.wrapping_add((*this).untagged_slots_) as u32;
-        let optimized_frame_height = parameter_slots
-            .wrapping_mul(kSystemPointerSize)
-            .wrapping_add(StandardFrameConstants::kFixedFrameSize)
+        let optimized_frame_height = (parameter_slots * kSystemPointerSize + StandardFrameConstants::kFixedFrameSize)
             .wrapping_add((stack_slots as i32).wrapping_mul(kSystemPointerSize));
         let signed_max_unoptimized_frame_height = (*this).max_deopted_stack_size_ as i32;
         // The offset is either the delta between the optimized frames and the

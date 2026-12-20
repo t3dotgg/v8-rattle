@@ -90,11 +90,11 @@ impl TypeOracle {
         if GenericParameters::size(params) != vector_const_Type_ptr::size(arg_types) {
             {
                 ReportError_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i::<22, 18, 12>(
-                    c"Generic struct takes ".as_ptr() as *const [i8; 22],
+                    rt::literal(b"Generic struct takes \0"),
                     &mut GenericParameters::size(params),
-                    c" parameters, but ".as_ptr() as *const [i8; 18],
+                    rt::literal(b" parameters, but \0"),
                     &mut vector_const_Type_ptr::size(arg_types),
-                    c" were given".as_ptr() as *const [i8; 12],
+                    rt::literal(b" were given\0"),
                 );
                 return rt::nothing();
             };

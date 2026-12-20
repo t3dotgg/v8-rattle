@@ -622,7 +622,7 @@ impl<const ID: i32> StringLiteralDomain<ID> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -948,7 +948,7 @@ impl RegexLiteralDomain<192> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -976,7 +976,7 @@ impl RegexLiteralDomain<192> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1085,7 +1085,7 @@ impl RegexLiteralDomain<193> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1113,7 +1113,7 @@ impl RegexLiteralDomain<193> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1222,7 +1222,7 @@ impl RegexLiteralDomain<195> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1250,7 +1250,7 @@ impl RegexLiteralDomain<195> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1359,7 +1359,7 @@ impl RegexLiteralDomain<196> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1387,7 +1387,7 @@ impl RegexLiteralDomain<196> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1496,7 +1496,7 @@ impl RegexLiteralDomain<197> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1524,7 +1524,7 @@ impl RegexLiteralDomain<197> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1633,7 +1633,7 @@ impl RegexLiteralDomain<198> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1661,7 +1661,7 @@ impl RegexLiteralDomain<198> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1770,7 +1770,7 @@ impl RegexLiteralDomain<199> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1798,7 +1798,7 @@ impl RegexLiteralDomain<199> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1907,7 +1907,7 @@ impl RegexLiteralDomain<200> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -1935,7 +1935,7 @@ impl RegexLiteralDomain<200> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2044,7 +2044,7 @@ impl RegexLiteralDomain<201> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2072,7 +2072,7 @@ impl RegexLiteralDomain<201> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2181,7 +2181,7 @@ impl RegexLiteralDomain<202> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2209,7 +2209,7 @@ impl RegexLiteralDomain<202> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2318,7 +2318,7 @@ impl RegexLiteralDomain<203> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2346,7 +2346,7 @@ impl RegexLiteralDomain<203> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2455,7 +2455,7 @@ impl RegexLiteralDomain<204> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2483,7 +2483,7 @@ impl RegexLiteralDomain<204> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2592,7 +2592,7 @@ impl RegexLiteralDomain<205> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2620,7 +2620,7 @@ impl RegexLiteralDomain<205> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2729,7 +2729,7 @@ impl RegexLiteralDomain<206> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2757,7 +2757,7 @@ impl RegexLiteralDomain<206> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2866,7 +2866,7 @@ impl RegexLiteralDomain<207> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -2894,7 +2894,7 @@ impl RegexLiteralDomain<207> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -3003,7 +3003,7 @@ impl RegexLiteralDomain<208> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -3031,7 +3031,7 @@ impl RegexLiteralDomain<208> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -3140,7 +3140,7 @@ impl RegexLiteralDomain<209> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -3168,7 +3168,7 @@ impl RegexLiteralDomain<209> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -3277,7 +3277,7 @@ impl RegexLiteralDomain<210> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -3305,7 +3305,7 @@ impl RegexLiteralDomain<210> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a regex literal!".as_ptr() as *const [i8; 21],
+                    rt::literal(b"Not a regex literal!\0"),
                 ));
             }
         }
@@ -3532,34 +3532,64 @@ pub const kMaxGenerationNum: i32 = 200;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VectorDomain<const ID: i32, ElementT, const MIN: i32 = 0, const MAX: i32 = 1> {
+pub struct VectorDomain<const ID: i32, ElementT, const MIN: i32, const MAX: i32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<ElementT>,
 }
 
 pub type VectorDomain_101_00f5 = VectorDomain<101, RegExpIdentifierPartNode, 1, 1000>;
 
+pub type VectorDomain_112_DecimalDigitsNode_0_1 = VectorDomain<112, DecimalDigitsNode, 0, 1>;
+
 pub type VectorDomain_115_6ea8 = VectorDomain<115, UnicodePropertyNameCharacterNode, 1, 1000>;
 
 pub type VectorDomain_116_9071 = VectorDomain<116, UnicodePropertyValueCharacterNode, 1, 1000>;
+
+pub type VectorDomain_117_Literal49_0_1 = VectorDomain<117, Literal49, 0, 1>;
+
+pub type VectorDomain_118_NonemptyClassRangesNode_0_1 = VectorDomain<118, NonemptyClassRangesNode, 0, 1>;
+
+pub type VectorDomain_119_ClassSetExpressionNode_0_1 = VectorDomain<119, ClassSetExpressionNode, 0, 1>;
+
+pub type VectorDomain_125_ClassUnionNode_0_1 = VectorDomain<125, ClassUnionNode, 0, 1>;
+
+pub type VectorDomain_127_ClassUnionNode_0_1 = VectorDomain<127, ClassUnionNode, 0, 1>;
 
 pub type VectorDomain_129_479e = VectorDomain<129, ClassIntersectionSubNode60, 1, 1000>;
 
 pub type VectorDomain_131_7be2 = VectorDomain<131, ClassSubtractionSubNode62, 1, 1000>;
 
+pub type VectorDomain_133_Literal49_0_1 = VectorDomain<133, Literal49, 0, 1>;
+
 pub type VectorDomain_136_ClassStringNode_1_1000 = VectorDomain<136, ClassStringNode, 1, 1000>;
+
+pub type VectorDomain_137_NonEmptyClassStringNode_0_1 = VectorDomain<137, NonEmptyClassStringNode, 0, 1>;
 
 pub type VectorDomain_70_DecimalDigitNode_1_1000 = VectorDomain<70, DecimalDigitNode, 1, 1000>;
 
 pub type VectorDomain_71_DecimalDigitsSubNode2_0_1000 = VectorDomain<71, DecimalDigitsSubNode2, 0, 1000>;
 
+pub type VectorDomain_72_4687 = VectorDomain<72, NumericLiteralSeparatorNode, 0, 1>;
+
 pub type VectorDomain_73_DecimalDigitNode_1_1000 = VectorDomain<73, DecimalDigitNode, 1, 1000>;
 
 pub type VectorDomain_75_HexDigitsSubNode6_1_1000 = VectorDomain<75, HexDigitsSubNode6, 1, 1000>;
 
+pub type VectorDomain_76_HexDigitsSubNode8_0_1 = VectorDomain<76, HexDigitsSubNode8, 0, 1>;
+
 pub type VectorDomain_81_AlternativeNode_1_1000 = VectorDomain<81, AlternativeNode, 1, 1000>;
 
 pub type VectorDomain_82_TermNode_1_1000 = VectorDomain<82, TermNode, 1, 1000>;
+
+pub type VectorDomain_83_QuantifierNode_0_1 = VectorDomain<83, QuantifierNode, 0, 1>;
+
+pub type VectorDomain_91_Literal4_0_1 = VectorDomain<91, Literal4, 0, 1>;
+
+pub type VectorDomain_92_Literal41_0_1 = VectorDomain<92, Literal41, 0, 1>;
+
+pub type VectorDomain_93_DecimalDigitsNode_0_1 = VectorDomain<93, DecimalDigitsNode, 0, 1>;
+
+pub type VectorDomain_96_GroupSpecifierNode_0_1 = VectorDomain<96, GroupSpecifierNode, 0, 1>;
 
 impl VectorDomain_101_00f5 {
     #[inline]
@@ -3580,7 +3610,7 @@ impl VectorDomain_101_00f5 {
                 VariantDomain_30_0_31f2::grammar_InitWithBudget_BitGenRef_i32_87dc7(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -3607,7 +3637,7 @@ impl VectorDomain_101_00f5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -3629,7 +3659,7 @@ impl VectorDomain_101_00f5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -3682,7 +3712,7 @@ impl VectorDomain_101_00f5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -3880,7 +3910,7 @@ impl VectorDomain_101_00f5 {
     }
 }
 
-impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode> {
+impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode, 0, 1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_47439(
         ret: *mut ASTNode,
@@ -3898,7 +3928,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode> {
                 TupleDomain_5_d4ec::grammar_InitWithBudget_BitGenRef_i32_a8c1c(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -3925,7 +3955,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -3955,7 +3985,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -4008,7 +4038,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -4233,7 +4263,7 @@ impl VectorDomain_115_6ea8 {
                 VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_InitWithBudget_BitGenRef_i32_fd5c4(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -4260,7 +4290,7 @@ impl VectorDomain_115_6ea8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -4282,7 +4312,7 @@ impl VectorDomain_115_6ea8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -4319,7 +4349,7 @@ impl VectorDomain_115_6ea8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -4534,7 +4564,7 @@ impl VectorDomain_116_9071 {
                 VariantDomain_46_1_1619::grammar_InitWithBudget_BitGenRef_i32_83b26(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -4561,7 +4591,7 @@ impl VectorDomain_116_9071 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -4583,7 +4613,7 @@ impl VectorDomain_116_9071 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -4636,7 +4666,7 @@ impl VectorDomain_116_9071 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -4834,7 +4864,7 @@ impl VectorDomain_116_9071 {
     }
 }
 
-impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT> {
+impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 0, 1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_6b42d<const N: i32>(
         ret: *mut ASTNode,
@@ -4849,7 +4879,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT> {
             // Distribute the budget evenly between the subtrees.
             {
                 rt::temp!(t_1, ASTNode);
-                StringLiteralDomain::<N>::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
+                StringLiteralDomain::<N>::InitWithBudget(t_1.p(), prng, generation_budget / element_size);
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
         }
@@ -4878,7 +4908,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -4900,7 +4930,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -4945,7 +4975,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -5146,7 +5176,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT> {
     }
 }
 
-impl VectorDomain<118, NonemptyClassRangesNode> {
+impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_b1b36(
         ret: *mut ASTNode,
@@ -5164,7 +5194,7 @@ impl VectorDomain<118, NonemptyClassRangesNode> {
                 VariantDomain_50_0_7e5a::grammar_InitWithBudget_BitGenRef_i32_38002(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -5191,7 +5221,7 @@ impl VectorDomain<118, NonemptyClassRangesNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -5213,7 +5243,7 @@ impl VectorDomain<118, NonemptyClassRangesNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -5266,7 +5296,7 @@ impl VectorDomain<118, NonemptyClassRangesNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -5464,7 +5494,7 @@ impl VectorDomain<118, NonemptyClassRangesNode> {
     }
 }
 
-impl VectorDomain<119, ClassSetExpressionNode> {
+impl VectorDomain_119_ClassSetExpressionNode_0_1 {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_e37db(
         ret: *mut ASTNode,
@@ -5482,7 +5512,7 @@ impl VectorDomain<119, ClassSetExpressionNode> {
                 VariantDomain_55_0_cb66::grammar_InitWithBudget_BitGenRef_i32_96132(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -5509,7 +5539,7 @@ impl VectorDomain<119, ClassSetExpressionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -5531,7 +5561,7 @@ impl VectorDomain<119, ClassSetExpressionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -5584,7 +5614,7 @@ impl VectorDomain<119, ClassSetExpressionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -5782,7 +5812,7 @@ impl VectorDomain<119, ClassSetExpressionNode> {
     }
 }
 
-impl<const ID: i32> VectorDomain<ID, ClassUnionNode> {
+impl<const ID: i32> VectorDomain<ID, ClassUnionNode, 0, 1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_e1305(
         ret: *mut ASTNode,
@@ -5800,7 +5830,7 @@ impl<const ID: i32> VectorDomain<ID, ClassUnionNode> {
                 VariantDomain_56_0_0da9::grammar_InitWithBudget_BitGenRef_i32_cb531(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -5827,7 +5857,7 @@ impl<const ID: i32> VectorDomain<ID, ClassUnionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -5849,7 +5879,7 @@ impl<const ID: i32> VectorDomain<ID, ClassUnionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -5902,7 +5932,7 @@ impl<const ID: i32> VectorDomain<ID, ClassUnionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -6119,7 +6149,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 1, 1000> {
                 grammar_TupleDomain_3a2e1::<N, T, ClassSetOperandNode>::grammar_InitWithBudget_BitGenRef_i32_0e25b::<M>(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -6150,7 +6180,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 1, 1000> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -6174,7 +6204,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 1, 1000> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -6206,7 +6236,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 1, 1000> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -6429,7 +6459,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
                 grammar_TupleDomain_4a293::<64, NonEmptyClassStringNode>::grammar_InitWithBudget_BitGenRef_i32_55807(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -6456,7 +6486,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -6480,7 +6510,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -6519,7 +6549,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -6721,7 +6751,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
     }
 }
 
-impl VectorDomain<137, NonEmptyClassStringNode> {
+impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_eeb4a(
         ret: *mut ASTNode,
@@ -6739,7 +6769,7 @@ impl VectorDomain<137, NonEmptyClassStringNode> {
                 TupleDomain_65_5bb4::grammar_InitWithBudget_BitGenRef_i32_765a8(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -6766,7 +6796,7 @@ impl VectorDomain<137, NonEmptyClassStringNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -6788,7 +6818,7 @@ impl VectorDomain<137, NonEmptyClassStringNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -6841,7 +6871,7 @@ impl VectorDomain<137, NonEmptyClassStringNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -7059,7 +7089,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
                 grammar_TupleDomain_4a293::<6, CharSet5>::grammar_InitWithBudget_BitGenRef_i32_aea0a(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -7086,7 +7116,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -7110,7 +7140,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -7147,7 +7177,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -7363,7 +7393,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
                 TupleDomain_74_402b::grammar_InitWithBudget_BitGenRef_i32_772c6(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -7390,7 +7420,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -7420,7 +7450,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -7473,7 +7503,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -7679,7 +7709,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
     }
 }
 
-impl VectorDomain<72, NumericLiteralSeparatorNode> {
+impl VectorDomain_72_4687 {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_d86ff(
         ret: *mut ASTNode,
@@ -7697,7 +7727,7 @@ impl VectorDomain<72, NumericLiteralSeparatorNode> {
                 grammar_TupleDomain_4a293::<4, Literal1>::grammar_InitWithBudget_BitGenRef_i32_3bad0(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -7724,7 +7754,7 @@ impl VectorDomain<72, NumericLiteralSeparatorNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -7748,7 +7778,7 @@ impl VectorDomain<72, NumericLiteralSeparatorNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -7785,7 +7815,7 @@ impl VectorDomain<72, NumericLiteralSeparatorNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -7999,7 +8029,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
                 TupleDomain_78_HexDigitNode_ab2e::grammar_InitWithBudget_BitGenRef_i32_62777(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -8026,7 +8056,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -8054,7 +8084,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -8107,7 +8137,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -8319,7 +8349,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
     }
 }
 
-impl VectorDomain<76, HexDigitsSubNode8> {
+impl VectorDomain_76_HexDigitsSubNode8_0_1 {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_f031e(
         ret: *mut ASTNode,
@@ -8337,7 +8367,7 @@ impl VectorDomain<76, HexDigitsSubNode8> {
                 TupleDomain_77_5128::grammar_InitWithBudget_BitGenRef_i32_c0a82(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -8364,7 +8394,7 @@ impl VectorDomain<76, HexDigitsSubNode8> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -8386,7 +8416,7 @@ impl VectorDomain<76, HexDigitsSubNode8> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -8439,7 +8469,7 @@ impl VectorDomain<76, HexDigitsSubNode8> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -8657,7 +8687,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
                 grammar_TupleDomain_4a293::<15, AlternativeSubNode12>::grammar_InitWithBudget_BitGenRef_i32_324b4(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -8684,7 +8714,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -8708,7 +8738,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -8747,7 +8777,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -8968,7 +8998,7 @@ impl VectorDomain_82_TermNode_1_1000 {
                 VariantDomain_16_0_AssertionNode_TermSubNode14::grammar_InitWithBudget_BitGenRef_i32_282b2(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -8995,7 +9025,7 @@ impl VectorDomain_82_TermNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -9017,7 +9047,7 @@ impl VectorDomain_82_TermNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -9056,7 +9086,7 @@ impl VectorDomain_82_TermNode_1_1000 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -9256,7 +9286,7 @@ impl VectorDomain_82_TermNode_1_1000 {
     }
 }
 
-impl VectorDomain<83, QuantifierNode> {
+impl VectorDomain_83_QuantifierNode_0_1 {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_d0d66(
         ret: *mut ASTNode,
@@ -9274,7 +9304,7 @@ impl VectorDomain<83, QuantifierNode> {
                 TupleDomain_18_80c8::grammar_InitWithBudget_BitGenRef_i32_6ca04(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -9301,7 +9331,7 @@ impl VectorDomain<83, QuantifierNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -9323,7 +9353,7 @@ impl VectorDomain<83, QuantifierNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -9376,7 +9406,7 @@ impl VectorDomain<83, QuantifierNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -9575,7 +9605,7 @@ impl VectorDomain<83, QuantifierNode> {
     }
 }
 
-impl VectorDomain<96, GroupSpecifierNode> {
+impl VectorDomain_96_GroupSpecifierNode_0_1 {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_775ae(
         ret: *mut ASTNode,
@@ -9593,7 +9623,7 @@ impl VectorDomain<96, GroupSpecifierNode> {
                 TupleDomain_26_Literal4_GroupNameNode::grammar_InitWithBudget_BitGenRef_i32_2bbc9::<172>(
                     t_1.p(),
                     prng,
-                    rt::div(generation_budget, element_size),
+                    generation_budget / element_size,
                 );
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
@@ -9620,7 +9650,7 @@ impl VectorDomain<96, GroupSpecifierNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -9644,7 +9674,7 @@ impl VectorDomain<96, GroupSpecifierNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"We shouldn't pick an unmutable node.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"We shouldn't pick an unmutable node.\0"),
                 ));
             }
             return;
@@ -9701,7 +9731,7 @@ impl VectorDomain<96, GroupSpecifierNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Not a vector!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Not a vector!\0"),
                 ));
             }
         }
@@ -9907,7 +9937,7 @@ impl VectorDomain<96, GroupSpecifierNode> {
     }
 }
 
-impl<const ID: i32> VectorDomain<ID, Literal49> {
+impl<const ID: i32> VectorDomain<ID, Literal49, 0, 1> {
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1148d(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
@@ -9937,7 +9967,7 @@ impl VectorDomain_131_7be2 {
     }
 }
 
-impl VectorDomain<91, Literal4> {
+impl VectorDomain_91_Literal4_0_1 {
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3c998(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
@@ -9947,7 +9977,7 @@ impl VectorDomain<91, Literal4> {
     }
 }
 
-impl VectorDomain<92, Literal41> {
+impl VectorDomain_92_Literal41_0_1 {
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_eb0d8(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
@@ -10317,12 +10347,12 @@ impl TupleDomain_94_Literal42_eb3c {
                             prng,
                             generation_budget / 5,
                         );
-                        <VectorDomain<92, Literal41>>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<156>(
+                        VectorDomain_92_Literal41_0_1::grammar_InitWithBudget_BitGenRef_i32_6b42d::<156>(
                             a_3.add(2),
                             prng,
                             generation_budget / 5,
                         );
-                        <VectorDomain<93, DecimalDigitsNode>>::grammar_InitWithBudget_BitGenRef_i32_47439(
+                        VectorDomain_93_DecimalDigitsNode_0_1::grammar_InitWithBudget_BitGenRef_i32_47439(
                             a_3.add(3),
                             prng,
                             generation_budget / 5,
@@ -10352,7 +10382,7 @@ impl TupleDomain_94_Literal42_eb3c {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -10373,7 +10403,7 @@ impl TupleDomain_94_Literal42_eb3c {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -10418,7 +10448,7 @@ impl TupleDomain_94_Literal42_eb3c {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -10577,7 +10607,7 @@ impl grammar_TupleDomain_4a293<13, DisjunctionNode> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -10601,7 +10631,7 @@ impl grammar_TupleDomain_4a293<13, DisjunctionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -10647,7 +10677,7 @@ impl grammar_TupleDomain_4a293<13, DisjunctionNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -10817,7 +10847,7 @@ impl grammar_TupleDomain_4a293<0, CharSet0> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -10842,7 +10872,7 @@ impl grammar_TupleDomain_4a293<0, CharSet0> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -10882,7 +10912,7 @@ impl grammar_TupleDomain_4a293<0, CharSet0> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -11002,7 +11032,7 @@ impl grammar_TupleDomain_4a293<10, HexDigitsNode> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -11026,7 +11056,7 @@ impl grammar_TupleDomain_4a293<10, HexDigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -11071,7 +11101,7 @@ impl grammar_TupleDomain_4a293<10, HexDigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -11243,7 +11273,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -11265,7 +11295,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -11316,7 +11346,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -11487,7 +11517,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, RegExpUnicodeEscape
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -11520,7 +11550,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, RegExpUnicodeEscape
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -11568,7 +11598,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, RegExpUnicodeEscape
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -11747,7 +11777,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, UnicodeLeadSurrogateNode, Unic
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -11773,7 +11803,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, UnicodeLeadSurrogateNode, Unic
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -11836,7 +11866,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, UnicodeLeadSurrogateNode, Unic
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -12017,7 +12047,7 @@ impl TupleDomain_106_Literal33_efb2 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -12039,7 +12069,7 @@ impl TupleDomain_106_Literal33_efb2 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -12090,7 +12120,7 @@ impl TupleDomain_106_Literal33_efb2 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -12253,7 +12283,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, Literal33, El
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -12279,7 +12309,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, Literal33, El
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -12345,7 +12375,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, Literal33, El
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -12519,7 +12549,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, Literal33, Hex4DigitsNode> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -12545,7 +12575,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, Literal33, Hex4DigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -12608,7 +12638,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, Literal33, Hex4DigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -12784,7 +12814,7 @@ impl<const ID: i32> grammar_TupleDomain_e2ca9<ID, Literal34, CodePointNode, Lite
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -12811,7 +12841,7 @@ impl<const ID: i32> grammar_TupleDomain_e2ca9<ID, Literal34, CodePointNode, Lite
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -12877,7 +12907,7 @@ impl<const ID: i32> grammar_TupleDomain_e2ca9<ID, Literal34, CodePointNode, Lite
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -13061,7 +13091,7 @@ impl TupleDomain_113_CharSet18_5027 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -13083,7 +13113,7 @@ impl TupleDomain_113_CharSet18_5027 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -13134,7 +13164,7 @@ impl TupleDomain_113_CharSet18_5027 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -13294,7 +13324,7 @@ impl TupleDomain_114_6754 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -13316,7 +13346,7 @@ impl TupleDomain_114_6754 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -13367,7 +13397,7 @@ impl TupleDomain_114_6754 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -13544,7 +13574,7 @@ impl TupleDomain_12_HexDigitNode_4818 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -13566,7 +13596,7 @@ impl TupleDomain_12_HexDigitNode_4818 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -13617,7 +13647,7 @@ impl TupleDomain_12_HexDigitNode_4818 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -13784,7 +13814,7 @@ impl TupleDomain_120_a45e {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -13804,7 +13834,7 @@ impl TupleDomain_120_a45e {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -13844,7 +13874,7 @@ impl TupleDomain_120_a45e {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -14017,7 +14047,7 @@ impl TupleDomain_121_6442 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -14037,7 +14067,7 @@ impl TupleDomain_121_6442 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -14077,7 +14107,7 @@ impl TupleDomain_121_6442 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -14244,7 +14274,7 @@ impl TupleDomain_122_e1ec {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -14272,7 +14302,7 @@ impl TupleDomain_122_e1ec {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -14312,7 +14342,7 @@ impl TupleDomain_122_e1ec {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -14485,7 +14515,7 @@ impl TupleDomain_123_c113 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -14513,7 +14543,7 @@ impl TupleDomain_123_c113 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -14553,7 +14583,7 @@ impl TupleDomain_123_c113 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -14720,7 +14750,7 @@ impl TupleDomain_124_CharSet15_ClassEscapeNode {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -14751,7 +14781,7 @@ impl TupleDomain_124_CharSet15_ClassEscapeNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -14791,7 +14821,7 @@ impl TupleDomain_124_CharSet15_ClassEscapeNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -14933,7 +14963,7 @@ impl TupleDomain_126_e499 {
                             prng,
                             generation_budget / 2,
                         );
-                        <VectorDomain<125, ClassUnionNode>>::grammar_InitWithBudget_BitGenRef_i32_e1305(
+                        VectorDomain_125_ClassUnionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e1305(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -14962,7 +14992,7 @@ impl TupleDomain_126_e499 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -14984,7 +15014,7 @@ impl TupleDomain_126_e499 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -15035,7 +15065,7 @@ impl TupleDomain_126_e499 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -15173,7 +15203,7 @@ impl TupleDomain_128_d4a7 {
                             prng,
                             generation_budget / 2,
                         );
-                        <VectorDomain<127, ClassUnionNode>>::grammar_InitWithBudget_BitGenRef_i32_e1305(
+                        VectorDomain_127_ClassUnionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e1305(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -15202,7 +15232,7 @@ impl TupleDomain_128_d4a7 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -15237,7 +15267,7 @@ impl TupleDomain_128_d4a7 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -15277,7 +15307,7 @@ impl TupleDomain_128_d4a7 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -15440,7 +15470,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Cl
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -15466,7 +15496,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Cl
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -15516,7 +15546,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Cl
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -15661,7 +15691,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, Ele
                     __begin_: {
                         let a_3 = t_2.p() as *mut ASTNode;
                         StringLiteralDomain::<176>::InitWithBudget(a_3, prng, generation_budget / 4);
-                        <VectorDomain<N, Literal49>>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<179>(
+                        VectorDomain::<N, Literal49, 0, 1>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<179>(
                             a_3.add(1),
                             prng,
                             generation_budget / 4,
@@ -15696,7 +15726,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, Ele
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -15724,7 +15754,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, Ele
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -15796,7 +15826,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, Ele
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -15988,7 +16018,7 @@ impl TupleDomain_135_CharSet15_1ad9 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -16010,7 +16040,7 @@ impl TupleDomain_135_CharSet15_1ad9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -16061,7 +16091,7 @@ impl TupleDomain_135_CharSet15_1ad9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -16228,7 +16258,7 @@ impl TupleDomain_138_CharSet15_53f1 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -16261,7 +16291,7 @@ impl TupleDomain_138_CharSet15_53f1 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -16301,7 +16331,7 @@ impl TupleDomain_138_CharSet15_53f1 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -16468,7 +16498,7 @@ impl TupleDomain_139_CharSet15_fabd {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -16490,7 +16520,7 @@ impl TupleDomain_139_CharSet15_fabd {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -16541,7 +16571,7 @@ impl TupleDomain_139_CharSet15_fabd {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -16702,7 +16732,7 @@ impl grammar_TupleDomain_4a293<14, DisjunctionSubNode11> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -16726,7 +16756,7 @@ impl grammar_TupleDomain_4a293<14, DisjunctionSubNode11> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -16772,7 +16802,7 @@ impl grammar_TupleDomain_4a293<14, DisjunctionSubNode11> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -16944,7 +16974,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, CharSet15, El
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -16970,7 +17000,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, CharSet15, El
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -17066,7 +17096,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, CharSet15, El
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -17238,7 +17268,7 @@ impl grammar_TupleDomain_4a293<15, AlternativeSubNode12> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -17262,7 +17292,7 @@ impl grammar_TupleDomain_4a293<15, AlternativeSubNode12> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -17308,7 +17338,7 @@ impl grammar_TupleDomain_4a293<15, AlternativeSubNode12> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -17455,7 +17485,7 @@ impl TupleDomain_18_80c8 {
                             prng,
                             generation_budget / 2,
                         );
-                        <VectorDomain<91, Literal4>>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<172>(
+                        VectorDomain_91_Literal4_0_1::grammar_InitWithBudget_BitGenRef_i32_6b42d::<172>(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -17484,7 +17514,7 @@ impl TupleDomain_18_80c8 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -17506,7 +17536,7 @@ impl TupleDomain_18_80c8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -17557,7 +17587,7 @@ impl TupleDomain_18_80c8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -17718,7 +17748,7 @@ impl grammar_TupleDomain_4a293<21, CharSet10> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -17743,7 +17773,7 @@ impl grammar_TupleDomain_4a293<21, CharSet10> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -17783,7 +17813,7 @@ impl grammar_TupleDomain_4a293<21, CharSet10> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -17905,7 +17935,7 @@ impl grammar_TupleDomain_4a293<22, SourceCharacterNode> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -17930,7 +17960,7 @@ impl grammar_TupleDomain_4a293<22, SourceCharacterNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -17990,7 +18020,7 @@ impl grammar_TupleDomain_4a293<22, SourceCharacterNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -18160,7 +18190,7 @@ impl grammar_TupleDomain_4a293<25, CharSet11> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -18185,7 +18215,7 @@ impl grammar_TupleDomain_4a293<25, CharSet11> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -18225,7 +18255,7 @@ impl grammar_TupleDomain_4a293<25, CharSet11> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -18349,7 +18379,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Gr
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -18375,7 +18405,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Gr
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -18425,7 +18455,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Gr
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -18600,7 +18630,7 @@ impl TupleDomain_27_Literal5_64ea {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -18622,7 +18652,7 @@ impl TupleDomain_27_Literal5_64ea {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -18673,7 +18703,7 @@ impl TupleDomain_27_Literal5_64ea {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -18840,7 +18870,7 @@ impl TupleDomain_28_dfe9 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -18875,7 +18905,7 @@ impl TupleDomain_28_dfe9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -18915,7 +18945,7 @@ impl TupleDomain_28_dfe9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -19076,7 +19106,7 @@ impl grammar_TupleDomain_4a293<3, CharSet4> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -19101,7 +19131,7 @@ impl grammar_TupleDomain_4a293<3, CharSet4> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -19141,7 +19171,7 @@ impl grammar_TupleDomain_4a293<3, CharSet4> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -19261,7 +19291,7 @@ impl grammar_TupleDomain_4a293<32, CharSet12> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -19286,7 +19316,7 @@ impl grammar_TupleDomain_4a293<32, CharSet12> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -19326,7 +19356,7 @@ impl grammar_TupleDomain_4a293<32, CharSet12> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -19448,7 +19478,7 @@ impl grammar_TupleDomain_4a293<33, CharSet13> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -19473,7 +19503,7 @@ impl grammar_TupleDomain_4a293<33, CharSet13> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -19513,7 +19543,7 @@ impl grammar_TupleDomain_4a293<33, CharSet13> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -19635,7 +19665,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, Hex4DigitsNode> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -19657,7 +19687,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, Hex4DigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -19712,7 +19742,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, Hex4DigitsNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -19859,7 +19889,7 @@ impl TupleDomain_38_3abc {
                             prng,
                             generation_budget / 2,
                         );
-                        <VectorDomain<112, DecimalDigitsNode>>::grammar_InitWithBudget_BitGenRef_i32_47439(
+                        VectorDomain_112_DecimalDigitsNode_0_1::grammar_InitWithBudget_BitGenRef_i32_47439(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -19888,7 +19918,7 @@ impl TupleDomain_38_3abc {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -19919,7 +19949,7 @@ impl TupleDomain_38_3abc {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -19959,7 +19989,7 @@ impl TupleDomain_38_3abc {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -20116,7 +20146,7 @@ impl grammar_TupleDomain_4a293<4, Literal1> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -20138,7 +20168,7 @@ impl grammar_TupleDomain_4a293<4, Literal1> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -20189,7 +20219,7 @@ impl grammar_TupleDomain_4a293<4, Literal1> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -20352,7 +20382,7 @@ impl grammar_TupleDomain_4a293<41, UnicodePropertyNameCharactersNode> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -20381,7 +20411,7 @@ impl grammar_TupleDomain_4a293<41, UnicodePropertyNameCharactersNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -20427,7 +20457,7 @@ impl grammar_TupleDomain_4a293<41, UnicodePropertyNameCharactersNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -20597,7 +20627,7 @@ impl grammar_TupleDomain_4a293<42, UnicodePropertyNameCharactersSubNode45> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -20624,7 +20654,7 @@ impl grammar_TupleDomain_4a293<42, UnicodePropertyNameCharactersSubNode45> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -20670,7 +20700,7 @@ impl grammar_TupleDomain_4a293<42, UnicodePropertyNameCharactersSubNode45> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -20836,7 +20866,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, UnicodePropertyValueCharacters
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -20865,7 +20895,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, UnicodePropertyValueCharacters
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -20911,7 +20941,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, UnicodePropertyValueCharacters
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -21081,7 +21111,7 @@ impl grammar_TupleDomain_4a293<45, UnicodePropertyValueCharactersSubNode46> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -21108,7 +21138,7 @@ impl grammar_TupleDomain_4a293<45, UnicodePropertyValueCharactersSubNode46> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -21154,7 +21184,7 @@ impl grammar_TupleDomain_4a293<45, UnicodePropertyValueCharactersSubNode46> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -21330,7 +21360,7 @@ impl TupleDomain_5_d4ec {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -21363,7 +21393,7 @@ impl TupleDomain_5_d4ec {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -21403,7 +21433,7 @@ impl TupleDomain_5_d4ec {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -21582,7 +21612,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, ClassSetOpera
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -21617,7 +21647,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, ClassSetOpera
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -21659,7 +21689,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, ClassSetOpera
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -21842,7 +21872,7 @@ impl TupleDomain_59_29f1 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -21864,7 +21894,7 @@ impl TupleDomain_59_29f1 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -21915,7 +21945,7 @@ impl TupleDomain_59_29f1 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -22076,7 +22106,7 @@ impl grammar_TupleDomain_4a293<6, CharSet5> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -22101,7 +22131,7 @@ impl grammar_TupleDomain_4a293<6, CharSet5> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -22141,7 +22171,7 @@ impl grammar_TupleDomain_4a293<6, CharSet5> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -22265,7 +22295,7 @@ impl TupleDomain_62_CharSet15_413b {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -22287,7 +22317,7 @@ impl TupleDomain_62_CharSet15_413b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -22338,7 +22368,7 @@ impl TupleDomain_62_CharSet15_413b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -22499,7 +22529,7 @@ impl grammar_TupleDomain_4a293<63, ClassStringDisjunctionContentsSubNode66> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -22523,7 +22553,7 @@ impl grammar_TupleDomain_4a293<63, ClassStringDisjunctionContentsSubNode66> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -22569,7 +22599,7 @@ impl grammar_TupleDomain_4a293<63, ClassStringDisjunctionContentsSubNode66> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -22739,7 +22769,7 @@ impl grammar_TupleDomain_4a293<64, NonEmptyClassStringNode> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -22764,7 +22794,7 @@ impl grammar_TupleDomain_4a293<64, NonEmptyClassStringNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -22824,7 +22854,7 @@ impl grammar_TupleDomain_4a293<64, NonEmptyClassStringNode> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -22971,7 +23001,7 @@ impl TupleDomain_65_5bb4 {
                             prng,
                             generation_budget / 2,
                         );
-                        <VectorDomain<137, NonEmptyClassStringNode>>::grammar_InitWithBudget_BitGenRef_i32_eeb4a(
+                        VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_InitWithBudget_BitGenRef_i32_eeb4a(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -23000,7 +23030,7 @@ impl TupleDomain_65_5bb4 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -23022,7 +23052,7 @@ impl TupleDomain_65_5bb4 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -23073,7 +23103,7 @@ impl TupleDomain_65_5bb4 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -23234,7 +23264,7 @@ impl grammar_TupleDomain_4a293<69, CharSet17> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -23259,7 +23289,7 @@ impl grammar_TupleDomain_4a293<69, CharSet17> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -23299,7 +23329,7 @@ impl grammar_TupleDomain_4a293<69, CharSet17> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -23421,7 +23451,7 @@ impl grammar_TupleDomain_4a293<7, CharSet6> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -23446,7 +23476,7 @@ impl grammar_TupleDomain_4a293<7, CharSet6> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -23486,7 +23516,7 @@ impl grammar_TupleDomain_4a293<7, CharSet6> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -23578,7 +23608,7 @@ impl TupleDomain_74_402b {
                 initializer_list::<ASTNode> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut ASTNode;
-                        <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_InitWithBudget_BitGenRef_i32_d86ff(
+                        VectorDomain_72_4687::grammar_InitWithBudget_BitGenRef_i32_d86ff(
                             a_3,
                             prng,
                             generation_budget / 2,
@@ -23612,7 +23642,7 @@ impl TupleDomain_74_402b {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -23645,7 +23675,7 @@ impl TupleDomain_74_402b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -23685,7 +23715,7 @@ impl TupleDomain_74_402b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -23852,7 +23882,7 @@ impl TupleDomain_77_5128 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -23874,7 +23904,7 @@ impl TupleDomain_77_5128 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -23925,7 +23955,7 @@ impl TupleDomain_77_5128 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -24063,7 +24093,7 @@ impl TupleDomain_78_HexDigitNode_ab2e {
                             prng,
                             generation_budget / 2,
                         );
-                        <VectorDomain<76, HexDigitsSubNode8>>::grammar_InitWithBudget_BitGenRef_i32_f031e(
+                        VectorDomain_76_HexDigitsSubNode8_0_1::grammar_InitWithBudget_BitGenRef_i32_f031e(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -24092,7 +24122,7 @@ impl TupleDomain_78_HexDigitNode_ab2e {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -24123,7 +24153,7 @@ impl TupleDomain_78_HexDigitNode_ab2e {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -24163,7 +24193,7 @@ impl TupleDomain_78_HexDigitNode_ab2e {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -24324,7 +24354,7 @@ impl grammar_TupleDomain_4a293<8, CharSet7> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -24349,7 +24379,7 @@ impl grammar_TupleDomain_4a293<8, CharSet7> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -24389,7 +24419,7 @@ impl grammar_TupleDomain_4a293<8, CharSet7> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -24486,7 +24516,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
                             prng,
                             generation_budget / 2,
                         );
-                        <VectorDomain<83, QuantifierNode>>::grammar_InitWithBudget_BitGenRef_i32_d0d66(
+                        VectorDomain_83_QuantifierNode_0_1::grammar_InitWithBudget_BitGenRef_i32_d0d66(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -24515,7 +24545,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -24537,7 +24567,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -24588,7 +24618,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -24750,7 +24780,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<ID, ElementT0, Di
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -24777,7 +24807,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<ID, ElementT0, Di
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -24829,7 +24859,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<ID, ElementT0, Di
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -25002,7 +25032,7 @@ impl grammar_TupleDomain_4a293<9, HexDigitsSubNode5> {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -25026,7 +25056,7 @@ impl grammar_TupleDomain_4a293<9, HexDigitsSubNode5> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -25072,7 +25102,7 @@ impl grammar_TupleDomain_4a293<9, HexDigitsSubNode5> {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -25248,7 +25278,7 @@ impl TupleDomain_95_CharSet15_AtomEscapeNode {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -25279,7 +25309,7 @@ impl TupleDomain_95_CharSet15_AtomEscapeNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -25319,7 +25349,7 @@ impl TupleDomain_95_CharSet15_AtomEscapeNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -25455,7 +25485,7 @@ impl TupleDomain_97_Literal43_cdeb {
                     __begin_: {
                         let a_3 = t_2.p() as *mut ASTNode;
                         StringLiteralDomain::<147>::InitWithBudget(a_3, prng, generation_budget / 4);
-                        <VectorDomain<96, GroupSpecifierNode>>::grammar_InitWithBudget_BitGenRef_i32_775ae(
+                        VectorDomain_96_GroupSpecifierNode_0_1::grammar_InitWithBudget_BitGenRef_i32_775ae(
                             a_3.add(1),
                             prng,
                             generation_budget / 4,
@@ -25486,7 +25516,7 @@ impl TupleDomain_97_Literal43_cdeb {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Tuple elements number doesn't match!".as_ptr() as *const [i8; 37],
+                    rt::literal(b"Tuple elements number doesn't match!\0"),
                 ));
             }
         }
@@ -25508,7 +25538,7 @@ impl TupleDomain_97_Literal43_cdeb {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<63>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"If the tuple is immutable it shouldn't be picked for mutation.".as_ptr() as *const [i8; 63],
+                    rt::literal(b"If the tuple is immutable it shouldn't be picked for mutation.\0"),
                 ));
             }
         }
@@ -25559,7 +25589,7 @@ impl TupleDomain_97_Literal43_cdeb {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -26346,7 +26376,7 @@ impl TupleDomain_126_e499_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if <VectorDomain<125, ClassUnionNode>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain_125_ClassUnionNode_0_1::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26406,7 +26436,7 @@ impl<const ID: i32, ElementT0: Copy, ElementT1: Copy>
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if <VectorDomain<M, U>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain::<M, U, 0, 1>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26482,7 +26512,7 @@ impl<const ID: i32, ElementT1: Copy>
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if <VectorDomain<N, Literal49>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain::<N, Literal49, 0, 1>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26547,7 +26577,7 @@ impl TupleDomain_18_80c8_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if <VectorDomain<91, Literal4>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain_91_Literal4_0_1::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26753,7 +26783,7 @@ impl TupleDomain_65_5bb4_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if <VectorDomain<137, NonEmptyClassStringNode>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain_137_NonEmptyClassStringNode_0_1::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26788,7 +26818,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if <VectorDomain<83, QuantifierNode>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain_83_QuantifierNode_0_1::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26861,13 +26891,13 @@ impl TupleDomain_94_Literal42_eb3c_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I_2.to_usize::<1>() as i32);
         }
-        if <VectorDomain<92, Literal41>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain_92_Literal41_0_1::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_3.to_usize::<2>(),
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I_3.to_usize::<2>() as i32);
         }
-        if <VectorDomain<93, DecimalDigitsNode>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain_93_DecimalDigitsNode_0_1::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_4.to_usize::<3>(),
         )) {
@@ -26897,7 +26927,7 @@ impl TupleDomain_97_Literal43_cdeb_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if <VectorDomain<96, GroupSpecifierNode>>::IsMutable(vector_ASTNode::op_index(
+        if VectorDomain_96_GroupSpecifierNode_0_1::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -27664,7 +27694,7 @@ impl TupleDomain_126_e499_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<125, ClassUnionNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
+            VectorDomain_125_ClassUnionNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -27689,7 +27719,7 @@ impl TupleDomain_128_d4a7_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<127, ClassUnionNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
+            VectorDomain_127_ClassUnionNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -27763,7 +27793,9 @@ impl<const ID: i32, ElementT1: Copy>
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<N, Literal49>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<179>(
+            VectorDomain::<N, Literal49, 0, 1>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<
+                179,
+            >(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -27935,7 +27967,7 @@ impl TupleDomain_18_80c8_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<91, Literal4>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<172>(
+            VectorDomain_91_Literal4_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<172>(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -28164,7 +28196,7 @@ impl TupleDomain_38_3abc_Mutate_Lambda_443 {
             grammar_TupleDomain_4a293::<7, CharSet6>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a5d4c(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<112, DecimalDigitsNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+            VectorDomain_112_DecimalDigitsNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
     }
 }
@@ -28439,7 +28471,7 @@ impl TupleDomain_65_5bb4_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<137, NonEmptyClassStringNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a509f(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+            VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a509f(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
     }
 }
@@ -28482,7 +28514,12 @@ impl TupleDomain_74_402b_Mutate_Lambda_443 {
     #[inline]
     pub unsafe fn call_c04c(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
         if *(*this).choice as usize == I.to_usize::<0>() {
-            <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_40304(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+            VectorDomain_72_4687::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_40304(
+                vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()),
+                *(*this).prng,
+                (*this).metadata,
+                *(*this).only_shrink,
+            );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
             VectorDomain_73_DecimalDigitNode_1_1000::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_ce68b(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
@@ -28509,7 +28546,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_Mutate_Lambda_443 {
             grammar_TupleDomain_4a293::<8, CharSet7>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a554f(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<76, HexDigitsSubNode8>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b3234(
+            VectorDomain_76_HexDigitsSubNode8_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b3234(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -28551,7 +28588,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<83, QuantifierNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_616d4(
+            VectorDomain_83_QuantifierNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_616d4(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -28641,7 +28678,7 @@ impl TupleDomain_94_Literal42_eb3c_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_3.to_usize::<2>() {
-            <VectorDomain<92, Literal41>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<156>(
+            VectorDomain_92_Literal41_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<156>(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_3.to_usize::<2>(),
@@ -28652,7 +28689,7 @@ impl TupleDomain_94_Literal42_eb3c_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_4.to_usize::<3>() {
-            <VectorDomain<93, DecimalDigitsNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(
+            VectorDomain_93_DecimalDigitsNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_4.to_usize::<3>(),
@@ -28719,7 +28756,7 @@ impl TupleDomain_97_Literal43_cdeb_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            <VectorDomain<96, GroupSpecifierNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_2b749(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+            VectorDomain_96_GroupSpecifierNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_2b749(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
         if *(*this).choice as usize == I_3.to_usize::<2>() {
             grammar_TupleDomain_4a293::<14, DisjunctionSubNode11>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_c58a2(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_3.to_usize::<2>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
@@ -29579,7 +29616,7 @@ impl TupleDomain_126_e499_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<125, ClassUnionNode>>::grammar_ToString_string_ref_ASTNode_ref_d86f7(
+        VectorDomain_125_ClassUnionNode_0_1::grammar_ToString_string_ref_ASTNode_ref_d86f7(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -29599,7 +29636,7 @@ impl TupleDomain_128_d4a7_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<127, ClassUnionNode>>::grammar_ToString_string_ref_ASTNode_ref_d86f7(
+        VectorDomain_127_ClassUnionNode_0_1::grammar_ToString_string_ref_ASTNode_ref_d86f7(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -29683,7 +29720,7 @@ impl<const ID: i32, ElementT1: Copy>
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<N, Literal49>>::grammar_ToString_string_ref_ASTNode_ref_1148d(
+        VectorDomain::<N, Literal49, 0, 1>::grammar_ToString_string_ref_ASTNode_ref_1148d(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -29833,7 +29870,7 @@ impl TupleDomain_18_80c8_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<91, Literal4>>::grammar_ToString_string_ref_ASTNode_ref_3c998(
+        VectorDomain_91_Literal4_0_1::grammar_ToString_string_ref_ASTNode_ref_3c998(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30037,7 +30074,7 @@ impl TupleDomain_38_3abc_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<112, DecimalDigitsNode>>::grammar_ToString_string_ref_ASTNode_ref_01869(
+        VectorDomain_112_DecimalDigitsNode_0_1::grammar_ToString_string_ref_ASTNode_ref_01869(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30299,7 +30336,7 @@ impl TupleDomain_65_5bb4_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<137, NonEmptyClassStringNode>>::grammar_ToString_string_ref_ASTNode_ref_df9a1(
+        VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_ToString_string_ref_ASTNode_ref_df9a1(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30344,7 +30381,7 @@ impl grammar_TupleDomain_ToString_Lambda_453_88bad<7, CharSet6> {
 impl TupleDomain_74_402b_ToString_Lambda {
     #[inline]
     pub unsafe fn call_4812(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
-        <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_ToString_string_ref_ASTNode_ref_584e0(
+        VectorDomain_72_4687::grammar_ToString_string_ref_ASTNode_ref_584e0(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30391,7 +30428,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<76, HexDigitsSubNode8>>::grammar_ToString_string_ref_ASTNode_ref_66d98(
+        VectorDomain_76_HexDigitsSubNode8_0_1::grammar_ToString_string_ref_ASTNode_ref_66d98(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30427,7 +30464,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<83, QuantifierNode>>::grammar_ToString_string_ref_ASTNode_ref_1578b(
+        VectorDomain_83_QuantifierNode_0_1::grammar_ToString_string_ref_ASTNode_ref_1578b(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30625,14 +30662,14 @@ impl TupleDomain_94_Literal42_eb3c_ToString_Lambda {
                 I_2.to_usize::<1>(),
             ),
         );
-        <VectorDomain<92, Literal41>>::grammar_ToString_string_ref_ASTNode_ref_eb0d8(
+        VectorDomain_92_Literal41_0_1::grammar_ToString_string_ref_ASTNode_ref_eb0d8(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_3.to_usize::<2>(),
             ),
         );
-        <VectorDomain<93, DecimalDigitsNode>>::grammar_ToString_string_ref_ASTNode_ref_01869(
+        VectorDomain_93_DecimalDigitsNode_0_1::grammar_ToString_string_ref_ASTNode_ref_01869(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30685,7 +30722,7 @@ impl TupleDomain_97_Literal43_cdeb_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        <VectorDomain<96, GroupSpecifierNode>>::grammar_ToString_string_ref_ASTNode_ref_ede73(
+        VectorDomain_96_GroupSpecifierNode_0_1::grammar_ToString_string_ref_ASTNode_ref_ede73(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -31382,7 +31419,7 @@ impl TupleDomain_126_e499_IsMutable_Lambda {
         *(*this).result = TupleDomain_59_29f1::grammar_IsMutable_ASTNode_ref_ffd77(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || <VectorDomain<125, ClassUnionNode>>::IsMutable(vector_ASTNode::op_index_const(
+        )) || VectorDomain_125_ClassUnionNode_0_1::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31434,7 +31471,7 @@ impl<const ID: i32, ElementT0: Copy, ElementT1: Copy>
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I.to_usize::<0>(),
             ),
-        ) || <VectorDomain<M, U>>::IsMutable(vector_ASTNode::op_index_const(
+        ) || VectorDomain::<M, U, 0, 1>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31497,7 +31534,7 @@ impl<const ID: i32, ElementT1: Copy>
         *(*this).result = StringLiteralDomain::<176>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || (<VectorDomain<N, Literal49>>::IsMutable(vector_ASTNode::op_index_const(
+        )) || (VectorDomain::<N, Literal49, 0, 1>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) || (VariantDomain_49_0_f078::IsMutable(vector_ASTNode::op_index_const(
@@ -31544,7 +31581,7 @@ impl TupleDomain_18_80c8_IsMutable_Lambda {
         *(*this).result = VariantDomain_19_0_CharSet9_8b3b::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || <VectorDomain<91, Literal4>>::IsMutable(vector_ASTNode::op_index_const(
+        )) || VectorDomain_91_Literal4_0_1::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31696,7 +31733,7 @@ impl TupleDomain_65_5bb4_IsMutable_Lambda {
             VariantDomain_66_0_41d5::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I.to_usize::<0>(),
-            )) || <VectorDomain<137, NonEmptyClassStringNode>>::IsMutable(vector_ASTNode::op_index_const(
+            )) || VectorDomain_137_NonEmptyClassStringNode_0_1::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_2.to_usize::<1>(),
             ));
@@ -31726,7 +31763,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_IsMutable_Lambda {
         *(*this).result = VariantDomain_20_1_84bd::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || <VectorDomain<83, QuantifierNode>>::IsMutable(vector_ASTNode::op_index_const(
+        )) || VectorDomain_83_QuantifierNode_0_1::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31785,10 +31822,10 @@ impl TupleDomain_94_Literal42_eb3c_IsMutable_Lambda {
             >(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_2.to_usize::<1>(),
-            )) || (<VectorDomain<92, Literal41>>::IsMutable(vector_ASTNode::op_index_const(
+            )) || (VectorDomain_92_Literal41_0_1::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_3.to_usize::<2>(),
-            )) || (<VectorDomain<93, DecimalDigitsNode>>::IsMutable(vector_ASTNode::op_index_const(
+            )) || (VectorDomain_93_DecimalDigitsNode_0_1::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_4.to_usize::<3>(),
             )) || StringLiteralDomain::<190>::IsMutable(vector_ASTNode::op_index_const(
@@ -31810,7 +31847,7 @@ impl TupleDomain_97_Literal43_cdeb_IsMutable_Lambda {
         *(*this).result = StringLiteralDomain::<147>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || (<VectorDomain<96, GroupSpecifierNode>>::IsMutable(vector_ASTNode::op_index_const(
+        )) || (VectorDomain_96_GroupSpecifierNode_0_1::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ))
@@ -32770,7 +32807,7 @@ impl TupleDomain_126_e499_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<125, ClassUnionNode>>::grammar_SerializeCorpus_ASTNode_ref_2815d(
+                VectorDomain_125_ClassUnionNode_0_1::grammar_SerializeCorpus_ASTNode_ref_2815d(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -32800,7 +32837,7 @@ impl TupleDomain_128_d4a7_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<127, ClassUnionNode>>::grammar_SerializeCorpus_ASTNode_ref_2815d(
+                VectorDomain_127_ClassUnionNode_0_1::grammar_SerializeCorpus_ASTNode_ref_2815d(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -32898,7 +32935,7 @@ impl<const ID: i32, ElementT1: Copy>
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<N, Literal49>>::grammar_SerializeCorpus_ASTNode_ref_0e801::<179>(
+                VectorDomain::<N, Literal49, 0, 1>::grammar_SerializeCorpus_ASTNode_ref_0e801::<179>(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33116,7 +33153,7 @@ impl TupleDomain_18_80c8_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<91, Literal4>>::grammar_SerializeCorpus_ASTNode_ref_0e801::<172>(
+                VectorDomain_91_Literal4_0_1::grammar_SerializeCorpus_ASTNode_ref_0e801::<172>(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33412,7 +33449,7 @@ impl TupleDomain_38_3abc_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<112, DecimalDigitsNode>>::grammar_SerializeCorpus_ASTNode_ref_78441(
+                VectorDomain_112_DecimalDigitsNode_0_1::grammar_SerializeCorpus_ASTNode_ref_78441(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33776,7 +33813,7 @@ impl TupleDomain_65_5bb4_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<137, NonEmptyClassStringNode>>::grammar_SerializeCorpus_ASTNode_ref_32f8e(
+                VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_SerializeCorpus_ASTNode_ref_32f8e(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33840,7 +33877,7 @@ impl TupleDomain_74_402b_SerializeCorpus_Lambda {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_SerializeCorpus_ASTNode_ref_0185a(
+                VectorDomain_72_4687::grammar_SerializeCorpus_ASTNode_ref_0185a(
                     t_1.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33910,7 +33947,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<76, HexDigitsSubNode8>>::grammar_SerializeCorpus_ASTNode_ref_1f86a(
+                VectorDomain_76_HexDigitsSubNode8_0_1::grammar_SerializeCorpus_ASTNode_ref_1f86a(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33962,7 +33999,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<83, QuantifierNode>>::grammar_SerializeCorpus_ASTNode_ref_61c79(
+                VectorDomain_83_QuantifierNode_0_1::grammar_SerializeCorpus_ASTNode_ref_61c79(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34082,7 +34119,7 @@ impl TupleDomain_94_Literal42_eb3c_SerializeCorpus_Lambda {
                 t_2.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<92, Literal41>>::grammar_SerializeCorpus_ASTNode_ref_0e801::<156>(
+                VectorDomain_92_Literal41_0_1::grammar_SerializeCorpus_ASTNode_ref_0e801::<156>(
                     t_3.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34092,7 +34129,7 @@ impl TupleDomain_94_Literal42_eb3c_SerializeCorpus_Lambda {
                 t_3.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<93, DecimalDigitsNode>>::grammar_SerializeCorpus_ASTNode_ref_78441(
+                VectorDomain_93_DecimalDigitsNode_0_1::grammar_SerializeCorpus_ASTNode_ref_78441(
                     t_4.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34170,7 +34207,7 @@ impl TupleDomain_97_Literal43_cdeb_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                <VectorDomain<96, GroupSpecifierNode>>::grammar_SerializeCorpus_ASTNode_ref_dd4cf(
+                VectorDomain_96_GroupSpecifierNode_0_1::grammar_SerializeCorpus_ASTNode_ref_dd4cf(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -35038,7 +35075,7 @@ impl TupleDomain_126_e499_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<125, ClassUnionNode>>::grammar_ParseCorpus_IRObject_ref_7d8cd(
+                VectorDomain_125_ClassUnionNode_0_1::grammar_ParseCorpus_IRObject_ref_7d8cd(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -35064,7 +35101,7 @@ impl TupleDomain_128_d4a7_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<127, ClassUnionNode>>::grammar_ParseCorpus_IRObject_ref_7d8cd(
+                VectorDomain_127_ClassUnionNode_0_1::grammar_ParseCorpus_IRObject_ref_7d8cd(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -35152,7 +35189,7 @@ impl<const ID: i32, ElementT1: Copy>
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<N, Literal49>>::grammar_ParseCorpus_IRObject_ref_340cf::<179>(
+                VectorDomain::<N, Literal49, 0, 1>::grammar_ParseCorpus_IRObject_ref_340cf::<179>(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -35342,7 +35379,7 @@ impl TupleDomain_18_80c8_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<91, Literal4>>::grammar_ParseCorpus_IRObject_ref_340cf::<172>(
+                VectorDomain_91_Literal4_0_1::grammar_ParseCorpus_IRObject_ref_340cf::<172>(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -35604,7 +35641,7 @@ impl TupleDomain_38_3abc_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<112, DecimalDigitsNode>>::grammar_ParseCorpus_IRObject_ref_c18ab(
+                VectorDomain_112_DecimalDigitsNode_0_1::grammar_ParseCorpus_IRObject_ref_c18ab(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -35932,7 +35969,7 @@ impl TupleDomain_65_5bb4_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<137, NonEmptyClassStringNode>>::grammar_ParseCorpus_IRObject_ref_4eb63(
+                VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_ParseCorpus_IRObject_ref_4eb63(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -35990,7 +36027,7 @@ impl TupleDomain_74_402b_ParseCorpus_Lambda {
             rt::temp!(t_1, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             rt::temp!(t_2, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_ParseCorpus_IRObject_ref_6df49(
+                VectorDomain_72_4687::grammar_ParseCorpus_IRObject_ref_6df49(
                     t_1.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
@@ -36050,7 +36087,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<76, HexDigitsSubNode8>>::grammar_ParseCorpus_IRObject_ref_3bf6b(
+                VectorDomain_76_HexDigitsSubNode8_0_1::grammar_ParseCorpus_IRObject_ref_3bf6b(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -36096,7 +36133,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<83, QuantifierNode>>::grammar_ParseCorpus_IRObject_ref_9126d(
+                VectorDomain_83_QuantifierNode_0_1::grammar_ParseCorpus_IRObject_ref_9126d(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -36202,7 +36239,7 @@ impl TupleDomain_94_Literal42_eb3c_ParseCorpus_Lambda {
                 t_2.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<92, Literal41>>::grammar_ParseCorpus_IRObject_ref_340cf::<156>(
+                VectorDomain_92_Literal41_0_1::grammar_ParseCorpus_IRObject_ref_340cf::<156>(
                     t_3.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
@@ -36210,7 +36247,7 @@ impl TupleDomain_94_Literal42_eb3c_ParseCorpus_Lambda {
                 t_3.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<93, DecimalDigitsNode>>::grammar_ParseCorpus_IRObject_ref_c18ab(
+                VectorDomain_93_DecimalDigitsNode_0_1::grammar_ParseCorpus_IRObject_ref_c18ab(
                     t_4.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
@@ -36278,7 +36315,7 @@ impl TupleDomain_97_Literal43_cdeb_ParseCorpus_Lambda {
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                <VectorDomain<96, GroupSpecifierNode>>::grammar_ParseCorpus_IRObject_ref_e6142(
+                VectorDomain_96_GroupSpecifierNode_0_1::grammar_ParseCorpus_IRObject_ref_e6142(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
@@ -37319,7 +37356,7 @@ impl TupleDomain_126_e499_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<125, ClassUnionNode>>::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
+                    VectorDomain_125_ClassUnionNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -37351,7 +37388,7 @@ impl TupleDomain_128_d4a7_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<127, ClassUnionNode>>::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
+                    VectorDomain_127_ClassUnionNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -37453,7 +37490,7 @@ impl<const ID: i32, ElementT1: Copy>
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<N, Literal49>>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<179>(
+                    VectorDomain::<N, Literal49, 0, 1>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<179>(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -37687,7 +37724,7 @@ impl TupleDomain_18_80c8_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<91, Literal4>>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<172>(
+                    VectorDomain_91_Literal4_0_1::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<172>(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -37883,7 +37920,7 @@ impl TupleDomain_38_3abc_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<112, DecimalDigitsNode>>::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
+                    VectorDomain_112_DecimalDigitsNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38241,7 +38278,7 @@ impl TupleDomain_65_5bb4_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<137, NonEmptyClassStringNode>>::grammar_ValidateCorpusValue_ASTNode_ref_b9e59(
+                    VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_b9e59(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38262,7 +38299,7 @@ impl TupleDomain_74_402b_ValidateCorpusValue_Lambda {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             Status::Update((*this).status, {
-                <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_ValidateCorpusValue_ASTNode_ref_42d17(
+                VectorDomain_72_4687::grammar_ValidateCorpusValue_ASTNode_ref_42d17(
                     t_1.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38337,7 +38374,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<76, HexDigitsSubNode8>>::grammar_ValidateCorpusValue_ASTNode_ref_2bb9f(
+                    VectorDomain_76_HexDigitsSubNode8_0_1::grammar_ValidateCorpusValue_ASTNode_ref_2bb9f(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38369,7 +38406,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<83, QuantifierNode>>::grammar_ValidateCorpusValue_ASTNode_ref_634ad(
+                    VectorDomain_83_QuantifierNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_634ad(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38490,7 +38527,7 @@ impl TupleDomain_94_Literal42_eb3c_ValidateCorpusValue_Lambda {
                 });
                 if Status::ok((*this).status) {
                     Status::Update((*this).status, {
-                        <VectorDomain<92, Literal41>>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<156>(
+                        VectorDomain_92_Literal41_0_1::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<156>(
                             t_3.p(),
                             vector_ASTNode::op_index_const(
                                 get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38501,7 +38538,7 @@ impl TupleDomain_94_Literal42_eb3c_ValidateCorpusValue_Lambda {
                     });
                     if Status::ok((*this).status) {
                         Status::Update((*this).status, {
-                            <VectorDomain<93, DecimalDigitsNode>>::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
+                            VectorDomain_93_DecimalDigitsNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
                                 t_4.p(),
                                 vector_ASTNode::op_index_const(
                                     get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38587,7 +38624,7 @@ impl TupleDomain_97_Literal43_cdeb_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    <VectorDomain<96, GroupSpecifierNode>>::grammar_ValidateCorpusValue_ASTNode_ref_bb6cb(
+                    VectorDomain_96_GroupSpecifierNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_bb6cb(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38887,7 +38924,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     17,
                 ));
@@ -38923,7 +38960,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -38975,7 +39012,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -39388,7 +39425,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -39514,7 +39551,7 @@ impl VariantDomain_66_0_41d5 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     66,
                 ));
@@ -39565,7 +39602,7 @@ impl VariantDomain_66_0_41d5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -39602,7 +39639,7 @@ impl VariantDomain_66_0_41d5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -39888,7 +39925,7 @@ impl VariantDomain_66_0_41d5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -39977,7 +40014,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     1,
                 ));
@@ -40028,7 +40065,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -40062,7 +40099,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -40298,7 +40335,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -40390,7 +40427,7 @@ impl VariantDomain_11_0_0b4a {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     11,
                 ));
@@ -40441,7 +40478,7 @@ impl VariantDomain_11_0_0b4a {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -40472,7 +40509,7 @@ impl VariantDomain_11_0_0b4a {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -40679,7 +40716,7 @@ impl VariantDomain_11_0_0b4a {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -40766,7 +40803,7 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     16,
                 ));
@@ -40817,7 +40854,7 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -40848,7 +40885,7 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -41058,7 +41095,7 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -41148,7 +41185,7 @@ impl VariantDomain_19_0_CharSet9_8b3b {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     19,
                 ));
@@ -41199,7 +41236,7 @@ impl VariantDomain_19_0_CharSet9_8b3b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -41230,7 +41267,7 @@ impl VariantDomain_19_0_CharSet9_8b3b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -41437,7 +41474,7 @@ impl VariantDomain_19_0_CharSet9_8b3b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -41526,7 +41563,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     2,
                 ));
@@ -41577,7 +41614,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -41611,7 +41648,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -41854,7 +41891,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -41969,7 +42006,7 @@ impl VariantDomain_20_1_84bd {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     20,
                 ));
@@ -42020,7 +42057,7 @@ impl VariantDomain_20_1_84bd {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -42065,7 +42102,7 @@ impl VariantDomain_20_1_84bd {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -42427,7 +42464,7 @@ impl VariantDomain_20_1_84bd {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -42523,7 +42560,7 @@ impl VariantDomain_23_1_aed7 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     23,
                 ));
@@ -42574,7 +42611,7 @@ impl VariantDomain_23_1_aed7 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -42611,7 +42648,7 @@ impl VariantDomain_23_1_aed7 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -42897,7 +42934,7 @@ impl VariantDomain_23_1_aed7 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -42997,7 +43034,7 @@ impl VariantDomain_24_2_ecca {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     24,
                 ));
@@ -43048,7 +43085,7 @@ impl VariantDomain_24_2_ecca {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -43091,7 +43128,7 @@ impl VariantDomain_24_2_ecca {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -43447,7 +43484,7 @@ impl VariantDomain_24_2_ecca {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -43545,7 +43582,7 @@ impl VariantDomain_29_0_854d {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     29,
                 ));
@@ -43596,7 +43633,7 @@ impl VariantDomain_29_0_854d {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -43630,7 +43667,7 @@ impl VariantDomain_29_0_854d {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -43878,7 +43915,7 @@ impl VariantDomain_29_0_854d {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -43986,7 +44023,7 @@ impl VariantDomain_30_0_31f2 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     30,
                 ));
@@ -44037,7 +44074,7 @@ impl VariantDomain_30_0_31f2 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -44071,7 +44108,7 @@ impl VariantDomain_30_0_31f2 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -44319,7 +44356,7 @@ impl VariantDomain_30_0_31f2 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -44433,7 +44470,7 @@ impl VariantDomain_31_0_7ef9 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     31,
                 ));
@@ -44484,7 +44521,7 @@ impl VariantDomain_31_0_7ef9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -44527,7 +44564,7 @@ impl VariantDomain_31_0_7ef9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -44898,7 +44935,7 @@ impl VariantDomain_31_0_7ef9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -44989,7 +45026,7 @@ impl VariantDomain_37_0_103b {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     37,
                 ));
@@ -45040,7 +45077,7 @@ impl VariantDomain_37_0_103b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -45074,7 +45111,7 @@ impl VariantDomain_37_0_103b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -45313,7 +45350,7 @@ impl VariantDomain_37_0_103b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -45400,7 +45437,7 @@ impl VariantDomain_39_0_CharSet14_cda5 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     39,
                 ));
@@ -45451,7 +45488,7 @@ impl VariantDomain_39_0_CharSet14_cda5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -45482,7 +45519,7 @@ impl VariantDomain_39_0_CharSet14_cda5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -45694,7 +45731,7 @@ impl VariantDomain_39_0_CharSet14_cda5 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -45784,7 +45821,7 @@ impl VariantDomain_40_0_82eb {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     40,
                 ));
@@ -45835,7 +45872,7 @@ impl VariantDomain_40_0_82eb {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -45866,7 +45903,7 @@ impl VariantDomain_40_0_82eb {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -46067,7 +46104,7 @@ impl VariantDomain_40_0_82eb {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -46154,7 +46191,7 @@ impl VariantDomain_46_1_1619 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     46,
                 ));
@@ -46205,7 +46242,7 @@ impl VariantDomain_46_1_1619 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -46236,7 +46273,7 @@ impl VariantDomain_46_1_1619 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -46444,7 +46481,7 @@ impl VariantDomain_46_1_1619 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -46531,7 +46568,7 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     47,
                 ));
@@ -46582,7 +46619,7 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -46613,7 +46650,7 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -46816,7 +46853,7 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -46888,11 +46925,11 @@ impl VariantDomain_49_0_f078 {
         let _current_value = rt::guard(current_value);
         let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
-        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == current_value_id {
-            is_current_value_mutable = <VectorDomain<118, NonemptyClassRangesNode>>::IsMutable(current_value);
+        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == current_value_id {
+            is_current_value_mutable = VectorDomain_118_NonemptyClassRangesNode_0_1::IsMutable(current_value);
         }
-        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == current_value_id {
-            is_current_value_mutable = <VectorDomain<119, ClassSetExpressionNode>>::IsMutable(current_value);
+        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == current_value_id {
+            is_current_value_mutable = VectorDomain_119_ClassSetExpressionNode_0_1::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -46906,7 +46943,7 @@ impl VariantDomain_49_0_f078 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     49,
                 ));
@@ -46957,7 +46994,7 @@ impl VariantDomain_49_0_f078 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -46967,11 +47004,11 @@ impl VariantDomain_49_0_f078 {
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
         let _child = rt::guard(child);
-        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == (*child).type_id {
-            <VectorDomain<118, NonemptyClassRangesNode>>::grammar_ToString_string_ref_ASTNode_ref_e4acf(output, child);
+        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*child).type_id {
+            VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_ToString_string_ref_ASTNode_ref_e4acf(output, child);
         }
-        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == (*child).type_id {
-            <VectorDomain<119, ClassSetExpressionNode>>::grammar_ToString_string_ref_ASTNode_ref_5eab3(output, child);
+        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*child).type_id {
+            VectorDomain_119_ClassSetExpressionNode_0_1::grammar_ToString_string_ref_ASTNode_ref_5eab3(output, child);
         }
     }
 
@@ -46988,7 +47025,7 @@ impl VariantDomain_49_0_f078 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -46999,15 +47036,15 @@ impl VariantDomain_49_0_f078 {
         {
             rt::temp!(t_2, IRObject);
             rt::temp!(t_3, IRObject);
-            if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == child_id {
-                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_SerializeCorpus_ASTNode_ref_141f5(
+            if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == child_id {
+                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_SerializeCorpus_ASTNode_ref_141f5(
                     t_2.p(),
                     vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
                 );
                 vector_IRObject::push_back_IRObject_ref(inner_subs, t_2.live());
             }
-            if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == child_id {
-                <VectorDomain<119, ClassSetExpressionNode>>::grammar_SerializeCorpus_ASTNode_ref_ef82f(
+            if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == child_id {
+                VectorDomain_119_ClassSetExpressionNode_0_1::grammar_SerializeCorpus_ASTNode_ref_ef82f(
                     t_3.p(),
                     vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
                 );
@@ -47056,7 +47093,7 @@ impl VariantDomain_49_0_f078 {
             if !__optional_storage_base_ASTNode::__Cr_has_value_const_c7ad7(
                 &raw const child_node.base.base.base.base.base,
             ) {
-                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_ParseCorpus_IRObject_ref_02c65(
+                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_ParseCorpus_IRObject_ref_02c65(
                     t_1.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
@@ -47068,7 +47105,7 @@ impl VariantDomain_49_0_f078 {
             if !__optional_storage_base_ASTNode::__Cr_has_value_const_c7ad7(
                 &raw const child_node.base.base.base.base.base,
             ) {
-                <VectorDomain<119, ClassSetExpressionNode>>::grammar_ParseCorpus_IRObject_ref_5e980(
+                VectorDomain_119_ClassSetExpressionNode_0_1::grammar_ParseCorpus_IRObject_ref_5e980(
                     t_2.p(),
                     (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
@@ -47144,8 +47181,8 @@ impl VariantDomain_49_0_f078 {
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == (*child).type_id {
-                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_ValidateCorpusValue_ASTNode_ref_16e66(
+            if if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*child).type_id {
+                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_16e66(
                     t_1.p(),
                     child,
                 );
@@ -47154,8 +47191,8 @@ impl VariantDomain_49_0_f078 {
             } else {
                 true
             } {
-                if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == (*child).type_id {
-                    <VectorDomain<119, ClassSetExpressionNode>>::grammar_ValidateCorpusValue_ASTNode_ref_bdc36(
+                if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*child).type_id {
+                    VectorDomain_119_ClassSetExpressionNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_bdc36(
                         t_2.p(),
                         child,
                     );
@@ -47174,11 +47211,11 @@ impl VariantDomain_49_0_f078 {
         only_shrink: bool,
     ) {
         let current_value = vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children));
-        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == (*current_value).type_id {
-            <VectorDomain<118, NonemptyClassRangesNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_fc6a6(current_value, prng, metadata, only_shrink);
+        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*current_value).type_id {
+            VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_fc6a6(current_value, prng, metadata, only_shrink);
         }
-        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == (*current_value).type_id {
-            <VectorDomain<119, ClassSetExpressionNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_102fa(current_value, prng, metadata, only_shrink);
+        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*current_value).type_id {
+            VectorDomain_119_ClassSetExpressionNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_102fa(current_value, prng, metadata, only_shrink);
         }
     }
 
@@ -47196,7 +47233,7 @@ impl VariantDomain_49_0_f078 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -47291,7 +47328,7 @@ impl VariantDomain_50_0_7e5a {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     50,
                 ));
@@ -47342,7 +47379,7 @@ impl VariantDomain_50_0_7e5a {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -47376,7 +47413,7 @@ impl VariantDomain_50_0_7e5a {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -47626,7 +47663,7 @@ impl VariantDomain_50_0_7e5a {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -47730,7 +47767,7 @@ impl VariantDomain_51_0_d708 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     51,
                 ));
@@ -47781,7 +47818,7 @@ impl VariantDomain_51_0_d708 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -47815,7 +47852,7 @@ impl VariantDomain_51_0_d708 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -48065,7 +48102,7 @@ impl VariantDomain_51_0_d708 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -48158,7 +48195,7 @@ impl VariantDomain_52_0_Literal8_716d {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     52,
                 ));
@@ -48209,7 +48246,7 @@ impl VariantDomain_52_0_Literal8_716d {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -48240,7 +48277,7 @@ impl VariantDomain_52_0_Literal8_716d {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -48445,7 +48482,7 @@ impl VariantDomain_52_0_Literal8_716d {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -48539,7 +48576,7 @@ impl VariantDomain_53_0_e129 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     53,
                 ));
@@ -48590,7 +48627,7 @@ impl VariantDomain_53_0_e129 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -48621,7 +48658,7 @@ impl VariantDomain_53_0_e129 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -48829,7 +48866,7 @@ impl VariantDomain_53_0_e129 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -48921,7 +48958,7 @@ impl VariantDomain_54_0_Literal11_081b {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     54,
                 ));
@@ -48972,7 +49009,7 @@ impl VariantDomain_54_0_Literal11_081b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -49009,7 +49046,7 @@ impl VariantDomain_54_0_Literal11_081b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -49286,7 +49323,7 @@ impl VariantDomain_54_0_Literal11_081b {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -49399,7 +49436,7 @@ impl VariantDomain_55_0_cb66 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     55,
                 ));
@@ -49450,7 +49487,7 @@ impl VariantDomain_55_0_cb66 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -49484,7 +49521,7 @@ impl VariantDomain_55_0_cb66 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -49768,7 +49805,7 @@ impl VariantDomain_55_0_cb66 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -49864,7 +49901,7 @@ impl VariantDomain_56_0_0da9 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     56,
                 ));
@@ -49915,7 +49952,7 @@ impl VariantDomain_56_0_0da9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -49946,7 +49983,7 @@ impl VariantDomain_56_0_0da9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -50158,7 +50195,7 @@ impl VariantDomain_56_0_0da9 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -50248,7 +50285,7 @@ impl VariantDomain_60_2_3a50 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     60,
                 ));
@@ -50299,7 +50336,7 @@ impl VariantDomain_60_2_3a50 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -50333,7 +50370,7 @@ impl VariantDomain_60_2_3a50 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -50583,7 +50620,7 @@ impl VariantDomain_60_2_3a50 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -50671,7 +50708,7 @@ impl VariantDomain_61_1_69d8 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<14>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Impossible at".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Impossible at\0"),
                     ),
                     61,
                 ));
@@ -50722,7 +50759,7 @@ impl VariantDomain_61_1_69d8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"This is not a variant ast node.".as_ptr() as *const [i8; 32],
+                    rt::literal(b"This is not a variant ast node.\0"),
                 ));
             }
         }
@@ -50753,7 +50790,7 @@ impl VariantDomain_61_1_69d8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Invalid node!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Invalid node!\0"),
                 ));
             }
         }
@@ -50965,7 +51002,7 @@ impl VariantDomain_61_1_69d8 {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"No alternative to switch!".as_ptr() as *const [i8; 26],
+                    rt::literal(b"No alternative to switch!\0"),
                 ));
             }
         }
@@ -52215,7 +52252,7 @@ impl VariantDomain_49_0_f078_InitWithBudget_Lambda {
             vector_ASTNode::__Cr_push_back_ASTNode_ref_0d26c(
                 get_vector_ASTNode_5f90(&raw mut (*(*this).result).children),
                 {
-                    <VectorDomain<118, NonemptyClassRangesNode>>::grammar_InitWithBudget_BitGenRef_i32_b1b36(
+                    VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_InitWithBudget_BitGenRef_i32_b1b36(
                         t_1.p(),
                         *(*this).prng,
                         *(*this).generation_budget,
@@ -52236,7 +52273,7 @@ impl VariantDomain_49_0_f078_InitWithBudget_Lambda {
             vector_ASTNode::__Cr_push_back_ASTNode_ref_0d26c(
                 get_vector_ASTNode_5f90(&raw mut (*(*this).result).children),
                 {
-                    <VectorDomain<119, ClassSetExpressionNode>>::grammar_InitWithBudget_BitGenRef_i32_e37db(
+                    VectorDomain_119_ClassSetExpressionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e37db(
                         t_1.p(),
                         *(*this).prng,
                         *(*this).generation_budget,
@@ -53335,10 +53372,10 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8_SwitchToAlternative_Lambda_692 
 impl VariantDomain_49_0_f078_SwitchToAlternative_Lambda_692 {
     #[inline]
     pub unsafe fn call_6146(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
-        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == *(*this).child_type_id {
+        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == *(*this).child_type_id {
             *(*this).current_choice = I.to_usize::<0>() as i32;
         }
-        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == *(*this).child_type_id {
+        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == *(*this).child_type_id {
             *(*this).current_choice = I_2.to_usize::<1>() as i32;
         }
     }
@@ -54686,7 +54723,7 @@ impl VariantDomain_49_0_f078_SwitchToAlternative_Lambda_703 {
             rt::temp!(t_1, ASTNode);
             rt::temp!(t_3, ASTNode);
             if *(*this).choice as usize == I.to_usize::<0>() {
-                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_InitWithBudget_BitGenRef_i32_b1b36(
+                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_InitWithBudget_BitGenRef_i32_b1b36(
                     t_1.p(),
                     *(*this).prng,
                     kMaxGenerationNum,
@@ -54698,7 +54735,7 @@ impl VariantDomain_49_0_f078_SwitchToAlternative_Lambda_703 {
                 );
             }
             if *(*this).choice as usize == I_2.to_usize::<1>() {
-                <VectorDomain<119, ClassSetExpressionNode>>::grammar_InitWithBudget_BitGenRef_i32_e37db(
+                VectorDomain_119_ClassSetExpressionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e37db(
                     t_3.p(),
                     *(*this).prng,
                     kMaxGenerationNum,
@@ -55276,7 +55313,7 @@ impl InGrammarImpl_PatternNode {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<32>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"Parsing is not implemented yet!".as_ptr() as *const [i8; 32],
+                rt::literal(b"Parsing is not implemented yet!\0"),
             ));
         }
         *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
@@ -55358,7 +55395,7 @@ impl InGrammarImpl_PatternNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Out of bound!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Out of bound!\0"),
                 ));
             }
         }
@@ -55373,7 +55410,7 @@ impl InGrammarImpl_PatternNode {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"Out of bound!".as_ptr() as *const [i8; 14],
+                    rt::literal(b"Out of bound!\0"),
                 ));
             }
         }

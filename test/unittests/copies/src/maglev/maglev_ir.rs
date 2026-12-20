@@ -29,7 +29,7 @@ impl NodeBase {
         let size_before_inputs: usize = 0;
         let _cmp = CmpLEImpl_usize_i32(input_count, Self::kMaxInputs);
         rt::check!(_cmp, V8_Fatal, c"input_count <= kMaxInputs");
-        let size_before_node = size_before_inputs.wrapping_add(input_count.wrapping_mul(size_of::<*mut ValueNode>()));
+        let size_before_node = size_before_inputs + input_count.wrapping_mul(size_of::<*mut ValueNode>());
         let size = size_before_node.wrapping_add(size_of::<Float64Constant>());
         let raw_buffer = Zone::Allocate(zone, size) as usize as isize;
         let node_buffer = (raw_buffer as usize).wrapping_add(size_before_node) as *mut rt::c_void;

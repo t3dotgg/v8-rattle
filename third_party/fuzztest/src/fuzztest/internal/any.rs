@@ -2516,7 +2516,7 @@ impl AnyBase {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<45>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Inconsistent state between value and vtable.".as_ptr() as *const [i8; 45],
+                    rt::literal(b"Inconsistent state between value and vtable.\0"),
                 ));
             }
         }
@@ -3077,9 +3077,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3095,9 +3095,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3118,9 +3118,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3136,9 +3136,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3159,9 +3159,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3177,9 +3177,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3200,9 +3200,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3218,9 +3218,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3241,9 +3241,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3259,9 +3259,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3282,9 +3282,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3300,9 +3300,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3323,9 +3323,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3341,9 +3341,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3364,9 +3364,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3382,9 +3382,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3405,9 +3405,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3423,9 +3423,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3446,9 +3446,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3464,9 +3464,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3487,9 +3487,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3505,9 +3505,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3528,9 +3528,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3546,9 +3546,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3569,9 +3569,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3587,9 +3587,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3610,9 +3610,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3628,9 +3628,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3651,9 +3651,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3669,9 +3669,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3692,9 +3692,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3710,9 +3710,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3733,9 +3733,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3751,9 +3751,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3774,9 +3774,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3792,9 +3792,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3815,9 +3815,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3833,9 +3833,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3856,9 +3856,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3874,9 +3874,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3897,9 +3897,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3915,9 +3915,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3938,9 +3938,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3956,9 +3956,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -3979,9 +3979,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -3997,9 +3997,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4020,9 +4020,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4038,9 +4038,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4061,9 +4061,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4079,9 +4079,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4102,9 +4102,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4120,9 +4120,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4143,9 +4143,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4161,9 +4161,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4184,9 +4184,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4202,9 +4202,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4225,9 +4225,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4243,9 +4243,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4266,9 +4266,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4284,9 +4284,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4307,9 +4307,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4325,9 +4325,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4348,9 +4348,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4366,9 +4366,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4389,9 +4389,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4407,9 +4407,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4430,9 +4430,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4448,9 +4448,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4471,9 +4471,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4489,9 +4489,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4512,9 +4512,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4530,9 +4530,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4553,9 +4553,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4571,9 +4571,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4594,9 +4594,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4612,9 +4612,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4635,9 +4635,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4653,9 +4653,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4676,9 +4676,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4694,9 +4694,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4717,9 +4717,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4735,9 +4735,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4758,9 +4758,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4776,9 +4776,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4799,9 +4799,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4817,9 +4817,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4840,9 +4840,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4858,9 +4858,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4881,9 +4881,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4899,9 +4899,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4922,9 +4922,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4940,9 +4940,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -4963,9 +4963,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -4981,9 +4981,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5004,9 +5004,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5022,9 +5022,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5045,9 +5045,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5063,9 +5063,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5086,9 +5086,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5104,9 +5104,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5127,9 +5127,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5145,9 +5145,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5168,9 +5168,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5186,9 +5186,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5209,9 +5209,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5227,9 +5227,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5250,9 +5250,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5268,9 +5268,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5291,9 +5291,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5309,9 +5309,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5332,9 +5332,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5350,9 +5350,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5373,9 +5373,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5391,9 +5391,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5414,9 +5414,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5432,9 +5432,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5455,9 +5455,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5473,9 +5473,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5496,9 +5496,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5514,9 +5514,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5537,9 +5537,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5555,9 +5555,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5578,9 +5578,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5596,9 +5596,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5619,9 +5619,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5637,9 +5637,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5660,9 +5660,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5678,9 +5678,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5701,9 +5701,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5719,9 +5719,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5742,9 +5742,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5760,9 +5760,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5785,9 +5785,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5803,9 +5803,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5826,9 +5826,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5844,9 +5844,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5867,9 +5867,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5885,9 +5885,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5908,9 +5908,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5926,9 +5926,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5949,9 +5949,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -5967,9 +5967,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -5990,9 +5990,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6008,9 +6008,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6031,9 +6031,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6049,9 +6049,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6072,9 +6072,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6090,9 +6090,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6113,9 +6113,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6131,9 +6131,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6154,9 +6154,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6172,9 +6172,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6195,9 +6195,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6213,9 +6213,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6236,9 +6236,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6254,9 +6254,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6277,9 +6277,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6295,9 +6295,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6318,9 +6318,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6336,9 +6336,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6359,9 +6359,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6377,9 +6377,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6400,9 +6400,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6418,9 +6418,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6441,9 +6441,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6459,9 +6459,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6482,9 +6482,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6500,9 +6500,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6523,9 +6523,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6541,9 +6541,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6564,9 +6564,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6582,9 +6582,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6605,9 +6605,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6623,9 +6623,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6646,9 +6646,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6664,9 +6664,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6687,9 +6687,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6705,9 +6705,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6728,9 +6728,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6746,9 +6746,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6769,9 +6769,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6787,9 +6787,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6810,9 +6810,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6828,9 +6828,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6851,9 +6851,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6869,9 +6869,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6892,9 +6892,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6910,9 +6910,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6933,9 +6933,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6951,9 +6951,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -6974,9 +6974,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -6992,9 +6992,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7015,9 +7015,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7033,9 +7033,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7056,9 +7056,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7074,9 +7074,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7097,9 +7097,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7115,9 +7115,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7138,9 +7138,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7156,9 +7156,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7179,9 +7179,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7197,9 +7197,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7220,9 +7220,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7238,9 +7238,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7261,9 +7261,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7279,9 +7279,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7302,9 +7302,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7320,9 +7320,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7343,9 +7343,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7361,9 +7361,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7384,9 +7384,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7402,9 +7402,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7425,9 +7425,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7443,9 +7443,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7466,9 +7466,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7484,9 +7484,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7507,9 +7507,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7525,9 +7525,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7548,9 +7548,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7566,9 +7566,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7589,9 +7589,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7607,9 +7607,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7630,9 +7630,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7648,9 +7648,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7671,9 +7671,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7689,9 +7689,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7712,9 +7712,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7730,9 +7730,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7753,9 +7753,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7771,9 +7771,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7794,9 +7794,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7812,9 +7812,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7835,9 +7835,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7853,9 +7853,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7876,9 +7876,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7894,9 +7894,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7917,9 +7917,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7935,9 +7935,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7958,9 +7958,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -7976,9 +7976,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -7999,9 +7999,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8017,9 +8017,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8040,9 +8040,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8058,9 +8058,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8081,9 +8081,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8099,9 +8099,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8122,9 +8122,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8140,9 +8140,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8163,9 +8163,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8181,9 +8181,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8204,9 +8204,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8222,9 +8222,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8245,9 +8245,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8263,9 +8263,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8286,9 +8286,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8304,9 +8304,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8327,9 +8327,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8345,9 +8345,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8368,9 +8368,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8386,9 +8386,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8409,9 +8409,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8427,9 +8427,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8450,9 +8450,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8468,9 +8468,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8491,9 +8491,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8509,9 +8509,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8532,9 +8532,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8550,9 +8550,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8573,9 +8573,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8591,9 +8591,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8614,9 +8614,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8632,9 +8632,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8655,9 +8655,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8673,9 +8673,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8696,9 +8696,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8714,9 +8714,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8737,9 +8737,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8755,9 +8755,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8778,9 +8778,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8796,9 +8796,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8819,9 +8819,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8837,9 +8837,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8860,9 +8860,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8878,9 +8878,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8901,9 +8901,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8919,9 +8919,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8942,9 +8942,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -8960,9 +8960,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -8983,9 +8983,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9001,9 +9001,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9024,9 +9024,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9042,9 +9042,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9065,9 +9065,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9083,9 +9083,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9106,9 +9106,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9124,9 +9124,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9149,9 +9149,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9167,9 +9167,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9190,9 +9190,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9208,9 +9208,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9231,9 +9231,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9249,9 +9249,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9272,9 +9272,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9290,9 +9290,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9313,9 +9313,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9331,9 +9331,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9354,9 +9354,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9372,9 +9372,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9395,9 +9395,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9413,9 +9413,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9436,9 +9436,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9454,9 +9454,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9477,9 +9477,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9495,9 +9495,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9518,9 +9518,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9536,9 +9536,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9559,9 +9559,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9577,9 +9577,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9600,9 +9600,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9618,9 +9618,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9641,9 +9641,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9659,9 +9659,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9682,9 +9682,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9700,9 +9700,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9723,9 +9723,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9741,9 +9741,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9764,9 +9764,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9782,9 +9782,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9805,9 +9805,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9823,9 +9823,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9846,9 +9846,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9864,9 +9864,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9887,9 +9887,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9905,9 +9905,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9928,9 +9928,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9946,9 +9946,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -9969,9 +9969,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -9987,9 +9987,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10012,9 +10012,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10030,9 +10030,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10053,9 +10053,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10071,9 +10071,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10094,9 +10094,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10112,9 +10112,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10135,9 +10135,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10153,9 +10153,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10176,9 +10176,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10194,9 +10194,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10217,9 +10217,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10235,9 +10235,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10258,9 +10258,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10276,9 +10276,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10299,9 +10299,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10317,9 +10317,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10340,9 +10340,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10358,9 +10358,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10383,9 +10383,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10401,9 +10401,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10424,9 +10424,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10442,9 +10442,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10467,9 +10467,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10485,9 +10485,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10508,9 +10508,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10526,9 +10526,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10549,9 +10549,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10567,9 +10567,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10590,9 +10590,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10608,9 +10608,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10631,9 +10631,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10649,9 +10649,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10672,9 +10672,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10690,9 +10690,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10713,9 +10713,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10731,9 +10731,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10754,9 +10754,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10772,9 +10772,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10795,9 +10795,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10813,9 +10813,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10836,9 +10836,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10854,9 +10854,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10877,9 +10877,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10895,9 +10895,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10918,9 +10918,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10936,9 +10936,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -10959,9 +10959,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -10977,9 +10977,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11000,9 +11000,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11018,9 +11018,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11041,9 +11041,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11059,9 +11059,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11082,9 +11082,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11100,9 +11100,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11123,9 +11123,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11141,9 +11141,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11164,9 +11164,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11182,9 +11182,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11205,9 +11205,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11223,9 +11223,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11246,9 +11246,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11264,9 +11264,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11287,9 +11287,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11305,9 +11305,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11328,9 +11328,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11346,9 +11346,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11369,9 +11369,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Object is empty!".as_ptr() as *const [i8; 17],
+                    rt::literal(b"Object is empty!\0"),
                 ));
             }
         }
@@ -11387,9 +11387,9 @@ impl AnyBase {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<12>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Wrong type!".as_ptr() as *const [i8; 12],
+                    rt::literal(b"Wrong type!\0"),
                 ));
             }
         }
@@ -11455,7 +11455,7 @@ impl AnyBase {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<33>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"CopyFrom called on a full object".as_ptr() as *const [i8; 33],
+                    rt::literal(b"CopyFrom called on a full object\0"),
                 ));
             }
         }
@@ -13410,7 +13410,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn CopyImpl_vector_u8(p: *mut rt::c_void) -> *mut rt::c_void {
         let p_1 = rt::operator_new(size_of::<vector_JsType>()) as *mut vector_JsType;
-        vector_JsType::__Cr_ctor_T_b7b0f(p_1, p as *const vector_JsType);
+        vector_JsType::__Cr_ctor_T_02379(p_1, p as *const vector_JsType);
         p_1 as *mut rt::c_void
     }
 

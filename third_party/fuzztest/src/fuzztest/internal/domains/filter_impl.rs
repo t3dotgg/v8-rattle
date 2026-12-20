@@ -328,7 +328,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
                 rt::temp!(t_3, basic_string<i8>);
                 if !((*this).num_skips_ <= 100 || (*this).num_skips_ as f64 <= 0.9 * (*this).num_values_ as f64) {
                     ctor_i8_ptr_i32_i8_ptr(t_2.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h".as_ptr(), 116, c"num_skips_ <= 100 || static_cast<double>(num_skips_) <= .9 * static_cast<double>(num_values_)".as_ptr());
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_2.live() as *mut LogMessage), c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40]), {
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_2.live() as *mut LogMessage), rt::literal(b"[Failed precondition] Incorrect usage: \0")), {
                         StrFormat_usize_usize(t_3.p(), {
                             t_4 = str_format_internal_FormatSpecTemplate_9b98b::<655355, 655355>::new(c"\n\n[!] Ineffective use of Filter() detected!\n\nFilter predicate failed on more than 90%% of the samples.\n%d out of %d have failed.\n\nPlease use Filter() only to skip unlikely values. To filter out a significant\nchunk of the input domain, consider defining a custom domain by construction.\nSee more details in the User Guide.\n".as_ptr());
                             &raw const t_4
@@ -605,7 +605,7 @@ impl FilterImpl<Flags<i32>> {
                 rt::temp!(t_2, basic_string<i8>);
                 if !((*this).num_skips_ <= 100 || (*this).num_skips_ as f64 <= 0.9 * (*this).num_values_ as f64) {
                     ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h".as_ptr(), 116, c"num_skips_ <= 100 || static_cast<double>(num_skips_) <= .9 * static_cast<double>(num_values_)".as_ptr());
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_1.live() as *mut LogMessage), c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40]), {
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_1.live() as *mut LogMessage), rt::literal(b"[Failed precondition] Incorrect usage: \0")), {
                         StrFormat_usize_usize(t_2.p(), {
                             t_3 = str_format_internal_FormatSpecTemplate_9b98b::<655355, 655355>::new(c"\n\n[!] Ineffective use of Filter() detected!\n\nFilter predicate failed on more than 90%% of the samples.\n%d out of %d have failed.\n\nPlease use Filter() only to skip unlikely values. To filter out a significant\nchunk of the input domain, consider defining a custom domain by construction.\nSee more details in the User Guide.\n".as_ptr());
                             &raw const t_3

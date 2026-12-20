@@ -245,7 +245,7 @@ impl SyntaxChecker {
             origin,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<24, 24>(
                 isolate,
-                c"redline-syntax-check.js".as_ptr() as *const [i8; 24],
+                rt::literal(b"redline-syntax-check.js\0"),
                 new_string_type::kNormal,
             )),
             0,

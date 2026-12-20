@@ -1697,7 +1697,7 @@ impl WorkloadsTest_BasicFunctionality_Test {
         let mut persistent_count: usize = 0;
         rt::local!(persistents, [*mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>; 100000]);
         for i in 0..1000i32 {
-            let size = 128i32.wrapping_add(i.wrapping_mul(8)) as u32;
+            let size = (128 + i * 8) as u32;
             total = total.wrapping_add(size as usize);
             let p_37 = rt::operator_new(size_of::<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>())
                 as *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>;

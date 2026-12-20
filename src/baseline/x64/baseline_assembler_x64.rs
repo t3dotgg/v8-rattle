@@ -439,7 +439,7 @@ impl BaselineAssembler {
                     Assembler::sarq_Register(
                         (*this).masm_ as *mut Assembler,
                         lhs,
-                        Immediate::new((kSmiShiftSize + kSmiTagSize).wrapping_add(shift)),
+                        Immediate::new(kSmiShiftSize + kSmiTagSize + shift),
                     );
                     Assembler::shlq_Register(
                         (*this).masm_ as *mut Assembler,
@@ -730,7 +730,7 @@ impl PushHelper_RegisterList {
                 BaselineAssembler::masm(basm),
                 list.op_index(reg_index as usize),
             );
-            reg_index = reg_index.wrapping_sub(1);
+            reg_index -= 1;
         }
         list.register_count()
     }
@@ -1679,10 +1679,10 @@ impl BaselineAssembler {
         } else {
             let mut tagged = TaggedRegister::new(context);
             Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
-            depth = depth.wrapping_sub(1);
+            depth -= 1;
             while depth > 0 {
                 Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
-                depth = depth.wrapping_sub(1);
+                depth -= 1;
             }
             Self::LoadTaggedField_Register_TaggedRegister_i32(
                 this,
@@ -1715,10 +1715,10 @@ impl BaselineAssembler {
         if depth > 0 {
             let mut tagged = TaggedRegister::new(context);
             Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
-            depth = depth.wrapping_sub(1);
+            depth -= 1;
             while depth > 0 {
                 Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
-                depth = depth.wrapping_sub(1);
+                depth -= 1;
             }
             // Decompress tagged pointer.
             Assembler::orq_Register_Register(
@@ -1740,10 +1740,10 @@ impl BaselineAssembler {
             Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kExtensionOffset);
         } else {
             Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
-            depth = depth.wrapping_sub(1);
+            depth -= 1;
             while depth > 0 {
                 Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
-                depth = depth.wrapping_sub(1);
+                depth -= 1;
             }
             Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kExtensionOffset);
         }
@@ -1755,7 +1755,7 @@ impl BaselineAssembler {
                 offset_of!(SourceTextModule, regular_exports_) as i32,
             );
             // The actual array index is (cell_index - 1).
-            cell_index = cell_index.wrapping_sub(1);
+            cell_index -= 1;
         } else {
             Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(
                 this,
@@ -1791,10 +1791,10 @@ impl BaselineAssembler {
             Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kExtensionOffset);
         } else {
             Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
-            depth = depth.wrapping_sub(1);
+            depth -= 1;
             while depth > 0 {
                 Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
-                depth = depth.wrapping_sub(1);
+                depth -= 1;
             }
             Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kExtensionOffset);
         }

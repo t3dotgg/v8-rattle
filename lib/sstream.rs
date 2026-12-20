@@ -18,6 +18,7 @@ use crate::lib::istream::iostream;
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
+use rt::offset_of;
 
 // Class template basic_stringbuf [stringbuf]
 
@@ -106,7 +107,7 @@ impl stringbuf {
             if ((*this).__mode_ & (ios_base::app | ios_base::ate)) != 0 {
                 while sz > 2147483647 {
                     streambuf::pbump(this as *mut streambuf, i32::MAX);
-                    sz = sz.wrapping_sub(2147483647);
+                    sz -= 2147483647;
                 }
                 if sz > 0 {
                     streambuf::pbump(this as *mut streambuf, sz as i32);
@@ -160,7 +161,7 @@ impl ostringstream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, ostringstream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(112) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -174,7 +175,7 @@ impl ostringstream {
     /// [ostringstream.cons] Constructors:
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(112) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::ctor_base(this, ostringstream_VTT.p() as *const *const rt::Table);
     }
@@ -217,7 +218,7 @@ impl stringstream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, stringstream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(128) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -232,7 +233,7 @@ impl stringstream {
     /// [stringstream.cons] constructors
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(128) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::ctor_base(this, stringstream_VTT.p() as *const *const rt::Table);
     }
@@ -252,7 +253,7 @@ impl stringstream {
 
     #[inline]
     pub unsafe fn __Cr_ctor_string_ref_u32_e9045(this: *mut Self, __s: *const basic_string<i8>, __wch: u32) {
-        ios::ctor((this as *mut u8).add(128) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::__Cr_ctor_base_string_ref_u32_1150a(this, stringstream_VTT.p() as *const *const rt::Table, __s, __wch);
     }

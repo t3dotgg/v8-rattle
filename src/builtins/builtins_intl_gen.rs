@@ -97,7 +97,7 @@ impl IntlBuiltinsAssembler {
     #[inline]
     pub unsafe fn GetChar(this: *mut Self, seq_string: TNode<SeqOneByteString>, index: i32) -> TNode<Uint8T> {
         let effective_offset = (SeqOneByteString::OffsetOfDataStart_SeqOneByteString() as usize)
-            .wrapping_add(size_of::<u8>().wrapping_mul(index as usize))
+            .wrapping_add(size_of::<u8>() * index as usize)
             .wrapping_sub(kHeapObjectTag as usize);
         CodeAssembler::Load_Uint8T_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
@@ -886,7 +886,7 @@ impl IntlBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_did_change = rt::guard(var_did_change);
-            let push_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            let push_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[var_cursor as *mut CodeAssemblerVariable, var_did_change as *mut CodeAssemblerVariable]
                         as *const [*mut CodeAssemblerVariable; 2]

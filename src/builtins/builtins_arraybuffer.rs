@@ -12,7 +12,7 @@ use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_BackingStore_43bf7;
 use crate::lib::__optional::nullopt_t::nullopt_;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_3721};
+use crate::lib::__utility::pair::pair_3721;
 use crate::lib::array::array_DirectHandle_Object_1;
 use crate::opaque::{HasGuardRegionsTag, InitializedFlagTag, ResizableFlagTag, SharedFlagTag};
 use crate::src::base::atomicops::Relaxed_Memcpy;
@@ -181,10 +181,8 @@ pub unsafe fn ConstructBuffer(
     // BackingStore allocation may GC which is not observable itself.
     let mut parts = TryAllocateBackingStore(isolate, shared, resizable, length, max_length, initialized);
     let _parts = rt::guard(&raw mut parts);
-    let backing_store =
-        __Cr_get_T_610_8d36b::<__Cr_unique_ptr_BackingStore_43bf7, __Cr_optional_15d95<i32>>(&raw mut parts);
-    let range_error =
-        __Cr_get_T_610_04e97::<__Cr_unique_ptr_BackingStore_43bf7, __Cr_optional_15d95<i32>>(&raw mut parts);
+    let backing_store = &raw mut parts.first;
+    let range_error = &raw mut parts.second;
     let mut result = DirectHandle::<JSObject>::new();
     if !JSObject::New(
         target,

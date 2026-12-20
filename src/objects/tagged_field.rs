@@ -2170,12 +2170,12 @@ pub struct SmiBitFieldMember<Group> {
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct UnalignedValueMember<T, const N: usize = 8> {
+pub struct UnalignedValueMember<T, const N: usize> {
     pub storage_: [i8; N],
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl UnalignedValueMember<usize> {
+impl UnalignedValueMember<usize, 8> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, value: usize) { Self::set_value(this, value); }
 
@@ -2190,7 +2190,7 @@ impl UnalignedValueMember<usize> {
     }
 }
 
-impl UnalignedValueMember<Float64> {
+impl UnalignedValueMember<Float64, 8> {
     #[inline]
     pub unsafe fn ctor_Float64(this: *mut Self, value: Float64) { Self::set_value_Float64(this, value); }
 
@@ -2224,52 +2224,56 @@ impl UnalignedValueMember<HashSeed_Data, 32> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnalignedDoubleMember {
-    pub base: UnalignedValueMember<Float64>,
+    pub base: UnalignedValueMember<Float64, 8>,
 }
 
 impl UnalignedDoubleMember {
     #[inline]
     pub unsafe fn ctor_Float64(this: *mut Self, value: Float64) {
-        <UnalignedValueMember<Float64>>::ctor_Float64(this as *mut UnalignedValueMember<Float64>, value);
+        UnalignedValueMember::<Float64, 8>::ctor_Float64(this as *mut UnalignedValueMember<Float64, 8>, value);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, value: f64) {
-        <UnalignedValueMember<Float64>>::ctor_Float64(
-            this as *mut UnalignedValueMember<Float64>,
+        UnalignedValueMember::<Float64, 8>::ctor_Float64(
+            this as *mut UnalignedValueMember<Float64, 8>,
             Float64::FromMaybeNaN(value),
         );
     }
 
     #[inline]
     pub unsafe fn value(this: *const Self) -> f64 {
-        Float64::get_scalar(&<UnalignedValueMember<Float64>>::internal_value_const_e669e(
-            this as *const UnalignedValueMember<Float64>,
+        Float64::get_scalar(&UnalignedValueMember::<Float64, 8>::internal_value_const_e669e(
+            this as *const UnalignedValueMember<Float64, 8>,
         ))
     }
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: f64) {
-        <UnalignedValueMember<Float64>>::set_value_Float64(
-            this as *mut UnalignedValueMember<Float64>,
+        UnalignedValueMember::<Float64, 8>::set_value_Float64(
+            this as *mut UnalignedValueMember<Float64, 8>,
             Float64::FromMaybeNaN(value),
         );
     }
 
     #[inline]
     pub unsafe fn value_as_bits(this: *const Self) -> usize {
-        <UnalignedValueMember<Float64>>::internal_value_const_e669e(this as *const UnalignedValueMember<Float64>)
+        UnalignedValueMember::<Float64, 8>::internal_value_const_e669e(this as *const UnalignedValueMember<Float64, 8>)
             .get_bits()
     }
 
     #[inline]
     pub unsafe fn set_value_as_bits(this: *mut Self, value: usize) {
-        <UnalignedValueMember<Float64>>::set_value_Float64(
-            this as *mut UnalignedValueMember<Float64>,
+        UnalignedValueMember::<Float64, 8>::set_value_Float64(
+            this as *mut UnalignedValueMember<Float64, 8>,
             Float64::FromBits(value),
         );
     }
 }
+
+const _: () = assert!(align_of::<UnalignedDoubleMember>() == align_of::<u32>());
+
+const _: () = assert!(size_of::<UnalignedDoubleMember>() == size_of::<f64>());
 
 /// JSDispatchHandleMember stores a 32-bit JSDispatchHandle as a member of a
 /// HeapObject subclass. Explicit padding must be added to the containing
@@ -2286,6 +2290,8 @@ impl JSDispatchHandleMember {
     #[inline]
     pub unsafe fn new() -> Self { Self { storage_: atomic_u32::__Cr_new_T_c444d(0) } }
 }
+
+const _: () = assert!(size_of::<JSDispatchHandleMember>() == size_of::<u32>());
 
 // OFFSET_OF_DATA_START(T) returns the offset of the FLEXIBLE_ARRAY_MEMBER of
 // the class T.

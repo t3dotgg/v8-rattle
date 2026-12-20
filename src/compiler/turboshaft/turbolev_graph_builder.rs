@@ -27,9 +27,7 @@ use crate::lib::__ranges::transform_view::{
     ranges_transform_view_iota_view_i32_i32_Lambda_f3d51, transform_view, transform_view___iterator,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_V_Word64_V_Object, pair_const_i32_5d17,
-};
+use crate::lib::__utility::pair::{pair, pair_V_Word64_V_Object, pair_const_i32_5d17};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{
     vector_GeneratorSplitEdge, vector_InlinedFunctionHolder, vector_const_VirtualObject_ptr,
@@ -54,9 +52,8 @@ use crate::src::base::logging::{
     kUnimplementedCodeMessage,
 };
 use crate::src::base::small_vector::{
-    SmallVector_BasicBlock_ptr_2, SmallVector_Block_ptr_8, SmallVector_OpIndex_16, SmallVector_OpIndex_32,
-    SmallVector_OpIndex_4, SmallVector_V_Object_16, SmallVector_const_BasicBlock_ptr_16, SmallVector_i32_16,
-    base_kInlineSize_ac348, base_kInlineSize_b0ac7, base_kInlineSize_d7631,
+    SmallVector_V_Object_16, base_SmallVector_fb147, base_kInlineSize_ac348, base_kInlineSize_b0ac7,
+    base_kInlineSize_d7631,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
@@ -104,10 +101,10 @@ use crate::src::compiler::simplified_operator::{
 };
 use crate::src::compiler::turboshaft::access_builder::AccessBuilderTS;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_728f, ConditionWithHint,
-    GraphEmitter_dc6c, ReducerBase, ScopedVar, ScopedVar_Float64_7f9f, ScopedVar_Word32_7dd6, Var, Var_Float64_5728,
-    Var_Word32_dc81, kUnknown, turboshaft_LabelBase_d9fa1, turboshaft_LabelBase_e0b1d, turboshaft_Label_12b82,
-    turboshaft_Label_6dde7,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_728f,
+    ConditionWithHint, GraphEmitter_dc6c, ReducerBase, ScopedVar, ScopedVar_Float64_7f9f, ScopedVar_Word32_7dd6, Var,
+    Var_Float64_5728, Var_Word32_dc81, kUnknown, turboshaft_LabelBase_d9fa1, turboshaft_LabelBase_e0b1d,
+    turboshaft_Label_12b82, turboshaft_Label_6dde7,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_CreateFunctionContext, builtin_CreateFunctionContext_Arguments, builtin_DetachContextCell_Arguments,
@@ -159,7 +156,6 @@ use crate::src::compiler::write_barrier_kind::{
     WriteBarrierKind, kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier, kPointerWriteBarrier, kSkippedWriteBarrier,
     kTrustedPointerWriteBarrier,
 };
-use crate::src::copies::lib::tuple::{get_1_bool_V_Object, get_1_bool_V_String_, get_1_bool_bc4d};
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
 use crate::src::diagnostics::code_tracer::CodeTracer_StreamScope;
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
@@ -411,7 +407,9 @@ impl BlockOriginTrackingReducer_7550 {
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_728f { (this as *mut u8).sub(32) as *mut Assembler_728f }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_728f {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_728f
+    }
 
     #[inline]
     pub unsafe fn SetMaglevInputBlock(this: *mut Self, block: *const BasicBlock) {
@@ -851,12 +849,13 @@ impl GeneratorAnalyzer {
         let generator_switch_block =
             *ZoneVector::<*mut BasicBlock>::op_index(Graph::blocks(graph), kGeneratorSwitchBLockIndex as usize);
         {
-            rt::local!(range_1, SmallVector_BasicBlock_ptr_2);
-            BasicBlock::successors(range_1, generator_switch_block);
-            let _range_1 = rt::guard(range_1);
-            for target in
-                rt::values(SmallVector_BasicBlock_ptr_2::begin(range_1), SmallVector_BasicBlock_ptr_2::end(range_1))
-            {
+            let mut range_1 = rt::room!(base_SmallVector_fb147<*mut BasicBlock, 2>);
+            BasicBlock::successors(&raw mut range_1, generator_switch_block);
+            let _range_1 = rt::guard(&raw mut range_1);
+            for target in rt::values(
+                <base_SmallVector_fb147<*mut BasicBlock, 2>>::begin(&raw mut range_1),
+                <base_SmallVector_fb147<*mut BasicBlock, 2>>::end(&raw mut range_1),
+            ) {
                 let innermost_header = Self::GetLoopHeader(this, target);
                 if !innermost_header.is_null() {
                     // This case bypasses a loop header.
@@ -962,7 +961,7 @@ pub struct GraphBuildingNodeProcessor {
     /// {loop_phis_first_input_index_} is used as an index in
     /// {loop_phis_first_input_} in VisitPhi so that we know where to find the
     /// first input for the current loop phi.
-    pub loop_phis_first_input_: SmallVector_OpIndex_16,
+    pub loop_phis_first_input_: base_SmallVector_fb147<OpIndex, 16>,
     pub loop_phis_first_input_index_: i32,
     /// Magle doesn't have projections. Instead, after nodes that return multiple
     /// values (currently, only maglev::ForInPrepare and maglev::CallBuiltin for
@@ -1013,17 +1012,17 @@ pub struct GraphBuildingNodeProcessor {
     pub pre_loop_generator_blocks_: unordered_map_445e,
     pub native_context_: V<NativeContext>,
     pub new_target_param_: V<Object>,
-    pub predecessor_permutation_: SmallVector_i32_16,
+    pub predecessor_permutation_: base_SmallVector_fb147<i32, 16>,
     pub bailout_: *mut __Cr_optional_15d95<u8>,
 }
 
 impl GraphBuildingNodeProcessor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_i32_16::base_dtor_3888b(&raw mut (*this).predecessor_permutation_);
+        <base_SmallVector_fb147<i32, 16>>::base_dtor_3888b(&raw mut (*this).predecessor_permutation_);
         unordered_map_445e::__Cr_dtor_9c003(&raw mut (*this).pre_loop_generator_blocks_);
         GeneratorAnalyzer::dtor(&raw mut (*this).generator_analyzer_);
-        SmallVector_OpIndex_16::base_dtor_3888b(&raw mut (*this).loop_phis_first_input_);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_dtor_3888b(&raw mut (*this).loop_phis_first_input_);
         ZoneUnorderedMap_const_BasicBlock_ptr_Block_ptr::internal_dtor_01029(
             &raw mut (*this).loop_single_edge_predecessors_,
         );
@@ -1062,7 +1061,9 @@ impl GraphBuildingNodeProcessor {
             temp_zone,
             0,
         );
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).loop_phis_first_input_);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(
+            &raw mut (*this).loop_phis_first_input_,
+        );
         (*this).loop_phis_first_input_index_ = -1;
         (*this).second_return_value_ = V::<Object>::Invalid();
         GeneratorAnalyzer::ctor(&raw mut (*this).generator_analyzer_, temp_zone);
@@ -1079,7 +1080,9 @@ impl GraphBuildingNodeProcessor {
         (*this).pre_loop_generator_blocks_ = unordered_map_445e::new();
         (*this).native_context_ = V::<NativeContext>::Invalid();
         (*this).new_target_param_ = V::<Object>::Invalid();
-        SmallVector_i32_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).predecessor_permutation_);
+        <base_SmallVector_fb147<i32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(
+            &raw mut (*this).predecessor_permutation_,
+        );
         (*this).bailout_ = bailout;
     }
 
@@ -1388,7 +1391,7 @@ impl GraphBuildingNodeProcessor {
         // We thus compute in {predecessor_permutation_} a map from Maglev
         // predecessor index to Turboshaft predecessor index, and we'll use this
         // later when emitting Phis to reorder their inputs.
-        SmallVector_i32_16::base_clear_85319(&raw mut (*this).predecessor_permutation_);
+        <base_SmallVector_fb147<i32, 16>>::base_clear_85319(&raw mut (*this).predecessor_permutation_);
         // We ignore this for exception phis since they have no inputs in Maglev
         // anyways, and in Turboshaft we rely on {regs_to_vars_} to populate
         // their inputs (and also, Maglev exception blocks have no
@@ -1412,21 +1415,21 @@ impl GraphBuildingNodeProcessor {
         // block gathering the resume edges, which has no Maglev origin.
         let is_loop = BasicBlock::is_loop(maglev_block);
         // Collecting the Maglev predecessors, skipping the backedge for a loop.
-        rt::local!(maglev_predecessors, SmallVector_const_BasicBlock_ptr_16);
-        SmallVector_const_BasicBlock_ptr_16::ctor::<{ base_kInlineSize_d7631 }>(maglev_predecessors);
+        rt::local!(maglev_predecessors, base_SmallVector_fb147<*const BasicBlock, 16>);
+        <base_SmallVector_fb147<*const BasicBlock, 16>>::ctor::<{ base_kInlineSize_d7631 }>(maglev_predecessors);
         let _maglev_predecessors = rt::guard(maglev_predecessors);
-        SmallVector_const_BasicBlock_ptr_16::base_resize_usize_0a733(
+        <base_SmallVector_fb147<*const BasicBlock, 16>>::base_resize_usize_94971(
             maglev_predecessors,
             BasicBlock::predecessor_count(maglev_block) as usize,
         );
         let mut i: i32 = 0;
         while i < BasicBlock::predecessor_count(maglev_block).wrapping_sub(is_loop as i32) {
-            *SmallVector_const_BasicBlock_ptr_16::op_index(maglev_predecessors, i as usize) =
+            *<base_SmallVector_fb147<*const BasicBlock, 16>>::op_index(maglev_predecessors, i as usize) =
                 BasicBlock::predecessor_at(maglev_block, i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
-        SmallVector_i32_16::base_clear_85319(&raw mut (*this).predecessor_permutation_);
-        SmallVector_i32_16::resize_T(
+        <base_SmallVector_fb147<i32, 16>>::base_clear_85319(&raw mut (*this).predecessor_permutation_);
+        <base_SmallVector_fb147<i32, 16>>::resize_T(
             &raw mut (*this).predecessor_permutation_,
             BasicBlock::predecessor_count(maglev_block) as usize,
             Block_kInvalidPredecessorIndex_.p(),
@@ -1459,7 +1462,8 @@ impl GraphBuildingNodeProcessor {
                     maglev_predecessors,
                     &raw const orig,
                 ));
-                *SmallVector_i32_16::op_index(&raw mut (*this).predecessor_permutation_, orig_index) = index;
+                *<base_SmallVector_fb147<i32, 16>>::op_index(&raw mut (*this).predecessor_permutation_, orig_index) =
+                    index;
                 index = index.wrapping_sub(1);
             }
             PredecessorIterator::op_inc(&raw mut begin_1);
@@ -1707,19 +1711,20 @@ impl GraphBuildingNodeProcessor {
             return;
         }
         // Inserting the tagging in all of the predecessors.
-        rt::local!(predecessors, SmallVector_Block_ptr_8);
-        Block::Predecessors(predecessors, turboshaft_catch_handler);
-        let _predecessors = rt::guard(predecessors);
+        let mut predecessors = rt::room!(base_SmallVector_fb147<*mut Block, 8>);
+        Block::Predecessors(&raw mut predecessors, turboshaft_catch_handler);
+        let _predecessors = rt::guard(&raw mut predecessors);
         Block::ResetAllPredecessors(turboshaft_catch_handler);
         rt::local!(catch_block_begins, SmallVector_V_Object_16);
         SmallVector_V_Object_16::ctor::<{ base_kInlineSize_d7631 }>(catch_block_begins);
         let _catch_block_begins = rt::guard(catch_block_begins);
-        for predecessor in
-            rt::values(SmallVector_Block_ptr_8::begin(predecessors), SmallVector_Block_ptr_8::end(predecessors))
-        {
+        for predecessor in rt::values(
+            <base_SmallVector_fb147<*mut Block, 8>>::begin(&raw mut predecessors),
+            <base_SmallVector_fb147<*mut Block, 8>>::end(&raw mut predecessors),
+        ) {
             // Recording the CatchBlockBegin of this predecessor.
             let catch_begin = V::<Object>::new_OpIndex(Block::begin(predecessor));
-            SmallVector_V_Object_16::push_back(catch_block_begins, catch_begin);
+            SmallVector_V_Object_16::base_push_back_T_935c9(catch_block_begins, catch_begin);
             Self::TagExceptionPhiInputsForBlock(this, predecessor, maglev_catch_handler, turboshaft_catch_handler);
         }
         // Finally binding the catch handler (should always succeeds since
@@ -1731,7 +1736,7 @@ impl GraphBuildingNodeProcessor {
         // because this mechanisms expects the CatchBlockBegin to be the 1st
         // instruction of the predecessors, and it isn't the case since the
         // predecessors are now the blocks with the tagging).
-        (*this).catch_block_begin_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Phi_Object_Vector_V_Object_ref_4310_10fc7(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Object>, 16, 64>(catch_block_begins));
+        (*this).catch_block_begin_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Phi_Object_Vector_V_Object_ref_4310_10fc7(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Object>, 16>(catch_block_begins));
     }
 
     #[inline]
@@ -1849,7 +1854,7 @@ impl GraphBuildingNodeProcessor {
             Self::ComputePredecessorPermutations(this, maglev_loop_header, loop_pred);
             // Now we need to emit Phis (one per loop phi in {block}, which should
             // contain the same input except for the backedge).
-            SmallVector_OpIndex_16::base_clear_85319(&raw mut (*this).loop_phis_first_input_);
+            <base_SmallVector_fb147<OpIndex, 16>>::base_clear_85319(&raw mut (*this).loop_phis_first_input_);
             (*this).loop_phis_first_input_index_ = 0;
             let range_2 = BasicBlock::phis(maglev_loop_header);
             let mut begin_2 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_2);
@@ -1877,7 +1882,7 @@ impl GraphBuildingNodeProcessor {
                     }
                     _ => {}
                 }
-                SmallVector_OpIndex_16::push_back(
+                <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).loop_phis_first_input_,
                     Self::MakePhiMaybePermuteInputs(
                         this,
@@ -1891,22 +1896,22 @@ impl GraphBuildingNodeProcessor {
             }
         }
         // We now emit the Phi that will be used in the loop's main switch.
-        rt::local!(inputs, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(inputs);
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(inputs);
         let _inputs = rt::guard(inputs);
         let kSkipGeneratorPredecessor: i32 = 1;
         // We insert a default input for all of the non-generator predecessor.
         let input_count_without_generator = Block::PredecessorCount(loop_pred).wrapping_sub(kSkipGeneratorPredecessor);
-        SmallVector_OpIndex_16::insert_OpIndex_ptr(
+        <base_SmallVector_fb147<OpIndex, 16>>::insert_OpIndex_ptr(
             inputs,
-            SmallVector_OpIndex_16::begin(inputs),
+            <base_SmallVector_fb147<OpIndex, 16>>::begin(inputs),
             input_count_without_generator as usize,
             &raw const (*this).loop_default_generator_value_.base,
         );
         // And we insert the "true" input for the generator predecessor (which is
         // {pred_for_generator} above).
-        SmallVector_OpIndex_16::push_back(inputs, switch_var_first_input.base);
-        VariableReducer_44b5::turboshaft_SetVariable_Variable_OpIndex_effb8(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base, (*this).header_switch_input_, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_98720(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(inputs).to_Vector_const_OpIndex_OpIndex(), RegisterRepresentation::Word32()));
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(inputs, switch_var_first_input.base);
+        VariableReducer_44b5::turboshaft_SetVariable_Variable_OpIndex_effb8(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base, (*this).header_switch_input_, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_98720(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 16>(inputs).to_Vector_const_OpIndex_OpIndex(), RegisterRepresentation::Word32()));
         // Actually jumping to the loop.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Goto_Block_ptr_c1271(
             &raw mut (*Self::Asm(this))
@@ -1992,7 +1997,7 @@ impl GraphBuildingNodeProcessor {
                 &raw mut (*this).pre_loop_generator_blocks_,
                 &raw const maglev_loop_header,
             );
-            let cases = Zone::AllocateArray::<SwitchOp_Case>(
+            let cases = Zone::internal_AllocateArray_usize_115_76b27::<SwitchOp_Case>(
                 crate::src::compiler::turboshaft::graph::Graph::graph_zone(Assembler_728f::output_graph(Self::Asm(
                     this,
                 ))),
@@ -2391,7 +2396,7 @@ impl GraphBuildingNodeProcessor {
                 // should have created an intermediate block in Turboshaft, which will
                 // be the only predecessor of the Turboshaft loop, and from which we'll
                 // find the first input for this loop phi.
-                first_phi_input = *SmallVector_OpIndex_16::op_index(
+                first_phi_input = *<base_SmallVector_fb147<OpIndex, 16>>::op_index(
                     &raw mut (*this).loop_phis_first_input_,
                     (*this).loop_phis_first_input_index_ as usize,
                 );
@@ -2417,29 +2422,30 @@ impl GraphBuildingNodeProcessor {
         maglev_input_count: i32,
         additional_input: OptionalV<Any>,
     ) -> V<Any> {
-        rt::local!(inputs, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(inputs);
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(inputs);
         let _inputs = rt::guard(inputs);
         // Note that it's important to use `current_block()->PredecessorCount()` as
         // the size of {inputs}, because some Maglev predecessors could have been
         // dropped by Turboshaft during the translation (and thus, `input_count`
         // might be too much).
-        SmallVector_OpIndex_16::resize_T(
+        <base_SmallVector_fb147<OpIndex, 16>>::resize_T(
             inputs,
             Block::PredecessorCount(Assembler_728f::current_block(Self::Asm(this))) as usize,
             &OpIndex::new(),
         );
         for i in 0..maglev_input_count {
-            if *SmallVector_i32_16::op_index(&raw mut (*this).predecessor_permutation_, i as usize)
+            if *<base_SmallVector_fb147<i32, 16>>::op_index(&raw mut (*this).predecessor_permutation_, i as usize)
                 != Block::kInvalidPredecessorIndex
             {
-                *SmallVector_OpIndex_16::op_index(
+                *<base_SmallVector_fb147<OpIndex, 16>>::op_index(
                     inputs,
-                    *SmallVector_i32_16::op_index(&raw mut (*this).predecessor_permutation_, i as usize) as usize,
+                    *<base_SmallVector_fb147<i32, 16>>::op_index(&raw mut (*this).predecessor_permutation_, i as usize)
+                        as usize,
                 ) = Self::MapPhiInput(
                     this,
                     NodeBase::input(&raw mut (*maglev_node).base.base, i),
-                    *SmallVector_i32_16::op_index(&raw mut (*this).predecessor_permutation_, i as usize),
+                    *<base_SmallVector_fb147<i32, 16>>::op_index(&raw mut (*this).predecessor_permutation_, i as usize),
                 );
             }
         }
@@ -2447,10 +2453,12 @@ impl GraphBuildingNodeProcessor {
             // When a loop header was bypassed by a generator resume, we insert an
             // additional predecessor to the loop, and thus need an additional input
             // for the Phis.
-            *SmallVector_OpIndex_16::op_index(inputs, SmallVector_OpIndex_16::size(inputs).wrapping_sub(1)) =
-                additional_input.value().base;
+            *<base_SmallVector_fb147<OpIndex, 16>>::op_index(
+                inputs,
+                <base_SmallVector_fb147<OpIndex, 16>>::size(inputs).wrapping_sub(1),
+            ) = additional_input.value().base;
         }
-        V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_98720(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(inputs).to_Vector_const_OpIndex_OpIndex(), Self::RegisterRepresentationFor(this, ValueNode::value_representation(maglev_node))))
+        V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_98720(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 16>(inputs).to_Vector_const_OpIndex_OpIndex(), Self::RegisterRepresentationFor(this, ValueNode::value_representation(maglev_node))))
     }
 
     #[inline]
@@ -2490,11 +2498,11 @@ impl GraphBuildingNodeProcessor {
             },
             _ => {}
         }
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
-        SmallVector_OpIndex_16::push_back(arguments, function.base);
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, function.base);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -2522,11 +2530,14 @@ impl GraphBuildingNodeProcessor {
         let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_7688c::end(&raw mut range_1);
         while !op_eq::<VarargsNodeTMixin_args_from_to_Lambda<2, Call>>(begin_1, end_1) {
             let arg = begin_1.ranges_op_deref_const_09d0d::<{ maglev_kFixedInputCount_b0dac }>();
-            SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, arg, true));
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+                arguments,
+                Self::Map_Input_bool(this, arg, true),
+            );
             ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_35626::op_inc(&raw mut begin_1);
         }
-        SmallVector_OpIndex_16::push_back(arguments, context.base);
-        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).size()) {
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, context.base);
+        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).size()) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
@@ -2538,7 +2549,7 @@ impl GraphBuildingNodeProcessor {
                 &raw mut (*node).base.base,
                 builtin,
                 OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(),
                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
                     VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call::maglev_num_args_const_693f5::<
                         { maglev_kFixedInputCount_b0dac },
@@ -2574,12 +2585,11 @@ impl GraphBuildingNodeProcessor {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 51>(
                                                 t_1.live(),
-                                                c"Considering JS-to-Wasm wrapper for Wasm function [".as_ptr()
-                                                    as *const [i8; 51],
+                                                rt::literal(b"Considering JS-to-Wasm wrapper for Wasm function [\0"),
                                             ),
                                             wasm_function_index,
                                         ),
-                                        c"] ".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"] \0"),
                                     ),
                                     {
                                         JSInliner::WasmFunctionNameForTrace(
@@ -2590,11 +2600,11 @@ impl GraphBuildingNodeProcessor {
                                         t_2.live()
                                     },
                                 ),
-                                c" of module ".as_ptr() as *const [i8; 12],
+                                rt::literal(b" of module \0"),
                             ),
                             NativeModule::module(native_module),
                         ),
-                        c" for inlining".as_ptr() as *const [i8; 14],
+                        rt::literal(b" for inlining\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -2610,7 +2620,7 @@ impl GraphBuildingNodeProcessor {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 56>(
                             t_3.live(),
-                            c"- not inlining: feedback says we should be conservative".as_ptr() as *const [i8; 56],
+                            rt::literal(b"- not inlining: feedback says we should be conservative\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2629,7 +2639,7 @@ impl GraphBuildingNodeProcessor {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 52>(
                             t_4.live(),
-                            c"- not inlining: unsupported types in Wasm signature".as_ptr() as *const [i8; 52],
+                            rt::literal(b"- not inlining: unsupported types in Wasm signature\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2654,8 +2664,7 @@ impl GraphBuildingNodeProcessor {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 64>(
                             t_5.live(),
-                            c"- not inlining: mismatched JS argument vs. Wasm parameter arity".as_ptr()
-                                as *const [i8; 64],
+                            rt::literal(b"- not inlining: mismatched JS argument vs. Wasm parameter arity\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2697,7 +2706,7 @@ impl GraphBuildingNodeProcessor {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 60>(
                             t_6.live(),
-                            c"- not inlining: already inlining from another Wasm instance".as_ptr() as *const [i8; 60],
+                            rt::literal(b"- not inlining: already inlining from another Wasm instance\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2723,10 +2732,8 @@ impl GraphBuildingNodeProcessor {
                 rt::temp!(t_7, StdoutStream);
                 StdoutStream::ctor(t_7.p());
                 ostream::__Cr_op_shl_fn_54236(
-                    op_shl_i8_array_ref::<StdoutStream, 19>(
-                        t_7.live(),
-                        c"- inlining wrapper".as_ptr() as *const [i8; 19],
-                    ) as *mut ostream,
+                    op_shl_i8_array_ref::<StdoutStream, 19>(t_7.live(), rt::literal(b"- inlining wrapper\0"))
+                        as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
             }
@@ -2750,15 +2757,15 @@ impl GraphBuildingNodeProcessor {
             V8_Fatal,
             c"Builtins::IsCompatibleJSBuiltin(builtin, node->expected_parameter_count())"
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
-        SmallVector_OpIndex_16::push_back(arguments, callee.base);
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, callee.base);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, CallKnownBuiltin::NewTargetInput(node), true),
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -2777,7 +2784,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_u32_25601(
                 &raw mut (*Self::Asm(this))
@@ -2796,7 +2803,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, CallKnownBuiltin::ReceiverInput(node), true),
         );
@@ -2804,7 +2811,7 @@ impl GraphBuildingNodeProcessor {
         while i < VarargsNodeTMixin_4_b56e::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_8db4f }>(
             node as *const VarargsNodeTMixin_4_b56e,
         ) {
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 Self::Map_Input_bool(
                     this,
@@ -2815,19 +2822,19 @@ impl GraphBuildingNodeProcessor {
                     true,
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Setting missing arguments to Undefined.
         let mut i = actual_parameter_count;
         while i < CallKnownBuiltin::expected_parameter_count(node) {
-            SmallVector_OpIndex_16::push_back(arguments, (*this).undefined_value_.base);
-            i = i.wrapping_add(1);
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, (*this).undefined_value_.base);
+            i += 1;
         }
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, CallKnownBuiltin::ContextInput(node), true),
         );
-        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).size()) {
+        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).size()) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
@@ -2839,7 +2846,7 @@ impl GraphBuildingNodeProcessor {
                 node as *mut NodeBase,
                 builtin,
                 OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(),
                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
                     actual_parameter_count.max(CallKnownBuiltin::expected_parameter_count(node)),
                 ),
@@ -2864,15 +2871,15 @@ impl GraphBuildingNodeProcessor {
             V8_Fatal,
             c"Builtins::IsCompatibleJSBuiltin(builtin, node->expected_parameter_count())"
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
-        SmallVector_OpIndex_16::push_back(arguments, callee.base);
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, callee.base);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, CallKnownJSFunction::NewTargetInput(node), true),
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -2891,7 +2898,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_u32_25601(
                 &raw mut (*Self::Asm(this))
@@ -2910,7 +2917,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, CallKnownJSFunction::ReceiverInput(node), true),
         );
@@ -2918,7 +2925,7 @@ impl GraphBuildingNodeProcessor {
         while i < VarargsNodeTMixin_4_a083::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_8db4f }>(
             node as *const VarargsNodeTMixin_4_a083,
         ) {
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 Self::Map_Input_bool(
                     this,
@@ -2929,19 +2936,19 @@ impl GraphBuildingNodeProcessor {
                     true,
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Setting missing arguments to Undefined.
         let mut i = actual_parameter_count;
         while i < CallKnownJSFunction::expected_parameter_count(node) {
-            SmallVector_OpIndex_16::push_back(arguments, (*this).undefined_value_.base);
-            i = i.wrapping_add(1);
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, (*this).undefined_value_.base);
+            i += 1;
         }
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, CallKnownJSFunction::ContextInput(node), true),
         );
-        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).size()) {
+        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).size()) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
@@ -2953,7 +2960,7 @@ impl GraphBuildingNodeProcessor {
                 node as *mut NodeBase,
                 builtin,
                 OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(),
                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
                     actual_parameter_count.max(CallKnownJSFunction::expected_parameter_count(node)),
                 ),
@@ -3010,10 +3017,10 @@ impl GraphBuildingNodeProcessor {
             rt::local!(throwing_scope, GraphBuildingNodeProcessor_ThrowingScope);
             GraphBuildingNodeProcessor_ThrowingScope::ctor(throwing_scope, this, &raw mut (*node).base.base);
             let _throwing_scope = rt::guard(throwing_scope);
-            rt::local!(arguments, SmallVector_OpIndex_16);
-            SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+            rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+            <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
             let _arguments = rt::guard(arguments);
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 Self::Map_Input_bool(this, CallKnownJSFunction::ReceiverInput(node), true),
             );
@@ -3021,7 +3028,7 @@ impl GraphBuildingNodeProcessor {
             while i < VarargsNodeTMixin_4_a083::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_8db4f }>(
                 node as *const VarargsNodeTMixin_4_a083,
             ) {
-                SmallVector_OpIndex_16::push_back(
+                <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                     arguments,
                     Self::Map_Input_bool(
                         this,
@@ -3032,19 +3039,19 @@ impl GraphBuildingNodeProcessor {
                         true,
                     ),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Setting missing arguments to Undefined.
             let mut i = actual_parameter_count;
             while i < CallKnownJSFunction::expected_parameter_count(node) {
-                SmallVector_OpIndex_16::push_back(arguments, (*this).undefined_value_.base);
-                i = i.wrapping_add(1);
+                <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, (*this).undefined_value_.base);
+                i += 1;
             }
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 Self::Map_Input_bool(this, CallKnownJSFunction::NewTargetInput(node), true),
             );
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                     &raw mut (*Self::Asm(this))
@@ -3063,7 +3070,7 @@ impl GraphBuildingNodeProcessor {
                 )
                 .base,
             );
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_u32_25601(
                     &raw mut (*Self::Asm(this))
@@ -3084,7 +3091,7 @@ impl GraphBuildingNodeProcessor {
             );
             // Load the context from {callee}.
             let context = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<Any>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, callee, &AccessBuilder::ForJSFunctionContext()).base;
-            SmallVector_OpIndex_16::push_back(arguments, context);
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, context);
             let descriptor = Linkage::GetJSCallDescriptor_u16(
                 Self::graph_zone(this),
                 false,
@@ -3094,11 +3101,11 @@ impl GraphBuildingNodeProcessor {
                 <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             ) as *const CallDescriptor;
             let lazy_deopt_on_throw = Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base);
-            if TooManyArgumentsForCall(SmallVector_OpIndex_16::size(arguments)) {
+            if TooManyArgumentsForCall(<base_SmallVector_fb147<OpIndex, 16>>::size(arguments)) {
                 *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
                 return process_result::kAbort;
             }
-            Self::SetMap(this, &raw mut (*node).base.base, V::<Any>::new_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a82f1::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::Cast_T::<Object>(callee), OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(), TSCallDescriptor::Create(descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true), lazy_deopt_on_throw, Self::graph_zone(this), wasm_call_params), OpEffects::new().CanCallAnything())));
+            Self::SetMap(this, &raw mut (*node).base.base, V::<Any>::new_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a82f1::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::Cast_T::<Object>(callee), OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(), TSCallDescriptor::Create(descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true), lazy_deopt_on_throw, Self::graph_zone(this), wasm_call_params), OpEffects::new().CanCallAnything())));
         }
         process_result::kContinue
     }
@@ -3147,10 +3154,10 @@ impl GraphBuildingNodeProcessor {
         ));
         let function_ref =
             ExternalReference::Create_ApiFunction_ptr(&raw mut function, ExternalReference::DIRECT_API_CALL);
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ExternalConstant_ExternalReference_dd2a0(
                 &raw mut (*Self::Asm(this))
@@ -3168,7 +3175,7 @@ impl GraphBuildingNodeProcessor {
                 function_ref,
             ),
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -3189,8 +3196,8 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(arguments, target.base);
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, target.base);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, CallKnownApiFunction::ReceiverInput(node), true),
         );
@@ -3200,10 +3207,13 @@ impl GraphBuildingNodeProcessor {
         let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_0f59d::end(&raw mut range_1);
         while !op_eq::<VarargsNodeTMixin_args_from_to_Lambda<1, CallKnownApiFunction>>(begin_1, end_1) {
             let arg = begin_1.ranges_op_deref_const_09d0d::<{ maglev_kFixedInputCount_da004 }>();
-            SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, arg, true));
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+                arguments,
+                Self::Map_Input_bool(this, arg, true),
+            );
             ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_05fc0::op_inc(&raw mut begin_1);
         }
-        SmallVector_OpIndex_16::push_back(arguments, Self::native_context(this).base);
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, Self::native_context(this).base);
         let mut builtin: Builtin = 0;
         match CallKnownApiFunction::mode(node) {
             CallKnownApiFunction::kNoProfiling => {
@@ -3224,7 +3234,7 @@ impl GraphBuildingNodeProcessor {
                 node as *const VarargsNodeTMixin_1_260e,
             )
             .wrapping_add(1);
-        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).size()) {
+        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).size()) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
@@ -3236,7 +3246,7 @@ impl GraphBuildingNodeProcessor {
                 &raw mut (*node).base.base.base.base.base.base,
                 builtin,
                 OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(),
                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(stack_arg_count),
             ),
         );
@@ -3304,16 +3314,16 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state = _maybe_frame_state.value();
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
         let mut i: i32 = 0;
         while i < CallBuiltin::InputCountWithoutContext(node) {
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 Self::Map_Input_bool(this, NodeBase::input(&raw mut (*node).base.base, i), true),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if CallBuiltin::has_feedback(node) {
             let mut feedback_slot = V::<Any>::new();
@@ -3342,8 +3352,8 @@ impl GraphBuildingNodeProcessor {
                 }
                 _ => {}
             }
-            SmallVector_OpIndex_16::push_back(arguments, feedback_slot.base);
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(arguments, feedback_slot.base);
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<
                     FeedbackVector,
@@ -3367,7 +3377,7 @@ impl GraphBuildingNodeProcessor {
         }
         let descriptor = Builtins::CallInterfaceDescriptorFor(CallBuiltin::builtin(node));
         if descriptor.HasContextParameter() {
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 Self::Map_Input_bool(this, CallBuiltin::context_input(node), true),
             );
@@ -3392,7 +3402,7 @@ impl GraphBuildingNodeProcessor {
                 stack_arg_count = stack_arg_count.wrapping_add(2);
             }
         }
-        if TooManyArgumentsForCall(SmallVector_OpIndex_16::size(arguments)) {
+        if TooManyArgumentsForCall(<base_SmallVector_fb147<OpIndex, 16>>::size(arguments)) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
@@ -3401,7 +3411,7 @@ impl GraphBuildingNodeProcessor {
             &raw mut (*node).base.base,
             CallBuiltin::builtin(node),
             OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(),
             __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(stack_arg_count),
         );
         Self::SetMapMaybeMultiReturn(this, &raw mut (*node).base.base, call_idx);
@@ -3429,14 +3439,14 @@ impl GraphBuildingNodeProcessor {
             <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
             lazy_deopt_on_throw,
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
         let mut i: i32 = 0;
         while i < VarargsNodeTMixin_1_8cf1::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_da004 }>(
             node as *const VarargsNodeTMixin_1_8cf1,
         ) {
-            SmallVector_OpIndex_16::push_back(
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
                 arguments,
                 Self::Map_Input_bool(
                     this,
@@ -3447,9 +3457,9 @@ impl GraphBuildingNodeProcessor {
                     true,
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ExternalConstant_ExternalReference_dd2a0(
                 &raw mut (*Self::Asm(this))
@@ -3467,7 +3477,7 @@ impl GraphBuildingNodeProcessor {
                 ExternalReference::Create(CallRuntime::function_id(node)),
             ),
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -3488,7 +3498,10 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, CallRuntime::ContextInput(node), true));
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+            arguments,
+            Self::Map_Input_bool(this, CallRuntime::ContextInput(node), true),
+        );
         let mut frame_state = OptionalV::<LazyFrameState>::Nullopt();
         if CallDescriptor::NeedsFrameState(call_descriptor) {
             let _maybe_frame_state = Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base));
@@ -3498,11 +3511,11 @@ impl GraphBuildingNodeProcessor {
             let frame_state_value = _maybe_frame_state.value();
             frame_state = OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state_value);
         }
-        if TooManyArgumentsForCall(SmallVector_OpIndex_16::size(arguments)) {
+        if TooManyArgumentsForCall(<base_SmallVector_fb147<OpIndex, 16>>::size(arguments)) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
-        let call_idx = V::<Any>::new_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a82f1::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<Code>(c_entry_stub), frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(), TSCallDescriptor::Create(call_descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true), lazy_deopt_on_throw, Self::graph_zone(this), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()));
+        let call_idx = V::<Any>::new_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a82f1::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<Code>(c_entry_stub), frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(), TSCallDescriptor::Create(call_descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true), lazy_deopt_on_throw, Self::graph_zone(this), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()));
         Self::SetMapMaybeMultiReturn(this, &raw mut (*node).base.base, call_idx);
         process_result::kContinue
     }
@@ -3536,13 +3549,16 @@ impl GraphBuildingNodeProcessor {
             let frame_state_value = _maybe_frame_state.value();
             frame_state = OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state_value);
         }
-        rt::local!(arguments, SmallVector_OpIndex_4);
-        SmallVector_OpIndex_4::ctor::<{ base_kInlineSize_b0ac7 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 4>);
+        <base_SmallVector_fb147<OpIndex, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(arguments);
         let _arguments = rt::guard(arguments);
         if Throw::has_input(node) {
-            SmallVector_OpIndex_4::push_back(arguments, Self::Map_Input_bool(this, Throw::ValueInput(node), true));
+            <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(
+                arguments,
+                Self::Map_Input_bool(this, Throw::ValueInput(node), true),
+            );
         }
-        SmallVector_OpIndex_4::push_back(
+        <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ExternalConstant_ExternalReference_dd2a0(
                 &raw mut (*Self::Asm(this))
@@ -3560,7 +3576,7 @@ impl GraphBuildingNodeProcessor {
                 ExternalReference::Create(Throw::runtime_function(node)),
             ),
         );
-        SmallVector_OpIndex_4::push_back(
+        <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -3579,8 +3595,8 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_4::push_back(arguments, Self::native_context(this).base);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a82f1::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<Code>(c_entry_stub), frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(arguments).to_Vector_const_OpIndex_OpIndex(), TSCallDescriptor::Create(call_descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true), lazy_deopt_on_throw, Self::graph_zone(this), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything());
+        <base_SmallVector_fb147<OpIndex, 4>>::base_push_back_T_935c9(arguments, Self::native_context(this).base);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a82f1::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<Code>(c_entry_stub), frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 4>(arguments).to_Vector_const_OpIndex_OpIndex(), TSCallDescriptor::Create(call_descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true), lazy_deopt_on_throw, Self::graph_zone(this), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything());
         // Throw is a block terminator in Maglev but not in Turboshaft (because it's
         // hard to make it one in Turboshaft because it's not a Machine-level
         // operation), so we insert an Unreachable to end the current block here.
@@ -3655,7 +3671,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         process_result::kContinue
@@ -3762,7 +3778,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         process_result::kContinue
@@ -3839,7 +3855,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         process_result::kContinue
@@ -3916,7 +3932,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         process_result::kContinue
@@ -3994,7 +4010,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         process_result::kContinue
@@ -4268,7 +4284,7 @@ impl GraphBuildingNodeProcessor {
         let end_1 = transform_view::<CallWithSpread_args_no_spread_Lambda>::end(&raw mut range_1);
         while !op_eq::<CallWithSpread_args_no_spread_Lambda>(begin_1, end_1) {
             let arg = begin_1.ranges_op_deref_const_1564e();
-            SmallVector_V_Object_16::push_back(
+            SmallVector_V_Object_16::base_push_back_T_935c9(
                 arguments_no_spread,
                 V::<Object>::new_OpIndex(Self::Map_Input_bool(this, arg, true)),
             );
@@ -4298,7 +4314,7 @@ impl GraphBuildingNodeProcessor {
                     function,
                     CallWithSpread::num_args_no_spread(node),
                     spread,
-                    base_VectorOf_T_256_5c07f::<V<Object>, 16, 64>(arguments_no_spread),
+                    base_VectorOf_T_256_5c07f::<V<Object>, 16>(arguments_no_spread),
                     Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base.base.base.base.base),
                 ),
             ),
@@ -4333,7 +4349,7 @@ impl GraphBuildingNodeProcessor {
         let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_6f327::end(&raw mut range_1);
         while !op_eq::<VarargsNodeTMixin_args_from_to_Lambda<2, CallForwardVarargs>>(begin_1, end_1) {
             let arg = begin_1.ranges_op_deref_const_09d0d::<{ maglev_kFixedInputCount_b0dac }>();
-            SmallVector_V_Object_16::push_back(
+            SmallVector_V_Object_16::base_push_back_T_935c9(
                 arguments,
                 V::<Object>::new_OpIndex(Self::Map_Input_bool(this, arg, true)),
             );
@@ -4372,7 +4388,7 @@ impl GraphBuildingNodeProcessor {
                 node as *const VarargsNodeTMixin_2_dc14,
             ),
             CallForwardVarargs::start_index(node),
-            base_VectorOf_T_256_5c07f::<V<Object>, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<V<Object>, 16>(arguments),
             Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base),
         );
         Self::SetMap(this, &raw mut (*node).base.base, V::<Any>::new_T::<Object>(call));
@@ -4391,12 +4407,18 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state = _maybe_frame_state.value();
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
-        SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, Construct::TargetInput(node), true));
-        SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, Construct::NewTargetInput(node), true));
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+            arguments,
+            Self::Map_Input_bool(this, Construct::TargetInput(node), true),
+        );
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+            arguments,
+            Self::Map_Input_bool(this, Construct::NewTargetInput(node), true),
+        );
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -4417,7 +4439,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordPtrConstant_usize_c1ae3(
                 &raw mut (*Self::Asm(this))
@@ -4436,7 +4458,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<
                 FeedbackVector,
@@ -4463,10 +4485,16 @@ impl GraphBuildingNodeProcessor {
         let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_7d220::end(&raw mut range_1);
         while !op_eq::<VarargsNodeTMixin_args_from_to_Lambda<3, Construct>>(begin_1, end_1) {
             let arg = begin_1.ranges_op_deref_const_09d0d::<{ maglev_kFixedInputCount_a3f83 }>();
-            SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, arg, true));
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+                arguments,
+                Self::Map_Input_bool(this, arg, true),
+            );
             ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_6ea95::op_inc(&raw mut begin_1);
         }
-        SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, Construct::ContextInput(node), true));
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+            arguments,
+            Self::Map_Input_bool(this, Construct::ContextInput(node), true),
+        );
         // Construct_WithFeedback can't be called from Turboshaft when stack
         // alignment is enforced, because of the stack alignment requirements:
         // the feedback vector is dropped by Construct_WithFeedback while the other
@@ -4483,7 +4511,7 @@ impl GraphBuildingNodeProcessor {
             )
             .wrapping_add(GraphBuildingNodeProcessor_Process_kFeedbackVector);
         let builtin = builtin::Construct_WithFeedback;
-        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).size()) {
+        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).size()) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
@@ -4495,7 +4523,7 @@ impl GraphBuildingNodeProcessor {
                 &raw mut (*node).base.base.base.base.base.base,
                 builtin,
                 OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(),
                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(stack_arg_count),
             ),
         );
@@ -4528,18 +4556,18 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state = _maybe_frame_state.value();
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(arguments);
+        rt::local!(arguments, base_SmallVector_fb147<OpIndex, 16>);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(arguments);
         let _arguments = rt::guard(arguments);
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, ConstructWithSpread::TargetInput(node), true),
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, ConstructWithSpread::NewTargetInput(node), true),
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Constant_i32_b213f(
                 &raw mut (*Self::Asm(this))
@@ -4558,7 +4586,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base,
         );
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, ConstructWithSpread::spread(node), true),
         );
@@ -4567,14 +4595,17 @@ impl GraphBuildingNodeProcessor {
         let end_1 = transform_view::<ConstructWithSpread_args_no_spread_Lambda>::end(&raw mut range_1);
         while !op_eq::<ConstructWithSpread_args_no_spread_Lambda>(begin_1, end_1) {
             let arg = begin_1.ranges_op_deref_const_97f99();
-            SmallVector_OpIndex_16::push_back(arguments, Self::Map_Input_bool(this, arg, true));
+            <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
+                arguments,
+                Self::Map_Input_bool(this, arg, true),
+            );
             transform_view___iterator::<ConstructWithSpread_args_no_spread_Lambda>::op_inc(&raw mut begin_1);
         }
-        SmallVector_OpIndex_16::push_back(
+        <base_SmallVector_fb147<OpIndex, 16>>::base_push_back_T_935c9(
             arguments,
             Self::Map_Input_bool(this, ConstructWithSpread::ContextInput(node), true),
         );
-        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).size()) {
+        if TooManyArgumentsForCall(base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).size()) {
             *(*this).bailout_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kTooManyArguments);
             return process_result::kAbort;
         }
@@ -4586,7 +4617,7 @@ impl GraphBuildingNodeProcessor {
                 &raw mut (*node).base.base.base.base.base.base,
                 builtin::ConstructWithSpread,
                 OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state),
-                base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 16>(arguments).to_Vector_const_OpIndex_OpIndex(),
                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(ConstructWithSpread::num_args_no_spread(node)),
             ),
         );
@@ -4625,7 +4656,7 @@ impl GraphBuildingNodeProcessor {
         let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_f3d51::end(&raw mut range_1);
         while !op_eq::<VarargsNodeTMixin_args_from_to_Lambda<3, ConstructForwardVarargs>>(begin_1, end_1) {
             let arg = begin_1.ranges_op_deref_const_09d0d::<{ maglev_kFixedInputCount_a3f83 }>();
-            SmallVector_V_Object_16::push_back(
+            SmallVector_V_Object_16::base_push_back_T_935c9(
                 arguments,
                 V::<Object>::new_OpIndex(Self::Map_Input_bool(this, arg, true)),
             );
@@ -4665,7 +4696,7 @@ impl GraphBuildingNodeProcessor {
                 node as *const VarargsNodeTMixin_3_5bfd,
             ),
             ConstructForwardVarargs::start_index(node),
-            base_VectorOf_T_256_5c07f::<V<Object>, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<V<Object>, 16>(arguments),
             Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base),
         );
         Self::SetMap(this, &raw mut (*node).base.base, V::<Any>::new_T::<Object>(call));
@@ -5813,7 +5844,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -5883,7 +5914,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -5947,7 +5978,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -6988,7 +7019,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -7040,7 +7071,7 @@ impl GraphBuildingNodeProcessor {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_CheckMaps_V_HeapObject_V_EagerFrameState_OptionalV_Map_Zo_38a16(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<HeapObject>::Cast_T::<Object>(receiver_input), frame_state, object_map, *maps, flags, *feedback);
         if turboshaft_LabelBase_d9fa1::<false>::has_incoming_jump(done as *const turboshaft_LabelBase_d9fa1<false>) {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, rt::zeroed!(__Cr_tuple_ae173));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts();
         }
     }
 
@@ -7925,7 +7956,7 @@ impl GraphBuildingNodeProcessor {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(ovf, branch_hint::kFalse), throw_invalid_length, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_f62d4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(len), ConstOrV_Word32_u32::new(String_::kMaxLength)), branch_hint::kTrue), done, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, throw_invalid_length, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, throw_invalid_length, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, throw_invalid_length, SourceLocation::CurrentIfDebug()).parts();
         let _maybe_frame_state = Self::BuildFrameState(this, NodeBase::lazy_deopt_info(node as *mut NodeBase));
         if !_maybe_frame_state.base.has_value() {
             return process_result::kAbort;
@@ -7964,7 +7995,7 @@ impl GraphBuildingNodeProcessor {
                 .base
                 .base,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts();
         Self::SetMap(this, node as *mut NodeBase, V::<Any>::new_T::<String_>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_StringConcat_V_Smi_V_String__V_String__52efc(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TagSmi_ConstOrV_Word32_u32_44aab(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(len)), left, right)));
         process_result::kContinue
     }
@@ -8020,7 +8051,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -8323,7 +8354,7 @@ impl GraphBuildingNodeProcessor {
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
-                                iteration = iteration.wrapping_add(1);
+                                iteration += 1;
                             }
                         }
                     }
@@ -8332,7 +8363,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_6bfd9::<
@@ -8372,9 +8403,8 @@ impl GraphBuildingNodeProcessor {
                 ),
             ),
         );
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_41794(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_String_(&raw mut parts);
-        Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<String_>(*result));
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_41794(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_aa8f2().1;
+        Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<String_>(result));
         process_result::kContinue
     }
 
@@ -8779,7 +8809,7 @@ impl GraphBuildingNodeProcessor {
                                                         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                                                     }
                                                     bound = false as i32;
-                                                    iteration = iteration.wrapping_add(1);
+                                                    iteration += 1;
                                                 }
                                             }
                                         }
@@ -8787,7 +8817,7 @@ impl GraphBuildingNodeProcessor {
                                             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                                         }
                                         bound = false as i32;
-                                        iteration = iteration.wrapping_add(1);
+                                        iteration += 1;
                                     }
                                 }
                             }
@@ -8795,7 +8825,7 @@ impl GraphBuildingNodeProcessor {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                 }
@@ -8803,7 +8833,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -9021,7 +9051,7 @@ impl GraphBuildingNodeProcessor {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                 }
@@ -9029,7 +9059,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         process_result::kContinue
@@ -9154,7 +9184,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::StoreFixedDoubleArrayElement(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<FixedDoubleArray>::new_OpIndex(Self::Map_Input_bool(this, StoreFixedDoubleArrayElementT::<StoreFixedHoleyDoubleArrayElement, 4>::ElementsInput(node as *mut StoreFixedDoubleArrayElementT<StoreFixedHoleyDoubleArrayElement, 4>), true)), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::Map_Input_bool(this, StoreFixedDoubleArrayElementT::<StoreFixedHoleyDoubleArrayElement, 4>::IndexInput(node as *mut StoreFixedDoubleArrayElementT<StoreFixedHoleyDoubleArrayElement, 4>), true))), Var_Float64_5728::turboshaft_to_V_Float64_Float64_const_1055_8836c(value as *const Var_Float64_5728));
@@ -9245,7 +9275,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         process_result::kContinue
@@ -9625,7 +9655,7 @@ impl GraphBuildingNodeProcessor {
             // {byte_length}: if the resulting length is greater than 0, then we can
             // just treat {element_size} as 1 and check if {index} is less than this
             // new {byte_length}.
-            byte_length = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordPtrSub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_dee8d(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(byte_length), ConstOrV_Word64_usize::new(element_size.wrapping_sub(1) as usize));
+            byte_length = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordPtrSub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_dee8d(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(byte_length), ConstOrV_Word64_usize::new((element_size - 1) as usize));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_638d5(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_IntPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_6e18a(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(byte_length), ConstOrV_Word64_usize::new(0)), frame_state, deoptimize_reason::kOutOfBounds, DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *const DeoptInfo));
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_411a1(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_ba78f(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(Self::Map_Input_bool_7133::<WordWithBits<32>>(this, CheckJSDataViewBounds::IndexInput(node), true)))), ConstOrV_Word64_usize::new_Word64(byte_length)), frame_state, deoptimize_reason::kOutOfBounds, DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *const DeoptInfo));
@@ -10531,7 +10561,7 @@ impl GraphBuildingNodeProcessor {
             // bypass loop headers. We need to re-route the destinations to the
             // bypassed loop headers, where secondary switches will be inserted.
 
-            let cases = Zone::AllocateArray::<SwitchOp_Case>(
+            let cases = Zone::internal_AllocateArray_usize_115_76b27::<SwitchOp_Case>(
                 crate::src::compiler::turboshaft::graph::Graph::graph_zone(Assembler_728f::output_graph(Self::Asm(
                     this,
                 ))),
@@ -10585,7 +10615,7 @@ impl GraphBuildingNodeProcessor {
                 } else {
                     *cases.offset(i as isize) = SwitchOp_Case::new(i, Self::Map(this, target), branch_hint::kNone);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mut default_block = Assembler_728f::NewBlock(Self::Asm(this));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Switch_V_Word32_Vector_Case_Block_ptr_BranchHint_f3582(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(Self::Map_Input_bool(this, Switch::ValueInput(node), true)), base_VectorOf_T_usize_249_a1b3f::<SwitchOp_Case>(cases, Switch::size(node) as usize), default_block, branch_hint::kNone);
@@ -10606,7 +10636,7 @@ impl GraphBuildingNodeProcessor {
             );
             return process_result::kContinue;
         }
-        let cases = Zone::AllocateArray::<SwitchOp_Case>(
+        let cases = Zone::internal_AllocateArray_usize_115_76b27::<SwitchOp_Case>(
             crate::src::compiler::turboshaft::graph::Graph::graph_zone(Assembler_728f::output_graph(Self::Asm(this))),
             Switch::size(node) as usize,
         );
@@ -10618,7 +10648,7 @@ impl GraphBuildingNodeProcessor {
                 Self::Map(this, BasicBlockRef::block_ptr(Switch::targets(node).offset(i as isize))),
                 branch_hint::kNone,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut emit_default_block = false;
         let default_block: *mut Block;
@@ -11194,7 +11224,7 @@ impl GraphBuildingNodeProcessor {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                 }
@@ -11202,7 +11232,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -11455,7 +11485,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -11702,7 +11732,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -11773,7 +11803,7 @@ impl GraphBuildingNodeProcessor {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
             Self::SetMap(
@@ -14153,7 +14183,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -14395,7 +14425,7 @@ impl GraphBuildingNodeProcessor {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::RootEqual(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, receiver, root_index::kUndefinedValue, (*this).isolate_), branch_hint::kNone), convert_global_proxy, rt::zeroed!(__Cr_tuple_ae173));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_77dd4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::RootEqual(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, receiver, root_index::kNullValue, (*this).isolate_), branch_hint::kNone), non_js_receiver, rt::zeroed!(__Cr_tuple_ae173));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, convert_global_proxy, rt::zeroed!(__Cr_tuple_ae173));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, convert_global_proxy, SourceLocation::CurrentIfDebug());
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, convert_global_proxy, SourceLocation::CurrentIfDebug()).parts();
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_6bfd9::<
                 Object,
             >(
@@ -14438,11 +14468,10 @@ impl GraphBuildingNodeProcessor {
         } else {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, non_js_receiver, rt::zeroed!(__Cr_tuple_ae173));
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, non_js_receiver, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, non_js_receiver, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_6bfd9::<Object>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<JSReceiver>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_CallBuiltin_ToObject_V_Context_Arguments_ref_3900_54116(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Context>::new_T::<NativeContext>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<NativeContext>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, NativeContextRef::object(&ConvertReceiver::native_context(node)))), &builtin_ToObject_Arguments { input: V::<Object>::new_T::<JSPrimitive>(V::<JSPrimitive>::Cast_T::<Object>(receiver)) })));
-        let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_5f792(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts_3);
-        Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<Object>(*result));
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_5f792(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<Object>(result));
         process_result::kContinue
     }
 
@@ -14542,7 +14571,7 @@ impl GraphBuildingNodeProcessor {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                 }
@@ -14550,7 +14579,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Word32_dc81::turboshaft_to_V_Word32_Word32_const_1055_33a8b(&raw const result.base)
@@ -14658,7 +14687,7 @@ impl GraphBuildingNodeProcessor {
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                             }
                             bound = false as i32;
-                            iteration = iteration.wrapping_add(1);
+                            iteration += 1;
                         }
                     }
                 }
@@ -14666,7 +14695,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Var_Word32_dc81::turboshaft_to_V_Word32_Word32_const_1055_33a8b(&raw const result.base)
@@ -14754,7 +14783,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         Self::SetMap(
@@ -14857,7 +14886,7 @@ impl GraphBuildingNodeProcessor {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         if Assembler_728f::generating_unreachable_operations(Self::Asm(this)) {
@@ -15008,18 +15037,18 @@ impl GraphBuildingNodeProcessor {
         node: *mut GeneratorStore,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        rt::local!(parameters_and_registers, SmallVector_OpIndex_32);
-        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(parameters_and_registers);
+        rt::local!(parameters_and_registers, base_SmallVector_fb147<OpIndex, 32>);
+        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(parameters_and_registers);
         let _parameters_and_registers = rt::guard(parameters_and_registers);
         let num_parameters_and_registers = GeneratorStore::num_parameters_and_registers(node);
         for i in 0..num_parameters_and_registers {
-            SmallVector_OpIndex_32::push_back(
+            <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
                 parameters_and_registers,
                 Self::Map_Input_bool(this, GeneratorStore::parameters_and_registers(node, i), true),
             );
         }
         {
-            rt::temp!(t_1, SmallVector_OpIndex_32);
+            rt::temp!(t_1, base_SmallVector_fb147<OpIndex, 32>);
             TurbolevEarlyLoweringReducer_bb5c::GeneratorStore(
                 &raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base,
                 V::<Context>::new_OpIndex(Self::Map_Input_bool(this, GeneratorStore::ContextInput(node), true)),
@@ -15029,7 +15058,7 @@ impl GraphBuildingNodeProcessor {
                     true,
                 )),
                 {
-                    SmallVector_OpIndex_32::base_ctor_T_2eba1::<{ base_kInlineSize_ac348 }>(
+                    <base_SmallVector_fb147<OpIndex, 32>>::base_ctor_T_2eba1::<{ base_kInlineSize_ac348 }>(
                         t_1.p(),
                         parameters_and_registers,
                     );
@@ -15435,7 +15464,7 @@ impl GraphBuildingNodeProcessor {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_77dd4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(cmp, branch_hint::kNone), abort, rt::zeroed!(__Cr_tuple_ae173));
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, abort, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, abort, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_RuntimeAbort_AbortReason_d71be(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -15451,7 +15480,7 @@ impl GraphBuildingNodeProcessor {
                 .base,
             AssertInt32::reason(node),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts();
         process_result::kContinue
     }
 
@@ -15483,7 +15512,7 @@ impl GraphBuildingNodeProcessor {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_77dd4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_09495(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(value), ConstOrV_Word32_u32::new(*__Cr_optional_15d95::<isize>::__Cr_op_deref_cb595(&mut Range::max(&AssertRangeInt32::range(node))) as u32)), branch_hint::kNone), abort, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_77dd4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_09495(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(*__Cr_optional_15d95::<isize>::__Cr_op_deref_cb595(&mut Range::min(&AssertRangeInt32::range(node))) as u32), ConstOrV_Word32_u32::new_Word32(value)), branch_hint::kNone), abort, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, abort, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, abort, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_RuntimeAbort_AbortReason_d71be(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -15499,7 +15528,7 @@ impl GraphBuildingNodeProcessor {
                 .base,
             abort_reason::kUnexpectedValue,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts();
         process_result::kContinue
     }
 
@@ -15536,7 +15565,7 @@ impl GraphBuildingNodeProcessor {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_77dd4(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_cf0a1(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(*__Cr_optional_15d95::<isize>::__Cr_op_deref_67575(&raw mut min) as f64), ConstOrV_Float64_f64::new_Float64(value)), branch_hint::kNone), abort, rt::zeroed!(__Cr_tuple_ae173));
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, rt::zeroed!(__Cr_tuple_ae173));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, abort, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, abort, SourceLocation::CurrentIfDebug()).parts();
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_RuntimeAbort_AbortReason_d71be(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -15552,7 +15581,7 @@ impl GraphBuildingNodeProcessor {
                 .base,
             abort_reason::kUnexpectedValue,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug());
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, end, SourceLocation::CurrentIfDebug()).parts();
         process_result::kContinue
     }
 
@@ -16826,10 +16855,9 @@ impl GraphBuildingNodeProcessor {
         index: V<WordWithBits<32>>,
         kind: ElementsKind,
     ) -> V_Untagged {
-        let mut parts = Self::GetTypedArrayDataAndBasePointers(this, typed_array);
-        let data_pointer = __Cr_get_T_610_8d36b::<V<WordWithBits<64>>, V<Object>>(&raw mut parts);
-        let base_pointer = __Cr_get_T_610_04e97::<V<WordWithBits<64>>, V<Object>>(&raw mut parts);
-        V_Untagged::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadTypedElement_OpIndex_V_Object_V_Word64_V_Word64_ExternalArra_ac999(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, typed_array.base, *base_pointer, *data_pointer, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)), GetArrayTypeFromElementsKind(kind)))
+        let pair_V_Word64_V_Object { first: data_pointer, second: base_pointer } =
+            Self::GetTypedArrayDataAndBasePointers(this, typed_array);
+        V_Untagged::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadTypedElement_OpIndex_V_Object_V_Word64_V_Word64_ExternalArra_ac999(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, typed_array.base, base_pointer, data_pointer, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)), GetArrayTypeFromElementsKind(kind)))
     }
 
     #[inline]
@@ -16852,10 +16880,9 @@ impl GraphBuildingNodeProcessor {
         value: V_Untagged,
         kind: ElementsKind,
     ) {
-        let mut parts = Self::GetTypedArrayDataAndBasePointers(this, typed_array);
-        let data_pointer = __Cr_get_T_610_8d36b::<V<WordWithBits<64>>, V<Object>>(&raw mut parts);
-        let base_pointer = __Cr_get_T_610_04e97::<V<WordWithBits<64>>, V<Object>>(&raw mut parts);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_StoreTypedElement_OpIndex_V_Object_V_Word64_V_Word64_OpIndex_Exte_ec1e7(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, typed_array.base, *base_pointer, *data_pointer, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)), value.base, GetArrayTypeFromElementsKind(kind));
+        let pair_V_Word64_V_Object { first: data_pointer, second: base_pointer } =
+            Self::GetTypedArrayDataAndBasePointers(this, typed_array);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_StoreTypedElement_OpIndex_V_Object_V_Word64_V_Word64_OpIndex_Exte_ec1e7(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, typed_array.base, base_pointer, data_pointer, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)), value.base, GetArrayTypeFromElementsKind(kind));
     }
 
     #[inline]
@@ -16930,7 +16957,7 @@ impl GraphBuildingNodeProcessor {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c40a0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }
@@ -16957,7 +16984,7 @@ impl GraphBuildingNodeProcessor {
                 done,
                 &__Cr_tuple_39ed7::<V<Union_Smi_HeapNumber_Undefined>>::__Cr_new_T_617_7c417(as_obj),
             );
-            let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::ControlFlowHelper_Bind_a804(
+            let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::ControlFlowHelper_Bind_a804(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -16972,9 +16999,10 @@ impl GraphBuildingNodeProcessor {
                     .base,
                 done,
                 SourceLocation::CurrentIfDebug(),
-            );
-            let result = get_1_bool_bc4d(&raw mut parts);
-            *result
+            )
+            .parts_c9b16()
+            .1;
+            result
         } else {
             // Avoid creating a new block if {as_obj} is the only possible return
             // value.

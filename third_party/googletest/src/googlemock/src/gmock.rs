@@ -137,7 +137,7 @@ pub unsafe fn ParseGoogleMockFlag(str_: *const i8, flag_name: *const i8, value: 
         Message::ctor(t_1.p());
         ParseInt32(
             Message::op_shl_const_i8(
-                Message::op_shl_i8_array_ref::<21>(t_1.live(), c"The value of flag --".as_ptr() as *const [i8; 21]),
+                Message::op_shl_i8_array_ref::<21>(t_1.live(), rt::literal(b"The value of flag --\0")),
                 flag_name,
             ),
             value_str,

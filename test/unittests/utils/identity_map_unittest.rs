@@ -281,7 +281,7 @@ impl IdentityMapTester {
                 *(*this).map.base.keys_.offset(i as isize) =
                     Internals::IntegralToSmi_i32(Internals::SmiValue(key).wrapping_add(shift));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).map.base.invalidated_ = true;
     }
@@ -1743,27 +1743,27 @@ impl IdentityMapTest_GetFind_smi_17m_Test {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kShift) as usize as *mut rt::c_void,
+                (i + kShift) as usize as *mut rt::c_void,
             );
-            i = i.wrapping_add(kInterval);
+            i += kInterval;
         }
         let mut i: i32 = 1;
         while i < 100 {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kShift) as usize as *mut rt::c_void,
+                (i + kShift) as usize as *mut rt::c_void,
             );
-            i = i.wrapping_add(kInterval);
+            i += kInterval;
         }
         let mut i: i32 = 1;
         while i < 100 {
             IdentityMapTester::CheckFindOrInsert(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kShift) as usize as *mut rt::c_void,
+                (i + kShift) as usize as *mut rt::c_void,
             );
-            i = i.wrapping_add(kInterval);
+            i += kInterval;
         }
         for i in 1..100i32 {
             let entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
@@ -1774,7 +1774,7 @@ impl IdentityMapTest_GetFind_smi_17m_Test {
                 rt::check!(entry.is_null(), V8_Fatal, c"(entry) == nullptr");
             } else {
                 rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
-                let _cmp = CmpEQImpl_void_ptr_void_ptr(i.wrapping_add(kShift) as usize as *mut rt::c_void, *entry);
+                let _cmp = CmpEQImpl_void_ptr_void_ptr((i + kShift) as usize as *mut rt::c_void, *entry);
                 rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(i + kShift) == *entry");
             }
         }
@@ -1896,25 +1896,25 @@ impl IdentityMapTest_Delete_smi_17m_Test {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kShift) as usize as *mut rt::c_void,
+                (i + kShift) as usize as *mut rt::c_void,
             );
-            i = i.wrapping_add(kInterval);
+            i += kInterval;
         }
         let mut i: i32 = 1;
         while i < 100 {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kShift) as usize as *mut rt::c_void,
+                (i + kShift) as usize as *mut rt::c_void,
             );
-            i = i.wrapping_add(kInterval);
+            i += kInterval;
         }
         let mut i: i32 = 1;
         while i < 100 {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kShift) as usize as *mut rt::c_void,
+                (i + kShift) as usize as *mut rt::c_void,
             );
             let mut j: i32 = 1;
             while j < 100 {
@@ -1926,12 +1926,12 @@ impl IdentityMapTest_Delete_smi_17m_Test {
                     rt::check!(entry.is_null(), V8_Fatal, c"(entry) == nullptr");
                 } else {
                     rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
-                    let _cmp = CmpEQImpl_void_ptr_void_ptr(j.wrapping_add(kShift) as usize as *mut rt::c_void, *entry);
+                    let _cmp = CmpEQImpl_void_ptr_void_ptr((j + kShift) as usize as *mut rt::c_void, *entry);
                     rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(j + kShift) == *entry");
                 }
-                j = j.wrapping_add(kInterval);
+                j += kInterval;
             }
-            i = i.wrapping_add(kInterval);
+            i += kInterval;
         }
     }
 }
@@ -2052,12 +2052,12 @@ impl IdentityMapTest_GetFind_num_1000_Test {
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
-                    i.wrapping_mul(kPrime),
+                    i * kPrime,
                 )),
                 &raw mut val1 as *mut rt::c_void,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
-                    i.wrapping_mul(kPrime).wrapping_add(1),
+                    i * kPrime + 1,
                 )),
                 &raw mut val2 as *mut rt::c_void,
             );
@@ -2179,9 +2179,9 @@ impl IdentityMapTest_Delete_num_1000_Test {
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
-                    i.wrapping_mul(kPrime),
+                    i * kPrime,
                 )),
-                i.wrapping_mul(kPrime) as usize as *mut rt::c_void,
+                (i * kPrime) as usize as *mut rt::c_void,
             );
         }
         // Delete every second value in reverse.
@@ -2202,21 +2202,21 @@ impl IdentityMapTest_Delete_num_1000_Test {
             );
             let _cmp = CmpEQImpl_void_ptr_void_ptr(i.wrapping_mul(kPrime) as usize as *mut rt::c_void, entry);
             rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(i * kPrime) == entry");
-            i = i.wrapping_sub(2);
+            i -= 2;
         }
         for i in 0..1000i32 {
             let mut entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                 &raw const t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
-                    i.wrapping_mul(kPrime),
+                    i * kPrime,
                 )),
             );
             if i % 2 != 0 {
                 rt::check!(entry.is_null(), V8_Fatal, c"(entry) == nullptr");
             } else {
                 rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
-                let _cmp = CmpEQImpl_void_ptr_void_ptr(i.wrapping_mul(kPrime) as usize as *mut rt::c_void, *entry);
+                let _cmp = CmpEQImpl_void_ptr_void_ptr((i * kPrime) as usize as *mut rt::c_void, *entry);
                 rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(i * kPrime) == *entry");
             }
         }
@@ -2238,14 +2238,14 @@ impl IdentityMapTest_Delete_num_1000_Test {
             );
             let _cmp = CmpEQImpl_void_ptr_void_ptr(i.wrapping_mul(kPrime) as usize as *mut rt::c_void, entry);
             rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(i * kPrime) == entry");
-            i = i.wrapping_add(2);
+            i += 2;
         }
         for i in 0..1000i32 {
             let mut entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
                 &raw const t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
-                    i.wrapping_mul(kPrime),
+                    i * kPrime,
                 )),
             );
             rt::check!(entry.is_null(), V8_Fatal, c"(entry) == nullptr");
@@ -2371,18 +2371,12 @@ impl IdentityMapTest_GetFind_smi_gc_Test {
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         IdentityMapTester::CheckFind(
             &raw mut t,
-            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
-                this as *mut IdentityMapTest,
-                kKey.wrapping_add(kShift),
-            )),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey + kShift)),
             &raw mut t as *mut rt::c_void,
         );
         IdentityMapTester::CheckFindOrInsert(
             &raw mut t,
-            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
-                this as *mut IdentityMapTest,
-                kKey.wrapping_add(kShift),
-            )),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey + kShift)),
             &raw mut t as *mut rt::c_void,
         );
     }
@@ -2506,10 +2500,7 @@ impl IdentityMapTest_Delete_smi_gc_Test {
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         IdentityMapTester::CheckDelete(
             &raw mut t,
-            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
-                this as *mut IdentityMapTest,
-                kKey.wrapping_add(kShift),
-            )),
+            DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, kKey + kShift)),
             &raw mut t as *mut rt::c_void,
         );
     }
@@ -2934,11 +2925,11 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
                 (&raw mut keys as *mut i32).add(i) as *mut rt::c_void,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                     this as *mut IdentityMapTest,
-                    *(&raw mut keys as *mut i32).add(i.wrapping_add(1)),
+                    *(&raw mut keys as *mut i32).add(i + 1),
                 )),
-                (&raw mut keys as *mut i32).add(i.wrapping_add(1)) as *mut rt::c_void,
+                (&raw mut keys as *mut i32).add(i + 1) as *mut rt::c_void,
             );
-            i = i.wrapping_add(2);
+            i += 2;
         }
         // Check the above initialization.
         let mut i: usize = 0;
@@ -2951,7 +2942,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
                 )),
                 (&raw mut keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Simulate a GC by "moving" the smis in the internal keys array.
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
@@ -2966,7 +2957,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
                 )),
                 (&raw mut keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Check that searching for the incremented smis gets the same values.
         let mut i: usize = 0;
@@ -2979,7 +2970,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
                 )),
                 (&raw mut keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3105,7 +3096,7 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
                 )),
                 (&raw mut keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Simulate a GC by "moving" the smis in the internal keys array.
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
@@ -3120,7 +3111,7 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
                 )),
                 (&raw mut keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3258,7 +3249,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
                 )),
                 (&raw mut smi_keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const num_keys) {
@@ -3267,7 +3258,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Check the above initialization.
         let mut i: usize = 0;
@@ -3280,7 +3271,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
                 )),
                 (&raw mut smi_keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const num_keys) {
@@ -3289,7 +3280,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Simulate a GC by moving SMIs.
         // Ironically the SMIs "move", but the heap numbers don't!
@@ -3313,7 +3304,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
                 )),
                 (&raw mut smi_keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Check that searching for the numbers finds the same values.
         let mut i: usize = 0;
@@ -3328,7 +3319,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3465,7 +3456,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
                 )),
                 (&raw mut smi_keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const num_keys) {
@@ -3474,7 +3465,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Simulate a GC by moving SMIs.
         // Ironically the SMIs "move", but the heap numbers don't!
@@ -3490,7 +3481,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
                 )),
                 (&raw mut smi_keys as *mut i32).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Check that deleting the numbers finds the same values.
         let mut i: usize = 0;
@@ -3500,7 +3491,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3628,7 +3619,7 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kValueOffset) as usize as *mut rt::c_void,
+                (i + kValueOffset) as usize as *mut rt::c_void,
             );
         }
         // Check capacity increased.
@@ -3641,7 +3632,7 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, i)),
-                i.wrapping_add(kValueOffset) as usize as *mut rt::c_void,
+                (i + kValueOffset) as usize as *mut rt::c_void,
             );
         }
         // Should resize back to initial capacity.
@@ -3781,16 +3772,16 @@ impl IdentityMapTest_Iterator_smi_num_Test {
                 )),
                 i as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const num_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
-                i.wrapping_add(5) as *mut rt::c_void,
+                (i + 5) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Check iterator sees all values once.
         rt::local!(seen, set_isize);
@@ -3969,16 +3960,16 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
                 )),
                 i as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const num_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
-                i.wrapping_add(5) as *mut rt::c_void,
+                (i + 5) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Simulate GC by moving the SMIs.
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
@@ -5362,7 +5353,7 @@ impl IdentityMapTest_ExplicitGC_Test {
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Do an explicit, real GC.
         TestWithIsolate::InvokeMinorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
@@ -5379,7 +5370,7 @@ impl IdentityMapTest_ExplicitGC_Test {
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
                 (&raw mut num_keys as *mut Handle<Object>).add(i) as *mut rt::c_void,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5586,7 +5577,7 @@ impl IdentityMapTest_GCShortCutting_Test {
                     &raw mut t.map,
                     DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
                         this as *mut IdentityMapTest,
-                        j.wrapping_add(16),
+                        j + 16,
                     )),
                     kDummyValue as usize as *mut rt::c_void,
                 );

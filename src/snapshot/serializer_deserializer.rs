@@ -434,7 +434,7 @@ impl SerializerDeserializer_BytecodeValueEncoder_128_0_127 {
     pub unsafe fn internal_Encode_i32_132ca(value: i32) -> u8 { 128i32.wrapping_add(value) as u8 }
 
     #[inline]
-    pub unsafe fn internal_Decode_u8_b40a9(bytecode: u8) -> i32 { (bytecode as i32).wrapping_sub(128) }
+    pub unsafe fn internal_Decode_u8_b40a9(bytecode: u8) -> i32 { bytecode as i32 - 128 }
 }
 
 impl<const kBytecode: u8, const kMinValue: i32, const kMaxValue: i32>
@@ -446,9 +446,7 @@ impl<const kBytecode: u8, const kMinValue: i32, const kMaxValue: i32>
     }
 
     #[inline]
-    pub unsafe fn internal_Decode_u8_a5d49<const N: i32>(bytecode: u8) -> i32 {
-        (bytecode as i32).wrapping_sub(N).wrapping_add(kMinValue)
-    }
+    pub unsafe fn internal_Decode_u8_a5d49<const N: i32>(bytecode: u8) -> i32 { bytecode as i32 - N + kMinValue }
 }
 
 impl SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace {
@@ -461,7 +459,7 @@ impl SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace {
 
 impl SerializerDeserializer_BytecodeValueEncoder_64_0_31_RootIndex {
     #[inline]
-    pub unsafe fn Encode_RootIndex(value: RootIndex) -> u8 { 64i32.wrapping_add(value as i32) as u8 }
+    pub unsafe fn Encode_RootIndex(value: RootIndex) -> u8 { (64 + value as i32) as u8 }
 
     #[inline]
     pub unsafe fn internal_Decode_u8_38e19(bytecode: u8) -> RootIndex { (bytecode as RootIndex).wrapping_sub(64) }
@@ -526,12 +524,10 @@ pub struct SerializerDeserializer_EncodedExternalPointer {
 
 impl SerializerDeserializer_EncodedExternalPointer {
     #[inline(always)]
-    pub unsafe fn index(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn index(&self) -> *mut u32 { &raw const self.index_bytes as *mut u32 }
 
     #[inline(always)]
-    pub unsafe fn tag(&self) -> *mut ExternalPointerTag {
-        (&raw const *self as *mut u8).add(4) as *mut ExternalPointerTag
-    }
+    pub unsafe fn tag(&self) -> *mut ExternalPointerTag { &raw const self.tag_bytes as *mut ExternalPointerTag }
 }
 
 #[repr(C)]
@@ -544,12 +540,10 @@ pub struct SerializerDeserializer_EncodedCppHeapPointer {
 
 impl SerializerDeserializer_EncodedCppHeapPointer {
     #[inline(always)]
-    pub unsafe fn index(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn index(&self) -> *mut u32 { &raw const self.index_bytes as *mut u32 }
 
     #[inline(always)]
-    pub unsafe fn tag(&self) -> *mut CppHeapPointerTag {
-        (&raw const *self as *mut u8).add(4) as *mut CppHeapPointerTag
-    }
+    pub unsafe fn tag(&self) -> *mut CppHeapPointerTag { &raw const self.tag_bytes as *mut CppHeapPointerTag }
 }
 
 #[repr(C)]
@@ -562,10 +556,10 @@ pub struct SerializerDeserializer_EncodedJSDispatchEntry {
 
 impl SerializerDeserializer_EncodedJSDispatchEntry {
     #[inline(always)]
-    pub unsafe fn builtin(&self) -> *mut u16 { &raw const *self as *mut u16 }
+    pub unsafe fn builtin(&self) -> *mut u16 { &raw const self.builtin_bytes as *mut u16 }
 
     #[inline(always)]
-    pub unsafe fn parameter_count(&self) -> *mut u16 { (&raw const *self as *mut u8).add(2) as *mut u16 }
+    pub unsafe fn parameter_count(&self) -> *mut u16 { &raw const self.parameter_count_bytes as *mut u16 }
 }
 
 #[repr(C)]

@@ -7,7 +7,7 @@
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_KnownCondition_332b2};
 use crate::src::base::iterator::{base_Reversed_T_104_473a1, iterator_range};
-use crate::src::base::small_vector::{SmallVector_Block_ptr_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
@@ -680,21 +680,21 @@ impl BranchEliminationReducer<EmitProjectionReducer_a72d> {
     #[inline]
     pub unsafe fn turboshaft_ReplayMissingPredecessors_Block_ptr_3d13c(this: *mut Self, new_block: *mut Block) {
         // Collect blocks that need to be replayed.
-        rt::local!(missing_blocks, SmallVector_Block_ptr_32);
-        SmallVector_Block_ptr_32::ctor::<{ base_kInlineSize_ac348 }>(missing_blocks);
+        rt::local!(missing_blocks, base_SmallVector_fb147<*mut Block, 32>);
+        <base_SmallVector_fb147<*mut Block, 32>>::ctor::<{ base_kInlineSize_ac348 }>(missing_blocks);
         let _missing_blocks = rt::guard(missing_blocks);
         let mut dom = RandomAccessStackDominatorNode_Block::GetDominator(
             new_block as *const RandomAccessStackDominatorNode_Block,
         );
         while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path_) {
-            SmallVector_Block_ptr_32::push_back(missing_blocks, dom);
+            <base_SmallVector_fb147<*mut Block, 32>>::base_push_back_T_935c9(missing_blocks, dom);
             dom =
                 RandomAccessStackDominatorNode_Block::GetDominator(dom as *const RandomAccessStackDominatorNode_Block);
         }
         // Actually does the replaying, starting from the oldest block and finishing
         // with the newest one (so that they will later be removed in the correct
         // order).
-        let range_1 = base_Reversed_T_104_473a1::<*mut Block, 32, 256>(missing_blocks);
+        let range_1 = base_Reversed_T_104_473a1::<*mut Block, 32>(missing_blocks);
         let mut begin_1 = range_1.base_begin_const_9c209();
         let end_1 = range_1.base_end_const_3780d();
         while __Cr_op_ne_T_T_222_178e3::<*mut Block>(begin_1, end_1) {
@@ -816,7 +816,7 @@ impl BranchEliminationReducer<EmitProjectionReducer_a72d> {
                 Operation::input(op, i as usize),
                 cond_input_block,
                 has_phi,
-                depth.wrapping_add(1),
+                depth + 1,
             ) {
                 return false;
             }
@@ -1476,21 +1476,21 @@ impl BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer_2
     #[inline]
     pub unsafe fn turboshaft_ReplayMissingPredecessors_Block_ptr_0a8d9(this: *mut Self, new_block: *mut Block) {
         // Collect blocks that need to be replayed.
-        rt::local!(missing_blocks, SmallVector_Block_ptr_32);
-        SmallVector_Block_ptr_32::ctor::<{ base_kInlineSize_ac348 }>(missing_blocks);
+        rt::local!(missing_blocks, base_SmallVector_fb147<*mut Block, 32>);
+        <base_SmallVector_fb147<*mut Block, 32>>::ctor::<{ base_kInlineSize_ac348 }>(missing_blocks);
         let _missing_blocks = rt::guard(missing_blocks);
         let mut dom = RandomAccessStackDominatorNode_Block::GetDominator(
             new_block as *const RandomAccessStackDominatorNode_Block,
         );
         while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path_) {
-            SmallVector_Block_ptr_32::push_back(missing_blocks, dom);
+            <base_SmallVector_fb147<*mut Block, 32>>::base_push_back_T_935c9(missing_blocks, dom);
             dom =
                 RandomAccessStackDominatorNode_Block::GetDominator(dom as *const RandomAccessStackDominatorNode_Block);
         }
         // Actually does the replaying, starting from the oldest block and finishing
         // with the newest one (so that they will later be removed in the correct
         // order).
-        let range_1 = base_Reversed_T_104_473a1::<*mut Block, 32, 256>(missing_blocks);
+        let range_1 = base_Reversed_T_104_473a1::<*mut Block, 32>(missing_blocks);
         let mut begin_1 = range_1.base_begin_const_9c209();
         let end_1 = range_1.base_end_const_3780d();
         while __Cr_op_ne_T_T_222_178e3::<*mut Block>(begin_1, end_1) {
@@ -1631,7 +1631,7 @@ impl BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer_2
                 Operation::input(op, i as usize),
                 cond_input_block,
                 has_phi,
-                depth.wrapping_add(1),
+                depth + 1,
             ) {
                 return false;
             }

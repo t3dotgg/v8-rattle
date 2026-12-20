@@ -75,6 +75,7 @@ use crate::src::torque::types::{
     AbstractType, AggregateType, BuiltinPointerType, ClassType, Type, UnionType, UnionType_Extend_Lambda,
     op_shl_vector_const_Type_ptr_ref,
 };
+use rt::offset_of;
 
 impl ContextualVariable<TorqueMessages, vector_TorqueMessage> {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
@@ -92,20 +93,29 @@ pub unsafe fn StringLiteralUnquote(ret: *mut basic_string<i8>, s: *const basic_s
     let mut i: usize = 1;
     while i < <basic_string<i8>>::__Cr_length_const_f9999(s).wrapping_sub(1) {
         if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i) == 92 {
-            i = i.wrapping_add(1);
+            i += 1;
             match *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i) as u8 {
                 b'n' => {
-                    op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'\n' as i8);
+                    op_shl_char_traits_i8(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        b'\n' as i8,
+                    );
                 }
                 b'r' => {
-                    op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, 13);
+                    op_shl_char_traits_i8(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        13,
+                    );
                 }
                 b't' => {
-                    op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, 9);
+                    op_shl_char_traits_i8(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        9,
+                    );
                 }
                 b'\'' | b'"' | b'\\' => {
                     op_shl_char_traits_i8(
-                        (result as *mut u8).add(16) as *mut ostream,
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
                     );
                 }
@@ -115,7 +125,7 @@ pub unsafe fn StringLiteralUnquote(ret: *mut basic_string<i8>, s: *const basic_s
             }
         } else {
             op_shl_char_traits_i8(
-                (result as *mut u8).add(16) as *mut ostream,
+                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
             );
         }
@@ -128,35 +138,49 @@ pub unsafe fn StringLiteralQuote(ret: *mut basic_string<i8>, s: *const basic_str
     rt::local!(result, stringstream);
     stringstream::ctor(result);
     let _result = rt::guard(result);
-    op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'"' as i8);
-    let mut i: usize = 0;
-    while i < <basic_string<i8>>::__Cr_length_const_f9999(s) {
-        match *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i) as u8 {
-            b'\n' => {
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\n".as_ptr());
+    op_shl_char_traits_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'"' as i8);
+    {
+        let mut i: usize = 0;
+        while i < <basic_string<i8>>::__Cr_length_const_f9999(s) {
+            match *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i) as u8 {
+                b'\n' => {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"\\n".as_ptr(),
+                    );
+                }
+                b'\r' => {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"\\r".as_ptr(),
+                    );
+                }
+                b'\t' => {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"\\t".as_ptr(),
+                    );
+                }
+                b'"' | b'\\' => {
+                    op_shl_char_traits_i8(
+                        op_shl_char_traits_i8_i8_ptr(
+                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"\\".as_ptr(),
+                        ),
+                        *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
+                    );
+                }
+                _ => {
+                    op_shl_char_traits_i8(
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
+                    );
+                }
             }
-            b'\r' => {
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\r".as_ptr());
-            }
-            b'\t' => {
-                op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\t".as_ptr());
-            }
-            b'"' | b'\\' => {
-                op_shl_char_traits_i8(
-                    op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\".as_ptr()),
-                    *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
-                );
-            }
-            _ => {
-                op_shl_char_traits_i8(
-                    (result as *mut u8).add(16) as *mut ostream,
-                    *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
-                );
-            }
+            i += 1;
         }
-        i = i.wrapping_add(1);
     }
-    op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'"' as i8);
+    op_shl_char_traits_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'"' as i8);
     stringstream::str__const(ret, result);
 }
 
@@ -166,12 +190,12 @@ pub const kFileUriPrefixLength: i32 = (size_of::<[i8; 8]>() - 1) as i32;
 
 pub unsafe fn HexCharToInt(c: u8) -> i32 {
     if isdigit(c as i32) != 0 {
-        return (c as i32).wrapping_sub(b'0' as i32);
+        return c as i32 - b'0' as i32;
     }
     if isupper(c as i32) != 0 {
-        return (c as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+        return c as i32 - b'A' as i32 + 10;
     }
-    (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
+    c as i32 - b'a' as i32 + 10
 }
 
 pub unsafe fn FileUriDecode(ret: *mut optional_string, uri: basic_string_view<i8, char_traits_i8>) {
@@ -476,7 +500,7 @@ pub unsafe fn CapifyStringWithUnderscores(ret: *mut basic_string<i8>, camellifie
             <basic_string<i8>>::op_add_assign(ret, toupper(current as i32) as i8);
             previousWasLowerOrDigit = islower(current as i32) != 0 || isdigit(current as i32) != 0;
         }
-        index = index.wrapping_add(1);
+        index += 1;
     }
     core::mem::forget(_result);
 }
@@ -804,7 +828,7 @@ pub unsafe fn ToString_i8_array_ref_40<const N: usize>(ret: *mut basic_string<i8
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             args as *const i8,
         ))];
     }
@@ -824,19 +848,19 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_c9
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
         ];
@@ -857,19 +881,19 @@ pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40<const N: u
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
         ];
@@ -892,23 +916,29 @@ pub unsafe fn ToString_i8_array_ref_3ccf(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -925,11 +955,11 @@ pub unsafe fn ToString_i8_array_ref_Type_ref_40<const N: usize>(
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2
             ))),
         ];
@@ -948,11 +978,11 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_9f723<const N: usize>(
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
         ];
@@ -982,43 +1012,55 @@ pub unsafe fn ToString_i8_array_ref_3634(
     {
         let unused_tmp_array_for_use_macro: [Use; 13] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_8,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_9 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_10)),
+            Use::new::<ostream>(ostream::op_shl_i32(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_10,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_11 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_12)),
+            Use::new::<ostream>(ostream::op_shl_i32(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_12,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_13 as *const i8,
             )),
         ];
@@ -1041,24 +1083,27 @@ pub unsafe fn ToString_i8_array_ref_9d65(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_isize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(ostream::op_shl_isize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6
             ))),
         ];
@@ -1078,15 +1123,15 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_66651<cons
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
         ];
@@ -1106,14 +1151,17 @@ pub unsafe fn ToString_i8_array_ref_e45a(
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_3)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_3,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -1132,16 +1180,19 @@ pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const N: 
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
         ];
@@ -1162,15 +1213,21 @@ pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const N: 
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_QualifiedName_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
+            Use::new::<ostream>(op_shl_QualifiedName_ref(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                args_4,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -1194,30 +1251,39 @@ pub unsafe fn ToString_i8_array_ref_4c9b(
     {
         let unused_tmp_array_for_use_macro: [Use; 9] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_8,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_9 as *const i8,
             )),
         ];
@@ -1239,20 +1305,23 @@ pub unsafe fn ToString_i8_array_ref_868a(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_i32(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -1278,23 +1347,23 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6d
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -1321,43 +1390,43 @@ pub unsafe fn ToString_i8_array_ref_a942(
     {
         let unused_tmp_array_for_use_macro: [Use; 10] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_9,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_10 as *const i8,
             )),
         ];
@@ -1383,36 +1452,39 @@ pub unsafe fn ToString_i8_array_ref_4947(
     {
         let unused_tmp_array_for_use_macro: [Use; 9] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_8,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_9 as *const i8,
             )),
         ];
@@ -1433,19 +1505,19 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_fb
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
         ];
@@ -1467,20 +1539,23 @@ pub unsafe fn ToString_i8_array_ref_0187(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -1500,12 +1575,15 @@ pub unsafe fn ToString_i8_array_ref_ef73(
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(op_shl_QualifiedName_ref((stream as *mut u8).add(16) as *mut ostream, args_2)),
+            Use::new::<ostream>(op_shl_QualifiedName_ref(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
         ];
@@ -1527,23 +1605,23 @@ pub unsafe fn ToString_i8_array_ref_617a(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -1563,15 +1641,15 @@ pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_40<const N: usize, con
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
         ];
@@ -1595,31 +1673,31 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_22
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -1642,27 +1720,27 @@ pub unsafe fn ToString_i8_array_ref_bfb7(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
         ];
@@ -1689,23 +1767,29 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__6d
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -1723,12 +1807,15 @@ pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref_i8_array_ref_40<const N: 
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(crate::src::torque::ast::op_shl(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
         ];
@@ -1751,24 +1838,27 @@ pub unsafe fn ToString_i8_array_ref_16e5(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(ostream::op_shl_void_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 *args_5 as *const rt::c_void,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6 as *const i8,
             )),
         ];
@@ -1787,11 +1877,11 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_cbdc9<const N: usize>(
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
         ];
@@ -1813,20 +1903,23 @@ pub unsafe fn ToString_i8_array_ref_e988(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -1848,23 +1941,23 @@ pub unsafe fn ToString_i8_array_ref_6a58(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -1890,17 +1983,23 @@ pub unsafe fn ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -1921,19 +2020,19 @@ pub unsafe fn ToString_i8_array_ref_4d8e(
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(crate::src::torque::source_positions::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 *args_4,
             )),
         ];
@@ -1948,11 +2047,11 @@ pub unsafe fn ToString_i8_array_ref_Macro_ref(ret: *mut basic_string<i8>, args: 
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(op_shl_Callable_ref(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const Callable
             ))),
         ];
@@ -1977,35 +2076,35 @@ pub unsafe fn ToString_i8_array_ref_167c(
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_8,
             )),
         ];
@@ -2028,27 +2127,27 @@ pub unsafe fn ToString_i8_array_ref_955c(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
         ];
@@ -2068,15 +2167,15 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_d094d<cons
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
         ];
@@ -2099,27 +2198,27 @@ pub unsafe fn ToString_i8_array_ref_2133(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(op_shl_vector_const_Type_ptr_ref(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(crate::src::torque::source_positions::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 *args_6,
             )),
         ];
@@ -2140,16 +2239,19 @@ pub unsafe fn ToString_i8_array_ref_2413(
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(ostream::op_shl_i32(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
         ];
@@ -2171,23 +2273,23 @@ pub unsafe fn ToString_i8_array_ref_4f26(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(op_shl_vector_const_Type_ptr_ref(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -2209,23 +2311,23 @@ pub unsafe fn ToString_i8_array_ref_b82e(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -2246,19 +2348,19 @@ pub unsafe fn ToString_i8_array_ref_4a36(
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const Type
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
         ];
@@ -2278,15 +2380,15 @@ pub unsafe fn ToString_i8_array_ref_744f(
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const Type
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
         ];
@@ -2307,19 +2409,19 @@ pub unsafe fn ToString_i8_array_ref_aea4(
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
         ];
@@ -2340,16 +2442,19 @@ pub unsafe fn ToString_i8_array_ref_9709(
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(crate::src::torque::ast::op_shl(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
         ];
@@ -2371,23 +2476,23 @@ pub unsafe fn ToString_i8_array_ref_e274(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -2411,28 +2516,31 @@ pub unsafe fn ToString_i8_array_ref_3855(
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -2451,10 +2559,13 @@ pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref(
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(crate::src::torque::ast::op_shl(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -2471,11 +2582,11 @@ pub unsafe fn ToString_i8_array_ref_AbstractType_ref(
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const Type
             ))),
         ];
@@ -2502,27 +2613,27 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6e
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
         ];
@@ -2544,20 +2655,23 @@ pub unsafe fn ToString_i8_array_ref_173e(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(crate::src::torque::ast::op_shl(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -2580,27 +2694,27 @@ pub unsafe fn ToString_i8_array_ref_64fd(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6
             ))),
         ];
@@ -2619,10 +2733,13 @@ pub unsafe fn ToString_i8_array_ref_usize_ref_40<const N: usize>(
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_2,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -2644,28 +2761,31 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__c1
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -2691,23 +2811,23 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_8a
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -2736,25 +2856,31 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__fe
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -2780,36 +2906,39 @@ pub unsafe fn ToString_i8_array_ref_3e73(
     {
         let unused_tmp_array_for_use_macro: [Use; 9] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_8,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_9 as *const i8,
             )),
         ];
@@ -2833,25 +2962,31 @@ pub unsafe fn ToString_i8_array_ref_99a9(
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_ResidueClass_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
+            Use::new::<ostream>(op_shl_ResidueClass_ref(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -2879,25 +3014,31 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__ec
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -2922,32 +3063,35 @@ pub unsafe fn ToString_i8_array_ref_4f93(
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_8,
             )),
         ];
@@ -2971,28 +3115,31 @@ pub unsafe fn ToString_i8_array_ref_674e(
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -3016,25 +3163,31 @@ pub unsafe fn ToString_i8_array_ref_27af(
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_i8_char_traits_i8(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_i8_char_traits_i8(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -3058,25 +3211,31 @@ pub unsafe fn ToString_i8_array_ref_cf75(
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_6)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -3101,31 +3260,37 @@ pub unsafe fn ToString_i8_array_ref_ef3e(
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_i8_char_traits_i8(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_8)),
+            Use::new::<ostream>(op_shl_i8_char_traits_i8(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_8,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -3147,25 +3312,31 @@ pub unsafe fn ToString_i8_array_ref_ebae(
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_bool((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_bool(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_bool((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_bool(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -3187,20 +3358,23 @@ pub unsafe fn ToString_i8_array_ref_46bb(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_vector_const_Type_ptr_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
+            Use::new::<ostream>(op_shl_vector_const_Type_ptr_ref(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -3227,33 +3401,45 @@ pub unsafe fn ToString_i8_array_ref_c21d(
     {
         let unused_tmp_array_for_use_macro: [Use; 10] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_8,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_9 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_10)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_10,
+            )),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -3273,20 +3459,23 @@ pub unsafe fn ToString_i8_array_ref_08c1(
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_usize(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_4,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
@@ -3310,28 +3499,31 @@ pub unsafe fn ToString_i8_array_ref_9cc4(
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3 as *const i8,
             )),
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(crate::src::torque::ast::op_shl(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_6,
+            )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
@@ -3351,14 +3543,20 @@ pub unsafe fn ToString_i8_ptr_ref_5502(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const i8,
             )),
-            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_3)),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args_3,
+            )),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4 as *const i8,
             )),
         ];
@@ -3381,27 +3579,27 @@ pub unsafe fn ToString_string_ref_0d53(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6 as *const i8,
             )),
         ];
@@ -3414,8 +3612,10 @@ pub unsafe fn ToString_usize_ref(ret: *mut basic_string<i8>, args: *const usize)
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args))];
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(ostream::op_shl_usize(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            *args,
+        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -3431,11 +3631,11 @@ pub unsafe fn ToString_ClassType_ref_i8_array_ref(
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args as *const Type
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const i8,
             )),
         ];
@@ -3450,11 +3650,11 @@ pub unsafe fn ToString_Type_ref_i8_array_ref(ret: *mut basic_string<i8>, args: *
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
             Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args
             ))),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const i8,
             )),
         ];
@@ -3477,27 +3677,27 @@ pub unsafe fn ToString_string_ref_387b(
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6 as *const i8,
             )),
         ];
@@ -3522,35 +3722,35 @@ pub unsafe fn ToString_string_ref_1ba5(
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_5,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_6 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_7,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_8 as *const i8,
             )),
         ];
@@ -3564,7 +3764,7 @@ pub unsafe fn ToString_string_ref_40(ret: *mut basic_string<i8>, args: *mut basi
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-            (stream as *mut u8).add(16) as *mut ostream,
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             args,
         ))];
     }
@@ -3584,19 +3784,19 @@ pub unsafe fn ToString_string_ref_i8_array_ref_string_ref_i8_array_ref<const N: 
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_2 as *const i8,
             )),
             Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_3,
             )),
             Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 args_4 as *const i8,
             )),
         ];
@@ -3609,8 +3809,10 @@ pub unsafe fn ToString(ret: *mut basic_string<i8>, args: *mut usize) {
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args))];
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(ostream::op_shl_usize(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            *args,
+        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -3620,9 +3822,11 @@ pub unsafe fn ToString_SourcePosition_ref(ret: *mut basic_string<i8>, args: *mut
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(
-            crate::src::torque::source_positions::op_shl((stream as *mut u8).add(16) as *mut ostream, *args),
-        )];
+        let unused_tmp_array_for_use_macro: [Use; 1] =
+            [Use::new::<ostream>(crate::src::torque::source_positions::op_shl(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                *args,
+            ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -8568,23 +8772,23 @@ unsafe extern "C" fn NullOStream_VTABLE_1(p0: *mut NullOStream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn NullOStream_VTABLE_2(p0: *mut ios) {
-    NullOStream::dtor((p0 as *mut u8).sub(136) as *mut NullOStream)
+    NullOStream::dtor((p0 as *mut u8).sub(offset_of!(NullOStream, base)) as *mut NullOStream)
 }
 unsafe extern "C" fn NullOStream_VTABLE_3(p0: *mut ios) {
-    NullOStream::dtor((p0 as *mut u8).sub(136) as *mut NullOStream);
-    rt::operator_delete((p0 as *mut u8).sub(136) as *mut rt::c_void);
+    NullOStream::dtor((p0 as *mut u8).sub(offset_of!(NullOStream, base)) as *mut NullOStream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(NullOStream, base)) as *mut rt::c_void);
 }
 pub static NullOStream_VTABLE: rt::Const<(rt::VTableOf<NullOStream_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [136],
+            offsets: [offset_of!(NullOStream, base) as isize],
             offset_to_top: 0,
             type_info: NullOStream_TYPE_INFO.p() as *const rt::TypeInfo,
             slots: NullOStream_vtable { destroy: NullOStream_VTABLE_0, delete: NullOStream_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-136],
-            offset_to_top: -136,
+            offsets: [-(offset_of!(NullOStream, base) as isize)],
+            offset_to_top: -(offset_of!(NullOStream, base) as isize),
             type_info: NullOStream_TYPE_INFO.p() as *const rt::TypeInfo,
             slots: ios_vtable { destroy: NullOStream_VTABLE_2, delete: NullOStream_VTABLE_3 },
         },
@@ -8594,7 +8798,7 @@ impl NullOStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, NullOStream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(136) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -8607,7 +8811,7 @@ impl NullOStream {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(136) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::ctor_base(this, NullOStream_VTT.p() as *const *const rt::Table);
     }

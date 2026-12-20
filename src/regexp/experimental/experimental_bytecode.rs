@@ -227,11 +227,7 @@ pub unsafe fn op_shl_LookaroundPayload_ref(
                 ),
                 c", ".as_ptr(),
             ),
-            if (*payload).is_positive() {
-                c"positive".as_ptr() as *const [i8; 9]
-            } else {
-                c"negative".as_ptr() as *const [i8; 9]
-            } as *const i8,
+            if (*payload).is_positive() { rt::literal(b"positive\0") } else { rt::literal(b"negative\0") } as *const i8,
         ),
         c")".as_ptr(),
     )
@@ -559,36 +555,40 @@ pub struct Instruction_Union {
 impl Instruction_Union {
     /// Payload of CONSUME_RANGE:
     #[inline(always)]
-    pub unsafe fn consume_range(&self) -> *mut Instruction_Uc16Range { &raw const *self as *mut Instruction_Uc16Range }
+    pub unsafe fn consume_range(&self) -> *mut Instruction_Uc16Range {
+        &raw const self.num_ranges as *mut Instruction_Uc16Range
+    }
 
     /// Payload of FORK, JMP and FILTER_CHILD, the next/forked program counter
     /// (pc):
     #[inline(always)]
-    pub unsafe fn pc(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn pc(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
 
     /// Payload of SET_REGISTER_TO_CP and CLEAR_REGISTER:
     #[inline(always)]
-    pub unsafe fn register_index(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn register_index(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
 
     /// Payload of ASSERTION:
     #[inline(always)]
-    pub unsafe fn assertion_type(&self) -> *mut Assertion_Type { &raw const *self as *mut Assertion_Type }
+    pub unsafe fn assertion_type(&self) -> *mut Assertion_Type { &raw const self.num_ranges as *mut Assertion_Type }
 
     /// Payload of SET_QUANTIFIER_TO_CLOCK and FILTER_QUANTIFIER:
     #[inline(always)]
-    pub unsafe fn quantifier_id(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn quantifier_id(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
 
     /// Payload of FILTER_GROUP:
     #[inline(always)]
-    pub unsafe fn group_id(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn group_id(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
 
     /// Payload of WRITE_LOOKAROUND_TABLE and FILTER_LOOKAROUND:
     #[inline(always)]
-    pub unsafe fn lookaround_id(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn lookaround_id(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
 
     /// Payload of READ_LOOKAROUND_TABLE and START_LOOKAROUND:
     #[inline(always)]
     pub unsafe fn lookaround(&self) -> *mut Instruction_LookaroundPayload {
-        &raw const *self as *mut Instruction_LookaroundPayload
+        &raw const self.num_ranges as *mut Instruction_LookaroundPayload
     }
 }
+
+const _: () = assert!(size_of::<Instruction>() == 8);

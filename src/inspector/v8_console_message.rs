@@ -663,7 +663,7 @@ impl V8ConsoleMessage {
                     }
                     vector_unique_ptr_RemoteObject::__Cr_emplace_back_T_1091_e9251(args.op_arrow(), &raw mut wrapped);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         unique_ptr_vector_unique_ptr_RemoteObject::new(&raw mut args)
@@ -1457,7 +1457,7 @@ impl V8ConsoleMessageStorage {
                 (*__Cr_deque_04573::<unique_ptr_V8ConsoleMessage>::op_index::<64>(&raw mut (*this).m_messages, i))
                     .op_arrow(),
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let it = map_i32_PerContextData::__Cr_find_i32_ref_11059(&raw mut (*this).m_data, &raw const contextId);
         if __Cr_op_ne_T_T_c0603::<i32, V8ConsoleMessageStorage_PerContextData, __tree_node_1ad7>(

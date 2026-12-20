@@ -137,35 +137,35 @@ pub struct perf_event_attr {
 
 impl perf_event_attr {
     #[inline(always)]
-    pub unsafe fn sample_freq(&self) -> *mut u64 { (&raw const *self as *mut u8).add(16) as *mut u64 }
+    pub unsafe fn sample_freq(&self) -> *mut u64 { &raw const self.sample_period as *mut u64 }
 
     /// bytes before wakeup
     #[inline(always)]
-    pub unsafe fn wakeup_watermark(&self) -> *mut u32 { (&raw const *self as *mut u8).add(48) as *mut u32 }
+    pub unsafe fn wakeup_watermark(&self) -> *mut u32 { &raw const self.wakeup_events as *mut u32 }
 
     /// for perf_kprobe
     #[inline(always)]
-    pub unsafe fn kprobe_func(&self) -> *mut u64 { (&raw const *self as *mut u8).add(56) as *mut u64 }
+    pub unsafe fn kprobe_func(&self) -> *mut u64 { &raw const self.bp_addr as *mut u64 }
 
     /// for perf_uprobe
     #[inline(always)]
-    pub unsafe fn uprobe_path(&self) -> *mut u64 { (&raw const *self as *mut u8).add(56) as *mut u64 }
+    pub unsafe fn uprobe_path(&self) -> *mut u64 { &raw const self.bp_addr as *mut u64 }
 
     /// extension of config
     #[inline(always)]
-    pub unsafe fn config1(&self) -> *mut u64 { (&raw const *self as *mut u8).add(56) as *mut u64 }
+    pub unsafe fn config1(&self) -> *mut u64 { &raw const self.bp_addr as *mut u64 }
 
     /// when kprobe_func == NULL
     #[inline(always)]
-    pub unsafe fn kprobe_addr(&self) -> *mut u64 { (&raw const *self as *mut u8).add(64) as *mut u64 }
+    pub unsafe fn kprobe_addr(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
 
     /// for perf_[k,u]probe
     #[inline(always)]
-    pub unsafe fn probe_offset(&self) -> *mut u64 { (&raw const *self as *mut u8).add(64) as *mut u64 }
+    pub unsafe fn probe_offset(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
 
     /// extension of config1
     #[inline(always)]
-    pub unsafe fn config2(&self) -> *mut u64 { (&raw const *self as *mut u8).add(64) as *mut u64 }
+    pub unsafe fn config2(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
 
     /// off by default
     #[inline(always)]

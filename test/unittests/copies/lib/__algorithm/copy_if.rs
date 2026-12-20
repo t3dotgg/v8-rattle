@@ -36,7 +36,7 @@ pub unsafe fn __copy_if_7e3b(
             __pred,
             *__invoke___identity_ref::<*const i8>(*__proj, __first.op_deref()),
         ) {
-            back_insert_iterator::<vector_i8>::op_assign(
+            back_insert_iterator::<vector_i8>::__Cr_op_assign_T_6d237(
                 back_insert_iterator::<vector_i8>::op_deref(&raw mut __result),
                 *__first.op_deref(),
             );
@@ -59,7 +59,7 @@ pub unsafe fn __copy_if_154b(
             __pred,
             *__invoke___identity_ref::<*const i32>(*__proj, __first.op_deref()),
         ) {
-            back_insert_iterator::<vector_i32>::op_assign(
+            back_insert_iterator::<vector_i32>::__Cr_op_assign_T_6d661(
                 back_insert_iterator::<vector_i32>::op_deref(&raw mut __result),
                 *__first.op_deref(),
             );
@@ -79,7 +79,7 @@ pub unsafe fn __copy_if_c23b(
 ) -> __in_out_result_1ec2 {
     while !__Cr_op_eq_T_T_1f82b::<u8>(__first, __last) {
         if __invoke_Lambda_ref_u8_ref(__pred, *__invoke___identity_ref::<*const u8>(*__proj, __first.op_deref())) {
-            back_insert_iterator::<vector_JsType>::op_assign(
+            back_insert_iterator::<vector_JsType>::__Cr_op_assign_T_6d237(
                 back_insert_iterator::<vector_JsType>::op_deref(&raw mut __result),
                 *__first.op_deref(),
             );
@@ -102,7 +102,7 @@ pub unsafe fn __copy_if_03b4(
             __pred,
             *__invoke___identity_ref::<*const u32>(*__proj, __first.op_deref()),
         ) {
-            back_insert_iterator::<vector_BigO>::op_assign(
+            back_insert_iterator::<vector_BigO>::__Cr_op_assign_T_6d661(
                 back_insert_iterator::<vector_BigO>::op_deref(&raw mut __result),
                 *__first.op_deref(),
             );

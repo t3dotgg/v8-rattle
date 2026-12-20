@@ -110,7 +110,7 @@ pub unsafe fn __RT_impl_Runtime_SymbolDescriptiveString(args: Arguments<0>, isol
     let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(args.at::<Symbol>(0));
     rt::local!(builder, IncrementalStringBuilder);
     IncrementalStringBuilder::ctor(builder, isolate);
-    IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, c"Symbol(".as_ptr() as *const [i8; 8]);
+    IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, rt::literal(b"Symbol(\0"));
     if IsString_Tagged_HeapObject(
         Symbol::description(symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
     ) {

@@ -405,7 +405,7 @@ pub struct UnicodeString_StackBufferOrFields {
 impl UnicodeString_StackBufferOrFields {
     #[inline(always)]
     pub unsafe fn fFields(&self) -> *mut UnicodeString_StackBufferOrFields_Struct_4144 {
-        &raw const *self as *mut UnicodeString_StackBufferOrFields_Struct_4144
+        &raw const self.fStackFields as *mut UnicodeString_StackBufferOrFields_Struct_4144
     }
 }
 
@@ -508,7 +508,7 @@ impl UnicodeString {
     pub unsafe fn getShortLength(this: *const Self) -> i32 {
         // fLengthAndFlags must be non-negative -> short length >= 0
         // and arithmetic or logical shift does not matter.
-        ((*(*this).fUnion.fFields()).fLengthAndFlags as i32).wrapping_shr(Self::kLengthShift)
+        (*(*this).fUnion.fFields()).fLengthAndFlags as i32 >> Self::kLengthShift
     }
 
     // Length operations
@@ -854,7 +854,7 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn isEmpty(this: *const Self) -> i8 {
         // Arithmetic or logical right shift does not matter: only testing for 0.
-        (((*(*this).fUnion.fFields()).fLengthAndFlags as i32).wrapping_shr(Self::kLengthShift) == 0) as i8
+        ((*(*this).fUnion.fFields()).fLengthAndFlags as i32 >> Self::kLengthShift == 0) as i8
     }
 
     /// None of the following does releaseArray().

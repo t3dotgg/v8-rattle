@@ -177,7 +177,7 @@ use crate::lib::third_party::abseil_cpp::absl::base::prefetch::PrefetchToLocalCa
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
     absl_FunctionRef_fn_22b1b, absl_FunctionRef_fn_280ac,
 };
-use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tie_FindInfo_e5b3, tuple_FindInfo_ref_e4d3};
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::base::hashing::hash;
 use crate::src::common::globals::WasmCodePointer;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits;
@@ -247,8 +247,6 @@ use crate::lib::__utility::pair::{
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
-#[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
 #[cfg(feature = "v8")]
 use crate::src::codegen::source_position::SourcePosition;
 #[cfg(feature = "v8")]
@@ -326,11 +324,11 @@ use crate::src::zone::zone_allocator::{
 use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot, FlatHashMapPolicy_BlockIndex_6995,
-    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
-    FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d, FlatHashMapPolicy_OpIndex_6535,
-    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0, FlatHashMapPolicy_V_String__6c52,
-    FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+    FlatHashMapPolicy, FlatHashMapPolicy_2488, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot,
+    FlatHashMapPolicy_BlockIndex_6995, FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d,
+    FlatHashMapPolicy_OpIndex_6535, FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0,
+    FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
 };
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
@@ -344,7 +342,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::common_policy_tra
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     EqualElement_OpIndex_equal_to_OpIndex, EqualElement_mutrtcvoid_Eq, EqualElement_string_view_StringEq,
     HashElement_Hash_OpIndex_1_0, HashElement_Hasher_0_8, HashElement_StringHash_1_0,
-    container_internal_HashElement_Hash_1_0_bc3d7, map_slot_type_BasicBlock_ptr_MaybeSnapshot,
+    container_internal_HashElement_Hash_1_0_bc3d7, map_slot_type_2485, map_slot_type_BasicBlock_ptr_MaybeSnapshot,
     map_slot_type_BlockIndex_f6c8, map_slot_type_DeoptFrame_ptr_pair_Register_i32, map_slot_type_NodeBase_ptr_Snapshot,
     map_slot_type_OpIndex_10c9, map_slot_type_OpIndex_167a, map_slot_type_OpIndex_ZoneVector_OpIndex,
     map_slot_type_OpIndex_ca8e, map_slot_type_Phi_ptr_2336, map_slot_type_V_String__7626, map_slot_type_i32_ec83,
@@ -1046,7 +1044,7 @@ pub unsafe fn SetCtrlInSingleGroupTable(
 pub unsafe fn BlockControlBytes(capacity: usize, ctrl: *mut ctrl_t, mut blocked_element_count: usize) {
     while blocked_element_count > 0 {
         BlockCtrl(capacity, ctrl, capacity.wrapping_sub(blocked_element_count));
-        blocked_element_count = blocked_element_count.wrapping_sub(1);
+        blocked_element_count -= 1;
     }
 }
 
@@ -1181,8 +1179,7 @@ pub unsafe fn WasNeverFull(capacity: usize, ctrl: *mut ctrl_t, index: usize) -> 
     // window that might have seen a full group.
     empty_before.to_bool()
         && empty_after.to_bool()
-        && (empty_after.TrailingZeros() as usize).wrapping_add(empty_before.LeadingZeros() as usize)
-            < GroupSse2Impl::kWidth
+        && (empty_after.TrailingZeros() as usize + empty_before.LeadingZeros() as usize) < GroupSse2Impl::kWidth
 }
 
 /// Updates the control bytes to indicate a completely empty table such that all
@@ -1238,7 +1235,7 @@ pub unsafe fn InitializeThreeElementsControlBytes(orig_h2: u8, new_h2: u8, new_o
     // Where H = soo_h2, E = kEmpty, S = kSentinel.
     let mut first_ctrl_bytes = soo_h2.wrapping_shl(8usize.wrapping_mul(SooSlotIndex()) as u32)
         | InitializeThreeElementsControlBytes_kFirstCtrlBytesWithZeroes
-        | soo_h2.wrapping_shl(8usize.wrapping_mul(InitializeThreeElementsControlBytes_kMirroredSooSlotIndex) as u32);
+        | soo_h2.wrapping_shl((8 * InitializeThreeElementsControlBytes_kMirroredSooSlotIndex) as u32);
     // Replace original and mirrored empty bytes for the new position.
     // Result for new_offset 0 will look like:
     // NHESNHEE
@@ -1874,14 +1871,14 @@ pub unsafe fn ResizeEmptyNonAllocatedTableImpl(
     CommonFields::set_capacity(common, new_capacity);
     CommonFields::init_blocked_element_count(common, blocked_element_count);
     let has_infoz = (*policy).base.is_hashtablez_enabled() && (force_infoz || ShouldSampleNextTable());
-    let parts = AllocBackingArray(
+    let BackingArrayPtrs { ctrl: new_ctrl, slots: new_slots } = AllocBackingArray(
         common,
         policy,
         &RawHashSetLayout::new_usize(new_capacity, slot_size, slot_align_mask, has_infoz, blocked_element_count),
     );
-    CommonFields::set_control(common, parts.ctrl);
+    CommonFields::set_control(common, new_ctrl);
     CommonFields::generate_new_seed(common, has_infoz);
-    ResetCtrl(new_capacity, parts.ctrl, parts.slots, slot_size, blocked_element_count);
+    ResetCtrl(new_capacity, new_ctrl, new_slots, slot_size, blocked_element_count);
     ResetGrowthLeft(new_capacity, blocked_element_count, common);
     if has_infoz {
         ReportResizeToInfozAndForceSample(common, policy, 0);
@@ -1941,7 +1938,7 @@ pub unsafe fn ResizeTableWithSeedChangeImpl(
     let slot_size = (*policy).slot_size as usize;
     CommonFields::set_capacity(common, new_capacity);
     CommonFields::set_blocked_element_count_to_zero(common);
-    let parts = AllocBackingArray_usize(
+    let BackingArrayPtrs { ctrl: new_ctrl, slots: new_slots } = AllocBackingArray_usize(
         common,
         alloc_policy,
         new_capacity,
@@ -1950,12 +1947,12 @@ pub unsafe fn ResizeTableWithSeedChangeImpl(
         /* blocked_element_count= */ 0,
     );
     CommonFields::generate_new_seed(common, has_infoz);
-    ResetCtrl(new_capacity, parts.ctrl, parts.slots, slot_size, /* blocked_element_count= */ 0);
+    ResetCtrl(new_capacity, new_ctrl, new_slots, slot_size, /* blocked_element_count= */ 0);
     let total_probe_length =
-        FindNewPositionsAndTransferSlots(common, policy, old_ctrl, old_slots, old_capacity, parts.ctrl, parts.slots);
+        FindNewPositionsAndTransferSlots(common, policy, old_ctrl, old_slots, old_capacity, new_ctrl, new_slots);
     // Control is set in `common` only after the transfer to avoid overriding
     // the SOO data.
-    CommonFields::set_control(common, parts.ctrl);
+    CommonFields::set_control(common, new_ctrl);
     // `old_ctrl` is `nullptr` iff `was_soo`. Checking `old_ctrl != nullptr`
     // instead of `!was_soo` avoids keeping `was_soo` (or `soo_capacity`) live
     // across the calls above, since `old_ctrl` is already kept live for
@@ -2251,6 +2248,8 @@ pub const kMaxLocalBufferOldCapacity: usize = kProbedElementsBufferSize / size_o
 
 pub const kMaxLocalBufferNewCapacity: usize = 255;
 
+const _: () = assert!(kMaxLocalBufferNewCapacity <= ProbedItem4Bytes::kMaxNewCapacity as usize);
+
 /// Initializes mirrored control bytes after
 /// transfer_unprobed_elements_to_next_capacity.
 pub unsafe fn InitializeMirroredControlBytes(new_ctrl: *mut ctrl_t, new_capacity: usize) {
@@ -2273,7 +2272,7 @@ pub unsafe fn InitializeMirroredControlBytes(new_ctrl: *mut ctrl_t, new_capacity
 /// should be extremely rare.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItemEncoder<ProbedItemType, const kGuaranteedFitToBuffer: bool = false, const N: usize = 128> {
+pub struct ProbedItemEncoder<ProbedItemType, const kGuaranteedFitToBuffer: bool, const N: usize> {
     pub common_: *mut CommonFields,
     pub policy_: *const PolicyFunctions,
     pub control_: *mut ctrl_t,
@@ -2289,6 +2288,10 @@ pub struct ProbedItemEncoder<ProbedItemType, const kGuaranteedFitToBuffer: bool 
     pub local_buffer_full_: bool,
     pub buffer_: [ProbedItemType; N],
 }
+
+pub type ProbedItemEncoder_ProbedItem4Bytes = ProbedItemEncoder<ProbedItem4Bytes, false, 128>;
+
+pub type ProbedItemEncoder_ProbedItem4Bytes_1 = ProbedItemEncoder<ProbedItem4Bytes, true, 128>;
 
 pub type ProbedItemEncoder_ProbedItem16Bytes = ProbedItemEncoder<ProbedItem16Bytes, false, 32>;
 
@@ -2320,7 +2323,7 @@ impl<ProbedItemType: Copy, const kGuaranteedFitToBuffer: bool, const N: usize>
     }
 }
 
-impl ProbedItemEncoder<ProbedItem4Bytes> {
+impl ProbedItemEncoder_ProbedItem4Bytes {
     /// Transfers item to the first probe group if possible, otherwise encodes it
     /// into the best available location.
     #[inline]
@@ -2459,7 +2462,7 @@ impl ProbedItemEncoder<ProbedItem4Bytes> {
     }
 }
 
-impl ProbedItemEncoder<ProbedItem4Bytes, true> {
+impl ProbedItemEncoder_ProbedItem4Bytes_1 {
     #[inline]
     pub unsafe fn local_EncodeProbedElement_usize_usize_ab05e(this: *mut Self, hash: usize, source_offset: usize) {
         let h1 = hash;
@@ -2779,8 +2782,8 @@ pub unsafe fn GrowToNextCapacity_f9aa(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::local!(encoder, ProbedItemEncoder<ProbedItem4Bytes>);
-    <ProbedItemEncoder<ProbedItem4Bytes>>::ctor::<{ kBufferSize }>(
+    rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes);
+    ProbedItemEncoder_ProbedItem4Bytes::ctor::<{ kBufferSize }>(
         encoder,
         common,
         policy,
@@ -2794,15 +2797,15 @@ pub unsafe fn GrowToNextCapacity_f9aa(
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_Lambda::<ProbedItemEncoder<ProbedItem4Bytes>>::local_to_fn_const_a5fe7(
-            &GrowToNextCapacity_Lambda::<ProbedItemEncoder<ProbedItem4Bytes>> {
+        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes>::local_to_fn_const_a5fe7(
+            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes> {
                 _empty: 0,
                 _of: std::marker::PhantomData,
             },
         ),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    <ProbedItemEncoder<ProbedItem4Bytes>>::local_DecodeAndInsertToTable_const_f49a4(encoder)
+    ProbedItemEncoder_ProbedItem4Bytes::local_DecodeAndInsertToTable_const_f49a4(encoder)
 }
 
 pub unsafe fn GrowToNextCapacity_c4fc(
@@ -2812,8 +2815,8 @@ pub unsafe fn GrowToNextCapacity_c4fc(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::local!(encoder, ProbedItemEncoder<ProbedItem4Bytes, true>);
-    <ProbedItemEncoder<ProbedItem4Bytes, true>>::ctor::<{ kBufferSize }>(
+    rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes_1);
+    ProbedItemEncoder_ProbedItem4Bytes_1::ctor::<{ kBufferSize }>(
         encoder,
         common,
         policy,
@@ -2827,13 +2830,15 @@ pub unsafe fn GrowToNextCapacity_c4fc(
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_c4fc_Lambda::local_to_fn_const_6e2be(&GrowToNextCapacity_c4fc_Lambda {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        }),
+        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes_1>::local_to_fn_const_6e2be(
+            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes_1> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        ),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    <ProbedItemEncoder<ProbedItem4Bytes, true>>::local_DecodeAndInsertToTable_const_83542(encoder)
+    ProbedItemEncoder_ProbedItem4Bytes_1::local_DecodeAndInsertToTable_const_83542(encoder)
 }
 
 pub unsafe fn GrowToNextCapacity_05ff(
@@ -2909,9 +2914,7 @@ pub struct GrowToNextCapacity_Lambda<Encoder> {
     pub _of: std::marker::PhantomData<Encoder>,
 }
 
-pub type GrowToNextCapacity_c4fc_Lambda = GrowToNextCapacity_Lambda<ProbedItemEncoder<ProbedItem4Bytes, true>>;
-
-impl GrowToNextCapacity_Lambda<ProbedItemEncoder<ProbedItem4Bytes>> {
+impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes> {
     #[inline]
     pub unsafe fn local___invoke_void_ptr_usize_usize_64705(
         probed_storage: *mut rt::c_void,
@@ -2938,8 +2941,8 @@ impl GrowToNextCapacity_Lambda<ProbedItemEncoder<ProbedItem4Bytes>> {
         hash: usize,
         source_offset: usize,
     ) {
-        let encoder_ptr = probed_storage as *mut ProbedItemEncoder<ProbedItem4Bytes>;
-        <ProbedItemEncoder<ProbedItem4Bytes>>::local_EncodeProbedElement_usize_usize_2a1a9(
+        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem4Bytes;
+        ProbedItemEncoder_ProbedItem4Bytes::local_EncodeProbedElement_usize_usize_2a1a9(
             encoder_ptr,
             hash,
             source_offset,
@@ -2947,7 +2950,7 @@ impl GrowToNextCapacity_Lambda<ProbedItemEncoder<ProbedItem4Bytes>> {
     }
 }
 
-impl GrowToNextCapacity_c4fc_Lambda {
+impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes_1> {
     #[inline]
     pub unsafe fn local___invoke_void_ptr_usize_usize_cd206(
         probed_storage: *mut rt::c_void,
@@ -2974,8 +2977,8 @@ impl GrowToNextCapacity_c4fc_Lambda {
         hash: usize,
         source_offset: usize,
     ) {
-        let encoder_ptr = probed_storage as *mut ProbedItemEncoder<ProbedItem4Bytes, true>;
-        <ProbedItemEncoder<ProbedItem4Bytes, true>>::local_EncodeProbedElement_usize_usize_ab05e(
+        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem4Bytes_1;
+        ProbedItemEncoder_ProbedItem4Bytes_1::local_EncodeProbedElement_usize_usize_ab05e(
             encoder_ptr,
             hash,
             source_offset,
@@ -3184,7 +3187,7 @@ pub unsafe fn Grow1To3AndPrepareInsert(
     // Group `common` updates together so `inline_data_` is modified in a single
     // load-store sequence.
     CommonFields::set_capacity(common, kNewCapacity);
-    CommonFields::InitGrowthLeftNoDeleted(common, kNewCapacity.wrapping_sub(2), kNewCapacity);
+    CommonFields::InitGrowthLeftNoDeleted(common, kNewCapacity - 2, kNewCapacity);
     PrepareInsertCommon(common);
     if has_infoz {
         ReportSingleGroupTableGrowthToInfoz(common, old_ctrl, new_hash);
@@ -3214,7 +3217,7 @@ pub unsafe fn GrowToNextCapacityAndPrepareInsert(
     let new_capacity = NextCapacity(old_capacity);
     let slot_size = (*policy).slot_size as usize;
     let alloc_policy = (*policy).alloc_policy;
-    let parts = AllocBackingArray_usize(
+    let BackingArrayPtrs { ctrl: new_ctrl, slots: new_slots } = AllocBackingArray_usize(
         common,
         alloc_policy,
         new_capacity,
@@ -3232,7 +3235,7 @@ pub unsafe fn GrowToNextCapacityAndPrepareInsert(
     // single load-store sequence.
     CommonFields::set_capacity(common, new_capacity);
     CommonFields::set_blocked_element_count_to_zero(common);
-    CommonFields::set_control(common, parts.ctrl);
+    CommonFields::set_control(common, new_ctrl);
     PrepareInsertCommon(common);
     ResetGrowthLeft(new_capacity, old_size.wrapping_add(1), common);
     let new_h2 = H2(new_hash);
@@ -3243,22 +3246,22 @@ pub unsafe fn GrowToNextCapacityAndPrepareInsert(
             old_ctrl,
             old_capacity,
             old_blocked_element_count,
-            parts.ctrl,
+            new_ctrl,
             new_capacity,
         );
         // We put the new element either at the beginning or at the end of the
         // table with approximately equal probability.
         let offset: usize = if (new_hash & 1) != 0 { 0 } else { new_capacity.wrapping_sub(1) };
-        SetCtrlInSingleGroupTable(*common, new_capacity, parts.ctrl, offset, new_h2, slot_size);
+        SetCtrlInSingleGroupTable(*common, new_capacity, new_ctrl, offset, new_h2, slot_size);
         find_info = FindInfo { offset, probe_length: 0 };
         // Single group tables have all slots full on resize. So we can transfer
         // all slots without checking the control bytes.
-        let target = NextSlot(parts.slots, slot_size, 1);
+        let target = NextSlot(new_slots, slot_size, 1);
         rt::known((*policy).transfer_n)(common as *mut rt::c_void, target, old_slots, old_size);
     } else {
         total_probe_length = GrowToNextCapacityDispatch(common, policy, old_ctrl, old_slots, new_capacity);
-        find_info = find_first_non_full(new_capacity, parts.ctrl, new_hash);
-        SetCtrl(*common, new_capacity, parts.ctrl, find_info.offset, new_h2, slot_size);
+        find_info = find_first_non_full(new_capacity, new_ctrl, new_hash);
+        SetCtrl(*common, new_capacity, new_ctrl, find_info.offset, new_h2, slot_size);
     }
     // Reload `has_infoz` to avoid spilling across the indirect call.
     let has_infoz = (*common).has_infoz();
@@ -3276,7 +3279,7 @@ pub unsafe fn GrowToNextCapacityAndPrepareInsert(
         has_infoz,
         old_blocked_element_count,
     );
-    SlotAddress(parts.slots, find_info.offset, slot_size)
+    SlotAddress(new_slots, find_info.offset, slot_size)
 }
 
 impl RawHashSetLayout {
@@ -3593,7 +3596,7 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_0_0(
     // SOO data.
     let alloc_policy = (*policy).alloc_policy;
     let slot_size = (*policy).slot_size as usize;
-    let parts = AllocBackingArray_usize(
+    let BackingArrayPtrs { ctrl: new_ctrl, slots: new_slots } = AllocBackingArray_usize(
         common,
         alloc_policy,
         GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
@@ -3606,16 +3609,16 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_0_0(
     CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity);
     CommonFields::InitGrowthLeftNoDeleted(
         common,
-        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity.wrapping_sub(2),
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity - 2,
         GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
     );
     PrepareInsertCommon(common);
     let offset = Resize1To3NewOffset(new_hash);
-    InitializeThreeElementsControlBytes(soo_slot_h2, H2(new_hash), offset, parts.ctrl);
-    let target_slot = SlotAddress(parts.slots, SooSlotIndex(), slot_size);
-    let new_slot = SlotAddress(parts.slots, offset, slot_size);
+    InitializeThreeElementsControlBytes(soo_slot_h2, H2(new_hash), offset, new_ctrl);
+    let target_slot = SlotAddress(new_slots, SooSlotIndex(), slot_size);
+    let new_slot = SlotAddress(new_slots, offset, slot_size);
     rt::known((*policy).transfer_n)(common as *mut rt::c_void, target_slot, CommonFields::soo_data(common), 1);
-    CommonFields::set_control(common, parts.ctrl);
+    CommonFields::set_control(common, new_ctrl);
     // Full SOO table couldn't be sampled. If SOO table is sampled, it would
     // have been resized to the next capacity.
     new_slot
@@ -3654,7 +3657,7 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert<const SooSlotMemcpySize
     // SOO data.
     let alloc_policy = (*policy).alloc_policy;
     let slot_size = (*policy).slot_size as usize;
-    let parts = AllocBackingArray_usize(
+    let BackingArrayPtrs { ctrl: new_ctrl, slots: new_slots } = AllocBackingArray_usize(
         common,
         alloc_policy,
         GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
@@ -3667,19 +3670,19 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert<const SooSlotMemcpySize
     CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity);
     CommonFields::InitGrowthLeftNoDeleted(
         common,
-        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity.wrapping_sub(2),
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity - 2,
         GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
     );
     PrepareInsertCommon(common);
     let offset = Resize1To3NewOffset(new_hash);
-    InitializeThreeElementsControlBytes(soo_slot_h2, H2(new_hash), offset, parts.ctrl);
-    let target_slot = SlotAddress(parts.slots, SooSlotIndex(), slot_size);
-    let new_slot = SlotAddress(parts.slots, offset, slot_size);
+    InitializeThreeElementsControlBytes(soo_slot_h2, H2(new_hash), offset, new_ctrl);
+    let target_slot = SlotAddress(new_slots, SooSlotIndex(), slot_size);
+    let new_slot = SlotAddress(new_slots, offset, slot_size);
     // Target slot is placed at index 1, but capacity is at
     // minimum 3. So we are allowed to copy at least twice as much
     // memory.
     rt::memcpy_inline(target_slot, CommonFields::soo_data(common), SooSlotMemcpySize);
-    CommonFields::set_control(common, parts.ctrl);
+    CommonFields::set_control(common, new_ctrl);
     // Full SOO table couldn't be sampled. If SOO table is sampled, it would
     // have been resized to the next capacity.
     new_slot
@@ -3982,12 +3985,9 @@ pub unsafe fn PrepareInsertLargeGenerationsEnabled(
         // Move to a different heap allocation in order to detect bugs.
         ResizeAllocatedTableWithSeedChange(common, policy, cap);
         hash = recompute_hash.absl_call_T_const_1d4c1((*common).seed().seed());
-        let mut target_group = rt::room!(FindInfo);
-        let mut t_2 = find_first_non_full_group(*common, hash);
-        tuple_FindInfo_ref_e4d3::op_assign_FindInfo_aaee(
-            &mut tie_FindInfo_e5b3(&raw mut target_group, &raw mut mask_empty),
-            &raw mut t_2,
-        );
+        let t_1 = find_first_non_full_group(*common, hash);
+        let target_group = t_1.first;
+        mask_empty = t_1.second;
         target_group_offset = target_group.offset;
     }
     PrepareInsertLargeImpl(common, policy, hash, mask_empty, target_group_offset)
@@ -4431,7 +4431,7 @@ impl HashtableInlineData {
 
     /// Returns actual size of the table.
     #[inline]
-    pub unsafe fn size(self) -> usize { self.data_.wrapping_shr(Self::kSizeShift as u32) }
+    pub unsafe fn size(self) -> usize { self.data_ >> Self::kSizeShift }
 
     #[inline]
     pub unsafe fn increment_size(this: *mut Self) {
@@ -4440,7 +4440,7 @@ impl HashtableInlineData {
 
     #[inline]
     pub unsafe fn increment_size_usize(this: *mut Self, size: usize) {
-        (*this).data_ = (*this).data_.wrapping_add(size.wrapping_shl(Self::kSizeShift as u32));
+        (*this).data_ = (*this).data_.wrapping_add(size << Self::kSizeShift);
     }
 
     #[inline]
@@ -4463,7 +4463,7 @@ impl HashtableInlineData {
     /// Sets the size, but keeps all the metadata bits.
     #[inline]
     pub unsafe fn set_size(this: *mut Self, size: usize) {
-        (*this).data_ = ((*this).data_ & Self::kMetadataMask) | size.wrapping_shl(Self::kSizeShift as u32);
+        (*this).data_ = ((*this).data_ & Self::kMetadataMask) | (size << Self::kSizeShift);
     }
 
     #[inline]
@@ -4488,7 +4488,7 @@ impl HashtableInlineData {
     /// Returns the number of blocked elements in the table.
     #[inline]
     pub unsafe fn blocked_element_count(self) -> usize {
-        (self.data_ & Self::kBlockedElementMask).wrapping_shr(Self::kBlockedElementsShift as u32)
+        (self.data_ & Self::kBlockedElementMask) >> Self::kBlockedElementsShift
     }
 
     /// Initializes the number of blocked elements in the table.
@@ -4497,7 +4497,7 @@ impl HashtableInlineData {
     ///   2. `count <= kMaxBlockedElementCount`.
     #[inline]
     pub unsafe fn init_blocked_element_count(this: *mut Self, count: usize) {
-        (*this).data_ |= count.wrapping_shl(Self::kBlockedElementsShift as u32);
+        (*this).data_ |= count << Self::kBlockedElementsShift;
     }
 
     #[inline]
@@ -4506,14 +4506,14 @@ impl HashtableInlineData {
     #[inline]
     pub unsafe fn growth_info_lower_bound(self) -> GrowthInfoLowerBound {
         GrowthInfoLowerBound::new(
-            (self.data_ & Self::kGrowthInfoLowerBoundMask).wrapping_shr(Self::kGrowthInfoLowerBoundShift as u32) as u8,
+            ((self.data_ & Self::kGrowthInfoLowerBoundMask) >> Self::kGrowthInfoLowerBoundShift) as u8,
         )
     }
 
     #[inline]
     pub unsafe fn set_growth_info_lower_bound(this: *mut Self, growth_info_lower_bound: GrowthInfoLowerBound) {
         (*this).data_ = ((*this).data_ & !Self::kGrowthInfoLowerBoundMask)
-            | (growth_info_lower_bound.ToRawData() as usize).wrapping_shl(Self::kGrowthInfoLowerBoundShift as u32);
+            | ((growth_info_lower_bound.ToRawData() as usize) << Self::kGrowthInfoLowerBoundShift);
     }
 
     /// Overwrites single empty slot with a full slot.
@@ -4536,15 +4536,14 @@ impl HashtableInlineData {
     /// kMaxGrowthLeftLowerBound.
     #[inline]
     pub unsafe fn increment_growth_info_lower_bound(this: *mut Self, increment: usize) {
-        (*this).data_ = (*this).data_.wrapping_add(increment.wrapping_shl(Self::kGrowthInfoLowerBoundShift as u32));
+        (*this).data_ = (*this).data_.wrapping_add(increment << Self::kGrowthInfoLowerBoundShift);
     }
 
     /// Overwrites specified control element with full slot.
     /// Must be called when growth left lower bound is >= IsEmpty(ctrl).
     #[inline]
     pub unsafe fn overwrite_control_as_full(this: *mut Self, ctrl: ctrl_t) {
-        (*this).data_ =
-            (*this).data_.wrapping_sub((IsEmpty(ctrl) as usize).wrapping_shl(Self::kGrowthInfoLowerBoundShift as u32));
+        (*this).data_ = (*this).data_.wrapping_sub((IsEmpty(ctrl) as usize) << Self::kGrowthInfoLowerBoundShift);
     }
 
     /// Overwrites single full slot with a deleted slot.
@@ -4603,14 +4602,19 @@ impl HashtableInlineData {
 
     #[inline]
     pub unsafe fn set_seed(this: *mut Self, seed: u8) {
-        (*this).data_ = ((*this).data_ & !Self::kSeedMask)
-            | ((seed as usize).wrapping_shl(Self::kSeedShift as u32) & Self::kSeedMask);
+        (*this).data_ = ((*this).data_ & !Self::kSeedMask) | (((seed as usize) << Self::kSeedShift) & Self::kSeedMask);
     }
 }
+
+const _: () = assert!(size_of::<HashtableCapacity>() == 1);
+
+const _: () = assert!(size_of::<HashtableInlineData>() == 8);
 
 /// For large tables, we limit the number of blocked elements to maintain O(1)
 /// average case lookup complexity.
 pub const kMaxBlockedElementsForLargeTables: usize = 5;
+
+const _: () = assert!(kMaxBlockedElementsForLargeTables <= HashtableInlineData::kMaxBlockedElementCount);
 
 /// Extracts the H2 portion of a hash: the 7 most significant bits.
 ///
@@ -4838,7 +4842,7 @@ pub struct HeapOrSoo {
 
 impl HeapOrSoo {
     #[inline(always)]
-    pub unsafe fn soo_data(&self) -> *mut [u8; 8] { &raw const *self as *mut [u8; 8] }
+    pub unsafe fn soo_data(&self) -> *mut [u8; 8] { &raw const self.heap as *mut [u8; 8] }
 }
 
 impl HeapOrSoo {
@@ -5646,7 +5650,7 @@ pub unsafe fn MaxStorableSize() -> usize { (1 << HashtableInlineData::kSizeBitCo
 #[inline]
 pub unsafe fn MaxValidSizeForKeySize_8(key_size: usize) -> usize {
     if key_size < 8 {
-        return 1usize.wrapping_shl(8usize.wrapping_mul(key_size) as u32);
+        return 1usize.wrapping_shl((8 * key_size) as u32);
     }
     usize::MAX
 }
@@ -5896,11 +5900,8 @@ pub struct container_internal_raw_hash_set_7fdff<Policy, Params0, Params1> {
 }
 
 #[cfg(feature = "v8")]
-pub type raw_hash_set_3740 = container_internal_raw_hash_set_7fdff<
-    FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-    Object_Hasher,
-    Object_KeyEqualSafe,
->;
+pub type raw_hash_set_3740 =
+    container_internal_raw_hash_set_7fdff<FlatHashMapPolicy_2488, Object_Hasher, Object_KeyEqualSafe>;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_acbb = container_internal_raw_hash_set_60269<FlatHashMapPolicy<WasmCodePointer, u32>>;
@@ -6571,19 +6572,21 @@ impl<Policy: Copy> container_internal_raw_hash_set_60269<Policy> {
     }
 
     #[inline]
-    pub unsafe fn hash_ref<T: Copy>(this: *mut Self) -> *mut T { this as *mut T }
+    pub unsafe fn hash_ref<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).common_ as *mut T }
 
     #[inline]
-    pub unsafe fn hash_ref_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+    pub unsafe fn hash_ref_const<T: Copy>(this: *const Self) -> *const T { &raw const (*this).common_ as *const T }
 
     #[inline]
-    pub unsafe fn eq_ref<T: Copy>(this: *mut Self) -> *mut T { this as *mut T }
+    pub unsafe fn eq_ref<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).common_ as *mut T }
 
     #[inline]
-    pub unsafe fn eq_ref_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+    pub unsafe fn eq_ref_const<T: Copy>(this: *const Self) -> *const T { &raw const (*this).common_ as *const T }
 
     #[inline]
-    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> { this as *mut allocator<i8> }
+    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> {
+        &raw mut (*this).common_ as *mut allocator<i8>
+    }
 
     #[cfg(feature = "v8")]
     #[inline]
@@ -6828,16 +6831,16 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy>
     }
 
     #[inline]
-    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { this as *mut Params0 }
+    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { &raw mut (*this).common_ as *mut Params0 }
 
     #[inline]
-    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { this as *const Params0 }
+    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { &raw const (*this).common_ as *const Params0 }
 
     #[inline]
-    pub unsafe fn eq_ref(this: *mut Self) -> *mut Params1 { this as *mut Params1 }
+    pub unsafe fn eq_ref(this: *mut Self) -> *mut Params1 { &raw mut (*this).common_ as *mut Params1 }
 
     #[inline]
-    pub unsafe fn eq_ref_const(this: *const Self) -> *const Params1 { this as *const Params1 }
+    pub unsafe fn eq_ref_const(this: *const Self) -> *const Params1 { &raw const (*this).common_ as *const Params1 }
 
     #[inline]
     pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut ZoneAllocator<i8> { &raw mut (*this).alloc_ }
@@ -6919,16 +6922,18 @@ impl<Policy: Copy, Params0: Copy> container_internal_raw_hash_set_5da91<Policy, 
     pub unsafe fn soo_slot<T: Copy>(this: *mut Self) -> *mut T { CommonFields::soo_data(Self::common(this)) as *mut T }
 
     #[inline]
-    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { this as *mut Params0 }
+    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { &raw mut (*this).common_ as *mut Params0 }
 
     #[inline]
-    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { this as *const Params0 }
+    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { &raw const (*this).common_ as *const Params0 }
 
     #[inline]
-    pub unsafe fn eq_ref_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+    pub unsafe fn eq_ref_const<T: Copy>(this: *const Self) -> *const T { &raw const (*this).common_ as *const T }
 
     #[inline]
-    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> { this as *mut allocator<i8> }
+    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> {
+        &raw mut (*this).common_ as *mut allocator<i8>
+    }
 }
 
 impl<Policy: Copy, Params0: Copy, Params1: Copy> container_internal_raw_hash_set_7fdff<Policy, Params0, Params1> {
@@ -7064,16 +7069,18 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> container_internal_raw_hash_set
     }
 
     #[inline]
-    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { this as *mut Params0 }
+    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { &raw mut (*this).common_ as *mut Params0 }
 
     #[inline]
-    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { this as *const Params0 }
+    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { &raw const (*this).common_ as *const Params0 }
 
     #[inline]
-    pub unsafe fn eq_ref_const(this: *const Self) -> *const Params1 { this as *const Params1 }
+    pub unsafe fn eq_ref_const(this: *const Self) -> *const Params1 { &raw const (*this).common_ as *const Params1 }
 
     #[inline]
-    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> { this as *mut allocator<i8> }
+    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> {
+        &raw mut (*this).common_ as *mut allocator<i8>
+    }
 }
 
 #[repr(C)]
@@ -7300,10 +7307,10 @@ pub struct container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Param
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_3740_iterator = container_internal_raw_hash_set_iterator_caa91<
-    FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+    FlatHashMapPolicy_2488,
     Object_Hasher,
     Object_KeyEqualSafe,
-    map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+    map_slot_type_2485,
 >;
 
 #[cfg(feature = "v8")]
@@ -8335,10 +8342,10 @@ pub struct container_internal_raw_hash_set_const_iterator_96e03<
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_3740_const_iterator = container_internal_raw_hash_set_const_iterator_96e03<
-    FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+    FlatHashMapPolicy_2488,
     Object_Hasher,
     Object_KeyEqualSafe,
-    map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+    map_slot_type_2485,
 >;
 
 #[cfg(feature = "v8")]
@@ -9540,20 +9547,14 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut T>> {
 impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>> {
     #[inline]
     pub unsafe fn container_internal_extract_const_iterator_b0261(
-        ret: *mut node_handle<
-            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >,
+        ret: *mut node_handle<ParallelMoveResolver_GapMoveTargets<T>>,
         this: *mut Self,
         position: container_internal_raw_hash_set_const_iterator_3b3d9<
             FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
             map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
         >,
     ) where
-        node_handle<
-            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >: rt::Destroy,
+        node_handle<ParallelMoveResolver_GapMoveTargets<T>>: rt::Destroy,
     {
         container_internal_raw_hash_set_iterator_4711d::<
             FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
@@ -9569,24 +9570,15 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, Paral
 
     #[inline]
     pub unsafe fn extract_i32_ref(
-        ret: *mut node_handle<
-            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >,
+        ret: *mut node_handle<ParallelMoveResolver_GapMoveTargets<T>>,
         this: *mut Self,
         key: *const i32,
     ) where
-        node_handle<
-            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >: rt::Destroy,
+        node_handle<ParallelMoveResolver_GapMoveTargets<T>>: rt::Destroy,
     {
         let it = Self::find_i32_ref(this, key);
         if it.unchecked_equals(Self::end::<map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>>(this)) {
-            *ret = node_handle::<
-                FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-                allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-            >::new();
+            *ret = node_handle::<ParallelMoveResolver_GapMoveTargets<T>>::new();
         } else {
             Self::container_internal_extract_const_iterator_b0261(
                 ret,

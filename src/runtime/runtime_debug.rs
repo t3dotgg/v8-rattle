@@ -31,7 +31,6 @@ use crate::src::common::globals::{
     AllocationHint, ShouldThrow, allocation_type, garbage_collection_reason, kExternalInt16Array, kExternalInt32Array,
     kExternalInt8Array, kExternalUint8Array, kStartAtReceiver, kThrowOnError, new_js_object_type, store_origin,
 };
-use crate::src::copies::lib::tuple::{get_0_const_i8_ptr_2df6, get_1_const_i8_ptr_e7c7, get_2_const_i8_ptr_108f};
 use crate::src::debug::debug::{Debug, DebugScope, ReturnValueScope, StepInto, kIgnoreIfTopFrameBlackboxed};
 use crate::src::debug::debug_coverage::{Coverage, CoverageBlock, CoverageScript};
 use crate::src::debug::debug_interface::BreakRightNow;
@@ -617,7 +616,7 @@ impl Runtime {
                         DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
                             Factory::NewStringFromStaticChars::<14>(
                                 Isolate::factory(isolate),
-                                c"[[Prototype]]".as_ptr() as *const [i8; 14],
+                                rt::literal(b"[[Prototype]]\0"),
                                 allocation_type::kYoung,
                             ),
                         ),
@@ -1008,25 +1007,25 @@ impl Runtime {
                     let mut t_1 = rt::room!([tuple_const_i8_ptr_a2e1; 4]);
                     *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1) =
                         tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<14>(
-                            c"[[Int8Array]]".as_ptr() as *const [i8; 14],
+                            rt::literal(b"[[Int8Array]]\0"),
                             kExternalInt8Array,
                             1,
                         );
                     *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1).add(1) =
                         tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<15>(
-                            c"[[Uint8Array]]".as_ptr() as *const [i8; 15],
+                            rt::literal(b"[[Uint8Array]]\0"),
                             kExternalUint8Array,
                             1,
                         );
                     *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1).add(2) =
                         tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<15>(
-                            c"[[Int16Array]]".as_ptr() as *const [i8; 15],
+                            rt::literal(b"[[Int16Array]]\0"),
                             kExternalInt16Array,
                             2,
                         );
                     *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1).add(3) =
                         tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<15>(
-                            c"[[Int32Array]]".as_ptr() as *const [i8; 15],
+                            rt::literal(b"[[Int32Array]]\0"),
                             kExternalInt32Array,
                             4,
                         );
@@ -1035,27 +1034,24 @@ impl Runtime {
                         __size_: 4,
                     };
                     for at_1 in rt::each(range_1.begin(), range_1.end()) {
-                        let mut parts = *at_1;
-                        let name = get_0_const_i8_ptr_2df6(&raw mut parts);
-                        let type_ = get_1_const_i8_ptr_e7c7(&raw mut parts);
-                        let elem_size = get_2_const_i8_ptr_108f(&raw mut parts);
-                        if rt::rem(byte_length, *elem_size) != 0 {
+                        let (name, type_, elem_size) = (*at_1).parts_caf83();
+                        if rt::rem(byte_length, elem_size) != 0 {
                             continue;
                         }
-                        let length: usize = rt::div(byte_length, *elem_size);
+                        let length: usize = rt::div(byte_length, elem_size);
                         result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
                             isolate,
                             result,
                             DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
                                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                                    *name,
+                                    name,
                                     allocation_type::kYoung,
                                 ),
                             ),
                             DirectHandle::<Object>::internal_new_T_674_84c5b::<JSTypedArray>(Factory::NewJSTypedArray(
                                 Isolate::factory(isolate),
-                                *type_,
+                                type_,
                                 js_array_buffer,
                                 0,
                                 length,
@@ -1250,7 +1246,7 @@ pub unsafe fn __RT_impl_Runtime_GetGeneratorScopeDetails(args: Arguments<0>, iso
     ScopeIterator::ctor_Handle_JSGeneratorObject(it, isolate, gen_);
     let _it = rt::guard(it);
     while !ScopeIterator::Done(it) && n < index {
-        n = n.wrapping_add(1);
+        n += 1;
         ScopeIterator::Next(it);
     }
     if ScopeIterator::Done(it) {
@@ -1271,7 +1267,7 @@ pub unsafe fn SetScopeVariableValue(
 ) -> bool {
     let mut n: i32 = 0;
     while !ScopeIterator::Done(it) && n < index {
-        n = n.wrapping_add(1);
+        n += 1;
         ScopeIterator::Next(it);
     }
     if ScopeIterator::Done(it) {
@@ -1526,7 +1522,7 @@ pub unsafe fn ScriptLinePosition(isolate: *mut Isolate, script: DirectHandle<Scr
     }
     Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
         line_ends_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-        line.wrapping_sub(1),
+        line - 1,
     ))
     .wrapping_add(1)
 }
@@ -1895,7 +1891,7 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectCoverage(args: Arguments<0>, isolate
                     (*block_data).end,
                     (*block_data).count,
                 );
-                k = k.wrapping_add(1);
+                k += 1;
             }
         }
         let num_ranges = vector_CoverageBlock::size(&raw const ranges) as i32;
@@ -2022,7 +2018,7 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectWasmCoverage(args: Arguments<0>, iso
                     function_start_offset.wrapping_sub(code_start as u32).wrapping_add((*block_data).end as u32),
                     (*block_data).count,
                 );
-                k = k.wrapping_add(1);
+                k += 1;
             }
         }
         let num_ranges = vector_CoverageBlock::size(&raw const ranges) as i32;

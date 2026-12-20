@@ -503,11 +503,11 @@ impl TransitionArray {
             let entry_hash = Name::hash(entry.op_arrow());
             if entry_hash != hash {
                 if !out_insertion_index.is_null() {
-                    *out_insertion_index = i.wrapping_add(if entry_hash > hash { 0 } else { 1 });
+                    *out_insertion_index = i + if entry_hash > hash { 0 } else { 1 };
                 }
                 return Self::kNotFound;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !out_insertion_index.is_null() {
             *out_insertion_index = end;
@@ -767,7 +767,7 @@ impl TransitionArray {
         if len <= Self::kFirstIndex {
             return 0;
         }
-        (len.wrapping_sub(Self::kFirstIndex) / Self::kEntrySize as u32) as i32
+        ((len - Self::kFirstIndex) / Self::kEntrySize as u32) as i32
     }
 
     #[inline]
@@ -918,7 +918,7 @@ impl TransitionsAccessor {
                             internal_handle_T_Isolate_ptr_72_3c72b::<Map>(Self::GetTarget(this, i), (*this).isolate_),
                         );
                     }
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
                 return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
                     Handle::<String_>::null(),
@@ -1001,7 +1001,7 @@ impl TransitionsAccessor {
                             internal_handle_T_Isolate_ptr_72_3c72b::<Map>(Self::GetTarget(this, i), (*this).isolate_),
                         );
                     }
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
                 return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
                     Handle::<String_>::null(),
@@ -1055,7 +1055,7 @@ impl TransitionsAccessor {
                     for i in 0..length {
                         let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                             cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                            TransitionArray::kProtoTransitionHeaderSize.wrapping_add(i),
+                            TransitionArray::kProtoTransitionHeaderSize + i,
                         );
                         let mut heap_object = Tagged_HeapObject::new();
                         if target.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
@@ -1089,7 +1089,7 @@ impl TransitionsAccessor {
                                     .GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                             );
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 return;
@@ -1141,7 +1141,7 @@ impl TransitionsAccessor {
                     for i in 0..length {
                         let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                             cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                            TransitionArray::kProtoTransitionHeaderSize.wrapping_add(i),
+                            TransitionArray::kProtoTransitionHeaderSize + i,
                         );
                         let mut heap_object = Tagged_HeapObject::new();
                         if target.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
@@ -1387,17 +1387,13 @@ impl TransitionsAccessor {
             TransitionArray::SetNumberOfTransitions(array.op_arrow(), new_nof);
             let mut i = number_of_transitions;
             while i > insertion_index {
-                TransitionArray::SetKey(
-                    array.op_arrow(),
-                    i,
-                    TransitionArray::GetKey(array.op_arrow(), i.wrapping_sub(1)),
-                );
+                TransitionArray::SetKey(array.op_arrow(), i, TransitionArray::GetKey(array.op_arrow(), i - 1));
                 TransitionArray::SetRawTarget(
                     array.op_arrow(),
                     i,
-                    TransitionArray::GetRawTarget(array.op_arrow(), i.wrapping_sub(1)),
+                    TransitionArray::GetRawTarget(array.op_arrow(), i - 1),
                 );
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             TransitionArray::SetKey(array.op_arrow(), insertion_index, name.internal_op_deref_const_6bcd5());
             TransitionArray::SetRawTarget(
@@ -1471,7 +1467,7 @@ impl TransitionsAccessor {
                 TransitionArray::GetKey(array.op_arrow(), i),
                 TransitionArray::GetRawTarget(array.op_arrow(), i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         TransitionArray::Set(
             result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1484,7 +1480,7 @@ impl TransitionsAccessor {
         for i in insertion_index..number_of_transitions {
             TransitionArray::Set(
                 result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                i.wrapping_add(1),
+                i + 1,
                 TransitionArray::GetKey(array.op_arrow(), i),
                 TransitionArray::GetRawTarget(array.op_arrow(), i),
             );
@@ -1683,7 +1679,7 @@ impl TransitionArray {
         for i in 0..number_of_transitions {
             let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 array.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                header.wrapping_add(i),
+                header + i,
             );
             if !target.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                 if new_number_of_transitions != i {
@@ -1702,7 +1698,7 @@ impl TransitionArray {
         for i in new_number_of_transitions..number_of_transitions {
             <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                header.wrapping_add(i),
+                header + i,
                 undefined,
                 kDefaultMode,
             );
@@ -1723,7 +1719,7 @@ impl TransitionArray {
             array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         let capacity: u32 = if array_len >= Self::kProtoTransitionHeaderSize {
-            array_len.wrapping_sub(Self::kProtoTransitionHeaderSize)
+            array_len - Self::kProtoTransitionHeaderSize
         } else {
             0
         };
@@ -1785,7 +1781,7 @@ impl TransitionsAccessor {
         let cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        let capacity: u32 = if cache_len >= header { cache_len.wrapping_sub(header) } else { 0 };
+        let capacity: u32 = if cache_len >= header { cache_len - header } else { 0 };
         let transitions =
             TransitionArray::NumberOfPrototypeTransitions(cache.internal_op_deref_const_6bcd5()).wrapping_add(1);
         if transitions > capacity {
@@ -1844,7 +1840,7 @@ impl TransitionsAccessor {
         for i in 0..length {
             let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                TransitionArray::kProtoTransitionHeaderSize.wrapping_add(i),
+                TransitionArray::kProtoTransitionHeaderSize + i,
             );
             let mut heap_object = Tagged_HeapObject::new();
             if target
@@ -2087,7 +2083,7 @@ impl TransitionsAccessor {
                         let proto_trans = TransitionArray::GetPrototypeTransitions(transitions.op_arrow());
                         let length = TransitionArray::NumberOfPrototypeTransitions(proto_trans);
                         for i in 0..length {
-                            let index = TransitionArray::kProtoTransitionHeaderSize.wrapping_add(i);
+                            let index = TransitionArray::kProtoTransitionHeaderSize + i;
                             let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                                 proto_trans.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                                 index,
@@ -2112,7 +2108,7 @@ impl TransitionsAccessor {
                             stack,
                             &mut TransitionArray::GetTarget(transitions.op_arrow(), i),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 _ => {}
@@ -2142,7 +2138,7 @@ impl TransitionArray {
             } else if cmp < 0 {
                 break;
             }
-            transition = transition.wrapping_add(1);
+            transition += 1;
         }
         if !out_insertion_index.is_null() {
             *out_insertion_index = transition;
@@ -2167,7 +2163,7 @@ impl TransitionArray {
             } else if cmp < 0 {
                 break;
             }
-            transition = transition.wrapping_add(1);
+            transition += 1;
         }
         <internal_Tagged_c3d49<Map>>::new()
     }
@@ -2215,7 +2211,7 @@ impl TransitionArray {
         while transition < nof_transitions && Self::GetKey(this, transition).base.base.op_eq::<1>(key.base.base) {
             let target = Self::GetTarget(this, transition);
             __Cr_function_fn_4630d::__Cr_call_T_const_031c3(callback, target);
-            transition = transition.wrapping_add(1);
+            transition += 1;
         }
     }
 
@@ -2241,7 +2237,7 @@ impl TransitionArray {
                 kind = details.kind();
                 attributes = details.attributes();
             }
-            let mut j = i.wrapping_sub(1);
+            let mut j = i - 1;
             while j >= 0 {
                 let temp_key = Self::GetKey(this, j);
                 let temp_target = Self::GetRawTarget(this, j);
@@ -2269,7 +2265,7 @@ impl TransitionArray {
                 } else {
                     break;
                 }
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             Self::SetKey(this, j.wrapping_add(1), key);
             Self::SetRawTarget(this, j.wrapping_add(1), target);

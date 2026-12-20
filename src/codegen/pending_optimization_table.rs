@@ -22,8 +22,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::hash_table::{
-    HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, internal_kMaxCapacity_4b0f4,
-    kElementsStartIndex, kEntrySize,
+    HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, kElementsStartIndex, kEntrySize,
 };
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
@@ -49,22 +48,19 @@ impl ManualOptimizationTable {
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        let mut table: Handle<ObjectHashTable> =
-            if IsUndefined(Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate))) {
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::New::<
-                    { internal_kMaxCapacity_4b0f4 },
-                    { kEntrySize },
-                    { kElementsStartIndex },
-                >(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
-            } else {
-                internal_handle_T_Isolate_ptr_72_3c72b::<ObjectHashTable>(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectHashTable>(
-                        Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate)),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    isolate,
-                )
-            };
+        let mut table: Handle<ObjectHashTable> = if IsUndefined(Heap::functions_marked_for_manual_optimization(
+            Isolate::heap(isolate),
+        )) {
+            HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
+        } else {
+            internal_handle_T_Isolate_ptr_72_3c72b::<ObjectHashTable>(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectHashTable>(
+                    Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate)),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            )
+        };
         // We want to keep the function's BytecodeArray alive as bytecode flushing
         // may otherwise delete it. However, we can't directly store a reference to
         // the BytecodeArray inside the hash table as the BytecodeArray lives in
@@ -138,22 +134,19 @@ impl ManualOptimizationTable {
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        let mut table: Handle<ObjectHashTable> =
-            if IsUndefined(Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(isolate))) {
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::New::<
-                    { internal_kMaxCapacity_4b0f4 },
-                    { kEntrySize },
-                    { kElementsStartIndex },
-                >(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
-            } else {
-                internal_handle_T_Isolate_ptr_72_3c72b::<ObjectHashTable>(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectHashTable>(
-                        Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(isolate)),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    isolate,
-                )
-            };
+        let mut table: Handle<ObjectHashTable> = if IsUndefined(Heap::functions_marked_for_disabled_eager_inlining(
+            Isolate::heap(isolate),
+        )) {
+            HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
+        } else {
+            internal_handle_T_Isolate_ptr_72_3c72b::<ObjectHashTable>(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectHashTable>(
+                    Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(isolate)),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            )
+        };
         table = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::Put(
             isolate,
             table,

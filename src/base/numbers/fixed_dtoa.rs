@@ -57,10 +57,9 @@ pub unsafe fn FillDigits32FixedLength(
 ) {
     let mut i = requested_length.wrapping_sub(1);
     while i >= 0 {
-        *buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_add(i) as usize) =
-            (b'0' as u32).wrapping_add(number % 10) as i8;
-        number = number / 10;
-        i = i.wrapping_sub(1);
+        *buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_add(i) as usize) = (b'0' as u32 + number % 10) as i8;
+        number /= 10;
+        i -= 1;
     }
     *length = (*length).wrapping_add(requested_length);
 }
@@ -70,9 +69,9 @@ pub unsafe fn FillDigits32(mut number: u32, buffer: __Cr_span_af3c9<i8>, length:
     // We fill the digits in reverse order and exchange them afterwards.
     while number != 0 {
         let digit = (number % 10) as i32;
-        number = number / 10;
+        number /= 10;
         *buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_add(number_length) as usize) =
-            (b'0' as i32).wrapping_add(digit) as i8;
+            (b'0' as i32 + digit) as i8;
         number_length = number_length.wrapping_add(1);
     }
     // Exchange the digits.
@@ -82,8 +81,8 @@ pub unsafe fn FillDigits32(mut number: u32, buffer: __Cr_span_af3c9<i8>, length:
         let tmp = *buffer.__Cr_op_index_usize_const_83f89(i as usize);
         *buffer.__Cr_op_index_usize_const_83f89(i as usize) = *buffer.__Cr_op_index_usize_const_83f89(j as usize);
         *buffer.__Cr_op_index_usize_const_83f89(j as usize) = tmp;
-        i = i.wrapping_add(1);
-        j = j.wrapping_sub(1);
+        i += 1;
+        j -= 1;
     }
     *length = (*length).wrapping_add(number_length);
 }
@@ -97,7 +96,7 @@ pub unsafe fn FillDigits64FixedLength(
     let kTen7: u32 = 10000000;
     // For efficiency cut the number into 3 uint32_t parts, and print those.
     let part2 = (number % kTen7 as usize) as u32;
-    number = number / kTen7 as usize;
+    number /= kTen7 as usize;
     let part1 = (number % kTen7 as usize) as u32;
     let part0 = (number / kTen7 as usize) as u32;
     FillDigits32FixedLength(part0, 3, buffer, length);
@@ -109,7 +108,7 @@ pub unsafe fn FillDigits64(mut number: usize, buffer: __Cr_span_af3c9<i8>, lengt
     let kTen7: u32 = 10000000;
     // For efficiency cut the number into 3 uint32_t parts, and print those.
     let part2 = (number % kTen7 as usize) as u32;
-    number = number / kTen7 as usize;
+    number /= kTen7 as usize;
     let part1 = (number % kTen7 as usize) as u32;
     let part0 = (number / kTen7 as usize) as u32;
     if part0 != 0 {
@@ -142,9 +141,9 @@ pub unsafe fn DtoaRoundUp(buffer: __Cr_span_af3c9<i8>, length: *mut i32, decimal
             return;
         }
         *buffer.__Cr_op_index_usize_const_83f89(i as usize) = b'0' as i8;
-        let p_2 = buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(1) as usize);
+        let p_2 = buffer.__Cr_op_index_usize_const_83f89((i - 1) as usize);
         *p_2 = (*p_2).wrapping_add(1);
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     // If the first digit is now '0' + 10, we would need to set it to '0' and add
     // a '1' in front. However we reach the first digit only if all following
@@ -204,7 +203,7 @@ pub unsafe fn FillFractionals(
             fractionals = fractionals.wrapping_sub((digit as usize).wrapping_shl(point as u32));
         }
         // If the first bit after the point is set we have to round up.
-        if point > 0 && (fractionals.wrapping_shr(point.wrapping_sub(1) as u32) & 1) == 1 {
+        if point > 0 && (fractionals.wrapping_shr((point - 1) as u32) & 1) == 1 {
             DtoaRoundUp(buffer, length, decimal_point);
         }
     } else {
@@ -239,14 +238,14 @@ pub unsafe fn TrimZeros(buffer: __Cr_span_af3c9<i8>, length: *mut i32, decimal_p
     }
     let mut first_non_zero: i32 = 0;
     while first_non_zero < *length && *buffer.__Cr_op_index_usize_const_83f89(first_non_zero as usize) as u8 == b'0' {
-        first_non_zero = first_non_zero.wrapping_add(1);
+        first_non_zero += 1;
     }
     if first_non_zero != 0 {
         let mut i = first_non_zero;
         while i < *length {
             *buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(first_non_zero) as usize) =
                 *buffer.__Cr_op_index_usize_const_83f89(i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *length = (*length).wrapping_sub(first_non_zero);
         *decimal_point = (*decimal_point).wrapping_sub(first_non_zero);
@@ -278,7 +277,7 @@ pub unsafe fn FastFixedDtoa(
     // At most kDoubleSignificandSize bits of the significand are non-zero.
     // Given a 64 bit integer we have 11 0s followed by 53 potentially non-zero
     // bits:  0..11*..0xxx..53*..xx
-    if exponent.wrapping_add(kDoubleSignificandSize) > 64 {
+    if exponent + kDoubleSignificandSize > 64 {
         // The exponent must be > 11.
         //
         // We know that v = significand * 2^exponent.
@@ -304,9 +303,9 @@ pub unsafe fn FastFixedDtoa(
         let remainder: usize;
         if exponent > divisor_power {
             // We only allow exponents of up to 20 and therefore (17 - e) <= 3
-            dividend = dividend.wrapping_shl(exponent.wrapping_sub(divisor_power) as u32);
+            dividend <<= exponent - divisor_power;
             quotient = rt::div(dividend, divisor) as u32;
-            remainder = rt::rem(dividend, divisor).wrapping_shl(divisor_power as u32);
+            remainder = rt::rem(dividend, divisor) << divisor_power;
         } else {
             divisor = divisor.wrapping_shl(divisor_power.wrapping_sub(exponent) as u32);
             quotient = rt::div(dividend, divisor) as u32;
@@ -317,13 +316,13 @@ pub unsafe fn FastFixedDtoa(
         *decimal_point = *length;
     } else if exponent >= 0 {
         // 0 <= exponent <= 11
-        significand = significand.wrapping_shl(exponent as u32);
+        significand <<= exponent;
         FillDigits64(significand, buffer, length);
         *decimal_point = *length;
     } else if exponent > -kDoubleSignificandSize {
         // We have to cut the number.
-        let integrals = significand.wrapping_shr(exponent.wrapping_neg() as u32);
-        let fractionals = significand.wrapping_sub(integrals.wrapping_shl(exponent.wrapping_neg() as u32));
+        let integrals = significand >> -exponent;
+        let fractionals = significand.wrapping_sub(integrals << -exponent);
         if integrals > kMaxUInt32 as usize {
             FillDigits64(integrals, buffer, length);
         } else {

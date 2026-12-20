@@ -83,10 +83,8 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::small_vector::{
-    SmallVector_Block_ptr_4, SmallVector_OpIndex_16, SmallVector_OpIndex_32, SmallVector_OpIndex_4,
-    SmallVector_OpIndex_64, SmallVector_OpIndex_8, SmallVector_usize_32, base_SmallVector_fb147,
-    base_kInlineSize_092cb, base_kInlineSize_ac348, base_kInlineSize_b0ac7, base_kInlineSize_d7631,
-    base_kInlineSize_ff5f3,
+    base_SmallVector_fb147, base_kInlineSize_092cb, base_kInlineSize_ac348, base_kInlineSize_b0ac7,
+    base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
 use crate::src::base::string_format::JSONEscaped;
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_b5b25};
@@ -362,32 +360,29 @@ use crate::src::copies::lib::__utility::integer_sequence::{
 use crate::src::copies::lib::tuple::{
     get_0_07b0, get_0_1278, get_0_326d, get_0_391b, get_0_44dc, get_0_466e, get_0_6155, get_0_6bef, get_0_6d15,
     get_0_6fcf, get_0_84ef, get_0_98f5, get_0_AllocationType_2ed8, get_0_AllocationType_3bb9, get_0_BinOp_09d5,
-    get_0_BinOp_9090, get_0_BinOp_df3b, get_0_Block_ptr_2738, get_0_Block_ptr_3f63,
-    get_0_Block_ptr_Block_ptr_BranchHint, get_0_Block_ptr_Block_ptr_BranchHint_1094,
-    get_0_Block_ptr_Block_ptr_BranchHint_1102, get_0_Block_ptr_bool, get_0_Block_ptr_bool_1094,
-    get_0_Block_ptr_bool_1102, get_0_CheckForNull_SharedFlag, get_0_Conversion_LazyDeoptOnThrow,
-    get_0_Conversion_LazyDeoptOnThrow_1094, get_0_CreateArgumentsType_i32, get_0_CreateArgumentsType_i32_1094,
-    get_0_JSPrimitiveKind_FeedbackSource, get_0_JSPrimitiveKind_FeedbackSource_1094, get_0_Kind_0fec, get_0_Kind_295a,
-    get_0_Kind_361a, get_0_Kind_46cd, get_0_Kind_52a8, get_0_Kind_71c8, get_0_Kind_835b, get_0_Kind_AllocationType,
-    get_0_Kind_AllocationType_1094, get_0_Kind_InputAssumptions, get_0_Kind_InputAssumptions_1094,
-    get_0_Kind_RegisterRepresentation, get_0_Kind_RegisterRepresentation_1094, get_0_Kind_Storage, get_0_Kind_ae92,
-    get_0_Kind_array_u8_16, get_0_Kind_array_u8_16_1094, get_0_Kind_c91d, get_0_Kind_cc07, get_0_Kind_e405,
-    get_0_Kind_e9a5, get_0_Kind_edae, get_0_Kind_edc0, get_0_Kind_i32, get_0_Kind_u8_u8, get_0_Kind_u8_u8_1094,
-    get_0_Mode_Kind_LaneKind_u8_i32, get_0_Mode_Kind_LaneKind_u8_i32_1094, get_0_NameRef_362d, get_0_NameRef_d128,
-    get_0_NumericKind_b8e9, get_0_NumericKind_d096, get_0_OpEffects_bool, get_0_SharedFlag_bool,
-    get_0_SharedFlag_bool_1094, get_0_ValueType_TrapId, get_0_ValueType_c576, get_0_ValueType_e6aa,
-    get_0_Vector_Case_7935, get_0_Vector_Case_881a, get_0_a974, get_0_b177, get_0_b863, get_0_b999, get_0_ba19,
-    get_0_bool_6b95, get_0_bool_FrameStateData, get_0_bool_TrapId, get_0_c727, get_0_de85, get_0_df92, get_0_ea36,
-    get_0_ed82, get_0_i32_57a9, get_0_i32_b11c, get_0_i32_i32_bool, get_0_i32_i32_bool_1094,
-    get_0_u16_RegisterRepresentation, get_0_u16_RegisterRepresentation_1094, get_0_usize_NameRef_6f16,
-    get_0_usize_NameRef_8b1e, get_1_08fb, get_1_1a04, get_1_262f, get_1_30f6, get_1_3810, get_1_4bae, get_1_5f99,
-    get_1_702b, get_1_7035, get_1_77ee, get_1_82e6, get_1_8777, get_1_8fe3, get_1_93ae, get_1_98f1, get_1_9c24,
-    get_1_AllocationType_5131, get_1_AllocationType_5315, get_1_BinOp_8d76, get_1_BinOp_c06d, get_1_BinOp_c2c1,
-    get_1_Block_ptr_3b80, get_1_Block_ptr_93c3, get_1_Block_ptr_Block_ptr_BranchHint,
-    get_1_Block_ptr_Block_ptr_BranchHint_1094, get_1_Block_ptr_Block_ptr_BranchHint_1102, get_1_Block_ptr_bool,
-    get_1_Block_ptr_bool_1094, get_1_Block_ptr_bool_1102, get_1_CheckForNull_SharedFlag,
-    get_1_Conversion_LazyDeoptOnThrow, get_1_Conversion_LazyDeoptOnThrow_1094, get_1_CreateArgumentsType_i32,
-    get_1_CreateArgumentsType_i32_1094, get_1_JSPrimitiveKind_FeedbackSource,
+    get_0_BinOp_9090, get_0_BinOp_df3b, get_0_Block_ptr_2738, get_0_Block_ptr_Block_ptr_BranchHint,
+    get_0_Block_ptr_Block_ptr_BranchHint_1094, get_0_Block_ptr_bool, get_0_Block_ptr_bool_1094,
+    get_0_CheckForNull_SharedFlag, get_0_Conversion_LazyDeoptOnThrow, get_0_Conversion_LazyDeoptOnThrow_1094,
+    get_0_CreateArgumentsType_i32, get_0_CreateArgumentsType_i32_1094, get_0_JSPrimitiveKind_FeedbackSource,
+    get_0_JSPrimitiveKind_FeedbackSource_1094, get_0_Kind_0fec, get_0_Kind_295a, get_0_Kind_361a, get_0_Kind_46cd,
+    get_0_Kind_52a8, get_0_Kind_71c8, get_0_Kind_835b, get_0_Kind_AllocationType, get_0_Kind_AllocationType_1094,
+    get_0_Kind_InputAssumptions, get_0_Kind_InputAssumptions_1094, get_0_Kind_RegisterRepresentation,
+    get_0_Kind_RegisterRepresentation_1094, get_0_Kind_Storage, get_0_Kind_ae92, get_0_Kind_array_u8_16,
+    get_0_Kind_array_u8_16_1094, get_0_Kind_c91d, get_0_Kind_cc07, get_0_Kind_e405, get_0_Kind_e9a5, get_0_Kind_edae,
+    get_0_Kind_edc0, get_0_Kind_i32, get_0_Kind_u8_u8, get_0_Kind_u8_u8_1094, get_0_Mode_Kind_LaneKind_u8_i32,
+    get_0_Mode_Kind_LaneKind_u8_i32_1094, get_0_NameRef_362d, get_0_NameRef_d128, get_0_NumericKind_b8e9,
+    get_0_NumericKind_d096, get_0_OpEffects_bool, get_0_SharedFlag_bool, get_0_SharedFlag_bool_1094,
+    get_0_ValueType_TrapId, get_0_ValueType_c576, get_0_ValueType_e6aa, get_0_Vector_Case_7935, get_0_a974, get_0_b177,
+    get_0_b863, get_0_b999, get_0_ba19, get_0_bool_6b95, get_0_bool_FrameStateData, get_0_bool_TrapId, get_0_c727,
+    get_0_de85, get_0_df92, get_0_ea36, get_0_ed82, get_0_i32_57a9, get_0_i32_b11c, get_0_i32_i32_bool,
+    get_0_i32_i32_bool_1094, get_0_u16_RegisterRepresentation, get_0_u16_RegisterRepresentation_1094,
+    get_0_usize_NameRef_6f16, get_0_usize_NameRef_8b1e, get_1_08fb, get_1_1a04, get_1_262f, get_1_30f6, get_1_3810,
+    get_1_4bae, get_1_5f99, get_1_702b, get_1_7035, get_1_77ee, get_1_82e6, get_1_8777, get_1_8fe3, get_1_93ae,
+    get_1_98f1, get_1_9c24, get_1_AllocationType_5131, get_1_AllocationType_5315, get_1_BinOp_8d76, get_1_BinOp_c06d,
+    get_1_BinOp_c2c1, get_1_Block_ptr_93c3, get_1_Block_ptr_Block_ptr_BranchHint,
+    get_1_Block_ptr_Block_ptr_BranchHint_1094, get_1_Block_ptr_bool, get_1_Block_ptr_bool_1094,
+    get_1_CheckForNull_SharedFlag, get_1_Conversion_LazyDeoptOnThrow, get_1_Conversion_LazyDeoptOnThrow_1094,
+    get_1_CreateArgumentsType_i32, get_1_CreateArgumentsType_i32_1094, get_1_JSPrimitiveKind_FeedbackSource,
     get_1_JSPrimitiveKind_FeedbackSource_1094, get_1_Kind_19db, get_1_Kind_3d5d, get_1_Kind_3db9, get_1_Kind_5217,
     get_1_Kind_6239, get_1_Kind_7b5f, get_1_Kind_8518, get_1_Kind_8c7b, get_1_Kind_9d93, get_1_Kind_AllocationType,
     get_1_Kind_AllocationType_1094, get_1_Kind_InputAssumptions, get_1_Kind_InputAssumptions_1094,
@@ -396,22 +391,21 @@ use crate::src::copies::lib::tuple::{
     get_1_Kind_f3e3, get_1_Kind_i32, get_1_Kind_u8_u8, get_1_Kind_u8_u8_1094, get_1_Mode_Kind_LaneKind_u8_i32,
     get_1_Mode_Kind_LaneKind_u8_i32_1094, get_1_NameRef_1616, get_1_NameRef_8a72, get_1_NumericKind_3ed4,
     get_1_NumericKind_3fa5, get_1_OpEffects_bool, get_1_SharedFlag_bool, get_1_SharedFlag_bool_1094,
-    get_1_ValueType_2306, get_1_ValueType_42e7, get_1_ValueType_TrapId, get_1_Vector_Case_224c, get_1_Vector_Case_56c7,
-    get_1_b558, get_1_bbca, get_1_bool_2e90, get_1_bool_FrameStateData, get_1_bool_TrapId, get_1_cffb, get_1_e0cd,
-    get_1_f2e0, get_1_f769, get_1_f9fc, get_1_i32_9815, get_1_i32_e4fa, get_1_i32_i32_bool, get_1_i32_i32_bool_1094,
-    get_1_u16_RegisterRepresentation, get_1_u16_RegisterRepresentation_1094, get_1_usize_NameRef_06a0,
-    get_1_usize_NameRef_da92, get_2_20fd, get_2_2960, get_2_3636, get_2_3828, get_2_3ebe, get_2_4ba6, get_2_57dd,
-    get_2_7102, get_2_9324, get_2_95ed, get_2_BinOp_17c1, get_2_BinOp_8cd7, get_2_BinOp_be68, get_2_Block_ptr_5076,
-    get_2_Block_ptr_945c, get_2_Block_ptr_Block_ptr_BranchHint, get_2_Block_ptr_Block_ptr_BranchHint_1094,
-    get_2_Block_ptr_Block_ptr_BranchHint_1102, get_2_Kind_0e64, get_2_Kind_26ce, get_2_Kind_42a8, get_2_Kind_4d93,
+    get_1_ValueType_2306, get_1_ValueType_42e7, get_1_ValueType_TrapId, get_1_Vector_Case_56c7, get_1_b558, get_1_bbca,
+    get_1_bool_2e90, get_1_bool_FrameStateData, get_1_bool_TrapId, get_1_cffb, get_1_e0cd, get_1_f769, get_1_f9fc,
+    get_1_i32_9815, get_1_i32_e4fa, get_1_i32_i32_bool, get_1_i32_i32_bool_1094, get_1_u16_RegisterRepresentation,
+    get_1_u16_RegisterRepresentation_1094, get_1_usize_NameRef_06a0, get_1_usize_NameRef_da92, get_2_20fd, get_2_2960,
+    get_2_3636, get_2_3828, get_2_3ebe, get_2_4ba6, get_2_57dd, get_2_7102, get_2_9324, get_2_95ed, get_2_BinOp_17c1,
+    get_2_BinOp_8cd7, get_2_BinOp_be68, get_2_Block_ptr_5076, get_2_Block_ptr_Block_ptr_BranchHint,
+    get_2_Block_ptr_Block_ptr_BranchHint_1094, get_2_Kind_0e64, get_2_Kind_26ce, get_2_Kind_42a8, get_2_Kind_4d93,
     get_2_Kind_4e05, get_2_Kind_53c0, get_2_Kind_75d5, get_2_Kind_7823, get_2_Kind_931e, get_2_Kind_b5cd,
     get_2_Kind_c932, get_2_Kind_cc4b, get_2_Kind_d76f, get_2_Kind_e693, get_2_Kind_u8_u8, get_2_Kind_u8_u8_1094,
     get_2_Mode_Kind_LaneKind_u8_i32, get_2_Mode_Kind_LaneKind_u8_i32_1094, get_2_NameRef_5585, get_2_NameRef_e327,
-    get_2_ValueType_0b7a, get_2_ValueType_576a, get_2_Vector_Case_8f70, get_2_Vector_Case_904b, get_2_af77, get_2_b143,
-    get_2_b99a, get_2_c2a7, get_2_c98d, get_2_d7e5, get_2_e5e0, get_2_fadf, get_2_i32_746a, get_2_i32_aac4,
-    get_2_i32_i32_bool, get_2_i32_i32_bool_1094, get_2_usize_NameRef_0a77, get_2_usize_NameRef_4c13, get_3_2ccd,
-    get_3_3592, get_3_7825, get_3_7a5b, get_3_88a2, get_3_9c36, get_3_BinOp_2b1d, get_3_BinOp_396f, get_3_BinOp_f278,
-    get_3_Kind_1bcf, get_3_Kind_3fee, get_3_Kind_6609, get_3_Kind_6c9b, get_3_Kind_7494, get_3_Kind_7f01,
+    get_2_ValueType_0b7a, get_2_ValueType_576a, get_2_Vector_Case_904b, get_2_af77, get_2_b143, get_2_b99a, get_2_c2a7,
+    get_2_c98d, get_2_d7e5, get_2_e5e0, get_2_fadf, get_2_i32_746a, get_2_i32_aac4, get_2_i32_i32_bool,
+    get_2_i32_i32_bool_1094, get_2_usize_NameRef_0a77, get_2_usize_NameRef_4c13, get_3_2ccd, get_3_3592, get_3_7825,
+    get_3_7a5b, get_3_88a2, get_3_9c36, get_3_BinOp_2b1d, get_3_BinOp_396f, get_3_BinOp_f278, get_3_Kind_1bcf,
+    get_3_Kind_3fee, get_3_Kind_6609, get_3_Kind_6c9b, get_3_Kind_7494, get_3_Kind_7f01,
     get_3_Mode_Kind_LaneKind_u8_i32, get_3_Mode_Kind_LaneKind_u8_i32_1094, get_3_NameRef_65df, get_3_NameRef_a056,
     get_3_ValueType_351d, get_3_ValueType_e48b, get_3_b599, get_3_bb41, get_3_usize_NameRef_95e8,
     get_3_usize_NameRef_fb0c, get_4_BinOp_5d70, get_4_BinOp_ab34, get_4_Kind_732c, get_4_Kind_efd2,
@@ -462,6 +456,7 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::opmask_unittest::MyFakeOp;
+use rt::offset_of;
 
 impl Operation {
     // For InWritableSharedSpace
@@ -4287,9 +4282,9 @@ impl Word64AddSub128BinopOp {
         op_shl_char_traits_i8_i8_ptr(
             os,
             if (*this).kind == word64_add_sub128_binop_op_kind::kAdd {
-                c"add".as_ptr() as *const [i8; 4]
+                rt::literal(b"add\0")
             } else {
-                c"sub".as_ptr() as *const [i8; 4]
+                rt::literal(b"sub\0")
             } as *const i8,
         );
     }
@@ -5003,7 +4998,7 @@ pub unsafe fn PrintMapSet(os: *mut ostream, maps: *const ZoneCompactSet<MapRef>)
             });
             crate::src::base::string_format::op_shl(os, t_1.live());
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
 }
@@ -5147,7 +5142,7 @@ pub unsafe fn PrintSimdValue<const SIZE: usize, const N: i32>(
             op_shl_i8_char_traits_i8(os, setw(2)),
             *__Cr_array_b7f31::<u8, SIZE>::op_index_const(value, i as usize) as i32,
         );
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     crate::lib::iomanip::op_shl_char_traits_i8(ostream::__Cr_op_shl_fn_912af(os, Some(dec)), setfill_i8(b' ' as i8));
 }
@@ -6392,7 +6387,7 @@ impl Operation {
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
-        op_shl_Operation_ref((ss as *mut u8).add(16) as *mut ostream, this);
+        op_shl_Operation_ref((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, this);
         stringstream::str__const(ret, ss);
     }
 }
@@ -6480,7 +6475,11 @@ impl SupportedOperations {
     }
 }
 
-pub unsafe fn SuccessorBlocks_Block_ref(ret: *mut SmallVector_Block_ptr_4, block: *const Block, graph: *const Graph) {
+pub unsafe fn SuccessorBlocks_Block_ref(
+    ret: *mut base_SmallVector_fb147<*mut Block, 4>,
+    block: *const Block,
+    graph: *const Graph,
+) {
     SuccessorBlocks(ret, Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, graph));
 }
 
@@ -6515,12 +6514,11 @@ impl CallOp {
         if strategy == hashing_strategy::kMakeSnapshotStable {
             // Destructure here to cause a compilation error in case `options` is
             // changed.
-            let mut parts = Self::options(this);
-            let effects = get_1_f2e0(&raw mut parts);
+            let effects = Self::options(this).parts_b1a6e().1;
             OperationT::<Self>::HashWithOptions_TSCallDescriptor_OpEffects(
                 this as *const OperationT<Self>,
                 (*this).descriptor,
-                *effects,
+                effects,
             )
         } else {
             OperationT::<Self>::turboshaft_hash_value_HashingStrategy_const_4d306(
@@ -6550,15 +6548,12 @@ impl CheckExceptionOp {
         if strategy == hashing_strategy::kMakeSnapshotStable {
             // Destructure here to cause a compilation error in case `options` is
             // changed.
-            let mut parts = Self::options(this);
-            let didnt_throw_block_value = get_0_Block_ptr_3f63(&raw mut parts);
-            let catch_block_value = get_1_Block_ptr_3b80(&raw mut parts);
-            let effects_value = get_2_Block_ptr_945c(&raw mut parts);
+            let (didnt_throw_block_value, catch_block_value, effects_value) = Self::options(this).parts_aeea6();
             OperationT::<Self>::HashWithOptions_BlockIndex_72b6(
                 &raw const (*this).base.base,
-                &index_for_bound_block(*didnt_throw_block_value),
-                &index_for_bound_block(*catch_block_value),
-                *effects_value,
+                &index_for_bound_block(didnt_throw_block_value),
+                &index_for_bound_block(catch_block_value),
+                effects_value,
             )
         } else {
             OperationT::<Self>::turboshaft_hash_value_HashingStrategy_const_3744a(
@@ -6574,13 +6569,11 @@ impl GotoOp {
         if strategy == hashing_strategy::kMakeSnapshotStable {
             // Destructure here to cause a compilation error in case `options` is
             // changed.
-            let mut parts = Self::options(this);
-            let destination_value = get_0_Block_ptr_bool_1102(&raw mut parts);
-            let is_backedge_value = get_1_Block_ptr_bool_1102(&raw mut parts);
+            let (destination_value, is_backedge_value) = Self::options(this).parts_3ba39();
             OperationT::<Self>::HashWithOptions_BlockIndex_bool(
                 &raw const (*this).base.base,
-                index_for_bound_block(*destination_value),
-                *is_backedge_value,
+                index_for_bound_block(destination_value),
+                is_backedge_value,
             )
         } else {
             OperationT::<Self>::turboshaft_hash_value_HashingStrategy_const_cb89c(
@@ -6596,15 +6589,12 @@ impl BranchOp {
         if strategy == hashing_strategy::kMakeSnapshotStable {
             // Destructure here to cause a compilation error in case `options` is
             // changed.
-            let mut parts = Self::options(this);
-            let if_true_value = get_0_Block_ptr_Block_ptr_BranchHint_1102(&raw mut parts);
-            let if_false_value = get_1_Block_ptr_Block_ptr_BranchHint_1102(&raw mut parts);
-            let hint_value = get_2_Block_ptr_Block_ptr_BranchHint_1102(&raw mut parts);
+            let (if_true_value, if_false_value, hint_value) = Self::options(this).parts_136fa();
             OperationT::<Self>::HashWithOptions_BlockIndex_BlockIndex_BranchHint(
                 &raw const (*this).base.base,
-                index_for_bound_block(*if_true_value),
-                index_for_bound_block(*if_false_value),
-                *hint_value,
+                index_for_bound_block(if_true_value),
+                index_for_bound_block(if_false_value),
+                hint_value,
             )
         } else {
             OperationT::<Self>::turboshaft_hash_value_HashingStrategy_const_05bc6(
@@ -6620,16 +6610,13 @@ impl SwitchOp {
         if strategy == hashing_strategy::kMakeSnapshotStable {
             // Destructure here to cause a compilation error in case `options` is
             // changed.
-            let mut parts = Self::options(this);
-            let cases_value = get_0_Vector_Case_881a(&raw mut parts);
-            let default_case_value = get_1_Vector_Case_224c(&raw mut parts);
-            let default_hint_value = get_2_Vector_Case_8f70(&raw mut parts);
+            let (cases_value, default_case_value, default_hint_value) = Self::options(this).parts_ca36a();
             let mut hash = OperationT::<Self>::HashWithOptions_BlockIndex_BranchHint(
                 &raw const (*this).base.base,
-                index_for_bound_block(*default_case_value),
-                *default_hint_value,
+                index_for_bound_block(default_case_value),
+                default_hint_value,
             );
-            for c in rt::each((*cases_value).begin(), (*cases_value).end()) {
+            for c in rt::each(cases_value.begin(), cases_value.end()) {
                 hash = fast_hash_combine_usize_i32_BlockIndex_BranchHint(
                     &raw const hash,
                     (*c).value,
@@ -7600,7 +7587,7 @@ impl InputsRepFactory {
 
     #[inline]
     pub unsafe fn ToMaybeRepPointer(rep: RegisterRepresentation) -> *const MaybeRegisterRepresentation {
-        let index = (rep.value() as usize).wrapping_mul(2);
+        let index = rep.value() as usize * 2;
         (InputsRepFactory_rep_map.p() as *const MaybeRegisterRepresentation).add(index)
     }
 }
@@ -7713,6 +7700,8 @@ impl EffectDimensions {
     #[inline]
     pub unsafe fn bits(this: *const Self) -> u8 { base_bit_cast_T_144_2b5b3::<Self, u8>(this) }
 }
+
+const _: () = assert!(size_of::<EffectDimensions>() == size_of::<u8>());
 
 /// Possible reorderings are restricted using two bit vectors: `produces` and
 /// `consumes`. Two operations cannot be reordered if the first operation
@@ -8028,6 +8017,8 @@ impl OpEffects {
     }
 }
 
+const _: () = assert!(size_of::<OpEffects>() == size_of::<u32>());
+
 #[inline(always)]
 pub unsafe fn hash_value_OpEffects(effects: OpEffects) -> usize { OpEffects::bits(&raw const effects) as usize }
 
@@ -8139,12 +8130,12 @@ impl Operation_IdentityMapper {
     pub unsafe fn Map_OptionalOpIndex(this: *mut Self, index: OptionalOpIndex) -> OptionalOpIndex { index }
 
     #[inline]
-    pub unsafe fn Map_Vector_const_OpIndex<const N: usize, const M: usize, const K: usize>(
-        ret: *mut base_SmallVector_fb147<OpIndex, N, M>,
+    pub unsafe fn Map_Vector_const_OpIndex<const N: usize, const M: usize>(
+        ret: *mut base_SmallVector_fb147<OpIndex, N>,
         this: *mut Self,
         indices: base_Vector_d161b<OpIndex>,
     ) {
-        base_SmallVector_fb147::<OpIndex, N, M>::base_ctor_T_T_5ce51::<K>(
+        <base_SmallVector_fb147<OpIndex, N>>::base_ctor_T_T_5ce51::<M>(
             ret,
             __Cr_span_af3c9::<OpIndex, *const OpIndex>::__Cr_new_T_465_dbea9(indices),
             rt::zeroed!(allocator<OpIndex>),
@@ -176165,7 +176156,7 @@ pub static RepVector_4_1_0_rep_array: rt::Const<__Cr_array_b7f31<RegisterReprese
         ],
     });
 
-pub static RepVector_rep_array: rt::Const<__Cr_array_8103f<RegisterRepresentation>> = rt::Const::new(rt::zeroed());
+pub static RepVector_rep_array: rt::Const<__Cr_array_8103f<RegisterRepresentation, 1>> = rt::Const::new(rt::zeroed());
 
 pub unsafe fn MaybeRepVector() -> base_Vector_d161b<MaybeRegisterRepresentation> {
     base_VectorOf_T_256_a7b35::<MaybeRegisterRepresentation>(*MaybeRepVector_rep_array.p())
@@ -176519,7 +176510,7 @@ pub static MaybeRepVector_8_rep_array: rt::Const<__Cr_array_b7f31<MaybeRegisterR
 pub static MaybeRepVector_0_rep_array: rt::Const<__Cr_array_b7f31<MaybeRegisterRepresentation, 1>> =
     rt::Const::new(rt::zeroed());
 
-pub static MaybeRepVector_rep_array: rt::Const<__Cr_array_8103f<MaybeRegisterRepresentation>> =
+pub static MaybeRepVector_rep_array: rt::Const<__Cr_array_8103f<MaybeRegisterRepresentation, 1>> =
     rt::Const::new(rt::zeroed());
 
 /// DeadOp is a special operation that can be used by analyzers to mark
@@ -178600,8 +178591,8 @@ impl PhiOp {
         fn_: ExplicitTruncationReducer_14fc_ReduceOperation_100_fd17_Lambda,
         mapper: *mut Operation_IdentityMapper,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_64);
-        Operation_IdentityMapper::Map_Vector_const_OpIndex::<64, 256, { base_kInlineSize_092cb }>(
+        rt::local!(mapped_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        Operation_IdentityMapper::Map_Vector_const_OpIndex::<64, { base_kInlineSize_092cb }>(
             mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_1f6ad(this as *const OperationT<Self>),
@@ -178609,7 +178600,7 @@ impl PhiOp {
         let _mapped_inputs = rt::guard(mapped_inputs);
         ExplicitTruncationReducer_14fc_ReduceOperation_100_fd17_Lambda::call_Vector_OpIndex_d96a(
             &raw const fn_,
-            base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(mapped_inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 64>(mapped_inputs),
             (*this).rep,
         )
     }
@@ -178709,16 +178700,16 @@ pub struct ConstantOp_Storage {
 
 impl ConstantOp_Storage {
     #[inline(always)]
-    pub unsafe fn float32(&self) -> *mut Float32 { &raw const *self as *mut Float32 }
+    pub unsafe fn float32(&self) -> *mut Float32 { &raw const self.integral as *mut Float32 }
 
     #[inline(always)]
-    pub unsafe fn float64(&self) -> *mut Float64 { &raw const *self as *mut Float64 }
+    pub unsafe fn float64(&self) -> *mut Float64 { &raw const self.integral as *mut Float64 }
 
     #[inline(always)]
-    pub unsafe fn external(&self) -> *mut ExternalReference { &raw const *self as *mut ExternalReference }
+    pub unsafe fn external(&self) -> *mut ExternalReference { &raw const self.integral as *mut ExternalReference }
 
     #[inline(always)]
-    pub unsafe fn handle(&self) -> *mut Handle<HeapObject> { &raw const *self as *mut Handle<HeapObject> }
+    pub unsafe fn handle(&self) -> *mut Handle<HeapObject> { &raw const self.integral as *mut Handle<HeapObject> }
 }
 
 impl ConstantOp_Storage {
@@ -179342,7 +179333,7 @@ impl LoadOp {
         element_size_log2: u8,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_52898 }>(
-            1i32.wrapping_add(index.base.valid() as i32) as usize,
+            (1 + index.base.valid() as i32) as usize,
         );
         (*this).kind = kind;
         (*this).loaded_rep = loaded_rep;
@@ -179872,7 +179863,7 @@ impl LoadOp {
     ) -> *mut Self {
         OperationT::<Self>::New_OpIndex_e1d0(
             graph,
-            1i32.wrapping_add(index.base.valid() as i32) as usize,
+            (1 + index.base.valid() as i32) as usize,
             base,
             index,
             kind,
@@ -180109,7 +180100,7 @@ impl AtomicRMWOp {
         base_rep: RegisterRepresentation,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_41155 }>(
-            3i32.wrapping_add(expected.base.valid() as i32) as usize,
+            (3 + expected.base.valid() as i32) as usize,
         );
         (*this).bin_op = bin_op;
         (*this).in_out_rep = in_out_rep;
@@ -180709,7 +180700,7 @@ impl AtomicRMWOp {
     ) -> *mut Self {
         OperationT::<Self>::New_OpIndex_V_Word64_5065(
             graph,
-            3i32.wrapping_add(expected.base.valid() as i32) as usize,
+            (3 + expected.base.valid() as i32) as usize,
             base,
             index,
             value,
@@ -180806,23 +180797,15 @@ impl AtomicWord32PairOp {
             *ZoneVector::<MaybeRegisterRepresentation>::op_index(storage, 1) = RegisterRepresentation::WordPtr().base;
         }
         if (*this).kind != atomic_word32_pair_op_kind::kLoad {
-            *ZoneVector::<MaybeRegisterRepresentation>::op_index(
-                storage,
-                1i32.wrapping_add(has_index as i32) as usize,
-            ) = RegisterRepresentation::Word32().base;
-            *ZoneVector::<MaybeRegisterRepresentation>::op_index(
-                storage,
-                2i32.wrapping_add(has_index as i32) as usize,
-            ) = RegisterRepresentation::Word32().base;
+            *ZoneVector::<MaybeRegisterRepresentation>::op_index(storage, (1 + has_index as i32) as usize) =
+                RegisterRepresentation::Word32().base;
+            *ZoneVector::<MaybeRegisterRepresentation>::op_index(storage, (2 + has_index as i32) as usize) =
+                RegisterRepresentation::Word32().base;
             if (*this).kind == atomic_word32_pair_op_kind::kCompareExchange {
-                *ZoneVector::<MaybeRegisterRepresentation>::op_index(
-                    storage,
-                    3i32.wrapping_add(has_index as i32) as usize,
-                ) = RegisterRepresentation::Word32().base;
-                *ZoneVector::<MaybeRegisterRepresentation>::op_index(
-                    storage,
-                    4i32.wrapping_add(has_index as i32) as usize,
-                ) = RegisterRepresentation::Word32().base;
+                *ZoneVector::<MaybeRegisterRepresentation>::op_index(storage, (3 + has_index as i32) as usize) =
+                    RegisterRepresentation::Word32().base;
+                *ZoneVector::<MaybeRegisterRepresentation>::op_index(storage, (4 + has_index as i32) as usize) =
+                    RegisterRepresentation::Word32().base;
             }
         }
         base_VectorOf_T_256_de741::<MaybeRegisterRepresentation>(storage).to_Vector_561c_MaybeRegisterRepresentation()
@@ -180847,7 +180830,7 @@ impl AtomicWord32PairOp {
         OptionalV::<WordWithBits<32>>::new_T::<WordWithBits<32>>(if (*this).kind != atomic_word32_pair_op_kind::kLoad {
             OperationT::<Self>::turboshaft_input_usize_const_1217_34de5::<32>(
                 this as *const OperationT<Self>,
-                1i32.wrapping_add(Self::HasIndex(this) as i32) as usize,
+                (1 + Self::HasIndex(this) as i32) as usize,
             )
         } else {
             V::<WordWithBits<32>>::Invalid()
@@ -180859,7 +180842,7 @@ impl AtomicWord32PairOp {
         OptionalV::<WordWithBits<32>>::new_T::<WordWithBits<32>>(if (*this).kind != atomic_word32_pair_op_kind::kLoad {
             OperationT::<Self>::turboshaft_input_usize_const_1217_34de5::<32>(
                 this as *const OperationT<Self>,
-                2i32.wrapping_add(Self::HasIndex(this) as i32) as usize,
+                (2 + Self::HasIndex(this) as i32) as usize,
             )
         } else {
             V::<WordWithBits<32>>::Invalid()
@@ -180872,7 +180855,7 @@ impl AtomicWord32PairOp {
             if (*this).kind == atomic_word32_pair_op_kind::kCompareExchange {
                 OperationT::<Self>::turboshaft_input_usize_const_1217_34de5::<32>(
                     this as *const OperationT<Self>,
-                    3i32.wrapping_add(Self::HasIndex(this) as i32) as usize,
+                    (3 + Self::HasIndex(this) as i32) as usize,
                 )
             } else {
                 V::<WordWithBits<32>>::Invalid()
@@ -180886,7 +180869,7 @@ impl AtomicWord32PairOp {
             if (*this).kind == atomic_word32_pair_op_kind::kCompareExchange {
                 OperationT::<Self>::turboshaft_input_usize_const_1217_34de5::<32>(
                     this as *const OperationT<Self>,
-                    4i32.wrapping_add(Self::HasIndex(this) as i32) as usize,
+                    (4 + Self::HasIndex(this) as i32) as usize,
                 )
             } else {
                 V::<WordWithBits<32>>::Invalid()
@@ -180919,20 +180902,20 @@ impl AtomicWord32PairOp {
         if kind != atomic_word32_pair_op_kind::kLoad {
             *OperationT::<Self>::turboshaft_input_usize_83904(
                 this as *mut OperationT<Self>,
-                1i32.wrapping_add(has_index as i32) as usize,
+                (1 + has_index as i32) as usize,
             ) = value_low.value().base;
             *OperationT::<Self>::turboshaft_input_usize_83904(
                 this as *mut OperationT<Self>,
-                2i32.wrapping_add(has_index as i32) as usize,
+                (2 + has_index as i32) as usize,
             ) = value_high.value().base;
             if kind == atomic_word32_pair_op_kind::kCompareExchange {
                 *OperationT::<Self>::turboshaft_input_usize_83904(
                     this as *mut OperationT<Self>,
-                    3i32.wrapping_add(has_index as i32) as usize,
+                    (3 + has_index as i32) as usize,
                 ) = expected_low.value().base;
                 *OperationT::<Self>::turboshaft_input_usize_83904(
                     this as *mut OperationT<Self>,
-                    4i32.wrapping_add(has_index as i32) as usize,
+                    (4 + has_index as i32) as usize,
                 ) = expected_high.value().base;
             }
         }
@@ -181545,7 +181528,7 @@ impl AtomicWord32PairOp {
         match kind {
             atomic_word32_pair_op_kind::kLoad => {
                 // base, index?
-                return 1i32.wrapping_add(has_index as i32) as usize;
+                return (1 + has_index as i32) as usize;
             }
             atomic_word32_pair_op_kind::kAdd
             | atomic_word32_pair_op_kind::kSub
@@ -181555,12 +181538,12 @@ impl AtomicWord32PairOp {
             | atomic_word32_pair_op_kind::kExchange
             | atomic_word32_pair_op_kind::kStore => {
                 // base, index?, value_low, value_high
-                return 3i32.wrapping_add(has_index as i32) as usize;
+                return (3 + has_index as i32) as usize;
             }
             atomic_word32_pair_op_kind::kCompareExchange => {
                 // base, index?, value_low, value_high,
                 // expected_low, expected_high
-                return 5i32.wrapping_add(has_index as i32) as usize;
+                return (5 + has_index as i32) as usize;
             }
             _ => {}
         }
@@ -181823,7 +181806,7 @@ impl StoreOp {
         maybe_trusted_pointer_tag: TrustedPointerTag,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_41cbd }>(
-            2i32.wrapping_add(index.base.valid() as i32) as usize,
+            (2 + index.base.valid() as i32) as usize,
         );
         (*this).kind = kind;
         (*this).stored_rep = stored_rep;
@@ -182484,7 +182467,7 @@ impl StoreOp {
     ) -> *mut Self {
         OperationT::<Self>::New_OpIndex_bf37(
             graph,
-            2i32.wrapping_add(index.base.valid() as i32) as usize,
+            (2 + index.base.valid() as i32) as usize,
             base,
             index,
             value,
@@ -182686,7 +182669,7 @@ impl JSStackCheckOp {
         kind: JSStackCheckOp_Kind,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_7a8db }>(
-            1i32.wrapping_add(frame_state.base.has_value() as i32) as usize,
+            (1 + frame_state.base.has_value() as i32) as usize,
         );
         (*this).kind = kind;
         *OperationT::<Self>::turboshaft_input_usize_575bc(this as *mut OperationT<Self>, 0) = context.base;
@@ -182705,7 +182688,7 @@ impl JSStackCheckOp {
     ) -> *mut Self {
         OperationT::<Self>::New_V_Context_dbb1(
             graph,
-            1i32.wrapping_add(frame_state.base.has_value() as i32) as usize,
+            (1 + frame_state.base.has_value() as i32) as usize,
             context,
             frame_state,
             kind,
@@ -183245,8 +183228,8 @@ impl FrameStateOp {
         fn_: ExplicitTruncationReducer_14fc_ReduceOperation_101_f446_Lambda,
         mapper: *mut Operation_IdentityMapper,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_32);
-        Operation_IdentityMapper::Map_Vector_const_OpIndex::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(mapped_inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Operation_IdentityMapper::Map_Vector_const_OpIndex::<32, { base_kInlineSize_ac348 }>(
             mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_2a652(this as *const OperationT<Self>),
@@ -183254,7 +183237,7 @@ impl FrameStateOp {
         let _mapped_inputs = rt::guard(mapped_inputs);
         ExplicitTruncationReducer_14fc_ReduceOperation_101_f446_Lambda::call_Vector_OpIndex_31d4(
             &raw const fn_,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(mapped_inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(mapped_inputs),
             (*this).inlined,
             (*this).data,
         )
@@ -183565,7 +183548,7 @@ impl TrapIfOp {
         trap_id: TrapId,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_4498f }>(
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
         );
         (*this).negated = negated;
         (*this).trap_id = trap_id;
@@ -184012,7 +183995,7 @@ impl TrapIfOp {
     ) -> *mut Self {
         OperationT::<Self>::New_V_Word32_302e(
             graph,
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
             condition,
             frame_state,
             negated,
@@ -184666,23 +184649,27 @@ impl TSCallDescriptor {
         graph_zone: *mut Zone,
         js_wasm_call_parameters: *const JSWasmCallParameters,
     ) -> *const Self {
-        let in_reps =
-            Zone::AllocateVector::<RegisterRepresentation>(graph_zone, CallDescriptor::ParameterCount(descriptor));
+        let in_reps = Zone::internal_AllocateVector_usize_126_00eeb::<RegisterRepresentation>(
+            graph_zone,
+            CallDescriptor::ParameterCount(descriptor),
+        );
         let mut i: usize = 0;
         while i < CallDescriptor::ParameterCount(descriptor) {
             *in_reps.op_index(i) = RegisterRepresentation::FromMachineRepresentation(
                 CallDescriptor::GetParameterType(descriptor, i).representation(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
-        let out_reps =
-            Zone::AllocateVector::<RegisterRepresentation>(graph_zone, CallDescriptor::ReturnCount(descriptor));
+        let out_reps = Zone::internal_AllocateVector_usize_126_00eeb::<RegisterRepresentation>(
+            graph_zone,
+            CallDescriptor::ReturnCount(descriptor),
+        );
         let mut i: usize = 0;
         while i < CallDescriptor::ReturnCount(descriptor) {
             *out_reps.op_index(i) = RegisterRepresentation::FromMachineRepresentation(
                 CallDescriptor::GetReturnType(descriptor, i).representation(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Zone::internal_New_T_102_41a51::<Self>(
             graph_zone,
@@ -184781,7 +184768,7 @@ impl CallOp {
                 break;
             }
             *ZoneVector::<MaybeRegisterRepresentation>::op_index(storage, i) = rep.base;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ZoneVector::<MaybeRegisterRepresentation>::internal_resize_usize_4e789(storage, i);
         base_VectorOf_T_256_de741::<MaybeRegisterRepresentation>(storage).to_Vector_561c_MaybeRegisterRepresentation()
@@ -184813,10 +184800,8 @@ impl CallOp {
 
     #[inline]
     pub unsafe fn arguments(this: *const Self) -> base_Vector_d161b<OpIndex> {
-        OperationT::<Self>::turboshaft_inputs_const_20d43(this as *const OperationT<Self>).SubVector(
-            1i32.wrapping_add(Self::HasFrameState(this) as i32) as usize,
-            (*this).base.base.input_count as usize,
-        )
+        OperationT::<Self>::turboshaft_inputs_const_20d43(this as *const OperationT<Self>)
+            .SubVector((1 + Self::HasFrameState(this) as i32) as usize, (*this).base.base.input_count as usize)
     }
 
     #[inline]
@@ -184829,7 +184814,7 @@ impl CallOp {
         effects: OpEffects,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_d52f4 }>(
-            (1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize).wrapping_add(arguments.size()),
+            ((1 + frame_state.base.base.valid() as i32) as usize).wrapping_add(arguments.size()),
         );
         (*this).descriptor = descriptor;
         (*this).callee_effects = effects;
@@ -184839,7 +184824,7 @@ impl CallOp {
             *inputs.op_index(1) = frame_state.value().base;
         }
         base_Vector_02473::<OpIndex>::OverwriteWith_const_OpIndex(
-            &mut inputs.SubVector(1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize, inputs.size()),
+            &mut inputs.SubVector((1 + frame_state.base.base.valid() as i32) as usize, inputs.size()),
             arguments,
         );
     }
@@ -184855,18 +184840,18 @@ impl CallOp {
         let mapped_frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Operation_IdentityMapper::Map_OptionalOpIndex(mapper, Self::frame_state(this).base),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        Operation_IdentityMapper::Map_Vector_const_OpIndex::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Operation_IdentityMapper::Map_Vector_const_OpIndex::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         ExplicitTruncationReducer_14fc_ReduceOperation_102_31cc_Lambda::call_V_CallTarget_f64b(
             &raw const fn_,
             mapped_callee,
             mapped_frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
             Self::Effects(this),
         )
@@ -184883,7 +184868,7 @@ impl CallOp {
     ) -> *mut Self {
         OperationT::<Self>::New_V_CallTarget_0905(
             graph,
-            (1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize).wrapping_add(arguments.size()),
+            ((1 + frame_state.base.base.valid() as i32) as usize).wrapping_add(arguments.size()),
             callee,
             frame_state,
             arguments,
@@ -185191,17 +185176,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_825c,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_825c::turboshaft_Map_OpIndex_05b84(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda::call_OpIndex_e087(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185213,17 +185198,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_1d81,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_1d81::turboshaft_Map_OpIndex_f7e42(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda::call_OpIndex_da87(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185239,17 +185224,16 @@ impl TailCallOp {
                 mapper,
                 Self::callee(this),
             );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
         OutputGraphAssembler::<GraphVisitor_0735, VariableReducer_17bd>::turboshaft_Map_Vector_const_OpIndex_67_09215::<
             16,
-            64,
             { base_kInlineSize_d7631 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda::call_OpIndex_863a(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185261,17 +185245,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_585c,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_585c::turboshaft_Map_OpIndex_fbe8b(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_Lambda::call_OpIndex_35d8(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185283,17 +185267,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_18b2,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_18b2::turboshaft_Map_OpIndex_45744(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda::call_OpIndex_cb79(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185305,17 +185289,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_475f,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_475f::turboshaft_Map_OpIndex_74461(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda::call_OpIndex_8a0d(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185327,17 +185311,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_b187,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_b187::turboshaft_Map_OpIndex_32e4e(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda::call_OpIndex_3478(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185353,17 +185337,16 @@ impl TailCallOp {
                 mapper,
                 Self::callee(this),
             );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
         OutputGraphAssembler::<GraphVisitor_98b2, VariableReducer_60fb>::turboshaft_Map_Vector_const_OpIndex_67_ea3fd::<
             16,
-            64,
             { base_kInlineSize_d7631 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda::call_OpIndex_7590(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185379,17 +185362,16 @@ impl TailCallOp {
                 mapper,
                 Self::callee(this),
             );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
         OutputGraphAssembler::<GraphVisitor_7001, VariableReducer_2da5>::turboshaft_Map_Vector_const_OpIndex_67_15eef::<
             16,
-            64,
             { base_kInlineSize_d7631 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda::call_OpIndex_e96e(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185405,17 +185387,16 @@ impl TailCallOp {
                 mapper,
                 Self::callee(this),
             );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
         OutputGraphAssembler::<GraphVisitor_0378, VariableReducer_6376>::turboshaft_Map_Vector_const_OpIndex_67_79a9f::<
             16,
-            64,
             { base_kInlineSize_d7631 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda::call_OpIndex_cf97(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185427,17 +185408,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_4956,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_4956::turboshaft_Map_OpIndex_85418(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda::call_OpIndex_1ba1(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185449,17 +185430,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_add0,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_add0::turboshaft_Map_OpIndex_322b9(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda::call_OpIndex_391c(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185471,17 +185452,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_23e2,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_23e2::turboshaft_Map_OpIndex_ce23a(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda::call_OpIndex_b242(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185493,17 +185474,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_a5ba,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_a5ba::turboshaft_Map_OpIndex_04caf(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda::call_OpIndex_9f79(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185515,17 +185496,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_7d52,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_7d52::turboshaft_Map_OpIndex_6b5a0(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_4d6e(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185541,17 +185522,16 @@ impl TailCallOp {
                 mapper,
                 Self::callee(this),
             );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
         OutputGraphAssembler::<GraphVisitor_e8b0, VariableReducer_e806>::turboshaft_Map_Vector_const_OpIndex_67_3c887::<
             16,
-            64,
             { base_kInlineSize_d7631 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda::call_OpIndex_4ad7(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185563,17 +185543,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_6e50,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_6e50::turboshaft_Map_OpIndex_925b2(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex_65f3(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185585,17 +185565,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_5fe1,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_5fe1::turboshaft_Map_OpIndex_7465e(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda::call_OpIndex_7aa2(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185607,17 +185587,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_060e,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_060e::turboshaft_Map_OpIndex_1390d(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda::call_OpIndex_90e5(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185629,17 +185609,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_acb5,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_acb5::turboshaft_Map_OpIndex_844be(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda::call_OpIndex_ca98(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185651,17 +185631,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_7960,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_7960::turboshaft_Map_OpIndex_86e07(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda::call_OpIndex_1c5a(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185677,17 +185657,16 @@ impl TailCallOp {
                 mapper,
                 Self::callee(this),
             );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
         OutputGraphAssembler::<GraphVisitor_f667, VariableReducer_71aa>::turboshaft_Map_Vector_const_OpIndex_67_ddc49::<
             16,
-            64,
             { base_kInlineSize_d7631 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda::call_OpIndex_2432(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185699,17 +185678,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_48fe,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_48fe::turboshaft_Map_OpIndex_a38df(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda::call_OpIndex_5498(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185721,17 +185700,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_0af4,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_0af4::turboshaft_Map_OpIndex_10007(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda::call_OpIndex_8c8e(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185743,17 +185722,17 @@ impl TailCallOp {
         mapper: *mut OutputGraphAssembler_ae7f,
     ) -> OpIndex {
         let mapped_callee = OutputGraphAssembler_ae7f::turboshaft_Map_OpIndex_7f18a(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda::call_OpIndex_4222(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185765,17 +185744,17 @@ impl TailCallOp {
         mapper: *mut Operation_IdentityMapper,
     ) -> OpIndex {
         let mapped_callee = Operation_IdentityMapper::Map(mapper, Self::callee(this));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_16);
-        Operation_IdentityMapper::Map_Vector_const_OpIndex::<16, 64, { base_kInlineSize_d7631 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Operation_IdentityMapper::Map_Vector_const_OpIndex::<16, { base_kInlineSize_d7631 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         ExplicitTruncationReducer_14fc_ReduceOperation_2_b03a_Lambda::call_OpIndex_a7e6(
             &raw const fn_,
             mapped_callee,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut mapped_arguments),
             (*this).descriptor,
         )
     }
@@ -185903,14 +185882,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_825c::turboshaft_Map_OpIndex_05b84(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_58ae3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_58ae3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -185921,14 +185900,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_1d81::turboshaft_Map_OpIndex_f7e42(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_fbbc3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_fbbc3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -185942,14 +185921,13 @@ impl ReturnOp {
                 mapper,
                 Self::pop_count(this).base,
             );
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_0735, VariableReducer_17bd>::turboshaft_Map_Vector_const_OpIndex_67_09215::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
-        >(mapped_return_values, mapper, Self::return_values(this));
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_bd545(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        >(&raw mut mapped_return_values, mapper, Self::return_values(this));
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_bd545(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -185960,14 +185938,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_585c::turboshaft_Map_OpIndex_fbe8b(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_4661f(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_4661f(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -185978,14 +185956,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_18b2::turboshaft_Map_OpIndex_45744(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_312b8(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_312b8(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -185996,14 +185974,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_475f::turboshaft_Map_OpIndex_74461(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_627d3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_627d3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186014,14 +185992,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_b187::turboshaft_Map_OpIndex_32e4e(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_64877(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_64877(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186035,14 +186013,13 @@ impl ReturnOp {
                 mapper,
                 Self::pop_count(this).base,
             );
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_98b2, VariableReducer_60fb>::turboshaft_Map_Vector_const_OpIndex_67_ea3fd::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
-        >(mapped_return_values, mapper, Self::return_values(this));
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_e5011(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        >(&raw mut mapped_return_values, mapper, Self::return_values(this));
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_e5011(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186056,14 +186033,13 @@ impl ReturnOp {
                 mapper,
                 Self::pop_count(this).base,
             );
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_7001, VariableReducer_2da5>::turboshaft_Map_Vector_const_OpIndex_67_15eef::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
-        >(mapped_return_values, mapper, Self::return_values(this));
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_63167(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        >(&raw mut mapped_return_values, mapper, Self::return_values(this));
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_63167(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186077,14 +186053,13 @@ impl ReturnOp {
                 mapper,
                 Self::pop_count(this).base,
             );
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_0378, VariableReducer_6376>::turboshaft_Map_Vector_const_OpIndex_67_79a9f::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
-        >(mapped_return_values, mapper, Self::return_values(this));
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_bf3a3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        >(&raw mut mapped_return_values, mapper, Self::return_values(this));
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_bf3a3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186095,14 +186070,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_4956::turboshaft_Map_OpIndex_85418(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_62fce(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_62fce(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186113,14 +186088,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_add0::turboshaft_Map_OpIndex_322b9(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_5a082(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_5a082(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186131,14 +186106,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_23e2::turboshaft_Map_OpIndex_ce23a(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_909d6(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_909d6(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186149,14 +186124,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_a5ba::turboshaft_Map_OpIndex_04caf(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_c32fa(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_c32fa(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186167,14 +186142,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_7d52::turboshaft_Map_OpIndex_6b5a0(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_d2ca1(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_d2ca1(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186188,14 +186163,13 @@ impl ReturnOp {
                 mapper,
                 Self::pop_count(this).base,
             );
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_e8b0, VariableReducer_e806>::turboshaft_Map_Vector_const_OpIndex_67_3c887::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
-        >(mapped_return_values, mapper, Self::return_values(this));
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_7e14b(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        >(&raw mut mapped_return_values, mapper, Self::return_values(this));
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_7e14b(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186206,14 +186180,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_6e50::turboshaft_Map_OpIndex_925b2(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_e95f2(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_e95f2(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186224,14 +186198,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_5fe1::turboshaft_Map_OpIndex_7465e(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_bd25b(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_bd25b(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186242,14 +186216,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_060e::turboshaft_Map_OpIndex_1390d(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_818db(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_818db(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186260,14 +186234,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_acb5::turboshaft_Map_OpIndex_844be(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_97495(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_97495(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186278,14 +186252,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_7960::turboshaft_Map_OpIndex_86e07(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_cb94c(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_cb94c(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186299,14 +186273,13 @@ impl ReturnOp {
                 mapper,
                 Self::pop_count(this).base,
             );
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_f667, VariableReducer_71aa>::turboshaft_Map_Vector_const_OpIndex_67_ddc49::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
-        >(mapped_return_values, mapper, Self::return_values(this));
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_cb310(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        >(&raw mut mapped_return_values, mapper, Self::return_values(this));
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_cb310(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186317,14 +186290,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_48fe::turboshaft_Map_OpIndex_a38df(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_49f31(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_49f31(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186335,14 +186308,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_0af4::turboshaft_Map_OpIndex_10007(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_aae19(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_aae19(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186353,14 +186326,14 @@ impl ReturnOp {
     ) -> OpIndex {
         let mapped_pop_count =
             OutputGraphAssembler_ae7f::turboshaft_Map_OpIndex_7f18a(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
-        OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_396d3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values))
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
+        OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda::turboshaft_call_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_80_396d3(&raw const fn_, mapped_pop_count, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values))
     }
 
     #[inline(always)]
@@ -186370,17 +186343,17 @@ impl ReturnOp {
         mapper: *mut Operation_IdentityMapper,
     ) -> OpIndex {
         let mapped_pop_count = Operation_IdentityMapper::Map(mapper, Self::pop_count(this).base);
-        rt::local!(mapped_return_values, SmallVector_OpIndex_4);
-        Operation_IdentityMapper::Map_Vector_const_OpIndex::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_return_values,
+        let mut mapped_return_values = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        Operation_IdentityMapper::Map_Vector_const_OpIndex::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_return_values,
             mapper,
             Self::return_values(this),
         );
-        let _mapped_return_values = rt::guard(mapped_return_values);
+        let _mapped_return_values = rt::guard(&raw mut mapped_return_values);
         ExplicitTruncationReducer_14fc_ReduceOperation_4_8dd2_Lambda::call_OpIndex_Vector_OpIndex(
             &raw const fn_,
             mapped_pop_count,
-            base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_return_values),
+            base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_return_values),
         )
     }
 
@@ -186602,11 +186575,11 @@ impl fast_hash_Case {
 }
 
 #[inline]
-pub unsafe fn SuccessorBlocks(ret: *mut SmallVector_Block_ptr_4, op: *const Operation) {
+pub unsafe fn SuccessorBlocks(ret: *mut base_SmallVector_fb147<*mut Block, 4>, op: *const Operation) {
     match (*op).opcode {
         opcode::kCheckException => {
             let cast = Operation::Cast_const::<CheckExceptionOp>(op);
-            SmallVector_Block_ptr_4::base_ctor_T_T_d881b::<{ base_kInlineSize_b0ac7 }>(
+            <base_SmallVector_fb147<*mut Block, 4>>::base_ctor_T_T_d881b::<{ base_kInlineSize_b0ac7 }>(
                 ret,
                 initializer_list::<*mut Block> {
                     __begin_: &[(*cast).didnt_throw_block] as *const [*mut Block; 1] as *const *mut Block,
@@ -186616,11 +186589,11 @@ pub unsafe fn SuccessorBlocks(ret: *mut SmallVector_Block_ptr_4, op: *const Oper
             );
             let _res = rt::guard(ret);
             if !(*cast).catch_block.is_null() {
-                SmallVector_Block_ptr_4::push_back(ret, (*cast).catch_block);
+                <base_SmallVector_fb147<*mut Block, 4>>::base_push_back_T_935c9(ret, (*cast).catch_block);
             }
             for effect_handler in rt::each((*cast).effect_handlers.begin(), (*cast).effect_handlers.end()) {
                 if !EffectHandler::is_switch(effect_handler) {
-                    SmallVector_Block_ptr_4::push_back(ret, (*effect_handler).block);
+                    <base_SmallVector_fb147<*mut Block, 4>>::base_push_back_T_935c9(ret, (*effect_handler).block);
                 }
             }
             core::mem::forget(_res);
@@ -186628,7 +186601,7 @@ pub unsafe fn SuccessorBlocks(ret: *mut SmallVector_Block_ptr_4, op: *const Oper
         }
         opcode::kGoto => {
             let casted = Operation::Cast_const::<GotoOp>(op);
-            SmallVector_Block_ptr_4::base_ctor_T_T_d881b::<{ base_kInlineSize_b0ac7 }>(
+            <base_SmallVector_fb147<*mut Block, 4>>::base_ctor_T_T_d881b::<{ base_kInlineSize_b0ac7 }>(
                 ret,
                 initializer_list::<*mut Block> {
                     __begin_: &[(*casted).destination] as *const [*mut Block; 1] as *const *mut Block,
@@ -186640,7 +186613,7 @@ pub unsafe fn SuccessorBlocks(ret: *mut SmallVector_Block_ptr_4, op: *const Oper
         }
         opcode::kBranch => {
             let casted = Operation::Cast_const::<BranchOp>(op);
-            SmallVector_Block_ptr_4::base_ctor_T_T_d881b::<{ base_kInlineSize_b0ac7 }>(
+            <base_SmallVector_fb147<*mut Block, 4>>::base_ctor_T_T_d881b::<{ base_kInlineSize_b0ac7 }>(
                 ret,
                 initializer_list::<*mut Block> {
                     __begin_: &[(*casted).if_true, (*casted).if_false] as *const [*mut Block; 2] as *const *mut Block,
@@ -186651,18 +186624,18 @@ pub unsafe fn SuccessorBlocks(ret: *mut SmallVector_Block_ptr_4, op: *const Oper
             return;
         }
         opcode::kReturn | opcode::kTailCall | opcode::kDeoptimize | opcode::kUnreachable | opcode::kWasmTrap => {
-            *ret = rt::zeroed!(SmallVector_Block_ptr_4);
-            SmallVector_Block_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(ret);
+            *ret = rt::zeroed!(base_SmallVector_fb147<*mut Block, 4>);
+            <base_SmallVector_fb147<*mut Block, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(ret);
             return;
         }
         opcode::kSwitch => {
             let casted = Operation::Cast_const::<SwitchOp>(op);
-            SmallVector_Block_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(ret);
+            <base_SmallVector_fb147<*mut Block, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(ret);
             let _result = rt::guard(ret);
             for c in rt::each((*casted).cases.begin(), (*casted).cases.end()) {
-                SmallVector_Block_ptr_4::push_back(ret, (*c).destination);
+                <base_SmallVector_fb147<*mut Block, 4>>::base_push_back_T_935c9(ret, (*c).destination);
             }
-            SmallVector_Block_ptr_4::push_back(ret, (*casted).default_case);
+            <base_SmallVector_fb147<*mut Block, 4>>::base_push_back_T_935c9(ret, (*casted).default_case);
             core::mem::forget(_result);
             return;
         }
@@ -186895,14 +186868,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda,
         mapper: *mut OutputGraphAssembler_825c,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_c290e(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_c290e(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -186911,14 +186884,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda,
         mapper: *mut OutputGraphAssembler_1d81,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_8b888(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_8b888(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -186927,16 +186900,17 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda,
         mapper: *mut OutputGraphAssembler<GraphVisitor_0735, VariableReducer_17bd>,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_0735, VariableReducer_17bd>::turboshaft_Map_Vector_const_OpIndex_67_09215::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
         >(
-            mapped_inputs, mapper, OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>)
+            &raw mut mapped_inputs,
+            mapper,
+            OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_4edc0(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_4edc0(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -186945,14 +186919,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_Lambda,
         mapper: *mut OutputGraphAssembler_585c,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_b1d6f(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_b1d6f(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -186961,14 +186935,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda,
         mapper: *mut OutputGraphAssembler_18b2,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_a469e(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_a469e(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -186977,14 +186951,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda,
         mapper: *mut OutputGraphAssembler_475f,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_aa088(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_aa088(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -186993,14 +186967,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda,
         mapper: *mut OutputGraphAssembler_b187,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_2b3be(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_2b3be(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187009,16 +186983,17 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda,
         mapper: *mut OutputGraphAssembler<GraphVisitor_98b2, VariableReducer_60fb>,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_98b2, VariableReducer_60fb>::turboshaft_Map_Vector_const_OpIndex_67_ea3fd::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
         >(
-            mapped_inputs, mapper, OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>)
+            &raw mut mapped_inputs,
+            mapper,
+            OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_1fb11(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_1fb11(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187027,16 +187002,17 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda,
         mapper: *mut OutputGraphAssembler<GraphVisitor_7001, VariableReducer_2da5>,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_7001, VariableReducer_2da5>::turboshaft_Map_Vector_const_OpIndex_67_15eef::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
         >(
-            mapped_inputs, mapper, OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>)
+            &raw mut mapped_inputs,
+            mapper,
+            OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_29051(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_29051(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187045,16 +187021,17 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda,
         mapper: *mut OutputGraphAssembler<GraphVisitor_0378, VariableReducer_6376>,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_0378, VariableReducer_6376>::turboshaft_Map_Vector_const_OpIndex_67_79a9f::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
         >(
-            mapped_inputs, mapper, OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>)
+            &raw mut mapped_inputs,
+            mapper,
+            OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_56545(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_56545(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187063,14 +187040,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda,
         mapper: *mut OutputGraphAssembler_4956,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_78298(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_78298(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187079,14 +187056,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda,
         mapper: *mut OutputGraphAssembler_add0,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5fced(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5fced(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187095,14 +187072,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda,
         mapper: *mut OutputGraphAssembler_23e2,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_b849e(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_b849e(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187111,14 +187088,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda,
         mapper: *mut OutputGraphAssembler_a5ba,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_d3f94(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_d3f94(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187127,14 +187104,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lambda,
         mapper: *mut OutputGraphAssembler_7d52,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_7d78c(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_7d78c(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187143,16 +187120,17 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda,
         mapper: *mut OutputGraphAssembler<GraphVisitor_e8b0, VariableReducer_e806>,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_e8b0, VariableReducer_e806>::turboshaft_Map_Vector_const_OpIndex_67_3c887::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
         >(
-            mapped_inputs, mapper, OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>)
+            &raw mut mapped_inputs,
+            mapper,
+            OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5bce8(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5bce8(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187161,14 +187139,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda,
         mapper: *mut OutputGraphAssembler_6e50,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_539a4(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_539a4(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187177,14 +187155,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda,
         mapper: *mut OutputGraphAssembler_5fe1,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_8fe78(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_8fe78(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187193,14 +187171,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda,
         mapper: *mut OutputGraphAssembler_060e,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_10e4f(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_10e4f(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187209,14 +187187,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda,
         mapper: *mut OutputGraphAssembler_acb5,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_c0048(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_c0048(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187225,14 +187203,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda,
         mapper: *mut OutputGraphAssembler_7960,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_f6778(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_f6778(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187241,16 +187219,17 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda,
         mapper: *mut OutputGraphAssembler<GraphVisitor_f667, VariableReducer_71aa>,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
         OutputGraphAssembler::<GraphVisitor_f667, VariableReducer_71aa>::turboshaft_Map_Vector_const_OpIndex_67_ddc49::<
             4,
-            16,
             { base_kInlineSize_b0ac7 },
         >(
-            mapped_inputs, mapper, OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>)
+            &raw mut mapped_inputs,
+            mapper,
+            OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_8010f(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_8010f(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187259,14 +187238,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda,
         mapper: *mut OutputGraphAssembler_48fe,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_fbac1(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_fbac1(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187275,14 +187254,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda,
         mapper: *mut OutputGraphAssembler_0af4,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5c326(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_5c326(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187291,14 +187270,14 @@ impl MakeTupleOp {
         fn_: OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda,
         mapper: *mut OutputGraphAssembler_ae7f,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
-        OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_535a6(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs))
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
+        OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda::turboshaft_call_Vector_OpIndex_Vector_OpIndex_const_80_535a6(&raw const fn_, base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs))
     }
 
     #[inline(always)]
@@ -187307,16 +187286,16 @@ impl MakeTupleOp {
         fn_: ExplicitTruncationReducer_14fc_ReduceOperation_105_da76_Lambda,
         mapper: *mut Operation_IdentityMapper,
     ) -> OpIndex {
-        rt::local!(mapped_inputs, SmallVector_OpIndex_4);
-        Operation_IdentityMapper::Map_Vector_const_OpIndex::<4, 16, { base_kInlineSize_b0ac7 }>(
-            mapped_inputs,
+        let mut mapped_inputs = rt::room!(base_SmallVector_fb147<OpIndex, 4>);
+        Operation_IdentityMapper::Map_Vector_const_OpIndex::<4, { base_kInlineSize_b0ac7 }>(
+            &raw mut mapped_inputs,
             mapper,
             OperationT::<Self>::turboshaft_inputs_const_45803(this as *const OperationT<Self>),
         );
-        let _mapped_inputs = rt::guard(mapped_inputs);
+        let _mapped_inputs = rt::guard(&raw mut mapped_inputs);
         ExplicitTruncationReducer_14fc_ReduceOperation_105_da76_Lambda::call_Vector_OpIndex(
             &raw const fn_,
-            base_VectorOf_T_256_5c07f::<OpIndex, 4, 16>(mapped_inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 4>(&raw mut mapped_inputs),
         )
     }
 
@@ -188598,7 +188577,7 @@ impl DebugPrintOp {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, value: OpIndex, label: OptionalV<String_>, rep: RegisterRepresentation) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_b78b9 }>(
-            1i32.wrapping_add(label.base.has_value() as i32) as usize,
+            (1 + label.base.has_value() as i32) as usize,
         );
         (*this).rep = rep;
         *OperationT::<Self>::turboshaft_input_usize_65f8c(this as *mut OperationT<Self>, 0) = value;
@@ -189005,13 +188984,7 @@ impl DebugPrintOp {
         label: OptionalV<String_>,
         rep: RegisterRepresentation,
     ) -> *mut Self {
-        OperationT::<Self>::New_OpIndex_81a5(
-            graph,
-            1i32.wrapping_add(label.base.has_value() as i32) as usize,
-            value,
-            label,
-            rep,
-        )
+        OperationT::<Self>::New_OpIndex_81a5(graph, (1 + label.base.has_value() as i32) as usize, value, label, rep)
     }
 }
 
@@ -190339,7 +190312,7 @@ impl CompareMapsOp {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap_object: V<HeapObject>, map: OptionalV<Map>, maps: ZoneCompactSet<MapRef>) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_31e13 }>(
-            1i32.wrapping_add(map.base.base.valid() as i32) as usize,
+            (1 + map.base.base.valid() as i32) as usize,
         );
         (*this).maps = maps;
         *OperationT::<Self>::turboshaft_input_usize_ada30(this as *mut OperationT<Self>, 0) = heap_object.base;
@@ -190762,7 +190735,7 @@ impl CompareMapsOp {
     ) -> *mut Self {
         OperationT::<Self>::New_V_HeapObject_d07c(
             graph,
-            1i32.wrapping_add(map.base.base.valid() as i32) as usize,
+            (1 + map.base.base.valid() as i32) as usize,
             heap_object,
             map,
             maps,
@@ -190837,7 +190810,7 @@ impl CheckMapsOp {
         feedback: FeedbackSource,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_21f9e }>(
-            2i32.wrapping_add(map.base.base.valid() as i32) as usize,
+            (2 + map.base.base.valid() as i32) as usize,
         );
         (*this).flags = flags;
         (*this).maps = maps;
@@ -191337,7 +191310,7 @@ impl CheckMapsOp {
     ) -> *mut Self {
         OperationT::<Self>::New_V_HeapObject_3a3d(
             graph,
-            2i32.wrapping_add(map.base.base.valid() as i32) as usize,
+            (2 + map.base.base.valid() as i32) as usize,
             heap_object,
             frame_state,
             map,
@@ -191788,7 +191761,7 @@ impl FastApiCallOp {
                 storage,
                 i.wrapping_add(Self::kNumNonParamInputs as u32) as usize,
             ) = Self::argument_representation(this, i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         base_VectorOf_T_256_de741::<MaybeRegisterRepresentation>(storage).to_Vector_561c_MaybeRegisterRepresentation()
     }
@@ -191894,19 +191867,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_825c::turboshaft_Map_Vector_const_OpIndex_67_1a1a1::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda::call_V_LazyFrameState_7d0f(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -191927,19 +191900,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_1d81::turboshaft_Map_Vector_const_OpIndex_67_1d6a5::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda::call_V_LazyFrameState_d691(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -191968,19 +191941,18 @@ impl FastApiCallOp {
                 Self::context(this).base,
             ),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
         OutputGraphAssembler::<GraphVisitor_0735, VariableReducer_17bd>::turboshaft_Map_Vector_const_OpIndex_67_09215::<
             8,
-            32,
             { base_kInlineSize_ff5f3 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda::call_V_LazyFrameState_1d87(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192001,19 +191973,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_585c::turboshaft_Map_Vector_const_OpIndex_67_42fbb::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_Lambda::call_V_LazyFrameState_af15(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192034,19 +192006,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_18b2::turboshaft_Map_Vector_const_OpIndex_67_53fa1::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda::call_V_LazyFrameState_15eb(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192067,19 +192039,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_475f::turboshaft_Map_Vector_const_OpIndex_67_010fd::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda::call_V_LazyFrameState_fc02(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192100,19 +192072,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_b187::turboshaft_Map_Vector_const_OpIndex_67_ec893::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda::call_V_LazyFrameState_95ad(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192141,19 +192113,18 @@ impl FastApiCallOp {
                 Self::context(this).base,
             ),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
         OutputGraphAssembler::<GraphVisitor_98b2, VariableReducer_60fb>::turboshaft_Map_Vector_const_OpIndex_67_ea3fd::<
             8,
-            32,
             { base_kInlineSize_ff5f3 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda::call_V_LazyFrameState_1190(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192182,19 +192153,18 @@ impl FastApiCallOp {
                 Self::context(this).base,
             ),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
         OutputGraphAssembler::<GraphVisitor_7001, VariableReducer_2da5>::turboshaft_Map_Vector_const_OpIndex_67_15eef::<
             8,
-            32,
             { base_kInlineSize_ff5f3 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda::call_V_LazyFrameState_f3dc(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192223,19 +192193,18 @@ impl FastApiCallOp {
                 Self::context(this).base,
             ),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
         OutputGraphAssembler::<GraphVisitor_0378, VariableReducer_6376>::turboshaft_Map_Vector_const_OpIndex_67_79a9f::<
             8,
-            32,
             { base_kInlineSize_ff5f3 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda::call_V_LazyFrameState_0677(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192256,19 +192225,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_4956::turboshaft_Map_Vector_const_OpIndex_67_05b43::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda::call_V_LazyFrameState_fae6(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192289,14 +192258,14 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_add0::turboshaft_Map_Vector_const_OpIndex_67_f3e37::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
-        OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda::call_V_LazyFrameState_0c32(&raw const fn_, mapped_frame_state, mapped_data_argument, mapped_context, base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments), (*this).parameters, (*this).out_reps)
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
+        OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrDeopt_Lambda::call_V_LazyFrameState_0c32(&raw const fn_, mapped_frame_state, mapped_data_argument, mapped_context, base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments), (*this).parameters, (*this).out_reps)
     }
 
     #[inline(always)]
@@ -192314,19 +192283,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_23e2::turboshaft_Map_Vector_const_OpIndex_67_c8fb1::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda::call_V_LazyFrameState_f164(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192347,19 +192316,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_a5ba::turboshaft_Map_Vector_const_OpIndex_67_831d3::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda::call_V_LazyFrameState_35da(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192380,19 +192349,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_7d52::turboshaft_Map_Vector_const_OpIndex_67_ffdcd::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_V_LazyFrameState_20e8(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192421,19 +192390,18 @@ impl FastApiCallOp {
                 Self::context(this).base,
             ),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
         OutputGraphAssembler::<GraphVisitor_e8b0, VariableReducer_e806>::turboshaft_Map_Vector_const_OpIndex_67_3c887::<
             8,
-            32,
             { base_kInlineSize_ff5f3 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda::call_V_LazyFrameState_ac64(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192454,19 +192422,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_6e50::turboshaft_Map_Vector_const_OpIndex_67_fbda7::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda::call_V_LazyFrameState_80da(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192487,19 +192455,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_5fe1::turboshaft_Map_Vector_const_OpIndex_67_96755::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda::call_V_LazyFrameState_cd98(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192520,19 +192488,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_060e::turboshaft_Map_Vector_const_OpIndex_67_9ebc5::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda::call_V_LazyFrameState_e0d7(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192553,19 +192521,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_acb5::turboshaft_Map_Vector_const_OpIndex_67_42603::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda::call_V_LazyFrameState_dab8(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192586,19 +192554,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_7960::turboshaft_Map_Vector_const_OpIndex_67_603df::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda::call_V_LazyFrameState_d0c3(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192627,19 +192595,18 @@ impl FastApiCallOp {
                 Self::context(this).base,
             ),
         );
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
         OutputGraphAssembler::<GraphVisitor_f667, VariableReducer_71aa>::turboshaft_Map_Vector_const_OpIndex_67_ddc49::<
             8,
-            32,
             { base_kInlineSize_ff5f3 },
-        >(mapped_arguments, mapper, Self::arguments(this));
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        >(&raw mut mapped_arguments, mapper, Self::arguments(this));
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda::call_V_LazyFrameState_8ae9(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192660,19 +192627,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_48fe::turboshaft_Map_Vector_const_OpIndex_67_eafaf::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda::call_V_LazyFrameState_6c74(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192693,19 +192660,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_0af4::turboshaft_Map_Vector_const_OpIndex_67_52d2d::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda::call_V_LazyFrameState_5bd4(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192726,19 +192693,19 @@ impl FastApiCallOp {
             mapper,
             Self::context(this).base,
         ));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        OutputGraphAssembler_ae7f::turboshaft_Map_Vector_const_OpIndex_67_5f91f::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda::call_V_LazyFrameState_d5a3(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -192754,19 +192721,19 @@ impl FastApiCallOp {
             V::<LazyFrameState>::new_OpIndex(Operation_IdentityMapper::Map(mapper, Self::frame_state(this).base));
         let mapped_data_argument = Operation_IdentityMapper::Map(mapper, Self::data_argument(this).base);
         let mapped_context = V::<Context>::new_OpIndex(Operation_IdentityMapper::Map(mapper, Self::context(this).base));
-        rt::local!(mapped_arguments, SmallVector_OpIndex_8);
-        Operation_IdentityMapper::Map_Vector_const_OpIndex::<8, 32, { base_kInlineSize_ff5f3 }>(
-            mapped_arguments,
+        let mut mapped_arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        Operation_IdentityMapper::Map_Vector_const_OpIndex::<8, { base_kInlineSize_ff5f3 }>(
+            &raw mut mapped_arguments,
             mapper,
             Self::arguments(this),
         );
-        let _mapped_arguments = rt::guard(mapped_arguments);
+        let _mapped_arguments = rt::guard(&raw mut mapped_arguments);
         ExplicitTruncationReducer_14fc_ReduceOperation_144_1a38_Lambda::call_V_LazyFrameState_efc8(
             &raw const fn_,
             mapped_frame_state,
             mapped_data_argument,
             mapped_context,
-            base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(mapped_arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut mapped_arguments),
             (*this).parameters,
             (*this).out_reps,
         )
@@ -193552,7 +193519,7 @@ impl AssertNotNullOp {
         trap_id: TrapId,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_29378 }>(
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
         );
         (*this).type_ = type_;
         (*this).trap_id = trap_id;
@@ -193573,7 +193540,7 @@ impl AssertNotNullOp {
     ) -> *mut Self {
         OperationT::<Self>::New_V_Object_5a88(
             graph,
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
             object,
             frame_state,
             type_,
@@ -194077,7 +194044,7 @@ impl WasmTypeCheckOp {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, config: WasmTypeCheckConfig) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_d621c }>(
-            1i32.wrapping_add(rtt.base.base.valid() as i32) as usize,
+            (1 + rtt.base.base.valid() as i32) as usize,
         );
         (*this).config = config;
         *OperationT::<Self>::turboshaft_input_usize_c9a54(this as *mut OperationT<Self>, 0) = object.base;
@@ -194512,13 +194479,7 @@ impl WasmTypeCheckOp {
         rtt: OptionalV<Map>,
         config: WasmTypeCheckConfig,
     ) -> *mut Self {
-        OperationT::<Self>::New_V_Object_e406(
-            graph,
-            1i32.wrapping_add(rtt.base.base.valid() as i32) as usize,
-            object,
-            rtt,
-            config,
-        )
+        OperationT::<Self>::New_V_Object_e406(graph, (1 + rtt.base.base.valid() as i32) as usize, object, rtt, config)
     }
 }
 
@@ -194548,7 +194509,7 @@ impl WasmTypeCastOp {
         config: WasmTypeCheckConfig,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_ffc30 }>(
-            1i32.wrapping_add(rtt.base.base.valid() as i32).wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + rtt.base.base.valid() as i32 + frame_state.base.base.valid() as i32) as usize,
         );
         (*this).config = config;
         (*this).has_rtt = rtt.base.base.valid();
@@ -195009,7 +194970,7 @@ impl WasmTypeCastOp {
 
     #[inline]
     pub unsafe fn frame_state(this: *const Self) -> OptionalV<EagerFrameState> {
-        let idx: i32 = 1i32.wrapping_add(if (*this).has_rtt { 1 } else { 0 });
+        let idx: i32 = 1 + if (*this).has_rtt { 1 } else { 0 };
         if (*this).has_frame_state {
             OptionalV::<EagerFrameState>::new_T::<EagerFrameState>(
                 OperationT::<Self>::turboshaft_input_usize_const_1217_76059::<EagerFrameState>(
@@ -195048,7 +195009,7 @@ impl WasmTypeCastOp {
     ) -> *mut Self {
         OperationT::<Self>::New_V_Object_1962(
             graph,
-            1i32.wrapping_add(rtt.base.base.valid() as i32).wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + rtt.base.base.valid() as i32 + frame_state.base.base.valid() as i32) as usize,
             object,
             rtt,
             frame_state,
@@ -195333,7 +195294,7 @@ impl StructGetOp {
         memory_order: __Cr_optional_15d95<u8>,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_9be3e }>(
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
         );
         (*this).is_signed = is_signed;
         (*this).null_check = null_check;
@@ -195362,7 +195323,7 @@ impl StructGetOp {
     ) -> *mut Self {
         OperationT::<Self>::New_8275(
             graph,
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
             object,
             frame_state,
             type_,
@@ -196020,7 +195981,7 @@ impl StructSetOp {
         kind: StructSetOp_Kind,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_84b99 }>(
-            2i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (2 + frame_state.base.base.valid() as i32) as usize,
         );
         (*this).type_index = type_index;
         (*this).type_ = type_;
@@ -196054,7 +196015,7 @@ impl StructSetOp {
     ) -> *mut Self {
         OperationT::<Self>::New_8a68(
             graph,
-            2i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (2 + frame_state.base.base.valid() as i32) as usize,
             object,
             value,
             frame_state,
@@ -196709,7 +196670,7 @@ impl StructAtomicRMWOp {
         memory_order: AtomicMemoryOrder,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_6fbd4 }>(
-            2i32.wrapping_add(expected.base.valid() as i32) as usize,
+            (2 + expected.base.valid() as i32) as usize,
         );
         (*this).bin_op = bin_op;
         (*this).null_check = null_check;
@@ -197282,7 +197243,7 @@ impl StructAtomicRMWOp {
     ) -> *mut Self {
         OperationT::<Self>::New_5539(
             graph,
-            2i32.wrapping_add(expected.base.valid() as i32) as usize,
+            (2 + expected.base.valid() as i32) as usize,
             object,
             value,
             expected,
@@ -197574,7 +197535,7 @@ impl ArrayAtomicRMWOp {
         memory_order: AtomicMemoryOrder,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_6f847 }>(
-            3i32.wrapping_add(expected.base.base.valid() as i32) as usize,
+            (3 + expected.base.base.valid() as i32) as usize,
         );
         (*this).bin_op = bin_op;
         (*this).is_shared = is_shared;
@@ -198129,7 +198090,7 @@ impl ArrayAtomicRMWOp {
     ) -> *mut Self {
         OperationT::<Self>::New_8be7(
             graph,
-            3i32.wrapping_add(expected.base.base.valid() as i32) as usize,
+            (3 + expected.base.base.valid() as i32) as usize,
             array,
             index,
             value,
@@ -198252,7 +198213,7 @@ impl ArrayLengthOp {
         shared_base: StrongAlias<SharedFlagTag, bool>,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_b2b85 }>(
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
         );
         (*this).null_check = null_check;
         (*this).shared_base = shared_base;
@@ -198717,7 +198678,7 @@ impl ArrayLengthOp {
     ) -> *mut Self {
         OperationT::<Self>::New_15e8(
             graph,
-            1i32.wrapping_add(frame_state.base.base.valid() as i32) as usize,
+            (1 + frame_state.base.base.valid() as i32) as usize,
             array,
             frame_state,
             null_check,
@@ -200749,7 +200710,7 @@ impl Simd128ShuffleOp {
             WordWithBits<128>,
             { OperationT::<Self>::turboshaft_opcode_d97ad },
         >(this as *mut FixedArityOperationT<2, Self>, left, right);
-        (*this).shuffle = __Cr_array_b7f31::<u8, 16> { __elems_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+        (*this).shuffle = __Cr_array_b7f31::<u8, 16> { __elems_: [0; 16] };
         (*this).kind = kind;
         let count: u8 = match kind {
             simd128_shuffle_op_kind::kI8x1 => 1,
@@ -208841,13 +208802,13 @@ pub unsafe fn input_count_Vector_const_OpIndex(inputs: base_Vector_d161b<OpIndex
 pub unsafe fn input_count_Any(inputs: base_Vector_d161b<V<Any>>) -> usize { inputs.size() }
 
 pub unsafe fn CreateOperation_AbortCSADcheckOp_V_String_(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
 ) -> *mut AbortCSADcheckOp {
     let input_count = input_count_OpIndex(args.base);
     let size = Operation::StorageSlotCount(OperationT::<AbortCSADcheckOp>::turboshaft_opcode_dd0f8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut AbortCSADcheckOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut AbortCSADcheckOp;
     AbortCSADcheckOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -208857,7 +208818,7 @@ pub unsafe fn CreateOperation_AbortCSADcheckOp_V_String_(
 }
 
 pub unsafe fn CreateOperation_AllocateOp_1183(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<64>>,
     args_3: AllocationType,
     args_4: AllocationAlignment,
@@ -208866,8 +208827,8 @@ pub unsafe fn CreateOperation_AllocateOp_1183(
         .wrapping_add(input_count_T_11227::<AllocationType>(args_3))
         .wrapping_add(input_count_T_11227::<AllocationAlignment>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<AllocateOp>::turboshaft_opcode_34417, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut AllocateOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut AllocateOp;
     AllocateOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -208877,15 +208838,15 @@ pub unsafe fn CreateOperation_AllocateOp_1183(
 }
 
 pub unsafe fn CreateOperation_ArgumentsLengthOp_Kind_i32(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ArgumentsLengthOp_Kind,
     args_3: i32,
 ) -> *mut ArgumentsLengthOp {
     let input_count =
         input_count_T_11227::<ArgumentsLengthOp_Kind>(args).wrapping_add(input_count_T_11227::<i32>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<ArgumentsLengthOp>::turboshaft_opcode_78ee3, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ArgumentsLengthOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ArgumentsLengthOp;
     ArgumentsLengthOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -208895,7 +208856,7 @@ pub unsafe fn CreateOperation_ArgumentsLengthOp_Kind_i32(
 }
 
 pub unsafe fn CreateOperation_AtomicRMWOp_f41a(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Any>,
     args_3: V<WordWithBits<64>>,
     args_4: OpIndex,
@@ -208916,8 +208877,8 @@ pub unsafe fn CreateOperation_AtomicRMWOp_f41a(
         .wrapping_add(input_count_T_11227::<MemoryAccessKind>(args_9))
         .wrapping_add(input_count_RegisterRepresentation(args_10));
     let size = Operation::StorageSlotCount(OperationT::<AtomicRMWOp>::turboshaft_opcode_41155, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut AtomicRMWOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut AtomicRMWOp;
     AtomicRMWOp::ctor(
         op,
         args.base,
@@ -208938,7 +208899,7 @@ pub unsafe fn CreateOperation_AtomicRMWOp_f41a(
 }
 
 pub unsafe fn CreateOperation_1ee2(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<64>>,
     args_3: OptionalV<WordWithBits<64>>,
     args_4: OptionalV<WordWithBits<32>>,
@@ -208957,8 +208918,8 @@ pub unsafe fn CreateOperation_1ee2(
         .wrapping_add(input_count_T_11227::<AtomicWord32PairOp_Kind>(args_8))
         .wrapping_add(input_count_T_11227::<i32>(args_9));
     let size = Operation::StorageSlotCount(OperationT::<AtomicWord32PairOp>::turboshaft_opcode_3b5c3, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut AtomicWord32PairOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut AtomicWord32PairOp;
     AtomicWord32PairOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -208968,7 +208929,7 @@ pub unsafe fn CreateOperation_1ee2(
 }
 
 pub unsafe fn CreateOperation_BigIntBinopOp_b646(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<BigInt>,
     args_3: V<BigInt>,
     args_4: V<EagerFrameState>,
@@ -208979,8 +208940,8 @@ pub unsafe fn CreateOperation_BigIntBinopOp_b646(
         .wrapping_add(input_count_OpIndex(args_4.base))
         .wrapping_add(input_count_T_11227::<BigIntBinopOp_Kind>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<BigIntBinopOp>::turboshaft_opcode_7969b, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut BigIntBinopOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut BigIntBinopOp;
     BigIntBinopOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -208990,7 +208951,7 @@ pub unsafe fn CreateOperation_BigIntBinopOp_b646(
 }
 
 pub unsafe fn CreateOperation_6d09(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<BigInt>,
     args_3: V<BigInt>,
     args_4: BigIntComparisonOp_Kind,
@@ -208999,8 +208960,8 @@ pub unsafe fn CreateOperation_6d09(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_T_11227::<BigIntComparisonOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<BigIntComparisonOp>::turboshaft_opcode_8c69f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut BigIntComparisonOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut BigIntComparisonOp;
     BigIntComparisonOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209010,14 +208971,14 @@ pub unsafe fn CreateOperation_6d09(
 }
 
 pub unsafe fn CreateOperation_BigIntUnaryOp_V_BigInt_Kind(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<BigInt>,
     args_3: BigIntUnaryOp_Kind,
 ) -> *mut BigIntUnaryOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<BigIntUnaryOp_Kind>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<BigIntUnaryOp>::turboshaft_opcode_6b0a1, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut BigIntUnaryOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut BigIntUnaryOp;
     BigIntUnaryOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209027,15 +208988,15 @@ pub unsafe fn CreateOperation_BigIntUnaryOp_V_BigInt_Kind(
 }
 
 pub unsafe fn CreateOperation_e537(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: V<WordWithBits<32>>,
 ) -> *mut BitcastWord32PairToFloat64Op {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size =
         Operation::StorageSlotCount(OperationT::<BitcastWord32PairToFloat64Op>::turboshaft_opcode_804f5, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut BitcastWord32PairToFloat64Op;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut BitcastWord32PairToFloat64Op;
     BitcastWord32PairToFloat64Op::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209045,7 +209006,7 @@ pub unsafe fn CreateOperation_e537(
 }
 
 pub unsafe fn CreateOperation_BranchOp_c239(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: *mut Block,
     args_4: *mut Block,
@@ -209056,8 +209017,8 @@ pub unsafe fn CreateOperation_BranchOp_c239(
         .wrapping_add(input_count_Block_ptr(args_4))
         .wrapping_add(input_count_T_11227::<BranchHint>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<BranchOp>::turboshaft_opcode_5cf51, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut BranchOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut BranchOp;
     BranchOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209067,7 +209028,7 @@ pub unsafe fn CreateOperation_BranchOp_c239(
 }
 
 pub unsafe fn CreateOperation_CallOp_0adb(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<CallTarget>,
     args_3: OptionalV<LazyFrameState>,
     args_4: base_Vector_d161b<OpIndex>,
@@ -209080,8 +209041,8 @@ pub unsafe fn CreateOperation_CallOp_0adb(
         .wrapping_add(input_count_TSCallDescriptor_ptr(args_5))
         .wrapping_add(input_count_OpEffects(args_6));
     let size = Operation::StorageSlotCount(OperationT::<CallOp>::turboshaft_opcode_d52f4, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CallOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CallOp;
     CallOp::ctor(op, args, args_3, args_4, args_5, args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209090,11 +209051,13 @@ pub unsafe fn CreateOperation_CallOp_0adb(
     op
 }
 
-pub unsafe fn CreateOperation_CatchBlockBeginOp(storage: *mut SmallVector_usize_32) -> *mut CatchBlockBeginOp {
+pub unsafe fn CreateOperation_CatchBlockBeginOp(
+    storage: *mut base_SmallVector_fb147<usize, 32>,
+) -> *mut CatchBlockBeginOp {
     let input_count: usize = 0;
     let size = Operation::StorageSlotCount(OperationT::<CatchBlockBeginOp>::turboshaft_opcode_32807, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CatchBlockBeginOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CatchBlockBeginOp;
     CatchBlockBeginOp::ctor(op);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209104,7 +209067,7 @@ pub unsafe fn CreateOperation_CatchBlockBeginOp(storage: *mut SmallVector_usize_
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Floa_a6545<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<FloatWithBits<N>>,
     args_3: ChangeOp_Kind,
     args_4: ChangeOp_Assumption,
@@ -209117,8 +209080,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
         .wrapping_add(input_count_RegisterRepresentation(args_5.base))
         .wrapping_add(input_count_RegisterRepresentation(args_6.base));
     let size = Operation::StorageSlotCount(OperationT::<ChangeOp>::turboshaft_opcode_5ad2a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<FloatWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209128,7 +209091,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Floa_ba9ad<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<FloatWithBits<N>>,
     args_3: ChangeOp_Kind,
     args_4: ChangeOp_Assumption,
@@ -209141,8 +209104,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
         .wrapping_add(input_count_RegisterRepresentation(args_5.base))
         .wrapping_add(input_count_RegisterRepresentation(args_6.base));
     let size = Operation::StorageSlotCount(OperationT::<ChangeOp>::turboshaft_opcode_5ad2a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<FloatWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209152,7 +209115,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Word_87bb9<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<N>>,
     args_3: ChangeOp_Kind,
     args_4: ChangeOp_Assumption,
@@ -209165,8 +209128,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
         .wrapping_add(input_count_RegisterRepresentation(args_5.base))
         .wrapping_add(input_count_RegisterRepresentation(args_6.base));
     let size = Operation::StorageSlotCount(OperationT::<ChangeOp>::turboshaft_opcode_5ad2a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<WordWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209176,7 +209139,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Word_1c6bb<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<N>>,
     args_3: ChangeOp_Kind,
     args_4: ChangeOp_Assumption,
@@ -209189,8 +209152,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
         .wrapping_add(input_count_RegisterRepresentation(args_5.base))
         .wrapping_add(input_count_RegisterRepresentation(args_6.base));
     let size = Operation::StorageSlotCount(OperationT::<ChangeOp>::turboshaft_opcode_5ad2a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<WordWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209200,7 +209163,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
 }
 
 pub unsafe fn CreateOperation_ChangeOrDeoptOp_8a11(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V_Untagged,
     args_3: V<EagerFrameState>,
     args_4: ChangeOrDeoptOp_Kind,
@@ -209213,8 +209176,8 @@ pub unsafe fn CreateOperation_ChangeOrDeoptOp_8a11(
         .wrapping_add(input_count_T_11227::<CheckForMinusZeroMode>(args_5))
         .wrapping_add(input_count_FeedbackSource(args_6));
     let size = Operation::StorageSlotCount(OperationT::<ChangeOrDeoptOp>::turboshaft_opcode_28cb3, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ChangeOrDeoptOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ChangeOrDeoptOp;
     ChangeOrDeoptOp::ctor(op, args, args_3, args_4, args_5, &raw const args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209224,7 +209187,7 @@ pub unsafe fn CreateOperation_ChangeOrDeoptOp_8a11(
 }
 
 pub unsafe fn CreateOperation_17d9(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<Object>,
     args_4: V<EagerFrameState>,
@@ -209236,8 +209199,8 @@ pub unsafe fn CreateOperation_17d9(
         OperationT::<CheckEqualsInternalizedStringOp>::turboshaft_opcode_b488e,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CheckEqualsInternalizedStringOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CheckEqualsInternalizedStringOp;
     CheckEqualsInternalizedStringOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209247,7 +209210,7 @@ pub unsafe fn CreateOperation_17d9(
 }
 
 pub unsafe fn CreateOperation_5b57(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<HeapObject>,
     args_3: V<EagerFrameState>,
     args_4: NameRef,
@@ -209264,8 +209227,8 @@ pub unsafe fn CreateOperation_5b57(
         .wrapping_add(input_count_T_11227::<bool>(args_7))
         .wrapping_add(input_count_FeedbackSource(args_8));
     let size = Operation::StorageSlotCount(OperationT::<CheckHomomorphicOp>::turboshaft_opcode_1d06b, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CheckHomomorphicOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CheckHomomorphicOp;
     CheckHomomorphicOp::ctor(
         op,
         V::<Object>::new_T::<HeapObject>(args),
@@ -209284,7 +209247,7 @@ pub unsafe fn CreateOperation_5b57(
 }
 
 pub unsafe fn CreateOperation_CheckMapsOp_ccb6(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<HeapObject>,
     args_3: V<EagerFrameState>,
     args_4: OptionalV<Map>,
@@ -209299,8 +209262,8 @@ pub unsafe fn CreateOperation_CheckMapsOp_ccb6(
         .wrapping_add(input_count_CheckMapsFlag(args_6))
         .wrapping_add(input_count_FeedbackSource(args_7));
     let size = Operation::StorageSlotCount(OperationT::<CheckMapsOp>::turboshaft_opcode_21f9e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CheckMapsOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CheckMapsOp;
     CheckMapsOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209310,7 +209273,7 @@ pub unsafe fn CreateOperation_CheckMapsOp_ccb6(
 }
 
 pub unsafe fn CreateOperation_be1f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: RegisterRepresentation,
     args_4: Type,
@@ -209321,8 +209284,8 @@ pub unsafe fn CreateOperation_be1f(
         .wrapping_add(input_count_Type(args_4))
         .wrapping_add(input_count_T_11227::<bool>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<CheckTurboshaftTypeOfOp>::turboshaft_opcode_22ddb, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CheckTurboshaftTypeOfOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CheckTurboshaftTypeOfOp;
     CheckTurboshaftTypeOfOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209332,7 +209295,7 @@ pub unsafe fn CreateOperation_be1f(
 }
 
 pub unsafe fn CreateOperation_CheckedClosureOp_faee(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<EagerFrameState>,
     args_4: Handle<FeedbackCell>,
@@ -209341,8 +209304,8 @@ pub unsafe fn CreateOperation_CheckedClosureOp_faee(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_T_11237::<Handle<FeedbackCell>>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<CheckedClosureOp>::turboshaft_opcode_08985, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CheckedClosureOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CheckedClosureOp;
     CheckedClosureOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209352,13 +209315,13 @@ pub unsafe fn CreateOperation_CheckedClosureOp_faee(
 }
 
 pub unsafe fn CreateOperation_CommentOp_const_i8_ptr(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: *const i8,
 ) -> *mut CommentOp {
     let input_count = input_count_i8_ptr(args);
     let size = Operation::StorageSlotCount(OperationT::<CommentOp>::turboshaft_opcode_f43e5, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CommentOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CommentOp;
     CommentOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209368,7 +209331,7 @@ pub unsafe fn CreateOperation_CommentOp_const_i8_ptr(
 }
 
 pub unsafe fn CreateOperation_CompareMapsOp_acaa(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<HeapObject>,
     args_3: OptionalV<Map>,
     args_4: ZoneCompactSet<MapRef>,
@@ -209377,8 +209340,8 @@ pub unsafe fn CreateOperation_CompareMapsOp_acaa(
         .wrapping_add(input_count_OptionalOpIndex(args_3.base))
         .wrapping_add(input_count_ZoneCompactSet_MapRef(args_4));
     let size = Operation::StorageSlotCount(OperationT::<CompareMapsOp>::turboshaft_opcode_31e13, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut CompareMapsOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut CompareMapsOp;
     CompareMapsOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209388,7 +209351,7 @@ pub unsafe fn CreateOperation_CompareMapsOp_acaa(
 }
 
 pub unsafe fn CreateOperation_ComparisonOp_a2aa(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: OpIndex,
     args_4: ComparisonOp_Kind,
@@ -209399,8 +209362,8 @@ pub unsafe fn CreateOperation_ComparisonOp_a2aa(
         .wrapping_add(input_count_T_11227::<ComparisonOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5));
     let size = Operation::StorageSlotCount(OperationT::<ComparisonOp>::turboshaft_opcode_3c93f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ComparisonOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ComparisonOp;
     ComparisonOp::ctor(op, V::<Any>::new_OpIndex(args), V::<Any>::new_OpIndex(args_3), args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209410,7 +209373,7 @@ pub unsafe fn CreateOperation_ComparisonOp_a2aa(
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_FloatRepresen_06481<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<FloatWithBits<N>>,
     args_3: V<FloatWithBits<N>>,
     args_4: ComparisonOp_Kind,
@@ -209421,8 +209384,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_Float
         .wrapping_add(input_count_T_11227::<ComparisonOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<ComparisonOp>::turboshaft_opcode_3c93f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ComparisonOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ComparisonOp;
     ComparisonOp::ctor(
         op,
         V::<Any>::new_T::<FloatWithBits<N>>(args),
@@ -209438,7 +209401,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_Float
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7<T: Copy>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<T>,
     args_3: V<T>,
     args_4: ComparisonOp_Kind,
@@ -209449,8 +209412,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
         .wrapping_add(input_count_T_11227::<ComparisonOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<ComparisonOp>::turboshaft_opcode_3c93f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ComparisonOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ComparisonOp;
     ComparisonOp::ctor(op, V::<Any>::new_T::<T>(args), V::<Any>::new_T::<T>(args_3), args_4, args_5.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209460,14 +209423,14 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
 }
 
 pub unsafe fn CreateOperation_ConstantOp_Kind_usize(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ConstantOp_Kind,
     args_3: usize,
 ) -> *mut ConstantOp {
     let input_count = input_count_T_11227::<ConstantOp_Kind>(args).wrapping_add(input_count_T_11227::<usize>(args_3));
     let size = Operation::StorageSlotCount(opcode_, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new(args_3));
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209477,15 +209440,15 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_usize(
 }
 
 pub unsafe fn CreateOperation_ConstantOp_Kind_7b60(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ConstantOp_Kind,
     args_3: ExternalReference,
 ) -> *mut ConstantOp {
     let input_count = input_count_T_11227::<ConstantOp_Kind>(args)
         .wrapping_add(input_count_Storage(ConstantOp_Storage::new_ExternalReference(args_3)));
     let size = Operation::StorageSlotCount(opcode_, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_ExternalReference(args_3));
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209495,15 +209458,15 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_7b60(
 }
 
 pub unsafe fn CreateOperation_ConstantOp_Kind_Float32(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ConstantOp_Kind,
     args_3: Float32,
 ) -> *mut ConstantOp {
     let input_count = input_count_T_11227::<ConstantOp_Kind>(args)
         .wrapping_add(input_count_Storage(ConstantOp_Storage::new_Float32(args_3)));
     let size = Operation::StorageSlotCount(opcode_, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Float32(args_3));
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209513,15 +209476,15 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Float32(
 }
 
 pub unsafe fn CreateOperation_ConstantOp_Kind_Float64(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ConstantOp_Kind,
     args_3: Float64,
 ) -> *mut ConstantOp {
     let input_count = input_count_T_11227::<ConstantOp_Kind>(args)
         .wrapping_add(input_count_Storage(ConstantOp_Storage::new_Float64(args_3)));
     let size = Operation::StorageSlotCount(opcode_, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Float64(args_3));
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209531,15 +209494,15 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Float64(
 }
 
 pub unsafe fn CreateOperation_ConstantOp_Kind_c8bb(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ConstantOp_Kind,
     args_3: Handle<HeapObject>,
 ) -> *mut ConstantOp {
     let input_count =
         input_count_T_11227::<ConstantOp_Kind>(args).wrapping_add(input_count_T_11237::<Handle<HeapObject>>(args_3));
     let size = Operation::StorageSlotCount(opcode_, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Handle_HeapObject(args_3));
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209549,15 +209512,15 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_c8bb(
 }
 
 pub unsafe fn CreateOperation_ConstantOp_Kind_Tagged_Smi(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ConstantOp_Kind,
     args_3: Tagged_Smi,
 ) -> *mut ConstantOp {
     let input_count = input_count_T_11227::<ConstantOp_Kind>(args)
         .wrapping_add(input_count_Storage(ConstantOp_Storage::new_Tagged_Smi(args_3)));
     let size = Operation::StorageSlotCount(opcode_, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Tagged_Smi(args_3));
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209567,14 +209530,14 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Tagged_Smi(
 }
 
 pub unsafe fn CreateOperation_ConstantOp_Kind_Storage(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: ConstantOp_Kind,
     args_3: ConstantOp_Storage,
 ) -> *mut ConstantOp {
     let input_count = input_count_T_11227::<ConstantOp_Kind>(args).wrapping_add(input_count_Storage(args_3));
     let size = Operation::StorageSlotCount(opcode_, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209584,7 +209547,7 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Storage(
 }
 
 pub unsafe fn CreateOperation_ef3f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSPrimitive>,
     args_3: V<Context>,
     args_4: V<JSGlobalProxy>,
@@ -209596,8 +209559,8 @@ pub unsafe fn CreateOperation_ef3f(
         .wrapping_add(input_count_T_11227::<ConvertReceiverMode>(args_5));
     let size =
         Operation::StorageSlotCount(OperationT::<ConvertJSPrimitiveToObjectOp>::turboshaft_opcode_10ddd, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConvertJSPrimitiveToObjectOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConvertJSPrimitiveToObjectOp;
     ConvertJSPrimitiveToObjectOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209607,7 +209570,7 @@ pub unsafe fn CreateOperation_ef3f(
 }
 
 pub unsafe fn CreateOperation_57bb(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSPrimitive>,
     args_3: ConvertJSPrimitiveToUntaggedOp_UntaggedKind,
     args_4: ConvertJSPrimitiveToUntaggedOp_InputAssumptions,
@@ -209617,8 +209580,8 @@ pub unsafe fn CreateOperation_57bb(
         .wrapping_add(input_count_T_11227::<ConvertJSPrimitiveToUntaggedOp_InputAssumptions>(args_4));
     let size =
         Operation::StorageSlotCount(OperationT::<ConvertJSPrimitiveToUntaggedOp>::turboshaft_opcode_f85d6, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConvertJSPrimitiveToUntaggedOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConvertJSPrimitiveToUntaggedOp;
     ConvertJSPrimitiveToUntaggedOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209628,7 +209591,7 @@ pub unsafe fn CreateOperation_57bb(
 }
 
 pub unsafe fn CreateOperation_13bd(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<EagerFrameState>,
     args_4: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
@@ -209646,8 +209609,8 @@ pub unsafe fn CreateOperation_13bd(
         OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::turboshaft_opcode_fd154,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConvertJSPrimitiveToUntaggedOrDeoptOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConvertJSPrimitiveToUntaggedOrDeoptOp;
     ConvertJSPrimitiveToUntaggedOrDeoptOp::ctor(op, args, args_3, args_4, args_5, args_6, &raw const args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209657,7 +209620,7 @@ pub unsafe fn CreateOperation_13bd(
 }
 
 pub unsafe fn CreateOperation_ConvertOp_V_Object_Kind_Kind(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: ConvertOp_Kind,
     args_4: ConvertOp_Kind,
@@ -209666,8 +209629,8 @@ pub unsafe fn CreateOperation_ConvertOp_V_Object_Kind_Kind(
         .wrapping_add(input_count_T_11227::<ConvertOp_Kind>(args_3))
         .wrapping_add(input_count_T_11227::<ConvertOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<ConvertOp>::turboshaft_opcode_5e72d, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConvertOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConvertOp;
     ConvertOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209677,7 +209640,7 @@ pub unsafe fn CreateOperation_ConvertOp_V_Object_Kind_Kind(
 }
 
 pub unsafe fn CreateOperation_d2bb(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V_Untagged,
     args_3: ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
     args_4: RegisterRepresentation,
@@ -209691,8 +209654,8 @@ pub unsafe fn CreateOperation_d2bb(
         .wrapping_add(input_count_T_11227::<CheckForMinusZeroMode>(args_6));
     let size =
         Operation::StorageSlotCount(OperationT::<ConvertUntaggedToJSPrimitiveOp>::turboshaft_opcode_dda99, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConvertUntaggedToJSPrimitiveOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConvertUntaggedToJSPrimitiveOp;
     ConvertUntaggedToJSPrimitiveOp::ctor(op, args, args_3, args_4, args_5, args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209702,7 +209665,7 @@ pub unsafe fn CreateOperation_d2bb(
 }
 
 pub unsafe fn CreateOperation_e9e2(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Word>,
     args_3: V<EagerFrameState>,
     args_4: RegisterRepresentation,
@@ -209716,8 +209679,8 @@ pub unsafe fn CreateOperation_e9e2(
         .wrapping_add(input_count_FeedbackSource(args_6));
     let size =
         Operation::StorageSlotCount(OperationT::<ConvertWordToSmiOrDeoptOp>::turboshaft_opcode_ffcd2, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ConvertWordToSmiOrDeoptOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ConvertWordToSmiOrDeoptOp;
     ConvertWordToSmiOrDeoptOp::ctor(op, args, args_3, args_4, args_5, &raw const args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209726,11 +209689,11 @@ pub unsafe fn CreateOperation_e9e2(
     op
 }
 
-pub unsafe fn CreateOperation_DebugBreakOp(storage: *mut SmallVector_usize_32) -> *mut DebugBreakOp {
+pub unsafe fn CreateOperation_DebugBreakOp(storage: *mut base_SmallVector_fb147<usize, 32>) -> *mut DebugBreakOp {
     let input_count: usize = 0;
     let size = Operation::StorageSlotCount(OperationT::<DebugBreakOp>::turboshaft_opcode_a6b98, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut DebugBreakOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut DebugBreakOp;
     DebugBreakOp::ctor(op);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209740,7 +209703,7 @@ pub unsafe fn CreateOperation_DebugBreakOp(storage: *mut SmallVector_usize_32) -
 }
 
 pub unsafe fn CreateOperation_DeoptimizeIfOp_976d(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: V<EagerFrameState>,
     args_4: bool,
@@ -209751,8 +209714,8 @@ pub unsafe fn CreateOperation_DeoptimizeIfOp_976d(
         .wrapping_add(input_count_T_11227::<bool>(args_4))
         .wrapping_add(input_count_DeoptimizeParameters_ptr(args_5));
     let size = Operation::StorageSlotCount(OperationT::<DeoptimizeIfOp>::turboshaft_opcode_2ee64, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut DeoptimizeIfOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut DeoptimizeIfOp;
     DeoptimizeIfOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209762,14 +209725,14 @@ pub unsafe fn CreateOperation_DeoptimizeIfOp_976d(
 }
 
 pub unsafe fn CreateOperation_DeoptimizeOp_e73a(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<EagerFrameState>,
     args_3: *const DeoptimizeParameters,
 ) -> *mut DeoptimizeOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_DeoptimizeParameters_ptr(args_3));
     let size = Operation::StorageSlotCount(OperationT::<DeoptimizeOp>::turboshaft_opcode_6af47, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut DeoptimizeOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut DeoptimizeOp;
     DeoptimizeOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209779,15 +209742,15 @@ pub unsafe fn CreateOperation_DeoptimizeOp_e73a(
 }
 
 pub unsafe fn CreateOperation_205f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSArray>,
     args_3: DoubleArrayMinMaxOp_Kind,
 ) -> *mut DoubleArrayMinMaxOp {
     let input_count =
         input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<DoubleArrayMinMaxOp_Kind>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<DoubleArrayMinMaxOp>::turboshaft_opcode_679dc, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut DoubleArrayMinMaxOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut DoubleArrayMinMaxOp;
     DoubleArrayMinMaxOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209797,15 +209760,15 @@ pub unsafe fn CreateOperation_205f(
 }
 
 pub unsafe fn CreateOperation_9623(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<Object>,
 ) -> *mut EnsureWritableFastElementsOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size =
         Operation::StorageSlotCount(OperationT::<EnsureWritableFastElementsOp>::turboshaft_opcode_0d3ce, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut EnsureWritableFastElementsOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut EnsureWritableFastElementsOp;
     EnsureWritableFastElementsOp::ctor(op, args.base, args_3.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209815,7 +209778,7 @@ pub unsafe fn CreateOperation_9623(
 }
 
 pub unsafe fn CreateOperation_FastApiCallOp_233e(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<LazyFrameState>,
     args_3: V<Object>,
     args_4: V<Context>,
@@ -209830,8 +209793,8 @@ pub unsafe fn CreateOperation_FastApiCallOp_233e(
         .wrapping_add(input_count_FastApiCallParameters_ptr(args_6))
         .wrapping_add(input_count_Vector_const_RegisterRepresentation(args_7));
     let size = Operation::StorageSlotCount(OperationT::<FastApiCallOp>::turboshaft_opcode_11cc3, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut FastApiCallOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut FastApiCallOp;
     FastApiCallOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209841,7 +209804,7 @@ pub unsafe fn CreateOperation_FastApiCallOp_233e(
 }
 
 pub unsafe fn CreateOperation_b381(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: OpIndex,
     args_4: FindOrderedHashEntryOp_Kind,
@@ -209850,8 +209813,8 @@ pub unsafe fn CreateOperation_b381(
         .wrapping_add(input_count_OpIndex(args_3))
         .wrapping_add(input_count_T_11227::<FindOrderedHashEntryOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<FindOrderedHashEntryOp>::turboshaft_opcode_f4a8c, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut FindOrderedHashEntryOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut FindOrderedHashEntryOp;
     FindOrderedHashEntryOp::ctor(op, args.base, V::<WordWithBits<32>>::new_OpIndex(args_3), args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209861,14 +209824,14 @@ pub unsafe fn CreateOperation_b381(
 }
 
 pub unsafe fn CreateOperation_622b(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<FloatWithBits<64>>,
     args_3: V<FloatWithBits<64>>,
 ) -> *mut Float64SameValueOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size = Operation::StorageSlotCount(OperationT::<Float64SameValueOp>::turboshaft_opcode_47408, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Float64SameValueOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Float64SameValueOp;
     Float64SameValueOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209878,7 +209841,7 @@ pub unsafe fn CreateOperation_622b(
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_FloatRepresen_55d37<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<FloatWithBits<N>>,
     args_3: V<FloatWithBits<N>>,
     args_4: FloatBinopOp_Kind,
@@ -209889,8 +209852,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_Float
         .wrapping_add(input_count_T_11227::<FloatBinopOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<FloatBinopOp>::turboshaft_opcode_573f2, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut FloatBinopOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut FloatBinopOp;
     FloatBinopOp::ctor(
         op,
         V::<Float>::new_T::<FloatWithBits<N>>(args),
@@ -209906,7 +209869,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_Float
 }
 
 pub unsafe fn CreateOperation_FloatIsOp_6e65(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Float>,
     args_3: NumericKind,
     args_4: FloatRepresentation,
@@ -209915,8 +209878,8 @@ pub unsafe fn CreateOperation_FloatIsOp_6e65(
         .wrapping_add(input_count_T_11227::<NumericKind>(args_3))
         .wrapping_add(input_count_RegisterRepresentation(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<FloatIsOp>::turboshaft_opcode_d518b, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut FloatIsOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut FloatIsOp;
     FloatIsOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209926,7 +209889,7 @@ pub unsafe fn CreateOperation_FloatIsOp_6e65(
 }
 
 pub unsafe fn CreateOperation_FloatRepresentation<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<FloatWithBits<N>>,
     args_3: FloatUnaryOp_Kind,
     args_4: FloatRepresentation,
@@ -209935,8 +209898,8 @@ pub unsafe fn CreateOperation_FloatRepresentation<const N: usize>(
         .wrapping_add(input_count_T_11227::<FloatUnaryOp_Kind>(args_3))
         .wrapping_add(input_count_RegisterRepresentation(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<FloatUnaryOp>::turboshaft_opcode_fd8f8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut FloatUnaryOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut FloatUnaryOp;
     FloatUnaryOp::ctor(op, V::<Float>::new_T::<FloatWithBits<N>>(args), args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209946,13 +209909,13 @@ pub unsafe fn CreateOperation_FloatRepresentation<const N: usize>(
 }
 
 pub unsafe fn CreateOperation_FrameConstantOp_Kind(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: FrameConstantOp_Kind,
 ) -> *mut FrameConstantOp {
     let input_count = input_count_T_11227::<FrameConstantOp_Kind>(args);
     let size = Operation::StorageSlotCount(OperationT::<FrameConstantOp>::turboshaft_opcode_e96f9, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut FrameConstantOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut FrameConstantOp;
     FrameConstantOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209962,7 +209925,7 @@ pub unsafe fn CreateOperation_FrameConstantOp_Kind(
 }
 
 pub unsafe fn CreateOperation_FrameStateOp_de82(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: base_Vector_d161b<OpIndex>,
     args_3: bool,
     args_4: *const FrameStateData,
@@ -209971,8 +209934,8 @@ pub unsafe fn CreateOperation_FrameStateOp_de82(
         .wrapping_add(input_count_T_11227::<bool>(args_3))
         .wrapping_add(input_count_FrameStateData_ptr(args_4));
     let size = Operation::StorageSlotCount(OperationT::<FrameStateOp>::turboshaft_opcode_3cb91, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut FrameStateOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut FrameStateOp;
     FrameStateOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209981,14 +209944,16 @@ pub unsafe fn CreateOperation_FrameStateOp_de82(
     op
 }
 
-pub unsafe fn CreateOperation_b538(storage: *mut SmallVector_usize_32) -> *mut GetContinuationPreservedEmbedderDataOp {
+pub unsafe fn CreateOperation_b538(
+    storage: *mut base_SmallVector_fb147<usize, 32>,
+) -> *mut GetContinuationPreservedEmbedderDataOp {
     let input_count: usize = 0;
     let size = Operation::StorageSlotCount(
         OperationT::<GetContinuationPreservedEmbedderDataOp>::turboshaft_opcode_47a7f,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut GetContinuationPreservedEmbedderDataOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut GetContinuationPreservedEmbedderDataOp;
     GetContinuationPreservedEmbedderDataOp::ctor(op);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -209998,14 +209963,14 @@ pub unsafe fn CreateOperation_b538(storage: *mut SmallVector_usize_32) -> *mut G
 }
 
 pub unsafe fn CreateOperation_GotoOp_Block_ptr_bool(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: *mut Block,
     args_3: bool,
 ) -> *mut GotoOp {
     let input_count = input_count_Block_ptr(args).wrapping_add(input_count_T_11227::<bool>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<GotoOp>::turboshaft_opcode_ae64e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut GotoOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut GotoOp;
     GotoOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210015,7 +209980,7 @@ pub unsafe fn CreateOperation_GotoOp_Block_ptr_bool(
 }
 
 pub unsafe fn CreateOperation_JSStackCheckOp_adf9(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Context>,
     args_3: OptionalV<LazyFrameState>,
     args_4: JSStackCheckOp_Kind,
@@ -210024,8 +209989,8 @@ pub unsafe fn CreateOperation_JSStackCheckOp_adf9(
         .wrapping_add(input_count_OptionalOpIndex(args_3.base))
         .wrapping_add(input_count_T_11227::<JSStackCheckOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<JSStackCheckOp>::turboshaft_opcode_7a8db, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut JSStackCheckOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut JSStackCheckOp;
     JSStackCheckOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210035,7 +210000,7 @@ pub unsafe fn CreateOperation_JSStackCheckOp_adf9(
 }
 
 pub unsafe fn CreateOperation_3f87(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<WordWithBits<64>>,
     args_4: V<WordWithBits<64>>,
@@ -210048,8 +210013,8 @@ pub unsafe fn CreateOperation_3f87(
         .wrapping_add(input_count_OpIndex(args_5.base))
         .wrapping_add(input_count_T_11227::<ExternalArrayType>(args_6));
     let size = Operation::StorageSlotCount(OperationT::<LoadDataViewElementOp>::turboshaft_opcode_e7c09, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadDataViewElementOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadDataViewElementOp;
     LoadDataViewElementOp::ctor(op, args.base, args_3.base, args_4.base, args_5.base, args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210059,7 +210024,7 @@ pub unsafe fn CreateOperation_3f87(
 }
 
 pub unsafe fn CreateOperation_af33(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSReceiver>,
     args_3: V<Object>,
     args_4: V<Context>,
@@ -210080,8 +210045,8 @@ pub unsafe fn CreateOperation_af33(
         .wrapping_add(input_count_T_11227::<bool>(args_9))
         .wrapping_add(input_count_T_11227::<StrongAlias<LazyDeoptOnThrowTag, bool>>(args_10));
     let size = Operation::StorageSlotCount(OperationT::<LoadDictionaryFieldOp>::turboshaft_opcode_92e35, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadDictionaryFieldOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadDictionaryFieldOp;
     LoadDictionaryFieldOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, &raw const args_8, args_9, args_10);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210091,14 +210056,14 @@ pub unsafe fn CreateOperation_af33(
 }
 
 pub unsafe fn CreateOperation_f2cf(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: ExternalPointerTag,
 ) -> *mut LoadExternalPointerOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<ExternalPointerTag>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<LoadExternalPointerOp>::turboshaft_opcode_8ad49, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadExternalPointerOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadExternalPointerOp;
     LoadExternalPointerOp::ctor(op, args, TagRange::new(args_3));
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210108,14 +210073,14 @@ pub unsafe fn CreateOperation_f2cf(
 }
 
 pub unsafe fn CreateOperation_cd7a(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<WordWithBits<32>>,
 ) -> *mut LoadFieldByIndexOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size = Operation::StorageSlotCount(OperationT::<LoadFieldByIndexOp>::turboshaft_opcode_df1b9, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadFieldByIndexOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadFieldByIndexOp;
     LoadFieldByIndexOp::ctor(op, args.base, args_3.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210125,13 +210090,13 @@ pub unsafe fn CreateOperation_cd7a(
 }
 
 pub unsafe fn CreateOperation_LoadMessageOp_V_Word64(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<64>>,
 ) -> *mut LoadMessageOp {
     let input_count = input_count_OpIndex(args.base);
     let size = Operation::StorageSlotCount(OperationT::<LoadMessageOp>::turboshaft_opcode_5456d, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadMessageOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadMessageOp;
     LoadMessageOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210141,7 +210106,7 @@ pub unsafe fn CreateOperation_LoadMessageOp_V_Word64(
 }
 
 pub unsafe fn CreateOperation_LoadOp_OpIndex_ef9d(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: OptionalOpIndex,
     args_4: LoadOp_Kind,
@@ -210158,8 +210123,8 @@ pub unsafe fn CreateOperation_LoadOp_OpIndex_ef9d(
         .wrapping_add(input_count_T_11227::<i32>(args_7))
         .wrapping_add(input_count_T_11227::<u8>(args_8));
     let size = Operation::StorageSlotCount(OperationT::<LoadOp>::turboshaft_opcode_52898, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadOp;
     LoadOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210168,11 +210133,13 @@ pub unsafe fn CreateOperation_LoadOp_OpIndex_ef9d(
     op
 }
 
-pub unsafe fn CreateOperation_LoadRootRegisterOp(storage: *mut SmallVector_usize_32) -> *mut LoadRootRegisterOp {
+pub unsafe fn CreateOperation_LoadRootRegisterOp(
+    storage: *mut base_SmallVector_fb147<usize, 32>,
+) -> *mut LoadRootRegisterOp {
     let input_count: usize = 0;
     let size = Operation::StorageSlotCount(OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadRootRegisterOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadRootRegisterOp;
     LoadRootRegisterOp::ctor(op);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210182,14 +210149,14 @@ pub unsafe fn CreateOperation_LoadRootRegisterOp(storage: *mut SmallVector_usize
 }
 
 pub unsafe fn CreateOperation_65b1(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<WordWithBits<64>>,
 ) -> *mut LoadStackArgumentOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size = Operation::StorageSlotCount(OperationT::<LoadStackArgumentOp>::turboshaft_opcode_b030f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadStackArgumentOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadStackArgumentOp;
     LoadStackArgumentOp::ctor(op, args.base, args_3.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210198,11 +210165,13 @@ pub unsafe fn CreateOperation_65b1(
     op
 }
 
-pub unsafe fn CreateOperation_LoadStackPointerOp(storage: *mut SmallVector_usize_32) -> *mut LoadStackPointerOp {
+pub unsafe fn CreateOperation_LoadStackPointerOp(
+    storage: *mut base_SmallVector_fb147<usize, 32>,
+) -> *mut LoadStackPointerOp {
     let input_count: usize = 0;
     let size = Operation::StorageSlotCount(OperationT::<LoadStackPointerOp>::turboshaft_opcode_97a0e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadStackPointerOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadStackPointerOp;
     LoadStackPointerOp::ctor(op);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210212,7 +210181,7 @@ pub unsafe fn CreateOperation_LoadStackPointerOp(storage: *mut SmallVector_usize
 }
 
 pub unsafe fn CreateOperation_3a4f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<HeapObject>,
     args_3: V<WordWithBits<64>>,
     args_4: LoadOp_Kind,
@@ -210225,8 +210194,8 @@ pub unsafe fn CreateOperation_3a4f(
         .wrapping_add(input_count_TrustedPointerTagRange(args_5))
         .wrapping_add(input_count_T_11227::<i32>(args_6));
     let size = Operation::StorageSlotCount(OperationT::<LoadTrustedPointerOp>::turboshaft_opcode_b729a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadTrustedPointerOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadTrustedPointerOp;
     LoadTrustedPointerOp::ctor(op, args, args_3, args_4, args_5, args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210236,7 +210205,7 @@ pub unsafe fn CreateOperation_3a4f(
 }
 
 pub unsafe fn CreateOperation_a2bc(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: V<Object>,
     args_4: V<WordWithBits<64>>,
@@ -210249,8 +210218,8 @@ pub unsafe fn CreateOperation_a2bc(
         .wrapping_add(input_count_OpIndex(args_5.base))
         .wrapping_add(input_count_T_11227::<ExternalArrayType>(args_6));
     let size = Operation::StorageSlotCount(OperationT::<LoadTypedElementOp>::turboshaft_opcode_5f16a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut LoadTypedElementOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut LoadTypedElementOp;
     LoadTypedElementOp::ctor(op, args, args_3.base, args_4.base, args_5.base, args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210260,13 +210229,13 @@ pub unsafe fn CreateOperation_a2bc(
 }
 
 pub unsafe fn CreateOperation_MajorGCForCompilerTestingOp(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
 ) -> *mut MajorGCForCompilerTestingOp {
     let input_count: usize = 0;
     let size =
         Operation::StorageSlotCount(OperationT::<MajorGCForCompilerTestingOp>::turboshaft_opcode_d9497, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut MajorGCForCompilerTestingOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut MajorGCForCompilerTestingOp;
     MajorGCForCompilerTestingOp::ctor(op);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210276,13 +210245,13 @@ pub unsafe fn CreateOperation_MajorGCForCompilerTestingOp(
 }
 
 pub unsafe fn CreateOperation_MakeTupleOp_Vector_const_V_Any(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: base_Vector_d161b<V<Any>>,
 ) -> *mut MakeTupleOp {
     let input_count = input_count_Any(args);
     let size = Operation::StorageSlotCount(OperationT::<MakeTupleOp>::turboshaft_opcode_59994, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut MakeTupleOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut MakeTupleOp;
     MakeTupleOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210292,7 +210261,7 @@ pub unsafe fn CreateOperation_MakeTupleOp_Vector_const_V_Any(
 }
 
 pub unsafe fn CreateOperation_8661(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<Object>,
     args_4: V<WordWithBits<32>>,
@@ -210309,8 +210278,8 @@ pub unsafe fn CreateOperation_8661(
         .wrapping_add(input_count_T_11227::<GrowFastElementsMode>(args_7))
         .wrapping_add(input_count_FeedbackSource(args_8));
     let size = Operation::StorageSlotCount(OperationT::<MaybeGrowFastElementsOp>::turboshaft_opcode_bdf1e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut MaybeGrowFastElementsOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut MaybeGrowFastElementsOp;
     MaybeGrowFastElementsOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, &raw const args_8);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210320,13 +210289,13 @@ pub unsafe fn CreateOperation_8661(
 }
 
 pub unsafe fn CreateOperation_MemoryBarrierOp_372a(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: AtomicMemoryOrder,
 ) -> *mut MemoryBarrierOp {
     let input_count = input_count_T_11227::<AtomicMemoryOrder>(args);
     let size = Operation::StorageSlotCount(OperationT::<MemoryBarrierOp>::turboshaft_opcode_7f9be, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut MemoryBarrierOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut MemoryBarrierOp;
     MemoryBarrierOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210336,7 +210305,7 @@ pub unsafe fn CreateOperation_MemoryBarrierOp_372a(
 }
 
 pub unsafe fn CreateOperation_febc(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Smi>,
     args_3: CreateArgumentsType,
     args_4: i32,
@@ -210345,8 +210314,8 @@ pub unsafe fn CreateOperation_febc(
         .wrapping_add(input_count_T_11227::<CreateArgumentsType>(args_3))
         .wrapping_add(input_count_T_11227::<i32>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<NewArgumentsElementsOp>::turboshaft_opcode_875ae, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut NewArgumentsElementsOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut NewArgumentsElementsOp;
     NewArgumentsElementsOp::ctor(op, args.base, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210356,7 +210325,7 @@ pub unsafe fn CreateOperation_febc(
 }
 
 pub unsafe fn CreateOperation_NewArrayOp_d312(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<64>>,
     args_3: NewArrayOp_Kind,
     args_4: AllocationType,
@@ -210365,8 +210334,8 @@ pub unsafe fn CreateOperation_NewArrayOp_d312(
         .wrapping_add(input_count_T_11227::<NewArrayOp_Kind>(args_3))
         .wrapping_add(input_count_T_11227::<AllocationType>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<NewArrayOp>::turboshaft_opcode_dbaca, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut NewArrayOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut NewArrayOp;
     NewArrayOp::ctor(op, args.base, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210376,7 +210345,7 @@ pub unsafe fn CreateOperation_NewArrayOp_d312(
 }
 
 pub unsafe fn CreateOperation_NewConsStringOp_1f10(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: V<String_>,
     args_4: V<String_>,
@@ -210385,8 +210354,8 @@ pub unsafe fn CreateOperation_NewConsStringOp_1f10(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_OpIndex(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<NewConsStringOp>::turboshaft_opcode_56986, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut NewConsStringOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut NewConsStringOp;
     NewConsStringOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210396,7 +210365,7 @@ pub unsafe fn CreateOperation_NewConsStringOp_1f10(
 }
 
 pub unsafe fn CreateOperation_60ad(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: NumericKind,
     args_4: FloatRepresentation,
@@ -210405,8 +210374,8 @@ pub unsafe fn CreateOperation_60ad(
         .wrapping_add(input_count_T_11227::<NumericKind>(args_3))
         .wrapping_add(input_count_RegisterRepresentation(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<ObjectIsNumericValueOp>::turboshaft_opcode_0c6e9, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ObjectIsNumericValueOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ObjectIsNumericValueOp;
     ObjectIsNumericValueOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210416,7 +210385,7 @@ pub unsafe fn CreateOperation_60ad(
 }
 
 pub unsafe fn CreateOperation_ObjectIsOp_c965(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: ObjectIsOp_Kind,
     args_4: ObjectIsOp_InputAssumptions,
@@ -210425,8 +210394,8 @@ pub unsafe fn CreateOperation_ObjectIsOp_c965(
         .wrapping_add(input_count_T_11227::<ObjectIsOp_Kind>(args_3))
         .wrapping_add(input_count_T_11227::<ObjectIsOp_InputAssumptions>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<ObjectIsOp>::turboshaft_opcode_8ecbb, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ObjectIsOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ObjectIsOp;
     ObjectIsOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210435,11 +210404,14 @@ pub unsafe fn CreateOperation_ObjectIsOp_c965(
     op
 }
 
-pub unsafe fn CreateOperation_OsrValueOp_i32(storage: *mut SmallVector_usize_32, args: i32) -> *mut OsrValueOp {
+pub unsafe fn CreateOperation_OsrValueOp_i32(
+    storage: *mut base_SmallVector_fb147<usize, 32>,
+    args: i32,
+) -> *mut OsrValueOp {
     let input_count = input_count_T_11227::<i32>(args);
     let size = Operation::StorageSlotCount(OperationT::<OsrValueOp>::turboshaft_opcode_72ab8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut OsrValueOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut OsrValueOp;
     OsrValueOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210449,7 +210421,7 @@ pub unsafe fn CreateOperation_OsrValueOp_i32(storage: *mut SmallVector_usize_32,
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_07a87<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<N>>,
     args_3: V<WordWithBits<N>>,
     args_4: OverflowCheckedBinopOp_Kind,
@@ -210460,8 +210432,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
         .wrapping_add(input_count_T_11227::<OverflowCheckedBinopOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<OverflowCheckedBinopOp>::turboshaft_opcode_9a481, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut OverflowCheckedBinopOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut OverflowCheckedBinopOp;
     OverflowCheckedBinopOp::ctor(
         op,
         V::<Word>::new_T::<WordWithBits<N>>(args),
@@ -210477,7 +210449,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRepresentat_c5409<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<N>>,
     args_3: OverflowCheckedUnaryOp_Kind,
     args_4: WordRepresentation,
@@ -210486,8 +210458,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRep
         .wrapping_add(input_count_T_11227::<OverflowCheckedUnaryOp_Kind>(args_3))
         .wrapping_add(input_count_RegisterRepresentation(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<OverflowCheckedUnaryOp>::turboshaft_opcode_762a8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut OverflowCheckedUnaryOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut OverflowCheckedUnaryOp;
     OverflowCheckedUnaryOp::ctor(op, V::<Word>::new_T::<WordWithBits<N>>(args), args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210497,7 +210469,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRep
 }
 
 pub unsafe fn CreateOperation_ParameterOp_i32_d238(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: i32,
     args_3: RegisterRepresentation,
     args_4: *const i8,
@@ -210506,8 +210478,8 @@ pub unsafe fn CreateOperation_ParameterOp_i32_d238(
         .wrapping_add(input_count_RegisterRepresentation(args_3))
         .wrapping_add(input_count_i8_ptr(args_4));
     let size = Operation::StorageSlotCount(OperationT::<ParameterOp>::turboshaft_opcode_89d2a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ParameterOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ParameterOp;
     ParameterOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210517,14 +210489,14 @@ pub unsafe fn CreateOperation_ParameterOp_i32_d238(
 }
 
 pub unsafe fn CreateOperation_PendingLoopPhiOp_c24f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: RegisterRepresentation,
 ) -> *mut PendingLoopPhiOp {
     let input_count = input_count_OpIndex(args).wrapping_add(input_count_RegisterRepresentation(args_3));
     let size = Operation::StorageSlotCount(OperationT::<PendingLoopPhiOp>::turboshaft_opcode_c4b0e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut PendingLoopPhiOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut PendingLoopPhiOp;
     PendingLoopPhiOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210534,14 +210506,14 @@ pub unsafe fn CreateOperation_PendingLoopPhiOp_c24f(
 }
 
 pub unsafe fn CreateOperation_PhiOp_0e1b(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: base_Vector_d161b<OpIndex>,
     args_3: RegisterRepresentation,
 ) -> *mut PhiOp {
     let input_count = input_count_Vector_const_OpIndex(args).wrapping_add(input_count_RegisterRepresentation(args_3));
     let size = Operation::StorageSlotCount(OperationT::<PhiOp>::turboshaft_opcode_bc690, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut PhiOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut PhiOp;
     PhiOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210551,14 +210523,14 @@ pub unsafe fn CreateOperation_PhiOp_0e1b(
 }
 
 pub unsafe fn CreateOperation_PrepareForLoopOp_49dc(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<EagerFrameState>,
     args_3: FeedbackSource,
 ) -> *mut PrepareForLoopOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_FeedbackSource(args_3));
     let size = Operation::StorageSlotCount(OperationT::<PrepareForLoopOp>::turboshaft_opcode_a5900, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut PrepareForLoopOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut PrepareForLoopOp;
     PrepareForLoopOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210568,7 +210540,7 @@ pub unsafe fn CreateOperation_PrepareForLoopOp_49dc(
 }
 
 pub unsafe fn CreateOperation_ProjectionOp_038f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Any>,
     args_3: u16,
     args_4: RegisterRepresentation,
@@ -210577,8 +210549,8 @@ pub unsafe fn CreateOperation_ProjectionOp_038f(
         .wrapping_add(input_count_T_11227::<u16>(args_3))
         .wrapping_add(input_count_RegisterRepresentation(args_4));
     let size = Operation::StorageSlotCount(OperationT::<ProjectionOp>::turboshaft_opcode_f33da, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ProjectionOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ProjectionOp;
     ProjectionOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210587,11 +210559,14 @@ pub unsafe fn CreateOperation_ProjectionOp_038f(
     op
 }
 
-pub unsafe fn CreateOperation_RetainOp_V_Object(storage: *mut SmallVector_usize_32, args: V<Object>) -> *mut RetainOp {
+pub unsafe fn CreateOperation_RetainOp_V_Object(
+    storage: *mut base_SmallVector_fb147<usize, 32>,
+    args: V<Object>,
+) -> *mut RetainOp {
     let input_count = input_count_OpIndex(args.base);
     let size = Operation::StorageSlotCount(OperationT::<RetainOp>::turboshaft_opcode_06ce1, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut RetainOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut RetainOp;
     RetainOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210601,14 +210576,14 @@ pub unsafe fn CreateOperation_RetainOp_V_Object(storage: *mut SmallVector_usize_
 }
 
 pub unsafe fn CreateOperation_ReturnOp_08ff(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: base_Vector_d161b<OpIndex>,
 ) -> *mut ReturnOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_Vector_const_OpIndex(args_3));
     let size = Operation::StorageSlotCount(OperationT::<ReturnOp>::turboshaft_opcode_127d9, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ReturnOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ReturnOp;
     ReturnOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210618,14 +210593,14 @@ pub unsafe fn CreateOperation_ReturnOp_08ff(
 }
 
 pub unsafe fn CreateOperation_RttCanonOp_e8bd(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<FixedArray>,
     args_3: ModuleTypeIndex,
 ) -> *mut RttCanonOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_ModuleTypeIndex(args_3));
     let size = Operation::StorageSlotCount(OperationT::<RttCanonOp>::turboshaft_opcode_6232a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut RttCanonOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut RttCanonOp;
     RttCanonOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210635,13 +210610,13 @@ pub unsafe fn CreateOperation_RttCanonOp_e8bd(
 }
 
 pub unsafe fn CreateOperation_RuntimeAbortOp_AbortReason(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: AbortReason,
 ) -> *mut RuntimeAbortOp {
     let input_count = input_count_T_11227::<AbortReason>(args);
     let size = Operation::StorageSlotCount(OperationT::<RuntimeAbortOp>::turboshaft_opcode_8c90c, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut RuntimeAbortOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut RuntimeAbortOp;
     RuntimeAbortOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210651,7 +210626,7 @@ pub unsafe fn CreateOperation_RuntimeAbortOp_AbortReason(
 }
 
 pub unsafe fn CreateOperation_SameValueOp_c1b4(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<Object>,
     args_4: SameValueOp_Mode,
@@ -210660,8 +210635,8 @@ pub unsafe fn CreateOperation_SameValueOp_c1b4(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_T_11227::<SameValueOp_Mode>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<SameValueOp>::turboshaft_opcode_33cff, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut SameValueOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut SameValueOp;
     SameValueOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210671,7 +210646,7 @@ pub unsafe fn CreateOperation_SameValueOp_c1b4(
 }
 
 pub unsafe fn CreateOperation_SmallVector_usize_32_ref_V_Word32_T_T_RegisterR<T: Copy, U: Copy>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: V<T>,
     args_4: V<U>,
@@ -210686,8 +210661,8 @@ pub unsafe fn CreateOperation_SmallVector_usize_32_ref_V_Word32_T_T_RegisterR<T:
         .wrapping_add(input_count_T_11227::<BranchHint>(args_6))
         .wrapping_add(input_count_T_11227::<SelectOp_Implementation>(args_7));
     let size = Operation::StorageSlotCount(OperationT::<SelectOp>::turboshaft_opcode_f3805, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut SelectOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut SelectOp;
     SelectOp::ctor(op, args, V::<Any>::new_T::<T>(args_3), V::<Any>::new_T::<U>(args_4), args_5, args_6, args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210697,7 +210672,7 @@ pub unsafe fn CreateOperation_SmallVector_usize_32_ref_V_Word32_T_T_RegisterR<T:
 }
 
 pub unsafe fn CreateOperation_SelectOp_3491(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: V<Any>,
     args_4: V<Any>,
@@ -210712,8 +210687,8 @@ pub unsafe fn CreateOperation_SelectOp_3491(
         .wrapping_add(input_count_T_11227::<BranchHint>(args_6))
         .wrapping_add(input_count_T_11227::<SelectOp_Implementation>(args_7));
     let size = Operation::StorageSlotCount(OperationT::<SelectOp>::turboshaft_opcode_f3805, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut SelectOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut SelectOp;
     SelectOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210723,7 +210698,7 @@ pub unsafe fn CreateOperation_SelectOp_3491(
 }
 
 pub unsafe fn CreateOperation_bd7f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
 ) -> *mut SetContinuationPreservedEmbedderDataOp {
     let input_count = input_count_OpIndex(args.base);
@@ -210731,8 +210706,8 @@ pub unsafe fn CreateOperation_bd7f(
         OperationT::<SetContinuationPreservedEmbedderDataOp>::turboshaft_opcode_96b0c,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut SetContinuationPreservedEmbedderDataOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut SetContinuationPreservedEmbedderDataOp;
     SetContinuationPreservedEmbedderDataOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210742,13 +210717,13 @@ pub unsafe fn CreateOperation_bd7f(
 }
 
 pub unsafe fn CreateOperation_SetStackPointerOp_V_Word64(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<64>>,
 ) -> *mut SetStackPointerOp {
     let input_count = input_count_OpIndex(args.base);
     let size = Operation::StorageSlotCount(OperationT::<SetStackPointerOp>::turboshaft_opcode_fd454, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut SetStackPointerOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut SetStackPointerOp;
     SetStackPointerOp::ctor(op, args.base);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210758,7 +210733,7 @@ pub unsafe fn CreateOperation_SetStackPointerOp_V_Word64(
 }
 
 pub unsafe fn CreateOperation_ShiftOp_V_Word_d2fd(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Word>,
     args_3: V<WordWithBits<32>>,
     args_4: ShiftOp_Kind,
@@ -210769,8 +210744,8 @@ pub unsafe fn CreateOperation_ShiftOp_V_Word_d2fd(
         .wrapping_add(input_count_T_11227::<ShiftOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<ShiftOp>::turboshaft_opcode_9d4c2, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ShiftOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ShiftOp;
     ShiftOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210780,7 +210755,7 @@ pub unsafe fn CreateOperation_ShiftOp_V_Word_d2fd(
 }
 
 pub unsafe fn CreateOperation_SmallVector_usize_32_ref_T_V_Word32_Kind_WordRe<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<N>>,
     args_3: V<WordWithBits<32>>,
     args_4: ShiftOp_Kind,
@@ -210791,8 +210766,8 @@ pub unsafe fn CreateOperation_SmallVector_usize_32_ref_T_V_Word32_Kind_WordRe<co
         .wrapping_add(input_count_T_11227::<ShiftOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<ShiftOp>::turboshaft_opcode_9d4c2, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut ShiftOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut ShiftOp;
     ShiftOp::ctor(op, V::<Word>::new_T::<WordWithBits<N>>(args), args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210802,7 +210777,7 @@ pub unsafe fn CreateOperation_SmallVector_usize_32_ref_T_V_Word32_Kind_WordRe<co
 }
 
 pub unsafe fn CreateOperation_Simd128BinopOp_fdc3(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<128>>,
     args_3: V<WordWithBits<128>>,
     args_4: Simd128BinopOp_Kind,
@@ -210811,8 +210786,8 @@ pub unsafe fn CreateOperation_Simd128BinopOp_fdc3(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_T_11227::<Simd128BinopOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<Simd128BinopOp>::turboshaft_opcode_ec625, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128BinopOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128BinopOp;
     Simd128BinopOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210822,7 +210797,7 @@ pub unsafe fn CreateOperation_Simd128BinopOp_fdc3(
 }
 
 pub unsafe fn CreateOperation_b11a(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<128>>,
     args_3: Simd128ExtractLaneOp_Kind,
     args_4: u8,
@@ -210831,8 +210806,8 @@ pub unsafe fn CreateOperation_b11a(
         .wrapping_add(input_count_T_11227::<Simd128ExtractLaneOp_Kind>(args_3))
         .wrapping_add(input_count_T_11227::<u8>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<Simd128ExtractLaneOp>::turboshaft_opcode_f1368, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128ExtractLaneOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128ExtractLaneOp;
     Simd128ExtractLaneOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210842,7 +210817,7 @@ pub unsafe fn CreateOperation_b11a(
 }
 
 pub unsafe fn CreateOperation_6102(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<128>>,
     args_3: V<Any>,
     args_4: Simd128ReplaceLaneOp_Kind,
@@ -210853,8 +210828,8 @@ pub unsafe fn CreateOperation_6102(
         .wrapping_add(input_count_T_11227::<Simd128ReplaceLaneOp_Kind>(args_4))
         .wrapping_add(input_count_T_11227::<u8>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<Simd128ReplaceLaneOp>::turboshaft_opcode_a6495, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128ReplaceLaneOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128ReplaceLaneOp;
     Simd128ReplaceLaneOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210864,7 +210839,7 @@ pub unsafe fn CreateOperation_6102(
 }
 
 pub unsafe fn CreateOperation_Simd128ShiftOp_49fd(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<128>>,
     args_3: V<WordWithBits<32>>,
     args_4: Simd128ShiftOp_Kind,
@@ -210873,8 +210848,8 @@ pub unsafe fn CreateOperation_Simd128ShiftOp_49fd(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_T_11227::<Simd128ShiftOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<Simd128ShiftOp>::turboshaft_opcode_0bf5b, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128ShiftOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128ShiftOp;
     Simd128ShiftOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210884,14 +210859,14 @@ pub unsafe fn CreateOperation_Simd128ShiftOp_49fd(
 }
 
 pub unsafe fn CreateOperation_Simd128SplatOp_V_Any_Kind(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Any>,
     args_3: Simd128SplatOp_Kind,
 ) -> *mut Simd128SplatOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<Simd128SplatOp_Kind>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<Simd128SplatOp>::turboshaft_opcode_b521e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128SplatOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128SplatOp;
     Simd128SplatOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210901,7 +210876,7 @@ pub unsafe fn CreateOperation_Simd128SplatOp_V_Any_Kind(
 }
 
 pub unsafe fn CreateOperation_Simd128TernaryOp_14a6(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<128>>,
     args_3: V<WordWithBits<128>>,
     args_4: V<WordWithBits<128>>,
@@ -210912,8 +210887,8 @@ pub unsafe fn CreateOperation_Simd128TernaryOp_14a6(
         .wrapping_add(input_count_OpIndex(args_4.base))
         .wrapping_add(input_count_T_11227::<Simd128TernaryOp_Kind>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<Simd128TernaryOp>::turboshaft_opcode_364c8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128TernaryOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128TernaryOp;
     Simd128TernaryOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210923,14 +210898,14 @@ pub unsafe fn CreateOperation_Simd128TernaryOp_14a6(
 }
 
 pub unsafe fn CreateOperation_Simd128TestOp_V_Simd128_Kind(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<128>>,
     args_3: Simd128TestOp_Kind,
 ) -> *mut Simd128TestOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<Simd128TestOp_Kind>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<Simd128TestOp>::turboshaft_opcode_accbd, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128TestOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128TestOp;
     Simd128TestOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210940,14 +210915,14 @@ pub unsafe fn CreateOperation_Simd128TestOp_V_Simd128_Kind(
 }
 
 pub unsafe fn CreateOperation_Simd128UnaryOp_V_Simd128_Kind(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<128>>,
     args_3: Simd128UnaryOp_Kind,
 ) -> *mut Simd128UnaryOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<Simd128UnaryOp_Kind>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<Simd128UnaryOp>::turboshaft_opcode_b2503, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Simd128UnaryOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Simd128UnaryOp;
     Simd128UnaryOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210957,15 +210932,15 @@ pub unsafe fn CreateOperation_Simd128UnaryOp_V_Simd128_Kind(
 }
 
 pub unsafe fn CreateOperation_e086(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<64>>,
     args_3: StackCheckKind,
 ) -> *mut StackPointerGreaterThanOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<StackCheckKind>(args_3));
     let size =
         Operation::StorageSlotCount(OperationT::<StackPointerGreaterThanOp>::turboshaft_opcode_f06c1, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StackPointerGreaterThanOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StackPointerGreaterThanOp;
     StackPointerGreaterThanOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210975,7 +210950,7 @@ pub unsafe fn CreateOperation_e086(
 }
 
 pub unsafe fn CreateOperation_StackSlotOp_i32_i32_bool(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: i32,
     args_3: i32,
     args_4: bool,
@@ -210984,8 +210959,8 @@ pub unsafe fn CreateOperation_StackSlotOp_i32_i32_bool(
         .wrapping_add(input_count_T_11227::<i32>(args_3))
         .wrapping_add(input_count_T_11227::<bool>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<StackSlotOp>::turboshaft_opcode_471a8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StackSlotOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StackSlotOp;
     StackSlotOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -210995,14 +210970,14 @@ pub unsafe fn CreateOperation_StackSlotOp_i32_i32_bool(
 }
 
 pub unsafe fn CreateOperation_StaticAssertOp_dcd2(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: *const i8,
 ) -> *mut StaticAssertOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_i8_ptr(args_3));
     let size = Operation::StorageSlotCount(OperationT::<StaticAssertOp>::turboshaft_opcode_6849f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StaticAssertOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StaticAssertOp;
     StaticAssertOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211012,7 +210987,7 @@ pub unsafe fn CreateOperation_StaticAssertOp_dcd2(
 }
 
 pub unsafe fn CreateOperation_a736(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Object>,
     args_3: V<WordWithBits<64>>,
     args_4: V<WordWithBits<64>>,
@@ -211027,8 +211002,8 @@ pub unsafe fn CreateOperation_a736(
         .wrapping_add(input_count_OpIndex(args_6.base))
         .wrapping_add(input_count_T_11227::<ExternalArrayType>(args_7));
     let size = Operation::StorageSlotCount(OperationT::<StoreDataViewElementOp>::turboshaft_opcode_2118d, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StoreDataViewElementOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StoreDataViewElementOp;
     StoreDataViewElementOp::ctor(op, args.base, args_3.base, args_4.base, args_5, args_6.base, args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211038,14 +211013,14 @@ pub unsafe fn CreateOperation_a736(
 }
 
 pub unsafe fn CreateOperation_StoreMessageOp_V_Word64_V_Object(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<64>>,
     args_3: V<Object>,
 ) -> *mut StoreMessageOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size = Operation::StorageSlotCount(OperationT::<StoreMessageOp>::turboshaft_opcode_6e67e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StoreMessageOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StoreMessageOp;
     StoreMessageOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211055,7 +211030,7 @@ pub unsafe fn CreateOperation_StoreMessageOp_V_Word64_V_Object(
 }
 
 pub unsafe fn CreateOperation_StoreOp_OpIndex_a619(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: OptionalOpIndex,
     args_4: OpIndex,
@@ -211080,8 +211055,8 @@ pub unsafe fn CreateOperation_StoreOp_OpIndex_a619(
         .wrapping_add(input_count_T_11227::<bool>(args_11))
         .wrapping_add(input_count_T_11227::<TrustedPointerTag>(args_12));
     let size = Operation::StorageSlotCount(OperationT::<StoreOp>::turboshaft_opcode_41cbd, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StoreOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StoreOp;
     StoreOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211091,7 +211066,7 @@ pub unsafe fn CreateOperation_StoreOp_OpIndex_a619(
 }
 
 pub unsafe fn CreateOperation_e653(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: V<Object>,
     args_4: V<WordWithBits<64>>,
@@ -211106,8 +211081,8 @@ pub unsafe fn CreateOperation_e653(
         .wrapping_add(input_count_OpIndex(args_6))
         .wrapping_add(input_count_T_11227::<ExternalArrayType>(args_7));
     let size = Operation::StorageSlotCount(OperationT::<StoreTypedElementOp>::turboshaft_opcode_943a1, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StoreTypedElementOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StoreTypedElementOp;
     StoreTypedElementOp::ctor(op, args, args_3.base, args_4.base, args_5.base, args_6, args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211117,7 +211092,7 @@ pub unsafe fn CreateOperation_e653(
 }
 
 pub unsafe fn CreateOperation_StringAtOp_7605(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
     args_3: V<WordWithBits<64>>,
     args_4: StringAtOp_Kind,
@@ -211126,8 +211101,8 @@ pub unsafe fn CreateOperation_StringAtOp_7605(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_T_11227::<StringAtOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<StringAtOp>::turboshaft_opcode_a5230, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringAtOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringAtOp;
     StringAtOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211137,7 +211112,7 @@ pub unsafe fn CreateOperation_StringAtOp_7605(
 }
 
 pub unsafe fn CreateOperation_f600(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
     args_3: V<String_>,
     args_4: StringComparisonOp_Kind,
@@ -211146,8 +211121,8 @@ pub unsafe fn CreateOperation_f600(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_T_11227::<StringComparisonOp_Kind>(args_4));
     let size = Operation::StorageSlotCount(OperationT::<StringComparisonOp>::turboshaft_opcode_ca3f7, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringComparisonOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringComparisonOp;
     StringComparisonOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211157,7 +211132,7 @@ pub unsafe fn CreateOperation_f600(
 }
 
 pub unsafe fn CreateOperation_StringConcatOp_eae4(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Smi>,
     args_3: V<String_>,
     args_4: V<String_>,
@@ -211166,8 +211141,8 @@ pub unsafe fn CreateOperation_StringConcatOp_eae4(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_OpIndex(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<StringConcatOp>::turboshaft_opcode_30504, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringConcatOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringConcatOp;
     StringConcatOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211177,14 +211152,14 @@ pub unsafe fn CreateOperation_StringConcatOp_eae4(
 }
 
 pub unsafe fn CreateOperation_4593(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
     args_3: V<WordWithBits<64>>,
 ) -> *mut StringFromCodePointAtOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size = Operation::StorageSlotCount(OperationT::<StringFromCodePointAtOp>::turboshaft_opcode_e6335, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringFromCodePointAtOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringFromCodePointAtOp;
     StringFromCodePointAtOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211194,7 +211169,7 @@ pub unsafe fn CreateOperation_4593(
 }
 
 pub unsafe fn CreateOperation_StringIndexOfOp_829a(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
     args_3: V<String_>,
     args_4: V<Smi>,
@@ -211203,8 +211178,8 @@ pub unsafe fn CreateOperation_StringIndexOfOp_829a(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_OpIndex(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<StringIndexOfOp>::turboshaft_opcode_955ad, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringIndexOfOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringIndexOfOp;
     StringIndexOfOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211214,13 +211189,13 @@ pub unsafe fn CreateOperation_StringIndexOfOp_829a(
 }
 
 pub unsafe fn CreateOperation_StringLengthOp_V_String_(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
 ) -> *mut StringLengthOp {
     let input_count = input_count_OpIndex(args.base);
     let size = Operation::StorageSlotCount(OperationT::<StringLengthOp>::turboshaft_opcode_925b8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringLengthOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringLengthOp;
     StringLengthOp::ctor(op, args);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211230,7 +211205,7 @@ pub unsafe fn CreateOperation_StringLengthOp_V_String_(
 }
 
 pub unsafe fn CreateOperation_b25b(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSFunction>,
     args_3: V<Object>,
     args_4: V<Object>,
@@ -211248,8 +211223,8 @@ pub unsafe fn CreateOperation_b25b(
         .wrapping_add(input_count_T_11227::<StrongAlias<LazyDeoptOnThrowTag, bool>>(args_8));
     let size =
         Operation::StorageSlotCount(OperationT::<StringLocaleCompareIntlOp>::turboshaft_opcode_b9a9a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringLocaleCompareIntlOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringLocaleCompareIntlOp;
     StringLocaleCompareIntlOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211259,15 +211234,15 @@ pub unsafe fn CreateOperation_b25b(
 }
 
 pub unsafe fn CreateOperation_8726(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
     args_3: V<String_>,
 ) -> *mut StringOrOddballStrictEqualOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size =
         Operation::StorageSlotCount(OperationT::<StringOrOddballStrictEqualOp>::turboshaft_opcode_aae13, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringOrOddballStrictEqualOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringOrOddballStrictEqualOp;
     StringOrOddballStrictEqualOp::ctor(
         op,
         V::<HeapObject>::new_T::<String_>(args),
@@ -211281,7 +211256,7 @@ pub unsafe fn CreateOperation_8726(
 }
 
 pub unsafe fn CreateOperation_f5ee(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
     args_3: V<WordWithBits<32>>,
     args_4: V<WordWithBits<32>>,
@@ -211290,8 +211265,8 @@ pub unsafe fn CreateOperation_f5ee(
         .wrapping_add(input_count_OpIndex(args_3.base))
         .wrapping_add(input_count_OpIndex(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<StringSubstringOp>::turboshaft_opcode_fcb53, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringSubstringOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringSubstringOp;
     StringSubstringOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211301,7 +211276,7 @@ pub unsafe fn CreateOperation_f5ee(
 }
 
 pub unsafe fn CreateOperation_d92b(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<String_>,
     args_3: V<LazyFrameState>,
     args_4: V<Context>,
@@ -211314,8 +211289,8 @@ pub unsafe fn CreateOperation_d92b(
         .wrapping_add(input_count_T_11227::<StringToCaseIntlOp_Kind>(args_5))
         .wrapping_add(input_count_T_11227::<StrongAlias<LazyDeoptOnThrowTag, bool>>(args_6));
     let size = Operation::StorageSlotCount(OperationT::<StringToCaseIntlOp>::turboshaft_opcode_ede42, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut StringToCaseIntlOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut StringToCaseIntlOp;
     StringToCaseIntlOp::ctor(op, args, args_3, args_4, args_5, args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211325,7 +211300,7 @@ pub unsafe fn CreateOperation_d92b(
 }
 
 pub unsafe fn CreateOperation_SwitchOp_cc92(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: base_Vector_02473<SwitchOp_Case>,
     args_4: *mut Block,
@@ -211336,8 +211311,8 @@ pub unsafe fn CreateOperation_SwitchOp_cc92(
         .wrapping_add(input_count_Block_ptr(args_4))
         .wrapping_add(input_count_T_11227::<BranchHint>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<SwitchOp>::turboshaft_opcode_5ec9c, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut SwitchOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut SwitchOp;
     SwitchOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211347,7 +211322,7 @@ pub unsafe fn CreateOperation_SwitchOp_cc92(
 }
 
 pub unsafe fn CreateOperation_TaggedBitcastOp_e256(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: OpIndex,
     args_3: RegisterRepresentation,
     args_4: RegisterRepresentation,
@@ -211358,8 +211333,8 @@ pub unsafe fn CreateOperation_TaggedBitcastOp_e256(
         .wrapping_add(input_count_RegisterRepresentation(args_4))
         .wrapping_add(input_count_T_11227::<TaggedBitcastOp_Kind>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<TaggedBitcastOp>::turboshaft_opcode_08d20, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TaggedBitcastOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TaggedBitcastOp;
     TaggedBitcastOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211369,7 +211344,7 @@ pub unsafe fn CreateOperation_TaggedBitcastOp_e256(
 }
 
 pub unsafe fn CreateOperation_TailCallOp_918d(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<CallTarget>,
     args_3: base_Vector_d161b<OpIndex>,
     args_4: *const TSCallDescriptor,
@@ -211378,8 +211353,8 @@ pub unsafe fn CreateOperation_TailCallOp_918d(
         .wrapping_add(input_count_Vector_const_OpIndex(args_3))
         .wrapping_add(input_count_TSCallDescriptor_ptr(args_4));
     let size = Operation::StorageSlotCount(OperationT::<TailCallOp>::turboshaft_opcode_1407a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TailCallOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TailCallOp;
     TailCallOp::ctor(op, args.base, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211389,7 +211364,7 @@ pub unsafe fn CreateOperation_TailCallOp_918d(
 }
 
 pub unsafe fn CreateOperation_39dd(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSArray>,
     args_3: V<WordWithBits<64>>,
     args_4: V<Any>,
@@ -211407,8 +211382,8 @@ pub unsafe fn CreateOperation_39dd(
         OperationT::<TransitionAndStoreArrayElementOp>::turboshaft_opcode_489f8,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TransitionAndStoreArrayElementOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TransitionAndStoreArrayElementOp;
     TransitionAndStoreArrayElementOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211418,15 +211393,15 @@ pub unsafe fn CreateOperation_39dd(
 }
 
 pub unsafe fn CreateOperation_437e(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<HeapObject>,
     args_3: ElementsTransition,
 ) -> *mut TransitionElementsKindOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_ElementsTransition(args_3));
     let size =
         Operation::StorageSlotCount(OperationT::<TransitionElementsKindOp>::turboshaft_opcode_2bec3, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TransitionElementsKindOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TransitionElementsKindOp;
     TransitionElementsKindOp::ctor(op, args.base, &raw const args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211436,7 +211411,7 @@ pub unsafe fn CreateOperation_437e(
 }
 
 pub unsafe fn CreateOperation_4a6f(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<HeapObject>,
     args_3: V<Map>,
     args_4: V<EagerFrameState>,
@@ -211450,8 +211425,8 @@ pub unsafe fn CreateOperation_4a6f(
         OperationT::<TransitionElementsKindOrCheckMapOp>::turboshaft_opcode_0c46b,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TransitionElementsKindOrCheckMapOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TransitionElementsKindOrCheckMapOp;
     TransitionElementsKindOrCheckMapOp::ctor(op, args, args_3, args_4, &raw const args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211461,7 +211436,7 @@ pub unsafe fn CreateOperation_4a6f(
 }
 
 pub unsafe fn CreateOperation_TrapIfOp_0d06(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: OptionalV<EagerFrameState>,
     args_4: bool,
@@ -211472,8 +211447,8 @@ pub unsafe fn CreateOperation_TrapIfOp_0d06(
         .wrapping_add(input_count_T_11227::<bool>(args_4))
         .wrapping_add(input_count_T_11227::<TrapId>(args_5));
     let size = Operation::StorageSlotCount(OperationT::<TrapIfOp>::turboshaft_opcode_4498f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TrapIfOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TrapIfOp;
     TrapIfOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211483,7 +211458,7 @@ pub unsafe fn CreateOperation_TrapIfOp_0d06(
 }
 
 pub unsafe fn CreateOperation_ad7c(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSPrimitive>,
     args_3: TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
     args_4: TruncateJSPrimitiveToUntaggedOp_InputAssumptions,
@@ -211495,8 +211470,8 @@ pub unsafe fn CreateOperation_ad7c(
         OperationT::<TruncateJSPrimitiveToUntaggedOp>::turboshaft_opcode_513ef,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TruncateJSPrimitiveToUntaggedOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TruncateJSPrimitiveToUntaggedOp;
     TruncateJSPrimitiveToUntaggedOp::ctor(op, args, args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211506,7 +211481,7 @@ pub unsafe fn CreateOperation_ad7c(
 }
 
 pub unsafe fn CreateOperation_7281(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSPrimitive>,
     args_3: V<EagerFrameState>,
     args_4: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
@@ -211520,8 +211495,8 @@ pub unsafe fn CreateOperation_7281(
         OperationT::<TruncateJSPrimitiveToWord32OrDeoptOp>::turboshaft_opcode_56974,
         input_count,
     );
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TruncateJSPrimitiveToWord32OrDeoptOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TruncateJSPrimitiveToWord32OrDeoptOp;
     TruncateJSPrimitiveToWord32OrDeoptOp::ctor(op, args, args_3, args_4, &raw const args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211531,7 +211506,7 @@ pub unsafe fn CreateOperation_7281(
 }
 
 pub unsafe fn CreateOperation_TryChangeOp_734a(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Float>,
     args_3: TryChangeOp_Kind,
     args_4: FloatRepresentation,
@@ -211542,8 +211517,8 @@ pub unsafe fn CreateOperation_TryChangeOp_734a(
         .wrapping_add(input_count_RegisterRepresentation(args_4.base))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<TryChangeOp>::turboshaft_opcode_5cd88, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TryChangeOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TryChangeOp;
     TryChangeOp::ctor(op, args, args_3, args_4, args_5);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211553,14 +211528,14 @@ pub unsafe fn CreateOperation_TryChangeOp_734a(
 }
 
 pub unsafe fn CreateOperation_fe05(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSTypedArray>,
     args_3: ElementsKind,
 ) -> *mut TypedArrayLengthOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_T_11227::<ElementsKind>(args_3));
     let size = Operation::StorageSlotCount(OperationT::<TypedArrayLengthOp>::turboshaft_opcode_144f8, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut TypedArrayLengthOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut TypedArrayLengthOp;
     TypedArrayLengthOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211569,11 +211544,11 @@ pub unsafe fn CreateOperation_fe05(
     op
 }
 
-pub unsafe fn CreateOperation_UnreachableOp(storage: *mut SmallVector_usize_32) -> *mut UnreachableOp {
+pub unsafe fn CreateOperation_UnreachableOp(storage: *mut base_SmallVector_fb147<usize, 32>) -> *mut UnreachableOp {
     let input_count: usize = 0;
     let size = Operation::StorageSlotCount(OperationT::<UnreachableOp>::turboshaft_opcode_63d0a, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut UnreachableOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut UnreachableOp;
     UnreachableOp::ctor(op);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211583,14 +211558,14 @@ pub unsafe fn CreateOperation_UnreachableOp(storage: *mut SmallVector_usize_32) 
 }
 
 pub unsafe fn CreateOperation_7d0d(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<JSWeakCollection>,
     args_3: V<Object>,
 ) -> *mut WeakCollectionGetOp {
     let input_count = input_count_OpIndex(args.base).wrapping_add(input_count_OpIndex(args_3.base));
     let size = Operation::StorageSlotCount(OperationT::<WeakCollectionGetOp>::turboshaft_opcode_8e689, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut WeakCollectionGetOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut WeakCollectionGetOp;
     WeakCollectionGetOp::ctor(op, args, args_3);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211600,7 +211575,7 @@ pub unsafe fn CreateOperation_7d0d(
 }
 
 pub unsafe fn CreateOperation_4901(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<32>>,
     args_3: V<WordWithBits<32>>,
     args_4: V<WordWithBits<32>>,
@@ -211613,8 +211588,8 @@ pub unsafe fn CreateOperation_4901(
         .wrapping_add(input_count_OpIndex(args_5.base))
         .wrapping_add(input_count_T_11227::<Word32PairBinopOp_Kind>(args_6));
     let size = Operation::StorageSlotCount(OperationT::<Word32PairBinopOp>::turboshaft_opcode_2cd35, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut Word32PairBinopOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut Word32PairBinopOp;
     Word32PairBinopOp::ctor(op, args, args_3, args_4, args_5, args_6);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211624,7 +211599,7 @@ pub unsafe fn CreateOperation_4901(
 }
 
 pub unsafe fn CreateOperation_6a55(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<Word>,
     args_3: V<Word>,
     args_4: V<EagerFrameState>,
@@ -211642,8 +211617,8 @@ pub unsafe fn CreateOperation_6a55(
         .wrapping_add(input_count_T_11227::<CheckForMinusZeroMode>(args_8));
     let size =
         Operation::StorageSlotCount(OperationT::<WordBinopDeoptOnOverflowOp>::turboshaft_opcode_787cf, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut WordBinopDeoptOnOverflowOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut WordBinopDeoptOnOverflowOp;
     WordBinopDeoptOnOverflowOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of
@@ -211653,7 +211628,7 @@ pub unsafe fn CreateOperation_6a55(
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_77955<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<N>>,
     args_3: V<WordWithBits<N>>,
     args_4: WordBinopOp_Kind,
@@ -211664,8 +211639,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
         .wrapping_add(input_count_T_11227::<WordBinopOp_Kind>(args_4))
         .wrapping_add(input_count_RegisterRepresentation(args_5.base));
     let size = Operation::StorageSlotCount(OperationT::<WordBinopOp>::turboshaft_opcode_1c39e, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut WordBinopOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut WordBinopOp;
     WordBinopOp::ctor(
         op,
         V::<Word>::new_T::<WordWithBits<N>>(args),
@@ -211681,7 +211656,7 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
 }
 
 pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRepresentat_dde3f<const N: usize>(
-    storage: *mut SmallVector_usize_32,
+    storage: *mut base_SmallVector_fb147<usize, 32>,
     args: V<WordWithBits<N>>,
     args_3: WordUnaryOp_Kind,
     args_4: WordRepresentation,
@@ -211690,8 +211665,8 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRep
         .wrapping_add(input_count_T_11227::<WordUnaryOp_Kind>(args_3))
         .wrapping_add(input_count_RegisterRepresentation(args_4.base));
     let size = Operation::StorageSlotCount(OperationT::<WordUnaryOp>::turboshaft_opcode_cde4f, input_count);
-    SmallVector_usize_32::base_resize_usize_0a733(storage, size);
-    let op = SmallVector_usize_32::data(storage) as *mut WordUnaryOp;
+    <base_SmallVector_fb147<usize, 32>>::base_resize_usize_94971(storage, size);
+    let op = <base_SmallVector_fb147<usize, 32>>::data(storage) as *mut WordUnaryOp;
     WordUnaryOp::ctor(op, V::<Word>::new_T::<WordWithBits<N>>(args), args_3, args_4);
     // Checking that the {input_count} we computed is at least the actual
     // input_count of the operation. {input_count} could be greater in the case of

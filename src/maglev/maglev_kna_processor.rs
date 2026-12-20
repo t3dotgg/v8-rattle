@@ -43,7 +43,7 @@ use crate::src::maglev::maglev_ir::{
     UnsafeNumberToFloat64, UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiTagIntPtr,
     UnsafeSmiTagUint32, UnsafeSmiUntag, ValueNode, opcode,
 };
-use crate::src::maglev::maglev_kna_map::maglev_KnaMap_0a1cf;
+use crate::src::maglev::maglev_kna_map::KnaMap_ValueNode_ptr_ValueNode_ptr;
 use crate::src::maglev::maglev_known_node_aspects::{
     KnownMapsMerger, KnownNodeAspects, KnownNodeAspects_ContextStoreResult, KnownNodeAspects_Deleter, NodeInfo,
     NodeInfo_AlternativeNodes, ensure_type_result,
@@ -632,16 +632,15 @@ impl RecomputeKnownNodeAspectsProcessor {
                                                         TraceLogger::op_shl_u32(
                                                             TraceLogger::op_shl_i8_array_ref::<29>(
                                                                 t_1.live(),
-                                                                c"Merging KNA at loop header B".as_ptr()
-                                                                    as *const [i8; 29],
+                                                                rt::literal(b"Merging KNA at loop header B\0"),
                                                             ),
                                                             BasicBlock::id(block),
                                                         ),
-                                                        c":".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b":\0"),
                                                     ),
                                                     TraceNewline { _empty: 0 },
                                                 ),
-                                                c"## Forward KNA:".as_ptr() as *const [i8; 16],
+                                                rt::literal(b"## Forward KNA:\0"),
                                             ),
                                             TraceNewline { _empty: 0 },
                                         ),
@@ -649,7 +648,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                                     ),
                                     TraceNewline { _empty: 0 },
                                 ),
-                                c"## Backward KNA:".as_ptr() as *const [i8; 17],
+                                rt::literal(b"## Backward KNA:\0"),
                             ),
                             TraceNewline { _empty: 0 },
                         ),
@@ -695,11 +694,11 @@ impl RecomputeKnownNodeAspectsProcessor {
                                 TraceLogger::op_shl_u32(
                                     TraceLogger::op_shl_i8_array_ref::<24>(
                                         t_3.live(),
-                                        c"KNA at entry of block B".as_ptr() as *const [i8; 24],
+                                        rt::literal(b"KNA at entry of block B\0"),
                                     ),
                                     BasicBlock::id(block),
                                 ),
-                                c":".as_ptr() as *const [i8; 2],
+                                rt::literal(b":\0"),
                             ),
                             TraceNewline { _empty: 0 },
                         ),
@@ -742,7 +741,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                         input,
                     );
                     new_type = UnionType(new_type, input_type);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 let info = KnownNodeAspects::GetOrCreateInfoFor(
                     (*this).known_node_aspects_.op_arrow(),
@@ -1613,7 +1612,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         let mut i: i32 = 0;
         while i < Switch::size(node) {
             Self::Merge(this, BasicBlockRef::block_ptr(Switch::targets(node).offset(i as isize)));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Switch::has_fallthrough(node) {
             Self::Merge(this, Switch::fallthrough(node));
@@ -2141,10 +2140,8 @@ impl RecomputeKnownNodeAspectsProcessor {
                 LoadTaggedField::constness(node),
                 LoadTaggedField::property_key(node),
             );
-            *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
-                props_for_key,
-                &LoadTaggedField::ValueInput(node).node(),
-            ) = node as *mut ValueNode;
+            *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(props_for_key, &LoadTaggedField::ValueInput(node).node()) =
+                node as *mut ValueNode;
         }
         process_result::kContinue
     }
@@ -2178,7 +2175,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             constness,
             PropertyKey::ArrayBufferViewByteLength(),
         );
-        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
             props_for_key,
             &LoadDataViewByteLength::ValueInput(node).node(),
         ) = &raw mut (*node).base.base.base.base;
@@ -2200,7 +2197,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             constness,
             PropertyKey::ArrayBufferViewDataPointer(),
         );
-        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
             props_for_key,
             &LoadDataViewDataPointer::ValueInput(node).node(),
         ) = &raw mut (*node).base.base.base.base;
@@ -2223,7 +2220,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 constness,
                 PropertyKey::TypedArrayLength(),
             );
-            *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+            *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
                 props_for_key,
                 &LoadTypedArrayLength::ValueInput(node).node(),
             ) = node as *mut ValueNode;
@@ -2299,8 +2296,8 @@ impl RecomputeKnownNodeAspectsProcessor {
         // change and therefore can't be clobbered.
         // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
         // whether there's an intersection of known maps.
-        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
-        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_d65ad(props_for_key);
+        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
             props_for_key,
             &StoreTaggedFieldNoWriteBarrier::ObjectInput(node).node(),
         ) = StoreTaggedFieldNoWriteBarrier::ValueInput(node).node();
@@ -2352,8 +2349,8 @@ impl RecomputeKnownNodeAspectsProcessor {
         // change and therefore can't be clobbered.
         // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
         // whether there's an intersection of known maps.
-        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
-        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_d65ad(props_for_key);
+        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
             props_for_key,
             &StoreTaggedFieldWithWriteBarrier::ObjectInput(node).node(),
         ) = StoreTaggedFieldWithWriteBarrier::ValueInput(node).node();

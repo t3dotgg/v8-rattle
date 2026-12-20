@@ -18,7 +18,7 @@ use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_46d9,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_46d9,
     Assembler_GraphVisitor_81c9, ConditionWithHint, GraphEmitter_002e, GraphEmitter_2ebf, ReducerBase,
 };
 use crate::src::compiler::turboshaft::call_descriptors_util::CallDescriptorBuilder_NoArguments;
@@ -99,7 +99,7 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -125,7 +125,7 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -151,7 +151,7 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -247,7 +247,7 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
             return V::<None_>::Invalid();
@@ -289,7 +289,7 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         V::<None_>::Invalid()
@@ -348,7 +348,7 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -374,7 +374,7 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -400,7 +400,7 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
+                        iteration += 1;
                     }
                 }
             }
@@ -502,7 +502,7 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
             return V::<None_>::Invalid();
@@ -544,7 +544,7 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         V::<None_>::Invalid()
@@ -553,5 +553,7 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
 
 impl<Next: Copy> StackCheckLoweringReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

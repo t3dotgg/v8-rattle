@@ -537,19 +537,19 @@ impl ExternalPointerTable {
 
     #[inline]
     pub unsafe fn IsValidHandle(handle: u32) -> bool {
-        let index = handle.wrapping_shr(kExternalPointerIndexShift);
-        handle == index.wrapping_shl(kExternalPointerIndexShift)
+        let index = handle >> kExternalPointerIndexShift;
+        handle == index << kExternalPointerIndexShift
     }
 
     #[inline]
     pub unsafe fn HandleToIndex(handle: u32) -> u32 {
-        let index = handle.wrapping_shr(kExternalPointerIndexShift);
+        let index = handle >> kExternalPointerIndexShift;
         index
     }
 
     #[inline]
     pub unsafe fn IndexToHandle(index: u32) -> u32 {
-        let handle = index.wrapping_shl(kExternalPointerIndexShift);
+        let handle = index << kExternalPointerIndexShift;
         handle
     }
 }
@@ -774,10 +774,10 @@ impl SegmentsIterator_Segment_CompactionResult {
         let mut begin_1 = vector_Stream::begin(&raw mut (*this).streams_);
         let end_1 = vector_Stream::end(&raw mut (*this).streams_);
         while !__Cr_op_eq_T_T_bc68b::<SegmentsIterator_Segment_CompactionResult_Stream>(begin_1, end_1) {
-            let mut parts = *begin_1.op_deref();
+            let SegmentsIterator_Segment_CompactionResult_Stream { iter, end, mut data } = *begin_1.op_deref();
             stream = stream.wrapping_add(1);
-            if __Cr_op_ne_T_T_222_fef81::<ExternalPointerTableEntry, 536870912>(parts.iter, parts.end) {
-                let mut segment = *parts.iter.__Cr_op_deref_const_72505();
+            if __Cr_op_ne_T_T_222_fef81::<ExternalPointerTableEntry, 536870912>(iter, end) {
+                let mut segment = *iter.__Cr_op_deref_const_72505();
                 if !result.__Cr_to_bool_const_d0cc5()
                     || (*__Cr_optional_695cf::<
                         pair_Segment_CompactionResult,
@@ -791,9 +791,7 @@ impl SegmentsIterator_Segment_CompactionResult {
                     __Cr_optional_695cf::<
                         pair_Segment_CompactionResult,
                         __optional_move_base_pair_Segment_CompactionResult_1,
-                    >::emplace_Segment_ref_813f(
-                        &raw mut result, &raw mut segment, &raw mut parts.data
-                    );
+                    >::emplace_Segment_ref_813f(&raw mut result, &raw mut segment, &raw mut data);
                 }
             }
             __wrap_iter::<*mut SegmentsIterator_Segment_CompactionResult_Stream>::__Cr_op_inc_0be8d(&raw mut begin_1);
@@ -1122,6 +1120,9 @@ impl ExternalPointerTableEntry {
         __atomic_base_42d4::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 }
+
+//  We expect ExternalPointerTable entries to consist of a single 64-bit word.
+const _: () = assert!(size_of::<ExternalPointerTableEntry>() == 8);
 
 /// *
 /// Trait used to implement table compaction for ExternalPointerTableEntry.

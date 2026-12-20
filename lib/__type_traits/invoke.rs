@@ -22,7 +22,7 @@ use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_pt
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector__ConstructTransaction};
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::list::{__Cr_list_f801f, list_tuple_i8};
 use crate::lib::span::__Cr_span_af3c9;
@@ -191,7 +191,7 @@ use crate::lib::variant::{
     variant_i8_ElementOfImplCorpusType,
 };
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_OpIndex_1;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 #[cfg(feature = "v8")]
 use crate::src::base::string_format::{impl__FormattedStringPart_53111, impl__FormattedStringPart_e418b};
 #[cfg(feature = "v8")]
@@ -716,7 +716,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_88_9e227<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_V_String__ref_88<T: Copy, U: Copy>(
-    ret: *mut SmallVector_OpIndex_1,
+    ret: *mut base_SmallVector_fb147<OpIndex, 1>,
     __args: *mut AssemblerOpInterface_WasmCallBuiltinThroughJumptable_Lambda<
         ReducerBase<GraphEmitter<StackBottom<T, U>>>,
     >,
@@ -2593,79 +2593,6 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_b85b9<T: Cop
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn __Cr___invoke_Lambda_ref_T_88_88903<T: Copy>(
-    __args: *mut __ctor___generic_construct_Lambda<
-        __variant_detail___traits_3951b<
-            ElementOfImplCorpusType,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        >,
-        *const __variant_detail___copy_constructor_f4995<
-            __variant_detail___traits_3951b<
-                ElementOfImplCorpusType,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-            >,
-            __variant_detail___base_0c6d9<
-                1,
-                ElementOfImplCorpusType,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
-            >,
-        >,
-        __variant_detail___base_0c6d9<
-            1,
-            ElementOfImplCorpusType,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
-    >,
-    __args_2: *const __alt<3, __Cr_vector_a38e9<T, allocator<T>>>,
-) where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    __ctor___generic_construct_Lambda::<
-        __variant_detail___traits_3951b<
-            ElementOfImplCorpusType,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        >,
-        *const __variant_detail___copy_constructor_f4995<
-            __variant_detail___traits_3951b<
-                ElementOfImplCorpusType,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-            >,
-            __variant_detail___base_0c6d9<
-                1,
-                ElementOfImplCorpusType,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
-            >,
-        >,
-        __variant_detail___base_0c6d9<
-            1,
-            ElementOfImplCorpusType,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
-    >::__variant_detail_call_T_const_834_88033(__args, __args_2);
-}
-
-#[cfg(feature = "unittests")]
-#[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_11227<T: Copy>(
     __args: *mut __ctor___generic_construct_Lambda<
         __variant_detail___traits_3951b<
@@ -2874,7 +2801,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_f43e9<T: Copy>(
             __Cr_vector_a38e9<T, allocator<T>>,
             __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
-    >::__variant_detail_call_T_const_834_7633b(__args, __args_2);
+    >::call(__args, __args_2);
 }
 
 #[cfg(feature = "v8")]

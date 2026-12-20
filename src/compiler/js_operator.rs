@@ -3725,16 +3725,16 @@ impl JSOperatorGlobalCache_ToObjectOperator {
     }
 }
 
-pub static GetJSOperatorGlobalCache_object: rt::Global<LeakyObject<JSOperatorGlobalCache, 1656>> = rt::Global::zeroed();
+pub static GetJSOperatorGlobalCache_object: rt::Global<LeakyObject<JSOperatorGlobalCache>> = rt::Global::zeroed();
 
 pub static GetJSOperatorGlobalCache_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetJSOperatorGlobalCache() -> *mut JSOperatorGlobalCache {
     if GetJSOperatorGlobalCache_object_guard.begin() {
-        LeakyObject::<JSOperatorGlobalCache, 1656>::base_ctor_233_814c9(GetJSOperatorGlobalCache_object.p());
+        LeakyObject::<JSOperatorGlobalCache>::base_ctor_233_814c9(GetJSOperatorGlobalCache_object.p());
         GetJSOperatorGlobalCache_object_guard.end();
     }
-    LeakyObject::<JSOperatorGlobalCache, 1656>::base_get_79fc9(GetJSOperatorGlobalCache_object.p())
+    LeakyObject::<JSOperatorGlobalCache>::base_get_79fc9(GetJSOperatorGlobalCache_object.p())
 }
 
 impl JSOperatorBuilder {

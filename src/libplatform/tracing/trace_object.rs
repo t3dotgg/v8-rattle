@@ -73,7 +73,7 @@ impl TraceObject {
                     arg_convertables.offset(i as isize),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let copy = (flags & (1 << 0)) != 0;
         // Allocate a long string to fit all string copies.
@@ -87,7 +87,7 @@ impl TraceObject {
                 if *(&raw mut (*this).arg_types_ as *mut u8).offset(i as isize) == 6 {
                     *(&raw mut (*this).arg_types_ as *mut u8).offset(i as isize) = 7;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let mut arg_is_copy = rt::room!([bool; kTraceMaxNumArgs as usize]);
@@ -118,7 +118,7 @@ impl TraceObject {
                         &raw mut ptr,
                         (&raw mut (*this).arg_names_ as *mut *const i8).offset(i as isize),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             let mut i: i32 = 0;
@@ -129,7 +129,7 @@ impl TraceObject {
                         (*(&raw mut (*this).arg_values_ as *mut TraceObject_ArgValue).offset(i as isize)).as_string(),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }

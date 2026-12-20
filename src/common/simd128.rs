@@ -20,9 +20,7 @@ pub struct Simd128 {
 
 impl Simd128 {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { val_: __Cr_array_b7f31::<u8, 16> { __elems_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }
-    }
+    pub unsafe fn new() -> Self { Self { val_: __Cr_array_b7f31::<u8, 16> { __elems_: [0; 16] } } }
 
     #[cfg(feature = "unittests")]
     #[inline]

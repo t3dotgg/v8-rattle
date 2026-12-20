@@ -42,16 +42,16 @@ pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_afc6c(
                         break 'write_four_bytes;
                     }
                     VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value = value.wrapping_shr(kContinueShift);
+                    value >>= kContinueShift;
                 }
                 VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value = value.wrapping_shr(kContinueShift);
+                value >>= kContinueShift;
             }
             VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value = value.wrapping_shr(kContinueShift);
+            value >>= kContinueShift;
         }
         VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value = value.wrapping_shr(kContinueShift);
+        value >>= kContinueShift;
     }
     // The last value written doesn't need a continuation bit.
     VLQEncodeUnsigned_allocator_u8_Lambda::call(process_byte, value as u8);
@@ -81,16 +81,16 @@ pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_86be7(
                         break 'write_four_bytes;
                     }
                     RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value = value.wrapping_shr(kContinueShift);
+                    value >>= kContinueShift;
                 }
                 RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value = value.wrapping_shr(kContinueShift);
+                value >>= kContinueShift;
             }
             RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value = value.wrapping_shr(kContinueShift);
+            value >>= kContinueShift;
         }
         RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value = value.wrapping_shr(kContinueShift);
+        value >>= kContinueShift;
     }
     // The last value written doesn't need a continuation bit.
     RelocInfoWriter_WriteLongPCJump_Lambda::call(process_byte, value as u8);
@@ -120,16 +120,16 @@ pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_22ef4(
                         break 'write_four_bytes;
                     }
                     UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value = value.wrapping_shr(kContinueShift);
+                    value >>= kContinueShift;
                 }
                 UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value = value.wrapping_shr(kContinueShift);
+                value >>= kContinueShift;
             }
             UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value = value.wrapping_shr(kContinueShift);
+            value >>= kContinueShift;
         }
         UnsignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value = value.wrapping_shr(kContinueShift);
+        value >>= kContinueShift;
     }
     // The last value written doesn't need a continuation bit.
     UnsignedOperand_WriteVLQ_Lambda::call(process_byte, value as u8);
@@ -159,16 +159,16 @@ pub unsafe fn base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_f1b46(
                         break 'write_four_bytes;
                     }
                     SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value = value.wrapping_shr(kContinueShift);
+                    value >>= kContinueShift;
                 }
                 SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value = value.wrapping_shr(kContinueShift);
+                value >>= kContinueShift;
             }
             SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value = value.wrapping_shr(kContinueShift);
+            value >>= kContinueShift;
         }
         SignedOperand_WriteVLQ_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value = value.wrapping_shr(kContinueShift);
+        value >>= kContinueShift;
     }
     // The last value written doesn't need a continuation bit.
     SignedOperand_WriteVLQ_Lambda::call(process_byte, value as u8);
@@ -205,7 +205,7 @@ pub struct VLQEncodeUnsigned_allocator_u8_Lambda {
 
 impl VLQEncodeUnsigned_allocator_u8_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, value: u8) { vector_JsType::__Cr_push_back_T_7444b((*this).data, value); }
+    pub unsafe fn call(this: *const Self, value: u8) { vector_JsType::__Cr_push_back_T_6a5d9((*this).data, value); }
 }
 
 /// Decodes a variable-length encoded unsigned value from bytes returned by
@@ -286,5 +286,5 @@ pub unsafe fn VLQDecode(data_start: *const u8, index: *mut i32) -> i32 {
     let bits = VLQDecodeUnsigned_u8_ptr(data_start, index);
     let is_negative = (bits & 1) == 1;
     let result = (bits >> 1) as i32;
-    if is_negative { result.wrapping_neg() } else { result }
+    if is_negative { -result } else { result }
 }

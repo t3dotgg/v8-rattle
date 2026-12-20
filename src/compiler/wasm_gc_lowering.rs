@@ -194,7 +194,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_,
                 MachineType::TaggedPointer(),
                 map,
-                (offset_of!(Map, dependent_code_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(Map, dependent_code_) as i32).wrapping_sub(kHeapObjectTag),
             );
             GraphAssembler::Goto_Node_ptr(
                 &raw mut (*this).gasm_.base,
@@ -233,7 +233,7 @@ impl WasmGCLowering {
                         &raw mut (*this).gasm_,
                         MachineType::TaggedSigned(),
                         type_info,
-                        (offset_of!(WasmTypeInfo, supertypes_length_) - kHeapObjectTag as usize) as i32,
+                        (offset_of!(WasmTypeInfo, supertypes_length_) as i32).wrapping_sub(kHeapObjectTag),
                     ),
                 );
                 GraphAssembler::GotoIfNot_Node_ptr_BranchHint(
@@ -479,7 +479,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_,
                 MachineType::TaggedPointer(),
                 map,
-                (offset_of!(Map, dependent_code_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(Map, dependent_code_) as i32).wrapping_sub(kHeapObjectTag),
             );
             WasmGraphAssembler::TrapUnless(
                 &raw mut (*this).gasm_,
@@ -522,7 +522,7 @@ impl WasmGCLowering {
                         &raw mut (*this).gasm_,
                         MachineType::TaggedSigned(),
                         type_info,
-                        (offset_of!(WasmTypeInfo, supertypes_length_) - kHeapObjectTag as usize) as i32,
+                        (offset_of!(WasmTypeInfo, supertypes_length_) as i32).wrapping_sub(kHeapObjectTag),
                     ),
                 );
                 WasmGraphAssembler::TrapUnless(
@@ -1044,7 +1044,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_,
                 MachineType::TaggedPointer(),
                 input,
-                (offset_of!(WasmCustomMapWrapper, wrapped_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(WasmCustomMapWrapper, wrapped_) as i32).wrapping_sub(kHeapObjectTag),
             ),
         );
         GraphAssembler::Bind::<1>(&raw mut (*this).gasm_.base, &raw mut end_label);
@@ -1095,7 +1095,7 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_,
             MachineType::TaggedPointer(),
             object,
-            (offset_of!(WasmCustomMap, js_wrapper_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(WasmCustomMap, js_wrapper_) as i32).wrapping_sub(kHeapObjectTag),
         );
         GraphAssembler::GotoIfNot_Node_ptr(
             &raw mut (*this).gasm_.base,
@@ -1347,7 +1347,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_,
                 MachineType::Uint32(),
                 object,
-                (offset_of!(WasmArray, length_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(WasmArray, length_) as i32).wrapping_sub(kHeapObjectTag),
             )
         };
         if use_null_trap {
@@ -1376,7 +1376,7 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_,
             ObjectAccess::new(MachineType::Uint32(), kNoWriteBarrier),
             object,
-            (offset_of!(WasmArray, length_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(WasmArray, length_) as i32).wrapping_sub(kHeapObjectTag),
             length,
         );
         AdvancedReducer::Replace(set_length)

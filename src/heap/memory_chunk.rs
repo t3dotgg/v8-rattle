@@ -10,7 +10,7 @@ use crate::src::base::atomicops::SeqCst_MemoryFence;
 use crate::src::base::build_config::kPageSizeBits;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_5d25d, base_CmpEQImpl_T_T_424_ff5e1};
-use crate::src::common::globals::kContiguousReadOnlySpaceMask;
+use crate::src::common::globals::{kClearedWeakHeapObjectLower32, kContiguousReadOnlySpaceMask};
 use crate::src::common::ptr_compr::{MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::copies::base::flags::{op_and, op_and_Flags_Flag_usize_ref};
 use crate::src::execution::isolate::Isolate;
@@ -89,7 +89,18 @@ impl MemoryChunk {
         let ro_via_address = (this as usize & kContiguousReadOnlySpaceMask) == 0;
         ro_via_address
     }
+}
 
+// This check is here to ensure that the lower 32 bits of any real heap object
+// can't overlap with the lower 32 bits of cleared weak reference value and
+// therefore it's enough to compare only the lower 32 bits of a
+// Tagged<MaybeObject> in order to figure out if it's a cleared weak reference
+// or not.
+const _: () = assert!(kClearedWeakHeapObjectLower32 > 0);
+
+const _: () = assert!((kClearedWeakHeapObjectLower32 as usize) < size_of::<MemoryChunk>());
+
+impl MemoryChunk {
     pub unsafe fn ctor(this: *mut Self, flags: Flags<MemoryChunk_Flag>, metadata: *mut BasePage) {
         (*this).untrusted_main_thread_flags_ = flags;
         let metadata_index = Self::MetadataTableIndex(Self::address(this));
@@ -124,20 +135,17 @@ impl MemoryChunk {
         {
             const { assert!(kPtrComprCageReservationSize == kPtrComprCageBaseAlignment) };
             let offset = V8HeapCompressionSchemeImpl::<MainCage>::CompressAny(chunk_address);
-            (MemoryChunkConstants::kMainCageMetadataOffset as u32)
-                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+            (MemoryChunkConstants::kMainCageMetadataOffset as u32).wrapping_add(offset >> kPageSizeBits)
         } else if VirtualMemoryCage::region(IsolateGroup::GetTrustedPtrComprCage(IsolateGroup::current()))
             .contains(chunk_address)
         {
             let offset = V8HeapCompressionSchemeImpl::<TrustedCage>::CompressAny(chunk_address);
-            (MemoryChunkConstants::kTrustedSpaceMetadataOffset as u32)
-                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+            (MemoryChunkConstants::kTrustedSpaceMetadataOffset as u32).wrapping_add(offset >> kPageSizeBits)
         } else {
             let code_range = IsolateGroup::GetCodeRange(IsolateGroup::current());
             let offset =
                 chunk_address.wrapping_sub(VirtualMemoryCage::base(code_range as *const VirtualMemoryCage)) as u32;
-            (MemoryChunkConstants::kCodeRangeMetadataOffset as u32)
-                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+            (MemoryChunkConstants::kCodeRangeMetadataOffset as u32).wrapping_add(offset >> kPageSizeBits)
         };
         index
     }
@@ -413,9 +421,7 @@ pub struct hash_const_MemoryChunk_ptr {
 
 impl hash_const_MemoryChunk_ptr {
     #[inline(always)]
-    pub unsafe fn call(self, chunk: *const MemoryChunk) -> usize {
-        (chunk as usize as u32).wrapping_shr(kPageSizeBits as u32) as usize
-    }
+    pub unsafe fn call(self, chunk: *const MemoryChunk) -> usize { (chunk as usize as u32 >> kPageSizeBits) as usize }
 }
 
 #[repr(C)]

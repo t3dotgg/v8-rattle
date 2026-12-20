@@ -222,7 +222,7 @@ impl<T: Copy> __Cr___specialized_algorithm_ab251<__single_iterator<__bit_iterato
         // do middle whole words
         let nw = __n / bits_per_word as usize;
         __fill_n_T_usize_T_39::<usize>(__first.__seg_, nw, &0);
-        __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
+        __n = __n.wrapping_sub(nw * bits_per_word as usize);
         // do last partial word
         if __n > 0 {
             __first.__seg_ = __first.__seg_.add(nw);
@@ -244,7 +244,7 @@ impl<T: Copy> __Cr___specialized_algorithm_ab251<__single_iterator<__bit_iterato
         // do middle whole words
         let nw = __n / bits_per_word as usize;
         __fill_n_T_usize_T_39::<usize>(__first.__seg_, nw, &usize::MAX);
-        __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
+        __n = __n.wrapping_sub(nw * bits_per_word as usize);
         // do last partial word
         if __n > 0 {
             __first.__seg_ = __first.__seg_.add(nw);
@@ -360,7 +360,7 @@ impl __specialized_algorithm___copy_e852 {
                 __result.__ctz_ = (ddn.wrapping_add(__result.__ctz_ as usize) % bits_per_word as usize) as u32;
                 dn = dn.wrapping_sub(ddn as isize);
                 if dn > 0 {
-                    m = __trailing_mask_usize((bits_per_word as isize).wrapping_sub(dn) as u32);
+                    m = __trailing_mask_usize((bits_per_word as isize - dn) as u32);
                     *__result.__seg_ &= !m;
                     *__result.__seg_ |= b.wrapping_shr((__first.__ctz_ as usize).wrapping_add(ddn) as u32);
                     __result.__ctz_ = dn as u32;

@@ -77,7 +77,7 @@ use crate::src::base::numerics::safe_conversions::saturated_cast_i32_1c89;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::SmallVector_i32_32;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
@@ -232,8 +232,8 @@ use crate::src::objects::script::{
 };
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8, SlotBase_OffHeapObjectSlot_u32_4,
-    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8,
+    SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
@@ -835,7 +835,11 @@ impl HeapSnapshot {
         __Cr_deque_04573::<HeapEntry>::__Cr_back_9931f::<12>(&raw mut (*this).entries_)
     }
 
-    pub unsafe fn AddScriptLineEnds(this: *mut Self, mut script_id: i32, line_ends: *mut SmallVector_i32_32) {
+    pub unsafe fn AddScriptLineEnds(
+        this: *mut Self,
+        mut script_id: i32,
+        line_ends: *mut base_SmallVector_fb147<i32, 32>,
+    ) {
         unordered_map_i32_SmallVector_i32_32::emplace_i32_ref_SmallVector_i32_32(
             &raw mut (*this).scripts_line_ends_map_,
             &raw mut script_id,
@@ -843,7 +847,7 @@ impl HeapSnapshot {
         );
     }
 
-    pub unsafe fn GetScriptLineEnds(this: *mut Self, script_id: i32) -> *mut SmallVector_i32_32 {
+    pub unsafe fn GetScriptLineEnds(this: *mut Self, script_id: i32) -> *mut base_SmallVector_fb147<i32, 32> {
         unordered_map_i32_SmallVector_i32_32::__Cr_op_index_i32_ref_51406(
             &raw mut (*this).scripts_line_ends_map_,
             &raw const script_id,
@@ -1270,7 +1274,7 @@ impl HeapObjectsMap {
                     vector_HeapStatsUpdate::__Cr_clear_b473f(&raw mut stats_buffer);
                 }
             }
-            time_interval_index = time_interval_index.wrapping_add(1);
+            time_interval_index += 1;
         }
         if !vector_HeapStatsUpdate::empty(&raw const stats_buffer) {
             let result: OutputStream_WriteResult = ((**(stream as *const *const OutputStream_vtable))
@@ -2451,7 +2455,7 @@ impl V8HeapExplorer {
         ) {
             let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
             {
-                rt::temp!(t_1, SmallVector_i32_32);
+                rt::temp!(t_1, base_SmallVector_fb147<i32, 32>);
                 HeapSnapshot::AddScriptLineEnds(
                     (*this).snapshot_,
                     Script::id((*script).internal_op_arrow_const_e867b().op_arrow()),
@@ -2756,7 +2760,7 @@ impl IndexedReferencesExtractor {
                 ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases),
                 slot,
             );
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut slot.base);
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut slot.base);
         }
     }
 
@@ -4089,11 +4093,11 @@ impl V8HeapExplorer {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key_index = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
-                { kEntrySize },
-                { kElementsStartIndex },
-            >(i)
-            .wrapping_add(kEntryKeyIndex);
+            let key_index =
+                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(i) + kEntryKeyIndex;
             let value_index = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i);
             let key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -4787,7 +4791,7 @@ impl V8HeapExplorer {
                     Context::get_RelaxedLoadTag(context.op_arrow(), index, kRelaxedLoad),
                     Context::OffsetOfElementAt(index),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             const { assert!(Context::NEXT_CONTEXT_LINK as i32 == Context::FIRST_WEAK_SLOT as i32) };
             const { assert!(Context::FIRST_WEAK_SLOT as i32 + 1 == Context::NATIVE_CONTEXT_SLOTS as i32) };
@@ -6135,7 +6139,7 @@ impl V8HeapExplorer {
                 ),
                 <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(i as i32),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -6318,7 +6322,7 @@ impl V8HeapExplorer {
                     false,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -6567,7 +6571,7 @@ impl V8HeapExplorer {
                     let i = InternalIndex::op_deref(&raw mut begin_2);
                     if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::IsKey(
                         roots,
-                        HashTable::<GlobalDictionary, GlobalDictionaryShape>::KeyAt::<
+                        HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_KeyAt_InternalIndex_a94f5::<
                             { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
                             {
                                 HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf
@@ -6603,7 +6607,7 @@ impl V8HeapExplorer {
             while begin_3.op_ne(end_3) {
                 'next: {
                     let i = InternalIndex::op_deref(&raw mut begin_3);
-                    let k = HashTable::<NameDictionary, NameDictionaryShape>::KeyAt::<
+                    let k = HashTable::<NameDictionary, NameDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
                     >(
@@ -6612,7 +6616,7 @@ impl V8HeapExplorer {
                     if !HashTable::<NameDictionary, NameDictionaryShape>::IsKey(roots, k) {
                         break 'next;
                     }
-                    let value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                    let value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                         { NameDictionary::kEntryValueIndex },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -6729,7 +6733,7 @@ impl V8HeapExplorer {
             while begin_1.op_ne(end_1) {
                 'next: {
                     let i = InternalIndex::op_deref(&raw mut begin_1);
-                    let k = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                    let k = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                     >(
@@ -6748,7 +6752,7 @@ impl V8HeapExplorer {
                         this,
                         entry,
                         index as i32,
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                             { NumberDictionary::kEntryValueIndex },
                             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                             {
@@ -6868,7 +6872,7 @@ impl V8HeapExplorer {
                     _ => {}
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -6944,7 +6948,7 @@ impl V8HeapExplorer {
                     _ => {}
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -6966,7 +6970,7 @@ impl V8HeapExplorer {
                 .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
             Self::SetElementReference(this, entry, i as i32, value);
             Self::MarkVisitedField(this, WasmArray::element_offset(obj.op_arrow(), i) as i32);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -9250,7 +9254,7 @@ impl HeapSnapshotJSONSerializer {
             if OutputStreamWriter::aborted((*this).writer_) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -9446,7 +9450,7 @@ impl HeapSnapshotJSONSerializer {
             if OutputStreamWriter::aborted((*this).writer_) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -9473,7 +9477,7 @@ impl HeapSnapshotJSONSerializer {
             if OutputStreamWriter::aborted((*this).writer_) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -9499,7 +9503,7 @@ impl HeapSnapshotJSONSerializer {
             if OutputStreamWriter::aborted((*this).writer_) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -9519,7 +9523,7 @@ impl HeapSnapshotJSONSerializer {
             if OutputStreamWriter::aborted((*this).writer_) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -9536,7 +9540,7 @@ impl HeapSnapshotJSONSerializer {
             if OutputStreamWriter::aborted((*this).writer_) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9600,7 +9604,7 @@ pub struct HeapGraphEdge {
 
 impl HeapGraphEdge {
     #[inline(always)]
-    pub unsafe fn index_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(16) as *mut i32 }
+    pub unsafe fn index_(&self) -> *mut i32 { &raw const self.name_ as *mut i32 }
 }
 
 pub type HeapGraphEdge_Type = u32;
@@ -9655,7 +9659,7 @@ pub struct HeapEntry {
 
 impl HeapEntry {
     #[inline(always)]
-    pub unsafe fn children_end_index_(&self) -> *mut u32 { (&raw const *self as *mut u8).add(4) as *mut u32 }
+    pub unsafe fn children_end_index_(&self) -> *mut u32 { &raw const self.children_count_ as *mut u32 }
 }
 const _: () = assert!(HeapEntry::kNumTypes as i32 <= 1 << 4);
 

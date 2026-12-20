@@ -166,7 +166,7 @@ impl WasmLoadElimination {
         }
         if kWasmI8.op_eq(field_type) || kWasmI16.op_eq(field_type) {
             let ret_: *mut Node = if is_signed {
-                let shift: i32 = 32i32.wrapping_sub(8i32.wrapping_mul(field_type.base.value_kind_size() as i32));
+                let shift: i32 = 32 - 8 * field_type.base.value_kind_size() as i32;
                 TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     MachineOperatorBuilder::Word32Sar(Self::machine(this)),
@@ -179,9 +179,8 @@ impl WasmLoadElimination {
                     MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, shift),
                 )
             } else {
-                let mask: i32 = 1i32
-                    .wrapping_shl(8i32.wrapping_mul(field_type.base.value_kind_size() as i32) as u32)
-                    .wrapping_sub(1);
+                let mask: i32 =
+                    1i32.wrapping_shl((8 * field_type.base.value_kind_size() as i32) as u32).wrapping_sub(1);
                 TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     MachineOperatorBuilder::Word32And(Self::machine(this)),
@@ -755,7 +754,7 @@ impl WasmLoadElimination {
         let mut i: i32 = 1;
         while i < Node::InputCount(node).wrapping_sub(1) {
             queue_Node_ptr::__Cr_push_T_6fcc7::<64>(&raw mut queue, &mut Node::InputAt(node, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while !queue_Node_ptr::__Cr_empty_const_db18b(&raw const queue) {
             let current = *queue_Node_ptr::__Cr_front_b235f::<64>(&raw mut queue);
@@ -812,7 +811,7 @@ impl WasmLoadElimination {
                         &raw mut queue,
                         &mut NodeProperties::GetEffectInput(current, i),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }

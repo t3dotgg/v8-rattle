@@ -161,7 +161,7 @@ impl FuzzingBitGen {
             {
                 let mut t_2 = rt::room!(FuzzingBitGen_InvokeMock_Lambda_136);
                 rt::temp!(t_1, flat_hash_map_FastTypeIdType_a1b0);
-                <NoDestructor<flat_hash_map_FastTypeIdType_a1b0>>::ctor(
+                NoDestructor::<flat_hash_map_FastTypeIdType_a1b0>::ctor(
                     FuzzingBitGen_InvokeMock_fuzzing_map.start(),
                     {
                         FuzzingBitGen_InvokeMock_Lambda_136::call(t_1.p(), {
@@ -176,7 +176,7 @@ impl FuzzingBitGen {
         }
         let it =
             container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::find_FastTypeIdType_const(
-                <NoDestructor<flat_hash_map_FastTypeIdType_a1b0>>::op_arrow(FuzzingBitGen_InvokeMock_fuzzing_map.p())
+                NoDestructor::<flat_hash_map_FastTypeIdType_a1b0>::op_arrow(FuzzingBitGen_InvokeMock_fuzzing_map.p())
                     as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>,
                 &raw const key_id,
             );
@@ -187,7 +187,7 @@ impl FuzzingBitGen {
             &raw const it,
             &container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::end_const::<
                 map_slot_type_FastTypeIdType_fn,
-            >(<NoDestructor<flat_hash_map_FastTypeIdType_a1b0>>::op_arrow(
+            >(NoDestructor::<flat_hash_map_FastTypeIdType_a1b0>::op_arrow(
                 FuzzingBitGen_InvokeMock_fuzzing_map.p(),
             )
                 as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>),

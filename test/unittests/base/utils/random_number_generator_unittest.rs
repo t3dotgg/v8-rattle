@@ -65,6 +65,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -103,15 +104,24 @@ pub static RandomNumberGeneratorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(RandomNumberGeneratorTest, base.base_WithParamInterface_i32) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest::dtor((p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest)
+                RandomNumberGeneratorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(RandomNumberGeneratorTest, base.base_WithParamInterface_i32))
+                        as *mut RandomNumberGeneratorTest,
+                )
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest::dtor((p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(RandomNumberGeneratorTest, base.base_WithParamInterface_i32))
+                        as *mut RandomNumberGeneratorTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(RandomNumberGeneratorTest, base.base_WithParamInterface_i32))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -340,19 +350,29 @@ pub static RandomNumberGeneratorTest_NextIntWithMaxValue_Test_VTABLE: rt::Const<
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextIntWithMaxValue_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextIntWithMaxValue_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextIntWithMaxValue_Test
-                )
+                RandomNumberGeneratorTest_NextIntWithMaxValue_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextIntWithMaxValue_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextIntWithMaxValue_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextIntWithMaxValue_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextIntWithMaxValue_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextIntWithMaxValue_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextIntWithMaxValue_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextIntWithMaxValue_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextIntWithMaxValue_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -535,19 +555,29 @@ pub static RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test_VTABLE: 
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test
-                )
+                RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -709,40 +739,52 @@ pub struct RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test_vta
 pub static RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test_VTABLE: rt::Const<(
     rt::VTable<RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<i32>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots: RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test_vtable {
-                destroy: RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor,
-                delete: |p0| unsafe {
-                    RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-                TestBody: RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::TestBody,
-                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test_vtable {
+            destroy: RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor,
+            delete: |p0| unsafe {
+                RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
             },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-        rt::VTable {
-            offset_to_top: -16,
-            type_info: std::ptr::null(),
-            slots: WithParamInterface_vtable::<i32> {
-                destroy: |p0| unsafe {
-                    RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test)
-                },
-                delete: |p0| unsafe {
-                    RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor((p0 as *mut u8).sub(16)
-                        as *mut RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test);
-                    rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
-                },
-                _of: std::marker::PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_vtable::<i32> {
+            destroy: |p0| unsafe {
+                RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test)
             },
+            delete: |p0| unsafe {
+                RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test::dtor(
+                    (p0 as *mut u8).sub(offset_of!(
+                        RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
+                        base.base.base_WithParamInterface_i32
+                    )) as *mut RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
+                );
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
         },
-    ));
+    },
+));
 
 impl RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test {
     #[inline]
@@ -1442,41 +1484,52 @@ pub struct RandomNumberGeneratorTest_NextSample0_Test_vtable {
 pub static RandomNumberGeneratorTest_NextSample0_Test_VTABLE: rt::Const<(
     rt::VTable<RandomNumberGeneratorTest_NextSample0_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<i32>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: RandomNumberGeneratorTest_NextSample0_Test_vtable {
-            destroy: RandomNumberGeneratorTest_NextSample0_Test::dtor,
-            delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSample0_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: RandomNumberGeneratorTest_NextSample0_Test_vtable {
+                destroy: RandomNumberGeneratorTest_NextSample0_Test::dtor,
+                delete: |p0| unsafe {
+                    RandomNumberGeneratorTest_NextSample0_Test::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+                TestBody: RandomNumberGeneratorTest_NextSample0_Test::TestBody,
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: RandomNumberGeneratorTest_NextSample0_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -16,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<i32> {
-            destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSample0_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSample0_Test
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(
+                RandomNumberGeneratorTest_NextSample0_Test,
+                base.base.base_WithParamInterface_i32
+            ) as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<i32> {
+                destroy: |p0| unsafe {
+                    RandomNumberGeneratorTest_NextSample0_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        RandomNumberGeneratorTest_NextSample0_Test,
+                        base.base.base_WithParamInterface_i32
+                    ))
+                        as *mut RandomNumberGeneratorTest_NextSample0_Test)
+                },
+                delete: |p0| unsafe {
+                    RandomNumberGeneratorTest_NextSample0_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        RandomNumberGeneratorTest_NextSample0_Test,
+                        base.base.base_WithParamInterface_i32
+                    ))
+                        as *mut RandomNumberGeneratorTest_NextSample0_Test);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        RandomNumberGeneratorTest_NextSample0_Test,
+                        base.base.base_WithParamInterface_i32
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSample0_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSample0_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl RandomNumberGeneratorTest_NextSample0_Test {
     #[inline]
@@ -1607,19 +1660,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlow0_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlow0_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlow0_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlow0_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlow0_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlow0_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlow0_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlow0_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlow0_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlow0_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlow0_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlow0_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlow0_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1738,41 +1801,52 @@ pub struct RandomNumberGeneratorTest_NextSample1_Test_vtable {
 pub static RandomNumberGeneratorTest_NextSample1_Test_VTABLE: rt::Const<(
     rt::VTable<RandomNumberGeneratorTest_NextSample1_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<i32>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: RandomNumberGeneratorTest_NextSample1_Test_vtable {
-            destroy: RandomNumberGeneratorTest_NextSample1_Test::dtor,
-            delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSample1_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: RandomNumberGeneratorTest_NextSample1_Test_vtable {
+                destroy: RandomNumberGeneratorTest_NextSample1_Test::dtor,
+                delete: |p0| unsafe {
+                    RandomNumberGeneratorTest_NextSample1_Test::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+                TestBody: RandomNumberGeneratorTest_NextSample1_Test::TestBody,
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: RandomNumberGeneratorTest_NextSample1_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -16,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<i32> {
-            destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSample1_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSample1_Test
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(
+                RandomNumberGeneratorTest_NextSample1_Test,
+                base.base.base_WithParamInterface_i32
+            ) as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<i32> {
+                destroy: |p0| unsafe {
+                    RandomNumberGeneratorTest_NextSample1_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        RandomNumberGeneratorTest_NextSample1_Test,
+                        base.base.base_WithParamInterface_i32
+                    ))
+                        as *mut RandomNumberGeneratorTest_NextSample1_Test)
+                },
+                delete: |p0| unsafe {
+                    RandomNumberGeneratorTest_NextSample1_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        RandomNumberGeneratorTest_NextSample1_Test,
+                        base.base.base_WithParamInterface_i32
+                    ))
+                        as *mut RandomNumberGeneratorTest_NextSample1_Test);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        RandomNumberGeneratorTest_NextSample1_Test,
+                        base.base.base_WithParamInterface_i32
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSample1_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSample1_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl RandomNumberGeneratorTest_NextSample1_Test {
     #[inline]
@@ -1905,19 +1979,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlow1_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlow1_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlow1_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlow1_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlow1_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlow1_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlow1_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlow1_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlow1_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlow1_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlow1_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlow1_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlow1_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2055,19 +2139,27 @@ pub static RandomNumberGeneratorTest_NextSampleMax_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(RandomNumberGeneratorTest_NextSampleMax_Test, base.base.base_WithParamInterface_i32)
+            as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleMax_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleMax_Test
-                )
+                RandomNumberGeneratorTest_NextSampleMax_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleMax_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleMax_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleMax_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleMax_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleMax_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleMax_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleMax_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleMax_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2206,19 +2298,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlowMax_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlowMax_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowMax_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowMax_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlowMax_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowMax_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowMax_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowMax_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowMax_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlowMax_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowMax_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowMax_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowMax_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2356,19 +2458,29 @@ pub static RandomNumberGeneratorTest_NextSampleHalf_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleHalf_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleHalf_Test
-                )
+                RandomNumberGeneratorTest_NextSampleHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleHalf_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleHalf_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleHalf_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2508,19 +2620,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlowHalf_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlowHalf_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowHalf_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlowHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowHalf_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowHalf_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlowHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowHalf_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2661,19 +2783,29 @@ pub static RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test
-                )
+                RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2814,19 +2946,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test_VTABLE: rt:
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2967,19 +3109,29 @@ pub static RandomNumberGeneratorTest_NextSampleLessThanHalf_Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleLessThanHalf_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleLessThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleLessThanHalf_Test
-                )
+                RandomNumberGeneratorTest_NextSampleLessThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleLessThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleLessThanHalf_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleLessThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleLessThanHalf_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleLessThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleLessThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleLessThanHalf_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleLessThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3120,19 +3272,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test_VTABLE: rt:
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3273,19 +3435,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlowExcluded_Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlowExcluded_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowExcluded_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowExcluded_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlowExcluded_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcluded_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowExcluded_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowExcluded_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowExcluded_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlowExcluded_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcluded_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowExcluded_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcluded_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3435,19 +3607,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test_VTABLE: rt:
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3597,19 +3779,29 @@ pub static RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test_VTABLE: rt:
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test,
+            base.base.base_WithParamInterface_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test
-                )
+                RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test)
             },
             delete: |p0| unsafe {
-                RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test,
+                    base.base.base_WithParamInterface_i32
+                ))
+                    as *mut RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test,
+                    base.base.base_WithParamInterface_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -3731,17 +3923,7 @@ pub unsafe fn gtest_RandomSeedsRandomNumberGeneratorTest_EvalGenerateName_(
 pub unsafe fn gtest_RandomSeedsRandomNumberGeneratorTest_EvalGenerator_(ret: *mut ParamGenerator<i32>) {
     ValueArray_i32_i32_i32_i32_ed0c::to_ParamGenerator_i32_i32(
         ret,
-        &Values_i32_i32_i32_i32_aead(
-            (-2147483647i32).wrapping_sub(1),
-            -1,
-            0,
-            1,
-            42,
-            100,
-            1234567890,
-            987654321,
-            i32::MAX,
-        ),
+        &Values_i32_i32_i32_i32_aead(-2147483647 - 1, -1, 0, 1, 42, 100, 1234567890, 987654321, i32::MAX),
     );
 }
 
@@ -3860,7 +4042,7 @@ impl RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"kRandomSeeds[n] == rng.initial_seed()");
             }
-            n = n.wrapping_add(1);
+            n += 1;
         }
     }
 }
@@ -3961,22 +4143,22 @@ pub unsafe fn RandomBitCorrelation(random_bit: i32) {
             while i >= 0 {
                 *(history as *mut u32).offset(i as isize) =
                     base_bit_cast_T_144_2b5b3::<i32, u32>(&RandomNumberGenerator::NextInt(rng));
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             // Find out how many of the bits are the same as the prediction bit.
             let mut m: i32 = 0;
             for _ in 0..kRepeats {
                 let _scope = rt::scoped(HandleScope::new(isolate));
                 let random = base_bit_cast_T_144_2b5b3::<i32, u32>(&RandomNumberGenerator::NextInt(rng));
-                let mut j = ago.wrapping_sub(1);
+                let mut j = ago - 1;
                 while j >= 0 {
                     *(history as *mut u32).offset(j.wrapping_add(1) as isize) =
                         *(history as *mut u32).offset(j as isize);
-                    j = j.wrapping_sub(1);
+                    j -= 1;
                 }
                 (*history)[0] = random;
                 let predicted: i32 = if predictor_bit >= 0 {
-                    ((*(history as *mut u32).offset(ago as isize)).wrapping_shr(predictor_bit as u32) & 1) as i32
+                    ((*(history as *mut u32).offset(ago as isize) >> predictor_bit) & 1) as i32
                 } else if predictor_bit == -2 {
                     0
                 } else {

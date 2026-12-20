@@ -13,7 +13,7 @@ use crate::lib::__optional::optional::{
     __optional_move_base_LinearAreaOriginalData_0, __optional_storage_base_AllocationCounter,
     __optional_storage_base_LinearAreaOriginalData, optional_MutexGuard, optional_VMState_1, optional_pair_usize_usize,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_a8df9, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_a8df9, pair};
 use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag, IsNewGenerationTag};
 use crate::src::base::build_config::kRegularPageSize;
 use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
@@ -473,10 +473,9 @@ impl MainAllocator {
     }
 
     pub unsafe fn IsPendingAllocation(this: *mut Self, object_address: usize) -> bool {
-        let mut parts = LinearAreaOriginalData::GetTopAndLimit(Self::linear_area_original_data(this));
-        let top = __Cr_get_T_610_8d36b::<usize, usize>(&raw mut parts);
-        let limit = __Cr_get_T_610_04e97::<usize, usize>(&raw mut parts);
-        *top != 0 && *top <= object_address && object_address < *limit
+        let pair { first: top, second: limit } =
+            LinearAreaOriginalData::GetTopAndLimit(Self::linear_area_original_data(this));
+        top != 0 && top <= object_address && object_address < limit
     }
 
     pub unsafe fn EnsureAllocation(

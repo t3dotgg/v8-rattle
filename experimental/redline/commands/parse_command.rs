@@ -18,7 +18,7 @@ use crate::imports::{fputc, fputs, fwrite, stderr, stdout};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_const_string};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{
     __Cr_vector_Identifier_ptr_0287e, __Cr_vector_Scope_ptr_89828, vector_Binding_ptr, vector_pair_string_string,
     vector_string,
@@ -219,7 +219,7 @@ pub unsafe fn ProcessOne(
                 && *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut first, pos)
                     == *<basic_string<i8>>::__Cr_op_index_usize_7901d(again, pos)
             {
-                pos = pos.wrapping_add(1);
+                pos += 1;
             }
             let mut line: i32 = 0;
             let mut column: i32 = 0;
@@ -229,12 +229,9 @@ pub unsafe fn ProcessOne(
                 &raw mut line,
                 &raw mut column,
             );
-            let mut line_start = <basic_string<i8>>::rfind(
-                &raw const first,
-                b'\n' as i8,
-                if pos == 0 { 0 } else { pos.wrapping_sub(1) },
-            );
-            line_start = if line_start == usize::MAX { 0 } else { line_start.wrapping_add(1) };
+            let mut line_start =
+                <basic_string<i8>>::rfind(&raw const first, b'\n' as i8, if pos == 0 { 0 } else { pos - 1 });
+            line_start = if line_start == usize::MAX { 0 } else { line_start + 1 };
             let line_end = <basic_string<i8>>::find(&raw const first, b'\n' as i8, pos);
             let line_end2 = <basic_string<i8>>::find(again, b'\n' as i8, pos);
             {
@@ -433,7 +430,7 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
     ) {
         vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_e1ee8(
             &raw mut inputs,
-            c"<source>".as_ptr() as *const [i8; 9],
+            rt::literal(b"<source>\0"),
             inline_source,
         );
     }
@@ -468,8 +465,8 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
     while !__Cr_op_eq_T_T_bc68b::<pair_const_string_const_string>(begin_2, end_2) {
         'next: {
             let parts = begin_2.op_deref() as *const pair_const_string_const_string;
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
-            let source = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
+            let name = &raw const (*parts).first;
+            let source = &raw const (*parts).second;
             rt::local!(outcome, Outcome);
             ProcessOne(
                 outcome,

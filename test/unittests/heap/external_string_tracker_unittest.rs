@@ -659,7 +659,7 @@ impl ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreasesA
             // Allocate normal string in the new gen.
             let str_ = String_::NewFromUtf8Literal_i8_array_ref::<17, 17>(
                 isolate,
-                c"tests are great!".as_ptr() as *const [i8; 17],
+                rt::literal(b"tests are great!\0"),
                 new_string_type::kNormal,
             );
             {

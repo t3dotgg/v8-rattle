@@ -9,7 +9,7 @@ use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_68ed5;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::pointer_with_payload::RegisterState;
-use crate::src::base::small_vector::{SmallVector_BasicBlock_ptr_2, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::label::Label;
@@ -52,7 +52,7 @@ impl BasicBlock {
             if *ZoneVector::<*mut Node>::op_index(&raw mut (*this).nodes_, split) == node {
                 break;
             }
-            split = split.wrapping_add(1);
+            split += 1;
         }
         *ret = ZoneVector::<*mut Node>::internal_new_usize_Zone_ptr_b8ab7(
             ZoneVector::<*mut Node>::size(&raw const (*this).nodes_).wrapping_sub(split),
@@ -62,7 +62,7 @@ impl BasicBlock {
         while i < ZoneVector::<*mut Node>::size(ret) {
             *ZoneVector::<*mut Node>::op_index(ret, i) =
                 *ZoneVector::<*mut Node>::op_index(&raw mut (*this).nodes_, i.wrapping_add(split));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ZoneVector::<*mut Node>::internal_resize_usize_c82b9(&raw mut (*this).nodes_, split);
     }
@@ -115,7 +115,7 @@ pub struct BasicBlock {
 impl BasicBlock {
     #[inline(always)]
     pub unsafe fn edge_split_block_register_state_(&self) -> *mut *mut MergePointRegisterState {
-        (&raw const *self as *mut u8).add(48) as *mut *mut MergePointRegisterState
+        &raw const self.state_ as *mut *mut MergePointRegisterState
     }
 
     #[inline(always)]
@@ -367,7 +367,7 @@ impl BasicBlock {
                     functor,
                     Self::predecessor_at(this, i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -389,7 +389,7 @@ impl BasicBlock {
                     functor,
                     Self::predecessor_at(this, i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -408,7 +408,7 @@ impl BasicBlock {
             let mut i: i32 = 0;
             while i < Self::predecessor_count(this) {
                 JSONMaglevGraphWriter_PrintBlocks_Lambda::call(functor, Self::predecessor_at(this, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -427,7 +427,7 @@ impl BasicBlock {
             let mut i: i32 = 0;
             while i < Self::predecessor_count(this) {
                 FieldValuesTracker_CreateSnapshotFor_Lambda_1010::call(functor, Self::predecessor_at(this, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -457,7 +457,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         BasicBlock_RemovePredecessorFollowing_Lambda::call(functor, Switch::fallthrough(switch_node));
@@ -498,7 +498,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162::call(
@@ -542,7 +542,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187::call(
@@ -580,7 +580,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         GraphProcessor_ApplyPendingSplice_Lambda::<T>::call(functor, Switch::fallthrough(switch_node));
@@ -624,7 +624,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         Graph_RemoveUnreachableBlocks_Lambda_110::call(functor, Switch::fallthrough(switch_node));
@@ -659,7 +659,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         MaglevInliner_BuildInlineFunction_Lambda_406::call(functor, Switch::fallthrough(switch_node));
@@ -694,7 +694,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         MaglevLoopPeeler_BuildLoopInfo_Lambda::call(functor, Switch::fallthrough(switch_node));
@@ -729,7 +729,7 @@ impl BasicBlock {
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
                         RangeProcessor_PostProcessBasicBlock_Lambda::call(functor, Switch::fallthrough(switch_node));
@@ -992,7 +992,7 @@ impl BasicBlock_RemovePredecessorFollowing_Lambda {
             if BasicBlock::predecessor_at(succ, i) == (*this).this_ {
                 MergePointInterpreterFrameState::RemovePredecessorAt(BasicBlock::state(succ), i);
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 }
@@ -1082,11 +1082,11 @@ impl BasicBlock {
     pub const kOther: BasicBlock_Enum = 2;
 
     #[inline]
-    pub unsafe fn successors(ret: *mut SmallVector_BasicBlock_ptr_2, this: *const Self) {
+    pub unsafe fn successors(ret: *mut base_SmallVector_fb147<*mut Self, 2>, this: *const Self) {
         let control = Self::control_node(this);
         let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
         if !unconditional_control.is_null() {
-            SmallVector_BasicBlock_ptr_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+            <base_SmallVector_fb147<*mut Self, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
                 ret,
                 initializer_list::<*mut Self> {
                     __begin_: &[UnconditionalControlNode::target(unconditional_control)] as *const [*mut Self; 1]
@@ -1098,7 +1098,7 @@ impl BasicBlock {
         } else {
             let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
             if !branch.is_null() {
-                SmallVector_BasicBlock_ptr_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+                <base_SmallVector_fb147<*mut Self, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
                     ret,
                     initializer_list::<*mut Self> {
                         __begin_: &[BranchControlNode::if_true(branch), BranchControlNode::if_false(branch)]
@@ -1110,23 +1110,26 @@ impl BasicBlock {
             } else {
                 let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
                 if !switch_node.is_null() {
-                    SmallVector_BasicBlock_ptr_2::ctor::<{ base_kInlineSize_be768 }>(ret);
+                    <base_SmallVector_fb147<*mut Self, 2>>::ctor::<{ base_kInlineSize_be768 }>(ret);
                     let _succs = rt::guard(ret);
                     let mut i: i32 = 0;
                     while i < Switch::size(switch_node) {
-                        SmallVector_BasicBlock_ptr_2::push_back(
+                        <base_SmallVector_fb147<*mut Self, 2>>::base_push_back_T_935c9(
                             ret,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
-                        SmallVector_BasicBlock_ptr_2::push_back(ret, Switch::fallthrough(switch_node));
+                        <base_SmallVector_fb147<*mut Self, 2>>::base_push_back_T_935c9(
+                            ret,
+                            Switch::fallthrough(switch_node),
+                        );
                     }
                     core::mem::forget(_succs);
                 } else {
-                    *ret = rt::zeroed!(SmallVector_BasicBlock_ptr_2);
-                    SmallVector_BasicBlock_ptr_2::ctor::<{ base_kInlineSize_be768 }>(ret);
+                    *ret = rt::zeroed!(base_SmallVector_fb147<*mut Self, 2>);
+                    <base_SmallVector_fb147<*mut Self, 2>>::ctor::<{ base_kInlineSize_be768 }>(ret);
                 }
             }
         }

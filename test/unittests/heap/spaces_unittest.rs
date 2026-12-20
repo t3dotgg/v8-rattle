@@ -957,8 +957,7 @@ impl SpacesTest_CompactionSpaceMerge_Test {
         let kNumObjects: i32 = 10;
         let kNumObjectsPerPage =
             PagedSpaceBase::AreaSize(compaction_space.op_arrow() as *const PagedSpaceBase) / kMaxRegularHeapObjectSize;
-        let kExpectedPages: i32 =
-            rt::div(kNumObjects.wrapping_add(kNumObjectsPerPage).wrapping_sub(1), kNumObjectsPerPage);
+        let kExpectedPages: i32 = rt::div(kNumObjects + kNumObjectsPerPage - 1, kNumObjectsPerPage);
         for _ in 0..kNumObjects {
             let object = MainAllocator::AllocateRaw(
                 allocator,
@@ -2080,9 +2079,9 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
                 if cat != FreeList::kLastCategory {
                     vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
                         &raw mut sizes,
-                        ((*(FreeList_categories_min.p() as *const u32).offset(cat as isize)).wrapping_add(
-                            *(FreeList_categories_min.p() as *const u32).offset(cat.wrapping_add(1) as isize),
-                        ) / 2) as usize,
+                        ((*(FreeList_categories_min.p() as *const u32).offset(cat as isize))
+                            .wrapping_add(*(FreeList_categories_min.p() as *const u32).offset((cat + 1) as isize))
+                            / 2) as usize,
                     );
                 }
                 for size in rt::values(
@@ -2179,7 +2178,7 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
                     }
                 }
             }
-            cat = cat.wrapping_add(1);
+            cat += 1;
         }
     }
 }
@@ -2318,9 +2317,9 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                 if cat != FreeList::kLastCategory {
                     vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
                         &raw mut sizes,
-                        ((*(FreeList_categories_min.p() as *const u32).offset(cat as isize)).wrapping_add(
-                            *(FreeList_categories_min.p() as *const u32).offset(cat.wrapping_add(1) as isize),
-                        ) / 2) as usize,
+                        ((*(FreeList_categories_min.p() as *const u32).offset(cat as isize))
+                            .wrapping_add(*(FreeList_categories_min.p() as *const u32).offset((cat + 1) as isize))
+                            / 2) as usize,
                     );
                 }
                 for size in rt::values(
@@ -2464,7 +2463,7 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                     }
                 }
             }
-            cat = cat.wrapping_add(1);
+            cat += 1;
         }
     }
 }
@@ -4447,7 +4446,7 @@ impl SpacesTest_SizeOfInitialHeap_Test {
                 let _cmp = CmpLEImpl_usize_usize(BaseSpace::CommittedMemory(this_2), kMaxInitialSizePerSpace);
                 rt::check!(_cmp, V8_Fatal, c"heap->paged_space(i)->CommittedMemory() <= kMaxInitialSizePerSpace");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::RunJS::<
             crate::src::objects::objects::Object,
@@ -5375,7 +5374,7 @@ impl SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test {
         // Allocate an object that's too big to have more than one on a page.
 
         let object_size = RoundUp_i32(
-            (MemoryChunkLayout::AllocatableMemoryInMemoryChunk(RO_SPACE) / 2).wrapping_add(16) as i32,
+            (MemoryChunkLayout::AllocatableMemoryInMemoryChunk(RO_SPACE) / 2 + 16) as i32,
             kTaggedSize as isize,
         );
         let _cmp = CmpGTImpl_i32_usize(

@@ -14,10 +14,7 @@ use crate::lib::__tree::{
     __tree_iterator_d05c, __tree_node_117c, __tree_node_24fd, __tree_node_2807, __tree_node_36ca, __tree_node_44d3,
     __tree_node_47e4, __tree_node_4ae9, __tree_node_5666, __tree_node_6270, __tree_node_8be6, __tree_node_bafa,
 };
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_76855, __Cr_make_pair_T_T_525_9be21, pair,
-    pair_DeoptFrame_ptr_pair_Register_i32,
-};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair_DeoptFrame_ptr_pair_Register_i32};
 use crate::lib::__vector::vector::__Cr_vector_BasicBlock_ptr_65289;
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::map::{
@@ -29,6 +26,7 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numbers::double::double_to_uint64;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo_InlinedFunctionHolder;
 use crate::src::codegen::reglist_base::RegListBase;
+use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::kMaxUInt32;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::heap_refs::{
@@ -40,7 +38,6 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
-use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
@@ -49,8 +46,8 @@ use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
 use crate::src::maglev::maglev_interpreter_frame_state::MergePointInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
     DeadValue, DeoptFrame, EagerDeoptInfo, Float64Constant, HeapConstant, HoleyFloat64Constant, InitialValue,
-    InlinedAllocation, Int32Constant, IntPtrConstant, LazyDeoptInfo, Node, NodeBase, RootConstant, SmiConstant,
-    TaggedIndexConstant, TrustedConstant, Uint32Constant, ValueNode,
+    Int32Constant, IntPtrConstant, LazyDeoptInfo, Node, NodeBase, RootConstant, SmiConstant, TaggedIndexConstant,
+    TrustedConstant, Uint32Constant, ValueNode,
 };
 use crate::src::maglev::maglev_known_node_aspects::KnownNodeAspects_KNAPool;
 use crate::src::maglev::maglev_tracer::{TraceLogger, TraceNewNode, Tracer};
@@ -60,8 +57,8 @@ use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    MaglevCallSiteCandidates, SmallZoneVector_InlinedAllocation_ptr_2, ZoneAbslFlatHashMap_DeoptFrame_ptr_9842,
-    ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq, ZoneMap_RootIndex_RootConstant_ptr, ZoneVector, internal_ZoneMap_b5bd3,
+    MaglevCallSiteCandidates, ZoneAbslFlatHashMap_DeoptFrame_ptr_9842, ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq,
+    ZoneMap_RootIndex_RootConstant_ptr, ZoneMap_c792, ZoneVector, internal_ZoneMap_b5bd3,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
@@ -107,20 +104,19 @@ impl Graph {
             map_slot_type_DeoptFrame_ptr_pair_Register_i32,
         >(&raw const begin_2, &raw const end_2)
         {
-            let mut parts = *raw_hash_set_687d_iterator::container_internal_op_deref_const_30d7d(&raw const begin_2);
-            let top_frame = __Cr_get_T_610_76855::<*mut DeoptFrame, pair<Register, i32>>(&raw mut parts);
-            let result_location = __Cr_get_T_610_04e97::<*mut DeoptFrame, pair<Register, i32>>(&raw mut parts);
+            let pair_DeoptFrame_ptr_pair_Register_i32 { first: top_frame, second: result_location } =
+                *raw_hash_set_687d_iterator::container_internal_op_deref_const_30d7d(&raw const begin_2);
             {
-                rt::local!(t_2, LazyDeoptInfo);
+                rt::local!(t_3, LazyDeoptInfo);
                 LazyDeoptInfo::ctor(
-                    t_2,
+                    t_3,
                     Self::zone(this),
-                    *top_frame,
-                    (*result_location).first,
-                    (*result_location).second,
+                    top_frame,
+                    result_location.first,
+                    result_location.second,
                     FeedbackSource::new(),
                 );
-                LazyDeoptInfo::Unwrap(t_2);
+                LazyDeoptInfo::Unwrap(t_3);
             }
             raw_hash_set_687d_iterator::op_inc(&raw mut begin_2);
         }
@@ -315,7 +311,7 @@ impl Graph_RemoveUnreachableBlocks_Lambda_119 {
             {
                 MergePointInterpreterFrameState::RemovePredecessorAt(BasicBlock::state(bb), i);
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         false
     }
@@ -442,10 +438,9 @@ pub struct Graph {
     pub lazy_deopt_top_frames_: ZoneAbslFlatHashMap_DeoptFrame_ptr_9842,
     pub inlineable_calls_: MaglevCallSiteCandidates,
     pub peelable_loops_: ZoneVector<MaglevLoopPeelInfo>,
-    pub allocations_escape_map_:
-        internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
-    pub allocations_elide_map_: internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
-    pub register_inputs_: RegListBase<crate::src::codegen::x64::register_x64::Register>,
+    pub allocations_escape_map_: ZoneMap_c792,
+    pub allocations_elide_map_: ZoneMap_c792,
+    pub register_inputs_: RegListBase<Register>,
     pub heap_constants_: internal_ZoneMap_b5bd3<HeapObjectRef, *mut HeapConstant>,
     pub trusted_constants_: internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>,
     pub inlined_functions_: ZoneVector<OptimizedCompilationInfo_InlinedFunctionHolder>,
@@ -517,15 +512,9 @@ impl Graph {
         );
         MaglevCallSiteCandidates::ctor(&raw mut (*this).inlineable_calls_, Self::zone(this));
         (*this).peelable_loops_ = ZoneVector::<MaglevLoopPeelInfo>::new(Self::zone(this));
-        <internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>>::ctor(
-            &raw mut (*this).allocations_escape_map_,
-            Self::zone(this),
-        );
-        <internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>>::ctor(
-            &raw mut (*this).allocations_elide_map_,
-            Self::zone(this),
-        );
-        (*this).register_inputs_ = RegListBase::<crate::src::codegen::x64::register_x64::Register>::new();
+        ZoneMap_c792::ctor(&raw mut (*this).allocations_escape_map_, Self::zone(this));
+        ZoneMap_c792::ctor(&raw mut (*this).allocations_elide_map_, Self::zone(this));
+        (*this).register_inputs_ = RegListBase::<Register>::new();
         <internal_ZoneMap_b5bd3<HeapObjectRef, *mut HeapConstant>>::ctor(
             &raw mut (*this).heap_constants_,
             Self::zone(this),
@@ -782,7 +771,7 @@ impl Graph {
     pub unsafe fn AddLazyTopFrame(
         this: *mut Self,
         mut frame: *mut DeoptFrame,
-        result_location: Register,
+        result_location: crate::src::interpreter::bytecode_register::Register,
         result_size: i32,
     ) {
         let it = raw_hash_set_687d::container_internal_find_T_3509_929b7(
@@ -804,7 +793,10 @@ impl Graph {
             raw_hash_set_687d::emplace_19d2(
                 &raw mut (*this).lazy_deopt_top_frames_.base.base.base,
                 &raw mut frame,
-                &mut __Cr_make_pair_T_T_525_9be21::<Register, i32>(result_location, result_size),
+                &mut __Cr_make_pair_T_T_525_9be21::<crate::src::interpreter::bytecode_register::Register, i32>(
+                    result_location,
+                    result_size,
+                ),
             );
         }
     }
@@ -818,27 +810,19 @@ impl Graph {
     /// If the key K of the map escape, all the set allocations_escape_map[K] must
     /// also escape.
     #[inline]
-    pub unsafe fn allocations_escape_map(
-        this: *mut Self,
-    ) -> *mut internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
+    pub unsafe fn allocations_escape_map(this: *mut Self) -> *mut ZoneMap_c792 {
         &raw mut (*this).allocations_escape_map_
     }
 
     /// The K of the map can be elided if it hasn't escaped and all the set
     /// allocations_elide_map[K] can also be elided.
     #[inline]
-    pub unsafe fn allocations_elide_map(
-        this: *mut Self,
-    ) -> *mut internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
+    pub unsafe fn allocations_elide_map(this: *mut Self) -> *mut ZoneMap_c792 {
         &raw mut (*this).allocations_elide_map_
     }
 
     #[inline]
-    pub unsafe fn register_inputs(
-        this: *mut Self,
-    ) -> *mut RegListBase<crate::src::codegen::x64::register_x64::Register> {
-        &raw mut (*this).register_inputs_
-    }
+    pub unsafe fn register_inputs(this: *mut Self) -> *mut RegListBase<Register> { &raw mut (*this).register_inputs_ }
 
     #[inline]
     pub unsafe fn inlined_functions(

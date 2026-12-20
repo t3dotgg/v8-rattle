@@ -157,7 +157,7 @@ pub unsafe fn FindLastNonSyntheticStatement(statements: *mut ZoneList<*mut State
             }
             return stmt;
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     std::ptr::null_mut::<Statement>()
 }

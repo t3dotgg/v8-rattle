@@ -2722,7 +2722,7 @@ pub unsafe fn HasDominatingDef(
             if BasicBlock::NodeAt(block, use_pos as usize) == node {
                 return true;
             }
-            use_pos = use_pos.wrapping_sub(1);
+            use_pos -= 1;
         }
         block = BasicBlock::dominator(block);
         if block.is_null() {
@@ -2770,7 +2770,7 @@ pub unsafe fn CheckInputsDominate(schedule: *mut Schedule, block: *mut BasicBloc
                 ),
             );
         }
-        j = j.wrapping_sub(1);
+        j -= 1;
     }
     // Ensure that nodes are dominated by their control inputs;
     // kEnd is an exception, as unreachable blocks resulting from kMerge
@@ -2875,7 +2875,7 @@ impl ScheduleVerifier {
                         BitVector::Add(marked, BasicBlock::id(succ).ToInt());
                         queue_BasicBlock_ptr_69c1::__Cr_push_T_64019(&raw mut queue.base, &raw const succ);
                     }
-                    s = s.wrapping_add(1);
+                    s += 1;
                 }
             }
         }
@@ -2903,7 +2903,11 @@ impl ScheduleVerifier {
         {
             // Verify the dominance relation.
             let mut dominators = ZoneVector::<*mut BitVector>::new(zone);
-            ZoneVector::<*mut BitVector>::resize_T(&raw mut dominators, count, &std::ptr::null_mut::<BitVector>());
+            ZoneVector::<*mut BitVector>::internal_resize_usize_T_6a373(
+                &raw mut dominators,
+                count,
+                &std::ptr::null_mut::<BitVector>(),
+            );
             // Compute a set of all the nodes that dominate a given node by using
             // a forward fixpoint. O(n^2).
             let mut queue = ZoneQueue::<*mut BasicBlock>::new(zone);
@@ -2949,7 +2953,7 @@ impl ScheduleVerifier {
                             BitVector::Add(succ_doms, BasicBlock::id(block).ToInt());
                         }
                     }
-                    s = s.wrapping_add(1);
+                    s += 1;
                 }
             }
             // Verify the immediateness of dominators.
@@ -3031,7 +3035,7 @@ impl ScheduleVerifier {
             while i < BasicBlock::NodeCount(block) {
                 let node = BasicBlock::NodeAt(block, i);
                 CheckInputsDominate(schedule, block, node, (i as i32).wrapping_sub(1));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             b = b.add(1);
         }

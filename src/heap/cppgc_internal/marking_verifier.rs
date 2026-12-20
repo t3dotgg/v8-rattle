@@ -29,6 +29,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSet
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, container_internal_raw_hash_set_60269,
 };
+use rt::offset_of;
 
 impl VerificationState {
     pub unsafe fn VerifyMarked(this: *const Self, base_object_payload: *const rt::c_void) {
@@ -577,16 +578,27 @@ pub static MarkingVerifierBase_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(MarkingVerifierBase, base_StackVisitor) as isize),
         type_info: std::ptr::null(),
         slots: StackVisitor_vtable {
-            destroy: |p0| unsafe { MarkingVerifierBase::dtor((p0 as *mut u8).sub(32) as *mut MarkingVerifierBase) },
+            destroy: |p0| unsafe {
+                MarkingVerifierBase::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MarkingVerifierBase, base_StackVisitor)) as *mut MarkingVerifierBase
+                )
+            },
             delete: |p0| unsafe {
-                MarkingVerifierBase::dtor((p0 as *mut u8).sub(32) as *mut MarkingVerifierBase);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                MarkingVerifierBase::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MarkingVerifierBase, base_StackVisitor)) as *mut MarkingVerifierBase
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(MarkingVerifierBase, base_StackVisitor)) as *mut rt::c_void
+                );
             },
             VisitPointer: |p0, p1| unsafe {
-                MarkingVerifierBase::VisitPointer((p0 as *mut u8).sub(32) as *mut MarkingVerifierBase, p1)
+                MarkingVerifierBase::VisitPointer(
+                    (p0 as *mut u8).sub(offset_of!(MarkingVerifierBase, base_StackVisitor)) as *mut MarkingVerifierBase,
+                    p1,
+                )
             },
         },
     },
@@ -660,16 +672,26 @@ pub static MarkingVerifier_VTABLE: rt::Const<(rt::VTable<MarkingVerifier_vtable>
             },
         },
         rt::VTable {
-            offset_to_top: -32,
+            offset_to_top: -(offset_of!(MarkingVerifier, base.base_StackVisitor) as isize),
             type_info: std::ptr::null(),
             slots: StackVisitor_vtable {
-                destroy: |p0| unsafe { MarkingVerifier::dtor((p0 as *mut u8).sub(32) as *mut MarkingVerifier) },
+                destroy: |p0| unsafe {
+                    MarkingVerifier::dtor((p0 as *mut u8).sub(offset_of!(MarkingVerifier, base.base_StackVisitor))
+                        as *mut MarkingVerifier)
+                },
                 delete: |p0| unsafe {
-                    MarkingVerifier::dtor((p0 as *mut u8).sub(32) as *mut MarkingVerifier);
-                    rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                    MarkingVerifier::dtor((p0 as *mut u8).sub(offset_of!(MarkingVerifier, base.base_StackVisitor))
+                        as *mut MarkingVerifier);
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(MarkingVerifier, base.base_StackVisitor)) as *mut rt::c_void
+                    );
                 },
                 VisitPointer: |p0, p1| unsafe {
-                    MarkingVerifierBase::VisitPointer((p0 as *mut u8).sub(32) as *mut MarkingVerifierBase, p1)
+                    MarkingVerifierBase::VisitPointer(
+                        (p0 as *mut u8).sub(offset_of!(MarkingVerifierBase, base_StackVisitor))
+                            as *mut MarkingVerifierBase,
+                        p1,
+                    )
                 },
             },
         },

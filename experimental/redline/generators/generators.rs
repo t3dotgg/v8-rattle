@@ -67,9 +67,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_KnownKey};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_view_i32, pair_string_view_Expression_ptr,
-};
+use crate::lib::__utility::pair::{pair_const_string_view_i32, pair_string_view_Expression_ptr};
 use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77, vector_Accessor,
     vector_ApiGenerator, vector_BuiltinFunction, vector_BuiltinGlobal, vector_DiscoveredApi, vector_DiscoveredMember,
@@ -385,7 +383,7 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
                 Prop(T(ctx), <basic_string<i8>>::to_string_view(&raw const fname), func_expr) as *mut Node,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let m_obj: *mut Expression = {
         rt::temp!(t_5, __Cr_vector_Node_ptr_bfb49);
@@ -603,7 +601,7 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
                 Push(out, CodeGen::Stmt(cg, call_expr));
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if (*m).memory {
         let mem_load = Member(
@@ -2036,7 +2034,7 @@ pub unsafe fn GenFunctionDecl(
         &raw mut types,
     );
     let _params = rt::guard(params);
-    vector_JsType::__Cr_op_assign_T_d372b(
+    vector_JsType::__Cr_op_assign_T_13919(
         &raw mut (*Builder::RecordInfo((*ctx).builder, name)).parameters,
         &raw const types,
     );
@@ -2125,7 +2123,7 @@ pub unsafe fn GenArrowDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
             },
         ),
     );
-    vector_JsType::__Cr_op_assign_T_d372b(
+    vector_JsType::__Cr_op_assign_T_13919(
         &raw mut (*Builder::RecordInfo((*ctx).builder, LastDeclared(ctx))).parameters,
         &raw const types,
     );
@@ -2640,7 +2638,7 @@ pub unsafe fn GenClassDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
                     arg = Spread(t, arg) as *mut Expression;
                 }
                 __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_7444b(&raw mut args, arg);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 &raw mut body,
@@ -2796,7 +2794,7 @@ pub unsafe fn GenClassDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
         );
     }
     GenContext::Declare(ctx, name, js_type::kClass, true);
-    vector_JsType::__Cr_op_assign_T_d372b(
+    vector_JsType::__Cr_op_assign_T_13919(
         &raw mut (*Builder::RecordInfo((*ctx).builder, name)).parameters,
         &raw const constructor_types,
     );
@@ -5789,10 +5787,10 @@ pub unsafe fn GenJitOptimize(
             let _types = rt::guard(&raw mut types);
             let info = Builder::InfoOf((*ctx).builder, name);
             if !info.is_null() {
-                vector_JsType::__Cr_op_assign_T_d372b(&raw mut types, &raw const (*info).parameters);
+                vector_JsType::__Cr_op_assign_T_13919(&raw mut types, &raw const (*info).parameters);
             }
             if vector_JsType::empty(&raw const types) {
-                vector_JsType::assign_usize_T(
+                vector_JsType::__Cr_assign_usize_T_28f95(
                     &raw mut types,
                     1usize.wrapping_add(Random::Index(r, 3)),
                     &js_type::kUnknown,
@@ -7116,11 +7114,11 @@ pub unsafe fn GenJitTricky(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
     GenContext::Declare(ctx, name, js_type::kFunction, false);
     // The signature: the iteration count, then the generated parameters.
     let signature = &raw mut (*Builder::RecordInfo((*ctx).builder, name)).parameters;
-    vector_JsType::__Cr_op_assign_T_fb119(
+    vector_JsType::__Cr_op_assign_T_dbf41(
         signature,
         initializer_list::<u8> { __begin_: &[js_type::kNumber] as *const [JsType; 1] as *const JsType, __size_: 1 },
     );
-    vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+    vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
         signature,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(signature)),
         vector_JsType::begin(&raw mut param_types),
@@ -8410,7 +8408,7 @@ pub unsafe fn GenLazyDeopt(
     // The signature: the trigger (a callback or any value), then the
     // generated parameters.
     let signature = &raw mut (*Builder::RecordInfo((*ctx).builder, fn_name)).parameters;
-    vector_JsType::__Cr_op_assign_T_fb119(
+    vector_JsType::__Cr_op_assign_T_dbf41(
         signature,
         initializer_list::<u8> {
             __begin_: &[if mode == kCallback { js_type::kFunction } else { js_type::kUnknown }] as *const [JsType; 1]
@@ -8418,7 +8416,7 @@ pub unsafe fn GenLazyDeopt(
             __size_: 1,
         },
     );
-    vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+    vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
         signature,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(signature)),
         vector_JsType::begin(&raw mut param_types),
@@ -8833,7 +8831,7 @@ pub unsafe fn GenNativeCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
             };
         }
         __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_7444b(&raw mut args, arg);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let call =
         Native(t, (*n).name, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args)).0)
@@ -10623,7 +10621,7 @@ pub unsafe fn SharedPrefixFamily(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
     let _objects = rt::guard(&raw mut objects);
     for i in 0..4i32 {
         // Sibling i has i + 1 fields, except the last one, which has 3.
-        let fields: i32 = if i < 3 { i.wrapping_add(1) } else { 3 };
+        let fields: i32 = if i < 3 { i + 1 } else { 3 };
         let mut props = vector_pair_string_view_Expression_ptr::new();
         let _props = rt::guard(&raw mut props);
         for k in 0..fields {
@@ -10676,8 +10674,8 @@ pub unsafe fn SharedPrefixFamily(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
             let end_1 = vector_pair_string_view_Expression_ptr::end(&raw mut props);
             while !__Cr_op_eq_T_T_bc68b::<pair_string_view_Expression_ptr>(begin_1, end_1) {
                 let parts = begin_1.op_deref() as *const pair_string_view_Expression_ptr;
-                let mut name = __Cr_get_T_604_b0417::<basic_string_view<i8, char_traits_i8>, *mut Expression>(parts);
-                let mut value = __Cr_get_T_604_94f2d::<basic_string_view<i8, char_traits_i8>, *mut Expression>(parts);
+                let mut name = &raw const (*parts).first;
+                let mut value = &raw const (*parts).second;
                 __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(&raw mut nodes, Prop(t, *name, *value) as *mut Node);
                 __wrap_iter::<*mut pair_string_view_Expression_ptr>::__Cr_op_inc_0be8d(&raw mut begin_1);
             }
@@ -10700,8 +10698,8 @@ pub unsafe fn SharedPrefixFamily(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
             let end_2 = vector_pair_string_view_Expression_ptr::end(&raw mut props);
             while !__Cr_op_eq_T_T_bc68b::<pair_string_view_Expression_ptr>(begin_2, end_2) {
                 let parts_2 = begin_2.op_deref() as *const pair_string_view_Expression_ptr;
-                let mut name = __Cr_get_T_604_b0417::<basic_string_view<i8, char_traits_i8>, *mut Expression>(parts_2);
-                let mut value = __Cr_get_T_604_94f2d::<basic_string_view<i8, char_traits_i8>, *mut Expression>(parts_2);
+                let mut name = &raw const (*parts_2).first;
+                let mut value = &raw const (*parts_2).second;
                 Push(
                     out,
                     CodeGen::Stmt(
@@ -11689,9 +11687,9 @@ pub unsafe fn PathExpression(t: *mut Tree, path: basic_string_view<i8, char_trai
     let mut dot = path.find(b'.' as i8, 0);
     let mut e = Id(t, path.__Cr_substr_usize_usize_const_620df(0, dot)) as *mut Expression;
     while dot != usize::MAX {
-        let next = path.find(b'.' as i8, dot.wrapping_add(1));
+        let next = path.find(b'.' as i8, dot + 1);
         let part = path.__Cr_substr_usize_usize_const_620df(
-            dot.wrapping_add(1),
+            dot + 1,
             if next == usize::MAX { usize::MAX } else { next.wrapping_sub(dot).wrapping_sub(1) },
         );
         e = if IsIdentifierName(part) {
@@ -11953,7 +11951,7 @@ pub unsafe fn DiscoveredCallOn(
             continue;
         }
         rt::local!(args, __Cr_vector_Expression_ptr_1a37f);
-        CodeGen::Arguments_i32(args, cg, 0, arity.wrapping_sub(1));
+        CodeGen::Arguments_i32(args, cg, 0, arity - 1);
         let _args = rt::guard(args);
         __Cr_vector_Expression_ptr_1a37f::__Cr_insert_T_T_d1c23(
             args,
@@ -13256,7 +13254,7 @@ pub unsafe fn GenConstructorFunction(
     __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(&raw mut (*decl).base_FunctionData.params, param_nodes);
     Push(out, decl as *mut Statement);
     GenContext::Declare(ctx, name, js_type::kClass, false);
-    vector_JsType::__Cr_op_assign_T_d372b(
+    vector_JsType::__Cr_op_assign_T_13919(
         &raw mut (*Builder::RecordInfo((*ctx).builder, name)).parameters,
         &raw const types,
     );
@@ -14836,19 +14834,19 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(
-                            c"format".as_ptr() as *const [i8; 7],
+                            rt::literal(b"format\0"),
                             kNumberArg,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<14>(
-                            c"formatToParts".as_ptr() as *const [i8; 14],
+                            rt::literal(b"formatToParts\0"),
                             kNumberArg,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<12>(
-                            c"formatRange".as_ptr() as *const [i8; 12],
+                            rt::literal(b"formatRange\0"),
                             kTwoNumbers,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 4]
@@ -14996,23 +14994,23 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(
-                            c"format".as_ptr() as *const [i8; 7],
+                            rt::literal(b"format\0"),
                             kDateArg,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<14>(
-                            c"formatToParts".as_ptr() as *const [i8; 14],
+                            rt::literal(b"formatToParts\0"),
                             kDateArg,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<12>(
-                            c"formatRange".as_ptr() as *const [i8; 12],
+                            rt::literal(b"formatRange\0"),
                             kTwoDates,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<19>(
-                            c"formatRangeToParts".as_ptr() as *const [i8; 19],
+                            rt::literal(b"formatRangeToParts\0"),
                             kTwoDates,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 5]
@@ -15087,11 +15085,11 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<8>(
-                            c"compare".as_ptr() as *const [i8; 8],
+                            rt::literal(b"compare\0"),
                             kTwoStrings,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 2]
@@ -15124,15 +15122,15 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(
-                            c"select".as_ptr() as *const [i8; 7],
+                            rt::literal(b"select\0"),
                             kNumberArg,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<12>(
-                            c"selectRange".as_ptr() as *const [i8; 12],
+                            rt::literal(b"selectRange\0"),
                             kTwoNumbers,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 3]
@@ -15178,16 +15176,13 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 &raw mut methods,
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
-                        pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(
-                            c"format".as_ptr() as *const [i8; 7],
-                            kUnit,
-                        ),
+                        pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(rt::literal(b"format\0"), kUnit),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<14>(
-                            c"formatToParts".as_ptr() as *const [i8; 14],
+                            rt::literal(b"formatToParts\0"),
                             kUnit,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 3]
@@ -15235,15 +15230,15 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(
-                            c"format".as_ptr() as *const [i8; 7],
+                            rt::literal(b"format\0"),
                             kStringList,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<14>(
-                            c"formatToParts".as_ptr() as *const [i8; 14],
+                            rt::literal(b"formatToParts\0"),
                             kStringList,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 3]
@@ -15296,11 +15291,11 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<3>(
-                            c"of".as_ptr() as *const [i8; 3],
+                            rt::literal(b"of\0"),
                             kStringArg,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 2]
@@ -15334,11 +15329,11 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<8>(
-                            c"segment".as_ptr() as *const [i8; 8],
+                            rt::literal(b"segment\0"),
                             kStringArg,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 2]
@@ -15371,16 +15366,13 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                 &raw mut methods,
                 initializer_list::<pair_const_string_view_i32> {
                     __begin_: &[
-                        pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(
-                            c"format".as_ptr() as *const [i8; 7],
-                            kNone,
-                        ),
+                        pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<7>(rt::literal(b"format\0"), kNone),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<14>(
-                            c"formatToParts".as_ptr() as *const [i8; 14],
+                            rt::literal(b"formatToParts\0"),
                             kNone,
                         ),
                         pair_const_string_view_i32::new_i8_array_ref_Enum_ref_155::<16>(
-                            c"resolvedOptions".as_ptr() as *const [i8; 16],
+                            rt::literal(b"resolvedOptions\0"),
                             kNone,
                         ),
                     ] as *const [pair_const_string_view_i32; 3]
@@ -23266,7 +23258,7 @@ impl GeneratorSet {
             set.op_arrow(),
             unique_ptr_Selector_Generator::__Cr_new_T_192_5224d::<WeightedSelector<Generator>>(
                 &mut rt::scoped(make_unique_7a94(
-                    c"generator".as_ptr() as *const [i8; 10],
+                    rt::literal(b"generator\0"),
                     &mut rt::scoped(vector_pair_string_f64::new()).0,
                 ))
                 .0,
@@ -23492,8 +23484,7 @@ impl RegisterBuiltinSelectors_Generator_Lambda_6167 {
             return unique_ptr_Selector_Generator::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         unique_ptr_Selector_Generator::__Cr_new_T_192_5224d::<AdaptiveSelector<Generator>>(
-            &mut rt::scoped(make_unique_c558(c"generator".as_ptr() as *const [i8; 10], &raw mut overrides, &raw mut p))
-                .0,
+            &mut rt::scoped(make_unique_c558(rt::literal(b"generator\0"), &raw mut overrides, &raw mut p)).0,
         )
     }
 }
@@ -23531,7 +23522,7 @@ impl RegisterBuiltinSelectors_Generator_Lambda_6184 {
         // Names are checked against the generators in
         // Initialize().
         unique_ptr_Selector_Generator::__Cr_new_T_192_5224d::<WeightedSelector<Generator>>(
-            &mut rt::scoped(make_unique_7a94(c"generator".as_ptr() as *const [i8; 10], &raw mut overrides)).0,
+            &mut rt::scoped(make_unique_7a94(rt::literal(b"generator\0"), &raw mut overrides)).0,
         )
     }
 }

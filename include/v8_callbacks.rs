@@ -39,15 +39,11 @@ pub struct JitCodeEvent {
 impl JitCodeEvent {
     /// Only valid for CODE_ADDED.
     #[inline(always)]
-    pub unsafe fn name(&self) -> *mut JitCodeEvent_name_t {
-        (&raw const *self as *mut u8).add(48) as *mut JitCodeEvent_name_t
-    }
+    pub unsafe fn name(&self) -> *mut JitCodeEvent_name_t { &raw const self.line_info as *mut JitCodeEvent_name_t }
 
     /// New location of instructions. Only valid for CODE_MOVED.
     #[inline(always)]
-    pub unsafe fn new_code_start(&self) -> *mut *mut rt::c_void {
-        (&raw const *self as *mut u8).add(48) as *mut *mut rt::c_void
-    }
+    pub unsafe fn new_code_start(&self) -> *mut *mut rt::c_void { &raw const self.line_info as *mut *mut rt::c_void }
 }
 
 impl JitCodeEvent {

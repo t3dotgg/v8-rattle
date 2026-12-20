@@ -79,6 +79,7 @@ use crate::third_party::inspector_protocol::crdtp::json::{
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_T;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
+use rt::offset_of;
 
 pub unsafe fn IsCBORMessage(msg: StringView) -> bool {
     if !StringView::is8Bit(&raw const msg) || StringView::length(&raw const msg) < 3 {
@@ -1097,7 +1098,7 @@ impl V8InspectorSessionImpl {
                 ))
                 .0,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_result);
     }
@@ -1374,7 +1375,7 @@ impl V8InspectorSessionImpl {
                 ))
                 .0,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_result);
     }
@@ -1573,31 +1574,44 @@ pub static V8InspectorSessionImpl_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(V8InspectorSessionImpl, base_FrontendChannel) as isize),
         type_info: std::ptr::null(),
         slots: FrontendChannel_vtable {
             destroy: |p0| unsafe {
-                V8InspectorSessionImpl::dtor((p0 as *mut u8).sub(8) as *mut V8InspectorSessionImpl)
+                V8InspectorSessionImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_FrontendChannel))
+                        as *mut V8InspectorSessionImpl,
+                )
             },
             delete: |p0| unsafe {
-                V8InspectorSessionImpl::dtor((p0 as *mut u8).sub(8) as *mut V8InspectorSessionImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                V8InspectorSessionImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_FrontendChannel))
+                        as *mut V8InspectorSessionImpl,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_FrontendChannel)) as *mut rt::c_void
+                );
             },
             SendProtocolResponse: |p0, p1, p2| unsafe {
                 V8InspectorSessionImpl::SendProtocolResponse(
-                    (p0 as *mut u8).sub(8) as *mut V8InspectorSessionImpl,
+                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_FrontendChannel))
+                        as *mut V8InspectorSessionImpl,
                     p1,
                     rt::same_bytes(p2),
                 )
             },
             SendProtocolNotification: |p0, p1| unsafe {
                 V8InspectorSessionImpl::SendProtocolNotification(
-                    (p0 as *mut u8).sub(8) as *mut V8InspectorSessionImpl,
+                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_FrontendChannel))
+                        as *mut V8InspectorSessionImpl,
                     rt::same_bytes(p1),
                 )
             },
             FlushProtocolNotifications: |p0| unsafe {
-                V8InspectorSessionImpl::FlushProtocolNotifications((p0 as *mut u8).sub(8) as *mut V8InspectorSessionImpl)
+                V8InspectorSessionImpl::FlushProtocolNotifications(
+                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_FrontendChannel))
+                        as *mut V8InspectorSessionImpl,
+                )
             },
         },
     },

@@ -53,6 +53,7 @@ use crate::src::torque::utils::{
     ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95, ReportError_i8_array_ref_usize_ref_95,
     ReportError_string, Stack, StringLiteralQuote,
 };
+use rt::offset_of;
 
 impl CSAGenerator {
     pub unsafe fn EmitGraph(
@@ -161,7 +162,7 @@ impl CSAGenerator {
             stringstream::ctor(out_buffer);
             let _out_buffer = rt::guard(out_buffer);
             let old_out = (*this).base.out_;
-            (*this).base.out_ = (out_buffer as *mut u8).add(16) as *mut ostream;
+            (*this).base.out_ = (out_buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
             {
                 rt::temp!(t_3, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
@@ -260,7 +261,10 @@ impl CSAGenerator {
                     );
                 }
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr((phi_names as *mut u8).add(16) as *mut ostream, c", &".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (phi_names as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c", &".as_ptr(),
+                    ),
                     Stack::<basic_string<i8>>::Top(ret),
                 );
             }
@@ -458,7 +462,7 @@ impl CSAGenerator {
                     c";\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"    ".as_ptr());
         if Type::StructSupertype(type_).__Cr_to_bool_const_b2e93() {
@@ -534,7 +538,7 @@ impl CSAGenerator {
                             t_1.live()
                         },
                         stack,
-                        (s as *mut u8).add(16) as *mut ostream
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream
                     ));
                 }
                 {
@@ -639,7 +643,7 @@ impl CSAGenerator {
                     c";\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"    ".as_ptr());
         if Type::StructSupertype(return_type).__Cr_to_bool_const_b2e93() {
@@ -667,7 +671,7 @@ impl CSAGenerator {
         ) {
             if vector_const_Type_ptr::size(parameter_types) != 1 {
                 {
-                    ReportError::<42>(c"%RawDownCast must take a single parameter".as_ptr() as *const [i8; 42]);
+                    ReportError::<42>(rt::literal(b"%RawDownCast must take a single parameter\0"));
                     return rt::nothing();
                 };
             }
@@ -681,9 +685,9 @@ impl CSAGenerator {
             if !is_subtype {
                 {
                     ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95::<21, 22>(
-                        c"%RawDownCast error: ".as_ptr() as *const [i8; 21],
+                        rt::literal(b"%RawDownCast error: \0"),
                         return_type,
-                        c" is not a subtype of ".as_ptr() as *const [i8; 22],
+                        rt::literal(b" is not a subtype of \0"),
                         original_type,
                     );
                     return rt::nothing();
@@ -737,16 +741,15 @@ impl CSAGenerator {
         ) {
             if !vector_const_Type_ptr::empty(parameter_types) {
                 {
-                    ReportError::<46>(c"%GetClassMapConstant must not take parameters".as_ptr() as *const [i8; 46]);
+                    ReportError::<46>(rt::literal(b"%GetClassMapConstant must not take parameters\0"));
                     return rt::nothing();
                 };
             }
             if vector_const_Type_ptr::size(&raw const (*instruction).specialization_types) != 1 {
                 {
-                    ReportError::<74>(
-                        c"%GetClassMapConstant must take a single class as specialization parameter".as_ptr()
-                            as *const [i8; 74],
-                    );
+                    ReportError::<74>(rt::literal(
+                        b"%GetClassMapConstant must take a single class as specialization parameter\0",
+                    ));
                     return rt::nothing();
                 };
             }
@@ -756,9 +759,7 @@ impl CSAGenerator {
             );
             if class_type.is_null() {
                 {
-                    ReportError::<54>(
-                        c"%GetClassMapConstant must take a class type parameter".as_ptr() as *const [i8; 54]
-                    );
+                    ReportError::<54>(rt::literal(b"%GetClassMapConstant must take a class type parameter\0"));
                     return rt::nothing();
                 };
             }
@@ -823,15 +824,15 @@ impl CSAGenerator {
                 }
             {
                 {
-                    ReportError::<64>(
-                        c"%FromConstexpr must take a single parameter with constexpr type".as_ptr() as *const [i8; 64]
-                    );
+                    ReportError::<64>(rt::literal(
+                        b"%FromConstexpr must take a single parameter with constexpr type\0",
+                    ));
                     return rt::nothing();
                 };
             }
             if ((**(return_type as *const *const Type_vtable)).IsConstexpr)(return_type) {
                 {
-                    ReportError::<48>(c"%FromConstexpr must return a non-constexpr type".as_ptr() as *const [i8; 48]);
+                    ReportError::<48>(rt::literal(b"%FromConstexpr must return a non-constexpr type\0"));
                     return rt::nothing();
                 };
             }
@@ -864,10 +865,9 @@ impl CSAGenerator {
                 rt::ok!(TypeOracle::GetObjectType()),
             ) {
                 {
-                    ReportError::<84>(
-                        c"%FromConstexpr cannot cast to subclass of HeapObject unless it's a String or Number".as_ptr()
-                            as *const [i8; 84],
-                    );
+                    ReportError::<84>(rt::literal(
+                        b"%FromConstexpr cannot cast to subclass of HeapObject unless it's a String or Number\0",
+                    ));
                     return rt::nothing();
                 };
             } else if ((**(return_type as *const *const Type_vtable)).IsSubtypeOf)(
@@ -940,7 +940,7 @@ impl CSAGenerator {
                 let _s = rt::guard(s);
                 rt::ok!(op_shl(
                     op_shl_char_traits_i8_i8_ptr(
-                        (s as *mut u8).add(16) as *mut ostream,
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"%FromConstexpr does not support return type ".as_ptr()
                     ),
                     return_type
@@ -1085,7 +1085,7 @@ impl CSAGenerator {
                     c";\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(catch_name, basic_string<i8>);
         Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
@@ -1238,7 +1238,7 @@ impl CSAGenerator {
                         c";\n".as_ptr(),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let mut label_names: vector_string = vector_string::new();
@@ -1316,7 +1316,7 @@ impl CSAGenerator {
                             c"(&ca_);\n".as_ptr(),
                         );
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
@@ -1329,7 +1329,7 @@ impl CSAGenerator {
                     c"(&ca_);\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(catch_name, basic_string<i8>);
         Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
@@ -1408,9 +1408,9 @@ impl CSAGenerator {
                     ),
                     vector_string::op_index(vector_vector_string::op_index(&raw mut var_names, i), j),
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Type::StructSupertype(return_type).__Cr_to_bool_const_b2e93() {
             op_shl_char_traits_i8_i8_ptr(
@@ -1551,7 +1551,7 @@ impl CSAGenerator {
                         c".value()".as_ptr(),
                     );
                 }
-                k = k.wrapping_add(1);
+                k += 1;
                 BottomOffset::op_inc(&raw mut i);
             }
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
@@ -1559,7 +1559,7 @@ impl CSAGenerator {
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                 c"    }\n".as_ptr(),
             );
-            l = l.wrapping_add(1);
+            l += 1;
         }
     }
 
@@ -1771,7 +1771,7 @@ impl CSAGenerator {
                         c";\n".as_ptr(),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             rt::local!(lhs_name, basic_string<i8>);
             <basic_string<i8>>::ctor(lhs_name);
@@ -1892,8 +1892,7 @@ impl CSAGenerator {
                 _ => {
                     {
                         ReportError_i8_array_ref_usize_ref_95::<66>(
-                            c"Torque can only call builtins that return one or two values, not ".as_ptr()
-                                as *const [i8; 66],
+                            rt::literal(b"Torque can only call builtins that return one or two values, not \0"),
                             &mut vector_const_Type_ptr::size(result_types),
                         );
                         return rt::nothing();
@@ -1996,7 +1995,7 @@ impl CSAGenerator {
                         ),
                         c");\n".as_ptr(),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             Self::PostCallableExceptionPreparation(
@@ -2030,13 +2029,13 @@ impl CSAGenerator {
         let _result_types = rt::guard(result_types);
         if vector_const_Type_ptr::size(result_types) != 1 {
             {
-                ReportError::<38>(c"builtins must have exactly one result".as_ptr() as *const [i8; 38]);
+                ReportError::<38>(rt::literal(b"builtins must have exactly one result\0"));
                 return rt::nothing();
             };
         }
         if (*instruction).is_tailcall {
             {
-                ReportError::<49>(c"tail-calls to builtin pointers are not supported".as_ptr() as *const [i8; 49]);
+                ReportError::<49>(rt::literal(b"tail-calls to builtin pointers are not supported\0"));
                 return rt::nothing();
             };
         }
@@ -2339,7 +2338,7 @@ impl CSAGenerator {
         }
         if vector_const_Type_ptr::size(&raw const result_types) > 1 {
             {
-                ReportError::<46>(c"runtime function must have at most one result".as_ptr() as *const [i8; 46]);
+                ReportError::<46>(rt::literal(b"runtime function must have at most one result\0"));
                 return rt::nothing();
             };
         }
@@ -3140,7 +3139,7 @@ pub unsafe fn GetBitFieldSpecialization(ret: *mut basic_string<i8>, container: *
                                 op_shl_char_traits_i8_i8_ptr(
                                     op_shl_i8_char_traits_i8_allocator_i8(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (stream as *mut u8).add(16) as *mut ostream,
+                                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"base::BitField<".as_ptr(),
                                         ),
                                         {

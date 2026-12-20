@@ -41,6 +41,7 @@ use crate::src::torque::utils::{
     CamelifyString, IncludeGuardScope, MessageBuilder, NamespaceScope, StringLiteralQuote,
     torque_Error_i8_array_ref_string_ref_80_ba955,
 };
+use rt::offset_of;
 
 pub static kTqObjectOverrideDecls: rt::Const<[i8; 269]> = rt::Const::new(rt::chars(b"  std::vector<std::unique_ptr<ObjectProperty>> GetProperties(\n      d::MemoryAccessor accessor) const override;\n  const char* GetName() const override;\n  void Visit(TqObjectVisitor* visitor) const override;\n  bool IsSuperclassOf(const TqObject* other) const override;\n"));
 
@@ -405,7 +406,7 @@ impl DebugFieldType {
                     {
                         torque_Error_i8_array_ref_string_ref_80_ba955::<24>(
                             t_1.p(),
-                            c"Size required for type ".as_ptr() as *const [i8; 24],
+                            rt::literal(b"Size required for type \0"),
                             {
                                 rt::ok!(Type::ToString(t_2.p(), (*this).name_and_type_.type_));
                                 t_2.live()
@@ -1086,10 +1087,14 @@ pub unsafe fn GenerateClassDebugReader(
         }
         {
             rt::temp!(t_1, basic_string<i8>);
-            rt::ok!(GenerateGetPropsChunkForField(field, (get_props_impl as *mut u8).add(16) as *mut ostream, {
-                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), name);
-                t_1.live()
-            }));
+            rt::ok!(GenerateGetPropsChunkForField(
+                field,
+                (get_props_impl as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                {
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), name);
+                    t_1.live()
+                }
+            ));
         }
     }
     op_shl_char_traits_i8_i8_ptr(h_contents, c"};\n".as_ptr());
@@ -1135,79 +1140,93 @@ impl ImplementationVisitor {
         stringstream::ctor(cc_contents);
         let _cc_contents = rt::guard(cc_contents);
         op_shl_char_traits_i8_i8_ptr(
-            (h_contents as *mut u8).add(16) as *mut ostream,
+            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"// Provides the ability to read object properties in\n".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
-            (h_contents as *mut u8).add(16) as *mut ostream,
+            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"// postmortem or remote scenarios, where the debuggee's\n".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
-            (h_contents as *mut u8).add(16) as *mut ostream,
+            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"// memory is not part of the current process's address\n".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
-            (h_contents as *mut u8).add(16) as *mut ostream,
+            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"// space and must be read using a callback function.\n\n".as_ptr(),
         );
         {
             rt::local!(include_guard, IncludeGuardScope);
             {
                 rt::temp!(t_1, basic_string<i8>);
-                IncludeGuardScope::ctor(include_guard, (h_contents as *mut u8).add(16) as *mut ostream, {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), file_name, c".h".as_ptr());
-                    t_1.live()
-                });
+                IncludeGuardScope::ctor(
+                    include_guard,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+                            t_1.p(),
+                            file_name,
+                            c".h".as_ptr(),
+                        );
+                        t_1.live()
+                    },
+                );
             }
             let _include_guard = rt::guard(include_guard);
             op_shl_char_traits_i8_i8_ptr(
-                (h_contents as *mut u8).add(16) as *mut ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include <cstdint>\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (h_contents as *mut u8).add(16) as *mut ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include <vector>\n\n".as_ptr(),
             );
-            let range_1: *const set_CppInclude = GlobalContext::CppIncludes();
-            let mut begin_1: __tree_const_iterator_CppInclude_d6fb =
-                set_CppInclude::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<CppInclude, CppInclude>>(range_1);
-            let end_1: __tree_const_iterator_CppInclude_d6fb =
-                set_CppInclude::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<CppInclude, CppInclude>>(range_1);
-            while __Cr_op_ne_T_T_76893::<CppInclude, __Cr___tree_node_c55ed<CppInclude, CppInclude>>(begin_1, end_1) {
-                let include: *const CppInclude =
-                    __tree_const_iterator_CppInclude_d6fb::__Cr_op_deref_const_5e1ef(&raw const begin_1);
-                if CppInclude::csa_selected(include) {
-                    {
-                        rt::temp!(t_2, basic_string<i8>);
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    (h_contents as *mut u8).add(16) as *mut ostream,
-                                    c"#include ".as_ptr(),
+            {
+                let range_1: *const set_CppInclude = GlobalContext::CppIncludes();
+                let mut begin_1: __tree_const_iterator_CppInclude_d6fb =
+                    set_CppInclude::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<CppInclude, CppInclude>>(range_1);
+                let end_1: __tree_const_iterator_CppInclude_d6fb =
+                    set_CppInclude::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<CppInclude, CppInclude>>(range_1);
+                while __Cr_op_ne_T_T_76893::<CppInclude, __Cr___tree_node_c55ed<CppInclude, CppInclude>>(begin_1, end_1)
+                {
+                    let include: *const CppInclude =
+                        __tree_const_iterator_CppInclude_d6fb::__Cr_op_deref_const_5e1ef(&raw const begin_1);
+                    if CppInclude::csa_selected(include) {
+                        {
+                            rt::temp!(t_2, basic_string<i8>);
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                        c"#include ".as_ptr(),
+                                    ),
+                                    {
+                                        StringLiteralQuote(t_2.p(), &raw const (*include).include_path);
+                                        t_2.live()
+                                    },
                                 ),
-                                {
-                                    StringLiteralQuote(t_2.p(), &raw const (*include).include_path);
-                                    t_2.live()
-                                },
-                            ),
-                            c"\n".as_ptr(),
-                        );
+                                c"\n".as_ptr(),
+                            );
+                        }
                     }
+                    __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_1);
                 }
-                __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_1);
             }
             op_shl_char_traits_i8_i8_ptr(
-                (h_contents as *mut u8).add(16) as *mut ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n#include \"tools/debug_helper/debug-helper-internal.h\"\n\n".as_ptr(),
             );
             let kWingdiWorkaround: *const i8 =
                 c"// Unset a wingdi.h macro that causes conflicts.\n#ifdef GetBValue\n#undef GetBValue\n#endif\n\n"
                     .as_ptr();
-            op_shl_char_traits_i8_i8_ptr((h_contents as *mut u8).add(16) as *mut ostream, kWingdiWorkaround);
+            op_shl_char_traits_i8_i8_ptr(
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                kWingdiWorkaround,
+            );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(
-                        (cc_contents as *mut u8).add(16) as *mut ostream,
+                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"#include \"torque-generated/".as_ptr(),
                     ),
                     file_name,
@@ -1215,16 +1234,19 @@ impl ImplementationVisitor {
                 c".h\"\n\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (cc_contents as *mut u8).add(16) as *mut ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include \"src/objects/all-objects-inl.h\"\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                (cc_contents as *mut u8).add(16) as *mut ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include \"torque-generated/debug-macros.h\"\n\n".as_ptr(),
             );
-            op_shl_char_traits_i8_i8_ptr((cc_contents as *mut u8).add(16) as *mut ostream, kWingdiWorkaround);
             op_shl_char_traits_i8_i8_ptr(
-                (cc_contents as *mut u8).add(16) as *mut ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                kWingdiWorkaround,
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"namespace i = v8::internal;\n\n".as_ptr(),
             );
             rt::local!(h_namespaces, NamespaceScope);
@@ -1232,7 +1254,7 @@ impl ImplementationVisitor {
                 rt::temp!(t_3, [basic_string<i8>; 3]);
                 NamespaceScope::ctor(
                     h_namespaces,
-                    (h_contents as *mut u8).add(16) as *mut ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
@@ -1263,7 +1285,7 @@ impl ImplementationVisitor {
                 rt::temp!(t_5, [basic_string<i8>; 3]);
                 NamespaceScope::ctor(
                     cc_namespaces,
-                    (cc_contents as *mut u8).add(16) as *mut ostream,
+                    (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
@@ -1293,12 +1315,15 @@ impl ImplementationVisitor {
             stringstream::ctor(visitor);
             let _visitor = rt::guard(visitor);
             op_shl_char_traits_i8_i8_ptr(
-                (visitor as *mut u8).add(16) as *mut ostream,
+                (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\nclass TqObjectVisitor {\n".as_ptr(),
             );
-            op_shl_char_traits_i8_i8_ptr((visitor as *mut u8).add(16) as *mut ostream, c" public:\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
-                (visitor as *mut u8).add(16) as *mut ostream,
+                (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c" public:\n".as_ptr(),
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"  virtual void VisitObject(const TqObject* object) {}\n".as_ptr(),
             );
             let mut done: unordered_set_const_ClassType_ptr = unordered_set_const_ClassType_ptr::new();
@@ -1313,20 +1338,26 @@ impl ImplementationVisitor {
                 ) {
                     rt::ok!(GenerateClassDebugReader(
                         type_,
-                        (h_contents as *mut u8).add(16) as *mut ostream,
-                        (cc_contents as *mut u8).add(16) as *mut ostream,
-                        (visitor as *mut u8).add(16) as *mut ostream,
+                        (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         &raw mut done
                     ));
                 }
             }
-            op_shl_char_traits_i8_i8_ptr((visitor as *mut u8).add(16) as *mut ostream, c"};\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"};\n".as_ptr(),
+            );
             {
                 rt::temp!(t_7, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((h_contents as *mut u8).add(16) as *mut ostream, {
-                    stringstream::str__const(t_7.p(), visitor);
-                    t_7.live()
-                });
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        stringstream::str__const(t_7.p(), visitor);
+                        t_7.live()
+                    },
+                );
             }
         }
         {

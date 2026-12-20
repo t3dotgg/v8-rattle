@@ -19,6 +19,7 @@ use crate::lib::__ranges::iota_view::iota_view_i32_i32___iterator;
 use crate::lib::__tree::{
     __tree_const_iterator_3e30, __tree_const_iterator_bc52, __tree_node_StoreLoadInfo_StoreOp_void_ptr,
 };
+use crate::lib::__utility::pair::pair_const_u32_SmallVector_u8_8;
 use crate::lib::deque::__deque_iterator_fe89;
 use crate::lib::map::__map_const_iterator;
 use crate::src::codegen::handler_table::HandlerTable_LookupReturn_Iterator_;
@@ -26,7 +27,7 @@ use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler_S
 use crate::src::compiler::bytecode_analysis::LoopInfo;
 use crate::src::compiler::turboshaft::operations::StoreOp;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::StoreLoadInfo;
-use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_iterator_d9da;
+use crate::third_party::abseil_cpp::absl::container::internal::btree::{btree_iterator, btree_node_c0b6};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_FlatHashSetPolicy_i32_iterator;
 
 #[inline]
@@ -37,21 +38,25 @@ pub unsafe fn __advance_iterator(
 ) {
     while __n > 0 {
         raw_hash_set_FlatHashSetPolicy_i32_iterator::op_inc(__i);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
 }
 
 #[inline]
-pub unsafe fn __advance_5f7a(__i: *mut btree_iterator_d9da, mut __n: isize, p3: bidirectional_iterator_tag) {
+pub unsafe fn __advance_5f7a(
+    __i: *mut btree_iterator<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>,
+    mut __n: isize,
+    p3: bidirectional_iterator_tag,
+) {
     if __n >= 0 {
         while __n > 0 {
-            btree_iterator_d9da::container_internal_op_inc_4d836(__i);
-            __n = __n.wrapping_sub(1);
+            btree_iterator::<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>::container_internal_op_inc_4d836(__i);
+            __n -= 1;
         }
     } else {
         while __n < 0 {
-            btree_iterator_d9da::op_dec(__i);
-            __n = __n.wrapping_add(1);
+            btree_iterator::<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>::op_dec(__i);
+            __n += 1;
         }
     }
 }
@@ -65,12 +70,12 @@ pub unsafe fn __advance_4b9c(
     if __n >= 0 {
         while __n > 0 {
             __map_const_iterator::<__tree_const_iterator_bc52>::op_inc(__i);
-            __n = __n.wrapping_sub(1);
+            __n -= 1;
         }
     } else {
         while __n < 0 {
             __map_const_iterator::<__tree_const_iterator_bc52>::op_dec(__i);
-            __n = __n.wrapping_add(1);
+            __n += 1;
         }
     }
 }
@@ -96,7 +101,10 @@ pub unsafe fn advance_Iterator__isize_isize_0(__i: *mut HandlerTable_LookupRetur
 }
 
 #[inline]
-pub unsafe fn advance_4644(__i: *mut btree_iterator_d9da, __orig_n: isize) {
+pub unsafe fn advance_4644(
+    __i: *mut btree_iterator<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>,
+    __orig_n: isize,
+) {
     let n = __orig_n;
     __advance_5f7a(__i, n, rt::zeroed!(bidirectional_iterator_tag));
 }

@@ -6,10 +6,10 @@
 
 use crate::lib::__tree::{__tree_const_iterator_593e, __tree_iterator_50e4, __tree_node_cc8f};
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_pair_i32_Lambda_ptr_02455,
-    __Cr_pair_i32_Lambda_ptr_1ad34, __Cr_pair_i32_Lambda_ptr_54506, __Cr_pair_i32_Lambda_ptr_5e741,
-    __Cr_pair_i32_Lambda_ptr_92a7f, __Cr_pair_i32_Lambda_ptr_b09d8, __Cr_pair_i32_Lambda_ptr_b7016,
-    __Cr_pair_i32_Lambda_ptr_be2ca, __Cr_pair_i32_Lambda_ptr_da098, __Cr_pair_i32_Lambda_ptr_ef97e, pair,
+    __Cr_pair_i32_Lambda_ptr_02455, __Cr_pair_i32_Lambda_ptr_1ad34, __Cr_pair_i32_Lambda_ptr_54506,
+    __Cr_pair_i32_Lambda_ptr_5e741, __Cr_pair_i32_Lambda_ptr_92a7f, __Cr_pair_i32_Lambda_ptr_b09d8,
+    __Cr_pair_i32_Lambda_ptr_b7016, __Cr_pair_i32_Lambda_ptr_be2ca, __Cr_pair_i32_Lambda_ptr_da098,
+    __Cr_pair_i32_Lambda_ptr_ef97e, pair,
 };
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_i32_Segment};
 use crate::src::base::logging::{CmpEQImpl_usize, V8_Fatal};
@@ -154,7 +154,7 @@ impl Stack {
         while __Cr_op_ne_T_T_02a41::<i32, Stack_Segment, __tree_node_cc8f>(begin_1, end_1) {
             let parts =
                 __map_const_iterator::<__tree_const_iterator_593e>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let segment = __Cr_get_T_604_94f2d::<i32, Stack_Segment>(parts);
+            let segment = &raw const (*parts).second;
             // All supported platforms should have their stack aligned to at least
             // sizeof(void*).
             let _cmp = CmpEQImpl_usize(0, (*segment).top as usize & (size_of::<*mut rt::c_void>() - 1));
@@ -1167,20 +1167,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_be2ca);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<InterpreterCompilationJob_ExecuteJobImpl_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<InterpreterCompilationJob_ExecuteJobImpl_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_be2ca { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_be2ca);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1201,15 +1194,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda::<InterpreterCompilationJob_ExecuteJobImpl_Lambda>::internal_call_4d0c5(*callback);
+        LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda::<InterpreterCompilationJob_ExecuteJobImpl_Lambda>::internal_call_4d0c5(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1220,20 +1213,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_54506);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<Parser_ParseOnBackground_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<Parser_ParseOnBackground_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_54506 { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_54506);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1254,17 +1240,17 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
         LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda::<Parser_ParseOnBackground_Lambda>::internal_call_30719(
-            *callback,
+            callback,
         );
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1275,20 +1261,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_b09d8);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<IsolateSafepoint_LockMutex_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<IsolateSafepoint_LockMutex_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_b09d8 { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_b09d8);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1309,15 +1288,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<IsolateSafepoint_LockMutex_Lambda>::internal_call_dd494(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<IsolateSafepoint_LockMutex_Lambda>::internal_call_dd494(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1328,20 +1307,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_92a7f);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoin_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoin_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_92a7f { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_92a7f);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1362,15 +1334,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoin_Lambda>::internal_call_b6727(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoin_Lambda>::internal_call_b6727(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1381,20 +1353,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_ef97e);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<__RT_impl_Runtime_WaitUntilBlocked_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<__RT_impl_Runtime_WaitUntilBlocked_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_ef97e { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_ef97e);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1415,17 +1380,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<__RT_impl_Runtime_WaitUntilBlocked_Lambda>::internal_call_96a47(
-            *callback,
-        );
+        LocalHeap_ExecuteWhileParked_Lambda::<__RT_impl_Runtime_WaitUntilBlocked_Lambda>::internal_call_96a47(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1436,20 +1399,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_da098);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuardIf_ctor_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuardIf_ctor_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_da098 { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_da098);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1470,15 +1426,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuardIf_ctor_Lambda>::internal_call_698ad(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuardIf_ctor_Lambda>::internal_call_698ad(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1489,20 +1445,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_b7016);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingSemaphore_ParkedWait_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingSemaphore_ParkedWait_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_b7016 { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_b7016);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1523,15 +1472,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkingSemaphore_ParkedWait_Lambda>::internal_call_251ce(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkingSemaphore_ParkedWait_Lambda>::internal_call_251ce(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1542,19 +1491,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_5e741);
-        let thread = __Cr_get_T_610_8d36b::<i32, *mut LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuard_ctor_Lambda>>(
-            &raw mut parts,
-        );
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuard_ctor_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_5e741 { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_5e741);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1575,15 +1518,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuard_ctor_Lambda>::internal_call_9a88a(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuard_ctor_Lambda>::internal_call_9a88a(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1594,20 +1537,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_1ad34);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<CollectionBarrier_AwaitCollectionBackground_Lambda>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<CollectionBarrier_AwaitCollectionBackground_Lambda>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_1ad34 { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_1ad34);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1628,17 +1564,17 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
         LocalHeap_ExecuteWhileParked_Lambda::<CollectionBarrier_AwaitCollectionBackground_Lambda>::internal_call_3c189(
-            *callback,
+            callback,
         );
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1649,20 +1585,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_02455);
-        let thread = __Cr_get_T_610_8d36b::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>,
-        >(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<
-            i32,
-            *mut LocalHeap_ExecuteWhileParked_Lambda<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>,
-        >(&raw mut parts);
+        let __Cr_pair_i32_Lambda_ptr_02455 { first: thread, second: callback } =
+            *(argument as *mut __Cr_pair_i32_Lambda_ptr_02455);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1683,15 +1612,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>::internal_call_956ca(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>::internal_call_956ca(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }
@@ -1702,14 +1631,13 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut pair<i32, *mut LocalHeap_SleepInSafepoint_Lambda>);
-        let thread = __Cr_get_T_610_8d36b::<i32, *mut LocalHeap_SleepInSafepoint_Lambda>(&raw mut parts);
-        let callback = __Cr_get_T_610_04e97::<i32, *mut LocalHeap_SleepInSafepoint_Lambda>(&raw mut parts);
+        let pair { first: thread, second: callback } =
+            *(argument as *mut pair<i32, *mut LocalHeap_SleepInSafepoint_Lambda>);
         let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
             if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
                 it,
                 map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
@@ -1730,15 +1658,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_SleepInSafepoint_Lambda::call(*callback);
+        LocalHeap_SleepInSafepoint_Lambda::call(callback);
         {
             let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
             }
         }
     }

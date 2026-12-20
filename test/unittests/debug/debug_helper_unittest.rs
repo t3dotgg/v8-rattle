@@ -87,6 +87,7 @@ use crate::tools::debug_helper::debug_helper::{
     ObjectPropertiesResult, ObjectProperty, PropertyBase, PropertyKind, StructProperty, memory_access_result,
     property_kind, type_check_result,
 };
+use rt::offset_of;
 
 pub static memory_fail_start: rt::Global<usize> = rt::Global::new(0);
 
@@ -257,7 +258,7 @@ pub unsafe fn FindStructField(property: *const ObjectProperty, name: *const i8) 
         } {
             return *(*property).struct_fields.add(i);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
@@ -1416,7 +1417,7 @@ impl DebugHelperTest_GetObjectPropertiesWithOnlyIsolate_Test {
         let string = Utils::OpenDirectHandle_String__ptr(
             Local::<String_>::op_deref(&String_::NewFromUtf8Literal_i8_array_ref::<12, 12>(
                 isolate,
-                c"test string".as_ptr() as *const [i8; 12],
+                rt::literal(b"test string\0"),
                 new_string_type::kNormal,
             )),
             false,
@@ -1436,7 +1437,7 @@ impl DebugHelperTest_GetObjectPropertiesWithOnlyIsolate_Test {
             ostream::op_shl_usize(
                 ostream::__Cr_op_shl_fn_912af(
                     op_shl_char_traits_i8_i8_ptr(
-                        (expected as *mut u8).add(16) as *mut ostream,
+                        (expected as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"\"test string\" (0x".as_ptr(),
                     ),
                     Some(hex),
@@ -1633,7 +1634,7 @@ pub unsafe fn FrameIterationCheck(name: Local<Name>, info: *const PropertyCallba
                     c"is_parameter".as_ptr(),
                     0,
                     base_kSize_617bb as u8,
-                    smi_shift.wrapping_add(base_kShift_1b599) as u8,
+                    (smi_shift + base_kShift_1b599) as u8,
                 );
                 CheckStructProp(
                     FindStructField(local_infos, c"parameter_number_or_position".as_ptr()),
@@ -1641,7 +1642,7 @@ pub unsafe fn FrameIterationCheck(name: Local<Name>, info: *const PropertyCallba
                     c"parameter_number_or_position".as_ptr(),
                     0,
                     base_kSize_3f5e2 as u8,
-                    smi_shift.wrapping_add(base_kShift_0b8df) as u8,
+                    (smi_shift + base_kShift_0b8df) as u8,
                 );
                 // These are Tagged too because they are stack slots.
                 CheckProp_usize(

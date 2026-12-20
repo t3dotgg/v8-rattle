@@ -305,7 +305,7 @@ impl ActiveSystemPagesTest_AddUnalignedRange_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut pages = ActiveSystemPages::new();
         let kPageSizeBits: usize = 12;
-        let kPageSize: usize = 1usize.wrapping_shl(kPageSizeBits as u32);
+        let kPageSize: usize = 1 << kPageSizeBits;
         let kWordSize: usize = 8;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -313,7 +313,7 @@ impl ActiveSystemPagesTest_AddUnalignedRange_Test {
                 &raw mut gtest_ar,
                 c"pages.Add(0, kPageSize + kWordSize, kPageSizeBits)".as_ptr(),
                 c"size_t{2}".as_ptr(),
-                &ActiveSystemPages::Add(&raw mut pages, 0, kPageSize.wrapping_add(kWordSize), kPageSizeBits),
+                &ActiveSystemPages::Add(&raw mut pages, 0, kPageSize + kWordSize, kPageSizeBits),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -340,12 +340,7 @@ impl ActiveSystemPagesTest_AddUnalignedRange_Test {
                 &raw mut gtest_ar,
                 c"pages.Add(3 * kPageSize - kWordSize, 3 * kPageSize, kPageSizeBits)".as_ptr(),
                 c"size_t{1}".as_ptr(),
-                &ActiveSystemPages::Add(
-                    &raw mut pages,
-                    3usize.wrapping_mul(kPageSize).wrapping_sub(kWordSize),
-                    3usize.wrapping_mul(kPageSize),
-                    kPageSizeBits,
-                ),
+                &ActiveSystemPages::Add(&raw mut pages, 3 * kPageSize - kWordSize, 3 * kPageSize, kPageSizeBits),
                 &1,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -374,8 +369,8 @@ impl ActiveSystemPagesTest_AddUnalignedRange_Test {
                 c"size_t{0}".as_ptr(),
                 &ActiveSystemPages::Add(
                     &raw mut pages,
-                    kPageSize.wrapping_add(kWordSize),
-                    3usize.wrapping_mul(kPageSize).wrapping_sub(kWordSize),
+                    kPageSize + kWordSize,
+                    3 * kPageSize - kWordSize,
                     kPageSizeBits,
                 ),
                 &0,

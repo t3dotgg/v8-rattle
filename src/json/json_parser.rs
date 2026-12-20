@@ -7,7 +7,7 @@
 
 use crate::include::v8_maybe::{Maybe, kNullMaybe, v8_Just_T_148_b0ff5};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_fb7cf;
+use crate::lib::__algorithm::copy_n::{__Cr_copy_n_T_usize_T_85_46153, __Cr_copy_n_T_usize_T_85_fb7cf};
 use crate::lib::__algorithm::find_if::{
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_a4ca1,
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_c02b5,
@@ -36,8 +36,8 @@ use crate::src::base::bit_field::{
 use crate::src::base::bounds::IsInRange_u32_i32;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
-    SmallVector_Handle_Object_128, SmallVector_Handle_Object_16, SmallVector_JsonProperty_32, SmallVector_f64_64,
-    SmallVector_i32_64, base_kInlineSize_092cb, base_kInlineSize_2d434, base_kInlineSize_ac348, base_kInlineSize_d7631,
+    SmallVector_Handle_Object_128, SmallVector_Handle_Object_16, base_SmallVector_fb147, base_kInlineSize_092cb,
+    base_kInlineSize_2d434, base_kInlineSize_ac348, base_kInlineSize_d7631,
 };
 use crate::src::base::strings::HexValue;
 use crate::src::base::strong_alias::StrongAlias;
@@ -94,7 +94,7 @@ use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::hash_table::{
     HashTable, HashTableBase, ObjectMultiHashTableBase_ObjectTwoHashTable_2, ObjectMultiHashTableShape_2,
-    ObjectTwoHashTable, internal_kMaxCapacity_4b0f4, kElementsStartIndex,
+    ObjectTwoHashTable, kElementsStartIndex,
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
@@ -485,12 +485,12 @@ pub unsafe fn ScanUpTo8MoreDecimalDigits_u8(cursor: *mut *const u8, end: *const 
             if !IsDecimalDigit(**cursor as u32) {
                 break;
             }
-            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add((**cursor as i32).wrapping_sub(b'0' as i32));
+            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add(**cursor as i32 - b'0' as i32);
             *cursor = (*cursor).add(1);
         }
     } else {
         while *cursor < end && IsDecimalDigit(**cursor as u32) {
-            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add((**cursor as i32).wrapping_sub(b'0' as i32));
+            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add(**cursor as i32 - b'0' as i32);
             *cursor = (*cursor).add(1);
         }
     }
@@ -503,12 +503,12 @@ pub unsafe fn ScanUpTo8MoreDecimalDigits_u16(cursor: *mut *const u16, end: *cons
             if !IsDecimalDigit(**cursor as u32) {
                 break;
             }
-            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add((**cursor as i32).wrapping_sub(b'0' as i32));
+            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add(**cursor as i32 - b'0' as i32);
             *cursor = (*cursor).add(1);
         }
     } else {
         while *cursor < end && IsDecimalDigit(**cursor as u32) {
-            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add((**cursor as i32).wrapping_sub(b'0' as i32));
+            *smi_value = (*smi_value).wrapping_mul(10).wrapping_add(**cursor as i32 - b'0' as i32);
             *cursor = (*cursor).add(1);
         }
     }
@@ -647,7 +647,7 @@ impl JsonParseInternalizer {
                                         <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                             val_nodes_and_snapshots.internal_op_arrow_const_e867b().op_arrow()
                                                 as *const TaggedArrayBase<FixedArray, Object>,
-                                            i.wrapping_mul(2),
+                                            i * 2,
                                         ),
                                         (*this).isolate_,
                                     ),
@@ -655,7 +655,7 @@ impl JsonParseInternalizer {
                                         <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                             val_nodes_and_snapshots.internal_op_arrow_const_e867b().op_arrow()
                                                 as *const TaggedArrayBase<FixedArray, Object>,
-                                            i.wrapping_mul(2).wrapping_add(1),
+                                            i * 2 + 1,
                                         ),
                                         (*this).isolate_,
                                     ),
@@ -939,9 +939,11 @@ impl JsonParser<u8> {
         (*this).script_details_ = script_details;
         (*this).parsed_val_node_ = MaybeHandle::<Object>::new();
         SmallVector_Handle_Object_128::ctor::<{ base_kInlineSize_2d434 }>(&raw mut (*this).element_stack_);
-        SmallVector_JsonProperty_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).property_stack_);
-        SmallVector_f64_64::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).double_elements_);
-        SmallVector_i32_64::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).smi_elements_);
+        <base_SmallVector_fb147<JsonProperty, 32>>::ctor::<{ base_kInlineSize_ac348 }>(
+            &raw mut (*this).property_stack_,
+        );
+        <base_SmallVector_fb147<f64, 64>>::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).double_elements_);
+        <base_SmallVector_fb147<i32, 64>>::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).smi_elements_);
         (*this).remaining_heuristic_internalizations_ =
             (*v8_flags.p()).json_parse_max_heuristically_internalized_strings.to_u32();
         let mut start: usize = 0;
@@ -1068,17 +1070,17 @@ impl JsonParser<u8> {
             if pos < kMaxContextCharacters {
                 message = message_template::kJsonParseUnexpectedTokenStartStringWithContext;
                 // Output the string followed by ellipses.
-                substring_end = pos.wrapping_add(kMaxContextCharacters);
-            } else if pos >= kMaxContextCharacters && pos < origin_source_length.wrapping_sub(kMaxContextCharacters) {
+                substring_end = pos + kMaxContextCharacters;
+            } else if pos >= kMaxContextCharacters && pos < origin_source_length - kMaxContextCharacters {
                 message = message_template::kJsonParseUnexpectedTokenSurroundStringWithContext;
                 // Add context before and after position of bad token surrounded by
                 // ellipses.
-                substring_start = pos.wrapping_sub(kMaxContextCharacters);
-                substring_end = pos.wrapping_add(kMaxContextCharacters);
+                substring_start = pos - kMaxContextCharacters;
+                substring_end = pos + kMaxContextCharacters;
             } else {
                 message = message_template::kJsonParseUnexpectedTokenEndStringWithContext;
                 // Add ellipses followed by some context before bad token.
-                substring_start = pos.wrapping_sub(kMaxContextCharacters);
+                substring_start = pos - kMaxContextCharacters;
             }
             *arg2 = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::NewSubString_String__Handle(
                 factory,
@@ -1279,7 +1281,7 @@ impl JsonParser<u8> {
         while num_args < rt::len(&raw const args)
             && !(*(&raw mut args as *mut DirectHandle<Object>).add(num_args)).is_null()
         {
-            num_args = num_args.wrapping_add(1);
+            num_args += 1;
         }
         Isolate::ThrowAt(
             Self::isolate(this),
@@ -1328,9 +1330,9 @@ impl JsonParser<u8> {
             // Check that the string shape hasn't changed. Otherwise our GC hooks are
             // broken.
         }
-        SmallVector_i32_64::base_dtor_3888b(&raw mut (*this).smi_elements_);
-        SmallVector_f64_64::base_dtor_3888b(&raw mut (*this).double_elements_);
-        SmallVector_JsonProperty_32::base_dtor_3888b(&raw mut (*this).property_stack_);
+        <base_SmallVector_fb147<i32, 64>>::base_dtor_3888b(&raw mut (*this).smi_elements_);
+        <base_SmallVector_fb147<f64, 64>>::base_dtor_3888b(&raw mut (*this).double_elements_);
+        <base_SmallVector_fb147<JsonProperty, 32>>::base_dtor_3888b(&raw mut (*this).property_stack_);
         SmallVector_Handle_Object_128::base_dtor_3888b(&raw mut (*this).element_stack_);
     }
 
@@ -1460,7 +1462,8 @@ impl JsonParser<u8> {
             feedback_was_deprecated = true;
         }
         let start = JsonParser_JsonContinuation::<u8>::index(cont);
-        let length = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_).wrapping_sub(start) as i32;
+        let length = <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_)
+            .wrapping_sub(start) as i32;
         let named_length = length.wrapping_sub((*cont).elements as i32);
         // Fast path for homogeneous object arrays:
         // If ParseJsonObjectProperties<FastIterableState::kJsonFast> matched all
@@ -1501,7 +1504,7 @@ impl JsonParser<u8> {
                 );
                 // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
                 // fields.
-                let mut value = (*SmallVector_JsonProperty_32::op_index(
+                let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
                 ))
@@ -1561,7 +1564,7 @@ impl JsonParser<u8> {
                 let _hn_allocator = rt::guard(&raw mut hn_allocator);
                 let mut current_property_offset = JSObject::GetInObjectPropertyOffset(raw_object.op_arrow(), 0);
                 for i in 0..length {
-                    let mut value = (*SmallVector_JsonProperty_32::op_index(
+                    let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ))
@@ -1598,7 +1601,7 @@ impl JsonParser<u8> {
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__9ffc1((*this).isolate_, (*cont).elements, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -1633,7 +1636,7 @@ impl JsonParser<u8> {
                 );
                 let raw_elements = elms.internal_op_deref_const_a21ff();
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -1673,8 +1676,8 @@ impl JsonParser<u8> {
         );
         let mut it = JsonParser_NamedPropertyIterator::<u8>::new(
             this,
-            SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
-            SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
+            <base_SmallVector_fb147<JsonProperty, 32>>::begin(&raw mut (*this).property_stack_).add(start),
+            <base_SmallVector_fb147<JsonProperty, 32>>::end(&raw mut (*this).property_stack_),
         );
         JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(js_data_object_builder, &raw mut it, MaybeDirectHandle::<FixedArrayBase>::new_T_263::<FixedArrayBase>(elements))
     }
@@ -1690,7 +1693,8 @@ impl JsonParser<u8> {
             feedback_was_deprecated = true;
         }
         let start = JsonParser_JsonContinuation::<u8>::index(cont);
-        let length = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_).wrapping_sub(start) as i32;
+        let length = <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_)
+            .wrapping_sub(start) as i32;
         let named_length = length.wrapping_sub((*cont).elements as i32);
         // Fast path for homogeneous object arrays:
         // If ParseJsonObjectProperties<FastIterableState::kJsonFast> matched all
@@ -1731,7 +1735,7 @@ impl JsonParser<u8> {
                 );
                 // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
                 // fields.
-                let mut value = (*SmallVector_JsonProperty_32::op_index(
+                let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
                 ))
@@ -1789,7 +1793,7 @@ impl JsonParser<u8> {
                 let _hn_allocator = rt::guard(&raw mut hn_allocator);
                 let mut current_property_offset = JSObject::GetInObjectPropertyOffset(raw_object.op_arrow(), 0);
                 for i in 0..length {
-                    let mut value = (*SmallVector_JsonProperty_32::op_index(
+                    let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ))
@@ -1836,7 +1840,7 @@ impl JsonParser<u8> {
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__9ffc1((*this).isolate_, (*cont).elements, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -1871,7 +1875,7 @@ impl JsonParser<u8> {
                 );
                 let raw_elements = elms.internal_op_deref_const_a21ff();
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -1911,8 +1915,8 @@ impl JsonParser<u8> {
         );
         let mut it = JsonParser_NamedPropertyIterator::<u8>::new(
             this,
-            SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
-            SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
+            <base_SmallVector_fb147<JsonProperty, 32>>::begin(&raw mut (*this).property_stack_).add(start),
+            <base_SmallVector_fb147<JsonProperty, 32>>::end(&raw mut (*this).property_stack_),
         );
         JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(js_data_object_builder, &raw mut it, MaybeDirectHandle::<FixedArrayBase>::new_T_263::<FixedArrayBase>(elements))
     }
@@ -1943,13 +1947,13 @@ impl JsonParser<u8> {
                 Self::internal_ParseJsonNumber_78842(this);
             }
             json_token::TRUE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"true\0"));
             }
             json_token::FALSE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(this, rt::literal(b"false\0"));
             }
             json_token::NULL_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"null\0"));
             }
             _ => {
                 Self::internal_ReportUnexpectedCharacter_u32_0b434(
@@ -2000,19 +2004,19 @@ impl JsonParser<u8> {
                 );
             }
             json_token::TRUE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"true\0"));
                 return MaybeHandle::<Object>::new_T_39::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                 ));
             }
             json_token::FALSE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(this, rt::literal(b"false\0"));
                 return MaybeHandle::<Object>::new_T_39::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                 ));
             }
             json_token::NULL_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"null\0"));
                 return MaybeHandle::<Object>::new_T_39::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                 ));
@@ -2128,7 +2132,7 @@ impl JsonParser<u8> {
         {
             return false;
         }
-        SmallVector_JsonProperty_32::emplace_back_JsonString_ref_Handle_Object_ref(
+        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString_ref_Handle_Object_ref(
             &raw mut (*this).property_stack_,
             key,
             &raw mut value,
@@ -2256,7 +2260,7 @@ impl JsonParser<u8> {
             }
             b'1' | b'2' | b'3' | b'4' | b'5' | b'6' | b'7' | b'8' | b'9' => 'switch: {
                 let num_start = *LocalCursor::<u8>::to_u8_ptr_ref(cursor);
-                let mut smi_value = (LocalCursor::<u8>::op_deref(cursor) as i32).wrapping_sub(b'0' as i32);
+                let mut smi_value = LocalCursor::<u8>::op_deref(cursor) as i32 - b'0' as i32;
                 LocalCursor::<u8>::op_inc(cursor);
                 ScanUpTo8MoreDecimalDigits_u8(
                     LocalCursor::<u8>::to_u8_ptr_ref(cursor),
@@ -2286,7 +2290,7 @@ impl JsonParser<u8> {
                 }
             }
             b't' => {
-                if !Self::ScanLiteral_LocalCursor_u8_ref::<5>(this, cursor, c"true".as_ptr() as *const [i8; 5]) {
+                if !Self::ScanLiteral_LocalCursor_u8_ref::<5>(this, cursor, rt::literal(b"true\0")) {
                     return false;
                 }
                 value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
@@ -2294,7 +2298,7 @@ impl JsonParser<u8> {
                 ));
             }
             b'f' => {
-                if !Self::ScanLiteral_LocalCursor_u8_ref::<6>(this, cursor, c"false".as_ptr() as *const [i8; 6]) {
+                if !Self::ScanLiteral_LocalCursor_u8_ref::<6>(this, cursor, rt::literal(b"false\0")) {
                     return false;
                 }
                 value = Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
@@ -2302,7 +2306,7 @@ impl JsonParser<u8> {
                 ));
             }
             b'n' => {
-                if !Self::ScanLiteral_LocalCursor_u8_ref::<5>(this, cursor, c"null".as_ptr() as *const [i8; 5]) {
+                if !Self::ScanLiteral_LocalCursor_u8_ref::<5>(this, cursor, rt::literal(b"null\0")) {
                     return false;
                 }
                 value = Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
@@ -2335,7 +2339,7 @@ impl JsonParser<u8> {
                 return false;
             }
         }
-        SmallVector_JsonProperty_32::emplace_back_JsonString_ref_Handle_Object_ref(
+        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString_ref_Handle_Object_ref(
             &raw mut (*this).property_stack_,
             key,
             &raw mut value,
@@ -2608,7 +2612,7 @@ impl JsonParser<u8> {
         let mut cont = JsonParser_JsonContinuation::<u8>::new_Isolate_ptr(
             (*this).isolate_,
             kObjectProperty,
-            SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
+            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_),
         );
         let _cont = rt::guard(&raw mut cont);
         let mut success = false;
@@ -2670,7 +2674,7 @@ impl JsonParser<u8> {
                 DirectHandle::<Map>::internal_new_T_674_f08ef(feedback),
             ),
         );
-        SmallVector_JsonProperty_32::base_resize_usize_bca72(
+        <base_SmallVector_fb147<JsonProperty, 32>>::base_resize_usize_bca72(
             &raw mut (*this).property_stack_,
             JsonParser_JsonContinuation::<u8>::index(&raw const cont),
         );
@@ -2710,11 +2714,17 @@ impl JsonParser<u8> {
                 &raw mut current_smi,
             ) {
                 saw_double = true;
-                SmallVector_f64_64::push_back(&raw mut (*this).double_elements_, current_double);
+                <base_SmallVector_fb147<f64, 64>>::base_push_back_T_935c9(
+                    &raw mut (*this).double_elements_,
+                    current_double,
+                );
             } else if saw_double {
-                SmallVector_f64_64::push_back(&raw mut (*this).double_elements_, current_smi as f64);
+                <base_SmallVector_fb147<f64, 64>>::base_push_back_T_935c9(
+                    &raw mut (*this).double_elements_,
+                    current_smi as f64,
+                );
             } else {
-                SmallVector_i32_64::push_back(&raw mut (*this).smi_elements_, current_smi);
+                <base_SmallVector_fb147<i32, 64>>::base_push_back_T_935c9(&raw mut (*this).smi_elements_, current_smi);
             }
             if Self::internal_Check_518_273db::<44>(this) {
                 Self::internal_GetNextNonWhitespaceToken_f926a(this);
@@ -2732,8 +2742,8 @@ impl JsonParser<u8> {
         if success {
             // We managed to parse the whole array either as Smis or doubles. Empty
             // arrays are handled above, so here we will have some elements.
-            let length = SmallVector_i32_64::size(&raw const (*this).smi_elements_)
-                .wrapping_add(SmallVector_f64_64::size(&raw const (*this).double_elements_))
+            let length = <base_SmallVector_fb147<i32, 64>>::size(&raw const (*this).smi_elements_)
+                .wrapping_add(<base_SmallVector_fb147<f64, 64>>::size(&raw const (*this).double_elements_))
                 as i32;
             let array: Handle<JSArray>;
             if !saw_double {
@@ -2753,7 +2763,10 @@ impl JsonParser<u8> {
                     <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                         elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i as u32,
-                        Smi::FromInt(*SmallVector_i32_64::op_index(&raw mut (*this).smi_elements_, i as usize)),
+                        Smi::FromInt(*<base_SmallVector_fb147<i32, 64>>::op_index(
+                            &raw mut (*this).smi_elements_,
+                            i as usize,
+                        )),
                     );
                 }
             } else {
@@ -2771,22 +2784,22 @@ impl JsonParser<u8> {
                 );
                 let mut i: i32 = 0;
                 for element in rt::values(
-                    SmallVector_i32_64::begin(&raw mut (*this).smi_elements_),
-                    SmallVector_i32_64::end(&raw mut (*this).smi_elements_),
+                    <base_SmallVector_fb147<i32, 64>>::begin(&raw mut (*this).smi_elements_),
+                    <base_SmallVector_fb147<i32, 64>>::end(&raw mut (*this).smi_elements_),
                 ) {
                     FixedDoubleArray::set(elements.op_arrow(), i as u32, element as f64);
                     i = i.wrapping_add(1);
                 }
                 for element in rt::values(
-                    SmallVector_f64_64::begin(&raw mut (*this).double_elements_),
-                    SmallVector_f64_64::end(&raw mut (*this).double_elements_),
+                    <base_SmallVector_fb147<f64, 64>>::begin(&raw mut (*this).double_elements_),
+                    <base_SmallVector_fb147<f64, 64>>::end(&raw mut (*this).double_elements_),
                 ) {
                     FixedDoubleArray::set(elements.op_arrow(), i as u32, element);
                     i = i.wrapping_add(1);
                 }
             }
-            SmallVector_i32_64::base_resize_usize_0a733(&raw mut (*this).smi_elements_, 0);
-            SmallVector_f64_64::base_resize_usize_0a733(&raw mut (*this).double_elements_, 0);
+            <base_SmallVector_fb147<i32, 64>>::base_resize_usize_94971(&raw mut (*this).smi_elements_, 0);
+            <base_SmallVector_fb147<f64, 64>>::base_resize_usize_94971(&raw mut (*this).double_elements_, 0);
             return MaybeHandle::<Object>::new_T_39::<JSArray>(HandleScope::internal_CloseAndEscape_T_254_d0f9d::<
                 JSArray,
             >(&raw mut handle_scope, array));
@@ -2795,25 +2808,25 @@ impl JsonParser<u8> {
         // is not a number. Move the smi_elements_ and double_elements_ to
         // element_stack_ and continue parsing the next element.
         for element in rt::values(
-            SmallVector_i32_64::begin(&raw mut (*this).smi_elements_),
-            SmallVector_i32_64::end(&raw mut (*this).smi_elements_),
+            <base_SmallVector_fb147<i32, 64>>::begin(&raw mut (*this).smi_elements_),
+            <base_SmallVector_fb147<i32, 64>>::end(&raw mut (*this).smi_elements_),
         ) {
             SmallVector_Handle_Object_128::base_emplace_back_T_219_5c1ff::<Smi>(
                 &raw mut (*this).element_stack_,
                 &mut handle_Smi(Smi::FromInt(element), (*this).isolate_),
             );
         }
-        SmallVector_i32_64::base_resize_usize_0a733(&raw mut (*this).smi_elements_, 0);
+        <base_SmallVector_fb147<i32, 64>>::base_resize_usize_94971(&raw mut (*this).smi_elements_, 0);
         for element in rt::values(
-            SmallVector_f64_64::begin(&raw mut (*this).double_elements_),
-            SmallVector_f64_64::end(&raw mut (*this).double_elements_),
+            <base_SmallVector_fb147<f64, 64>>::begin(&raw mut (*this).double_elements_),
+            <base_SmallVector_fb147<f64, 64>>::end(&raw mut (*this).double_elements_),
         ) {
             SmallVector_Handle_Object_128::base_emplace_back_T_219_5c1ff::<internal_Union_e13b5<Smi, HeapNumber>>(
                 &raw mut (*this).element_stack_,
                 &mut FactoryBase::<Factory>::NewNumber::<0>(Self::factory(this) as *mut FactoryBase<Factory>, element),
             );
         }
-        SmallVector_f64_64::base_resize_usize_0a733(&raw mut (*this).double_elements_, 0);
+        <base_SmallVector_fb147<f64, 64>>::base_resize_usize_94971(&raw mut (*this).double_elements_, 0);
         let mut value = Handle::<Object>::new();
         if !Self::internal_ParseJsonValueRecursive_Handle_Map_9670d(this, Handle::<Map>::new())
             .internal_ToHandle_T_const_64_1503d(&raw mut value)
@@ -2948,7 +2961,7 @@ impl JsonParser<u8> {
                         JsonParser_JsonContinuations::<u8>::New(
                             cont,
                             kObjectProperty,
-                            SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
+                            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_),
                         );
                         // Parse the property key.
                         // GetNextNonWhitespaceToken was already performed by
@@ -2961,7 +2974,7 @@ impl JsonParser<u8> {
                         ) {
                             return MaybeHandle::<Object>::new();
                         }
-                        SmallVector_JsonProperty_32::emplace_back_JsonString(
+                        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
                             &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_6d00d(
                                 this,
@@ -3000,29 +3013,20 @@ impl JsonParser<u8> {
                         continue 'outer;
                     }
                     json_token::TRUE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(
-                            this,
-                            c"true".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"true\0"));
                         value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
                     }
                     json_token::FALSE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(
-                            this,
-                            c"false".as_ptr() as *const [i8; 6],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(this, rt::literal(b"false\0"));
                         value =
                             Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
                                 Self::factory(this) as *mut FactoryBase<Factory>,
                             ));
                     }
                     json_token::NULL_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(
-                            this,
-                            c"null".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"null\0"));
                         value = Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
@@ -3064,7 +3068,8 @@ impl JsonParser<u8> {
                     }
                     kObjectProperty => 'switch: {
                         // Store the previous property value into its property info.
-                        (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
+                        (*<base_SmallVector_fb147<JsonProperty, 32>>::back(&raw mut (*this).property_stack_)).value =
+                            value;
                         if Self::internal_Check_518_273db::<44>(this) {
                             // Parse the property key.
                             if !Self::internal_ExpectNext_optional_MessageTemplate_540_16abf::<34>(
@@ -3075,7 +3080,7 @@ impl JsonParser<u8> {
                             ) {
                                 return MaybeHandle::<Object>::new();
                             }
-                            SmallVector_JsonProperty_32::emplace_back_JsonString(
+                            <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
                                 &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_6d00d(
                                     this,
@@ -3136,7 +3141,10 @@ impl JsonParser<u8> {
                         let start =
                             JsonParser_JsonContinuation::<u8>::index(JsonParser_JsonContinuations::<u8>::current(cont));
                         value = JsonParser_JsonContinuations::<u8>::PopAndEscape(cont, value);
-                        SmallVector_JsonProperty_32::base_resize_usize_bca72(&raw mut (*this).property_stack_, start);
+                        <base_SmallVector_fb147<JsonProperty, 32>>::base_resize_usize_bca72(
+                            &raw mut (*this).property_stack_,
+                            start,
+                        );
                         // Consume the produced object.
                         continue 'outer;
                     }
@@ -3270,28 +3278,14 @@ impl JsonParser<u8> {
                                 allocation_type::kYoung,
                                 new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
                             ));
-                            val_node = Handle::<Object>::new_T_172::<ObjectTwoHashTable>(HashTable::<
-                                ObjectTwoHashTable,
-                                ObjectMultiHashTableShape_2,
-                            >::New::<
-                                { internal_kMaxCapacity_4b0f4 },
-                                {
-                                    HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10
-                                },
-                                { kElementsStartIndex },
-                            >(
-                                (*this).isolate_,
-                                0,
-                                allocation_type::kYoung,
-                                USE_DEFAULT_MINIMUM_CAPACITY,
-                            ));
+                            val_node = Handle::<Object>::new_T_172::<ObjectTwoHashTable>(HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }>((*this).isolate_, 0, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
                             break 'switch;
                         }
                         // Start parsing an object with properties.
                         JsonParser_JsonContinuations::<u8>::New(
                             cont,
                             kObjectProperty,
-                            SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
+                            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_),
                         );
                         // Parse the property key.
                         // GetNextNonWhitespaceToken was already performed by
@@ -3304,7 +3298,7 @@ impl JsonParser<u8> {
                         ) {
                             return MaybeHandle::<Object>::new();
                         }
-                        SmallVector_JsonProperty_32::emplace_back_JsonString(
+                        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
                             &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_6d00d(
                                 this,
@@ -3355,10 +3349,7 @@ impl JsonParser<u8> {
                         continue 'outer;
                     }
                     json_token::TRUE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(
-                            this,
-                            c"true".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"true\0"));
                         value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
@@ -3369,10 +3360,7 @@ impl JsonParser<u8> {
                         );
                     }
                     json_token::FALSE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(
-                            this,
-                            c"false".as_ptr() as *const [i8; 6],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<6>(this, rt::literal(b"false\0"));
                         value =
                             Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
                                 Self::factory(this) as *mut FactoryBase<Factory>,
@@ -3384,10 +3372,7 @@ impl JsonParser<u8> {
                         );
                     }
                     json_token::NULL_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(
-                            this,
-                            c"null".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8d5c9::<5>(this, rt::literal(b"null\0"));
                         value = Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
@@ -3441,7 +3426,8 @@ impl JsonParser<u8> {
                     }
                     kObjectProperty => 'switch: {
                         // Store the previous property value into its property info.
-                        (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
+                        (*<base_SmallVector_fb147<JsonProperty, 32>>::back(&raw mut (*this).property_stack_)).value =
+                            value;
                         *SmallVector_Handle_Object_16::back(property_val_node_stack) = val_node;
                         if Self::internal_Check_518_273db::<44>(this) {
                             // Parse the property key.
@@ -3453,7 +3439,7 @@ impl JsonParser<u8> {
                             ) {
                                 return MaybeHandle::<Object>::new();
                             }
-                            SmallVector_JsonProperty_32::emplace_back_JsonString(
+                            <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
                                 &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_6d00d(
                                     this,
@@ -3517,20 +3503,12 @@ impl JsonParser<u8> {
                         // Return the object.
                         let start =
                             JsonParser_JsonContinuation::<u8>::index(JsonParser_JsonContinuations::<u8>::current(cont));
-                        let num_properties = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_)
-                            .wrapping_sub(start) as i32;
-                        let mut table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::New::<
-                            { internal_kMaxCapacity_4b0f4 },
-                            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
-                            { kElementsStartIndex },
-                        >(
-                            Self::isolate(this),
-                            num_properties as u32,
-                            allocation_type::kYoung,
-                            USE_DEFAULT_MINIMUM_CAPACITY,
-                        );
+                        let num_properties =
+                            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_)
+                                .wrapping_sub(start) as i32;
+                        let mut table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }>(Self::isolate(this), num_properties as u32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
                         for i in 0..num_properties {
-                            let property = SmallVector_JsonProperty_32::op_index(
+                            let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                                 &raw mut (*this).property_stack_,
                                 start.wrapping_add(i as usize),
                             ) as *const JsonProperty;
@@ -3567,7 +3545,10 @@ impl JsonParser<u8> {
                             &mut tie_Handle_Object_Handle_Object(&raw mut value, &raw mut val_node),
                             &raw mut t_4,
                         );
-                        SmallVector_JsonProperty_32::base_resize_usize_bca72(&raw mut (*this).property_stack_, start);
+                        <base_SmallVector_fb147<JsonProperty, 32>>::base_resize_usize_bca72(
+                            &raw mut (*this).property_stack_,
+                            start,
+                        );
                         // Consume the produced object.
                         continue 'outer;
                     }
@@ -3690,7 +3671,7 @@ impl JsonParser<u8> {
             // Up to 9 decimal digits (1 initial digit + up to 8 more) always fit in a
             // Smi, whereas 10 digits ( up to 9,999,999,999 ) may overflow both 31-bit
             // and 32-bit Smi range.
-            let mut i = (*cursor as i32).wrapping_sub(b'0' as i32);
+            let mut i = *cursor as i32 - b'0' as i32;
             cursor = cursor.add(1);
             ScanUpTo8MoreDecimalDigits_u8(&raw mut cursor, end, &raw mut i);
             if cursor == end || !IsJsonNumberContinuation_u8(*cursor) {
@@ -4229,7 +4210,7 @@ impl JsonParser<u8> {
             // For one-byte strings, or two-byte strings already known to contain a
             // non-Latin1 character (bits > 0xff), scan for '"', '\', or control chars.
             if size_of::<u8>() == 1 || bits > Latin1::kMaxChar as u32 {
-                'outer: while (*this).cursor_.add(stride.wrapping_sub(1)) < (*this).end_ {
+                'outer: while (*this).cursor_.add(stride - 1) < (*this).end_ {
                     'next: {
                         let input = LoadU::<u8, 16>(tag, (*this).cursor_);
                         // TODO(floitsch): use operators for the comparisons when they are
@@ -4310,8 +4291,7 @@ impl JsonParser<u8> {
                         bits |= value;
                         // \uXXXX results in either 1 or 2 Utf16 characters, depending on
                         // whether the decoded value requires a surrogate pair.
-                        offset = offset
-                            .wrapping_add(5i32.wrapping_sub((value > Utf16::kMaxNonSurrogateCharCode) as i32) as u32);
+                        offset = offset.wrapping_add((5 - (value > Utf16::kMaxNonSurrogateCharCode) as i32) as u32);
                     }
                     escape_kind::kIllegal => {
                         Self::internal_ReportUnexpectedToken_JsonToken_optional_MessageTemplate_90170(
@@ -4491,9 +4471,11 @@ impl JsonParser<u16> {
         (*this).script_details_ = script_details;
         (*this).parsed_val_node_ = MaybeHandle::<Object>::new();
         SmallVector_Handle_Object_128::ctor::<{ base_kInlineSize_2d434 }>(&raw mut (*this).element_stack_);
-        SmallVector_JsonProperty_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).property_stack_);
-        SmallVector_f64_64::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).double_elements_);
-        SmallVector_i32_64::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).smi_elements_);
+        <base_SmallVector_fb147<JsonProperty, 32>>::ctor::<{ base_kInlineSize_ac348 }>(
+            &raw mut (*this).property_stack_,
+        );
+        <base_SmallVector_fb147<f64, 64>>::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).double_elements_);
+        <base_SmallVector_fb147<i32, 64>>::ctor::<{ base_kInlineSize_092cb }>(&raw mut (*this).smi_elements_);
         (*this).remaining_heuristic_internalizations_ =
             (*v8_flags.p()).json_parse_max_heuristically_internalized_strings.to_u32();
         let mut start: usize = 0;
@@ -4620,17 +4602,17 @@ impl JsonParser<u16> {
             if pos < kMaxContextCharacters {
                 message = message_template::kJsonParseUnexpectedTokenStartStringWithContext;
                 // Output the string followed by ellipses.
-                substring_end = pos.wrapping_add(kMaxContextCharacters);
-            } else if pos >= kMaxContextCharacters && pos < origin_source_length.wrapping_sub(kMaxContextCharacters) {
+                substring_end = pos + kMaxContextCharacters;
+            } else if pos >= kMaxContextCharacters && pos < origin_source_length - kMaxContextCharacters {
                 message = message_template::kJsonParseUnexpectedTokenSurroundStringWithContext;
                 // Add context before and after position of bad token surrounded by
                 // ellipses.
-                substring_start = pos.wrapping_sub(kMaxContextCharacters);
-                substring_end = pos.wrapping_add(kMaxContextCharacters);
+                substring_start = pos - kMaxContextCharacters;
+                substring_end = pos + kMaxContextCharacters;
             } else {
                 message = message_template::kJsonParseUnexpectedTokenEndStringWithContext;
                 // Add ellipses followed by some context before bad token.
-                substring_start = pos.wrapping_sub(kMaxContextCharacters);
+                substring_start = pos - kMaxContextCharacters;
             }
             *arg2 = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::NewSubString_String__Handle(
                 factory,
@@ -4828,7 +4810,7 @@ impl JsonParser<u16> {
         while num_args < rt::len(&raw const args)
             && !(*(&raw mut args as *mut DirectHandle<Object>).add(num_args)).is_null()
         {
-            num_args = num_args.wrapping_add(1);
+            num_args += 1;
         }
         Isolate::ThrowAt(
             Self::isolate(this),
@@ -4876,9 +4858,9 @@ impl JsonParser<u16> {
             // Check that the string shape hasn't changed. Otherwise our GC hooks are
             // broken.
         }
-        SmallVector_i32_64::base_dtor_3888b(&raw mut (*this).smi_elements_);
-        SmallVector_f64_64::base_dtor_3888b(&raw mut (*this).double_elements_);
-        SmallVector_JsonProperty_32::base_dtor_3888b(&raw mut (*this).property_stack_);
+        <base_SmallVector_fb147<i32, 64>>::base_dtor_3888b(&raw mut (*this).smi_elements_);
+        <base_SmallVector_fb147<f64, 64>>::base_dtor_3888b(&raw mut (*this).double_elements_);
+        <base_SmallVector_fb147<JsonProperty, 32>>::base_dtor_3888b(&raw mut (*this).property_stack_);
         SmallVector_Handle_Object_128::base_dtor_3888b(&raw mut (*this).element_stack_);
     }
 
@@ -4998,7 +4980,8 @@ impl JsonParser<u16> {
             feedback_was_deprecated = true;
         }
         let start = JsonParser_JsonContinuation::<u16>::index(cont);
-        let length = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_).wrapping_sub(start) as i32;
+        let length = <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_)
+            .wrapping_sub(start) as i32;
         let named_length = length.wrapping_sub((*cont).elements as i32);
         // Fast path for homogeneous object arrays:
         // If ParseJsonObjectProperties<FastIterableState::kJsonFast> matched all
@@ -5039,7 +5022,7 @@ impl JsonParser<u16> {
                 );
                 // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
                 // fields.
-                let mut value = (*SmallVector_JsonProperty_32::op_index(
+                let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
                 ))
@@ -5099,7 +5082,7 @@ impl JsonParser<u16> {
                 let _hn_allocator = rt::guard(&raw mut hn_allocator);
                 let mut current_property_offset = JSObject::GetInObjectPropertyOffset(raw_object.op_arrow(), 0);
                 for i in 0..length {
-                    let mut value = (*SmallVector_JsonProperty_32::op_index(
+                    let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ))
@@ -5136,7 +5119,7 @@ impl JsonParser<u16> {
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__9ffc1((*this).isolate_, (*cont).elements, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -5171,7 +5154,7 @@ impl JsonParser<u16> {
                 );
                 let raw_elements = elms.internal_op_deref_const_a21ff();
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -5211,8 +5194,8 @@ impl JsonParser<u16> {
         );
         let mut it = JsonParser_NamedPropertyIterator::<u16>::new(
             this,
-            SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
-            SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
+            <base_SmallVector_fb147<JsonProperty, 32>>::begin(&raw mut (*this).property_stack_).add(start),
+            <base_SmallVector_fb147<JsonProperty, 32>>::end(&raw mut (*this).property_stack_),
         );
         JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_8d966(js_data_object_builder, &raw mut it, MaybeDirectHandle::<FixedArrayBase>::new_T_263::<FixedArrayBase>(elements))
     }
@@ -5228,7 +5211,8 @@ impl JsonParser<u16> {
             feedback_was_deprecated = true;
         }
         let start = JsonParser_JsonContinuation::<u16>::index(cont);
-        let length = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_).wrapping_sub(start) as i32;
+        let length = <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_)
+            .wrapping_sub(start) as i32;
         let named_length = length.wrapping_sub((*cont).elements as i32);
         // Fast path for homogeneous object arrays:
         // If ParseJsonObjectProperties<FastIterableState::kJsonFast> matched all
@@ -5269,7 +5253,7 @@ impl JsonParser<u16> {
                 );
                 // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
                 // fields.
-                let mut value = (*SmallVector_JsonProperty_32::op_index(
+                let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
                 ))
@@ -5327,7 +5311,7 @@ impl JsonParser<u16> {
                 let _hn_allocator = rt::guard(&raw mut hn_allocator);
                 let mut current_property_offset = JSObject::GetInObjectPropertyOffset(raw_object.op_arrow(), 0);
                 for i in 0..length {
-                    let mut value = (*SmallVector_JsonProperty_32::op_index(
+                    let mut value = (*<base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ))
@@ -5374,7 +5358,7 @@ impl JsonParser<u16> {
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__9ffc1((*this).isolate_, (*cont).elements, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -5409,7 +5393,7 @@ impl JsonParser<u16> {
                 );
                 let raw_elements = elms.internal_op_deref_const_a21ff();
                 for i in 0..length {
-                    let property = SmallVector_JsonProperty_32::op_index(
+                    let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                         &raw mut (*this).property_stack_,
                         start.wrapping_add(i as usize),
                     ) as *const JsonProperty;
@@ -5449,8 +5433,8 @@ impl JsonParser<u16> {
         );
         let mut it = JsonParser_NamedPropertyIterator::<u16>::new(
             this,
-            SmallVector_JsonProperty_32::begin(&raw mut (*this).property_stack_).add(start),
-            SmallVector_JsonProperty_32::end(&raw mut (*this).property_stack_),
+            <base_SmallVector_fb147<JsonProperty, 32>>::begin(&raw mut (*this).property_stack_).add(start),
+            <base_SmallVector_fb147<JsonProperty, 32>>::end(&raw mut (*this).property_stack_),
         );
         JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_8d966(js_data_object_builder, &raw mut it, MaybeDirectHandle::<FixedArrayBase>::new_T_263::<FixedArrayBase>(elements))
     }
@@ -5480,13 +5464,13 @@ impl JsonParser<u16> {
                 Self::internal_ParseJsonNumber_c8db2(this);
             }
             json_token::TRUE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"true\0"));
             }
             json_token::FALSE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(this, rt::literal(b"false\0"));
             }
             json_token::NULL_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"null\0"));
             }
             _ => {
                 Self::internal_ReportUnexpectedCharacter_u32_b453f(
@@ -5537,19 +5521,19 @@ impl JsonParser<u16> {
                 );
             }
             json_token::TRUE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"true\0"));
                 return MaybeHandle::<Object>::new_T_39::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                 ));
             }
             json_token::FALSE_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(this, rt::literal(b"false\0"));
                 return MaybeHandle::<Object>::new_T_39::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                 ));
             }
             json_token::NULL_LITERAL => {
-                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"null\0"));
                 return MaybeHandle::<Object>::new_T_39::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                 ));
@@ -5670,7 +5654,7 @@ impl JsonParser<u16> {
         {
             return false;
         }
-        SmallVector_JsonProperty_32::emplace_back_JsonString_ref_Handle_Object_ref(
+        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString_ref_Handle_Object_ref(
             &raw mut (*this).property_stack_,
             key,
             &raw mut value,
@@ -5794,7 +5778,7 @@ impl JsonParser<u16> {
             }
             49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ => 'switch: {
                 let num_start = *LocalCursor::<u16>::to_u16_ptr_ref(cursor);
-                let mut smi_value = (LocalCursor::<u16>::op_deref(cursor) as i32).wrapping_sub(b'0' as i32);
+                let mut smi_value = LocalCursor::<u16>::op_deref(cursor) as i32 - b'0' as i32;
                 LocalCursor::<u16>::op_inc(cursor);
                 ScanUpTo8MoreDecimalDigits_u16(LocalCursor::<u16>::to_u16_ptr_ref(cursor), (*this).end_, &raw mut smi_value);
                 if *LocalCursor::<u16>::to_u16_ptr_ref(cursor) < (*this).end_ && !IsJsonNumberContinuation_u16(LocalCursor::<u16>::op_deref(cursor)) {
@@ -5818,19 +5802,19 @@ impl JsonParser<u16> {
                 }
             }
             116 /* 't' */ => {
-                if !Self::ScanLiteral_LocalCursor_u16_ref::<5>(this, cursor, c"true".as_ptr() as *const [i8; 5]) {
+                if !Self::ScanLiteral_LocalCursor_u16_ref::<5>(this, cursor, rt::literal(b"true\0")) {
                     return false;
                 }
                 value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(Self::factory(this) as *mut FactoryBase<Factory>));
             }
             102 /* 'f' */ => {
-                if !Self::ScanLiteral_LocalCursor_u16_ref::<6>(this, cursor, c"false".as_ptr() as *const [i8; 6]) {
+                if !Self::ScanLiteral_LocalCursor_u16_ref::<6>(this, cursor, rt::literal(b"false\0")) {
                     return false;
                 }
                 value = Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(Self::factory(this) as *mut FactoryBase<Factory>));
             }
             110 /* 'n' */ => {
-                if !Self::ScanLiteral_LocalCursor_u16_ref::<5>(this, cursor, c"null".as_ptr() as *const [i8; 5]) {
+                if !Self::ScanLiteral_LocalCursor_u16_ref::<5>(this, cursor, rt::literal(b"null\0")) {
                     return false;
                 }
                 value = Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(Self::factory(this) as *mut FactoryBase<Factory>));
@@ -5859,7 +5843,7 @@ impl JsonParser<u16> {
                 return false;
             }
         }
-        SmallVector_JsonProperty_32::emplace_back_JsonString_ref_Handle_Object_ref(
+        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString_ref_Handle_Object_ref(
             &raw mut (*this).property_stack_,
             key,
             &raw mut value,
@@ -6132,7 +6116,7 @@ impl JsonParser<u16> {
         let mut cont = JsonParser_JsonContinuation::<u16>::new_Isolate_ptr(
             (*this).isolate_,
             kObjectProperty,
-            SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
+            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_),
         );
         let _cont = rt::guard(&raw mut cont);
         let mut success = false;
@@ -6194,7 +6178,7 @@ impl JsonParser<u16> {
                 DirectHandle::<Map>::internal_new_T_674_f08ef(feedback),
             ),
         );
-        SmallVector_JsonProperty_32::base_resize_usize_bca72(
+        <base_SmallVector_fb147<JsonProperty, 32>>::base_resize_usize_bca72(
             &raw mut (*this).property_stack_,
             JsonParser_JsonContinuation::<u16>::index(&raw const cont),
         );
@@ -6234,11 +6218,17 @@ impl JsonParser<u16> {
                 &raw mut current_smi,
             ) {
                 saw_double = true;
-                SmallVector_f64_64::push_back(&raw mut (*this).double_elements_, current_double);
+                <base_SmallVector_fb147<f64, 64>>::base_push_back_T_935c9(
+                    &raw mut (*this).double_elements_,
+                    current_double,
+                );
             } else if saw_double {
-                SmallVector_f64_64::push_back(&raw mut (*this).double_elements_, current_smi as f64);
+                <base_SmallVector_fb147<f64, 64>>::base_push_back_T_935c9(
+                    &raw mut (*this).double_elements_,
+                    current_smi as f64,
+                );
             } else {
-                SmallVector_i32_64::push_back(&raw mut (*this).smi_elements_, current_smi);
+                <base_SmallVector_fb147<i32, 64>>::base_push_back_T_935c9(&raw mut (*this).smi_elements_, current_smi);
             }
             if Self::internal_Check_518_94c7d::<44>(this) {
                 Self::internal_GetNextNonWhitespaceToken_f4388(this);
@@ -6256,8 +6246,8 @@ impl JsonParser<u16> {
         if success {
             // We managed to parse the whole array either as Smis or doubles. Empty
             // arrays are handled above, so here we will have some elements.
-            let length = SmallVector_i32_64::size(&raw const (*this).smi_elements_)
-                .wrapping_add(SmallVector_f64_64::size(&raw const (*this).double_elements_))
+            let length = <base_SmallVector_fb147<i32, 64>>::size(&raw const (*this).smi_elements_)
+                .wrapping_add(<base_SmallVector_fb147<f64, 64>>::size(&raw const (*this).double_elements_))
                 as i32;
             let array: Handle<JSArray>;
             if !saw_double {
@@ -6277,7 +6267,10 @@ impl JsonParser<u16> {
                     <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                         elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i as u32,
-                        Smi::FromInt(*SmallVector_i32_64::op_index(&raw mut (*this).smi_elements_, i as usize)),
+                        Smi::FromInt(*<base_SmallVector_fb147<i32, 64>>::op_index(
+                            &raw mut (*this).smi_elements_,
+                            i as usize,
+                        )),
                     );
                 }
             } else {
@@ -6295,22 +6288,22 @@ impl JsonParser<u16> {
                 );
                 let mut i: i32 = 0;
                 for element in rt::values(
-                    SmallVector_i32_64::begin(&raw mut (*this).smi_elements_),
-                    SmallVector_i32_64::end(&raw mut (*this).smi_elements_),
+                    <base_SmallVector_fb147<i32, 64>>::begin(&raw mut (*this).smi_elements_),
+                    <base_SmallVector_fb147<i32, 64>>::end(&raw mut (*this).smi_elements_),
                 ) {
                     FixedDoubleArray::set(elements.op_arrow(), i as u32, element as f64);
                     i = i.wrapping_add(1);
                 }
                 for element in rt::values(
-                    SmallVector_f64_64::begin(&raw mut (*this).double_elements_),
-                    SmallVector_f64_64::end(&raw mut (*this).double_elements_),
+                    <base_SmallVector_fb147<f64, 64>>::begin(&raw mut (*this).double_elements_),
+                    <base_SmallVector_fb147<f64, 64>>::end(&raw mut (*this).double_elements_),
                 ) {
                     FixedDoubleArray::set(elements.op_arrow(), i as u32, element);
                     i = i.wrapping_add(1);
                 }
             }
-            SmallVector_i32_64::base_resize_usize_0a733(&raw mut (*this).smi_elements_, 0);
-            SmallVector_f64_64::base_resize_usize_0a733(&raw mut (*this).double_elements_, 0);
+            <base_SmallVector_fb147<i32, 64>>::base_resize_usize_94971(&raw mut (*this).smi_elements_, 0);
+            <base_SmallVector_fb147<f64, 64>>::base_resize_usize_94971(&raw mut (*this).double_elements_, 0);
             return MaybeHandle::<Object>::new_T_39::<JSArray>(HandleScope::internal_CloseAndEscape_T_254_d0f9d::<
                 JSArray,
             >(&raw mut handle_scope, array));
@@ -6319,25 +6312,25 @@ impl JsonParser<u16> {
         // is not a number. Move the smi_elements_ and double_elements_ to
         // element_stack_ and continue parsing the next element.
         for element in rt::values(
-            SmallVector_i32_64::begin(&raw mut (*this).smi_elements_),
-            SmallVector_i32_64::end(&raw mut (*this).smi_elements_),
+            <base_SmallVector_fb147<i32, 64>>::begin(&raw mut (*this).smi_elements_),
+            <base_SmallVector_fb147<i32, 64>>::end(&raw mut (*this).smi_elements_),
         ) {
             SmallVector_Handle_Object_128::base_emplace_back_T_219_5c1ff::<Smi>(
                 &raw mut (*this).element_stack_,
                 &mut handle_Smi(Smi::FromInt(element), (*this).isolate_),
             );
         }
-        SmallVector_i32_64::base_resize_usize_0a733(&raw mut (*this).smi_elements_, 0);
+        <base_SmallVector_fb147<i32, 64>>::base_resize_usize_94971(&raw mut (*this).smi_elements_, 0);
         for element in rt::values(
-            SmallVector_f64_64::begin(&raw mut (*this).double_elements_),
-            SmallVector_f64_64::end(&raw mut (*this).double_elements_),
+            <base_SmallVector_fb147<f64, 64>>::begin(&raw mut (*this).double_elements_),
+            <base_SmallVector_fb147<f64, 64>>::end(&raw mut (*this).double_elements_),
         ) {
             SmallVector_Handle_Object_128::base_emplace_back_T_219_5c1ff::<internal_Union_e13b5<Smi, HeapNumber>>(
                 &raw mut (*this).element_stack_,
                 &mut FactoryBase::<Factory>::NewNumber::<0>(Self::factory(this) as *mut FactoryBase<Factory>, element),
             );
         }
-        SmallVector_f64_64::base_resize_usize_0a733(&raw mut (*this).double_elements_, 0);
+        <base_SmallVector_fb147<f64, 64>>::base_resize_usize_94971(&raw mut (*this).double_elements_, 0);
         let mut value = Handle::<Object>::new();
         if !Self::internal_ParseJsonValueRecursive_Handle_Map_43b22(this, Handle::<Map>::new())
             .internal_ToHandle_T_const_64_1503d(&raw mut value)
@@ -6469,7 +6462,7 @@ impl JsonParser<u16> {
                         JsonParser_JsonContinuations::<u16>::New(
                             cont,
                             kObjectProperty,
-                            SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
+                            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_),
                         );
                         // Parse the property key.
                         // GetNextNonWhitespaceToken was already performed by
@@ -6482,7 +6475,7 @@ impl JsonParser<u16> {
                         ) {
                             return MaybeHandle::<Object>::new();
                         }
-                        SmallVector_JsonProperty_32::emplace_back_JsonString(
+                        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
                             &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_cf22e(
                                 this,
@@ -6521,29 +6514,20 @@ impl JsonParser<u16> {
                         continue 'outer;
                     }
                     json_token::TRUE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(
-                            this,
-                            c"true".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"true\0"));
                         value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
                     }
                     json_token::FALSE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(
-                            this,
-                            c"false".as_ptr() as *const [i8; 6],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(this, rt::literal(b"false\0"));
                         value =
                             Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
                                 Self::factory(this) as *mut FactoryBase<Factory>,
                             ));
                     }
                     json_token::NULL_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(
-                            this,
-                            c"null".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"null\0"));
                         value = Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
@@ -6585,7 +6569,8 @@ impl JsonParser<u16> {
                     }
                     kObjectProperty => 'switch: {
                         // Store the previous property value into its property info.
-                        (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
+                        (*<base_SmallVector_fb147<JsonProperty, 32>>::back(&raw mut (*this).property_stack_)).value =
+                            value;
                         if Self::internal_Check_518_94c7d::<44>(this) {
                             // Parse the property key.
                             if !Self::internal_ExpectNext_optional_MessageTemplate_540_0ed39::<34>(
@@ -6596,7 +6581,7 @@ impl JsonParser<u16> {
                             ) {
                                 return MaybeHandle::<Object>::new();
                             }
-                            SmallVector_JsonProperty_32::emplace_back_JsonString(
+                            <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
                                 &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_cf22e(
                                     this,
@@ -6658,7 +6643,10 @@ impl JsonParser<u16> {
                             JsonParser_JsonContinuations::<u16>::current(cont),
                         );
                         value = JsonParser_JsonContinuations::<u16>::PopAndEscape(cont, value);
-                        SmallVector_JsonProperty_32::base_resize_usize_bca72(&raw mut (*this).property_stack_, start);
+                        <base_SmallVector_fb147<JsonProperty, 32>>::base_resize_usize_bca72(
+                            &raw mut (*this).property_stack_,
+                            start,
+                        );
                         // Consume the produced object.
                         continue 'outer;
                     }
@@ -6793,28 +6781,14 @@ impl JsonParser<u16> {
                                 allocation_type::kYoung,
                                 new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
                             ));
-                            val_node = Handle::<Object>::new_T_172::<ObjectTwoHashTable>(HashTable::<
-                                ObjectTwoHashTable,
-                                ObjectMultiHashTableShape_2,
-                            >::New::<
-                                { internal_kMaxCapacity_4b0f4 },
-                                {
-                                    HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10
-                                },
-                                { kElementsStartIndex },
-                            >(
-                                (*this).isolate_,
-                                0,
-                                allocation_type::kYoung,
-                                USE_DEFAULT_MINIMUM_CAPACITY,
-                            ));
+                            val_node = Handle::<Object>::new_T_172::<ObjectTwoHashTable>(HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }>((*this).isolate_, 0, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
                             break 'switch;
                         }
                         // Start parsing an object with properties.
                         JsonParser_JsonContinuations::<u16>::New(
                             cont,
                             kObjectProperty,
-                            SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
+                            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_),
                         );
                         // Parse the property key.
                         // GetNextNonWhitespaceToken was already performed by
@@ -6827,7 +6801,7 @@ impl JsonParser<u16> {
                         ) {
                             return MaybeHandle::<Object>::new();
                         }
-                        SmallVector_JsonProperty_32::emplace_back_JsonString(
+                        <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                             &raw mut (*this).property_stack_,
                             &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_cf22e(
                                 this,
@@ -6878,10 +6852,7 @@ impl JsonParser<u16> {
                         continue 'outer;
                     }
                     json_token::TRUE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(
-                            this,
-                            c"true".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"true\0"));
                         value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
@@ -6892,10 +6863,7 @@ impl JsonParser<u16> {
                         );
                     }
                     json_token::FALSE_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(
-                            this,
-                            c"false".as_ptr() as *const [i8; 6],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<6>(this, rt::literal(b"false\0"));
                         value =
                             Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
                                 Self::factory(this) as *mut FactoryBase<Factory>,
@@ -6907,10 +6875,7 @@ impl JsonParser<u16> {
                         );
                     }
                     json_token::NULL_LITERAL => {
-                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(
-                            this,
-                            c"null".as_ptr() as *const [i8; 5],
-                        );
+                        Self::internal_ScanLiteral_i8_array_ref_577_8ae4f::<5>(this, rt::literal(b"null\0"));
                         value = Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
                             Self::factory(this) as *mut FactoryBase<Factory>,
                         ));
@@ -6964,7 +6929,8 @@ impl JsonParser<u16> {
                     }
                     kObjectProperty => 'switch: {
                         // Store the previous property value into its property info.
-                        (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
+                        (*<base_SmallVector_fb147<JsonProperty, 32>>::back(&raw mut (*this).property_stack_)).value =
+                            value;
                         *SmallVector_Handle_Object_16::back(property_val_node_stack) = val_node;
                         if Self::internal_Check_518_94c7d::<44>(this) {
                             // Parse the property key.
@@ -6976,7 +6942,7 @@ impl JsonParser<u16> {
                             ) {
                                 return MaybeHandle::<Object>::new();
                             }
-                            SmallVector_JsonProperty_32::emplace_back_JsonString(
+                            <base_SmallVector_fb147<JsonProperty, 32>>::emplace_back_JsonString(
                                 &raw mut (*this).property_stack_,
                                 &mut Self::internal_ScanJsonPropertyKey_JsonContinuation_ptr_cf22e(
                                     this,
@@ -7041,20 +7007,12 @@ impl JsonParser<u16> {
                         let start = JsonParser_JsonContinuation::<u16>::index(
                             JsonParser_JsonContinuations::<u16>::current(cont),
                         );
-                        let num_properties = SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_)
-                            .wrapping_sub(start) as i32;
-                        let mut table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::New::<
-                            { internal_kMaxCapacity_4b0f4 },
-                            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
-                            { kElementsStartIndex },
-                        >(
-                            Self::isolate(this),
-                            num_properties as u32,
-                            allocation_type::kYoung,
-                            USE_DEFAULT_MINIMUM_CAPACITY,
-                        );
+                        let num_properties =
+                            <base_SmallVector_fb147<JsonProperty, 32>>::size(&raw const (*this).property_stack_)
+                                .wrapping_sub(start) as i32;
+                        let mut table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 }, { kElementsStartIndex }>(Self::isolate(this), num_properties as u32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
                         for i in 0..num_properties {
-                            let property = SmallVector_JsonProperty_32::op_index(
+                            let property = <base_SmallVector_fb147<JsonProperty, 32>>::op_index(
                                 &raw mut (*this).property_stack_,
                                 start.wrapping_add(i as usize),
                             ) as *const JsonProperty;
@@ -7091,7 +7049,10 @@ impl JsonParser<u16> {
                             &mut tie_Handle_Object_Handle_Object(&raw mut value, &raw mut val_node),
                             &raw mut t_4,
                         );
-                        SmallVector_JsonProperty_32::base_resize_usize_bca72(&raw mut (*this).property_stack_, start);
+                        <base_SmallVector_fb147<JsonProperty, 32>>::base_resize_usize_bca72(
+                            &raw mut (*this).property_stack_,
+                            start,
+                        );
                         // Consume the produced object.
                         continue 'outer;
                     }
@@ -7206,7 +7167,7 @@ impl JsonParser<u16> {
             // Up to 9 decimal digits (1 initial digit + up to 8 more) always fit in a
             // Smi, whereas 10 digits ( up to 9,999,999,999 ) may overflow both 31-bit
             // and 32-bit Smi range.
-            let mut i = (*cursor as i32).wrapping_sub(b'0' as i32);
+            let mut i = *cursor as i32 - b'0' as i32;
             cursor = cursor.add(1);
             ScanUpTo8MoreDecimalDigits_u16(&raw mut cursor, end, &raw mut i);
             if cursor == end || !IsJsonNumberContinuation_u16(*cursor) {
@@ -7646,7 +7607,7 @@ impl JsonParser<u16> {
             // Copy everything until the first escape character
             let backslash_pos = find_const_u16_ptr_i8(cursor, cursor.offset(length as isize), &92);
             let to_copy = rt::ptr_diff(backslash_pos, cursor) as usize;
-            __Cr_copy_n_T_usize_T_85_fb7cf::<u16>(cursor, to_copy, sink);
+            __Cr_copy_n_T_usize_T_85_46153::<u16>(cursor, to_copy, sink);
             length = length.wrapping_sub(to_copy as u32);
             cursor = cursor.add(to_copy);
             sink = sink.add(to_copy);
@@ -7740,7 +7701,7 @@ impl JsonParser<u16> {
             // characters > 0xff so `bits` tracks whether the string can be one-byte
             // converted.
             if bits <= Latin1::kMaxChar as u32 {
-                'outer: while (*this).cursor_.add(stride.wrapping_sub(1)) < (*this).end_ {
+                'outer: while (*this).cursor_.add(stride - 1) < (*this).end_ {
                     'next: {
                         let input = LoadU::<u16, 8>(tag, (*this).cursor_);
                         // TODO(floitsch): use operators for the comparisons when they are
@@ -7768,7 +7729,7 @@ impl JsonParser<u16> {
             // For one-byte strings, or two-byte strings already known to contain a
             // non-Latin1 character (bits > 0xff), scan for '"', '\', or control chars.
             if size_of::<u16>() == 1 || bits > Latin1::kMaxChar as u32 {
-                'outer: while (*this).cursor_.add(stride.wrapping_sub(1)) < (*this).end_ {
+                'outer: while (*this).cursor_.add(stride - 1) < (*this).end_ {
                     'next: {
                         let input = LoadU::<u16, 8>(tag, (*this).cursor_);
                         // TODO(floitsch): use operators for the comparisons when they are
@@ -7858,8 +7819,7 @@ impl JsonParser<u16> {
                         bits |= value;
                         // \uXXXX results in either 1 or 2 Utf16 characters, depending on
                         // whether the decoded value requires a surrogate pair.
-                        offset = offset
-                            .wrapping_add(5i32.wrapping_sub((value > Utf16::kMaxNonSurrogateCharCode) as i32) as u32);
+                        offset = offset.wrapping_add((5 - (value > Utf16::kMaxNonSurrogateCharCode) as i32) as u32);
                     }
                     escape_kind::kIllegal => {
                         Self::internal_ReportUnexpectedToken_JsonToken_optional_MessageTemplate_6f96d(
@@ -8066,7 +8026,7 @@ impl<Char: Copy> JsonParser<Char> {
                     break;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut inner_scope = HandleScope::new(Self::isolate(this));
         let _inner_scope = rt::guard(&raw mut inner_scope);
@@ -8456,7 +8416,7 @@ impl JsonParser<u8> {
                 return false;
             }
             LocalCursor::<u8>::op_post_inc(cursor, 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         LocalCursor::<u8>::Release(cursor);
         JsonParser::<u8>::internal_ReportUnexpectedToken_JsonToken_optional_MessageTemplate_90170(
@@ -8585,7 +8545,7 @@ impl JsonParser<u16> {
                 return false;
             }
             LocalCursor::<u16>::op_post_inc(cursor, 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         LocalCursor::<u16>::Release(cursor);
         JsonParser::<u16>::internal_ReportUnexpectedToken_JsonToken_optional_MessageTemplate_6f96d(
@@ -8652,7 +8612,7 @@ pub struct JsonString {
 
 impl JsonString {
     #[inline(always)]
-    pub unsafe fn index_(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn index_(&self) -> *mut u32 { &raw const self.start_ as *mut u32 }
 
     #[inline(always)]
     pub unsafe fn needs_conversion_(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
@@ -8946,9 +8906,9 @@ pub struct JsonParser<Char> {
     /// JsonParser modest (~2.5 KiB of inline buffers; JsonParser is not
     /// instantiated recursively).
     pub element_stack_: SmallVector_Handle_Object_128,
-    pub property_stack_: SmallVector_JsonProperty_32,
-    pub double_elements_: SmallVector_f64_64,
-    pub smi_elements_: SmallVector_i32_64,
+    pub property_stack_: base_SmallVector_fb147<JsonProperty, 32>,
+    pub double_elements_: base_SmallVector_fb147<f64, 64>,
+    pub smi_elements_: base_SmallVector_fb147<i32, 64>,
     /// Cached pointer to the raw chars in source. In case source is on-heap, we
     /// register an UpdatePointers callback. For this reason, chars_, cursor_ and
     /// end_ should never be locally cached across a possible allocation. The scope

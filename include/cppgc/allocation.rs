@@ -83,7 +83,7 @@ pub type MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolde
 
 #[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_void_8_0 =
-    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CompactableHolder<1>, 0>;
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CompactableHolder<1, 1>, 0>;
 
 #[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_3_void_8_0 =
@@ -476,6 +476,9 @@ pub struct MakeGarbageCollectedTraitBase<T> {
 pub type MakeGarbageCollectedTraitBase_CompactableHolder_10 = MakeGarbageCollectedTraitBase<CompactableHolder<10, 10>>;
 
 #[cfg(feature = "unittests")]
+pub type MakeGarbageCollectedTraitBase_CompactableHolder_1 = MakeGarbageCollectedTraitBase<CompactableHolder<1, 1>>;
+
+#[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTraitBase_CompactableHolder_3 = MakeGarbageCollectedTraitBase<CompactableHolder<3, 3>>;
 
 #[cfg(feature = "unittests")]
@@ -665,6 +668,9 @@ pub struct MakeGarbageCollectedTrait<T> {
 
 #[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTrait_CompactableHolder_10 = MakeGarbageCollectedTrait<CompactableHolder<10, 10>>;
+
+#[cfg(feature = "unittests")]
+pub type MakeGarbageCollectedTrait_CompactableHolder_1 = MakeGarbageCollectedTrait<CompactableHolder<1, 1>>;
 
 #[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTrait_CompactableHolder_3 = MakeGarbageCollectedTrait<CompactableHolder<3, 3>>;
@@ -903,7 +909,7 @@ impl MakeGarbageCollectedTrait<GCedBuffer> {
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut GCedBuffer {
-        let size_to_allocate: usize = size_of::<GCedBuffer>().wrapping_add(additional_bytes.value as usize);
+        let size_to_allocate: usize = size_of::<GCedBuffer>() + additional_bytes.value as usize;
         let memory = MakeGarbageCollectedTraitBase::<GCedBuffer>::cppgc_Allocate_AllocationHandle_ref_usize_76b34(
             handle,
             size_to_allocate,

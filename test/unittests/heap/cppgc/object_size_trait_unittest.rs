@@ -27,6 +27,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -160,7 +161,7 @@ pub static GCedWithMixin_VTABLE: rt::Const<(rt::VTable<GCedWithMixin_vtable>, rt
             },
         },
         rt::VTable {
-            offset_to_top: -8,
+            offset_to_top: -(offset_of!(GCedWithMixin, base_Mixin) as isize),
             type_info: std::ptr::null(),
             slots: Mixin_vtable {
                 Trace: |p0, p1| unsafe { GarbageCollectedMixin::Trace(p0 as *const GarbageCollectedMixin, p1) },

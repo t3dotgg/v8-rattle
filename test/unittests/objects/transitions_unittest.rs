@@ -1089,11 +1089,11 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
         }
         // Ensure that info about the other fields still valid.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            PROPS_COUNT.wrapping_add(ATTRS_COUNT),
+            PROPS_COUNT + ATTRS_COUNT,
             TransitionsAccessor::NumberOfTransitions(&raw mut transitions),
         );
         rt::check!(_cmp, V8_Fatal, c"PROPS_COUNT + ATTRS_COUNT == transitions.NumberOfTransitions()");
-        for i in 0..PROPS_COUNT.wrapping_add(ATTRS_COUNT) {
+        for i in 0..PROPS_COUNT + ATTRS_COUNT {
             let key = TransitionsAccessor::GetKey(&raw mut transitions, i);
             let target = TransitionsAccessor::GetTarget(&raw mut transitions, i);
             if key.base.base.op_eq::<1>(name.internal_op_deref_const_6bcd5().base.base) {
@@ -2069,8 +2069,8 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
             TransitionArray::SetRawTarget(array.op_arrow(), i, tj);
             TransitionArray::SetKey(array.op_arrow(), j, ki);
             TransitionArray::SetRawTarget(array.op_arrow(), j, ti);
-            i = i.wrapping_add(1);
-            j = j.wrapping_sub(1);
+            i += 1;
+            j -= 1;
         }
         // Verify that the array is no longer in increasing hash order.
         // Use CHECK_GE to allow for hash collisions.

@@ -124,7 +124,7 @@ pub struct VoidPtr {
 impl VoidPtr {
     #[inline(always)]
     pub unsafe fn fun(&self) -> *mut Option<unsafe extern "C" fn()> {
-        &raw const *self as *mut Option<unsafe extern "C" fn()>
+        &raw const self.obj as *mut Option<unsafe extern "C" fn()>
     }
 }
 

@@ -34,7 +34,7 @@ impl StructTypeBase_BuilderImpl_StructType_95ee {
         };
         this.field_offsets_ = WasmModuleSignatureStorage::AllocateArray::<u32>(storage, this.field_count_ as usize);
         this.buffer_ = WasmModuleSignatureStorage::AllocateArray::<ValueType>(storage, field_count as i32 as usize);
-        this.mutabilities_ = WasmModuleSignatureStorage::AllocateArray::<bool>(storage, field_count as i32 as usize);
+        this.mutabilities_ = WasmModuleSignatureStorage::AllocateArray_bool(storage, field_count as i32 as usize);
         this
     }
 

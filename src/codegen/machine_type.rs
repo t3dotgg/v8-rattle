@@ -7,7 +7,7 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_fast_api_calls::{CTypeInfo, c_type_info_type};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::{kSystemPointerSize, kSystemPointerSizeLog2, kTaggedSizeLog2};
+use crate::src::common::globals::{kBitsPerByte, kIntSize, kSystemPointerSize, kSystemPointerSizeLog2, kTaggedSizeLog2};
 
 pub unsafe fn IsSubtype(rep1: MachineRepresentation, rep2: MachineRepresentation) -> bool {
     if rep1 == rep2 {
@@ -142,6 +142,51 @@ pub mod machine_representation {
     pub const kFirstFPRepresentation: u8 = kFloat16;
     pub const kLastRepresentation: u8 = kSimd256;
 }
+
+const _: () = assert!(
+    machine_representation::kWord8 as i32 + 1 == machine_representation::kWord16 as i32,
+    "Word8 and Word16 must be consecutive."
+);
+
+const _: () = assert!(
+    machine_representation::kWord16 as i32 + 1 == machine_representation::kWord32 as i32,
+    "Word16 and Word32 must be consecutive."
+);
+
+const _: () = assert!(
+    machine_representation::kWord32 as i32 + 1 == machine_representation::kWord64 as i32,
+    "Word32 and Word64 must be consecutive."
+);
+
+const _: () = assert!(
+    machine_representation::kFloat16 as i32 + 1 == machine_representation::kFloat32 as i32,
+    "Float16 and Float32 must be consecutive."
+);
+
+const _: () = assert!(
+    machine_representation::kFloat32 as i32 + 1 == machine_representation::kFloat64 as i32,
+    "Float32 and Float64 must be consecutive."
+);
+
+const _: () = assert!(
+    machine_representation::kFloat64 as i32 + 1 == machine_representation::kSimd128 as i32,
+    "Float64 and Simd128 must be consecutive."
+);
+
+const _: () = assert!(
+    machine_representation::kSimd128 as i32 + 1 == machine_representation::kSimd256 as i32,
+    "Simd128 and Simd256 must be consecutive."
+);
+
+const _: () = assert!(
+    machine_representation::kLastRepresentation == machine_representation::kSimd256,
+    "FP and SIMD representations must be last."
+);
+
+const _: () = assert!(
+    (machine_representation::kLastRepresentation as i32) < kIntSize * kBitsPerByte,
+    "Bit masks of MachineRepresentation should fit in an int"
+);
 
 pub type MachineSemantic = u8;
 pub mod machine_semantic {
@@ -458,7 +503,7 @@ pub unsafe fn hash_value_MachineRepresentation(rep: MachineRepresentation) -> us
 
 #[inline(always)]
 pub unsafe fn hash_value(type_: MachineType) -> usize {
-    (type_.representation() as usize).wrapping_add((type_.semantic() as usize).wrapping_mul(16))
+    type_.representation() as usize + type_.semantic() as usize * 16
 }
 
 #[inline]

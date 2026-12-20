@@ -90,6 +90,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::utils::op_shl_BytecodeOffset;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::offset_of;
 
 pub unsafe fn IntWidth(val: i32) -> i32 {
     if val == -1 {
@@ -239,7 +240,7 @@ pub unsafe fn PrintVerticalArrows(
                 targets_starting_here,
             ),
         ) {
-            desired_color = (i % 6).wrapping_add(1) as i32;
+            desired_color = (i % 6 + 1) as i32;
             line_color = desired_color;
             Connection::Connect(&raw mut c, kRight);
             Connection::Connect(&raw mut c, if is_loop { kTop } else { kBottom });
@@ -247,7 +248,7 @@ pub unsafe fn PrintVerticalArrows(
         }
         // Only add the vertical connection if there was no other connection.
         if c.connected == 0 && !(*__Cr_vector_BasicBlock_ptr_65289::op_index_const(targets, i)).is_null() {
-            desired_color = (i % 6).wrapping_add(1) as i32;
+            desired_color = (i % 6 + 1) as i32;
             Connection::AddVertical(&raw mut c);
         }
         if (*v8_flags.p()).log_colour.to_bool() && desired_color != current_color && desired_color != -1 {
@@ -281,10 +282,10 @@ pub unsafe fn AddTarget(targets: *mut __Cr_vector_BasicBlock_ptr_65289, target: 
     }
     let mut i = __Cr_vector_BasicBlock_ptr_65289::size(targets);
     while i > 0 {
-        if !(*__Cr_vector_BasicBlock_ptr_65289::op_index(targets, i.wrapping_sub(1))).is_null() {
+        if !(*__Cr_vector_BasicBlock_ptr_65289::op_index(targets, i - 1)).is_null() {
             break;
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     *__Cr_vector_BasicBlock_ptr_65289::op_index(targets, i) = target;
     i
@@ -338,11 +339,15 @@ unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_1(p0: *mut MaglevPrinti
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_2(p0: *mut streambuf) {
-    MaglevPrintingVisitorOstream::dtor((p0 as *mut u8).sub(8) as *mut MaglevPrintingVisitorOstream)
+    MaglevPrintingVisitorOstream::dtor((p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_streambuf))
+        as *mut MaglevPrintingVisitorOstream)
 }
 unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_3(p0: *mut streambuf) {
-    MaglevPrintingVisitorOstream::dtor((p0 as *mut u8).sub(8) as *mut MaglevPrintingVisitorOstream);
-    rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+    MaglevPrintingVisitorOstream::dtor((p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_streambuf))
+        as *mut MaglevPrintingVisitorOstream);
+    rt::operator_delete(
+        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_streambuf)) as *mut rt::c_void
+    );
 }
 unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_4(p0: *mut streambuf, p1: *const locale) {
     streambuf::imbue(p0, p1)
@@ -379,14 +384,22 @@ unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_14(p0: *mut streambuf, 
     streambuf::xsputn(p0, p1, p2)
 }
 unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_15(p0: *mut streambuf, p1: i32) -> i32 {
-    MaglevPrintingVisitorOstream::overflow((p0 as *mut u8).sub(8) as *mut MaglevPrintingVisitorOstream, p1)
+    MaglevPrintingVisitorOstream::overflow(
+        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_streambuf))
+            as *mut MaglevPrintingVisitorOstream,
+        p1,
+    )
 }
 unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_16(p0: *mut ios) {
-    MaglevPrintingVisitorOstream::dtor((p0 as *mut u8).sub(96) as *mut MaglevPrintingVisitorOstream)
+    MaglevPrintingVisitorOstream::dtor(
+        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_ios)) as *mut MaglevPrintingVisitorOstream
+    )
 }
 unsafe extern "C" fn MaglevPrintingVisitorOstream_VTABLE_17(p0: *mut ios) {
-    MaglevPrintingVisitorOstream::dtor((p0 as *mut u8).sub(96) as *mut MaglevPrintingVisitorOstream);
-    rt::operator_delete((p0 as *mut u8).sub(96) as *mut rt::c_void);
+    MaglevPrintingVisitorOstream::dtor(
+        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_ios)) as *mut MaglevPrintingVisitorOstream
+    );
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_ios)) as *mut rt::c_void);
 }
 pub static MaglevPrintingVisitorOstream_VTABLE: rt::Const<(
     rt::VTableOf<MaglevPrintingVisitorOstream_vtable, 1>,
@@ -394,7 +407,7 @@ pub static MaglevPrintingVisitorOstream_VTABLE: rt::Const<(
     rt::VTableOf<ios_vtable, 1>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [96],
+        offsets: [offset_of!(MaglevPrintingVisitorOstream, base_ios) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MaglevPrintingVisitorOstream_vtable {
@@ -404,7 +417,7 @@ pub static MaglevPrintingVisitorOstream_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(MaglevPrintingVisitorOstream, base_streambuf) as isize),
         type_info: std::ptr::null(),
         slots: streambuf_vtable {
             destroy: MaglevPrintingVisitorOstream_VTABLE_2,
@@ -424,8 +437,8 @@ pub static MaglevPrintingVisitorOstream_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-96],
-        offset_to_top: -96,
+        offsets: [-(offset_of!(MaglevPrintingVisitorOstream, base_ios) as isize)],
+        offset_to_top: -(offset_of!(MaglevPrintingVisitorOstream, base_ios) as isize),
         type_info: std::ptr::null(),
         slots: ios_vtable {
             destroy: MaglevPrintingVisitorOstream_VTABLE_16,
@@ -476,7 +489,7 @@ pub static MaglevPrintingVisitorOstream_VTT: rt::Const<[*const rt::Table; 4]> = 
 impl MaglevPrintingVisitorOstream {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, os: *mut ostream, targets: *mut __Cr_vector_BasicBlock_ptr_65289) {
-        ios::ctor((this as *mut u8).add(96) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base_ios)) as *mut ios);
         Self::ctor_base(this, MaglevPrintingVisitorOstream_VTT.p() as *const *const rt::Table, os, targets);
     }
 
@@ -504,7 +517,7 @@ impl MaglevPrintingVisitorOstream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, MaglevPrintingVisitorOstream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(96) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base_ios)) as *mut ios);
     }
 
     #[inline]
@@ -578,11 +591,15 @@ unsafe extern "C" fn LineCountingStream_VTABLE_1(p0: *mut LineCountingStream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn LineCountingStream_VTABLE_2(p0: *mut streambuf) {
-    LineCountingStream::dtor((p0 as *mut u8).sub(8) as *mut LineCountingStream)
+    LineCountingStream::dtor(
+        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_streambuf)) as *mut LineCountingStream
+    )
 }
 unsafe extern "C" fn LineCountingStream_VTABLE_3(p0: *mut streambuf) {
-    LineCountingStream::dtor((p0 as *mut u8).sub(8) as *mut LineCountingStream);
-    rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+    LineCountingStream::dtor(
+        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_streambuf)) as *mut LineCountingStream
+    );
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(LineCountingStream, base_streambuf)) as *mut rt::c_void);
 }
 unsafe extern "C" fn LineCountingStream_VTABLE_4(p0: *mut streambuf, p1: *const locale) { streambuf::imbue(p0, p1) }
 unsafe extern "C" fn LineCountingStream_VTABLE_5(p0: *mut streambuf, p1: *mut i8, p2: isize) -> *mut streambuf {
@@ -611,14 +628,17 @@ unsafe extern "C" fn LineCountingStream_VTABLE_14(p0: *mut streambuf, p1: *const
     streambuf::xsputn(p0, p1, p2)
 }
 unsafe extern "C" fn LineCountingStream_VTABLE_15(p0: *mut streambuf, p1: i32) -> i32 {
-    LineCountingStream::overflow((p0 as *mut u8).sub(8) as *mut LineCountingStream, p1)
+    LineCountingStream::overflow(
+        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_streambuf)) as *mut LineCountingStream,
+        p1,
+    )
 }
 unsafe extern "C" fn LineCountingStream_VTABLE_16(p0: *mut ios) {
-    LineCountingStream::dtor((p0 as *mut u8).sub(88) as *mut LineCountingStream)
+    LineCountingStream::dtor((p0 as *mut u8).sub(offset_of!(LineCountingStream, base_ios)) as *mut LineCountingStream)
 }
 unsafe extern "C" fn LineCountingStream_VTABLE_17(p0: *mut ios) {
-    LineCountingStream::dtor((p0 as *mut u8).sub(88) as *mut LineCountingStream);
-    rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+    LineCountingStream::dtor((p0 as *mut u8).sub(offset_of!(LineCountingStream, base_ios)) as *mut LineCountingStream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(LineCountingStream, base_ios)) as *mut rt::c_void);
 }
 pub static LineCountingStream_VTABLE: rt::Const<(
     rt::VTableOf<LineCountingStream_vtable, 1>,
@@ -626,7 +646,7 @@ pub static LineCountingStream_VTABLE: rt::Const<(
     rt::VTableOf<ios_vtable, 1>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [88],
+        offsets: [offset_of!(LineCountingStream, base_ios) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: LineCountingStream_vtable {
@@ -636,7 +656,7 @@ pub static LineCountingStream_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(LineCountingStream, base_streambuf) as isize),
         type_info: std::ptr::null(),
         slots: streambuf_vtable {
             destroy: LineCountingStream_VTABLE_2,
@@ -656,8 +676,8 @@ pub static LineCountingStream_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-88],
-        offset_to_top: -88,
+        offsets: [-(offset_of!(LineCountingStream, base_ios) as isize)],
+        offset_to_top: -(offset_of!(LineCountingStream, base_ios) as isize),
         type_info: std::ptr::null(),
         slots: ios_vtable { destroy: LineCountingStream_VTABLE_16, delete: LineCountingStream_VTABLE_17 },
     },
@@ -699,7 +719,7 @@ impl LineCountingStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, LineCountingStream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(88) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base_ios)) as *mut ios);
     }
 
     #[inline]
@@ -710,7 +730,7 @@ impl LineCountingStream {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, os: *mut ostream) {
-        ios::ctor((this as *mut u8).add(88) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base_ios)) as *mut ios);
         Self::ctor_base(this, LineCountingStream_VTT.p() as *const *const rt::Table, os);
     }
 
@@ -840,7 +860,7 @@ impl MaglevPrintingVisitor {
                         *block_it.add(1),
                         std::ptr::null_mut::<set_usize>(),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if Switch::has_fallthrough(NodeBase::Cast::<Switch>(node as *mut NodeBase)) {
                     let fallthrough_target = Switch::fallthrough(NodeBase::Cast::<Switch>(node as *mut NodeBase));
@@ -875,7 +895,7 @@ impl MaglevPrintingVisitor {
             // line by connecting it rightwards.
             if *__Cr_vector_BasicBlock_ptr_65289::op_index(&raw mut (*this).targets_, i) == block {
                 // Update the color of the line.
-                desired_color = (i % 6).wrapping_add(1) as i32;
+                desired_color = (i % 6 + 1) as i32;
                 line_color = desired_color;
                 Connection::Connect(&raw mut c, kRight);
                 // If this is the loop header, go down instead of up and don't clear
@@ -894,7 +914,7 @@ impl MaglevPrintingVisitor {
                 // If this is another arrow, connect it, but only if that doesn't
                 // clobber any existing drawing. Set the current color, but don't update
                 // the overall color.
-                desired_color = (i % 6).wrapping_add(1) as i32;
+                desired_color = (i % 6 + 1) as i32;
                 Connection::AddVertical(&raw mut c);
             }
             if (*v8_flags.p()).log_colour.to_bool() && current_color != desired_color && desired_color != -1 {
@@ -905,7 +925,7 @@ impl MaglevPrintingVisitor {
                 current_color = desired_color;
             }
             op_shl((*this).os_, c);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr((*this).os_, if saw_start { c"►".as_ptr() } else { c" ".as_ptr() });
         if (*v8_flags.p()).log_colour.to_bool() {
@@ -1093,7 +1113,7 @@ pub unsafe fn PrintSingleDeoptFrame(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_PrintNodeLabel_ref(
                         op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"a".as_ptr()), i.wrapping_sub(1)),
+                            ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"a".as_ptr()), i - 1),
                             c":".as_ptr(),
                         ),
                         &PrintNodeLabel::new(&raw const (**arguments.op_index(i)).base.base),
@@ -3707,7 +3727,7 @@ impl MaglevPrintingVisitor {
                     (*this).os_,
                     &PrintNodeLabel::new(&raw const (*NodeBase::input(&raw mut (*phi).base.base, i).node()).base.base),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             op_shl_char_traits_i8_i8_ptr((*this).os_, c")".as_ptr());
         }
@@ -4091,7 +4111,7 @@ impl MaglevPrintingVisitor {
                     ProcessingState::next_block(state),
                     arrows_starting_here,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if Switch::has_fallthrough(NodeBase::Cast::<Switch>(control_node as *mut NodeBase)) {
                 let fallthrough_target = Switch::fallthrough(NodeBase::Cast::<Switch>(control_node as *mut NodeBase));

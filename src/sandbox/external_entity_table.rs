@@ -37,8 +37,8 @@ use crate::lib::__tree::{
     __tree_const_iterator_Segment_12e2, __tree_node_destructor,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_pair_Segment_FreelistHead_6d28f,
-    __Cr_pair_Segment_FreelistHead_82fbf, __Cr_pair_Segment_FreelistHead_a23c3, __Cr_pair_Segment_FreelistHead_c558a,
+    __Cr_pair_Segment_FreelistHead_6d28f, __Cr_pair_Segment_FreelistHead_82fbf, __Cr_pair_Segment_FreelistHead_a23c3,
+    __Cr_pair_Segment_FreelistHead_c558a,
 };
 use crate::lib::__vector::vector::{__Cr_vector_Segment_33801, __Cr_vector_Segment_ad8aa};
 use crate::lib::set::{__Cr_set_Segment_6c00f, __Cr_set_Segment_8024b, __Cr_set_Segment_918ac, __Cr_set_Segment_bc791, set};
@@ -511,20 +511,13 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         if !extended.__Cr_to_bool_const_d0cc5() {
             return __Cr_optional_FreelistHead_7a438::__Cr_new_0c043();
         }
-        let mut parts = *__Cr_optional_695cf::<
-            __Cr_pair_Segment_FreelistHead_82fbf,
-            __Cr___optional_move_base_pair_Segment_FreelistHead_1_45310,
-        >::__Cr_op_deref_6bdcb(&raw mut extended);
-        let segment = __Cr_get_T_610_8d36b::<
-            SegmentedTable_Segment<JSDispatchEntry, 536870912>,
-            SegmentedTable_FreelistHead<JSDispatchEntry, 536870912>,
-        >(&raw mut parts);
-        let freelist_head = __Cr_get_T_610_04e97::<
-            SegmentedTable_Segment<JSDispatchEntry, 536870912>,
-            SegmentedTable_FreelistHead<JSDispatchEntry, 536870912>,
-        >(&raw mut parts);
-        Self::Extend(this, space, *segment, *freelist_head);
-        __Cr_optional_FreelistHead_7a438::__Cr_new_T_389_124fd(*freelist_head)
+        let __Cr_pair_Segment_FreelistHead_82fbf { first: segment, second: freelist_head } =
+            *__Cr_optional_695cf::<
+                __Cr_pair_Segment_FreelistHead_82fbf,
+                __Cr___optional_move_base_pair_Segment_FreelistHead_1_45310,
+            >::__Cr_op_deref_6bdcb(&raw mut extended);
+        Self::Extend(this, space, segment, freelist_head);
+        __Cr_optional_FreelistHead_7a438::__Cr_new_T_389_124fd(freelist_head)
     }
 
     /// Variant of the above that invokes a callback for every live entry.
@@ -940,20 +933,13 @@ impl ExternalEntityTable<ExternalPointerTableEntry, 536870912> {
         if !extended.__Cr_to_bool_const_d0cc5() {
             return __Cr_optional_FreelistHead_47de7::__Cr_new_0c043();
         }
-        let mut parts = *__Cr_optional_695cf::<
-            __Cr_pair_Segment_FreelistHead_a23c3,
-            __Cr___optional_move_base_pair_Segment_FreelistHead_1_c5ff6,
-        >::__Cr_op_deref_6bdcb(&raw mut extended);
-        let segment = __Cr_get_T_610_8d36b::<
-            SegmentedTable_Segment<ExternalPointerTableEntry, 536870912>,
-            SegmentedTable_FreelistHead<ExternalPointerTableEntry, 536870912>,
-        >(&raw mut parts);
-        let freelist_head = __Cr_get_T_610_04e97::<
-            SegmentedTable_Segment<ExternalPointerTableEntry, 536870912>,
-            SegmentedTable_FreelistHead<ExternalPointerTableEntry, 536870912>,
-        >(&raw mut parts);
-        Self::Extend(this, space, *segment, *freelist_head);
-        __Cr_optional_FreelistHead_47de7::__Cr_new_T_389_124fd(*freelist_head)
+        let __Cr_pair_Segment_FreelistHead_a23c3 { first: segment, second: freelist_head } =
+            *__Cr_optional_695cf::<
+                __Cr_pair_Segment_FreelistHead_a23c3,
+                __Cr___optional_move_base_pair_Segment_FreelistHead_1_c5ff6,
+            >::__Cr_op_deref_6bdcb(&raw mut extended);
+        Self::Extend(this, space, segment, freelist_head);
+        __Cr_optional_FreelistHead_47de7::__Cr_new_T_389_124fd(freelist_head)
     }
 
     pub unsafe fn internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_3ff99(
@@ -1163,20 +1149,13 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
         if !extended.__Cr_to_bool_const_d0cc5() {
             return __Cr_optional_FreelistHead_13bc8::__Cr_new_0c043();
         }
-        let mut parts = *__Cr_optional_695cf::<
-            __Cr_pair_Segment_FreelistHead_c558a,
-            __Cr___optional_move_base_pair_Segment_FreelistHead_1_724e3,
-        >::__Cr_op_deref_6bdcb(&raw mut extended);
-        let segment = __Cr_get_T_610_8d36b::<
-            SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>,
-            SegmentedTable_FreelistHead<TrustedPointerTableEntry, 67108864>,
-        >(&raw mut parts);
-        let freelist_head = __Cr_get_T_610_04e97::<
-            SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>,
-            SegmentedTable_FreelistHead<TrustedPointerTableEntry, 67108864>,
-        >(&raw mut parts);
-        Self::Extend(this, space, *segment, *freelist_head);
-        __Cr_optional_FreelistHead_13bc8::__Cr_new_T_389_124fd(*freelist_head)
+        let __Cr_pair_Segment_FreelistHead_c558a { first: segment, second: freelist_head } =
+            *__Cr_optional_695cf::<
+                __Cr_pair_Segment_FreelistHead_c558a,
+                __Cr___optional_move_base_pair_Segment_FreelistHead_1_724e3,
+            >::__Cr_op_deref_6bdcb(&raw mut extended);
+        Self::Extend(this, space, segment, freelist_head);
+        __Cr_optional_FreelistHead_13bc8::__Cr_new_T_389_124fd(freelist_head)
     }
 
     /// Sweeps the given space.
@@ -1537,20 +1516,13 @@ impl ExternalEntityTable<CppHeapPointerTableEntry, 536870912> {
         if !extended.__Cr_to_bool_const_d0cc5() {
             return __Cr_optional_FreelistHead_95c3c::__Cr_new_0c043();
         }
-        let mut parts = *__Cr_optional_695cf::<
-            __Cr_pair_Segment_FreelistHead_6d28f,
-            __Cr___optional_move_base_pair_Segment_FreelistHead_1_c011c,
-        >::__Cr_op_deref_6bdcb(&raw mut extended);
-        let segment = __Cr_get_T_610_8d36b::<
-            SegmentedTable_Segment<CppHeapPointerTableEntry, 536870912>,
-            SegmentedTable_FreelistHead<CppHeapPointerTableEntry, 536870912>,
-        >(&raw mut parts);
-        let freelist_head = __Cr_get_T_610_04e97::<
-            SegmentedTable_Segment<CppHeapPointerTableEntry, 536870912>,
-            SegmentedTable_FreelistHead<CppHeapPointerTableEntry, 536870912>,
-        >(&raw mut parts);
-        Self::Extend(this, space, *segment, *freelist_head);
-        __Cr_optional_FreelistHead_95c3c::__Cr_new_T_389_124fd(*freelist_head)
+        let __Cr_pair_Segment_FreelistHead_6d28f { first: segment, second: freelist_head } =
+            *__Cr_optional_695cf::<
+                __Cr_pair_Segment_FreelistHead_6d28f,
+                __Cr___optional_move_base_pair_Segment_FreelistHead_1_c011c,
+            >::__Cr_op_deref_6bdcb(&raw mut extended);
+        Self::Extend(this, space, segment, freelist_head);
+        __Cr_optional_FreelistHead_95c3c::__Cr_new_T_389_124fd(freelist_head)
     }
 
     pub unsafe fn internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_2ff2a(

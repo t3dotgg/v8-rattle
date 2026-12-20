@@ -289,7 +289,7 @@ impl NonAtomicBitmapTest_Cells_Test {
                     &raw mut gtest_ar,
                     c"raw[second_cell_base + i]".as_ptr(),
                     c"kMarkedByte".as_ptr(),
-                    raw.add((second_cell_base as usize).wrapping_add(i)),
+                    raw.add(second_cell_base as usize + i),
                     kMarkedByte_.p(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1107,12 +1107,12 @@ pub unsafe fn ClearRange2Test_1(raw_bitmap: *mut u8, bm: *mut MarkingBitmap) {
 
 pub unsafe fn SetAndClearRangeTest_0(raw_bitmap: *mut u8, bm: *mut MarkingBitmap) {
     for i in 0..3i32 {
-        MarkingBitmap::SetRange_0(bm, i as u32, MarkingBitmap::kBitsPerCell.wrapping_add(i as u32));
-        let _cmp = CmpEQImpl_usize_usize(*MarkingBitmap::cells(bm).add(0), usize::MAX.wrapping_shl(i as u32));
+        MarkingBitmap::SetRange_0(bm, i as u32, MarkingBitmap::kBitsPerCell + i as u32);
+        let _cmp = CmpEQImpl_usize_usize(*MarkingBitmap::cells(bm).add(0), usize::MAX << i);
         rt::check!(_cmp, V8_Fatal, c"bm->cells()[0] == std::numeric_limits<uintptr_t>::max() << i");
-        let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(1), 1u32.wrapping_shl(i as u32).wrapping_sub(1));
+        let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(1), (1 << i) - 1);
         rt::check!(_cmp, V8_Fatal, c"bm->cells()[1] == (1u << i) - 1");
-        MarkingBitmap::ClearRange_0(bm, i as u32, MarkingBitmap::kBitsPerCell.wrapping_add(i as u32));
+        MarkingBitmap::ClearRange_0(bm, i as u32, MarkingBitmap::kBitsPerCell + i as u32);
         let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(0), 0);
         rt::check!(_cmp, V8_Fatal, c"bm->cells()[0] == 0x0u");
         let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(1), 0);
@@ -1122,12 +1122,12 @@ pub unsafe fn SetAndClearRangeTest_0(raw_bitmap: *mut u8, bm: *mut MarkingBitmap
 
 pub unsafe fn SetAndClearRangeTest_1(raw_bitmap: *mut u8, bm: *mut MarkingBitmap) {
     for i in 0..3i32 {
-        MarkingBitmap::SetRange_1(bm, i as u32, MarkingBitmap::kBitsPerCell.wrapping_add(i as u32));
-        let _cmp = CmpEQImpl_usize_usize(*MarkingBitmap::cells(bm).add(0), usize::MAX.wrapping_shl(i as u32));
+        MarkingBitmap::SetRange_1(bm, i as u32, MarkingBitmap::kBitsPerCell + i as u32);
+        let _cmp = CmpEQImpl_usize_usize(*MarkingBitmap::cells(bm).add(0), usize::MAX << i);
         rt::check!(_cmp, V8_Fatal, c"bm->cells()[0] == std::numeric_limits<uintptr_t>::max() << i");
-        let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(1), 1u32.wrapping_shl(i as u32).wrapping_sub(1));
+        let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(1), (1 << i) - 1);
         rt::check!(_cmp, V8_Fatal, c"bm->cells()[1] == (1u << i) - 1");
-        MarkingBitmap::ClearRange_1(bm, i as u32, MarkingBitmap::kBitsPerCell.wrapping_add(i as u32));
+        MarkingBitmap::ClearRange_1(bm, i as u32, MarkingBitmap::kBitsPerCell + i as u32);
         let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(0), 0);
         rt::check!(_cmp, V8_Fatal, c"bm->cells()[0] == 0x0u");
         let _cmp = CmpEQImpl_usize_u32(*MarkingBitmap::cells(bm).add(1), 0);

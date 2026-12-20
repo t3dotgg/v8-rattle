@@ -17,7 +17,7 @@ use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[inline]
-pub unsafe fn begin_array_u8_0(__c: __Cr_array_8103f<u8>) -> __wrap_iter<*const u8> {
+pub unsafe fn begin_array_u8_0(__c: __Cr_array_8103f<u8, 1>) -> __wrap_iter<*const u8> {
     // --------
     __c.begin_const()
 }
@@ -35,7 +35,7 @@ pub unsafe fn begin_string_view(__c: basic_string_view<i8, char_traits_i8>) -> _
 }
 
 #[inline]
-pub unsafe fn end_array_u8_0(__c: __Cr_array_8103f<u8>) -> __wrap_iter<*const u8> {
+pub unsafe fn end_array_u8_0(__c: __Cr_array_8103f<u8, 1>) -> __wrap_iter<*const u8> {
     // --------
     __c.end_const()
 }

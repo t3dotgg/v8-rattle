@@ -29,7 +29,7 @@ use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, op_eq, op_n
 /// inputs are normal.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DyadicFloat<const Bits: usize, const N: usize = 2> {
+pub struct DyadicFloat<const Bits: usize, const N: usize> {
     pub sign: Sign,
     pub exponent: i32,
     pub mantissa: BigInt<Bits, N>,
@@ -44,7 +44,7 @@ impl<const Bits: usize, const N: usize> DyadicFloat<Bits, N> {
     }
 }
 
-impl DyadicFloat<128> {
+impl DyadicFloat<128, 2> {
     #[inline]
     pub unsafe fn fputil_ctor_f64_0_f64_115_6b3a0(this: *mut Self, x: f64) {
         (*this).sign = Sign::POS;
@@ -70,7 +70,7 @@ impl DyadicFloat<128> {
         (*this).sign = Sign::POS;
         (*this).exponent = 0;
         BigInt::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(&raw mut (*this).mantissa, 0);
-        let x_bits = <FPBits<f32>>::new_f32_0(x);
+        let x_bits = <FPBits<f32, 1>>::new_f32_0(x);
         (*this).sign = x_bits.base.base.base.internal_sign_const_029e3();
         (*this).exponent =
             x_bits.base.internal_get_explicit_exponent_const_1b004().wrapping_sub(FPLayout_1::FRACTION_LEN);
@@ -165,8 +165,8 @@ impl DyadicFloat<128> {
         if exp_hi <= 0 {
             // Output is denormal.
             denorm = true;
-            shift = (128 - (FPLayout_2::FRACTION_LEN + 1) as u32 as usize)
-                .wrapping_add(1i32.wrapping_sub(exp_hi) as u32 as usize) as u32;
+            shift = (128 - (FPLayout_2::FRACTION_LEN + 1) as u32 as usize + 1i32.wrapping_sub(exp_hi) as u32 as usize)
+                as u32;
             exp_hi = FPStorage::<2, usize>::internal_EXP_BIAS_a0991;
         }
         let exp_lo = exp_hi.wrapping_sub(PRECISION as i32).wrapping_sub(1);
@@ -207,7 +207,7 @@ impl DyadicFloat<128> {
             2,
             { BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 },
         >(&raw const (*this).mantissa, &raw const sticky_mask));
-        let round_and_sticky = (round_bit as i32).wrapping_mul(2).wrapping_add(sticky_bit as i32);
+        let round_and_sticky = round_bit as i32 * 2 + sticky_bit as i32;
         let mut d_lo = 0.0f64;
         if exp_lo <= 0 {
             // d_lo is denormal, but the output is normal.
@@ -235,12 +235,12 @@ impl DyadicFloat<128> {
         if denorm {
             // Exponent before rounding is in denormal range, simply clear the
             // exponent field.
-            let clear_exp = (exp_hi as usize).wrapping_shl(FPLayout_2::SIG_LEN as u32);
+            let clear_exp = (exp_hi as usize) << FPLayout_2::SIG_LEN;
             let mut r_bits = FPBits_f64::new_f64_0(r).base.uintval().wrapping_sub(clear_exp);
             if (r_bits & FPStorage::<2, usize>::internal_EXP_MASK_ff9c6) == 0 {
                 // Output is denormal after rounding, clear the implicit bit for
                 // 80-bit long double.
-                r_bits = r_bits.wrapping_sub(IMPLICIT_MASK);
+                r_bits -= IMPLICIT_MASK;
             }
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
@@ -368,8 +368,8 @@ impl DyadicFloat<256, 4> {
         if exp_hi <= 0 {
             // Output is denormal.
             denorm = true;
-            shift = (256 - (FPLayout_2::FRACTION_LEN + 1) as u32 as usize)
-                .wrapping_add(1i32.wrapping_sub(exp_hi) as u32 as usize) as u32;
+            shift = (256 - (FPLayout_2::FRACTION_LEN + 1) as u32 as usize + 1i32.wrapping_sub(exp_hi) as u32 as usize)
+                as u32;
             exp_hi = FPStorage::<2, usize>::internal_EXP_BIAS_a0991;
         }
         let exp_lo = exp_hi.wrapping_sub(PRECISION as i32).wrapping_sub(1);
@@ -414,7 +414,7 @@ impl DyadicFloat<256, 4> {
             4,
             { BigInt::<256, 4>::__llvm_libc_cr_WORD_COUNT_d24bf },
         >(&raw const (*this).mantissa, &raw const sticky_mask));
-        let round_and_sticky = (round_bit as i32).wrapping_mul(2).wrapping_add(sticky_bit as i32);
+        let round_and_sticky = round_bit as i32 * 2 + sticky_bit as i32;
         let mut d_lo = 0.0f64;
         if exp_lo <= 0 {
             // d_lo is denormal, but the output is normal.
@@ -442,12 +442,12 @@ impl DyadicFloat<256, 4> {
         if denorm {
             // Exponent before rounding is in denormal range, simply clear the
             // exponent field.
-            let clear_exp = (exp_hi as usize).wrapping_shl(FPLayout_2::SIG_LEN as u32);
+            let clear_exp = (exp_hi as usize) << FPLayout_2::SIG_LEN;
             let mut r_bits = FPBits_f64::new_f64_0(r).base.uintval().wrapping_sub(clear_exp);
             if (r_bits & FPStorage::<2, usize>::internal_EXP_MASK_ff9c6) == 0 {
                 // Output is denormal after rounding, clear the implicit bit for
                 // 80-bit long double.
-                r_bits = r_bits.wrapping_sub(IMPLICIT_MASK);
+                r_bits -= IMPLICIT_MASK;
             }
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
@@ -489,7 +489,7 @@ impl DyadicFloat<256, 4> {
 /// we don't need to normalize the inputs again in this function.  If the
 /// inputs are not normalized, the results might lose precision significantly.
 #[inline]
-pub unsafe fn quick_add_128(mut a: DyadicFloat<128>, mut b: DyadicFloat<128>) -> DyadicFloat<128> {
+pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
     if BigInt::<128, 2>::is_zero(&raw const a.mantissa) {
         return b;
     }
@@ -498,12 +498,12 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128>, mut b: DyadicFloat<128>) ->
     }
     // Align exponents
     if a.exponent > b.exponent {
-        <DyadicFloat<128>>::fputil_shift_right_u32_ad7cc(&raw mut b, a.exponent.wrapping_sub(b.exponent) as u32);
+        DyadicFloat::<128, 2>::fputil_shift_right_u32_ad7cc(&raw mut b, a.exponent.wrapping_sub(b.exponent) as u32);
     } else if b.exponent > a.exponent {
-        <DyadicFloat<128>>::fputil_shift_right_u32_ad7cc(&raw mut a, b.exponent.wrapping_sub(a.exponent) as u32);
+        DyadicFloat::<128, 2>::fputil_shift_right_u32_ad7cc(&raw mut a, b.exponent.wrapping_sub(a.exponent) as u32);
     }
-    rt::local!(result, DyadicFloat<128>);
-    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
+    rt::local!(result, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
     if op_eq(a.sign, b.sign) {
         // Addition
         (*result).sign = a.sign;
@@ -511,7 +511,7 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128>, mut b: DyadicFloat<128>) ->
         (*result).mantissa = a.mantissa;
         if BigInt::<128, 2>::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
             // Mantissa addition overflow.
-            <DyadicFloat<128>>::fputil_shift_right_u32_ad7cc(result, 1);
+            DyadicFloat::<128, 2>::fputil_shift_right_u32_ad7cc(result, 1);
             *array::<2>::op_index(
                 &raw mut (*result).mantissa.val,
                 BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 - 1,
@@ -533,7 +533,7 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128>, mut b: DyadicFloat<128>) ->
         (*result).exponent = b.exponent;
         (*result).mantissa = b.mantissa.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_37126(&raw const a.mantissa);
     }
-    *<DyadicFloat<128>>::fputil_normalize_9d48a(result)
+    *DyadicFloat::<128, 2>::fputil_normalize_9d48a(result)
 }
 
 #[inline]
@@ -601,23 +601,20 @@ pub unsafe fn quick_add_256(mut a: DyadicFloat<256, 4>, mut b: DyadicFloat<256, 
 /// we don't need to normalize the inputs again in this function.  If the
 /// inputs are not normalized, the results might lose precision significantly.
 #[inline]
-pub unsafe fn quick_mul_128(a: *const DyadicFloat<128>, b: *const DyadicFloat<128>) -> DyadicFloat<128> {
-    rt::local!(result, DyadicFloat<128>);
-    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
+pub unsafe fn quick_mul_128(a: *const DyadicFloat<128, 2>, b: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
+    rt::local!(result, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
     (*result).sign = if op_ne((*a).sign, (*b).sign) { Sign::NEG } else { Sign::POS };
     (*result).exponent = (*a).exponent.wrapping_add((*b).exponent).wrapping_add(128);
     if !(BigInt::<128, 2>::is_zero(&raw const (*a).mantissa) || BigInt::<128, 2>::is_zero(&raw const (*b).mantissa)) {
         (*result).mantissa = BigInt::<128, 2>::quick_mul_hi::<1>(&raw const (*a).mantissa, &raw const (*b).mantissa);
         // Check the leading bit directly, should be faster than using clz in
         // normalize().
-        if (*array::<2>::op_index(
-            &raw mut (*result).mantissa.val,
-            BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 - 1,
-        ))
-        .wrapping_shr((WORD_SIZE - 1) as u32)
+        if *array::<2>::op_index(&raw mut (*result).mantissa.val, BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 - 1)
+            >> (WORD_SIZE - 1)
             == 0
         {
-            <DyadicFloat<128>>::fputil_shift_left_u32_df56b(result, 1);
+            DyadicFloat::<128, 2>::fputil_shift_left_u32_df56b(result, 1);
         }
     } else {
         {
@@ -639,11 +636,8 @@ pub unsafe fn quick_mul_256(a: *const DyadicFloat<256, 4>, b: *const DyadicFloat
         (*result).mantissa = BigInt::<256, 4>::quick_mul_hi::<3>(&raw const (*a).mantissa, &raw const (*b).mantissa);
         // Check the leading bit directly, should be faster than using clz in
         // normalize().
-        if (*array::<4>::op_index(
-            &raw mut (*result).mantissa.val,
-            BigInt::<256, 4>::__llvm_libc_cr_WORD_COUNT_d24bf - 1,
-        ))
-        .wrapping_shr((WORD_SIZE - 1) as u32)
+        if *array::<4>::op_index(&raw mut (*result).mantissa.val, BigInt::<256, 4>::__llvm_libc_cr_WORD_COUNT_d24bf - 1)
+            >> (WORD_SIZE - 1)
             == 0
         {
             DyadicFloat::<256, 4>::fputil_shift_left_u32_0aa77(result, 1);
@@ -661,9 +655,9 @@ pub unsafe fn quick_mul_256(a: *const DyadicFloat<256, 4>, b: *const DyadicFloat
 /// Simple polynomial approximation.
 #[inline]
 pub unsafe fn multiply_add_128(
-    a: *const DyadicFloat<128>,
-    b: *const DyadicFloat<128>,
-    c: *const DyadicFloat<128>,
-) -> DyadicFloat<128> {
+    a: *const DyadicFloat<128, 2>,
+    b: *const DyadicFloat<128, 2>,
+    c: *const DyadicFloat<128, 2>,
+) -> DyadicFloat<128, 2> {
     quick_add_128(*c, quick_mul_128(a, b))
 }

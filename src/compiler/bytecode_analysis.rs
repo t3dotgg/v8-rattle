@@ -8250,7 +8250,7 @@ pub unsafe fn UpdateAssignments(
             }
             operand_type::kRegOutList => {
                 let r = BytecodeArrayIterator::GetRegisterOperand(iterator, i);
-                i = i.wrapping_add(1);
+                i += 1;
                 let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(iterator, i);
                 BytecodeLoopAssignments::AddList(assignments, r, reg_count);
             }

@@ -18,12 +18,90 @@ use crate::src::regexp::regexp_compiler_tonode::Disjunction_SortConsecutiveAtoms
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
 
-impl<T: Copy> ZoneList<T> {
+impl ZoneList<bool> {
     // Include the non-inl header before the rest of the headers.
 
     /// Adds a copy of the given 'element' to the end of the list,
     /// expanding the list if necessary.
-    pub unsafe fn internal_Add_T_Zone_ptr_6ae47(this: *mut Self, element: T, zone: *mut Zone) {
+    pub unsafe fn Add_bool_ref(this: *mut Self, element: bool, zone: *mut Zone) {
+        if (*this).length_ < (*this).capacity_ {
+            *(*this).data_.offset({
+                let v_1 = (*this).length_;
+                (*this).length_ = v_1.wrapping_add(1);
+                v_1
+            } as isize) = element;
+        } else {
+            Self::ResizeAdd_bool_ref(this, element, zone);
+        }
+    }
+
+    /// Increase the capacity of a full list, and add an element.
+    /// List must be full already.
+    /// Use two layers of inlining so that the non-inlined function can
+    /// use the same implementation as the inlined version.
+    pub unsafe fn ResizeAdd_bool_ref(this: *mut Self, element: bool, zone: *mut Zone) {
+        Self::ResizeAddInternal_bool_ref(this, element, zone);
+    }
+
+    /// Inlined implementation of ResizeAdd, shared by inlined and
+    /// non-inlined versions of ResizeAdd.
+    pub unsafe fn ResizeAddInternal_bool_ref(this: *mut Self, element: bool, zone: *mut Zone) {
+        // Grow the list capacity by 100%, but make sure to let it grow
+        // even when the capacity is zero (possible initial case).
+        let new_capacity: i32 = 1i32.wrapping_add(2i32.wrapping_mul((*this).capacity_));
+        // Since the element reference could be an element of the list, copy
+        // it out of the old backing storage before resizing.
+        let temp = element;
+        Self::internal_Resize_i32_Zone_ptr_d34dc(this, new_capacity, zone);
+        *(*this).data_.offset({
+            let v_1 = (*this).length_;
+            (*this).length_ = v_1.wrapping_add(1);
+            v_1
+        } as isize) = temp;
+    }
+
+    /// Resize the list.
+    pub unsafe fn internal_Resize_i32_Zone_ptr_d34dc(this: *mut Self, new_capacity: i32, zone: *mut Zone) {
+        let new_data = Zone::internal_AllocateArray_usize_115_61ec7::<bool>(zone, new_capacity as usize);
+        if (*this).length_ > 0 {
+            MemCopy(
+                new_data as *mut rt::c_void,
+                (*this).data_ as *const rt::c_void,
+                (*this).length_ as usize * size_of::<bool>(),
+            );
+        }
+        if !(*this).data_.is_null() {}
+        (*this).data_ = new_data;
+        (*this).capacity_ = new_capacity;
+    }
+
+    /// Added 'count' elements with the value 'value' and returns a
+    /// vector that allows access to the elements. The vector is valid
+    /// until the next change is made to this list.
+    pub unsafe fn AddBlock(this: *mut Self, value: bool, count: i32, zone: *mut Zone) -> base_Vector_02473<bool> {
+        let start = (*this).length_;
+        for _ in 0..count {
+            Self::Add_bool_ref(this, value, zone);
+        }
+        base_Vector_02473::<bool>::new_T_usize((*this).data_.offset(start as isize), count as usize)
+    }
+
+    /// Construct a new ZoneList with the given capacity; the length is
+    /// always zero. The capacity must be non-negative.
+    #[inline]
+    pub unsafe fn internal_new_i32_Zone_ptr_a117b(capacity: i32, zone: *mut Zone) -> Self {
+        let mut this = Self { data_: std::ptr::null_mut::<bool>(), capacity_: capacity, length_: 0 };
+        if capacity > 0 {
+            this.data_ = Zone::internal_AllocateArray_usize_115_61ec7::<bool>(zone, capacity as usize);
+        } else {
+            this.data_ = std::ptr::null_mut::<bool>();
+        }
+        this
+    }
+}
+
+impl<T: Copy> ZoneList<T> {
+    pub unsafe fn internal_Add_T_Zone_ptr_b3f8d(this: *mut Self, element: T, zone: *mut Zone) {
         if (*this).length_ < (*this).capacity_ {
             *(*this).data_.offset({
                 let v_1 = (*this).length_;
@@ -56,7 +134,7 @@ impl<T: Copy> ZoneList<T> {
         }
         let result_length = (*this).length_.wrapping_add(length);
         if (*this).capacity_ < result_length {
-            Self::Resize(this, result_length, zone);
+            Self::internal_Resize_i32_Zone_ptr_f44c3(this, result_length, zone);
         }
         rt::memcpy(
             (*this).data_.offset((*this).length_ as isize) as *mut rt::c_void,
@@ -66,16 +144,10 @@ impl<T: Copy> ZoneList<T> {
         (*this).length_ = result_length;
     }
 
-    /// Increase the capacity of a full list, and add an element.
-    /// List must be full already.
-    /// Use two layers of inlining so that the non-inlined function can
-    /// use the same implementation as the inlined version.
     pub unsafe fn ResizeAdd(this: *mut Self, element: T, zone: *mut Zone) {
         Self::ResizeAddInternal(this, element, zone);
     }
 
-    /// Inlined implementation of ResizeAdd, shared by inlined and
-    /// non-inlined versions of ResizeAdd.
     pub unsafe fn ResizeAddInternal(this: *mut Self, element: T, zone: *mut Zone) {
         // Grow the list capacity by 100%, but make sure to let it grow
         // even when the capacity is zero (possible initial case).
@@ -83,7 +155,7 @@ impl<T: Copy> ZoneList<T> {
         // Since the element reference could be an element of the list, copy
         // it out of the old backing storage before resizing.
         let temp = element;
-        Self::Resize(this, new_capacity, zone);
+        Self::internal_Resize_i32_Zone_ptr_f44c3(this, new_capacity, zone);
         *(*this).data_.offset({
             let v_1 = (*this).length_;
             (*this).length_ = v_1.wrapping_add(1);
@@ -91,9 +163,8 @@ impl<T: Copy> ZoneList<T> {
         } as isize) = temp;
     }
 
-    /// Resize the list.
-    pub unsafe fn Resize(this: *mut Self, new_capacity: i32, zone: *mut Zone) {
-        let new_data = Zone::AllocateArray::<T>(zone, new_capacity as usize);
+    pub unsafe fn internal_Resize_i32_Zone_ptr_f44c3(this: *mut Self, new_capacity: i32, zone: *mut Zone) {
+        let new_data = Zone::internal_AllocateArray_usize_115_76b27::<T>(zone, new_capacity as usize);
         if (*this).length_ > 0 {
             MemCopy(
                 new_data as *mut rt::c_void,
@@ -113,13 +184,11 @@ impl<T: Copy> ZoneList<T> {
     #[inline(always)]
     pub unsafe fn Rewind(this: *mut Self, pos: i32) { (*this).length_ = pos; }
 
-    /// Construct a new ZoneList with the given capacity; the length is
-    /// always zero. The capacity must be non-negative.
     #[inline]
-    pub unsafe fn new_i32(capacity: i32, zone: *mut Zone) -> Self {
+    pub unsafe fn internal_new_i32_Zone_ptr_73e29(capacity: i32, zone: *mut Zone) -> Self {
         let mut this = Self { data_: std::ptr::null_mut::<T>(), capacity_: capacity, length_: 0 };
         if capacity > 0 {
-            this.data_ = Zone::AllocateArray::<T>(zone, capacity as usize);
+            this.data_ = Zone::internal_AllocateArray_usize_115_76b27::<T>(zone, capacity as usize);
         } else {
             this.data_ = std::ptr::null_mut::<T>();
         }
@@ -240,7 +309,7 @@ impl<T: Copy> ZoneList<NfaInterpreter_InterpreterThread<T>> {
         // Since the element reference could be an element of the list, copy
         // it out of the old backing storage before resizing.
         let temp = *element;
-        Self::Resize(this, new_capacity, zone);
+        Self::internal_Resize_i32_Zone_ptr_f44c3(this, new_capacity, zone);
         NfaInterpreter_InterpreterThread::<T>::op_assign(
             (*this).data_.offset({
                 let v_1 = (*this).length_;
@@ -261,9 +330,9 @@ impl<T: Copy> ZoneList<NfaInterpreter_InterpreterThread<T>> {
         while i < (*this).length_ {
             NfaInterpreter_InterpreterThread::<T>::op_assign(
                 (*this).data_.offset(i as isize),
-                (*this).data_.offset(i.wrapping_add(1) as isize),
+                (*this).data_.offset((i + 1) as isize),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         element
     }
@@ -285,7 +354,7 @@ impl ZoneList<*const AstRawString> {
     /// Construct a new ZoneList by copying the elements of the given ZoneList.
     #[inline]
     pub unsafe fn new_ZoneList_const_AstRawString_ptr_ref(other: *const Self, zone: *mut Zone) -> Self {
-        let mut this = Self::new_i32(Self::length(other), zone);
+        let mut this = Self::internal_new_i32_Zone_ptr_73e29(Self::length(other), zone);
         Self::AddAll_ZoneList_const_AstRawString_ptr_ref(&raw mut this, other, zone);
         this
     }
@@ -297,27 +366,14 @@ impl ZoneList<CharacterRange> {
     }
 }
 
-impl ZoneList<bool> {
-    /// Added 'count' elements with the value 'value' and returns a
-    /// vector that allows access to the elements. The vector is valid
-    /// until the next change is made to this list.
-    pub unsafe fn AddBlock(this: *mut Self, value: bool, count: i32, zone: *mut Zone) -> base_Vector_02473<bool> {
-        let start = (*this).length_;
-        for _ in 0..count {
-            Self::internal_Add_T_Zone_ptr_6ae47(this, value, zone);
-        }
-        base_Vector_02473::<bool>::new_T_usize((*this).data_.offset(start as isize), count as usize)
-    }
-}
-
 impl ZoneList<*mut Statement> {
     /// Inserts the element at the specific index.
     pub unsafe fn InsertAt(this: *mut Self, index: i32, elm: *const *mut Statement, zone: *mut Zone) {
-        Self::internal_Add_T_Zone_ptr_6ae47(this, *elm, zone);
+        Self::internal_Add_T_Zone_ptr_b3f8d(this, *elm, zone);
         let mut i = (*this).length_.wrapping_sub(1);
         while i > index {
-            *(*this).data_.offset(i as isize) = *(*this).data_.offset(i.wrapping_sub(1) as isize);
-            i = i.wrapping_sub(1);
+            *(*this).data_.offset(i as isize) = *(*this).data_.offset((i - 1) as isize);
+            i -= 1;
         }
         *(*this).data_.offset(index as isize) = *elm;
     }
@@ -399,7 +455,7 @@ impl<T: Copy> ZoneList<*mut T> {
     /// Construct a new ZoneList by copying the elements of the given vector.
     #[inline]
     pub unsafe fn new(other: base_Vector_d161b<*mut T>, zone: *mut Zone) -> Self {
-        let mut this = Self::new_i32(other.length(), zone);
+        let mut this = Self::internal_new_i32_Zone_ptr_73e29(other.length(), zone);
         Self::AddAll(&raw mut this, other, zone);
         this
     }

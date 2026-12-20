@@ -791,7 +791,7 @@ impl uniform_int_distribution<u16> {
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
-            let threshold = rt::rem((u16::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u16;
+            let threshold = rt::rem(u16::MAX as i32 - Lim as i32 + 1, Lim as i32) as u16;
             while wide_multiply::<u16>::lo_u32(product) < threshold {
                 bits = FastUniformBits::<u16>::random_internal_call_BitGenRef_BitGenRef_ref_122_d41ad(
                     &raw mut fast_bits,
@@ -889,7 +889,7 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u8> {
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
-            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
+            let threshold = rt::rem(u8::MAX as i32 - Lim as i32 + 1, Lim as i32) as u8;
             while wide_multiply::<u8>::lo(product) < threshold {
                 bits = FastUniformBits::<u8>::random_internal_call_BitGenRef_BitGenRef_ref_122_06f12(
                     &raw mut fast_bits,
@@ -964,7 +964,7 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u8> {
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
-            let threshold = rt::rem((u8::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u8;
+            let threshold = rt::rem(u8::MAX as i32 - Lim as i32 + 1, Lim as i32) as u8;
             while wide_multiply::<u8>::lo(product) < threshold {
                 bits = FastUniformBits::<u8>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_3ed35(
                     &raw mut fast_bits,
@@ -1272,7 +1272,7 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u16> {
             // Ideally this could be expressed simply as `-X` rather than `2^N - X`, but
             // for types smaller than int, this calculation is incorrect due to integer
             // promotion rules.
-            let threshold = rt::rem((u16::MAX as i32).wrapping_sub(Lim as i32).wrapping_add(1), Lim as i32) as u16;
+            let threshold = rt::rem(u16::MAX as i32 - Lim as i32 + 1, Lim as i32) as u16;
             while wide_multiply::<u16>::lo_u32(product) < threshold {
                 bits = FastUniformBits::<u16>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_1192e(
                     &raw mut fast_bits,

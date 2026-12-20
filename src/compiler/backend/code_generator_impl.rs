@@ -104,7 +104,7 @@ impl InstructionOperandConverter {
     pub unsafe fn InputCodeEntrypointTag(this: *mut Self, index: usize) -> CodeEntrypointTag {
         // Tags are stored shifted to the right so they fit into 32-bits.
         let shifted_tag = Self::InputUint32(this, index) as usize;
-        shifted_tag.wrapping_shl(kCodeEntrypointTagShift as u32)
+        shifted_tag << kCodeEntrypointTagShift
     }
 
     #[inline]

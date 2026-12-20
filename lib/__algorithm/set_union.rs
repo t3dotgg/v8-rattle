@@ -49,7 +49,7 @@ pub unsafe fn __set_union___less_ref_ee16(
             return __set_union_result_f43d::new(ret1.__in_, __first2, ret1.__out_);
         }
         if (*__comp).call_u32_u32(*__first2.op_deref(), *__first1.op_deref()) {
-            back_insert_iterator::<vector_BigO>::op_assign(
+            back_insert_iterator::<vector_BigO>::__Cr_op_assign_T_6d661(
                 back_insert_iterator::<vector_BigO>::op_deref(&raw mut __result),
                 *__first2.op_deref(),
             );
@@ -58,7 +58,7 @@ pub unsafe fn __set_union___less_ref_ee16(
             if !(*__comp).call_u32_u32(*__first1.op_deref(), *__first2.op_deref()) {
                 __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut __first2);
             }
-            back_insert_iterator::<vector_BigO>::op_assign(
+            back_insert_iterator::<vector_BigO>::__Cr_op_assign_T_6d661(
                 back_insert_iterator::<vector_BigO>::op_deref(&raw mut __result),
                 *__first1.op_deref(),
             );

@@ -95,7 +95,7 @@ pub unsafe fn GetRandomSeedFromFlag(random_seed_flag: i32) -> i32 {
     let raw_seed: u32 = if random_seed_flag == 0 { GetTimeInMillis() as u32 } else { random_seed_flag as u32 };
     // Normalizes the actual seed to range [1, kMaxRandomSeed] such that
     // it's easy to type.
-    let normalized_seed = ((raw_seed.wrapping_sub(1) % kMaxRandomSeed as u32) as i32).wrapping_add(1);
+    let normalized_seed = (raw_seed.wrapping_sub(1) % kMaxRandomSeed as u32) as i32 + 1;
     normalized_seed
 }
 
@@ -392,7 +392,7 @@ pub unsafe fn ShuffleRange_i32(random: *mut Random, begin: i32, end: i32, v: *mu
             vector_i32::op_index(v, selected as usize),
             vector_i32::op_index(v, last_in_range as usize),
         );
-        range_width = range_width.wrapping_sub(1);
+        range_width -= 1;
     }
 }
 
@@ -1677,7 +1677,7 @@ impl StreamingListener {
     pub unsafe fn FormatBool(ret: *mut basic_string<i8>, this: *mut Self, value: bool) {
         <basic_string<i8>>::ctor_0(
             ret,
-            if value { c"1".as_ptr() as *const [i8; 2] } else { c"0".as_ptr() as *const [i8; 2] } as *const i8,
+            if value { rt::literal(b"1\0") } else { rt::literal(b"0\0") } as *const i8,
             rt::zeroed!(allocator<i8>),
         );
     }

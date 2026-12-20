@@ -2433,7 +2433,7 @@ impl RepresentationChangeTest_Nops_Test {
                 Type::Number(),
                 (*(kMachineTypes.p() as *const MachineType).add(i)).representation(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // 32-bit floats.
         RepresentationChangerTester::CheckNop(

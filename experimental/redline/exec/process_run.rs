@@ -13,7 +13,7 @@ use crate::imports::{
 };
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_const_string};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{vector_i8_ptr, vector_pair_string_string, vector_string};
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
 use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
@@ -81,8 +81,8 @@ pub unsafe fn RunProcess(
     while !__Cr_op_eq_T_T_1f82b::<pair_const_string_const_string>(begin_2, end_2) {
         {
             let parts = begin_2.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
-            let value = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
+            let key = &raw const (*parts).first;
+            let value = &raw const (*parts).second;
             rt::local!(entry, basic_string<i8>);
             <basic_string<i8>>::__Cr_ctor_string_ref_366d5(entry, key);
             let _entry = rt::guard(entry);
@@ -185,7 +185,7 @@ pub unsafe fn RunProcess(
     let mut status: i32 = 0;
     while waitpid(pid, &raw mut status, 0) < 0 && *__errno_location() == 4 {}
     (*ret).wall_us = Stopwatch::ElapsedUs(&raw const clock);
-    if (status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 {
+    if ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
         (*ret).signal = status & 0x7f;
     } else if (status & 0x7f) == 0 {
         (*ret).exit_code = (status & 0xff00) >> 8;

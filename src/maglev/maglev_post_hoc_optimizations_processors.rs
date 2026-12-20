@@ -12,15 +12,16 @@ use crate::lib::__ostream::basic_ostream::{
     op_shl_StdoutStream_e02d, op_shl_i8_array_ref,
 };
 use crate::lib::__ranges::transform_view::{op_eq, transform_view, transform_view___iterator};
-use crate::lib::__tree::{__tree_iterator_00b2, __tree_iterator_3dda, __tree_node_4a0d, __tree_node_daaa};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_76855, pair, pair_DeoptFrame_ptr_pair_Register_i32};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_00b2, __tree_iterator_3dda, __tree_node_daaa};
+use crate::lib::__utility::pair::{pair, pair_71cf, pair_DeoptFrame_ptr_pair_Register_i32};
 use crate::lib::__vector::vector::__Cr_vector_Node_ptr_0d15a;
 use crate::lib::array::{__Cr_array_92459, __Cr_array_b7f31};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_ValueNode_ptr_6f3b, map_f593};
 use crate::lib::tuple::{__Cr_apply_Lambda_ref_tuple_ref_1370_07213, __Cr_apply_Lambda_ref_tuple_ref_1370_bef5f};
+use crate::opaque::__value_type_bf72;
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::small_vector::{SmallVector_5b23, SmallVector_ValueNode_ptr_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::bailout_reason::{AbortReason, abort_reason};
 use crate::src::common::globals::ExternalArrayType;
@@ -65,7 +66,6 @@ use crate::src::copies::lib::tuple::{
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::flags::flags::v8_flags;
 use crate::src::interpreter::bytecode_flags_and_tokens::TestTypeOfFlags_LiteralFlag;
-use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_cse::{
     CanonicalizeCommutative, HashNode, HashNode_21b5, HashNode_AssertInt32, HashNode_AssertPeeled,
@@ -149,8 +149,8 @@ use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    SmallZoneVector_InlinedAllocation_ptr_2, ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq,
-    ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq, ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq, ZoneVector, internal_ZoneMap_b5bd3,
+    SmallZoneVector, ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq, ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq,
+    ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq, ZoneVector, internal_ZoneMap_b5bd3,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
@@ -246,17 +246,15 @@ impl RecomputePhiUseHintsProcessor {
         >(&raw const begin_2, &raw const end_2)
         {
             {
-                let mut parts =
+                let pair_DeoptFrame_ptr_pair_Register_i32 { first: top_frame, second: result_location } =
                     *raw_hash_set_687d_const_iterator::container_internal_op_deref_const_8bf47(&raw const begin_2);
-                let top_frame = __Cr_get_T_610_76855::<*mut DeoptFrame, pair<Register, i32>>(&raw mut parts);
-                let result_location = __Cr_get_T_610_04e97::<*mut DeoptFrame, pair<Register, i32>>(&raw mut parts);
                 rt::local!(info, LazyDeoptInfo);
                 LazyDeoptInfo::ctor(
                     info,
                     Graph::zone(graph),
-                    *top_frame,
-                    (*result_location).first,
-                    (*result_location).second,
+                    top_frame,
+                    result_location.first,
+                    result_location.second,
                     FeedbackSource::new(),
                 );
                 LazyDeoptInfo::ForEachInput_Lambda_ref(info, &raw mut record_deopt_use);
@@ -295,13 +293,13 @@ impl RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
                                 op_shl_i8_array_ref::<StdoutStream, 36>(
                                     op_shl_i8_array_ref::<StdoutStream, 17>(
                                         t_1.live(),
-                                        c"[phi use hints] ".as_ptr() as *const [i8; 17],
+                                        rt::literal(b"[phi use hints] \0"),
                                     ),
-                                    c"updating deopt-frame use hints for ".as_ptr() as *const [i8; 36],
+                                    rt::literal(b"updating deopt-frame use hints for \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*phi).base.base),
                             ),
-                            c": use_reprs=".as_ptr() as *const [i8; 13],
+                            rt::literal(b": use_reprs=\0"),
                         ),
                         Phi::use_repr_hints(phi),
                     ) as *mut ostream,
@@ -343,20 +341,20 @@ impl RecomputePhiUseHintsProcessor {
                                             op_shl_i8_array_ref::<StdoutStream, 24>(
                                                 op_shl_i8_array_ref::<StdoutStream, 17>(
                                                     t_2.live(),
-                                                    c"[phi use hints] ".as_ptr() as *const [i8; 17],
+                                                    rt::literal(b"[phi use hints] \0"),
                                                 ),
-                                                c"cleaning use hints for ".as_ptr() as *const [i8; 24],
+                                                rt::literal(b"cleaning use hints for \0"),
                                             ),
                                             &PrintNodeLabel::new(*<ThreadedListBase_Iterator_<Phi>>::op_deref(
                                                 &raw mut it,
                                             )
                                                 as *const NodeBase),
                                         ),
-                                        c" previous values:  use_reprs=".as_ptr() as *const [i8; 30],
+                                        rt::literal(b" previous values:  use_reprs=\0"),
                                     ),
                                     Phi::use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
                                 ),
-                                c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26],
+                                rt::literal(b" and same_loop_use_reprs=\0"),
                             ),
                             Phi::same_loop_use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
                         ) as *mut ostream,
@@ -423,17 +421,17 @@ impl RecomputePhiUseHintsProcessor {
                                                         op_shl_i8_array_ref::<StdoutStream, 24>(
                                                             op_shl_i8_array_ref::<StdoutStream, 17>(
                                                                 t_2.live(),
-                                                                c"[phi use hints] ".as_ptr() as *const [i8; 17],
+                                                                rt::literal(b"[phi use hints] \0"),
                                                             ),
-                                                            c"updating use hints for ".as_ptr() as *const [i8; 24],
+                                                            rt::literal(b"updating use hints for \0"),
                                                         ),
                                                         &PrintNodeLabel::new(&raw const (*input_phi).base.base),
                                                     ),
-                                                    c": use_reprs=".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b": use_reprs=\0"),
                                                 ),
                                                 Phi::use_repr_hints(input_phi),
                                             ),
-                                            c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26],
+                                            rt::literal(b" and same_loop_use_reprs=\0"),
                                         ),
                                         Phi::same_loop_use_repr_hints(input_phi),
                                     ) as *mut ostream,
@@ -554,21 +552,21 @@ impl RecomputePhiUseHintsProcessor {
                                                             op_shl_i8_array_ref::<StdoutStream, 24>(
                                                                 op_shl_i8_array_ref::<StdoutStream, 17>(
                                                                     t_1.live(),
-                                                                    c"[phi use hints] ".as_ptr() as *const [i8; 17],
+                                                                    rt::literal(b"[phi use hints] \0"),
                                                                 ),
-                                                                c"updating use hints for ".as_ptr() as *const [i8; 24],
+                                                                rt::literal(b"updating use hints for \0"),
                                                             ),
                                                             &PrintNodeLabel::new(&raw const (*phi).base.base),
                                                         ),
-                                                        c": use_reprs=".as_ptr() as *const [i8; 13],
+                                                        rt::literal(b": use_reprs=\0"),
                                                     ),
                                                     Phi::use_repr_hints(phi),
                                                 ),
-                                                c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26],
+                                                rt::literal(b" and same_loop_use_reprs=\0"),
                                             ),
                                             Phi::same_loop_use_repr_hints(phi),
                                         ),
-                                        c" after visiting input ".as_ptr() as *const [i8; 23],
+                                        rt::literal(b" after visiting input \0"),
                                     ),
                                     &PrintNode::new(node, false, false),
                                 ) as *mut ostream,
@@ -600,7 +598,7 @@ impl RecomputePhiUseHintsProcessor {
 #[derive(Clone, Copy)]
 pub struct AnyUseMarkingProcessor {
     pub stores_to_allocations_: __Cr_vector_Node_ptr_0d15a,
-    pub drop_uses_stack_: SmallVector_ValueNode_ptr_8,
+    pub drop_uses_stack_: base_SmallVector_fb147<*mut ValueNode, 8>,
     pub run_maglev_escape_analysis_: bool,
 }
 
@@ -614,7 +612,7 @@ impl AnyUseMarkingProcessor {
     pub unsafe fn ctor_AnyUseMarkingProcessor_ref(this: *mut Self, p1: *mut Self) {
         (*this).stores_to_allocations_ =
             __Cr_vector_Node_ptr_0d15a::__Cr_new_T_8c437(&raw mut (*p1).stores_to_allocations_);
-        SmallVector_ValueNode_ptr_8::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).drop_uses_stack_,
             &raw mut (*p1).drop_uses_stack_,
         );
@@ -623,7 +621,7 @@ impl AnyUseMarkingProcessor {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_ValueNode_ptr_8::base_dtor_3888b(&raw mut (*this).drop_uses_stack_);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_dtor_3888b(&raw mut (*this).drop_uses_stack_);
         __Cr_vector_Node_ptr_0d15a::__Cr_dtor_6810b(&raw mut (*this).stores_to_allocations_);
     }
 
@@ -631,7 +629,9 @@ impl AnyUseMarkingProcessor {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, run_maglev_escape_analysis: bool) {
         (*this).stores_to_allocations_ = __Cr_vector_Node_ptr_0d15a::new();
-        SmallVector_ValueNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).drop_uses_stack_);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).drop_uses_stack_,
+        );
         (*this).run_maglev_escape_analysis_ = run_maglev_escape_analysis;
     }
 
@@ -720,15 +720,19 @@ impl AnyUseMarkingProcessor {
         this: *mut Self,
         graph: *mut Graph,
         alloc_: *mut InlinedAllocation,
-        deps: *mut SmallZoneVector_InlinedAllocation_ptr_2,
+        deps: *mut SmallZoneVector<*mut InlinedAllocation, 2>,
     ) {
         if InlinedAllocation::HasBeenAnalysed(alloc_) && InlinedAllocation::HasEscaped(alloc_) {
             return;
         }
         InlinedAllocation::SetEscaped(alloc_);
         for dep in rt::values(
-            SmallVector_5b23::begin(deps as *mut SmallVector_5b23),
-            SmallVector_5b23::end(deps as *mut SmallVector_5b23),
+            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::begin(
+                deps as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
+            ),
+            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::end(
+                deps as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
+            ),
         ) {
             Self::EscapeAllocation(
                 this,
@@ -748,9 +752,12 @@ impl AnyUseMarkingProcessor {
         let range_1 = Graph::allocations_escape_map(graph);
         let mut begin_1 = map_f593::begin(range_1 as *mut map_f593);
         let end_1 = map_f593::end(range_1 as *mut map_f593);
-        while __Cr_op_ne_T_T_c0603::<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2, __tree_node_4a0d>(
-            begin_1, end_1,
-        ) {
+        while __Cr_op_ne_T_T_c0603::<
+            *mut InlinedAllocation,
+            SmallZoneVector<*mut InlinedAllocation, 2>,
+            __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
+        >(begin_1, end_1)
+        {
             'next: {
                 let it = __map_iterator::<__tree_iterator_3dda>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
                 let alloc_ = (*it).first;
@@ -788,7 +795,7 @@ impl AnyUseMarkingProcessor {
                 let mut i: i32 = 1;
                 while i < NodeBase::input_count(node as *const NodeBase) {
                     Self::DropInputUses(this, NodeBase::input(node as *mut NodeBase, i));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -805,15 +812,21 @@ impl AnyUseMarkingProcessor {
         ValueNode::remove_use(input_node);
         if !ValueNode::is_used(input_node) && !ValueNode::unused_inputs_were_visited(input_node) {
             ValueNode::mark_unused_inputs_visited(input_node);
-            SmallVector_ValueNode_ptr_8::push_back(&raw mut (*this).drop_uses_stack_, input_node);
+            <base_SmallVector_fb147<*mut ValueNode, 8>>::base_push_back_T_935c9(
+                &raw mut (*this).drop_uses_stack_,
+                input_node,
+            );
         }
     }
 
     #[inline]
     pub unsafe fn DrainDropUsesStack(this: *mut Self) {
-        while !SmallVector_ValueNode_ptr_8::empty(&raw const (*this).drop_uses_stack_) {
-            let current = *SmallVector_ValueNode_ptr_8::back(&raw mut (*this).drop_uses_stack_);
-            SmallVector_ValueNode_ptr_8::base_pop_back_usize_7af63(&raw mut (*this).drop_uses_stack_, 1);
+        while !<base_SmallVector_fb147<*mut ValueNode, 8>>::empty(&raw const (*this).drop_uses_stack_) {
+            let current = *<base_SmallVector_fb147<*mut ValueNode, 8>>::back(&raw mut (*this).drop_uses_stack_);
+            <base_SmallVector_fb147<*mut ValueNode, 8>>::base_pop_back_usize_7af63(
+                &raw mut (*this).drop_uses_stack_,
+                1,
+            );
             let mut range_1 = NodeBase::inputs(&raw mut (*current).base.base);
             let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
             let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
@@ -833,7 +846,7 @@ impl AnyUseMarkingProcessor {
 
     #[inline]
     pub unsafe fn DropInputUses_ValueNode_ptr(this: *mut Self, node: *mut ValueNode) {
-        SmallVector_ValueNode_ptr_8::push_back(&raw mut (*this).drop_uses_stack_, node);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_push_back_T_935c9(&raw mut (*this).drop_uses_stack_, node);
         ValueNode::mark_unused_inputs_visited(node);
         Self::DrainDropUsesStack(this);
     }
@@ -4868,7 +4881,7 @@ impl BoundsCheckEliminationProcessor {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

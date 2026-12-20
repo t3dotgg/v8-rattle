@@ -549,7 +549,7 @@ impl ConstantExpressionInterface {
                     UPDATE_WRITE_BARRIER,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::local!(t_1, WasmValue);
@@ -773,7 +773,7 @@ impl ConstantExpressionInterface {
                         .internal_op_deref_const_1a7e3(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::local!(t_1, WasmValue);
@@ -905,11 +905,14 @@ impl ConstantExpressionInterface {
             ),
             (*this).isolate_,
         );
-        let element_values = Zone::AllocateVector::<WasmValue>((*decoder).base.zone_, (*length_imm).index as usize);
+        let element_values = Zone::internal_AllocateVector_usize_126_c0b9f::<WasmValue>(
+            (*decoder).base.zone_,
+            (*length_imm).index as usize,
+        );
         let mut i: usize = 0;
         while i < (*length_imm).index as usize {
             *element_values.op_index(i) = (*elements.add(i)).runtime_value;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let allocation: AllocationType =
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*array_imm).shared) {
@@ -1098,7 +1101,7 @@ impl ConstantExpressionInterface {
         // For 32-bit Smi builds, set the topmost bit to sign-extend the second bit.
         // This way, interpretation in JS (if this value escapes there) will be the
         // same as i31.get_s.
-        let shifted = raw.wrapping_shl((kSmiTagSize + kSmiShiftSize) as u32) as isize;
+        let shifted = (raw << (kSmiTagSize + kSmiShiftSize)) as isize;
         {
             rt::local!(t_1, WasmValue);
             WasmValue::ctor_DirectHandle_Object(

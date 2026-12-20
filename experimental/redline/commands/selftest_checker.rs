@@ -26,7 +26,7 @@ impl Checker {
         rt::printf(
             c"%s  %s%s%s\n".as_ptr(),
             rt::va!(
-                if ok { c"PASS".as_ptr() as *const [i8; 5] } else { c"FAIL".as_ptr() as *const [i8; 5] } as *const i8,
+                if ok { rt::literal(b"PASS\0") } else { rt::literal(b"FAIL\0") } as *const i8,
                 name,
                 if <basic_string<i8>>::__Cr_empty_const_672c8(details) { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
                 <basic_string<i8>>::__Cr_c_str_const_e0295(details)

@@ -82,7 +82,7 @@ impl Range {
     pub unsafe fn Empty() -> Self { Self::new_isize(Self::kInfMax, Self::kInfMin) }
 
     #[inline]
-    pub unsafe fn Int32() -> Self { Self::new_isize((-2147483647i32).wrapping_sub(1) as isize, 2147483647) }
+    pub unsafe fn Int32() -> Self { Self::new_isize((-2147483647i32 - 1) as isize, 2147483647) }
 
     #[inline]
     pub unsafe fn IsInt32(self) -> bool { Self::Int32().contains(self) }
@@ -193,8 +193,8 @@ impl Range {
         if value >= Smi::kMinValue as isize {
             return Smi::kMinValue as isize;
         }
-        if value >= (-2147483647i32).wrapping_sub(1) as isize {
-            return (-2147483647i32).wrapping_sub(1) as isize;
+        if value >= (-2147483647i32 - 1) as isize {
+            return (-2147483647i32 - 1) as isize;
         }
         if value >= Self::kInfMin {
             return Self::kInfMin;
@@ -344,7 +344,7 @@ impl Range {
         let rmin = r2.min_;
         let lmax = r1.max_;
         let rmax = r2.max_;
-        let mut min = (-2147483647i32).wrapping_sub(1) as isize;
+        let mut min = (-2147483647i32 - 1) as isize;
         // And-ing any two values results in a value no larger than their maximum.
         // Even no larger than their minimum if both values are non-negative.
         let mut max: isize = if lmin >= 0 && rmin >= 0 { lmax.min(rmax) } else { lmax.max(rmax) };
@@ -409,7 +409,7 @@ impl Range {
         if (lmax < 0 && rmin >= 0) || (lmin >= 0 && rmax < 0) {
             // Xor-ing a negative and a non-negative value results in a negative
             // value.
-            return Self::new_isize((-2147483647i32).wrapping_sub(1) as isize, -1);
+            return Self::new_isize((-2147483647i32 - 1) as isize, -1);
         }
         Self::Int32()
     }
@@ -429,7 +429,7 @@ impl Range {
             min_rhs = 0;
         }
         if max_lhs > i32::MAX.wrapping_shr(max_rhs as u32) as isize
-            || min_lhs < (-2147483647i32).wrapping_sub(1).wrapping_shr(max_rhs as u32) as isize
+            || min_lhs < (-2147483647i32 - 1).wrapping_shr(max_rhs as u32) as isize
         {
             // overflow possible
             return Self::All();

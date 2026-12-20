@@ -26,11 +26,8 @@ use crate::lib::__optional::optional::{
     __Cr___optional_destruct_base_85709, __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf,
     __Cr_optional_PendingSplice_15152, __optional_storage_base,
 };
-use crate::lib::__tree::{__tree_iterator_3dda, __tree_node_4a0d};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_get_T_616_631ff, __Cr_get_T_616_81f49,
-    __Cr_make_pair_T_T_525_9be21, pair,
-};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_3dda};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_71cf};
 use crate::lib::__vector::vector::__Cr_vector_Variable_ptr_e07a9;
 use crate::lib::array::{__Cr_array_92459, __Cr_array_b7f31};
 use crate::lib::initializer_list::{
@@ -40,7 +37,7 @@ use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_f593};
 use crate::lib::queue::priority_queue_64cc;
 use crate::lib::set::{set_0747, set_PropertyKey_060a, set_ValueNode_ptr_02b1};
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, __Cr_op_eq_T_T_1165_49d13};
-use crate::opaque::{JSDispatchHandleAliasTag, Subgraph};
+use crate::opaque::{JSDispatchHandleAliasTag, Subgraph, __value_type_bf72};
 use crate::src::base::bits::{CountLeadingZeros32, SignedAddOverflow32, SignedMulOverflow32, SignedSubOverflow32};
 use crate::src::base::container_utils::{contains_Vector_const_MapRef_MapRef, contains_ZoneCompactSet_MapRef_MapRef};
 use crate::src::base::discriminated_union::DiscriminatedUnion_FrameType_93eb;
@@ -58,8 +55,7 @@ use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numbers::double::double_to_uint64;
 use crate::src::base::pointer_with_payload::PointerWithPayload_Node_Kind_3;
 use crate::src::base::small_vector::{
-    SmallVector_4fdb, SmallVector_5b23, SmallVector_MapRef_4_ZoneAllocator_MapRef, SmallVector_ValueNode_ptr_8,
-    base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
+    SmallVector_4fdb, base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::template_utils::{base_index_of_type_v_6f184, index_of_type_v_e662};
@@ -100,9 +96,6 @@ use crate::src::copies::lib::__algorithm::find::find_0163;
 use crate::src::copies::lib::__math::traits::signbit_void_f64;
 use crate::src::copies::lib::__optional::comparison::op_eq_i32_i32_0;
 use crate::src::copies::lib::__utility::exchange::exchange_4076;
-use crate::src::copies::lib::tuple::{
-    get_0_DeoptFrame_ptr_Register_i32, get_1_DeoptFrame_ptr_Register_i32, get_2_DeoptFrame_ptr_Register_i32,
-};
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
@@ -445,7 +438,7 @@ use crate::src::maglev::maglev_ir::{
     store_tagged_mode, string_equal_input_mode, tribool, use_representation, value_representation,
     virtual_object_for_each_slot_iteration_mode,
 };
-use crate::src::maglev::maglev_kna_map::maglev_KnaMap_0a1cf;
+use crate::src::maglev::maglev_kna_map::KnaMap_ValueNode_ptr_ValueNode_ptr;
 use crate::src::maglev::maglev_kna_processor::RecomputeKnownNodeAspectsProcessor;
 use crate::src::maglev::maglev_known_node_aspects::{
     KnownMapsMerger, KnownNodeAspects, KnownNodeAspects_AddExpression_04e8_op, KnownNodeAspects_AddExpression_0633_op,
@@ -634,8 +627,7 @@ use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use crate::src::zone::zone_containers::{
-    SmallZoneVector_InlinedAllocation_ptr_2, SmallZoneVector_MapRef_4, SmallZoneVector_pair_ValueNode_ptr_Field_8,
-    ZoneVector, ZoneVector_pair_i32_Node_ptr,
+    SmallZoneVector, SmallZoneVector_pair_ValueNode_ptr_Field_8, ZoneVector, ZoneVector_pair_i32_Node_ptr,
 };
 use rt::offset_of;
 
@@ -28879,36 +28871,32 @@ impl MaglevReducer_MaglevGraphBuilder {
     }
 
     pub unsafe fn AttachLazyDeoptInfo_BigIntBinaryOperation(this: *mut Self, node: *mut BigIntBinaryOperation) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             BigIntBinaryOperation::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_Call(this: *mut Self, node: *mut Call) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Call::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Call::kProperties.can_throw()).parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -28917,52 +28905,46 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut CallBuiltin,
     ) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallBuiltin::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallBuiltin::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CallForwardVarargs(this: *mut Self, node: *mut CallForwardVarargs) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallForwardVarargs::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallForwardVarargs::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CallKnownApiFunction(this: *mut Self, node: *mut CallKnownApiFunction) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownApiFunction::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownApiFunction::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -28971,18 +28953,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut CallKnownBuiltin,
     ) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownBuiltin::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownBuiltin::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -28991,85 +28971,76 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut CallKnownJSFunction,
     ) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownJSFunction::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownJSFunction::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CallRuntime(this: *mut Self, node: *mut CallRuntime) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallRuntime::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallRuntime::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CallSelf(this: *mut Self, node: *mut CallSelf) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallSelf::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallSelf::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CallWithArrayLike(this: *mut Self, node: *mut CallWithArrayLike) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallWithArrayLike::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallWithArrayLike::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CallWithSpread(this: *mut Self, node: *mut CallWithSpread) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallWithSpread::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CallWithSpread::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29078,162 +29049,144 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut CheckDerivedConstructResult,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             CheckDerivedConstructResult::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_Construct(this: *mut Self, node: *mut Construct) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Construct::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Construct::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_ConstructForwardVarargs(this: *mut Self, node: *mut ConstructForwardVarargs) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             ConstructForwardVarargs::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_ConstructWithSpread(this: *mut Self, node: *mut ConstructWithSpread) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ConstructWithSpread::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ConstructWithSpread::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CreateArrayLiteral(this: *mut Self, node: *mut CreateArrayLiteral) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CreateArrayLiteral::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CreateArrayLiteral::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CreateFunctionContext(this: *mut Self, node: *mut CreateFunctionContext) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             CreateFunctionContext::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CreateObjectLiteral(this: *mut Self, node: *mut CreateObjectLiteral) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CreateObjectLiteral::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CreateObjectLiteral::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CreateRegExpLiteral(this: *mut Self, node: *mut CreateRegExpLiteral) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CreateRegExpLiteral::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, CreateRegExpLiteral::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_CreateShallowArrayLiteral(this: *mut Self, node: *mut CreateShallowArrayLiteral) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             CreateShallowArrayLiteral::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29242,177 +29195,157 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut CreateShallowObjectLiteral,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             CreateShallowObjectLiteral::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_DefineKeyedOwnGeneric(this: *mut Self, node: *mut DefineKeyedOwnGeneric) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             DefineKeyedOwnGeneric::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_DefineNamedOwnGeneric(this: *mut Self, node: *mut DefineNamedOwnGeneric) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             DefineNamedOwnGeneric::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_DeleteProperty(this: *mut Self, node: *mut DeleteProperty) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, DeleteProperty::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, DeleteProperty::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_FastCreateClosure(this: *mut Self, node: *mut FastCreateClosure) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, FastCreateClosure::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, FastCreateClosure::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_Float64ToString(this: *mut Self, node: *mut Float64ToString) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Float64ToString::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Float64ToString::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_ForInNext(this: *mut Self, node: *mut ForInNext) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ForInNext::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ForInNext::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_GetIterator(this: *mut Self, node: *mut GetIterator) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, GetIterator::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, GetIterator::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_GetKeyedGeneric(this: *mut Self, node: *mut GetKeyedGeneric) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, GetKeyedGeneric::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, GetKeyedGeneric::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_GetTemplateObject(this: *mut Self, node: *mut GetTemplateObject) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, GetTemplateObject::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, GetTemplateObject::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29421,20 +29354,18 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut HandleNoHeapWritesInterrupt,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             HandleNoHeapWritesInterrupt::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29443,122 +29374,108 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut HasInPrototypeChain,
     ) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, HasInPrototypeChain::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, HasInPrototypeChain::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_Int32ToString(this: *mut Self, node: *mut Int32ToString) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Int32ToString::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Int32ToString::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_LoadDictionaryField(this: *mut Self, node: *mut LoadDictionaryField) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, LoadDictionaryField::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, LoadDictionaryField::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_LoadGlobal(this: *mut Self, node: *mut LoadGlobal) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, LoadGlobal::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, LoadGlobal::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_LoadNamedFromSuperGeneric(this: *mut Self, node: *mut LoadNamedFromSuperGeneric) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             LoadNamedFromSuperGeneric::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_LoadNamedGeneric(this: *mut Self, node: *mut LoadNamedGeneric) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, LoadNamedGeneric::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, LoadNamedGeneric::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_NumberToString(this: *mut Self, node: *mut NumberToString) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, NumberToString::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, NumberToString::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29567,18 +29484,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut ObjectIsArray,
     ) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ObjectIsArray::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ObjectIsArray::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29587,71 +29502,63 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut ReduceInterruptBudgetForLoop,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             ReduceInterruptBudgetForLoop::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_SetKeyedGeneric(this: *mut Self, node: *mut SetKeyedGeneric) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, SetKeyedGeneric::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, SetKeyedGeneric::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_SetNamedGeneric(this: *mut Self, node: *mut SetNamedGeneric) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, SetNamedGeneric::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, SetNamedGeneric::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_SmiToString(this: *mut Self, node: *mut SmiToString) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, SmiToString::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, SmiToString::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29660,37 +29567,33 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut StoreContextSlotWithWriteBarrier,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             StoreContextSlotWithWriteBarrier::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_StoreGlobal(this: *mut Self, node: *mut StoreGlobal) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, StoreGlobal::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, StoreGlobal::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29699,37 +29602,33 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut StoreInArrayLiteralGeneric,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             StoreInArrayLiteralGeneric::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_StringConcat(this: *mut Self, node: *mut StringConcat) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, StringConcat::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, StringConcat::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29738,18 +29637,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut StringEqual,
     ) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, StringEqual::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, StringEqual::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29758,70 +29655,62 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut StringLocaleCompareIntl,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             StringLocaleCompareIntl::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_TestInstanceOf(this: *mut Self, node: *mut TestInstanceOf) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, TestInstanceOf::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, TestInstanceOf::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn maglev_AttachLazyDeoptInfo_Throw_Throw_ptr_454_bd4eb(this: *mut Self, node: *mut Throw) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Throw::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, Throw::kProperties.can_throw()).parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_ThrowIfNotCallable(this: *mut Self, node: *mut ThrowIfNotCallable) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ThrowIfNotCallable::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ThrowIfNotCallable::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29830,20 +29719,18 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut ThrowIfNotSuperConstructor,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             ThrowIfNotSuperConstructor::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29852,39 +29739,35 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut ThrowReferenceErrorIfTdzHole,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             ThrowReferenceErrorIfTdzHole::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_80c1(this: *mut Self, node: *mut ThrowSuperAlreadyCalledIfNotTdzHole) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             ThrowSuperAlreadyCalledIfNotTdzHole::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29893,36 +29776,32 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut ThrowSuperNotCalledIfTdzHole,
     ) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             ThrowSuperNotCalledIfTdzHole::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_ToName(this: *mut Self, node: *mut ToName) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToName::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToName::kProperties.can_throw()).parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -29931,50 +29810,46 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         node: *mut ToNumberOrNumeric,
     ) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToNumberOrNumeric::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToNumberOrNumeric::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_ToObject(this: *mut Self, node: *mut ToObject) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToObject::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToObject::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn AttachLazyDeoptInfo_ToString(this: *mut Self, node: *mut ToString) {
-        let mut parts = MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToString::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, ToString::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -30497,16 +30372,19 @@ impl MaglevReducer_MaglevGraphBuilder {
             let escape_deps =
                 map_f593::find(Graph::allocations_escape_map(Self::graph(this)) as *mut map_f593, &raw const object);
             rt::check!(
-                __Cr_op_ne_T_T_c0603::<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2, __tree_node_4a0d>(
-                    escape_deps,
-                    map_f593::end(Graph::allocations_escape_map(Self::graph(this)) as *mut map_f593)
+                __Cr_op_ne_T_T_c0603::<
+                    *mut InlinedAllocation,
+                    SmallZoneVector<*mut InlinedAllocation, 2>,
+                    __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
+                >(
+                    escape_deps, map_f593::end(Graph::allocations_escape_map(Self::graph(this)) as *mut map_f593)
                 ),
                 V8_Fatal,
                 c"escape_deps != graph()->allocations_escape_map().end()"
             );
-            SmallVector_5b23::push_back(
+            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::push_back(
                 &raw mut (*__map_iterator::<__tree_iterator_3dda>::__Cr_op_arrow_const_f7497(&raw const escape_deps))
-                    .second as *mut SmallVector_5b23,
+                    .second as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
                 inlined_value,
             );
             // Add to the elided set.
@@ -30517,9 +30395,9 @@ impl MaglevReducer_MaglevGraphBuilder {
                 &mut Self::zone(this),
             )
             .first;
-            SmallVector_5b23::push_back(
+            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::push_back(
                 &raw mut (*__map_iterator::<__tree_iterator_3dda>::__Cr_op_arrow_const_f7497(&raw const elided_deps))
-                    .second as *mut SmallVector_5b23,
+                    .second as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
                 object,
             );
             Self::AddNonEscapingUses(this, inlined_value, 1);
@@ -30655,24 +30533,23 @@ impl MaglevReducer_MaglevGraphBuilder {
         }
         let mut i: u32 = 0;
         while (i as usize) < SmallVector_4fdb::size(values as *const SmallVector_4fdb) {
-            let parts = *SmallVector_4fdb::op_index(values as *mut SmallVector_4fdb, i as usize);
-            let value = __Cr_get_T_616_81f49::<*mut ValueNode, Field>(&raw const parts);
-            let desc = __Cr_get_T_616_631ff::<*mut ValueNode, Field>(&raw const parts);
+            let pair { first: value, second: desc } =
+                *SmallVector_4fdb::op_index(values as *mut SmallVector_4fdb, i as usize);
             let mut maybe_assigned = kMaybeAssigned;
             if store_mode == store_tagged_mode::kInitializingToContext
                 && scope_info.to_bool()
-                && (*desc).offset >= Context::OffsetOfElementAt(0)
+                && desc.offset >= Context::OffsetOfElementAt(0)
             {
-                let index = (*desc).offset.wrapping_sub(Context::OffsetOfElementAt(0)) / kTaggedSize;
+                let index = desc.offset.wrapping_sub(Context::OffsetOfElementAt(0)) / kTaggedSize;
                 let mut mode: VariableMode = 0;
                 maybe_assigned =
                     Self::GetContextMaybeAssigned(this, scope_info.compiler_value_const_3367b(), index, &raw mut mode);
             }
             if Self::maglev_BuildInitializeStore_Field_InlinedAllocation_ptr_ValueNode_ptr_Store_da3de(
                 this,
-                *desc,
+                desc,
                 allocation,
-                *value,
+                value,
                 store_mode,
                 maybe_assigned,
             )
@@ -30789,21 +30666,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_1.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1076,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - receiver map is unknown".as_ptr() as *const [i8; 27],
+                        rt::literal(b" - receiver map is unknown\0"),
                     );
                 }
             }
@@ -30834,21 +30711,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_3.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1086,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - doesn't support fast array iteration or incompatible maps".as_ptr() as *const [i8; 61],
+                        rt::literal(b" - doesn't support fast array iteration or incompatible maps\0"),
                     );
                 }
             }
@@ -30874,21 +30751,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_5.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1092,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - invalidated no elements protector".as_ptr() as *const [i8; 37],
+                        rt::literal(b" - invalidated no elements protector\0"),
                     );
                 }
             }
@@ -30954,21 +30831,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_1.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1076,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - receiver map is unknown".as_ptr() as *const [i8; 27],
+                        rt::literal(b" - receiver map is unknown\0"),
                     );
                 }
             }
@@ -30999,21 +30876,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_3.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1086,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - doesn't support fast array iteration or incompatible maps".as_ptr() as *const [i8; 61],
+                        rt::literal(b" - doesn't support fast array iteration or incompatible maps\0"),
                     );
                 }
             }
@@ -31039,21 +30916,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_5.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1092,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - invalidated no elements protector".as_ptr() as *const [i8; 37],
+                        rt::literal(b" - invalidated no elements protector\0"),
                     );
                 }
             }
@@ -31119,21 +30996,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_1.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1076,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - receiver map is unknown".as_ptr() as *const [i8; 27],
+                        rt::literal(b" - receiver map is unknown\0"),
                     );
                 }
             }
@@ -31164,21 +31041,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_3.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1086,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - doesn't support fast array iteration or incompatible maps".as_ptr() as *const [i8; 61],
+                        rt::literal(b" - doesn't support fast array iteration or incompatible maps\0"),
                     );
                 }
             }
@@ -31204,21 +31081,21 @@ impl MaglevReducer_MaglevGraphBuilder {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_5.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1092,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - invalidated no elements protector".as_ptr() as *const [i8; 37],
+                        rt::literal(b" - invalidated no elements protector\0"),
                     );
                 }
             }
@@ -31413,11 +31290,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<37>(
                                     t_1.live(),
-                                    c"  * Reusing non-constant [Elements] ".as_ptr() as *const [i8; 37],
+                                    rt::literal(b"  * Reusing non-constant [Elements] \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*known_elements).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*known_elements).base.base, false, false),
                     );
@@ -36680,7 +36557,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 all_args_are_int32_or_smi = false;
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if all_args_are_int32_or_smi {
             let mut acc = CallArguments::op_index(args, 0);
@@ -36691,7 +36568,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     return ReduceResult::DoneWithAbort().base;
                 }
                 acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return MaybeReduceResult::new_Node_ptr(acc as *mut Node);
         }
@@ -36718,7 +36595,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 return ReduceResult::DoneWithAbort().base;
             }
             acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         MaybeReduceResult::new_Node_ptr(acc as *mut Node)
     }
@@ -36740,7 +36617,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 all_args_are_int32_or_smi = false;
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if all_args_are_int32_or_smi {
             let mut acc = CallArguments::op_index(args, 0);
@@ -36751,7 +36628,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     return ReduceResult::DoneWithAbort().base;
                 }
                 acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return MaybeReduceResult::new_Node_ptr(acc as *mut Node);
         }
@@ -36778,7 +36655,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 return ReduceResult::DoneWithAbort().base;
             }
             acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         MaybeReduceResult::new_Node_ptr(acc as *mut Node)
     }
@@ -37514,11 +37391,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<42>(
                                     t_1.live(),
-                                    c"  * Reusing non-constant loaded property ".as_ptr() as *const [i8; 42],
+                                    rt::literal(b"  * Reusing non-constant loaded property \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*property).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*property).base.base, false, false),
                     );
@@ -37545,11 +37422,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<38>(
                                     t_3.live(),
-                                    c"  * Reusing constant loaded property ".as_ptr() as *const [i8; 38],
+                                    rt::literal(b"  * Reusing constant loaded property \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*property).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*property).base.base, false, false),
                     );
@@ -37601,13 +37478,13 @@ impl MaglevReducer_MaglevGraphBuilder {
                     TraceLogger::op_shl_PropertyKey(
                         TraceLogger::op_shl_i8_array_ref::<54>(
                             t_1.live(),
-                            c"  * Removing all non-constant cached properties with ".as_ptr() as *const [i8; 54],
+                            rt::literal(b"  * Removing all non-constant cached properties with \0"),
                         ),
                         key,
                     );
                 }
             }
-            <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
+            KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_d65ad(props_for_key);
         }
         if Self::maglev_is_tracing_const_4407b(this) {
             {
@@ -37630,7 +37507,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                                                         TraceLogger::op_shl_const_i8_ptr(
                                                             TraceLogger::op_shl_i8_array_ref::<15>(
                                                                 t_3.live(),
-                                                                c"  * Recording ".as_ptr() as *const [i8; 15],
+                                                                rt::literal(b"  * Recording \0"),
                                                             ),
                                                             if constness == property_constness::kConst {
                                                                 c"constant".as_ptr()
@@ -37638,23 +37515,23 @@ impl MaglevReducer_MaglevGraphBuilder {
                                                                 c"non-constant".as_ptr()
                                                             },
                                                         ),
-                                                        c" known property ".as_ptr() as *const [i8; 17],
+                                                        rt::literal(b" known property \0"),
                                                     ),
                                                     &PrintNodeLabel::new(&raw const (*lookup_start_object).base.base),
                                                 ),
-                                                c": ".as_ptr() as *const [i8; 3],
+                                                rt::literal(b": \0"),
                                             ),
                                             &PrintNode::new(&raw const (*lookup_start_object).base.base, false, false),
                                         ),
-                                        c" [".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" [\0"),
                                     ),
                                     key,
                                 ),
-                                c"] = ".as_ptr() as *const [i8; 5],
+                                rt::literal(b"] = \0"),
                             ),
                             &PrintNodeLabel::new(&raw const (*value).base.base),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*value).base.base, false, false),
                 );
@@ -37664,7 +37541,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             && constness == property_constness::kMutable
             && !MaglevGraphBuilder::loop_effects((*this).base_).is_null()
         {
-            let updated = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::emplace_ValueNode_ptr_ref(
+            let updated = KnaMap_ValueNode_ptr_ValueNode_ptr::emplace_ValueNode_ptr_ref(
                 props_for_key,
                 &raw const lookup_start_object,
                 &raw mut value,
@@ -37683,10 +37560,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             }
             return;
         }
-        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
-            props_for_key,
-            &raw const lookup_start_object,
-        ) = value;
+        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(props_for_key, &raw const lookup_start_object) = value;
     }
 
     pub unsafe fn maglev_BuildLoadJSDataViewByteLength_ValueNode_ptr_8695c(
@@ -37824,11 +37698,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<37>(
                                     t_1.live(),
-                                    c"  * Reusing constant [String length]".as_ptr() as *const [i8; 37],
+                                    rt::literal(b"  * Reusing constant [String length]\0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*const_length).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*const_length).base.base, false, false),
                     );
@@ -40878,7 +40752,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             let mut i: i32 = 0;
             while i < MapRef::GetInObjectProperties(&raw const map) {
                 VirtualObject::set(vobj, MapRef::GetInObjectPropertyOffset(&raw const map, i) as u32, undefined);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         vobj
@@ -41118,7 +40992,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Context::OffsetOfElementAt(index) as u32,
                 Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode,
             );
-            index = index.wrapping_add(1);
+            index += 1;
         }
         vobj
     }
@@ -41480,11 +41354,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - no receiver".as_ptr() as *const [i8; 15],
+                        rt::literal(b" - no receiver\0"),
                     );
                 }
             }
@@ -41511,11 +41385,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - unknown receiver map".as_ptr() as *const [i8; 24],
+                        rt::literal(b" - unknown receiver map\0"),
                     );
                 }
             }
@@ -41547,11 +41421,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                             TraceLogger::op_shl_const_i8_ptr(
                                 TraceLogger::op_shl_i8_array_ref::<20>(
                                     TraceLogger::op_shl_TraceColor(t_5.live(), trace_color::kRed),
-                                    c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                    rt::literal(b"! Failed to reduce \0"),
                                 ),
                                 trace_name,
                             ),
-                            c" - not an initial-prototype JSPromise map".as_ptr() as *const [i8; 42],
+                            rt::literal(b" - not an initial-prototype JSPromise map\0"),
                         );
                     }
                 }
@@ -41583,11 +41457,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - on_fulfilled not callable".as_ptr() as *const [i8; 29],
+                        rt::literal(b" - on_fulfilled not callable\0"),
                     );
                 }
             }
@@ -41609,11 +41483,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - on_rejected not callable".as_ptr() as *const [i8; 28],
+                        rt::literal(b" - on_rejected not callable\0"),
                     );
                 }
             }
@@ -41637,11 +41511,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_11.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - promise then protector".as_ptr() as *const [i8; 26],
+                        rt::literal(b" - promise then protector\0"),
                     );
                 }
             }
@@ -41660,11 +41534,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_13.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - promise hook protector".as_ptr() as *const [i8; 26],
+                        rt::literal(b" - promise hook protector\0"),
                     );
                 }
             }
@@ -41683,11 +41557,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_15.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - species protector".as_ptr() as *const [i8; 21],
+                        rt::literal(b" - species protector\0"),
                     );
                 }
             }
@@ -41788,8 +41662,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         value: *mut ValueNode,
     ) -> bool {
-        rt::local!(maps, SmallZoneVector_MapRef_4);
-        SmallZoneVector_MapRef_4::ctor::<{ base_kInlineSize_b0ac7 }>(maps, Self::zone(this));
+        rt::local!(maps, SmallZoneVector<MapRef, 4>);
+        SmallZoneVector::<MapRef, 4>::ctor::<{ base_kInlineSize_b0ac7 }>(maps, Self::zone(this));
         let mut constant_stable_map = OptionalRef::<MapRef>::new();
         let c = Self::maglev_TryGetConstant_HeapObject_ValueNode_ptr_ValueNode_ptr_ptr_856_53338(
             this,
@@ -41805,10 +41679,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 return false;
             }
             constant_stable_map = OptionalRef::<MapRef>::new_MapRef(map);
-            SmallVector_MapRef_4_ZoneAllocator_MapRef::push_back(
-                maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef,
-                map,
-            );
+            base_SmallVector_cb3a9::<MapRef, 4>::push_back(maps as *mut base_SmallVector_cb3a9<MapRef, 4>, map);
         } else {
             let inference = MapInference::<Self>::maglev_new_MaglevReducer_MaglevGraphBuilder_ptr_ValueNode__34ab3(
                 this, value, kOnlyFresh,
@@ -41825,10 +41696,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             let end_1 = ZoneCompactSet::<MapRef>::end(range_1);
             while begin_1.op_ne(end_1) {
                 let map = begin_1.op_deref();
-                SmallVector_MapRef_4_ZoneAllocator_MapRef::push_back(
-                    maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef,
-                    map,
-                );
+                base_SmallVector_cb3a9::<MapRef, 4>::push_back(maps as *mut base_SmallVector_cb3a9<MapRef, 4>, map);
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
         }
@@ -41842,8 +41710,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         rt::local!(access_info_factory, AccessInfoFactory);
         AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         for map in rt::values(
-            SmallVector_MapRef_4_ZoneAllocator_MapRef::begin(maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef),
-            SmallVector_MapRef_4_ZoneAllocator_MapRef::end(maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef),
+            base_SmallVector_cb3a9::<MapRef, 4>::begin(maps as *mut base_SmallVector_cb3a9<MapRef, 4>),
+            base_SmallVector_cb3a9::<MapRef, 4>::end(maps as *mut base_SmallVector_cb3a9<MapRef, 4>),
         ) {
             if MapRef::IsJSPromiseMap(&raw const map) {
                 return false;
@@ -41925,7 +41793,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<55>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - no receiver".as_ptr() as *const [i8; 55],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - no receiver\0"),
                     );
                 }
             }
@@ -41942,7 +41810,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<62>(
                         TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - no search argument".as_ptr() as *const [i8; 62],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - no search argument\0"),
                     );
                 }
             }
@@ -41968,7 +41836,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<64>(
                         TraceLogger::op_shl_TraceColor(t_5.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - unknown receiver map".as_ptr() as *const [i8; 64],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - unknown receiver map\0"),
                     );
                 }
             }
@@ -42000,8 +41868,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<70>(
                         TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - not the initial RegExp map".as_ptr()
-                            as *const [i8; 70],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - not the initial RegExp map\0"),
                     );
                 }
             }
@@ -42027,7 +41894,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<63>(
                         TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - no exec access info".as_ptr() as *const [i8; 63],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - no exec access info\0"),
                     );
                 }
             }
@@ -42044,8 +41911,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<66>(
                         TraceLogger::op_shl_TraceColor(t_11.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec is not a constant".as_ptr()
-                            as *const [i8; 66],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec is not a constant\0"),
                     );
                 }
             }
@@ -42063,8 +41929,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<72>(
                         TraceLogger::op_shl_TraceColor(t_13.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec is not on the prototype".as_ptr()
-                            as *const [i8; 72],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec is not on the prototype\0"),
                     );
                 }
             }
@@ -42081,8 +41946,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<74>(
                         TraceLogger::op_shl_TraceColor(t_15.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec has double representation".as_ptr()
-                            as *const [i8; 74],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec has double representation\0"),
                     );
                 }
             }
@@ -42109,7 +41973,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<61>(
                         TraceLogger::op_shl_TraceColor(t_17.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec was replaced".as_ptr() as *const [i8; 61],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec was replaced\0"),
                     );
                 }
             }
@@ -42205,7 +42069,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<49>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - no receiver".as_ptr() as *const [i8; 49],
+                        rt::literal(b"! Failed to reduce Promise.resolve - no receiver\0"),
                     );
                 }
             }
@@ -42238,8 +42102,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<74>(
                         TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - receiver is not the Promise function".as_ptr()
-                            as *const [i8; 74],
+                        rt::literal(b"! Failed to reduce Promise.resolve - receiver is not the Promise function\0"),
                     );
                 }
             }
@@ -42280,8 +42143,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<74>(
                         TraceLogger::op_shl_TraceColor(t_5.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - value could be thenable or a promise".as_ptr()
-                            as *const [i8; 74],
+                        rt::literal(b"! Failed to reduce Promise.resolve - value could be thenable or a promise\0"),
                     );
                 }
             }
@@ -42301,7 +42163,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     });
                     TraceLogger::op_shl_i8_array_ref::<60>(
                         TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - promise hook protector".as_ptr() as *const [i8; 60],
+                        rt::literal(b"! Failed to reduce Promise.resolve - promise hook protector\0"),
                     );
                 }
             }
@@ -44946,35 +44808,31 @@ impl MaglevReducer_MaglevGraphBuilder {
     }
 
     pub unsafe fn maglev_AttachLazyDeoptInfo_T_454_bb381<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, maglev_kProperties_47b12.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, maglev_kProperties_47b12.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn maglev_AttachLazyDeoptInfo_T_454_85863<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        let mut parts =
-            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, maglev_kProperties_c59af.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphBuilder::GetDeoptFrameForLazyDeopt((*this).base_, maglev_kProperties_c59af.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -45162,7 +45020,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 MaybeReduceResult::new()
             }
             operation::kDecrement => {
-                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) > (-2147483647i32).wrapping_sub(1) {
+                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) > -2147483647 - 1 {
                     return MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                         this,
                         (*__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst)).wrapping_sub(1),
@@ -45179,7 +45037,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     )
                     .base;
                 }
-                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) != (-2147483647i32).wrapping_sub(1) {
+                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) != -2147483647 - 1 {
                     return MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                         this,
                         (*__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst)).wrapping_neg(),
@@ -45494,15 +45352,15 @@ impl MaglevReducer_MaglevGraphBuilder {
             }
             operation::kShiftLeft => MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                 this,
-                cst_left.wrapping_shl(cst_right as u32 % 32),
+                cst_left << (cst_right as u32 % 32),
             ) as *mut Node),
             operation::kShiftRight => MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                 this,
-                cst_left.wrapping_shr(cst_right as u32 % 32),
+                cst_left >> (cst_right as u32 % 32),
             ) as *mut Node),
             operation::kShiftRightLogical => MaybeReduceResult::new_Node_ptr(Self::GetUint32Constant(
                 this,
-                (cst_left as u32).wrapping_shr(cst_right as u32 % 32) as i32,
+                (cst_left as u32 >> (cst_right as u32 % 32)) as i32,
             ) as *mut Node),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
@@ -57078,18 +56936,16 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut CallBuiltin,
     ) {
-        let mut parts =
-            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, CallBuiltin::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, CallBuiltin::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57098,18 +56954,16 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut CallKnownBuiltin,
     ) {
-        let mut parts =
-            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownBuiltin::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, CallKnownBuiltin::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57118,20 +56972,18 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut CallKnownJSFunction,
     ) {
-        let mut parts = MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             CallKnownJSFunction::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57140,20 +56992,18 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut HasInPrototypeChain,
     ) {
-        let mut parts = MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             HasInPrototypeChain::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57162,18 +57012,16 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut ObjectIsArray,
     ) {
-        let mut parts =
-            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, ObjectIsArray::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, ObjectIsArray::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57182,18 +57030,16 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut StringEqual,
     ) {
-        let mut parts =
-            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, StringEqual::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, StringEqual::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57202,36 +57048,33 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut StringLocaleCompareIntl,
     ) {
-        let mut parts = MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt(
+        let (top_frame, result_location, result_size) = MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt(
             (*this).base_,
             StringLocaleCompareIntl::kProperties.can_throw(),
-        );
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        )
+        .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
 
     pub unsafe fn maglev_AttachLazyDeoptInfo_Throw_Throw_ptr_454_13373(this: *mut Self, node: *mut Throw) {
-        let mut parts = MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, Throw::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, Throw::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57240,18 +57083,16 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         node: *mut ToNumberOrNumeric,
     ) {
-        let mut parts =
-            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, ToNumberOrNumeric::kProperties.can_throw());
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            MaglevGraphOptimizer::GetDeoptFrameForLazyDeopt((*this).base_, ToNumberOrNumeric::kProperties.can_throw())
+                .parts_4526c();
+        Graph::AddLazyTopFrame((*this).graph_, top_frame, result_location, result_size);
         LazyDeoptInfo::ctor(
             NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
-            *top_frame,
-            *result_location,
-            *result_size,
+            top_frame,
+            result_location,
+            result_size,
             (*this).current_speculation_feedback_,
         );
     }
@@ -57681,16 +57522,19 @@ impl MaglevReducer_MaglevGraphOptimizer {
             let escape_deps =
                 map_f593::find(Graph::allocations_escape_map(Self::graph(this)) as *mut map_f593, &raw const object);
             rt::check!(
-                __Cr_op_ne_T_T_c0603::<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2, __tree_node_4a0d>(
-                    escape_deps,
-                    map_f593::end(Graph::allocations_escape_map(Self::graph(this)) as *mut map_f593)
+                __Cr_op_ne_T_T_c0603::<
+                    *mut InlinedAllocation,
+                    SmallZoneVector<*mut InlinedAllocation, 2>,
+                    __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
+                >(
+                    escape_deps, map_f593::end(Graph::allocations_escape_map(Self::graph(this)) as *mut map_f593)
                 ),
                 V8_Fatal,
                 c"escape_deps != graph()->allocations_escape_map().end()"
             );
-            SmallVector_5b23::push_back(
+            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::push_back(
                 &raw mut (*__map_iterator::<__tree_iterator_3dda>::__Cr_op_arrow_const_f7497(&raw const escape_deps))
-                    .second as *mut SmallVector_5b23,
+                    .second as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
                 inlined_value,
             );
             // Add to the elided set.
@@ -57701,9 +57545,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 &mut Self::zone(this),
             )
             .first;
-            SmallVector_5b23::push_back(
+            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::push_back(
                 &raw mut (*__map_iterator::<__tree_iterator_3dda>::__Cr_op_arrow_const_f7497(&raw const elided_deps))
-                    .second as *mut SmallVector_5b23,
+                    .second as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
                 object,
             );
             Self::AddNonEscapingUses(this, inlined_value, 1);
@@ -57839,24 +57683,23 @@ impl MaglevReducer_MaglevGraphOptimizer {
         }
         let mut i: u32 = 0;
         while (i as usize) < SmallVector_4fdb::size(values as *const SmallVector_4fdb) {
-            let parts = *SmallVector_4fdb::op_index(values as *mut SmallVector_4fdb, i as usize);
-            let value = __Cr_get_T_616_81f49::<*mut ValueNode, Field>(&raw const parts);
-            let desc = __Cr_get_T_616_631ff::<*mut ValueNode, Field>(&raw const parts);
+            let pair { first: value, second: desc } =
+                *SmallVector_4fdb::op_index(values as *mut SmallVector_4fdb, i as usize);
             let mut maybe_assigned = kMaybeAssigned;
             if store_mode == store_tagged_mode::kInitializingToContext
                 && scope_info.to_bool()
-                && (*desc).offset >= Context::OffsetOfElementAt(0)
+                && desc.offset >= Context::OffsetOfElementAt(0)
             {
-                let index = (*desc).offset.wrapping_sub(Context::OffsetOfElementAt(0)) / kTaggedSize;
+                let index = desc.offset.wrapping_sub(Context::OffsetOfElementAt(0)) / kTaggedSize;
                 let mut mode: VariableMode = 0;
                 maybe_assigned =
                     Self::GetContextMaybeAssigned(this, scope_info.compiler_value_const_3367b(), index, &raw mut mode);
             }
             if Self::maglev_BuildInitializeStore_Field_InlinedAllocation_ptr_ValueNode_ptr_Store_652ca(
                 this,
-                *desc,
+                desc,
                 allocation,
-                *value,
+                value,
                 store_mode,
                 maybe_assigned,
             )
@@ -57967,21 +57810,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_1.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1076,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - receiver map is unknown".as_ptr() as *const [i8; 27],
+                        rt::literal(b" - receiver map is unknown\0"),
                     );
                 }
             }
@@ -58012,21 +57855,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_3.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1086,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - doesn't support fast array iteration or incompatible maps".as_ptr() as *const [i8; 61],
+                        rt::literal(b" - doesn't support fast array iteration or incompatible maps\0"),
                     );
                 }
             }
@@ -58052,21 +57895,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_5.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1092,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - invalidated no elements protector".as_ptr() as *const [i8; 37],
+                        rt::literal(b" - invalidated no elements protector\0"),
                     );
                 }
             }
@@ -58132,21 +57975,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_1.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1076,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - receiver map is unknown".as_ptr() as *const [i8; 27],
+                        rt::literal(b" - receiver map is unknown\0"),
                     );
                 }
             }
@@ -58177,21 +58020,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_3.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1086,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - doesn't support fast array iteration or incompatible maps".as_ptr() as *const [i8; 61],
+                        rt::literal(b" - doesn't support fast array iteration or incompatible maps\0"),
                     );
                 }
             }
@@ -58217,21 +58060,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_5.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1092,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - invalidated no elements protector".as_ptr() as *const [i8; 37],
+                        rt::literal(b" - invalidated no elements protector\0"),
                     );
                 }
             }
@@ -58297,21 +58140,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_1.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1076,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - receiver map is unknown".as_ptr() as *const [i8; 27],
+                        rt::literal(b" - receiver map is unknown\0"),
                     );
                 }
             }
@@ -58342,21 +58185,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_3.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1086,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - doesn't support fast array iteration or incompatible maps".as_ptr() as *const [i8; 61],
+                        rt::literal(b" - doesn't support fast array iteration or incompatible maps\0"),
                     );
                 }
             }
@@ -58382,21 +58225,21 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                             TraceLogger::op_shl_i8_array_ref::<25>(
                                                 TraceLogger::op_shl_i8_array_ref::<8>(
                                                     t_5.live(),
-                                                    c"Failed ".as_ptr() as *const [i8; 8],
+                                                    rt::literal(b"Failed \0"),
                                                 ),
-                                                c"TryWithFastArrayElements".as_ptr() as *const [i8; 25],
+                                                rt::literal(b"TryWithFastArrayElements\0"),
                                             ),
-                                            c":".as_ptr() as *const [i8; 2],
+                                            rt::literal(b":\0"),
                                         ),
                                         1092,
                                     ),
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                 ),
-                                c"to reduce ".as_ptr() as *const [i8; 11],
+                                rt::literal(b"to reduce \0"),
                             ),
                             builtin_name,
                         ),
-                        c" - invalidated no elements protector".as_ptr() as *const [i8; 37],
+                        rt::literal(b" - invalidated no elements protector\0"),
                     );
                 }
             }
@@ -58591,11 +58434,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<37>(
                                     t_1.live(),
-                                    c"  * Reusing non-constant [Elements] ".as_ptr() as *const [i8; 37],
+                                    rt::literal(b"  * Reusing non-constant [Elements] \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*known_elements).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*known_elements).base.base, false, false),
                     );
@@ -63355,7 +63198,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 all_args_are_int32_or_smi = false;
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if all_args_are_int32_or_smi {
             let mut acc = CallArguments::op_index(args, 0);
@@ -63374,7 +63217,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     return ReduceResult::DoneWithAbort().base;
                 }
                 acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return MaybeReduceResult::new_Node_ptr(acc as *mut Node);
         }
@@ -63401,7 +63244,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 return ReduceResult::DoneWithAbort().base;
             }
             acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         MaybeReduceResult::new_Node_ptr(acc as *mut Node)
     }
@@ -63429,7 +63272,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 all_args_are_int32_or_smi = false;
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if all_args_are_int32_or_smi {
             let mut acc = CallArguments::op_index(args, 0);
@@ -63448,7 +63291,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     return ReduceResult::DoneWithAbort().base;
                 }
                 acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return MaybeReduceResult::new_Node_ptr(acc as *mut Node);
         }
@@ -63475,7 +63318,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 return ReduceResult::DoneWithAbort().base;
             }
             acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         MaybeReduceResult::new_Node_ptr(acc as *mut Node)
     }
@@ -64184,11 +64027,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<42>(
                                     t_1.live(),
-                                    c"  * Reusing non-constant loaded property ".as_ptr() as *const [i8; 42],
+                                    rt::literal(b"  * Reusing non-constant loaded property \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*property).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*property).base.base, false, false),
                     );
@@ -64215,11 +64058,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<38>(
                                     t_3.live(),
-                                    c"  * Reusing constant loaded property ".as_ptr() as *const [i8; 38],
+                                    rt::literal(b"  * Reusing constant loaded property \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*property).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*property).base.base, false, false),
                     );
@@ -64258,13 +64101,13 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     TraceLogger::op_shl_PropertyKey(
                         TraceLogger::op_shl_i8_array_ref::<54>(
                             t_1.live(),
-                            c"  * Removing all non-constant cached properties with ".as_ptr() as *const [i8; 54],
+                            rt::literal(b"  * Removing all non-constant cached properties with \0"),
                         ),
                         key,
                     );
                 }
             }
-            <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
+            KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_d65ad(props_for_key);
         }
         if Self::maglev_is_tracing_const_8b45d(this) {
             {
@@ -64287,7 +64130,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                                         TraceLogger::op_shl_const_i8_ptr(
                                                             TraceLogger::op_shl_i8_array_ref::<15>(
                                                                 t_3.live(),
-                                                                c"  * Recording ".as_ptr() as *const [i8; 15],
+                                                                rt::literal(b"  * Recording \0"),
                                                             ),
                                                             if constness == property_constness::kConst {
                                                                 c"constant".as_ptr()
@@ -64295,32 +64138,29 @@ impl MaglevReducer_MaglevGraphOptimizer {
                                                                 c"non-constant".as_ptr()
                                                             },
                                                         ),
-                                                        c" known property ".as_ptr() as *const [i8; 17],
+                                                        rt::literal(b" known property \0"),
                                                     ),
                                                     &PrintNodeLabel::new(&raw const (*lookup_start_object).base.base),
                                                 ),
-                                                c": ".as_ptr() as *const [i8; 3],
+                                                rt::literal(b": \0"),
                                             ),
                                             &PrintNode::new(&raw const (*lookup_start_object).base.base, false, false),
                                         ),
-                                        c" [".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" [\0"),
                                     ),
                                     key,
                                 ),
-                                c"] = ".as_ptr() as *const [i8; 5],
+                                rt::literal(b"] = \0"),
                             ),
                             &PrintNodeLabel::new(&raw const (*value).base.base),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*value).base.base, false, false),
                 );
             }
         }
-        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
-            props_for_key,
-            &raw const lookup_start_object,
-        ) = value;
+        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(props_for_key, &raw const lookup_start_object) = value;
     }
 
     pub unsafe fn maglev_BuildLoadJSDataViewByteLength_ValueNode_ptr_937de(
@@ -64458,11 +64298,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                             TraceLogger::op_shl_PrintNodeLabel(
                                 TraceLogger::op_shl_i8_array_ref::<37>(
                                     t_1.live(),
-                                    c"  * Reusing constant [String length]".as_ptr() as *const [i8; 37],
+                                    rt::literal(b"  * Reusing constant [String length]\0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*const_length).base.base),
                             ),
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                         ),
                         &PrintNode::new(&raw const (*const_length).base.base, false, false),
                     );
@@ -67480,11 +67320,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - no receiver".as_ptr() as *const [i8; 15],
+                        rt::literal(b" - no receiver\0"),
                     );
                 }
             }
@@ -67511,11 +67351,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - unknown receiver map".as_ptr() as *const [i8; 24],
+                        rt::literal(b" - unknown receiver map\0"),
                     );
                 }
             }
@@ -67547,11 +67387,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                             TraceLogger::op_shl_const_i8_ptr(
                                 TraceLogger::op_shl_i8_array_ref::<20>(
                                     TraceLogger::op_shl_TraceColor(t_5.live(), trace_color::kRed),
-                                    c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                    rt::literal(b"! Failed to reduce \0"),
                                 ),
                                 trace_name,
                             ),
-                            c" - not an initial-prototype JSPromise map".as_ptr() as *const [i8; 42],
+                            rt::literal(b" - not an initial-prototype JSPromise map\0"),
                         );
                     }
                 }
@@ -67576,7 +67416,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
                     });
-                    TraceLogger::op_shl_i8_array_ref::<29>(TraceLogger::op_shl_const_i8_ptr(TraceLogger::op_shl_i8_array_ref::<20>(TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed), c"! Failed to reduce ".as_ptr() as *const [i8; 20]), trace_name), c" - on_fulfilled not callable".as_ptr() as *const [i8; 29]);
+                    TraceLogger::op_shl_i8_array_ref::<29>(TraceLogger::op_shl_const_i8_ptr(TraceLogger::op_shl_i8_array_ref::<20>(TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed), rt::literal(b"! Failed to reduce \0")), trace_name), rt::literal(b" - on_fulfilled not callable\0"));
                 }
             }
             return MaybeReduceResult::new();
@@ -67590,7 +67430,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         Self::tracer(t_10.p(), this);
                         t_10.live()
                     });
-                    TraceLogger::op_shl_i8_array_ref::<28>(TraceLogger::op_shl_const_i8_ptr(TraceLogger::op_shl_i8_array_ref::<20>(TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kRed), c"! Failed to reduce ".as_ptr() as *const [i8; 20]), trace_name), c" - on_rejected not callable".as_ptr() as *const [i8; 28]);
+                    TraceLogger::op_shl_i8_array_ref::<28>(TraceLogger::op_shl_const_i8_ptr(TraceLogger::op_shl_i8_array_ref::<20>(TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kRed), rt::literal(b"! Failed to reduce \0")), trace_name), rt::literal(b" - on_rejected not callable\0"));
                 }
             }
             return MaybeReduceResult::new();
@@ -67613,11 +67453,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_11.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - promise then protector".as_ptr() as *const [i8; 26],
+                        rt::literal(b" - promise then protector\0"),
                     );
                 }
             }
@@ -67636,11 +67476,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_13.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - promise hook protector".as_ptr() as *const [i8; 26],
+                        rt::literal(b" - promise hook protector\0"),
                     );
                 }
             }
@@ -67659,11 +67499,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         TraceLogger::op_shl_const_i8_ptr(
                             TraceLogger::op_shl_i8_array_ref::<20>(
                                 TraceLogger::op_shl_TraceColor(t_15.live(), trace_color::kRed),
-                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                                rt::literal(b"! Failed to reduce \0"),
                             ),
                             trace_name,
                         ),
-                        c" - species protector".as_ptr() as *const [i8; 21],
+                        rt::literal(b" - species protector\0"),
                     );
                 }
             }
@@ -67761,8 +67601,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         this: *mut Self,
         value: *mut ValueNode,
     ) -> bool {
-        rt::local!(maps, SmallZoneVector_MapRef_4);
-        SmallZoneVector_MapRef_4::ctor::<{ base_kInlineSize_b0ac7 }>(maps, Self::zone(this));
+        rt::local!(maps, SmallZoneVector<MapRef, 4>);
+        SmallZoneVector::<MapRef, 4>::ctor::<{ base_kInlineSize_b0ac7 }>(maps, Self::zone(this));
         let mut constant_stable_map = OptionalRef::<MapRef>::new();
         let c = Self::maglev_TryGetConstant_HeapObject_ValueNode_ptr_ValueNode_ptr_ptr_856_00e85(
             this,
@@ -67778,10 +67618,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 return false;
             }
             constant_stable_map = OptionalRef::<MapRef>::new_MapRef(map);
-            SmallVector_MapRef_4_ZoneAllocator_MapRef::push_back(
-                maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef,
-                map,
-            );
+            base_SmallVector_cb3a9::<MapRef, 4>::push_back(maps as *mut base_SmallVector_cb3a9<MapRef, 4>, map);
         } else {
             let inference = MapInference::<Self>::maglev_new_MaglevReducer_MaglevGraphOptimizer_ptr_ValueNod_0a435(
                 this, value, kOnlyFresh,
@@ -67798,10 +67635,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             let end_1 = ZoneCompactSet::<MapRef>::end(range_1);
             while begin_1.op_ne(end_1) {
                 let map = begin_1.op_deref();
-                SmallVector_MapRef_4_ZoneAllocator_MapRef::push_back(
-                    maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef,
-                    map,
-                );
+                base_SmallVector_cb3a9::<MapRef, 4>::push_back(maps as *mut base_SmallVector_cb3a9<MapRef, 4>, map);
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
         }
@@ -67815,8 +67649,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         rt::local!(access_info_factory, AccessInfoFactory);
         AccessInfoFactory::ctor(access_info_factory, Self::broker(this), Self::zone(this));
         for map in rt::values(
-            SmallVector_MapRef_4_ZoneAllocator_MapRef::begin(maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef),
-            SmallVector_MapRef_4_ZoneAllocator_MapRef::end(maps as *mut SmallVector_MapRef_4_ZoneAllocator_MapRef),
+            base_SmallVector_cb3a9::<MapRef, 4>::begin(maps as *mut base_SmallVector_cb3a9<MapRef, 4>),
+            base_SmallVector_cb3a9::<MapRef, 4>::end(maps as *mut base_SmallVector_cb3a9<MapRef, 4>),
         ) {
             if MapRef::IsJSPromiseMap(&raw const map) {
                 return false;
@@ -67898,7 +67732,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<55>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - no receiver".as_ptr() as *const [i8; 55],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - no receiver\0"),
                     );
                 }
             }
@@ -67915,7 +67749,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<62>(
                         TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - no search argument".as_ptr() as *const [i8; 62],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - no search argument\0"),
                     );
                 }
             }
@@ -67941,7 +67775,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<64>(
                         TraceLogger::op_shl_TraceColor(t_5.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - unknown receiver map".as_ptr() as *const [i8; 64],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - unknown receiver map\0"),
                     );
                 }
             }
@@ -67973,8 +67807,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<70>(
                         TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - not the initial RegExp map".as_ptr()
-                            as *const [i8; 70],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - not the initial RegExp map\0"),
                     );
                 }
             }
@@ -68000,7 +67833,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<63>(
                         TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - no exec access info".as_ptr() as *const [i8; 63],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - no exec access info\0"),
                     );
                 }
             }
@@ -68017,8 +67850,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<66>(
                         TraceLogger::op_shl_TraceColor(t_11.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec is not a constant".as_ptr()
-                            as *const [i8; 66],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec is not a constant\0"),
                     );
                 }
             }
@@ -68036,8 +67868,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<72>(
                         TraceLogger::op_shl_TraceColor(t_13.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec is not on the prototype".as_ptr()
-                            as *const [i8; 72],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec is not on the prototype\0"),
                     );
                 }
             }
@@ -68054,8 +67885,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<74>(
                         TraceLogger::op_shl_TraceColor(t_15.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec has double representation".as_ptr()
-                            as *const [i8; 74],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec has double representation\0"),
                     );
                 }
             }
@@ -68082,7 +67912,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<61>(
                         TraceLogger::op_shl_TraceColor(t_17.live(), trace_color::kRed),
-                        c"! Failed to reduce RegExp.prototype.test - exec was replaced".as_ptr() as *const [i8; 61],
+                        rt::literal(b"! Failed to reduce RegExp.prototype.test - exec was replaced\0"),
                     );
                 }
             }
@@ -68178,7 +68008,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<49>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - no receiver".as_ptr() as *const [i8; 49],
+                        rt::literal(b"! Failed to reduce Promise.resolve - no receiver\0"),
                     );
                 }
             }
@@ -68211,8 +68041,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<74>(
                         TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - receiver is not the Promise function".as_ptr()
-                            as *const [i8; 74],
+                        rt::literal(b"! Failed to reduce Promise.resolve - receiver is not the Promise function\0"),
                     );
                 }
             }
@@ -68253,8 +68082,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<74>(
                         TraceLogger::op_shl_TraceColor(t_5.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - value could be thenable or a promise".as_ptr()
-                            as *const [i8; 74],
+                        rt::literal(b"! Failed to reduce Promise.resolve - value could be thenable or a promise\0"),
                     );
                 }
             }
@@ -68274,7 +68102,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     });
                     TraceLogger::op_shl_i8_array_ref::<60>(
                         TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed),
-                        c"! Failed to reduce Promise.resolve - promise hook protector".as_ptr() as *const [i8; 60],
+                        rt::literal(b"! Failed to reduce Promise.resolve - promise hook protector\0"),
                     );
                 }
             }
@@ -70081,7 +69909,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 MaybeReduceResult::new()
             }
             operation::kDecrement => {
-                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) > (-2147483647i32).wrapping_sub(1) {
+                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) > -2147483647 - 1 {
                     return MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                         this,
                         (*__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst)).wrapping_sub(1),
@@ -70098,7 +69926,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     )
                     .base;
                 }
-                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) != (-2147483647i32).wrapping_sub(1) {
+                if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst) != -2147483647 - 1 {
                     return MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                         this,
                         (*__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut cst)).wrapping_neg(),
@@ -70418,15 +70246,15 @@ impl MaglevReducer_MaglevGraphOptimizer {
             }
             operation::kShiftLeft => MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                 this,
-                cst_left.wrapping_shl(cst_right as u32 % 32),
+                cst_left << (cst_right as u32 % 32),
             ) as *mut Node),
             operation::kShiftRight => MaybeReduceResult::new_Node_ptr(Self::GetInt32Constant(
                 this,
-                cst_left.wrapping_shr(cst_right as u32 % 32),
+                cst_left >> (cst_right as u32 % 32),
             ) as *mut Node),
             operation::kShiftRightLogical => MaybeReduceResult::new_Node_ptr(Self::GetUint32Constant(
                 this,
-                (cst_left as u32).wrapping_shr(cst_right as u32 % 32) as i32,
+                (cst_left as u32 >> (cst_right as u32 % 32)) as i32,
             ) as *mut Node),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
@@ -72858,13 +72686,11 @@ impl<BaseT: Copy, T: Copy, U: Copy, V: Copy> MaglevReducer<BaseT, T, U, V> {
             let mut it_back = ZoneVector::<*mut Node>::begin(nodes).add(diff);
             let mut it_new_nodes = ZoneVector_pair_i32_Node_ptr::begin(&raw mut (*this).new_nodes_at_);
             while it_new_nodes != ZoneVector_pair_i32_Node_ptr::end(&raw mut (*this).new_nodes_at_) {
-                let mut parts = *it_new_nodes;
-                let new_node_idx = __Cr_get_T_610_8d36b::<i32, *mut Node>(&raw mut parts);
-                let new_node = __Cr_get_T_610_04e97::<i32, *mut Node>(&raw mut parts);
-                if *new_node_idx == orig_idx {
+                let pair { first: new_node_idx, second: new_node } = *it_new_nodes;
+                if new_node_idx == orig_idx {
                     // Add the new node to the block buffer.
                     // Do not advance the index.
-                    *it = *new_node;
+                    *it = new_node;
                     it_new_nodes = it_new_nodes.add(1);
                 } else {
                     // Add the old node in that index and advance the original index.
@@ -76923,7 +76749,7 @@ impl<BaseT: Copy, T: Copy>
                             v_2.shared = shared;
                             v_2
                         }),
-                        c"stack overflow".as_ptr() as *const [i8; 15],
+                        rt::literal(b"stack overflow\0"),
                     );
                 }
             }
@@ -76947,7 +76773,7 @@ impl<BaseT: Copy, T: Copy>
                             v_4.shared = shared;
                             v_4
                         }),
-                        c"maximum inlining ids".as_ptr() as *const [i8; 21],
+                        rt::literal(b"maximum inlining ids\0"),
                     );
                 }
             }
@@ -76968,7 +76794,7 @@ impl<BaseT: Copy, T: Copy>
                             v_6.shared = shared;
                             v_6
                         }),
-                        c"direct recursion".as_ptr() as *const [i8; 17],
+                        rt::literal(b"direct recursion\0"),
                     );
                 }
             }
@@ -77010,7 +76836,7 @@ impl<BaseT: Copy, T: Copy>
                             v_10.shared = shared;
                             v_10
                         }),
-                        c"feedback vector flushed".as_ptr() as *const [i8; 24],
+                        rt::literal(b"feedback vector flushed\0"),
                     );
                 }
             }
@@ -77035,15 +76861,15 @@ impl<BaseT: Copy, T: Copy>
                                             v_12.shared = shared;
                                             v_12
                                         }),
-                                        c"call frequency (".as_ptr() as *const [i8; 17],
+                                        rt::literal(b"call frequency (\0"),
                                     ),
                                     call_frequency,
                                 ),
-                                c") < minimum threshold (".as_ptr() as *const [i8; 24],
+                                rt::literal(b") < minimum threshold (\0"),
                             ),
                             (*flags).min_inlining_frequency,
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     );
                 }
             }
@@ -77066,15 +76892,15 @@ impl<BaseT: Copy, T: Copy>
                                             v_14.shared = shared;
                                             v_14
                                         }),
-                                        c"big function, size (".as_ptr() as *const [i8; 21],
+                                        rt::literal(b"big function, size (\0"),
                                     ),
                                     BytecodeArrayRef::length(&raw const bytecode),
                                 ),
-                                c") >= max-size (".as_ptr() as *const [i8; 16],
+                                rt::literal(b") >= max-size (\0"),
                             ),
                             (*flags).max_inlined_bytecode_size,
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     );
                 }
             }
@@ -77251,7 +77077,7 @@ impl<BaseT: Copy, T: Copy>
         let mut offset = size_of::<JSPromise>() as i32;
         while offset < size_of::<JSPromise>() as i32 + Promise::kEmbedderFieldCount * kEmbedderDataSlotSize {
             VirtualObject::set(vobj, offset as u32, &raw mut (*Self::GetSmiConstant(this, 0)).base.base.base.base);
-            offset = offset.wrapping_add(kTaggedSize);
+            offset += kTaggedSize;
         }
         vobj
     }
@@ -79273,7 +79099,7 @@ impl MaglevReducer_BuildCallKnownJSFunction_Lambda<MaglevGraphBuilder> {
                 i,
                 arg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ReduceResult::Done()
     }
@@ -79304,7 +79130,7 @@ impl MaglevReducer_BuildCallKnownJSFunction_Lambda<MaglevGraphOptimizer, Subgrap
                 i,
                 arg,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ReduceResult::Done()
     }
@@ -82487,7 +82313,7 @@ pub struct CallArguments {
     pub mode_: CallArguments_Mode,
     pub storage_: CallArguments_Storage,
     /// Owned-mode storage. Empty in kNodeView mode.
-    pub args_: SmallVector_ValueNode_ptr_8,
+    pub args_: base_SmallVector_fb147<*mut ValueNode, 8>,
     /// Node-view-mode storage. Unused in kOwned mode.
     pub node_view_call_: *mut NodeBase,
     pub node_view_args_start_: i32,
@@ -82502,7 +82328,9 @@ impl rt::Destroy for CallArguments {
 
 impl CallArguments {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_ValueNode_ptr_8::base_dtor_3888b(&raw mut (*this).args_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_dtor_3888b(&raw mut (*this).args_);
+    }
 }
 
 pub type CallArguments_Mode = u32;
@@ -82523,7 +82351,7 @@ impl CallArguments {
         (*this).receiver_mode_ = receiver_mode;
         (*this).mode_ = mode;
         (*this).storage_ = call_arguments_storage::kOwned;
-        SmallVector_ValueNode_ptr_8::ctor_usize_T::<{ base_kInlineSize_ff5f3 }>(
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::ctor_usize_T::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).args_,
             reglist.register_count() as usize,
             rt::zeroed!(allocator<*mut ValueNode>),
@@ -82533,7 +82361,7 @@ impl CallArguments {
         (*this).node_view_args_count_ = 0;
         (*this).node_view_receiver_ = std::ptr::null_mut::<ValueNode>();
         for i in 0..reglist.register_count() {
-            *SmallVector_ValueNode_ptr_8::op_index(&raw mut (*this).args_, i as usize) =
+            *<base_SmallVector_fb147<*mut ValueNode, 8>>::op_index(&raw mut (*this).args_, i as usize) =
                 (*frame).get(reglist.op_index(i as usize));
         }
     }
@@ -82543,8 +82371,8 @@ impl CallArguments {
         (*this).receiver_mode_ = receiver_mode;
         (*this).mode_ = Self::kDefault;
         (*this).storage_ = call_arguments_storage::kOwned;
-        (*this).args_ = rt::zeroed!(SmallVector_ValueNode_ptr_8);
-        SmallVector_ValueNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).args_);
+        (*this).args_ = rt::zeroed!(base_SmallVector_fb147<*mut ValueNode, 8>);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).args_);
         (*this).node_view_call_ = std::ptr::null_mut::<NodeBase>();
         (*this).node_view_args_start_ = 0;
         (*this).node_view_args_count_ = 0;
@@ -82561,7 +82389,7 @@ impl CallArguments {
         (*this).receiver_mode_ = receiver_mode;
         (*this).mode_ = mode;
         (*this).storage_ = call_arguments_storage::kOwned;
-        SmallVector_ValueNode_ptr_8::base_ctor_T_T_d881b::<{ base_kInlineSize_ff5f3 }>(
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_ctor_T_T_d881b::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).args_,
             args,
             rt::zeroed!(allocator<*mut ValueNode>),
@@ -82576,13 +82404,16 @@ impl CallArguments {
     pub unsafe fn ctor_ConvertReceiverMode_SmallVector_ValueNode_ptr_8(
         this: *mut Self,
         receiver_mode: ConvertReceiverMode,
-        args: *mut SmallVector_ValueNode_ptr_8,
+        args: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
         mode: CallArguments_Mode,
     ) {
         (*this).receiver_mode_ = receiver_mode;
         (*this).mode_ = mode;
         (*this).storage_ = call_arguments_storage::kOwned;
-        SmallVector_ValueNode_ptr_8::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).args_, args);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).args_,
+            args,
+        );
         (*this).node_view_call_ = std::ptr::null_mut::<NodeBase>();
         (*this).node_view_args_start_ = 0;
         (*this).node_view_args_count_ = 0;
@@ -82594,7 +82425,7 @@ impl CallArguments {
         (*this).receiver_mode_ = Call::receiver_mode(call);
         (*this).mode_ = Self::kDefault;
         (*this).storage_ = call_arguments_storage::kNodeView;
-        SmallVector_ValueNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).args_);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).args_);
         (*this).node_view_call_ = &raw mut (*call).base.base;
         (*this).node_view_args_start_ = (maglev_kFixedInputCount_b0dac + 1) as i32;
         (*this).node_view_args_count_ =
@@ -82614,7 +82445,7 @@ impl CallArguments {
         (*this).receiver_mode_ = convert_receiver_mode::kNotNullOrUndefined;
         (*this).mode_ = Self::kDefault;
         (*this).storage_ = call_arguments_storage::kNodeView;
-        SmallVector_ValueNode_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).args_);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).args_);
         (*this).node_view_call_ = &raw mut (*call).base.base;
         (*this).node_view_args_start_ = maglev_kFixedInputCount_8db4f as i32;
         (*this).node_view_args_count_ = VarargsNodeTMixin_4_b56e::maglev_num_args_const_693f5::<
@@ -82631,7 +82462,7 @@ impl CallArguments {
         if (*this).receiver_mode_ == convert_receiver_mode::kNullOrUndefined {
             return std::ptr::null_mut::<ValueNode>();
         }
-        *SmallVector_ValueNode_ptr_8::op_index_const(&raw const (*this).args_, 0)
+        *<base_SmallVector_fb147<*mut ValueNode, 8>>::op_index_const(&raw const (*this).args_, 0)
     }
 
     #[inline]
@@ -82639,7 +82470,8 @@ impl CallArguments {
         if (*this).storage_ == call_arguments_storage::kNodeView {
             return (*this).node_view_args_count_ as usize;
         }
-        SmallVector_ValueNode_ptr_8::size(&raw const (*this).args_).wrapping_sub(Self::index_offset(this) as usize)
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::size(&raw const (*this).args_)
+            .wrapping_sub(Self::index_offset(this) as usize)
     }
 
     #[inline]
@@ -82655,10 +82487,10 @@ impl CallArguments {
                 .node();
         }
         i = i.wrapping_add(Self::index_offset(this) as usize);
-        if i >= SmallVector_ValueNode_ptr_8::size(&raw const (*this).args_) {
+        if i >= <base_SmallVector_fb147<*mut ValueNode, 8>>::size(&raw const (*this).args_) {
             return std::ptr::null_mut::<ValueNode>();
         }
-        *SmallVector_ValueNode_ptr_8::op_index_const(&raw const (*this).args_, i)
+        *<base_SmallVector_fb147<*mut ValueNode, 8>>::op_index_const(&raw const (*this).args_, i)
     }
 
     #[inline]
@@ -82677,41 +82509,42 @@ impl CallArguments {
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> *mut *mut ValueNode {
-        SmallVector_ValueNode_ptr_8::begin(&raw mut (*this).args_).offset(Self::index_offset(this) as isize)
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::begin(&raw mut (*this).args_)
+            .offset(Self::index_offset(this) as isize)
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> *mut *mut ValueNode {
-        SmallVector_ValueNode_ptr_8::end(&raw mut (*this).args_)
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::end(&raw mut (*this).args_)
     }
 
     #[inline]
     pub unsafe fn set_receiver(this: *mut Self, receiver: *mut ValueNode) {
         if (*this).receiver_mode_ == convert_receiver_mode::kNullOrUndefined {
-            SmallVector_ValueNode_ptr_8::insert(
+            <base_SmallVector_fb147<*mut ValueNode, 8>>::insert(
                 &raw mut (*this).args_,
-                SmallVector_ValueNode_ptr_8::data(&raw mut (*this).args_),
+                <base_SmallVector_fb147<*mut ValueNode, 8>>::data(&raw mut (*this).args_),
                 &raw const receiver,
             );
             (*this).receiver_mode_ = convert_receiver_mode::kAny;
         } else {
-            *SmallVector_ValueNode_ptr_8::op_index(&raw mut (*this).args_, 0) = receiver;
+            *<base_SmallVector_fb147<*mut ValueNode, 8>>::op_index(&raw mut (*this).args_, 0) = receiver;
         }
     }
 
     #[inline]
     pub unsafe fn PopArrayLikeArgument(this: *mut Self) {
-        SmallVector_ValueNode_ptr_8::base_pop_back_usize_7af63(&raw mut (*this).args_, 1);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_pop_back_usize_7af63(&raw mut (*this).args_, 1);
     }
 
     #[inline]
     pub unsafe fn PopSpread(this: *mut Self) {
-        SmallVector_ValueNode_ptr_8::base_pop_back_usize_7af63(&raw mut (*this).args_, 1);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_pop_back_usize_7af63(&raw mut (*this).args_, 1);
     }
 
     #[inline]
     pub unsafe fn ResizeDefaultArguments(this: *mut Self, new_count: usize) {
-        SmallVector_ValueNode_ptr_8::base_resize_usize_0a733(
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_resize_usize_94971(
             &raw mut (*this).args_,
             new_count.wrapping_add(Self::index_offset(this) as usize),
         );
@@ -82719,18 +82552,18 @@ impl CallArguments {
 
     #[inline]
     pub unsafe fn PopReceiver(this: *mut Self, new_receiver_mode: ConvertReceiverMode) {
-        let new_args_size_in_bytes = SmallVector_ValueNode_ptr_8::size(&raw const (*this).args_)
+        let new_args_size_in_bytes = <base_SmallVector_fb147<*mut ValueNode, 8>>::size(&raw const (*this).args_)
             .wrapping_sub(1)
             .wrapping_mul(size_of::<*mut ValueNode>());
         MemMove(
-            SmallVector_ValueNode_ptr_8::data(&raw mut (*this).args_) as *mut rt::c_void,
-            SmallVector_ValueNode_ptr_8::data(&raw mut (*this).args_).add(1) as *const rt::c_void,
+            <base_SmallVector_fb147<*mut ValueNode, 8>>::data(&raw mut (*this).args_) as *mut rt::c_void,
+            <base_SmallVector_fb147<*mut ValueNode, 8>>::data(&raw mut (*this).args_).add(1) as *const rt::c_void,
             new_args_size_in_bytes,
         );
-        SmallVector_ValueNode_ptr_8::base_pop_back_usize_7af63(&raw mut (*this).args_, 1);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_pop_back_usize_7af63(&raw mut (*this).args_, 1);
         // If there is no non-receiver argument to become the new receiver,
         // consider the new receiver to be known undefined.
-        (*this).receiver_mode_ = if SmallVector_ValueNode_ptr_8::empty(&raw const (*this).args_) {
+        (*this).receiver_mode_ = if <base_SmallVector_fb147<*mut ValueNode, 8>>::empty(&raw const (*this).args_) {
             convert_receiver_mode::kNullOrUndefined
         } else {
             new_receiver_mode

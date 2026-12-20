@@ -110,19 +110,21 @@ pub struct Formattable_Union {
 
 impl Formattable_Union {
     #[inline(always)]
-    pub unsafe fn fObject(&self) -> *mut *mut UObject { &raw const *self as *mut *mut UObject }
+    pub unsafe fn fObject(&self) -> *mut *mut UObject { &raw const self.fArrayAndCount as *mut *mut UObject }
 
     #[inline(always)]
-    pub unsafe fn fString(&self) -> *mut *mut UnicodeString { &raw const *self as *mut *mut UnicodeString }
+    pub unsafe fn fString(&self) -> *mut *mut UnicodeString {
+        &raw const self.fArrayAndCount as *mut *mut UnicodeString
+    }
 
     #[inline(always)]
-    pub unsafe fn fDouble(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn fDouble(&self) -> *mut f64 { &raw const self.fArrayAndCount as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn fInt64(&self) -> *mut isize { &raw const *self as *mut isize }
+    pub unsafe fn fInt64(&self) -> *mut isize { &raw const self.fArrayAndCount as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn fDate(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn fDate(&self) -> *mut f64 { &raw const self.fArrayAndCount as *mut f64 }
 }
 
 #[repr(C)]

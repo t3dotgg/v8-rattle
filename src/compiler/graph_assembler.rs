@@ -29,7 +29,7 @@ use crate::src::base::container_utils::{
 };
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_MachineRepresentation_4, SmallVector_Node_ptr_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::bailout_reason::AbortReason;
@@ -4300,7 +4300,7 @@ impl JSGraphAssembler {
         index = TNode::<UintPtrT>::UncheckedCast(GraphAssembler::WordAnd(
             this as *mut GraphAssembler,
             index.to_Node_ptr(),
-            GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, table_size.wrapping_sub(1)).to_Node_ptr(),
+            GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, table_size - 1).to_Node_ptr(),
         ));
         let shift_table = TNode::<RawPtrT>::UncheckedCast(GraphAssembler::ExternalConstant(
             this as *mut GraphAssembler,
@@ -4333,7 +4333,7 @@ impl JSGraphAssembler {
         index = TNode::<UintPtrT>::UncheckedCast(GraphAssembler::WordAnd(
             this as *mut GraphAssembler,
             index.to_Node_ptr(),
-            GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, table_size.wrapping_sub(1)).to_Node_ptr(),
+            GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, table_size - 1).to_Node_ptr(),
         ));
         let size_table = TNode::<RawPtrT>::UncheckedCast(GraphAssembler::ExternalConstant(
             this as *mut GraphAssembler,
@@ -5100,7 +5100,7 @@ pub struct GraphAssemblerHelper<const VarCount: usize> {
 impl GraphAssemblerHelper<0> {
     #[inline]
     pub unsafe fn InitNodeArray_array_MachineRepresentation_0_ref(
-        reps: *const __Cr_array_8103f<u8>,
+        reps: *const __Cr_array_8103f<u8, 1>,
     ) -> __Cr_array_92459<*mut Node> {
         __Cr_array_92459::<*mut Node> { __elems_: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData }
     }
@@ -5123,10 +5123,13 @@ pub struct GraphAssemblerHelper_4294967295 {
 
 impl GraphAssemblerHelper_4294967295 {
     #[inline]
-    pub unsafe fn InitNodeArray(ret: *mut SmallVector_Node_ptr_4, reps: *const SmallVector_MachineRepresentation_4) {
-        SmallVector_Node_ptr_4::ctor_usize_T::<{ base_kInlineSize_b0ac7 }>(
+    pub unsafe fn InitNodeArray(
+        ret: *mut base_SmallVector_fb147<*mut Node, 4>,
+        reps: *const base_SmallVector_fb147<MachineRepresentation, 4>,
+    ) {
+        <base_SmallVector_fb147<*mut Node, 4>>::ctor_usize_T::<{ base_kInlineSize_b0ac7 }>(
             ret,
-            SmallVector_MachineRepresentation_4::size(reps),
+            <base_SmallVector_fb147<MachineRepresentation, 4>>::size(reps),
             rt::zeroed!(allocator<*mut Node>),
         );
     }
@@ -5146,7 +5149,7 @@ pub struct GraphAssemblerLabel<const VarCount: usize, T, U> {
     pub representations_: U,
 }
 
-pub type GraphAssemblerLabel_0 = GraphAssemblerLabel<0, __Cr_array_92459<*mut Node>, __Cr_array_8103f<u8>>;
+pub type GraphAssemblerLabel_0 = GraphAssemblerLabel<0, __Cr_array_92459<*mut Node>, __Cr_array_8103f<u8, 1>>;
 
 pub type GraphAssemblerLabel_1 = GraphAssemblerLabel<1, __Cr_array_b7f31<*mut Node, 1>, __Cr_array_b7f31<u8, 1>>;
 
@@ -5154,8 +5157,11 @@ pub type GraphAssemblerLabel_2 = GraphAssemblerLabel<2, __Cr_array_b7f31<*mut No
 
 pub type GraphAssemblerLabel_3 = GraphAssemblerLabel<3, __Cr_array_b7f31<*mut Node, 3>, __Cr_array_b7f31<u8, 3>>;
 
-pub type GraphAssemblerDynamicLabel =
-    GraphAssemblerLabel<0xffffffff, SmallVector_Node_ptr_4, SmallVector_MachineRepresentation_4>;
+pub type GraphAssemblerDynamicLabel = GraphAssemblerLabel<
+    0xffffffff,
+    base_SmallVector_fb147<*mut Node, 4>,
+    base_SmallVector_fb147<MachineRepresentation, 4>,
+>;
 
 impl rt::Destroy for GraphAssemblerDynamicLabel {
     #[inline(always)]
@@ -5170,7 +5176,7 @@ impl GraphAssemblerLabel_0 {
     pub unsafe fn new_array_MachineRepresentation_0(
         type_: GraphAssemblerLabelType,
         loop_nesting_level: i32,
-        reps: __Cr_array_8103f<u8>,
+        reps: __Cr_array_8103f<u8, 1>,
     ) -> Self {
         Self {
             is_bound_: false,
@@ -5228,7 +5234,7 @@ impl<const VarCount: usize>
 impl GraphAssemblerDynamicLabel {
     #[inline]
     pub unsafe fn compiler_Count_bf54d(this: *mut Self) -> usize {
-        SmallVector_MachineRepresentation_4::size(&raw const (*this).representations_)
+        <base_SmallVector_fb147<MachineRepresentation, 4>>::size(&raw const (*this).representations_)
     }
 
     #[inline]
@@ -5236,14 +5242,14 @@ impl GraphAssemblerDynamicLabel {
         this: *mut Self,
         type_: GraphAssemblerLabelType,
         loop_nesting_level: i32,
-        reps: *mut SmallVector_MachineRepresentation_4,
+        reps: *mut base_SmallVector_fb147<MachineRepresentation, 4>,
     ) {
         (*this).is_bound_ = false;
         (*this).type_ = type_;
         (*this).loop_nesting_level_ = loop_nesting_level;
         (*this).merged_count_ = 0;
         GraphAssemblerHelper_4294967295::InitNodeArray(&raw mut (*this).bindings_, reps);
-        SmallVector_MachineRepresentation_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(
+        <base_SmallVector_fb147<MachineRepresentation, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 4>(
             &raw mut (*this).representations_,
             reps,
         );
@@ -5251,12 +5257,12 @@ impl GraphAssemblerDynamicLabel {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_MachineRepresentation_4::base_dtor_3888b(&raw mut (*this).representations_);
-        SmallVector_Node_ptr_4::base_dtor_3888b(&raw mut (*this).bindings_);
+        <base_SmallVector_fb147<MachineRepresentation, 4>>::base_dtor_3888b(&raw mut (*this).representations_);
+        <base_SmallVector_fb147<*mut Node, 4>>::base_dtor_3888b(&raw mut (*this).bindings_);
     }
 
     pub unsafe fn compiler_PhiAt_usize_97fde(this: *mut Self, index: usize) -> *mut Node {
-        *SmallVector_Node_ptr_4::op_index(&raw mut (*this).bindings_, index)
+        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*this).bindings_, index)
     }
 }
 
@@ -5376,12 +5382,15 @@ impl GraphAssembler {
         ret: *mut GraphAssemblerDynamicLabel,
         this: *mut Self,
         type_: GraphAssemblerLabelType,
-        reps: *mut SmallVector_MachineRepresentation_4,
+        reps: *mut base_SmallVector_fb147<MachineRepresentation, 4>,
     ) {
         {
-            rt::temp!(t_1, SmallVector_MachineRepresentation_4);
+            rt::temp!(t_1, base_SmallVector_fb147<MachineRepresentation, 4>);
             GraphAssemblerDynamicLabel::ctor(ret, type_, (*this).loop_nesting_level_, {
-                SmallVector_MachineRepresentation_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(t_1.p(), reps);
+                <base_SmallVector_fb147<MachineRepresentation, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 4>(
+                    t_1.p(),
+                    reps,
+                );
                 t_1.live()
             });
         }
@@ -5397,11 +5406,14 @@ impl GraphAssembler {
     pub unsafe fn MakeLabel_e1a6(
         ret: *mut GraphAssemblerDynamicLabel,
         this: *mut Self,
-        reps: *mut SmallVector_MachineRepresentation_4,
+        reps: *mut base_SmallVector_fb147<MachineRepresentation, 4>,
     ) {
         {
-            rt::temp!(t_1, SmallVector_MachineRepresentation_4);
-            SmallVector_MachineRepresentation_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), reps);
+            rt::temp!(t_1, base_SmallVector_fb147<MachineRepresentation, 4>);
+            <base_SmallVector_fb147<MachineRepresentation, 4>>::ctor_SmallVector_MachineRepresentation_4_ref(
+                t_1.p(),
+                reps,
+            );
             Self::MakeLabelFor_SmallVector_MachineRepresentation_4(
                 ret,
                 this,
@@ -5727,7 +5739,7 @@ impl GraphAssembler {
             >::compiler_Count_81c3f(label)
             {
                 Self::AddNode(this, *__Cr_array_b7f31::<*mut Node, VarCount>::op_index(&raw mut (*label).bindings_, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             // If the basic block does not have a control node, insert a dummy
@@ -6284,13 +6296,13 @@ impl GraphAssembler {
     pub unsafe fn MergeState_SmallVector_Node_ptr_4(
         this: *mut Self,
         label: *mut GraphAssemblerDynamicLabel,
-        vars: *mut SmallVector_Node_ptr_4,
+        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
     ) {
         let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
         let merged_count = (*label).merged_count_ as i32;
         let var_count = GraphAssemblerDynamicLabel::compiler_Count_bf54d(label);
-        rt::local!(var_array, SmallVector_Node_ptr_4);
-        SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(var_array, vars);
+        rt::local!(var_array, base_SmallVector_fb147<*mut Node, 4>);
+        <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(var_array, vars);
         let _var_array = rt::guard(var_array);
         let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
         if is_loop_exit {
@@ -6317,12 +6329,12 @@ impl GraphAssembler {
                 ),
             );
             for i in 0..var_count {
-                *SmallVector_Node_ptr_4::op_index(var_array, i) = Self::AddNode(
+                *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i) = Self::AddNode(
                     this,
                     TFGraph::NewNode_Node_ptr_Control(
                         Self::graph(this),
                         CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                        *SmallVector_Node_ptr_4::op_index(var_array, i),
+                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
                         Self::control(this),
                     ),
                 );
@@ -6351,19 +6363,19 @@ impl GraphAssembler {
                 );
                 NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), terminate);
                 for i in 0..var_count {
-                    *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i) =
+                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i) =
                         TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                             Self::graph(this),
                             CommonOperatorBuilder::Phi(
                                 Self::common(this),
-                                *SmallVector_MachineRepresentation_4::op_index_const(
+                                *<base_SmallVector_fb147<MachineRepresentation, 4>>::op_index_const(
                                     &raw const (*label).representations_,
                                     i,
                                 ),
                                 2,
                             ),
-                            *SmallVector_Node_ptr_4::op_index(var_array, i),
-                            *SmallVector_Node_ptr_4::op_index(var_array, i),
+                            *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
+                            *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
                             (*label).control_,
                         );
                 }
@@ -6372,13 +6384,13 @@ impl GraphAssembler {
                 Node::ReplaceInput((*label).effect_, 1, Self::effect(this).base.to_Node_ptr());
                 for i in 0..var_count {
                     Node::ReplaceInput(
-                        *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i),
+                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
                         1,
-                        *SmallVector_Node_ptr_4::op_index(var_array, i),
+                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
                     );
                     // Unsupported.
                     rt::check!(
-                        !NodeProperties::IsTyped(*SmallVector_Node_ptr_4::op_index(var_array, i)),
+                        !NodeProperties::IsTyped(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i)),
                         V8_Fatal,
                         c"!NodeProperties::IsTyped(var_array[i])"
                     );
@@ -6389,8 +6401,8 @@ impl GraphAssembler {
             (*label).control_ = Self::control(this).base.to_Node_ptr();
             (*label).effect_ = Self::effect(this).base.to_Node_ptr();
             for i in 0..var_count {
-                *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i) =
-                    *SmallVector_Node_ptr_4::op_index(var_array, i);
+                *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i) =
+                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i);
             }
         } else if merged_count == 1 {
             // Create merge, effect phi and a phi for each variable.
@@ -6408,19 +6420,19 @@ impl GraphAssembler {
                 (*label).control_,
             );
             for i in 0..var_count {
-                *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i) =
+                *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i) =
                     TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                         Self::graph(this),
                         CommonOperatorBuilder::Phi(
                             Self::common(this),
-                            *SmallVector_MachineRepresentation_4::op_index_const(
+                            *<base_SmallVector_fb147<MachineRepresentation, 4>>::op_index_const(
                                 &raw const (*label).representations_,
                                 i,
                             ),
                             2,
                         ),
-                        *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i),
-                        *SmallVector_Node_ptr_4::op_index(var_array, i),
+                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
+                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
                         (*label).control_,
                     );
             }
@@ -6443,38 +6455,46 @@ impl GraphAssembler {
             );
             for i in 0..var_count {
                 Node::ReplaceInput(
-                    *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i),
+                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
                     merged_count,
-                    *SmallVector_Node_ptr_4::op_index(var_array, i),
+                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
                 );
                 Node::AppendInput(
-                    *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i),
+                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
                     TFGraph::zone(Self::graph(this)),
                     (*label).control_,
                 );
                 NodeProperties::ChangeOp(
-                    *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i),
+                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
                     CommonOperatorBuilder::Phi(
                         Self::common(this),
-                        *SmallVector_MachineRepresentation_4::op_index_const(&raw const (*label).representations_, i),
+                        *<base_SmallVector_fb147<MachineRepresentation, 4>>::op_index_const(
+                            &raw const (*label).representations_,
+                            i,
+                        ),
                         merged_count.wrapping_add(1),
                     ),
                 );
-                if NodeProperties::IsTyped(*SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i)) {
+                if NodeProperties::IsTyped(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(
+                    &raw mut (*label).bindings_,
+                    i,
+                )) {
                     rt::check!(
-                        NodeProperties::IsTyped(*SmallVector_Node_ptr_4::op_index(var_array, i)),
+                        NodeProperties::IsTyped(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i)),
                         V8_Fatal,
                         c"NodeProperties::IsTyped(var_array[i])"
                     );
-                    let old_type =
-                        NodeProperties::GetType(*SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i));
+                    let old_type = NodeProperties::GetType(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(
+                        &raw mut (*label).bindings_,
+                        i,
+                    ));
                     let new_type = Type::Union(
                         old_type,
-                        NodeProperties::GetType(*SmallVector_Node_ptr_4::op_index(var_array, i)),
+                        NodeProperties::GetType(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i)),
                         TFGraph::zone(Self::graph(this)),
                     );
                     NodeProperties::SetType(
-                        *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i),
+                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
                         new_type,
                     );
                 }
@@ -7083,7 +7103,7 @@ impl GraphAssembler {
             let mut i: usize = 0;
             while i < GraphAssemblerLabel_0::compiler_Count_01e38(label) {
                 Self::AddNode(this, *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             // If the basic block does not have a control node, insert a dummy
@@ -7108,8 +7128,8 @@ impl GraphAssembler {
             Self::AddNode(this, (*label).effect_);
             let mut i: usize = 0;
             while i < GraphAssemblerDynamicLabel::compiler_Count_bf54d(label) {
-                Self::AddNode(this, *SmallVector_Node_ptr_4::op_index(&raw mut (*label).bindings_, i));
-                i = i.wrapping_add(1);
+                Self::AddNode(this, *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i));
+                i += 1;
             }
         } else {
             // If the basic block does not have a control node, insert a dummy
@@ -7198,11 +7218,11 @@ impl GraphAssembler {
     pub unsafe fn Goto_SmallVector_Node_ptr_4(
         this: *mut Self,
         label: *mut GraphAssemblerDynamicLabel,
-        vars: *mut SmallVector_Node_ptr_4,
+        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
     ) {
         {
-            rt::temp!(t_1, SmallVector_Node_ptr_4);
-            SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
+            rt::temp!(t_1, base_SmallVector_fb147<*mut Node, 4>);
+            <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
             Self::MergeState_SmallVector_Node_ptr_4(this, label, t_1.live());
         }
         (*this).control_ = std::ptr::null_mut::<Node>();
@@ -7271,7 +7291,7 @@ impl GraphAssembler {
         condition: *mut Node,
         label: *mut GraphAssemblerDynamicLabel,
         hint: BranchHint,
-        vars: *mut SmallVector_Node_ptr_4,
+        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
     ) {
         let branch = TFGraph::NewNode_Node_ptr_Control(
             Self::graph(this),
@@ -7285,8 +7305,8 @@ impl GraphAssembler {
             branch,
         );
         {
-            rt::temp!(t_1, SmallVector_Node_ptr_4);
-            SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
+            rt::temp!(t_1, base_SmallVector_fb147<*mut Node, 4>);
+            <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
             Self::MergeState_SmallVector_Node_ptr_4(this, label, t_1.live());
         }
         (*this).control_ = Self::AddNode(
@@ -7426,13 +7446,13 @@ impl GraphAssembler {
         this: *mut Self,
         condition: *mut Node,
         label: *mut GraphAssemblerDynamicLabel,
-        vars: *mut SmallVector_Node_ptr_4,
+        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
     ) {
         let hint: BranchHint =
             if GraphAssemblerDynamicLabel::IsDeferred(label) { branch_hint::kFalse } else { branch_hint::kNone };
         {
-            rt::temp!(t_1, SmallVector_Node_ptr_4);
-            SmallVector_Node_ptr_4::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
+            rt::temp!(t_1, base_SmallVector_fb147<*mut Node, 4>);
+            <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
             Self::GotoIf_SmallVector_Node_ptr_4_BranchHint(this, condition, label, hint, t_1.live());
         }
     }
@@ -7522,7 +7542,7 @@ impl GraphAssembler {
             Self::effect(this).base.to_Node_ptr(),
             Self::control(this).base.to_Node_ptr(),
         ];
-        let size = (1usize.wrapping_add(5) as i32)
+        let size = ((1usize + 5) as i32)
             .wrapping_add(Operator::EffectInputCount(op))
             .wrapping_add(Operator::ControlInputCount(op));
         Self::Call(this, op, size, &raw mut args_array as *mut *mut Node)
@@ -7536,7 +7556,7 @@ impl GraphAssembler {
     ) -> TNode<Object> {
         let mut args_array: [*mut Node; 4] =
             [first_arg, args, Self::effect(this).base.to_Node_ptr(), Self::control(this).base.to_Node_ptr()];
-        let size = (1usize.wrapping_add(1) as i32)
+        let size = ((1usize + 1) as i32)
             .wrapping_add(Operator::EffectInputCount(op))
             .wrapping_add(Operator::ControlInputCount(op));
         Self::Call(this, op, size, &raw mut args_array as *mut *mut Node)

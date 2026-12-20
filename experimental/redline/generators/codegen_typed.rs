@@ -19,7 +19,7 @@ use crate::experimental::redline::generators::codegen::{CodeGen, CodeGen_ExprDep
 use crate::experimental::redline::generators::generator::GenContext;
 use crate::lib::__bit_reference::__bit_reference;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, vector_8dc0, vector_BuiltinFunction,
     vector_BuiltinGlobal, vector_JsType, vector_OptionKey, vector_Variable, vector_const_BuiltinGlobal_ptr,
@@ -383,9 +383,9 @@ impl CodeGen {
         let mut dot = path.find(b'.' as i8, 0);
         let mut e = Id(Self::tree(this), path.__Cr_substr_usize_usize_const_620df(0, dot)) as *mut Expression;
         while dot != usize::MAX {
-            let next = path.find(b'.' as i8, dot.wrapping_add(1));
+            let next = path.find(b'.' as i8, dot + 1);
             let part = path.__Cr_substr_usize_usize_const_620df(
-                dot.wrapping_add(1),
+                dot + 1,
                 if next == usize::MAX { usize::MAX } else { next.wrapping_sub(dot).wrapping_sub(1) },
             );
             e = Member(Self::tree(this), e, part) as *mut Expression;
@@ -566,11 +566,7 @@ impl CodeGen {
             arg_kind::kRange => {
                 let mut value = Random::Range(r, (*spec_).min as isize, (*spec_).max as isize);
                 if Random::Chance(r, Tunable::call(kArgumentRangeEdgeChance.p())) {
-                    value = if Random::Coin(r) {
-                        ((*spec_).min as isize).wrapping_sub(1)
-                    } else {
-                        ((*spec_).max as isize).wrapping_add(1)
-                    };
+                    value = if Random::Coin(r) { (*spec_).min as isize - 1 } else { (*spec_).max as isize + 1 };
                 }
                 return Num(t, value as f64) as *mut Expression;
             }
@@ -737,13 +733,13 @@ impl CodeGen {
                         __bit_reference::<vector_bool>::op_assign(&mut vector_bool::op_index(chosen, i), true);
                         count = count.wrapping_add(1);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 while count < (*bag).min_keys && count < vector_bool::size(chosen) as i32 {
                     let mut i = Random::Index(r, vector_bool::size(chosen));
                     if !vector_bool::op_index(chosen, i).to_bool() {
                         __bit_reference::<vector_bool>::op_assign(&mut vector_bool::op_index(chosen, i), true);
-                        count = count.wrapping_add(1);
+                        count += 1;
                     }
                 }
                 let mut properties = __Cr_vector_Node_ptr_bfb49::new();
@@ -764,7 +760,7 @@ impl CodeGen {
                             ) as *mut Node,
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return Object(t, &mut rt::scoped(__Cr_vector_Node_ptr_bfb49::__Cr_new_T_8c437(&raw mut properties)).0)
                     as *mut Expression;
@@ -961,8 +957,8 @@ impl CodeGen {
             if !vector_8dc0::empty(&raw const factories) {
                 let parts = Random::Pick_83::<pair<*const BuiltinGlobal, *const BuiltinFunction>>(r, &raw mut factories)
                     as *const pair<*const BuiltinGlobal, *const BuiltinFunction>;
-                let g = __Cr_get_T_604_b0417::<*const BuiltinGlobal, *const BuiltinFunction>(parts);
-                let f = __Cr_get_T_604_94f2d::<*const BuiltinGlobal, *const BuiltinFunction>(parts);
+                let g = &raw const (*parts).first;
+                let f = &raw const (*parts).second;
                 return {
                     rt::temp!(t_6, __Cr_vector_Expression_ptr_1a37f);
                     Call(t, Member(t, Self::GlobalPath(this, (**g).name), (**f).name) as *mut Expression, {

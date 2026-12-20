@@ -71,6 +71,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 pub type Expectations = u32;
 pub const EXPECT_RESULT: Expectations = 0;
@@ -1094,7 +1095,11 @@ impl ExistsInPrototypeContext {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         let made_1 = DeclarationContext::new();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 44usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(DeclarationContext, query_count_) + size_of::<i32>(),
+        );
         (*this).base.vptr = &raw const ExistsInPrototypeContext_VTABLE.0.0.slots as *const rt::Table;
         DeclarationContext::InitializeIfNeeded(this as *mut DeclarationContext);
     }
@@ -2813,12 +2818,12 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
             let _context = rt::guard(context);
             let undefined_string = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"undefined".as_ptr() as *const [i8; 10],
+                rt::literal(b"undefined\0"),
                 new_string_type::kInternalized,
             );
             let number_string = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"number".as_ptr() as *const [i8; 7],
+                rt::literal(b"number\0"),
                 new_string_type::kInternalized,
             );
             SimpleContext::Check(context, c"function f(o) { with(o) { return x; } }function g(o) { with(o) { x = 15; } }function h(o) { with(o) { return typeof x; } }".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))));
@@ -3146,12 +3151,12 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
             let _context = rt::guard(context);
             let undefined_string = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"undefined".as_ptr() as *const [i8; 10],
+                rt::literal(b"undefined\0"),
                 new_string_type::kInternalized,
             );
             let number_string = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"number".as_ptr() as *const [i8; 7],
+                rt::literal(b"number\0"),
                 new_string_type::kInternalized,
             );
             SimpleContext::Check(

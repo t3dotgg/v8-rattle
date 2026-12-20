@@ -28,7 +28,7 @@ pub unsafe fn __sift_down_15cd(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -60,7 +60,7 @@ pub unsafe fn __sift_down_15cd(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -93,7 +93,7 @@ pub unsafe fn __sift_down_a1e6(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -121,7 +121,7 @@ pub unsafe fn __sift_down_a1e6(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(__first.offset(child)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -150,7 +150,7 @@ pub unsafe fn __sift_down_c7ec(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -172,7 +172,7 @@ pub unsafe fn __sift_down_c7ec(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SnapshotScopeId>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -202,7 +202,7 @@ pub unsafe fn __sift_down_d60c(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -223,7 +223,7 @@ pub unsafe fn __sift_down_d60c(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Tagged_Object>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent

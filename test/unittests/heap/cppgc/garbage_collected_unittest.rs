@@ -41,6 +41,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1644,7 +1645,10 @@ pub static CheckGCedWithMixinInConstructionBeforeInitializerList_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(
+            CheckGCedWithMixinInConstructionBeforeInitializerList,
+            base_CheckMixinInConstructionBeforeInitializerList
+        ) as isize),
         type_info: std::ptr::null(),
         slots: CheckMixinInConstructionBeforeInitializerList_vtable {
             Trace: |p0, p1| unsafe { CheckMixinInConstructionBeforeInitializerList::Trace(p0, p1) },

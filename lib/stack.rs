@@ -32,6 +32,8 @@ use crate::lib::__utility::pair::pair_Tagged_String__i32;
 #[cfg(feature = "v8")]
 use crate::lib::deque::__Cr_deque_ed089;
 #[cfg(feature = "v8")]
+use crate::src::base::small_vector::base_SmallVector_fb147;
+#[cfg(feature = "v8")]
 use crate::src::builtins::builtins_console::Formatter_State;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction::RpoNumber;
@@ -124,6 +126,9 @@ impl<_Tp: Copy> stack<_Tp, __Cr_deque_04573<_Tp>> {
 }
 
 pub type stack_i32 = stack<i32, __Cr_deque_04573<i32>>;
+
+#[cfg(feature = "unittests")]
+pub type stack_i32_SmallVector_i32_2 = stack<i32, base_SmallVector_fb147<i32, 2>>;
 
 #[cfg(feature = "v8")]
 pub type stack_i32_ZoneDeque_i32 = stack<i32, ZoneDeque<i32>>;

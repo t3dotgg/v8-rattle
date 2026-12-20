@@ -131,7 +131,7 @@ impl CaptureEqMatcher_Node_ptr {
         }
         if value != *Capture_Node_ptr::value((*this).capture_) {
             MatchResultListener::op_shl_Node_ptr(
-                MatchResultListener::op_shl::<23>(listener, c"which is not equal to ".as_ptr() as *const [i8; 23]),
+                MatchResultListener::op_shl::<23>(listener, rt::literal(b"which is not equal to \0")),
                 Capture_Node_ptr::value((*this).capture_),
             );
             return false;

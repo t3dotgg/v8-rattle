@@ -19,7 +19,7 @@ pub unsafe fn __fill_n_u32_ptr_isize_i32_0(mut __first: *mut u32, mut __n: isize
     while __n > 0 {
         *__first = *__value as u32;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -33,7 +33,7 @@ pub unsafe fn __fill_n_e5bd(
     while __n > 0 {
         NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_f0727(__first, __value);
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }

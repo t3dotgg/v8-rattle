@@ -81,10 +81,9 @@ impl ObjectStartBitmap {
         let mut object_start_number = object_offset / kAllocationGranularity;
         let mut cell_index = object_start_number / Self::kBitsPerCell;
         let bit = object_start_number & Self::kCellMask;
-        let mut byte = Self::load::<MODE>(this, cell_index)
-            & (1i32.wrapping_shl(bit.wrapping_add(1) as u32) as u8).wrapping_sub(1);
+        let mut byte = Self::load::<MODE>(this, cell_index) & ((1i32 << (bit + 1)) as u8).wrapping_sub(1);
         while byte == 0 && cell_index != 0 {
-            cell_index = cell_index.wrapping_sub(1);
+            cell_index -= 1;
             byte = Self::load::<MODE>(this, cell_index);
         }
         if byte == 0 {

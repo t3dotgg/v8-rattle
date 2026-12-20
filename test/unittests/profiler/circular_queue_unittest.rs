@@ -73,7 +73,7 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
         // Check that we are using non-reserved values.
         // Fill up the first chunk.
         rt::check!(SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
-        for i in 1..1i32.wrapping_add(kMaxRecordsInQueue) as isize {
+        for i in 1..(1 + kMaxRecordsInQueue) as isize {
             let rec = SamplingCircularQueue_isize_4::StartEnqueue(scq);
             rt::check!(!rec.is_null(), V8_Fatal, c"rec");
             *rec = i;
@@ -89,7 +89,7 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
             rt::check!(!SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"scq.Peek()");
         }
         // Consume all records.
-        for i in 1..1i32.wrapping_add(kMaxRecordsInQueue) as isize {
+        for i in 1..(1 + kMaxRecordsInQueue) as isize {
             let rec = SamplingCircularQueue_isize_4::Peek(scq);
             rt::check!(!rec.is_null(), V8_Fatal, c"rec");
             let _cmp = CmpEQImpl_isize_isize(i, *rec);
@@ -248,7 +248,7 @@ impl ProducerThread {
             rt::check!(!rec.is_null(), V8_Fatal, c"rec");
             *rec = i;
             SamplingCircularQueue_isize_12::FinishEnqueue((*this).scq_);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Semaphore::Signal((*this).finished_);
     }
@@ -323,7 +323,7 @@ impl CircularQueueTest_SamplingCircularQueueMultithreading_Test {
         rt::check!(SamplingCircularQueue_isize_12::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
         rt::check!(Thread::Start(producer1 as *mut Thread), V8_Fatal, c"producer1.Start()");
         Semaphore::Wait(semaphore);
-        for i in 1..1i32.wrapping_add(kRecordsPerChunk) as isize {
+        for i in 1..(1 + kRecordsPerChunk) as isize {
             let rec = SamplingCircularQueue_isize_12::Peek(scq);
             rt::check!(!rec.is_null(), V8_Fatal, c"rec");
             let _cmp = CmpEQImpl_isize_isize(i, *rec);
@@ -337,7 +337,7 @@ impl CircularQueueTest_SamplingCircularQueueMultithreading_Test {
         rt::check!(SamplingCircularQueue_isize_12::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
         rt::check!(Thread::Start(producer2 as *mut Thread), V8_Fatal, c"producer2.Start()");
         Semaphore::Wait(semaphore);
-        for i in 10..10i32.wrapping_add(kRecordsPerChunk) as isize {
+        for i in 10..(10 + kRecordsPerChunk) as isize {
             let rec = SamplingCircularQueue_isize_12::Peek(scq);
             rt::check!(!rec.is_null(), V8_Fatal, c"rec");
             let _cmp = CmpEQImpl_isize_isize(i, *rec);
@@ -351,7 +351,7 @@ impl CircularQueueTest_SamplingCircularQueueMultithreading_Test {
         rt::check!(SamplingCircularQueue_isize_12::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
         rt::check!(Thread::Start(producer3 as *mut Thread), V8_Fatal, c"producer3.Start()");
         Semaphore::Wait(semaphore);
-        for i in 20..20i32.wrapping_add(kRecordsPerChunk) as isize {
+        for i in 20..(20 + kRecordsPerChunk) as isize {
             let rec = SamplingCircularQueue_isize_12::Peek(scq);
             rt::check!(!rec.is_null(), V8_Fatal, c"rec");
             let _cmp = CmpEQImpl_isize_isize(i, *rec);

@@ -8,12 +8,13 @@ use crate::builtin_definitions::builtin;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::initializer_list::initializer_list;
 use crate::opaque::CanThrowTag;
-use crate::src::base::small_vector::SmallVector_OpIndex_6;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_18f2, EmitProjectionReducer, GraphEmitter_f757, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_18f2, EmitProjectionReducer, GraphEmitter_f757,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, ConstOrV_Word64_usize, LazyFrameState, OpIndex, V};
 use crate::src::compiler::turboshaft::operations::{
@@ -304,7 +305,7 @@ impl AssertTypesReducer_be4f {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_18f2 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_18f2
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_18f2
     }
 
     #[inline]
@@ -6097,8 +6098,10 @@ impl AssertTypesReducer_be4f {
         let GenerateBuiltinCall = AssertTypesReducer_be4f_InsertTypeAssert_Lambda { this_: this };
         match rep.value() {
             0 => {
-                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
-                SmallVector_OpIndex_6::base_ctor_T_T_d881b::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
+                rt::local!(actual_value_indices, base_SmallVector_fb147<OpIndex, 6>);
+                <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_T_d881b::<
+                    { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                >(
                     actual_value_indices,
                     initializer_list::<OpIndex> {
                         __begin_: &[value] as *const [OpIndex; 1] as *const OpIndex,
@@ -6108,11 +6111,11 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices = rt::guard(actual_value_indices);
                 {
-                    rt::temp!(t_1, SmallVector_OpIndex_6);
-                    SmallVector_OpIndex_6::base_ctor_T_d3893::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
-                        t_1.p(),
-                        actual_value_indices,
-                    );
+                    rt::temp!(t_1, base_SmallVector_fb147<OpIndex, 6>);
+                    <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_d3893::<
+                        { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                        24,
+                    >(t_1.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,
                         builtin::CheckTurboshaftWord32Type,
@@ -6125,8 +6128,10 @@ impl AssertTypesReducer_be4f {
             1 => {
                 let value_high = AssemblerOpInterface::<ReducerBase<GraphEmitter_f757>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_d149a(&raw mut (*Self::Asm(this)).base_GraphVisitor_02ab.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_f757>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_cf91a(&raw mut (*Self::Asm(this)).base_GraphVisitor_02ab.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(value), ConstOrV_Word32_u32::new(32)))).base;
                 let value_low = AssemblerOpInterface::<ReducerBase<GraphEmitter_f757>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_d149a(&raw mut (*Self::Asm(this)).base_GraphVisitor_02ab.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(value)).base;
-                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
-                SmallVector_OpIndex_6::base_ctor_T_T_d881b::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
+                rt::local!(actual_value_indices, base_SmallVector_fb147<OpIndex, 6>);
+                <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_T_d881b::<
+                    { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                >(
                     actual_value_indices,
                     initializer_list::<OpIndex> {
                         __begin_: &[value_high, value_low] as *const [OpIndex; 2] as *const OpIndex,
@@ -6136,11 +6141,11 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices_2 = rt::guard(actual_value_indices);
                 {
-                    rt::temp!(t_2, SmallVector_OpIndex_6);
-                    SmallVector_OpIndex_6::base_ctor_T_d3893::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
-                        t_2.p(),
-                        actual_value_indices,
-                    );
+                    rt::temp!(t_2, base_SmallVector_fb147<OpIndex, 6>);
+                    <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_d3893::<
+                        { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                        24,
+                    >(t_2.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,
                         builtin::CheckTurboshaftWord64Type,
@@ -6151,8 +6156,10 @@ impl AssertTypesReducer_be4f {
                 }
             }
             2 => {
-                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
-                SmallVector_OpIndex_6::base_ctor_T_T_d881b::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
+                rt::local!(actual_value_indices, base_SmallVector_fb147<OpIndex, 6>);
+                <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_T_d881b::<
+                    { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                >(
                     actual_value_indices,
                     initializer_list::<OpIndex> {
                         __begin_: &[value] as *const [OpIndex; 1] as *const OpIndex,
@@ -6162,11 +6169,11 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices_3 = rt::guard(actual_value_indices);
                 {
-                    rt::temp!(t_3, SmallVector_OpIndex_6);
-                    SmallVector_OpIndex_6::base_ctor_T_d3893::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
-                        t_3.p(),
-                        actual_value_indices,
-                    );
+                    rt::temp!(t_3, base_SmallVector_fb147<OpIndex, 6>);
+                    <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_d3893::<
+                        { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                        24,
+                    >(t_3.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,
                         builtin::CheckTurboshaftFloat32Type,
@@ -6177,8 +6184,10 @@ impl AssertTypesReducer_be4f {
                 }
             }
             3 => {
-                rt::local!(actual_value_indices, SmallVector_OpIndex_6);
-                SmallVector_OpIndex_6::base_ctor_T_T_d881b::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
+                rt::local!(actual_value_indices, base_SmallVector_fb147<OpIndex, 6>);
+                <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_T_d881b::<
+                    { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                >(
                     actual_value_indices,
                     initializer_list::<OpIndex> {
                         __begin_: &[value] as *const [OpIndex; 1] as *const OpIndex,
@@ -6188,11 +6197,11 @@ impl AssertTypesReducer_be4f {
                 );
                 let _actual_value_indices_4 = rt::guard(actual_value_indices);
                 {
-                    rt::temp!(t_4, SmallVector_OpIndex_6);
-                    SmallVector_OpIndex_6::base_ctor_T_d3893::<{ SmallVector_OpIndex_6::base_kInlineSize_86540 }>(
-                        t_4.p(),
-                        actual_value_indices,
-                    );
+                    rt::temp!(t_4, base_SmallVector_fb147<OpIndex, 6>);
+                    <base_SmallVector_fb147<OpIndex, 6>>::base_ctor_T_d3893::<
+                        { <base_SmallVector_fb147<OpIndex, 6>>::base_kInlineSize_86540 },
+                        24,
+                    >(t_4.p(), actual_value_indices);
                     AssertTypesReducer_be4f_InsertTypeAssert_Lambda::call(
                         &raw const GenerateBuiltinCall,
                         builtin::CheckTurboshaftFloat64Type,
@@ -6225,13 +6234,13 @@ impl AssertTypesReducer_be4f_InsertTypeAssert_Lambda {
         this: *const Self,
         builtin: Builtin,
         original_value: OpIndex,
-        actual_value_indices: *mut SmallVector_OpIndex_6,
+        actual_value_indices: *mut base_SmallVector_fb147<OpIndex, 6>,
         type_: *const Type,
     ) {
         let op_id = Smi::FromInt(original_value.id() as i32);
         // Add expected type and operation id.
         let expected_type = Type::AllocateOnHeap(type_, AssertTypesReducer_be4f::factory((*this).this_));
-        SmallVector_OpIndex_6::push_back(
+        <base_SmallVector_fb147<OpIndex, 6>>::base_push_back_T_935c9(
             actual_value_indices,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f757>>::turboshaft_HeapConstant_T_2471_9c47b::<
                 TurboshaftType,
@@ -6253,7 +6262,7 @@ impl AssertTypesReducer_be4f_InsertTypeAssert_Lambda {
             )
             .base,
         );
-        SmallVector_OpIndex_6::push_back(
+        <base_SmallVector_fb147<OpIndex, 6>>::base_push_back_T_935c9(
             actual_value_indices,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f757>>::turboshaft_SmiConstant_Tagged_Smi_038d9(
                 &raw mut (*AssertTypesReducer_be4f::Asm((*this).this_))
@@ -6273,7 +6282,7 @@ impl AssertTypesReducer_be4f_InsertTypeAssert_Lambda {
             )
             .base,
         );
-        SmallVector_OpIndex_6::push_back(
+        <base_SmallVector_fb147<OpIndex, 6>>::base_push_back_T_935c9(
             actual_value_indices,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_f757>>::turboshaft_SmiConstant_Tagged_Smi_038d9(
                 &raw mut (*AssertTypesReducer_be4f::Asm((*this).this_))
@@ -6310,8 +6319,8 @@ impl AssertTypesReducer_be4f_InsertTypeAssert_Lambda {
             builtin,
             V::<LazyFrameState>::new_OpIndex(OpIndex::Invalid()),
             base_Vector_02473::<OpIndex>::new_T_usize(
-                SmallVector_OpIndex_6::data(actual_value_indices),
-                SmallVector_OpIndex_6::size(actual_value_indices),
+                <base_SmallVector_fb147<OpIndex, 6>>::data(actual_value_indices),
+                <base_SmallVector_fb147<OpIndex, 6>>::size(actual_value_indices),
             ),
             StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
             (*(*this).this_).isolate_,

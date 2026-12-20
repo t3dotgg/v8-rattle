@@ -154,19 +154,19 @@ impl<T: Copy> PodArrayBase<T, ByteArray> {
     pub unsafe fn internal_copy_out_u32_T_u32_baa77(this: *mut Self, index: u32, result: *mut T, length: u32) {
         MemCopy(
             result as *mut rt::c_void,
-            (ByteArray::values(this as *mut ByteArray) as *mut u8).add((index as usize).wrapping_mul(size_of::<T>()))
+            (ByteArray::values(this as *mut ByteArray) as *mut u8).add(index as usize * size_of::<T>())
                 as *const rt::c_void,
-            (length as usize).wrapping_mul(size_of::<T>()),
+            length as usize * size_of::<T>(),
         );
     }
 
     #[inline]
     pub unsafe fn internal_copy_in_u32_T_u32_9dea1(this: *mut Self, index: u32, buffer: *const T, length: u32) {
         MemCopy(
-            (ByteArray::values(this as *mut ByteArray) as *mut u8).add((index as usize).wrapping_mul(size_of::<T>()))
+            (ByteArray::values(this as *mut ByteArray) as *mut u8).add(index as usize * size_of::<T>())
                 as *mut rt::c_void,
             buffer as *const rt::c_void,
-            (length as usize).wrapping_mul(size_of::<T>()),
+            length as usize * size_of::<T>(),
         );
     }
 
@@ -181,19 +181,19 @@ impl<T: Copy> PodArrayBase<T, TrustedByteArray> {
     pub unsafe fn internal_copy_out_u32_T_u32_58a25(this: *mut Self, index: u32, result: *mut T, length: u32) {
         MemCopy(
             result as *mut rt::c_void,
-            (TrustedByteArray::values(this as *mut TrustedByteArray) as *mut u8)
-                .add((index as usize).wrapping_mul(size_of::<T>())) as *const rt::c_void,
-            (length as usize).wrapping_mul(size_of::<T>()),
+            (TrustedByteArray::values(this as *mut TrustedByteArray) as *mut u8).add(index as usize * size_of::<T>())
+                as *const rt::c_void,
+            length as usize * size_of::<T>(),
         );
     }
 
     #[inline]
     pub unsafe fn internal_copy_in_u32_T_u32_cf38d(this: *mut Self, index: u32, buffer: *const T, length: u32) {
         MemCopy(
-            (TrustedByteArray::values(this as *mut TrustedByteArray) as *mut u8)
-                .add((index as usize).wrapping_mul(size_of::<T>())) as *mut rt::c_void,
+            (TrustedByteArray::values(this as *mut TrustedByteArray) as *mut u8).add(index as usize * size_of::<T>())
+                as *mut rt::c_void,
             buffer as *const rt::c_void,
-            (length as usize).wrapping_mul(size_of::<T>()),
+            length as usize * size_of::<T>(),
         );
     }
 

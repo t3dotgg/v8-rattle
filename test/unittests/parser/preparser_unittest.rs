@@ -2036,9 +2036,9 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                         inner.precise_maybe_assigned == precise_maybe_assigned::YES,
                     );
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3099,7 +3099,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == kBufferSize");
         // Copy buffer for sanity checks later-on.
         rt::local!(copied_buffer, vector_JsType);
-        vector_JsType::__Cr_ctor_T_b7b0f(copied_buffer, &raw const buffer);
+        vector_JsType::__Cr_ctor_T_02379(copied_buffer, &raw const buffer);
         let _copied_buffer = rt::guard(copied_buffer);
         // Move the data from the temporary buffer into the zone for later
         // serialization.

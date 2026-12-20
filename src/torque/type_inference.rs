@@ -81,7 +81,7 @@ impl TypeArgumentInference {
                 &raw mut (*this).type_parameter_from_name_,
                 &raw const (*(*GenericParameters::op_index_const(type_parameters, i)).name).value,
             ) = i;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < (*this).num_explicit_ {
@@ -92,7 +92,7 @@ impl TypeArgumentInference {
                     i,
                 )),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < vector_optional_const_Type_ptr::size(term_argument_types) {
@@ -108,7 +108,7 @@ impl TypeArgumentInference {
             if Self::HasFailed(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < GenericParameters::size(type_parameters) {
@@ -126,7 +126,7 @@ impl TypeArgumentInference {
                 }
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -264,7 +264,7 @@ impl TypeArgumentInference {
                 {
                     MessageBuilder::Throw(MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_80::<93>(t_4.p(), c"cannot infer types from generic-struct-typed parameter with incompatible number of arguments".as_ptr() as *const [i8; 93]);
+                            Error_i8_array_ref_80::<93>(t_4.p(), rt::literal(b"cannot infer types from generic-struct-typed parameter with incompatible number of arguments\0"));
                             t_4.live()
                         },
                         (*parameter).base.base.pos,
@@ -283,7 +283,7 @@ impl TypeArgumentInference {
             if Self::HasFailed(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

@@ -4,7 +4,7 @@
 //
 // From src/objects/heap-object-inl.h, src/objects/heap-object.h
 
-use crate::include::v8_internal::kHeapObjectTag;
+use crate::include::v8_internal::{Internals, kHeapObjectTag};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{AcquireLoadTag, RelaxedLoadTag, kAcquireLoad, kRelaxedLoad};
@@ -2985,7 +2985,11 @@ impl HeapObject {
     pub unsafe fn op_new(size: usize, witness: *const AllocationWitness) -> *mut rt::c_void {
         AllocationWitness::object(witness) as *mut rt::c_void
     }
+}
 
+const _: () = assert!(offset_of!(HeapObject, map_) == Internals::kHeapObjectMapOffset as usize);
+
+impl HeapObject {
     pub unsafe fn IsSmi_Object(obj: Tagged_Object) -> bool { IsSmi_Tagged_Object(obj) }
 
     pub unsafe fn IsSmi_MaybeObject(obj: Tagged_MaybeObject) -> bool { IsSmi_0_usize(obj.base) }
@@ -3043,6 +3047,9 @@ pub const IS_DICTIONARY_MAP: u32 = 1 << 21;
 
 pub const KIND_SHIFT: u32 = 26;
 
+const kChecked: () =
+    assert!(size_of::<HeapObject>() == 4 && core::mem::offset_of!(Map, bit_field2_) == TYPE_AND_BITS + 3);
+
 /// The 4 bytes at an offset of an object.
 #[inline(always)]
 pub unsafe fn word(object: usize, offset: usize) -> u32 {
@@ -3053,6 +3060,12 @@ pub unsafe fn word(object: usize, offset: usize) -> u32 {
 #[inline(always)]
 pub unsafe fn object_at(object: usize, offset: usize) -> usize {
     (object & CAGE).wrapping_add(word(object, offset) as usize)
+}
+
+/// The instance type of an object. A `word` there also has the first two fields of bits of its map.
+#[inline(always)]
+pub unsafe fn type_of(object: usize) -> u32 {
+    *(object_at(object, 0).wrapping_add(TYPE_AND_BITS - TAG) as *const u16) as u32
 }
 
 /// The object of a handle, whatever its type is.

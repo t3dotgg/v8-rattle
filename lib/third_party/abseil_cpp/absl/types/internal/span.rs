@@ -15,7 +15,7 @@
 //
 // From third_party/abseil-cpp/absl/types/internal/span.h
 
-use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_943d9;
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_9379d;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
@@ -31,5 +31,5 @@ pub unsafe fn GetData<T: Copy>(c: *const __Cr_vector_a38e9<T, allocator<T>>) -> 
 
 #[inline]
 pub unsafe fn EqualImpl_Span_const_i32(a: Span<i32>, b: Span<i32>) -> bool {
-    __Cr_equal_T_T_T_T_315_943d9::<i32>(a.begin(), a.end(), b.begin(), b.end())
+    __Cr_equal_T_T_T_T_315_9379d::<i32>(a.begin(), a.end(), b.begin(), b.end())
 }

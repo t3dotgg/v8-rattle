@@ -8,7 +8,7 @@ use crate::include::v8_profiler::{
     CpuProfileDeoptFrame, CpuProfileNode, CpuProfilingNamingMode, kDebugNaming, kStandardNaming,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_ab743;
 use crate::lib::__hash_table::__Cr_op_ne_T_T_abc4b;
 use crate::lib::__memory::unique_ptr::{
     unique_ptr_BytecodeOffsetIterator, unique_ptr_SourcePositionTable, unique_ptr_i8_array,
@@ -64,6 +64,7 @@ use crate::src::profiler::weak_code_registry::{
 };
 use crate::src::utils::allocation::Malloced;
 use crate::src::wasm::wasm_code_manager::WasmCode;
+use rt::offset_of;
 
 impl ProfilerListener {
     pub unsafe fn ctor(
@@ -653,7 +654,7 @@ impl ProfilerListener {
         let mut null_terminated = rt::room!(UniqueArray<i8>);
         <UniqueArray<i8>>::base_New_usize_ecb4d(&raw mut null_terminated, name.size().wrapping_add(1));
         let _null_terminated = rt::guard(&raw mut null_terminated);
-        __Cr_copy_T_T_T_128_abaf9::<i8>(name.begin(), name.end(), <UniqueArray<i8>>::begin(&raw const null_terminated));
+        __Cr_copy_T_T_T_128_ab743::<i8>(name.begin(), name.end(), <UniqueArray<i8>>::begin(&raw const null_terminated));
         *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const null_terminated, name.size()) = 0;
         Self::GetName(this, <UniqueArray<i8>>::begin(&raw const null_terminated))
     }
@@ -949,11 +950,14 @@ pub static ProfilerListener_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(ProfilerListener, base_Listener) as isize),
         type_info: std::ptr::null(),
         slots: WeakCodeRegistry_Listener_vtable {
             OnHeapObjectDeletion: |p0, p1| unsafe {
-                ProfilerListener::OnHeapObjectDeletion((p0 as *mut u8).sub(8) as *mut ProfilerListener, p1)
+                ProfilerListener::OnHeapObjectDeletion(
+                    (p0 as *mut u8).sub(offset_of!(ProfilerListener, base_Listener)) as *mut ProfilerListener,
+                    p1,
+                )
             },
         },
     },

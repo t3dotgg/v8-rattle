@@ -40,3 +40,5 @@ impl Float16 {
     #[inline]
     pub unsafe fn new_u16(raw_bits: u16) -> Self { Self { bits_: raw_bits } }
 }
+
+const _: () = assert!(size_of::<Float16>() == size_of::<u16>());

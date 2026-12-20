@@ -59,7 +59,7 @@ pub unsafe fn ValidStructSubtypeDefinition(
         {
             return false;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if (*sub_def).descriptor.base.valid() {
         // If a type has a descriptor, its supertype must also have a descriptor,
@@ -1017,11 +1017,11 @@ pub unsafe fn CommonAncestor(type1: HeapType, type2: HeapType, module: *const Wa
     let mut depth2 = GetSubtypingDepth(module, type_index2);
     while depth1 > depth2 {
         type_index1 = WasmModule::supertype(module, type_index1);
-        depth1 = depth1.wrapping_sub(1);
+        depth1 -= 1;
     }
     while depth2 > depth1 {
         type_index2 = WasmModule::supertype(module, type_index2);
-        depth2 = depth2.wrapping_sub(1);
+        depth2 -= 1;
     }
     while !type_index1.op_eq(kNoSuperType) && !EquivalentIndices(type_index1, type_index2, module) {
         type_index1 = WasmModule::supertype(module, type_index1);

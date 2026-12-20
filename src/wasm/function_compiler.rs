@@ -22,7 +22,7 @@ use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::compiler::{CompilationJob, OptimizedCompilationJob};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::common::globals::allocation_type;
+use crate::src::common::globals::{allocation_type, kSystemPointerSize};
 use crate::src::compiler::turboshaft::wasm_turboshaft_compiler::{
     ExecuteTurboshaftWasmCompilation, TurboshaftCompilationJob,
 };
@@ -585,6 +585,8 @@ impl WasmCompilationUnit {
     #[inline]
     pub unsafe fn func_index(self) -> i32 { self.func_index_ }
 }
+
+const _: () = assert!(size_of::<WasmCompilationUnit>() <= (2 * kSystemPointerSize) as usize);
 
 /// TODO(jkummerow): Most of this could move into the .cc file.
 #[repr(C)]

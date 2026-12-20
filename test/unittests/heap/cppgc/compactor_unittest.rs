@@ -151,7 +151,7 @@ pub static CompactableGCed_g_destructor_callcount: rt::Global<usize> = rt::Globa
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CompactableHolder<const kNumObjects: i32, const N: usize = 1> {
+pub struct CompactableHolder<const kNumObjects: i32, const N: usize> {
     pub objects: [BasicMember_CompactableGCed_9dbc; N],
 }
 
@@ -179,7 +179,7 @@ impl CompactableHolder<10, 10> {
     }
 }
 
-impl CompactableHolder<1> {
+impl CompactableHolder<1, 1> {
     #[inline]
     pub unsafe fn local_ctor_AllocationHandle_ref_2ce01(this: *mut Self, allocation_handle: *mut AllocationHandle) {
         (*this).objects = [BasicMember_CompactableGCed_9dbc::internal_new_484ef()];
@@ -930,7 +930,7 @@ impl CompactorTest_NonEmptySpaceHalfLive_Test {
                     .offset(i as isize),
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            i = i.wrapping_add(2);
+            i += 2;
         }
         CompactorTest::EndGC(this as *mut CompactorTest);
         // Half of object were destroyed.
@@ -993,7 +993,7 @@ impl CompactorTest_NonEmptySpaceHalfLive_Test {
                     }
                 }
             }
-            i = i.wrapping_add(2);
+            i += 2;
         }
     }
 }

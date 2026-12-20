@@ -4161,7 +4161,7 @@ pub unsafe fn start_benchmark_uniq_2_benchmark_() {
     *benchmark_uniq_2_benchmark_.start() = {
         RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
             &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<16>(
-                c"BM_DtoaShortest".as_ptr() as *const [i8; 16],
+                rt::literal(b"BM_DtoaShortest\0"),
                 &mut Some(BM_DtoaShortest as unsafe fn(*mut State)),
             ))
             .0,
@@ -4175,7 +4175,7 @@ pub unsafe fn start_benchmark_uniq_3_benchmark_() {
     *benchmark_uniq_3_benchmark_.start() = {
         RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
             &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<17>(
-                c"BM_DtoaSixDigits".as_ptr() as *const [i8; 17],
+                rt::literal(b"BM_DtoaSixDigits\0"),
                 &mut Some(BM_DtoaSixDigits as unsafe fn(*mut State)),
             ))
             .0,

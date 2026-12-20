@@ -79,12 +79,12 @@ impl SimpleExample {
     pub unsafe fn ctor(this: *mut Self, contents: *const vector_JsType) {
         *(this as *mut Serializable) = Serializable::new();
         (*this).base.vptr = &raw const SimpleExample_VTABLE.0.0.slots as *const rt::Table;
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).contents_, contents);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).contents_, contents);
     }
 
     #[inline]
     pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             out,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
             vector_JsType::begin_const(&raw const (*this).contents_),
@@ -137,7 +137,7 @@ impl SerializableTest_YieldsContents_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(contents, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             contents,
             initializer_list::<u8> { __begin_: &[1u8, 2, 3] as *const [u8; 3] as *const u8, __size_: 3 },
         );

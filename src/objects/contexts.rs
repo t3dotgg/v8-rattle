@@ -4650,9 +4650,8 @@ impl NativeContext {
         this: *const Self,
         element_kind: ElementsKind,
     ) -> internal_Tagged_c3d49<Map> {
-        let ctor_index = Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX
-            .wrapping_add(element_kind as i32)
-            .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32);
+        let ctor_index = Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + element_kind as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32;
         let map = internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
             JSFunction::initial_map(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
@@ -4671,9 +4670,8 @@ impl NativeContext {
         this: *const Self,
         element_kind: ElementsKind,
     ) -> internal_Tagged_c3d49<Map> {
-        let ctor_index = Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX
-            .wrapping_add(element_kind as i32)
-            .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32);
+        let ctor_index = Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + element_kind as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32;
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Context::get_RelaxedLoadTag(this as *const Context, ctor_index, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -5003,7 +5001,7 @@ impl Context {
                     UPDATE_WRITE_BARRIER,
                 );
             }
-            var = var.wrapping_add(1);
+            var += 1;
         }
     }
 }
@@ -6032,7 +6030,7 @@ impl Context {
         }
         Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<57>(
             Isolate::factory(isolate),
-            c"Code generation from strings disallowed for this context".as_ptr() as *const [i8; 57],
+            rt::literal(b"Code generation from strings disallowed for this context\0"),
             allocation_type::kYoung,
         ))
     }
@@ -6046,7 +6044,7 @@ impl Context {
         }
         DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::NewStringFromStaticChars::<44>(
             Isolate::factory(isolate),
-            c"Wasm code generation disallowed by embedder".as_ptr() as *const [i8; 44],
+            rt::literal(b"Wasm code generation disallowed by embedder\0"),
             allocation_type::kYoung,
         ))
     }
@@ -6068,6 +6066,10 @@ impl NativeContext {
 
     pub unsafe fn GetErrorsThrown(this: *mut Self) -> i32 { Context::errors_thrown(this as *const Context).value() }
 }
+
+const _: () = assert!(Context::MIN_CONTEXT_SLOTS as i32 == 2);
+
+const _: () = assert!(Context::MIN_CONTEXT_EXTENDED_SLOTS as i32 == 3);
 
 pub type ContextLookupFlags = u32;
 pub const FOLLOW_CONTEXT_CHAIN: ContextLookupFlags = 1 << 0;
@@ -7001,7 +7003,7 @@ impl Context {
     pub const FIRST_JS_ARRAY_MAP_SLOT: Context_Field = Self::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX;
     /// TODO(shell): Remove, once it becomes zero
     pub const MIN_CONTEXT_SLOTS: Context_Field = Self::EXTENSION_INDEX;
-    pub const MIN_CONTEXT_EXTENDED_SLOTS: Context_Field = (Self::EXTENSION_INDEX as i32 + 1) as u32;
+    pub const MIN_CONTEXT_EXTENDED_SLOTS: Context_Field = Self::EXTENSION_INDEX.wrapping_add(1);
     /// This slot holds the thrown value in catch contexts.
     pub const THROWN_OBJECT_INDEX: Context_Field = Self::MIN_CONTEXT_SLOTS;
     /// These slots hold values in debug evaluate contexts.
@@ -7135,28 +7137,34 @@ pub type NativeContext_Enum = u32;
 impl NativeContext {
     pub const NATIVE_CONTEXT_FIELDS_DEF_StartOffset: NativeContext_Enum = (Context::kExtendedHeaderSize - 1) as u32;
     pub const kStartOfNativeContextFieldsOffset: NativeContext_Enum = Self::NATIVE_CONTEXT_FIELDS_DEF_StartOffset + 1;
-    pub const kStartOfNativeContextFieldsOffsetEnd: NativeContext_Enum = (Self::kStartOfNativeContextFieldsOffset
-        as i32
-        + (Context::FIRST_WEAK_SLOT as i32 - Context::MIN_CONTEXT_EXTENDED_SLOTS as i32) * kTaggedSize
-        - 1) as u32;
+    pub const kStartOfNativeContextFieldsOffsetEnd: NativeContext_Enum = Self::kStartOfNativeContextFieldsOffset
+        .wrapping_add(
+            Context::FIRST_WEAK_SLOT.wrapping_sub(Context::MIN_CONTEXT_EXTENDED_SLOTS).wrapping_mul(kTaggedSize as u32),
+        )
+        .wrapping_sub(1);
     pub const kEndOfStrongFieldsOffset: NativeContext_Enum = Self::kStartOfNativeContextFieldsOffsetEnd + 1;
-    pub const kEndOfStrongFieldsOffsetEnd: NativeContext_Enum = (Self::kEndOfStrongFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kEndOfStrongFieldsOffsetEnd: NativeContext_Enum =
+        Self::kEndOfStrongFieldsOffset.wrapping_add(0).wrapping_sub(1);
     pub const kStartOfWeakFieldsOffset: NativeContext_Enum = Self::kEndOfStrongFieldsOffsetEnd + 1;
-    pub const kStartOfWeakFieldsOffsetEnd: NativeContext_Enum = (Self::kStartOfWeakFieldsOffset as i32
-        + (Context::NATIVE_CONTEXT_SLOTS as i32 - Context::FIRST_WEAK_SLOT as i32) * kTaggedSize
-        - 1) as u32;
+    pub const kStartOfWeakFieldsOffsetEnd: NativeContext_Enum = Self::kStartOfWeakFieldsOffset
+        .wrapping_add(
+            Context::NATIVE_CONTEXT_SLOTS.wrapping_sub(Context::FIRST_WEAK_SLOT).wrapping_mul(kTaggedSize as u32),
+        )
+        .wrapping_sub(1);
     pub const kEndOfWeakFieldsOffset: NativeContext_Enum = Self::kStartOfWeakFieldsOffsetEnd + 1;
-    pub const kEndOfWeakFieldsOffsetEnd: NativeContext_Enum = (Self::kEndOfWeakFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kEndOfWeakFieldsOffsetEnd: NativeContext_Enum =
+        Self::kEndOfWeakFieldsOffset.wrapping_add(0).wrapping_sub(1);
     pub const kEndOfNativeContextFieldsOffset: NativeContext_Enum = Self::kEndOfWeakFieldsOffsetEnd + 1;
     pub const kEndOfNativeContextFieldsOffsetEnd: NativeContext_Enum =
-        (Self::kEndOfNativeContextFieldsOffset as i32 + 0 - 1) as u32;
+        Self::kEndOfNativeContextFieldsOffset.wrapping_add(0).wrapping_sub(1);
     pub const kEndOfTaggedFieldsOffset: NativeContext_Enum = Self::kEndOfNativeContextFieldsOffsetEnd + 1;
-    pub const kEndOfTaggedFieldsOffsetEnd: NativeContext_Enum = (Self::kEndOfTaggedFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kEndOfTaggedFieldsOffsetEnd: NativeContext_Enum =
+        Self::kEndOfTaggedFieldsOffset.wrapping_add(0).wrapping_sub(1);
     pub const kMicrotaskQueueOffset: NativeContext_Enum = Self::kEndOfTaggedFieldsOffsetEnd + 1;
     pub const kMicrotaskQueueOffsetEnd: NativeContext_Enum =
-        (Self::kMicrotaskQueueOffset as i32 + Self::kMicrotaskQueueSlotSize - 1) as u32;
+        Self::kMicrotaskQueueOffset.wrapping_add(Self::kMicrotaskQueueSlotSize as u32).wrapping_sub(1);
     pub const kSize: NativeContext_Enum = Self::kMicrotaskQueueOffsetEnd + 1;
-    pub const kSizeEnd: NativeContext_Enum = (Self::kSize as i32 + 0 - 1) as u32;
+    pub const kSizeEnd: NativeContext_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }
 
 #[repr(C)]

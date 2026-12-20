@@ -552,7 +552,11 @@ pub unsafe fn DecodeCanonicalTypeNames(
                 let length = name.length();
                 {
                     rt::temp!(t_1, UniqueArray<i8>);
-                    <UniqueArray<i8>>::CopiedFrom_usize(t_1.p(), base.offset(name.offset() as isize), length as usize);
+                    <UniqueArray<i8>>::base_CopiedFrom_T_usize_1ef89(
+                        t_1.p(),
+                        base.offset(name.offset() as isize),
+                        length as usize,
+                    );
                     let a_2 = t_1.live();
                     <UniqueArray<i8>>::base_op_assign_T_85_a9415(
                         vector_UniqueArray_i8::op_index(typenames, index as usize),
@@ -612,7 +616,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
                     let length = name.length();
                     {
                         rt::temp!(t_3, UniqueArray<i8>);
-                        <UniqueArray<i8>>::CopiedFrom_usize(
+                        <UniqueArray<i8>>::base_CopiedFrom_T_usize_1ef89(
                             t_3.p(),
                             base.offset(name.offset() as isize),
                             length as usize,

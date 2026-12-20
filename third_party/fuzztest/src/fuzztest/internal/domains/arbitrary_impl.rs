@@ -172,8 +172,14 @@ impl ArbitraryImpl<i8> {
             this as *mut DomainBase_ArbitraryImpl_i8_i8,
             p1 as *const DomainBase_ArbitraryImpl_i8_i8,
         );
-        IntegerDictionary::<i8>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<i8>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<i8>::internal_ctor_T_c418b(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<i8>::internal_ctor_T_c418b(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -263,7 +269,7 @@ impl ArbitraryImpl<i8> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<i8>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<i8>::AddEntry(
+                IntegerDictionary::<i8>::internal_AddEntry_T_91923(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -312,8 +318,14 @@ impl ArbitraryImpl<i32> {
             this as *mut DomainBase_ArbitraryImpl_i32_i32,
             p1 as *const DomainBase_ArbitraryImpl_i32_i32,
         );
-        IntegerDictionary::<i32>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<i32>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<i32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<i32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -411,7 +423,7 @@ impl ArbitraryImpl<i32> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<i32>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<i32>::AddEntry(
+                IntegerDictionary::<i32>::internal_AddEntry_T_f1b51(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -460,8 +472,14 @@ impl ArbitraryImpl<u8> {
             this as *mut DomainBase_ArbitraryImpl_u8_u8,
             p1 as *const DomainBase_ArbitraryImpl_u8_u8,
         );
-        IntegerDictionary::<u8>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<u8>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<u8>::internal_ctor_T_c418b(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<u8>::internal_ctor_T_c418b(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -555,7 +573,7 @@ impl ArbitraryImpl<u8> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<u8>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<u8>::AddEntry(
+                IntegerDictionary::<u8>::internal_AddEntry_T_91923(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -604,8 +622,14 @@ impl ArbitraryImpl<u32> {
             this as *mut DomainBase_ArbitraryImpl_u32_u32,
             p1 as *const DomainBase_ArbitraryImpl_u32_u32,
         );
-        IntegerDictionary::<u32>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<u32>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<u32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<u32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -703,7 +727,7 @@ impl ArbitraryImpl<u32> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<u32>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<u32>::AddEntry(
+                IntegerDictionary::<u32>::internal_AddEntry_T_f1b51(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -752,8 +776,14 @@ impl ArbitraryImpl<u16> {
             this as *mut DomainBase_ArbitraryImpl_u16_u16,
             p1 as *const DomainBase_ArbitraryImpl_u16_u16,
         );
-        IntegerDictionary::<u16>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<u16>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<u16>::internal_ctor_T_1fc7f(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<u16>::internal_ctor_T_1fc7f(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -851,7 +881,7 @@ impl ArbitraryImpl<u16> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<u16>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<u16>::AddEntry(
+                IntegerDictionary::<u16>::internal_AddEntry_T_f1b51(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );

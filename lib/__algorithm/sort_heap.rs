@@ -66,11 +66,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
-    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
-    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
-    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
-    internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
+    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
+    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
+    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
+    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, internal_kSlotDataSize_4d82c,
+    internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, op_sub};
 use crate::src::objects::string::String_;
@@ -98,7 +98,7 @@ pub unsafe fn __sort_heap_9ebb(
     while n > 1 {
         __pop_heap_2640(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -113,7 +113,7 @@ pub unsafe fn __sort_heap_af00(
     while n > 1 {
         __pop_heap_2f5e(__first, __last, comp_ref, n);
         __deque_iterator_31f5::op_dec::<64>(&raw mut __last);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -128,7 +128,7 @@ pub unsafe fn __sort_heap_1b8f(
     while n > 1 {
         __pop_heap_91e7(__first, __last, comp_ref, n);
         __deque_iterator_933d::op_dec::<64>(&raw mut __last);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -143,7 +143,7 @@ pub unsafe fn __sort_heap_8ba2(
     while n > 1 {
         __pop_heap_c7b9(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -154,7 +154,7 @@ pub unsafe fn __sort_heap_342a(__first: *mut i32, mut __last: *mut i32, __comp: 
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_Lambda_i32_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -169,7 +169,7 @@ pub unsafe fn __sort_heap_deff(
     while n > 1 {
         __pop_heap_5247(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -184,7 +184,7 @@ pub unsafe fn __sort_heap_9ee5(
     while n > 1 {
         __pop_heap_0658(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -199,7 +199,7 @@ pub unsafe fn __sort_heap_e6de(
     while n > 1 {
         __pop_heap_08a9(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -214,7 +214,7 @@ pub unsafe fn __sort_heap_8f6b(
     while n > 1 {
         __pop_heap_90f2(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -229,7 +229,7 @@ pub unsafe fn __sort_heap_4405(
     while n > 1 {
         __pop_heap_07e4(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -244,7 +244,7 @@ pub unsafe fn __sort_heap_b63d(
     while n > 1 {
         __pop_heap_168d(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -254,10 +254,10 @@ pub unsafe fn __sort_heap_a666(__first: AtomicSlot, mut __last: AtomicSlot, __co
     let mut n = op_sub(__last, __first);
     while n > 1 {
         __pop_heap_81af(__first, __last, comp_ref, n);
-        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -272,7 +272,7 @@ pub unsafe fn __sort_heap_6af5(
     while n > 1 {
         __pop_heap_68e7(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -287,7 +287,7 @@ pub unsafe fn __sort_heap_8139(
     while n > 1 {
         __pop_heap_5cc0(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -302,7 +302,7 @@ pub unsafe fn __sort_heap_8698(
     while n > 1 {
         __pop_heap_e4ba(__first, __last, comp_ref, n);
         __wrap_iter::<*mut u32>::__Cr_op_dec_62b7f(&raw mut __last);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -317,7 +317,7 @@ pub unsafe fn __sort_heap_e27f(
     while n > 1 {
         __pop_heap_8542(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -332,7 +332,7 @@ pub unsafe fn __sort_heap_1011(
     while n > 1 {
         __pop_heap_82a0(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -347,7 +347,7 @@ pub unsafe fn __sort_heap_4552(
     while n > 1 {
         __pop_heap_33a5(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -362,7 +362,7 @@ pub unsafe fn __sort_heap_5dba(
     while n > 1 {
         __pop_heap_b3c3(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -377,7 +377,7 @@ pub unsafe fn __sort_heap_9e72(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_Lambda_u32_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -392,7 +392,7 @@ pub unsafe fn __sort_heap_WasmCode_ptr_ptr<T: Copy>(
     while n > 1 {
         __pop_heap_WasmCode_ptr_ptr::<T>(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -407,7 +407,7 @@ pub unsafe fn __Cr___sort_heap_T_T_fn_ref_34_3e5d9<T: Copy>(
     while n > 1 {
         __Cr___pop_heap_T_T_fn_ref_isize_35_f5045::<T>(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -422,7 +422,7 @@ pub unsafe fn __sort_heap_9a4a(
     while n > 1 {
         __pop_heap_6c58(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -437,7 +437,7 @@ pub unsafe fn __Cr___sort_heap_T_T_fn_ref_34_49881<T: Copy>(
     while n > 1 {
         __Cr___pop_heap_T_T_fn_ref_isize_35_f0c69::<T>(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -452,7 +452,7 @@ pub unsafe fn __Cr___sort_heap_T_T_fn_ref_34_5b757<T: Copy>(
     while n > 1 {
         __Cr___pop_heap_T_T_fn_ref_isize_35_16ba7::<T>(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -469,7 +469,7 @@ pub unsafe fn __sort_heap_022d(
         SlotBase_UnalignedSlot_f64_f64_1::op_dec::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -486,7 +486,7 @@ pub unsafe fn __sort_heap_2083(
         SlotBase_UnalignedSlot_f32_f32_1::op_dec::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -503,7 +503,7 @@ pub unsafe fn __sort_heap_cccf(
         SlotBase_UnalignedSlot_i32_i32_1::op_dec::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -520,7 +520,7 @@ pub unsafe fn __sort_heap_08a4(
         SlotBase_UnalignedSlot_isize_isize_1::op_dec::<
             { SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 },
         >(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -537,7 +537,7 @@ pub unsafe fn __sort_heap_8448(
         SlotBase_UnalignedSlot_i16_i16_1::op_dec::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -554,7 +554,7 @@ pub unsafe fn __sort_heap_1477(
         SlotBase_UnalignedSlot_i8_i8_1::op_dec::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -571,7 +571,7 @@ pub unsafe fn __sort_heap_11fa(
         SlotBase_UnalignedSlot_u8_u8_1::op_dec::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -588,7 +588,7 @@ pub unsafe fn __sort_heap_03a8(
         SlotBase_UnalignedSlot_u32_u32_1::op_dec::<{ internal_kSlotDataSize_4d82c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -605,7 +605,7 @@ pub unsafe fn __sort_heap_131c(
         SlotBase_UnalignedSlot_usize_usize_1::op_dec::<{ internal_kSlotDataSize_e5c4a }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -620,7 +620,7 @@ pub unsafe fn __sort_heap__ClassicAlgPolicy_fn_ref_f64_ptr(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_f64_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -635,7 +635,7 @@ pub unsafe fn __sort_heap__ClassicAlgPolicy_fn_ref_f32_ptr(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_f32_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -650,7 +650,7 @@ pub unsafe fn __sort_heap__ClassicAlgPolicy_fn_ref_i32_ptr(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_i32_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -665,7 +665,7 @@ pub unsafe fn __sort_heap_7889(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_isize_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -680,7 +680,7 @@ pub unsafe fn __sort_heap__ClassicAlgPolicy_fn_ref_i16_ptr(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_i16_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -695,7 +695,7 @@ pub unsafe fn __sort_heap__ClassicAlgPolicy_fn_ref_i8_ptr(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_i8_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -710,7 +710,7 @@ pub unsafe fn __sort_heap__ClassicAlgPolicy_fn_ref_u8_ptr(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_u8_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -725,7 +725,7 @@ pub unsafe fn __sort_heap__ClassicAlgPolicy_fn_ref_u32_ptr(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_u32_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -740,7 +740,7 @@ pub unsafe fn __sort_heap_a333(
     while n > 1 {
         __pop_heap__ClassicAlgPolicy_fn_usize_ptr(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -757,7 +757,7 @@ pub unsafe fn __sort_heap_f37b(
         SlotBase_UnalignedSlot_u16_u16_1::op_dec::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -772,7 +772,7 @@ pub unsafe fn __sort_heap_d1a8(
     while n > 1 {
         __pop_heap_3099(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -787,7 +787,7 @@ pub unsafe fn __sort_heap_e6c1(
     while n > 1 {
         __pop_heap_fcc5(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -802,7 +802,7 @@ pub unsafe fn __sort_heap_d706(
     while n > 1 {
         __pop_heap_4fbb(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -817,7 +817,7 @@ pub unsafe fn __sort_heap_1c47(
     while n > 1 {
         __pop_heap_1aca(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -834,7 +834,7 @@ pub unsafe fn __sort_heap_d73a(
         SlotBase_UnalignedSlot_f64_f64_1::op_dec::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -851,7 +851,7 @@ pub unsafe fn __sort_heap_8a06(
         SlotBase_UnalignedSlot_f32_f32_1::op_dec::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -868,7 +868,7 @@ pub unsafe fn __sort_heap_9938(
         SlotBase_UnalignedSlot_i32_i32_1::op_dec::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -885,7 +885,7 @@ pub unsafe fn __sort_heap_de67(
         SlotBase_UnalignedSlot_isize_isize_1::op_dec::<
             { SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 },
         >(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -902,7 +902,7 @@ pub unsafe fn __sort_heap_d0aa(
         SlotBase_UnalignedSlot_i16_i16_1::op_dec::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -919,7 +919,7 @@ pub unsafe fn __sort_heap_281c(
         SlotBase_UnalignedSlot_i8_i8_1::op_dec::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -936,7 +936,7 @@ pub unsafe fn __sort_heap_eac4(
         SlotBase_UnalignedSlot_u8_u8_1::op_dec::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -953,7 +953,7 @@ pub unsafe fn __sort_heap_1307(
         SlotBase_UnalignedSlot_u32_u32_1::op_dec::<{ internal_kSlotDataSize_4d82c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -970,7 +970,7 @@ pub unsafe fn __sort_heap_fff6(
         SlotBase_UnalignedSlot_usize_usize_1::op_dec::<{ internal_kSlotDataSize_e5c4a }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -987,7 +987,7 @@ pub unsafe fn __sort_heap_33e0(
         SlotBase_UnalignedSlot_u16_u16_1::op_dec::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1002,7 +1002,7 @@ pub unsafe fn __sort_heap_fab2(
     while n > 1 {
         __pop_heap_f1d7(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1017,7 +1017,7 @@ pub unsafe fn __sort_heap_ad9b(
     while n > 1 {
         __pop_heap_b1e5(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1031,10 +1031,10 @@ pub unsafe fn __sort_heap_0b7b(
     let mut n = op_sub(__last, __first);
     while n > 1 {
         __pop_heap_a2b7(__first, __last, comp_ref, n);
-        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1048,10 +1048,10 @@ pub unsafe fn __sort_heap_ba0e(
     let mut n = op_sub(__last, __first);
     while n > 1 {
         __pop_heap_cbf4(__first, __last, comp_ref, n);
-        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
         );
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1066,7 +1066,7 @@ pub unsafe fn __sort_heap_78ae(
     while n > 1 {
         __pop_heap_19c3(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1081,7 +1081,7 @@ pub unsafe fn __sort_heap_13d8(
     while n > 1 {
         __pop_heap_adc6(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1096,7 +1096,7 @@ pub unsafe fn __sort_heap__RangeAlgPolicy_432d(
     while n > 1 {
         __pop_heap__RangeAlgPolicy_3db9(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }
 
@@ -1107,6 +1107,6 @@ pub unsafe fn __sort_heap__RangeAlgPolicy_b18c(__first: *mut i32, mut __last: *m
     while n > 1 {
         __pop_heap__RangeAlgPolicy_02f1(__first, __last, comp_ref, n);
         __last = __last.sub(1);
-        n = n.wrapping_sub(1);
+        n -= 1;
     }
 }

@@ -153,6 +153,7 @@ use crate::src::compiler::simplified_operator::{
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer_KnownCondition;
+use crate::src::compiler::turboshaft::deopt_data::FrameStateData_Instr;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_Origin};
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::layered_hash_map::LayeredHashMap_Entry;
@@ -285,7 +286,7 @@ impl Zone {
         // Round up the requested size to fit the alignment.
         size = RoundUp_usize(size, Self::kAlignmentInBytes as isize);
         // Check if the requested size is available without expanding.
-        let size_with_redzone = size.wrapping_add(kASanRedzoneBytes);
+        let size_with_redzone = size + kASanRedzoneBytes;
         if size_with_redzone > (*this).limit_.wrapping_sub((*this).position_) {
             Self::Expand(this, size_with_redzone);
         }
@@ -585,7 +586,7 @@ impl Zone {
     /// buffer allocations with meaningful names to make buffer allocation sites
     /// distinguishable between each other.
     #[inline]
-    pub unsafe fn AllocateArray<T: Copy>(this: *mut Self, length: usize) -> *mut T {
+    pub unsafe fn internal_AllocateArray_usize_115_76b27<T: Copy>(this: *mut Self, length: usize) -> *mut T {
         // Defense-in-depth: ensure that the multiplication does not overflow as
         // that would result in a too-small allocation and (likely) memory
         // corruption afterwards.
@@ -594,10 +595,32 @@ impl Zone {
         Self::Allocate(this, length.wrapping_mul(size_of::<T>())) as *mut T
     }
 
+    #[inline]
+    pub unsafe fn internal_AllocateArray_usize_115_61ec7<T: Copy>(this: *mut Self, length: usize) -> *mut T {
+        // Defense-in-depth: ensure that the multiplication does not overflow as
+        // that would result in a too-small allocation and (likely) memory
+        // corruption afterwards.
+        let _cmp = CmpLTImpl_usize_usize(length, usize::MAX / size_of::<T>());
+        rt::check!(_cmp, V8_Fatal, c"length < std::numeric_limits<size_t>::max() / sizeof(T)");
+        Self::Allocate(this, length * size_of::<T>()) as *mut T
+    }
+
     /// Allocates a Vector with 'length' uninitialized entries.
     #[inline]
-    pub unsafe fn AllocateVector<T: Copy>(this: *mut Self, length: usize) -> base_Vector_02473<T> {
-        let new_array = Self::AllocateArray::<T>(this, length);
+    pub unsafe fn internal_AllocateVector_usize_126_00eeb<T: Copy>(
+        this: *mut Self,
+        length: usize,
+    ) -> base_Vector_02473<T> {
+        let new_array = Self::internal_AllocateArray_usize_115_61ec7::<T>(this, length);
+        base_Vector_02473::<T>::new_T_usize(new_array, length)
+    }
+
+    #[inline]
+    pub unsafe fn internal_AllocateVector_usize_126_c0b9f<T: Copy>(
+        this: *mut Self,
+        length: usize,
+    ) -> base_Vector_02473<T> {
+        let new_array = Self::internal_AllocateArray_usize_115_76b27::<T>(this, length);
         base_Vector_02473::<T>::new_T_usize(new_array, length)
     }
 
@@ -607,8 +630,9 @@ impl Zone {
         this: *mut Self,
         length: usize,
     ) -> base_Vector_02473<LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<T>>> {
-        let new_array =
-            Self::AllocateArray::<LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<T>>>(this, length);
+        let new_array = Self::internal_AllocateArray_usize_115_76b27::<
+            LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<T>>,
+        >(this, length);
         __Cr_uninitialized_value_construct_n_Entry_ptr_usize_232_76667::<T>(new_array, length);
         base_Vector_02473::<LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<T>>>::new_T_usize(
             new_array, length,
@@ -620,7 +644,7 @@ impl Zone {
         this: *mut Self,
         length: usize,
     ) -> base_Vector_02473<ValueNumberingReducer_Entry<T>> {
-        let new_array = Self::AllocateArray::<ValueNumberingReducer_Entry<T>>(this, length);
+        let new_array = Self::internal_AllocateArray_usize_115_76b27::<ValueNumberingReducer_Entry<T>>(this, length);
         __Cr_uninitialized_value_construct_n_Entry_ptr_usize_232_69b79::<T>(new_array, length);
         base_Vector_02473::<ValueNumberingReducer_Entry<T>>::new_T_usize(new_array, length)
     }
@@ -630,7 +654,7 @@ impl Zone {
         this: *mut Self,
         v: base_Vector_d161b<T>,
     ) -> base_Vector_02473<T> {
-        let new_array = Self::AllocateArray::<T>(this, v.size());
+        let new_array = Self::internal_AllocateArray_usize_115_76b27::<T>(this, v.size());
         __Cr_uninitialized_copy_T_T_T_71_3a0d7::<T>(v.begin(), v.end(), new_array);
         base_Vector_02473::<T>::new_T_usize(new_array, v.size())
     }
@@ -640,7 +664,7 @@ impl Zone {
         this: *mut Self,
         v: base_Vector_02473<T>,
     ) -> base_Vector_02473<T> {
-        let new_array = Self::AllocateArray::<T>(this, v.size());
+        let new_array = Self::internal_AllocateArray_usize_115_76b27::<T>(this, v.size());
         __Cr_uninitialized_copy_T_T_T_71_e50c7::<T>(v.begin(), v.end(), new_array);
         base_Vector_02473::<T>::new_T_usize(new_array, v.size())
     }
@@ -6609,14 +6633,16 @@ impl Zone {
         this: *mut Self,
         length: usize,
     ) -> base_Vector_02473<ThreadedListBase_LessEqualConstraint_EmptyBase> {
-        let new_array = Self::AllocateArray::<ThreadedListBase_LessEqualConstraint_EmptyBase>(this, length);
+        let new_array = Self::internal_AllocateArray_usize_115_76b27::<ThreadedListBase_LessEqualConstraint_EmptyBase>(
+            this, length,
+        );
         uninitialized_value_construct_n_b47f(new_array, length);
         base_Vector_02473::<ThreadedListBase_LessEqualConstraint_EmptyBase>::new_T_usize(new_array, length)
     }
 
     #[inline]
     pub unsafe fn NewVector_8249(this: *mut Self, length: usize) -> Vector_HAMT_ValueNode_ptr_Range {
-        let new_array = Self::AllocateArray::<HAMT<*mut ValueNode, Range>>(this, length);
+        let new_array = Self::internal_AllocateArray_usize_115_76b27::<HAMT<*mut ValueNode, Range>>(this, length);
         uninitialized_value_construct_n_b39c(new_array, length);
         Vector_HAMT_ValueNode_ptr_Range::new_T_usize(new_array, length)
     }
@@ -6629,9 +6655,16 @@ impl Zone {
         length: usize,
         value: NodeRanges_BlockState,
     ) -> base_Vector_02473<u8> {
-        let new_array = Self::AllocateArray::<NodeRanges_BlockState>(this, length);
+        let new_array = Self::internal_AllocateArray_usize_115_61ec7::<NodeRanges_BlockState>(this, length);
         uninitialized_fill_n_usize::<NodeRanges_BlockState>(new_array, length, &raw const value);
         base_Vector_02473::<u8>::new_T_usize(new_array, length)
+    }
+
+    #[inline]
+    pub unsafe fn CloneVector_Instr_Instr_array(this: *mut Self, v: base_Vector_02473<u8>) -> base_Vector_02473<u8> {
+        let new_array = Self::internal_AllocateArray_usize_115_61ec7::<FrameStateData_Instr>(this, v.size());
+        __Cr_uninitialized_copy_T_T_T_71_e50c7::<FrameStateData_Instr>(v.begin(), v.end(), new_array);
+        base_Vector_02473::<u8>::new_T_usize(new_array, v.size())
     }
 
     /// Return array of 'length' elements back to Zone. These bytes can be reused
@@ -6775,7 +6808,7 @@ impl ZoneAllocationPolicy {
 
     #[inline(always)]
     pub unsafe fn AllocateArray<T: Copy>(this: *mut Self, length: usize) -> *mut T {
-        Zone::AllocateArray::<T>((*this).zone(), length)
+        Zone::internal_AllocateArray_usize_115_76b27::<T>((*this).zone(), length)
     }
 
     #[inline]

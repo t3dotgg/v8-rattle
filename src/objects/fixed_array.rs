@@ -3255,14 +3255,14 @@ impl WeakArrayList {
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut Self::length(raw.op_arrow()));
         if length < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut Self::capacity(raw.op_arrow())) {
             Self::Set_Tagged_MaybeObject(raw.op_arrow(), length, value.op_deref(), UPDATE_WRITE_BARRIER);
-            Self::set_length(raw.op_arrow(), length.wrapping_add(1));
+            Self::set_length(raw.op_arrow(), length + 1);
             return array;
         }
         // Not enough space in the array left, either grow, shrink or
         // compact the array.
         let new_length = Self::CountLiveElements(raw.op_arrow()).wrapping_add(1);
         let shrink = new_length < length / 4;
-        let grow = 3u32.wrapping_mul(length / 4) < new_length;
+        let grow = 3 * (length / 4) < new_length;
         if shrink || grow {
             // Grow or shrink array and compact out-of-place.
             let new_capacity = Self::CapacityForLength(new_length);
@@ -3367,7 +3367,7 @@ impl WeakArrayList {
                 Self::set_length(this, last_index as u32);
                 return true;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         false
     }

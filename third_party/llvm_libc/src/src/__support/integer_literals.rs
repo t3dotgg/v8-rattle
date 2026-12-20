@@ -22,7 +22,7 @@ pub unsafe fn accumulate_u128(base: i32, mut digits: *const u8, mut size: usize)
         value = value.wrapping_mul(base as u32 as u128);
         value = value.wrapping_add(*digits as u128);
         digits = digits.add(1);
-        size = size.wrapping_sub(1);
+        size -= 1;
     }
     value
 }
@@ -30,7 +30,7 @@ pub unsafe fn accumulate_u128(base: i32, mut digits: *const u8, mut size: usize)
 /// A static buffer to hold the digits for a T.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DigitBuffer<const BASE: i32, const N: usize = 128> {
+pub struct DigitBuffer<const BASE: i32, const N: usize> {
     pub digits: [u8; N],
     pub size: usize,
 }
@@ -51,7 +51,7 @@ impl DigitBuffer<16, 32> {
     pub const internal_MAX_DIGITS_e1e1c: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_84aeb;
 }
 
-impl DigitBuffer<2> {
+impl DigitBuffer<2, 128> {
     pub const internal_BITS_PER_DIGIT_9bb46: usize = 1;
 
     pub const internal_MAX_DIGITS_d49e4: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_9bb46;
@@ -120,8 +120,8 @@ impl Parser_u128 {
 
     #[inline]
     pub unsafe fn parse_2(str_: *const i8) -> u128 {
-        rt::local!(buffer, DigitBuffer<2>);
-        <DigitBuffer<2>>::ctor(buffer, str_);
+        rt::local!(buffer, DigitBuffer<2, 128>);
+        DigitBuffer::<2, 128>::ctor(buffer, str_);
         accumulate_u128(2, &raw const (*buffer).digits as *const u8, (*buffer).size)
     }
 }

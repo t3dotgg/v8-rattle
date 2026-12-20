@@ -40,9 +40,7 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::{U_FAILURE, U
 use crate::opaque::__value_type_Capture_ptr_ZoneList_i32_ptr;
 use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{
-    SmallVector_Interval_1_bd67, base_SmallVector_cb3a9, base_kInlineSize_d423a, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_kInlineSize_d423a, base_kInlineSize_ff5f3};
 use crate::src::base::strings::HexValue;
 use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b};
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
@@ -69,8 +67,7 @@ use crate::src::strings::unicode::Utf16;
 use crate::src::utils::utils::GetCurrentStackPosition;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    CharacterClassStrings, SmallZoneVector, SmallZoneVector_Interval_1, ZoneVector, internal_ZoneMap_b5bd3, op_eq_u16,
-    op_lt_u16,
+    CharacterClassStrings, SmallZoneVector, ZoneVector, internal_ZoneMap_b5bd3, op_eq_u16, op_lt_u16,
 };
 use crate::src::zone::zone_list::ZoneList;
 
@@ -116,7 +113,7 @@ impl TextBuilder_0 {
         (*this).flags_ = flags;
         (*this).characters_ = std::ptr::null_mut::<ZoneList<u16>>();
         (*this).terms_ = terms_storage;
-        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).text_, zone);
+        SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).text_, zone);
     }
 
     #[inline]
@@ -139,7 +136,7 @@ impl TextBuilder_0 {
                 Atom::new(ZoneList::<u16>::ToConstVector((*this).characters_)),
             ) as *mut Tree;
             (*this).characters_ = std::ptr::null_mut::<ZoneList<u16>>();
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+            base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
                 &raw mut (*this).text_.base,
                 &raw mut atom,
             );
@@ -148,26 +145,26 @@ impl TextBuilder_0 {
 
     pub unsafe fn FlushText(this: *mut Self) {
         Self::FlushCharacters(this);
-        let num_text = <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).text_.base);
+        let num_text = base_SmallVector_cb3a9::<*mut Tree, 8>::size(&raw const (*this).text_.base);
         if num_text == 0 {
             return;
         } else if num_text == 1 {
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+            base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
                 (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
-                <base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).text_.base),
+                base_SmallVector_cb3a9::<*mut Tree, 8>::back(&raw mut (*this).text_.base),
             );
         } else {
             let mut text = Zone::internal_New_T_102_41a51::<Text>(Self::zone(this), Text::new(Self::zone(this)));
             for i in 0..num_text {
-                let this_1 = *<base_SmallVector_cb3a9<*mut Tree, 8>>::op_index(&raw mut (*this).text_.base, i);
+                let this_1 = *base_SmallVector_cb3a9::<*mut Tree, 8>::op_index(&raw mut (*this).text_.base, i);
                 ((**(this_1 as *const *const Tree_vtable)).AppendToText)(this_1, text, Self::zone(this));
             }
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_3beb1::<Text>(
+            base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_3beb1::<Text>(
                 (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
                 &raw mut text,
             );
         }
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(&raw mut (*this).text_.base);
+        base_SmallVector_cb3a9::<*mut Tree, 8>::clear(&raw mut (*this).text_.base);
     }
 
     pub unsafe fn AddCharacter(this: *mut Self, c: u16) {
@@ -178,10 +175,10 @@ impl TextBuilder_0 {
         if (*this).characters_.is_null() {
             (*this).characters_ = Zone::internal_New_T_102_41a51::<ZoneList<u16>>(
                 Self::zone(this),
-                ZoneList::<u16>::new_i32(4, Self::zone(this)),
+                ZoneList::<u16>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
             );
         }
-        ZoneList::<u16>::internal_Add_T_Zone_ptr_6ae47((*this).characters_, c, Self::zone(this));
+        ZoneList::<u16>::internal_Add_T_Zone_ptr_b3f8d((*this).characters_, c, Self::zone(this));
     }
 
     pub unsafe fn AddUnicodeCharacter(this: *mut Self, c: u32) {
@@ -189,13 +186,13 @@ impl TextBuilder_0 {
             if Self::NeedsDesugaringForIgnoreCase(this, c) {
                 Self::AddClassRangesForDesugaring(this, c);
             } else {
-                let mut surrogate_pair = ZoneList::<u16>::new_i32(2, Self::zone(this));
-                ZoneList::<u16>::internal_Add_T_Zone_ptr_6ae47(
+                let mut surrogate_pair = ZoneList::<u16>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this));
+                ZoneList::<u16>::internal_Add_T_Zone_ptr_b3f8d(
                     &raw mut surrogate_pair,
                     Utf16::LeadSurrogate(c),
                     Self::zone(this),
                 );
-                ZoneList::<u16>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<u16>::internal_Add_T_Zone_ptr_b3f8d(
                     &raw mut surrogate_pair,
                     Utf16::TrailSurrogate(c),
                     Self::zone(this),
@@ -237,7 +234,7 @@ impl TextBuilder_0 {
 
     pub unsafe fn AddAtom(this: *mut Self, mut atom: *mut Tree) {
         Self::FlushCharacters(this);
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+        base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
             &raw mut (*this).text_.base,
             &raw mut atom,
         );
@@ -245,7 +242,7 @@ impl TextBuilder_0 {
 
     pub unsafe fn AddTerm(this: *mut Self, mut term: *mut Tree) {
         Self::FlushText(this);
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+        base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
             (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
             &raw mut term,
         );
@@ -266,7 +263,10 @@ impl TextBuilder_0 {
         if ClassRanges::is_negated(cc) {
             let negated_ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 Self::zone(this),
-                ZoneList::<CharacterRange>::new_i32(ZoneList::<CharacterRange>::length(ranges), Self::zone(this)),
+                ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(
+                    ZoneList::<CharacterRange>::length(ranges),
+                    Self::zone(this),
+                ),
             );
             CharacterRange::Negate(ranges, negated_ranges, Self::zone(this));
             ranges = negated_ranges;
@@ -283,7 +283,7 @@ impl TextBuilder_0 {
             if from <= kTrailSurrogateEnd && to >= kLeadSurrogateStart {
                 return true;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         false
     }
@@ -313,19 +313,19 @@ impl TextBuilder_0 {
             let mut char_vector = ZoneList::<u16>::ToConstVector((*this).characters_);
             let num_chars = char_vector.length();
             if num_chars > 1 {
-                let prefix = char_vector.SubVector(0, num_chars.wrapping_sub(1) as usize);
-                <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_3beb1::<Atom>(
+                let prefix = char_vector.SubVector(0, (num_chars - 1) as usize);
+                base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_3beb1::<Atom>(
                     &raw mut (*this).text_.base,
                     &mut Zone::internal_New_T_102_41a51::<Atom>(Self::zone(this), Atom::new(prefix)),
                 );
-                char_vector = char_vector.SubVector(num_chars.wrapping_sub(1) as usize, num_chars as usize);
+                char_vector = char_vector.SubVector((num_chars - 1) as usize, num_chars as usize);
             }
             (*this).characters_ = std::ptr::null_mut::<ZoneList<u16>>();
             atom = Zone::internal_New_T_102_41a51::<Atom>(Self::zone(this), Atom::new(char_vector)) as *mut Tree;
             return atom;
-        } else if !<base_SmallVector_cb3a9<*mut Tree, 8>>::empty(&raw const (*this).text_.base) {
-            atom = *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).text_.base);
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::pop_back(&raw mut (*this).text_.base, 1);
+        } else if !base_SmallVector_cb3a9::<*mut Tree, 8>::empty(&raw const (*this).text_.base) {
+            atom = *base_SmallVector_cb3a9::<*mut Tree, 8>::back(&raw mut (*this).text_.base);
+            base_SmallVector_cb3a9::<*mut Tree, 8>::pop_back(&raw mut (*this).text_.base, 1);
             return atom;
         }
         std::ptr::null_mut::<Tree>()
@@ -334,12 +334,12 @@ impl TextBuilder_0 {
     pub unsafe fn ToRegExp(this: *mut Self) -> *mut Tree {
         Self::FlushText(this);
         let number_of_terms =
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::size((*this).terms_ as *const base_SmallVector_cb3a9<*mut Tree, 8>);
+            base_SmallVector_cb3a9::<*mut Tree, 8>::size((*this).terms_ as *const base_SmallVector_cb3a9<*mut Tree, 8>);
         if number_of_terms == 0 {
             return Zone::internal_New_T_102_41a51::<Empty>(Self::zone(this), Empty::new()) as *mut Tree;
         }
         if number_of_terms == 1 {
-            return *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(
+            return *base_SmallVector_cb3a9::<*mut Tree, 8>::back(
                 (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
             );
         }
@@ -349,10 +349,10 @@ impl TextBuilder_0 {
                 Self::zone(this),
                 ZoneList::<*mut Tree>::new(
                     base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                        <base_SmallVector_cb3a9<*mut Tree, 8>>::begin(
+                        base_SmallVector_cb3a9::<*mut Tree, 8>::begin(
                             (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
                         ),
-                        <base_SmallVector_cb3a9<*mut Tree, 8>>::size(
+                        base_SmallVector_cb3a9::<*mut Tree, 8>::size(
                             (*this).terms_ as *const base_SmallVector_cb3a9<*mut Tree, 8>,
                         ),
                     )
@@ -456,8 +456,8 @@ impl Builder_0 {
         (*this).zone_ = zone;
         (*this).pending_empty_ = false;
         (*this).flags_ = flags;
-        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).terms_, zone);
-        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).alternatives_, zone);
+        SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).terms_, zone);
+        SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).alternatives_, zone);
         TextBuilder_0::ctor(&raw mut (*this).text_builder_, zone, &raw mut (*this).terms_, flags);
     }
 
@@ -514,7 +514,7 @@ impl Builder_0 {
             TextBuilder_0::AddAtom(Self::text_builder(this), term);
         } else {
             Self::FlushText(this);
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+            base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
                 &raw mut (*this).terms_.base,
                 &raw mut term,
             );
@@ -527,7 +527,7 @@ impl Builder_0 {
             TextBuilder_0::AddTerm(Self::text_builder(this), term);
         } else {
             Self::FlushText(this);
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+            base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
                 &raw mut (*this).terms_.base,
                 &raw mut term,
             );
@@ -537,7 +537,7 @@ impl Builder_0 {
     pub unsafe fn AddAssertion(this: *mut Self, mut assert_: *mut Tree) {
         (*this).pending_empty_ = false;
         Self::FlushText(this);
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+        base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
             &raw mut (*this).terms_.base,
             &raw mut assert_,
         );
@@ -548,11 +548,11 @@ impl Builder_0 {
 
     pub unsafe fn FlushTerms(this: *mut Self) {
         Self::FlushText(this);
-        let num_terms = <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).terms_.base);
+        let num_terms = base_SmallVector_cb3a9::<*mut Tree, 8>::size(&raw const (*this).terms_.base);
         let mut alternative: *mut Tree = if num_terms == 0 {
             Zone::internal_New_T_102_41a51::<Empty>(Self::zone(this), Empty::new()) as *mut Tree
         } else if num_terms == 1 {
-            *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).terms_.base)
+            *base_SmallVector_cb3a9::<*mut Tree, 8>::back(&raw mut (*this).terms_.base)
         } else {
             Zone::New_Alternative(
                 Self::zone(this),
@@ -560,8 +560,8 @@ impl Builder_0 {
                     Self::zone(this),
                     ZoneList::<*mut Tree>::new(
                         base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                            <base_SmallVector_cb3a9<*mut Tree, 8>>::begin(&raw mut (*this).terms_.base),
-                            <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).terms_.base),
+                            base_SmallVector_cb3a9::<*mut Tree, 8>::begin(&raw mut (*this).terms_.base),
+                            base_SmallVector_cb3a9::<*mut Tree, 8>::size(&raw const (*this).terms_.base),
                         )
                         .to_Vector_const_Tree_ptr_Tree_ptr(),
                         Self::zone(this),
@@ -569,21 +569,21 @@ impl Builder_0 {
                 ),
             ) as *mut Tree
         };
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+        base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
             &raw mut (*this).alternatives_.base,
             &raw mut alternative,
         );
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(&raw mut (*this).terms_.base);
+        base_SmallVector_cb3a9::<*mut Tree, 8>::clear(&raw mut (*this).terms_.base);
     }
 
     pub unsafe fn ToRegExp(this: *mut Self) -> *mut Tree {
         Self::FlushTerms(this);
-        let num_alternatives = <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).alternatives_.base);
+        let num_alternatives = base_SmallVector_cb3a9::<*mut Tree, 8>::size(&raw const (*this).alternatives_.base);
         if num_alternatives == 0 {
             return Zone::internal_New_T_102_41a51::<Empty>(Self::zone(this), Empty::new()) as *mut Tree;
         }
         if num_alternatives == 1 {
-            return *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).alternatives_.base);
+            return *base_SmallVector_cb3a9::<*mut Tree, 8>::back(&raw mut (*this).alternatives_.base);
         }
         Zone::New_Disjunction(
             Self::zone(this),
@@ -591,8 +591,8 @@ impl Builder_0 {
                 Self::zone(this),
                 ZoneList::<*mut Tree>::new(
                     base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                        <base_SmallVector_cb3a9<*mut Tree, 8>>::begin(&raw mut (*this).alternatives_.base),
-                        <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).alternatives_.base),
+                        base_SmallVector_cb3a9::<*mut Tree, 8>::begin(&raw mut (*this).alternatives_.base),
+                        base_SmallVector_cb3a9::<*mut Tree, 8>::size(&raw const (*this).alternatives_.base),
                     )
                     .to_Vector_const_Tree_ptr_Tree_ptr(),
                     Self::zone(this),
@@ -615,9 +615,9 @@ impl Builder_0 {
         let mut atom = TextBuilder_0::PopLastAtom(Self::text_builder(this));
         if !atom.is_null() {
             Self::FlushText(this);
-        } else if !<base_SmallVector_cb3a9<*mut Tree, 8>>::empty(&raw const (*this).terms_.base) {
-            atom = *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).terms_.base);
-            <base_SmallVector_cb3a9<*mut Tree, 8>>::pop_back(&raw mut (*this).terms_.base, 1);
+        } else if !base_SmallVector_cb3a9::<*mut Tree, 8>::empty(&raw const (*this).terms_.base) {
+            atom = *base_SmallVector_cb3a9::<*mut Tree, 8>::back(&raw mut (*this).terms_.base);
+            base_SmallVector_cb3a9::<*mut Tree, 8>::pop_back(&raw mut (*this).terms_.base, 1);
             if ((**(atom as *const *const Tree_vtable)).IsLookaround)(atom) {
                 // With /u or /v, lookarounds are not quantifiable.
                 if Self::IsUnicodeMode(this) {
@@ -635,7 +635,7 @@ impl Builder_0 {
                 if min == 0 {
                     return true;
                 }
-                <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+                base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_08e09(
                     &raw mut (*this).terms_.base,
                     &raw mut atom,
                 );
@@ -645,7 +645,7 @@ impl Builder_0 {
             // Only call immediately after adding an atom or character!
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_3beb1::<Quantifier>(
+        base_SmallVector_cb3a9::<*mut Tree, 8>::base_emplace_back_T_219_3beb1::<Quantifier>(
             &raw mut (*this).terms_.base,
             &mut Zone::internal_New_T_102_41a51::<Quantifier>(
                 Self::zone(this),
@@ -779,7 +779,7 @@ pub struct ParserState<const MODE: i32, T = Builder_0> {
     /// participating in the current state (i.e. they cannot match).
     /// Capture indices are not participating if they were created in a different
     /// alternative.
-    pub non_participating_capture_group_intervals_: SmallZoneVector_Interval_1,
+    pub non_participating_capture_group_intervals_: SmallZoneVector<Interval, 1>,
 }
 
 impl ParserState<0> {
@@ -801,14 +801,16 @@ impl ParserState<0> {
         (*this).lookaround_type_ = lookaround_type;
         (*this).disjunction_capture_index_ = disjunction_capture_index;
         (*this).capture_name_ = capture_name;
-        SmallZoneVector_Interval_1::ctor::<{ base_kInlineSize_d423a }>(
+        SmallZoneVector::<Interval, 1>::ctor::<{ base_kInlineSize_d423a }>(
             &raw mut (*this).non_participating_capture_group_intervals_,
             zone,
         );
         if !previous_state.is_null() {
-            SmallVector_Interval_1_bd67::insert_SmallZoneVector_Interval_1(
+            base_SmallVector_cb3a9::<Interval, 1>::insert_SmallZoneVector_Interval_1(
                 &raw mut (*this).non_participating_capture_group_intervals_.base,
-                SmallVector_Interval_1_bd67::begin(&raw mut (*this).non_participating_capture_group_intervals_.base),
+                base_SmallVector_cb3a9::<Interval, 1>::begin(
+                    &raw mut (*this).non_participating_capture_group_intervals_.base,
+                ),
                 &raw const (*previous_state).non_participating_capture_group_intervals_,
             );
         }
@@ -833,14 +835,16 @@ impl ParserState<1, Builder_1> {
         (*this).lookaround_type_ = lookaround_type;
         (*this).disjunction_capture_index_ = disjunction_capture_index;
         (*this).capture_name_ = capture_name;
-        SmallZoneVector_Interval_1::ctor::<{ base_kInlineSize_d423a }>(
+        SmallZoneVector::<Interval, 1>::ctor::<{ base_kInlineSize_d423a }>(
             &raw mut (*this).non_participating_capture_group_intervals_,
             zone,
         );
         if !previous_state.is_null() {
-            SmallVector_Interval_1_bd67::insert_SmallZoneVector_Interval_1(
+            base_SmallVector_cb3a9::<Interval, 1>::insert_SmallZoneVector_Interval_1(
                 &raw mut (*this).non_participating_capture_group_intervals_.base,
-                SmallVector_Interval_1_bd67::begin(&raw mut (*this).non_participating_capture_group_intervals_.base),
+                base_SmallVector_cb3a9::<Interval, 1>::begin(
+                    &raw mut (*this).non_participating_capture_group_intervals_.base,
+                ),
                 &raw const (*previous_state).non_participating_capture_group_intervals_,
             );
         }
@@ -879,7 +883,7 @@ impl<const MODE: i32, T: Copy> ParserState<MODE, T> {
     pub unsafe fn capture_name(this: *const Self) -> *const ZoneVector<u16> { (*this).capture_name_ }
 
     #[inline]
-    pub unsafe fn non_participating_capture_group_intervals(this: *const Self) -> *const SmallZoneVector_Interval_1 {
+    pub unsafe fn non_participating_capture_group_intervals(this: *const Self) -> *const SmallZoneVector<Interval, 1> {
         &raw const (*this).non_participating_capture_group_intervals_
     }
 
@@ -938,20 +942,22 @@ impl<const MODE: i32, T: Copy> ParserState<MODE, T> {
         let from = Self::capture_index(this).wrapping_add(1);
         let to = captures_started;
         // Extend the last interval if we increase its range by exactly 1.
-        if !SmallVector_Interval_1_bd67::empty(
-            Self::non_participating_capture_group_intervals(this) as *const SmallVector_Interval_1_bd67
-        ) && (*SmallVector_Interval_1_bd67::back_const(
-            Self::non_participating_capture_group_intervals(this) as *const SmallVector_Interval_1_bd67
-        ))
+        if !base_SmallVector_cb3a9::<Interval, 1>::empty(
+            Self::non_participating_capture_group_intervals(this) as *const base_SmallVector_cb3a9<Interval, 1>
+        ) && (*base_SmallVector_cb3a9::<Interval, 1>::back_const(Self::non_participating_capture_group_intervals(
+            this,
+        )
+            as *const base_SmallVector_cb3a9<Interval, 1>))
         .to()
         .wrapping_add(1)
             == to
         {
-            let interval =
-                SmallVector_Interval_1_bd67::back(&raw mut (*this).non_participating_capture_group_intervals_.base);
+            let interval = base_SmallVector_cb3a9::<Interval, 1>::back(
+                &raw mut (*this).non_participating_capture_group_intervals_.base,
+            );
             *interval = Interval::Union(interval, Interval::new_i32(from, to));
         } else {
-            SmallVector_Interval_1_bd67::push_back(
+            base_SmallVector_cb3a9::<Interval, 1>::push_back(
                 &raw mut (*this).non_participating_capture_group_intervals_.base,
                 Interval::new_i32(from, to),
             );
@@ -961,7 +967,7 @@ impl<const MODE: i32, T: Copy> ParserState<MODE, T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl<CharT, const MODE: i32 = 0> {
+pub struct ParserImpl<CharT, const MODE: i32> {
     pub no_gc_: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub zone_: *mut Zone,
     pub error_: Error,
@@ -994,7 +1000,7 @@ pub struct ParserImpl<CharT, const MODE: i32 = 0> {
     pub stack_limit_: usize,
 }
 
-impl<CharT: Copy> ParserImpl<CharT> {
+impl<CharT: Copy> ParserImpl<CharT, 0> {
     #[inline]
     pub unsafe fn local_add_unicode_case_equivalents_const_066ef(this: *const Self) -> bool {
         Self::IsUnicodeMode(this) && Self::ignore_case(this)
@@ -1034,14 +1040,14 @@ impl<CharT: Copy> ParserImpl<CharT> {
             let capture_it = __Cr_map_70abd::<
                 *mut Capture,
                 *mut ZoneList<i32>,
-                ParserImpl_CaptureNameLess<CharT>,
+                ParserImpl_CaptureNameLess<CharT, 0>,
                 __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
             >::find_Capture_ptr_ref(
                 (*this).named_captures_
                     as *mut __Cr_map_70abd<
                         *mut Capture,
                         *mut ZoneList<i32>,
-                        ParserImpl_CaptureNameLess<CharT>,
+                        ParserImpl_CaptureNameLess<CharT, 0>,
                         __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                     >,
                 &raw const search_capture,
@@ -1055,14 +1061,14 @@ impl<CharT: Copy> ParserImpl<CharT> {
                 __Cr_map_70abd::<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT>,
+                    ParserImpl_CaptureNameLess<CharT, 0>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >::end(
                     (*this).named_captures_
                         as *mut __Cr_map_70abd<
                             *mut Capture,
                             *mut ZoneList<i32>,
-                            ParserImpl_CaptureNameLess<CharT>,
+                            ParserImpl_CaptureNameLess<CharT, 0>,
                             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                         >,
                 ),
@@ -1075,7 +1081,7 @@ impl<CharT: Copy> ParserImpl<CharT> {
             for index in rt::values(ZoneList::<i32>::begin(range_1), ZoneList::<i32>::end(range_1)) {
                 BackReference::add_capture(ref_, Self::GetCapture(this, index), Self::zone(this));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1090,28 +1096,28 @@ impl<CharT: Copy> ParserImpl<CharT> {
         let mut begin_1 = __Cr_map_70abd::<
             *mut Capture,
             *mut ZoneList<i32>,
-            ParserImpl_CaptureNameLess<CharT>,
+            ParserImpl_CaptureNameLess<CharT, 0>,
             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
         >::begin(
             (*this).named_captures_
                 as *mut __Cr_map_70abd<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT>,
+                    ParserImpl_CaptureNameLess<CharT, 0>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >,
         );
         let end_1 = __Cr_map_70abd::<
             *mut Capture,
             *mut ZoneList<i32>,
-            ParserImpl_CaptureNameLess<CharT>,
+            ParserImpl_CaptureNameLess<CharT, 0>,
             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
         >::end(
             (*this).named_captures_
                 as *mut __Cr_map_70abd<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT>,
+                    ParserImpl_CaptureNameLess<CharT, 0>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >,
         );
@@ -1192,7 +1198,7 @@ impl<CharT: Copy> ParserImpl<CharT> {
             } else {
                 LookupPropertyValueName_0(
                     property,
-                    if negate { c"N".as_ptr() as *const [i8; 2] } else { c"Y".as_ptr() as *const [i8; 2] } as *const i8,
+                    if negate { rt::literal(b"N\0") } else { rt::literal(b"Y\0") } as *const i8,
                     false,
                     add_to_ranges,
                     add_to_strings,
@@ -1261,7 +1267,7 @@ impl<CharT: Copy> ParserImpl<CharT> {
         if Self::ignore_case(this) {
             let new_ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 Self::zone(this),
-                ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)),
+                ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
             );
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                 new_ranges,
@@ -1340,7 +1346,7 @@ impl<CharT: Copy> ParserImpl<CharT, 1> {
                 Self::ReportError(this, error::kInvalidNamedCaptureReference);
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1403,7 +1409,7 @@ impl<CharT: Copy> ParserImpl<CharT, 1> {
             } else {
                 LookupPropertyValueName_1(
                     property,
-                    if negate { c"N".as_ptr() as *const [i8; 2] } else { c"Y".as_ptr() as *const [i8; 2] } as *const i8,
+                    if negate { rt::literal(b"N\0") } else { rt::literal(b"Y\0") } as *const i8,
                     false,
                     add_to_ranges,
                     add_to_strings,
@@ -1614,11 +1620,11 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                 ) {
                     let mut is_duplicate = true;
                     for interval in rt::values(
-                        SmallVector_Interval_1_bd67::begin_const(
-                            non_participating_capture_group_intervals as *const SmallVector_Interval_1_bd67,
+                        base_SmallVector_cb3a9::<Interval, 1>::begin_const(
+                            non_participating_capture_group_intervals as *const base_SmallVector_cb3a9<Interval, 1>,
                         ),
-                        SmallVector_Interval_1_bd67::end_const(
-                            non_participating_capture_group_intervals as *const SmallVector_Interval_1_bd67,
+                        base_SmallVector_cb3a9::<Interval, 1>::end_const(
+                            non_participating_capture_group_intervals as *const base_SmallVector_cb3a9<Interval, 1>,
                         ),
                     ) {
                         // We can stop as soon as we are inside one non-participating
@@ -1666,10 +1672,10 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
             &raw const capture,
             &mut Zone::internal_New_T_102_41a51::<ZoneList<i32>>(
                 Self::zone(this),
-                ZoneList::<i32>::new_i32(1, Self::zone(this)),
+                ZoneList::<i32>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
             ),
         );
-        ZoneList::<i32>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<i32>::internal_Add_T_Zone_ptr_b3f8d(
             (*__map_iterator::<__tree_iterator_42b5>::__Cr_op_arrow_const_f7497(&raw const entry.first)).second,
             index,
             Self::zone(this),
@@ -1687,11 +1693,11 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         if (*this).captures_.is_null() {
             (*this).captures_ = Zone::internal_New_T_102_41a51::<ZoneList<*mut Capture>>(
                 Self::zone(this),
-                ZoneList::<*mut Capture>::new_i32(known_captures, Self::zone(this)),
+                ZoneList::<*mut Capture>::internal_new_i32_Zone_ptr_73e29(known_captures, Self::zone(this)),
             );
         }
         while ZoneList::<*mut Capture>::length((*this).captures_) < known_captures {
-            ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_b3f8d(
                 (*this).captures_,
                 Zone::internal_New_T_102_41a51::<Capture>(
                     Self::zone(this),
@@ -1700,7 +1706,7 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                 Self::zone(this),
             );
         }
-        *ZoneList::<*mut Capture>::at((*this).captures_, index.wrapping_sub(1))
+        *ZoneList::<*mut Capture>::at((*this).captures_, index - 1)
     }
 }
 
@@ -1708,7 +1714,7 @@ pub const kEndMarker: u32 = 1 << 21;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl_CaptureNameLess<CharT, const MODE: i32 = 0> {
+pub struct ParserImpl_CaptureNameLess<CharT, const MODE: i32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<CharT>,
 }
@@ -1722,7 +1728,7 @@ impl<CharT: Copy, const MODE: i32> ParserImpl_CaptureNameLess<CharT, MODE> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl_ForceUnicodeScope<CharT, const MODE: i32 = 0> {
+pub struct ParserImpl_ForceUnicodeScope<CharT, const MODE: i32> {
     pub parser_: *mut ParserImpl<CharT, MODE>,
 }
 
@@ -2263,7 +2269,7 @@ impl<const MODE: i32> ParserImpl<u8, MODE> {
                 if !Self::has_next(this) {
                     return false;
                 }
-                ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut (Self::current(this) as i8));
+                ZoneVector::<i8>::internal_push_back_T_6f541(name_1, &mut (Self::current(this) as i8));
                 Self::local_Advance_734ab(this);
             }
             if Self::current(this) == b'=' as u32 {
@@ -2275,16 +2281,16 @@ impl<const MODE: i32> ParserImpl<u8, MODE> {
                     if !Self::has_next(this) {
                         return false;
                     }
-                    ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut (Self::current(this) as i8));
+                    ZoneVector::<i8>::internal_push_back_T_6f541(name_2, &mut (Self::current(this) as i8));
                     Self::local_Advance_734ab(this);
                 }
-                ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut 0); // null-terminate string.
+                ZoneVector::<i8>::internal_push_back_T_6f541(name_2, &mut 0); // null-terminate string.
             }
         } else {
             return false;
         }
         Self::local_Advance_734ab(this);
-        ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut 0); // null-terminate string.
+        ZoneVector::<i8>::internal_push_back_T_6f541(name_1, &mut 0); // null-terminate string.
         true
     }
 
@@ -2551,7 +2557,7 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
             let c1 = Self::InputAt(this, position);
             if Utf16::IsTrailSurrogate(c1 as i32) {
                 res = Utf16::CombineSurrogatePair(c0 as u32, c1 as u32) as u32;
-                position = position.wrapping_add(1);
+                position += 1;
             }
         }
         res
@@ -2567,7 +2573,7 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
             let c1 = Self::InputAt(this, position);
             if Utf16::IsTrailSurrogate(c1 as i32) {
                 res = Utf16::CombineSurrogatePair(c0 as u32, c1 as u32) as u32;
-                position = position.wrapping_add(1);
+                position += 1;
             }
         }
         (*this).next_pos_ = position;
@@ -3005,7 +3011,7 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
                 if !Self::has_next(this) {
                     return false;
                 }
-                ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut (Self::current(this) as i8));
+                ZoneVector::<i8>::internal_push_back_T_6f541(name_1, &mut (Self::current(this) as i8));
                 Self::local_Advance_0bedf(this);
             }
             if Self::current(this) == b'=' as u32 {
@@ -3017,16 +3023,16 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
                     if !Self::has_next(this) {
                         return false;
                     }
-                    ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut (Self::current(this) as i8));
+                    ZoneVector::<i8>::internal_push_back_T_6f541(name_2, &mut (Self::current(this) as i8));
                     Self::local_Advance_0bedf(this);
                 }
-                ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut 0); // null-terminate string.
+                ZoneVector::<i8>::internal_push_back_T_6f541(name_2, &mut 0); // null-terminate string.
             }
         } else {
             return false;
         }
         Self::local_Advance_0bedf(this);
-        ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut 0); // null-terminate string.
+        ZoneVector::<i8>::internal_push_back_T_6f541(name_1, &mut 0); // null-terminate string.
         true
     }
 
@@ -3242,7 +3248,7 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
     }
 }
 
-impl ParserImpl<u8> {
+impl ParserImpl<u8, 0> {
     /// Pattern ::
     ///   Disjunction
     pub unsafe fn local_ParsePattern_54807(this: *mut Self) -> *mut Tree {
@@ -3365,7 +3371,7 @@ impl ParserImpl<u8> {
                 }
                 46 /* '.' */ => {
                     Self::local_Advance_734ab(this);
-                    let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
+                    let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)));
                     if Builder_0::dotall(builder) {
                         // Everything.
                         CharacterRange::AddClassEscape(standard_character_set::kEverything, ranges, false, Self::zone(this));
@@ -3502,7 +3508,7 @@ impl ParserImpl<u8> {
                         //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
                             let next = Self::local_Next_84f99(this);
-                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
+                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)));
                             let parsed_character_class_escape = Self::local_TryParseCharacterClassEscape_u32_InClassEscapeState_ZoneList_CharacterRange__4b029(this, next, in_class_escape_state::kNotInClass, ranges, std::ptr::null_mut::<CharacterClassStrings>(), Self::zone(this), Self::local_add_unicode_case_equivalents_const_066ef(this));
                             if (*this).failed_ {
                                 return std::ptr::null_mut::<Tree>();
@@ -3518,7 +3524,7 @@ impl ParserImpl<u8> {
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
                             let next = Self::local_Next_84f99(this);
-                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
+                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)));
                             let mut strings: *mut CharacterClassStrings = std::ptr::null_mut::<CharacterClassStrings>();
                             if Self::unicode_sets(this) {
                                 strings = Zone::internal_New_Zone_ptr_102_01757::<base_Vector_d161b<u32>, *mut Tree, CharacterClassStringLess>(Self::zone(this), Self::zone(this));
@@ -3790,10 +3796,10 @@ impl ParserImpl<u8> {
             if (*this).named_back_references_.is_null() {
                 (*this).named_back_references_ = Zone::internal_New_T_102_41a51::<ZoneList<*mut BackReference>>(
                     Self::zone(this),
-                    ZoneList::<*mut BackReference>::new_i32(1, Self::zone(this)),
+                    ZoneList::<*mut BackReference>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
                 );
             }
-            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_b3f8d(
                 (*this).named_back_references_,
                 atom,
                 Self::zone(this),
@@ -4017,10 +4023,10 @@ impl ParserImpl<u8> {
         Self::local_Advance_734ab(this);
         let mut string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
             Self::zone(this),
-            ZoneList::<u32>::new_i32(4, Self::zone(this)),
+            ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
         );
         rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
-        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         rt::local!(string_builder, TextBuilder_0);
         TextBuilder_0::ctor(string_builder, Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
@@ -4035,9 +4041,9 @@ impl ParserImpl<u8> {
                 );
                 string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
                     Self::zone(this),
-                    ZoneList::<u32>::new_i32(4, Self::zone(this)),
+                    ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
                 );
-                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                base_SmallVector_cb3a9::<*mut Tree, 8>::clear(
                     string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
                 );
                 Self::local_Advance_734ab(this);
@@ -4049,7 +4055,7 @@ impl ParserImpl<u8> {
                 if Self::ignore_case(this) {
                     c = u_foldCase_78(c as i32, 0) as u32;
                 }
-                ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47(string, c, Self::zone(this));
+                ZoneList::<u32>::internal_Add_T_Zone_ptr_b3f8d(string, c, Self::zone(this));
                 TextBuilder_0::AddUnicodeCharacter(string_builder, c);
             }
         }
@@ -4078,7 +4084,7 @@ impl ParserImpl<u8> {
     ) -> ClassSetResult_0 {
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             Self::zone(this),
-            ZoneList::<CharacterRange>::new_i32(1, Self::zone(this)),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
         );
         let strings = Zone::internal_New_Zone_ptr_102_01757::<
             base_Vector_d161b<u32>,
@@ -4182,7 +4188,7 @@ impl ParserImpl<u8> {
     ) -> ClassSetResult_0 {
         let operands = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
             Self::zone(this),
-            ZoneList::<*mut Tree>::new_i32(2, Self::zone(this)),
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
         // Add the lhs to operands if necessary.
         // Either the lhs values were added to |ranges|/|strings| (in which case
@@ -4190,7 +4196,7 @@ impl ParserImpl<u8> {
         // passed as |first_operand| (in which case |ranges| and |strings| are empty).
         let mut may_contain_strings = MayContainStrings_0(first_operand_type, first_operand);
         if !first_operand.tree.is_null() {
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, first_operand.tree, Self::zone(this));
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, first_operand.tree, Self::zone(this));
         }
         let mut last_type = first_operand_type;
         while Self::has_more(this) && Self::current(this) != b']' as u32 {
@@ -4266,14 +4272,14 @@ impl ParserImpl<u8> {
                     {
                         may_contain_strings |=
                             !map_Vector_const_u32_40d0::empty(strings as *const map_Vector_const_u32_40d0);
-                        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+                        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                             operands,
                             Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree,
                             Self::zone(this),
                         );
                         ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                             Self::zone(this),
-                            ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)),
+                            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
                         );
                         strings = Zone::internal_New_Zone_ptr_102_01757::<
                             base_Vector_d161b<u32>,
@@ -4281,7 +4287,7 @@ impl ParserImpl<u8> {
                             CharacterClassStringLess,
                         >(Self::zone(this), Self::zone(this));
                     }
-                    ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, operand.tree, Self::zone(this));
+                    ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, operand.tree, Self::zone(this));
                 }
             }
         }
@@ -4300,7 +4306,7 @@ impl ParserImpl<u8> {
             || !map_Vector_const_u32_40d0::empty(strings as *const map_Vector_const_u32_40d0)
         {
             may_contain_strings |= !map_Vector_const_u32_40d0::empty(strings as *const map_Vector_const_u32_40d0);
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                 operands,
                 Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree,
                 Self::zone(this),
@@ -4337,9 +4343,9 @@ impl ParserImpl<u8> {
         let mut may_contain_strings = MayContainStrings_0(first_operand_type, first_operand);
         let operands = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
             Self::zone(this),
-            ZoneList::<*mut Tree>::new_i32(2, Self::zone(this)),
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
-        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, first_operand.tree, Self::zone(this));
+        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, first_operand.tree, Self::zone(this));
         while Self::has_more(this) && Self::current(this) != b']' as u32 {
             if Self::current(this) != b'&' as u32 || Self::local_Next_84f99(this) != b'&' as u32 {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kInvalidClassSetOperation), false);
@@ -4359,7 +4365,7 @@ impl ParserImpl<u8> {
                 return ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), false);
             }
             may_contain_strings &= MayContainStrings_0(operand_type, operand);
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, operand.tree, Self::zone(this));
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, operand.tree, Self::zone(this));
         }
         if !Self::has_more(this) {
             return ClassSetResult_0::new(Self::ReportError(this, error::kUnterminatedCharacterClass), false);
@@ -4392,9 +4398,9 @@ impl ParserImpl<u8> {
         }
         let operands = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
             Self::zone(this),
-            ZoneList::<*mut Tree>::new_i32(2, Self::zone(this)),
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
-        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, first_operand.tree, Self::zone(this));
+        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, first_operand.tree, Self::zone(this));
         while Self::has_more(this) && Self::current(this) != b']' as u32 {
             if Self::current(this) != b'-' as u32 || Self::local_Next_84f99(this) != b'-' as u32 {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kInvalidClassSetOperation), false);
@@ -4409,7 +4415,7 @@ impl ParserImpl<u8> {
             if (*this).failed_ {
                 return ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), false);
             }
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, operand.tree, Self::zone(this));
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, operand.tree, Self::zone(this));
         }
         if !Self::has_more(this) {
             return ClassSetResult_0::new(Self::ReportError(this, error::kUnterminatedCharacterClass), false);
@@ -4438,7 +4444,7 @@ impl ParserImpl<u8> {
         }
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             Self::zone(this),
-            ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
         if Self::current(this) == b']' as u32 {
             Self::local_Advance_734ab(this);
@@ -5080,10 +5086,10 @@ impl ParserImpl<u8, 1> {
             if (*this).named_back_references_.is_null() {
                 (*this).named_back_references_ = Zone::internal_New_T_102_41a51::<ZoneList<*mut BackReference>>(
                     Self::zone(this),
-                    ZoneList::<*mut BackReference>::new_i32(1, Self::zone(this)),
+                    ZoneList::<*mut BackReference>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
                 );
             }
-            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_b3f8d(
                 (*this).named_back_references_,
                 atom,
                 Self::zone(this),
@@ -5257,10 +5263,10 @@ impl ParserImpl<u8, 1> {
         Self::local_Advance_734ab(this);
         let mut string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
             Self::zone(this),
-            ZoneList::<u32>::new_i32(4, Self::zone(this)),
+            ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
         );
         rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
-        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         let mut string_builder = TextBuilder_1::new(Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
         while Self::has_more(this) && Self::current(this) != b'}' as u32 {
@@ -5274,9 +5280,9 @@ impl ParserImpl<u8, 1> {
                 );
                 string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
                     Self::zone(this),
-                    ZoneList::<u32>::new_i32(4, Self::zone(this)),
+                    ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
                 );
-                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                base_SmallVector_cb3a9::<*mut Tree, 8>::clear(
                     string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
                 );
                 Self::local_Advance_734ab(this);
@@ -5288,7 +5294,7 @@ impl ParserImpl<u8, 1> {
                 if Self::ignore_case(this) {
                     c = u_foldCase_78(c as i32, 0) as u32;
                 }
-                ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47(string, c, Self::zone(this));
+                ZoneList::<u32>::internal_Add_T_Zone_ptr_b3f8d(string, c, Self::zone(this));
             }
         }
         contains_strings |= Self::local_AddClassString_ZoneList_u32_ptr_Tree_ptr_ZoneList_CharacterRan_959f9(
@@ -5670,7 +5676,7 @@ impl ParserImpl<u8, 1> {
     }
 }
 
-impl ParserImpl<u16> {
+impl ParserImpl<u16, 0> {
     pub unsafe fn local_ParsePattern_b941f(this: *mut Self) -> *mut Tree {
         let result = Self::local_ParseDisjunction_c7547(this);
         if (*this).failed_ {
@@ -5781,7 +5787,7 @@ impl ParserImpl<u16> {
                 }
                 46 /* '.' */ => {
                     Self::local_Advance_0bedf(this);
-                    let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
+                    let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)));
                     if Builder_0::dotall(builder) {
                         // Everything.
                         CharacterRange::AddClassEscape(standard_character_set::kEverything, ranges, false, Self::zone(this));
@@ -5918,7 +5924,7 @@ impl ParserImpl<u16> {
                         //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
                             let next = Self::local_Next_6efc3(this);
-                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
+                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)));
                             let parsed_character_class_escape = Self::local_TryParseCharacterClassEscape_u32_InClassEscapeState_ZoneList_CharacterRange__b6676(this, next, in_class_escape_state::kNotInClass, ranges, std::ptr::null_mut::<CharacterClassStrings>(), Self::zone(this), Self::local_add_unicode_case_equivalents_const_066ef(this));
                             if (*this).failed_ {
                                 return std::ptr::null_mut::<Tree>();
@@ -5934,7 +5940,7 @@ impl ParserImpl<u16> {
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
                             let next = Self::local_Next_6efc3(this);
-                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
+                            let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)));
                             let mut strings: *mut CharacterClassStrings = std::ptr::null_mut::<CharacterClassStrings>();
                             if Self::unicode_sets(this) {
                                 strings = Zone::internal_New_Zone_ptr_102_01757::<base_Vector_d161b<u32>, *mut Tree, CharacterClassStringLess>(Self::zone(this), Self::zone(this));
@@ -6206,10 +6212,10 @@ impl ParserImpl<u16> {
             if (*this).named_back_references_.is_null() {
                 (*this).named_back_references_ = Zone::internal_New_T_102_41a51::<ZoneList<*mut BackReference>>(
                     Self::zone(this),
-                    ZoneList::<*mut BackReference>::new_i32(1, Self::zone(this)),
+                    ZoneList::<*mut BackReference>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
                 );
             }
-            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_b3f8d(
                 (*this).named_back_references_,
                 atom,
                 Self::zone(this),
@@ -6426,10 +6432,10 @@ impl ParserImpl<u16> {
         Self::local_Advance_0bedf(this);
         let mut string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
             Self::zone(this),
-            ZoneList::<u32>::new_i32(4, Self::zone(this)),
+            ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
         );
         rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
-        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         rt::local!(string_builder, TextBuilder_0);
         TextBuilder_0::ctor(string_builder, Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
@@ -6444,9 +6450,9 @@ impl ParserImpl<u16> {
                 );
                 string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
                     Self::zone(this),
-                    ZoneList::<u32>::new_i32(4, Self::zone(this)),
+                    ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
                 );
-                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                base_SmallVector_cb3a9::<*mut Tree, 8>::clear(
                     string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
                 );
                 Self::local_Advance_0bedf(this);
@@ -6458,7 +6464,7 @@ impl ParserImpl<u16> {
                 if Self::ignore_case(this) {
                     c = u_foldCase_78(c as i32, 0) as u32;
                 }
-                ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47(string, c, Self::zone(this));
+                ZoneList::<u32>::internal_Add_T_Zone_ptr_b3f8d(string, c, Self::zone(this));
                 TextBuilder_0::AddUnicodeCharacter(string_builder, c);
             }
         }
@@ -6483,7 +6489,7 @@ impl ParserImpl<u16> {
     ) -> ClassSetResult_0 {
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             Self::zone(this),
-            ZoneList::<CharacterRange>::new_i32(1, Self::zone(this)),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
         );
         let strings = Zone::internal_New_Zone_ptr_102_01757::<
             base_Vector_d161b<u32>,
@@ -6579,7 +6585,7 @@ impl ParserImpl<u16> {
     ) -> ClassSetResult_0 {
         let operands = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
             Self::zone(this),
-            ZoneList::<*mut Tree>::new_i32(2, Self::zone(this)),
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
         // Add the lhs to operands if necessary.
         // Either the lhs values were added to |ranges|/|strings| (in which case
@@ -6587,7 +6593,7 @@ impl ParserImpl<u16> {
         // passed as |first_operand| (in which case |ranges| and |strings| are empty).
         let mut may_contain_strings = MayContainStrings_0(first_operand_type, first_operand);
         if !first_operand.tree.is_null() {
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, first_operand.tree, Self::zone(this));
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, first_operand.tree, Self::zone(this));
         }
         let mut last_type = first_operand_type;
         while Self::has_more(this) && Self::current(this) != b']' as u32 {
@@ -6663,14 +6669,14 @@ impl ParserImpl<u16> {
                     {
                         may_contain_strings |=
                             !map_Vector_const_u32_40d0::empty(strings as *const map_Vector_const_u32_40d0);
-                        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+                        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                             operands,
                             Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree,
                             Self::zone(this),
                         );
                         ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                             Self::zone(this),
-                            ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)),
+                            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
                         );
                         strings = Zone::internal_New_Zone_ptr_102_01757::<
                             base_Vector_d161b<u32>,
@@ -6678,7 +6684,7 @@ impl ParserImpl<u16> {
                             CharacterClassStringLess,
                         >(Self::zone(this), Self::zone(this));
                     }
-                    ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, operand.tree, Self::zone(this));
+                    ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, operand.tree, Self::zone(this));
                 }
             }
         }
@@ -6697,7 +6703,7 @@ impl ParserImpl<u16> {
             || !map_Vector_const_u32_40d0::empty(strings as *const map_Vector_const_u32_40d0)
         {
             may_contain_strings |= !map_Vector_const_u32_40d0::empty(strings as *const map_Vector_const_u32_40d0);
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(
                 operands,
                 Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree,
                 Self::zone(this),
@@ -6733,9 +6739,9 @@ impl ParserImpl<u16> {
         let mut may_contain_strings = MayContainStrings_0(first_operand_type, first_operand);
         let operands = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
             Self::zone(this),
-            ZoneList::<*mut Tree>::new_i32(2, Self::zone(this)),
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
-        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, first_operand.tree, Self::zone(this));
+        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, first_operand.tree, Self::zone(this));
         while Self::has_more(this) && Self::current(this) != b']' as u32 {
             if Self::current(this) != b'&' as u32 || Self::local_Next_6efc3(this) != b'&' as u32 {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kInvalidClassSetOperation), false);
@@ -6755,7 +6761,7 @@ impl ParserImpl<u16> {
                 return ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), false);
             }
             may_contain_strings &= MayContainStrings_0(operand_type, operand);
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, operand.tree, Self::zone(this));
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, operand.tree, Self::zone(this));
         }
         if !Self::has_more(this) {
             return ClassSetResult_0::new(Self::ReportError(this, error::kUnterminatedCharacterClass), false);
@@ -6787,9 +6793,9 @@ impl ParserImpl<u16> {
         }
         let operands = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
             Self::zone(this),
-            ZoneList::<*mut Tree>::new_i32(2, Self::zone(this)),
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
-        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, first_operand.tree, Self::zone(this));
+        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, first_operand.tree, Self::zone(this));
         while Self::has_more(this) && Self::current(this) != b']' as u32 {
             if Self::current(this) != b'-' as u32 || Self::local_Next_6efc3(this) != b'-' as u32 {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kInvalidClassSetOperation), false);
@@ -6804,7 +6810,7 @@ impl ParserImpl<u16> {
             if (*this).failed_ {
                 return ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), false);
             }
-            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, operand.tree, Self::zone(this));
+            ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, operand.tree, Self::zone(this));
         }
         if !Self::has_more(this) {
             return ClassSetResult_0::new(Self::ReportError(this, error::kUnterminatedCharacterClass), false);
@@ -6832,7 +6838,7 @@ impl ParserImpl<u16> {
         }
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             Self::zone(this),
-            ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(2, Self::zone(this)),
         );
         if Self::current(this) == b']' as u32 {
             Self::local_Advance_0bedf(this);
@@ -7474,10 +7480,10 @@ impl ParserImpl<u16, 1> {
             if (*this).named_back_references_.is_null() {
                 (*this).named_back_references_ = Zone::internal_New_T_102_41a51::<ZoneList<*mut BackReference>>(
                     Self::zone(this),
-                    ZoneList::<*mut BackReference>::new_i32(1, Self::zone(this)),
+                    ZoneList::<*mut BackReference>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
                 );
             }
-            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut BackReference>::internal_Add_T_Zone_ptr_b3f8d(
                 (*this).named_back_references_,
                 atom,
                 Self::zone(this),
@@ -7651,10 +7657,10 @@ impl ParserImpl<u16, 1> {
         Self::local_Advance_0bedf(this);
         let mut string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
             Self::zone(this),
-            ZoneList::<u32>::new_i32(4, Self::zone(this)),
+            ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
         );
         rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
-        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         let mut string_builder = TextBuilder_1::new(Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
         while Self::has_more(this) && Self::current(this) != b'}' as u32 {
@@ -7668,9 +7674,9 @@ impl ParserImpl<u16, 1> {
                 );
                 string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
                     Self::zone(this),
-                    ZoneList::<u32>::new_i32(4, Self::zone(this)),
+                    ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(4, Self::zone(this)),
                 );
-                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                base_SmallVector_cb3a9::<*mut Tree, 8>::clear(
                     string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
                 );
                 Self::local_Advance_0bedf(this);
@@ -7682,7 +7688,7 @@ impl ParserImpl<u16, 1> {
                 if Self::ignore_case(this) {
                     c = u_foldCase_78(c as i32, 0) as u32;
                 }
-                ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47(string, c, Self::zone(this));
+                ZoneList::<u32>::internal_Add_T_Zone_ptr_b3f8d(string, c, Self::zone(this));
             }
         }
         contains_strings |= Self::local_AddClassString_ZoneList_u32_ptr_Tree_ptr_ZoneList_CharacterRan_959f9(
@@ -8130,7 +8136,7 @@ pub unsafe fn ExtractStringsFromUnicodeSet(
     zone: *mut Zone,
 ) {
     rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
-    <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, zone);
+    SmallZoneVector::<*mut Tree, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, zone);
     rt::local!(string_builder, TextBuilder_0);
     TextBuilder_0::ctor(string_builder, zone, string_storage, flags);
     let needs_case_folding = IsIgnoreCase(flags);
@@ -8142,7 +8148,10 @@ pub unsafe fn ExtractStringsFromUnicodeSet(
         let s = getString(iter);
         let p = UnicodeString::getBuffer(s);
         let length = UnicodeString::length(s);
-        let string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(zone, ZoneList::<u32>::new_i32(length, zone));
+        let string = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
+            zone,
+            ZoneList::<u32>::internal_new_i32_Zone_ptr_73e29(length, zone),
+        );
         let mut i: i32 = 0;
         while i < length {
             let mut c = *p.offset(i as isize) as i32;
@@ -8165,14 +8174,14 @@ pub unsafe fn ExtractStringsFromUnicodeSet(
             if needs_case_folding {
                 c = u_foldCase_78(c, 0);
             }
-            ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47(string, c as u32, zone);
+            ZoneList::<u32>::internal_Add_T_Zone_ptr_b3f8d(string, c as u32, zone);
         }
         map_Vector_const_u32_40d0::emplace_Vector_u32_ref::<Tree>(
             strings as *mut map_Vector_const_u32_40d0,
             &mut ZoneList::<u32>::ToVector(string),
             &mut TextBuilder_0::ToRegExp(string_builder),
         );
-        <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>);
+        base_SmallVector_cb3a9::<*mut Tree, 8>::clear(string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>);
     }
 }
 
@@ -8200,7 +8209,7 @@ pub unsafe fn AddUnicodeSetRanges(
             &CharacterRange::Range(getRangeStart(set, i) as u32, getRangeEnd(set, i) as u32),
             zone,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -8292,21 +8301,21 @@ pub unsafe fn LookupSpecialPropertyValueName_0(
     flags: Flags<i32>,
     zone: *mut Zone,
 ) -> bool {
-    if NameEquals::<4>(name, c"Any".as_ptr() as *const [i8; 4]) {
+    if NameEquals::<4>(name, rt::literal(b"Any\0")) {
         if negate {
             // Leave the list of character ranges empty, since the negation of 'Any'
             // is the empty set.
         } else {
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(result, &CharacterRange::Everything(), zone);
         }
-    } else if NameEquals::<6>(name, c"ASCII".as_ptr() as *const [i8; 6]) {
+    } else if NameEquals::<6>(name, rt::literal(b"ASCII\0")) {
         {
             rt::local!(set, UnicodeSet);
             ctor_i32_i32(set, 0, 0x7F);
             let _set = rt::guard(set);
             AddUnicodeSetRanges(set, negate, flags, result, zone);
         }
-    } else if NameEquals::<9>(name, c"Assigned".as_ptr() as *const [i8; 9]) {
+    } else if NameEquals::<9>(name, rt::literal(b"Assigned\0")) {
         return LookupPropertyValueName_0(
             UCHAR_GENERAL_CATEGORY,
             c"Unassigned".as_ptr(),
@@ -8330,13 +8339,13 @@ pub unsafe fn LookupSpecialPropertyValueName_1(
     flags: Flags<i32>,
     zone: *mut Zone,
 ) -> bool {
-    if NameEquals::<4>(name, c"Any".as_ptr() as *const [i8; 4]) {
+    if NameEquals::<4>(name, rt::literal(b"Any\0")) {
         if negate {
             // Leave the list of character ranges empty, since the negation of 'Any'
             // is the empty set.
         }
-    } else if !NameEquals::<6>(name, c"ASCII".as_ptr() as *const [i8; 6]) {
-        if NameEquals::<9>(name, c"Assigned".as_ptr() as *const [i8; 9]) {
+    } else if !NameEquals::<6>(name, rt::literal(b"ASCII\0")) {
+        if NameEquals::<9>(name, rt::literal(b"Assigned\0")) {
             return LookupPropertyValueName_1(
                 UCHAR_GENERAL_CATEGORY,
                 c"Unassigned".as_ptr(),
@@ -8503,16 +8512,16 @@ impl Parser {
         if String__FlatContent::IsOneByte(&raw const content) {
             let v = String__FlatContent::ToOneByteVector(&raw const content);
             {
-                rt::local!(t_1, ParserImpl<u8>);
-                <ParserImpl<u8>>::ctor(t_1, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
-                <ParserImpl<u8>>::local_Parse_CompileData_ptr_c293e(t_1, result)
+                rt::local!(t_1, ParserImpl<u8, 0>);
+                ParserImpl::<u8, 0>::ctor(t_1, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
+                ParserImpl::<u8, 0>::local_Parse_CompileData_ptr_c293e(t_1, result)
             }
         } else {
             let v = String__FlatContent::ToUC16Vector(&raw const content);
             {
-                rt::local!(t_2, ParserImpl<u16>);
-                <ParserImpl<u16>>::ctor_u16_ptr(t_2, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
-                <ParserImpl<u16>>::local_Parse_CompileData_ptr_107a7(t_2, result)
+                rt::local!(t_2, ParserImpl<u16, 0>);
+                ParserImpl::<u16, 0>::ctor_u16_ptr(t_2, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
+                ParserImpl::<u16, 0>::local_Parse_CompileData_ptr_107a7(t_2, result)
             }
         }
     }

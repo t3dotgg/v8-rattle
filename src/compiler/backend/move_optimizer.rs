@@ -5,7 +5,7 @@
 // From src/compiler/backend/move-optimizer.cc, src/compiler/backend/move-optimizer.h
 
 use crate::lib::__algorithm::sort::sort_MoveOperands_ptr_ptr_fn;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_76855, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::{get, pair};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::src::base::small_map::{SmallMap_c691, SmallMap_c691_iterator, SmallMap_efe5, SmallMap_efe5_iterator};
 use crate::src::codegen::machine_type::machine_representation;
@@ -94,7 +94,7 @@ pub unsafe fn FindFirstNonEmptySlot(instr: *const Instruction) -> i32 {
             }
             ZoneVector::<*mut MoveOperands>::internal_clear_b4641(moves as *mut ZoneVector<*mut MoveOperands>); // Clear this redundant move.
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     i
 }
@@ -178,18 +178,18 @@ impl MoveOptimizer {
         let mut i: usize = 0;
         while i < Instruction::OutputCount(instruction) {
             OperandSet::InsertOp(&raw mut outputs, Instruction::OutputAt(instruction, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < Instruction::TempCount(instruction) {
             OperandSet::InsertOp(&raw mut outputs, Instruction::TempAt(instruction, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Input operands block elisions.
         let mut i: usize = 0;
         while i < Instruction::InputCount(instruction) {
             OperandSet::InsertOp(&raw mut inputs, Instruction::InputAt(instruction, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Elide moves made redundant by the instruction.
         for move_ in rt::values(
@@ -236,7 +236,7 @@ impl MoveOptimizer {
         let mut i: usize = 0;
         while i < Instruction::InputCount(from) {
             OperandSet::InsertOp(&raw mut dst_cant_be, Instruction::InputAt(from, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // If an operand is output to the instruction, we cannot move assignments
         // where it appears on the RHS, because we would lose its value before the
@@ -247,12 +247,12 @@ impl MoveOptimizer {
         let mut i: usize = 0;
         while i < Instruction::OutputCount(from) {
             OperandSet::InsertOp(&raw mut src_cant_be, Instruction::OutputAt(from, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < Instruction::TempCount(from) {
             OperandSet::InsertOp(&raw mut src_cant_be, Instruction::TempAt(from, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         for move_ in rt::values(
             ZoneVector::<*mut MoveOperands>::begin(from_moves as *mut ZoneVector<*mut MoveOperands>),
@@ -306,7 +306,7 @@ impl MoveOptimizer {
                 SmallMap_c691::base_end_0742d(move_candidates as *mut SmallMap_c691),
             ) {
                 let mut parts = *SmallMap_c691_iterator::base_op_deref_const_335bd(&raw const iter);
-                let move_ = __Cr_get_T_610_76855::<MoveKey, MoveOptimizer_MigrateMoves_Dummy>(&raw mut parts);
+                let move_ = get::<MoveKey, MoveOptimizer_MigrateMoves_Dummy>(&raw mut parts);
                 if src_cant_be.ContainsOpOrAlias(&raw const (*move_).source) {
                     OperandSet::InsertOp(&raw mut src_cant_be, &raw const (*move_).destination);
                     iter = SmallMap_c691::base_erase_iterator_ref_968f3(
@@ -538,14 +538,12 @@ impl MoveOptimizer {
                 let src = *MoveOperands::source_const(move_);
                 let dst = *MoveOperands::destination_const(move_);
                 let mut key = MoveKey { source: src, destination: dst };
-                let mut parts =
+                let pair { first: it, second: inserted } =
                     SmallMap_efe5::emplace_MoveKey_ref_i32(move_map as *mut SmallMap_efe5, &raw mut key, &mut 1);
-                let it = __Cr_get_T_610_8d36b::<SmallMap_efe5_iterator, bool>(&raw mut parts);
-                let inserted = __Cr_get_T_610_04e97::<SmallMap_efe5_iterator, bool>(&raw mut parts);
-                if !*inserted {
-                    let p_1 = &raw mut (*SmallMap_efe5_iterator::base_op_arrow_const_945fd(it)).second;
-                    *p_1 = (*p_1).wrapping_add(1);
-                    if (*SmallMap_efe5_iterator::base_op_arrow_const_945fd(it)).second
+                if !inserted {
+                    let p_2 = &raw mut (*SmallMap_efe5_iterator::base_op_arrow_const_945fd(&raw const it)).second;
+                    *p_2 = (*p_2).wrapping_add(1);
+                    if (*SmallMap_efe5_iterator::base_op_arrow_const_945fd(&raw const it)).second
                         == InstructionBlock::PredecessorCount(block)
                     {
                         correct_counts = correct_counts.wrapping_add(1);
@@ -570,15 +568,14 @@ impl MoveOptimizer {
                 &raw const iter,
                 SmallMap_efe5::base_end_df363(move_map as *mut SmallMap_efe5),
             ) {
-                let mut parts_2 = *SmallMap_efe5_iterator::base_op_deref_const_335bd(&raw const iter);
-                let move_ = __Cr_get_T_610_76855::<MoveKey, usize>(&raw mut parts_2);
-                let count = __Cr_get_T_610_04e97::<MoveKey, usize>(&raw mut parts_2);
-                if *count != InstructionBlock::PredecessorCount(block) {
+                let pair { first: move_, second: count } =
+                    *SmallMap_efe5_iterator::base_op_deref_const_335bd(&raw const iter);
+                if count != InstructionBlock::PredecessorCount(block) {
                     // Not all the moves in all the gaps are the same. Maybe some are. If
                     // there are such moves, we could move them, but the destination of the
                     // moves staying behind can't appear as a source of a common move,
                     // because the move staying behind will clobber this destination.
-                    OperandSet::InsertOp(&raw mut conflicting_srcs, &raw const (*move_).destination);
+                    OperandSet::InsertOp(&raw mut conflicting_srcs, &raw const move_.destination);
                     iter =
                         SmallMap_efe5::base_erase_iterator_ref_39d1c(move_map as *mut SmallMap_efe5, &raw const iter);
                 } else {
@@ -595,10 +592,9 @@ impl MoveOptimizer {
                     &raw const iter,
                     SmallMap_efe5::base_end_df363(move_map as *mut SmallMap_efe5),
                 ) {
-                    let mut parts_3 = *SmallMap_efe5_iterator::base_op_deref_const_335bd(&raw const iter);
-                    let move_ = __Cr_get_T_610_76855::<MoveKey, usize>(&raw mut parts_3);
-                    if conflicting_srcs.ContainsOpOrAlias(&raw const (*move_).source) {
-                        OperandSet::InsertOp(&raw mut conflicting_srcs, &raw const (*move_).destination);
+                    let move_ = (*SmallMap_efe5_iterator::base_op_deref_const_335bd(&raw const iter)).first;
+                    if conflicting_srcs.ContainsOpOrAlias(&raw const move_.source) {
+                        OperandSet::InsertOp(&raw mut conflicting_srcs, &raw const move_.destination);
                         iter = SmallMap_efe5::base_erase_iterator_ref_39d1c(
                             move_map as *mut SmallMap_efe5,
                             &raw const iter,

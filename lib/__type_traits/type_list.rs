@@ -21,11 +21,7 @@ use crate::include::v8_value::Value;
 #[cfg(feature = "v8")]
 use crate::src::codegen::tnode::{IntPtrT, TNode};
 #[cfg(feature = "v8")]
-use crate::src::objects::abstract_code::AbstractCode;
-#[cfg(feature = "v8")]
 use crate::src::objects::map::Map;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::internal_Tagged_c3d49;
 #[cfg(feature = "v8")]
 use crate::src::objects::union::JSAny;
 #[cfg(feature = "v8")]
@@ -33,33 +29,28 @@ use crate::src::wasm::wasm_code_manager::NativeModule;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr___type_list_d4451<_Types0, _Types1> {
+pub struct __Cr___type_list_49ea3<_Types0, _Types1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(_Types0, _Types1)>,
 }
 
 #[cfg(feature = "v8")]
-pub type __type_list_shared_ptr_NativeModule_bool = __Cr___type_list_d4451<shared_ptr<NativeModule>, bool>;
+pub type __type_list_shared_ptr_NativeModule_bool = __Cr___type_list_49ea3<shared_ptr<NativeModule>, bool>;
+
+pub type __type_list_usize_string = __Cr___type_list_49ea3<usize, basic_string<i8>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr___type_list_80a2b<_Types0, _Types1, _Types2> {
+pub struct __Cr___type_list_8813f<_Types0, _Types1, _Types2> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(_Types0, _Types1, _Types2)>,
 }
 
-pub type __type_list_usize_isize_isize = __Cr___type_list_80a2b<usize, isize, isize>;
-
-pub type __type_list_usize_string = __Cr___type_list_d4451<usize, basic_string<i8>>;
-
 #[cfg(feature = "shell")]
-pub type __type_list_Global_Promise_2cd9 = __Cr___type_list_80a2b<Global<Promise>, Global<Message>, Global<Value>>;
+pub type __type_list_Global_Promise_2cd9 = __Cr___type_list_8813f<Global<Promise>, Global<Message>, Global<Value>>;
 
 #[cfg(feature = "builtins")]
-pub type __type_list_TNode_JSAny_d5a9 = __Cr___type_list_80a2b<TNode<JSAny>, TNode<IntPtrT>, TNode<IntPtrT>>;
+pub type __type_list_TNode_JSAny_d5a9 = __Cr___type_list_8813f<TNode<JSAny>, TNode<IntPtrT>, TNode<IntPtrT>>;
 
 #[cfg(feature = "builtins")]
-pub type __type_list_TNode_JSAny_TNode_Map = __Cr___type_list_d4451<TNode<JSAny>, TNode<Map>>;
-
-#[cfg(feature = "v8")]
-pub type __type_list_Tagged_AbstractCode_i32 = __Cr___type_list_d4451<internal_Tagged_c3d49<AbstractCode>, i32>;
+pub type __type_list_TNode_JSAny_TNode_Map = __Cr___type_list_49ea3<TNode<JSAny>, TNode<Map>>;

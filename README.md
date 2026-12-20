@@ -37,6 +37,13 @@ An optimized build reads two profiles. Both are from runs of programs that count
   (`mksnapshot --turbo-profiling`), in JetStream 3 and Octane. After a change of a builtin, `mksnapshot` makes this one without its profile, and leaves all builtins in the order of
   their numbers. The line `snapshot` of the build says which it were.
 
+A third file is for the stack:
+
+- **`tools/profile/frames.txt`:** what lies in the frame of each function of `d8`. The compiler leaves room in a frame also for variables that it then keeps in registers.
+  `tools/layout` takes that room out, so that functions that call themselves come about as deep as V8's do in C++. The file is right for the machine code of one source only. After any
+  change the build doesn't read it, and its line `order` says so: `d8` then runs as fast, with larger frames. `./build.py d8 --frames` writes it anew. That needs a second build of the
+  compiler, which makes the same code and says what it does (`tools/frames/make.sh`).
+
 ## Test
 
 V8's tests, expectations and runner are as they are in V8:
@@ -70,7 +77,8 @@ Rust wants it. All files are modules of one crate, whose root is `v8.rs`. A prog
 | `rt/` | what C++ has and Rust doesn't: vtables, exceptions, `memcpy` over anything, atomics on plain fields, signals, threads |
 | `third_party/` | libraries of others, and `libraries.json`: which files, with which options |
 | `build.py`, `build.json` | the build, and what it has to know |
-| `tools/profile/`, `tools/layout/` | which code runs often, and the tool that works on the machine code after the compiler: it puts it into the order in which it runs, makes one of equal functions, shortens instructions, and takes out the compiler's tests for the end of the stack |
+| `tools/profile/`, `tools/layout/` | which code runs often, and the tool that works on the machine code after the compiler: it puts it into the order in which it runs, makes one of equal functions, shortens instructions, and takes out the compiler's tests for the end of the stack and the room in frames that nobody uses |
+| `tools/frames/` | changes Rattle's compiler so that it says what lies in each frame |
 
 The build runs programs of this tree to make more of its source, each time: `metagen` (where each field of a heap object is), `torque` (the builtins, from `.tq` to Rust),
 `gen-regexp-special-case`, and `mksnapshot` (the builtins' machine code and the first heap). What they write is in `out/work`.
@@ -93,7 +101,8 @@ that one.
 It is V8's code, statement by statement, with V8's names and most of its comments. A few things are written in a way of their own:
 
 - Methods get `this: *mut T`, and pointers are pointers: V8's objects live in V8's heap, and nothing here knows their lifetime.
-- `rt::check!(ok, V8_Fatal, c"message")` is `CHECK(ok)`, `rt::dcheck!` is `DCHECK`.
+- `rt::check!(ok, V8_Fatal, c"message")` is `CHECK(ok)`, `rt::dcheck!` is `DCHECK`, and `const _: () = assert!(ok);` or, in a function, `const { assert!(ok) };` is `static_assert(ok)`. There are 3,000 of these: a size or a
+  number that no longer fits is an error of the compiler, as in C++. The ones in templates are left out.
 - A base class is a field `base`. A class with virtual functions has a table `NAME_VTABLE`, of a struct `NAME_vtable`.
 - An overloaded function has the types that make the difference in its name: `Min_i32`, `Min_usize`.
 - A template is one generic item where one text is right for all of its arguments: `vector<T>`. Where it isn't, since another function is called or a number is another one, there is a copy

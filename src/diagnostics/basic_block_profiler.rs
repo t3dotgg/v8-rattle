@@ -46,38 +46,38 @@ use crate::src::objects::shared_function_info::OnHeapBasicBlockProfilerData;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::internal_Tagged_c3d49;
 
-pub static BasicBlockProfiler_Get_object: rt::Global<LeakyObject<BasicBlockProfiler, 32>> = rt::Global::zeroed();
+pub static BasicBlockProfiler_Get_object: rt::Global<LeakyObject<BasicBlockProfiler>> = rt::Global::zeroed();
 
 pub static BasicBlockProfiler_Get_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl BasicBlockProfiler {
     pub unsafe fn Get() -> *mut Self {
         if BasicBlockProfiler_Get_object_guard.begin() {
-            LeakyObject::<Self, 32>::base_ctor_233_a9f09(BasicBlockProfiler_Get_object.p());
+            LeakyObject::<Self>::base_ctor_233_a9f09(BasicBlockProfiler_Get_object.p());
             BasicBlockProfiler_Get_object_guard.end();
         }
-        LeakyObject::<Self, 32>::base_get_79fc9(BasicBlockProfiler_Get_object.p())
+        LeakyObject::<Self>::base_get_79fc9(BasicBlockProfiler_Get_object.p())
     }
 }
 
-pub static BuiltinsCallGraph_Get_object: rt::Global<LeakyObject<BuiltinsCallGraph, 48>> = rt::Global::zeroed();
+pub static BuiltinsCallGraph_Get_object: rt::Global<LeakyObject<BuiltinsCallGraph>> = rt::Global::zeroed();
 
 pub static BuiltinsCallGraph_Get_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl BuiltinsCallGraph {
     pub unsafe fn Get() -> *mut Self {
         if BuiltinsCallGraph_Get_object_guard.begin() {
-            LeakyObject::<Self, 48>::base_ctor_233_59a36(BuiltinsCallGraph_Get_object.p());
+            LeakyObject::<Self>::base_ctor_233_59a36(BuiltinsCallGraph_Get_object.p());
             BuiltinsCallGraph_Get_object_guard.end();
         }
-        LeakyObject::<Self, 48>::base_get_79fc9(BuiltinsCallGraph_Get_object.p())
+        LeakyObject::<Self>::base_get_79fc9(BuiltinsCallGraph_Get_object.p())
     }
 }
 
 impl BasicBlockProfilerData {
     pub unsafe fn ctor(this: *mut Self, n_blocks: usize) {
         vector_i32::__Cr_ctor_usize_b679f(&raw mut (*this).block_ids_, n_blocks);
-        vector_BigO::__Cr_ctor_usize_T_653eb(&raw mut (*this).counts_, n_blocks, &0);
+        vector_BigO::__Cr_ctor_usize_T_ba0b3(&raw mut (*this).counts_, n_blocks, &0);
         (*this).branches_ = vector_pair_i32_i32::new();
         <basic_string<i8>>::ctor(&raw mut (*this).function_name_);
         <basic_string<i8>>::ctor(&raw mut (*this).schedule_);
@@ -116,7 +116,7 @@ impl BasicBlockProfilerData {
         let mut i: usize = 0;
         while i < Self::n_blocks(this) {
             *vector_BigO::op_index(&raw mut (*this).counts_, i) = 0;
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -524,7 +524,7 @@ impl BasicBlockProfiler {
                     callback.call_u32(block_index);
                     *data.offset(j as isize) = 0;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
                 block_index = block_index.wrapping_add(1);
             }
         }
@@ -593,7 +593,7 @@ impl BasicBlockProfilerData {
                     b'\n' as i8,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if any_nonzero_counter {
             let mut i: usize = 0;
@@ -620,7 +620,7 @@ impl BasicBlockProfilerData {
                     ),
                     b'\n' as i8,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             op_shl_char_traits_i8(
                 ostream::op_shl_i32(

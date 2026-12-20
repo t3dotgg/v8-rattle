@@ -20,6 +20,7 @@ use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::tasks::cancelable_task::CancelableTask;
+use rt::offset_of;
 
 impl FinalizationRegistryCleanupTask {
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
@@ -165,17 +166,27 @@ pub static FinalizationRegistryCleanupTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(FinalizationRegistryCleanupTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                FinalizationRegistryCleanupTask::dtor((p0 as *mut u8).sub(32) as *mut FinalizationRegistryCleanupTask)
+                FinalizationRegistryCleanupTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_Task))
+                        as *mut FinalizationRegistryCleanupTask,
+                )
             },
             delete: |p0| unsafe {
-                FinalizationRegistryCleanupTask::dtor((p0 as *mut u8).sub(32) as *mut FinalizationRegistryCleanupTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                FinalizationRegistryCleanupTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_Task))
+                        as *mut FinalizationRegistryCleanupTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));

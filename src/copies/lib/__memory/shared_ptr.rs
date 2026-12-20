@@ -41,55 +41,38 @@ use crate::lib::__memory::allocator_traits::{
 };
 use crate::lib::__memory::shared_count::__shared_weak_count;
 use crate::lib::__memory::shared_ptr::{
-    __Cr___shared_ptr_emplace_Resolver_allocator_Resolver_vtable_3d23e, __shared_ptr_emplace,
-    __shared_ptr_emplace_00d4_vtable, __shared_ptr_emplace_05e3_vtable, __shared_ptr_emplace_0df9_vtable,
-    __shared_ptr_emplace_19cc, __shared_ptr_emplace_19cc_vtable, __shared_ptr_emplace_2614_vtable,
-    __shared_ptr_emplace_35ca_vtable, __shared_ptr_emplace_3784_vtable, __shared_ptr_emplace_3dd8_vtable,
-    __shared_ptr_emplace_52b4_vtable, __shared_ptr_emplace_65ea_vtable, __shared_ptr_emplace_6989_vtable,
-    __shared_ptr_emplace_8159_vtable, __shared_ptr_emplace_8f17_vtable, __shared_ptr_emplace_9d0a_vtable,
-    __shared_ptr_emplace_AsyncCallbacks_4194_vtable, __shared_ptr_emplace_Counters_allocator_Counters_vtable,
-    __shared_ptr_emplace_DefaultJobState_f6ca_vtable, __shared_ptr_emplace_Global_Value_b758,
-    __shared_ptr_emplace_Global_Value_b758_vtable, __shared_ptr_emplace_InjectedScript_02af_vtable,
-    __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_vtable, __shared_ptr_emplace_Recorder_allocator_Recorder_vtable,
-    __shared_ptr_emplace_SectionBuffer_f433_vtable, __shared_ptr_emplace_StackFrame_allocator_StackFrame_vtable,
-    __shared_ptr_emplace_WasmModule_allocator_WasmModule_vtable, __shared_ptr_emplace_WasmStreaming_68c6_vtable,
-    __shared_ptr_emplace_bool_allocator_bool_vtable, __shared_ptr_emplace_c0e1_vtable,
-    __shared_ptr_emplace_d581_vtable, __shared_ptr_emplace_dbc6_vtable, __shared_ptr_emplace_ecb4_vtable,
-    __shared_ptr_emplace_string_allocator_string, __shared_ptr_emplace_string_allocator_string_vtable,
-    __shared_ptr_emplace_vector_Chunk_26cb_vtable, __shared_ptr_emplace_vector_Chunk_ad4f_vtable,
-    __shared_ptr_emplace_vector_Chunk_bdc7_vtable, __shared_ptr_emplace_vector_Chunk_fc5d_vtable,
-    __shared_ptr_emplace_vector_u8_allocator_vector_u8_vtable, __shared_ptr_pointer_001c,
-    __shared_ptr_pointer_001c_vtable, __shared_ptr_pointer_099a, __shared_ptr_pointer_099a_vtable,
-    __shared_ptr_pointer_0a70, __shared_ptr_pointer_0a70_vtable, __shared_ptr_pointer_2e3b,
-    __shared_ptr_pointer_2e3b_vtable, __shared_ptr_pointer_32eb, __shared_ptr_pointer_32eb_vtable,
-    __shared_ptr_pointer_3555, __shared_ptr_pointer_3555_vtable, __shared_ptr_pointer_3e14,
-    __shared_ptr_pointer_3e14_vtable, __shared_ptr_pointer_42e5, __shared_ptr_pointer_42e5_vtable,
-    __shared_ptr_pointer_5c71, __shared_ptr_pointer_5c71_vtable, __shared_ptr_pointer_62d0,
-    __shared_ptr_pointer_62d0_vtable, __shared_ptr_pointer_7016, __shared_ptr_pointer_7016_vtable,
-    __shared_ptr_pointer_71ef, __shared_ptr_pointer_71ef_vtable, __shared_ptr_pointer_7b24,
-    __shared_ptr_pointer_7b24_vtable, __shared_ptr_pointer_8991, __shared_ptr_pointer_8991_vtable,
-    __shared_ptr_pointer_8da1, __shared_ptr_pointer_8da1_vtable, __shared_ptr_pointer_91e1,
-    __shared_ptr_pointer_91e1_vtable, __shared_ptr_pointer_97fc, __shared_ptr_pointer_97fc_vtable,
-    __shared_ptr_pointer_9833, __shared_ptr_pointer_9833_vtable, __shared_ptr_pointer_BackingStore_ptr_3c1f,
-    __shared_ptr_pointer_BackingStore_ptr_3c1f_vtable, __shared_ptr_pointer_CancelToken_ptr_aa3d,
-    __shared_ptr_pointer_CancelToken_ptr_aa3d_vtable, __shared_ptr_pointer_Collator_ptr_0828,
-    __shared_ptr_pointer_Collator_ptr_0828_vtable, __shared_ptr_pointer_Coverage_ptr_c6c3,
-    __shared_ptr_pointer_Coverage_ptr_c6c3_vtable, __shared_ptr_pointer_Duration_ptr_5809,
-    __shared_ptr_pointer_Duration_ptr_5809_vtable, __shared_ptr_pointer_FastApiData_ptr_b585,
-    __shared_ptr_pointer_FastApiData_ptr_b585_vtable, __shared_ptr_pointer_Instant_ptr_822d,
-    __shared_ptr_pointer_Instant_ptr_822d_vtable, __shared_ptr_pointer_JSHeapBroker_ptr_856b,
-    __shared_ptr_pointer_JSHeapBroker_ptr_856b_vtable, __shared_ptr_pointer_Locale_ptr_4ded,
-    __shared_ptr_pointer_Locale_ptr_4ded_vtable, __shared_ptr_pointer_NativeModule_ptr_a4b4,
-    __shared_ptr_pointer_NativeModule_ptr_a4b4_vtable, __shared_ptr_pointer_PlainDate_ptr_93a6,
-    __shared_ptr_pointer_PlainDate_ptr_93a6_vtable, __shared_ptr_pointer_PlainTime_ptr_8013,
-    __shared_ptr_pointer_PlainTime_ptr_8013_vtable, __shared_ptr_pointer_a244, __shared_ptr_pointer_a244_vtable,
-    __shared_ptr_pointer_ac3c, __shared_ptr_pointer_ac3c_vtable, __shared_ptr_pointer_c37f,
-    __shared_ptr_pointer_c37f_vtable, __shared_ptr_pointer_d3b9, __shared_ptr_pointer_d3b9_vtable,
-    __shared_ptr_pointer_d801, __shared_ptr_pointer_d801_vtable, __shared_ptr_pointer_ecfa,
-    __shared_ptr_pointer_ecfa_vtable, __shared_ptr_pointer_f6b5, __shared_ptr_pointer_f6b5_vtable,
-    __shared_ptr_pointer_i8_ptr_822f, __shared_ptr_pointer_i8_ptr_822f_vtable, __shared_ptr_pointer_vector_u8_ptr_2732,
-    __shared_ptr_pointer_vector_u8_ptr_2732_vtable, enable_shared_from_this, shared_ptr,
-    shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_62d1,
+    __shared_ptr_emplace, __shared_ptr_emplace_19cc, __shared_ptr_emplace_19cc_vtable, __shared_ptr_emplace_vtable,
+    __shared_ptr_pointer_001c, __shared_ptr_pointer_001c_vtable, __shared_ptr_pointer_099a,
+    __shared_ptr_pointer_099a_vtable, __shared_ptr_pointer_0a70, __shared_ptr_pointer_0a70_vtable,
+    __shared_ptr_pointer_2e3b, __shared_ptr_pointer_2e3b_vtable, __shared_ptr_pointer_32eb,
+    __shared_ptr_pointer_32eb_vtable, __shared_ptr_pointer_3555, __shared_ptr_pointer_3555_vtable,
+    __shared_ptr_pointer_3e14, __shared_ptr_pointer_3e14_vtable, __shared_ptr_pointer_42e5,
+    __shared_ptr_pointer_42e5_vtable, __shared_ptr_pointer_5c71, __shared_ptr_pointer_5c71_vtable,
+    __shared_ptr_pointer_62d0, __shared_ptr_pointer_62d0_vtable, __shared_ptr_pointer_7016,
+    __shared_ptr_pointer_7016_vtable, __shared_ptr_pointer_71ef, __shared_ptr_pointer_71ef_vtable,
+    __shared_ptr_pointer_7b24, __shared_ptr_pointer_7b24_vtable, __shared_ptr_pointer_8991,
+    __shared_ptr_pointer_8991_vtable, __shared_ptr_pointer_8da1, __shared_ptr_pointer_8da1_vtable,
+    __shared_ptr_pointer_91e1, __shared_ptr_pointer_91e1_vtable, __shared_ptr_pointer_97fc,
+    __shared_ptr_pointer_97fc_vtable, __shared_ptr_pointer_9833, __shared_ptr_pointer_9833_vtable,
+    __shared_ptr_pointer_BackingStore_ptr_3c1f, __shared_ptr_pointer_BackingStore_ptr_3c1f_vtable,
+    __shared_ptr_pointer_CancelToken_ptr_aa3d, __shared_ptr_pointer_CancelToken_ptr_aa3d_vtable,
+    __shared_ptr_pointer_Collator_ptr_0828, __shared_ptr_pointer_Collator_ptr_0828_vtable,
+    __shared_ptr_pointer_Coverage_ptr_c6c3, __shared_ptr_pointer_Coverage_ptr_c6c3_vtable,
+    __shared_ptr_pointer_Duration_ptr_5809, __shared_ptr_pointer_Duration_ptr_5809_vtable,
+    __shared_ptr_pointer_FastApiData_ptr_b585, __shared_ptr_pointer_FastApiData_ptr_b585_vtable,
+    __shared_ptr_pointer_Instant_ptr_822d, __shared_ptr_pointer_Instant_ptr_822d_vtable,
+    __shared_ptr_pointer_JSHeapBroker_ptr_856b, __shared_ptr_pointer_JSHeapBroker_ptr_856b_vtable,
+    __shared_ptr_pointer_Locale_ptr_4ded, __shared_ptr_pointer_Locale_ptr_4ded_vtable,
+    __shared_ptr_pointer_NativeModule_ptr_a4b4, __shared_ptr_pointer_NativeModule_ptr_a4b4_vtable,
+    __shared_ptr_pointer_PlainDate_ptr_93a6, __shared_ptr_pointer_PlainDate_ptr_93a6_vtable,
+    __shared_ptr_pointer_PlainTime_ptr_8013, __shared_ptr_pointer_PlainTime_ptr_8013_vtable, __shared_ptr_pointer_a244,
+    __shared_ptr_pointer_a244_vtable, __shared_ptr_pointer_ac3c, __shared_ptr_pointer_ac3c_vtable,
+    __shared_ptr_pointer_c37f, __shared_ptr_pointer_c37f_vtable, __shared_ptr_pointer_d3b9,
+    __shared_ptr_pointer_d3b9_vtable, __shared_ptr_pointer_d801, __shared_ptr_pointer_d801_vtable,
+    __shared_ptr_pointer_ecfa, __shared_ptr_pointer_ecfa_vtable, __shared_ptr_pointer_f6b5,
+    __shared_ptr_pointer_f6b5_vtable, __shared_ptr_pointer_i8_ptr_822f, __shared_ptr_pointer_i8_ptr_822f_vtable,
+    __shared_ptr_pointer_vector_u8_ptr_2732, __shared_ptr_pointer_vector_u8_ptr_2732_vtable, enable_shared_from_this,
+    shared_ptr, shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_62d1,
     shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_cee9,
     shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_e890,
     shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_f1cc, shared_ptr_FastApiData_array,
@@ -122,7 +105,9 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::lib::third_party::icu::source::i18n::unicode::coll::Collator;
 use crate::lib::third_party::icu::source::i18n::unicode::dtitvfmt::DateIntervalFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::listformatter::ListFormatter;
-use crate::lib::third_party::icu::source::i18n::unicode::numberformatter::LocalizedNumberFormatter;
+use crate::lib::third_party::icu::source::i18n::unicode::numberformatter::{
+    LocalizedNumberFormatter, NumberFormatterSettings,
+};
 use crate::lib::third_party::icu::source::i18n::unicode::numfmt::NumberFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::reldatefmt::RelativeDateTimeFormatter;
 use crate::lib::third_party::icu::source::i18n::unicode::smpdtfmt::SimpleDateFormat;
@@ -182,6 +167,7 @@ use crate::src::wasm::wasm_js::{
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_objects::WasmDispatchTableData;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
+use rt::offset_of;
 
 unsafe extern "C" fn __shared_ptr_pointer_i8_ptr_822f_VTABLE_0(p0: *mut __shared_ptr_pointer_i8_ptr_822f) {
     __shared_ptr_pointer_i8_ptr_822f::dtor(p0)
@@ -2251,465 +2237,455 @@ impl __shared_ptr_pointer_d3b9 {
     }
 }
 
-unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_0(p0: *mut __shared_ptr_emplace<bool, 1>) {
-    __shared_ptr_emplace::<bool, 1>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_0(p0: *mut __shared_ptr_emplace<bool>) {
+    __shared_ptr_emplace::<bool>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_1(p0: *mut __shared_ptr_emplace<bool, 1>) {
-    __shared_ptr_emplace::<bool, 1>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_1(p0: *mut __shared_ptr_emplace<bool>) {
+    __shared_ptr_emplace::<bool>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_2(p0: *mut __shared_ptr_emplace<bool, 1>) {
-    __shared_ptr_emplace::<bool, 1>::__Cr___on_zero_shared_4427f(p0)
+unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_2(p0: *mut __shared_ptr_emplace<bool>) {
+    __shared_ptr_emplace::<bool>::__Cr___on_zero_shared_4427f(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_3(
-    p0: *const __shared_ptr_emplace<bool, 1>,
+    p0: *const __shared_ptr_emplace<bool>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_4(p0: *mut __shared_ptr_emplace<bool, 1>) {
-    __shared_ptr_emplace::<bool, 1>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_bool_allocator_bool_VTABLE_4(p0: *mut __shared_ptr_emplace<bool>) {
+    __shared_ptr_emplace::<bool>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_bool_allocator_bool_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_bool_allocator_bool_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static __shared_ptr_emplace_bool_allocator_bool_VTABLE: rt::Const<
+    (rt::VTable<__shared_ptr_emplace_vtable<bool>>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_bool_allocator_bool_vtable {
+    slots: __shared_ptr_emplace_vtable::<bool> {
         destroy: __shared_ptr_emplace_bool_allocator_bool_VTABLE_0,
         delete: __shared_ptr_emplace_bool_allocator_bool_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_bool_allocator_bool_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_bool_allocator_bool_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_bool_allocator_bool_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_0(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter, 88>) {
-    __shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_0(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter>) {
+    __shared_ptr_emplace::<RelativeDateTimeFormatter>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_1(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter, 88>) {
-    __shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_1(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter>) {
+    __shared_ptr_emplace::<RelativeDateTimeFormatter>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_2(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter, 88>) {
-    __shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::__Cr___on_zero_shared_60c4b(p0)
+unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_2(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter>) {
+    __shared_ptr_emplace::<RelativeDateTimeFormatter>::__Cr___on_zero_shared_60c4b(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_3(
-    p0: *const __shared_ptr_emplace<RelativeDateTimeFormatter, 88>,
+    p0: *const __shared_ptr_emplace<RelativeDateTimeFormatter>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_4(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter, 88>) {
-    __shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_dbc6_VTABLE_4(p0: *mut __shared_ptr_emplace<RelativeDateTimeFormatter>) {
+    __shared_ptr_emplace::<RelativeDateTimeFormatter>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_dbc6_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_dbc6_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_dbc6_vtable {
-            destroy: __shared_ptr_emplace_dbc6_VTABLE_0,
-            delete: __shared_ptr_emplace_dbc6_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_dbc6_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_dbc6_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_dbc6_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_dbc6_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<RelativeDateTimeFormatter>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<RelativeDateTimeFormatter> {
+        destroy: __shared_ptr_emplace_dbc6_VTABLE_0,
+        delete: __shared_ptr_emplace_dbc6_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_dbc6_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_dbc6_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_dbc6_VTABLE_4,
+    },
+},));
 
-unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_0(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter, 312>) {
-    __shared_ptr_emplace::<LocalizedNumberFormatter, 312>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_0(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter>) {
+    __shared_ptr_emplace::<LocalizedNumberFormatter>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_1(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter, 312>) {
-    __shared_ptr_emplace::<LocalizedNumberFormatter, 312>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_1(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter>) {
+    __shared_ptr_emplace::<LocalizedNumberFormatter>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_2(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter, 312>) {
-    __shared_ptr_emplace::<LocalizedNumberFormatter, 312>::__Cr___on_zero_shared_35874(p0)
+unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_2(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter>) {
+    __shared_ptr_emplace::<LocalizedNumberFormatter>::__Cr___on_zero_shared_35874(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_3(
-    p0: *const __shared_ptr_emplace<LocalizedNumberFormatter, 312>,
+    p0: *const __shared_ptr_emplace<LocalizedNumberFormatter>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_4(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter, 312>) {
-    __shared_ptr_emplace::<LocalizedNumberFormatter, 312>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_d581_VTABLE_4(p0: *mut __shared_ptr_emplace<LocalizedNumberFormatter>) {
+    __shared_ptr_emplace::<LocalizedNumberFormatter>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_d581_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_d581_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_d581_vtable {
-            destroy: __shared_ptr_emplace_d581_VTABLE_0,
-            delete: __shared_ptr_emplace_d581_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_d581_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_d581_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_d581_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_d581_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<LocalizedNumberFormatter>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<LocalizedNumberFormatter> {
+        destroy: __shared_ptr_emplace_d581_VTABLE_0,
+        delete: __shared_ptr_emplace_d581_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_d581_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_d581_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_d581_VTABLE_4,
+    },
+},));
 
 unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_0(
-    p0: *mut __shared_ptr_emplace_string_allocator_string,
+    p0: *mut __shared_ptr_emplace<basic_string<i8>>,
 ) {
-    __shared_ptr_emplace_string_allocator_string::dtor(p0)
+    __shared_ptr_emplace::<basic_string<i8>>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_1(
-    p0: *mut __shared_ptr_emplace_string_allocator_string,
+    p0: *mut __shared_ptr_emplace<basic_string<i8>>,
 ) {
-    __shared_ptr_emplace_string_allocator_string::dtor(p0);
+    __shared_ptr_emplace::<basic_string<i8>>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_2(
-    p0: *mut __shared_ptr_emplace_string_allocator_string,
+    p0: *mut __shared_ptr_emplace<basic_string<i8>>,
 ) {
-    __shared_ptr_emplace_string_allocator_string::__Cr___on_zero_shared_00396(p0)
+    __shared_ptr_emplace::<basic_string<i8>>::__Cr___on_zero_shared_00396(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_3(
-    p0: *const __shared_ptr_emplace_string_allocator_string,
+    p0: *const __shared_ptr_emplace<basic_string<i8>>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_4(
-    p0: *mut __shared_ptr_emplace_string_allocator_string,
+    p0: *mut __shared_ptr_emplace<basic_string<i8>>,
 ) {
-    __shared_ptr_emplace_string_allocator_string::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<basic_string<i8>>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_string_allocator_string_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_string_allocator_string_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<basic_string<i8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_string_allocator_string_vtable {
+    slots: __shared_ptr_emplace_vtable::<basic_string<i8>> {
         destroy: __shared_ptr_emplace_string_allocator_string_VTABLE_0,
         delete: __shared_ptr_emplace_string_allocator_string_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_string_allocator_string_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_string_allocator_string_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_string_allocator_string_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<vector_JsType, 24>,
+    p0: *mut __shared_ptr_emplace<vector_JsType>,
 ) {
-    __shared_ptr_emplace::<vector_JsType, 24>::dtor(p0)
+    __shared_ptr_emplace::<vector_JsType>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<vector_JsType, 24>,
+    p0: *mut __shared_ptr_emplace<vector_JsType>,
 ) {
-    __shared_ptr_emplace::<vector_JsType, 24>::dtor(p0);
+    __shared_ptr_emplace::<vector_JsType>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<vector_JsType, 24>,
+    p0: *mut __shared_ptr_emplace<vector_JsType>,
 ) {
-    __shared_ptr_emplace::<vector_JsType, 24>::__Cr___on_zero_shared_ce76f(p0)
+    __shared_ptr_emplace::<vector_JsType>::__Cr___on_zero_shared_ce76f(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_3(
-    p0: *const __shared_ptr_emplace<vector_JsType, 24>,
+    p0: *const __shared_ptr_emplace<vector_JsType>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<vector_JsType, 24>,
+    p0: *mut __shared_ptr_emplace<vector_JsType>,
 ) {
-    __shared_ptr_emplace::<vector_JsType, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<vector_JsType>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_vector_u8_allocator_vector_u8_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<vector_JsType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_vector_u8_allocator_vector_u8_vtable {
+    slots: __shared_ptr_emplace_vtable::<vector_JsType> {
         destroy: __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_0,
         delete: __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677, 24>::dtor(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677, 24>::dtor(p0);
+    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677, 24>::__Cr___on_zero_shared_ce76f(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677>::__Cr___on_zero_shared_ce76f(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_3(
-    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>,
+    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_9d677>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_vector_Chunk_ad4f_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<__Cr_vector_Chunk_9d677>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_vector_Chunk_ad4f_vtable {
+    slots: __shared_ptr_emplace_vtable::<__Cr_vector_Chunk_9d677> {
         destroy: __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_0,
         delete: __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_vector_Chunk_ad4f_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2, 24>::dtor(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2, 24>::dtor(p0);
+    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2, 24>::__Cr___on_zero_shared_ab4e9(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2>::__Cr___on_zero_shared_ab4e9(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_3(
-    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>,
+    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_a85c2>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_vector_Chunk_26cb_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_vector_Chunk_26cb_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<__Cr_vector_Chunk_a85c2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_vector_Chunk_26cb_vtable {
+    slots: __shared_ptr_emplace_vtable::<__Cr_vector_Chunk_a85c2> {
         destroy: __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_0,
         delete: __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_vector_Chunk_26cb_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0, 24>::dtor(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0, 24>::dtor(p0);
+    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0, 24>::__Cr___on_zero_shared_ab4e9(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0>::__Cr___on_zero_shared_ab4e9(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_3(
-    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>,
+    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_72ce0>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_vector_Chunk_fc5d_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<__Cr_vector_Chunk_72ce0>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_vector_Chunk_fc5d_vtable {
+    slots: __shared_ptr_emplace_vtable::<__Cr_vector_Chunk_72ce0> {
         destroy: __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_0,
         delete: __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_vector_Chunk_fc5d_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac, 24>::dtor(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac, 24>::dtor(p0);
+    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac, 24>::__Cr___on_zero_shared_66509(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac>::__Cr___on_zero_shared_66509(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_3(
-    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>,
+    p0: *const __shared_ptr_emplace<__Cr_vector_Chunk_c13ac>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>,
+    p0: *mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac>,
 ) {
-    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_vector_Chunk_bdc7_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<__Cr_vector_Chunk_c13ac>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_vector_Chunk_bdc7_vtable {
+    slots: __shared_ptr_emplace_vtable::<__Cr_vector_Chunk_c13ac> {
         destroy: __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_0,
         delete: __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_vector_Chunk_bdc7_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_0(p0: *mut __shared_ptr_emplace_Global_Value_b758) {
-    __shared_ptr_emplace_Global_Value_b758::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_0(p0: *mut __shared_ptr_emplace<Global<Value>>) {
+    __shared_ptr_emplace::<Global<Value>>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_1(p0: *mut __shared_ptr_emplace_Global_Value_b758) {
-    __shared_ptr_emplace_Global_Value_b758::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_1(p0: *mut __shared_ptr_emplace<Global<Value>>) {
+    __shared_ptr_emplace::<Global<Value>>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_2(p0: *mut __shared_ptr_emplace_Global_Value_b758) {
-    __shared_ptr_emplace_Global_Value_b758::__Cr___on_zero_shared_3ac82(p0)
+unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_2(p0: *mut __shared_ptr_emplace<Global<Value>>) {
+    __shared_ptr_emplace::<Global<Value>>::__Cr___on_zero_shared_3ac82(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_3(
-    p0: *const __shared_ptr_emplace_Global_Value_b758,
+    p0: *const __shared_ptr_emplace<Global<Value>>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_4(p0: *mut __shared_ptr_emplace_Global_Value_b758) {
-    __shared_ptr_emplace_Global_Value_b758::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_Global_Value_b758_VTABLE_4(p0: *mut __shared_ptr_emplace<Global<Value>>) {
+    __shared_ptr_emplace::<Global<Value>>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_Global_Value_b758_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_Global_Value_b758_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<Global<Value>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_Global_Value_b758_vtable {
+    slots: __shared_ptr_emplace_vtable::<Global<Value>> {
         destroy: __shared_ptr_emplace_Global_Value_b758_VTABLE_0,
         delete: __shared_ptr_emplace_Global_Value_b758_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_Global_Value_b758_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_Global_Value_b758_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_Global_Value_b758_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>,
+    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver>,
 ) {
-    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::dtor(p0)
+    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>,
+    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver>,
 ) {
-    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::dtor(p0);
+    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>,
+    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver>,
 ) {
-    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::__Cr___on_zero_shared_eadc5(p0)
+    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver>::__Cr___on_zero_shared_eadc5(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_3(
-    p0: *const __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>,
+    p0: *const __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>,
+    p0: *mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver>,
 ) {
-    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE: rt::Const<(
-    rt::VTable<__Cr___shared_ptr_emplace_Resolver_allocator_Resolver_vtable_3d23e>,
+    rt::VTable<__shared_ptr_emplace_vtable<WasmModuleCompilation_Impl_Resolver>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __Cr___shared_ptr_emplace_Resolver_allocator_Resolver_vtable_3d23e {
+    slots: __shared_ptr_emplace_vtable::<WasmModuleCompilation_Impl_Resolver> {
         destroy: __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_0,
         delete: __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_Resolver_allocator_Resolver_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmStreaming, 8>) {
-    __shared_ptr_emplace::<WasmStreaming, 8>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmStreaming>) {
+    __shared_ptr_emplace::<WasmStreaming>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmStreaming, 8>) {
-    __shared_ptr_emplace::<WasmStreaming, 8>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmStreaming>) {
+    __shared_ptr_emplace::<WasmStreaming>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmStreaming, 8>) {
-    __shared_ptr_emplace::<WasmStreaming, 8>::__Cr___on_zero_shared_3996b(p0)
+unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmStreaming>) {
+    __shared_ptr_emplace::<WasmStreaming>::__Cr___on_zero_shared_3996b(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_3(
-    p0: *const __shared_ptr_emplace<WasmStreaming, 8>,
+    p0: *const __shared_ptr_emplace<WasmStreaming>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmStreaming, 8>) {
-    __shared_ptr_emplace::<WasmStreaming, 8>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmStreaming>) {
+    __shared_ptr_emplace::<WasmStreaming>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_WasmStreaming_68c6_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_WasmStreaming_68c6_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<WasmStreaming>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_WasmStreaming_68c6_vtable {
+    slots: __shared_ptr_emplace_vtable::<WasmStreaming> {
         destroy: __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_0,
         delete: __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_WasmStreaming_68c6_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
@@ -2742,916 +2718,871 @@ pub static __shared_ptr_emplace_19cc_VTABLE: rt::Const<(rt::VTable<__shared_ptr_
             __on_zero_shared: __shared_ptr_emplace_19cc_VTABLE_2,
             __get_deleter: __shared_ptr_emplace_19cc_VTABLE_3,
             __on_zero_shared_weak: __shared_ptr_emplace_19cc_VTABLE_4,
-            _of: std::marker::PhantomData,
         },
     },));
 
-unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_0(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver, 40>) {
-    __shared_ptr_emplace::<AsyncCompilationResolver, 40>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_0(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver>) {
+    __shared_ptr_emplace::<AsyncCompilationResolver>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_1(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver, 40>) {
-    __shared_ptr_emplace::<AsyncCompilationResolver, 40>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_1(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver>) {
+    __shared_ptr_emplace::<AsyncCompilationResolver>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_2(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver, 40>) {
-    __shared_ptr_emplace::<AsyncCompilationResolver, 40>::__Cr___on_zero_shared_2fc4b(p0)
+unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_2(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver>) {
+    __shared_ptr_emplace::<AsyncCompilationResolver>::__Cr___on_zero_shared_2fc4b(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_3(
-    p0: *const __shared_ptr_emplace<AsyncCompilationResolver, 40>,
+    p0: *const __shared_ptr_emplace<AsyncCompilationResolver>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_4(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver, 40>) {
-    __shared_ptr_emplace::<AsyncCompilationResolver, 40>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_8159_VTABLE_4(p0: *mut __shared_ptr_emplace<AsyncCompilationResolver>) {
+    __shared_ptr_emplace::<AsyncCompilationResolver>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_8159_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_8159_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_8159_vtable {
-            destroy: __shared_ptr_emplace_8159_VTABLE_0,
-            delete: __shared_ptr_emplace_8159_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_8159_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_8159_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_8159_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_8159_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<AsyncCompilationResolver>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<AsyncCompilationResolver> {
+        destroy: __shared_ptr_emplace_8159_VTABLE_0,
+        delete: __shared_ptr_emplace_8159_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_8159_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_8159_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_8159_VTABLE_4,
+    },
+},));
 
 unsafe extern "C" fn __shared_ptr_emplace_c0e1_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>,
+    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver>,
 ) {
-    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::dtor(p0)
+    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_c0e1_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>,
+    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver>,
 ) {
-    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::dtor(p0);
+    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_c0e1_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>,
+    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver>,
 ) {
-    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::__Cr___on_zero_shared_834e2(p0)
+    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver>::__Cr___on_zero_shared_834e2(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_c0e1_VTABLE_3(
-    p0: *const __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>,
+    p0: *const __shared_ptr_emplace<AsyncInstantiateCompileResultResolver>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_c0e1_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>,
+    p0: *mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver>,
 ) {
-    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_c0e1_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_c0e1_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_c0e1_vtable {
-            destroy: __shared_ptr_emplace_c0e1_VTABLE_0,
-            delete: __shared_ptr_emplace_c0e1_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_c0e1_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_c0e1_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_c0e1_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_c0e1_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<AsyncInstantiateCompileResultResolver>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<AsyncInstantiateCompileResultResolver> {
+        destroy: __shared_ptr_emplace_c0e1_VTABLE_0,
+        delete: __shared_ptr_emplace_c0e1_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_c0e1_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_c0e1_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_c0e1_VTABLE_4,
+    },
+},));
 
-unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_0(p0: *mut __shared_ptr_emplace<CodeCacheForTesting, 48>) {
-    __shared_ptr_emplace::<CodeCacheForTesting, 48>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_0(p0: *mut __shared_ptr_emplace<CodeCacheForTesting>) {
+    __shared_ptr_emplace::<CodeCacheForTesting>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_1(p0: *mut __shared_ptr_emplace<CodeCacheForTesting, 48>) {
-    __shared_ptr_emplace::<CodeCacheForTesting, 48>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_1(p0: *mut __shared_ptr_emplace<CodeCacheForTesting>) {
+    __shared_ptr_emplace::<CodeCacheForTesting>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_2(p0: *mut __shared_ptr_emplace<CodeCacheForTesting, 48>) {
-    __shared_ptr_emplace::<CodeCacheForTesting, 48>::__Cr___on_zero_shared_b44fe(p0)
+unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_2(p0: *mut __shared_ptr_emplace<CodeCacheForTesting>) {
+    __shared_ptr_emplace::<CodeCacheForTesting>::__Cr___on_zero_shared_b44fe(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_3(
-    p0: *const __shared_ptr_emplace<CodeCacheForTesting, 48>,
+    p0: *const __shared_ptr_emplace<CodeCacheForTesting>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_4(p0: *mut __shared_ptr_emplace<CodeCacheForTesting, 48>) {
-    __shared_ptr_emplace::<CodeCacheForTesting, 48>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_35ca_VTABLE_4(p0: *mut __shared_ptr_emplace<CodeCacheForTesting>) {
+    __shared_ptr_emplace::<CodeCacheForTesting>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_35ca_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_35ca_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_35ca_vtable {
-            destroy: __shared_ptr_emplace_35ca_VTABLE_0,
-            delete: __shared_ptr_emplace_35ca_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_35ca_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_35ca_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_35ca_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_35ca_VTABLE: rt::Const<
+    (rt::VTable<__shared_ptr_emplace_vtable<CodeCacheForTesting>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<CodeCacheForTesting> {
+        destroy: __shared_ptr_emplace_35ca_VTABLE_0,
+        delete: __shared_ptr_emplace_35ca_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_35ca_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_35ca_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_35ca_VTABLE_4,
+    },
+},));
 
-unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_0(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter, 40>) {
-    __shared_ptr_emplace::<CppgcPlatformAdapter, 40>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_0(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter>) {
+    __shared_ptr_emplace::<CppgcPlatformAdapter>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_1(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter, 40>) {
-    __shared_ptr_emplace::<CppgcPlatformAdapter, 40>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_1(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter>) {
+    __shared_ptr_emplace::<CppgcPlatformAdapter>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_2(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter, 40>) {
-    __shared_ptr_emplace::<CppgcPlatformAdapter, 40>::__Cr___on_zero_shared_4427f(p0)
+unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_2(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter>) {
+    __shared_ptr_emplace::<CppgcPlatformAdapter>::__Cr___on_zero_shared_4427f(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_3(
-    p0: *const __shared_ptr_emplace<CppgcPlatformAdapter, 40>,
+    p0: *const __shared_ptr_emplace<CppgcPlatformAdapter>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_4(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter, 40>) {
-    __shared_ptr_emplace::<CppgcPlatformAdapter, 40>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_8f17_VTABLE_4(p0: *mut __shared_ptr_emplace<CppgcPlatformAdapter>) {
+    __shared_ptr_emplace::<CppgcPlatformAdapter>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_8f17_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_8f17_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_8f17_vtable {
-            destroy: __shared_ptr_emplace_8f17_VTABLE_0,
-            delete: __shared_ptr_emplace_8f17_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_8f17_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_8f17_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_8f17_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_8f17_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<CppgcPlatformAdapter>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<CppgcPlatformAdapter> {
+        destroy: __shared_ptr_emplace_8f17_VTABLE_0,
+        delete: __shared_ptr_emplace_8f17_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_8f17_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_8f17_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_8f17_VTABLE_4,
+    },
+},));
 
-unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_0(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator, 40>) {
-    __shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_0(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator>) {
+    __shared_ptr_emplace::<DefaultInSandboxAllocator>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_1(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator, 40>) {
-    __shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_1(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator>) {
+    __shared_ptr_emplace::<DefaultInSandboxAllocator>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_2(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator, 40>) {
-    __shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::__Cr___on_zero_shared_cfd7f(p0)
+unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_2(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator>) {
+    __shared_ptr_emplace::<DefaultInSandboxAllocator>::__Cr___on_zero_shared_cfd7f(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_3(
-    p0: *const __shared_ptr_emplace<DefaultInSandboxAllocator, 40>,
+    p0: *const __shared_ptr_emplace<DefaultInSandboxAllocator>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_4(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator, 40>) {
-    __shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_00d4_VTABLE_4(p0: *mut __shared_ptr_emplace<DefaultInSandboxAllocator>) {
+    __shared_ptr_emplace::<DefaultInSandboxAllocator>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_00d4_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_00d4_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_00d4_vtable {
-            destroy: __shared_ptr_emplace_00d4_VTABLE_0,
-            delete: __shared_ptr_emplace_00d4_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_00d4_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_00d4_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_00d4_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_00d4_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<DefaultInSandboxAllocator>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<DefaultInSandboxAllocator> {
+        destroy: __shared_ptr_emplace_00d4_VTABLE_0,
+        delete: __shared_ptr_emplace_00d4_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_00d4_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_00d4_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_00d4_VTABLE_4,
+    },
+},));
 
 unsafe extern "C" fn __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<Counters, 8944>,
+    p0: *mut __shared_ptr_emplace<Counters>,
 ) {
-    __shared_ptr_emplace::<Counters, 8944>::dtor(p0)
+    __shared_ptr_emplace::<Counters>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<Counters, 8944>,
+    p0: *mut __shared_ptr_emplace<Counters>,
 ) {
-    __shared_ptr_emplace::<Counters, 8944>::dtor(p0);
+    __shared_ptr_emplace::<Counters>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<Counters, 8944>,
+    p0: *mut __shared_ptr_emplace<Counters>,
 ) {
-    __shared_ptr_emplace::<Counters, 8944>::__Cr___on_zero_shared_66df2(p0)
+    __shared_ptr_emplace::<Counters>::__Cr___on_zero_shared_66df2(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_3(
-    p0: *const __shared_ptr_emplace<Counters, 8944>,
+    p0: *const __shared_ptr_emplace<Counters>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<Counters, 8944>,
+    p0: *mut __shared_ptr_emplace<Counters>,
 ) {
-    __shared_ptr_emplace::<Counters, 8944>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<Counters>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_Counters_allocator_Counters_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_Counters_allocator_Counters_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<Counters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_Counters_allocator_Counters_vtable {
+    slots: __shared_ptr_emplace_vtable::<Counters> {
         destroy: __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_0,
         delete: __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_Counters_allocator_Counters_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_0(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList, 16>) {
-    __shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_0(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList>) {
+    __shared_ptr_emplace::<FutexManagedObjectWaitList>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_1(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList, 16>) {
-    __shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_1(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList>) {
+    __shared_ptr_emplace::<FutexManagedObjectWaitList>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_2(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList, 16>) {
-    __shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::__Cr___on_zero_shared_4427f(p0)
+unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_2(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList>) {
+    __shared_ptr_emplace::<FutexManagedObjectWaitList>::__Cr___on_zero_shared_4427f(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_3(
-    p0: *const __shared_ptr_emplace<FutexManagedObjectWaitList, 16>,
+    p0: *const __shared_ptr_emplace<FutexManagedObjectWaitList>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_4(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList, 16>) {
-    __shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_05e3_VTABLE_4(p0: *mut __shared_ptr_emplace<FutexManagedObjectWaitList>) {
+    __shared_ptr_emplace::<FutexManagedObjectWaitList>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_05e3_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_05e3_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_05e3_vtable {
-            destroy: __shared_ptr_emplace_05e3_VTABLE_0,
-            delete: __shared_ptr_emplace_05e3_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_05e3_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_05e3_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_05e3_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_05e3_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<FutexManagedObjectWaitList>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<FutexManagedObjectWaitList> {
+        destroy: __shared_ptr_emplace_05e3_VTABLE_0,
+        delete: __shared_ptr_emplace_05e3_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_05e3_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_05e3_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_05e3_VTABLE_4,
+    },
+},));
 
-unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_0(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText, 16>) {
-    __shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_0(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText>) {
+    __shared_ptr_emplace::<IcuBreakIteratorWithText>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_1(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText, 16>) {
-    __shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_1(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText>) {
+    __shared_ptr_emplace::<IcuBreakIteratorWithText>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_2(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText, 16>) {
-    __shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__Cr___on_zero_shared_17482(p0)
+unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_2(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText>) {
+    __shared_ptr_emplace::<IcuBreakIteratorWithText>::__Cr___on_zero_shared_17482(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_3(
-    p0: *const __shared_ptr_emplace<IcuBreakIteratorWithText, 16>,
+    p0: *const __shared_ptr_emplace<IcuBreakIteratorWithText>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_4(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText, 16>) {
-    __shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_0df9_VTABLE_4(p0: *mut __shared_ptr_emplace<IcuBreakIteratorWithText>) {
+    __shared_ptr_emplace::<IcuBreakIteratorWithText>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_0df9_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_0df9_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_0df9_vtable {
-            destroy: __shared_ptr_emplace_0df9_VTABLE_0,
-            delete: __shared_ptr_emplace_0df9_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_0df9_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_0df9_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_0df9_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_0df9_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<IcuBreakIteratorWithText>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<IcuBreakIteratorWithText> {
+        destroy: __shared_ptr_emplace_0df9_VTABLE_0,
+        delete: __shared_ptr_emplace_0df9_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_0df9_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_0df9_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_0df9_VTABLE_4,
+    },
+},));
 
-unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_0(p0: *mut __shared_ptr_emplace<OperationsBarrier, 32>) {
-    __shared_ptr_emplace::<OperationsBarrier, 32>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_0(p0: *mut __shared_ptr_emplace<OperationsBarrier>) {
+    __shared_ptr_emplace::<OperationsBarrier>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_1(p0: *mut __shared_ptr_emplace<OperationsBarrier, 32>) {
-    __shared_ptr_emplace::<OperationsBarrier, 32>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_1(p0: *mut __shared_ptr_emplace<OperationsBarrier>) {
+    __shared_ptr_emplace::<OperationsBarrier>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_2(p0: *mut __shared_ptr_emplace<OperationsBarrier, 32>) {
-    __shared_ptr_emplace::<OperationsBarrier, 32>::__Cr___on_zero_shared_63c20(p0)
+unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_2(p0: *mut __shared_ptr_emplace<OperationsBarrier>) {
+    __shared_ptr_emplace::<OperationsBarrier>::__Cr___on_zero_shared_63c20(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_3(
-    p0: *const __shared_ptr_emplace<OperationsBarrier, 32>,
+    p0: *const __shared_ptr_emplace<OperationsBarrier>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_4(p0: *mut __shared_ptr_emplace<OperationsBarrier, 32>) {
-    __shared_ptr_emplace::<OperationsBarrier, 32>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_52b4_VTABLE_4(p0: *mut __shared_ptr_emplace<OperationsBarrier>) {
+    __shared_ptr_emplace::<OperationsBarrier>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_52b4_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_52b4_vtable>,)> =
+pub static __shared_ptr_emplace_52b4_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_vtable<OperationsBarrier>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_52b4_vtable {
+        slots: __shared_ptr_emplace_vtable::<OperationsBarrier> {
             destroy: __shared_ptr_emplace_52b4_VTABLE_0,
             delete: __shared_ptr_emplace_52b4_VTABLE_1,
             __on_zero_shared: __shared_ptr_emplace_52b4_VTABLE_2,
             __get_deleter: __shared_ptr_emplace_52b4_VTABLE_3,
             __on_zero_shared_weak: __shared_ptr_emplace_52b4_VTABLE_4,
-            _of: std::marker::PhantomData,
         },
     },));
 
-unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmDispatchTableData, 40>) {
-    __shared_ptr_emplace::<WasmDispatchTableData, 40>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmDispatchTableData>) {
+    __shared_ptr_emplace::<WasmDispatchTableData>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmDispatchTableData, 40>) {
-    __shared_ptr_emplace::<WasmDispatchTableData, 40>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmDispatchTableData>) {
+    __shared_ptr_emplace::<WasmDispatchTableData>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmDispatchTableData, 40>) {
-    __shared_ptr_emplace::<WasmDispatchTableData, 40>::__Cr___on_zero_shared_a0f14(p0)
+unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmDispatchTableData>) {
+    __shared_ptr_emplace::<WasmDispatchTableData>::__Cr___on_zero_shared_a0f14(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_3(
-    p0: *const __shared_ptr_emplace<WasmDispatchTableData, 40>,
+    p0: *const __shared_ptr_emplace<WasmDispatchTableData>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmDispatchTableData, 40>) {
-    __shared_ptr_emplace::<WasmDispatchTableData, 40>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_3dd8_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmDispatchTableData>) {
+    __shared_ptr_emplace::<WasmDispatchTableData>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_3dd8_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_3dd8_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_3dd8_vtable {
-            destroy: __shared_ptr_emplace_3dd8_VTABLE_0,
-            delete: __shared_ptr_emplace_3dd8_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_3dd8_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_3dd8_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_3dd8_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_3dd8_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<WasmDispatchTableData>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<WasmDispatchTableData> {
+        destroy: __shared_ptr_emplace_3dd8_VTABLE_0,
+        delete: __shared_ptr_emplace_3dd8_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_3dd8_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_3dd8_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_3dd8_VTABLE_4,
+    },
+},));
 
 unsafe extern "C" fn __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<OsrHelper, 16>,
+    p0: *mut __shared_ptr_emplace<OsrHelper>,
 ) {
-    __shared_ptr_emplace::<OsrHelper, 16>::dtor(p0)
+    __shared_ptr_emplace::<OsrHelper>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<OsrHelper, 16>,
+    p0: *mut __shared_ptr_emplace<OsrHelper>,
 ) {
-    __shared_ptr_emplace::<OsrHelper, 16>::dtor(p0);
+    __shared_ptr_emplace::<OsrHelper>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<OsrHelper, 16>,
+    p0: *mut __shared_ptr_emplace<OsrHelper>,
 ) {
-    __shared_ptr_emplace::<OsrHelper, 16>::__Cr___on_zero_shared_4427f(p0)
+    __shared_ptr_emplace::<OsrHelper>::__Cr___on_zero_shared_4427f(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_3(
-    p0: *const __shared_ptr_emplace<OsrHelper, 16>,
+    p0: *const __shared_ptr_emplace<OsrHelper>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<OsrHelper, 16>,
+    p0: *mut __shared_ptr_emplace<OsrHelper>,
 ) {
-    __shared_ptr_emplace::<OsrHelper, 16>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<OsrHelper>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_OsrHelper_allocator_OsrHelper_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<OsrHelper>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_vtable {
+    slots: __shared_ptr_emplace_vtable::<OsrHelper> {
         destroy: __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_0,
         delete: __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_OsrHelper_allocator_OsrHelper_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<Recorder, 104>,
+    p0: *mut __shared_ptr_emplace<Recorder>,
 ) {
-    __shared_ptr_emplace::<Recorder, 104>::dtor(p0)
+    __shared_ptr_emplace::<Recorder>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<Recorder, 104>,
+    p0: *mut __shared_ptr_emplace<Recorder>,
 ) {
-    __shared_ptr_emplace::<Recorder, 104>::dtor(p0);
+    __shared_ptr_emplace::<Recorder>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<Recorder, 104>,
+    p0: *mut __shared_ptr_emplace<Recorder>,
 ) {
-    __shared_ptr_emplace::<Recorder, 104>::__Cr___on_zero_shared_6c08b(p0)
+    __shared_ptr_emplace::<Recorder>::__Cr___on_zero_shared_6c08b(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_3(
-    p0: *const __shared_ptr_emplace<Recorder, 104>,
+    p0: *const __shared_ptr_emplace<Recorder>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<Recorder, 104>,
+    p0: *mut __shared_ptr_emplace<Recorder>,
 ) {
-    __shared_ptr_emplace::<Recorder, 104>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<Recorder>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_Recorder_allocator_Recorder_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<Recorder>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_Recorder_allocator_Recorder_vtable {
+    slots: __shared_ptr_emplace_vtable::<Recorder> {
         destroy: __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_0,
         delete: __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_Recorder_allocator_Recorder_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>,
-) {
-    __shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_0(p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage>) {
+    __shared_ptr_emplace::<NativeModuleWireBytesStorage>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>,
-) {
-    __shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_1(p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage>) {
+    __shared_ptr_emplace::<NativeModuleWireBytesStorage>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>,
-) {
-    __shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::__Cr___on_zero_shared_a51a0(p0)
+unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_2(p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage>) {
+    __shared_ptr_emplace::<NativeModuleWireBytesStorage>::__Cr___on_zero_shared_a51a0(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_3(
-    p0: *const __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>,
+    p0: *const __shared_ptr_emplace<NativeModuleWireBytesStorage>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>,
-) {
-    __shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_3784_VTABLE_4(p0: *mut __shared_ptr_emplace<NativeModuleWireBytesStorage>) {
+    __shared_ptr_emplace::<NativeModuleWireBytesStorage>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_3784_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_3784_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_3784_vtable {
-            destroy: __shared_ptr_emplace_3784_VTABLE_0,
-            delete: __shared_ptr_emplace_3784_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_3784_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_3784_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_3784_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_3784_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<NativeModuleWireBytesStorage>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<NativeModuleWireBytesStorage> {
+        destroy: __shared_ptr_emplace_3784_VTABLE_0,
+        delete: __shared_ptr_emplace_3784_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_3784_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_3784_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_3784_VTABLE_4,
+    },
+},));
 
 unsafe extern "C" fn __shared_ptr_emplace_SectionBuffer_f433_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>,
+    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer>,
 ) {
-    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::dtor(p0)
+    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_SectionBuffer_f433_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>,
+    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer>,
 ) {
-    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::dtor(p0);
+    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_SectionBuffer_f433_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>,
+    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer>,
 ) {
-    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::__Cr___on_zero_shared_2831c(p0)
+    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer>::__Cr___on_zero_shared_2831c(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_SectionBuffer_f433_VTABLE_3(
-    p0: *const __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>,
+    p0: *const __shared_ptr_emplace<StreamingDecoder_SectionBuffer>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_SectionBuffer_f433_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>,
+    p0: *mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer>,
 ) {
-    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_SectionBuffer_f433_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_SectionBuffer_f433_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<StreamingDecoder_SectionBuffer>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_SectionBuffer_f433_vtable {
+    slots: __shared_ptr_emplace_vtable::<StreamingDecoder_SectionBuffer> {
         destroy: __shared_ptr_emplace_SectionBuffer_f433_VTABLE_0,
         delete: __shared_ptr_emplace_SectionBuffer_f433_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_SectionBuffer_f433_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_SectionBuffer_f433_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_SectionBuffer_f433_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<WasmModule, 824>,
+    p0: *mut __shared_ptr_emplace<WasmModule>,
 ) {
-    __shared_ptr_emplace::<WasmModule, 824>::dtor(p0)
+    __shared_ptr_emplace::<WasmModule>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<WasmModule, 824>,
+    p0: *mut __shared_ptr_emplace<WasmModule>,
 ) {
-    __shared_ptr_emplace::<WasmModule, 824>::dtor(p0);
+    __shared_ptr_emplace::<WasmModule>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<WasmModule, 824>,
+    p0: *mut __shared_ptr_emplace<WasmModule>,
 ) {
-    __shared_ptr_emplace::<WasmModule, 824>::__Cr___on_zero_shared_62a17(p0)
+    __shared_ptr_emplace::<WasmModule>::__Cr___on_zero_shared_62a17(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_3(
-    p0: *const __shared_ptr_emplace<WasmModule, 824>,
+    p0: *const __shared_ptr_emplace<WasmModule>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<WasmModule, 824>,
+    p0: *mut __shared_ptr_emplace<WasmModule>,
 ) {
-    __shared_ptr_emplace::<WasmModule, 824>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<WasmModule>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_WasmModule_allocator_WasmModule_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<WasmModule>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_WasmModule_allocator_WasmModule_vtable {
+    slots: __shared_ptr_emplace_vtable::<WasmModule> {
         destroy: __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_0,
         delete: __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_WasmModule_allocator_WasmModule_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData, 24>) {
-    __shared_ptr_emplace::<WasmModuleCoverageData, 24>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData>) {
+    __shared_ptr_emplace::<WasmModuleCoverageData>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData, 24>) {
-    __shared_ptr_emplace::<WasmModuleCoverageData, 24>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData>) {
+    __shared_ptr_emplace::<WasmModuleCoverageData>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData, 24>) {
-    __shared_ptr_emplace::<WasmModuleCoverageData, 24>::__Cr___on_zero_shared_673d0(p0)
+unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData>) {
+    __shared_ptr_emplace::<WasmModuleCoverageData>::__Cr___on_zero_shared_673d0(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_3(
-    p0: *const __shared_ptr_emplace<WasmModuleCoverageData, 24>,
+    p0: *const __shared_ptr_emplace<WasmModuleCoverageData>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData, 24>) {
-    __shared_ptr_emplace::<WasmModuleCoverageData, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_65ea_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmModuleCoverageData>) {
+    __shared_ptr_emplace::<WasmModuleCoverageData>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_65ea_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_65ea_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_65ea_vtable {
-            destroy: __shared_ptr_emplace_65ea_VTABLE_0,
-            delete: __shared_ptr_emplace_65ea_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_65ea_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_65ea_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_65ea_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_65ea_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<WasmModuleCoverageData>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<WasmModuleCoverageData> {
+        destroy: __shared_ptr_emplace_65ea_VTABLE_0,
+        delete: __shared_ptr_emplace_65ea_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_65ea_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_65ea_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_65ea_VTABLE_4,
+    },
+},));
 
-unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmWrapperHandle, 16>) {
-    __shared_ptr_emplace::<WasmWrapperHandle, 16>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_0(p0: *mut __shared_ptr_emplace<WasmWrapperHandle>) {
+    __shared_ptr_emplace::<WasmWrapperHandle>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmWrapperHandle, 16>) {
-    __shared_ptr_emplace::<WasmWrapperHandle, 16>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_1(p0: *mut __shared_ptr_emplace<WasmWrapperHandle>) {
+    __shared_ptr_emplace::<WasmWrapperHandle>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmWrapperHandle, 16>) {
-    __shared_ptr_emplace::<WasmWrapperHandle, 16>::__Cr___on_zero_shared_02ec7(p0)
+unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_2(p0: *mut __shared_ptr_emplace<WasmWrapperHandle>) {
+    __shared_ptr_emplace::<WasmWrapperHandle>::__Cr___on_zero_shared_02ec7(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_3(
-    p0: *const __shared_ptr_emplace<WasmWrapperHandle, 16>,
+    p0: *const __shared_ptr_emplace<WasmWrapperHandle>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmWrapperHandle, 16>) {
-    __shared_ptr_emplace::<WasmWrapperHandle, 16>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_9d0a_VTABLE_4(p0: *mut __shared_ptr_emplace<WasmWrapperHandle>) {
+    __shared_ptr_emplace::<WasmWrapperHandle>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_9d0a_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_9d0a_vtable>,)> =
+pub static __shared_ptr_emplace_9d0a_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_vtable<WasmWrapperHandle>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_9d0a_vtable {
+        slots: __shared_ptr_emplace_vtable::<WasmWrapperHandle> {
             destroy: __shared_ptr_emplace_9d0a_VTABLE_0,
             delete: __shared_ptr_emplace_9d0a_VTABLE_1,
             __on_zero_shared: __shared_ptr_emplace_9d0a_VTABLE_2,
             __get_deleter: __shared_ptr_emplace_9d0a_VTABLE_3,
             __on_zero_shared_weak: __shared_ptr_emplace_9d0a_VTABLE_4,
-            _of: std::marker::PhantomData,
         },
     },));
 
-unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>,
-) {
-    __shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_0(p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner>) {
+    __shared_ptr_emplace::<DefaultForegroundTaskRunner>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>,
-) {
-    __shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_1(p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner>) {
+    __shared_ptr_emplace::<DefaultForegroundTaskRunner>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>,
-) {
-    __shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::__Cr___on_zero_shared_7253b(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_2(p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner>) {
+    __shared_ptr_emplace::<DefaultForegroundTaskRunner>::__Cr___on_zero_shared_7253b(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_3(
-    p0: *const __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>,
+    p0: *const __shared_ptr_emplace<DefaultForegroundTaskRunner>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>,
-) {
-    __shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_ecb4_VTABLE_4(p0: *mut __shared_ptr_emplace<DefaultForegroundTaskRunner>) {
+    __shared_ptr_emplace::<DefaultForegroundTaskRunner>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_ecb4_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_ecb4_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_ecb4_vtable {
-            destroy: __shared_ptr_emplace_ecb4_VTABLE_0,
-            delete: __shared_ptr_emplace_ecb4_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_ecb4_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_ecb4_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_ecb4_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
+pub static __shared_ptr_emplace_ecb4_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<DefaultForegroundTaskRunner>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<DefaultForegroundTaskRunner> {
+        destroy: __shared_ptr_emplace_ecb4_VTABLE_0,
+        delete: __shared_ptr_emplace_ecb4_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_ecb4_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_ecb4_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_ecb4_VTABLE_4,
+    },
+},));
 
 unsafe extern "C" fn __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<DefaultJobState, 104>,
+    p0: *mut __shared_ptr_emplace<DefaultJobState>,
 ) {
-    __shared_ptr_emplace::<DefaultJobState, 104>::dtor(p0)
+    __shared_ptr_emplace::<DefaultJobState>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<DefaultJobState, 104>,
+    p0: *mut __shared_ptr_emplace<DefaultJobState>,
 ) {
-    __shared_ptr_emplace::<DefaultJobState, 104>::dtor(p0);
+    __shared_ptr_emplace::<DefaultJobState>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<DefaultJobState, 104>,
+    p0: *mut __shared_ptr_emplace<DefaultJobState>,
 ) {
-    __shared_ptr_emplace::<DefaultJobState, 104>::__Cr___on_zero_shared_30f00(p0)
+    __shared_ptr_emplace::<DefaultJobState>::__Cr___on_zero_shared_30f00(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_3(
-    p0: *const __shared_ptr_emplace<DefaultJobState, 104>,
+    p0: *const __shared_ptr_emplace<DefaultJobState>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<DefaultJobState, 104>,
+    p0: *mut __shared_ptr_emplace<DefaultJobState>,
 ) {
-    __shared_ptr_emplace::<DefaultJobState, 104>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<DefaultJobState>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_DefaultJobState_f6ca_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<DefaultJobState>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_DefaultJobState_f6ca_vtable {
+    slots: __shared_ptr_emplace_vtable::<DefaultJobState> {
         destroy: __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_0,
         delete: __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_DefaultJobState_f6ca_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>,
-) {
-    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_0(p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner>) {
+    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>,
-) {
-    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_1(p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner>) {
+    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>,
-) {
-    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::__Cr___on_zero_shared_23951(p0)
+unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_2(p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner>) {
+    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner>::__Cr___on_zero_shared_23951(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_3(
-    p0: *const __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>,
+    p0: *const __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>,
-) {
-    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_2614_VTABLE_4(p0: *mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner>) {
+    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_2614_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_2614_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_2614_vtable {
-            destroy: __shared_ptr_emplace_2614_VTABLE_0,
-            delete: __shared_ptr_emplace_2614_VTABLE_1,
-            __on_zero_shared: __shared_ptr_emplace_2614_VTABLE_2,
-            __get_deleter: __shared_ptr_emplace_2614_VTABLE_3,
-            __on_zero_shared_weak: __shared_ptr_emplace_2614_VTABLE_4,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<InjectedScript, 208>,
-) {
-    __shared_ptr_emplace::<InjectedScript, 208>::dtor(p0)
-}
-unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<InjectedScript, 208>,
-) {
-    __shared_ptr_emplace::<InjectedScript, 208>::dtor(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
-}
-unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<InjectedScript, 208>,
-) {
-    __shared_ptr_emplace::<InjectedScript, 208>::__Cr___on_zero_shared_6ab7e(p0)
-}
-unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_3(
-    p0: *const __shared_ptr_emplace<InjectedScript, 208>,
-    p1: *const type_info,
-) -> *const rt::c_void {
-    __get_deleter(p0 as *const __shared_weak_count, p1)
-}
-unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<InjectedScript, 208>,
-) {
-    __shared_ptr_emplace::<InjectedScript, 208>::__Cr___on_zero_shared_weak_336c3(p0)
-}
-pub static __shared_ptr_emplace_InjectedScript_02af_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_InjectedScript_02af_vtable>,
+pub static __shared_ptr_emplace_2614_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<DefaultWorkerThreadsTaskRunner>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_InjectedScript_02af_vtable {
+    slots: __shared_ptr_emplace_vtable::<DefaultWorkerThreadsTaskRunner> {
+        destroy: __shared_ptr_emplace_2614_VTABLE_0,
+        delete: __shared_ptr_emplace_2614_VTABLE_1,
+        __on_zero_shared: __shared_ptr_emplace_2614_VTABLE_2,
+        __get_deleter: __shared_ptr_emplace_2614_VTABLE_3,
+        __on_zero_shared_weak: __shared_ptr_emplace_2614_VTABLE_4,
+    },
+},));
+
+unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_0(p0: *mut __shared_ptr_emplace<InjectedScript>) {
+    __shared_ptr_emplace::<InjectedScript>::dtor(p0)
+}
+unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_1(p0: *mut __shared_ptr_emplace<InjectedScript>) {
+    __shared_ptr_emplace::<InjectedScript>::dtor(p0);
+    rt::operator_delete(p0 as *mut rt::c_void);
+}
+unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_2(p0: *mut __shared_ptr_emplace<InjectedScript>) {
+    __shared_ptr_emplace::<InjectedScript>::__Cr___on_zero_shared_6ab7e(p0)
+}
+unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_3(
+    p0: *const __shared_ptr_emplace<InjectedScript>,
+    p1: *const type_info,
+) -> *const rt::c_void {
+    __get_deleter(p0 as *const __shared_weak_count, p1)
+}
+unsafe extern "C" fn __shared_ptr_emplace_InjectedScript_02af_VTABLE_4(p0: *mut __shared_ptr_emplace<InjectedScript>) {
+    __shared_ptr_emplace::<InjectedScript>::__Cr___on_zero_shared_weak_336c3(p0)
+}
+pub static __shared_ptr_emplace_InjectedScript_02af_VTABLE: rt::Const<(
+    rt::VTable<__shared_ptr_emplace_vtable<InjectedScript>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: __shared_ptr_emplace_vtable::<InjectedScript> {
         destroy: __shared_ptr_emplace_InjectedScript_02af_VTABLE_0,
         delete: __shared_ptr_emplace_InjectedScript_02af_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_InjectedScript_02af_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_InjectedScript_02af_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_InjectedScript_02af_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<StackFrame, 88>,
+    p0: *mut __shared_ptr_emplace<StackFrame>,
 ) {
-    __shared_ptr_emplace::<StackFrame, 88>::dtor(p0)
+    __shared_ptr_emplace::<StackFrame>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<StackFrame, 88>,
+    p0: *mut __shared_ptr_emplace<StackFrame>,
 ) {
-    __shared_ptr_emplace::<StackFrame, 88>::dtor(p0);
+    __shared_ptr_emplace::<StackFrame>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<StackFrame, 88>,
+    p0: *mut __shared_ptr_emplace<StackFrame>,
 ) {
-    __shared_ptr_emplace::<StackFrame, 88>::__Cr___on_zero_shared_661dc(p0)
+    __shared_ptr_emplace::<StackFrame>::__Cr___on_zero_shared_661dc(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_3(
-    p0: *const __shared_ptr_emplace<StackFrame, 88>,
+    p0: *const __shared_ptr_emplace<StackFrame>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<StackFrame, 88>,
+    p0: *mut __shared_ptr_emplace<StackFrame>,
 ) {
-    __shared_ptr_emplace::<StackFrame, 88>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<StackFrame>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_StackFrame_allocator_StackFrame_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<StackFrame>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_StackFrame_allocator_StackFrame_vtable {
+    slots: __shared_ptr_emplace_vtable::<StackFrame> {
         destroy: __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_0,
         delete: __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_StackFrame_allocator_StackFrame_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_0(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier, 16>) {
-    __shared_ptr_emplace::<V8DebuggerBarrier, 16>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_0(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier>) {
+    __shared_ptr_emplace::<V8DebuggerBarrier>::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_1(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier, 16>) {
-    __shared_ptr_emplace::<V8DebuggerBarrier, 16>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_1(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier>) {
+    __shared_ptr_emplace::<V8DebuggerBarrier>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_2(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier, 16>) {
-    __shared_ptr_emplace::<V8DebuggerBarrier, 16>::__Cr___on_zero_shared_59394(p0)
+unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_2(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier>) {
+    __shared_ptr_emplace::<V8DebuggerBarrier>::__Cr___on_zero_shared_59394(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_3(
-    p0: *const __shared_ptr_emplace<V8DebuggerBarrier, 16>,
+    p0: *const __shared_ptr_emplace<V8DebuggerBarrier>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_4(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier, 16>) {
-    __shared_ptr_emplace::<V8DebuggerBarrier, 16>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_6989_VTABLE_4(p0: *mut __shared_ptr_emplace<V8DebuggerBarrier>) {
+    __shared_ptr_emplace::<V8DebuggerBarrier>::__Cr___on_zero_shared_weak_336c3(p0)
 }
-pub static __shared_ptr_emplace_6989_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_6989_vtable>,)> =
+pub static __shared_ptr_emplace_6989_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_vtable<V8DebuggerBarrier>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: __shared_ptr_emplace_6989_vtable {
+        slots: __shared_ptr_emplace_vtable::<V8DebuggerBarrier> {
             destroy: __shared_ptr_emplace_6989_VTABLE_0,
             delete: __shared_ptr_emplace_6989_VTABLE_1,
             __on_zero_shared: __shared_ptr_emplace_6989_VTABLE_2,
             __get_deleter: __shared_ptr_emplace_6989_VTABLE_3,
             __on_zero_shared_weak: __shared_ptr_emplace_6989_VTABLE_4,
-            _of: std::marker::PhantomData,
         },
     },));
 
 unsafe extern "C" fn __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>,
+    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks>,
 ) {
-    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::dtor(p0)
+    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>,
+    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks>,
 ) {
-    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::dtor(p0);
+    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>,
+    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks>,
 ) {
-    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::__Cr___on_zero_shared_70b19(p0)
+    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks>::__Cr___on_zero_shared_70b19(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_3(
-    p0: *const __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>,
+    p0: *const __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>,
+    p0: *mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks>,
 ) {
-    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE: rt::Const<(
-    rt::VTable<__shared_ptr_emplace_AsyncCallbacks_4194_vtable>,
+    rt::VTable<__shared_ptr_emplace_vtable<V8HeapProfilerAgentImpl_AsyncCallbacks>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __shared_ptr_emplace_AsyncCallbacks_4194_vtable {
+    slots: __shared_ptr_emplace_vtable::<V8HeapProfilerAgentImpl_AsyncCallbacks> {
         destroy: __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_0,
         delete: __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_1,
         __on_zero_shared: __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_2,
         __get_deleter: __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_3,
         __on_zero_shared_weak: __shared_ptr_emplace_AsyncCallbacks_4194_VTABLE_4,
-        _of: std::marker::PhantomData,
     },
 },));
 
-impl __shared_ptr_emplace<bool, 1> {
+impl __shared_ptr_emplace<bool> {
     #[inline]
     pub unsafe fn ctor_bool(this: *mut Self, __a: allocator<bool>, __args: bool) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -3665,7 +3596,7 @@ impl __shared_ptr_emplace<bool, 1> {
     }
 }
 
-impl __shared_ptr_emplace<RelativeDateTimeFormatter, 88> {
+impl __shared_ptr_emplace<RelativeDateTimeFormatter> {
     #[inline]
     pub unsafe fn ctor_Locale_ref_f3d6(
         this: *mut Self,
@@ -3698,7 +3629,7 @@ impl __shared_ptr_emplace<RelativeDateTimeFormatter, 88> {
     }
 }
 
-impl __shared_ptr_emplace<LocalizedNumberFormatter, 312> {
+impl __shared_ptr_emplace<LocalizedNumberFormatter> {
     #[inline]
     pub unsafe fn ctor_LocalizedNumberFormatter_ref(
         this: *mut Self,
@@ -3723,7 +3654,7 @@ impl __shared_ptr_emplace<LocalizedNumberFormatter, 312> {
     }
 }
 
-impl __shared_ptr_emplace_string_allocator_string {
+impl __shared_ptr_emplace<basic_string<i8>> {
     #[inline]
     pub unsafe fn ctor_allocator_string_136(this: *mut Self, __a: allocator<basic_string<i8>>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -3744,7 +3675,7 @@ impl __shared_ptr_emplace_string_allocator_string {
     }
 }
 
-impl __shared_ptr_emplace<vector_JsType, 24> {
+impl __shared_ptr_emplace<vector_JsType> {
     #[inline]
     pub unsafe fn ctor_allocator_vector_u8(this: *mut Self, __a: allocator<vector_JsType>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -3766,7 +3697,7 @@ impl __shared_ptr_emplace<vector_JsType, 24> {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr =
             &raw const __shared_ptr_emplace_vector_u8_allocator_vector_u8_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<vector_JsType>>::__Cr_construct_T_T_T_T_361_b28e1(
+        allocator_traits::<allocator<vector_JsType>>::construct_vector_u8_8572(
             allocator::<vector_JsType> { _empty: 0, _of: std::marker::PhantomData },
             Self::__get_elem(this),
             __args,
@@ -3787,7 +3718,7 @@ impl __shared_ptr_emplace<vector_JsType, 24> {
     }
 }
 
-impl __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24> {
+impl __shared_ptr_emplace<__Cr_vector_Chunk_9d677> {
     #[inline]
     pub unsafe fn __Cr_ctor_allocator_vector_Chunk_136_08d02(this: *mut Self, __a: allocator<__Cr_vector_Chunk_9d677>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -3799,7 +3730,7 @@ impl __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24> {
     }
 }
 
-impl __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24> {
+impl __shared_ptr_emplace<__Cr_vector_Chunk_a85c2> {
     #[inline]
     pub unsafe fn __Cr_ctor_allocator_vector_Chunk_136_d5e8d(this: *mut Self, __a: allocator<__Cr_vector_Chunk_a85c2>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -3811,7 +3742,7 @@ impl __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24> {
     }
 }
 
-impl __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24> {
+impl __shared_ptr_emplace<__Cr_vector_Chunk_72ce0> {
     #[inline]
     pub unsafe fn __Cr_ctor_allocator_vector_Chunk_136_e04ca(this: *mut Self, __a: allocator<__Cr_vector_Chunk_72ce0>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -3823,7 +3754,7 @@ impl __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24> {
     }
 }
 
-impl __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24> {
+impl __shared_ptr_emplace<__Cr_vector_Chunk_c13ac> {
     #[inline]
     pub unsafe fn __Cr_ctor_allocator_vector_Chunk_136_e1237(this: *mut Self, __a: allocator<__Cr_vector_Chunk_c13ac>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -3843,7 +3774,7 @@ impl __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24> {
     }
 }
 
-impl __shared_ptr_emplace_Global_Value_b758 {
+impl __shared_ptr_emplace<Global<Value>> {
     #[inline]
     pub unsafe fn ctor_Isolate_ptr_ref_Local_Value_ref(
         this: *mut Self,
@@ -3870,7 +3801,7 @@ impl __shared_ptr_emplace_Global_Value_b758 {
     }
 }
 
-impl __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40> {
+impl __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver> {
     #[inline]
     pub unsafe fn __Cr_ctor_allocator_Resolver_136_d768e(
         this: *mut Self,
@@ -3891,7 +3822,7 @@ impl __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40> {
     }
 }
 
-impl __shared_ptr_emplace<WasmStreaming, 8> {
+impl __shared_ptr_emplace<WasmStreaming> {
     #[inline]
     pub unsafe fn ctor_unique_ptr_WasmStreamingImpl(
         this: *mut Self,
@@ -3942,7 +3873,7 @@ impl __shared_ptr_emplace_19cc {
     }
 }
 
-impl __shared_ptr_emplace<AsyncCompilationResolver, 40> {
+impl __shared_ptr_emplace<AsyncCompilationResolver> {
     #[inline]
     pub unsafe fn ctor_Isolate_ptr_ref_9aee(
         this: *mut Self,
@@ -3971,7 +3902,7 @@ impl __shared_ptr_emplace<AsyncCompilationResolver, 40> {
     }
 }
 
-impl __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48> {
+impl __shared_ptr_emplace<AsyncInstantiateCompileResultResolver> {
     #[inline]
     pub unsafe fn ctor_Isolate_ptr_ref_376c(
         this: *mut Self,
@@ -4002,7 +3933,7 @@ impl __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48> {
     }
 }
 
-impl __shared_ptr_emplace<CodeCacheForTesting, 48> {
+impl __shared_ptr_emplace<CodeCacheForTesting> {
     #[inline]
     pub unsafe fn ctor_allocator_CodeCacheForTesting(this: *mut Self, __a: allocator<CodeCacheForTesting>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -4022,7 +3953,7 @@ impl __shared_ptr_emplace<CodeCacheForTesting, 48> {
     }
 }
 
-impl __shared_ptr_emplace<CppgcPlatformAdapter, 40> {
+impl __shared_ptr_emplace<CppgcPlatformAdapter> {
     #[inline]
     pub unsafe fn ctor_Platform_ptr_ref(this: *mut Self, __a: allocator<CppgcPlatformAdapter>, __args: *mut Platform) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -4035,9 +3966,13 @@ impl __shared_ptr_emplace<CppgcPlatformAdapter, 40> {
     }
 }
 
-impl __shared_ptr_emplace<DefaultInSandboxAllocator, 40> {
+impl __shared_ptr_emplace<DefaultInSandboxAllocator> {
     #[inline]
-    pub unsafe fn ctor_Sandbox_ptr(this: *mut Self, __a: allocator<DefaultInSandboxAllocator>, __args: *mut Sandbox) {
+    pub unsafe fn ctor_Sandbox_ptr_allocator_DefaultInSandboxAllocator(
+        this: *mut Self,
+        __a: allocator<DefaultInSandboxAllocator>,
+        __args: *mut Sandbox,
+    ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = &raw const __shared_ptr_emplace_00d4_VTABLE.0.0.slots as *const rt::Table;
         allocator_traits::<allocator<DefaultInSandboxAllocator>>::construct_1d83(
@@ -4056,7 +3991,7 @@ impl __shared_ptr_emplace<DefaultInSandboxAllocator, 40> {
     }
 }
 
-impl __shared_ptr_emplace<Counters, 8944> {
+impl __shared_ptr_emplace<Counters> {
     #[inline]
     pub unsafe fn ctor_Isolate_ptr(
         this: *mut Self,
@@ -4082,7 +4017,7 @@ impl __shared_ptr_emplace<Counters, 8944> {
     }
 }
 
-impl __shared_ptr_emplace<FutexManagedObjectWaitList, 16> {
+impl __shared_ptr_emplace<FutexManagedObjectWaitList> {
     #[inline]
     pub unsafe fn ctor_allocator_FutexManagedObjectWaitList(
         this: *mut Self,
@@ -4097,7 +4032,7 @@ impl __shared_ptr_emplace<FutexManagedObjectWaitList, 16> {
     }
 }
 
-impl __shared_ptr_emplace<IcuBreakIteratorWithText, 16> {
+impl __shared_ptr_emplace<IcuBreakIteratorWithText> {
     #[inline]
     pub unsafe fn ctor_unique_ptr_BreakIterator(
         this: *mut Self,
@@ -4141,7 +4076,7 @@ impl __shared_ptr_emplace<IcuBreakIteratorWithText, 16> {
     }
 }
 
-impl __shared_ptr_emplace<OperationsBarrier, 32> {
+impl __shared_ptr_emplace<OperationsBarrier> {
     #[inline]
     pub unsafe fn ctor_allocator_OperationsBarrier(this: *mut Self, __a: allocator<OperationsBarrier>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -4161,7 +4096,7 @@ impl __shared_ptr_emplace<OperationsBarrier, 32> {
     }
 }
 
-impl __shared_ptr_emplace<WasmDispatchTableData, 40> {
+impl __shared_ptr_emplace<WasmDispatchTableData> {
     #[inline]
     pub unsafe fn ctor_allocator_WasmDispatchTableData(this: *mut Self, __a: allocator<WasmDispatchTableData>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -4181,7 +4116,7 @@ impl __shared_ptr_emplace<WasmDispatchTableData, 40> {
     }
 }
 
-impl __shared_ptr_emplace<OsrHelper, 16> {
+impl __shared_ptr_emplace<OsrHelper> {
     #[inline]
     pub unsafe fn ctor_OptimizedCompilationInfo_ptr(
         this: *mut Self,
@@ -4199,7 +4134,7 @@ impl __shared_ptr_emplace<OsrHelper, 16> {
     }
 }
 
-impl __shared_ptr_emplace<Recorder, 104> {
+impl __shared_ptr_emplace<Recorder> {
     #[inline]
     pub unsafe fn ctor_allocator_Recorder(this: *mut Self, __a: allocator<Recorder>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -4220,7 +4155,7 @@ impl __shared_ptr_emplace<Recorder, 104> {
     }
 }
 
-impl __shared_ptr_emplace<NativeModuleWireBytesStorage, 24> {
+impl __shared_ptr_emplace<NativeModuleWireBytesStorage> {
     #[inline]
     pub unsafe fn ctor_shared_ptr_UniqueArray_const_u8(
         this: *mut Self,
@@ -4245,7 +4180,7 @@ impl __shared_ptr_emplace<NativeModuleWireBytesStorage, 24> {
     }
 }
 
-impl __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40> {
+impl __shared_ptr_emplace<StreamingDecoder_SectionBuffer> {
     #[inline]
     pub unsafe fn ctor_u32_ref_u8_ref_c6db(
         this: *mut Self,
@@ -4277,7 +4212,7 @@ impl __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40> {
     }
 }
 
-impl __shared_ptr_emplace<WasmModule, 824> {
+impl __shared_ptr_emplace<WasmModule> {
     #[inline]
     pub unsafe fn ctor_allocator_WasmModule(this: *mut Self, __a: allocator<WasmModule>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -4298,7 +4233,7 @@ impl __shared_ptr_emplace<WasmModule, 824> {
     }
 }
 
-impl __shared_ptr_emplace<WasmModuleCoverageData, 24> {
+impl __shared_ptr_emplace<WasmModuleCoverageData> {
     #[inline]
     pub unsafe fn ctor_u32_ref(this: *mut Self, __a: allocator<WasmModuleCoverageData>, __args: u32) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -4319,7 +4254,7 @@ impl __shared_ptr_emplace<WasmModuleCoverageData, 24> {
     }
 }
 
-impl __shared_ptr_emplace<DefaultForegroundTaskRunner, 184> {
+impl __shared_ptr_emplace<DefaultForegroundTaskRunner> {
     #[inline]
     pub unsafe fn ctor_IdleTaskSupport_ref_fn(
         this: *mut Self,
@@ -4346,7 +4281,7 @@ impl __shared_ptr_emplace<DefaultForegroundTaskRunner, 184> {
     }
 }
 
-impl __shared_ptr_emplace<DefaultJobState, 104> {
+impl __shared_ptr_emplace<DefaultJobState> {
     #[inline]
     pub unsafe fn ctor_Platform_ptr_ref_67ec(
         this: *mut Self,
@@ -4378,7 +4313,7 @@ impl __shared_ptr_emplace<DefaultJobState, 104> {
     }
 }
 
-impl __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216> {
+impl __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner> {
     #[inline]
     pub unsafe fn ctor_i32_ref_fn_Priority(
         this: *mut Self,
@@ -4407,7 +4342,7 @@ impl __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216> {
     }
 }
 
-impl __shared_ptr_emplace<InjectedScript, 208> {
+impl __shared_ptr_emplace<InjectedScript> {
     #[inline]
     pub unsafe fn ctor_InspectedContext_ptr_i32_ref(
         this: *mut Self,
@@ -4435,7 +4370,7 @@ impl __shared_ptr_emplace<InjectedScript, 208> {
     }
 }
 
-impl __shared_ptr_emplace<StackFrame, 88> {
+impl __shared_ptr_emplace<StackFrame> {
     #[inline]
     pub unsafe fn ctor_String16_i32_ref_016d(
         this: *mut Self,
@@ -4473,7 +4408,7 @@ impl __shared_ptr_emplace<StackFrame, 88> {
     }
 }
 
-impl __shared_ptr_emplace<V8DebuggerBarrier, 16> {
+impl __shared_ptr_emplace<V8DebuggerBarrier> {
     #[inline]
     pub unsafe fn ctor_0afa(
         this: *mut Self,
@@ -4500,7 +4435,7 @@ impl __shared_ptr_emplace<V8DebuggerBarrier, 16> {
     }
 }
 
-impl __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64> {
+impl __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks> {
     #[inline]
     pub unsafe fn ctor_allocator_AsyncCallbacks(
         this: *mut Self,
@@ -4524,7 +4459,7 @@ impl __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64> {
     }
 }
 
-impl __shared_ptr_emplace<WasmWrapperHandle, 16> {
+impl __shared_ptr_emplace<WasmWrapperHandle> {
     #[inline]
     pub unsafe fn __Cr___on_zero_shared_02ec7(this: *mut Self) {
         allocator_traits::<allocator<WasmWrapperHandle>>::destroy_WasmWrapperHandle_0(
@@ -4965,7 +4900,7 @@ impl shared_ptr<UMemory> {
             __ptr_: if (*__r).__ptr_.is_null() {
                 std::ptr::null_mut::<UMemory>()
             } else {
-                ((*__r).__ptr_ as *mut u8).add(288) as *mut UMemory
+                ((*__r).__ptr_ as *mut u8).add(offset_of!(LocalizedNumberFormatter, fCompiled)) as *mut UMemory
             },
             __cntrl_: (*__r).__cntrl_,
             _of: std::marker::PhantomData,
@@ -5624,7 +5559,7 @@ impl shared_ptr<DefaultJobState> {
     #[inline]
     pub unsafe fn __create_with_control_block_DefaultJobState_99a1(
         __p: *mut DefaultJobState,
-        __cntrl: *mut __shared_ptr_emplace<DefaultJobState, 104>,
+        __cntrl: *mut __shared_ptr_emplace<DefaultJobState>,
     ) -> Self {
         let mut r = Self::__Cr_new_2f63b();
         let _r = rt::guard(&raw mut r);
@@ -5656,12 +5591,12 @@ pub struct shared_ptr_FastApiData_array___shared_ptr_default_delete_FastApiData_
 
 pub unsafe fn __allocate_shared_impl_f686(__alloc: allocator<bool>, __args: bool) -> shared_ptr<bool> {
     rt::local!(guard, __allocation_guard_0739);
-    __allocation_guard_0739::__Cr_ctor_T_usize_52_dbd29::<bool>(guard, __alloc, 1);
+    __allocation_guard_0739::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<bool, 1>::ctor_bool(__allocation_guard_0739::__get(guard), __alloc, __args);
+    __shared_ptr_emplace::<bool>::ctor_bool(__allocation_guard_0739::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_0739::__release_ptr(guard);
-    <shared_ptr<bool>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<bool, 1>>(
-        __shared_ptr_emplace::<bool, 1>::__get_elem(control_block),
+    <shared_ptr<bool>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<bool>::__get_elem(control_block),
         control_block,
     )
 }
@@ -5675,9 +5610,9 @@ pub unsafe fn __allocate_shared_impl_16f6(
     __args_6: *mut UErrorCode,
 ) -> shared_ptr<RelativeDateTimeFormatter> {
     rt::local!(guard, __allocation_guard_8fad);
-    __allocation_guard_8fad::__Cr_ctor_T_usize_52_dbd29::<RelativeDateTimeFormatter>(guard, __alloc, 1);
+    __allocation_guard_8fad::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::ctor_Locale_ref_f3d6(
+    __shared_ptr_emplace::<RelativeDateTimeFormatter>::ctor_Locale_ref_f3d6(
         __allocation_guard_8fad::__get(guard),
         __alloc,
         __args,
@@ -5687,9 +5622,10 @@ pub unsafe fn __allocate_shared_impl_16f6(
         __args_6,
     );
     let control_block = __allocation_guard_8fad::__release_ptr(guard);
-    <shared_ptr<RelativeDateTimeFormatter>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<RelativeDateTimeFormatter, 88>,
-    >(__shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::__get_elem(control_block), control_block)
+    <shared_ptr<RelativeDateTimeFormatter>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<RelativeDateTimeFormatter>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_7c1b(
@@ -5697,31 +5633,30 @@ pub unsafe fn __allocate_shared_impl_7c1b(
     __args: *mut LocalizedNumberFormatter,
 ) -> shared_ptr<LocalizedNumberFormatter> {
     rt::local!(guard, __allocation_guard_f5f4);
-    __allocation_guard_f5f4::__Cr_ctor_T_usize_52_dbd29::<LocalizedNumberFormatter>(guard, __alloc, 1);
+    __allocation_guard_f5f4::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<LocalizedNumberFormatter, 312>::ctor_LocalizedNumberFormatter_ref(
+    __shared_ptr_emplace::<LocalizedNumberFormatter>::ctor_LocalizedNumberFormatter_ref(
         __allocation_guard_f5f4::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_f5f4::__release_ptr(guard);
-    <shared_ptr<LocalizedNumberFormatter>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<LocalizedNumberFormatter, 312>,
-    >(__shared_ptr_emplace::<LocalizedNumberFormatter, 312>::__get_elem(control_block), control_block)
+    <shared_ptr<LocalizedNumberFormatter>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<LocalizedNumberFormatter>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_2361(__alloc: allocator<basic_string<i8>>) -> shared_ptr<basic_string<i8>> {
     rt::local!(guard, __allocation_guard_c650);
-    __allocation_guard_c650::__Cr_ctor_T_usize_52_dbd29::<basic_string<i8>>(guard, __alloc, 1);
+    __allocation_guard_c650::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace_string_allocator_string::ctor_allocator_string_136(
-        __allocation_guard_c650::__get(guard),
-        __alloc,
-    );
+    __shared_ptr_emplace::<basic_string<i8>>::ctor_allocator_string_136(__allocation_guard_c650::__get(guard), __alloc);
     let control_block = __allocation_guard_c650::__release_ptr(guard);
-    <shared_ptr<basic_string<i8>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace_string_allocator_string,
-    >(__shared_ptr_emplace_string_allocator_string::__get_elem(control_block), control_block)
+    <shared_ptr<basic_string<i8>>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<basic_string<i8>>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_3aed(
@@ -5730,17 +5665,12 @@ pub unsafe fn __allocate_shared_impl_3aed(
     __args_3: __wrap_iter<*const u8>,
 ) -> shared_ptr<vector_JsType> {
     rt::local!(guard, __allocation_guard_264f);
-    __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29::<vector_JsType>(guard, __alloc, 1);
+    __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<vector_JsType, 24>::ctor_5222(
-        __allocation_guard_264f::__get(guard),
-        __alloc,
-        __args,
-        __args_3,
-    );
+    __shared_ptr_emplace::<vector_JsType>::ctor_5222(__allocation_guard_264f::__get(guard), __alloc, __args, __args_3);
     let control_block = __allocation_guard_264f::__release_ptr(guard);
-    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<vector_JsType, 24>>(
-        __shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block),
+    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<vector_JsType>::__get_elem(control_block),
         control_block,
     )
 }
@@ -5750,24 +5680,24 @@ pub unsafe fn __allocate_shared_impl_3d72(
     __args: *mut vector_JsType,
 ) -> shared_ptr<vector_JsType> {
     rt::local!(guard, __allocation_guard_264f);
-    __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29::<vector_JsType>(guard, __alloc, 1);
+    __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<vector_JsType, 24>::ctor_vector_u8(__allocation_guard_264f::__get(guard), __alloc, __args);
+    __shared_ptr_emplace::<vector_JsType>::ctor_vector_u8(__allocation_guard_264f::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_264f::__release_ptr(guard);
-    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<vector_JsType, 24>>(
-        __shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block),
+    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<vector_JsType>::__get_elem(control_block),
         control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_44a2(__alloc: allocator<vector_JsType>) -> shared_ptr<vector_JsType> {
     rt::local!(guard, __allocation_guard_264f);
-    __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29::<vector_JsType>(guard, __alloc, 1);
+    __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<vector_JsType, 24>::ctor_allocator_vector_u8(__allocation_guard_264f::__get(guard), __alloc);
+    __shared_ptr_emplace::<vector_JsType>::ctor_allocator_vector_u8(__allocation_guard_264f::__get(guard), __alloc);
     let control_block = __allocation_guard_264f::__release_ptr(guard);
-    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<vector_JsType, 24>>(
-        __shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block),
+    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<vector_JsType>::__get_elem(control_block),
         control_block,
     )
 }
@@ -5776,64 +5706,68 @@ pub unsafe fn __allocate_shared_impl_ad78(
     __alloc: allocator<__Cr_vector_Chunk_9d677>,
 ) -> shared_ptr<__Cr_vector_Chunk_9d677> {
     rt::local!(guard, __allocation_guard_e1d4);
-    __allocation_guard_e1d4::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_9d677>(guard, __alloc, 1);
+    __allocation_guard_e1d4::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677, 24>::__Cr_ctor_allocator_vector_Chunk_136_08d02(
+    __shared_ptr_emplace::<__Cr_vector_Chunk_9d677>::__Cr_ctor_allocator_vector_Chunk_136_08d02(
         __allocation_guard_e1d4::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_e1d4::__release_ptr(guard);
-    <shared_ptr<__Cr_vector_Chunk_9d677>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>,
-    >(__shared_ptr_emplace::<__Cr_vector_Chunk_9d677, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<__Cr_vector_Chunk_9d677>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<__Cr_vector_Chunk_9d677>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_da53(
     __alloc: allocator<__Cr_vector_Chunk_a85c2>,
 ) -> shared_ptr<__Cr_vector_Chunk_a85c2> {
     rt::local!(guard, __allocation_guard_c050);
-    __allocation_guard_c050::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_a85c2>(guard, __alloc, 1);
+    __allocation_guard_c050::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2, 24>::__Cr_ctor_allocator_vector_Chunk_136_d5e8d(
+    __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2>::__Cr_ctor_allocator_vector_Chunk_136_d5e8d(
         __allocation_guard_c050::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_c050::__release_ptr(guard);
-    <shared_ptr<__Cr_vector_Chunk_a85c2>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>,
-    >(__shared_ptr_emplace::<__Cr_vector_Chunk_a85c2, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<__Cr_vector_Chunk_a85c2>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<__Cr_vector_Chunk_a85c2>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_7a68(
     __alloc: allocator<__Cr_vector_Chunk_72ce0>,
 ) -> shared_ptr<__Cr_vector_Chunk_72ce0> {
     rt::local!(guard, __allocation_guard_8590);
-    __allocation_guard_8590::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_72ce0>(guard, __alloc, 1);
+    __allocation_guard_8590::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0, 24>::__Cr_ctor_allocator_vector_Chunk_136_e04ca(
+    __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0>::__Cr_ctor_allocator_vector_Chunk_136_e04ca(
         __allocation_guard_8590::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_8590::__release_ptr(guard);
-    <shared_ptr<__Cr_vector_Chunk_72ce0>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>,
-    >(__shared_ptr_emplace::<__Cr_vector_Chunk_72ce0, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<__Cr_vector_Chunk_72ce0>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<__Cr_vector_Chunk_72ce0>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_fc29(
     __alloc: allocator<__Cr_vector_Chunk_c13ac>,
 ) -> shared_ptr<__Cr_vector_Chunk_c13ac> {
     rt::local!(guard, __allocation_guard_acf8);
-    __allocation_guard_acf8::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_c13ac>(guard, __alloc, 1);
+    __allocation_guard_acf8::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac, 24>::__Cr_ctor_allocator_vector_Chunk_136_e1237(
+    __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac>::__Cr_ctor_allocator_vector_Chunk_136_e1237(
         __allocation_guard_acf8::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_acf8::__release_ptr(guard);
-    <shared_ptr<__Cr_vector_Chunk_c13ac>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>,
-    >(__shared_ptr_emplace::<__Cr_vector_Chunk_c13ac, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<__Cr_vector_Chunk_c13ac>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<__Cr_vector_Chunk_c13ac>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_89ea(
@@ -5842,17 +5776,17 @@ pub unsafe fn __allocate_shared_impl_89ea(
     __args_3: Local<Value>,
 ) -> shared_ptr<Global<Value>> {
     rt::local!(guard, __allocation_guard_6195);
-    __allocation_guard_6195::__Cr_ctor_T_usize_52_dbd29::<Global<Value>>(guard, __alloc, 1);
+    __allocation_guard_6195::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace_Global_Value_b758::ctor_Isolate_ptr_ref_Local_Value_ref(
+    __shared_ptr_emplace::<Global<Value>>::ctor_Isolate_ptr_ref_Local_Value_ref(
         __allocation_guard_6195::__get(guard),
         __alloc,
         __args,
         __args_3,
     );
     let control_block = __allocation_guard_6195::__release_ptr(guard);
-    <shared_ptr<Global<Value>>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace_Global_Value_b758>(
-        __shared_ptr_emplace_Global_Value_b758::__get_elem(control_block),
+    <shared_ptr<Global<Value>>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<Global<Value>>::__get_elem(control_block),
         control_block,
     )
 }
@@ -5861,16 +5795,17 @@ pub unsafe fn __allocate_shared_impl_12d6(
     __alloc: allocator<WasmModuleCompilation_Impl_Resolver>,
 ) -> shared_ptr<WasmModuleCompilation_Impl_Resolver> {
     rt::local!(guard, __allocation_guard_3003);
-    __allocation_guard_3003::__Cr_ctor_T_usize_52_dbd29::<WasmModuleCompilation_Impl_Resolver>(guard, __alloc, 1);
+    __allocation_guard_3003::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::__Cr_ctor_allocator_Resolver_136_d768e(
+    __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver>::__Cr_ctor_allocator_Resolver_136_d768e(
         __allocation_guard_3003::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_3003::__release_ptr(guard);
-    <shared_ptr<WasmModuleCompilation_Impl_Resolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>,
-    >(__shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<WasmModuleCompilation_Impl_Resolver>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_fe9e(
@@ -5878,16 +5813,16 @@ pub unsafe fn __allocate_shared_impl_fe9e(
     __args: *mut unique_ptr_WasmStreamingImpl,
 ) -> shared_ptr<WasmStreaming> {
     rt::local!(guard, __allocation_guard_49b3);
-    __allocation_guard_49b3::__Cr_ctor_T_usize_52_dbd29::<WasmStreaming>(guard, __alloc, 1);
+    __allocation_guard_49b3::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<WasmStreaming, 8>::ctor_unique_ptr_WasmStreamingImpl(
+    __shared_ptr_emplace::<WasmStreaming>::ctor_unique_ptr_WasmStreamingImpl(
         __allocation_guard_49b3::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_49b3::__release_ptr(guard);
-    <shared_ptr<WasmStreaming>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<WasmStreaming, 8>>(
-        __shared_ptr_emplace::<WasmStreaming, 8>::__get_elem(control_block),
+    <shared_ptr<WasmStreaming>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<WasmStreaming>::__get_elem(control_block),
         control_block,
     )
 }
@@ -5897,11 +5832,11 @@ pub unsafe fn __allocate_shared_impl_4d1f(
     __args: *mut UniqueArray<u8, *const u8>,
 ) -> shared_ptr_UniqueArray_const_u8 {
     rt::local!(guard, __allocation_guard_17de);
-    __allocation_guard_17de::__Cr_ctor_T_usize_52_dbd29::<UniqueArray<u8, *const u8>>(guard, __alloc, 1);
+    __allocation_guard_17de::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace_19cc::ctor_UniqueArray_const_u8(__allocation_guard_17de::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_17de::__release_ptr(guard);
-    shared_ptr_UniqueArray_const_u8::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace_19cc>(
+    shared_ptr_UniqueArray_const_u8::__Cr___create_with_control_block_T_T_590_d1c05(
         __shared_ptr_emplace_19cc::__get_elem(control_block),
         control_block,
     )
@@ -5914,9 +5849,9 @@ pub unsafe fn __allocate_shared_impl_9ec6(
     __args_4: Local<Promise_Resolver>,
 ) -> shared_ptr<AsyncCompilationResolver> {
     rt::local!(guard, __allocation_guard_7cfb);
-    __allocation_guard_7cfb::__Cr_ctor_T_usize_52_dbd29::<AsyncCompilationResolver>(guard, __alloc, 1);
+    __allocation_guard_7cfb::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<AsyncCompilationResolver, 40>::ctor_Isolate_ptr_ref_9aee(
+    __shared_ptr_emplace::<AsyncCompilationResolver>::ctor_Isolate_ptr_ref_9aee(
         __allocation_guard_7cfb::__get(guard),
         __alloc,
         __args,
@@ -5924,9 +5859,10 @@ pub unsafe fn __allocate_shared_impl_9ec6(
         __args_4,
     );
     let control_block = __allocation_guard_7cfb::__release_ptr(guard);
-    <shared_ptr<AsyncCompilationResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<AsyncCompilationResolver, 40>,
-    >(__shared_ptr_emplace::<AsyncCompilationResolver, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<AsyncCompilationResolver>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<AsyncCompilationResolver>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_dd18(
@@ -5937,9 +5873,9 @@ pub unsafe fn __allocate_shared_impl_dd18(
     __args_5: Local<Value>,
 ) -> shared_ptr<AsyncInstantiateCompileResultResolver> {
     rt::local!(guard, __allocation_guard_78e4);
-    __allocation_guard_78e4::__Cr_ctor_T_usize_52_dbd29::<AsyncInstantiateCompileResultResolver>(guard, __alloc, 1);
+    __allocation_guard_78e4::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::ctor_Isolate_ptr_ref_376c(
+    __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver>::ctor_Isolate_ptr_ref_376c(
         __allocation_guard_78e4::__get(guard),
         __alloc,
         __args,
@@ -5948,23 +5884,25 @@ pub unsafe fn __allocate_shared_impl_dd18(
         __args_5,
     );
     let control_block = __allocation_guard_78e4::__release_ptr(guard);
-    <shared_ptr<AsyncInstantiateCompileResultResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>,
-    >(__shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::__get_elem(control_block), control_block)
+    <shared_ptr<AsyncInstantiateCompileResultResolver>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<AsyncInstantiateCompileResultResolver>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_ff13(__alloc: allocator<CodeCacheForTesting>) -> shared_ptr<CodeCacheForTesting> {
     rt::local!(guard, __allocation_guard_1d9f);
-    __allocation_guard_1d9f::__Cr_ctor_T_usize_52_dbd29::<CodeCacheForTesting>(guard, __alloc, 1);
+    __allocation_guard_1d9f::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<CodeCacheForTesting, 48>::ctor_allocator_CodeCacheForTesting(
+    __shared_ptr_emplace::<CodeCacheForTesting>::ctor_allocator_CodeCacheForTesting(
         __allocation_guard_1d9f::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_1d9f::__release_ptr(guard);
-    <shared_ptr<CodeCacheForTesting>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<CodeCacheForTesting, 48>,
-    >(__shared_ptr_emplace::<CodeCacheForTesting, 48>::__get_elem(control_block), control_block)
+    <shared_ptr<CodeCacheForTesting>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<CodeCacheForTesting>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_fdb6(
@@ -5972,17 +5910,18 @@ pub unsafe fn __allocate_shared_impl_fdb6(
     __args: *mut Platform,
 ) -> shared_ptr<CppgcPlatformAdapter> {
     rt::local!(guard, __allocation_guard_816e);
-    __allocation_guard_816e::__Cr_ctor_T_usize_52_dbd29::<CppgcPlatformAdapter>(guard, __alloc, 1);
+    __allocation_guard_816e::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<CppgcPlatformAdapter, 40>::ctor_Platform_ptr_ref(
+    __shared_ptr_emplace::<CppgcPlatformAdapter>::ctor_Platform_ptr_ref(
         __allocation_guard_816e::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_816e::__release_ptr(guard);
-    <shared_ptr<CppgcPlatformAdapter>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<CppgcPlatformAdapter, 40>,
-    >(__shared_ptr_emplace::<CppgcPlatformAdapter, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<CppgcPlatformAdapter>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<CppgcPlatformAdapter>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_56de(
@@ -5990,17 +5929,18 @@ pub unsafe fn __allocate_shared_impl_56de(
     __args: *mut Sandbox,
 ) -> shared_ptr<DefaultInSandboxAllocator> {
     rt::local!(guard, __allocation_guard_4097);
-    __allocation_guard_4097::__Cr_ctor_T_usize_52_dbd29::<DefaultInSandboxAllocator>(guard, __alloc, 1);
+    __allocation_guard_4097::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::ctor_Sandbox_ptr(
+    __shared_ptr_emplace::<DefaultInSandboxAllocator>::ctor_Sandbox_ptr_allocator_DefaultInSandboxAllocator(
         __allocation_guard_4097::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_4097::__release_ptr(guard);
-    <shared_ptr<DefaultInSandboxAllocator>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<DefaultInSandboxAllocator, 40>,
-    >(__shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<DefaultInSandboxAllocator>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<DefaultInSandboxAllocator>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_0229(
@@ -6008,12 +5948,12 @@ pub unsafe fn __allocate_shared_impl_0229(
     __args: *mut crate::src::execution::isolate::Isolate,
 ) -> shared_ptr<Counters> {
     rt::local!(guard, __allocation_guard_252f);
-    __allocation_guard_252f::__Cr_ctor_T_usize_52_dbd29::<Counters>(guard, __alloc, 1);
+    __allocation_guard_252f::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<Counters, 8944>::ctor_Isolate_ptr(__allocation_guard_252f::__get(guard), __alloc, __args);
+    __shared_ptr_emplace::<Counters>::ctor_Isolate_ptr(__allocation_guard_252f::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_252f::__release_ptr(guard);
-    <shared_ptr<Counters>>::__Cr___create_with_control_block_T_T_590_df481::<8944>(
-        __shared_ptr_emplace::<Counters, 8944>::__get_elem(control_block),
+    <shared_ptr<Counters>>::__Cr___create_with_control_block_T_T_590_df481(
+        __shared_ptr_emplace::<Counters>::__get_elem(control_block),
         control_block,
     )
 }
@@ -6022,16 +5962,17 @@ pub unsafe fn __allocate_shared_impl_bf43(
     __alloc: allocator<FutexManagedObjectWaitList>,
 ) -> shared_ptr<FutexManagedObjectWaitList> {
     rt::local!(guard, __allocation_guard_0839);
-    __allocation_guard_0839::__Cr_ctor_T_usize_52_dbd29::<FutexManagedObjectWaitList>(guard, __alloc, 1);
+    __allocation_guard_0839::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::ctor_allocator_FutexManagedObjectWaitList(
+    __shared_ptr_emplace::<FutexManagedObjectWaitList>::ctor_allocator_FutexManagedObjectWaitList(
         __allocation_guard_0839::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_0839::__release_ptr(guard);
-    <shared_ptr<FutexManagedObjectWaitList>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<FutexManagedObjectWaitList, 16>,
-    >(__shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<FutexManagedObjectWaitList>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<FutexManagedObjectWaitList>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_6d89(
@@ -6039,17 +5980,18 @@ pub unsafe fn __allocate_shared_impl_6d89(
     __args: *mut unique_ptr_BreakIterator,
 ) -> shared_ptr<IcuBreakIteratorWithText> {
     rt::local!(guard, __allocation_guard_6dd2);
-    __allocation_guard_6dd2::__Cr_ctor_T_usize_52_dbd29::<IcuBreakIteratorWithText>(guard, __alloc, 1);
+    __allocation_guard_6dd2::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::ctor_unique_ptr_BreakIterator(
+    __shared_ptr_emplace::<IcuBreakIteratorWithText>::ctor_unique_ptr_BreakIterator(
         __allocation_guard_6dd2::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_6dd2::__release_ptr(guard);
-    <shared_ptr<IcuBreakIteratorWithText>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<IcuBreakIteratorWithText, 16>,
-    >(__shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<IcuBreakIteratorWithText>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<IcuBreakIteratorWithText>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_33d2(
@@ -6059,9 +6001,9 @@ pub unsafe fn __allocate_shared_impl_33d2(
     __args_4: *mut DirectHandle<String_>,
 ) -> shared_ptr<IcuBreakIteratorWithText> {
     rt::local!(guard, __allocation_guard_6dd2);
-    __allocation_guard_6dd2::__Cr_ctor_T_usize_52_dbd29::<IcuBreakIteratorWithText>(guard, __alloc, 1);
+    __allocation_guard_6dd2::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::ctor_Isolate_ptr_ref_1e1b(
+    __shared_ptr_emplace::<IcuBreakIteratorWithText>::ctor_Isolate_ptr_ref_1e1b(
         __allocation_guard_6dd2::__get(guard),
         __alloc,
         __args,
@@ -6069,39 +6011,42 @@ pub unsafe fn __allocate_shared_impl_33d2(
         __args_4,
     );
     let control_block = __allocation_guard_6dd2::__release_ptr(guard);
-    <shared_ptr<IcuBreakIteratorWithText>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<IcuBreakIteratorWithText, 16>,
-    >(__shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<IcuBreakIteratorWithText>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<IcuBreakIteratorWithText>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_9289(__alloc: allocator<OperationsBarrier>) -> shared_ptr<OperationsBarrier> {
     rt::local!(guard, __allocation_guard_ee67);
-    __allocation_guard_ee67::__Cr_ctor_T_usize_52_dbd29::<OperationsBarrier>(guard, __alloc, 1);
+    __allocation_guard_ee67::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<OperationsBarrier, 32>::ctor_allocator_OperationsBarrier(
+    __shared_ptr_emplace::<OperationsBarrier>::ctor_allocator_OperationsBarrier(
         __allocation_guard_ee67::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_ee67::__release_ptr(guard);
-    <shared_ptr<OperationsBarrier>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<OperationsBarrier, 32>,
-    >(__shared_ptr_emplace::<OperationsBarrier, 32>::__get_elem(control_block), control_block)
+    <shared_ptr<OperationsBarrier>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<OperationsBarrier>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_ef42(
     __alloc: allocator<WasmDispatchTableData>,
 ) -> shared_ptr<WasmDispatchTableData> {
     rt::local!(guard, __allocation_guard_15d9);
-    __allocation_guard_15d9::__Cr_ctor_T_usize_52_dbd29::<WasmDispatchTableData>(guard, __alloc, 1);
+    __allocation_guard_15d9::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<WasmDispatchTableData, 40>::ctor_allocator_WasmDispatchTableData(
+    __shared_ptr_emplace::<WasmDispatchTableData>::ctor_allocator_WasmDispatchTableData(
         __allocation_guard_15d9::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_15d9::__release_ptr(guard);
-    <shared_ptr<WasmDispatchTableData>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<WasmDispatchTableData, 40>,
-    >(__shared_ptr_emplace::<WasmDispatchTableData, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<WasmDispatchTableData>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<WasmDispatchTableData>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_7974(
@@ -6109,28 +6054,28 @@ pub unsafe fn __allocate_shared_impl_7974(
     __args: *mut OptimizedCompilationInfo,
 ) -> shared_ptr<OsrHelper> {
     rt::local!(guard, __Cr___allocation_guard_3a6e_c3a6e);
-    __Cr___allocation_guard_3a6e_c3a6e::__Cr_ctor_T_usize_52_dbd29::<OsrHelper>(guard, __alloc, 1);
+    __Cr___allocation_guard_3a6e_c3a6e::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<OsrHelper, 16>::ctor_OptimizedCompilationInfo_ptr(
+    __shared_ptr_emplace::<OsrHelper>::ctor_OptimizedCompilationInfo_ptr(
         __Cr___allocation_guard_3a6e_c3a6e::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __Cr___allocation_guard_3a6e_c3a6e::__release_ptr(guard);
-    <shared_ptr<OsrHelper>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<OsrHelper, 16>>(
-        __shared_ptr_emplace::<OsrHelper, 16>::__get_elem(control_block),
+    <shared_ptr<OsrHelper>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<OsrHelper>::__get_elem(control_block),
         control_block,
     )
 }
 
 pub unsafe fn __allocate_shared_impl_375b(__alloc: allocator<Recorder>) -> shared_ptr<Recorder> {
     rt::local!(guard, __allocation_guard_d683);
-    __allocation_guard_d683::__Cr_ctor_T_usize_52_dbd29::<Recorder>(guard, __alloc, 1);
+    __allocation_guard_d683::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<Recorder, 104>::ctor_allocator_Recorder(__allocation_guard_d683::__get(guard), __alloc);
+    __shared_ptr_emplace::<Recorder>::ctor_allocator_Recorder(__allocation_guard_d683::__get(guard), __alloc);
     let control_block = __allocation_guard_d683::__release_ptr(guard);
-    <shared_ptr<Recorder>>::__Cr___create_with_control_block_T_T_590_df481::<104>(
-        __shared_ptr_emplace::<Recorder, 104>::__get_elem(control_block),
+    <shared_ptr<Recorder>>::__Cr___create_with_control_block_T_T_590_df481(
+        __shared_ptr_emplace::<Recorder>::__get_elem(control_block),
         control_block,
     )
 }
@@ -6140,17 +6085,18 @@ pub unsafe fn __allocate_shared_impl_83ee(
     __args: *mut shared_ptr_UniqueArray_const_u8,
 ) -> shared_ptr<NativeModuleWireBytesStorage> {
     rt::local!(guard, __allocation_guard_7916);
-    __allocation_guard_7916::__Cr_ctor_T_usize_52_dbd29::<NativeModuleWireBytesStorage>(guard, __alloc, 1);
+    __allocation_guard_7916::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::ctor_shared_ptr_UniqueArray_const_u8(
+    __shared_ptr_emplace::<NativeModuleWireBytesStorage>::ctor_shared_ptr_UniqueArray_const_u8(
         __allocation_guard_7916::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_7916::__release_ptr(guard);
-    <shared_ptr<NativeModuleWireBytesStorage>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>,
-    >(__shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<NativeModuleWireBytesStorage>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<NativeModuleWireBytesStorage>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_85b9(
@@ -6161,9 +6107,9 @@ pub unsafe fn __allocate_shared_impl_85b9(
     __args_5: base_Vector_d161b<u8>,
 ) -> shared_ptr<StreamingDecoder_SectionBuffer> {
     rt::local!(guard, __allocation_guard_3dfa);
-    __allocation_guard_3dfa::__Cr_ctor_T_usize_52_dbd29::<StreamingDecoder_SectionBuffer>(guard, __alloc, 1);
+    __allocation_guard_3dfa::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::ctor_u32_ref_u8_ref_c6db(
+    __shared_ptr_emplace::<StreamingDecoder_SectionBuffer>::ctor_u32_ref_u8_ref_c6db(
         __allocation_guard_3dfa::__get(guard),
         __alloc,
         __args,
@@ -6172,19 +6118,20 @@ pub unsafe fn __allocate_shared_impl_85b9(
         __args_5,
     );
     let control_block = __allocation_guard_3dfa::__release_ptr(guard);
-    <shared_ptr<StreamingDecoder_SectionBuffer>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>,
-    >(__shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<StreamingDecoder_SectionBuffer>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<StreamingDecoder_SectionBuffer>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_34fd(__alloc: allocator<WasmModule>) -> shared_ptr<WasmModule> {
     rt::local!(guard, __allocation_guard_b26c);
-    __allocation_guard_b26c::__Cr_ctor_T_usize_52_dbd29::<WasmModule>(guard, __alloc, 1);
+    __allocation_guard_b26c::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<WasmModule, 824>::ctor_allocator_WasmModule(__allocation_guard_b26c::__get(guard), __alloc);
+    __shared_ptr_emplace::<WasmModule>::ctor_allocator_WasmModule(__allocation_guard_b26c::__get(guard), __alloc);
     let control_block = __allocation_guard_b26c::__release_ptr(guard);
-    <shared_ptr<WasmModule>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<WasmModule, 824>>(
-        __shared_ptr_emplace::<WasmModule, 824>::__get_elem(control_block),
+    <shared_ptr<WasmModule>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<WasmModule>::__get_elem(control_block),
         control_block,
     )
 }
@@ -6194,17 +6141,18 @@ pub unsafe fn __allocate_shared_impl_19f2(
     __args: u32,
 ) -> shared_ptr<WasmModuleCoverageData> {
     rt::local!(guard, __allocation_guard_3db0);
-    __allocation_guard_3db0::__Cr_ctor_T_usize_52_dbd29::<WasmModuleCoverageData>(guard, __alloc, 1);
+    __allocation_guard_3db0::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<WasmModuleCoverageData, 24>::ctor_u32_ref(
+    __shared_ptr_emplace::<WasmModuleCoverageData>::ctor_u32_ref(
         __allocation_guard_3db0::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_3db0::__release_ptr(guard);
-    <shared_ptr<WasmModuleCoverageData>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<WasmModuleCoverageData, 24>,
-    >(__shared_ptr_emplace::<WasmModuleCoverageData, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<WasmModuleCoverageData>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<WasmModuleCoverageData>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_ed1d(
@@ -6213,18 +6161,19 @@ pub unsafe fn __allocate_shared_impl_ed1d(
     __args_3: Option<unsafe fn() -> f64>,
 ) -> shared_ptr<DefaultForegroundTaskRunner> {
     rt::local!(guard, __allocation_guard_c080);
-    __allocation_guard_c080::__Cr_ctor_T_usize_52_dbd29::<DefaultForegroundTaskRunner>(guard, __alloc, 1);
+    __allocation_guard_c080::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::ctor_IdleTaskSupport_ref_fn(
+    __shared_ptr_emplace::<DefaultForegroundTaskRunner>::ctor_IdleTaskSupport_ref_fn(
         __allocation_guard_c080::__get(guard),
         __alloc,
         __args,
         __args_3,
     );
     let control_block = __allocation_guard_c080::__release_ptr(guard);
-    <shared_ptr<DefaultForegroundTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>,
-    >(__shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::__get_elem(control_block), control_block)
+    <shared_ptr<DefaultForegroundTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<DefaultForegroundTaskRunner>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_97ce(
@@ -6235,9 +6184,9 @@ pub unsafe fn __allocate_shared_impl_97ce(
     __args_5: *mut usize,
 ) -> shared_ptr<DefaultJobState> {
     rt::local!(guard, __allocation_guard_fa51);
-    __allocation_guard_fa51::__Cr_ctor_T_usize_52_dbd29::<DefaultJobState>(guard, __alloc, 1);
+    __allocation_guard_fa51::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<DefaultJobState, 104>::ctor_Platform_ptr_ref_67ec(
+    __shared_ptr_emplace::<DefaultJobState>::ctor_Platform_ptr_ref_67ec(
         __allocation_guard_fa51::__get(guard),
         __alloc,
         __args,
@@ -6247,7 +6196,7 @@ pub unsafe fn __allocate_shared_impl_97ce(
     );
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     <shared_ptr<DefaultJobState>>::__create_with_control_block_DefaultJobState_99a1(
-        __shared_ptr_emplace::<DefaultJobState, 104>::__get_elem(control_block),
+        __shared_ptr_emplace::<DefaultJobState>::__get_elem(control_block),
         control_block,
     )
 }
@@ -6259,9 +6208,9 @@ pub unsafe fn __allocate_shared_impl_95cd(
     __args_4: Thread_Priority,
 ) -> shared_ptr<DefaultWorkerThreadsTaskRunner> {
     rt::local!(guard, __allocation_guard_a1fe);
-    __allocation_guard_a1fe::__Cr_ctor_T_usize_52_dbd29::<DefaultWorkerThreadsTaskRunner>(guard, __alloc, 1);
+    __allocation_guard_a1fe::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::ctor_i32_ref_fn_Priority(
+    __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner>::ctor_i32_ref_fn_Priority(
         __allocation_guard_a1fe::__get(guard),
         __alloc,
         __args,
@@ -6269,9 +6218,10 @@ pub unsafe fn __allocate_shared_impl_95cd(
         __args_4,
     );
     let control_block = __allocation_guard_a1fe::__release_ptr(guard);
-    <shared_ptr<DefaultWorkerThreadsTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>,
-    >(__shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::__get_elem(control_block), control_block)
+    <shared_ptr<DefaultWorkerThreadsTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_23ae(
@@ -6280,18 +6230,19 @@ pub unsafe fn __allocate_shared_impl_23ae(
     __args_3: i32,
 ) -> shared_ptr<InjectedScript> {
     rt::local!(guard, __allocation_guard_27dc);
-    __allocation_guard_27dc::__Cr_ctor_T_usize_52_dbd29::<InjectedScript>(guard, __alloc, 1);
+    __allocation_guard_27dc::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<InjectedScript, 208>::ctor_InspectedContext_ptr_i32_ref(
+    __shared_ptr_emplace::<InjectedScript>::ctor_InspectedContext_ptr_i32_ref(
         __allocation_guard_27dc::__get(guard),
         __alloc,
         __args,
         __args_3,
     );
     let control_block = __allocation_guard_27dc::__release_ptr(guard);
-    <shared_ptr<InjectedScript>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<InjectedScript, 208>,
-    >(__shared_ptr_emplace::<InjectedScript, 208>::__get_elem(control_block), control_block)
+    <shared_ptr<InjectedScript>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<InjectedScript>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_ba71(
@@ -6305,9 +6256,9 @@ pub unsafe fn __allocate_shared_impl_ba71(
     __args_8: bool,
 ) -> shared_ptr<StackFrame> {
     rt::local!(guard, __allocation_guard_d2be);
-    __allocation_guard_d2be::__Cr_ctor_T_usize_52_dbd29::<StackFrame>(guard, __alloc, 1);
+    __allocation_guard_d2be::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<StackFrame, 88>::ctor_String16_i32_ref_016d(
+    __shared_ptr_emplace::<StackFrame>::ctor_String16_i32_ref_016d(
         __allocation_guard_d2be::__get(guard),
         __alloc,
         __args,
@@ -6319,8 +6270,8 @@ pub unsafe fn __allocate_shared_impl_ba71(
         __args_8,
     );
     let control_block = __allocation_guard_d2be::__release_ptr(guard);
-    <shared_ptr<StackFrame>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<StackFrame, 88>>(
-        __shared_ptr_emplace::<StackFrame, 88>::__get_elem(control_block),
+    <shared_ptr<StackFrame>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<StackFrame>::__get_elem(control_block),
         control_block,
     )
 }
@@ -6331,34 +6282,36 @@ pub unsafe fn __allocate_shared_impl_edfa(
     __args_3: i32,
 ) -> shared_ptr<V8DebuggerBarrier> {
     rt::local!(guard, __allocation_guard_9210);
-    __allocation_guard_9210::__Cr_ctor_T_usize_52_dbd29::<V8DebuggerBarrier>(guard, __alloc, 1);
+    __allocation_guard_9210::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<V8DebuggerBarrier, 16>::ctor_0afa(
+    __shared_ptr_emplace::<V8DebuggerBarrier>::ctor_0afa(
         __allocation_guard_9210::__get(guard),
         __alloc,
         __args,
         __args_3,
     );
     let control_block = __allocation_guard_9210::__release_ptr(guard);
-    <shared_ptr<V8DebuggerBarrier>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<V8DebuggerBarrier, 16>,
-    >(__shared_ptr_emplace::<V8DebuggerBarrier, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<V8DebuggerBarrier>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<V8DebuggerBarrier>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_810b(
     __alloc: allocator<V8HeapProfilerAgentImpl_AsyncCallbacks>,
 ) -> shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks> {
     rt::local!(guard, __allocation_guard_6806);
-    __allocation_guard_6806::__Cr_ctor_T_usize_52_dbd29::<V8HeapProfilerAgentImpl_AsyncCallbacks>(guard, __alloc, 1);
+    __allocation_guard_6806::__Cr_ctor_T_usize_52_dbd29(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::ctor_allocator_AsyncCallbacks(
+    __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks>::ctor_allocator_AsyncCallbacks(
         __allocation_guard_6806::__get(guard),
         __alloc,
     );
     let control_block = __allocation_guard_6806::__release_ptr(guard);
-    <shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>,
-    >(__shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::__get_elem(control_block), control_block)
+    <shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>>::__Cr___create_with_control_block_T_T_590_d1c05(
+        __shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn allocate_shared_bool_allocator_bool_bool_0(__a: allocator<bool>, __args: bool) -> shared_ptr<bool> {
@@ -6887,7 +6840,8 @@ pub unsafe fn static_pointer_cast_LocalizedNumberFormatter_UMemory(
         if p_1.is_null() {
             std::ptr::null_mut::<LocalizedNumberFormatter>()
         } else {
-            (p_1 as *mut u8).sub(288) as *mut LocalizedNumberFormatter
+            (p_1 as *mut u8).sub(size_of::<NumberFormatterSettings<LocalizedNumberFormatter>>())
+                as *mut LocalizedNumberFormatter
         },
     )
 }

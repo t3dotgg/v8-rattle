@@ -4,7 +4,7 @@
 //
 // From src/compiler/turboshaft/use-map.cc, src/compiler/turboshaft/use-map.h
 
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator};
@@ -113,16 +113,14 @@ impl UseMap {
                 }
                 Graph_OpIndexIterator::op_inc(&raw mut begin_1);
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         for at_3 in rt::each(
             ZoneVector_pair_OpIndex_OpIndex::begin(&raw mut delayed_phi_uses),
             ZoneVector_pair_OpIndex_OpIndex::end(&raw mut delayed_phi_uses),
         ) {
-            let mut parts = *at_3;
-            let input_index = __Cr_get_T_610_8d36b::<OpIndex, OpIndex>(&raw mut parts);
-            let mut op_index = __Cr_get_T_610_04e97::<OpIndex, OpIndex>(&raw mut parts);
-            Self::AddUse(this, graph, *input_index, *op_index);
+            let pair { first: input_index, second: mut op_index } = *at_3;
+            Self::AddUse(this, graph, input_index, op_index);
         }
     }
 

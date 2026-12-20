@@ -98,6 +98,8 @@ impl JumpTableInfoEntry {
     pub const kSize: i32 = Self::kPCOffsetSize + Self::kTargetSize;
 }
 
+const _: () = assert!(size_of::<JumpTableInfoEntry>() == JumpTableInfoEntry::kSize as usize);
+
 /// Used during codegen.
 #[repr(C)]
 #[derive(Clone, Copy)]

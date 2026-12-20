@@ -225,7 +225,7 @@ pub unsafe fn InlineLoads(
         LoadedFile(file, *__Cr_vector_Statement_ptr_35b77::op_index(body, i));
         let _file = rt::guard(file);
         if <basic_string<i8>>::__Cr_empty_const_672c8(file) {
-            i = i.wrapping_add(1);
+            i += 1;
             continue;
         }
         __Cr_vector_Statement_ptr_35b77::__Cr_erase_T_95407(
@@ -281,7 +281,7 @@ pub unsafe fn InlineLoads(
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, file);
             continue;
         }
-        InlineLoads(loaded.get(), resolved, options, depth.wrapping_add(1), info);
+        InlineLoads(loaded.get(), resolved, options, depth + 1, info);
         let mut clones = __Cr_vector_Statement_ptr_35b77::new();
         let _clones = rt::guard(&raw mut clones);
         let range_1 = &raw mut (*Tree::root(loaded.op_arrow())).body;

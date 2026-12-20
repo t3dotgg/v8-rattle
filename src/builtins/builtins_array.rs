@@ -372,7 +372,7 @@ pub unsafe fn GenericArrayFill(
                     );
                 }
                 // c. Increase k by 1.
-                k = k + 1.0;
+                k += 1.0;
             }
         }
         for_with_handle_limit += 1024.0;
@@ -771,8 +771,8 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
                 }
             }
             // c. Let len be len+1.
-            length = length + 1.0;
-            i = i.wrapping_add(1);
+            length += 1.0;
+            i += 1;
         }
     }
     // 7. Perform ? Set(O, "length", len, true).
@@ -879,8 +879,8 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
                 }
             }
             // c. Let len be len+1.
-            length = length + 1.0;
-            i = i.wrapping_add(1);
+            length += 1.0;
+            i += 1;
         }
     }
     // 7. Perform ? Set(O, "length", len, true).
@@ -1145,7 +1145,7 @@ pub unsafe fn Builtin_Impl_ArrayPop(mut args: BuiltinArguments, isolate: *mut Is
         return ((**(this_1 as *const *const ElementsAccessor_vtable)).Pop)(this_1, isolate, rt::same_bytes(array));
     }
     // Use Slow Lookup otherwise
-    let new_length = len.wrapping_sub(1);
+    let new_length = len - 1;
     if !JSReceiver::GetElement(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSArray>(array), new_length)
         .internal_To_T_const_85_50569(&raw mut result)
     {
@@ -1287,7 +1287,7 @@ pub unsafe fn GenericArrayShift(
                     }
                 }
                 // f. Increase k by 1.
-                k = k + 1.0;
+                k += 1.0;
             }
         }
         for_with_handle_limit += 1024.0;
@@ -1479,7 +1479,7 @@ impl ArrayConcatVisitor {
         // Note we use >=kMaxArrayLength instead of the more appropriate
         // >kMaxArrayIndex here due to overflowing arithmetic and
         // increase_index_offset.
-        if i >= JSArray::kMaxArrayLength.wrapping_sub((*this).index_offset_) {
+        if i >= JSArray::kMaxArrayLength - (*this).index_offset_ {
             Self::set_exceeds_array_limit(this, true);
             // Exception hasn't been thrown at this point. Return true to
             // break out, and caller will throw. !visit would imply that
@@ -1562,7 +1562,7 @@ impl ArrayConcatVisitor {
 
     #[inline]
     pub unsafe fn increase_index_offset(this: *mut Self, delta: u32) {
-        if JSArray::kMaxArrayLength.wrapping_sub((*this).index_offset_) < delta {
+        if JSArray::kMaxArrayLength - (*this).index_offset_ < delta {
             (*this).index_offset_ = JSArray::kMaxArrayLength;
         } else {
             (*this).index_offset_ = (*this).index_offset_.wrapping_add(delta);
@@ -1716,7 +1716,7 @@ impl ArrayConcatVisitor {
                             );
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -1845,7 +1845,7 @@ pub unsafe fn EstimateElementCount(isolate: *mut Isolate, array: DirectHandle<JS
             let end_1 = InternalIndex_Range::end(&raw mut range_1);
             while begin_1.op_ne(end_1) {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let key = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                let key = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                 >(
@@ -1988,15 +1988,7 @@ pub unsafe fn CollectElementIndices(
                         })
                     {
                         'next: {
-                            let k = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
-                                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                                {
-                                    HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
-                                },
-                            >(
-                                dict.op_arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
-                                InternalIndex::new(j as usize),
-                            );
+                            let k = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<{ HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dict.op_arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>, InternalIndex::new(j as usize));
                             if !HashTable::<NumberDictionary, NumberDictionaryShape>::IsKey(roots, k) {
                                 break 'next;
                             }
@@ -2005,7 +1997,7 @@ pub unsafe fn CollectElementIndices(
                                 vector_BigO::__Cr_push_back_T_7444b(indices, index);
                             }
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -2178,7 +2170,7 @@ pub unsafe fn IterateElementsSlow(
                         return false;
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -2321,7 +2313,7 @@ pub unsafe fn IterateElements(
                                 }
                             }
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -2423,7 +2415,7 @@ pub unsafe fn IterateElements(
                                 return false;
                             }
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -2528,7 +2520,7 @@ pub unsafe fn IterateElements(
                         if !ArrayConcatVisitor::visit(visitor, index, element) {
                             return false;
                         }
-                        index = index.wrapping_add(1);
+                        index += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -2678,17 +2670,17 @@ pub unsafe fn Slow_ArrayConcat(
                     element_estimate = 1;
                 }
                 // Avoid overflows by capping at kMaxArrayLength.
-                if JSArray::kMaxArrayLength.wrapping_sub(estimate_result_length) < length_estimate {
+                if JSArray::kMaxArrayLength - estimate_result_length < length_estimate {
                     estimate_result_length = JSArray::kMaxArrayLength;
                 } else {
                     estimate_result_length = estimate_result_length.wrapping_add(length_estimate);
                 }
-                if JSArray::kMaxArrayLength.wrapping_sub(estimate_nof) < element_estimate {
+                if JSArray::kMaxArrayLength - estimate_nof < element_estimate {
                     estimate_nof = JSArray::kMaxArrayLength;
                 } else {
                     estimate_nof = estimate_nof.wrapping_add(element_estimate);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);

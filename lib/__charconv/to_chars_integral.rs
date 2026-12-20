@@ -109,13 +109,13 @@ impl __integral_2 {
         let divisor: u32 = 16;
         while __value > divisor {
             let c = __value % divisor;
-            __value = __value / divisor;
+            __value /= divisor;
             p = p.sub(4);
-            rt::memmove_inline(p, (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize), 4usize);
+            rt::memmove_inline(p, (__base_2_lut.p() as *const i8).offset((4 * c) as isize), 4usize);
         }
         loop {
             let c_2 = __value % 2;
-            __value = __value / 2;
+            __value /= 2;
             p = p.sub(1);
             *p = *c"01".as_ptr().offset(c_2 as isize);
             if __value == 0 {
@@ -137,13 +137,13 @@ impl __integral_2 {
         let divisor: u32 = 16;
         while __value > divisor as usize {
             let c = (__value % divisor as usize) as u32;
-            __value = __value / divisor as usize;
+            __value /= divisor as usize;
             p = p.sub(4);
-            rt::memmove_inline(p, (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize), 4usize);
+            rt::memmove_inline(p, (__base_2_lut.p() as *const i8).offset((4 * c) as isize), 4usize);
         }
         loop {
             let c_2 = (__value % 2) as u32;
-            __value = __value / 2;
+            __value /= 2;
             p = p.sub(1);
             *p = *c"01".as_ptr().offset(c_2 as isize);
             if __value == 0 {
@@ -221,14 +221,14 @@ impl __integral_8 {
         let mut p = __last;
         let divisor: u32 = 64;
         while __value > divisor {
-            let c: u32 = rt::rem(__value, divisor);
-            __value = rt::div(__value, divisor);
+            let c = __value % divisor;
+            __value /= divisor;
             p = p.sub(2);
-            rt::memmove_inline(p, (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
+            rt::memmove_inline(p, (__base_8_lut.p() as *const i8).offset((2 * c) as isize), 2usize);
         }
         loop {
             let c_2 = __value % 8;
-            __value = __value / 8;
+            __value /= 8;
             p = p.sub(1);
             *p = *c"01234567".as_ptr().offset(c_2 as isize);
             if __value == 0 {
@@ -249,14 +249,14 @@ impl __integral_8 {
         let mut p = __last;
         let divisor: u32 = 64;
         while __value > divisor as usize {
-            let c = rt::rem(__value, divisor as usize) as u32;
-            __value = rt::div(__value, divisor as usize);
+            let c = (__value % divisor as usize) as u32;
+            __value /= divisor as usize;
             p = p.sub(2);
-            rt::memmove_inline(p, (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
+            rt::memmove_inline(p, (__base_8_lut.p() as *const i8).offset((2 * c) as isize), 2usize);
         }
         loop {
             let c_2 = (__value % 8) as u32;
-            __value = __value / 8;
+            __value /= 8;
             p = p.sub(1);
             *p = *c"01234567".as_ptr().offset(c_2 as isize);
             if __value == 0 {
@@ -336,15 +336,15 @@ impl __integral_16 {
         let mut p = __last;
         let divisor: u32 = 256;
         while __value > divisor {
-            let c: u32 = rt::rem(__value, divisor);
-            __value = rt::div(__value, divisor);
+            let c = __value % divisor;
+            __value /= divisor;
             p = p.sub(2);
-            rt::memmove_inline(p, (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
+            rt::memmove_inline(p, (__base_16_lut.p() as *const i8).offset((2 * c) as isize), 2usize);
         }
         if __first != __last {
             loop {
                 let c_2 = __value % 16;
-                __value = __value / 16;
+                __value /= 16;
                 p = p.sub(1);
                 *p = *c"0123456789abcdef".as_ptr().offset(c_2 as isize);
                 if __value == 0 {
@@ -366,15 +366,15 @@ impl __integral_16 {
         let mut p = __last;
         let divisor: u32 = 256;
         while __value > divisor as usize {
-            let c = rt::rem(__value, divisor as usize) as u32;
-            __value = rt::div(__value, divisor as usize);
+            let c = (__value % divisor as usize) as u32;
+            __value /= divisor as usize;
             p = p.sub(2);
-            rt::memmove_inline(p, (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
+            rt::memmove_inline(p, (__base_16_lut.p() as *const i8).offset((2 * c) as isize), 2usize);
         }
         if __first != __last {
             loop {
                 let c_2 = (__value % 16) as u32;
-                __value = __value / 16;
+                __value /= 16;
                 p = p.sub(1);
                 *p = *c"0123456789abcdef".as_ptr().offset(c_2 as isize);
                 if __value == 0 {

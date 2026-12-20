@@ -356,10 +356,10 @@ impl Utils {
         let string_length = String_::length(string.op_arrow()) as usize;
         if unicode && index < string_length {
             let first = String_::Get(string.op_arrow(), index as u32);
-            if first >= 0xD800 && first <= 0xDBFF && index.wrapping_add(1) < string_length {
-                let second = String_::Get(string.op_arrow(), index.wrapping_add(1) as u32);
+            if first >= 0xD800 && first <= 0xDBFF && index + 1 < string_length {
+                let second = String_::Get(string.op_arrow(), (index + 1) as u32);
                 if second >= 0xDC00 && second <= 0xDFFF {
-                    return index.wrapping_add(2);
+                    return index + 2;
                 }
             }
         }

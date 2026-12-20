@@ -28,6 +28,7 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,7 +50,7 @@ impl MachineRepresentationInferrer {
         let mut this = Self {
             schedule_: schedule,
             linkage_: linkage,
-            representation_vector_: ZoneVector::<u8>::new_usize_T_Zone_ptr(
+            representation_vector_: ZoneVector::<u8>::internal_new_usize_T_Zone_ptr_47b1f(
                 TFGraph::NodeCount(graph),
                 machine_representation::kNone,
                 zone,
@@ -741,7 +742,7 @@ impl MachineRepresentationChecker {
                         let mut j: i32 = 0;
                         while j < Operator::ValueInputCount(Node::op(node)) {
                             Self::CheckValueInputForInt32Op(this, node, j);
-                            j = j.wrapping_add(1);
+                            j += 1;
                         }
                     }
                     IrOpcode::kParameter | IrOpcode::kProjection => {}
@@ -880,28 +881,28 @@ impl MachineRepresentationChecker {
                             let mut j: i32 = 0;
                             while j < Operator::ValueInputCount(Node::op(node)) {
                                 Self::CheckValueInputIsTagged(this, node, j);
-                                j = j.wrapping_add(1);
+                                j += 1;
                             }
                         }
                         machine_representation::kTaggedSigned => {
                             let mut j: i32 = 0;
                             while j < Operator::ValueInputCount(Node::op(node)) {
                                 Self::CheckValueInputIsCompressedOrTagged(this, node, j);
-                                j = j.wrapping_add(1);
+                                j += 1;
                             }
                         }
                         machine_representation::kCompressed | machine_representation::kCompressedPointer => {
                             let mut j: i32 = 0;
                             while j < Operator::ValueInputCount(Node::op(node)) {
                                 Self::CheckValueInputIsCompressedOrTagged(this, node, j);
-                                j = j.wrapping_add(1);
+                                j += 1;
                             }
                         }
                         machine_representation::kWord32 => {
                             let mut j: i32 = 0;
                             while j < Operator::ValueInputCount(Node::op(node)) {
                                 Self::CheckValueInputForInt32Op(this, node, j);
-                                j = j.wrapping_add(1);
+                                j += 1;
                             }
                         }
                         _ => {
@@ -913,7 +914,7 @@ impl MachineRepresentationChecker {
                                     j,
                                     MachineRepresentationInferrer::GetRepresentation((*this).inferrer_, node),
                                 );
-                                j = j.wrapping_add(1);
+                                j += 1;
                             }
                         }
                     },
@@ -934,7 +935,7 @@ impl MachineRepresentationChecker {
                                 MachineRepresentationInferrer::call_descriptor((*this).inferrer_),
                                 j,
                             );
-                            let input_index = j.wrapping_add(1) as i32;
+                            let input_index = (j + 1) as i32;
                             match type_.representation() {
                                 machine_representation::kTagged
                                 | machine_representation::kTaggedPointer
@@ -973,7 +974,8 @@ impl MachineRepresentationChecker {
                                     op_shl_char_traits_i8_i8_ptr(
                                         ostream::op_shl_u32(
                                             op_shl_char_traits_i8_i8_ptr(
-                                                (str_ as *mut u8).add(16) as *mut ostream,
+                                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                    as *mut ostream,
                                                 c"Node #".as_ptr(),
                                             ),
                                             Node::id(node),
@@ -984,7 +986,11 @@ impl MachineRepresentationChecker {
                                 ),
                                 c" in the machine graph is not being checked.".as_ptr(),
                             );
-                            Self::PrintDebugHelp(this, (str_ as *mut u8).add(16) as *mut ostream, node);
+                            Self::PrintDebugHelp(
+                                this,
+                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                node,
+                            );
                             {
                                 rt::temp!(t_1, basic_string<i8>);
                                 V8_Fatal(
@@ -1061,7 +1067,8 @@ impl MachineRepresentationChecker {
                                                     op_shl_char_traits_i8_i8_ptr(
                                                         ostream::op_shl_u32(
                                                             op_shl_char_traits_i8_i8_ptr(
-                                                                (str_ as *mut u8).add(16) as *mut ostream,
+                                                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                                    as *mut ostream,
                                                                 c"TypeError: node #".as_ptr(),
                                                             ),
                                                             Node::id(node),
@@ -1088,7 +1095,7 @@ impl MachineRepresentationChecker {
                 ),
                 c" representation.".as_ptr(),
             );
-            Self::PrintDebugHelp(this, (str_ as *mut u8).add(16) as *mut ostream, node);
+            Self::PrintDebugHelp(this, (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, node);
             {
                 rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
@@ -1699,7 +1706,7 @@ impl MachineRepresentationChecker {
                     c").".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if should_log_error {
             Self::PrintDebugHelp(this, str_ as *mut ostream, node);

@@ -2371,7 +2371,7 @@ pub unsafe fn Generate_ContinueToBuiltinHelper(masm: *mut MacroAssembler, javasc
         if javascript_builtin && code == kJavaScriptCallArgCountRegister.base.code() as i32 {
             MacroAssembler::SmiUntagUnsigned(masm, RegisterBase::<Register>::internal_from_code_i8_468cf(code as i8));
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     if with_result && javascript_builtin {
         // Overwrite the hole inserted by the deoptimizer with the return value from
@@ -3595,7 +3595,7 @@ pub unsafe fn Generate_RestoreFrameDescriptionRegisters(masm: *mut MacroAssemble
             Operand::ctor_Register_i32(v_1, frame_description, src_offset);
             *v_1
         });
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Restore the non-xmm registers from the stack.
     let mut i = kNumRegisters as i32 - 1;
@@ -3608,7 +3608,7 @@ pub unsafe fn Generate_RestoreFrameDescriptionRegisters(masm: *mut MacroAssemble
             }
             Assembler::popq_Register(masm as *mut Assembler, r);
         }
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
 }
 
@@ -3626,7 +3626,7 @@ pub unsafe fn SaveWasmParams(masm: *mut MacroAssembler) -> i32 {
     for reg in rt::values_in(kGpParamRegisters.p()) {
         MacroAssembler::Push_Register(masm, reg);
     }
-    MacroAssembler::AllocateStackSpace(masm, (kSimd128Size as usize * rt::len(kFpParamRegisters.p())) as i32);
+    MacroAssembler::AllocateStackSpace(masm, kSimd128Size.wrapping_mul(rt::len(kFpParamRegisters.p()) as i32));
     let mut offset: i32 = 0;
     for reg in rt::values_in(kFpParamRegisters.p()) {
         Assembler::movdqu(
@@ -3662,7 +3662,7 @@ pub unsafe fn RestoreWasmParams(masm: *mut MacroAssembler, mut offset: i32) {
     Assembler::addq_Register_Immediate(
         masm as *mut Assembler,
         rsp,
-        Immediate::new((kSimd128Size as usize * rt::len(kFpParamRegisters.p())) as i32),
+        Immediate::new(kSimd128Size.wrapping_mul(rt::len(kFpParamRegisters.p()) as i32)),
     );
     let range_2 = base_Reversed_T_104_367cd::<Register>(kGpParamRegisters.p());
     let mut begin_2 = range_2.base_begin_const_9c209();
@@ -4333,8 +4333,10 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     let mut stack_overflow = Label::new();
     // The first GP parameter holds the trusted instance data or the import data.
     // This is handled specially.
-    let stack_params_offset = ((rt::len(kGpParamRegisters.p()) - 1) * kSystemPointerSize as usize
-        + rt::len(kFpParamRegisters.p()) * kDoubleSize as usize) as i32;
+    let stack_params_offset = (rt::len(kGpParamRegisters.p()) as i32)
+        .wrapping_sub(1)
+        .wrapping_mul(kSystemPointerSize)
+        .wrapping_add((rt::len(kFpParamRegisters.p()) as i32).wrapping_mul(kDoubleSize));
     MacroAssembler::EnterFrame(masm, if stack_switch { StackFrame::WASM_JSPI } else { StackFrame::JS_TO_WASM });
     MacroAssembler::AllocateStackSpace(masm, WasmJspiFrameConstants::kNumSpillSlots * kSystemPointerSize);
     // Load the implicit argument (instance data or import data) from the frame.
@@ -4515,7 +4517,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
             *v_14
         });
         next_offset = next_offset.wrapping_add(kSystemPointerSize);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut i: usize = 0;
     while i < rt::len(kFpParamRegisters.p()) {
@@ -4529,7 +4531,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
             },
         );
         next_offset = next_offset.wrapping_add(kDoubleSize);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // We do the call without a signature check here, since the wrapper loaded the
     // signature from the same trusted object as the call target to set up the
@@ -4673,7 +4675,7 @@ impl Generate {
         // return address has to be on top of the stack after all registers have been
         // pushed, so that the return instruction can find it.
         Assembler::popq_Register(masm as *mut Assembler, kScratchRegister);
-        let required_stack_space = (rt::len(kFpParamRegisters.p()) * kDoubleSize as usize) as i32;
+        let required_stack_space = (rt::len(kFpParamRegisters.p()) as i32).wrapping_mul(kDoubleSize);
         Assembler::subq_Register_Immediate(masm as *mut Assembler, rsp, Immediate::new(required_stack_space));
         let mut i: i32 = 0;
         while i < rt::len(kFpParamRegisters.p()) as i32 {
@@ -4686,14 +4688,14 @@ impl Generate {
                 },
                 *(kFpParamRegisters.p() as *const XMMRegister).offset(i as isize),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Push the GP registers in reverse order so that they are on the stack like
         // in an array, with the first item being at the lowest address.
         let mut i: usize = rt::len(kGpParamRegisters.p()) - 1;
         while i > 0 {
             Assembler::pushq_Register(masm as *mut Assembler, *(kGpParamRegisters.p() as *const Register).add(i));
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // Signature slot.
         Assembler::pushq_Register(masm as *mut Assembler, rax);
@@ -5454,7 +5456,7 @@ impl Generate {
         let kReservedStackSlots = kSwitchToTheCentralStackSlots;
         let _cmp = CmpLEImpl_i32_i32(result_size, Builtins_Generate_CEntry_kMaxRegisterResultSize);
         rt::check!(_cmp, V8_Fatal, c"result_size <= kMaxRegisterResultSize");
-        let kR12SpillSlot = kReservedStackSlots.wrapping_sub(1);
+        let kR12SpillSlot = kReservedStackSlots - 1;
         MacroAssembler::EnterExitFrame(
             masm,
             kReservedStackSlots,
@@ -5734,7 +5736,7 @@ impl Generate {
         rt::local!(mantissa_operand, Operand);
         Operand::ctor_Register_i32(mantissa_operand, rsp, kArgumentOffset);
         rt::local!(exponent_operand, Operand);
-        Operand::ctor_Register_i32(exponent_operand, rsp, kArgumentOffset.wrapping_add(kDoubleSize / 2));
+        Operand::ctor_Register_i32(exponent_operand, rsp, kArgumentOffset + kDoubleSize / 2);
         // The result is returned on the stack.
         let return_operand = *mantissa_operand;
         let scratch1 = rbx;
@@ -6140,7 +6142,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
             },
             xmm_reg,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Save all general purpose registers, they will later be copied to the
     // deoptimizer's FrameDescription.
@@ -6216,15 +6218,15 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
             Operand::ctor_Register_i32(v_7, rbx, offset);
             *v_7
         });
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     // Fill in the xmm (simd / double) input registers.
     let simd128_regs_offset = FrameDescription::simd128_registers_offset();
     for i in 0..kNumRegisters as i32 {
-        let dst_offset = i.wrapping_mul(kSimd128Size).wrapping_add(simd128_regs_offset);
+        let dst_offset = (i * kSimd128Size).wrapping_add(simd128_regs_offset);
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, kScratchDoubleReg, {
             rt::local!(v_8, Operand);
-            Operand::ctor_Register_i32(v_8, rsp, i.wrapping_mul(kSimd128Size));
+            Operand::ctor_Register_i32(v_8, rsp, i * kSimd128Size);
             *v_8
         });
         Assembler::movdqu(
@@ -6382,7 +6384,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         if r.base.op_eq(rsp.base) || r.base.op_eq(kScratchRegister.base) {
             continue;
         }
-        let offset = i.wrapping_mul(kSystemPointerSize).wrapping_add(FrameDescription::registers_offset());
+        let offset = (i * kSystemPointerSize).wrapping_add(FrameDescription::registers_offset());
         MacroAssembler::PushQuad(masm, {
             rt::local!(v_22, Operand);
             Operand::ctor_Register_i32(v_22, rbx, offset);

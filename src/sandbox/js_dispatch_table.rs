@@ -19,7 +19,7 @@ use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::builtins::builtins::{Builtins, TieringBuiltin, tiering_builtin};
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
-use crate::src::common::globals::{kJSDispatchHandleShift, kSystemPointerSize};
+use crate::src::common::globals::{kJSDispatchHandleShift, kJSDispatchTableEntrySize, kSystemPointerSize};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::mark_compact::{
@@ -912,6 +912,8 @@ impl JSDispatchEntry {
     pub const kMarkingBit: usize = (1i32 << Self::kMaxParameterCountBits) as usize;
 }
 
+const _: () = assert!(size_of::<JSDispatchEntry>() == kJSDispatchTableEntrySize as usize);
+
 /// *
 /// JSDispatchTable.
 ///
@@ -962,15 +964,14 @@ impl JSDispatchTable {
 
     #[inline]
     pub unsafe fn HandleToIndex(mut handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> u32 {
-        let index = (*StrongAlias::<JSDispatchHandleAliasTag, u32>::base_value_bcff7(&raw mut handle))
-            .wrapping_shr(kJSDispatchHandleShift);
+        let index =
+            *StrongAlias::<JSDispatchHandleAliasTag, u32>::base_value_bcff7(&raw mut handle) >> kJSDispatchHandleShift;
         index
     }
 
     #[inline]
     pub unsafe fn IndexToHandle(index: u32) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
-        let handle =
-            StrongAlias::<JSDispatchHandleAliasTag, u32>::base_new_T_68e01(index.wrapping_shl(kJSDispatchHandleShift));
+        let handle = StrongAlias::<JSDispatchHandleAliasTag, u32>::base_new_T_68e01(index << kJSDispatchHandleShift);
         handle
     }
 }

@@ -1233,7 +1233,7 @@ impl __Cr_unique_ptr_3dab3<ExportType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_ExportType(this as *mut destroyer, tmp);
+            destroyer::call_ExportType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1253,7 +1253,7 @@ impl __Cr_unique_ptr_3dab3<Extern, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Extern(this as *mut destroyer, tmp);
+            destroyer::call_Extern(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1275,7 +1275,7 @@ impl __Cr_unique_ptr_3dab3<ExternType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_ExternType(this as *mut destroyer, tmp);
+            destroyer::call_ExternType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1295,7 +1295,7 @@ impl __Cr_unique_ptr_3dab3<Frame, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Frame(this as *mut destroyer, tmp);
+            destroyer::call_Frame(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1315,7 +1315,7 @@ impl __Cr_unique_ptr_3dab3<Func, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Func(this as *mut destroyer, tmp);
+            destroyer::call_Func(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1335,7 +1335,7 @@ impl __Cr_unique_ptr_3dab3<FuncType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_FuncType(this as *mut destroyer, tmp);
+            destroyer::call_FuncType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1357,7 +1357,7 @@ impl __Cr_unique_ptr_3dab3<GlobalType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_GlobalType(this as *mut destroyer, tmp);
+            destroyer::call_GlobalType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1379,7 +1379,7 @@ impl __Cr_unique_ptr_3dab3<ImportType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_ImportType(this as *mut destroyer, tmp);
+            destroyer::call_ImportType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1399,7 +1399,7 @@ impl __Cr_unique_ptr_3dab3<Instance, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Instance(this as *mut destroyer, tmp);
+            destroyer::call_Instance(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1421,7 +1421,7 @@ impl __Cr_unique_ptr_3dab3<MemoryType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_MemoryType(this as *mut destroyer, tmp);
+            destroyer::call_MemoryType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1441,7 +1441,7 @@ impl __Cr_unique_ptr_3dab3<Module, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Module(this as *mut destroyer, tmp);
+            destroyer::call_Module(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1461,7 +1461,7 @@ impl __Cr_unique_ptr_3dab3<Store, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Store(this as *mut destroyer, tmp);
+            destroyer::call_Store(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1483,7 +1483,7 @@ impl __Cr_unique_ptr_3dab3<TableType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_TableType(this as *mut destroyer, tmp);
+            destroyer::call_TableType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1509,7 +1509,7 @@ impl __Cr_unique_ptr_3dab3<Trap, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Trap(this as *mut destroyer, tmp);
+            destroyer::call_Trap(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1529,7 +1529,7 @@ impl __Cr_unique_ptr_3dab3<ValType, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_ValType(this as *mut destroyer, tmp);
+            destroyer::call_ValType(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -1955,7 +1955,7 @@ impl __Cr_unique_ptr_3dab3<Processor, Processor_Destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            Processor_Destroyer::call(this as *mut Processor_Destroyer, tmp);
+            Processor_Destroyer::call(&raw mut (*this).__ptr_ as *mut Processor_Destroyer, tmp);
         }
     }
 }
@@ -2162,7 +2162,7 @@ impl __Cr_unique_ptr_3dab3<Config, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Config(this as *mut destroyer, tmp);
+            destroyer::call_Config(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2176,7 +2176,7 @@ impl __Cr_unique_ptr_3dab3<Engine, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Engine(this as *mut destroyer, tmp);
+            destroyer::call_Engine(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2190,7 +2190,7 @@ impl __Cr_unique_ptr_3dab3<Foreign, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Foreign(this as *mut destroyer, tmp);
+            destroyer::call_Foreign(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2204,7 +2204,7 @@ impl __Cr_unique_ptr_3dab3<Global, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Global(this as *mut destroyer, tmp);
+            destroyer::call_Global(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2218,7 +2218,7 @@ impl __Cr_unique_ptr_3dab3<Memory, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Memory(this as *mut destroyer, tmp);
+            destroyer::call_Memory(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2232,7 +2232,7 @@ impl __Cr_unique_ptr_3dab3<Ref, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Ref(this as *mut destroyer, tmp);
+            destroyer::call_Ref(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2248,7 +2248,7 @@ impl __Cr_unique_ptr_3dab3<Shared_Module, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Shared_Module(this as *mut destroyer, tmp);
+            destroyer::call_Shared_Module(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2264,7 +2264,7 @@ impl __Cr_unique_ptr_3dab3<StoreImpl, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_StoreImpl(this as *mut destroyer, tmp);
+            destroyer::call_StoreImpl(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2278,7 +2278,7 @@ impl __Cr_unique_ptr_3dab3<Table, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_Table(this as *mut destroyer, tmp);
+            destroyer::call_Table(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2294,7 +2294,7 @@ impl __Cr_unique_ptr_3dab3<wasm_config_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_config_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_config_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2310,7 +2310,7 @@ impl __Cr_unique_ptr_3dab3<wasm_exporttype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_exporttype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_exporttype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2326,7 +2326,7 @@ impl __Cr_unique_ptr_3dab3<wasm_extern_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_extern_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_extern_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2342,7 +2342,7 @@ impl __Cr_unique_ptr_3dab3<wasm_externtype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_externtype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_externtype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2358,7 +2358,7 @@ impl __Cr_unique_ptr_3dab3<wasm_frame_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_frame_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_frame_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2374,7 +2374,7 @@ impl __Cr_unique_ptr_3dab3<wasm_functype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_functype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_functype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2390,7 +2390,7 @@ impl __Cr_unique_ptr_3dab3<wasm_globaltype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_globaltype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_globaltype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2406,7 +2406,7 @@ impl __Cr_unique_ptr_3dab3<wasm_importtype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_importtype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_importtype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2422,7 +2422,7 @@ impl __Cr_unique_ptr_3dab3<wasm_memorytype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_memorytype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_memorytype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2438,7 +2438,7 @@ impl __Cr_unique_ptr_3dab3<wasm_ref_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_ref_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_ref_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2454,7 +2454,7 @@ impl __Cr_unique_ptr_3dab3<wasm_tabletype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_tabletype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_tabletype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2470,7 +2470,7 @@ impl __Cr_unique_ptr_3dab3<wasm_trap_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_trap_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_trap_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }
@@ -2486,7 +2486,7 @@ impl __Cr_unique_ptr_3dab3<wasm_valtype_t, destroyer> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            destroyer::call_wasm_valtype_t(this as *mut destroyer, tmp);
+            destroyer::call_wasm_valtype_t(&raw mut (*this).__ptr_ as *mut destroyer, tmp);
         }
     }
 }

@@ -59,20 +59,16 @@ pub unsafe fn IsPathSeparator(c: i8) -> bool { c == kPathSeparator }
 impl FilePath {
     /// Returns the current working directory, or "" if unsuccessful.
     pub unsafe fn GetCurrentDir(ret: *mut Self) {
-        let mut cwd: [i8; 4097] = {
-            let mut v_1: [i8; 4097] = [0; 4097];
-            v_1[0] = 0;
-            v_1
-        };
+        let mut cwd: [i8; 4097] = [0; 4097];
         let result = getcwd(&raw mut cwd as *mut i8, size_of::<[i8; 4097]>());
         {
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             <basic_string<i8>>::ctor_0(
-                t_2.p(),
+                t_1.p(),
                 if result.is_null() { rt::EMPTY.as_ptr() } else { &raw mut cwd as *const i8 },
                 rt::zeroed!(allocator<i8>),
             );
-            Self::ctor_string(ret, t_2.live());
+            Self::ctor_string(ret, t_1.live());
         }
     }
 
@@ -354,7 +350,7 @@ impl FilePath {
             && root_length == <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).pathname_)
             && IsPathSeparator(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(
                 &raw const (*this).pathname_,
-                root_length.wrapping_sub(1),
+                root_length - 1,
             ))
     }
 

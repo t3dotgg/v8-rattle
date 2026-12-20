@@ -1035,7 +1035,7 @@ pub unsafe fn RunCompile_TestEventMetrics(
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((0i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
             ] as *const [u8; 4] as *const u8,

@@ -159,7 +159,7 @@ pub const CagedHeap_ReserveCagedHeap_kMaskedOutLSB: usize = 17179869184;
 impl CagedHeap {
     pub unsafe fn InitializeIfNeeded(platform_allocator: *mut PageAllocator, desired_heap_size: usize) {
         if CagedHeap_InitializeIfNeeded_caged_heap_guard.begin() {
-            LeakyObject::<Self, 40>::ctor_PageAllocator_ref_usize_ref(
+            LeakyObject::<Self>::ctor_PageAllocator_ref_usize_ref(
                 CagedHeap_InitializeIfNeeded_caged_heap.p(),
                 platform_allocator,
                 desired_heap_size,
@@ -169,7 +169,7 @@ impl CagedHeap {
     }
 }
 
-pub static CagedHeap_InitializeIfNeeded_caged_heap: rt::Global<LeakyObject<CagedHeap, 40>> = rt::Global::zeroed();
+pub static CagedHeap_InitializeIfNeeded_caged_heap: rt::Global<LeakyObject<CagedHeap>> = rt::Global::zeroed();
 
 pub static CagedHeap_InitializeIfNeeded_caged_heap_guard: rt::StaticGuard = rt::StaticGuard::new();
 

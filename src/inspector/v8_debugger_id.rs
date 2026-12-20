@@ -89,7 +89,7 @@ impl V8DebuggerId {
         }
         let second: isize = {
             rt::temp!(t_2, String16);
-            String16::substring(t_2.p(), debuggerId, pos.wrapping_add(1), (2147483647u32 * 2 + 1) as usize);
+            String16::substring(t_2.p(), debuggerId, pos + 1, (2147483647u32 * 2 + 1) as usize);
             String16::toInteger64(t_2.live(), &raw mut ok)
         };
         if !ok {

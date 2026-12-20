@@ -16,7 +16,7 @@ use crate::src::utils::memcopy::MemCopy;
 impl LiteralBuffer {
     pub unsafe fn NewCapacity(this: *mut Self, min_capacity: usize) -> usize {
         if min_capacity < Self::kMaxGrowth / (Self::kGrowthFactor - 1) {
-            min_capacity.wrapping_mul(Self::kGrowthFactor)
+            min_capacity * Self::kGrowthFactor
         } else {
             min_capacity.wrapping_add(Self::kMaxGrowth)
         }
@@ -85,8 +85,8 @@ impl LiteralBuffer {
         let dst = dst_bytes as *mut u16;
         let mut i = (*this).position_;
         while i > 0 {
-            *dst.add(i.wrapping_sub(1)) = *src.add(i.wrapping_sub(1)) as u16;
-            i = i.wrapping_sub(1);
+            *dst.add(i - 1) = *src.add(i - 1) as u16;
+            i -= 1;
         }
         if !<UniqueArray<u8>>::empty(&raw const new_store) {
             <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).backing_store_, &raw mut new_store);

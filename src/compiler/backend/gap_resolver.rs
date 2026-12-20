@@ -56,14 +56,14 @@ impl GapResolver {
         while i < nmoves {
             let move_ = *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, i);
             if MoveOperands::IsRedundant(move_) {
-                nmoves = nmoves.wrapping_sub(1);
+                nmoves -= 1;
                 if i < nmoves {
                     *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, i) =
                         *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, nmoves);
                 }
                 continue;
             }
-            i = i.wrapping_add(1);
+            i += 1;
             <EnumSet<u8>>::Add_MoveOperandKind(&raw mut source_kinds, GetKind(MoveOperands::source(move_)));
             <EnumSet<u8>>::Add_MoveOperandKind(&raw mut destination_kinds, GetKind(MoveOperands::destination(move_)));
         }
@@ -95,7 +95,7 @@ impl GapResolver {
             if !MoveOperands::IsEliminated(move_) {
                 Self::PerformMove(this, moves, move_);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).PopTempStackSlots)((*this).assembler_);
     }
@@ -187,7 +187,7 @@ impl GapResolver {
                 (*this).assembler_,
                 *vector_MoveOperands_ptr::op_index_const(cycle, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).MoveToTempLocation)(
             (*this).assembler_,
@@ -204,7 +204,7 @@ impl GapResolver {
                 MoveOperands::destination(*vector_MoveOperands_ptr::op_index_const(cycle, i)),
             );
             MoveOperands::Eliminate(*vector_MoveOperands_ptr::op_index_const(cycle, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).MoveTempLocationTo)(
             (*this).assembler_,
@@ -323,7 +323,7 @@ impl GapResolver {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // We finished processing all the blocking moves and don't need this one
         // marked as pending anymore, restore its destination.

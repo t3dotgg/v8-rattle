@@ -231,7 +231,7 @@ impl TyperTest {
                 &raw mut inputs,
                 GraphTest::EmptyFrameState(this as *mut GraphTest),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::EffectInputCount(op) {
@@ -239,7 +239,7 @@ impl TyperTest {
                 &raw mut inputs,
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::ControlInputCount(op) {
@@ -247,7 +247,7 @@ impl TyperTest {
                 &raw mut inputs,
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let n = TFGraph::NewNode_i32(
             GraphTest::graph(this as *mut GraphTest),
@@ -298,7 +298,7 @@ impl TyperTest {
                 &raw mut inputs,
                 GraphTest::EmptyFrameState(this as *mut GraphTest),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::EffectInputCount(op) {
@@ -306,7 +306,7 @@ impl TyperTest {
                 &raw mut inputs,
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < Operator::ControlInputCount(op) {
@@ -314,7 +314,7 @@ impl TyperTest {
                 &raw mut inputs,
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let n = TFGraph::NewNode_i32(
             GraphTest::graph(this as *mut GraphTest),
@@ -400,8 +400,8 @@ impl TyperTest {
         opfun: Option<unsafe fn(f64, f64) -> f64>,
         max_width: i32,
     ) {
-        let min_min: i32 = (-2i32).wrapping_sub(max_width / 2);
-        let max_min: i32 = 2i32.wrapping_add(max_width / 2);
+        let min_min: i32 = -2 - max_width / 2;
+        let max_min: i32 = 2 + max_width / 2;
         for width in 0..max_width {
             let mut lmin = min_min;
             while lmin <= max_min {
@@ -459,9 +459,9 @@ impl TyperTest {
                             }
                         }
                     }
-                    rmin = rmin.wrapping_add(1);
+                    rmin += 1;
                 }
-                lmin = lmin.wrapping_add(1);
+                lmin += 1;
             }
         }
     }
@@ -473,8 +473,8 @@ impl TyperTest {
         opfun: minus_f64,
         max_width: i32,
     ) {
-        let min_min: i32 = (-2i32).wrapping_sub(max_width / 2);
-        let max_min: i32 = 2i32.wrapping_add(max_width / 2);
+        let min_min: i32 = -2 - max_width / 2;
+        let max_min: i32 = 2 + max_width / 2;
         for width in 0..max_width {
             let mut lmin = min_min;
             while lmin <= max_min {
@@ -532,9 +532,9 @@ impl TyperTest {
                             }
                         }
                     }
-                    rmin = rmin.wrapping_add(1);
+                    rmin += 1;
                 }
-                lmin = lmin.wrapping_add(1);
+                lmin += 1;
             }
         }
     }
@@ -546,8 +546,8 @@ impl TyperTest {
         opfun: multiplies_f64,
         max_width: i32,
     ) {
-        let min_min: i32 = (-2i32).wrapping_sub(max_width / 2);
-        let max_min: i32 = 2i32.wrapping_add(max_width / 2);
+        let min_min: i32 = -2 - max_width / 2;
+        let max_min: i32 = 2 + max_width / 2;
         for width in 0..max_width {
             let mut lmin = min_min;
             while lmin <= max_min {
@@ -605,9 +605,9 @@ impl TyperTest {
                             }
                         }
                     }
-                    rmin = rmin.wrapping_add(1);
+                    rmin += 1;
                 }
-                lmin = lmin.wrapping_add(1);
+                lmin += 1;
             }
         }
     }
@@ -619,8 +619,8 @@ impl TyperTest {
         opfun: plus<f64>,
         max_width: i32,
     ) {
-        let min_min: i32 = (-2i32).wrapping_sub(max_width / 2);
-        let max_min: i32 = 2i32.wrapping_add(max_width / 2);
+        let min_min: i32 = -2 - max_width / 2;
+        let max_min: i32 = 2 + max_width / 2;
         for width in 0..max_width {
             let mut lmin = min_min;
             while lmin <= max_min {
@@ -678,9 +678,9 @@ impl TyperTest {
                             }
                         }
                     }
-                    rmin = rmin.wrapping_add(1);
+                    rmin += 1;
                 }
-                lmin = lmin.wrapping_add(1);
+                lmin += 1;
             }
         }
     }
@@ -1649,9 +1649,9 @@ impl TyperTest_TestBinaryMonotonicity_Lambda {
     }
 }
 
-pub unsafe fn shift_left(x: i32, y: i32) -> i32 { (x as u32).wrapping_shl((y & 0x1F) as u32) as i32 }
+pub unsafe fn shift_left(x: i32, y: i32) -> i32 { ((x as u32) << (y & 0x1F)) as i32 }
 
-pub unsafe fn shift_right(x: i32, y: i32) -> i32 { x.wrapping_shr((y & 0x1F) as u32) }
+pub unsafe fn shift_right(x: i32, y: i32) -> i32 { x >> (y & 0x1F) }
 
 pub unsafe fn bit_or(x: i32, y: i32) -> i32 { x | y }
 

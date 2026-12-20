@@ -27,6 +27,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
     TestParamInfo, internal_DefaultParamName_T_384_2e593,
 };
+use rt::offset_of;
 
 // -----------------------------------------------------------------------------
 // Shared operators.
@@ -161,13 +162,24 @@ pub static JSSharedOperatorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(JSSharedOperatorTest, base_WithParamInterface_SharedOperator) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
-            destroy: |p0| unsafe { JSSharedOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest) },
+            destroy: |p0| unsafe {
+                JSSharedOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTest, base_WithParamInterface_SharedOperator))
+                        as *mut JSSharedOperatorTest,
+                )
+            },
             delete: |p0| unsafe {
-                JSSharedOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                JSSharedOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTest, base_WithParamInterface_SharedOperator))
+                        as *mut JSSharedOperatorTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTest, base_WithParamInterface_SharedOperator))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -235,19 +247,29 @@ pub static JSSharedOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::Cons
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+            base.base_WithParamInterface_SharedOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                JSSharedOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_InstancesAreGloballyShared_Test
-                )
+                JSSharedOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut JSSharedOperatorTest_InstancesAreGloballyShared_Test)
             },
             delete: |p0| unsafe {
-                JSSharedOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_InstancesAreGloballyShared_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                JSSharedOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut JSSharedOperatorTest_InstancesAreGloballyShared_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_SharedOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -393,19 +415,29 @@ pub static JSSharedOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Const<
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+            base.base_WithParamInterface_SharedOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                JSSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_NumberOfInputsAndOutputs_Test
-                )
+                JSSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut JSSharedOperatorTest_NumberOfInputsAndOutputs_Test)
             },
             delete: |p0| unsafe {
-                JSSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_NumberOfInputsAndOutputs_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                JSSharedOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut JSSharedOperatorTest_NumberOfInputsAndOutputs_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_SharedOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -754,19 +786,29 @@ pub static JSSharedOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            JSSharedOperatorTest_OpcodeIsCorrect_Test,
+            base.base_WithParamInterface_SharedOperator
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                JSSharedOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_OpcodeIsCorrect_Test
-                )
+                JSSharedOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut JSSharedOperatorTest_OpcodeIsCorrect_Test)
             },
             delete: |p0| unsafe {
-                JSSharedOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_OpcodeIsCorrect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                JSSharedOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_SharedOperator
+                ))
+                    as *mut JSSharedOperatorTest_OpcodeIsCorrect_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    JSSharedOperatorTest_OpcodeIsCorrect_Test,
+                    base.base_WithParamInterface_SharedOperator
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -886,41 +928,52 @@ pub struct JSSharedOperatorTest_Properties_Test_vtable {
 pub static JSSharedOperatorTest_Properties_Test_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTest_Properties_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<SharedOperator>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: JSSharedOperatorTest_Properties_Test_vtable {
-            destroy: JSSharedOperatorTest_Properties_Test::dtor,
-            delete: |p0| unsafe {
-                JSSharedOperatorTest_Properties_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: JSSharedOperatorTest_Properties_Test_vtable {
+                destroy: JSSharedOperatorTest_Properties_Test::dtor,
+                delete: |p0| unsafe {
+                    JSSharedOperatorTest_Properties_Test::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+                TestBody: JSSharedOperatorTest_Properties_Test::TestBody,
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: JSSharedOperatorTest_Properties_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -120,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<SharedOperator> {
-            destroy: |p0| unsafe {
-                JSSharedOperatorTest_Properties_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_Properties_Test
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(
+                JSSharedOperatorTest_Properties_Test,
+                base.base_WithParamInterface_SharedOperator
+            ) as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<SharedOperator> {
+                destroy: |p0| unsafe {
+                    JSSharedOperatorTest_Properties_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        JSSharedOperatorTest_Properties_Test,
+                        base.base_WithParamInterface_SharedOperator
+                    ))
+                        as *mut JSSharedOperatorTest_Properties_Test)
+                },
+                delete: |p0| unsafe {
+                    JSSharedOperatorTest_Properties_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        JSSharedOperatorTest_Properties_Test,
+                        base.base_WithParamInterface_SharedOperator
+                    ))
+                        as *mut JSSharedOperatorTest_Properties_Test);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        JSSharedOperatorTest_Properties_Test,
+                        base.base_WithParamInterface_SharedOperator
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                JSSharedOperatorTest_Properties_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut JSSharedOperatorTest_Properties_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl JSSharedOperatorTest_Properties_Test {
     #[inline]

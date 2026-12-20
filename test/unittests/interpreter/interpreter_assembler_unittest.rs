@@ -617,7 +617,7 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                         t_9.live()
                     });
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             {
                 rt::temp!(t_19, Matcher_i32);
@@ -738,7 +738,7 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                         t_9.live()
                     });
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             {
                 rt::temp!(t_19, Matcher_i32);
@@ -856,7 +856,7 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                         t_9.live()
                     });
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             {
                 rt::temp!(t_19, Matcher_i32);
@@ -1017,7 +1017,7 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                         t_9.live()
                     });
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             {
                 rt::temp!(t_19, Matcher_i32);
@@ -1242,9 +1242,9 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"bytecode".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"bytecode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const bytecode,
                             ),
@@ -1273,9 +1273,9 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"operand_scale".as_ptr() as *const [i8; 14],
+                                                        rt::literal(b"operand_scale\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const operand_scale,
                                             ),
@@ -1906,9 +1906,9 @@ impl InterpreterAssemblerTest_GetContext_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"bytecode".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"bytecode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const bytecode,
                             ),
@@ -2119,9 +2119,9 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"bytecode".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"bytecode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const bytecode,
                             ),
@@ -2176,7 +2176,7 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
                                                 t_5.live()
                                             },
                                             {
-                                                IsIntPtrConstant(t_6.p(), offset.wrapping_sub(kHeapObjectTag) as isize);
+                                                IsIntPtrConstant(t_6.p(), (offset - kHeapObjectTag) as isize);
                                                 t_6.live()
                                             },
                                         );
@@ -2332,9 +2332,9 @@ impl InterpreterAssemblerTest_CallRuntime2_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"bytecode".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"bytecode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const bytecode,
                             ),
@@ -2589,9 +2589,9 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"bytecode".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"bytecode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const bytecode,
                             ),
@@ -2620,9 +2620,9 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"result_size".as_ptr() as *const [i8; 12],
+                                                        rt::literal(b"result_size\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 result_size,
                                             ),

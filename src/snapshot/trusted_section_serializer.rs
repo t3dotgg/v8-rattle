@@ -7,10 +7,9 @@
 use crate::imports::stdout;
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::include::v8_sandbox::CppHeapPointerTag;
-use crate::lib::__hash_table::__hash_iterator_ffdf;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair_4b6f;
 use crate::lib::__vector::vector::{vector_1b58, vector_JsType};
-use crate::lib::unordered_map::{__hash_map_iterator, unordered_map_JSDispatchHandle_u32};
+use crate::lib::unordered_map::unordered_map_JSDispatchHandle_u32;
 use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::discriminated_union::DiscriminatedUnion_f0d8;
 use crate::src::base::logging::V8_Fatal;
@@ -110,14 +109,12 @@ impl TrustedSectionSerializer {
     /// Returns the index of the dispatch entry |handle| in the table, adding it if
     /// it is new.
     pub unsafe fn AddJSDispatchEntry(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> u32 {
-        let mut parts = unordered_map_JSDispatchHandle_u32::try_emplace_u32(
+        let pair_4b6f { first: it, second: inserted } = unordered_map_JSDispatchHandle_u32::try_emplace_u32(
             &raw mut (*this).dispatch_entry_indices_,
             &raw const handle,
             &mut checked_cast_u32_CheckOnFailure_usize(vector_1b58::size(&raw const (*this).external_references_)),
         );
-        let it = __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator_ffdf>, bool>(&raw mut parts);
-        let inserted = __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator_ffdf>, bool>(&raw mut parts);
-        if *inserted {
+        if inserted {
             let jdt = Isolate::js_dispatch_table(Serializer::isolate(this as *const Serializer));
             let code = JSDispatchTable::GetCode(jdt, handle);
             rt::check!(Code::is_builtin(code.op_arrow()), V8_Fatal, c"code->is_builtin()");
@@ -125,14 +122,14 @@ impl TrustedSectionSerializer {
                 SerializerDeserializer_EncodedJSDispatchEntry,
                 { base_index_of_type_v_6f184 },
             >(&raw mut (*this).external_references_, {
-                let mut v_1 = rt::room!(SerializerDeserializer_EncodedJSDispatchEntry);
-                *v_1.builtin() = checked_cast(Code::builtin_id(code.op_arrow()));
-                *v_1.parameter_count() = JSDispatchTable::GetParameterCount(jdt, handle);
-                v_1.padding = [0; 3];
-                v_1
+                let mut v_2 = rt::room!(SerializerDeserializer_EncodedJSDispatchEntry);
+                *v_2.builtin() = checked_cast(Code::builtin_id(code.op_arrow()));
+                *v_2.parameter_count() = JSDispatchTable::GetParameterCount(jdt, handle);
+                v_2.padding = [0; 3];
+                v_2
             });
         }
-        (*(*it).op_arrow()).second
+        (*it.op_arrow()).second
     }
 
     pub unsafe fn SerializeExports(this: *mut Self) {

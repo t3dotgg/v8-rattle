@@ -679,7 +679,7 @@ impl RegExpMacroAssemblerX64 {
     ) {
         Assembler::leal_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
             rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, Self::current_character(), (minus as i32).wrapping_neg());
+            Operand::ctor_Register_i32(v_1, Self::current_character(), -(minus as i32));
             *v_1
         });
         Assembler::andl_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(mask as i32));
@@ -690,13 +690,13 @@ impl RegExpMacroAssemblerX64 {
     pub unsafe fn CheckCharacterInRange(this: *mut Self, from: u16, to: u16, on_in_range: *mut Label) {
         Assembler::leal_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
             rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, Self::current_character(), (from as i32).wrapping_neg());
+            Operand::ctor_Register_i32(v_1, Self::current_character(), -(from as i32));
             *v_1
         });
         Assembler::cmpl_Register_Immediate(
             &raw mut (*this).masm_ as *mut Assembler,
             rax,
-            Immediate::new((to as i32).wrapping_sub(from as i32)),
+            Immediate::new(to as i32 - from as i32),
         );
         Self::BranchOrBacktrack(this, below_equal, on_in_range);
     }
@@ -704,13 +704,13 @@ impl RegExpMacroAssemblerX64 {
     pub unsafe fn CheckCharacterNotInRange(this: *mut Self, from: u16, to: u16, on_not_in_range: *mut Label) {
         Assembler::leal_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
             rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, Self::current_character(), (from as i32).wrapping_neg());
+            Operand::ctor_Register_i32(v_1, Self::current_character(), -(from as i32));
             *v_1
         });
         Assembler::cmpl_Register_Immediate(
             &raw mut (*this).masm_ as *mut Assembler,
             rax,
-            Immediate::new((to as i32).wrapping_sub(from as i32)),
+            Immediate::new(to as i32 - from as i32),
         );
         Self::BranchOrBacktrack(this, above, on_not_in_range);
     }
@@ -2839,7 +2839,7 @@ impl RegExpMacroAssemblerX64 {
                     );
                     start_offset = start_offset.wrapping_sub(kSystemPointerSize);
                     remaining = remaining.wrapping_sub(1);
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
                 MacroAssembler::Move_Register_isize(&raw mut (*this).masm_, r9, start_offset as isize);
                 let mut init_loop = Label::new();
@@ -3605,9 +3605,7 @@ impl RegExpMacroAssemblerX64 {
             MacroAssembler::Cmp(
                 &raw mut (*this).masm_,
                 rdi,
-                cp_offset
-                    .wrapping_neg()
-                    .wrapping_mul(RegExpMacroAssembler::char_size(this as *const RegExpMacroAssembler)),
+                (-cp_offset).wrapping_mul(RegExpMacroAssembler::char_size(this as *const RegExpMacroAssembler)),
             );
             Self::BranchOrBacktrack(this, greater_equal, on_outside_input);
         } else {

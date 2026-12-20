@@ -11,6 +11,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bit_field::{BitField_i32_0_11, BitField_i32_11_19, base_kShift_185f4, base_kShift_59609};
+use crate::src::base::logging::dcheck;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_ArrayVector_T_243_ac2ff;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
@@ -29,15 +30,19 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::heap_object::IsString;
+use crate::src::objects::heap_object::{CAGE, FIRST, IsString, TAG, object_at, type_of, word};
+use crate::src::objects::instance_type::{kConsStringTag, kSlicedStringTag, kStringRepresentationMask, kThinStringTag};
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
-use crate::src::objects::objects::Object;
+use crate::src::objects::objects::{Object, is_sequential_one_byte, usual_characters};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, String_, String__Encoding,
+    ConsString, InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, SlicedString, String_,
+    String__Encoding, ThinString,
 };
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
+use crate::src::utils::memcopy::{BLOCK, copy_block, is_on_one_page};
+use rt::offset_of;
 
 impl ReplacementStringBuilder {
     /// Caution: Callers must ensure the builder has enough capacity.
@@ -302,51 +307,55 @@ pub unsafe fn StringBuilderConcatHelper_u8(
     fixed_array: internal_Tagged_c3d49<FixedArray>,
     array_length: u32,
 ) {
-    let mut position: i32 = 0;
-    let mut i: u32 = 0;
-    while i < array_length {
-        let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            i,
-        );
-        if IsSmi_Tagged_Object(element) {
-            // Smi encoding of position and length.
-            let encoded_slice = Smi::ToInt(element);
-            let pos: i32;
-            let len: i32;
-            if encoded_slice > 0 {
-                // Position and length encoded in one smi.
-                pos = BitField_i32_11_19::base_decode_u32_94e85::<
+    let array = rt::bit_cast::<_, usize>(fixed_array);
+    let cage = array & CAGE;
+    let subject = characters_of(rt::bit_cast::<_, usize>(special));
+    // The sink is always the start of a string that was made for this text, so its length stands before it.
+    let sink_end = (sink as usize).wrapping_add(*sink.cast::<u32>().wrapping_sub(1) as usize);
+    dcheck!(is_sequential_one_byte((sink as usize).wrapping_sub(CHARS - TAG)), c"the sink is a string's");
+    let mut sink = sink as usize;
+    let mut element = array.wrapping_add(FIRST - TAG);
+    let end = element.wrapping_add((array_length as usize).wrapping_mul(4));
+    loop {
+        (element, sink) = write_short_pieces(element, end, sink, sink_end, subject);
+        if element == end {
+            break;
+        }
+        let value = *(element as *const u32);
+        element = element.wrapping_add(4);
+        let length;
+        if value & TAG as u32 != 0 {
+            let string = cage.wrapping_add(value as usize);
+            length = word(string, STRING_LENGTH);
+            String_::WriteToFlat_u8(
+                rt::bit_cast::<usize, internal_Tagged_c3d49<String_>>(string),
+                sink as *mut u8,
+                0,
+                length,
+            );
+        } else {
+            // Position and length are encoded in one Smi, or in two of which the first one is negative.
+            let slice = value as i32 >> 1;
+            let position;
+            if slice > 0 {
+                position = BitField_i32_11_19::base_decode_u32_94e85::<
                     { BitField_i32_11_19::base_kMask_cd29d },
                     { base_kShift_59609 },
-                >(encoded_slice as u32);
-                len = BitField_i32_0_11::base_decode_u32_94e85::<
+                >(slice as u32) as u32;
+                length = BitField_i32_0_11::base_decode_u32_94e85::<
                     { BitField_i32_0_11::base_kMask_3b058 },
                     { base_kShift_185f4 },
-                >(encoded_slice as u32);
+                >(slice as u32) as u32;
             } else {
-                // Position and length encoded in two smis.
-                i = i.wrapping_add(1);
-                let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                );
-                pos = Smi::ToInt(obj);
-                len = encoded_slice.wrapping_neg();
+                position = (*(element as *const u32) as i32 >> 1) as u32;
+                length = slice.wrapping_neg() as u32;
+                element = element.wrapping_add(4);
             }
-            String_::WriteToFlat_u8(special, sink.offset(position as isize), pos as u32, len as u32);
-            position = position.wrapping_add(len);
-        } else {
-            let string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                element,
-                SourceLocation::CurrentIfDebug(),
-            );
-            let element_length = String_::length(string.op_arrow()) as i32;
-            String_::WriteToFlat_u8(string, sink.offset(position as isize), 0, element_length as u32);
-            position = position.wrapping_add(element_length);
+            String_::WriteToFlat_u8(special, sink as *mut u8, position, length);
         }
-        i = i.wrapping_add(1);
+        sink = sink.wrapping_add(length as usize);
     }
+    dcheck!(sink == sink_end, c"the sink is full");
 }
 
 pub unsafe fn StringBuilderConcatHelper_u16(
@@ -379,7 +388,7 @@ pub unsafe fn StringBuilderConcatHelper_u16(
                 >(encoded_slice as u32);
             } else {
                 // Position and length encoded in two smis.
-                i = i.wrapping_add(1);
+                i += 1;
                 let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
@@ -437,7 +446,7 @@ pub unsafe fn StringBuilderConcatLength(
                 // Position and length encoded in two smis.
                 len = smi_value.wrapping_neg();
                 // Get the position and check that it is a positive smi.
-                i = i.wrapping_add(1);
+                i += 1;
                 if i >= array_length {
                     return -1;
                 }
@@ -886,7 +895,7 @@ impl IncrementalStringBuilder {
             max_length,
         ));
         Self::AppendString_DirectHandle_String_(this, string);
-        Self::AppendCStringLiteral::<6, 6>(this, c"<...>".as_ptr() as *const [i8; 6]);
+        Self::AppendCStringLiteral::<6, 6>(this, rt::literal(b"<...>\0"));
     }
 }
 
@@ -981,3 +990,78 @@ impl IncrementalStringBuilder {
     /// sizeof(string) includes \0.
     pub const kIntToStringViewBufferSize: i32 = (size_of::<[i8; 12]>() - 1) as i32;
 }
+
+const STRING_LENGTH: usize = core::mem::offset_of!(String_, length_);
+
+const CHARS: usize = core::mem::offset_of!(SeqOneByteString, flexible_array_member_data_);
+
+/// The characters of a string if they are one-byte and in the heap, also those of what a slice is a part of, or 0.
+unsafe fn characters_of(string: usize) -> usize {
+    let (mut string, mut offset) = (string, 0);
+    for _ in 0..3 {
+        if is_sequential_one_byte(string) {
+            return string.wrapping_add(CHARS - TAG).wrapping_add(offset);
+        }
+        let shape = type_of(string) & kStringRepresentationMask as u32;
+        if shape == kSlicedStringTag as u32 {
+            offset = (word(string, core::mem::offset_of!(SlicedString, offset_)) >> 1) as usize;
+            string = object_at(string, core::mem::offset_of!(SlicedString, parent_));
+        } else if shape == kThinStringTag as u32 {
+            string = object_at(string, core::mem::offset_of!(ThinString, actual_));
+        } else if shape == kConsStringTag as u32
+            && word(object_at(string, core::mem::offset_of!(ConsString, second_)), STRING_LENGTH) == 0
+        {
+            string = object_at(string, core::mem::offset_of!(ConsString, first_));
+        } else {
+            return 0;
+        }
+    }
+    0
+}
+
+/// Writes strings and slices of up to a block, until something else comes or there is no space for a whole block. Gives the place of the next element, and where the next character goes.
+#[inline(never)]
+unsafe fn write_short_pieces(
+    elements: usize,
+    elements_end: usize,
+    sink: usize,
+    sink_end: usize,
+    subject: usize,
+) -> (usize, usize) {
+    let cage = elements_end & CAGE;
+    let last_start = sink_end.wrapping_sub(BLOCK);
+    let mut element = elements;
+    let mut sink = sink;
+    while element != elements_end {
+        let value = *(element as *const u32);
+        let (chars, length);
+        if value & TAG as u32 == 0 {
+            let slice = value as i32 >> 1;
+            if slice <= 0 || subject == 0 {
+                break;
+            }
+            // Position and length are encoded in one Smi.
+            chars = subject.wrapping_add(BitField_i32_11_19::base_decode_u32_94e85::<
+                { BitField_i32_11_19::base_kMask_cd29d },
+                { base_kShift_59609 },
+            >(slice as u32) as usize);
+            length = BitField_i32_0_11::base_decode_u32_94e85::<
+                { BitField_i32_0_11::base_kMask_3b058 },
+                { base_kShift_185f4 },
+            >(slice as u32) as usize;
+        } else {
+            let string = cage.wrapping_add(value as usize);
+            chars = usual_characters(string);
+            length = word(string, STRING_LENGTH) as usize;
+        }
+        if chars == 0 || length > BLOCK || sink > last_start || !is_on_one_page(chars) {
+            break;
+        }
+        copy_block(sink as *mut u8, chars);
+        sink = sink.wrapping_add(length);
+        element = element.wrapping_add(4);
+    }
+    (element, sink)
+}
+
+const kChecked: () = assert!(CHARS == STRING_LENGTH + 4);

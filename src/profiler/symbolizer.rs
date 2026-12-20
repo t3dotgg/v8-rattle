@@ -92,10 +92,7 @@ impl Symbolizer {
         let _stack_trace = rt::guard(&raw mut stack_trace);
         // Conservatively reserve space for stack frames + pc + function + vm-state.
         // There could in fact be more of them because of inlined entries.
-        ProfileStackTrace::__Cr_reserve_usize_4df19(
-            &raw mut stack_trace,
-            ((*sample).frames_count as i32).wrapping_add(3) as usize,
-        );
+        ProfileStackTrace::__Cr_reserve_usize_4df19(&raw mut stack_trace, ((*sample).frames_count as i32 + 3) as usize);
         // The ProfileNode knows nothing about all versions of generated code for
         // the same JS function. The position information associated with
         // the latest version of generated code is used to find a source position
@@ -192,7 +189,7 @@ impl Symbolizer {
                         },
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if (*v8_flags.p()).prof_browser_mode.to_bool() {

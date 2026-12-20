@@ -11,7 +11,7 @@
 
 use crate::lib::__functional::bind_front::__bind_front_op;
 use crate::lib::tuple::{
-    __Cr___tuple_impl_03b83, __Cr_get_T_1086_50eef, __Cr_get_T_1086_db03f, __Cr_tuple_273e7, tuple_member_9dce,
+    __Cr___tuple_impl_03b83, __Cr_get_T_1086_50eef, __Cr_get_T_1086_db03f, __Cr_tuple_5a701, tuple_member_9dce,
 };
 use crate::src::wasm::canonical_types::{TypeCanonicalizer_CanonicalEquality, TypeCanonicalizer_CanonicalType};
 use crate::src::wasm::value_type::CanonicalValueType;
@@ -19,7 +19,7 @@ use crate::src::wasm::value_type::CanonicalValueType;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __perfect_forward_impl<_BoundArgs1, T = __Cr___tuple_impl_03b83> {
-    pub __bound_args_: __Cr_tuple_273e7<rt::MemberFn, _BoundArgs1, T>,
+    pub __bound_args_: __Cr_tuple_5a701<rt::MemberFn, _BoundArgs1, T>,
     pub _of: std::marker::PhantomData<_BoundArgs1>,
 }
 

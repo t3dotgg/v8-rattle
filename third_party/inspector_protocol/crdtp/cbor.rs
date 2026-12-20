@@ -42,7 +42,7 @@ pub const kAdditionalInformation8Bytes: u8 = 27;
 /// followed by 5 bits of |additional_info|.
 #[inline]
 pub unsafe fn EncodeInitialByte(type_: MajorType, additional_info: u8) -> u8 {
-    (type_ as u8 as i32).wrapping_shl(kMajorTypeBitShift as u32) as u8 | (additional_info & kAdditionalInformationMask)
+    ((type_ as u8 as i32) << kMajorTypeBitShift) as u8 | (additional_info & kAdditionalInformationMask)
 }
 
 /// TAG 24 indicates that what follows is a byte string which is
@@ -90,27 +90,27 @@ pub const kExpectedConversionToBase64Tag: u8 = 214;
 pub unsafe fn WriteBytesMostSignificantByteFirst_u32(v: u32, out: *mut vector_JsType) {
     let mut shift_bytes = (size_of::<u32>() - 1) as i32;
     while shift_bytes >= 0 {
-        vector_JsType::__Cr_push_back_T_780bf(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
-        shift_bytes = shift_bytes.wrapping_sub(1);
+        vector_JsType::__Cr_push_back_T_65ae3(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
+        shift_bytes -= 1;
     }
 }
 
 pub unsafe fn WriteBytesMostSignificantByteFirst_usize(v: usize, out: *mut vector_JsType) {
     let mut shift_bytes = (size_of::<usize>() - 1) as i32;
     while shift_bytes >= 0 {
-        vector_JsType::__Cr_push_back_T_780bf(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
-        shift_bytes = shift_bytes.wrapping_sub(1);
+        vector_JsType::__Cr_push_back_T_65ae3(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
+        shift_bytes -= 1;
     }
 }
 
 pub unsafe fn WriteBytesMostSignificantByteFirst_u16(v: u16, out: *mut vector_JsType) {
     let mut shift_bytes = (size_of::<u16>() - 1) as i32;
     while shift_bytes >= 0 {
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             out,
             (0xff & (v as i32).wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8,
         );
-        shift_bytes = shift_bytes.wrapping_sub(1);
+        shift_bytes -= 1;
     }
 }
 
@@ -120,8 +120,8 @@ pub unsafe fn WriteBytesMostSignificantByteFirst_u16(v: u16, out: *mut vector_Js
 pub unsafe fn ReadBytesMostSignificantByteFirst_u8(in_: __Cr_span_af3c9<u8, *const u8>) -> u8 {
     let mut result: u8 = 0;
     for shift_bytes in 0..size_of::<u8>() {
-        result |= (*in_.__Cr_op_index_usize_const_0f167((size_of::<u8>() - 1).wrapping_sub(shift_bytes)) as i32)
-            .wrapping_shl(shift_bytes.wrapping_mul(8) as u32) as u8;
+        result |= ((*in_.__Cr_op_index_usize_const_0f167(size_of::<u8>() - 1 - shift_bytes) as i32)
+            << (shift_bytes * 8)) as u8;
     }
     result
 }
@@ -129,8 +129,8 @@ pub unsafe fn ReadBytesMostSignificantByteFirst_u8(in_: __Cr_span_af3c9<u8, *con
 pub unsafe fn ReadBytesMostSignificantByteFirst_u32(in_: __Cr_span_af3c9<u8, *const u8>) -> u32 {
     let mut result: u32 = 0;
     for shift_bytes in 0..size_of::<u32>() {
-        result |= (*in_.__Cr_op_index_usize_const_0f167((size_of::<u32>() - 1).wrapping_sub(shift_bytes)) as u32)
-            .wrapping_shl(shift_bytes.wrapping_mul(8) as u32);
+        result |=
+            (*in_.__Cr_op_index_usize_const_0f167(size_of::<u32>() - 1 - shift_bytes) as u32) << (shift_bytes * 8);
     }
     result
 }
@@ -138,8 +138,8 @@ pub unsafe fn ReadBytesMostSignificantByteFirst_u32(in_: __Cr_span_af3c9<u8, *co
 pub unsafe fn ReadBytesMostSignificantByteFirst_usize(in_: __Cr_span_af3c9<u8, *const u8>) -> usize {
     let mut result: usize = 0;
     for shift_bytes in 0..size_of::<usize>() {
-        result |= (*in_.__Cr_op_index_usize_const_0f167((size_of::<usize>() - 1).wrapping_sub(shift_bytes)) as usize)
-            .wrapping_shl(shift_bytes.wrapping_mul(8) as u32);
+        result |=
+            (*in_.__Cr_op_index_usize_const_0f167(size_of::<usize>() - 1 - shift_bytes) as usize) << (shift_bytes * 8);
     }
     result
 }
@@ -147,8 +147,8 @@ pub unsafe fn ReadBytesMostSignificantByteFirst_usize(in_: __Cr_span_af3c9<u8, *
 pub unsafe fn ReadBytesMostSignificantByteFirst_u16(in_: __Cr_span_af3c9<u8, *const u8>) -> u16 {
     let mut result: u16 = 0;
     for shift_bytes in 0..size_of::<u16>() {
-        result |= (*in_.__Cr_op_index_usize_const_0f167((size_of::<u16>() - 1).wrapping_sub(shift_bytes)) as i32)
-            .wrapping_shl(shift_bytes.wrapping_mul(8) as u32) as u16;
+        result |= ((*in_.__Cr_op_index_usize_const_0f167(size_of::<u16>() - 1 - shift_bytes) as i32)
+            << (shift_bytes * 8)) as u16;
     }
     result
 }
@@ -163,7 +163,7 @@ pub unsafe fn ReadTokenStart(bytes: __Cr_span_af3c9<u8, *const u8>, type_: *mut 
         return 0;
     }
     let initial_byte = *bytes.__Cr_op_index_usize_const_0f167(0);
-    *type_ = ((initial_byte & kMajorTypeMask) as i32).wrapping_shr(kMajorTypeBitShift as u32);
+    *type_ = (initial_byte & kMajorTypeMask) as i32 >> kMajorTypeBitShift;
     let additional_information = initial_byte & kAdditionalInformationMask;
     if additional_information < 24 {
         // Values 0-23 are encoded directly into the additional info of the
@@ -215,29 +215,29 @@ pub unsafe fn WriteTokenStart(type_: MajorType, value: usize, encoded: *mut vect
     if value < 24 {
         // Values 0-23 are encoded directly into the additional info of the
         // initial byte.
-        vector_JsType::__Cr_push_back_T_780bf(encoded, EncodeInitialByte(type_, /* additional_info= */ value as u8));
+        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, /* additional_info= */ value as u8));
         return;
     }
     if value <= u8::MAX as usize {
         // Values 24-255 are encoded with one initial byte, followed by the value.
-        vector_JsType::__Cr_push_back_T_780bf(encoded, EncodeInitialByte(type_, kAdditionalInformation1Byte));
-        vector_JsType::__Cr_push_back_T_780bf(encoded, value as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation1Byte));
+        vector_JsType::__Cr_push_back_T_65ae3(encoded, value as u8);
         return;
     }
     if value <= u16::MAX as usize {
         // Values 256-65535: 1 initial byte + 2 bytes payload.
-        vector_JsType::__Cr_push_back_T_780bf(encoded, EncodeInitialByte(type_, kAdditionalInformation2Bytes));
+        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation2Bytes));
         WriteBytesMostSignificantByteFirst_u16(value as u16, encoded);
         return;
     }
     if value <= u32::MAX as usize {
         // 32 bit uint: 1 initial byte + 4 bytes payload.
-        vector_JsType::__Cr_push_back_T_780bf(encoded, EncodeInitialByte(type_, kAdditionalInformation4Bytes));
+        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation4Bytes));
         WriteBytesMostSignificantByteFirst_u32(value as u32, encoded);
         return;
     }
     // 64 bit uint: 1 initial byte + 8 bytes payload.
-    vector_JsType::__Cr_push_back_T_780bf(encoded, EncodeInitialByte(type_, kAdditionalInformation8Bytes));
+    vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation8Bytes));
     WriteBytesMostSignificantByteFirst_usize(value, encoded);
 }
 
@@ -332,7 +332,7 @@ pub unsafe fn EncodeInt32(value: i32, out: *mut vector_JsType) {
     if value >= 0 {
         WriteTokenStart(major_type::UNSIGNED, value as usize, out);
     } else {
-        let representation = value.wrapping_add(1).wrapping_neg() as usize;
+        let representation = -(value + 1) as usize;
         WriteTokenStart(major_type::NEGATIVE, representation, out);
     }
 }
@@ -341,7 +341,7 @@ pub unsafe fn EncodeInt32(value: i32, out: *mut vector_JsType) {
 /// character in |in| is emitted with most significant byte first,
 /// appending to |out|.
 pub unsafe fn EncodeString16(in_: __Cr_span_af3c9<u16, *const u16>, out: *mut vector_JsType) {
-    let byte_length = in_.size_bytes();
+    let byte_length = in_.__Cr_size_bytes_const_6a7a3();
     WriteTokenStart(major_type::BYTE_STRING, byte_length, out);
     // When emitting UTF16 characters, we always write the least significant byte
     // first; this is because it's the native representation for X86.
@@ -353,15 +353,15 @@ pub unsafe fn EncodeString16(in_: __Cr_span_af3c9<u16, *const u16>, out: *mut ve
     // See also:
     // https://commandcenter.blogspot.com/2012/04/byte-order-fallacy.html
     for two_bytes in rt::values(in_.begin().__i_, in_.__Cr_end_const_2c54d().__i_) {
-        vector_JsType::__Cr_push_back_T_780bf(out, two_bytes as u8);
-        vector_JsType::__Cr_push_back_T_780bf(out, (two_bytes as i32 >> 8) as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(out, two_bytes as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(out, (two_bytes as i32 >> 8) as u8);
     }
 }
 
 /// Encodes a UTF8 string |in| as STRING (major type 3).
 pub unsafe fn EncodeString8(in_: __Cr_span_af3c9<u8, *const u8>, out: *mut vector_JsType) {
-    WriteTokenStart(major_type::STRING, in_.size_bytes(), out);
-    vector_JsType::__Cr_insert_T_T_T_542_3e311(
+    WriteTokenStart(major_type::STRING, in_.__Cr_size_bytes_const_2662f(), out);
+    vector_JsType::insert___wrap_iter_const_u8_ptr_0(
         out,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
         in_.begin(),
@@ -381,7 +381,7 @@ pub unsafe fn EncodeFromLatin1(latin1: __Cr_span_af3c9<u8, *const u8>, out: *mut
             }
             // If there's at least one non-ASCII char, convert to UTF8.
             rt::local!(utf8, vector_JsType);
-            vector_JsType::__Cr_ctor_T_T_211_49019(
+            vector_JsType::__Cr_ctor_T_T_211_1a8e7(
                 utf8,
                 latin1.begin(),
                 latin1.begin().__Cr_op_add_isize_const_3e81d(ii as isize),
@@ -389,19 +389,19 @@ pub unsafe fn EncodeFromLatin1(latin1: __Cr_span_af3c9<u8, *const u8>, out: *mut
             let _utf8 = rt::guard(utf8);
             while ii < latin1.size() {
                 if *latin1.__Cr_op_index_usize_const_0f167(ii) <= 127 {
-                    vector_JsType::__Cr_push_back_T_7444b(utf8, *latin1.__Cr_op_index_usize_const_0f167(ii));
+                    vector_JsType::__Cr_push_back_T_6a5d9(utf8, *latin1.__Cr_op_index_usize_const_0f167(ii));
                 } else {
                     // 0xC0 means it's a UTF8 sequence with 2 bytes.
-                    vector_JsType::__Cr_push_back_T_780bf(
+                    vector_JsType::__Cr_push_back_T_65ae3(
                         utf8,
                         ((*latin1.__Cr_op_index_usize_const_0f167(ii) as i32 >> 6) | 0xc0) as u8,
                     );
-                    vector_JsType::__Cr_push_back_T_780bf(
+                    vector_JsType::__Cr_push_back_T_65ae3(
                         utf8,
                         (*latin1.__Cr_op_index_usize_const_0f167(ii) | 0x80) & 0xbf,
                     );
                 }
-                ii = ii.wrapping_add(1);
+                ii += 1;
             }
             EncodeString8(SpanFrom_T::<u8>(utf8), out);
             return;
@@ -436,10 +436,10 @@ pub unsafe fn EncodeFromUTF16(utf16: __Cr_span_af3c9<u16, *const u16>, out: *mut
 /// definitive length, prefixed with tag 22 indicating expected conversion to
 /// base64 (see RFC 7049, Table 3 and Section 2.4.4.2).
 pub unsafe fn EncodeBinary(in_: __Cr_span_af3c9<u8, *const u8>, out: *mut vector_JsType) {
-    vector_JsType::__Cr_push_back_T_7444b(out, kExpectedConversionToBase64Tag);
-    let byte_length = in_.size_bytes();
+    vector_JsType::__Cr_push_back_T_6a5d9(out, kExpectedConversionToBase64Tag);
+    let byte_length = in_.__Cr_size_bytes_const_2662f();
     WriteTokenStart(major_type::BYTE_STRING, byte_length, out);
-    vector_JsType::__Cr_insert_T_T_T_542_3e311(
+    vector_JsType::insert___wrap_iter_const_u8_ptr_0(
         out,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
         in_.begin(),
@@ -456,7 +456,7 @@ pub const kEncodedDoubleSize: usize = 1 + size_of::<usize>();
 pub unsafe fn EncodeDouble(value: f64, out: *mut vector_JsType) {
     // The additional_info=27 indicates 64 bits for the double follow.
     // See RFC 7049 Section 2.3, Table 1.
-    vector_JsType::__Cr_push_back_T_7444b(out, kInitialByteForDouble);
+    vector_JsType::__Cr_push_back_T_6a5d9(out, kInitialByteForDouble);
     let mut reinterpret = rt::room!(EncodeDouble_Union);
     reinterpret.from_double = value;
     WriteBytesMostSignificantByteFirst_usize(*reinterpret.to_uint64(), out);
@@ -470,7 +470,7 @@ pub struct EncodeDouble_Union {
 
 impl EncodeDouble_Union {
     #[inline(always)]
-    pub unsafe fn to_uint64(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn to_uint64(&self) -> *mut usize { &raw const self.from_double as *mut usize }
 }
 
 impl EnvelopeEncoder {
@@ -482,9 +482,9 @@ impl EnvelopeEncoder {
     /// byte size in |byte_size_pos_|. Also emits empty bytes for the
     /// byte sisze so that encoding can continue.
     pub unsafe fn EncodeStart(this: *mut Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_push_back_T_7444b(out, kInitialByteForEnvelope);
-        vector_JsType::__Cr_push_back_T_7444b(out, kCBOREnvelopeTag);
-        vector_JsType::__Cr_push_back_T_7444b(out, kInitialByteFor32BitLengthByteString);
+        vector_JsType::__Cr_push_back_T_6a5d9(out, kInitialByteForEnvelope);
+        vector_JsType::__Cr_push_back_T_6a5d9(out, kCBOREnvelopeTag);
+        vector_JsType::__Cr_push_back_T_6a5d9(out, kInitialByteFor32BitLengthByteString);
         (*this).byte_size_pos_ = vector_JsType::size(out);
         vector_JsType::__Cr_resize_usize_cfbe3(out, vector_JsType::size(out).wrapping_add(size_of::<u32>()));
     }
@@ -506,7 +506,7 @@ impl EnvelopeEncoder {
             (*this).byte_size_pos_ = v_1.wrapping_add(1);
             *vector_JsType::op_index(out, v_1) =
                 (0xff & byte_size.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8;
-            shift_bytes = shift_bytes.wrapping_sub(1);
+            shift_bytes -= 1;
         }
         true
     }
@@ -666,7 +666,7 @@ impl CBOREncoder {
         }
         vector_EnvelopeEncoder::__Cr_emplace_back_1091_c86c4(&raw mut (*this).envelopes_);
         EnvelopeEncoder::EncodeStart(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_);
-        vector_JsType::__Cr_push_back_T_7444b((*this).out_, kInitialByteIndefiniteLengthMap);
+        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kInitialByteIndefiniteLengthMap);
     }
 
     #[inline]
@@ -674,7 +674,7 @@ impl CBOREncoder {
         if !(*(*this).status_).ok() {
             return;
         }
-        vector_JsType::__Cr_push_back_T_7444b((*this).out_, kStopByte);
+        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kStopByte);
         if !EnvelopeEncoder::EncodeStop(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_) {
             Self::HandleError(
                 this,
@@ -692,7 +692,7 @@ impl CBOREncoder {
         }
         vector_EnvelopeEncoder::__Cr_emplace_back_1091_c86c4(&raw mut (*this).envelopes_);
         EnvelopeEncoder::EncodeStart(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_);
-        vector_JsType::__Cr_push_back_T_7444b((*this).out_, kInitialByteIndefiniteLengthArray);
+        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kInitialByteIndefiniteLengthArray);
     }
 
     #[inline]
@@ -700,7 +700,7 @@ impl CBOREncoder {
         if !(*(*this).status_).ok() {
             return;
         }
-        vector_JsType::__Cr_push_back_T_7444b((*this).out_, kStopByte);
+        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kStopByte);
         if !EnvelopeEncoder::EncodeStop(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_) {
             Self::HandleError(
                 this,
@@ -757,7 +757,7 @@ impl CBOREncoder {
             return;
         }
         // See RFC 7049 Section 2.3, Table 2.
-        vector_JsType::__Cr_push_back_T_7444b((*this).out_, if value { kEncodedTrue } else { kEncodedFalse });
+        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, if value { kEncodedTrue } else { kEncodedFalse });
     }
 
     #[inline]
@@ -766,7 +766,7 @@ impl CBOREncoder {
             return;
         }
         // See RFC 7049 Section 2.3, Table 2.
-        vector_JsType::__Cr_push_back_T_7444b((*this).out_, kEncodedNull);
+        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kEncodedNull);
     }
 
     #[inline]
@@ -874,7 +874,7 @@ pub struct CBORTokenizer_GetDouble_Union {
 
 impl CBORTokenizer_GetDouble_Union {
     #[inline(always)]
-    pub unsafe fn to_double(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn to_double(&self) -> *mut f64 { &raw const self.from_uint64 as *mut f64 }
 }
 
 impl CBORTokenizer {
@@ -1143,7 +1143,7 @@ pub unsafe fn ParseUTF16String(tokenizer: *mut CBORTokenizer, out: *mut ParserHa
     while ii < rep.size() {
         vector_u16::__Cr_push_back_T_780bf(
             &raw mut value,
-            ((*rep.__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u16) << 8)
+            ((*rep.__Cr_op_index_usize_const_0f167(ii + 1) as u16) << 8)
                 | *rep.__Cr_op_index_usize_const_0f167(ii) as u16,
         );
         ii = ii.wrapping_add(2);
@@ -1260,8 +1260,8 @@ pub unsafe fn ParseValue(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *
             CBORTokenizer::Next(tokenizer);
             true
         }
-        cbor_token_tag::MAP_START => ParseMap(stack_depth.wrapping_add(1), tokenizer, out),
-        cbor_token_tag::ARRAY_START => ParseArray(stack_depth.wrapping_add(1), tokenizer, out),
+        cbor_token_tag::MAP_START => ParseMap(stack_depth + 1, tokenizer, out),
+        cbor_token_tag::ARRAY_START => ParseArray(stack_depth + 1, tokenizer, out),
         _ => {
             ((**(out as *const *const ParserHandler_vtable)).HandleError)(
                 out,
@@ -1433,7 +1433,7 @@ pub unsafe fn AppendString8EntryToCBORMap(
     vector_JsType::__Cr_pop_back_a6347(cbor);
     EncodeString8(string8_key, cbor);
     EncodeString8(string8_value, cbor);
-    vector_JsType::__Cr_push_back_T_780bf(cbor, EncodeStop());
+    vector_JsType::__Cr_push_back_T_65ae3(cbor, EncodeStop());
     let new_envelope_size = env_header.content_size().wrapping_add(vector_JsType::size(cbor).wrapping_sub(old_size));
     if new_envelope_size > u32::MAX as usize {
         return Status::new_Error(error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED, 0);
@@ -1533,7 +1533,7 @@ pub unsafe fn HasKeyInMap(message: __Cr_span_af3c9<u8, *const u8>, key: __Cr_spa
             if nested_depth == 0 {
                 break;
             }
-            nested_depth = nested_depth.wrapping_sub(1);
+            nested_depth -= 1;
             if nested_depth == 0 {
                 is_key = !is_key;
             }

@@ -86,8 +86,8 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     let recip = x_abs < y_abs;
     let mut min_abs: usize = if recip { x_abs } else { y_abs };
     let mut max_abs: usize = if !recip { x_abs } else { y_abs };
-    let mut min_exp = min_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as u32;
-    let mut max_exp = max_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as u32;
+    let mut min_exp = (min_abs >> FPLayout_2::FRACTION_LEN) as u32;
+    let mut max_exp = (max_abs >> FPLayout_2::FRACTION_LEN) as u32;
     let mut num = FPBits_f64::get_val(&FPBits_f64::new_usize_0(min_abs));
     let mut den = FPBits_f64::get_val(&FPBits_f64::new_usize_0(max_abs));
     // Check for exceptional cases, whether inputs are 0, inf, nan, or close to
@@ -145,8 +145,8 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
         }
         min_abs = FPBits_f64::new_f64_0(num).base.uintval();
         max_abs = FPBits_f64::new_f64_0(den).base.uintval();
-        min_exp = min_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as u32;
-        max_exp = max_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as u32;
+        min_exp = (min_abs >> FPLayout_2::FRACTION_LEN) as u32;
+        max_exp = (max_abs >> FPLayout_2::FRACTION_LEN) as u32;
     }
     let final_sign = *(atan2_IS_NEG.p() as *const f64).offset(((x_sign != y_sign) != recip) as isize);
     let const_term = *(((atan2_CONST_ADJ.p() as *const [[NumberPair_f64; 2]; 2]).offset(x_sign as isize)

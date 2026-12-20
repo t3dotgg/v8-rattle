@@ -37,8 +37,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_make_pair_T_T_525_9be21, pair, pair_TNode_JSArray_1f9d,
-    pair_TNode_Object_const_i8_ptr,
+    __Cr_make_pair_T_T_525_9be21, pair, pair_TNode_JSArray_1f9d, pair_TNode_Object_const_i8_ptr,
 };
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::vector_pair_const_i8_ptr_i32;
@@ -2916,15 +2915,15 @@ impl CodeStubAssembler {
         let end_1 = range_1.base_end_const_3780d();
         while __Cr_op_ne_T_T_222_92fb3::<pair<*const i8, i32>>(begin_1, end_1) {
             let parts = begin_1.__Cr_op_deref_const_74643();
-            let file = __Cr_get_T_604_b0417::<*const i8, i32>(parts);
-            let line = __Cr_get_T_604_94f2d::<*const i8, i32>(parts);
+            let file = &raw const (*parts).first;
+            let line = &raw const (*parts).second;
             if !(*file).is_null() {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    (stream as *mut u8).add(16) as *mut ostream,
+                                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c" [".as_ptr(),
                                 ),
                                 *file,
@@ -10407,7 +10406,7 @@ impl CodeStubAssembler {
         if CodeAssembler::TryToIntPtrConstant(this as *mut CodeAssembler, value, &raw mut constant_value) {
             return CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                constant_value.wrapping_shr((kSmiShiftSize + kSmiTagSize) as u32),
+                constant_value >> (kSmiShiftSize + kSmiTagSize),
             );
         }
         let raw_bits = CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
@@ -12712,7 +12711,7 @@ impl CodeStubAssembler {
                 TNode::<WordT>::new_T::<UintPtrT>(value),
                 TNode::<WordT>::new_T::<UintPtrT>(CodeAssembler::UniqueUintPtrConstant(
                     this as *mut CodeAssembler,
-                    (tag as usize).wrapping_shl(kExternalPointerTagShift as u32) | kExternalPointerMarkBit,
+                    ((tag as usize) << kExternalPointerTagShift) | kExternalPointerMarkBit,
                 )),
             ),
         );
@@ -12774,10 +12773,8 @@ impl CodeStubAssembler {
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kCppHeapPointerTagMask as isize),
         );
         // expected_tag_shifted = tag << kCppHeapPointerTagShift
-        let expected_tag_shifted = CodeAssembler::IntPtrConstant(
-            this as *mut CodeAssembler,
-            (tag as isize).wrapping_shl(kCppHeapPointerTagShift as u32),
-        );
+        let expected_tag_shifted =
+            CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, (tag as isize) << kCppHeapPointerTagShift);
         Self::FastCheck(
             this,
             CodeAssembler::WordEqual(
@@ -13173,7 +13170,7 @@ impl CodeStubAssembler {
                     TNode::<WordT>::new_T::<UintPtrT>(diff),
                     TNode::<WordT>::new_T::<UintPtrT>(CodeAssembler::UintPtrConstant(
                         this as *mut CodeAssembler,
-                        (tag_range.last as i32).wrapping_sub(tag_range.first as i32) as usize,
+                        (tag_range.last as i32 - tag_range.first as i32) as usize,
                     )),
                 )
             };
@@ -18045,7 +18042,7 @@ impl CodeStubAssembler {
         );
         // Push each argument onto the end of the array now that there is enough
         // capacity.
-        let push_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let push_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_length as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -18769,9 +18766,7 @@ impl CodeStubAssembler {
             result.to_Node_ptr(),
             CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                (SeqOneByteString::SizeFor(length as i32) as isize)
-                    .wrapping_sub(kObjectAlignment)
-                    .wrapping_sub(kHeapObjectTag as isize),
+                SeqOneByteString::SizeFor(length as i32) as isize - kObjectAlignment - kHeapObjectTag as isize,
             )
             .to_Node_ptr(),
             CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0).to_Node_ptr(),
@@ -18892,9 +18887,7 @@ impl CodeStubAssembler {
             result.to_Node_ptr(),
             CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                (SeqTwoByteString::SizeFor(length as i32) as isize)
-                    .wrapping_sub(kObjectAlignment)
-                    .wrapping_sub(kHeapObjectTag as isize),
+                SeqTwoByteString::SizeFor(length as i32) as isize - kObjectAlignment - kHeapObjectTag as isize,
             )
             .to_Node_ptr(),
             CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0).to_Node_ptr(),
@@ -23192,7 +23185,7 @@ impl CodeStubAssembler {
 }
 
 pub const CodeStubAssembler_MoveElements_fa_base_data_offset: i32 =
-    (FixedArrayBase::kHeaderSize - kHeapObjectTag as u32) as i32;
+    (FixedArrayBase::kHeaderSize as i32).wrapping_sub(kHeapObjectTag);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -23334,7 +23327,7 @@ impl CodeStubAssembler {
 }
 
 pub const CodeStubAssembler_CopyElements_fa_base_data_offset: i32 =
-    (FixedArrayBase::kHeaderSize - kHeapObjectTag as u32) as i32;
+    (FixedArrayBase::kHeaderSize as i32).wrapping_sub(kHeapObjectTag);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -23575,7 +23568,7 @@ impl CodeStubAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ad901.p() }),
             ),
             &raw mut from_kind,
-            c" -> ".as_ptr() as *const [i8; 5],
+            rt::literal(b" -> \0"),
             &raw mut to_kind,
         );
         // Typed array elements are not supported.
@@ -23685,7 +23678,7 @@ impl CodeStubAssembler {
                 Self::ElementOffsetFromIndex::<IntPtrT>(this, element_count, to_kind, first_element_offset),
             );
         }
-        let mut vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_from_offset as *mut CodeAssemblerVariable, var_to_offset as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -23924,7 +23917,7 @@ impl CodeStubAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e988f.p() }),
             ),
             &raw mut from_kind,
-            c" -> ".as_ptr() as *const [i8; 5],
+            rt::literal(b" -> \0"),
             &raw mut to_kind,
         );
         // Typed array elements are not supported.
@@ -24034,7 +24027,7 @@ impl CodeStubAssembler {
                 Self::ElementOffsetFromIndex_Smi(this, element_count, to_kind, first_element_offset),
             );
         }
-        let mut vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_from_offset as *mut CodeAssemblerVariable, var_to_offset as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -25110,7 +25103,7 @@ impl CodeStubAssembler {
         );
         let _var_exception = rt::guard(var_exception);
         Self::OverwriteFeedback(this, (*feedback).var_feedback, BinaryOperationFeedback::kNone as i32);
-        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_value as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -25415,7 +25408,7 @@ impl CodeStubAssembler {
         );
         let _var_exception = rt::guard(var_exception);
         Self::OverwriteFeedback(this, (*feedback).var_feedback, BinaryOperationFeedback::kNone as i32);
-        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_value as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                     as *const *mut CodeAssemblerVariable,
@@ -31767,7 +31760,7 @@ impl CodeStubAssembler {
                 entry_offset,
                 CodeAssembler::IntPtrConstant(
                     this as *mut CodeAssembler,
-                    offset_key.wrapping_add(kIeeeDoubleMantissaWordOffset) as isize,
+                    (offset_key + kIeeeDoubleMantissaWordOffset) as isize,
                 ),
             ),
         );
@@ -31789,7 +31782,7 @@ impl CodeStubAssembler {
                 entry_offset,
                 CodeAssembler::IntPtrConstant(
                     this as *mut CodeAssembler,
-                    offset_key.wrapping_add(kIeeeDoubleExponentWordOffset) as isize,
+                    (offset_key + kIeeeDoubleExponentWordOffset) as isize,
                 ),
             ),
         );
@@ -34971,7 +34964,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_entry = rt::guard(var_entry);
-        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_count as *mut CodeAssemblerVariable, var_entry as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -35158,7 +35151,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_entry = rt::guard(var_entry);
-        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_count as *mut CodeAssemblerVariable, var_entry as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -35345,7 +35338,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_entry = rt::guard(var_entry);
-        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_count as *mut CodeAssemblerVariable, var_entry as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -35532,7 +35525,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_entry = rt::guard(var_entry);
-        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_count as *mut CodeAssemblerVariable, var_entry as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -37161,7 +37154,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_end_key_index = rt::guard(var_end_key_index);
-        let list = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let list = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[
                     var_descriptors as *mut CodeAssemblerVariable,
@@ -37801,7 +37794,7 @@ impl CodeStubAssembler {
         CodeAssemblerLabel::ctor_ZoneVector_CodeAssemblerVariable_ptr_ref(
             loop_,
             this as *mut CodeAssembler,
-            &ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            &ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[current as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                         as *const *mut CodeAssemblerVariable,
@@ -45196,7 +45189,7 @@ impl CodeStubAssembler {
         // Update the index comparisons below in case we'd ever want to use Smi
         // indexes.
         TypedCodeAssemblerVariable::<IntPtrT>::op_assign(var_index, start_index);
-        let mut vars_copy = ZoneVector::<*mut CodeAssemblerVariable>::internal_new_T_T_Zone_ptr_102_9f7c7(
+        let mut vars_copy = ZoneVector::<*mut CodeAssemblerVariable>::new_4a5d(
             ZoneVector::<*mut CodeAssemblerVariable>::begin_const(vars),
             ZoneVector::<*mut CodeAssemblerVariable>::end_const(vars),
             CodeAssembler::zone(this as *const CodeAssembler),
@@ -45382,7 +45375,7 @@ impl CodeStubAssembler {
         // Update the index comparisons below in case we'd ever want to use Smi
         // indexes.
         TypedCodeAssemblerVariable::<RawPtrT>::op_assign(var_index, start_index);
-        let mut vars_copy = ZoneVector::<*mut CodeAssemblerVariable>::internal_new_T_T_Zone_ptr_102_9f7c7(
+        let mut vars_copy = ZoneVector::<*mut CodeAssemblerVariable>::new_4a5d(
             ZoneVector::<*mut CodeAssemblerVariable>::begin_const(vars),
             ZoneVector::<*mut CodeAssemblerVariable>::end_const(vars),
             CodeAssembler::zone(this as *const CodeAssembler),
@@ -45579,7 +45572,7 @@ impl CodeStubAssembler {
         // Update the index comparisons below in case we'd ever want to use Smi
         // indexes.
         TypedCodeAssemblerVariable::<UintPtrT>::op_assign(var_index, start_index);
-        let mut vars_copy = ZoneVector::<*mut CodeAssemblerVariable>::internal_new_T_T_Zone_ptr_102_9f7c7(
+        let mut vars_copy = ZoneVector::<*mut CodeAssemblerVariable>::new_4a5d(
             ZoneVector::<*mut CodeAssemblerVariable>::begin_const(vars),
             ZoneVector::<*mut CodeAssemblerVariable>::end_const(vars),
             CodeAssembler::zone(this as *const CodeAssembler),
@@ -45991,7 +45984,7 @@ impl CodeStubAssembler {
                             TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array),
                             offset,
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 } else {
                     let mut i = last_val.wrapping_sub(1);
@@ -46096,7 +46089,7 @@ impl CodeStubAssembler {
                             TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array),
                             offset,
                         );
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 } else {
                     let mut i = last_val.wrapping_sub(1);
@@ -46960,7 +46953,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_right = rt::guard(var_right);
-        let mut loop_variable_list = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_variable_list = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_left as *mut CodeAssemblerVariable, var_right as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -51566,7 +51559,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_right = rt::guard(var_right);
-        let mut loop_variable_list = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let mut loop_variable_list = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[var_left as *mut CodeAssemblerVariable, var_right as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 2]
@@ -57600,7 +57593,7 @@ impl CodeStubAssembler {
         index = CodeAssembler::Word32And_TNode_Uint32T(
             this as *mut CodeAssembler,
             index,
-            CodeAssembler::Uint32Constant(this as *mut CodeAssembler, table_size.wrapping_sub(1) as u32),
+            CodeAssembler::Uint32Constant(this as *mut CodeAssembler, (table_size - 1) as u32),
         );
         let shift_table = CodeAssembler::UncheckedCast::<ExternalReference, RawPtrT>(
             this as *mut CodeAssembler,
@@ -59976,7 +59969,7 @@ impl PrototypeCheckAssembler {
                         details,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let constness =
                 CodeStubAssembler::DecodeWord32::<{ base_kShift_41d33 }, { DisposeHintBit::base_kMask_dbedb }>(
@@ -60011,7 +60004,7 @@ impl PrototypeCheckAssembler {
             while i < (*this).properties_.length() {
                 max_descriptor_index =
                     max_descriptor_index.max((*(*this).properties_.op_index(i as usize)).descriptor_index);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // If the greatest descriptor index is out of bounds, the map cannot be
             // fast.
@@ -60111,7 +60104,7 @@ impl PrototypeCheckAssembler {
                         goto_hint::kNone,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, if_unmodified);
         }
@@ -61235,7 +61228,7 @@ impl CodeStubAssembler {
             );
             let _details_table_offset_minus_tag = rt::guard(details_table_offset_minus_tag);
             let start = ctrl_table_start_offset_minus_tag;
-            let in_loop_variables = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            let in_loop_variables = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[details_table_offset_minus_tag as *mut CodeAssemblerVariable]
                         as *const [*mut CodeAssemblerVariable; 1]
@@ -62115,8 +62108,7 @@ impl CodeStubAssembler {
             r0,
             TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                MemoryChunk::GetAlignmentMaskForAssembler().wrapping_shr(shift as u32)
-                    & !(MarkingBitmap::kBytesPerCell - 1) as isize,
+                (MemoryChunk::GetAlignmentMaskForAssembler() >> shift) & !(MarkingBitmap::kBytesPerCell - 1) as isize,
             )),
         );
         *cell = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
@@ -64079,7 +64071,7 @@ impl CodeStubAssembler {
             ),
             TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                (higher_limit as i32).wrapping_sub(lower_limit as i32),
+                higher_limit as i32 - lower_limit as i32,
             )),
         )
     }
@@ -64113,7 +64105,7 @@ impl CodeStubAssembler {
             ),
             TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                (higher_limit as i32).wrapping_sub(lower_limit as i32),
+                higher_limit as i32 - lower_limit as i32,
             )),
         )
     }

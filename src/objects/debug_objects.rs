@@ -1447,7 +1447,7 @@ impl CoverageInfo {
                 ),
                 Some(endl_i8_char_traits_i8),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1675,6 +1675,8 @@ pub struct CoverageInfoSlot {
     pub block_count: i32,
     pub padding: i32,
 }
+
+const _: () = assert!(size_of::<CoverageInfoSlot>() == 16);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

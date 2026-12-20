@@ -5,7 +5,7 @@
 // From src/zone/zone-containers.h
 
 use crate::include::v8_fast_api_calls::CFunctionInfo;
-use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_943d9;
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_9379d;
 use crate::lib::__algorithm::lexicographical_compare::lexicographical_compare_const_u16_ptr_const_u16_ptr;
 use crate::lib::__functional::operations::{
     __Cr_equal_to_7c429, __Cr_less_755af, equal_to_pair_OpIndex_i32, equal_to_pair_i32_i8, equal_to_pair_isize_i8,
@@ -60,10 +60,7 @@ use crate::src::base::intrusive_set::IntrusiveSet;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::base::memcopy::{MemCopy, MemMove};
 use crate::src::base::small_map::{SmallMap_4241, SmallMap_aef9, SmallMap_c691, base_SmallMap_8e927, base_SmallMap_c3a61};
-use crate::src::base::small_vector::{
-    SmallVector_8e18, SmallVector_Block_ptr_4, SmallVector_LiftoffVarState_be21, SmallVector_ShuffleWindow_8_c37c,
-    SmallVector_bool_32_ZoneBoolAllocator, base_SmallVector_cb3a9, base_kInlineSize_b0ac7,
-};
+use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::label::Label;
@@ -86,7 +83,6 @@ use crate::src::compiler::backend::jump_threading::{GapJumpRecord_Record, GapJum
 use crate::src::compiler::backend::move_optimizer::{MoveKey, MoveOptimizer_MigrateMoves_Dummy};
 use crate::src::compiler::backend::register_allocator::{
     DelayedInsertionMapCompare, LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy,
-    LinearScanAllocator_ChooseOneOfTwoPredecessorStates_RangeUseCount,
     LinearScanAllocator_ComputeStateFromManyPredecessors_TopLevelLiveRangeComparator,
     LinearScanAllocator_ComputeStateFromManyPredecessors_Vote, LinearScanAllocator_UnhandledLiveRangeOrdering,
     LiveRange, TopLevelLiveRange, UsePosition,
@@ -225,10 +221,9 @@ use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModule
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::parsing::import_attributes::ImportAttributesKeyComparer;
-use crate::src::parsing::parser::Parser_ExportClauseData;
 use crate::src::parsing::scanner::Scanner_Location;
 use crate::src::regexp::experimental::experimental_compiler::FilterGroupsCompileVisitor_BFEntry;
-use crate::src::regexp::regexp_ast::{Capture, CharacterClassStringLess, CharacterRange, Interval, Tree};
+use crate::src::regexp::regexp_ast::{Capture, CharacterClassStringLess, CharacterRange, Tree};
 use crate::src::regexp::regexp_parser::ParserImpl_CaptureNameLess;
 use crate::src::roots::roots::RootIndex;
 use crate::src::wasm::baseline::liftoff_compiler::MovableLabel;
@@ -236,7 +231,7 @@ use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::wasm::effect_handler::EffectHandlerTagIndex;
 use crate::src::wasm::inlining_tree::InliningTree;
 use crate::src::wasm::struct_types::{ArrayType, StructType};
-use crate::src::wasm::turboshaft_graph_interface::{TurboshaftGraphBuildingInterface_BlockPhis, Value};
+use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
 use crate::src::wasm::wasm_module::TypeDefinition;
@@ -531,7 +526,11 @@ impl<T: Copy> ZoneVector<T> {
     pub unsafe fn internal_new_usize_Zone_ptr_0b163(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<T>(zone, size) } else { std::ptr::null_mut::<T>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_76b27::<T>(zone, size)
+            } else {
+                std::ptr::null_mut::<T>()
+            },
             end_: std::ptr::null_mut::<T>(),
             capacity_: std::ptr::null_mut::<T>(),
         };
@@ -548,10 +547,14 @@ impl<T: Copy> ZoneVector<T> {
     /// Constructs a new vector and fills it with {size} elements, each
     /// having the value {def}.
     #[inline]
-    pub unsafe fn new_usize_T_Zone_ptr(size: usize, def: T, zone: *mut Zone) -> Self {
+    pub unsafe fn internal_new_usize_T_Zone_ptr_47b1f(size: usize, def: T, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<T>(zone, size) } else { std::ptr::null_mut::<T>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_61ec7::<T>(zone, size)
+            } else {
+                std::ptr::null_mut::<T>()
+            },
             end_: std::ptr::null_mut::<T>(),
             capacity_: std::ptr::null_mut::<T>(),
         };
@@ -568,7 +571,7 @@ impl<T: Copy> ZoneVector<T> {
     /// Constructs a new vector and fills it with the contents of the given
     /// initializer list.
     #[inline]
-    pub unsafe fn new_T_Zone_ptr(list: initializer_list<T>, zone: *mut Zone) -> Self {
+    pub unsafe fn new_T(list: initializer_list<T>, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
             data_: std::ptr::null_mut::<T>(),
@@ -577,36 +580,13 @@ impl<T: Copy> ZoneVector<T> {
         };
         let size = list.size();
         if size > 0 {
-            this.data_ = Zone::AllocateArray::<T>(zone, size);
+            this.data_ = Zone::internal_AllocateArray_usize_115_76b27::<T>(zone, size);
             Self::internal_CopyToNewStorage_T_T_T_7299d(&raw mut this, this.data_, list.begin(), list.end());
         } else {
             this.data_ = std::ptr::null_mut::<T>();
         }
         this.capacity_ = this.data_.add(size);
         this.end_ = this.capacity_;
-        this
-    }
-
-    /// Constructs a new vector and fills it with the contents of the range
-    /// [first, last).
-    #[inline]
-    pub unsafe fn internal_new_T_T_Zone_ptr_102_9f7c7(mut first: *const T, last: *const T, zone: *mut Zone) -> Self {
-        let mut this = Self {
-            zone_: zone,
-            data_: std::ptr::null_mut::<T>(),
-            end_: std::ptr::null_mut::<T>(),
-            capacity_: std::ptr::null_mut::<T>(),
-        };
-        let size = rt::ptr_diff(last, first) as usize;
-        this.data_ = if size > 0 { Zone::AllocateArray::<T>(zone, size) } else { std::ptr::null_mut::<T>() };
-        this.capacity_ = this.data_.add(size);
-        this.end_ = this.capacity_;
-        let mut p = this.data_;
-        while p < this.end_ {
-            Self::internal_emplace_at_T_T_594_72c1d(&raw mut this, p, *first);
-            first = first.add(1);
-            p = p.add(1);
-        }
         this
     }
 
@@ -645,7 +625,7 @@ impl<T: Copy> ZoneVector<T> {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<T>((*this).zone_, new_cap);
+                (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<T>((*this).zone_, new_cap);
                 Self::internal_CopyToNewStorage_T_T_T_7299d(this, (*this).data_, (*other).data_, (*other).end_);
             } else {
                 (*this).data_ = std::ptr::null_mut::<T>();
@@ -766,6 +746,11 @@ impl<T: Copy> ZoneVector<T> {
     }
 
     #[inline]
+    pub unsafe fn internal_push_back_T_6f541(this: *mut Self, value: *mut T) {
+        Self::internal_emplace_back_T_323_b69b9(this, value);
+    }
+
+    #[inline]
     pub unsafe fn internal_push_back_T_687cb(this: *mut Self, value: *mut T) {
         Self::internal_emplace_back_T_323_5030d(this, value);
     }
@@ -773,6 +758,15 @@ impl<T: Copy> ZoneVector<T> {
     #[inline]
     pub unsafe fn internal_emplace_back_T_323_2f45f(this: *mut Self, args: *mut T) -> *mut T {
         Self::internal_EnsureOneMoreCapacity_82ce5(this);
+        let ptr = (*this).end_;
+        (*this).end_ = ptr.add(1);
+        rt::new_at(ptr, *args);
+        ptr
+    }
+
+    #[inline]
+    pub unsafe fn internal_emplace_back_T_323_b69b9(this: *mut Self, args: *mut T) -> *mut T {
+        Self::internal_EnsureOneMoreCapacity_cbc91(this);
         let ptr = (*this).end_;
         (*this).end_ = ptr.add(1);
         rt::new_at(ptr, *args);
@@ -797,8 +791,28 @@ impl<T: Copy> ZoneVector<T> {
     ) -> *mut T {
         let count = rt::ptr_diff(last, first) as usize;
         let mut assignable: usize = 0;
-        let position = Self::PrepareForInsertion(this, pos, count, &raw mut assignable);
+        let position =
+            Self::internal_PrepareForInsertion_T_usize_usize_ptr_fa251(this, pos, count, &raw mut assignable);
         MemCopy(position as *mut rt::c_void, first as *const rt::c_void, count.wrapping_mul(size_of::<T>()));
+        position
+    }
+
+    #[inline]
+    pub unsafe fn insert(this: *mut Self, pos: *const T, count: usize, value: *const T) -> *mut T {
+        let mut assignable: usize = 0;
+        let position =
+            Self::internal_PrepareForInsertion_T_usize_usize_ptr_fa251(this, pos, count, &raw mut assignable);
+        let mut dst = position;
+        let mut stop = dst.add(assignable);
+        while dst < stop {
+            Self::internal_CopyingOverwrite_T_T_aec55(this, dst, value);
+            dst = dst.add(1);
+        }
+        stop = position.add(count);
+        while dst < stop {
+            Self::internal_emplace_at_T_T_594_72c1d(this, dst, *value);
+            dst = dst.add(1);
+        }
         position
     }
 
@@ -820,6 +834,14 @@ impl<T: Copy> ZoneVector<T> {
             return;
         }
         Self::internal_Grow_usize_46537(this, Self::capacity(this).wrapping_add(1));
+    }
+
+    #[inline(always)]
+    pub unsafe fn internal_EnsureOneMoreCapacity_cbc91(this: *mut Self) {
+        if (*this).end_ < (*this).capacity_ {
+            return;
+        }
+        Self::internal_Grow_usize_57a5d(this, Self::capacity(this).wrapping_add(1));
     }
 
     #[inline(always)]
@@ -891,7 +913,7 @@ impl<T: Copy> ZoneVector<T> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<T>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<T>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::internal_MoveToNewStorage_T_T_T_f9587(this, (*this).data_, old_data, old_end);
@@ -905,12 +927,84 @@ impl<T: Copy> ZoneVector<T> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<T>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<T>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::internal_MoveToNewStorage_T_T_T_115bb(this, (*this).data_, old_data, old_end);
         }
         (*this).capacity_ = (*this).data_.add(new_capacity);
+    }
+
+    #[inline]
+    pub unsafe fn internal_PrepareForInsertion_T_usize_usize_ptr_fa251(
+        this: *mut Self,
+        pos: *const T,
+        count: usize,
+        assignable: *mut usize,
+    ) -> *mut T {
+        rt::check!(
+            usize::MAX.wrapping_sub(Self::size(this)) >= count,
+            V8_Fatal,
+            c"std::numeric_limits<size_t>::max() - size() >= count"
+        );
+        let index = rt::ptr_diff(pos, (*this).data_) as usize;
+        let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
+        if Self::capacity(this) < Self::size(this).wrapping_add(count) {
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
+            let old_data = (*this).data_;
+            let old_end = (*this).end_;
+            let old_size = Self::size(this);
+            let new_capacity = Self::NewCapacity(this, old_size.wrapping_add(count));
+            (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<T>((*this).zone_, new_capacity);
+            (*this).end_ = (*this).data_.add(old_size).add(count);
+            if !old_data.is_null() {
+                Self::internal_MoveToNewStorage_T_T_T_f9587(this, (*this).data_, old_data, pos);
+                Self::internal_MoveToNewStorage_T_T_T_f9587(
+                    this,
+                    (*this).data_.add(index).add(count),
+                    pos as *mut T,
+                    old_end,
+                );
+            }
+            (*this).capacity_ = (*this).data_.add(new_capacity);
+        } else {
+            // There are two interesting cases: we're inserting more elements
+            // than we're shifting (top), or the other way round (bottom).
+            //
+            // Old: [ABCDEFGHIJ___________]
+            //       <--used--><--empty-->
+            //
+            // Case 1: index=7, count=8, to_shift=3
+            // New: [ABCDEFGaaacccccHIJ___]
+            //              <-><------>
+            //               ↑    ↑ to be in-place constructed
+            //               ↑
+            //               assignable_slots
+            //
+            // Case 2: index=3, count=3, to_shift=7
+            // New: [ABCaaaDEFGHIJ________]
+            //          <-----><->
+            //             ↑    ↑ to be in-place constructed
+            //             ↑
+            //             This range can be assigned. We report the first 3
+            //             as {assignable_slots} to the caller, and use the other 4
+            //             in the loop below.
+            // Observe that the number of old elements that are moved to the
+            // new end by in-place construction always equals {assignable_slots}.
+            let assignable_slots = to_shift.min(count);
+            *assignable = assignable_slots;
+            if to_shift > 0 {
+                // Add V8_ASSUME to silence gcc null check warning.
+                rt::memmove(
+                    pos.add(count) as *mut rt::c_void,
+                    pos as *const rt::c_void,
+                    to_shift.wrapping_mul(size_of::<T>()),
+                );
+            }
+            (*this).end_ = (*this).end_.add(count);
+            return (*this).data_.add(index);
+        }
+        (*this).data_.add(index)
     }
 
     #[inline]
@@ -924,7 +1018,11 @@ impl ZoneVector<bool> {
     pub unsafe fn internal_new_usize_Zone_ptr_4a3b9(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<bool>(zone, size) } else { std::ptr::null_mut::<bool>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_61ec7::<bool>(zone, size)
+            } else {
+                std::ptr::null_mut::<bool>()
+            },
             end_: std::ptr::null_mut::<bool>(),
             capacity_: std::ptr::null_mut::<bool>(),
         };
@@ -937,6 +1035,25 @@ impl ZoneVector<bool> {
         }
         this
     }
+
+    #[inline]
+    pub unsafe fn insert_bool_ptr(this: *mut Self, pos: *const bool, count: usize, value: *const bool) -> *mut bool {
+        let mut assignable: usize = 0;
+        let position =
+            Self::internal_PrepareForInsertion_T_usize_usize_ptr_fc5cb(this, pos, count, &raw mut assignable);
+        let mut dst = position;
+        let mut stop = dst.add(assignable);
+        while dst < stop {
+            Self::internal_CopyingOverwrite_T_T_aec55(this, dst, value);
+            dst = dst.add(1);
+        }
+        stop = position.add(count);
+        while dst < stop {
+            Self::internal_emplace_at_T_T_594_72c1d(this, dst, *value);
+            dst = dst.add(1);
+        }
+        position
+    }
 }
 
 impl ZoneVector<*const CFunctionInfo> {
@@ -945,7 +1062,7 @@ impl ZoneVector<*const CFunctionInfo> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<*const CFunctionInfo>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<*const CFunctionInfo>(zone, size)
             } else {
                 std::ptr::null_mut::<*const CFunctionInfo>()
             },
@@ -968,7 +1085,11 @@ impl ZoneVector<i32> {
     pub unsafe fn internal_new_usize_Zone_ptr_a5152(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<i32>(zone, size) } else { std::ptr::null_mut::<i32>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_76b27::<i32>(zone, size)
+            } else {
+                std::ptr::null_mut::<i32>()
+            },
             end_: std::ptr::null_mut::<i32>(),
             capacity_: std::ptr::null_mut::<i32>(),
         };
@@ -1020,7 +1141,7 @@ impl<T: Copy> ZoneVector<__Cr_optional_15d95<T>> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<__Cr_optional_15d95<T>>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<__Cr_optional_15d95<T>>(zone, size)
             } else {
                 std::ptr::null_mut::<__Cr_optional_15d95<T>>()
             },
@@ -1056,7 +1177,7 @@ impl<T: Copy> ZoneVector<pair<*mut T, usize>> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<pair<*mut T, usize>>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<pair<*mut T, usize>>(zone, size)
             } else {
                 std::ptr::null_mut::<pair<*mut T, usize>>()
             },
@@ -1080,7 +1201,7 @@ impl ZoneVector_pair_Call_ptr_Scope_ptr {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<pair<*mut Call, *mut Scope>>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<pair<*mut Call, *mut Scope>>(zone, size)
             } else {
                 std::ptr::null_mut::<pair<*mut Call, *mut Scope>>()
             },
@@ -1103,7 +1224,11 @@ impl ZoneVector<u8> {
     pub unsafe fn internal_new_usize_Zone_ptr_4a40c(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<u8>(zone, size) } else { std::ptr::null_mut::<u8>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_61ec7::<u8>(zone, size)
+            } else {
+                std::ptr::null_mut::<u8>()
+            },
             end_: std::ptr::null_mut::<u8>(),
             capacity_: std::ptr::null_mut::<u8>(),
         };
@@ -1117,9 +1242,97 @@ impl ZoneVector<u8> {
         this
     }
 
+    /// Constructs a new vector and fills it with the contents of the range
+    /// [first, last).
+    #[inline]
+    pub unsafe fn new_const_u8_ptr_6ac1(mut first: *const u8, last: *const u8, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone_: zone,
+            data_: std::ptr::null_mut::<u8>(),
+            end_: std::ptr::null_mut::<u8>(),
+            capacity_: std::ptr::null_mut::<u8>(),
+        };
+        let size = rt::ptr_diff(last, first) as usize;
+        this.data_ = if size > 0 {
+            Zone::internal_AllocateArray_usize_115_61ec7::<u8>(zone, size)
+        } else {
+            std::ptr::null_mut::<u8>()
+        };
+        this.capacity_ = this.data_.add(size);
+        this.end_ = this.capacity_;
+        let mut p = this.data_;
+        while p < this.end_ {
+            Self::internal_emplace_at_T_T_594_72c1d(&raw mut this, p, *first);
+            first = first.add(1);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_u8_ptr_2ea9(mut first: *mut u8, last: *mut u8, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone_: zone,
+            data_: std::ptr::null_mut::<u8>(),
+            end_: std::ptr::null_mut::<u8>(),
+            capacity_: std::ptr::null_mut::<u8>(),
+        };
+        let size = rt::ptr_diff(last, first) as usize;
+        this.data_ = if size > 0 {
+            Zone::internal_AllocateArray_usize_115_61ec7::<u8>(zone, size)
+        } else {
+            std::ptr::null_mut::<u8>()
+        };
+        this.capacity_ = this.data_.add(size);
+        this.end_ = this.capacity_;
+        let mut p = this.data_;
+        while p < this.end_ {
+            Self::internal_emplace_at_T_T_594_72c1d(&raw mut this, p, *first);
+            first = first.add(1);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn ctor_ZoneVector_u8_ref(this: *mut Self, other: *const Self) {
+        (*this).zone_ = (*other).zone_;
+        (*this).data_ = std::ptr::null_mut::<u8>();
+        (*this).end_ = std::ptr::null_mut::<u8>();
+        (*this).capacity_ = std::ptr::null_mut::<u8>();
+        Self::op_assign_ZoneVector_u8_ref(this, other);
+    }
+
+    #[inline]
+    pub unsafe fn op_assign_ZoneVector_u8_ref(this: *mut Self, other: *const Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
+        let src = (*other).data_;
+        if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
+            let dst = (*this).data_;
+            let size = Self::size(other);
+            if size != 0 {
+                MemCopy(dst as *mut rt::c_void, src as *const rt::c_void, size * size_of::<u8>());
+            }
+            (*this).end_ = dst.add(size);
+        } else {
+            if !(*this).data_.is_null() {}
+            let new_cap = Self::capacity(other);
+            if new_cap > 0 {
+                (*this).data_ = Zone::internal_AllocateArray_usize_115_61ec7::<u8>((*this).zone_, new_cap);
+                Self::CopyToNewStorage_u8_ptr(this, (*this).data_, (*other).data_, (*other).end_);
+            } else {
+                (*this).data_ = std::ptr::null_mut::<u8>();
+            }
+            (*this).capacity_ = (*this).data_.add(new_cap);
+            (*this).end_ = (*this).data_.add(Self::size(other));
+        }
+        this
+    }
+
     #[inline]
     pub unsafe fn internal_resize_usize_c794b(this: *mut Self, new_size: usize) {
-        Self::internal_EnsureCapacity_usize_0c955(this, new_size);
+        Self::internal_EnsureCapacity_usize_71181(this, new_size);
         let new_end = (*this).data_.add(new_size);
         let mut p = (*this).end_;
         while p < new_end {
@@ -1128,6 +1341,30 @@ impl ZoneVector<u8> {
         }
         (*this).end_ = new_end;
     }
+
+    #[inline]
+    pub unsafe fn insert_const_u8_ptr_4284(
+        this: *mut Self,
+        pos: *const u8,
+        first: *const u8,
+        last: *const u8,
+    ) -> *mut u8 {
+        let count = rt::ptr_diff(last, first) as usize;
+        let mut assignable: usize = 0;
+        let position =
+            Self::internal_PrepareForInsertion_T_usize_usize_ptr_fc5cb(this, pos, count, &raw mut assignable);
+        MemCopy(position as *mut rt::c_void, first as *const rt::c_void, count * size_of::<u8>());
+        position
+    }
+
+    #[inline(always)]
+    pub unsafe fn CopyToNewStorage_u8_ptr(this: *mut Self, dst: *mut u8, src: *const u8, src_end: *const u8) {
+        MemCopy(
+            dst as *mut rt::c_void,
+            src as *const rt::c_void,
+            rt::ptr_diff(src_end, src) as usize * size_of::<u8>(),
+        );
+    }
 }
 
 impl ZoneVector<u32> {
@@ -1135,7 +1372,11 @@ impl ZoneVector<u32> {
     pub unsafe fn internal_new_usize_Zone_ptr_bf0ce(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<u32>(zone, size) } else { std::ptr::null_mut::<u32>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_76b27::<u32>(zone, size)
+            } else {
+                std::ptr::null_mut::<u32>()
+            },
             end_: std::ptr::null_mut::<u32>(),
             capacity_: std::ptr::null_mut::<u32>(),
         };
@@ -1155,7 +1396,11 @@ impl ZoneVector<usize> {
     pub unsafe fn internal_new_usize_Zone_ptr_72cc5(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<usize>(zone, size) } else { std::ptr::null_mut::<usize>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_76b27::<usize>(zone, size)
+            } else {
+                std::ptr::null_mut::<usize>()
+            },
             end_: std::ptr::null_mut::<usize>(),
             capacity_: std::ptr::null_mut::<usize>(),
         };
@@ -1176,7 +1421,7 @@ impl ZoneVector<Handle<Object>> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<Handle<Object>>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<Handle<Object>>(zone, size)
             } else {
                 std::ptr::null_mut::<Handle<Object>>()
             },
@@ -1211,7 +1456,11 @@ impl<T: Copy> ZoneVector<*mut T> {
     pub unsafe fn internal_new_usize_Zone_ptr_b8ab7(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<*mut T>(zone, size) } else { std::ptr::null_mut::<*mut T>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_76b27::<*mut T>(zone, size)
+            } else {
+                std::ptr::null_mut::<*mut T>()
+            },
             end_: std::ptr::null_mut::<*mut T>(),
             capacity_: std::ptr::null_mut::<*mut T>(),
         };
@@ -1254,7 +1503,7 @@ impl ZoneVector<MachineType> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<MachineType>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, size)
             } else {
                 std::ptr::null_mut::<MachineType>()
             },
@@ -1278,7 +1527,7 @@ impl ZoneVector<SourceRange> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<SourceRange>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<SourceRange>(zone, size)
             } else {
                 std::ptr::null_mut::<SourceRange>()
             },
@@ -1302,7 +1551,7 @@ impl ZoneVector<RepresentationSelector_NodeInfo> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<RepresentationSelector_NodeInfo>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<RepresentationSelector_NodeInfo>(zone, size)
             } else {
                 std::ptr::null_mut::<RepresentationSelector_NodeInfo>()
             },
@@ -1338,7 +1587,7 @@ impl ZoneVector<RpoNumber> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<RpoNumber>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<RpoNumber>(zone, size)
             } else {
                 std::ptr::null_mut::<RpoNumber>()
             },
@@ -1362,7 +1611,7 @@ impl ZoneVector<GraphBuilder_BlockData> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<GraphBuilder_BlockData>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<GraphBuilder_BlockData>(zone, size)
             } else {
                 std::ptr::null_mut::<GraphBuilder_BlockData>()
             },
@@ -1386,7 +1635,7 @@ impl ZoneVector<LoadEliminationReplacement> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<LoadEliminationReplacement>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<LoadEliminationReplacement>(zone, size)
             } else {
                 std::ptr::null_mut::<LoadEliminationReplacement>()
             },
@@ -1409,7 +1658,11 @@ impl ZoneVector<OpIndex> {
     pub unsafe fn internal_new_usize_Zone_ptr_6d6f8(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
-            data_: if size > 0 { Zone::AllocateArray::<OpIndex>(zone, size) } else { std::ptr::null_mut::<OpIndex>() },
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_76b27::<OpIndex>(zone, size)
+            } else {
+                std::ptr::null_mut::<OpIndex>()
+            },
             end_: std::ptr::null_mut::<OpIndex>(),
             capacity_: std::ptr::null_mut::<OpIndex>(),
         };
@@ -1442,7 +1695,7 @@ impl ZoneVector<SaturatedUint8> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<SaturatedUint8>(zone, size)
+                Zone::internal_AllocateArray_usize_115_61ec7::<SaturatedUint8>(zone, size)
             } else {
                 std::ptr::null_mut::<SaturatedUint8>()
             },
@@ -1466,7 +1719,7 @@ impl ZoneVector<SnapshotTable_MaybeSnapshot<ValueType>> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<SnapshotTable_MaybeSnapshot<ValueType>>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<SnapshotTable_MaybeSnapshot<ValueType>>(zone, size)
             } else {
                 std::ptr::null_mut::<SnapshotTable_MaybeSnapshot<ValueType>>()
             },
@@ -1490,7 +1743,7 @@ impl ZoneVector<TurboshaftSpecialRPONumberer_BlockData> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<TurboshaftSpecialRPONumberer_BlockData>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<TurboshaftSpecialRPONumberer_BlockData>(zone, size)
             } else {
                 std::ptr::null_mut::<TurboshaftSpecialRPONumberer_BlockData>()
             },
@@ -1514,7 +1767,7 @@ impl ZoneVector<UseMap_PerOperationUses> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<UseMap_PerOperationUses>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<UseMap_PerOperationUses>(zone, size)
             } else {
                 std::ptr::null_mut::<UseMap_PerOperationUses>()
             },
@@ -1538,7 +1791,7 @@ impl ZoneVector<MaglevGraphBuilder_MergeStatePtr> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<MaglevGraphBuilder_MergeStatePtr>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<MaglevGraphBuilder_MergeStatePtr>(zone, size)
             } else {
                 std::ptr::null_mut::<MaglevGraphBuilder_MergeStatePtr>()
             },
@@ -1572,7 +1825,7 @@ impl ZoneVector<MaglevLoopPeeler_ExitEdgeSplits> {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<MaglevLoopPeeler_ExitEdgeSplits>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<MaglevLoopPeeler_ExitEdgeSplits>(zone, size)
             } else {
                 std::ptr::null_mut::<MaglevLoopPeeler_ExitEdgeSplits>()
             },
@@ -1590,51 +1843,24 @@ impl ZoneVector<MaglevLoopPeeler_ExitEdgeSplits> {
     }
 }
 
-impl ZoneVector<ZoneVector<*mut LiveRange>> {
+impl<A0: Copy> ZoneVector<A0> {
     #[inline]
-    pub unsafe fn new_usize_ZoneVector_LiveRange_ptr_Zone_ptr(
-        size: usize,
-        def: *mut ZoneVector<*mut LiveRange>,
-        zone: *mut Zone,
-    ) -> Self {
+    pub unsafe fn internal_new_usize_T_Zone_ptr_9f577(size: usize, def: A0, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<ZoneVector<*mut LiveRange>>(zone, size)
+                Zone::internal_AllocateArray_usize_115_76b27::<A0>(zone, size)
             } else {
-                std::ptr::null_mut::<ZoneVector<*mut LiveRange>>()
+                std::ptr::null_mut::<A0>()
             },
-            end_: std::ptr::null_mut::<ZoneVector<*mut LiveRange>>(),
-            capacity_: std::ptr::null_mut::<ZoneVector<*mut LiveRange>>(),
-        };
-        this.capacity_ = this.data_.add(size);
-        this.end_ = this.capacity_;
-        let mut p = this.data_;
-        while p < this.end_ {
-            Self::internal_emplace_at_T_T_594_463db(&raw mut this, p, def);
-            p = p.add(1);
-        }
-        this
-    }
-}
-
-impl<A0: Copy> ZoneVector<A0> {
-    #[inline]
-    pub unsafe fn internal_new_T_T_Zone_ptr_102_7ae15(mut first: *mut A0, last: *mut A0, zone: *mut Zone) -> Self {
-        let mut this = Self {
-            zone_: zone,
-            data_: std::ptr::null_mut::<A0>(),
             end_: std::ptr::null_mut::<A0>(),
             capacity_: std::ptr::null_mut::<A0>(),
         };
-        let size = rt::ptr_diff(last, first) as usize;
-        this.data_ = if size > 0 { Zone::AllocateArray::<A0>(zone, size) } else { std::ptr::null_mut::<A0>() };
         this.capacity_ = this.data_.add(size);
         this.end_ = this.capacity_;
         let mut p = this.data_;
         while p < this.end_ {
-            Self::internal_emplace_at_T_T_594_72c1d(&raw mut this, p, *first);
-            first = first.add(1);
+            Self::internal_emplace_at_T_T_594_72c1d(&raw mut this, p, def);
             p = p.add(1);
         }
         this
@@ -1653,7 +1879,19 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 
     #[inline]
-    pub unsafe fn resize_T(this: *mut Self, new_size: usize, value: *const A0) {
+    pub unsafe fn internal_resize_usize_T_1a58f(this: *mut Self, new_size: usize, value: *const A0) {
+        Self::internal_EnsureCapacity_usize_71181(this, new_size);
+        let new_end = (*this).data_.add(new_size);
+        let mut p = (*this).end_;
+        while p < new_end {
+            Self::internal_emplace_at_T_T_594_72c1d(this, p, *value);
+            p = p.add(1);
+        }
+        (*this).end_ = new_end;
+    }
+
+    #[inline]
+    pub unsafe fn internal_resize_usize_T_6a373(this: *mut Self, new_size: usize, value: *const A0) {
         Self::internal_EnsureCapacity_usize_0c955(this, new_size);
         let new_end = (*this).data_.add(new_size);
         let mut p = (*this).end_;
@@ -1707,26 +1945,9 @@ impl<A0: Copy> ZoneVector<A0> {
     ) -> *mut A0 {
         let count = rt::ptr_diff(last, first) as usize;
         let mut assignable: usize = 0;
-        let position = Self::PrepareForInsertion(this, pos, count, &raw mut assignable);
+        let position =
+            Self::internal_PrepareForInsertion_T_usize_usize_ptr_fa251(this, pos, count, &raw mut assignable);
         MemCopy(position as *mut rt::c_void, first as *const rt::c_void, count.wrapping_mul(size_of::<A0>()));
-        position
-    }
-
-    #[inline]
-    pub unsafe fn insert(this: *mut Self, pos: *const A0, count: usize, value: *const A0) -> *mut A0 {
-        let mut assignable: usize = 0;
-        let position = Self::PrepareForInsertion(this, pos, count, &raw mut assignable);
-        let mut dst = position;
-        let mut stop = dst.add(assignable);
-        while dst < stop {
-            Self::internal_CopyingOverwrite_T_T_aec55(this, dst, value);
-            dst = dst.add(1);
-        }
-        stop = position.add(count);
-        while dst < stop {
-            Self::internal_emplace_at_T_T_594_72c1d(this, dst, *value);
-            dst = dst.add(1);
-        }
         position
     }
 
@@ -1747,7 +1968,29 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 
     #[inline(always)]
+    pub unsafe fn internal_EnsureCapacity_usize_71181(this: *mut Self, minimum: usize) {
+        if minimum <= Self::capacity(this) {
+            return;
+        }
+        Self::internal_Grow_usize_57a5d(this, minimum);
+    }
+
+    #[inline(always)]
     pub unsafe fn internal_CopyingOverwrite_T_T_aec55(this: *mut Self, dst: *mut A0, src: *const A0) { *dst = *src; }
+
+    #[inline(always)]
+    pub unsafe fn internal_MoveToNewStorage_T_T_T_ddcdb(
+        this: *mut Self,
+        dst: *mut A0,
+        src: *mut A0,
+        src_end: *const A0,
+    ) {
+        MemCopy(
+            dst as *mut rt::c_void,
+            src as *const rt::c_void,
+            rt::ptr_diff(src_end, src) as usize * size_of::<A0>(),
+        );
+    }
 
     #[inline(always)]
     pub unsafe fn MovingOverwrite_T(this: *mut Self, dst: *mut A0, src: *mut A0, src_end: *const A0) {
@@ -1758,8 +2001,22 @@ impl<A0: Copy> ZoneVector<A0> {
         );
     }
 
+    #[inline(never)]
+    pub unsafe fn internal_Grow_usize_57a5d(this: *mut Self, minimum: usize) {
+        let old_data = (*this).data_;
+        let old_end = (*this).end_;
+        let old_size = Self::size(this);
+        let new_capacity = Self::NewCapacity(this, minimum);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_61ec7::<A0>((*this).zone_, new_capacity);
+        (*this).end_ = (*this).data_.add(old_size);
+        if !old_data.is_null() {
+            Self::internal_MoveToNewStorage_T_T_T_ddcdb(this, (*this).data_, old_data, old_end);
+        }
+        (*this).capacity_ = (*this).data_.add(new_capacity);
+    }
+
     #[inline]
-    pub unsafe fn PrepareForInsertion(
+    pub unsafe fn internal_PrepareForInsertion_T_usize_usize_ptr_fc5cb(
         this: *mut Self,
         pos: *const A0,
         count: usize,
@@ -1778,11 +2035,11 @@ impl<A0: Copy> ZoneVector<A0> {
             let old_end = (*this).end_;
             let old_size = Self::size(this);
             let new_capacity = Self::NewCapacity(this, old_size.wrapping_add(count));
-            (*this).data_ = Zone::AllocateArray::<A0>((*this).zone_, new_capacity);
+            (*this).data_ = Zone::internal_AllocateArray_usize_115_61ec7::<A0>((*this).zone_, new_capacity);
             (*this).end_ = (*this).data_.add(old_size).add(count);
             if !old_data.is_null() {
-                Self::internal_MoveToNewStorage_T_T_T_f9587(this, (*this).data_, old_data, pos);
-                Self::internal_MoveToNewStorage_T_T_T_f9587(
+                Self::internal_MoveToNewStorage_T_T_T_ddcdb(this, (*this).data_, old_data, pos);
+                Self::internal_MoveToNewStorage_T_T_T_ddcdb(
                     this,
                     (*this).data_.add(index).add(count),
                     pos as *mut A0,
@@ -1818,11 +2075,7 @@ impl<A0: Copy> ZoneVector<A0> {
             *assignable = assignable_slots;
             if to_shift > 0 {
                 // Add V8_ASSUME to silence gcc null check warning.
-                rt::memmove(
-                    pos.add(count) as *mut rt::c_void,
-                    pos as *const rt::c_void,
-                    to_shift.wrapping_mul(size_of::<A0>()),
-                );
+                rt::memmove(pos.add(count) as *mut rt::c_void, pos as *const rt::c_void, to_shift * size_of::<A0>());
             }
             (*this).end_ = (*this).end_.add(count);
             return (*this).data_.add(index);
@@ -1836,6 +2089,199 @@ impl<A0: Copy> ZoneVector<A0> {
         Self::MovingOverwrite_T(this, position, position.add(count), Self::end(this));
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
+    }
+}
+
+impl ZoneVector<ZoneVector<*mut LiveRange>> {
+    #[inline]
+    pub unsafe fn new_usize_ZoneVector_LiveRange_ptr_Zone_ptr(
+        size: usize,
+        def: *mut ZoneVector<*mut LiveRange>,
+        zone: *mut Zone,
+    ) -> Self {
+        let mut this = Self {
+            zone_: zone,
+            data_: if size > 0 {
+                Zone::internal_AllocateArray_usize_115_76b27::<ZoneVector<*mut LiveRange>>(zone, size)
+            } else {
+                std::ptr::null_mut::<ZoneVector<*mut LiveRange>>()
+            },
+            end_: std::ptr::null_mut::<ZoneVector<*mut LiveRange>>(),
+            capacity_: std::ptr::null_mut::<ZoneVector<*mut LiveRange>>(),
+        };
+        this.capacity_ = this.data_.add(size);
+        this.end_ = this.capacity_;
+        let mut p = this.data_;
+        while p < this.end_ {
+            Self::internal_emplace_at_T_T_594_463db(&raw mut this, p, def);
+            p = p.add(1);
+        }
+        this
+    }
+}
+
+impl ZoneVector_pair_OpIndex_OpIndex {
+    #[inline]
+    pub unsafe fn new_5159(
+        mut first: *mut pair<OpIndex, OpIndex>,
+        last: *mut pair<OpIndex, OpIndex>,
+        zone: *mut Zone,
+    ) -> Self {
+        let mut this = Self {
+            zone_: zone,
+            data_: std::ptr::null_mut::<pair<OpIndex, OpIndex>>(),
+            end_: std::ptr::null_mut::<pair<OpIndex, OpIndex>>(),
+            capacity_: std::ptr::null_mut::<pair<OpIndex, OpIndex>>(),
+        };
+        let size = rt::ptr_diff(last, first) as usize;
+        this.data_ = if size > 0 {
+            Zone::internal_AllocateArray_usize_115_76b27::<pair<OpIndex, OpIndex>>(zone, size)
+        } else {
+            std::ptr::null_mut::<pair<OpIndex, OpIndex>>()
+        };
+        this.capacity_ = this.data_.add(size);
+        this.end_ = this.capacity_;
+        let mut p = this.data_;
+        while p < this.end_ {
+            Self::internal_emplace_at_T_T_594_72c1d(&raw mut this, p, *first);
+            first = first.add(1);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_V_Any_OpIndex_ref(
+        this: *mut Self,
+        args: *mut V<Any>,
+        args_2: *mut OpIndex,
+    ) -> *mut pair<OpIndex, OpIndex> {
+        Self::internal_EnsureOneMoreCapacity_fba5d(this);
+        let ptr = (*this).end_;
+        (*this).end_ = ptr.add(1);
+        rt::new_at(ptr, pair::<OpIndex, OpIndex>::__Cr_new_T_T_155_5f313::<Any>(*args, *args_2));
+        ptr
+    }
+
+    #[inline]
+    pub unsafe fn insert_76dc(
+        this: *mut Self,
+        pos: *const pair<OpIndex, OpIndex>,
+        first: *mut pair<OpIndex, OpIndex>,
+        last: *mut pair<OpIndex, OpIndex>,
+    ) -> *mut pair<OpIndex, OpIndex> {
+        let count = rt::ptr_diff(last, first) as usize;
+        let mut assignable: usize = 0;
+        let position = Self::PrepareForInsertion_pair_OpIndex_OpIndex_ptr(this, pos, count, &raw mut assignable);
+        Self::CopyingOverwrite_pair_OpIndex_OpIndex_ptr(this, position, first, first.add(assignable));
+        Self::internal_CopyToNewStorage_T_T_T_5ef1f(this, position.add(assignable), first.add(assignable), last);
+        position
+    }
+
+    #[inline(always)]
+    pub unsafe fn MovingOverwrite_pair_OpIndex_OpIndex_ptr(
+        this: *mut Self,
+        dst: *mut pair<OpIndex, OpIndex>,
+        src: *mut pair<OpIndex, OpIndex>,
+    ) {
+        pair::<OpIndex, OpIndex>::__Cr_op_assign_T_a1b69(dst, src);
+    }
+
+    #[inline(always)]
+    pub unsafe fn CopyingOverwrite_pair_OpIndex_OpIndex_ptr(
+        this: *mut Self,
+        mut dst: *mut pair<OpIndex, OpIndex>,
+        mut src: *const pair<OpIndex, OpIndex>,
+        src_end: *const pair<OpIndex, OpIndex>,
+    ) {
+        while src < src_end {
+            Self::internal_CopyingOverwrite_T_T_5dae1(this, dst, src);
+            dst = dst.add(1);
+            src = src.add(1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn PrepareForInsertion_pair_OpIndex_OpIndex_ptr(
+        this: *mut Self,
+        pos: *const pair<OpIndex, OpIndex>,
+        count: usize,
+        assignable: *mut usize,
+    ) -> *mut pair<OpIndex, OpIndex> {
+        rt::check!(
+            usize::MAX.wrapping_sub(Self::size(this)) >= count,
+            V8_Fatal,
+            c"std::numeric_limits<size_t>::max() - size() >= count"
+        );
+        let index = rt::ptr_diff(pos, (*this).data_) as usize;
+        let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
+        if Self::capacity(this) < Self::size(this).wrapping_add(count) {
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
+            let old_data = (*this).data_;
+            let old_end = (*this).end_;
+            let old_size = Self::size(this);
+            let new_capacity = Self::NewCapacity(this, old_size.wrapping_add(count));
+            (*this).data_ =
+                Zone::internal_AllocateArray_usize_115_76b27::<pair<OpIndex, OpIndex>>((*this).zone_, new_capacity);
+            (*this).end_ = (*this).data_.add(old_size).add(count);
+            if !old_data.is_null() {
+                Self::internal_MoveToNewStorage_T_T_T_115bb(this, (*this).data_, old_data, pos);
+                Self::internal_MoveToNewStorage_T_T_T_115bb(
+                    this,
+                    (*this).data_.add(index).add(count),
+                    pos as *mut pair<OpIndex, OpIndex>,
+                    old_end,
+                );
+            }
+            (*this).capacity_ = (*this).data_.add(new_capacity);
+        } else {
+            // There are two interesting cases: we're inserting more elements
+            // than we're shifting (top), or the other way round (bottom).
+            //
+            // Old: [ABCDEFGHIJ___________]
+            //       <--used--><--empty-->
+            //
+            // Case 1: index=7, count=8, to_shift=3
+            // New: [ABCDEFGaaacccccHIJ___]
+            //              <-><------>
+            //               ↑    ↑ to be in-place constructed
+            //               ↑
+            //               assignable_slots
+            //
+            // Case 2: index=3, count=3, to_shift=7
+            // New: [ABCaaaDEFGHIJ________]
+            //          <-----><->
+            //             ↑    ↑ to be in-place constructed
+            //             ↑
+            //             This range can be assigned. We report the first 3
+            //             as {assignable_slots} to the caller, and use the other 4
+            //             in the loop below.
+            // Observe that the number of old elements that are moved to the
+            // new end by in-place construction always equals {assignable_slots}.
+            let assignable_slots = to_shift.min(count);
+            *assignable = assignable_slots;
+            // Construct elements in previously-unused area ("HIJ" in the example
+            // above). This frees up assignable slots.
+            let mut dst = (*this).end_.add(count);
+            let mut src = (*this).end_;
+            let stop = dst.offset((assignable_slots as isize).wrapping_neg());
+            while dst > stop {
+                dst = dst.sub(1);
+                src = src.sub(1);
+                Self::internal_MoveToNewStorage_T_T_107b9(this, dst, src);
+            }
+            // Move (by assignment) elements into previously used area. This is
+            // "DEFG" in "case 2" in the example above.
+            while src as *const pair<OpIndex, OpIndex> > pos {
+                dst = dst.sub(1);
+                src = src.sub(1);
+                Self::MovingOverwrite_pair_OpIndex_OpIndex_ptr(this, dst, src);
+            }
+            // Not destructing {src} here because that'll happen either in a
+            // future iteration (when that spot becomes {dst}) or in {insert()}.
+            (*this).end_ = (*this).end_.add(count);
+        }
+        (*this).data_.add(index)
     }
 }
 
@@ -1872,7 +2318,8 @@ impl ZoneVector_pair_Variable_OpIndex {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<pair<Variable, OpIndex>>((*this).zone_, new_cap);
+                (*this).data_ =
+                    Zone::internal_AllocateArray_usize_115_76b27::<pair<Variable, OpIndex>>((*this).zone_, new_cap);
                 Self::internal_CopyToNewStorage_T_T_T_5ef1f(this, (*this).data_, (*other).data_, (*other).end_);
             } else {
                 (*this).data_ = std::ptr::null_mut::<pair<Variable, OpIndex>>();
@@ -1917,7 +2364,8 @@ impl ZoneVector<ZoneVector<MapRef>> {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<ZoneVector<MapRef>>((*this).zone_, new_cap);
+                (*this).data_ =
+                    Zone::internal_AllocateArray_usize_115_76b27::<ZoneVector<MapRef>>((*this).zone_, new_cap);
                 Self::CopyToNewStorage_ZoneVector_MapRef_ptr_ZoneVector_MapRef_ptr_Zon(
                     this,
                     (*this).data_,
@@ -2007,7 +2455,8 @@ impl ZoneVector<PropertyAccessInfo> {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<PropertyAccessInfo>((*this).zone_, new_cap);
+                (*this).data_ =
+                    Zone::internal_AllocateArray_usize_115_76b27::<PropertyAccessInfo>((*this).zone_, new_cap);
                 Self::CopyToNewStorage_PropertyAccessInfo_ptr_PropertyAccessInfo_ptr_P(
                     this,
                     (*this).data_,
@@ -2108,7 +2557,7 @@ impl ZoneVector<PropertyAccessInfo> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<PropertyAccessInfo>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<PropertyAccessInfo>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_PropertyAccessInfo_ptr_PropertyAccessInfo_ptr_P(
@@ -2210,7 +2659,10 @@ impl ZoneVector<TurboshaftSpecialRPONumberer_LoopInfo> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<TurboshaftSpecialRPONumberer_LoopInfo>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<TurboshaftSpecialRPONumberer_LoopInfo>(
+            (*this).zone_,
+            new_capacity,
+        );
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::internal_MoveToNewStorage_LoopInfo_ptr_LoopInfo_ptr_LoopInfo_ptr_f1d5b(
@@ -2269,15 +2721,18 @@ impl ZoneVector<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame> {
         this: *mut Self,
         args: *mut *const Block,
         args_2: *mut i32,
-        args_3: *mut SmallVector_Block_ptr_4,
+        args_3: *mut base_SmallVector_fb147<*mut Block, 4>,
     ) -> *mut TurboshaftSpecialRPONumberer_SpecialRPOStackFrame {
         Self::internal_EnsureOneMoreCapacity_9271b(this);
         let ptr = (*this).end_;
         (*this).end_ = ptr.add(1);
         {
-            rt::temp!(t_3, SmallVector_Block_ptr_4);
+            rt::temp!(t_3, base_SmallVector_fb147<*mut Block, 4>);
             TurboshaftSpecialRPONumberer_SpecialRPOStackFrame::ctor_Block_ptr(ptr, *args, *args_2 as usize, {
-                SmallVector_Block_ptr_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(t_3.p(), args_3);
+                <base_SmallVector_fb147<*mut Block, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 32>(
+                    t_3.p(),
+                    args_3,
+                );
                 t_3.live()
             });
         }
@@ -2330,8 +2785,10 @@ impl ZoneVector<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ =
-            Zone::AllocateArray::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame>(
+            (*this).zone_,
+            new_capacity,
+        );
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::internal_MoveToNewStorage_SpecialRPOStackFrame_ptr_SpecialRPOStackFrame_p_b343c(
@@ -2428,7 +2885,7 @@ impl ZoneVector<LoopInfo> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<LoopInfo>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<LoopInfo>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::internal_MoveToNewStorage_LoopInfo_ptr_LoopInfo_ptr_LoopInfo_ptr_2633c(
@@ -2555,7 +3012,7 @@ impl ZoneVector<BlockIndex> {
 impl ZoneVector<MaybeRegisterRepresentation> {
     #[inline]
     pub unsafe fn internal_resize_usize_4e789(this: *mut Self, new_size: usize) {
-        Self::internal_EnsureCapacity_usize_0c955(this, new_size);
+        Self::internal_EnsureCapacity_usize_71181(this, new_size);
         let new_end = (*this).data_.add(new_size);
         let mut p = (*this).end_;
         while p < new_end {
@@ -2680,6 +3137,21 @@ impl<T: Copy, U: Copy> ZoneVector<pair<T, U>> {
     }
 }
 
+impl ZoneVector<u8> {
+    #[inline]
+    pub unsafe fn internal_reserve_usize_880ad(this: *mut Self, new_cap: usize) {
+        Self::internal_EnsureCapacity_usize_71181(this, new_cap);
+    }
+
+    #[inline]
+    pub unsafe fn internal_push_back_T_13f07(this: *mut Self, value: *const u8) {
+        Self::internal_EnsureOneMoreCapacity_cbc91(this);
+        let v_1 = (*this).end_;
+        (*this).end_ = v_1.add(1);
+        Self::internal_emplace_at_T_T_594_72c1d(this, v_1, *value);
+    }
+}
+
 impl ZoneVector<ElementAccessInfo> {
     #[inline]
     pub unsafe fn push_back_ElementAccessInfo_ref(this: *mut Self, value: *const ElementAccessInfo) {
@@ -2726,7 +3198,7 @@ impl ZoneVector<ElementAccessInfo> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<ElementAccessInfo>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<ElementAccessInfo>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_ElementAccessInfo_ptr_ElementAccessInfo_ptr_Ele(
@@ -2810,7 +3282,7 @@ impl ZoneVector<LoopTree_Loop> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<LoopTree_Loop>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<LoopTree_Loop>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_Loop_ptr_Loop_ptr_Loop_ptr(this, (*this).data_, old_data, old_end);
@@ -2879,7 +3351,10 @@ impl ZoneVector<WasmModuleBuilder_WasmDataSegment> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<WasmModuleBuilder_WasmDataSegment>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<WasmModuleBuilder_WasmDataSegment>(
+            (*this).zone_,
+            new_capacity,
+        );
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_WasmDataSegment_ptr_WasmDataSegment_ptr_WasmDat(
@@ -2957,7 +3432,10 @@ impl ZoneVector<WasmModuleBuilder_WasmElemSegment> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<WasmModuleBuilder_WasmElemSegment>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<WasmModuleBuilder_WasmElemSegment>(
+            (*this).zone_,
+            new_capacity,
+        );
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::MoveToNewStorage_WasmElemSegment_ptr_WasmElemSegment_ptr_WasmEle(
@@ -2992,141 +3470,6 @@ impl ZoneVector_37e7 {
         (*this).end_ = ptr.add(1);
         rt::new_at(ptr, pair::<*const Operation, DemandedBytes>::new_Simd128ShuffleOp_ptr_ref(*args, *args_2));
         ptr
-    }
-}
-
-impl ZoneVector_pair_OpIndex_OpIndex {
-    #[inline]
-    pub unsafe fn emplace_back_V_Any_OpIndex_ref(
-        this: *mut Self,
-        args: *mut V<Any>,
-        args_2: *mut OpIndex,
-    ) -> *mut pair<OpIndex, OpIndex> {
-        Self::internal_EnsureOneMoreCapacity_fba5d(this);
-        let ptr = (*this).end_;
-        (*this).end_ = ptr.add(1);
-        rt::new_at(ptr, pair::<OpIndex, OpIndex>::__Cr_new_T_T_155_5f313::<Any>(*args, *args_2));
-        ptr
-    }
-
-    #[inline]
-    pub unsafe fn insert_76dc(
-        this: *mut Self,
-        pos: *const pair<OpIndex, OpIndex>,
-        first: *mut pair<OpIndex, OpIndex>,
-        last: *mut pair<OpIndex, OpIndex>,
-    ) -> *mut pair<OpIndex, OpIndex> {
-        let count = rt::ptr_diff(last, first) as usize;
-        let mut assignable: usize = 0;
-        let position = Self::PrepareForInsertion_pair_OpIndex_OpIndex_ptr(this, pos, count, &raw mut assignable);
-        Self::CopyingOverwrite_pair_OpIndex_OpIndex_ptr(this, position, first, first.add(assignable));
-        Self::internal_CopyToNewStorage_T_T_T_5ef1f(this, position.add(assignable), first.add(assignable), last);
-        position
-    }
-
-    #[inline(always)]
-    pub unsafe fn MovingOverwrite_pair_OpIndex_OpIndex_ptr(
-        this: *mut Self,
-        dst: *mut pair<OpIndex, OpIndex>,
-        src: *mut pair<OpIndex, OpIndex>,
-    ) {
-        pair::<OpIndex, OpIndex>::__Cr_op_assign_T_a1b69(dst, src);
-    }
-
-    #[inline(always)]
-    pub unsafe fn CopyingOverwrite_pair_OpIndex_OpIndex_ptr(
-        this: *mut Self,
-        mut dst: *mut pair<OpIndex, OpIndex>,
-        mut src: *const pair<OpIndex, OpIndex>,
-        src_end: *const pair<OpIndex, OpIndex>,
-    ) {
-        while src < src_end {
-            Self::internal_CopyingOverwrite_T_T_5dae1(this, dst, src);
-            dst = dst.add(1);
-            src = src.add(1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn PrepareForInsertion_pair_OpIndex_OpIndex_ptr(
-        this: *mut Self,
-        pos: *const pair<OpIndex, OpIndex>,
-        count: usize,
-        assignable: *mut usize,
-    ) -> *mut pair<OpIndex, OpIndex> {
-        rt::check!(
-            usize::MAX.wrapping_sub(Self::size(this)) >= count,
-            V8_Fatal,
-            c"std::numeric_limits<size_t>::max() - size() >= count"
-        );
-        let index = rt::ptr_diff(pos, (*this).data_) as usize;
-        let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
-        if Self::capacity(this) < Self::size(this).wrapping_add(count) {
-            *assignable = 0; // Fresh memory is not assignable (must be constructed).
-            let old_data = (*this).data_;
-            let old_end = (*this).end_;
-            let old_size = Self::size(this);
-            let new_capacity = Self::NewCapacity(this, old_size.wrapping_add(count));
-            (*this).data_ = Zone::AllocateArray::<pair<OpIndex, OpIndex>>((*this).zone_, new_capacity);
-            (*this).end_ = (*this).data_.add(old_size).add(count);
-            if !old_data.is_null() {
-                Self::internal_MoveToNewStorage_T_T_T_115bb(this, (*this).data_, old_data, pos);
-                Self::internal_MoveToNewStorage_T_T_T_115bb(
-                    this,
-                    (*this).data_.add(index).add(count),
-                    pos as *mut pair<OpIndex, OpIndex>,
-                    old_end,
-                );
-            }
-            (*this).capacity_ = (*this).data_.add(new_capacity);
-        } else {
-            // There are two interesting cases: we're inserting more elements
-            // than we're shifting (top), or the other way round (bottom).
-            //
-            // Old: [ABCDEFGHIJ___________]
-            //       <--used--><--empty-->
-            //
-            // Case 1: index=7, count=8, to_shift=3
-            // New: [ABCDEFGaaacccccHIJ___]
-            //              <-><------>
-            //               ↑    ↑ to be in-place constructed
-            //               ↑
-            //               assignable_slots
-            //
-            // Case 2: index=3, count=3, to_shift=7
-            // New: [ABCaaaDEFGHIJ________]
-            //          <-----><->
-            //             ↑    ↑ to be in-place constructed
-            //             ↑
-            //             This range can be assigned. We report the first 3
-            //             as {assignable_slots} to the caller, and use the other 4
-            //             in the loop below.
-            // Observe that the number of old elements that are moved to the
-            // new end by in-place construction always equals {assignable_slots}.
-            let assignable_slots = to_shift.min(count);
-            *assignable = assignable_slots;
-            // Construct elements in previously-unused area ("HIJ" in the example
-            // above). This frees up assignable slots.
-            let mut dst = (*this).end_.add(count);
-            let mut src = (*this).end_;
-            let stop = dst.offset((assignable_slots as isize).wrapping_neg());
-            while dst > stop {
-                dst = dst.sub(1);
-                src = src.sub(1);
-                Self::internal_MoveToNewStorage_T_T_107b9(this, dst, src);
-            }
-            // Move (by assignment) elements into previously used area. This is
-            // "DEFG" in "case 2" in the example above.
-            while src as *const pair<OpIndex, OpIndex> > pos {
-                dst = dst.sub(1);
-                src = src.sub(1);
-                Self::MovingOverwrite_pair_OpIndex_OpIndex_ptr(this, dst, src);
-            }
-            // Not destructing {src} here because that'll happen either in a
-            // future iteration (when that spot becomes {dst}) or in {insert()}.
-            (*this).end_ = (*this).end_.add(count);
-        }
-        (*this).data_.add(index)
     }
 }
 
@@ -3623,7 +3966,7 @@ impl<T: Copy> ZoneVector<ZoneVector<T>> {
         let old_end = (*this).end_;
         let old_size = Self::size(this);
         let new_capacity = Self::NewCapacity(this, minimum);
-        (*this).data_ = Zone::AllocateArray::<ZoneVector<T>>((*this).zone_, new_capacity);
+        (*this).data_ = Zone::internal_AllocateArray_usize_115_76b27::<ZoneVector<T>>((*this).zone_, new_capacity);
         (*this).end_ = (*this).data_.add(old_size);
         if !old_data.is_null() {
             Self::internal_MoveToNewStorage_T_T_T_c7719(this, (*this).data_, old_data, old_end);
@@ -3674,7 +4017,7 @@ impl<T: Copy> ZoneVector<pair<T, OpIndex>> {
 }
 
 pub unsafe fn op_eq_u16(lhs: *const ZoneVector<u16>, rhs: *const ZoneVector<u16>) -> bool {
-    __Cr_equal_T_T_T_T_315_943d9::<u16>(
+    __Cr_equal_T_T_T_T_315_9379d::<u16>(
         ZoneVector::<u16>::begin_const(lhs),
         ZoneVector::<u16>::end_const(lhs),
         ZoneVector::<u16>::begin_const(rhs),
@@ -4762,6 +5105,8 @@ pub type ZoneMap_Variable_Node_ptr = internal_ZoneMap_b5bd3<
 
 pub type ZoneMap_OpIndex_usize = internal_ZoneMap_b5bd3<OpIndex, usize, __Cr_less_755af<OpIndex>>;
 
+pub type ZoneMap_c792 = internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>;
+
 impl internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo> {
     #[inline]
     pub unsafe fn ctor_ZoneMap_ValueNode_ptr_BoundsCheckInfo_ref(this: *mut Self, p1: *mut Self) {
@@ -4770,13 +5115,13 @@ impl internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_Boun
 }
 
 pub type ZoneMap_Capture_ptr_3e9d =
-    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8>>;
+    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8, 0>>;
 
 pub type ZoneMap_Capture_ptr_3aa5 =
     internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8, 1>>;
 
 pub type ZoneMap_Capture_ptr_8bf2 =
-    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16>>;
+    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16, 0>>;
 
 pub type ZoneMap_Capture_ptr_4bbf =
     internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16, 1>>;
@@ -5067,70 +5412,38 @@ impl ZoneMultimap_eec4 {
 /// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SmallZoneVector<T, const kSize: usize, const N: usize = 64> {
-    pub base: base_SmallVector_cb3a9<T, kSize, N>,
+pub struct SmallZoneVector<T, const kSize: usize> {
+    pub base: base_SmallVector_cb3a9<T, kSize>,
 }
 
-pub type SmallZoneVector_RangeUseCount_16 =
-    SmallZoneVector<LinearScanAllocator_ChooseOneOfTwoPredecessorStates_RangeUseCount, 16, 256>;
+pub type SmallZoneVector_pair_ValueNode_ptr_Field_8 = SmallZoneVector<pair<*mut ValueNode, Field>, 8>;
 
-pub type SmallZoneVector_bool_32 = SmallZoneVector<bool, 32, 32>;
-
-pub type SmallZoneVector_pair_ValueNode_ptr_Field_8 = SmallZoneVector<pair<*mut ValueNode, Field>, 8, 192>;
-
-pub type SmallZoneVector_tuple_ValueNode_ptr_i32_8 = SmallZoneVector<tuple_ValueNode_ptr_i32, 8, 128>;
-
-impl SmallZoneVector_tuple_ValueNode_ptr_i32_8 {
+impl SmallZoneVector<tuple_ValueNode_ptr_i32, 8> {
     #[inline]
     pub unsafe fn ctor_SmallZoneVector_tuple_ValueNode_ptr_i32_8_ref(this: *mut Self, p1: *mut Self) {
-        SmallVector_8e18::ctor_SmallVector_8e18_ref(this as *mut SmallVector_8e18, p1 as *mut SmallVector_8e18);
-    }
-}
-
-pub type SmallZoneVector_ExportClauseData_8 = SmallZoneVector<Parser_ExportClauseData, 8, 192>;
-
-pub type SmallZoneVector_ScheduleGraphNode_ptr_16 =
-    SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 16, 128>;
-
-pub type SmallZoneVector_MapRef_2 = SmallZoneVector<MapRef, 2, 16>;
-
-pub type SmallZoneVector_MapRef_4 = SmallZoneVector<MapRef, 4, 32>;
-
-pub type SmallZoneVector_Block_ptr_16 = SmallZoneVector<*mut Block, 16, 128>;
-
-pub type SmallZoneVector_OpIndex_4 = SmallZoneVector<OpIndex, 4, 16>;
-
-pub type SmallZoneVector_ShuffleWindow_8 = SmallZoneVector<WasmShuffleAnalyzer_ShuffleWindow, 8, 128>;
-
-impl SmallZoneVector_ShuffleWindow_8 {
-    #[inline]
-    pub unsafe fn ctor_SmallZoneVector_ShuffleWindow_8_ref(this: *mut Self, p1: *const Self) {
-        SmallVector_ShuffleWindow_8_c37c::ctor_SmallVector_ShuffleWindow_8_c37c_ref(
-            this as *mut SmallVector_ShuffleWindow_8_c37c,
-            p1 as *const SmallVector_ShuffleWindow_8_c37c,
+        base_SmallVector_cb3a9::<tuple_ValueNode_ptr_i32, 8>::ctor_SmallVector_8e18_ref(
+            this as *mut base_SmallVector_cb3a9<tuple_ValueNode_ptr_i32, 8>,
+            p1 as *mut base_SmallVector_cb3a9<tuple_ValueNode_ptr_i32, 8>,
         );
     }
 }
 
-pub type SmallZoneVector_BasicBlock_ptr_32 =
-    SmallZoneVector<*mut crate::src::maglev::maglev_basic_block::BasicBlock, 32, 256>;
+impl SmallZoneVector<WasmShuffleAnalyzer_ShuffleWindow, 8> {
+    #[inline]
+    pub unsafe fn ctor_SmallZoneVector_ShuffleWindow_8_ref(this: *mut Self, p1: *const Self) {
+        base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::ctor_SmallVector_ShuffleWindow_8_c37c_ref(
+            this as *mut base_SmallVector_cb3a9<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+            p1 as *const base_SmallVector_cb3a9<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+        );
+    }
+}
 
-pub type SmallZoneVector_InlinedAllocation_ptr_2 = SmallZoneVector<*mut InlinedAllocation, 2, 16>;
-
-pub type SmallZoneVector_Interval_1 = SmallZoneVector<Interval, 1, 8>;
-
-pub type SmallZoneVector_Value_16 = SmallZoneVector<Value, 16, 128>;
-
-pub type SmallZoneVector_Value_4 = SmallZoneVector<Value, 4, 32>;
-
-pub type SmallZoneVector_LiftoffVarState_16 = SmallZoneVector<LiftoffVarState, 16, 192>;
-
-impl SmallZoneVector_LiftoffVarState_16 {
+impl SmallZoneVector<LiftoffVarState, 16> {
     #[inline]
     pub unsafe fn ctor_SmallZoneVector_LiftoffVarState_16_ref(this: *mut Self, p1: *mut Self) {
-        SmallVector_LiftoffVarState_be21::ctor_SmallVector_LiftoffVarState_be21_ref(
-            this as *mut SmallVector_LiftoffVarState_be21,
-            p1 as *mut SmallVector_LiftoffVarState_be21,
+        base_SmallVector_cb3a9::<LiftoffVarState, 16>::ctor_SmallVector_LiftoffVarState_be21_ref(
+            this as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>,
+            p1 as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>,
         );
     }
 
@@ -5139,9 +5452,9 @@ impl SmallZoneVector_LiftoffVarState_16 {
         this: *mut Self,
         p1: *const Self,
     ) -> *mut Self {
-        SmallVector_LiftoffVarState_be21::base_op_assign_SmallVector_LiftoffVarState_be21_ref_81a27(
-            this as *mut SmallVector_LiftoffVarState_be21,
-            p1 as *const SmallVector_LiftoffVarState_be21,
+        base_SmallVector_cb3a9::<LiftoffVarState, 16>::base_op_assign_SmallVector_LiftoffVarState_be21_ref_81a27(
+            this as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>,
+            p1 as *const base_SmallVector_cb3a9<LiftoffVarState, 16>,
         );
         this
     }
@@ -5151,30 +5464,30 @@ impl SmallZoneVector_LiftoffVarState_16 {
         this: *mut Self,
         p1: *mut Self,
     ) -> *mut Self {
-        SmallVector_LiftoffVarState_be21::base_op_assign_SmallVector_LiftoffVarState_be21_ref_ffe73(
-            this as *mut SmallVector_LiftoffVarState_be21,
-            p1 as *mut SmallVector_LiftoffVarState_be21,
+        base_SmallVector_cb3a9::<LiftoffVarState, 16>::base_op_assign_SmallVector_LiftoffVarState_be21_ref_ffe73(
+            this as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>,
+            p1 as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>,
         );
         this
     }
 }
 
-impl<T: Copy, const kSize: usize, const N: usize> SmallZoneVector<T, kSize, N> {
+impl<T: Copy, const kSize: usize> SmallZoneVector<T, kSize> {
     /// Constructs an empty small vector.
     #[inline]
-    pub unsafe fn ctor<const M: usize>(this: *mut Self, zone: *mut Zone) {
-        base_SmallVector_cb3a9::<T, kSize, N>::ctor::<M>(
-            this as *mut base_SmallVector_cb3a9<T, kSize, N>,
+    pub unsafe fn ctor<const N: usize>(this: *mut Self, zone: *mut Zone) {
+        base_SmallVector_cb3a9::<T, kSize>::ctor::<N>(
+            this as *mut base_SmallVector_cb3a9<T, kSize>,
             ZoneAllocator::<T>::new(zone),
         );
     }
 }
 
-impl SmallZoneVector_bool_32 {
+impl SmallZoneVector<bool, 32> {
     #[inline]
     pub unsafe fn internal_ctor_usize_Zone_ptr_71659(this: *mut Self, size: usize, zone: *mut Zone) {
-        SmallVector_bool_32_ZoneBoolAllocator::ctor_usize_ZoneBoolAllocator_ref(
-            this as *mut SmallVector_bool_32_ZoneBoolAllocator,
+        base_SmallVector_cb3a9::<bool, 32>::ctor_usize_ZoneBoolAllocator_ref(
+            this as *mut base_SmallVector_cb3a9<bool, 32>,
             size,
             ZoneAllocator::<bool>::new(zone),
         );
@@ -5184,7 +5497,7 @@ impl SmallZoneVector_bool_32 {
 impl SmallZoneVector<OpIndex, 16> {
     #[inline]
     pub unsafe fn internal_ctor_usize_Zone_ptr_634a8(this: *mut Self, size: usize, zone: *mut Zone) {
-        <base_SmallVector_cb3a9<OpIndex, 16>>::ctor_usize_ZoneAllocator_OpIndex_ref(
+        base_SmallVector_cb3a9::<OpIndex, 16>::ctor_usize_ZoneAllocator_OpIndex_ref(
             this as *mut base_SmallVector_cb3a9<OpIndex, 16>,
             size,
             ZoneAllocator::<OpIndex>::new(zone),

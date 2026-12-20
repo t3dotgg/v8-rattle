@@ -4,10 +4,9 @@
 //
 // From src/compiler/turboshaft/typer.h
 
-use crate::lib::tuple::{tie_usize_ref_usize_ref_1142, tuple_u32_ref_u32_ref, tuple_usize_ref_usize_ref};
+use crate::lib::__utility::pair::pair;
 use crate::src::compiler::turboshaft::typer::WordOperationTyper;
 use crate::src::compiler::turboshaft::types::WordType;
-use crate::src::copies::lib::tuple::tie_u32_u32;
 use crate::src::zone::zone::Zone;
 
 impl WordOperationTyper<32> {
@@ -24,10 +23,10 @@ impl WordOperationTyper<32> {
         if WordType::<32>::turboshaft_is_any_const_cd05c(&raw const new_type) {
             return new_type;
         }
-        let mut old_from: u32 = 0;
-        let mut old_to: u32 = 0;
-        let mut new_from: u32 = 0;
-        let mut new_to: u32 = 0;
+        let old_from: u32;
+        let old_to: u32;
+        let new_from: u32;
+        let new_to: u32;
         if WordType::<32>::is_set(old_type) {
             let old_size = WordType::<32>::set_size(old_type) as u32;
             if WordType::<32>::is_set(&raw const new_type) {
@@ -35,38 +34,20 @@ impl WordOperationTyper<32> {
                 if new_size >= 2u32.wrapping_mul(old_size) {
                     return new_type;
                 }
-                tuple_u32_ref_u32_ref::op_assign_u32_u32_0(
-                    &mut tie_u32_u32(&raw mut new_from, &raw mut new_to),
-                    &mut Self::MakeRange(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = Self::MakeRange(&raw const new_type);
             } else {
-                tuple_u32_ref_u32_ref::op_assign_u32_u32_0(
-                    &mut tie_u32_u32(&raw mut new_from, &raw mut new_to),
-                    &mut WordType::<32>::range::<u32>(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = WordType::<32>::range::<u32>(&raw const new_type);
             }
             if Self::distance_u32(new_from, new_to) >= 2u32.wrapping_mul(old_size) {
                 return WordType::<32>::Range(new_from, new_to, zone);
             }
-            tuple_u32_ref_u32_ref::op_assign_u32_u32_0(
-                &mut tie_u32_u32(&raw mut old_from, &raw mut old_to),
-                &mut Self::MakeRange(old_type),
-            );
+            pair { first: old_from, second: old_to } = Self::MakeRange(old_type);
         } else {
-            tuple_u32_ref_u32_ref::op_assign_u32_u32_0(
-                &mut tie_u32_u32(&raw mut old_from, &raw mut old_to),
-                &mut WordType::<32>::range::<u32>(old_type),
-            );
+            pair { first: old_from, second: old_to } = WordType::<32>::range::<u32>(old_type);
             if WordType::<32>::is_set(&raw const new_type) {
-                tuple_u32_ref_u32_ref::op_assign_u32_u32_0(
-                    &mut tie_u32_u32(&raw mut new_from, &raw mut new_to),
-                    &mut Self::MakeRange(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = Self::MakeRange(&raw const new_type);
             } else {
-                tuple_u32_ref_u32_ref::op_assign_u32_u32_0(
-                    &mut tie_u32_u32(&raw mut new_from, &raw mut new_to),
-                    &mut WordType::<32>::range::<u32>(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = WordType::<32>::range::<u32>(&raw const new_type);
             }
         }
         // If the old type is already quite large, we go to full range.
@@ -138,10 +119,10 @@ impl WordOperationTyper<64> {
         if WordType::<64>::turboshaft_is_any_const_28c95(&raw const new_type) {
             return new_type;
         }
-        let mut old_from: usize = 0;
-        let mut old_to: usize = 0;
-        let mut new_from: usize = 0;
-        let mut new_to: usize = 0;
+        let old_from: usize;
+        let old_to: usize;
+        let new_from: usize;
+        let new_to: usize;
         if WordType::<64>::is_set(old_type) {
             let old_size = WordType::<64>::set_size(old_type) as usize;
             if WordType::<64>::is_set(&raw const new_type) {
@@ -149,38 +130,20 @@ impl WordOperationTyper<64> {
                 if new_size >= 2usize.wrapping_mul(old_size) {
                     return new_type;
                 }
-                tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-                    &mut tie_usize_ref_usize_ref_1142(&raw mut new_from, &raw mut new_to),
-                    &mut Self::MakeRange_Word64Type_ref(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = Self::MakeRange_Word64Type_ref(&raw const new_type);
             } else {
-                tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-                    &mut tie_usize_ref_usize_ref_1142(&raw mut new_from, &raw mut new_to),
-                    &mut WordType::<64>::range::<usize>(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = WordType::<64>::range::<usize>(&raw const new_type);
             }
             if Self::distance_usize(new_from, new_to) >= 2usize.wrapping_mul(old_size) {
                 return WordType::<64>::Range_usize(new_from, new_to, zone);
             }
-            tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-                &mut tie_usize_ref_usize_ref_1142(&raw mut old_from, &raw mut old_to),
-                &mut Self::MakeRange_Word64Type_ref(old_type),
-            );
+            pair { first: old_from, second: old_to } = Self::MakeRange_Word64Type_ref(old_type);
         } else {
-            tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-                &mut tie_usize_ref_usize_ref_1142(&raw mut old_from, &raw mut old_to),
-                &mut WordType::<64>::range::<usize>(old_type),
-            );
+            pair { first: old_from, second: old_to } = WordType::<64>::range::<usize>(old_type);
             if WordType::<64>::is_set(&raw const new_type) {
-                tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-                    &mut tie_usize_ref_usize_ref_1142(&raw mut new_from, &raw mut new_to),
-                    &mut Self::MakeRange_Word64Type_ref(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = Self::MakeRange_Word64Type_ref(&raw const new_type);
             } else {
-                tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-                    &mut tie_usize_ref_usize_ref_1142(&raw mut new_from, &raw mut new_to),
-                    &mut WordType::<64>::range::<usize>(&raw const new_type),
-                );
+                pair { first: new_from, second: new_to } = WordType::<64>::range::<usize>(&raw const new_type);
             }
         }
         // If the old type is already quite large, we go to full range.

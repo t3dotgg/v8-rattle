@@ -76,8 +76,8 @@ pub unsafe fn op_shl(sb: *mut StringBuilder, mut n: usize) -> *mut StringBuilder
     let mut out = end;
     while n != 0 {
         out = out.sub(1);
-        *out = (b'0' as usize).wrapping_add(n % 10) as i8;
-        n = n / 10;
+        *out = (b'0' as usize + n % 10) as i8;
+        n /= 10;
     }
     StringBuilder::write(sb, out, rt::ptr_diff(end, out) as usize);
     sb

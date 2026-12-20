@@ -33,6 +33,7 @@ use crate::src::torque::utils::{
     BottomOffset, PrintCommaSeparatedList_vector_const_Type_ptr, ReportError_string, Stack, StackRange,
     Worklist_Block_ptr,
 };
+use rt::offset_of;
 
 impl Block {
     pub unsafe fn SetInputTypes(this: *mut Self, input_types: *const Stack<*const Type>) {
@@ -77,7 +78,7 @@ impl Block {
         stringstream::ctor(error);
         let _error = rt::guard(error);
         op_shl_char_traits_i8_i8_ptr(
-            (error as *mut u8).add(16) as *mut ostream,
+            (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"incompatible types at branch:\n".as_ptr(),
         );
         let mut i = Stack::<*const Type>::Size(optional_Stack_const_Type_ptr::__Cr_op_arrow_85e75(
@@ -111,7 +112,7 @@ impl Block {
             {
                 op_shl_char_traits_i8_i8_ptr(
                     rt::ok!(op_shl(
-                        (error as *mut u8).add(16) as *mut ostream,
+                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_67575(&raw mut left)
                     )),
                     c"\n".as_ptr(),
@@ -119,24 +120,36 @@ impl Block {
             } else {
                 if left.__Cr_to_bool_const_b2e93() {
                     rt::ok!(op_shl(
-                        (error as *mut u8).add(16) as *mut ostream,
+                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_67575(&raw mut left)
                     ));
                 } else {
-                    op_shl_char_traits_i8_i8_ptr((error as *mut u8).add(16) as *mut ostream, c"/*missing*/".as_ptr());
+                    op_shl_char_traits_i8_i8_ptr(
+                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"/*missing*/".as_ptr(),
+                    );
                 }
-                op_shl_char_traits_i8_i8_ptr((error as *mut u8).add(16) as *mut ostream, c"   =>   ".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"   =>   ".as_ptr(),
+                );
                 if right.__Cr_to_bool_const_b2e93() {
                     rt::ok!(op_shl(
-                        (error as *mut u8).add(16) as *mut ostream,
+                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_67575(&raw mut right)
                     ));
                 } else {
-                    op_shl_char_traits_i8_i8_ptr((error as *mut u8).add(16) as *mut ostream, c"/*missing*/".as_ptr());
+                    op_shl_char_traits_i8_i8_ptr(
+                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"/*missing*/".as_ptr(),
+                    );
                 }
-                op_shl_char_traits_i8_i8_ptr((error as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\n".as_ptr(),
+                );
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         {
             rt::temp!(t_1, basic_string<i8>);
@@ -303,7 +316,7 @@ impl CfgAssembler {
                 ))
                 .0
             ));
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 
@@ -498,7 +511,7 @@ impl CfgAssembler {
                 &raw mut parameter_defs,
                 DefinitionLocation::Parameter(i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Block::MergeInputDefinitions(
             ControlFlowGraph::start(&raw const (*this).cfg_),
@@ -808,10 +821,10 @@ impl ControlFlowGraph {
             rt::local!(message, stringstream);
             stringstream::ctor(message);
             let _message = rt::guard(message);
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"expected return type ".as_ptr());
-            rt::ok!(PrintCommaSeparatedList_vector_const_Type_ptr((message as *mut u8).add(16) as *mut ostream, __Cr_optional_695cf::<vector_const_Type_ptr, __optional_move_base_vector_const_Type_ptr_0>::__Cr_op_deref_6c06b(&raw mut (*this).return_type_)));
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" instead of ".as_ptr());
-            rt::ok!(PrintCommaSeparatedList_vector_const_Type_ptr((message as *mut u8).add(16) as *mut ostream, t));
+            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"expected return type ".as_ptr());
+            rt::ok!(PrintCommaSeparatedList_vector_const_Type_ptr((message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, __Cr_optional_695cf::<vector_const_Type_ptr, __optional_move_base_vector_const_Type_ptr_0>::__Cr_op_deref_6c06b(&raw mut (*this).return_type_)));
+            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c" instead of ".as_ptr());
+            rt::ok!(PrintCommaSeparatedList_vector_const_Type_ptr((message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, t));
             {
                 rt::temp!(t_1, basic_string<i8>);
                 { ReportError_string({

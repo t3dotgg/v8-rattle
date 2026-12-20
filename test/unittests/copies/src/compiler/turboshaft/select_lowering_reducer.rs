@@ -116,7 +116,7 @@ impl SelectLoweringReducer<EmitProjectionReducer_31bb> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c47e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         V::<Any>::new_OpIndex(VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::GetVariable(

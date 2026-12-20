@@ -27,7 +27,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, make_unique_T_712, op_eq, unique_ptr_AmplifyStrategy};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_b0417, pair_string_JsonValue};
+use crate::lib::__utility::pair::pair_string_JsonValue;
 use crate::lib::__vector::vector::{
     __Cr_vector_Statement_ptr_35b77, __Cr_vector_pair_string_JsonValue_da383, vector_AmplifyStrategyInfo,
     vector_JsonValue, vector_ParamSpec, vector_Rule, vector_pair_string_string, vector_string,
@@ -185,7 +185,7 @@ pub unsafe fn RulesJson(ret: *mut basic_string<i8>, rules: *const vector_Rule) {
                 <basic_string<i8>>::op_add_assign_string_ref(out, t_1.live());
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, out, c"]".as_ptr());
 }
@@ -423,7 +423,7 @@ impl FlagsStrategy {
             while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
                 {
                     let parts = begin_1.op_deref();
-                    let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
+                    let key = &raw const (*parts).first;
                     let mut specs = rt::room!(vector_ParamSpec);
                     Self::Specs(&raw mut specs);
                     let _specs = rt::guard(&raw mut specs);
@@ -905,7 +905,7 @@ impl FlagsStrategy {
                         hits = hits.wrapping_add(1);
                     }
                 }
-                runs = runs.wrapping_add(1);
+                runs += 1;
             }
             {
                 rt::temp!(t_5, basic_string<i8>);

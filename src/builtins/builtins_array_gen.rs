@@ -557,7 +557,7 @@ impl ArrayBuiltinsAssembler {
         let mut i: usize = 0;
         while i < vector_i32::size(elements_kinds) {
             list_CodeAssemblerLabel::emplace_back_ArrayBuiltinsAssembler_ptr(labels, &mut { this });
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut label_ptrs = vector_CodeAssemblerLabel_ptr::new();
         let _label_ptrs = rt::guard(&raw mut label_ptrs);
@@ -605,7 +605,7 @@ impl ArrayBuiltinsAssembler {
         direction: CodeStubAssembler_ForEachDirection,
         mut typed_array: TNode<JSTypedArray>,
     ) {
-        let list = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let list = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[
                     &raw mut (*this).a_ as *mut CodeAssemblerVariable,
@@ -8116,7 +8116,7 @@ impl SlowBoilerplateCloneAssembler {
             context: &raw mut context,
             bailout: &raw mut bailout,
         };
-        let loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[current_allocation_site as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 1]
@@ -8770,7 +8770,7 @@ impl CreateArrayFromSlowBoilerplateHelperAssembler {
                 )),
                 TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Uint32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    (HOLEY_ELEMENTS as i32 - PACKED_ELEMENTS as i32) as u32,
+                    (HOLEY_ELEMENTS as u32).wrapping_sub(PACKED_ELEMENTS as u32),
                 )),
             )),
             done,
@@ -8985,7 +8985,7 @@ impl CreateObjectFromSlowBoilerplateHelperAssembler {
             &raw mut (*this).base.base,
             CodeStubAssembler::LoadMapInstanceSizeInWords(&raw mut (*this).base.base, boilerplate_map),
         );
-        let loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+        let loop_vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
             initializer_list::<*mut CodeAssemblerVariable> {
                 __begin_: &[current_allocation_site as *mut CodeAssemblerVariable]
                     as *const [*mut CodeAssemblerVariable; 1]

@@ -14,6 +14,7 @@ use crate::lib::__optional::optional::{
 };
 use crate::lib::string::basic_string;
 use crate::src::copies::lib::__memory::construct_at::__Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_fdae7;
+use rt::offset_of;
 
 impl __optional_storage_base_string {
     #[inline]
@@ -40,7 +41,11 @@ impl __optional_copy_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_base_string_0_ref_36e0f(this: *mut Self, __opt: *const Self) {
         let made_1 = __optional_storage_base_string::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_storage_base_string, base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_string::__construct_from_090f(this as *mut __optional_storage_base_string, __opt);
     }
 }

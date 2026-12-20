@@ -58,7 +58,7 @@ pub unsafe fn compute_product_approximation_55(q: isize, w: usize) -> value128 {
 /// and is removed again after the shift.
 #[inline(always)]
 pub unsafe fn power(q: i32) -> i32 {
-    ((152170i32 + 65536).wrapping_mul(q).wrapping_add(2048 * 65536) >> 16).wrapping_sub(2048).wrapping_add(63)
+    ((152170i32 + 65536).wrapping_mul(q).wrapping_add(2048 * 65536) >> 16) - 2048 + 63
 }
 
 /// create an adjusted mantissa, biased by the invalid power2
@@ -67,7 +67,7 @@ pub unsafe fn power(q: i32) -> i32 {
 pub unsafe fn compute_error_scaled_binary_format_f64(q: isize, w: usize, lz: i32) -> adjusted_mantissa {
     let hilz = (w >> 63) as i32 ^ 1;
     let mut answer = adjusted_mantissa::new();
-    answer.mantissa = w.wrapping_shl(hilz as u32);
+    answer.mantissa = w << hilz;
     let bias = binary_format_f64::mantissa_explicit_bits().wrapping_sub(binary_format_f64::minimum_exponent());
     answer.power2 = power(q as i32)
         .wrapping_add(bias)
@@ -131,7 +131,7 @@ pub unsafe fn compute_float_binary_format_f64(q: isize, mut w: usize) -> adjuste
     // practice, we can win big with the compute_product_approximation if its
     // additional branch is easily predicted. Which is best is data specific.
     let upperbit = (product.high >> 63) as i32;
-    let shift = upperbit.wrapping_add(64).wrapping_sub(binary_format_f64::mantissa_explicit_bits()).wrapping_sub(3);
+    let shift = (upperbit + 64).wrapping_sub(binary_format_f64::mantissa_explicit_bits()).wrapping_sub(3);
     answer.mantissa = product.high.wrapping_shr(shift as u32);
     answer.power2 =
         power(q as i32).wrapping_add(upperbit).wrapping_sub(lz).wrapping_sub(binary_format_f64::minimum_exponent());

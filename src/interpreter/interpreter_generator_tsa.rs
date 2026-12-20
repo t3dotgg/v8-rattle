@@ -24,7 +24,7 @@ use crate::src::compiler::code_assembler::CodeAssembler_MessageWithSourceLocatio
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, CatchScopeImpl, GraphEmitter_b11c, ReducerBase, Var, Var_Word64_4820,
+    AssemblerData, AssemblerOpInterface, CatchScopeImpl, GraphEmitter_b11c, ReducerBase, Var, Var_Word64_4820,
 };
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
@@ -83,7 +83,9 @@ impl BytecodeHandlerReducer_57de {
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_e670
+    }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {

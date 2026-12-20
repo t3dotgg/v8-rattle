@@ -32,8 +32,7 @@ use crate::lib::__tree::{
     __tree_iterator_e9f8, __tree_node_43a7, __tree_node___value_type_usize_u32_void_ptr,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_make_pair_T_T_525_a8df9, pair, pair_const_i32_Handle_Script,
-    pair_const_pair_usize_usize_u32,
+    __Cr_make_pair_T_T_525_a8df9, pair, pair_const_i32_Handle_Script, pair_const_pair_usize_usize_u32,
 };
 use crate::lib::__vector::vector::{
     __Cr_vector_Allocation_53012, __Cr_vector_Node_ptr_71f02, vector_Sample, vector_Tagged_SharedFunctionInfo,
@@ -331,7 +330,7 @@ impl SamplingHeapProfiler {
             if IsJSFunction(JavaScriptFrame::unchecked_function(frame)) {
                 let shared = JSFunction::shared(JavaScriptFrame::function(frame).op_arrow());
                 vector_Tagged_SharedFunctionInfo::__Cr_push_back_T_7444b(&raw mut stack, shared);
-                frames_captured = frames_captured.wrapping_add(1);
+                frames_captured += 1;
             } else {
                 found_arguments_marker_frames = true;
             }
@@ -522,11 +521,11 @@ impl SamplingHeapProfiler {
         {
             let parts = __map_iterator::<__tree_iterator_a2d6>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
                 as *const pair_const_pair_usize_usize_u32;
-            let key = __Cr_get_T_604_b0417::<pair<usize, usize>, u32>(parts);
-            let count = __Cr_get_T_604_94f2d::<pair<usize, usize>, u32>(parts);
+            let key = &raw const (*parts).first;
+            let count = &raw const (*parts).second;
             let parts_2 = key;
-            let size = __Cr_get_T_604_b0417::<usize, usize>(parts_2);
-            let interval = __Cr_get_T_604_94f2d::<usize, usize>(parts_2);
+            let size = &raw const (*parts_2).first;
+            let interval = &raw const (*parts_2).second;
             let v_1 = Self::ScaleSample(this, *size, *count, *interval).count;
             let p_2 = map_usize_u32::__Cr_op_index_usize_ref_1294f(per_size, size);
             *p_2 = (*p_2).wrapping_add(v_1);
@@ -537,8 +536,8 @@ impl SamplingHeapProfiler {
         while __Cr_op_ne_T_T_c0603::<usize, u32, __tree_node___value_type_usize_u32_void_ptr>(begin_2, end_2) {
             let parts_3 = __map_iterator::<__tree_iterator_e9f8>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
                 as *const pair<usize, u32>;
-            let size = __Cr_get_T_604_b0417::<usize, u32>(parts_3);
-            let count = __Cr_get_T_604_94f2d::<usize, u32>(parts_3);
+            let size = &raw const (*parts_3).first;
+            let count = &raw const (*parts_3).second;
             __Cr_vector_Allocation_53012::__Cr_push_back_T_780bf(
                 &raw mut allocations,
                 AllocationProfile_Allocation { size: *size, count: *count },

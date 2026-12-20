@@ -35,7 +35,6 @@ use crate::copies::lib::__ostream::basic_ostream::{
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_value::Value;
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::lib::__utility::pair::pair;
@@ -48,7 +47,7 @@ use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{
-    __Cr_get_T_1094_2d401, __Cr_make_tuple_T_1148_b019b, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_ae173,
+    __Cr_get_T_1094_2d401, __Cr_make_tuple_T_1148_b019b, __Cr_tuple_39ed7, __Cr_tuple_5a701, __Cr_tuple_ae173,
     make_tuple_i8_array_ref_1148, tuple_Node_ptr_Node_ptr, tuple_i32_i32,
 };
 use crate::lib::unordered_set::unordered_set_string;
@@ -88,8 +87,9 @@ use crate::lib::tuple::{
 use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_6f1a, __tuple_impl_aaf5, __tuple_impl_dde8};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ContainsMatcher_Node_ptr, EndsWithMatcher_string, FloatingEqMatcher_f64, HasSubstrMatcher_string,
-    StartsWithMatcher_string, StrEqualityMatcher_string, UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref,
+    ContainsMatcher_Node_ptr, ElementsAreArray___wrap_iter_const_u8_ptr, EndsWithMatcher_string, FloatingEqMatcher_f64,
+    HasSubstrMatcher_string, StartsWithMatcher_string, StrEqualityMatcher_string,
+    UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
@@ -100,6 +100,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::testing::gmock_support::{BitEqMatcherP, IsInt32MatcherP_i32, IsStringMatcherP_const_i8_ptr, IsUndefinedMatcher};
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_more_matchers::IsEmptyMatcher;
+use rt::offset_of;
 
 // To implement a matcher Foo for type T, define:
 //   1. a class FooMatcherImpl that implements the
@@ -157,8 +158,9 @@ impl StringMatchResultListener {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).base.vptr = &raw const StringMatchResultListener_VTABLE.0.0.slots as *const rt::Table;
-        *(this as *mut MatchResultListener) =
-            MatchResultListener::new((&raw mut (*this).ss_ as *mut u8).add(16) as *mut ostream);
+        *(this as *mut MatchResultListener) = MatchResultListener::new(
+            (&raw mut (*this).ss_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        );
         (*this).base.vptr = &raw const StringMatchResultListener_VTABLE.0.0.slots as *const rt::Table;
         stringstream::ctor(&raw mut (*this).ss_);
     }
@@ -1586,7 +1588,7 @@ pub unsafe fn CaseInsensitiveCStringEquals(lhs: *const i8, rhs: *const i8) -> bo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariadicMatcher<Args0, T> {
-    pub matchers_: __Cr_tuple_273e7<Args0, Args0, T>,
+    pub matchers_: __Cr_tuple_5a701<Args0, Args0, T>,
     pub _of: std::marker::PhantomData<Args0>,
 }
 
@@ -1991,10 +1993,7 @@ impl UnorderedElementsAreMatcherImplBase {
             rt::temp!(t_1, Message);
             Message::ctor(t_1.p());
             Message::new(Message::op_shl_const_i8(
-                Message::op_shl_i8_array_ref::<9>(
-                    Message::op_shl_usize(t_1.live(), n),
-                    c" element".as_ptr() as *const [i8; 9],
-                ),
+                Message::op_shl_i8_array_ref::<9>(Message::op_shl_usize(t_1.live(), n), rt::literal(b" element\0")),
                 if n == 1 { rt::EMPTY.as_ptr() } else { c"s".as_ptr() },
             ))
         };
@@ -2083,22 +2082,11 @@ impl<T: Copy> ElementsAreArrayMatcher<T> {
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_T_T_4225_00601(this: *mut Self, first: *const T, last: *const T)
+    pub unsafe fn ctor_T(this: *mut Self, first: *const T, last: *const T)
     where
         vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
     {
         __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_T_211_ffbdf(&raw mut (*this).matchers_, first, last);
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_T_T_4225_df7f7(
-        this: *mut Self,
-        first: __wrap_iter<*const T>,
-        last: __wrap_iter<*const T>,
-    ) where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_T_211_49019(&raw mut (*this).matchers_, first, last);
     }
 }
 
@@ -2118,25 +2106,11 @@ impl<T: Copy> ElementsAreArrayMatcher<T> {
 // All forms of ElementsAreArray() make a copy of the input matcher sequence.
 
 #[inline]
-pub unsafe fn testing_ElementsAreArray_T_T_4618_990e3<T: Copy>(
-    ret: *mut ElementsAreArrayMatcher<T>,
-    first: *const T,
-    last: *const T,
-) where
+pub unsafe fn ElementsAreArray_T<T: Copy>(ret: *mut ElementsAreArrayMatcher<T>, first: *const T, last: *const T)
+where
     vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
 {
-    ElementsAreArrayMatcher::<T>::internal_ctor_T_T_4225_00601(ret, first, last);
-}
-
-#[inline]
-pub unsafe fn testing_ElementsAreArray_T_T_4618_84747<T: Copy>(
-    ret: *mut ElementsAreArrayMatcher<T>,
-    first: __wrap_iter<*const T>,
-    last: __wrap_iter<*const T>,
-) where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    ElementsAreArrayMatcher::<T>::internal_ctor_T_T_4225_df7f7(ret, first, last);
+    ElementsAreArrayMatcher::<T>::ctor_T(ret, first, last);
 }
 
 #[inline]
@@ -2144,34 +2118,19 @@ pub unsafe fn ElementsAreArray_usize<T: Copy>(ret: *mut ElementsAreArrayMatcher<
 where
     vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
 {
-    testing_ElementsAreArray_T_T_4618_990e3::<T>(ret, pointer, pointer.add(count));
+    ElementsAreArray_T::<T>(ret, pointer, pointer.add(count));
 }
 
+#[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn testing_ElementsAreArray_T_4636_9e01b<T: Copy, const N: usize>(
-    ret: *mut ElementsAreArrayMatcher<T>,
-    container: *const __Cr_array_b7f31<T, N>,
-) where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    testing_ElementsAreArray_T_T_4618_84747::<T>(
+pub unsafe fn ElementsAreArray<const N: usize>(
+    ret: *mut ElementsAreArrayMatcher<u8>,
+    container: *const __Cr_array_b7f31<u8, N>,
+) {
+    ElementsAreArray___wrap_iter_const_u8_ptr(
         ret,
-        __Cr_array_b7f31::<T, N>::begin_const(container),
-        __Cr_array_b7f31::<T, N>::end_const(container),
-    );
-}
-
-#[inline]
-pub unsafe fn testing_ElementsAreArray_T_4636_857bd<T: Copy>(
-    ret: *mut ElementsAreArrayMatcher<T>,
-    container: *const __Cr_vector_a38e9<T, allocator<T>>,
-) where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-{
-    testing_ElementsAreArray_T_T_4618_84747::<T>(
-        ret,
-        __Cr_vector_a38e9::<T, allocator<T>>::begin_const(container),
-        __Cr_vector_a38e9::<T, allocator<T>>::end_const(container),
+        __Cr_array_b7f31::<u8, N>::begin_const(container),
+        __Cr_array_b7f31::<u8, N>::end_const(container),
     );
 }
 

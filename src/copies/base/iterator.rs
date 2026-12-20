@@ -17,7 +17,7 @@ use crate::src::base::iterator::{
     TupleIterator_const_MapRef_ptr_33e1_op_inc_Lambda, TupleIterator_op_deref_Lambda, TupleIterator_op_inc_Lambda,
     iterator_range, iterator_range_4f37, make_iterator_range,
 };
-use crate::src::base::small_vector::SmallVector_Move_16;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::codegen::reglist_base::{RegListBase, RegListBase_ReverseIterator};
 use crate::src::codegen::x64::register_x64::Register;
@@ -42,7 +42,7 @@ use crate::src::maglev::maglev_code_generator::ExceptionHandlerTrampolineBuilder
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::wasm::value_type::ValueType;
-use crate::src::zone::zone_containers::{SmallZoneVector_LiftoffVarState_16, ZoneSet_const_Block_ptr_BlockCmp, ZoneVector};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneSet_const_Block_ptr_BlockCmp, ZoneVector};
 
 /// {Reversed} returns a container adapter usable in a range-based "for"
 /// statement for iterating a reversible container in reverse order.
@@ -57,7 +57,7 @@ use crate::src::zone::zone_containers::{SmallZoneVector_LiftoffVarState_16, Zone
 /// The signature avoids binding to temporaries (T&& / const T&) on purpose. The
 /// lifetime of a temporary would not extend to a range-based for loop using it.
 pub unsafe fn Reversed_const_SmallVector_Move_16(
-    t: *const SmallVector_Move_16,
+    t: *const base_SmallVector_fb147<ExceptionHandlerTrampolineBuilder_Move, 16>,
 ) -> iterator_range<reverse_iterator<*mut ExceptionHandlerTrampolineBuilder_Move>> {
     make_iterator_range::<reverse_iterator<*mut ExceptionHandlerTrampolineBuilder_Move>>(
         rbegin_SmallVector_Move_16(t),
@@ -99,7 +99,7 @@ pub unsafe fn Reversed_RegListBase_Register(
 }
 
 pub unsafe fn Reversed_970c(
-    t: *mut SmallZoneVector_LiftoffVarState_16,
+    t: *mut SmallZoneVector<LiftoffVarState, 16>,
 ) -> iterator_range<reverse_iterator<*mut LiftoffVarState>> {
     make_iterator_range::<reverse_iterator<*mut LiftoffVarState>>(rbegin_c40c(t), rend_142a(t))
 }

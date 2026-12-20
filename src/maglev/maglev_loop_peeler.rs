@@ -14,15 +14,12 @@ use crate::lib::__iterator::back_insert_iterator::back_inserter;
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_f178b;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_LoopInfo_0};
-use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, pair};
+use crate::lib::__utility::pair::pair;
 use crate::src::base::functional::function_ref::base_FunctionRef_fn_a95f1;
 use crate::src::base::logging::{V8_Fatal, base_CmpNEImpl_T_T_425_a9825};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::compiler::heap_refs::{JSFunctionRef, OptionalRef};
-use crate::src::copies::lib::tuple::{
-    get_0_DeoptFrame_ptr_Register_i32, get_1_DeoptFrame_ptr_Register_i32, get_2_DeoptFrame_ptr_Register_i32,
-};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
@@ -185,11 +182,9 @@ pub unsafe fn RegisterClonedNode(graph: *mut Graph, clone: *mut NodeBase, src: *
         Graph::AddEagerTopFrame(graph, DeoptInfo::top_frame(NodeBase::eager_deopt_info(clone) as *mut DeoptInfo));
     }
     if NodeBase::properties(clone).can_lazy_deopt() {
-        let mut parts = LazyDeoptInfo::GetFrameForCloning(NodeBase::lazy_deopt_info(clone));
-        let top_frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        Graph::AddLazyTopFrame(graph, *top_frame, *result_location, *result_size);
+        let (top_frame, result_location, result_size) =
+            LazyDeoptInfo::GetFrameForCloning(NodeBase::lazy_deopt_info(clone)).parts_4526c();
+        Graph::AddLazyTopFrame(graph, top_frame, result_location, result_size);
     }
 }
 
@@ -270,7 +265,10 @@ pub unsafe fn CloneDeoptFrame(
         deopt_frame_frame_type::kInlinedArgumentsFrame => {
             let f = DeoptFrame::as_inlined_arguments(src);
             let closure = RemapAndAddDeoptUse(vmap, *InlinedArgumentsDeoptFrame::closure(f), &raw const remapped_vos);
-            let args = Zone::AllocateArray::<*mut ValueNode>(zone, InlinedArgumentsDeoptFrame::arguments(f).size());
+            let args = Zone::internal_AllocateArray_usize_115_76b27::<*mut ValueNode>(
+                zone,
+                InlinedArgumentsDeoptFrame::arguments(f).size(),
+            );
             let mut i: usize = 0;
             while i < InlinedArgumentsDeoptFrame::arguments(f).size() {
                 *args.add(i) = RemapAndAddDeoptUse(
@@ -278,7 +276,7 @@ pub unsafe fn CloneDeoptFrame(
                     *InlinedArgumentsDeoptFrame::arguments(f).op_index(i),
                     &raw const remapped_vos,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return Zone::New_InlinedArgumentsDeoptFrame(
                 zone,
@@ -302,8 +300,10 @@ pub unsafe fn CloneDeoptFrame(
         }
         deopt_frame_frame_type::kBuiltinContinuationFrame => {
             let f = DeoptFrame::as_builtin_continuation(src);
-            let params =
-                Zone::AllocateArray::<*mut ValueNode>(zone, BuiltinContinuationDeoptFrame::parameters(f).size());
+            let params = Zone::internal_AllocateArray_usize_115_76b27::<*mut ValueNode>(
+                zone,
+                BuiltinContinuationDeoptFrame::parameters(f).size(),
+            );
             let mut i: usize = 0;
             while i < BuiltinContinuationDeoptFrame::parameters(f).size() {
                 *params.add(i) = RemapAndAddDeoptUse(
@@ -311,7 +311,7 @@ pub unsafe fn CloneDeoptFrame(
                     *BuiltinContinuationDeoptFrame::parameters(f).op_index(i),
                     &raw const remapped_vos,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mut js_target = OptionalRef::<JSFunctionRef>::new();
             if BuiltinContinuationDeoptFrame::is_javascript(f) {
@@ -2211,7 +2211,7 @@ pub unsafe fn CloneNodeWithRemap(
             }
             NodeBase::set_input(clone as *mut NodeBase, i, Remap(vmap, in_));
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Patch eager/lazy deopt info: clone the deopt frame chain.
     RemapClonedDeoptInfo(src as *mut NodeBase, clone as *mut NodeBase, vmap, zone);
@@ -2346,7 +2346,7 @@ pub unsafe fn RewireNodeInputs(node: *mut NodeBase, replacements: *const ZoneAbs
                 }
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2375,7 +2375,7 @@ pub unsafe fn RetargetControlSuccessors(control: *mut ControlNode, from: *mut Ba
                     if BasicBlockRef::block_ptr(Switch::targets(sw).offset(i as isize)) == from {
                         BasicBlockRef::set_block_ptr(Switch::targets(sw).offset(i as isize), to);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if Switch::has_fallthrough(sw) && Switch::fallthrough(sw) == from {
                     Switch::set_fallthrough(sw, to);
@@ -2491,15 +2491,15 @@ impl MaglevLoopPeeler {
                                 TraceLogger::op_shl_TraceColor(
                                     TraceLogger::op_shl_i8_array_ref::<16>(
                                         t_1.live(),
-                                        c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                        rt::literal(b"[loop-peeling] \0"),
                                     ),
                                     trace_color::kDarkRed,
                                 ),
-                                c"@".as_ptr() as *const [i8; 2],
+                                rt::literal(b"@\0"),
                             ),
                             header_offset,
                         ),
-                        c": skip (infinite loop)".as_ptr() as *const [i8; 23],
+                        rt::literal(b": skip (infinite loop)\0"),
                     );
                 }
             }
@@ -2522,15 +2522,15 @@ impl MaglevLoopPeeler {
                                     TraceLogger::op_shl_TraceColor(
                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                             t_2.live(),
-                                            c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b"[loop-peeling] \0"),
                                         ),
                                         trace_color::kDarkRed,
                                     ),
-                                    c"@".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"@\0"),
                                 ),
                                 header_offset,
                             ),
-                            c": skip (not innermost)".as_ptr() as *const [i8; 23],
+                            rt::literal(b": skip (not innermost)\0"),
                         );
                     }
                 }
@@ -2569,15 +2569,15 @@ impl MaglevLoopPeeler {
                                     TraceLogger::op_shl_TraceColor(
                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                             t_4.live(),
-                                            c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b"[loop-peeling] \0"),
                                         ),
                                         trace_color::kDarkRed,
                                     ),
-                                    c"@".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"@\0"),
                                 ),
                                 header_offset,
                             ),
-                            c": skip (catch block in loop body)".as_ptr() as *const [i8; 34],
+                            rt::literal(b": skip (catch block in loop body)\0"),
                         );
                     }
                 }
@@ -2612,15 +2612,15 @@ impl MaglevLoopPeeler {
                                 TraceLogger::op_shl_TraceColor(
                                     TraceLogger::op_shl_i8_array_ref::<16>(
                                         t_5.live(),
-                                        c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                        rt::literal(b"[loop-peeling] \0"),
                                     ),
                                     trace_color::kDarkRed,
                                 ),
-                                c"@".as_ptr() as *const [i8; 2],
+                                rt::literal(b"@\0"),
                             ),
                             header_offset,
                         ),
-                        c": skip (no exit edges)".as_ptr() as *const [i8; 23],
+                        rt::literal(b": skip (no exit edges)\0"),
                     );
                 }
             }
@@ -2651,15 +2651,15 @@ impl MaglevLoopPeeler {
                                     TraceLogger::op_shl_TraceColor(
                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                             t_6.live(),
-                                            c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b"[loop-peeling] \0"),
                                         ),
                                         trace_color::kDarkRed,
                                     ),
-                                    c"@".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"@\0"),
                                 ),
                                 header_offset,
                             ),
-                            c": skip (exit target has phis)".as_ptr() as *const [i8; 30],
+                            rt::literal(b": skip (exit target has phis)\0"),
                         );
                     }
                 }
@@ -2679,15 +2679,15 @@ impl MaglevLoopPeeler {
                                     TraceLogger::op_shl_TraceColor(
                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                             t_7.live(),
-                                            c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b"[loop-peeling] \0"),
                                         ),
                                         trace_color::kDarkRed,
                                     ),
-                                    c"@".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"@\0"),
                                 ),
                                 header_offset,
                             ),
-                            c": skip (multiple distinct no-phi exit targets)".as_ptr() as *const [i8; 47],
+                            rt::literal(b": skip (multiple distinct no-phi exit targets)\0"),
                         );
                     }
                 }
@@ -2797,20 +2797,19 @@ impl MaglevLoopPeeler {
                                                     TraceLogger::op_shl_TraceColor(
                                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                                             t_1.live(),
-                                                            c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                                            rt::literal(b"[loop-peeling] \0"),
                                                         ),
                                                         trace_color::kDarkRed,
                                                     ),
-                                                    c"@".as_ptr() as *const [i8; 2],
+                                                    rt::literal(b"@\0"),
                                                 ),
                                                 header_offset,
                                             ),
-                                            c": skip (throwable node with live catch block ".as_ptr()
-                                                as *const [i8; 46],
+                                            rt::literal(b": skip (throwable node with live catch block \0"),
                                         ),
                                         OpcodeToString(NodeBase::opcode(node as *const NodeBase)),
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 );
                             }
                         }
@@ -2832,19 +2831,19 @@ impl MaglevLoopPeeler {
                                                 TraceLogger::op_shl_TraceColor(
                                                     TraceLogger::op_shl_i8_array_ref::<16>(
                                                         t_3.live(),
-                                                        c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                                        rt::literal(b"[loop-peeling] \0"),
                                                     ),
                                                     trace_color::kDarkRed,
                                                 ),
-                                                c"@".as_ptr() as *const [i8; 2],
+                                                rt::literal(b"@\0"),
                                             ),
                                             header_offset,
                                         ),
-                                        c": skip (uncloneable node ".as_ptr() as *const [i8; 26],
+                                        rt::literal(b": skip (uncloneable node \0"),
                                     ),
                                     OpcodeToString(NodeBase::opcode(node as *const NodeBase)),
                                 ),
-                                c"untrackable side state)".as_ptr() as *const [i8; 24],
+                                rt::literal(b"untrackable side state)\0"),
                             );
                         }
                     }
@@ -2871,15 +2870,15 @@ impl MaglevLoopPeeler {
                                         TraceLogger::op_shl_TraceColor(
                                             TraceLogger::op_shl_i8_array_ref::<16>(
                                                 t_5.live(),
-                                                c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                                rt::literal(b"[loop-peeling] \0"),
                                             ),
                                             trace_color::kDarkRed,
                                         ),
-                                        c"@".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"@\0"),
                                     ),
                                     header_offset,
                                 ),
-                                c": skip (unsupported switch control node)".as_ptr() as *const [i8; 41],
+                                rt::literal(b": skip (unsupported switch control node)\0"),
                             );
                         }
                     }
@@ -2906,15 +2905,15 @@ impl MaglevLoopPeeler {
                                         TraceLogger::op_shl_TraceColor(
                                             TraceLogger::op_shl_i8_array_ref::<16>(
                                                 t_6.live(),
-                                                c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                                rt::literal(b"[loop-peeling] \0"),
                                             ),
                                             trace_color::kDarkRed,
                                         ),
-                                        c"@".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"@\0"),
                                     ),
                                     header_offset,
                                 ),
-                                c": skip (unsupported throw with live catch block)".as_ptr() as *const [i8; 49],
+                                rt::literal(b": skip (unsupported throw with live catch block)\0"),
                             );
                         }
                     }
@@ -2969,15 +2968,15 @@ impl MaglevLoopPeeler {
                                     TraceLogger::op_shl_TraceColor(
                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                             t_7.live(),
-                                            c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b"[loop-peeling] \0"),
                                         ),
                                         trace_color::kDarkRed,
                                     ),
-                                    c"@".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"@\0"),
                                 ),
                                 header_offset,
                             ),
-                            c": skip (body value used downstream)".as_ptr() as *const [i8; 36],
+                            rt::literal(b": skip (body value used downstream)\0"),
                         );
                     }
                 }
@@ -3025,7 +3024,7 @@ impl MaglevLoopPeeler_IsCloneable_Lambda_537 {
             if MaglevLoopPeeler_IsCloneable_Lambda_527::call((*this).is_body_value, NodeBase::input(n, i).node()) {
                 *(*this).uses_body_value = true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Deopt frames also reference body values; a downstream frame-state
         // reference to a body value breaks dominance on the body-skipped path
@@ -3218,19 +3217,19 @@ impl MaglevLoopPeeler {
                                         TraceLogger::op_shl_TraceColor(
                                             TraceLogger::op_shl_i8_array_ref::<16>(
                                                 t_1.live(),
-                                                c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                                rt::literal(b"[loop-peeling] \0"),
                                             ),
                                             trace_color::kDarkGreen,
                                         ),
-                                        c"@".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"@\0"),
                                     ),
                                     LoopHeaderBytecodeOffset(MaglevLoopPeeler_LoopInfo::header(loop_)),
                                 ),
-                                c": peeled (body=".as_ptr() as *const [i8; 16],
+                                rt::literal(b": peeled (body=\0"),
                             ),
                             ZoneVector::<*mut BasicBlock>::size(&raw const (*loop_).body),
                         ),
-                        c" block(s), exits=".as_ptr() as *const [i8; 18],
+                        rt::literal(b" block(s), exits=\0"),
                     ),
                     ZoneVector::<MaglevLoopPeeler_ExitEdge>::size(&raw const (*loop_).exits),
                 );
@@ -3260,7 +3259,7 @@ impl MaglevLoopPeeler {
             ZoneVector::<*mut BasicBlock>::end_const(&raw const (*(*ctx).loop_).body),
         ) {
             if block == MaglevLoopPeeler_LoopInfo::header((*ctx).loop_) {
-                let preds = Zone::AllocateArray::<*mut BasicBlock>(Self::zone(this), 1);
+                let preds = Zone::internal_AllocateArray_usize_115_76b27::<*mut BasicBlock>(Self::zone(this), 1);
                 *preds.add(0) = (*(*ctx).loop_).preheader;
                 let state = MergePointInterpreterFrameState::NewForPeel(
                     MergePointInterpreterFrameState::unit(BasicBlock::state(block)),
@@ -3275,7 +3274,10 @@ impl MaglevLoopPeeler {
                 *raw_hash_map_9858::op_index_23dd(&raw mut (*ctx).block_map.base.base, &raw mut block) = cloned_block;
             } else if BasicBlock::is_merge_block(block) {
                 let predecessor_count = BasicBlock::predecessor_count(block);
-                let preds = Zone::AllocateArray::<*mut BasicBlock>(Self::zone(this), predecessor_count as usize);
+                let preds = Zone::internal_AllocateArray_usize_115_76b27::<*mut BasicBlock>(
+                    Self::zone(this),
+                    predecessor_count as usize,
+                );
                 for i in 0..predecessor_count {
                     *preds.offset(i as isize) = *raw_hash_map_9858::at(
                         &raw mut (*ctx).block_map.base.base,
@@ -3473,7 +3475,7 @@ impl MaglevLoopPeeler {
                     BasicBlock::set_predecessor((*splits).original_es, (*exit_edge).src);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Initialize the single exit target. BuildLoopInfo guarantees
         // at least one exit, every exit's target is no-phi, and all share the
@@ -3482,8 +3484,10 @@ impl MaglevLoopPeeler {
             (*ZoneVector::<MaglevLoopPeeler_ExitEdge>::op_index_const(&raw const (*(*ctx).loop_).exits, 0)).target;
         // Build the PEM with header-phi-mirror phis.
         let exit_edge_count = ZoneVector::<MaglevLoopPeeler_ExitEdge>::size(&raw const (*(*ctx).loop_).exits) as i32;
-        let pem_preds =
-            Zone::AllocateArray::<*mut BasicBlock>(Self::zone(this), 2i32.wrapping_mul(exit_edge_count) as usize);
+        let pem_preds = Zone::internal_AllocateArray_usize_115_76b27::<*mut BasicBlock>(
+            Self::zone(this),
+            2i32.wrapping_mul(exit_edge_count) as usize,
+        );
         // The PEM's predecessors alternate per exit: slot 2*idx is the peeled side,
         // 2*idx+1 the original side. pem_pred_id tracks the lowest slot the exits
         // occupy in a (merge) exit target; that becomes the PEM's anchor slot.
@@ -3636,7 +3640,7 @@ impl MaglevLoopPeeler {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // PEM → target Jump. predecessor_id is 0 for kEdgeSplit/kOther targets,
         // and the group's pem_pred_id for kMerge no-phi targets (after
@@ -3884,7 +3888,7 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 i,
                 Remap(&raw const (*(*this).ctx).value_map, NodeBase::input(control as *mut NodeBase, i).node()),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         RemapClonedDeoptInfo(
             control as *mut NodeBase,
@@ -4115,7 +4119,7 @@ impl MaglevLoopPeeler {
                 }
                 _ => {}
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4290,8 +4294,8 @@ impl MaglevLoopPeeler {
         >(&raw const begin_1, &raw const end_1)
         {
             let parts = raw_hash_set_20a8_iterator::container_internal_op_deref_const_30d7d(&raw const begin_1);
-            let old_phi = __Cr_get_T_598_adfe9::<*mut Phi, *mut Phi>(parts);
-            let pem_phi = __Cr_get_T_598_ee0ff::<*mut Phi, *mut Phi>(parts);
+            let old_phi = &raw const (*parts).first;
+            let pem_phi = &raw mut (*parts).second;
             let loop_phi = NodeBase::maglev_New_Zone_ptr_usize_MergePointInterpreterFrameState__57a71(
                 Self::zone(this),
                 MaglevLoopPeeler_RewireDownstreamPhiRefs_kPhiInputCount as usize,
@@ -4391,7 +4395,7 @@ impl MaglevLoopPeeler {
                 if NodeBase::input(&raw mut (*(*r).pem_phi).base.base, i).node() == (*r).old_phi as *mut ValueNode {
                     NodeBase::change_input(&raw mut (*(*r).pem_phi).base.base, i, (*r).loop_phi as *mut ValueNode);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Overwrite old_phi with an Identity node pointing to pem_phi. The PEM has
             // no nodes yet, so append at the back (cheaper than inserting at the
@@ -4646,13 +4650,13 @@ impl MaglevLoopPeeler {
                                 TraceLogger::op_shl_i8_array_ref::<18>(
                                     TraceLogger::op_shl_i8_array_ref::<16>(
                                         t_1.live(),
-                                        c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                        rt::literal(b"[loop-peeling] \0"),
                                     ),
-                                    c"candidate offset=".as_ptr() as *const [i8; 18],
+                                    rt::literal(b"candidate offset=\0"),
                                 ),
                                 info.loop_header_offset,
                             ),
-                            c" size=".as_ptr() as *const [i8; 7],
+                            rt::literal(b" size=\0"),
                         ),
                         info.bytecode_size,
                     );
@@ -4671,15 +4675,15 @@ impl MaglevLoopPeeler {
                                     TraceLogger::op_shl_TraceColor(
                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                             t_2.live(),
-                                            c"[loop-peeling] ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b"[loop-peeling] \0"),
                                         ),
                                         trace_color::kDarkRed,
                                     ),
-                                    c"@".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"@\0"),
                                 ),
                                 info.loop_header_offset,
                             ),
-                            c": skip (no matching loop header in post-inlining graph)".as_ptr() as *const [i8; 56],
+                            rt::literal(b": skip (no matching loop header in post-inlining graph)\0"),
                         );
                     }
                 }

@@ -503,7 +503,7 @@ impl MicrotaskQueue {
                             ));
                         let _parts = rt::guard(&raw mut parts);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             maybe_result = Execution::TryRunMicrotasks(isolate, this);
@@ -696,7 +696,7 @@ impl MicrotaskQueue {
         while i < (*this).size_ {
             *new_ring_buffer.offset(i) =
                 *(*this).ring_buffer_.offset(rt::rem((*this).start_.wrapping_add(i), (*this).capacity_));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !(*this).ring_buffer_.is_null() {
             rt::operator_delete((*this).ring_buffer_ as *mut rt::c_void);

@@ -37,7 +37,7 @@ pub unsafe fn RoundUpLen(len: u32) -> u32 {
     // Round up, unless we're only just above the threshold. This smoothes
     // the steps by which time goes up as input size increases.
     let additive = 1i32.wrapping_shl(shift as u32).wrapping_sub(1) as u32;
-    if shift >= 2 && (len & additive) < 1i32.wrapping_shl(shift.wrapping_sub(2) as u32) as u32 {
+    if shift >= 2 && (len & additive) < 1i32.wrapping_shl((shift - 2) as u32) as u32 {
         return len;
     }
     len.wrapping_add(additive).wrapping_shr(shift as u32).wrapping_shl(shift as u32)
@@ -67,16 +67,16 @@ pub unsafe fn KaratsubaSubtractionHelper(mut result: RWDigits, mut X: Digits, mu
     while i < Digits::len(&raw mut Y) {
         let a_1 = digit_sub2(Digits::op_index(&raw mut X, i), Digits::op_index(&raw mut Y, i), borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut result, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut X) {
         let a_2 = digit_sub(Digits::op_index(&raw mut X, i), borrow, &raw mut borrow);
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut result, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut result.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut result, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -104,7 +104,7 @@ impl ProcessorImpl {
         let mut i: u32 = 2u32.wrapping_mul(k);
         while i < Digits::len(&raw mut Z.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if k < Digits::len(&raw mut Y) || Digits::len(&raw mut X) != Digits::len(&raw mut Y) {
             let mut T = ScratchDigits::new(2u32.wrapping_mul(k), Processor::platform(this as *mut Processor));
@@ -171,9 +171,9 @@ impl ProcessorImpl {
             Digits::Normalize(&raw mut X);
             Digits::Normalize(&raw mut Y);
             if Digits::len(&raw mut X) >= Digits::len(&raw mut Y) {
-                MultiplySchoolbook(RWDigits::new_RWDigits(Z, 0, 2u32.wrapping_mul(n)), X, Y);
+                MultiplySchoolbook(RWDigits::new_RWDigits(Z, 0, 2 * n), X, Y);
             } else {
-                MultiplySchoolbook(RWDigits::new_RWDigits(Z, 0, 2u32.wrapping_mul(n)), Y, X);
+                MultiplySchoolbook(RWDigits::new_RWDigits(Z, 0, 2 * n), Y, X);
             }
             Self::AddWorkEstimate(this, Digits::len(&raw mut X).wrapping_mul(Digits::len(&raw mut Y)) as usize);
             return;

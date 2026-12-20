@@ -173,8 +173,7 @@ impl TimeDelta {
     pub unsafe fn ToTimespec(this: *const Self) -> timespec {
         let mut ts = rt::room!(timespec);
         ts.tv_sec = (*this).delta_ / TimeConstants::kMicrosecondsPerSecond;
-        ts.tv_nsec = ((*this).delta_ % TimeConstants::kMicrosecondsPerSecond)
-            .wrapping_mul(TimeConstants::kNanosecondsPerMicrosecond);
+        ts.tv_nsec = (*this).delta_ % TimeConstants::kMicrosecondsPerSecond * TimeConstants::kNanosecondsPerMicrosecond;
         ts
     }
 }
@@ -224,8 +223,8 @@ impl Time {
             return ts;
         }
         ts.tv_sec = (*this).base.us_ / TimeConstants::kMicrosecondsPerSecond;
-        ts.tv_nsec = ((*this).base.us_ % TimeConstants::kMicrosecondsPerSecond)
-            .wrapping_mul(TimeConstants::kNanosecondsPerMicrosecond);
+        ts.tv_nsec =
+            (*this).base.us_ % TimeConstants::kMicrosecondsPerSecond * TimeConstants::kNanosecondsPerMicrosecond;
         ts
     }
 
@@ -380,12 +379,12 @@ impl TimeDelta {
 
     #[inline]
     pub unsafe fn FromHours(hours: i32) -> Self {
-        Self::new_isize((hours as isize).wrapping_mul(TimeConstants::kMicrosecondsPerHour))
+        Self::new_isize(hours as isize * TimeConstants::kMicrosecondsPerHour)
     }
 
     #[inline]
     pub unsafe fn FromMinutes(minutes: i32) -> Self {
-        Self::new_isize((minutes as isize).wrapping_mul(TimeConstants::kMicrosecondsPerMinute))
+        Self::new_isize(minutes as isize * TimeConstants::kMicrosecondsPerMinute)
     }
 
     #[inline]

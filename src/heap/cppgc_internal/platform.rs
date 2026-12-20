@@ -23,12 +23,12 @@ pub static g_page_allocator: rt::Global<*mut PageAllocator> = rt::Global::new(st
 pub unsafe fn CreateAllocatorIfNeeded(mut page_allocator: *mut PageAllocator) -> *mut PageAllocator {
     if page_allocator.is_null() {
         if CreateAllocatorIfNeeded_default_page_allocator_guard.begin() {
-            LeakyObject::<crate::src::base::page_allocator::PageAllocator, 24>::base_ctor_233_39f90(
+            LeakyObject::<crate::src::base::page_allocator::PageAllocator>::base_ctor_233_39f90(
                 CreateAllocatorIfNeeded_default_page_allocator.p(),
             );
             CreateAllocatorIfNeeded_default_page_allocator_guard.end();
         }
-        page_allocator = LeakyObject::<crate::src::base::page_allocator::PageAllocator, 24>::base_get_79fc9(
+        page_allocator = LeakyObject::<crate::src::base::page_allocator::PageAllocator>::base_get_79fc9(
             CreateAllocatorIfNeeded_default_page_allocator.p(),
         ) as *mut PageAllocator;
     }
@@ -36,7 +36,7 @@ pub unsafe fn CreateAllocatorIfNeeded(mut page_allocator: *mut PageAllocator) ->
 }
 
 pub static CreateAllocatorIfNeeded_default_page_allocator: rt::Global<
-    LeakyObject<crate::src::base::page_allocator::PageAllocator, 24>,
+    LeakyObject<crate::src::base::page_allocator::PageAllocator>,
 > = rt::Global::zeroed();
 
 pub static CreateAllocatorIfNeeded_default_page_allocator_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -80,16 +80,14 @@ impl Platform {
     /// trace data without effect.
     pub unsafe fn GetTracingController(this: *mut Self) -> *mut TracingController {
         if Platform_GetTracingController_tracing_controller_guard.begin() {
-            LeakyObject::<TracingController, 8>::base_ctor_233_9b7d5(
-                Platform_GetTracingController_tracing_controller.p(),
-            );
+            LeakyObject::<TracingController>::base_ctor_233_9b7d5(Platform_GetTracingController_tracing_controller.p());
             Platform_GetTracingController_tracing_controller_guard.end();
         }
-        LeakyObject::<TracingController, 8>::base_get_79fc9(Platform_GetTracingController_tracing_controller.p())
+        LeakyObject::<TracingController>::base_get_79fc9(Platform_GetTracingController_tracing_controller.p())
     }
 }
 
-pub static Platform_GetTracingController_tracing_controller: rt::Global<LeakyObject<TracingController, 8>> =
+pub static Platform_GetTracingController_tracing_controller: rt::Global<LeakyObject<TracingController>> =
     rt::Global::zeroed();
 
 pub static Platform_GetTracingController_tracing_controller_guard: rt::StaticGuard = rt::StaticGuard::new();

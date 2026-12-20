@@ -94,7 +94,7 @@ impl Managed<WithSharedManagedTag> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
                 Isolate::shared_space_isolate(isolate)
             } else {
@@ -153,7 +153,7 @@ impl TrustedManaged<DeleteCounter> {
             ),
         );
         ExternalMemoryAccounter::Increase(
-            destructor as *mut ExternalMemoryAccounter,
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
             isolate as *mut crate::include::v8_isolate::Isolate,
             estimated_size,
         );

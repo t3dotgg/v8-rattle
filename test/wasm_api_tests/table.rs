@@ -257,7 +257,7 @@ impl WasmCapiTest_Table_Test {
             size_of::<[u8; 2]>(),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
         );
-        let mut g_code: [u8; 2] = [kExprI32Const as u8, (42i32 & ((1 << 7) - 1)) as u8];
+        let mut g_code: [u8; 2] = [kExprI32Const as u8, 42 & (1u8 << 7).wrapping_sub(1)];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
             basic_string_view::<i8, char_traits_i8> {

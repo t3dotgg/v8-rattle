@@ -47,10 +47,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_TracingController_f7ec3, op_eq, unique_ptr_Allocator, unique_ptr_Entry, unique_ptr_map_string_i32,
 };
 use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b,
-    pair_const_string_unique_ptr_Entry,
-};
+use crate::lib::__utility::pair::{pair_a550, pair_const_string_unique_ptr_Entry};
 use crate::lib::__vector::vector::vector_FeedbackSlot;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::map::map_string_i32;
@@ -128,6 +125,7 @@ use crate::test_::unittests::wasm::wasm_usecounters::CompileType;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, Test_Setup_should_be_spelled_SetUp, WithParamInterface_vtable,
 };
+use rt::offset_of;
 
 /// counter_lookup_callback doesn't pass through any state information about
 /// the current Isolate, so we have to store the current counter map somewhere.
@@ -281,7 +279,7 @@ impl CrashKeyStore {
         let end_1 = unordered_map_string_unique_ptr_Entry::end_const(&raw const (*this).entries_);
         while !__Cr_op_eq_T_T_7a4cb::<basic_string<i8>, unique_ptr_Entry>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, unique_ptr_Entry>(parts);
+            let name = &raw const (*parts).first;
             unordered_set_string::__Cr_insert_string_ref_26f79(ret, name);
             __hash_map_const_iterator::<__hash_const_iterator_84fe>::op_inc(&raw mut begin_1);
         }
@@ -290,25 +288,24 @@ impl CrashKeyStore {
 
     pub unsafe fn AllocateKey(this: *mut Self, mut key: *const i8, size: CrashKeySize) -> *mut rt::c_void {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        let mut parts = unordered_map_string_unique_ptr_Entry::emplace_i8_ptr_ref_mutrtcvoid(
-            &raw mut (*this).entries_,
-            &raw mut key,
-            &mut std::ptr::null_mut::<rt::c_void>(),
-        );
-        let it = __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator_17f6>, bool>(&raw mut parts);
-        let inserted = __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator_17f6>, bool>(&raw mut parts);
-        if *inserted
+        let pair_a550 { first: it, second: inserted } =
+            unordered_map_string_unique_ptr_Entry::emplace_i8_ptr_ref_mutrtcvoid(
+                &raw mut (*this).entries_,
+                &raw mut key,
+                &mut std::ptr::null_mut::<rt::c_void>(),
+            );
+        if inserted
             || op_eq::<CrashKeyStore_Entry, __Cr_default_delete_b7b17<CrashKeyStore_Entry>>(
-                (*(*it).op_arrow()).second,
+                (*it.op_arrow()).second,
                 std::ptr::null_mut::<rt::c_void>(),
             )
         {
             unique_ptr_Entry::op_assign_unique_ptr_Entry_ref(
-                &raw mut (*(*it).op_arrow()).second,
+                &raw mut (*it.op_arrow()).second,
                 &mut rt::scoped(make_unique_Entry_0()).0,
             );
         }
-        let entry_ptr = (*(*it).op_arrow()).second.get();
+        let entry_ptr = (*it.op_arrow()).second.get();
         (*entry_ptr).size = size;
         <basic_string<i8>>::clear(&raw mut (*entry_ptr).value);
         entry_ptr as *mut rt::c_void
@@ -322,7 +319,7 @@ impl CrashKeyStore {
         let end_1 = unordered_map_string_unique_ptr_Entry::end(&raw mut (*this).entries_);
         while !__Cr_op_eq_T_T_95895::<basic_string<i8>, unique_ptr_Entry>(begin_1, end_1) {
             let parts = begin_1.op_deref() as *const pair_const_string_unique_ptr_Entry;
-            let entry_holder = __Cr_get_T_604_94f2d::<basic_string<i8>, unique_ptr_Entry>(parts);
+            let entry_holder = &raw const (*parts).second;
             if (*entry_holder).get() == entry {
                 found = true;
                 break;
@@ -337,6 +334,8 @@ impl CrashKeyStore {
 /// This tag value has been picked arbitrarily between 0 and
 /// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kTestConfigTag: u16 = 14;
+
+const _: () = assert!((kTestConfigTag as i32) < 40);
 
 /// Used for wrapping passing raw pointers to Api callbacks.
 pub unsafe fn MakeData(isolate: *mut Isolate, pointer: *mut rt::c_void) -> Local<External> {
@@ -414,21 +413,33 @@ pub static WithDefaultPlatformMixin_356f_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>,
+            base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
             destroy: |p0| unsafe {
                 WithDefaultPlatformMixin::<TestWithParam_tuple_ValueType_bool_SharedFlag>::v8_dtor_0b68e(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>,
+                        base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                    ))
                         as *mut WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>,
                 )
             },
             delete: |p0| unsafe {
                 WithDefaultPlatformMixin::<TestWithParam_tuple_ValueType_bool_SharedFlag>::v8_dtor_0b68e(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>,
+                        base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                    ))
                         as *mut WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>,
+                    base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -455,19 +466,31 @@ pub static WithDefaultPlatformMixin_cf04_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
+            base.base_WithParamInterface_tuple_ValueType_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
             destroy: |p0| unsafe {
                 WithDefaultPlatformMixin::<TestWithParam_tuple_ValueType_SharedFlag>::v8_dtor_fdaf3(
-                    (p0 as *mut u8).sub(16) as *mut WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
+                        base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                    )) as *mut WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
                 )
             },
             delete: |p0| unsafe {
                 WithDefaultPlatformMixin::<TestWithParam_tuple_ValueType_SharedFlag>::v8_dtor_fdaf3(
-                    (p0 as *mut u8).sub(16) as *mut WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
+                        base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                    )) as *mut WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>,
+                    base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -494,19 +517,29 @@ pub static WithDefaultPlatformMixin_TestWithParam_AddressType_VTABLE: rt::Const<
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithDefaultPlatformMixin<TestWithParam_AddressType>,
+            base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
-                WithDefaultPlatformMixin::<TestWithParam_AddressType>::v8_dtor_6aea4(
-                    (p0 as *mut u8).sub(16) as *mut WithDefaultPlatformMixin<TestWithParam_AddressType>
-                )
+                WithDefaultPlatformMixin::<TestWithParam_AddressType>::v8_dtor_6aea4((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_AddressType>,
+                    base.base_WithParamInterface_AddressType
+                ))
+                    as *mut WithDefaultPlatformMixin<TestWithParam_AddressType>)
             },
             delete: |p0| unsafe {
-                WithDefaultPlatformMixin::<TestWithParam_AddressType>::v8_dtor_6aea4(
-                    (p0 as *mut u8).sub(16) as *mut WithDefaultPlatformMixin<TestWithParam_AddressType>
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WithDefaultPlatformMixin::<TestWithParam_AddressType>::v8_dtor_6aea4((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_AddressType>,
+                    base.base_WithParamInterface_AddressType
+                ))
+                    as *mut WithDefaultPlatformMixin<TestWithParam_AddressType>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_AddressType>,
+                    base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -533,19 +566,29 @@ pub static WithDefaultPlatformMixin_TestWithParam_CompileType_VTABLE: rt::Const<
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithDefaultPlatformMixin<TestWithParam_CompileType>,
+            base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithDefaultPlatformMixin::<TestWithParam_CompileType>::v8_dtor_f3b4d(
-                    (p0 as *mut u8).sub(16) as *mut WithDefaultPlatformMixin<TestWithParam_CompileType>
-                )
+                WithDefaultPlatformMixin::<TestWithParam_CompileType>::v8_dtor_f3b4d((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                    base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WithDefaultPlatformMixin<TestWithParam_CompileType>)
             },
             delete: |p0| unsafe {
-                WithDefaultPlatformMixin::<TestWithParam_CompileType>::v8_dtor_f3b4d(
-                    (p0 as *mut u8).sub(16) as *mut WithDefaultPlatformMixin<TestWithParam_CompileType>
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WithDefaultPlatformMixin::<TestWithParam_CompileType>::v8_dtor_f3b4d((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                    base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WithDefaultPlatformMixin<TestWithParam_CompileType>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                    base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1339,21 +1382,33 @@ pub static WithIsolateMixin_8a43_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+            base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
                 <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_dtor_61f34(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+                        base.base.base_WithParamInterface_CompileType
+                    ))
                         as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
                 )
             },
             delete: |p0| unsafe {
                 <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_dtor_61f34(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+                        base.base.base_WithParamInterface_CompileType
+                    ))
                         as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+                    base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2293,15 +2348,28 @@ pub static WithIsolateScopeMixin_b68d_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(WithIsolateScopeMixin_b68d, base.base.base.base_WithParamInterface_CompileType)
+            as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithIsolateScopeMixin_b68d::v8_dtor_9334d((p0 as *mut u8).sub(16) as *mut WithIsolateScopeMixin_b68d)
+                WithIsolateScopeMixin_b68d::v8_dtor_9334d(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(WithIsolateScopeMixin_b68d, base.base.base.base_WithParamInterface_CompileType))
+                        as *mut WithIsolateScopeMixin_b68d,
+                )
             },
             delete: |p0| unsafe {
-                WithIsolateScopeMixin_b68d::v8_dtor_9334d((p0 as *mut u8).sub(16) as *mut WithIsolateScopeMixin_b68d);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WithIsolateScopeMixin_b68d::v8_dtor_9334d(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(WithIsolateScopeMixin_b68d, base.base.base.base_WithParamInterface_CompileType))
+                        as *mut WithIsolateScopeMixin_b68d,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(WithIsolateScopeMixin_b68d, base.base.base.base_WithParamInterface_CompileType))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -3372,19 +3440,29 @@ pub static WithContextMixin_0b43_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithContextMixin<WithIsolateScopeMixin_b68d>,
+            base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380(
-                    (p0 as *mut u8).sub(16) as *mut WithContextMixin<WithIsolateScopeMixin_b68d>
-                )
+                WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380((p0 as *mut u8).sub(offset_of!(
+                    WithContextMixin<WithIsolateScopeMixin_b68d>,
+                    base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WithContextMixin<WithIsolateScopeMixin_b68d>)
             },
             delete: |p0| unsafe {
-                WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380(
-                    (p0 as *mut u8).sub(16) as *mut WithContextMixin<WithIsolateScopeMixin_b68d>
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380((p0 as *mut u8).sub(offset_of!(
+                    WithContextMixin<WithIsolateScopeMixin_b68d>,
+                    base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WithContextMixin<WithIsolateScopeMixin_b68d>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithContextMixin<WithIsolateScopeMixin_b68d>,
+                    base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -4292,7 +4370,7 @@ impl PrintExtension {
                 }
                 rt::printf(c"%s".as_ptr(), rt::va!(String__Utf8Value::op_deref(str_)));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::printf(c"\n".as_ptr(), rt::va!());
     }
@@ -4585,21 +4663,33 @@ pub static WithInternalIsolateMixin_3017_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
+            base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
                 WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_dtor_9d43a(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
+                        base.base.base.base.base.base_WithParamInterface_CompileType
+                    ))
                         as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
                 )
             },
             delete: |p0| unsafe {
                 WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_dtor_9d43a(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
+                        base.base.base.base.base.base_WithParamInterface_CompileType
+                    ))
                         as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
+                    base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -5229,9 +5319,9 @@ pub static WithZoneMixin_3cb5_VTABLE: rt::Const<(rt::VTable<WithZoneMixin_vtable
         WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::internal_dtor_1b7fc(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) }, TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) }, TestBody: |p0| rt::pure_virtual(), Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) } } },
-    rt::VTable { offset_to_top: -16, type_info: std::ptr::null(), slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> { destroy: |p0| unsafe { WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::internal_dtor_1b7fc((p0 as *mut u8).sub(16) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>) }, delete: |p0| unsafe {
-        WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::internal_dtor_1b7fc((p0 as *mut u8).sub(16) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>);
-        rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+    rt::VTable { offset_to_top: -(offset_of!(WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag) as isize), type_info: std::ptr::null(), slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> { destroy: |p0| unsafe { WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::internal_dtor_1b7fc((p0 as *mut u8).sub(offset_of!(WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag)) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>) }, delete: |p0| unsafe {
+        WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>::internal_dtor_1b7fc((p0 as *mut u8).sub(offset_of!(WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag)) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>);
+        rt::operator_delete((p0 as *mut u8).sub(offset_of!(WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_bool_SharedFlag>>, base.base.base_WithParamInterface_tuple_ValueType_bool_SharedFlag)) as *mut rt::c_void);
     }, _of: std::marker::PhantomData } },
 ));
 
@@ -5282,18 +5372,27 @@ pub static WithZoneMixin_9a1a_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>,
+            base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
             destroy: |p0| unsafe {
                 WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::internal_dtor_bafcf(
-                    (p0 as *mut u8).sub(16)
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>,
+                        base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                    ))
                         as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>,
                 )
             },
             delete: |p0| unsafe {
-                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::internal_dtor_bafcf((p0 as *mut u8).sub(16) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>::internal_dtor_bafcf((p0 as *mut u8).sub(offset_of!(WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>, base.base.base_WithParamInterface_tuple_ValueType_SharedFlag)) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_tuple_ValueType_SharedFlag>>,
+                    base.base.base_WithParamInterface_tuple_ValueType_SharedFlag
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -5346,19 +5445,31 @@ pub static WithZoneMixin_fd04_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+            base.base.base_WithParamInterface_AddressType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<AddressType> {
             destroy: |p0| unsafe {
                 WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::internal_dtor_4147d(
-                    (p0 as *mut u8).sub(16) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                        base.base.base_WithParamInterface_AddressType
+                    )) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
                 )
             },
             delete: |p0| unsafe {
                 WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam_AddressType>>::internal_dtor_4147d(
-                    (p0 as *mut u8).sub(16) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                        base.base.base_WithParamInterface_AddressType
+                    )) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>>,
+                    base.base.base_WithParamInterface_AddressType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -5460,15 +5571,27 @@ pub static WithZoneMixin_fcdb_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WithZoneMixin_fcdb,
+            base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithZoneMixin_fcdb::internal_dtor_f7245((p0 as *mut u8).sub(16) as *mut WithZoneMixin_fcdb)
+                WithZoneMixin_fcdb::internal_dtor_f7245((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin_fcdb,
+                    base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WithZoneMixin_fcdb)
             },
             delete: |p0| unsafe {
-                WithZoneMixin_fcdb::internal_dtor_f7245((p0 as *mut u8).sub(16) as *mut WithZoneMixin_fcdb);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WithZoneMixin_fcdb::internal_dtor_f7245((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin_fcdb,
+                    base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WithZoneMixin_fcdb);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin_fcdb,
+                    base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },

@@ -7,15 +7,13 @@
 
 use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_i32, atomic_u8};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::__Cr_function_fn_c0c0a;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_da23, optional_209d};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair, pair_DirectHandle_Map_aa6b,
-};
-use crate::lib::tuple::tuple_971a;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_DirectHandle_Map_aa6b};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::base::bit_field::{
@@ -28,7 +26,7 @@ use crate::src::base::bit_field::{
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_cba87, base_CmpEQImpl_i32_T_443_64a3b};
 use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
 use crate::src::base::platform::mutex::{LockGuard, Mutex, MutexGuardIf};
-use crate::src::base::small_vector::{SmallVector_i32_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_VectorOf_T_256_3829b, base_Vector_02473};
 use crate::src::builtins::builtins::{Builtin, Builtins};
@@ -39,15 +37,15 @@ use crate::src::common::globals::{
     KeyedAccessLoadMode, KeyedAccessStoreMode, LanguageMode, LanguageModeSize, RelaxedLoadTag, RelaxedStoreTag,
     SpeculationMode, StoreModeIsInBounds, TypeOfFeedback, TypeOfFeedback_Result_, TypeofMode, allocation_type,
     for_in_feedback, heap_object_reference_type, ic_check_type, inline_cache_state, is_strict, kAcquireLoad,
-    kDontAdapt, kInt32Size, kMaxInt, kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore, kReleaseStore, kTaggedSize,
-    kUInt16Size, keyed_access_load_mode, keyed_access_store_mode, language_mode, speculation_mode, typeof_mode,
+    kDontAdapt, kInt32Size, kMaxInt, kObjectAlignment, kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore,
+    kReleaseStore, kTaggedSize, kUInt16Size, keyed_access_load_mode, keyed_access_store_mode, language_mode,
+    speculation_mode, typeof_mode,
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda;
 use crate::src::copies::base::bits::CountPopulation_u32;
 use crate::src::copies::base::logging::{
     CmpEQImpl_6299, CmpEQImpl_CodeKind_CodeKind, CmpGEImpl_i32_i32, CmpGTImpl_u32_i32, CmpLTImpl_u32_u32,
 };
-use crate::src::copies::lib::tuple::tie_a2c3;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
@@ -2133,10 +2131,7 @@ impl FeedbackNexus {
     }
 
     pub unsafe fn ic_state(this: *const Self) -> InlineCacheState {
-        let mut feedback = Tagged_MaybeObject::internal_new_50c0a();
-        let mut extra = Tagged_MaybeObject::internal_new_50c0a();
-        let mut t_2 = Self::GetFeedbackPair(this);
-        tuple_971a::op_assign_4bf8(&mut tie_a2c3(&raw mut feedback, &raw mut extra), &raw mut t_2);
+        let pair { first: feedback, second: extra } = Self::GetFeedbackPair(this);
         match Self::kind(this) {
             feedback_slot_kind::kLiteral => {
                 if IsSmi_0_usize(feedback.base) {
@@ -2767,10 +2762,9 @@ impl FeedbackNexus {
         let array = Self::CreateArrayOfSize(this, receiver_count.wrapping_mul(2));
         let mut insert_at_idx: u32 = 0;
         for current in 0..receiver_count {
-            let mut parts = MapsAndHandlers::op_index(maps_and_handlers, current as usize);
-            let map = __Cr_get_T_610_8d36b::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-            let handler = __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-            if Map::is_deprecated((*map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            let pair_DirectHandle_Map_aa6b { first: map, second: handler } =
+                MapsAndHandlers::op_index(maps_and_handlers, current as usize);
+            if Map::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 continue;
             }
             <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
@@ -2778,7 +2772,7 @@ impl FeedbackNexus {
                     as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                    (*map).internal_op_deref_const_6bcd5(),
+                    map.internal_op_deref_const_6bcd5(),
                 )),
                 kDefaultMode,
             );
@@ -2787,16 +2781,15 @@ impl FeedbackNexus {
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                     as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
-                (*handler).op_deref(),
+                handler.op_deref(),
                 kDefaultMode,
             );
             insert_at_idx = insert_at_idx.wrapping_add(1);
         }
         for current in 0..receiver_count {
-            let mut parts_2 = MapsAndHandlers::op_index(maps_and_handlers, current as usize);
-            let map = __Cr_get_T_610_8d36b::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts_2);
-            let handler = __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts_2);
-            if !Map::is_deprecated((*map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            let pair_DirectHandle_Map_aa6b { first: map, second: handler } =
+                MapsAndHandlers::op_index(maps_and_handlers, current as usize);
+            if !Map::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 continue;
             }
             <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
@@ -2804,7 +2797,7 @@ impl FeedbackNexus {
                     as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                    (*map).internal_op_deref_const_6bcd5(),
+                    map.internal_op_deref_const_6bcd5(),
                 )),
                 kDefaultMode,
             );
@@ -2813,7 +2806,7 @@ impl FeedbackNexus {
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                     as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
-                (*handler).op_deref(),
+                handler.op_deref(),
                 kDefaultMode,
             );
             insert_at_idx = insert_at_idx.wrapping_add(1);
@@ -2843,7 +2836,7 @@ impl FeedbackNexus {
             rt::local!(it, FeedbackIterator);
             FeedbackIterator::ctor(it, this);
             while !FeedbackIterator::done(it) {
-                <DirectHandleSmallVector<Map, 4>>::push_back(
+                DirectHandleSmallVector::<Map, 4>::push_back(
                     maps,
                     DirectHandle::<Map>::internal_new_T_674_f08ef(
                         (*Self::config(this)).NewHandle_T::<Map>(FeedbackIterator::map(it)),
@@ -2980,9 +2973,8 @@ impl FeedbackNexus {
         let mut begin_1 = MapsAndHandlers::begin(maps_and_handlers);
         let end_1 = MapsAndHandlers::end(maps_and_handlers);
         while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let mut parts = begin_1.op_deref();
-            let handler = __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
-            mode = GeneralizeKeyedAccessLoadMode(mode, LoadHandler::GetKeyedAccessLoadMode((*handler).op_deref()));
+            let handler = begin_1.op_deref().second;
+            mode = GeneralizeKeyedAccessLoadMode(mode, LoadHandler::GetKeyedAccessLoadMode(handler.op_deref()));
             MapsAndHandlers_Iterator_::op_inc(&raw mut begin_1);
         }
         mode
@@ -3048,14 +3040,12 @@ impl FeedbackNexus {
         let end_1 = MapsAndHandlers::end(maps_and_handlers);
         'outer: while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_1, end_1) {
             'next: {
-                let mut parts = begin_1.op_deref();
-                let maybe_code_handler =
-                    __Cr_get_T_610_04e97::<DirectHandle<Map>, MaybeObjectDirectHandle>(&raw mut parts);
+                let maybe_code_handler = begin_1.op_deref().second;
                 // The first handler that isn't the slow handler will have the bits we need.
                 let builtin_handler: Builtin =
-                    if IsStoreHandler((*maybe_code_handler).object().internal_op_deref_const_1a7e3()) {
+                    if IsStoreHandler(maybe_code_handler.object().internal_op_deref_const_1a7e3()) {
                         let data_handler = internal_Cast_T_SourceLocation_520_cef79::<Object, StoreHandler>(
-                            (*maybe_code_handler).object(),
+                            maybe_code_handler.object(),
                             SourceLocation::CurrentIfDebug(),
                         );
                         if IsSmi_Tagged_Object(
@@ -3089,9 +3079,9 @@ impl FeedbackNexus {
                             );
                             Code::builtin_id(code.op_arrow())
                         }
-                    } else if IsSmi_Tagged_Object((*maybe_code_handler).object().internal_op_deref_const_1a7e3()) {
+                    } else if IsSmi_Tagged_Object(maybe_code_handler.object().internal_op_deref_const_1a7e3()) {
                         // Skip for Proxy Handlers.
-                        if (*maybe_code_handler)
+                        if maybe_code_handler
                             .object()
                             .internal_op_deref_const_1a7e3()
                             .base
@@ -3100,13 +3090,13 @@ impl FeedbackNexus {
                             break 'next;
                         }
                         // Decode the KeyedAccessStoreMode information from the Handler.
-                        mode = StoreHandler::GetKeyedAccessStoreMode((*maybe_code_handler).op_deref());
+                        mode = StoreHandler::GetKeyedAccessStoreMode(maybe_code_handler.op_deref());
                         if !StoreModeIsInBounds(mode) {
                             return mode;
                         }
                         break 'next;
                     } else if IsDefineKeyedOwnICKind(Self::kind(this)) {
-                        mode = StoreHandler::GetKeyedAccessStoreMode((*maybe_code_handler).op_deref());
+                        mode = StoreHandler::GetKeyedAccessStoreMode(maybe_code_handler.op_deref());
                         if !StoreModeIsInBounds(mode) {
                             return mode;
                         }
@@ -3114,7 +3104,7 @@ impl FeedbackNexus {
                     } else {
                         // Element store without prototype chain check.
                         let code = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<Code>(
-                            (*maybe_code_handler).object().internal_op_deref_const_1a7e3(),
+                            maybe_code_handler.object().internal_op_deref_const_1a7e3(),
                             SourceLocation::CurrentIfDebug(),
                         );
                         Code::builtin_id(code.op_arrow())
@@ -3392,7 +3382,7 @@ pub mod feedback_slot_kind {
 pub struct MapsAndHandlers {
     pub maps_: DirectHandleSmallVector<Map, 4>,
     pub handlers_: DirectHandleSmallVector<Object, 4>,
-    pub handlers_reference_types_: SmallVector_i32_4,
+    pub handlers_reference_types_: base_SmallVector_fb147<i32, 4>,
 }
 
 impl rt::Destroy for MapsAndHandlers {
@@ -3403,46 +3393,48 @@ impl rt::Destroy for MapsAndHandlers {
 impl MapsAndHandlers {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_i32_4::base_dtor_3888b(&raw mut (*this).handlers_reference_types_);
-        <DirectHandleSmallVector<Object, 4>>::dtor(&raw mut (*this).handlers_);
-        <DirectHandleSmallVector<Map, 4>>::dtor(&raw mut (*this).maps_);
+        <base_SmallVector_fb147<i32, 4>>::base_dtor_3888b(&raw mut (*this).handlers_reference_types_);
+        DirectHandleSmallVector::<Object, 4>::dtor(&raw mut (*this).handlers_);
+        DirectHandleSmallVector::<Map, 4>::dtor(&raw mut (*this).maps_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(&raw mut (*this).maps_, isolate);
-        <DirectHandleSmallVector<Object, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
+        DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(&raw mut (*this).maps_, isolate);
+        DirectHandleSmallVector::<Object, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
             &raw mut (*this).handlers_,
             isolate,
         );
-        SmallVector_i32_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).handlers_reference_types_);
+        <base_SmallVector_fb147<i32, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(
+            &raw mut (*this).handlers_reference_types_,
+        );
     }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        <DirectHandleSmallVector<Map, 4>>::empty(&raw const (*this).maps_)
+        DirectHandleSmallVector::<Map, 4>::empty(&raw const (*this).maps_)
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { <DirectHandleSmallVector<Map, 4>>::size(&raw const (*this).maps_) }
+    pub unsafe fn size(this: *const Self) -> usize { DirectHandleSmallVector::<Map, 4>::size(&raw const (*this).maps_) }
 
     #[inline]
     pub unsafe fn reserve(this: *mut Self, capacity: usize) {
-        <DirectHandleSmallVector<Map, 4>>::reserve(&raw mut (*this).maps_, capacity);
-        <DirectHandleSmallVector<Object, 4>>::reserve(&raw mut (*this).handlers_, capacity);
+        DirectHandleSmallVector::<Map, 4>::reserve(&raw mut (*this).maps_, capacity);
+        DirectHandleSmallVector::<Object, 4>::reserve(&raw mut (*this).handlers_, capacity);
     }
 
     #[inline]
     pub unsafe fn op_index(this: *const Self, i: usize) -> pair_DirectHandle_Map_aa6b {
         let mut handler = MaybeObjectDirectHandle::new();
-        match *SmallVector_i32_4::op_index_const(&raw const (*this).handlers_reference_types_, i) {
+        match *<base_SmallVector_fb147<i32, 4>>::op_index_const(&raw const (*this).handlers_reference_types_, i) {
             heap_object_reference_type::STRONG => {
                 handler = MaybeObjectDirectHandle::new_DirectHandle_Object(
-                    *<DirectHandleSmallVector<Object, 4>>::op_index_const(&raw const (*this).handlers_, i),
+                    *DirectHandleSmallVector::<Object, 4>::op_index_const(&raw const (*this).handlers_, i),
                 );
             }
             heap_object_reference_type::WEAK => {
-                handler = MaybeObjectDirectHandle::Weak(*<DirectHandleSmallVector<Object, 4>>::op_index_const(
+                handler = MaybeObjectDirectHandle::Weak(*DirectHandleSmallVector::<Object, 4>::op_index_const(
                     &raw const (*this).handlers_,
                     i,
                 ));
@@ -3450,21 +3442,22 @@ impl MapsAndHandlers {
             _ => {}
         }
         pair_DirectHandle_Map_aa6b::__Cr_new_T_T_155_a811d(
-            *<DirectHandleSmallVector<Map, 4>>::op_index_const(&raw const (*this).maps_, i),
+            *DirectHandleSmallVector::<Map, 4>::op_index_const(&raw const (*this).maps_, i),
             handler,
         )
     }
 
     #[inline]
     pub unsafe fn set_map(this: *mut Self, i: usize, map: DirectHandle<Map>) {
-        *<DirectHandleSmallVector<Map, 4>>::op_index(&raw mut (*this).maps_, i) = map;
+        *DirectHandleSmallVector::<Map, 4>::op_index(&raw mut (*this).maps_, i) = map;
     }
 
     #[inline]
     pub unsafe fn set_handler(this: *mut Self, i: usize, handler: MaybeObjectDirectHandle) {
-        *<DirectHandleSmallVector<Object, 4>>::op_index(&raw mut (*this).handlers_, i) =
+        *DirectHandleSmallVector::<Object, 4>::op_index(&raw mut (*this).handlers_, i) =
             if handler.is_null() { DirectHandle::<Object>::new() } else { handler.object() };
-        *SmallVector_i32_4::op_index(&raw mut (*this).handlers_reference_types_, i) = handler.reference_type();
+        *<base_SmallVector_fb147<i32, 4>>::op_index(&raw mut (*this).handlers_reference_types_, i) =
+            handler.reference_type();
     }
 }
 
@@ -3497,12 +3490,15 @@ impl MapsAndHandlers_Iterator_ {
 impl MapsAndHandlers {
     #[inline]
     pub unsafe fn emplace_back(this: *mut Self, map: DirectHandle<Map>, handler: MaybeObjectDirectHandle) {
-        <DirectHandleSmallVector<Map, 4>>::push_back(&raw mut (*this).maps_, map);
-        <DirectHandleSmallVector<Object, 4>>::push_back(
+        DirectHandleSmallVector::<Map, 4>::push_back(&raw mut (*this).maps_, map);
+        DirectHandleSmallVector::<Object, 4>::push_back(
             &raw mut (*this).handlers_,
             if handler.is_null() { DirectHandle::<Object>::new() } else { handler.object() },
         );
-        SmallVector_i32_4::push_back(&raw mut (*this).handlers_reference_types_, handler.reference_type());
+        <base_SmallVector_fb147<i32, 4>>::base_push_back_T_935c9(
+            &raw mut (*this).handlers_reference_types_,
+            handler.reference_type(),
+        );
     }
 
     #[inline]
@@ -3515,7 +3511,7 @@ impl MapsAndHandlers {
 
     #[inline]
     pub unsafe fn maps(this: *mut Self) -> base_Vector_02473<DirectHandle<Map>> {
-        base_VectorOf_T_256_3829b::<Map, 4, 32>(&raw mut (*this).maps_)
+        base_VectorOf_T_256_3829b::<Map, 4>(&raw mut (*this).maps_)
     }
 }
 
@@ -3768,6 +3764,9 @@ impl FeedbackVector {
     }
 }
 
+const _: () =
+    assert!(FeedbackVector::kHeaderSize as isize % kObjectAlignment == 0, "Header must be padded for alignment");
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorSpec {
@@ -3782,7 +3781,7 @@ impl FeedbackVectorSpec {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         (*this).slot_kinds_ = ZoneVector::<u8>::new(zone);
         (*this).create_closure_parameter_counts_ = ZoneVector::<u16>::new(zone);
-        ZoneVector::<u8>::internal_reserve_usize_5e1d3(&raw mut (*this).slot_kinds_, 16);
+        ZoneVector::<u8>::internal_reserve_usize_880ad(&raw mut (*this).slot_kinds_, 16);
     }
 
     #[inline]
@@ -3940,7 +3939,7 @@ impl FeedbackVectorSpec {
 
     #[inline]
     pub unsafe fn append(this: *mut Self, kind: FeedbackSlotKind) {
-        ZoneVector::<u8>::internal_push_back_T_8c5cf(&raw mut (*this).slot_kinds_, &raw const kind);
+        ZoneVector::<u8>::internal_push_back_T_13f07(&raw mut (*this).slot_kinds_, &raw const kind);
     }
 }
 
@@ -3993,8 +3992,8 @@ impl FeedbackMetadata {
     pub unsafe fn SizeFor(slot_count: i32, create_closure_slot_count: i32) -> i32 {
         ((Self::kHeaderSize
             .wrapping_add(Self::word_count(slot_count).wrapping_mul(kInt32Size))
-            .wrapping_add(create_closure_slot_count.wrapping_mul(kUInt16Size)) as isize)
-            .wrapping_add(kObjectAlignmentMask)
+            .wrapping_add(create_closure_slot_count.wrapping_mul(kUInt16Size)) as isize
+            + kObjectAlignmentMask)
             & !kObjectAlignmentMask) as i32
     }
 
@@ -4009,6 +4008,15 @@ impl FeedbackMetadata {
 
     pub const kHeaderSize: i32 = size_of::<Self>() as i32;
 }
+
+// Verify that an empty hash field looks like a tagged object, but can't
+// possibly be confused with a pointer.
+const _: () = assert!((Name::kEmptyHashField & kHeapObjectTag) == kHeapObjectTag);
+
+const _: () = assert!(Name::kEmptyHashField == 3);
+
+// Verify that a set hash field will not look like a tagged object.
+const _: () = assert!(Name::kHashNotComputedMask == kHeapObjectTag);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -41,10 +41,7 @@ use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __Cr_op_ne_T_T_76893, __tree_const_iterator_238d,
     __tree_const_iterator_6d97, __tree_const_iterator_AddressRegion_518b, __tree_iterator_af71, __tree_node_f73a,
 };
-use crate::lib::__utility::pair::{
-    __Cr_get_T_598_ee0ff, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair,
-    pair_Vector_u8_JumpTablesRef, pair_const_usize_0dee,
-};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_Vector_u8_JumpTablesRef, pair_const_usize_0dee};
 use crate::lib::__vector::vector::{
     vector_CodeSpaceData, vector_ElementOfImplCorpusType, vector_JsType, vector_UnpublishedWasmCode,
     vector_VirtualMemory, vector_WasmCode_ptr, vector_WasmFunction, vector_i32, vector_pair_u32_u8,
@@ -74,7 +71,7 @@ use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpLEImpl_i32_i32, FatalNoS
 use crate::src::base::macros::{RoundDown_usize, RoundUp, RoundUp_usize};
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
-use crate::src::base::small_vector::{SmallVector_AddressRegion_1, base_kInlineSize_d423a};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d423a};
 use crate::src::base::string_format::{
     FormattedString_i8_array_u32, FormattedString_i8_array_usize_1dd6, FormattedString_i8_array_usize_399e,
     FormattedString_i8_array_usize_866e, base_FormattedString_04b8e, base_FormattedString_a08dd,
@@ -181,10 +178,16 @@ use crate::src::wasm::wasm_tier::{
     kNotForDebugging, kWithBreakpoints,
 };
 use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperHandle};
-use crate::src::wasm::well_known_imports::{WellKnownImport, WellKnownImportsList};
+use crate::src::wasm::well_known_imports::WellKnownImportsList;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_WasmCodePointer_5673;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_acbb;
 use rt::offset_of;
+
+// Check that {WasmCode} objects are sufficiently small. We create many of them,
+// often for rather small functions.
+// Increase the limit if needed, but first check if the size increase is
+// justified.
+const _: () = assert!(size_of::<WasmCode>() <= 128);
 
 impl DisjointAllocationPool {
     /// Merge the parameter region into this object. The assumption is that the
@@ -850,12 +853,12 @@ impl WasmCodeAllocator {
 pub const kNeedsToSplitRangeByReservations: bool = false;
 
 pub unsafe fn SplitRangeByReservationsIfNeeded(
-    ret: *mut SmallVector_AddressRegion_1,
+    ret: *mut base_SmallVector_fb147<AddressRegion, 1>,
     range: AddressRegion,
     owned_code_space: *const vector_VirtualMemory,
 ) {
     if !kNeedsToSplitRangeByReservations {
-        SmallVector_AddressRegion_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
+        <base_SmallVector_fb147<AddressRegion, 1>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
             ret,
             initializer_list::<AddressRegion> {
                 __begin_: &[range] as *const [AddressRegion; 1] as *const AddressRegion,
@@ -865,7 +868,7 @@ pub unsafe fn SplitRangeByReservationsIfNeeded(
         );
         return;
     }
-    SmallVector_AddressRegion_1::ctor::<{ base_kInlineSize_d423a }>(ret);
+    <base_SmallVector_fb147<AddressRegion, 1>>::ctor::<{ base_kInlineSize_d423a }>(ret);
     let _split_ranges = rt::guard(ret);
     let mut missing_begin = range.begin();
     let mut missing_end = range.end();
@@ -880,7 +883,7 @@ pub unsafe fn SplitRangeByReservationsIfNeeded(
             if overlap_begin >= overlap_end {
                 break 'next;
             }
-            SmallVector_AddressRegion_1::emplace_back_usize_ref_usize(
+            <base_SmallVector_fb147<AddressRegion, 1>>::emplace_back_usize_ref_usize(
                 ret,
                 &raw mut overlap_begin,
                 &mut overlap_end.wrapping_sub(overlap_begin),
@@ -947,7 +950,7 @@ pub unsafe fn ReservationSizeForWasmCode(
         RoundUp_64_usize(needed_size).wrapping_add(overhead).max(minimum_size).max(total_reserved_so_far / 4);
     let max_code_space_size = ((*v8_flags.p()).wasm_max_code_space_size_mb.to_u32() as usize).wrapping_mul(MB as usize);
     if minimum_size > max_code_space_size {
-        let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_94e51::base_op_shl_i8_array_ref_i8_array_ref_const_159_4e249(&base_FormattedString_i8_array_usize_i8_array_80684::base_op_shl_usize_ref_usize_ref_const_159_274f8(&base_FormattedString_i8_array_usize_52725::base_op_shl_i8_array_ref_i8_array_ref_const_159_dd5c9(&<base_FormattedString_a08dd<[i8; 31]>>::base_op_shl_usize_ref_usize_ref_const_159_7e66c(&base_FormattedString_04b8e::op_shl_i8_array_ref::<31>(&base_FormattedString_04b8e::new(), c"required reservation minimum (".as_ptr() as *const [i8; 31]), minimum_size), c") is bigger than supported maximum (".as_ptr() as *const [i8; 37]), max_code_space_size), c")".as_ptr() as *const [i8; 2]);
+        let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_94e51::base_op_shl_i8_array_ref_i8_array_ref_const_159_4e249(&base_FormattedString_i8_array_usize_i8_array_80684::base_op_shl_usize_ref_usize_ref_const_159_274f8(&base_FormattedString_i8_array_usize_52725::base_op_shl_i8_array_ref_i8_array_ref_const_159_dd5c9(&<base_FormattedString_a08dd<[i8; 31]>>::base_op_shl_usize_ref_usize_ref_const_159_7e66c(&base_FormattedString_04b8e::op_shl_i8_array_ref::<31>(&base_FormattedString_04b8e::new(), rt::literal(b"required reservation minimum (\0")), minimum_size), rt::literal(b") is bigger than supported maximum (\0")), max_code_space_size), rt::literal(b")\0"));
         V8::FatalProcessOutOfMemory(
             std::ptr::null_mut::<Isolate>(),
             c"Exceeding maximum wasm code space size".as_ptr(),
@@ -972,7 +975,7 @@ pub unsafe fn ReservationSizeForWrappers(mut needed_size: usize, total_reserved_
     let suggested_size = needed_size.max(total_reserved_so_far / 4);
     let max_code_space_size = ((*v8_flags.p()).wasm_max_code_space_size_mb.to_u32() as usize).wrapping_mul(MB as usize);
     if needed_size > max_code_space_size {
-        let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_94e51::base_op_shl_i8_array_ref_i8_array_ref_const_159_4e249(&base_FormattedString_i8_array_usize_i8_array_80684::base_op_shl_usize_ref_usize_ref_const_159_274f8(&base_FormattedString_i8_array_usize_52725::base_op_shl_i8_array_ref_i8_array_ref_const_159_dd5c9(&<base_FormattedString_a08dd<[i8; 31]>>::base_op_shl_usize_ref_usize_ref_const_159_7e66c(&base_FormattedString_04b8e::op_shl_i8_array_ref::<31>(&base_FormattedString_04b8e::new(), c"required reservation minimum (".as_ptr() as *const [i8; 31]), needed_size), c") is bigger than supported maximum (".as_ptr() as *const [i8; 37]), max_code_space_size), c")".as_ptr() as *const [i8; 2]);
+        let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_94e51::base_op_shl_i8_array_ref_i8_array_ref_const_159_4e249(&base_FormattedString_i8_array_usize_i8_array_80684::base_op_shl_usize_ref_usize_ref_const_159_274f8(&base_FormattedString_i8_array_usize_52725::base_op_shl_i8_array_ref_i8_array_ref_const_159_dd5c9(&<base_FormattedString_a08dd<[i8; 31]>>::base_op_shl_usize_ref_usize_ref_const_159_7e66c(&base_FormattedString_04b8e::op_shl_i8_array_ref::<31>(&base_FormattedString_04b8e::new(), rt::literal(b"required reservation minimum (\0")), needed_size), rt::literal(b") is bigger than supported maximum (\0")), max_code_space_size), rt::literal(b")\0"));
         V8::FatalProcessOutOfMemory(
             std::ptr::null_mut::<Isolate>(),
             c"Exceeding maximum wasm code space size".as_ptr(),
@@ -1047,7 +1050,7 @@ impl WasmCodeAllocator {
                 ReservationSizeForWrappers(size, total_reserved)
             };
             if reserve_size < size {
-                let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_61fd2::base_op_shl_i8_array_ref_i8_array_ref_const_159_80a9f(&base_FormattedString_i8_array_usize_i8_array_a9a0a::base_op_shl_usize_ref_usize_ref_const_159_04b6a(&base_FormattedString_i8_array_usize_3b078::base_op_shl_i8_array_ref_i8_array_ref_const_159_b853c(&<base_FormattedString_a08dd<[i8; 26]>>::base_op_shl_usize_ref_usize_ref_const_159_5ef5e(&base_FormattedString_04b8e::op_shl_i8_array_ref::<26>(&base_FormattedString_04b8e::new(), c"cannot reserve space for ".as_ptr() as *const [i8; 26]), size), c"bytes of code (maximum reservation size is ".as_ptr() as *const [i8; 44]), reserve_size), c")".as_ptr() as *const [i8; 2]);
+                let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_61fd2::base_op_shl_i8_array_ref_i8_array_ref_const_159_80a9f(&base_FormattedString_i8_array_usize_i8_array_a9a0a::base_op_shl_usize_ref_usize_ref_const_159_04b6a(&base_FormattedString_i8_array_usize_3b078::base_op_shl_i8_array_ref_i8_array_ref_const_159_b853c(&<base_FormattedString_a08dd<[i8; 26]>>::base_op_shl_usize_ref_usize_ref_const_159_5ef5e(&base_FormattedString_04b8e::op_shl_i8_array_ref::<26>(&base_FormattedString_04b8e::new(), rt::literal(b"cannot reserve space for \0")), size), rt::literal(b"bytes of code (maximum reservation size is \0")), reserve_size), rt::literal(b")\0"));
                 V8::FatalProcessOutOfMemory(
                     std::ptr::null_mut::<Isolate>(),
                     c"Grow wasm code space".as_ptr(),
@@ -1065,7 +1068,7 @@ impl WasmCodeAllocator {
             WasmCodeManager::TryAllocate(new_mem, code_manager, reserve_size);
             let _new_mem = rt::guard(new_mem);
             if !VirtualMemory::IsReserved(new_mem) {
-                let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_d6244::base_op_shl_i8_array_ref_i8_array_ref_const_159_ae33b(&base_FormattedString_i8_array_usize_i8_array_e2976::base_op_shl_usize_ref_usize_ref_const_159_856f8(&base_FormattedString_i8_array_usize_b117b::base_op_shl_i8_array_ref_i8_array_ref_const_159_1845d(&<base_FormattedString_a08dd<[i8; 34]>>::base_op_shl_usize_ref_usize_ref_const_159_41fdf(&base_FormattedString_04b8e::op_shl_i8_array_ref::<34>(&base_FormattedString_04b8e::new(), c"cannot allocate more code space (".as_ptr() as *const [i8; 34]), reserve_size), c" bytes, currently ".as_ptr() as *const [i8; 19]), total_reserved), c")".as_ptr() as *const [i8; 2]);
+                let oom_detail = base_FormattedString_i8_array_usize_i8_array_usize_d6244::base_op_shl_i8_array_ref_i8_array_ref_const_159_ae33b(&base_FormattedString_i8_array_usize_i8_array_e2976::base_op_shl_usize_ref_usize_ref_const_159_856f8(&base_FormattedString_i8_array_usize_b117b::base_op_shl_i8_array_ref_i8_array_ref_const_159_1845d(&<base_FormattedString_a08dd<[i8; 34]>>::base_op_shl_usize_ref_usize_ref_const_159_41fdf(&base_FormattedString_04b8e::op_shl_i8_array_ref::<34>(&base_FormattedString_04b8e::new(), rt::literal(b"cannot allocate more code space (\0")), reserve_size), rt::literal(b" bytes, currently \0")), total_reserved), rt::literal(b")\0"));
                 V8::FatalProcessOutOfMemory(
                     std::ptr::null_mut::<Isolate>(),
                     c"Grow wasm code space".as_ptr(),
@@ -1110,16 +1113,17 @@ impl WasmCodeAllocator {
         // The end needs to be committed all through the end of the page.
         if commit_start < commit_end {
             {
-                rt::local!(range_2, SmallVector_AddressRegion_1);
+                rt::local!(range_2, base_SmallVector_fb147<AddressRegion, 1>);
                 SplitRangeByReservationsIfNeeded(
                     range_2,
                     AddressRegion::new_usize(commit_start, commit_end.wrapping_sub(commit_start)),
                     &raw const (*this).owned_code_space_,
                 );
                 let _range_2 = rt::guard(range_2);
-                for split_range in
-                    rt::values(SmallVector_AddressRegion_1::begin(range_2), SmallVector_AddressRegion_1::end(range_2))
-                {
+                for split_range in rt::values(
+                    <base_SmallVector_fb147<AddressRegion, 1>>::begin(range_2),
+                    <base_SmallVector_fb147<AddressRegion, 1>>::end(range_2),
+                ) {
                     WasmCodeManager::Commit(code_manager, split_range);
                 }
             }
@@ -1217,12 +1221,13 @@ impl WasmCodeAllocator {
                 memory_order_seq_cst,
             );
             {
-                rt::local!(range_4, SmallVector_AddressRegion_1);
+                rt::local!(range_4, base_SmallVector_fb147<AddressRegion, 1>);
                 SplitRangeByReservationsIfNeeded(range_4, region, &raw const (*this).owned_code_space_);
                 let _range_4 = rt::guard(range_4);
-                for split_range in
-                    rt::values(SmallVector_AddressRegion_1::begin(range_4), SmallVector_AddressRegion_1::end(range_4))
-                {
+                for split_range in rt::values(
+                    <base_SmallVector_fb147<AddressRegion, 1>>::begin(range_4),
+                    <base_SmallVector_fb147<AddressRegion, 1>>::end(range_4),
+                ) {
                     WasmCodeManager::Decommit(code_manager, split_range);
                 }
             }
@@ -1978,10 +1983,8 @@ impl NativeModule {
             let mut begin_1 = vector_pair_u32_u8::begin_const(range_1);
             let end_1 = vector_pair_u32_u8::end_const(range_1);
             while !__Cr_op_eq_T_T_1f82b::<pair<u32, u8>>(begin_1, end_1) {
-                let mut parts = *begin_1.op_deref();
-                let import_index = __Cr_get_T_610_8d36b::<u32, WellKnownImport>(&raw mut parts);
-                let status = __Cr_get_T_610_04e97::<u32, WellKnownImport>(&raw mut parts);
-                if (*current).get(*import_index as i32) != *status {
+                let pair { first: import_index, second: status } = *begin_1.op_deref();
+                if (*current).get(import_index as i32) != status {
                     CompilationState::AllowAnotherTopTierJob(
                         (*this).compilation_state_.op_arrow(),
                         WasmCode::index(owned_code.op_arrow()) as u32,
@@ -2208,11 +2211,11 @@ impl NativeModule {
         while i < (*(*this).module_.op_arrow()).num_imported_functions {
             *vector_JsType::op_index(import_statuses, i as usize) =
                 (*((*this).module_.op_arrow() as *mut WasmModule)).type_feedback.well_known_imports.get(i as i32);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *ret = {
             rt::temp!(t_1, vector_WasmCode_ptr);
-            vector_WasmCode_ptr::__Cr_ctor_T_T_211_fca0f(t_1.p(), start, end);
+            vector_WasmCode_ptr::__Cr_ctor_T_T_211_5699f(t_1.p(), start, end);
             pair::<vector_WasmCode_ptr, vector_JsType>::new_72f5(t_1.live(), import_statuses)
         };
     }
@@ -2238,7 +2241,7 @@ impl NativeModule {
         while __Cr_op_ne_T_T_c0603::<usize, unique_ptr_WasmCode, __tree_node_f73a>(begin_1, end_1) {
             'next: {
                 let parts = __map_iterator::<__tree_iterator_af71>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-                let unique_code_ptr = __Cr_get_T_598_ee0ff::<usize, unique_ptr_WasmCode>(parts);
+                let unique_code_ptr = &raw mut (*parts).second;
                 if WasmCodeRefScope::AddRefIfNotDying((*unique_code_ptr).get()).is_null() {
                     break 'next;
                 }
@@ -3018,7 +3021,7 @@ impl WasmCodeManager {
         );
         loop {
             if region.size() > (*this).max_committed_code_space_.wrapping_sub(old_value) {
-                let oom_detail = base_FormattedString_i8_array_usize_i8_array_d0b39::base_op_shl_usize_ref_usize_ref_const_159_a47f6(&base_FormattedString_i8_array_usize_31eb7::base_op_shl_i8_array_ref_i8_array_ref_const_159_07d86(&<base_FormattedString_a08dd<[i8; 18]>>::base_op_shl_usize_usize_ref_const_159_1e15d(&base_FormattedString_04b8e::op_shl_i8_array_ref::<18>(&base_FormattedString_04b8e::new(), c"trying to commit ".as_ptr() as *const [i8; 18]), region.size()), c", already committed ".as_ptr() as *const [i8; 21]), old_value);
+                let oom_detail = base_FormattedString_i8_array_usize_i8_array_d0b39::base_op_shl_usize_ref_usize_ref_const_159_a47f6(&base_FormattedString_i8_array_usize_31eb7::base_op_shl_i8_array_ref_i8_array_ref_const_159_07d86(&<base_FormattedString_a08dd<[i8; 18]>>::base_op_shl_usize_usize_ref_const_159_1e15d(&base_FormattedString_04b8e::op_shl_i8_array_ref::<18>(&base_FormattedString_04b8e::new(), rt::literal(b"trying to commit \0")), region.size()), rt::literal(b", already committed \0")), old_value);
                 V8::FatalProcessOutOfMemory(std::ptr::null_mut::<Isolate>(), c"Exceeding maximum wasm committed code space".as_ptr(), &OOMDetails { is_heap_oom: false, detail: __Cr_array_b7f31::<i8, 78>::data(&mut base_FormattedString_i8_array_usize_i8_array_usize_7d710::base_PrintToArray_const_28f4f(&raw const oom_detail)) });
             }
             if <__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
@@ -3044,7 +3047,7 @@ impl WasmCodeManager {
             let oom_detail = <base_FormattedString_a08dd<[i8; 14]>>::base_op_shl_usize_usize_ref_const_159_93ffd(
                 &base_FormattedString_04b8e::op_shl_i8_array_ref::<14>(
                     &base_FormattedString_04b8e::new(),
-                    c"region size: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"region size: \0"),
                 ),
                 region.size(),
             );
@@ -3082,7 +3085,7 @@ impl WasmCodeManager {
             let oom_detail = <base_FormattedString_a08dd<[i8; 14]>>::base_op_shl_usize_usize_ref_const_159_93ffd(
                 &base_FormattedString_04b8e::op_shl_i8_array_ref::<14>(
                     &base_FormattedString_04b8e::new(),
-                    c"region size: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"region size: \0"),
                 ),
                 region.size(),
             );
@@ -3190,7 +3193,7 @@ impl WasmCodeManager {
             let oom_detail = <base_FormattedString_a08dd<[i8; 14]>>::base_op_shl_usize_usize_ref_const_159_93ffd(
                 &base_FormattedString_04b8e::op_shl_i8_array_ref::<14>(
                     &base_FormattedString_04b8e::new(),
-                    c"region size: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"region size: \0"),
                 ),
                 VirtualMemory::size(mem),
             );
@@ -3294,13 +3297,13 @@ impl WasmCodeManager {
         // Expect that typically not more than half of the functions are actually
         // compiled.
         if (*v8_flags.p()).wasm_lazy_compilation.to_bool() {
-            size_of_liftoff = size_of_liftoff / 2;
+            size_of_liftoff /= 2;
         }
         // With dynamic tiering we don't expect to compile more than 25% with
         // TurboFan. If there is no liftoff though then all code will get generated
         // by TurboFan.
         if (*v8_flags.p()).liftoff.to_bool() && (*v8_flags.p()).wasm_dynamic_tiering.to_bool() {
-            size_of_turbofan = size_of_turbofan / 4;
+            size_of_turbofan /= 4;
         }
         lazy_compile_table_size.wrapping_add(size_of_liftoff).wrapping_add(size_of_turbofan)
     }
@@ -3314,8 +3317,8 @@ impl WasmCodeManager {
         // NativeModule struct
         // code table size
         let native_module_estimate: usize = size_of::<NativeModule>()
-            .wrapping_add(size_of::<*mut WasmCode>().wrapping_mul(num_wasm_functions as usize))
-            .wrapping_add(size_of::<WasmCode>().wrapping_mul(num_wasm_functions as usize)); // code object size
+            + size_of::<*mut WasmCode>() * num_wasm_functions as usize
+            + size_of::<WasmCode>() * num_wasm_functions as usize; // code object size
         let jump_table_size = RoundUp_64_u32(JumpTableAssembler::SizeForNumberOfSlots(num_wasm_functions)) as usize;
         let far_jump_table_size = RoundUp_64_u32(JumpTableAssembler::SizeForNumberOfFarJumpSlots(
             BuiltinLookup::BuiltinCount(),
@@ -3443,11 +3446,11 @@ impl WasmCodeManager {
                         &<base_FormattedString_a08dd<[i8; 47]>>::base_op_shl_usize_ref_usize_ref_const_159_19dc0(
                             &base_FormattedString_04b8e::op_shl_i8_array_ref::<47>(
                                 &base_FormattedString_04b8e::new(),
-                                c"NewNativeModule cannot allocate code space of ".as_ptr() as *const [i8; 47],
+                                rt::literal(b"NewNativeModule cannot allocate code space of \0"),
                             ),
                             code_vmem_size,
                         ),
-                        c" bytes".as_ptr() as *const [i8; 7],
+                        rt::literal(b" bytes\0"),
                     );
                 V8::FatalProcessOutOfMemory(
                     std::ptr::null_mut::<Isolate>(),
@@ -3560,7 +3563,7 @@ impl NativeModule {
         let generated_size = WasmCodeAllocator::generated_code_size(&raw const (*this).code_allocator_);
         if generated_size >= (2 * MB) as usize {
             let freed_size = WasmCodeAllocator::freed_code_size(&raw const (*this).code_allocator_);
-            let freed_percent = rt::div(100usize.wrapping_mul(freed_size), generated_size) as i32;
+            let freed_percent = (100usize.wrapping_mul(freed_size) / generated_size) as i32;
             Histogram::AddSample(Counters::wasm_module_freed_code_size_percent(counters), freed_percent);
         }
     }
@@ -3606,7 +3609,7 @@ impl NativeModule {
                         let oom_detail = <base_FormattedString_a08dd<[i8; 28]>>::op_shl_u32(
                             &base_FormattedString_04b8e::op_shl_i8_array_ref::<28>(
                                 &base_FormattedString_04b8e::new(),
-                                c"--wasm-max-code-space-size=".as_ptr() as *const [i8; 28],
+                                rt::literal(b"--wasm-max-code-space-size=\0"),
                             ),
                             (*v8_flags.p()).wasm_max_code_space_size_mb.value(),
                         );
@@ -3887,9 +3890,7 @@ impl NativeModule {
         result = result
             .wrapping_add(CompilationState::EstimateCurrentMemoryConsumption((*this).compilation_state_.op_arrow()));
         // For {tiering_budgets_}.
-        result = result.wrapping_add(
-            ((*(*this).module_.op_arrow()).num_declared_functions as usize).wrapping_mul(size_of::<u32>()),
-        );
+        result = result.wrapping_add((*(*this).module_.op_arrow()).num_declared_functions as usize * size_of::<u32>());
         let external_storage = <basic_string<i8>>::__Cr_capacity_const_ace72(
             CompileTimeImports::constants_module_const(&raw const (*this).compile_imports_),
         );
@@ -3900,8 +3901,8 @@ impl NativeModule {
         }
         // For fast api call targets.
         result = result.wrapping_add(
-            ((*(*this).module_.op_arrow()).num_imported_functions as usize)
-                .wrapping_mul(size_of::<atomic_usize>() + size_of::<*mut CFunctionInfo>()),
+            (*(*this).module_.op_arrow()).num_imported_functions as usize
+                * (size_of::<atomic_usize>() + size_of::<*mut CFunctionInfo>()),
         );
         let debug_info: *mut DebugInfo;
         {
@@ -3917,7 +3918,7 @@ impl NativeModule {
                 map_usize_unique_ptr_WasmCode::end::<__tree_node_f73a>(&raw mut (*(this as *mut Self)).owned_code_);
             while __Cr_op_ne_T_T_c0603::<usize, unique_ptr_WasmCode, __tree_node_f73a>(begin_1, end_1) {
                 let parts = __map_iterator::<__tree_iterator_af71>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-                let unique_code_ptr = __Cr_get_T_598_ee0ff::<usize, unique_ptr_WasmCode>(parts);
+                let unique_code_ptr = &raw mut (*parts).second;
                 result = result.wrapping_add(WasmCode::EstimateCurrentMemoryConsumption((*unique_code_ptr).op_arrow()));
                 __map_iterator::<__tree_iterator_af71>::op_inc(&raw mut begin_1);
             }
@@ -3931,8 +3932,7 @@ impl NativeModule {
             }
             // For {code_table_}.
             result = result.wrapping_add(
-                ((*(*this).module_.op_arrow()).num_declared_functions as usize)
-                    .wrapping_mul(size_of::<*mut rt::c_void>()),
+                (*(*this).module_.op_arrow()).num_declared_functions as usize * size_of::<*mut rt::c_void>(),
             );
             result =
                 result.wrapping_add(ContentSize::<NativeModule_CodeSpaceData>(&raw const (*this).code_space_data_));
@@ -4478,9 +4478,7 @@ impl WasmCode {
 
     #[inline]
     pub unsafe fn trapping_instructions(this: *const Self) -> base_Vector_d161b<TrappingInstructionData> {
-        base_Vector_d161b::<TrappingInstructionData>::base_cast_T_189_b8b93::<u8>(Self::trapping_instructions_data(
-            this,
-        ))
+        base_Vector_d161b::<TrappingInstructionData>::cast_Vector_const_u8(Self::trapping_instructions_data(this))
     }
 
     #[inline]

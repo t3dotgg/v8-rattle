@@ -89,7 +89,7 @@ pub unsafe fn WriteToFile(
                 OS::ExitProcess(1);
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     rt::fprintf(file, c"\n".as_ptr(), rt::va!());
     // Flush the file to avoid output to pile up in a buffer. Console output is
@@ -102,7 +102,7 @@ pub static kCpuProfileOutputFilename: rt::Const<*const i8> = rt::Const::new(c"v8
 
 pub unsafe fn GetTimerLabel(ret: *mut optional_string, args: *const ConsoleCallArguments) {
     if ConsoleCallArguments::Length(args) == 0 {
-        optional_string::ctor_i8_array_ref::<8>(ret, c"default".as_ptr() as *const [i8; 8]);
+        optional_string::ctor_i8_array_ref::<8>(ret, rt::literal(b"default\0"));
         return;
     }
     rt::local!(label, SafeUtf8Value);
@@ -129,7 +129,7 @@ impl D8Console {
         *(this as *mut ConsoleDelegate) = ConsoleDelegate::new();
         (*this).base.base.vptr = &raw const D8Console_VTABLE.0.0.slots as *const rt::Table;
         PrefinalizerRegistration::ctor(
-            this as *mut PrefinalizerRegistration,
+            &raw mut (*this).base as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );
@@ -169,10 +169,7 @@ impl D8Console {
         if !WriteToFile(c"console.assert".as_ptr(), *stdout.p(), (*this).isolate_, args) {
             return;
         }
-        Isolate::ThrowError_i8_array_ref::<22, 22>(
-            (*this).isolate_,
-            c"console.assert failed".as_ptr() as *const [i8; 22],
-        );
+        Isolate::ThrowError_i8_array_ref::<22, 22>((*this).isolate_, rt::literal(b"console.assert failed\0"));
     }
 
     pub unsafe fn Log(this: *mut Self, args: *const ConsoleCallArguments, p2: *const ConsoleContext) {

@@ -132,7 +132,11 @@ impl SparseSet {
     }
 
     pub unsafe fn new(max_size: i32) -> Self {
-        Self { size_: 0, sparse_: PODArray::<i32>::new_i32(max_size), dense_: PODArray::<i32>::new_i32(max_size) }
+        Self {
+            size_: 0,
+            sparse_: PODArray::<i32>::re2_new_i32_9ff9b(max_size),
+            dense_: PODArray::<i32>::re2_new_i32_9ff9b(max_size),
+        }
     }
 
     pub unsafe fn dtor(this: *mut Self) {

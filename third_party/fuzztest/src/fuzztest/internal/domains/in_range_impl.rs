@@ -87,8 +87,14 @@ impl InRangeImpl<i8> {
         (*this).max_ = (*p1).max_;
         (*this).largest_mutable_bit_positive = (*p1).largest_mutable_bit_positive;
         (*this).largest_mutable_bit_negative = (*p1).largest_mutable_bit_negative;
-        IntegerDictionary::<i8>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<i8>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<i8>::internal_ctor_T_c418b(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<i8>::internal_ctor_T_c418b(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -134,9 +140,9 @@ impl InRangeImpl<i8> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"min must be less than or equal to max!".as_ptr() as *const [i8; 39],
+                    rt::literal(b"min must be less than or equal to max!\0"),
                 ));
             }
         }
@@ -168,7 +174,7 @@ impl InRangeImpl<i8> {
             return *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut seed);
         }
         rt::local!(special, vector_i8);
-        vector_i8::__Cr_ctor_T_494ed(
+        vector_i8::__Cr_ctor_T_25fe7(
             special,
             initializer_list::<i8> {
                 __begin_: &[(*this).min_, (*this).max_] as *const [i8; 2] as *const i8,
@@ -314,7 +320,7 @@ impl InRangeImpl<i8> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<i8>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<i8>::AddEntry(
+                IntegerDictionary::<i8>::internal_AddEntry_T_91923(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -340,8 +346,14 @@ impl InRangeImpl<i32> {
         (*this).max_ = (*p1).max_;
         (*this).largest_mutable_bit_positive = (*p1).largest_mutable_bit_positive;
         (*this).largest_mutable_bit_negative = (*p1).largest_mutable_bit_negative;
-        IntegerDictionary::<i32>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<i32>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<i32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<i32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -387,9 +399,9 @@ impl InRangeImpl<i32> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"min must be less than or equal to max!".as_ptr() as *const [i8; 39],
+                    rt::literal(b"min must be less than or equal to max!\0"),
                 ));
             }
         }
@@ -571,7 +583,7 @@ impl InRangeImpl<i32> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<i32>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<i32>::AddEntry(
+                IntegerDictionary::<i32>::internal_AddEntry_T_f1b51(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -597,8 +609,14 @@ impl InRangeImpl<u8> {
         (*this).max_ = (*p1).max_;
         (*this).largest_mutable_bit_positive = (*p1).largest_mutable_bit_positive;
         (*this).largest_mutable_bit_negative = (*p1).largest_mutable_bit_negative;
-        IntegerDictionary::<u8>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<u8>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<u8>::internal_ctor_T_c418b(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<u8>::internal_ctor_T_c418b(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -644,9 +662,9 @@ impl InRangeImpl<u8> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"min must be less than or equal to max!".as_ptr() as *const [i8; 39],
+                    rt::literal(b"min must be less than or equal to max!\0"),
                 ));
             }
         }
@@ -671,7 +689,7 @@ impl InRangeImpl<u8> {
             return *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut seed);
         }
         rt::local!(special, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             special,
             initializer_list::<u8> {
                 __begin_: &[(*this).min_, (*this).max_] as *const [u8; 2] as *const u8,
@@ -817,7 +835,7 @@ impl InRangeImpl<u8> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<u8>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<u8>::AddEntry(
+                IntegerDictionary::<u8>::internal_AddEntry_T_91923(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -843,8 +861,14 @@ impl InRangeImpl<u32> {
         (*this).max_ = (*p1).max_;
         (*this).largest_mutable_bit_positive = (*p1).largest_mutable_bit_positive;
         (*this).largest_mutable_bit_negative = (*p1).largest_mutable_bit_negative;
-        IntegerDictionary::<u32>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary::<u32>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<u32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        IntegerDictionary::<u32>::internal_ctor_T_1fc7f(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
@@ -890,9 +914,9 @@ impl InRangeImpl<u32> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"min must be less than or equal to max!".as_ptr() as *const [i8; 39],
+                    rt::literal(b"min must be less than or equal to max!\0"),
                 ));
             }
         }
@@ -1063,7 +1087,7 @@ impl InRangeImpl<u32> {
             if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && IntegerDictionary::<u32>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary::<u32>::AddEntry(
+                IntegerDictionary::<u32>::internal_AddEntry_T_f1b51(
                     &raw mut (*this).permanent_dict_,
                     *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );

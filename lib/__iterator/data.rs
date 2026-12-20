@@ -52,10 +52,8 @@ pub unsafe fn data_LocalVector_Value(__c: *mut LocalVector<Value>) -> *mut Local
 }
 
 #[inline]
-pub unsafe fn __Cr_data_T_25_42f5f<T: Copy, const N: usize, const M: usize>(
-    __c: *mut base_SmallVector_fb147<T, N, M>,
-) -> *mut T {
-    base_SmallVector_fb147::<T, N, M>::data(__c)
+pub unsafe fn __Cr_data_T_25_42f5f<T: Copy, const N: usize>(__c: *mut base_SmallVector_fb147<T, N>) -> *mut T {
+    <base_SmallVector_fb147<T, N>>::data(__c)
 }
 
 #[inline]
@@ -73,10 +71,10 @@ pub unsafe fn data_Vector_ValueNode_ptr(__c: base_Vector_02473<*mut ValueNode>) 
 pub unsafe fn data_ResizableBuffer_u8(__c: *mut ResizableBuffer_u8) -> *const u8 { ResizableBuffer_u8::data(__c) }
 
 #[inline]
-pub unsafe fn __Cr_data_T_25_7f2cf<T: Copy, const N: usize, const M: usize>(
-    __c: *mut DirectHandleSmallVector<T, N, M>,
+pub unsafe fn __Cr_data_T_25_7f2cf<T: Copy, const N: usize>(
+    __c: *mut DirectHandleSmallVector<T, N>,
 ) -> *mut DirectHandle<T> {
-    DirectHandleSmallVector::<T, N, M>::data(__c)
+    DirectHandleSmallVector::<T, N>::data(__c)
 }
 
 #[inline]
@@ -85,10 +83,8 @@ pub unsafe fn data_DirectHandleVector_Object(__c: *mut DirectHandleVector<Object
 }
 
 #[inline]
-pub unsafe fn __Cr_data_T_25_f162d<T: Copy, const N: usize, const M: usize>(
-    __c: *mut SmallZoneVector<T, N, M>,
-) -> *mut T {
-    base_SmallVector_cb3a9::<T, N, M>::data(__c as *mut base_SmallVector_cb3a9<T, N, M>)
+pub unsafe fn __Cr_data_T_25_f162d<T: Copy, const N: usize>(__c: *mut SmallZoneVector<T, N>) -> *mut T {
+    base_SmallVector_cb3a9::<T, N>::data(__c as *mut base_SmallVector_cb3a9<T, N>)
 }
 
 #[inline]
@@ -100,7 +96,7 @@ pub unsafe fn data_UsePositionVector(__c: *mut DoubleEndedSplitVector<*mut UsePo
 }
 
 #[inline]
-pub unsafe fn __Cr_data_T_31_2a697<T: Copy>(__c: __Cr_array_8103f<T>) -> *const T { __c.data_const() }
+pub unsafe fn __Cr_data_T_31_2a697<T: Copy>(__c: __Cr_array_8103f<T, 1>) -> *const T { __c.data_const() }
 
 #[inline]
 pub unsafe fn __Cr_data_T_31_57bb3<T: Copy, const N: usize>(__c: *const __Cr_array_b7f31<T, N>) -> *const T {
@@ -124,10 +120,8 @@ pub unsafe fn __Cr_data_T_31_f04cd<T: Copy>(__c: *const __Cr_vector_a38e9<T, all
 }
 
 #[inline]
-pub unsafe fn __Cr_data_T_31_d8397<T: Copy, const N: usize, const M: usize>(
-    __c: *const base_SmallVector_fb147<T, N, M>,
-) -> *const T {
-    base_SmallVector_fb147::<T, N, M>::data_const(__c)
+pub unsafe fn __Cr_data_T_31_d8397<T: Copy, const N: usize>(__c: *const base_SmallVector_fb147<T, N>) -> *const T {
+    <base_SmallVector_fb147<T, N>>::data_const(__c)
 }
 
 #[inline]

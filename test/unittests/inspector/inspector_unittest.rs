@@ -112,6 +112,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::libc__::src::src::string::to_string_i32;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -949,7 +950,7 @@ impl InspectorTest_BinaryFromBase64_Test {
             {
                 let mut t_9 = rt::room!([u8; 1]);
                 rt::temp!(t_7, vector_JsType);
-                vector_JsType::__Cr_ctor_T_494ed(
+                vector_JsType::__Cr_ctor_T_25fe7(
                     t_7.p(),
                     initializer_list::<u8> {
                         __begin_: {
@@ -975,7 +976,7 @@ impl InspectorTest_BinaryFromBase64_Test {
             {
                 let mut t_14 = rt::room!([u8; 2]);
                 rt::temp!(t_12, vector_JsType);
-                vector_JsType::__Cr_ctor_T_494ed(
+                vector_JsType::__Cr_ctor_T_25fe7(
                     t_12.p(),
                     initializer_list::<u8> {
                         __begin_: {
@@ -1001,7 +1002,7 @@ impl InspectorTest_BinaryFromBase64_Test {
             {
                 let mut t_19 = rt::room!([u8; 3]);
                 rt::temp!(t_17, vector_JsType);
-                vector_JsType::__Cr_ctor_T_494ed(
+                vector_JsType::__Cr_ctor_T_25fe7(
                     t_17.p(),
                     initializer_list::<u8> {
                         __begin_: {
@@ -1135,7 +1136,7 @@ impl InspectorTest_BinaryFromBase64_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, binary: Binary, values: *const vector_JsType) {
         rt::local!(binary_vector, vector_JsType);
-        vector_JsType::__Cr_ctor_T_T_211_ffbdf(binary_vector, binary.data(), binary.data().add(binary.size()));
+        vector_JsType::__Cr_ctor_T_T_211_f6147(binary_vector, binary.data(), binary.data().add(binary.size()));
         let _binary_vector = rt::guard(binary_vector);
         let _cmp = CmpEQImpl_vector_u8_ref_vector_u8_ref(binary_vector, values);
         rt::check!(_cmp, V8_Fatal, c"binary_vector == values");
@@ -1836,7 +1837,7 @@ impl InspectorTest_BinaryBase64RoundTrip_Test {
         let mut b: u16 = 0;
         while b <= 0xFF {
             *__Cr_array_b7f31::<u8, 256>::op_index(values, b as usize) = b as u8;
-            b = b.wrapping_add(1);
+            b += 1;
         }
         let mut binary = Binary::fromSpan(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_456_96da9::<256>(values));
         let _binary = rt::guard(&raw mut binary);
@@ -2377,7 +2378,7 @@ impl DeepSerializeEmbedderClient {
                     context,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<16, 16>(
                         isolate,
-                        c"embedder_marker".as_ptr() as *const [i8; 16],
+                        rt::literal(b"embedder_marker\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -2393,7 +2394,7 @@ impl DeepSerializeEmbedderClient {
                         t_2.live(),
                         &mut String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                             isolate,
-                            c"a".as_ptr() as *const [i8; 2],
+                            rt::literal(b"a\0"),
                             new_string_type::kNormal,
                         ),
                     )
@@ -2407,7 +2408,7 @@ impl DeepSerializeEmbedderClient {
                     context,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<16, 16>(
                         isolate,
-                        c"embedder_exceed".as_ptr() as *const [i8; 16],
+                        rt::literal(b"embedder_exceed\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -2453,7 +2454,7 @@ impl DeepSerializeEmbedderClient {
                     context,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<13, 13>(
                         isolate,
-                        c"embedder_one".as_ptr() as *const [i8; 13],
+                        rt::literal(b"embedder_one\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -5104,12 +5105,14 @@ impl InspectorTest_WrapObjectWithCustomPreviewNoPreview_Test {
             )
         };
         let _remote_object_api = rt::guard(&raw mut remote_object_api);
-        rt::check!(remote_object_api.to_bool(), V8_Fatal, c"remote_object_api");
+        {
+            rt::check!(remote_object_api.to_bool(), V8_Fatal, c"remote_object_api");
+        }
         let p_12 = remote_object_api.get();
         let remote_object: *mut RemoteObject = if p_12.is_null() {
             std::ptr::null_mut::<RemoteObject>()
         } else {
-            (p_12 as *mut u8).sub(8) as *mut RemoteObject
+            (p_12 as *mut u8).sub(offset_of!(RemoteObject, base_RemoteObject)) as *mut RemoteObject
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -6652,17 +6655,24 @@ pub static ReentrantReportTerminationChannel_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(ReentrantReportTerminationChannel, base_V8InspectorClient) as isize),
         type_info: std::ptr::null(),
         slots: V8InspectorClient_vtable {
             destroy: |p0| unsafe {
-                ReentrantReportTerminationChannel::dtor((p0 as *mut u8).sub(8) as *mut ReentrantReportTerminationChannel)
+                ReentrantReportTerminationChannel::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ReentrantReportTerminationChannel, base_V8InspectorClient))
+                        as *mut ReentrantReportTerminationChannel,
+                )
             },
             delete: |p0| unsafe {
                 ReentrantReportTerminationChannel::dtor(
-                    (p0 as *mut u8).sub(8) as *mut ReentrantReportTerminationChannel
+                    (p0 as *mut u8).sub(offset_of!(ReentrantReportTerminationChannel, base_V8InspectorClient))
+                        as *mut ReentrantReportTerminationChannel,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ReentrantReportTerminationChannel, base_V8InspectorClient))
+                        as *mut rt::c_void,
+                );
             },
             runMessageLoopOnPause: |p0, p1| unsafe { V8InspectorClient::runMessageLoopOnPause(p0, p1) },
             runMessageLoopOnInstrumentationPause: |p0, p1| unsafe {
@@ -6686,7 +6696,8 @@ pub static ReentrantReportTerminationChannel_VTABLE: rt::Const<(
             },
             ensureDefaultContextInGroup: |p0, p1| unsafe {
                 ReentrantReportTerminationChannel::ensureDefaultContextInGroup(
-                    (p0 as *mut u8).sub(8) as *mut ReentrantReportTerminationChannel,
+                    (p0 as *mut u8).sub(offset_of!(ReentrantReportTerminationChannel, base_V8InspectorClient))
+                        as *mut ReentrantReportTerminationChannel,
                     p1,
                 )
             },
@@ -7076,19 +7087,29 @@ pub static DeoptOnRestartFrameChannel_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(DeoptOnRestartFrameChannel, base_V8InspectorClient) as isize),
         type_info: std::ptr::null(),
         slots: V8InspectorClient_vtable {
             destroy: |p0| unsafe {
-                DeoptOnRestartFrameChannel::dtor((p0 as *mut u8).sub(8) as *mut DeoptOnRestartFrameChannel)
+                DeoptOnRestartFrameChannel::dtor(
+                    (p0 as *mut u8).sub(offset_of!(DeoptOnRestartFrameChannel, base_V8InspectorClient))
+                        as *mut DeoptOnRestartFrameChannel,
+                )
             },
             delete: |p0| unsafe {
-                DeoptOnRestartFrameChannel::dtor((p0 as *mut u8).sub(8) as *mut DeoptOnRestartFrameChannel);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                DeoptOnRestartFrameChannel::dtor(
+                    (p0 as *mut u8).sub(offset_of!(DeoptOnRestartFrameChannel, base_V8InspectorClient))
+                        as *mut DeoptOnRestartFrameChannel,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(DeoptOnRestartFrameChannel, base_V8InspectorClient))
+                        as *mut rt::c_void,
+                );
             },
             runMessageLoopOnPause: |p0, p1| unsafe {
                 DeoptOnRestartFrameChannel::runMessageLoopOnPause(
-                    (p0 as *mut u8).sub(8) as *mut DeoptOnRestartFrameChannel,
+                    (p0 as *mut u8).sub(offset_of!(DeoptOnRestartFrameChannel, base_V8InspectorClient))
+                        as *mut DeoptOnRestartFrameChannel,
                     p1,
                 )
             },
@@ -7097,7 +7118,8 @@ pub static DeoptOnRestartFrameChannel_VTABLE: rt::Const<(
             },
             quitMessageLoopOnPause: |p0| unsafe {
                 DeoptOnRestartFrameChannel::quitMessageLoopOnPause(
-                    (p0 as *mut u8).sub(8) as *mut DeoptOnRestartFrameChannel
+                    (p0 as *mut u8).sub(offset_of!(DeoptOnRestartFrameChannel, base_V8InspectorClient))
+                        as *mut DeoptOnRestartFrameChannel,
                 )
             },
             runIfWaitingForDebugger: |p0, p1| unsafe { V8InspectorClient::runIfWaitingForDebugger(p0, p1) },
@@ -7250,7 +7272,7 @@ impl DeoptOnRestartFrameChannel {
                     message_str,
                     *StringView::characters16(&raw const str_view).add(i) as i8,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if <basic_string<i8>>::find_i8_ptr_usize_const(message_str, c"Debugger.paused".as_ptr(), 0) != usize::MAX {
@@ -7977,19 +7999,28 @@ pub static TerminateOnPauseChannel_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(TerminateOnPauseChannel, base_V8InspectorClient) as isize),
         type_info: std::ptr::null(),
         slots: V8InspectorClient_vtable {
             destroy: |p0| unsafe {
-                TerminateOnPauseChannel::dtor((p0 as *mut u8).sub(8) as *mut TerminateOnPauseChannel)
+                TerminateOnPauseChannel::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TerminateOnPauseChannel, base_V8InspectorClient))
+                        as *mut TerminateOnPauseChannel,
+                )
             },
             delete: |p0| unsafe {
-                TerminateOnPauseChannel::dtor((p0 as *mut u8).sub(8) as *mut TerminateOnPauseChannel);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                TerminateOnPauseChannel::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TerminateOnPauseChannel, base_V8InspectorClient))
+                        as *mut TerminateOnPauseChannel,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(TerminateOnPauseChannel, base_V8InspectorClient)) as *mut rt::c_void
+                );
             },
             runMessageLoopOnPause: |p0, p1| unsafe {
                 TerminateOnPauseChannel::runMessageLoopOnPause(
-                    (p0 as *mut u8).sub(8) as *mut TerminateOnPauseChannel,
+                    (p0 as *mut u8).sub(offset_of!(TerminateOnPauseChannel, base_V8InspectorClient))
+                        as *mut TerminateOnPauseChannel,
                     p1,
                 )
             },
@@ -7997,7 +8028,10 @@ pub static TerminateOnPauseChannel_VTABLE: rt::Const<(
                 V8InspectorClient::runMessageLoopOnInstrumentationPause(p0, p1)
             },
             quitMessageLoopOnPause: |p0| unsafe {
-                TerminateOnPauseChannel::quitMessageLoopOnPause((p0 as *mut u8).sub(8) as *mut TerminateOnPauseChannel)
+                TerminateOnPauseChannel::quitMessageLoopOnPause(
+                    (p0 as *mut u8).sub(offset_of!(TerminateOnPauseChannel, base_V8InspectorClient))
+                        as *mut TerminateOnPauseChannel,
+                )
             },
             runIfWaitingForDebugger: |p0, p1| unsafe { V8InspectorClient::runIfWaitingForDebugger(p0, p1) },
             muteMetrics: |p0, p1| unsafe { V8InspectorClient::muteMetrics(p0, p1) },
@@ -8016,7 +8050,8 @@ pub static TerminateOnPauseChannel_VTABLE: rt::Const<(
             },
             ensureDefaultContextInGroup: |p0, p1| unsafe {
                 TerminateOnPauseChannel::ensureDefaultContextInGroup(
-                    (p0 as *mut u8).sub(8) as *mut TerminateOnPauseChannel,
+                    (p0 as *mut u8).sub(offset_of!(TerminateOnPauseChannel, base_V8InspectorClient))
+                        as *mut TerminateOnPauseChannel,
                     p1,
                 )
             },
@@ -8188,7 +8223,7 @@ pub unsafe fn ThrowingDescriptorCallback(
             context,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 isolate,
-                c"thrownObj".as_ptr() as *const [i8; 10],
+                rt::literal(b"thrownObj\0"),
                 new_string_type::kNormal,
             )),
         ),
@@ -8212,7 +8247,7 @@ pub unsafe fn EnumeratorCallback(info: *const PropertyCallbackInfo<Array>) {
             0,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 isolate,
-                c"prop".as_ptr() as *const [i8; 5],
+                rt::literal(b"prop\0"),
                 new_string_type::kNormal
             ))
         )),
@@ -8933,32 +8968,43 @@ pub static InstrumentationPauseClient_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(InstrumentationPauseClient, base_Channel) as isize),
         type_info: std::ptr::null(),
         slots: V8Inspector_Channel_vtable {
             destroy: |p0| unsafe {
-                InstrumentationPauseClient::dtor((p0 as *mut u8).sub(8) as *mut InstrumentationPauseClient)
+                InstrumentationPauseClient::dtor(
+                    (p0 as *mut u8).sub(offset_of!(InstrumentationPauseClient, base_Channel))
+                        as *mut InstrumentationPauseClient,
+                )
             },
             delete: |p0| unsafe {
-                InstrumentationPauseClient::dtor((p0 as *mut u8).sub(8) as *mut InstrumentationPauseClient);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                InstrumentationPauseClient::dtor(
+                    (p0 as *mut u8).sub(offset_of!(InstrumentationPauseClient, base_Channel))
+                        as *mut InstrumentationPauseClient,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(InstrumentationPauseClient, base_Channel)) as *mut rt::c_void
+                );
             },
             sendResponse: |p0, p1, p2| unsafe {
                 InstrumentationPauseClient::sendResponse(
-                    (p0 as *mut u8).sub(8) as *mut InstrumentationPauseClient,
+                    (p0 as *mut u8).sub(offset_of!(InstrumentationPauseClient, base_Channel))
+                        as *mut InstrumentationPauseClient,
                     p1,
                     rt::same_bytes(p2),
                 )
             },
             sendNotification: |p0, p1| unsafe {
                 InstrumentationPauseClient::sendNotification(
-                    (p0 as *mut u8).sub(8) as *mut InstrumentationPauseClient,
+                    (p0 as *mut u8).sub(offset_of!(InstrumentationPauseClient, base_Channel))
+                        as *mut InstrumentationPauseClient,
                     rt::same_bytes(p1),
                 )
             },
             flushProtocolNotifications: |p0| unsafe {
                 InstrumentationPauseClient::flushProtocolNotifications(
-                    (p0 as *mut u8).sub(8) as *mut InstrumentationPauseClient
+                    (p0 as *mut u8).sub(offset_of!(InstrumentationPauseClient, base_Channel))
+                        as *mut InstrumentationPauseClient,
                 )
             },
         },

@@ -28,7 +28,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf};
 use crate::lib::__split_buffer::{
     __Cr___split_buffer_03b59, __Cr___split_buffer_70ae5, __Cr___split_buffer_size_layout_1fc79,
-    __Cr___split_buffer_size_layout_e9f3f, __split_buffer_size_layout_4cbd,
+    __Cr___split_buffer_size_layout_e9f3f, __split_buffer_size_layout_344a, __split_buffer_size_layout_4cbd,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::exchange::{__Cr___exchange_T_mutrtcvoid_ref_32_ca139, __exchange_usize_ref};
@@ -574,10 +574,10 @@ use crate::include::v8_wasm::{CompiledWasmModule, WasmModuleObject};
 use crate::lib::__memory::allocator::{
     __Cr_allocator_Segment_030b8, __Cr_allocator_Segment_15938, __Cr_allocator_Segment_396e8,
     __Cr_allocator_Segment_87a5c, __Cr_allocator_StackEntry_e0a67, allocator_1ee2, allocator_772a, allocator_9892,
-    allocator_Declaration, allocator_JSDispatchHandle, allocator_Local, allocator_TaggedImpl_1_usize,
-    allocator_Variable_ptr, allocator_a281, allocator_pair_OpIndex_Type, allocator_pair_VariableProxy_ptr_i32,
-    allocator_pair_Variable_ptr_Variable_ptr, allocator_pair_i32_Label_ptr, allocator_pair_i32_String16,
-    allocator_pair_i32_ValueNode_ptr, allocator_pair_u32_CallTargetVector, allocator_pair_usize_NormalPage_ptr,
+    allocator_Declaration, allocator_JSDispatchHandle, allocator_Local, allocator_SmallVector_OpIndex_2,
+    allocator_TaggedImpl_1_usize, allocator_Variable_ptr, allocator_a281, allocator_pair_OpIndex_Type,
+    allocator_pair_VariableProxy_ptr_i32, allocator_pair_Variable_ptr_Variable_ptr, allocator_pair_i32_Label_ptr,
+    allocator_pair_i32_String16, allocator_pair_i32_ValueNode_ptr, allocator_pair_usize_NormalPage_ptr,
     allocator_shared_ptr_Global_Value, allocator_ssub_match,
 };
 #[cfg(feature = "v8")]
@@ -608,7 +608,7 @@ use crate::lib::__utility::pair::{
     __Cr_pair_fn_void_ptr_77475, __Cr_pair_fn_void_ptr_b2c61, __Cr_pair_u32_UnresolvedForwardRef_55b09,
     __Cr_pair_u32_UnresolvedForwardRef_a616e, pair_1640, pair_41d9, pair_9527, pair_Global_Context_const_i8_ptr,
     pair_Handle_Object_Handle_Object, pair_JSDispatchHandle_u16, pair_Literal_ptr_7e99, pair_Literal_ptr_f5fa,
-    pair_a11d, pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd,
+    pair_a11d, pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd, pair_u32_CallTargetVector,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{__Cr_vector_Node_ptr_6063a, vector_Part, vector_ValueType};
@@ -640,7 +640,7 @@ use crate::src::base::discriminated_union::DiscriminatedUnion_f0d8;
 #[cfg(feature = "v8")]
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::{CallTargetVector, SmallVector_OpIndex_2};
+use crate::src::base::small_vector::base_SmallVector_fb147;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
@@ -2058,7 +2058,7 @@ pub type __vector_layout_pair_u32_u32_a58c = __Cr___vector_layout_98835<pair<u32
 
 #[cfg(feature = "v8")]
 pub type __vector_layout_391c =
-    __Cr___vector_layout_98835<pair<u32, CallTargetVector>, allocator_pair_u32_CallTargetVector>;
+    __Cr___vector_layout_98835<pair_u32_CallTargetVector, allocator<pair_u32_CallTargetVector>>;
 
 #[cfg(feature = "v8")]
 pub type __vector_layout_f6cd = __Cr___vector_layout_98835<
@@ -3568,7 +3568,8 @@ pub type __Cr___vector_layout_b587_cb587 =
     __Cr___vector_layout_98835<OS_SharedLibraryAddress, allocator<OS_SharedLibraryAddress>>;
 
 #[cfg(feature = "v8")]
-pub type __vector_layout_baca = __Cr___vector_layout_98835<SmallVector_OpIndex_2, allocator<SmallVector_OpIndex_2>>;
+pub type __vector_layout_baca =
+    __Cr___vector_layout_98835<base_SmallVector_fb147<OpIndex, 2>, allocator_SmallVector_OpIndex_2>;
 
 #[cfg(feature = "v8")]
 pub type __vector_layout_JSDispatchHandle_b465 =
@@ -5181,6 +5182,16 @@ impl<_Tp: Copy> __Cr___vector_layout_98835<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
+    pub unsafe fn __Cr___relocate_T_9f4ef<T: Copy>(this: *mut Self, __buffer: *mut T) {
+        __Cr___split_buffer_size_layout_1fc79::<T, _Tp>::__Cr___relocate_T_usize_ref_usize_ref_79977(
+            __buffer as *mut __Cr___split_buffer_size_layout_1fc79<T, _Tp>,
+            &raw mut (*this).__begin_,
+            &raw mut (*this).__size_,
+            &raw mut (*this).__capacity_,
+        );
+    }
+
+    #[inline]
     pub unsafe fn __Cr___relocate_T_f0ad9(this: *mut Self, __buffer: *mut __Cr___split_buffer_03b59<_Tp>) {
         __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::__Cr___relocate_T_usize_ref_usize_ref_05849(__buffer as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<_Tp>, _Tp>, &raw mut (*this).__begin_, &raw mut (*this).__size_, &raw mut (*this).__capacity_);
     }
@@ -5227,10 +5238,12 @@ impl<_Tp: Copy, _Allocator: Copy> __Cr___vector_layout_98835<_Tp, _Allocator> {
 
     /// Returns a reference to the stored allocator.
     #[inline]
-    pub unsafe fn __alloc(this: *mut Self) -> *mut _Allocator { this as *mut _Allocator }
+    pub unsafe fn __alloc(this: *mut Self) -> *mut _Allocator { &raw mut (*this).__begin_ as *mut _Allocator }
 
     #[inline]
-    pub unsafe fn __alloc_const(this: *const Self) -> *const _Allocator { this as *const _Allocator }
+    pub unsafe fn __alloc_const(this: *const Self) -> *const _Allocator {
+        &raw const (*this).__begin_ as *const _Allocator
+    }
 
     /// Returns a pointer to the beginning of the buffer.
     ///
@@ -5499,5 +5512,23 @@ impl<T: Copy> __Cr___vector_layout_98835<JsonParser_JsonContinuation<T>, allocat
             &raw mut (*this).__size_,
             &raw mut (*this).__capacity_,
         );
+    }
+}
+
+impl __vector_layout_JsType_allocator_JsType {
+    #[inline]
+    pub unsafe fn __Cr___relocate_with_pivot_T_T_0a007(
+        this: *mut Self,
+        __buffer: *mut __Cr___split_buffer_03b59<u8>,
+        __pivot: *mut u8,
+    ) -> *mut u8 {
+        let result = __split_buffer_size_layout_344a::__Cr___relocate_with_pivot_T_T_usize_ref_usize_ref_d50b9(
+            __buffer as *mut __split_buffer_size_layout_344a,
+            __pivot,
+            &raw mut (*this).__begin_,
+            &raw mut (*this).__size_,
+            &raw mut (*this).__capacity_,
+        );
+        result
     }
 }

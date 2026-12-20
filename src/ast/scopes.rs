@@ -9,10 +9,10 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__optional::optional::optional_AllowHandleDereference;
 use crate::lib::__tree::{__tree_const_iterator_ff28, __tree_node_a337};
+use crate::lib::__utility::pair::pair_Tagged_String__i32;
 use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_7e33, multimap_c7b2};
-use crate::lib::tuple::tuple_Tagged_String__ref_i32_ref;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_i32_Handle_ScopeInfo};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast::{
@@ -57,7 +57,6 @@ use crate::src::common::globals::{
     language_mode, lookup_hoisting_mode, repl_mode, variable_mode,
 };
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::tuple::tie_Tagged_String__i32;
 use crate::src::execution::isolate::{Isolate, StackTraceFailureMessage};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
@@ -96,6 +95,19 @@ use crate::src::parsing::preparse_data::{ConsumedPreparseData_vtable, PreparseDa
 use crate::src::parsing::token::Token;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 use crate::src::zone::zone_list::ZoneList;
+
+// ----------------------------------------------------------------------------
+// Implementation of LocalsMap
+//
+// Note: We are storing the handle locations as key values in the hash map.
+//       When inserting a new variable via Declare(), we rely on the fact that
+//       the handle location remains alive for the duration of that variable
+//       use. Because a Variable holding a handle with the same location exists
+//       this is ensured.
+const _: () = assert!(
+    size_of::<VariableMap>() == size_of::<*mut rt::c_void>() + 2 * size_of::<u32>() + size_of::<ZoneAllocationPolicy>(),
+    "Empty base optimization didn't kick in for VariableMap"
+);
 
 impl VariableMap {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
@@ -282,7 +294,7 @@ impl DeclarationScope {
             if repl_mode == repl_mode::kYes { function_kind::kAsyncFunction } else { function_kind::kNormalFunction };
         (*this).num_parameters_ = 0;
         (*this).eval_position_ = kNoSourcePosition;
-        (*this).params_ = ZoneList::<*mut Variable>::new_i32(4, zone);
+        (*this).params_ = ZoneList::<*mut Variable>::internal_new_i32_Zone_ptr_73e29(4, zone);
         <ThreadedListBase<SloppyBlockFunctionStatement>>::ctor(&raw mut (*this).sloppy_block_functions_);
         (*this).rare_data_ = std::ptr::null_mut::<DeclarationScope_RareData>();
         Self::SetDefaults(this);
@@ -313,7 +325,7 @@ impl DeclarationScope {
         (*this).function_kind_ = function_kind;
         (*this).num_parameters_ = 0;
         (*this).eval_position_ = kNoSourcePosition;
-        (*this).params_ = ZoneList::<*mut Variable>::new_i32(4, zone);
+        (*this).params_ = ZoneList::<*mut Variable>::internal_new_i32_Zone_ptr_73e29(4, zone);
         <ThreadedListBase<SloppyBlockFunctionStatement>>::ctor(&raw mut (*this).sloppy_block_functions_);
         (*this).rare_data_ = std::ptr::null_mut::<DeclarationScope_RareData>();
         Self::SetDefaults(this);
@@ -392,13 +404,8 @@ impl ClassScope {
         // If the class variable is context-allocated and its index is
         // saved for deserialization, deserialize it.
         if ScopeInfo::HasSavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
-            let mut name = <internal_Tagged_c3d49<String_>>::new();
-            let mut index: i32 = 0;
-            let mut t_2 = ScopeInfo::SavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow());
-            tuple_Tagged_String__ref_i32_ref::op_assign_Tagged_String__i32_0(
-                &mut tie_Tagged_String__i32(&raw mut name, &raw mut index),
-                &raw mut t_2,
-            );
+            let pair_Tagged_String__i32 { first: name, second: index } =
+                ScopeInfo::SavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow());
             let var = Self::DeclareClassVariable(
                 this,
                 ast_value_factory,
@@ -445,21 +452,16 @@ impl ClassScope {
         // If the class variable is context-allocated and its index is
         // saved for deserialization, deserialize it.
         if ScopeInfo::HasSavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
-            let mut name = <internal_Tagged_c3d49<String_>>::new();
-            let mut index: i32 = 0;
-            let mut t_2 = ScopeInfo::SavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow());
-            tuple_Tagged_String__ref_i32_ref::op_assign_Tagged_String__i32_0(
-                &mut tie_Tagged_String__i32(&raw mut name, &raw mut index),
-                &raw mut t_2,
-            );
+            let pair_Tagged_String__i32 { first: name, second: index } =
+                ScopeInfo::SavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow());
             let var: *mut Variable = {
-                rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
+                rt::temp!(t_2, SharedStringAccessGuardIfNeeded);
                 Self::DeclareClassVariable(
                     this,
                     ast_value_factory,
                     AstValueFactory::GetString(ast_value_factory, name, {
-                        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_3.p(), isolate);
-                        t_3.live()
+                        SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_2.p(), isolate);
+                        t_2.live()
                     }),
                     ScopeInfo::EndPosition(scope_info.internal_op_arrow_const_e867b().op_arrow()),
                 )
@@ -540,7 +542,7 @@ impl DeclarationScope {
         (*this).function_kind_ = ScopeInfo::function_kind(scope_info.internal_op_arrow_const_e867b().op_arrow());
         (*this).num_parameters_ = 0;
         (*this).eval_position_ = kNoSourcePosition;
-        (*this).params_ = ZoneList::<*mut Variable>::new_i32(0, zone);
+        (*this).params_ = ZoneList::<*mut Variable>::internal_new_i32_Zone_ptr_73e29(0, zone);
         <ThreadedListBase<SloppyBlockFunctionStatement>>::ctor(&raw mut (*this).sloppy_block_functions_);
         (*this).rare_data_ = std::ptr::null_mut::<DeclarationScope_RareData>();
         Self::SetDefaults(this);
@@ -1738,13 +1740,8 @@ impl Scope {
         }
         if !Self::is_module_scope(this) {}
         if Self::is_class_scope(this) && ScopeInfo::HasSavedClassVariable(scope_info.op_arrow()) {
-            let mut class_name = <internal_Tagged_c3d49<String_>>::new();
-            let mut class_index: i32 = 0;
-            let mut t_2 = ScopeInfo::SavedClassVariable(scope_info.op_arrow());
-            tuple_Tagged_String__ref_i32_ref::op_assign_Tagged_String__i32_0(
-                &mut tie_Tagged_String__i32(&raw mut class_name, &raw mut class_index),
-                &raw mut t_2,
-            );
+            let pair_Tagged_String__i32 { first: class_name, second: class_index } =
+                ScopeInfo::SavedClassVariable(scope_info.op_arrow());
             if class_name.base.base.op_eq::<1>(tagged_name.base.base) {
                 VariableMap::Add(&raw mut (*cache).variables_, ClassScope::class_variable(Self::AsClassScope(this)));
                 return ClassScope::class_variable(Self::AsClassScope(this));
@@ -1789,7 +1786,7 @@ impl DeclarationScope {
         };
         Self::set_has_rest(this, is_rest);
         Variable::set_initializer_position(var, position);
-        ZoneList::<*mut Variable>::internal_Add_T_Zone_ptr_6ae47(
+        ZoneList::<*mut Variable>::internal_Add_T_Zone_ptr_b3f8d(
             &raw mut (*this).params_,
             var,
             Scope::zone(this as *const Scope),
@@ -3532,7 +3529,7 @@ impl DeclarationScope {
                 }
             }
             Self::AllocateParameter(this, var, i);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // If we have mapped arguments, do not use context cells.
         if has_mapped_arguments {

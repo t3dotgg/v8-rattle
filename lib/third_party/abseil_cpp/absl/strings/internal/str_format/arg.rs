@@ -84,10 +84,10 @@ pub struct FormatArgImpl_Data {
 
 impl FormatArgImpl_Data {
     #[inline(always)]
-    pub unsafe fn volatile_ptr(&self) -> *mut *const rt::c_void { &raw const *self as *mut *const rt::c_void }
+    pub unsafe fn volatile_ptr(&self) -> *mut *const rt::c_void { &raw const self.ptr as *mut *const rt::c_void }
 
     #[inline(always)]
-    pub unsafe fn buf(&self) -> *mut [i8; 8] { &raw const *self as *mut [i8; 8] }
+    pub unsafe fn buf(&self) -> *mut [i8; 8] { &raw const self.ptr as *mut [i8; 8] }
 }
 
 impl FormatArgImpl {

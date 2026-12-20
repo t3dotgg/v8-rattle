@@ -17,7 +17,7 @@ use crate::lib::__tree::{__Cr___tree_16ad7, __Cr___tree_node_51565, __tree_const
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_i32};
 use crate::lib::map::__map_iterator;
 use crate::lib::set::set;
-use crate::lib::tuple::__Cr_tuple_273e7;
+use crate::lib::tuple::__Cr_tuple_5a701;
 #[cfg(feature = "torque_base")]
 use crate::lib::__tree::__tree_iterator_a6cf;
 #[cfg(feature = "torque_base")]
@@ -345,13 +345,10 @@ pub unsafe fn base_Reversed_T_104_3096f<T: Copy>(
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn base_Reversed_T_104_473a1<T: Copy, const N: usize, const M: usize>(
-    t: *mut base_SmallVector_fb147<T, N, M>,
+pub unsafe fn base_Reversed_T_104_473a1<T: Copy, const N: usize>(
+    t: *mut base_SmallVector_fb147<T, N>,
 ) -> iterator_range<reverse_iterator<*mut T>> {
-    make_iterator_range::<reverse_iterator<*mut T>>(
-        __Cr_rbegin_T_50_4b6e1::<T, N, M>(t),
-        __Cr_rend_T_64_be621::<T, N, M>(t),
-    )
+    make_iterator_range::<reverse_iterator<*mut T>>(__Cr_rbegin_T_50_4b6e1::<T, N>(t), __Cr_rend_T_64_be621::<T, N>(t))
 }
 
 #[cfg(feature = "v8")]
@@ -402,7 +399,7 @@ pub unsafe fn base_Reversed_T_112_9e7f9<T: Copy>(t: *const iterator_range<T>) ->
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleIterator<Iterators0, Iterators1, T = __tuple_impl_1d8b> {
-    pub its_: __Cr_tuple_273e7<Iterators0, Iterators1, T>,
+    pub its_: __Cr_tuple_5a701<Iterators0, Iterators1, T>,
     pub _of: std::marker::PhantomData<(Iterators0, Iterators1)>,
 }
 

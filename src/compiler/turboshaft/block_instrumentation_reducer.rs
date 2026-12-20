@@ -26,7 +26,8 @@ use crate::src::compiler::simplified_operator::{
     ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_a18e, EmitProjectionReducer, GraphEmitter_9ba4, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_a18e, EmitProjectionReducer, GraphEmitter_9ba4,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::Block;
@@ -266,7 +267,7 @@ impl BlockInstrumentationReducer_813f {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_a18e {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_a18e
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_a18e
     }
 
     #[inline]

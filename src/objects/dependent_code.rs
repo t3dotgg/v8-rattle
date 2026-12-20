@@ -219,7 +219,7 @@ pub unsafe fn PrintDependencyGroups(mut groups: Flags<u32>) {
             {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
-                op_shl_i8_array_ref::<StdoutStream, 2>(t_2.live(), c",".as_ptr() as *const [i8; 2]);
+                op_shl_i8_array_ref::<StdoutStream, 2>(t_2.live(), rt::literal(b",\0"));
             }
         }
     }
@@ -242,22 +242,22 @@ impl DependentCode {
                             __Cr_op_shl_StdoutStream_ref_T_570_3bde1::<Code>(
                                 op_shl_i8_array_ref::<StdoutStream, 27>(
                                     t_1.live(),
-                                    c"Installing dependency of [".as_ptr() as *const [i8; 27],
+                                    rt::literal(b"Installing dependency of [\0"),
                                 ),
                                 code,
                             ),
-                            c"] on [".as_ptr() as *const [i8; 7],
+                            rt::literal(b"] on [\0"),
                         ),
                         object,
                     ),
-                    c"] in groups [".as_ptr() as *const [i8; 14],
+                    rt::literal(b"] in groups [\0"),
                 );
             }
             PrintDependencyGroups(groups);
             {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
-                op_shl_i8_array_ref::<StdoutStream, 3>(t_2.live(), c"]\n".as_ptr() as *const [i8; 3]);
+                op_shl_i8_array_ref::<StdoutStream, 3>(t_2.live(), rt::literal(b"]\n\0"));
             }
         }
         let old_deps = Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(
@@ -345,10 +345,10 @@ impl DependentCode {
         // TODO(375937549): Convert to uint32_t.
         let mut i = (len as i32).wrapping_sub(Self::kSlotsPerEntry);
         while i >= 0 {
-            let obj = WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kCodeSlotOffset) as u32);
+            let obj = WeakArrayList::Get(this as *const WeakArrayList, (i + Self::kCodeSlotOffset) as u32);
             if obj.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                 len = Self::FillEntryFromBack(this, i, len as i32) as u32;
-                i = i.wrapping_sub(Self::kSlotsPerEntry);
+                i -= Self::kSlotsPerEntry;
                 continue;
             }
             if DependentCode_MarkCodeForDeoptimization_Lambda::call(
@@ -394,10 +394,10 @@ impl DependentCode {
         // TODO(375937549): Convert to uint32_t.
         let mut i = (len as i32).wrapping_sub(Self::kSlotsPerEntry);
         while i >= 0 {
-            let obj = WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kCodeSlotOffset) as u32);
+            let obj = WeakArrayList::Get(this as *const WeakArrayList, (i + Self::kCodeSlotOffset) as u32);
             if obj.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                 len = Self::FillEntryFromBack(this, i, len as i32) as u32;
-                i = i.wrapping_sub(Self::kSlotsPerEntry);
+                i -= Self::kSlotsPerEntry;
                 continue;
             }
             if DependentCode_InsertWeakCode_Lambda::call(
@@ -481,20 +481,19 @@ impl DependentCode {
         let mut i = length.wrapping_sub(Self::kSlotsPerEntry);
         while i > index {
             'next: {
-                let obj =
-                    WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kCodeSlotOffset) as u32);
+                let obj = WeakArrayList::Get(this as *const WeakArrayList, (i + Self::kCodeSlotOffset) as u32);
                 if obj.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                     break 'next;
                 }
                 WeakArrayList::Set_Tagged_MaybeObject(
                     this as *mut WeakArrayList,
-                    index.wrapping_add(Self::kCodeSlotOffset) as u32,
+                    (index + Self::kCodeSlotOffset) as u32,
                     obj,
                     UPDATE_WRITE_BARRIER,
                 );
                 WeakArrayList::Set(
                     this as *mut WeakArrayList,
-                    index.wrapping_add(Self::kGroupsSlotOffset) as u32,
+                    (index + Self::kGroupsSlotOffset) as u32,
                     internal_Cast_T_SourceLocation_520_c6a5f::<MaybeObject>(
                         WeakArrayList::Get(
                             this as *const WeakArrayList,

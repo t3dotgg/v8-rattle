@@ -11,7 +11,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_9087a, __Cr_source_location___impl_value_c8b06, source_location,
 };
@@ -32,6 +32,7 @@ use crate::src::heap::heap::{
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::local_heap::SetCurrentLocalHeapScope;
 use crate::src::tasks::cancelable_task::CancelableTask;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -69,17 +70,27 @@ pub static IncrementalMarkingJob_Task_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(IncrementalMarkingJob_Task, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                IncrementalMarkingJob_Task::dtor((p0 as *mut u8).sub(32) as *mut IncrementalMarkingJob_Task)
+                IncrementalMarkingJob_Task::dtor(
+                    (p0 as *mut u8).sub(offset_of!(IncrementalMarkingJob_Task, base.base_Task))
+                        as *mut IncrementalMarkingJob_Task,
+                )
             },
             delete: |p0| unsafe {
-                IncrementalMarkingJob_Task::dtor((p0 as *mut u8).sub(32) as *mut IncrementalMarkingJob_Task);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                IncrementalMarkingJob_Task::dtor(
+                    (p0 as *mut u8).sub(offset_of!(IncrementalMarkingJob_Task, base.base_Task))
+                        as *mut IncrementalMarkingJob_Task,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(IncrementalMarkingJob_Task, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -189,17 +200,15 @@ impl IncrementalMarkingJob_Task {
         let _scope = rt::guard(scope);
         let incremental_marking = Heap::incremental_marking(heap);
         if IncrementalMarking::IsStopped(incremental_marking) {
-            let mut parts = Heap::IncrementalMarkingLimitReached(heap);
-            let limit = __Cr_get_T_610_8d36b::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
-            let reason = __Cr_get_T_610_04e97::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
-            if *limit != heap_incremental_marking_limit::kNoLimit {
+            let pair { first: limit, second: reason } = Heap::IncrementalMarkingLimitReached(heap);
+            if limit != heap_incremental_marking_limit::kNoLimit {
                 Heap::StartIncrementalMarking(
                     heap,
                     Heap::GCFlagsForIncrementalMarking(heap),
                     garbage_collection_reason::kTask,
                     kGCCallbackScheduleIdleGarbageCollection,
                     garbage_collector::MARK_COMPACTOR,
-                    *reason,
+                    reason,
                 );
             } else if (*v8_flags.p()).minor_ms.to_bool() && (*v8_flags.p()).concurrent_minor_ms_marking.to_bool() {
                 Heap::StartMinorMSConcurrentMarkingIfNeeded(heap);

@@ -143,7 +143,7 @@ impl PreparseDataBuilder_ByteData {
     pub unsafe fn Start(this: *mut Self, buffer: *mut vector_JsType) { *(*this).byte_data_() = buffer; }
 
     pub unsafe fn Finalize(this: *mut Self, zone: *mut Zone) {
-        let raw_zone_data = Zone::AllocateArray::<u8>(zone, *(*this).index_() as usize);
+        let raw_zone_data = Zone::internal_AllocateArray_usize_115_61ec7::<u8>(zone, *(*this).index_() as usize);
         rt::memcpy(
             raw_zone_data as *mut rt::c_void,
             vector_JsType::data(*(*this).byte_data_()) as *const rt::c_void,
@@ -1163,8 +1163,7 @@ impl OnHeapConsumedPreparseData {
 
 impl ZonePreparseData {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, byte_data: *mut base_Vector_02473<u8>, children_length: i32) {
-        (*this).byte_data_ =
-            ZoneVector::<u8>::internal_new_T_T_Zone_ptr_102_7ae15((*byte_data).begin(), (*byte_data).end(), zone);
+        (*this).byte_data_ = ZoneVector::<u8>::new_u8_ptr_2ea9((*byte_data).begin(), (*byte_data).end(), zone);
         (*this).children_ = ZoneVector::<*mut Self>::internal_new_usize_Zone_ptr_b8ab7(children_length as usize, zone);
     }
 
@@ -1352,7 +1351,7 @@ pub struct PreparseDataBuilder {
 impl PreparseDataBuilder {
     #[inline(always)]
     pub unsafe fn children_(&self) -> *mut base_Vector_02473<*mut PreparseDataBuilder> {
-        (&raw const *self as *mut u8).add(32) as *mut base_Vector_02473<*mut PreparseDataBuilder>
+        &raw const self.children_buffer_ as *mut base_Vector_02473<*mut PreparseDataBuilder>
     }
 
     /// Whether we've given up producing the data for this function.
@@ -1413,10 +1412,12 @@ pub struct PreparseDataBuilder_ByteData {
 impl PreparseDataBuilder_ByteData {
     /// Only used during construction (is_finalized_ == false).
     #[inline(always)]
-    pub unsafe fn byte_data_(&self) -> *mut *mut vector_JsType { &raw const *self as *mut *mut vector_JsType }
+    pub unsafe fn byte_data_(&self) -> *mut *mut vector_JsType {
+        &raw const self.zone_byte_data_ as *mut *mut vector_JsType
+    }
 
     #[inline(always)]
-    pub unsafe fn index_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(8) as *mut i32 }
+    pub unsafe fn index_(&self) -> *mut i32 { (&raw const self.zone_byte_data_ as *mut u8).add(8) as *mut i32 }
 }
 
 impl PreparseDataBuilder_ByteData {

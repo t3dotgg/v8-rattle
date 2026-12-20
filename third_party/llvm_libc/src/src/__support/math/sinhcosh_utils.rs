@@ -66,22 +66,22 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     let k_biased = multiply_add(x_a, LOG2_E_SCALE, ROUND_BIAS);
     let kd = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
     let k_p = (bit_cast::<f64, usize>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
-    let k_m = k_p.wrapping_neg();
-    let hi_p = k_p.wrapping_shr(EXP_N_BITS as u32);
+    let k_m = -k_p;
+    let hi_p = k_p >> EXP_N_BITS;
     let idx_p = (k_p & EXP_MASK) as u32;
-    let hi_m = k_m.wrapping_shr(EXP_N_BITS as u32);
+    let hi_m = k_m >> EXP_N_BITS;
     let idx_m = (k_m & EXP_MASK) as u32;
     // Secondary exponent offset:
     //   exp_diff = hi_m - hi_p
     // clamped at -100 (where e^-|x| <= 2^-99 * e^|x| << SINH_ERR_D) to avoid
     // underflow in m_m:
-    let exp_diff = hi_m.wrapping_sub(hi_p);
+    let exp_diff = hi_m - hi_p;
     let clamped_diff: i32 = if exp_diff > -100 { exp_diff } else { -100 };
     // Subtracting (1 << 11) = 0x800 (for sinh) sets bit 11 of the 12-bit
     // two's-complement exponent field, flipping the sign bit of m_m when shifted
     // left by 52 in scale_exp2:
     let sign_shift = (is_sinh as i32) << 11;
-    let scale_m = clamped_diff.wrapping_sub(sign_shift);
+    let scale_m = clamped_diff - sign_shift;
     let m_p = *(EXP2_MID.p() as *const NumberPair_f64).offset(idx_p as isize);
     // Scale m_m = EXP2_MID[idx_m] by (-/+ 1) * 2^clamped_diff:
     // - Since m_m.hi is in [1, 2), we use scale_exp2(m_m.hi, scale_m) directly.
@@ -173,7 +173,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     let upper = r_hi + lo_u;
     let lower = r_hi + lo_l;
     if upper == lower {
-        return scale_exp2_f64(upper, hi_p.wrapping_sub(1));
+        return scale_exp2_f64(upper, hi_p - 1);
     }
     exp_pm_accurate_128(x, is_sinh)
 }

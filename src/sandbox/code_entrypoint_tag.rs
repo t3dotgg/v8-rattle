@@ -4,6 +4,8 @@
 //
 // From src/sandbox/code-entrypoint-tag.h
 
+use crate::src::common::globals::kBitsPerSystemPointer;
+
 // A tag to distinguish code pointers with different calling conventions.
 //
 // When the sandbox is enabled, we assume that an attacker cannot modify memory
@@ -51,3 +53,6 @@ pub const kCodeEntrypointTagForTesting: CodeEntrypointTag = 0x7c << kCodeEntrypo
 pub const kDisabledBuiltinEntrypointTag: CodeEntrypointTag = 0x7d << kCodeEntrypointTagShift;
 /// Sentinel tag to use for code that should never be called.
 pub const kInvalidEntrypointTag: CodeEntrypointTag = 0x7f << kCodeEntrypointTagShift;
+
+// All tags must fit into the 7 tag bits of an x64 entry on LA57.
+const _: () = assert!(kCodeEntrypointTagShift + 7 <= kBitsPerSystemPointer);

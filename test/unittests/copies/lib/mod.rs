@@ -23,7 +23,6 @@ pub mod __type_traits;
 pub mod __utility;
 pub mod __vector;
 pub mod array;
-pub mod bitset;
 pub mod deque;
 pub mod fstream;
 pub mod list;

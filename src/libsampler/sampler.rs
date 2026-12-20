@@ -209,14 +209,14 @@ impl SamplerManager {
     /// Get the lazily instantiated, global SamplerManager instance.
     pub unsafe fn instance() -> *mut Self {
         if SamplerManager_instance_instance_guard.begin() {
-            LeakyObject::<Self, 48>::base_ctor_233_aba82(SamplerManager_instance_instance.p());
+            LeakyObject::<Self>::base_ctor_233_aba82(SamplerManager_instance_instance.p());
             SamplerManager_instance_instance_guard.end();
         }
-        LeakyObject::<Self, 48>::base_get_79fc9(SamplerManager_instance_instance.p())
+        LeakyObject::<Self>::base_get_79fc9(SamplerManager_instance_instance.p())
     }
 }
 
-pub static SamplerManager_instance_instance: rt::Global<LeakyObject<SamplerManager, 48>> = rt::Global::zeroed();
+pub static SamplerManager_instance_instance: rt::Global<LeakyObject<SamplerManager>> = rt::Global::zeroed();
 
 pub static SamplerManager_instance_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
 

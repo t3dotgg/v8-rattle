@@ -930,9 +930,9 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"nan".as_ptr() as *const [i8; 4],
+                                        rt::literal(b"nan\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 nan,
                             ),
@@ -1341,9 +1341,9 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"value".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"value\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 value,
                             ),
@@ -1458,9 +1458,9 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                                             Message::ctor(t_12.p());
                                             t_12.live()
                                         },
-                                        c"value".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"value\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 value,
                             ),

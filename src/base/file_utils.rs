@@ -9,8 +9,8 @@ use crate::src::base::platform::platform::OS;
 
 pub unsafe fn RelativePath(exec_path: *const i8, name: *const i8) -> unique_ptr_i8_array {
     let mut basename_start: usize = rt::strlen(exec_path);
-    while basename_start > 0 && !OS::isDirectorySeparator(*exec_path.add(basename_start.wrapping_sub(1))) {
-        basename_start = basename_start.wrapping_sub(1);
+    while basename_start > 0 && !OS::isDirectorySeparator(*exec_path.add(basename_start - 1)) {
+        basename_start -= 1;
     }
     let name_length: usize = rt::strlen(name);
     let mut buffer = make_unique_usize::<i8>(basename_start.wrapping_add(name_length).wrapping_add(1));

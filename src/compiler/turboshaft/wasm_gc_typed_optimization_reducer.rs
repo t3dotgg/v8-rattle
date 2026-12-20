@@ -15,9 +15,7 @@ use crate::opaque::SharedFlagTag;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{
-    SmallVector_Block_ptr_8, SmallVector_Snapshot_8, SmallVector_bool_8, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{SmallVector_Snapshot_8, base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{VectorOf_265, base_VectorOf_T_256_5c07f, base_Vector_d161b};
 use crate::src::codegen::signature::Signature;
@@ -25,7 +23,7 @@ use crate::src::common::globals::branch_hint;
 use crate::src::compiler::common_operator::trap_id;
 use crate::src::compiler::turboshaft::analyzer_iterator::AnalyzerIterator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_a13d,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_a13d,
     ConditionWithHint, EmitProjectionReducer_18ee, GraphEmitter_9dfd, ReducerBase,
 };
 use crate::src::compiler::turboshaft::call_descriptors_util::CallDescriptorBuilder_NoArguments;
@@ -74,6 +72,7 @@ use crate::src::wasm::wasm_subtyping::{
 };
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneUnorderedMap_OpIndex_ValueType;
+use rt::offset_of;
 
 impl WasmGCTypeAnalyzer {
     pub unsafe fn Run(this: *mut Self) {
@@ -304,11 +303,11 @@ impl WasmGCTypeAnalyzer {
                 BitVector::Add(&raw mut (*this).block_is_unreachable_, Block::index(block).id() as i32);
             }
             let branch: *const BranchOp = {
-                rt::temp!(t_1, SmallVector_Block_ptr_8);
+                rt::temp!(t_1, base_SmallVector_fb147<*mut Block, 8>);
                 Block::Predecessors(t_1.p(), block);
                 Operation::turboshaft_TryCast_1029_2b969::<BranchOp, { OperationT::<BranchOp>::turboshaft_opcode_5cf51 }>(
                     Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                        *SmallVector_Block_ptr_8::op_index(t_1.live(), 0),
+                        *<base_SmallVector_fb147<*mut Block, 8>>::op_index(t_1.live(), 0),
                         (*this).graph_,
                     ),
                 )
@@ -919,27 +918,29 @@ impl WasmGCTypeAnalyzer {
         // Unreachable predecessors should be ignored when merging but we can't remove
         // them from the predecessors as that would mess up the phi inputs. Therefore
         // the reachability of the predecessors is passed as a separate list.
-        rt::local!(reachable, SmallVector_bool_8);
-        SmallVector_bool_8::ctor::<{ base_kInlineSize_ff5f3 }>(reachable);
+        rt::local!(reachable, base_SmallVector_fb147<bool, 8>);
+        <base_SmallVector_fb147<bool, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(reachable);
         let _reachable = rt::guard(reachable);
         let mut all_predecessors_unreachable = true;
-        let range_1 = Block::PredecessorsIterable(block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let predecessor = begin_1.op_deref();
-            SmallVector_Snapshot_8::push_back(
-                snapshots,
-                (*FixedSidetable_MaybeSnapshot_BlockIndex::op_index_BlockIndex(
-                    &raw mut (*this).block_to_snapshot_.base,
-                    Block::index(predecessor),
-                ))
-                .value(),
-            );
-            let predecessor_reachable = Self::IsReachable(this, predecessor);
-            SmallVector_bool_8::push_back(reachable, predecessor_reachable);
-            all_predecessors_unreachable &= !predecessor_reachable;
-            PredecessorIterator::op_inc(&raw mut begin_1);
+        {
+            let range_1 = Block::PredecessorsIterable(block);
+            let mut begin_1 = range_1.begin();
+            let end_1 = range_1.end();
+            while begin_1.op_ne(end_1) {
+                let predecessor = begin_1.op_deref();
+                SmallVector_Snapshot_8::base_push_back_T_935c9(
+                    snapshots,
+                    (*FixedSidetable_MaybeSnapshot_BlockIndex::op_index_BlockIndex(
+                        &raw mut (*this).block_to_snapshot_.base,
+                        Block::index(predecessor),
+                    ))
+                    .value(),
+                );
+                let predecessor_reachable = Self::IsReachable(this, predecessor);
+                <base_SmallVector_fb147<bool, 8>>::base_push_back_T_aa061(reachable, predecessor_reachable);
+                all_predecessors_unreachable &= !predecessor_reachable;
+                PredecessorIterator::op_inc(&raw mut begin_1);
+            }
         }
         if all_predecessors_unreachable {
             if (*v8_flags.p()).trace_wasm_typer.to_bool() {
@@ -960,14 +961,24 @@ impl WasmGCTypeAnalyzer {
             while begin_2.op_ne(end_2) {
                 let predecessor = begin_2.op_deref();
                 if i != 0 {
-                    op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+                    op_shl_char_traits_i8_i8_ptr(
+                        (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c", ".as_ptr(),
+                    );
                 }
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
-                        op_shl_char_traits_i8((str_ as *mut u8).add(16) as *mut ostream, b'b' as i8),
+                        op_shl_char_traits_i8(
+                            (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            b'b' as i8,
+                        ),
                         Block::index(predecessor).id(),
                     ),
-                    if *SmallVector_bool_8::op_index(reachable, i) { rt::EMPTY.as_ptr() } else { c"u".as_ptr() },
+                    if *<base_SmallVector_fb147<bool, 8>>::op_index(reachable, i) {
+                        rt::EMPTY.as_ptr()
+                    } else {
+                        c"u".as_ptr()
+                    },
                 );
                 i = i.wrapping_add(1);
                 PredecessorIterator::op_inc(&raw mut begin_2);
@@ -995,11 +1006,14 @@ impl WasmGCTypeAnalyzer {
             SmallVector_Snapshot_8::begin(snapshots),
             SmallVector_Snapshot_8::end(snapshots),
         );
-        __Cr_reverse_T_T_54_e3b37::<bool>(SmallVector_bool_8::begin(reachable), SmallVector_bool_8::end(reachable));
+        __Cr_reverse_T_T_54_e3b37::<bool>(
+            <base_SmallVector_fb147<bool, 8>>::begin(reachable),
+            <base_SmallVector_fb147<bool, 8>>::end(reachable),
+        );
         Self::CreateMergeSnapshot_Vector_const_Snapshot(
             this,
-            base_VectorOf_T_256_5c07f::<SnapshotTable_Snapshot<ValueType>, 8, 64>(snapshots).to_Vector_const_Snapshot(),
-            base_VectorOf_T_256_5c07f::<bool, 8, 8>(reachable).to_Vector_const_bool_bool(),
+            base_VectorOf_T_256_5c07f::<SnapshotTable_Snapshot<ValueType>, 8>(snapshots).to_Vector_const_Snapshot(),
+            base_VectorOf_T_256_5c07f::<bool, 8>(reachable).to_Vector_const_bool_bool(),
         );
     }
 
@@ -1041,7 +1055,7 @@ impl WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda {
             // check for uninhabited in the if below.
             if *(*this).reachable.op_index(i) && !(*predecessors.op_index(i)).base.is_uninhabited() {
                 first = *predecessors.op_index(i);
-                i = i.wrapping_add(1);
+                i += 1;
                 break;
             }
             i = i.wrapping_add(1);
@@ -1068,7 +1082,7 @@ impl WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda {
                     res = Union(res, type_, (*(*this).this_).module_).type_;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         res
     }
@@ -1371,7 +1385,7 @@ impl WasmGCTypedOptimizationReducer_50fe {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_a13d {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_a13d
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_a13d
     }
 
     #[inline]
@@ -1470,7 +1484,7 @@ impl WasmGCTypedOptimizationReducer_50fe {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_4dcbe(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         } else {
@@ -1504,7 +1518,7 @@ impl WasmGCTypedOptimizationReducer_50fe {
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_4dcbe(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
+                    iteration += 1;
                 }
             }
         }

@@ -278,6 +278,10 @@ impl ConstantExpression {
     pub unsafe fn new_usize(bit_field: usize) -> Self { Self { bit_field_: bit_field } }
 }
 
+// We want to keep {ConstantExpression} small to reduce memory usage during
+// compilation/instantiation.
+const _: () = assert!(size_of::<ConstantExpression>() <= 8);
+
 #[inline(always)]
 pub unsafe fn is_error(result: variant_WasmValue_PrintSymbol) -> bool {
     __Cr_holds_alternative_T_1345_635a5::<WasmValue, MessageTemplate, __union_0_0_WasmValue_PrintSymbol, 1>(

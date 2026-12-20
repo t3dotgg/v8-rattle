@@ -224,7 +224,7 @@ impl SourcePositionMatcher {
             let bytecode_end: i32 = if i == vector_PositionTableEntry::size(expression_positions).wrapping_sub(1) {
                 next_statement_bytecode_offset
             } else {
-                (*vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, i.wrapping_add(1))).code_offset
+                (*vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, i + 1)).code_offset
             };
             if Self::ExpressionPositionIsNeeded(
                 this,
@@ -238,7 +238,7 @@ impl SourcePositionMatcher {
                 );
                 j = j.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_PositionTableEntry::__Cr_resize_usize_76346(expression_positions, j);
     }

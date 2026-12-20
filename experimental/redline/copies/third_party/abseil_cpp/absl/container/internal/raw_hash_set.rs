@@ -1291,7 +1291,7 @@ impl raw_hash_set_ae75 {
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_Scope_ptr_c694_ptr(h, dst_slot, src_slot);
-            count = count.wrapping_sub(1);
+            count -= 1;
             src_slot = src_slot.add(1);
             dst_slot = dst_slot.add(1);
         }

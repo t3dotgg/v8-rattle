@@ -139,8 +139,8 @@ impl StringHasher {
     pub unsafe fn MakeArrayIndexHash(mut value: u32, length: u32) -> u32 {
         // For array indexes mix the length into the hash as an array index could
         // be zero.
-        value = value.wrapping_shl(base_kShift_e82a8 as u32);
-        value |= length.wrapping_shl(base_kShift_39a91 as u32);
+        value <<= base_kShift_e82a8;
+        value |= length << base_kShift_39a91;
         value
     }
 
@@ -185,7 +185,7 @@ pub const kOverflow: IndexParseResult = 2;
 pub unsafe fn TryParseArrayIndex_u8(chars: *const u8, length: u32, i: *mut u32, index: *mut usize) -> IndexParseResult {
     // The leading character can only be a zero for the string "0"; otherwise this
     // isn't a valid index string.
-    *index = (*chars.add(0) as i32).wrapping_sub(b'0' as i32) as usize;
+    *index = (*chars.add(0) as i32 - b'0' as i32) as usize;
     *i = 1;
     if *index > 9 {
         return kNonIndex;
@@ -226,7 +226,7 @@ pub unsafe fn TryParseArrayIndex_u16(
 ) -> IndexParseResult {
     // The leading character can only be a zero for the string "0"; otherwise this
     // isn't a valid index string.
-    *index = (*chars.add(0) as i32).wrapping_sub(b'0' as i32) as usize;
+    *index = (*chars.add(0) as i32 - b'0' as i32) as usize;
     *i = 1;
     if *index > 9 {
         return kNonIndex;
@@ -272,7 +272,7 @@ pub unsafe fn TryParseIntegerIndex_u8(chars: *const u8, length: u32, mut i: u32,
             return kNonIndex;
         }
         index = 10usize.wrapping_mul(index).wrapping_add(val as usize);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if index > kMaxSafeIntegerUint64 {
         return kOverflow;
@@ -296,7 +296,7 @@ pub unsafe fn TryParseIntegerIndex_u16(
             return kNonIndex;
         }
         index = 10usize.wrapping_mul(index).wrapping_add(val as usize);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if index > kMaxSafeIntegerUint64 {
         return kOverflow;

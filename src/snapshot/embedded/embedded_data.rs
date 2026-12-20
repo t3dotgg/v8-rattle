@@ -756,7 +756,7 @@ impl EmbeddedData {
 
     #[inline]
     pub unsafe fn LayoutDescriptionTableSize() -> u32 {
-        (size_of::<EmbeddedData_LayoutDescription>() * Self::kTableSize as usize) as u32
+        (size_of::<EmbeddedData_LayoutDescription>() as u32).wrapping_mul(Self::kTableSize)
     }
 
     #[inline]
@@ -766,7 +766,7 @@ impl EmbeddedData {
 
     #[inline]
     pub unsafe fn BuiltinLookupEntryTableSize() -> u32 {
-        (size_of::<EmbeddedData_BuiltinLookupEntry>() * Self::kTableSize as usize) as u32
+        (size_of::<EmbeddedData_BuiltinLookupEntry>() as u32).wrapping_mul(Self::kTableSize)
     }
 
     #[inline]

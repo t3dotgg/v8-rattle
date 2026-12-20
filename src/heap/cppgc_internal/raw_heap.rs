@@ -25,7 +25,7 @@ impl RawHeap {
                 ))
                 .0,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_unique_ptr_BaseSpace::__Cr_push_back_T_73067(
             &raw mut (*this).spaces_,
@@ -52,7 +52,7 @@ impl RawHeap {
                 ))
                 .0,
             );
-            j = j.wrapping_add(1);
+            j += 1;
         }
     }
 

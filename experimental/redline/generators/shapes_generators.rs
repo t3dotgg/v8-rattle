@@ -421,7 +421,7 @@ pub unsafe fn ForwardingTrap(ctx: *mut GenContext) -> *mut Property {
             if i == 0 { js_type::kFunction } else { js_type::kUnknown },
             false,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut inner = CodeGen::new(nested);
     rt::local!(body, __Cr_vector_Statement_ptr_35b77);
@@ -1925,7 +1925,7 @@ pub unsafe fn GenNumberChain(
     let mut i: i32 = 0;
     while i < Tunable::AsInt(kNumberChainWarmupCalls.p()) {
         Push(out, CodeGen::Stmt(cg, GenNumberChain_Lambda_621::call(&raw const call)));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     {
         let mut t_6 = rt::room!([*mut Expression; 1]);
@@ -2042,7 +2042,7 @@ impl GenNumberChain_Lambda_621 {
                     NumberLiteral((*this).ctx, (*this).cg)
                 },
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Call(
             *(*this).t,
@@ -2668,7 +2668,7 @@ pub unsafe fn GenComplexForLoop(
                     CodeGen::RandomCompoundAssignOp(r),
                 ) as *mut Expression,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
@@ -3283,7 +3283,7 @@ pub unsafe fn GenLabeledLoops(
     }
     // Bodies from the innermost loop outwards: each one ends with or contains
     // the next inner loop.
-    let mut level_ = depth.wrapping_sub(1);
+    let mut level_ = depth - 1;
     while level_ >= 0 {
         {
             let loop_ctx = vector_GenContext::op_index(&raw mut contexts, level_ as usize);
@@ -3292,7 +3292,7 @@ pub unsafe fn GenLabeledLoops(
             // body, which can declare variables.
             let mut jumps = __Cr_vector_Statement_ptr_35b77::new();
             let _jumps = rt::guard(&raw mut jumps);
-            if level_ == depth.wrapping_sub(1) {
+            if level_ == depth - 1 {
                 let n: i32 = 1i32.wrapping_add(Random::SmallCount(
                     r,
                     Tunable::AsInt(kLabeledLoopsMaxJumps.p()).wrapping_sub(1),
@@ -3365,7 +3365,7 @@ pub unsafe fn GenLabeledLoops(
                 __Cr_vector_Statement_ptr_35b77::end(body),
             );
         }
-        level_ = level_.wrapping_sub(1);
+        level_ -= 1;
     }
     let labeled = Labeled(
         t,

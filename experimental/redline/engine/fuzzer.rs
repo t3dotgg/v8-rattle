@@ -91,7 +91,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::this_thread::sleep_for;
 use crate::lib::__thread::thread::thread;
 use crate::lib::__tree::{__tree_iterator_7a8e, __tree_node_87f1};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::comparison::op_eq_string_allocator_string;
 use crate::lib::__vector::vector::{
     vector_BigO, vector_DiscoveredApi, vector_ExploreProbe, vector_Generator_ptr, vector_JsType, vector_Reducer_ptr,
@@ -341,7 +341,7 @@ impl Worker_Start_Lambda {
         {
             Fuzzer::RecordTargetChild((*(*this).this_).fuzzer_, (*(*this).this_).child_target_hits_ > 0);
         }
-        vector_JsType::assign_usize_T(
+        vector_JsType::__Cr_assign_usize_T_28f95(
             &raw mut (*(*this).this_).child_target_buckets_,
             vector_pair_u32_f64::size(&raw const (*(*(*this).this_).fuzzer_).targets_),
             &0,
@@ -615,7 +615,7 @@ impl Worker {
         if vector_JsType::size(&raw const (*this).child_target_buckets_)
             != vector_pair_u32_f64::size(&raw const (*(*this).fuzzer_).targets_)
         {
-            vector_JsType::assign_usize_T(
+            vector_JsType::__Cr_assign_usize_T_28f95(
                 &raw mut (*this).child_target_buckets_,
                 vector_pair_u32_f64::size(&raw const (*(*this).fuzzer_).targets_),
                 &0,
@@ -640,7 +640,7 @@ impl Worker {
                     new_bucket = true;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !hit_any {
             return;
@@ -1294,8 +1294,8 @@ impl Worker {
         let mut lines: i32 = 0;
         while lines < 3 && end < <basic_string<i8>>::__Cr_size_const_a6eef(text) {
             let nl = <basic_string<i8>>::find(text, b'\n' as i8, end);
-            end = if nl == usize::MAX { <basic_string<i8>>::__Cr_size_const_a6eef(text) } else { nl.wrapping_add(1) };
-            lines = lines.wrapping_add(1);
+            end = if nl == usize::MAX { <basic_string<i8>>::__Cr_size_const_a6eef(text) } else { nl + 1 };
+            lines += 1;
         }
         <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, text, 0, end.min(400));
         let _out = rt::guard(ret);
@@ -1940,7 +1940,7 @@ impl Worker {
                             chain = chain.wrapping_add(1);
                         }
                         if scratch_links > 0 {
-                            scratch_links = scratch_links.wrapping_sub(1);
+                            scratch_links -= 1;
                         }
                     }
                     outcome::kCrashed => {
@@ -1989,7 +1989,7 @@ impl Worker {
                     _ => {}
                 }
             }
-            round = round.wrapping_add(1);
+            round += 1;
         }
     }
 }
@@ -2345,7 +2345,7 @@ impl Worker {
                 deterministic = false;
                 break;
             }
-            reruns = reruns.wrapping_add(1);
+            reruns += 1;
             __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
                 &raw mut (*Self::stats(this)).rerun_executions.base,
                 0,
@@ -2691,7 +2691,7 @@ impl Worker {
                         minimized = true;
                         break 'outer;
                     }
-                    attempt = attempt.wrapping_add(1);
+                    attempt += 1;
                 }
                 if !minimized {
                     __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
@@ -3217,7 +3217,7 @@ impl Worker {
                     return false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Self::stopping(this) || !Self::Execute(this, source, execution, 0) {
             return false;
@@ -3999,7 +3999,7 @@ impl Worker {
                         (*info).minimized = true;
                         break 'outer;
                     }
-                    attempt = attempt.wrapping_add(1);
+                    attempt += 1;
                 }
                 if !(*info).minimized {
                     __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
@@ -4665,7 +4665,7 @@ impl Worker {
                             error,
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             } else {
                 Log(
@@ -5090,7 +5090,7 @@ impl Fuzzer {
                 }
                 vector_unique_ptr_Worker::__Cr_push_back_T_73067(&raw mut (*this).workers_, &raw mut worker);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !Self::InitializeFeatureWeights(this, targets_code_edges, error) {
             return false;
@@ -5502,8 +5502,8 @@ impl Fuzzer {
         let end_1 = vector_pair_u32_u32::end_const(range_1);
         while !__Cr_op_eq_T_T_1f82b::<pair<u32, u32>>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let first = __Cr_get_T_604_b0417::<u32, u32>(parts);
-            let last = __Cr_get_T_604_94f2d::<u32, u32>(parts);
+            let first = &raw const (*parts).first;
+            let last = &raw const (*parts).second;
             found = found.wrapping_add(SharedCoverage::CountSeen(&raw const (*this).coverage_, *first, *last));
             __wrap_iter_const_pair_u32_u32_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
@@ -5658,10 +5658,10 @@ impl Fuzzer {
         let mut i = vector_string::size(&raw const (*this).import_files_);
         while i > 1 {
             swap_i8_char_traits_i8_allocator_i8(
-                vector_string::op_index(&raw mut (*this).import_files_, i.wrapping_sub(1)),
+                vector_string::op_index(&raw mut (*this).import_files_, i - 1),
                 vector_string::op_index(&raw mut (*this).import_files_, Random::Index(&raw mut rng, i)),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 
@@ -5785,7 +5785,7 @@ impl Fuzzer {
         while __Cr_op_ne_T_T_c0603::<usize, Fuzzer_SignatureInfo, __tree_node_87f1>(begin_1, end_1) {
             let parts = __map_iterator::<__tree_iterator_7a8e>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
                 as *const pair<usize, Fuzzer_SignatureInfo>;
-            let info = __Cr_get_T_604_94f2d::<usize, Fuzzer_SignatureInfo>(parts);
+            let info = &raw const (*parts).second;
             {
                 rt::temp!(t_1, basic_string<i8>);
                 StringPrintf(
@@ -6770,7 +6770,7 @@ impl Fuzzer {
                 error,
             );
         }
-        if index.wrapping_add(1) == (*rule).max as usize {
+        if index + 1 == (*rule).max as usize {
             Log(
                 log_level::kInfo,
                 kLog.p() as *const i8,

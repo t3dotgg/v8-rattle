@@ -49,7 +49,7 @@ impl minstd_rand {
     pub unsafe fn discard(this: *mut Self, mut __z: u64) {
         while __z != 0 {
             Self::call(this);
-            __z = __z.wrapping_sub(1);
+            __z -= 1;
         }
     }
 }

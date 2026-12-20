@@ -67,6 +67,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestMetaFactory, TestMetaFactoryBase, TestParamInfo, internal_DefaultParamName_T_384_a79d7,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 /// We can't just use the size of the moves collection, because of
 /// redundant moves which need to be discounted.
@@ -1656,7 +1657,7 @@ impl RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test {
         for i in 0..kPhis {
             *(vals as *mut InstructionSequenceTest_VReg).offset(i as isize) = InstructionSequenceTest::Parameter(
                 this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::Slot_i32((-1i32).wrapping_sub(i), InstructionSequenceTest::kNoRep),
+                InstructionSequenceTest::Slot_i32(-1 - i, InstructionSequenceTest::kNoRep),
             );
         }
         InstructionSequenceTest::EndBlock(
@@ -1883,7 +1884,7 @@ impl RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test {
         while i < rt::len(&raw const parameters) {
             *(&raw mut parameters as *mut InstructionSequenceTest_VReg).add(i) =
                 InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
         let mut phis = rt::room!([*mut PhiInstruction; 4]);
@@ -1897,7 +1898,7 @@ impl RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test {
                 *(&raw mut parameters as *mut InstructionSequenceTest_VReg).add(i),
                 2,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Perform some computations.
         // something like phi[i] += const
@@ -1922,7 +1923,7 @@ impl RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test {
                 1,
                 result,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
@@ -2235,7 +2236,7 @@ impl RegisterAllocatorTest_MoveLotsOfConstants_Test {
         while i < rt::len(constants) {
             *(constants as *mut InstructionSequenceTest_VReg).add(i) =
                 InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(call_ops, [InstructionSequenceTest_TestOperand; 32]);
         rt::construct_array(call_ops as *mut InstructionSequenceTest_TestOperand, rt::len(call_ops), |e_2| {
@@ -2246,8 +2247,7 @@ impl RegisterAllocatorTest_MoveLotsOfConstants_Test {
                 InstructionSequenceTest::Reg(*(constants as *mut InstructionSequenceTest_VReg).offset(i as isize), i);
         }
         for i in 0..kNumRegisters as i32 {
-            *(call_ops as *mut InstructionSequenceTest_TestOperand)
-                .offset(i.wrapping_add(kNumRegisters as i32) as isize) =
+            *(call_ops as *mut InstructionSequenceTest_TestOperand).offset((i + kNumRegisters as i32) as isize) =
                 InstructionSequenceTest::Slot(*(constants as *mut InstructionSequenceTest_VReg).offset(i as isize), i);
         }
         InstructionSequenceTest::EmitCall(
@@ -2386,7 +2386,7 @@ impl RegisterAllocatorTest_SplitBeforeInstruction_Test {
                 this as *mut InstructionSequenceTest,
                 InstructionSequenceTest::Reg_i32(i as i32, InstructionSequenceTest::kNoRep),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // values[0] will be split in the second half of this instruction.
         // Models Intel mod instructions.
@@ -2535,7 +2535,7 @@ impl RegisterAllocatorTest_SplitBeforeInstruction2_Test {
                 this as *mut InstructionSequenceTest,
                 InstructionSequenceTest::Reg_i32(i as i32, InstructionSequenceTest::kNoRep),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // values[0] and [1] will be split in the second half of this instruction.
         InstructionSequenceTest::EmitOOI_TestOperand(
@@ -3134,7 +3134,7 @@ impl RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test {
                     InstructionSequenceTest::Reg_i32(i as i32, InstructionSequenceTest::kNoRep),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let c_0 = InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
         let c_1 = InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
@@ -3161,7 +3161,7 @@ impl RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test {
                     InstructionSequenceTest_TestOperand::new(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::Last());
         RegisterAllocatorTest::Allocate(this as *mut RegisterAllocatorTest);
@@ -3401,11 +3401,11 @@ impl RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test {
         });
         let mut i: usize = rt::len(values);
         while i > 0 {
-            *(values as *mut InstructionSequenceTest_VReg).add(i.wrapping_sub(1)) = InstructionSequenceTest::Define(
+            *(values as *mut InstructionSequenceTest_VReg).add(i - 1) = InstructionSequenceTest::Define(
                 this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::Reg_i32(i.wrapping_sub(1) as i32, InstructionSequenceTest::kNoRep),
+                InstructionSequenceTest::Reg_i32((i - 1) as i32, InstructionSequenceTest::kNoRep),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         let c = InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
         let to_spill = InstructionSequenceTest::Define(
@@ -3437,12 +3437,12 @@ impl RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test {
         while i > 0 {
             InstructionSequenceTest::Phi_VReg(
                 this as *mut InstructionSequenceTest,
-                *(values as *mut InstructionSequenceTest_VReg).add(i.wrapping_sub(1)),
+                *(values as *mut InstructionSequenceTest_VReg).add(i - 1),
                 InstructionSequenceTest_VReg::new(),
                 InstructionSequenceTest_VReg::new(),
                 InstructionSequenceTest_VReg::new(),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
@@ -4562,13 +4562,24 @@ pub static SlotConstraintTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -328,
+        offset_to_top: -(offset_of!(SlotConstraintTest, base_WithParamInterface_tuple_ParameterType_i32) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ParameterType_i32> {
-            destroy: |p0| unsafe { SlotConstraintTest::dtor((p0 as *mut u8).sub(328) as *mut SlotConstraintTest) },
+            destroy: |p0| unsafe {
+                SlotConstraintTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SlotConstraintTest, base_WithParamInterface_tuple_ParameterType_i32))
+                        as *mut SlotConstraintTest,
+                )
+            },
             delete: |p0| unsafe {
-                SlotConstraintTest::dtor((p0 as *mut u8).sub(328) as *mut SlotConstraintTest);
-                rt::operator_delete((p0 as *mut u8).sub(328) as *mut rt::c_void);
+                SlotConstraintTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SlotConstraintTest, base_WithParamInterface_tuple_ParameterType_i32))
+                        as *mut SlotConstraintTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(SlotConstraintTest, base_WithParamInterface_tuple_ParameterType_i32))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -4648,19 +4659,29 @@ pub static SlotConstraintTest_SlotConstraint_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -328,
+        offset_to_top: -(offset_of!(
+            SlotConstraintTest_SlotConstraint_Test,
+            base.base_WithParamInterface_tuple_ParameterType_i32
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ParameterType_i32> {
             destroy: |p0| unsafe {
-                SlotConstraintTest_SlotConstraint_Test::dtor(
-                    (p0 as *mut u8).sub(328) as *mut SlotConstraintTest_SlotConstraint_Test
-                )
+                SlotConstraintTest_SlotConstraint_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SlotConstraintTest_SlotConstraint_Test,
+                    base.base_WithParamInterface_tuple_ParameterType_i32
+                ))
+                    as *mut SlotConstraintTest_SlotConstraint_Test)
             },
             delete: |p0| unsafe {
-                SlotConstraintTest_SlotConstraint_Test::dtor(
-                    (p0 as *mut u8).sub(328) as *mut SlotConstraintTest_SlotConstraint_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(328) as *mut rt::c_void);
+                SlotConstraintTest_SlotConstraint_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    SlotConstraintTest_SlotConstraint_Test,
+                    base.base_WithParamInterface_tuple_ParameterType_i32
+                ))
+                    as *mut SlotConstraintTest_SlotConstraint_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    SlotConstraintTest_SlotConstraint_Test,
+                    base.base_WithParamInterface_tuple_ParameterType_i32
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },

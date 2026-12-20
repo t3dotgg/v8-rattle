@@ -764,29 +764,29 @@ impl WasmCapiTest_Recursion_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprI32Eq as u8,
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprReturn as u8,
             kExprEnd as u8,
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kExprI32Eq as u8,
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kExprReturn as u8,
             kExprEnd as u8,
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kExprI32Sub as u8,
             kExprLocalSet as u8,
             0,
@@ -797,7 +797,7 @@ impl WasmCapiTest_Recursion_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kExprI32Sub as u8,
             kExprCallFunction as u8,
             fibo_c_index as u8,
@@ -1331,7 +1331,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1358,7 +1358,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 1)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1516,7 +1516,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -1543,7 +1543,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 1)),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -2099,7 +2099,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2126,7 +2126,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 1)),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -2247,7 +2247,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[5].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 5)),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -2274,7 +2274,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[6].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 6)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -2355,7 +2355,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[9].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 9)),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -2382,7 +2382,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[10].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 10)),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -2463,7 +2463,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[13].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 13)),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -2527,7 +2527,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -2554,7 +2554,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 1)),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -2675,7 +2675,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[5].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 5)),
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -2702,7 +2702,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[6].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 6)),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -2783,7 +2783,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[9].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 9)),
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -2810,7 +2810,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a1 + 1".as_ptr(),
                 c"results[10].i64()".as_ptr(),
-                a1.wrapping_add(1),
+                a1 + 1,
                 Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 10)),
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -2891,7 +2891,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                 &raw mut gtest_ar,
                 c"a0 + 1".as_ptr(),
                 c"results[13].i32()".as_ptr(),
-                &a0.wrapping_add(1),
+                &(a0 + 1),
                 &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 13)),
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -3259,7 +3259,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
         );
         // Unexported functions (indices 7 and 8) have no cached external JSFunction
         // until V8RefValueToWasm calls WasmInternalFunction::GetOrCreateExternal.
-        let mut unexported_1_code: [u8; 2] = [kExprI32Const as u8, (11i32 & ((1 << 7) - 1)) as u8];
+        let mut unexported_1_code: [u8; 2] = [kExprI32Const as u8, 11 & (1u8 << 7).wrapping_sub(1)];
         WasmCapiTest::AddFunction(
             this as *mut WasmCapiTest,
             &raw mut unexported_1_code as *mut u8,
@@ -3272,7 +3272,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
             false,
             WasmInitExpr::RefFuncConst(7),
         );
-        let mut unexported_2_code: [u8; 2] = [kExprI32Const as u8, (22i32 & ((1 << 7) - 1)) as u8];
+        let mut unexported_2_code: [u8; 2] = [kExprI32Const as u8, 22 & (1u8 << 7).wrapping_sub(1)];
         WasmCapiTest::AddFunction(
             this as *mut WasmCapiTest,
             &raw mut unexported_2_code as *mut u8,

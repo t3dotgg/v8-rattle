@@ -9,7 +9,7 @@ use crate::lib::__hash_table::{__hash_iterator, __hash_node_63f1};
 use crate::lib::__optional::optional::{
     __Cr___optional_storage_base_Snapshot_ee4aa, __Cr_optional_15d95, optional_SnapshotTableKey_bool_NoKeyData,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_const_i32_71f1};
+use crate::lib::__utility::pair::{pair, pair_const_i32_71f1};
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_58b8, unordered_map_OpIndex_BaseData_1ecf,
     unordered_map_i32_a4c7,
@@ -25,7 +25,7 @@ use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::common::globals::kTaggedSize;
 use crate::src::compiler::turboshaft::analyzer_iterator::AnalyzerIterator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_a13d, GraphEmitter_9dfd, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_a13d, GraphEmitter_9dfd, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::fast_hash::fast_hash_combine_OpIndex_i32_81e0;
@@ -957,13 +957,11 @@ impl WasmLoadEliminationAnalyzer {
             ZoneVector_pair_OpIndex_OpIndex::begin(&raw mut (*this).phi_replacements_backups_),
             ZoneVector_pair_OpIndex_OpIndex::end(&raw mut (*this).phi_replacements_backups_),
         ) {
-            let mut parts = *at_3;
-            let phi_idx = __Cr_get_T_610_8d36b::<OpIndex, OpIndex>(&raw mut parts);
-            let backup = __Cr_get_T_610_04e97::<OpIndex, OpIndex>(&raw mut parts);
-            let phi = Operation::Cast::<PhiOp>(Graph::Get((*this).graph_, *phi_idx)) as *const PhiOp;
+            let pair { first: phi_idx, second: backup } = *at_3;
+            let phi = Operation::Cast::<PhiOp>(Graph::Get((*this).graph_, phi_idx)) as *const PhiOp;
             let new_replacement = Self::MaybeReplacePhi(this, phi);
-            *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).replacements_, *phi_idx) = new_replacement;
-            if new_replacement.op_ne(*backup) {
+            *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).replacements_, phi_idx) = new_replacement;
+            if new_replacement.op_ne(backup) {
                 loop_needs_revisit = true;
                 break;
             }
@@ -974,10 +972,8 @@ impl WasmLoadEliminationAnalyzer {
                 ZoneVector_pair_OpIndex_OpIndex::begin(&raw mut (*this).phi_replacements_backups_),
                 ZoneVector_pair_OpIndex_OpIndex::end(&raw mut (*this).phi_replacements_backups_),
             ) {
-                let mut parts_2 = *at_4;
-                let phi_idx = __Cr_get_T_610_8d36b::<OpIndex, OpIndex>(&raw mut parts_2);
-                let backup = __Cr_get_T_610_04e97::<OpIndex, OpIndex>(&raw mut parts_2);
-                *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).replacements_, *phi_idx) = *backup;
+                let pair { first: phi_idx, second: backup } = *at_4;
+                *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).replacements_, phi_idx) = backup;
             }
         } else {
             // Otherwise, clear the {replacements_} (cf explanation above).
@@ -985,9 +981,8 @@ impl WasmLoadEliminationAnalyzer {
                 ZoneVector_pair_OpIndex_OpIndex::begin(&raw mut (*this).phi_replacements_backups_),
                 ZoneVector_pair_OpIndex_OpIndex::end(&raw mut (*this).phi_replacements_backups_),
             ) {
-                let mut parts_3 = *at_5;
-                let phi_idx = __Cr_get_T_610_8d36b::<OpIndex, OpIndex>(&raw mut parts_3);
-                *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).replacements_, *phi_idx) =
+                let phi_idx = (*at_5).first;
+                *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).replacements_, phi_idx) =
                     OpIndex::Invalid();
             }
         }
@@ -1981,5 +1976,7 @@ impl WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe> {
 
 impl<Next: Copy> WasmLoadEliminationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

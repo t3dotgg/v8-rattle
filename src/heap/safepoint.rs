@@ -16,7 +16,7 @@ use crate::lib::source_location::{__Cr_source_location___impl_value_04a7c, sourc
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
-use crate::src::base::small_vector::{SmallVector_LocalHeap_ptr_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::common::globals::thread_kind;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_GlobalSafepointInterruptTask_0;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
@@ -59,6 +59,7 @@ use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::TimedHistogramScope;
 use crate::src::objects::visitors::RootVisitor;
 use crate::src::tasks::cancelable_task::CancelableTask;
+use rt::offset_of;
 
 impl IsolateSafepoint {
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
@@ -89,8 +90,8 @@ impl IsolateSafepoint {
             thread_kind::kMain,
         ));
         IsolateSafepoint_Barrier::Arm(&raw mut (*this).barrier_);
-        rt::local!(running_local_heaps, SmallVector_LocalHeap_ptr_4);
-        SmallVector_LocalHeap_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(running_local_heaps);
+        rt::local!(running_local_heaps, base_SmallVector_fb147<*mut LocalHeap, 4>);
+        <base_SmallVector_fb147<*mut LocalHeap, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(running_local_heaps);
         let _running_local_heaps = rt::guard(running_local_heaps);
         Self::SetSafepointRequestedFlags(this, isolate_safepoint_include_main_thread::kNo, running_local_heaps);
         IsolateSafepoint_Barrier::WaitUntilRunningThreadsInSafepoint(&raw mut (*this).barrier_, running_local_heaps);
@@ -101,26 +102,28 @@ impl IsolateSafepoint {
 #[derive(Clone, Copy)]
 pub struct PerClientSafepointData {
     pub isolate_: *mut Isolate,
-    pub running_: SmallVector_LocalHeap_ptr_4,
+    pub running_: base_SmallVector_fb147<*mut LocalHeap, 4>,
 }
 
 impl PerClientSafepointData {
     #[inline]
     pub unsafe fn ctor_PerClientSafepointData_ref(this: *mut Self, p1: *mut Self) {
         (*this).isolate_ = (*p1).isolate_;
-        SmallVector_LocalHeap_ptr_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(
+        <base_SmallVector_fb147<*mut LocalHeap, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 32>(
             &raw mut (*this).running_,
             &raw mut (*p1).running_,
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_LocalHeap_ptr_4::base_dtor_3888b(&raw mut (*this).running_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<*mut LocalHeap, 4>>::base_dtor_3888b(&raw mut (*this).running_);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate_ = isolate;
-        SmallVector_LocalHeap_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).running_);
+        <base_SmallVector_fb147<*mut LocalHeap, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).running_);
     }
 
     #[inline]
@@ -130,10 +133,14 @@ impl PerClientSafepointData {
     pub unsafe fn heap(this: *const Self) -> *mut Heap { Isolate::heap((*this).isolate_) }
 
     #[inline]
-    pub unsafe fn running(this: *mut Self) -> *mut SmallVector_LocalHeap_ptr_4 { &raw mut (*this).running_ }
+    pub unsafe fn running(this: *mut Self) -> *mut base_SmallVector_fb147<*mut LocalHeap, 4> {
+        &raw mut (*this).running_
+    }
 
     #[inline]
-    pub unsafe fn running_const(this: *const Self) -> *const SmallVector_LocalHeap_ptr_4 { &raw const (*this).running_ }
+    pub unsafe fn running_const(this: *const Self) -> *const base_SmallVector_fb147<*mut LocalHeap, 4> {
+        &raw const (*this).running_
+    }
 }
 
 #[repr(C)]
@@ -170,17 +177,27 @@ pub static GlobalSafepointInterruptTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(GlobalSafepointInterruptTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                GlobalSafepointInterruptTask::dtor((p0 as *mut u8).sub(32) as *mut GlobalSafepointInterruptTask)
+                GlobalSafepointInterruptTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GlobalSafepointInterruptTask, base.base_Task))
+                        as *mut GlobalSafepointInterruptTask,
+                )
             },
             delete: |p0| unsafe {
-                GlobalSafepointInterruptTask::dtor((p0 as *mut u8).sub(32) as *mut GlobalSafepointInterruptTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                GlobalSafepointInterruptTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(GlobalSafepointInterruptTask, base.base_Task))
+                        as *mut GlobalSafepointInterruptTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(GlobalSafepointInterruptTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -260,7 +277,7 @@ impl IsolateSafepoint {
     pub unsafe fn SetSafepointRequestedFlags(
         this: *mut Self,
         include_main_thread: IsolateSafepoint_IncludeMainThread,
-        running_local_heaps: *mut SmallVector_LocalHeap_ptr_4,
+        running_local_heaps: *mut base_SmallVector_fb147<*mut LocalHeap, 4>,
     ) {
         // There needs to be at least one LocalHeap for the main thread.
         let mut local_heap = (*this).local_heaps_head_;
@@ -276,7 +293,7 @@ impl IsolateSafepoint {
                     if (*v8_flags.p()).safepoint_bump_qos_class.to_bool() {
                         LocalHeap::BoostPriority(local_heap);
                     }
-                    SmallVector_LocalHeap_ptr_4::base_emplace_back_T_219_b70d1(
+                    <base_SmallVector_fb147<*mut LocalHeap, 4>>::base_emplace_back_T_219_b70d1(
                         running_local_heaps,
                         &raw mut local_heap,
                     );
@@ -396,17 +413,17 @@ impl IsolateSafepoint_Barrier {
 
     pub unsafe fn WaitUntilRunningThreadsInSafepoint(
         this: *mut Self,
-        running_local_heaps: *const SmallVector_LocalHeap_ptr_4,
+        running_local_heaps: *const base_SmallVector_fb147<*mut LocalHeap, 4>,
     ) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        let running_count = SmallVector_LocalHeap_ptr_4::size(running_local_heaps);
+        let running_count = <base_SmallVector_fb147<*mut LocalHeap, 4>>::size(running_local_heaps);
         while (*this).stopped_ < running_count {
             ConditionVariable::Wait(&raw mut (*this).cv_stopped_, &raw mut (*this).mutex_);
         }
         if (*v8_flags.p()).safepoint_bump_qos_class.to_bool() {
             for running_local_heap in rt::values(
-                SmallVector_LocalHeap_ptr_4::begin_const(running_local_heaps),
-                SmallVector_LocalHeap_ptr_4::end_const(running_local_heaps),
+                <base_SmallVector_fb147<*mut LocalHeap, 4>>::begin_const(running_local_heaps),
+                <base_SmallVector_fb147<*mut LocalHeap, 4>>::end_const(running_local_heaps),
             ) {
                 LocalHeap::ResetPriority(running_local_heap);
             }

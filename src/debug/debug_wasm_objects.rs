@@ -185,8 +185,8 @@ pub const kStructProxy: DebugProxyId = kStackProxy + 1;
 pub const kCustomMapProxy: DebugProxyId = kStructProxy + 1;
 pub const kArrayProxy: DebugProxyId = kCustomMapProxy + 1;
 pub const kLastProxyId: DebugProxyId = kArrayProxy;
-pub const kNumProxies: DebugProxyId = (kLastProxyId as i32 + 1) as u32;
-pub const kNumInstanceProxies: DebugProxyId = (kLastInstanceProxyId as i32 + 1) as u32;
+pub const kNumProxies: DebugProxyId = kLastProxyId.wrapping_add(1);
+pub const kNumInstanceProxies: DebugProxyId = kLastInstanceProxyId.wrapping_add(1);
 
 pub const kWasmValueMapIndex: i32 = kNumProxies as i32;
 
@@ -3627,18 +3627,17 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
         );
         if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(Dictionary::<
-                NameDictionary,
-                NameDictionaryShape,
-            >::ValueAt::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            )));
+            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                    { NameDictionary::kEntryValueIndex },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                    entry,
+                ),
+            ));
         }
         __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
     }
@@ -3680,18 +3679,17 @@ impl NamedDebugProxy<FunctionsProxy, 0> {
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
         );
         if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(Dictionary::<
-                NameDictionary,
-                NameDictionaryShape,
-            >::ValueAt::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            )));
+            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                    { NameDictionary::kEntryValueIndex },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                    entry,
+                ),
+            ));
         }
         __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
     }
@@ -3733,18 +3731,17 @@ impl NamedDebugProxy<GlobalsProxy, 1> {
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
         );
         if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(Dictionary::<
-                NameDictionary,
-                NameDictionaryShape,
-            >::ValueAt::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            )));
+            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                    { NameDictionary::kEntryValueIndex },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                    entry,
+                ),
+            ));
         }
         __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
     }
@@ -3787,18 +3784,17 @@ impl NamedDebugProxy_LocalsProxy_5_FixedArray {
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
         );
         if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(Dictionary::<
-                NameDictionary,
-                NameDictionaryShape,
-            >::ValueAt::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            )));
+            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                    { NameDictionary::kEntryValueIndex },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                    entry,
+                ),
+            ));
         }
         __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
     }
@@ -3840,18 +3836,17 @@ impl NamedDebugProxy<MemoriesProxy, 2> {
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
         );
         if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(Dictionary::<
-                NameDictionary,
-                NameDictionaryShape,
-            >::ValueAt::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            )));
+            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                    { NameDictionary::kEntryValueIndex },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                    entry,
+                ),
+            ));
         }
         __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
     }
@@ -3893,18 +3888,17 @@ impl NamedDebugProxy<TablesProxy, 3> {
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
         );
         if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(Dictionary::<
-                NameDictionary,
-                NameDictionaryShape,
-            >::ValueAt::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            )));
+            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                    { NameDictionary::kEntryValueIndex },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                    entry,
+                ),
+            ));
         }
         __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
     }
@@ -5759,7 +5753,7 @@ pub unsafe fn AddWasmModuleObjectInternalProperties(
         result,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::NewStringFromStaticChars::<12>(
             Isolate::factory(isolate),
-            c"[[Exports]]".as_ptr() as *const [i8; 12],
+            rt::literal(b"[[Exports]]\0"),
             allocation_type::kYoung,
         )),
         DirectHandle::<Object>::new_T_669::<JSArray>(GetExports(isolate, module_object)),
@@ -5770,7 +5764,7 @@ pub unsafe fn AddWasmModuleObjectInternalProperties(
         result,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::NewStringFromStaticChars::<12>(
             Isolate::factory(isolate),
-            c"[[Imports]]".as_ptr() as *const [i8; 12],
+            rt::literal(b"[[Imports]]\0"),
             allocation_type::kYoung,
         )),
         DirectHandle::<Object>::new_T_669::<JSArray>(GetImports(isolate, module_object)),
@@ -5840,7 +5834,7 @@ pub unsafe fn AddWasmTableObjectInternalProperties(
     .Check();
     let entries_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<12>(
         Isolate::factory(isolate),
-        c"[[Entries]]".as_ptr() as *const [i8; 12],
+        rt::literal(b"[[Entries]]\0"),
         allocation_type::kYoung,
     ));
     result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
@@ -5863,9 +5857,10 @@ pub type WasmValueObject_Enum = u32;
 impl WasmValueObject {
     pub const WASM_VALUE_FIELDS_StartOffset: WasmValueObject_Enum = (JSObject::kHeaderSize - 1) as u32;
     pub const kTypeOffset: WasmValueObject_Enum = Self::WASM_VALUE_FIELDS_StartOffset + 1;
-    pub const kTypeOffsetEnd: WasmValueObject_Enum = (Self::kTypeOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kTypeOffsetEnd: WasmValueObject_Enum = Self::kTypeOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kValueOffset: WasmValueObject_Enum = Self::kTypeOffsetEnd + 1;
-    pub const kValueOffsetEnd: WasmValueObject_Enum = (Self::kValueOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kValueOffsetEnd: WasmValueObject_Enum =
+        Self::kValueOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kSize: WasmValueObject_Enum = Self::kValueOffsetEnd + 1;
-    pub const kSizeEnd: WasmValueObject_Enum = (Self::kSize as i32 + 0 - 1) as u32;
+    pub const kSizeEnd: WasmValueObject_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }

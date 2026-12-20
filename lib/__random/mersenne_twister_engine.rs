@@ -68,7 +68,7 @@ impl<
         let yp = (*(&raw mut (*this).__x_ as *mut usize).add(__i) & !mask)
             | (*(&raw mut (*this).__x_ as *mut usize).add(j) & mask);
         *(&raw mut (*this).__x_ as *mut usize).add(__i) =
-            *(&raw mut (*this).__x_ as *mut usize).add(__k) ^ Self::__rshift::<1>(yp) ^ __A.wrapping_mul(yp & 1);
+            *(&raw mut (*this).__x_ as *mut usize).add(__k) ^ Self::__rshift::<1>(yp) ^ (__A * (yp & 1));
     }
 
     #[inline]

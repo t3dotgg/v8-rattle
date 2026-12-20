@@ -58,7 +58,7 @@ pub unsafe fn AddScopeStackLocalsToBlockList(
                 blocklist = StringSet::Add(isolate, blocklist, name);
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     blocklist
 }

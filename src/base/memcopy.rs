@@ -134,7 +134,7 @@ pub unsafe fn MemMove(dest: *mut rt::c_void, src: *const rt::c_void, size: usize
 #[inline]
 pub unsafe fn ReplicateValueWord_u32(value: u32) -> usize {
     let kMultiplier: usize = usize::MAX / u32::MAX as usize;
-    (value as usize).wrapping_mul(kMultiplier)
+    value as usize * kMultiplier
 }
 
 /// Fills `destination` with `count` `value`s.
@@ -145,7 +145,7 @@ pub unsafe fn Relaxed_Memset_u32(mut destination: *mut u32, value: u32, mut coun
     while destination as usize % size_of::<usize>() != 0 && count > 0 {
         atomic_ref::<u32>::new_u32_ref(destination).base.store_u32(value, memory_order_relaxed);
         destination = destination.add(1);
-        count = count.wrapping_sub(1);
+        count -= 1;
     }
     // Main loop: store word-sized chunks using may_alias attribute and
     // __atomic_store_n.
@@ -155,12 +155,12 @@ pub unsafe fn Relaxed_Memset_u32(mut destination: *mut u32, value: u32, mut coun
     for w in 0..words {
         rt::atomic_store(word_dest.add(w), word_val, 0i32);
     }
-    destination = destination.add(words.wrapping_mul(kElementsPerWord));
-    count = count.wrapping_sub(words.wrapping_mul(kElementsPerWord));
+    destination = destination.add(words * kElementsPerWord);
+    count = count.wrapping_sub(words * kElementsPerWord);
     // Epilogue: store remaining trailing elements.
     while count > 0 {
         atomic_ref::<u32>::new_u32_ref(destination).base.store_u32(value, memory_order_relaxed);
         destination = destination.add(1);
-        count = count.wrapping_sub(1);
+        count -= 1;
     }
 }

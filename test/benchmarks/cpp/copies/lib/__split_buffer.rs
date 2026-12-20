@@ -49,7 +49,7 @@ impl __split_buffer_size_layout_e946 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Run_Run_ptr(
-            this as *mut allocator<BenchmarkReporter_Run>,
+            &raw mut (*this).__front_cap_ as *mut allocator<BenchmarkReporter_Run>,
             *__first,
             last,
             new_begin,
@@ -82,7 +82,7 @@ impl __split_buffer_size_layout_e946 {
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __uninitialized_allocator_relocate_allocator_Run_Run_ptr(
-            this as *mut allocator<BenchmarkReporter_Run>,
+            &raw mut (*this).__front_cap_ as *mut allocator<BenchmarkReporter_Run>,
             __pivot,
             last,
             Self::end(this),
@@ -92,7 +92,7 @@ impl __split_buffer_size_layout_e946 {
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_Run_Run_ptr(
-            this as *mut allocator<BenchmarkReporter_Run>,
+            &raw mut (*this).__front_cap_ as *mut allocator<BenchmarkReporter_Run>,
             *__first,
             __pivot,
             new_begin,
@@ -116,7 +116,12 @@ impl __split_buffer_size_layout_3c49 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3bd2(this as *mut allocator<CPUInfo_CacheInfo>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_3bd2(
+            &raw mut (*this).__front_cap_ as *mut allocator<CPUInfo_CacheInfo>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -134,7 +139,12 @@ impl __split_buffer_size_layout_ba6f {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_5c1d(this as *mut allocator<BenchmarkInstance>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_5c1d(
+            &raw mut (*this).__front_cap_ as *mut allocator<BenchmarkInstance>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -152,7 +162,12 @@ impl __split_buffer_size_layout_76f2 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a0e2(this as *mut allocator<BenchmarkRunner>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_a0e2(
+            &raw mut (*this).__front_cap_ as *mut allocator<BenchmarkRunner>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -170,7 +185,12 @@ impl __split_buffer_size_layout_47fd {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_4d6a(this as *mut allocator<Statistics>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_4d6a(
+            &raw mut (*this).__front_cap_ as *mut allocator<Statistics>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);

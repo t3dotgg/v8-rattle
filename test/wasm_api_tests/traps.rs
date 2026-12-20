@@ -194,12 +194,12 @@ impl WasmCapiTest_Traps_Test {
         // has a more interesting offset. This is called by code2.
         let mut code3: [u8; 7] = [
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprUnreachable as u8,
             kExprI32Const as u8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
         ];
         WasmCapiTest::AddFunction(
             this as *mut WasmCapiTest,
@@ -215,7 +215,7 @@ impl WasmCapiTest_Traps_Test {
             callback_index as u8,
             kExprCatchAll as u8,
             kExprI32Const as u8,
-            ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,

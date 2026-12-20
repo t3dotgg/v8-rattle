@@ -7921,7 +7921,7 @@ impl ModuleTest_SyntheticModuleGetResourceNameInError_Test_TestBody_Lambda {
             isolate,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<23, 23>(
                 isolate,
-                c"synthetic module error".as_ptr() as *const [i8; 23],
+                rt::literal(b"synthetic module error\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -8491,11 +8491,7 @@ pub unsafe fn RecordRejectionAndBuildError(message: PromiseRejectMessage) {
     let isolate = Isolate::GetCurrent();
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     Exception::Error(
-        String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
-            isolate,
-            c"rejected".as_ptr() as *const [i8; 9],
-            new_string_type::kNormal,
-        ),
+        String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(isolate, rt::literal(b"rejected\0"), new_string_type::kNormal),
         Local::<Value>::new(),
     );
 }
@@ -9064,7 +9060,7 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test_TestBody_Lambda {
                     context,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                         isolate,
-                        c"x".as_ptr() as *const [i8; 2],
+                        rt::literal(b"x\0"),
                         new_string_type::kNormal
                     ))
                 )
@@ -9079,7 +9075,7 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test_TestBody_Lambda {
             Exception::Error(
                 String_::NewFromUtf8Literal_i8_array_ref::<21, 21>(
                     isolate,
-                    c"synthetic eval error".as_ptr() as *const [i8; 21],
+                    rt::literal(b"synthetic eval error\0"),
                     new_string_type::kNormal,
                 ),
                 Local::<Value>::new(),

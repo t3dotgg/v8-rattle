@@ -388,13 +388,13 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code: [u8; 37] = [
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -403,7 +403,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
             0,
             0,
             kExprI32Const as u8,
-            ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -411,7 +411,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
             kExprGlobalSet as u8,
             0,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -653,13 +653,13 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
         // Test with both a store and a load, with the store value differing.
         let mut code_a: [u8; 26] = [
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -668,7 +668,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
             0,
             0,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -681,13 +681,13 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
         ];
         let mut code_b: [u8; 26] = [
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((4i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -696,7 +696,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
             0,
             0,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -758,7 +758,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
                 rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                    HasSubstr::<32>(t_6.p(), c"Found 2 mismatches in 2 entries".as_ptr() as *const [i8; 32]);
+                    HasSubstr::<32>(t_6.p(), rt::literal(b"Found 2 mismatches in 2 entries\0"));
                     t_6.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -787,7 +787,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
                 rt::temp!(t_11, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_10, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_10.p(), {
-                    HasSubstr::<97>(t_11.p(), c"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:4 / 0x4".as_ptr() as *const [i8; 97]);
+                    HasSubstr::<97>(t_11.p(), rt::literal(b"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:4 / 0x4\0"));
                     t_11.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -816,7 +816,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
                 rt::temp!(t_16, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_15, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_15.p(), {
-                    HasSubstr::<97>(t_16.p(), c"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:3 / 0x3".as_ptr() as *const [i8; 97]);
+                    HasSubstr::<97>(t_16.p(), rt::literal(b"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:3 / 0x3\0"));
                     t_16.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_15.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -982,13 +982,13 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
         // Test with both a store and a load, with the addresses differing.
         let mut code_a: [u8; 26] = [
             kExprI32Const as u8,
-            ((2i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -997,7 +997,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
             0,
             0,
             kExprI32Const as u8,
-            ((2i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1010,13 +1010,13 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
         ];
         let mut code_b: [u8; 26] = [
             kExprI32Const as u8,
-            ((4i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1025,7 +1025,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
             0,
             0,
             kExprI32Const as u8,
-            ((4i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1087,7 +1087,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
                 rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                    HasSubstr::<32>(t_6.p(), c"Found 2 mismatches in 2 entries".as_ptr() as *const [i8; 32]);
+                    HasSubstr::<32>(t_6.p(), rt::literal(b"Found 2 mismatches in 2 entries\0"));
                     t_6.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -1116,7 +1116,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
                 rt::temp!(t_11, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_10, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_10.p(), {
-                    HasSubstr::<97>(t_11.p(), c"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000004 val:  i32:3 / 0x3".as_ptr() as *const [i8; 97]);
+                    HasSubstr::<97>(t_11.p(), rt::literal(b"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000004 val:  i32:3 / 0x3\0"));
                     t_11.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -1145,7 +1145,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
                 rt::temp!(t_16, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_15, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_15.p(), {
-                    HasSubstr::<97>(t_16.p(), c"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000002 val:  i32:3 / 0x3".as_ptr() as *const [i8; 97]);
+                    HasSubstr::<97>(t_16.p(), rt::literal(b"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000002 val:  i32:3 / 0x3\0"));
                     t_16.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_15.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -1310,7 +1310,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code_a: [u8; 12] = [
             kExprI32Const as u8,
-            ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1324,7 +1324,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
         ];
         let mut code_b: [u8; 12] = [
             kExprI32Const as u8,
-            ((8i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1426,7 +1426,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
                 rt::temp!(t_10, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_9, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_9.p(), {
-                    HasSubstr::<32>(t_10.p(), c"Found 2 mismatches in 2 entries".as_ptr() as *const [i8; 32]);
+                    HasSubstr::<32>(t_10.p(), rt::literal(b"Found 2 mismatches in 2 entries\0"));
                     t_10.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_9.live(), c"result.global_trace".as_ptr(), &raw const result.global_trace);
@@ -1457,7 +1457,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
                 MakePredicateFormatterFromMatcher_6e65(t_14.p(), {
                     HasSubstr::<62>(
                         t_15.p(),
-                        c"Reference: liftoff  func     0:0x5b   global.set 0 val: i32:8".as_ptr() as *const [i8; 62],
+                        rt::literal(b"Reference: liftoff  func     0:0x5b   global.set 0 val: i32:8\0"),
                     );
                     t_15.live()
                 });
@@ -1489,7 +1489,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
                 MakePredicateFormatterFromMatcher_6e65(t_19.p(), {
                     HasSubstr::<62>(
                         t_20.p(),
-                        c"Actual:    liftoff  func     0:0x5b   global.set 0 val: i32:7".as_ptr() as *const [i8; 62],
+                        rt::literal(b"Actual:    liftoff  func     0:0x5b   global.set 0 val: i32:7\0"),
                     );
                     t_20.live()
                 });
@@ -1616,7 +1616,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut code_a: [u8; 12] = [
             kExprI32Const as u8,
-            ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1630,7 +1630,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
         ];
         let mut code_b: [u8; 12] = [
             kExprI32Const as u8,
-            ((8i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1732,7 +1732,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
                 rt::temp!(t_10, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_9, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_9.p(), {
-                    HasSubstr::<33>(t_10.p(), c"Traces are identical (1 entries)".as_ptr() as *const [i8; 33]);
+                    HasSubstr::<33>(t_10.p(), rt::literal(b"Traces are identical (1 entries)\0"));
                     t_10.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_9.live(), c"result.global_trace".as_ptr(), &raw const result.global_trace);
@@ -1761,10 +1761,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
                 rt::temp!(t_15, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_14.p(), {
-                    HasSubstr::<54>(
-                        t_15.p(),
-                        c"liftoff  func     0:0x5e   global.set 1 val: (ref 32)".as_ptr() as *const [i8; 54],
-                    );
+                    HasSubstr::<54>(t_15.p(), rt::literal(b"liftoff  func     0:0x5e   global.set 1 val: (ref 32)\0"));
                     t_15.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_14.live(), c"result.global_trace".as_ptr(), &raw const result.global_trace);
@@ -1896,7 +1893,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((100i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (100 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((100i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((100i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((100i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1907,7 +1904,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1916,7 +1913,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1930,7 +1927,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((40i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (40 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((40i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((40i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((40i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1939,13 +1936,13 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1957,7 +1954,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((70i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (70 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((70i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((70i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((70i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1966,13 +1963,13 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1982,7 +1979,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             0,
             kExprElse as u8,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2015,7 +2012,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((100i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (100 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((100i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((100i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((100i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2026,7 +2023,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2035,7 +2032,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2049,7 +2046,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((40i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (40 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((40i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((40i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((40i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2058,13 +2055,13 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((2i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2076,7 +2073,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprLocalGet as u8,
             0,
             kExprI32Const as u8,
-            ((70i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (70 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((70i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((70i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((70i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2085,13 +2082,13 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprIf as u8,
             kVoidCode,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI32Const as u8,
-            ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2101,7 +2098,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             0,
             kExprElse as u8,
             kExprI32Const as u8,
-            ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2216,7 +2213,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
                 rt::temp!(t_10, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_9, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_9.p(), {
-                    HasSubstr::<36>(t_10.p(), c"Found 65 mismatches in 100 entries.".as_ptr() as *const [i8; 36]);
+                    HasSubstr::<36>(t_10.p(), rt::literal(b"Found 65 mismatches in 100 entries.\0"));
                     t_10.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_9.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -2245,10 +2242,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
                 rt::temp!(t_15, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_14.p(), {
-                    HasSubstr::<44>(
-                        t_15.p(),
-                        c"Context around the first mismatch at line 7".as_ptr() as *const [i8; 44],
-                    );
+                    HasSubstr::<44>(t_15.p(), rt::literal(b"Context around the first mismatch at line 7\0"));
                     t_15.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_14.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -2277,7 +2271,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
                 rt::temp!(t_20, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_19, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_19.p(), {
-                    HasSubstr::<106>(t_20.p(), c"Match    at line 6: liftoff  func     0:0x75   mem 0 i32.store    to   0000000000000000 val:  i32:5 / 0x5".as_ptr() as *const [i8; 106]);
+                    HasSubstr::<106>(t_20.p(), rt::literal(b"Match    at line 6: liftoff  func     0:0x75   mem 0 i32.store    to   0000000000000000 val:  i32:5 / 0x5\0"));
                     t_20.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_19.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -2306,7 +2300,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
                 rt::temp!(t_25, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_24, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_24.p(), {
-                    HasSubstr::<26>(t_25.p(), c"[...]\nMismatch at line 71".as_ptr() as *const [i8; 26]);
+                    HasSubstr::<26>(t_25.p(), rt::literal(b"[...]\nMismatch at line 71\0"));
                     t_25.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_24.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);
@@ -2335,7 +2329,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
                 rt::temp!(t_30, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_29, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_29.p(), {
-                    HasSubstr::<35>(t_30.p(), c"[... 15 more mismatches not shown]".as_ptr() as *const [i8; 35]);
+                    HasSubstr::<35>(t_30.p(), rt::literal(b"[... 15 more mismatches not shown]\0"));
                     t_30.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_29.live(), c"result.memory_trace".as_ptr(), &raw const result.memory_trace);

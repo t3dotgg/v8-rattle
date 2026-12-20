@@ -75,6 +75,7 @@ use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::BytecodeOffset;
+use rt::offset_of;
 
 pub unsafe fn Runtime_AccessCheck(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     let args = Arguments::<0>::new(args_length, args_object);
@@ -284,9 +285,7 @@ impl __RT_impl_Runtime_VarargStackOverflow_Lambda {
             <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 merged.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                (*(*this).args)
-                    .at::<Object>(stack_arg_count.wrapping_sub(i).wrapping_sub(1))
-                    .internal_op_deref_const_2e33d(),
+                (*(*this).args).at::<Object>(stack_arg_count - i - 1).internal_op_deref_const_2e33d(),
                 kDefaultMode,
             );
         }
@@ -352,12 +351,12 @@ pub unsafe fn NewError(isolate: *mut Isolate, args: Arguments<0>, constructor_fn
     });
     let mut num_message_args: i32 = 0;
     while num_message_args < kMaxMessageArgs
-        && args.length() > num_message_args.wrapping_add(1)
-        && !IsTheHole(args.op_index(num_message_args.wrapping_add(1)))
+        && args.length() > num_message_args + 1
+        && !IsTheHole(args.op_index(num_message_args + 1))
     {
         *(&raw mut message_args as *mut DirectHandle<Object>).offset(num_message_args as isize) =
-            DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(num_message_args.wrapping_add(1)));
-        num_message_args = num_message_args.wrapping_add(1);
+            DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(num_message_args + 1));
+        num_message_args += 1;
     }
     let message_id = MessageTemplateFromInt(message_id_smi);
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -1435,7 +1434,11 @@ pub unsafe fn __RT_impl_Runtime_GetAndResetTurboProfilingData(
     rt::local!(stats_stream, stringstream);
     stringstream::ctor(stats_stream);
     let _stats_stream = rt::guard(stats_stream);
-    BasicBlockProfiler::Log(BasicBlockProfiler::Get(), isolate, (stats_stream as *mut u8).add(16) as *mut ostream);
+    BasicBlockProfiler::Log(
+        BasicBlockProfiler::Get(),
+        isolate,
+        (stats_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     let result: DirectHandle<String_> = {
         rt::temp!(t_1, basic_string<i8>);
         DirectHandle::<String_>::internal_new_T_674_f08ef(

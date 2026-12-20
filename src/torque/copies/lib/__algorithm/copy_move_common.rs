@@ -112,7 +112,7 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_1d50(
     let range: pair<*mut *mut Declaration, *mut *mut Declaration> =
         __Cr___unwrap_range_T_T_35_4158b::<*mut *mut Declaration>(__first, __last);
     let result: __in_out_result<*mut *mut Declaration, *mut *mut Declaration> = rt::zeroed!(__copy_impl)
-        .__Cr_call_T_T_T_const_115_5fc7b::<*mut Declaration>(
+        .__Cr_call_T_T_T_const_115_34711::<*mut Declaration>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut *mut Declaration>(__out_first),
@@ -211,7 +211,7 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_ebcf(
     let range: pair<*mut *mut Declaration, *mut *mut Declaration> =
         __Cr___unwrap_range_T_T_35_8c377::<*mut *mut Declaration>(__first, __last);
     let result: __in_out_result<*mut *mut Declaration, *mut *mut Declaration> = rt::zeroed!(__copy_impl)
-        .__Cr_call_T_T_T_const_115_5fc7b::<*mut Declaration>(
+        .__Cr_call_T_T_T_const_115_34711::<*mut Declaration>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut *mut Declaration>(__out_first),

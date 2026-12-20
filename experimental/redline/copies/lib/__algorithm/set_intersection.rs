@@ -31,7 +31,7 @@ pub unsafe fn __set_intersection_add_output_if_equal_bfdc(
     __prev_may_be_equal: *mut bool,
 ) {
     if __may_be_equal && *__prev_may_be_equal {
-        back_insert_iterator::<vector_BigO>::op_assign(
+        back_insert_iterator::<vector_BigO>::__Cr_op_assign_T_6d661(
             back_insert_iterator::<vector_BigO>::op_deref(__result),
             *(*__first1).op_deref(),
         );

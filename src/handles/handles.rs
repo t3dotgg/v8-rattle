@@ -1944,72 +1944,68 @@ impl DirectHandleVector<InternalizedString> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DirectHandleSmallVector<T, const kSize: usize, const N: usize = 32> {
-    pub backing_: base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize, N>,
+pub struct DirectHandleSmallVector<T, const kSize: usize> {
+    pub backing_: base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type DirectHandleSmallVector_HeapNumber_10 = DirectHandleSmallVector<HeapNumber, 10, 80>;
-
-impl<T: Copy, const kSize: usize, const N: usize> rt::Destroy for DirectHandleSmallVector<T, kSize, N> {
+impl<T: Copy, const kSize: usize> rt::Destroy for DirectHandleSmallVector<T, kSize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DirectHandleSmallVector<T, kSize, N>) {
-        DirectHandleSmallVector::<T, kSize, N>::dtor(this)
-    }
+    unsafe fn destroy(this: *mut DirectHandleSmallVector<T, kSize>) { DirectHandleSmallVector::<T, kSize>::dtor(this) }
 }
 
-impl<T: Copy, const kSize: usize, const N: usize> DirectHandleSmallVector<T, kSize, N> {
+impl<T: Copy, const kSize: usize> DirectHandleSmallVector<T, kSize> {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, kSize, N>::base_dtor_3888b(&raw mut (*this).backing_);
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>::base_dtor_3888b(&raw mut (*this).backing_);
     }
 
     #[inline]
-    pub unsafe fn ctor<IsolateT: Copy, const M: usize>(this: *mut Self, isolate: *mut IsolateT) {
-        (*this).backing_ = rt::zeroed::<base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize, N>>();
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, kSize, N>::ctor::<M>(&raw mut (*this).backing_);
+    pub unsafe fn ctor<IsolateT: Copy, const N: usize>(this: *mut Self, isolate: *mut IsolateT) {
+        (*this).backing_ = rt::zeroed::<base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>();
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>::ctor::<N>(&raw mut (*this).backing_);
     }
 
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, kSize, N>::data(&raw mut (*this).backing_)
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>::data(&raw mut (*this).backing_)
             as *mut DirectHandle<T>
     }
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
-        WrappedIterator::<*mut DirectHandleUnchecked<T>, DirectHandle<T>>::new(base_SmallVector_fb147::<
+        WrappedIterator::<*mut DirectHandleUnchecked<T>, DirectHandle<T>>::new(<base_SmallVector_fb147<
             DirectHandleUnchecked<T>,
             kSize,
-            N,
-        >::begin(
+        >>::begin(
             &raw mut (*this).backing_
         ))
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
-        WrappedIterator::<*mut DirectHandleUnchecked<T>, DirectHandle<T>>::new(base_SmallVector_fb147::<
+        WrappedIterator::<*mut DirectHandleUnchecked<T>, DirectHandle<T>>::new(<base_SmallVector_fb147<
             DirectHandleUnchecked<T>,
             kSize,
-            N,
-        >::end(&raw mut (*this).backing_))
+        >>::end(
+            &raw mut (*this).backing_
+        ))
     }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, kSize, N>::size(&raw const (*this).backing_)
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>::size(&raw const (*this).backing_)
     }
 
     #[inline]
     pub unsafe fn op_index(this: *mut Self, n: usize) -> *mut DirectHandle<T> {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, kSize, N>::op_index(&raw mut (*this).backing_, n)
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>::op_index(&raw mut (*this).backing_, n)
             as *mut DirectHandle<T>
     }
 
     #[inline]
     pub unsafe fn push_back(this: *mut Self, x: DirectHandle<T>) {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, kSize, N>::push_back(
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>::base_push_back_T_935c9(
             &raw mut (*this).backing_,
             DirectHandleUnchecked::<T>::new_T(x),
         );
@@ -2017,20 +2013,12 @@ impl<T: Copy, const kSize: usize, const N: usize> DirectHandleSmallVector<T, kSi
 
     #[inline]
     pub unsafe fn reserve(this: *mut Self, n: usize) {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, kSize, N>::base_reserve_usize_1a041(
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize>>::base_reserve_usize_1a041(
             &raw mut (*this).backing_,
             n,
         );
     }
 }
-
-pub type DirectHandleSmallVector_Object_8 = DirectHandleSmallVector<Object, 8, 64>;
-
-pub type DirectHandleSmallVector_String__10 = DirectHandleSmallVector<String_, 10, 80>;
-
-pub type DirectHandleSmallVector_String__8 = DirectHandleSmallVector<String_, 8, 64>;
-
-pub type DirectHandleSmallVector_JSAny_8 = DirectHandleSmallVector<JSAny, 8, 64>;
 
 impl DirectHandleSmallVector<Map, 4> {
     #[inline]
@@ -2042,22 +2030,22 @@ impl DirectHandleSmallVector<Map, 4> {
 impl<T: Copy> DirectHandleSmallVector<T, 4> {
     #[inline]
     pub unsafe fn op_index_const(this: *const Self, n: usize) -> *const DirectHandle<T> {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, 4, 32>::op_index_const(&raw const (*this).backing_, n)
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, 4>>::op_index_const(&raw const (*this).backing_, n)
             as *const DirectHandle<T>
     }
 }
 
-impl<T: Copy> DirectHandleSmallVector<T, 8, 64> {
+impl<T: Copy> DirectHandleSmallVector<T, 8> {
     #[inline]
     pub unsafe fn emplace_back(this: *mut Self, args: *mut DirectHandle<T>) {
-        base_SmallVector_fb147::<DirectHandleUnchecked<T>, 8, 64>::base_emplace_back_T_219_ecff9(
+        <base_SmallVector_fb147<DirectHandleUnchecked<T>, 8>>::base_emplace_back_T_219_ecff9(
             &raw mut (*this).backing_,
             args,
         );
     }
 }
 
-impl DirectHandleSmallVector_Object_8 {
+impl DirectHandleSmallVector<Object, 8> {
     #[inline]
     pub unsafe fn emplace_back_DirectHandle_String__ref(this: *mut Self, args: *mut DirectHandle<String_>) {
         SmallVector_DirectHandleUnchecked_Object_8::emplace_back_DirectHandle_String__ref(

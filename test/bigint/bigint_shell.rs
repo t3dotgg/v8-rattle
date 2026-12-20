@@ -10,7 +10,6 @@ use crate::copies::lib::__ostream::basic_ostream::{
 use crate::imports::{GetCurrentTimeNanos, __errno_location, cerr, cout, strcmp, strncmp, strtol};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, unique_ptr_i8_array};
-use crate::lib::__utility::pair::__Cr_get_T_610_8d36b;
 use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::bigint::bigint::{
@@ -143,8 +142,8 @@ pub unsafe fn GenerateRandomDecimalDigits(rng: *mut RNG, chars: *mut i8, char_co
         if random < 10 {
             random = RNG::NextUint64(rng);
         }
-        *chars.offset(i as isize) = (b'0' as usize).wrapping_add(random % 10) as i8;
-        random = random / 10;
+        *chars.offset(i as isize) = (b'0' as usize + random % 10) as i8;
+        random /= 10;
     }
 }
 
@@ -156,18 +155,15 @@ pub unsafe fn GenerateRandomBits(rng: *mut RNG, mut Z: RWDigits) {
         while i < Digits::len(&raw mut Z.base) {
             let a_1 = RNG::NextUint64(rng);
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     } else {
         let mut i: u32 = 0;
         while i < Digits::len(&raw mut Z.base) {
             let random = RNG::NextUint64(rng);
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), random);
-            if i.wrapping_add(1) < Digits::len(&raw mut Z.base) {
-                RWDigits_WritableDigitReference::op_assign(
-                    &mut RWDigits::op_index(&raw mut Z, i.wrapping_add(1)),
-                    random >> 32,
-                );
+            if i + 1 < Digits::len(&raw mut Z.base) {
+                RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i + 1), random >> 32);
             }
             i = i.wrapping_add(2);
         }
@@ -198,19 +194,19 @@ pub unsafe fn GenerateRandom(rng: *mut RNG, mut Z: RWDigits) {
         let bit_in_msd = (RNG::NextUint64(rng) % kDigitBits as usize) as i32;
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut Z, Digits::len(&raw mut Z.base).wrapping_sub(1)),
-            1usize.wrapping_shl(bit_in_msd as u32),
+            1 << bit_in_msd,
         );
         let mut i: u32 = 0;
         while i < Digits::len(&raw mut Z.base).wrapping_sub(1) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         return;
     }
     // For mode == 2 and mode == 3, generate a random number of 1-bits in the
     // MSD, aligned to the least-significant end.
     let bits_in_msd = (RNG::NextUint64(rng) % kDigitBits as usize) as i32;
-    let mut msd: usize = 1usize.wrapping_shl(bits_in_msd as u32).wrapping_sub(1);
+    let mut msd: usize = (1usize << bits_in_msd).wrapping_sub(1);
     if msd == 0 {
         msd = !0;
     }
@@ -223,7 +219,7 @@ pub unsafe fn GenerateRandom(rng: *mut RNG, mut Z: RWDigits) {
         let mut i: u32 = 0;
         while i < Digits::len(&raw mut Z.base).wrapping_sub(1) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), !0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     } else {
         // mode == 3
@@ -242,7 +238,7 @@ pub unsafe fn GenerateRandom(rng: *mut RNG, mut Z: RWDigits) {
             );
             random >>= 1;
             random_bits = random_bits.wrapping_sub(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -261,7 +257,7 @@ pub unsafe fn FormatHex(ret: *mut basic_string<i8>, mut X: Digits) {
     let msd_leading_zeros = CountLeadingZeros_usize(msd);
     let bit_length =
         Digits::len(&raw mut X).wrapping_mul(kDigitBits as u32).wrapping_sub(msd_leading_zeros as u32) as usize;
-    let chars = (bit_length.wrapping_sub(1) / 4).wrapping_add(1);
+    let chars = bit_length.wrapping_sub(1) / 4 + 1;
     if chars > 100000 {
         {
             rt::temp!(t_2, basic_string<i8>);
@@ -292,7 +288,7 @@ pub unsafe fn FormatHex(ret: *mut basic_string<i8>, mut X: Digits) {
         *result.__Cr_op_index_usize_const_49957(i) = b'?' as i8;
     }
     // Print the number into the string, starting from the last position.
-    let mut pos = chars.wrapping_sub(1) as i32;
+    let mut pos = (chars - 1) as i32;
     let mut i: u32 = 0;
     while i < Digits::len(&raw mut X).wrapping_sub(1) {
         let mut d = Digits::op_index(&raw mut X, i);
@@ -304,7 +300,7 @@ pub unsafe fn FormatHex(ret: *mut basic_string<i8>, mut X: Digits) {
             } as usize) = *(kConversionChars.p() as *const i8).add(d & 15);
             d = d >> 4;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while msd != 0 {
         *result.__Cr_op_index_usize_const_49957({
@@ -544,7 +540,7 @@ impl ThresholdRunner {
                         ProcessorImpl::FromStringLarge((*this).processor_, Z, &raw mut acc);
                         other_total = other_total.wrapping_add(GetCurrentTimeNanos().wrapping_sub(start));
                     }
-                    count = count.wrapping_add(1);
+                    count += 1;
                     continue;
                 }
                 GenerateRandomBits((*this).rng_, A);
@@ -1038,55 +1034,55 @@ impl Runner {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestBarrett(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kBurnikel {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestBurnikel(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kCachedMod {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestCachedMod(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kFFT {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestFFT(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kFromString {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestFromString(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kFromStringBase2 {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestFromStringBase2(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kKaratsuba {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestKaratsuba(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kToom {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestToom(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*this).test_ == kToString {
             let mut i: i32 = 0;
             while i < (*this).runs_ {
                 Self::TestToString(this, &raw mut count);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if (*this).error_ {
@@ -1129,9 +1125,9 @@ impl Runner {
                     }
                     *count = (*count).wrapping_add(1);
                 }
-                left_size = left_size.wrapping_add(1);
+                left_size += 1;
             }
-            right_size = right_size.wrapping_add(1);
+            right_size += 1;
         }
     }
 
@@ -1171,9 +1167,9 @@ impl Runner {
                     }
                     *count = (*count).wrapping_add(1);
                 }
-                left_size = left_size.wrapping_add(1);
+                left_size += 1;
             }
-            right_size = right_size.wrapping_add(1);
+            right_size += 1;
         }
     }
 
@@ -1183,13 +1179,13 @@ impl Runner {
         // we test a few random samples. With build bots running 24/7, we'll
         // get decent coverage over time.
         let mut random_bits = RNG::NextUint64(&raw mut (*this).rng_);
-        let min = kFftThreshold.wrapping_sub((random_bits & 511) as u32);
+        let min = kFftThreshold - (random_bits & 511) as u32;
         random_bits >>= 10;
-        let max = kFftThreshold.wrapping_add((random_bits & 1023) as u32);
+        let max = kFftThreshold + (random_bits & 1023) as u32;
         random_bits >>= 10;
         // If delta is too small, then this run gets too slow. If it happened
         // to be zero, we'd even loop forever!
-        let delta = 10usize.wrapping_add(random_bits & 127) as u32;
+        let delta = (10 + (random_bits & 127)) as u32;
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_u32(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1231,9 +1227,9 @@ impl Runner {
                     }
                     *count = (*count).wrapping_add(1);
                 }
-                left_size = left_size.wrapping_add(delta);
+                left_size += delta;
             }
-            right_size = right_size.wrapping_add(delta);
+            right_size += delta;
         }
     }
 
@@ -1296,9 +1292,9 @@ impl Runner {
                     }
                     *count = (*count).wrapping_add(1);
                 }
-                left_size = left_size.wrapping_add(1);
+                left_size += 1;
             }
-            right_size = right_size.wrapping_add(1);
+            right_size += 1;
         }
     }
 
@@ -1320,7 +1316,7 @@ impl Runner {
                 // The length of the cached inverse determines the maximum {a_len} we
                 // can handle.
                 let mut a_len = b_len;
-                while a_len <= 2u32.wrapping_mul(b_len) {
+                while a_len <= 2 * b_len {
                     {
                         let mut A = ScratchDigits::new(a_len, (*this).platform_);
                         let _A = rt::guard(&raw mut A);
@@ -1331,10 +1327,9 @@ impl Runner {
                                 &raw mut R.base,
                                 &raw mut A.base.base,
                             );
-                            let mut parts =
-                                ModuloSmall(&raw mut R_exp.base, &raw mut A.base.base, &raw mut B.base.base);
-                            let done = __Cr_get_T_610_8d36b::<bool, usize>(&raw mut parts);
-                            if !*done {
+                            let done =
+                                ModuloSmall(&raw mut R_exp.base, &raw mut A.base.base, &raw mut B.base.base).first;
+                            if !done {
                                 Processor::ModuloLarge(
                                     Self::processor(this) as *mut Processor,
                                     &raw mut R_exp.base,
@@ -1349,10 +1344,10 @@ impl Runner {
                             *count = (*count).wrapping_add(1);
                         }
                     }
-                    a_len = a_len.wrapping_add(1);
+                    a_len += 1;
                 }
             }
-            b_len = b_len.wrapping_add(1);
+            b_len += 1;
         }
     }
 
@@ -1401,22 +1396,22 @@ impl Runner {
         // {DivideBarrett(A, B)} requires that A.len > B.len!
         let mut right_size = kMin;
         while right_size <= kMax {
-            let mut left_size = right_size.wrapping_add(1);
+            let mut left_size = right_size + 1;
             while left_size <= kMax {
                 Self::TestBarrett_Internal(this, left_size, right_size);
                 if (*this).error_ {
                     return;
                 }
                 *count = (*count).wrapping_add(1);
-                left_size = left_size.wrapping_add(1);
+                left_size += 1;
             }
-            right_size = right_size.wrapping_add(1);
+            right_size += 1;
         }
         // We also test one random large case.
         let mut random_bits = RNG::NextUint64(&raw mut (*this).rng_);
-        let mut right_size = kBarrettThreshold.wrapping_add((random_bits & 0x3FF) as u32);
+        let mut right_size = kBarrettThreshold + (random_bits & 0x3FF) as u32;
         random_bits >>= 10;
-        let mut left_size = right_size.wrapping_add(1).wrapping_add((random_bits & 0x3FFF) as u32);
+        let mut left_size = right_size + 1 + (random_bits & 0x3FFF) as u32;
         random_bits >>= 14;
         Self::TestBarrett_Internal(this, left_size, right_size);
         if (*this).error_ {
@@ -1481,7 +1476,7 @@ impl Runner {
                     }
                     *count = (*count).wrapping_add(1);
                 }
-                radix = radix.wrapping_add(1);
+                radix += 1;
             }
         }
     }
@@ -1502,8 +1497,7 @@ impl Runner {
             // to evenly map a random number into the index space.
             let radix_index = (RNG::NextUint64(&raw mut (*this).rng_) & 31) as i32;
             let radix = *(Runner_TestFromString_radixes.p() as *const u8).offset(radix_index as isize) as i32;
-            let num_chars: i32 =
-                rt::f64_to_i32(rt::math::round(size.wrapping_mul(kDigitBits as u32) as f64 / log2_i32_0(radix)));
+            let num_chars: i32 = rt::f64_to_i32(rt::math::round((size * kDigitBits as u32) as f64 / log2_i32_0(radix)));
             let mut chars =
                 unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(num_chars as usize, 0)) as *mut i8);
             let _chars = rt::guard(&raw mut chars);
@@ -1605,7 +1599,7 @@ impl Runner {
                     }
                     *count = (*count).wrapping_add(1);
                 }
-                bits = bits.wrapping_add(1);
+                bits += 1;
             }
         }
     }

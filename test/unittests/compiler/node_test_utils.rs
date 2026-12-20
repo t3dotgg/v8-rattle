@@ -65,14 +65,14 @@ pub unsafe fn PrintMatchAndExplain_const_CallDescriptor_ptr(
             MatchResultListener::op_shl_const_CallDescriptor_ptr(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -81,13 +81,10 @@ pub unsafe fn PrintMatchAndExplain_const_CallDescriptor_ptr(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -113,14 +110,14 @@ pub unsafe fn PrintMatchAndExplain_f64(
             MatchResultListener::op_shl_f64(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -129,13 +126,10 @@ pub unsafe fn PrintMatchAndExplain_f64(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -161,14 +155,14 @@ pub unsafe fn PrintMatchAndExplain_f32(
             MatchResultListener::op_shl_f32(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -177,13 +171,10 @@ pub unsafe fn PrintMatchAndExplain_f32(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -209,14 +200,14 @@ pub unsafe fn PrintMatchAndExplain_i32(
             MatchResultListener::op_shl_i32(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -225,13 +216,10 @@ pub unsafe fn PrintMatchAndExplain_i32(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -257,14 +245,14 @@ pub unsafe fn PrintMatchAndExplain_isize(
             MatchResultListener::op_shl_isize(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -273,13 +261,10 @@ pub unsafe fn PrintMatchAndExplain_isize(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -305,14 +290,14 @@ pub unsafe fn PrintMatchAndExplain_usize(
             MatchResultListener::op_shl_usize(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -321,13 +306,10 @@ pub unsafe fn PrintMatchAndExplain_usize(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -353,14 +335,14 @@ pub unsafe fn PrintMatchAndExplain_ExternalReference(
             MatchResultListener::op_shl_ExternalReference(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -369,13 +351,10 @@ pub unsafe fn PrintMatchAndExplain_ExternalReference(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -401,14 +380,14 @@ pub unsafe fn PrintMatchAndExplain_Handle_HeapObject(
             MatchResultListener::op_shl_Handle_HeapObject(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -417,13 +396,10 @@ pub unsafe fn PrintMatchAndExplain_Handle_HeapObject(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -449,14 +425,14 @@ pub unsafe fn PrintMatchAndExplain_MachineRepresentation(
             MatchResultListener::op_shl_MachineRepresentation(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -465,13 +441,10 @@ pub unsafe fn PrintMatchAndExplain_MachineRepresentation(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -497,14 +470,14 @@ pub unsafe fn PrintMatchAndExplain_MachineType(
             MatchResultListener::op_shl_MachineType(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -513,13 +486,10 @@ pub unsafe fn PrintMatchAndExplain_MachineType(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -545,14 +515,14 @@ pub unsafe fn PrintMatchAndExplain_ContextAccess(
             MatchResultListener::op_shl_ContextAccess(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -561,13 +531,10 @@ pub unsafe fn PrintMatchAndExplain_ContextAccess(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -593,14 +560,14 @@ pub unsafe fn PrintMatchAndExplain_ElementAccess(
             MatchResultListener::op_shl_ElementAccess(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -609,13 +576,10 @@ pub unsafe fn PrintMatchAndExplain_ElementAccess(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -641,14 +605,14 @@ pub unsafe fn PrintMatchAndExplain_FieldAccess(
             MatchResultListener::op_shl_FieldAccess(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -657,13 +621,10 @@ pub unsafe fn PrintMatchAndExplain_FieldAccess(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -689,14 +650,14 @@ pub unsafe fn PrintMatchAndExplain_IfValueParameters(
             MatchResultListener::op_shl_IfValueParameters(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -705,13 +666,10 @@ pub unsafe fn PrintMatchAndExplain_IfValueParameters(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -737,14 +695,14 @@ pub unsafe fn PrintMatchAndExplain_Node_ptr(
             MatchResultListener::op_shl_Node_ptr(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -753,13 +711,10 @@ pub unsafe fn PrintMatchAndExplain_Node_ptr(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -785,14 +740,14 @@ pub unsafe fn PrintMatchAndExplain_NumberOperationHint(
             MatchResultListener::op_shl_NumberOperationHint(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -801,13 +756,10 @@ pub unsafe fn PrintMatchAndExplain_NumberOperationHint(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -833,14 +785,14 @@ pub unsafe fn PrintMatchAndExplain_ObjectAccess(
             MatchResultListener::op_shl_ObjectAccess(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -849,13 +801,10 @@ pub unsafe fn PrintMatchAndExplain_ObjectAccess(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -881,14 +830,14 @@ pub unsafe fn PrintMatchAndExplain_StackSlotRepresentation(
             MatchResultListener::op_shl_StackSlotRepresentation(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -897,13 +846,10 @@ pub unsafe fn PrintMatchAndExplain_StackSlotRepresentation(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -929,14 +875,14 @@ pub unsafe fn PrintMatchAndExplain_StoreRepresentation(
             MatchResultListener::op_shl_StoreRepresentation(
                 MatchResultListener::op_shl::<2>(
                     MatchResultListener::op_shl_string(
-                        MatchResultListener::op_shl::<7>(listener, c"whose ".as_ptr() as *const [i8; 7]),
+                        MatchResultListener::op_shl::<7>(listener, rt::literal(b"whose \0")),
                         value_name,
                     ),
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                 ),
                 value,
             ),
-            c" doesn't match".as_ptr() as *const [i8; 15],
+            rt::literal(b" doesn't match\0"),
         );
         if {
             rt::temp!(t_1, basic_string<i8>);
@@ -945,13 +891,10 @@ pub unsafe fn PrintMatchAndExplain_StoreRepresentation(
         } {
             {
                 rt::temp!(t_2, basic_string<i8>);
-                MatchResultListener::op_shl_string(
-                    MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
-                    {
-                        StringMatchResultListener::str_(t_2.p(), value_listener);
-                        t_2.live()
-                    },
-                );
+                MatchResultListener::op_shl_string(MatchResultListener::op_shl::<3>(listener, rt::literal(b", \0")), {
+                    StringMatchResultListener::str_(t_2.p(), value_listener);
+                    t_2.live()
+                });
             }
         }
         return false;
@@ -1020,17 +963,17 @@ impl TestNodeMatcher {
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         if node.is_null() {
-            MatchResultListener::op_shl::<14>(listener, c"which is NULL".as_ptr() as *const [i8; 14]);
+            MatchResultListener::op_shl::<14>(listener, rt::literal(b"which is NULL\0"));
             return false;
         }
         if Node::opcode(node) != (*this).opcode_ {
             MatchResultListener::op_shl_const_i8_ptr(
                 MatchResultListener::op_shl::<23>(
                     MatchResultListener::op_shl_const_i8_ptr(
-                        MatchResultListener::op_shl::<17>(listener, c"whose opcode is ".as_ptr() as *const [i8; 17]),
+                        MatchResultListener::op_shl::<17>(listener, rt::literal(b"whose opcode is \0")),
                         &IrOpcode::Mnemonic(Node::opcode(node)),
                     ),
-                    c" but should have been ".as_ptr() as *const [i8; 23],
+                    rt::literal(b" but should have been \0"),
                 ),
                 &IrOpcode::Mnemonic((*this).opcode_),
             );

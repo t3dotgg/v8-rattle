@@ -15,13 +15,13 @@
 // From third_party/abseil-cpp/absl/container/internal/btree_container.h
 
 use crate::lib::__functional::operations::__Cr_less_755af;
-use crate::lib::__memory::allocator::allocator_pair_const_u32_SmallVector_u8_8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__utility::pair::{pair_4c4b, pair_c891, pair_const_u32_SmallVector_u8_8, pair_f35a};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
-use crate::src::base::small_vector::SmallVector_u8_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::third_party::abseil_cpp::absl::container::internal::btree::{
-    btree_9e70, btree_iterator_d441, btree_iterator_d9da, key_compare_adapter_less_u32_u32_checked_compare,
+    btree_9e70, btree_iterator, key_compare_adapter_less_u32_u32_checked_compare,
 };
 
 /// A common base class for btree_set, btree_map, btree_multiset, and
@@ -42,16 +42,20 @@ impl btree_container_e68d {
         Self {
             tree_: btree_9e70::new(
                 key_compare_adapter_less_u32_u32_checked_compare::new(rt::zeroed!(__Cr_less_755af<u32>)),
-                rt::zeroed!(allocator_pair_const_u32_SmallVector_u8_8),
+                rt::zeroed!(allocator<pair_const_u32_SmallVector_u8_8>),
             ),
         }
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> btree_iterator_d441 { btree_9e70::begin(&raw const (*this).tree_) }
+    pub unsafe fn begin(this: *const Self) -> btree_iterator<*const pair_const_u32_SmallVector_u8_8> {
+        btree_9e70::begin(&raw const (*this).tree_)
+    }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> btree_iterator_d441 { btree_9e70::end_const(&raw const (*this).tree_) }
+    pub unsafe fn end(this: *const Self) -> btree_iterator<*const pair_const_u32_SmallVector_u8_8> {
+        btree_9e70::end_const(&raw const (*this).tree_)
+    }
 
     /// Lookup routines.
     #[inline]
@@ -61,15 +65,12 @@ impl btree_container_e68d {
     }
 
     #[inline]
-    pub unsafe fn equal_range_u32(this: *mut Self, key: *const u32) -> pair<btree_iterator_d9da, btree_iterator_d9da> {
+    pub unsafe fn equal_range_u32(this: *mut Self, key: *const u32) -> pair_c891 {
         btree_9e70::equal_range_u32(&raw mut (*this).tree_, key)
     }
 
     #[inline]
-    pub unsafe fn equal_range_u32_const(
-        this: *const Self,
-        key: *const u32,
-    ) -> pair<btree_iterator_d441, btree_iterator_d441> {
+    pub unsafe fn equal_range_u32_const(this: *const Self, key: *const u32) -> pair_4c4b {
         btree_9e70::equal_range_u32_const(&raw const (*this).tree_, key)
     }
 
@@ -114,27 +115,27 @@ impl btree_map_container_2152 {
     pub unsafe fn new() -> Self { Self { base: btree_set_container_06a6::new() } }
 
     #[inline]
-    pub unsafe fn try_emplace_u32_0_0(this: *mut Self, k: *const u32) -> pair<btree_iterator_d9da, bool> {
+    pub unsafe fn try_emplace_u32_0_0(this: *mut Self, k: *const u32) -> pair_f35a {
         Self::try_emplace_impl_u32_ref(this, k)
     }
 
     #[inline]
-    pub unsafe fn try_emplace_u32_0_0_618(this: *mut Self, k: *mut u32) -> pair<btree_iterator_d9da, bool> {
+    pub unsafe fn try_emplace_u32_0_0_618(this: *mut Self, k: *mut u32) -> pair_f35a {
         Self::try_emplace_impl_u32(this, k)
     }
 
     #[inline]
-    pub unsafe fn op_index_u32_0(this: *mut Self, k: *const u32) -> *mut SmallVector_u8_8 {
+    pub unsafe fn op_index_u32_0(this: *mut Self, k: *const u32) -> *mut base_SmallVector_fb147<u8, 8> {
         &raw mut (*Self::try_emplace_u32_0_0(this, k).first.op_arrow()).second
     }
 
     #[inline]
-    pub unsafe fn op_index_u32_0_641(this: *mut Self, k: *mut u32) -> *mut SmallVector_u8_8 {
+    pub unsafe fn op_index_u32_0_641(this: *mut Self, k: *mut u32) -> *mut base_SmallVector_fb147<u8, 8> {
         &raw mut (*Self::try_emplace_u32_0_0_618(this, k).first.op_arrow()).second
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_u32_ref(this: *mut Self, k: *const u32) -> pair<btree_iterator_d9da, bool> {
+    pub unsafe fn try_emplace_impl_u32_ref(this: *mut Self, k: *const u32) -> pair_f35a {
         // NOLINTNEXTLINE(bugprone-use-after-move)
         btree_9e70::insert_unique_u32_f88a(
             &raw mut (*this).base.base.tree_,
@@ -146,7 +147,7 @@ impl btree_map_container_2152 {
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_u32(this: *mut Self, k: *mut u32) -> pair<btree_iterator_d9da, bool> {
+    pub unsafe fn try_emplace_impl_u32(this: *mut Self, k: *mut u32) -> pair_f35a {
         // NOLINTNEXTLINE(bugprone-use-after-move)
         btree_9e70::insert_unique_u32_2bf9(
             &raw mut (*this).base.base.tree_,

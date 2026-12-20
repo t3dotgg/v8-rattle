@@ -41,6 +41,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -74,13 +75,15 @@ pub static TestTask_VTABLE: rt::Const<(rt::VTable<TestTask_vtable>, rt::VTable<C
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(TestTask, base_Cancelable) as isize),
         type_info: std::ptr::null(),
         slots: Cancelable_vtable {
-            destroy: |p0| unsafe { TestTask::dtor((p0 as *mut u8).sub(8) as *mut TestTask) },
+            destroy: |p0| unsafe {
+                TestTask::dtor((p0 as *mut u8).sub(offset_of!(TestTask, base_Cancelable)) as *mut TestTask)
+            },
             delete: |p0| unsafe {
-                TestTask::dtor((p0 as *mut u8).sub(8) as *mut TestTask);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                TestTask::dtor((p0 as *mut u8).sub(offset_of!(TestTask, base_Cancelable)) as *mut TestTask);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(TestTask, base_Cancelable)) as *mut rt::c_void);
             },
         },
     },

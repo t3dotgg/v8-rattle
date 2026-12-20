@@ -18,7 +18,7 @@ impl ParallelMove {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, wasm_asm: *mut LiftoffAssembler) {
-        (*this).src_reg_use_count_ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        (*this).src_reg_use_count_ = [0; kAfterMaxLiftoffRegCode as usize];
         (*this).move_dst_regs_ = LiftoffRegList::new();
         (*this).load_dst_regs_ = LiftoffRegList::new();
         (*this).asm_ = wasm_asm;
@@ -155,9 +155,9 @@ impl ParallelMove {
 #[derive(Clone, Copy)]
 pub struct ParallelMove {
     /// uninitialized
-    pub register_moves_: [i8; kAfterMaxLiftoffRegCode as usize * size_of::<ParallelMove_RegisterMove>()],
+    pub register_moves_: [rt::Room<ParallelMove_RegisterMove>; kAfterMaxLiftoffRegCode as usize],
     /// uninitialized
-    pub register_loads_: [i8; kAfterMaxLiftoffRegCode as usize * size_of::<ParallelMove_RegisterLoad>()],
+    pub register_loads_: [rt::Room<ParallelMove_RegisterLoad>; kAfterMaxLiftoffRegCode as usize],
     pub src_reg_use_count_: [i32; kAfterMaxLiftoffRegCode as usize],
     pub move_dst_regs_: LiftoffRegList,
     pub load_dst_regs_: LiftoffRegList,

@@ -199,7 +199,7 @@ pub unsafe fn MinimalLeastSq(
         sigma_gn_squared += gn_i * gn_i;
         sigma_time += *vector_f64::op_index_const(time, i);
         sigma_time_gn += *vector_f64::op_index_const(time, i) * gn_i;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut result = LeastSq::new();
     result.complexity = oLambda;
@@ -211,7 +211,7 @@ pub unsafe fn MinimalLeastSq(
     while i < vector_isize::size(n) {
         let fit = result.coef * rt::known(fitting_curve)(*vector_isize::op_index_const(n, i));
         rms += pow_f64_i32_0(*vector_f64::op_index_const(time, i) - fit, 2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Normalized RMS by the mean of the observed values
     let mean = sigma_time / vector_isize::size(n) as f64;
@@ -282,7 +282,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     let _cpu_time = rt::guard(&raw mut cpu_time);
     // Populate the accumulators.
     for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-        op_shl::<39>(GetNullLogInstance(), c"Did you forget to call SetComplexityN?".as_ptr() as *const [i8; 39]);
+        op_shl::<39>(GetNullLogInstance(), rt::literal(b"Did you forget to call SetComplexityN?\0"));
         vector_isize::__Cr_push_back_T_7444b(&raw mut n, (*run).complexity_n);
         vector_f64::__Cr_push_back_T_780bf(&raw mut real_time, (*run).real_accumulated_time / (*run).iterations as f64);
         vector_f64::__Cr_push_back_T_780bf(&raw mut cpu_time, (*run).cpu_accumulated_time / (*run).iterations as f64);

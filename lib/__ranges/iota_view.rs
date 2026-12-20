@@ -57,7 +57,7 @@ pub unsafe fn op_eq(__x: iota_view_i32_i32___iterator, __y: iota_view_i32_i32___
 
 #[inline]
 pub unsafe fn op_sub(__x: iota_view_i32_i32___iterator, __y: iota_view_i32_i32___iterator) -> isize {
-    (__x.__value_ as isize).wrapping_sub(__y.__value_ as isize)
+    __x.__value_ as isize - __y.__value_ as isize
 }
 
 impl iota_view_i32_i32 {

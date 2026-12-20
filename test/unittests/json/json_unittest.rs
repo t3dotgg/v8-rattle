@@ -21,7 +21,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ScriptOrigin_1};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_6732};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_Value};
+use crate::lib::__utility::pair::pair_const_string_Value;
 use crate::lib::__vector::vector::__Cr_vector_Value_e452e;
 use crate::lib::json::value::{Value, arrayValue, nullValue, objectValue};
 use crate::lib::json::writer::{StreamWriterBuilder, StreamWriter_Factory};
@@ -68,6 +68,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -92,7 +93,7 @@ pub struct JSONTest_vtable {
 pub static JSONTest_VTABLE: rt::Const<(rt::VTableOf<JSONTest_vtable, 1>, rt::VTableOf<PerFuzzTestFixture_vtable, 3>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [104],
+            offsets: [offset_of!(JSONTest, base_PerFuzzTestFixture) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: JSONTest_vtable {
@@ -120,14 +121,22 @@ pub static JSONTest_VTABLE: rt::Const<(rt::VTableOf<JSONTest_vtable, 1>, rt::VTa
             },
         },
         rt::VTableOf {
-            offsets: [-104, -104, -104],
-            offset_to_top: -104,
+            offsets: [
+                -(offset_of!(JSONTest, base_PerFuzzTestFixture) as isize),
+                -(offset_of!(JSONTest, base_PerFuzzTestFixture) as isize),
+                -(offset_of!(JSONTest, base_PerFuzzTestFixture) as isize),
+            ],
+            offset_to_top: -(offset_of!(JSONTest, base_PerFuzzTestFixture) as isize),
             type_info: std::ptr::null(),
             slots: PerFuzzTestFixture_vtable {
-                destroy: |p0| unsafe { JSONTest::dtor((p0 as *mut u8).sub(104) as *mut JSONTest) },
+                destroy: |p0| unsafe {
+                    JSONTest::dtor((p0 as *mut u8).sub(offset_of!(JSONTest, base_PerFuzzTestFixture)) as *mut JSONTest)
+                },
                 delete: |p0| unsafe {
-                    JSONTest::dtor((p0 as *mut u8).sub(104) as *mut JSONTest);
-                    rt::operator_delete((p0 as *mut u8).sub(104) as *mut rt::c_void);
+                    JSONTest::dtor((p0 as *mut u8).sub(offset_of!(JSONTest, base_PerFuzzTestFixture)) as *mut JSONTest);
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(JSONTest, base_PerFuzzTestFixture)) as *mut rt::c_void
+                    );
                 },
                 SetUp: |p0| unsafe {
                     GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -203,7 +212,8 @@ pub static JSONTest_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
 impl JSONTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(104) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, JSONTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -233,7 +243,9 @@ impl JSONTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, JSONTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(104) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -279,8 +291,8 @@ pub unsafe fn ToJsonObject(ret: *mut Value, map: *const map_string_Value) {
     >(begin_1, end_1)
     {
         let parts = __map_const_iterator::<__tree_const_iterator_6732>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-        let key = __Cr_get_T_604_b0417::<basic_string<i8>, Value>(parts);
-        let val = __Cr_get_T_604_94f2d::<basic_string<i8>, Value>(parts);
+        let key = &raw const (*parts).first;
+        let val = &raw const (*parts).second;
         Json_op_assign_Value_ref_03fea(op_index_string_ref(ret, key), val);
         __map_const_iterator::<__tree_const_iterator_6732>::op_inc(&raw mut begin_1);
     }

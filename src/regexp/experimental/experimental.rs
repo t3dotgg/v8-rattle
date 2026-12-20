@@ -70,7 +70,7 @@ impl ExperimentalRegExp {
                     __Cr_op_shl_StdoutStream_ref_T_570_f4cff::<String_>(
                         op_shl_i8_array_ref::<StdoutStream, 47>(
                             t_1.live(),
-                            c"Pattern not supported by experimental engine: ".as_ptr() as *const [i8; 47],
+                            rt::literal(b"Pattern not supported by experimental engine: \0"),
                         ),
                         original_source,
                     ) as *mut ostream,
@@ -98,7 +98,7 @@ impl ExperimentalRegExp {
                     op_shl_StdoutStream_Tagged_String__0(
                         op_shl_i8_array_ref::<StdoutStream, 34>(
                             t_1.live(),
-                            c"Initializing experimental regexp ".as_ptr() as *const [i8; 34],
+                            rt::literal(b"Initializing experimental regexp \0"),
                         ),
                         original_source.internal_op_deref_const_6bcd5(),
                     ) as *mut ostream,
@@ -215,7 +215,7 @@ impl ExperimentalRegExp {
                     op_shl_StdoutStream_Tagged_String__0(
                         op_shl_i8_array_ref::<StdoutStream, 31>(
                             t_1.live(),
-                            c"Compiling experimental regexp ".as_ptr() as *const [i8; 31],
+                            rt::literal(b"Compiling experimental regexp \0"),
                         ),
                         original_source.internal_op_deref_const_6bcd5(),
                     ) as *mut ostream,
@@ -302,7 +302,7 @@ impl ExperimentalRegExp {
                     op_shl_StdoutStream_Tagged_String__0(
                         op_shl_i8_array_ref::<StdoutStream, 31>(
                             t_1.live(),
-                            c"Executing experimental regexp ".as_ptr() as *const [i8; 31],
+                            rt::literal(b"Executing experimental regexp \0"),
                         ),
                         RegExpData::original_source(regexp_data.op_arrow() as *const RegExpData),
                     ) as *mut ostream,
@@ -424,7 +424,7 @@ impl ExperimentalRegExp {
                     op_shl_StdoutStream_Tagged_String__0(
                         op_shl_i8_array_ref::<StdoutStream, 44>(
                             t_1.live(),
-                            c"Experimental execution (oneshot) of regexp ".as_ptr() as *const [i8; 44],
+                            rt::literal(b"Experimental execution (oneshot) of regexp \0"),
                         ),
                         RegExpData::original_source(
                             regexp_data.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const RegExpData

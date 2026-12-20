@@ -3968,15 +3968,9 @@ pub unsafe fn RandomD8Flags(
     );
     let verify_roll = Random::Double(rng);
     if verify_roll < Tunable::call(kFlagsVerifyBytecodeFull.p()) {
-        vector_string::__Cr_emplace_back_i8_array_ref_1091_ea7bf::<23>(
-            ret,
-            c"--verify-bytecode-full".as_ptr() as *const [i8; 23],
-        );
+        vector_string::__Cr_emplace_back_i8_array_ref_1091_ea7bf::<23>(ret, rt::literal(b"--verify-bytecode-full\0"));
     } else if verify_roll < Tunable::call(kFlagsVerifyBytecodeFull.p()) + Tunable::call(kFlagsVerifyBytecodeLight.p()) {
-        vector_string::__Cr_emplace_back_i8_array_ref_1091_ea7bf::<24>(
-            ret,
-            c"--verify-bytecode-light".as_ptr() as *const [i8; 24],
-        );
+        vector_string::__Cr_emplace_back_i8_array_ref_1091_ea7bf::<24>(ret, rt::literal(b"--verify-bytecode-light\0"));
     }
     RandomD8Flags_Lambda_619::call(
         &raw const maybe,

@@ -12,8 +12,8 @@ use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
     __Cr___tuple_impl_10d9b, __Cr___tuple_impl_643c1, __Cr___tuple_impl_ca119, __Cr___tuple_impl_dcaa5,
-    __Cr_apply_fn_ref_T_1370_0cb4b, __Cr_apply_fn_ref_T_1370_afd89, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_273e7,
-    __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_616ed, __Cr_tuple_78ba7, __Cr_tuple_ae173, tuple_cat,
+    __Cr_apply_fn_ref_T_1370_0cb4b, __Cr_apply_fn_ref_T_1370_afd89, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7,
+    __Cr_tuple_5a701, __Cr_tuple_5e5fd, __Cr_tuple_616ed, __Cr_tuple_78ba7, __Cr_tuple_ae173, tuple_cat,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
@@ -475,7 +475,7 @@ pub struct base_FormattedString_81b8d<
     U = impl__FormattedStringPart_e418b<Ts1>,
     V = __Cr___tuple_impl_ca119<T>,
 > {
-    pub parts_: __Cr_tuple_273e7<T, U, V>,
+    pub parts_: __Cr_tuple_5a701<T, U, V>,
     pub _of: std::marker::PhantomData<(Ts0, Ts1, T, U)>,
 }
 
@@ -1183,7 +1183,7 @@ impl<Ts0: Copy, Ts1: Copy, Ts2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
 
 impl<Ts0: Copy, Ts1: Copy, T: Copy, U: Copy, V: Copy> base_FormattedString_81b8d<Ts0, Ts1, T, U, V> {
     #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_273e7<T, U, V>) -> Self {
+    pub unsafe fn new(parts: __Cr_tuple_5a701<T, U, V>) -> Self {
         Self { parts_: parts, _of: std::marker::PhantomData }
     }
 }

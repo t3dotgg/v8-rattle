@@ -429,8 +429,7 @@ impl Mutex_LockGuardLazyMutex_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut lazy_mutex = LazyMutex {
             once_: atomic_u8::__Cr_new_T_c444d(0),
-            pad_1: [0; 7],
-            storage_: [0, 0, 0, 0, 0, 0, 0, 0],
+            storage_: rt::bit_cast([0i8; 8]),
             _of: std::marker::PhantomData,
         };
         {
@@ -541,8 +540,7 @@ impl Mutex_LockGuardLazyRecursiveMutex_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut lazy_recursive_mutex = LazyRecursiveMutex {
             once_: atomic_u8::__Cr_new_T_c444d(0),
-            pad_1: [0; 7],
-            storage_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            storage_: rt::bit_cast([0i8; 16]),
             _of: std::marker::PhantomData,
         };
         {

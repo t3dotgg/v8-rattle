@@ -50,11 +50,11 @@ use crate::lib::__optional::optional::{
     __optional_copy_assign_base_9f22, __optional_copy_assign_base_FastJsonStringifier_u16_0,
     __optional_copy_assign_base_InternalScope_0_0_0, __optional_copy_assign_base_Label_0,
     __optional_copy_assign_base_MutexGuard_0, __optional_copy_assign_base_RecursiveMutexGuard_0,
-    __optional_copy_assign_base_WriteBarrierPromise_0, __optional_copy_assign_base_ZoneMap_i32_i32_0,
-    __optional_copy_assign_base_c3c9, __optional_copy_assign_base_c9cd, __optional_copy_assign_base_d2be,
-    __optional_copy_assign_base_da4a, __optional_copy_assign_base_ed80, __optional_copy_assign_base_ee70,
-    __optional_copy_assign_base_f2e3, __optional_copy_assign_base_f4d9, __optional_copy_assign_base_fb7c,
-    __optional_copy_assign_base_fd6b, __optional_copy_assign_base_ff29,
+    __optional_copy_assign_base_SmallVector_ValueNode_ptr_8_0, __optional_copy_assign_base_WriteBarrierPromise_0,
+    __optional_copy_assign_base_ZoneMap_i32_i32_0, __optional_copy_assign_base_c3c9, __optional_copy_assign_base_c9cd,
+    __optional_copy_assign_base_d2be, __optional_copy_assign_base_da4a, __optional_copy_assign_base_ed80,
+    __optional_copy_assign_base_ee70, __optional_copy_assign_base_f2e3, __optional_copy_assign_base_f4d9,
+    __optional_copy_assign_base_fb7c, __optional_copy_assign_base_fd6b, __optional_copy_assign_base_ff29,
     __optional_copy_assign_base_shared_ptr_WasmWrapperHandle_0, __optional_copy_assign_base_string_0,
     __optional_copy_assign_base_weak_ptr_NativeModule_0, __optional_copy_base_0279, __optional_copy_base_09bc,
     __optional_copy_base_114e, __optional_copy_base_11af, __optional_copy_base_1fd9, __optional_copy_base_2ab9,
@@ -105,7 +105,8 @@ use crate::lib::__optional::optional::{
     __optional_copy_base_unique_ptr_Provider_0, __optional_copy_base_unique_ptr_ZonedDateTime_0,
     __optional_copy_base_weak_ptr_NativeModule_0, __optional_destruct_base_64d8,
     __optional_destruct_base_AllowHandleDereference_1, __optional_destruct_base_InternalScope_0_0_0,
-    __optional_destruct_base_Label_0, __optional_destruct_base_Variable_1, __optional_destruct_base_ZoneMap_i32_i32_0,
+    __optional_destruct_base_Label_0, __optional_destruct_base_SmallVector_ValueNode_ptr_8_0,
+    __optional_destruct_base_Variable_1, __optional_destruct_base_ZoneMap_i32_i32_0,
     __optional_destruct_base_ZoneVector_ZoneVector_bool_0, __optional_destruct_base_f98b,
     __optional_destruct_base_function_fn_0, __optional_move_assign_base_0bb8, __optional_move_assign_base_0c33,
     __optional_move_assign_base_36e7, __optional_move_assign_base_385e, __optional_move_assign_base_41a5,
@@ -116,11 +117,12 @@ use crate::lib::__optional::optional::{
     __optional_move_assign_base_97ad, __optional_move_assign_base_FastJsonStringifier_u16_0,
     __optional_move_assign_base_InternalScope_0_0_0, __optional_move_assign_base_Label_0,
     __optional_move_assign_base_MutexGuard_0, __optional_move_assign_base_RecursiveMutexGuard_0,
-    __optional_move_assign_base_WriteBarrierPromise_0, __optional_move_assign_base_ZoneList_bool_0,
-    __optional_move_assign_base_ZoneMap_i32_i32_0, __optional_move_assign_base_a11d, __optional_move_assign_base_a287,
-    __optional_move_assign_base_ae87, __optional_move_assign_base_b595, __optional_move_assign_base_cff1,
-    __optional_move_assign_base_cff2, __optional_move_assign_base_d0f6, __optional_move_assign_base_dffe,
-    __optional_move_assign_base_e7c2, __optional_move_assign_base_f786, __optional_move_assign_base_fc4e,
+    __optional_move_assign_base_SmallVector_ValueNode_ptr_8_0, __optional_move_assign_base_WriteBarrierPromise_0,
+    __optional_move_assign_base_ZoneList_bool_0, __optional_move_assign_base_ZoneMap_i32_i32_0,
+    __optional_move_assign_base_a11d, __optional_move_assign_base_a287, __optional_move_assign_base_ae87,
+    __optional_move_assign_base_b595, __optional_move_assign_base_cff1, __optional_move_assign_base_cff2,
+    __optional_move_assign_base_d0f6, __optional_move_assign_base_dffe, __optional_move_assign_base_e7c2,
+    __optional_move_assign_base_f786, __optional_move_assign_base_fc4e,
     __optional_move_assign_base_shared_ptr_WasmWrapperHandle_0, __optional_move_assign_base_string_0,
     __optional_move_assign_base_weak_ptr_NativeModule_0, __optional_move_base_029f, __optional_move_base_1201,
     __optional_move_base_149f, __optional_move_base_14d8, __optional_move_base_18f8, __optional_move_base_1efc,
@@ -241,7 +243,7 @@ use crate::lib::__optional::optional::{
     __optional_storage_base_Value, __optional_storage_base_ValueNode_ptr, __optional_storage_base_ValueType,
     __optional_storage_base_VariableProxy_ptr, __optional_storage_base_VirtualMemory,
     __optional_storage_base_WasmCompilationUnit, __optional_storage_base_WriteBarrierPromise,
-    __optional_storage_base_Zone, __optional_storage_base_ZoneMap_i32_i32,
+    __optional_storage_base_Zone, __optional_storage_base_ZoneList_bool, __optional_storage_base_ZoneMap_i32_i32,
     __optional_storage_base_ZoneVector_ZoneVector_bool, __optional_storage_base_ZoneVector_pair_Variable_OpIndex,
     __optional_storage_base_ZoneVector_u8, __optional_storage_base_aa5e, __optional_storage_base_ae9d,
     __optional_storage_base_b01d, __optional_storage_base_b4dd, __optional_storage_base_b722,
@@ -266,10 +268,11 @@ use crate::lib::__optional::optional::{
     optional_7f49, optional_88a9, optional_8909, optional_8ffe, optional_985c, optional_AllowHandleDereference,
     optional_FastJsonStringifier_u16, optional_FixedOpIndexSidetable_Liveness, optional_InternalScope_0_0,
     optional_Label, optional_MapInference_MaglevGraphBuilder, optional_MutexGuard, optional_RecursiveMutexGuard,
-    optional_VMState_1, optional_V_Word32, optional_Variable, optional_WriteBarrierPromise, optional_ZoneList_bool,
-    optional_ZoneMap_i32_i32, optional_ZoneVector_ZoneVector_bool, optional_ZoneVector_u8, optional_b1c9,
-    optional_bbc4, optional_c414, optional_cd02, optional_d4e0, optional_d5d3, optional_d7a1, optional_e447,
-    optional_shared_ptr_WasmWrapperHandle, optional_string, optional_string_view, optional_weak_ptr_NativeModule,
+    optional_SmallVector_ValueNode_ptr_8, optional_VMState_1, optional_V_Word32, optional_Variable,
+    optional_WriteBarrierPromise, optional_ZoneList_bool, optional_ZoneMap_i32_i32,
+    optional_ZoneVector_ZoneVector_bool, optional_ZoneVector_u8, optional_b1c9, optional_bbc4, optional_c414,
+    optional_cd02, optional_d4e0, optional_d5d3, optional_d7a1, optional_e447, optional_shared_ptr_WasmWrapperHandle,
+    optional_string, optional_string_view, optional_weak_ptr_NativeModule,
 };
 use crate::lib::__utility::in_place::{in_place, in_place_t};
 use crate::lib::__utility::pair::{pair, pair_Segment_CompactionResult};
@@ -304,7 +307,7 @@ use crate::src::ast::scopes::{ClassScope, ClassScope_HeritageParsingScope, Scope
 use crate::src::base::functional::function_ref::{base_FunctionRef_fn_4e4b8, base_FunctionRef_fn_84929};
 use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
 use crate::src::base::platform::platform::Stack_StackSlot;
-use crate::src::base::small_vector::{SmallVector_ValueNode_ptr_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::base_Vector_d161b;
@@ -423,10 +426,10 @@ use crate::src::copies::lib::__memory::construct_at::{
     __construct_at_StackStartScope_dbcc, __construct_at_StdoutStream_StdoutStream_ptr, __construct_at_String16_3572,
     __construct_at_String16_4795, __construct_at_String16_String16_String16_ptr, __construct_at_SuppressDebug_2444,
     __construct_at_UnparkedScope_c0e2, __construct_at_UseMap_Graph_ref_d1bf, __construct_at_Value_Unit_ref_Value_ptr,
-    __construct_at_Variable_i32_Variable_ptr, __construct_at_VirtualMemory_ee11, __construct_at_ZoneMap_i32_i32_7aac,
-    __construct_at_ZoneMap_i32_i32_8102, __construct_at_ZoneVector_u8_7904, __construct_at_Zone_b0d4,
-    __construct_at_a734, __construct_at_a8bb, __construct_at_acf8, __construct_at_aea9, __construct_at_b065,
-    __construct_at_b2f0, __construct_at_b981, __construct_at_ba6e, __construct_at_bc0d,
+    __construct_at_Variable_i32_Variable_ptr, __construct_at_VirtualMemory_ee11, __construct_at_ZoneList_bool_f9b6,
+    __construct_at_ZoneMap_i32_i32_7aac, __construct_at_ZoneMap_i32_i32_8102, __construct_at_ZoneVector_u8_7904,
+    __construct_at_Zone_b0d4, __construct_at_a734, __construct_at_a8bb, __construct_at_acf8, __construct_at_aea9,
+    __construct_at_b065, __construct_at_b2f0, __construct_at_b981, __construct_at_ba6e, __construct_at_bc0d,
     __construct_at_bool_FlagValue_bool_ref_bool_ptr, __construct_at_bool_bool_ptr, __construct_at_c09c,
     __construct_at_c152, __construct_at_c257, __construct_at_c6ea, __construct_at_cf63, __construct_at_d084,
     __construct_at_d1a3, __construct_at_d5dd, __construct_at_dc86, __construct_at_dd38, __construct_at_dfe7,
@@ -532,6 +535,8 @@ use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneSet, ZoneVector, ZoneVector_pair_Variable_OpIndex, internal_ZoneMap_10317};
+use crate::src::zone::zone_list::ZoneList;
+use rt::offset_of;
 
 impl __Cr___optional_destruct_base_85709<StackStartScope> {
     #[inline]
@@ -938,11 +943,11 @@ impl __Cr___optional_destruct_base_85709<LockGuard<RecursiveMutex>> {
     }
 }
 
-impl __Cr___optional_destruct_base_85709<SmallVector_ValueNode_ptr_8> {
+impl __optional_destruct_base_SmallVector_ValueNode_ptr_8_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_c3c24(this: *mut Self) {
         if (*this).__engaged_ {
-            SmallVector_ValueNode_ptr_8::base_dtor_3888b(&raw mut (*this).__val_);
+            <base_SmallVector_fb147<*mut ValueNode, 8>>::base_dtor_3888b(&raw mut (*this).__val_);
         }
     }
 
@@ -950,9 +955,12 @@ impl __Cr___optional_destruct_base_85709<SmallVector_ValueNode_ptr_8> {
     pub unsafe fn ctor_SmallVector_ValueNode_ptr_8(
         this: *mut Self,
         p1: in_place_t,
-        __args: *mut SmallVector_ValueNode_ptr_8,
+        __args: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
     ) {
-        SmallVector_ValueNode_ptr_8::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).__val_, __args);
+        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).__val_,
+            __args,
+        );
         (*this).__engaged_ = true;
     }
 }
@@ -4158,10 +4166,10 @@ impl __optional_storage_base_SmallVector_ValueNode_ptr_8 {
     pub unsafe fn ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut SmallVector_ValueNode_ptr_8,
+        p2: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
     ) {
-        __Cr___optional_destruct_base_85709::<SmallVector_ValueNode_ptr_8>::ctor_SmallVector_ValueNode_ptr_8(
-            this as *mut __Cr___optional_destruct_base_85709<SmallVector_ValueNode_ptr_8>,
+        __optional_destruct_base_SmallVector_ValueNode_ptr_8_0::ctor_SmallVector_ValueNode_ptr_8(
+            this as *mut __optional_destruct_base_SmallVector_ValueNode_ptr_8_0,
             p1,
             p2,
         );
@@ -4169,8 +4177,8 @@ impl __optional_storage_base_SmallVector_ValueNode_ptr_8 {
 
     #[inline]
     pub unsafe fn __Cr_dtor_a0b7d(this: *mut Self) {
-        __Cr___optional_destruct_base_85709::<SmallVector_ValueNode_ptr_8>::__Cr_dtor_c3c24(
-            this as *mut __Cr___optional_destruct_base_85709<SmallVector_ValueNode_ptr_8>,
+        __optional_destruct_base_SmallVector_ValueNode_ptr_8_0::__Cr_dtor_c3c24(
+            this as *mut __optional_destruct_base_SmallVector_ValueNode_ptr_8_0,
         );
     }
 }
@@ -5979,7 +5987,11 @@ impl __optional_storage_base_RandomNumberGenerator {
 
 impl __optional_storage_base_BitVector {
     #[inline]
-    pub unsafe fn __construct_i32_Zone_ptr_ref(this: *mut Self, __args: i32, __args_2: *mut Zone) {
+    pub unsafe fn __Cr___construct_i32_Zone_ptr_ref_i32_ref_Zone_ptr_ref_163_f8a40(
+        this: *mut Self,
+        __args: i32,
+        __args_2: *mut Zone,
+    ) {
         __construct_at_BitVector_i32_72a0(&raw mut (*this).base.__val_, __args, __args_2);
         (*this).base.__engaged_ = true;
     }
@@ -6042,6 +6054,18 @@ impl __optional_storage_base_ProfilingMigrationObserver {
     #[inline]
     pub unsafe fn __construct_Heap_ptr_ref_Heap_ptr_ref_163(this: *mut Self, __args: *mut Heap) {
         __construct_at_5968(&raw mut (*this).base.__val_, __args);
+        (*this).base.__engaged_ = true;
+    }
+}
+
+impl __optional_storage_base_ZoneList_bool {
+    #[inline]
+    pub unsafe fn __Cr___construct_i32_Zone_ptr_ref_i32_ref_Zone_ptr_ref_163_4bc88(
+        this: *mut Self,
+        __args: i32,
+        __args_2: *mut Zone,
+    ) {
+        __construct_at_ZoneList_bool_f9b6(&raw mut (*this).base.__val_, __args, __args_2);
         (*this).base.__engaged_ = true;
     }
 }
@@ -7026,7 +7050,11 @@ impl __Cr___optional_copy_base_function_fn_0_50e22 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_base_function_fn_0_ref_cf686(this: *mut Self, __opt: *const Self) {
         let made_1 = __Cr___optional_storage_base_function_fn_02044::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_storage_base_function_fn_02044, base.__engaged_) + size_of::<bool>(),
+        );
         __Cr___optional_storage_base_function_fn_02044::__construct_from_8f9b(
             this as *mut __Cr___optional_storage_base_function_fn_02044,
             __opt,
@@ -7110,7 +7138,11 @@ impl __Cr___optional_copy_base_function_fn_0_3e189 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_base_function_fn_0_ref_b45aa(this: *mut Self, __opt: *const Self) {
         let made_1 = __Cr___optional_storage_base_function_fn_aa79f::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_storage_base_function_fn_aa79f, base.__engaged_) + size_of::<bool>(),
+        );
         __Cr___optional_storage_base_function_fn_aa79f::__construct_from_ad00(
             this as *mut __Cr___optional_storage_base_function_fn_aa79f,
             __opt,
@@ -7342,7 +7374,7 @@ impl __optional_copy_base_SmallVector_ValueNode_ptr_8_0 {
     pub unsafe fn ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut SmallVector_ValueNode_ptr_8,
+        p2: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
     ) {
         __optional_storage_base_SmallVector_ValueNode_ptr_8::ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
             this as *mut __optional_storage_base_SmallVector_ValueNode_ptr_8,
@@ -9405,7 +9437,11 @@ impl __optional_move_base_weak_ptr_NativeModule_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_weak_ptr_NativeModule_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_weak_ptr_NativeModule_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 17usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_weak_ptr_NativeModule_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_weak_ptr_NativeModule::__construct_from_2bbf(&raw mut (*this).base.base, __opt);
     }
 }
@@ -9469,7 +9505,7 @@ impl __optional_move_base_SmallVector_ValueNode_ptr_8_0 {
     pub unsafe fn ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut SmallVector_ValueNode_ptr_8,
+        p2: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
     ) {
         __optional_copy_base_SmallVector_ValueNode_ptr_8_0::ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
             this as *mut __optional_copy_base_SmallVector_ValueNode_ptr_8_0,
@@ -9823,7 +9859,11 @@ impl __optional_move_base_JitPageReference_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_JitPageReference_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_JitPageReference_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_JitPageReference_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_JitPageReference::__construct_from_58ab(&raw mut (*this).base.base, __opt);
     }
 }
@@ -9876,7 +9916,11 @@ impl __optional_move_base_ZoneMap_i32_i32_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_ZoneMap_i32_i32_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_ZoneMap_i32_i32_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_ZoneMap_i32_i32_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_ZoneMap_i32_i32::__construct_from_1dba(&raw mut (*this).base.base, __opt);
     }
 }
@@ -10307,7 +10351,11 @@ impl __optional_move_base_String16_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_String16_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_String16_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_String16_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_String16::__construct_from___optional_move_base_String16_0(
             &raw mut (*this).base.base,
             __opt,
@@ -10326,7 +10374,11 @@ impl __optional_move_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_base_string_0_ref_57400(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_string_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_string_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_string::__Cr___construct_from___optional_move_base_string_0___optional_move_base_string_0_ref_170_79690(&raw mut (*this).base.base, __opt);
     }
 }
@@ -10335,7 +10387,11 @@ impl __optional_move_base_4c2e {
     #[inline]
     pub unsafe fn ctor___optional_move_base_4c2e_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_caf3::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_caf3, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_ZoneVector_pair_Variable_OpIndex::__construct_from_b6fa(
             &raw mut (*this).base.base,
             __opt,
@@ -10347,7 +10403,11 @@ impl __Cr___optional_move_base_PendingSplice_0_1318e {
     #[inline]
     pub unsafe fn ctor___optional_move_base_PendingSplice_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __Cr___optional_copy_base_PendingSplice_0_f4889::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 49usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_copy_base_PendingSplice_0_f4889, base.base.__engaged_) + size_of::<bool>(),
+        );
         __Cr___optional_storage_base_PendingSplice_a3966::__construct_from_480e(&raw mut (*this).base.base, __opt);
     }
 }
@@ -11456,17 +11516,12 @@ impl __optional_copy_assign_base_RecursiveMutexGuard_0 {
     }
 }
 
-impl
-    __Cr___optional_copy_assign_base_bbc01<
-        SmallVector_ValueNode_ptr_8,
-        __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-    >
-{
+impl __optional_copy_assign_base_SmallVector_ValueNode_ptr_8_0 {
     #[inline]
     pub unsafe fn ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut SmallVector_ValueNode_ptr_8,
+        p2: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
     ) {
         __optional_move_base_SmallVector_ValueNode_ptr_8_0::ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
             this as *mut __optional_move_base_SmallVector_ValueNode_ptr_8_0,
@@ -13423,26 +13478,15 @@ impl __optional_move_assign_base_RecursiveMutexGuard_0 {
     }
 }
 
-impl
-    __Cr___optional_move_assign_base_a32dd<
-        SmallVector_ValueNode_ptr_8,
-        __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-    >
-{
+impl __optional_move_assign_base_SmallVector_ValueNode_ptr_8_0 {
     #[inline]
     pub unsafe fn ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut SmallVector_ValueNode_ptr_8,
+        p2: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
     ) {
-        __Cr___optional_copy_assign_base_bbc01::<
-            SmallVector_ValueNode_ptr_8,
-            __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-        >::ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
-            this as *mut __Cr___optional_copy_assign_base_bbc01<
-                SmallVector_ValueNode_ptr_8,
-                __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-            >,
+        __optional_copy_assign_base_SmallVector_ValueNode_ptr_8_0::ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
+            this as *mut __optional_copy_assign_base_SmallVector_ValueNode_ptr_8_0,
             p1,
             p2,
         );
@@ -13450,14 +13494,8 @@ impl
 
     #[inline]
     pub unsafe fn __Cr_dtor_3cf9f(this: *mut Self) {
-        __Cr___optional_copy_assign_base_bbc01::<
-            SmallVector_ValueNode_ptr_8,
-            __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-        >::__Cr_dtor_fbb3d(
-            this as *mut __Cr___optional_copy_assign_base_bbc01<
-                SmallVector_ValueNode_ptr_8,
-                __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-            >,
+        __optional_copy_assign_base_SmallVector_ValueNode_ptr_8_0::__Cr_dtor_fbb3d(
+            this as *mut __optional_copy_assign_base_SmallVector_ValueNode_ptr_8_0,
         );
     }
 }
@@ -15159,41 +15197,28 @@ impl optional_RecursiveMutexGuard {
     }
 }
 
-impl rt::Destroy
-    for __Cr_optional_695cf<SmallVector_ValueNode_ptr_8, __optional_move_base_SmallVector_ValueNode_ptr_8_0>
-{
+impl rt::Destroy for optional_SmallVector_ValueNode_ptr_8 {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __Cr_optional_695cf<SmallVector_ValueNode_ptr_8, __optional_move_base_SmallVector_ValueNode_ptr_8_0>,
-    ) {
-        __Cr_optional_695cf::<SmallVector_ValueNode_ptr_8, __optional_move_base_SmallVector_ValueNode_ptr_8_0>::__Cr_dtor_63e92(this)
+    unsafe fn destroy(this: *mut optional_SmallVector_ValueNode_ptr_8) {
+        optional_SmallVector_ValueNode_ptr_8::__Cr_dtor_63e92(this)
     }
 }
 
-impl __Cr_optional_695cf<SmallVector_ValueNode_ptr_8, __optional_move_base_SmallVector_ValueNode_ptr_8_0> {
+impl optional_SmallVector_ValueNode_ptr_8 {
     #[inline]
     pub unsafe fn __Cr_dtor_63e92(this: *mut Self) {
-        __Cr___optional_move_assign_base_a32dd::<
-            SmallVector_ValueNode_ptr_8,
-            __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-        >::__Cr_dtor_3cf9f(
-            this as *mut __Cr___optional_move_assign_base_a32dd<
-                SmallVector_ValueNode_ptr_8,
-                __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-            >,
+        __optional_move_assign_base_SmallVector_ValueNode_ptr_8_0::__Cr_dtor_3cf9f(
+            this as *mut __optional_move_assign_base_SmallVector_ValueNode_ptr_8_0,
         );
     }
 
     #[inline]
-    pub unsafe fn ctor_SmallVector_ValueNode_ptr_8_0(this: *mut Self, __v: *mut SmallVector_ValueNode_ptr_8) {
-        __Cr___optional_move_assign_base_a32dd::<
-            SmallVector_ValueNode_ptr_8,
-            __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-        >::ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
-            this as *mut __Cr___optional_move_assign_base_a32dd<
-                SmallVector_ValueNode_ptr_8,
-                __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-            >,
+    pub unsafe fn ctor_SmallVector_ValueNode_ptr_8_0(
+        this: *mut Self,
+        __v: *mut base_SmallVector_fb147<*mut ValueNode, 8>,
+    ) {
+        __optional_move_assign_base_SmallVector_ValueNode_ptr_8_0::ctor_in_place_t_SmallVector_ValueNode_ptr_8_ref(
+            this as *mut __optional_move_assign_base_SmallVector_ValueNode_ptr_8_0,
             in_place,
             __v,
         );
@@ -18262,6 +18287,21 @@ impl optional_ZoneList_bool {
     pub unsafe fn __Cr_new_nullopt_t_9c70a(p1: nullopt_t) -> Self {
         Self { base: __optional_move_assign_base_ZoneList_bool_0::__Cr_new_7325d(), _of: std::marker::PhantomData }
     }
+
+    #[inline]
+    pub unsafe fn __Cr_emplace_i32_Zone_ptr_ref_0_i32_ref_Zone_ptr_ref_467_56380(
+        this: *mut Self,
+        __args: *mut i32,
+        __args_2: *mut *mut Zone,
+    ) -> *mut ZoneList<bool> {
+        __Cr___optional_destruct_base_48189::<ZoneList<bool>>::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base_ZoneList_bool::__Cr___construct_i32_Zone_ptr_ref_i32_ref_Zone_ptr_ref_163_4bc88(
+            &raw mut (*this).base.base.base.base.base,
+            *__args,
+            *__args_2,
+        );
+        __optional_storage_base_ZoneList_bool::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base)
+    }
 }
 
 impl __Cr_optional_15d95<internal_PerThreadAssertScopeEmpty_a2f5d<false>> {
@@ -18560,7 +18600,12 @@ impl __Cr_optional_15d95<i32> {
     #[inline]
     pub unsafe fn ctor_UCollationResult_0(this: *mut Self, __v: *mut __Cr_optional_15d95<i32>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<i32>::__Cr_new_3f259();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 5usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_move_assign_base_0df29<i32>, base.base.base.base.base.__engaged_)
+                + size_of::<bool>(),
+        );
         __Cr___optional_storage_base_Type_ba89e::__construct_from_optional_UCollationResult(
             &raw mut (*this).base.base.base.base.base,
             __v,
@@ -18641,7 +18686,12 @@ impl __Cr_optional_15d95<u32> {
     #[inline]
     pub unsafe fn ctor_Unit_0(this: *mut Self, __v: *const __Cr_optional_15d95<temporal_rs_Unit>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<u32>::__Cr_new_ffd57();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 5usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_move_assign_base_0df29<u32>, base.base.base.base.base.__engaged_)
+                + size_of::<bool>(),
+        );
         __optional_storage_base_Value::__construct_from_optional_Unit_ref(
             &raw mut (*this).base.base.base.base.base,
             __v,
@@ -18690,7 +18740,12 @@ impl __Cr_optional_15d95<usize> {
     #[inline]
     pub unsafe fn ctor_u32_0(this: *mut Self, __v: *mut __Cr_optional_15d95<u32>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<usize>::__Cr_new_c2399();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 9usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_move_assign_base_0df29<usize>, base.base.base.base.base.__engaged_)
+                + size_of::<bool>(),
+        );
         __optional_storage_base_ElementOfImplCorpusType::__construct_from_optional_u32(
             &raw mut (*this).base.base.base.base.base,
             __v,
@@ -18905,7 +18960,14 @@ impl __Cr_optional_15d95<__Cr_optional_15d95<u32>> {
         __v: *const __Cr_optional_15d95<__Cr_optional_15d95<temporal_rs_Unit>>,
     ) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<__Cr_optional_15d95<u32>>::__Cr_new_7d047();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 9usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(
+                __Cr___optional_move_assign_base_0df29<__Cr_optional_15d95<u32>>,
+                base.base.base.base.base.__engaged_
+            ) + size_of::<bool>(),
+        );
         __optional_storage_base_optional_Value::__construct_from_optional_optional_Unit_ref(
             &raw mut (*this).base.base.base.base.base,
             __v,
@@ -18917,7 +18979,12 @@ impl __Cr_optional_15d95<OpIndex> {
     #[inline]
     pub unsafe fn ctor_V_Word32_0(this: *mut Self, __v: *mut optional_V_Word32) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<OpIndex>::__Cr_new_7d047();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 5usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_move_assign_base_0df29<OpIndex>, base.base.base.base.base.__engaged_)
+                + size_of::<bool>(),
+        );
         __optional_storage_base_OpIndex::__construct_from_optional_V_Word32(
             &raw mut (*this).base.base.base.base.base,
             __v,
@@ -19140,13 +19207,13 @@ impl __Cr_optional_15d95<RandomNumberGenerator> {
 
 impl __Cr_optional_695cf<BitVector, __optional_move_base_BitVector_0> {
     #[inline]
-    pub unsafe fn emplace_i32_Zone_ptr_ref_0(
+    pub unsafe fn __Cr_emplace_i32_Zone_ptr_ref_0_i32_ref_Zone_ptr_ref_467_a5a17(
         this: *mut Self,
         __args: *mut i32,
         __args_2: *mut *mut Zone,
     ) -> *mut BitVector {
         __Cr___optional_destruct_base_48189::<BitVector>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base_BitVector::__construct_i32_Zone_ptr_ref(
+        __optional_storage_base_BitVector::__Cr___construct_i32_Zone_ptr_ref_i32_ref_Zone_ptr_ref_163_f8a40(
             &raw mut (*this).base.base.base.base.base,
             *__args,
             *__args_2,

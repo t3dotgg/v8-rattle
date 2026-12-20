@@ -299,7 +299,7 @@ impl InObjectSlackTrackingTest {
             if cur_class > 0 {
                 ostream::op_shl_i32(
                     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c" extends A".as_ptr()),
-                    cur_class.wrapping_sub(1),
+                    cur_class - 1,
                 );
             }
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c" {\n  constructor(...args) {\n".as_ptr());
@@ -442,7 +442,7 @@ impl InObjectSlackTrackingTest {
                     break;
                 }
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                    Map::kSlackTrackingCounterStart.wrapping_sub(i).wrapping_sub(1),
+                    Map::kSlackTrackingCounterStart - i - 1,
                     Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 );
                 rt::check!(
@@ -3006,7 +3006,7 @@ impl InObjectSlackTrackingTest_LongSubclassChain1_Test {
         let mut hierarchy_desc = vector_i32::new();
         let _hierarchy_desc = rt::guard(&raw mut hierarchy_desc);
         for i in 0..7i32 {
-            vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, i.wrapping_mul(10));
+            vector_i32::__Cr_push_back_T_780bf(&raw mut hierarchy_desc, i * 10);
         }
         InObjectSlackTrackingTest::TestSubclassChain(this as *mut InObjectSlackTrackingTest, &raw const hierarchy_desc);
     }
@@ -7152,7 +7152,7 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
                 c"IsObjectShrinkable(*obj)"
             );
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                8i32.wrapping_add(2i32.wrapping_mul(i)),
+                8 + 2 * i,
                 Map::GetInObjectProperties(
                     HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                         .op_arrow(),

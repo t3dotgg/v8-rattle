@@ -64,6 +64,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 pub unsafe fn NamedGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
     NamedGetter(rt::same_bytes(p0), p1)
@@ -738,7 +739,7 @@ pub unsafe fn CreateIterableToListInterceptorTemplate(
         ))) as *mut Template,
         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             isolate,
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         )),
         Local::<Data>::new_T_373::<Integer>(Integer::New(isolate, 42)),
@@ -750,7 +751,7 @@ pub unsafe fn CreateIterableToListInterceptorTemplate(
         ))) as *mut Template,
         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             isolate,
-            c"bar".as_ptr() as *const [i8; 4],
+            rt::literal(b"bar\0"),
             new_string_type::kNormal,
         )),
         length_getter,
@@ -771,7 +772,7 @@ pub unsafe fn CreateIterableToListInterceptorTemplate(
         ))) as *mut Template,
         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
             isolate,
-            c"length".as_ptr() as *const [i8; 7],
+            rt::literal(b"length\0"),
             new_string_type::kNormal,
         )),
         length_getter,
@@ -4146,9 +4147,15 @@ impl InterceptorLoggingTest {
         if (*this).log_is_empty_ {
             (*this).log_is_empty_ = false;
         } else {
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).log_ as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).log_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c", ".as_ptr(),
+            );
         }
-        op_shl_char_traits_i8_i8_ptr((&raw mut (*this).log_ as *mut u8).add(16) as *mut ostream, callback_name);
+        op_shl_char_traits_i8_i8_ptr(
+            (&raw mut (*this).log_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            callback_name,
+        );
     }
 
     #[inline]
@@ -4286,7 +4293,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_1.live()
                     },
-                    c"indexed enumerator, named enumerator".as_ptr() as *const [i8; 37],
+                    rt::literal(b"indexed enumerator, named enumerator\0"),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4323,7 +4330,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_5.live()
                     },
-                    c"indexed enumerator, named enumerator".as_ptr() as *const [i8; 37],
+                    rt::literal(b"indexed enumerator, named enumerator\0"),
                 );
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4356,7 +4363,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         InterceptorLoggingTest::Run(t_9.p(), this as *mut InterceptorLoggingTest, c"obj.foo".as_ptr());
                         t_9.live()
                     },
-                    c"named getter".as_ptr() as *const [i8; 13],
+                    rt::literal(b"named getter\0"),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4389,7 +4396,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         InterceptorLoggingTest::Run(t_13.p(), this as *mut InterceptorLoggingTest, c"obj[42]".as_ptr());
                         t_13.live()
                     },
-                    c"indexed getter".as_ptr() as *const [i8; 15],
+                    rt::literal(b"indexed getter\0"),
                 );
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -4426,7 +4433,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_17.live()
                     },
-                    c"named setter, named descriptor, named query".as_ptr() as *const [i8; 44],
+                    rt::literal(b"named setter, named descriptor, named query\0"),
                 );
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -4463,7 +4470,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_21.live()
                     },
-                    c"indexed setter, indexed descriptor, indexed query".as_ptr() as *const [i8; 50],
+                    rt::literal(b"indexed setter, indexed descriptor, indexed query\0"),
                 );
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -4500,7 +4507,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_25.live()
                     },
-                    c"named descriptor".as_ptr() as *const [i8; 17],
+                    rt::literal(b"named descriptor\0"),
                 );
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -4537,7 +4544,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_29.live()
                     },
-                    c"indexed descriptor".as_ptr() as *const [i8; 19],
+                    rt::literal(b"indexed descriptor\0"),
                 );
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -4574,7 +4581,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_33.live()
                     },
-                    c"named descriptor, named definer, named setter".as_ptr() as *const [i8; 46],
+                    rt::literal(b"named descriptor, named definer, named setter\0"),
                 );
             }
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -4611,7 +4618,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_37.live()
                     },
-                    c"named descriptor, named definer".as_ptr() as *const [i8; 32],
+                    rt::literal(b"named descriptor, named definer\0"),
                 );
             }
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -4648,7 +4655,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_41.live()
                     },
-                    c"named descriptor, named definer".as_ptr() as *const [i8; 32],
+                    rt::literal(b"named descriptor, named definer\0"),
                 );
             }
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -4685,7 +4692,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_45.live()
                     },
-                    c"named descriptor, named definer".as_ptr() as *const [i8; 32],
+                    rt::literal(b"named descriptor, named definer\0"),
                 );
             }
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -4722,7 +4729,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_49.live()
                     },
-                    c"indexed descriptor, indexed definer, indexed setter".as_ptr() as *const [i8; 52],
+                    rt::literal(b"indexed descriptor, indexed definer, indexed setter\0"),
                 );
             }
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -4760,7 +4767,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_53.live()
                     },
-                    c"named query".as_ptr() as *const [i8; 12],
+                    rt::literal(b"named query\0"),
                 );
             }
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -4797,7 +4804,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_57.live()
                     },
-                    c"indexed query".as_ptr() as *const [i8; 14],
+                    rt::literal(b"indexed query\0"),
                 );
             }
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -4834,7 +4841,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_61.live()
                     },
-                    c"named query".as_ptr() as *const [i8; 12],
+                    rt::literal(b"named query\0"),
                 );
             }
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -4871,7 +4878,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
                         );
                         t_65.live()
                     },
-                    c"indexed query".as_ptr() as *const [i8; 14],
+                    rt::literal(b"indexed query\0"),
                 );
             }
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);

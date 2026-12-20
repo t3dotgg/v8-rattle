@@ -34,7 +34,7 @@ pub unsafe fn is_integer_i8(c: i8) -> bool {
 pub unsafe fn read8_to_u64_u16(mut chars: *const u16) -> usize {
     let mut val: usize = 0;
     for i in 0..8i32 {
-        val |= (*chars as u8 as usize).wrapping_shl(i.wrapping_mul(8) as u32);
+        val |= (*chars as u8 as usize) << (i * 8);
         chars = chars.add(1);
     }
     val
@@ -45,7 +45,7 @@ pub unsafe fn read8_to_u64_i8(mut chars: *const i8) -> usize {
     if cpp20_and_in_constexpr() {
         let mut val: usize = 0;
         for i in 0..8i32 {
-            val |= (*chars as u8 as usize).wrapping_shl(i.wrapping_mul(8) as u32);
+            val |= (*chars as u8 as usize) << (i * 8);
             chars = chars.add(1);
         }
         return val;
@@ -60,7 +60,7 @@ pub unsafe fn read4_to_u32_i8(mut chars: *const i8) -> u32 {
     if cpp20_and_in_constexpr() {
         let mut val: u32 = 0;
         for i in 0..4i32 {
-            val |= (*chars as u8 as u32).wrapping_shl(i.wrapping_mul(8) as u32);
+            val |= (*chars as u8 as u32) << (i * 8);
             chars = chars.add(1);
         }
         return val;
@@ -295,24 +295,24 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
     // for the common case. Semantics are identical to the original `while` loop:
     // i = 10*i + digit, advancing p.
     if p != pend && is_integer_u16(*p) {
-        i = (*p as i32).wrapping_sub(b'0' as i32) as usize;
+        i = (*p as i32 - b'0' as i32) as usize;
         p = p.add(1);
         if p != pend && is_integer_u16(*p) {
-            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
             p = p.add(1);
             if p != pend && is_integer_u16(*p) {
-                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                 p = p.add(1);
                 if p != pend && is_integer_u16(*p) {
-                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                     if p != pend && is_integer_u16(*p) {
-                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                         while p != pend && is_integer_u16(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -429,7 +429,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
                 let int_end = p.add(answer.integer.len());
                 let minimal_nineteen_digit_integer: usize = 1000000000000000000;
                 while i < minimal_nineteen_digit_integer && p != int_end {
-                    i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
@@ -440,7 +440,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
-                        i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
@@ -486,24 +486,24 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
     // for the common case. Semantics are identical to the original `while` loop:
     // i = 10*i + digit, advancing p.
     if p != pend && is_integer_i8(*p) {
-        i = (*p as i32).wrapping_sub(b'0' as i32) as usize;
+        i = (*p as i32 - b'0' as i32) as usize;
         p = p.add(1);
         if p != pend && is_integer_i8(*p) {
-            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
             p = p.add(1);
             if p != pend && is_integer_i8(*p) {
-                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                 p = p.add(1);
                 if p != pend && is_integer_i8(*p) {
-                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                     if p != pend && is_integer_i8(*p) {
-                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                         while p != pend && is_integer_i8(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -620,7 +620,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
                 let int_end = p.add(answer.integer.len());
                 let minimal_nineteen_digit_integer: usize = 1000000000000000000;
                 while i < minimal_nineteen_digit_integer && p != int_end {
-                    i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
@@ -631,7 +631,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
-                        i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
@@ -677,24 +677,24 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
     // for the common case. Semantics are identical to the original `while` loop:
     // i = 10*i + digit, advancing p.
     if p != pend && is_integer_u16(*p) {
-        i = (*p as i32).wrapping_sub(b'0' as i32) as usize;
+        i = (*p as i32 - b'0' as i32) as usize;
         p = p.add(1);
         if p != pend && is_integer_u16(*p) {
-            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
             p = p.add(1);
             if p != pend && is_integer_u16(*p) {
-                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                 p = p.add(1);
                 if p != pend && is_integer_u16(*p) {
-                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                     if p != pend && is_integer_u16(*p) {
-                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                         while p != pend && is_integer_u16(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -833,7 +833,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
                 let int_end = p.add(answer.integer.len());
                 let minimal_nineteen_digit_integer: usize = 1000000000000000000;
                 while i < minimal_nineteen_digit_integer && p != int_end {
-                    i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
@@ -844,7 +844,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
-                        i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
@@ -890,24 +890,24 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
     // for the common case. Semantics are identical to the original `while` loop:
     // i = 10*i + digit, advancing p.
     if p != pend && is_integer_i8(*p) {
-        i = (*p as i32).wrapping_sub(b'0' as i32) as usize;
+        i = (*p as i32 - b'0' as i32) as usize;
         p = p.add(1);
         if p != pend && is_integer_i8(*p) {
-            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
             p = p.add(1);
             if p != pend && is_integer_i8(*p) {
-                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                 p = p.add(1);
                 if p != pend && is_integer_i8(*p) {
-                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                     if p != pend && is_integer_i8(*p) {
-                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                         while p != pend && is_integer_i8(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -1046,7 +1046,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
                 let int_end = p.add(answer.integer.len());
                 let minimal_nineteen_digit_integer: usize = 1000000000000000000;
                 while i < minimal_nineteen_digit_integer && p != int_end {
-                    i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
@@ -1057,7 +1057,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
-                        i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
@@ -1103,24 +1103,24 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
     // for the common case. Semantics are identical to the original `while` loop:
     // i = 10*i + digit, advancing p.
     if p != pend && is_integer_u16(*p) {
-        i = (*p as i32).wrapping_sub(b'0' as i32) as usize;
+        i = (*p as i32 - b'0' as i32) as usize;
         p = p.add(1);
         if p != pend && is_integer_u16(*p) {
-            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
             p = p.add(1);
             if p != pend && is_integer_u16(*p) {
-                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                 p = p.add(1);
                 if p != pend && is_integer_u16(*p) {
-                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                     if p != pend && is_integer_u16(*p) {
-                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                         while p != pend && is_integer_u16(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -1244,7 +1244,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
                 let int_end = p.add(answer.integer.len());
                 let minimal_nineteen_digit_integer: usize = 1000000000000000000;
                 while i < minimal_nineteen_digit_integer && p != int_end {
-                    i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
@@ -1255,7 +1255,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
-                        i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
@@ -1301,24 +1301,24 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     // for the common case. Semantics are identical to the original `while` loop:
     // i = 10*i + digit, advancing p.
     if p != pend && is_integer_i8(*p) {
-        i = (*p as i32).wrapping_sub(b'0' as i32) as usize;
+        i = (*p as i32 - b'0' as i32) as usize;
         p = p.add(1);
         if p != pend && is_integer_i8(*p) {
-            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
             p = p.add(1);
             if p != pend && is_integer_i8(*p) {
-                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                 p = p.add(1);
                 if p != pend && is_integer_i8(*p) {
-                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                     if p != pend && is_integer_i8(*p) {
-                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                         while p != pend && is_integer_i8(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32 - b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -1442,7 +1442,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
                 let int_end = p.add(answer.integer.len());
                 let minimal_nineteen_digit_integer: usize = 1000000000000000000;
                 while i < minimal_nineteen_digit_integer && p != int_end {
-                    i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                    i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
@@ -1453,7 +1453,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
-                        i = i.wrapping_mul(10).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                        i = i.wrapping_mul(10).wrapping_add((*p as i32 - b'0' as i32) as usize);
                         p = p.add(1);
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);

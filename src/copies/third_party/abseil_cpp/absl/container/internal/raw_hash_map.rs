@@ -28,7 +28,6 @@ use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::WasmCodePointer;
 use crate::src::compiler::backend::instruction::Instruction;
@@ -153,7 +152,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     container_internal_map_slot_type_i32_GapMoveTargets_5722a,
-    container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type,
+    container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type, map_slot_type_2485,
     map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8, map_slot_type_NodeBase_ptr_Snapshot,
     map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336, map_slot_type_V_String__7626,
     map_slot_type_string_HeapEntry_ptr, map_slot_type_u32_Snapshot,
@@ -1004,9 +1003,10 @@ impl raw_hash_map_d8b2 {
             );
         }
         pair::<raw_hash_set_3740_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_3740::non_iterable_iterator_at_slot::<
-                map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-            >(this as *mut raw_hash_set_3740, res.first),
+            raw_hash_set_3740::non_iterable_iterator_at_slot::<map_slot_type_2485>(
+                this as *mut raw_hash_set_3740,
+                res.first,
+            ),
             res.second,
         )
     }

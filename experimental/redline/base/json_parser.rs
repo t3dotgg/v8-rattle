@@ -11,7 +11,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__math::traits::isfinite_f64;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_string_JsonValue};
+use crate::lib::__utility::pair::pair_string_JsonValue;
 use crate::lib::__vector::vector::{__Cr_vector_pair_string_JsonValue_da383, vector_JsonValue};
 use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
@@ -25,8 +25,8 @@ impl JsonValue {
         let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(&raw const (*this).object_);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let k = __Cr_get_T_604_b0417::<basic_string<i8>, Self>(parts);
-            let v = __Cr_get_T_604_94f2d::<basic_string<i8>, Self>(parts);
+            let k = &raw const (*parts).first;
+            let v = &raw const (*parts).second;
             if op_eq_i8_char_traits_i8_1(key, <basic_string<i8>>::to_string_view(k)) {
                 return v;
             }
@@ -40,7 +40,7 @@ impl JsonValue {
         let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(&raw const (*this).object_);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let k = __Cr_get_T_604_b0417::<basic_string<i8>, Self>(parts);
+            let k = &raw const (*parts).first;
             if op_eq_i8_char_traits_i8_1(key, <basic_string<i8>>::to_string_view(k)) {
                 return true;
             }
@@ -147,7 +147,7 @@ impl JsonParser {
     pub unsafe fn Column(this: *const Self) -> i32 {
         let line_start =
             (*this).text_.rfind(b'\n' as i8, if (*this).pos_ == 0 { 0 } else { (*this).pos_.wrapping_sub(1) });
-        let start: usize = if line_start == usize::MAX { 0 } else { line_start.wrapping_add(1) };
+        let start: usize = if line_start == usize::MAX { 0 } else { line_start + 1 };
         ((*this).pos_.wrapping_sub(start) as i32).wrapping_add(1)
     }
 
@@ -566,7 +566,7 @@ impl JsonValue {
                         Self::ToString(t_1.p(), vector_JsonValue::op_index_const(&raw const (*this).array_, i));
                         <basic_string<i8>>::op_add_assign_string_ref(out, t_1.live());
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, out, c"]".as_ptr());
                 return;
@@ -607,7 +607,7 @@ impl JsonValue {
                         );
                         <basic_string<i8>>::op_add_assign_string_ref(out, t_3.live());
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, out, c"}".as_ptr());
                 return;

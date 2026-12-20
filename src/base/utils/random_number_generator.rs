@@ -71,7 +71,7 @@ impl RandomNumberGenerator {
     pub unsafe fn NextInt_i32(this: *mut Self, max: i32) -> i32 {
         // Fast path if max is a power of 2.
         if IsPowerOfTwo_i32(max) {
-            return ((max as isize).wrapping_mul(Self::Next(this, 31) as isize) >> 31) as i32;
+            return ((max as isize * Self::Next(this, 31) as isize) >> 31) as i32;
         }
         loop {
             let rnd = Self::Next(this, 31);

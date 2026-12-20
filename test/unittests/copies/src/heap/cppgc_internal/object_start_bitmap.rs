@@ -42,15 +42,14 @@ impl ObjectStartBitmap {
                 *__Cr_array_b7f31::<u8, 2048>::op_index_const(&raw const (*this).object_start_bit_map_, cell_index);
             while value != 0 {
                 let trailing_zeroes = CountTrailingZeros_u8_8(value) as i32;
-                let object_start_number =
-                    cell_index.wrapping_mul(Self::kBitsPerCell).wrapping_add(trailing_zeroes as usize);
+                let object_start_number = (cell_index * Self::kBitsPerCell).wrapping_add(trailing_zeroes as usize);
                 let object_address = page_base.add(kAllocationGranularity.wrapping_mul(object_start_number));
                 ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_TestBody_Lambda::call(
                     &raw const callback,
                     object_address,
                 );
                 // Clear current object bit in temporary value to advance iteration.
-                value &= !1i32.wrapping_shl((object_start_number & Self::kCellMask) as u32) as u8;
+                value &= !(1i32 << (object_start_number & Self::kCellMask)) as u8;
             }
         }
     }
@@ -70,15 +69,14 @@ impl ObjectStartBitmap {
                 *__Cr_array_b7f31::<u8, 2048>::op_index_const(&raw const (*this).object_start_bit_map_, cell_index);
             while value != 0 {
                 let trailing_zeroes = CountTrailingZeros_u8_8(value) as i32;
-                let object_start_number =
-                    cell_index.wrapping_mul(Self::kBitsPerCell).wrapping_add(trailing_zeroes as usize);
+                let object_start_number = (cell_index * Self::kBitsPerCell).wrapping_add(trailing_zeroes as usize);
                 let object_address = page_base.add(kAllocationGranularity.wrapping_mul(object_start_number));
                 ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_Lambda::call(
                     &raw const callback,
                     object_address,
                 );
                 // Clear current object bit in temporary value to advance iteration.
-                value &= !1i32.wrapping_shl((object_start_number & Self::kCellMask) as u32) as u8;
+                value &= !(1i32 << (object_start_number & Self::kCellMask)) as u8;
             }
         }
     }
@@ -98,12 +96,11 @@ impl ObjectStartBitmap {
                 *__Cr_array_b7f31::<u8, 2048>::op_index_const(&raw const (*this).object_start_bit_map_, cell_index);
             while value != 0 {
                 let trailing_zeroes = CountTrailingZeros_u8_8(value) as i32;
-                let object_start_number =
-                    cell_index.wrapping_mul(Self::kBitsPerCell).wrapping_add(trailing_zeroes as usize);
+                let object_start_number = (cell_index * Self::kBitsPerCell).wrapping_add(trailing_zeroes as usize);
                 let object_address = page_base.add(kAllocationGranularity.wrapping_mul(object_start_number));
                 ObjectStartBitmapTest_IsEmpty_Lambda::call(&raw const callback, object_address);
                 // Clear current object bit in temporary value to advance iteration.
-                value &= !1i32.wrapping_shl((object_start_number & Self::kCellMask) as u32) as u8;
+                value &= !(1i32 << (object_start_number & Self::kCellMask)) as u8;
             }
         }
     }

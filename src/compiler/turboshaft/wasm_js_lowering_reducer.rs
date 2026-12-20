@@ -17,7 +17,7 @@ use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_46d9,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_46d9,
     ConditionWithHint, GraphEmitter_2ebf, ReducerBase,
 };
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
@@ -67,7 +67,7 @@ impl WasmJSLoweringReducer_a4ab {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_46d9 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_46d9
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_46d9
     }
 
     #[inline]
@@ -112,7 +112,7 @@ impl WasmJSLoweringReducer_a4ab {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
-                iteration = iteration.wrapping_add(1);
+                iteration += 1;
             }
         }
         V::<None_>::Invalid()

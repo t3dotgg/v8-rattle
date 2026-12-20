@@ -20,6 +20,7 @@ use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::marking_verifier::{MarkingVerifierBase, VerificationState};
 use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, VisitorFactory};
 use crate::src::heap::cppgc_js::unified_heap_marking_state::BasicTracedReferenceExtractor;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -271,18 +272,30 @@ pub static UnifiedHeapMarkingVerifier_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(UnifiedHeapMarkingVerifier, base.base_StackVisitor) as isize),
         type_info: std::ptr::null(),
         slots: StackVisitor_vtable {
             destroy: |p0| unsafe {
-                UnifiedHeapMarkingVerifier::dtor((p0 as *mut u8).sub(32) as *mut UnifiedHeapMarkingVerifier)
+                UnifiedHeapMarkingVerifier::dtor(
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapMarkingVerifier, base.base_StackVisitor))
+                        as *mut UnifiedHeapMarkingVerifier,
+                )
             },
             delete: |p0| unsafe {
-                UnifiedHeapMarkingVerifier::dtor((p0 as *mut u8).sub(32) as *mut UnifiedHeapMarkingVerifier);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                UnifiedHeapMarkingVerifier::dtor(
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapMarkingVerifier, base.base_StackVisitor))
+                        as *mut UnifiedHeapMarkingVerifier,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapMarkingVerifier, base.base_StackVisitor))
+                        as *mut rt::c_void,
+                );
             },
             VisitPointer: |p0, p1| unsafe {
-                MarkingVerifierBase::VisitPointer((p0 as *mut u8).sub(32) as *mut MarkingVerifierBase, p1)
+                MarkingVerifierBase::VisitPointer(
+                    (p0 as *mut u8).sub(offset_of!(MarkingVerifierBase, base_StackVisitor)) as *mut MarkingVerifierBase,
+                    p1,
+                )
             },
         },
     },

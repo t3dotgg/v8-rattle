@@ -67,7 +67,7 @@ pub unsafe fn ReadMessage(ret: *mut JsonValue) {
     getline_i8_char_traits_i8_allocator_i8(cin.p(), line);
     if <basic_string<i8>>::rfind_i8_ptr_usize_const(line, kContentLength.p() as *const i8, usize::MAX) != 0 {
         // Invalid message, we just crash.
-        Logger::Log::<41>(c"[fatal] Did not find Content-Length ...\n".as_ptr() as *const [i8; 41]);
+        Logger::Log::<41>(rt::literal(b"[fatal] Did not find Content-Length ...\n\0"));
         OS::Abort();
     }
     let content_length: i32 = {
@@ -87,11 +87,7 @@ pub unsafe fn ReadMessage(ret: *mut JsonValue) {
     );
     let _content = rt::guard(content);
     istream::read(cin.p(), <basic_string<i8>>::__Cr_op_index_usize_7901d(content, 0), content_length as isize);
-    Logger::Log_i8_array_ref_938c(
-        c"[incoming] ".as_ptr() as *const [i8; 12],
-        content,
-        c"\n\n".as_ptr() as *const [i8; 3],
-    );
+    Logger::Log_i8_array_ref_938c(rt::literal(b"[incoming] \0"), content, rt::literal(b"\n\n\0"));
     {
         rt::temp!(t_2, JsonParserResult);
         JsonValue::ctor_JsonValue_ref(
@@ -109,11 +105,7 @@ pub unsafe fn WriteMessage(message: *mut JsonValue) {
     rt::local!(content, basic_string<i8>);
     SerializeToString(content, message);
     let _content = rt::guard(content);
-    Logger::Log_i8_array_ref_938c(
-        c"[outgoing] ".as_ptr() as *const [i8; 12],
-        content,
-        c"\n\n".as_ptr() as *const [i8; 3],
-    );
+    Logger::Log_i8_array_ref_938c(rt::literal(b"[outgoing] \0"), content, rt::literal(b"\n\n\0"));
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(cout.p(), kContentLength.p() as *const i8),
@@ -458,7 +450,7 @@ pub unsafe fn CompilationFinished(
 }
 
 pub unsafe fn RecompileTorque(writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>) {
-    Logger::Log::<34>(c"[info] Start compilation run ...\n".as_ptr() as *const [i8; 34]);
+    Logger::Log::<34>(rt::literal(b"[info] Start compilation run ...\n\0"));
     rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
@@ -478,7 +470,7 @@ pub unsafe fn RecompileTorque(writer: *mut __Cr_function_703b7<*const __policy_s
         );
     }
     let _result = rt::guard(result);
-    Logger::Log::<37>(c"[info] Finished compilation run ...\n".as_ptr() as *const [i8; 37]);
+    Logger::Log::<37>(rt::literal(b"[info] Finished compilation run ...\n\0"));
     {
         rt::temp!(t_2, TorqueCompilerResult);
         rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
@@ -663,7 +655,7 @@ pub unsafe fn HandleTorqueFileListNotification(
     };
     rt::check!(_cmp, V8_Fatal, c"notification.params().object()[\"files\"].tag == JsonValue::ARRAY");
     let files: *mut vector_string = ContextualVariable::<TorqueFileList, vector_string>::base_Get_cb21c();
-    Logger::Log::<27>(c"[info] Initial file list:\n".as_ptr() as *const [i8; 27]);
+    Logger::Log::<27>(rt::literal(b"[info] Initial file list:\n\0"));
     let range_1: *mut JsonArray = {
         let mut t_3 = rt::room!(FileListParams);
         rt::temp!(t_4, basic_string<i8>);
@@ -684,11 +676,7 @@ pub unsafe fn HandleTorqueFileListNotification(
         // Internally we store the URI instead of the path, eliminating the need
         // to encode it again.
         vector_string::__Cr_push_back_string_ref_4b0a3(files, JsonValue::ToString(file_json));
-        Logger::Log_string_ref::<5, 2>(
-            c"    ".as_ptr() as *const [i8; 5],
-            JsonValue::ToString(file_json),
-            c"\n".as_ptr() as *const [i8; 2],
-        );
+        Logger::Log_string_ref::<5, 2>(rt::literal(b"    \0"), JsonValue::ToString(file_json), rt::literal(b"\n\0"));
     }
     RecompileTorqueWithDiagnostics(
         &mut rt::scoped(
@@ -937,9 +925,9 @@ pub unsafe fn HandleMessage(
     //               that originate from the server.
     if !Request::<bool>::has_method(request) {
         Logger::Log_i8_array_ref_i32_i8_array_ref(
-            c"[info] Unhandled response with id ".as_ptr() as *const [i8; 35],
+            rt::literal(b"[info] Unhandled response with id \0"),
             &mut Request::<bool>::id(request),
-            c"\n\n".as_ptr() as *const [i8; 3],
+            rt::literal(b"\n\n\0"),
         );
         return;
     }
@@ -1065,9 +1053,9 @@ pub unsafe fn HandleMessage(
         }
     } else {
         Logger::Log_string_ref::<25, 19>(
-            c"[error] Message of type ".as_ptr() as *const [i8; 25],
+            rt::literal(b"[error] Message of type \0"),
             method,
-            c" is not handled!\n\n".as_ptr() as *const [i8; 19],
+            rt::literal(b" is not handled!\n\n\0"),
         );
     }
 }

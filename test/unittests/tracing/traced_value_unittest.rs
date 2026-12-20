@@ -570,7 +570,7 @@ impl TracedValueTest_LongStrings_Test {
         let _long_string2 = rt::guard(long_string2);
         rt::local!(long_string3, [i8; 4096]);
         for i in 0..size_of::<[i8; 4096]>() {
-            *(long_string3 as *mut i8).add(i) = (b'a' as usize).wrapping_add(i % 26) as i8;
+            *(long_string3 as *mut i8).add(i) = (b'a' as usize + i % 26) as i8;
         }
         (*long_string3)[4095] = 0;
         let mut value = TracedValue::Create();
@@ -746,7 +746,7 @@ impl TracedValueTest_Escaping_Test {
         let mut i: i32 = 1;
         while i <= 127 {
             <basic_string<i8>>::op_add_assign(chars127, i as i8);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut value = TracedValue::Create();
         let _value = rt::guard(&raw mut value);

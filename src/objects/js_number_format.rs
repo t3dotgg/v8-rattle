@@ -1152,14 +1152,14 @@ impl JSNumberFormat {
         let mut increment: i32 = 0;
         while cur < UnicodeString::length(skeleton) {
             let c = UnicodeString::op_index(skeleton, cur);
-            cur = cur.wrapping_add(1);
+            cur += 1;
             if c == 46 {
                 continue;
             }
             if !IsDecimalDigit(c as u32) {
                 break;
             }
-            increment = increment.wrapping_mul(10).wrapping_add((c as i32).wrapping_sub(b'0' as i32));
+            increment = increment.wrapping_mul(10).wrapping_add(c as i32 - b'0' as i32);
         }
         DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
             FactoryBase::<Factory>::NewNumberFromInt_0(
@@ -1273,7 +1273,7 @@ impl JSNumberFormat {
         let mut matched: i32 = 0;
         while index < UnicodeString::length(skeleton) && UnicodeString::op_index(skeleton, index) == b'0' as u16 {
             matched = matched.wrapping_add(1);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         matched
     }
@@ -1330,12 +1330,12 @@ impl JSNumberFormat {
         while index < UnicodeString::length(skeleton) && IsDecimalDigit(UnicodeString::op_index(skeleton, index) as u32)
         {
             *minimum = (*minimum).wrapping_add(1);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         *maximum = *minimum;
         while index < UnicodeString::length(skeleton) && UnicodeString::op_index(skeleton, index) == b'#' as u16 {
             *maximum = (*maximum).wrapping_add(1);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         true
     }
@@ -1365,12 +1365,12 @@ impl JSNumberFormat {
         index = index.wrapping_add(1); // skip the first '@'
         while index < UnicodeString::length(skeleton) && UnicodeString::op_index(skeleton, index) == b'@' as u16 {
             *minimum = (*minimum).wrapping_add(1);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         *maximum = *minimum;
         while index < UnicodeString::length(skeleton) && UnicodeString::op_index(skeleton, index) == b'#' as u16 {
             *maximum = (*maximum).wrapping_add(1);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         true
     }
@@ -1833,7 +1833,7 @@ impl JSNumberFormat {
         let mut status = U_ZERO_ERROR;
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_numberingSystem) {
             let nu_extension_it =
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"nu".as_ptr() as *const [i8; 3]);
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"nu\0"));
             if __Cr_op_ne_T_T_c0603::<
                 basic_string<i8>,
                 basic_string<i8>,
@@ -2015,7 +2015,7 @@ impl JSNumberFormat {
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<14>(
                                 factory,
-                                c"currency code".as_ptr() as *const [i8; 14],
+                                rt::literal(b"currency code\0"),
                                 allocation_type::kYoung,
                             ),
                             currency_str,
@@ -3452,7 +3452,7 @@ pub unsafe fn FlattenRegionsToParts(ret: *mut vector_NumberFormatSpan, regions: 
                 &raw mut overlapping_region_index_stack,
                 region_iterator,
             );
-            region_iterator = region_iterator.wrapping_add(1);
+            region_iterator += 1;
             top_region = *vector_NumberFormatSpan::__Cr_at_usize_ca7ed(
                 regions,
                 *vector_ElementOfImplCorpusType::back(&raw mut overlapping_region_index_stack),
@@ -3645,11 +3645,7 @@ pub unsafe fn PartitionNumberRangePattern_JSArray_FormatRangeToJSArray(
                 Factory::NewRangeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<6>(
-                        factory,
-                        c"start".as_ptr() as *const [i8; 6],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"start\0"), allocation_type::kYoung),
                     start,
                 )
                 .internal_op_deref_const_a21ff()
@@ -3668,11 +3664,7 @@ pub unsafe fn PartitionNumberRangePattern_JSArray_FormatRangeToJSArray(
                 Factory::NewRangeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<4>(
-                        factory,
-                        c"end".as_ptr() as *const [i8; 4],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"end\0"), allocation_type::kYoung),
                     end,
                 )
                 .internal_op_deref_const_a21ff()
@@ -3747,11 +3739,7 @@ pub unsafe fn PartitionNumberRangePattern_String__FormatToString(
                 Factory::NewRangeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<6>(
-                        factory,
-                        c"start".as_ptr() as *const [i8; 6],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"start\0"), allocation_type::kYoung),
                     start,
                 )
                 .internal_op_deref_const_a21ff()
@@ -3770,11 +3758,7 @@ pub unsafe fn PartitionNumberRangePattern_String__FormatToString(
                 Factory::NewRangeError_Handle_String__Handle_Object(
                     Isolate::factory(isolate),
                     message_template::kInvalid,
-                    Factory::NewStringFromStaticChars::<4>(
-                        factory,
-                        c"end".as_ptr() as *const [i8; 4],
-                        allocation_type::kYoung,
-                    ),
+                    Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"end\0"), allocation_type::kYoung),
                     end,
                 )
                 .internal_op_deref_const_a21ff()

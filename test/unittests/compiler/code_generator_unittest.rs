@@ -24,7 +24,7 @@ use crate::lib::__tree::{
     __tree_iterator_35ef, __tree_iterator_a877, __tree_iterator_b035, __tree_node_0594, __tree_node_1bd3,
     __tree_node_5996,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{
     __Cr_vector_Node_ptr_6063a, vector_4224, vector_AllocatedOperand, vector_ConstantOperand, vector_JsType,
@@ -285,7 +285,7 @@ pub unsafe fn BuildSetupFunction(
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut params, state_out.to_Node_ptr());
     // Then take each element of the initial state and pass them as arguments.
@@ -369,7 +369,7 @@ pub unsafe fn BuildSetupFunction(
             }
         }
         __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut params, element);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     CodeAssembler::Return_TNode_Object(
         assembler as *mut CodeAssembler,
@@ -527,7 +527,7 @@ pub unsafe fn BuildTeardownFunction(
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     CodeAssembler::Return_TNode_Object(
         assembler as *mut CodeAssembler,
@@ -739,7 +739,7 @@ impl TestEnvironment {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, layout_mode: LayoutMode) {
         (*this).main_isolate_ = isolate;
         (*this).main_zone_ = zone;
-        (*this).blocks_ = ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(
+        (*this).blocks_ = ZoneVector::<*mut InstructionBlock>::internal_new_usize_T_Zone_ptr_9f577(
             1,
             Self::NewBlock(Self::main_zone(this), RpoNumber::FromInt(0)),
             Self::main_zone(this),
@@ -754,7 +754,7 @@ impl TestEnvironment {
         (*this).layout_mode_ = layout_mode;
         (*this).setup_layout_ = vector_AllocatedOperand::new();
         (*this).teardown_layout_ = vector_AllocatedOperand::new();
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             &raw mut (*this).supported_reps_,
             initializer_list::<u8> {
                 __begin_: &[
@@ -772,7 +772,7 @@ impl TestEnvironment {
         (*this).stack_slot_count_ = Self::kTaggedSlotCount + Self::kFloat32SlotCount + Self::kFloat64SlotCount;
         if TestSimd128Moves() {
             (*this).stack_slot_count_ = (*this).stack_slot_count_.wrapping_add(Self::kSimd128SlotCount);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut (*this).supported_reps_, machine_representation::kSimd128);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut (*this).supported_reps_, machine_representation::kSimd128);
         }
         // The "teardown" and "test" functions share the same descriptor with the
         // following signature:
@@ -1728,7 +1728,7 @@ impl TestEnvironment {
                     )
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1811,7 +1811,7 @@ impl TestEnvironment {
                 MoveOperands::source(&raw mut mo),
                 MoveOperands::destination(&raw mut mo),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         parallel_move
     }
@@ -1844,7 +1844,7 @@ impl TestEnvironment {
                 MoveOperands::source(&raw mut mo),
                 MoveOperands::destination(&raw mut mo),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         parallel_move
     }
@@ -1873,7 +1873,7 @@ impl TestEnvironment {
             }
             ParallelMove::AddMove(parallel_move, &raw const lhs, &raw const rhs);
             // Iterate only when a swap was created.
-            i = i.wrapping_add(1);
+            i += 1;
         }
         parallel_move
     }
@@ -2101,7 +2101,7 @@ impl CodeGeneratorTester {
                     Frame::AllocateSpillSlot(&raw mut (*this).frame_, extra_stack_space, 0, false);
                 }
                 vector_4224::__Cr_emplace_back_T_T_1091_e37cb(&raw mut (*this).spill_slots_, old_slot, new_slot);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if scratch_spill_slots > 0 {
@@ -4123,9 +4123,8 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_1803 {
                 CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_kPayload,
             ),
         ];
-        let parts = *(&raw const checks as *const pair<i32, isize>).offset(check_slot_idx as isize);
-        let slot_to_read = __Cr_get_T_616_81f49::<i32, isize>(&raw const parts);
-        let expected_val = __Cr_get_T_616_631ff::<i32, isize>(&raw const parts);
+        let pair { first: slot_to_read, second: expected_val } =
+            *(&raw const checks as *const pair<i32, isize>).offset(check_slot_idx as isize);
         let mut ret_inputs: [InstructionOperand; 2] = [
             ImmediateOperand::new(ImmediateOperand::INLINE_INT32, 0).base,
             AllocatedOperand::new(
@@ -4149,7 +4148,7 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_1803 {
         let pre_ret = Instruction::GetOrCreateParallelMove(ret_instr, Instruction::START, zone);
         ParallelMove::AddMove(
             pre_ret,
-            &AllocatedOperand::new(LocationOperand::STACK_SLOT, MachineType::PointerRepresentation(), *slot_to_read)
+            &AllocatedOperand::new(LocationOperand::STACK_SLOT, MachineType::PointerRepresentation(), slot_to_read)
                 .base
                 .base,
             &AllocatedOperand::new(
@@ -4202,7 +4201,7 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_1803 {
             code.internal_op_deref_const_6bcd5(),
         );
         let _cmp = CmpEQImpl_isize_isize(
-            *expected_val,
+            expected_val,
             <internal_GeneratedCode_f6563<isize>>::internal_Call_d48a2(&raw mut fn_),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_val == fn.Call()");
@@ -5313,10 +5312,8 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBo
                 1,
             ),
         );
-        let parts = CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBody_Lambda_call_Lambda_2534::call(&CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBody_Lambda_call_Lambda_2534 { pattern: &raw mut pattern, h, check_idx: &raw mut check_idx, s1_slot: &raw mut s1_slot, s2_slot: &raw mut s2_slot, s3_slot: &raw mut s3_slot });
-        let read_slot = __Cr_get_T_616_81f49::<i32, isize>(&raw const parts);
-        let expected = __Cr_get_T_616_631ff::<i32, isize>(&raw const parts);
-        GapMoveTempSlotHarness::FinalizeAndRun(h, c"gap_temp_after_prepare_c_call".as_ptr(), *read_slot, *expected);
+        let pair { first: read_slot, second: expected } = CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBody_Lambda_call_Lambda_2534::call(&CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBody_Lambda_call_Lambda_2534 { pattern: &raw mut pattern, h, check_idx: &raw mut check_idx, s1_slot: &raw mut s1_slot, s2_slot: &raw mut s2_slot, s3_slot: &raw mut s3_slot });
+        GapMoveTempSlotHarness::FinalizeAndRun(h, c"gap_temp_after_prepare_c_call".as_ptr(), read_slot, expected);
     }
 }
 
@@ -5596,10 +5593,8 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
                     &raw const gp0.base.base,
                 );
                 InstructionSequence::AddInstruction(&raw mut (*h).sequence, restore_sp);
-                let parts = GapMoveTempSlotHarness::MultiCycleCheck(h, check_idx);
-                let read_slot = __Cr_get_T_616_81f49::<i32, isize>(&raw const parts);
-                let expected = __Cr_get_T_616_631ff::<i32, isize>(&raw const parts);
-                GapMoveTempSlotHarness::FinalizeAndRun(h, c"gap_temp_after_set_sp".as_ptr(), *read_slot, *expected);
+                let pair { first: read_slot, second: expected } = GapMoveTempSlotHarness::MultiCycleCheck(h, check_idx);
+                GapMoveTempSlotHarness::FinalizeAndRun(h, c"gap_temp_after_set_sp".as_ptr(), read_slot, expected);
             }
         }
     }

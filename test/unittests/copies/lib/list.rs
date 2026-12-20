@@ -176,7 +176,7 @@ impl __list_imp_66a8 {
         );
         __Cr___destroy_at_T_58_6f259::<variant_37e9>(__node);
         allocator_traits_8403::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<variant_37e9>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<variant_37e9>>,
             __node,
             1,
         );
@@ -292,7 +292,7 @@ impl __list_imp_CopyableAny_6082 {
         );
         __Cr___destroy_at_T_58_6f259::<CopyableAny>(__node);
         allocator_traits_f7d1::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<CopyableAny>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<CopyableAny>>,
             __node,
             1,
         );
@@ -571,7 +571,7 @@ impl __list_imp_3610 {
         );
         __Cr___destroy_at_T_58_6f259::<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>>(__node);
         allocator_traits::<allocator<__list_node_261e>>::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node_261e>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node_261e>,
             __node,
             1,
         );
@@ -665,7 +665,7 @@ impl __list_imp_1810 {
         );
         __Cr___destroy_at_T_58_6f259::<tuple_5bd2>(__node);
         allocator_traits_ddd8::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<tuple_5bd2>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<tuple_5bd2>>,
             __node,
             1,
         );
@@ -770,7 +770,7 @@ impl __list_imp_0235 {
         );
         __Cr___destroy_at_T_58_6f259::<tuple_string_CopyableAny>(__node);
         allocator_traits_edd2::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<tuple_string_CopyableAny>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<tuple_string_CopyableAny>>,
             __node,
             1,
         );
@@ -864,7 +864,7 @@ impl __list_imp_a91d {
         );
         __Cr___destroy_at_T_58_6f259::<tuple_d73d>(__node);
         allocator_traits_f1b3::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<tuple_d73d>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<tuple_d73d>>,
             __node,
             1,
         );
@@ -923,7 +923,7 @@ impl __Cr___list_imp_4eb0f<usize, StrongRootAllocator_usize> {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
         allocator_traits_056b::__Cr_deallocate_T_T_usize_64ce3(
-            this as *mut StrongRootAllocator<__list_node<usize>>,
+            &raw mut (*this).__end_ as *mut StrongRootAllocator<__list_node<usize>>,
             __node,
             1,
         );
@@ -1007,7 +1007,7 @@ impl __list_imp_JumpTablePatcher_cbab {
         );
         __Cr___destroy_at_T_58_6f259::<JumpTablePatcher>(__node);
         allocator_traits_6f41::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<JumpTablePatcher>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<JumpTablePatcher>>,
             __node,
             1,
         );
@@ -1078,7 +1078,7 @@ impl __list_imp_JumpTableRunner_d294 {
         );
         __Cr___destroy_at_T_58_6f259::<JumpTableRunner>(__node);
         allocator_traits_3b36::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<JumpTableRunner>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<JumpTableRunner>>,
             __node,
             1,
         );
@@ -1175,7 +1175,7 @@ impl __list_imp_6d90 {
         );
         __Cr___destroy_at_T_58_6f259::<ThreadWithNewIsolate>(__node);
         allocator_traits_d584::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<ThreadWithNewIsolate>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<ThreadWithNewIsolate>>,
             __node,
             1,
         );
@@ -1754,7 +1754,7 @@ impl list_24c3 {
     pub unsafe fn __Cr_ctor_list_24c3_ref_6e85b(this: *mut Self, __c: *mut Self) {
         __list_imp_66a8::ctor_allocator_514c_ref(
             this as *mut __list_imp_66a8,
-            *(&raw mut (*__c).base as *mut allocator<__list_node<variant_37e9>>),
+            *(&raw mut (*__c).base.__end_ as *mut allocator<__list_node<variant_37e9>>),
         );
         Self::splice(this, __list_const_iterator::<variant_37e9>::__Cr_new_T_0113b(Self::end(this)), __c);
     }

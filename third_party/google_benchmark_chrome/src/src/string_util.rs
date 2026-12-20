@@ -6,9 +6,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, make_pair_string_ref_T_525, pair_string_isize,
-};
+use crate::lib::__utility::pair::{make_pair_string_ref_T_525, pair_string_isize};
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::sstream::ostringstream;
@@ -54,6 +52,15 @@ pub static kSmallSIUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"y".as_ptr(),
 ]);
 
+// We require that all three arrays have the same size.
+const _: () =
+    assert!(rt::len(kBigSIUnits.p()) == rt::len(kBigIECUnits.p()), "SI and IEC unit arrays must be the same size");
+
+const _: () = assert!(
+    rt::len(kSmallSIUnits.p()) == rt::len(kBigSIUnits.p()),
+    "Small SI and Big SI unit arrays must be the same size"
+);
+
 pub const kUnitsSize: isize = rt::len(kBigSIUnits.p()) as isize;
 
 pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, precision: i32, one_k: f64) {
@@ -83,11 +90,11 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, p
             scaled /= one_k;
             if scaled <= big_threshold {
                 ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, scaled);
-                exponent = i.wrapping_add(1) as isize;
+                exponent = (i + 1) as isize;
                 make_pair_string_ref_T_525::<isize>(ret, mantissa, &raw mut exponent);
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, val);
         exponent = 0;
@@ -103,11 +110,11 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, p
                 scaled *= one_k;
                 if scaled >= small_threshold {
                     ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, scaled);
-                    exponent = (i.wrapping_add(1) as isize).wrapping_neg();
+                    exponent = -((i + 1) as isize);
                     make_pair_string_ref_T_525::<isize>(ret, mantissa, &raw mut exponent);
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, val);
@@ -144,7 +151,7 @@ pub unsafe fn ExponentToPrefix(ret: *mut basic_string<i8>, exponent: isize, iec:
         <basic_string<i8>>::ctor(ret);
         return;
     }
-    let index: isize = if exponent > 0 { exponent.wrapping_sub(1) } else { exponent.wrapping_neg().wrapping_sub(1) };
+    let index: isize = if exponent > 0 { exponent - 1 } else { exponent.wrapping_neg().wrapping_sub(1) };
     if index >= kUnitsSize {
         <basic_string<i8>>::ctor(ret);
         return;
@@ -164,8 +171,8 @@ pub unsafe fn ToBinaryStringFullySpecified(
     rt::local!(parts, pair_string_isize);
     ToExponentAndMantissa(parts, value, precision, if one_k == Counter::kIs1024 { 1024.0 } else { 1000.0 });
     let _parts = rt::guard(parts);
-    let mantissa = __Cr_get_T_610_8d36b::<basic_string<i8>, isize>(parts);
-    let exponent = __Cr_get_T_610_04e97::<basic_string<i8>, isize>(parts);
+    let mantissa = &raw mut (*parts).first;
+    let exponent = &raw mut (*parts).second;
     if stringify_exponent {
         let factor = if one_k == Counter::kIs1024 { 10i32 } else { 3i32 } as isize;
         StrFormat(

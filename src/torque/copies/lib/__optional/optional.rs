@@ -87,6 +87,7 @@ use crate::src::torque::instructions::DefinitionLocation;
 use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
 use crate::src::torque::types::{AggregateType, BitField, NameAndType, SpecializationKey, Type, VisitResult};
 use crate::src::torque::utils::{Stack, TorqueMessage};
+use rt::offset_of;
 
 impl rt::Destroy for __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>> {
     #[inline(always)]
@@ -1474,7 +1475,11 @@ impl __Cr___optional_copy_base_function_fn_0_0794e {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_base_function_fn_0_ref_1a3c1(this: *mut Self, __opt: *const Self) {
         let made_1 = __Cr___optional_storage_base_function_fn_a83b7::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_storage_base_function_fn_a83b7, base.__engaged_) + size_of::<bool>(),
+        );
 
         __Cr___optional_storage_base_function_fn_a83b7::__construct_from_c152(
             this as *mut __Cr___optional_storage_base_function_fn_a83b7,
@@ -1496,7 +1501,11 @@ impl __optional_copy_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_base_string_0_ref_d0c63(this: *mut Self, __opt: *const Self) {
         let made_1 = __optional_storage_base_string::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_storage_base_string, base.__engaged_) + size_of::<bool>(),
+        );
 
         __optional_storage_base_string::__construct_from_4b25(this as *mut __optional_storage_base_string, __opt);
     }
@@ -1610,7 +1619,11 @@ impl __optional_copy_base_BitField_0 {
     #[inline]
     pub unsafe fn ctor___optional_copy_base_BitField_0_ref(this: *mut Self, __opt: *const Self) {
         let made_1 = __optional_storage_base_BitField::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 73usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_storage_base_BitField, base.__engaged_) + size_of::<bool>(),
+        );
 
         __optional_storage_base_BitField::__construct_from_15fc(this as *mut __optional_storage_base_BitField, __opt);
     }
@@ -1799,7 +1812,11 @@ impl __optional_copy_base_SpecializationKey_GenericType_0 {
     #[inline]
     pub unsafe fn ctor___optional_copy_base_SpecializationKey_GenericType_0_ref(this: *mut Self, __opt: *const Self) {
         let made_1 = __optional_storage_base_SpecializationKey_GenericType::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_storage_base_SpecializationKey_GenericType, base.__engaged_) + size_of::<bool>(),
+        );
 
         __optional_storage_base_SpecializationKey_GenericType::__construct_from_d5f4(
             this as *mut __optional_storage_base_SpecializationKey_GenericType,
@@ -1894,7 +1911,11 @@ impl __optional_copy_base_VisitResult_0 {
     #[inline]
     pub unsafe fn ctor___optional_copy_base_VisitResult_0_ref(this: *mut Self, __opt: *const Self) {
         let made_1 = __optional_storage_base_VisitResult::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 65usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_storage_base_VisitResult, base.__engaged_) + size_of::<bool>(),
+        );
 
         __optional_storage_base_VisitResult::__construct_from_48e1(
             this as *mut __optional_storage_base_VisitResult,
@@ -1967,7 +1988,11 @@ impl __Cr___optional_move_base_function_fn_0_70ab8 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_base_function_fn_0_ref_836a1(this: *mut Self, __opt: *mut Self) {
         let made_1 = __Cr___optional_copy_base_function_fn_0_0794e::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_copy_base_function_fn_0_0794e, base.base.__engaged_) + size_of::<bool>(),
+        );
         __Cr___optional_storage_base_function_fn_a83b7::__construct_from_ff34(&raw mut (*this).base.base, __opt);
     }
 }
@@ -1993,7 +2018,11 @@ impl __optional_move_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_base_string_0_ref_ea4d4(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_string_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_string_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_string::__Cr___construct_from___optional_move_base_string_0___optional_move_base_string_0_ref_170_fef1e(&raw mut (*this).base.base, __opt);
     }
 }
@@ -2075,7 +2104,11 @@ impl __optional_move_base_AnnotationParameter_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_AnnotationParameter_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_AnnotationParameter_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_AnnotationParameter_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_AnnotationParameter::__construct_from_e8a9(&raw mut (*this).base.base, __opt);
     }
 }
@@ -2121,7 +2154,11 @@ impl __optional_move_base_BitField_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_base_BitField_0_ref_54fdb(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_BitField_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 73usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_BitField_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_BitField::__construct_from___optional_move_base_BitField_0(
             this as *mut __optional_storage_base_BitField,
             __opt,
@@ -2169,7 +2206,11 @@ impl __optional_move_base_ImplicitParameters_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_ImplicitParameters_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_ImplicitParameters_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_ImplicitParameters_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_ImplicitParameters::__construct_from_da28(&raw mut (*this).base.base, __opt);
     }
 }
@@ -2280,7 +2321,11 @@ impl __optional_move_base_ParseResult_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_ParseResult_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_ParseResult_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 9usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_ParseResult_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_ParseResult::__construct_from_24e4(&raw mut (*this).base.base, __opt);
     }
 }
@@ -2301,7 +2346,11 @@ impl __optional_move_base_SourceFileMap_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_SourceFileMap_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_SourceFileMap_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 49usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_SourceFileMap_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_SourceFileMap::__construct_from_9a75(&raw mut (*this).base.base, __opt);
     }
 }
@@ -2378,7 +2427,11 @@ impl __optional_move_base_Stack_const_Type_ptr_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_Stack_const_Type_ptr_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_Stack_const_Type_ptr_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_Stack_const_Type_ptr_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_Stack_const_Type_ptr::__construct_from_486c(&raw mut (*this).base.base, __opt);
     }
 }
@@ -2442,7 +2495,11 @@ impl __optional_move_base_VisitResult_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_base_VisitResult_0_ref_59c68(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_VisitResult_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 65usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_VisitResult_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_VisitResult::__construct_from_75f4(
             this as *mut __optional_storage_base_VisitResult,
             __opt,
@@ -4522,7 +4579,12 @@ impl __Cr_optional_15d95<*const Callable> {
     #[inline]
     pub unsafe fn ctor_Callable_ptr_0(this: *mut Self, __v: *mut __Cr_optional_15d95<*mut Callable>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<*const Callable>::__Cr_new_51559();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 9usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_move_assign_base_0df29<*const Callable>, base.base.base.base.base.__engaged_)
+                + size_of::<bool>(),
+        );
         __optional_storage_base_const_Callable_ptr::__construct_from_optional_Callable_ptr(
             &raw mut (*this).base.base.base.base.base,
             __v,

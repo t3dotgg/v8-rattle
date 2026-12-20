@@ -42,7 +42,7 @@ impl Node_OutOfLineInputs {
         rt::check!(
             count <= 0
                 || BitField_u32_1_31::base_is_valid_u32_68029::<{ BitField_u32_1_31::base_kMax_e798b }>(
-                    count.wrapping_sub(1) as u32
+                    (count - 1) as u32
                 ),
             V8_Fatal,
             c"count > 0 implies Use::InputIndexField::is_valid(count - 1)"
@@ -195,7 +195,7 @@ impl Node {
                 { BitField_u32_24_4::base_kMask_6f0fe },
                 { BitField_u32_24_4::base_kMax_68d52 },
                 { base_kShift_caed2 },
-            >((*this).bit_field_, inline_count.wrapping_add(1) as u32);
+            >((*this).bit_field_, (inline_count + 1) as u32);
             *Self::GetInputPtr(this, inline_count) = new_to;
             let use_ = Self::GetUsePtr(this, inline_count);
             const { assert!(BitField_u32_28_4::base_kMax_1fbde <= BitField_u32_1_31::base_kMax_e798b) };
@@ -264,8 +264,8 @@ impl Node {
         Self::AppendInput(this, zone, Self::InputAt(this, Self::InputCount(this).wrapping_sub(1)));
         let mut i = Self::InputCount(this).wrapping_sub(1);
         while i > index {
-            Self::ReplaceInput(this, i, Self::InputAt(this, i.wrapping_sub(1)));
-            i = i.wrapping_sub(1);
+            Self::ReplaceInput(this, i, Self::InputAt(this, i - 1));
+            i -= 1;
         }
         Self::ReplaceInput(this, index, new_to);
     }
@@ -288,8 +288,8 @@ impl Node {
     pub unsafe fn RemoveInput(this: *mut Self, mut index: i32) -> *mut Self {
         let result = Self::InputAt(this, index);
         while index < Self::InputCount(this).wrapping_sub(1) {
-            Self::ReplaceInput(this, index, Self::InputAt(this, index.wrapping_add(1)));
-            index = index.wrapping_add(1);
+            Self::ReplaceInput(this, index, Self::InputAt(this, index + 1));
+            index += 1;
         }
         Self::TrimInputCount(this, Self::InputCount(this).wrapping_sub(1));
         result
@@ -452,7 +452,7 @@ pub unsafe fn PrintNode(node: *const Node, os: *mut ostream, depth: i32, indenta
     let end_1 = range_1.end();
     while begin_1.op_ne(end_1) {
         let input = begin_1.op_deref();
-        PrintNode(input, os, depth.wrapping_sub(1), indentation.wrapping_add(1));
+        PrintNode(input, os, depth - 1, indentation.wrapping_add(1));
         Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
     }
 }
@@ -478,7 +478,7 @@ pub unsafe fn op_shl(os: *mut ostream, n: *const Node) -> *mut ostream {
             } else {
                 op_shl_char_traits_i8_i8_ptr(os, c"null".as_ptr());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
@@ -794,7 +794,7 @@ impl Node {
         } else {
             Self::outline_inputs(this) as *mut Node_Use
         };
-        ptr.offset((-1i32).wrapping_sub(input_index) as isize)
+        ptr.offset((-1 - input_index) as isize)
     }
 
     /// Only NodeProperties should manipulate the op.

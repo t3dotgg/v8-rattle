@@ -69,7 +69,6 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_SideEffectCheckScope_0};
 use crate::lib::__tree::{__tree_const_iterator_055c, __tree_iterator_a7fc, __tree_node_05fb};
-use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff};
 use crate::lib::__vector::vector::{
     vector_0004, vector_InternalPropertyMirror, vector_JsType, vector_PrivatePropertyMirror, vector_PropertyMirror,
     vector_String16, vector_db6f, vector_i32, vector_unique_ptr_PropertyDescriptor, vector_unique_ptr_PropertyPreview,
@@ -2031,7 +2030,7 @@ impl InjectedScript {
                 if Isolate::IsExecutionTerminating(isolate) {
                     return __Cr_unique_ptr_RemoteObject_46b3c::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if !vector_String16::empty(&raw const selectedColumns) {
@@ -3380,8 +3379,8 @@ impl PromiseHandlerTracker {
         let end_1 = map_isize_6e5c::end::<__tree_node_05fb>(&raw mut (*this).m_promiseHandlers);
         while __Cr_op_ne_T_T_c0603::<isize, unique_ptr_ProtocolPromiseHandler, __tree_node_05fb>(begin_1, end_1) {
             let parts = __map_iterator::<__tree_iterator_a7fc>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-            let id = __Cr_get_T_598_adfe9::<isize, unique_ptr_ProtocolPromiseHandler>(parts);
-            let handler = __Cr_get_T_598_ee0ff::<isize, unique_ptr_ProtocolPromiseHandler>(parts);
+            let id = &raw const (*parts).first;
+            let handler = &raw mut (*parts).second;
             if (*(*handler).op_arrow()).m_executionContextId == executionContextId {
                 InjectedScript_ProtocolPromiseHandler::makeWeak((*handler).op_arrow(), *id);
             }
@@ -3394,8 +3393,8 @@ impl PromiseHandlerTracker {
         let end_1 = map_isize_6e5c::end::<__tree_node_05fb>(&raw mut (*this).m_promiseHandlers);
         while __Cr_op_ne_T_T_c0603::<isize, unique_ptr_ProtocolPromiseHandler, __tree_node_05fb>(begin_1, end_1) {
             let parts = __map_iterator::<__tree_iterator_a7fc>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-            let id = __Cr_get_T_598_adfe9::<isize, unique_ptr_ProtocolPromiseHandler>(parts);
-            let handler = __Cr_get_T_598_ee0ff::<isize, unique_ptr_ProtocolPromiseHandler>(parts);
+            let id = &raw const (*parts).first;
+            let handler = &raw mut (*parts).second;
             if (*(*handler).op_arrow()).m_sessionId == sessionId
                 && String16::op_eq(&raw const (*(*handler).op_arrow()).m_objectGroup, objectGroup)
             {
@@ -3410,8 +3409,8 @@ impl PromiseHandlerTracker {
         let end_1 = map_isize_6e5c::end::<__tree_node_05fb>(&raw mut (*this).m_promiseHandlers);
         while __Cr_op_ne_T_T_c0603::<isize, unique_ptr_ProtocolPromiseHandler, __tree_node_05fb>(begin_1, end_1) {
             let parts = __map_iterator::<__tree_iterator_a7fc>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-            let id = __Cr_get_T_598_adfe9::<isize, unique_ptr_ProtocolPromiseHandler>(parts);
-            let handler = __Cr_get_T_598_ee0ff::<isize, unique_ptr_ProtocolPromiseHandler>(parts);
+            let id = &raw const (*parts).first;
+            let handler = &raw mut (*parts).second;
             if (*(*handler).op_arrow()).m_sessionId == sessionId {
                 InjectedScript_ProtocolPromiseHandler::makeWeak((*handler).op_arrow(), *id);
             }

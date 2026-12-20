@@ -4,8 +4,8 @@
 //
 // From src/wasm/function-body-decoder-impl.h
 
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
-use crate::lib::array::{__Cr_array_fn_256_99ded, get_548};
+use crate::lib::__utility::pair::pair;
+use crate::lib::array::__Cr_array_fn_256_99ded;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
@@ -193,7 +193,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
             {
                 WasmDetectedFeatures::add_reftypes((*this).base.detected_);
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         Self::InitializeInitializedLocalsTracking(this, non_defaultable);
         // Cannot use CALL_INTERFACE_* macros because control is empty.
@@ -2018,22 +2018,20 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
             );
             return 0;
         }
-        let mut parts = Decoder::read_prefixed_opcode_FullValidationTag(
+        let pair { first: full_opcode, second: opcode_length } = Decoder::read_prefixed_opcode_FullValidationTag(
             this as *mut Decoder,
             (*this).base.base.pc_,
             c"prefixed opcode".as_ptr(),
         );
-        let full_opcode = __Cr_get_T_610_8d36b::<WasmOpcode, u32>(&raw mut parts);
-        let opcode_length = __Cr_get_T_610_04e97::<WasmOpcode, u32>(&raw mut parts);
         if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
             return 0;
         }
-        if WasmOpcodes::IsFP16SimdOpcode(*full_opcode) {
+        if WasmOpcodes::IsFP16SimdOpcode(full_opcode) {
             WasmDetectedFeatures::add_fp16((*this).base.detected_);
-        } else if WasmOpcodes::IsRelaxedSimdOpcode(*full_opcode) {
+        } else if WasmOpcodes::IsRelaxedSimdOpcode(full_opcode) {
             WasmDetectedFeatures::add_relaxed_simd((*this).base.detected_);
         }
-        Self::wasm_DecodeSimdOpcode_WasmOpcode_u32_3c2bd(this, *full_opcode, *opcode_length) as i32
+        Self::wasm_DecodeSimdOpcode_WasmOpcode_u32_3c2bd(this, full_opcode, opcode_length) as i32
     }
 
     #[inline]
@@ -2051,14 +2049,12 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
         trace_msg: *mut WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>,
         opcode: WasmOpcode,
     ) -> i32 {
-        let mut parts = Decoder::read_prefixed_opcode_FullValidationTag(
+        let pair { first: full_opcode, second: opcode_length } = Decoder::read_prefixed_opcode_FullValidationTag(
             this as *mut Decoder,
             (*this).base.base.pc_,
             c"atomic index".as_ptr(),
         );
-        let full_opcode = __Cr_get_T_610_8d36b::<WasmOpcode, u32>(&raw mut parts);
-        let opcode_length = __Cr_get_T_610_04e97::<WasmOpcode, u32>(&raw mut parts);
-        Self::wasm_DecodeAtomicOpcode_WasmOpcode_u32_843a9(this, *full_opcode, *opcode_length) as i32
+        Self::wasm_DecodeAtomicOpcode_WasmOpcode_u32_843a9(this, full_opcode, opcode_length) as i32
     }
 
     #[inline]
@@ -2167,9 +2163,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
         ) {
             return 0;
         }
-        let mut parts = Self::Pop_IndependentValueType_ValueType_8137(this, kWasmS128, type_);
-        let v128 = get_548::<ValueBase_FullValidationTag, 2, 0>(&raw mut parts);
-        let lane_val = get_548::<ValueBase_FullValidationTag, 2, 1>(&raw mut parts);
+        let [v128, lane_val] = Self::Pop_IndependentValueType_ValueType_8137(this, kWasmS128, type_).__elems_;
         let result = Self::wasm_Push_ValueType_11db1(this, kWasmS128.to_ValueType());
         if (*this).current_code_reachable_and_ok_ {
             EmptyInterfaceBase_PublishTrackingInterface::SimdLaneOp(
@@ -2178,7 +2172,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 opcode,
                 &raw const imm,
                 VectorOf_265::<ValueBase_FullValidationTag>(initializer_list::<ValueBase_FullValidationTag> {
-                    __begin_: &[*v128, *lane_val] as *const [ValueBase_FullValidationTag; 2]
+                    __begin_: &[v128, lane_val] as *const [ValueBase_FullValidationTag; 2]
                         as *const ValueBase_FullValidationTag,
                     __size_: 2,
                 }),
@@ -2805,9 +2799,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(field, FieldImmediate);
-                FieldImmediate::ctor_FullValidationTag(
-                    field,
+                let mut field = FieldImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -2815,11 +2807,11 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    field,
+                    &raw mut field,
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field((*field).struct_imm.struct_type, (*field).field_imm.index);
+                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
                 if !(!Decoder_FullValidationTag::validate || field_type.base.is_packed()) {
                     {
                         rt::temp!(t_1, basic_string<i8>);
@@ -2827,8 +2819,8 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Field %d of type %d has type %s. Use struct.atomic.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            (*field).field_imm.index,
-                            (*field).struct_imm.base.index.base.index,
+                            field.field_imm.index,
+                            field.struct_imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_1.p(), &raw const field_type.base);
                                 t_1.live()
@@ -2839,11 +2831,11 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 }
                 let struct_obj = Self::Pop_ValueType_8137(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                 );
                 Self::wasm_Push_ValueType_11db1(this, field_type.Unpacked());
                 if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&struct_obj.type_.base.is_shared()) {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(field.length);
             }
             kExprStructAtomicGet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -2865,9 +2857,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(field, FieldImmediate);
-                FieldImmediate::ctor_FullValidationTag(
-                    field,
+                let mut field = FieldImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -2875,11 +2865,11 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    field,
+                    &raw mut field,
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field((*field).struct_imm.struct_type, (*field).field_imm.index);
+                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -2899,8 +2889,8 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_u32_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"struct.atomic.get: Field %d of type %d has invalid type %s ".as_ptr(),
-                            (*field).field_imm.index,
-                            (*field).struct_imm.base.index.base.index,
+                            field.field_imm.index,
+                            field.struct_imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_2.p(), &raw const field_type.base);
                                 t_2.live()
@@ -2911,7 +2901,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 }
                 let struct_obj = Self::Pop_ValueType_8137(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                 );
                 Self::wasm_Push_ValueType_11db1(this, field_type.Unpacked());
                 if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&struct_obj.type_.base.is_shared()) {
@@ -2919,7 +2909,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                     // aligning all i64 fields in them, potentially regressing memory
                     // usage.
                 }
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(field.length);
             }
             kExprStructAtomicSet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -2941,9 +2931,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(field, FieldImmediate);
-                FieldImmediate::ctor_FullValidationTag(
-                    field,
+                let mut field = FieldImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -2951,23 +2939,23 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    field,
+                    &raw mut field,
                 ) {
                     return 0;
                 }
-                let struct_type = (*field).struct_imm.struct_type;
+                let struct_type = field.struct_imm.struct_type;
                 if !(!Decoder_FullValidationTag::validate
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
+                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
                 {
                     <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_u32_2013(
                         this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"struct.atomic.set: Field %d of type %d is immutable.".as_ptr(),
-                        (*field).field_imm.index,
-                        (*field).struct_imm.base.index.base.index,
+                        field.field_imm.index,
+                        field.struct_imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, (*field).field_imm.index);
+                let field_type = StructType::field(struct_type, field.field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI8.op_eq(field_type)
                         || kWasmI16.op_eq(field_type)
@@ -2989,8 +2977,8 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_u32_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"struct.atomic.set: Field %d of type %d has invalid type %s ".as_ptr(),
-                            (*field).field_imm.index,
-                            (*field).struct_imm.base.index.base.index,
+                            field.field_imm.index,
+                            field.struct_imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_3.p(), &raw const field_type.base);
                                 t_3.live()
@@ -2999,14 +2987,14 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                     }
                     return 0;
                 }
-                let mut parts = Self::wasm_Pop_ValueType_ValueType_8137_9fee3(
+                let struct_obj = Self::wasm_Pop_ValueType_ValueType_8137_9fee3(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                     field_type.Unpacked(),
-                );
-                let struct_obj = get_548::<ValueBase_FullValidationTag, 2, 0>(&raw mut parts);
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*struct_obj).type_.base.is_shared()) {}
-                return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
+                )
+                .__elems_[0];
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&struct_obj.type_.base.is_shared()) {}
+                return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructAtomicAdd
             | kExprStructAtomicSub
@@ -3033,9 +3021,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(field, FieldImmediate);
-                FieldImmediate::ctor_FullValidationTag(
-                    field,
+                let mut field = FieldImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -3043,24 +3029,24 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    field,
+                    &raw mut field,
                 ) {
                     return 0;
                 }
-                let struct_type = (*field).struct_imm.struct_type;
+                let struct_type = field.struct_imm.struct_type;
                 if !(!Decoder_FullValidationTag::validate
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
+                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
                 {
                     <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_2013(
                         this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        (*field).field_imm.index,
-                        (*field).struct_imm.base.index.base.index,
+                        field.field_imm.index,
+                        field.struct_imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, (*field).field_imm.index);
+                let field_type = StructType::field(struct_type, field.field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -3072,16 +3058,16 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                             ))))
                 {
                     {
-                        rt::temp!(t_4, basic_string<i8>);
+                        rt::temp!(t_5, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            (*field).field_imm.index,
-                            (*field).struct_imm.base.index.base.index,
+                            field.field_imm.index,
+                            field.struct_imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_4.p(), &raw const field_type.base);
-                                t_4.live()
+                                ValueTypeBase::name(t_5.p(), &raw const field_type.base);
+                                t_5.live()
                             }),
                         );
                     }
@@ -3089,11 +3075,11 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 }
                 Self::wasm_Pop_ValueType_ValueType_8137_9fee3(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                     field_type.Unpacked(),
                 );
                 Self::wasm_Push_ValueType_11db1(this, field_type.Unpacked());
-                return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
+                return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructAtomicCompareExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -3115,9 +3101,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(field, FieldImmediate);
-                FieldImmediate::ctor_FullValidationTag(
-                    field,
+                let mut field = FieldImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -3125,24 +3109,24 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    field,
+                    &raw mut field,
                 ) {
                     return 0;
                 }
-                let struct_type = (*field).struct_imm.struct_type;
+                let struct_type = field.struct_imm.struct_type;
                 if !(!Decoder_FullValidationTag::validate
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
+                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
                 {
                     <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_2013(
                         this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        (*field).field_imm.index,
-                        (*field).struct_imm.base.index.base.index,
+                        field.field_imm.index,
+                        field.struct_imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, (*field).field_imm.index);
+                let field_type = StructType::field(struct_type, field.field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -3153,16 +3137,16 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                         )))
                 {
                     {
-                        rt::temp!(t_5, basic_string<i8>);
+                        rt::temp!(t_7, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            (*field).field_imm.index,
-                            (*field).struct_imm.base.index.base.index,
+                            field.field_imm.index,
+                            field.struct_imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_5.p(), &raw const field_type.base);
-                                t_5.live()
+                                ValueTypeBase::name(t_7.p(), &raw const field_type.base);
+                                t_7.live()
                             }),
                         );
                     }
@@ -3170,12 +3154,12 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 }
                 Self::Pop_ValueType_ValueType_ValueType_8137(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                     field_type.Unpacked(),
                     field_type.Unpacked(),
                 );
                 Self::wasm_Push_ValueType_11db1(this, field_type.Unpacked());
-                return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
+                return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructWait => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -3187,9 +3171,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                rt::local!(field, FieldImmediate);
-                FieldImmediate::ctor_FullValidationTag(
-                    field,
+                let mut field = FieldImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     wasm_validate_95d5a,
@@ -3197,12 +3179,12 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    field,
+                    &raw mut field,
                 ) {
                     return 0;
                 }
-                let struct_type = (*field).struct_imm.struct_type;
-                let field_type = StructType::field(struct_type, (*field).field_imm.index);
+                let struct_type = field.struct_imm.struct_type;
+                let field_type = StructType::field(struct_type, field.field_imm.index);
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(field_type)
                         || kWasmI64.op_eq(field_type)
@@ -3213,10 +3195,10 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                         )))
                 {
                     {
-                        rt::temp!(t_6, basic_string<i8>);
-                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_u32_i8_ptr_2013(this as *mut WasmDecoder<Decoder_FullValidationTag>, c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead".as_ptr(), WasmOpcodes::OpcodeName(opcode), (*field).struct_imm.base.index, (*field).field_imm.index, <basic_string<i8>>::__Cr_c_str_const_e0295({
-                            ValueTypeBase::name(t_6.p(), &raw const field_type.base);
-                            t_6.live()
+                        rt::temp!(t_9, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_u32_i8_ptr_2013(this as *mut WasmDecoder<Decoder_FullValidationTag>, c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead".as_ptr(), WasmOpcodes::OpcodeName(opcode), field.struct_imm.base.index, field.field_imm.index, <basic_string<i8>>::__Cr_c_str_const_e0295({
+                            ValueTypeBase::name(t_9.p(), &raw const field_type.base);
+                            t_9.live()
                         }));
                     }
                     return 0;
@@ -3234,13 +3216,13 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 };
                 Self::Pop_ValueType_IndependentHeapType_ValueType_Indepen(
                     this,
-                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
+                    ValueType::RefNull(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                     kWasmWaitqueueRef,
                     expected_type,
                     kWasmI64,
                 );
                 Self::wasm_Push_ValueType_11db1(this, kWasmI32.to_ValueType());
-                return opcode_length.wrapping_add((*field).length);
+                return opcode_length.wrapping_add(field.length);
             }
             kExprArrayWait => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -3252,9 +3234,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                rt::local!(imm, ArrayIndexImmediate);
-                ArrayIndexImmediate::ctor_FullValidationTag(
-                    imm,
+                let mut imm = ArrayIndexImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     wasm_validate_95d5a,
@@ -3264,11 +3244,11 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 >(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize),
-                    imm,
+                    &raw mut imm,
                 ) {
                     return 0;
                 }
-                let element_type = (*(*imm).array_type).element_type();
+                let element_type = (*imm.array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -3279,16 +3259,16 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                         )))
                 {
                     {
-                        rt::temp!(t_7, basic_string<i8>);
+                        rt::temp!(t_11, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Array type %d must have element type i32, i64, or subtype of eqref, found %s instead"
                                 .as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            (*imm).base.index.base.index,
+                            imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_7.p(), &raw const element_type.base);
-                                t_7.live()
+                                ValueTypeBase::name(t_11.p(), &raw const element_type.base);
+                                t_11.live()
                             }),
                         );
                     }
@@ -3307,14 +3287,14 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 };
                 Self::Pop_ValueType_IndependentHeapType_IndependentValueT(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
                     kWasmWaitqueueRef,
                     kWasmI32,
                     expected_type,
                     kWasmI64,
                 );
                 Self::wasm_Push_ValueType_11db1(this, kWasmI32.to_ValueType());
-                return opcode_length.wrapping_add((*imm).base.length);
+                return opcode_length.wrapping_add(imm.base.length);
             }
             kExprWaitqueueNotify => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -3402,9 +3382,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(imm, ArrayIndexImmediate);
-                ArrayIndexImmediate::ctor_FullValidationTag(
-                    imm,
+                let mut imm = ArrayIndexImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     wasm_validate_95d5a,
@@ -3414,11 +3392,11 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 >(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
-                    imm,
+                    &raw mut imm,
                 ) {
                     return 0;
                 }
-                let element_type = (*(*imm).array_type).element_type();
+                let element_type = (*imm.array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -3434,32 +3412,32 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                             )))))
                 {
                     {
-                        let mut t_9 = rt::room!(ValueType);
-                        rt::temp!(t_8, basic_string<i8>);
+                        let mut t_15 = rt::room!(ValueType);
+                        rt::temp!(t_14, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"array.atomic.get: Array %d has invalid element type %s ".as_ptr(),
-                            (*imm).base.index.base.index,
+                            imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_8.p(), {
-                                    t_9 = (*(*imm).array_type).element_type();
-                                    &raw const t_9.base
+                                ValueTypeBase::name(t_14.p(), {
+                                    t_15 = (*imm.array_type).element_type();
+                                    &raw const t_15.base
                                 });
-                                t_8.live()
+                                t_14.live()
                             }),
                         );
                     }
                     return 0;
                 }
-                let mut parts_7 = Self::Pop_ValueType_IndependentValueType_8137(
+                let array_obj = Self::Pop_ValueType_IndependentValueType_8137(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
                     kWasmI32,
-                );
-                let array_obj = get_548::<ValueBase_FullValidationTag, 2, 0>(&raw mut parts_7);
+                )
+                .__elems_[0];
                 Self::wasm_Push_ValueType_11db1(this, element_type.Unpacked());
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*array_obj).type_.base.is_shared()) {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&array_obj.type_.base.is_shared()) {}
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
             }
             kExprArrayAtomicGetS | kExprArrayAtomicGetU => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -3481,9 +3459,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(imm, ArrayIndexImmediate);
-                ArrayIndexImmediate::ctor_FullValidationTag(
-                    imm,
+                let mut imm = ArrayIndexImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     wasm_validate_95d5a,
@@ -3493,36 +3469,36 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 >(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
-                    imm,
+                    &raw mut imm,
                 ) {
                     return 0;
                 }
-                let element_type = (*(*imm).array_type).element_type();
+                let element_type = (*imm.array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate || element_type.base.is_packed()) {
                     {
-                        rt::temp!(t_10, basic_string<i8>);
+                        rt::temp!(t_17, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Array type %d has type %s. Use array.atomic.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            (*imm).base.index.base.index,
+                            imm.base.index.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_10.p(), &raw const element_type.base);
-                                t_10.live()
+                                ValueTypeBase::name(t_17.p(), &raw const element_type.base);
+                                t_17.live()
                             }),
                         );
                     }
                     return 0;
                 }
-                let mut parts_8 = Self::Pop_ValueType_IndependentValueType_8137(
+                let array_obj = Self::Pop_ValueType_IndependentValueType_8137(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
                     kWasmI32,
-                );
-                let array_obj = get_548::<ValueBase_FullValidationTag, 2, 0>(&raw mut parts_8);
+                )
+                .__elems_[0];
                 Self::wasm_Push_ValueType_11db1(this, element_type.Unpacked());
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*array_obj).type_.base.is_shared()) {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&array_obj.type_.base.is_shared()) {}
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
             }
             kExprArrayAtomicSet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -3544,9 +3520,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(imm, ArrayIndexImmediate);
-                ArrayIndexImmediate::ctor_FullValidationTag(
-                    imm,
+                let mut imm = ArrayIndexImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -3556,19 +3530,19 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 >(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    imm,
+                    &raw mut imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).base.mutability()) {
                     <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_2013(
                         this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"array.atomic.set: Array type %d is immutable".as_ptr(),
-                        (*imm).base.index.base.index,
+                        imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type = (*(*imm).array_type).element_type();
+                let element_type = (*imm.array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI8.op_eq(element_type)
                         || kWasmI16.op_eq(element_type)
@@ -3586,14 +3560,14 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                             )))))
                 {
                     {
-                        rt::temp!(t_11, basic_string<i8>);
+                        rt::temp!(t_19, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_ModuleTypeIndex_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"array.atomic.set: Array type %d has invalid type %s ".as_ptr(),
-                            (*imm).base.index,
+                            imm.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_11.p(), &raw const element_type.base);
-                                t_11.live()
+                                ValueTypeBase::name(t_19.p(), &raw const element_type.base);
+                                t_19.live()
                             }),
                         );
                     }
@@ -3601,14 +3575,14 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 }
                 Self::Pop_ValueType_IndependentValueType_ValueType_8137(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
                     kWasmI32,
                     element_type.Unpacked(),
                 );
                 if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(
-                    &ArrayIndexImmediate::heap_type(imm).base.is_shared(),
+                    &ArrayIndexImmediate::heap_type(&raw const imm).base.is_shared(),
                 ) {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
             }
             kExprArrayAtomicAdd
             | kExprArrayAtomicSub
@@ -3635,9 +3609,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(imm, ArrayIndexImmediate);
-                ArrayIndexImmediate::ctor_FullValidationTag(
-                    imm,
+                let mut imm = ArrayIndexImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -3647,20 +3619,20 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 >(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    imm,
+                    &raw mut imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).base.mutability()) {
                     <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_2013(
                         this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        (*imm).base.index.base.index,
+                        imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type = (*(*imm).array_type).element_type();
+                let element_type = (*imm.array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -3672,15 +3644,15 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                             ))))
                 {
                     {
-                        rt::temp!(t_12, basic_string<i8>);
+                        rt::temp!(t_21, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Array type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            (*imm).base.index,
+                            imm.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_12.p(), &raw const element_type.base);
-                                t_12.live()
+                                ValueTypeBase::name(t_21.p(), &raw const element_type.base);
+                                t_21.live()
                             }),
                         );
                     }
@@ -3688,12 +3660,12 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 }
                 Self::Pop_ValueType_IndependentValueType_ValueType_8137(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
                     kWasmI32,
                     element_type,
                 );
                 Self::wasm_Push_ValueType_11db1(this, element_type);
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
             }
             kExprArrayAtomicCompareExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
@@ -3715,9 +3687,7 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                rt::local!(imm, ArrayIndexImmediate);
-                ArrayIndexImmediate::ctor_FullValidationTag(
-                    imm,
+                let mut imm = ArrayIndexImmediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
@@ -3727,20 +3697,20 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 >(
                     this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
-                    imm,
+                    &raw mut imm,
                 ) {
                     return 0;
                 }
-                if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
+                if !(!Decoder_FullValidationTag::validate || (*imm.array_type).base.mutability()) {
                     <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_2013(
                         this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
-                        (*imm).base.index.base.index,
+                        imm.base.index.base.index,
                     );
                     return 0;
                 }
-                let element_type = (*(*imm).array_type).element_type();
+                let element_type = (*imm.array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate
                     || (kWasmI32.op_eq(element_type)
                         || kWasmI64.op_eq(element_type)
@@ -3751,15 +3721,15 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                         )))
                 {
                     {
-                        rt::temp!(t_13, basic_string<i8>);
+                        rt::temp!(t_23, basic_string<i8>);
                         <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_i8_ptr_2013(
                             this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Array type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
-                            (*imm).base.index,
+                            imm.base.index,
                             <basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_13.p(), &raw const element_type.base);
-                                t_13.live()
+                                ValueTypeBase::name(t_23.p(), &raw const element_type.base);
+                                t_23.live()
                             }),
                         );
                     }
@@ -3767,13 +3737,13 @@ impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
                 }
                 Self::Pop_ValueType_IndependentValueType_ValueType_ValueT(
                     this,
-                    ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
+                    ValueType::RefNull(ArrayIndexImmediate::heap_type(&raw const imm)),
                     kWasmI32,
                     element_type,
                     element_type,
                 );
                 Self::wasm_Push_ValueType_11db1(this, element_type);
-                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(imm.base.length);
             }
             _ => {
                 // This path is only possible if we are validating.

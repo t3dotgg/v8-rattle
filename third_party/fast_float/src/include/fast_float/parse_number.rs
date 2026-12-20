@@ -226,7 +226,7 @@ pub unsafe fn clinger_fast_path_impl_f64(mantissa: usize, exponent: isize, is_ne
             // Next is Clinger's fast path.
             *value = mantissa as f64;
             if exponent < 0 {
-                *value = *value / binary_format_f64::exact_power_of_ten(exponent.wrapping_neg());
+                *value = *value / binary_format_f64::exact_power_of_ten(-exponent);
             } else {
                 *value = *value * binary_format_f64::exact_power_of_ten(exponent);
                 // Only std::float16_t can overflow here (e.g., "656e2"); let the

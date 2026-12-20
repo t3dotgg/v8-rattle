@@ -88,7 +88,7 @@ pub unsafe fn GetDebugName(
         );
         if !name.is_empty() {
             let name_len = name.length() as i32;
-            let index_name = Zone::AllocateArray::<i8>(zone, name_len as usize);
+            let index_name = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(zone, name_len as usize);
             rt::memcpy(
                 index_name as *mut rt::c_void,
                 (*__Cr_optional_15d95::<ModuleWireBytes>::__Cr_op_arrow_35013(&raw mut module_bytes))
@@ -105,7 +105,7 @@ pub unsafe fn GetDebugName(
         c"wasm-function#%d".as_ptr(),
         rt::va!(index),
     );
-    let index_name = Zone::AllocateArray::<i8>(zone, name_len as usize);
+    let index_name = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(zone, name_len as usize);
     rt::memcpy(
         index_name as *mut rt::c_void,
         __Cr_array_b7f31::<i8, 24>::data(name_vector) as *const rt::c_void,

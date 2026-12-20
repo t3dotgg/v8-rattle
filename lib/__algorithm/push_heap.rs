@@ -54,11 +54,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
-    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
-    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
-    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference, internal_kSlotDataSize_4d82c,
-    internal_kSlotDataSize_e5c4a,
+    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
+    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
+    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
+    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference,
+    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference};
 use crate::src::objects::string::String_;
@@ -463,8 +463,8 @@ pub unsafe fn __sift_up_8d46(
         if SortIndices_Lambda::call(
             __comp,
             ptr.op_deref().to_u32(),
-            (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             ))
             .op_deref()
             .to_u32(),
@@ -2313,8 +2313,8 @@ pub unsafe fn __sift_up_1841(
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
             ptr.op_deref().to_u32(),
-            (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             ))
             .op_deref()
             .to_u32(),
@@ -2357,8 +2357,8 @@ pub unsafe fn __sift_up_b73d(
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
             ptr.op_deref().to_u32(),
-            (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             ))
             .op_deref()
             .to_u32(),

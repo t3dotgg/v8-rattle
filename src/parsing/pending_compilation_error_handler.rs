@@ -398,7 +398,7 @@ impl PendingCompilationErrorHandler {
             if (*(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize)).is_null() {
                 break;
             }
-            num_args = num_args.wrapping_add(1);
+            num_args += 1;
         }
         Debug::OnCompileError(Isolate::debug(isolate), DirectHandle::<Script>::internal_new_T_674_f08ef(script));
         let factory = Isolate::factory(isolate);
@@ -435,7 +435,7 @@ impl PendingCompilationErrorHandler {
             if (*(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize)).is_null() {
                 break;
             }
-            num_args = num_args.wrapping_add(1);
+            num_args += 1;
         }
         MessageFormatter::Format(
             isolate,
@@ -652,10 +652,10 @@ pub struct PendingCompilationErrorHandler_MessageDetails_MessageArgument {
 
 impl PendingCompilationErrorHandler_MessageDetails_MessageArgument {
     #[inline(always)]
-    pub unsafe fn c_string(&self) -> *mut *const i8 { &raw const *self as *mut *const i8 }
+    pub unsafe fn c_string(&self) -> *mut *const i8 { &raw const self.ast_string as *mut *const i8 }
 
     #[inline(always)]
-    pub unsafe fn js_string(&self) -> *mut Handle<String_> { &raw const *self as *mut Handle<String_> }
+    pub unsafe fn js_string(&self) -> *mut Handle<String_> { &raw const self.ast_string as *mut Handle<String_> }
 }
 
 impl PendingCompilationErrorHandler_MessageDetails_MessageArgument {

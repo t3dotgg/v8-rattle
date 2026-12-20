@@ -123,7 +123,7 @@ impl ConstantArrayBuilder {
     pub unsafe fn size(this: *const Self) -> usize {
         let mut i: usize = rt::len(&raw const (*this).idx_slice_);
         while i > 0 {
-            i = i.wrapping_sub(1);
+            i -= 1;
             let slice = *(&raw const (*this).idx_slice_ as *const *mut ConstantArrayBuilder_ConstantArraySlice).add(i);
             if ConstantArrayBuilder_ConstantArraySlice::size(slice) > 0 {
                 return ConstantArrayBuilder_ConstantArraySlice::start_index(slice)
@@ -219,7 +219,7 @@ impl ConstantArrayBuilder {
                     kDefaultMode,
                 );
                 array_index = array_index.wrapping_add(1);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Leave holes where reservations led to unused slots.
             let padding = ConstantArrayBuilder_ConstantArraySlice::capacity(slice)
@@ -274,7 +274,7 @@ impl ConstantArrayBuilder {
                     kDefaultMode,
                 );
                 array_index = array_index.wrapping_add(1);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Leave holes where reservations led to unused slots.
             let padding = ConstantArrayBuilder_ConstantArraySlice::capacity(slice)
@@ -507,7 +507,7 @@ impl ConstantArrayBuilder {
                     count,
                 ) as u32;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -591,7 +591,7 @@ impl ConstantArrayBuilder {
                     *(&raw mut (*this).idx_slice_ as *mut *mut ConstantArrayBuilder_ConstantArraySlice).add(i),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -888,22 +888,24 @@ pub struct ConstantArrayBuilder_Entry {
 
 impl ConstantArrayBuilder_Entry {
     #[inline(always)]
-    pub unsafe fn smi_(&self) -> *mut Tagged_Smi { &raw const *self as *mut Tagged_Smi }
+    pub unsafe fn smi_(&self) -> *mut Tagged_Smi { &raw const self.handle_ as *mut Tagged_Smi }
 
     #[inline(always)]
-    pub unsafe fn heap_number_(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn heap_number_(&self) -> *mut f64 { &raw const self.handle_ as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn raw_string_(&self) -> *mut *const AstRawString { &raw const *self as *mut *const AstRawString }
+    pub unsafe fn raw_string_(&self) -> *mut *const AstRawString { &raw const self.handle_ as *mut *const AstRawString }
 
     #[inline(always)]
-    pub unsafe fn cons_string_(&self) -> *mut *const AstConsString { &raw const *self as *mut *const AstConsString }
+    pub unsafe fn cons_string_(&self) -> *mut *const AstConsString {
+        &raw const self.handle_ as *mut *const AstConsString
+    }
 
     #[inline(always)]
-    pub unsafe fn bigint_(&self) -> *mut AstBigInt { &raw const *self as *mut AstBigInt }
+    pub unsafe fn bigint_(&self) -> *mut AstBigInt { &raw const self.handle_ as *mut AstBigInt }
 
     #[inline(always)]
-    pub unsafe fn scope_(&self) -> *mut *const Scope { &raw const *self as *mut *const Scope }
+    pub unsafe fn scope_(&self) -> *mut *const Scope { &raw const self.handle_ as *mut *const Scope }
 }
 
 impl ConstantArrayBuilder_Entry {

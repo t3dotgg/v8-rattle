@@ -27,6 +27,7 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::message_template;
 use crate::src::debug::debug::DisableBreak;
+use crate::src::execution::frames::StackHandlerConstants;
 use crate::src::execution::isolate::{Isolate, SaveAndSwitchContext, SaveContext};
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::messages::MessageLocation;
@@ -71,6 +72,7 @@ use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::utils::utils::GetCurrentStackPosition;
 use crate::src::wasm::wasm_constants::{kArgumentsBuffer, kCEntryFp, kCodeEntry, kObjectRef};
+use rt::offset_of;
 
 pub unsafe fn NormalizeReceiver(isolate: *mut Isolate, receiver: DirectHandle<Object>) -> DirectHandle<Object> {
     // Convert calls on global objects to be calls on the global
@@ -894,6 +896,12 @@ pub struct StackHandlerMarker {
     pub next: usize,
     pub padding: usize,
 }
+
+const _: () = assert!(offset_of!(StackHandlerMarker, next) == StackHandlerConstants::kNextOffset as usize);
+
+const _: () = assert!(offset_of!(StackHandlerMarker, padding) == StackHandlerConstants::kPaddingOffset as usize);
+
+const _: () = assert!(size_of::<StackHandlerMarker>() == StackHandlerConstants::kSize as usize);
 
 impl Execution {
     pub unsafe fn CallWasm(

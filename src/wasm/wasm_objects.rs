@@ -1674,7 +1674,7 @@ impl WasmDispatchTable {
         const { assert!(size_of::<WasmCodePointer>() == size_of::<u32>()) };
         WasmCodePointer::new_u32(HeapObject::ReadField::<u32>(
             &raw const (*this).base.base.base,
-            (Self::OffsetOf(index) as usize).wrapping_add(Self::kTargetBias),
+            Self::OffsetOf(index) as usize + Self::kTargetBias,
         ))
     }
 }
@@ -1688,7 +1688,7 @@ impl WasmDispatchTableForImports {
         const { assert!(size_of::<WasmCodePointer>() == size_of::<u32>()) };
         WasmCodePointer::new_u32(HeapObject::ReadField::<u32>(
             &raw const (*this).base.base,
-            (Self::OffsetOf(index) as usize).wrapping_add(Self::kTargetBias),
+            Self::OffsetOf(index) as usize + Self::kTargetBias,
         ))
     }
 }
@@ -1802,12 +1802,12 @@ impl WasmImportData {
 
     #[inline]
     pub unsafe fn sig(this: *const Self) -> *const CanonicalSig {
-        <UnalignedValueMember<usize>>::internal_value_const_7f954(&raw const (*this).sig_) as *const CanonicalSig
+        UnalignedValueMember::<usize, 8>::internal_value_const_7f954(&raw const (*this).sig_) as *const CanonicalSig
     }
 
     #[inline]
     pub unsafe fn set_sig(this: *mut Self, value: *const CanonicalSig) {
-        <UnalignedValueMember<usize>>::set_value(&raw mut (*this).sig_, value as usize);
+        UnalignedValueMember::<usize, 8>::set_value(&raw mut (*this).sig_, value as usize);
     }
 
     #[inline]
@@ -1867,7 +1867,7 @@ impl WasmInternalFunction {
             Smi::FromInt(function_index),
         );
         (*this).call_target_ = call_target;
-        <UnalignedValueMember<usize>>::ctor(&raw mut (*this).sig_, sig as usize);
+        UnalignedValueMember::<usize, 8>::ctor(&raw mut (*this).sig_, sig as usize);
         ExposedTrustedObject::InitAndPublish(this as *mut ExposedTrustedObject, isolate);
     }
 
@@ -1932,7 +1932,7 @@ impl WasmInternalFunction {
 
     #[inline]
     pub unsafe fn sig(this: *const Self) -> *const CanonicalSig {
-        <UnalignedValueMember<usize>>::internal_value_const_7f954(&raw const (*this).sig_) as *const CanonicalSig
+        UnalignedValueMember::<usize, 8>::internal_value_const_7f954(&raw const (*this).sig_) as *const CanonicalSig
     }
 
     /// The call target (a permanent `WasmCodePointer` table index).
@@ -2618,14 +2618,14 @@ impl WasmStruct {
         // map so that the GC can read it without relying on any other objects
         // still being around. To solve this problem, we store the instance size
         // in two other fields that are otherwise unused for WasmStructs.
-        Map::SetWasmByte1(map.op_arrow(), (instance_size.wrapping_shr(kObjectAlignmentBits as u32) & 0xff) as u8);
+        Map::SetWasmByte1(map.op_arrow(), ((instance_size >> kObjectAlignmentBits) & 0xff) as u8);
         Map::SetWasmByte2(map.op_arrow(), instance_size.wrapping_shr((8 + kObjectAlignmentBits) as u32) as u8);
     }
 
     #[inline]
     pub unsafe fn DecodeInstanceSizeFromMap(map: internal_Tagged_c3d49<Map>) -> i32 {
         (Map::WasmByte2(map.op_arrow()) as i32).wrapping_shl((8 + kObjectAlignmentBits) as u32)
-            | (Map::WasmByte1(map.op_arrow()) as i32).wrapping_shl(kObjectAlignmentBits as u32)
+            | ((Map::WasmByte1(map.op_arrow()) as i32) << kObjectAlignmentBits)
     }
 
     #[inline]
@@ -2861,12 +2861,12 @@ impl WasmArray {
 impl WasmSuspenderObject {
     #[inline]
     pub unsafe fn stack(this: *const Self) -> *mut StackMemory {
-        <UnalignedValueMember<usize>>::internal_value_const_7f954(&raw const (*this).stack_) as *mut StackMemory
+        UnalignedValueMember::<usize, 8>::internal_value_const_7f954(&raw const (*this).stack_) as *mut StackMemory
     }
 
     #[inline]
     pub unsafe fn set_stack(this: *mut Self, value: *mut StackMemory) {
-        <UnalignedValueMember<usize>>::set_value(&raw mut (*this).stack_, value as usize);
+        UnalignedValueMember::<usize, 8>::set_value(&raw mut (*this).stack_, value as usize);
     }
 }
 
@@ -5421,12 +5421,12 @@ impl WasmTrustedInstanceData {
                 isolate,
                 table_object,
                 dispatch_table,
-                (dst as usize).wrapping_add(i) as u32,
+                (dst as usize + i) as u32,
                 direct_handle_Object(
                     <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         elem_segment.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *const TaggedArrayBase<FixedArray, Object>,
-                        (src as usize).wrapping_add(i) as u32,
+                        (src as usize + i) as u32,
                     ),
                     isolate,
                 ),
@@ -5844,7 +5844,7 @@ impl WasmStruct {
             isolate,
         );
         // There's always at least one supertype for {rtt_parent}.
-        let num_supertypes = ((*WasmModule::type_(module, (*type_).describes)).subtyping_depth as i32).wrapping_add(1);
+        let num_supertypes = (*WasmModule::type_(module, (*type_).describes)).subtyping_depth as i32 + 1;
         let rtt = CreateStructMap(isolate, described_index, rtt_parent, num_supertypes, context);
         Map::set_immediate_supertype_map(
             rtt.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -5952,7 +5952,7 @@ impl WasmCustomMap {
         );
         // There's always at least one supertype for {rtt_parent}.
         let described_type = WasmModule::type_(module, (*type_).describes);
-        let num_supertypes = ((*described_type).subtyping_depth as i32).wrapping_add(1);
+        let num_supertypes = (*described_type).subtyping_depth as i32 + 1;
         let mut prototype = DirectHandle_JSPrototype::new();
         if (*v8_flags.p()).wasm_js_interop.to_bool()
             && !HeapObject::IsSmi_Object(first_field.internal_op_deref_const_1a7e3())
@@ -6104,6 +6104,9 @@ pub unsafe fn GetFieldValueImpl(obj: *mut HeapObject, index: u32, header_size: i
     }
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
+
+// Atomic accesses to fields in descriptors require 8-byte alignment.
+const _: () = assert!(WasmCustomMap::kHeaderSize % 8 == 0);
 
 impl WasmStruct {
     pub unsafe fn GetFieldValue(this: *mut Self, index: u32) -> WasmValue {
@@ -6429,7 +6432,7 @@ pub unsafe fn SetForNonWrapper_WasmDispatchTable(
         }
         HeapObject::WriteField::<u32>(
             dispatch_table.op_arrow() as *const HeapObject,
-            (offset as usize).wrapping_add(WasmDispatchTable::kTargetBias),
+            offset as usize + WasmDispatchTable::kTargetBias,
             call_target.value(),
         );
     }
@@ -6478,7 +6481,7 @@ pub unsafe fn SetForNonWrapper_WasmDispatchTableForImports(
         }
         HeapObject::WriteField::<u32>(
             dispatch_table.op_arrow() as *const HeapObject,
-            (offset as usize).wrapping_add(WasmDispatchTableForImports::kTargetBias),
+            offset as usize + WasmDispatchTableForImports::kTargetBias,
             call_target.value(),
         );
     }
@@ -6592,7 +6595,7 @@ pub unsafe fn SetForWrapper_WasmDispatchTable(
         }
         HeapObject::WriteField::<u32>(
             dispatch_table.op_arrow() as *const HeapObject,
-            (offset as usize).wrapping_add(WasmDispatchTable::kTargetBias),
+            offset as usize + WasmDispatchTable::kTargetBias,
             WasmWrapperHandle::code_pointer(wrapper_handle.op_arrow()).value(),
         );
         WasmDispatchTableData::Add(
@@ -6654,7 +6657,7 @@ pub unsafe fn SetForWrapper_WasmDispatchTableForImports(
         }
         HeapObject::WriteField::<u32>(
             dispatch_table.op_arrow() as *const HeapObject,
-            (offset as usize).wrapping_add(WasmDispatchTableForImports::kTargetBias),
+            offset as usize + WasmDispatchTableForImports::kTargetBias,
             WasmWrapperHandle::code_pointer(wrapper_handle.op_arrow()).value(),
         );
         WasmDispatchTableData::Add(
@@ -6731,7 +6734,7 @@ pub unsafe fn DispatchTableClear_WasmDispatchTable(
     );
     HeapObject::WriteField::<u32>(
         dispatch_table.op_arrow() as *const HeapObject,
-        (offset as usize).wrapping_add(WasmDispatchTable::kTargetBias),
+        offset as usize + WasmDispatchTable::kTargetBias,
         kInvalidWasmCodePointer.value(),
     );
     // WasmDispatchTableForImports does not store signatures (no kSigBias).
@@ -6762,7 +6765,7 @@ pub unsafe fn DispatchTableClear_WasmDispatchTableForImports(
     );
     HeapObject::WriteField::<u32>(
         dispatch_table.op_arrow() as *const HeapObject,
-        (offset as usize).wrapping_add(WasmDispatchTableForImports::kTargetBias),
+        offset as usize + WasmDispatchTableForImports::kTargetBias,
         kInvalidWasmCodePointer.value(),
     );
     // WasmDispatchTableForImports does not store signatures (no kSigBias).
@@ -6861,7 +6864,7 @@ impl WasmDispatchTable {
         }
         // We need at least one free entry. We want at least half the array to be
         // empty; each entry needs two slots.
-        let min_free_entries: u32 = 1u32.wrapping_add(capacity >> 2);
+        let min_free_entries: u32 = 1 + (capacity >> 2);
         if cleared_entries >= min_free_entries {
             SetUsedLength(uses, write_cursor as i32);
             return uses;
@@ -6870,7 +6873,7 @@ impl WasmDispatchTable {
         let uses_handle = DirectHandle::<ProtectedWeakFixedArray>::internal_new_T_Isolate_ptr_439a9(uses, isolate);
         uses = <internal_Tagged_c3d49<ProtectedWeakFixedArray>>::new();
         let old_entries = capacity >> 1; // Two slots per entry.
-        let new_entries = old_entries.wrapping_add(1).max(old_entries.wrapping_add(old_entries >> 1));
+        let new_entries = (old_entries + 1).max(old_entries + (old_entries >> 1));
         let new_capacity = new_entries.wrapping_mul(2).wrapping_add(kReservedSlotOffset as u32);
         let new_uses = DirectHandle::<ProtectedWeakFixedArray>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewProtectedWeakFixedArray_u32_49e0a(
@@ -6976,7 +6979,7 @@ impl WasmDispatchTable {
             if !FlagValues::wasm_jitless.to_bool() {
                 HeapObject::WriteField::<u32>(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
-                    (offset as usize).wrapping_add(Self::kTargetBias),
+                    offset as usize + Self::kTargetBias,
                     call_target.value(),
                 );
             }
@@ -8410,7 +8413,8 @@ impl WasmTableObject {
         (*this).padding_for_address_type_1_ = value;
     }
 
-    pub const kCurrentLengthOffsetEnd: i32 = (offset_of!(Self, current_length_) + kTaggedSize as usize - 1) as i32;
+    pub const kCurrentLengthOffsetEnd: i32 =
+        (offset_of!(Self, current_length_) as i32).wrapping_add(kTaggedSize).wrapping_sub(1);
 
     pub const kHeaderSize: i32 = size_of::<Self>() as i32;
 }
@@ -8480,106 +8484,109 @@ impl WasmTrustedInstanceData {
     pub const FIELD_LIST_StartOffset: WasmTrustedInstanceData_Enum = (size_of::<ExposedTrustedObject>() - 1) as u32;
     pub const kProtectedDispatchTable0Offset: WasmTrustedInstanceData_Enum = Self::FIELD_LIST_StartOffset + 1;
     pub const kProtectedDispatchTable0OffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedDispatchTable0Offset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedDispatchTable0Offset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kProtectedDispatchTableForImportsOffset: WasmTrustedInstanceData_Enum =
         Self::kProtectedDispatchTable0OffsetEnd + 1;
     pub const kProtectedDispatchTableForImportsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedDispatchTableForImportsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedDispatchTableForImportsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kImportedMutableGlobalsBuffersOffset: WasmTrustedInstanceData_Enum =
         Self::kProtectedDispatchTableForImportsOffsetEnd + 1;
     pub const kImportedMutableGlobalsBuffersOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kImportedMutableGlobalsBuffersOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kImportedMutableGlobalsBuffersOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kImportedMutableGlobalsOffsetsOffset: WasmTrustedInstanceData_Enum =
         Self::kImportedMutableGlobalsBuffersOffsetEnd + 1;
     pub const kImportedMutableGlobalsOffsetsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kImportedMutableGlobalsOffsetsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kImportedMutableGlobalsOffsetsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kOptionalPaddingOffset: WasmTrustedInstanceData_Enum = Self::kImportedMutableGlobalsOffsetsOffsetEnd + 1;
-    pub const kOptionalPaddingOffsetEnd: WasmTrustedInstanceData_Enum = (Self::kOptionalPaddingOffset as usize
-        + (((Self::kOptionalPaddingOffset as usize + kPointerAlignmentMask as usize)
-            & !kPointerAlignmentMask as usize)
-            - Self::kOptionalPaddingOffset as usize)
-        - 1) as u32;
+    pub const kOptionalPaddingOffsetEnd: WasmTrustedInstanceData_Enum = Self::kOptionalPaddingOffset
+        .wrapping_add(
+            (Self::kOptionalPaddingOffset.wrapping_add(kPointerAlignmentMask as u32) & !kPointerAlignmentMask as u32)
+                .wrapping_sub(Self::kOptionalPaddingOffset),
+        )
+        .wrapping_sub(1);
     pub const kMemory0StartOffset: WasmTrustedInstanceData_Enum = Self::kOptionalPaddingOffsetEnd + 1;
     pub const kMemory0StartOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kMemory0StartOffset as usize + kSystemPointerSize as usize - 1) as u32;
+        Self::kMemory0StartOffset.wrapping_add(kSystemPointerSize as u32).wrapping_sub(1);
     pub const kMemory0SizeOrAddressOffset: WasmTrustedInstanceData_Enum = Self::kMemory0StartOffsetEnd + 1;
     pub const kMemory0SizeOrAddressOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kMemory0SizeOrAddressOffset as usize + kSystemPointerSize as usize - 1) as u32;
+        Self::kMemory0SizeOrAddressOffset.wrapping_add(kSystemPointerSize as u32).wrapping_sub(1);
     pub const kJumpTableStartOffset: WasmTrustedInstanceData_Enum = Self::kMemory0SizeOrAddressOffsetEnd + 1;
     pub const kJumpTableStartOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kJumpTableStartOffset as usize + kSystemPointerSize as usize - 1) as u32;
+        Self::kJumpTableStartOffset.wrapping_add(kSystemPointerSize as u32).wrapping_sub(1);
     pub const kHookOnFunctionCallAddressOffset: WasmTrustedInstanceData_Enum = Self::kJumpTableStartOffsetEnd + 1;
     pub const kHookOnFunctionCallAddressOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kHookOnFunctionCallAddressOffset as usize + kSystemPointerSize as usize - 1) as u32;
+        Self::kHookOnFunctionCallAddressOffset.wrapping_add(kSystemPointerSize as u32).wrapping_sub(1);
     pub const kTieringBudgetArrayOffset: WasmTrustedInstanceData_Enum = Self::kHookOnFunctionCallAddressOffsetEnd + 1;
     pub const kTieringBudgetArrayOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kTieringBudgetArrayOffset as usize + kSystemPointerSize as usize - 1) as u32;
+        Self::kTieringBudgetArrayOffset.wrapping_add(kSystemPointerSize as u32).wrapping_sub(1);
     pub const kProtectedMemoryBasesAndSizesOffset: WasmTrustedInstanceData_Enum =
         Self::kTieringBudgetArrayOffsetEnd + 1;
     pub const kProtectedMemoryBasesAndSizesOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedMemoryBasesAndSizesOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedMemoryBasesAndSizesOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kProtectedSharedMemoryBackingStoresOffset: WasmTrustedInstanceData_Enum =
         Self::kProtectedMemoryBasesAndSizesOffsetEnd + 1;
     pub const kProtectedSharedMemoryBackingStoresOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedSharedMemoryBackingStoresOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedSharedMemoryBackingStoresOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kProtectedDataSegmentsOffset: WasmTrustedInstanceData_Enum =
         Self::kProtectedSharedMemoryBackingStoresOffsetEnd + 1;
     pub const kProtectedDataSegmentsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedDataSegmentsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedDataSegmentsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kElementSegmentsOffset: WasmTrustedInstanceData_Enum = Self::kProtectedDataSegmentsOffsetEnd + 1;
     pub const kElementSegmentsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kElementSegmentsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kElementSegmentsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kInstanceObjectOffset: WasmTrustedInstanceData_Enum = Self::kElementSegmentsOffsetEnd + 1;
     pub const kInstanceObjectOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kInstanceObjectOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kInstanceObjectOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kNativeContextOffset: WasmTrustedInstanceData_Enum = Self::kInstanceObjectOffsetEnd + 1;
     pub const kNativeContextOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kNativeContextOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kNativeContextOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kMemoryObjectsOffset: WasmTrustedInstanceData_Enum = Self::kNativeContextOffsetEnd + 1;
     pub const kMemoryObjectsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kMemoryObjectsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kMemoryObjectsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kUntaggedGlobalsBufferOffset: WasmTrustedInstanceData_Enum = Self::kMemoryObjectsOffsetEnd + 1;
     pub const kUntaggedGlobalsBufferOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kUntaggedGlobalsBufferOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kUntaggedGlobalsBufferOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kTaggedGlobalsBufferOffset: WasmTrustedInstanceData_Enum = Self::kUntaggedGlobalsBufferOffsetEnd + 1;
     pub const kTaggedGlobalsBufferOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kTaggedGlobalsBufferOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kTaggedGlobalsBufferOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kTablesOffset: WasmTrustedInstanceData_Enum = Self::kTaggedGlobalsBufferOffsetEnd + 1;
     pub const kTablesOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kTablesOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kTablesOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kProtectedDispatchTablesOffset: WasmTrustedInstanceData_Enum = Self::kTablesOffsetEnd + 1;
     pub const kProtectedDispatchTablesOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedDispatchTablesOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedDispatchTablesOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kProtectedTagsTableOffset: WasmTrustedInstanceData_Enum = Self::kProtectedDispatchTablesOffsetEnd + 1;
     pub const kProtectedTagsTableOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedTagsTableOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedTagsTableOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kFuncRefsOffset: WasmTrustedInstanceData_Enum = Self::kProtectedTagsTableOffsetEnd + 1;
     pub const kFuncRefsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kFuncRefsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kFuncRefsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kManagedObjectMapsOffset: WasmTrustedInstanceData_Enum = Self::kFuncRefsOffsetEnd + 1;
     pub const kManagedObjectMapsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kManagedObjectMapsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kManagedObjectMapsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kFeedbackVectorsOffset: WasmTrustedInstanceData_Enum = Self::kManagedObjectMapsOffsetEnd + 1;
     pub const kFeedbackVectorsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kFeedbackVectorsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kFeedbackVectorsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kWellKnownImportsOffset: WasmTrustedInstanceData_Enum = Self::kFeedbackVectorsOffsetEnd + 1;
     pub const kWellKnownImportsOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kWellKnownImportsOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kWellKnownImportsOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kProtectedManagedNativeModuleOffset: WasmTrustedInstanceData_Enum = Self::kWellKnownImportsOffsetEnd + 1;
     pub const kProtectedManagedNativeModuleOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kProtectedManagedNativeModuleOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kProtectedManagedNativeModuleOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kBreakOnEntryOffset: WasmTrustedInstanceData_Enum = Self::kProtectedManagedNativeModuleOffsetEnd + 1;
     pub const kBreakOnEntryOffsetEnd: WasmTrustedInstanceData_Enum =
-        (Self::kBreakOnEntryOffset as usize + kUInt8Size as usize - 1) as u32;
+        Self::kBreakOnEntryOffset.wrapping_add(kUInt8Size as u32).wrapping_sub(1);
     pub const kHeaderPaddingOffset: WasmTrustedInstanceData_Enum = Self::kBreakOnEntryOffsetEnd + 1;
-    pub const kHeaderPaddingOffsetEnd: WasmTrustedInstanceData_Enum = (Self::kHeaderPaddingOffset as usize
-        + (((Self::kHeaderPaddingOffset as usize + kPointerAlignmentMask as usize) & !kPointerAlignmentMask as usize)
-            - Self::kHeaderPaddingOffset as usize)
-        - 1) as u32;
+    pub const kHeaderPaddingOffsetEnd: WasmTrustedInstanceData_Enum = Self::kHeaderPaddingOffset
+        .wrapping_add(
+            (Self::kHeaderPaddingOffset.wrapping_add(kPointerAlignmentMask as u32) & !kPointerAlignmentMask as u32)
+                .wrapping_sub(Self::kHeaderPaddingOffset),
+        )
+        .wrapping_sub(1);
     pub const kHeaderSize: WasmTrustedInstanceData_Enum = Self::kHeaderPaddingOffsetEnd + 1;
-    pub const kHeaderSizeEnd: WasmTrustedInstanceData_Enum = (Self::kHeaderSize as usize + 0 - 1) as u32;
+    pub const kHeaderSizeEnd: WasmTrustedInstanceData_Enum = Self::kHeaderSize.wrapping_add(0).wrapping_sub(1);
     pub const kSize: WasmTrustedInstanceData_Enum = Self::kHeaderSizeEnd + 1;
-    pub const kSizeEnd: WasmTrustedInstanceData_Enum = (Self::kSize as usize + 0 - 1) as u32;
+    pub const kSizeEnd: WasmTrustedInstanceData_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }
 
 pub static WasmTrustedInstanceData_kTaggedFieldOffsets: rt::Const<__Cr_array_b7f31<u16, 13>> =
@@ -8863,7 +8870,7 @@ pub struct WasmImportData {
     pub native_context_: TaggedMember<NativeContext>,
     pub callable_: TaggedMember_Union_JSReceiver_Undefined,
     pub wrapper_budget_: TaggedMember<Cell>,
-    pub sig_: UnalignedValueMember<usize>,
+    pub sig_: UnalignedValueMember<usize, 8>,
     pub bit_field_: u32,
 }
 
@@ -8879,7 +8886,7 @@ pub struct WasmInternalFunction {
     pub external_: TaggedMember_Union_JSFunction_Undefined,
     pub function_index_: TaggedMember<Smi>,
     pub call_target_: WasmCodePointer,
-    pub sig_: UnalignedValueMember<usize>,
+    pub sig_: UnalignedValueMember<usize, 8>,
 }
 
 impl WasmInternalFunction {
@@ -9122,7 +9129,7 @@ impl WasmArray {
 #[derive(Clone, Copy)]
 pub struct WasmSuspenderObject {
     pub base: ExposedTrustedObject,
-    pub stack_: UnalignedValueMember<usize>,
+    pub stack_: UnalignedValueMember<usize, 8>,
     pub parent_: TaggedMember_2e87,
     pub promise_: TaggedMember_Union_JSPromise_Undefined,
     pub resume_: TaggedMember_JSObjectOrUndefined,

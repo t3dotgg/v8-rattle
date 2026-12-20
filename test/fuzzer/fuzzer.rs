@@ -107,12 +107,12 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
                 return 1;
             }
         }
-        arg_idx = arg_idx.wrapping_add(1);
+        arg_idx += 1;
     }
     // Ensure that {input_data.data()} is not {nullptr} to avoid having to handle
     // this in specific fuzzers.
     if vector_JsType::empty(&raw const input_data) {
-        vector_JsType::__Cr_reserve_usize_4df19(&raw mut input_data, 1);
+        vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut input_data, 1);
     }
     LLVMFuzzerTestOneInput(vector_JsType::data(&raw mut input_data), vector_JsType::size(&raw const input_data))
 }

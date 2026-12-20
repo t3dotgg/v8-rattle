@@ -120,7 +120,7 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
         )));
         let property_name = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         );
         rt::local!(prop_desc, PropertyDescriptor);
@@ -425,7 +425,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
         let signature = Signature::New(TestWithIsolate::isolate(this as *const TestWithIsolate), function_template);
         let property_key = String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"property".as_ptr() as *const [i8; 9],
+            rt::literal(b"property\0"),
             new_string_type::kNormal,
         );
         let get_or_set = FunctionTemplate::New(
@@ -468,7 +468,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
         ));
         let prototype_key = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"prototype".as_ptr() as *const [i8; 10],
+            rt::literal(b"prototype\0"),
             new_string_type::kNormal,
         );
         let prototype = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -641,7 +641,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
         // Test with a compiled version.
         let object_key = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"object".as_ptr() as *const [i8; 7],
+            rt::literal(b"object\0"),
             new_string_type::kNormal,
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
@@ -903,7 +903,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
         let signature = Signature::New(TestWithIsolate::isolate(this as *const TestWithIsolate), function_template);
         let property_key = String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"property".as_ptr() as *const [i8; 9],
+            rt::literal(b"property\0"),
             new_string_type::kNormal,
         );
         let get_or_set = FunctionTemplate::New(
@@ -1037,7 +1037,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
         // Test with a compiled version.
         let object_key = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"object".as_ptr() as *const [i8; 7],
+            rt::literal(b"object\0"),
             new_string_type::kNormal,
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
@@ -1297,7 +1297,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
         );
         let property_key = String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"property".as_ptr() as *const [i8; 9],
+            rt::literal(b"property\0"),
             new_string_type::kNormal,
         );
         let get_or_set = FunctionTemplate::New(
@@ -1425,7 +1425,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
         // Test with a compiled version.
         let interface_key = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"Interface".as_ptr() as *const [i8; 10],
+            rt::literal(b"Interface\0"),
             new_string_type::kNormal,
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
@@ -3698,7 +3698,7 @@ impl TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_TestBody_Lambda
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
-            c"error".as_ptr() as *const [i8; 6],
+            rt::literal(b"error\0"),
         );
     }
 }

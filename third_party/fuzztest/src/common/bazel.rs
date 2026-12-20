@@ -67,11 +67,11 @@ pub unsafe fn GetBazelTestTimeout() -> Duration {
                 LogMessage::op_shl_const_i8_ptr(
                     LogMessage::op_shl_i8_array_ref::<32>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Failed to parse TEST_TIMEOUT: \"".as_ptr() as *const [i8; 32],
+                        rt::literal(b"Failed to parse TEST_TIMEOUT: \"\0"),
                     ),
                     &raw const test_timeout_env,
                 ),
-                c"\"".as_ptr() as *const [i8; 2],
+                rt::literal(b"\"\0"),
             ));
         }
     }
@@ -121,11 +121,11 @@ impl GetBazelTestShard_Lambda {
                         LogMessage::op_shl_const_i8_ptr(
                             LogMessage::op_shl_i8_array_ref::<51>(
                                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                c"Failed to parse TEST_TOTAL_SHARDS as an integer: \"".as_ptr() as *const [i8; 51],
+                                rt::literal(b"Failed to parse TEST_TOTAL_SHARDS as an integer: \"\0"),
                             ),
                             &raw const test_total_shards_env,
                         ),
-                        c"\"".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\"\0"),
                     ));
                 }
             }
@@ -145,7 +145,7 @@ impl GetBazelTestShard_Lambda {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"TEST_TOTAL_SHARDS must be greater than 0.".as_ptr() as *const [i8; 42],
+                        rt::literal(b"TEST_TOTAL_SHARDS must be greater than 0.\0"),
                     ));
                 }
             }
@@ -168,11 +168,11 @@ impl GetBazelTestShard_Lambda {
                         LogMessage::op_shl_const_i8_ptr(
                             LogMessage::op_shl_i8_array_ref::<50>(
                                 LogMessage::InternalStream(t_3.live() as *mut LogMessage),
-                                c"Failed to parse TEST_SHARD_INDEX as an integer: \"".as_ptr() as *const [i8; 50],
+                                rt::literal(b"Failed to parse TEST_SHARD_INDEX as an integer: \"\0"),
                             ),
                             &raw const test_shard_index_env,
                         ),
-                        c"\"".as_ptr() as *const [i8; 2],
+                        rt::literal(b"\"\0"),
                     ));
                 }
             }
@@ -189,11 +189,11 @@ impl GetBazelTestShard_Lambda {
                         LogMessage::op_shl_i32(
                             LogMessage::op_shl_i8_array_ref::<43>(
                                 LogMessage::InternalStream(t_4.live() as *mut LogMessage),
-                                c"TEST_SHARD_INDEX must be in the range [0, ".as_ptr() as *const [i8; 43],
+                                rt::literal(b"TEST_SHARD_INDEX must be in the range [0, \0"),
                             ),
                             test_shard.total_shards,
                         ),
-                        c").".as_ptr() as *const [i8; 3],
+                        rt::literal(b").\0"),
                     ));
                 }
             }
@@ -300,7 +300,7 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
                         AlphaNum::ctor(t_4, kMaxShardCount);
                         t_4
                     },
-                    c", ".as_ptr() as *const [i8; 3],
+                    rt::literal(b", \0"),
                 );
             }
         } else {

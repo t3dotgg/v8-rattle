@@ -60,7 +60,7 @@ impl __fn {
 
     #[inline]
     pub unsafe fn call_MapHandles_ref(self, __t: *mut DirectHandleSmallVector<Map, 4>) -> *mut DirectHandle<Map> {
-        <DirectHandleSmallVector<Map, 4>>::data(__t)
+        DirectHandleSmallVector::<Map, 4>::data(__t)
     }
 
     #[inline]

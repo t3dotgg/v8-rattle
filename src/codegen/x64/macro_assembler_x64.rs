@@ -88,7 +88,6 @@ use crate::src::copies::base::iterator::Reversed_RegListBase_Register;
 use crate::src::copies::base::logging::{
     CmpEQImpl_XMMRegister_ref_XMMRegister_ref, CmpEQImpl_YMMRegister_ref_YMMRegister_ref,
 };
-use crate::src::copies::lib::tuple::{get_0_InstanceType_5f16, get_1_InstanceType_8340, get_2_InstanceType_c18b};
 use crate::src::execution::frame_constants::{CommonFrameConstants, ExitFrameConstants};
 use crate::src::execution::frames::{StackFrame, StackFrame_Type, StackHandlerConstants};
 use crate::src::execution::isolate::Isolate;
@@ -840,8 +839,7 @@ impl MacroAssembler {
                 Operand::ctor_Register_i32(
                     v_1,
                     kRootRegister,
-                    IsolateData::external_pointer_table_offset()
-                        .wrapping_add(Internals::kExternalEntityTableBasePointerOffset),
+                    IsolateData::external_pointer_table_offset() + Internals::kExternalEntityTableBasePointerOffset,
                 );
                 *v_1
             });
@@ -851,8 +849,7 @@ impl MacroAssembler {
                 Operand::ctor_Register_i32(
                     v_2,
                     scratch,
-                    IsolateData::external_pointer_table_offset()
-                        .wrapping_add(Internals::kExternalEntityTableBasePointerOffset),
+                    IsolateData::external_pointer_table_offset() + Internals::kExternalEntityTableBasePointerOffset,
                 );
                 *v_2
             });
@@ -947,9 +944,9 @@ impl MacroAssembler {
         Self::LoadCompressedMap(this, scratch, destination);
         for at_1 in rt::each((*cases).begin(), (*cases).end()) {
             let parts = at_1;
-            let type_ = get_0_InstanceType_5f16(parts);
-            let label = get_1_InstanceType_8340(parts);
-            let distance = get_2_InstanceType_c18b(parts);
+            let type_ = &raw const (*parts).__base_.base___tuple_leaf_0_InstanceType_0.__value_;
+            let label = &raw const (*parts).__base_.base___tuple_leaf_1_Label_ptr_0.__value_;
+            let distance = &raw const (*parts).__base_.base___tuple_leaf_2_Distance_0.__value_;
             Self::CompareInstanceTypeWithUniqueCompressedMap(this, scratch, *type_);
             Assembler::j_Label_ptr(this as *mut Assembler, equal, *label, *distance);
         }
@@ -1021,13 +1018,13 @@ impl MacroAssembler {
                 Assembler::cmpl_Register_Immediate(
                     this as *mut Assembler,
                     scratch,
-                    Immediate::new((tag_range.last as i32).wrapping_sub(tag_range.first as i32)),
+                    Immediate::new(tag_range.last as i32 - tag_range.first as i32),
                 );
                 Assembler::j_Label_ptr(this as *mut Assembler, below_equal, &raw mut done, Label::kNear);
             }
             Assembler::xorq_Register_Register(this as *mut Assembler, destination, destination);
             Assembler::bind(this as *mut Assembler, &raw mut done);
-            let kUntagShift = (kBitsPerSystemPointer as usize - (kTrustedPointerTableTagShift - 1)) as i32;
+            let kUntagShift = kBitsPerSystemPointer.wrapping_sub((kTrustedPointerTableTagShift as i32).wrapping_sub(1));
             Assembler::shlq_Register(this as *mut Assembler, destination, Immediate::new(kUntagShift));
             Assembler::shrq_Register(this as *mut Assembler, destination, Immediate::new(kUntagShift));
         }
@@ -1429,11 +1426,7 @@ impl MacroAssembler {
     pub unsafe fn AlignStackPointer(this: *mut Self) {
         let kFrameAlignment = OS::ActivationFrameAlignment();
         if kFrameAlignment > 0 {
-            Assembler::andq_Register_Immediate(
-                this as *mut Assembler,
-                rsp,
-                Immediate::new(kFrameAlignment.wrapping_neg()),
-            );
+            Assembler::andq_Register_Immediate(this as *mut Assembler, rsp, Immediate::new(-kFrameAlignment));
         }
     }
 
@@ -3616,11 +3609,7 @@ impl MacroAssembler {
                     Immediate::new(Self::kSmiShift.wrapping_sub(shift)),
                 );
             } else {
-                Assembler::shlq_Register(
-                    this as *mut Assembler,
-                    dst,
-                    Immediate::new(shift.wrapping_sub(Self::kSmiShift)),
-                );
+                Assembler::shlq_Register(this as *mut Assembler, dst, Immediate::new(shift - Self::kSmiShift));
             }
             SmiIndex::new(dst, times_1)
         } else {
@@ -3634,14 +3623,10 @@ impl MacroAssembler {
                     Immediate::new(Self::kSmiShift.wrapping_sub(shift)),
                 );
             } else if shift != Self::kSmiShift {
-                if shift.wrapping_sub(Self::kSmiShift) <= times_8 as i32 {
-                    return SmiIndex::new(dst, shift.wrapping_sub(Self::kSmiShift) as ScaleFactor);
+                if shift - Self::kSmiShift <= times_8 as i32 {
+                    return SmiIndex::new(dst, (shift - Self::kSmiShift) as ScaleFactor);
                 }
-                Assembler::shlq_Register(
-                    this as *mut Assembler,
-                    dst,
-                    Immediate::new(shift.wrapping_sub(Self::kSmiShift)),
-                );
+                Assembler::shlq_Register(this as *mut Assembler, dst, Immediate::new(shift - Self::kSmiShift));
             }
             SmiIndex::new(dst, times_1)
         }
@@ -4620,8 +4605,7 @@ impl MacroAssembler {
             this as *mut Assembler,
             target,
             Immediate::new(
-                MacroAssembler_CallWasmCodePointer_kNumClearedHighBits
-                    .wrapping_sub(MacroAssembler_CallWasmCodePointer_kLeftShift),
+                MacroAssembler_CallWasmCodePointer_kNumClearedHighBits - MacroAssembler_CallWasmCodePointer_kLeftShift,
             ),
         );
         // `target_op` is overwritten for the `!is_int32(signature_hash)` case below.
@@ -4689,7 +4673,7 @@ impl MacroAssembler {
             target,
             Immediate::new(
                 MacroAssembler_CallWasmCodePointerNoSignatureCheck_kNumClearedHighBits
-                    .wrapping_sub(MacroAssembler_CallWasmCodePointerNoSignatureCheck_kLeftShift),
+                    - MacroAssembler_CallWasmCodePointerNoSignatureCheck_kLeftShift,
             ),
         );
         Assembler::call(this as *mut Assembler, {
@@ -5156,14 +5140,12 @@ impl MacroAssembler {
 
     pub unsafe fn TestCodeIsMarkedForDeoptimization(this: *mut Self, code: Register) {
         let kByteWithDeoptBitOffset: i32 = 0 * kByteSize;
-        let kByteWithDeoptBitOffsetInBits = kByteWithDeoptBitOffset.wrapping_mul(8);
+        let kByteWithDeoptBitOffsetInBits = kByteWithDeoptBitOffset * 8;
         const { assert!((Code::kFlagsOffsetEnd as i32 + 1 - Code::kFlagsOffset as i32) * kBitsPerByte == 32) };
         Assembler::testb_Immediate(
             this as *mut Assembler,
-            FieldOperand(code, (Code::kFlagsOffset as i32).wrapping_add(kByteWithDeoptBitOffset)),
-            Immediate::new(
-                1i32.wrapping_shl(Code::kMarkedForDeoptimizationBit.wrapping_sub(kByteWithDeoptBitOffsetInBits) as u32),
-            ),
+            FieldOperand(code, Code::kFlagsOffset as i32 + kByteWithDeoptBitOffset),
+            Immediate::new(1 << (Code::kMarkedForDeoptimizationBit - kByteWithDeoptBitOffsetInBits)),
         );
     }
 
@@ -5987,7 +5969,7 @@ impl MacroAssembler {
         Assembler::shrq_Register(
             this as *mut Assembler,
             scratch1,
-            Immediate::new((kTaggedSizeLog2 as u32 + MarkingBitmap::kBitsPerCellLog2) as i32),
+            Immediate::new(kTaggedSizeLog2.wrapping_add(MarkingBitmap::kBitsPerCellLog2 as i32)),
         );
         Assembler::shlq_Register(this as *mut Assembler, scratch1, Immediate::new(kBitsPerByteLog2));
         Assembler::addq_Register_Register(this as *mut Assembler, scratch0, scratch1);

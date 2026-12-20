@@ -24,8 +24,7 @@ use crate::src::base::iterator::{
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
-    SmallVector_Case_16, SmallVector_OpIndex_16, SmallVector_OpIndex_32, SmallVector_OpIndex_64,
-    SmallVector_const_Block_ptr_128, base_kInlineSize_092cb, base_kInlineSize_2d434, base_kInlineSize_ac348,
+    base_SmallVector_fb147, base_kInlineSize_092cb, base_kInlineSize_2d434, base_kInlineSize_ac348,
     base_kInlineSize_d7631,
 };
 use crate::src::base::strong_alias::StrongAlias;
@@ -171,7 +170,6 @@ use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEli
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::base::iterator::{IterateWithoutLast_OpIndexIterator, zip_0729};
-use crate::src::copies::lib::tuple::{get_0_Block_ptr_ref_Block_ptr_ref, get_1_Block_ptr_ref_Block_ptr_ref};
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::maglev::maglev_node_type::NodeType;
@@ -215,6 +213,7 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     Assembler_GraphVisitor_f472, Assembler_GraphVisitor_f4d1, Assembler_GraphVisitor_fe30,
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducer_ec23;
+use rt::offset_of;
 
 impl OutputGraphAssembler_8748 {
     #[inline]
@@ -72112,7 +72111,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_d67f::input_graph(Self::Asm::<Assembler_GraphVisitor_d67f>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -72434,8 +72433,8 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_ba5e>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_3f10c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_d67f::current_block(Self::Asm::<
             Assembler_GraphVisitor_d67f,
@@ -72464,7 +72463,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_call_OpIndex_i32_i32_const_bfb2e(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_call_OpIndex_i32_i32_const_bfb2e(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -72484,7 +72483,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_d67f::current_block(Self::Asm::<
                 Assembler_GraphVisitor_d67f,
@@ -72497,22 +72496,22 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_call_OpIndex_i32_i32_const_bfb2e(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_call_OpIndex_i32_i32_const_bfb2e(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_7da92(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_7da92(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -72533,23 +72532,23 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_5767c(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_d67f::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_d67f>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_b8f2d(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_1f1cd(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -72631,8 +72630,8 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -72712,8 +72711,8 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_d67f::input_graph(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
@@ -72738,7 +72737,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_3c1a7(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_d67f::current_block(Self::Asm::<Assembler_GraphVisitor_d67f>(this))
                         .is_null()
                     {
@@ -72778,7 +72777,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_9cf31(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -72843,8 +72842,8 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_d67f::input_graph(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
@@ -72885,7 +72884,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_d67f::current_block(Self::Asm::<Assembler_GraphVisitor_d67f>(this))
                         .is_null()
                     {
@@ -72925,7 +72924,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_9cf31(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -74934,7 +74933,8 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_d67f>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_d67f>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_d67f, base_GraphVisitor_cea6))
             as *const ReducerBase<GraphEmitter_ba5e>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -75048,18 +75048,18 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
                 &raw mut c.hint,
             );
         }
-        BranchEliminationReducer::<EmitProjectionReducer_a72d>::turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_cac4a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_6360b::<WordWithBits<32>>(this, SwitchOp::input(op), -1), Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(Assembler_GraphVisitor_d67f::graph_zone(Self::Asm::<Assembler_GraphVisitor_d67f>(this)), base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases)), Self::MapToNewGraph(this, (*op).default_case), (*op).default_hint).base
+        BranchEliminationReducer::<EmitProjectionReducer_a72d>::turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_cac4a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_6360b::<WordWithBits<32>>(this, SwitchOp::input(op), -1), Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(Assembler_GraphVisitor_d67f::graph_zone(Self::Asm::<Assembler_GraphVisitor_d67f>(this)), base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases)), Self::MapToNewGraph(this, (*op).default_case), (*op).default_hint).base
     }
 
     #[inline]
@@ -75079,8 +75079,8 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_756f1::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_756f1::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -75095,7 +75095,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -75107,13 +75107,13 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_27cb6(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_756f1::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_756f1::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_45ad::ReduceCall_V_CallTarget_91f7(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this))
                 .base_GraphVisitor_cea6
@@ -75125,7 +75125,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -75189,7 +75189,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_d67f::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_d67f,
                     >(this))),
@@ -75206,7 +75206,7 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_d67f::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_d67f>(this),
@@ -75331,7 +75331,8 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_ba5e>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_0f8d6(
-                        (Self::Asm::<Assembler_GraphVisitor_d67f>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_d67f>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_d67f, base_GraphVisitor_cea6))
                             as *mut ReducerBase<GraphEmitter_ba5e>,
                         input_phi,
                         phi_index,
@@ -75367,7 +75368,7 @@ impl GraphVisitor_e067 {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_edd0::input_graph(Self::Asm::<Assembler_GraphVisitor_edd0>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -75679,8 +75680,8 @@ impl GraphVisitor_e067 {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_025bd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_edd0::current_block(Self::Asm::<
             Assembler_GraphVisitor_edd0,
@@ -75709,7 +75710,7 @@ impl GraphVisitor_e067 {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_e067_AssembleOutputGraphPhi_Lambda::turboshaft_call_OpIndex_i32_i32_const_b57e3(
                         map,
@@ -75737,7 +75738,7 @@ impl GraphVisitor_e067 {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_edd0::current_block(Self::Asm::<
                 Assembler_GraphVisitor_edd0,
@@ -75750,7 +75751,7 @@ impl GraphVisitor_e067 {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_e067_AssembleOutputGraphPhi_Lambda::turboshaft_call_OpIndex_i32_i32_const_b57e3(
                         map,
@@ -75763,19 +75764,19 @@ impl GraphVisitor_e067 {
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
         RequiredOptimizationReducer_475a::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_ff768(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(),
+            base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(),
             rep,
         )
     }
@@ -75798,23 +75799,23 @@ impl GraphVisitor_e067 {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_1859d(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_edd0::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_edd0>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_cc4b0(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_df797(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -75896,8 +75897,8 @@ impl GraphVisitor_e067 {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -75977,8 +75978,8 @@ impl GraphVisitor_e067 {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_edd0::input_graph(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
@@ -76003,7 +76004,7 @@ impl GraphVisitor_e067 {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_98fb0(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_edd0::current_block(Self::Asm::<Assembler_GraphVisitor_edd0>(this))
                         .is_null()
                     {
@@ -76043,7 +76044,7 @@ impl GraphVisitor_e067 {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_13197(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -76108,8 +76109,8 @@ impl GraphVisitor_e067 {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_edd0::input_graph(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
@@ -76150,7 +76151,7 @@ impl GraphVisitor_e067 {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_edd0::current_block(Self::Asm::<Assembler_GraphVisitor_edd0>(this))
                         .is_null()
                     {
@@ -76190,7 +76191,7 @@ impl GraphVisitor_e067 {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_13197(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -78267,7 +78268,8 @@ impl GraphVisitor_e067 {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_edd0>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_edd0>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_edd0, base_GraphVisitor_e067))
             as *const ReducerBase<GraphEmitter_2364>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -78385,18 +78387,18 @@ impl GraphVisitor_e067 {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
                 &raw mut c.hint,
             );
         }
-        BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer_2ea3>>::turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_930dc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_f5ef1::<WordWithBits<32>>(this, SwitchOp::input(op), -1), Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(Assembler_GraphVisitor_edd0::graph_zone(Self::Asm::<Assembler_GraphVisitor_edd0>(this)), base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases)), Self::MapToNewGraph(this, (*op).default_case), (*op).default_hint).base
+        BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer_2ea3>>::turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_930dc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_f5ef1::<WordWithBits<32>>(this, SwitchOp::input(op), -1), Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(Assembler_GraphVisitor_edd0::graph_zone(Self::Asm::<Assembler_GraphVisitor_edd0>(this)), base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases)), Self::MapToNewGraph(this, (*op).default_case), (*op).default_hint).base
     }
 
     #[inline]
@@ -78414,8 +78416,8 @@ impl GraphVisitor_e067 {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cff09::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cff09::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -78431,7 +78433,7 @@ impl GraphVisitor_e067 {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -78443,13 +78445,13 @@ impl GraphVisitor_e067 {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_66638(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cff09::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cff09::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_cbd2::ReduceCall_V_CallTarget_33ba(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this))
                 .base_GraphVisitor_e067
@@ -78462,7 +78464,7 @@ impl GraphVisitor_e067 {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -78526,7 +78528,7 @@ impl GraphVisitor_e067 {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_edd0::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_edd0,
                     >(this))),
@@ -78543,7 +78545,7 @@ impl GraphVisitor_e067 {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_edd0::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_edd0>(this),
@@ -78672,7 +78674,8 @@ impl GraphVisitor_e067 {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_2364>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_d8aab(
-                        (Self::Asm::<Assembler_GraphVisitor_edd0>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_edd0>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_edd0, base_GraphVisitor_e067))
                             as *mut ReducerBase<GraphEmitter_2364>,
                         input_phi,
                         phi_index,
@@ -78704,7 +78707,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_1320::input_graph(Self::Asm::<Assembler_GraphVisitor_1320>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -78912,8 +78915,8 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_a5d8>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_85d94(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_1320::current_block(Self::Asm::<
             Assembler_GraphVisitor_1320,
@@ -78942,7 +78945,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_call_OpIndex_i32_i32_const_f8bcd(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_call_OpIndex_i32_i32_const_f8bcd(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -78962,7 +78965,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_1320::current_block(Self::Asm::<
                 Assembler_GraphVisitor_1320,
@@ -78975,22 +78978,22 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_call_OpIndex_i32_i32_const_f8bcd(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_call_OpIndex_i32_i32_const_f8bcd(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_eb87f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_eb87f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -79011,23 +79014,23 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_10884(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_1320::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_1320>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_bd595(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_36afc(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -79109,8 +79112,8 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -79190,8 +79193,8 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_1320::input_graph(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
@@ -79216,7 +79219,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_a7a90(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_1320::current_block(Self::Asm::<Assembler_GraphVisitor_1320>(this))
                         .is_null()
                     {
@@ -79256,7 +79259,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_ca6b9(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -79321,8 +79324,8 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_1320::input_graph(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
@@ -79363,7 +79366,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_1320::current_block(Self::Asm::<Assembler_GraphVisitor_1320>(this))
                         .is_null()
                     {
@@ -79403,7 +79406,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_ca6b9(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -80731,11 +80734,11 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -80747,7 +80750,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_7a539::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_1320::graph_zone(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -80771,8 +80774,8 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_8a42d::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_8a42d::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -80780,7 +80783,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         let _inputs = rt::guard(inputs);
         UniformReducerAdapter::<EmitProjectionReducer_6aec>::ReduceFrameState_Vector_OpIndex_8c09(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base.base.base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -80792,18 +80795,18 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_dcef8(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_8a42d::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_8a42d::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter::<EmitProjectionReducer_6aec>::ReduceCall_V_CallTarget_8abd(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base.base.base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -80867,7 +80870,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_1320::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_1320,
                     >(this))),
@@ -80884,7 +80887,7 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_1320::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_1320>(this),
@@ -81009,7 +81012,8 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_a5d8>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_2d789(
-                        (Self::Asm::<Assembler_GraphVisitor_1320>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_1320>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_1320, base_GraphVisitor_a699))
                             as *mut ReducerBase<GraphEmitter_a5d8>,
                         input_phi,
                         phi_index,
@@ -81041,7 +81045,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_7f3a::input_graph(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -81257,8 +81261,8 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_a94d>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_00bf6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this)).base_GraphVisitor_2609.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_7f3a::current_block(Self::Asm::<
             Assembler_GraphVisitor_7f3a,
@@ -81287,7 +81291,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         DuplicationOptimizationReducer<EmitProjectionReducer_1d92>,
@@ -81314,7 +81318,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_7f3a::current_block(Self::Asm::<
                 Assembler_GraphVisitor_7f3a,
@@ -81327,7 +81331,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         DuplicationOptimizationReducer<EmitProjectionReducer_1d92>,
@@ -81339,17 +81343,17 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_ca2fa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this)).base_GraphVisitor_2609.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_ca2fa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this)).base_GraphVisitor_2609.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -81370,23 +81374,23 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_fbf1b(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_7f3a::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_7f3a>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_140c9(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_52ed9(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -81468,8 +81472,8 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -81549,8 +81553,8 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_7f3a::input_graph(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
@@ -81575,7 +81579,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_97422(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_7f3a::current_block(Self::Asm::<Assembler_GraphVisitor_7f3a>(this))
                         .is_null()
                     {
@@ -81615,7 +81619,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_c3370(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -81680,8 +81684,8 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_7f3a::input_graph(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
@@ -81722,7 +81726,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_7f3a::current_block(Self::Asm::<Assembler_GraphVisitor_7f3a>(this))
                         .is_null()
                     {
@@ -81762,7 +81766,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_c3370(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -83749,7 +83753,8 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_7f3a>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_7f3a>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_7f3a, base_GraphVisitor_2609))
             as *const ReducerBase<GraphEmitter_a94d>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -83873,11 +83878,11 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -83896,7 +83901,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_5f8ff::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_7f3a::graph_zone(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -83922,8 +83927,8 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_04b23::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_04b23::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -83938,7 +83943,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -83950,13 +83955,13 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_2c7aa(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_04b23::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_04b23::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_ef05::ReduceCall_V_CallTarget_355d(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this))
                 .base_GraphVisitor_2609
@@ -83968,7 +83973,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -84032,7 +84037,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_7f3a::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_7f3a,
                     >(this))),
@@ -84049,7 +84054,7 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_7f3a::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_7f3a>(this),
@@ -84168,7 +84173,8 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_a94d>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_4c747(
-                        (Self::Asm::<Assembler_GraphVisitor_7f3a>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_7f3a>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_7f3a, base_GraphVisitor_2609))
                             as *mut ReducerBase<GraphEmitter_a94d>,
                         input_phi,
                         phi_index,
@@ -84200,7 +84206,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_f4d1::input_graph(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -84405,8 +84411,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_dc67>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_69b0f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_f4d1::current_block(Self::Asm::<
             Assembler_GraphVisitor_f4d1,
@@ -84435,7 +84441,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_call_OpIndex_i32_i32_const_dcc33(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_call_OpIndex_i32_i32_const_dcc33(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -84455,7 +84461,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_f4d1::current_block(Self::Asm::<
                 Assembler_GraphVisitor_f4d1,
@@ -84468,22 +84474,22 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_call_OpIndex_i32_i32_const_dcc33(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_call_OpIndex_i32_i32_const_dcc33(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_579f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_579f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -84504,23 +84510,23 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_31398(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_f4d1::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_f4d1>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_fb09e(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_29a4e(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -84602,8 +84608,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -84683,8 +84689,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_f4d1::input_graph(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
@@ -84709,7 +84715,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_4ddf0(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_f4d1::current_block(Self::Asm::<Assembler_GraphVisitor_f4d1>(this))
                         .is_null()
                     {
@@ -84749,7 +84755,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_feec2(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -84814,8 +84820,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_f4d1::input_graph(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
@@ -84856,7 +84862,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_f4d1::current_block(Self::Asm::<Assembler_GraphVisitor_f4d1>(this))
                         .is_null()
                     {
@@ -84896,7 +84902,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_feec2(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -86109,7 +86115,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_f4d1>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_f4d1>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_f4d1, base_GraphVisitor_4e79))
             as *const ReducerBase<GraphEmitter_dc67>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -86226,11 +86233,11 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -86242,7 +86249,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_7ef97::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_f4d1::graph_zone(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -86266,8 +86273,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_1a9a5::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_1a9a5::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -86275,7 +86282,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         let _inputs = rt::guard(inputs);
         UniformReducerAdapter::<ValueNumberingReducer_c194>::ReduceFrameState_Vector_OpIndex_7cd4(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -86287,18 +86294,18 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_555e0(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_1a9a5::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_1a9a5::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter::<ValueNumberingReducer_c194>::ReduceCall_V_CallTarget_1e1a(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base.base.base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -86362,7 +86369,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_f4d1::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_f4d1,
                     >(this))),
@@ -86379,7 +86386,7 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_f4d1::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_f4d1>(this),
@@ -86504,7 +86511,8 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_dc67>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_ac727(
-                        (Self::Asm::<Assembler_GraphVisitor_f4d1>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_f4d1>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_f4d1, base_GraphVisitor_4e79))
                             as *mut ReducerBase<GraphEmitter_dc67>,
                         input_phi,
                         phi_index,
@@ -86536,7 +86544,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_f472::input_graph(Self::Asm::<Assembler_GraphVisitor_f472>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -86732,8 +86740,8 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_144a7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this)).base_GraphVisitor_2a23.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_f472::current_block(Self::Asm::<
             Assembler_GraphVisitor_f472,
@@ -86762,7 +86770,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>,
@@ -86789,7 +86797,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_f472::current_block(Self::Asm::<
                 Assembler_GraphVisitor_f472,
@@ -86802,7 +86810,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>,
@@ -86814,17 +86822,17 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_2e0e4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this)).base_GraphVisitor_2a23.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_2e0e4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this)).base_GraphVisitor_2a23.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -86845,23 +86853,23 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_a27fc(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_f472::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_f472>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_8c5e9(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_06a1c(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -86943,8 +86951,8 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -87024,8 +87032,8 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_f472::input_graph(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
@@ -87050,7 +87058,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_0c8af(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_f472::current_block(Self::Asm::<Assembler_GraphVisitor_f472>(this))
                         .is_null()
                     {
@@ -87090,7 +87098,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_82cc9(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -87155,8 +87163,8 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_f472::input_graph(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
@@ -87197,7 +87205,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_f472::current_block(Self::Asm::<Assembler_GraphVisitor_f472>(this))
                         .is_null()
                     {
@@ -87237,7 +87245,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_82cc9(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -89246,7 +89254,8 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_f472>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_f472>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_f472, base_GraphVisitor_2a23))
             as *const ReducerBase<GraphEmitter_d273>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -89370,11 +89379,11 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -89393,7 +89402,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
             Self::turboshaft_MapToNewGraph_T_i32_263_42e55::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_f472::graph_zone(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -89419,8 +89428,8 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_3cbb5::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_3cbb5::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -89435,7 +89444,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -89447,13 +89456,13 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_79565(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_3cbb5::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_3cbb5::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_898c::ReduceCall_V_CallTarget_8d4a(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this))
                 .base_GraphVisitor_2a23
@@ -89465,7 +89474,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -89529,7 +89538,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_f472::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_f472,
                     >(this))),
@@ -89546,7 +89555,7 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_f472::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_f472>(this),
@@ -89665,7 +89674,8 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_d273>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_11e7a(
-                        (Self::Asm::<Assembler_GraphVisitor_f472>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_f472>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_f472, base_GraphVisitor_2a23))
                             as *mut ReducerBase<GraphEmitter_d273>,
                         input_phi,
                         phi_index,
@@ -89697,7 +89707,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_accf::input_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -89896,8 +89906,8 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_b1b8>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_b0f4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_accf::current_block(Self::Asm::<
             Assembler_GraphVisitor_accf,
@@ -89926,7 +89936,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
@@ -89953,7 +89963,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_accf::current_block(Self::Asm::<
                 Assembler_GraphVisitor_accf,
@@ -89966,7 +89976,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
@@ -89978,17 +89988,17 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_52867(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_52867(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -90009,23 +90019,23 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_811d4(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_accf::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_accf>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_02e28(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_a8ef0(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -90107,8 +90117,8 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -90188,8 +90198,8 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_accf::input_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
@@ -90214,7 +90224,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_78fef(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_accf::current_block(Self::Asm::<Assembler_GraphVisitor_accf>(this))
                         .is_null()
                     {
@@ -90254,7 +90264,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_a92f0(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -90319,8 +90329,8 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_accf::input_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
@@ -90361,7 +90371,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_accf::current_block(Self::Asm::<Assembler_GraphVisitor_accf>(this))
                         .is_null()
                     {
@@ -90401,7 +90411,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_a92f0(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -92388,7 +92398,8 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_accf>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_accf>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_accf, base_GraphVisitor_a230))
             as *const ReducerBase<GraphEmitter_b1b8>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -92512,11 +92523,11 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -92535,7 +92546,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
             Self::turboshaft_MapToNewGraph_T_i32_263_393cf::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_accf::graph_zone(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -92561,8 +92572,8 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_e5447::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_e5447::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -92577,7 +92588,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -92589,13 +92600,13 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_ca7f7(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_e5447::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_e5447::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_c8d0::ReduceCall_V_CallTarget_bd22(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this))
                 .base_GraphVisitor_a230
@@ -92607,7 +92618,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -92671,7 +92682,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_accf::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_accf,
                     >(this))),
@@ -92688,7 +92699,7 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_accf::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_accf>(this),
@@ -92807,7 +92818,8 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_b1b8>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_87f36(
-                        (Self::Asm::<Assembler_GraphVisitor_accf>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_accf>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_accf, base_GraphVisitor_a230))
                             as *mut ReducerBase<GraphEmitter_b1b8>,
                         input_phi,
                         phi_index,
@@ -92839,7 +92851,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_fe30::input_graph(Self::Asm::<Assembler_GraphVisitor_fe30>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -93055,8 +93067,8 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_6c60>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_9f653(&raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this)).base_GraphVisitor_3294.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_fe30::current_block(Self::Asm::<
             Assembler_GraphVisitor_fe30,
@@ -93085,7 +93097,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         LoadStoreSimplificationReducer<EmitProjectionReducer_5868>,
@@ -93112,7 +93124,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_fe30::current_block(Self::Asm::<
                 Assembler_GraphVisitor_fe30,
@@ -93125,7 +93137,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         LoadStoreSimplificationReducer<EmitProjectionReducer_5868>,
@@ -93137,17 +93149,17 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_c6bf8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this)).base_GraphVisitor_3294.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_c6bf8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this)).base_GraphVisitor_3294.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -93168,23 +93180,23 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_7d271(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_fe30::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_fe30>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_87fc0(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_99014(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -93266,8 +93278,8 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -93347,8 +93359,8 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_fe30::input_graph(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
@@ -93373,7 +93385,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_3ed3b(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_fe30::current_block(Self::Asm::<Assembler_GraphVisitor_fe30>(this))
                         .is_null()
                     {
@@ -93413,7 +93425,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_729f0(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -93478,8 +93490,8 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_fe30::input_graph(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
@@ -93520,7 +93532,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_fe30::current_block(Self::Asm::<Assembler_GraphVisitor_fe30>(this))
                         .is_null()
                     {
@@ -93560,7 +93572,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_729f0(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -95569,7 +95581,8 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_fe30>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_fe30>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_fe30, base_GraphVisitor_3294))
             as *const ReducerBase<GraphEmitter_6c60>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -95693,11 +95706,11 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -95716,7 +95729,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_9d5a5::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_fe30::graph_zone(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -95742,8 +95755,8 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cbd79::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cbd79::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -95758,7 +95771,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -95770,13 +95783,13 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_5512f(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cbd79::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cbd79::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_1313::ReduceCall_V_CallTarget_dce6(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this))
                 .base_GraphVisitor_3294
@@ -95788,7 +95801,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -95852,7 +95865,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_fe30::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_fe30,
                     >(this))),
@@ -95869,7 +95882,7 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_fe30::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_fe30>(this),
@@ -95988,7 +96001,8 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_6c60>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_df0dd(
-                        (Self::Asm::<Assembler_GraphVisitor_fe30>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_fe30>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_fe30, base_GraphVisitor_3294))
                             as *mut ReducerBase<GraphEmitter_6c60>,
                         input_phi,
                         phi_index,
@@ -96022,7 +96036,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm::<
                 Assembler_GraphVisitor_LoopPeelingReducer,
             >(this))) as usize,
@@ -96265,8 +96279,8 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_9147>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_a2f97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this)).base_GraphVisitor_d639.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count =
             Block::PredecessorCount(Assembler_GraphVisitor_LoopPeelingReducer::current_block(Self::Asm::<
@@ -96297,7 +96311,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<LoopPeelingReducer_ec23>::turboshaft_call_OpIndex_i32_i32_const_a07de(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<LoopPeelingReducer_ec23>::turboshaft_call_OpIndex_i32_i32_const_a07de(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -96317,7 +96331,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_LoopPeelingReducer::current_block(Self::Asm::<
                 Assembler_GraphVisitor_LoopPeelingReducer,
@@ -96332,22 +96346,22 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<LoopPeelingReducer_ec23>::turboshaft_call_OpIndex_i32_i32_const_a07de(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<LoopPeelingReducer_ec23>::turboshaft_call_OpIndex_i32_i32_const_a07de(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<LoopPeelingReducer_ec23>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_70206(&raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this)).base_GraphVisitor_d639.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<LoopPeelingReducer_ec23>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_70206(&raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this)).base_GraphVisitor_d639.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     /// Clone all of the blocks in {sub_graph} (which should be Blocks of the input
@@ -96385,12 +96399,12 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
             &raw const begin_1,
             &raw const end_1,
         ) {
-            let mut parts =
+            let parts =
                 <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_deref_const_c5fcb(
                     &raw const begin_1,
                 );
-            let input_block = get_0_Block_ptr_ref_Block_ptr_ref(&raw mut parts);
-            let old_mapping = get_1_Block_ptr_ref_Block_ptr_ref(&raw mut parts);
+            let input_block = parts.__base_.base___tuple_leaf_0_Block_ptr_ref_0.__value_;
+            let old_mapping = parts.__base_.base___tuple_leaf_1_Block_ptr_ref_0.__value_;
             *old_mapping = *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
                 &raw mut (*this).block_mapping_.base,
                 Block::index(*input_block),
@@ -96459,12 +96473,12 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
             &raw const begin_3,
             &raw const end_3,
         ) {
-            let mut parts_2 =
+            let parts_2 =
                 <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_deref_const_c5fcb(
                     &raw const begin_3,
                 );
-            let input_block = get_0_Block_ptr_ref_Block_ptr_ref(&raw mut parts_2);
-            let old_mapping = get_1_Block_ptr_ref_Block_ptr_ref(&raw mut parts_2);
+            let input_block = parts_2.__base_.base___tuple_leaf_0_Block_ptr_ref_0.__value_;
+            let old_mapping = parts_2.__base_.base___tuple_leaf_1_Block_ptr_ref_0.__value_;
             *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
                 &raw mut (*this).block_mapping_.base,
                 Block::index(*input_block),
@@ -96494,23 +96508,23 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_36cc3(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm::<
                 Assembler_GraphVisitor_LoopPeelingReducer,
             >(this))),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_72b6c(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_7ccd1(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -96594,8 +96608,8 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -96684,8 +96698,8 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm::<
@@ -96716,7 +96730,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_857ff(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_LoopPeelingReducer::current_block(Self::Asm::<
                         Assembler_GraphVisitor_LoopPeelingReducer,
                     >(this))
@@ -96764,7 +96778,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_7bf75(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -96834,8 +96848,8 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm::<
@@ -96884,7 +96898,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_LoopPeelingReducer::current_block(Self::Asm::<
                         Assembler_GraphVisitor_LoopPeelingReducer,
                     >(this))
@@ -96932,7 +96946,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_7bf75(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -98976,7 +98990,8 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_LoopPeelingReducer, base_GraphVisitor_d639))
             as *const ReducerBase<GraphEmitter_9147>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -99121,11 +99136,11 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -99146,7 +99161,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                 Assembler_GraphVisitor_LoopPeelingReducer::graph_zone(Self::Asm::<
                     Assembler_GraphVisitor_LoopPeelingReducer,
                 >(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -99168,8 +99183,8 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_ebb25::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_ebb25::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -99184,7 +99199,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -99196,13 +99211,13 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_36410(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_ebb25::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_ebb25::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_1add::ReduceCall_V_CallTarget_3479(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this))
                 .base_GraphVisitor_d639
@@ -99214,7 +99229,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -99284,7 +99299,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_LoopPeelingReducer::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_LoopPeelingReducer,
                     >(
@@ -99303,7 +99318,7 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_LoopPeelingReducer::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
@@ -99450,7 +99465,8 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_9147>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_707d8(
-                        (Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_LoopPeelingReducer, base_GraphVisitor_d639))
                             as *mut ReducerBase<GraphEmitter_9147>,
                         input_phi,
                         phi_index,
@@ -99482,7 +99498,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_04bb::input_graph(Self::Asm::<Assembler_GraphVisitor_04bb>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -99687,8 +99703,8 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_496a0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_04bb::current_block(Self::Asm::<
             Assembler_GraphVisitor_04bb,
@@ -99717,7 +99733,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_call_OpIndex_i32_i32_const_fcbaf(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_call_OpIndex_i32_i32_const_fcbaf(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -99737,7 +99753,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_04bb::current_block(Self::Asm::<
                 Assembler_GraphVisitor_04bb,
@@ -99750,22 +99766,22 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_call_OpIndex_i32_i32_const_fcbaf(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_call_OpIndex_i32_i32_const_fcbaf(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_b5609(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_b5609(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -99786,23 +99802,23 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_b3d99(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_04bb::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_04bb>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_ff2a4(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_f03b2(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -99884,8 +99900,8 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -99965,8 +99981,8 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_04bb::input_graph(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
@@ -99991,7 +100007,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_7f8da(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_04bb::current_block(Self::Asm::<Assembler_GraphVisitor_04bb>(this))
                         .is_null()
                     {
@@ -100031,7 +100047,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_5cbca(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -100096,8 +100112,8 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_04bb::input_graph(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
@@ -100138,7 +100154,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_04bb::current_block(Self::Asm::<Assembler_GraphVisitor_04bb>(this))
                         .is_null()
                     {
@@ -100178,7 +100194,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_5cbca(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -102187,7 +102203,8 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_04bb>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_04bb>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_04bb, base_GraphVisitor_24f2))
             as *const ReducerBase<GraphEmitter_5b2e>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -102311,11 +102328,11 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -102334,7 +102351,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_43aa9::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_04bb::graph_zone(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -102358,8 +102375,8 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_c3c4f::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_c3c4f::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -102374,7 +102391,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -102386,13 +102403,13 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_7c7f8(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_c3c4f::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_c3c4f::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_97a1::ReduceCall_V_CallTarget_a1d8(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this))
                 .base_GraphVisitor_24f2
@@ -102404,7 +102421,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -102468,7 +102485,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_04bb::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_04bb,
                     >(this))),
@@ -102485,7 +102502,7 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_04bb::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_04bb>(this),
@@ -102610,7 +102627,8 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_5b2e>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_db8c3(
-                        (Self::Asm::<Assembler_GraphVisitor_04bb>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_04bb>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_04bb, base_GraphVisitor_24f2))
                             as *mut ReducerBase<GraphEmitter_5b2e>,
                         input_phi,
                         phi_index,
@@ -102642,7 +102660,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_01e4::input_graph(Self::Asm::<Assembler_GraphVisitor_01e4>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -102847,8 +102865,8 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_53363(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_01e4::current_block(Self::Asm::<
             Assembler_GraphVisitor_01e4,
@@ -102877,7 +102895,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_call_OpIndex_i32_i32_const_9b7c6(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_call_OpIndex_i32_i32_const_9b7c6(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -102897,7 +102915,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_01e4::current_block(Self::Asm::<
                 Assembler_GraphVisitor_01e4,
@@ -102910,22 +102928,22 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_call_OpIndex_i32_i32_const_9b7c6(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_call_OpIndex_i32_i32_const_9b7c6(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_ac897(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_ac897(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -102946,23 +102964,23 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_0b671(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_01e4::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_01e4>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_55a2f(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_4a987(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -103044,8 +103062,8 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -103125,8 +103143,8 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_01e4::input_graph(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
@@ -103151,7 +103169,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_23479(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_01e4::current_block(Self::Asm::<Assembler_GraphVisitor_01e4>(this))
                         .is_null()
                     {
@@ -103191,7 +103209,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_847c3(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -103256,8 +103274,8 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_01e4::input_graph(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
@@ -103298,7 +103316,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_01e4::current_block(Self::Asm::<Assembler_GraphVisitor_01e4>(this))
                         .is_null()
                     {
@@ -103338,7 +103356,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_847c3(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -105347,7 +105365,8 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_01e4>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_01e4>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_01e4, base_GraphVisitor_161e))
             as *const ReducerBase<GraphEmitter_b0cf>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -105458,18 +105477,18 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
                 &raw mut c.hint,
             );
         }
-        MachineOptimizationReducer::<EmitProjectionReducer_c39a>::turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_10cee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_318ed::<WordWithBits<32>>(this, SwitchOp::input(op), -1), Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(Assembler_GraphVisitor_01e4::graph_zone(Self::Asm::<Assembler_GraphVisitor_01e4>(this)), base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases)), Self::MapToNewGraph(this, (*op).default_case), (*op).default_hint).base
+        MachineOptimizationReducer::<EmitProjectionReducer_c39a>::turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_10cee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_318ed::<WordWithBits<32>>(this, SwitchOp::input(op), -1), Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(Assembler_GraphVisitor_01e4::graph_zone(Self::Asm::<Assembler_GraphVisitor_01e4>(this)), base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases)), Self::MapToNewGraph(this, (*op).default_case), (*op).default_hint).base
     }
 
     #[inline]
@@ -105489,8 +105508,8 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_84a7b::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_84a7b::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -105505,7 +105524,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -105517,13 +105536,13 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_c7994(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_84a7b::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_84a7b::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_8c77::ReduceCall_V_CallTarget_bea8(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this))
                 .base_GraphVisitor_161e
@@ -105535,7 +105554,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -105599,7 +105618,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_01e4::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_01e4,
                     >(this))),
@@ -105616,7 +105635,7 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_01e4::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_01e4>(this),
@@ -105741,7 +105760,8 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_b0cf>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_4093c(
-                        (Self::Asm::<Assembler_GraphVisitor_01e4>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_01e4>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_01e4, base_GraphVisitor_161e))
                             as *mut ReducerBase<GraphEmitter_b0cf>,
                         input_phi,
                         phi_index,
@@ -105773,7 +105793,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_4f84::input_graph(Self::Asm::<Assembler_GraphVisitor_4f84>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -105978,8 +105998,8 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_d79ce(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_4f84::current_block(Self::Asm::<
             Assembler_GraphVisitor_4f84,
@@ -106008,7 +106028,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_call_OpIndex_i32_i32_const_0ea53(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_call_OpIndex_i32_i32_const_0ea53(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -106028,7 +106048,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_4f84::current_block(Self::Asm::<
                 Assembler_GraphVisitor_4f84,
@@ -106041,22 +106061,22 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_call_OpIndex_i32_i32_const_0ea53(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_call_OpIndex_i32_i32_const_0ea53(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_9c545(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_9c545(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -106077,23 +106097,23 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_f0cb2(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_4f84::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_4f84>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_26e0c(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_da180(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -106175,8 +106195,8 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -106256,8 +106276,8 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_4f84::input_graph(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
@@ -106282,7 +106302,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_6e44f(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_4f84::current_block(Self::Asm::<Assembler_GraphVisitor_4f84>(this))
                         .is_null()
                     {
@@ -106322,7 +106342,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_4ad76(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -106387,8 +106407,8 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_4f84::input_graph(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
@@ -106429,7 +106449,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_4f84::current_block(Self::Asm::<Assembler_GraphVisitor_4f84>(this))
                         .is_null()
                     {
@@ -106469,7 +106489,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_4ad76(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -108478,7 +108498,8 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_4f84>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_4f84>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_4f84, base_GraphVisitor_f4f1))
             as *const ReducerBase<GraphEmitter_d201>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -108602,11 +108623,11 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -108625,7 +108646,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_ddf23::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_4f84::graph_zone(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -108649,8 +108670,8 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_01319::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_01319::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -108665,7 +108686,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -108677,13 +108698,13 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_1c696(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_01319::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_01319::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_1d3d::ReduceCall_V_CallTarget_45d8(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this))
                 .base_GraphVisitor_f4f1
@@ -108695,7 +108716,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -108759,7 +108780,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_4f84::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_4f84,
                     >(this))),
@@ -108776,7 +108797,7 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_4f84::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_4f84>(this),
@@ -108901,7 +108922,8 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_d201>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_0712d(
-                        (Self::Asm::<Assembler_GraphVisitor_4f84>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_4f84>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_4f84, base_GraphVisitor_f4f1))
                             as *mut ReducerBase<GraphEmitter_d201>,
                         input_phi,
                         phi_index,
@@ -108933,7 +108955,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_79d5::input_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -109150,8 +109172,8 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_1081d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_79d5::current_block(Self::Asm::<
             Assembler_GraphVisitor_79d5,
@@ -109180,7 +109202,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         StoreStoreEliminationReducer<EmitProjectionReducer_89b7>,
@@ -109207,7 +109229,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_79d5::current_block(Self::Asm::<
                 Assembler_GraphVisitor_79d5,
@@ -109220,7 +109242,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(
                     new_inputs,
                     GraphVisitor_AssembleOutputGraphPhi_Lambda::<
                         StoreStoreEliminationReducer<EmitProjectionReducer_89b7>,
@@ -109232,17 +109254,17 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_e77b6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_e77b6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -109263,23 +109285,23 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_cb2a0(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_79d5::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_79d5>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_4f370(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_a61f0(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -109361,8 +109383,8 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -109442,8 +109464,8 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_79d5::input_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
@@ -109468,7 +109490,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_6446c(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_79d5::current_block(Self::Asm::<Assembler_GraphVisitor_79d5>(this))
                         .is_null()
                     {
@@ -109508,7 +109530,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_bae1f(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -109573,8 +109595,8 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_79d5::input_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
@@ -109615,7 +109637,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_79d5::current_block(Self::Asm::<Assembler_GraphVisitor_79d5>(this))
                         .is_null()
                     {
@@ -109655,7 +109677,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_bae1f(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -111653,7 +111675,8 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_79d5>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_79d5>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_79d5, base_GraphVisitor_eef9))
             as *const ReducerBase<GraphEmitter_95e7>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -111777,11 +111800,11 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -111800,7 +111823,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_c30d7::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_79d5::graph_zone(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -111824,8 +111847,8 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_80b69::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_80b69::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -111840,7 +111863,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -111852,13 +111875,13 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_b0ecb(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_80b69::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_80b69::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_81df::ReduceCall_V_CallTarget_71bc(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this))
                 .base_GraphVisitor_eef9
@@ -111870,7 +111893,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -111934,7 +111957,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_79d5::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_79d5,
                     >(this))),
@@ -111951,7 +111974,7 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_79d5::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_79d5>(this),
@@ -112070,7 +112093,8 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_95e7>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_757d7(
-                        (Self::Asm::<Assembler_GraphVisitor_79d5>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_79d5>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_79d5, base_GraphVisitor_eef9))
                             as *mut ReducerBase<GraphEmitter_95e7>,
                         input_phi,
                         phi_index,
@@ -112102,7 +112126,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
             std::ptr::null_mut::<TickCounter>()
         };
         (*this).current_input_block_ = std::ptr::null::<Block>();
-        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::new_T(
+        (*this).op_mapping_ = FixedOpIndexSidetable::<OpIndex>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
             Graph::op_id_count(Assembler_GraphVisitor_d259::input_graph(Self::Asm::<Assembler_GraphVisitor_d259>(this)))
                 as usize,
             OpIndex::Invalid(),
@@ -112310,8 +112334,8 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
             return AssemblerOpInterface::<ReducerBase<GraphEmitter_4d23>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_b5166(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base.base, og_index, rep);
         }
         let old_inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
-        rt::local!(new_inputs, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         let predecessor_count = Block::PredecessorCount(Assembler_GraphVisitor_d259::current_block(Self::Asm::<
             Assembler_GraphVisitor_d259,
@@ -112340,7 +112364,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_call_OpIndex_i32_i32_const_77e65(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_call_OpIndex_i32_i32_const_77e65(map, input, predecessor_index, old_index));
                 new_pred = Block::NeighboringPredecessor(new_pred);
                 predecessor_index = predecessor_index.wrapping_sub(1);
             }
@@ -112360,7 +112384,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
             // Filling {new_inputs}: we iterate the new predecessors, and, for each
             // predecessor, we check the index of the input corresponding to the old
             // predecessor, and we put it next in {new_inputs}.
-            SmallVector_OpIndex_64::base_clear_85319(new_inputs);
+            <base_SmallVector_fb147<OpIndex, 64>>::base_clear_85319(new_inputs);
             predecessor_index = predecessor_count.wrapping_sub(1);
             new_pred = Block::LastPredecessor(Assembler_GraphVisitor_d259::current_block(Self::Asm::<
                 Assembler_GraphVisitor_d259,
@@ -112373,22 +112397,22 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                 // MapToNewGraph with {predecessor_index} so that we get an OpIndex that
                 // is from a predecessor rather than one that comes from a Variable
                 // merged in the current block.
-                SmallVector_OpIndex_64::push_back(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_call_OpIndex_i32_i32_const_77e65(map, input, predecessor_index, old_index));
+                <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_inputs, GraphVisitor_AssembleOutputGraphPhi_Lambda::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_call_OpIndex_i32_i32_const_77e65(map, input, predecessor_index, old_index));
                 predecessor_index = predecessor_index.wrapping_sub(1);
                 new_pred = Block::NeighboringPredecessor(new_pred);
             }
         }
-        if SmallVector_OpIndex_64::size(new_inputs) == 1 {
+        if <base_SmallVector_fb147<OpIndex, 64>>::size(new_inputs) == 1 {
             // This Operation used to be a Phi in a Merge, but since one (or more) of
             // the inputs of the merge have been removed, there is no need for a Phi
             // anymore.
-            return *SmallVector_OpIndex_64::op_index(new_inputs, 0);
+            return *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_inputs, 0);
         }
         __Cr_reverse_T_T_54_e3b37::<OpIndex>(
-            SmallVector_OpIndex_64::begin(new_inputs),
-            SmallVector_OpIndex_64::end(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::begin(new_inputs),
+            <base_SmallVector_fb147<OpIndex, 64>>::end(new_inputs),
         );
-        RequiredOptimizationReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_0b73d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this)).base_GraphVisitor_4c4c.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
+        RequiredOptimizationReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_0b73d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this)).base_GraphVisitor_4c4c.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
     #[inline]
@@ -112409,23 +112433,23 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
 
     #[inline]
     pub unsafe fn turboshaft_VisitAllBlocks_0_484_cbdb5(this: *mut Self) {
-        rt::local!(visit_stack, SmallVector_const_Block_ptr_128);
-        SmallVector_const_Block_ptr_128::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
+        rt::local!(visit_stack, base_SmallVector_fb147<*const Block, 128>);
+        <base_SmallVector_fb147<*const Block, 128>>::ctor::<{ base_kInlineSize_2d434 }>(visit_stack);
         let _visit_stack = rt::guard(visit_stack);
-        SmallVector_const_Block_ptr_128::push_back(
+        <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(
             visit_stack,
             Graph::StartBlock_const(Assembler_GraphVisitor_d259::input_graph(
                 Self::Asm::<Assembler_GraphVisitor_d259>(this),
             )),
         );
-        while !SmallVector_const_Block_ptr_128::empty(visit_stack) {
-            let block = *SmallVector_const_Block_ptr_128::back(visit_stack);
-            SmallVector_const_Block_ptr_128::base_pop_back_usize_7af63(visit_stack, 1);
+        while !<base_SmallVector_fb147<*const Block, 128>>::empty(visit_stack) {
+            let block = *<base_SmallVector_fb147<*const Block, 128>>::back(visit_stack);
+            <base_SmallVector_fb147<*const Block, 128>>::base_pop_back_usize_7af63(visit_stack, 1);
             Self::turboshaft_VisitBlock_0_Block_ptr_502_8b91f(this, block);
             Self::turboshaft_ProcessWaitingCloningAndInlining_0_743_93d04(this);
             let mut child = (*block).base.base.LastChild();
             while !child.is_null() {
-                SmallVector_const_Block_ptr_128::push_back(visit_stack, child);
+                <base_SmallVector_fb147<*const Block, 128>>::base_push_back_T_935c9(visit_stack, child);
                 child = (*child).base.base.NeighboringChild();
             }
         }
@@ -112507,8 +112531,8 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         // Visiting everything, updating Phi mappings, and emitting non-phi
         // operations.
@@ -112588,8 +112612,8 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_d259::input_graph(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
@@ -112614,7 +112638,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                 ) {
                     let new_index =
                         Self::turboshaft_VisitOpNoMappingUpdate_0_OpIndex_Block_ptr_655_d8d59(this, index, input_block);
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_d259::current_block(Self::Asm::<Assembler_GraphVisitor_d259>(this))
                         .is_null()
                     {
@@ -112654,7 +112678,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_c0eae(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -112719,8 +112743,8 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         // backedge input), so visiting all Phis first is safe.
 
         // Visiting Phis and collecting their new OpIndices.
-        rt::local!(new_phi_values, SmallVector_OpIndex_64);
-        SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
+        rt::local!(new_phi_values, base_SmallVector_fb147<OpIndex, 64>);
+        <base_SmallVector_fb147<OpIndex, 64>>::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
         let _new_phi_values = rt::guard(new_phi_values);
         let range_1 = Graph::OperationIndices(
             Assembler_GraphVisitor_d259::input_graph(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
@@ -112761,7 +112785,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                         ),
                         -1,
                     );
-                    SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
+                    <base_SmallVector_fb147<OpIndex, 64>>::base_push_back_T_935c9(new_phi_values, new_index);
                     if Assembler_GraphVisitor_d259::current_block(Self::Asm::<Assembler_GraphVisitor_d259>(this))
                         .is_null()
                     {
@@ -112801,7 +112825,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                     Self::turboshaft_CreateOldToNewMapping_OpIndex_OpIndex_c0eae(
                         this,
                         index,
-                        *SmallVector_OpIndex_64::op_index(new_phi_values, phi_num as usize),
+                        *<base_SmallVector_fb147<OpIndex, 64>>::op_index(new_phi_values, phi_num as usize),
                     );
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
@@ -114774,7 +114798,8 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         terminator: *const Operation,
         input_block: *const Block,
     ) {
-        if (*((Self::Asm::<Assembler_GraphVisitor_d259>(this) as *mut u8).add(32)
+        if (*((Self::Asm::<Assembler_GraphVisitor_d259>(this) as *mut u8)
+            .add(offset_of!(Assembler_GraphVisitor_d259, base_GraphVisitor_4c4c))
             as *const ReducerBase<GraphEmitter_4d23>))
             .CanAutoInlineBlocksWithSinglePredecessor()
             && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
@@ -114898,11 +114923,11 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         this: *mut Self,
         op: *const SwitchOp,
     ) -> OpIndex {
-        rt::local!(cases, SmallVector_Case_16);
-        SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
+        rt::local!(cases, base_SmallVector_fb147<SwitchOp_Case, 16>);
+        <base_SmallVector_fb147<SwitchOp_Case, 16>>::ctor::<{ base_kInlineSize_d7631 }>(cases);
         let _cases = rt::guard(cases);
         for mut c in rt::values((*op).cases.begin(), (*op).cases.end()) {
-            SmallVector_Case_16::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
+            <base_SmallVector_fb147<SwitchOp_Case, 16>>::emplace_back_i32_ref_Block_ptr_ref_BranchHint_ref_219(
                 cases,
                 &raw mut c.value,
                 &mut Self::MapToNewGraph(this, c.destination),
@@ -114921,7 +114946,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
             Self::turboshaft_MapToNewGraph_T_i32_263_c7863::<WordWithBits<32>>(this, SwitchOp::input(op), -1),
             Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(
                 Assembler_GraphVisitor_d259::graph_zone(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
-                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases),
+                base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16>(cases),
             ),
             Self::MapToNewGraph(this, (*op).default_case),
             (*op).default_hint,
@@ -114945,8 +114970,8 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         this: *mut Self,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        rt::local!(inputs, SmallVector_OpIndex_32);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_0b261::<32, 128, { base_kInlineSize_ac348 }>(
+        rt::local!(inputs, base_SmallVector_fb147<OpIndex, 32>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_0b261::<32, { base_kInlineSize_ac348 }>(
             inputs,
             this,
             OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>),
@@ -114961,7 +114986,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                 .base
                 .base
                 .base,
-            base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(inputs),
+            base_VectorOf_T_256_5c07f::<OpIndex, 32>(inputs),
             (*op).inlined,
             (*op).data,
         )
@@ -114973,13 +114998,13 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         let frame_state = OptionalV::<LazyFrameState>::new_OptionalOpIndex(
             Self::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_e10dd(this, CallOp::frame_state(op).base, -1),
         );
-        rt::local!(arguments, SmallVector_OpIndex_16);
-        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_0b261::<16, 64, { base_kInlineSize_d7631 }>(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 16>);
+        Self::turboshaft_MapToNewGraph_Vector_const_OpIndex_471_0b261::<16, { base_kInlineSize_d7631 }>(
+            &raw mut arguments,
             this,
             CallOp::arguments(op),
         );
-        let _arguments = rt::guard(arguments);
+        let _arguments = rt::guard(&raw mut arguments);
         UniformReducerAdapter_09ef::ReduceCall_V_CallTarget_731f(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this))
                 .base_GraphVisitor_4c4c
@@ -114991,7 +115016,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                 .base,
             callee,
             frame_state,
-            base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(arguments),
+            base_VectorOf_T_256_5c07f::<OpIndex, 16>(&raw mut arguments),
             (*op).descriptor,
             CallOp::Effects(op),
         )
@@ -115055,7 +115080,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
             if !(*op).effect_handlers.empty() {
                 // Similar logic as the catch scope, but effect handlers cannot be
                 // nested, so just set it and clear it after the reduction.
-                let output_handlers = Zone::AllocateVector::<EffectHandler>(
+                let output_handlers = Zone::internal_AllocateVector_usize_126_c0b9f::<EffectHandler>(
                     Graph::graph_zone(Assembler_GraphVisitor_d259::output_graph(Self::Asm::<
                         Assembler_GraphVisitor_d259,
                     >(this))),
@@ -115072,7 +115097,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                     } else {
                         (*output_handlers.op_index(i as usize)).block = std::ptr::null_mut::<Block>();
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Assembler_GraphVisitor_d259::set_effect_handlers_for_next_call(
                     Self::Asm::<Assembler_GraphVisitor_d259>(this),
@@ -115197,7 +115222,8 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                         break 'next;
                     }
                     ReducerBase::<GraphEmitter_4d23>::turboshaft_FixLoopPhi_PhiOp_ref_OpIndex_Block_ptr_1c104(
-                        (Self::Asm::<Assembler_GraphVisitor_d259>(this) as *mut u8).add(32)
+                        (Self::Asm::<Assembler_GraphVisitor_d259>(this) as *mut u8)
+                            .add(offset_of!(Assembler_GraphVisitor_d259, base_GraphVisitor_4c4c))
                             as *mut ReducerBase<GraphEmitter_4d23>,
                         input_phi,
                         phi_index,

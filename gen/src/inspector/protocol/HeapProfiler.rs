@@ -40,6 +40,7 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::{
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
+use rt::offset_of;
 
 // ------------- Enum values from types.
 
@@ -192,24 +193,16 @@ impl SamplingHeapProfileNode {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_CallFrame_unique_ptr_CallFrame_ref(
             serializer,
-            MakeSpan::<10>(c"callFrame".as_ptr() as *const [i8; 10]),
+            MakeSpan::<10>(rt::literal(b"callFrame\0")),
             (*this).m_callFrame,
         );
         ContainerSerializer::AddField_f64(
             serializer,
-            MakeSpan::<9>(c"selfSize".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"selfSize\0")),
             &raw const (*this).m_selfSize,
         );
-        ContainerSerializer::AddField_i32(
-            serializer,
-            MakeSpan::<3>(c"id".as_ptr() as *const [i8; 3]),
-            &raw const (*this).m_id,
-        );
-        ContainerSerializer::AddField_644b(
-            serializer,
-            MakeSpan::<9>(c"children".as_ptr() as *const [i8; 9]),
-            (*this).m_children,
-        );
+        ContainerSerializer::AddField_i32(serializer, MakeSpan::<3>(rt::literal(b"id\0")), &raw const (*this).m_id);
+        ContainerSerializer::AddField_644b(serializer, MakeSpan::<9>(rt::literal(b"children\0")), (*this).m_children);
         ContainerSerializer::EncodeStop(serializer);
     }
 }
@@ -322,19 +315,15 @@ impl SamplingHeapProfileSample {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_JsType) {
         rt::local!(serializer, ContainerSerializer);
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
-        ContainerSerializer::AddField_f64(
-            serializer,
-            MakeSpan::<5>(c"size".as_ptr() as *const [i8; 5]),
-            &raw const (*this).m_size,
-        );
+        ContainerSerializer::AddField_f64(serializer, MakeSpan::<5>(rt::literal(b"size\0")), &raw const (*this).m_size);
         ContainerSerializer::AddField_i32(
             serializer,
-            MakeSpan::<7>(c"nodeId".as_ptr() as *const [i8; 7]),
+            MakeSpan::<7>(rt::literal(b"nodeId\0")),
             &raw const (*this).m_nodeId,
         );
         ContainerSerializer::AddField_f64(
             serializer,
-            MakeSpan::<8>(c"ordinal".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(rt::literal(b"ordinal\0")),
             &raw const (*this).m_ordinal,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -426,14 +415,10 @@ impl SamplingHeapProfile {
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_SamplingHeapProfileNode_unique_ptr_SamplingHeapProfileNode_ref(
             serializer,
-            MakeSpan::<5>(c"head".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(rt::literal(b"head\0")),
             (*this).m_head,
         );
-        ContainerSerializer::AddField_5022(
-            serializer,
-            MakeSpan::<8>(c"samples".as_ptr() as *const [i8; 8]),
-            (*this).m_samples,
-        );
+        ContainerSerializer::AddField_5022(serializer, MakeSpan::<8>(rt::literal(b"samples\0")), (*this).m_samples);
         ContainerSerializer::EncodeStop(serializer);
     }
 }
@@ -450,7 +435,7 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_String16(serializer, MakeSpan::<6>(c"chunk".as_ptr() as *const [i8; 6]), chunk);
+        ObjectSerializer::AddField_String16(serializer, MakeSpan::<6>(rt::literal(b"chunk\0")), chunk);
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
@@ -470,7 +455,7 @@ impl Frontend {
         let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_unique_ptr_vector_i32(
             serializer,
-            MakeSpan::<12>(c"statsUpdate".as_ptr() as *const [i8; 12]),
+            MakeSpan::<12>(rt::literal(b"statsUpdate\0")),
             statsUpdate,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -491,14 +476,10 @@ impl Frontend {
         let _serializer = rt::guard(serializer);
         ObjectSerializer::AddField_i32(
             serializer,
-            MakeSpan::<17>(c"lastSeenObjectId".as_ptr() as *const [i8; 17]),
+            MakeSpan::<17>(rt::literal(b"lastSeenObjectId\0")),
             &raw const lastSeenObjectId,
         );
-        ObjectSerializer::AddField_f64(
-            serializer,
-            MakeSpan::<10>(c"timestamp".as_ptr() as *const [i8; 10]),
-            &raw const timestamp,
-        );
+        ObjectSerializer::AddField_f64(serializer, MakeSpan::<10>(rt::literal(b"timestamp\0")), &raw const timestamp);
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
             (*this).frontend_channel_,
             rt::same_bytes(CreateNotification(
@@ -520,15 +501,11 @@ impl Frontend {
         rt::local!(serializer, ObjectSerializer);
         ObjectSerializer::ctor(serializer);
         let _serializer = rt::guard(serializer);
-        ObjectSerializer::AddField_i32(serializer, MakeSpan::<5>(c"done".as_ptr() as *const [i8; 5]), &raw const done);
-        ObjectSerializer::AddField_i32(
-            serializer,
-            MakeSpan::<6>(c"total".as_ptr() as *const [i8; 6]),
-            &raw const total,
-        );
+        ObjectSerializer::AddField_i32(serializer, MakeSpan::<5>(rt::literal(b"done\0")), &raw const done);
+        ObjectSerializer::AddField_i32(serializer, MakeSpan::<6>(rt::literal(b"total\0")), &raw const total);
         ObjectSerializer::AddField_optional_bool(
             serializer,
-            MakeSpan::<9>(c"finished".as_ptr() as *const [i8; 9]),
+            MakeSpan::<9>(rt::literal(b"finished\0")),
             &raw const finished,
         );
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolNotification)(
@@ -898,15 +875,23 @@ pub static CollectGarbageCallbackImpl_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(CollectGarbageCallbackImpl, base_Callback) as isize),
         type_info: std::ptr::null(),
         slots: DomainDispatcher_Callback_vtable {
             destroy: |p0| unsafe {
-                CollectGarbageCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut CollectGarbageCallbackImpl)
+                CollectGarbageCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CollectGarbageCallbackImpl, base_Callback))
+                        as *mut CollectGarbageCallbackImpl,
+                )
             },
             delete: |p0| unsafe {
-                CollectGarbageCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut CollectGarbageCallbackImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                CollectGarbageCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CollectGarbageCallbackImpl, base_Callback))
+                        as *mut CollectGarbageCallbackImpl,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(CollectGarbageCallbackImpl, base_Callback)) as *mut rt::c_void
+                );
             },
         },
     },
@@ -1141,7 +1126,7 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_String16(
                     serializer,
-                    MakeSpan::<21>(c"heapSnapshotObjectId".as_ptr() as *const [i8; 21]),
+                    MakeSpan::<21>(rt::literal(b"heapSnapshotObjectId\0")),
                     out_heapSnapshotObjectId,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -1330,7 +1315,7 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_RemoteObject(
                     serializer,
-                    MakeSpan::<7>(c"result".as_ptr() as *const [i8; 7]),
+                    MakeSpan::<7>(rt::literal(b"result\0")),
                     out_result,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -1379,7 +1364,7 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_SamplingHeapProfile(
                     serializer,
-                    MakeSpan::<8>(c"profile".as_ptr() as *const [i8; 8]),
+                    MakeSpan::<8>(rt::literal(b"profile\0")),
                     out_profile,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -1741,7 +1726,7 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_unique_ptr_SamplingHeapProfile(
                     serializer,
-                    MakeSpan::<8>(c"profile".as_ptr() as *const [i8; 8]),
+                    MakeSpan::<8>(rt::literal(b"profile\0")),
                     out_profile,
                 );
                 unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
@@ -2010,15 +1995,23 @@ pub static TakeHeapSnapshotCallbackImpl_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(TakeHeapSnapshotCallbackImpl, base_Callback) as isize),
         type_info: std::ptr::null(),
         slots: DomainDispatcher_Callback_vtable {
             destroy: |p0| unsafe {
-                TakeHeapSnapshotCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut TakeHeapSnapshotCallbackImpl)
+                TakeHeapSnapshotCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TakeHeapSnapshotCallbackImpl, base_Callback))
+                        as *mut TakeHeapSnapshotCallbackImpl,
+                )
             },
             delete: |p0| unsafe {
-                TakeHeapSnapshotCallbackImpl::dtor((p0 as *mut u8).sub(8) as *mut TakeHeapSnapshotCallbackImpl);
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                TakeHeapSnapshotCallbackImpl::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TakeHeapSnapshotCallbackImpl, base_Callback))
+                        as *mut TakeHeapSnapshotCallbackImpl,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(TakeHeapSnapshotCallbackImpl, base_Callback)) as *mut rt::c_void
+                );
             },
         },
     },

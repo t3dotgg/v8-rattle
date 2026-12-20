@@ -7160,7 +7160,7 @@ impl InterpreterJSCallAssembler {
                     ),
                     InterpreterAssembler::LoadRegisterAtOperandIndex(
                         this as *mut InterpreterAssembler,
-                        kFirstArgumentOperandIndex.wrapping_add(1),
+                        kFirstArgumentOperandIndex + 1,
                     ),
                 );
             }
@@ -7180,11 +7180,11 @@ impl InterpreterJSCallAssembler {
                     ),
                     InterpreterAssembler::LoadRegisterAtOperandIndex(
                         this as *mut InterpreterAssembler,
-                        kFirstArgumentOperandIndex.wrapping_add(1),
+                        kFirstArgumentOperandIndex + 1,
                     ),
                     InterpreterAssembler::LoadRegisterAtOperandIndex(
                         this as *mut InterpreterAssembler,
-                        kFirstArgumentOperandIndex.wrapping_add(2),
+                        kFirstArgumentOperandIndex + 2,
                     ),
                 );
             }
@@ -9136,7 +9136,7 @@ impl TestTypeOfAssembler {
             labels[8],
             &raw mut cases as *const i32,
             &raw mut labels as *mut *mut CodeAssemblerLabel,
-            num_cases.wrapping_sub(1) as usize,
+            (num_cases - 1) as usize,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_number);
         CodeAssembler::Comment(

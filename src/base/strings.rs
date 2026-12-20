@@ -33,7 +33,7 @@ pub unsafe fn HexValue(mut c: u32) -> i32 {
     if c <= 9 {
         return c as i32;
     }
-    c = (c | 0x20).wrapping_sub((b'a' as i32 - b'0' as i32) as u32); // detect 0x11..0x16 and 0x31..0x36.
+    c = (c | 0x20).wrapping_sub((b'a' as u32).wrapping_sub(b'0' as u32)); // detect 0x11..0x16 and 0x31..0x36.
     if c <= 5 {
         return c.wrapping_add(10) as i32;
     }
@@ -43,7 +43,7 @@ pub unsafe fn HexValue(mut c: u32) -> i32 {
 #[inline]
 pub unsafe fn HexCharOfValue(value: i32) -> i8 {
     if value < 10 {
-        return value.wrapping_add(b'0' as i32) as i8;
+        return (value + b'0' as i32) as i8;
     }
-    value.wrapping_sub(10).wrapping_add(b'A' as i32) as i8
+    (value - 10).wrapping_add(b'A' as i32) as i8
 }

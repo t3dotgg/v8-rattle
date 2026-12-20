@@ -606,7 +606,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                 &raw mut chars,
                 String_::Get(one_byte_string.internal_op_arrow_const_e867b().op_arrow(), i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
@@ -1045,7 +1045,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                 &raw mut chars,
                 String_::Get(two_bytes_string.internal_op_arrow_const_e867b().op_arrow(), i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
@@ -1108,7 +1108,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
         // Externalize it to a two-bytes external string. The resource needs to
         // match the string content so we copy the array into a NUL-terminated
         // heap buffer that the resource takes ownership of.
-        let resource_data = NewArray::<u16>(kLength.wrapping_add(1) as usize);
+        let resource_data = NewArray::<u16>((kLength + 1) as usize);
         rt::memmove_inline(
             resource_data,
             ConcurrentStringTest_InspectTwoByteExternalizing_Test_TestBody_two_byte_array.p() as *const u16,
@@ -1657,7 +1657,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                 &raw mut chars,
                 String_::Get(thin_string.internal_op_arrow_const_e867b().op_arrow(), i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
@@ -2228,7 +2228,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                 &raw mut chars,
                 String_::Get(thin_string.internal_op_arrow_const_e867b().op_arrow(), i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
@@ -2291,7 +2291,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
         // Externalize it to a two-bytes external string. The resource needs to
         // match the string content so we copy the array into a NUL-terminated
         // heap buffer that the resource takes ownership of.
-        let resource_data = NewArray::<u16>(kLength.wrapping_add(1) as usize);
+        let resource_data = NewArray::<u16>((kLength + 1) as usize);
         rt::memmove_inline(
             resource_data,
             ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_TestBody_two_byte_array.p() as *const u16,

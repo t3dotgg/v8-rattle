@@ -53,8 +53,7 @@ impl StubCache {
         // Using only the low bits in 64-bit mode is unlikely to increase the
         // risk of collision even if the heap is spread over an area larger than
         // 4Gb (and not at all if it isn't).
-        let map_low32bits =
-            (map.base.base.ptr() ^ map.base.base.ptr().wrapping_shr(Self::kPrimaryTableBits as u32)) as u32;
+        let map_low32bits = (map.base.base.ptr() ^ (map.base.base.ptr() >> Self::kPrimaryTableBits)) as u32;
         // Base the offset on a simple combination of name and map.
         let key = map_low32bits.wrapping_add(field);
         key as i32 & ((Self::kPrimaryTableSize - 1) << Self::kCacheIndexShift)
@@ -71,7 +70,7 @@ impl StubCache {
         let name_low32bits = name.base.base.ptr() as u32;
         let map_low32bits = old_map.base.base.ptr() as u32;
         let mut key = map_low32bits.wrapping_add(name_low32bits);
-        key = key.wrapping_add(key.wrapping_shr(Self::kSecondaryTableBits as u32));
+        key = key.wrapping_add(key >> Self::kSecondaryTableBits);
         key as i32 & ((Self::kSecondaryTableSize - 1) << Self::kCacheIndexShift)
     }
 

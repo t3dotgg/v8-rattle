@@ -541,7 +541,7 @@ impl MeasureMemoryDelegate {
                         other_size.wrapping_add(shared_size),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let v8_result =

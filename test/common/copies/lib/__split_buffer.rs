@@ -57,7 +57,7 @@ impl __split_buffer_size_layout_61b9 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_path_path_ptr(
-            this as *mut allocator<path>,
+            &raw mut (*this).__front_cap_ as *mut allocator<path>,
             *__first,
             last,
             new_begin,
@@ -79,7 +79,12 @@ impl __split_buffer_size_layout_b65a {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_ab21(this as *mut allocator<TestPartResult>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_ab21(
+            &raw mut (*this).__front_cap_ as *mut allocator<TestPartResult>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -97,7 +102,12 @@ impl __split_buffer_size_layout_8155 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3af3(this as *mut allocator<TestProperty>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_3af3(
+            &raw mut (*this).__front_cap_ as *mut allocator<TestProperty>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -115,7 +125,12 @@ impl __split_buffer_size_layout_d2d1 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_2d9d(this as *mut allocator<TraceInfo>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_2d9d(
+            &raw mut (*this).__front_cap_ as *mut allocator<TraceInfo>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);

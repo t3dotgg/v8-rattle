@@ -7,7 +7,7 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__algorithm::binary_search::binary_search;
 use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8e2cf;
-use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_1a62f;
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_6a32d;
 use crate::lib::__algorithm::lower_bound::{__Cr_lower_bound_T_T_T_103_2f093, __Cr_lower_bound_T_T_T_103_afb89};
 use crate::lib::__algorithm::sort::sort_ObjectData_ptr_ptr;
 use crate::lib::initializer_list::initializer_list;
@@ -111,7 +111,10 @@ impl<T: Copy> ZoneCompactSet<T> {
         // we can't use in the `data_` pointer).
         Zone::internal_New_T_102_41a51::<base_Vector_02473<*mut U>>(
             zone,
-            base_Vector_02473::<*mut U>::new_T_usize(Zone::AllocateArray::<*mut U>(zone, size), size),
+            base_Vector_02473::<*mut U>::new_T_usize(
+                Zone::internal_AllocateArray_usize_115_76b27::<*mut U>(zone, size),
+                size,
+            ),
         )
     }
 
@@ -261,7 +264,7 @@ impl ZoneCompactSet<MapRef> {
         let mut i: usize = 0;
         while i < (*other).size::<ObjectData>() {
             Self::insert(this, (*other).internal_at_usize_const_2c610(i), zone);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -348,7 +351,7 @@ pub unsafe fn op_eq(lhs: ZoneCompactSet<MapRef>, rhs: ZoneCompactSet<MapRef>) ->
     if lhs.is_list() && rhs.is_list() {
         let lhs_list = lhs.list::<ObjectData>();
         let rhs_list = rhs.list::<ObjectData>();
-        return __Cr_equal_T_T_T_T_315_1a62f::<*mut ObjectData>(
+        return __Cr_equal_T_T_T_T_315_6a32d::<*mut ObjectData>(
             (*lhs_list).begin(),
             (*lhs_list).end(),
             (*rhs_list).begin(),
@@ -376,7 +379,7 @@ pub unsafe fn op_shl_MapRef(os: *mut ostream, set: ZoneCompactSet<MapRef>) -> *m
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
         }
         op_shl(os, set.internal_at_usize_const_2c610(i).base.base);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     os
 }

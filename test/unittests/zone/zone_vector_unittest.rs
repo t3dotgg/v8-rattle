@@ -894,7 +894,7 @@ impl ZoneVectorTest {
     #[inline]
     pub unsafe fn Basic_Trivial(this: *mut Self) {
         // Constructor with definition.
-        let mut v = ZoneVector::<Trivial>::new_usize_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::internal_new_usize_T_Zone_ptr_9f577(
             1,
             Trivial::new(1),
             WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
@@ -908,7 +908,7 @@ impl ZoneVectorTest {
         );
         LiveSet_Trivial::CheckEmpty(live_set_Trivial());
         // Constructor with initializer list.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3)] as *const [Trivial; 3] as *const Trivial,
                 __size_: 3,
@@ -975,7 +975,7 @@ impl ZoneVectorTest {
                 initializer_list::<i32> { __begin_: &[1i32, 2, 3] as *const [i32; 3] as *const i32, __size_: 3 },
             );
             // Copy assignment without growth.
-            let mut v3 = ZoneVector::<Trivial>::new_T_Zone_ptr(
+            let mut v3 = ZoneVector::<Trivial>::new_T(
                 initializer_list::<Trivial> {
                     __begin_: &[Trivial::new(4), Trivial::new(5), Trivial::new(6)] as *const [Trivial; 3]
                         as *const Trivial,
@@ -1216,7 +1216,7 @@ impl ZoneVectorTest {
     #[inline]
     pub unsafe fn Assign_Trivial(this: *mut Self) {
         // Assign with sufficient capacity.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3)] as *const [Trivial; 3] as *const Trivial,
                 __size_: 3,
@@ -1239,7 +1239,7 @@ impl ZoneVectorTest {
             initializer_list::<i32> { __begin_: &[5i32, 5, 5] as *const [i32; 3] as *const i32, __size_: 3 },
         );
         // Assign with capacity growth.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1)] as *const [Trivial; 1] as *const Trivial,
                 __size_: 1,
@@ -2094,7 +2094,7 @@ impl ZoneVectorTest {
     #[inline]
     pub unsafe fn Insert_Trivial(this: *mut Self) {
         // Check that we can insert (by iterator) in the right positions.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(2), Trivial::new(4)] as *const [Trivial; 2] as *const Trivial,
                 __size_: 2,
@@ -2132,7 +2132,7 @@ impl ZoneVectorTest {
             initializer_list::<i32> { __begin_: &[1i32, 2, 3, 4, 5] as *const [i32; 5] as *const i32, __size_: 5 },
         );
         // Check that we can insert (by count) in the right positions.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(2), Trivial::new(4)] as *const [Trivial; 2] as *const Trivial,
                 __size_: 2,
@@ -2176,7 +2176,7 @@ impl ZoneVectorTest {
             initializer_list::<i32> { __begin_: &[1i32, 2, 3, 4, 5] as *const [i32; 5] as *const i32, __size_: 5 },
         );
         // Test "case 1" of sufficient capacity in PrepareForInsertion.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3), Trivial::new(4), Trivial::new(5)]
                     as *const [Trivial; 5] as *const Trivial,
@@ -2212,7 +2212,7 @@ impl ZoneVectorTest {
             },
         );
         // Test "case 2" of sufficient capacity in PrepareForInsertion.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3), Trivial::new(4), Trivial::new(5)]
                     as *const [Trivial; 5] as *const Trivial,
@@ -2243,7 +2243,7 @@ impl ZoneVectorTest {
         LiveSet_Trivial::CheckEmpty(live_set_Trivial());
         // For good measure, test the edge case where we're inserting exactly
         // as many elements as we're moving.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3), Trivial::new(4)] as *const [Trivial; 4]
                     as *const Trivial,
@@ -2740,7 +2740,7 @@ impl ZoneVectorTest {
     #[inline]
     pub unsafe fn Erase_Trivial(this: *mut Self) {
         // Erase one element.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3)] as *const [Trivial; 3] as *const Trivial,
                 __size_: 3,
@@ -2756,7 +2756,7 @@ impl ZoneVectorTest {
             initializer_list::<i32> { __begin_: &[1i32, 3] as *const [i32; 2] as *const i32, __size_: 2 },
         );
         // Erase a range.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3), Trivial::new(4)] as *const [Trivial; 4]
                     as *const Trivial,
@@ -2777,7 +2777,7 @@ impl ZoneVectorTest {
             initializer_list::<i32> { __begin_: &[1i32, 4] as *const [i32; 2] as *const i32, __size_: 2 },
         );
         // Erase first element.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3)] as *const [Trivial; 3] as *const Trivial,
                 __size_: 3,
@@ -2793,7 +2793,7 @@ impl ZoneVectorTest {
             initializer_list::<i32> { __begin_: &[2i32, 3] as *const [i32; 2] as *const i32, __size_: 2 },
         );
         // Erase last element.
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3)] as *const [Trivial; 3] as *const Trivial,
                 __size_: 3,
@@ -2809,7 +2809,7 @@ impl ZoneVectorTest {
             initializer_list::<i32> { __begin_: &[1i32, 2] as *const [i32; 2] as *const i32, __size_: 2 },
         );
         // Erase nothing (empty range).
-        let mut v = ZoneVector::<Trivial>::new_T_Zone_ptr(
+        let mut v = ZoneVector::<Trivial>::new_T(
             initializer_list::<Trivial> {
                 __begin_: &[Trivial::new(1), Trivial::new(2), Trivial::new(3)] as *const [Trivial; 3] as *const Trivial,
                 __size_: 3,

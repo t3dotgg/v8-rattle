@@ -969,7 +969,7 @@ impl BytecodeGraphBuilder_Environment {
                     CommonOperatorBuilder::Projection(Self::common(this), i as usize),
                     node,
                 );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1015,7 +1015,7 @@ impl BytecodeGraphBuilder_Environment {
                 *ZoneVector::<*mut Node>::op_index(&raw mut (*other).values_, i as usize),
                 control,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < Self::register_count(this) {
@@ -1032,7 +1032,7 @@ impl BytecodeGraphBuilder_Environment {
                 *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, index as usize) =
                     JSGraph::OptimizedOutConstant(BytecodeGraphBuilder::jsgraph(Self::builder(this))).to_Node_ptr();
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if liveness.is_null() || BytecodeLivenessState::AccumulatorIsLive(liveness) {
             *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, Self::accumulator_base(this) as usize) =
@@ -1084,7 +1084,7 @@ impl BytecodeGraphBuilder_Environment {
                     control,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < Self::register_count(this) {
@@ -1100,7 +1100,7 @@ impl BytecodeGraphBuilder_Environment {
                         control,
                     );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // The accumulator should not be live on entry.
         if !(*this).generator_state_.is_null() {
@@ -1210,7 +1210,7 @@ impl BytecodeGraphBuilder_Environment {
                 );
                 *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, i as usize) = rename;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < Self::register_count(this) {
@@ -1231,7 +1231,7 @@ impl BytecodeGraphBuilder_Environment {
                     Self::register_base(this).wrapping_add(i) as usize,
                 ) = rename;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if liveness.is_null() || BytecodeLivenessState::AccumulatorIsLive(liveness) {
             let rename = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -1517,7 +1517,7 @@ impl BytecodeGraphBuilder {
         // We use negative indices for some parameters.
         let index = parameter_index.wrapping_sub(ParameterInfo::kMinIndex) as usize;
         if ZoneVector::<*mut Node>::size(&raw const (*this).cached_parameters_) <= index {
-            ZoneVector::<*mut Node>::resize_T(
+            ZoneVector::<*mut Node>::internal_resize_usize_T_6a373(
                 &raw mut (*this).cached_parameters_,
                 index.wrapping_add(1),
                 &std::ptr::null_mut::<Node>(),
@@ -4250,7 +4250,7 @@ impl BytecodeGraphBuilder {
         arg_count: i32,
     ) -> *const *mut Node {
         let arity = JSCallOrConstructNode::ArityForArgc(arg_count);
-        let all = Zone::AllocateArray::<*mut Node>(Self::local_zone(this), arity as usize);
+        let all = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
         let mut cursor: i32 = 0;
         let v_1 = cursor;
         cursor = v_1.wrapping_add(1);
@@ -4577,7 +4577,7 @@ impl BytecodeGraphBuilder {
         let arg_count = reg_count as i32;
         // arity is args.
         let arity = arg_count;
-        let all = Zone::AllocateArray::<*mut Node>(Self::local_zone(this), arity as usize);
+        let all = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
         let first_arg_index = receiver.index();
         for i in 0..reg_count as i32 {
             *all.offset(i as isize) = BytecodeGraphBuilder_Environment::LookupRegister(
@@ -4657,7 +4657,7 @@ impl BytecodeGraphBuilder {
         arg_count: i32,
     ) -> *const *mut Node {
         let arity = JSCallOrConstructNode::ArityForArgc(arg_count);
-        let all = Zone::AllocateArray::<*mut Node>(Self::local_zone(this), arity as usize);
+        let all = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
         let mut cursor: i32 = 0;
         let v_1 = cursor;
         cursor = v_1.wrapping_add(1);
@@ -4760,7 +4760,8 @@ impl BytecodeGraphBuilder {
         // forwarded.
         let arg_count: i32 = 0;
         let arity: i32 = 3;
-        let construct_args = Zone::AllocateArray::<*mut Node>(Self::local_zone(this), arity as usize);
+        let construct_args =
+            Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
         let mut cursor: i32 = 0;
         let v_1 = cursor;
         cursor = v_1.wrapping_add(1);
@@ -6307,7 +6308,7 @@ impl BytecodeGraphBuilder {
         rt::check!(_cmp, V8_Fatal, c"0 == first_reg.index()");
         let register_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as i32;
         let parameter_count_without_receiver =
-            (BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32).wrapping_sub(1);
+            BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32 - 1;
         let suspend_id = JSGraph::SmiConstant(
             Self::jsgraph(this),
             BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 3) as i32,
@@ -6327,8 +6328,11 @@ impl BytecodeGraphBuilder {
         // are live.
         // TODO(leszeks): We could get this count from liveness rather than the
         // register list.
-        let value_input_count: i32 = 3i32.wrapping_add(parameter_count_without_receiver).wrapping_add(register_count);
-        let value_inputs = Zone::AllocateArray::<*mut Node>(Self::local_zone(this), value_input_count as usize);
+        let value_input_count: i32 = (3 + parameter_count_without_receiver).wrapping_add(register_count);
+        let value_inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+            Self::local_zone(this),
+            value_input_count as usize,
+        );
         *value_inputs.add(0) = generator;
         *value_inputs.add(1) = suspend_id;
         *value_inputs.add(2) = offset;
@@ -6351,7 +6355,7 @@ impl BytecodeGraphBuilder {
                 while count_written < index_in_parameters_and_registers {
                     *value_inputs.offset(3i32.wrapping_add({
                         let v_2 = count_written;
-                        count_written = v_2.wrapping_add(1);
+                        count_written += 1;
                         v_2
                     }) as isize) = JSGraph::OptimizedOutConstant(Self::jsgraph(this)).to_Node_ptr();
                 }
@@ -6488,7 +6492,7 @@ impl BytecodeGraphBuilder {
             BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
         );
         let parameter_count_without_receiver =
-            (BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32).wrapping_sub(1);
+            BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32 - 1;
         // Mapping between registers and array indices must match that used in
         // InterpreterAssembler::ExportParametersAndRegisterFile.
         let mut i: i32 = 0;
@@ -6509,7 +6513,7 @@ impl BytecodeGraphBuilder {
                     BytecodeGraphBuilder_Environment::kDontAttachFrameState,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Update the accumulator with the generator's input_or_debug_pos.
         let input_or_debug_pos = Self::NewNode_Operator_ptr_Node_ptr_131(
@@ -7193,7 +7197,8 @@ impl BytecodeGraphBuilder {
     pub unsafe fn EnsureInputBufferSize(this: *mut Self, mut size: i32) -> *mut *mut Node {
         if size > (*this).input_buffer_size_ {
             size = size.wrapping_add(Self::kInputBufferSizeIncrement).wrapping_add((*this).input_buffer_size_);
-            (*this).input_buffer_ = Zone::AllocateArray::<*mut Node>(Self::local_zone(this), size as usize);
+            (*this).input_buffer_ =
+                Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), size as usize);
             (*this).input_buffer_size_ = size;
         }
         (*this).input_buffer_

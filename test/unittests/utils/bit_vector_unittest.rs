@@ -5996,7 +5996,7 @@ impl BitVectorTest_BoundedAddRemoveAndCopyFrom_Test {
                             ),
                         );
                         for i in 0..kLength {
-                            if i.wrapping_mul(7).wrapping_add(3) % 5 < 2 {
+                            if (i * 7 + 3) % 5 < 2 {
                                 BitVector::Add(src, i);
                             }
                         }

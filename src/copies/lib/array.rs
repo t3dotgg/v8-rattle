@@ -12,6 +12,7 @@
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::include::cppgc::internal::persistent_node::PersistentNode;
 use crate::include::v8_internal::ExternalPointerTag;
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_258_7fa05;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::empty::__empty;
@@ -177,6 +178,18 @@ impl __Cr_array_92459<*mut Node> {
     pub unsafe fn op_index(this: *mut Self, p1: usize) -> *mut *mut Node {
         __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"array:428: libc++ Hardening assertion false failed: cannot call array<T, 0>::operator[] on a zero-sized array\n".as_ptr())
     }
+}
+
+#[inline]
+pub unsafe fn op_eq_ValueNode_ptr_6(
+    __x: *const __Cr_array_b7f31<*mut ValueNode, 6>,
+    __y: *const __Cr_array_b7f31<*mut ValueNode, 6>,
+) -> bool {
+    __Cr_equal_T_T_T_258_7fa05::<*mut ValueNode>(
+        __Cr_array_b7f31::<*mut ValueNode, 6>::begin_const(__x),
+        __Cr_array_b7f31::<*mut ValueNode, 6>::end_const(__x),
+        __Cr_array_b7f31::<*mut ValueNode, 6>::begin_const(__y),
+    )
 }
 
 #[inline]

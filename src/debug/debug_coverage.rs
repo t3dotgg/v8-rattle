@@ -96,7 +96,7 @@ impl SharedToCounterMap {
             &SharedToCounterMap_Add_Lambda { _empty: 0 },
         );
         let old_count = (*entry).value;
-        if u32::MAX.wrapping_sub(count) < old_count {
+        if u32::MAX - count < old_count {
             (*entry).value = u32::MAX;
         } else {
             (*entry).value = old_count.wrapping_add(count);
@@ -183,7 +183,7 @@ pub unsafe fn GetSortedBlockData(
         let until_pos = CoverageInfo::slots_end_source_position(coverage_info.op_arrow(), i);
         let count = CoverageInfo::slots_block_count(coverage_info.op_arrow(), i);
         vector_CoverageBlock::emplace_back_i32_ref_i32_ref_i32_ref(ret, start_pos, until_pos, count);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     SortBlockData(ret);
     core::mem::forget(_result);
@@ -500,7 +500,7 @@ pub unsafe fn ResetAllBlockCounts(isolate: *mut Isolate, shared: internal_Tagged
     let mut i: i32 = 0;
     while i < CoverageInfo::slot_count(coverage_info.op_arrow()) {
         CoverageInfo::ResetBlockCount(coverage_info.op_arrow(), i);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -899,7 +899,7 @@ impl Coverage {
                             }
                             vector_CoverageFunction::emplace_back_CoverageFunction_ref(functions, &raw mut function);
                         }
-                        declared_function_index = declared_function_index.wrapping_add(1);
+                        declared_function_index += 1;
                     }
                     // Remove entries for scripts that have no coverage.
                     if vector_CoverageFunction::empty(functions) {

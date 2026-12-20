@@ -17,7 +17,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, v8_flags};
@@ -324,7 +324,7 @@ pub unsafe fn CompileSync(
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_3.p(), data);
+                    UniqueCopyOf_Vector_const_u8(t_3.p(), data);
                     t_3.live()
                 });
                 t_2.live()
@@ -392,8 +392,8 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     // Limit the maximum module size to avoid OOM.
     FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).wasm_max_module_size, (256 * KB) as usize);
     let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
-    let data_vec = base_Vector_d161b::<u8>::new_T_usize(data, size.wrapping_sub(1));
-    let config = *data.add(size.wrapping_sub(1));
+    let data_vec = base_Vector_d161b::<u8>::new_T_usize(data, size - 1);
+    let config = *data.add(size - 1);
     rt::local!(streaming_result, CompilationResult);
     CompileStreaming(streaming_result, support, enabled_features, data_vec, config);
     let _streaming_result = rt::guard(streaming_result);

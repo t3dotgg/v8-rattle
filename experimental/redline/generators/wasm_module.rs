@@ -295,7 +295,7 @@ pub unsafe fn EncodeU32(buf: *mut vector_JsType, mut value: u32) {
         if value != 0 {
             byte |= 0x80;
         }
-        vector_JsType::__Cr_push_back_T_7444b(buf, byte);
+        vector_JsType::__Cr_push_back_T_6a5d9(buf, byte);
         if value == 0 {
             break;
         }
@@ -313,7 +313,7 @@ pub unsafe fn EncodeI32(buf: *mut vector_JsType, mut value: i32) {
         } else {
             byte |= 0x80;
         }
-        vector_JsType::__Cr_push_back_T_7444b(buf, byte);
+        vector_JsType::__Cr_push_back_T_6a5d9(buf, byte);
     }
 }
 
@@ -328,21 +328,21 @@ pub unsafe fn EncodeI64(buf: *mut vector_JsType, mut value: isize) {
         } else {
             byte |= 0x80;
         }
-        vector_JsType::__Cr_push_back_T_7444b(buf, byte);
+        vector_JsType::__Cr_push_back_T_6a5d9(buf, byte);
     }
 }
 
 pub unsafe fn EncodeF32(buf: *mut vector_JsType, value: f32) {
     let bits: u32 = rt::bit_cast(value);
     for i in 0..4usize {
-        vector_JsType::__Cr_push_back_T_780bf(buf, (bits.wrapping_shr(8usize.wrapping_mul(i) as u32) & 0xFF) as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(buf, (bits.wrapping_shr((8 * i) as u32) & 0xFF) as u8);
     }
 }
 
 pub unsafe fn EncodeF64(buf: *mut vector_JsType, value: f64) {
     let bits: usize = rt::bit_cast(value);
     for i in 0..8usize {
-        vector_JsType::__Cr_push_back_T_780bf(buf, (bits.wrapping_shr(8usize.wrapping_mul(i) as u32) & 0xFF) as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(buf, (bits.wrapping_shr((8 * i) as u32) & 0xFF) as u8);
     }
 }
 
@@ -352,7 +352,7 @@ pub unsafe fn EncodeString(buf: *mut vector_JsType, str_: *const basic_string<i8
         <basic_string<i8>>::__Cr_begin_const_a7072(str_).__i_,
         <basic_string<i8>>::__Cr_end_const_83253(str_).__i_,
     ) {
-        vector_JsType::__Cr_push_back_T_780bf(buf, c as u8);
+        vector_JsType::__Cr_push_back_T_65ae3(buf, c as u8);
     }
 }
 
@@ -397,10 +397,10 @@ impl WasmBuilder {
             let _sig = rt::guard(&raw mut sig);
             let params = Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxParams.p()) as usize).wrapping_add(1));
             for _ in 0..params {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sig.params, Self::RandomTypeNoI64(this));
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sig.params, Self::RandomTypeNoI64(this));
             }
             if Random::Coin((*this).r_) {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sig.results, Self::RandomTypeNoI64(this));
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sig.results, Self::RandomTypeNoI64(this));
             }
             vector_WasmSignature::push_back_WasmSignature_ref(&raw mut (*ret).imports, &raw const sig);
             vector_WasmSignature::push_back_WasmSignature_ref(&raw mut (*this).sigs_, &raw const sig);
@@ -410,10 +410,10 @@ impl WasmBuilder {
             let _sig_2 = rt::guard(&raw mut sig);
             let params = Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxParams.p()) as usize).wrapping_add(1));
             for _ in 0..params {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sig.params, Self::RandomType(this));
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sig.params, Self::RandomType(this));
             }
             if Random::Coin((*this).r_) {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sig.results, Self::RandomType(this));
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sig.results, Self::RandomType(this));
             }
             vector_WasmSignature::push_back_WasmSignature_ref(&raw mut (*ret).functions, &raw const sig);
             vector_WasmSignature::push_back_WasmSignature_ref(&raw mut (*this).sigs_, &raw const sig);
@@ -423,7 +423,7 @@ impl WasmBuilder {
             let mut_ = Random::Coin((*this).r_);
             vector_Global::__Cr_push_back_T_780bf(&raw mut (*this).globals_, WasmBuilder_Global { type_, mut_ });
             if mut_ {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut (*ret).globals, type_);
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut (*ret).globals, type_);
             }
         }
         let b = &raw mut (*ret).bytes;
@@ -437,7 +437,7 @@ impl WasmBuilder {
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
             initializer_list::<u8> { __begin_: &[1u8, 0, 0, 0] as *const [u8; 4] as *const u8, __size_: 4 },
         );
-        vector_JsType::__Cr_push_back_T_780bf(b, 1);
+        vector_JsType::__Cr_push_back_T_65ae3(b, 1);
         let mut sec_types = vector_JsType::new();
         let _sec_types = rt::guard(&raw mut sec_types);
         EncodeU32(&raw mut sec_types, vector_WasmSignature::size(&raw const (*this).sigs_) as u32);
@@ -445,31 +445,31 @@ impl WasmBuilder {
             vector_WasmSignature::begin(&raw mut (*this).sigs_).__i_,
             vector_WasmSignature::end(&raw mut (*this).sigs_).__i_,
         ) {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec_types, 0x60);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec_types, 0x60);
             EncodeU32(&raw mut sec_types, vector_JsType::size(&raw const (*sig).params) as u32);
             for t in rt::values(
                 vector_JsType::begin_const(&raw const (*sig).params).__i_,
                 vector_JsType::end_const(&raw const (*sig).params).__i_,
             ) {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec_types, t);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec_types, t);
             }
             EncodeU32(&raw mut sec_types, vector_JsType::size(&raw const (*sig).results) as u32);
             for t in rt::values(
                 vector_JsType::begin_const(&raw const (*sig).results).__i_,
                 vector_JsType::end_const(&raw const (*sig).results).__i_,
             ) {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec_types, t);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec_types, t);
             }
         }
         EncodeU32(b, vector_JsType::size(&raw const sec_types) as u32);
-        vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+        vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
             b,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
             vector_JsType::begin(&raw mut sec_types),
             vector_JsType::end(&raw mut sec_types),
         );
         if num_imports > 0 {
-            vector_JsType::__Cr_push_back_T_780bf(b, 2);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 2);
             let mut sec = vector_JsType::new();
             let _sec = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, num_imports as u32);
@@ -488,11 +488,11 @@ impl WasmBuilder {
                     });
                     EncodeString(&raw mut sec, t_2.live());
                 }
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0);
                 EncodeU32(&raw mut sec, i as u32);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -500,7 +500,7 @@ impl WasmBuilder {
             );
         }
         if num_funcs > 0 {
-            vector_JsType::__Cr_push_back_T_780bf(b, 3);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 3);
             let mut sec = vector_JsType::new();
             let _sec_2 = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, num_funcs as u32);
@@ -508,7 +508,7 @@ impl WasmBuilder {
                 EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -516,15 +516,15 @@ impl WasmBuilder {
             );
         }
         if (*ret).table {
-            vector_JsType::__Cr_push_back_T_780bf(b, 4);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 4);
             let mut sec = vector_JsType::new();
             let _sec_3 = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, 1);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0x70);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0x70);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0);
             EncodeU32(&raw mut sec, num_funcs as u32);
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -532,16 +532,16 @@ impl WasmBuilder {
             );
         }
         if (*ret).memory {
-            vector_JsType::__Cr_push_back_T_780bf(b, 5);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 5);
             let mut sec = vector_JsType::new();
             let _sec_4 = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, 1);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0);
             (*this).mem_pages_ =
                 1usize.wrapping_add(Random::Index((*this).r_, Tunable::AsInt(kWasmMaxMemoryPages.p()) as usize));
             EncodeU32(&raw mut sec, (*this).mem_pages_ as u32);
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -549,7 +549,7 @@ impl WasmBuilder {
             );
         }
         if num_globals > 0 {
-            vector_JsType::__Cr_push_back_T_780bf(b, 6);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 6);
             let mut sec = vector_JsType::new();
             let _sec_5 = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, num_globals as u32);
@@ -557,13 +557,13 @@ impl WasmBuilder {
                 vector_Global::begin(&raw mut (*this).globals_).__i_,
                 vector_Global::end(&raw mut (*this).globals_).__i_,
             ) {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, (*g).type_);
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, if (*g).mut_ { 1i32 } else { 0i32 } as u8);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, (*g).type_);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, if (*g).mut_ { 1i32 } else { 0i32 } as u8);
                 Self::EmitConst(this, &raw mut sec, (*g).type_);
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0x0B);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0x0B);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -571,7 +571,7 @@ impl WasmBuilder {
             );
         }
         {
-            vector_JsType::__Cr_push_back_T_780bf(b, 7);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 7);
             let mut sec = vector_JsType::new();
             let _sec_6 = rt::guard(&raw mut sec);
             let num_exports = num_funcs
@@ -589,7 +589,7 @@ impl WasmBuilder {
                     });
                     EncodeString(&raw mut sec, t_4.live());
                 }
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0);
                 EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
             if (*ret).memory {
@@ -598,7 +598,7 @@ impl WasmBuilder {
                     <basic_string<i8>>::ctor_0(t_6.p(), c"mem".as_ptr(), rt::zeroed!(allocator<i8>));
                     EncodeString(&raw mut sec, t_6.live());
                 }
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 2);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 2);
                 EncodeU32(&raw mut sec, 0);
             }
             if (*ret).table {
@@ -607,7 +607,7 @@ impl WasmBuilder {
                     <basic_string<i8>>::ctor_0(t_7.p(), c"tab".as_ptr(), rt::zeroed!(allocator<i8>));
                     EncodeString(&raw mut sec, t_7.live());
                 }
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 1);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 1);
                 EncodeU32(&raw mut sec, 0);
             }
             let mut g_idx: usize = 0;
@@ -627,13 +627,13 @@ impl WasmBuilder {
                         EncodeString(&raw mut sec, t_8.live());
                     }
                     g_exp = g_exp.wrapping_add(1);
-                    vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 3);
+                    vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 3);
                     EncodeU32(&raw mut sec, g_idx as u32);
                 }
                 g_idx = g_idx.wrapping_add(1);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -641,20 +641,20 @@ impl WasmBuilder {
             );
         }
         if (*ret).table && num_funcs > 0 {
-            vector_JsType::__Cr_push_back_T_780bf(b, 9);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 9);
             let mut sec = vector_JsType::new();
             let _sec_7 = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, 1);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0x41);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0x41);
             EncodeI32(&raw mut sec, 0);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0x0B);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0x0B);
             EncodeU32(&raw mut sec, num_funcs as u32);
             for i in 0..num_funcs {
                 EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -662,7 +662,7 @@ impl WasmBuilder {
             );
         }
         if num_funcs > 0 {
-            vector_JsType::__Cr_push_back_T_780bf(b, 10);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 10);
             let mut sec = vector_JsType::new();
             let _sec_8 = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, num_funcs as u32);
@@ -673,24 +673,24 @@ impl WasmBuilder {
                     Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxLocals.p()) as usize).wrapping_add(1));
                 let mut locals = vector_JsType::new();
                 let _locals = rt::guard(&raw mut locals);
-                vector_JsType::__Cr_reserve_usize_4df19(&raw mut locals, num_locals);
+                vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut locals, num_locals);
                 for _ in 0..num_locals {
-                    vector_JsType::__Cr_push_back_T_780bf(&raw mut locals, Self::RandomType(this));
+                    vector_JsType::__Cr_push_back_T_65ae3(&raw mut locals, Self::RandomType(this));
                 }
                 EncodeU32(&raw mut code, vector_JsType::size(&raw const locals) as u32);
                 for t in
                     rt::values(vector_JsType::begin(&raw mut locals).__i_, vector_JsType::end(&raw mut locals).__i_)
                 {
                     EncodeU32(&raw mut code, 1);
-                    vector_JsType::__Cr_push_back_T_780bf(&raw mut code, t);
+                    vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, t);
                 }
                 rt::local!(all_locals, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(
+                vector_JsType::__Cr_ctor_T_02379(
                     all_locals,
                     &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).params,
                 );
                 let _all_locals = rt::guard(all_locals);
-                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                     all_locals,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(all_locals)),
                     vector_JsType::begin(&raw mut locals),
@@ -711,7 +711,7 @@ impl WasmBuilder {
                 if !vector_JsType::empty(
                     &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).results,
                 ) {
-                    vector_JsType::__Cr_push_back_T_7444b(&raw mut block_stack, res);
+                    vector_JsType::__Cr_push_back_T_6a5d9(&raw mut block_stack, res);
                 }
                 Self::BuildExpr(
                     this,
@@ -726,11 +726,11 @@ impl WasmBuilder {
                 if vector_JsType::empty(
                     &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).results,
                 ) {
-                    vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0x1A);
+                    vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0x1A);
                 }
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0x0B);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0x0B);
                 EncodeU32(&raw mut sec, vector_JsType::size(&raw const code) as u32);
-                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                     &raw mut sec,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut sec)),
                     vector_JsType::begin(&raw mut code),
@@ -738,7 +738,7 @@ impl WasmBuilder {
                 );
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -746,26 +746,26 @@ impl WasmBuilder {
             );
         }
         if (*ret).memory {
-            vector_JsType::__Cr_push_back_T_780bf(b, 11);
+            vector_JsType::__Cr_push_back_T_65ae3(b, 11);
             let mut sec = vector_JsType::new();
             let _sec_9 = rt::guard(&raw mut sec);
             EncodeU32(&raw mut sec, 1);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0x41);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0x41);
             EncodeI32(&raw mut sec, 0);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0x0B);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut sec, 0x0B);
             rt::local!(data, vector_JsType);
             vector_JsType::__Cr_ctor_usize_T_653eb(data, 16, &0x42);
             let _data = rt::guard(data);
             EncodeU32(&raw mut sec, vector_JsType::size(data) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 &raw mut sec,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut sec)),
                 vector_JsType::begin(data),
                 vector_JsType::end(data),
             );
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -814,16 +814,16 @@ impl WasmBuilder {
     #[inline]
     pub unsafe fn EmitConst(this: *mut Self, code: *mut vector_JsType, type_: WasmType) {
         if type_ == wasm_type::kI32 {
-            vector_JsType::__Cr_push_back_T_780bf(code, 0x41);
+            vector_JsType::__Cr_push_back_T_65ae3(code, 0x41);
             EncodeI32(code, Random::Range((*this).r_, -1000, 1000) as i32);
         } else if type_ == wasm_type::kI64 {
-            vector_JsType::__Cr_push_back_T_780bf(code, 0x42);
+            vector_JsType::__Cr_push_back_T_65ae3(code, 0x42);
             EncodeI64(code, Random::Range((*this).r_, -1000, 1000));
         } else if type_ == wasm_type::kF32 {
-            vector_JsType::__Cr_push_back_T_780bf(code, 0x43);
+            vector_JsType::__Cr_push_back_T_65ae3(code, 0x43);
             EncodeF32(code, (Random::Double((*this).r_) * 100.0) as f32);
         } else {
-            vector_JsType::__Cr_push_back_T_780bf(code, 0x44);
+            vector_JsType::__Cr_push_back_T_65ae3(code, 0x44);
             EncodeF64(code, Random::Double((*this).r_) * 100.0);
         }
     }
@@ -856,7 +856,7 @@ impl WasmBuilder {
                     i = i.wrapping_add(1);
                 }
                 if !vector_ElementOfImplCorpusType::empty(&raw const cands) {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0x20);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0x20);
                     EncodeU32(code, *Random::Pick_83::<usize>((*this).r_, &raw mut cands) as u32);
                     return;
                 }
@@ -872,7 +872,7 @@ impl WasmBuilder {
                     i = i.wrapping_add(1);
                 }
                 if !vector_ElementOfImplCorpusType::empty(&raw const cands) {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0x23);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0x23);
                     EncodeU32(code, *Random::Pick_83::<usize>((*this).r_, &raw mut cands) as u32);
                     return;
                 }
@@ -882,83 +882,83 @@ impl WasmBuilder {
                 if res == wasm_type::kI32 && Random::Coin((*this).r_) {
                     arg_type = Self::RandomType(this);
                 }
-                Self::BuildExpr(this, code, arg_type, locals, depth.wrapping_sub(1), my_func, block_stack, m);
-                Self::BuildExpr(this, code, arg_type, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                Self::BuildExpr(this, code, arg_type, locals, depth - 1, my_func, block_stack, m);
+                Self::BuildExpr(this, code, arg_type, locals, depth - 1, my_func, block_stack, m);
                 if res == arg_type && Random::Chance((*this).r_, 0.2) {
                     if !Random::Chance((*this).r_, Tunable::call(kWasmTrapDivProb.p())) {
                         if arg_type == wasm_type::kI32 {
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x41);
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x41);
                             EncodeI32(code, 1);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x72); // i32.or 1 (never 0)
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x6E); // i32.div_u
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x72); // i32.or 1 (never 0)
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x6E); // i32.div_u
                         } else if arg_type == wasm_type::kI64 {
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x42);
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x42);
                             EncodeI64(code, 1);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x84); // i64.or 1 (never 0)
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x80); // i64.div_u
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x84); // i64.or 1 (never 0)
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x80); // i64.div_u
                         } else if arg_type == wasm_type::kF32 {
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x43);
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x43);
                             EncodeF32(code, 1.0);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x92);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x95); // f32.div
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x92);
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x95); // f32.div
                         } else {
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x44);
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0x44);
                             EncodeF64(code, 1.0);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0xA0);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0xA3); // f64.div
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0xA0);
+                            vector_JsType::__Cr_push_back_T_65ae3(code, 0xA3); // f64.div
                         }
                     } else if arg_type == wasm_type::kI32 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x6D); // i32.div_s
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x6D); // i32.div_s
                     } else if arg_type == wasm_type::kI64 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x7F); // i64.div_s
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x7F); // i64.div_s
                     } else if arg_type == wasm_type::kF32 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x95); // f32.div
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x95); // f32.div
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xA3); // f64.div
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xA3); // f64.div
                     }
                 } else if arg_type == wasm_type::kI32 {
                     if res == wasm_type::kI32 {
-                        vector_JsType::__Cr_push_back_T_780bf(
+                        vector_JsType::__Cr_push_back_T_65ae3(
                             code,
                             if Random::Coin((*this).r_) { 0x6Ai32 } else { 0x6Bi32 } as u8,
                         );
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(
+                        vector_JsType::__Cr_push_back_T_65ae3(
                             code,
                             if Random::Coin((*this).r_) { 0x46i32 } else { 0x47i32 } as u8,
                         );
                     }
                 } else if arg_type == wasm_type::kI64 {
                     if res == wasm_type::kI64 {
-                        vector_JsType::__Cr_push_back_T_780bf(
+                        vector_JsType::__Cr_push_back_T_65ae3(
                             code,
                             if Random::Coin((*this).r_) { 0x7Ci32 } else { 0x7Di32 } as u8,
                         );
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(
+                        vector_JsType::__Cr_push_back_T_65ae3(
                             code,
                             if Random::Coin((*this).r_) { 0x51i32 } else { 0x52i32 } as u8,
                         );
                     }
                 } else if arg_type == wasm_type::kF32 {
                     if res == wasm_type::kF32 {
-                        vector_JsType::__Cr_push_back_T_780bf(
+                        vector_JsType::__Cr_push_back_T_65ae3(
                             code,
                             if Random::Coin((*this).r_) { 0x92i32 } else { 0x93i32 } as u8,
                         );
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(
+                        vector_JsType::__Cr_push_back_T_65ae3(
                             code,
                             if Random::Coin((*this).r_) { 0x5Bi32 } else { 0x5Ci32 } as u8,
                         );
                     }
                 } else if res == wasm_type::kF64 {
-                    vector_JsType::__Cr_push_back_T_780bf(
+                    vector_JsType::__Cr_push_back_T_65ae3(
                         code,
                         if Random::Coin((*this).r_) { 0xA0i32 } else { 0xA1i32 } as u8,
                     );
                 } else {
-                    vector_JsType::__Cr_push_back_T_780bf(
+                    vector_JsType::__Cr_push_back_T_65ae3(
                         code,
                         if Random::Coin((*this).r_) { 0x61i32 } else { 0x62i32 } as u8,
                     );
@@ -989,9 +989,9 @@ impl WasmBuilder {
                     let callee = *Random::Pick_83::<usize>((*this).r_, &raw mut cands);
                     let range_1 = &raw mut (*vector_WasmSignature::op_index(&raw mut (*this).sigs_, callee)).params;
                     for t in rt::values(vector_JsType::begin(range_1).__i_, vector_JsType::end(range_1).__i_) {
-                        Self::BuildExpr(this, code, t, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                        Self::BuildExpr(this, code, t, locals, depth - 1, my_func, block_stack, m);
                     }
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0x10);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0x10);
                     EncodeU32(code, callee as u32);
                     if vector_JsType::empty(
                         &raw const (*vector_WasmSignature::op_index(&raw mut (*this).sigs_, callee)).results,
@@ -1003,88 +1003,79 @@ impl WasmBuilder {
             }
             5 => {
                 let mut arg_type = Self::RandomType(this);
-                Self::BuildExpr(this, code, arg_type, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                Self::BuildExpr(this, code, arg_type, locals, depth - 1, my_func, block_stack, m);
                 if res == wasm_type::kI32 && arg_type == wasm_type::kI64 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xA7);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xA7);
                 } else if res == wasm_type::kI32 && arg_type == wasm_type::kF32 {
                     if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xA8);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xA8);
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xFC);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xFC);
                         EncodeU32(code, 0);
                     }
                 } else if res == wasm_type::kI32 && arg_type == wasm_type::kF64 {
                     if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xAA);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xAA);
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xFC);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xFC);
                         EncodeU32(code, 2);
                     }
                 } else if res == wasm_type::kI64 && arg_type == wasm_type::kI32 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xAC);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xAC);
                 } else if res == wasm_type::kI64 && arg_type == wasm_type::kF32 {
                     if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xAE);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xAE);
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xFC);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xFC);
                         EncodeU32(code, 4);
                     }
                 } else if res == wasm_type::kI64 && arg_type == wasm_type::kF64 {
                     if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xB0);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xB0);
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xFC);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0xFC);
                         EncodeU32(code, 6);
                     }
                 } else if res == wasm_type::kF32 && arg_type == wasm_type::kI32 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xB2);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xB2);
                 } else if res == wasm_type::kF32 && arg_type == wasm_type::kI64 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xB4);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xB4);
                 } else if res == wasm_type::kF32 && arg_type == wasm_type::kF64 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xB6);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xB6);
                 } else if res == wasm_type::kF64 && arg_type == wasm_type::kI32 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xB7);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xB7);
                 } else if res == wasm_type::kF64 && arg_type == wasm_type::kI64 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xB9);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xB9);
                 } else if res == wasm_type::kF64 && arg_type == wasm_type::kF32 {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0xBB);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0xBB);
                 } else {
-                    vector_JsType::__Cr_push_back_T_780bf(code, 0x1A);
+                    vector_JsType::__Cr_push_back_T_65ae3(code, 0x1A);
                     Self::EmitConst(this, code, res);
                 }
                 return;
             }
             6 => {
                 if (*m).memory {
-                    Self::BuildExpr(
-                        this,
-                        code,
-                        wasm_type::kI32,
-                        locals,
-                        depth.wrapping_sub(1),
-                        my_func,
-                        block_stack,
-                        m,
-                    );
+                    Self::BuildExpr(this, code, wasm_type::kI32, locals, depth - 1, my_func, block_stack, m);
                     if !Random::Chance((*this).r_, Tunable::call(kWasmTrapMemoryProb.p())) {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x41);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x41);
                         EncodeI32(code, (*this).mem_pages_.wrapping_mul(65536).wrapping_sub(8) as i32);
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x71);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x71);
                     }
                     if res == wasm_type::kI32 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x28);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x28);
                         EncodeU32(code, 2);
                         EncodeU32(code, 0);
                     } else if res == wasm_type::kI64 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x29);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x29);
                         EncodeU32(code, 3);
                         EncodeU32(code, 0);
                     } else if res == wasm_type::kF32 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x2A);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x2A);
                         EncodeU32(code, 2);
                         EncodeU32(code, 0);
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x2B);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x2B);
                         EncodeU32(code, 3);
                         EncodeU32(code, 0);
                     }
@@ -1092,23 +1083,23 @@ impl WasmBuilder {
                 }
             }
             7 => {
-                vector_JsType::__Cr_push_back_T_7444b(block_stack, res);
-                vector_JsType::__Cr_push_back_T_780bf(code, 2);
-                vector_JsType::__Cr_push_back_T_780bf(code, res);
-                Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
-                vector_JsType::__Cr_push_back_T_780bf(code, 0x0B);
+                vector_JsType::__Cr_push_back_T_6a5d9(block_stack, res);
+                vector_JsType::__Cr_push_back_T_65ae3(code, 2);
+                vector_JsType::__Cr_push_back_T_65ae3(code, res);
+                Self::BuildExpr(this, code, res, locals, depth - 1, my_func, block_stack, m);
+                vector_JsType::__Cr_push_back_T_65ae3(code, 0x0B);
                 vector_JsType::__Cr_pop_back_a6347(block_stack);
                 return;
             }
             8 => {
-                Self::BuildExpr(this, code, wasm_type::kI32, locals, depth.wrapping_sub(1), my_func, block_stack, m);
-                vector_JsType::__Cr_push_back_T_7444b(block_stack, res);
-                vector_JsType::__Cr_push_back_T_780bf(code, 4);
-                vector_JsType::__Cr_push_back_T_780bf(code, res);
-                Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
-                vector_JsType::__Cr_push_back_T_780bf(code, 5);
-                Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
-                vector_JsType::__Cr_push_back_T_780bf(code, 0x0B);
+                Self::BuildExpr(this, code, wasm_type::kI32, locals, depth - 1, my_func, block_stack, m);
+                vector_JsType::__Cr_push_back_T_6a5d9(block_stack, res);
+                vector_JsType::__Cr_push_back_T_65ae3(code, 4);
+                vector_JsType::__Cr_push_back_T_65ae3(code, res);
+                Self::BuildExpr(this, code, res, locals, depth - 1, my_func, block_stack, m);
+                vector_JsType::__Cr_push_back_T_65ae3(code, 5);
+                Self::BuildExpr(this, code, res, locals, depth - 1, my_func, block_stack, m);
+                vector_JsType::__Cr_push_back_T_65ae3(code, 0x0B);
                 vector_JsType::__Cr_pop_back_a6347(block_stack);
                 return;
             }
@@ -1128,18 +1119,9 @@ impl WasmBuilder {
                         i = i.wrapping_add(1);
                     }
                     if !vector_ElementOfImplCorpusType::empty(&raw const cands) {
-                        Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
-                        Self::BuildExpr(
-                            this,
-                            code,
-                            wasm_type::kI32,
-                            locals,
-                            depth.wrapping_sub(1),
-                            my_func,
-                            block_stack,
-                            m,
-                        );
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x0D);
+                        Self::BuildExpr(this, code, res, locals, depth - 1, my_func, block_stack, m);
+                        Self::BuildExpr(this, code, wasm_type::kI32, locals, depth - 1, my_func, block_stack, m);
+                        vector_JsType::__Cr_push_back_T_65ae3(code, 0x0D);
                         EncodeU32(code, *Random::Pick_83::<usize>((*this).r_, &raw mut cands) as u32);
                         return;
                     }
@@ -1200,8 +1182,8 @@ impl WasmSignature {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).params, &raw const (*p1).params);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).results, &raw const (*p1).results);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).params, &raw const (*p1).params);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).results, &raw const (*p1).results);
     }
 
     #[inline]

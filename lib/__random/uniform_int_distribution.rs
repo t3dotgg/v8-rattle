@@ -36,7 +36,7 @@ impl<_Engine: Copy> __independent_bits_engine<_Engine, usize> {
     pub unsafe fn ctor(this: *mut Self, __e: *mut _Engine, __w: usize) {
         (*this).__e_ = __e;
         (*this).__w_ = __w;
-        (*this).__n_ = ((*this).__w_ / 64).wrapping_add(((*this).__w_ % 64 != 0) as usize);
+        (*this).__n_ = (*this).__w_ / 64 + ((*this).__w_ % 64 != 0) as usize;
         (*this).__w0_ = rt::div((*this).__w_, (*this).__n_);
         (*this).__y0_ = 0;
         if 0usize.wrapping_sub((*this).__y0_) > rt::div((*this).__y0_, (*this).__n_) {
@@ -73,7 +73,7 @@ impl<_UIntType: Copy> __independent_bits_engine<mt19937, _UIntType, usize> {
     pub unsafe fn ctor_mt19937_ref(this: *mut Self, __e: *mut mt19937, __w: usize) {
         (*this).__e_ = __e;
         (*this).__w_ = __w;
-        (*this).__n_ = ((*this).__w_ / 32).wrapping_add(((*this).__w_ % 32 != 0) as usize);
+        (*this).__n_ = (*this).__w_ / 32 + ((*this).__w_ % 32 != 0) as usize;
         (*this).__w0_ = rt::div((*this).__w_, (*this).__n_);
         if (*this).__w0_ < 64 {
             (*this).__y0_ = 4294967296usize.wrapping_shr((*this).__w0_ as u32).wrapping_shl((*this).__w0_ as u32);

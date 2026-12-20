@@ -22,9 +22,9 @@ use crate::lib::__tree::{
     __tree_iterator_f613,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_99d0, pair_b505,
-    pair_const_string_2a2a, pair_const_string_3e97, pair_const_string_8989, pair_const_string_JsonValue,
-    pair_const_string_SourceId, pair_const_string_SourcePosition, pair_const_string_const_ClassType_ptr,
+    pair_99d0, pair_b505, pair_const_string_2a2a, pair_const_string_3e97, pair_const_string_8989,
+    pair_const_string_JsonValue, pair_const_string_SourceId, pair_const_string_SourcePosition,
+    pair_const_string_const_ClassType_ptr,
 };
 use crate::lib::__vector::vector::{
     JsonArray, __Cr_vector_Expression_ptr_8aae8, vector_BitField, vector_BitFieldDeclaration,
@@ -109,6 +109,7 @@ use crate::src::torque::utils::{
     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997,
 };
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isize, to_string_usize};
+use rt::offset_of;
 
 pub const kSupportedSchemaVersion: i32 = 1;
 
@@ -144,11 +145,11 @@ pub unsafe fn Require(
     if value.is_null() {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 16, 2>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": missing key \"".as_ptr() as *const [i8; 16],
+                rt::literal(b": missing key \"\0"),
                 key,
-                c"\"".as_ptr() as *const [i8; 2],
+                rt::literal(b"\"\0"),
             );
             return rt::nothing();
         };
@@ -172,11 +173,11 @@ pub unsafe fn RequireSize(
     {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 8, 32>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": key \"".as_ptr() as *const [i8; 8],
+                rt::literal(b": key \"\0"),
                 key,
-                c"\" is not a non-negative integer".as_ptr() as *const [i8; 32],
+                rt::literal(b"\" is not a non-negative integer\0"),
             );
             return rt::nothing();
         };
@@ -193,11 +194,11 @@ pub unsafe fn RequireString(
     if !JsonValue::IsString(value) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 8, 18>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": key \"".as_ptr() as *const [i8; 8],
+                rt::literal(b": key \"\0"),
                 key,
-                c"\" is not a string".as_ptr() as *const [i8; 18],
+                rt::literal(b"\" is not a string\0"),
             );
             return rt::nothing();
         };
@@ -214,11 +215,11 @@ pub unsafe fn TorqueClassNameFromCppName(
     if separator == usize::MAX || separator.wrapping_add(2) == <basic_string<i8>>::__Cr_size_const_a6eef(cpp_name) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 19, 25>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": C++ class name \"".as_ptr() as *const [i8; 19],
+                rt::literal(b": C++ class name \"\0"),
                 cpp_name,
-                c"\" is not fully qualified".as_ptr() as *const [i8; 25],
+                rt::literal(b"\" is not fully qualified\0"),
             );
             return rt::nothing();
         };
@@ -363,15 +364,15 @@ pub unsafe fn TorqueBitFieldName(
     {
         {
             ReportError_i8_array_ref_5cbd(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": bit field \"".as_ptr() as *const [i8; 14],
+                rt::literal(b": bit field \"\0"),
                 cpp_name,
-                c"\" of ".as_ptr() as *const [i8; 6],
+                rt::literal(b"\" of \0"),
                 &raw mut num_bits,
-                c" bit(s) does not end in \"".as_ptr() as *const [i8; 26],
+                rt::literal(b" bit(s) does not end in \"\0"),
                 suffix,
-                c"\"".as_ptr() as *const [i8; 2],
+                rt::literal(b"\"\0"),
             );
             return rt::nothing();
         };
@@ -412,19 +413,19 @@ pub unsafe fn TorqueBitFieldName(
             rt::temp!(t_4, basic_string<i8>);
             {
                 ReportError_i8_array_ref_2e55(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": bit field \"".as_ptr() as *const [i8; 14],
+                    rt::literal(b": bit field \"\0"),
                     cpp_name,
-                    c"\" cannot be derived from a Torque field name; \"".as_ptr() as *const [i8; 48],
+                    rt::literal(b"\" cannot be derived from a Torque field name; \"\0"),
                     ret,
-                    c"\" would be written \"".as_ptr() as *const [i8; 21],
+                    rt::literal(b"\" would be written \"\0"),
                     {
                         CamelifyString(t_4.p(), ret);
                         t_4.live()
                     },
                     suffix,
-                    c"\"".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\"\0"),
                 );
                 return rt::nothing();
             }
@@ -549,9 +550,9 @@ pub unsafe fn FindAnnotation(
     if !JsonValue::IsArray(list) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 32>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": \"annotations\" is not an array".as_ptr() as *const [i8; 32],
+                rt::literal(b": \"annotations\" is not an array\0"),
             );
             return rt::nothing();
         };
@@ -561,9 +562,9 @@ pub unsafe fn FindAnnotation(
         if !JsonValue::IsObject(entry) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 30>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": annotation is not an object".as_ptr() as *const [i8; 30],
+                    rt::literal(b": annotation is not an object\0"),
                 );
                 return rt::nothing();
             };
@@ -634,9 +635,9 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
     if !JsonValue::IsArray(list) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 32>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": \"annotations\" is not an array".as_ptr() as *const [i8; 32],
+                rt::literal(b": \"annotations\" is not an array\0"),
             );
             return rt::nothing();
         };
@@ -646,9 +647,9 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
         if !JsonValue::IsObject(entry) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 30>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": annotation is not an object".as_ptr() as *const [i8; 30],
+                    rt::literal(b": annotation is not an object\0"),
                 );
                 return rt::nothing();
             };
@@ -675,9 +676,9 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
         if spec_.is_null() {
             {
                 ReportError_i8_array_ref_4dd3(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": unknown annotation ".as_ptr() as *const [i8; 22],
+                    rt::literal(b": unknown annotation \0"),
                     name,
                 );
                 return rt::nothing();
@@ -686,11 +687,11 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
         if !AnnotationAllowedOn(*spec_, on) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 3, 21>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": ".as_ptr() as *const [i8; 3],
+                    rt::literal(b": \0"),
                     name,
-                    c" is not allowed here".as_ptr() as *const [i8; 21],
+                    rt::literal(b" is not allowed here\0"),
                 );
                 return rt::nothing();
             };
@@ -706,14 +707,14 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
         if has_argument != (*spec_).takes_argument {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 3, 19>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": ".as_ptr() as *const [i8; 3],
+                    rt::literal(b": \0"),
                     name,
                     if (*spec_).takes_argument {
-                        c" needs an argument".as_ptr() as *const [i8; 19]
+                        rt::literal(b" needs an argument\0")
                     } else {
-                        c" takes no argument".as_ptr() as *const [i8; 19]
+                        rt::literal(b" takes no argument\0")
                     },
                 );
                 return rt::nothing();
@@ -755,9 +756,9 @@ pub unsafe fn TorqueFieldName(ret: *mut basic_string<i8>, record: *const JsonObj
         if <basic_string<i8>>::__Cr_empty_const_672c8(override_) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 22>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": V8_TQ_NAME is empty".as_ptr() as *const [i8; 22],
+                    rt::literal(b": V8_TQ_NAME is empty\0"),
                 );
                 return rt::nothing();
             };
@@ -786,9 +787,9 @@ pub unsafe fn TorqueFieldName(ret: *mut basic_string<i8>, record: *const JsonObj
     if <basic_string<i8>>::__Cr_empty_const_672c8(ret) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 46>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": C++ field name maps to an empty Torque name".as_ptr() as *const [i8; 46],
+                rt::literal(b": C++ field name maps to an empty Torque name\0"),
             );
             return rt::nothing();
         };
@@ -957,47 +958,68 @@ pub unsafe fn ConstantIndexExtent(field: *const Field) -> __Cr_optional_15d95<us
 }
 
 pub unsafe fn TypeExpressionKey(ret: *mut basic_string<i8>, type_: *mut TypeExpression) {
-    let basic: *mut BasicTypeExpression = BasicTypeExpression::DynamicCast(type_ as *mut AstNode);
-    if !basic.is_null() {
-        rt::local!(s, stringstream);
-        stringstream::ctor(s);
-        let _s = rt::guard(s);
-        for ns in rt::each(
-            vector_string::begin(&raw mut (*basic).namespace_qualification).__i_,
-            vector_string::end(&raw mut (*basic).namespace_qualification).__i_,
-        ) {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, ns),
-                c"::".as_ptr(),
-            );
-        }
-        op_shl_i8_char_traits_i8_allocator_i8(
-            (s as *mut u8).add(16) as *mut ostream,
-            &raw const (*(*basic).name).value,
-        );
-        if !vector_TypeExpression_ptr::empty(&raw const (*basic).generic_arguments) {
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"<".as_ptr());
-            let mut first = true;
-            for argument in rt::values(
-                vector_TypeExpression_ptr::begin(&raw mut (*basic).generic_arguments).__i_,
-                vector_TypeExpression_ptr::end(&raw mut (*basic).generic_arguments).__i_,
-            ) {
-                if !first {
-                    op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c",".as_ptr());
-                }
-                first = false;
-                {
-                    rt::temp!(t_1, basic_string<i8>);
-                    op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
-                        rt::ok!(TypeExpressionKey(t_1.p(), argument));
-                        t_1.live()
-                    });
+    {
+        let basic: *mut BasicTypeExpression = BasicTypeExpression::DynamicCast(type_ as *mut AstNode);
+        if !basic.is_null() {
+            rt::local!(s, stringstream);
+            stringstream::ctor(s);
+            let _s = rt::guard(s);
+            {
+                for ns in rt::each(
+                    vector_string::begin(&raw mut (*basic).namespace_qualification).__i_,
+                    vector_string::end(&raw mut (*basic).namespace_qualification).__i_,
+                ) {
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            ns,
+                        ),
+                        c"::".as_ptr(),
+                    );
                 }
             }
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+            op_shl_i8_char_traits_i8_allocator_i8(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                &raw const (*(*basic).name).value,
+            );
+            if !vector_TypeExpression_ptr::empty(&raw const (*basic).generic_arguments) {
+                op_shl_char_traits_i8_i8_ptr(
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"<".as_ptr(),
+                );
+                let mut first = true;
+                {
+                    for argument in rt::values(
+                        vector_TypeExpression_ptr::begin(&raw mut (*basic).generic_arguments).__i_,
+                        vector_TypeExpression_ptr::end(&raw mut (*basic).generic_arguments).__i_,
+                    ) {
+                        if !first {
+                            op_shl_char_traits_i8_i8_ptr(
+                                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c",".as_ptr(),
+                            );
+                        }
+                        first = false;
+                        {
+                            rt::temp!(t_1, basic_string<i8>);
+                            op_shl_i8_char_traits_i8_allocator_i8(
+                                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                {
+                                    rt::ok!(TypeExpressionKey(t_1.p(), argument));
+                                    t_1.live()
+                                },
+                            );
+                        }
+                    }
+                }
+                op_shl_char_traits_i8_i8_ptr(
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c">".as_ptr(),
+                );
+            }
+            stringstream::str__const(ret, s);
+            return;
         }
-        stringstream::str__const(ret, s);
-        return;
     }
     if !UnionTypeExpression::DynamicCast(type_ as *mut AstNode).is_null() {
         let mut members: vector_string = vector_string::new();
@@ -1010,19 +1032,22 @@ pub unsafe fn TypeExpressionKey(ret: *mut basic_string<i8>, type_: *mut TypeExpr
         let mut i: usize = 0;
         while i < vector_string::size(&raw const members) {
             if i > 0 {
-                op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"|".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"|".as_ptr(),
+                );
             }
             op_shl_i8_char_traits_i8_allocator_i8(
-                (s as *mut u8).add(16) as *mut ostream,
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 vector_string::op_index(&raw mut members, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         stringstream::str__const(ret, s);
         return;
     }
     {
-        ReportError::<109>(c"layout JSON: field type uses an expression form TypeExpressionKey does not support, so it cannot be compared".as_ptr() as *const [i8; 109]);
+        ReportError::<109>(rt::literal(b"layout JSON: field type uses an expression form TypeExpressionKey does not support, so it cannot be compared\0"));
         return rt::nothing();
     }
 }
@@ -1048,84 +1073,113 @@ pub unsafe fn FlattenUnion(type_: *mut TypeExpression, members: *mut vector_stri
 /// Build comparison keys for array extent expressions. Reject unsupported
 /// forms so two unreadable extents cannot compare equal.
 pub unsafe fn ExpressionKey(ret: *mut basic_string<i8>, expr: *mut Expression) {
-    let literal: *mut IntegerLiteralExpression = IntegerLiteralExpression::DynamicCast(expr as *mut AstNode);
-    if !literal.is_null() {
-        rt::local!(s, stringstream);
-        stringstream::ctor(s);
-        let _s = rt::guard(s);
-        // Extents are non-negative; IntegerLiteral::ToString is not linked
-        // into torque.
-        if (*literal).value.is_negative() {
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"-".as_ptr());
+    {
+        let literal: *mut IntegerLiteralExpression = IntegerLiteralExpression::DynamicCast(expr as *mut AstNode);
+        if !literal.is_null() {
+            rt::local!(s, stringstream);
+            stringstream::ctor(s);
+            let _s = rt::guard(s);
+            // Extents are non-negative; IntegerLiteral::ToString is not linked
+            // into torque.
+            if (*literal).value.is_negative() {
+                op_shl_char_traits_i8_i8_ptr(
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"-".as_ptr(),
+                );
+            }
+            ostream::op_shl_usize(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (*literal).value.absolute_value(),
+            );
+            stringstream::str__const(ret, s);
+            return;
         }
-        ostream::op_shl_usize((s as *mut u8).add(16) as *mut ostream, (*literal).value.absolute_value());
-        stringstream::str__const(ret, s);
-        return;
     }
     let identifier: *mut IdentifierExpression = IdentifierExpression::DynamicCast(expr as *mut AstNode);
     if !identifier.is_null() {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s_2 = rt::guard(s);
-        for ns in rt::each(
-            vector_string::begin(&raw mut (*identifier).namespace_qualification).__i_,
-            vector_string::end(&raw mut (*identifier).namespace_qualification).__i_,
-        ) {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, ns),
-                c"::".as_ptr(),
-            );
+        {
+            for ns in rt::each(
+                vector_string::begin(&raw mut (*identifier).namespace_qualification).__i_,
+                vector_string::end(&raw mut (*identifier).namespace_qualification).__i_,
+            ) {
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        ns,
+                    ),
+                    c"::".as_ptr(),
+                );
+            }
         }
         op_shl_i8_char_traits_i8_allocator_i8(
-            (s as *mut u8).add(16) as *mut ostream,
+            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             &raw const (*(*identifier).name).value,
         );
         if !vector_TypeExpression_ptr::empty(&raw const (*identifier).generic_arguments) {
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"<".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"<".as_ptr(),
+            );
             let mut first = true;
-            for argument in rt::values(
-                vector_TypeExpression_ptr::begin(&raw mut (*identifier).generic_arguments).__i_,
-                vector_TypeExpression_ptr::end(&raw mut (*identifier).generic_arguments).__i_,
-            ) {
-                if !first {
-                    op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c",".as_ptr());
-                }
-                first = false;
-                {
-                    rt::temp!(t_1, basic_string<i8>);
-                    op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
-                        rt::ok!(TypeExpressionKey(t_1.p(), argument));
-                        t_1.live()
-                    });
+            {
+                for argument in rt::values(
+                    vector_TypeExpression_ptr::begin(&raw mut (*identifier).generic_arguments).__i_,
+                    vector_TypeExpression_ptr::end(&raw mut (*identifier).generic_arguments).__i_,
+                ) {
+                    if !first {
+                        op_shl_char_traits_i8_i8_ptr(
+                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c",".as_ptr(),
+                        );
+                    }
+                    first = false;
+                    {
+                        rt::temp!(t_1, basic_string<i8>);
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            {
+                                rt::ok!(TypeExpressionKey(t_1.p(), argument));
+                                t_1.live()
+                            },
+                        );
+                    }
                 }
             }
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c">".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c">".as_ptr(),
+            );
         }
         stringstream::str__const(ret, s);
         return;
     }
-    let access: *mut FieldAccessExpression = FieldAccessExpression::DynamicCast(expr as *mut AstNode);
-    if !access.is_null() {
-        {
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                ret,
-                {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_2.p(),
-                        {
-                            rt::ok!(ExpressionKey(t_3.p(), (*access).object));
-                            t_3.live()
-                        },
-                        c".".as_ptr(),
-                    );
-                    t_2.live()
-                },
-                &raw const (*(*access).field).value,
-            );
+    {
+        let access: *mut FieldAccessExpression = FieldAccessExpression::DynamicCast(expr as *mut AstNode);
+        if !access.is_null() {
+            {
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                    ret,
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_2.p(),
+                            {
+                                rt::ok!(ExpressionKey(t_3.p(), (*access).object));
+                                t_3.live()
+                            },
+                            c".".as_ptr(),
+                        );
+                        t_2.live()
+                    },
+                    &raw const (*(*access).field).value,
+                );
+            }
+            return;
         }
-        return;
     }
     let call: *mut CallExpression = CallExpression::DynamicCast(expr as *mut AstNode);
     if !call.is_null() {
@@ -1153,7 +1207,7 @@ pub unsafe fn ExpressionKey(ret: *mut basic_string<i8>, expr: *mut Expression) {
                                 op_shl_char_traits_i8_i8_ptr(
                                     op_shl_i8_char_traits_i8_allocator_i8(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (s as *mut u8).add(16) as *mut ostream,
+                                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"(".as_ptr(),
                                         ),
                                         {
@@ -1190,31 +1244,45 @@ pub unsafe fn ExpressionKey(ret: *mut basic_string<i8>, expr: *mut Expression) {
         {
             rt::temp!(t_6, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
-                    rt::ok!(ExpressionKey(t_6.p(), (*call).callee as *mut Expression));
-                    t_6.live()
-                }),
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    {
+                        rt::ok!(ExpressionKey(t_6.p(), (*call).callee as *mut Expression));
+                        t_6.live()
+                    },
+                ),
                 c"(".as_ptr(),
             );
         }
         let mut first = true;
-        for argument in rt::values(
-            __Cr_vector_Expression_ptr_8aae8::begin(&raw mut (*call).arguments).__i_,
-            __Cr_vector_Expression_ptr_8aae8::end(&raw mut (*call).arguments).__i_,
-        ) {
-            if !first {
-                op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c",".as_ptr());
-            }
-            first = false;
-            {
-                rt::temp!(t_7, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
-                    rt::ok!(ExpressionKey(t_7.p(), argument));
-                    t_7.live()
-                });
+        {
+            for argument in rt::values(
+                __Cr_vector_Expression_ptr_8aae8::begin(&raw mut (*call).arguments).__i_,
+                __Cr_vector_Expression_ptr_8aae8::end(&raw mut (*call).arguments).__i_,
+            ) {
+                if !first {
+                    op_shl_char_traits_i8_i8_ptr(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c",".as_ptr(),
+                    );
+                }
+                first = false;
+                {
+                    rt::temp!(t_7, basic_string<i8>);
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        {
+                            rt::ok!(ExpressionKey(t_7.p(), argument));
+                            t_7.live()
+                        },
+                    );
+                }
             }
         }
-        op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c")".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c")".as_ptr(),
+        );
         stringstream::str__const(ret, s);
         return;
     }
@@ -1282,7 +1350,7 @@ pub unsafe fn ExpressionKey(ret: *mut basic_string<i8>, expr: *mut Expression) {
         return;
     }
     {
-        ReportError::<107>(c"layout JSON: array extent uses an expression form ExpressionKey does not support, so it cannot be compared".as_ptr() as *const [i8; 107]);
+        ReportError::<107>(rt::literal(b"layout JSON: array extent uses an expression form ExpressionKey does not support, so it cannot be compared\0"));
         return rt::nothing();
     }
 }
@@ -1322,7 +1390,7 @@ pub unsafe fn FieldKey(ret: *mut basic_string<i8>, field: *const ClassFieldExpre
     stringstream::ctor(s);
     let _s = rt::guard(s);
     op_shl_i8_char_traits_i8_allocator_i8(
-        (s as *mut u8).add(16) as *mut ostream,
+        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         &raw const (*(*field).name_and_type.name).value,
     );
     if __optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
@@ -1332,7 +1400,10 @@ pub unsafe fn FieldKey(ret: *mut basic_string<i8>, field: *const ClassFieldExpre
             rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"[".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"[".as_ptr(),
+                    ),
                     {
                         rt::ok!(IndexKey(
                             t_1.p(),
@@ -1350,7 +1421,10 @@ pub unsafe fn FieldKey(ret: *mut basic_string<i8>, field: *const ClassFieldExpre
     {
         rt::temp!(t_2, basic_string<i8>);
         op_shl_i8_char_traits_i8_allocator_i8(
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c": ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c": ".as_ptr(),
+            ),
             {
                 rt::ok!(TypeExpressionKey(t_2.p(), (*field).name_and_type.type_));
                 t_2.live()
@@ -1358,16 +1432,25 @@ pub unsafe fn FieldKey(ret: *mut basic_string<i8>, field: *const ClassFieldExpre
         );
     }
     if (*field).const_qualified {
-        op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c" const".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c" const".as_ptr(),
+        );
     }
     if (*field).synchronization != field_synchronization::kNone {
         op_shl_i8_char_traits_i8(
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c" ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c" ".as_ptr(),
+            ),
             SynchronizationName((*field).synchronization),
         );
     }
     if (*field).custom_weak_marking {
-        op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c" customWeak".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c" customWeak".as_ptr(),
+        );
     }
     stringstream::str__const(ret, s);
 }
@@ -1379,7 +1462,7 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const b
     if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
         {
             torque_ReportError_i8_array_ref_string_ref_95_63f03::<26>(
-                c"cannot open layout JSON: ".as_ptr() as *const [i8; 26],
+                rt::literal(b"cannot open layout JSON: \0"),
                 layout_json_path,
             );
             return rt::nothing();
@@ -1400,16 +1483,16 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const b
         &raw const (*parse_result).error.base.base.base.base.base,
     ) {
         {
-            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_21e9d::<13, 21>(c"layout JSON ".as_ptr() as *const [i8; 13], layout_json_path, c" is not valid JSON: ".as_ptr() as *const [i8; 21], &raw mut (*__Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::__Cr_op_arrow_f3827(&raw mut (*parse_result).error)).message);
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_21e9d::<13, 21>(rt::literal(b"layout JSON \0"), layout_json_path, rt::literal(b" is not valid JSON: \0"), &raw mut (*__Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::__Cr_op_arrow_f3827(&raw mut (*parse_result).error)).message);
             return rt::nothing();
         };
     }
     if !JsonValue::IsObject(&raw const (*parse_result).value) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<13, 21>(
-                c"layout JSON ".as_ptr() as *const [i8; 13],
+                rt::literal(b"layout JSON \0"),
                 layout_json_path,
-                c": expected an object".as_ptr() as *const [i8; 21],
+                rt::literal(b": expected an object\0"),
             );
             return rt::nothing();
         };
@@ -1433,11 +1516,11 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const b
     if !JsonValue::IsNumber(version) || JsonValue::ToNumber(version) != kSupportedSchemaVersion as f64 {
         {
             ReportError_i8_array_ref_8f2d(
-                c"layout JSON ".as_ptr() as *const [i8; 13],
+                rt::literal(b"layout JSON \0"),
                 layout_json_path,
-                c": unsupported schema version (expected ".as_ptr() as *const [i8; 40],
+                rt::literal(b": unsupported schema version (expected \0"),
                 kSupportedSchemaVersion_.p(),
-                c")".as_ptr() as *const [i8; 2],
+                rt::literal(b")\0"),
             );
             return rt::nothing();
         };
@@ -1467,9 +1550,9 @@ pub unsafe fn VerifyConfig(document_value: *const JsonValue, layout_json_path: *
     if !JsonValue::IsObject(config_value) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<13, 28>(
-                c"layout JSON ".as_ptr() as *const [i8; 13],
+                rt::literal(b"layout JSON \0"),
                 layout_json_path,
-                c": \"config\" is not an object".as_ptr() as *const [i8; 28],
+                rt::literal(b": \"config\" is not an object\0"),
             );
             return rt::nothing();
         };
@@ -1510,15 +1593,15 @@ pub unsafe fn VerifyConfig(document_value: *const JsonValue, layout_json_path: *
         if actual != (*expectation).expected {
             {
                 ReportError_i8_array_ref_fc27(
-                    c"layout JSON ".as_ptr() as *const [i8; 13],
+                    rt::literal(b"layout JSON \0"),
                     layout_json_path,
-                    c" was harvested with ".as_ptr() as *const [i8; 21],
+                    rt::literal(b" was harvested with \0"),
                     &raw const (*expectation).key,
-                    c" ".as_ptr() as *const [i8; 2],
+                    rt::literal(b" \0"),
                     &raw mut actual,
-                    c", but Torque targets ".as_ptr() as *const [i8; 22],
+                    rt::literal(b", but Torque targets \0"),
                     &raw const (*expectation).expected,
-                    c": the layout JSON does not match this build configuration".as_ptr() as *const [i8; 58],
+                    rt::literal(b": the layout JSON does not match this build configuration\0"),
                 );
                 return rt::nothing();
             };
@@ -1578,7 +1661,7 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
     };
     if !JsonValue::IsArray(classes) {
         {
-            ReportError::<39>(c"layout JSON: \"classes\" is not an array".as_ptr() as *const [i8; 39]);
+            ReportError::<39>(rt::literal(b"layout JSON: \"classes\" is not an array\0"));
             return rt::nothing();
         };
     }
@@ -1588,7 +1671,7 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
     for record in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
         if !JsonValue::IsObject(record) {
             {
-                ReportError::<43>(c"layout JSON: class record is not an object".as_ptr() as *const [i8; 43]);
+                ReportError::<43>(rt::literal(b"layout JSON: class record is not an object\0"));
                 return rt::nothing();
             };
         }
@@ -1617,9 +1700,9 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
         {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<42, 2>(
-                    c"layout JSON: duplicate C++ class record \"".as_ptr() as *const [i8; 42],
+                    rt::literal(b"layout JSON: duplicate C++ class record \"\0"),
                     cpp_name,
-                    c"\"".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\"\0"),
                 );
                 return rt::nothing();
             };
@@ -1654,30 +1737,30 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
         rt::local!(torque_name, basic_string<i8>);
         rt::ok!(TorqueClassName(torque_name, object));
         let _torque_name = rt::guard(torque_name);
-        let mut parts: pair_99d0 = map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_T_1185_3e6b1::<
-            *const JsonObject,
-        >(&raw mut (*ret).by_torque_name, torque_name, &mut { object });
-        let torque_it: *mut __map_iterator<__tree_iterator_e890> =
-            __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_e890>, bool>(&raw mut parts);
-        let torque_inserted: *mut bool =
-            __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_e890>, bool>(&raw mut parts);
-        if !*torque_inserted {
+        let pair_99d0 { first: torque_it, second: torque_inserted } =
+            map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_T_1185_3e6b1::<*const JsonObject>(
+                &raw mut (*ret).by_torque_name,
+                torque_name,
+                &mut { object },
+            );
+        if !torque_inserted {
             {
-                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
                 {
                     ReportError_i8_array_ref_fcc7(
-                        c"layout JSON: C++ classes ".as_ptr() as *const [i8; 26],
+                        rt::literal(b"layout JSON: C++ classes \0"),
                         rt::ok!(RequireString(
-                            (*__map_iterator::<__tree_iterator_e890>::__Cr_op_arrow_const_f7497(torque_it)).second,
+                            (*__map_iterator::<__tree_iterator_e890>::__Cr_op_arrow_const_f7497(&raw const torque_it))
+                                .second,
                             {
-                                <basic_string<i8>>::ctor_0(t_7.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t_7.live()
+                                <basic_string<i8>>::ctor_0(t_8.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
+                                t_8.live()
                             },
                             torque_name
                         )),
-                        c" and ".as_ptr() as *const [i8; 6],
+                        rt::literal(b" and \0"),
                         cpp_name,
-                        c" both map to Torque class ".as_ptr() as *const [i8; 27],
+                        rt::literal(b" both map to Torque class \0"),
                         torque_name,
                     );
                     return rt::nothing();
@@ -1700,11 +1783,11 @@ pub unsafe fn OptionalBool(
     if !JsonValue::IsBool(value) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 8, 19>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": key \"".as_ptr() as *const [i8; 8],
+                rt::literal(b": key \"\0"),
                 key,
-                c"\" is not a boolean".as_ptr() as *const [i8; 19],
+                rt::literal(b"\" is not a boolean\0"),
             );
             return rt::nothing();
         };
@@ -1734,9 +1817,9 @@ pub unsafe fn ReadSynchronization(record: *const JsonObject, context: *const bas
     if relaxed && acq_rel {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 53>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": V8_TQ_RELAXED and V8_TQ_ACQ_REL on the same member".as_ptr() as *const [i8; 53],
+                rt::literal(b": V8_TQ_RELAXED and V8_TQ_ACQ_REL on the same member\0"),
             );
             return rt::nothing();
         };
@@ -1764,9 +1847,9 @@ pub unsafe fn LookupTail(record: *const JsonObject, name: *const basic_string<i8
     if !JsonValue::IsObject(tail) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 26>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 name,
-                c": \"tail\" is not an object".as_ptr() as *const [i8; 26],
+                rt::literal(b": \"tail\" is not an object\0"),
             );
             return rt::nothing();
         };
@@ -1811,9 +1894,9 @@ pub unsafe fn GetTailRepresentation(
     if has_length && no_tail {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 52>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": V8_TQ_TAIL_LENGTH and V8_TQ_NO_TAIL are exclusive".as_ptr() as *const [i8; 52],
+                rt::literal(b": V8_TQ_TAIL_LENGTH and V8_TQ_NO_TAIL are exclusive\0"),
             );
             return rt::nothing();
         };
@@ -1822,11 +1905,11 @@ pub unsafe fn GetTailRepresentation(
         if has_length || no_tail {
             {
                 ReportError_i8_array_ref_93bd(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": ".as_ptr() as *const [i8; 3],
+                    rt::literal(b": \0"),
                     &mut if has_length { c"V8_TQ_TAIL_LENGTH".as_ptr() } else { c"V8_TQ_NO_TAIL".as_ptr() },
-                    c" without a flexible array member".as_ptr() as *const [i8; 33],
+                    rt::literal(b" without a flexible array member\0"),
                 );
                 return rt::nothing();
             };
@@ -1875,9 +1958,9 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         if !JsonValue::IsString(base) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     name,
-                    c": \"base\" is not a string".as_ptr() as *const [i8; 25],
+                    rt::literal(b": \"base\" is not a string\0"),
                 );
                 return rt::nothing();
             };
@@ -1908,11 +1991,11 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         ) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 22>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     name,
-                    c": C++ base ".as_ptr() as *const [i8; 12],
+                    rt::literal(b": C++ base \0"),
                     JsonValue::ToString(base),
-                    c" has no layout record".as_ptr() as *const [i8; 22],
+                    rt::literal(b" has no layout record\0"),
                 );
                 return rt::nothing();
             };
@@ -1930,11 +2013,11 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         } {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 21>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     name,
-                    c": C++ base ".as_ptr() as *const [i8; 12],
+                    rt::literal(b": C++ base \0"),
                     JsonValue::ToString(base),
-                    c" has a flexible tail".as_ptr() as *const [i8; 21],
+                    rt::literal(b" has a flexible tail\0"),
                 );
                 return rt::nothing();
             };
@@ -1982,9 +2065,9 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         if !JsonValue::IsString(base) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     name,
-                    c": \"base\" is not a string".as_ptr() as *const [i8; 25],
+                    rt::literal(b": \"base\" is not a string\0"),
                 );
                 return rt::nothing();
             };
@@ -2015,11 +2098,11 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         ) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 22>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     name,
-                    c": C++ base ".as_ptr() as *const [i8; 12],
+                    rt::literal(b": C++ base \0"),
                     JsonValue::ToString(base),
-                    c" has no layout record".as_ptr() as *const [i8; 22],
+                    rt::literal(b" has no layout record\0"),
                 );
                 return rt::nothing();
             };
@@ -2037,11 +2120,11 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         } {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 21>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     name,
-                    c": C++ base ".as_ptr() as *const [i8; 12],
+                    rt::literal(b": C++ base \0"),
                     JsonValue::ToString(base),
-                    c" has a flexible tail".as_ptr() as *const [i8; 21],
+                    rt::literal(b" has a flexible tail\0"),
                 );
                 return rt::nothing();
             };
@@ -2070,9 +2153,9 @@ pub unsafe fn RequireFields(group: *const JsonObject, name: *const basic_string<
     if !JsonValue::IsArray(fields_value) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 27>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 name,
-                c": \"fields\" is not an array".as_ptr() as *const [i8; 27],
+                rt::literal(b": \"fields\" is not an array\0"),
             );
             return rt::nothing();
         };
@@ -2084,9 +2167,9 @@ pub unsafe fn RequireFieldObject(field: *const JsonValue, name: *const basic_str
     if !JsonValue::IsObject(field) {
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 name,
-                c": field is not an object".as_ptr() as *const [i8; 25],
+                rt::literal(b": field is not an object\0"),
             );
             return rt::nothing();
         };
@@ -2271,9 +2354,9 @@ impl LayoutVerifier {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1::<7, 42>(
                                 t_2.p(),
-                                c"class ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"class \0"),
                                 name,
-                                c": C++ layout has no base, Torque extends ".as_ptr() as *const [i8; 42],
+                                rt::literal(b": C++ layout has no base, Torque extends \0"),
                                 AggregateType::name(super_ as *const AggregateType),
                             );
                             t_2.live()
@@ -2287,9 +2370,9 @@ impl LayoutVerifier {
         if !JsonValue::IsString(base) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     name,
-                    c": \"base\" is not a string".as_ptr() as *const [i8; 25],
+                    rt::literal(b": \"base\" is not a string\0"),
                 );
                 return rt::nothing();
             };
@@ -2301,11 +2384,11 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd::<7, 23, 18>(
                             t_3.p(),
-                            c"class ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"class \0"),
                             name,
-                            c": C++ layout has base ".as_ptr() as *const [i8; 23],
+                            rt::literal(b": C++ layout has base \0"),
                             JsonValue::ToString(base),
-                            c", Torque has none".as_ptr() as *const [i8; 18],
+                            rt::literal(b", Torque has none\0"),
                         );
                         t_3.live()
                     },
@@ -2327,11 +2410,11 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b::<7, 22, 18>(
                             t_4.p(),
-                            c"class ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"class \0"),
                             name,
-                            c": C++ layout base is ".as_ptr() as *const [i8; 22],
+                            rt::literal(b": C++ layout base is \0"),
                             JsonValue::ToString(base),
-                            c", Torque extends ".as_ptr() as *const [i8; 18],
+                            rt::literal(b", Torque extends \0"),
                             AggregateType::name(super_ as *const AggregateType),
                         );
                         t_4.live()
@@ -2363,13 +2446,13 @@ impl LayoutVerifier {
                     {
                         Error_i8_array_ref_903d(
                             t_6.p(),
-                            c"class ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"class \0"),
                             name,
-                            c": sizeof(".as_ptr() as *const [i8; 10],
+                            rt::literal(b": sizeof(\0"),
                             JsonValue::ToString(base),
-                            c") is ".as_ptr() as *const [i8; 6],
+                            rt::literal(b") is \0"),
                             &raw mut base_size,
-                            c" in C++, ".as_ptr() as *const [i8; 10],
+                            rt::literal(b" in C++, \0"),
                             {
                                 if super_size.base.base.base.base.base.__Cr_has_value_const_bef97() {
                                     to_string_usize(
@@ -2385,7 +2468,7 @@ impl LayoutVerifier {
                                 }
                                 t_7.live()
                             },
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_6.live()
                     },
@@ -2425,11 +2508,11 @@ impl LayoutVerifier {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 18, 23>(
                                 t_1.p(),
-                                c"class ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"class \0"),
                                 name,
-                                c": C++ layout has ".as_ptr() as *const [i8; 18],
+                                rt::literal(b": C++ layout has \0"),
                                 &raw mut expected_count,
-                                c" field(s), Torque has ".as_ptr() as *const [i8; 23],
+                                rt::literal(b" field(s), Torque has \0"),
                                 {
                                     t_2 = vector_Field::size(torque_fields);
                                     &raw mut t_2
@@ -2452,19 +2535,19 @@ impl LayoutVerifier {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b::<18, 50, 10>(
                                 t_3.p(),
-                                c"class ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"class \0"),
                                 name,
-                                c": C++ layout has ".as_ptr() as *const [i8; 18],
+                                rt::literal(b": C++ layout has \0"),
                                 {
                                     t_4 = vector_const_JsonObject_ptr::size(json_fields);
                                     &raw mut t_4
                                 },
-                                c" fixed field(s) before the tail, Torque has only ".as_ptr() as *const [i8; 50],
+                                rt::literal(b" fixed field(s) before the tail, Torque has only \0"),
                                 {
                                     t_5 = vector_Field::size(torque_fields);
                                     &raw mut t_5
                                 },
-                                c" field(s)".as_ptr() as *const [i8; 10],
+                                rt::literal(b" field(s)\0"),
                             );
                             t_3.live()
                         },
@@ -2484,11 +2567,11 @@ impl LayoutVerifier {
                             {
                                 torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd::<7, 16, 50>(
                                     t_6.p(),
-                                    c"class ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b"class \0"),
                                     name,
-                                    c": Torque field ".as_ptr() as *const [i8; 16],
+                                    rt::literal(b": Torque field \0"),
                                     &raw const (*vector_Field::op_index_const(torque_fields, i)).name_and_type.name,
-                                    c" is not indexed but lies in the C++ flexible tail".as_ptr() as *const [i8; 50],
+                                    rt::literal(b" is not indexed but lies in the C++ flexible tail\0"),
                                 );
                                 t_6.live()
                             },
@@ -2497,7 +2580,7 @@ impl LayoutVerifier {
                     }
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let mut i: usize = 0;
@@ -2508,7 +2591,7 @@ impl LayoutVerifier {
                 vector_Field::op_index_const(torque_fields, i),
                 *vector_const_JsonObject_ptr::op_index(json_fields, i)
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if tail_is_indexed_field {
             rt::ok!(Self::VerifyTail(this, name, vector_Field::back_const(torque_fields), record, tail_record));
@@ -2535,11 +2618,11 @@ impl LayoutVerifier {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 21, 25>(
                                 t_8.p(),
-                                c"class ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"class \0"),
                                 name,
-                                c": C++ fixed size is ".as_ptr() as *const [i8; 21],
+                                rt::literal(b": C++ fixed size is \0"),
                                 &raw mut size,
-                                c", Torque header size is ".as_ptr() as *const [i8; 25],
+                                rt::literal(b", Torque header size is \0"),
                                 {
                                     t_9 = rt::ok!(ClassType::header_size(type_));
                                     &raw mut t_9
@@ -2561,13 +2644,13 @@ impl LayoutVerifier {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b::<13, 10, 11>(
                                 t_10.p(),
-                                c"class ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"class \0"),
                                 name,
-                                c": sizeof is ".as_ptr() as *const [i8; 13],
+                                rt::literal(b": sizeof is \0"),
                                 &raw mut size,
-                                c" in C++, ".as_ptr() as *const [i8; 10],
+                                rt::literal(b" in C++, \0"),
                                 __Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut torque_size),
-                                c" in Torque".as_ptr() as *const [i8; 11],
+                                rt::literal(b" in Torque\0"),
                             );
                             t_10.live()
                         },
@@ -2602,10 +2685,9 @@ impl LayoutVerifier {
                         {
                             torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<7, 58>(
                                 t_11.p(),
-                                c"class ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"class \0"),
                                 name,
-                                c": C++ layout is fixed-size but the Torque size is dynamic".as_ptr()
-                                    as *const [i8; 58],
+                                rt::literal(b": C++ layout is fixed-size but the Torque size is dynamic\0"),
                             );
                             t_11.live()
                         },
@@ -2645,19 +2727,18 @@ impl LayoutVerifier {
                             {
                                 Error_i8_array_ref_3226(
                                     t_14.p(),
-                                    c"class ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b"class \0"),
                                     name,
-                                    c": the named-constant-extent array must span the C++ layout from ".as_ptr()
-                                        as *const [i8; 65],
+                                    rt::literal(b": the named-constant-extent array must span the C++ layout from \0"),
                                     {
                                         t_15 = rt::ok!(ClassType::header_size(type_));
                                         &raw mut t_15
                                     },
-                                    c" to ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" to \0"),
                                     &raw mut size,
-                                    c", but spans ".as_ptr() as *const [i8; 13],
+                                    rt::literal(b", but spans \0"),
                                     &raw mut last_offset,
-                                    c" to ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" to \0"),
                                     {
                                         t_16 = last_offset.wrapping_add(last_size);
                                         &raw mut t_16
@@ -2739,11 +2820,11 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905::<7, 19, 6>(
                             t_6.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             &raw mut context,
-                            c": Torque declares ".as_ptr() as *const [i8; 19],
+                            rt::literal(b": Torque declares \0"),
                             &raw const (*field).name_and_type.name,
-                            c" here".as_ptr() as *const [i8; 6],
+                            rt::literal(b" here\0"),
                         );
                         t_6.live()
                     },
@@ -2762,9 +2843,9 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 52>(
                             t_7.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             &raw mut context,
-                            c": indexed in Torque but a fixed-offset field in C++".as_ptr() as *const [i8; 52],
+                            rt::literal(b": indexed in Torque but a fixed-offset field in C++\0"),
                         );
                         t_7.live()
                     },
@@ -2794,11 +2875,11 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__559e5::<7>(
                             t_9.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             &raw mut context,
-                            c": offset is ".as_ptr() as *const [i8; 13],
+                            rt::literal(b": offset is \0"),
                             &raw mut offset,
-                            c" in C++, ".as_ptr() as *const [i8; 10],
+                            rt::literal(b" in C++, \0"),
                             {
                                 if (*field).offset.base.base.base.base.base.__Cr_has_value_const_bef97() {
                                     to_string_usize(
@@ -2816,7 +2897,7 @@ impl LayoutVerifier {
                                 }
                                 t_10.live()
                             },
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_9.live()
                     },
@@ -2865,11 +2946,11 @@ impl LayoutVerifier {
                         {
                             Error_i8_array_ref_ca7b(
                                 t_14.p(),
-                                c"field ".as_ptr() as *const [i8; 7],
+                                rt::literal(b"field \0"),
                                 &raw mut context,
-                                c": a [".as_ptr() as *const [i8; 6],
+                                rt::literal(b": a [\0"),
                                 &raw mut extent,
-                                c"] array in C++ but not in Torque".as_ptr() as *const [i8; 33],
+                                rt::literal(b"] array in C++ but not in Torque\0"),
                             );
                             t_14.live()
                         },
@@ -2888,13 +2969,13 @@ impl LayoutVerifier {
                             {
                                 torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3::<7, 6, 18, 12>(
                                     t_15.p(),
-                                    c"field ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b"field \0"),
                                     &raw mut context,
-                                    c": a [".as_ptr() as *const [i8; 6],
+                                    rt::literal(b": a [\0"),
                                     &raw mut extent,
-                                    c"] array in C++, [".as_ptr() as *const [i8; 18],
+                                    rt::literal(b"] array in C++, [\0"),
                                     __Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut torque_extent),
-                                    c"] in Torque".as_ptr() as *const [i8; 12],
+                                    rt::literal(b"] in Torque\0"),
                                 );
                                 t_15.live()
                             },
@@ -2912,9 +2993,9 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 38>(
                             t_16.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             &raw mut context,
-                            c": indexed in Torque but scalar in C++".as_ptr() as *const [i8; 38],
+                            rt::literal(b": indexed in Torque but scalar in C++\0"),
                         );
                         t_16.live()
                     },
@@ -2937,16 +3018,16 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3::<7, 3, 18, 11>(
                             t_18.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             &raw mut context,
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                             &raw mut size,
-                            c" byte(s) in C++, ".as_ptr() as *const [i8; 18],
+                            rt::literal(b" byte(s) in C++, \0"),
                             {
                                 t_19 = element_size.wrapping_mul(extent);
                                 &raw mut t_19
                             },
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_18.live()
                     },
@@ -3018,19 +3099,19 @@ impl LayoutVerifier {
                     {
                         Error_i8_array_ref_b0cc(
                             t_3.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             context,
-                            c": a bit field group ".as_ptr() as *const [i8; 21],
+                            rt::literal(b": a bit field group \0"),
                             {
                                 t_5 = if smi { c"in a Smi ".as_ptr() } else { rt::EMPTY.as_ptr() };
                                 &raw mut t_5
                             },
-                            c"in C++, ".as_ptr() as *const [i8; 9],
+                            rt::literal(b"in C++, \0"),
                             {
                                 rt::ok!(Type::ToString(t_4.p(), (*field).name_and_type.type_));
                                 t_4.live()
                             },
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_3.live()
                     },
@@ -3050,9 +3131,9 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b::<7, 30, 15>(
                             t_6.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             context,
-                            c": the C++ bit field group is ".as_ptr() as *const [i8; 30],
+                            rt::literal(b": the C++ bit field group is \0"),
                             rt::ok!(RequireString(
                                 s,
                                 {
@@ -3061,7 +3142,7 @@ impl LayoutVerifier {
                                 },
                                 context
                             )),
-                            c", Torque uses ".as_ptr() as *const [i8; 15],
+                            rt::literal(b", Torque uses \0"),
                             BitFieldStructType::name(type_),
                         );
                         t_6.live()
@@ -3085,9 +3166,9 @@ impl LayoutVerifier {
         if !JsonValue::IsArray(bits) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": \"bits\" is not an array".as_ptr() as *const [i8; 25],
+                    rt::literal(b": \"bits\" is not an array\0"),
                 );
                 return rt::nothing();
             };
@@ -3102,14 +3183,14 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 16, 27>(
                             t_9.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             context,
-                            c": C++ declares ".as_ptr() as *const [i8; 16],
+                            rt::literal(b": C++ declares \0"),
                             {
                                 t_10 = JsonArray::size(JsonValue::ToArray_const(bits));
                                 &raw mut t_10
                             },
-                            c" bit field(s), Torque has ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" bit field(s), Torque has \0"),
                             {
                                 t_11 = vector_BitField::size(torque_bits);
                                 &raw mut t_11
@@ -3129,9 +3210,9 @@ impl LayoutVerifier {
                 if !JsonValue::IsObject(bit) {
                     {
                         torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 29>(
-                            c"layout JSON: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"layout JSON: \0"),
                             context,
-                            c": bit field is not an object".as_ptr() as *const [i8; 29],
+                            rt::literal(b": bit field is not an object\0"),
                         );
                         return rt::nothing();
                     };
@@ -3174,13 +3255,13 @@ impl LayoutVerifier {
                             {
                                 Error_i8_array_ref_cdf8(
                                     t_14.p(),
-                                    c"field ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b"field \0"),
                                     context,
-                                    c": C++ bit field ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b": C++ bit field \0"),
                                     &raw mut i,
-                                    c" is ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" is \0"),
                                     name,
-                                    c", Torque declares ".as_ptr() as *const [i8; 19],
+                                    rt::literal(b", Torque declares \0"),
                                     &raw const (*torque_bit).name_and_type.name,
                                 );
                                 t_14.live()
@@ -3208,19 +3289,19 @@ impl LayoutVerifier {
                             {
                                 Error_i8_array_ref_7862(
                                     t_16.p(),
-                                    c"bit field ".as_ptr() as *const [i8; 11],
+                                    rt::literal(b"bit field \0"),
                                     context,
-                                    c".".as_ptr() as *const [i8; 2],
+                                    rt::literal(b".\0"),
                                     name,
-                                    c": ".as_ptr() as *const [i8; 3],
+                                    rt::literal(b": \0"),
                                     &raw mut num_bits,
-                                    c" bit(s) at ".as_ptr() as *const [i8; 12],
+                                    rt::literal(b" bit(s) at \0"),
                                     &raw mut offset,
-                                    c" in C++, ".as_ptr() as *const [i8; 10],
+                                    rt::literal(b" in C++, \0"),
                                     &raw const (*torque_bit).num_bits,
-                                    c" at ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" at \0"),
                                     &raw const (*torque_bit).offset,
-                                    c" in Torque".as_ptr() as *const [i8; 11],
+                                    rt::literal(b" in Torque\0"),
                                 );
                                 t_16.live()
                             },
@@ -3300,11 +3381,11 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905::<6, 19, 6>(
                             t_6.p(),
-                            c"tail ".as_ptr() as *const [i8; 6],
+                            rt::literal(b"tail \0"),
                             &raw mut context,
-                            c": Torque declares ".as_ptr() as *const [i8; 19],
+                            rt::literal(b": Torque declares \0"),
                             &raw const (*field).name_and_type.name,
-                            c" here".as_ptr() as *const [i8; 6],
+                            rt::literal(b" here\0"),
                         );
                         t_6.live()
                     },
@@ -3323,9 +3404,9 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<6, 60>(
                             t_7.p(),
-                            c"tail ".as_ptr() as *const [i8; 6],
+                            rt::literal(b"tail \0"),
                             &raw mut context,
-                            c": a flexible tail in C++ but not an indexed field in Torque".as_ptr() as *const [i8; 60],
+                            rt::literal(b": a flexible tail in C++ but not an indexed field in Torque\0"),
                         );
                         t_7.live()
                     },
@@ -3355,11 +3436,11 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__559e5::<6>(
                             t_9.p(),
-                            c"tail ".as_ptr() as *const [i8; 6],
+                            rt::literal(b"tail \0"),
                             &raw mut context,
-                            c": starts at ".as_ptr() as *const [i8; 13],
+                            rt::literal(b": starts at \0"),
                             &raw mut offset,
-                            c" in C++, ".as_ptr() as *const [i8; 10],
+                            rt::literal(b" in C++, \0"),
                             {
                                 if (*field).offset.base.base.base.base.base.__Cr_has_value_const_bef97() {
                                     to_string_usize(
@@ -3377,7 +3458,7 @@ impl LayoutVerifier {
                                 }
                                 t_10.live()
                             },
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_9.live()
                     },
@@ -3410,13 +3491,13 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3::<6, 19, 10, 11>(
                             t_13.p(),
-                            c"tail ".as_ptr() as *const [i8; 6],
+                            rt::literal(b"tail \0"),
                             &raw mut context,
-                            c": element size is ".as_ptr() as *const [i8; 19],
+                            rt::literal(b": element size is \0"),
                             &raw mut element_size,
-                            c" in C++, ".as_ptr() as *const [i8; 10],
+                            rt::literal(b" in C++, \0"),
                             &raw mut torque_element_size,
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_13.live()
                     },
@@ -3453,11 +3534,11 @@ impl LayoutVerifier {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905::<6, 14, 54>(
                             t_14.p(),
-                            c"tail ".as_ptr() as *const [i8; 6],
+                            rt::literal(b"tail \0"),
                             &raw mut context,
-                            c": indexed by ".as_ptr() as *const [i8; 14],
+                            rt::literal(b": indexed by \0"),
                             length,
-                            c" in C++, but Torque uses a different index expression".as_ptr() as *const [i8; 54],
+                            rt::literal(b" in C++, but Torque uses a different index expression\0"),
                         );
                         t_14.live()
                     },
@@ -3486,11 +3567,11 @@ impl LayoutVerifier {
         if !JsonValue::IsObject(storage_value) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 4, 19>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": \"".as_ptr() as *const [i8; 4],
+                    rt::literal(b": \"\0"),
                     key,
-                    c"\" is not an object".as_ptr() as *const [i8; 19],
+                    rt::literal(b"\" is not an object\0"),
                 );
                 return rt::nothing();
             };
@@ -3511,11 +3592,11 @@ impl LayoutVerifier {
         if !expected.base.base.base.base.base.__Cr_has_value_const_bef97() {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 25, 2>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": unknown storage kind \"".as_ptr() as *const [i8; 25],
+                    rt::literal(b": unknown storage kind \"\0"),
                     kind,
-                    c"\"".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\"\0"),
                 );
                 return rt::nothing();
             };
@@ -3530,16 +3611,16 @@ impl LayoutVerifier {
                     {
                         rt::ok!(Error_i8_array_ref_6268(
                             t_2.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             context,
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                             {
                                 t_3 = CategoryName(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut expected));
                                 &raw mut t_3
                             },
-                            c" storage in C++, but the Torque type ".as_ptr() as *const [i8; 38],
+                            rt::literal(b" storage in C++, but the Torque type \0"),
                             (*field).name_and_type.type_,
-                            c" is ".as_ptr() as *const [i8; 5],
+                            rt::literal(b" is \0"),
                             {
                                 t_4 = CategoryName(actual);
                                 &raw mut t_4
@@ -3578,19 +3659,19 @@ impl LayoutVerifier {
                     {
                         Error_i8_array_ref_5d56(
                             t_1.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             context,
-                            c": ".as_ptr() as *const [i8; 3],
+                            rt::literal(b": \0"),
                             {
                                 t_2 = if is_const { c"const".as_ptr() } else { c"not const".as_ptr() };
                                 &raw mut t_2
                             },
-                            c" in C++, ".as_ptr() as *const [i8; 10],
+                            rt::literal(b" in C++, \0"),
                             {
                                 t_3 = if (*field).const_qualified { c"const".as_ptr() } else { c"not const".as_ptr() };
                                 &raw mut t_3
                             },
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_1.live()
                     },
@@ -3608,19 +3689,19 @@ impl LayoutVerifier {
                     {
                         Error_i8_array_ref_4133(
                             t_4.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             context,
-                            c": synchronization is ".as_ptr() as *const [i8; 22],
+                            rt::literal(b": synchronization is \0"),
                             {
                                 t_5 = SynchronizationName(synchronization);
                                 &raw mut t_5
                             },
-                            c" in C++, ".as_ptr() as *const [i8; 10],
+                            rt::literal(b" in C++, \0"),
                             {
                                 t_6 = SynchronizationName((*field).synchronization);
                                 &raw mut t_6
                             },
-                            c" in Torque".as_ptr() as *const [i8; 11],
+                            rt::literal(b" in Torque\0"),
                         );
                         t_4.live()
                     },
@@ -3644,13 +3725,13 @@ impl LayoutVerifier {
                     {
                         Error_i8_array_ref_5bd3(
                             t_7.p(),
-                            c"field ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"field \0"),
                             context,
-                            c": @customWeakMarking differs between C++ (".as_ptr() as *const [i8; 43],
+                            rt::literal(b": @customWeakMarking differs between C++ (\0"),
                             &raw mut custom_weak,
-                            c") and Torque (".as_ptr() as *const [i8; 15],
+                            rt::literal(b") and Torque (\0"),
                             &raw const (*field).custom_weak_marking,
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                         t_7.live()
                     },
@@ -3973,14 +4054,14 @@ impl LayoutImporter {
                     {
                         Error_i8_array_ref_d2e9(
                             t_3.p(),
-                            c"bitfield struct ".as_ptr() as *const [i8; 17],
+                            rt::literal(b"bitfield struct \0"),
                             name,
-                            c": .tq extends ".as_ptr() as *const [i8; 15],
+                            rt::literal(b": .tq extends \0"),
                             {
                                 rt::ok!(TypeExpressionKey(t_4.p(), (*decl).parent));
                                 t_4.live()
                             },
-                            c", C++ ".as_ptr() as *const [i8; 7],
+                            rt::literal(b", C++ \0"),
                             {
                                 rt::ok!(TypeExpressionKey(t_5.p(), parent));
                                 t_5.live()
@@ -4002,14 +4083,14 @@ impl LayoutImporter {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<17, 16, 16>(
                             t_6.p(),
-                            c"bitfield struct ".as_ptr() as *const [i8; 17],
+                            rt::literal(b"bitfield struct \0"),
                             name,
-                            c": .tq declares ".as_ptr() as *const [i8; 16],
+                            rt::literal(b": .tq declares \0"),
                             {
                                 t_7 = vector_BitFieldDeclaration::size(&raw const (*decl).fields);
                                 &raw mut t_7
                             },
-                            c" field(s), C++ ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" field(s), C++ \0"),
                             {
                                 t_8 = vector_BitFieldDeclaration::size(built);
                                 &raw mut t_8
@@ -4063,13 +4144,13 @@ impl LayoutImporter {
                             {
                                 torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1::<17>(
                                     t_9.p(),
-                                    c"bitfield struct ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b"bitfield struct \0"),
                                     name,
-                                    c": .tq field \"".as_ptr() as *const [i8; 14],
+                                    rt::literal(b": .tq field \"\0"),
                                     &raw mut a,
-                                    c"\" differs from C++ field \"".as_ptr() as *const [i8; 27],
+                                    rt::literal(b"\" differs from C++ field \"\0"),
                                     &raw mut b,
-                                    c"\"".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"\"\0"),
                                 );
                                 t_9.live()
                             },
@@ -4083,7 +4164,7 @@ impl LayoutImporter {
                     equivalent = false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         equivalent
     }
@@ -4237,9 +4318,9 @@ impl LayoutImporter {
         if !JsonValue::IsArray(bits) || JsonArray::empty(JsonValue::ToArray_const(bits)) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 26>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": bitfield without fields".as_ptr() as *const [i8; 26],
+                    rt::literal(b": bitfield without fields\0"),
                 );
                 return rt::nothing();
             };
@@ -4251,9 +4332,9 @@ impl LayoutImporter {
             if !JsonValue::IsObject(bit) {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 29>(
-                        c"layout JSON: ".as_ptr() as *const [i8; 14],
+                        rt::literal(b"layout JSON: \0"),
                         context,
-                        c": bit field is not an object".as_ptr() as *const [i8; 29],
+                        rt::literal(b": bit field is not an object\0"),
                     );
                     return rt::nothing();
                 };
@@ -4295,9 +4376,9 @@ impl LayoutImporter {
             if offset > 64 || num_bits > 64 {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 28>(
-                        c"layout JSON: ".as_ptr() as *const [i8; 14],
+                        rt::literal(b"layout JSON: \0"),
                         context,
-                        c": bit field exceeds 64 bits".as_ptr() as *const [i8; 28],
+                        rt::literal(b": bit field exceeds 64 bits\0"),
                     );
                     return rt::nothing();
                 };
@@ -4380,7 +4461,7 @@ impl LayoutImporter {
         };
         if !JsonValue::IsArray(classes) {
             {
-                ReportError::<49>(c"layout JSON: positions \"classes\" is not an array".as_ptr() as *const [i8; 49]);
+                ReportError::<49>(rt::literal(b"layout JSON: positions \"classes\" is not an array\0"));
                 return rt::nothing();
             };
         }
@@ -4388,7 +4469,7 @@ impl LayoutImporter {
         for entry in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
             if !JsonValue::IsObject(entry) {
                 {
-                    ReportError::<46>(c"layout JSON: positions entry is not an object".as_ptr() as *const [i8; 46]);
+                    ReportError::<46>(rt::literal(b"layout JSON: positions entry is not an object\0"));
                     return rt::nothing();
                 };
             }
@@ -4422,9 +4503,9 @@ impl LayoutImporter {
             if !JsonValue::IsObject(members) {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 29>(
-                        c"layout JSON: ".as_ptr() as *const [i8; 14],
+                        rt::literal(b"layout JSON: \0"),
                         cpp_name,
-                        c": \"members\" is not an object".as_ptr() as *const [i8; 29],
+                        rt::literal(b": \"members\" is not an object\0"),
                     );
                     return rt::nothing();
                 };
@@ -4449,16 +4530,16 @@ impl LayoutImporter {
             {
                 let parts: *const pair_const_string_JsonValue =
                     __map_const_iterator::<__tree_const_iterator_22d6>::__Cr_op_deref_const_ff0ab(&raw const begin_2);
-                let member: *const basic_string<i8> = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-                let value: *const JsonValue = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+                let member = &raw const (*parts).first;
+                let value = &raw const (*parts).second;
                 if !JsonValue::IsString(value) {
                     {
                         torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 2, 27>(
-                            c"layout JSON: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"layout JSON: \0"),
                             cpp_name,
-                            c".".as_ptr() as *const [i8; 2],
+                            rt::literal(b".\0"),
                             member,
-                            c": position is not a string".as_ptr() as *const [i8; 27],
+                            rt::literal(b": position is not a string\0"),
                         );
                         return rt::nothing();
                     };
@@ -4563,7 +4644,7 @@ impl LayoutImporter {
                     rt::temp!(t_1, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<7, 115>(t_1.p(), c"class ".as_ptr() as *const [i8; 7], name, c" has no layout record; a @cppObjectLayoutDefinition class without a .tq body takes its fields from the layout JSON".as_ptr() as *const [i8; 115]);
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<7, 115>(t_1.p(), rt::literal(b"class \0"), name, rt::literal(b" has no layout record; a @cppObjectLayoutDefinition class without a .tq body takes its fields from the layout JSON\0"));
                             t_1.live()
                         },
                         (*(decl as *mut AstNode)).pos,
@@ -4810,25 +4891,23 @@ impl LayoutImporter_BuildFields_Lambda {
                 (*this).class_name
             ))
         };
-        let mut parts: pair_b505 =
+        let pair_b505 { first: name_it, second: inserted } =
             map_string_string::__Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_31b63(
                 (*this).cpp_names_by_torque_name,
                 torque_name,
                 cpp_name,
             );
-        let name_it: *mut __map_iterator<__tree_iterator_af2b> =
-            __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_af2b>, bool>(&raw mut parts);
-        let inserted: *mut bool = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_af2b>, bool>(&raw mut parts);
-        if !*inserted {
+        if !inserted {
             {
                 ReportError_i8_array_ref_cb4a(
-                    c"layout JSON: C++ fields ".as_ptr() as *const [i8; 25],
-                    &raw mut (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(name_it)).second,
-                    c" and ".as_ptr() as *const [i8; 6],
+                    rt::literal(b"layout JSON: C++ fields \0"),
+                    &raw mut (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(&raw const name_it))
+                        .second,
+                    rt::literal(b" and \0"),
                     cpp_name,
-                    c" in class ".as_ptr() as *const [i8; 11],
+                    rt::literal(b" in class \0"),
                     (*this).class_name,
-                    c" both map to Torque field ".as_ptr() as *const [i8; 27],
+                    rt::literal(b" both map to Torque field \0"),
                     torque_name,
                 );
                 return rt::nothing();
@@ -4843,11 +4922,11 @@ impl LayoutImporter_BuildFields_Lambda {
             LayoutImporter::MemberPosition((*this).this_, owner_cpp_name, cpp_name, *(*this).default_position)
         };
         {
-            rt::temp!(t_2, ClassFieldExpression);
+            rt::temp!(t_3, ClassFieldExpression);
             vector_ClassFieldExpression::__Cr_push_back_ClassFieldExpression_ref_d8513((*this).fields, {
                 if is_tail {
                     rt::ok!(LayoutImporter::BuildTail(
-                        t_2.p(),
+                        t_3.p(),
                         (*this).this_,
                         (*this).class_name,
                         (*this).class_record,
@@ -4856,14 +4935,14 @@ impl LayoutImporter_BuildFields_Lambda {
                     ));
                 } else {
                     rt::ok!(LayoutImporter::BuildField(
-                        t_2.p(),
+                        t_3.p(),
                         (*this).this_,
                         (*this).class_name,
                         field_record,
                         position
                     ));
                 }
-                t_2.live()
+                t_3.live()
             });
         }
     }
@@ -4886,14 +4965,14 @@ impl LayoutImporter {
                     {
                         torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 16, 16>(
                             t_1.p(),
-                            c"class ".as_ptr() as *const [i8; 7],
+                            rt::literal(b"class \0"),
                             class_name,
-                            c": .tq declares ".as_ptr() as *const [i8; 16],
+                            rt::literal(b": .tq declares \0"),
                             {
                                 t_2 = vector_ClassFieldExpression::size(declared);
                                 &raw mut t_2
                             },
-                            c" field(s), C++ ".as_ptr() as *const [i8; 16],
+                            rt::literal(b" field(s), C++ \0"),
                             {
                                 t_3 = vector_ClassFieldExpression::size(built);
                                 &raw mut t_3
@@ -4934,13 +5013,13 @@ impl LayoutImporter {
                             {
                                 torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1::<7>(
                                     t_4.p(),
-                                    c"class ".as_ptr() as *const [i8; 7],
+                                    rt::literal(b"class \0"),
                                     class_name,
-                                    c": .tq field \"".as_ptr() as *const [i8; 14],
+                                    rt::literal(b": .tq field \"\0"),
                                     a,
-                                    c"\" differs from C++ field \"".as_ptr() as *const [i8; 27],
+                                    rt::literal(b"\" differs from C++ field \"\0"),
                                     b,
-                                    c"\"".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"\"\0"),
                                 );
                                 t_4.live()
                             },
@@ -4950,7 +5029,7 @@ impl LayoutImporter {
                     equivalent = false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         equivalent
     }
@@ -5195,11 +5274,11 @@ impl LayoutImporter {
         if !JsonValue::IsObject(value) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 4, 19>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": \"".as_ptr() as *const [i8; 4],
+                    rt::literal(b": \"\0"),
                     key,
-                    c"\" is not an object".as_ptr() as *const [i8; 19],
+                    rt::literal(b"\" is not an object\0"),
                 );
                 return rt::nothing();
             };
@@ -5452,9 +5531,9 @@ impl LayoutImporter {
                 if !JsonValue::IsString(alias) {
                     {
                         torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 40>(
-                            c"layout JSON: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"layout JSON: \0"),
                             context,
-                            c": \"pointer_width_alias\" is not a string".as_ptr() as *const [i8; 40],
+                            rt::literal(b": \"pointer_width_alias\" is not a string\0"),
                         );
                         return rt::nothing();
                     };
@@ -5516,11 +5595,11 @@ impl LayoutImporter {
         }
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 25, 2>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": unknown storage kind \"".as_ptr() as *const [i8; 25],
+                rt::literal(b": unknown storage kind \"\0"),
                 kind,
-                c"\"".as_ptr() as *const [i8; 2],
+                rt::literal(b"\"\0"),
             );
             return rt::nothing();
         }
@@ -5549,11 +5628,11 @@ impl LayoutImporter {
         if !JsonValue::IsObject(storage) {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 4, 19>(
-                    c"layout JSON: ".as_ptr() as *const [i8; 14],
+                    rt::literal(b"layout JSON: \0"),
                     context,
-                    c": \"".as_ptr() as *const [i8; 4],
+                    rt::literal(b": \"\0"),
                     storage_key,
-                    c"\" is not an object".as_ptr() as *const [i8; 19],
+                    rt::literal(b"\" is not an object\0"),
                 );
                 return rt::nothing();
             };
@@ -5709,9 +5788,9 @@ impl LayoutImporter {
                 if !JsonValue::IsArray(args_value) {
                     {
                         torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 30>(
-                            c"layout JSON: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"layout JSON: \0"),
                             context,
-                            c": type \"args\" is not an array".as_ptr() as *const [i8; 30],
+                            rt::literal(b": type \"args\" is not an array\0"),
                         );
                         return rt::nothing();
                     };
@@ -5721,9 +5800,9 @@ impl LayoutImporter {
                     if !JsonValue::IsObject(arg) {
                         {
                             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 33>(
-                                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                                rt::literal(b"layout JSON: \0"),
                                 context,
-                                c": type argument is not an object".as_ptr() as *const [i8; 33],
+                                rt::literal(b": type argument is not an object\0"),
                             );
                             return rt::nothing();
                         };
@@ -5747,9 +5826,9 @@ impl LayoutImporter {
                 if !JsonValue::IsArray(namespaces_value) {
                     {
                         torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 36>(
-                            c"layout JSON: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"layout JSON: \0"),
                             context,
-                            c": type \"namespaces\" is not an array".as_ptr() as *const [i8; 36],
+                            rt::literal(b": type \"namespaces\" is not an array\0"),
                         );
                         return rt::nothing();
                     };
@@ -5759,9 +5838,9 @@ impl LayoutImporter {
                     if !JsonValue::IsString(part) {
                         {
                             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 33>(
-                                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                                rt::literal(b"layout JSON: \0"),
                                 context,
-                                c": type namespace is not a string".as_ptr() as *const [i8; 33],
+                                rt::literal(b": type namespace is not a string\0"),
                             );
                             return rt::nothing();
                         };
@@ -5828,9 +5907,9 @@ impl LayoutImporter {
             if !JsonValue::IsArray(members) || JsonArray::size(JsonValue::ToArray_const(members)) < 2 {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 23>(
-                        c"layout JSON: ".as_ptr() as *const [i8; 14],
+                        rt::literal(b"layout JSON: \0"),
                         context,
-                        c": malformed union type".as_ptr() as *const [i8; 23],
+                        rt::literal(b": malformed union type\0"),
                     );
                     return rt::nothing();
                 };
@@ -5841,9 +5920,9 @@ impl LayoutImporter {
                 if !JsonValue::IsObject(member) {
                     {
                         torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 32>(
-                            c"layout JSON: ".as_ptr() as *const [i8; 14],
+                            rt::literal(b"layout JSON: \0"),
                             context,
-                            c": union member is not an object".as_ptr() as *const [i8; 32],
+                            rt::literal(b": union member is not an object\0"),
                         );
                         return rt::nothing();
                     };
@@ -5856,11 +5935,11 @@ impl LayoutImporter {
         }
         {
             torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 22, 2>(
-                c"layout JSON: ".as_ptr() as *const [i8; 14],
+                rt::literal(b"layout JSON: \0"),
                 context,
-                c": unknown type kind \"".as_ptr() as *const [i8; 22],
+                rt::literal(b": unknown type kind \"\0"),
                 kind,
-                c"\"".as_ptr() as *const [i8; 2],
+                rt::literal(b"\"\0"),
             );
             return rt::nothing();
         }
@@ -5878,9 +5957,9 @@ impl LayoutImporter {
         if line_sep == usize::MAX {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<34, 2>(
-                    c"layout JSON: malformed position \"".as_ptr() as *const [i8; 34],
+                    rt::literal(b"layout JSON: malformed position \"\0"),
                     position,
-                    c"\"".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\"\0"),
                 );
                 return rt::nothing();
             };
@@ -5891,12 +5970,7 @@ impl LayoutImporter {
         let line: i32 = {
             rt::temp!(t_1, basic_string<i8>);
             atoi(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
-                    t_1.p(),
-                    position,
-                    line_sep.wrapping_add(1),
-                    usize::MAX,
-                );
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), position, line_sep + 1, usize::MAX);
                 t_1.live()
             }))
         };
@@ -5915,9 +5989,9 @@ impl LayoutImporter {
         if line <= 0 || column <= 0 {
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<34, 2>(
-                    c"layout JSON: malformed position \"".as_ptr() as *const [i8; 34],
+                    rt::literal(b"layout JSON: malformed position \"\0"),
                     position,
-                    c"\"".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\"\0"),
                 );
                 return rt::nothing();
             };
@@ -5948,7 +6022,7 @@ impl LayoutImporter {
             }
         }
         // Torque positions are 0-based; the JSON's are 1-based.
-        let start: LineAndColumn = LineAndColumn::WithUnknownOffset(line.wrapping_sub(1), column.wrapping_sub(1));
+        let start: LineAndColumn = LineAndColumn::WithUnknownOffset(line - 1, column - 1);
         SourcePosition {
             source: (*__map_iterator::<__tree_iterator_f613>::__Cr_op_arrow_const_f7497(&raw const it)).second,
             start,

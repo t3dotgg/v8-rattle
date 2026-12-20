@@ -87,7 +87,7 @@ impl Memory64Runner_usize {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_WasmRunner_2f23b::<usize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_1e8c0(this as *mut wasm_WasmRunner_2f23b<usize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
+        wasm_WasmRunner_2f23b::<usize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_1e8c0(this as *mut wasm_WasmRunner_2f23b<usize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
     }
 
     #[inline]
@@ -103,7 +103,7 @@ impl Memory64Runner_usize {
 impl Memory64Runner<isize, isize> {
     #[inline]
     pub unsafe fn wasm_ctor_TestExecutionTier_fee6f(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_WasmRunner_97b6d::<isize, isize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_3d268(this as *mut wasm_WasmRunner_97b6d<isize, isize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
+        wasm_WasmRunner_97b6d::<isize, isize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_3d268(this as *mut wasm_WasmRunner_97b6d<isize, isize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
     }
 
     #[inline]
@@ -126,7 +126,7 @@ impl Memory64Runner<isize, isize> {
 impl Memory64Runner<u32, usize> {
     #[inline]
     pub unsafe fn wasm_ctor_TestExecutionTier_5681e(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_WasmRunner_97b6d::<u32, usize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_4d2c0(this as *mut wasm_WasmRunner_97b6d<u32, usize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
+        wasm_WasmRunner_97b6d::<u32, usize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_4d2c0(this as *mut wasm_WasmRunner_97b6d<u32, usize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
     }
 
     #[inline]
@@ -679,20 +679,20 @@ pub unsafe fn RunWasm_InitExpression(execution_tier: TestExecutionTier) {
         (kWasmVersion >> 24) as u8,
         /* maximum size */ kMemorySectionCode as u8,
         4,
-        (1i32 & ((1 << 7) - 1)) as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
         /* type */ kMemory64WithMaximum,
         /* initial size */ 1,
         2,
         /* data bytes */ kDataSectionCode as u8,
         9,
-        (1i32 & ((1 << 7) - 1)) as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
         /* linear memory index */ 0,
         kExprI64Const as u8,
-        ((0xFFFFisize & ((1 << 7) - 1)) | 0x80) as u8,
+        (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
         (((0xFFFFisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
         ((0xFFFFisize >> 14) & ((1 << 7) - 1)) as u8,
         /* destination offset */ kExprEnd as u8,
-        /* source size */ (1i32 & ((1 << 7) - 1)) as u8,
+        /* source size */ 1 & (1u8 << 7).wrapping_sub(1),
         b'c',
     ];
     CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 25>(&raw const data));

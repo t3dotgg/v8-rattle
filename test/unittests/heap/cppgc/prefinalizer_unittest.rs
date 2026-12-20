@@ -535,7 +535,7 @@ impl Mixin {
         *(this as *mut GarbageCollectedMixin) = GarbageCollectedMixin::new();
         (*this).base.vptr = &raw const Mixin_VTABLE.0.0.slots as *const rt::Table;
         PrefinalizerRegistration::ctor(
-            this as *mut PrefinalizerRegistration,
+            &raw mut (*this).base as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );
@@ -1006,7 +1006,7 @@ impl BaseMixin {
         *(this as *mut GarbageCollectedMixin) = GarbageCollectedMixin::new();
         (*this).base.vptr = &raw const BaseMixin_VTABLE.0.0.slots as *const rt::Table;
         PrefinalizerRegistration::ctor(
-            this as *mut PrefinalizerRegistration,
+            &raw mut (*this).base as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );
@@ -1097,7 +1097,7 @@ impl GCedWithMixins {
         InheritingMixin::ctor(this as *mut InheritingMixin);
         *(this as *mut *const rt::Table) = &raw const GCedWithMixins_VTABLE.0.0.slots as *const rt::Table;
         PrefinalizerRegistration::ctor(
-            (this as *mut u8).add(9) as *mut PrefinalizerRegistration,
+            (&raw mut (*this).base as *mut u8).add(9) as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );
@@ -1798,7 +1798,7 @@ impl MutatingPrefinalizer {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, parent: *mut LinkedNode) {
         PrefinalizerRegistration::ctor(
-            this as *mut PrefinalizerRegistration,
+            &raw mut (*this).parent_node_ as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );
@@ -1966,7 +1966,7 @@ impl GCedBase {
     pub unsafe fn ctor(this: *mut Self) {
         (*this).vptr = &raw const GCedBase_VTABLE.0.0.slots as *const rt::Table;
         PrefinalizerRegistration::ctor(
-            this as *mut PrefinalizerRegistration,
+            &raw mut (*this).vptr as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );

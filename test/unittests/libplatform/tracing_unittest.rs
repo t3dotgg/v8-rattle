@@ -674,7 +674,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
             let _cmp =
                 base_CmpEQImpl_T_T_424_16181(category_enabled_flag, *TraceObject::category_enabled_flag(trace_object));
             rt::check!(_cmp, V8_Fatal, c"category_enabled_flag == *trace_object->category_enabled_flag()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // We should only be able to retrieve the last kChunkSize + 1.
         for i in 0..TraceBufferChunk::kChunkSize {
@@ -709,7 +709,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
             let _cmp =
                 base_CmpEQImpl_T_T_424_16181(category_enabled_flag, *TraceObject::category_enabled_flag(trace_object));
             rt::check!(_cmp, V8_Fatal, c"category_enabled_flag == *trace_object->category_enabled_flag()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Check Flush(), that the writer wrote the last kChunkSize  1 event names.
         TraceBufferRingBuffer::Flush(ring_buffer as *mut TraceBufferRingBuffer);
@@ -721,7 +721,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
         for i in TraceBufferChunk::kChunkSize..vector_ElementOfImplCorpusType::size(handles) {
             let _cmp = CmpEQImpl_string_ref_string_ref(
                 (names as *mut basic_string<i8>).add(i),
-                vector_string::op_index(&raw mut events, i.wrapping_sub(TraceBufferChunk::kChunkSize)),
+                vector_string::op_index(&raw mut events, i - TraceBufferChunk::kChunkSize),
             );
             rt::check!(_cmp, V8_Fatal, c"names[i] == events[i - TraceBufferChunk::kChunkSize]");
         }

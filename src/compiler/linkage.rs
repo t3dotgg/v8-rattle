@@ -132,7 +132,8 @@ impl CallDescriptor {
     pub unsafe fn GetMachineSignature(this: *const Self, zone: *mut Zone) -> *mut Signature<MachineType> {
         let param_count = Self::ParameterCount(this);
         let return_count = Self::ReturnCount(this);
-        let types = Zone::AllocateArray::<MachineType>(zone, param_count.wrapping_add(return_count));
+        let types =
+            Zone::internal_AllocateArray_usize_115_76b27::<MachineType>(zone, param_count.wrapping_add(return_count));
         let mut current: i32 = 0;
         for i in 0..return_count {
             *types.offset(current as isize) = Self::GetReturnType(this, i);
@@ -177,7 +178,7 @@ impl CallDescriptor {
                 let slot_offset = operand.GetLocation().wrapping_neg();
                 offset = offset.max(slot_offset.wrapping_add(operand.GetSizeInPointers()));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         offset
     }
@@ -196,7 +197,7 @@ impl CallDescriptor {
                 let slot_offset = operand.GetLocation().wrapping_neg();
                 offset = offset.min(slot_offset);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // If there was a return slot, return the offset minus 1 slot.
         if offset != kNoCallerSlotOffset {
@@ -229,7 +230,7 @@ impl CallDescriptor {
                     untagged_count = untagged_count.wrapping_add(operand.GetSizeInPointers() as u32);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if count == 0 {
             // If we don't have any tagged parameter slots, still initialize the offset
@@ -261,7 +262,7 @@ impl CallDescriptor {
             ) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -333,7 +334,7 @@ impl CallDescriptor {
                     __Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut (*(this as *mut Self)).gp_param_count_);
                 *p_2 = (*p_2).wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -362,12 +363,12 @@ pub unsafe fn ReplaceTypeInCallDescriptorWith(
     let mut i: usize = 0;
     while !needs_change && i < return_count {
         needs_change = CallDescriptor::GetReturnType(call_descriptor, i).op_eq(from);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut i: usize = 1;
     while !needs_change && i < parameter_count.wrapping_add(1) {
         needs_change = CallDescriptor::GetParameterType(call_descriptor, i).op_eq(from);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if !needs_change {
         return call_descriptor as *mut CallDescriptor;
@@ -386,7 +387,7 @@ pub unsafe fn ReplaceTypeInCallDescriptorWith(
         } else {
             vector_MachineType::__Cr_push_back_T_7444b(&raw mut reps, initial_type);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Disregard the instance (first) parameter.
     let mut i: usize = 1;
@@ -401,7 +402,7 @@ pub unsafe fn ReplaceTypeInCallDescriptorWith(
         } else {
             vector_MachineType::__Cr_push_back_T_7444b(&raw mut reps, initial_type);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let sig = Signature::<MachineType>::new(return_count, parameter_count, vector_MachineType::data(&raw mut reps));
     let mut parameter_slots: i32 = 0;
@@ -609,7 +610,7 @@ impl Linkage {
         for i in 0..stack_parameter_count {
             // Convert [0..stack_param_count) to [-stack_param_count, 0) while also
             // reversing the order (argument #0 goes to sp[stack_param_count - 1]).
-            let stack_slot = i.wrapping_sub(stack_parameter_count);
+            let stack_slot = i - stack_parameter_count;
             SignatureBuilder_8166::AddParam_LinkageLocation(
                 &raw mut locations,
                 LinkageLocation::ForCallerFrameSlot(stack_slot, MachineType::AnyTagged()),
@@ -705,7 +706,7 @@ impl Linkage {
         for i in 0..stack_parameter_count {
             // Convert [0..stack_param_count) to [-stack_param_count, 0) without
             // reversing the order (element #0 goes to sp[0]).
-            let stack_slot = i.wrapping_neg().wrapping_sub(1);
+            let stack_slot = -i - 1;
             SignatureBuilder_8166::AddParam_LinkageLocation(
                 &raw mut locations,
                 LinkageLocation::ForCallerFrameSlot(stack_slot, MachineType::AnyTagged()),
@@ -794,7 +795,7 @@ impl Linkage {
         );
         // All parameters to JS calls go on the stack.
         for i in 0..js_parameter_count {
-            let spill_slot_index = i.wrapping_neg().wrapping_sub(1);
+            let spill_slot_index = -i - 1;
             SignatureBuilder_8166::AddParam_LinkageLocation(
                 &raw mut locations,
                 LinkageLocation::ForCallerFrameSlot(spill_slot_index, MachineType::AnyTagged()),
@@ -1306,7 +1307,7 @@ impl CallDescriptor {
     #[inline]
     pub unsafe fn shifted_tag(this: *const Self) -> u32 {
         const { assert!(kCodeEntrypointTagShift >= 32) };
-        (*this).tag_.wrapping_shr(kCodeEntrypointTagShift as u32) as u32
+        ((*this).tag_ >> kCodeEntrypointTagShift) as u32
     }
 
     /// Returns {true} if this descriptor is a call to a Code object.
@@ -1470,7 +1471,7 @@ impl CallDescriptor {
         if index == 0 {
             return (*this).target_loc_;
         }
-        Signature::<LinkageLocation>::GetParam((*this).location_sig_, index.wrapping_sub(1))
+        Signature::<LinkageLocation>::GetParam((*this).location_sig_, index - 1)
     }
 
     #[inline]
@@ -1483,7 +1484,7 @@ impl CallDescriptor {
         if index == 0 {
             return (*this).target_type_;
         }
-        Signature::<LinkageLocation>::GetParam((*this).location_sig_, index.wrapping_sub(1)).GetType()
+        Signature::<LinkageLocation>::GetParam((*this).location_sig_, index - 1).GetType()
     }
 
     #[inline]

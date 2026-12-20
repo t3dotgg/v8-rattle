@@ -63,7 +63,7 @@ impl BasePage {
         // top points to the next address after the chunk, which effectively belongs
         // to another chunk. See the comment to
         // NormalPage::FromAllocationAreaAddress.
-        let chunk = Self::FromAddress_Isolate_ptr(Isolate::Current(), mark.wrapping_sub(1));
+        let chunk = Self::FromAddress_Isolate_ptr(Isolate::Current(), mark - 1);
         let new_mark = mark.wrapping_sub(Self::ChunkAddress(chunk)) as isize;
         let mut old_mark = <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*chunk).high_water_mark_.base.base,

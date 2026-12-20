@@ -544,7 +544,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -745,7 +745,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1031,7 +1031,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::internal_Visit_AstNode_ptr_18ed1(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
@@ -1154,7 +1154,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1184,7 +1184,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1402,7 +1402,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1441,7 +1441,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1471,7 +1471,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1583,7 +1583,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1702,7 +1702,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let props = ClassLiteral::public_members(expr);
         let mut i: i32 = 0;
@@ -1729,7 +1729,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1785,7 +1785,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
                     return;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1860,7 +1860,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
                 }
                 _ => {}
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2489,7 +2489,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2693,7 +2693,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2997,7 +2997,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::internal_Visit_AstNode_ptr_3db46(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
@@ -3093,7 +3093,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3127,7 +3127,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3373,7 +3373,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3417,7 +3417,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3451,7 +3451,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3578,7 +3578,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3678,7 +3678,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
                     return;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3759,7 +3759,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
                 }
                 _ => {}
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

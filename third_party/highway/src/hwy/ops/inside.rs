@@ -28,7 +28,7 @@ pub unsafe fn PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(
     p2: SizeTag<2>,
     p3: SizeTag<0>,
     d_to: Simd<u16, 8>,
-    v: Vec128<u8>,
+    v: Vec128<u8, 16>,
 ) -> Vec128<u16, 8> {
     // On little-endian targets, the bits of the even source lanes are already
     // in the lower kToLaneSize * 4 bits of the lanes of the bitcasted vector.
@@ -60,7 +60,7 @@ pub unsafe fn PromoteOddTo_2_Simd_u16_8_0_Vec128_u8_16(
     p2: SizeTag<2>,
     p3: SizeTag<0>,
     d_to: Simd<u16, 8>,
-    v: Vec128<u8>,
+    v: Vec128<u8, 16>,
 ) -> Vec128<u16, 8> {
     // On little-endian targets, need to shift each lane of the bitcasted vector
     // right by kToLaneSize * 4 bits to get the bits of the odd source lanes into
@@ -94,7 +94,7 @@ pub unsafe fn PromoteEvenTo_Simd_u32_4_0_c84d(d: Simd<u32, 4>, v: Vec128<u16, 8>
 }
 
 #[inline(always)]
-pub unsafe fn PromoteEvenTo_Simd_u16_8_0_3f27(d: Simd<u16, 8>, v: Vec128<u8>) -> Vec128<u16, 8> {
+pub unsafe fn PromoteEvenTo_Simd_u16_8_0_3f27(d: Simd<u16, 8>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
     PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(TypeTag::<0>(), rt::zeroed!(SizeTag<2>), TypeTag::<0>(), d, v)
 }
 
@@ -104,6 +104,6 @@ pub unsafe fn PromoteOddTo_Simd_u32_4_0_5dd1(d: Simd<u32, 4>, v: Vec128<u16, 8>)
 }
 
 #[inline(always)]
-pub unsafe fn PromoteOddTo_Simd_u16_8_0_8043(d: Simd<u16, 8>, v: Vec128<u8>) -> Vec128<u16, 8> {
+pub unsafe fn PromoteOddTo_Simd_u16_8_0_8043(d: Simd<u16, 8>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
     PromoteOddTo_2_Simd_u16_8_0_Vec128_u8_16(TypeTag::<0>(), rt::zeroed!(SizeTag<2>), TypeTag::<0>(), d, v)
 }

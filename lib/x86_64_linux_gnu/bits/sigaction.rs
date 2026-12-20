@@ -48,6 +48,6 @@ impl sigaction_Union {
     /// Used if SA_SIGINFO is set.
     #[inline(always)]
     pub unsafe fn sa_sigaction(&self) -> *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)> {
-        &raw const *self as *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)>
+        &raw const self.sa_handler as *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)>
     }
 }

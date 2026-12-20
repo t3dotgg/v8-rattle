@@ -34,6 +34,7 @@ use crate::src::torque::instructions::{
 use crate::src::torque::source_positions::SourcePosition;
 use crate::src::torque::utils::Stack;
 use crate::third_party::libc__::src::src::string::to_string_usize;
+use rt::offset_of;
 
 impl TorqueCodeGenerator {
     pub unsafe fn IsEmptyInstruction(instruction: *const Instruction) -> bool {
@@ -588,7 +589,10 @@ impl TorqueCodeGenerator {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_usize(
-                        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"phi_bb".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c"phi_bb".as_ptr(),
+                        ),
                         Block::id(DefinitionLocation::GetPhiBlock(location)),
                     ),
                     c"_".as_ptr(),

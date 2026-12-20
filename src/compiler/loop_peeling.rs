@@ -128,7 +128,7 @@ impl PeeledIteration {
         let mut i: usize = 0;
         while i < ZoneVector::<*mut Node>::size(&raw const (*impl_).node_pairs_) {
             if *ZoneVector::<*mut Node>::op_index(&raw mut (*impl_).node_pairs_, i) == node {
-                return *ZoneVector::<*mut Node>::op_index(&raw mut (*impl_).node_pairs_, i.wrapping_add(1));
+                return *ZoneVector::<*mut Node>::op_index(&raw mut (*impl_).node_pairs_, i + 1);
             }
             i = i.wrapping_add(2);
         }
@@ -182,7 +182,7 @@ impl LoopPeeler {
                     &raw mut inputs,
                     &mut NodeCopier::map(copier, Node::InputAt(loop_node, i)),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let merge = TFGraph::NewNode_i32(
                 (*this).graph_,
@@ -202,7 +202,7 @@ impl LoopPeeler {
                 for i in 0..backedges {
                     ZoneVector::<*mut Node>::internal_push_back_T_ed28d(
                         &raw mut inputs,
-                        &mut NodeCopier::map(copier, Node::InputAt(node, 1i32.wrapping_add(i))),
+                        &mut NodeCopier::map(copier, Node::InputAt(node, 1 + i)),
                     );
                 }
                 for input in rt::values(
@@ -380,7 +380,7 @@ impl LoopPeeler {
                         BitVector::Add(visited, Node::id(control) as i32);
                         queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut queue.base, &raw const control);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }

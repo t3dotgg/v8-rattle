@@ -12,8 +12,9 @@ use crate::lib::__algorithm::copy_move_common::{
     __Cr___copy_move_unwrap_iters_T_T_T_89_3cc43, __Cr___copy_move_unwrap_iters_T_T_T_89_77ca3,
     __Cr___copy_move_unwrap_iters_T_T_T_89_8ae7d, __Cr___copy_move_unwrap_iters_T_T_T_89_90d19,
     __Cr___copy_move_unwrap_iters_T_T_T_89_a2045, __Cr___copy_move_unwrap_iters_T_T_T_89_c25b3,
-    __Cr___copy_move_unwrap_iters_T_T_T_89_d75e9, __Cr___copy_move_unwrap_iters_T_T_T_89_e15df,
-    __Cr___copy_move_unwrap_iters_T_T_T_89_eb4bb, __Cr___copy_move_unwrap_iters_T_T_T_89_ed5ab,
+    __Cr___copy_move_unwrap_iters_T_T_T_89_d75e9, __Cr___copy_move_unwrap_iters_T_T_T_89_d9811,
+    __Cr___copy_move_unwrap_iters_T_T_T_89_e15df, __Cr___copy_move_unwrap_iters_T_T_T_89_eb4bb,
+    __Cr___copy_move_unwrap_iters_T_T_T_89_ed5ab, __Cr___copy_trivial_impl_T_T_T_58_37219,
     __Cr___copy_trivial_impl_T_T_T_58_85ca5, __Cr___copy_trivial_impl_T_T_T_58_c7911,
 };
 use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_string_ptr_string_ptr};
@@ -134,6 +135,16 @@ impl __move_impl__ClassicAlgPolicy {
     }
 
     #[inline]
+    pub unsafe fn __Cr_call_T_T_T_const_104_2b517<_In: Copy>(
+        self,
+        __first: *mut _In,
+        __last: *mut _In,
+        __result: *mut _In,
+    ) -> __in_out_result<*mut _In, *mut _In> {
+        __Cr___copy_trivial_impl_T_T_T_58_37219::<_In>(__first, __last, __result)
+    }
+
+    #[inline]
     pub unsafe fn __Cr_call_T_T_T_const_104_806af<_In: Copy, const N: usize>(
         self,
         __first: *mut _In,
@@ -157,6 +168,15 @@ pub unsafe fn __Cr___move_T_T_T_111_41e95<T: Copy>(
     __result: *mut T,
 ) -> __in_out_result<*mut T, *mut T> {
     __Cr___copy_move_unwrap_iters_T_T_T_89_77ca3::<T>(__first, __last, __result)
+}
+
+#[inline]
+pub unsafe fn __Cr___move_T_T_T_111_20087<T: Copy>(
+    __first: *mut T,
+    __last: *mut T,
+    __result: *mut T,
+) -> __in_out_result<*mut T, *mut T> {
+    __Cr___copy_move_unwrap_iters_T_T_T_89_d9811::<T>(__first, __last, __result)
 }
 
 #[inline]
@@ -266,4 +286,9 @@ pub unsafe fn __Cr_move__T_T_T_118_c728d<T: Copy, U: Copy>(
     __result: *mut pair<T, U>,
 ) -> *mut pair<T, U> {
     __Cr___move_T_T_T_111_8070b::<T, U>(__first, __last, __result).__out_
+}
+
+#[inline]
+pub unsafe fn __Cr_move__T_T_T_118_fe517(__first: *mut u8, __last: *mut u8, __result: *mut u8) -> *mut u8 {
+    __Cr___move_T_T_T_111_20087::<u8>(__first, __last, __result).__out_
 }

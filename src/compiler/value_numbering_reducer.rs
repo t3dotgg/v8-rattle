@@ -32,7 +32,10 @@ impl ValueNumberingReducer {
         if (*this).entries_.is_null() {
             // Allocate the initial entries and insert the first entry.
             (*this).capacity_ = Self::kInitialCapacity as usize;
-            (*this).entries_ = Zone::AllocateArray::<*mut Node>(Self::temp_zone(this), Self::kInitialCapacity as usize);
+            (*this).entries_ = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                Self::temp_zone(this),
+                Self::kInitialCapacity as usize,
+            );
             rt::memset_inline(
                 (*this).entries_ as *mut rt::c_void,
                 0i32,
@@ -155,7 +158,8 @@ impl ValueNumberingReducer {
         let old_entries = (*this).entries_;
         let old_capacity = (*this).capacity_;
         (*this).capacity_ = (*this).capacity_.wrapping_mul(2);
-        (*this).entries_ = Zone::AllocateArray::<*mut Node>(Self::temp_zone(this), (*this).capacity_);
+        (*this).entries_ =
+            Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::temp_zone(this), (*this).capacity_);
         rt::memset((*this).entries_ as *mut rt::c_void, 0i32, size_of::<*mut Node>().wrapping_mul((*this).capacity_));
         (*this).size_ = 0;
         let mask = (*this).capacity_.wrapping_sub(1);

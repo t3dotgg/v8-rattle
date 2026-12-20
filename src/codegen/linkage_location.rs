@@ -96,7 +96,7 @@ impl LinkageLocation {
     pub unsafe fn GetLocation(self) -> i32 {
         // We can't use LocationField::decode here because it doesn't work for
         // negative values!
-        (self.bit_field_ & base_kMask_e2ccc as i32).wrapping_shr(base_kShift_41d33 as u32)
+        (self.bit_field_ & base_kMask_e2ccc as i32) >> base_kShift_41d33
     }
 
     #[inline]
@@ -140,8 +140,7 @@ impl LinkageLocation {
         let mut this = Self { bit_field_: 0, machine_type_: MachineType::new() };
         // {location} can be -1 (ANY_REGISTER).
         this.bit_field_ = (BitField_u32_0_1::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(type_)
-            | ((location as u32).wrapping_shl(base_kShift_41d33 as u32) & base_kMask_e2ccc))
-            as i32;
+            | (((location as u32) << base_kShift_41d33) & base_kMask_e2ccc)) as i32;
         this.machine_type_ = machine_type;
         this
     }

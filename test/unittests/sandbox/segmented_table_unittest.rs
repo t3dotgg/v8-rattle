@@ -959,7 +959,7 @@ impl SegmentedTableBaseTest_AllocateAndFreeSegment_Test {
                 c"segment.offset()".as_ptr(),
                 c"segment.number() * TestSegmentedTable::kSegmentSize".as_ptr(),
                 &segment.offset(),
-                &(segment.number() as usize).wrapping_mul(SegmentedTableBase::kSegmentSize),
+                &(segment.number() as usize * SegmentedTableBase::kSegmentSize),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

@@ -74,7 +74,7 @@ impl TracingController {
                 let group = *(g_category_groups.p() as *mut *const i8).add(i);
                 *(g_category_groups.p() as *mut *const i8).add(i) = std::ptr::null::<i8>();
                 rt::free(group as *mut rt::c_void);
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             *g_category_index.p() = g_num_builtin_categories as isize;
         }
@@ -336,7 +336,7 @@ impl TracingController {
             Self::UpdateCategoryGroupEnabledFlag(this, category_index);
             category_group_enabled = (g_category_group_enabled.p() as *mut u8).add(category_index);
             // Update the max index now.
-            Release_Store_isize(g_category_index.p(), category_index.wrapping_add(1) as isize);
+            Release_Store_isize(g_category_index.p(), (category_index + 1) as isize);
         } else {
             category_group_enabled = &raw mut (*g_category_group_enabled.p())[1];
         }

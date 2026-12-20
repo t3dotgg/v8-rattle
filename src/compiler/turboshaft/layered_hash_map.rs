@@ -279,7 +279,7 @@ impl<T: Copy> LayeredHashMap<BranchEliminationReducer_KnownCondition<T>> {
                 ) = new_entry_loc;
                 entry = next_entry;
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 }

@@ -1528,14 +1528,14 @@ pub struct MatcherBase_Buffer<T> {
 
 impl<T: Copy> MatcherBase_Buffer<T> {
     #[inline(always)]
-    pub unsafe fn d(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn d(&self) -> *mut f64 { &raw const self.ptr as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn i(&self) -> *mut isize { &raw const *self as *mut isize }
+    pub unsafe fn i(&self) -> *mut isize { &raw const self.ptr as *mut isize }
 
     /// And add one for the out-of-line cases.
     #[inline(always)]
-    pub unsafe fn shared(&self) -> *mut *mut SharedPayloadBase { &raw const *self as *mut *mut SharedPayloadBase }
+    pub unsafe fn shared(&self) -> *mut *mut SharedPayloadBase { &raw const self.ptr as *mut *mut SharedPayloadBase }
 }
 
 pub type MatcherBase_dd2b_Buffer = MatcherBase_Buffer<*const pair<u32, i32>>;

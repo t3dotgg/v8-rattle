@@ -86,9 +86,9 @@ pub unsafe fn GetFromEnvOrMakeSeedMaterial(ret: *mut vector_BigO, env_var: basic
                 LogMessage::op_shl_i8_array_ref::<62>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Failed to decode seed material from the environment variable ".as_ptr() as *const [i8; 62],
+                    rt::literal(b"Failed to decode seed material from the environment variable \0"),
                 ),
                 env_var,
             ));

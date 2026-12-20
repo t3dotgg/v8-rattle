@@ -115,13 +115,10 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: base_Vector_d161b<u8>, expec
                 let a_3 = Message::op_shl_u32(
                     Message::op_shl_i8_array_ref::<12>(
                         Message::op_shl_string(
-                            Message::op_shl_i8_array_ref::<17>(
-                                t_1.live(),
-                                c"Decoding error: ".as_ptr() as *const [i8; 17],
-                            ),
+                            Message::op_shl_i8_array_ref::<17>(t_1.live(), rt::literal(b"Decoding error: \0")),
                             WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(module_result)),
                         ),
-                        c" at offset ".as_ptr() as *const [i8; 12],
+                        rt::literal(b" at offset \0"),
                     ),
                     WasmError::offset(Result_::<shared_ptr<WasmModule>>::error_const(module_result)),
                 ) as *const Message;

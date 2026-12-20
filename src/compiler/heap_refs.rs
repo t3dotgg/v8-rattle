@@ -349,19 +349,19 @@ impl ObjectData {
                                                     JSHeapBroker::Trace(t_2.p(), broker);
                                                     t_2.live()
                                                 }),
-                                                c"Creating data ".as_ptr() as *const [i8; 15],
+                                                rt::literal(b"Creating data \0"),
                                             ),
                                             this,
                                         ),
-                                        c" for handle ".as_ptr() as *const [i8; 13],
+                                        rt::literal(b" for handle \0"),
                                     ),
                                     object.base.address(),
                                 ),
-                                c" (".as_ptr() as *const [i8; 3],
+                                rt::literal(b" (\0"),
                             ),
                             &Brief::new::<1>(object.internal_op_deref_const_2e33d().base),
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ),
                     b'\n' as i8,
                 );
@@ -676,21 +676,21 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                                                         JSHeapBroker::Trace(t_2.p(), broker);
                                                         t_2.live()
                                                     }),
-                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                    rt::literal(b"Missing \0"),
                                                 ),
-                                                c"Map changed for ".as_ptr() as *const [i8; 17],
+                                                rt::literal(b"Map changed for \0"),
                                             ),
                                             holder,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
-                                    c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                 ),
-                                c":".as_ptr() as *const [i8; 2],
+                                rt::literal(b":\0"),
                             ),
                             348,
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -728,23 +728,23 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                                                                 JSHeapBroker::Trace(t_4.p(), broker);
                                                                 t_4.live()
                                                             }),
-                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                            rt::literal(b"Missing \0"),
                                                         ),
-                                                        c"Constant field in ".as_ptr() as *const [i8; 19],
+                                                        rt::literal(b"Constant field in \0"),
                                                     ),
                                                     holder,
                                                 ),
-                                                c" is unsafe to read".as_ptr() as *const [i8; 19],
+                                                rt::literal(b" is unsafe to read\0"),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 362,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -781,24 +781,23 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                                                                 JSHeapBroker::Trace(t_6.p(), broker);
                                                                 t_6.live()
                                                             }),
-                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                            rt::literal(b"Missing \0"),
                                                         ),
-                                                        c"Expected PropertyArray for backing store in ".as_ptr()
-                                                            as *const [i8; 45],
+                                                        rt::literal(b"Expected PropertyArray for backing store in \0"),
                                                     ),
                                                     holder,
                                                 ),
-                                                c".".as_ptr() as *const [i8; 2],
+                                                rt::literal(b".\0"),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 375,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -841,23 +840,23 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                                                                 JSHeapBroker::Trace(t_8.p(), broker);
                                                                 t_8.live()
                                                             }),
-                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                            rt::literal(b"Missing \0"),
                                                         ),
-                                                        c"Backing store for ".as_ptr() as *const [i8; 19],
+                                                        rt::literal(b"Backing store for \0"),
                                                     ),
                                                     holder,
                                                 ),
-                                                c" not long enough.".as_ptr() as *const [i8; 18],
+                                                rt::literal(b" not long enough.\0"),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 386,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -893,19 +892,19 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                                                     JSHeapBroker::Trace(t_10.p(), broker);
                                                     t_10.live()
                                                 }),
-                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                rt::literal(b"Missing \0"),
                                             ),
-                                            c"Read uninitialized property.".as_ptr() as *const [i8; 29],
+                                            rt::literal(b"Read uninitialized property.\0"),
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
-                                    c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                 ),
-                                c":".as_ptr() as *const [i8; 2],
+                                rt::literal(b":\0"),
                             ),
                             399,
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -932,9 +931,9 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                 c"Smi".as_ptr()
             } else {
                 (if IsHeapNumber(*__Cr_optional_15d95::<Tagged_Object>::__Cr_op_deref_67575(&raw mut constant)) {
-                    c"HeapNumber".as_ptr() as *const [i8; 11]
+                    rt::literal(b"HeapNumber\0")
                 } else {
-                    c"HeapObject".as_ptr() as *const [i8; 11]
+                    rt::literal(b"HeapObject\0")
                 }) as *const i8
             };
         if JSHeapBroker::tracing_enabled(broker) {
@@ -959,30 +958,29 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                                                                         JSHeapBroker::Trace(t_12.p(), broker);
                                                                         t_12.live()
                                                                     }),
-                                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                                    rt::literal(b"Missing \0"),
                                                                 ),
-                                                                c"Mismatched representation for ".as_ptr()
-                                                                    as *const [i8; 31],
+                                                                rt::literal(b"Mismatched representation for \0"),
                                                             ),
                                                             holder,
                                                         ),
-                                                        c". Expected ".as_ptr() as *const [i8; 12],
+                                                        rt::literal(b". Expected \0"),
                                                     ),
                                                     &raw const representation,
                                                 ),
-                                                c", but object is a ".as_ptr() as *const [i8; 19],
+                                                rt::literal(b", but object is a \0"),
                                             ),
                                             repString,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
-                                    c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                 ),
-                                c":".as_ptr() as *const [i8; 2],
+                                rt::literal(b":\0"),
                             ),
                             415,
                         ),
-                        c")".as_ptr() as *const [i8; 2],
+                        rt::literal(b")\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -1020,7 +1018,7 @@ pub unsafe fn RacyReadJSTypedArrayLength(object: internal_Tagged_c3d49<JSTypedAr
     let field_address = HeapObject::address(object.op_arrow() as *const HeapObject)
         .wrapping_add(offset_of!(JSArrayBufferView, raw_byte_length_));
     let raw_value = base_ReadUnalignedValue_usize_28_77a81::<usize>(field_address);
-    let result = raw_value.wrapping_shr(kBoundedSizeShift as u32);
+    let result = raw_value >> kBoundedSizeShift;
     result
 }
 
@@ -1610,19 +1608,19 @@ impl JSFunctionData {
                                                         JSHeapBroker::Trace(t_2.p(), broker);
                                                         t_2.live()
                                                     }),
-                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                    rt::literal(b"Missing \0"),
                                                 ),
-                                                c"JSFunction::context".as_ptr() as *const [i8; 20],
+                                                rt::literal(b"JSFunction::context\0"),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 828,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1663,19 +1661,19 @@ impl JSFunctionData {
                                                             JSHeapBroker::Trace(t_4.p(), broker);
                                                             t_4.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"JSFunction::prototype_or_initial_map".as_ptr() as *const [i8; 37],
+                                                    rt::literal(b"JSFunction::prototype_or_initial_map\0"),
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                            rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     838,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1704,19 +1702,19 @@ impl JSFunctionData {
                                                             JSHeapBroker::Trace(t_6.p(), broker);
                                                             t_6.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"JSFunction::has_initial_map".as_ptr() as *const [i8; 28],
+                                                    rt::literal(b"JSFunction::has_initial_map\0"),
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                            rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     843,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1745,19 +1743,19 @@ impl JSFunctionData {
                                                             JSHeapBroker::Trace(t_8.p(), broker);
                                                             t_8.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"JSFunction::has_instance_prototype".as_ptr() as *const [i8; 35],
+                                                    rt::literal(b"JSFunction::has_instance_prototype\0"),
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                            rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     848,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1793,19 +1791,19 @@ impl JSFunctionData {
                                                             JSHeapBroker::Trace(t_10.p(), broker);
                                                             t_10.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"JSFunction::initial_map".as_ptr() as *const [i8; 24],
+                                                    rt::literal(b"JSFunction::initial_map\0"),
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                            rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     859,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1837,20 +1835,19 @@ impl JSFunctionData {
                                                             JSHeapBroker::Trace(t_12.p(), broker);
                                                             t_12.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"JSFunction::ComputeInstanceSizeWithMinSlack".as_ptr()
-                                                        as *const [i8; 44],
+                                                    rt::literal(b"JSFunction::ComputeInstanceSizeWithMinSlack\0"),
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                            rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     866,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1882,19 +1879,19 @@ impl JSFunctionData {
                                                             JSHeapBroker::Trace(t_14.p(), broker);
                                                             t_14.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"JSFunction::instance_prototype".as_ptr() as *const [i8; 31],
+                                                    rt::literal(b"JSFunction::instance_prototype\0"),
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                            rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     876,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1924,20 +1921,19 @@ impl JSFunctionData {
                                                         JSHeapBroker::Trace(t_16.p(), broker);
                                                         t_16.live()
                                                     }),
-                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                    rt::literal(b"Missing \0"),
                                                 ),
-                                                c"JSFunction::PrototypeRequiresRuntimeLookup".as_ptr()
-                                                    as *const [i8; 43],
+                                                rt::literal(b"JSFunction::PrototypeRequiresRuntimeLookup\0"),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 885,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1967,19 +1963,19 @@ impl JSFunctionData {
                                                         JSHeapBroker::Trace(t_18.p(), broker);
                                                         t_18.live()
                                                     }),
-                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                    rt::literal(b"Missing \0"),
                                                 ),
-                                                c"JSFunction::raw_feedback_cell".as_ptr() as *const [i8; 30],
+                                                rt::literal(b"JSFunction::raw_feedback_cell\0"),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 891,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2215,10 +2211,8 @@ impl MapData {
         if IsJSObject_InstanceType((*this).instance_type_) {
             (*this).unused_property_fields_ =
                 Map::UnusedPropertyFields(object.internal_op_arrow_const_e867b().op_arrow());
-            (*this).in_object_properties_ = (*this)
-                .instance_size_
-                .wrapping_shr(kTaggedSizeLog2 as u32)
-                .wrapping_sub((*this).inobject_properties_start_or_constructor_function_index_ as i32);
+            (*this).in_object_properties_ = ((*this).instance_size_ >> kTaggedSizeLog2)
+                - (*this).inobject_properties_start_or_constructor_function_index_ as i32;
         } else {
             (*this).unused_property_fields_ = 0;
             (*this).in_object_properties_ = 0;
@@ -3519,21 +3513,21 @@ impl JSHeapBroker {
                                                             Self::Trace(t_2.p(), this);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"Object may be uninitialized ".as_ptr() as *const [i8; 29],
+                                                    rt::literal(b"Object may be uninitialized \0"),
                                                 ),
                                                 heap_object.internal_op_deref_const_34859(),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1235,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6239,21 +6233,21 @@ impl MapRef {
                                                             JSHeapBroker::Trace(t_2.p(), broker);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"MapRef::AsElementsKind ".as_ptr() as *const [i8; 24],
+                                                    rt::literal(b"MapRef::AsElementsKind \0"),
                                                 ),
                                                 *this,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1405,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6428,21 +6422,21 @@ impl JSObjectRef {
                                                             JSHeapBroker::Trace(t_2.p(), broker);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"Map change detected in ".as_ptr() as *const [i8; 24],
+                                                    rt::literal(b"Map change detected in \0"),
                                                 ),
                                                 *this,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1521,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6474,21 +6468,21 @@ impl JSObjectRef {
                                                             JSHeapBroker::Trace(t_4.p(), broker);
                                                             t_4.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"Unable to safely read property in ".as_ptr() as *const [i8; 35],
+                                                    rt::literal(b"Unable to safely read property in \0"),
                                                 ),
                                                 *this,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1529,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6602,26 +6596,25 @@ impl StringRef {
                                                                     JSHeapBroker::Trace(t_2.p(), broker);
                                                                     t_2.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"StringRef::GetCharAsStringOrUndefined on ".as_ptr()
-                                                                as *const [i8; 42],
+                                                            rt::literal(b"StringRef::GetCharAsStringOrUndefined on \0"),
                                                         ),
                                                         *this,
                                                     ),
-                                                    c" at index ".as_ptr() as *const [i8; 11],
+                                                    rt::literal(b" at index \0"),
                                                 ),
                                                 index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1589,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6679,22 +6672,23 @@ impl StringRef {
                                                             JSHeapBroker::Trace(t_2.p(), broker);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"content for kNeverSerialized unsupported string kind ".as_ptr()
-                                                        as *const [i8; 54],
+                                                    rt::literal(
+                                                        b"content for kNeverSerialized unsupported string kind \0",
+                                                    ),
                                                 ),
                                                 *this,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1616,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6734,22 +6728,23 @@ impl StringRef {
                                                             JSHeapBroker::Trace(t_2.p(), broker);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"get char for kNeverSerialized unsupported string kind ".as_ptr()
-                                                        as *const [i8; 55],
+                                                    rt::literal(
+                                                        b"get char for kNeverSerialized unsupported string kind \0",
+                                                    ),
                                                 ),
                                                 *this,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1634,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6793,22 +6788,23 @@ impl StringRef {
                                                             JSHeapBroker::Trace(t_2.p(), broker);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"number for kNeverSerialized unsupported string kind ".as_ptr()
-                                                        as *const [i8; 53],
+                                                    rt::literal(
+                                                        b"number for kNeverSerialized unsupported string kind \0",
+                                                    ),
                                                 ),
                                                 *this,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1651,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6843,22 +6839,23 @@ impl StringRef {
                                                             JSHeapBroker::Trace(t_2.p(), broker);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"toInt for kNeverSerialized unsupported string kind ".as_ptr()
-                                                        as *const [i8; 52],
+                                                    rt::literal(
+                                                        b"toInt for kNeverSerialized unsupported string kind \0",
+                                                    ),
                                                 ),
                                                 *this,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1661,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -8768,26 +8765,25 @@ impl JSObjectRef {
                                                                     JSHeapBroker::Trace(t_2.p(), broker);
                                                                     t_2.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"JSObject::GetOwnConstantElement on ".as_ptr()
-                                                                as *const [i8; 36],
+                                                            rt::literal(b"JSObject::GetOwnConstantElement on \0"),
                                                         ),
                                                         *this,
                                                     ),
-                                                    c" at index ".as_ptr() as *const [i8; 11],
+                                                    rt::literal(b" at index \0"),
                                                 ),
                                                 index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        rt::literal(b"../../src/compiler/heap-refs.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 2363,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -12358,6 +12354,106 @@ impl InternalizedStringRef {
         }
     }
 }
+
+const _: () = assert!(size_of::<AllocationSiteRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSBoundFunctionRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<Tuple2Ref>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<HeapObjectRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<FeedbackVectorRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<AccessorInfoRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<StringRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSPrimitiveWrapperRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<ObjectBoilerplateDescriptionRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<InternalizedStringRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSObjectRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<FixedArrayRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSProxyRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<DataHandlerRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSFunctionWithoutPrototypeRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<FixedDoubleArrayRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSDataViewRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<SourceTextModuleRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<RegExpBoilerplateDescriptionRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSGlobalObjectRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSFunctionRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSArrayRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<UninitializedHeapNumberRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSReceiverRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<NameRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<BigIntRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<HeapNumberRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSFunctionWithPrototypeRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSTypedArrayRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<ArrayBoilerplateDescriptionRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<CellRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<SharedFunctionInfoRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<PropertyCellRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<JSGlobalProxyRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<MapRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<DescriptorArrayRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<ScopeInfoRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<NativeContextRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<BytecodeArrayRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<TemplateObjectDescriptionRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<FixedArrayBaseRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<ContextRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<ObjectRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<SymbolRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<FunctionTemplateInfoRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<WeakHomomorphicFixedArrayRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<ScriptContextTableRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<ContextCellRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<FeedbackCellRef>() == kSystemPointerSize as usize);
+
+const _: () = assert!(size_of::<CodeRef>() == kSystemPointerSize as usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

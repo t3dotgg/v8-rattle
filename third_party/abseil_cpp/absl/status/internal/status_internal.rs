@@ -210,7 +210,7 @@ impl StatusRep {
                     <basic_string<i8>>::to_string_view(&raw const (*elem).type_url),
                     &raw const (*elem).payload,
                 );
-                index = index.wrapping_add(1);
+                index += 1;
             }
         }
     }

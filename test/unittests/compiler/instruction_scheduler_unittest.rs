@@ -42,8 +42,8 @@ pub unsafe fn CreateSingleBlock(zone: *mut Zone) -> *mut ZoneVector<*mut Instruc
         false,
         false,
     );
-    let blocks = Zone::AllocateArray::<ZoneVector<*mut InstructionBlock>>(zone, 1);
-    rt::new_at(blocks, ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(1, block, zone));
+    let blocks = Zone::internal_AllocateArray_usize_115_76b27::<ZoneVector<*mut InstructionBlock>>(zone, 1);
+    rt::new_at(blocks, ZoneVector::<*mut InstructionBlock>::internal_new_usize_T_Zone_ptr_9f577(1, block, zone));
     blocks
 }
 
@@ -115,15 +115,15 @@ impl InstructionSchedulerTester {
         let successors = InstructionScheduler_ScheduleGraphNode::successors(node);
         let _cmp = base_CmpNEImpl_T_T_425_71631::<*mut InstructionScheduler_ScheduleGraphNode>(
             __Cr_find_T_T_T_232_68ed5::<InstructionScheduler_ScheduleGraphNode>(
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::begin(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::begin(
                     successors as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                 ),
-                <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+                base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                     successors as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
                 ),
                 &raw const succ_node,
             ),
-            <base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>>::end(
+            base_SmallVector_cb3a9::<*mut InstructionScheduler_ScheduleGraphNode, 8>::end(
                 successors as *mut base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8>,
             ),
         );

@@ -40,9 +40,6 @@ use crate::src::compiler::heap_refs::{
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::copies::base::bits::IsPowerOfTwo_isize;
 use crate::src::copies::lib::__optional::comparison::{op_ge_isize_i32_0, op_le_isize_i32_0, op_lt_isize_i32_0};
-use crate::src::copies::lib::tuple::{
-    get_0_DeoptFrame_ptr_Register_i32, get_1_DeoptFrame_ptr_Register_i32, get_2_DeoptFrame_ptr_Register_i32,
-};
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::flags::flags::v8_flags;
 use crate::src::interpreter::bytecode_register::Register;
@@ -260,21 +257,19 @@ impl MaglevGraphOptimizer {
             V8_Fatal,
             c"current_node()->properties().can_lazy_deopt()"
         );
-        let mut parts = LazyDeoptInfo::GetFrameForCloning(NodeBase::lazy_deopt_info(Self::current_node(this)));
-        let frame = get_0_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
-        let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
+        let (mut frame, mut result_location, mut result_size) =
+            LazyDeoptInfo::GetFrameForCloning(NodeBase::lazy_deopt_info(Self::current_node(this))).parts_4526c();
         if !MaglevReducer_MaglevGraphOptimizer::current_lazy_deopt_scope(&raw const (*this).reducer_).is_null() {
-            *frame = GetDeoptFrameForLazyDeoptHelper(
+            frame = GetDeoptFrameForLazyDeoptHelper(
                 Graph::zone(Self::graph(this)),
                 MaglevReducer_MaglevGraphOptimizer::current_lazy_deopt_scope(&raw const (*this).reducer_),
-                *frame,
-                &DeoptFrame::GetVirtualObjects(*frame),
+                frame,
+                &DeoptFrame::GetVirtualObjects(frame),
             );
-            *result_location = Register::virtual_accumulator();
-            *result_size = 1;
+            result_location = Register::virtual_accumulator();
+            result_size = 1;
         }
-        tuple_DeoptFrame_ptr_Register_i32::new_DeoptFrame_ptr_ref(*frame, *result_location, *result_size)
+        tuple_DeoptFrame_ptr_Register_i32::new_DeoptFrame_ptr_ref(frame, result_location, result_size)
     }
 
     pub unsafe fn GetDeoptFrameForEagerDeopt(this: *mut Self) -> *mut DeoptFrame {
@@ -712,7 +707,7 @@ impl Subgraph_MaglevGraphOptimizer {
             let mut p: i32 = 0;
             while p < (*label).predecessor_count_ {
                 BasicBlock::set_predecessor_id(MergePointInterpreterFrameState::predecessor_at(merge_state, p), p);
-                p = p.wrapping_add(1);
+                p += 1;
             }
         }
         MaglevReducer_MaglevGraphOptimizer::set_current_block((*this).base.reducer_, block);
@@ -972,7 +967,7 @@ impl MaglevGraphOptimizer {
                 TraceLogger::op_shl_u32(
                     TraceLogger::op_shl_i8_array_ref::<17>(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kYellow),
-                        c"Entering block b".as_ptr() as *const [i8; 17],
+                        rt::literal(b"Entering block b\0"),
                     ),
                     BasicBlock::id(block),
                 );
@@ -1003,11 +998,11 @@ impl MaglevGraphOptimizer {
                         TraceLogger::op_shl_PrintNodeLabel(
                             TraceLogger::op_shl_i8_array_ref::<12>(
                                 TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkCyan),
-                                c"Processing ".as_ptr() as *const [i8; 12],
+                                rt::literal(b"Processing \0"),
                             ),
                             &PrintNodeLabel::new(node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -1060,11 +1055,11 @@ impl MaglevGraphOptimizer {
                         TraceLogger::op_shl_PrintNodeLabel(
                             TraceLogger::op_shl_i8_array_ref::<12>(
                                 TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkCyan),
-                                c"Processing ".as_ptr() as *const [i8; 12],
+                                rt::literal(b"Processing \0"),
                             ),
                             &PrintNodeLabel::new(&raw const (*phi).base.base),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*phi).base.base, false, false),
                 );
@@ -1094,11 +1089,11 @@ impl MaglevGraphOptimizer {
                         TraceLogger::op_shl_PrintNodeLabel(
                             TraceLogger::op_shl_i8_array_ref::<12>(
                                 TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkCyan),
-                                c"Processing ".as_ptr() as *const [i8; 12],
+                                rt::literal(b"Processing \0"),
                             ),
                             &PrintNodeLabel::new(node as *const NodeBase),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
                 );
@@ -1220,11 +1215,11 @@ impl MaglevGraphOptimizer {
                         TraceLogger::op_shl_PrintNodeLabel(
                             TraceLogger::op_shl_i8_array_ref::<13>(
                                 TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                                c"Overwriting ".as_ptr() as *const [i8; 13],
+                                rt::literal(b"Overwriting \0"),
                             ),
                             &PrintNodeLabel::new(Self::current_node(this)),
                         ),
-                        c" with ".as_ptr() as *const [i8; 7],
+                        rt::literal(b" with \0"),
                     ),
                     opcode,
                 );
@@ -1261,7 +1256,7 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<24>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Splicing subgraph into ".as_ptr() as *const [i8; 24],
+                            rt::literal(b"Splicing subgraph into \0"),
                         ),
                         &PrintNodeLabel::new(Self::current_node(this)),
                     );
@@ -1297,15 +1292,15 @@ impl MaglevGraphOptimizer {
                                 TraceLogger::op_shl_PrintNodeLabel(
                                     TraceLogger::op_shl_i8_array_ref::<11>(
                                         TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kDarkGreen),
-                                        c"Replacing ".as_ptr() as *const [i8; 11],
+                                        rt::literal(b"Replacing \0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*current_value).base.base),
                                 ),
-                                c" with ".as_ptr() as *const [i8; 7],
+                                rt::literal(b" with \0"),
                             ),
                             &PrintNodeLabel::new(&raw const (*node).base.base),
                         ),
-                        c": ".as_ptr() as *const [i8; 3],
+                        rt::literal(b": \0"),
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
                 );
@@ -1344,11 +1339,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1390,11 +1385,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1437,11 +1432,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1484,11 +1479,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1531,11 +1526,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1577,11 +1572,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1623,11 +1618,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1664,11 +1659,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1705,11 +1700,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                            c"Replacing ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Replacing \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
-                    c" with a new node".as_ptr() as *const [i8; 17],
+                    rt::literal(b" with a new node\0"),
                 );
             }
         }
@@ -1738,7 +1733,7 @@ impl MaglevGraphOptimizer {
                 }
                 NodeBase::change_input(Self::current_node(this), i, ValueNode::UnwrapIdentitiesAndPhis(input));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2235,19 +2230,19 @@ impl MaglevGraphOptimizer {
                                     TraceLogger::op_shl_PrintNodeLabel(
                                         TraceLogger::op_shl_i8_array_ref::<16>(
                                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kGreen),
-                                            c"Folding branch ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b"Folding branch \0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*branch_node).base.base.base),
                                     ),
-                                    c" to b".as_ptr() as *const [i8; 6],
+                                    rt::literal(b" to b\0"),
                                 ),
                                 BasicBlock::id(target),
                             ),
-                            c" (unreachable b".as_ptr() as *const [i8; 16],
+                            rt::literal(b" (unreachable b\0"),
                         ),
                         BasicBlock::id(unreachable_block),
                     ),
-                    c")".as_ptr() as *const [i8; 2],
+                    rt::literal(b")\0"),
                 );
             }
         }
@@ -3708,11 +3703,11 @@ impl MaglevGraphOptimizer {
                                     TraceLogger::op_shl_PrintNodeLabel(
                                         TraceLogger::op_shl_i8_array_ref::<10>(
                                             TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                                            c"Reducing ".as_ptr() as *const [i8; 10],
+                                            rt::literal(b"Reducing \0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*node).base.base),
                                     ),
-                                    c" to ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" to \0"),
                                 ),
                                 Builtins::name(builtin_id),
                             );
@@ -3753,15 +3748,15 @@ impl MaglevGraphOptimizer {
                                     TraceLogger::op_shl_PrintNodeLabel(
                                         TraceLogger::op_shl_i8_array_ref::<11>(
                                             TraceLogger::op_shl_TraceColor(t_4.live(), trace_color::kDarkGreen),
-                                            c"Promoting ".as_ptr() as *const [i8; 11],
+                                            rt::literal(b"Promoting \0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*node).base.base),
                                     ),
-                                    c" to CallKnownBuiltin(".as_ptr() as *const [i8; 22],
+                                    rt::literal(b" to CallKnownBuiltin(\0"),
                                 ),
                                 Builtins::name(builtin_id),
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         );
                     }
                 }
@@ -3790,7 +3785,7 @@ impl MaglevGraphOptimizer {
         }
         // Create and push MaglevCallSiteInfo
         // TODO(victorgomes): Investigate if we can avoid this copy.
-        let arguments = Zone::AllocateVector::<*mut ValueNode>(
+        let arguments = Zone::internal_AllocateVector_usize_126_c0b9f::<*mut ValueNode>(
             MaglevReducer_MaglevGraphOptimizer::zone(&raw const (*this).reducer_),
             VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call::maglev_num_args_const_693f5::<
                 { maglev_kFixedInputCount_b0dac },
@@ -3807,7 +3802,7 @@ impl MaglevGraphOptimizer {
                     { maglev_kFixedInputCount_b0dac },
                 >(node as *mut VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call, i)
                 .node();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if !MaglevReducer_MaglevGraphOptimizer::CanInlineCall(
             &raw mut (*this).reducer_,
@@ -3908,11 +3903,11 @@ impl MaglevGraphOptimizer {
                     TraceLogger::op_shl_PrintNodeLabel(
                         TraceLogger::op_shl_i8_array_ref::<11>(
                             TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kDarkGreen),
-                            c"Promoting ".as_ptr() as *const [i8; 11],
+                            rt::literal(b"Promoting \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*node).base.base),
                     ),
-                    c" to CallKnownJSFunction".as_ptr() as *const [i8; 24],
+                    rt::literal(b" to CallKnownJSFunction\0"),
                 );
             }
         }
@@ -3937,12 +3932,10 @@ impl MaglevGraphOptimizer_VisitCall_Lambda_1704 {
                 i,
                 VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call::maglev_arg_i32_46553::<
                     { maglev_kFixedInputCount_b0dac },
-                >(
-                    *(*this).node as *mut VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call, i.wrapping_add(1)
-                )
+                >(*(*this).node as *mut VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call, i + 1)
                 .node(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ReduceResult::Done()
     }
@@ -4126,11 +4119,11 @@ impl MaglevGraphOptimizer {
                         TraceLogger::op_shl_PrintNodeLabel(
                             TraceLogger::op_shl_i8_array_ref::<10>(
                                 TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kDarkGreen),
-                                c"Reducing ".as_ptr() as *const [i8; 10],
+                                rt::literal(b"Reducing \0"),
                             ),
                             &PrintNodeLabel::new(&raw const (*node).base.base),
                         ),
-                        c" builtin ".as_ptr() as *const [i8; 10],
+                        rt::literal(b" builtin \0"),
                     ),
                     Builtins::name(CallKnownBuiltin::builtin_id(node)),
                 );
@@ -6515,7 +6508,7 @@ impl MaglevGraphOptimizer {
         );
         if rhs_cst.__Cr_to_bool_const_b2e93() {
             let abs_rhs: isize = if *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut rhs_cst) < 0 {
-                (*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut rhs_cst) as isize).wrapping_neg()
+                -(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut rhs_cst) as isize)
             } else {
                 *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut rhs_cst) as isize
             };
@@ -6537,7 +6530,7 @@ impl MaglevGraphOptimizer {
                                     NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base.base, 0),
                                     MaglevReducer_MaglevGraphOptimizer::GetInt32Constant(
                                         &raw mut (*this).reducer_,
-                                        abs_rhs.wrapping_sub(1) as i32,
+                                        (abs_rhs - 1) as i32,
                                     ) as *mut ValueNode,
                                 ] as *const [*mut ValueNode; 2]
                                     as *const *mut ValueNode,
@@ -6725,7 +6718,7 @@ impl MaglevGraphOptimizer {
             if (*__Cr_optional_15d95::<Range>::__Cr_op_arrow_35013(&raw mut range)).IsInt32()
                 && *__Cr_optional_15d95::<isize>::__Cr_op_deref_cb595(&mut Range::min(
                     __Cr_optional_15d95::<Range>::__Cr_op_arrow_35013(&raw mut range),
-                )) != (-2147483647i32).wrapping_sub(1) as isize
+                )) != (-2147483647i32 - 1) as isize
             {
                 return Self::ReplaceWith_Int32Decrement(
                     this,
@@ -8074,7 +8067,7 @@ impl MaglevGraphOptimizer {
                         }
                         NodeBase::change_input(&raw mut (*phi).base.base, i, ValueNode::UnwrapIdentities(input));
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }

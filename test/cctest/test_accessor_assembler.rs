@@ -54,6 +54,7 @@ use crate::test_::cctest::copies::lib::source_location::{
 };
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref;
+use rt::offset_of;
 
 pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
     let isolate = CcTest::InitIsolateOnce();
@@ -184,9 +185,9 @@ pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
                 Cast_Smi_Object_Tagged(result.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()),
             );
             rt::check!(_cmp, V8_Fatal, c"expected == Cast<Smi>(*result)");
-            map_index = map_index.wrapping_add(1);
+            map_index += 1;
         }
-        name_index = name_index.wrapping_add(1);
+        name_index += 1;
     }
 }
 
@@ -418,7 +419,10 @@ pub unsafe fn TestTryProbeStubCache() {
                 ostream::__Cr_op_shl_fn_912af(
                     ostream::op_shl_i32(
                         ostream::__Cr_op_shl_fn_912af(
-                            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"s".as_ptr()),
+                            op_shl_char_traits_i8_i8_ptr(
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c"s".as_ptr(),
+                            ),
                             Some(hex),
                         ),
                         RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue) % StubCache::kPrimaryTableSize,
@@ -442,7 +446,7 @@ pub unsafe fn TestTryProbeStubCache() {
                 stringstream::ctor(ss);
                 let _ss_2 = rt::guard(ss);
                 ostream::op_shl_i32(
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue) % StubCache::kPrimaryTableSize,
                 );
                 {

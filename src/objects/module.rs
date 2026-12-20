@@ -59,8 +59,8 @@ use crate::src::objects::fixed_array::{
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
-    HashTable, HashTableBase, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, internal_kMaxCapacity_4b0f4,
-    kElementsStartIndex, kEntrySize,
+    HashTable, HashTableBase, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, kElementsStartIndex,
+    kEntrySize,
 };
 use crate::src::objects::heap_object::{
     HeapObject, IsJSDeferredModuleNamespace_Tagged_HeapObject, IsJSModuleNamespace, IsJSPromise_Tagged_HeapObject,
@@ -125,6 +125,7 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::src::zone::zone_containers::{ZoneForwardList, ZoneUnorderedSet_Tagged_SourceTextModule_Hash, ZoneVector};
+use rt::offset_of;
 
 impl ScriptOrModule {
     // Include the non-inl header before the rest of the headers.
@@ -374,7 +375,7 @@ impl Module {
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_Lambda_3653e = {
             rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_3653e);
             *(v_1 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531) = *handlers;
-            *((v_1 as *mut u8).add(16)
+            *((v_1 as *mut u8).add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_Lambda_3653e, isolate_bytes_))
                 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548) = *handlers_4;
             *v_1
         };
@@ -401,7 +402,8 @@ impl Module {
             }
             Self::kEvaluatedError => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548::call(
-                    (&raw mut overloaded as *mut u8).add(16)
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_Lambda_3653e, isolate_bytes_))
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548,
                     UncheckedCast_128::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 7>>(module),
                 );
@@ -701,9 +703,12 @@ impl Module {
         let mut overloaded: Module_Overloaded_Lambda_Lambda_Lambda_Lambda = {
             rt::local!(v_1, Module_Overloaded_Lambda_Lambda_Lambda_Lambda);
             *(v_1 as *mut Module_Evaluate_Lambda_386) = *handlers;
-            *((v_1 as *mut u8).add(8) as *mut Module_Evaluate_Lambda_396) = *handlers_3;
-            *((v_1 as *mut u8).add(16) as *mut Module_Evaluate_Lambda_414) = *handlers_4;
-            *((v_1 as *mut u8).add(32) as *mut Module_Evaluate_Lambda_433) = *handlers_5;
+            *((v_1 as *mut u8).add(offset_of!(Module_Overloaded_Lambda_Lambda_Lambda_Lambda, isolate_bytes_))
+                as *mut Module_Evaluate_Lambda_396) = *handlers_3;
+            *((v_1 as *mut u8).add(offset_of!(Module_Overloaded_Lambda_Lambda_Lambda_Lambda, isolate_bytes__))
+                as *mut Module_Evaluate_Lambda_414) = *handlers_4;
+            *((v_1 as *mut u8).add(offset_of!(Module_Overloaded_Lambda_Lambda_Lambda_Lambda, isolate_bytes___))
+                as *mut Module_Evaluate_Lambda_433) = *handlers_5;
             *v_1
         };
         let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow());
@@ -713,7 +718,9 @@ impl Module {
             Self::kLinking => {}
             Self::kLinked => {
                 return Module_Evaluate_Lambda_433::call(
-                    (&raw mut overloaded as *mut u8).add(32) as *const Module_Evaluate_Lambda_433,
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(Module_Overloaded_Lambda_Lambda_Lambda_Lambda, isolate_bytes___))
+                        as *const Module_Evaluate_Lambda_433,
                     UncheckedCast::<Self, internal_Module_InState_25c13<Self, 3>>(module),
                 );
             }
@@ -729,7 +736,9 @@ impl Module {
             }
             Self::kEvaluated => {
                 return Module_Evaluate_Lambda_396::call(
-                    (&raw mut overloaded as *mut u8).add(8) as *const Module_Evaluate_Lambda_396,
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(Module_Overloaded_Lambda_Lambda_Lambda_Lambda, isolate_bytes_))
+                        as *const Module_Evaluate_Lambda_396,
                     DirectHandle_InState_Module_6::internal_new_T_674_f08ef(UncheckedCast::<
                         Self,
                         internal_Module_InState_25c13<Self, 6>,
@@ -738,7 +747,9 @@ impl Module {
             }
             Self::kEvaluatedError => {
                 return Module_Evaluate_Lambda_414::call(
-                    (&raw mut overloaded as *mut u8).add(16) as *const Module_Evaluate_Lambda_414,
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(Module_Overloaded_Lambda_Lambda_Lambda_Lambda, isolate_bytes__))
+                        as *const Module_Evaluate_Lambda_414,
                     DirectHandle_InState_Module_7::internal_new_T_674_f08ef(UncheckedCast::<
                         Self,
                         internal_Module_InState_25c13<Self, 7>,
@@ -849,7 +860,8 @@ impl Module {
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e = {
             rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e);
             *(v_1 as *mut Module_Evaluate_Lambda_334) = *handlers_3;
-            *((v_1 as *mut u8).add(8) as *mut Module_Evaluate_Lambda_341) = *handlers_4;
+            *((v_1 as *mut u8).add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e, isolate_bytes_))
+                as *mut Module_Evaluate_Lambda_341) = *handlers_4;
             *v_1
         };
         let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
@@ -888,7 +900,9 @@ impl Module {
             }
             Self::kEvaluatedError => {
                 return Module_Evaluate_Lambda_341::call(
-                    (&raw mut overloaded as *mut u8).add(8) as *const Module_Evaluate_Lambda_341,
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e, isolate_bytes_))
+                        as *const Module_Evaluate_Lambda_341,
                     UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 7>>(module),
                 );
             }
@@ -1031,7 +1045,8 @@ impl Module {
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_Lambda_80a82 = {
             rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_80a82);
             *(v_1 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_1399) = *handlers_3;
-            *((v_1 as *mut u8).add(8) as *mut SourceTextModule_InnerModuleEvaluation_Lambda_1404) = *handlers_4;
+            *((v_1 as *mut u8).add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_Lambda_80a82, dfs_index_bytes))
+                as *mut SourceTextModule_InnerModuleEvaluation_Lambda_1404) = *handlers_4;
             *v_1
         };
         let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
@@ -1041,7 +1056,8 @@ impl Module {
             Self::kLinking => {}
             Self::kLinked => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_1404::call(
-                    (&raw mut overloaded as *mut u8).add(8)
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_Lambda_80a82, dfs_index_bytes))
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_1404,
                     UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 3>>(module),
                 );
@@ -1103,8 +1119,8 @@ impl Module {
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_532e2 = {
             rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_532e2);
             *(v_1 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498) = *handlers;
-            *((v_1 as *mut u8).add(16) as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516) =
-                *handlers_3;
+            *((v_1 as *mut u8).add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_532e2, isolate_bytes_))
+                as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516) = *handlers_3;
             *v_1
         };
         let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
@@ -1124,7 +1140,8 @@ impl Module {
             }
             Self::kEvaluatingAsync => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516::call(
-                    (&raw mut overloaded as *mut u8).add(16)
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_532e2, isolate_bytes_))
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516,
                     DirectHandle::<Module_InState_SourceTextModule_5_6>::internal_new_T_674_84c5b::<
                         internal_Module_InState_25c13<SourceTextModule, 5>,
@@ -1136,7 +1153,8 @@ impl Module {
             }
             Self::kEvaluated => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516::call(
-                    (&raw mut overloaded as *mut u8).add(16)
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(internal_Module_Overloaded_Lambda_Lambda_532e2, isolate_bytes_))
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516,
                     DirectHandle::<Module_InState_SourceTextModule_5_6>::internal_new_T_674_84c5b::<
                         internal_Module_InState_25c13<SourceTextModule, 6>,
@@ -1648,11 +1666,17 @@ impl Module {
                     stringstream::str__const(t_1.p(), expected);
                     !<basic_string<i8>>::__Cr_empty_const_672c8(t_1.live())
                 } {
-                    op_shl_char_traits_i8_i8_ptr((expected as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+                    op_shl_char_traits_i8_i8_ptr(
+                        (expected as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c", ".as_ptr(),
+                    );
                 }
-                op_shl_char_traits_i8_i8_ptr((expected as *mut u8).add(16) as *mut ostream, Self::StatusString(s));
+                op_shl_char_traits_i8_i8_ptr(
+                    (expected as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    Self::StatusString(s),
+                );
             }
-            s = s.wrapping_add(1);
+            s += 1;
         }
         // Multi-argument FATAL keeps its message in all build modes, so the crash
         // signature names the offending state.
@@ -1789,28 +1813,7 @@ impl Module {
         );
         let mut stm = DirectHandle::<Module_InState_SourceTextModule_1_2>::new();
         if !TryCast_cbd9(module, &raw mut stm) {
-            let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<
-                ObjectHashTable,
-                ObjectHashTableShape,
-            >::New::<
-                { internal_kMaxCapacity_4b0f4 },
-                { kEntrySize },
-                { kElementsStartIndex },
-            >(
-                isolate,
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    SyntheticModule::export_names(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<Module_InState_Module_1_2, SyntheticModule>(
-                            module.internal_op_deref_const_6bcd5(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    )
-                    .op_arrow() as *const FixedArrayBase,
-                )),
-                allocation_type::kYoung,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
+            let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(isolate, *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(SyntheticModule::export_names(internal_Cast_T_SourceLocation_520_d1ea1::<Module_InState_Module_1_2, SyntheticModule>(module.internal_op_deref_const_6bcd5(), SourceLocation::CurrentIfDebug()).op_arrow()).op_arrow() as *const FixedArrayBase)), allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
             Module_InState_Module_1_2::set_exports(
                 module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 exports.internal_op_deref_const_6bcd5(),
@@ -1819,24 +1822,7 @@ impl Module {
             Self::TransitionStatus_0_DirectHandle_Module_1_2(module);
             return;
         }
-        let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<
-            ObjectHashTable,
-            ObjectHashTableShape,
-        >::New::<
-            { internal_kMaxCapacity_4b0f4 },
-            { kEntrySize },
-            { kElementsStartIndex },
-        >(
-            isolate,
-            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                SourceTextModule::regular_exports(
-                    stm.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const SourceTextModule
-                )
-                .op_arrow() as *const FixedArrayBase,
-            )),
-            allocation_type::kYoung,
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(isolate, *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(SourceTextModule::regular_exports(stm.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const SourceTextModule).op_arrow() as *const FixedArrayBase)), allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
         SourceTextModule::Reset(isolate, stm);
         Module_InState_Module_1_2::set_exports(
             module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -3173,7 +3159,7 @@ impl Module_UserResolveCallbacks {
     pub unsafe fn module_callback(
         &self,
     ) -> *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>> {
-        &raw const *self
+        &raw const self.module_callback_bytes
             as *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>>
     }
 
@@ -3181,7 +3167,7 @@ impl Module_UserResolveCallbacks {
     pub unsafe fn source_callback(
         &self,
     ) -> *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>> {
-        (&raw const *self as *mut u8).add(8)
+        &raw const self.source_callback_bytes
             as *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>>
     }
 
@@ -3189,7 +3175,7 @@ impl Module_UserResolveCallbacks {
     pub unsafe fn module_callback_by_index(
         &self,
     ) -> *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>> {
-        (&raw const *self as *mut u8).add(16)
+        &raw const self.module_callback_by_index_bytes
             as *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>>
     }
 
@@ -3197,7 +3183,7 @@ impl Module_UserResolveCallbacks {
     pub unsafe fn source_callback_by_index(
         &self,
     ) -> *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>> {
-        (&raw const *self as *mut u8).add(24)
+        &raw const self.source_callback_by_index_bytes
             as *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>>
     }
 }
@@ -3499,7 +3485,7 @@ pub struct JSDeferredModuleNamespace {
 
 impl JSDeferredModuleNamespace {
     pub const kSize: i32 =
-        (size_of::<Self>() + (kTaggedSize * JSModuleNamespace::kInObjectFieldCount as i32) as usize) as i32;
+        (size_of::<Self>() as i32).wrapping_add(kTaggedSize * JSModuleNamespace::kInObjectFieldCount as i32);
 }
 
 #[repr(C)]

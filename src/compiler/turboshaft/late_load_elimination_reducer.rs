@@ -12,10 +12,7 @@ use crate::lib::__optional::optional::{
     __Cr___optional_storage_base_Snapshot_90d5f, __Cr_optional_15d95, optional_SnapshotTableKey_bool_NoKeyData,
 };
 use crate::lib::__tree::{__tree_iterator_96fd, __tree_node_97bc};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair,
-    pair_const_OpIndex_0ba2, pair_const_i32_9ae8,
-};
+use crate::lib::__utility::pair::{pair, pair_const_OpIndex_0ba2, pair_const_i32_9ae8};
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_OpIndex_5337};
 use crate::src::base::container_utils::{all_equal_Vector_const_OpIndex, all_of_Vector_const_bool};
 use crate::src::base::doubly_threaded_list::{DoublyThreadedList, DoublyThreadedList_iterator};
@@ -30,8 +27,9 @@ use crate::src::compiler::heap_refs::{MapRef, ObjectRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::analyzer_iterator::AnalyzerIterator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_23d7,
-    EmitProjectionReducer, GraphEmitter_12b0, GraphEmitter_7f85, GraphEmitter_fd6c, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00,
+    Assembler_GraphVisitor_23d7, EmitProjectionReducer, GraphEmitter_12b0, GraphEmitter_7f85, GraphEmitter_fd6c,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
 use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_7001, GraphVisitor_98b2};
@@ -311,9 +309,8 @@ impl LateLoadEliminationAnalyzer {
             'next: {
                 let parts = __map_iterator::<__tree_iterator_96fd>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
                     as *const pair<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key>;
-                let load_idx = __Cr_get_T_604_b0417::<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key>(parts);
-                let int32_truncations =
-                    __Cr_get_T_604_94f2d::<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key>(parts);
+                let load_idx = &raw const (*parts).first;
+                let int32_truncations = &raw const (*parts).second;
                 if SmallMap_map_OpIndex_OpIndex_4_equal_key::empty(int32_truncations) {
                     break 'next;
                 }
@@ -324,11 +321,9 @@ impl LateLoadEliminationAnalyzer {
                     let mut begin_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::begin_const(int32_truncations);
                     let end_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::end_const(int32_truncations);
                     while !SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_eq_const_iterator_ref_const_181a5(&raw const begin_2, &raw const end_2) {
-                        let parts_2 = *SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_deref_const_4b696(&raw const begin_2);
-                        let change_idx = __Cr_get_T_616_81f49::<OpIndex, OpIndex>(&raw const parts_2);
-                        let bitcast_idx = __Cr_get_T_616_631ff::<OpIndex, OpIndex>(&raw const parts_2);
-                        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, *change_idx) = LoadEliminationReplacement::Int32TruncationElimination(*load_idx);
-                        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, *bitcast_idx) = LoadEliminationReplacement::TaggedBitcastElimination();
+                        let pair { first: change_idx, second: bitcast_idx } = *SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_deref_const_4b696(&raw const begin_2);
+                        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, change_idx) = LoadEliminationReplacement::Int32TruncationElimination(*load_idx);
+                        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, bitcast_idx) = LoadEliminationReplacement::TaggedBitcastElimination();
                         *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, *load_idx) = LoadEliminationReplacement::TaggedLoadToInt32Load();
                         SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_inc_c565b(&raw mut begin_2);
                     }
@@ -2735,7 +2730,9 @@ impl turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963> {
 
 impl<Next: Copy> turboshaft_LateLoadEliminationReducer_5058f<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     #[inline]
     pub unsafe fn Analyze(this: *mut Self) {
@@ -2747,7 +2744,9 @@ impl<Next: Copy> turboshaft_LateLoadEliminationReducer_5058f<Next> {
 
 impl<T: Copy> turboshaft_LateLoadEliminationReducer_19d5f<T> {
     #[inline]
-    pub unsafe fn Asm<U: Copy>(this: *mut Self) -> *mut U { (this as *mut u8).sub(32) as *mut U }
+    pub unsafe fn Asm<U: Copy>(this: *mut Self) -> *mut U {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut U
+    }
 
     #[inline]
     pub unsafe fn Analyze(this: *mut Self) {

@@ -240,7 +240,7 @@ impl ControlEquivalence {
             let mut i = NodeProperties::FirstControlIndex(node);
             while i < max {
                 Self::DetermineParticipationEnqueue(this, &raw mut queue, Node::InputAt(node, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -449,7 +449,7 @@ impl ControlEquivalence {
         if index >= ZoneVector::<*mut ControlEquivalence_NodeData>::size(&raw const (*this).node_data_) {
             ZoneVector::<*mut ControlEquivalence_NodeData>::internal_resize_usize_c82b9(
                 &raw mut (*this).node_data_,
-                index.wrapping_add(1),
+                index + 1,
             );
         }
         *ZoneVector::<*mut ControlEquivalence_NodeData>::op_index(&raw mut (*this).node_data_, index)
@@ -461,7 +461,7 @@ impl ControlEquivalence {
         if index >= ZoneVector::<*mut ControlEquivalence_NodeData>::size(&raw const (*this).node_data_) {
             ZoneVector::<*mut ControlEquivalence_NodeData>::internal_resize_usize_c82b9(
                 &raw mut (*this).node_data_,
-                index.wrapping_add(1),
+                index + 1,
             );
         }
         *ZoneVector::<*mut ControlEquivalence_NodeData>::op_index(&raw mut (*this).node_data_, index) =

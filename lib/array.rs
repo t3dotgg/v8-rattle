@@ -57,6 +57,8 @@ use crate::src::compiler::csa_load_elimination::CsaLoadElimination_FieldInfo;
 #[cfg(feature = "v8")]
 use crate::src::compiler::escape_analysis::Variable;
 #[cfg(feature = "v8")]
+use crate::src::compiler::heap_refs::MapRef;
+#[cfg(feature = "v8")]
 use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 use crate::src::compiler::persistent_map::PersistentMap_FocusedTree;
@@ -87,6 +89,8 @@ use crate::src::wasm::function_body_decoder_impl::{
 use crate::src::wasm::value_type::StandardType;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
+#[cfg(feature = "v8")]
+use crate::src::zone::zone_containers::SmallZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -333,6 +337,12 @@ pub type array_DirectHandle_Object_3 = __Cr_array_b7f31<DirectHandle<crate::src:
 #[cfg(feature = "unittests")]
 pub type array_DirectHandle_Object_4 = __Cr_array_b7f31<DirectHandle<crate::src::objects::objects::Object>, 4>;
 
+#[cfg(feature = "v8")]
+pub type array_SmallZoneVector_MapRef_2_3 = __Cr_array_b7f31<SmallZoneVector<MapRef, 2>, 3>;
+
+#[cfg(feature = "v8")]
+pub type array_SmallZoneVector_MapRef_2_4 = __Cr_array_b7f31<SmallZoneVector<MapRef, 2>, 4>;
+
 #[cfg(feature = "builtins")]
 pub type array_TNode_Object_4 = __Cr_array_b7f31<TNode<crate::src::objects::objects::Object>, 4>;
 
@@ -404,7 +414,7 @@ impl<const _Size: usize> __Cr_array_b7f31<i32, _Size> {
 #[cfg(feature = "unittests")]
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct __Cr_array_389e5<_Tp, const N: usize = 20> {
+pub struct __Cr_array_389e5<_Tp, const N: usize> {
     pub __elems_: [__empty; N],
     pub _of: std::marker::PhantomData<_Tp>,
 }
@@ -412,7 +422,7 @@ pub struct __Cr_array_389e5<_Tp, const N: usize = 20> {
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_array_8103f<_Tp, const N: usize = 1> {
+pub struct __Cr_array_8103f<_Tp, const N: usize> {
     pub __elems_: [__empty; N],
     pub _of: std::marker::PhantomData<_Tp>,
 }
@@ -451,7 +461,7 @@ impl<_Tp: Copy, const N: usize> __Cr_array_8103f<_Tp, N> {
 }
 
 #[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_array_8103f<_Tp> {
+impl<_Tp: Copy> __Cr_array_8103f<_Tp, 1> {
     #[inline]
     pub unsafe fn begin_const(self) -> __wrap_iter<*const _Tp> { __wrap_iter::<*const _Tp>::new_T(self.data_const()) }
 
@@ -476,8 +486,9 @@ pub unsafe fn op_eq<_Tp: Copy, const _Size: usize>(
     )
 }
 
+#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get<_Tp: Copy, const _Size: usize, const _Ip: usize>(__a: *mut __Cr_array_b7f31<_Tp, _Size>) -> *mut _Tp {
+pub unsafe fn get<const _Size: usize, const _Ip: usize>(__a: *mut __Cr_array_b7f31<Register, _Size>) -> *mut Register {
     &raw mut (*__a).__elems_[_Ip]
 }
 
@@ -488,10 +499,11 @@ pub unsafe fn get_541<_Tp: Copy, const _Size: usize, const _Ip: usize>(
     &raw const (*__a).__elems_[_Ip]
 }
 
+#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get_548<_Tp: Copy, const _Size: usize, const _Ip: usize>(
-    __a: *mut __Cr_array_b7f31<_Tp, _Size>,
-) -> *mut _Tp {
+pub unsafe fn get_548<const _Size: usize, const _Ip: usize>(
+    __a: *mut __Cr_array_b7f31<Register, _Size>,
+) -> *mut Register {
     &raw mut (*__a).__elems_[_Ip]
 }
 

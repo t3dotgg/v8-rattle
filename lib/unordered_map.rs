@@ -112,10 +112,10 @@ use crate::lib::__utility::pair::{
     pair_const_OpIndex_99ac, pair_const_OpIndex_dd4e, pair_const_RpoNumber_2ac4, pair_const_String16_041c,
     pair_const_Tagged_Map_7408, pair_const_i32_3936, pair_const_i32_3b35, pair_const_i32_534b, pair_const_i32_5d17,
     pair_const_i32_6dc7, pair_const_i32_71f1, pair_const_i32_Global_Value, pair_const_i32_Handle_Object,
-    pair_const_i32_Handle_ScopeInfo, pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e,
-    pair_const_pair_i32_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr, pair_const_string_InstanceType,
-    pair_const_string_vector_Flag_ptr, pair_const_u32_acfb, pair_const_usize_418c, pair_const_usize_Global_Context,
-    pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d8d8,
+    pair_const_i32_Handle_ScopeInfo, pair_const_i32_SmallVector_i32_32, pair_const_i32_Tagged_ScopeInfo,
+    pair_const_i32_f71e, pair_const_pair_i32_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr,
+    pair_const_string_InstanceType, pair_const_string_vector_Flag_ptr, pair_const_u32_acfb, pair_const_usize_418c,
+    pair_const_usize_Global_Context, pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d8d8,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{
@@ -131,7 +131,7 @@ use crate::src::ast::scopes::Scope;
 #[cfg(feature = "v8")]
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_i32_32;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::{StrongAlias, hash_JSDispatchHandle};
 #[cfg(feature = "v8")]
@@ -578,7 +578,7 @@ pub type __unordered_map_hasher_i32_0654 =
 
 #[cfg(feature = "v8")]
 pub type __unordered_map_hasher_i32_35a8 =
-    __unordered_map_hasher<i32, pair<i32, SmallVector_i32_32>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+    __unordered_map_hasher<i32, pair_const_i32_SmallVector_i32_32, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
 
 #[cfg(feature = "v8")]
 pub type __unordered_map_hasher_i32_0767 = __unordered_map_hasher<
@@ -1825,7 +1825,7 @@ pub type __unordered_map_equal_i32_4ffd =
 
 #[cfg(feature = "v8")]
 pub type __unordered_map_equal_i32_592d =
-    __unordered_map_equal<i32, pair<i32, SmallVector_i32_32>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+    __unordered_map_equal<i32, pair_const_i32_SmallVector_i32_32, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
 
 #[cfg(feature = "v8")]
 pub type __unordered_map_equal_i32_7335 =
@@ -3118,7 +3118,7 @@ pub type unordered_map_i32_a4c7 = __Cr_unordered_map_7b685<
 
 #[cfg(feature = "v8")]
 pub type unordered_map_i32_SmallVector_i32_32 =
-    __Cr_unordered_map_1adad<i32, SmallVector_i32_32, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+    __Cr_unordered_map_1adad<i32, base_SmallVector_fb147<i32, 32>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
 
 #[cfg(feature = "v8")]
 pub type unordered_map_i32_ScriptData =

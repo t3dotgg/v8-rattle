@@ -58,7 +58,7 @@ impl PrefilterTree {
                 Prefilter::dtor(p_1);
                 rt::operator_delete(p_1 as *mut rt::c_void);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_i32::__Cr_dtor_6810b(&raw mut (*this).atom_index_to_id_);
         vector_Prefilter_ptr::__Cr_dtor_6810b(&raw mut (*this).prefilter_vec_);
@@ -81,7 +81,7 @@ impl PrefilterTree {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Add called after Compile.".as_ptr() as *const [i8; 26],
+                    rt::literal(b"Add called after Compile.\0"),
                 ));
             }
             return;
@@ -114,7 +114,7 @@ impl PrefilterTree {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Compile called already.".as_ptr() as *const [i8; 24],
+                    rt::literal(b"Compile called already.\0"),
                 ));
             }
             return;
@@ -182,7 +182,7 @@ impl PrefilterTree {
                             rt::operator_delete(p_3 as *mut rt::c_void);
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 vector_Prefilter_ptr::__Cr_resize_usize_7584b(subs, j as usize);
                 j > 0
@@ -193,7 +193,7 @@ impl PrefilterTree {
                     if !Self::KeepNode(this, *vector_Prefilter_ptr::op_index(Prefilter::subs(node), i)) {
                         return false;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 true
             }
@@ -209,7 +209,7 @@ impl PrefilterTree {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                         LogMessage::op_shl_i8_array_ref::<28>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"Unexpected op in KeepNode: ".as_ptr() as *const [i8; 28],
+                            rt::literal(b"Unexpected op in KeepNode: \0"),
                         ),
                         &Prefilter::op(node),
                     ));
@@ -242,7 +242,7 @@ impl PrefilterTree {
             // We push NULL also on to v, so that we maintain the
             // mapping of index==regexpid for level=0 prefilter nodes.
             vector_Prefilter_ptr::__Cr_push_back_T_7444b(&raw mut v, f);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Now add all the descendant nodes.
         let mut i: usize = 0;
@@ -260,11 +260,11 @@ impl PrefilterTree {
                             &raw mut v,
                             *vector_Prefilter_ptr::op_index_const(subs, j),
                         );
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Identify unique nodes.
         let mut unique_id: i32 = 0;
@@ -294,7 +294,7 @@ impl PrefilterTree {
                     Prefilter::set_unique_id(node, Prefilter::unique_id(canonical));
                 }
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         __Cr_vector_Entry_53c04::__Cr_resize_usize_09ebd(&raw mut (*this).entries_, unique_id as usize);
         // Fill the entries.
@@ -333,7 +333,7 @@ impl PrefilterTree {
                                 vector_i32::__Cr_push_back_T_7444b(parents, id);
                                 up_count = up_count.wrapping_add(1);
                             }
-                            j = j.wrapping_add(1);
+                            j += 1;
                         }
                         (*__Cr_vector_Entry_53c04::op_index(&raw mut (*this).entries_, id as usize))
                             .propagate_up_at_count =
@@ -351,7 +351,7 @@ impl PrefilterTree {
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                                 LogMessage::op_shl_i8_array_ref::<16>(
                                     LogMessage::InternalStream(t_2.live()),
-                                    c"Unexpected op: ".as_ptr() as *const [i8; 16],
+                                    rt::literal(b"Unexpected op: \0"),
                                 ),
                                 &Prefilter::op(prefilter),
                             ));
@@ -360,7 +360,7 @@ impl PrefilterTree {
                     }
                 }
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // For top level nodes, populate regexp id.
         let mut i: usize = 0;
@@ -377,7 +377,7 @@ impl PrefilterTree {
                 let entry = __Cr_vector_Entry_53c04::op_index(&raw mut (*this).entries_, id as usize);
                 vector_i32::__Cr_push_back_T_780bf(&raw mut (*entry).regexps, i as i32);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Lastly, using probability-based heuristics, we identify nodes
         // that trigger too many parents and then we try to prune edges.
@@ -415,7 +415,7 @@ impl PrefilterTree {
                         vector_i32::size(parents),
                         child_id,
                     );
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 stable_sort___wrap_iter_pair_usize_i32_ptr(
                     vector_pair_usize_i32::begin(&raw mut entries_by_num_edges),
@@ -449,7 +449,7 @@ impl PrefilterTree {
                     }
                 }
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 
@@ -473,13 +473,13 @@ impl PrefilterTree {
                 ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/prefilter_tree.cc".as_ptr(), 280);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<43>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"RegexpsGivenStrings called before Compile.".as_ptr() as *const [i8; 43],
+                    rt::literal(b"RegexpsGivenStrings called before Compile.\0"),
                 ));
             }
             let mut i: usize = 0;
             while i < vector_Prefilter_ptr::size(&raw const (*this).prefilter_vec_) {
                 vector_i32::__Cr_push_back_T_780bf(regexps, i as i32);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             let mut regexps_map =
@@ -496,7 +496,7 @@ impl PrefilterTree {
                         *vector_i32::op_index_const(matched_atoms, j) as usize,
                     ),
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
             Self::PropagateMatch(this, &raw const matched_atom_ids, &raw mut regexps_map);
             let mut it = SparseArray::<i32>::begin(&raw mut regexps_map) as *const SparseArray_IndexValue<i32>;
@@ -523,7 +523,7 @@ impl PrefilterTree {
         let mut i: usize = 0;
         while i < vector_i32::size(atom_ids) {
             SparseArray::<i32>::set(&raw mut work, *vector_i32::op_index_const(atom_ids, i), &1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut it = SparseArray::<i32>::begin(&raw mut work) as *const SparseArray_IndexValue<i32>;
         while it != SparseArray::<i32>::end(&raw mut work) as *const SparseArray_IndexValue<i32> {
@@ -532,7 +532,7 @@ impl PrefilterTree {
             let mut i: usize = 0;
             while i < vector_i32::size(&raw const (*entry).regexps) {
                 SparseArray::<i32>::set(regexps, *vector_i32::op_index_const(&raw const (*entry).regexps, i), &1);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mut c: i32 = 0;
             // Pass trigger up to parents.
@@ -588,7 +588,7 @@ impl PrefilterTree {
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_usize(
                 LogMessage::op_shl_i8_array_ref::<16>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"#Unique Atoms: ".as_ptr() as *const [i8; 16],
+                    rt::literal(b"#Unique Atoms: \0"),
                 ),
                 vector_i32::size(&raw const (*this).atom_index_to_id_),
             ));
@@ -599,7 +599,7 @@ impl PrefilterTree {
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_usize(
                 LogMessage::op_shl_i8_array_ref::<16>(
                     LogMessage::InternalStream(t_2.live()),
-                    c"#Unique Nodes: ".as_ptr() as *const [i8; 16],
+                    rt::literal(b"#Unique Nodes: \0"),
                 ),
                 __Cr_vector_Entry_53c04::size(&raw const (*this).entries_),
             ));
@@ -618,15 +618,15 @@ impl PrefilterTree {
                                 LogMessage::op_shl_usize(
                                     LogMessage::op_shl_i8_array_ref::<10>(
                                         LogMessage::InternalStream(t_3.live()),
-                                        c"EntryId: ".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"EntryId: \0"),
                                     ),
                                     i,
                                 ),
-                                c" N: ".as_ptr() as *const [i8; 5],
+                                rt::literal(b" N: \0"),
                             ),
                             vector_i32::size(parents),
                         ),
-                        c" R: ".as_ptr() as *const [i8; 5],
+                        rt::literal(b" R: \0"),
                     ),
                     vector_i32::size(regexps),
                 ));
@@ -639,14 +639,14 @@ impl PrefilterTree {
                         .op_land_LogMessage_ref(LogMessage::op_shl_i32(LogMessage::InternalStream(t_4.live()), parent));
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::temp!(t_5, LogMessage);
             ctor_i8_ptr_i32_ErrorTag(t_5.p(), c"../../third_party/re2/src/re2/prefilter_tree.cc".as_ptr(), 349);
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<5>(
                 LogMessage::InternalStream(t_5.live()),
-                c"Set:".as_ptr() as *const [i8; 5],
+                rt::literal(b"Set:\0"),
             ));
         }
         let mut iter = raw_hash_set_dc7d_const_iterator::new(raw_hash_set_dc7d::begin(nodes as *mut raw_hash_set_dc7d));
@@ -662,7 +662,7 @@ impl PrefilterTree {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                     LogMessage::op_shl_i8_array_ref::<9>(
                         LogMessage::InternalStream(t_6.live()),
-                        c"NodeId: ".as_ptr() as *const [i8; 9],
+                        rt::literal(b"NodeId: \0"),
                     ),
                     Prefilter::unique_id(*raw_hash_set_dc7d_const_iterator::op_deref(&raw const iter)),
                 ));
@@ -712,7 +712,7 @@ impl PrefilterTree {
                     Self::DebugNodeString(t_4.p(), this, *vector_Prefilter_ptr::op_index(Prefilter::subs(node), i));
                     <basic_string<i8>>::op_add_assign_string_ref(ret, t_4.live());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             <basic_string<i8>>::op_add_assign_i8_ptr(ret, c")".as_ptr());
         }

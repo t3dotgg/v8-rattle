@@ -39,6 +39,7 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardi
     Cardinality, CardinalityInterface,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::Expect;
+use rt::offset_of;
 
 // Google Mock - a framework for writing C++ mock classes.
 //
@@ -100,7 +101,7 @@ impl BetweenCardinalityImpl {
                 ostream::op_shl_i32(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
-                            (ss as *mut u8).add(16) as *mut ostream,
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"The invocation lower bound must be >= 0, ".as_ptr(),
                         ),
                         c"but is actually ".as_ptr(),
@@ -126,7 +127,7 @@ impl BetweenCardinalityImpl {
                 ostream::op_shl_i32(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
-                            (ss as *mut u8).add(16) as *mut ostream,
+                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"The invocation upper bound must be >= 0, ".as_ptr(),
                         ),
                         c"but is actually ".as_ptr(),
@@ -153,7 +154,7 @@ impl BetweenCardinalityImpl {
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_i32(
                             op_shl_char_traits_i8_i8_ptr(
-                                (ss as *mut u8).add(16) as *mut ostream,
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"The invocation upper bound (".as_ptr(),
                             ),
                             max,
@@ -210,7 +211,7 @@ pub unsafe fn FormatTimes(ret: *mut basic_string<i8>, n: i32) {
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
         op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32((ss as *mut u8).add(16) as *mut ostream, n),
+            ostream::op_shl_i32((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, n),
             c" times".as_ptr(),
         );
         stringstream::str__const(ret, ss);

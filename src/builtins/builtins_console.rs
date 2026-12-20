@@ -180,7 +180,7 @@ pub unsafe fn Formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
             // well as the non-standard %_ (bypass formatter in Chrome) to
             // the debugger front-end, and preserve these specifiers as well
             // as their arguments verbatim.
-            index = index.wrapping_add(1);
+            index += 1;
             (*state).off = (*state).off.wrapping_add(2);
             continue;
         } else if specifier == b'%' as u16 {

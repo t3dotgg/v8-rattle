@@ -30,7 +30,7 @@ impl CagedHeapBase {
     pub unsafe fn AreWithinCage(addr1: *const rt::c_void, addr2: *const rt::c_void) -> bool {
         const { assert!(1 << (31 + kPointerCompressionShift) as usize == kCagedHeapMaxReservationSize) };
         ((addr1 as usize ^ *CagedHeapBase_g_heap_base_.p()) | (addr2 as usize ^ *CagedHeapBase_g_heap_base_.p()))
-            .wrapping_shr(CagedHeapBase_AreWithinCage_kHeapBaseShift as u32)
+            >> CagedHeapBase_AreWithinCage_kHeapBaseShift
             == 0
     }
 }

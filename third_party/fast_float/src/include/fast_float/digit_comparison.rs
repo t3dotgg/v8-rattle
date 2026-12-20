@@ -42,15 +42,15 @@ pub static powers_of_ten_uint64: rt::Const<[usize; 20]> = rt::Const::new([
 #[inline(always)]
 pub unsafe fn scientific_exponent(mut mantissa: usize, mut exponent: i32) -> i32 {
     while mantissa >= 10000 {
-        mantissa = mantissa / 10000;
+        mantissa /= 10000;
         exponent = exponent.wrapping_add(4);
     }
     while mantissa >= 100 {
-        mantissa = mantissa / 100;
+        mantissa /= 100;
         exponent = exponent.wrapping_add(2);
     }
     while mantissa >= 10 {
-        mantissa = mantissa / 10;
+        mantissa /= 10;
         exponent = exponent.wrapping_add(1);
     }
     exponent
@@ -357,7 +357,7 @@ pub unsafe fn parse_eight_digits_i8(p: *mut *const i8, value: *mut usize, counte
 
 #[inline(always)]
 pub unsafe fn parse_one_digit_u16(p: *mut *const u16, value: *mut usize, counter: *mut usize, count: *mut usize) {
-    *value = (*value).wrapping_mul(10).wrapping_add((**p as i32).wrapping_sub(b'0' as i32) as usize);
+    *value = (*value).wrapping_mul(10).wrapping_add((**p as i32 - b'0' as i32) as usize);
     *p = (*p).add(1);
     *counter = (*counter).wrapping_add(1);
     *count = (*count).wrapping_add(1);
@@ -365,7 +365,7 @@ pub unsafe fn parse_one_digit_u16(p: *mut *const u16, value: *mut usize, counter
 
 #[inline(always)]
 pub unsafe fn parse_one_digit_i8(p: *mut *const i8, value: *mut usize, counter: *mut usize, count: *mut usize) {
-    *value = (*value).wrapping_mul(10).wrapping_add((**p as i32).wrapping_sub(b'0' as i32) as usize);
+    *value = (*value).wrapping_mul(10).wrapping_add((**p as i32 - b'0' as i32) as usize);
     *p = (*p).add(1);
     *counter = (*counter).wrapping_add(1);
     *count = (*count).wrapping_add(1);

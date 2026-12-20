@@ -220,7 +220,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     if param_count > kV8MaxWasmFunctionParams {
         return 0;
     }
-    let return_count = InputProvider::NumNonZeroBytes(&raw mut input, param_count.wrapping_add(1), kNumTypes);
+    let return_count = InputProvider::NumNonZeroBytes(&raw mut input, param_count + 1, kNumTypes);
     if return_count > kV8MaxWasmFunctionReturns {
         return 0;
     }
@@ -232,9 +232,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
             // Parameter 0 is the WasmContext.
             rt::printf(
                 c" %s".as_ptr(),
-                rt::va!(MachineReprToString(
-                    CallDescriptor::GetParameterType(desc, j.wrapping_add(1)).representation()
-                )),
+                rt::va!(MachineReprToString(CallDescriptor::GetParameterType(desc, j + 1).representation())),
             );
         }
         rt::printf(c" ] -> [".as_ptr(), rt::va!());
@@ -244,7 +242,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
                 c" %s".as_ptr(),
                 rt::va!(MachineReprToString(CallDescriptor::GetReturnType(desc, j).representation())),
             );
-            j = j.wrapping_add(1);
+            j += 1;
         }
         rt::printf(c" ]\n\n".as_ptr(), rt::va!());
     }
@@ -252,11 +250,10 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     // Trivial hash table for the number of occurrences of parameter types. The
     // MachineRepresentation of the parameter types is used as hash code.
     let mut counts: [i32; machine_representation::kLastRepresentation as usize + 1] =
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        [0; machine_representation::kLastRepresentation as usize + 1];
     for i in 0..param_count {
         // Parameter 0 is the WasmContext.
-        let p_1 = (&raw mut counts as *mut i32)
-            .offset(index(CallDescriptor::GetParameterType(desc, i.wrapping_add(1))) as isize);
+        let p_1 = (&raw mut counts as *mut i32).offset(index(CallDescriptor::GetParameterType(desc, i + 1)) as isize);
         *p_1 = (*p_1).wrapping_add(1);
     }
     // Generate random inputs.
@@ -295,7 +292,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let _returns = rt::guard(&raw mut returns);
     for i in 0..param_count {
         // Parameter(0) is the WasmContext.
-        *params.__Cr_op_index_usize_const_49957(i) = RawMachineAssembler::Parameter(callee, i.wrapping_add(1));
+        *params.__Cr_op_index_usize_const_49957(i) = RawMachineAssembler::Parameter(callee, i + 1);
     }
     let mut i: usize = 0;
     while i < CallDescriptor::ReturnCount(desc) {
@@ -320,7 +317,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
             *returns.__Cr_op_index_usize_const_49957(i) = *params.__Cr_op_index_usize_const_49957(k as usize);
             *outputs.__Cr_op_index_usize_const_49957(i) = *inputs.__Cr_op_index_usize_const_49957(k as usize);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     RawMachineAssembler::Return_i32(callee, CallDescriptor::ReturnCount(desc) as i32, returns.get());
     rt::local!(info, OptimizedCompilationInfo);
@@ -389,16 +386,13 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     *params.__Cr_op_index_usize_const_49957(1) =
         RawMachineAssembler::PointerConstant(caller, std::ptr::null_mut::<rt::c_void>());
     for i in 0..param_count {
-        *params.__Cr_op_index_usize_const_49957(i.wrapping_add(2)) = Constant(
-            caller,
-            CallDescriptor::GetParameterType(desc, i.wrapping_add(1)),
-            *inputs.__Cr_op_index_usize_const_49957(i),
-        );
+        *params.__Cr_op_index_usize_const_49957(i + 2) =
+            Constant(caller, CallDescriptor::GetParameterType(desc, i + 1), *inputs.__Cr_op_index_usize_const_49957(i));
     }
     let call = RawMachineAssembler::AddNode_i32(
         caller,
         CommonOperatorBuilder::Call(RawMachineAssembler::common(caller), desc),
-        param_count.wrapping_add(2) as i32,
+        (param_count + 2) as i32,
         params.get(),
     );
     let mut ret_ = Constant(caller, MachineType::Int32(), 0);
@@ -425,7 +419,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
             );
             expect = expect.wrapping_add(*outputs.__Cr_op_index_usize_const_49957(i));
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     RawMachineAssembler::Return(caller, ret_);
     // Call the wrapper.

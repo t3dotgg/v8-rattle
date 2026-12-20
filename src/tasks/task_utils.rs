@@ -12,6 +12,7 @@ use crate::src::copies::lib::__memory::unique_ptr::{
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::tasks::cancelable_task::{CancelableIdleTask, CancelableTask, CancelableTaskManager};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,15 +46,27 @@ pub static CancelableFuncTask_VTABLE: rt::Const<(rt::VTable<CancelableFuncTask_v
             },
         },
         rt::VTable {
-            offset_to_top: -32,
+            offset_to_top: -(offset_of!(CancelableFuncTask, base.base_Task) as isize),
             type_info: std::ptr::null(),
             slots: Task_vtable {
-                destroy: |p0| unsafe { CancelableFuncTask::dtor((p0 as *mut u8).sub(32) as *mut CancelableFuncTask) },
-                delete: |p0| unsafe {
-                    CancelableFuncTask::dtor((p0 as *mut u8).sub(32) as *mut CancelableFuncTask);
-                    rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                destroy: |p0| unsafe {
+                    CancelableFuncTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_Task)) as *mut CancelableFuncTask
+                    )
                 },
-                Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+                delete: |p0| unsafe {
+                    CancelableFuncTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_Task)) as *mut CancelableFuncTask
+                    );
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_Task)) as *mut rt::c_void
+                    );
+                },
+                Run: |p0| unsafe {
+                    CancelableTask::Run(
+                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask
+                    )
+                },
             },
         },
     ));
@@ -123,17 +136,30 @@ pub static CancelableIdleFuncTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(CancelableIdleFuncTask, base.base_IdleTask) as isize),
         type_info: std::ptr::null(),
         slots: IdleTask_vtable {
             destroy: |p0| unsafe {
-                CancelableIdleFuncTask::dtor((p0 as *mut u8).sub(32) as *mut CancelableIdleFuncTask)
+                CancelableIdleFuncTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_IdleTask))
+                        as *mut CancelableIdleFuncTask,
+                )
             },
             delete: |p0| unsafe {
-                CancelableIdleFuncTask::dtor((p0 as *mut u8).sub(32) as *mut CancelableIdleFuncTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                CancelableIdleFuncTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_IdleTask))
+                        as *mut CancelableIdleFuncTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_IdleTask)) as *mut rt::c_void
+                );
             },
-            Run: |p0, p1| unsafe { CancelableIdleTask::Run((p0 as *mut u8).sub(32) as *mut CancelableIdleTask, p1) },
+            Run: |p0, p1| unsafe {
+                CancelableIdleTask::Run(
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_IdleTask)) as *mut CancelableIdleTask,
+                    p1,
+                )
+            },
         },
     },
 ));

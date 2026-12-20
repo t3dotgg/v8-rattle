@@ -27,7 +27,7 @@ use crate::src::base::bounds::{base_IsInRange_T_T_T_20_87e67, base_IsInRange_T_T
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::RoundUp_usize;
 use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
-use crate::src::base::small_vector::{SmallVector_ContinuationRecord_16, base_kInlineSize_d7631};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d7631};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
     OneByteVector_usize, base_ArrayVector_T_243_ac2ff, base_VectorOf_T_256_260ef, base_Vector_02473, base_Vector_d161b,
@@ -444,7 +444,7 @@ impl JsonStringifier {
             || (String_::IsFlat(string.op_arrow()) && String_::IsOneByteRepresentationUnderneath(string));
         if representation_ok {
             let length = String_::length(string.op_arrow()) as usize;
-            while !Self::CurrentPartCanFit(this, length.wrapping_add(1)) {
+            while !Self::CurrentPartCanFit(this, length + 1) {
                 Self::Extend(this);
                 if (*this).overflowed_ {
                     return;
@@ -885,7 +885,7 @@ pub unsafe fn DoNotEscape_u8_u8_ptr(
     }
     while i < length {
         no_escape = no_escape && DoNotEscape_u8(*chars.add(i));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     no_escape
 }
@@ -1146,7 +1146,7 @@ impl JsonStringifier {
                         return false;
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             (*this).property_list_ =
                 OrderedHashSet::ConvertToKeysArray((*this).isolate_, set, get_keys_conversion::kKeepNumbers);
@@ -1427,7 +1427,7 @@ impl CircularStructureMessageBuilder {
         );
         IncrementalStringBuilder::AppendCStringLiteral::<37, 37>(
             &raw mut (*this).builder_,
-            c"starting at object with constructor ".as_ptr() as *const [i8; 37],
+            rt::literal(b"starting at object with constructor \0"),
         );
         Self::AppendConstructorName(this, start_object);
     }
@@ -1441,7 +1441,7 @@ impl CircularStructureMessageBuilder {
         Self::AppendKey(this, key);
         IncrementalStringBuilder::AppendCStringLiteral::<29, 29>(
             &raw mut (*this).builder_,
-            c" -> object with constructor ".as_ptr() as *const [i8; 29],
+            rt::literal(b" -> object with constructor \0"),
         );
         Self::AppendConstructorName(this, object);
     }
@@ -1455,7 +1455,7 @@ impl CircularStructureMessageBuilder {
         Self::AppendKey(this, closing_key);
         IncrementalStringBuilder::AppendCStringLiteral::<19, 19>(
             &raw mut (*this).builder_,
-            c" closes the circle".as_ptr() as *const [i8; 19],
+            rt::literal(b" closes the circle\0"),
         );
     }
 
@@ -1465,10 +1465,7 @@ impl CircularStructureMessageBuilder {
             &raw mut (*this).builder_,
             *CircularStructureMessageBuilder_kLinePrefix.p(),
         );
-        IncrementalStringBuilder::AppendCStringLiteral::<4, 4>(
-            &raw mut (*this).builder_,
-            c"...".as_ptr() as *const [i8; 4],
-        );
+        IncrementalStringBuilder::AppendCStringLiteral::<4, 4>(&raw mut (*this).builder_, rt::literal(b"...\0"));
     }
 
     #[inline]
@@ -1491,10 +1488,7 @@ impl CircularStructureMessageBuilder {
     #[inline]
     pub unsafe fn AppendKey(this: *mut Self, key: DirectHandle<Object>) {
         if IsSmi_Tagged_Object(key.internal_op_deref_const_1a7e3()) {
-            IncrementalStringBuilder::AppendCStringLiteral::<7, 7>(
-                &raw mut (*this).builder_,
-                c"index ".as_ptr() as *const [i8; 7],
-            );
+            IncrementalStringBuilder::AppendCStringLiteral::<7, 7>(&raw mut (*this).builder_, rt::literal(b"index \0"));
             Self::AppendSmi(
                 this,
                 Cast_Smi_Object_Tagged(key.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()),
@@ -1507,12 +1501,12 @@ impl CircularStructureMessageBuilder {
         if String_::length(key_as_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
             IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(
                 &raw mut (*this).builder_,
-                c"<anonymous>".as_ptr() as *const [i8; 12],
+                rt::literal(b"<anonymous>\0"),
             );
         } else {
             IncrementalStringBuilder::AppendCStringLiteral::<11, 11>(
                 &raw mut (*this).builder_,
-                c"property '".as_ptr() as *const [i8; 11],
+                rt::literal(b"property '\0"),
             );
             IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut (*this).builder_, key_as_string);
             IncrementalStringBuilder::AppendCharacter(&raw mut (*this).builder_, 39);
@@ -1740,15 +1734,15 @@ impl JsonStringifier {
                 .op_arrow(),
             ) {
                 Oddball::kFalse => {
-                    Self::AppendCStringLiteral::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                    Self::AppendCStringLiteral::<6>(this, rt::literal(b"false\0"));
                     Self::SUCCESS
                 }
                 Oddball::kTrue => {
-                    Self::AppendCStringLiteral::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                    Self::AppendCStringLiteral::<5>(this, rt::literal(b"true\0"));
                     Self::SUCCESS
                 }
                 Oddball::kNull => {
-                    Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
                     Self::SUCCESS
                 }
                 _ => Self::UNCHANGED,
@@ -1993,17 +1987,17 @@ impl JsonStringifier {
             ) {
                 Oddball::kFalse => {
                     Self::SerializeDeferredKey(this, comma, key);
-                    Self::AppendCStringLiteral::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                    Self::AppendCStringLiteral::<6>(this, rt::literal(b"false\0"));
                     Self::SUCCESS
                 }
                 Oddball::kTrue => {
                     Self::SerializeDeferredKey(this, comma, key);
-                    Self::AppendCStringLiteral::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                    Self::AppendCStringLiteral::<5>(this, rt::literal(b"true\0"));
                     Self::SUCCESS
                 }
                 Oddball::kNull => {
                     Self::SerializeDeferredKey(this, comma, key);
-                    Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
                     Self::SUCCESS
                 }
                 _ => Self::UNCHANGED,
@@ -2189,9 +2183,9 @@ impl JsonStringifier {
             return Self::EXCEPTION;
         } else if IsBoolean(raw) {
             if IsTrue(raw) {
-                Self::AppendCStringLiteral::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                Self::AppendCStringLiteral::<5>(this, rt::literal(b"true\0"));
             } else {
-                Self::AppendCStringLiteral::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                Self::AppendCStringLiteral::<6>(this, rt::literal(b"false\0"));
             }
         } else {
             // ES6 24.3.2.1 step 10.c, serialize as an ordinary JSObject.
@@ -2218,7 +2212,7 @@ pub const JsonStringifier_SerializeSmi_kBufferSize: u32 = (size_of::<[i8; 12]>()
 impl JsonStringifier {
     pub unsafe fn SerializeDouble(this: *mut Self, number: f64) -> JsonStringifier_Result_ {
         if isinf_f64(number) || isnan_f64(number) {
-            Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+            Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
             return Self::SUCCESS;
         }
         rt::local!(chars, [i8; 100]);
@@ -2251,7 +2245,7 @@ impl JsonStringifier {
             c"Object::ToArrayLength(object->length(), &length)"
         );
         if length == 0 {
-            Self::AppendCStringLiteral::<3>(this, c"[]".as_ptr() as *const [i8; 3]);
+            Self::AppendCStringLiteral::<3>(this, rt::literal(b"[]\0"));
             return Self::SUCCESS;
         }
         let stack_push = Self::StackPush(this, Handle::<Object>::new_T_172::<JSArray>(object), key);
@@ -2369,7 +2363,7 @@ impl JsonStringifier {
                     *slow_path_index = i;
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 return Self::SUCCESS;
@@ -2421,7 +2415,7 @@ impl JsonStringifier {
                     *slow_path_index = i;
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 return Self::SUCCESS;
@@ -2469,7 +2463,7 @@ impl JsonStringifier {
                     array.internal_op_deref_const_6bcd5(),
                     bailout_on_hole,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 return Self::SUCCESS;
@@ -2517,7 +2511,7 @@ impl JsonStringifier {
                     array.internal_op_deref_const_6bcd5(),
                     bailout_on_hole,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 return Self::SUCCESS;
@@ -2578,7 +2572,7 @@ impl JsonStringifier {
                     should_check_treat_hole_as_undefined = false;
                 }
                 Self::Separator(this, i == 0);
-                Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
             } else {
                 Self::Separator(this, i == 0);
                 let result = Self::SerializeElement(
@@ -2594,7 +2588,7 @@ impl JsonStringifier {
                     i as i32,
                 );
                 if result == Self::UNCHANGED {
-                    Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
                 } else if result != Self::SUCCESS {
                     return result;
                 }
@@ -2648,7 +2642,7 @@ impl JsonStringifier {
                     should_check_treat_hole_as_undefined = false;
                 }
                 Self::Separator(this, i == 0);
-                Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
             } else {
                 Self::Separator(this, i == 0);
                 let result = Self::SerializeElement(
@@ -2664,7 +2658,7 @@ impl JsonStringifier {
                     i as i32,
                 );
                 if result == Self::UNCHANGED {
-                    Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
                 } else if result != Self::SUCCESS {
                     return result;
                 }
@@ -2686,7 +2680,7 @@ impl JsonStringifier {
                 return Self::UNCHANGED;
             }
             Self::Separator(this, i == 0);
-            Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+            Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
             return Self::SUCCESS;
         }
         Self::Separator(this, i == 0);
@@ -2707,7 +2701,7 @@ impl JsonStringifier {
                 return Self::UNCHANGED;
             }
             Self::Separator(this, i == 0);
-            Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+            Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
             return Self::SUCCESS;
         }
         Self::Separator(this, i == 0);
@@ -2808,7 +2802,7 @@ impl JsonStringifier {
                     );
                     return Self::EXCEPTION;
                 }
-                Self::AppendCStringLiteral::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                Self::AppendCStringLiteral::<5>(this, rt::literal(b"null\0"));
             } else {
                 return result;
             }
@@ -2854,7 +2848,7 @@ impl JsonStringifier {
             (*this).isolate_,
         );
         if Map::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-            Self::AppendCStringLiteral::<3>(this, c"{}".as_ptr() as *const [i8; 3]);
+            Self::AppendCStringLiteral::<3>(this, rt::literal(b"{}\0"));
             return Self::SUCCESS;
         }
         let stack_push = Self::StackPush(this, Handle::<Object>::new_T_172::<JSObject>(object), key);
@@ -3166,7 +3160,7 @@ impl JsonStringifier {
                                 // surrogate pair.
                                 JsonStringifier_NoExtendBuilder::<u8>::Append(dest, c);
                                 JsonStringifier_NoExtendBuilder::<u8>::Append(dest, next);
-                                i = i.wrapping_add(1);
+                                i += 1;
                             } else {
                                 // The next character is not a trailing surrogate. Thus, the
                                 // current character is a lone leading surrogate.
@@ -3212,7 +3206,7 @@ impl JsonStringifier {
                     );
                     JsonStringifier_NoExtendBuilder::<u8>::internal_AppendCString_i8_ptr_ae7b3(
                         dest,
-                        (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                        (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
                     );
                     uncopied_src_index = i.wrapping_add(1);
                 }
@@ -3285,7 +3279,7 @@ impl JsonStringifier {
                                 // surrogate pair.
                                 JsonStringifier_NoExtendBuilder::<u16>::Append(dest, c as u16);
                                 JsonStringifier_NoExtendBuilder::<u16>::Append(dest, next as u16);
-                                i = i.wrapping_add(1);
+                                i += 1;
                             } else {
                                 // The next character is not a trailing surrogate. Thus, the
                                 // current character is a lone leading surrogate.
@@ -3331,7 +3325,7 @@ impl JsonStringifier {
                     );
                     JsonStringifier_NoExtendBuilder::<u16>::internal_AppendCString_i8_ptr_cc7b2(
                         dest,
-                        (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                        (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
                     );
                     uncopied_src_index = i.wrapping_add(1);
                 }
@@ -3404,7 +3398,7 @@ impl JsonStringifier {
                                 // surrogate pair.
                                 JsonStringifier_NoExtendBuilder::<u16>::Append(dest, c);
                                 JsonStringifier_NoExtendBuilder::<u16>::Append(dest, next);
-                                i = i.wrapping_add(1);
+                                i += 1;
                             } else {
                                 // The next character is not a trailing surrogate. Thus, the
                                 // current character is a lone leading surrogate.
@@ -3450,7 +3444,7 @@ impl JsonStringifier {
                     );
                     JsonStringifier_NoExtendBuilder::<u16>::internal_AppendCString_i8_ptr_cc7b2(
                         dest,
-                        (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                        (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
                     );
                     uncopied_src_index = i.wrapping_add(1);
                 }
@@ -3520,18 +3514,18 @@ impl JsonStringifier {
                                     // surrogate pair.
                                     Self::Append_u8::<u8>(this, c);
                                     Self::Append_u8::<u8>(this, next);
-                                    i = i.wrapping_add(1);
+                                    i += 1;
                                 } else {
                                     // The next character is not a trailing surrogate. Thus, the
                                     // current character is a lone leading surrogate.
-                                    Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                    Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                                     let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                                     Self::AppendString_i8(this, hex);
                                 }
                             } else {
                                 // There is no next character. Thus, the current character is a
                                 // lone leading surrogate.
-                                Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                                 let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                                 Self::AppendString_i8(this, hex);
                             }
@@ -3540,7 +3534,7 @@ impl JsonStringifier {
                             // been preceded by a leading surrogate, we would've ended up in the
                             // other branch earlier on, and the current character would've been
                             // handled as part of the surrogate pair already.)
-                            Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                            Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                             let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                             Self::AppendString_i8(this, hex);
                         }
@@ -3550,7 +3544,7 @@ impl JsonStringifier {
                         Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
                         Self::AppendCString_i8(
                             this,
-                            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                            (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
                         );
                         uncopied_src_index = i.wrapping_add(1);
                     }
@@ -3632,18 +3626,18 @@ impl JsonStringifier {
                                     // surrogate pair.
                                     Self::Append_u8::<u16>(this, c);
                                     Self::Append_u8::<u16>(this, next);
-                                    i = i.wrapping_add(1);
+                                    i += 1;
                                 } else {
                                     // The next character is not a trailing surrogate. Thus, the
                                     // current character is a lone leading surrogate.
-                                    Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                    Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                                     let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                                     Self::AppendString_i8(this, hex);
                                 }
                             } else {
                                 // There is no next character. Thus, the current character is a
                                 // lone leading surrogate.
-                                Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                                 let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                                 Self::AppendString_i8(this, hex);
                             }
@@ -3652,7 +3646,7 @@ impl JsonStringifier {
                             // been preceded by a leading surrogate, we would've ended up in the
                             // other branch earlier on, and the current character would've been
                             // handled as part of the surrogate pair already.)
-                            Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                            Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                             let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                             Self::AppendString_i8(this, hex);
                         }
@@ -3662,7 +3656,7 @@ impl JsonStringifier {
                         Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
                         Self::AppendCString_i8(
                             this,
-                            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                            (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
                         );
                         uncopied_src_index = i.wrapping_add(1);
                     }
@@ -3744,18 +3738,18 @@ impl JsonStringifier {
                                     // surrogate pair.
                                     Self::Append_u16::<u16>(this, c);
                                     Self::Append_u16::<u16>(this, next);
-                                    i = i.wrapping_add(1);
+                                    i += 1;
                                 } else {
                                     // The next character is not a trailing surrogate. Thus, the
                                     // current character is a lone leading surrogate.
-                                    Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                    Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                                     let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                                     Self::AppendString_i8(this, hex);
                                 }
                             } else {
                                 // There is no next character. Thus, the current character is a
                                 // lone leading surrogate.
-                                Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                                 let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                                 Self::AppendString_i8(this, hex);
                             }
@@ -3764,7 +3758,7 @@ impl JsonStringifier {
                             // been preceded by a leading surrogate, we would've ended up in the
                             // other branch earlier on, and the current character would've been
                             // handled as part of the surrogate pair already.)
-                            Self::AppendCStringLiteral::<3>(this, c"\\u".as_ptr() as *const [i8; 3]);
+                            Self::AppendCStringLiteral::<3>(this, rt::literal(b"\\u\0"));
                             let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
                             Self::AppendString_i8(this, hex);
                         }
@@ -3774,7 +3768,7 @@ impl JsonStringifier {
                         Self::AppendSubstring_u16(this, vector.data(), uncopied_src_index, i);
                         Self::AppendCString_i8(
                             this,
-                            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                            (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
                         );
                         uncopied_src_index = i.wrapping_add(1);
                     }
@@ -3898,7 +3892,7 @@ impl JsonStringifier {
         // is needed. We might actually require a little less output space than this,
         // depending on how much rounding happened above, but it's more important to
         // compute the requirement quickly than to be precise.
-        let required_length = copy_length.wrapping_add(3);
+        let required_length = copy_length + 3;
         if !Self::CurrentPartCanFit(this, required_length) {
             return false;
         }
@@ -3943,7 +3937,7 @@ impl JsonStringifier {
         let mut i: i32 = 0;
         while i < (*this).indent_ {
             Self::AppendCString_u16(this, (*this).gap_);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -4111,18 +4105,6 @@ impl<Char: Copy> OutBuffer<Char> {
     }
 
     #[inline]
-    pub unsafe fn EnsureCapacity(this: *mut Self, size: usize) -> bool {
-        if size <= Self::SegmentFreeChars(this) {
-            return true;
-        }
-        if size > String_::kMaxLength as usize {
-            return false;
-        }
-        Self::Extend(this, size);
-        true
-    }
-
-    #[inline]
     pub unsafe fn length(this: *const Self) -> usize {
         if Self::ZoneUsed(this) {
             let mut length = (*this).stack_buffer_size_;
@@ -4156,84 +4138,6 @@ impl<Char: Copy> OutBuffer<Char> {
         } else {
             Self::StackBufferLength(this)
         }
-    }
-
-    #[inline(never)]
-    pub unsafe fn Extend(this: *mut Self, min_size: usize) {
-        if Self::ZoneUsed(this) {
-            base_Vector_02473::<Char>::Truncate(
-                ZoneList::<base_Vector_02473<Char>>::last(__Cr_optional_695cf::<
-                    ZoneList<base_Vector_02473<Char>>,
-                    __Cr___optional_move_base_b371d<
-                        ZoneList<base_Vector_02473<Char>>,
-                        __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<Char>>>,
-                    >,
-                >::__Cr_op_arrow_92809(
-                    &raw mut (*this).segments_
-                )),
-                Self::CurSegmentLength(this),
-            );
-        } else {
-            (*this).stack_buffer_size_ = Self::StackBufferLength(this);
-            __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::emplace_a297(
-                &raw mut (*this).zone_,
-                &raw mut (*this).allocator_,
-                kJsonStringifierZoneName.p(),
-            );
-            __Cr_optional_695cf::<
-                ZoneList<base_Vector_02473<Char>>,
-                __Cr___optional_move_base_b371d<
-                    ZoneList<base_Vector_02473<Char>>,
-                    __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<Char>>>,
-                >,
-            >::emplace_i32_ref(
-                &raw mut (*this).segments_,
-                &mut 1,
-                &mut __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_value_cbd4b(&raw mut (*this).zone_),
-            );
-        }
-        let new_segment_size = min_size.max(Self::SegmentCapacity(
-            this,
-            ZoneList::<base_Vector_02473<Char>>::length(__Cr_optional_695cf::<
-                ZoneList<base_Vector_02473<Char>>,
-                __Cr___optional_move_base_b371d<
-                    ZoneList<base_Vector_02473<Char>>,
-                    __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<Char>>>,
-                >,
-            >::__Cr_op_arrow_92809(&raw mut (*this).segments_)) as usize,
-        ));
-        ZoneList::<base_Vector_02473<Char>>::internal_Add_T_Zone_ptr_a1ac3(
-            __Cr_optional_695cf::<
-                ZoneList<base_Vector_02473<Char>>,
-                __Cr___optional_move_base_b371d<
-                    ZoneList<base_Vector_02473<Char>>,
-                    __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<Char>>>,
-                >,
-            >::__Cr_op_arrow_92809(&raw mut (*this).segments_),
-            &Zone::AllocateVector::<Char>(
-                __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_op_arrow_f3827(&raw mut (*this).zone_),
-                new_segment_size,
-            ),
-            __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_value_cbd4b(&raw mut (*this).zone_),
-        );
-        (*this).cur_ =
-            (*ZoneList::<base_Vector_02473<Char>>::last(__Cr_optional_695cf::<
-                ZoneList<base_Vector_02473<Char>>,
-                __Cr___optional_move_base_b371d<
-                    ZoneList<base_Vector_02473<Char>>,
-                    __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<Char>>>,
-                >,
-            >::__Cr_op_arrow_92809(&raw mut (*this).segments_)))
-            .begin();
-        (*this).segment_end_ =
-            (*ZoneList::<base_Vector_02473<Char>>::last(__Cr_optional_695cf::<
-                ZoneList<base_Vector_02473<Char>>,
-                __Cr___optional_move_base_b371d<
-                    ZoneList<base_Vector_02473<Char>>,
-                    __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<Char>>>,
-                >,
-            >::__Cr_op_arrow_92809(&raw mut (*this).segments_)))
-            .end();
     }
 
     #[inline(always)]
@@ -4291,6 +4195,18 @@ impl OutBuffer<u8> {
     }
 
     #[inline]
+    pub unsafe fn internal_EnsureCapacity_usize_ef740(this: *mut Self, size: usize) -> bool {
+        if size <= Self::SegmentFreeChars(this) {
+            return true;
+        }
+        if size > String_::kMaxLength as usize {
+            return false;
+        }
+        Self::internal_Extend_usize_e6196(this, size);
+        true
+    }
+
+    #[inline]
     pub unsafe fn CopyTo_u8(this: *mut Self, mut dst: *mut u8) {
         if Self::ZoneUsed(this) {
             // Copy stack segment.
@@ -4310,7 +4226,7 @@ impl OutBuffer<u8> {
                 let segment_length = segment.size();
                 CopyChars_u8_u8(dst, segment.begin(), segment_length);
                 dst = dst.add(segment_length);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Copy last (partially filled) segment.
             let segment = *ZoneList::<base_Vector_02473<u8>>::last(optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(
@@ -4347,7 +4263,7 @@ impl OutBuffer<u8> {
                 let segment_length = segment.size();
                 internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(dst, segment.begin(), segment_length);
                 dst = dst.add(segment_length);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Copy last (partially filled) segment.
             let segment = *ZoneList::<base_Vector_02473<u8>>::last(optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(
@@ -4362,6 +4278,52 @@ impl OutBuffer<u8> {
                 Self::StackBufferLength(this),
             );
         }
+    }
+
+    #[inline(never)]
+    pub unsafe fn internal_Extend_usize_e6196(this: *mut Self, min_size: usize) {
+        if Self::ZoneUsed(this) {
+            base_Vector_02473::<u8>::Truncate(
+                ZoneList::<base_Vector_02473<u8>>::last(optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(
+                    &raw mut (*this).segments_,
+                )),
+                Self::CurSegmentLength(this),
+            );
+        } else {
+            (*this).stack_buffer_size_ = Self::StackBufferLength(this);
+            __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::emplace_a297(
+                &raw mut (*this).zone_,
+                &raw mut (*this).allocator_,
+                kJsonStringifierZoneName.p(),
+            );
+            optional_ZoneList_Vector_u8::emplace_i32_ref(
+                &raw mut (*this).segments_,
+                &mut 1,
+                &mut __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_value_cbd4b(&raw mut (*this).zone_),
+            );
+        }
+        let new_segment_size = min_size.max(Self::SegmentCapacity(
+            this,
+            ZoneList::<base_Vector_02473<u8>>::length(optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(
+                &raw mut (*this).segments_,
+            )) as usize,
+        ));
+        ZoneList::<base_Vector_02473<u8>>::internal_Add_T_Zone_ptr_a1ac3(
+            optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(&raw mut (*this).segments_),
+            &Zone::internal_AllocateVector_usize_126_00eeb::<u8>(
+                __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_op_arrow_f3827(&raw mut (*this).zone_),
+                new_segment_size,
+            ),
+            __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_value_cbd4b(&raw mut (*this).zone_),
+        );
+        (*this).cur_ = (*ZoneList::<base_Vector_02473<u8>>::last(optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(
+            &raw mut (*this).segments_,
+        )))
+        .begin();
+        (*this).segment_end_ = (*ZoneList::<base_Vector_02473<u8>>::last(
+            optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(&raw mut (*this).segments_),
+        ))
+        .end();
     }
 }
 
@@ -4393,6 +4355,18 @@ impl OutBuffer<u16> {
     }
 
     #[inline]
+    pub unsafe fn internal_EnsureCapacity_usize_03be0(this: *mut Self, size: usize) -> bool {
+        if size <= Self::SegmentFreeChars(this) {
+            return true;
+        }
+        if size > String_::kMaxLength as usize {
+            return false;
+        }
+        Self::internal_Extend_usize_b88b7(this, size);
+        true
+    }
+
+    #[inline]
     pub unsafe fn internal_CopyTo_u16_u16_ptr_1891_2d874(this: *mut Self, mut dst: *mut u16) {
         if Self::ZoneUsed(this) {
             // Copy stack segment.
@@ -4412,7 +4386,7 @@ impl OutBuffer<u16> {
                 let segment_length = segment.size();
                 CopyChars_u16_u16(dst, segment.begin(), segment_length);
                 dst = dst.add(segment_length);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // Copy last (partially filled) segment.
             let segment = *ZoneList::<base_Vector_02473<u16>>::last(optional_ZoneList_Vector_u16::__Cr_op_arrow_92809(
@@ -4423,6 +4397,52 @@ impl OutBuffer<u16> {
             // Copy (partially filled) stack segment.
             CopyChars_u16_u16(dst, &raw mut (*this).stack_buffer_ as *const u16, Self::StackBufferLength(this));
         }
+    }
+
+    #[inline(never)]
+    pub unsafe fn internal_Extend_usize_b88b7(this: *mut Self, min_size: usize) {
+        if Self::ZoneUsed(this) {
+            base_Vector_02473::<u16>::Truncate(
+                ZoneList::<base_Vector_02473<u16>>::last(optional_ZoneList_Vector_u16::__Cr_op_arrow_92809(
+                    &raw mut (*this).segments_,
+                )),
+                Self::CurSegmentLength(this),
+            );
+        } else {
+            (*this).stack_buffer_size_ = Self::StackBufferLength(this);
+            __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::emplace_a297(
+                &raw mut (*this).zone_,
+                &raw mut (*this).allocator_,
+                kJsonStringifierZoneName.p(),
+            );
+            optional_ZoneList_Vector_u16::emplace_i32_ref(
+                &raw mut (*this).segments_,
+                &mut 1,
+                &mut __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_value_cbd4b(&raw mut (*this).zone_),
+            );
+        }
+        let new_segment_size = min_size.max(Self::SegmentCapacity(
+            this,
+            ZoneList::<base_Vector_02473<u16>>::length(optional_ZoneList_Vector_u16::__Cr_op_arrow_92809(
+                &raw mut (*this).segments_,
+            )) as usize,
+        ));
+        ZoneList::<base_Vector_02473<u16>>::internal_Add_T_Zone_ptr_a1ac3(
+            optional_ZoneList_Vector_u16::__Cr_op_arrow_92809(&raw mut (*this).segments_),
+            &Zone::internal_AllocateVector_usize_126_c0b9f::<u16>(
+                __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_op_arrow_f3827(&raw mut (*this).zone_),
+                new_segment_size,
+            ),
+            __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_value_cbd4b(&raw mut (*this).zone_),
+        );
+        (*this).cur_ = (*ZoneList::<base_Vector_02473<u16>>::last(optional_ZoneList_Vector_u16::__Cr_op_arrow_92809(
+            &raw mut (*this).segments_,
+        )))
+        .begin();
+        (*this).segment_end_ = (*ZoneList::<base_Vector_02473<u16>>::last(
+            optional_ZoneList_Vector_u16::__Cr_op_arrow_92809(&raw mut (*this).segments_),
+        ))
+        .end();
     }
 }
 
@@ -4463,17 +4483,17 @@ pub struct ContinuationRecord {
 impl ContinuationRecord {
     #[inline(always)]
     pub unsafe fn js_array_(&self) -> *mut ContinuationRecord_Union_Struct_2186 {
-        (&raw const *self as *mut u8).add(16) as *mut ContinuationRecord_Union_Struct_2186
+        &raw const self.bytes as *mut ContinuationRecord_Union_Struct_2186
     }
 
     #[inline(always)]
     pub unsafe fn js_object_(&self) -> *mut ContinuationRecord_Union_Struct_2190 {
-        (&raw const *self as *mut u8).add(16) as *mut ContinuationRecord_Union_Struct_2190
+        &raw const self.bytes as *mut ContinuationRecord_Union_Struct_2190
     }
 
     #[inline(always)]
     pub unsafe fn object_key_(&self) -> *mut ContinuationRecord_Union_Struct_2197 {
-        (&raw const *self as *mut u8).add(16) as *mut ContinuationRecord_Union_Struct_2197
+        &raw const self.bytes as *mut ContinuationRecord_Union_Struct_2197
     }
 }
 
@@ -4759,7 +4779,7 @@ pub struct ContinuationRecord_Union_Struct_2197 {
 pub struct FastJsonStringifier<Char> {
     pub isolate_: *mut Isolate,
     pub buffer_: OutBuffer<Char>,
-    pub stack_: SmallVector_ContinuationRecord_16,
+    pub stack_: base_SmallVector_fb147<ContinuationRecord, 16>,
     pub initial_jsobject_proto_: Tagged_HeapObject,
     pub initial_jsarray_proto_: Tagged_HeapObject,
 }
@@ -4772,22 +4792,17 @@ impl rt::Destroy for FastJsonStringifier<u8> {
 impl<Char: Copy> FastJsonStringifier<Char> {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_ContinuationRecord_16::base_dtor_3888b(&raw mut (*this).stack_);
+        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_dtor_3888b(&raw mut (*this).stack_);
         OutBuffer::<Char>::dtor(&raw mut (*this).buffer_);
     }
 
     #[inline]
     pub unsafe fn ResultLength(this: *const Self) -> usize { OutBuffer::<Char>::length(&raw const (*this).buffer_) }
 
-    #[inline(always)]
-    pub unsafe fn EnsureCapacity(this: *mut Self, size: usize) -> bool {
-        OutBuffer::<Char>::EnsureCapacity(&raw mut (*this).buffer_, size)
-    }
-
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate_ = isolate;
         OutBuffer::<Char>::ctor(&raw mut (*this).buffer_, Isolate::allocator(isolate));
-        SmallVector_ContinuationRecord_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).stack_);
+        <base_SmallVector_fb147<ContinuationRecord, 16>>::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).stack_);
         (*this).initial_jsobject_proto_ = Tagged_HeapObject::new();
         (*this).initial_jsarray_proto_ = Tagged_HeapObject::new();
     }
@@ -4819,9 +4834,10 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         let mut set = unordered_set_usize::new();
         let _set = rt::guard(&raw mut set);
         let mut i: u32 = 0;
-        while (i as usize) < SmallVector_ContinuationRecord_16::size(&raw const (*this).stack_) {
+        while (i as usize) < <base_SmallVector_fb147<ContinuationRecord, 16>>::size(&raw const (*this).stack_) {
             'next: {
-                let rec = *SmallVector_ContinuationRecord_16::op_index(&raw mut (*this).stack_, i as usize);
+                let rec =
+                    *<base_SmallVector_fb147<ContinuationRecord, 16>>::op_index(&raw mut (*this).stack_, i as usize);
                 if ContinuationRecord::type_(&raw const rec) == ContinuationRecord::kObjectKey
                     || ContinuationRecord::type_(&raw const rec) == ContinuationRecord::kSimpleObject
                 {
@@ -4868,13 +4884,18 @@ impl FastJsonStringifier<u8> {
     }
 
     #[inline(always)]
+    pub unsafe fn internal_EnsureCapacity_usize_f06b2(this: *mut Self, size: usize) -> bool {
+        OutBuffer::<u8>::internal_EnsureCapacity_usize_ef740(&raw mut (*this).buffer_, size)
+    }
+
+    #[inline(always)]
     pub unsafe fn internal_AppendCharacterUnchecked_i8_i8_2274_b3b5e(this: *mut Self, c: i8) {
         OutBuffer::<u8>::internal_AppendCharacter_i8_i8_1854_1b2d5(&raw mut (*this).buffer_, c);
     }
 
     #[inline(always)]
     pub unsafe fn internal_AppendCharacter_i8_i8_2278_7df73(this: *mut Self, c: i8) {
-        Self::EnsureCapacity(this, 1);
+        Self::internal_EnsureCapacity_usize_f06b2(this, 1);
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_b3b5e(this, c);
     }
 
@@ -4894,7 +4915,7 @@ impl FastJsonStringifier<u8> {
         chars: *const i8,
         len: usize,
     ) -> FastJsonStringifierResult {
-        if !Self::EnsureCapacity(this, len) {
+        if !Self::internal_EnsureCapacity_usize_f06b2(this, len) {
             return SLOW_PATH;
         }
         Self::internal_AppendCStringUnchecked_i8_ptr_usize_e1a38(this, chars, len);
@@ -4923,7 +4944,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeDouble_f64_6023a(this: *mut Self, number: f64) {
         if isinf_f64(number) || isnan_f64(number) {
-            Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+            Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"null\0"));
             return;
         }
         rt::local!(chars, [i8; 100]);
@@ -4995,7 +5016,7 @@ impl FastJsonStringifier<u8> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = MaxEscapedStringLength(length as usize);
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_f06b2(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_b1758(this, comma);
@@ -5030,7 +5051,7 @@ impl FastJsonStringifier<u8> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_f06b2(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_b1758(this, comma);
@@ -5061,7 +5082,7 @@ impl FastJsonStringifier<u8> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = MaxEscapedStringLength(length as usize);
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_f06b2(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_b1758(this, comma);
@@ -5096,7 +5117,7 @@ impl FastJsonStringifier<u8> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_f06b2(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_b1758(this, comma);
@@ -5127,7 +5148,7 @@ impl FastJsonStringifier<u8> {
         let length = String_::length(string.op_arrow() as *const String_);
         // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_f06b2(this, max_length) {
             return SLOW_PATH;
         }
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_b3b5e(this, b'"' as i8);
@@ -5155,7 +5176,7 @@ impl FastJsonStringifier<u8> {
         let length = String_::length(string.op_arrow() as *const String_);
         // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_f06b2(this, max_length) {
             return SLOW_PATH;
         }
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_b3b5e(this, b'"' as i8);
@@ -5201,15 +5222,15 @@ impl FastJsonStringifier<u8> {
             }
             instance_types::ODDBALL_TYPE => match Oddball::kind(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Oddball>(obj, SourceLocation::CurrentIfDebug()).op_arrow()) {
                 Oddball::kFalse => {
-                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<6>(this, rt::literal(b"false\0"));
                     SUCCESS
                 }
                 Oddball::kTrue => {
-                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"true\0"));
                     SUCCESS
                 }
                 Oddball::kNull => {
-                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"null\0"));
                     SUCCESS
                 }
                 _ => UNDEFINED,
@@ -5255,7 +5276,7 @@ impl FastJsonStringifier<u8> {
             {
                 return SLOW_PATH;
             }
-            Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<3>(this, c"{}".as_ptr() as *const [i8; 3]);
+            Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<3>(this, rt::literal(b"{}\0"));
             return SUCCESS;
         } else if IsString(raw.base) {
             if !Protectors::IsStringWrapperToPrimitiveIntact((*this).isolate_) {
@@ -5340,15 +5361,9 @@ impl FastJsonStringifier<u8> {
             return SUCCESS;
         } else if IsBoolean(raw.base) {
             if IsTrue(raw.base) {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(
-                    this,
-                    c"true".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"true\0"));
             } else {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<6>(
-                    this,
-                    c"false".as_ptr() as *const [i8; 6],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<6>(this, rt::literal(b"false\0"));
             }
             return SUCCESS;
         } else if IsBigInt(raw.base) {
@@ -5476,7 +5491,7 @@ impl FastJsonStringifier<u8> {
                     }
                     UNDEFINED => {}
                     JS_OBJECT | JS_ARRAY => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<0>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5489,14 +5504,14 @@ impl FastJsonStringifier<u8> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSAny(property, result),
                         );
                         return result;
                     }
                     CHANGE_ENCODING => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<0>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5509,7 +5524,7 @@ impl FastJsonStringifier<u8> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForSimpleObject(property),
                         );
@@ -5566,7 +5581,7 @@ impl FastJsonStringifier<u8> {
                 if !details.is_in_object() {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
-                let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                let offset = details.field_offset() as i32 * kTaggedSize;
                 let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
@@ -5586,7 +5601,7 @@ impl FastJsonStringifier<u8> {
                         return SLOW_PATH;
                     }
                     if key_result == fast_json_stringifier_object_key_result::kChangeEncoding {
-                        SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                             &raw mut (*this).stack_,
                             &mut ContinuationRecord::ForJSObjectResume::<1>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5600,22 +5615,22 @@ impl FastJsonStringifier<u8> {
                             ),
                         );
                         if IsJSObjectExact(property.base) {
-                            SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                                 &raw mut (*this).stack_,
                                 &mut ContinuationRecord::ForJSObject(property),
                             );
                         } else if IsJSArray(property.base) {
-                            SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                                 &raw mut (*this).stack_,
                                 &mut ContinuationRecord::ForJSArray(property),
                             );
                         } else {
-                            SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                                 &raw mut (*this).stack_,
                                 &mut ContinuationRecord::ForSimpleObject(property),
                             );
                         }
-                        SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                             &raw mut (*this).stack_,
                             &mut ContinuationRecord::ForObjectKey(key_name, comma),
                         );
@@ -5631,7 +5646,7 @@ impl FastJsonStringifier<u8> {
                     }
                     UNDEFINED => {}
                     JS_OBJECT | JS_ARRAY => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<1>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5644,14 +5659,14 @@ impl FastJsonStringifier<u8> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSAny(property, result),
                         );
                         return result;
                     }
                     CHANGE_ENCODING => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<1>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5664,7 +5679,7 @@ impl FastJsonStringifier<u8> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForSimpleObject(property),
                         );
@@ -5729,7 +5744,7 @@ impl FastJsonStringifier<u8> {
                 if !details.is_in_object() {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
-                let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                let offset = details.field_offset() as i32 * kTaggedSize;
                 let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
@@ -5757,7 +5772,7 @@ impl FastJsonStringifier<u8> {
                         return SLOW_PATH;
                     }
                     if key_result == fast_json_stringifier_object_key_result::kChangeEncoding {
-                        SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                             &raw mut (*this).stack_,
                             &mut ContinuationRecord::ForJSObjectResume::<3>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5771,22 +5786,22 @@ impl FastJsonStringifier<u8> {
                             ),
                         );
                         if IsJSObjectExact(property.base) {
-                            SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                                 &raw mut (*this).stack_,
                                 &mut ContinuationRecord::ForJSObject(property),
                             );
                         } else if IsJSArray(property.base) {
-                            SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                                 &raw mut (*this).stack_,
                                 &mut ContinuationRecord::ForJSArray(property),
                             );
                         } else {
-                            SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                                 &raw mut (*this).stack_,
                                 &mut ContinuationRecord::ForSimpleObject(property),
                             );
                         }
-                        SmallVector_ContinuationRecord_16::base_emplace_back_T_219_b70d1(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_emplace_back_T_219_b70d1(
                             &raw mut (*this).stack_,
                             &mut ContinuationRecord::ForObjectKey(key_name, comma),
                         );
@@ -5802,7 +5817,7 @@ impl FastJsonStringifier<u8> {
                     }
                     UNDEFINED => {}
                     JS_OBJECT | JS_ARRAY => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<3>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5815,14 +5830,14 @@ impl FastJsonStringifier<u8> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSAny(property, result),
                         );
                         return result;
                     }
                     CHANGE_ENCODING => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<3>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -5835,7 +5850,7 @@ impl FastJsonStringifier<u8> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForSimpleObject(property),
                         );
@@ -5972,7 +5987,7 @@ impl FastJsonStringifier<u8> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_7df73(this, b']' as i8);
@@ -6018,7 +6033,7 @@ impl FastJsonStringifier<u8> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_7df73(this, b']' as i8);
@@ -6063,7 +6078,7 @@ impl FastJsonStringifier<u8> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_7df73(this, b']' as i8);
@@ -6108,7 +6123,7 @@ impl FastJsonStringifier<u8> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_7df73(this, b']' as i8);
@@ -6154,7 +6169,7 @@ impl FastJsonStringifier<u8> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_7df73(this, b']' as i8);
@@ -6199,7 +6214,7 @@ impl FastJsonStringifier<u8> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_7df73(this, b']' as i8);
@@ -6379,14 +6394,11 @@ impl FastJsonStringifier<u8> {
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !Self::internal_EnsureCapacity_usize_f06b2(this, 5) {
                 return SLOW_PATH;
             }
             Self::internal_SeparatorUnchecked_bool_b1758(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         Self::internal_Separator_bool_80c51(this, i > 0);
@@ -6402,14 +6414,11 @@ impl FastJsonStringifier<u8> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_b06c4(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6417,14 +6426,14 @@ impl FastJsonStringifier<u8> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForSimpleObject(obj),
                 );
                 return result;
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6444,11 +6453,14 @@ impl FastJsonStringifier<u8> {
                             &raw const no_gc,
                         );
                     if obj_result == SUCCESS {
-                        SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(
+                            &raw mut (*this).stack_,
+                            1,
+                        );
                     }
                     return obj_result;
                 }
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -6469,14 +6481,11 @@ impl FastJsonStringifier<u8> {
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !Self::internal_EnsureCapacity_usize_f06b2(this, 5) {
                 return SLOW_PATH;
             }
             Self::internal_SeparatorUnchecked_bool_b1758(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         Self::internal_Separator_bool_80c51(this, i > 0);
@@ -6492,14 +6501,11 @@ impl FastJsonStringifier<u8> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_b06c4(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey_WithInterrupts }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6507,14 +6513,14 @@ impl FastJsonStringifier<u8> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForSimpleObject(obj),
                 );
                 return result;
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey_WithInterrupts }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6522,7 +6528,7 @@ impl FastJsonStringifier<u8> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -6554,14 +6560,11 @@ impl FastJsonStringifier<u8> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_b06c4(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6569,14 +6572,14 @@ impl FastJsonStringifier<u8> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForSimpleObject(obj),
                 );
                 return result;
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6596,11 +6599,14 @@ impl FastJsonStringifier<u8> {
                             &raw const no_gc,
                         );
                     if obj_result == SUCCESS {
-                        SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(
+                            &raw mut (*this).stack_,
+                            1,
+                        );
                     }
                     return obj_result;
                 }
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -6632,14 +6638,11 @@ impl FastJsonStringifier<u8> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_b06c4(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_88361::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_WithInterrupts }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6647,14 +6650,14 @@ impl FastJsonStringifier<u8> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForSimpleObject(obj),
                 );
                 return result;
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_WithInterrupts }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -6662,7 +6665,7 @@ impl FastJsonStringifier<u8> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -6718,7 +6721,7 @@ impl FastJsonStringifier<u8> {
         // Serialize object.
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_b06c4(this, object);
         if result == CHANGE_ENCODING {
-            SmallVector_ContinuationRecord_16::push_back(
+            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                 &raw mut (*this).stack_,
                 ContinuationRecord::ForSimpleObject(object),
             );
@@ -6845,11 +6848,11 @@ impl FastJsonStringifier<u8> {
             if result as i32 > JS_ARRAY as i32 {
                 return result;
             }
-            if SmallVector_ContinuationRecord_16::empty(&raw const (*this).stack_) {
+            if <base_SmallVector_fb147<ContinuationRecord, 16>>::empty(&raw const (*this).stack_) {
                 return SUCCESS;
             }
-            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
-            SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+            cont = *<base_SmallVector_fb147<ContinuationRecord, 16>>::back(&raw mut (*this).stack_);
+            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
         }
     }
 
@@ -6899,7 +6902,7 @@ impl FastJsonStringifier<u8> {
         rt::check!(_cmp, V8_Fatal, c"c < 0x60");
         Self::internal_AppendCStringUnchecked_i8_ptr_d64e1(
             this,
-            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+            (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
         );
         1
     }
@@ -6916,7 +6919,7 @@ impl FastJsonStringifier<u8> {
         let mut i = start;
         while i < length {
             if DoNotEscape_u8(*chars.add(i)) {
-                i = i.wrapping_add(1);
+                i += 1;
                 continue;
             }
             needs_escaping = true;
@@ -6985,7 +6988,7 @@ impl FastJsonStringifier<u8> {
                     if !DoNotEscape_u8(*chars.add(i)) {
                         return Self::internal_AppendStringScalar_u8_u8_ptr_usize_usize_usize_DisallowGarbageCollect_dc20d(this, chars, length, i, uncopied_src_index, *no_gc);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -7079,6 +7082,11 @@ impl FastJsonStringifier<u16> {
     }
 
     #[inline(always)]
+    pub unsafe fn internal_EnsureCapacity_usize_8e4d1(this: *mut Self, size: usize) -> bool {
+        OutBuffer::<u16>::internal_EnsureCapacity_usize_03be0(&raw mut (*this).buffer_, size)
+    }
+
+    #[inline(always)]
     pub unsafe fn internal_AppendCharacterUnchecked_i8_i8_2274_7c851(this: *mut Self, c: i8) {
         OutBuffer::<u16>::internal_AppendCharacter_i8_i8_1854_bd076(&raw mut (*this).buffer_, c);
     }
@@ -7090,7 +7098,7 @@ impl FastJsonStringifier<u16> {
 
     #[inline(always)]
     pub unsafe fn internal_AppendCharacter_i8_i8_2278_227ce(this: *mut Self, c: i8) {
-        Self::EnsureCapacity(this, 1);
+        Self::internal_EnsureCapacity_usize_8e4d1(this, 1);
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_7c851(this, c);
     }
 
@@ -7115,7 +7123,7 @@ impl FastJsonStringifier<u16> {
         chars: *const i8,
         len: usize,
     ) -> FastJsonStringifierResult {
-        if !Self::EnsureCapacity(this, len) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, len) {
             return SLOW_PATH;
         }
         Self::internal_AppendCStringUnchecked_i8_ptr_usize_ba918(this, chars, len);
@@ -7144,7 +7152,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeDouble_f64_b07c6(this: *mut Self, number: f64) {
         if isinf_f64(number) || isnan_f64(number) {
-            Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+            Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"null\0"));
             return;
         }
         rt::local!(chars, [i8; 100]);
@@ -7220,7 +7228,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = MaxEscapedStringLength(length as usize);
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7255,7 +7263,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7286,7 +7294,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = MaxEscapedStringLength(length as usize);
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7316,7 +7324,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7342,7 +7350,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = MaxEscapedStringLength(length as usize);
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7377,7 +7385,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7408,7 +7416,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = MaxEscapedStringLength(length as usize);
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7438,7 +7446,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return fast_json_stringifier_object_key_result::kSlowPath;
         }
         Self::internal_SeparatorUnchecked_bool_09edd(this, comma);
@@ -7464,7 +7472,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return SLOW_PATH;
         }
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_7c851(this, b'"' as i8);
@@ -7492,7 +7500,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return SLOW_PATH;
         }
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_7c851(this, b'"' as i8);
@@ -7515,7 +7523,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return SLOW_PATH;
         }
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_7c851(this, b'"' as i8);
@@ -7543,7 +7551,7 @@ impl FastJsonStringifier<u16> {
         let length = String_::length(string.op_arrow() as *const String_);
         // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
-        if !Self::EnsureCapacity(this, max_length) {
+        if !Self::internal_EnsureCapacity_usize_8e4d1(this, max_length) {
             return SLOW_PATH;
         }
         Self::internal_AppendCharacterUnchecked_i8_i8_2274_7c851(this, b'"' as i8);
@@ -7587,15 +7595,15 @@ impl FastJsonStringifier<u16> {
             }
             instance_types::ODDBALL_TYPE => match Oddball::kind(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Oddball>(obj, SourceLocation::CurrentIfDebug()).op_arrow()) {
                 Oddball::kFalse => {
-                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<6>(this, c"false".as_ptr() as *const [i8; 6]);
+                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<6>(this, rt::literal(b"false\0"));
                     SUCCESS
                 }
                 Oddball::kTrue => {
-                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, c"true".as_ptr() as *const [i8; 5]);
+                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"true\0"));
                     SUCCESS
                 }
                 Oddball::kNull => {
-                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"null\0"));
                     SUCCESS
                 }
                 _ => UNDEFINED,
@@ -7641,7 +7649,7 @@ impl FastJsonStringifier<u16> {
             {
                 return SLOW_PATH;
             }
-            Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<3>(this, c"{}".as_ptr() as *const [i8; 3]);
+            Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<3>(this, rt::literal(b"{}\0"));
             return SUCCESS;
         } else if IsString(raw.base) {
             if !Protectors::IsStringWrapperToPrimitiveIntact((*this).isolate_) {
@@ -7726,15 +7734,9 @@ impl FastJsonStringifier<u16> {
             return SUCCESS;
         } else if IsBoolean(raw.base) {
             if IsTrue(raw.base) {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(
-                    this,
-                    c"true".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"true\0"));
             } else {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<6>(
-                    this,
-                    c"false".as_ptr() as *const [i8; 6],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<6>(this, rt::literal(b"false\0"));
             }
             return SUCCESS;
         } else if IsBigInt(raw.base) {
@@ -7862,7 +7864,7 @@ impl FastJsonStringifier<u16> {
                     }
                     UNDEFINED => {}
                     JS_OBJECT | JS_ARRAY => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<0>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -7875,7 +7877,7 @@ impl FastJsonStringifier<u16> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSAny(property, result),
                         );
@@ -7935,7 +7937,7 @@ impl FastJsonStringifier<u16> {
                 if !details.is_in_object() {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
-                let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                let offset = details.field_offset() as i32 * kTaggedSize;
                 let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
@@ -7964,7 +7966,7 @@ impl FastJsonStringifier<u16> {
                     }
                     UNDEFINED => {}
                     JS_OBJECT | JS_ARRAY => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<1>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -7977,7 +7979,7 @@ impl FastJsonStringifier<u16> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSAny(property, result),
                         );
@@ -8045,7 +8047,7 @@ impl FastJsonStringifier<u16> {
                 if !details.is_in_object() {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
-                let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                let offset = details.field_offset() as i32 * kTaggedSize;
                 let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
@@ -8082,7 +8084,7 @@ impl FastJsonStringifier<u16> {
                     }
                     UNDEFINED => {}
                     JS_OBJECT | JS_ARRAY => {
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSObjectResume::<3>(
                                 internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_97d97::<JSObject>(
@@ -8095,7 +8097,7 @@ impl FastJsonStringifier<u16> {
                                 descriptors,
                             ),
                         );
-                        SmallVector_ContinuationRecord_16::push_back(
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                             &raw mut (*this).stack_,
                             ContinuationRecord::ForJSAny(property, result),
                         );
@@ -8235,7 +8237,7 @@ impl FastJsonStringifier<u16> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_227ce(this, b']' as i8);
@@ -8281,7 +8283,7 @@ impl FastJsonStringifier<u16> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_227ce(this, b']' as i8);
@@ -8326,7 +8328,7 @@ impl FastJsonStringifier<u16> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_227ce(this, b']' as i8);
@@ -8371,7 +8373,7 @@ impl FastJsonStringifier<u16> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_227ce(this, b']' as i8);
@@ -8417,7 +8419,7 @@ impl FastJsonStringifier<u16> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_227ce(this, b']' as i8);
@@ -8462,7 +8464,7 @@ impl FastJsonStringifier<u16> {
                 if result != SUCCESS {
                     return result;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i >= length {
                 Self::internal_AppendCharacter_i8_i8_2278_227ce(this, b']' as i8);
@@ -8642,14 +8644,11 @@ impl FastJsonStringifier<u16> {
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !Self::internal_EnsureCapacity_usize_8e4d1(this, 5) {
                 return SLOW_PATH;
             }
             Self::internal_SeparatorUnchecked_bool_09edd(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         Self::internal_Separator_bool_aa642(this, i > 0);
@@ -8665,17 +8664,14 @@ impl FastJsonStringifier<u16> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_478df(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -8695,11 +8691,14 @@ impl FastJsonStringifier<u16> {
                             &raw const no_gc,
                         );
                     if obj_result == SUCCESS {
-                        SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(
+                            &raw mut (*this).stack_,
+                            1,
+                        );
                     }
                     return obj_result;
                 }
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -8720,14 +8719,11 @@ impl FastJsonStringifier<u16> {
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !Self::internal_EnsureCapacity_usize_8e4d1(this, 5) {
                 return SLOW_PATH;
             }
             Self::internal_SeparatorUnchecked_bool_09edd(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         Self::internal_Separator_bool_aa642(this, i > 0);
@@ -8743,17 +8739,14 @@ impl FastJsonStringifier<u16> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_478df(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey_WithInterrupts }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -8761,7 +8754,7 @@ impl FastJsonStringifier<u16> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -8793,17 +8786,14 @@ impl FastJsonStringifier<u16> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_478df(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -8823,11 +8813,14 @@ impl FastJsonStringifier<u16> {
                             &raw const no_gc,
                         );
                     if obj_result == SUCCESS {
-                        SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+                        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(
+                            &raw mut (*this).stack_,
+                            1,
+                        );
                     }
                     return obj_result;
                 }
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -8859,17 +8852,14 @@ impl FastJsonStringifier<u16> {
         let result = Self::internal_TrySerializeSimpleObject_Tagged_JSAny_478df(this, obj);
         match result {
             UNDEFINED => {
-                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(
-                    this,
-                    c"null".as_ptr() as *const [i8; 5],
-                );
+                Self::internal_AppendCStringLiteral_i8_array_ref_2294_4a6a1::<5>(this, rt::literal(b"null\0"));
                 return SUCCESS;
             }
             CHANGE_ENCODING => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             JS_OBJECT | JS_ARRAY => {
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_WithInterrupts }>(
                         <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
@@ -8877,7 +8867,7 @@ impl FastJsonStringifier<u16> {
                         length,
                     ),
                 );
-                SmallVector_ContinuationRecord_16::push_back(
+                <base_SmallVector_fb147<ContinuationRecord, 16>>::base_push_back_T_935c9(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSAny(obj, result),
                 );
@@ -8897,12 +8887,12 @@ impl FastJsonStringifier<u16> {
     ) -> FastJsonStringifierResult {
         (*this).initial_jsobject_proto_ = (*old_stringifier).initial_jsobject_proto_;
         (*this).initial_jsarray_proto_ = (*old_stringifier).initial_jsarray_proto_;
-        SmallVector_ContinuationRecord_16::base_op_assign_T_c2471(
+        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_op_assign_T_c2471(
             &raw mut (*this).stack_,
             &raw const (*old_stringifier).stack_,
         );
-        let mut cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
-        SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+        let mut cont = *<base_SmallVector_fb147<ContinuationRecord, 16>>::back(&raw mut (*this).stack_);
+        <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
         if ContinuationRecord::type_(&raw const cont) == ContinuationRecord::kObjectKey {
             // Serializing an object key caused an encoding change.
             let key_result = Self::internal_SerializeObjectKey_0_Tagged_String__bool_DisallowGarbageCollection_r_2341c(
@@ -8917,8 +8907,8 @@ impl FastJsonStringifier<u16> {
             // Resuming due to encoding change of an object key guarantees that there
             // are at least two other objects on the stack (the value for that key, and
             // the continuation record for the object the key is a member of).
-            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
-            SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+            cont = *<base_SmallVector_fb147<ContinuationRecord, 16>>::back(&raw mut (*this).stack_);
+            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
             // Check that we have the object's continuation record.
         }
         if ContinuationRecord::type_(&raw const cont) == ContinuationRecord::kSimpleObject {
@@ -8932,11 +8922,11 @@ impl FastJsonStringifier<u16> {
                 return result;
             }
             // Early return if a top-level string triggered the encoding change.
-            if SmallVector_ContinuationRecord_16::empty(&raw const (*this).stack_) {
+            if <base_SmallVector_fb147<ContinuationRecord, 16>>::empty(&raw const (*this).stack_) {
                 return result;
             }
-            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
-            SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+            cont = *<base_SmallVector_fb147<ContinuationRecord, 16>>::back(&raw mut (*this).stack_);
+            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
         }
         Self::internal_SerializeObject_ContinuationRecord_DisallowGarbageCollection_re_558ef(this, cont, no_gc)
     }
@@ -9052,11 +9042,11 @@ impl FastJsonStringifier<u16> {
             if result as i32 > JS_ARRAY as i32 {
                 return result;
             }
-            if SmallVector_ContinuationRecord_16::empty(&raw const (*this).stack_) {
+            if <base_SmallVector_fb147<ContinuationRecord, 16>>::empty(&raw const (*this).stack_) {
                 return SUCCESS;
             }
-            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
-            SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+            cont = *<base_SmallVector_fb147<ContinuationRecord, 16>>::back(&raw mut (*this).stack_);
+            <base_SmallVector_fb147<ContinuationRecord, 16>>::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
         }
     }
 
@@ -9130,7 +9120,7 @@ impl FastJsonStringifier<u16> {
         rt::check!(_cmp, V8_Fatal, c"c < 0x60");
         Self::internal_AppendCStringUnchecked_i8_ptr_87976(
             this,
-            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+            (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
         );
         1
     }
@@ -9162,10 +9152,7 @@ impl FastJsonStringifier<u16> {
                 }
             }
             // Lone surrogate.
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<3>(
-                this,
-                c"\\u".as_ptr() as *const [i8; 3],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<3>(this, rt::literal(b"\\u\0"));
             let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
             Self::AppendStringUnchecked(this, hex);
             return 1;
@@ -9174,7 +9161,7 @@ impl FastJsonStringifier<u16> {
         rt::check!(_cmp, V8_Fatal, c"c < 0x60");
         Self::internal_AppendCStringUnchecked_i8_ptr_87976(
             this,
-            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+            (*JsonEscapeTable.p()).offset((c as i32 * kJsonEscapeTableEntrySize) as isize),
         );
         1
     }
@@ -9191,7 +9178,7 @@ impl FastJsonStringifier<u16> {
         let mut i = start;
         while i < length {
             if DoNotEscape_u8(*chars.add(i)) {
-                i = i.wrapping_add(1);
+                i += 1;
                 continue;
             }
             needs_escaping = true;
@@ -9227,7 +9214,7 @@ impl FastJsonStringifier<u16> {
         let mut i = start;
         while i < length {
             if DoNotEscape_u16(*chars.add(i)) {
-                i = i.wrapping_add(1);
+                i += 1;
                 continue;
             }
             needs_escaping = true;
@@ -9290,7 +9277,7 @@ impl FastJsonStringifier<u16> {
                     if !DoNotEscape_u8(*chars.add(i)) {
                         return Self::internal_AppendStringScalar_u8_u8_ptr_usize_usize_usize_DisallowGarbageCollect_a0cb8(this, chars, length, i, uncopied_src_index, *no_gc);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -9337,7 +9324,7 @@ impl FastJsonStringifier<u16> {
                     if !DoNotEscape_u16(*chars.add(i)) {
                         return Self::AppendStringScalar_u16(this, chars, length, i, uncopied_src_index, *no_gc);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -9479,7 +9466,7 @@ impl FastJsonStringifier<u8> {
     ) {
         // Note that the literal contains the zero char.
         let length: usize = N - 1;
-        Self::EnsureCapacity(this, length);
+        FastJsonStringifier::<u8>::internal_EnsureCapacity_usize_f06b2(this, length);
         Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<N>(this, literal);
     }
 
@@ -9501,14 +9488,11 @@ impl FastJsonStringifier<u8> {
     ) -> FastJsonStringifierResult {
         if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !FastJsonStringifier::<u8>::internal_EnsureCapacity_usize_f06b2(this, 5) {
                 return SLOW_PATH;
             }
             FastJsonStringifier::<u8>::internal_SeparatorUnchecked_bool_b1758(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         FastJsonStringifier::<u8>::internal_Separator_bool_80c51(this, i > 0);
@@ -9528,14 +9512,11 @@ impl FastJsonStringifier<u8> {
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !FastJsonStringifier::<u8>::internal_EnsureCapacity_usize_f06b2(this, 5) {
                 return SLOW_PATH;
             }
             FastJsonStringifier::<u8>::internal_SeparatorUnchecked_bool_b1758(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_96771::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         FastJsonStringifier::<u8>::internal_Separator_bool_80c51(this, i > 0);
@@ -9608,7 +9589,7 @@ impl FastJsonStringifier<u16> {
     ) {
         // Note that the literal contains the zero char.
         let length: usize = N - 1;
-        Self::EnsureCapacity(this, length);
+        FastJsonStringifier::<u16>::internal_EnsureCapacity_usize_8e4d1(this, length);
         Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<N>(this, literal);
     }
 
@@ -9621,14 +9602,11 @@ impl FastJsonStringifier<u16> {
     ) -> FastJsonStringifierResult {
         if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !FastJsonStringifier::<u16>::internal_EnsureCapacity_usize_8e4d1(this, 5) {
                 return SLOW_PATH;
             }
             FastJsonStringifier::<u16>::internal_SeparatorUnchecked_bool_09edd(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         FastJsonStringifier::<u16>::internal_Separator_bool_aa642(this, i > 0);
@@ -9648,14 +9626,11 @@ impl FastJsonStringifier<u16> {
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
             // "null" + optional comma
-            if !Self::EnsureCapacity(this, 5) {
+            if !FastJsonStringifier::<u16>::internal_EnsureCapacity_usize_8e4d1(this, 5) {
                 return SLOW_PATH;
             }
             FastJsonStringifier::<u16>::internal_SeparatorUnchecked_bool_09edd(this, i > 0);
-            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(
-                this,
-                c"null".as_ptr() as *const [i8; 5],
-            );
+            Self::internal_AppendCStringLiteralUnchecked_i8_array_ref_2285_fb7a7::<5>(this, rt::literal(b"null\0"));
             return SUCCESS;
         }
         FastJsonStringifier::<u16>::internal_Separator_bool_aa642(this, i > 0);

@@ -225,9 +225,8 @@ impl FastApiCallBuilder {
         let kFastTargetAddressInputIndex: i32 = 0;
         let kFastTargetAddressInputCount: i32 = 1;
         let kEffectAndControlInputCount: i32 = 2;
-        let extra_input_count =
-            kEffectAndControlInputCount.wrapping_add(if (*c_signature).HasOptions() { 1 } else { 0 });
-        let inputs = Zone::AllocateArray::<*mut Node>(
+        let extra_input_count = kEffectAndControlInputCount + if (*c_signature).HasOptions() { 1 } else { 0 };
+        let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
             TFGraph::zone(Self::graph(this)),
             kFastTargetAddressInputCount.wrapping_add(c_arg_count).wrapping_add(extra_input_count) as usize,
         );
@@ -246,7 +245,7 @@ impl FastApiCallBuilder {
             ExternalReference::Create_usize(c_function.address, ref_type),
         );
         for i in 0..c_arg_count {
-            *inputs.offset(i.wrapping_add(kFastTargetAddressInputCount) as isize) =
+            *inputs.offset((i + kFastTargetAddressInputCount) as isize) =
                 __Cr_function_fn_0bbaf::__Cr_call_T_T_const_041fd((*this).get_parameter_, i, if_error);
         }
         let mut builder = SignatureBuilder_MachineSignature_MachineType::new(

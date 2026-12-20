@@ -19,6 +19,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::basic_string;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -103,14 +104,14 @@ impl iostream {
     pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table, __sb: *mut streambuf) {
         istream::ctor_base(this as *mut istream, vtt.add(1), __sb);
 
-        ostream::ctor_base((this as *mut u8).add(16) as *mut ostream, vtt.add(3));
+        ostream::ctor_base((this as *mut u8).add(offset_of!(Self, vptr_16)) as *mut ostream, vtt.add(3));
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
         (*this).vptr_16 = *vtt.add(6);
     }
 
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        ostream::dtor_base((this as *mut u8).add(16) as *mut ostream, vtt.add(3));
+        ostream::dtor_base((this as *mut u8).add(offset_of!(Self, vptr_16)) as *mut ostream, vtt.add(3));
         istream::dtor_base(this as *mut istream, vtt.add(1));
     }
 }

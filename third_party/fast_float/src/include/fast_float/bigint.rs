@@ -1,7 +1,7 @@
 // From third_party/fast_float/src/include/fast_float/bigint.h
 
 use crate::lib::__algorithm::copy_backward::copy_backward_const_usize_ptr_usize_ptr;
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_fb7cf;
+use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_46153;
 use crate::lib::__algorithm::fill::{__Cr_fill_T_T_T_57_ecb6f, fill_usize_ptr_i32};
 use crate::third_party::fast_float::src::include::fast_float::float_common::{cpp20_and_in_constexpr, leading_zeroes, span};
 
@@ -80,7 +80,7 @@ impl stackvec_62 {
     #[inline]
     pub unsafe fn extend_unchecked(this: *mut Self, s: span<usize>) {
         let ptr = (&raw mut (*this).data as *mut usize).offset((*this).length as isize);
-        __Cr_copy_n_T_usize_T_85_fb7cf::<usize>(s.ptr, s.len(), ptr);
+        __Cr_copy_n_T_usize_T_85_46153::<usize>(s.ptr, s.len(), ptr);
         Self::set_len(this, Self::len(this).wrapping_add(s.len()));
     }
 
@@ -131,7 +131,7 @@ impl stackvec_62 {
             if *Self::rindex(this, index) != 0 {
                 return true;
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         false
     }
@@ -195,7 +195,7 @@ pub unsafe fn scalar_add(x: usize, y: usize, overflow: *mut bool) -> usize {
 pub unsafe fn scalar_mul(x: usize, y: usize, carry: *mut usize) -> usize {
     // GCC and clang both define it as an extension.
     let z = (x as u128).wrapping_mul(y as u128).wrapping_add(*carry as u128);
-    *carry = z.wrapping_shr(limb_bits as u32) as usize;
+    *carry = (z >> limb_bits) as usize;
     z as usize
 }
 
@@ -209,7 +209,7 @@ pub unsafe fn small_add_from_62(vec: *mut stackvec_62, y: usize, start: usize) -
     while carry != 0 && index < stackvec_62::len(vec) {
         *stackvec_62::op_index(vec, index) = scalar_add(*stackvec_62::op_index(vec, index), carry, &raw mut overflow);
         carry = overflow as usize;
-        index = index.wrapping_add(1);
+        index += 1;
     }
     if carry != 0 {
         if !stackvec_62::try_push(vec, carry) {
@@ -230,7 +230,7 @@ pub unsafe fn small_mul_62(vec: *mut stackvec_62, y: usize) -> bool {
     let mut index: usize = 0;
     while index < stackvec_62::len(vec) {
         *stackvec_62::op_index(vec, index) = scalar_mul(*stackvec_62::op_index(vec, index), y, &raw mut carry);
-        index = index.wrapping_add(1);
+        index += 1;
     }
     if carry != 0 {
         if !stackvec_62::try_push(vec, carry) {
@@ -431,14 +431,14 @@ impl bigint {
         } else {
             let mut index = stackvec_62::len(&raw const (*this).vec);
             while index > 0 {
-                let xi = *stackvec_62::op_index_const(&raw const (*this).vec, index.wrapping_sub(1));
-                let yi = *stackvec_62::op_index_const(&raw const (*other).vec, index.wrapping_sub(1));
+                let xi = *stackvec_62::op_index_const(&raw const (*this).vec, index - 1);
+                let yi = *stackvec_62::op_index_const(&raw const (*other).vec, index - 1);
                 if xi > yi {
                     return 1;
                 } else if xi < yi {
                     return -1;
                 }
-                index = index.wrapping_sub(1);
+                index -= 1;
             }
             0
         }
@@ -462,7 +462,7 @@ impl bigint {
             *stackvec_62::op_index(&raw mut (*this).vec, index) =
                 xi.wrapping_shl(shl as u32) | prev.wrapping_shr(shr as u32);
             prev = xi;
-            index = index.wrapping_add(1);
+            index += 1;
         }
         let carry = prev.wrapping_shr(shr as u32);
         if carry != 0 {
@@ -551,7 +551,7 @@ impl bigint {
             if !large_mul_62(&raw mut (*this).vec, large) {
                 return false;
             }
-            exp = exp.wrapping_sub(pow5_tables::large_step);
+            exp -= pow5_tables::large_step;
         }
         let small_step: u32 = 27;
         let max_native: usize = 7450580596923828125;
@@ -559,7 +559,7 @@ impl bigint {
             if !small_mul_62(&raw mut (*this).vec, max_native) {
                 return false;
             }
-            exp = exp.wrapping_sub(small_step);
+            exp -= small_step;
         }
         if exp != 0 {
             // Work around clang bug https://godbolt.org/z/zedh7rrhc

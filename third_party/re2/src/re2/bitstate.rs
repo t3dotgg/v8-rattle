@@ -118,20 +118,17 @@ impl BitState {
         let n = (list_id as i32)
             .wrapping_mul(text.size().wrapping_add(1) as i32)
             .wrapping_add(rt::ptr_diff(p, text.data()) as i32);
-        if (*visited.offset((n / Self::kVisitedBits) as isize)
-            & 1usize.wrapping_shl((n & (Self::kVisitedBits - 1)) as u32))
-            != 0
-        {
+        if (*visited.offset((n / Self::kVisitedBits) as isize) & (1 << (n & (Self::kVisitedBits - 1)))) != 0 {
             return false;
         }
-        *visited.offset((n / Self::kVisitedBits) as isize) |=
-            1usize.wrapping_shl((n & (Self::kVisitedBits - 1)) as u32);
+        *visited.offset((n / Self::kVisitedBits) as isize) |= 1 << (n & (Self::kVisitedBits - 1));
         true
     }
 
     /// Grow the stack.
     pub unsafe fn GrowStack(this: *mut Self) {
-        let mut tmp = PODArray::<Job>::new_i32(2i32.wrapping_mul(PODArray::<Job>::size(&raw const (*this).job_)));
+        let mut tmp =
+            PODArray::<Job>::re2_new_i32_9ff9b(2i32.wrapping_mul(PODArray::<Job>::size(&raw const (*this).job_)));
         let _tmp = rt::guard(&raw mut tmp);
         rt::memmove(
             tmp.data() as *mut rt::c_void,
@@ -161,15 +158,15 @@ impl BitState {
                                     LogMessage::op_shl_i8_array_ref::<9>(
                                         LogMessage::op_shl_i8_array_ref::<21>(
                                             LogMessage::InternalStream(t_1.live()),
-                                            c"GrowStack() failed: ".as_ptr() as *const [i8; 21],
+                                            rt::literal(b"GrowStack() failed: \0"),
                                         ),
-                                        c"njob_ = ".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"njob_ = \0"),
                                     ),
                                     (*this).njob_,
                                 ),
-                                c", ".as_ptr() as *const [i8; 3],
+                                rt::literal(b", \0"),
                             ),
-                            c"job_.size() = ".as_ptr() as *const [i8; 15],
+                            rt::literal(b"job_.size() = \0"),
                         ),
                         PODArray::<Job>::size(&raw const (*this).job_),
                     ));
@@ -293,7 +290,7 @@ impl BitState {
                                                             LogMessage::op_shl_T(
                                                                 LogMessage::op_shl_i8_array_ref::<20>(
                                                                     LogMessage::InternalStream(t_1.live()),
-                                                                    c"Unexpected opcode: ".as_ptr() as *const [i8; 20],
+                                                                    rt::literal(b"Unexpected opcode: \0"),
                                                                 ),
                                                                 &Prog_Inst::opcode(ip),
                                                             ),
@@ -459,14 +456,14 @@ impl BitState {
         let mut i: i32 = 0;
         while i < (*this).nsubmatch_ {
             *(*this).submatch_.offset(i as isize) = basic_string_view::<i8, char_traits_i8>::new();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Allocate scratch space.
         let mut nvisited = Prog::list_count((*this).prog_).wrapping_mul(text.size().wrapping_add(1) as i32);
         nvisited = nvisited.wrapping_add(Self::kVisitedBits).wrapping_sub(1) / Self::kVisitedBits;
         PODArray::<usize>::op_assign(
             &raw mut (*this).visited_,
-            &mut rt::scoped(PODArray::<usize>::new_i32(nvisited)).0,
+            &mut rt::scoped(PODArray::<usize>::re2_new_i32_9ff9b(nvisited)).0,
         );
         rt::memset(
             (*this).visited_.data() as *mut rt::c_void,
@@ -479,11 +476,11 @@ impl BitState {
         }
         PODArray::<*const i8>::op_assign(
             &raw mut (*this).cap_,
-            &mut rt::scoped(PODArray::<*const i8>::new_i32(ncap)).0,
+            &mut rt::scoped(PODArray::<*const i8>::re2_new_i32_9ff9b(ncap)).0,
         );
         rt::memset((*this).cap_.data() as *mut rt::c_void, 0i32, (ncap as usize).wrapping_mul(size_of::<*const i8>()));
         // When sizeof(Job) == 16, we start with a nice round 1KiB. :)
-        PODArray::<Job>::op_assign(&raw mut (*this).job_, &mut rt::scoped(PODArray::<Job>::new_i32(64)).0);
+        PODArray::<Job>::op_assign(&raw mut (*this).job_, &mut rt::scoped(PODArray::<Job>::re2_new_i32_9ff9b(64)).0);
         // Anchored search must start at text.begin().
         if (*this).anchored_ {
             *(*this).cap_.op_index(0) = text.data();

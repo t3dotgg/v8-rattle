@@ -102,7 +102,7 @@ pub unsafe fn CorruptScriptSourceAndAbort(info: *const FunctionCallbackInfo<Valu
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"The first argument must be a function".as_ptr() as *const [i8; 38],
+                rt::literal(b"The first argument must be a function\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -152,7 +152,7 @@ pub unsafe fn CorruptSFIAndAbort(info: *const FunctionCallbackInfo<Value>) {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"The first argument must be a function".as_ptr() as *const [i8; 38],
+                rt::literal(b"The first argument must be a function\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -190,7 +190,7 @@ pub unsafe fn CorruptObjectMapAndAbort(info: *const FunctionCallbackInfo<Value>)
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"The first argument must be an object".as_ptr() as *const [i8; 37],
+                rt::literal(b"The first argument must be an object\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -203,7 +203,7 @@ pub unsafe fn CorruptObjectMapAndAbort(info: *const FunctionCallbackInfo<Value>)
     .v8_As_const_432_fa655::<Object>();
     let target_object = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const obj_arg), false)
         .internal_op_deref_const_6bcd5();
-    let kInvalidInstanceType = (instance_types::LAST_TYPE as i32 + 1) as u16;
+    let kInvalidInstanceType = instance_types::LAST_TYPE.wrapping_add(1);
     HeapObject::WriteField::<u16>(
         target_object.op_arrow() as *const HeapObject,
         offset_of!(Map, instance_type_),

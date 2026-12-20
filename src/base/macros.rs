@@ -85,7 +85,7 @@ pub unsafe fn RoundUp_usize(x: usize, m: isize) -> usize {
 }
 
 #[inline]
-pub unsafe fn RoundUp<const N: i32, const M: isize>(x: i32) -> i32 { RoundDown::<N>(x.wrapping_add((M - 1) as i32)) }
+pub unsafe fn RoundUp<const N: i32, const M: isize>(x: i32) -> i32 { RoundDown::<N>((x as isize + (M - 1)) as i32) }
 
 #[inline]
 pub unsafe fn IsAligned_usize_usize(value: usize, alignment: usize) -> bool { (value & alignment.wrapping_sub(1)) == 0 }

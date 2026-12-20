@@ -10,7 +10,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::flags::Flags;
-use crate::src::base::small_vector::SmallVector_Block_ptr_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
@@ -27,7 +27,7 @@ use crate::src::compiler::simplified_operator::{
     ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_728f, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00,
+    AssemblerData, AssemblerOpInterface, Assembler_728f, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00,
     Assembler_GraphVisitor_1865, Assembler_GraphVisitor_18f2, Assembler_GraphVisitor_23d7, Assembler_GraphVisitor_242c,
     Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_5b86, Assembler_GraphVisitor_7bc5, Assembler_GraphVisitor_8128,
     Assembler_GraphVisitor_81c9, Assembler_GraphVisitor_83cf, Assembler_GraphVisitor_9720, Assembler_GraphVisitor_9ab6,
@@ -20263,7 +20263,7 @@ impl ValueNumberingReducer<TypeInferenceReducer_7c92> {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -20293,7 +20293,9 @@ impl ValueNumberingReducer<TypeInferenceReducer_7c92> {
 
 impl<Next: Copy> ValueNumberingReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     #[inline]
     pub unsafe fn turboshaft_UpdateEpoch_OpIndex_185_5a871(this: *mut Self, idx: OpIndex) {
@@ -22279,10 +22281,13 @@ impl<Next: Copy> ValueNumberingReducer<Next> {
         }
         let mut max_predecessor_epoch: i32 = 0;
         {
-            rt::local!(range_1, SmallVector_Block_ptr_8);
-            Block::Predecessors(range_1, block);
-            let _range_1 = rt::guard(range_1);
-            for pred in rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
+            let mut range_1 = rt::room!(base_SmallVector_fb147<*mut Block, 8>);
+            Block::Predecessors(&raw mut range_1, block);
+            let _range_1 = rt::guard(&raw mut range_1);
+            for pred in rt::values(
+                <base_SmallVector_fb147<*mut Block, 8>>::begin(&raw mut range_1),
+                <base_SmallVector_fb147<*mut Block, 8>>::end(&raw mut range_1),
+            ) {
                 if *GrowingSidetable::<i32, BlockIndex>::detail_op_index_BlockIndex_2ef94(
                     &raw mut (*this).block_end_epochs_.base,
                     Block::index(pred),
@@ -35978,7 +35983,7 @@ impl ValueNumberingReducer_ee82 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -50014,7 +50019,7 @@ impl ValueNumberingReducer_ed69 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -69994,7 +69999,7 @@ impl ValueNumberingReducer_d617 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -89912,7 +89917,7 @@ impl ValueNumberingReducer_584f {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -109711,7 +109716,7 @@ impl ValueNumberingReducer_490a {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -129288,7 +129293,7 @@ impl ValueNumberingReducer_60ea {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -149365,7 +149370,7 @@ impl ValueNumberingReducer_22df {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -169336,7 +169341,7 @@ impl ValueNumberingReducer_5969 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -189154,7 +189159,7 @@ impl ValueNumberingReducer_d082 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -209231,7 +209236,7 @@ impl ValueNumberingReducer_6aca {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -229202,7 +229207,7 @@ impl ValueNumberingReducer_dc90 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -249279,7 +249284,7 @@ impl ValueNumberingReducer_6f0a {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -269356,7 +269361,7 @@ impl ValueNumberingReducer_eec5 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -289148,7 +289153,7 @@ impl ValueNumberingReducer_8925 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -309225,7 +309230,7 @@ impl ValueNumberingReducer_5545 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -328939,7 +328944,7 @@ impl ValueNumberingReducer_5f26 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -349419,7 +349424,7 @@ impl ValueNumberingReducer_0d5c {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 
@@ -360002,7 +360007,7 @@ impl ValueNumberingReducer_0cb1 {
                     i = Self::NextEntryIndex(this, i);
                 }
             }
-            depth_idx = depth_idx.wrapping_add(1);
+            depth_idx += 1;
         }
     }
 

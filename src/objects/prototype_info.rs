@@ -416,7 +416,7 @@ impl PrototypeInfo {
                 );
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let bigger = WeakArrayList::EnsureSpace(isolate, derived, i.wrapping_add(1), allocation_type::kYoung);
         WeakArrayList::Set_Tagged_MaybeObject(

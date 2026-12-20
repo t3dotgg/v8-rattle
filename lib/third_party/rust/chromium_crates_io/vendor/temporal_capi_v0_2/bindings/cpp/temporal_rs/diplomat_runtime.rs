@@ -741,7 +741,7 @@ impl<T: Copy> result<T, temporal_rs_TemporalError> {
         __Cr_holds_alternative_T_1345_af379::<
             T,
             temporal_rs_TemporalError,
-            __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>>,
+            __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
             1,
         >(&raw const (*this).val)
     }

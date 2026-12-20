@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::unique_ptr_const_i8_array;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::{base_VectorOf_T_usize_249_128b5, base_Vector_d161b};
 use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::allocation_type;
@@ -66,7 +66,7 @@ pub unsafe fn CompileForTesting(
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_3.p(), bytes);
+                    UniqueCopyOf_Vector_const_u8(t_3.p(), bytes);
                     t_3.live()
                 });
                 t_2.live()

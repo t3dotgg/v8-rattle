@@ -7,7 +7,7 @@
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_73c1};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::{pair_bool_V_BigInt, pair_bool_V_Smi, pair_bool_V_String_};
 use crate::lib::string::basic_string;
 use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
@@ -15,10 +15,9 @@ use crate::src::common::globals::{allocation_type, branch_hint, kJSArgcReceiverS
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface, ConditionWithHint, GraphEmitter_c6a5, ReducerBase, kUnknown, turboshaft_Label_6dde7,
 };
-use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, V, V_Number, WordWithBits};
+use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, WordWithBits};
 use crate::src::compiler::turboshaft::typeswitch::TypeswitchBuilder_Assembler_VariableReducer_ref;
 use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
-use crate::src::copies::lib::tuple::get_1_bool_V_Word32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::{DirectHandle, handle_Smi};
@@ -315,48 +314,44 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
         );
         let _typeswitch_xx = rt::guard(typeswitch_xx);
         while TypeswitchBuilder_Assembler_VariableReducer_ref::NextState(typeswitch_xx) {
-            let mut parts = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Smi(typeswitch_xx, 23);
-            let mut emit = __Cr_get_T_610_8d36b::<bool, V<Smi>>(&raw mut parts);
-            let smi = __Cr_get_T_610_04e97::<bool, V<Smi>>(&raw mut parts);
-            while *emit {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__ac264(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_UntagSmi_V_Smi_b29ae(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, *smi)));
+            let pair_bool_V_Smi { first: mut emit, second: smi } =
+                TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Smi(typeswitch_xx, 23);
+            while emit {
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__ac264(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_UntagSmi_V_Smi_b29ae(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, smi)));
                 TypeswitchBuilder_Assembler_VariableReducer_ref::EndCase(typeswitch_xx, 23);
-                *emit = false;
+                emit = false;
             }
-            let mut parts_2 = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_String_(typeswitch_xx, 26);
-            let mut emit = __Cr_get_T_610_8d36b::<bool, V<String_>>(&raw mut parts_2);
-            let str_ = __Cr_get_T_610_04e97::<bool, V<String_>>(&raw mut parts_2);
-            while *emit {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__ac264(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_StringLength_V_String__4c810(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, *str_)));
+            let pair_bool_V_String_ { first: mut emit, second: str_ } =
+                TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_String_(typeswitch_xx, 26);
+            while emit {
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__ac264(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_StringLength_V_String__4c810(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, str_)));
                 TypeswitchBuilder_Assembler_VariableReducer_ref::EndCase(typeswitch_xx, 26);
-                *emit = false;
+                emit = false;
             }
-            let mut parts_3 = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Number(typeswitch_xx, 29);
-            let mut emit = __Cr_get_T_610_8d36b::<bool, V_Number>(&raw mut parts_3);
-            while *emit {
+            let mut emit = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Number(typeswitch_xx, 29).first;
+            while emit {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__ac264(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1001));
                 TypeswitchBuilder_Assembler_VariableReducer_ref::EndCase(typeswitch_xx, 29);
-                *emit = false;
+                emit = false;
             }
-            let mut parts_4 = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_BigInt(typeswitch_xx, 32);
-            let mut emit = __Cr_get_T_610_8d36b::<bool, V<BigInt>>(&raw mut parts_4);
-            let bi = __Cr_get_T_610_04e97::<bool, V<BigInt>>(&raw mut parts_4);
-            while *emit {
+            let pair_bool_V_BigInt { first: mut emit, second: bi } =
+                TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_BigInt(typeswitch_xx, 32);
+            while emit {
                 let bi888 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::HeapConstantNoHole::<BigInt>(
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                     BigInt::FromInt64_Isolate((*this).isolate, 888, allocation_type::kYoung),
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_4200d(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ConvertBooleanToWord32(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BigIntEqual_V_BigInt_V_BigInt_84762(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, *bi, bi888)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1002));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_4200d(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ConvertBooleanToWord32(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BigIntEqual_V_BigInt_V_BigInt_84762(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, bi, bi888)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1002));
                 // Otherwise unhandled.
                 TypeswitchBuilder_Assembler_VariableReducer_ref::EndCase(typeswitch_xx, 32);
-                *emit = false;
+                emit = false;
             }
-            let mut parts_5 = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Undefined(typeswitch_xx, 38);
-            let mut emit = __Cr_get_T_610_8d36b::<bool, V<Undefined>>(&raw mut parts_5);
-            while *emit {
+            let mut emit =
+                TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Undefined(typeswitch_xx, 38).first;
+            while emit {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__ac264(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1003));
                 TypeswitchBuilder_Assembler_VariableReducer_ref::EndCase(typeswitch_xx, 38);
-                *emit = false;
+                emit = false;
             }
             let mut emit = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginDefault(typeswitch_xx);
             while emit {
@@ -366,13 +361,12 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
             }
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__ac264(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
-        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Word32(&raw mut parts_6);
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_b78dc(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_80802().1;
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_TagSmi_ConstOrV_Word32_u32_19090(
                 &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-                ConstOrV_Word32_u32::new_Word32(*result),
+                ConstOrV_Word32_u32::new_Word32(result),
             )
             .base,
         );

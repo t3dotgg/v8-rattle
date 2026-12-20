@@ -31043,19 +31043,17 @@ impl SimplifiedOperatorGlobalCache_SetContinuationPreservedEmbedderDataOperator 
     }
 }
 
-pub static GetSimplifiedOperatorGlobalCache_object: rt::Global<LeakyObject<SimplifiedOperatorGlobalCache, 21160>> =
+pub static GetSimplifiedOperatorGlobalCache_object: rt::Global<LeakyObject<SimplifiedOperatorGlobalCache>> =
     rt::Global::zeroed();
 
 pub static GetSimplifiedOperatorGlobalCache_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetSimplifiedOperatorGlobalCache() -> *mut SimplifiedOperatorGlobalCache {
     if GetSimplifiedOperatorGlobalCache_object_guard.begin() {
-        LeakyObject::<SimplifiedOperatorGlobalCache, 21160>::base_ctor_233_a44b2(
-            GetSimplifiedOperatorGlobalCache_object.p(),
-        );
+        LeakyObject::<SimplifiedOperatorGlobalCache>::base_ctor_233_a44b2(GetSimplifiedOperatorGlobalCache_object.p());
         GetSimplifiedOperatorGlobalCache_object_guard.end();
     }
-    LeakyObject::<SimplifiedOperatorGlobalCache, 21160>::base_get_79fc9(GetSimplifiedOperatorGlobalCache_object.p())
+    LeakyObject::<SimplifiedOperatorGlobalCache>::base_get_79fc9(GetSimplifiedOperatorGlobalCache_object.p())
 }
 
 impl SimplifiedOperatorBuilder {

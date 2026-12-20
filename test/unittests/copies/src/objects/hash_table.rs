@@ -7,7 +7,7 @@
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::hash_table::{
-    HashTable, ObjectHashTable, ObjectHashTableShape, ObjectHashTableShapeBase, kElementsStartIndex, kEntrySize,
+    HashTable, ObjectHashTable, ObjectHashTableShape, ObjectHashTableShapeBase, kEntrySize,
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::objects::Object;
@@ -21,7 +21,7 @@ impl HashTable<ObjectHashTable, ObjectHashTableShape> {
         key: DirectHandle<Object>,
     ) -> InternalIndex {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        Self::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ kEntrySize }, { kElementsStartIndex }>(
+        Self::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b::<{ kEntrySize }>(
             this,
             roots,
             key,

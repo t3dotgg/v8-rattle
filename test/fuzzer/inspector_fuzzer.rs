@@ -65,7 +65,7 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::small_vector::{SmallVector_TaskRunner_ptr_2, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::test_::common::copies::lib::__memory::shared_ptr::make_shared_e741;
 use crate::test_::common::copies::lib::__memory::unique_ptr::{
     make_unique_ExecuteStringTask_0, make_unique_ExecuteStringTask_0_Isolate_ptr,
@@ -82,10 +82,10 @@ use crate::test_::inspector::tasks::{
 };
 use crate::test_::inspector::utils::{ToBytes, ToV8String, ToV8String_vector_u8_ref, ToVector};
 
-pub static task_runners: rt::Global<SmallVector_TaskRunner_ptr_2> = rt::Global::zeroed();
+pub static task_runners: rt::Global<base_SmallVector_fb147<*mut TaskRunner, 2>> = rt::Global::zeroed();
 
 pub unsafe fn start_task_runners() {
-    SmallVector_TaskRunner_ptr_2::ctor::<{ base_kInlineSize_be768 }>(task_runners.p());
+    <base_SmallVector_fb147<*mut TaskRunner, 2>>::ctor::<{ base_kInlineSize_be768 }>(task_runners.p());
     rt::at_exit!(task_runners.p());
 }
 
@@ -335,8 +335,8 @@ impl UtilsExtension {
         // Only terminate, so not join the threads here, since joining concurrently
         // from multiple threads can be undefined behaviour (see pthread_join).
         for task_runner in rt::values(
-            SmallVector_TaskRunner_ptr_2::begin(task_runners.p()),
-            SmallVector_TaskRunner_ptr_2::end(task_runners.p()),
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::begin(task_runners.p()),
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::end(task_runners.p()),
         ) {
             TaskRunner::Terminate(task_runner);
         }
@@ -745,7 +745,7 @@ impl UtilsExtension {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Unable to connect to context group".as_ptr() as *const [i8; 35],
+                rt::literal(b"Unable to connect to context group\0"),
             );
         }
     }
@@ -1587,7 +1587,7 @@ impl InspectorExtension {
         let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
             { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
-        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, c"Getter is called".as_ptr() as *const [i8; 17]);
+        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Getter is called\0"));
     }
 
     pub unsafe fn AccessorGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
@@ -1603,7 +1603,7 @@ impl InspectorExtension {
         let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
             { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
         >(info);
-        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, c"Setter is called".as_ptr() as *const [i8; 17]);
+        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, rt::literal(b"Setter is called\0"));
     }
 
     pub unsafe fn AccessorSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
@@ -1891,8 +1891,8 @@ impl Watchdog {
             return;
         }
         for task_runner in rt::values(
-            SmallVector_TaskRunner_ptr_2::begin(task_runners.p()),
-            SmallVector_TaskRunner_ptr_2::end(task_runners.p()),
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::begin(task_runners.p()),
+            <base_SmallVector_fb147<*mut TaskRunner, 2>>::end(task_runners.p()),
         ) {
             TaskRunner::Terminate(task_runner);
         }
@@ -1956,8 +1956,8 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     UtilsExtension::set_backend_task_runner(backend_runner);
     {
         let mut t_6 = rt::room!([*mut TaskRunner; 2]);
-        rt::temp!(t_5, SmallVector_TaskRunner_ptr_2);
-        SmallVector_TaskRunner_ptr_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+        rt::temp!(t_5, base_SmallVector_fb147<*mut TaskRunner, 2>);
+        <base_SmallVector_fb147<*mut TaskRunner, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
             t_5.p(),
             initializer_list::<*mut TaskRunner> {
                 __begin_: {
@@ -1968,7 +1968,7 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
             },
             rt::zeroed!(allocator<*mut TaskRunner>),
         );
-        SmallVector_TaskRunner_ptr_2::base_op_assign_T_3ce05::<{ base_kInlineSize_be768 }>(
+        <base_SmallVector_fb147<*mut TaskRunner, 2>>::base_op_assign_T_3ce05::<16, { base_kInlineSize_be768 }>(
             task_runners.p(),
             t_5.live(),
         );

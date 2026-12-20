@@ -453,7 +453,7 @@ impl AccessorAssembler {
                     offset,
                     CodeAssembler::IntPtrConstant(
                         &raw mut (*this).base.base_CodeAssembler,
-                        header_size.wrapping_add(kTaggedSize) as isize,
+                        (header_size + kTaggedSize) as isize,
                     ),
                 )
                 .to_Node_ptr(),

@@ -92,20 +92,18 @@ impl HandlerTable {
 
     /// Getters for handler table based on ranges.
     pub unsafe fn GetRangeStart(this: *const Self, index: u32) -> i32 {
-        let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeStartIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())))
+        let offset = index.wrapping_mul(Self::kRangeEntrySize as u32) + Self::kRangeStartIndex as u32;
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     pub unsafe fn GetRangeEnd(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeEndIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())))
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     pub unsafe fn GetRangeHandlerBitfield(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeHandlerIndex as u32);
-        Relaxed_Load_i32(Memory::<i32>(
-            (*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())),
-        ))
+        Relaxed_Load_i32(Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>())))
     }
 
     pub unsafe fn GetRangeHandler(this: *const Self, index: u32) -> i32 {
@@ -116,7 +114,7 @@ impl HandlerTable {
 
     pub unsafe fn GetRangeData(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeDataIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())))
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     /// Getters for handler table based on ranges.
@@ -135,8 +133,7 @@ impl HandlerTable {
 
     pub unsafe fn MarkHandlerUsed(this: *mut Self, index: u32) {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeHandlerIndex as u32);
-        let mem =
-            Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())));
+        let mem = Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>()));
         Relaxed_Store_i32(
             mem,
             BitField_bool_3_1::update_u32_bool::<{ BitField_bool_3_1::base_kMask_5ca20 }, { base_kShift_26d4c }>(
@@ -148,28 +145,26 @@ impl HandlerTable {
 
     /// Getters for handler table based on return addresses.
     pub unsafe fn GetReturnOffset(this: *const Self, index: u32) -> i32 {
-        let offset = index.wrapping_mul(Self::kReturnEntrySize as u32).wrapping_add(Self::kReturnOffsetIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())))
+        let offset = index.wrapping_mul(Self::kReturnEntrySize as u32) + Self::kReturnOffsetIndex as u32;
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     pub unsafe fn GetReturnHandler(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::kReturnEntrySize as u32).wrapping_add(Self::kReturnHandlerIndex as u32);
         BitField_i32_4_28::base_decode_u32_94e85::<{ base_kMask_d2c8d }, { base_kShift_148a0 }>(*Memory::<i32>(
-            (*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())),
+            (*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>()),
         ) as u32)
     }
 
     /// Setters for handler table based on ranges.
     pub unsafe fn SetRangeStart(this: *mut Self, index: u32, value: i32) {
-        let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeStartIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>()))) =
-            value;
+        let offset = index.wrapping_mul(Self::kRangeEntrySize as u32) + Self::kRangeStartIndex as u32;
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>())) = value;
     }
 
     pub unsafe fn SetRangeEnd(this: *mut Self, index: u32, value: i32) {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeEndIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>()))) =
-            value;
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>())) = value;
     }
 
     pub unsafe fn SetRangeHandler(
@@ -190,14 +185,12 @@ impl HandlerTable {
                 | BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(prediction))
                 as i32;
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeHandlerIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>()))) =
-            value;
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>())) = value;
     }
 
     pub unsafe fn SetRangeData(this: *mut Self, index: u32, value: i32) {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeDataIndex as u32);
-        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>()))) =
-            value;
+        *Memory::<i32>((*this).raw_encoded_data_.wrapping_add(offset as usize * size_of::<i32>())) = value;
     }
 
     /// Returns the required length of the underlying byte array.
@@ -254,7 +247,7 @@ impl HandlerTable {
                 }
                 innermost_handler = i as i32;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         innermost_handler
     }

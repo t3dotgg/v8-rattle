@@ -444,7 +444,7 @@ impl IteratorTest_IteratorRangeArray_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let r2 = iterator_range::<*mut i32>::new_T(&raw mut array[0], &raw mut array[0]);
         {

@@ -119,7 +119,7 @@ impl BasicBlock {
             StdoutStream::ctor(t_1.p());
             op_shl_i8_array_ref::<StdoutStream, 2>(
                 op_shl_StdoutStream_BasicBlock_0(t_1.live(), this),
-                c"\n".as_ptr() as *const [i8; 2],
+                rt::literal(b"\n\0"),
             );
         }
     }
@@ -221,19 +221,19 @@ impl Schedule {
                                     op_shl_u32_ref::<StdoutStream>(
                                         op_shl_i8_array_ref::<StdoutStream, 11>(
                                             t_1.live(),
-                                            c"Planning #".as_ptr() as *const [i8; 11],
+                                            rt::literal(b"Planning #\0"),
                                         ),
                                         Node::id(node),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 Operator::mnemonic(Node::op(node)),
                             ),
-                            c" for future add to id:".as_ptr() as *const [i8; 23],
+                            rt::literal(b" for future add to id:\0"),
                         ),
                         &BasicBlock::id(block),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }
@@ -252,21 +252,18 @@ impl Schedule {
                             op_shl_i8_ptr_ref::<StdoutStream>(
                                 op_shl_i8_array_ref::<StdoutStream, 2>(
                                     op_shl_u32_ref::<StdoutStream>(
-                                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                                            t_1.live(),
-                                            c"Adding #".as_ptr() as *const [i8; 9],
-                                        ),
+                                        op_shl_i8_array_ref::<StdoutStream, 9>(t_1.live(), rt::literal(b"Adding #\0")),
                                         Node::id(node),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 Operator::mnemonic(Node::op(node)),
                             ),
-                            c" to id:".as_ptr() as *const [i8; 8],
+                            rt::literal(b" to id:\0"),
                         ),
                         &BasicBlock::id(block),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
         }
@@ -503,7 +500,7 @@ impl Schedule {
                 *ZoneVector::<*mut BasicBlock>::op_index(&raw mut (*this).nodeid_to_block_, Node::id(node) as usize) =
                     to;
             } else {
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }

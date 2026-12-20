@@ -119,6 +119,8 @@ pub static kFastElementsKindSequence: rt::Const<[ElementsKind; kFastElementsKind
     HOLEY_ELEMENTS,
 ]);
 
+const _: () = assert!(PACKED_SMI_ELEMENTS as i32 == FIRST_FAST_ELEMENTS_KIND as i32);
+
 pub unsafe fn GetFastElementsKindFromSequenceIndex(sequence_number: i32) -> ElementsKind {
     *(kFastElementsKindSequence.p() as *const ElementsKind).offset(sequence_number as isize)
 }

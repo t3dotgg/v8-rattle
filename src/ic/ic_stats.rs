@@ -30,6 +30,7 @@ use crate::src::tracing::trace_event::{
     kEnabledForRecording_CategoryGroupEnabledFlags, kNoId,
 };
 use crate::src::tracing::traced_value::TracedValue;
+use rt::offset_of;
 
 pub static ICStats_instance_: rt::Global<LazyInstanceImpl_ICStats_713d> = rt::Global::zeroed();
 
@@ -76,7 +77,7 @@ impl ICStats {
         let mut i: i32 = 0;
         while i < (*this).pos_ {
             ICInfo::AppendToTracedValue(vector_ICInfo::op_index(&raw mut (*this).ic_infos_, i as usize), value.get());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         TracedValue::EndArray(value.op_arrow());
         let mut trace_event_unique_category_group_enabled54 =
@@ -253,7 +254,10 @@ impl ICInfo {
             rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
-            ostream::op_shl_void_ptr((ss as *mut u8).add(16) as *mut ostream, (*this).map);
+            ostream::op_shl_void_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (*this).map,
+            );
             {
                 rt::temp!(t_1, basic_string<i8>);
                 TracedValue::SetString_string_ref(value, c"map".as_ptr(), {

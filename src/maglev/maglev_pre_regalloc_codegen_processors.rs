@@ -5,7 +5,7 @@
 // From src/maglev/maglev-pre-regalloc-codegen-processors.h
 
 use crate::lib::__tree::{__tree_iterator_6baa, __tree_node_d314};
-use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_LoopUsedNodes;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_ValueNode_ptr_NodeUse};
 use crate::src::base::logging::V8_Fatal;
@@ -9752,10 +9752,10 @@ impl MaxCallDepthProcessor {
                 // deopt chain, which may be larger at another call site in that parent
                 // frame than at the current inlined call site.
                 frame_size = frame_size.max(
-                    (MaglevCompilationUnit::max_arguments(InterpretedDeoptFrame::unit(
-                        DeoptFrame::as_interpreted_const(deopt_frame),
-                    )) as i32)
-                        .wrapping_mul(kSystemPointerSize),
+                    MaglevCompilationUnit::max_arguments(InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted_const(
+                        deopt_frame,
+                    ))) as i32
+                        * kSystemPointerSize,
                 );
             }
             frame_size = frame_size.wrapping_add(Self::ConservativeFrameSize(this, deopt_frame));
@@ -18460,7 +18460,7 @@ impl LiveRangeAndNextUseProcessor {
                         || (p.second.first_register_use <= (*loop_used_nodes).first_call
                             && p.second.last_register_use > (*loop_used_nodes).last_call))
                 {
-                    ZoneList::<*mut ValueNode>::internal_Add_T_Zone_ptr_6ae47(
+                    ZoneList::<*mut ValueNode>::internal_Add_T_Zone_ptr_b3f8d(
                         &raw mut (*loop_info).reload_hints_,
                         p.first,
                         MaglevCompilationInfo::zone((*this).compilation_info_),
@@ -18473,7 +18473,7 @@ impl LiveRangeAndNextUseProcessor {
                         && p.second.first_register_use > (*loop_used_nodes).first_call
                         && p.second.last_register_use <= (*loop_used_nodes).last_call)
                 {
-                    ZoneList::<*mut ValueNode>::internal_Add_T_Zone_ptr_6ae47(
+                    ZoneList::<*mut ValueNode>::internal_Add_T_Zone_ptr_b3f8d(
                         &raw mut (*loop_info).spill_hints_,
                         p.first,
                         MaglevCompilationInfo::zone((*this).compilation_info_),
@@ -18485,7 +18485,7 @@ impl LiveRangeAndNextUseProcessor {
             // that they're lifetime is extended there too.
             // TODO(leszeks): We only need to extend the lifetime in one outermost
             // loop, allow nodes to be "moved" between lifetime extensions.
-            let used_node_inputs = Zone::AllocateVector::<pair<*mut ValueNode, InputLocation>>(
+            let used_node_inputs = Zone::internal_AllocateVector_usize_126_c0b9f::<pair<*mut ValueNode, InputLocation>>(
                 MaglevCompilationInfo::zone((*this).compilation_info_),
                 map_ValueNode_ptr_NodeUse::size(&raw const (*loop_used_nodes).used_nodes),
             );
@@ -18497,7 +18497,7 @@ impl LiveRangeAndNextUseProcessor {
                 begin_3, end_3,
             ) {
                 let parts = __map_iterator::<__tree_iterator_6baa>::__Cr_op_deref_const_c8ca7(&raw const begin_3);
-                let used_node = __Cr_get_T_598_adfe9::<*mut ValueNode, LiveRangeAndNextUseProcessor_NodeUse>(parts);
+                let used_node = &raw const (*parts).first;
                 let input_pair = used_node_inputs.op_index(i as usize);
                 i = i.wrapping_add(1);
                 (*input_pair).first = *used_node;
@@ -18631,15 +18631,15 @@ impl LiveRangeAndNextUseProcessor {
             // on loop entry, and therefore has to be alive across the loop back edge
             // too.
             if NodeBase::id(&raw const (*node).base.base) < BasicBlock::first_id((*loop_used_nodes).header) {
-                let mut parts = map_ValueNode_ptr_NodeUse::emplace_ValueNode_ptr_ref_NodeUse(
+                let it = map_ValueNode_ptr_NodeUse::emplace_ValueNode_ptr_ref_NodeUse(
                     &raw mut (*loop_used_nodes).used_nodes,
                     &raw mut node,
                     &mut LiveRangeAndNextUseProcessor_NodeUse {
                         first_register_use: kInvalidNodeId,
                         last_register_use: kInvalidNodeId,
                     },
-                );
-                let it = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_6baa>, bool>(&raw mut parts);
+                )
+                .first;
                 if (*ValueLocation::operand(input as *mut ValueLocation)).IsUnallocated() {
                     let operand = UnallocatedOperand::cast_InstructionOperand_ref(ValueLocation::operand(
                         input as *mut ValueLocation,
@@ -18648,16 +18648,16 @@ impl LiveRangeAndNextUseProcessor {
                         || operand.HasFixedRegisterPolicy()
                         || operand.HasFixedFPRegisterPolicy()
                     {
-                        if (*__map_iterator::<__tree_iterator_6baa>::__Cr_op_arrow_const_f7497(it))
+                        if (*__map_iterator::<__tree_iterator_6baa>::__Cr_op_arrow_const_f7497(&raw const it))
                             .second
                             .first_register_use
                             == kInvalidNodeId
                         {
-                            (*__map_iterator::<__tree_iterator_6baa>::__Cr_op_arrow_const_f7497(it))
+                            (*__map_iterator::<__tree_iterator_6baa>::__Cr_op_arrow_const_f7497(&raw const it))
                                 .second
                                 .first_register_use = use_id;
                         }
-                        (*__map_iterator::<__tree_iterator_6baa>::__Cr_op_arrow_const_f7497(it))
+                        (*__map_iterator::<__tree_iterator_6baa>::__Cr_op_arrow_const_f7497(&raw const it))
                             .second
                             .last_register_use = use_id;
                     }

@@ -17,7 +17,6 @@ use crate::lib::__hash_table::{
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_610_04e97, __Cr_get_T_610_76855};
 use crate::lib::__vector::vector::vector_Tagged_HeapObject;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator, unordered_map_b4e5,
@@ -67,8 +66,8 @@ use crate::src::objects::objects::op_shl_InstanceType;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8, SlotBase_OffHeapObjectSlot_u32_4,
-    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8,
+    SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::tagged::{
     MakeWeak_HeapObject, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49,
@@ -301,7 +300,7 @@ impl Committee {
                     &raw mut (*this).promo_rejected_,
                     &raw const o,
                 );
-                let inserted = __Cr_get_T_604_94f2d::<__hash_const_iterator_d0c6, bool>(&raw const parts);
+                let inserted = &raw const parts.second;
                 if (*v8_flags.p()).trace_read_only_promotion.to_bool() && *inserted {
                     Self::LogRejectedPromotionForFailedPredicate(o);
                 }
@@ -332,7 +331,7 @@ impl Committee {
                 &raw mut (*this).promo_rejected_,
                 &raw const o,
             );
-            let inserted = __Cr_get_T_604_94f2d::<__hash_const_iterator_d0c6, bool>(&raw const parts_2);
+            let inserted = &raw const parts_2.second;
             if (*v8_flags.p()).trace_read_only_promotion.to_bool() && *inserted {
                 Self::LogRejectedPromotionForInvalidSubgraph(
                     this,
@@ -873,7 +872,7 @@ impl Committee_CandidateVisitor {
                     return;
                 }
             }
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
                 &raw mut slot.base,
                 0,
             );
@@ -1146,9 +1145,8 @@ impl ReadOnlyPromotionImpl {
         let mut begin_1 = unordered_map_b4e5::begin_const(moves);
         let end_1 = unordered_map_b4e5::end_const(moves);
         while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
-            let mut parts = *begin_1.op_deref();
-            let dst = __Cr_get_T_610_04e97::<Tagged_HeapObject, Tagged_HeapObject>(&raw mut parts);
-            VisitObject(isolate, *dst, v as *mut ObjectVisitor);
+            let dst = (*begin_1.op_deref()).second;
+            VisitObject(isolate, dst, v as *mut ObjectVisitor);
             __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0ddd>>::op_inc(&raw mut begin_1);
         }
         ReadOnlyPromotionImpl_UpdatePointersVisitor::ZapOldCodePointerTableEntries(v);
@@ -1213,13 +1211,12 @@ impl ReadOnlyPromotionImpl {
         let mut begin_1 = unordered_map_b4e5::begin_const(moves);
         let end_1 = unordered_map_b4e5::end_const(moves);
         while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
-            let mut parts = *begin_1.op_deref();
-            let src = __Cr_get_T_610_76855::<Tagged_HeapObject, Tagged_HeapObject>(&raw mut parts);
-            rt::check!(!HeapLayout::InReadOnlySpace(*src), V8_Fatal, c"!HeapLayout::InReadOnlySpace(src)");
+            let src = (*begin_1.op_deref()).first;
+            rt::check!(!HeapLayout::InReadOnlySpace(src), V8_Fatal, c"!HeapLayout::InReadOnlySpace(src)");
             Heap::CreateFillerObjectAt(
                 Isolate::heap(isolate),
-                (*src).address(),
-                HeapObject::Size((*src).op_arrow()),
+                src.address(),
+                HeapObject::Size(src.op_arrow()),
                 StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
                 __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
             );
@@ -1422,23 +1419,29 @@ pub static ReadOnlyPromotionImpl_UpdatePointersVisitor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(ReadOnlyPromotionImpl_UpdatePointersVisitor, base_RootVisitor) as isize),
         type_info: std::ptr::null(),
         slots: RootVisitor_vtable {
             destroy: |p0| unsafe {
                 ReadOnlyPromotionImpl_UpdatePointersVisitor::dtor(
-                    (p0 as *mut u8).sub(8) as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor
+                    (p0 as *mut u8).sub(offset_of!(ReadOnlyPromotionImpl_UpdatePointersVisitor, base_RootVisitor))
+                        as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor,
                 )
             },
             delete: |p0| unsafe {
                 ReadOnlyPromotionImpl_UpdatePointersVisitor::dtor(
-                    (p0 as *mut u8).sub(8) as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor
+                    (p0 as *mut u8).sub(offset_of!(ReadOnlyPromotionImpl_UpdatePointersVisitor, base_RootVisitor))
+                        as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(8) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ReadOnlyPromotionImpl_UpdatePointersVisitor, base_RootVisitor))
+                        as *mut rt::c_void,
+                );
             },
             VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
                 ReadOnlyPromotionImpl_UpdatePointersVisitor::VisitRootPointers(
-                    (p0 as *mut u8).sub(8) as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor,
+                    (p0 as *mut u8).sub(offset_of!(ReadOnlyPromotionImpl_UpdatePointersVisitor, base_RootVisitor))
+                        as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -1448,7 +1451,8 @@ pub static ReadOnlyPromotionImpl_UpdatePointersVisitor_VTABLE: rt::Const<(
             VisitRootPointer: |p0, p1, p2, p3| unsafe { RootVisitor::VisitRootPointer(p0, p1, p2, rt::same_bytes(p3)) },
             VisitCompressedRootPointers: |p0, p1, p2, p3, p4| unsafe {
                 ReadOnlyPromotionImpl_UpdatePointersVisitor::VisitCompressedRootPointers(
-                    (p0 as *mut u8).sub(8) as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor,
+                    (p0 as *mut u8).sub(offset_of!(ReadOnlyPromotionImpl_UpdatePointersVisitor, base_RootVisitor))
+                        as *mut ReadOnlyPromotionImpl_UpdatePointersVisitor,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -1490,13 +1494,12 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let mut begin_1 = unordered_map_b4e5::begin_const((*this).moves_);
         let end_1 = unordered_map_b4e5::end_const((*this).moves_);
         while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, Tagged_HeapObject>(begin_1, end_1) {
-            let mut parts = *begin_1.op_deref();
-            let dst = __Cr_get_T_610_04e97::<Tagged_HeapObject, Tagged_HeapObject>(&raw mut parts);
-            unordered_set_21b2::emplace_Tagged_HeapObject_ref(&raw mut (*this).promoted_objects_, dst);
-            if IsExposedTrustedObject(*dst) {
+            let mut dst = (*begin_1.op_deref()).second;
+            unordered_set_21b2::emplace_Tagged_HeapObject_ref(&raw mut (*this).promoted_objects_, &raw mut dst);
+            if IsExposedTrustedObject(dst) {
                 Self::PromoteTrustedPointerEntryFor(
                     this,
-                    TrustedCast_Tagged_HeapObject::<ExposedTrustedObject>(*dst, SourceLocation::CurrentIfDebug()),
+                    TrustedCast_Tagged_HeapObject::<ExposedTrustedObject>(dst, SourceLocation::CurrentIfDebug()),
                 );
             }
             __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0ddd>>::op_inc(&raw mut begin_1);
@@ -1530,7 +1533,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::ProcessSlot_Tagged_HeapObject(this, host, slot);
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
                 &raw mut slot.base,
                 0,
             );
@@ -1661,9 +1664,8 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let mut begin_1 = unordered_map_u32_u32::begin(&raw mut (*this).code_pointer_moves_);
         let end_1 = unordered_map_u32_u32::end(&raw mut (*this).code_pointer_moves_);
         while !__Cr_op_eq_T_T_95895::<u32, u32>(begin_1, end_1) {
-            let mut parts = *begin_1.op_deref();
-            let old_handle = __Cr_get_T_610_76855::<u32, u32>(&raw mut parts);
-            TrustedPointerTable::Zap(tpt, *old_handle);
+            let old_handle = (*begin_1.op_deref()).first;
+            TrustedPointerTable::Zap(tpt, old_handle);
             __hash_map_iterator::<__hash_iterator<*mut __hash_node_6bfd>>::op_inc(&raw mut begin_1);
         }
     }

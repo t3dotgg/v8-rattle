@@ -16,7 +16,7 @@ use crate::lib::__ostream::basic_ostream::{
 use crate::lib::__ranges::transform_view::{op_eq, transform_view, transform_view___iterator};
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_ValueNode_ptr_16, base_kInlineSize_d7631};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d7631};
 use crate::src::common::globals::{kMaxSafeIntegerUint64, kMaxUInt32, kMinAdditiveSafeIntegerFeedback};
 use crate::src::common::scoped_modification::ScopedModification;
 use crate::src::flags::flags::v8_flags;
@@ -74,21 +74,21 @@ impl TruncationProcessor {
                                                             op_shl_i8_array_ref::<StdoutStream, 18>(
                                                                 op_shl_i8_array_ref::<StdoutStream, 21>(
                                                                     t_1.live(),
-                                                                    c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                                                    rt::literal(b"[maglev-truncation] \0"),
                                                                 ),
-                                                                c"unwrapping input ".as_ptr() as *const [i8; 18],
+                                                                rt::literal(b"unwrapping input \0"),
                                                             ),
                                                             i,
                                                         ),
-                                                        c" of ".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b" of \0"),
                                                     ),
                                                     &PrintNodeBrief::new(node),
                                                 ),
-                                                c" from ".as_ptr() as *const [i8; 7],
+                                                rt::literal(b" from \0"),
                                             ),
                                             &PrintNodeBrief::new(&raw const (*input).base.base),
                                         ),
-                                        c" to ".as_ptr() as *const [i8; 5],
+                                        rt::literal(b" to \0"),
                                     ),
                                     &PrintNodeBrief::new(&raw const (*unwrapped).base.base),
                                 ) as *mut ostream,
@@ -208,17 +208,17 @@ impl TruncationProcessor {
                                                 op_shl_i8_array_ref::<StdoutStream, 18>(
                                                     op_shl_i8_array_ref::<StdoutStream, 21>(
                                                         t_1.live(),
-                                                        c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                                        rt::literal(b"[maglev-truncation] \0"),
                                                     ),
-                                                    c"converting input ".as_ptr() as *const [i8; 18],
+                                                    rt::literal(b"converting input \0"),
                                                 ),
                                                 i,
                                             ),
-                                            c" of ".as_ptr() as *const [i8; 5],
+                                            rt::literal(b" of \0"),
                                         ),
                                         &PrintNodeBrief::new(&raw const (*node).base.base),
                                     ),
-                                    c" to ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" to \0"),
                                 ),
                                 &PrintNodeBrief::new(&raw const (*converted_input).base.base),
                             ) as *mut ostream,
@@ -305,17 +305,17 @@ impl TruncationProcessor {
                                                 op_shl_i8_array_ref::<StdoutStream, 18>(
                                                     op_shl_i8_array_ref::<StdoutStream, 21>(
                                                         t_1.live(),
-                                                        c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                                        rt::literal(b"[maglev-truncation] \0"),
                                                     ),
-                                                    c"truncating input ".as_ptr() as *const [i8; 18],
+                                                    rt::literal(b"truncating input \0"),
                                                 ),
                                                 i,
                                             ),
-                                            c" of ".as_ptr() as *const [i8; 5],
+                                            rt::literal(b" of \0"),
                                         ),
                                         &PrintNodeBrief::new(&raw const (*node).base.base),
                                     ),
-                                    c" to ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" to \0"),
                                 ),
                                 &PrintNodeBrief::new(&raw const (*truncated).base.base),
                             ) as *mut ostream,
@@ -340,9 +340,9 @@ impl TruncationProcessor {
                             op_shl_i8_array_ref::<StdoutStream, 30>(
                                 op_shl_i8_array_ref::<StdoutStream, 21>(
                                     t_1.live(),
-                                    c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                    rt::literal(b"[maglev-truncation] \0"),
                                 ),
-                                c"eliding truncated conversion ".as_ptr() as *const [i8; 30],
+                                rt::literal(b"eliding truncated conversion \0"),
                             ),
                             &PrintNodeBrief::new(&raw const (*node).base.base),
                         ) as *mut ostream,
@@ -364,11 +364,8 @@ impl TruncationProcessor {
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_i32_0(
                         op_shl_i8_array_ref::<StdoutStream, 24>(
-                            op_shl_i8_array_ref::<StdoutStream, 21>(
-                                t_1.live(),
-                                c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
-                            ),
-                            c"created int32 constant ".as_ptr() as *const [i8; 24],
+                            op_shl_i8_array_ref::<StdoutStream, 21>(t_1.live(), rt::literal(b"[maglev-truncation] \0")),
+                            rt::literal(b"created int32 constant \0"),
                         ),
                         DoubleToInt32(constant),
                     ) as *mut ostream,
@@ -414,17 +411,14 @@ pub unsafe fn RefinedInputRange(mut node: *mut ValueNode) -> Range {
             let mut shift = NodeBase::TryGetInt32ConstantInput(&raw mut (*node).base.base, 1);
             if shift.__Cr_to_bool_const_b2e93() {
                 let s = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut shift) & 0x1f;
-                refined = Range::new_isize(
-                    ((-2147483647i32).wrapping_sub(1) as isize).wrapping_shr(s as u32),
-                    2147483647isize.wrapping_shr(s as u32),
-                );
+                refined = Range::new_isize((-2147483647i32 - 1) as isize >> s, 2147483647 >> s);
             }
         }
         opcode::kInt32ShiftRightLogical => {
             let mut shift = NodeBase::TryGetInt32ConstantInput(&raw mut (*node).base.base, 1);
             if shift.__Cr_to_bool_const_b2e93() {
                 let s = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut shift) & 0x1f;
-                refined = Range::new_isize(0, 4294967295isize.wrapping_shr(s as u32));
+                refined = Range::new_isize(0, 4294967295 >> s);
             }
         }
         _ => {}
@@ -1348,8 +1342,8 @@ impl PropagateTruncationProcessor {
         // The additions walked here are acyclic: a value cycle passes through a
         // Phi, and a Phi is not an additive operation, so it ends the walk as an
         // operand.
-        rt::local!(stack, SmallVector_ValueNode_ptr_16);
-        SmallVector_ValueNode_ptr_16::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
+        rt::local!(stack, base_SmallVector_fb147<*mut ValueNode, 16>);
+        <base_SmallVector_fb147<*mut ValueNode, 16>>::base_ctor_T_T_d881b::<{ base_kInlineSize_d7631 }>(
             stack,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[root] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -1358,13 +1352,13 @@ impl PropagateTruncationProcessor {
             rt::zeroed!(allocator<*mut ValueNode>),
         );
         let _stack = rt::guard(stack);
-        while !SmallVector_ValueNode_ptr_16::empty(stack) {
-            let mut node = *SmallVector_ValueNode_ptr_16::back(stack);
+        while !<base_SmallVector_fb147<*mut ValueNode, 16>>::empty(stack) {
+            let mut node = *<base_SmallVector_fb147<*mut ValueNode, 16>>::back(stack);
             if raw_hash_set_f401::container_internal_contains_T_const_3528_22b05(
                 &raw const (*this).max_exact_value_.base.base.base,
                 &raw const node,
             ) {
-                SmallVector_ValueNode_ptr_16::base_pop_back_usize_7af63(stack, 1);
+                <base_SmallVector_fb147<*mut ValueNode, 16>>::base_pop_back_usize_7af63(stack, 1);
                 continue;
             }
             // Resolve first: queue up every operand still missing a bound, and come
@@ -1379,10 +1373,10 @@ impl PropagateTruncationProcessor {
                         &raw const input,
                     )
                 {
-                    SmallVector_ValueNode_ptr_16::push_back(stack, input);
+                    <base_SmallVector_fb147<*mut ValueNode, 16>>::base_push_back_T_935c9(stack, input);
                     has_pending_input = true;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if has_pending_input {
                 continue;
@@ -1401,9 +1395,9 @@ impl PropagateTruncationProcessor {
                         Self::GetMaxExactInputValue(NodeBase::opcode(&raw const (*node).base.base), input)
                     },
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            SmallVector_ValueNode_ptr_16::base_pop_back_usize_7af63(stack, 1);
+            <base_SmallVector_fb147<*mut ValueNode, 16>>::base_pop_back_usize_7af63(stack, 1);
             raw_hash_set_f401::emplace_ValueNode_ptr_ref_isize_ref_0(
                 &raw mut (*this).max_exact_value_.base.base.base,
                 &raw mut node,
@@ -1557,13 +1551,13 @@ impl TruncationProcessor {
                                         op_shl_i8_array_ref::<StdoutStream, 12>(
                                             op_shl_i8_array_ref::<StdoutStream, 21>(
                                                 t_1.live(),
-                                                c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                                rt::literal(b"[maglev-truncation] \0"),
                                             ),
-                                            c"truncating ".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"truncating \0"),
                                         ),
                                         &PrintNodeBrief::new(node as *const NodeBase),
                                     ),
-                                    c" to ".as_ptr() as *const [i8; 5],
+                                    rt::literal(b" to \0"),
                                 ),
                                 OpcodeToString(N),
                             ) as *mut ostream,
@@ -1617,13 +1611,13 @@ impl TruncationProcessor {
                                 op_shl_i8_array_ref::<StdoutStream, 12>(
                                     op_shl_i8_array_ref::<StdoutStream, 21>(
                                         t_1.live(),
-                                        c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                        rt::literal(b"[maglev-truncation] \0"),
                                     ),
-                                    c"truncating ".as_ptr() as *const [i8; 12],
+                                    rt::literal(b"truncating \0"),
                                 ),
                                 &PrintNodeBrief::new(node as *const NodeBase),
                             ),
-                            c" to Int32Add".as_ptr() as *const [i8; 13],
+                            rt::literal(b" to Int32Add\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1647,13 +1641,13 @@ impl TruncationProcessor {
                                 op_shl_i8_array_ref::<StdoutStream, 12>(
                                     op_shl_i8_array_ref::<StdoutStream, 21>(
                                         t_2.live(),
-                                        c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                        rt::literal(b"[maglev-truncation] \0"),
                                     ),
-                                    c"truncating ".as_ptr() as *const [i8; 12],
+                                    rt::literal(b"truncating \0"),
                                 ),
                                 &PrintNodeBrief::new(node as *const NodeBase),
                             ),
-                            c" to Int32Subtract".as_ptr() as *const [i8; 18],
+                            rt::literal(b" to Int32Subtract\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1689,13 +1683,13 @@ impl TruncationProcessor {
                                     op_shl_i8_array_ref::<StdoutStream, 18>(
                                         op_shl_i8_array_ref::<StdoutStream, 21>(
                                             t_1.live(),
-                                            c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                            rt::literal(b"[maglev-truncation] \0"),
                                         ),
-                                        c"eliding identity ".as_ptr() as *const [i8; 18],
+                                        rt::literal(b"eliding identity \0"),
                                     ),
                                     &PrintNodeBrief::new(node as *const NodeBase),
                                 ),
-                                c" with left input".as_ptr() as *const [i8; 17],
+                                rt::literal(b" with left input\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1720,13 +1714,13 @@ impl TruncationProcessor {
                                 op_shl_i8_array_ref::<StdoutStream, 18>(
                                     op_shl_i8_array_ref::<StdoutStream, 21>(
                                         t_2.live(),
-                                        c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                        rt::literal(b"[maglev-truncation] \0"),
                                     ),
-                                    c"eliding identity ".as_ptr() as *const [i8; 18],
+                                    rt::literal(b"eliding identity \0"),
                                 ),
                                 &PrintNodeBrief::new(node as *const NodeBase),
                             ),
-                            c" with right input".as_ptr() as *const [i8; 18],
+                            rt::literal(b" with right input\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2045,7 +2039,7 @@ impl TruncationProcessor {
                 i,
                 Self::GetSpeculatedTruncatedInt32Input(this, &raw mut (*node).base.base.base.base.base, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         NodeBase::maglev_OverwriteWith_2355_4c74f::<Int32Add, { NodeBase::opcode_of_Int32Add }>(
             &raw mut (*node).base.base.base.base.base.base.base,
@@ -2078,13 +2072,13 @@ impl TruncationProcessor {
                             op_shl_i8_array_ref::<StdoutStream, 12>(
                                 op_shl_i8_array_ref::<StdoutStream, 21>(
                                     t_1.live(),
-                                    c"[maglev-truncation] ".as_ptr() as *const [i8; 21],
+                                    rt::literal(b"[maglev-truncation] \0"),
                                 ),
-                                c"truncating ".as_ptr() as *const [i8; 12],
+                                rt::literal(b"truncating \0"),
                             ),
                             &PrintNodeBrief::new(&raw const (*node).base.base.base.base.base.base.base),
                         ),
-                        c" to Int32Multiply".as_ptr() as *const [i8; 18],
+                        rt::literal(b" to Int32Multiply\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );

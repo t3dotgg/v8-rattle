@@ -273,7 +273,7 @@ impl CallPrinter {
                     as *mut AstNode,
                 false,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::private_members(node)) {
@@ -283,7 +283,7 @@ impl CallPrinter {
                     as *mut AstNode,
                 false,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -295,7 +295,7 @@ impl CallPrinter {
                 (**ZoneList::<*mut ClassLiteralProperty>::at((*node).fields(), i)).base.value() as *mut AstNode,
                 false,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -311,7 +311,7 @@ impl CallPrinter {
             } else {
                 Self::Find(this, &raw mut (*(*element).static_block()).base.base.base, false);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -326,7 +326,7 @@ impl CallPrinter {
         while i < ConditionalChain::conditional_chain_length(node) {
             Self::Find(this, ConditionalChain::condition_at(node, i) as *mut AstNode, false);
             Self::Find(this, ConditionalChain::then_expression_at(node, i) as *mut AstNode, false);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Find(this, ConditionalChain::else_expression(node) as *mut AstNode, false);
     }
@@ -393,7 +393,7 @@ impl CallPrinter {
                     as *mut AstNode,
                 false,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Print_i8_ptr(this, c"}".as_ptr());
     }
@@ -418,7 +418,7 @@ impl CallPrinter {
                 return;
             }
             Self::Find(this, subexpr as *mut AstNode, true);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Print_i8_ptr(this, c"]".as_ptr());
     }
@@ -684,7 +684,7 @@ impl CallPrinter {
             Self::Print_i8_ptr(this, Token::String_(NaryOperation::op(node)));
             Self::Print_i8_ptr(this, c" ".as_ptr());
             Self::Find(this, NaryOperation::subsequent(node, i) as *mut AstNode, true);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Print_i8_ptr(this, c")".as_ptr());
     }
@@ -759,7 +759,7 @@ impl CallPrinter {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Statement>::length(statements) {
             Self::Find(this, *ZoneList::<*mut Statement>::at(statements, i) as *mut AstNode, false);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -770,7 +770,7 @@ impl CallPrinter {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(arguments) {
             Self::Find(this, *ZoneList::<*mut Expression>::at(arguments, i) as *mut AstNode, false);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

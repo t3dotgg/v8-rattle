@@ -506,7 +506,7 @@ impl JSDisposableStackBase {
             //  a. Let value be resource.[[ResourceValue]].
             //  b. Let hint be resource.[[Hint]].
             //  c. Let method be resource.[[DisposeMethod]].
-            length = length.wrapping_sub(1);
+            length -= 1;
             let stack_type = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 stack.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,

@@ -15,7 +15,7 @@ impl AllocationResult<*mut i8> {
 /// more which is indicated by the return value. Mimics C++23
 /// `allocate_at_least()`.
 pub unsafe fn AllocateAtLeast_i8(n: usize) -> AllocationResult<*mut i8> {
-    let min_wanted_size = n.wrapping_mul(size_of::<i8>());
+    let min_wanted_size = n * size_of::<i8>();
     let memory = Malloc(min_wanted_size) as *mut i8;
     let usable_size = MallocUsableSize(memory as *mut rt::c_void);
     AllocationResult::<*mut i8> { ptr: memory, count: usable_size }

@@ -10,7 +10,7 @@ use crate::lib::__optional::optional::{__Cr___optional_move_base_function_fn_0_1
 use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, kReleaseStore};
+use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, kInt32Size, kReleaseStore, kTaggedSize};
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_31341;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
@@ -210,3 +210,6 @@ impl FeedbackCell {
     pub const kOneToMany: FeedbackCell_ClosureCountTransition = 1;
     pub const kMany: FeedbackCell_ClosureCountTransition = 2;
 }
+
+const _: () =
+    assert!(size_of::<FeedbackCell>() == size_of::<Struct>() + kTaggedSize as usize + (2 * kInt32Size) as usize);

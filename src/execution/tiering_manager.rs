@@ -19,7 +19,7 @@ use crate::src::codegen::pending_optimization_table::ManualOptimizationTable;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     CachedTieringDecision, ConcurrencyMode, ToString_ConcurrencyMode, cached_tiering_decision, concurrency_mode,
-    kRelaxedLoad, kRelaxedStore,
+    kInt32Size, kRelaxedLoad, kRelaxedStore,
 };
 use crate::src::diagnostics::code_tracer::CodeTracer_Scope;
 use crate::src::execution::isolate::Isolate;
@@ -94,6 +94,9 @@ impl OptimizationDecision {
         Self { optimization_reason, code_kind, concurrency_mode }
     }
 }
+
+// Since we pass by value:
+const _: () = assert!(size_of::<OptimizationDecision>() <= kInt32Size as usize);
 
 pub unsafe fn TraceInOptimizationQueue(function: internal_Tagged_c3d49<JSFunction>, current_code_kind: CodeKind) {
     if (*v8_flags.p()).trace_opt_verbose.to_bool() {

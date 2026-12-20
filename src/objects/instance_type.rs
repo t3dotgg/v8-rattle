@@ -8985,7 +8985,7 @@ pub unsafe fn IsAnyWasmObjectMap(map: internal_Tagged_c3d49<Map>) -> bool {
 /// We use the full 16 bits of the instance_type field to encode heap object
 /// instance types. All the high-order bits (bits 7-15) are cleared if the object
 /// is a string, and contain set bits if it is not a string.
-pub const kIsNotStringMask: u32 = !((1i32 << 7) - 1) as u32;
+pub const kIsNotStringMask: u32 = !(1u32 << 7).wrapping_sub(1);
 
 pub const kStringTag: u32 = 0;
 
@@ -9002,7 +9002,22 @@ pub const kThinStringTag: StringRepresentationTag = 5;
 
 pub const kIsIndirectStringMask: u32 = 1 << 0;
 
+const _: () = assert!((kSeqStringTag & kIsIndirectStringMask) == 0);
+
+const _: () = assert!((kExternalStringTag & kIsIndirectStringMask) == 0);
+
 pub const kThinStringTagBit: u32 = 1 << 2;
+
+// Assert that the kThinStringTagBit is only used in kThinStringTag.
+const _: () = assert!((kSeqStringTag & kThinStringTagBit) == 0);
+
+const _: () = assert!((kConsStringTag & kThinStringTagBit) == 0);
+
+const _: () = assert!((kExternalStringTag & kThinStringTagBit) == 0);
+
+const _: () = assert!((kSlicedStringTag & kThinStringTagBit) == 0);
+
+const _: () = assert!((kThinStringTag & kThinStringTagBit) == kThinStringTagBit);
 
 /// For strings, bit 3 indicates whether the string consists of two-byte
 /// characters or one-byte characters.
@@ -9054,6 +9069,8 @@ pub const kNotInternalizedTag: u32 = 1 << 6;
 
 pub const kInternalizedTag: u32 = 0;
 
+const _: () = assert!((kIsNotStringMask | kIsNotInternalizedMask) == !(kIsNotInternalizedMask - 1));
+
 /// A ConsString with an empty string as the right side is a candidate
 /// for being shortcut by the garbage collector. We don't allocate any
 /// non-flat internalized strings, so we do not shortcut them thereby
@@ -9076,6 +9093,10243 @@ pub type InstanceType = u16;
 /// This constant is defined outside of the InstanceType enum because the
 /// string instance types are sparse and there's no such string instance type.
 /// But it's still useful for range checks to have such a value.
-pub const LAST_STRING_TYPE: InstanceType = (instance_types::FIRST_NONSTRING_TYPE as i32 - 1) as InstanceType;
+pub const LAST_STRING_TYPE: InstanceType = instance_types::FIRST_NONSTRING_TYPE.wrapping_sub(1);
+
+const _: () = assert!((instance_types::FIRST_NONSTRING_TYPE as u32 & kIsNotStringMask) != kStringTag);
+
+const _: () = assert!(instance_types::JS_OBJECT_TYPE as i32 == crate::instance_types::api::kJSObjectType);
+
+const _: () =
+    assert!(instance_types::FIRST_JS_API_OBJECT_TYPE as i32 == crate::instance_types::api::kFirstJSApiObjectType);
+
+const _: () =
+    assert!(instance_types::LAST_JS_API_OBJECT_TYPE as i32 == crate::instance_types::api::kLastJSApiObjectType);
+
+const _: () =
+    assert!(instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == crate::instance_types::api::kJSSpecialApiObjectType);
+
+const _: () = assert!((instance_types::CONS_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!((instance_types::CONS_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    (instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    (instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () =
+    assert!((instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!((instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!((instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!((instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!((instance_types::SEQ_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!((instance_types::SEQ_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    (instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    (instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () =
+    assert!((instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!((instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    (instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32)
+        < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    (instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32)
+        < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () =
+    assert!((instance_types::SLICED_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!((instance_types::SLICED_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!((instance_types::THIN_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!((instance_types::THIN_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    (instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as i32)
+        < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as i32)
+        < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32) < instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(instance_types::ACCESSOR_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ACCESSOR_PAIR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ACCESS_CHECK_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ALLOCATION_SITE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ARRAY_LIST_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ASYNC_RESUME_TASK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ATOM_REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::AWAIT_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(instance_types::BIG_INT_BASE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::BLOCK_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::BREAK_POINT_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::BREAK_POINT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::BYTECODE_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::BYTECODE_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::BYTE_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CALLABLE_TASK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CALLBACK_TASK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CALL_SITE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CATCH_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CELL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CLASS_BOILERPLATE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CLASS_POSITIONS_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CODE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CODE_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CONTEXT_CELL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::COVERAGE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::CPP_GCMANAGED_BASE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::DEBUG_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::DESCRIPTOR_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::DOUBLE_STRING_CACHE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ENUM_CACHE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ERROR_STACK_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::EVAL_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FEEDBACK_CELL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FEEDBACK_METADATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FEEDBACK_VECTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FILLER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FOREIGN_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FREE_SPACE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::FUNCTION_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::GLOBAL_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::HASH_SEED_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::HASH_TABLE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::HEAP_NUMBER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::HOLE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::INSTRUCTION_STREAM_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::INTERCEPTOR_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::INTERPRETER_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::IR_REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_API_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_ARRAY_BUFFER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_ARRAY_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_BOUND_FUNCTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_COLLATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_DATA_VIEW_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_DATE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_DISPLAY_NAMES_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_DURATION_FORMAT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_ERROR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_GENERATOR_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_GLOBAL_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_GLOBAL_PROXY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_LIST_FORMAT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_LOCALE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_MAP_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_MESSAGE_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_MODULE_NAMESPACE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_NUMBER_FORMAT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_PLURAL_RULES_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_PROMISE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_PROXY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_RAW_JSON_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_REG_EXP_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SEGMENTER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SEGMENTS_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SET_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SET_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SHADOW_REALM_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_STRING_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_TEMPORAL_DURATION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_TYPED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_WEAK_MAP_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_WEAK_REF_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_WEAK_SET_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::LOAD_HANDLER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::MAP_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::MEGA_DOM_HANDLER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::MODULE_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::MODULE_REQUEST_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::NATIVE_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::NUMBER_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ODDBALL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(instance_types::ORDERED_HASH_MAP_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::ORDERED_HASH_SET_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::PROMISE_CAPABILITY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(instance_types::PROMISE_REACTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(instance_types::PROPERTY_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::PROPERTY_CELL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::PROTOTYPE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::REG_EXP_MATCH_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SCOPE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SCRIPT_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SCRIPT_OR_MODULE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SCRIPT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SHARED_FUNCTION_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SORT_STATE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SOURCE_TEXT_MODULE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::STACK_FRAME_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::STACK_TRACE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::STORE_HANDLER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SYMBOL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::SYNTHETIC_MODULE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::TRANSITION_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::TRUSTED_FOREIGN_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::TUPLE2_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () =
+    assert!(instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(
+    instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+        >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+        >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () = assert!(
+    instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32
+);
+
+const _: () =
+    assert!(instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_CUSTOM_MAP_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_DISPATCH_TABLE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_EXCEPTION_TAG_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_FUNC_REF_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_IMPORT_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_MEMORY_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_MODULE_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_NULL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_RESUME_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_STACK_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_STRUCT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_TABLE_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_TAG_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_TYPE_INFO_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WASM_VALUE_OBJECT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WEAK_ARRAY_LIST_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WEAK_CELL_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () =
+    assert!(instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+const _: () = assert!(instance_types::WITH_CONTEXT_TYPE as i32 >= instance_types::FIRST_NONSTRING_TYPE as i32);
+
+// classConstructor type has to be the last one in the JS Function type range.
+const _: () = assert!(instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::LAST_JS_FUNCTION_TYPE as i32);
+
+const _: () = assert!(
+    (instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32) < instance_types::FIRST_CALLABLE_JS_FUNCTION_TYPE as i32
+        || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 > instance_types::LAST_CALLABLE_JS_FUNCTION_TYPE as i32,
+    "JS_CLASS_CONSTRUCTOR_TYPE must not be in the callable JS function type range"
+);
+
+const _: () = assert!(
+    (instance_types::ACCESSOR_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ACCESSOR_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ACCESSOR_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ACCESSOR_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ACCESSOR_PAIR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ACCESSOR_PAIR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ACCESSOR_PAIR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ACCESSOR_PAIR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESSOR_PAIR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ACCESS_CHECK_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ACCESS_CHECK_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ACCESS_CHECK_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ACCESS_CHECK_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ACCESS_CHECK_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ALLOCATION_SITE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ALLOCATION_SITE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ALLOCATION_SITE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ALLOCATION_SITE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ALLOCATION_SITE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::ARRAY_LIST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ARRAY_LIST_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::ARRAY_LIST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ARRAY_LIST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ARRAY_LIST_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ARRAY_LIST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ARRAY_LIST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ASYNC_RESUME_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ASYNC_RESUME_TASK_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ASYNC_RESUME_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ASYNC_RESUME_TASK_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ASYNC_RESUME_TASK_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ATOM_REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ATOM_REG_EXP_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ATOM_REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ATOM_REG_EXP_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ATOM_REG_EXP_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::AWAIT_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::AWAIT_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::AWAIT_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::AWAIT_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::AWAIT_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::BIG_INT_BASE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BIG_INT_BASE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BIG_INT_BASE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BIG_INT_BASE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BIG_INT_BASE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BLOCK_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BLOCK_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BLOCK_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BLOCK_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BLOCK_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BREAK_POINT_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BREAK_POINT_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BREAK_POINT_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BREAK_POINT_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BREAK_POINT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BREAK_POINT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::BREAK_POINT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BREAK_POINT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BREAK_POINT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::BREAK_POINT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BREAK_POINT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BYTECODE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BYTECODE_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BYTECODE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BYTECODE_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BYTECODE_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BYTECODE_WRAPPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BYTECODE_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BYTECODE_WRAPPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTECODE_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BYTE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BYTE_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::BYTE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::BYTE_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::BYTE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CALLABLE_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CALLABLE_TASK_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CALLABLE_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CALLABLE_TASK_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLABLE_TASK_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CALLBACK_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CALLBACK_TASK_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CALLBACK_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CALLBACK_TASK_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALLBACK_TASK_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CALL_SITE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CALL_SITE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CALL_SITE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CALL_SITE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CALL_SITE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CATCH_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CATCH_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CATCH_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CATCH_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CATCH_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CELL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CELL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::CLASS_BOILERPLATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CLASS_BOILERPLATE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CLASS_BOILERPLATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CLASS_BOILERPLATE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_BOILERPLATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CLASS_POSITIONS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CLASS_POSITIONS_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CLASS_POSITIONS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CLASS_POSITIONS_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLASS_POSITIONS_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::CODE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CODE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::CODE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::CODE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CODE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CODE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::CODE_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CODE_WRAPPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CODE_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CODE_WRAPPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CODE_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CONTEXT_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CONTEXT_CELL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CONTEXT_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CONTEXT_CELL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CONTEXT_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::COVERAGE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::COVERAGE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::COVERAGE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::COVERAGE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::COVERAGE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CPP_GCMANAGED_BASE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CPP_GCMANAGED_BASE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CPP_GCMANAGED_BASE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CPP_GCMANAGED_BASE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_GCMANAGED_BASE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DEBUG_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DEBUG_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::DEBUG_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DEBUG_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DEBUG_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::DEBUG_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DESCRIPTOR_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DESCRIPTOR_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DESCRIPTOR_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DESCRIPTOR_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DESCRIPTOR_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::DOUBLE_STRING_CACHE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DOUBLE_STRING_CACHE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::DOUBLE_STRING_CACHE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::DOUBLE_STRING_CACHE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::DOUBLE_STRING_CACHE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ENUM_CACHE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ENUM_CACHE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::ENUM_CACHE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ENUM_CACHE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ENUM_CACHE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ENUM_CACHE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ENUM_CACHE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EPHEMERON_HASH_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ERROR_STACK_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ERROR_STACK_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ERROR_STACK_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ERROR_STACK_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ERROR_STACK_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::EVAL_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::EVAL_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::EVAL_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::EVAL_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::EVAL_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FEEDBACK_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FEEDBACK_CELL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FEEDBACK_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FEEDBACK_CELL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FEEDBACK_METADATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FEEDBACK_METADATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FEEDBACK_METADATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FEEDBACK_METADATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_METADATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FEEDBACK_VECTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FEEDBACK_VECTOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FEEDBACK_VECTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FEEDBACK_VECTOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FEEDBACK_VECTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FILLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FILLER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FILLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FILLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FILLER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FILLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FILLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FOREIGN_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FOREIGN_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FOREIGN_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FOREIGN_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FOREIGN_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FOREIGN_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOREIGN_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FREE_SPACE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FREE_SPACE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FREE_SPACE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FREE_SPACE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FREE_SPACE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::FREE_SPACE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FREE_SPACE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FUNCTION_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FUNCTION_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FUNCTION_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FUNCTION_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::GLOBAL_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::GLOBAL_DICTIONARY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::GLOBAL_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::GLOBAL_DICTIONARY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::GLOBAL_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::HASH_SEED_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HASH_SEED_WRAPPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::HASH_SEED_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HASH_SEED_WRAPPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_SEED_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::HASH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HASH_TABLE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::HASH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::HASH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HASH_TABLE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::HASH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HASH_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::HEAP_NUMBER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HEAP_NUMBER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::HEAP_NUMBER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HEAP_NUMBER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HEAP_NUMBER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::HOLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HOLE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::HOLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::HOLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::HOLE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::HOLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::HOLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::INSTRUCTION_STREAM_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INSTRUCTION_STREAM_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::INSTRUCTION_STREAM_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INSTRUCTION_STREAM_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INSTRUCTION_STREAM_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::INTERCEPTOR_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INTERCEPTOR_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::INTERCEPTOR_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INTERCEPTOR_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERCEPTOR_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::INTERPRETER_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INTERPRETER_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::INTERPRETER_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::INTERPRETER_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::INTERPRETER_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::IR_REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::IR_REG_EXP_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::IR_REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::IR_REG_EXP_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::IR_REG_EXP_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_API_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_API_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_API_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_API_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_API_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_BUFFER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_BUFFER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_BUFFER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_BUFFER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_BUFFER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_ITERATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_BOUND_FUNCTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_BOUND_FUNCTION_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_BOUND_FUNCTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_BOUND_FUNCTION_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_BOUND_FUNCTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_COLLATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_COLLATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_COLLATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_COLLATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_COLLATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_COLLATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_COLLATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DATA_VIEW_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DATA_VIEW_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DATA_VIEW_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DATA_VIEW_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATA_VIEW_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TIME_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DATE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_DATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DATE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_DATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DISPLAY_NAMES_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DISPLAY_NAMES_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DISPLAY_NAMES_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DISPLAY_NAMES_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPLAY_NAMES_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DURATION_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DURATION_FORMAT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_DURATION_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_DURATION_FORMAT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_DURATION_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ERROR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ERROR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ERROR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ERROR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ERROR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_ERROR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ERROR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_EXTERNAL_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_GENERATOR_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_GENERATOR_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_GENERATOR_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_GENERATOR_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GENERATOR_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_GLOBAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_GLOBAL_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_GLOBAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_GLOBAL_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_GLOBAL_PROXY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_GLOBAL_PROXY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_GLOBAL_PROXY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_GLOBAL_PROXY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_GLOBAL_PROXY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_LIST_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_LIST_FORMAT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_LIST_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_LIST_FORMAT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LIST_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_LOCALE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_LOCALE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_LOCALE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_LOCALE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_LOCALE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_LOCALE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_LOCALE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MESSAGE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MESSAGE_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MESSAGE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MESSAGE_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MESSAGE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MODULE_NAMESPACE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MODULE_NAMESPACE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_MODULE_NAMESPACE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_MODULE_NAMESPACE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_MODULE_NAMESPACE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_NUMBER_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_NUMBER_FORMAT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_NUMBER_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_NUMBER_FORMAT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_NUMBER_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PLURAL_RULES_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PLURAL_RULES_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PLURAL_RULES_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PLURAL_RULES_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PLURAL_RULES_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROMISE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROMISE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_PROMISE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROMISE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROMISE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_PROMISE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROMISE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROXY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROXY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_PROXY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_PROXY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_PROXY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_PROXY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_PROXY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_RAW_JSON_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_RAW_JSON_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_RAW_JSON_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_RAW_JSON_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RAW_JSON_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_REG_EXP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_REG_EXP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_REG_EXP_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_REG_EXP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_REG_EXP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SEGMENTER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SEGMENTER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SEGMENTER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SEGMENTER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SEGMENTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SEGMENTS_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SEGMENTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SEGMENTS_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENTS_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SEGMENT_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_PROTOTYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_PROTOTYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SHADOW_REALM_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SHADOW_REALM_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SHADOW_REALM_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SHADOW_REALM_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SHADOW_REALM_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_STRING_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_STRING_ITERATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_STRING_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_STRING_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_STRING_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_DURATION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_DURATION_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_DURATION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_DURATION_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_DURATION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_INSTANT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TYPED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TYPED_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_TYPED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_TYPED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_TYPED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WEAK_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WEAK_MAP_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WEAK_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WEAK_MAP_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WEAK_REF_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WEAK_REF_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WEAK_REF_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WEAK_REF_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_REF_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WEAK_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WEAK_SET_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WEAK_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WEAK_SET_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WEAK_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::JS_WRAPPED_FUNCTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::LOAD_HANDLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::LOAD_HANDLER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::LOAD_HANDLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::LOAD_HANDLER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::LOAD_HANDLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MAP_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MAP_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::MEGA_DOM_HANDLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MEGA_DOM_HANDLER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::MEGA_DOM_HANDLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MEGA_DOM_HANDLER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MEGA_DOM_HANDLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::MODULE_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MODULE_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::MODULE_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MODULE_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::MODULE_REQUEST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MODULE_REQUEST_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::MODULE_REQUEST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::MODULE_REQUEST_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::MODULE_REQUEST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::NATIVE_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NATIVE_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::NATIVE_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NATIVE_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NATIVE_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::NUMBER_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NUMBER_DICTIONARY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::NUMBER_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::NUMBER_DICTIONARY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ODDBALL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ODDBALL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::ODDBALL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ODDBALL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ODDBALL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ODDBALL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ODDBALL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::ORDERED_HASH_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ORDERED_HASH_MAP_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ORDERED_HASH_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ORDERED_HASH_MAP_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ORDERED_HASH_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ORDERED_HASH_SET_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ORDERED_HASH_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ORDERED_HASH_SET_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PREPARSE_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PREPARSE_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PREPARSE_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_CAPABILITY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_CAPABILITY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_CAPABILITY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_CAPABILITY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_CAPABILITY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_REACTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_REACTION_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_REACTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_REACTION_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REACTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROPERTY_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROPERTY_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROPERTY_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROPERTY_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROPERTY_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROPERTY_CELL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROPERTY_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROPERTY_CELL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTOTYPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTOTYPE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTOTYPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTOTYPE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_MATCH_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_MATCH_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::REG_EXP_MATCH_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::REG_EXP_MATCH_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::REG_EXP_MATCH_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCOPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCOPE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SCOPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCOPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCOPE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SCOPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCOPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_OR_MODULE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_OR_MODULE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_OR_MODULE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_OR_MODULE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_OR_MODULE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SCRIPT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SCRIPT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SCRIPT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SCRIPT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SCRIPT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SHARED_FUNCTION_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SHARED_FUNCTION_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SHARED_FUNCTION_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SHARED_FUNCTION_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SORT_STATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SORT_STATE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SORT_STATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SORT_STATE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SORT_STATE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SORT_STATE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SORT_STATE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::SOURCE_TEXT_MODULE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SOURCE_TEXT_MODULE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SOURCE_TEXT_MODULE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SOURCE_TEXT_MODULE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SOURCE_TEXT_MODULE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::STACK_FRAME_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::STACK_FRAME_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::STACK_FRAME_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::STACK_FRAME_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_FRAME_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::STACK_TRACE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::STACK_TRACE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::STACK_TRACE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::STACK_TRACE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STACK_TRACE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::STORE_HANDLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::STORE_HANDLER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::STORE_HANDLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::STORE_HANDLER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::STORE_HANDLER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::STORE_HANDLER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::STORE_HANDLER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SWISS_NAME_DICTIONARY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SYMBOL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SYMBOL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::SYMBOL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SYMBOL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SYMBOL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::SYMBOL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYMBOL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SYNTHETIC_MODULE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SYNTHETIC_MODULE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::SYNTHETIC_MODULE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::SYNTHETIC_MODULE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::SYNTHETIC_MODULE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRANSITION_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRANSITION_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRANSITION_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRANSITION_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRANSITION_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_FOREIGN_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_FOREIGN_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_FOREIGN_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_FOREIGN_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_FOREIGN_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TUPLE2_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TUPLE2_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TUPLE2_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TUPLE2_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TUPLE2_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::TUPLE2_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TUPLE2_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOFAN_UNION_TYPE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+        >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+        >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+        >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+        >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+            == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WASM_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CUSTOM_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CUSTOM_MAP_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CUSTOM_MAP_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CUSTOM_MAP_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_DISPATCH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_DISPATCH_TABLE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_DISPATCH_TABLE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_DISPATCH_TABLE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_DISPATCH_TABLE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_EXCEPTION_TAG_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_EXCEPTION_TAG_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_EXCEPTION_TAG_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_EXCEPTION_TAG_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXCEPTION_TAG_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_FUNCTION_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_FUNCTION_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_FUNCTION_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNCTION_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_FUNC_REF_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_FUNC_REF_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_FUNC_REF_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_FUNC_REF_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_FUNC_REF_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_GLOBAL_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_IMPORT_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_IMPORT_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_IMPORT_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_IMPORT_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_IMPORT_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INSTANCE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_MEMORY_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_MEMORY_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_MEMORY_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_MEMORY_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MEMORY_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_MODULE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_MODULE_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_MODULE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_MODULE_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_MODULE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_NULL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_NULL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WASM_NULL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_NULL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_NULL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_NULL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_NULL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_RESUME_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_RESUME_DATA_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_RESUME_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_RESUME_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_RESUME_DATA_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_STACK_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_STACK_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_STACK_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_STACK_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STACK_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRING_VIEW_ITER_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_STRUCT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_STRUCT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WASM_STRUCT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_STRUCT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_STRUCT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_STRUCT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_STRUCT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TABLE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TABLE_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TABLE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TABLE_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TABLE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TAG_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TAG_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TAG_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TAG_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TAG_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TYPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TYPE_INFO_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_TYPE_INFO_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_TYPE_INFO_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_TYPE_INFO_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_VALUE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_VALUE_OBJECT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WASM_VALUE_OBJECT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WASM_VALUE_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WASM_VALUE_OBJECT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_ARRAY_LIST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_ARRAY_LIST_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_ARRAY_LIST_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_ARRAY_LIST_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_ARRAY_LIST_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_CELL_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WEAK_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_CELL_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_CELL_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WEAK_CELL_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_CELL_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32)
+        as i32
+        == (instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_FIXED_ARRAY_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32)
+        as i32
+        == (instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_FIXED_ARRAY_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+            <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+            <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32
+                == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32) as i32
+);
+
+const _: () = assert!(
+    (instance_types::WITH_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WITH_CONTEXT_TYPE as i32 <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32) as i32
+        == (instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
+            as i32
+);
+
+const _: () = assert!(
+    (instance_types::WITH_CONTEXT_TYPE as i32 >= instance_types::FIRST_JS_RECEIVER_TYPE as i32
+        && instance_types::WITH_CONTEXT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) as i32
+        == (instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::WASM_STRUCT_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::WASM_ARRAY_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_PROXY_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_OBJECT_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_GLOBAL_PROXY_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32
+            || instance_types::WITH_CONTEXT_TYPE as i32 == instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32)
+            as i32
+);
+
+// Make sure it doesn't matter whether we sign-extend or zero-extend these
+// values, because Torque treats InstanceType as signed.
+const _: () = assert!((instance_types::LAST_TYPE as i32) < 1 << 15);
 
 pub const PROPERTY_DICTIONARY_TYPE: InstanceType = instance_types::NAME_DICTIONARY_TYPE;

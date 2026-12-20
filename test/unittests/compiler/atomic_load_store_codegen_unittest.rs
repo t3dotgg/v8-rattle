@@ -175,7 +175,7 @@ impl AtomicLoadStoreCodegenTest {
             );
             let index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base.base_RawMachineAssembler,
-                (i as usize).wrapping_mul(size_of::<Tagged_HeapObject>()) as isize,
+                (i as usize * size_of::<Tagged_HeapObject>()) as isize,
             );
             let params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let load: *mut Node = if kTaggedSize == 8 {
@@ -218,7 +218,7 @@ impl AtomicLoadStoreCodegenTest {
             );
             let index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base.base_RawMachineAssembler,
-                (i as usize).wrapping_mul(size_of::<Tagged_Object>()) as isize,
+                (i as usize * size_of::<Tagged_Object>()) as isize,
             );
             let params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let load: *mut Node = if kTaggedSize == 8 {
@@ -261,7 +261,7 @@ impl AtomicLoadStoreCodegenTest {
             );
             let index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base.base_RawMachineAssembler,
-                (i as usize).wrapping_mul(size_of::<Tagged_Smi>()) as isize,
+                (i as usize * size_of::<Tagged_Smi>()) as isize,
             );
             let params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let load: *mut Node = if kTaggedSize == 8 {
@@ -307,7 +307,7 @@ impl AtomicLoadStoreCodegenTest {
         Self::InitBuffer::<Tagged_HeapObject>(this, in_buffer as *mut Tagged_HeapObject, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -317,14 +317,14 @@ impl AtomicLoadStoreCodegenTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<Tagged_HeapObject>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<Tagged_HeapObject>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -332,7 +332,7 @@ impl AtomicLoadStoreCodegenTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<Tagged_HeapObject>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<Tagged_HeapObject>() + offset as usize) as isize,
             );
             let load_params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let store_params =
@@ -420,7 +420,7 @@ impl AtomicLoadStoreCodegenTest {
         Self::InitBuffer::<Tagged_Object>(this, in_buffer as *mut Tagged_Object, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -430,14 +430,14 @@ impl AtomicLoadStoreCodegenTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<Tagged_Object>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<Tagged_Object>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -445,7 +445,7 @@ impl AtomicLoadStoreCodegenTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<Tagged_Object>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<Tagged_Object>() + offset as usize) as isize,
             );
             let load_params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let store_params =
@@ -529,7 +529,7 @@ impl AtomicLoadStoreCodegenTest {
         Self::InitBuffer_Smi(this, in_buffer as *mut Tagged_Smi, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
-            let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
+            let y = kNumElems - x - 1;
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
@@ -539,14 +539,14 @@ impl AtomicLoadStoreCodegenTest {
                 ),
             );
             let _m = rt::guard(m);
-            let OK: i32 = 0x29000i32.wrapping_add(x);
+            let OK: i32 = 0x29000 + x;
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
                 in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (x as usize).wrapping_mul(size_of::<Tagged_Smi>()).wrapping_add(offset as usize) as isize,
+                (x as usize * size_of::<Tagged_Smi>() + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -554,7 +554,7 @@ impl AtomicLoadStoreCodegenTest {
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                (y as usize).wrapping_mul(size_of::<Tagged_Smi>()).wrapping_add(offset as usize) as isize,
+                (y as usize * size_of::<Tagged_Smi>() + offset as usize) as isize,
             );
             let load_params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let store_params =

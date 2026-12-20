@@ -19,9 +19,9 @@ use crate::object::{NEAR, Relocation, Symbol};
 const ADDRESS: u8 = 5;
 
 /// No register.
-const NONE: u8 = 16;
+pub const NONE: u8 = 16;
 const RAX: u8 = 0;
-const RSP: u8 = 4;
+pub const RSP: u8 = 4;
 
 /// What is live: a bit for the low half of each register, one for the high half, and one for the flags.
 const FLAGS: u64 = 1 << 32;
@@ -44,7 +44,7 @@ const SAVED: u64 = both(3) | both(5) | both(12) | both(13) | both(4) | both(14) 
 const SCRATCH: u64 = RESULTS | both(10) | both(11);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Kind {
+pub enum Kind {
     /// It may do anything.
     Other,
     Nothing,
@@ -85,28 +85,28 @@ enum Kind {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Memory {
-    base: u8,
-    index: u8,
+pub struct Memory {
+    pub base: u8,
+    pub index: u8,
     scale: u8,
-    offset: i32,
-    is_static: bool,
+    pub offset: i32,
+    pub is_static: bool,
 }
 
 #[derive(Clone, Copy)]
-struct Instruction {
+pub struct Instruction {
     start: u32,
     end: u32,
-    kind: Kind,
+    pub kind: Kind,
     /// Bytes of the operation: 1, 2, 4 or 8.
-    width: u8,
-    to: u8,
-    from: u8,
-    memory: Option<Memory>,
-    constant: i64,
-    has_constant: bool,
+    pub width: u8,
+    pub to: u8,
+    pub from: u8,
+    pub memory: Option<Memory>,
+    pub constant: i64,
+    pub has_constant: bool,
     /// Where the byte with the registers is, counted from the start, and how many bytes of a constant are at the end.
-    form: u8,
+    pub form: u8,
     tail: u8,
     /// Its relocation, counted from 1.
     row: u32,
@@ -117,7 +117,7 @@ fn is_near(value: i64) -> bool {
 }
 
 /// Reads an instruction. The code has been read before (`code::instruction`), so it has this length.
-fn read(code: &[u8], start: u32, end: u32) -> Instruction {
+pub fn read(code: &[u8], start: u32, end: u32) -> Instruction {
     let own = &code[start as usize..end as usize];
     let byte = |i: usize| own.get(i).copied().unwrap_or(0);
     let mut it = Instruction {

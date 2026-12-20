@@ -8,17 +8,14 @@
 //
 // From third_party/libc++/src/include/__algorithm/copy_if.h
 
-use crate::lib::__algorithm::in_out_result::{
-    __in_out_result_PageIterator_d919, __in_out_result_c19d, __in_out_result_e726,
-};
+use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_PageIterator_d919, __in_out_result_c19d};
 use crate::lib::__functional::identity::__identity;
-use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::back_insert_iterator::{back_insert_iterator, back_insert_iterator_bf2d};
 use crate::lib::__iterator::insert_iterator::insert_iterator;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_6c4e};
 use crate::lib::__type_traits::invoke::{__invoke_Lambda_ref_ScheduleGraphNode_ptr_ref_88, __invoke___identity_ref};
 use crate::lib::__vector::vector::__Cr_vector_NormalPage_ptr_f8e8a;
 use crate::lib::set::set_HeapObjectHeader_ptr;
-use crate::src::base::small_vector::SmallVector_ScheduleGraphNode_ptr_8;
 use crate::src::compiler::backend::instruction_scheduler::{
     InstructionScheduler_ScheduleGraphNode, InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_108,
 };
@@ -89,23 +86,26 @@ pub unsafe fn __copy_if_PageIterator_2c70(
 pub unsafe fn __copy_if<const N: u8, const M: u8>(
     mut __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
     __last: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    mut __result: back_insert_iterator<SmallVector_ScheduleGraphNode_ptr_8>,
+    mut __result: back_insert_iterator_bf2d,
     __pred: *mut InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_108<N, M>,
     __proj: *mut __identity,
-) -> __in_out_result_e726 {
+) -> __in_out_result<*mut *mut InstructionScheduler_ScheduleGraphNode, back_insert_iterator_bf2d> {
     while __first != __last {
         if __invoke_Lambda_ref_ScheduleGraphNode_ptr_ref_88::<N, M>(
             __pred,
             *__invoke___identity_ref::<*mut *mut InstructionScheduler_ScheduleGraphNode>(*__proj, __first),
         ) {
-            back_insert_iterator::<SmallVector_ScheduleGraphNode_ptr_8>::op_assign_ScheduleGraphNode_ptr_ref(
-                back_insert_iterator::<SmallVector_ScheduleGraphNode_ptr_8>::op_deref(&raw mut __result),
+            back_insert_iterator_bf2d::op_assign_ScheduleGraphNode_ptr_ref(
+                back_insert_iterator_bf2d::op_deref(&raw mut __result),
                 *__first,
             );
         }
         __first = __first.add(1);
     }
-    __in_out_result_e726 { __in_: __first, __out_: __result }
+    __in_out_result::<*mut *mut InstructionScheduler_ScheduleGraphNode, back_insert_iterator_bf2d> {
+        __in_: __first,
+        __out_: __result,
+    }
 }
 
 #[inline]
@@ -134,9 +134,9 @@ pub unsafe fn copy_if_PageIterator_39a8(
 pub unsafe fn copy_if<const N: u8, const M: u8>(
     __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
     __last: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __result: back_insert_iterator<SmallVector_ScheduleGraphNode_ptr_8>,
+    __result: back_insert_iterator_bf2d,
     mut __pred: InstructionScheduler_SchedulingQueue_PopBestCandidate_Lambda_108<N, M>,
-) -> back_insert_iterator<SmallVector_ScheduleGraphNode_ptr_8> {
+) -> back_insert_iterator_bf2d {
     let mut proj = rt::room!(__identity);
     __copy_if::<N, M>(__first, __last, __result, &raw mut __pred, &raw mut proj).__out_
 }

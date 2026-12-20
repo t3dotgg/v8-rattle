@@ -239,6 +239,7 @@ use crate::src::wasm::wasm_objects::{
     WasmStruct, WasmSuspenderObject, WasmSuspendingObject, WasmTableObject, WasmTagObject, WasmTrustedInstanceData,
     WasmTypeInfo,
 };
+use rt::offset_of;
 
 pub static kUnavailableString: rt::Const<[i8; 12]> = rt::Const::new(rt::chars(b"unavailable"));
 
@@ -7377,7 +7378,10 @@ pub unsafe fn _v8_internal_Print_Object_To_String(ret: *mut basic_string<i8>, ob
     rt::local!(strm, stringstream);
     stringstream::ctor(strm);
     let _strm = rt::guard(strm);
-    Print_ostream_ref(GetObjectFromRaw(object), (strm as *mut u8).add(16) as *mut ostream);
+    Print_ostream_ref(
+        GetObjectFromRaw(object),
+        (strm as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, strm);
 }
 

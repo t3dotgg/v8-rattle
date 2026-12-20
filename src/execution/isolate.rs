@@ -150,7 +150,7 @@ use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
 use crate::src::base::platform::platform::{OS, Stack, Stack_PreventNonDefaultParameters};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::platform::wrappers::Fclose;
-use crate::src::base::small_vector::SmallVector_FrameSummary_3;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -1811,8 +1811,7 @@ impl Isolate {
         }
         let embedded_blob_code_end =
             embedded_blob_code_start.wrapping_add(Self::CurrentEmbeddedBlobCodeSize() as usize);
-        let region_start: usize =
-            if embedded_blob_code_end > radius { embedded_blob_code_end.wrapping_sub(radius) } else { 0 };
+        let region_start: usize = if embedded_blob_code_end > radius { embedded_blob_code_end - radius } else { 0 };
         let mut region_end = embedded_blob_code_start.wrapping_add(radius);
         if region_end < embedded_blob_code_start {
             region_end = usize::MAX;
@@ -2290,8 +2289,7 @@ impl StackTraceFailureMessage {
         if mode == Self::kIncludeStackTrace {
             // Write a stracktrace into the {js_stack_trace_} buffer.
             let buffer_length: usize = rt::len(&raw const (*this).js_stack_trace_);
-            let mut fixed =
-                FixedStringAllocator::new(&raw mut (*this).js_stack_trace_[0], buffer_length.wrapping_sub(1) as u32);
+            let mut fixed = FixedStringAllocator::new(&raw mut (*this).js_stack_trace_[0], (buffer_length - 1) as u32);
             let mut accumulator =
                 StringStream::new(&raw mut fixed as *mut StringAllocator, StringStream::kPrintObjectConcise);
             Isolate::PrintStack_StringStream_ptr(
@@ -2310,7 +2308,7 @@ impl StackTraceFailureMessage {
                 let this_1 = StackFrameIterator::frame(it) as *const StackFrame;
                 *(&raw mut (*this).code_objects_ as *mut usize).add({
                     let v_2 = i;
-                    i = v_2.wrapping_add(1);
+                    i += 1;
                     v_2
                 }) = ((**(this_1 as *const *const StackFrame_vtable)).unchecked_code)(this_1).base.ptr();
                 StackFrameIterator::Advance(it);
@@ -3278,8 +3276,7 @@ pub unsafe fn CaptureAsyncStackTrace_DirectHandle_JSPromise(
                                 rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
                             );
                             let _summaries = rt::guard(summaries);
-                            let range_1 =
-                                base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                            let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                             let mut begin_1 = range_1.base_begin_const_9c209();
                             let end_1 = range_1.base_end_const_3780d();
                             while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -3603,7 +3600,7 @@ pub unsafe fn VisitStack_CurrentScriptDataStackVisitor(
                         rt::same_bytes(allow_allocation),
                     );
                     let _summaries = rt::guard(summaries);
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -3672,7 +3669,7 @@ pub unsafe fn VisitStack_CurrentScriptIdStackVisitor(
                         rt::same_bytes(allow_allocation),
                     );
                     let _summaries = rt::guard(summaries);
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -3741,7 +3738,7 @@ pub unsafe fn VisitStack_20df(
                         rt::same_bytes(allow_allocation),
                     );
                     let _summaries = rt::guard(summaries);
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -3810,7 +3807,7 @@ pub unsafe fn VisitStack_CurrentScriptNameStackVisitor(
                         rt::same_bytes(allow_allocation),
                     );
                     let _summaries = rt::guard(summaries);
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -3879,7 +3876,7 @@ pub unsafe fn VisitStack_CurrentScriptStackVisitor(
                         rt::same_bytes(allow_allocation),
                     );
                     let _summaries = rt::guard(summaries);
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -3948,7 +3945,7 @@ pub unsafe fn VisitStack_MinimalStackPrinter(
                         rt::same_bytes(allow_allocation),
                     );
                     let _summaries = rt::guard(summaries);
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -4017,7 +4014,7 @@ pub unsafe fn VisitStack_StackFrameBuilder(
                         rt::same_bytes(allow_allocation),
                     );
                     let _summaries = rt::guard(summaries);
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -4104,7 +4101,7 @@ pub unsafe fn VisitStack_ForCallSiteBuilder(isolate: *mut Isolate, visitor: *mut
                         CallSiteBuilder::SetPrevFrameAsConstructCall(visitor);
                     }
                     skipped_last_frame = true;
-                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3, 144>(&raw mut (*summaries).frames);
+                    let range_1 = base_Reversed_T_104_473a1::<FrameSummary, 3>(&raw mut (*summaries).frames);
                     let mut begin_1 = range_1.base_begin_const_9c209();
                     let end_1 = range_1.base_end_const_3780d();
                     while __Cr_op_ne_T_T_222_178e3::<FrameSummary>(begin_1, end_1) {
@@ -4208,9 +4205,9 @@ pub unsafe fn GetDetailedStackTraceFromCallSiteInfos(
                 Tagged_Object::new_TaggedImpl_1_usize(stack_frame_info.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
-            index = index.wrapping_add(1);
+            index += 1;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     frames = FixedArray::RightTrimOrEmpty_Handle(isolate, frames, index);
     DirectHandle::<StackTraceInfo>::internal_new_T_674_f08ef(Factory::NewStackTraceInfo(
@@ -5124,7 +5121,7 @@ impl MinimalStackPrinter {
             );
             if String_::length(name.op_arrow()) == 0 {
                 op_shl_char_traits_i8_i8_ptr(
-                    (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                    (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     *MinimalStackPrinter_kUnknownName.p(),
                 );
             } else {
@@ -5143,7 +5140,8 @@ impl MinimalStackPrinter {
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_i32(
                             op_shl_char_traits_i8_i8_ptr(
-                                (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c":".as_ptr(),
                             ),
                             line,
@@ -5153,7 +5151,10 @@ impl MinimalStackPrinter {
                     column,
                 );
             }
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\n".as_ptr(),
+            );
         } else if FrameSummary::IsWasm(summary) {
             let wasm_summary = FrameSummary::AsWasm(summary);
             Self::PrintWasmFrame(
@@ -5182,7 +5183,7 @@ impl MinimalStackPrinter {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_i32(
                 op_shl_char_traits_i8_i8_ptr(
-                    (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                    (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"wasm[".as_ptr(),
                 ),
                 function_index,
@@ -5191,10 +5192,16 @@ impl MinimalStackPrinter {
         );
         Self::PrintScript(this, script);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c":".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c":".as_ptr(),
+            ),
             source_position,
         );
-        op_shl_char_traits_i8_i8_ptr((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"\n".as_ptr(),
+        );
     }
 
     #[inline]
@@ -5219,18 +5226,18 @@ impl MinimalStackPrinter {
                 if op_eq_i8_char_traits_i8_allocator_i8_string_ref(current_name, &raw const (*this).prev_script_name_) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
-                            (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                            (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" in ".as_ptr(),
                         ),
                         *MinimalStackPrinter_kRepeatMarker.p(),
                     );
                 } else {
                     op_shl_char_traits_i8_i8_ptr(
-                        (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                        (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c" in ".as_ptr(),
                     );
                     op_shl_i8_char_traits_i8_allocator_i8(
-                        (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                        (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         current_name,
                     );
                     <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
@@ -5246,10 +5253,13 @@ impl MinimalStackPrinter {
     pub unsafe fn Append(this: *mut Self, value: internal_Tagged_c3d49<String_>) {
         {
             rt::temp!(t_1, basic_string<i8>);
-            op_shl_i8_char_traits_i8_allocator_i8((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, {
-                String_::ToStdString(t_1.p(), value.op_arrow());
-                t_1.live()
-            });
+            op_shl_i8_char_traits_i8_allocator_i8(
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                {
+                    String_::ToStdString(t_1.p(), value.op_arrow());
+                    t_1.live()
+                },
+            );
         }
     }
 
@@ -5257,7 +5267,7 @@ impl MinimalStackPrinter {
     pub unsafe fn Build(ret: *mut basic_string<i8>, this: *mut Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
-                (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
+                (&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 *MinimalStackPrinter_kEndMarker.p(),
             ),
             c"\n".as_ptr(),
@@ -5267,7 +5277,9 @@ impl MinimalStackPrinter {
 
     #[inline]
     pub unsafe fn HasMoreSpace(this: *mut Self) -> bool {
-        let current = ostream::tellp((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream).to_i64() as usize;
+        let current =
+            ostream::tellp((&raw mut (*this).out_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream)
+                .to_i64() as usize;
         current < (*this).max_length_
     }
 }
@@ -6694,7 +6706,7 @@ impl StackFrameSummaryIterator {
     #[inline]
     pub unsafe fn Advance(this: *mut Self) {
         if (*this).index_ == 0 {
-            SmallVector_FrameSummary_3::base_clear_d3e4b(&raw mut (*this).summaries_.frames);
+            <base_SmallVector_fb147<FrameSummary, 3>>::base_clear_d3e4b(&raw mut (*this).summaries_.frames);
             StackFrameIterator::Advance(&raw mut (*this).stack_iterator_);
             Self::InitSummaries(this);
         } else {
@@ -6714,7 +6726,10 @@ impl StackFrameSummaryIterator {
 
     #[inline]
     pub unsafe fn frame_summary(this: *const Self) -> *const FrameSummary {
-        SmallVector_FrameSummary_3::op_index_const(&raw const (*this).summaries_.frames, (*this).index_ as usize)
+        <base_SmallVector_fb147<FrameSummary, 3>>::op_index_const(
+            &raw const (*this).summaries_.frames,
+            (*this).index_ as usize,
+        )
     }
 
     #[inline]
@@ -6989,7 +7004,7 @@ impl Isolate {
             } else {
                 op_shl_char_traits_i8_i8_ptr(out, c"<redacted>".as_ptr());
             }
-            if i != frame_count.wrapping_sub(1) {
+            if i != frame_count - 1 {
                 op_shl_char_traits_i8(out, b'\n' as i8);
             }
         }
@@ -7689,7 +7704,7 @@ pub unsafe fn TouchesRegister(iterator: *const BytecodeArrayIterator, index: i32
         if Bytecodes::IsRegisterOperandType(*operand_types.offset(i as isize)) {
             let base_index = BytecodeArrayIterator::GetRegisterOperand(iterator, i).index();
             let num_registers: u32 = if Bytecodes::IsRegisterListOperandType(*operand_types.offset(i as isize)) {
-                i = i.wrapping_add(1);
+                i += 1;
                 BytecodeArrayIterator::GetRegisterCountOperand(iterator, i)
             } else {
                 Bytecodes::GetNumberOfRegistersRepresentedBy(*operand_types.offset(i as isize))
@@ -8231,7 +8246,7 @@ impl Isolate_ReleaseSharedPtrs_Lambda {
             *list = std::ptr::null_mut::<ManagedPtrDestructor>();
             while !l.is_null() {
                 ExternalMemoryAccounter::Decrease(
-                    l as *mut ExternalMemoryAccounter,
+                    &raw mut (*l).base as *mut ExternalMemoryAccounter,
                     (*this).this_ as *mut crate::include::v8_isolate::Isolate,
                     (*l).estimated_size_,
                 );
@@ -10223,7 +10238,10 @@ pub unsafe fn ToHexString(ret: *mut basic_string<i8>, address: usize) {
     ostream::__Cr_op_shl_fn_912af(
         ostream::op_shl_usize(
             ostream::__Cr_op_shl_fn_912af(
-                op_shl_char_traits_i8_i8_ptr((stream_address as *mut u8).add(16) as *mut ostream, c"0x".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream_address as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"0x".as_ptr(),
+                ),
                 Some(hex),
             ),
             address,
@@ -14764,13 +14782,11 @@ impl Isolate {
             let context =
                 WeakArrayList::Get(detached_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
             if !context.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-                let mark_sweeps = WeakArrayList::Get(
-                    detached_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    i.wrapping_add(1),
-                )
-                .base
-                .ToSmi()
-                .value();
+                let mark_sweeps =
+                    WeakArrayList::Get(detached_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i + 1)
+                        .base
+                        .ToSmi()
+                        .value();
                 WeakArrayList::Set_Tagged_MaybeObject(
                     detached_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     new_length,
@@ -14794,7 +14810,7 @@ impl Isolate {
                 last_context_index,
                 Smi::zero(),
             );
-            last_context_index = last_context_index.wrapping_add(1);
+            last_context_index += 1;
         }
         if (*v8_flags.p()).trace_detached_contexts.to_bool() {
             PrintF(
@@ -14805,13 +14821,11 @@ impl Isolate {
             while i < new_length {
                 let context =
                     WeakArrayList::Get(detached_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-                let mark_sweeps = WeakArrayList::Get(
-                    detached_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    i.wrapping_add(1),
-                )
-                .base
-                .ToSmi()
-                .value();
+                let mark_sweeps =
+                    WeakArrayList::Get(detached_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i + 1)
+                        .base
+                        .ToSmi()
+                        .value();
                 if mark_sweeps > 3 {
                     PrintF(
                         c"detached context %p\n survived %d GCs (leak?)\n".as_ptr(),

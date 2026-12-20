@@ -941,7 +941,7 @@ pub unsafe fn parseAdditionalSerializationParameters(
                 }
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
     rt::check!(
@@ -1502,23 +1502,21 @@ impl V8RuntimeAgentImpl {
         let _optionalArguments = rt::guard(&raw mut optionalArguments);
         let _serializationOptions = rt::guard(&raw mut serializationOptions);
         let _callback = rt::guard(&raw mut callback);
-        let justCount: i32 = (if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
-            &raw const (*objectId).base.base.base.base.base,
-        ) {
-            1i32
-        } else {
-            0i32
-        })
-        .wrapping_add(if executionContextId.base.base.base.base.base.__Cr_has_value_const_bef97() { 1 } else { 0 })
-        .wrapping_add(
+        let justCount: i32 =
             if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
-                &raw const (*uniqueContextId).base.base.base.base.base,
+                &raw const (*objectId).base.base.base.base.base,
             ) {
                 1
             } else {
                 0
-            },
-        );
+            } + if executionContextId.base.base.base.base.base.__Cr_has_value_const_bef97() { 1 } else { 0 }
+                + if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(
+                    &raw const (*uniqueContextId).base.base.base.base.base,
+                ) {
+                    1
+                } else {
+                    0
+                };
         if justCount > 1 {
             {
                 rt::temp!(t_3, basic_string<i8>);
@@ -2400,7 +2398,7 @@ impl V8RuntimeAgentImpl {
                     t_2.live()
                 });
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         DispatchResponse::Success(ret);
     }
@@ -2655,7 +2653,7 @@ impl V8RuntimeAgentImpl {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"Invalid arguments: should be exactly one string.".as_ptr() as *const [i8; 49],
+                rt::literal(b"Invalid arguments: should be exactly one string.\0"),
             );
             return;
         }
@@ -2788,7 +2786,7 @@ impl V8RuntimeAgentImpl {
                     DictionaryValue::cast((*t_2.live()).second)
                 };
                 DictionaryValue::remove(bindings_for_context, name);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let globalBindings: *mut DictionaryValue = {
@@ -2923,7 +2921,7 @@ impl V8RuntimeAgentImpl {
                 {
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let contextBindings: *mut DictionaryValue = {
@@ -2949,7 +2947,7 @@ impl V8RuntimeAgentImpl {
                     {
                         return;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }

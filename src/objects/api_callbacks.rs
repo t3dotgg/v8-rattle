@@ -5,7 +5,7 @@
 // From src/objects/api-callbacks-inl.h, src/objects/api-callbacks.h
 
 use crate::include::v8_internal::{
-    kAccessorInfoGetterTag, kAccessorInfoSetterTag, kApiIndexedPropertyDefinerCallbackTag,
+    Internals, kAccessorInfoGetterTag, kAccessorInfoSetterTag, kApiIndexedPropertyDefinerCallbackTag,
     kApiIndexedPropertyDeleterCallbackTag, kApiIndexedPropertyDescriptorCallbackTag,
     kApiIndexedPropertyEnumeratorCallbackTag, kApiIndexedPropertyGetterCallbackTag,
     kApiIndexedPropertyIndexOfCallbackTag, kApiIndexedPropertyQueryCallbackTag, kApiIndexedPropertySetterCallbackTag,
@@ -40,6 +40,12 @@ use crate::src::objects::union::{Union_Smi_Foreign_Undefined, Union_Smi_Intercep
 use crate::src::sandbox::external_pointer::{internal_ExternalPointerMember_231d9, internal_ExternalPointerMember_b9afb};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use rt::offset_of;
+
+// Make sure that Api can read Data value from both AccessorInfo and
+// InterceptorInfo without checking the type.
+const _: () = assert!(Internals::kCallbackInfoDataOffset as usize == offset_of!(AccessorInfo, data_));
+
+const _: () = assert!(Internals::kCallbackInfoDataOffset as usize == offset_of!(InterceptorInfo, data_));
 
 impl AccessCheckInfo {
     #[inline]

@@ -9,20 +9,23 @@
 //
 // From third_party/libc++/src/include/__iterator/back_insert_iterator.h
 
-use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::back_insert_iterator::{back_insert_iterator, back_insert_iterator_bf2d};
 use crate::lib::__vector::vector::__Cr_vector_NormalPage_ptr_f8e8a;
-use crate::src::base::small_vector::SmallVector_ScheduleGraphNode_ptr_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler_ScheduleGraphNode;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::zone::zone_containers::ZoneVector;
 
-impl back_insert_iterator<SmallVector_ScheduleGraphNode_ptr_8> {
+impl back_insert_iterator_bf2d {
     #[inline]
     pub unsafe fn op_assign_ScheduleGraphNode_ptr_ref(
         this: *mut Self,
         __value: *mut InstructionScheduler_ScheduleGraphNode,
     ) -> *mut Self {
-        SmallVector_ScheduleGraphNode_ptr_8::push_back((*this).container, __value);
+        <base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>::base_push_back_T_935c9(
+            (*this).container,
+            __value,
+        );
         this
     }
 }

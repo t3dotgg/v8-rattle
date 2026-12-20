@@ -2044,7 +2044,7 @@ use crate::src::copies::lib::fstream::ofstream_vtable;
 use crate::src::debug::debug_frames::FrameInspector;
 use crate::src::execution::frames::CommonFrame;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandleSmallVector_HeapNumber_10, DirectHandleVector, Handle};
+use crate::src::handles::handles::{DirectHandleVector, Handle};
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
 use crate::src::heap::heap::Heap;
@@ -2133,7 +2133,7 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     CustomSpaceForTest, CustomSpaceForTest_vtable, StatisticsReceiver, StatisticsReceiver_vtable, ThreadUsingV8Locker,
     ThreadUsingV8Locker_vtable, Wrappable,
 };
-use crate::test_::unittests::heap::direct_handles_unittest::ContainerBackgroundThread;
+use crate::test_::unittests::heap::direct_handles_unittest::{ContainerBackgroundThread, ContainerBackgroundThread_8e12};
 use crate::test_::unittests::heap::gc_tracer_unittest::GcHistogram;
 use crate::test_::unittests::heap::global_safepoint_unittest::{InfiniteLooperThread, InfiniteLooperThread_vtable};
 use crate::test_::unittests::heap::local_handles_unittest::{LocalHandlesThread, LocalHandlesThread_vtable};
@@ -57991,7 +57991,7 @@ impl unique_ptr_e63b {
     pub unsafe fn get_deleter(
         this: *mut Self,
     ) -> *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_DriverActionKind> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_DriverActionKind>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_DriverActionKind>
     }
 
     #[inline]
@@ -58022,7 +58022,7 @@ impl unique_ptr_ba3d {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_EdgeKind> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_EdgeKind>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_EdgeKind>
     }
 
     #[inline]
@@ -58051,7 +58051,7 @@ impl unique_ptr_DomainModel_ElementOfImpl_OpKind {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_OpKind> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_OpKind>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_OpKind>
     }
 
     #[inline]
@@ -58080,7 +58080,7 @@ impl unique_ptr_2da5 {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<DomainModel_40b4> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_40b4>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_40b4>
     }
 
     #[inline]
@@ -58113,7 +58113,7 @@ impl unique_ptr_95ba {
     pub unsafe fn get_deleter(
         this: *mut Self,
     ) -> *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_ThenSettleKind> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_ThenSettleKind>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_ThenSettleKind>
     }
 
     #[inline]
@@ -58146,7 +58146,7 @@ impl unique_ptr_3c19 {
     pub unsafe fn get_deleter(
         this: *mut Self,
     ) -> *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_WrapperKind> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_WrapperKind>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_WrapperKind>
     }
 
     #[inline]
@@ -58179,7 +58179,7 @@ impl unique_ptr_b5a6 {
     pub unsafe fn get_deleter(
         this: *mut Self,
     ) -> *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_GenericKind> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_GenericKind>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_GenericKind>
     }
 
     #[inline]
@@ -58210,7 +58210,7 @@ impl unique_ptr_a82d {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_WasmOpcode> {
-        this as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_WasmOpcode>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<DomainModel_ElementOfImpl_WasmOpcode>
     }
 
     #[inline]
@@ -58351,7 +58351,7 @@ impl unique_ptr_fec1 {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
     }
 
     #[inline]
@@ -58386,7 +58386,7 @@ impl unique_ptr_84af {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
     }
 
     #[inline]
@@ -58421,7 +58421,7 @@ impl unique_ptr_TypedDomainConcept_EdgeKind {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
     }
 
     #[inline]
@@ -58457,7 +58457,7 @@ impl unique_ptr_TypedDomainConcept_OpKind {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
     }
 
     #[inline]
@@ -58492,7 +58492,7 @@ impl unique_ptr_46e4 {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
     }
 
     #[inline]
@@ -58527,7 +58527,7 @@ impl unique_ptr_522e {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
     }
 
     #[inline]
@@ -58562,7 +58562,7 @@ impl unique_ptr_TypedDomainConcept_WrapperKind {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u8>>
     }
 
     #[inline]
@@ -58597,7 +58597,7 @@ impl unique_ptr_TypedDomainConcept_GenericKind {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u32>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u32>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u32>>
     }
 
     #[inline]
@@ -58632,7 +58632,7 @@ impl unique_ptr_TypedDomainConcept_Nullability {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<bool>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<bool>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<bool>>
     }
 
     #[inline]
@@ -58667,7 +58667,7 @@ impl unique_ptr_TypedDomainConcept_WasmOpcode {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<u32>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u32>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<u32>>
     }
 
     #[inline]
@@ -59155,7 +59155,10 @@ impl __Cr_unique_ptr_3dab3<ObjectPropertiesResult, DebugHelperObjectPropertiesRe
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            DebugHelperObjectPropertiesResultDeleter::call(this as *mut DebugHelperObjectPropertiesResultDeleter, tmp);
+            DebugHelperObjectPropertiesResultDeleter::call(
+                &raw mut (*this).__ptr_ as *mut DebugHelperObjectPropertiesResultDeleter,
+                tmp,
+            );
         }
     }
 }
@@ -60448,7 +60451,7 @@ impl unique_ptr_TypedDomainConcept_Flag {
 
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut __Cr_default_delete_b7b17<TypedDomainConcept<i32>> {
-        this as *mut __Cr_default_delete_b7b17<TypedDomainConcept<i32>>
+        &raw mut (*this).__ptr_ as *mut __Cr_default_delete_b7b17<TypedDomainConcept<i32>>
     }
 
     #[inline]
@@ -60589,7 +60592,7 @@ impl __Cr_unique_ptr_3dab3<__shared_count, __release_shared_count> {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __release_shared_count::call(this as *mut __release_shared_count, tmp);
+            __release_shared_count::call(&raw mut (*this).__ptr_ as *mut __release_shared_count, tmp);
         }
     }
 }
@@ -60955,7 +60958,10 @@ impl __Cr_unique_ptr_3dab3<StackFrameResult, DebugHelperStackFrameResultDeleter>
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            DebugHelperStackFrameResultDeleter::call(this as *mut DebugHelperStackFrameResultDeleter, tmp);
+            DebugHelperStackFrameResultDeleter::call(
+                &raw mut (*this).__ptr_ as *mut DebugHelperStackFrameResultDeleter,
+                tmp,
+            );
         }
     }
 }
@@ -64210,11 +64216,8 @@ pub unsafe fn make_unique_map_string_i32_0() -> unique_ptr_map_string_i32 {
 
 #[inline]
 pub unsafe fn make_unique_3928(isolate: *mut Isolate, capacity: i32) -> __Cr_unique_ptr_2b6f_32b6f {
-    let p_1 = rt::operator_new(size_of::<ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10>>())
-        as *mut ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10>;
-    ContainerBackgroundThread::<DirectHandleSmallVector_HeapNumber_10>::local_ctor_Isolate_ptr_i32_8e95d(
-        p_1, isolate, capacity,
-    );
+    let p_1 = rt::operator_new(size_of::<ContainerBackgroundThread_8e12>()) as *mut ContainerBackgroundThread_8e12;
+    ContainerBackgroundThread_8e12::local_ctor_Isolate_ptr_i32_8e95d(p_1, isolate, capacity);
     __Cr_unique_ptr_2b6f_32b6f::new_165(p_1)
 }
 

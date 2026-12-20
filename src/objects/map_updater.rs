@@ -1856,14 +1856,14 @@ impl MapUpdater {
         rt::local!(backlog, SmallVector_Tagged_Map_64);
         SmallVector_Tagged_Map_64::ctor::<{ base_kInlineSize_092cb }>(backlog);
         let _backlog = rt::guard(backlog);
-        SmallVector_Tagged_Map_64::push_back(backlog, map.internal_op_deref_const_6bcd5());
+        SmallVector_Tagged_Map_64::base_push_back_T_935c9(backlog, map.internal_op_deref_const_6bcd5());
         rt::local!(sidestep_transition, SmallVector_Tagged_Map_16);
         SmallVector_Tagged_Map_16::ctor::<{ base_kInlineSize_d7631 }>(sidestep_transition);
         let _sidestep_transition = rt::guard(sidestep_transition);
         let mut i: usize = 0;
         while i < SmallVector_Tagged_Map_64::size(backlog) {
             let current = *SmallVector_Tagged_Map_64::op_index(backlog, i);
-            i = i.wrapping_add(1);
+            i += 1;
             let mut transitions = TransitionsAccessor::new(isolate, current, false);
             TransitionsAccessor::ForEachTransition_Lambda_Lambda(
                 &raw mut transitions,
@@ -1952,7 +1952,7 @@ pub struct MapUpdater_UpdateFieldType_Lambda_1297 {
 impl MapUpdater_UpdateFieldType_Lambda_1297 {
     #[inline]
     pub unsafe fn call(this: *const Self, target: internal_Tagged_c3d49<Map>) {
-        SmallVector_Tagged_Map_64::push_back((*this).backlog, target);
+        SmallVector_Tagged_Map_64::base_push_back_T_935c9((*this).backlog, target);
     }
 }
 
@@ -1971,7 +1971,7 @@ impl MapUpdater_UpdateFieldType_Lambda_1298 {
                     .op_arrow(),
             )
         {
-            SmallVector_Tagged_Map_16::push_back(
+            SmallVector_Tagged_Map_16::base_push_back_T_935c9(
                 (*this).sidestep_transition,
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(target, SourceLocation::CurrentIfDebug()),
             );

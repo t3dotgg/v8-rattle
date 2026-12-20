@@ -2049,7 +2049,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialized_Test {
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2174,7 +2174,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_materialized
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2295,8 +2295,8 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test {
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 false,
                 false,
-                995i32.wrapping_add(i),
-                (-1011i32).wrapping_sub(i),
+                995 + i,
+                -1011 - i,
             );
             let mut tester = Int32BinopInputShapeTester::new(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -2306,7 +2306,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test {
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2426,8 +2426,8 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test {
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 false,
                 true,
-                795i32.wrapping_add(i),
-                (-2011i32).wrapping_sub(i),
+                795 + i,
+                -2011 - i,
             );
             let mut tester = Int32BinopInputShapeTester::new(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -2437,7 +2437,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test {
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2557,8 +2557,8 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_T
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 true,
                 false,
-                695i32.wrapping_add(i),
-                (-3011i32).wrapping_sub(i),
+                695 + i,
+                -3011 - i,
             );
             let mut tester = Int32BinopInputShapeTester::new(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -2568,7 +2568,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_T
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2689,8 +2689,8 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 true,
                 true,
-                595i32.wrapping_add(i),
-                (-4011i32).wrapping_sub(i),
+                595 + i,
+                -4011 - i,
             );
             let mut tester = Int32BinopInputShapeTester::new(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -2700,7 +2700,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2897,12 +2897,12 @@ impl BranchCombineTest_BranchCombineFloat64Compares_Test {
                             CallHelper::<i32>::compiler_Call_27_e7059(m as *mut CallHelper<i32>),
                         );
                         rt::check!(_cmp, V8_Fatal, c"expected == m.Call()");
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
     }
 }

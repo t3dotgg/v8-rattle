@@ -4,17 +4,15 @@
 //
 // From src/builtins/builtins-global.cc
 
-use crate::lib::tuple::tuple_1999;
+use crate::lib::__utility::pair::pair_MaybeDirectHandle_String__bool;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::builtins::builtins::{Builtins, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::common::globals::{NO_PARSE_RESTRICTION, kNoSourcePosition};
-use crate::src::copies::lib::tuple::tie_MaybeDirectHandle_String__bool;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
-use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject};
@@ -220,21 +218,16 @@ pub unsafe fn Builtin_Impl_GlobalEval(args: BuiltinArguments, isolate: *mut Isol
     // Run embedder pre-checks before executing eval. If the argument is a
     // non-String (or other object the embedder doesn't know to handle), then
     // return it directly.
-    let mut source = MaybeDirectHandle::<String_>::new();
-    let mut unhandled_object = false;
-    let mut t_2 = Compiler::ValidateDynamicCompilationSource(
-        isolate,
-        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NativeContext>(
-            JSFunction::native_context(target.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    let pair_MaybeDirectHandle_String__bool { first: source, second: unhandled_object } =
+        Compiler::ValidateDynamicCompilationSource(
             isolate,
-        ),
-        x,
-        false,
-    );
-    tuple_1999::op_assign_MaybeDirectHandle_String__bool_0(
-        &mut tie_MaybeDirectHandle_String__bool(&raw mut source, &raw mut unhandled_object),
-        &raw mut t_2,
-    );
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NativeContext>(
+                JSFunction::native_context(target.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                isolate,
+            ),
+            x,
+            false,
+        );
     if unhandled_object {
         return x.internal_op_deref_const_2e33d();
     }

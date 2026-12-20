@@ -159,7 +159,7 @@ impl NodeCacheTest_Int32Constant_back_to_back_Test {
                     }
                 }
             }
-            i = i.wrapping_add(3315177);
+            i += 3315177;
         }
     }
 }
@@ -276,7 +276,7 @@ impl NodeCacheTest_Int32Constant_five_Test {
             let p_1 = (nodes as *mut *mut Node).add(i);
             *p_1 = node;
             *NodeCache::<i32>::Find(cache, k) = *p_1;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const constants) {
@@ -308,7 +308,7 @@ impl NodeCacheTest_Int32Constant_five_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -416,12 +416,12 @@ impl NodeCacheTest_Int32Constant_hits_Test {
         NodeCache::<i32>::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let _cache = rt::guard(cache);
         let kSize: i32 = 1500;
-        let nodes = Zone::AllocateArray::<*mut Node>(
+        let nodes = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kSize as usize,
         );
         for i in 0..kSize {
-            let v = i.wrapping_mul(-55);
+            let v = i * -55;
             *nodes.offset(i as isize) = TFGraph::NewNode(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), v),
@@ -430,7 +430,7 @@ impl NodeCacheTest_Int32Constant_hits_Test {
         }
         let mut hits: i32 = 0;
         for i in 0..kSize {
-            let v = i.wrapping_mul(-55);
+            let v = i * -55;
             let pos = NodeCache::<i32>::Find(cache, v);
             if !(*pos).is_null() {
                 {
@@ -660,7 +660,7 @@ impl NodeCacheTest_Int64Constant_back_to_back_Test {
                     }
                 }
             }
-            i = i.wrapping_add(3315177);
+            i += 3315177;
         }
     }
 }
@@ -766,12 +766,12 @@ impl NodeCacheTest_Int64Constant_hits_Test {
         NodeCache::<isize>::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let _cache = rt::guard(cache);
         let kSize: i32 = 1500;
-        let nodes = Zone::AllocateArray::<*mut Node>(
+        let nodes = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kSize as usize,
         );
         for i in 0..kSize {
-            let v = (i as isize).wrapping_mul(5003001);
+            let v = i as isize * 5003001;
             *nodes.offset(i as isize) = TFGraph::NewNode(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), i),
@@ -780,7 +780,7 @@ impl NodeCacheTest_Int64Constant_hits_Test {
         }
         let mut hits: i32 = 0;
         for i in 0..kSize {
-            let v = (i as isize).wrapping_mul(5003001);
+            let v = i as isize * 5003001;
             let pos = NodeCache::<isize>::Find_isize(cache, v);
             if !(*pos).is_null() {
                 {
@@ -1017,7 +1017,7 @@ impl NodeCacheTest_GetCachedNodes_int32_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1201,7 +1201,7 @@ impl NodeCacheTest_GetCachedNodes_int64_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

@@ -52,7 +52,7 @@ pub unsafe fn DecodeUtf16(bytes: *const vector_JsType, output: *mut vector_BigO)
     while i < vector_u16::size(utf16) {
         let b = *vector_u16::op_index(utf16, i);
         if Utf16::IsLeadSurrogate(b as i32) {
-            i = i.wrapping_add(1);
+            i += 1;
             vector_BigO::__Cr_push_back_T_780bf(
                 output,
                 Utf16::CombineSurrogatePair(b as u32, *vector_u16::op_index(utf16, i) as u32) as u32,
@@ -122,7 +122,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
         rt::local!(data, [UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase; 7]);
         {
             let t_7: [u8; 1] = [0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*(data as *mut UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase)).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_7 as *const u8, __size_: 1 },
             );
@@ -133,7 +133,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
             );
             let v_1 = (data as *mut UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase).add(1);
             let t_9: [u8; 2] = [0xC2, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_1).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_9 as *const u8, __size_: 2 },
             );
@@ -144,7 +144,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
             );
             let v_2 = (data as *mut UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase).add(2);
             let t_11: [u8; 3] = [0xE0, 0xA0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_2).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_11 as *const u8, __size_: 3 },
             );
@@ -155,7 +155,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
             );
             let v_3 = (data as *mut UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase).add(3);
             let t_13: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_3).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_13 as *const u8, __size_: 4 },
             );
@@ -166,7 +166,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
             );
             let v_4 = (data as *mut UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase).add(4);
             let t_15: [u8; 3] = [0xE0, 0xA0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_4).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_15 as *const u8, __size_: 3 },
             );
@@ -177,7 +177,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
             );
             let v_5 = (data as *mut UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase).add(5);
             let t_17: [u8; 2] = [0xC2, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_5).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_17 as *const u8, __size_: 2 },
             );
@@ -188,7 +188,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
             );
             let v_6 = (data as *mut UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase).add(6);
             let t_19: [u8; 1] = [0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_6).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_19 as *const u8, __size_: 1 },
             );
@@ -308,7 +308,7 @@ impl rt::Destroy for UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase {
 impl UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).bytes, &raw const (*p1).bytes);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).bytes, &raw const (*p1).bytes);
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*this).unicode_expected, &raw const (*p1).unicode_expected);
     }
 
@@ -362,7 +362,7 @@ impl UnicodeTest_SurrogateOverrunsBuffer_Test {
         {
             let mut t_2 = rt::room!([u8; 6]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -572,7 +572,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
         rt::local!(data, [UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase; 132]);
         {
             let t_132: [u8; 11] = [0xCE, 0xBA, 0xE1, 0xBD, 0xB9, 0xCF, 0x83, 0xCE, 0xBC, 0xCE, 0xB5];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*(data
                     as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase))
                     .bytes,
@@ -589,7 +589,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(1);
             let t_134: [u8; 1] = [0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_1).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_134 as *const u8, __size_: 1 },
             );
@@ -602,7 +602,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(2);
             let t_136: [u8; 2] = [0xC2, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_2).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_136 as *const u8, __size_: 2 },
             );
@@ -615,7 +615,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(3);
             let t_138: [u8; 3] = [0xE0, 0xA0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_3).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_138 as *const u8, __size_: 3 },
             );
@@ -628,7 +628,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(4);
             let t_140: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_4).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_140 as *const u8, __size_: 4 },
             );
@@ -641,7 +641,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(5);
             let t_142: [u8; 5] = [0xF8, 0x88, 0x80, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_5).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_142 as *const u8, __size_: 5 },
             );
@@ -654,7 +654,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(6);
             let t_144: [u8; 6] = [0xFC, 0x84, 0x80, 0x80, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_6).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_144 as *const u8, __size_: 6 },
             );
@@ -667,7 +667,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(7);
             let t_146: [u8; 1] = [0x7F];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_7).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_146 as *const u8, __size_: 1 },
             );
@@ -680,7 +680,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(8);
             let t_148: [u8; 2] = [0xDF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_8).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_148 as *const u8, __size_: 2 },
             );
@@ -693,7 +693,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(9);
             let t_150: [u8; 3] = [0xEF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_9).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_150 as *const u8, __size_: 3 },
             );
@@ -706,7 +706,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(10);
             let t_152: [u8; 4] = [0xF7, 0xBF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_10).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_152 as *const u8, __size_: 4 },
             );
@@ -719,7 +719,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(11);
             let t_154: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_11).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_154 as *const u8, __size_: 5 },
             );
@@ -732,7 +732,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(12);
             let t_156: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_12).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_156 as *const u8, __size_: 6 },
             );
@@ -745,7 +745,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(13);
             let t_158: [u8; 3] = [0xED, 0x9F, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_13).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_158 as *const u8, __size_: 3 },
             );
@@ -758,7 +758,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(14);
             let t_160: [u8; 3] = [0xEE, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_14).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_160 as *const u8, __size_: 3 },
             );
@@ -771,7 +771,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(15);
             let t_162: [u8; 3] = [0xEF, 0xBF, 0xBD];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_15).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_162 as *const u8, __size_: 3 },
             );
@@ -784,7 +784,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(16);
             let t_164: [u8; 4] = [0xF4, 0x8F, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_16).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_164 as *const u8, __size_: 4 },
             );
@@ -797,7 +797,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(17);
             let t_166: [u8; 4] = [0xF4, 0x90, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_17).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_166 as *const u8, __size_: 4 },
             );
@@ -810,7 +810,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(18);
             let t_168: [u8; 1] = [0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_18).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_168 as *const u8, __size_: 1 },
             );
@@ -823,7 +823,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(19);
             let t_170: [u8; 1] = [0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_19).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_170 as *const u8, __size_: 1 },
             );
@@ -836,7 +836,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(20);
             let t_172: [u8; 2] = [0x80, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_20).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_172 as *const u8, __size_: 2 },
             );
@@ -849,7 +849,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(21);
             let t_174: [u8; 3] = [0x80, 0xBF, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_21).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_174 as *const u8, __size_: 3 },
             );
@@ -862,7 +862,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(22);
             let t_176: [u8; 4] = [0x80, 0xBF, 0x80, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_22).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_176 as *const u8, __size_: 4 },
             );
@@ -875,7 +875,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(23);
             let t_178: [u8; 5] = [0x80, 0xBF, 0x80, 0xBF, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_23).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_178 as *const u8, __size_: 5 },
             );
@@ -888,7 +888,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(24);
             let t_180: [u8; 6] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_24).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_180 as *const u8, __size_: 6 },
             );
@@ -901,7 +901,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(25);
             let t_182: [u8; 7] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_25).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_182 as *const u8, __size_: 7 },
             );
@@ -919,7 +919,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8, 0xA9, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2,
                 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_26).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_184 as *const u8, __size_: 64 },
             );
@@ -947,7 +947,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 0xD0, 0xB3, 0xD0, 0xB4, 0xD0, 0xB5, 0xD0, 0xB6, 0xD0, 0xB7, 0xD0, 0xB8, 0xD0, 0xB9, 0xD0, 0xBA, 0xD0,
                 0xBB, 0xD0, 0xBC, 0xD0, 0xBD, 0xD0, 0xBE, 0xD0, 0xBF,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_27).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_186 as *const u8, __size_: 128 },
             );
@@ -971,7 +971,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 0xD1, 0x20, 0xD2, 0x20, 0xD3, 0x20, 0xD4, 0x20, 0xD5, 0x20, 0xD6, 0x20, 0xD7, 0x20, 0xD8, 0x20, 0xD9,
                 0x20, 0xDA, 0x20, 0xDB, 0x20, 0xDC, 0x20, 0xDD, 0x20, 0xDE, 0x20, 0xDF, 0x20,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_28).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_188 as *const u8, __size_: 64 },
             );
@@ -993,7 +993,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 0xE0, 0x20, 0xE1, 0x20, 0xE2, 0x20, 0xE3, 0x20, 0xE4, 0x20, 0xE5, 0x20, 0xE6, 0x20, 0xE7, 0x20, 0xE8,
                 0x20, 0xE9, 0x20, 0xEA, 0x20, 0xEB, 0x20, 0xEC, 0x20, 0xED, 0x20, 0xEE, 0x20, 0xEF, 0x20,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_29).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_190 as *const u8, __size_: 32 },
             );
@@ -1011,7 +1011,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 .add(30);
             let t_192: [u8; 16] =
                 [0xF0, 0x20, 0xF1, 0x20, 0xF2, 0x20, 0xF3, 0x20, 0xF4, 0x20, 0xF5, 0x20, 0xF6, 0x20, 0xF7, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_30).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_192 as *const u8, __size_: 16 },
             );
@@ -1027,7 +1027,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(31);
             let t_194: [u8; 8] = [0xF8, 0x20, 0xF9, 0x20, 0xFA, 0x20, 0xFB, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_31).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_194 as *const u8, __size_: 8 },
             );
@@ -1040,7 +1040,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(32);
             let t_196: [u8; 4] = [0xFC, 0x20, 0xFD, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_32).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_196 as *const u8, __size_: 4 },
             );
@@ -1053,7 +1053,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(33);
             let t_198: [u8; 1] = [0xC0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_33).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_198 as *const u8, __size_: 1 },
             );
@@ -1066,7 +1066,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(34);
             let t_200: [u8; 1] = [0xDF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_34).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_200 as *const u8, __size_: 1 },
             );
@@ -1079,7 +1079,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(35);
             let t_202: [u8; 2] = [0xE8, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_35).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_202 as *const u8, __size_: 2 },
             );
@@ -1092,7 +1092,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(36);
             let t_204: [u8; 2] = [0xE0, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_36).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_204 as *const u8, __size_: 2 },
             );
@@ -1105,7 +1105,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(37);
             let t_206: [u8; 2] = [0xEF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_37).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_206 as *const u8, __size_: 2 },
             );
@@ -1118,7 +1118,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(38);
             let t_208: [u8; 2] = [0xE0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_38).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_208 as *const u8, __size_: 2 },
             );
@@ -1131,7 +1131,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(39);
             let t_210: [u8; 3] = [0xF1, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_39).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_210 as *const u8, __size_: 3 },
             );
@@ -1144,7 +1144,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(40);
             let t_212: [u8; 3] = [0xF4, 0x8F, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_40).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_212 as *const u8, __size_: 3 },
             );
@@ -1157,7 +1157,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(41);
             let t_214: [u8; 3] = [0xF0, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_41).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_214 as *const u8, __size_: 3 },
             );
@@ -1170,7 +1170,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(42);
             let t_216: [u8; 4] = [0xF8, 0x80, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_42).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_216 as *const u8, __size_: 4 },
             );
@@ -1183,7 +1183,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(43);
             let t_218: [u8; 4] = [0xFB, 0xBF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_43).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_218 as *const u8, __size_: 4 },
             );
@@ -1196,7 +1196,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(44);
             let t_220: [u8; 5] = [0xFC, 0x80, 0x80, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_44).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_220 as *const u8, __size_: 5 },
             );
@@ -1209,7 +1209,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(45);
             let t_222: [u8; 5] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_45).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_222 as *const u8, __size_: 5 },
             );
@@ -1226,7 +1226,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 0x80, 0x80, 0xF8, 0x80, 0x80, 0x80, 0xFB, 0xBF, 0xBF, 0xBF, 0xFC, 0x80, 0x80, 0x80, 0x80, 0xFD, 0xBF,
                 0xBF, 0xBF, 0xBF,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_46).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_224 as *const u8, __size_: 37 },
             );
@@ -1243,7 +1243,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(47);
             let t_226: [u8; 2] = [0xC0, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_47).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_226 as *const u8, __size_: 2 },
             );
@@ -1256,7 +1256,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(48);
             let t_228: [u8; 2] = [0xDF, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_48).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_228 as *const u8, __size_: 2 },
             );
@@ -1269,7 +1269,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(49);
             let t_230: [u8; 3] = [0xE8, 0x80, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_49).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_230 as *const u8, __size_: 3 },
             );
@@ -1282,7 +1282,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(50);
             let t_232: [u8; 3] = [0xE0, 0xBF, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_50).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_232 as *const u8, __size_: 3 },
             );
@@ -1295,7 +1295,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(51);
             let t_234: [u8; 3] = [0xEF, 0xBF, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_51).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_234 as *const u8, __size_: 3 },
             );
@@ -1308,7 +1308,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(52);
             let t_236: [u8; 3] = [0xE0, 0x80, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_52).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_236 as *const u8, __size_: 3 },
             );
@@ -1321,7 +1321,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(53);
             let t_238: [u8; 4] = [0xF1, 0x80, 0x80, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_53).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_238 as *const u8, __size_: 4 },
             );
@@ -1334,7 +1334,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(54);
             let t_240: [u8; 4] = [0xF4, 0x8F, 0xBF, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_54).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_240 as *const u8, __size_: 4 },
             );
@@ -1347,7 +1347,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(55);
             let t_242: [u8; 4] = [0xF0, 0x80, 0x80, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_55).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_242 as *const u8, __size_: 4 },
             );
@@ -1360,7 +1360,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(56);
             let t_244: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_56).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_244 as *const u8, __size_: 5 },
             );
@@ -1373,7 +1373,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(57);
             let t_246: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_57).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_246 as *const u8, __size_: 5 },
             );
@@ -1386,7 +1386,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(58);
             let t_248: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_58).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_248 as *const u8, __size_: 6 },
             );
@@ -1399,7 +1399,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(59);
             let t_250: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0x20];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_59).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_250 as *const u8, __size_: 6 },
             );
@@ -1412,7 +1412,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(60);
             let t_252: [u8; 1] = [0xFE];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_60).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_252 as *const u8, __size_: 1 },
             );
@@ -1425,7 +1425,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(61);
             let t_254: [u8; 1] = [0xFF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_61).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_254 as *const u8, __size_: 1 },
             );
@@ -1438,7 +1438,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(62);
             let t_256: [u8; 4] = [0xFE, 0xFE, 0xFF, 0xFF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_62).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_256 as *const u8, __size_: 4 },
             );
@@ -1451,7 +1451,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(63);
             let t_258: [u8; 1] = [0xC0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_63).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_258 as *const u8, __size_: 1 },
             );
@@ -1464,7 +1464,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(64);
             let t_260: [u8; 2] = [0xC0, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_64).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_260 as *const u8, __size_: 2 },
             );
@@ -1477,7 +1477,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(65);
             let t_262: [u8; 1] = [0xC1];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_65).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_262 as *const u8, __size_: 1 },
             );
@@ -1490,7 +1490,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(66);
             let t_264: [u8; 2] = [0xC1, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_66).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_264 as *const u8, __size_: 2 },
             );
@@ -1503,7 +1503,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(67);
             let t_266: [u8; 1] = [0xF5];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_67).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_266 as *const u8, __size_: 1 },
             );
@@ -1516,7 +1516,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(68);
             let t_268: [u8; 4] = [0xF5, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_68).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_268 as *const u8, __size_: 4 },
             );
@@ -1529,7 +1529,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(69);
             let t_270: [u8; 1] = [0xF6];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_69).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_270 as *const u8, __size_: 1 },
             );
@@ -1542,7 +1542,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(70);
             let t_272: [u8; 4] = [0xF6, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_70).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_272 as *const u8, __size_: 4 },
             );
@@ -1555,7 +1555,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(71);
             let t_274: [u8; 1] = [0xF7];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_71).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_274 as *const u8, __size_: 1 },
             );
@@ -1568,7 +1568,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(72);
             let t_276: [u8; 4] = [0xF7, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_72).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_276 as *const u8, __size_: 4 },
             );
@@ -1581,7 +1581,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(73);
             let t_278: [u8; 1] = [0xF8];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_73).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_278 as *const u8, __size_: 1 },
             );
@@ -1594,7 +1594,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(74);
             let t_280: [u8; 4] = [0xF8, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_74).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_280 as *const u8, __size_: 4 },
             );
@@ -1607,7 +1607,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(75);
             let t_282: [u8; 1] = [0xF9];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_75).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_282 as *const u8, __size_: 1 },
             );
@@ -1620,7 +1620,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(76);
             let t_284: [u8; 4] = [0xF9, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_76).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_284 as *const u8, __size_: 4 },
             );
@@ -1633,7 +1633,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(77);
             let t_286: [u8; 1] = [0xFA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_77).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_286 as *const u8, __size_: 1 },
             );
@@ -1646,7 +1646,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(78);
             let t_288: [u8; 4] = [0xFA, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_78).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_288 as *const u8, __size_: 4 },
             );
@@ -1659,7 +1659,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(79);
             let t_290: [u8; 1] = [0xFB];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_79).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_290 as *const u8, __size_: 1 },
             );
@@ -1672,7 +1672,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(80);
             let t_292: [u8; 4] = [0xFB, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_80).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_292 as *const u8, __size_: 4 },
             );
@@ -1685,7 +1685,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(81);
             let t_294: [u8; 1] = [0xFC];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_81).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_294 as *const u8, __size_: 1 },
             );
@@ -1698,7 +1698,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(82);
             let t_296: [u8; 4] = [0xFC, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_82).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_296 as *const u8, __size_: 4 },
             );
@@ -1711,7 +1711,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(83);
             let t_298: [u8; 1] = [0xFD];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_83).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_298 as *const u8, __size_: 1 },
             );
@@ -1724,7 +1724,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(84);
             let t_300: [u8; 4] = [0xFD, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_84).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_300 as *const u8, __size_: 4 },
             );
@@ -1737,7 +1737,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(85);
             let t_302: [u8; 1] = [0xFE];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_85).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_302 as *const u8, __size_: 1 },
             );
@@ -1750,7 +1750,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(86);
             let t_304: [u8; 4] = [0xFE, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_86).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_304 as *const u8, __size_: 4 },
             );
@@ -1763,7 +1763,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(87);
             let t_306: [u8; 1] = [0xFF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_87).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_306 as *const u8, __size_: 1 },
             );
@@ -1776,7 +1776,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(88);
             let t_308: [u8; 4] = [0xFF, 0xAA, 0xAA, 0xAA];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_88).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_308 as *const u8, __size_: 4 },
             );
@@ -1789,7 +1789,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(89);
             let t_310: [u8; 2] = [0xC0, 0xAF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_89).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_310 as *const u8, __size_: 2 },
             );
@@ -1802,7 +1802,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(90);
             let t_312: [u8; 3] = [0xE0, 0x80, 0xAF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_90).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_312 as *const u8, __size_: 3 },
             );
@@ -1815,7 +1815,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(91);
             let t_314: [u8; 4] = [0xF0, 0x80, 0x80, 0xAF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_91).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_314 as *const u8, __size_: 4 },
             );
@@ -1828,7 +1828,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(92);
             let t_316: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0xAF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_92).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_316 as *const u8, __size_: 5 },
             );
@@ -1841,7 +1841,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(93);
             let t_318: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0xAF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_93).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_318 as *const u8, __size_: 6 },
             );
@@ -1854,7 +1854,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(94);
             let t_320: [u8; 2] = [0xC1, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_94).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_320 as *const u8, __size_: 2 },
             );
@@ -1867,7 +1867,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(95);
             let t_322: [u8; 3] = [0xE0, 0x9F, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_95).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_322 as *const u8, __size_: 3 },
             );
@@ -1880,7 +1880,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(96);
             let t_324: [u8; 4] = [0xF0, 0x8F, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_96).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_324 as *const u8, __size_: 4 },
             );
@@ -1893,7 +1893,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(97);
             let t_326: [u8; 5] = [0xF8, 0x87, 0xBF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_97).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_326 as *const u8, __size_: 5 },
             );
@@ -1906,7 +1906,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(98);
             let t_328: [u8; 6] = [0xFC, 0x83, 0xBF, 0xBF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_98).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_328 as *const u8, __size_: 6 },
             );
@@ -1919,7 +1919,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(99);
             let t_330: [u8; 2] = [0xC0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_99).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_330 as *const u8, __size_: 2 },
             );
@@ -1932,7 +1932,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(100);
             let t_332: [u8; 3] = [0xE0, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_100).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_332 as *const u8, __size_: 3 },
             );
@@ -1945,7 +1945,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(101);
             let t_334: [u8; 4] = [0xF0, 0x80, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_101).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_334 as *const u8, __size_: 4 },
             );
@@ -1958,7 +1958,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(102);
             let t_336: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_102).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_336 as *const u8, __size_: 5 },
             );
@@ -1971,7 +1971,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(103);
             let t_338: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_103).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_338 as *const u8, __size_: 6 },
             );
@@ -1984,7 +1984,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(104);
             let t_340: [u8; 3] = [0xED, 0xA0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_104).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_340 as *const u8, __size_: 3 },
             );
@@ -1997,7 +1997,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(105);
             let t_342: [u8; 3] = [0xED, 0xA0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_105).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_342 as *const u8, __size_: 3 },
             );
@@ -2010,7 +2010,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(106);
             let t_344: [u8; 3] = [0xED, 0xAD, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_106).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_344 as *const u8, __size_: 3 },
             );
@@ -2023,7 +2023,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(107);
             let t_346: [u8; 3] = [0xED, 0xAE, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_107).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_346 as *const u8, __size_: 3 },
             );
@@ -2036,7 +2036,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(108);
             let t_348: [u8; 3] = [0xED, 0xAF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_108).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_348 as *const u8, __size_: 3 },
             );
@@ -2049,7 +2049,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(109);
             let t_350: [u8; 3] = [0xED, 0xB0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_109).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_350 as *const u8, __size_: 3 },
             );
@@ -2062,7 +2062,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(110);
             let t_352: [u8; 3] = [0xED, 0xBE, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_110).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_352 as *const u8, __size_: 3 },
             );
@@ -2075,7 +2075,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(111);
             let t_354: [u8; 3] = [0xED, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_111).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_354 as *const u8, __size_: 3 },
             );
@@ -2088,7 +2088,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(112);
             let t_356: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xB0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_112).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_356 as *const u8, __size_: 6 },
             );
@@ -2101,7 +2101,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(113);
             let t_358: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_113).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_358 as *const u8, __size_: 6 },
             );
@@ -2114,7 +2114,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(114);
             let t_360: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xB0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_114).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_360 as *const u8, __size_: 6 },
             );
@@ -2127,7 +2127,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(115);
             let t_362: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_115).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_362 as *const u8, __size_: 6 },
             );
@@ -2140,7 +2140,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(116);
             let t_364: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xB0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_116).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_364 as *const u8, __size_: 6 },
             );
@@ -2153,7 +2153,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(117);
             let t_366: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_117).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_366 as *const u8, __size_: 6 },
             );
@@ -2166,7 +2166,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(118);
             let t_368: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xB0, 0x80];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_118).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_368 as *const u8, __size_: 6 },
             );
@@ -2179,7 +2179,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(119);
             let t_370: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_119).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_370 as *const u8, __size_: 6 },
             );
@@ -2192,7 +2192,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(120);
             let t_372: [u8; 2] = [0xED, 0xA0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_120).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_372 as *const u8, __size_: 2 },
             );
@@ -2205,7 +2205,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(121);
             let t_374: [u8; 2] = [0xED, 0xA0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_121).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_374 as *const u8, __size_: 2 },
             );
@@ -2218,7 +2218,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(122);
             let t_376: [u8; 2] = [0xED, 0xAD];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_122).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_376 as *const u8, __size_: 2 },
             );
@@ -2231,7 +2231,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(123);
             let t_378: [u8; 2] = [0xED, 0xAE];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_123).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_378 as *const u8, __size_: 2 },
             );
@@ -2244,7 +2244,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(124);
             let t_380: [u8; 2] = [0xED, 0xAF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_124).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_380 as *const u8, __size_: 2 },
             );
@@ -2257,7 +2257,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(125);
             let t_382: [u8; 2] = [0xED, 0xB0];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_125).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_382 as *const u8, __size_: 2 },
             );
@@ -2270,7 +2270,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(126);
             let t_384: [u8; 2] = [0xED, 0xBE];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_126).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_384 as *const u8, __size_: 2 },
             );
@@ -2283,7 +2283,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(127);
             let t_386: [u8; 2] = [0xED, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_127).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_386 as *const u8, __size_: 2 },
             );
@@ -2296,7 +2296,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(128);
             let t_388: [u8; 3] = [0xEF, 0xBF, 0xBE];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_128).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_388 as *const u8, __size_: 3 },
             );
@@ -2309,7 +2309,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 as *mut UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase)
                 .add(129);
             let t_390: [u8; 3] = [0xEF, 0xBF, 0xBF];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_129).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_390 as *const u8, __size_: 3 },
             );
@@ -2329,7 +2329,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 0xA6, 0xEF, 0xB7, 0xA7, 0xEF, 0xB7, 0xA8, 0xEF, 0xB7, 0xA9, 0xEF, 0xB7, 0xAA, 0xEF, 0xB7, 0xAB, 0xEF,
                 0xB7, 0xAC, 0xEF, 0xB7, 0xAD, 0xEF, 0xB7, 0xAE, 0xEF, 0xB7, 0xAF,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_130).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_392 as *const u8, __size_: 96 },
             );
@@ -2351,7 +2351,7 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
                 0xBF, 0xBE, 0xF1, 0x9F, 0xBF, 0xBF, 0xF1, 0xAF, 0xBF, 0xBE, 0xF1, 0xAF, 0xBF, 0xBF, 0xF1, 0xBF, 0xBF,
                 0xBE, 0xF1, 0xBF, 0xBF, 0xBF, 0xF2, 0x8F, 0xBF, 0xBE, 0xF2, 0x8F, 0xBF, 0xBF,
             ];
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 &raw mut (*v_131).bytes,
                 initializer_list::<u8> { __begin_: &raw const t_394 as *const u8, __size_: 64 },
             );
@@ -2515,7 +2515,7 @@ impl rt::Destroy for UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Deco
 impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).bytes, &raw const (*p1).bytes);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).bytes, &raw const (*p1).bytes);
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*this).unicode_expected, &raw const (*p1).unicode_expected);
     }
 

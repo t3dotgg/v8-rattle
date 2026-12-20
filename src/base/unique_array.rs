@@ -4,7 +4,7 @@
 //
 // From src/base/unique-array.h
 
-use crate::lib::__algorithm::equal::{__Cr_equal_T_T_T_T_315_1a62f, __Cr_equal_T_T_T_T_315_60a8b};
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_6a32d;
 use crate::lib::__algorithm::fill_n::fill_n_T_usize_T_67;
 use crate::lib::__iterator::data::{
     __Cr_data_T_31_0dfef, __Cr_data_T_31_1abc7, __Cr_data_T_31_4bc01, __Cr_data_T_31_cfca7, __Cr_data_T_31_f04cd,
@@ -21,9 +21,10 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__vector::vector::vector_BigO;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::src::base::algorithm::Copy_;
+use crate::src::base::algorithm::{base_Copy__T_T_T_31_09d57, base_Copy__T_T_T_31_963a7};
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileTaskState;
+use crate::src::copies::lib::__algorithm::equal::equal_const_i32_ptr_84e4;
 use crate::src::copies::lib::__iterator::size::size_ZoneBuffer;
 use crate::src::copies::lib::__memory::unique_ptr::{
     make_unique_18cf, make_unique_WasmDeoptEntry_array_0, make_unique_a40d,
@@ -117,24 +118,27 @@ impl<T: Copy> UniqueArray<T> {
 
     /// Allocates a new array containing the specified collection of values.
     #[inline]
-    pub unsafe fn CopiedFrom_usize(ret: *mut Self, data: *const T, size: usize)
+    pub unsafe fn base_CopiedFrom_T_usize_1ef89(ret: *mut Self, data: *const T, size: usize)
     where
         UniqueArray<T>: rt::Destroy,
         __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
     {
         Self::base_NewForOverwrite_usize_e4919(ret, size);
         let _result = rt::guard(ret);
-        Copy_::<T>(data, data.add(size), Self::begin(ret));
+        base_Copy__T_T_T_31_09d57::<T>(data, data.add(size), Self::begin(ret));
         core::mem::forget(_result);
     }
 
     #[inline]
-    pub unsafe fn CopiedFrom(ret: *mut Self, that: __Cr_span_af3c9<T, *const T>)
+    pub unsafe fn base_CopiedFrom_T_usize_261f5(ret: *mut Self, data: *const T, size: usize)
     where
         UniqueArray<T>: rt::Destroy,
         __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
     {
-        Self::CopiedFrom_usize(ret, that.data(), that.size());
+        Self::base_NewForOverwrite_usize_e4919(ret, size);
+        let _result = rt::guard(ret);
+        base_Copy__T_T_T_31_963a7::<T>(data, data.add(size), Self::begin(ret));
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -511,8 +515,15 @@ impl UniqueArray<WasmCodeRange> {
     pub unsafe fn CopiedFrom_WasmCodeRange_ptr(ret: *mut Self, data: *const WasmCodeRange, size: usize) {
         Self::base_NewForOverwrite_usize_50894(ret, size);
         let _result = rt::guard(ret);
-        Copy_::<WasmCodeRange>(data, data.add(size), Self::begin(ret));
+        base_Copy__T_T_T_31_963a7::<WasmCodeRange>(data, data.add(size), Self::begin(ret));
         core::mem::forget(_result);
+    }
+}
+
+impl UniqueArray<u8> {
+    #[inline]
+    pub unsafe fn CopiedFrom(ret: *mut Self, that: __Cr_span_af3c9<u8, *const u8>) {
+        Self::base_CopiedFrom_T_usize_1ef89(ret, that.data(), that.size());
     }
 }
 
@@ -553,7 +564,7 @@ impl UniqueArray<u8, *const u8> {
 
 #[inline]
 pub unsafe fn op_eq<T: Copy>(lhs: *const UniqueArray<T>, rhs: *const UniqueArray<T>) -> bool {
-    __Cr_equal_T_T_T_T_315_1a62f::<T>(
+    __Cr_equal_T_T_T_T_315_6a32d::<T>(
         <UniqueArray<T>>::begin(lhs),
         <UniqueArray<T>>::base_end_const_b725b(lhs),
         <UniqueArray<T>>::begin(rhs),
@@ -562,10 +573,10 @@ pub unsafe fn op_eq<T: Copy>(lhs: *const UniqueArray<T>, rhs: *const UniqueArray
 }
 
 #[inline]
-pub unsafe fn op_eq_173<T: Copy>(lhs: *const UniqueArray<T, *const T>, rhs: __Cr_span_af3c9<T, *const T>) -> bool {
-    __Cr_equal_T_T_T_T_315_60a8b::<T>(
-        UniqueArray::<T, *const T>::begin(lhs),
-        UniqueArray::<T, *const T>::base_end_const_300d1(lhs),
+pub unsafe fn op_eq_const_i32(lhs: *const UniqueArray<i32, *const i32>, rhs: __Cr_span_af3c9<i32, *const i32>) -> bool {
+    equal_const_i32_ptr_84e4(
+        UniqueArray::<i32, *const i32>::begin(lhs),
+        UniqueArray::<i32, *const i32>::base_end_const_300d1(lhs),
         rhs.begin(),
         rhs.__Cr_end_const_2c54d(),
     )
@@ -574,12 +585,21 @@ pub unsafe fn op_eq_173<T: Copy>(lhs: *const UniqueArray<T, *const T>, rhs: __Cr
 /// Construct a UniqueArray from a start pointer and a size.
 /// The data will be copied.
 #[inline]
-pub unsafe fn UniqueCopyOf_usize<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
+pub unsafe fn base_UniqueCopyOf_T_usize_181_0ae59<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
 where
     UniqueArray<T>: rt::Destroy,
     __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
-    <UniqueArray<T>>::CopiedFrom_usize(ret, data, size);
+    <UniqueArray<T>>::base_CopiedFrom_T_usize_1ef89(ret, data, size);
+}
+
+#[inline]
+pub unsafe fn base_UniqueCopyOf_T_usize_181_41b79<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
+where
+    UniqueArray<T>: rt::Destroy,
+    __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
+{
+    <UniqueArray<T>>::base_CopiedFrom_T_usize_261f5(ret, data, size);
 }
 
 #[inline]
@@ -595,35 +615,32 @@ pub unsafe fn UniqueCopyOf_WasmCodeRange(
 /// std::size (e.g. an array, or a container providing a `data()` and `size()`
 /// accessor). The data will be copied.
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_0cccf<T: Copy, const N: usize>(ret: *mut UniqueArray<T>, c: *const [T; N])
-where
-    UniqueArray<T>: rt::Destroy,
-    __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-{
-    UniqueCopyOf_usize::<T>(ret, __Cr_data_T_37_40e5b::<T, N>(c), size_34::<T, N>(c));
-}
-
-#[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_66395<T: Copy>(ret: *mut UniqueArray<T>, c: __Cr_span_af3c9<T, *const T>)
-where
-    UniqueArray<T>: rt::Destroy,
-    __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-{
-    UniqueCopyOf_usize::<T>(ret, __Cr_data_T_31_0dfef::<T>(c), __Cr_size_T_29_1840f::<T>(c));
+pub unsafe fn UniqueCopyOf_span_const_u8(ret: *mut UniqueArray<u8>, c: __Cr_span_af3c9<u8, *const u8>) {
+    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_0dfef::<u8>(c), __Cr_size_T_29_1840f::<u8>(c));
 }
 
 #[inline]
 pub unsafe fn UniqueCopyOf_vector_u32(ret: *mut UniqueArray<u32>, c: *const vector_BigO) {
-    UniqueCopyOf_usize::<u32>(ret, __Cr_data_T_31_f04cd::<u32>(c), __Cr_size_T_29_8d5b5::<u32>(c));
+    base_UniqueCopyOf_T_usize_181_41b79::<u32>(ret, __Cr_data_T_31_f04cd::<u32>(c), __Cr_size_T_29_8d5b5::<u32>(c));
 }
 
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_36b79<T: Copy>(ret: *mut UniqueArray<T>, c: base_Vector_d161b<T>)
+pub unsafe fn UniqueCopyOf_u8_array_ref<const N: usize>(ret: *mut UniqueArray<u8>, c: *const [u8; N]) {
+    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_37_40e5b::<u8, N>(c), size_34::<u8, N>(c));
+}
+
+#[inline]
+pub unsafe fn UniqueCopyOf<T: Copy>(ret: *mut UniqueArray<T>, c: base_Vector_d161b<T>)
 where
     UniqueArray<T>: rt::Destroy,
     __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
-    UniqueCopyOf_usize::<T>(ret, __Cr_data_T_31_1abc7::<T>(c), __Cr_size_T_29_b1df7::<T>(c));
+    base_UniqueCopyOf_T_usize_181_41b79::<T>(ret, __Cr_data_T_31_1abc7::<T>(c), __Cr_size_T_29_b1df7::<T>(c));
+}
+
+#[inline]
+pub unsafe fn UniqueCopyOf_Vector_const_u8(ret: *mut UniqueArray<u8>, c: base_Vector_d161b<u8>) {
+    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_1abc7::<u8>(c), __Cr_size_T_29_b1df7::<u8>(c));
 }
 
 #[inline]
@@ -635,20 +652,16 @@ pub unsafe fn UniqueCopyOf_Vector_const_WasmCodeRange(
 }
 
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_d3509<T: Copy>(ret: *mut UniqueArray<T>, c: base_Vector_02473<T>)
-where
-    UniqueArray<T>: rt::Destroy,
-    __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-{
-    UniqueCopyOf_usize::<T>(ret, __Cr_data_T_31_cfca7::<T>(c), __Cr_size_T_29_d889f::<T>(c));
+pub unsafe fn UniqueCopyOf_Vector_u8(ret: *mut UniqueArray<u8>, c: base_Vector_02473<u8>) {
+    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_cfca7::<u8>(c), __Cr_size_T_29_d889f::<u8>(c));
 }
 
 #[inline]
 pub unsafe fn UniqueCopyOf_ZoneVector_u8(ret: *mut UniqueArray<u8>, c: *const ZoneVector<u8>) {
-    UniqueCopyOf_usize::<u8>(ret, __Cr_data_T_31_4bc01::<u8>(c), __Cr_size_T_29_9d331::<u8>(c));
+    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_4bc01::<u8>(c), __Cr_size_T_29_9d331::<u8>(c));
 }
 
 #[inline]
 pub unsafe fn UniqueCopyOf_ZoneBuffer(ret: *mut UniqueArray<u8>, c: *const ZoneBuffer) {
-    UniqueCopyOf_usize::<u8>(ret, data_ZoneBuffer(c), size_ZoneBuffer(c));
+    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, data_ZoneBuffer(c), size_ZoneBuffer(c));
 }

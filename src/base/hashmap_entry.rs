@@ -110,7 +110,7 @@ pub struct TemplateHashMapEntry_5d08 {
 impl TemplateHashMapEntry_5d08 {
     /// Value in union with key to not take up space.
     #[inline(always)]
-    pub unsafe fn value(&self) -> *mut NoHashMapValue { &raw const *self as *mut NoHashMapValue }
+    pub unsafe fn value(&self) -> *mut NoHashMapValue { &raw const self.key as *mut NoHashMapValue }
 }
 
 impl TemplateHashMapEntry_5d08 {

@@ -6,22 +6,21 @@
 
 use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_internal::{kHeapObjectTag, kHeapObjectTagMask, kNullAddress, kSmiTag, kSmiTagMask, kSmiTagSize};
+use crate::include::v8_internal::{
+    Internals, kHeapObjectTag, kHeapObjectTagMask, kNullAddress, kSmiTag, kSmiTagMask, kSmiTagSize,
+};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_df36d, pair_Tagged_Code_i32, pair_Tagged_GcSafeCode_i32};
+use crate::lib::__utility::pair::{pair_Tagged_Code_i32, pair_Tagged_GcSafeCode_i32};
 use crate::lib::__vector::vector::{
     vector_Handle_SharedFunctionInfo, vector_Tagged_SharedFunctionInfo, vector_WasmFunction,
 };
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{
-    tuple_SourcePosition_i32, tuple_Tagged_AbstractCode_i32, tuple_Tagged_AbstractCode_ref_i32_ref,
-    tuple_Tagged_Code_ref_i32_ref, tuple_Tagged_GcSafeCode_ref_i32_ref,
-};
+use crate::lib::tuple::{tuple_SourcePosition_i32, tuple_Tagged_AbstractCode_i32};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::opaque::AllowAllocationTag;
 use crate::src::api::api_natives::ApiNatives;
@@ -33,7 +32,7 @@ use crate::src::base::logging::{
 };
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::memory::Memory;
-use crate::src::base::small_vector::{SmallVector_FrameSummary_3, base_kInlineSize_c63ae};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_c63ae};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::builtins::builtins::{Builtin, Builtins};
@@ -58,11 +57,7 @@ use crate::src::copies::base::bits::{CountTrailingZeros_u32_32, CountTrailingZer
 use crate::src::copies::base::logging::{CmpEQImpl_5af9, CmpEQImpl_6c20, CmpNEImpl_u16_u16};
 use crate::src::copies::base::macros::IsAligned_usize_i32;
 use crate::src::copies::lib::__algorithm::reverse::reverse_FrameSummary_ptr;
-use crate::src::copies::lib::tuple::{
-    get_0_SourcePosition_i32, get_0_i32_bool_SourcePosition_1102, get_0_i32_bool_SourcePosition_1110,
-    get_1_SourcePosition_i32, get_1_i32_bool_SourcePosition_1110, get_2_i32_bool_SourcePosition_1110,
-    tie_Tagged_AbstractCode_i32, tie_Tagged_Code_i32, tie_Tagged_GcSafeCode_i32,
-};
+use crate::src::copies::lib::tuple::{get_0_i32_bool_SourcePosition_1102, get_1_SourcePosition_i32};
 use crate::src::debug::debug_wasm_objects::GetWasmFunctionDebugName;
 use crate::src::deoptimizer::deoptimize_reason::lazy_deoptimize_reason;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
@@ -187,7 +182,7 @@ pub struct InnerPointerToCodeCache_Entry {
 impl InnerPointerToCodeCache_Entry {
     #[inline(always)]
     pub unsafe fn maglev_safepoint_entry(&self) -> *mut MaglevSafepointEntry {
-        (&raw const *self as *mut u8).add(32) as *mut MaglevSafepointEntry
+        &raw const self.safepoint_entry as *mut MaglevSafepointEntry
     }
 }
 
@@ -297,14 +292,14 @@ impl StackHandler {
     #[inline]
     pub unsafe fn next(this: *const Self) -> *mut Self {
         let offset = StackHandlerConstants::kNextOffset;
-        Self::FromAddress(*Memory::<usize>(Self::address(this).wrapping_add(offset as usize)))
+        Self::FromAddress(*Memory::<usize>(Self::address(this) + offset as usize))
     }
 
     /// Get the next stack handler, as an Address. This is safe to use even
     /// when the next handler is null.
     #[inline]
     pub unsafe fn next_address(this: *const Self) -> usize {
-        *Memory::<usize>(Self::address(this).wrapping_add(StackHandlerConstants::kNextOffset as usize))
+        *Memory::<usize>(Self::address(this) + StackHandlerConstants::kNextOffset as usize)
     }
 
     /// Conversion support.
@@ -646,9 +641,7 @@ impl CommonFrame {
     /// Accessors.
     #[inline]
     pub unsafe fn caller_fp(this: *const Self) -> usize {
-        *Memory::<usize>(
-            StackFrame::fp(this as *const StackFrame).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize),
-        )
+        *Memory::<usize>(StackFrame::fp(this as *const StackFrame) + CommonFrameConstants::kCallerFPOffset as usize)
     }
 
     #[inline]
@@ -985,6 +978,12 @@ impl StackFrameIteratorForProfiler {
     pub unsafe fn frame(this: *const Self) -> *mut StackFrame { (*this).base.frame_ }
 }
 
+const _: () = assert!(CommonFrameConstants::kCPSlotSize == Internals::kFrameCPSlotCount * kSystemPointerSize);
+
+const _: () = assert!(Internals::kFrameTypeApiConstructExit == StackFrame::API_CONSTRUCT_EXIT as i32);
+
+const _: () = assert!(Internals::kFrameTypeApiNamedAccessorExit == StackFrame::API_NAMED_ACCESSOR_EXIT as i32);
+
 pub static StackFrame_return_address_location_resolver_: rt::Global<Option<unsafe fn(usize) -> usize>> =
     rt::Global::new(None);
 
@@ -1094,9 +1093,8 @@ impl StackFrameIterator {
         state.iteration_depth = StackFrame::iteration_depth((*this).base.frame_).wrapping_add(1);
         if ((((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_)
             == StackFrame::WASM_JSPI
-            && *Memory::<usize>(
-                StackFrame::fp((*this).base.frame_).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize),
-            ) == kNullAddress)
+            && *Memory::<usize>(StackFrame::fp((*this).base.frame_) + CommonFrameConstants::kCallerFPOffset as usize)
+                == kNullAddress)
             || ((**((*this).base.frame_ as *const *const StackFrame_vtable)).type_)((*this).base.frame_)
                 == StackFrame::WASM_STACK_ENTRY)
             && !(*this).base.first_stack_only_
@@ -1518,18 +1516,19 @@ impl DebuggableStackFrameIterator {
         if Self::is_javascript(this) {
             let mut i = FrameSummaries::size(summaries).wrapping_sub(1);
             while i >= 0 {
-                let summary = SmallVector_FrameSummary_3::op_index(&raw mut (*summaries).frames, i as usize)
-                    as *const FrameSummary;
+                let summary =
+                    <base_SmallVector_fb147<FrameSummary, 3>>::op_index(&raw mut (*summaries).frames, i as usize)
+                        as *const FrameSummary;
                 if FrameSummary::is_subject_to_debugging(summary) {
                     *ret = *summary;
                     return;
                 }
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         if Self::is_wasm(this) {
-            *ret = *SmallVector_FrameSummary_3::back(&raw mut (*summaries).frames);
+            *ret = *<base_SmallVector_fb147<FrameSummary, 3>>::back(&raw mut (*summaries).frames);
             return;
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -2232,7 +2231,7 @@ impl NativeFrame {
     pub unsafe fn ComputeCallerState(this: *const Self, state: *mut StackFrame_State) {
         (*state).sp = StackFrame::caller_sp(this as *const StackFrame);
         (*state).fp = *Memory::<usize>(
-            StackFrame::fp(this as *const StackFrame).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize),
+            StackFrame::fp(this as *const StackFrame) + CommonFrameConstants::kCallerFPOffset as usize,
         );
         (*state).pc_address = StackFrame::ResolveReturnAddressLocation(
             StackFrame::fp(this as *const StackFrame).wrapping_add(CommonFrameConstants::kCallerPCOffset as usize)
@@ -2295,7 +2294,7 @@ impl ExitFrame {
         // Set up the caller state.
         (*state).sp = StackFrame::caller_sp(this as *const StackFrame);
         (*state).fp = *Memory::<usize>(
-            StackFrame::fp(this as *const StackFrame).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize),
+            StackFrame::fp(this as *const StackFrame) + CommonFrameConstants::kCallerFPOffset as usize,
         );
         (*state).pc_address = StackFrame::ResolveReturnAddressLocation(
             StackFrame::fp(this as *const StackFrame).wrapping_add(CommonFrameConstants::kCallerPCOffset as usize)
@@ -2406,13 +2405,8 @@ impl BuiltinExitFrame {
         this: *const Self,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
-        let mut code = <internal_Tagged_c3d49<Code>>::new();
-        let mut code_offset: i32 = -1;
-        let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
-        tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
-            &mut tie_Tagged_Code_i32(&raw mut code, &raw mut code_offset),
-            &raw mut t_2,
-        );
+        let pair_Tagged_Code_i32 { first: code, second: code_offset } =
+            StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
         FrameSummary_JavaScriptFrameSummary::ctor(
             summary,
@@ -2542,13 +2536,8 @@ impl ApiCallbackExitFrame {
             FrameSummaries::ctor(ret);
             return;
         }
-        let mut code = <internal_Tagged_c3d49<Code>>::new();
-        let mut code_offset: i32 = -1;
-        let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
-        tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
-            &mut tie_Tagged_Code_i32(&raw mut code, &raw mut code_offset),
-            &raw mut t_2,
-        );
+        let pair_Tagged_Code_i32 { first: code, second: code_offset } =
+            StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         rt::local!(summary, FrameSummary_JavaScriptFrameSummary);
         FrameSummary_JavaScriptFrameSummary::ctor(
             summary,
@@ -2986,13 +2975,8 @@ impl CommonFrame {
     }
 
     pub unsafe fn position(this: *const Self) -> i32 {
-        let mut code = <internal_Tagged_c3d49<Code>>::new();
-        let mut code_offset: i32 = -1;
-        let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
-        tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
-            &mut tie_Tagged_Code_i32(&raw mut code, &raw mut code_offset),
-            &raw mut t_2,
-        );
+        let pair_Tagged_Code_i32 { first: code, second: code_offset } =
+            StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         Code::SourcePosition(code.op_arrow(), code_offset)
     }
 
@@ -3018,8 +3002,8 @@ impl CommonFrame {
         );
         (*state).callee_fp = StackFrame::fp(this as *const StackFrame);
         (*state).callee_pc = StackFrame::maybe_unauthenticated_pc(this as *const StackFrame);
-        (*state).constant_pool_address = StackFrame::fp(this as *const StackFrame)
-            .wrapping_add(CommonFrameConstants::kConstantPoolOffset as usize)
+        (*state).constant_pool_address = (StackFrame::fp(this as *const StackFrame)
+            + CommonFrameConstants::kConstantPoolOffset as usize)
             as *mut usize;
     }
 
@@ -3223,7 +3207,7 @@ impl WasmFrame {
             StackFrame::fp(this as *const StackFrame).wrapping_sub(frame_header_size as usize),
         ));
         let frame_header_limit = FullObjectSlot::new_usize_ptr(Memory::<usize>(
-            StackFrame::fp(this as *const StackFrame).wrapping_sub(CommonFrameConstants::kCPSlotSize as usize),
+            StackFrame::fp(this as *const StackFrame) - CommonFrameConstants::kCPSlotSize as usize,
         ));
         // Visit parameters passed to the callee.
         // Frame layout without stack switching (stack grows upwards):
@@ -3421,7 +3405,7 @@ impl TypedFrame {
                 for i in 1..rt::len(kGpParamRegisters.p()) {
                     if (*(kGpParamRegisters.p() as *const Register).add(i)).base.code() as i32 == l.AsRegister() {
                         // The first register (the instance) does not get spilled.
-                        slot_offset = (i as i32).wrapping_sub(1);
+                        slot_offset = i as i32 - 1;
                         break;
                     }
                 }
@@ -3429,7 +3413,7 @@ impl TypedFrame {
                 let mut param_start_offset: usize = 2 + 1;
                 let param_start = FullObjectSlot::new_usize(
                     StackFrame::fp(this as *const StackFrame)
-                        .wrapping_add(param_start_offset.wrapping_mul(kSystemPointerSize as usize)),
+                        .wrapping_add(param_start_offset * kSystemPointerSize as usize),
                 );
                 let tagged_slot = param_start.base.internal_op_add_u32_const_8235e(slot_offset as u32);
                 VisitWasmParameterSlot(v, tagged_slot);
@@ -3441,10 +3425,10 @@ impl TypedFrame {
                 // Caller FP + return address + signature + spilled registers (without the
                 // instance register).
                 let slots_per_float64 = (kDoubleSize / kSystemPointerSize) as usize;
-                let mut param_start_offset: usize = (rt::len(kGpParamRegisters.p()) - 1)
-                    .wrapping_add(rt::len(kFpParamRegisters.p()).wrapping_mul(slots_per_float64))
-                    .wrapping_add(2)
-                    .wrapping_add(size_of_sig);
+                let mut param_start_offset: usize = rt::len(kGpParamRegisters.p()) - 1
+                    + rt::len(kFpParamRegisters.p()) * slots_per_float64
+                    + 2
+                    + size_of_sig;
                 // The wasm-to-js wrapper pushes all but the first gp parameter register
                 // on the stack, so if the number of gp parameter registers is even, this
                 // means that the wrapper pushed an odd number. In that case, and when the
@@ -3509,13 +3493,13 @@ impl TypedFrame {
         let frame_header_size = TypedFrameConstants::kFixedFrameSizeFromFp;
         let spill_slots_size = (GcSafeCode::stack_slots(code.op_arrow()) as i32)
             .wrapping_mul(kSystemPointerSize)
-            .wrapping_sub(frame_header_size.wrapping_add(CommonFrameConstants::kFixedFrameSizeAboveFp));
+            .wrapping_sub(frame_header_size + CommonFrameConstants::kFixedFrameSizeAboveFp);
         // Fixed frame slots.
         let frame_header_base = FullObjectSlot::new_usize_ptr(Memory::<usize>(
             StackFrame::fp(this as *const StackFrame).wrapping_sub(frame_header_size as usize),
         ));
         let frame_header_limit = FullObjectSlot::new_usize_ptr(Memory::<usize>(
-            StackFrame::fp(this as *const StackFrame).wrapping_sub(CommonFrameConstants::kCPSlotSize as usize),
+            StackFrame::fp(this as *const StackFrame) - CommonFrameConstants::kCPSlotSize as usize,
         ));
         let spill_slots_end =
             FullObjectSlot::new_usize(frame_header_base.base.address().wrapping_sub(spill_slots_size as usize));
@@ -3662,7 +3646,7 @@ impl MaglevFrame {
                 .wrapping_sub(StandardFrameConstants::kFixedFrameSizeFromFp as usize),
         ));
         let frame_header_limit = FullObjectSlot::new_usize_ptr(Memory::<usize>(
-            StackFrame::fp(this as *const StackFrame).wrapping_sub(CommonFrameConstants::kCPSlotSize as usize),
+            StackFrame::fp(this as *const StackFrame) - CommonFrameConstants::kCPSlotSize as usize,
         ));
         // Determine spill slot area count.
         let tagged_slot_count = MaglevSafepointEntry::num_tagged_slots(&raw const maglev_safepoint_entry);
@@ -3743,7 +3727,7 @@ impl MaglevFrame {
             StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
         );
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(FrameSummary_JavaScriptFrameSummary::function(
-            FrameSummary::AsJavaScript(SmallVector_FrameSummary_3::back(&raw mut (*t_1.live()).frames)),
+            FrameSummary::AsJavaScript(<base_SmallVector_fb147<FrameSummary, 3>>::back(&raw mut (*t_1.live()).frames)),
         ))
     }
 
@@ -3768,7 +3752,7 @@ impl MaglevFrame {
         let mut offset = BytecodeOffset::None_();
         while js_frames > 0 {
             let frame = DeoptTranslationIterator::SeekNextJSFrame(it as *mut DeoptTranslationIterator);
-            js_frames = js_frames.wrapping_sub(1);
+            js_frames -= 1;
             if IsTranslationInterpreterFrameOpcode(frame) {
                 offset =
                     BytecodeOffset::new(DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator));
@@ -3871,7 +3855,7 @@ impl CommonFrame {
             StackFrame::fp(this as *const StackFrame).wrapping_sub(frame_header_size as usize),
         ));
         let frame_header_limit = FullObjectSlot::new_usize_ptr(Memory::<usize>(
-            StackFrame::fp(this as *const StackFrame).wrapping_sub(CommonFrameConstants::kCPSlotSize as usize),
+            StackFrame::fp(this as *const StackFrame) - CommonFrameConstants::kCPSlotSize as usize,
         ));
         let parameters_limit = SlotBase_FullObjectSlot_usize_8::internal_op_sub_u32_1a78f(
             &raw mut frame_header_base.base,
@@ -3948,13 +3932,8 @@ impl StubFrame {
     /// Lookup exception handler for current {pc}, returns -1 if none found. Only
     /// TurboFan stub frames are supported.
     pub unsafe fn LookupExceptionHandlerInTable(this: *mut Self) -> i32 {
-        let mut code = <internal_Tagged_c3d49<Code>>::new();
-        let mut pc_offset: i32 = -1;
-        let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
-        tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
-            &mut tie_Tagged_Code_i32(&raw mut code, &raw mut pc_offset),
-            &raw mut t_2,
-        );
+        let pair_Tagged_Code_i32 { first: code, second: pc_offset } =
+            StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         rt::local!(table, HandlerTable);
         HandlerTable::ctor(table, code);
         HandlerTable::LookupReturn(table, pc_offset)
@@ -3989,7 +3968,7 @@ impl StubFrame {
                     StackFrame::isolate(this as *const StackFrame),
                     Code::builtin_id(code.op_arrow()),
                 );
-                SmallVector_FrameSummary_3::push_back_FrameSummary(
+                <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
                     &raw mut (*ret).frames,
                     &mut rt::scoped(FrameSummary::new_BuiltinFrameSummary(*summary)).0,
                 );
@@ -4091,13 +4070,8 @@ impl JavaScriptFrame {
                     SourceLocation::CurrentIfDebug(),
                 )
             } else {
-                let mut code = <internal_Tagged_c3d49<Code>>::new();
-                let mut pc_offset: i32 = -1;
-                let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
-                tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
-                    &mut tie_Tagged_Code_i32(&raw mut code, &raw mut pc_offset),
-                    &raw mut t_2,
-                );
+                let pair_Tagged_Code_i32 { first: code, second: pc_offset } =
+                    StackFrame::LookupCodeAndOffset(this as *const StackFrame);
                 internal_Cast_T_SourceLocation_520_d1ea1::<Code, AbstractCode>(code, SourceLocation::CurrentIfDebug())
             };
         tuple_Tagged_AbstractCode_i32::new_7bfd(abstract_code, code_offset)
@@ -4116,13 +4090,8 @@ impl CommonFrameWithJSLinkage {
         this: *const Self,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
-        let mut gcsafe_code = <internal_Tagged_c3d49<GcSafeCode>>::new();
-        let mut offset: i32 = -1;
-        let mut t_2 = StackFrame::GcSafeLookupCodeAndOffset(this as *const StackFrame);
-        tuple_Tagged_GcSafeCode_ref_i32_ref::op_assign_Tagged_GcSafeCode_i32_0(
-            &mut tie_Tagged_GcSafeCode_i32(&raw mut gcsafe_code, &raw mut offset),
-            &raw mut t_2,
-        );
+        let pair_Tagged_GcSafeCode_i32 { first: gcsafe_code, second: offset } =
+            StackFrame::GcSafeLookupCodeAndOffset(this as *const StackFrame);
         let code = DirectHandle::<Code>::internal_new_T_Isolate_ptr_439a9(
             internal_TrustedCast_T_SourceLocation_390_8b37f::<GcSafeCode, Code>(
                 gcsafe_code,
@@ -4270,13 +4239,7 @@ impl JavaScriptFrame {
                     PrintF__IO_FILE_ptr(file, c"new ".as_ptr(), rt::va!());
                 }
                 let function: internal_Tagged_c3d49<JSFunction> = Self::function(frame);
-                let mut code_offset: i32 = 0;
-                let mut code = <internal_Tagged_c3d49<AbstractCode>>::new();
-                let mut t_2 = Self::GetActiveCodeAndOffset(frame);
-                tuple_Tagged_AbstractCode_ref_i32_ref::op_assign_Tagged_AbstractCode_i32_0(
-                    &mut tie_Tagged_AbstractCode_i32(&raw mut code, &raw mut code_offset),
-                    &raw mut t_2,
-                );
+                let (code, code_offset) = Self::GetActiveCodeAndOffset(frame).parts_8b9df();
                 Self::PrintFunctionAndOffset(isolate, function, code, code_offset, file, print_line_number);
                 if print_args {
                     // function arguments
@@ -4815,7 +4778,7 @@ impl FrameSummary {
             rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         );
         let _summaries = rt::guard(summaries);
-        *ret = *SmallVector_FrameSummary_3::back(&raw mut (*summaries).frames);
+        *ret = *<base_SmallVector_fb147<Self, 3>>::back(&raw mut (*summaries).frames);
     }
 
     pub unsafe fn Get(ret: *mut Self, frame: *const CommonFrame, index: i32) {
@@ -4826,7 +4789,7 @@ impl FrameSummary {
             rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         );
         let _summaries = rt::guard(summaries);
-        *ret = *SmallVector_FrameSummary_3::op_index(&raw mut (*summaries).frames, index as usize);
+        *ret = *<base_SmallVector_fb147<Self, 3>>::op_index(&raw mut (*summaries).frames, index as usize);
     }
 
     /// Dispatched accessors.
@@ -4997,7 +4960,7 @@ impl OptimizedJSFrame {
                     kFunctionEntryBytecodeOffset,
                     JavaScriptFrame::IsConstructor(this as *const JavaScriptFrame),
                 );
-                SmallVector_FrameSummary_3::push_back_FrameSummary(
+                <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
                     &raw mut (*summaries).frames,
                     &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0,
                 );
@@ -5028,7 +4991,7 @@ impl OptimizedJSFrame {
                 DeoptTranslationIterator::EnterBeginOpcode(it as *mut DeoptTranslationIterator).total_frame_count;
             while remaining > 0 {
                 let opcode = DeoptTranslationIterator::SeekNextFrame(it as *mut DeoptTranslationIterator);
-                remaining = remaining.wrapping_sub(1);
+                remaining -= 1;
                 if opcode == translation_opcode::CONSTRUCT_CREATE_STUB_FRAME
                     || opcode == translation_opcode::CONSTRUCT_INVOKE_STUB_FRAME
                 {
@@ -5119,7 +5082,7 @@ impl OptimizedJSFrame {
                     code_offset,
                     is_constructor,
                 );
-                SmallVector_FrameSummary_3::push_back_FrameSummary(
+                <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
                     &raw mut (*summaries).frames,
                     &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0,
                 );
@@ -5254,7 +5217,7 @@ impl OptimizedJSFrame {
                     code_offset as i32,
                     is_constructor,
                 );
-                SmallVector_FrameSummary_3::push_back_FrameSummary(
+                <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
                     &raw mut (*ret).frames,
                     &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0,
                 );
@@ -5282,7 +5245,7 @@ impl OptimizedJSFrame {
                     func_index,
                     TranslatedFrame::bytecode_offset(it).ToInt(),
                 );
-                SmallVector_FrameSummary_3::push_back_FrameSummary(
+                <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
                     &raw mut (*ret).frames,
                     &mut rt::scoped(FrameSummary::new_WasmInlinedFrameSummary(*summary)).0,
                 );
@@ -5307,13 +5270,8 @@ impl OptimizedJSFrame {
         // We cannot perform exception prediction on optimized code. Instead, we need
         // to use FrameSummary to find the corresponding code offset in unoptimized
         // code to perform prediction there.
-        let mut code = <internal_Tagged_c3d49<Code>>::new();
-        let mut pc_offset: i32 = -1;
-        let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
-        tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
-            &mut tie_Tagged_Code_i32(&raw mut code, &raw mut pc_offset),
-            &raw mut t_2,
-        );
+        let pair_Tagged_Code_i32 { first: code, second: mut pc_offset } =
+            StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         rt::local!(table, HandlerTable);
         HandlerTable::ctor(table, code);
         if HandlerTable::NumberOfReturnEntries(table) == 0 {
@@ -5538,7 +5496,7 @@ pub unsafe fn IsValidInterpreterRegisterIndex(
     if BytecodeArray::parameter_count(bytecode_array.op_arrow()) > 0 {
         let max_param_reg = crate::src::interpreter::bytecode_register::Register::FromParameterIndex(0).index();
         let min_param_reg = crate::src::interpreter::bytecode_register::Register::FromParameterIndex(
-            (BytecodeArray::parameter_count(bytecode_array.op_arrow()) as i32).wrapping_sub(1),
+            BytecodeArray::parameter_count(bytecode_array.op_arrow()) as i32 - 1,
         )
         .index();
         if register_index >= min_param_reg && register_index <= max_param_reg {
@@ -5562,7 +5520,7 @@ impl UnoptimizedJSFrame {
             c"IsValidInterpreterRegisterIndex(bytecode_array, register_index)"
         );
         let index = UnoptimizedFrameConstants::kRegisterFileExpressionIndex;
-        CommonFrame::GetExpression(this as *const CommonFrame, index.wrapping_add(register_index))
+        CommonFrame::GetExpression(this as *const CommonFrame, index + register_index)
     }
 
     /// Build a list with summaries for this frame including all inlined frames.
@@ -5880,15 +5838,13 @@ impl WasmFrame {
     /// inlined frame. This method is handle-free; use FrameSummary for more
     /// comprehensive information.
     pub unsafe fn position(this: *const Self) -> i32 {
-        let mut parts = Self::GetInnermostSourcePositionAndFunctionIndex(this);
-        let pos = get_0_SourcePosition_i32(&raw mut parts);
-        let func_index = get_1_SourcePosition_i32(&raw mut parts);
+        let (pos, func_index) = Self::GetInnermostSourcePositionAndFunctionIndex(this).parts_439a2();
         GetSourcePosition(
             WasmTrustedInstanceData::module(
                 ((**(this as *const *const WasmFrame_vtable)).trusted_instance_data)(this).op_arrow(),
             ),
-            *func_index as u32,
-            (*pos).ScriptOffset() as u32,
+            func_index as u32,
+            pos.ScriptOffset() as u32,
         )
     }
 
@@ -5940,10 +5896,8 @@ impl WasmFrame {
             // This is not fully correct but there isn't a real code offset of a stack
             // frame for an inlined function as the inlined function is not a true
             // function with a defined start and end in the generated code.
-            let parts = WasmCode::GetInliningPosition(code, pos.InliningId());
-            let func_index = get_0_i32_bool_SourcePosition_1110(&raw const parts);
-            let was_tail_call = get_1_i32_bool_SourcePosition_1110(&raw const parts);
-            let caller_pos = get_2_i32_bool_SourcePosition_1110(&raw const parts);
+            let (func_index, was_tail_call, caller_pos) =
+                WasmCode::GetInliningPosition(code, pos.InliningId()).parts_156c7();
             if !child_was_tail_call {
                 rt::local!(summary, FrameSummary_WasmFrameSummary);
                 FrameSummary_WasmFrameSummary::ctor(
@@ -5952,15 +5906,15 @@ impl WasmFrame {
                     instance_data,
                     code,
                     pos.ScriptOffset(),
-                    *func_index,
+                    func_index,
                 );
-                SmallVector_FrameSummary_3::push_back_FrameSummary(
+                <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
                     &raw mut (*ret).frames,
                     &mut rt::scoped(FrameSummary::new(*summary)).0,
                 );
             }
-            pos = *caller_pos;
-            child_was_tail_call = *was_tail_call;
+            pos = caller_pos;
+            child_was_tail_call = was_tail_call;
         }
         if !child_was_tail_call {
             let func_index = WasmCode::index(code);
@@ -5973,15 +5927,15 @@ impl WasmFrame {
                 pos.ScriptOffset(),
                 func_index,
             );
-            SmallVector_FrameSummary_3::push_back_FrameSummary(
+            <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
                 &raw mut (*ret).frames,
                 &mut rt::scoped(FrameSummary::new(*summary)).0,
             );
         }
         // The caller has to be on top.
         reverse_FrameSummary_ptr(
-            SmallVector_FrameSummary_3::begin(&raw mut (*ret).frames),
-            SmallVector_FrameSummary_3::end(&raw mut (*ret).frames),
+            <base_SmallVector_fb147<FrameSummary, 3>>::begin(&raw mut (*ret).frames),
+            <base_SmallVector_fb147<FrameSummary, 3>>::end(&raw mut (*ret).frames),
         );
         core::mem::forget(_summaries);
     }
@@ -6007,12 +5961,12 @@ impl WasmFrame {
 impl WasmDebugBreakFrame {
     /// GC support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
-        let mut parts = WasmCodeManager::LookupCodeAndSafepoint(
+        let safepoint_entry = WasmCodeManager::LookupCodeAndSafepoint(
             GetWasmCodeManager(),
             StackFrame::isolate(this as *const StackFrame),
             CommonFrame::caller_pc(this as *const CommonFrame),
-        );
-        let safepoint_entry = __Cr_get_T_610_df36d::<WasmCode, SafepointEntry>(&raw mut parts);
+        )
+        .second;
         if !(*safepoint_entry).base.is_initialized() {
             // Trap handler traps from non-debugging code also enter a WASM_DEBUG_BREAK
             // frame via kWasmTrapHandlerThrowTrap, but do not emit safepoints with
@@ -6177,8 +6131,7 @@ impl WasmLiftoffSetupFrame {
 
     pub unsafe fn GetNativeModule(this: *const Self) -> *mut NativeModule {
         *Memory::<*mut NativeModule>(
-            StackFrame::sp(this as *const StackFrame)
-                .wrapping_add(WasmLiftoffSetupFrameConstants::kNativeModuleOffset as usize),
+            StackFrame::sp(this as *const StackFrame) + WasmLiftoffSetupFrameConstants::kNativeModuleOffset as usize,
         )
     }
 
@@ -6633,7 +6586,7 @@ impl JavaScriptFrame {
                 i,
                 CommonFrame::GetExpression(this as *const CommonFrame, i),
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         PrintFunctionSource(accumulator, shared.internal_op_deref_const_6bcd5());
         StringStream::Add(
@@ -6808,7 +6761,7 @@ impl UnoptimizedFrameInfo {
         let locals_count = translation_height;
         (*this).register_stack_slot_count_ = UnoptimizedFrameConstants::RegisterStackSlotCount(locals_count) as u32;
         let maybe_additional_slots: i32 = if is_topmost || frame_info_kind == frame_info_kind::kConservative {
-            UnoptimizedFrameInfo_ctor_kTheAccumulator.wrapping_add(UnoptimizedFrameInfo_ctor_kTopOfStackPadding)
+            UnoptimizedFrameInfo_ctor_kTheAccumulator + UnoptimizedFrameInfo_ctor_kTopOfStackPadding
         } else {
             0
         };
@@ -6851,10 +6804,8 @@ impl ConstructStubFrameInfo {
 
         let argument_padding = ArgumentPaddingSlots(parameters_count);
         let adjusted_height: i32 = if is_topmost || frame_info_kind == frame_info_kind::kConservative {
-            parameters_count
-                .wrapping_add(argument_padding)
-                .wrapping_add(ConstructStubFrameInfo_ctor_kTheResult)
-                .wrapping_add(ConstructStubFrameInfo_ctor_kTopOfStackPadding)
+            parameters_count.wrapping_add(argument_padding).wrapping_add(ConstructStubFrameInfo_ctor_kTheResult)
+                + ConstructStubFrameInfo_ctor_kTopOfStackPadding
         } else {
             parameters_count.wrapping_add(argument_padding)
         };
@@ -6883,7 +6834,7 @@ impl FastConstructStubFrameInfo {
         // {Builtin::kNotifyDeoptimized}.
 
         let adjusted_height = ArgumentPaddingSlots(1).wrapping_add(if is_topmost {
-            FastConstructStubFrameInfo_ctor_kTheResult.wrapping_add(FastConstructStubFrameInfo_ctor_kTopOfStackPadding)
+            FastConstructStubFrameInfo_ctor_kTheResult + FastConstructStubFrameInfo_ctor_kTopOfStackPadding
         } else {
             0
         });
@@ -6938,8 +6889,7 @@ impl BuiltinContinuationFrameInfo {
         // top of the reconstructed stack and popping it in
         // {Builtin::kNotifyDeoptimized}.
         let push_result_count: i32 = if is_topmost || is_conservative {
-            BuiltinContinuationFrameInfo_ctor_kTheResult
-                .wrapping_add(BuiltinContinuationFrameInfo_ctor_kTopOfStackPadding)
+            BuiltinContinuationFrameInfo_ctor_kTheResult + BuiltinContinuationFrameInfo_ctor_kTopOfStackPadding
         } else {
             0
         };
@@ -7125,18 +7075,14 @@ impl StackFrame {
     /// in the top 32 bits of a 64-bit value, which in turn makes them expensive
     /// (in terms of code/instruction size) to push as immediates onto the stack.
     #[inline]
-    pub unsafe fn TypeToMarker(type_: StackFrame_Type) -> i32 {
-        (type_ as i32).wrapping_shl(kSmiTagSize as u32) | kSmiTag
-    }
+    pub unsafe fn TypeToMarker(type_: StackFrame_Type) -> i32 { ((type_ as i32) << kSmiTagSize) | kSmiTag }
 
     /// Convert a marker back to a stack frame type.
     ///
     /// Unlike the return value of TypeToMarker, this takes an intptr_t, as that is
     /// the type of the value on the stack.
     #[inline]
-    pub unsafe fn MarkerToType(marker: isize) -> StackFrame_Type {
-        marker.wrapping_shr(kSmiTagSize as u32) as StackFrame_Type
-    }
+    pub unsafe fn MarkerToType(marker: isize) -> StackFrame_Type { (marker >> kSmiTagSize) as StackFrame_Type }
 
     /// Check if a marker is a stack frame type marker.
     ///
@@ -7336,27 +7282,27 @@ pub struct FrameSummary {
 impl FrameSummary {
     #[inline(always)]
     pub unsafe fn base_(&self) -> *mut FrameSummary_FrameSummaryBase {
-        &raw const *self as *mut FrameSummary_FrameSummaryBase
+        &raw const self.bytes as *mut FrameSummary_FrameSummaryBase
     }
 
     #[inline(always)]
     pub unsafe fn javascript_summary_(&self) -> *mut FrameSummary_JavaScriptFrameSummary {
-        &raw const *self as *mut FrameSummary_JavaScriptFrameSummary
+        &raw const self.bytes as *mut FrameSummary_JavaScriptFrameSummary
     }
 
     #[inline(always)]
     pub unsafe fn builtin_summary_(&self) -> *mut FrameSummary_BuiltinFrameSummary {
-        &raw const *self as *mut FrameSummary_BuiltinFrameSummary
+        &raw const self.bytes as *mut FrameSummary_BuiltinFrameSummary
     }
 
     #[inline(always)]
     pub unsafe fn wasm_summary_(&self) -> *mut FrameSummary_WasmFrameSummary {
-        &raw const *self as *mut FrameSummary_WasmFrameSummary
+        &raw const self.bytes as *mut FrameSummary_WasmFrameSummary
     }
 
     #[inline(always)]
     pub unsafe fn wasm_inlined_summary_(&self) -> *mut FrameSummary_WasmInlinedFrameSummary {
-        &raw const *self as *mut FrameSummary_WasmInlinedFrameSummary
+        &raw const self.bytes as *mut FrameSummary_WasmInlinedFrameSummary
     }
 }
 
@@ -7579,7 +7525,7 @@ impl FrameSummary {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameSummaries {
-    pub frames: SmallVector_FrameSummary_3,
+    pub frames: base_SmallVector_fb147<FrameSummary, 3>,
     pub top_frame_is_construct_call: bool,
 }
 
@@ -7591,13 +7537,16 @@ impl rt::Destroy for FrameSummaries {
 impl FrameSummaries {
     #[inline]
     pub unsafe fn ctor_FrameSummaries_ref(this: *mut Self, p1: *mut Self) {
-        SmallVector_FrameSummary_3::ctor_SmallVector_FrameSummary_3_ref(&raw mut (*this).frames, &raw mut (*p1).frames);
+        <base_SmallVector_fb147<FrameSummary, 3>>::ctor_SmallVector_FrameSummary_3_ref(
+            &raw mut (*this).frames,
+            &raw mut (*p1).frames,
+        );
         (*this).top_frame_is_construct_call = (*p1).top_frame_is_construct_call;
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        SmallVector_FrameSummary_3::op_assign_SmallVector_FrameSummary_3_ref(
+        <base_SmallVector_fb147<FrameSummary, 3>>::op_assign_SmallVector_FrameSummary_3_ref(
             &raw mut (*this).frames,
             &raw mut (*p1).frames,
         );
@@ -7606,24 +7555,31 @@ impl FrameSummaries {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_FrameSummary_3::base_dtor_2cf46(&raw mut (*this).frames); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<FrameSummary, 3>>::base_dtor_2cf46(&raw mut (*this).frames);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SmallVector_FrameSummary_3::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames);
+        <base_SmallVector_fb147<FrameSummary, 3>>::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames);
         (*this).top_frame_is_construct_call = false;
     }
 
     #[inline]
     pub unsafe fn ctor_FrameSummary(this: *mut Self, summary: *mut FrameSummary) {
-        (*this).frames = rt::zeroed!(SmallVector_FrameSummary_3);
-        SmallVector_FrameSummary_3::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames);
+        (*this).frames = rt::zeroed!(base_SmallVector_fb147<FrameSummary, 3>);
+        <base_SmallVector_fb147<FrameSummary, 3>>::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames);
         (*this).top_frame_is_construct_call = false;
-        SmallVector_FrameSummary_3::push_back_FrameSummary(&raw mut (*this).frames, &mut rt::scoped(*summary).0);
+        <base_SmallVector_fb147<FrameSummary, 3>>::push_back_FrameSummary(
+            &raw mut (*this).frames,
+            &mut rt::scoped(*summary).0,
+        );
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> i32 { SmallVector_FrameSummary_3::size(&raw const (*this).frames) as i32 }
+    pub unsafe fn size(this: *const Self) -> i32 {
+        <base_SmallVector_fb147<FrameSummary, 3>>::size(&raw const (*this).frames) as i32
+    }
 }
 
 #[repr(C)]
@@ -10033,158 +9989,140 @@ pub struct StackFrameIteratorBase {
 
 impl StackFrameIteratorBase {
     #[inline(always)]
-    pub unsafe fn uninitialized_(&self) -> *mut i8 { (&raw const *self as *mut u8).add(16) as *mut i8 }
+    pub unsafe fn uninitialized_(&self) -> *mut i8 { &raw const self.EntryFrame_ as *mut i8 }
 
     #[inline(always)]
     pub unsafe fn ConstructEntryFrame_(&self) -> *mut ConstructEntryFrame {
-        (&raw const *self as *mut u8).add(16) as *mut ConstructEntryFrame
+        &raw const self.EntryFrame_ as *mut ConstructEntryFrame
     }
 
     #[inline(always)]
-    pub unsafe fn ExitFrame_(&self) -> *mut ExitFrame { (&raw const *self as *mut u8).add(16) as *mut ExitFrame }
+    pub unsafe fn ExitFrame_(&self) -> *mut ExitFrame { &raw const self.EntryFrame_ as *mut ExitFrame }
 
     #[inline(always)]
     pub unsafe fn InterpretedFrame_(&self) -> *mut InterpretedFrame {
-        (&raw const *self as *mut u8).add(16) as *mut InterpretedFrame
+        &raw const self.EntryFrame_ as *mut InterpretedFrame
     }
 
     #[inline(always)]
-    pub unsafe fn BaselineFrame_(&self) -> *mut BaselineFrame {
-        (&raw const *self as *mut u8).add(16) as *mut BaselineFrame
-    }
+    pub unsafe fn BaselineFrame_(&self) -> *mut BaselineFrame { &raw const self.EntryFrame_ as *mut BaselineFrame }
 
     #[inline(always)]
-    pub unsafe fn MaglevFrame_(&self) -> *mut MaglevFrame { (&raw const *self as *mut u8).add(16) as *mut MaglevFrame }
+    pub unsafe fn MaglevFrame_(&self) -> *mut MaglevFrame { &raw const self.EntryFrame_ as *mut MaglevFrame }
 
     #[inline(always)]
     pub unsafe fn TurbofanJSFrame_(&self) -> *mut TurbofanJSFrame {
-        (&raw const *self as *mut u8).add(16) as *mut TurbofanJSFrame
+        &raw const self.EntryFrame_ as *mut TurbofanJSFrame
     }
 
     #[inline(always)]
-    pub unsafe fn StubFrame_(&self) -> *mut StubFrame { (&raw const *self as *mut u8).add(16) as *mut StubFrame }
+    pub unsafe fn StubFrame_(&self) -> *mut StubFrame { &raw const self.EntryFrame_ as *mut StubFrame }
 
     #[inline(always)]
     pub unsafe fn TurbofanStubWithContextFrame_(&self) -> *mut TurbofanStubWithContextFrame {
-        (&raw const *self as *mut u8).add(16) as *mut TurbofanStubWithContextFrame
+        &raw const self.EntryFrame_ as *mut TurbofanStubWithContextFrame
     }
 
     #[inline(always)]
     pub unsafe fn BuiltinContinuationFrame_(&self) -> *mut BuiltinContinuationFrame {
-        (&raw const *self as *mut u8).add(16) as *mut BuiltinContinuationFrame
+        &raw const self.EntryFrame_ as *mut BuiltinContinuationFrame
     }
 
     #[inline(always)]
     pub unsafe fn JavaScriptBuiltinContinuationFrame_(&self) -> *mut JavaScriptBuiltinContinuationFrame {
-        (&raw const *self as *mut u8).add(16) as *mut JavaScriptBuiltinContinuationFrame
+        &raw const self.EntryFrame_ as *mut JavaScriptBuiltinContinuationFrame
     }
 
     #[inline(always)]
     pub unsafe fn JavaScriptBuiltinContinuationWithCatchFrame_(
         &self,
     ) -> *mut JavaScriptBuiltinContinuationWithCatchFrame {
-        (&raw const *self as *mut u8).add(16) as *mut JavaScriptBuiltinContinuationWithCatchFrame
+        &raw const self.EntryFrame_ as *mut JavaScriptBuiltinContinuationWithCatchFrame
     }
 
     #[inline(always)]
-    pub unsafe fn InternalFrame_(&self) -> *mut InternalFrame {
-        (&raw const *self as *mut u8).add(16) as *mut InternalFrame
-    }
+    pub unsafe fn InternalFrame_(&self) -> *mut InternalFrame { &raw const self.EntryFrame_ as *mut InternalFrame }
 
     #[inline(always)]
-    pub unsafe fn ConstructFrame_(&self) -> *mut ConstructFrame {
-        (&raw const *self as *mut u8).add(16) as *mut ConstructFrame
-    }
+    pub unsafe fn ConstructFrame_(&self) -> *mut ConstructFrame { &raw const self.EntryFrame_ as *mut ConstructFrame }
 
     #[inline(always)]
     pub unsafe fn FastConstructFrame_(&self) -> *mut FastConstructFrame {
-        (&raw const *self as *mut u8).add(16) as *mut FastConstructFrame
+        &raw const self.EntryFrame_ as *mut FastConstructFrame
     }
 
     #[inline(always)]
-    pub unsafe fn BuiltinFrame_(&self) -> *mut BuiltinFrame {
-        (&raw const *self as *mut u8).add(16) as *mut BuiltinFrame
-    }
+    pub unsafe fn BuiltinFrame_(&self) -> *mut BuiltinFrame { &raw const self.EntryFrame_ as *mut BuiltinFrame }
 
     #[inline(always)]
     pub unsafe fn BuiltinExitFrame_(&self) -> *mut BuiltinExitFrame {
-        (&raw const *self as *mut u8).add(16) as *mut BuiltinExitFrame
+        &raw const self.EntryFrame_ as *mut BuiltinExitFrame
     }
 
     #[inline(always)]
     pub unsafe fn ApiCallbackExitFrame_(&self) -> *mut ApiCallbackExitFrame {
-        (&raw const *self as *mut u8).add(16) as *mut ApiCallbackExitFrame
+        &raw const self.EntryFrame_ as *mut ApiCallbackExitFrame
     }
 
     #[inline(always)]
     pub unsafe fn ApiConstructExitFrame_(&self) -> *mut ApiConstructExitFrame {
-        (&raw const *self as *mut u8).add(16) as *mut ApiConstructExitFrame
+        &raw const self.EntryFrame_ as *mut ApiConstructExitFrame
     }
 
     #[inline(always)]
     pub unsafe fn ApiNamedAccessorExitFrame_(&self) -> *mut ApiNamedAccessorExitFrame {
-        (&raw const *self as *mut u8).add(16) as *mut ApiNamedAccessorExitFrame
+        &raw const self.EntryFrame_ as *mut ApiNamedAccessorExitFrame
     }
 
     #[inline(always)]
     pub unsafe fn ApiIndexedAccessorExitFrame_(&self) -> *mut ApiIndexedAccessorExitFrame {
-        (&raw const *self as *mut u8).add(16) as *mut ApiIndexedAccessorExitFrame
+        &raw const self.EntryFrame_ as *mut ApiIndexedAccessorExitFrame
     }
 
     #[inline(always)]
-    pub unsafe fn NativeFrame_(&self) -> *mut NativeFrame { (&raw const *self as *mut u8).add(16) as *mut NativeFrame }
+    pub unsafe fn NativeFrame_(&self) -> *mut NativeFrame { &raw const self.EntryFrame_ as *mut NativeFrame }
 
     #[inline(always)]
-    pub unsafe fn IrregexpFrame_(&self) -> *mut IrregexpFrame {
-        (&raw const *self as *mut u8).add(16) as *mut IrregexpFrame
-    }
+    pub unsafe fn IrregexpFrame_(&self) -> *mut IrregexpFrame { &raw const self.EntryFrame_ as *mut IrregexpFrame }
 
     #[inline(always)]
-    pub unsafe fn WasmFrame_(&self) -> *mut WasmFrame { (&raw const *self as *mut u8).add(16) as *mut WasmFrame }
+    pub unsafe fn WasmFrame_(&self) -> *mut WasmFrame { &raw const self.EntryFrame_ as *mut WasmFrame }
 
     #[inline(always)]
-    pub unsafe fn WasmToJsFrame_(&self) -> *mut WasmToJsFrame {
-        (&raw const *self as *mut u8).add(16) as *mut WasmToJsFrame
-    }
+    pub unsafe fn WasmToJsFrame_(&self) -> *mut WasmToJsFrame { &raw const self.EntryFrame_ as *mut WasmToJsFrame }
 
     #[inline(always)]
-    pub unsafe fn JsToWasmFrame_(&self) -> *mut JsToWasmFrame {
-        (&raw const *self as *mut u8).add(16) as *mut JsToWasmFrame
-    }
+    pub unsafe fn JsToWasmFrame_(&self) -> *mut JsToWasmFrame { &raw const self.EntryFrame_ as *mut JsToWasmFrame }
 
     #[inline(always)]
-    pub unsafe fn WasmJspiFrame_(&self) -> *mut WasmJspiFrame {
-        (&raw const *self as *mut u8).add(16) as *mut WasmJspiFrame
-    }
+    pub unsafe fn WasmJspiFrame_(&self) -> *mut WasmJspiFrame { &raw const self.EntryFrame_ as *mut WasmJspiFrame }
 
     #[inline(always)]
     pub unsafe fn WasmDebugBreakFrame_(&self) -> *mut WasmDebugBreakFrame {
-        (&raw const *self as *mut u8).add(16) as *mut WasmDebugBreakFrame
+        &raw const self.EntryFrame_ as *mut WasmDebugBreakFrame
     }
 
     #[inline(always)]
     pub unsafe fn CWasmEntryFrame_(&self) -> *mut CWasmEntryFrame {
-        (&raw const *self as *mut u8).add(16) as *mut CWasmEntryFrame
+        &raw const self.EntryFrame_ as *mut CWasmEntryFrame
     }
 
     #[inline(always)]
     pub unsafe fn WasmStackEntryFrame_(&self) -> *mut WasmStackEntryFrame {
-        (&raw const *self as *mut u8).add(16) as *mut WasmStackEntryFrame
+        &raw const self.EntryFrame_ as *mut WasmStackEntryFrame
     }
 
     #[inline(always)]
     pub unsafe fn WasmStackExitFrame_(&self) -> *mut WasmStackExitFrame {
-        (&raw const *self as *mut u8).add(16) as *mut WasmStackExitFrame
+        &raw const self.EntryFrame_ as *mut WasmStackExitFrame
     }
 
     #[inline(always)]
-    pub unsafe fn WasmExitFrame_(&self) -> *mut WasmExitFrame {
-        (&raw const *self as *mut u8).add(16) as *mut WasmExitFrame
-    }
+    pub unsafe fn WasmExitFrame_(&self) -> *mut WasmExitFrame { &raw const self.EntryFrame_ as *mut WasmExitFrame }
 
     #[inline(always)]
     pub unsafe fn WasmLiftoffSetupFrame_(&self) -> *mut WasmLiftoffSetupFrame {
-        (&raw const *self as *mut u8).add(16) as *mut WasmLiftoffSetupFrame
+        &raw const self.EntryFrame_ as *mut WasmLiftoffSetupFrame
     }
 }
 

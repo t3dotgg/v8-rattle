@@ -169,9 +169,9 @@ pub unsafe fn construct_call(info: *const FunctionCallbackInfo<Value>) {
     let mut fp = StackFrame::fp(calling_frame);
     let kSmiValueMask: usize = (1 << (kSmiValueSize - 1)) - 1;
     let low_bits = (fp & kSmiValueMask) as i32;
-    fp = fp.wrapping_shr((kSmiValueSize - 1) as u32);
+    fp >>= kSmiValueSize - 1;
     let high_bits = (fp & kSmiValueMask) as i32;
-    fp = fp.wrapping_shr((kSmiValueSize - 1) as u32);
+    fp >>= kSmiValueSize - 1;
     // Ensure all the bits are successfully encoded.
     let _cmp = CmpEQImpl_usize_i32(fp, 0);
     rt::check!(_cmp, V8_Fatal, c"fp == 0");
@@ -336,7 +336,7 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
         rt::check!(_cmp, V8_Fatal, c"(reinterpret_cast<v8::internal::Address>(i::TraceExtension::Trace)) == reinterpret_cast<Address>(sample.external_callback_entry)");
         // Stack tracing will start from the first JS function, i.e. "JSFuncDoTrace"
         let base: u32 = 0;
-        let _cmp = CmpGTImpl_u16_u32((*sample).frames_count, base.wrapping_add(1));
+        let _cmp = CmpGTImpl_u16_u32((*sample).frames_count, base + 1);
         rt::check!(_cmp, V8_Fatal, c"sample.frames_count > base + 1");
         rt::check!(
             IsAddressWithinFuncCode_Local_Context(
@@ -353,7 +353,7 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
                 context,
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 c"JSTrace".as_ptr(),
-                *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(base.wrapping_add(1) as isize)
+                *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset((base + 1) as isize)
             ),
             V8_Fatal,
             c"IsAddressWithinFuncCode(context, i_isolate(), \"JSTrace\", sample.stack[base + 1])"
@@ -507,7 +507,7 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         rt::check!(_cmp, V8_Fatal, c"(reinterpret_cast<v8::internal::Address>(i::TraceExtension::JSTrace)) == reinterpret_cast<Address>(sample.external_callback_entry)");
         // Stack sampling will start from the caller of JSFuncDoTrace, i.e. "JSTrace"
         let base: u32 = 0;
-        let _cmp = CmpGTImpl_u16_u32((*sample).frames_count, base.wrapping_add(1));
+        let _cmp = CmpGTImpl_u16_u32((*sample).frames_count, base + 1);
         rt::check!(_cmp, V8_Fatal, c"sample.frames_count > base + 1");
         rt::check!(
             IsAddressWithinFuncCode_Local_Context(
@@ -524,7 +524,7 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
                 context,
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 c"OuterJSTrace".as_ptr(),
-                *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(base.wrapping_add(1) as isize)
+                *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset((base + 1) as isize)
             ),
             V8_Fatal,
             c"IsAddressWithinFuncCode(context, i_isolate(), \"OuterJSTrace\", sample.stack[base + 1])"
@@ -595,7 +595,7 @@ pub unsafe fn CFunc(depth: i32) -> i32 {
         CFuncDoTrace(0);
         0
     } else {
-        CFunc(depth.wrapping_sub(1)).wrapping_add(1)
+        CFunc(depth - 1).wrapping_add(1)
     }
 }
 

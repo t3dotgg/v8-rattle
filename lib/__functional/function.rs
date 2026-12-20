@@ -321,7 +321,7 @@ pub struct __policy_storage {
 
 impl __policy_storage {
     #[inline(always)]
-    pub unsafe fn __large(&self) -> *mut *mut rt::c_void { &raw const *self as *mut *mut rt::c_void }
+    pub unsafe fn __large(&self) -> *mut *mut rt::c_void { &raw const self.__small as *mut *mut rt::c_void }
 }
 
 /// Policy contains information about how to copy, destroy, and move the

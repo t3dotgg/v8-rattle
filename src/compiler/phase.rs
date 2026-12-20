@@ -47,7 +47,7 @@ pub unsafe fn op_shl_InstructionStartsAsJSON(out: *mut ostream, s: InstructionSt
         );
         op_shl_char_traits_i8_i8_ptr(out, c"}".as_ptr());
         needs_comma = true;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(out, c"}".as_ptr());
     out
@@ -133,7 +133,7 @@ pub unsafe fn op_shl(out: *mut ostream, s: BlockStartsAsJSON) -> *mut ostream {
             offset,
         );
         needs_comma = true;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(out, c"},".as_ptr());
     out

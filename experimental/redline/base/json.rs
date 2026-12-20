@@ -94,7 +94,7 @@ pub unsafe fn JsonQuote(ret: *mut basic_string<i8>, text: basic_string_view<i8, 
                             ret,
                             text.__Cr_substr_usize_usize_const_620df(i, length),
                         );
-                        i = i.wrapping_add(length.wrapping_sub(1));
+                        i = i.wrapping_add(length - 1);
                     } else {
                         // Not UTF-8 (for example a lone surrogate from a string
                         // literal): the output must stay valid JSON text.
@@ -126,7 +126,7 @@ pub unsafe fn JsonPretty(ret: *mut basic_string<i8>, json: basic_string_view<i8,
             if in_string {
                 <basic_string<i8>>::push_back(ret, c);
                 if c == 92 && i.wrapping_add(1) < json.size() {
-                    i = i.wrapping_add(1);
+                    i += 1;
                     <basic_string<i8>>::push_back(ret, *json.op_index(i)); // escaped character, including \"
                 } else if c as u8 == b'"' {
                     in_string = false;
@@ -210,9 +210,9 @@ impl JsonObject {
         <basic_string<i8>>::op_add_assign_i8_ptr(
             &raw mut (*this).buffer_,
             if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).buffer_) {
-                c"{".as_ptr() as *const [i8; 2]
+                rt::literal(b"{\0")
             } else {
-                c",".as_ptr() as *const [i8; 2]
+                rt::literal(b",\0")
             } as *const i8,
         );
         {
@@ -324,7 +324,7 @@ impl JsonObject {
                 StringPrintf(t_1.p(), c"%u".as_ptr(), rt::va!(*vector_BigO::op_index_const(v, i)));
                 <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b']' as i8);
         this
@@ -347,7 +347,7 @@ impl JsonObject {
                 JsonQuote(t_1.p(), <basic_string<i8>>::to_string_view(vector_string::op_index_const(v, i)));
                 <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b']' as i8);
         this
@@ -380,7 +380,7 @@ impl JsonlWriter {
         }
         (*this).file_ = fopen(
             <basic_string<i8>>::__Cr_c_str_const_e0295(path),
-            if truncate { c"w".as_ptr() as *const [i8; 2] } else { c"a".as_ptr() as *const [i8; 2] } as *const i8,
+            if truncate { rt::literal(b"w\0") } else { rt::literal(b"a\0") } as *const i8,
         );
         if (*this).file_.is_null() {
             Log(

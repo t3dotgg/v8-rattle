@@ -116,10 +116,11 @@ pub unsafe fn UnrollLoop(
                 // ** Step 2: Create merges for loop exits. **
                 if Node::InputAt(node, 1) == loop_node {
                     // Create a merge node from all iteration exits.
-                    let merge_inputs = Zone::AllocateArray::<*mut Node>(tmp_zone, iteration_count as usize);
+                    let merge_inputs =
+                        Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(tmp_zone, iteration_count as usize);
                     *merge_inputs.add(0) = node;
                     for i in 1..iteration_count {
-                        *merge_inputs.offset(i as isize) = NodeCopier::map_u32(copier, node, i.wrapping_sub(1));
+                        *merge_inputs.offset(i as isize) = NodeCopier::map_u32(copier, node, i - 1);
                     }
                     let merge_node = TFGraph::NewNode_i32(
                         graph,
@@ -152,11 +153,13 @@ pub unsafe fn UnrollLoop(
                                     iteration_count as i32,
                                 )
                             };
-                            let phi_inputs =
-                                Zone::AllocateArray::<*mut Node>(tmp_zone, iteration_count.wrapping_add(1) as usize);
+                            let phi_inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                                tmp_zone,
+                                iteration_count.wrapping_add(1) as usize,
+                            );
                             *phi_inputs.add(0) = use_;
                             for i in 1..iteration_count {
-                                *phi_inputs.offset(i as isize) = NodeCopier::map_u32(copier, use_, i.wrapping_sub(1));
+                                *phi_inputs.offset(i as isize) = NodeCopier::map_u32(copier, use_, i - 1);
                             }
                             *phi_inputs.offset(iteration_count as isize) = merge_node;
                             let phi = TFGraph::NewNode_i32(
@@ -198,15 +201,15 @@ pub unsafe fn UnrollLoop(
     let mut input_index: i32 = 1;
     while input_index < Node::InputCount(loop_node) {
         let last_iteration_input =
-            Node::InputAt(NodeCopier::map_u32(copier, loop_node, unrolling_count.wrapping_sub(1)), input_index);
-        let mut copy_index = unrolling_count.wrapping_sub(1);
+            Node::InputAt(NodeCopier::map_u32(copier, loop_node, unrolling_count - 1), input_index);
+        let mut copy_index = unrolling_count - 1;
         while copy_index > 0 {
             Node::ReplaceInput(
                 NodeCopier::map_u32(copier, loop_node, copy_index),
                 input_index,
-                Node::InputAt(NodeCopier::map_u32(copier, loop_node, copy_index.wrapping_sub(1)), input_index),
+                Node::InputAt(NodeCopier::map_u32(copier, loop_node, copy_index - 1), input_index),
             );
-            copy_index = copy_index.wrapping_sub(1);
+            copy_index -= 1;
         }
         Node::ReplaceInput(
             NodeCopier::map_u32(copier, loop_node, 0),
@@ -214,7 +217,7 @@ pub unsafe fn UnrollLoop(
             Node::InputAt(loop_node, input_index),
         );
         Node::ReplaceInput(loop_node, input_index, last_iteration_input);
-        input_index = input_index.wrapping_add(1);
+        input_index += 1;
     }
     // The loop of each following iteration will become a merge. We need to remove
     // its non-recursive input.
@@ -241,15 +244,15 @@ pub unsafe fn UnrollLoop(
             // previous iteration instead.
             for input_index in 1..count {
                 let last_iteration_input =
-                    Node::InputAt(NodeCopier::map_u32(copier, use_, unrolling_count.wrapping_sub(1)), input_index);
-                let mut copy_index = unrolling_count.wrapping_sub(1);
+                    Node::InputAt(NodeCopier::map_u32(copier, use_, unrolling_count - 1), input_index);
+                let mut copy_index = unrolling_count - 1;
                 while copy_index > 0 {
                     Node::ReplaceInput(
                         NodeCopier::map_u32(copier, use_, copy_index),
                         input_index,
-                        Node::InputAt(NodeCopier::map_u32(copier, use_, copy_index.wrapping_sub(1)), input_index),
+                        Node::InputAt(NodeCopier::map_u32(copier, use_, copy_index - 1), input_index),
                     );
-                    copy_index = copy_index.wrapping_sub(1);
+                    copy_index -= 1;
                 }
                 Node::ReplaceInput(NodeCopier::map_u32(copier, use_, 0), input_index, Node::InputAt(use_, input_index));
                 Node::ReplaceInput(use_, input_index, last_iteration_input);

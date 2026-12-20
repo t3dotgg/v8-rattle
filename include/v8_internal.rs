@@ -103,7 +103,7 @@ impl PlatformSmiTagging {
     pub unsafe fn SmiToInt(value: usize) -> i32 {
         let shift_bits = kSmiTagSize + Self::kSmiShiftSize as i32;
         // Truncate and shift down (requires >> to be sign extending).
-        (value as i32).wrapping_shr(shift_bits as u32)
+        value as i32 >> shift_bits
     }
 
     /// Same as the `intptr_t` version but works with int64_t on 32-bit builds
@@ -146,9 +146,7 @@ pub unsafe fn SmiValuesAre32Bits() -> bool { kSmiValueSize == 32 }
 pub unsafe fn Is64() -> bool { kApiSystemPointerSize as usize == size_of::<isize>() }
 
 #[inline(always)]
-pub unsafe fn IntToSmi(value: i32) -> usize {
-    (value as usize).wrapping_shl((kSmiTagSize + kSmiShiftSize) as u32) | kSmiTag as usize
-}
+pub unsafe fn IntToSmi(value: i32) -> usize { ((value as usize) << (kSmiTagSize + kSmiShiftSize)) | kSmiTag as usize }
 
 /// Everywhere else use a 1TB sandbox.
 /// 1 TB
@@ -181,6 +179,11 @@ pub const kSandboxedPointerShift: usize = 64 - kSandboxSizeLog2;
 /// well as the ArrayBuffer partition.
 pub const kSandboxMinimumReservationSize: usize = (8 * GB as u64) as usize;
 
+const _: () = assert!(
+    kSandboxMinimumReservationSize > kPtrComprCageReservationSize,
+    "The minimum reservation size for a sandbox must be larger than the pointer compression cage contained within it."
+);
+
 /// The maximum buffer size allowed inside the sandbox. This is mostly dependent
 /// on the size of the guard regions around the sandbox: an attacker must not be
 /// able to construct a buffer that appears larger than the guard regions and
@@ -188,6 +191,11 @@ pub const kSandboxMinimumReservationSize: usize = (8 * GB as u64) as usize;
 pub const kMaxSafeBufferSizeForSandbox: usize = (32 * GB as u64 - 1) as usize;
 
 pub const kBoundedSizeShift: usize = 29;
+
+const _: () = assert!(
+    1 << (64 - kBoundedSizeShift) == (kMaxSafeBufferSizeForSandbox + 1) as u64,
+    "The maximum size of a BoundedSize must be synchronized with the kMaxSafeBufferSizeForSandbox"
+);
 
 pub const kBoundedSizeMask: usize = ((1u64 << (64 - kBoundedSizeShift)) - 1) as usize;
 
@@ -198,6 +206,16 @@ pub const kBoundedSizeMask: usize = ((1u64 << (64 - kBoundedSizeShift)) - 1) as 
 /// `entry_pointer = array->base + array->offset + index * array->element_size`.
 /// See also https://crbug.com/40070746 for more details.
 pub const kSandboxGuardRegionSize: usize = (32 * GB as u64 + (kMaxSafeBufferSizeForSandbox + 1) as u64) as usize;
+
+const _: () = assert!(
+    kSandboxGuardRegionSize % kSandboxAlignment == 0,
+    "The size of the guard regions around the sandbox must be a multiple of its required alignment."
+);
+
+const _: () = assert!(
+    kMaxSafeBufferSizeForSandbox <= kSandboxGuardRegionSize,
+    "The maximum allowed buffer size must not be larger than the sandbox's guard regions"
+);
 
 /// Worst-case, we need 8 (max element size) * 32GB (max ArrayBuffer size) +
 /// 32GB (additional bounded size offset for TypedArray access).
@@ -217,6 +235,11 @@ pub const kExternalPointerTableEntrySizeLog2: i32 = 3;
 /// The maximum number of entries in an external pointer table.
 pub const kMaxExternalPointers: usize = kExternalPointerTableReservationSize / kExternalPointerTableEntrySize as usize;
 
+const _: () = assert!(
+    (1i32 << (32 - kExternalPointerIndexShift)) as usize == kMaxExternalPointers,
+    "kExternalPointerTableReservationSize and kExternalPointerIndexShift don't match"
+);
+
 pub const kExternalPointerMarkBit: usize = 1 << 56;
 
 pub const kExternalPointerTagShift: usize = 57;
@@ -226,6 +249,8 @@ pub const kExternalPointerTagMask: usize = 0xfe00000000000000;
 pub const kExternalPointerPayloadMask: usize = 0x00ffffffffffffff;
 
 pub const kExternalPointerShiftedTagMask: usize = kExternalPointerTagMask >> kExternalPointerTagShift;
+
+const _: () = assert!(kExternalPointerShiftedTagMask << kExternalPointerTagShift == kExternalPointerTagMask);
 
 pub const kNullExternalPointer: u32 = 0;
 
@@ -258,6 +283,11 @@ pub const kCppHeapPointerIndexShift: u32 = kExternalPointerIndexShift;
 pub const kCppHeapPointerTableEntrySize: i32 = 8;
 
 pub const kMaxCppHeapPointers: usize = kCppHeapPointerTableReservationSize / kCppHeapPointerTableEntrySize as usize;
+
+const _: () = assert!(
+    (1i32 << (32 - kCppHeapPointerIndexShift)) as usize == kMaxCppHeapPointers,
+    "kCppHeapPointerTableReservationSize and kCppHeapPointerIndexShift don't match"
+);
 
 // The number of tags reserved for embedder data stored in internal fields. The
 // value is picked arbitrarily, and is slightly larger than the number of tags
@@ -353,7 +383,7 @@ impl TagRange {
 
     #[inline]
     pub unsafe fn Size(self) -> usize {
-        if self.IsEmpty() { 0 } else { (self.last as i32).wrapping_sub(self.first as i32).wrapping_add(1) as usize }
+        if self.IsEmpty() { 0 } else { (self.last as i32 - self.first as i32 + 1) as usize }
     }
 
     #[inline]
@@ -457,10 +487,10 @@ pub const kLastSharedExternalPointerTag: ExternalPointerTag = kExternalStringRes
 pub const kNativeContextMicrotaskQueueTag: ExternalPointerTag = kLastSharedExternalPointerTag + 1;
 /// Placeholders for embedder data.
 pub const kFirstEmbedderDataTag: ExternalPointerTag = kNativeContextMicrotaskQueueTag + 1;
-pub const kLastEmbedderDataTag: ExternalPointerTag = (kFirstEmbedderDataTag as i32 + 15 - 1) as u16;
+pub const kLastEmbedderDataTag: ExternalPointerTag = kFirstEmbedderDataTag.wrapping_add(15).wrapping_sub(1);
 /// Placeholders for pointers store in v8::External.
 pub const kFirstExternalTypeTag: ExternalPointerTag = kLastEmbedderDataTag + 1;
-pub const kLastExternalTypeTag: ExternalPointerTag = (kFirstExternalTypeTag as i32 + 40 - 1) as u16;
+pub const kLastExternalTypeTag: ExternalPointerTag = kFirstExternalTypeTag.wrapping_add(40).wrapping_sub(1);
 /// This tag is used when a fast-api callback as a parameter of type
 /// `kPointer`. The V8 fast API is only able to use this generic tag, and is
 /// therefore not supposed to be used in Chrome.
@@ -519,6 +549,9 @@ pub const kExternalPointerEvacuationEntryTag: ExternalPointerTag = 0x7e;
 pub const kExternalPointerFreeEntryTag: ExternalPointerTag = 0x7f;
 /// The tags are limited to 7 bits, so the last tag is 0x7f.
 pub const kLastExternalPointerTag: ExternalPointerTag = 0x7f;
+
+// All tags must fit into the 7 tag bits of an external pointer table entry.
+const _: () = assert!(kLastExternalPointerTag as i32 <= 0x7f);
 
 #[inline]
 pub unsafe fn ToString(tag: ExternalPointerTag) -> *const i8 {
@@ -659,6 +692,11 @@ pub const kTrustedPointerTableEntrySizeLog2: i32 = 3;
 /// The maximum number of entries in the trusted pointer table.
 pub const kMaxTrustedPointers: usize = kTrustedPointerTableReservationSize / kTrustedPointerTableEntrySize as usize;
 
+const _: () = assert!(
+    (1i32 << (32 - kTrustedPointerHandleShift)) as usize == kMaxTrustedPointers,
+    "kTrustedPointerTableReservationSize and kTrustedPointerHandleShift don't match"
+);
+
 /// The size of the virtual memory reservation for the Wasm code pointer table.
 /// As with the other tables, a maximum table size in combination with shifted
 /// indices allows omitting bounds checks.
@@ -684,6 +722,8 @@ impl HandleScopeData {
         (*this).sealed_level = 0;
     }
 }
+
+const _: () = assert!(HandleScopeData::kSizeInBytes as usize == size_of::<HandleScopeData>());
 
 /// *
 /// This class exports constants and functionality from within v8 that
@@ -806,8 +846,8 @@ impl Internals {
     pub const kIsolateEmbedderDataOffset: i32 =
         Self::kIsolateHandleScopeImplementerOffset + Self::kHandleScopeImplementerSize;
 
-    pub const kIsolateExternalPointerTableOffset: i32 =
-        (Self::kIsolateEmbedderDataOffset as u32 + Self::kNumIsolateDataSlots * kApiSystemPointerSize as u32) as i32;
+    pub const kIsolateExternalPointerTableOffset: i32 = Self::kIsolateEmbedderDataOffset
+        .wrapping_add((Self::kNumIsolateDataSlots as i32).wrapping_mul(kApiSystemPointerSize));
 
     pub const kIsolateSharedExternalPointerTableAddressOffset: i32 =
         Self::kIsolateExternalPointerTableOffset + Self::kExternalEntityTableSize;
@@ -918,7 +958,7 @@ impl Internals {
 
     #[inline(always)]
     pub unsafe fn AddressToSmi(value: usize) -> usize {
-        value.wrapping_shl((kSmiTagSize + PlatformSmiTagging::kSmiShiftSize as i32) as u32) | kSmiTag as usize
+        (value << (kSmiTagSize + PlatformSmiTagging::kSmiShiftSize as i32)) | kSmiTag as usize
     }
 
     #[inline(always)]
@@ -1027,7 +1067,7 @@ impl Internals {
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn GetRoot(isolate: *mut Isolate, index: i32) -> usize {
-        let base = *((isolate as usize).wrapping_add(Self::kIsolateCageBaseOffset as usize) as *mut usize);
+        let base = *((isolate as usize + Self::kIsolateCageBaseOffset as usize) as *mut usize);
         match index {
             Self::kUndefinedValueRootIndex => return base.wrapping_add(crate::static_roots::UndefinedValue as usize),
             Self::kNullValueRootIndex => return base.wrapping_add(crate::static_roots::NullValue as usize),

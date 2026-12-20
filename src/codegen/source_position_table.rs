@@ -47,8 +47,8 @@ pub unsafe fn EncodeUInt_u32(bytes: *mut ZoneVector<u8>, mut value: u32) {
             | BitField_u32_0_7_u8::base_encode_u32_947c9::<{ BitField_u32_0_7_u8::base_kMax_6715a }>(
                 value & BitField_u32_0_7_u8::base_kMask_27592 as u32,
             );
-        ZoneVector::<u8>::internal_push_back_T_8c5cf(bytes, &raw const current);
-        value = value.wrapping_shr(base_kSize_dabd3 as u32);
+        ZoneVector::<u8>::internal_push_back_T_13f07(bytes, &raw const current);
+        value >>= base_kSize_dabd3;
         if !more {
             break;
         }
@@ -64,8 +64,8 @@ pub unsafe fn EncodeUInt_usize(bytes: *mut ZoneVector<u8>, mut value: usize) {
             | BitField_u32_0_7_u8::base_encode_u32_947c9::<{ BitField_u32_0_7_u8::base_kMax_6715a }>(
                 (value & BitField_u32_0_7_u8::base_kMask_27592 as usize) as u32,
             );
-        ZoneVector::<u8>::internal_push_back_T_8c5cf(bytes, &raw const current);
-        value = value.wrapping_shr(base_kSize_dabd3 as u32);
+        ZoneVector::<u8>::internal_push_back_T_13f07(bytes, &raw const current);
+        value >>= base_kSize_dabd3;
         if !more {
             break;
         }
@@ -76,13 +76,13 @@ pub unsafe fn EncodeUInt_usize(bytes: *mut ZoneVector<u8>, mut value: usize) {
 #[inline]
 pub unsafe fn EncodeInt_isize(bytes: *mut ZoneVector<u8>, mut value: isize) {
     // Zig-zag encoding.
-    value = (value << 1) ^ value.wrapping_shr(EncodeInt_isize_kShift as u32);
+    value = (value << 1) ^ (value >> EncodeInt_isize_kShift);
     let encoded = value as usize;
     EncodeUInt_usize(bytes, encoded);
 }
 
 /// Zig-zag encoding.
-pub const EncodeInt_isize_kShift: i32 = (size_of::<isize>() * kBitsPerByte as usize - 1) as i32;
+pub const EncodeInt_isize_kShift: i32 = (size_of::<isize>() as i32).wrapping_mul(kBitsPerByte).wrapping_sub(1);
 
 /// Encode a PositionTableEntry.
 pub unsafe fn EncodeEntry(bytes: *mut ZoneVector<u8>, entry: *const PositionTableEntry, is_absolute_source: bool) {

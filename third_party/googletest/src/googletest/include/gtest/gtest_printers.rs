@@ -77,6 +77,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{DerivedGCed, GCed};
+use rt::offset_of;
 
 /// Used to print an STL-style container when the user doesn't define
 /// a PrintTo() for it.
@@ -3348,7 +3349,10 @@ pub unsafe fn testing_PrintToString_T_1230_e045f<T: Copy>(ret: *mut basic_string
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_8c875::<T>(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_8c875::<T>(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3356,7 +3360,10 @@ pub unsafe fn testing_PrintToString_T_1230_8bd81<T: Copy>(ret: *mut basic_string
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_dbf15::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_dbf15::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3364,7 +3371,10 @@ pub unsafe fn PrintToString_bool(ret: *mut basic_string<i8>, value: *const bool)
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::Print_bool_ref(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::Print_bool_ref(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3372,7 +3382,10 @@ pub unsafe fn PrintToString_i8(ret: *mut basic_string<i8>, value: *const i8) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_i8_ref_ostream_ptr_ba96c(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_i8_ref_ostream_ptr_ba96c(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3380,7 +3393,10 @@ pub unsafe fn PrintToString_const_i8_ptr(ret: *mut basic_string<i8>, value: *con
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter_const_i8_ptr::Print(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter_const_i8_ptr::Print(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3388,7 +3404,10 @@ pub unsafe fn testing_PrintToString_T_1230_b400f<T: Copy>(ret: *mut basic_string
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_114ef::<T>(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_114ef::<T>(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3396,7 +3415,10 @@ pub unsafe fn PrintToString_const_i32_ptr(ret: *mut basic_string<i8>, value: *co
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter_const_i32_ptr::Print(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter_const_i32_ptr::Print(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3404,7 +3426,10 @@ pub unsafe fn testing_PrintToString_T_1230_f4de3(ret: *mut basic_string<i8>, val
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_9ea8d(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_9ea8d(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3416,7 +3441,10 @@ pub unsafe fn testing_PrintToString_T_1230_52415<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_80e29::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_80e29::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3428,7 +3456,10 @@ pub unsafe fn testing_PrintToString_T_1230_1f121<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_93d6d::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_93d6d::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3441,7 +3472,7 @@ pub unsafe fn testing_PrintToString_T_1230_b4d4f<T: Copy, U: Copy, V: Copy>(
     let _ss = rt::guard(ss);
     UniversalTersePrinter::internal_Print_T_ostream_ptr_38bef::<T, U, V>(
         value,
-        (ss as *mut u8).add(16) as *mut ostream,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
     stringstream::str__const(ret, ss);
 }
@@ -3454,7 +3485,10 @@ pub unsafe fn testing_PrintToString_T_1230_c20a5<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_a19cb::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_a19cb::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3466,7 +3500,10 @@ pub unsafe fn testing_PrintToString_T_1230_9e1fd<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_f2545::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_f2545::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3474,7 +3511,10 @@ pub unsafe fn PrintToString_f64(ret: *mut basic_string<i8>, value: *const f64) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::Print_f64_ref(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::Print_f64_ref(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3482,7 +3522,10 @@ pub unsafe fn PrintToString_f32(ret: *mut basic_string<i8>, value: *const f32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::Print_f32_ref(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::Print_f32_ref(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3490,7 +3533,10 @@ pub unsafe fn testing_PrintToString_T_1230_49503(ret: *mut basic_string<i8>, val
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_7e1bb(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_7e1bb(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3498,7 +3544,10 @@ pub unsafe fn testing_PrintToString_T_1230_d274f(ret: *mut basic_string<i8>, val
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_2a3ab(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_2a3ab(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3510,7 +3559,10 @@ pub unsafe fn testing_PrintToString_T_1230_56ec9<const N: usize>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_4e5af::<N>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_4e5af::<N>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3518,7 +3570,10 @@ pub unsafe fn PrintToString_nullopt_t(ret: *mut basic_string<i8>, value: *const 
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::Print_nullopt_t_ref(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::Print_nullopt_t_ref(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3526,7 +3581,10 @@ pub unsafe fn PrintToString_mutrtcvoid(ret: *mut basic_string<i8>, value: *const
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::Print_mutrtcvoid_ref(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::Print_mutrtcvoid_ref(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3534,7 +3592,10 @@ pub unsafe fn PrintToString_optional_f64(ret: *mut basic_string<i8>, value: *con
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::Print_optional_f64_ref(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::Print_optional_f64_ref(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3545,7 +3606,10 @@ pub unsafe fn testing_PrintToString_T_1230_c9257<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_71e85::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_71e85::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3556,7 +3620,10 @@ pub unsafe fn testing_PrintToString_T_1230_3ff55<T: Copy, U: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_f0705::<T, U>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_f0705::<T, U>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3564,7 +3631,10 @@ pub unsafe fn PrintToString_u32(ret: *mut basic_string<i8>, value: *const u32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_u32_ref_ostream_ptr_67255(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_u32_ref_ostream_ptr_67255(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3572,7 +3642,10 @@ pub unsafe fn PrintToString_usize(ret: *mut basic_string<i8>, value: *const usiz
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_usize_ref_ostream_ptr_d4b5d(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_usize_ref_ostream_ptr_d4b5d(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3580,7 +3653,10 @@ pub unsafe fn testing_PrintToString_T_1230_21667(ret: *mut basic_string<i8>, val
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_ed0fd(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_ed0fd(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3588,7 +3664,10 @@ pub unsafe fn testing_PrintToString_T_1230_0ceaf(ret: *mut basic_string<i8>, val
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_cd077(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_cd077(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3599,7 +3678,10 @@ pub unsafe fn testing_PrintToString_T_1230_60b29<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_b9ef9::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_b9ef9::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3610,7 +3692,10 @@ pub unsafe fn testing_PrintToString_T_1230_7cd19<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_ee595::<T>(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_ee595::<T>(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3621,7 +3706,10 @@ pub unsafe fn testing_PrintToString_T_1230_ac377<T: Copy>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_cf47b::<T>(*value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_cf47b::<T>(
+        *value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3629,7 +3717,10 @@ pub unsafe fn testing_PrintToString_T_1230_53b0f<T: Copy>(ret: *mut basic_string
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_9de45::<T>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_9de45::<T>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3641,7 +3732,10 @@ pub unsafe fn testing_PrintToString_T_1230_80e4d<const N: usize>(
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
-    UniversalTersePrinter::internal_Print_T_ostream_ptr_38143::<N>(value, (ss as *mut u8).add(16) as *mut ostream);
+    UniversalTersePrinter::internal_Print_T_ostream_ptr_38143::<N>(
+        value,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    );
     stringstream::str__const(ret, ss);
 }
 
@@ -3651,7 +3745,7 @@ pub unsafe fn PrintToString_void_ptr(ret: *mut basic_string<i8>, value: *const *
     let _ss = rt::guard(ss);
     UniversalTersePrinter::internal_Print_void_ptr_ref_ostream_ptr_c4410(
         *value,
-        (ss as *mut u8).add(16) as *mut ostream,
+        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
     stringstream::str__const(ret, ss);
 }

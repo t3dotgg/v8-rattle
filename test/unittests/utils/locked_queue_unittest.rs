@@ -1149,7 +1149,7 @@ impl LockedQueue_MultipleRecords_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut rec: i32 = 0;
         let mut i: i32 = 1;
@@ -1261,7 +1261,7 @@ impl LockedQueue_MultipleRecords_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 5;
         while i <= 12 {

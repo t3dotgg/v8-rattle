@@ -55,7 +55,7 @@ impl __fn {
 
     #[inline]
     pub unsafe fn call_MapHandles_ref(self, __t: *mut DirectHandleSmallVector<Map, 4>) -> usize {
-        <DirectHandleSmallVector<Map, 4>>::size(__t)
+        DirectHandleSmallVector::<Map, 4>::size(__t)
     }
 
     #[inline]

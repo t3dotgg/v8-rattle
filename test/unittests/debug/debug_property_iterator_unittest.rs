@@ -98,7 +98,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                         ),
                         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<13, 13>(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
-                            c"own_property".as_ptr() as *const [i8; 13],
+                            rt::literal(b"own_property\0"),
                             new_string_type::kNormal,
                         )),
                         Local::<Value>::new_T_373::<Number>(Number::New_i32(
@@ -195,7 +195,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                         ),
                         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<19, 19>(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
-                            c"prototype_property".as_ptr() as *const [i8; 19],
+                            rt::literal(b"prototype_property\0"),
                             new_string_type::kNormal,
                         )),
                         Local::<Value>::new_T_373::<Number>(Number::New_i32(
@@ -372,7 +372,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                     &raw mut gtest_ar,
                     c"\"own_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
-                    c"own_property".as_ptr() as *const [i8; 13],
+                    rt::literal(b"own_property\0"),
                     {
                         <basic_string<i8>>::ctor_0(t_27.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_27.live()
@@ -539,7 +539,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                     &raw mut gtest_ar,
                     c"\"own_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
-                    c"own_property".as_ptr() as *const [i8; 13],
+                    rt::literal(b"own_property\0"),
                     {
                         <basic_string<i8>>::ctor_0(t_47.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_47.live()
@@ -706,7 +706,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                     &raw mut gtest_ar,
                     c"\"prototype_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
-                    c"prototype_property".as_ptr() as *const [i8; 19],
+                    rt::literal(b"prototype_property\0"),
                     {
                         <basic_string<i8>>::ctor_0(t_67.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_67.live()
@@ -960,7 +960,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                         ),
                         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<13, 13>(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
-                            c"own_property".as_ptr() as *const [i8; 13],
+                            rt::literal(b"own_property\0"),
                             new_string_type::kNormal,
                         )),
                         Local::<Value>::new_T_373::<Number>(Number::New_i32(
@@ -1138,7 +1138,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                     &raw mut gtest_ar,
                     c"\"own_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
-                    c"own_property".as_ptr() as *const [i8; 13],
+                    rt::literal(b"own_property\0"),
                     {
                         <basic_string<i8>>::ctor_0(t_19.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_19.live()
@@ -1573,12 +1573,12 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
         let mut names: [Local<Name>; 2] = [
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<3, 3>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"42".as_ptr() as *const [i8; 3],
+                rt::literal(b"42\0"),
                 new_string_type::kNormal,
             )),
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"x".as_ptr() as *const [i8; 2],
+                rt::literal(b"x\0"),
                 new_string_type::kNormal,
             )),
         ];

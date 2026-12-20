@@ -293,7 +293,7 @@ impl ArrayTest_IterateOneElement_Test {
             V8_Fatal,
             c"smi_array->Iterate(context(), smi_callback, &data).IsJust()"
         );
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(kIndex.wrapping_add(1), data.invocation_count);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(kIndex + 1, data.invocation_count);
         rt::check!(_cmp, V8_Fatal, c"kIndex + 1 == data.invocation_count");
         let kDouble = Local::<Value>::new_T_373::<Number>(Number::New(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
@@ -330,7 +330,7 @@ impl ArrayTest_IterateOneElement_Test {
         // An "object" in the ElementsKind sense.
         let kObject = Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         ));
         rt::check!(
@@ -363,7 +363,7 @@ impl ArrayTest_IterateOneElement_Test {
         );
         let zero = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"0".as_ptr() as *const [i8; 2],
+            rt::literal(b"0\0"),
             new_string_type::kNormal,
         );
         rt::check!(
@@ -683,11 +683,8 @@ pub unsafe fn GetElement(name: Local<Name>, info: *const PropertyCallbackInfo<Va
     let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
     >(info);
-    let zero_str = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
-        isolate,
-        c"0".as_ptr() as *const [i8; 2],
-        new_string_type::kNormal,
-    );
+    let zero_str =
+        String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(isolate, rt::literal(b"0\0"), new_string_type::kNormal);
     let zero_num = Local::<Value>::new_T_373::<Number>(Number::New_i32(isolate, 123));
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
@@ -764,7 +761,7 @@ impl ArrayTest_IterateAccessorElements_Test {
         };
         let zero = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"0".as_ptr() as *const [i8; 2],
+            rt::literal(b"0\0"),
             new_string_type::kNormal,
         );
         rt::check!(
@@ -2157,7 +2154,7 @@ impl ArrayTest_IterateWithGC_Test_TestBody_Lambda {
         // Also allocate some new objects in the heap.
         let allocated_str = String_::NewFromUtf8Literal_i8_array_ref::<11, 11>(
             (*d).isolate,
-            c"test_alloc".as_ptr() as *const [i8; 11],
+            rt::literal(b"test_alloc\0"),
             new_string_type::kNormal,
         );
         rt::check!(!allocated_str.base.base.IsEmpty(), V8_Fatal, c"!allocated_str.IsEmpty()");

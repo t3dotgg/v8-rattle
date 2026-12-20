@@ -22,10 +22,13 @@ use crate::lib::__atomic::atomic::{
 use crate::lib::__atomic::memory_order::memory_order_acquire;
 use crate::lib::__bit::bit_cast::__Cr_bit_cast_T_34_6f73d;
 use crate::lib::__memory::allocator::{
-    __Cr_allocator_AlignedSpace_0b67f, __Cr_allocator_AlignedSpace_0f074, __Cr_allocator_AlignedSpace_36c80,
-    __Cr_allocator_AlignedSpace_6a8d4, __Cr_allocator_AlignedSpace_f7226, allocator,
+    __Cr_allocator_AlignedSpace_36c80, __Cr_allocator_AlignedSpace_3cb66, __Cr_allocator_AlignedSpace_a841a, allocator,
 };
-use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_AlignedSpace};
+use crate::lib::__memory::allocator_traits::{
+    __Cr_allocator_traits_allocator_AlignedSpace_19c1b, __Cr_allocator_traits_allocator_AlignedSpace_26597,
+    __Cr_allocator_traits_allocator_AlignedSpace_2e40c, __Cr_allocator_traits_allocator_AlignedSpace_38224,
+    allocator_traits,
+};
 use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::basic_string;
@@ -98,7 +101,7 @@ pub struct FlagHelpMsg {
 impl FlagHelpMsg {
     #[inline(always)]
     pub unsafe fn gen_func(&self) -> *mut Option<unsafe extern "C" fn(*mut basic_string<i8>)> {
-        &raw const *self as *mut Option<unsafe extern "C" fn(*mut basic_string<i8>)>
+        &raw const self.literal as *mut Option<unsafe extern "C" fn(*mut basic_string<i8>)>
     }
 }
 
@@ -147,41 +150,41 @@ pub struct FlagDefaultSrc {
 
 impl FlagDefaultSrc {
     #[inline(always)]
-    pub unsafe fn bool_value(&self) -> *mut bool { &raw const *self as *mut bool }
+    pub unsafe fn bool_value(&self) -> *mut bool { &raw const self.long_value as *mut bool }
 
     #[inline(always)]
-    pub unsafe fn short_value(&self) -> *mut i16 { &raw const *self as *mut i16 }
+    pub unsafe fn short_value(&self) -> *mut i16 { &raw const self.long_value as *mut i16 }
 
     #[inline(always)]
-    pub unsafe fn unsigned_short_value(&self) -> *mut u16 { &raw const *self as *mut u16 }
+    pub unsafe fn unsigned_short_value(&self) -> *mut u16 { &raw const self.long_value as *mut u16 }
 
     #[inline(always)]
-    pub unsafe fn int_value(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn int_value(&self) -> *mut i32 { &raw const self.long_value as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn unsigned_int_value(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn unsigned_int_value(&self) -> *mut u32 { &raw const self.long_value as *mut u32 }
 
     #[inline(always)]
-    pub unsafe fn unsigned_long_value(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn unsigned_long_value(&self) -> *mut usize { &raw const self.long_value as *mut usize }
 
     #[inline(always)]
-    pub unsafe fn long_long_value(&self) -> *mut i64 { &raw const *self as *mut i64 }
+    pub unsafe fn long_long_value(&self) -> *mut i64 { &raw const self.long_value as *mut i64 }
 
     #[inline(always)]
-    pub unsafe fn unsigned_long_long_value(&self) -> *mut u64 { &raw const *self as *mut u64 }
+    pub unsafe fn unsigned_long_long_value(&self) -> *mut u64 { &raw const self.long_value as *mut u64 }
 
     #[inline(always)]
-    pub unsafe fn double_value(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn double_value(&self) -> *mut f64 { &raw const self.long_value as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn float_value(&self) -> *mut f32 { &raw const *self as *mut f32 }
+    pub unsafe fn float_value(&self) -> *mut f32 { &raw const self.long_value as *mut f32 }
 
     #[inline(always)]
-    pub unsafe fn dynamic_value(&self) -> *mut *mut rt::c_void { &raw const *self as *mut *mut rt::c_void }
+    pub unsafe fn dynamic_value(&self) -> *mut *mut rt::c_void { &raw const self.long_value as *mut *mut rt::c_void }
 
     #[inline(always)]
     pub unsafe fn gen_func(&self) -> *mut Option<unsafe extern "C" fn(*mut rt::c_void)> {
-        &raw const *self as *mut Option<unsafe extern "C" fn(*mut rt::c_void)>
+        &raw const self.long_value as *mut Option<unsafe extern "C" fn(*mut rt::c_void)>
     }
 }
 
@@ -662,25 +665,24 @@ impl<T: Copy> flags_internal_FlagValue_62d6b<T> {
 /// parsed, we can switch back to enabling unprotected reads for that value.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct flags_internal_FlagValue_ded75<T, const N: usize = 24> {
+pub struct flags_internal_FlagValue_ded75<T> {
     pub base: FlagMaskedPointerValue,
-    pub buffer: [i8; N],
-    pub _of: std::marker::PhantomData<T>,
+    pub buffer: rt::Room<T>,
 }
 
-impl<T: Copy, const N: usize> flags_internal_FlagValue_ded75<T, N> {
+impl<T: Copy> flags_internal_FlagValue_ded75<T> {
     /// We const initialize the value with unmasked pointer to the internal buffer,
     /// making sure it is not a candidate for unprotected read. This way we can
     /// ensure Init is done before any access to the flag value.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn ctor<const N: usize>(this: *mut Self) {
         *(this as *mut FlagMaskedPointerValue) =
-            FlagMaskedPointerValue::new(&raw mut (*this).buffer[0] as *mut rt::c_void);
-        (*this).buffer = [0; N];
+            FlagMaskedPointerValue::new(&raw mut (*(&raw mut (*this).buffer as *mut [i8; N]))[0] as *mut rt::c_void);
+        *(&raw mut (*this).buffer as *mut [i8; N]) = [0; N];
     }
 }
 
-impl flags_internal_FlagValue_ded75<optional_string, 32> {
+impl flags_internal_FlagValue_ded75<optional_string> {
     #[inline(always)]
     pub unsafe fn Get_optional_string_ref(
         this: *const Self,
@@ -762,7 +764,7 @@ pub struct FlagImpl {
     /// heap allocation during initialization, which is both slows program startup
     /// and can fail. Using reserved space + placement new allows us to avoid both
     /// problems.
-    pub data_guard_: [u8; size_of::<Mutex>()],
+    pub data_guard_: rt::Room<Mutex>,
 }
 
 impl FlagImpl {
@@ -833,7 +835,7 @@ impl FlagImpl {
             seq_lock_: rt::room!(SequenceLock),
             callback_: std::ptr::null_mut::<FlagCallback>(),
             default_value_: rt::room!(FlagDefaultSrc),
-            data_guard_: rt::room!([u8; 8]),
+            data_guard_: rt::room!(rt::Room<Mutex>),
         };
         this.base.vptr = (FlagImpl_VTABLE.p() as *const usize).add(2) as *const rt::Table;
         this.set_help_source_kind_(help.kind);
@@ -843,7 +845,7 @@ impl FlagImpl {
         this.seq_lock_ = SequenceLock::new();
         this.callback_ = std::ptr::null_mut::<FlagCallback>();
         this.default_value_ = default_arg.source;
-        this.data_guard_ = [0; size_of::<Mutex>()];
+        *(&raw mut this.data_guard_ as *mut [u8; 8]) = [0; size_of::<Mutex>()];
         this
     }
 
@@ -876,7 +878,7 @@ pub struct Flag<T, U = flags_internal_FlagValue_d8bf9<T>> {
 
 pub type Flag_Duration = Flag<Duration, flags_internal_FlagValue_62d6b<Duration>>;
 
-pub type Flag_optional_string = Flag<optional_string, flags_internal_FlagValue_ded75<optional_string, 32>>;
+pub type Flag_optional_string = Flag<optional_string, flags_internal_FlagValue_ded75<optional_string>>;
 
 pub type Flag_optional_usize =
     Flag<__Cr_optional_15d95<usize>, flags_internal_FlagValue_62d6b<__Cr_optional_15d95<usize>>>;
@@ -1044,7 +1046,7 @@ impl Flag_optional_string {
             StorageKind::<{ flag_value_storage_kind::kHeapAllocated }>(),
             default_arg,
         );
-        flags_internal_FlagValue_ded75::<optional_string, 32>::ctor(&raw mut (*this).value_);
+        flags_internal_FlagValue_ded75::<optional_string>::ctor::<32>(&raw mut (*this).value_);
     }
 
     #[inline(always)]
@@ -1052,7 +1054,7 @@ impl Flag_optional_string {
         // See implementation notes in CommandLineFlag::Get().
         let mut u = Flag_Get_U::<optional_string>::flags_internal_new_b6151();
         let _u = rt::guard(&raw mut u);
-        if !flags_internal_FlagValue_ded75::<optional_string, 32>::Get_optional_string_ref(
+        if !flags_internal_FlagValue_ded75::<optional_string>::Get_optional_string_ref(
             &raw const (*this).value_,
             &raw const (*this).impl_.seq_lock_,
             &raw mut u.value,
@@ -1111,7 +1113,7 @@ impl Flag_string {
             StorageKind::<{ flag_value_storage_kind::kHeapAllocated }>(),
             default_arg,
         );
-        <flags_internal_FlagValue_ded75<basic_string<i8>>>::ctor(&raw mut (*this).value_);
+        flags_internal_FlagValue_ded75::<basic_string<i8>>::ctor::<24>(&raw mut (*this).value_);
     }
 
     #[inline(always)]
@@ -1119,7 +1121,7 @@ impl Flag_string {
         // See implementation notes in CommandLineFlag::Get().
         let mut u = Flag_Get_U::<basic_string<i8>>::flags_internal_new_b6151();
         let _u = rt::guard(&raw mut u);
-        if !<flags_internal_FlagValue_ded75<basic_string<i8>>>::Get(
+        if !flags_internal_FlagValue_ded75::<basic_string<i8>>::Get(
             &raw const (*this).value_,
             &raw const (*this).impl_.seq_lock_,
             &raw mut u.value,
@@ -1295,18 +1297,16 @@ pub unsafe fn FlagOps_Duration(
 ) -> *mut rt::c_void {
     match op {
         flag_op::kAlloc => {
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_0b67f);
-            return allocator_traits::<__Cr_allocator_AlignedSpace_0b67f>::__Cr_allocate_T_usize_1ae15(
-                &raw mut alloc_,
-                1,
-            ) as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<Duration>>);
+            return __Cr_allocator_traits_allocator_AlignedSpace_2e40c::__Cr_allocate_T_usize_1ae15(&raw mut alloc_, 1)
+                as *mut rt::c_void;
         }
         flag_op::kDelete => {
             let p = v2 as *mut Duration;
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_0b67f);
-            allocator_traits::<__Cr_allocator_AlignedSpace_0b67f>::__Cr_deallocate_T_T_usize_3a201(
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<Duration>>);
+            __Cr_allocator_traits_allocator_AlignedSpace_2e40c::__Cr_deallocate_T_T_usize_3a201(
                 &raw mut alloc_,
-                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<Duration, 12>,
+                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<Duration>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1350,8 +1350,7 @@ pub unsafe fn FlagOps_Duration(
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
             let round_to: usize = align_of::<flags_internal_FlagValue_62d6b<Duration>>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1367,16 +1366,18 @@ pub unsafe fn FlagOps_bool(
 ) -> *mut rt::c_void {
     match op {
         flag_op::kAlloc => {
-            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<bool>>);
-            return allocator_traits_allocator_AlignedSpace::__Cr_allocate_T_usize_1ae15(&raw mut alloc_, 1)
-                as *mut rt::c_void;
+            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_a841a);
+            return allocator_traits::<__Cr_allocator_AlignedSpace_a841a>::__Cr_allocate_T_usize_1ae15(
+                &raw mut alloc_,
+                1,
+            ) as *mut rt::c_void;
         }
         flag_op::kDelete => {
             let p = v2 as *mut bool;
-            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<bool>>);
-            allocator_traits_allocator_AlignedSpace::__Cr_deallocate_T_T_usize_3a201(
+            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_a841a);
+            allocator_traits::<__Cr_allocator_AlignedSpace_a841a>::__Cr_deallocate_T_T_usize_3a201(
                 &raw mut alloc_,
-                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<bool>,
+                p as *mut flags_internal_FlagOps_AlignedSpace_897_1a9e9<bool, 1>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1418,8 +1419,7 @@ pub unsafe fn FlagOps_bool(
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
             let round_to: usize = align_of::<flags_internal_FlagValue_d8bf9<bool>>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1435,18 +1435,16 @@ pub unsafe fn FlagOps_TimeBudgetType(
 ) -> *mut rt::c_void {
     match op {
         flag_op::kAlloc => {
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_0f074);
-            return allocator_traits::<__Cr_allocator_AlignedSpace_0f074>::__Cr_allocate_T_usize_1ae15(
-                &raw mut alloc_,
-                1,
-            ) as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<TimeBudgetType>>);
+            return __Cr_allocator_traits_allocator_AlignedSpace_26597::__Cr_allocate_T_usize_1ae15(&raw mut alloc_, 1)
+                as *mut rt::c_void;
         }
         flag_op::kDelete => {
             let p = v2 as *mut TimeBudgetType;
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_0f074);
-            allocator_traits::<__Cr_allocator_AlignedSpace_0f074>::__Cr_deallocate_T_T_usize_3a201(
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<TimeBudgetType>>);
+            __Cr_allocator_traits_allocator_AlignedSpace_26597::__Cr_deallocate_T_T_usize_3a201(
                 &raw mut alloc_,
-                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<TimeBudgetType, 4>,
+                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<TimeBudgetType>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1490,8 +1488,7 @@ pub unsafe fn FlagOps_TimeBudgetType(
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
             let round_to: usize = align_of::<flags_internal_FlagValue_d8bf9<TimeBudgetType>>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1562,8 +1559,7 @@ pub unsafe fn FlagOps_optional_bool(
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
             let round_to: usize = align_of::<flags_internal_FlagValue_d8bf9<__Cr_optional_15d95<bool>>>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1579,19 +1575,17 @@ pub unsafe fn FlagOps_optional_string(
 ) -> *mut rt::c_void {
     match op {
         flag_op::kAlloc => {
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_6a8d4);
-            return allocator_traits::<__Cr_allocator_AlignedSpace_6a8d4>::__Cr_allocate_T_usize_1ae15(
-                &raw mut alloc_,
-                1,
-            ) as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<optional_string>>);
+            return __Cr_allocator_traits_allocator_AlignedSpace_19c1b::__Cr_allocate_T_usize_1ae15(&raw mut alloc_, 1)
+                as *mut rt::c_void;
         }
         flag_op::kDelete => {
             let p = v2 as *mut optional_string;
             optional_string::__Cr_dtor_32709(p);
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_6a8d4);
-            allocator_traits::<__Cr_allocator_AlignedSpace_6a8d4>::__Cr_deallocate_T_T_usize_3a201(
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<optional_string>>);
+            __Cr_allocator_traits_allocator_AlignedSpace_19c1b::__Cr_deallocate_T_T_usize_3a201(
                 &raw mut alloc_,
-                p as *mut flags_internal_FlagOps_AlignedSpace_897_8158b<optional_string, 32>,
+                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<optional_string>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1642,9 +1636,8 @@ pub unsafe fn FlagOps_optional_string(
         flag_op::kValueOffset => {
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
-            let round_to: usize = align_of::<flags_internal_FlagValue_ded75<optional_string, 32>>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let round_to: usize = align_of::<flags_internal_FlagValue_ded75<optional_string>>();
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1671,7 +1664,7 @@ pub unsafe fn FlagOps_optional_usize(
             let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_36c80);
             allocator_traits::<__Cr_allocator_AlignedSpace_36c80>::__Cr_deallocate_T_T_usize_3a201(
                 &raw mut alloc_,
-                p as *mut flags_internal_FlagOps_AlignedSpace_897_8158b<__Cr_optional_15d95<usize>>,
+                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<__Cr_optional_15d95<usize>>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1718,8 +1711,7 @@ pub unsafe fn FlagOps_optional_usize(
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
             let round_to: usize = align_of::<flags_internal_FlagValue_62d6b<__Cr_optional_15d95<usize>>>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1735,8 +1727,8 @@ pub unsafe fn FlagOps_string(
 ) -> *mut rt::c_void {
     match op {
         flag_op::kAlloc => {
-            let mut alloc_ = rt::room!(allocator<FlagOps_string_AlignedSpace>);
-            return allocator_traits::<allocator<FlagOps_string_AlignedSpace>>::__Cr_allocate_T_usize_1ae15(
+            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_3cb66);
+            return allocator_traits::<__Cr_allocator_AlignedSpace_3cb66>::__Cr_allocate_T_usize_1ae15(
                 &raw mut alloc_,
                 1,
             ) as *mut rt::c_void;
@@ -1744,10 +1736,10 @@ pub unsafe fn FlagOps_string(
         flag_op::kDelete => {
             let p = v2 as *mut basic_string<i8>;
             <basic_string<i8>>::__Cr_dtor_8796b(p);
-            let mut alloc_ = rt::room!(allocator<FlagOps_string_AlignedSpace>);
-            allocator_traits::<allocator<FlagOps_string_AlignedSpace>>::__Cr_deallocate_T_T_usize_3a201(
+            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_3cb66);
+            allocator_traits::<__Cr_allocator_AlignedSpace_3cb66>::__Cr_deallocate_T_T_usize_3a201(
                 &raw mut alloc_,
-                p as *mut FlagOps_string_AlignedSpace,
+                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<basic_string<i8>>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1796,8 +1788,7 @@ pub unsafe fn FlagOps_string(
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
             let round_to: usize = align_of::<flags_internal_FlagValue_ded75<basic_string<i8>>>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1813,18 +1804,16 @@ pub unsafe fn FlagOps_usize(
 ) -> *mut rt::c_void {
     match op {
         flag_op::kAlloc => {
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_f7226);
-            return allocator_traits::<__Cr_allocator_AlignedSpace_f7226>::__Cr_allocate_T_usize_1ae15(
-                &raw mut alloc_,
-                1,
-            ) as *mut rt::c_void;
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<usize>>);
+            return __Cr_allocator_traits_allocator_AlignedSpace_38224::__Cr_allocate_T_usize_1ae15(&raw mut alloc_, 1)
+                as *mut rt::c_void;
         }
         flag_op::kDelete => {
             let p = v2 as *mut usize;
-            let mut alloc_ = rt::room!(__Cr_allocator_AlignedSpace_f7226);
-            allocator_traits::<__Cr_allocator_AlignedSpace_f7226>::__Cr_deallocate_T_T_usize_3a201(
+            let mut alloc_ = rt::room!(allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<usize>>);
+            __Cr_allocator_traits_allocator_AlignedSpace_38224::__Cr_deallocate_T_T_usize_3a201(
                 &raw mut alloc_,
-                p as *mut flags_internal_FlagOps_AlignedSpace_897_8158b<usize, 8>,
+                p as *mut flags_internal_FlagOps_AlignedSpace_897_7221b<usize>,
                 1,
             );
             return std::ptr::null_mut::<rt::c_void>();
@@ -1866,8 +1855,7 @@ pub unsafe fn FlagOps_usize(
             // Round sizeof(FlagImp) to a multiple of alignof(FlagValue<T>) to get the
             // offset of the data.
             let round_to: usize = align_of::<FlagValue_usize_1>();
-            let offset: usize =
-                rt::div(size_of::<FlagImpl>().wrapping_add(round_to).wrapping_sub(1), round_to).wrapping_mul(round_to);
+            let offset: usize = (size_of::<FlagImpl>() + round_to - 1) / round_to * round_to;
             return offset as *mut rt::c_void;
         }
         _ => {}
@@ -1875,24 +1863,21 @@ pub unsafe fn FlagOps_usize(
     std::ptr::null_mut::<rt::c_void>()
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct flags_internal_FlagOps_AlignedSpace_897_7221b<T> {
+    pub buf: rt::Room<T>,
+}
+
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct flags_internal_FlagOps_AlignedSpace_897_7221b<T, const N: usize = 1> {
+pub struct flags_internal_FlagOps_AlignedSpace_897_1a9e9<T, const N: usize> {
     pub buf: [u8; N],
     pub _of: std::marker::PhantomData<T>,
 }
 
 pub type FlagOps_optional_bool_AlignedSpace =
-    flags_internal_FlagOps_AlignedSpace_897_7221b<__Cr_optional_15d95<bool>, 2>;
-
-#[repr(C, align(8))]
-#[derive(Clone, Copy)]
-pub struct flags_internal_FlagOps_AlignedSpace_897_8158b<T, const N: usize = 16> {
-    pub buf: [u8; N],
-    pub _of: std::marker::PhantomData<T>,
-}
-
-pub type FlagOps_string_AlignedSpace = flags_internal_FlagOps_AlignedSpace_897_8158b<basic_string<i8>, 24>;
+    flags_internal_FlagOps_AlignedSpace_897_1a9e9<__Cr_optional_15d95<bool>, 2>;
 
 ///
 /// This class facilitates Flag object registration and tail expression-based
@@ -1915,7 +1900,7 @@ pub struct FlagRegistrar<T, U = flags_internal_FlagValue_d8bf9<T>> {
 pub type FlagRegistrar_Duration_1 = FlagRegistrar<Duration, flags_internal_FlagValue_62d6b<Duration>>;
 
 pub type FlagRegistrar_optional_string_1 =
-    FlagRegistrar<optional_string, flags_internal_FlagValue_ded75<optional_string, 32>>;
+    FlagRegistrar<optional_string, flags_internal_FlagValue_ded75<optional_string>>;
 
 pub type FlagRegistrar_optional_usize_1 =
     FlagRegistrar<__Cr_optional_15d95<usize>, flags_internal_FlagValue_62d6b<__Cr_optional_15d95<usize>>>;

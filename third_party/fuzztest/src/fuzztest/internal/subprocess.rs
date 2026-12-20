@@ -22,7 +22,6 @@ use crate::imports::{
 };
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_0a2f, __optional_storage_base_380b};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417};
 use crate::lib::__vector::vector::vector_i8_ptr;
 use crate::lib::future::{async__fn_i32_ref_FunctionRef_fn_ref, future_i32, launch_};
 use crate::lib::initializer_list::initializer_list;
@@ -58,7 +57,7 @@ impl TerminationStatus {
     pub unsafe fn Exited(this: *const Self) -> bool { ((*this).status_ & 0x7f) == 0 }
 
     /// True iff the process was terminated by a signal.
-    pub unsafe fn Signaled(this: *const Self) -> bool { ((*this).status_ & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 }
+    pub unsafe fn Signaled(this: *const Self) -> bool { (((*this).status_ & 0x7f) + 1) as i8 as i32 >> 1 > 0 }
 
     /// If Exited, returns an ExitCodeT.
     /// If Signaled, returns a SignalT.
@@ -77,7 +76,7 @@ impl TerminationStatus {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"!Exited && !Signaled".as_ptr() as *const [i8; 21],
+                    rt::literal(b"!Exited && !Signaled\0"),
                 ));
             }
         }
@@ -119,7 +118,7 @@ impl SubProcess {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<19>(
                             WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
-                            c"Cannot create pipe".as_ptr() as *const [i8; 19],
+                            rt::literal(b"Cannot create pipe\0"),
                         ));
                     }
                 }
@@ -138,7 +137,7 @@ impl SubProcess {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<30>(
                             WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
-                            c"Cannot make pipe non-blocking".as_ptr() as *const [i8; 30],
+                            rt::literal(b"Cannot make pipe non-blocking\0"),
                         ));
                     }
                 }
@@ -164,7 +163,7 @@ impl SubProcess {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<18>(
                             WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
-                            c"Cannot close pipe".as_ptr() as *const [i8; 18],
+                            rt::literal(b"Cannot close pipe\0"),
                         ));
                     }
                 }
@@ -190,7 +189,7 @@ impl SubProcess {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<18>(
                             WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
-                            c"Cannot close pipe".as_ptr() as *const [i8; 18],
+                            rt::literal(b"Cannot close pipe\0"),
                         ));
                     }
                 }
@@ -215,7 +214,7 @@ impl SubProcess {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
                     LogMessage::op_shl_i8_array_ref::<33>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"Cannot initialize file actions: ".as_ptr() as *const [i8; 33],
+                        rt::literal(b"Cannot initialize file actions: \0"),
                     ),
                     &strerror(err),
                 ));
@@ -235,7 +234,7 @@ impl SubProcess {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
                     LogMessage::op_shl_i8_array_ref::<28>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"Cannot add close() action: ".as_ptr() as *const [i8; 28],
+                        rt::literal(b"Cannot add close() action: \0"),
                     ),
                     &strerror(err),
                 ));
@@ -264,7 +263,7 @@ impl SubProcess {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
                             LogMessage::op_shl_i8_array_ref::<28>(
                                 LogMessage::InternalStream(t_4.live() as *mut LogMessage),
-                                c"Cannot add close() action: ".as_ptr() as *const [i8; 28],
+                                rt::literal(b"Cannot add close() action: \0"),
                             ),
                             &strerror(err),
                         ));
@@ -289,7 +288,7 @@ impl SubProcess {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
                             LogMessage::op_shl_i8_array_ref::<27>(
                                 LogMessage::InternalStream(t_5.live() as *mut LogMessage),
-                                c"Cannot add dup2() action: ".as_ptr() as *const [i8; 27],
+                                rt::literal(b"Cannot add dup2() action: \0"),
                             ),
                             &strerror(err),
                         ));
@@ -311,7 +310,7 @@ impl SubProcess {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
                             LogMessage::op_shl_i8_array_ref::<28>(
                                 LogMessage::InternalStream(t_6.live() as *mut LogMessage),
-                                c"Cannot add close() action: ".as_ptr() as *const [i8; 28],
+                                rt::literal(b"Cannot add close() action: \0"),
                             ),
                             &strerror(err),
                         ));
@@ -377,8 +376,8 @@ impl SubProcess {
                     FlatHashMapPolicy_string_string,
                     map_slot_type_string_string,
                 >::container_internal_op_deref_const_bf147(&raw const begin_1);
-                let key = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
-                let value = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
+                let key = &raw const (*parts).first;
+                let value = &raw const (*parts).second;
                 {
                     let mut t_3 = rt::room!(AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
@@ -438,7 +437,7 @@ impl SubProcess {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                     WithPerror(LogMessage::InternalStream(t_6.live() as *mut LogMessage)),
-                    c"Cannot spawn child process.".as_ptr() as *const [i8; 28],
+                    rt::literal(b"Cannot spawn child process.\0"),
                 ));
             }
         }
@@ -461,7 +460,7 @@ impl SubProcess {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<29>(
                     WithPerror(LogMessage::InternalStream(t_7.live() as *mut LogMessage)),
-                    c"Cannot destroy file actions.".as_ptr() as *const [i8; 29],
+                    rt::literal(b"Cannot destroy file actions.\0"),
                 ));
             }
         }
@@ -507,7 +506,7 @@ impl SubProcess {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                         WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
-                        c"Cannot poll()".as_ptr() as *const [i8; 14],
+                        rt::literal(b"Cannot poll()\0"),
                     ));
                 }
             } else if ret_ == 0 {
@@ -520,7 +519,7 @@ impl SubProcess {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<19>(
                         WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
-                        c"Impossible timeout".as_ptr() as *const [i8; 19],
+                        rt::literal(b"Impossible timeout\0"),
                     ));
                 }
             } else if ret_ > 0 {
@@ -574,7 +573,7 @@ pub unsafe fn Wait(pid: i32) -> i32 {
     loop {
         let ret_ = waitpid(pid, &raw mut status, 0);
         if !(ret_ == -1 && ShouldRetry(*__errno_location())) {
-            if ret_ == pid && ((status & 0x7f) == 0 || (status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0) {
+            if ret_ == pid && ((status & 0x7f) == 0 || ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0) {
                 return status;
             } else {
                 {
@@ -586,7 +585,7 @@ pub unsafe fn Wait(pid: i32) -> i32 {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<13>(
                         WithPerror(LogMessage::InternalStream(t_1.live() as *mut LogMessage)),
-                        c"wait() error".as_ptr() as *const [i8; 13],
+                        rt::literal(b"wait() error\0"),
                     ));
                 }
             }
@@ -617,7 +616,7 @@ pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(u
                             );
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                                 WithPerror(LogMessage::InternalStream(t_1.live() as *mut LogMessage)),
-                                c"Cannot kill()".as_ptr() as *const [i8; 14],
+                                rt::literal(b"Cannot kill()\0"),
                             ));
                         }
                     }
@@ -626,7 +625,7 @@ pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(u
                     SleepFor(sleep_duration);
                     continue;
                 }
-            } else if ret_ == pid && ((status & 0x7f) == 0 || (status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0) {
+            } else if ret_ == pid && ((status & 0x7f) == 0 || ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0) {
                 return status;
             } else {
                 {
@@ -638,7 +637,7 @@ pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(u
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
                         WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
-                        c"wait() error.".as_ptr() as *const [i8; 14],
+                        rt::literal(b"wait() error.\0"),
                     ));
                 }
             }

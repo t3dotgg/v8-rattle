@@ -29,7 +29,7 @@ pub unsafe fn InvertNewtonScratchSpace(n: u32) -> u32 {
 
 #[inline]
 pub unsafe fn InvertScratchSpace(n: u32) -> u32 {
-    if n < kNewtonInversionThreshold { 2u32.wrapping_mul(n) } else { InvertNewtonScratchSpace(n) }
+    if n < kNewtonInversionThreshold { 2 * n } else { InvertNewtonScratchSpace(n) }
 }
 
 #[inline]
@@ -43,11 +43,11 @@ pub unsafe fn Copy_(mut Z: RWDigits, mut X: Digits) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut X, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -68,15 +68,15 @@ pub unsafe fn LeftShift(mut Z: RWDigits, mut X: Digits, shift: i32) {
             d.wrapping_shl(shift as u32) | carry,
         );
         carry = d.wrapping_shr(kDigitBits.wrapping_sub(shift) as u32);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), carry);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -94,20 +94,20 @@ pub unsafe fn RightShift(mut Z: RWDigits, mut X: Digits, shift: i32) {
         let mut carry = Digits::op_index(&raw mut X, 0).wrapping_shr(shift as u32);
         let last = Digits::len(&raw mut X).wrapping_sub(1);
         while i < last {
-            let d = Digits::op_index(&raw mut X, i.wrapping_add(1));
+            let d = Digits::op_index(&raw mut X, i + 1);
             RWDigits_WritableDigitReference::op_assign(
                 &mut RWDigits::op_index(&raw mut Z, i),
                 d.wrapping_shl(kDigitBits.wrapping_sub(shift) as u32) | carry,
             );
             carry = d.wrapping_shr(shift as u32);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), carry);
         i = i.wrapping_add(1);
     }
     while i < Digits::len(&raw mut Z.base) {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -120,11 +120,11 @@ pub unsafe fn PutAt(mut Z: RWDigits, mut A: Digits, count: u32) {
             &mut RWDigits::op_index(&raw mut Z, i),
             Digits::op_index(&raw mut A, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < count {
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 

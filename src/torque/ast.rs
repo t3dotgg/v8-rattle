@@ -4718,8 +4718,7 @@ impl MacroDeclaration {
                     {
                         Error_i8_array_ref_80::<62>(
                             t_3.p(),
-                            c"Cannot use \"js-implicit\" with macros, use \"implicit\" instead.".as_ptr()
-                                as *const [i8; 62],
+                            rt::literal(b"Cannot use \"js-implicit\" with macros, use \"implicit\" instead.\0"),
                         );
                         t_3.live()
                     },
@@ -4907,10 +4906,7 @@ impl IntrinsicDeclaration {
         if (*parameters).implicit_kind != implicit_kind::kNoImplicit {
             {
                 rt::temp!(t_3, MessageBuilder);
-                Error_i8_array_ref_80::<43>(
-                    t_3.p(),
-                    c"Intinsics cannot have implicit parameters.".as_ptr() as *const [i8; 43],
-                );
+                Error_i8_array_ref_80::<43>(t_3.p(), rt::literal(b"Intinsics cannot have implicit parameters.\0"));
                 t_3.live();
             }
         }
@@ -5100,7 +5096,7 @@ impl BuiltinDeclaration {
         if (*parameters).implicit_kind == implicit_kind::kJSImplicit && !javascript_linkage {
             {
                 rt::temp!(t_3, MessageBuilder);
-                Error_i8_array_ref_80::<120>(t_3.p(), c"\"js-implicit\" is for implicit parameters passed according to the JavaScript calling convention. Use \"implicit\" instead.".as_ptr() as *const [i8; 120]);
+                Error_i8_array_ref_80::<120>(t_3.p(), rt::literal(b"\"js-implicit\" is for implicit parameters passed according to the JavaScript calling convention. Use \"implicit\" instead.\0"));
                 t_3.live();
             }
         }
@@ -5109,7 +5105,7 @@ impl BuiltinDeclaration {
                 rt::temp!(t_4, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_80::<112>(t_4.p(), c"The JavaScript calling convention implicitly passes a fixed set of values. Use \"js-implicit\" to refer to those.".as_ptr() as *const [i8; 112]);
+                        Error_i8_array_ref_80::<112>(t_4.p(), rt::literal(b"The JavaScript calling convention implicitly passes a fixed set of values. Use \"js-implicit\" to refer to those.\0"));
                         t_4.live()
                     },
                     (*parameters).implicit_kind_pos,

@@ -2623,8 +2623,8 @@ impl AggregatedMemoryHistogramTest_ManySamples1_Test {
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 0.0, 0.0);
         AggregatedMemoryHistogramTest::AddSample(
             this as *mut AggregatedMemoryHistogramTest,
-            10i32.wrapping_mul(kMaxSamples) as f64,
-            10i32.wrapping_mul(kMaxSamples) as f64,
+            (10 * kMaxSamples) as f64,
+            (10 * kMaxSamples) as f64,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2660,7 +2660,7 @@ impl AggregatedMemoryHistogramTest_ManySamples1_Test {
                     &raw mut gtest_ar,
                     c"i * 10 + 5".as_ptr(),
                     c"(*samples())[i]".as_ptr(),
-                    &i.wrapping_mul(10).wrapping_add(5),
+                    &(i * 10 + 5),
                     vector_i32::op_index(
                         AggregatedMemoryHistogramTest::samples(this as *mut AggregatedMemoryHistogramTest),
                         i as usize,
@@ -2793,8 +2793,8 @@ impl AggregatedMemoryHistogramTest_ManySamples2_Test {
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 0.0, 0.0);
         AggregatedMemoryHistogramTest::AddSample(
             this as *mut AggregatedMemoryHistogramTest,
-            10i32.wrapping_mul(2i32.wrapping_mul(kMaxSamples)) as f64,
-            10i32.wrapping_mul(2i32.wrapping_mul(kMaxSamples)) as f64,
+            (10 * (2 * kMaxSamples)) as f64,
+            (10 * (2 * kMaxSamples)) as f64,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2830,7 +2830,7 @@ impl AggregatedMemoryHistogramTest_ManySamples2_Test {
                     &raw mut gtest_ar,
                     c"i * 10 + 5".as_ptr(),
                     c"(*samples())[i]".as_ptr(),
-                    &i.wrapping_mul(10).wrapping_add(5),
+                    &(i * 10 + 5),
                     vector_i32::op_index(
                         AggregatedMemoryHistogramTest::samples(this as *mut AggregatedMemoryHistogramTest),
                         i as usize,

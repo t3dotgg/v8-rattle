@@ -72,6 +72,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -102,7 +103,7 @@ pub static RegExpTest_u8_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [120],
+        offsets: [offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: RegExpTest_vtable::<u8> {
@@ -131,16 +132,26 @@ pub static RegExpTest_u8_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-120, -120, -120],
-        offset_to_top: -120,
+        offsets: [
+            -(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>)
+                RegExpTest::<u8>::local_dtor_30500(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture)) as *mut RegExpTest<u8>,
+                )
             },
             delete: |p0| unsafe {
-                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                RegExpTest::<u8>::local_dtor_30500(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture)) as *mut RegExpTest<u8>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -218,7 +229,7 @@ pub static RegExpTest_u16_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [120],
+        offsets: [offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: RegExpTest_vtable::<u16> {
@@ -247,16 +258,26 @@ pub static RegExpTest_u16_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-120, -120, -120],
-        offset_to_top: -120,
+        offsets: [
+            -(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>)
+                RegExpTest::<u16>::local_dtor_6bd32(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture)) as *mut RegExpTest<u16>,
+                )
             },
             delete: |p0| unsafe {
-                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                RegExpTest::<u16>::local_dtor_6bd32(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture)) as *mut RegExpTest<u16>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -375,7 +396,9 @@ impl RegExpTest<u8> {
     #[inline]
     pub unsafe fn local_dtor_30500(this: *mut Self) {
         Self::dtor_base(this, RegExpTest_u8_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     pub unsafe fn RunRegExp(
@@ -456,7 +479,9 @@ impl RegExpTest<u16> {
     #[inline]
     pub unsafe fn local_dtor_6bd32(this: *mut Self) {
         Self::dtor_base(this, RegExpTest_u16_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     pub unsafe fn RunRegExp_vector_u16_ref(
@@ -633,7 +658,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const
     rt::local!(just_example, ElementOfImpl<vector_JsType>);
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), example);
+        vector_JsType::__Cr_ctor_T_02379(t_1.p(), example);
         Just_vector_u8(just_example, t_1.live());
     }
     let _just_example = rt::guard(just_example);
@@ -875,7 +900,7 @@ pub unsafe fn ArbitraryOneBytes(ret: *mut Domain<vector_JsType>) {
     {
         let mut t_2 = rt::room!([u8; 6]);
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             t_1.p(),
             initializer_list::<u8> {
                 __begin_: {
@@ -935,7 +960,7 @@ pub static RegExpOneByteTest_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [120],
+        offsets: [offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: RegExpOneByteTest_vtable {
@@ -964,14 +989,24 @@ pub static RegExpOneByteTest_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-120, -120, -120],
-        offset_to_top: -120,
+        offsets: [
+            -(offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { RegExpOneByteTest::dtor((p0 as *mut u8).sub(120) as *mut RegExpOneByteTest) },
+            destroy: |p0| unsafe {
+                RegExpOneByteTest::dtor((p0 as *mut u8).sub(offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture))
+                    as *mut RegExpOneByteTest)
+            },
             delete: |p0| unsafe {
-                RegExpOneByteTest::dtor((p0 as *mut u8).sub(120) as *mut RegExpOneByteTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                RegExpOneByteTest::dtor((p0 as *mut u8).sub(offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture))
+                    as *mut RegExpOneByteTest);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(RegExpOneByteTest, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -1028,11 +1063,17 @@ static RegExpOneByteTest_VTT_TABLES: rt::Const<(
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>)
+                RegExpTest::<u8>::local_dtor_30500(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture)) as *mut RegExpTest<u8>,
+                )
             },
             delete: |p0| unsafe {
-                RegExpTest::<u8>::local_dtor_30500((p0 as *mut u8).sub(120) as *mut RegExpTest<u8>);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                RegExpTest::<u8>::local_dtor_30500(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture)) as *mut RegExpTest<u8>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u8>, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -1104,7 +1145,8 @@ pub static RegExpOneByteTest_VTT: rt::Const<[*const rt::Table; 6]> = rt::Const::
 impl RegExpOneByteTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(120) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, RegExpOneByteTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -1118,7 +1160,9 @@ impl RegExpOneByteTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, RegExpOneByteTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]
@@ -1234,7 +1278,7 @@ pub static RegExpTwoByteTest_VTABLE: rt::Const<(
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [120],
+        offsets: [offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture) as isize],
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: RegExpTwoByteTest_vtable {
@@ -1263,14 +1307,24 @@ pub static RegExpTwoByteTest_VTABLE: rt::Const<(
         },
     },
     rt::VTableOf {
-        offsets: [-120, -120, -120],
-        offset_to_top: -120,
+        offsets: [
+            -(offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture) as isize),
+            -(offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture) as isize),
+        ],
+        offset_to_top: -(offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture) as isize),
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
-            destroy: |p0| unsafe { RegExpTwoByteTest::dtor((p0 as *mut u8).sub(120) as *mut RegExpTwoByteTest) },
+            destroy: |p0| unsafe {
+                RegExpTwoByteTest::dtor((p0 as *mut u8).sub(offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture))
+                    as *mut RegExpTwoByteTest)
+            },
             delete: |p0| unsafe {
-                RegExpTwoByteTest::dtor((p0 as *mut u8).sub(120) as *mut RegExpTwoByteTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                RegExpTwoByteTest::dtor((p0 as *mut u8).sub(offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture))
+                    as *mut RegExpTwoByteTest);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTwoByteTest, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -1327,11 +1381,17 @@ static RegExpTwoByteTest_VTT_TABLES: rt::Const<(
         type_info: std::ptr::null(),
         slots: PerFuzzTestFixture_vtable {
             destroy: |p0| unsafe {
-                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>)
+                RegExpTest::<u16>::local_dtor_6bd32(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture)) as *mut RegExpTest<u16>,
+                )
             },
             delete: |p0| unsafe {
-                RegExpTest::<u16>::local_dtor_6bd32((p0 as *mut u8).sub(120) as *mut RegExpTest<u16>);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                RegExpTest::<u16>::local_dtor_6bd32(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture)) as *mut RegExpTest<u16>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(RegExpTest<u16>, base_PerFuzzTestFixture)) as *mut rt::c_void
+                );
             },
             SetUp: |p0| unsafe {
                 GoogleTestFixtureAdapter_TestWithContext_c75b::SetUp(
@@ -1403,7 +1463,8 @@ pub static RegExpTwoByteTest_VTT: rt::Const<[*const rt::Table; 6]> = rt::Const::
 impl RegExpTwoByteTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *((this as *mut u8).add(120) as *mut PerFuzzTestFixture) = PerFuzzTestFixture::new();
+        *((this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture) =
+            PerFuzzTestFixture::new();
         Self::ctor_base(this, RegExpTwoByteTest_VTT.p() as *const *const rt::Table);
     }
 
@@ -1417,7 +1478,9 @@ impl RegExpTwoByteTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, RegExpTwoByteTest_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::dtor((this as *mut u8).add(120) as *mut PerFuzzTestFixture);
+        PerFuzzTestFixture::dtor(
+            (this as *mut u8).add(offset_of!(Self, base_PerFuzzTestFixture)) as *mut PerFuzzTestFixture
+        );
     }
 
     #[inline]

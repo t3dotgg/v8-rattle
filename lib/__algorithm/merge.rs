@@ -29,13 +29,13 @@ pub unsafe fn __merge_Lambda_ref_f7d0(
             return copy_14cb(__first1, __last1, __result);
         }
         if Isolate_AddCodeMemoryRange_Lambda::call(__comp, *__first2, *__first1.op_deref()) {
-            back_insert_iterator::<vector_MemoryRange>::op_assign(
+            back_insert_iterator::<vector_MemoryRange>::__Cr_op_assign_T_6d661(
                 back_insert_iterator::<vector_MemoryRange>::op_deref(&raw mut __result),
                 *__first2,
             );
             __first2 = __first2.add(1);
         } else {
-            back_insert_iterator::<vector_MemoryRange>::op_assign(
+            back_insert_iterator::<vector_MemoryRange>::__Cr_op_assign_T_6d661(
                 back_insert_iterator::<vector_MemoryRange>::op_deref(&raw mut __result),
                 *__first1.op_deref(),
             );

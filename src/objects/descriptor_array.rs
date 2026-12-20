@@ -5,45 +5,72 @@
 //
 // From src/objects/descriptor-array-inl.h, src/objects/descriptor-array.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_Flags_0_a245a, __Cr_atomic_d82f7, __atomic_base_u16_0, atomic_u16};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_u16_0, atomic_u16, atomic_u32};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::src::base::bit_field::{BitField_FastIterableState_0_2, base_kShift_185f4};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{
     RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, kRelaxedLoad, kRelaxedStore, kTaggedSize,
 };
+#[cfg(feature = "metagen")]
+use crate::src::objects::lookup_table::LookupTable_10;
+#[cfg(feature = "v8")]
+use crate::include::v8_source_location::SourceLocation;
+#[cfg(feature = "v8")]
+use crate::lib::__atomic::atomic::__Cr___atomic_base_Flags_0_a245a;
+#[cfg(feature = "v8")]
+use crate::src::base::bit_field::{BitField_FastIterableState_0_2, base_kShift_185f4};
+#[cfg(feature = "v8")]
 use crate::src::copies::base::logging::{CmpEQImpl_0611, CmpLTImpl_i32_i16};
+#[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
+#[cfg(feature = "v8")]
 use crate::src::objects::bit_field_group::BitFieldGroup;
+#[cfg(feature = "v8")]
 use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_16ead, internal_Cast_T_SourceLocation_520_31341,
     internal_Cast_T_SourceLocation_520_82c5b, internal_UncheckedCast_T_244_7bf55,
 };
+#[cfg(feature = "v8")]
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
+#[cfg(feature = "v8")]
 use crate::src::objects::field_type::FieldType;
+#[cfg(feature = "v8")]
 use crate::src::objects::fixed_array::FixedArray;
+#[cfg(feature = "v8")]
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
+#[cfg(feature = "v8")]
 use crate::src::objects::internal_index::InternalIndex;
+#[cfg(feature = "v8")]
 use crate::src::objects::lookup_cache::DescriptorLookupCache;
+#[cfg(feature = "v8")]
 use crate::src::objects::map::Map;
+#[cfg(feature = "v8")]
 use crate::src::objects::name::Name;
+#[cfg(feature = "v8")]
 use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+#[cfg(feature = "v8")]
 use crate::src::objects::oddball::Undefined;
+#[cfg(feature = "v8")]
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
+#[cfg(feature = "v8")]
 use crate::src::objects::property::Descriptor;
+#[cfg(feature = "v8")]
 use crate::src::objects::property_details::PropertyDetails;
+#[cfg(feature = "v8")]
 use crate::src::objects::smi::Smi;
+#[cfg(feature = "v8")]
 use crate::src::objects::struct_::Struct;
+#[cfg(feature = "v8")]
 use crate::src::objects::tagged::{
     Tagged_MaybeObject, Tagged_Object, Tagged_Union_Name_Undefined, Tagged_Union_Smi_Undefined, internal_Tagged_c3d49,
 };
+#[cfg(feature = "v8")]
 use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_Union_Name_Undefined, TaggedMember_Union_Smi_Undefined};
+#[cfg(feature = "v8")]
 use crate::src::objects::union::{MaybeObject, Union_Smi_HeapNumber_0d75, internal_Union_e13b5};
-#[cfg(feature = "metagen")]
-use crate::src::objects::lookup_table::LookupTable_10;
 use rt::offset_of;
 
+#[cfg(feature = "v8")]
 impl EnumCache {
     // Include the non-inl header before the rest of the headers.
 
@@ -96,6 +123,7 @@ impl EnumCache {
     }
 }
 
+#[cfg(feature = "v8")]
 impl DescriptorArray {
     #[inline]
     pub unsafe fn number_of_all_descriptors(this: *const Self) -> i16 {
@@ -251,7 +279,7 @@ impl DescriptorArray {
             if Name::hash(entry.op_arrow()) != hash {
                 return InternalIndex::NotFound();
             }
-            number = number.wrapping_add(1);
+            number += 1;
         }
         InternalIndex::NotFound()
     }
@@ -508,7 +536,7 @@ impl DescriptorArray {
     #[inline]
     pub unsafe fn Append(this: *mut Self, desc: *mut Descriptor) {
         let descriptor_number = Self::number_of_descriptors(this) as i32;
-        let new_number_of_descriptors = descriptor_number.wrapping_add(1);
+        let new_number_of_descriptors = descriptor_number + 1;
         Self::set_number_of_descriptors(this, new_number_of_descriptors as i16);
         Self::Set(this, InternalIndex::new(descriptor_number as usize), desc);
         // Resetting the fast iterable state is bottlenecked in SetKey().
@@ -536,13 +564,13 @@ impl DescriptorArray {
         let mut collision_hash: u32 = 0;
         let mut insertion = descriptor_number;
         while insertion > 0 {
-            let key = Self::GetSortedKey(this, insertion.wrapping_sub(1));
+            let key = Self::GetSortedKey(this, insertion - 1);
             collision_hash = Name::hash(key.op_arrow());
             if collision_hash <= desc_hash {
                 break;
             }
-            Self::SetSortedKey(this, insertion, Self::GetSortedKeyIndex(this, insertion.wrapping_sub(1)));
-            insertion = insertion.wrapping_sub(1);
+            Self::SetSortedKey(this, insertion, Self::GetSortedKeyIndex(this, insertion - 1));
+            insertion -= 1;
         }
         Self::SetSortedKey(this, insertion, descriptor_number);
         if collision_hash != desc_hash {
@@ -574,6 +602,7 @@ impl DescriptorArray {
     }
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnumCache {
@@ -589,6 +618,7 @@ pub struct DescriptorLookupTable {
     pub base: LookupTable_10,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArray {
@@ -600,6 +630,7 @@ pub struct DescriptorArray {
     pub flexible_array_member_data_: [DescriptorArray_Entry; 0],
 }
 
+#[cfg(feature = "v8")]
 impl DescriptorArray {
     /// Do linear search for small arrays, and for searches in the background
     /// thread.
@@ -620,12 +651,14 @@ pub mod descriptor_array_fast_iterable_state {
     pub const kUnknown: u8 = 3;
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArray_Flags {
     pub base: BitFieldGroup<DescriptorArray_Flags, u32>,
 }
 
+#[cfg(feature = "v8")]
 impl DescriptorArray_Flags {
     #[inline]
     pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
@@ -644,6 +677,7 @@ impl DescriptorArray_Flags {
     }
 }
 
+#[cfg(feature = "v8")]
 impl DescriptorArray {
     /// Constant for denoting key was not found.
     pub const kNotFound: i32 = -1;
@@ -664,17 +698,20 @@ impl DescriptorArray {
 
     pub const kEntryValueOffset: i32 = Self::kEntryValueIndex * kTaggedSize;
 
+    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn ToDetailsIndex(descriptor_number: i32) -> i32 {
         descriptor_number.wrapping_mul(Self::kEntrySize).wrapping_add(Self::kEntryDetailsIndex)
     }
 
     /// Conversion from descriptor number to array indices.
+    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn ToKeyIndex(descriptor_number: i32) -> i32 {
-        descriptor_number.wrapping_mul(Self::kEntrySize).wrapping_add(Self::kEntryKeyIndex)
+        descriptor_number.wrapping_mul(Self::kEntrySize) + Self::kEntryKeyIndex
     }
 
+    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn ToValueIndex(descriptor_number: i32) -> i32 {
         descriptor_number.wrapping_mul(Self::kEntrySize).wrapping_add(Self::kEntryValueIndex)
@@ -687,6 +724,7 @@ impl DescriptorArray {
 /// initialization but may be `Undefined` in unused / slack entries;
 /// `value` may hold a weak reference to a Map. See the custom
 /// BodyDescriptor for GC iteration.
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArray_Entry {
@@ -695,10 +733,8 @@ pub struct DescriptorArray_Entry {
     pub value: TaggedMember<Union_Smi_HeapNumber_0d75>,
 }
 
+#[cfg(feature = "v8")]
 impl DescriptorArray {
-    #[inline]
-    pub unsafe fn OffsetOfDataStart_DescriptorArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
-
     #[inline]
     pub unsafe fn entries_const(this: *const Self) -> *const [DescriptorArray_Entry; 0] {
         &raw const (*this).flexible_array_member_data_
@@ -708,7 +744,23 @@ impl DescriptorArray {
     pub unsafe fn entries(this: *mut Self) -> *mut [DescriptorArray_Entry; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
+}
 
+#[cfg(feature = "v8")]
+const _: () = assert!(size_of::<DescriptorArray_Entry>() == (DescriptorArray::kEntrySize * kTaggedSize) as usize);
+
+#[cfg(feature = "v8")]
+const _: () = assert!(offset_of!(DescriptorArray_Entry, key) == DescriptorArray::kEntryKeyOffset as usize);
+
+#[cfg(feature = "v8")]
+const _: () = assert!(offset_of!(DescriptorArray_Entry, details) == DescriptorArray::kEntryDetailsOffset as usize);
+
+#[cfg(feature = "v8")]
+const _: () = assert!(offset_of!(DescriptorArray_Entry, value) == DescriptorArray::kEntryValueOffset as usize);
+
+#[cfg(feature = "v8")]
+impl DescriptorArray {
+    #[cfg(feature = "builtins")]
     pub const kHeaderSize: i32 = 16;
 
     #[inline]
@@ -724,15 +776,42 @@ impl DescriptorArray {
     }
 }
 
+const _: () = assert!(size_of::<atomic_u16>() == 2);
+
+const _: () = assert!(align_of::<atomic_u16>() == 2);
+
+const _: () = assert!(size_of::<atomic_u32>() == 4);
+
+const _: () = assert!(align_of::<atomic_u32>() == 4);
+
+#[cfg(feature = "v8")]
+const _: () = assert!(offset_of!(DescriptorArray, number_of_all_descriptors_) == size_of::<HeapObject>());
+
+#[cfg(feature = "v8")]
+const _: () =
+    assert!(offset_of!(DescriptorArray, number_of_descriptors_) == size_of::<HeapObject>() + size_of::<u16>());
+
+#[cfg(feature = "v8")]
+const _: () = assert!(offset_of!(DescriptorArray, flags_) == size_of::<HeapObject>() + 2 * size_of::<u16>());
+
 /// The bytes of a descriptor: key, details and value, a word each. An entry of a NameDictionary has as many, but other ones behind the key.
 pub const ENTRY: usize = 12;
 
+#[cfg(feature = "v8")]
 const ENTRIES: usize = core::mem::offset_of!(DescriptorArray, flexible_array_member_data_);
 
 /// Where the key is among the first `count` entries that begin at `entries`, or a number that isn't below `count`. Four entries are three vectors, and their keys fall into four
 /// different lanes, so one mask shows them all. This reads up to the end of a group of four.
 #[inline(always)]
 pub unsafe fn search(entries: usize, count: usize, key: u32) -> usize {
+    if cfg!(sanitizer) {
+        // What lies behind the array may be another thread's, or have no value yet. That doesn't count here, but it would be told.
+        let mut i: usize = 0;
+        while i < count && *(entries.wrapping_add(ENTRY.wrapping_mul(i)) as *const u32) != key {
+            i = i.wrapping_add(1);
+        }
+        return i;
+    }
     let wanted = rt::x86::_mm_set1_epi32(key as i32);
     let mut i: usize = 0;
     loop {
@@ -763,9 +842,8 @@ pub unsafe fn search(entries: usize, count: usize, key: u32) -> usize {
     }
 }
 
-/// `search` reads up to 3 entries more than there are. If those begin on the page of 4 KB on which the last one ends, and end there, they exist. What is there may be another
-/// thread's, or have no value yet, and doesn't count. But a sanitizer tells it.
+/// `search` reads up to 3 entries more than there are. If those begin on the page of 4 KB on which the last one ends, and end there, they exist.
 #[inline(always)]
 pub fn can_search(entries: usize, count: usize) -> bool {
-    !cfg!(sanitizer) && entries.wrapping_add(ENTRY.wrapping_mul(count)).wrapping_sub(1) & 4095 < 4096 - 3 * ENTRY
+    entries.wrapping_add(ENTRY.wrapping_mul(count)).wrapping_sub(1) & 4095 < 4096 - 3 * ENTRY
 }

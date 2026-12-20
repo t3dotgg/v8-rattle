@@ -139,7 +139,7 @@ impl KilledBySignal {
 
     /// KilledBySignal function-call operator.
     pub unsafe fn call(this: *const Self, exit_status: i32) -> bool {
-        (exit_status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 && (exit_status & 0x7f) == (*this).signum_
+        ((exit_status & 0x7f) + 1) as i8 as i32 >> 1 > 0 && (exit_status & 0x7f) == (*this).signum_
     }
 }
 
@@ -153,17 +153,17 @@ pub unsafe fn ExitSummary(ret: *mut basic_string<i8>, exit_code: i32) {
     let _m = rt::guard(m);
     if (exit_code & 0x7f) == 0 {
         Message::op_shl_i32(
-            Message::op_shl_i8_array_ref::<25>(m, c"Exited with exit status ".as_ptr() as *const [i8; 25]),
+            Message::op_shl_i8_array_ref::<25>(m, rt::literal(b"Exited with exit status \0")),
             (exit_code & 0xff00) >> 8,
         );
-    } else if (exit_code & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 {
+    } else if ((exit_code & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
         Message::op_shl_i32(
-            Message::op_shl_i8_array_ref::<22>(m, c"Terminated by signal ".as_ptr() as *const [i8; 22]),
+            Message::op_shl_i8_array_ref::<22>(m, rt::literal(b"Terminated by signal \0")),
             exit_code & 0x7f,
         );
     }
     if (exit_code & 0x80) != 0 {
-        Message::op_shl_i8_array_ref::<15>(m, c" (core dumped)".as_ptr() as *const [i8; 15]);
+        Message::op_shl_i8_array_ref::<15>(m, rt::literal(b" (core dumped)\0"));
     }
     Message::GetString(ret, m);
 }
@@ -189,35 +189,33 @@ pub unsafe fn DeathTestThreadWarning(ret: *mut basic_string<i8>, thread_count: u
             Message::op_shl_i8_array_ref::<40>(
                 Message::op_shl_i8_array_ref::<53>(
                     msg,
-                    c"Death tests use fork(), which is unsafe particularly".as_ptr() as *const [i8; 53],
+                    rt::literal(b"Death tests use fork(), which is unsafe particularly\0"),
                 ),
-                c" in a threaded context. For this test, ".as_ptr() as *const [i8; 40],
+                rt::literal(b" in a threaded context. For this test, \0"),
             ),
-            c"Google Test".as_ptr() as *const [i8; 12],
+            rt::literal(b"Google Test\0"),
         ),
-        c" ".as_ptr() as *const [i8; 2],
+        rt::literal(b" \0"),
     );
     if thread_count == 0 {
-        Message::op_shl_i8_array_ref::<39>(msg, c"couldn't detect the number of threads.".as_ptr() as *const [i8; 39]);
+        Message::op_shl_i8_array_ref::<39>(msg, rt::literal(b"couldn't detect the number of threads.\0"));
     } else {
         Message::op_shl_i8_array_ref::<10>(
-            Message::op_shl_usize(
-                Message::op_shl_i8_array_ref::<10>(msg, c"detected ".as_ptr() as *const [i8; 10]),
-                thread_count,
-            ),
-            c" threads.".as_ptr() as *const [i8; 10],
+            Message::op_shl_usize(Message::op_shl_i8_array_ref::<10>(msg, rt::literal(b"detected \0")), thread_count),
+            rt::literal(b" threads.\0"),
         );
     }
     Message::op_shl_i8_array_ref::<62>(
         Message::op_shl_i8_array_ref::<61>(
             Message::op_shl_i8_array_ref::<93>(
                 msg,
-                c" See https://github.com/google/googletest/blob/main/docs/advanced.md#death-tests-and-threads".as_ptr()
-                    as *const [i8; 93],
+                rt::literal(
+                    b" See https://github.com/google/googletest/blob/main/docs/advanced.md#death-tests-and-threads\0",
+                ),
             ),
-            c" for more explanation and suggested solutions, especially if".as_ptr() as *const [i8; 61],
+            rt::literal(b" for more explanation and suggested solutions, especially if\0"),
         ),
-        c" this is the last message you see before your test times out.".as_ptr() as *const [i8; 62],
+        rt::literal(b" this is the last message you see before your test times out.\0"),
     );
     Message::GetString(ret, msg);
 }
@@ -843,11 +841,11 @@ pub unsafe fn FormatDeathTestOutput(ret: *mut basic_string<i8>, output: *const b
                 t_2.p(),
                 output,
                 at,
-                line_end.wrapping_add(1).wrapping_sub(at),
+                (line_end + 1).wrapping_sub(at),
             );
             <basic_string<i8>>::op_add_assign_string_ref(ret, t_2.live());
         }
-        at = line_end.wrapping_add(1);
+        at = line_end + 1;
     }
     core::mem::forget(_ret);
 }
@@ -887,21 +885,18 @@ impl DeathTestImpl {
         let _buffer = rt::guard(buffer);
         Message::op_shl_i8_array_ref::<2>(
             Message::op_shl_const_i8(
-                Message::op_shl_i8_array_ref::<13>(buffer, c"Death test: ".as_ptr() as *const [i8; 13]),
+                Message::op_shl_i8_array_ref::<13>(buffer, rt::literal(b"Death test: \0")),
                 Self::statement(this),
             ),
-            c"\n".as_ptr() as *const [i8; 2],
+            rt::literal(b"\n\0"),
         );
         match Self::outcome(this) {
             LIVED => {
                 rt::temp!(t_2, basic_string<i8>);
                 Message::op_shl_string(
                     Message::op_shl_i8_array_ref::<13>(
-                        Message::op_shl_i8_array_ref::<28>(
-                            buffer,
-                            c"    Result: failed to die.\n".as_ptr() as *const [i8; 28],
-                        ),
-                        c" Error msg:\n".as_ptr() as *const [i8; 13],
+                        Message::op_shl_i8_array_ref::<28>(buffer, rt::literal(b"    Result: failed to die.\n\0")),
+                        rt::literal(b" Error msg:\n\0"),
                     ),
                     {
                         FormatDeathTestOutput(t_2.p(), error_message);
@@ -913,11 +908,8 @@ impl DeathTestImpl {
                 rt::temp!(t_3, basic_string<i8>);
                 Message::op_shl_string(
                     Message::op_shl_i8_array_ref::<13>(
-                        Message::op_shl_i8_array_ref::<33>(
-                            buffer,
-                            c"    Result: threw an exception.\n".as_ptr() as *const [i8; 33],
-                        ),
-                        c" Error msg:\n".as_ptr() as *const [i8; 13],
+                        Message::op_shl_i8_array_ref::<33>(buffer, rt::literal(b"    Result: threw an exception.\n\0")),
+                        rt::literal(b" Error msg:\n\0"),
                     ),
                     {
                         FormatDeathTestOutput(t_3.p(), error_message);
@@ -931,9 +923,9 @@ impl DeathTestImpl {
                     Message::op_shl_i8_array_ref::<13>(
                         Message::op_shl_i8_array_ref::<47>(
                             buffer,
-                            c"    Result: illegal return in test statement.\n".as_ptr() as *const [i8; 47],
+                            rt::literal(b"    Result: illegal return in test statement.\n\0"),
                         ),
-                        c" Error msg:\n".as_ptr() as *const [i8; 13],
+                        rt::literal(b" Error msg:\n\0"),
                     ),
                     {
                         FormatDeathTestOutput(t_4.p(), error_message);
@@ -963,19 +955,18 @@ impl DeathTestImpl {
                                             Message::op_shl_i8_array_ref::<13>(
                                                 Message::op_shl_i8_array_ref::<47>(
                                                     buffer,
-                                                    c"    Result: died but not with expected error.\n".as_ptr()
-                                                        as *const [i8; 47],
+                                                    rt::literal(b"    Result: died but not with expected error.\n\0"),
                                                 ),
-                                                c"  Expected: ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"  Expected: \0"),
                                             ),
                                             {
                                                 ostringstream::str__const(t_5.p(), stream);
                                                 t_5.live()
                                             },
                                         ),
-                                        c"\n".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"\n\0"),
                                     ),
-                                    c"Actual msg:\n".as_ptr() as *const [i8; 13],
+                                    rt::literal(b"Actual msg:\n\0"),
                                 ),
                                 {
                                     FormatDeathTestOutput(t_6.p(), error_message);
@@ -995,19 +986,18 @@ impl DeathTestImpl {
                                         Message::op_shl_i8_array_ref::<13>(
                                             Message::op_shl_i8_array_ref::<51>(
                                                 buffer,
-                                                c"    Result: died but not with expected exit code:\n".as_ptr()
-                                                    as *const [i8; 51],
+                                                rt::literal(b"    Result: died but not with expected exit code:\n\0"),
                                             ),
-                                            c"            ".as_ptr() as *const [i8; 13],
+                                            rt::literal(b"            \0"),
                                         ),
                                         {
                                             ExitSummary(t_7.p(), Self::status(this));
                                             t_7.live()
                                         },
                                     ),
-                                    c"\n".as_ptr() as *const [i8; 2],
+                                    rt::literal(b"\n\0"),
                                 ),
-                                c"Actual msg:\n".as_ptr() as *const [i8; 13],
+                                rt::literal(b"Actual msg:\n\0"),
                             ),
                             {
                                 FormatDeathTestOutput(t_8.p(), error_message);

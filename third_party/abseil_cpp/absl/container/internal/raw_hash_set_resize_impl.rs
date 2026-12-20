@@ -159,3 +159,9 @@ impl ProbedItem16Bytes {
         this
     }
 }
+
+const _: () = assert!(size_of::<ProbedItem4Bytes>() == 4);
+
+const _: () = assert!(size_of::<ProbedItem8Bytes>() == 8);
+
+const _: () = assert!(size_of::<ProbedItem16Bytes>() == 16);

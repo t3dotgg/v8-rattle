@@ -18,7 +18,6 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__tree_iterator_94fa, __tree_node_24d6};
-use crate::lib::__utility::pair::__Cr_get_T_610_04e97;
 use crate::lib::__vector::vector::{vector_ObjectRequest, vector_i32};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_MutablePage_ptr};
@@ -87,7 +86,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-pub const FullCell: i32 = (MarkingBitmap::kBitsPerCell * kTaggedSize as u32) as i32;
+pub const FullCell: i32 = (MarkingBitmap::kBitsPerCell as i32).wrapping_mul(kTaggedSize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -284,9 +283,8 @@ impl InnerPointerResolutionTest {
         let mut begin_1 = map_i32_MutablePage_ptr::begin::<__tree_node_24d6>(&raw mut (*this).pages_);
         let end_1 = map_i32_MutablePage_ptr::end::<__tree_node_24d6>(&raw mut (*this).pages_);
         while __Cr_op_ne_T_T_c0603::<i32, *mut MutablePage, __tree_node_24d6>(begin_1, end_1) {
-            let mut parts = *__map_iterator::<__tree_iterator_94fa>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-            let page = __Cr_get_T_610_04e97::<i32, *mut MutablePage>(&raw mut parts);
-            MemoryAllocator::Free(Self::allocator(this), memory_allocator_free_mode::kImmediately, *page);
+            let page = (*__map_iterator::<__tree_iterator_94fa>::__Cr_op_deref_const_c8ca7(&raw const begin_1)).second;
+            MemoryAllocator::Free(Self::allocator(this), memory_allocator_free_mode::kImmediately, page);
             __map_iterator::<__tree_iterator_94fa>::op_inc(&raw mut begin_1);
         }
         vector_ObjectRequest::__Cr_dtor_6810b(&raw mut (*this).objects_);
@@ -738,9 +736,8 @@ impl InnerPointerResolutionTest {
         let mut begin_2 = map_i32_MutablePage_ptr::begin::<__tree_node_24d6>(&raw mut (*this).pages_);
         let end_2 = map_i32_MutablePage_ptr::end::<__tree_node_24d6>(&raw mut (*this).pages_);
         while __Cr_op_ne_T_T_c0603::<i32, *mut MutablePage, __tree_node_24d6>(begin_2, end_2) {
-            let mut parts = *__map_iterator::<__tree_iterator_94fa>::__Cr_op_deref_const_c8ca7(&raw const begin_2);
-            let page = __Cr_get_T_610_04e97::<i32, *mut MutablePage>(&raw mut parts);
-            let outside_ptr = BasePage::area_start(*page as *const BasePage).wrapping_sub(3);
+            let page = (*__map_iterator::<__tree_iterator_94fa>::__Cr_op_deref_const_c8ca7(&raw const begin_2)).second;
+            let outside_ptr = BasePage::area_start(page as *const BasePage).wrapping_sub(3);
             Self::RunTestOutside(this, outside_ptr);
             __map_iterator::<__tree_iterator_94fa>::op_inc(&raw mut begin_2);
         }

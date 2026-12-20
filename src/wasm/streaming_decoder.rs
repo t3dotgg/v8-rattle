@@ -807,7 +807,7 @@ impl StreamingDecoder {
         let remaining_capacity =
             vector_JsType::capacity(last_wire_byte_vector).max(16 * KB as usize).wrapping_sub(existing_vector_size);
         let bytes_for_existing_vector = remaining_capacity.min(bytes.size());
-        vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+        vector_JsType::insert_const_u8_ptr_0(
             last_wire_byte_vector,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(last_wire_byte_vector)),
             bytes.data(),
@@ -828,8 +828,8 @@ impl StreamingDecoder {
                 .max(2usize.wrapping_mul(vector_JsType::capacity(last_wire_byte_vector)));
             vector_vector_u8::__Cr_emplace_back_1091_22537(&raw mut (*this).full_wire_bytes_);
             last_wire_byte_vector = vector_vector_u8::back(&raw mut (*this).full_wire_bytes_);
-            vector_JsType::__Cr_reserve_usize_4df19(last_wire_byte_vector, new_capacity);
-            vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+            vector_JsType::__Cr_reserve_usize_eb3ed(last_wire_byte_vector, new_capacity);
+            vector_JsType::insert_const_u8_ptr_0(
                 last_wire_byte_vector,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(last_wire_byte_vector)),
                 bytes.data().add(bytes_for_existing_vector),
@@ -1639,7 +1639,7 @@ impl StreamingDecoder {
         (*this).section_buffers_ = vector_shared_ptr_SectionBuffer::new();
         (*this).code_section_processed_ = false;
         (*this).module_offset_ = 0;
-        vector_vector_u8::__Cr_ctor_T_721cd(
+        vector_vector_u8::ctor_initializer_list_vector_u8(
             &raw mut (*this).full_wire_bytes_,
             initializer_list::<vector_JsType> {
                 __begin_: &rt::scoped([vector_JsType::new()]).0 as *const [vector_JsType; 1] as *const vector_JsType,

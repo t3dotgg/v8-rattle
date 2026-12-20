@@ -2646,9 +2646,9 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                         Message::op_shl_i8_array_ref::<4>(
                             Message::op_shl_i8_array_ref::<55>(
                                 t_1.live(),
-                                c"pointer in callee-saved register not found. register: ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
-                            c"rbx".as_ptr() as *const [i8; 4],
+                            rt::literal(b"rbx\0"),
                         ),
                         Some(endl_i8_char_traits_i8),
                     ) as *const Message;
@@ -2699,9 +2699,9 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                         Message::op_shl_i8_array_ref::<4>(
                             Message::op_shl_i8_array_ref::<55>(
                                 t_5.live(),
-                                c"pointer in callee-saved register not found. register: ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
-                            c"r12".as_ptr() as *const [i8; 4],
+                            rt::literal(b"r12\0"),
                         ),
                         Some(endl_i8_char_traits_i8),
                     ) as *const Message;
@@ -2752,9 +2752,9 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                         Message::op_shl_i8_array_ref::<4>(
                             Message::op_shl_i8_array_ref::<55>(
                                 t_9.live(),
-                                c"pointer in callee-saved register not found. register: ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
-                            c"r13".as_ptr() as *const [i8; 4],
+                            rt::literal(b"r13\0"),
                         ),
                         Some(endl_i8_char_traits_i8),
                     ) as *const Message;
@@ -2805,9 +2805,9 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                         Message::op_shl_i8_array_ref::<4>(
                             Message::op_shl_i8_array_ref::<55>(
                                 t_13.live(),
-                                c"pointer in callee-saved register not found. register: ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
-                            c"r14".as_ptr() as *const [i8; 4],
+                            rt::literal(b"r14\0"),
                         ),
                         Some(endl_i8_char_traits_i8),
                     ) as *const Message;
@@ -2858,9 +2858,9 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                         Message::op_shl_i8_array_ref::<4>(
                             Message::op_shl_i8_array_ref::<55>(
                                 t_17.live(),
-                                c"pointer in callee-saved register not found. register: ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
-                            c"r15".as_ptr() as *const [i8; 4],
+                            rt::literal(b"r15\0"),
                         ),
                         Some(endl_i8_char_traits_i8),
                     ) as *const Message;

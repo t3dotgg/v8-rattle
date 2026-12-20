@@ -178,15 +178,15 @@ impl FeedbackVectorExplorationThread {
             let state = FeedbackNexus::ic_state(nexus);
             if state == inline_cache_state::MONOMORPHIC || state == inline_cache_state::POLYMORPHIC {
                 rt::local!(maps, DirectHandleSmallVector<Map, 4>);
-                <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
+                DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
                 let _maps = rt::guard(maps);
                 FeedbackNexus::ExtractMaps(nexus, maps);
                 let mut j: u32 = 0;
-                while (j as usize) < <DirectHandleSmallVector<Map, 4>>::size(maps) {
+                while (j as usize) < DirectHandleSmallVector::<Map, 4>::size(maps) {
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(IsMap_Tagged_HeapObject(
-                                (*<DirectHandleSmallVector<Map, 4>>::op_index(maps, j as usize))
+                                (*DirectHandleSmallVector::<Map, 4>::op_index(maps, j as usize))
                                     .internal_op_deref_const_6bcd5()
                                     .base,
                             )),
@@ -324,13 +324,13 @@ impl FeedbackVectorExplorationThread {
                     }
                 }
                 rt::local!(maps, DirectHandleSmallVector<Map, 4>);
-                <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
+                DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
                 let _maps_2 = rt::guard(maps);
                 FeedbackNexus::ExtractMaps(nexus, maps);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(IsMap_Tagged_HeapObject(
-                            (*<DirectHandleSmallVector<Map, 4>>::op_index(maps, 0))
+                            (*DirectHandleSmallVector::<Map, 4>::op_index(maps, 0))
                                 .internal_op_deref_const_6bcd5()
                                 .base,
                         )),
@@ -410,15 +410,15 @@ impl FeedbackVectorExplorationThread {
                     }
                 }
                 rt::local!(maps, DirectHandleSmallVector<Map, 4>);
-                <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
+                DirectHandleSmallVector::<Map, 4>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
                 let _maps_3 = rt::guard(maps);
                 FeedbackNexus::ExtractMaps(nexus, maps);
                 let mut i: u32 = 0;
-                while (i as usize) < <DirectHandleSmallVector<Map, 4>>::size(maps) {
+                while (i as usize) < DirectHandleSmallVector::<Map, 4>::size(maps) {
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(IsMap_Tagged_HeapObject(
-                                (*<DirectHandleSmallVector<Map, 4>>::op_index(maps, i as usize))
+                                (*DirectHandleSmallVector::<Map, 4>::op_index(maps, i as usize))
                                     .internal_op_deref_const_6bcd5()
                                     .base,
                             )),

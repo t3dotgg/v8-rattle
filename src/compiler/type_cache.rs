@@ -21,17 +21,17 @@ use crate::src::objects::string::String_;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 
-pub static TypeCache_Get_object: rt::Global<LeakyObject<TypeCache, 696>> = rt::Global::zeroed();
+pub static TypeCache_Get_object: rt::Global<LeakyObject<TypeCache>> = rt::Global::zeroed();
 
 pub static TypeCache_Get_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TypeCache {
     pub unsafe fn Get() -> *const Self {
         if TypeCache_Get_object_guard.begin() {
-            LeakyObject::<Self, 696>::base_ctor_233_d9d56(TypeCache_Get_object.p());
+            LeakyObject::<Self>::base_ctor_233_d9d56(TypeCache_Get_object.p());
             TypeCache_Get_object_guard.end();
         }
-        LeakyObject::<Self, 696>::base_get_2f7ae(TypeCache_Get_object.p())
+        LeakyObject::<Self>::base_get_2f7ae(TypeCache_Get_object.p())
     }
 }
 

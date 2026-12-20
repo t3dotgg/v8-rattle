@@ -21,9 +21,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{vector_BigO, vector_ElementOfImplCorpusType, vector_f32, vector_f64};
 use crate::lib::set::set_u8;
-use crate::src::base::small_vector::{
-    SmallVector_const_BasicBlock_ptr_16, SmallVector_f32_16, SmallVector_f64_16, base_SmallVector_fb147,
-};
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::compiler::graph_assembler::{
     ArrayBufferViewAccessBuilder_TryComputeStaticElementShift_Lambda,
@@ -98,7 +96,7 @@ pub unsafe fn contains_ZoneCompactSet_MapRef_MapRef(
 /// Returns the first index of {element} in {container}. Returns std::nullopt if
 /// {container} does not contain {element}.
 pub unsafe fn index_of_d774(
-    container: *const SmallVector_const_BasicBlock_ptr_16,
+    container: *const base_SmallVector_fb147<*const BasicBlock, 16>,
     element: *const *const BasicBlock,
 ) -> __Cr_optional_15d95<usize> {
     let b = begin_25ce(container);
@@ -357,25 +355,23 @@ pub unsafe fn sort_vector_usize(container: *mut vector_ElementOfImplCorpusType) 
 }
 
 #[inline]
-pub unsafe fn sort_SmallVector_f64_16(container: *mut SmallVector_f64_16) {
-    sort_f64_ptr(__Cr_begin_T_35_7404d::<f64, 16, 128>(container), __Cr_end_T_50_18a4d::<f64, 16, 128>(container));
+pub unsafe fn sort_SmallVector_f64_16(container: *mut base_SmallVector_fb147<f64, 16>) {
+    sort_f64_ptr(__Cr_begin_T_35_7404d::<f64, 16>(container), __Cr_end_T_50_18a4d::<f64, 16>(container));
 }
 
 #[inline]
-pub unsafe fn sort_SmallVector_f32_16(container: *mut SmallVector_f32_16) {
-    sort_f32_ptr(__Cr_begin_T_35_7404d::<f32, 16, 64>(container), __Cr_end_T_50_18a4d::<f32, 16, 64>(container));
+pub unsafe fn sort_SmallVector_f32_16(container: *mut base_SmallVector_fb147<f32, 16>) {
+    sort_f32_ptr(__Cr_begin_T_35_7404d::<f32, 16>(container), __Cr_end_T_50_18a4d::<f32, 16>(container));
 }
 
 #[inline]
-pub unsafe fn base_sort_T_128_7d6e7<const N: usize, const M: usize>(container: *mut base_SmallVector_fb147<u32, N, M>) {
-    sort_u32_ptr(__Cr_begin_T_35_7404d::<u32, N, M>(container), __Cr_end_T_50_18a4d::<u32, N, M>(container));
+pub unsafe fn base_sort_T_128_7d6e7<const N: usize>(container: *mut base_SmallVector_fb147<u32, N>) {
+    sort_u32_ptr(__Cr_begin_T_35_7404d::<u32, N>(container), __Cr_end_T_50_18a4d::<u32, N>(container));
 }
 
 #[inline]
-pub unsafe fn base_sort_T_128_7dbc3<const N: usize, const M: usize>(
-    container: *mut base_SmallVector_fb147<usize, N, M>,
-) {
-    sort_usize_ptr(__Cr_begin_T_35_7404d::<usize, N, M>(container), __Cr_end_T_50_18a4d::<usize, N, M>(container));
+pub unsafe fn base_sort_T_128_7dbc3<const N: usize>(container: *mut base_SmallVector_fb147<usize, N>) {
+    sort_usize_ptr(__Cr_begin_T_35_7404d::<usize, N>(container), __Cr_end_T_50_18a4d::<usize, N>(container));
 }
 
 /// Returns true iff all elements of {container} compare equal using operator==.
@@ -430,13 +426,10 @@ impl all_equal_Uses_Node_ptr_Lambda {
 /// Appends to vector {v} all the elements in the range {std::begin(container)}
 /// and {std::end(container)}.
 #[inline]
-pub unsafe fn vector_append<T: Copy, const N: usize>(
-    v: *mut base_SmallVector_fb147<T, 16, N>,
-    container: base_Vector_d161b<T>,
-) {
-    base_SmallVector_fb147::<T, 16, N>::base_insert_T_T_T_255_82bd3(
+pub unsafe fn vector_append<T: Copy>(v: *mut base_SmallVector_fb147<T, 16>, container: base_Vector_d161b<T>) {
+    <base_SmallVector_fb147<T, 16>>::insert_T(
         v,
-        __Cr_end_T_50_18a4d::<T, 16, N>(v),
+        __Cr_end_T_50_18a4d::<T, 16>(v),
         __Cr_begin_T_42_2cdf5::<T>(container),
         __Cr_end_T_57_b3359::<T>(container),
     );

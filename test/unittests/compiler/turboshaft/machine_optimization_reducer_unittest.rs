@@ -17,9 +17,8 @@ use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_OpIndex_hash_OpIndex;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::small_vector::{
-    SmallVector_OpIndex_32, SmallVector_RegisterRepresentation_1, SmallVector_RegisterRepresentation_2,
-    SmallVector_RegisterRepresentation_3, SmallVector_RegisterRepresentation_9, base_kInlineSize_ac348,
-    base_kInlineSize_be768, base_kInlineSize_c63ae, base_kInlineSize_d423a,
+    base_SmallVector_fb147, base_kInlineSize_ac348, base_kInlineSize_be768, base_kInlineSize_c63ae,
+    base_kInlineSize_d423a,
 };
 use crate::src::base::vector::base_VectorOf_T_256_5c07f;
 use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitter_c6a5, ReducerBase};
@@ -102,8 +101,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 3>);
+        <base_SmallVector_fb147<RegisterRepresentation, 3>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_c63ae }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
@@ -116,7 +115,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test {
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__05589(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_Lambda { _empty: 0 },
         );
@@ -316,8 +315,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 3>);
+        <base_SmallVector_fb147<RegisterRepresentation, 3>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_c63ae }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
@@ -330,7 +329,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test {
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__f685b(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_Lambda { _empty: 0 },
         );
@@ -530,8 +529,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 3>);
+        <base_SmallVector_fb147<RegisterRepresentation, 3>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_c63ae }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32, rep32] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
@@ -544,7 +543,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test {
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__1e7b8(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_Lambda { _empty: 0 },
         );
@@ -746,17 +745,17 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_9);
-        SmallVector_RegisterRepresentation_9::ctor::<{ base_kInlineSize_b9ba5 }>(reps);
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 9>);
+        <base_SmallVector_fb147<RegisterRepresentation, 9>>::ctor::<{ base_kInlineSize_b9ba5 }>(reps);
         let _reps = rt::guard(reps);
         for _ in 0..9i32 {
-            SmallVector_RegisterRepresentation_9::push_back(reps, rep32);
+            <base_SmallVector_fb147<RegisterRepresentation, 9>>::base_push_back_T_aa061(reps, rep32);
         }
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__4b4ed(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 9, 9>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 9>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operands_Test_TestBody_Lambda {
                 _empty: 0,
@@ -766,8 +765,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         let mut found_ror = false;
         let mut reachable_xors: i32 = 0;
-        rt::local!(worklist, SmallVector_OpIndex_32);
-        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 32>);
+        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(worklist);
         let _worklist = rt::guard(worklist);
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
         let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
@@ -777,7 +776,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
             if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ReturnOp>::turboshaft_opcode_127d9 }>(
                 Graph::Get(TestInstance::graph(test), index),
             ) {
-                SmallVector_OpIndex_32::push_back(
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
                     worklist,
                     *ReturnOp::return_values(Operation::Cast::<ReturnOp>(Graph::Get(TestInstance::graph(test), index)))
                         .op_index(0),
@@ -787,9 +786,9 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
         }
         let mut visited = unordered_set_OpIndex_hash_OpIndex::new();
         let _visited = rt::guard(&raw mut visited);
-        while !SmallVector_OpIndex_32::empty(worklist) {
-            let index = *SmallVector_OpIndex_32::back(worklist);
-            SmallVector_OpIndex_32::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 32>>::empty(worklist) {
+            let index = *<base_SmallVector_fb147<OpIndex, 32>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 32>>::base_pop_back_usize_7af63(worklist, 1);
             if !unordered_set_OpIndex_hash_OpIndex::__Cr_insert_OpIndex_ref_0a5bd(&raw mut visited, &raw const index)
                 .second
             {
@@ -817,7 +816,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
             }
             let range_2 = Operation::inputs(op);
             for input in rt::values(range_2.begin(), range_2.end()) {
-                SmallVector_OpIndex_32::push_back(worklist, input);
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(worklist, input);
             }
         }
         {
@@ -961,7 +960,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTreeMoreThan8Operand
         let shr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 25)), shift_op_kind::kShiftRightLogical, WordRepresentation::Word32());
         let mut curr = shl;
         for i in 0..8i32 {
-            curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, V::<Word>::new_T::<WordWithBits<32>>(TestInstance::GetParameter::<WordWithBits<32>>(t, i.wrapping_add(1))), word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
+            curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, V::<Word>::new_T::<WordWithBits<32>>(TestInstance::GetParameter::<WordWithBits<32>>(t, i + 1)), word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
         }
         curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, shr, word_binop_op_kind::kBitwiseXor, WordRepresentation::Word32());
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
@@ -1019,17 +1018,17 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_9);
-        SmallVector_RegisterRepresentation_9::ctor::<{ base_kInlineSize_b9ba5 }>(reps);
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 9>);
+        <base_SmallVector_fb147<RegisterRepresentation, 9>>::ctor::<{ base_kInlineSize_b9ba5 }>(reps);
         let _reps = rt::guard(reps);
         for _ in 0..9i32 {
-            SmallVector_RegisterRepresentation_9::push_back(reps, rep32);
+            <base_SmallVector_fb147<RegisterRepresentation, 9>>::base_push_back_T_aa061(reps, rep32);
         }
         rt::local!(test, TestInstance);
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a8742(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 9, 9>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 9>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands_Test_TestBody_Lambda {
                 _empty: 0,
@@ -1039,8 +1038,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         let mut found_ror = false;
         let mut reachable_ors: i32 = 0;
-        rt::local!(worklist, SmallVector_OpIndex_32);
-        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(worklist);
+        rt::local!(worklist, base_SmallVector_fb147<OpIndex, 32>);
+        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(worklist);
         let _worklist = rt::guard(worklist);
         let range_1 = Graph::AllOperationIndices(TestInstance::graph(test));
         let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
@@ -1050,7 +1049,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
             if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ReturnOp>::turboshaft_opcode_127d9 }>(
                 Graph::Get(TestInstance::graph(test), index),
             ) {
-                SmallVector_OpIndex_32::push_back(
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
                     worklist,
                     *ReturnOp::return_values(Operation::Cast::<ReturnOp>(Graph::Get(TestInstance::graph(test), index)))
                         .op_index(0),
@@ -1060,9 +1059,9 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
         }
         let mut visited = unordered_set_OpIndex_hash_OpIndex::new();
         let _visited = rt::guard(&raw mut visited);
-        while !SmallVector_OpIndex_32::empty(worklist) {
-            let index = *SmallVector_OpIndex_32::back(worklist);
-            SmallVector_OpIndex_32::base_pop_back_usize_7af63(worklist, 1);
+        while !<base_SmallVector_fb147<OpIndex, 32>>::empty(worklist) {
+            let index = *<base_SmallVector_fb147<OpIndex, 32>>::back(worklist);
+            <base_SmallVector_fb147<OpIndex, 32>>::base_pop_back_usize_7af63(worklist, 1);
             if !unordered_set_OpIndex_hash_OpIndex::__Cr_insert_OpIndex_ref_0a5bd(&raw mut visited, &raw const index)
                 .second
             {
@@ -1090,7 +1089,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
             }
             let range_2 = Operation::inputs(op);
             for input in rt::values(range_2.begin(), range_2.end()) {
-                SmallVector_OpIndex_32::push_back(worklist, input);
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(worklist, input);
             }
         }
         {
@@ -1234,7 +1233,7 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
         let shr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_ca6e9(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, V::<Word>::new_T::<WordWithBits<32>>(value), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, 25)), shift_op_kind::kShiftRightLogical, WordRepresentation::Word32());
         let mut curr = shl;
         for i in 0..8i32 {
-            curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, V::<Word>::new_T::<WordWithBits<32>>(TestInstance::GetParameter::<WordWithBits<32>>(t, i.wrapping_add(1))), word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
+            curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, V::<Word>::new_T::<WordWithBits<32>>(TestInstance::GetParameter::<WordWithBits<32>>(t, i + 1)), word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
         }
         curr = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_47a38(&raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base, curr, shr, word_binop_op_kind::kBitwiseOr, WordRepresentation::Word32());
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
@@ -1306,8 +1305,8 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
             return;
         }
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 2>);
+        <base_SmallVector_fb147<RegisterRepresentation, 2>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_be768 }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
@@ -1327,7 +1326,7 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
                 ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__c13f5(
                     test,
                     this as *mut ReducerTest,
-                    base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2, 2>(reps)
+                    base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2>(reps)
                         .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                     &MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_Lambda { mask },
                 );
@@ -1534,8 +1533,8 @@ impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
             return;
         }
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 2>);
+        <base_SmallVector_fb147<RegisterRepresentation, 2>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_be768 }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
@@ -1548,7 +1547,7 @@ impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__bef2e(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2, 2>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_TestBody_Lambda { _empty: 0 },
         );
@@ -1766,8 +1765,8 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         let mut proj1 = OpIndex::new();
         let mut consumer = OpIndex::new();
         let rep32 = RegisterRepresentation::Word32();
-        rt::local!(reps, SmallVector_RegisterRepresentation_2);
-        SmallVector_RegisterRepresentation_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 2>);
+        <base_SmallVector_fb147<RegisterRepresentation, 2>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_be768 }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep32, rep32] as *const [RegisterRepresentation; 2] as *const RegisterRepresentation,
@@ -1780,7 +1779,7 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__7986e(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2, 2>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 2>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Test_TestBody_Lambda {
                 tuple: &raw mut tuple,
@@ -2679,8 +2678,8 @@ impl MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep64 = RegisterRepresentation::Word64();
-        rt::local!(reps, SmallVector_RegisterRepresentation_3);
-        SmallVector_RegisterRepresentation_3::base_ctor_T_T_d881b::<{ base_kInlineSize_c63ae }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 3>);
+        <base_SmallVector_fb147<RegisterRepresentation, 3>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_c63ae }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep64, rep64, rep64] as *const [RegisterRepresentation; 3] as *const RegisterRepresentation,
@@ -2693,7 +2692,7 @@ impl MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test {
         ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__efe58(
             test,
             this as *mut ReducerTest,
-            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3, 3>(reps)
+            base_VectorOf_T_256_5c07f::<RegisterRepresentation, 3>(reps)
                 .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
             &MachineOptimizationReducerTest_ReduceNestedWord64Add128ToWord64Add3_Test_TestBody_Lambda { _empty: 0 },
         );
@@ -2900,8 +2899,8 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
         {
             // Word32
             let rep32 = RegisterRepresentation::Word32();
-            rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
+            rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 1>);
+            <base_SmallVector_fb147<RegisterRepresentation, 1>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_d423a }>(
                 reps,
                 initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep32] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
@@ -2917,7 +2916,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
                 let range_1 = initializer_list::<u8> { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_1.begin(), range_1.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d777d(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d777d(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_443 { kind });
                     let _test = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3069,8 +3068,8 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
         {
             // Word64
             let rep64 = RegisterRepresentation::Word64();
-            rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
+            rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 1>);
+            <base_SmallVector_fb147<RegisterRepresentation, 1>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_d423a }>(
                 reps,
                 initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
@@ -3087,7 +3086,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test {
                     initializer_list::<u8> { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_2.begin(), range_2.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d7c7d(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__d7c7d(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThanOrEqual_Test_TestBody_Lambda_474 { kind });
                     let _test_2 = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3381,8 +3380,8 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
         {
             // Word32
             let rep32 = RegisterRepresentation::Word32();
-            rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
+            rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 1>);
+            <base_SmallVector_fb147<RegisterRepresentation, 1>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_d423a }>(
                 reps,
                 initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep32] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
@@ -3398,7 +3397,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
                 let range_1 = initializer_list::<u8> { __begin_: &raw mut t_1 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_1.begin(), range_1.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5df87(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__5df87(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_507 { kind });
                     let _test = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3550,8 +3549,8 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
         {
             // Word64
             let rep64 = RegisterRepresentation::Word64();
-            rt::local!(reps, SmallVector_RegisterRepresentation_1);
-            SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
+            rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 1>);
+            <base_SmallVector_fb147<RegisterRepresentation, 1>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_d423a }>(
                 reps,
                 initializer_list::<RegisterRepresentation> {
                     __begin_: &[rep64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
@@ -3568,7 +3567,7 @@ impl MachineOptimizationReducerTest_SelfComparisonLessThan_Test {
                     initializer_list::<u8> { __begin_: &raw mut t_20 as *const ComparisonOp_Kind, __size_: 2 };
                 for kind in rt::values(range_2.begin(), range_2.end()) {
                     rt::local!(test, TestInstance);
-                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__3d02b(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537 { kind });
+                    ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__3d02b(test, this as *mut ReducerTest, base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1>(reps).to_Vector_const_RegisterRepresentation_RegisterRepresentation(), &MachineOptimizationReducerTest_SelfComparisonLessThan_Test_TestBody_Lambda_537 { kind });
                     let _test_2 = rt::guard(test);
                     TestInstance::Run_MachineOptimizationReducer(
                         test,
@@ -3861,8 +3860,8 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let rep_f64 = RegisterRepresentation::Float64();
-        rt::local!(reps, SmallVector_RegisterRepresentation_1);
-        SmallVector_RegisterRepresentation_1::base_ctor_T_T_d881b::<{ base_kInlineSize_d423a }>(
+        rt::local!(reps, base_SmallVector_fb147<RegisterRepresentation, 1>);
+        <base_SmallVector_fb147<RegisterRepresentation, 1>>::base_ctor_T_T_73ca7::<{ base_kInlineSize_d423a }>(
             reps,
             initializer_list::<RegisterRepresentation> {
                 __begin_: &[rep_f64] as *const [RegisterRepresentation; 1] as *const RegisterRepresentation,
@@ -3878,7 +3877,7 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
             ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__e1479(
                 test,
                 this as *mut ReducerTest,
-                base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps)
+                base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1>(reps)
                     .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                 &MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_570 {
                     _empty: 0,
@@ -4003,7 +4002,7 @@ impl MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test {
             ReducerTest::turboshaft_CreateFromGraph_Lambda_Vector_const_RegisterRepresentation_Lambda_ref__a4705(
                 test,
                 this as *mut ReducerTest,
-                base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1, 1>(reps)
+                base_VectorOf_T_256_5c07f::<RegisterRepresentation, 1>(reps)
                     .to_Vector_const_RegisterRepresentation_RegisterRepresentation(),
                 &MachineOptimizationReducerTest_Float64ToInt64ToFloat64Reversibility_Test_TestBody_Lambda_588 {
                     _empty: 0,

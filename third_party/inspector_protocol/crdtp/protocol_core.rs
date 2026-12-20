@@ -156,7 +156,7 @@ impl DeserializerState {
                 (*vector_span_const_i8::op_index_const(&raw const (*this).field_path_, field as usize))
                     .__Cr_end_const_2c54d(),
             );
-            field = field.wrapping_sub(1);
+            field -= 1;
         }
         let s = Self::status(this);
         if !s.ok() {
@@ -311,7 +311,7 @@ impl ProtocolTypeTraits_bool {
     }
 
     pub unsafe fn Serialize(value: bool, bytes: *mut vector_JsType) {
-        vector_JsType::__Cr_push_back_T_780bf(bytes, if value { EncodeTrue() } else { EncodeFalse() });
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, if value { EncodeTrue() } else { EncodeFalse() });
     }
 }
 
@@ -333,11 +333,11 @@ impl ContainerSerializer {
         (*this).bytes_ = bytes;
         (*this).envelope_ = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut (*this).envelope_, (*this).bytes_);
-        vector_JsType::__Cr_push_back_T_7444b((*this).bytes_, tag);
+        vector_JsType::__Cr_push_back_T_6a5d9((*this).bytes_, tag);
     }
 
     pub unsafe fn EncodeStop(this: *mut Self) {
-        vector_JsType::__Cr_push_back_T_780bf((*this).bytes_, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3((*this).bytes_, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut (*this).envelope_, (*this).bytes_);
     }
 }
@@ -450,7 +450,7 @@ impl IncomingDeferredMessage {
 
     #[inline]
     pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             out,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
             (*this).span_.begin(),

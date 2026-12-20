@@ -141,7 +141,7 @@ use crate::src::base::logging::{
 use crate::src::base::macros::Use;
 use crate::src::base::memory::{ReadLittleEndianValue_usize, WriteLittleEndianValue_usize};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b};
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::codegen::compiler::Compiler;
@@ -283,6 +283,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, Ma
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
+use rt::offset_of;
 
 /// A convenience struct to simplify management of the blobs required to
 /// deserialize an isolate.
@@ -547,7 +548,7 @@ pub unsafe fn ExpectUndefined(isolate: *mut Isolate, code: *const i8) {
 pub unsafe fn WritePayload(ret: *mut UniqueArray<u8, *const u8>, payload: base_Vector_d161b<u8>) {
     {
         rt::temp!(t_1, UniqueArray<u8>);
-        base_UniqueCopyOf_T_189_36b79::<u8>(t_1.p(), payload);
+        UniqueCopyOf_Vector_const_u8(t_1.p(), payload);
         UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(ret, t_1.live());
     }
 }
@@ -3136,7 +3137,7 @@ impl UninitializedSerializeTest_TestCustomSnapshotDataBlobWithLargeObjectString_
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_char_traits_i8_i8_ptr(
-                                (ss as *mut u8).add(16) as *mut ostream,
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"var short_onebyte_string = %InternalizeString('a'.repeat(128));".as_ptr(),
                             ),
                             Some(endl_i8_char_traits_i8),
@@ -3155,7 +3156,7 @@ impl UninitializedSerializeTest_TestCustomSnapshotDataBlobWithLargeObjectString_
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_char_traits_i8_i8_ptr(
-                                (ss as *mut u8).add(16) as *mut ostream,
+                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"var short_twobyte_string = %InternalizeString('\\u{1F600}'.repeat(128));".as_ptr(),
                             ),
                             Some(endl_i8_char_traits_i8),
@@ -3708,9 +3709,9 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithOffHeapTypedArray_Test
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[0]".as_ptr() as *const [i8; 5], 12),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[1]".as_ptr() as *const [i8; 5], 24),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"z[0]".as_ptr() as *const [i8; 5], 48),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[0]\0"), 12),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[1]\0"), 24),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"z[0]\0"), 48),
                 ] as *const [tuple_const_i8_ptr_i32; 3] as *const tuple_const_i8_ptr_i32,
                 __size_: 3,
             },
@@ -3837,8 +3838,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedAr
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<17>(c"restoredBytes[0]".as_ptr() as *const [i8; 17], 12),
-                    make_tuple_i8_array_ref_i32_ref_1148::<20>(c"restoredBytes[4095]".as_ptr() as *const [i8; 20], 48),
+                    make_tuple_i8_array_ref_i32_ref_1148::<17>(rt::literal(b"restoredBytes[0]\0"), 12),
+                    make_tuple_i8_array_ref_i32_ref_1148::<20>(rt::literal(b"restoredBytes[4095]\0"), 48),
                 ] as *const [tuple_const_i8_ptr_i32; 2] as *const tuple_const_i8_ptr_i32,
                 __size_: 2,
             },
@@ -3911,8 +3912,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedAr
                     std::ptr::null_mut::<rt::c_void>(),
                     kInternalFieldDataTag,
                 );
-                rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(isolate, c"holder".as_ptr() as *const [i8; 7], new_string_type::kNormal)), Local::<Value>::new_T_373::<crate::include::v8_object::Object>(holder))), V8_Fatal, c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"holder\"), holder) .FromJust()");
-                rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<14, 14>(isolate, c"restoredBytes".as_ptr() as *const [i8; 14], new_string_type::kNormal)), Local::<Value>::new_T_373::<Uint8Array>(bytes))), V8_Fatal, c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), bytes) .FromJust()");
+                rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(isolate, rt::literal(b"holder\0"), new_string_type::kNormal)), Local::<Value>::new_T_373::<crate::include::v8_object::Object>(holder))), V8_Fatal, c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"holder\"), holder) .FromJust()");
+                rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<14, 14>(isolate, rt::literal(b"restoredBytes\0"), new_string_type::kNormal)), Local::<Value>::new_T_373::<Uint8Array>(bytes))), V8_Fatal, c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), bytes) .FromJust()");
                 CompileRun(isolate, c"var root = (() => {  let node = holder;  for (let i = 0; i < 124; ++i) {    node = { next: node };  }  return node;})();delete globalThis.holder;".as_ptr());
                 TestInt32Expectations(isolate, expectations);
                 CompileRun(isolate, c"delete globalThis.restoredBytes;".as_ptr());
@@ -3968,7 +3969,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedAr
                     context,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                         isolate,
-                        c"root".as_ptr() as *const [i8; 5],
+                        rt::literal(b"root\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -3976,7 +3977,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedAr
             let mut current = root_value.v8_As_const_432_fa655::<crate::include::v8_object::Object>();
             let next = String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 isolate,
-                c"next".as_ptr() as *const [i8; 5],
+                rt::literal(b"next\0"),
                 new_string_type::kNormal,
             );
             for _ in 0..124i32 {
@@ -3999,7 +4000,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedAr
                 V8_Fatal,
                 c"restored_bytes->IsUint8Array()"
             );
-            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<14, 14>(isolate, c"restoredBytes".as_ptr() as *const [i8; 14], new_string_type::kNormal)), restored_bytes)), V8_Fatal, c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), restored_bytes) .FromJust()");
+            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<14, 14>(isolate, rt::literal(b"restoredBytes\0"), new_string_type::kNormal)), restored_bytes)), V8_Fatal, c"context->Global() ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"restoredBytes\"), restored_bytes) .FromJust()");
             TestInt32Expectations(isolate, expectations);
         }
         Isolate::Dispose(isolate);
@@ -4126,13 +4127,13 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobSharedArrayBuffer_Test {
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[0]".as_ptr() as *const [i8; 5], 12),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[1]".as_ptr() as *const [i8; 5], 24),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[0]".as_ptr() as *const [i8; 5], 12),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[1]".as_ptr() as *const [i8; 5], 0),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[2]".as_ptr() as *const [i8; 5], 0),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[3]".as_ptr() as *const [i8; 5], 0),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[4]".as_ptr() as *const [i8; 5], 24),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[0]\0"), 12),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[1]\0"), 24),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[0]\0"), 12),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[1]\0"), 0),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[2]\0"), 0),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[3]\0"), 0),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[4]\0"), 24),
                 ] as *const [tuple_const_i8_ptr_i32; 7] as *const tuple_const_i8_ptr_i32,
                 __size_: 7,
             },
@@ -4260,10 +4261,10 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobArrayBufferWithOffset_Test
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[1]".as_ptr() as *const [i8; 5], 24),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[2]".as_ptr() as *const [i8; 5], 48),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[0]".as_ptr() as *const [i8; 5], 24),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[1]".as_ptr() as *const [i8; 5], 48),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[1]\0"), 24),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[2]\0"), 48),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[0]\0"), 24),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[1]\0"), 48),
                 ] as *const [tuple_const_i8_ptr_i32; 4] as *const tuple_const_i8_ptr_i32,
                 __size_: 4,
             },
@@ -4276,8 +4277,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobArrayBufferWithOffset_Test
             after_restore_expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[1]".as_ptr() as *const [i8; 5], 42),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[1]".as_ptr() as *const [i8; 5], 57),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[1]\0"), 42),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[1]\0"), 57),
                 ] as *const [tuple_const_i8_ptr_i32; 2] as *const tuple_const_i8_ptr_i32,
                 __size_: 2,
             },
@@ -4405,10 +4406,10 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobDataView_Test {
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<13>(c"v.getInt8(0)".as_ptr() as *const [i8; 13], 1),
-                    make_tuple_i8_array_ref_i32_ref_1148::<13>(c"v.getInt8(1)".as_ptr() as *const [i8; 13], 2),
-                    make_tuple_i8_array_ref_i32_ref_1148::<14>(c"v.getInt16(0)".as_ptr() as *const [i8; 14], 258),
-                    make_tuple_i8_array_ref_i32_ref_1148::<14>(c"v.getInt16(1)".as_ptr() as *const [i8; 14], 515),
+                    make_tuple_i8_array_ref_i32_ref_1148::<13>(rt::literal(b"v.getInt8(0)\0"), 1),
+                    make_tuple_i8_array_ref_i32_ref_1148::<13>(rt::literal(b"v.getInt8(1)\0"), 2),
+                    make_tuple_i8_array_ref_i32_ref_1148::<14>(rt::literal(b"v.getInt16(0)\0"), 258),
+                    make_tuple_i8_array_ref_i32_ref_1148::<14>(rt::literal(b"v.getInt16(1)\0"), 515),
                 ] as *const [tuple_const_i8_ptr_i32; 4] as *const tuple_const_i8_ptr_i32,
                 __size_: 4,
             },
@@ -4616,10 +4617,8 @@ impl UninitializedSerializeTest_CustomSnapshotManyArrayBuffers_Test {
         vector_tuple_const_i8_ptr_i32::__Cr_ctor_T_9a63f(
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
-                __begin_: &[make_tuple_i8_array_ref_i32_ref_1148::<15>(
-                    c"buffers.length".as_ptr() as *const [i8; 15],
-                    70,
-                )] as *const [tuple_const_i8_ptr_i32; 1] as *const tuple_const_i8_ptr_i32,
+                __begin_: &[make_tuple_i8_array_ref_i32_ref_1148::<15>(rt::literal(b"buffers.length\0"), 70)]
+                    as *const [tuple_const_i8_ptr_i32; 1] as *const tuple_const_i8_ptr_i32,
                 __size_: 1,
             },
         );
@@ -4750,8 +4749,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobDetachedArrayBuffer_Test {
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<20>(c"x.buffer.byteLength".as_ptr() as *const [i8; 20], 0),
-                    make_tuple_i8_array_ref_i32_ref_1148::<9>(c"x.length".as_ptr() as *const [i8; 9], 0),
+                    make_tuple_i8_array_ref_i32_ref_1148::<20>(rt::literal(b"x.buffer.byteLength\0"), 0),
+                    make_tuple_i8_array_ref_i32_ref_1148::<9>(rt::literal(b"x.length\0"), 0),
                 ] as *const [tuple_const_i8_ptr_i32; 2] as *const tuple_const_i8_ptr_i32,
                 __size_: 2,
             },
@@ -4991,10 +4990,10 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test
             expectations,
             initializer_list::<tuple_const_i8_ptr_i32> {
                 __begin_: &[
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[0]".as_ptr() as *const [i8; 5], 12),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"x[7]".as_ptr() as *const [i8; 5], 24),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"y[2]".as_ptr() as *const [i8; 5], 48),
-                    make_tuple_i8_array_ref_i32_ref_1148::<5>(c"z[0]".as_ptr() as *const [i8; 5], 96),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[0]\0"), 12),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"x[7]\0"), 24),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"y[2]\0"), 48),
+                    make_tuple_i8_array_ref_i32_ref_1148::<5>(rt::literal(b"z[0]\0"), 96),
                 ] as *const [tuple_const_i8_ptr_i32; 4] as *const tuple_const_i8_ptr_i32,
                 __size_: 4,
             },
@@ -8723,7 +8722,7 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
                 &raw mut args,
                 v8_str(isolate, *vector_const_i8_ptr::op_index(raw_args, i)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i_args = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
             crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
@@ -8746,7 +8745,7 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
                 Tagged_Object::new_TaggedImpl_1_usize(arg.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let sfi: DirectHandle<SharedFunctionInfo>;
         let cache: *mut ScriptCompiler_CachedData;
@@ -10383,7 +10382,7 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
             )),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            length_of_a.wrapping_add(length_of_b),
+            length_of_a + length_of_b,
             Maybe::<i32>::v8_FromJust_const_fc48b(&raw const result),
         );
         rt::check!(_cmp, V8_Fatal, c"length_of_a + length_of_b == result.FromJust()");
@@ -10399,7 +10398,7 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
             )),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            length_of_b.wrapping_add(length_of_c),
+            length_of_b + length_of_c,
             Maybe::<i32>::v8_FromJust_const_fc48b(&raw const result),
         );
         rt::check!(_cmp, V8_Fatal, c"length_of_b + length_of_c == result.FromJust()");
@@ -20328,7 +20327,7 @@ impl UninitializedSerializeTest_SnapshotCreatorAddData_Test {
                 let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                     String_::NewFromUtf8Literal_i8_array_ref::<38, 38>(
                         isolate,
-                        c"export let a = 42; globalThis.a = {};".as_ptr() as *const [i8; 38],
+                        rt::literal(b"export let a = 42; globalThis.a = {};\0"),
                         new_string_type::kNormal,
                     ),
                     origin,
@@ -25881,10 +25880,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             );
             let _part2_ascii = rt::guard(part2_ascii);
             for i in 0..SerializeTest_CodeCacheSha256SourceHash_Test_TestBody_kPartLength {
-                *<basic_string<i8>>::__Cr_op_index_usize_7901d(part1_ascii, i as usize) =
-                    (b'a' as i32).wrapping_add(i % 26) as i8;
-                *<basic_string<i8>>::__Cr_op_index_usize_7901d(part2_ascii, i as usize) =
-                    (b'A' as i32).wrapping_add(i % 26) as i8;
+                *<basic_string<i8>>::__Cr_op_index_usize_7901d(part1_ascii, i as usize) = (b'a' as i32 + i % 26) as i8;
+                *<basic_string<i8>>::__Cr_op_index_usize_7901d(part2_ascii, i as usize) = (b'A' as i32 + i % 26) as i8;
             }
             let mut full_ascii = rt::room!(basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(

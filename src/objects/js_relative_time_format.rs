@@ -303,7 +303,7 @@ impl JSRelativeTimeFormat {
         let _icu_locale = rt::guard(icu_locale);
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_numberingSystem) {
             let nu_extension_it =
-                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"nu".as_ptr() as *const [i8; 3]);
+                map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, rt::literal(b"nu\0"));
             if __Cr_op_ne_T_T_c0603::<
                 basic_string<i8>,
                 basic_string<i8>,

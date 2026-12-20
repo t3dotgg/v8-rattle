@@ -19,7 +19,7 @@ pub struct fp16_ieee_to_fp32_value_Union {
 
 impl fp16_ieee_to_fp32_value_Union {
     #[inline(always)]
-    pub unsafe fn as_value(&self) -> *mut rt::f16 { &raw const *self as *mut rt::f16 }
+    pub unsafe fn as_value(&self) -> *mut rt::f16 { &raw const self.as_bits as *mut rt::f16 }
 }
 
 /// Convert a 32-bit floating-point number in IEEE single-precision format to a 16-bit floating-point number in
@@ -41,5 +41,5 @@ pub struct fp16_ieee_from_fp32_value_Union {
 
 impl fp16_ieee_from_fp32_value_Union {
     #[inline(always)]
-    pub unsafe fn as_bits(&self) -> *mut u16 { &raw const *self as *mut u16 }
+    pub unsafe fn as_bits(&self) -> *mut u16 { &raw const self.as_value as *mut u16 }
 }

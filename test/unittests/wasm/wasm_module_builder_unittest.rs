@@ -114,11 +114,7 @@ impl WasmModuleBuilderTest_Regression_647329_Test {
             ZoneBuffer::kInitialSize,
         );
         let kSize = ZoneBuffer::kInitialSize * 3 + 4096 + 100;
-        let mut data: [u8; 7268] = {
-            let mut v_1: [u8; 7268] = [0; 7268];
-            v_1[0] = 0;
-            v_1
-        };
+        let mut data: [u8; 7268] = [0; 7268];
         ZoneBuffer::write(&raw mut buffer, &raw mut data as *const u8, kSize);
     }
 

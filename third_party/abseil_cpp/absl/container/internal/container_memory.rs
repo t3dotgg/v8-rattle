@@ -712,10 +712,16 @@ pub type IsLayoutCompatible_string_view_Binding_ptr =
     IsLayoutCompatible<basic_string_view<i8, char_traits_i8>, *mut Binding>;
 
 #[cfg(feature = "v8")]
+pub type IsLayoutCompatible_u32_SmallVector_u8_8 = IsLayoutCompatible<u32, base_SmallVector_fb147<u8, 8>>;
+
+#[cfg(feature = "v8")]
 pub type IsLayoutCompatible_u32_Snapshot = IsLayoutCompatible<u32, SnapshotTable_Snapshot<*mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type IsLayoutCompatible_usize_Handle_HeapNumber = IsLayoutCompatible<usize, Handle<HeapNumber>>;
+
+#[cfg(feature = "v8")]
+pub type IsLayoutCompatible_73f7 = IsLayoutCompatible<Tagged_HeapObject, base_SmallVector_fb147<Tagged_HeapObject, 1>>;
 
 #[cfg(feature = "v8")]
 pub type IsLayoutCompatible_BlockIndex_6c86 =
@@ -786,10 +792,10 @@ pub struct map_slot_type<K, V> {
 
 impl<K: Copy, V: Copy> map_slot_type<K, V> {
     #[inline(always)]
-    pub unsafe fn mutable_value(&self) -> *mut pair<K, V> { &raw const *self as *mut pair<K, V> }
+    pub unsafe fn mutable_value(&self) -> *mut pair<K, V> { &raw const self.value as *mut pair<K, V> }
 
     #[inline(always)]
-    pub unsafe fn key(&self) -> *mut K { &raw const *self as *mut K }
+    pub unsafe fn key(&self) -> *mut K { &raw const self.value as *mut K }
 }
 
 #[cfg(feature = "unittests")]
@@ -826,10 +832,16 @@ pub type map_slot_type_string_HeapEntry_ptr = map_slot_type<basic_string<i8>, *m
 pub type map_slot_type_string_view_Binding_ptr = map_slot_type<basic_string_view<i8, char_traits_i8>, *mut Binding>;
 
 #[cfg(feature = "v8")]
+pub type map_slot_type_u32_SmallVector_u8_8 = map_slot_type<u32, base_SmallVector_fb147<u8, 8>>;
+
+#[cfg(feature = "v8")]
 pub type map_slot_type_u32_Snapshot = map_slot_type<u32, SnapshotTable_Snapshot<*mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type map_slot_type_usize_Handle_HeapNumber = map_slot_type<usize, Handle<HeapNumber>>;
+
+#[cfg(feature = "v8")]
+pub type map_slot_type_2485 = map_slot_type<Tagged_HeapObject, base_SmallVector_fb147<Tagged_HeapObject, 1>>;
 
 #[cfg(feature = "v8")]
 pub type map_slot_type_BlockIndex_f6c8 =
@@ -912,10 +924,16 @@ pub type map_slot_policy_string_HeapEntry_ptr = map_slot_policy<basic_string<i8>
 pub type map_slot_policy_string_view_Binding_ptr = map_slot_policy<basic_string_view<i8, char_traits_i8>, *mut Binding>;
 
 #[cfg(feature = "v8")]
+pub type map_slot_policy_u32_SmallVector_u8_8 = map_slot_policy<u32, base_SmallVector_fb147<u8, 8>>;
+
+#[cfg(feature = "v8")]
 pub type map_slot_policy_u32_Snapshot = map_slot_policy<u32, SnapshotTable_Snapshot<*mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type map_slot_policy_usize_Handle_HeapNumber = map_slot_policy<usize, Handle<HeapNumber>>;
+
+#[cfg(feature = "v8")]
+pub type map_slot_policy_73fc = map_slot_policy<Tagged_HeapObject, base_SmallVector_fb147<Tagged_HeapObject, 1>>;
 
 #[cfg(feature = "v8")]
 pub type map_slot_policy_BlockIndex_36d4 =
@@ -1299,51 +1317,47 @@ impl<T: Copy> map_slot_policy<i32, ParallelMoveResolver_GapMoveTargets<T>> {
 }
 
 #[cfg(feature = "v8")]
-impl<K: Copy, T: Copy, const N: usize> map_slot_policy<K, base_SmallVector_fb147<T, N, 8>> {
+impl<K: Copy, T: Copy, const N: usize> map_slot_policy<K, base_SmallVector_fb147<T, N>> {
     #[inline]
     pub unsafe fn container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_477_d1fff<const M: usize>(
-        alloc_: *mut allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>,
-        slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N, 8>>,
+        alloc_: *mut allocator<pair<K, base_SmallVector_fb147<T, N>>>,
+        slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N>>,
         args: *const piecewise_construct_t,
         args_4: *mut __Cr_tuple_39ed7<*const K>,
         args_5: *mut __Cr_tuple_ae173,
     ) {
         Self::emplace(slot);
         if value_ {
-            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>>::__Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_6dab5::<K, T, N, 8, M>(*alloc_, (*slot).mutable_value(), *args, *args_4, *args_5);
+            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N>>>>::__Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_6dab5::<K, T, N, M>(*alloc_, (*slot).mutable_value(), *args, *args_4, *args_5);
         } else {
-            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>>::__Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_6dab5::<K, T, N, 8, M>(*alloc_, &raw mut (*slot).value, *args, *args_4, *args_5);
+            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N>>>>::__Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_6dab5::<K, T, N, M>(*alloc_, &raw mut (*slot).value, *args, *args_4, *args_5);
         }
     }
 
     #[inline]
     pub unsafe fn container_internal_destroy_T_T_511_e8fbb(
-        alloc_: *mut allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>,
-        slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N, 8>>,
+        alloc_: *mut allocator<pair<K, base_SmallVector_fb147<T, N>>>,
+        slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N>>,
     ) -> integral_constant<bool> {
         if value_ {
-            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>>::__Cr_destroy_T_T_372_7636b::<
-                K,
-                T,
-                N,
-                8,
-            >(*alloc_, (*slot).mutable_value());
+            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N>>>>::__Cr_destroy_T_T_372_7636b::<K, T, N>(
+                *alloc_,
+                (*slot).mutable_value(),
+            );
         } else {
-            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>>::__Cr_destroy_T_T_372_7636b::<
-                K,
-                T,
-                N,
-                8,
-            >(*alloc_, &raw mut (*slot).value);
+            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N>>>>::__Cr_destroy_T_T_372_7636b::<K, T, N>(
+                *alloc_,
+                &raw mut (*slot).value,
+            );
         }
         IsDestructionTrivial()
     }
 
     #[inline]
     pub unsafe fn container_internal_transfer_T_T_T_521_df107<const M: usize>(
-        alloc_: *mut allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>,
-        new_slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N, 8>>,
-        old_slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N, 8>>,
+        alloc_: *mut allocator<pair<K, base_SmallVector_fb147<T, N>>>,
+        new_slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N>>,
+        old_slot: *mut map_slot_type<K, base_SmallVector_fb147<T, N>>,
     ) -> integral_constant<bool> {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
@@ -1355,20 +1369,20 @@ impl<K: Copy, T: Copy, const N: usize> map_slot_policy<K, base_SmallVector_fb147
         if is_relocatable.to_bool::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             rt::memcpy_inline(
-                launder::<*mut pair<K, base_SmallVector_fb147<T, N, 8>>>(&raw mut (*new_slot).value) as *mut rt::c_void,
+                launder::<*mut pair<K, base_SmallVector_fb147<T, N>>>(&raw mut (*new_slot).value) as *mut rt::c_void,
                 &raw mut (*old_slot).value as *const rt::c_void,
-                size_of::<pair<K, base_SmallVector_fb147<T, N, 8>>>(),
+                size_of::<pair<K, base_SmallVector_fb147<T, N>>>(),
             );
             return is_relocatable;
         }
         if value_ {
-            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>>::__Cr_construct_T_T_T_361_fbfa7::<M>(
+            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N>>>>::__Cr_construct_T_T_T_361_fbfa7::<M, 8>(
                 *alloc_,
                 (*new_slot).mutable_value(),
                 (*old_slot).mutable_value(),
             );
         } else {
-            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N, 8>>>>::__Cr_construct_T_T_T_361_fbfa7::<M>(
+            allocator_traits::<allocator<pair<K, base_SmallVector_fb147<T, N>>>>::__Cr_construct_T_T_T_361_fbfa7::<M, 8>(
                 *alloc_,
                 &raw mut (*new_slot).value,
                 &raw mut (*old_slot).value,

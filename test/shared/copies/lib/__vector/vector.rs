@@ -12,13 +12,16 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::unique_ptr::unique_ptr_WasmFunctionCompiler;
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
-use crate::lib::__vector::layout::{__vector_layout_dcd4, __vector_layout_string_allocator_string};
+use crate::lib::__vector::layout::{
+    __vector_layout_dcd4, __vector_layout_string_allocator_string, __vector_layout_vector_u16_allocator_vector_u16,
+};
 use crate::lib::__vector::vector::{
     vector_DirectHandleUnchecked_JSFunction__ConstructTransaction, vector_Handle_JSObject, vector_Handle_Name,
     vector_Handle_Object, vector_HeapEntry_ptr, vector_pair_const_UseCounterFeature_i32__ConstructTransaction,
-    vector_string, vector_string___destroy_vector, vector_unique_ptr_WasmFunctionCompiler,
-    vector_unique_ptr_WasmFunctionCompiler___destroy_vector, vector_vector_i32,
+    vector_string, vector_string___destroy_vector, vector_u16, vector_unique_ptr_WasmFunctionCompiler,
+    vector_unique_ptr_WasmFunctionCompiler___destroy_vector, vector_vector_i32, vector_vector_u16,
 };
+use crate::lib::initializer_list::initializer_list;
 
 impl rt::Destroy for vector_vector_i32 {
     #[inline(always)]
@@ -106,6 +109,14 @@ impl vector_unique_ptr_WasmFunctionCompiler {
             );
         }
         __vector_layout_dcd4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
+    }
+}
+
+impl vector_vector_u16 {
+    #[inline]
+    pub unsafe fn ctor_initializer_list_vector_u16(this: *mut Self, __il: initializer_list<vector_u16>) {
+        (*this).__layout_ = __vector_layout_vector_u16_allocator_vector_u16::new();
+        Self::__Cr___init_with_size_T_T_usize_630_e3a47(this, __il.begin(), __il.end(), __il.size());
     }
 }
 

@@ -84,8 +84,10 @@ use crate::src::objects::contexts::{Context, Context_Field, NativeContext};
 use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::elements_kind::{
-    ElementsKind, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, GetCorrespondingRabGsabElementsKind,
-    TERMINAL_FAST_ELEMENTS_KIND,
+    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, ElementsKind, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, FLOAT16_ELEMENTS,
+    FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, GetCorrespondingRabGsabElementsKind, INT16_ELEMENTS, INT32_ELEMENTS,
+    INT8_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS,
+    UINT8_ELEMENTS,
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackVector, feedback_slot_kind};
@@ -1351,7 +1353,7 @@ impl JSFunction {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         PrintF(c"]\n".as_ptr(), rt::va!());
     }
@@ -2952,16 +2954,156 @@ impl JSFunction {
     }
 }
 
+const _: () = assert!(
+    Context::BIGINT64_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + BIGINT64_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::BIGUINT64_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + BIGUINT64_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::FLOAT16_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + FLOAT16_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::FLOAT32_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + FLOAT32_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::FLOAT64_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + FLOAT64_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::INT16_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + INT16_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::INT32_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + INT32_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::INT8_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + INT8_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_BIGINT64_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + BIGINT64_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_BIGUINT64_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + BIGUINT64_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_FLOAT16_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + FLOAT16_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_FLOAT32_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + FLOAT32_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_FLOAT64_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + FLOAT64_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_INT16_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + INT16_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_INT32_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + INT32_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_INT8_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + INT8_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_UINT16_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + UINT16_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_UINT32_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + UINT32_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_UINT8_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + UINT8_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::RAB_GSAB_UINT8_CLAMPED_ARRAY_MAP_INDEX as i32
+        == Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + UINT8_CLAMPED_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::UINT16_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + UINT16_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::UINT32_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + UINT32_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::UINT8_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + UINT8_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
+const _: () = assert!(
+    Context::UINT8_CLAMPED_ARRAY_FUN_INDEX as i32
+        == Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + UINT8_CLAMPED_ELEMENTS as i32
+            - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+);
+
 pub unsafe fn TypedArrayElementsKindToConstructorIndex(elements_kind: ElementsKind) -> i32 {
-    Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX
-        .wrapping_add(elements_kind as i32)
-        .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32)
+    Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX + elements_kind as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
 }
 
 pub unsafe fn TypedArrayElementsKindToRabGsabCtorIndex(elements_kind: ElementsKind) -> i32 {
-    Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX
-        .wrapping_add(elements_kind as i32)
-        .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32)
+    Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX + elements_kind as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
 }
 
 impl JSFunction {
@@ -3213,7 +3355,7 @@ pub unsafe fn NativeCodeFunctionSourceString(
 ) -> MaybeDirectHandle<String_> {
     rt::local!(builder, IncrementalStringBuilder);
     IncrementalStringBuilder::ctor(builder, isolate);
-    IncrementalStringBuilder::AppendCStringLiteral::<10, 10>(builder, c"function ".as_ptr() as *const [i8; 10]);
+    IncrementalStringBuilder::AppendCStringLiteral::<10, 10>(builder, rt::literal(b"function \0"));
     IncrementalStringBuilder::AppendString_DirectHandle_String_(
         builder,
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
@@ -3221,10 +3363,7 @@ pub unsafe fn NativeCodeFunctionSourceString(
             isolate,
         ),
     );
-    IncrementalStringBuilder::AppendCStringLiteral::<21, 21>(
-        builder,
-        c"() { [native code] }".as_ptr() as *const [i8; 21],
-    );
+    IncrementalStringBuilder::AppendCStringLiteral::<21, 21>(builder, rt::literal(b"() { [native code] }\0"));
     IncrementalStringBuilder::Finish(builder, should_throw)
 }
 
@@ -3351,8 +3490,8 @@ impl JSFunction {
                         shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     ) as i32;
                     // Check that the estimate is sensible.
-                    if expected_nof_properties <= JSObject::kMaxInObjectProperties.wrapping_sub(count) {
-                        expected_nof_properties = expected_nof_properties.wrapping_add(count);
+                    if expected_nof_properties <= JSObject::kMaxInObjectProperties - count {
+                        expected_nof_properties += count;
                     } else {
                         return JSObject::kMaxInObjectProperties;
                     }
@@ -3385,7 +3524,7 @@ impl JSFunction {
     ) {
         let header_size = JSObject::GetHeaderSize_InstanceType(instance_type);
         requested_embedder_fields = requested_embedder_fields.wrapping_mul(kEmbedderDataSlotSizeInTaggedSlots);
-        let max_nof_fields = JSObject::kMaxInstanceSize.wrapping_sub(header_size).wrapping_shr(kTaggedSizeLog2 as u32);
+        let max_nof_fields = JSObject::kMaxInstanceSize.wrapping_sub(header_size) >> kTaggedSizeLog2;
         let _cmp = CmpLEImpl_i32_i32(max_nof_fields, JSObject::kMaxInObjectProperties);
         rt::check!(_cmp, V8_Fatal, c"max_nof_fields <= JSObject::kMaxInObjectProperties");
         let _cmp = CmpLEImpl_u32_u32(requested_embedder_fields as u32, max_nof_fields as u32);
@@ -3396,15 +3535,11 @@ impl JSFunction {
         );
         *in_object_properties =
             requested_in_object_properties.min(max_nof_fields.wrapping_sub(requested_embedder_fields));
-        *instance_size = header_size.wrapping_add(
-            requested_embedder_fields.wrapping_add(*in_object_properties).wrapping_shl(kTaggedSizeLog2 as u32),
-        );
+        *instance_size =
+            header_size.wrapping_add(requested_embedder_fields.wrapping_add(*in_object_properties) << kTaggedSizeLog2);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             *in_object_properties,
-            (*instance_size)
-                .wrapping_sub(header_size)
-                .wrapping_shr(kTaggedSizeLog2 as u32)
-                .wrapping_sub(requested_embedder_fields),
+            ((*instance_size).wrapping_sub(header_size) >> kTaggedSizeLog2).wrapping_sub(requested_embedder_fields),
         );
         rt::check!(
             _cmp,

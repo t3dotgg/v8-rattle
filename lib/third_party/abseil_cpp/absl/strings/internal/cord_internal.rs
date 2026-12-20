@@ -135,7 +135,7 @@ pub struct InlineData_Rep {
 
 impl InlineData_Rep {
     #[inline(always)]
-    pub unsafe fn data(&self) -> *mut [i8; 16] { &raw const *self as *mut [i8; 16] }
+    pub unsafe fn data(&self) -> *mut [i8; 16] { &raw const self.as_tree as *mut [i8; 16] }
 }
 
 /// See cordz_info_t for forced alignment and size of `cordz_info` details.

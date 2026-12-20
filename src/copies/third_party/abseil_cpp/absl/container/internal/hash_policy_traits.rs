@@ -17,14 +17,13 @@
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 use crate::lib::__utility::pair::{
-    __Cr_pair_iterator_bool_030b1, __Cr_pair_iterator_bool_9debe, pair, pair_1028, pair_NodeBase_ptr_Snapshot,
-    pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af, pair_const_OpIndex_54da,
-    pair_const_V_String__c781, pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr,
+    __Cr_pair_iterator_bool_030b1, __Cr_pair_iterator_bool_9debe, pair, pair_1028, pair_30cd,
+    pair_NodeBase_ptr_Snapshot, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af,
+    pair_const_OpIndex_54da, pair_const_V_String__c781, pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr,
     pair_const_usize_Handle_HeapNumber,
 };
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::common::globals::WasmCodePointer;
 use crate::src::compiler::backend::instruction::Instruction;
@@ -58,11 +57,11 @@ use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
 use crate::src::zone::zone::Zone;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicyBase, FlatHashMapPolicy_BlockIndex_6995, FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
-    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d,
-    FlatHashMapPolicy_OpIndex_6535, FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c,
-    FlatHashMapPolicy_pair_OpIndex_i32_b5c0, FlatHashMapPolicy_string_HeapEntry_ptr, FlatHashMapPolicy_u32_Snapshot,
-    FlatHashMapPolicy_usize_Handle_HeapNumber,
+    FlatHashMapPolicyBase, FlatHashMapPolicy_2488, FlatHashMapPolicy_BlockIndex_6995,
+    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
+    FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d, FlatHashMapPolicy_OpIndex_6535,
+    FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+    FlatHashMapPolicy_string_HeapEntry_ptr, FlatHashMapPolicy_u32_Snapshot, FlatHashMapPolicy_usize_Handle_HeapNumber,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
@@ -215,14 +214,14 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringEq;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
-    hash_policy_traits, hash_policy_traits_27db, hash_policy_traits_28b8, hash_policy_traits_2972,
-    hash_policy_traits_2eed, hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_4288,
-    hash_policy_traits_491c, hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_6732,
-    hash_policy_traits_6817, hash_policy_traits_6b5c, hash_policy_traits_84c8, hash_policy_traits_9039,
-    hash_policy_traits_9a25, hash_policy_traits_FlatHashMapPolicy_u32_u32,
-    hash_policy_traits_FlatHashSetPolicy_Tagged_String_, hash_policy_traits_FlatHashSetPolicy_V_None_,
-    hash_policy_traits_ac24, hash_policy_traits_b36b, hash_policy_traits_b779, hash_policy_traits_c186,
-    hash_policy_traits_cd7b, hash_policy_traits_e3f1, hash_policy_traits_f58b,
+    hash_policy_traits, hash_policy_traits_27db, hash_policy_traits_28b8, hash_policy_traits_2eed,
+    hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_4288, hash_policy_traits_491c,
+    hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_6732, hash_policy_traits_6817,
+    hash_policy_traits_6b5c, hash_policy_traits_84c8, hash_policy_traits_9039, hash_policy_traits_9a25,
+    hash_policy_traits_FlatHashMapPolicy_u32_u32, hash_policy_traits_FlatHashSetPolicy_Tagged_String_,
+    hash_policy_traits_FlatHashSetPolicy_V_None_, hash_policy_traits_ac24, hash_policy_traits_b36b,
+    hash_policy_traits_b779, hash_policy_traits_c186, hash_policy_traits_cd7b, hash_policy_traits_e3f1,
+    hash_policy_traits_f58b,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_raw_hash_set_EmplaceDecomposable_fa565, raw_hash_set_026a_EmplaceDecomposable,
@@ -498,20 +497,14 @@ impl hash_policy_traits_ac24 {
     }
 }
 
-impl hash_policy_traits_2972 {
+impl hash_policy_traits<FlatHashMapPolicy_2488> {
     #[inline]
-    pub unsafe fn apply_8d8e(
-        f: EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>,
-        ts: *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-    ) -> bool {
+    pub unsafe fn apply_8d8e(f: EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>, ts: *mut pair_30cd) -> bool {
         FlatHashMapPolicyBase::apply_a136(f, ts)
     }
 
     #[inline]
-    pub unsafe fn apply_0932(
-        f: HashElement_Hasher_0_8,
-        ts: *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
-    ) -> usize {
+    pub unsafe fn apply_0932(f: HashElement_Hasher_0_8, ts: *mut pair_30cd) -> usize {
         FlatHashMapPolicyBase::apply_1c40(f, ts)
     }
 }

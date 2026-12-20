@@ -23,7 +23,7 @@ impl EncodedCSignature {
             if CTypeInfo::IsFloatingPointType((*CFunctionInfo::ArgumentInfo(signature, i as u32)).GetType()) {
                 Self::SetFloat(this, i);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // The struct holding the options of the CFunction (e.g. callback) is not
         // included in the number of regular parameters, so we add it manually here.

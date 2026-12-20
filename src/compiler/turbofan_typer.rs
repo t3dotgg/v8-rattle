@@ -4291,11 +4291,11 @@ impl Typer_Visitor {
                                                                 t_1.live(),
                                                                 __Cr_setprecision_i32_62ece(10),
                                                             ),
-                                                            c"Loop (".as_ptr() as *const [i8; 7],
+                                                            rt::literal(b"Loop (\0"),
                                                         ),
                                                         Node::id(NodeProperties::GetControlInput(node, 0)),
                                                     ),
-                                                    c") variable bounds in ".as_ptr() as *const [i8; 22],
+                                                    rt::literal(b") variable bounds in \0"),
                                                 ),
                                                 if arithmetic_type == InductionVariable::kAddition {
                                                     c"addition".as_ptr()
@@ -4303,19 +4303,19 @@ impl Typer_Visitor {
                                                     c"subtraction".as_ptr()
                                                 },
                                             ),
-                                            c" for phi ".as_ptr() as *const [i8; 10],
+                                            rt::literal(b" for phi \0"),
                                         ),
                                         Node::id(node),
                                     ),
-                                    c": (".as_ptr() as *const [i8; 4],
+                                    rt::literal(b": (\0"),
                                 ),
                                 min,
                             ),
-                            c", ".as_ptr() as *const [i8; 3],
+                            rt::literal(b", \0"),
                         ),
                         max,
                     ),
-                    c")\n".as_ptr() as *const [i8; 3],
+                    rt::literal(b")\n\0"),
                 );
             }
         }

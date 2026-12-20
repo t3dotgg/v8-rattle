@@ -84,6 +84,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -163,10 +164,15 @@ pub static DerivedGCed_VTABLE: rt::Const<(rt::VTable<DerivedGCed_vtable>, rt::VT
             slots: DerivedGCed_vtable { Trace: DerivedGCed::Trace },
         },
         rt::VTable {
-            offset_to_top: -16,
+            offset_to_top: -(offset_of!(DerivedGCed, base_DerivedMixin) as isize),
             type_info: std::ptr::null(),
             slots: DerivedMixin_vtable {
-                Trace: |p0, p1| unsafe { DerivedGCed::Trace((p0 as *const u8).sub(16) as *const DerivedGCed, p1) },
+                Trace: |p0, p1| unsafe {
+                    DerivedGCed::Trace(
+                        (p0 as *const u8).sub(offset_of!(DerivedGCed, base_DerivedMixin)) as *const DerivedGCed,
+                        p1,
+                    )
+                },
             },
         },
     ));
@@ -10715,7 +10721,7 @@ pub struct MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729 {
 impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729 {
     #[inline]
     pub unsafe fn call(this: *const Self, address: *const rt::c_void) -> *mut rt::c_void {
-        (CompressedPointer::Compress(address) as usize).wrapping_shl(kPointerCompressionShift) as *mut rt::c_void
+        ((CompressedPointer::Compress(address) as usize) << kPointerCompressionShift) as *mut rt::c_void
     }
 }
 

@@ -7,7 +7,7 @@
 use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_258_bc23d;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__optional::optional::optional_array_u8_16;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_b633};
+use crate::lib::__utility::pair::pair_b633;
 use crate::lib::array::{__Cr_array_b7f31, array_array_u8_8_4};
 use crate::src::base::memory::base_ReadUnalignedValue_u8_ptr_48_e18b9;
 use crate::src::common::globals::{kSimd128Size, kSimd256Size};
@@ -311,8 +311,8 @@ pub unsafe fn TryMatchCanonicalImpl<const N: usize, const M: isize>(
     let end_1 = __Cr_array_b7f31::<pair_b633, 53>::end_const(canonical_shuffle_list.p());
     while !__Cr_op_eq_T_T_1f82b::<pair_b633>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let lanes = __Cr_get_T_604_b0417::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
-        let canonical = __Cr_get_T_604_94f2d::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
+        let lanes = &raw const (*parts).first;
+        let canonical = &raw const (*parts).second;
         if __Cr_equal_T_T_T_258_bc23d::<u8>(
             __Cr_array_b7f31::<u8, 16>::begin_const(lanes),
             __Cr_array_b7f31::<u8, 16>::begin_const(lanes).__Cr_op_add_isize_const_3e81d(M),
@@ -332,8 +332,8 @@ impl SimdShuffle {
         let end_1 = __Cr_array_b7f31::<pair_b633, 53>::end_const(canonical_shuffle_list.p());
         while !__Cr_op_eq_T_T_1f82b::<pair_b633>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let mask = __Cr_get_T_604_b0417::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
-            let kind = __Cr_get_T_604_94f2d::<__Cr_array_b7f31<u8, 16>, SimdShuffle_CanonicalShuffle>(parts);
+            let mask = &raw const (*parts).first;
+            let kind = &raw const (*parts).second;
             if *kind == canonical {
                 return optional_array_u8_16::__Cr_new_T_389_124fd(*mask);
             }
@@ -384,7 +384,7 @@ impl SimdShuffle {
         }
         let offset_32 = (offset as i32 / 4) as u8;
         for i in 0..4i32 {
-            *shuffle32x4.offset(i as isize) = ((offset_32 as i32).wrapping_add(i) % 4) as u8;
+            *shuffle32x4.offset(i as isize) = ((offset_32 as i32 + i) % 4) as u8;
         }
         true
     }
@@ -428,7 +428,7 @@ impl SimdShuffle {
     /// [8 9 10 11 12 13 14 15 0 1 2 3 4 5 6 7] == [1 0]
     pub unsafe fn TryMatch64x2Shuffle(shuffle: *const u8, shuffle64x2: *mut u8) -> bool {
         for i in 0..2u32 {
-            let element = base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(shuffle.offset(i.wrapping_mul(8) as isize));
+            let element = base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(shuffle.offset((i * 8) as isize));
             for j in 0..4u32 {
                 let pattern = base_ReadUnalignedValue_u8_ptr_48_e18b9::<usize>(__Cr_array_b7f31::<u8, 8>::data_const(
                     array_array_u8_8_4::op_index_const(
@@ -461,18 +461,18 @@ pub static SimdShuffle_TryMatch64x2Shuffle_element_patterns: rt::Const<array_arr
 
 pub unsafe fn MatchHelper<const kLanes: i32, const kLaneBytes: i32>(input: *const u8, output: *mut u8) -> bool {
     for i in 0..kLanes {
-        if *input.offset(i.wrapping_mul(kLaneBytes) as isize) as i32 % kLaneBytes != 0 {
+        if *input.offset((i * kLaneBytes) as isize) as i32 % kLaneBytes != 0 {
             return false;
         }
         for j in 1..kLaneBytes {
-            if (*input.offset(i.wrapping_mul(kLaneBytes).wrapping_add(j) as isize) as i32)
-                .wrapping_sub(*input.offset(i.wrapping_mul(kLaneBytes).wrapping_add(j).wrapping_sub(1) as isize) as i32)
+            if *input.offset((i * kLaneBytes + j) as isize) as i32
+                - *input.offset((i * kLaneBytes + j - 1) as isize) as i32
                 != 1
             {
                 return false;
             }
         }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(kLaneBytes) as isize) as i32 / kLaneBytes) as u8;
+        *output.offset(i as isize) = (*input.offset((i * kLaneBytes) as isize) as i32 / kLaneBytes) as u8;
     }
     true
 }
@@ -555,10 +555,8 @@ impl SimdShuffle {
         // A concatenation is a series of consecutive indices, with at most one jump
         // in the middle from the last lane to the first.
         for i in 1..kSimd128Size {
-            if *shuffle.offset(i as isize) as i32
-                != (*shuffle.offset(i.wrapping_sub(1) as isize) as i32).wrapping_add(1)
-            {
-                if *shuffle.offset(i.wrapping_sub(1) as isize) != 15 {
+            if *shuffle.offset(i as isize) as i32 != *shuffle.offset((i - 1) as isize) as i32 + 1 {
+                if *shuffle.offset((i - 1) as isize) != 15 {
                     return false;
                 }
                 if *shuffle.offset(i as isize) as i32 % kSimd128Size != 0 {
@@ -594,7 +592,7 @@ impl SimdShuffle {
             }
             if i % 4 == 0
                 && (*shuffle.offset(i as isize) > 15
-                    || *shuffle.offset(i as isize) as i32 != (*shuffle.add(0) as i32).wrapping_add(i / 4))
+                    || *shuffle.offset(i as isize) as i32 != *shuffle.add(0) as i32 + i / 4)
             {
                 return false;
             }
@@ -743,7 +741,7 @@ impl SimdShuffle {
     pub unsafe fn PackBlend8(shuffle16x8: *const u8) -> u8 {
         let mut result: i8 = 0;
         for i in 0..8i32 {
-            result |= (if *shuffle16x8.offset(i as isize) >= 8 { 1i32 } else { 0i32 }).wrapping_shl(i as u32) as i8;
+            result |= (if *shuffle16x8.offset(i as isize) >= 8 { 1i32 } else { 0i32 } << i) as i8;
         }
         result as u8
     }
@@ -752,8 +750,7 @@ impl SimdShuffle {
     pub unsafe fn PackBlend4(shuffle32x4: *const u8) -> u8 {
         let mut result: i8 = 0;
         for i in 0..4i32 {
-            result |= (if *shuffle32x4.offset(i as isize) >= 4 { 3i32 } else { 0i32 })
-                .wrapping_shl(i.wrapping_mul(2) as u32) as i8;
+            result |= (if *shuffle32x4.offset(i as isize) >= 4 { 3i32 } else { 0i32 } << (i * 2)) as i8;
         }
         result as u8
     }
@@ -765,7 +762,7 @@ impl SimdShuffle {
         while i >= 0 {
             result <<= 8;
             result |= *shuffle.offset(i as isize) as i32;
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         result
     }
@@ -773,7 +770,7 @@ impl SimdShuffle {
     /// Packs 16 bytes of shuffle into an array of 4 uint32_t.
     pub unsafe fn Pack16Lanes(dst: *mut u32, shuffle: *const u8) {
         for i in 0..4i32 {
-            *dst.offset(i as isize) = Self::Pack4Lanes(shuffle.offset(i.wrapping_mul(4) as isize)) as u32;
+            *dst.offset(i as isize) = Self::Pack4Lanes(shuffle.offset((i * 4) as isize)) as u32;
         }
     }
 
@@ -785,12 +782,10 @@ impl SimdShuffle {
         for i in 0..4i32 {
             let mut mask: u8 = 0;
             if *shuffle32x8.offset(i as isize) < 4
-                && (*shuffle32x8.offset(i.wrapping_add(4) as isize) as i32)
-                    .wrapping_sub(*shuffle32x8.offset(i as isize) as i32)
-                    == 4
+                && *shuffle32x8.offset((i + 4) as isize) as i32 - *shuffle32x8.offset(i as isize) as i32 == 4
             {
                 mask = *shuffle32x8.offset(i as isize);
-                *control |= (mask as i32).wrapping_shl(2i32.wrapping_mul(i) as u32) as u8;
+                *control |= (mask as i32).wrapping_shl((2 * i) as u32) as u8;
                 continue;
             }
             return false;
@@ -805,17 +800,13 @@ impl SimdShuffle {
         *control = 0;
         for i in 0..4i32 {
             // low 128-bits and high 128-bits should have the same shuffle order.
-            if (*shuffle32x8.offset(i.wrapping_add(4) as isize) as i32)
-                .wrapping_sub(*shuffle32x8.offset(i as isize) as i32)
-                == 4
-            {
+            if *shuffle32x8.offset((i + 4) as isize) as i32 - *shuffle32x8.offset(i as isize) as i32 == 4 {
                 // [63:0]   bits select from SRC1,
                 // [127:64] bits select from SRC2
                 if (i < 2 && *shuffle32x8.offset(i as isize) < 4)
                     || (i >= 2 && *shuffle32x8.offset(i as isize) >= 8 && *shuffle32x8.offset(i as isize) < 12)
                 {
-                    *control |=
-                        (*shuffle32x8.offset(i as isize) as i32 % 4).wrapping_shl(2i32.wrapping_mul(i) as u32) as u8;
+                    *control |= (*shuffle32x8.offset(i as isize) as i32 % 4).wrapping_shl((2 * i) as u32) as u8;
                     continue;
                 }
                 return false;
@@ -946,15 +937,14 @@ impl SimdShuffle {
         }
         for i in 1..kBytesPerLane {
             *(&raw mut lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
+            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != lane0[0] as i32 + i {
                 return false;
             }
         }
         // Now check that the other lanes are identical to lane0.
         for i in 1..kShuffleLanes {
             for j in 0..kBytesPerLane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize)
-                    != *shuffle.offset(i.wrapping_mul(kBytesPerLane).wrapping_add(j) as isize)
+                if *(&raw mut lane0 as *mut u8).offset(j as isize) != *shuffle.offset((i * kBytesPerLane + j) as isize)
                 {
                     return false;
                 }
@@ -984,8 +974,7 @@ impl SimdShuffle {
         // Now check that the other lanes are identical to lane0.
         for i in 1..kShuffleLanes {
             for j in 0..kBytesPerLane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize)
-                    != *shuffle.offset(i.wrapping_mul(kBytesPerLane).wrapping_add(j) as isize)
+                if *(&raw mut lane0 as *mut u8).offset(j as isize) != *shuffle.offset((i * kBytesPerLane + j) as isize)
                 {
                     return false;
                 }
@@ -1008,16 +997,14 @@ impl SimdShuffle {
         }
         for i in 1..kBytesPerLane {
             *(lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(lane0 as *mut u8).offset(i as isize) as i32 != ((*lane0)[0] as i32).wrapping_add(i) {
+            if *(lane0 as *mut u8).offset(i as isize) as i32 != (*lane0)[0] as i32 + i {
                 return false;
             }
         }
         // Now check that the other lanes are identical to lane0.
         for i in 1..kShuffleLanes {
             for j in 0..kBytesPerLane {
-                if *(lane0 as *mut u8).offset(j as isize)
-                    != *shuffle.offset(i.wrapping_mul(kBytesPerLane).wrapping_add(j) as isize)
-                {
+                if *(lane0 as *mut u8).offset(j as isize) != *shuffle.offset((i * kBytesPerLane + j) as isize) {
                     return false;
                 }
             }
@@ -1250,7 +1237,7 @@ impl SimdShuffle {
                 {
                     break;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             if j == 16 {
                 *arch_shuffle = entry;
@@ -1278,7 +1265,7 @@ impl SimdShuffle {
                 {
                     break;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             if j == 32 {
                 *arch_shuffle = entry;

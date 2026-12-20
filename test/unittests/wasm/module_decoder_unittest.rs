@@ -53,7 +53,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_make_pair_T_T_525_9be21, pair_968c};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair_968c};
 use crate::lib::__vector::vector::{
     vector_CanonicalTypeIndex, vector_CustomSectionOffset, vector_JsType, vector_TypeDefinition,
     vector_WasmDataSegment, vector_WasmExport, vector_WasmFunction, vector_WasmGlobal, vector_WasmImport,
@@ -71,7 +71,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::BranchHintInfo;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::small_vector::CallTargetVector;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
     base_ArrayVector_T_243_66e3b, base_ArrayVector_T_243_ac2ff, base_VectorOf_T_256_c0fd9,
@@ -108,8 +108,7 @@ use crate::src::wasm::wasm_limits::{
     kV8MaxWasmFunctionParams, kV8MaxWasmFunctionReturns, kV8MaxWasmFunctionSize, kV8MaxWasmGlobals,
 };
 use crate::src::wasm::wasm_module::{
-    CallTarget, ModuleWireBytes, WasmDataSegment, WasmDebugSymbols, WasmGlobal, WasmModule, WasmModuleSignatureStorage,
-    WasmTag, WireBytesRef,
+    CallTarget, ModuleWireBytes, WasmDataSegment, WasmDebugSymbols, WasmGlobal, WasmModule, WasmTag, WireBytesRef,
 };
 use crate::src::wasm::wasm_opcodes::{
     kExprArrayNewDefault, kExprArrayNewFixed, kExprBlock, kExprBrIf, kExprElse, kExprEnd, kExprF32Const, kExprF64Const,
@@ -952,11 +951,11 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
             *WasmModuleVerifyTest_OneGlobal_Test_TestBody_data.start() = [
                 /* init */ kGlobalSectionCode as u8,
                 6,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* local type */ kI32Code,
                 /* immutable */ 0,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmModuleVerifyTest_OneGlobal_Test_TestBody_data_guard.end();
@@ -1228,7 +1227,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -1342,11 +1341,11 @@ impl WasmModuleVerifyTest_S128Global_Test {
             *WasmModuleVerifyTest_S128Global_Test_TestBody_data.start() = [
                 kGlobalSectionCode as u8,
                 23,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* memory type */ kS128Code,
                 /* immutable */ 0,
                 kSimdPrefix as u8,
-                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (ExtractPrefixedOpcodeBytes(kExprS128Const) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
                 *__Cr_array_b7f31::<u8, 16>::data(&raw mut v).add(0),
                 *__Cr_array_b7f31::<u8, 16>::data(&raw mut v).add(1),
@@ -1422,7 +1421,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<22>(t_6.p(), c"Wasm SIMD unsupported".as_ptr() as *const [i8; 22]);
+                            HasSubstr::<22>(t_6.p(), rt::literal(b"Wasm SIMD unsupported\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -3706,11 +3705,11 @@ impl WasmModuleVerifyTest_GlobalInvalidType_Test {
             *WasmModuleVerifyTest_GlobalInvalidType_Test_TestBody_data.start() = [
                 /* init */ kGlobalSectionCode as u8,
                 6,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* invalid value type */ 64,
                 /* mutable */ 1,
                 kExprI32Const as u8,
-                (33i32 & ((1 << 7) - 1)) as u8,
+                33 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmModuleVerifyTest_GlobalInvalidType_Test_TestBody_data_guard.end();
@@ -3875,11 +3874,11 @@ impl WasmModuleVerifyTest_GlobalInvalidType2_Test {
             *WasmModuleVerifyTest_GlobalInvalidType2_Test_TestBody_data.start() = [
                 /* init */ kGlobalSectionCode as u8,
                 6,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* invalid value type */ kVoidCode,
                 /* mutable */ 1,
                 kExprI32Const as u8,
-                (33i32 & ((1 << 7) - 1)) as u8,
+                33 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmModuleVerifyTest_GlobalInvalidType2_Test_TestBody_data_guard.end();
@@ -4095,7 +4094,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<19>(t_6.p(), c"Beyond end of code".as_ptr() as *const [i8; 19]);
+                            HasSubstr::<19>(t_6.p(), rt::literal(b"Beyond end of code\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -4178,8 +4177,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_14.p(), {
                             HasSubstr::<66>(
                                 t_15.p(),
-                                c"expected 1 elements on the stack for constant expression, found 0".as_ptr()
-                                    as *const [i8; 66],
+                                rt::literal(b"expected 1 elements on the stack for constant expression, found 0\0"),
                             );
                             t_15.live()
                         });
@@ -4210,13 +4208,13 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_no_end.start() = [
                 /* another value is too much */ kGlobalSectionCode as u8,
                 7,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* type */ kI32Code,
                 /* mutable */ 1,
                 /* one value is good */ kExprI32Const as u8,
-                (42i32 & ((1 << 7) - 1)) as u8,
+                42 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (43i32 & ((1 << 7) - 1)) as u8,
+                43 & (1u8 << 7).wrapping_sub(1),
             ];
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_no_end_guard.end();
         }
@@ -4276,10 +4274,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         rt::temp!(t_24, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_23, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_23.p(), {
-                            HasSubstr::<37>(
-                                t_24.p(),
-                                c"constant expression is missing 'end'".as_ptr() as *const [i8; 37],
-                            );
+                            HasSubstr::<37>(t_24.p(), rt::literal(b"constant expression is missing 'end'\0"));
                             t_24.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_23.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -4309,13 +4304,13 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers.start() = [
                 kGlobalSectionCode as u8,
                 8,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* type */ kI32Code,
                 /* mutable */ 1,
                 /* one value is good */ kExprI32Const as u8,
-                (42i32 & ((1 << 7) - 1)) as u8,
+                42 & (1u8 << 7).wrapping_sub(1),
                 /* another value is too much */ kExprI32Const as u8,
-                (43i32 & ((1 << 7) - 1)) as u8,
+                43 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_guard.end();
@@ -4378,8 +4373,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_32.p(), {
                             HasSubstr::<66>(
                                 t_33.p(),
-                                c"expected 1 elements on the stack for constant expression, found 2".as_ptr()
-                                    as *const [i8; 66],
+                                rt::literal(b"expected 1 elements on the stack for constant expression, found 2\0"),
                             );
                             t_33.live()
                         });
@@ -4410,11 +4404,11 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_missing_end_opcode.start() = [
                 /* init value */ kGlobalSectionCode as u8,
                 5,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* type */ kI32Code,
                 /* mutable */ 1,
                 kExprI32Const as u8,
-                (42i32 & ((1 << 7) - 1)) as u8,
+                42 & (1u8 << 7).wrapping_sub(1),
             ];
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_missing_end_opcode_guard.end();
         }
@@ -4474,10 +4468,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         rt::temp!(t_42, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_41, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_41.p(), {
-                            HasSubstr::<37>(
-                                t_42.p(),
-                                c"constant expression is missing 'end'".as_ptr() as *const [i8; 37],
-                            );
+                            HasSubstr::<37>(t_42.p(), rt::literal(b"constant expression is missing 'end'\0"));
                             t_42.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_41.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -4558,7 +4549,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         rt::temp!(t_51, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_50, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_50.p(), {
-                            HasSubstr::<25>(t_51.p(), c"Invalid global index: 42".as_ptr() as *const [i8; 25]);
+                            HasSubstr::<25>(t_51.p(), rt::literal(b"Invalid global index: 42\0"));
                             t_51.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_50.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -4587,7 +4578,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_undefined_global.start() = [
                 /* init value */ kGlobalSectionCode as u8,
                 15,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 /* type */ kI32Code,
                 /* mutable */ 0,
                 kExprGlobalGet as u8,
@@ -4596,7 +4587,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 /* type */ kI32Code,
                 /* mutable */ 0,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4661,7 +4652,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         rt::temp!(t_60, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_59, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_59.p(), {
-                            HasSubstr::<24>(t_60.p(), c"Invalid global index: 1".as_ptr() as *const [i8; 24]);
+                            HasSubstr::<24>(t_60.p(), rt::literal(b"Invalid global index: 1\0"));
                             t_60.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_59.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -4690,13 +4681,13 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_undefined_global_nested.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI32Code,
                 1,
                 /* init value */ kGlobalSectionCode as u8,
                 19,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 /* type */ 0,
                 /* mutable */ 0,
@@ -4709,7 +4700,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 /* type */ kI32Code,
                 /* mutable */ 0,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4774,7 +4765,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         rt::temp!(t_69, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_68, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_68.p(), {
-                            HasSubstr::<24>(t_69.p(), c"Invalid global index: 1".as_ptr() as *const [i8; 24]);
+                            HasSubstr::<24>(t_69.p(), rt::literal(b"Invalid global index: 1\0"));
                             t_69.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_68.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -4803,11 +4794,11 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_mutable_global.start() = [
                 /* init value */ kGlobalSectionCode as u8,
                 15,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 /* type */ kI32Code,
                 /* mutable */ 1,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4879,7 +4870,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_77.p(), {
                             HasSubstr::<55>(
                                 t_78.p(),
-                                c"mutable globals cannot be used in constant expressions".as_ptr() as *const [i8; 55],
+                                rt::literal(b"mutable globals cannot be used in constant expressions\0"),
                             );
                             t_78.live()
                         });
@@ -4963,7 +4954,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_86.p(), {
                             HasSubstr::<55>(
                                 t_87.p(),
-                                c"mutable globals cannot be used in constant expressions".as_ptr() as *const [i8; 55],
+                                rt::literal(b"mutable globals cannot be used in constant expressions\0"),
                             );
                             t_87.live()
                         });
@@ -5023,11 +5014,11 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_local_global.start() = [
                 /* init value */ kGlobalSectionCode as u8,
                 15,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 /* type */ kI32Code,
                 /* mutable */ 0,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5414,15 +5405,15 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
             *WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_714.start() = [
                 /* init */ kGlobalSectionCode as u8,
                 6,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* local type */ kI32Code,
                 /* immutable */ 0,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* global index */ kExportSectionCode as u8,
                 8,
-                /* export count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* export count */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* name */ 4,
                 b'n',
                 b'a',
@@ -5469,15 +5460,15 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
             *WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_729.start() = [
                 /* init */ kGlobalSectionCode as u8,
                 6,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* local type */ kI32Code,
                 /* mutable */ 1,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* global index */ kExportSectionCode as u8,
                 8,
-                /* export count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* export count */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* name */ 4,
                 b'n',
                 b'a',
@@ -5596,10 +5587,10 @@ pub unsafe fn AppendUint32v(buffer: *mut vector_JsType, mut val: u32) {
         let next = val >> 7;
         let out = val & 0x7F;
         if next != 0 {
-            vector_JsType::__Cr_push_back_T_780bf(buffer, (0x80 | out) as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(buffer, (0x80 | out) as u8);
             val = next;
         } else {
-            vector_JsType::__Cr_push_back_T_780bf(buffer, out as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(buffer, out as u8);
             break;
         }
     }
@@ -5647,7 +5638,7 @@ impl WasmModuleVerifyTest_NGlobals_Test {
             {
                 let mut buffer = vector_JsType::new();
                 let _buffer = rt::guard(&raw mut buffer);
-                let size = SizeOfVarInt(i as usize).wrapping_add((i as usize).wrapping_mul(size_of::<[u8; 8]>()));
+                let size = SizeOfVarInt(i as usize).wrapping_add(i as usize * size_of::<[u8; 8]>());
                 let globals: [u8; 6] = [
                     kGlobalSectionCode as u8,
                     ((size & ((1i32 << 7) - 1) as usize) | 0x80) as u8,
@@ -5658,12 +5649,12 @@ impl WasmModuleVerifyTest_NGlobals_Test {
                 ];
                 let mut g: usize = 0;
                 while g != size_of::<[u8; 6]>() {
-                    vector_JsType::__Cr_push_back_T_7444b(&raw mut buffer, *(&raw const globals as *const u8).add(g));
+                    vector_JsType::__Cr_push_back_T_6a5d9(&raw mut buffer, *(&raw const globals as *const u8).add(g));
                     g = g.wrapping_add(1);
                 }
                 AppendUint32v(&raw mut buffer, i); // Number of globals.
                 for _ in 0..i {
-                    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+                    vector_JsType::insert_const_u8_ptr_0(
                         &raw mut buffer,
                         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut buffer)),
                         WasmModuleVerifyTest_NGlobals_Test_TestBody_data.p() as *const u8,
@@ -6168,7 +6159,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -6488,7 +6479,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid1_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<30>(t_6.p(), c"Type index 0 is out of bounds".as_ptr() as *const [i8; 30]);
+                        HasSubstr::<30>(t_6.p(), rt::literal(b"Type index 0 is out of bounds\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -6676,7 +6667,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid2_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<98>(t_6.p(), c"Type index 1000001 is greater than the maximum number 1000000 of type definitions supported by V8".as_ptr() as *const [i8; 98]);
+                        HasSubstr::<98>(t_6.p(), rt::literal(b"Type index 1000001 is greater than the maximum number 1000000 of type definitions supported by V8\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -6770,7 +6761,7 @@ pub static WasmModuleVerifyTest_RefNullGlobalInvalid2_Test_TestBody_data: rt::Co
     kFuncRefCode,
     1,
     kExprRefNull as u8,
-    ((1000001i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (65 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((1000001i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     (((1000001i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
     (((1000001i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -6819,19 +6810,19 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             *WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_basic.start() = [
                 kTypeSectionCode as u8,
                 5,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kWasmStructTypeCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
                 1,
                 kGlobalSectionCode as u8,
                 14,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* type, mutability */ 0,
                 kExprI32Const as u8,
-                ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -6875,18 +6866,18 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             *WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_global_args.start() = [
                 kTypeSectionCode as u8,
                 5,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kWasmStructTypeCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
                 1,
                 kGlobalSectionCode as u8,
                 15,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
                 /* type, mutability */ 0,
                 /* -- */ kExprI32Const as u8,
-                (10i32 & ((1 << 7) - 1)) as u8,
+                10 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kRefCode,
                 0,
@@ -6934,23 +6925,23 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             *WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_type_error.start() = [
                 kTypeSectionCode as u8,
                 9,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 kWasmStructTypeCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
                 1,
                 kWasmStructTypeCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI64Code,
                 1,
                 kGlobalSectionCode as u8,
                 14,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 1,
                 /* type, mutability */ 0,
                 kExprI32Const as u8,
-                ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7020,8 +7011,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_11.p(), {
                             HasSubstr::<69>(
                                 t_12.p(),
-                                c"type error in constant expression[0] (expected (ref 1), got (ref 0))".as_ptr()
-                                    as *const [i8; 69],
+                                rt::literal(b"type error in constant expression[0] (expected (ref 1), got (ref 0))\0"),
                             );
                             t_12.live()
                         });
@@ -7166,30 +7156,30 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_basic.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI16Code,
                 1,
                 kGlobalSectionCode as u8,
                 27,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* type, mutability */ 0,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((20i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((20i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((20i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((30i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((30i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7236,30 +7226,30 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_basic_static.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI16Code,
                 1,
                 kGlobalSectionCode as u8,
                 27,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* type, mutability */ 0,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((20i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((20i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((20i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((30i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((30i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7306,30 +7296,30 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_basic_immutable.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI32Code,
                 0,
                 kGlobalSectionCode as u8,
                 27,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* type, mutability */ 0,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((20i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((20i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((20i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((30i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((30i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7376,7 +7366,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_type_error.start() = [
                 kTypeSectionCode as u8,
                 8,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI32Code,
                 1,
@@ -7386,12 +7376,12 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 1,
                 kGlobalSectionCode as u8,
                 15,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 1,
                 /* type, mutability */ 0,
                 kExprI32Const as u8,
-                ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7462,8 +7452,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_14.p(), {
                             HasSubstr::<69>(
                                 t_15.p(),
-                                c"type error in constant expression[0] (expected (ref 1), got (ref 0))".as_ptr()
-                                    as *const [i8; 69],
+                                rt::literal(b"type error in constant expression[0] (expected (ref 1), got (ref 0))\0"),
                             );
                             t_15.live()
                         });
@@ -7493,18 +7482,18 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_subexpr_type_error.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI64Code,
                 1,
                 kGlobalSectionCode as u8,
                 26,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* type, mutability */ 0,
                 kExprI64Const as u8,
-                ((42isize & ((1 << 7) - 1)) | 0x80) as u8,
+                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((42isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7515,7 +7504,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 (((42isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((42isize >> 63) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((142i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (142 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((142i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((142i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((142i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7586,8 +7575,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_23.p(), {
                             HasSubstr::<66>(
                                 t_24.p(),
-                                c"array.new_fixed[1] expected type i64, found i32.const of type i32".as_ptr()
-                                    as *const [i8; 66],
+                                rt::literal(b"array.new_fixed[1] expected type i64, found i32.const of type i32\0"),
                             );
                             t_24.live()
                         });
@@ -7617,30 +7605,30 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_length_error.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI16Code,
                 1,
                 kGlobalSectionCode as u8,
                 27,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* type, mutability */ 0,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((20i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((20i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((20i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((20i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((30i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((30i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((30i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7711,8 +7699,9 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_32.p(), {
                             HasSubstr::<71>(
                                 t_33.p(),
-                                c"not enough arguments on the stack for array.new_fixed (need 10, got 3)".as_ptr()
-                                    as *const [i8; 71],
+                                rt::literal(
+                                    b"not enough arguments on the stack for array.new_fixed (need 10, got 3)\0",
+                                ),
                             );
                             t_33.live()
                         });
@@ -8093,7 +8082,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         rt::temp!(t_9, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_8, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_8.p(), {
-                            HasSubstr::<19>(t_9.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
+                            HasSubstr::<19>(t_9.p(), rt::literal(b"invalid value type\0"));
                             t_9.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8174,7 +8163,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         rt::temp!(t_18, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_17, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_17.p(), {
-                            HasSubstr::<30>(t_18.p(), c"Type index 3 is out of bounds".as_ptr() as *const [i8; 30]);
+                            HasSubstr::<30>(t_18.p(), rt::literal(b"Type index 3 is out of bounds\0"));
                             t_18.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_17.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8255,7 +8244,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         rt::temp!(t_27, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_26, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_26.p(), {
-                            HasSubstr::<25>(t_27.p(), c"greater than the maximum".as_ptr() as *const [i8; 25]);
+                            HasSubstr::<25>(t_27.p(), rt::literal(b"greater than the maximum\0"));
                             t_27.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_26.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8336,7 +8325,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         rt::temp!(t_36, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_35, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_35.p(), {
-                            HasSubstr::<18>(t_36.p(), c"Unknown heap type".as_ptr() as *const [i8; 18]);
+                            HasSubstr::<18>(t_36.p(), rt::literal(b"Unknown heap type\0"));
                             t_36.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_35.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8417,7 +8406,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         rt::temp!(t_45, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_44, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_44.p(), {
-                            HasSubstr::<16>(t_45.p(), c"expected 1 byte".as_ptr() as *const [i8; 16]);
+                            HasSubstr::<16>(t_45.p(), rt::literal(b"expected 1 byte\0"));
                             t_45.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_44.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8498,7 +8487,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         rt::temp!(t_54, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_53, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_53.p(), {
-                            HasSubstr::<16>(t_54.p(), c"expected 1 byte".as_ptr() as *const [i8; 16]);
+                            HasSubstr::<16>(t_54.p(), rt::literal(b"expected 1 byte\0"));
                             t_54.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_53.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8579,7 +8568,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         rt::temp!(t_63, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_62, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_62.p(), {
-                            HasSubstr::<19>(t_63.p(), c"invalid mutability".as_ptr() as *const [i8; 19]);
+                            HasSubstr::<19>(t_63.p(), rt::literal(b"invalid mutability\0"));
                             t_63.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_62.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8712,7 +8701,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_field_type_in
         kWasmStructTypeCode,
         1 & ((1 << 7) - 1),
         kRefNullCode,
-        ((1234567i32 & ((1 << 7) - 1)) | 0x80) as u8,
+        (135 & (1u8 << 7).wrapping_sub(1)) | 0x80,
         (((1234567i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
         (((1234567i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
         ((1234567i32 >> 21) & ((1 << 7) - 1)) as u8,
@@ -8892,7 +8881,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                         rt::temp!(t_9, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_8, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_8.p(), {
-                            HasSubstr::<19>(t_9.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
+                            HasSubstr::<19>(t_9.p(), rt::literal(b"invalid value type\0"));
                             t_9.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -8973,7 +8962,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                         rt::temp!(t_18, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_17, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_17.p(), {
-                            HasSubstr::<30>(t_18.p(), c"Type index 3 is out of bounds".as_ptr() as *const [i8; 30]);
+                            HasSubstr::<30>(t_18.p(), rt::literal(b"Type index 3 is out of bounds\0"));
                             t_18.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_17.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -9054,7 +9043,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                         rt::temp!(t_27, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_26, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_26.p(), {
-                            HasSubstr::<18>(t_27.p(), c"Unknown heap type".as_ptr() as *const [i8; 18]);
+                            HasSubstr::<18>(t_27.p(), rt::literal(b"Unknown heap type\0"));
                             t_27.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_26.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -9135,7 +9124,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                         rt::temp!(t_36, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_35, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_35.p(), {
-                            HasSubstr::<18>(t_36.p(), c"Unknown heap type".as_ptr() as *const [i8; 18]);
+                            HasSubstr::<18>(t_36.p(), rt::literal(b"Unknown heap type\0"));
                             t_36.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_35.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -9216,7 +9205,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                         rt::temp!(t_45, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_44, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_44.p(), {
-                            HasSubstr::<19>(t_45.p(), c"invalid mutability".as_ptr() as *const [i8; 19]);
+                            HasSubstr::<19>(t_45.p(), rt::literal(b"invalid mutability\0"));
                             t_45.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_44.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -9354,7 +9343,7 @@ pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_field_type_inv
         1 & ((1 << 7) - 1),
         kWasmArrayTypeCode,
         kRefNullCode,
-        ((1234567i32 & ((1 << 7) - 1)) | 0x80) as u8,
+        (135 & (1u8 << 7).wrapping_sub(1)) | 0x80,
         (((1234567i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
         ((1234567i32 >> 14) & ((1 << 7) - 1)) as u8,
         1,
@@ -9416,25 +9405,25 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
             *WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_identical_group.start() = [
                 kTypeSectionCode as u8,
                 11,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kWasmRecursiveTypeGroupCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI32Code,
                 0,
                 kWasmRecursiveTypeGroupCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI32Code,
                 0,
                 /* initial value */ kGlobalSectionCode as u8,
                 15,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* Type, mutability */ 0,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -9484,27 +9473,27 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
             *WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_non_identical_group.start() = [
                 kTypeSectionCode as u8,
                 13,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kWasmRecursiveTypeGroupCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI32Code,
                 0,
                 kWasmRecursiveTypeGroupCode,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kWasmArrayTypeCode,
                 kI32Code,
                 0,
                 kWasmStructTypeCode,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* initial value */ kGlobalSectionCode as u8,
                 15,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kRefCode,
                 0,
                 /* Type, mutability */ 0,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -9576,8 +9565,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_8.p(), {
                             HasSubstr::<69>(
                                 t_9.p(),
-                                c"type error in constant expression[0] (expected (ref 0), got (ref 1))".as_ptr()
-                                    as *const [i8; 69],
+                                rt::literal(b"type error in constant expression[0] (expected (ref 0), got (ref 1))\0"),
                             );
                             t_9.live()
                         });
@@ -9854,10 +9842,7 @@ impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<40>(
-                                t_6.p(),
-                                c"type 1 has invalid explicit supertype 0".as_ptr() as *const [i8; 40],
-                            );
+                            HasSubstr::<40>(t_6.p(), rt::literal(b"type 1 has invalid explicit supertype 0\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -10211,10 +10196,7 @@ impl WasmModuleVerifyTest_NoSupertypeSupertype_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<37>(
-                                t_6.p(),
-                                c"type 0: invalid supertype 4294967295".as_ptr() as *const [i8; 37],
-                            );
+                            HasSubstr::<37>(t_6.p(), rt::literal(b"type 0: invalid supertype 4294967295\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -10309,7 +10291,7 @@ pub static WasmModuleVerifyTest_NoSupertypeSupertype_Test_TestBody_no_supertype:
         1 & ((1 << 7) - 1),
         kWasmSubtypeCode,
         1,
-        ((0xffffffffu32 & ((1 << 7) - 1)) | 0x80) as u8,
+        (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
         (((0xffffffffu32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
         (((0xffffffffu32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
         (((0xffffffffu32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -10413,7 +10395,7 @@ impl WasmModuleVerifyTest_NonSpecifiedFinalType_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<28>(t_6.p(), c"type 1 extends final type 0".as_ptr() as *const [i8; 28]);
+                            HasSubstr::<28>(t_6.p(), rt::literal(b"type 1 extends final type 0\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -10614,7 +10596,7 @@ impl WasmModuleVerifyTest_SpecifiedFinalType_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<28>(t_6.p(), c"type 1 extends final type 0".as_ptr() as *const [i8; 28]);
+                            HasSubstr::<28>(t_6.p(), rt::literal(b"type 1 extends final type 0\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -11498,7 +11480,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_index_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<35>(t_6.p(), c"no signature at index 23 (1 types)".as_ptr() as *const [i8; 35]);
+                        HasSubstr::<35>(t_6.p(), rt::literal(b"no signature at index 23 (1 types)\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -11694,7 +11676,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_return_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<36>(t_6.p(), c"tag signature 0 has non-void return".as_ptr() as *const [i8; 36]);
+                        HasSubstr::<36>(t_6.p(), rt::literal(b"tag signature 0 has non-void return\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -12098,7 +12080,7 @@ impl WasmModuleVerifyTest_Exception_invalid_attribute_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<37>(t_6.p(), c"exception attribute 23 not supported".as_ptr() as *const [i8; 37]);
+                        HasSubstr::<37>(t_6.p(), rt::literal(b"exception attribute 23 not supported\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -12435,7 +12417,7 @@ impl WasmModuleVerifyTest_TagSectionAfterGlobal_Test {
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
                         HasSubstr::<54>(
                             t_6.p(),
-                            c"The Tag section must appear before the Global section".as_ptr() as *const [i8; 54],
+                            rt::literal(b"The Tag section must appear before the Global section\0"),
                         );
                         t_6.live()
                     });
@@ -12615,7 +12597,7 @@ impl WasmModuleVerifyTest_TagSectionBeforeMemory_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<28>(t_6.p(), c"unexpected section <Memory>".as_ptr() as *const [i8; 28]);
+                        HasSubstr::<28>(t_6.p(), rt::literal(b"unexpected section <Memory>\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -12798,7 +12780,7 @@ impl WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<28>(t_6.p(), c"unexpected section <Memory>".as_ptr() as *const [i8; 28]);
+                        HasSubstr::<28>(t_6.p(), rt::literal(b"unexpected section <Memory>\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -13809,7 +13791,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -14733,28 +14715,28 @@ impl WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test {
         let data: [u8; 27] = [
             kMemorySectionCode as u8,
             4,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kWithMaximum,
             28,
             28,
             /* init */ kGlobalSectionCode as u8,
             8,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             /* local type */ kI32Code,
             /* immutable */ 0,
             kExprI32Const as u8,
-            ((0x9BBAAi32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (170 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x9BBAAi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x9BBAAi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
             /* data bytes */ kDataSectionCode as u8,
             9,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             0,
             /* dest addr */ kExprGlobalGet as u8,
             0,
             kExprEnd as u8,
-            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ 3 & (1u8 << 7).wrapping_sub(1),
             b'a',
             b'b',
             b'c',
@@ -14889,20 +14871,20 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
         let data: [u8; 19] = [
             kMemorySectionCode as u8,
             4,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kWithMaximum,
             28,
             28,
             /* data bytes */ kDataSectionCode as u8,
             11,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             0,
             /* dest addr */ kExprI32Const as u8,
-            ((0x9BBAAi32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (170 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x9BBAAi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x9BBAAi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ 3 & (1u8 << 7).wrapping_sub(1),
             b'a',
             b'b',
             b'c',
@@ -15163,7 +15145,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -15271,31 +15253,31 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
         let data: [u8; 37] = [
             kMemorySectionCode as u8,
             4,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kWithMaximum,
             28,
             28,
             /* data bytes */ kDataSectionCode as u8,
             29,
-            /* segment count */ (2i32 & ((1 << 7) - 1)) as u8,
+            /* segment count */ 2 & (1u8 << 7).wrapping_sub(1),
             0,
             /* #0: dest addr */ kExprI32Const as u8,
-            ((0x7FFEEi32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (238 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x7FFEEi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x7FFEEi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            /* source size */ (4i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ 4 & (1u8 << 7).wrapping_sub(1),
             1,
             2,
             3,
             /* data bytes */ 4,
             0,
             /* #1: dest addr */ kExprI32Const as u8,
-            ((0x6DDCCi32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (204 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x6DDCCi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x6DDCCi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            /* source size */ (10i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ 10 & (1u8 << 7).wrapping_sub(1),
             1,
             2,
             3,
@@ -15593,7 +15575,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -15699,14 +15681,14 @@ impl WasmModuleVerifyTest_DataWithoutMemory_Test {
         let data: [u8; 13] = [
             /* data bytes */ kDataSectionCode as u8,
             11,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             0,
             /* dest addr */ kExprI32Const as u8,
-            ((0x9BBAAi32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (170 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x9BBAAi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x9BBAAi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ 3 & (1u8 << 7).wrapping_sub(1),
             b'a',
             b'b',
             b'c',
@@ -16010,7 +15992,7 @@ pub static WasmModuleVerifyTest_MaxMaximumMemorySize_Test_TestBody_data_1523: rt
     1 & ((1 << 7) - 1),
     kWithMaximum,
     0,
-    ((65536i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((65536i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     ((65536i32 >> 14) & ((1 << 7) - 1)) as u8,
 ]);
@@ -16021,7 +16003,7 @@ pub static WasmModuleVerifyTest_MaxMaximumMemorySize_Test_TestBody_data_1528: rt
     1 & ((1 << 7) - 1),
     kWithMaximum,
     0,
-    ((65537i32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((65537i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     ((65537i32 >> 14) & ((1 << 7) - 1)) as u8,
 ]);
@@ -16117,7 +16099,7 @@ impl WasmModuleVerifyTest_InvalidMemoryLimits_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<33>(t_6.p(), c"invalid memory limits flags 0x15".as_ptr() as *const [i8; 33]);
+                            HasSubstr::<33>(t_6.p(), rt::literal(b"invalid memory limits flags 0x15\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -16432,18 +16414,18 @@ impl WasmModuleVerifyTest_DataSegmentEndOverflow_Test {
         let data: [u8; 18] = [
             kMemorySectionCode as u8,
             4,
-            (1i32 & ((1 << 7) - 1)) as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
             kWithMaximum,
             28,
             28,
             /* size */ kDataSectionCode as u8,
             10,
-            /* one entry */ (1i32 & ((1 << 7) - 1)) as u8,
+            /* one entry */ 1 & (1u8 << 7).wrapping_sub(1),
             /* mem index */ 0,
             /* offset */ kExprI32Const as u8,
-            (0i32 & ((1 << 7) - 1)) as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
             kExprEnd as u8,
-            ((0xFFFFFFFFu32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0xFFFFFFFFu32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0xFFFFFFFFu32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0xFFFFFFFFu32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -17338,26 +17320,26 @@ impl WasmModuleVerifyTest_Regression_735887_Test {
             *WasmModuleVerifyTest_Regression_735887_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kTableSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 1,
                 /* invalid I32V as function index */ kElementSectionCode as u8,
                 7,
-                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 1 & (1u8 << 7).wrapping_sub(1),
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
                 0x9A,
@@ -17531,32 +17513,32 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
             *WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kTableSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 1,
                 kElementSectionCode as u8,
                 7,
-                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 1 & (1u8 << 7).wrapping_sub(1),
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
             ];
             WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_TestBody_data_guard.end();
@@ -17825,7 +17807,7 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
             *WasmModuleVerifyTest_MultipleIndirectFunctions_Test_TestBody_data.start() = [
                 /* void -> i32 */ kTypeSectionCode as u8,
                 8,
-                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2 & (1u8 << 7).wrapping_sub(1),
                 /* void -> void */ kWasmFunctionTypeCode,
                 0,
                 0,
@@ -17835,36 +17817,36 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
                 0,
                 kFunctionSectionCode as u8,
                 5,
-                (4i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kTableSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 8,
                 kElementSectionCode as u8,
                 14,
-                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 1 & (1u8 << 7).wrapping_sub(1),
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
+                2 & (1u8 << 7).wrapping_sub(1),
+                3 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
+                2 & (1u8 << 7).wrapping_sub(1),
+                3 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 5,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 0,
                 0,
                 0,
@@ -18138,17 +18120,17 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
             *WasmModuleVerifyTest_ElementSectionMultipleTables_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* table 1 */ kTableSectionCode as u8,
                 7,
-                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 2 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 /* table 0 */ 5,
@@ -18157,25 +18139,25 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
                 9,
                 /* entry 1 */ kElementSectionCode as u8,
                 16,
-                /* entry count */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 2 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 0 */ 0,
                 /* index */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (7i32 & ((1 << 7) - 1)) as u8,
+                7 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
             ];
             WasmModuleVerifyTest_ElementSectionMultipleTables_Test_TestBody_data_guard.end();
@@ -18332,13 +18314,13 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
             *WasmModuleVerifyTest_ElementSectionMixedTables_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 /* initial size */ kImportSectionCode as u8,
                 17,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 /* module name */ 1,
                 b'm',
                 /* table name */ 1,
@@ -18357,11 +18339,11 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
                 10,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* table 1 */ kTableSectionCode as u8,
                 7,
-                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 2 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 /* table 0 */ 15,
@@ -18373,39 +18355,39 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
                 /* entry count */ 4,
                 /* element for table 0 */ 0,
                 /* index */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (7i32 & ((1 << 7) - 1)) as u8,
+                7 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                /* entry 1 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                /* entry 1 */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 2 */ 2,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 2,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
             ];
             WasmModuleVerifyTest_ElementSectionMixedTables_Test_TestBody_data_guard.end();
@@ -18560,17 +18542,17 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
             *WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* table 1 */ kTableSectionCode as u8,
                 7,
-                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 2 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 /* table 0 */ 5,
@@ -18579,31 +18561,31 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
                 9,
                 /* function */ kElementSectionCode as u8,
                 22,
-                /* entry count */ (3i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 3 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 0,
                 /* index */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 0 */ 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (7i32 & ((1 << 7) - 1)) as u8,
+                7 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                /* entry 1 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                /* entry 1 */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 0,
                 /* index */ kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
             ];
             WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_TestBody_data_guard.end();
@@ -18764,13 +18746,13 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
             *WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 /* initial size */ kImportSectionCode as u8,
                 17,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 /* module name */ 1,
                 b'm',
                 /* table name */ 1,
@@ -18789,11 +18771,11 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
                 10,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* table 1 */ kTableSectionCode as u8,
                 7,
-                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 2 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 /* table 0 */ 15,
@@ -18804,40 +18786,40 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
                 33,
                 /* entry count */ 4,
                 /* element for table 0 */ 2,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (10i32 & ((1 << 7) - 1)) as u8,
+                10 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 2,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                /* entry 1 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                /* entry 1 */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 2 */ 0,
                 /* index */ kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (7i32 & ((1 << 7) - 1)) as u8,
+                7 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
             ];
             WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_TestBody_data_guard.end();
@@ -18995,17 +18977,17 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
             *WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* table 1 */ kTableSectionCode as u8,
                 7,
-                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 2 & (1u8 << 7).wrapping_sub(1),
                 kExternRefCode,
                 kNoMaximum,
                 /* table 0 */ 5,
@@ -19014,25 +18996,25 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
                 9,
                 /* entry 1 */ kElementSectionCode as u8,
                 16,
-                /* entry count */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 2 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 0 */ 0,
                 /* index */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (7i32 & ((1 << 7) - 1)) as u8,
+                7 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kCodeSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
             ];
             WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test_TestBody_data_guard.end();
@@ -19093,7 +19075,7 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<94>(t_6.p(), c"Element segment of type (ref func) is not a subtype of referenced table 0 (of type externref)".as_ptr() as *const [i8; 94]);
+                            HasSubstr::<94>(t_6.p(), rt::literal(b"Element segment of type (ref func) is not a subtype of referenced table 0 (of type externref)\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -19237,26 +19219,26 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
             *WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 /* table 1 */ kTableSectionCode as u8,
                 5,
-                /* section header */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 1 & (1u8 << 7).wrapping_sub(1),
                 kRefNullCode,
                 0,
                 kNoMaximum,
                 9,
                 /* function */ kElementSectionCode as u8,
                 7,
-                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 0 */ 0,
                 /* index */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ];
             WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_TestBody_data_guard.end();
         }
@@ -19316,7 +19298,7 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<97>(t_6.p(), c"Element segment of type (ref func) is not a subtype of referenced table 0 (of type (ref null 0))".as_ptr() as *const [i8; 97]);
+                            HasSubstr::<97>(t_6.p(), rt::literal(b"Element segment of type (ref func) is not a subtype of referenced table 0 (of type (ref null 0))\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -19460,17 +19442,17 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test {
             *WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test_TestBody_data.start() = [
                 /* table 0 */ kTableSectionCode as u8,
                 4,
-                /* section header */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 1 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 9,
                 /* function */ kElementSectionCode as u8,
                 11,
-                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 1 & (1u8 << 7).wrapping_sub(1),
                 6,
                 /* element for table 0 */ 0,
                 /* index */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* . */ kFuncRefCode,
                 /* elements count */ 1,
@@ -19628,17 +19610,17 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
             *WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test_TestBody_data.start() = [
                 /* table 0 */ kTableSectionCode as u8,
                 4,
-                /* section header */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 1 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 9,
                 /* function */ kElementSectionCode as u8,
                 11,
-                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 1 & (1u8 << 7).wrapping_sub(1),
                 6,
                 /* element for table 0 */ 0,
                 /* index */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* . */ kFuncRefCode,
                 /* elements count */ 1,
@@ -19706,8 +19688,9 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
                             HasSubstr::<71>(
                                 t_6.p(),
-                                c"type error in constant expression[0] (expected funcref, got externref)".as_ptr()
-                                    as *const [i8; 71],
+                                rt::literal(
+                                    b"type error in constant expression[0] (expected funcref, got externref)\0",
+                                ),
                             );
                             t_6.live()
                         });
@@ -19857,13 +19840,13 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
             *WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 /* initial size */ kImportSectionCode as u8,
                 17,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 /* module name */ 1,
                 b'm',
                 /* table name */ 1,
@@ -19882,11 +19865,11 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
                 10,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* table 1 */ kTableSectionCode as u8,
                 7,
-                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ 2 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 /* table 0 */ 15,
@@ -19895,22 +19878,22 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
                 19,
                 /* entry 1 */ kElementSectionCode as u8,
                 16,
-                /* entry count */ (4i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ 4 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 0 */ 0,
                 /* index */ kExprI32Const as u8,
-                (10i32 & ((1 << 7) - 1)) as u8,
+                10 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* elements count */ 1,
-                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* function */ 0 & (1u8 << 7).wrapping_sub(1),
                 /* element for table 1 */ 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* index */ kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 /* type */ kExternalFunction,
                 /* elements count */ 2,
-                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 0 */ 0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
             ];
             WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_TestBody_data_guard.end();
         }
@@ -20136,7 +20119,7 @@ impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<24>(t_6.p(), c"Invalid global index: 0".as_ptr() as *const [i8; 24]);
+                            HasSubstr::<24>(t_6.p(), rt::literal(b"Invalid global index: 0\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -20660,8 +20643,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsTypeError_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
                             HasSubstr::<58>(
                                 t_6.p(),
-                                c"i32.add[1] expected type i32, found i64.const of type i64".as_ptr()
-                                    as *const [i8; 58],
+                                rt::literal(b"i32.add[1] expected type i32, found i64.const of type i64\0"),
                             );
                             t_6.live()
                         });
@@ -21687,8 +21669,7 @@ impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
                             HasSubstr::<69>(
                                 t_6.p(),
-                                c"section was shorter than expected size (8 bytes expected, 5 decoded)".as_ptr()
-                                    as *const [i8; 69],
+                                rt::literal(b"section was shorter than expected size (8 bytes expected, 5 decoded)\0"),
                             );
                             t_6.live()
                         });
@@ -21846,11 +21827,11 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
             {
                 let a_1 = WasmModuleVerifyTest_IllegalTableTypes_Test_TestBody_table_types.p() as *mut vector_JsType;
                 let t_2: [u8; 1] = [kI32Code];
-                vector_JsType::__Cr_ctor_T_494ed(
+                vector_JsType::__Cr_ctor_T_25fe7(
                     a_1,
                     initializer_list::<u8> { __begin_: &raw const t_2 as *const u8, __size_: 1 },
                 );
-                vector_JsType::__Cr_ctor_T_494ed(
+                vector_JsType::__Cr_ctor_T_25fe7(
                     a_1.add(1),
                     initializer_list::<u8> { __begin_: &[kF64Code] as *const [u8; 1] as *const u8, __size_: 1 },
                 );
@@ -21860,18 +21841,18 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
         }
         for at_1 in rt::each_in(WasmModuleVerifyTest_IllegalTableTypes_Test_TestBody_table_types.p()) {
             rt::local!(type_, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(type_, at_1);
+            vector_JsType::__Cr_ctor_T_02379(type_, at_1);
             let _type = rt::guard(type_);
             rt::local!(data, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 data,
                 initializer_list::<u8> {
                     __begin_: &[
                         kTypeSectionCode as u8,
                         8,
-                        (2i32 & ((1 << 7) - 1)) as u8,
+                        2 & (1u8 << 7).wrapping_sub(1),
                         kWasmStructTypeCode,
-                        (1i32 & ((1 << 7) - 1)) as u8,
+                        1 & (1u8 << 7).wrapping_sub(1),
                         kI32Code,
                         1,
                         kWasmArrayTypeCode,
@@ -21888,7 +21869,7 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
             // Last elements are section size and entry count
 
             // Add table type
-            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                 data,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(data)),
                 vector_JsType::begin(type_),
@@ -21953,10 +21934,7 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
                         rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_7.p(), {
-                            HasSubstr::<48>(
-                                t_8.p(),
-                                c"Only reference types can be used as table types".as_ptr() as *const [i8; 48],
-                            );
+                            HasSubstr::<48>(t_8.p(), rt::literal(b"Only reference types can be used as table types\0"));
                             t_8.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_7.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -22532,8 +22510,7 @@ impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
                             HasSubstr::<59>(
                                 t_6.p(),
-                                c"Table of non-defaultable table (ref 0) needs initial value".as_ptr()
-                                    as *const [i8; 59],
+                                rt::literal(b"Table of non-defaultable table (ref 0) needs initial value\0"),
                             );
                             t_6.live()
                         });
@@ -22695,13 +22672,13 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
             *WasmModuleVerifyTest_BranchHinting_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 3,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 0,
                 0,
                 kUnknownSectionCode as u8,
@@ -22732,24 +22709,24 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                 b'i',
                 b'n',
                 b't',
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 0,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 3,
                 1,
                 1,
                 1,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 5,
                 1,
                 0,
                 kCodeSectionCode as u8,
                 20,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 8,
                 /* no locals */ 0,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kVoidCode,
                 kExprNop as u8,
@@ -22760,7 +22737,7 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprBrIf as u8,
                 0,
                 kExprEnd as u8,
@@ -23595,21 +23572,21 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 *WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2338.start() = [
                     kTypeSectionCode as u8,
                     4,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kWasmFunctionTypeCode,
                     0,
                     0,
                     kFunctionSectionCode as u8,
                     2,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     0,
                     kCodeSectionCode as u8,
                     10,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     8,
                     0,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprIf as u8,
                     kVoidCode,
                     kExprNop as u8,
@@ -23643,9 +23620,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     b'i',
                     b'n',
                     b't',
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     0,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     3,
                     1,
                     1,
@@ -28973,7 +28950,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"1U".as_ptr(),
                 c"elements0.second.size()".as_ptr(),
                 &1,
-                &CallTargetVector::size(&raw const (*elements0).second),
+                &<base_SmallVector_fb147<CallTarget, 4>>::size(&raw const (*elements0).second),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29000,7 +28977,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"(CallTarget{0, 99})".as_ptr(),
                 c"elements0.second[0]".as_ptr(),
                 &CallTarget { function_index: 0, call_frequency_percent: 99 },
-                CallTargetVector::op_index(&raw mut (*elements0).second, 0),
+                <base_SmallVector_fb147<CallTarget, 4>>::op_index(&raw mut (*elements0).second, 0),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29055,7 +29032,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"2U".as_ptr(),
                 c"elements1.second.size()".as_ptr(),
                 &2,
-                &CallTargetVector::size(&raw const (*elements1).second),
+                &<base_SmallVector_fb147<CallTarget, 4>>::size(&raw const (*elements1).second),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29082,7 +29059,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"(CallTarget{128, 50})".as_ptr(),
                 c"elements1.second[0]".as_ptr(),
                 &CallTarget { function_index: 128, call_frequency_percent: 50 },
-                CallTargetVector::op_index(&raw mut (*elements1).second, 0),
+                <base_SmallVector_fb147<CallTarget, 4>>::op_index(&raw mut (*elements1).second, 0),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29109,7 +29086,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"(CallTarget{500'000, 40})".as_ptr(),
                 c"elements1.second[1]".as_ptr(),
                 &CallTarget { function_index: 500_000, call_frequency_percent: 40 },
-                CallTargetVector::op_index(&raw mut (*elements1).second, 1),
+                <base_SmallVector_fb147<CallTarget, 4>>::op_index(&raw mut (*elements1).second, 1),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29191,7 +29168,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"3U".as_ptr(),
                 c"elements2.second.size()".as_ptr(),
                 &3,
-                &CallTargetVector::size(&raw const (*elements2).second),
+                &<base_SmallVector_fb147<CallTarget, 4>>::size(&raw const (*elements2).second),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29218,7 +29195,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"(CallTarget{0, 10})".as_ptr(),
                 c"elements2.second[0]".as_ptr(),
                 &CallTarget { function_index: 0, call_frequency_percent: 10 },
-                CallTargetVector::op_index(&raw mut (*elements2).second, 0),
+                <base_SmallVector_fb147<CallTarget, 4>>::op_index(&raw mut (*elements2).second, 0),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29245,7 +29222,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"(CallTarget{1, 20})".as_ptr(),
                 c"elements2.second[1]".as_ptr(),
                 &CallTarget { function_index: 1, call_frequency_percent: 20 },
-                CallTargetVector::op_index(&raw mut (*elements2).second, 1),
+                <base_SmallVector_fb147<CallTarget, 4>>::op_index(&raw mut (*elements2).second, 1),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -29272,7 +29249,7 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                 c"(CallTarget{2, 30})".as_ptr(),
                 c"elements2.second[2]".as_ptr(),
                 &CallTarget { function_index: 2, call_frequency_percent: 30 },
-                CallTargetVector::op_index(&raw mut (*elements2).second, 2),
+                <base_SmallVector_fb147<CallTarget, 4>>::op_index(&raw mut (*elements2).second, 2),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -30744,7 +30721,7 @@ impl WasmSignatureDecodeTest {
                                 t_1.live(),
                                 WasmError::message(Result_::<pair_968c>::error_const(res)),
                             ),
-                            c" at offset ".as_ptr() as *const [i8; 12],
+                            rt::literal(b" at offset \0"),
                         ),
                         WasmError::offset(Result_::<pair_968c>::error_const(res)),
                     ) as *const Message;
@@ -30790,10 +30767,7 @@ impl WasmSignatureDecodeTest {
                 AssertionFailure(t_1.p());
                 AssertionResult::ctor(
                     ret,
-                    AssertionResult::op_shl::<27>(
-                        t_1.live(),
-                        c"unexpected valid signature".as_ptr() as *const [i8; 27],
-                    ),
+                    AssertionResult::op_shl::<27>(t_1.live(), rt::literal(b"unexpected valid signature\0")),
                 );
             }
             return;
@@ -30846,7 +30820,7 @@ impl WasmSignatureDecodeTest_Ok_v_v_Test {
             base_ArrayVector_T_243_66e3b::<u8, 3>(WasmSignatureDecodeTest_Ok_v_v_Test_TestBody_data.p()),
         );
         let _parts = rt::guard(&raw mut parts);
-        let sig = __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
+        let sig = &raw mut parts.second;
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!(*sig).is_null()),
@@ -31066,8 +31040,7 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                     base_ArrayVector_T_243_66e3b::<u8, 4>(&raw const data),
                 );
                 let _parts = rt::guard(&raw mut parts);
-                let sig =
-                    __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
+                let sig = &raw mut parts.second;
                 rt::local!(gtest_trace_2964, ScopedTrace);
                 {
                     rt::temp!(t_2, basic_string<i8>);
@@ -31206,7 +31179,7 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -31332,8 +31305,7 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                     base_ArrayVector_T_243_66e3b::<u8, 4>(&raw const data),
                 );
                 let _parts = rt::guard(&raw mut parts);
-                let sig =
-                    __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
+                let sig = &raw mut parts.second;
                 rt::local!(gtest_trace_2980, ScopedTrace);
                 {
                     rt::temp!(t_2, basic_string<i8>);
@@ -31472,7 +31444,7 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -31601,8 +31573,7 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                         base_ArrayVector_T_243_66e3b::<u8, 5>(&raw const data),
                     );
                     let _parts = rt::guard(&raw mut parts);
-                    let sig =
-                        __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
+                    let sig = &raw mut parts.second;
                     rt::local!(gtest_trace_2998, ScopedTrace);
                     {
                         rt::temp!(t_2, basic_string<i8>);
@@ -31768,9 +31739,9 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -31899,8 +31870,7 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                         base_ArrayVector_T_243_66e3b::<u8, 6>(&raw const data),
                     );
                     let _parts = rt::guard(&raw mut parts);
-                    let sig =
-                        __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
+                    let sig = &raw mut parts.second;
                     rt::local!(gtest_trace_3020, ScopedTrace);
                     {
                         rt::temp!(t_5, basic_string<i8>);
@@ -32101,9 +32071,9 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -32233,8 +32203,7 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                         base_ArrayVector_T_243_66e3b::<u8, 7>(&raw const data),
                     );
                     let _parts = rt::guard(&raw mut parts);
-                    let sig =
-                        __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
+                    let sig = &raw mut parts.second;
                     rt::local!(gtest_trace_3042, ScopedTrace);
                     {
                         rt::temp!(t_4, basic_string<i8>);
@@ -32478,9 +32447,9 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                         }
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -32602,7 +32571,7 @@ impl WasmSignatureDecodeTest_Simd_Test {
                         Message::ctor(t_1.p());
                         let a_2 = Message::op_shl_i8_array_ref::<49>(
                             t_1.live(),
-                            c"Type S128 should not be allowed on this hardware".as_ptr() as *const [i8; 49],
+                            rt::literal(b"Type S128 should not be allowed on this hardware\0"),
                         ) as *const Message;
                         AssertHelper::ctor_string_view(
                             t_3.p(),
@@ -32636,7 +32605,7 @@ impl WasmSignatureDecodeTest_Simd_Test {
                 base_ArrayVector_T_243_66e3b::<u8, 4>(WasmSignatureDecodeTest_Simd_Test_TestBody_data.p()),
             );
             let _parts = rt::guard(&raw mut parts);
-            let sig = __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
+            let sig = &raw mut parts.second;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!(*sig).is_null()),
@@ -32865,7 +32834,7 @@ impl WasmSignatureDecodeTest_TooManyParams_Test {
             *WasmSignatureDecodeTest_TooManyParams_Test_TestBody_data.start() = [
                 kWasmFunctionTypeCode,
                 kExprI32Const as u8,
-                (((kV8MaxWasmFunctionParams + 1) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((kV8MaxWasmFunctionParams + 1) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((((kV8MaxWasmFunctionParams + 1) as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((kV8MaxWasmFunctionParams + 1) as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kI32Code,
@@ -33022,7 +32991,7 @@ impl WasmSignatureDecodeTest_TooManyReturns_Test {
                 kWasmFunctionTypeCode,
                 0,
                 kExprI32Const as u8,
-                (((kV8MaxWasmFunctionReturns + 1) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((kV8MaxWasmFunctionReturns + 1) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((((kV8MaxWasmFunctionReturns + 1) as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((kV8MaxWasmFunctionReturns + 1) as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kI32Code,
@@ -33174,10 +33143,10 @@ impl WasmSignatureDecodeTest_Fail_off_end_Test {
             let mut i: i32 = 0;
             while i <= p {
                 *(data as *mut u8).offset(i as isize) = kI32Code;
-                i = i.wrapping_add(1);
+                i += 1;
             }
             (*data)[0] = p as u8;
-            for _ in 0..p.wrapping_add(1) {
+            for _ in 0..p + 1 {
                 // Should fall off the end for all signatures.
                 {
                     let mut gtest_are_ = rt::room!(AssertionResultExpectation);
@@ -35274,11 +35243,11 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
                 /* one byte section */ 0,
                 /* init */ kGlobalSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* memory type */ kI32Code,
                 /* exported */ 0,
                 kExprI32Const as u8,
-                (33i32 & ((1 << 7) - 1)) as u8,
+                33 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmModuleVerifyTest_UnknownSectionSkipped_Test_TestBody_data_guard.end();
@@ -36856,7 +36825,7 @@ impl WasmModuleVerifyTest_ImportTable_off_end_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -38284,19 +38253,19 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
             let data: [u8; 26] = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 4,
-                (3i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 /* -- */ kExportSectionCode as u8,
                 6,
-                /* exports */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* exports */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* -- */ 2,
                 b'e',
                 b'x',
@@ -38304,7 +38273,7 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
                 (i & ((1 << 7) - 1)) as u8,
                 kCodeSectionCode as u8,
                 4,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 0,
                 0,
                 0,
@@ -38551,7 +38520,7 @@ impl WasmModuleVerifyTest_ExportTableOne_off_end_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -38796,7 +38765,7 @@ pub static WasmModuleVerifyTest_Regression_648070_Test_TestBody_data: rt::Const<
     0 & ((1 << 7) - 1),
     kFunctionSectionCode as u8,
     5,
-    ((3500228624isize & ((1 << 7) - 1)) | 0x80) as u8,
+    (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((3500228624isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     (((3500228624isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
     (((3500228624isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -38970,7 +38939,7 @@ pub static WasmModuleVerifyTest_Regression_738097_Test_TestBody_data: rt::Const<
     kCodeSectionCode as u8,
     7,
     1 & ((1 << 7) - 1),
-    ((0xFFFFFFFFu32 & ((1 << 7) - 1)) | 0x80) as u8,
+    (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
     (((0xFFFFFFFFu32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
     (((0xFFFFFFFFu32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
     (((0xFFFFFFFFu32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -39017,35 +38986,34 @@ pub static WasmModuleVerifyTest_FunctionBodySizeLimit_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let delta: u32 = 3;
-        for body_size in (kV8MaxWasmFunctionSize as u32).wrapping_sub(delta)
-            ..kV8MaxWasmFunctionSize.wrapping_add(delta as usize) as u32
+        for body_size in
+            (kV8MaxWasmFunctionSize as u32).wrapping_sub(delta)..(kV8MaxWasmFunctionSize + delta as usize) as u32
         {
             let mut data: [u8; 22] = [
                 /* -- */ kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 /* -- */ kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
                 /* code section */ kCodeSectionCode as u8,
-                /* section size */
-                ((1u32.wrapping_add(body_size).wrapping_add(5) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                (((1u32.wrapping_add(body_size).wrapping_add(5) >> 7) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                (((1u32.wrapping_add(body_size).wrapping_add(5) >> 14) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                (((1u32.wrapping_add(body_size).wrapping_add(5) >> 21) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                ((1u32.wrapping_add(body_size).wrapping_add(5) >> 28) & ((1i32 << 7) - 1) as u32) as u8,
+                /* section size */ (((1 + body_size + 5) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                ((((1 + body_size + 5) >> 7) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                ((((1 + body_size + 5) >> 14) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                ((((1 + body_size + 5) >> 21) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                (((1 + body_size + 5) >> 28) & (1u32 << 7).wrapping_sub(1)) as u8,
                 /* # functions */ 1,
-                /* body size */ ((body_size & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                (((body_size >> 7) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                (((body_size >> 14) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                (((body_size >> 21) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
-                ((body_size >> 28) & ((1i32 << 7) - 1) as u32) as u8,
+                /* body size */ ((body_size & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                (((body_size >> 7) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                (((body_size >> 14) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                (((body_size >> 21) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+                ((body_size >> 28) & (1u32 << 7).wrapping_sub(1)) as u8,
             ];
-            let total: usize = size_of::<[u8; 22]>().wrapping_add(body_size as usize);
+            let total: usize = size_of::<[u8; 22]>() + body_size as usize;
             let buffer = rt::calloc(1usize, total) as *mut u8;
             rt::memcpy_inline(buffer as *mut rt::c_void, &raw mut data as *const rt::c_void, size_of::<[u8; 22]>());
             let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
@@ -39292,7 +39260,7 @@ impl WasmModuleVerifyTest_IllegalTypeCode_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<19>(t_6.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
+                            HasSubstr::<19>(t_6.p(), rt::literal(b"invalid value type\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -40897,10 +40865,7 @@ impl WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<48>(
-                            t_6.p(),
-                            c"function count is 1, but code section is absent".as_ptr() as *const [i8; 48],
-                        );
+                        HasSubstr::<48>(t_6.p(), rt::literal(b"function count is 1, but code section is absent\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -41096,10 +41061,7 @@ impl WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<44>(
-                            t_6.p(),
-                            c"function body count 1 mismatch (0 expected)".as_ptr() as *const [i8; 44],
-                        );
+                        HasSubstr::<44>(t_6.p(), rt::literal(b"function body count 1 mismatch (0 expected)\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -42759,7 +42721,7 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
                     &raw mut gtest_ar,
                     c"\"src/xyz.c\"".as_ptr(),
                     c"std::string(external_url.data(), external_url.size())".as_ptr(),
-                    c"src/xyz.c".as_ptr() as *const [i8; 10],
+                    rt::literal(b"src/xyz.c\0"),
                     {
                         <basic_string<i8>>::ctor_i8_ptr(
                             t_17.p(),
@@ -43075,7 +43037,7 @@ impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -43382,7 +43344,7 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
                     &raw mut gtest_ar,
                     c"\"abc\"".as_ptr(),
                     c"std::string(external_url.data(), external_url.size())".as_ptr(),
-                    c"abc".as_ptr() as *const [i8; 4],
+                    rt::literal(b"abc\0"),
                     {
                         <basic_string<i8>>::ctor_i8_ptr(
                             t_14.p(),
@@ -44056,7 +44018,7 @@ impl WasmModuleVerifyTest_PassiveDataSegment_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -44184,42 +44146,42 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
             *WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmFunctionTypeCode,
                 0,
                 0,
                 kFunctionSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kTableSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kFuncRefCode,
                 kNoMaximum,
                 1,
                 kElementSectionCode as u8,
                 17,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 6,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kFuncRefCode,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprRefFunc as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprRefFunc as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprRefNull as u8,
                 kFuncRefCode,
                 kExprEnd as u8,
                 kCodeSectionCode as u8,
                 2,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 0,
             ];
             WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data_guard.end();
@@ -44314,7 +44276,7 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -44448,43 +44410,43 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                         let data: [u8; 40] = [
                             kTypeSectionCode as u8,
                             4,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             kWasmFunctionTypeCode,
                             0,
                             0,
                             kFunctionSectionCode as u8,
                             2,
-                            (1i32 & ((1 << 7) - 1)) as u8,
-                            (0i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
+                            0 & (1u8 << 7).wrapping_sub(1),
                             kTableSectionCode as u8,
                             5,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             kFuncRefCode,
                             if enable_table64 { kMemory64WithMaximum } else { kWithMaximum },
                             20,
                             28,
                             kElementSectionCode as u8,
                             17,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             6,
                             0,
                             const_opcode,
                             0,
                             kExprEnd as u8,
                             kFuncRefCode,
-                            (3i32 & ((1 << 7) - 1)) as u8,
+                            3 & (1u8 << 7).wrapping_sub(1),
                             kExprRefFunc as u8,
-                            (0i32 & ((1 << 7) - 1)) as u8,
+                            0 & (1u8 << 7).wrapping_sub(1),
                             kExprEnd as u8,
                             kExprRefFunc as u8,
-                            (0i32 & ((1 << 7) - 1)) as u8,
+                            0 & (1u8 << 7).wrapping_sub(1),
                             kExprEnd as u8,
                             kExprRefNull as u8,
                             kFuncRefCode,
                             kExprEnd as u8,
                             kCodeSectionCode as u8,
                             2,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             0,
                         ];
                         if enable_table64 == use_table64 {
@@ -44579,10 +44541,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                                 >
                                             );
                                             MakePredicateFormatterFromMatcher_6e65(t_10.p(), {
-                                                HasSubstr::<22>(
-                                                    t_11.p(),
-                                                    c"expected i64, got i32".as_ptr() as *const [i8; 22],
-                                                );
+                                                HasSubstr::<22>(t_11.p(), rt::literal(b"expected i64, got i32\0"));
                                                 t_11.live()
                                             });
                                             PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -44668,10 +44627,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                                 >
                                             );
                                             MakePredicateFormatterFromMatcher_6e65(t_19.p(), {
-                                                HasSubstr::<22>(
-                                                    t_20.p(),
-                                                    c"expected i32, got i64".as_ptr() as *const [i8; 22],
-                                                );
+                                                HasSubstr::<22>(t_20.p(), rt::literal(b"expected i32, got i64\0"));
                                                 t_20.live()
                                             });
                                             PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_19.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -44895,7 +44851,7 @@ impl WasmModuleVerifyTest_PassiveElementSegment_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -45290,7 +45246,7 @@ impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
                     }
                 }
             }
-            _length = _length.wrapping_add(1);
+            _length += 1;
         }
     }
 
@@ -45645,7 +45601,7 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test {
                         rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                            HasSubstr::<31>(t_6.p(), c"function index 1 out of bounds".as_ptr() as *const [i8; 31]);
+                            HasSubstr::<31>(t_6.p(), rt::literal(b"function index 1 out of bounds\0"));
                             t_6.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -46004,7 +45960,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterCode_Test {
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
                         HasSubstr::<58>(
                             t_6.p(),
-                            c"The DataCount section must appear before the Code section".as_ptr() as *const [i8; 58],
+                            rt::literal(b"The DataCount section must appear before the Code section\0"),
                         );
                         t_6.live()
                     });
@@ -46187,7 +46143,7 @@ impl WasmModuleVerifyTest_DataCountSectionBeforeElement_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<29>(t_6.p(), c"unexpected section <Element>".as_ptr() as *const [i8; 29]);
+                        HasSubstr::<29>(t_6.p(), rt::literal(b"unexpected section <Element>\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -46378,7 +46334,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<29>(t_6.p(), c"unexpected section <Element>".as_ptr() as *const [i8; 29]);
+                        HasSubstr::<29>(t_6.p(), rt::literal(b"unexpected section <Element>\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -46583,10 +46539,7 @@ impl WasmModuleVerifyTest_MultipleDataCountSections_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<40>(
-                            t_6.p(),
-                            c"Multiple DataCount sections not allowed".as_ptr() as *const [i8; 40],
-                        );
+                        HasSubstr::<40>(t_6.p(), rt::literal(b"Multiple DataCount sections not allowed\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -46724,18 +46677,18 @@ impl WasmModuleVerifyTest_DataCountSegmentCountMatch_Test {
             *WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_TestBody_data.start() = [
                 /* Memory section. */ kMemorySectionCode as u8,
                 3,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kNoMaximum,
                 1,
                 /* DataCount section. */ kDataCountSectionCode as u8,
                 1,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kDataSectionCode as u8,
                 8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* Data section. */ 0,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 2,
                 b'h',
@@ -46934,10 +46887,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_greater_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<44>(
-                            t_6.p(),
-                            c"data segments count 0 mismatch (3 expected)".as_ptr() as *const [i8; 44],
-                        );
+                        HasSubstr::<44>(t_6.p(), rt::literal(b"data segments count 0 mismatch (3 expected)\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -47083,18 +47033,18 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
             *WasmModuleVerifyTest_DataCountSegmentCount_less_Test_TestBody_data.start() = [
                 /* Memory section. */ kMemorySectionCode as u8,
                 3,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kNoMaximum,
                 1,
                 /* DataCount section. */ kDataCountSectionCode as u8,
                 1,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kDataSectionCode as u8,
                 9,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 /* Data section. */ 0,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 3,
                 b'a',
@@ -47156,10 +47106,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<44>(
-                            t_6.p(),
-                            c"data segments count 1 mismatch (0 expected)".as_ptr() as *const [i8; 44],
-                        );
+                        HasSubstr::<44>(t_6.p(), rt::literal(b"data segments count 1 mismatch (0 expected)\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -47344,10 +47291,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<44>(
-                            t_6.p(),
-                            c"data segments count 0 mismatch (1 expected)".as_ptr() as *const [i8; 44],
-                        );
+                        HasSubstr::<44>(t_6.p(), rt::literal(b"data segments count 0 mismatch (1 expected)\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -47692,7 +47636,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<30>(t_6.p(), c"Type index 0 is out of bounds".as_ptr() as *const [i8; 30]);
+                        HasSubstr::<30>(t_6.p(), rt::literal(b"Type index 0 is out of bounds\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -47837,9 +47781,9 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInType_Test {
             *WasmModuleVerifyTest_OutOfBoundsTypeInType_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmStructTypeCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 if oob.base.kind() == kRef { kRefCode } else { kRefNullCode },
                 (HeapType::code(&oob.heap_type()) & 0x7f) as u8,
                 1,
@@ -47897,7 +47841,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInType_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<30>(t_6.p(), c"Type index 1 is out of bounds".as_ptr() as *const [i8; 30]);
+                        HasSubstr::<30>(t_6.p(), rt::literal(b"Type index 1 is out of bounds\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -48037,9 +47981,9 @@ impl WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test {
             *WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kWasmStructTypeCode,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 if struct0.base.kind() == kRef { kRefCode } else { kRefNullCode },
                 (HeapType::code(&struct0.heap_type()) & 0x7f) as u8,
                 1,
@@ -48235,7 +48179,7 @@ impl WasmModuleVerifyTest_OutOfBoundsSupertype_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<28>(t_6.p(), c"type 0: invalid supertype 1".as_ptr() as *const [i8; 28]);
+                        HasSubstr::<28>(t_6.p(), rt::literal(b"type 0: invalid supertype 1\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -48428,7 +48372,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameType_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<28>(t_6.p(), c"type 0: invalid supertype 0".as_ptr() as *const [i8; 28]);
+                        HasSubstr::<28>(t_6.p(), rt::literal(b"type 0: invalid supertype 0\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -48622,7 +48566,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<28>(t_6.p(), c"type 0: invalid supertype 0".as_ptr() as *const [i8; 28]);
+                        HasSubstr::<28>(t_6.p(), rt::literal(b"type 0: invalid supertype 0\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -48771,11 +48715,11 @@ impl WasmModuleVerifyTest_IllegalPackedFields_Test {
             *WasmModuleVerifyTest_IllegalPackedFields_Test_TestBody_data.start() = [
                 kGlobalSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI16Code,
                 0,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmModuleVerifyTest_IllegalPackedFields_Test_TestBody_data_guard.end();
@@ -48831,7 +48775,7 @@ impl WasmModuleVerifyTest_IllegalPackedFields_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<19>(t_6.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
+                        HasSubstr::<19>(t_6.p(), rt::literal(b"invalid value type\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -48975,18 +48919,18 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                         let data: [u8; 17] = [
                             kMemorySectionCode as u8,
                             4,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             if enable_memory64 { kMemory64WithMaximum } else { kWithMaximum },
                             28,
                             28,
                             /* data bytes */ kDataSectionCode as u8,
                             9,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             /* - */ 0,
                             const_opcode,
                             0,
                             /* dest addr */ kExprEnd as u8,
-                            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
+                            /* source size */ 3 & (1u8 << 7).wrapping_sub(1),
                             b'a',
                             b'b',
                             b'c',
@@ -49083,10 +49027,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                                 >
                                             );
                                             MakePredicateFormatterFromMatcher_6e65(t_10.p(), {
-                                                HasSubstr::<22>(
-                                                    t_11.p(),
-                                                    c"expected i64, got i32".as_ptr() as *const [i8; 22],
-                                                );
+                                                HasSubstr::<22>(t_11.p(), rt::literal(b"expected i64, got i32\0"));
                                                 t_11.live()
                                             });
                                             PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -49172,10 +49113,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                                 >
                                             );
                                             MakePredicateFormatterFromMatcher_6e65(t_19.p(), {
-                                                HasSubstr::<22>(
-                                                    t_20.p(),
-                                                    c"expected i32, got i64".as_ptr() as *const [i8; 22],
-                                                );
+                                                HasSubstr::<22>(t_20.p(), rt::literal(b"expected i32, got i64\0"));
                                                 t_20.live()
                                             });
                                             PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_19.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
@@ -49357,10 +49295,7 @@ impl WasmModuleVerifyTest_InvalidSharedType_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<50>(
-                            t_6.p(),
-                            c"invalid heap type 0x65, enable with --wasm-shared".as_ptr() as *const [i8; 50],
-                        );
+                        HasSubstr::<50>(t_6.p(), rt::literal(b"invalid heap type 0x65, enable with --wasm-shared\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -49548,7 +49483,7 @@ impl WasmModuleVerifyTest_InvalidSharedGlobal_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<25>(t_6.p(), c"invalid global flags 0x3".as_ptr() as *const [i8; 25]);
+                        HasSubstr::<25>(t_6.p(), rt::literal(b"invalid global flags 0x3\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
@@ -49955,10 +49890,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
                         rt::temp!(t_10, PolymorphicMatcher<HasSubstrMatcher_string>);
                         rt::temp!(t_9, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_9.p(), {
-                            HasSubstr::<42>(
-                                t_10.p(),
-                                c"cont type must refer to a signature index".as_ptr() as *const [i8; 42],
-                            );
+                            HasSubstr::<42>(t_10.p(), rt::literal(b"cont type must refer to a signature index\0"));
                             t_10.live()
                         });
                         PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_9.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));

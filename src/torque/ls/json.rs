@@ -20,74 +20,111 @@ use crate::src::torque::copies::lib::__memory::unique_ptr::{
     make_unique_JsonArray_JsonArray_0, make_unique_JsonObject_JsonObject_0,
 };
 use crate::src::torque::utils::StringLiteralQuote;
+use rt::offset_of;
 
 pub unsafe fn SerializeToString_stringstream_ref(str_: *mut stringstream, value: *const JsonValue) {
     match (*value).tag {
         JsonValue::NUMBER => {
-            ostream::op_shl_f64((str_ as *mut u8).add(16) as *mut ostream, JsonValue::ToNumber(value));
+            ostream::op_shl_f64(
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                JsonValue::ToNumber(value),
+            );
         }
         JsonValue::STRING => {
             rt::temp!(t_1, basic_string<i8>);
-            op_shl_i8_char_traits_i8_allocator_i8((str_ as *mut u8).add(16) as *mut ostream, {
-                StringLiteralQuote(t_1.p(), JsonValue::ToString(value));
-                t_1.live()
-            });
+            op_shl_i8_char_traits_i8_allocator_i8(
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                {
+                    StringLiteralQuote(t_1.p(), JsonValue::ToString(value));
+                    t_1.live()
+                },
+            );
         }
         JsonValue::IS_NULL => {
-            op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"null".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"null".as_ptr(),
+            );
         }
         JsonValue::BOOL => {
             op_shl_char_traits_i8_i8_ptr(
-                (str_ as *mut u8).add(16) as *mut ostream,
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 if JsonValue::ToBool(value) { c"true".as_ptr() } else { c"false".as_ptr() },
             );
         }
         JsonValue::OBJECT => {
-            op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"{".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"{".as_ptr(),
+            );
             let mut i: usize = 0;
-            let range_1: *const JsonObject = JsonValue::ToObject_const(value);
-            let mut begin_1: __map_const_iterator<__tree_const_iterator_22d6> = JsonObject::begin_const::<
-                __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
-            >(range_1);
-            let end_1: __map_const_iterator<__tree_const_iterator_22d6> = JsonObject::end_const::<
-                __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
-            >(range_1);
-            while __Cr_op_ne_T_T_02a41::<
-                basic_string<i8>,
-                JsonValue,
-                __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
-            >(begin_1, end_1)
             {
-                let pair: *const pair_const_string_JsonValue =
-                    __map_const_iterator::<__tree_const_iterator_22d6>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"\"".as_ptr()),
-                        &raw const (*pair).first,
-                    ),
-                    c"\":".as_ptr(),
-                );
-                SerializeToString_stringstream_ref(str_, &raw const (*pair).second);
-                i = i.wrapping_add(1);
-                if i < JsonObject::size(JsonValue::ToObject_const(value)) {
-                    op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+                let range_1: *const JsonObject = JsonValue::ToObject_const(value);
+                let mut begin_1: __map_const_iterator<__tree_const_iterator_22d6> = JsonObject::begin_const::<
+                    __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+                >(range_1);
+                let end_1: __map_const_iterator<__tree_const_iterator_22d6> = JsonObject::end_const::<
+                    __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+                >(range_1);
+                while __Cr_op_ne_T_T_02a41::<
+                    basic_string<i8>,
+                    JsonValue,
+                    __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+                >(begin_1, end_1)
+                {
+                    let pair: *const pair_const_string_JsonValue =
+                        __map_const_iterator::<__tree_const_iterator_22d6>::__Cr_op_deref_const_ff0ab(
+                            &raw const begin_1,
+                        );
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c"\"".as_ptr(),
+                            ),
+                            &raw const (*pair).first,
+                        ),
+                        c"\":".as_ptr(),
+                    );
+                    SerializeToString_stringstream_ref(str_, &raw const (*pair).second);
+                    i = i.wrapping_add(1);
+                    if i < JsonObject::size(JsonValue::ToObject_const(value)) {
+                        op_shl_char_traits_i8_i8_ptr(
+                            (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c",".as_ptr(),
+                        );
+                    }
+                    __map_const_iterator::<__tree_const_iterator_22d6>::op_inc(&raw mut begin_1);
                 }
-                __map_const_iterator::<__tree_const_iterator_22d6>::op_inc(&raw mut begin_1);
             }
-            op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"}".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"}".as_ptr(),
+            );
         }
         JsonValue::ARRAY => {
-            op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"[".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"[".as_ptr(),
+            );
             let mut i: usize = 0;
-            let range_2: *const JsonArray = JsonValue::ToArray_const(value);
-            for element in rt::each(JsonArray::begin_const(range_2).__i_, JsonArray::end_const(range_2).__i_) {
-                SerializeToString_stringstream_ref(str_, element);
-                i = i.wrapping_add(1);
-                if i < JsonArray::size(JsonValue::ToArray_const(value)) {
-                    op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+            {
+                let range_2: *const JsonArray = JsonValue::ToArray_const(value);
+                for element in rt::each(JsonArray::begin_const(range_2).__i_, JsonArray::end_const(range_2).__i_) {
+                    SerializeToString_stringstream_ref(str_, element);
+                    i = i.wrapping_add(1);
+                    if i < JsonArray::size(JsonValue::ToArray_const(value)) {
+                        op_shl_char_traits_i8_i8_ptr(
+                            (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c",".as_ptr(),
+                        );
+                    }
                 }
             }
-            op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"]".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"]".as_ptr(),
+            );
         }
         _ => {}
     }

@@ -25,7 +25,7 @@ pub struct LiftoffVarState {
 impl LiftoffVarState {
     /// used if loc_ == kRegister
     #[inline(always)]
-    pub unsafe fn reg_(&self) -> *mut LiftoffRegister { (&raw const *self as *mut u8).add(4) as *mut LiftoffRegister }
+    pub unsafe fn reg_(&self) -> *mut LiftoffRegister { &raw const self.i32_const_ as *mut LiftoffRegister }
 }
 
 pub type LiftoffVarState_Location = u8;

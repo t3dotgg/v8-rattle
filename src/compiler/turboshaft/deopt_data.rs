@@ -4,10 +4,7 @@
 //
 // From src/compiler/turboshaft/deopt-data.h
 
-use crate::src::base::small_vector::{
-    SmallVector_MachineType_32, SmallVector_OpIndex_32, SmallVector_u32_16, SmallVector_u8_32, base_kInlineSize_ac348,
-    base_kInlineSize_d7631,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348, base_kInlineSize_d7631};
 use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::CreateArgumentsType;
@@ -51,10 +48,10 @@ pub mod frame_state_data_instr {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameStateData_Builder {
-    pub instructions_: SmallVector_u8_32,
-    pub machine_types_: SmallVector_MachineType_32,
-    pub int_operands_: SmallVector_u32_16,
-    pub inputs_: SmallVector_OpIndex_32,
+    pub instructions_: base_SmallVector_fb147<u8, 32>,
+    pub machine_types_: base_SmallVector_fb147<MachineType, 32>,
+    pub int_operands_: base_SmallVector_fb147<u32, 16>,
+    pub inputs_: base_SmallVector_fb147<OpIndex, 32>,
     pub inlined_: bool,
 }
 
@@ -66,87 +63,105 @@ impl rt::Destroy for FrameStateData_Builder {
 impl FrameStateData_Builder {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SmallVector_u8_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).instructions_);
-        SmallVector_MachineType_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).machine_types_);
-        SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).int_operands_);
-        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).inputs_);
+        <base_SmallVector_fb147<u8, 32>>::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).instructions_);
+        <base_SmallVector_fb147<MachineType, 32>>::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).machine_types_);
+        <base_SmallVector_fb147<u32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).int_operands_);
+        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).inputs_);
         (*this).inlined_ = false;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_OpIndex_32::base_dtor_3888b(&raw mut (*this).inputs_);
-        SmallVector_u32_16::base_dtor_3888b(&raw mut (*this).int_operands_);
-        SmallVector_MachineType_32::base_dtor_3888b(&raw mut (*this).machine_types_);
-        SmallVector_u8_32::base_dtor_3888b(&raw mut (*this).instructions_);
+        <base_SmallVector_fb147<OpIndex, 32>>::base_dtor_3888b(&raw mut (*this).inputs_);
+        <base_SmallVector_fb147<u32, 16>>::base_dtor_3888b(&raw mut (*this).int_operands_);
+        <base_SmallVector_fb147<MachineType, 32>>::base_dtor_3888b(&raw mut (*this).machine_types_);
+        <base_SmallVector_fb147<u8, 32>>::base_dtor_3888b(&raw mut (*this).instructions_);
     }
 
     #[inline]
     pub unsafe fn AddParentFrameState(this: *mut Self, parent: V_AnyFrameState) {
         (*this).inlined_ = true;
-        SmallVector_OpIndex_32::push_back(&raw mut (*this).inputs_, parent.base);
+        <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(&raw mut (*this).inputs_, parent.base);
     }
 
     #[inline]
     pub unsafe fn AddInput(this: *mut Self, type_: MachineType, input: OpIndex) {
-        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kInput);
-        SmallVector_MachineType_32::push_back(&raw mut (*this).machine_types_, type_);
-        SmallVector_OpIndex_32::push_back(&raw mut (*this).inputs_, input);
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
+            &raw mut (*this).instructions_,
+            frame_state_data_instr::kInput,
+        );
+        <base_SmallVector_fb147<MachineType, 32>>::base_push_back_T_935c9(&raw mut (*this).machine_types_, type_);
+        <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(&raw mut (*this).inputs_, input);
     }
 
     #[inline]
     pub unsafe fn AddUnusedRegister(this: *mut Self) {
-        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kUnusedRegister);
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
+            &raw mut (*this).instructions_,
+            frame_state_data_instr::kUnusedRegister,
+        );
     }
 
     #[inline]
     pub unsafe fn AddDematerializedObjectReference(this: *mut Self, id: u32) {
-        SmallVector_u8_32::push_back(
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
             &raw mut (*this).instructions_,
             frame_state_data_instr::kDematerializedObjectReference,
         );
-        SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, id);
+        <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(&raw mut (*this).int_operands_, id);
     }
 
     #[inline]
     pub unsafe fn AddDematerializedObject(this: *mut Self, id: u32, field_count: u32) {
-        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kDematerializedObject);
-        SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, id);
-        SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, field_count);
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
+            &raw mut (*this).instructions_,
+            frame_state_data_instr::kDematerializedObject,
+        );
+        <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(&raw mut (*this).int_operands_, id);
+        <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(&raw mut (*this).int_operands_, field_count);
     }
 
     #[inline]
     pub unsafe fn AddDematerializedStringConcat(this: *mut Self, id: u32) {
-        SmallVector_u8_32::push_back(
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
             &raw mut (*this).instructions_,
             frame_state_data_instr::kDematerializedStringConcat,
         );
-        SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, id);
+        <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(&raw mut (*this).int_operands_, id);
     }
 
     #[inline]
     pub unsafe fn AddDematerializedStringConcatReference(this: *mut Self, id: u32) {
-        SmallVector_u8_32::push_back(
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
             &raw mut (*this).instructions_,
             frame_state_data_instr::kDematerializedStringConcatReference,
         );
-        SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, id);
+        <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(&raw mut (*this).int_operands_, id);
     }
 
     #[inline]
     pub unsafe fn AddArgumentsElements(this: *mut Self, type_: CreateArgumentsType) {
-        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kArgumentsElements);
-        SmallVector_u32_16::push_back(&raw mut (*this).int_operands_, type_ as u32);
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
+            &raw mut (*this).instructions_,
+            frame_state_data_instr::kArgumentsElements,
+        );
+        <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(&raw mut (*this).int_operands_, type_ as u32);
     }
 
     #[inline]
     pub unsafe fn AddArgumentsLength(this: *mut Self) {
-        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kArgumentsLength);
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
+            &raw mut (*this).instructions_,
+            frame_state_data_instr::kArgumentsLength,
+        );
     }
 
     #[inline]
     pub unsafe fn AddRestLength(this: *mut Self) {
-        SmallVector_u8_32::push_back(&raw mut (*this).instructions_, frame_state_data_instr::kRestLength);
+        <base_SmallVector_fb147<u8, 32>>::base_push_back_T_aa061(
+            &raw mut (*this).instructions_,
+            frame_state_data_instr::kRestLength,
+        );
     }
 
     #[inline]
@@ -159,17 +174,17 @@ impl FrameStateData_Builder {
             zone,
             FrameStateData {
                 frame_state_info: info,
-                instructions: Zone::internal_CloneVector_T_149_dd0fb::<FrameStateData_Instr>(
+                instructions: Zone::CloneVector_Instr_Instr_array(
                     zone,
-                    base_VectorOf_T_256_5c07f::<FrameStateData_Instr, 32, 32>(&raw mut (*this).instructions_),
+                    base_VectorOf_T_256_5c07f::<FrameStateData_Instr, 32>(&raw mut (*this).instructions_),
                 ),
                 machine_types: Zone::internal_CloneVector_T_149_dd0fb::<MachineType>(
                     zone,
-                    base_VectorOf_T_256_5c07f::<MachineType, 32, 64>(&raw mut (*this).machine_types_),
+                    base_VectorOf_T_256_5c07f::<MachineType, 32>(&raw mut (*this).machine_types_),
                 ),
                 int_operands: Zone::internal_CloneVector_T_149_dd0fb::<u32>(
                     zone,
-                    base_VectorOf_T_256_5c07f::<u32, 16, 64>(&raw mut (*this).int_operands_),
+                    base_VectorOf_T_256_5c07f::<u32, 16>(&raw mut (*this).int_operands_),
                 ),
             },
         )
@@ -177,7 +192,7 @@ impl FrameStateData_Builder {
 
     #[inline]
     pub unsafe fn Inputs(this: *mut Self) -> base_Vector_d161b<OpIndex> {
-        base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(&raw mut (*this).inputs_).to_Vector_const_OpIndex_OpIndex()
+        base_VectorOf_T_256_5c07f::<OpIndex, 32>(&raw mut (*this).inputs_).to_Vector_const_OpIndex_OpIndex()
     }
 
     #[inline]
@@ -276,7 +291,7 @@ impl FrameStateData {
 #[inline]
 pub unsafe fn op_eq(lhs: *const FrameStateData, rhs: *const FrameStateData) -> bool {
     crate::src::compiler::frame_states::op_eq((*lhs).frame_state_info, (*rhs).frame_state_info)
-        && (*lhs).instructions.op_eq((*rhs).instructions)
+        && (*lhs).instructions.base_op_eq_T_const_6c55f((*rhs).instructions)
         && (*lhs).machine_types.op_eq_Vector_MachineType_ref((*rhs).machine_types)
-        && (*lhs).int_operands.op_eq((*rhs).int_operands)
+        && (*lhs).int_operands.base_op_eq_T_const_c8ab9((*rhs).int_operands)
 }

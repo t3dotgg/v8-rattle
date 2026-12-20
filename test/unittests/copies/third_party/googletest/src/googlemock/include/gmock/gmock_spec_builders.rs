@@ -163,6 +163,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     GTestMutexLock, MutexBase, ThreadLocal,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFileLocation;
+use rt::offset_of;
 
 impl internal_OnCallSpec_fn_75868 {
     #[inline]
@@ -1444,7 +1445,7 @@ impl internal_TypedExpectation_fn_40b6e {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1456,7 +1457,8 @@ impl internal_TypedExpectation_fn_40b6e {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -1480,7 +1482,7 @@ impl internal_TypedExpectation_fn_40b6e {
             FunctionMocker::DescribeDefaultActionTo_tuple_Isolate_ptr_Local_Object_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -1863,7 +1865,7 @@ impl internal_TypedExpectation_fn_bd0b6 {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1875,7 +1877,8 @@ impl internal_TypedExpectation_fn_bd0b6 {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -1899,7 +1902,7 @@ impl internal_TypedExpectation_fn_bd0b6 {
             FunctionMocker::DescribeDefaultActionTo_tuple_Isolate_ptr_8b82_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -2445,7 +2448,7 @@ impl internal_TypedExpectation_fn_51e9f {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -2457,7 +2460,8 @@ impl internal_TypedExpectation_fn_51e9f {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -2481,7 +2485,7 @@ impl internal_TypedExpectation_fn_51e9f {
             FunctionMocker::DescribeDefaultActionTo_tuple_Isolate_ptr_u32_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -2863,7 +2867,7 @@ impl internal_TypedExpectation_fn_f1f5f {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -2875,7 +2879,8 @@ impl internal_TypedExpectation_fn_f1f5f {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -2899,7 +2904,7 @@ impl internal_TypedExpectation_fn_f1f5f {
             FunctionMocker::internal_DescribeDefaultActionTo_tuple_ref_ostream_ptr_const_8d10c(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -3455,7 +3460,7 @@ impl internal_TypedExpectation_fn_288ca {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -3467,7 +3472,8 @@ impl internal_TypedExpectation_fn_288ca {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -3491,7 +3497,7 @@ impl internal_TypedExpectation_fn_288ca {
             FunctionMocker::DescribeDefaultActionTo_tuple_unique_ptr_Task_e724_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -3965,7 +3971,7 @@ impl internal_TypedExpectation_fn_d81f1 {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -3977,7 +3983,8 @@ impl internal_TypedExpectation_fn_d81f1 {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -4001,7 +4008,7 @@ impl internal_TypedExpectation_fn_d81f1 {
             FunctionMocker::DescribeDefaultActionTo_tuple_Node_ptr_Node_ptr_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -4271,7 +4278,7 @@ impl internal_TypedExpectation_fn_2d598 {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -4283,7 +4290,8 @@ impl internal_TypedExpectation_fn_2d598 {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -4307,7 +4315,7 @@ impl internal_TypedExpectation_fn_2d598 {
             FunctionMocker::DescribeDefaultActionTo_tuple_Node_ptr_458a_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -4534,7 +4542,7 @@ impl internal_TypedExpectation_fn_2de1a {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -4546,7 +4554,8 @@ impl internal_TypedExpectation_fn_2de1a {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -4570,7 +4579,7 @@ impl internal_TypedExpectation_fn_2de1a {
             FunctionMocker::DescribeDefaultActionTo_tuple_122e_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -4782,7 +4791,7 @@ impl internal_TypedExpectation_fn_3916f {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -4794,7 +4803,8 @@ impl internal_TypedExpectation_fn_3916f {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -4818,7 +4828,7 @@ impl internal_TypedExpectation_fn_3916f {
             FunctionMocker::DescribeDefaultActionTo_tuple_unique_ptr_Task_cb6d_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -5030,7 +5040,7 @@ impl internal_TypedExpectation_fn_4099d {
             let _ss = rt::guard(ss);
             ExpectationBase::DescribeLocationTo(
                 this as *const ExpectationBase,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -5042,7 +5052,8 @@ impl internal_TypedExpectation_fn_4099d {
                                         op_shl_char_traits_i8_i8_ptr(
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
-                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"Actions ran out in ".as_ptr(),
                                                 ),
                                                 ExpectationBase::source_text(this as *const ExpectationBase),
@@ -5066,7 +5077,7 @@ impl internal_TypedExpectation_fn_4099d {
             FunctionMocker::DescribeDefaultActionTo_tuple_Node_ptr_Node_ptr_u32_ref(
                 mocker,
                 args,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -13183,7 +13194,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_d3808(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -13200,13 +13211,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_bool_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -13230,8 +13243,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -13255,18 +13268,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_d2eef(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -13296,7 +13315,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -13354,7 +13373,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_7fc95(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -13371,13 +13390,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_bool_0_tuple_FunctionRef_fn_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -13401,8 +13422,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -13421,18 +13442,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_9e101(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -13462,7 +13489,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -13520,7 +13547,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_2bc9f(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -13537,13 +13564,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_const_i8_ptr_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -13567,8 +13596,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -13587,18 +13616,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_7dfc0(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -13628,7 +13663,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -13689,7 +13724,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_f0a38(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -13706,13 +13741,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_optional_EmbedderStackState_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -13736,8 +13773,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -13756,18 +13793,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_2b21d(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -13797,7 +13840,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -13858,7 +13901,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_069eb(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -13875,13 +13918,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_optional_i32_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -13905,8 +13950,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -13925,18 +13970,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_42d71(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -13966,7 +14017,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -14024,7 +14075,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_41115(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -14041,13 +14092,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_usize_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -14071,8 +14124,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -14091,18 +14144,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_79ffa(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -14132,7 +14191,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -14193,7 +14252,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_3d0e8(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -14210,13 +14269,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_Maybe_bool_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -14240,8 +14301,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -14260,18 +14321,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_60dfb(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -14301,7 +14368,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -14362,7 +14429,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_84521(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -14379,13 +14446,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_Maybe_u32_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -14409,8 +14478,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -14429,18 +14498,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_ddb50(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -14470,7 +14545,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -14535,7 +14610,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_873ae(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -14552,13 +14627,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_MaybeLocal_Object_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -14582,8 +14659,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -14607,18 +14684,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_61098(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -14648,7 +14731,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -14709,7 +14792,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_5d79f(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -14726,13 +14809,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_MaybeLocal_SharedArrayBuffer_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -14756,8 +14841,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -14776,18 +14861,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_b77cd(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -14817,7 +14908,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -14878,7 +14969,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_8ff08(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -14895,13 +14986,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             return {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_Reduction_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 )
             };
         }
@@ -14925,8 +15018,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -14950,18 +15043,24 @@ impl FunctionMocker {
             };
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_1f98f(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -14991,7 +15090,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             )
         }
     }
@@ -15050,7 +15149,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_2e414(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -15067,13 +15166,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -15098,8 +15199,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -15119,18 +15220,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_a648f(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -15160,7 +15267,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -15219,7 +15326,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_18251(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -15236,13 +15343,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_EmbedderStackState_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -15267,8 +15376,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -15288,18 +15397,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_9e761(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -15329,7 +15444,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -15388,7 +15503,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_e3844(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -15405,13 +15520,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_GCConfig_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -15436,8 +15553,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -15457,18 +15574,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_cbe75(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -15498,7 +15621,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -15557,7 +15680,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_e4e50(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -15574,13 +15697,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_f64_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -15605,8 +15730,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -15626,18 +15751,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_2ed72(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -15667,7 +15798,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -15726,7 +15857,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_d162a(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -15743,13 +15874,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_122e_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -15774,8 +15907,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -15795,18 +15928,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_32a22(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -15836,7 +15975,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -15895,7 +16034,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_e092e(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -15912,13 +16051,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_unique_ptr_Task_e724_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -15943,8 +16084,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -15964,18 +16105,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_ed679(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -16005,7 +16152,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -16064,7 +16211,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_22fd9(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -16081,13 +16228,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_unique_ptr_Task_cb6d_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -16112,8 +16261,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -16133,18 +16282,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_948d0(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -16174,7 +16329,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -16233,7 +16388,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_cd02c(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -16250,13 +16405,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_usize_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -16281,8 +16438,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -16302,18 +16459,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_ef33d(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -16343,7 +16506,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -16405,7 +16568,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_98222(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -16422,13 +16585,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_Node_ptr_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -16453,8 +16618,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -16479,18 +16644,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_686bd(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -16520,7 +16691,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -16579,7 +16750,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_be3da(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -16596,13 +16767,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_Node_ptr_Node_ptr_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -16627,8 +16800,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -16648,18 +16821,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_27aaf(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -16689,7 +16868,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -16748,7 +16927,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_4d923(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -16765,13 +16944,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_Node_ptr_Node_ptr_u32_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -16796,8 +16977,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -16817,18 +16998,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_b4547(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -16858,7 +17045,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }
@@ -16917,7 +17104,7 @@ impl FunctionMocker {
             Self::internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_7d8c6(
                 this,
                 args as *const rt::c_void,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             // Perform the action, print the result, and then report the uninteresting
             // call.
@@ -16934,13 +17121,15 @@ impl FunctionMocker {
                 rt::scoped(UntypedFunctionMockerBase_UninterestingCallCleanupHandler { reaction, ss });
             {
                 rt::temp!(t_3, basic_string<i8>);
-                stringstream::str__const(t_3.p(), ss);
                 Self::PerformActionAndPrintResult_void_0_tuple_Node_ptr_458a_ref(
                     this,
                     std::ptr::null::<rt::c_void>(),
                     args,
-                    t_3.live(),
-                    (ss as *mut u8).add(16) as *mut ostream,
+                    {
+                        stringstream::str__const(t_3.p(), ss);
+                        t_3.live()
+                    },
+                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 );
             }
             return;
@@ -16965,8 +17154,8 @@ impl FunctionMocker {
                 args as *const rt::c_void,
                 &raw mut untyped_action,
                 &raw mut is_excessive,
-                (ss as *mut u8).add(16) as *mut ostream,
-                (why as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (why as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         let found = !untyped_expectation.is_null();
         // True if and only if we need to print the call's arguments
@@ -16986,18 +17175,24 @@ impl FunctionMocker {
             return;
         }
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"    Function call: ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"    Function call: ".as_ptr(),
+            ),
             UntypedFunctionMockerBase::Name(this as *const UntypedFunctionMockerBase),
         );
         Self::internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_b498c(
             this,
             args as *const rt::c_void,
-            (ss as *mut u8).add(16) as *mut ostream,
+            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
         // In case the action deletes a piece of the expectation, we
         // generate the message beforehand.
         if found && !is_excessive {
-            ExpectationBase::DescribeLocationTo(untyped_expectation, (loc as *mut u8).add(16) as *mut ostream);
+            ExpectationBase::DescribeLocationTo(
+                untyped_expectation,
+                (loc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            );
         }
         // Perform the action, print the result, and then fail or log in whatever way
         // is appropriate.
@@ -17027,7 +17222,7 @@ impl FunctionMocker {
                     stringstream::str__const(t_5.p(), ss);
                     t_5.live()
                 },
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
         }
     }

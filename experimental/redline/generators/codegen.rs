@@ -1444,8 +1444,8 @@ impl CodeGen {
             && Random::Chance(r, Tunable::call(kValueCompoundChance.p()))
         {
             match type_ {
-                js_type::kNumber => return Self::BinaryOperation(this, depth.wrapping_add(1)),
-                js_type::kBoolean => return Self::Comparison(this, depth.wrapping_add(1)),
+                js_type::kNumber => return Self::BinaryOperation(this, depth + 1),
+                js_type::kBoolean => return Self::Comparison(this, depth + 1),
                 js_type::kString => {
                     let id = Self::Variable(this, js_type::kString);
                     if !id.is_null() {
@@ -1453,7 +1453,7 @@ impl CodeGen {
                             as *mut Expression;
                     }
                 }
-                js_type::kUnknown => return Self::Expression(this, depth.wrapping_add(1)),
+                js_type::kUnknown => return Self::Expression(this, depth + 1),
                 _ => {}
             }
         }
@@ -1509,9 +1509,9 @@ impl CodeGen {
             return Self::Value(this, js_type::kUnknown, depth);
         }
         match Random::Index(r, 12) {
-            0 => Self::BinaryOperation(this, depth.wrapping_add(1)),
-            1 => Self::Comparison(this, depth.wrapping_add(1)),
-            2 => Self::UnaryOperation(this, depth.wrapping_add(1)),
+            0 => Self::BinaryOperation(this, depth + 1),
+            1 => Self::Comparison(this, depth + 1),
+            2 => Self::UnaryOperation(this, depth + 1),
             3 => Self::BuiltinCall(this),
             4 => {
                 let object = Self::ObjectLike(this);
@@ -1528,20 +1528,18 @@ impl CodeGen {
             7 => Self::CallWithArguments(this, Self::Callable(this), 3) as *mut Expression,
             8 => Cond(
                 Self::tree(this),
-                Self::Condition(this, depth.wrapping_add(1)),
-                Self::Value(this, js_type::kUnknown, depth.wrapping_add(1)),
-                Self::Value(this, js_type::kUnknown, depth.wrapping_add(1)),
+                Self::Condition(this, depth + 1),
+                Self::Value(this, js_type::kUnknown, depth + 1),
+                Self::Value(this, js_type::kUnknown, depth + 1),
             ) as *mut Expression,
             9 => Logical(
                 Self::tree(this),
                 Self::RandomLogicalOp(r),
-                Self::Value(this, js_type::kUnknown, depth.wrapping_add(1)),
-                Self::Value(this, js_type::kUnknown, depth.wrapping_add(1)),
+                Self::Value(this, js_type::kUnknown, depth + 1),
+                Self::Value(this, js_type::kUnknown, depth + 1),
             ) as *mut Expression,
-            10 => {
-                Unary(Self::tree(this), unary_op::kTypeof, Self::Value(this, js_type::kUnknown, depth.wrapping_add(1)))
-                    as *mut Expression
-            }
+            10 => Unary(Self::tree(this), unary_op::kTypeof, Self::Value(this, js_type::kUnknown, depth + 1))
+                as *mut Expression,
             _ => Self::Literal(this, js_type::kUnknown),
         }
     }
@@ -2374,19 +2372,19 @@ impl CodeGen {
             if type_ != js_type::kUnknown
                 && *(&raw mut counts as *mut i32).offset(i as isize) >= Tunable::AsInt(kParametersTypeThreshold.p())
             {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut candidates, type_);
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut candidates, type_);
             }
         }
         *ret = vector_JsType::new();
         let _types = rt::guard(ret);
-        vector_JsType::__Cr_reserve_usize_4df19(ret, count.max(0) as usize);
+        vector_JsType::__Cr_reserve_usize_eb3ed(ret, count.max(0) as usize);
         for _ in 0..count {
             if vector_JsType::empty(&raw const candidates)
                 || Random::Chance(r, Tunable::call(kParametersUntypedChance.p()))
             {
-                vector_JsType::__Cr_push_back_T_780bf(ret, js_type::kUnknown);
+                vector_JsType::__Cr_push_back_T_65ae3(ret, js_type::kUnknown);
             } else {
-                vector_JsType::__Cr_push_back_T_7444b(ret, *Random::Pick_83::<JsType>(r, &raw mut candidates));
+                vector_JsType::__Cr_push_back_T_6a5d9(ret, *Random::Pick_83::<JsType>(r, &raw mut candidates));
             }
         }
         core::mem::forget(_types);
@@ -2420,9 +2418,9 @@ impl CodeGen {
                 Self::ParameterTypes(t_1.p(), this, count);
                 vector_JsType::__Cr_op_assign_T_3184f(&raw mut param_types, t_1.live());
             }
-            vector_JsType::__Cr_op_assign_T_d372b(types, &raw const param_types);
+            vector_JsType::__Cr_op_assign_T_13919(types, &raw const param_types);
         } else {
-            vector_JsType::assign_usize_T(&raw mut param_types, count.max(0) as usize, &js_type::kUnknown);
+            vector_JsType::__Cr_assign_usize_T_28f95(&raw mut param_types, count.max(0) as usize, &js_type::kUnknown);
         }
         // A default value sees the enclosing variables and the earlier parameters.
         let mut defaults = Self::new(nested);
@@ -3423,7 +3421,7 @@ impl CodeGen {
                         &raw mut args,
                         Self::Value(this, js_type::kUnknown, 1),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return Call(
                     Self::tree(this),

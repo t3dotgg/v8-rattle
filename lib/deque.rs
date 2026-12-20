@@ -729,7 +729,7 @@ impl<_ValueType: Copy> __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _
             } else {
                 let z: isize = (N - 1).wrapping_sub(__n);
                 (*this).__m_iter_ = (*this).__m_iter_.offset((z / N).wrapping_neg());
-                (*this).__ptr_ = (*(*this).__m_iter_).offset((N - 1).wrapping_sub(z % N));
+                (*this).__ptr_ = (*(*this).__m_iter_).offset(N - 1 - z % N);
             }
         }
         this
@@ -964,7 +964,7 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn __alloc(this: *mut Self) -> *mut allocator<_Tp> { this as *mut allocator<_Tp> }
+    pub unsafe fn __alloc(this: *mut Self) -> *mut allocator<_Tp> { &raw mut (*this).__map_ as *mut allocator<_Tp> }
 
     // iterators:
 

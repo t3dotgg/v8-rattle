@@ -16,8 +16,8 @@ impl ZoneList<CharacterRange> {
         let element = *Self::at(this, i);
         (*this).length_ = (*this).length_.wrapping_sub(1);
         while i < (*this).length_ {
-            *(*this).data_.offset(i as isize) = *(*this).data_.offset(i.wrapping_add(1) as isize);
-            i = i.wrapping_add(1);
+            *(*this).data_.offset(i as isize) = *(*this).data_.offset((i + 1) as isize);
+            i += 1;
         }
         element
     }

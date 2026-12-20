@@ -126,7 +126,7 @@ pub unsafe fn CheckDescriptorArrayLookups(
         rt::check!(index.is_found(), V8_Fatal, c"index.is_found()");
         let _cmp = CmpEQImpl_usize_u32(i, index.as_uint32());
         rt::check!(_cmp, V8_Fatal, c"i == index.as_uint32()");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Test CSA implementation.
     if !(*v8_flags.p()).jitless.to_bool() {
@@ -145,7 +145,7 @@ pub unsafe fn CheckDescriptorArrayLookups(
                 Smi::ToInt(name_index.internal_op_deref_const_1a7e3()),
             );
             rt::check!(_cmp, V8_Fatal, c"DescriptorArray::ToKeyIndex(static_cast<int>(i)) == Smi::ToInt(*name_index)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -173,7 +173,7 @@ pub unsafe fn CheckTransitionArrayLookups(
         rt::check!(!map.base.is_null(), V8_Fatal, c"!map.is_null()");
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(expected_map, map);
         rt::check!(_cmp, V8_Fatal, c"expected_map == map");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Test CSA implementation.
     if !(*v8_flags.p()).jitless.to_bool() {
@@ -197,7 +197,7 @@ pub unsafe fn CheckTransitionArrayLookups(
                 transition_map.internal_op_deref_const_1a7e3(),
             );
             rt::check!(_cmp, V8_Fatal, c"*expected_map == *transition_map");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -462,7 +462,7 @@ impl DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test {
                 OMIT_TRANSITION,
             )
             .ToHandleChecked();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let csa_lookup = CreateCsaDescriptorArrayLookup(isolate);
         CheckDescriptorArrayLookups(isolate, map, &raw mut names, csa_lookup);
@@ -621,7 +621,7 @@ impl DescriptorArrayTest_DescriptorArrayHashCollision_Test {
                 OMIT_TRANSITION,
             )
             .ToHandleChecked();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let csa_lookup = CreateCsaDescriptorArrayLookup(isolate);
         CheckDescriptorArrayLookups(isolate, map, &raw mut names, csa_lookup);
@@ -777,7 +777,7 @@ impl DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test {
             )
             .ToHandleChecked();
             vector_Handle_Map::__Cr_push_back_T_7444b(&raw mut maps, map);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let csa_lookup = CreateCsaTransitionArrayLookup(isolate);
         let transition_array = Handle::<TransitionArray>::internal_new_T_Isolate_ptr_8d6f3(
@@ -942,7 +942,7 @@ impl DescriptorArrayTest_TransitionArrayHashCollision_Test {
             )
             .ToHandleChecked();
             vector_Handle_Map::__Cr_push_back_T_7444b(&raw mut maps, map);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let csa_lookup = CreateCsaTransitionArrayLookup(isolate);
         let transition_array = Handle::<TransitionArray>::internal_new_T_Isolate_ptr_8d6f3(

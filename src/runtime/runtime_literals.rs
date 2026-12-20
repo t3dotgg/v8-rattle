@@ -284,7 +284,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                             i,
                         ),
                     ) as usize);
-                    let raw = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                    let raw = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                         { NameDictionary::kEntryValueIndex },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -313,17 +313,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                         return MaybeHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
                     }
                     if copying {
-                        Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                            { NameDictionary::kEntryValueIndex },
-                            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                        >(
-                            dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                            key_index,
-                            Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base),
-                            UPDATE_WRITE_BARRIER,
-                        );
+                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dict.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, key_index, Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base), UPDATE_WRITE_BARRIER);
                     }
                 }
             }
@@ -405,17 +395,18 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                 while begin_2.op_ne(end_2) {
                     'next: {
                         let i = InternalIndex::op_deref(&raw mut begin_2);
-                        let raw = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-                            { NumberDictionary::kEntryValueIndex },
-                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                            {
-                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
-                            },
-                        >(
-                            element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                            i,
-                        );
+                        let raw =
+                            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                                { NumberDictionary::kEntryValueIndex },
+                                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                                {
+                                    HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                                },
+                            >(
+                                element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                                i,
+                            );
                         if !IsJSObject(raw) {
                             break 'next;
                         }
@@ -436,19 +427,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                             return MaybeHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                                { NumberDictionary::kEntryValueIndex },
-                                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                                {
-                                    HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
-                                },
-                            >(
-                                element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                                i,
-                                Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base),
-                                UPDATE_WRITE_BARRIER,
-                            );
+                            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i, Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base), UPDATE_WRITE_BARRIER);
                         }
                     }
                     InternalIndex::op_inc(&raw mut begin_2);
@@ -649,7 +628,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                             i,
                         ),
                     ) as usize);
-                    let raw = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                    let raw = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                         { NameDictionary::kEntryValueIndex },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -678,17 +657,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                         return MaybeHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
                     }
                     if copying {
-                        Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                            { NameDictionary::kEntryValueIndex },
-                            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                        >(
-                            dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                            key_index,
-                            Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base),
-                            UPDATE_WRITE_BARRIER,
-                        );
+                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dict.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, key_index, Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base), UPDATE_WRITE_BARRIER);
                     }
                 }
             }
@@ -770,17 +739,18 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                 while begin_2.op_ne(end_2) {
                     'next: {
                         let i = InternalIndex::op_deref(&raw mut begin_2);
-                        let raw = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-                            { NumberDictionary::kEntryValueIndex },
-                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                            {
-                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
-                            },
-                        >(
-                            element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                            i,
-                        );
+                        let raw =
+                            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                                { NumberDictionary::kEntryValueIndex },
+                                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                                {
+                                    HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                                },
+                            >(
+                                element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                                i,
+                            );
                         if !IsJSObject(raw) {
                             break 'next;
                         }
@@ -801,19 +771,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                             return MaybeHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-                                { NumberDictionary::kEntryValueIndex },
-                                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                                {
-                                    HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
-                                },
-                            >(
-                                element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                                i,
-                                Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base),
-                                UPDATE_WRITE_BARRIER,
-                            );
+                            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(element_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i, Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base), UPDATE_WRITE_BARRIER);
                         }
                     }
                     InternalIndex::op_inc(&raw mut begin_2);
@@ -1268,7 +1226,7 @@ impl ObjectBoilerplateDescriptionIterator {
                     (*this).allocation_,
                 ));
                 if will_revisit {
-                    SmallVector_Handle_Object_4::push_back(&raw mut (*this).materialized_values_, value);
+                    SmallVector_Handle_Object_4::base_push_back_T_935c9(&raw mut (*this).materialized_values_, value);
                 }
             } else {
                 let mut obj_desc = Handle::<ObjectBoilerplateDescription>::new();
@@ -1280,7 +1238,10 @@ impl ObjectBoilerplateDescriptionIterator {
                         (*this).allocation_,
                     ));
                     if will_revisit {
-                        SmallVector_Handle_Object_4::push_back(&raw mut (*this).materialized_values_, value);
+                        SmallVector_Handle_Object_4::base_push_back_T_935c9(
+                            &raw mut (*this).materialized_values_,
+                            value,
+                        );
                     }
                 }
             }

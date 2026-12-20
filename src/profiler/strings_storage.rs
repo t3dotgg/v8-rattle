@@ -19,7 +19,7 @@ use crate::src::base::hashmap::{
 use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailure_usize;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::{SmallVector_i8_128, base_kInlineSize_2d434};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_2d434};
 use crate::src::base::strings::{StrNCpy, VSNPrintF};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_d161b;
@@ -94,15 +94,15 @@ impl StringsStorage {
             return rt::EMPTY.as_ptr();
         }
         let capacity = (AstRawString::length(src) as u32).wrapping_mul(Utf8::kMaxEncodedSize) as usize;
-        rt::local!(utf8_buffer, SmallVector_i8_128);
-        SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(utf8_buffer);
+        rt::local!(utf8_buffer, base_SmallVector_fb147<i8, 128>);
+        <base_SmallVector_fb147<i8, 128>>::ctor::<{ base_kInlineSize_2d434 }>(utf8_buffer);
         let _utf8_buffer = rt::guard(utf8_buffer);
-        SmallVector_i8_128::resize_no_init(utf8_buffer, capacity.wrapping_add(1));
+        <base_SmallVector_fb147<i8, 128>>::base_resize_no_init_usize_0c420(utf8_buffer, capacity + 1);
         let bytes_written: usize = if AstRawString::is_one_byte(src) {
             // Characters in 0x80..0xFF need to be expanded to two bytes in UTF-8.
             Utf8::Encode_u8(
                 base_Vector_d161b::<u8>::new_T_usize(AstRawString::raw_data(src), AstRawString::length(src) as usize),
-                SmallVector_i8_128::data(utf8_buffer),
+                <base_SmallVector_fb147<i8, 128>>::data(utf8_buffer),
                 capacity,
                 /* write_null= */ false,
                 /* replace_invalid_utf8= */ true,
@@ -114,23 +114,23 @@ impl StringsStorage {
                     AstRawString::raw_data(src) as *const u16,
                     AstRawString::length(src) as usize,
                 ),
-                SmallVector_i8_128::data(utf8_buffer),
+                <base_SmallVector_fb147<i8, 128>>::data(utf8_buffer),
                 capacity,
                 /* write_null= */ false,
                 /* replace_invalid_utf8= */ true,
             )
             .bytes_written
         };
-        *SmallVector_i8_128::op_index(utf8_buffer, bytes_written) = 0;
+        *<base_SmallVector_fb147<i8, 128>>::op_index(utf8_buffer, bytes_written) = 0;
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        let entry = Self::GetEntry(this, SmallVector_i8_128::data(utf8_buffer), bytes_written);
+        let entry = Self::GetEntry(this, <base_SmallVector_fb147<i8, 128>>::data(utf8_buffer), bytes_written);
         if (*entry).value.is_null() {
             let mut dst = rt::room!(UniqueArray<i8>);
             <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut dst, bytes_written.wrapping_add(1));
             let _dst = rt::guard(&raw mut dst);
             StrNCpy(
                 <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const dst),
-                SmallVector_i8_128::data(utf8_buffer),
+                <base_SmallVector_fb147<i8, 128>>::data(utf8_buffer),
                 checked_cast_u32_CheckOnFailure_usize(bytes_written),
             );
             *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const dst, bytes_written) = 0;

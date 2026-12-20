@@ -313,7 +313,7 @@ impl PossiblyEmptyBuckets {
         if Self::IsAllocated(this) {
             let word_idx = bucket_index / Self::kBitsPerWord as usize;
             let word = Self::BitmapArray(this).add(word_idx);
-            (*word & 1usize.wrapping_shl((bucket_index % Self::kBitsPerWord as usize) as u32)) != 0
+            (*word & (1 << (bucket_index % Self::kBitsPerWord as usize))) != 0
         } else if bucket_index.wrapping_add(1) < Self::kBitsPerWord as usize {
             ((*this).bitmap_ & 1usize.wrapping_shl(bucket_index.wrapping_add(1) as u32)) != 0
         } else {
@@ -349,7 +349,7 @@ impl PossiblyEmptyBuckets {
     pub unsafe fn InsertAllocated(this: *mut Self, bucket_index: usize) {
         let word_idx = bucket_index / Self::kBitsPerWord as usize;
         let word = Self::BitmapArray(this).add(word_idx);
-        *word |= 1usize.wrapping_shl((bucket_index % Self::kBitsPerWord as usize) as u32);
+        *word |= 1 << (bucket_index % Self::kBitsPerWord as usize);
     }
 
     #[inline]
@@ -360,6 +360,8 @@ impl PossiblyEmptyBuckets {
     #[inline]
     pub unsafe fn BitmapArray(this: *mut Self) -> *mut usize { ((*this).bitmap_ & !Self::kPointerTag) as *mut usize }
 }
+
+const _: () = assert!(size_of::<PossiblyEmptyBuckets>() == kSystemPointerSize as usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

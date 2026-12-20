@@ -11,8 +11,8 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_bef9, ConditionWithHint, GraphEmitter_f57e, ReducerBase, kUnknown,
-    turboshaft_Label_6dde7,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_bef9, ConditionWithHint, GraphEmitter_f57e,
+    ReducerBase, kUnknown, turboshaft_Label_6dde7,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     builtin_Add_Arguments, builtin_BitwiseAnd_Arguments, builtin_BitwiseNot_Arguments, builtin_BitwiseOr_Arguments,
@@ -31,7 +31,6 @@ use crate::src::compiler::turboshaft::operations::{
     object_is_op_input_assumptions, object_is_op_kind,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::copies::lib::tuple::get_1_bool_V_Object;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_number::HeapNumber;
@@ -73,7 +72,7 @@ impl JSGenericLoweringReducer_eca8 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_bef9 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_bef9
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_bef9
     }
 
     #[inline]
@@ -729,8 +728,7 @@ impl JSGenericLoweringReducer_eca8 {
             }
             _ => {}
         }
-        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_14410(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
-        let result = get_1_bool_V_Object(&raw mut parts);
-        (*result).base
+        let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_14410(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug()).parts_cfde7().1;
+        result.base
     }
 }

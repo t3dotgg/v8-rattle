@@ -106,7 +106,7 @@ impl OperandConversion_Registers_Test {
             let reg2 = Register::FromOperand(operand2 as i32);
             let _cmp = base_CmpEQImpl_T_T_424_52daf(i, reg2.index());
             rt::check!(_cmp, V8_Fatal, c"i == reg2.index()");
-            i = i.wrapping_add(step);
+            i += step;
         }
     }
 }
@@ -324,7 +324,7 @@ impl OperandConversion_RegistersParametersNoOverlap_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let register_count: i32 = 128;
         let parameter_count: i32 = 100;
-        let register_space_size = bit_ceil_u32(register_count.wrapping_add(parameter_count) as u32);
+        let register_space_size = bit_ceil_u32((register_count + parameter_count) as u32);
         rt::local!(operand_count, vector_JsType);
         vector_JsType::__Cr_ctor_usize_4b223(operand_count, register_space_size as usize);
         let _operand_count = rt::guard(operand_count);
@@ -339,7 +339,7 @@ impl OperandConversion_RegistersParametersNoOverlap_Test {
             *p_1 = (*p_1).wrapping_add(1);
             let _cmp = CmpEQImpl_u8_i32(*vector_JsType::op_index(operand_count, index as usize), 1);
             rt::check!(_cmp, V8_Fatal, c"operand_count[index] == 1");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < parameter_count {
@@ -352,7 +352,7 @@ impl OperandConversion_RegistersParametersNoOverlap_Test {
             *p_2 = (*p_2).wrapping_add(1);
             let _cmp = CmpEQImpl_u8_i32(*vector_JsType::op_index(operand_count, index as usize), 1);
             rt::check!(_cmp, V8_Fatal, c"operand_count[index] == 1");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -455,24 +455,19 @@ impl OperandScaling_ScalableAndNonScalable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for operand_scale in rt::values_in(OperandScaling_ScalableAndNonScalable_Test_TestBody_kOperandScales.p()) {
             let scale = operand_scale as i32;
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                Bytecodes::Size(bytecode::kCallRuntime, operand_scale),
-                (1i32 + 2).wrapping_add(2i32.wrapping_mul(scale)),
-            );
+            let _cmp =
+                base_CmpEQImpl_T_T_424_52daf(Bytecodes::Size(bytecode::kCallRuntime, operand_scale), 1 + 2 + 2 * scale);
             rt::check!(_cmp, V8_Fatal, c"Bytecodes::Size(Bytecode::kCallRuntime, operand_scale) == 1 + 2 + 2 * scale");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Bytecodes::Size(bytecode::kCreateObjectLiteral, operand_scale),
-                1i32.wrapping_add(2i32.wrapping_mul(scale)).wrapping_add(1),
+                1 + 2 * scale + 1,
             );
             rt::check!(
                 _cmp,
                 V8_Fatal,
                 c"Bytecodes::Size(Bytecode::kCreateObjectLiteral, operand_scale) == 1 + 2 * scale + 1"
             );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                Bytecodes::Size(bytecode::kTestIn, operand_scale),
-                1i32.wrapping_add(2i32.wrapping_mul(scale)),
-            );
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(Bytecodes::Size(bytecode::kTestIn, operand_scale), 1 + 2 * scale);
             rt::check!(_cmp, V8_Fatal, c"Bytecodes::Size(Bytecode::kTestIn, operand_scale) == 1 + 2 * scale");
         }
     }
@@ -3740,9 +3735,9 @@ impl Bytecodes_PrefixMappings_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"prefix".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"prefix\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const prefix,
                             ),

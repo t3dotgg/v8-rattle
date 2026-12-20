@@ -164,7 +164,7 @@ impl ThreadsTest_ThreadIdValidation_Test {
         });
         let _threads = rt::guard(threads);
         rt::local!(refs, vector_ThreadId);
-        vector_ThreadId::__Cr_ctor_usize_T_653eb(refs, kNThreads as usize, &ThreadId::Invalid());
+        vector_ThreadId::__Cr_ctor_usize_T_ba0b3(refs, kNThreads as usize, &ThreadId::Invalid());
         let _refs = rt::guard(refs);
         rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
@@ -181,7 +181,7 @@ impl ThreadsTest_ThreadIdValidation_Test {
                 &mut rt::scoped(make_unique_ThreadIdValidationThread_0(prev as *mut Thread, refs, i as u32, semaphore))
                     .0,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         rt::check!(Thread::Start((*threads)[0].op_arrow() as *mut Thread), V8_Fatal, c"threads[0]->Start()");
         for _ in 0..kNThreads {

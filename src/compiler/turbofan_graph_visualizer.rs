@@ -11,12 +11,10 @@ use crate::imports::strcmp;
 use crate::include::v8_platform::Platform;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::replace::replace;
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_3a4c};
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::lib::__utility::pair::__Cr_get_T_610_04e97;
 use crate::lib::__vector::vector::{
     vector_BigO, vector_Handle_SharedFunctionInfo, vector_InlinedFunctionHolder, vector_WasmFunction, vector_i32,
 };
@@ -28,7 +26,7 @@ use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
 use crate::lib::string::basic_string;
-use crate::lib::unordered_map::{__hash_map_iterator, unordered_map_i32_usize};
+use crate::lib::unordered_map::unordered_map_i32_usize;
 use crate::src::base::bit_field::{
     AddressingModeField, ArchOpcodeField, FlagsConditionField, FlagsModeField, base_kShift_185f4, base_kShift_28f21,
     base_kShift_c9e3a, base_kShift_f0bc7,
@@ -103,6 +101,7 @@ use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmTrustedInstan
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneStack, ZoneVector};
+use rt::offset_of;
 
 pub unsafe fn get_cached_trace_turbo_filename(info: *mut OptimizedCompilationInfo) -> *const i8 {
     if OptimizedCompilationInfo::trace_turbo_filename(info).is_null() {
@@ -121,7 +120,7 @@ pub unsafe fn get_cached_trace_turbo_filename(info: *mut OptimizedCompilationInf
 
 impl TurboJsonFile {
     pub unsafe fn ctor(this: *mut Self, info: *mut OptimizedCompilationInfo, mode: u32) {
-        ios::ctor((this as *mut u8).add(176) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, TurboJsonFile_VTT.p() as *const *const rt::Table, info, mode);
     }
 
@@ -138,7 +137,7 @@ impl TurboJsonFile {
 
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, TurboJsonFile_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(176) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
@@ -151,7 +150,7 @@ impl TurboJsonFile {
 
 impl TurboCfgFile {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        ios::ctor((this as *mut u8).add(176) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, TurboCfgFile_VTT.p() as *const *const rt::Table, isolate);
     }
 
@@ -174,7 +173,7 @@ impl TurboCfgFile {
 
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, TurboCfgFile_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(176) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
@@ -222,7 +221,10 @@ pub unsafe fn JsonPrintBytecodeSource(
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
-        Print_1_usize_ostream_ref(feedback_vector.base.base, (stream as *mut u8).add(16) as *mut ostream);
+        Print_1_usize_ostream_ref(
+            feedback_vector.base.base,
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        );
         rt::local!(newlines_re, regex);
         regex::ctor_i8_ptr(newlines_re, c"\n+".as_ptr(), ECMAScript);
         let _newlines_re = rt::guard(newlines_re);
@@ -569,14 +571,13 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
     let mut source_map = unordered_map_i32_usize::new();
     let _source_map = rt::guard(&raw mut source_map);
     for mut pos in rt::values(positions.begin(), positions.end()) {
-        let mut parts = unordered_map_i32_usize::emplace_i32_ref_usize(
+        let inserted = unordered_map_i32_usize::emplace_i32_ref_usize(
             &raw mut source_map,
             &raw mut pos.inlinee_func_index,
             &mut vector_i32::size(&raw const sources),
-        );
-        let inserted =
-            __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_3a4c>>, bool>(&raw mut parts);
-        if *inserted {
+        )
+        .second;
+        if inserted {
             // The function wasn't inlined yet. Add a new entry to the sources.
             // The hashmap stores the index to the entry in the source map.
             vector_i32::__Cr_push_back_T_7444b(&raw mut sources, pos.inlinee_func_index);
@@ -633,12 +634,12 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
                 std::ptr::null_mut::<vector_BigO>(),
             );
             {
-                rt::temp!(t_1, JSONEscaped);
-                JSONEscaped::ctor_ostringstream_ref(t_1.p(), wasm_str);
-                op_shl_char_traits_i8_i8_ptr(crate::src::base::string_format::op_shl(os, t_1.live()), c"\"}".as_ptr());
+                rt::temp!(t_2, JSONEscaped);
+                JSONEscaped::ctor_ostringstream_ref(t_2.p(), wasm_str);
+                op_shl_char_traits_i8_i8_ptr(crate::src::base::string_format::op_shl(os, t_2.live()), c"\"}".as_ptr());
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"},\n".as_ptr());
     // Print inlining mappings.
@@ -679,7 +680,7 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
             ),
             c"}".as_ptr(),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1134,7 +1135,7 @@ impl JSONGraphWriter {
                 }
                 Self::PrintEdge(this, node, i, input);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1254,7 +1255,7 @@ impl GraphC1Visualizer {
         let mut i: i32 = 0;
         while i < (*this).indent_ {
             op_shl_char_traits_i8_i8_ptr((*this).os_, c"  ".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1367,7 +1368,7 @@ impl GraphC1Visualizer {
             op_shl_char_traits_i8_i8_ptr((*this).os_, c" ".as_ptr());
             Self::PrintNodeId(this, (*i).op_deref());
             Node_Inputs_const_iterator::op_inc(i);
-            count = count.wrapping_sub(1);
+            count -= 1;
         }
     }
 
@@ -1569,7 +1570,7 @@ impl GraphC1Visualizer {
                             Self::PrintNode(this, BasicBlock::control_input(current));
                         } else {
                             op_shl_char_traits_i8_i8_ptr(
-                                ostream::op_shl_i32((*this).os_, (-1i32).wrapping_sub(BasicBlock::rpo_number(current))),
+                                ostream::op_shl_i32((*this).os_, -1 - BasicBlock::rpo_number(current)),
                                 c" Goto".as_ptr(),
                             );
                         }
@@ -1608,7 +1609,7 @@ impl GraphC1Visualizer {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1881,8 +1882,11 @@ pub unsafe fn op_shl_AsRPO_ref(os: *mut ostream, ar: *const AsRPO) -> *mut ostre
     // the node itself, if there are no cycles. Any cycles are broken
     // arbitrarily.
 
-    let mut state =
-        ZoneVector::<u8>::new_usize_T_Zone_ptr(TFGraph::NodeCount((*ar).graph), kUnvisited as u8, local_zone);
+    let mut state = ZoneVector::<u8>::internal_new_usize_T_Zone_ptr_47b1f(
+        TFGraph::NodeCount((*ar).graph),
+        kUnvisited as u8,
+        local_zone,
+    );
     let mut stack = ZoneStack::<*mut Node>::new(local_zone);
     let _stack = rt::guard(&raw mut stack);
     stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_fe67f::<64>(&raw mut stack.base, &mut TFGraph::end((*ar).graph));
@@ -2070,7 +2074,7 @@ pub unsafe fn PrintScheduledGraph(os: *mut ostream, schedule: *const Schedule) {
             }
             ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2374,7 +2378,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
             stringstream::ctor(tooltip);
             let _tooltip = rt::guard(tooltip);
             crate::src::compiler::backend::instruction::op_shl(
-                (tooltip as *mut u8).add(16) as *mut ostream,
+                (tooltip as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &InstructionSequence::GetConstant(code, vreg),
             );
             {
@@ -2423,7 +2427,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                     stringstream::ctor(tooltip);
                     let _tooltip_2 = rt::guard(tooltip);
                     crate::src::compiler::backend::instruction::op_shl(
-                        (tooltip as *mut u8).add(16) as *mut ostream,
+                        (tooltip as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         &InstructionSequence::GetImmediate(code, imm),
                     );
                     {
@@ -2589,7 +2593,7 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
             }
             op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"],".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"\"outputs\": [".as_ptr());
@@ -2604,7 +2608,7 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
             os,
             &InstructionOperandAsJSON { op_: Instruction::OutputAt_const(instr, i), code_: (*i_json).code_ },
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"],".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"\"inputs\": [".as_ptr());
@@ -2619,7 +2623,7 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
             os,
             &InstructionOperandAsJSON { op_: Instruction::InputAt_const(instr, i), code_: (*i_json).code_ },
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"],".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"\"temps\": [".as_ptr());
@@ -2634,7 +2638,7 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
             os,
             &InstructionOperandAsJSON { op_: Instruction::TempAt_const(instr, i), code_: (*i_json).code_ },
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
@@ -2771,7 +2775,7 @@ pub unsafe fn op_shl_InstructionSequenceAsJSON_ref(
                 code_: code,
             },
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
     os
@@ -2803,23 +2807,23 @@ unsafe extern "C" fn TurboJsonFile_VTABLE_1(p0: *mut TurboJsonFile) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn TurboJsonFile_VTABLE_2(p0: *mut ios) {
-    TurboJsonFile::dtor((p0 as *mut u8).sub(176) as *mut TurboJsonFile)
+    TurboJsonFile::dtor((p0 as *mut u8).sub(offset_of!(TurboJsonFile, base)) as *mut TurboJsonFile)
 }
 unsafe extern "C" fn TurboJsonFile_VTABLE_3(p0: *mut ios) {
-    TurboJsonFile::dtor((p0 as *mut u8).sub(176) as *mut TurboJsonFile);
-    rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+    TurboJsonFile::dtor((p0 as *mut u8).sub(offset_of!(TurboJsonFile, base)) as *mut TurboJsonFile);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(TurboJsonFile, base)) as *mut rt::c_void);
 }
 pub static TurboJsonFile_VTABLE: rt::Const<(rt::VTableOf<TurboJsonFile_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [176],
+            offsets: [offset_of!(TurboJsonFile, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: TurboJsonFile_vtable { destroy: TurboJsonFile_VTABLE_0, delete: TurboJsonFile_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-176],
-            offset_to_top: -176,
+            offsets: [-(offset_of!(TurboJsonFile, base) as isize)],
+            offset_to_top: -(offset_of!(TurboJsonFile, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: TurboJsonFile_VTABLE_2, delete: TurboJsonFile_VTABLE_3 },
         },
@@ -2830,10 +2834,12 @@ unsafe extern "C" fn TurboJsonFile_VTT_1(p0: *mut ofstream) {
     ofstream::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn TurboJsonFile_VTT_2(p0: *mut ios) { ofstream::dtor((p0 as *mut u8).sub(176) as *mut ofstream) }
+unsafe extern "C" fn TurboJsonFile_VTT_2(p0: *mut ios) {
+    ofstream::dtor((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream)
+}
 unsafe extern "C" fn TurboJsonFile_VTT_3(p0: *mut ios) {
-    ofstream::dtor((p0 as *mut u8).sub(176) as *mut ofstream);
-    rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+    ofstream::dtor((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut rt::c_void);
 }
 unsafe extern "C" fn TurboJsonFile_VTT_4(p0: *mut ostream) { ostream::dtor(p0) }
 unsafe extern "C" fn TurboJsonFile_VTT_5(p0: *mut ostream) {
@@ -2910,10 +2916,12 @@ unsafe extern "C" fn TurboCfgFile_VTT_1(p0: *mut ofstream) {
     ofstream::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn TurboCfgFile_VTT_2(p0: *mut ios) { ofstream::dtor((p0 as *mut u8).sub(176) as *mut ofstream) }
+unsafe extern "C" fn TurboCfgFile_VTT_2(p0: *mut ios) {
+    ofstream::dtor((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream)
+}
 unsafe extern "C" fn TurboCfgFile_VTT_3(p0: *mut ios) {
-    ofstream::dtor((p0 as *mut u8).sub(176) as *mut ofstream);
-    rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+    ofstream::dtor((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut rt::c_void);
 }
 unsafe extern "C" fn TurboCfgFile_VTT_4(p0: *mut ostream) { ostream::dtor(p0) }
 unsafe extern "C" fn TurboCfgFile_VTT_5(p0: *mut ostream) {
@@ -2971,23 +2979,23 @@ unsafe extern "C" fn TurboCfgFile_VTABLE_1(p0: *mut TurboCfgFile) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn TurboCfgFile_VTABLE_2(p0: *mut ios) {
-    TurboCfgFile::dtor((p0 as *mut u8).sub(176) as *mut TurboCfgFile)
+    TurboCfgFile::dtor((p0 as *mut u8).sub(offset_of!(TurboCfgFile, base)) as *mut TurboCfgFile)
 }
 unsafe extern "C" fn TurboCfgFile_VTABLE_3(p0: *mut ios) {
-    TurboCfgFile::dtor((p0 as *mut u8).sub(176) as *mut TurboCfgFile);
-    rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+    TurboCfgFile::dtor((p0 as *mut u8).sub(offset_of!(TurboCfgFile, base)) as *mut TurboCfgFile);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(TurboCfgFile, base)) as *mut rt::c_void);
 }
 pub static TurboCfgFile_VTABLE: rt::Const<(rt::VTableOf<TurboCfgFile_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [176],
+            offsets: [offset_of!(TurboCfgFile, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: TurboCfgFile_vtable { destroy: TurboCfgFile_VTABLE_0, delete: TurboCfgFile_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-176],
-            offset_to_top: -176,
+            offsets: [-(offset_of!(TurboCfgFile, base) as isize)],
+            offset_to_top: -(offset_of!(TurboCfgFile, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: TurboCfgFile_VTABLE_2, delete: TurboCfgFile_VTABLE_3 },
         },

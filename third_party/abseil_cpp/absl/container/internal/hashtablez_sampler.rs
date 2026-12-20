@@ -99,13 +99,13 @@ pub unsafe fn TriggerHashtablezConfigListener() {
 /// Returns a global Sampler.
 pub unsafe fn GlobalHashtablezSampler() -> *mut HashtablezSampler {
     if GlobalHashtablezSampler_sampler_guard.begin() {
-        NoDestructor::<HashtablezSampler, 704>::absl_ctor_0_121_57627(GlobalHashtablezSampler_sampler.p());
+        NoDestructor::<HashtablezSampler>::absl_ctor_0_121_57627(GlobalHashtablezSampler_sampler.p());
         GlobalHashtablezSampler_sampler_guard.end();
     }
-    NoDestructor::<HashtablezSampler, 704>::op_deref(GlobalHashtablezSampler_sampler.p())
+    NoDestructor::<HashtablezSampler>::op_deref(GlobalHashtablezSampler_sampler.p())
 }
 
-pub static GlobalHashtablezSampler_sampler: rt::Global<NoDestructor<HashtablezSampler, 704>> = rt::Global::zeroed();
+pub static GlobalHashtablezSampler_sampler: rt::Global<NoDestructor<HashtablezSampler>> = rt::Global::zeroed();
 
 pub static GlobalHashtablezSampler_sampler_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -249,7 +249,7 @@ pub unsafe fn UnsampleSlow(info: *mut HashtablezInfo) {
 }
 
 pub unsafe fn RecordRehashSlow(info: *mut HashtablezInfo, mut total_probe_length: usize) {
-    total_probe_length = total_probe_length / 16;
+    total_probe_length /= 16;
     <__Cr___atomic_base_65f19<usize>>::store(
         &raw mut (*info).total_probe_length.base.base,
         total_probe_length,
@@ -302,7 +302,7 @@ pub unsafe fn RecordInsertMissSlow(info: *mut HashtablezInfo, hash: usize, dista
     // SwissTables probe in groups of 16, so scale this to count items probes and
     // not offset from desired.
     let mut probe_length = distance_from_desired;
-    probe_length = probe_length / 16;
+    probe_length /= 16;
     __Cr___atomic_base_b8bb1::<usize>::fetch_and_usize(
         &raw mut (*info).hashes_bitwise_and.base,
         hash,

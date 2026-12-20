@@ -388,7 +388,7 @@ impl X64OperandConverter {
         const { assert!(1 == times_2 as i32) };
         const { assert!(2 == times_4 as i32) };
         const { assert!(3 == times_8 as i32) };
-        let scale = (mode as i32).wrapping_sub(one as i32);
+        let scale = mode as i32 - one as i32;
         scale as ScaleFactor
     }
 
@@ -1953,10 +1953,7 @@ impl CodeGenerator {
             kArchRestoreCallerRegisters => {
                 // Don't overwrite the returned value.
                 let bytes = MacroAssembler::PopCallerSaved(Self::masm(this), (*this).fp_mode_, kReturnRegister0);
-                FrameAccessState::IncreaseSPDelta(
-                    Self::frame_access_state(this),
-                    (bytes / kSystemPointerSize).wrapping_neg(),
-                );
+                FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), -(bytes / kSystemPointerSize));
                 (*this).caller_registers_saved_ = false;
             }
             kArchPrepareTailCall => {
@@ -5385,7 +5382,7 @@ impl CodeGenerator {
                     MacroAssembler::Move_XMMRegister_f64(
                         Self::masm(this),
                         kScratchDoubleReg,
-                        (-2147483647i32).wrapping_sub(1) as f64,
+                        (-2147483647i32 - 1) as f64,
                     );
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
@@ -5529,11 +5526,7 @@ impl CodeGenerator {
                     MacroAssembler::Move_Register_isize(Self::masm(this), success_reg, 1);
                     let mut done = Label::new();
                     let mut fail = Label::new();
-                    MacroAssembler::Move_XMMRegister_f32(
-                        Self::masm(this),
-                        kScratchDoubleReg,
-                        (-isize::MAX).wrapping_sub(1) as f32,
-                    );
+                    MacroAssembler::Move_XMMRegister_f32(Self::masm(this), kScratchDoubleReg, (-isize::MAX - 1) as f32);
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -5647,11 +5640,7 @@ impl CodeGenerator {
                     MacroAssembler::Move_Register_isize(Self::masm(this), success_reg, 1);
                     let mut done = Label::new();
                     let mut fail = Label::new();
-                    MacroAssembler::Move_XMMRegister_f64(
-                        Self::masm(this),
-                        kScratchDoubleReg,
-                        (-isize::MAX).wrapping_sub(1) as f64,
-                    );
+                    MacroAssembler::Move_XMMRegister_f64(Self::masm(this), kScratchDoubleReg, (-isize::MAX - 1) as f64);
                     if InstructionOperand::IsFPRegister(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -6942,7 +6931,7 @@ impl CodeGenerator {
                         Assembler::cmpl_Register_Immediate(
                             Self::masm(this) as *mut Assembler,
                             tag,
-                            Immediate::new((tag_range.last as i32).wrapping_sub(tag_range.first as i32)),
+                            Immediate::new(tag_range.last as i32 - tag_range.first as i32),
                         );
                         Assembler::cmovq_Register(
                             Self::masm(this) as *mut Assembler,
@@ -14141,9 +14130,9 @@ impl CodeGenerator {
                     let mut mask: [u32; 4] = [0; 4];
                     let mut j: i32 = 4;
                     while j > 0 {
-                        *(&raw mut mask as *mut u32).offset(j.wrapping_sub(1) as isize) =
+                        *(&raw mut mask as *mut u32).offset((j - 1) as isize) =
                             InstructionOperandConverter::InputUint32(&raw mut i.base, j as usize);
-                        j = j.wrapping_sub(1);
+                        j -= 1;
                     }
                     SetupSimdImmediateInRegister(Self::masm(this), &raw mut mask as *mut u32, tmp_simd);
                     SharedMacroAssemblerBase::Pshufb_XMMRegister(
@@ -14173,12 +14162,12 @@ impl CodeGenerator {
                         let mut k: i32 = 0;
                         while k < 32 {
                             let mut lane = lanes.wrapping_shr(k as u32) as u8;
-                            *(&raw mut mask1 as *mut u32).offset(j.wrapping_sub(2) as isize) |=
+                            *(&raw mut mask1 as *mut u32).offset((j - 2) as isize) |=
                                 (if (lane as i32) < kSimd128Size { lane as i32 } else { 0x80i32 })
                                     .wrapping_shl(k as u32) as u32;
-                            k = k.wrapping_add(8);
+                            k += 8;
                         }
-                        j = j.wrapping_sub(1);
+                        j -= 1;
                     }
                     SetupSimdImmediateInRegister(Self::masm(this), &raw mut mask1 as *mut u32, tmp_simd);
                     SharedMacroAssemblerBase::Pshufb_XMMRegister(
@@ -14209,12 +14198,12 @@ impl CodeGenerator {
                         let mut k: i32 = 0;
                         while k < 32 {
                             let mut lane = lanes.wrapping_shr(k as u32) as u8;
-                            *(&raw mut mask2 as *mut u32).offset(j.wrapping_sub(2) as isize) |=
+                            *(&raw mut mask2 as *mut u32).offset((j - 2) as isize) |=
                                 (if lane as i32 >= kSimd128Size { (lane & 0x0F) as i32 } else { 0x80i32 })
                                     .wrapping_shl(k as u32) as u32;
-                            k = k.wrapping_add(8);
+                            k += 8;
                         }
-                        j = j.wrapping_sub(1);
+                        j -= 1;
                     }
                     SetupSimdImmediateInRegister(Self::masm(this), &raw mut mask2 as *mut u32, tmp_simd);
                     SharedMacroAssemblerBase::Pshufb_XMMRegister(
@@ -18482,7 +18471,7 @@ impl CodeGenerator {
                 &raw mut cases,
                 pair::<i32, *mut Label>::__Cr_new_T_T_155_a811d(
                     InstructionOperandConverter::InputInt32(&raw mut i.base, index),
-                    Self::GetLabel(this, InstructionOperandConverter::InputRpo(&raw mut i.base, index.wrapping_add(1))),
+                    Self::GetLabel(this, InstructionOperandConverter::InputRpo(&raw mut i.base, index + 1)),
                 ),
             );
             index = index.wrapping_add(2);
@@ -18502,7 +18491,7 @@ impl CodeGenerator {
         let mut i = X64OperandConverter::new(this, instr);
         let input = i.base.InputRegister(0);
         let case_count = Instruction::InputCount(instr).wrapping_sub(2) as i32;
-        let cases = Zone::AllocateVector::<*mut Label>(Self::zone(this), case_count as usize);
+        let cases = Zone::internal_AllocateVector_usize_126_c0b9f::<*mut Label>(Self::zone(this), case_count as usize);
         for index in 0..case_count {
             *cases.op_index(index as usize) = Self::GetLabel(
                 this,
@@ -19257,7 +19246,7 @@ impl CodeGenerator {
             || InstructionOperand::IsDoubleStackSlot(dest))
             && dropped_slots == 1
         {
-            FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), dropped_slots.wrapping_neg());
+            FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), -dropped_slots);
             Assembler::popq(Self::masm(this) as *mut Assembler, X64OperandConverter::ToOperand(&raw mut g, dest, 0));
         } else {
             let slot_id = FrameAccessState::GetSPSlotCount(Self::frame_access_state(this)).wrapping_sub(1);
@@ -19951,7 +19940,7 @@ impl CodeGenerator {
         let mut index: usize = 0;
         while index < targets.size() {
             Assembler::dq_Label_ptr(Self::masm(this) as *mut Assembler, *targets.op_index(index));
-            index = index.wrapping_add(1);
+            index += 1;
         }
     }
 }

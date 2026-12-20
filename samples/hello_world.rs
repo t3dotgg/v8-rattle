@@ -70,7 +70,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             // Create a string containing the JavaScript source code.
             let source = String_::NewFromUtf8Literal_i8_array_ref::<21, 21>(
                 isolate,
-                c"'Hello' + ', World!'".as_ptr() as *const [i8; 21],
+                rt::literal(b"'Hello' + ', World!'\0"),
                 new_string_type::kNormal,
             );
             // Compile the source code.

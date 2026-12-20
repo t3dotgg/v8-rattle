@@ -137,7 +137,7 @@ impl MathRandom {
             // Generate random numbers using xorshift128+.
             let random = RandomNumberGenerator::XorShift128(&raw mut state.s0, &raw mut state.s1);
             FixedDoubleArray::set(cache.op_arrow(), i as u32, RandomNumberGenerator::ToDouble(random));
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         PodArrayBase::<MathRandom_State, ByteArray>::internal_set_u32_T_1f921(
             pod.op_arrow() as *mut PodArrayBase<MathRandom_State, ByteArray>,

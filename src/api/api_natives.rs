@@ -583,7 +583,7 @@ pub unsafe fn ConfigureInstance_FunctionTemplateInfo(
             ),
             isolate,
         );
-        i = i.wrapping_add(1);
+        i += 1;
         let bit = TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
             properties.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                 as *const TaggedArrayBase_ArrayList_Object_HeapObject,
@@ -832,7 +832,7 @@ pub unsafe fn ConfigureInstance_ObjectTemplateInfo(
             ),
             isolate,
         );
-        i = i.wrapping_add(1);
+        i += 1;
         let bit = TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
             properties.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                 as *const TaggedArrayBase_ArrayList_Object_HeapObject,

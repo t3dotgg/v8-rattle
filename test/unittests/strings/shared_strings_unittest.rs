@@ -24,7 +24,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_u16_array,
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair_158c};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair_158c};
 use crate::lib::__vector::vector::{vector_Handle_FixedArray, vector_OneByteResource_ptr, vector_TwoByteResource_ptr};
 use crate::lib::source_location::source_location;
 use crate::lib::string::basic_string;
@@ -35,7 +35,7 @@ use crate::src::base::logging::{
 };
 use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_d3509};
+use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{OneByteVector, base_VectorOf_T_usize_249_a1b3f, base_Vector_02473, base_Vector_d161b};
 use crate::src::common::globals::{AllocationHint, allocation_type, garbage_collection_reason, garbage_collector};
 use crate::src::copies::base::logging::CmpNEImpl_3cd4;
@@ -43,7 +43,7 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagList, FlagValues, v8_flags};
 use crate::src::flags::save_flags::SaveFlags;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::gc_tracer::{GCTracer, gc_tracer_marking_type};
@@ -81,6 +81,7 @@ use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_cc196, __Cr_source_location___impl_value_e045a,
     __Cr_source_location___impl_value_ecef7,
 };
+use crate::test_::unittests::copies::src::base::unique_array::UniqueCopyOf_Vector_u16;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SharedStringsTest;
 use crate::test_::unittests::heap::heap_utils::{
     ForceEvacuationCandidate, HeapInternalsBase, InvokeMajorGC, InvokeMinorGC,
@@ -94,6 +95,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use rt::offset_of;
 
 // In multi-cage mode we create one cage per isolate
 // and we don't share objects between cages.
@@ -597,7 +599,7 @@ impl ExternalResourceFactory {
             {
                 rt::temp!(t_1, UniqueArray<u16>);
                 rt::temp!(t_2, unique_ptr_u16_array);
-                base_UniqueCopyOf_T_189_d3509::<u16>(t_1.p(), vector);
+                UniqueCopyOf_Vector_u16(t_1.p(), vector);
                 *t_2.p() = <UniqueArray<u16>>::base_ReleaseData_a075d(t_1.live());
                 vector = base_VectorOf_T_usize_249_a1b3f::<u16>(
                     unique_ptr_u16_array::__Cr_release_abd2b(t_2.live()),
@@ -1177,15 +1179,19 @@ pub static WakeupTask_VTABLE: rt::Const<(rt::VTable<WakeupTask_vtable>, rt::VTab
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(WakeupTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
-            destroy: |p0| unsafe { WakeupTask::dtor((p0 as *mut u8).sub(32) as *mut WakeupTask) },
-            delete: |p0| unsafe {
-                WakeupTask::dtor((p0 as *mut u8).sub(32) as *mut WakeupTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+            destroy: |p0| unsafe {
+                WakeupTask::dtor((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_Task)) as *mut WakeupTask)
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            delete: |p0| unsafe {
+                WakeupTask::dtor((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_Task)) as *mut WakeupTask);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_Task)) as *mut rt::c_void);
+            },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -3591,18 +3597,16 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
         // Create a new string on the main isolate and internalize it.
         let kStringLength: i32 = 14;
         let kInternalize = true;
-        let mut parts = CreateSharedOneByteString(main_isolate, main_factory, kStringLength, kInternalize);
-        let shared_string = __Cr_get_T_610_8d36b::<DirectHandle<String_>, MaybeDirectHandle<String_>>(&raw mut parts);
-        let maybe_internalized_string =
-            __Cr_get_T_610_04e97::<DirectHandle<String_>, MaybeDirectHandle<String_>>(&raw mut parts);
-        let main_pre_internalized = (*maybe_internalized_string).ToHandleChecked();
+        let pair_158c { first: shared_string, second: maybe_internalized_string } =
+            CreateSharedOneByteString(main_isolate, main_factory, kStringLength, kInternalize);
+        let main_pre_internalized = maybe_internalized_string.ToHandleChecked();
         rt::check!(
-            String_::IsShared((*shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            String_::IsShared(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
             c"shared_string->IsShared()"
         );
         rt::check!(
-            HeapLayout::InAnySharedSpace((*shared_string).internal_op_deref_const_6bcd5().base),
+            HeapLayout::InAnySharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
             V8_Fatal,
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
@@ -3617,7 +3621,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
             c"!HeapLayout::InAnySharedSpace(*main_pre_internalized)"
         );
         // Internalize shared string on the main isolate.
-        let main_internalized = Factory::InternalizeString_String__DirectHandle_String_(main_factory, *shared_string);
+        let main_internalized = Factory::InternalizeString_String__DirectHandle_String_(main_factory, shared_string);
         // Internalized string is not shared and equal to |main_pre_internalized|
         rt::check!(
             !String_::IsShared(main_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -3638,7 +3642,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
         let _cmp = base_CmpEQImpl_T_T_424_eb435(
             Map::instance_type(
                 HeapObject::map(
-                    (*shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+                    shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
                 )
                 .op_arrow(),
             ),
@@ -3651,20 +3655,20 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
         );
         // Shared string is still shared.
         rt::check!(
-            String_::IsShared((*shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            String_::IsShared(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
             c"shared_string->IsShared()"
         );
         rt::check!(
-            HeapLayout::InAnySharedSpace((*shared_string).internal_op_deref_const_6bcd5().base),
+            HeapLayout::InAnySharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
             V8_Fatal,
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
-        CheckSharedStringIsEqualCopy(*shared_string, main_internalized);
+        CheckSharedStringIsEqualCopy(shared_string, main_internalized);
         // All strings have the same, valid hash.
         rt::check!(
             Name::IsHashFieldComputed(Name::raw_hash_field(
-                (*shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
+                shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
             )),
             V8_Fatal,
             c"String::IsHashFieldComputed(shared_string->raw_hash_field())"
@@ -3684,7 +3688,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
             c"String::IsHashFieldComputed(main_pre_internalized->raw_hash_field())"
         );
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            Name::hash((*shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
+            Name::hash(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
             Name::hash(main_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
         );
         rt::check!(_cmp, V8_Fatal, c"shared_string->hash() == main_internalized->hash()");

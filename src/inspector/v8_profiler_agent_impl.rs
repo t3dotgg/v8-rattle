@@ -444,7 +444,7 @@ impl V8ProfilerAgentImpl {
                     );
                     break;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if String16::isEmpty(id) {
                 return;
@@ -499,15 +499,11 @@ impl V8ProfilerAgentImpl {
             while i > 0 {
                 &mut rt::scoped(Self::stopProfiling(
                     this,
-                    &raw const (*vector_ProfileDescriptor::op_index(
-                        &raw mut (*this).m_startedProfiles,
-                        i.wrapping_sub(1),
-                    ))
-                    .m_id,
+                    &raw const (*vector_ProfileDescriptor::op_index(&raw mut (*this).m_startedProfiles, i - 1)).m_id,
                     false,
                 ))
                 .0 as *mut unique_ptr_Profile;
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
             vector_ProfileDescriptor::__Cr_clear_f4842(&raw mut (*this).m_startedProfiles);
             {
@@ -938,7 +934,7 @@ pub unsafe fn coverageToProtocol(
                                 .0,
                             );
                         }
-                        k = k.wrapping_add(1);
+                        k += 1;
                     }
                     {
                         rt::temp!(t_2, FunctionCoverage_FunctionCoverageBuilder<0>);
@@ -967,7 +963,7 @@ pub unsafe fn coverageToProtocol(
                         });
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             rt::local!(url, String16);
             String16::ctor(url);
@@ -1019,7 +1015,7 @@ pub unsafe fn coverageToProtocol(
                 });
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     unique_ptr_vector_unique_ptr_ScriptCoverage::op_assign_unique_ptr_vector_unique_ptr_ScriptCoverage_ref(
         out_result,

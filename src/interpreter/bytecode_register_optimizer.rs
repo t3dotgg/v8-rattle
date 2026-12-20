@@ -364,7 +364,7 @@ impl BytecodeRegisterOptimizer {
                 true,
                 true,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).accumulator_info_ = Self::GetRegisterInfo(this, (*this).accumulator_);
     }

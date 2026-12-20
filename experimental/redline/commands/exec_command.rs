@@ -210,7 +210,7 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
                     rt::va!(
                         <basic_string<i8>>::__Cr_c_str_const_e0295(path),
                         if repeat > 1 {
-                            StringPrintf(t_3.p(), c" [run %d]".as_ptr(), rt::va!(run.wrapping_add(1)));
+                            StringPrintf(t_3.p(), c" [run %d]".as_ptr(), rt::va!(run + 1));
                             <basic_string<i8>>::__Cr_c_str_const_e0295(t_3.live())
                         } else {
                             rt::EMPTY.as_ptr()

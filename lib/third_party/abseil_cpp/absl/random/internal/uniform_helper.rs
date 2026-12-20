@@ -60,23 +60,23 @@ pub struct IntervalOpenOpenTag {
 ///               uniform_upper_bound(IntervalOpenClosed, a, b)]
 ///
 pub unsafe fn uniform_lower_bound_i8_IntervalOpenClosedTag(p1: IntervalOpenClosedTag, a: i8, p3: i8) -> i8 {
-    (if a < i8::MAX { (a as i32).wrapping_add(1) } else { a as i32 }) as i8
+    (if a < i8::MAX { a as i32 + 1 } else { a as i32 }) as i8
 }
 
 pub unsafe fn uniform_lower_bound_i32_IntervalOpenClosedTag(p1: IntervalOpenClosedTag, a: i32, p3: i32) -> i32 {
-    if a < i32::MAX { a.wrapping_add(1) } else { a }
+    if a < i32::MAX { a + 1 } else { a }
 }
 
 pub unsafe fn uniform_lower_bound_u8_IntervalOpenClosedTag(p1: IntervalOpenClosedTag, a: u8, p3: u8) -> u8 {
-    (if a < u8::MAX { (a as i32).wrapping_add(1) } else { a as i32 }) as u8
+    (if a < u8::MAX { a as i32 + 1 } else { a as i32 }) as u8
 }
 
 pub unsafe fn uniform_lower_bound_u32_IntervalOpenClosedTag(p1: IntervalOpenClosedTag, a: u32, p3: u32) -> u32 {
-    if a < u32::MAX { a.wrapping_add(1) } else { a }
+    if a < u32::MAX { a + 1 } else { a }
 }
 
 pub unsafe fn uniform_lower_bound_u16_IntervalOpenClosedTag(p1: IntervalOpenClosedTag, a: u16, p3: u16) -> u16 {
-    (if a < u16::MAX { (a as i32).wrapping_add(1) } else { a as i32 }) as u16
+    (if a < u16::MAX { a as i32 + 1 } else { a as i32 }) as u16
 }
 
 pub unsafe fn uniform_lower_bound_f64_IntervalOpenClosedTag(p1: IntervalOpenClosedTag, a: f64, b: f64) -> f64 {
@@ -86,27 +86,27 @@ pub unsafe fn uniform_lower_bound_f64_IntervalOpenClosedTag(p1: IntervalOpenClos
 pub unsafe fn uniform_lower_bound<Tag: Copy, NumType: Copy>(p1: Tag, a: NumType, p3: NumType) -> NumType { a }
 
 pub unsafe fn uniform_upper_bound_i8_IntervalClosedOpenTag(p1: IntervalClosedOpenTag, p2: i8, b: i8) -> i8 {
-    (if b > i8::MIN { (b as i32).wrapping_sub(1) } else { b as i32 }) as i8
+    (if b > i8::MIN { b as i32 - 1 } else { b as i32 }) as i8
 }
 
 pub unsafe fn uniform_upper_bound_i32_IntervalClosedOpenTag(p1: IntervalClosedOpenTag, p2: i32, b: i32) -> i32 {
-    if b > i32::MIN { b.wrapping_sub(1) } else { b }
+    if b > i32::MIN { b - 1 } else { b }
 }
 
 pub unsafe fn uniform_upper_bound_u8_IntervalClosedOpenTag(p1: IntervalClosedOpenTag, p2: u8, b: u8) -> u8 {
-    (if b > u8::MIN { (b as i32).wrapping_sub(1) } else { b as i32 }) as u8
+    (if b > u8::MIN { b as i32 - 1 } else { b as i32 }) as u8
 }
 
 pub unsafe fn uniform_upper_bound_u32_IntervalClosedOpenTag(p1: IntervalClosedOpenTag, p2: u32, b: u32) -> u32 {
-    if b > u32::MIN { b.wrapping_sub(1) } else { b }
+    if b > u32::MIN { b - 1 } else { b }
 }
 
 pub unsafe fn uniform_upper_bound_usize_IntervalClosedOpenTag(p1: IntervalClosedOpenTag, p2: usize, b: usize) -> usize {
-    if b > usize::MIN { b.wrapping_sub(1) } else { b }
+    if b > usize::MIN { b - 1 } else { b }
 }
 
 pub unsafe fn uniform_upper_bound_u16_IntervalClosedOpenTag(p1: IntervalClosedOpenTag, p2: u16, b: u16) -> u16 {
-    (if b > u16::MIN { (b as i32).wrapping_sub(1) } else { b as i32 }) as u16
+    (if b > u16::MIN { b as i32 - 1 } else { b as i32 }) as u16
 }
 
 pub unsafe fn uniform_upper_bound_f64_IntervalClosedOpenTag(p1: IntervalClosedOpenTag, p2: f64, b: f64) -> f64 { b }

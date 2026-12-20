@@ -31,7 +31,7 @@ pub unsafe fn findMagicComment(ret: *mut String16, content: *const String16, nam
             String16::ctor(ret);
             return;
         }
-        pos = pos.wrapping_sub(4);
+        pos -= 4;
         if String16::op_index(content, pos) != b'/' as u16 {
             continue;
         }
@@ -61,7 +61,7 @@ pub unsafe fn findMagicComment(ret: *mut String16, content: *const String16, nam
             {
                 rt::temp!(t_1, String16);
                 String16::ctor_i8_ptr(t_1.p(), c"*/".as_ptr());
-                closingCommentPos = String16::find_String16_ref(content, t_1.live(), equalSignPos.wrapping_add(1));
+                closingCommentPos = String16::find_String16_ref(content, t_1.live(), equalSignPos + 1);
             }
             if closingCommentPos == String16::kNotFound {
                 String16::ctor(ret);
@@ -102,7 +102,7 @@ pub unsafe fn findMagicComment(ret: *mut String16, content: *const String16, nam
             String16::ctor_i8_ptr(ret, rt::EMPTY.as_ptr());
             return;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     String16::v8_inspector_ctor_String16_ref_63135(ret, &raw mut match_);
 }
@@ -134,7 +134,7 @@ pub unsafe fn createSearchRegexSource(ret: *mut String16, text: *const String16)
             String16Builder::append(result, 92);
         }
         String16Builder::append_u16(result, c);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     String16Builder::toString(ret, result);
 }

@@ -15,20 +15,8 @@ use crate::lib::__algorithm::swap_ranges::{__Cr___swap_ranges_T_T_T_50_41027, __
 use crate::lib::__iterator::iterator_traits::random_access_iterator_tag;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__utility::pair::{pair, pair_2cb7, pair_f8e8, pair_span_const_u8_f2cd};
+use crate::src::compiler::backend::instruction::Instruction;
 use crate::src::maglev::maglev_ir::Node;
-
-#[inline]
-pub unsafe fn __Cr___rotate_left_T_T_37_2f3a3<T: Copy>(__first: *mut T, __last: *mut T) -> *mut T {
-    let tmp = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
-    let lm1 = __Cr___move_T_T_T_111_41e95::<T>(
-        _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_e1aa5::<T>(__first, 1),
-        __last,
-        __first,
-    )
-    .__out_;
-    *lm1 = tmp;
-    lm1
-}
 
 #[inline]
 pub unsafe fn __Cr___rotate_left_T_T_37_743ff<T: Copy>(
@@ -47,12 +35,16 @@ pub unsafe fn __Cr___rotate_left_T_T_37_743ff<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn __Cr___rotate_right_T_T_49_98c55<T: Copy>(__first: *mut T, __last: *mut T) -> *mut T {
-    let lm1 = _IterOps__ClassicAlgPolicy::__Cr_prev_T_isize_156_0ec8b::<T>(__last, 1);
-    let tmp = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(lm1);
-    let fp1 = __Cr___move_backward_T_T_T_117_78beb::<T>(__first, lm1, __last).__out_;
-    *__first = tmp;
-    fp1
+pub unsafe fn __Cr___rotate_left_T_T_37_14247<T: Copy>(__first: *mut T, __last: *mut T) -> *mut T {
+    let tmp = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
+    let lm1 = __Cr___move_T_T_T_111_41e95::<T>(
+        _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_e1aa5::<T>(__first, 1),
+        __last,
+        __first,
+    )
+    .__out_;
+    *lm1 = tmp;
+    lm1
 }
 
 #[inline]
@@ -64,6 +56,15 @@ pub unsafe fn __Cr___rotate_right_T_T_49_b64bb<T: Copy>(
     let tmp = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<T>(lm1);
     let fp1 = __Cr___move_backward_T_T_T_117_6f745::<T>(__first, lm1, __last).__out_;
     *__first.op_deref() = tmp;
+    fp1
+}
+
+#[inline]
+pub unsafe fn __Cr___rotate_right_T_T_49_def59<T: Copy>(__first: *mut T, __last: *mut T) -> *mut T {
+    let lm1 = _IterOps__ClassicAlgPolicy::__Cr_prev_T_isize_156_0ec8b::<T>(__last, 1);
+    let tmp = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(lm1);
+    let fp1 = __Cr___move_backward_T_T_T_117_78beb::<T>(__first, lm1, __last).__out_;
+    *__first = tmp;
     fp1
 }
 
@@ -269,22 +270,6 @@ pub unsafe fn __Cr___rotate_random_access_T_T_T_91_f47e5<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn __Cr___rotate_impl_T_T_T_random_access_iterator_tag_145_03125<T: Copy>(
-    __first: *mut T,
-    __middle: *mut T,
-    __last: *mut T,
-    p4: random_access_iterator_tag,
-) -> *mut T {
-    if _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_e1aa5::<T>(__first, 1) == __middle {
-        return __Cr___rotate_left_T_T_37_2f3a3::<T>(__first, __last);
-    }
-    if _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_e1aa5::<T>(__middle, 1) == __last {
-        return __Cr___rotate_right_T_T_49_98c55::<T>(__first, __last);
-    }
-    __Cr___rotate_random_access_T_T_T_91_39adf::<T>(__first, __middle, __last)
-}
-
-#[inline]
 pub unsafe fn __Cr___rotate_impl_T_T_T_random_access_iterator_tag_145_1359f<T: Copy, U: Copy>(
     __first: __wrap_iter<*mut pair<T, U>>,
     __middle: __wrap_iter<*mut pair<T, U>>,
@@ -331,25 +316,19 @@ pub unsafe fn __rotate_impl_3239(
 }
 
 #[inline]
-pub unsafe fn __Cr___rotate_T_T_T_163_44db5<T: Copy>(
+pub unsafe fn __Cr___rotate_impl_T_T_T_random_access_iterator_tag_145_9f6fd<T: Copy>(
     __first: *mut T,
     __middle: *mut T,
     __last: *mut T,
-) -> pair<*mut T, *mut T> {
-    let last_iter = _IterOps__ClassicAlgPolicy::next::<*mut T>(__middle, __last);
-    if __first == __middle {
-        return pair::<*mut T, *mut T>::__Cr_new_T_T_155_a811d(last_iter, last_iter);
+    p4: random_access_iterator_tag,
+) -> *mut T {
+    if _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_e1aa5::<T>(__first, 1) == __middle {
+        return __Cr___rotate_left_T_T_37_14247::<T>(__first, __last);
     }
-    if __middle == __last {
-        return pair::<*mut T, *mut T>::__Cr_new_T_T_155_a811d(__first, last_iter);
+    if _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_e1aa5::<T>(__middle, 1) == __last {
+        return __Cr___rotate_right_T_T_49_def59::<T>(__first, __last);
     }
-    let result = __Cr___rotate_impl_T_T_T_random_access_iterator_tag_145_03125::<T>(
-        __first,
-        __middle,
-        last_iter,
-        rt::zeroed!(random_access_iterator_tag),
-    );
-    pair::<*mut T, *mut T>::__Cr_new_T_T_155_a811d(result, last_iter)
+    __Cr___rotate_random_access_T_T_T_91_39adf::<T>(__first, __middle, __last)
 }
 
 #[inline]
@@ -435,6 +414,32 @@ pub unsafe fn __rotate_441d(
 }
 
 #[inline]
-pub unsafe fn rotate<T: Copy>(__first: *mut T, __middle: *mut T, __last: *mut T) -> *mut T {
-    __Cr___rotate_T_T_T_163_44db5::<T>(__first, __middle, __last).first
+pub unsafe fn __Cr___rotate_T_T_T_163_6dc1f<T: Copy>(
+    __first: *mut T,
+    __middle: *mut T,
+    __last: *mut T,
+) -> pair<*mut T, *mut T> {
+    let last_iter = _IterOps__ClassicAlgPolicy::next::<*mut T>(__middle, __last);
+    if __first == __middle {
+        return pair::<*mut T, *mut T>::__Cr_new_T_T_155_a811d(last_iter, last_iter);
+    }
+    if __middle == __last {
+        return pair::<*mut T, *mut T>::__Cr_new_T_T_155_a811d(__first, last_iter);
+    }
+    let result = __Cr___rotate_impl_T_T_T_random_access_iterator_tag_145_9f6fd::<T>(
+        __first,
+        __middle,
+        last_iter,
+        rt::zeroed!(random_access_iterator_tag),
+    );
+    pair::<*mut T, *mut T>::__Cr_new_T_T_155_a811d(result, last_iter)
+}
+
+#[inline]
+pub unsafe fn rotate_Instruction_ptr_ptr(
+    __first: *mut *mut Instruction,
+    __middle: *mut *mut Instruction,
+    __last: *mut *mut Instruction,
+) -> *mut *mut Instruction {
+    __Cr___rotate_T_T_T_163_6dc1f::<*mut Instruction>(__first, __middle, __last).first
 }

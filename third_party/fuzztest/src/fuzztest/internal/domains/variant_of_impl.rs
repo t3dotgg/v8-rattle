@@ -29,7 +29,7 @@ use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
     Bernoulli_BitGenRef_ref, Uniform_usize_BitGenRef_ref,
 };
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_4461, tuple_4b37, tuple_5087, tuple_7caf, tuple_fb12};
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_5a701, tuple_4461, tuple_4b37, tuple_5087, tuple_7caf, tuple_fb12};
 use crate::lib::variant::{
     __Cr_get_T_1362_55f99, __Cr_get_T_1362_c3c8f, __Cr_get_T_1378_1c6b7, __Cr_get_T_1378_7ec69, variant_00fe,
     variant_ElementOfImplCorpusType_u32, variant_FunctionType_a37b, variant_GenericKind_u32,
@@ -83,7 +83,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 #[derive(Clone, Copy)]
 pub struct VariantOfImpl<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
     pub base: DomainBase<VariantOfImpl<T, Inner0, Inner1, U, V>, T, U>,
-    pub inner_: __Cr_tuple_273e7<Inner0, Inner1, V>,
+    pub inner_: __Cr_tuple_5a701<Inner0, Inner1, V>,
     pub _of: std::marker::PhantomData<(T, Inner0, Inner1, U)>,
 }
 

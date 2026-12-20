@@ -20,7 +20,7 @@ use crate::lib::__algorithm::move_::{
     __Cr___move_T_T_T_111_c0a51, __Cr___move_T_T_T_111_ec8a3,
 };
 use crate::lib::__algorithm::rotate::{
-    __Cr___rotate_T_T_T_163_44db5, __Cr___rotate_T_T_T_163_aa3f1, __Cr___rotate_T_T_T_163_fd285, __rotate_bbe3,
+    __Cr___rotate_T_T_T_163_6dc1f, __Cr___rotate_T_T_T_163_aa3f1, __Cr___rotate_T_T_T_163_fd285, __rotate_bbe3,
 };
 use crate::lib::__algorithm::upper_bound::{
     __upper_bound, __upper_bound_09d3, __upper_bound_2d4c, __upper_bound_5517, __upper_bound_914c, __upper_bound_f379,
@@ -997,7 +997,7 @@ pub unsafe fn __inplace_merge_46db(
         let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
-        __middle = __Cr___rotate_T_T_T_163_44db5::<SwitchOp_Case>(m1, __middle, m2).first;
+        __middle = __Cr___rotate_T_T_T_163_6dc1f::<SwitchOp_Case>(m1, __middle, m2).first;
         // __len12 and __len21 now have swapped meanings
         // merge smaller range with recursive call and larger with tail recursion elimination
         if len11.wrapping_add(len21) < len12.wrapping_add(len22) {
@@ -1175,7 +1175,7 @@ pub unsafe fn __inplace_merge_8b7e(
         let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
-        __middle = __Cr___rotate_T_T_T_163_44db5::<*mut Tree>(m1, __middle, m2).first;
+        __middle = __Cr___rotate_T_T_T_163_6dc1f::<*mut Tree>(m1, __middle, m2).first;
         // __len12 and __len21 now have swapped meanings
         // merge smaller range with recursive call and larger with tail recursion elimination
         if len11.wrapping_add(len21) < len12.wrapping_add(len22) {
@@ -1264,7 +1264,7 @@ pub unsafe fn __inplace_merge_74d3(
         let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
-        __middle = __Cr___rotate_T_T_T_163_44db5::<*mut Tree>(m1, __middle, m2).first;
+        __middle = __Cr___rotate_T_T_T_163_6dc1f::<*mut Tree>(m1, __middle, m2).first;
         // __len12 and __len21 now have swapped meanings
         // merge smaller range with recursive call and larger with tail recursion elimination
         if len11.wrapping_add(len21) < len12.wrapping_add(len22) {

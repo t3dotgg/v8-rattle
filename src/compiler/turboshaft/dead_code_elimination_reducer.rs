@@ -9,9 +9,9 @@ use crate::lib::__utility::pair::pair_ddc6;
 use crate::lib::tuple::tuple_98a2;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::SmallVector_Block_ptr_4;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9, GraphEmitter_002e,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9, GraphEmitter_002e,
     GraphEmitter_2ebf, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_0735};
@@ -583,7 +583,7 @@ impl DeadCodeAnalysis {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *mut Graph, phase_zone: *mut Zone) {
         (*this).graph_ = graph;
-        (*this).liveness_ = FixedOpIndexSidetable::<u8>::new_T(
+        (*this).liveness_ = FixedOpIndexSidetable::<u8>::turboshaft_new_usize_T_Zone_ptr_Graph_ptr_50e0d(
             Graph::op_id_count(graph) as usize,
             OperationState::kDead,
             phase_zone,
@@ -616,18 +616,21 @@ impl DeadCodeAnalysis {
 
     #[inline]
     pub unsafe fn ProcessBlock_0(this: *mut Self, block: *const Block, unprocessed_count: *mut u32) {
-        rt::local!(successors, SmallVector_Block_ptr_4);
-        SuccessorBlocks(successors, Block::turboshaft_LastOperation_Graph_ref_const_70277(block, (*this).graph_));
-        let _successors = rt::guard(successors);
+        let mut successors = rt::room!(base_SmallVector_fb147<*mut Block, 4>);
+        SuccessorBlocks(
+            &raw mut successors,
+            Block::turboshaft_LastOperation_Graph_ref_const_70277(block, (*this).graph_),
+        );
+        let _successors = rt::guard(&raw mut successors);
         let mut control_state = ControlState::Unreachable();
         let mut i: usize = 0;
-        while i < SmallVector_Block_ptr_4::size(successors) {
+        while i < <base_SmallVector_fb147<*mut Block, 4>>::size(&raw const successors) {
             let r = FixedSidetable::<ControlState, BlockIndex>::op_index_BlockIndex(
                 &raw mut (*this).entry_control_state_.base,
-                Block::index(*SmallVector_Block_ptr_4::op_index(successors, i)),
+                Block::index(*<base_SmallVector_fb147<*mut Block, 4>>::op_index(&raw mut successors, i)),
             ) as *const ControlState;
             control_state = ControlState::LeastUpperBound(control_state, r);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // If control_state == ControlState::Block(b), then the merge block b is
         // reachable through every path starting at the current block without any
@@ -8593,7 +8596,9 @@ impl DeadCodeEliminationReducer_ca24 {
 
 impl<Next: Copy> DeadCodeEliminationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     /// DeadCodeElimination can change the control flow in somewhat unexpected ways
     /// (ie, a block with a single predecessor in the input graph can end up with

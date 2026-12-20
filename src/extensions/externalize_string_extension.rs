@@ -158,7 +158,7 @@ impl ExternalizeStringExtension {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"First parameter to externalizeString() must be a string.".as_ptr() as *const [i8; 57],
+                rt::literal(b"First parameter to externalizeString() must be a string.\0"),
             );
             return;
         }
@@ -189,7 +189,7 @@ impl ExternalizeStringExtension {
                     FunctionCallbackInfo::<Value>::GetIsolate::<
                         { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                     >(info),
-                    c"string does not support externalization.".as_ptr() as *const [i8; 41],
+                    rt::literal(b"string does not support externalization.\0"),
                 );
             }
             return;
@@ -259,7 +259,7 @@ impl ExternalizeStringExtension {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"externalizeString() failed.".as_ptr() as *const [i8; 28],
+                rt::literal(b"externalizeString() failed.\0"),
             );
         }
     }
@@ -327,7 +327,7 @@ pub unsafe fn CreateExternalizableString(
     if HeapLayout::InReadOnlySpace(string.internal_op_deref_const_6bcd5().base) {
         Isolate::ThrowError_i8_array_ref::<42, 42>(
             isolate,
-            c"Read-only strings cannot be externalized.".as_ptr() as *const [i8; 42],
+            rt::literal(b"Read-only strings cannot be externalized.\0"),
         );
         return MaybeDirectHandle::<crate::src::objects::string::String_>::new_NullMaybeHandleType(kNullMaybeHandle);
     }
@@ -422,7 +422,7 @@ pub unsafe fn CreateExternalizableString(
             return MaybeDirectHandle::<crate::src::objects::string::String_>::new_T_259::<SeqTwoByteString>(result);
         }
     }
-    Isolate::ThrowError_i8_array_ref::<24, 24>(isolate, c"Unable to create string".as_ptr() as *const [i8; 24]);
+    Isolate::ThrowError_i8_array_ref::<24, 24>(isolate, rt::literal(b"Unable to create string\0"));
     MaybeDirectHandle::<crate::src::objects::string::String_>::new_NullMaybeHandleType(kNullMaybeHandle)
 }
 
@@ -438,7 +438,7 @@ impl ExternalizeStringExtension {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"First parameter to createExternalizableString() must be a string.".as_ptr() as *const [i8; 66],
+                rt::literal(b"First parameter to createExternalizableString() must be a string.\0"),
             );
             return;
         }
@@ -485,7 +485,7 @@ impl ExternalizeStringExtension {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"First parameter to createExternalizableString() must be a string.".as_ptr() as *const [i8; 66],
+                rt::literal(b"First parameter to createExternalizableString() must be a string.\0"),
             );
             return;
         }
@@ -525,7 +525,7 @@ impl ExternalizeStringExtension {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                c"isOneByteString() requires a single string argument.".as_ptr() as *const [i8; 53],
+                rt::literal(b"isOneByteString() requires a single string argument.\0"),
             );
             return;
         }

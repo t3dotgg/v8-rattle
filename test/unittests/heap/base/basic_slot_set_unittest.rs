@@ -121,12 +121,12 @@ impl BasicSlotSet_InsertAndLookup1_Test {
                     }
                 }
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         let mut i: usize = 0;
         while i < kTestPageSize {
             BasicSlotSet::<8>::Insert::<{ BasicSlotSet::<8>::base_kBitsPerBucketLog2_1c6ca }>(set, i);
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         let mut i: usize = 0;
         while i < kTestPageSize {
@@ -167,7 +167,7 @@ impl BasicSlotSet_InsertAndLookup1_Test {
                     }
                 }
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         BasicSlotSet::<8>::Delete(set);
     }
@@ -276,7 +276,7 @@ impl BasicSlotSet_InsertAndLookup2_Test {
             if i % 7 == 0 {
                 BasicSlotSet::<8>::Insert::<{ BasicSlotSet::<8>::base_kBitsPerBucketLog2_1c6ca }>(set, i);
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         let mut i: usize = 0;
         while i < kTestPageSize {
@@ -357,7 +357,7 @@ impl BasicSlotSet_InsertAndLookup2_Test {
                     }
                 }
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         BasicSlotSet::<8>::Delete(set);
     }
@@ -465,7 +465,7 @@ impl BasicSlotSet_Iterate_Test {
             if i % 7 == 0 {
                 BasicSlotSet::<8>::Insert::<{ BasicSlotSet::<8>::base_kBitsPerBucketLog2_1c6ca }>(set, i);
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         BasicSlotSet::<8>::base_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_266_1927e(
             set,
@@ -554,7 +554,7 @@ impl BasicSlotSet_Iterate_Test {
                     }
                 }
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         BasicSlotSet::<8>::Delete(set);
     }
@@ -676,7 +676,7 @@ impl BasicSlotSet_IterateFromHalfway_Test {
             if i % 7 == 0 {
                 BasicSlotSet::<8>::Insert::<{ BasicSlotSet::<8>::base_kBitsPerBucketLog2_1c6ca }>(set, i);
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         BasicSlotSet::<8>::base_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_266_d5067(
             set,
@@ -803,7 +803,7 @@ impl BasicSlotSet_IterateFromHalfway_Test {
                     }
                 }
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         BasicSlotSet::<8>::Delete(set);
     }
@@ -925,14 +925,14 @@ impl BasicSlotSet_Remove_Test {
             if i % 7 == 0 {
                 BasicSlotSet::<8>::Insert::<{ BasicSlotSet::<8>::base_kBitsPerBucketLog2_1c6ca }>(set, i);
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         let mut i: usize = 0;
         while i < kTestPageSize {
             if i % 3 != 0 {
                 BasicSlotSet::<8>::Remove(set, i);
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         let mut i: usize = 0;
         while i < kTestPageSize {
@@ -1013,7 +1013,7 @@ impl BasicSlotSet_Remove_Test {
                     }
                 }
             }
-            i = i.wrapping_add(kTestGranularity);
+            i += kTestGranularity;
         }
         BasicSlotSet::<8>::Delete(set);
     }
@@ -1076,8 +1076,7 @@ impl BasicSlotSet_Remove_Test {
 pub unsafe fn CheckRemoveRangeOn(start: u32, end: u32) {
     let set = BasicSlotSet::<8>::Allocate(kBucketsTestPage);
     let first = if start == 0 { 0usize } else { (start as usize).wrapping_sub(kTestGranularity) } as u32;
-    let last =
-        if end as usize == kTestPageSize { (end as usize).wrapping_sub(kTestGranularity) } else { end as usize } as u32;
+    let last = if end as usize == kTestPageSize { end as usize - kTestGranularity } else { end as usize } as u32;
     {
         let mut t_1 = rt::room!([BasicSlotSet_EmptyBucketMode; 2]);
         *(&raw mut t_1 as *mut BasicSlotSet_EmptyBucketMode) = FREE_EMPTY_BUCKETS;
@@ -1211,7 +1210,7 @@ pub unsafe fn CheckRemoveRangeOn(start: u32, end: u32) {
                         }
                     }
                 }
-                i = i.wrapping_add(kTestGranularity);
+                i += kTestGranularity;
             }
         }
     }
@@ -1266,11 +1265,11 @@ impl BasicSlotSet_RemoveRange_Test {
         while start <= 32 {
             CheckRemoveRangeOn(
                 start.wrapping_mul(kTestGranularity as u32),
-                start.wrapping_add(1).wrapping_mul(kTestGranularity as u32),
+                (start + 1).wrapping_mul(kTestGranularity as u32),
             );
             CheckRemoveRangeOn(
                 start.wrapping_mul(kTestGranularity as u32),
-                start.wrapping_add(2).wrapping_mul(kTestGranularity as u32),
+                (start + 2).wrapping_mul(kTestGranularity as u32),
             );
             for i in 0..size_of::<[u32; 7]>() / size_of::<u32>() {
                 let mut k: i32 = -3;
@@ -1283,10 +1282,10 @@ impl BasicSlotSet_RemoveRange_Test {
                             end.wrapping_mul(kTestGranularity as u32),
                         );
                     }
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
             }
-            start = start.wrapping_add(1);
+            start += 1;
         }
         let set = BasicSlotSet::<8>::Allocate(kBucketsTestPage);
         {
@@ -1343,7 +1342,7 @@ impl BasicSlotSet_RemoveRange_Test {
                             }
                         }
                     }
-                    i = i.wrapping_add(kTestGranularity as u32);
+                    i += kTestGranularity as u32;
                 }
             }
         }

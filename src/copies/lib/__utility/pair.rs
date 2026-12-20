@@ -43,21 +43,22 @@ use crate::lib::__utility::integer_sequence::{
     __integer_sequence_usize, __integer_sequence_usize_0, __integer_sequence_usize_0_1,
 };
 use crate::lib::__utility::pair::{
-    __Cr_pair_0767_40767, __Cr_pair_fn_void_ptr_6cd87, __Cr_pair_fn_void_ptr_77475, __get_pair_1, pair, pair_0776,
-    pair_0cf4, pair_1afd, pair_2165, pair_3721, pair_3afd, pair_42fc, pair_5b45, pair_6dbd, pair_807c, pair_897a,
-    pair_8f24, pair_9527, pair_968c, pair_DirectHandle_String__f64_ptr, pair_Global_Context_const_i8_ptr,
+    __Cr_pair_0767_40767, __Cr_pair_fn_void_ptr_6cd87, __Cr_pair_fn_void_ptr_77475, pair, pair_0776, pair_0cf4,
+    pair_1afd, pair_2165, pair_3721, pair_3afd, pair_42fc, pair_4c4b, pair_5b45, pair_6dbd, pair_71cf, pair_807c,
+    pair_897a, pair_8f24, pair_9527, pair_968c, pair_DirectHandle_String__f64_ptr, pair_Global_Context_const_i8_ptr,
     pair_Handle_JSFunction_Handle_String_, pair_Handle_String__Handle_Map, pair_Isolate_ptr_3e0a,
     pair_MaybeDirectHandle_String__bool, pair_MaybeHandle_Code_BailoutReason, pair_Node_ptr_ZoneCompactSet_MapRef,
-    pair_PropertyKey_809d, pair_SandboxChars_u32, pair_Tagged_Script_f480, pair_Tagged_String__i32,
-    pair_V_Word32_V_HeapObject, pair_V_Word64_V_Word64, pair_cad7, pair_cca7, pair_const_MapRef_ZoneVector_MapRef,
+    pair_SandboxChars_u32, pair_Tagged_Script_f480, pair_Tagged_String__i32, pair_V_Word32_V_HeapObject,
+    pair_V_Word64_V_Word64, pair_c891, pair_cad7, pair_cca7, pair_const_MapRef_ZoneVector_MapRef,
     pair_const_String16_041c, pair_const_i32_534b, pair_const_i32_71f1, pair_const_i32_Global_Value,
-    pair_const_i32_Handle_ScopeInfo, pair_const_i32_Tagged_ScopeInfo, pair_const_pair_i32_String16_f64,
-    pair_const_pair_i32_String16_i32, pair_const_string_InstanceType, pair_const_string_MeasureUnit,
-    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
-    pair_const_string_d470, pair_const_string_efc8, pair_const_string_i32, pair_const_string_pair_usize_usize,
-    pair_const_string_unique_ptr_Calendar, pair_const_string_vector_Flag_ptr, pair_const_u32_NameMap,
-    pair_const_u32_e47d, pair_const_usize_Global_Context, pair_const_void_ptr_c98d, pair_d290, pair_ddc6,
-    pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd, pair_u32_36f2,
+    pair_const_i32_Handle_ScopeInfo, pair_const_i32_SmallVector_i32_32, pair_const_i32_Tagged_ScopeInfo,
+    pair_const_pair_i32_String16_f64, pair_const_pair_i32_String16_i32, pair_const_string_InstanceType,
+    pair_const_string_MeasureUnit, pair_const_string_OrderedStats, pair_const_string_PhaseStats,
+    pair_const_string_const_string, pair_const_string_d470, pair_const_string_efc8, pair_const_string_i32,
+    pair_const_string_pair_usize_usize, pair_const_string_unique_ptr_Calendar, pair_const_string_vector_Flag_ptr,
+    pair_const_u32_NameMap, pair_const_u32_SmallVector_u8_8, pair_const_u32_e47d, pair_const_usize_Global_Context,
+    pair_const_void_ptr_c98d, pair_d290, pair_ddc6, pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd,
+    pair_u32_36f2, pair_u32_CallTargetVector,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
@@ -88,7 +89,7 @@ use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::small_map::SmallMap_map_OpIndex_OpIndex_4_equal_key;
 use crate::src::base::small_vector::{
-    CallTargetVector, SmallVector_i32_32, base_kInlineSize_ac348, base_kInlineSize_b0ac7, base_kInlineSize_be768,
+    base_SmallVector_fb147, base_kInlineSize_ac348, base_kInlineSize_b0ac7, base_kInlineSize_be768,
 };
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_02473;
@@ -115,7 +116,6 @@ use crate::src::compiler::turboshaft::assembler::{
     ScopedVar_Word64_0829, ScopedVar_Word64_6f5f, Var_Word64_4298, Var_Word64_50e4,
 };
 use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex, V, WordWithBits};
-use crate::src::compiler::turboshaft::operations::PhiOp;
 use crate::src::compiler::turboshaft::sidetable::{FixedOpIndexSidetable, SparseOpIndexSideTable};
 use crate::src::compiler::turboshaft::snapshot_table::turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6;
 use crate::src::compiler::turboshaft::types::{FloatType, Type, WordType};
@@ -143,7 +143,7 @@ use crate::src::libplatform::default_foreground_task_runner::{
 };
 use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder_OsrPrewalk_OsrScopeState;
 use crate::src::maglev::maglev_ir::{InlinedAllocation, LoadFixedArrayElement, PropertyKey, ValueNode, VirtualObject};
-use crate::src::maglev::maglev_kna_map::{KnaMap_ValueNode_ptr_ValueNode_ptr_Pool, maglev_KnaMap_0a1cf};
+use crate::src::maglev::maglev_kna_map::{KnaMap_ValueNode_ptr_ValueNode_ptr, KnaMap_ValueNode_ptr_ValueNode_ptr_Pool};
 use crate::src::maglev::maglev_known_node_aspects::NodeInfo;
 use crate::src::objects::abstract_code::op_eq;
 use crate::src::objects::backing_store::BackingStore;
@@ -179,12 +179,14 @@ use crate::src::wasm::value_type::{HeapType, IndependentHeapType, IndependentVal
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCode_Kind};
 use crate::src::wasm::wasm_debug::DebugInfoImpl_PerIsolateDebugData;
 use crate::src::wasm::wasm_engine::{NativeModuleCache_Key, WasmEngine_IsolateInfo_CodeToLogPerModule};
-use crate::src::wasm::wasm_module::{AdaptiveMap, FunctionTypeFeedback, WasmModuleSignatureStorage, WireBytesRef};
+use crate::src::wasm::wasm_module::{
+    AdaptiveMap, CallTarget, FunctionTypeFeedback, WasmModuleSignatureStorage, WireBytesRef,
+};
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
-use crate::src::zone::zone_containers::{SmallZoneVector_InlinedAllocation_ptr_2, ZoneVector};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneVector};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_i32_Hash_i32_e113;
-use crate::third_party::abseil_cpp::absl::container::internal::btree::{btree_iterator_d441, btree_iterator_d9da};
+use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_iterator;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DomainDispatcher;
 
 impl pair<i32, map_i32_V8InspectorSessionImpl_ptr> {
@@ -1342,25 +1344,22 @@ impl pair_ddc6 {
     }
 }
 
-impl pair_PropertyKey_809d {
+impl pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr> {
     #[inline]
     pub unsafe fn __Cr_dtor_4d451(this: *mut Self) {
-        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_dtor_ca7bf(&raw mut (*this).second);
+        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_dtor_5368f(&raw mut (*this).second);
     }
 
     #[inline]
     pub unsafe fn __Cr_new_pair_PropertyKey_809d_ref_b1d5a(p1: *const Self) -> Self {
-        Self {
-            first: (*p1).first,
-            second: <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(&raw const (*p1).second),
-        }
+        Self { first: (*p1).first, second: KnaMap_ValueNode_ptr_ValueNode_ptr::new(&raw const (*p1).second) }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_pair_PropertyKey_809d_ref_c3461(p1: *mut Self) -> Self {
         Self {
             first: (*p1).first,
-            second: <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(
+            second: KnaMap_ValueNode_ptr_ValueNode_ptr::new_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(
                 &raw mut (*p1).second,
             ),
         }
@@ -1384,10 +1383,7 @@ impl pair_PropertyKey_809d {
     #[inline]
     pub unsafe fn op_assign_pair_PropertyKey_809d_ref(this: *mut Self, __p: *mut Self) -> *mut Self {
         (*this).first = (*__p).first;
-        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
-            &raw mut (*this).second,
-            &raw mut (*__p).second,
-        );
+        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_op_assign_T_33d05(&raw mut (*this).second, &raw mut (*__p).second);
         this
     }
 
@@ -1401,7 +1397,7 @@ impl pair_PropertyKey_809d {
     ) -> Self {
         Self {
             first: *__Cr_get_T_1086_dd313::<*const PropertyKey>(__first_args),
-            second: <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new_Pool_ptr(*__Cr_get_T_1086_dd313::<
+            second: KnaMap_ValueNode_ptr_ValueNode_ptr::new_Pool_ptr(*__Cr_get_T_1086_dd313::<
                 *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_Pool,
             >(__second_args)),
         }
@@ -1865,11 +1861,18 @@ impl pair<i32, MaglevGraphBuilder_OsrPrewalk_OsrScopeState> {
     }
 }
 
-impl pair<i32, SmallVector_i32_32> {
+impl pair_const_i32_SmallVector_i32_32 {
     #[inline]
-    pub unsafe fn ctor_i32_ref_SmallVector_i32_32_0(this: *mut Self, __u1: i32, __u2: *mut SmallVector_i32_32) {
+    pub unsafe fn ctor_i32_ref_SmallVector_i32_32_0(
+        this: *mut Self,
+        __u1: i32,
+        __u2: *mut base_SmallVector_fb147<i32, 32>,
+    ) {
         (*this).first = __u1;
-        SmallVector_i32_32::base_ctor_T_7725f::<{ base_kInlineSize_ac348 }>(&raw mut (*this).second, __u2);
+        <base_SmallVector_fb147<i32, 32>>::base_ctor_T_7725f::<{ base_kInlineSize_ac348 }>(
+            &raw mut (*this).second,
+            __u2,
+        );
     }
 }
 
@@ -1983,11 +1986,18 @@ impl pair<vector_WasmCode_ptr, vector_JsType> {
     }
 }
 
-impl pair<u32, CallTargetVector> {
+impl pair_u32_CallTargetVector {
     #[inline]
-    pub unsafe fn ctor_u32_ref_CallTargetVector_ref_0(this: *mut Self, __u1: u32, __u2: *mut CallTargetVector) {
+    pub unsafe fn ctor_u32_ref_CallTargetVector_ref_0(
+        this: *mut Self,
+        __u1: u32,
+        __u2: *mut base_SmallVector_fb147<CallTarget, 4>,
+    ) {
         (*this).first = __u1;
-        CallTargetVector::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).second, __u2);
+        <base_SmallVector_fb147<CallTarget, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(
+            &raw mut (*this).second,
+            __u2,
+        );
     }
 }
 
@@ -2226,11 +2236,11 @@ impl pair_V_Word64_V_Word64 {
     }
 }
 
-impl pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
+impl pair_71cf {
     #[inline]
     pub unsafe fn ctor_49a2(this: *mut Self, __u1: *mut InlinedAllocation, __u2: *mut Zone) {
         (*this).first = __u1;
-        SmallZoneVector_InlinedAllocation_ptr_2::ctor::<{ base_kInlineSize_be768 }>(&raw mut (*this).second, __u2);
+        SmallZoneVector::<*mut InlinedAllocation, 2>::ctor::<{ base_kInlineSize_be768 }>(&raw mut (*this).second, __u2);
     }
 
     #[inline]
@@ -2260,7 +2270,7 @@ impl pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
         p5: __integer_sequence_usize_0,
     ) {
         (*this).first = *__Cr_get_T_1086_dd313::<*const *mut InlinedAllocation>(__first_args);
-        SmallZoneVector_InlinedAllocation_ptr_2::ctor::<{ base_kInlineSize_be768 }>(
+        SmallZoneVector::<*mut InlinedAllocation, 2>::ctor::<{ base_kInlineSize_be768 }>(
             &raw mut (*this).second,
             *__Cr_get_T_1086_dd313::<*mut *mut Zone>(__second_args),
         );
@@ -2312,12 +2322,12 @@ impl pair<String16, *mut Value> {
     }
 }
 
-impl pair<btree_iterator_d441, btree_iterator_d441> {
+impl pair_4c4b {
     #[inline]
-    pub unsafe fn new_0a61(__p: *mut pair<btree_iterator_d9da, btree_iterator_d9da>) -> Self {
+    pub unsafe fn new_0a61(__p: *mut pair_c891) -> Self {
         Self {
-            first: btree_iterator_d441::new_a783((*__p).first),
-            second: btree_iterator_d441::new_a783((*__p).second),
+            first: <btree_iterator<*const pair_const_u32_SmallVector_u8_8>>::new_a783((*__p).first),
+            second: <btree_iterator<*const pair_const_u32_SmallVector_u8_8>>::new_a783((*__p).second),
         }
     }
 }
@@ -3357,16 +3367,4 @@ pub unsafe fn make_pair_String16_ref_6db0(
     __t2: *mut unique_ptr_DictionaryValue,
 ) {
     pair::<String16, unique_ptr_DictionaryValue>::ctor_String16_ref_fd02(ret, __t1, __t2);
-}
-
-impl __get_pair_1 {
-    #[inline]
-    pub unsafe fn get_const_PhiOp_ptr_const_OpIndex(__p: *mut pair<*const PhiOp, OpIndex>) -> *const OpIndex {
-        &raw const (*__p).second
-    }
-}
-
-#[inline]
-pub unsafe fn get_1_const_PhiOp_ptr_const_OpIndex(__p: *mut pair<*const PhiOp, OpIndex>) -> *const OpIndex {
-    __get_pair_1::get_const_PhiOp_ptr_const_OpIndex(__p)
 }

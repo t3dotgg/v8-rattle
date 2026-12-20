@@ -552,7 +552,7 @@ pub unsafe fn __stable_sort_move_713b(
     let l2 = __len / 2;
     let m = __first1.__Cr_op_add_isize_const_972f5(l2);
     __stable_sort_c8fb(__first1, m, __comp, l2, __first2, l2);
-    __stable_sort_c8fb(m, __last1, __comp, __len.wrapping_sub(l2), __first2.offset(l2), __len.wrapping_sub(l2));
+    __stable_sort_c8fb(m, __last1, __comp, __len - l2, __first2.offset(l2), __len - l2);
     __merge_move_construct_a924(__first1, m, m, __last1, __first2, __comp);
 }
 
@@ -623,7 +623,7 @@ pub unsafe fn __stable_sort_move_aea4(
     let l2 = __len / 2;
     let m = __first1.__Cr_op_add_isize_const_972f5(l2);
     __stable_sort_d4d4(__first1, m, __comp, l2, __first2, l2);
-    __stable_sort_d4d4(m, __last1, __comp, __len.wrapping_sub(l2), __first2.offset(l2), __len.wrapping_sub(l2));
+    __stable_sort_d4d4(m, __last1, __comp, __len - l2, __first2.offset(l2), __len - l2);
     __merge_move_construct_2e88(__first1, m, m, __last1, __first2, __comp);
 }
 
@@ -694,7 +694,7 @@ pub unsafe fn __stable_sort_move_5de3(
     let l2 = __len / 2;
     let m = __first1.__Cr_op_add_isize_const_972f5(l2);
     __stable_sort_80dc(__first1, m, __comp, l2, __first2, l2);
-    __stable_sort_80dc(m, __last1, __comp, __len.wrapping_sub(l2), __first2.offset(l2), __len.wrapping_sub(l2));
+    __stable_sort_80dc(m, __last1, __comp, __len - l2, __first2.offset(l2), __len - l2);
     __merge_move_construct_ab50(__first1, m, m, __last1, __first2, __comp);
 }
 
@@ -731,7 +731,7 @@ pub unsafe fn __stable_sort_c8fb(
         let _h2 =
             rt::scoped(<__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::new_T___destruct_n_ref_170(__buff, &raw mut d));
         __stable_sort_move_713b(__first, m, __comp, l2, __buff);
-        __stable_sort_move_713b(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
+        __stable_sort_move_713b(m, __last, __comp, __len - l2, __buff.offset(l2));
         __merge_move_assign_add3(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
         //         std::__merge<_Compare>(move_iterator<value_type*>(__buff),
         //                                  move_iterator<value_type*>(__buff + __l2),
@@ -741,8 +741,8 @@ pub unsafe fn __stable_sort_c8fb(
         return;
     }
     __stable_sort_c8fb(__first, m, __comp, l2, __buff, __buff_size);
-    __stable_sort_c8fb(m, __last, __comp, __len.wrapping_sub(l2), __buff, __buff_size);
-    __inplace_merge_a2a6(__first, m, __last, __comp, l2, __len.wrapping_sub(l2), __buff, __buff_size);
+    __stable_sort_c8fb(m, __last, __comp, __len - l2, __buff, __buff_size);
+    __inplace_merge_a2a6(__first, m, __last, __comp, l2, __len - l2, __buff, __buff_size);
 }
 
 pub unsafe fn __stable_sort_d4d4(
@@ -779,7 +779,7 @@ pub unsafe fn __stable_sort_d4d4(
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let _h2 = rt::scoped(unique_ptr_1363::new_T___destruct_n_ref_170(__buff, &raw mut d));
         __stable_sort_move_aea4(__first, m, __comp, l2, __buff);
-        __stable_sort_move_aea4(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
+        __stable_sort_move_aea4(m, __last, __comp, __len - l2, __buff.offset(l2));
         __merge_move_assign_a420(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
         //         std::__merge<_Compare>(move_iterator<value_type*>(__buff),
         //                                  move_iterator<value_type*>(__buff + __l2),
@@ -789,8 +789,8 @@ pub unsafe fn __stable_sort_d4d4(
         return;
     }
     __stable_sort_d4d4(__first, m, __comp, l2, __buff, __buff_size);
-    __stable_sort_d4d4(m, __last, __comp, __len.wrapping_sub(l2), __buff, __buff_size);
-    __inplace_merge_fa1a(__first, m, __last, __comp, l2, __len.wrapping_sub(l2), __buff, __buff_size);
+    __stable_sort_d4d4(m, __last, __comp, __len - l2, __buff, __buff_size);
+    __inplace_merge_fa1a(__first, m, __last, __comp, l2, __len - l2, __buff, __buff_size);
 }
 
 pub unsafe fn __stable_sort_80dc(
@@ -827,7 +827,7 @@ pub unsafe fn __stable_sort_80dc(
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let _h2 = rt::scoped(unique_ptr_1363::new_T___destruct_n_ref_170(__buff, &raw mut d));
         __stable_sort_move_5de3(__first, m, __comp, l2, __buff);
-        __stable_sort_move_5de3(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
+        __stable_sort_move_5de3(m, __last, __comp, __len - l2, __buff.offset(l2));
         __merge_move_assign_837e(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
         //         std::__merge<_Compare>(move_iterator<value_type*>(__buff),
         //                                  move_iterator<value_type*>(__buff + __l2),
@@ -837,8 +837,8 @@ pub unsafe fn __stable_sort_80dc(
         return;
     }
     __stable_sort_80dc(__first, m, __comp, l2, __buff, __buff_size);
-    __stable_sort_80dc(m, __last, __comp, __len.wrapping_sub(l2), __buff, __buff_size);
-    __inplace_merge_ac9e(__first, m, __last, __comp, l2, __len.wrapping_sub(l2), __buff, __buff_size);
+    __stable_sort_80dc(m, __last, __comp, __len - l2, __buff, __buff_size);
+    __inplace_merge_ac9e(__first, m, __last, __comp, l2, __len - l2, __buff, __buff_size);
 }
 
 pub unsafe fn __stable_sort_impl_318b(

@@ -33,7 +33,7 @@
 
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::{allocator, allocator_DictionaryEntry_string};
-use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_a3f5, allocator_traits_allocator_string};
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_u16};
@@ -45,9 +45,9 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::i
     DecomposeValue_EmplaceDecomposable_string_ref, DecomposeValue_EmplaceDecomposable_u16,
     DecomposeValue_EmplaceDecomposable_u32, DecomposeValue_EmplaceDecomposable_u8,
     DecomposeValue_HashElement_Hash_u16_1_0_u16_ref, DecomposeValue_HashElement_Hash_u8_1_0_u8_ref,
-    DecomposeValue_bf72, DecomposeValue_c1e0, DecomposeValue_d083, DecomposeValue_e4c6, DecomposeValue_e6be,
-    DecomposeValue_e88e, DecomposeValue_ea22, DecomposeValue_f249, DecomposeValue_f5f0, DecomposeValue_fa1f,
-    DecomposeValue_fc36,
+    DecomposeValue_bf72, DecomposeValue_c1e0, DecomposeValue_d083, DecomposeValue_e4c6, DecomposeValue_e555,
+    DecomposeValue_e6be, DecomposeValue_e88e, DecomposeValue_ea22, DecomposeValue_f249, DecomposeValue_f5f0,
+    DecomposeValue_fa1f, DecomposeValue_fc36,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string, flat_hash_set_1d07, flat_hash_set_Prefilter_ptr_6b8e,
@@ -56,7 +56,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     flat_hash_set_u8_Hash_u8_e5c9,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, EqualElement_5e64, EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8,
+    EqualElement, EqualElement_0d02, EqualElement_5e64, EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8,
     EqualElement_string_StringEq, EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16,
     EqualElement_u8_equal_to_u8, HashElement_583b, HashElement_Hash_DictionaryEntry_string_1_0,
     HashElement_Hash_u16_1_0, HashElement_Hash_u8_1_0, HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8,
@@ -345,6 +345,35 @@ impl FlatHashSetPolicy_DictionaryEntry_string {
     }
 }
 
+impl FlatHashSetPolicy<DictionaryEntry<vector_JsType>> {
+    #[inline]
+    pub unsafe fn construct_5cd9(
+        alloc_: *mut allocator<DictionaryEntry<vector_JsType>>,
+        slot: *mut DictionaryEntry<vector_JsType>,
+        args: *const DictionaryEntry<vector_JsType>,
+    ) {
+        allocator_traits_a3f5::construct_371e(*alloc_, slot, args);
+    }
+
+    #[inline]
+    pub unsafe fn apply_7db9(f: *mut EqualElement_0d02, args: *mut DictionaryEntry<vector_JsType>) -> bool {
+        DecomposeValue_e555(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_bc7f(f: *mut HashElement_583b, args: *mut DictionaryEntry<vector_JsType>) -> usize {
+        DecomposeValue_e88e(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_e392(
+        f: *mut raw_hash_set_939e_EmplaceDecomposable,
+        args: *const DictionaryEntry<vector_JsType>,
+    ) -> pair<raw_hash_set_939e_iterator, bool> {
+        DecomposeValue_162b(f, args)
+    }
+}
+
 impl FlatHashSetPolicy<basic_string<i8>> {
     #[inline]
     pub unsafe fn construct_allocator_string_string_ref(
@@ -466,21 +495,6 @@ impl FlatHashSetPolicy<DictionaryEntry<vector_i32>> {
         args: *const DictionaryEntry<vector_i32>,
     ) -> pair<raw_hash_set_9456_iterator, bool> {
         DecomposeValue_60a0(f, args)
-    }
-}
-
-impl FlatHashSetPolicy<DictionaryEntry<vector_JsType>> {
-    #[inline]
-    pub unsafe fn apply_bc7f(f: *mut HashElement_583b, args: *mut DictionaryEntry<vector_JsType>) -> usize {
-        DecomposeValue_e88e(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_e392(
-        f: *mut raw_hash_set_939e_EmplaceDecomposable,
-        args: *const DictionaryEntry<vector_JsType>,
-    ) -> pair<raw_hash_set_939e_iterator, bool> {
-        DecomposeValue_162b(f, args)
     }
 }
 

@@ -205,11 +205,11 @@ impl TypesTest {
         ) {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 1,
-                (Self::IsBitset(this, t) as i32)
-                    .wrapping_add(t.IsHeapConstant() as i32)
-                    .wrapping_add(t.IsRange() as i32)
-                    .wrapping_add(t.IsOtherNumberConstant() as i32)
-                    .wrapping_add(Self::IsUnion(this, t) as i32),
+                Self::IsBitset(this, t) as i32
+                    + t.IsHeapConstant() as i32
+                    + t.IsRange() as i32
+                    + t.IsOtherNumberConstant() as i32
+                    + Self::IsUnion(this, t) as i32,
             );
             rt::check!(_cmp, V8_Fatal, c"1 == this->IsBitset(t) + t.IsHeapConstant() + t.IsRange() + t.IsOtherNumberConstant() + this->IsUnion(t)");
         }
@@ -433,12 +433,12 @@ impl TypesTest {
             c"T.Constant(-1).Is(T.Negative31)"
         );
         rt::check!(
-            Type::Is(&Types::Constant(&raw mut (*this).T, 0x3FFFFFFFi32.wrapping_neg() as f64), (*this).T.Negative31),
+            Type::Is(&Types::Constant(&raw mut (*this).T, -1073741823.0), (*this).T.Negative31),
             V8_Fatal,
             c"T.Constant(-0x3FFFFFFF).Is(T.Negative31)"
         );
         rt::check!(
-            Type::Is(&Types::Constant(&raw mut (*this).T, 0x40000000i32.wrapping_neg() as f64), (*this).T.Negative31),
+            Type::Is(&Types::Constant(&raw mut (*this).T, -1073741824.0), (*this).T.Negative31),
             V8_Fatal,
             c"T.Constant(-0x40000000).Is(T.Negative31)"
         );
@@ -463,25 +463,22 @@ impl TypesTest {
             c"!T.Constant(0x7FFFFFFF).Is(T.Unsigned30)"
         );
         rt::check!(
-            Type::Is(&Types::Constant(&raw mut (*this).T, 0x40000001i32.wrapping_neg() as f64), (*this).T.Negative32),
+            Type::Is(&Types::Constant(&raw mut (*this).T, -1073741825.0), (*this).T.Negative32),
             V8_Fatal,
             c"T.Constant(-0x40000001).Is(T.Negative32)"
         );
         rt::check!(
-            !Type::Is(&Types::Constant(&raw mut (*this).T, 0x40000001i32.wrapping_neg() as f64), (*this).T.Negative31),
+            !Type::Is(&Types::Constant(&raw mut (*this).T, -1073741825.0), (*this).T.Negative31),
             V8_Fatal,
             c"!T.Constant(-0x40000001).Is(T.Negative31)"
         );
         rt::check!(
-            Type::Is(&Types::Constant(&raw mut (*this).T, 0x7FFFFFFFi32.wrapping_neg() as f64), (*this).T.Negative32),
+            Type::Is(&Types::Constant(&raw mut (*this).T, -2147483647.0), (*this).T.Negative32),
             V8_Fatal,
             c"T.Constant(-0x7FFFFFFF).Is(T.Negative32)"
         );
         rt::check!(
-            !Type::Is(
-                &Types::Constant(&raw mut (*this).T, 0x7FFFFFFFi32.wrapping_neg().wrapping_sub(1) as f64),
-                (*this).T.Negative31
-            ),
+            !Type::Is(&Types::Constant(&raw mut (*this).T, (-0x7FFFFFFFi32 - 1) as f64), (*this).T.Negative31),
             V8_Fatal,
             c"!T.Constant(-0x7FFFFFFF - 1).Is(T.Negative31)"
         );
@@ -497,18 +494,12 @@ impl TypesTest {
                 c"!T.Constant(0x7FFFFFFF).Is(T.UnsignedSmall)"
             );
             rt::check!(
-                !Type::Is(
-                    &Types::Constant(&raw mut (*this).T, 0x40000001i32.wrapping_neg() as f64),
-                    (*this).T.SignedSmall
-                ),
+                !Type::Is(&Types::Constant(&raw mut (*this).T, -1073741825.0), (*this).T.SignedSmall),
                 V8_Fatal,
                 c"!T.Constant(-0x40000001).Is(T.SignedSmall)"
             );
             rt::check!(
-                !Type::Is(
-                    &Types::Constant(&raw mut (*this).T, 0x7FFFFFFFi32.wrapping_neg().wrapping_sub(1) as f64),
-                    (*this).T.SignedSmall
-                ),
+                !Type::Is(&Types::Constant(&raw mut (*this).T, (-0x7FFFFFFFi32 - 1) as f64), (*this).T.SignedSmall),
                 V8_Fatal,
                 c"!T.Constant(-0x7FFFFFFF - 1).Is(T.SignedSmall)"
             );
@@ -525,18 +516,12 @@ impl TypesTest {
                 c"T.Constant(0x7FFFFFFF).Is(T.UnsignedSmall)"
             );
             rt::check!(
-                Type::Is(
-                    &Types::Constant(&raw mut (*this).T, 0x40000001i32.wrapping_neg() as f64),
-                    (*this).T.SignedSmall
-                ),
+                Type::Is(&Types::Constant(&raw mut (*this).T, -1073741825.0), (*this).T.SignedSmall),
                 V8_Fatal,
                 c"T.Constant(-0x40000001).Is(T.SignedSmall)"
             );
             rt::check!(
-                Type::Is(
-                    &Types::Constant(&raw mut (*this).T, 0x7FFFFFFFi32.wrapping_neg().wrapping_sub(1) as f64),
-                    (*this).T.SignedSmall
-                ),
+                Type::Is(&Types::Constant(&raw mut (*this).T, (-0x7FFFFFFFi32 - 1) as f64), (*this).T.SignedSmall),
                 V8_Fatal,
                 c"T.Constant(-0x7FFFFFFF - 1).Is(T.SignedSmall)"
             );
@@ -572,18 +557,12 @@ impl TypesTest {
             c"!T.Constant(0xFFFFFFFFu + 1.0).Is(T.Integral32)"
         );
         rt::check!(
-            Type::Is(
-                &Types::Constant(&raw mut (*this).T, 0x7FFFFFFFi32.wrapping_neg() as f64 - 2.0),
-                (*this).T.PlainNumber
-            ),
+            Type::Is(&Types::Constant(&raw mut (*this).T, -2147483647.0 - 2.0), (*this).T.PlainNumber),
             V8_Fatal,
             c"T.Constant(-0x7FFFFFFF - 2.0).Is(T.PlainNumber)"
         );
         rt::check!(
-            !Type::Is(
-                &Types::Constant(&raw mut (*this).T, 0x7FFFFFFFi32.wrapping_neg() as f64 - 2.0),
-                (*this).T.Integral32
-            ),
+            !Type::Is(&Types::Constant(&raw mut (*this).T, -2147483647.0 - 2.0), (*this).T.Integral32),
             V8_Fatal,
             c"!T.Constant(-0x7FFFFFFF - 2.0).Is(T.Integral32)"
         );

@@ -40,7 +40,7 @@ pub unsafe fn __Cr_size_T_29_5ec93<T: Copy, const N: usize>(__c: __Cr_array_b7f3
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_size_T_29_0350b<T: Copy>(__c: __Cr_array_8103f<T>) -> usize { __c.size() }
+pub unsafe fn __Cr_size_T_29_0350b<T: Copy>(__c: __Cr_array_8103f<T, 1>) -> usize { __c.size() }
 
 #[inline]
 pub unsafe fn __Cr_size_T_29_1840f<T: Copy>(__c: __Cr_span_af3c9<T, *const T>) -> usize { __c.size() }
@@ -52,10 +52,8 @@ pub unsafe fn __Cr_size_T_29_8d5b5<T: Copy>(__c: *const __Cr_vector_a38e9<T, all
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_size_T_29_462f9<T: Copy, const N: usize, const M: usize>(
-    __c: *const base_SmallVector_fb147<T, N, M>,
-) -> usize {
-    base_SmallVector_fb147::<T, N, M>::size(__c)
+pub unsafe fn __Cr_size_T_29_462f9<T: Copy, const N: usize>(__c: *const base_SmallVector_fb147<T, N>) -> usize {
+    <base_SmallVector_fb147<T, N>>::size(__c)
 }
 
 #[cfg(feature = "v8")]
@@ -74,18 +72,14 @@ pub unsafe fn __Cr_size_T_29_d889f<T: Copy>(__c: base_Vector_02473<T>) -> usize 
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_size_T_29_aa825<T: Copy, const N: usize, const M: usize>(
-    __c: *const DirectHandleSmallVector<T, N, M>,
-) -> usize {
-    DirectHandleSmallVector::<T, N, M>::size(__c)
+pub unsafe fn __Cr_size_T_29_aa825<T: Copy, const N: usize>(__c: *const DirectHandleSmallVector<T, N>) -> usize {
+    DirectHandleSmallVector::<T, N>::size(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_size_T_29_60165<T: Copy, const N: usize, const M: usize>(
-    __c: *const SmallZoneVector<T, N, M>,
-) -> usize {
-    base_SmallVector_cb3a9::<T, N, M>::size(__c as *const base_SmallVector_cb3a9<T, N, M>)
+pub unsafe fn __Cr_size_T_29_60165<T: Copy, const N: usize>(__c: *const SmallZoneVector<T, N>) -> usize {
+    base_SmallVector_cb3a9::<T, N>::size(__c as *const base_SmallVector_cb3a9<T, N>)
 }
 
 #[cfg(feature = "v8")]

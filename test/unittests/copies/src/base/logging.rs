@@ -82,7 +82,7 @@ use crate::test_::unittests::base::threaded_list_unittest::{ThreadedListTestNode
 use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterState;
 use crate::test_::unittests::copies::lib::__optional::comparison::{op_eq_FakeH1_FakeH1_0, op_eq_FakeH2_FakeH2_0};
 use crate::test_::unittests::copies::lib::__vector::comparison::{
-    op_eq_9f9b, op_eq_NumberFormatSpan_bf6a, op_eq_TestClass1_allocator_TestClass1,
+    op_eq_9f9b, op_eq_NumberFormatSpan_bf6a, op_eq_TestClass1_allocator_TestClass1, op_eq_u8_allocator_u8,
 };
 use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::CheckGCedWithMixinInConstructionBeforeInitializerList;
 use crate::test_::unittests::objects::swiss_name_dictionary_infra::{FakeH1, FakeH2};
@@ -736,7 +736,7 @@ pub unsafe fn CmpEQImpl_vector_i32_ref_vector_i32_ref(lhs: *const vector_i32, rh
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_vector_u8_ref_vector_u8_ref(lhs: *const vector_JsType, rhs: *const vector_JsType) -> bool {
-    crate::lib::__vector::comparison::op_eq::<u8>(lhs, rhs)
+    op_eq_u8_allocator_u8(lhs, rhs)
 }
 
 #[inline(always)]
@@ -777,7 +777,7 @@ pub unsafe fn CmpEQImpl_acac(
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_Vector_u8_ref_Vector_u8_ref(lhs: base_Vector_02473<u8>, rhs: base_Vector_02473<u8>) -> bool {
-    lhs.op_eq(rhs)
+    lhs.base_op_eq_T_const_6c55f(rhs)
 }
 
 #[inline(always)]

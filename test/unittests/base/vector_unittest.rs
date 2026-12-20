@@ -130,7 +130,7 @@ impl VectorTest_Factories_Test {
                 }
             }
         }
-        let char_vec = base_ArrayVector_T_243_66e3b::<i8, 4>(c"foo".as_ptr() as *const [i8; 4]);
+        let char_vec = base_ArrayVector_T_243_66e3b::<i8, 4>(rt::literal(b"foo\0"));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -278,7 +278,7 @@ impl VectorTest_Factories_Test {
                 }
             }
         }
-        vec = StaticOneByteVector::<6>(b"foo\0\0\0".as_ptr() as *const [i8; 6]);
+        vec = StaticOneByteVector::<6>(rt::literal(b"foo\0\0\0"));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(&raw mut gtest_ar, c"5u".as_ptr(), c"vec.size()".as_ptr(), &5, &vec.size());
@@ -428,7 +428,7 @@ pub static VectorTest_Equals_Test_VTABLE: rt::Const<(rt::VTable<VectorTest_Equal
 impl VectorTest_Equals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let foo1 = base_VectorOf_T_usize_249_128b5::<i8>(c"foo".as_ptr(), 3);
-        let mut foo2 = base_ArrayVector_T_243_66e3b::<i8, 5>(c"ffoo".as_ptr() as *const [i8; 5]).op_add(1);
+        let mut foo2 = base_ArrayVector_T_243_66e3b::<i8, 5>(rt::literal(b"ffoo\0")).op_add(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(&raw mut gtest_ar, c"4u".as_ptr(), c"foo2.size()".as_ptr(), &4, &foo2.size());
@@ -582,7 +582,7 @@ impl VectorTest_Equals_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vec1_char.op_eq(vec2_char)),
+                assertion_result: AssertionResult::new_bool_0(vec1_char.base_op_eq_T_const_6c55f(vec2_char)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -693,7 +693,7 @@ impl VectorTest_Equals_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(!vec3_char.op_eq(vec2_char)),
+                assertion_result: AssertionResult::new_bool_0(!vec3_char.base_op_eq_T_const_6c55f(vec2_char)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);

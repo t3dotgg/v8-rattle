@@ -331,7 +331,7 @@ pub unsafe fn jsonMLValueToProtocolValue(
                 groupName,
                 context,
                 property,
-                maxDepth.wrapping_sub(1),
+                maxDepth - 1,
                 budget,
                 &raw mut protocolProperty,
             ) {
@@ -556,7 +556,7 @@ pub unsafe fn substituteObjectTags(
                     t_14.live()
                 },
                 MaybeLocal::<Value>::v8_new_T_741_65e77(configValue),
-                maxDepth.wrapping_sub(1),
+                maxDepth - 1,
                 budget,
                 &raw mut wrapper,
             );
@@ -613,7 +613,7 @@ pub unsafe fn substituteObjectTags(
         // Take all the child elements from the budget upfront, so that we fail
         // early (before converting any of them) if they don't fit.
         let length = Array::Length(Local::<Array>::op_arrow(&raw const jsonML));
-        let childCount: u32 = if length > 0 { length.wrapping_sub(1) } else { 0 };
+        let childCount: u32 = if length > 0 { length - 1 } else { 0 };
         if !CustomPreviewBudget::takeValues(budget, childCount)
             || !CustomPreviewBudget::takeCharacters(
                 budget,
@@ -666,7 +666,7 @@ pub unsafe fn substituteObjectTags(
                         groupName,
                         context,
                         value.v8_As_const_432_fa655::<Array>(),
-                        maxDepth.wrapping_sub(1),
+                        maxDepth - 1,
                         budget,
                         &raw mut childList,
                     ) {
@@ -690,7 +690,7 @@ pub unsafe fn substituteObjectTags(
                     groupName,
                     context,
                     value,
-                    maxDepth.wrapping_sub(1),
+                    maxDepth - 1,
                     budget,
                     &raw mut protocolElement,
                 ) {
@@ -1337,7 +1337,7 @@ pub unsafe fn generateCustomPreview(
             }
             return;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 

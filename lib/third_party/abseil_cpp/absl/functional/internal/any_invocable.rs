@@ -265,7 +265,7 @@ pub struct TypeErasedState {
 impl TypeErasedState {
     /// Local-storage for the type-erased object when small and trivial enough
     #[inline(always)]
-    pub unsafe fn storage(&self) -> *mut [u8; 16] { &raw const *self as *mut [u8; 16] }
+    pub unsafe fn storage(&self) -> *mut [u8; 16] { &raw const self.remote as *mut [u8; 16] }
 }
 
 #[repr(C)]

@@ -27,7 +27,7 @@ pub unsafe fn __Cr___fill_n_T_isize_T_39_d75cd<_Tp: Copy>(
     while __n > 0 {
         *__first = *__value;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -37,7 +37,7 @@ pub unsafe fn __fill_n_T_usize_T_39<_Tp: Copy>(mut __first: *mut _Tp, mut __n: u
     while __n > 0 {
         *__first = *__value;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -51,7 +51,7 @@ pub unsafe fn __Cr___fill_n_T_i32_T_39_4a989<_Tp: Copy>(
     while __n > 0 {
         *__first = *__value;
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -65,7 +65,7 @@ pub unsafe fn __fill_n_T_usize_mutrtcvoid_ref_39<T: Copy, U: Copy>(
     while __n > 0 {
         *__first = std::ptr::null_mut::<__hash_node_base<*mut __hash_node<T, U>>>();
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -79,7 +79,7 @@ pub unsafe fn __Cr___fill_n_T_isize_T_39_69c9f<_Tp: Copy>(
     while __n > 0 {
         *__first.op_deref() = *__value;
         __wrap_iter::<*mut _Tp>::__Cr_op_inc_0be8d(&raw mut __first);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }
@@ -96,7 +96,7 @@ pub unsafe fn __Cr___fill_n_T_i32_T_39_6e8cf<_Tp: Copy, const N: usize>(
         SlotBase::<UnalignedSlot<_Tp>, _Tp, 1>::op_inc::<N>(
             &raw mut __first as *mut SlotBase<UnalignedSlot<_Tp>, _Tp, 1>,
         );
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }

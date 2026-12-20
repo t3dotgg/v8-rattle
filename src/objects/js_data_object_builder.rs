@@ -664,7 +664,7 @@ impl JSDataObjectBuilder {
                 // required.
                 JSObject::RawFastInobjectPropertyAtPut(raw_object.op_arrow(), index, value, SKIP_WRITE_BARRIER);
                 current_property_offset = current_property_offset.wrapping_add(kTaggedSize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if needs_migration {
@@ -811,7 +811,7 @@ impl JSDataObjectBuilder {
                 // required.
                 JSObject::RawFastInobjectPropertyAtPut(raw_object.op_arrow(), index, value, SKIP_WRITE_BARRIER);
                 current_property_offset = current_property_offset.wrapping_add(kTaggedSize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         if needs_migration {
@@ -1208,7 +1208,7 @@ impl JSDataObjectBuilder {
             {
                 Self::RegisterFieldNeedsFreshHeapNumber(this);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

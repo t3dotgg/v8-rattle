@@ -2118,9 +2118,9 @@ impl JSTypedArray {
 pub struct JSArrayBuffer {
     pub base: JSAPIObjectWithEmbedderSlots,
     pub views_or_detach_key_: TaggedMember<Union_Smi_Cell_Weak_JSArrayBufferView>,
-    pub raw_byte_length_: UnalignedValueMember<usize>,
-    pub raw_max_byte_length_: UnalignedValueMember<usize>,
-    pub backing_store_: UnalignedValueMember<usize>,
+    pub raw_byte_length_: UnalignedValueMember<usize, 8>,
+    pub raw_max_byte_length_: UnalignedValueMember<usize, 8>,
+    pub backing_store_: UnalignedValueMember<usize, 8>,
     pub extension_: internal_ExternalPointerMember_b9afb,
     pub bit_field_: __Cr_atomic_d82f7<JSArrayBuffer_Bits, __Cr___atomic_base_Bits_0_0f223>,
 }
@@ -2504,8 +2504,8 @@ pub struct JSArrayBufferView {
     pub base: JSAPIObjectWithEmbedderSlots,
     pub buffer_: TaggedMember<JSArrayBuffer>,
     pub bit_field_: __Cr_atomic_d82f7<JSArrayBufferView_Bits, __Cr___atomic_base_Bits_0_6f306>,
-    pub raw_byte_offset_: UnalignedValueMember<usize>,
-    pub raw_byte_length_: UnalignedValueMember<usize>,
+    pub raw_byte_offset_: UnalignedValueMember<usize, 8>,
+    pub raw_byte_length_: UnalignedValueMember<usize, 8>,
 }
 
 /// Bit positions for [bit_field].
@@ -2531,8 +2531,8 @@ impl JSArrayBufferView {
 #[derive(Clone, Copy)]
 pub struct JSTypedArray {
     pub base: JSArrayBufferView,
-    pub raw_length_: UnalignedValueMember<usize>,
-    pub external_pointer_: UnalignedValueMember<usize>,
+    pub raw_length_: UnalignedValueMember<usize, 8>,
+    pub external_pointer_: UnalignedValueMember<usize, 8>,
     pub base_pointer_: TaggedMember_Union_Smi_ByteArray,
 }
 const _: () = assert!(JSTypedArray::kMaxByteLength == TypedArray::kMaxByteLength);
@@ -2564,7 +2564,7 @@ pub struct Uint8JSTypedArray {
 #[derive(Clone, Copy)]
 pub struct JSDataViewOrRabGsabDataView {
     pub base: JSArrayBufferView,
-    pub data_pointer_: UnalignedValueMember<usize>,
+    pub data_pointer_: UnalignedValueMember<usize, 8>,
 }
 
 impl JSDataViewOrRabGsabDataView {

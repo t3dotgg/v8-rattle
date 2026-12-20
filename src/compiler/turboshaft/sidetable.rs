@@ -121,7 +121,7 @@ impl GrowingSidetable<Type, OpIndex> {
     #[inline]
     pub unsafe fn new_usize_Type_ref_Zone_ptr(size: usize, initial_value: *const Type, zone: *mut Zone) -> Self {
         Self {
-            table_: ZoneVector::<Type>::new_usize_T_Zone_ptr(size, *initial_value, zone),
+            table_: ZoneVector::<Type>::internal_new_usize_T_Zone_ptr_9f577(size, *initial_value, zone),
             _of: std::marker::PhantomData,
         }
     }
@@ -193,11 +193,12 @@ impl<T: Copy, U: Copy> GrowingSidetable<__Cr_optional_15d95<SnapshotTable_Snapsh
         zone: *mut Zone,
     ) -> Self {
         Self {
-            table_: ZoneVector::<__Cr_optional_15d95<SnapshotTable_Snapshot<T, U>>>::new_usize_T_Zone_ptr(
-                size,
-                initial_value,
-                zone,
-            ),
+            table_:
+                ZoneVector::<__Cr_optional_15d95<SnapshotTable_Snapshot<T, U>>>::internal_new_usize_T_Zone_ptr_9f577(
+                    size,
+                    initial_value,
+                    zone,
+                ),
             _of: std::marker::PhantomData,
         }
     }
@@ -436,6 +437,14 @@ impl<T: Copy> FixedSidetable<T, OpIndex> {
     pub unsafe fn op_index_const(this: *const Self, op: OpIndex) -> *const T {
         ZoneVector::<T>::op_index_const(&raw const (*this).table_, op.id() as usize)
     }
+
+    #[inline]
+    pub unsafe fn detail_new_usize_T_Zone_ptr_48005(size: usize, default_value: T, zone: *mut Zone) -> Self {
+        Self {
+            table_: ZoneVector::<T>::internal_new_usize_T_Zone_ptr_47b1f(size, default_value, zone),
+            _of: std::marker::PhantomData,
+        }
+    }
 }
 
 impl<T: Copy> FixedSidetable<T, BlockIndex> {
@@ -522,8 +531,11 @@ impl FixedSidetable<UseMap_PerOperationUses, OpIndex> {
 
 impl<T: Copy, Key: Copy> FixedSidetable<T, Key> {
     #[inline]
-    pub unsafe fn new_T(size: usize, default_value: T, zone: *mut Zone) -> Self {
-        Self { table_: ZoneVector::<T>::new_usize_T_Zone_ptr(size, default_value, zone), _of: std::marker::PhantomData }
+    pub unsafe fn detail_new_usize_T_Zone_ptr_e8fab(size: usize, default_value: T, zone: *mut Zone) -> Self {
+        Self {
+            table_: ZoneVector::<T>::internal_new_usize_T_Zone_ptr_9f577(size, default_value, zone),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
@@ -586,7 +598,7 @@ impl FixedBlockSidetable<TurboshaftSpecialRPONumberer_BlockData> {
 impl<T: Copy> FixedBlockSidetable<T> {
     #[inline]
     pub unsafe fn new_T(size: usize, initial_value: T, zone: *mut Zone) -> Self {
-        Self { base: FixedSidetable::<T, BlockIndex>::new_T(size, initial_value, zone) }
+        Self { base: FixedSidetable::<T, BlockIndex>::detail_new_usize_T_Zone_ptr_e8fab(size, initial_value, zone) }
     }
 }
 
@@ -803,8 +815,23 @@ impl FixedOpIndexSidetable<UseMap_PerOperationUses> {
 
 impl<T: Copy> FixedOpIndexSidetable<T> {
     #[inline]
-    pub unsafe fn new_T(size: usize, default_value: T, zone: *mut Zone, graph: *const Graph) -> Self {
-        Self { base: FixedSidetable::<T, OpIndex>::new_T(size, default_value, zone) }
+    pub unsafe fn turboshaft_new_usize_T_Zone_ptr_Graph_ptr_50e0d(
+        size: usize,
+        default_value: T,
+        zone: *mut Zone,
+        graph: *const Graph,
+    ) -> Self {
+        Self { base: FixedSidetable::<T, OpIndex>::detail_new_usize_T_Zone_ptr_48005(size, default_value, zone) }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_new_usize_T_Zone_ptr_Graph_ptr_6cb33(
+        size: usize,
+        default_value: T,
+        zone: *mut Zone,
+        graph: *const Graph,
+    ) -> Self {
+        Self { base: FixedSidetable::<T, OpIndex>::detail_new_usize_T_Zone_ptr_e8fab(size, default_value, zone) }
     }
 
     #[inline]

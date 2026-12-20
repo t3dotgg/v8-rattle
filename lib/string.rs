@@ -129,7 +129,7 @@ impl rt::Destroy for basic_string<i8> {
     unsafe fn destroy(this: *mut basic_string<i8>) { <basic_string<i8>>::__Cr_dtor_8796b(this) }
 }
 
-pub type u16string = basic_string<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
+pub type u16string = basic_string<u16, char_traits_u16, u16string___short>;
 
 pub type wstring = basic_string<i32, char_traits_i32, wstring___short>;
 
@@ -213,7 +213,7 @@ impl string___short {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string___short<_CharT, _Traits = char_traits_i32, const N: usize = 11, const M: usize = 1> {
+pub struct basic_string___short<_CharT, _Traits, const N: usize, const M: usize> {
     pub __data_: [_CharT; N],
     pub __padding_: __padding<M>,
     pub bits: u8,
@@ -234,6 +234,8 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> basic_string__
     pub unsafe fn set___is_long_(&mut self, value: u8) { rt::bits_set(&raw mut self.bits, 7, 1, value as u8) }
 }
 
+pub type u16string___short = basic_string___short<u16, char_traits_u16, 11, 1>;
+
 pub type wstring___short = basic_string___short<i32, char_traits_i32, 5, 3>;
 
 #[repr(C)]
@@ -245,10 +247,10 @@ pub struct basic_string___rep<_CharT, _Traits = char_traits_i8, T = string___sho
 
 impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string___rep<_CharT, _Traits, T> {
     #[inline(always)]
-    pub unsafe fn __s(&self) -> *mut T { &raw const *self as *mut T }
+    pub unsafe fn __s(&self) -> *mut T { &raw const self.__l as *mut T }
 }
 
-pub type u16string___rep = basic_string___rep<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
+pub type u16string___rep = basic_string___rep<u16, char_traits_u16, u16string___short>;
 
 pub type wstring___rep = basic_string___rep<i32, char_traits_i32, wstring___short>;
 
@@ -279,8 +281,7 @@ pub struct basic_string___annotate_new_size<_CharT, _Traits = char_traits_i8, T 
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
 
-pub type u16string___annotate_new_size =
-    basic_string___annotate_new_size<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
+pub type u16string___annotate_new_size = basic_string___annotate_new_size<u16, char_traits_u16, u16string___short>;
 
 pub type wstring___annotate_new_size = basic_string___annotate_new_size<i32, char_traits_i32, wstring___short>;
 
@@ -960,7 +961,7 @@ impl basic_string<i8> {
     pub unsafe fn __Cr___reset_internal_buffer___rep_d0a54(this: *mut Self, __new_rep: basic_string___rep<i8>) {
         if Self::__Cr___is_long_const_a7063(this) {
             allocator_traits::<allocator<i8>>::__Cr_deallocate_T_T_usize_80f13(
-                this as *mut allocator<i8>,
+                &raw mut (*this).__rep_ as *mut allocator<i8>,
                 Self::__get_long_pointer(this),
                 Self::__get_long_cap(this),
             );
@@ -982,7 +983,8 @@ impl basic_string<i8> {
             Self::__Cr___set_short_size_usize_87f44(this, __size);
             Self::__Cr___get_short_pointer_6e53c(this)
         } else {
-            (*this).__rep_.__l = rt::ok!(Self::__allocate_long_buffer(this as *mut allocator<i8>, __size));
+            (*this).__rep_.__l =
+                rt::ok!(Self::__allocate_long_buffer(&raw mut (*this).__rep_ as *mut allocator<i8>, __size));
             Self::__get_long_pointer(this)
         }
     }
@@ -1206,7 +1208,7 @@ impl basic_string<i8> {
         __p_new_stuff: *const i8,
     ) {
         let mut buffer: basic_string___long<i8> = rt::ok!(Self::__allocate_long_buffer_usize(
-            this as *mut allocator<i8>,
+            &raw mut (*this).__rep_ as *mut allocator<i8>,
             0,
             rt::ok!(Self::__Cr___get_amortized_growth_capacity_usize_25756(this, __old_cap.wrapping_add(__delta_cap)))
         ));
@@ -1249,7 +1251,7 @@ impl basic_string<i8> {
         __n_add: usize,
     ) {
         let mut buffer: basic_string___long<i8> = rt::ok!(Self::__allocate_long_buffer_usize(
-            this as *mut allocator<i8>,
+            &raw mut (*this).__rep_ as *mut allocator<i8>,
             0,
             rt::ok!(Self::__Cr___get_amortized_growth_capacity_usize_25756(this, __old_cap.wrapping_add(__delta_cap)))
         ));
@@ -1336,16 +1338,7 @@ impl basic_string<i8> {
         let cap: usize = 23;
         let size: usize = Self::__Cr___get_short_size_const_bd0a1(this);
         if __n >= cap {
-            Self::__grow_by_and_replace(
-                this,
-                cap.wrapping_sub(1),
-                __n.wrapping_sub(cap).wrapping_add(1),
-                size,
-                0,
-                size,
-                __n,
-                __s,
-            );
+            Self::__grow_by_and_replace(this, cap - 1, __n - cap + 1, size, 0, size, __n, __s);
             return this;
         }
         let mut guard = rt::room!(__scope_guard<basic_string___annotate_new_size<i8>>);
@@ -2004,7 +1997,7 @@ impl basic_string<i8> {
         <basic_string___annotation_guard<i8>>::ctor(g, this);
         let _g = rt::guard(g);
         let buffer: basic_string___long<i8> = Self::__allocate_long_buffer_usize(
-            this as *mut allocator<i8>,
+            &raw mut (*this).__rep_ as *mut allocator<i8>,
             Self::__Cr_size_const_a6eef(this),
             __requested_capacity,
         );
@@ -2163,7 +2156,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     pub unsafe fn __Cr___align_allocation_size_usize_64001<const N: usize, const M: u32>(__size: usize) -> usize {
         let mut guess: usize = Self::__align_it::<N>(__size.wrapping_add(1));
         if guess == (M as i32 + 1) as usize {
-            guess = guess.wrapping_add(1);
+            guess += 1;
         }
         guess
     }
@@ -2535,7 +2528,7 @@ impl wstring {
     pub unsafe fn __Cr___reset_internal_buffer___rep_57b55(this: *mut Self, __new_rep: wstring___rep) {
         if Self::__Cr___is_long_const_ec1c7(this) {
             allocator_traits::<allocator<i32>>::__Cr_deallocate_T_T_usize_80f13(
-                this as *mut allocator<i32>,
+                &raw mut (*this).__rep_ as *mut allocator<i32>,
                 Self::__get_long_pointer(this),
                 Self::__get_long_cap(this),
             );
@@ -2552,8 +2545,10 @@ impl wstring {
             Self::__Cr___set_short_size_usize_43827(this, __size);
             Self::__Cr___get_short_pointer_51b9d(this)
         } else {
-            (*this).__rep_.__l =
-                Self::__allocate_long_buffer_allocator_i32_ref_usize(this as *mut allocator<i32>, __size);
+            (*this).__rep_.__l = Self::__allocate_long_buffer_allocator_i32_ref_usize(
+                &raw mut (*this).__rep_ as *mut allocator<i32>,
+                __size,
+            );
             Self::__get_long_pointer(this)
         }
     }
@@ -2660,7 +2655,7 @@ impl wstring {
     ) {
         let mut buffer: basic_string___long<i32, char_traits_i32> =
             Self::__allocate_long_buffer_allocator_i32_ref_usize_usize(
-                this as *mut allocator<i32>,
+                &raw mut (*this).__rep_ as *mut allocator<i32>,
                 0,
                 Self::__Cr___get_amortized_growth_capacity_usize_ebbd8(this, __old_cap.wrapping_add(__delta_cap)),
             );
@@ -2698,7 +2693,7 @@ impl wstring {
     ) {
         let mut buffer: basic_string___long<i32, char_traits_i32> =
             Self::__allocate_long_buffer_allocator_i32_ref_usize_usize(
-                this as *mut allocator<i32>,
+                &raw mut (*this).__rep_ as *mut allocator<i32>,
                 0,
                 Self::__Cr___get_amortized_growth_capacity_usize_ebbd8(this, __old_cap.wrapping_add(__delta_cap)),
             );
@@ -2776,16 +2771,7 @@ impl wstring {
         let cap: usize = 5;
         let size: usize = Self::__Cr___get_short_size_const_f29b9(this);
         if __n >= cap {
-            Self::__grow_by_and_replace_i32_ptr(
-                this,
-                cap.wrapping_sub(1),
-                __n.wrapping_sub(cap).wrapping_add(1),
-                size,
-                0,
-                size,
-                __n,
-                __s,
-            );
+            Self::__grow_by_and_replace_i32_ptr(this, cap - 1, __n - cap + 1, size, 0, size, __n, __s);
             return this;
         }
         let mut guard = rt::room!(__scope_guard<wstring___annotate_new_size>);
@@ -3280,7 +3266,7 @@ impl wstring {
         let _g = rt::guard(g);
         let buffer: basic_string___long<i32, char_traits_i32> =
             Self::__allocate_long_buffer_allocator_i32_ref_usize_usize(
-                this as *mut allocator<i32>,
+                &raw mut (*this).__rep_ as *mut allocator<i32>,
                 Self::__Cr_size_const_46945(this),
                 __requested_capacity,
             );
@@ -3361,8 +3347,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> rt::Destroy for basic_string___annota
     }
 }
 
-pub type u16string___annotation_guard =
-    basic_string___annotation_guard<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
+pub type u16string___annotation_guard = basic_string___annotation_guard<u16, char_traits_u16, u16string___short>;
 
 pub type wstring___annotation_guard = basic_string___annotation_guard<i32, char_traits_i32, wstring___short>;
 
@@ -3434,10 +3419,10 @@ pub type string___init_with_size_b135_Lambda =
     basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*mut i8>>;
 
 pub type u16string___init_with_size_u16_ptr_u16_ptr_Lambda =
-    basic_string___init_with_size_Lambda<u16, char_traits_u16, *mut u16, basic_string___short<u16, char_traits_u16>>;
+    basic_string___init_with_size_Lambda<u16, char_traits_u16, *mut u16, u16string___short>;
 
 pub type u16string___init_with_size_const_i8_ptr_const_i8_ptr_Lambda =
-    basic_string___init_with_size_Lambda<u16, char_traits_u16, *const i8, basic_string___short<u16, char_traits_u16>>;
+    basic_string___init_with_size_Lambda<u16, char_traits_u16, *const i8, u16string___short>;
 
 impl<_InputIterator: Copy> basic_string___init_with_size_Lambda<i8, char_traits_i8, _InputIterator> {
     #[inline]

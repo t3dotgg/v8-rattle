@@ -2463,9 +2463,9 @@ impl IrOpcodeTest_IsCommonOpcode_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"opcode".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"opcode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 opcode,
                             ),
@@ -2623,9 +2623,9 @@ impl IrOpcodeTest_IsControlOpcode_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"opcode".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"opcode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 opcode,
                             ),
@@ -2782,9 +2782,9 @@ impl IrOpcodeTest_IsJsOpcode_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"opcode".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"opcode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 opcode,
                             ),
@@ -2942,9 +2942,9 @@ impl IrOpcodeTest_IsConstantOpcode_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"opcode".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"opcode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 opcode,
                             ),
@@ -3102,9 +3102,9 @@ impl IrOpcodeTest_IsComparisonOpcode_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"opcode".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"opcode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 opcode,
                             ),
@@ -3262,9 +3262,9 @@ impl IrOpcodeTest_Mnemonic_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"opcode".as_ptr() as *const [i8; 7],
+                                        rt::literal(b"opcode\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 opcode,
                             ),

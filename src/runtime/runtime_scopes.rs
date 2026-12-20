@@ -512,7 +512,7 @@ pub unsafe fn __RT_impl_Runtime_DeclareGlobals(args: Arguments<0>, isolate: *mut
                         SharedFunctionInfo::Name(sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         isolate,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                     let index = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *const TaggedArrayBase<FixedArray, Object>,
@@ -1022,7 +1022,7 @@ pub unsafe fn GetCallerArguments(ret: *mut DirectHandleVector<Object>, isolate: 
             ));
             *DirectHandleVector::<Object>::op_index(ret, i as usize) = value;
             TranslatedFrame_iterator::op_post_inc(&raw mut iter, 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if should_deoptimize {
             TranslatedState::StoreMaterializedValuesAndDeopt(translated_values, frame);
@@ -1187,7 +1187,7 @@ pub unsafe fn NewSloppyArguments_HandleArguments(
                         Tagged_Union_Smi_Hole::internal_new_Tagged_Smi_674_36c61(slot),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             // If there is no aliasing, the arguments object elements are not

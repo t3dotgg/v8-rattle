@@ -113,7 +113,11 @@ impl __list_imp_ba95 {
             __list_node::<shared_ptr<AsyncStackTrace>>::__get_value(__node),
         );
         __Cr___destroy_at_T_58_6f259::<shared_ptr<AsyncStackTrace>>(__node);
-        allocator_traits::<allocator_0473>::__Cr_deallocate_T_T_usize_3a201(this as *mut allocator_0473, __node, 1);
+        allocator_traits::<allocator_0473>::__Cr_deallocate_T_T_usize_3a201(
+            &raw mut (*this).__end_ as *mut allocator_0473,
+            __node,
+            1,
+        );
     }
 
     pub unsafe fn __Cr_dtor_e94e7(this: *mut Self) { Self::__Cr_clear_2bc87(this); }
@@ -244,7 +248,7 @@ impl __list_imp_Request_allocator_Request {
         );
         __Cr___destroy_at_T_58_6f259::<MemoryMeasurement_Request>(__node);
         allocator_traits_b719::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<MemoryMeasurement_Request>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<MemoryMeasurement_Request>>,
             __node,
             1,
         );
@@ -413,7 +417,7 @@ impl __list_imp_EntryBuilder_9422 {
         );
         __Cr___destroy_at_T_58_6f259::<DebugSideTableBuilder_EntryBuilder>(__node);
         allocator_traits_82b2::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node<DebugSideTableBuilder_EntryBuilder>>,
+            &raw mut (*this).__end_ as *mut allocator<__list_node<DebugSideTableBuilder_EntryBuilder>>,
             __node,
             1,
         );

@@ -47,7 +47,7 @@ pub unsafe fn BuildParameterLocations(
         if spill {
             SignatureBuilder_8166::AddParam_LinkageLocation(
                 out_locations,
-                LinkageLocation::ForCallerFrameSlot((-1i32).wrapping_sub(stack_offset), type_),
+                LinkageLocation::ForCallerFrameSlot(-1 - stack_offset, type_),
             );
             stack_offset = stack_offset.wrapping_add(1);
         } else if IsFloatingPoint(type_.representation()) {
@@ -63,7 +63,7 @@ pub unsafe fn BuildParameterLocations(
             );
             num_params = num_params.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 

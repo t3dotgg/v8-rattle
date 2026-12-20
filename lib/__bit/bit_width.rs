@@ -11,4 +11,4 @@
 use crate::src::copies::lib::__bit::bit_log2::__bit_log2_u8;
 
 #[inline]
-pub unsafe fn bit_width_u8(__t: u8) -> i32 { if __t == 0 { 0 } else { (__bit_log2_u8(__t) as i32).wrapping_add(1) } }
+pub unsafe fn bit_width_u8(__t: u8) -> i32 { if __t == 0 { 0 } else { __bit_log2_u8(__t) as i32 + 1 } }

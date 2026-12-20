@@ -40,7 +40,7 @@ impl __independent_bits_engine<mt19937, usize> {
                 sp = 0;
             }
             sp = sp.wrapping_add(u & (*this).__mask0_);
-            k = k.wrapping_add(1);
+            k += 1;
         }
         let mut k_2 = (*this).__n0_;
         while k_2 < (*this).__n_ {
@@ -51,13 +51,13 @@ impl __independent_bits_engine<mt19937, usize> {
                     break;
                 }
             }
-            if (*this).__w0_ < w_rt.wrapping_sub(1) {
+            if (*this).__w0_ < w_rt - 1 {
                 sp = sp.wrapping_shl((*this).__w0_.wrapping_add(1) as u32);
             } else {
                 sp = 0;
             }
             sp = sp.wrapping_add(u_2 & (*this).__mask1_);
-            k_2 = k_2.wrapping_add(1);
+            k_2 += 1;
         }
         sp
     }

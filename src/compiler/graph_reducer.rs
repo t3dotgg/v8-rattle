@@ -160,11 +160,11 @@ impl GraphReducer {
                                         op_shl_StdoutStream_Node_0(
                                             op_shl_i8_array_ref::<StdoutStream, 23>(
                                                 t_1.live(),
-                                                c"- In-place update of #".as_ptr() as *const [i8; 23],
+                                                rt::literal(b"- In-place update of #\0"),
                                             ),
                                             node,
                                         ),
-                                        c" by reducer ".as_ptr() as *const [i8; 13],
+                                        rt::literal(b" by reducer \0"),
                                     ),
                                     ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i),
                                 ) as *mut ostream,
@@ -194,15 +194,15 @@ impl GraphReducer {
                                                 op_shl_StdoutStream_Node_0(
                                                     op_shl_i8_array_ref::<StdoutStream, 19>(
                                                         t_2.live(),
-                                                        c"- Replacement of #".as_ptr() as *const [i8; 19],
+                                                        rt::literal(b"- Replacement of #\0"),
                                                     ),
                                                     node,
                                                 ),
-                                                c" with #".as_ptr() as *const [i8; 8],
+                                                rt::literal(b" with #\0"),
                                             ),
                                             reduction.replacement(),
                                         ),
-                                        c" by reducer ".as_ptr() as *const [i8; 13],
+                                        rt::literal(b" by reducer \0"),
                                     ),
                                     ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i),
                                 ) as *mut ostream,
@@ -238,14 +238,14 @@ impl GraphReducer {
         for i in start..node_inputs.count() {
             let input = node_inputs.op_index(i);
             if input != node && Self::Recurse(this, input) {
-                (*entry).input_index = i.wrapping_add(1);
+                (*entry).input_index = i + 1;
                 return;
             }
         }
         for i in 0..start {
             let input = node_inputs.op_index(i);
             if input != node && Self::Recurse(this, input) {
-                (*entry).input_index = i.wrapping_add(1);
+                (*entry).input_index = i + 1;
                 return;
             }
         }
@@ -275,7 +275,7 @@ impl GraphReducer {
             for i in 0..node_inputs.count() {
                 let input = node_inputs.op_index(i);
                 if input != node && Self::Recurse(this, input) {
-                    (*entry).input_index = i.wrapping_add(1);
+                    (*entry).input_index = i + 1;
                     return;
                 }
             }

@@ -341,7 +341,7 @@ impl TemplateHashMapImpl_void_ptr_3292 {
                     (*entry).value,
                     TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::base_hash_const_fe6b5(entry),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -445,7 +445,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy>
         rt::memset(
             (*this).impl_.map_ as *mut rt::c_void,
             0i32,
-            (Self::base_capacity_const_06d4d(this) as usize).wrapping_mul(size_of::<T>()),
+            Self::base_capacity_const_06d4d(this) as usize * size_of::<T>(),
         );
         (*this).impl_.occupancy_ = 0;
     }
@@ -488,8 +488,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
         rt::memset(
             (*this).impl_.map_ as *mut rt::c_void,
             0i32,
-            (Self::base_capacity_const_bdf93(this) as usize)
-                .wrapping_mul(size_of::<TemplateHashMapEntry<Key, Value>>()),
+            Self::base_capacity_const_bdf93(this) as usize * size_of::<TemplateHashMapEntry<Key, Value>>(),
         );
         (*this).impl_.occupancy_ = 0;
     }
@@ -585,8 +584,7 @@ impl TemplateHashMapImpl_Handle_Name_i32_54ca {
         rt::memset(
             (*this).impl_.map_ as *mut rt::c_void,
             0i32,
-            (Self::base_capacity_const_51745(this) as usize)
-                .wrapping_mul(size_of::<TemplateHashMapEntry_Handle_Name_i32>()),
+            Self::base_capacity_const_51745(this) as usize * size_of::<TemplateHashMapEntry_Handle_Name_i32>(),
         );
         (*this).impl_.occupancy_ = 0;
     }
@@ -664,7 +662,7 @@ impl TemplateHashMapImpl_Handle_Name_i32_54ca {
                     (*entry).value,
                     (*entry).base_hash_const_e18a9(),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -733,8 +731,7 @@ impl TemplateHashMapImpl_Literal_ptr_i32_fa46 {
         rt::memset(
             (*this).impl_.map_ as *mut rt::c_void,
             0i32,
-            (Self::base_capacity_const_1c5fd(this) as usize)
-                .wrapping_mul(size_of::<TemplateHashMapEntry<*mut Literal, i32>>()),
+            Self::base_capacity_const_1c5fd(this) as usize * size_of::<TemplateHashMapEntry<*mut Literal, i32>>(),
         );
         (*this).impl_.occupancy_ = 0;
     }
@@ -812,7 +809,7 @@ impl TemplateHashMapImpl_Literal_ptr_i32_fa46 {
                     (*entry).value,
                     (*entry).base_hash_const_e18a9(),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -904,8 +901,8 @@ impl TemplateHashMapImpl_void_ptr_9024 {
         rt::memset(
             (*this).impl_.map_ as *mut rt::c_void,
             0i32,
-            (Self::base_capacity_const_92606(this) as usize)
-                .wrapping_mul(size_of::<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>()),
+            Self::base_capacity_const_92606(this) as usize
+                * size_of::<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>(),
         );
         (*this).impl_.occupancy_ = 0;
     }
@@ -987,7 +984,7 @@ impl TemplateHashMapImpl_void_ptr_9024 {
                     (*entry).value,
                     TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::base_hash_const_fe6b5(entry),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -1225,7 +1222,7 @@ impl TemplateHashMapImpl_void_ptr_9936 {
                     (*entry).value,
                     TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::base_hash_const_fe6b5(entry),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -1671,7 +1668,7 @@ impl TemplateHashMapImpl_void_ptr_97a1 {
                     (*entry).value,
                     TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::base_hash_const_fe6b5(entry),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -1698,7 +1695,7 @@ impl AstRawStringMap {
         rt::memcpy(
             (*this).impl_.map_ as *mut rt::c_void,
             (*original).impl_.map_ as *const rt::c_void,
-            (Self::base_capacity_const_06d4d(this) as usize).wrapping_mul(size_of::<TemplateHashMapEntry_5d08>()),
+            Self::base_capacity_const_06d4d(this) as usize * size_of::<TemplateHashMapEntry_5d08>(),
         );
     }
 
@@ -1815,7 +1812,7 @@ impl AstRawStringMap {
                     NoHashMapValue { _empty: 0 },
                     (*entry).hash(),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -1855,8 +1852,7 @@ impl<Key: Copy, T: Copy, MatchFun: Copy>
         rt::memcpy(
             (*this).impl_.map_ as *mut rt::c_void,
             (*original).impl_.map_ as *const rt::c_void,
-            (Self::base_capacity_const_bdf93(this) as usize)
-                .wrapping_mul(size_of::<TemplateHashMapEntry<Key, *mut T>>()),
+            Self::base_capacity_const_bdf93(this) as usize * size_of::<TemplateHashMapEntry<Key, *mut T>>(),
         );
     }
 }
@@ -1989,7 +1985,7 @@ impl TemplateHashMapImpl_usize_u32_07f9 {
                     (*entry).value,
                     (*entry).base_hash_const_e18a9(),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -2105,7 +2101,7 @@ impl TemplateHashMapImpl_usize_3d41 {
                     (*entry).value,
                     TemplateHashMapEntry::<usize, *mut ObjectData>::base_hash_const_fe6b5(entry),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -2228,7 +2224,7 @@ impl TemplateHashMapImpl_6320 {
                     (*entry).value,
                     (*entry).base_hash_const_e18a9(),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -2367,7 +2363,7 @@ impl TemplateHashMapImpl_c966 {
                     (*entry).value,
                     (*entry).base_hash_const_e18a9(),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }
@@ -2662,7 +2658,7 @@ impl TemplateHashMapImpl_isize_u32_a66c {
                     (*entry).value,
                     (*entry).base_hash_const_e18a9(),
                 );
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             entry = entry.add(1);
         }

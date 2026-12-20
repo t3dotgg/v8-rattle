@@ -47,7 +47,7 @@ impl CsaLoadElimination {
                         }
                         let value = NodeProperties::GetValueInput(node, i);
                         PrintF(c"#%d:%s".as_ptr(), rt::va!(Node::id(value), Operator::mnemonic(Node::op(value))));
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     PrintF(c")".as_ptr(), rt::va!());
                 }
@@ -73,7 +73,7 @@ impl CsaLoadElimination {
                             rt::va!(i, Node::id(effect), Operator::mnemonic(Node::op(effect))),
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -395,14 +395,14 @@ impl CsaLoadElimination_HalfState {
                     CsaLoadElimination_FieldInfo::new(),
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Now we have to remove all elements in earlier offsets that overlap with an
         // element in {offset}.
         // The earliest offset that may overlap with {offset} is
         // {kMaximumReprSizeInBytes - 1} before.
         let initial_offset: u32 = if offset >= (kMaximumReprSizeInBytes - 1) as u32 {
-            offset.wrapping_sub((kMaximumReprSizeInBytes - 1) as u32)
+            offset - (kMaximumReprSizeInBytes - 1) as u32
         } else {
             0
         };
@@ -439,10 +439,10 @@ impl CsaLoadElimination_HalfState {
                 object,
                 CsaLoadElimination_FieldInfo::new(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let initial_offset: u32 = if offset >= (kMaximumReprSizeInBytes - 1) as u32 {
-            offset.wrapping_sub((kMaximumReprSizeInBytes - 1) as u32)
+            offset - (kMaximumReprSizeInBytes - 1) as u32
         } else {
             0
         };
@@ -820,7 +820,7 @@ impl CsaLoadElimination {
         let mut i: i32 = 1;
         while i < Node::InputCount(node).wrapping_sub(1) {
             queue_Node_ptr::__Cr_push_T_6fcc7::<64>(&raw mut queue, &mut Node::InputAt(node, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while !queue_Node_ptr::__Cr_empty_const_db18b(&raw const queue) {
             let current = *queue_Node_ptr::__Cr_front_b235f::<64>(&raw mut queue);
@@ -860,7 +860,7 @@ impl CsaLoadElimination {
                         &raw mut queue,
                         &mut NodeProperties::GetEffectInput(current, i),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }

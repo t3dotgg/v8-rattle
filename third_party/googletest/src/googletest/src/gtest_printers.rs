@@ -85,7 +85,7 @@ pub unsafe fn PrintBytesInObjectToImpl(obj_bytes: *const u8, count: usize, os: *
         PrintByteSegmentInObjectTo(obj_bytes, 0, kChunkSize, os);
         op_shl_char_traits_i8_i8_ptr(os, c" ... ".as_ptr());
         // Rounds up to 2-byte boundary.
-        let resume_pos = (count.wrapping_sub(kChunkSize).wrapping_add(1) / 2).wrapping_mul(2);
+        let resume_pos = (count - kChunkSize + 1) / 2 * 2;
         PrintByteSegmentInObjectTo(obj_bytes, resume_pos, count.wrapping_sub(resume_pos), os);
     }
     op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
@@ -650,8 +650,8 @@ pub unsafe fn PrintTo_u128(v: u128, os: *mut ostream) {
         // Notable values:
         //   2^64 / 10 == 1844674407370955161
         //   2^64 % 10 == 6
-        let carry: usize = 6usize.wrapping_mul(high_mod).wrapping_add(low % 10);
-        low = (low / 10).wrapping_add(high_mod.wrapping_mul(1844674407370955161)).wrapping_add(carry / 10);
+        let carry: usize = 6 * high_mod + low % 10;
+        low = (low / 10 + high_mod * 1844674407370955161).wrapping_add(carry / 10);
         let digit = (carry % 10) as i8;
         p = p.sub(1);
         *p = (b'0' as i8).wrapping_add(digit);
@@ -812,8 +812,8 @@ pub unsafe fn UniversalPrintCharArray_u16(begin: *const u16, len: usize, os: *mu
     // Therefore when printing a char array, we don't print the last element if
     // it's '\0', such that the output matches the string literal as it's
     // written in the source code.
-    if len > 0 && *begin.add(len.wrapping_sub(1)) == 0 {
-        PrintCharsAsStringTo_u16(begin, len.wrapping_sub(1), os);
+    if len > 0 && *begin.add(len - 1) == 0 {
+        PrintCharsAsStringTo_u16(begin, len - 1, os);
         return;
     }
     // If, however, the last element in the array is not '\0', e.g.
@@ -832,8 +832,8 @@ pub unsafe fn UniversalPrintCharArray_u32(begin: *const u32, len: usize, os: *mu
     // Therefore when printing a char array, we don't print the last element if
     // it's '\0', such that the output matches the string literal as it's
     // written in the source code.
-    if len > 0 && *begin.add(len.wrapping_sub(1)) == 0 {
-        PrintCharsAsStringTo_u32(begin, len.wrapping_sub(1), os);
+    if len > 0 && *begin.add(len - 1) == 0 {
+        PrintCharsAsStringTo_u32(begin, len - 1, os);
         return;
     }
     // If, however, the last element in the array is not '\0', e.g.
@@ -852,8 +852,8 @@ pub unsafe fn UniversalPrintCharArray_u8(begin: *const u8, len: usize, os: *mut 
     // Therefore when printing a char array, we don't print the last element if
     // it's '\0', such that the output matches the string literal as it's
     // written in the source code.
-    if len > 0 && *begin.add(len.wrapping_sub(1)) == 0 {
-        PrintCharsAsStringTo_u8(begin, len.wrapping_sub(1), os);
+    if len > 0 && *begin.add(len - 1) == 0 {
+        PrintCharsAsStringTo_u8(begin, len - 1, os);
         return;
     }
     // If, however, the last element in the array is not '\0', e.g.
@@ -872,8 +872,8 @@ pub unsafe fn UniversalPrintCharArray_i8(begin: *const i8, len: usize, os: *mut 
     // Therefore when printing a char array, we don't print the last element if
     // it's '\0', such that the output matches the string literal as it's
     // written in the source code.
-    if len > 0 && *begin.add(len.wrapping_sub(1)) == 0 {
-        PrintCharsAsStringTo_i8(begin, len.wrapping_sub(1), os);
+    if len > 0 && *begin.add(len - 1) == 0 {
+        PrintCharsAsStringTo_i8(begin, len - 1, os);
         return;
     }
     // If, however, the last element in the array is not '\0', e.g.
@@ -892,8 +892,8 @@ pub unsafe fn UniversalPrintCharArray_i32(begin: *const i32, len: usize, os: *mu
     // Therefore when printing a char array, we don't print the last element if
     // it's '\0', such that the output matches the string literal as it's
     // written in the source code.
-    if len > 0 && *begin.add(len.wrapping_sub(1)) == 0 {
-        PrintCharsAsStringTo_i32(begin, len.wrapping_sub(1), os);
+    if len > 0 && *begin.add(len - 1) == 0 {
+        PrintCharsAsStringTo_i32(begin, len - 1, os);
         return;
     }
     // If, however, the last element in the array is not '\0', e.g.
@@ -1021,7 +1021,7 @@ pub unsafe fn IsValidUTF8(str_: *const i8, length: usize) -> bool {
     let mut i: usize = 0;
     while i < length {
         let lead = *s.add(i);
-        i = i.wrapping_add(1);
+        i += 1;
         if lead <= 0x7f {
             // single-byte character (ASCII) 0..7F
             continue;

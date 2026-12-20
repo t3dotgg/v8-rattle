@@ -805,7 +805,7 @@ pub unsafe fn CopyDictionaryToObjectElements(
         );
         if entry.is_found() {
             let value =
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { NumberDictionary::kEntryValueIndex },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -906,7 +906,7 @@ pub unsafe fn CopyDoubleToObjectElements(
                 value.internal_op_deref_const_1a7e3(),
                 UPDATE_WRITE_BARRIER,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1018,7 +1018,7 @@ pub unsafe fn CopySmiToDoubleElements(
         } else {
             FixedDoubleArray::set(to.op_arrow(), to_start, Smi::ToInt(hole_or_smi) as f64);
         }
-        from_start = from_start.wrapping_add(1);
+        from_start += 1;
         to_start = to_start.wrapping_add(1);
     }
 }
@@ -1073,7 +1073,7 @@ pub unsafe fn CopyPackedSmiToDoubleElements(
             from_start,
         );
         FixedDoubleArray::set(to.op_arrow(), to_start, Smi::ToInt(smi) as f64);
-        from_start = from_start.wrapping_add(1);
+        from_start += 1;
         to_start = to_start.wrapping_add(1);
     }
 }
@@ -1137,7 +1137,7 @@ pub unsafe fn CopyObjectToDoubleElements(
                 >(hole_or_object, SourceLocation::CurrentIfDebug())),
             );
         }
-        from_start = from_start.wrapping_add(1);
+        from_start += 1;
         to_start = to_start.wrapping_add(1);
     }
 }
@@ -1215,7 +1215,7 @@ pub unsafe fn CopyDictionaryToDoubleElements(
                 Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
                     internal_Union_e13b5<Smi, HeapNumber>,
                 >(
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                         { NumberDictionary::kEntryValueIndex },
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -2483,7 +2483,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
                     break 'outer;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Slow path caused by changes in elements kind during iteration.
         while i < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -2553,7 +2553,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
                 );
                 count = count.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *nof_items = count;
         v8_Just_T_148_b0ff5::<bool>(true)
@@ -2688,7 +2688,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -5135,7 +5135,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
                     break 'outer;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Slow path caused by changes in elements kind during iteration.
         while i < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -5205,7 +5205,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
                 );
                 count = count.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *nof_items = count;
         v8_Just_T_148_b0ff5::<bool>(true)
@@ -5322,7 +5322,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -5783,7 +5783,7 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                     break 'outer;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Slow path caused by changes in elements kind during iteration.
         while i < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -5853,7 +5853,7 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                 );
                 count = count.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *nof_items = count;
         v8_Just_T_148_b0ff5::<bool>(true)
@@ -5928,7 +5928,7 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                         kDefaultMode,
                     );
                 }
-                insertion_index = insertion_index.wrapping_add(1);
+                insertion_index += 1;
             }
         }
         *nof_indices = insertion_index;
@@ -6053,7 +6053,7 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -6515,7 +6515,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
                     break 'outer;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Slow path caused by changes in elements kind during iteration.
         while i < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -6585,7 +6585,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
                 );
                 count = count.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *nof_items = count;
         v8_Just_T_148_b0ff5::<bool>(true)
@@ -6702,7 +6702,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -7155,7 +7155,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                     break 'outer;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Slow path caused by changes in elements kind during iteration.
         while i < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -7225,7 +7225,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                 );
                 count = count.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *nof_items = count;
         v8_Just_T_148_b0ff5::<bool>(true)
@@ -7300,7 +7300,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                         kDefaultMode,
                     );
                 }
-                insertion_index = insertion_index.wrapping_add(1);
+                insertion_index += 1;
             }
         }
         *nof_indices = insertion_index;
@@ -7425,7 +7425,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -19422,7 +19422,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                         kDefaultMode,
                     );
                 }
-                insertion_index = insertion_index.wrapping_add(1);
+                insertion_index += 1;
             }
         }
         *nof_indices = insertion_index;
@@ -19492,7 +19492,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                         kDefaultMode,
                     );
                 }
-                insertion_index = insertion_index.wrapping_add(1);
+                insertion_index += 1;
             }
         }
         *nof_indices = insertion_index;
@@ -19637,7 +19637,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -19766,7 +19766,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -20796,7 +20796,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
                         kDefaultMode,
                     );
                 }
-                insertion_index = insertion_index.wrapping_add(1);
+                insertion_index += 1;
             }
         }
         *nof_indices = insertion_index;
@@ -20925,7 +20925,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -21572,20 +21572,23 @@ impl DictionaryElementsAccessor {
                 let end_1 = InternalIndex_Range::end(&raw mut range_1);
                 while begin_1.op_ne(end_1) {
                     let entry = InternalIndex::op_deref(&raw mut begin_1);
-                    let index = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                    );
+                    let index =
+                        HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                            {
+                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                            },
+                        >(
+                            dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
+                            entry,
+                        );
                     if HashTable::<NumberDictionary, NumberDictionaryShape>::IsKey(roots, index) {
                         let number: u32 = rt::f64_to_u32(Object::NumberValue_Tagged_Object(index));
                         if length <= number && number < old_length {
                             let details = Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dict.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry);
                             if !details.IsConfigurable() {
-                                length = number.wrapping_add(1);
+                                length = number + 1;
                             }
                         }
                     }
@@ -21607,14 +21610,17 @@ impl DictionaryElementsAccessor {
                 let end_2 = InternalIndex_Range::end(&raw mut range_2);
                 while begin_2.op_ne(end_2) {
                     let entry = InternalIndex::op_deref(&raw mut begin_2);
-                    let index = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                    );
+                    let index =
+                        HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                            {
+                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                            },
+                        >(
+                            dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
+                            entry,
+                        );
                     if HashTable::<NumberDictionary, NumberDictionaryShape>::IsKey(roots, index) {
                         let number: u32 = rt::f64_to_u32(Object::NumberValue_Tagged_Object(index));
                         if length <= number && number < old_length {
@@ -21698,7 +21704,7 @@ impl DictionaryElementsAccessor {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let key =
-                    HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                    HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                     >(dict.op_arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>, i);
@@ -21729,7 +21735,7 @@ impl DictionaryElementsAccessor {
             store,
             SourceLocation::CurrentIfDebug(),
         );
-        Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
             { NumberDictionary::kEntryValueIndex },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -21760,20 +21766,7 @@ impl DictionaryElementsAccessor {
         entry: InternalIndex,
         value: Tagged_Object,
     ) {
-        Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-            { NumberDictionary::kEntryValueIndex },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-        >(
-            internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
-                backing_store,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-            entry,
-            value,
-            UPDATE_WRITE_BARRIER,
-        );
+        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(backing_store, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, value, UPDATE_WRITE_BARRIER);
     }
 
     #[inline]
@@ -21792,16 +21785,7 @@ impl DictionaryElementsAccessor {
         if attributes != NONE {
             JSObject::RequireSlowElements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow(), dictionary);
         }
-        Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAtPut::<
-            { NumberDictionary::kEntryValueIndex },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-        >(
-            dictionary.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-            entry,
-            value.internal_op_deref_const_1a7e3(),
-            UPDATE_WRITE_BARRIER,
-        );
+        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, value.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
         let mut details =
             Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
                 u32,
@@ -21903,7 +21887,7 @@ impl DictionaryElementsAccessor {
             store,
             SourceLocation::CurrentIfDebug(),
         );
-        let index = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+        let index = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
         >(dict.op_arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>, entry);
@@ -22005,7 +21989,7 @@ impl DictionaryElementsAccessor {
         entry: InternalIndex,
         filter: PropertyFilter,
     ) -> u32 {
-        let raw_key = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+        let raw_key = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
             { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
         >(
@@ -22060,7 +22044,7 @@ impl DictionaryElementsAccessor {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let mut allow_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
-                let raw_key = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                let raw_key = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                 >(
@@ -22182,7 +22166,7 @@ impl DictionaryElementsAccessor {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let k = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                let k = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                 >(
@@ -22193,7 +22177,7 @@ impl DictionaryElementsAccessor {
                 if !HashTable::<NumberDictionary, NumberDictionaryShape>::IsKey(roots, k) {
                     break 'next;
                 }
-                let value = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+                let value = Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { NumberDictionary::kEntryValueIndex },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
@@ -22240,7 +22224,7 @@ impl DictionaryElementsAccessor {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let k = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                let k = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                 >(
@@ -22272,14 +22256,16 @@ impl DictionaryElementsAccessor {
                     // access getters out of order
                     return false;
                 } else if !found {
-                    let element_k = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        i,
-                    );
+                    let element_k =
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                            { NumberDictionary::kEntryValueIndex },
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                            {
+                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                            },
+                        >(
+                            dictionary.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i
+                        );
                     if Object::SameValueZero(value.internal_op_deref_const_1a7e3(), element_k) {
                         found = true;
                     }
@@ -22340,15 +22326,18 @@ impl DictionaryElementsAccessor {
             );
             match details.kind() {
                 property_kind::kData => {
-                    let mut element_k = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                    );
+                    let mut element_k =
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                            { NumberDictionary::kEntryValueIndex },
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                            {
+                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                            },
+                        >(
+                            dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                            entry,
+                        );
                     if Object::SameValueZero(value.internal_op_deref_const_1a7e3(), element_k) {
                         return v8_Just_T_148_b0ff5::<bool>(true);
                     }
@@ -22374,7 +22363,7 @@ impl DictionaryElementsAccessor {
                     }
                     // Bailout to slow path if elements on prototype changed
                     if !JSObject::PrototypeHasNoElements(isolate, receiver.internal_op_deref_const_6bcd5()) {
-                        return IncludesValueSlowPath(isolate, receiver, value, k.wrapping_add(1), length);
+                        return IncludesValueSlowPath(isolate, receiver, value, k + 1, length);
                     }
                     // Continue if elements unchanged
                     if dictionary.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(
@@ -22398,7 +22387,7 @@ impl DictionaryElementsAccessor {
                     .op_eq::<1>(
                         JSObject::elements(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
                     ) {
-                        return v8_Just_T_148_b0ff5::<bool>(search_for_hole && k.wrapping_add(1) < length);
+                        return v8_Just_T_148_b0ff5::<bool>(search_for_hole && k + 1 < length);
                     }
                     // If switched to fast elements, continue with the correct accessor.
                     if JSObject::GetElementsKind(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -22412,7 +22401,7 @@ impl DictionaryElementsAccessor {
                             isolate,
                             rt::same_bytes(receiver),
                             rt::same_bytes(value),
-                            k.wrapping_add(1),
+                            k + 1,
                             length,
                         );
                     }
@@ -22464,7 +22453,7 @@ impl DictionaryElementsAccessor {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let k = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                let k = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                 >(
@@ -22496,14 +22485,16 @@ impl DictionaryElementsAccessor {
                     // observably access getters out of order.
                     return false;
                 } else if !found || index < found_index {
-                    let element_k = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        i,
-                    );
+                    let element_k =
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                            { NumberDictionary::kEntryValueIndex },
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                            {
+                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                            },
+                        >(
+                            dictionary.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i
+                        );
                     if Object::StrictEquals(value.internal_op_deref_const_1a7e3(), element_k) {
                         found = true;
                         found_index = index;
@@ -22560,15 +22551,18 @@ impl DictionaryElementsAccessor {
             );
             match details.kind() {
                 property_kind::kData => {
-                    let mut element_k = Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
-                        { NumberDictionary::kEntryValueIndex },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                        entry,
-                    );
+                    let mut element_k =
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                            { NumberDictionary::kEntryValueIndex },
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
+                            {
+                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
+                            },
+                        >(
+                            dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                            entry,
+                        );
                     if Object::StrictEquals(value.internal_op_deref_const_1a7e3(), element_k) {
                         return v8_Just_T_148_b0ff5::<isize>(k as isize);
                     }
@@ -22594,7 +22588,7 @@ impl DictionaryElementsAccessor {
                     }
                     // Bailout to slow path if elements on prototype changed.
                     if !JSObject::PrototypeHasNoElements(isolate, receiver.internal_op_deref_const_6bcd5()) {
-                        return IndexOfValueSlowPath(isolate, receiver, value, k.wrapping_add(1), length);
+                        return IndexOfValueSlowPath(isolate, receiver, value, k + 1, length);
                     }
                     // Continue if elements unchanged.
                     if dictionary.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(
@@ -22607,7 +22601,7 @@ impl DictionaryElementsAccessor {
                         != DICTIONARY_ELEMENTS
                     {
                         // Otherwise, switch to slow path.
-                        return IndexOfValueSlowPath(isolate, receiver, value, k.wrapping_add(1), length);
+                        return IndexOfValueSlowPath(isolate, receiver, value, k + 1, length);
                     }
                     dictionary = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NumberDictionary>(
                         internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
@@ -24607,7 +24601,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     details,
                     std::ptr::null_mut::<InternalIndex>(),
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
             i = i.wrapping_add(1);
         }
@@ -24672,7 +24666,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     details,
                     std::ptr::null_mut::<InternalIndex>(),
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
             i = i.wrapping_add(1);
         }
@@ -24700,11 +24694,11 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
             if !FixedDoubleArray::is_the_hole_Isolate_ptr(
                 backing_store.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 isolate,
-                entry.wrapping_sub(1),
+                entry - 1,
             ) {
                 break;
             }
-            entry = entry.wrapping_sub(1);
+            entry -= 1;
         }
         if entry == 0 {
             let empty = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
@@ -24755,11 +24749,11 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
             if !FixedArray::is_the_hole(
                 backing_store.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 isolate,
-                entry.wrapping_sub(1),
+                entry - 1,
             ) {
                 break;
             }
-            entry = entry.wrapping_sub(1);
+            entry -= 1;
         }
         if entry == 0 {
             let empty = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
@@ -24854,7 +24848,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         // normalization would be beneficial.
         let current_counter = Isolate::elements_deletion_counter(isolate);
         if current_counter < (length / kLengthFraction as u32) as usize {
-            Isolate::set_elements_deletion_counter(isolate, current_counter.wrapping_add(1));
+            Isolate::set_elements_deletion_counter(isolate, current_counter + 1);
             return;
         }
         // Reset the counter whenever the full check is performed.
@@ -24869,7 +24863,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 ) {
                     break;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i == length {
                 Self::DeleteAtEnd_DirectHandle_FixedDoubleArray(isolate, obj, backing_store, entry);
@@ -24953,7 +24947,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         // normalization would be beneficial.
         let current_counter = Isolate::elements_deletion_counter(isolate);
         if current_counter < (length / kLengthFraction as u32) as usize {
-            Isolate::set_elements_deletion_counter(isolate, current_counter.wrapping_add(1));
+            Isolate::set_elements_deletion_counter(isolate, current_counter + 1);
             return;
         }
         // Reset the counter whenever the full check is performed.
@@ -24968,7 +24962,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 ) {
                     break;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if i == length {
                 Self::DeleteAtEnd(isolate, obj, backing_store, entry);
@@ -25830,7 +25824,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
             );
         }
-        let new_length = length.wrapping_sub(1);
+        let new_length = length - 1;
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let mut raw_receiver = receiver.internal_op_deref_const_6bcd5();
         let result = FastDoubleElementsAccessor::<Subclass, KindTraits>::GetImpl(
@@ -25871,13 +25865,13 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     let mode: WriteBarrierMode =
                         if IsFastNumberElementsKind(N) { SKIP_WRITE_BARRIER } else { UPDATE_WRITE_BARRIER };
                     FixedDoubleArray::MoveElements(dst_elms.op_arrow(), isolate, 0, 1, new_length, mode);
-                    FixedDoubleArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length.wrapping_add(1));
+                    FixedDoubleArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length + 1);
                     ElementsAccessorBase::<Subclass, KindTraits>::DecreaseLength_Tagged_FixedDoubleArray(
                         isolate, dst_elms, length, new_length,
                     );
                 }
             } else {
-                FixedDoubleArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length.wrapping_add(1));
+                FixedDoubleArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length + 1);
                 ElementsAccessorBase::<Subclass, KindTraits>::DecreaseLength_Tagged_FixedDoubleArray(
                     isolate, dst_elms, length, new_length,
                 );
@@ -25906,7 +25900,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
             );
         }
         JSObject::EnsureWritableFastElements(isolate, DirectHandle::<JSObject>::new_T_669::<JSArray>(receiver));
-        let new_length = length.wrapping_sub(1);
+        let new_length = length - 1;
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let raw_receiver = receiver.internal_op_deref_const_6bcd5();
         let result = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
@@ -25946,11 +25940,11 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     let mode: WriteBarrierMode =
                         if IsFastNumberElementsKind(N) { SKIP_WRITE_BARRIER } else { UPDATE_WRITE_BARRIER };
                     FixedArray::MoveElements(dst_elms.op_arrow(), isolate, 0, 1, new_length, mode);
-                    FixedArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length.wrapping_add(1));
+                    FixedArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length + 1);
                     ElementsAccessorBase::<Subclass, KindTraits>::DecreaseLength(isolate, dst_elms, length, new_length);
                 }
             } else {
-                FixedArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length.wrapping_add(1));
+                FixedArray::FillWithHoles(dst_elms.op_arrow(), new_length, new_length + 1);
                 ElementsAccessorBase::<Subclass, KindTraits>::DecreaseLength(isolate, dst_elms, length, new_length);
             }
         }
@@ -34859,7 +34853,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -36818,7 +36812,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -38817,7 +38811,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -40772,7 +40766,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -42740,7 +42734,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -46042,7 +46036,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -47997,7 +47991,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -49995,7 +49989,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -51950,7 +51944,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -53918,7 +53912,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -57904,7 +57898,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         let last = data.add(end);
         // Guard against switching the ElementsKind to make this too big.
         rt::check!(
-            size_of::<u8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
+            size_of::<u8>() * end <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
             c"sizeof(ElementType) * end <= ArrayBuffer::kMaxByteLength"
         );
@@ -58150,7 +58144,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -58471,7 +58465,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         let destination_size: usize = 1;
         let mut source_data = JSTypedArray::DataPtr(source.op_arrow()) as *mut u8;
         let dest_data = (JSTypedArray::DataPtr(destination.op_arrow()) as *mut u8)
-            .add(Self::ComputeStoreOffset(offset).wrapping_mul(destination_size));
+            .add(Self::ComputeStoreOffset(offset) * destination_size);
         let source_shared = JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(source.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
@@ -58507,7 +58501,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         } else {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
-            let dest_byte_length = length.wrapping_mul(destination_size);
+            let dest_byte_length = length * destination_size;
             // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
@@ -61264,7 +61258,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         let last = data.add(end);
         // Guard against switching the ElementsKind to make this too big.
         rt::check!(
-            size_of::<u8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
+            size_of::<u8>() * end <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
             c"sizeof(ElementType) * end <= ArrayBuffer::kMaxByteLength"
         );
@@ -61510,7 +61504,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -61831,7 +61825,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         let destination_size: usize = 1;
         let mut source_data = JSTypedArray::DataPtr(source.op_arrow()) as *mut u8;
         let dest_data = (JSTypedArray::DataPtr(destination.op_arrow()) as *mut u8)
-            .add(Self::ComputeStoreOffset(offset).wrapping_mul(destination_size));
+            .add(Self::ComputeStoreOffset(offset) * destination_size);
         let source_shared = JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(source.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
@@ -61867,7 +61861,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         } else {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
-            let dest_byte_length = length.wrapping_mul(destination_size);
+            let dest_byte_length = length * destination_size;
             // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
@@ -64247,7 +64241,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let last = data.add(end);
         // Guard against switching the ElementsKind to make this too big.
         rt::check!(
-            size_of::<i8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
+            size_of::<i8>() * end <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
             c"sizeof(ElementType) * end <= ArrayBuffer::kMaxByteLength"
         );
@@ -64412,7 +64406,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let last = data.add(end);
         // Guard against switching the ElementsKind to make this too big.
         rt::check!(
-            size_of::<u8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
+            size_of::<u8>() * end <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
             c"sizeof(ElementType) * end <= ArrayBuffer::kMaxByteLength"
         );
@@ -65438,7 +65432,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -65508,7 +65502,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -65578,7 +65572,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -65648,7 +65642,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -65718,7 +65712,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -65788,7 +65782,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
-            start_from = typed_array_length.wrapping_sub(1);
+            start_from = typed_array_length - 1;
         }
         let mut k = start_from;
         loop {
@@ -69480,7 +69474,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let destination_size: usize = 1;
         let mut source_data = JSTypedArray::DataPtr(source.op_arrow()) as *mut u8;
         let dest_data = (JSTypedArray::DataPtr(destination.op_arrow()) as *mut u8)
-            .add(Self::ComputeStoreOffset(offset).wrapping_mul(destination_size));
+            .add(Self::ComputeStoreOffset(offset) * destination_size);
         let source_shared = JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(source.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
@@ -69516,7 +69510,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         } else {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
-            let dest_byte_length = length.wrapping_mul(destination_size);
+            let dest_byte_length = length * destination_size;
             // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
@@ -71046,7 +71040,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let destination_size: usize = 1;
         let mut source_data = JSTypedArray::DataPtr(source.op_arrow()) as *mut u8;
         let dest_data = (JSTypedArray::DataPtr(destination.op_arrow()) as *mut u8)
-            .add(Self::ComputeStoreOffset(offset).wrapping_mul(destination_size));
+            .add(Self::ComputeStoreOffset(offset) * destination_size);
         let source_shared = JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(source.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
@@ -71082,7 +71076,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         } else {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
-            let dest_byte_length = length.wrapping_mul(destination_size);
+            let dest_byte_length = length * destination_size;
             // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
@@ -74919,7 +74913,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -74955,7 +74949,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -74991,7 +74985,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75027,7 +75021,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75063,7 +75057,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75102,7 +75096,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75138,7 +75132,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75174,7 +75168,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75210,7 +75204,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75246,7 +75240,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75282,7 +75276,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75318,7 +75312,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75354,7 +75348,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75390,7 +75384,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75426,7 +75420,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75462,7 +75456,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75498,7 +75492,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75534,7 +75528,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75570,7 +75564,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75606,7 +75600,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75642,7 +75636,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75678,7 +75672,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75714,7 +75708,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75750,7 +75744,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75786,7 +75780,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75822,7 +75816,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75858,7 +75852,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75894,7 +75888,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75930,7 +75924,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -75966,7 +75960,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76002,7 +75996,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76038,7 +76032,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76074,7 +76068,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76110,7 +76104,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76146,7 +76140,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76182,7 +76176,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76218,7 +76212,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76254,7 +76248,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76290,7 +76284,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76326,7 +76320,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76362,7 +76356,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76398,7 +76392,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76434,7 +76428,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76470,7 +76464,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76506,7 +76500,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76542,7 +76536,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76578,7 +76572,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76614,7 +76608,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76650,7 +76644,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76686,7 +76680,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76722,7 +76716,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76758,7 +76752,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76794,7 +76788,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76830,7 +76824,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76866,7 +76860,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76902,7 +76896,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76938,7 +76932,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -76974,7 +76968,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77010,7 +77004,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77046,7 +77040,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77082,7 +77076,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77118,7 +77112,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77154,7 +77148,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77190,7 +77184,7 @@ impl<const Kind: u8, const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7c
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77229,7 +77223,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77266,7 +77260,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77302,7 +77296,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77339,7 +77333,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77375,7 +77369,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77412,7 +77406,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77449,7 +77443,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77485,7 +77479,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77522,7 +77516,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<24, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77561,7 +77555,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77598,7 +77592,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77634,7 +77628,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77671,7 +77665,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77707,7 +77701,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77744,7 +77738,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77781,7 +77775,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77817,7 +77811,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77854,7 +77848,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<23, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77893,7 +77887,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77929,7 +77923,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -77966,7 +77960,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78002,7 +77996,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78039,7 +78033,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78076,7 +78070,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78112,7 +78106,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78149,7 +78143,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<28, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78187,7 +78181,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<26, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78226,7 +78220,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<27, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78262,7 +78256,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<27, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78301,7 +78295,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78338,7 +78332,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78374,7 +78368,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78411,7 +78405,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78447,7 +78441,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78484,7 +78478,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78521,7 +78515,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78557,7 +78551,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78594,7 +78588,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<36, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78633,7 +78627,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78670,7 +78664,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78706,7 +78700,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78743,7 +78737,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78779,7 +78773,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78816,7 +78810,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78853,7 +78847,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78889,7 +78883,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78926,7 +78920,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<35, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -78965,7 +78959,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79001,7 +78995,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79038,7 +79032,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79074,7 +79068,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79111,7 +79105,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79148,7 +79142,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79184,7 +79178,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79221,7 +79215,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<40, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79259,7 +79253,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<38, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79298,7 +79292,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<39, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79334,7 +79328,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<39, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79373,7 +79367,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79409,7 +79403,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79446,7 +79440,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79482,7 +79476,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79519,7 +79513,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79556,7 +79550,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79592,7 +79586,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79629,7 +79623,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<37, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79668,7 +79662,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79704,7 +79698,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79741,7 +79735,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79777,7 +79771,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79814,7 +79808,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79851,7 +79845,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79887,7 +79881,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79924,7 +79918,7 @@ impl<const SourceKind: u8> local_CopyBetweenBackingStoresImpl_7cf4d<25, SourceKi
                 dest_elem,
                 is_shared,
             );
-            length = length.wrapping_sub(1);
+            length -= 1;
             source_data_ptr = source_data_ptr.add(1);
             dest_data_ptr = dest_data_ptr.add(1);
         }
@@ -79966,7 +79960,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_isize_ptr_usize_IsShared
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80007,7 +80001,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_usize_ptr_usize_IsShared
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80052,7 +80046,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u16_ptr_usize_IsSharedBu
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80093,7 +80087,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f32_ptr_usize_IsSharedBu
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80134,7 +80128,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f64_ptr_usize_IsSharedBu
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80172,7 +80166,7 @@ pub unsafe fn CopyFromFloat16BackingStore_i16_ptr<const DestKind: u8, const Sour
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80210,7 +80204,7 @@ pub unsafe fn CopyFromFloat16BackingStore_i32_ptr<const DestKind: u8, const Sour
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80248,7 +80242,7 @@ pub unsafe fn CopyFromFloat16BackingStore<const DestKind: u8, const SourceKind: 
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80289,7 +80283,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_isize_ptr_usize_IsShared
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80330,7 +80324,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_usize_ptr_usize_IsShared
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80371,7 +80365,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f32_ptr_usize_IsSharedBu
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80412,7 +80406,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f64_ptr_usize_IsSharedBu
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80455,7 +80449,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u16_ptr_usize_IsSharedBu
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80493,7 +80487,7 @@ pub unsafe fn CopyFromFloat16BackingStore_u32_ptr<const DestKind: u8, const Sour
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80534,7 +80528,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u8_ptr_usize_IsSharedBuf
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80577,7 +80571,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u8_ptr_usize_IsSharedBuf
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -80618,7 +80612,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u8_ptr_usize_IsSharedBuf
             dest_elem,
             is_shared,
         );
-        length = length.wrapping_sub(1);
+        length -= 1;
         source_data_ptr = source_data_ptr.add(1);
         dest_data_ptr = dest_data_ptr.add(1);
     }
@@ -81946,7 +81940,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
             if op_lnot(status_enum_result) {
                 return status_enum_result;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         exception_status::kSuccess
     }
@@ -82078,7 +82072,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
                     .op_ne::<1>(original_map.internal_op_deref_const_6bcd5().base.base)
                 {
                     // Some mutation occurred in accessor. Abort "fast" path
-                    return IncludesValueSlowPath(isolate, object, value, k.wrapping_add(1), length);
+                    return IncludesValueSlowPath(isolate, object, value, k + 1, length);
                 }
             } else if Object::SameValueZero(
                 value.internal_op_deref_const_1a7e3(),
@@ -82155,7 +82149,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
                     .op_ne::<1>(original_map.internal_op_deref_const_6bcd5().base.base)
                 {
                     // Some mutation occurred in accessor. Abort "fast" path.
-                    return IndexOfValueSlowPath(isolate, object, value, k.wrapping_add(1), length);
+                    return IndexOfValueSlowPath(isolate, object, value, k + 1, length);
                 }
             } else if Object::StrictEquals(
                 value.internal_op_deref_const_1a7e3(),
@@ -82707,7 +82701,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             if op_lnot(status_enum_result) {
                 return status_enum_result;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         exception_status::kSuccess
     }
@@ -82849,7 +82843,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
                     .op_ne::<1>(original_map.internal_op_deref_const_6bcd5().base.base)
                 {
                     // Some mutation occurred in accessor. Abort "fast" path
-                    return IncludesValueSlowPath(isolate, object, value, k.wrapping_add(1), length);
+                    return IncludesValueSlowPath(isolate, object, value, k + 1, length);
                 }
             } else if Object::SameValueZero(
                 value.internal_op_deref_const_1a7e3(),
@@ -82926,7 +82920,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
                     .op_ne::<1>(original_map.internal_op_deref_const_6bcd5().base.base)
                 {
                     // Some mutation occurred in accessor. Abort "fast" path.
-                    return IndexOfValueSlowPath(isolate, object, value, k.wrapping_add(1), length);
+                    return IndexOfValueSlowPath(isolate, object, value, k + 1, length);
                 }
             } else if Object::StrictEquals(
                 value.internal_op_deref_const_1a7e3(),

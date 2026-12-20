@@ -776,7 +776,7 @@ impl UtilsTest_SaturateSub_Test<i32> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32((max / 3).wrapping_mul(2), min / 2),
+                &SaturateSub_i32(max / 3 * 2, min / 2),
                 &raw const max,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -803,7 +803,7 @@ impl UtilsTest_SaturateSub_Test<i32> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i32((min / 3).wrapping_mul(2), max / 2),
+                &SaturateSub_i32(min / 3 * 2, max / 2),
                 &raw const min,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -843,9 +843,9 @@ impl UtilsTest_SaturateSub_Test<i32> {
                                             Message::ctor(t_49.p());
                                             t_49.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -871,9 +871,9 @@ impl UtilsTest_SaturateSub_Test<i32> {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -1338,7 +1338,7 @@ impl UtilsTest_SaturateSub_Test<i64> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64((max / 3).wrapping_mul(2), min / 2),
+                &SaturateSub_i64(max / 3 * 2, min / 2),
                 &raw const max,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -1365,7 +1365,7 @@ impl UtilsTest_SaturateSub_Test<i64> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64((min / 3).wrapping_mul(2), max / 2),
+                &SaturateSub_i64(min / 3 * 2, max / 2),
                 &raw const min,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -1405,9 +1405,9 @@ impl UtilsTest_SaturateSub_Test<i64> {
                                             Message::ctor(t_49.p());
                                             t_49.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -1433,9 +1433,9 @@ impl UtilsTest_SaturateSub_Test<i64> {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -1900,7 +1900,7 @@ impl UtilsTest_SaturateSub_Test<isize> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize((max / 3).wrapping_mul(2), min / 2),
+                SaturateSub_isize(max / 3 * 2, min / 2),
                 max,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -1927,7 +1927,7 @@ impl UtilsTest_SaturateSub_Test<isize> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize((min / 3).wrapping_mul(2), max / 2),
+                SaturateSub_isize(min / 3 * 2, max / 2),
                 min,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -1967,9 +1967,9 @@ impl UtilsTest_SaturateSub_Test<isize> {
                                             Message::ctor(t_49.p());
                                             t_49.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -1995,9 +1995,9 @@ impl UtilsTest_SaturateSub_Test<isize> {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -2462,7 +2462,7 @@ impl UtilsTest_SaturateSub_Test<i16> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16((max as i32 / 3).wrapping_mul(2) as i16, (min as i32 / 2) as i16),
+                &SaturateSub_i16((max as i32 / 3 * 2) as i16, (min as i32 / 2) as i16),
                 &raw const max,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -2489,7 +2489,7 @@ impl UtilsTest_SaturateSub_Test<i16> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16((min as i32 / 3).wrapping_mul(2) as i16, (max as i32 / 2) as i16),
+                &SaturateSub_i16((min as i32 / 3 * 2) as i16, (max as i32 / 2) as i16),
                 &raw const min,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -2543,9 +2543,9 @@ impl UtilsTest_SaturateSub_Test<i16> {
                                             Message::ctor(t_49.p());
                                             t_49.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -2571,9 +2571,9 @@ impl UtilsTest_SaturateSub_Test<i16> {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -2588,7 +2588,7 @@ impl UtilsTest_SaturateSub_Test<i16> {
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"x - y".as_ptr(),
                                                 &SaturateSub_i16(x, y),
-                                                &(x as i32).wrapping_sub(y as i32),
+                                                &(x as i32 - y as i32),
                                             );
                                             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3038,7 +3038,7 @@ impl UtilsTest_SaturateSub_Test<i8> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8((max as i32 / 3).wrapping_mul(2) as i8, (min as i32 / 2) as i8),
+                &SaturateSub_i8((max as i32 / 3 * 2) as i8, (min as i32 / 2) as i8),
                 &raw const max,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -3065,7 +3065,7 @@ impl UtilsTest_SaturateSub_Test<i8> {
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8((min as i32 / 3).wrapping_mul(2) as i8, (max as i32 / 2) as i8),
+                &SaturateSub_i8((min as i32 / 3 * 2) as i8, (max as i32 / 2) as i8),
                 &raw const min,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -3119,9 +3119,9 @@ impl UtilsTest_SaturateSub_Test<i8> {
                                             Message::ctor(t_49.p());
                                             t_49.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -3147,9 +3147,9 @@ impl UtilsTest_SaturateSub_Test<i8> {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -3164,7 +3164,7 @@ impl UtilsTest_SaturateSub_Test<i8> {
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"x - y".as_ptr(),
                                                 &SaturateSub_i8(x, y),
-                                                &(x as i32).wrapping_sub(y as i32),
+                                                &(x as i32 - y as i32),
                                             );
                                             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3560,9 +3560,9 @@ impl UtilsTest_SaturateSub_Test<u8> {
                                             Message::ctor(t_34.p());
                                             t_34.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -3588,9 +3588,9 @@ impl UtilsTest_SaturateSub_Test<u8> {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -3605,7 +3605,7 @@ impl UtilsTest_SaturateSub_Test<u8> {
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"y > x ? min : x - y".as_ptr(),
                                                 &SaturateSub_u8(x, y),
-                                                &if y > x { min as i32 } else { (x as i32).wrapping_sub(y as i32) },
+                                                &if y > x { min as i32 } else { x as i32 - y as i32 },
                                             );
                                             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3987,9 +3987,9 @@ impl UtilsTest_SaturateSub_Test<u32> {
                                             Message::ctor(t_34.p());
                                             t_34.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -4015,9 +4015,9 @@ impl UtilsTest_SaturateSub_Test<u32> {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -4414,9 +4414,9 @@ impl UtilsTest_SaturateSub_Test<u64> {
                                             Message::ctor(t_34.p());
                                             t_34.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -4442,9 +4442,9 @@ impl UtilsTest_SaturateSub_Test<u64> {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -4841,9 +4841,9 @@ impl UtilsTest_SaturateSub_Test<usize> {
                                             Message::ctor(t_34.p());
                                             t_34.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -4869,9 +4869,9 @@ impl UtilsTest_SaturateSub_Test<usize> {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -5282,9 +5282,9 @@ impl UtilsTest_SaturateSub_Test<u16> {
                                             Message::ctor(t_34.p());
                                             t_34.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -5310,9 +5310,9 @@ impl UtilsTest_SaturateSub_Test<u16> {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -5327,7 +5327,7 @@ impl UtilsTest_SaturateSub_Test<u16> {
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"y > x ? min : x - y".as_ptr(),
                                                 &SaturateSub_u16(x, y),
-                                                &if y > x { min as i32 } else { (x as i32).wrapping_sub(y as i32) },
+                                                &if y > x { min as i32 } else { x as i32 - y as i32 },
                                             );
                                             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5519,7 +5519,7 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i32((max / 8).wrapping_mul(7), (max / 3).wrapping_mul(2)),
+                &SaturateAdd_i32(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5546,7 +5546,7 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i32((min / 3).wrapping_mul(2), (min / 8).wrapping_mul(7)),
+                &SaturateAdd_i32(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -5573,7 +5573,7 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i32((max / 20).wrapping_mul(18), (max / 25).wrapping_mul(18)),
+                &SaturateAdd_i32(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -5600,7 +5600,7 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i32((min / 3).wrapping_mul(2), (min / 3).wrapping_mul(2)),
+                &SaturateAdd_i32(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -5694,9 +5694,9 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -5722,9 +5722,9 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -5892,7 +5892,7 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i64((max / 8).wrapping_mul(7), (max / 3).wrapping_mul(2)),
+                &SaturateAdd_i64(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5919,7 +5919,7 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i64((min / 3).wrapping_mul(2), (min / 8).wrapping_mul(7)),
+                &SaturateAdd_i64(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -5946,7 +5946,7 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i64((max / 20).wrapping_mul(18), (max / 25).wrapping_mul(18)),
+                &SaturateAdd_i64(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -5973,7 +5973,7 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i64((min / 3).wrapping_mul(2), (min / 3).wrapping_mul(2)),
+                &SaturateAdd_i64(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -6067,9 +6067,9 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -6095,9 +6095,9 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -6265,7 +6265,7 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateAdd_isize((max / 8).wrapping_mul(7), (max / 3).wrapping_mul(2)),
+                SaturateAdd_isize(max / 8 * 7, max / 3 * 2),
                 max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6292,7 +6292,7 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateAdd_isize((min / 3).wrapping_mul(2), (min / 8).wrapping_mul(7)),
+                SaturateAdd_isize(min / 3 * 2, min / 8 * 7),
                 min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -6319,7 +6319,7 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateAdd_isize((max / 20).wrapping_mul(18), (max / 25).wrapping_mul(18)),
+                SaturateAdd_isize(max / 20 * 18, max / 25 * 18),
                 max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -6346,7 +6346,7 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateAdd_isize((min / 3).wrapping_mul(2), (min / 3).wrapping_mul(2)),
+                SaturateAdd_isize(min / 3 * 2, min / 3 * 2),
                 min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -6440,9 +6440,9 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -6468,9 +6468,9 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -6638,7 +6638,7 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i16((max as i32 / 8).wrapping_mul(7) as i16, (max as i32 / 3).wrapping_mul(2) as i16),
+                &SaturateAdd_i16((max as i32 / 8 * 7) as i16, (max as i32 / 3 * 2) as i16),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -6665,7 +6665,7 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i16((min as i32 / 3).wrapping_mul(2) as i16, (min as i32 / 8).wrapping_mul(7) as i16),
+                &SaturateAdd_i16((min as i32 / 3 * 2) as i16, (min as i32 / 8 * 7) as i16),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -6692,7 +6692,7 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i16((max as i32 / 20).wrapping_mul(18) as i16, (max as i32 / 25).wrapping_mul(18) as i16),
+                &SaturateAdd_i16((max as i32 / 20 * 18) as i16, (max as i32 / 25 * 18) as i16),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -6719,7 +6719,7 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i16((min as i32 / 3).wrapping_mul(2) as i16, (min as i32 / 3).wrapping_mul(2) as i16),
+                &SaturateAdd_i16((min as i32 / 3 * 2) as i16, (min as i32 / 3 * 2) as i16),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -6827,9 +6827,9 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -6855,9 +6855,9 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -6872,7 +6872,7 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
                                                 &SaturateAdd_i16(x, y),
-                                                &(x as i32).wrapping_add(y as i32),
+                                                &(x as i32 + y as i32),
                                             );
                                             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7025,7 +7025,7 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i8((max as i32 / 8).wrapping_mul(7) as i8, (max as i32 / 3).wrapping_mul(2) as i8),
+                &SaturateAdd_i8((max as i32 / 8 * 7) as i8, (max as i32 / 3 * 2) as i8),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -7052,7 +7052,7 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i8((min as i32 / 3).wrapping_mul(2) as i8, (min as i32 / 8).wrapping_mul(7) as i8),
+                &SaturateAdd_i8((min as i32 / 3 * 2) as i8, (min as i32 / 8 * 7) as i8),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -7079,7 +7079,7 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i8((max as i32 / 20).wrapping_mul(18) as i8, (max as i32 / 25).wrapping_mul(18) as i8),
+                &SaturateAdd_i8((max as i32 / 20 * 18) as i8, (max as i32 / 25 * 18) as i8),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -7106,7 +7106,7 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i8((min as i32 / 3).wrapping_mul(2) as i8, (min as i32 / 3).wrapping_mul(2) as i8),
+                &SaturateAdd_i8((min as i32 / 3 * 2) as i8, (min as i32 / 3 * 2) as i8),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -7214,9 +7214,9 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -7242,9 +7242,9 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -7259,7 +7259,7 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
                                                 &SaturateAdd_i8(x, y),
-                                                &(x as i32).wrapping_add(y as i32),
+                                                &(x as i32 + y as i32),
                                             );
                                             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7412,7 +7412,7 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u8((max as i32 / 8).wrapping_mul(7) as u8, (max as i32 / 3).wrapping_mul(2) as u8),
+                &SaturateAdd_u8((max as i32 / 8 * 7) as u8, (max as i32 / 3 * 2) as u8),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -7439,7 +7439,7 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u8((min as i32 / 3).wrapping_mul(2) as u8, (min as i32 / 8).wrapping_mul(7) as u8),
+                &SaturateAdd_u8((min as i32 / 3 * 2) as u8, (min as i32 / 8 * 7) as u8),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -7466,7 +7466,7 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u8((max as i32 / 20).wrapping_mul(18) as u8, (max as i32 / 25).wrapping_mul(18) as u8),
+                &SaturateAdd_u8((max as i32 / 20 * 18) as u8, (max as i32 / 25 * 18) as u8),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -7493,7 +7493,7 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u8((min as i32 / 3).wrapping_mul(2) as u8, (min as i32 / 3).wrapping_mul(2) as u8),
+                &SaturateAdd_u8((min as i32 / 3 * 2) as u8, (min as i32 / 3 * 2) as u8),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -7601,9 +7601,9 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -7629,9 +7629,9 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -7646,7 +7646,7 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
                                                 &SaturateAdd_u8(x, y),
-                                                &(x as i32).wrapping_add(y as i32),
+                                                &(x as i32 + y as i32),
                                             );
                                             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7799,7 +7799,7 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u32((max / 8).wrapping_mul(7), (max / 3).wrapping_mul(2)),
+                &SaturateAdd_u32(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -7826,7 +7826,7 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u32((min / 3).wrapping_mul(2), (min / 8).wrapping_mul(7)),
+                &SaturateAdd_u32(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -7853,7 +7853,7 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u32((max / 20).wrapping_mul(18), (max / 25).wrapping_mul(18)),
+                &SaturateAdd_u32(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -7880,7 +7880,7 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u32((min / 3).wrapping_mul(2), (min / 3).wrapping_mul(2)),
+                &SaturateAdd_u32(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -7974,9 +7974,9 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -8002,9 +8002,9 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -8172,7 +8172,7 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u64((max / 8).wrapping_mul(7), (max / 3).wrapping_mul(2)),
+                &SaturateAdd_u64(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -8199,7 +8199,7 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u64((min / 3).wrapping_mul(2), (min / 8).wrapping_mul(7)),
+                &SaturateAdd_u64(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -8226,7 +8226,7 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u64((max / 20).wrapping_mul(18), (max / 25).wrapping_mul(18)),
+                &SaturateAdd_u64(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -8253,7 +8253,7 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u64((min / 3).wrapping_mul(2), (min / 3).wrapping_mul(2)),
+                &SaturateAdd_u64(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -8347,9 +8347,9 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -8375,9 +8375,9 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -8545,7 +8545,7 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_usize((max / 8).wrapping_mul(7), (max / 3).wrapping_mul(2)),
+                &SaturateAdd_usize(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -8572,7 +8572,7 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_usize((min / 3).wrapping_mul(2), (min / 8).wrapping_mul(7)),
+                &SaturateAdd_usize(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -8599,7 +8599,7 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_usize((max / 20).wrapping_mul(18), (max / 25).wrapping_mul(18)),
+                &SaturateAdd_usize(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -8626,7 +8626,7 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_usize((min / 3).wrapping_mul(2), (min / 3).wrapping_mul(2)),
+                &SaturateAdd_usize(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -8720,9 +8720,9 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -8748,9 +8748,9 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -8918,7 +8918,7 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u16((max as i32 / 8).wrapping_mul(7) as u16, (max as i32 / 3).wrapping_mul(2) as u16),
+                &SaturateAdd_u16((max as i32 / 8 * 7) as u16, (max as i32 / 3 * 2) as u16),
                 &raw const max,
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -8945,7 +8945,7 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u16((min as i32 / 3).wrapping_mul(2) as u16, (min as i32 / 8).wrapping_mul(7) as u16),
+                &SaturateAdd_u16((min as i32 / 3 * 2) as u16, (min as i32 / 8 * 7) as u16),
                 &raw const min,
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -8972,7 +8972,7 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u16((max as i32 / 20).wrapping_mul(18) as u16, (max as i32 / 25).wrapping_mul(18) as u16),
+                &SaturateAdd_u16((max as i32 / 20 * 18) as u16, (max as i32 / 25 * 18) as u16),
                 &raw const max,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -8999,7 +8999,7 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u16((min as i32 / 3).wrapping_mul(2) as u16, (min as i32 / 3).wrapping_mul(2) as u16),
+                &SaturateAdd_u16((min as i32 / 3 * 2) as u16, (min as i32 / 3 * 2) as u16),
                 &raw const min,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -9107,9 +9107,9 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -9135,9 +9135,9 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -9152,7 +9152,7 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
                                                 &SaturateAdd_u16(x, y),
-                                                &(x as i32).wrapping_add(y as i32),
+                                                &(x as i32 + y as i32),
                                             );
                                             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11161,7 +11161,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max.wrapping_sub(1), 0, max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max - 1, 0, max)),
                 expected_result: true,
             };
             let _gtest_are__23 = rt::guard(&raw mut gtest_are_);
@@ -11198,7 +11198,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max.wrapping_sub(1), max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max - 1, max)),
                 expected_result: true,
             };
             let _gtest_are__24 = rt::guard(&raw mut gtest_are_);
@@ -11235,7 +11235,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max.wrapping_sub(1), 1, max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max - 1, 1, max)),
                 expected_result: true,
             };
             let _gtest_are__25 = rt::guard(&raw mut gtest_are_);
@@ -11272,7 +11272,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, max.wrapping_sub(1), max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, max - 1, max)),
                 expected_result: true,
             };
             let _gtest_are__26 = rt::guard(&raw mut gtest_are_);
@@ -11346,7 +11346,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half.wrapping_add(1), half, max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half + 1, half, max)),
                 expected_result: true,
             };
             let _gtest_are__28 = rt::guard(&raw mut gtest_are_);
@@ -11383,7 +11383,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half, half.wrapping_add(1), max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half, half + 1, max)),
                 expected_result: true,
             };
             let _gtest_are__29 = rt::guard(&raw mut gtest_are_);
@@ -11642,7 +11642,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 0, max.wrapping_sub(1))),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 0, max - 1)),
                 expected_result: false,
             };
             let _gtest_are__36 = rt::guard(&raw mut gtest_are_);
@@ -11679,7 +11679,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max, max.wrapping_sub(1))),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max, max - 1)),
                 expected_result: false,
             };
             let _gtest_are__37 = rt::guard(&raw mut gtest_are_);
@@ -11791,7 +11791,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max.wrapping_sub(1), 2, max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max - 1, 2, max)),
                 expected_result: false,
             };
             let _gtest_are__40 = rt::guard(&raw mut gtest_are_);
@@ -11828,7 +11828,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(2, max.wrapping_sub(1), max)),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(2, max - 1, max)),
                 expected_result: false,
             };
             let _gtest_are__41 = rt::guard(&raw mut gtest_are_);
@@ -11865,11 +11865,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(
-                    half.wrapping_add(1),
-                    half.wrapping_add(1),
-                    max,
-                )),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half + 1, half + 1, max)),
                 expected_result: false,
             };
             let _gtest_are__42 = rt::guard(&raw mut gtest_are_);
@@ -11906,11 +11902,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(
-                    half.wrapping_add(1),
-                    half.wrapping_add(1),
-                    max,
-                )),
+                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half + 1, half + 1, max)),
                 expected_result: false,
             };
             let _gtest_are__43 = rt::guard(&raw mut gtest_are_);
@@ -12136,9 +12128,9 @@ impl UtilsTest_Utils1_Test {
         rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2IChecked(1000000.123)");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(i32::MAX, FastD2IChecked(1.0e100));
         rt::check!(_cmp, V8_Fatal, c"2147483647 == FastD2IChecked(1.0e100)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((-2147483647i32).wrapping_sub(1), FastD2IChecked(-1.0e100));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2147483647 - 1, FastD2IChecked(-1.0e100));
         rt::check!(_cmp, V8_Fatal, c"(-2147483647 -1) == FastD2IChecked(-1.0e100)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((-2147483647i32).wrapping_sub(1), FastD2IChecked(f64::NAN));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2147483647 - 1, FastD2IChecked(f64::NAN));
         rt::check!(_cmp, V8_Fatal, c"(-2147483647 -1) == FastD2IChecked(std::numeric_limits<double>::quiet_NaN())");
     }
 
@@ -12307,7 +12299,7 @@ impl UtilsTest_BitSetComputer_Test {
         rt::check!(_cmp, V8_Fatal, c"words == TwoBits::word_count(3000)");
         let offset: i32 = 10;
         let mut buffer = rt::room!(UniqueArray<u8>);
-        <UniqueArray<u8>>::base_New_usize_ecb4d(&raw mut buffer, offset.wrapping_add(words) as usize);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(&raw mut buffer, (offset + words) as usize);
         let _buffer = rt::guard(&raw mut buffer);
         for i in 0..words {
             let index =
@@ -12428,7 +12420,7 @@ impl UtilsTest_SNPrintF_Test {
         let length = rt::strlen(s) as i32;
         for i in 1..length.wrapping_mul(2) {
             let mut buffer = rt::room!(UniqueArray<i8>);
-            <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut buffer, i.wrapping_add(1) as usize);
+            <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut buffer, (i + 1) as usize);
             let _buffer = rt::guard(&raw mut buffer);
             *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const buffer, i as usize) =
                 UtilsTest_SNPrintF_Test_TestBody_kMarker;
@@ -12444,7 +12436,7 @@ impl UtilsTest_SNPrintF_Test {
             rt::check!(n == length || n == -1, V8_Fatal, c"n == length || n == -1");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
-                strncmp(<UniqueArray<i8>>::begin(&raw const buffer), s, i.wrapping_sub(1) as usize),
+                strncmp(<UniqueArray<i8>>::begin(&raw const buffer), s, (i - 1) as usize),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == strncmp(buffer.begin(), s, i - 1)");
             let _cmp = CmpEQImpl_i8_i8(
@@ -12453,8 +12445,7 @@ impl UtilsTest_SNPrintF_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"kMarker == buffer[i]");
             if i <= length {
-                let _cmp =
-                    CmpEQImpl_i32_usize(i.wrapping_sub(1), rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
+                let _cmp = CmpEQImpl_i32_usize(i - 1, rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
                 rt::check!(_cmp, V8_Fatal, c"i - 1 == strlen(buffer.begin())");
             } else {
                 let _cmp = CmpEQImpl_i32_usize(length, rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
@@ -12574,11 +12565,11 @@ impl UtilsTest_MemMove_Test {
                 let mut length: i32 = 0;
                 while length <= UtilsTest_MemMove_Test_TestBody_kMaxLength {
                     TestMemMove(area1, area2, src_offset, dst_offset, length);
-                    length = length.wrapping_add(1);
+                    length += 1;
                 }
-                dst_offset = dst_offset.wrapping_add(1);
+                dst_offset += 1;
             }
-            src_offset = src_offset.wrapping_add(1);
+            src_offset += 1;
         }
         if !area1.is_null() {
             rt::operator_delete(area1 as *mut rt::c_void);
@@ -12701,27 +12692,22 @@ impl UtilsTest_Collector_Test {
             for i in 0..kSequentialSize {
                 Collector::<i32>::Add(&raw mut collector, i);
             }
-            for i in 0..kBlockSize.wrapping_sub(1) {
-                *block.op_index(i as usize) = i.wrapping_mul(7);
+            for i in 0..kBlockSize - 1 {
+                *block.op_index(i as usize) = i * 7;
             }
         }
         let mut result = rt::room!(UniqueArray<i32>);
         Collector::<i32>::ToVector(&raw mut result, &raw mut collector);
         let _result = rt::guard(&raw mut result);
-        let _cmp = CmpEQImpl_i32_usize(
-            kLoops.wrapping_mul(kBlockSize.wrapping_add(kSequentialSize)),
-            <UniqueArray<i32>>::size(&raw const result),
-        );
+        let _cmp =
+            CmpEQImpl_i32_usize(kLoops * (kBlockSize + kSequentialSize), <UniqueArray<i32>>::size(&raw const result));
         rt::check!(_cmp, V8_Fatal, c"kLoops * (kBlockSize + kSequentialSize) == result.size()");
         for i in 0..kLoops {
-            let offset = i.wrapping_mul(kSequentialSize.wrapping_add(kBlockSize));
-            for j in 0..kBlockSize.wrapping_sub(1) {
+            let offset = i * (kSequentialSize + kBlockSize);
+            for j in 0..kBlockSize - 1 {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                    j.wrapping_mul(7),
-                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
-                        &raw const result,
-                        offset.wrapping_add(j) as usize,
-                    ),
+                    j * 7,
+                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(&raw const result, (offset + j) as usize),
                 );
                 rt::check!(_cmp, V8_Fatal, c"j * 7 == result[offset + j]");
             }
@@ -12729,7 +12715,7 @@ impl UtilsTest_Collector_Test {
                 0xBADCAFE,
                 *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
                     &raw const result,
-                    offset.wrapping_add(kBlockSize).wrapping_sub(1) as usize,
+                    (offset + kBlockSize - 1) as usize,
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"0xBADCAFE == result[offset + kBlockSize - 1]");
@@ -12738,7 +12724,7 @@ impl UtilsTest_Collector_Test {
                     j,
                     *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
                         &raw const result,
-                        offset.wrapping_add(kBlockSize).wrapping_add(j) as usize,
+                        (offset + kBlockSize + j) as usize,
                     ),
                 );
                 rt::check!(_cmp, V8_Fatal, c"j == result[offset + kBlockSize + j]");

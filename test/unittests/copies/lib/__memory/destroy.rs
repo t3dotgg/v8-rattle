@@ -855,7 +855,7 @@ pub unsafe fn destroy_n_NonTrivial_i32_ptr_usize(
     while __n > 0 {
         __destroy_at_NonTrivial_i32(__first);
         __first = __first.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __first
 }

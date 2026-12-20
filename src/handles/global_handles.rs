@@ -447,7 +447,7 @@ impl GlobalHandles_NodeSpace_Node {
             NodeBase_Node::set_index(node as *mut NodeBase_Node, index);
             NodeBase_Node::Free(node as *mut NodeBase_Node, (*this).first_free_);
             (*this).first_free_ = node;
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 
@@ -577,7 +577,7 @@ pub struct NodeBase_Node_Union {
 
 impl NodeBase_Node_Union {
     #[inline(always)]
-    pub unsafe fn parameter(&self) -> *mut *mut rt::c_void { &raw const *self as *mut *mut rt::c_void }
+    pub unsafe fn parameter(&self) -> *mut *mut rt::c_void { &raw const self.next_free as *mut *mut rt::c_void }
 }
 
 impl NodeBase_Node_Union {
@@ -1447,7 +1447,7 @@ impl EternalHandles {
         let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
         );
-        let block = (*this).size_.wrapping_shr(Self::kShift as u32);
+        let block = (*this).size_ >> Self::kShift;
         let offset = (*this).size_ & Self::kMask;
         // Need to resize.
         if offset == 0 {
@@ -1559,7 +1559,7 @@ impl EternalHandles {
     /// ObjectSlot in order to avoid #including slots.h in this header file.
     #[inline]
     pub unsafe fn GetLocation(this: *mut Self, index: i32) -> *mut usize {
-        (*vector_usize_ptr::op_index(&raw mut (*this).blocks_, index.wrapping_shr(Self::kShift as u32) as usize))
+        (*vector_usize_ptr::op_index(&raw mut (*this).blocks_, (index >> Self::kShift) as usize))
             .offset((index & Self::kMask) as isize)
     }
 }

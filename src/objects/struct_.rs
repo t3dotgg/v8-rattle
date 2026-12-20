@@ -251,6 +251,8 @@ pub struct Struct {
     pub base: HeapObject,
 }
 
+const _: () = assert!(size_of::<Struct>() == size_of::<HeapObject>());
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tuple2 {

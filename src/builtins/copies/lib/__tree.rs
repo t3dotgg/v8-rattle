@@ -16,7 +16,7 @@ use crate::lib::__tree::{
     __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1090, __tree_end_node___tree_node_base_void_ptr_ptr,
     __tree_iterator_8f1b, __tree_node_base_void_ptr,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_8d36b, __Cr_get_T_610_df36d, pair, pair_const_pair_usize_usize_bool};
+use crate::lib::__utility::pair::{pair, pair_const_pair_usize_usize_bool};
 use crate::opaque::__value_type_pair_usize_usize_bool;
 use crate::src::builtins::copies::lib::__utility::try_key_extraction::__try_key_extraction_pair_usize_usize_8d9b;
 
@@ -47,26 +47,20 @@ impl __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078 {
         __key: *const pair<usize, usize>,
         __args2: *mut pair_const_pair_usize_usize_bool,
     ) -> pair<__tree_iterator_8f1b, bool> {
-        let mut parts = __tree_4a9c::__find_equal_pair_usize_usize_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __tree_4a9c::__find_equal_pair_usize_usize_ref((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type_pair_usize_usize_bool, pair_const_pair_usize_usize_bool>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_4a9c::__Cr___construct_node_T_2042_5c5b1((*this).this_, __args2);
             let _h = rt::guard(&raw mut h);
             __tree_4a9c::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type_pair_usize_usize_bool, pair_const_pair_usize_usize_bool>,
                     __tree_node_base_void_ptr,

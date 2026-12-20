@@ -208,7 +208,7 @@ impl GcSafeCode {
                     return true;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         false
     }
@@ -962,7 +962,7 @@ impl Code {
             return 0;
         }
         const { assert!(kSafepointTableStackSlotsOffset == 0) };
-        *Memory::<u32>(Self::safepoint_table_address(this).wrapping_add(kSafepointTableStackSlotsOffset as usize))
+        *Memory::<u32>(Self::safepoint_table_address(this) + kSafepointTableStackSlotsOffset as usize)
     }
 
     #[inline]
@@ -1394,7 +1394,16 @@ impl Code {
         const { assert!(Self::kFlagsOffsetEnd as i32 + 1 - Self::kFlagsOffset as i32 == kInt32Size) };
         Self::set_flags(this, value, kRelaxedStore);
     }
+}
 
+// Ensure builtin_id field fits into int16_t, so that we can rely on sign
+// extension to convert int16_t{-1} to kNoBuiltinId.
+// If the asserts fail, update the code that use kBuiltinIdOffset below.
+const _: () = assert!(builtin::NoBuiltinId == -1);
+
+const _: () = assert!(crate::builtin_definitions::COUNT < i16::MAX as i32);
+
+impl Code {
     #[inline]
     pub unsafe fn set_builtin_id(this: *mut Self, builtin_id: Builtin) {
         const { assert!(Self::kBuiltinIdOffsetEnd as i32 + 1 - Self::kBuiltinIdOffset as i32 == kInt16Size) };
@@ -1819,65 +1828,70 @@ impl Code {
     pub const CODE_DATA_FIELDS_StartOffset: Code_Enum = (size_of::<ExposedTrustedObject>() - 1) as u32;
     pub const kDeoptimizationDataOrInterpreterDataOffset: Code_Enum = Self::CODE_DATA_FIELDS_StartOffset + 1;
     pub const kDeoptimizationDataOrInterpreterDataOffsetEnd: Code_Enum =
-        (Self::kDeoptimizationDataOrInterpreterDataOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kDeoptimizationDataOrInterpreterDataOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kPositionTableOffset: Code_Enum = Self::kDeoptimizationDataOrInterpreterDataOffsetEnd + 1;
     pub const kPositionTableOffsetEnd: Code_Enum =
-        (Self::kPositionTableOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kPositionTableOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kStartOfStrongFieldsOffset: Code_Enum = Self::kPositionTableOffsetEnd + 1;
-    pub const kStartOfStrongFieldsOffsetEnd: Code_Enum = (Self::kStartOfStrongFieldsOffset as usize + 0 - 1) as u32;
+    pub const kStartOfStrongFieldsOffsetEnd: Code_Enum =
+        Self::kStartOfStrongFieldsOffset.wrapping_add(0).wrapping_sub(1);
     pub const kWrapperOffset: Code_Enum = Self::kStartOfStrongFieldsOffsetEnd + 1;
-    pub const kWrapperOffsetEnd: Code_Enum = (Self::kWrapperOffset as usize + kTaggedSize as usize - 1) as u32;
+    pub const kWrapperOffsetEnd: Code_Enum = Self::kWrapperOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kEndOfStrongFieldsWithMainCageBaseOffset: Code_Enum = Self::kWrapperOffsetEnd + 1;
     pub const kEndOfStrongFieldsWithMainCageBaseOffsetEnd: Code_Enum =
-        (Self::kEndOfStrongFieldsWithMainCageBaseOffset as usize + 0 - 1) as u32;
+        Self::kEndOfStrongFieldsWithMainCageBaseOffset.wrapping_add(0).wrapping_sub(1);
     pub const kInstructionStreamOffset: Code_Enum = Self::kEndOfStrongFieldsWithMainCageBaseOffsetEnd + 1;
     pub const kInstructionStreamOffsetEnd: Code_Enum =
-        (Self::kInstructionStreamOffset as usize + kTaggedSize as usize - 1) as u32;
+        Self::kInstructionStreamOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
     pub const kEndOfStrongFieldsOffset: Code_Enum = Self::kInstructionStreamOffsetEnd + 1;
-    pub const kEndOfStrongFieldsOffsetEnd: Code_Enum = (Self::kEndOfStrongFieldsOffset as usize + 0 - 1) as u32;
+    pub const kEndOfStrongFieldsOffsetEnd: Code_Enum = Self::kEndOfStrongFieldsOffset.wrapping_add(0).wrapping_sub(1);
     pub const kInstructionStartOffset: Code_Enum = Self::kEndOfStrongFieldsOffsetEnd + 1;
     pub const kInstructionStartOffsetEnd: Code_Enum =
-        (Self::kInstructionStartOffset as usize + kSystemPointerSize as usize - 1) as u32;
+        Self::kInstructionStartOffset.wrapping_add(kSystemPointerSize as u32).wrapping_sub(1);
     pub const kDispatchHandleOffset: Code_Enum = Self::kInstructionStartOffsetEnd + 1;
     pub const kDispatchHandleOffsetEnd: Code_Enum =
-        (Self::kDispatchHandleOffset as usize + kJSDispatchHandleSize as usize - 1) as u32;
+        Self::kDispatchHandleOffset.wrapping_add(kJSDispatchHandleSize as u32).wrapping_sub(1);
     pub const kFlagsOffset: Code_Enum = Self::kDispatchHandleOffsetEnd + 1;
-    pub const kFlagsOffsetEnd: Code_Enum = (Self::kFlagsOffset as usize + kUInt32Size as usize - 1) as u32;
+    pub const kFlagsOffsetEnd: Code_Enum = Self::kFlagsOffset.wrapping_add(kUInt32Size as u32).wrapping_sub(1);
     pub const kInstructionSizeOffset: Code_Enum = Self::kFlagsOffsetEnd + 1;
     pub const kInstructionSizeOffsetEnd: Code_Enum =
-        (Self::kInstructionSizeOffset as usize + kIntSize as usize - 1) as u32;
+        Self::kInstructionSizeOffset.wrapping_add(kIntSize as u32).wrapping_sub(1);
     pub const kMetadataSizeOffset: Code_Enum = Self::kInstructionSizeOffsetEnd + 1;
-    pub const kMetadataSizeOffsetEnd: Code_Enum = (Self::kMetadataSizeOffset as usize + kIntSize as usize - 1) as u32;
+    pub const kMetadataSizeOffsetEnd: Code_Enum =
+        Self::kMetadataSizeOffset.wrapping_add(kIntSize as u32).wrapping_sub(1);
     pub const kInlinedBytecodeSizeOffset: Code_Enum = Self::kMetadataSizeOffsetEnd + 1;
     pub const kInlinedBytecodeSizeOffsetEnd: Code_Enum =
-        (Self::kInlinedBytecodeSizeOffset as usize + kIntSize as usize - 1) as u32;
+        Self::kInlinedBytecodeSizeOffset.wrapping_add(kIntSize as u32).wrapping_sub(1);
     pub const kOsrOffsetOffset: Code_Enum = Self::kInlinedBytecodeSizeOffsetEnd + 1;
-    pub const kOsrOffsetOffsetEnd: Code_Enum = (Self::kOsrOffsetOffset as usize + kInt32Size as usize - 1) as u32;
+    pub const kOsrOffsetOffsetEnd: Code_Enum = Self::kOsrOffsetOffset.wrapping_add(kInt32Size as u32).wrapping_sub(1);
     pub const kHandlerTableOffsetOffset: Code_Enum = Self::kOsrOffsetOffsetEnd + 1;
     pub const kHandlerTableOffsetOffsetEnd: Code_Enum =
-        (Self::kHandlerTableOffsetOffset as usize + kIntSize as usize - 1) as u32;
+        Self::kHandlerTableOffsetOffset.wrapping_add(kIntSize as u32).wrapping_sub(1);
     pub const kUnwindingInfoOffsetOffset: Code_Enum = Self::kHandlerTableOffsetOffsetEnd + 1;
     pub const kUnwindingInfoOffsetOffsetEnd: Code_Enum =
-        (Self::kUnwindingInfoOffsetOffset as usize + kInt32Size as usize - 1) as u32;
+        Self::kUnwindingInfoOffsetOffset.wrapping_add(kInt32Size as u32).wrapping_sub(1);
     pub const kConstantPoolOffsetOffset: Code_Enum = Self::kUnwindingInfoOffsetOffsetEnd + 1;
-    pub const kConstantPoolOffsetOffsetEnd: Code_Enum = (Self::kConstantPoolOffsetOffset as usize + 0 - 1) as u32;
+    pub const kConstantPoolOffsetOffsetEnd: Code_Enum = Self::kConstantPoolOffsetOffset.wrapping_add(0).wrapping_sub(1);
     pub const kCodeCommentsOffsetOffset: Code_Enum = Self::kConstantPoolOffsetOffsetEnd + 1;
     pub const kCodeCommentsOffsetOffsetEnd: Code_Enum =
-        (Self::kCodeCommentsOffsetOffset as usize + kIntSize as usize - 1) as u32;
+        Self::kCodeCommentsOffsetOffset.wrapping_add(kIntSize as u32).wrapping_sub(1);
     pub const kJumpTableInfoOffsetOffset: Code_Enum = Self::kCodeCommentsOffsetOffsetEnd + 1;
-    pub const kJumpTableInfoOffsetOffsetEnd: Code_Enum = (Self::kJumpTableInfoOffsetOffset as usize + 0 - 1) as u32;
+    pub const kJumpTableInfoOffsetOffsetEnd: Code_Enum =
+        Self::kJumpTableInfoOffsetOffset.wrapping_add(0).wrapping_sub(1);
     pub const kParameterCountOffset: Code_Enum = Self::kJumpTableInfoOffsetOffsetEnd + 1;
     pub const kParameterCountOffsetEnd: Code_Enum =
-        (Self::kParameterCountOffset as usize + kUInt16Size as usize - 1) as u32;
+        Self::kParameterCountOffset.wrapping_add(kUInt16Size as u32).wrapping_sub(1);
     pub const kBuiltinIdOffset: Code_Enum = Self::kParameterCountOffsetEnd + 1;
-    pub const kBuiltinIdOffsetEnd: Code_Enum = (Self::kBuiltinIdOffset as usize + kInt16Size as usize - 1) as u32;
+    pub const kBuiltinIdOffsetEnd: Code_Enum = Self::kBuiltinIdOffset.wrapping_add(kInt16Size as u32).wrapping_sub(1);
     pub const kUnalignedSize: Code_Enum = Self::kBuiltinIdOffsetEnd + 1;
-    pub const kUnalignedSizeEnd: Code_Enum = (Self::kUnalignedSize as usize
-        + (((Self::kUnalignedSize as usize + kObjectAlignmentMask as usize) & !kObjectAlignmentMask as usize)
-            - Self::kUnalignedSize as usize)
-        - 1) as u32;
+    pub const kUnalignedSizeEnd: Code_Enum = Self::kUnalignedSize
+        .wrapping_add(
+            (Self::kUnalignedSize.wrapping_add(kObjectAlignmentMask as u32) & !kObjectAlignmentMask as u32)
+                .wrapping_sub(Self::kUnalignedSize),
+        )
+        .wrapping_sub(1);
     pub const kSize: Code_Enum = Self::kUnalignedSizeEnd + 1;
-    pub const kSizeEnd: Code_Enum = (Self::kSize as usize + 0 - 1) as u32;
+    pub const kSizeEnd: Code_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 
     /// The {marked_for_deoptimization} field is accessed from generated code.
     pub const kMarkedForDeoptimizationBit: i32 = base_kShift_0b8df;

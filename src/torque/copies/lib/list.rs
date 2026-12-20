@@ -72,7 +72,11 @@ impl __list_imp_Block_allocator_Block {
             __list_node::<Block>::__get_value(__node),
         );
         __Cr___destroy_at_T_58_6f259::<Block>(__node);
-        allocator_traits_6e03::__Cr_deallocate_T_T_usize_80f13(this as *mut allocator<__list_node<Block>>, __node, 1);
+        allocator_traits_6e03::__Cr_deallocate_T_T_usize_80f13(
+            &raw mut (*this).__end_ as *mut allocator<__list_node<Block>>,
+            __node,
+            1,
+        );
     }
 
     pub unsafe fn __Cr_dtor_5a355(this: *mut Self) { Self::__Cr_clear_d30d4(this); }

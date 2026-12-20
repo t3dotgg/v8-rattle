@@ -128,9 +128,8 @@ impl PowersOfTenCache {
         // which means we can avoid depending on platform.h.
         let k: f64 = rt::math::ceil(min_exponent.wrapping_add(kQ).wrapping_sub(1) as f64 * kD_1_LOG2_10);
         let foo = kCachedPowersOffset;
-        let index = (foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1)
-            / *PowersOfTenCache_kDecimalExponentDistance.p())
-        .wrapping_add(1);
+        let index =
+            foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1) / *PowersOfTenCache_kDecimalExponentDistance.p() + 1;
         let cached_power = *(kCachedPowers.p() as *const CachedPower).offset(index as isize);
         *decimal_exponent = cached_power.decimal_exponent as i32;
         DiyFp::base_op_assign_DiyFp_ref_94da7(

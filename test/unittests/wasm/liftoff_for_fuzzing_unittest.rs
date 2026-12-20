@@ -78,7 +78,7 @@ impl LiftoffForFuzzingTest_MaxSteps_Test {
                     0,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    ((23i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,

@@ -128,16 +128,16 @@ pub struct wasm_val_t_Union {
 
 impl wasm_val_t_Union {
     #[inline(always)]
-    pub unsafe fn i32_(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn i32_(&self) -> *mut i32 { &raw const self.i64_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn f32_(&self) -> *mut f32 { &raw const *self as *mut f32 }
+    pub unsafe fn f32_(&self) -> *mut f32 { &raw const self.i64_ as *mut f32 }
 
     #[inline(always)]
-    pub unsafe fn f64_(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn f64_(&self) -> *mut f64 { &raw const self.i64_ as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn ref_(&self) -> *mut *mut wasm_ref_t { &raw const *self as *mut *mut wasm_ref_t }
+    pub unsafe fn ref_(&self) -> *mut *mut wasm_ref_t { &raw const self.i64_ as *mut *mut wasm_ref_t }
 }
 
 #[repr(C)]
@@ -579,7 +579,7 @@ impl vec<i8> {
             let mut i: usize = 0;
             while i < (*this).size_ {
                 *(*ret).data_.__Cr_op_index_usize_const_49957(i) = *(*this).data_.__Cr_op_index_usize_const_49957(i);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         core::mem::forget(_v);
@@ -662,7 +662,7 @@ impl vec_unique_ptr_ValType_destroyer {
                         a_1,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         core::mem::forget(_v);
@@ -1130,16 +1130,16 @@ pub struct Val_impl_ {
 
 impl Val_impl_ {
     #[inline(always)]
-    pub unsafe fn i32_(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn i32_(&self) -> *mut i32 { &raw const self.i64_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn f32_(&self) -> *mut f32 { &raw const *self as *mut f32 }
+    pub unsafe fn f32_(&self) -> *mut f32 { &raw const self.i64_ as *mut f32 }
 
     #[inline(always)]
-    pub unsafe fn f64_(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn f64_(&self) -> *mut f64 { &raw const self.i64_ as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn ref_(&self) -> *mut *mut Ref { &raw const *self as *mut *mut Ref }
+    pub unsafe fn ref_(&self) -> *mut *mut Ref { &raw const self.i64_ as *mut *mut Ref }
 }
 
 impl Val {

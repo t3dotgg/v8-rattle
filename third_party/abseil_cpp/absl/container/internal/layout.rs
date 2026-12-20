@@ -184,9 +184,8 @@ use crate::lib::__utility::integer_sequence::{
     __Cr_integer_sequence_092f5, __Cr_integer_sequence_9525d, __Cr_integer_sequence_b4991, __Cr_integer_sequence_b668b,
 };
 use crate::lib::array::__Cr_array_b7f31;
-use crate::src::base::small_vector::SmallVector_u8_8;
 use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node_c0b6;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_u32_SmallVector_u8_8;
 
 /// Note: workaround for https://gcc.gnu.org/PR88115
 #[repr(C)]
@@ -196,14 +195,12 @@ pub struct AlignOf<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type AlignOf_89ec = AlignOf<map_slot_type<u32, SmallVector_u8_8>>;
-
 impl AlignOf<*mut btree_node_c0b6> {
     pub const internal_layout_value_6a1d4: usize = align_of::<*mut btree_node_c0b6>();
 }
 
-impl AlignOf_89ec {
-    pub const internal_layout_value_efead: usize = align_of::<map_slot_type<u32, SmallVector_u8_8>>();
+impl AlignOf<map_slot_type_u32_SmallVector_u8_8> {
+    pub const internal_layout_value_efead: usize = align_of::<map_slot_type_u32_SmallVector_u8_8>();
 }
 
 impl AlignOf<u8> {
@@ -238,13 +235,13 @@ pub unsafe fn Align(n: usize, m: usize) -> usize { n.wrapping_add(m).wrapping_su
 /// can compute offsets).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LayoutImpl<StaticSizeSeq, RuntimeSizeSeq, const N: usize = 1> {
+pub struct LayoutImpl<StaticSizeSeq, RuntimeSizeSeq, const N: usize> {
     /// Arguments of `Layout::Partial()` or `Layout::Layout()`.
     pub size_: [usize; N],
     pub _of: std::marker::PhantomData<(StaticSizeSeq, RuntimeSizeSeq)>,
 }
 
-pub type LayoutImpl_2625 = LayoutImpl<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>>;
+pub type LayoutImpl_2625 = LayoutImpl<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>, 1>;
 
 pub type LayoutImpl_68a0 = LayoutImpl<__Cr_integer_sequence_b668b<usize>, __Cr_integer_sequence_9525d<usize>, 2>;
 
@@ -287,8 +284,8 @@ impl LayoutImpl_2625 {
     pub unsafe fn internal_layout_Offset_3_const_417_4cb3d(self) -> usize {
         Align(
             self.internal_layout_Offset_2_const_417_590b1()
-                .wrapping_add(1usize.wrapping_mul(self.internal_layout_Size_const_455_05cdb::<2>())),
-            AlignOf_89ec::internal_layout_value_efead,
+                .wrapping_add(1 * self.internal_layout_Size_const_455_05cdb::<2>()),
+            AlignOf::<map_slot_type_u32_SmallVector_u8_8>::internal_layout_value_efead,
         )
     }
 
@@ -344,13 +341,13 @@ impl LayoutImpl_2625 {
     }
 
     #[inline]
-    pub unsafe fn Pointer_3_i8(self, p: *mut i8) -> *mut map_slot_type<u32, SmallVector_u8_8> {
-        p.add(self.internal_layout_Offset_3_const_417_4cb3d()) as *mut map_slot_type<u32, SmallVector_u8_8>
+    pub unsafe fn Pointer_3_i8(self, p: *mut i8) -> *mut map_slot_type_u32_SmallVector_u8_8 {
+        p.add(self.internal_layout_Offset_3_const_417_4cb3d()) as *mut map_slot_type_u32_SmallVector_u8_8
     }
 
     #[inline]
-    pub unsafe fn Pointer_3_const_i8(self, p: *const i8) -> *const map_slot_type<u32, SmallVector_u8_8> {
-        p.add(self.internal_layout_Offset_3_const_417_4cb3d()) as *const map_slot_type<u32, SmallVector_u8_8>
+    pub unsafe fn Pointer_3_const_i8(self, p: *const i8) -> *const map_slot_type_u32_SmallVector_u8_8 {
+        p.add(self.internal_layout_Offset_3_const_417_4cb3d()) as *const map_slot_type_u32_SmallVector_u8_8
     }
 
     #[inline]
@@ -404,8 +401,8 @@ impl LayoutImpl_68a0 {
     pub unsafe fn internal_layout_Offset_3_const_417_bd865(self) -> usize {
         Align(
             self.internal_layout_Offset_2_const_417_08035()
-                .wrapping_add(1usize.wrapping_mul(self.internal_layout_Size_const_455_b6f13::<2>())),
-            AlignOf_89ec::internal_layout_value_efead,
+                .wrapping_add(1 * self.internal_layout_Size_const_455_b6f13::<2>()),
+            AlignOf::<map_slot_type_u32_SmallVector_u8_8>::internal_layout_value_efead,
         )
     }
 
@@ -457,12 +454,15 @@ impl LayoutImpl_68a0 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LayoutWithStaticSizes<StaticSizeSeq, T = __Cr_integer_sequence_b4991<usize>, const N: usize = 1> {
+pub struct LayoutWithStaticSizes<StaticSizeSeq, T, const N: usize> {
     pub base: LayoutImpl<StaticSizeSeq, T, N>,
     pub _of: std::marker::PhantomData<(StaticSizeSeq, T)>,
 }
 
-impl LayoutWithStaticSizes<__Cr_integer_sequence_092f5<usize>> {
+pub type LayoutWithStaticSizes_8726 =
+    LayoutWithStaticSizes<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>, 1>;
+
+impl LayoutWithStaticSizes_8726 {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: LayoutImpl_2625::new(), _of: std::marker::PhantomData } }
 }

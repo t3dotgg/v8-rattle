@@ -129,7 +129,7 @@ pub unsafe fn CityHash32(mut s: *const i8, len: usize) -> u32 {
     f = f.wrapping_add(a4);
     f = rotr_u32(f, 19);
     f = f.wrapping_mul(5).wrapping_add(0xe6546b64);
-    let mut iters = len.wrapping_sub(1) / 20;
+    let mut iters = (len - 1) / 20;
     loop {
         let b0 = rotr_u32(Fetch32(s).wrapping_mul(c1), 17).wrapping_mul(c2);
         let b1 = Fetch32(s.add(4));
@@ -201,16 +201,16 @@ pub unsafe fn HashLen0to16(s: *const i8, len: usize) -> usize {
         return HashLen16_usize(c, d, mul);
     }
     if len >= 4 {
-        let mul = k2.wrapping_add(len.wrapping_mul(2));
+        let mul = k2 + len * 2;
         let a = Fetch32(s) as usize;
-        return HashLen16_usize(len.wrapping_add(a << 3), Fetch32(s.add(len).sub(4)) as usize, mul);
+        return HashLen16_usize(len + (a << 3), Fetch32(s.add(len).sub(4)) as usize, mul);
     }
     if len > 0 {
         let a = *s.add(0) as u8;
         let b = *s.add(len >> 1) as u8;
-        let c = *s.add(len.wrapping_sub(1)) as u8;
-        let y = (a as u32).wrapping_add((b as u32) << 8);
-        let z = (len as u32).wrapping_add((c as u32) << 2);
+        let c = *s.add(len - 1) as u8;
+        let y = a as u32 + ((b as u32) << 8);
+        let z = len as u32 + ((c as u32) << 2);
         return ShiftMix((y as usize).wrapping_mul(k2) ^ (z as usize).wrapping_mul(k0)).wrapping_mul(k2);
     }
     k2

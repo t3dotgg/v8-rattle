@@ -1334,9 +1334,9 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"fnc".as_ptr() as *const [i8; 4],
+                                        rt::literal(b"fnc\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 fnc,
                             ),
@@ -1568,9 +1568,9 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"fnc".as_ptr() as *const [i8; 4],
+                                        rt::literal(b"fnc\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 fnc,
                             ),

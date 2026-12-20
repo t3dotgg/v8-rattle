@@ -171,13 +171,13 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
                         op_shl_string_view(
                             LogMessage::op_shl_i8_array_ref::<55>(
                                 LogMessage::InternalStream(t_2.live()),
-                                c"Failed to get regression test name for crashing input ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"Failed to get regression test name for crashing input \0"),
                             ),
                             crashing_input_path,
                         ),
-                        c". Not registering a regression test for it. ".as_ptr() as *const [i8; 45],
+                        rt::literal(b". Not registering a regression test for it. \0"),
                     ),
-                    c"Status: ".as_ptr() as *const [i8; 9],
+                    rt::literal(b"Status: \0"),
                 ),
                 <StatusOr<basic_string<i8>>>::status_const(regression_test_name),
             ));
@@ -255,13 +255,13 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
                         op_shl_string_view(
                             LogMessage::op_shl_i8_array_ref::<55>(
                                 LogMessage::InternalStream(t_2.live()),
-                                c"Failed to get regression test name for crashing input ".as_ptr() as *const [i8; 55],
+                                rt::literal(b"Failed to get regression test name for crashing input \0"),
                             ),
                             crashing_input_path,
                         ),
-                        c". Not registering a regression test for it. ".as_ptr() as *const [i8; 45],
+                        rt::literal(b". Not registering a regression test for it. \0"),
                     ),
-                    c"Status: ".as_ptr() as *const [i8; 9],
+                    rt::literal(b"Status: \0"),
                 ),
                 <StatusOr<basic_string<i8>>>::status_const(regression_test_name),
             ));
@@ -704,9 +704,9 @@ pub unsafe fn GetRegisteredTests(ret: *mut vector_const_TestInfo_ptr) {
                 ret,
                 TestSuite::GetTestInfo(UnitTest::GetTestSuite(unit_test, i), j),
             );
-            j = j.wrapping_add(1);
+            j += 1;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     core::mem::forget(_result);
 }
@@ -913,11 +913,7 @@ impl GTest_TestAdaptor {
                             rt::temp!(t_12, basic_string<i8>);
                             rt::temp!(t_11, AssertHelper);
                             Message::ctor(t_9.p());
-                            let a_10 = Message::op_shl_i8_array_ref::<83>(
-                                t_9.live(),
-                                c"Failure(s) found in the unit-test mode - please see the test log for more details."
-                                    .as_ptr() as *const [i8; 83],
-                            ) as *const Message;
+                            let a_10 = Message::op_shl_i8_array_ref::<83>(t_9.live(), rt::literal(b"Failure(s) found in the unit-test mode - please see the test log for more details.\0")) as *const Message;
                             AssertHelper::ctor_string_view(
                                 t_11.p(),
                                 TestPartResult::kNonFatalFailure,
@@ -963,8 +959,9 @@ impl GTest_TestAdaptor {
                         Message::ctor(t_14.p());
                         let a_15 = Message::op_shl_i8_array_ref::<81>(
                             t_14.live(),
-                            c"Failure(s) found in the fuzzing mode - please see the test log for more details.".as_ptr()
-                                as *const [i8; 81],
+                            rt::literal(
+                                b"Failure(s) found in the fuzzing mode - please see the test log for more details.\0",
+                            ),
                         ) as *const Message;
                         AssertHelper::ctor_string_view(
                             t_16.p(),

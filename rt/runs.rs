@@ -62,6 +62,10 @@ struct Store {
     /// How many pages blocks have, and how many are free and may be resident.
     used: usize,
     idle: usize,
+    /// So many may be idle in any case, since the kernel didn't take what we gave it.
+    stuck: usize,
+    /// For each power of two: no segment before this one has so many free pages in a row.
+    starts: [usize; 9],
 }
 static STORE: Global<Store> = Global::zeroed();
 
@@ -249,16 +253,19 @@ unsafe fn take(segment: *mut Segment, first: usize, pages: usize) -> bool {
 pub unsafe fn allocate(size: usize, align: usize, is_zeroed: bool) -> *mut c_void {
     let pages = (size + PAGE - 1) / PAGE;
     let step = if align <= PAGE { 1 } else { align / PAGE };
+    let power = pages.ilog2() as usize;
     lock();
-    let mut index = 0;
+    let start = &raw mut (*store()).starts[power];
+    let (mut index, mut is_start) = (*start, true);
     loop {
-        if index == (*store()).count {
+        if index >= (*store()).count {
             unlock();
             let segment = map_segment();
             if segment.is_null() {
                 return segment.cast();
             }
             lock();
+            is_start = false; // another thread may have freed something before it
             if !add(segment) {
                 unlock();
                 libc::munmap(segment.cast(), SEGMENT);
@@ -267,6 +274,10 @@ pub unsafe fn allocate(size: usize, align: usize, is_zeroed: bool) -> *mut c_voi
             index = (*segment).index;
         }
         let it = entry(index);
+        if is_start && (*it).longest >> power != 0 {
+            *start = index;
+            is_start = false;
+        }
         if (*it).longest >= pages {
             let segment = (*it).segment;
             let first = find(segment, pages, step);
@@ -340,8 +351,25 @@ unsafe fn add(segment: *mut Segment) -> bool {
         (*store).count += 1;
     }
     (*segment).index = index;
-    *entry(index) = Entry { segment, longest: PAGES - FIRST, used: FIRST };
+    *entry(index) = Entry { segment, longest: 0, used: FIRST };
+    has_run(index, PAGES - FIRST);
     true
+}
+
+/// This segment has so many free pages in a row now.
+#[inline]
+unsafe fn has_run(index: usize, pages: usize) {
+    let longest = &raw mut (*entry(index)).longest;
+    if pages <= *longest {
+        return;
+    }
+    *longest = pages;
+    let starts = (&raw mut (*store()).starts).cast::<usize>();
+    for power in 0..pages.ilog2() as usize + 1 {
+        if *starts.add(power) > index {
+            *starts.add(power) = index;
+        }
+    }
 }
 
 // ------------------------------------------------------------------------------------------------- giving back
@@ -355,22 +383,20 @@ struct Given {
     first: usize,
     /// 0: all of the segment.
     pages: usize,
+    is_stuck: bool,
 }
 
 /// These pages are free from now on. Whether they are idle is up to the caller.
 unsafe fn release(segment: *mut Segment, first: usize, pages: usize) {
     let used = used(segment);
     clear(used, first, pages);
-    let it = entry((*segment).index);
-    (*it).used -= pages;
-    let run = next(used, 0, first + pages) - behind_last(used, first);
-    if run > (*it).longest {
-        (*it).longest = run;
-    }
+    (*entry((*segment).index)).used -= pages;
+    has_run((*segment).index, next(used, 0, first + pages) - behind_last(used, first));
 }
 
 unsafe fn most_idle() -> usize {
-    LEAST_IDLE + ((*store()).used >> IDLE_SHIFT)
+    let most = LEAST_IDLE + ((*store()).used >> IDLE_SHIFT);
+    if most < (*store()).stuck { (*store()).stuck } else { most }
 }
 
 /// Takes idle pages until no more than `left` are left, as if they were used, beginning at the last segments. Says how many runs these are.
@@ -391,7 +417,7 @@ unsafe fn choose(given: *mut Given, left: usize) -> usize {
             while (*store).count > 0 && (*entry((*store).count - 1)).segment.is_null() {
                 (*store).count -= 1;
             }
-            *given.add(count) = Given { start: segment, first: 0, pages: 0 };
+            *given.add(count) = Given { start: segment, first: 0, pages: 0, is_stuck: false };
             count += 1;
             continue;
         }
@@ -414,7 +440,7 @@ unsafe fn choose(given: *mut Given, left: usize) -> usize {
             clear(touched(segment), first, end - first);
             (*it).used += end - first;
             (*store).idle -= end - first;
-            *given.add(count) = Given { start: segment, first, pages: end - first };
+            *given.add(count) = Given { start: segment, first, pages: end - first, is_stuck: false };
             count += 1;
             at = end;
         }
@@ -422,40 +448,52 @@ unsafe fn choose(given: *mut Given, left: usize) -> usize {
     count
 }
 
-/// Without the lock, since the kernel takes some microseconds for it.
+/// Without the lock, since the kernel takes some microseconds for it. Says whether it has taken all: it doesn't take what the program has locked (`mlockall`).
 #[cold]
 #[inline(never)]
-unsafe fn give(given: *const Given, count: usize) {
+unsafe fn give(given: *mut Given, count: usize) -> bool {
     let before = *errno();
     for i in 0..count {
-        let it = *given.add(i);
-        if it.pages == 0 {
-            libc::munmap(it.start.cast(), SEGMENT);
+        let it = given.add(i);
+        if (*it).pages == 0 {
+            libc::munmap((*it).start.cast(), SEGMENT);
         } else {
-            libc::madvise(it.start.cast::<c_void>().add(it.first * PAGE), it.pages * PAGE, libc::MADV_DONTNEED);
+            let start = (*it).start.cast::<c_void>().add((*it).first * PAGE);
+            (*it).is_stuck = libc::madvise(start, (*it).pages * PAGE, libc::MADV_DONTNEED) != 0;
         }
     }
     *errno() = before;
     lock();
+    let store = store();
+    let mut is_stuck = false;
     for i in 0..count {
         let it = *given.add(i);
-        if it.pages != 0 {
-            release(it.start, it.first, it.pages);
+        if it.pages == 0 {
+            continue;
         }
+        if it.is_stuck {
+            is_stuck = true;
+            set(touched(it.start), it.first, it.pages);
+            (*store).idle += it.pages;
+        }
+        release(it.start, it.first, it.pages);
+    }
+    if is_stuck {
+        // Not the same again with each `free`.
+        (*store).stuck = (*store).idle * 2;
     }
     unlock();
+    !is_stuck
 }
 
-/// Gives back idle pages until no more than `left` are left.
+/// Gives back idle pages until no more than `left` are left. Says whether that did anything.
 #[inline(always)]
-unsafe fn shrink_to(left: usize) {
+unsafe fn shrink_to(left: usize) -> bool {
     let mut given = core::mem::MaybeUninit::<[Given; MOST_GIVEN]>::uninit();
     let given = given.as_mut_ptr().cast::<Given>();
     let count = choose(given, left);
     unlock();
-    if count != 0 {
-        give(given, count);
-    }
+    count != 0 && give(given, count)
 }
 
 /// Everything that is free goes back to the kernel.
@@ -467,7 +505,9 @@ pub unsafe fn trim() {
         if (*store()).idle == 0 {
             return unlock();
         }
-        shrink_to(0);
+        if !shrink_to(0) {
+            return;
+        }
     }
 }
 

@@ -69,11 +69,12 @@ use crate::lib::__vector::layout::{
     __vector_layout_BuiltinType_e2de, __vector_layout_DiscoveredApi_aced, __vector_layout_EnumList_allocator_EnumList,
     __vector_layout_ExploreArg_allocator_ExploreArg, __vector_layout_ExploreProbe_8cef,
     __vector_layout_FileResult_allocator_FileResult, __vector_layout_GenContext_allocator_GenContext,
-    __vector_layout_Hit_allocator_Hit, __vector_layout_OptionsBag_allocator_OptionsBag,
-    __vector_layout_Rule_allocator_Rule, __vector_layout_TargetFlagEntry_5bc5,
-    __vector_layout_Variable_allocator_Variable, __vector_layout_WasmSignature_46ea, __vector_layout_cd4a,
-    __vector_layout_d615, __vector_layout_pair_string_f64_63a3, __vector_layout_string_allocator_string,
-    __vector_layout_string_view_eb05, __vector_layout_thread_allocator_thread,
+    __vector_layout_Hit_allocator_Hit, __vector_layout_JsType_allocator_JsType,
+    __vector_layout_OptionsBag_allocator_OptionsBag, __vector_layout_Rule_allocator_Rule,
+    __vector_layout_TargetFlagEntry_5bc5, __vector_layout_Variable_allocator_Variable,
+    __vector_layout_WasmSignature_46ea, __vector_layout_cd4a, __vector_layout_d615,
+    __vector_layout_pair_string_f64_63a3, __vector_layout_string_allocator_string, __vector_layout_string_view_eb05,
+    __vector_layout_thread_allocator_thread,
 };
 use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Expression_ptr__ConstructTransaction_07be1,
@@ -92,22 +93,22 @@ use crate::lib::__vector::vector::{
     vector_FakeComponent_ptr, vector_FakeComponent_ptr__ConstructTransaction, vector_FileResult,
     vector_FileResult__ConstructTransaction, vector_FileResult___destroy_vector, vector_GenContext,
     vector_GenContext___destroy_vector, vector_Generator_ptr, vector_Generator_ptr__ConstructTransaction, vector_Hit,
-    vector_Hit___destroy_vector, vector_HostObject, vector_JsonValue, vector_JsonValue__ConstructTransaction,
-    vector_JsonValue___destroy_vector, vector_KnownKey, vector_KnownKey__ConstructTransaction, vector_MemberSlot,
-    vector_Mutator_ptr, vector_Mutator_ptr__ConstructTransaction, vector_NativeFunction,
-    vector_NativeFunction__ConstructTransaction, vector_OptionKey, vector_OptionKey__ConstructTransaction,
-    vector_OptionsBag, vector_OptionsBag___destroy_vector, vector_Param, vector_ParamSpec,
-    vector_ParamSpec__ConstructTransaction, vector_Param__ConstructTransaction, vector_PrivateName,
-    vector_PrivateName__ConstructTransaction, vector_ProgramPtr, vector_ProgramPtr__ConstructTransaction,
-    vector_Receiver, vector_Reducer_ptr, vector_Rule, vector_Rule__ConstructTransaction, vector_Rule___destroy_vector,
-    vector_Scope_ptr__ConstructTransaction, vector_ShapesGenerator, vector_ShapesGenerator__ConstructTransaction,
-    vector_SwitchCase_ptr, vector_SwitchCase_ptr__ConstructTransaction, vector_TargetFlagEntry,
-    vector_TargetFlagEntry___destroy_vector, vector_TemplateElement_ptr__ConstructTransaction, vector_Variable,
-    vector_VariableDeclarator_ptr, vector_VariableDeclarator_ptr__ConstructTransaction,
-    vector_Variable__ConstructTransaction, vector_ViewInfo, vector_WasmSignature,
-    vector_WasmSignature___destroy_vector, vector_const_BuiltinGlobal_ptr, vector_const_Component_ptr,
-    vector_const_Component_ptr__ConstructTransaction, vector_const_KnownKey_ptr, vector_const_PrivateName_ptr,
-    vector_const_Tunable_ptr, vector_const_Tunable_ptr__ConstructTransaction,
+    vector_Hit___destroy_vector, vector_HostObject, vector_JsType, vector_JsonValue,
+    vector_JsonValue__ConstructTransaction, vector_JsonValue___destroy_vector, vector_KnownKey,
+    vector_KnownKey__ConstructTransaction, vector_MemberSlot, vector_Mutator_ptr,
+    vector_Mutator_ptr__ConstructTransaction, vector_NativeFunction, vector_NativeFunction__ConstructTransaction,
+    vector_OptionKey, vector_OptionKey__ConstructTransaction, vector_OptionsBag, vector_OptionsBag___destroy_vector,
+    vector_Param, vector_ParamSpec, vector_ParamSpec__ConstructTransaction, vector_Param__ConstructTransaction,
+    vector_PrivateName, vector_PrivateName__ConstructTransaction, vector_ProgramPtr,
+    vector_ProgramPtr__ConstructTransaction, vector_Receiver, vector_Reducer_ptr, vector_Rule,
+    vector_Rule__ConstructTransaction, vector_Rule___destroy_vector, vector_Scope_ptr__ConstructTransaction,
+    vector_ShapesGenerator, vector_ShapesGenerator__ConstructTransaction, vector_SwitchCase_ptr,
+    vector_SwitchCase_ptr__ConstructTransaction, vector_TargetFlagEntry, vector_TargetFlagEntry___destroy_vector,
+    vector_TemplateElement_ptr__ConstructTransaction, vector_Variable, vector_VariableDeclarator_ptr,
+    vector_VariableDeclarator_ptr__ConstructTransaction, vector_Variable__ConstructTransaction, vector_ViewInfo,
+    vector_WasmSignature, vector_WasmSignature___destroy_vector, vector_const_BuiltinGlobal_ptr,
+    vector_const_Component_ptr, vector_const_Component_ptr__ConstructTransaction, vector_const_KnownKey_ptr,
+    vector_const_PrivateName_ptr, vector_const_Tunable_ptr, vector_const_Tunable_ptr__ConstructTransaction,
     vector_const_Tunable_ptr___destroy_vector, vector_const_Variable_ptr, vector_const_ViewInfo_ptr,
     vector_pair_Slot_Statement_ptr, vector_pair_string_JsonValue__ConstructTransaction, vector_pair_string_f64,
     vector_pair_string_string, vector_pair_string_view_Expression_ptr, vector_pair_string_view_bool,
@@ -4291,5 +4292,40 @@ impl vector_vector_Statement_ptr {
             Self::__emplace_back_slow_path_vector_Statement_ptr_ref(this, __args);
         }
         __vector_layout_81c2::__end_ptr(&raw mut (*this).__layout_).sub(1)
+    }
+}
+
+impl vector_JsType {
+    #[inline]
+    pub unsafe fn resize_u8_ref(this: *mut Self, __new_size: usize, __x: *const u8) {
+        let current_size = Self::size(this);
+        if current_size < __new_size {
+            if __new_size <= Self::capacity(this) {
+                Self::__Cr___construct_at_end_usize_T_8a4e3(this, __new_size.wrapping_sub(current_size), __x);
+            } else {
+                rt::local!(v, __Cr___split_buffer_03b59<u8>);
+                __Cr___split_buffer_03b59::<u8>::__Cr_ctor_usize_usize_T_7c5bb(
+                    v,
+                    Self::__Cr___recommend_usize_const_c7cfd(this, __new_size),
+                    current_size,
+                    *__vector_layout_JsType_allocator_JsType::__alloc(&raw mut (*this).__layout_),
+                );
+                let _v = rt::guard(v);
+                __Cr___split_buffer_03b59::<u8>::__construct_at_end_usize_T(
+                    v,
+                    __new_size.wrapping_sub(current_size),
+                    __x,
+                );
+                __vector_layout_JsType_allocator_JsType::__Cr___relocate_T_9f4ef::<__Cr___split_buffer_03b59<u8>>(
+                    &raw mut (*this).__layout_,
+                    v,
+                );
+            }
+        } else if current_size > __new_size {
+            Self::__destruct_at_end(
+                this,
+                __vector_layout_JsType_allocator_JsType::__begin_ptr(&raw mut (*this).__layout_).add(__new_size),
+            );
+        }
     }
 }

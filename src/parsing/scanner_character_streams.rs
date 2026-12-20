@@ -2281,7 +2281,7 @@ impl Utf8ExternalStreamingStream {
         // position.
         let mut chunk_no = __Cr_vector_Chunk_c13ac::size((*this).chunks_.op_arrow()).wrapping_sub(1);
         while chunk_no > 0 && (*Self::GetChunk(this, chunk_no)).start.chars > position {
-            chunk_no = chunk_no.wrapping_sub(1);
+            chunk_no -= 1;
         }
         // Did we find the terminating (zero-length) chunk? Then we're seeking
         // behind the end of the data, and position does not exist.

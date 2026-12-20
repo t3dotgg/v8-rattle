@@ -80,7 +80,7 @@ impl KeyedAccessMode {
     /// If IsStore().
     #[inline(always)]
     pub unsafe fn store_mode_(&self) -> *mut KeyedAccessStoreMode {
-        (&raw const *self as *mut u8).add(1) as *mut KeyedAccessStoreMode
+        &raw const self.load_mode_ as *mut KeyedAccessStoreMode
     }
 }
 

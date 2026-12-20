@@ -225,7 +225,7 @@ pub unsafe fn __stable_sort_move_661d(
     let l2 = __len / 2;
     let m: __wrap_iter<*mut *const ExternMacro> = __first1.__Cr_op_add_isize_const_972f5(l2);
     __stable_sort_e412(__first1, m, __comp, l2, __first2, l2);
-    __stable_sort_e412(m, __last1, __comp, __len.wrapping_sub(l2), __first2.offset(l2), __len.wrapping_sub(l2));
+    __stable_sort_e412(m, __last1, __comp, __len - l2, __first2.offset(l2), __len - l2);
     __merge_move_construct_eb71(__first1, m, m, __last1, __first2, __comp);
 }
 
@@ -264,7 +264,7 @@ pub unsafe fn __stable_sort_e412(
                 __buff, &raw mut d,
             ));
         __stable_sort_move_661d(__first, m, __comp, l2, __buff);
-        __stable_sort_move_661d(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
+        __stable_sort_move_661d(m, __last, __comp, __len - l2, __buff.offset(l2));
         __merge_move_assign_0477(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
         //         std::__merge<_Compare>(move_iterator<value_type*>(__buff),
         //                                  move_iterator<value_type*>(__buff + __l2),
@@ -274,8 +274,8 @@ pub unsafe fn __stable_sort_e412(
         return;
     }
     __stable_sort_e412(__first, m, __comp, l2, __buff, __buff_size);
-    __stable_sort_e412(m, __last, __comp, __len.wrapping_sub(l2), __buff, __buff_size);
-    __inplace_merge_ff36(__first, m, __last, __comp, l2, __len.wrapping_sub(l2), __buff, __buff_size);
+    __stable_sort_e412(m, __last, __comp, __len - l2, __buff, __buff_size);
+    __inplace_merge_ff36(__first, m, __last, __comp, l2, __len - l2, __buff, __buff_size);
 }
 
 pub unsafe fn __stable_sort_impl_ec6c(

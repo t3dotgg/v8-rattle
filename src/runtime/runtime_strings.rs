@@ -9,7 +9,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_i32_2, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     AddStringConstantAndInternalizeVariant, AllocationHint, USE_DEFAULT_MINIMUM_CAPACITY,
@@ -470,15 +470,16 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         DirectHandle::<Name>::new_T_669::<String_>(other_operand_internalize),
     );
     if entry.is_found() {
-        let result = Dictionary::<SimpleNameDictionary, SimpleNameDictionaryShape>::ValueAt::<
-            { SimpleNameDictionary::kEntryValueIndex },
-            { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
-            { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 },
-        >(
-            cache.internal_op_arrow_const_e867b().op_arrow()
-                as *mut Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>,
-            entry,
-        );
+        let result =
+            Dictionary::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                { SimpleNameDictionary::kEntryValueIndex },
+                { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
+                { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 },
+            >(
+                cache.internal_op_arrow_const_e867b().op_arrow()
+                    as *mut Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>,
+                entry,
+            );
         return result;
     }
     let mut cons = DirectHandle::<String_>::new();
@@ -620,17 +621,16 @@ pub unsafe fn __RT_impl_Runtime_StringCodePointAt(args: Arguments<0>, isolate: *
     if (first_code_point & 0xFC00) != 0xD800 {
         return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(first_code_point).base);
     }
-    if i.wrapping_add(1) >= String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+    if i + 1 >= String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(first_code_point).base);
     }
-    let second_code_point =
-        String_::Get(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i.wrapping_add(1)) as i32;
+    let second_code_point = String_::Get(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i + 1) as i32;
     if (second_code_point & 0xFC00) != 0xDC00 {
         return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(first_code_point).base);
     }
     let surrogate_offset: i32 = 0x10000 - (0xD800 << 10) - 0xDC00;
     Tagged_Object::new_TaggedImpl_1_usize(
-        Smi::FromInt((first_code_point << 10).wrapping_add(second_code_point.wrapping_add(surrogate_offset))).base,
+        Smi::FromInt((first_code_point << 10) + (second_code_point + surrogate_offset)).base,
     )
 }
 
@@ -977,13 +977,16 @@ pub unsafe fn CopyEscapedRaw_replacement_u8_SmallVector_i32_2(
     dst: *mut u8,
     src: *const u8,
     src_length: i32,
-    indices: *const SmallVector_i32_2,
+    indices: *const base_SmallVector_fb147<i32, 2>,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
     let replacement_length: usize = 6;
     let mut prev_index: i32 = -1; // Start at -1 to avoid special-casing the first match.
     let mut dst_index: i32 = 0;
-    for index in rt::values(SmallVector_i32_2::begin_const(indices), SmallVector_i32_2::end_const(indices)) {
+    for index in rt::values(
+        <base_SmallVector_fb147<i32, 2>>::begin_const(indices),
+        <base_SmallVector_fb147<i32, 2>>::end_const(indices),
+    ) {
         let slice_start = prev_index.wrapping_add(1);
         let slice_end = index;
         if slice_end > slice_start {
@@ -1013,13 +1016,16 @@ pub unsafe fn CopyEscapedRaw_replacement_u16_382b(
     dst: *mut u16,
     src: *const u16,
     src_length: i32,
-    indices: *const SmallVector_i32_2,
+    indices: *const base_SmallVector_fb147<i32, 2>,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
     let replacement_length: usize = 6;
     let mut prev_index: i32 = -1; // Start at -1 to avoid special-casing the first match.
     let mut dst_index: i32 = 0;
-    for index in rt::values(SmallVector_i32_2::begin_const(indices), SmallVector_i32_2::end_const(indices)) {
+    for index in rt::values(
+        <base_SmallVector_fb147<i32, 2>>::begin_const(indices),
+        <base_SmallVector_fb147<i32, 2>>::end_const(indices),
+    ) {
         let slice_start = prev_index.wrapping_add(1);
         let slice_end = index;
         if slice_end > slice_start {
@@ -1071,8 +1077,8 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
         return Tagged_Object::new_TaggedImpl_1_usize(string.internal_op_deref_const_6bcd5().base.base);
     }
     // Find all quotes.
-    rt::local!(indices, SmallVector_i32_2);
-    SmallVector_i32_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+    rt::local!(indices, base_SmallVector_fb147<i32, 2>);
+    <base_SmallVector_fb147<i32, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
         indices,
         initializer_list::<i32> { __begin_: &[quote_index] as *const [i32; 1] as *const i32, __size_: 1 },
         rt::zeroed!(allocator<i32>),
@@ -1083,12 +1089,12 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
         if quote_index == -1 {
             break;
         }
-        SmallVector_i32_2::base_emplace_back_T_219_b70d1(indices, &raw mut quote_index);
+        <base_SmallVector_fb147<i32, 2>>::base_emplace_back_T_219_b70d1(indices, &raw mut quote_index);
     }
     // original '"'
     let replace_length_factor: usize = 5;
     let result_length = (string_length as usize)
-        .wrapping_add((SmallVector_i32_2::size(indices) as u32 as usize).wrapping_mul(replace_length_factor))
+        .wrapping_add(<base_SmallVector_fb147<i32, 2>>::size(indices) as u32 as usize * replace_length_factor)
         as u32;
     let is_one_byte = String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_6bcd5());
     let mut result = DirectHandle::<String_>::new();

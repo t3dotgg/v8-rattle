@@ -125,6 +125,7 @@ use crate::src::utils::memcopy::CopyBytes;
 use crate::src::utils::sha_256::kSizeOfSha256Digest;
 use crate::src::utils::utils::PrintF;
 use crate::src::utils::version::Version;
+use rt::offset_of;
 
 impl AlignedCachedData {
     // OpenSSL 3.0+ deprecates the low-level SHA256_Init/Update/Final API, which
@@ -1302,7 +1303,11 @@ impl SerializedCodeData {
         cs: *const CodeSerializer,
     ) {
         let made_1 = SerializedData::new();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 21usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(SerializedData, owns_data_) + size_of::<bool>(),
+        );
         (*this).base.vptr = &raw const SerializedCodeData_VTABLE.0.0.slots as *const rt::Table;
         // Allocate backing store and create result data.
         SerializedData::AllocateWithPayload(
@@ -1522,7 +1527,7 @@ impl SerializedCodeData_SourceHash {
                         isolate,
                     );
                     HashString(ctx, isolate, arg);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             HashString(ctx, isolate, source);
@@ -1607,13 +1612,13 @@ impl CodeSerializer {
         header_and_trusted_section: base_Vector_d161b<u8>,
         untrusted: base_Vector_d161b<u8>,
     ) {
-        vector_JsType::__Cr_ctor_T_T_211_ffbdf(
+        vector_JsType::__Cr_ctor_T_T_211_f6147(
             ret,
             header_and_trusted_section.begin(),
             header_and_trusted_section.end(),
         );
         let _result = rt::guard(ret);
-        vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+        vector_JsType::insert_const_u8_ptr_0(
             ret,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
             untrusted.begin(),
@@ -1628,7 +1633,7 @@ impl CodeSerializer {
             &SerializerDeserializer::kNop,
         );
         while !IsAligned_usize_isize(vector_JsType::size(ret), kPointerAlignment) {
-            vector_JsType::__Cr_push_back_T_780bf(ret, SerializerDeserializer::kNop);
+            vector_JsType::__Cr_push_back_T_65ae3(ret, SerializerDeserializer::kNop);
         }
         let mut scd = SerializedCodeData::new_u8_ptr(
             vector_JsType::data(ret),
@@ -1650,7 +1655,11 @@ impl SerializedCodeData {
     pub unsafe fn ctor(this: *mut Self, data: *const AlignedCachedData) {
         let made_1 =
             SerializedData::new_u8_ptr(AlignedCachedData::data(data) as *mut u8, AlignedCachedData::length(data));
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 21usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(SerializedData, owns_data_) + size_of::<bool>(),
+        );
         (*this).base.vptr = &raw const SerializedCodeData_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -1827,6 +1836,10 @@ impl GuardedCodeCacheForTesting {
     pub unsafe fn length(this: *const Self) -> i32 { (*this).data_.length() }
 }
 
+// If this fails, update the static_assert AND the code_cache_reject_reason
+// histogram definition.
+const _: () = assert!(ScriptCompiler_CachedData::kLast as i32 == 9);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffThreadDeserializeData {
@@ -1938,7 +1951,7 @@ impl SerializedCodeData {
 
     pub const kSourceHashOffset: u32 = Self::kVersionHashOffset + kUInt32Size as u32;
 
-    pub const kFlagHashOffset: u32 = (Self::kSourceHashOffset as usize + kSizeOfSha256Digest) as u32;
+    pub const kFlagHashOffset: u32 = Self::kSourceHashOffset.wrapping_add(kSizeOfSha256Digest as u32);
 
     pub const kReadOnlySnapshotChecksumOffset: u32 = Self::kFlagHashOffset + kUInt32Size as u32;
 

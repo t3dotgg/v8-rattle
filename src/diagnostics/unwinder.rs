@@ -86,7 +86,7 @@ pub unsafe fn GetCallerFPFromFP(
     entry_stubs: *const JSEntryStubs,
 ) -> *mut rt::c_void {
     let caller_fp_offset = CommonFrameConstants::kCallerFPOffset;
-    Load((fp as usize).wrapping_add(caller_fp_offset as usize)) as *mut rt::c_void
+    Load(fp as usize + caller_fp_offset as usize) as *mut rt::c_void
 }
 
 pub unsafe fn GetCallerSPFromFP(

@@ -1096,9 +1096,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToFloat32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -1516,9 +1516,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -1932,9 +1932,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt64WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -2348,9 +2348,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToUint32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -2575,9 +2575,9 @@ impl MachineOperatorReducerTest_ChangeInt32ToFloat64WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -2806,9 +2806,9 @@ impl MachineOperatorReducerTest_ChangeInt32ToInt64WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -3222,9 +3222,9 @@ impl MachineOperatorReducerTest_ChangeInt64ToFloat64WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -3453,9 +3453,9 @@ impl MachineOperatorReducerTest_ChangeUint32ToFloat64WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -3687,9 +3687,9 @@ impl MachineOperatorReducerTest_ChangeUint32ToUint64WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -4115,9 +4115,9 @@ impl MachineOperatorReducerTest_TruncateFloat64ToFloat32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -4535,9 +4535,9 @@ impl MachineOperatorReducerTest_TruncateFloat64ToWord32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -4951,9 +4951,9 @@ impl MachineOperatorReducerTest_TruncateInt64ToInt32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -5730,9 +5730,9 @@ impl MachineOperatorReducerTest_RoundFloat64ToInt32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -5961,9 +5961,9 @@ impl MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"l".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"l\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     l,
                                 ),
@@ -5984,7 +5984,7 @@ impl MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_690, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 690, Message::op_shl_i32(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<2>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"k".as_ptr() as *const [i8; 2]), c" = ".as_ptr() as *const [i8; 4]), k));
+                                                }, rt::literal(b"k\0")), rt::literal(b" = \0")), k));
                                             }
                                             let _gtest_trace_690 = rt::guard(gtest_trace_690);
                                             while !k_done {
@@ -6174,7 +6174,7 @@ impl MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
                     }
                 }
             }
-            l_i = l_i.wrapping_add(1);
+            l_i += 1;
         }
     }
 }
@@ -6300,9 +6300,9 @@ impl MachineOperatorReducerTest_Word32AndWithWord32AndWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"k\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k,
                             ),
@@ -6330,9 +6330,9 @@ impl MachineOperatorReducerTest_Word32AndWithWord32AndWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"l".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"l\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 l,
                                             ),
@@ -6670,9 +6670,9 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndConstant_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"l".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"l\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     l,
                                 ),
@@ -6699,9 +6699,9 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndConstant_Test {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"k".as_ptr() as *const [i8; 2],
+                                                            rt::literal(b"k\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     k,
                                                 ),
@@ -7036,7 +7036,7 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndConstant_Test {
                     }
                 }
             }
-            l_i = l_i.wrapping_add(1);
+            l_i += 1;
         }
     }
 }
@@ -7166,9 +7166,9 @@ impl MachineOperatorReducerTest_Word32AndWithInt32MulAndConstant_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"l".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"l\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     l,
                                 ),
@@ -7195,9 +7195,9 @@ impl MachineOperatorReducerTest_Word32AndWithInt32MulAndConstant_Test {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"k".as_ptr() as *const [i8; 2],
+                                                            rt::literal(b"k\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     k,
                                                 ),
@@ -7394,7 +7394,7 @@ impl MachineOperatorReducerTest_Word32AndWithInt32MulAndConstant_Test {
                     }
                 }
             }
-            l_i = l_i.wrapping_add(1);
+            l_i += 1;
         }
     }
 }
@@ -7525,9 +7525,9 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndInt32MulAndConstant_Test
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"l".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"l\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     l,
                                 ),
@@ -7554,9 +7554,9 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndInt32MulAndConstant_Test
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"k".as_ptr() as *const [i8; 2],
+                                                            rt::literal(b"k\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     k,
                                                 ),
@@ -7845,7 +7845,7 @@ impl MachineOperatorReducerTest_Word32AndWithInt32AddAndInt32MulAndConstant_Test
                     }
                 }
             }
-            l_i = l_i.wrapping_add(1);
+            l_i += 1;
         }
     }
 }
@@ -7974,9 +7974,9 @@ impl MachineOperatorReducerTest_Word32AndWithComparisonAndConstantOne_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"cbop".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"cbop\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const cbop,
                             ),
@@ -9044,9 +9044,9 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"m".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"m\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 m,
                             ),
@@ -9074,9 +9074,9 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"rhs".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b"rhs\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 rhs,
                                             ),
@@ -10758,9 +10758,9 @@ impl MachineOperatorReducerTest_ReduceToWord32RorWithConstant_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"k".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"k\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     k,
                                 ),
@@ -11001,7 +11001,7 @@ impl MachineOperatorReducerTest_ReduceToWord32RorWithConstant_Test {
                     }
                 }
             }
-            k_i = k_i.wrapping_add(1);
+            k_i += 1;
         }
     }
 }
@@ -11304,9 +11304,9 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -11336,9 +11336,9 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"y".as_ptr() as *const [i8; 2],
+                                                            rt::literal(b"y\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     y,
                                                 ),
@@ -11414,7 +11414,7 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
                                     }
                                 }
                             }
-                            y_i = y_i.wrapping_add(1);
+                            y_i += 1;
                         }
                         x_done = true;
                     }
@@ -11550,9 +11550,9 @@ impl MachineOperatorReducerTest_Word32SarWithWord32ShlAndComparison_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"cbop".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"cbop\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const cbop,
                             ),
@@ -12110,9 +12110,9 @@ impl MachineOperatorReducerTest_Word32ShrWithWord32And_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -12198,7 +12198,7 @@ impl MachineOperatorReducerTest_Word32ShrWithWord32And_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -12508,9 +12508,9 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Sar_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -12608,7 +12608,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Sar_Test {
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -12733,9 +12733,9 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarAndInt32AddAndConstant_Tes
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"k\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k,
                             ),
@@ -12765,9 +12765,9 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarAndInt32AddAndConstant_Tes
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"l".as_ptr() as *const [i8; 2],
+                                                            rt::literal(b"l\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     l,
                                                 ),
@@ -12903,7 +12903,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarAndInt32AddAndConstant_Tes
                                     }
                                 }
                             }
-                            l_i = l_i.wrapping_add(1);
+                            l_i += 1;
                         }
                         k_done = true;
                     }
@@ -13038,9 +13038,9 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Shr_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -13138,7 +13138,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32Shr_Test {
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -13266,9 +13266,9 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -13289,7 +13289,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_1275, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1275, Message::op_shl_i32(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<2>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"y".as_ptr() as *const [i8; 2]), c" = ".as_ptr() as *const [i8; 4]), y));
+                                                }, rt::literal(b"y\0")), rt::literal(b" = \0")), y));
                                             }
                                             let _gtest_trace_1275 = rt::guard(gtest_trace_1275);
                                             while !y_done {
@@ -13468,14 +13468,14 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                         }
                                     }
                                 }
-                                y_i = y_i.wrapping_add(1);
+                                y_i += 1;
                             }
                             x_done = true;
                         }
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -13787,9 +13787,9 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Sar_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -13887,7 +13887,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Sar_Test {
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -14012,9 +14012,9 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarAndInt64AddAndConstant_Tes
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"k\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k,
                             ),
@@ -14044,9 +14044,9 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarAndInt64AddAndConstant_Tes
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"l".as_ptr() as *const [i8; 2],
+                                                            rt::literal(b"l\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     l,
                                                 ),
@@ -14188,7 +14188,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarAndInt64AddAndConstant_Tes
                                     }
                                 }
                             }
-                            l_i = l_i.wrapping_add(1);
+                            l_i += 1;
                         }
                         k_done = true;
                     }
@@ -14323,9 +14323,9 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Shr_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -14423,7 +14423,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64Shr_Test {
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -14551,9 +14551,9 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -14574,7 +14574,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_1362, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1362, Message::op_shl_isize(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<2>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"y".as_ptr() as *const [i8; 2]), c" = ".as_ptr() as *const [i8; 4]), y));
+                                                }, rt::literal(b"y\0")), rt::literal(b" = \0")), y));
                                             }
                                             let _gtest_trace_1362 = rt::guard(gtest_trace_1362);
                                             while !y_done {
@@ -14753,14 +14753,14 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                         }
                                     }
                                 }
-                                y_i = y_i.wrapping_add(1);
+                                y_i += 1;
                             }
                             x_done = true;
                         }
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -14892,9 +14892,9 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mask".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mask\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mask,
                             ),
@@ -14921,9 +14921,9 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"rhs".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b"rhs\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 rhs,
                                             ),
@@ -14945,7 +14945,7 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
                                                             ScopedTrace::ctor_Message(gtest_trace_1393, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1393, Message::op_shl_u32(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<11>({
                                                                 Message::ctor(t_3.p());
                                                                 t_3.live()
-                                                            }, c"shift_bits".as_ptr() as *const [i8; 11]), c" = ".as_ptr() as *const [i8; 4]), shift_bits));
+                                                            }, rt::literal(b"shift_bits\0")), rt::literal(b" = \0")), shift_bits));
                                                         }
                                                         let _gtest_trace_1393 = rt::guard(gtest_trace_1393);
                                                         while !shift_bits_done {
@@ -15117,7 +15117,7 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
                                                     }
                                                 }
                                             }
-                                            shift_bits_i = shift_bits_i.wrapping_add(1);
+                                            shift_bits_i += 1;
                                         }
                                         // This test uses too much memory if we don't periodically reset.
                                         MachineOperatorReducerTest::Reset(this as *mut MachineOperatorReducerTest);
@@ -15258,9 +15258,9 @@ impl MachineOperatorReducerTest_Word32EqualWithAddAndConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"k1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k1,
                             ),
@@ -15287,9 +15287,9 @@ impl MachineOperatorReducerTest_Word32EqualWithAddAndConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"k2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"k2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 k2,
                                             ),
@@ -15478,9 +15478,9 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mask".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mask\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mask,
                             ),
@@ -15507,9 +15507,9 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"rhs".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b"rhs\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 rhs,
                                             ),
@@ -15531,7 +15531,7 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
                                                             ScopedTrace::ctor_Message(gtest_trace_1448, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 1448, Message::op_shl_usize(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<11>({
                                                                 Message::ctor(t_3.p());
                                                                 t_3.live()
-                                                            }, c"shift_bits".as_ptr() as *const [i8; 11]), c" = ".as_ptr() as *const [i8; 4]), shift_bits));
+                                                            }, rt::literal(b"shift_bits\0")), rt::literal(b" = \0")), shift_bits));
                                                         }
                                                         let _gtest_trace_1448 = rt::guard(gtest_trace_1448);
                                                         while !shift_bits_done {
@@ -15703,7 +15703,7 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
                                                     }
                                                 }
                                             }
-                                            shift_bits_i = shift_bits_i.wrapping_add(1);
+                                            shift_bits_i += 1;
                                         }
                                         // This test uses too much memory if we don't periodically reset.
                                         MachineOperatorReducerTest::Reset(this as *mut MachineOperatorReducerTest);
@@ -15844,9 +15844,9 @@ impl MachineOperatorReducerTest_Word64EqualWithAddAndConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"k1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k1,
                             ),
@@ -15873,9 +15873,9 @@ impl MachineOperatorReducerTest_Word64EqualWithAddAndConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"k2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"k2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 k2,
                                             ),
@@ -16065,9 +16065,9 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"mask".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"mask\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 mask,
                             ),
@@ -16097,9 +16097,9 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"shift_bits".as_ptr() as *const [i8; 11],
+                                                            rt::literal(b"shift_bits\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     shift_bits,
                                                 ),
@@ -16251,7 +16251,7 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
                                     }
                                 }
                             }
-                            shift_bits_i = shift_bits_i.wrapping_add(1);
+                            shift_bits_i += 1;
                         }
                         mask_done = true;
                     }
@@ -16386,9 +16386,9 @@ impl MachineOperatorReducerTest_Int32SubWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"k\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k,
                             ),
@@ -17175,9 +17175,9 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                                                 Message::ctor(t_67.p());
                                                 t_67.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -17320,7 +17320,7 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: i32 = 2;
         while shift_i <= 31 {
@@ -17343,9 +17343,9 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                                                 Message::ctor(t_88.p());
                                                 t_88.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -17504,7 +17504,7 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         for divisor in rt::values_in(kInt32Values.p()) {
             let mut divisor_done = false;
@@ -17524,9 +17524,9 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
                                             Message::ctor(t_112.p());
                                             t_112.live()
                                         },
-                                        c"divisor".as_ptr() as *const [i8; 8],
+                                        rt::literal(b"divisor\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 divisor,
                             ),
@@ -18353,9 +18353,9 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                                                 Message::ctor(t_67.p());
                                                 t_67.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -18498,7 +18498,7 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: isize = 2;
         while shift_i <= 63 {
@@ -18521,9 +18521,9 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                                                 Message::ctor(t_88.p());
                                                 t_88.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -18685,7 +18685,7 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         for divisor in rt::values_in(kInt64Values.p()) {
             let mut divisor_done = false;
@@ -18705,9 +18705,9 @@ impl MachineOperatorReducerTest_Int64DivWithConstant_Test {
                                             Message::ctor(t_112.p());
                                             t_112.live()
                                         },
-                                        c"divisor".as_ptr() as *const [i8; 8],
+                                        rt::literal(b"divisor\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 divisor,
                             ),
@@ -19478,9 +19478,9 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"dividend".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"dividend\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 dividend,
                             ),
@@ -19507,9 +19507,9 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"divisor".as_ptr() as *const [i8; 8],
+                                                        rt::literal(b"divisor\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 divisor,
                                             ),
@@ -19616,9 +19616,9 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                                                 Message::ctor(t_41.p());
                                                 t_41.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -19711,7 +19711,7 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -20078,9 +20078,9 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                                             Message::ctor(t_28.p());
                                             t_28.live()
                                         },
-                                        c"dividend".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"dividend\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 dividend,
                             ),
@@ -20107,9 +20107,9 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
                                                         },
-                                                        c"divisor".as_ptr() as *const [i8; 8],
+                                                        rt::literal(b"divisor\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 divisor,
                                             ),
@@ -20216,9 +20216,9 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                                                 Message::ctor(t_41.p());
                                                 t_41.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -20314,7 +20314,7 @@ impl MachineOperatorReducerTest_Uint64DivWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -20989,9 +20989,9 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                             Message::ctor(t_41.p());
                                             t_41.live()
                                         },
-                                        c"dividend".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"dividend\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 dividend,
                             ),
@@ -21018,9 +21018,9 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                                             Message::ctor(t_42.p());
                                                             t_42.live()
                                                         },
-                                                        c"divisor".as_ptr() as *const [i8; 8],
+                                                        rt::literal(b"divisor\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 divisor,
                                             ),
@@ -21120,9 +21120,9 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                                 Message::ctor(t_53.p());
                                                 t_53.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -21384,7 +21384,7 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: i32 = 1;
         while shift_i <= 31 {
@@ -21407,9 +21407,9 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                                 Message::ctor(t_93.p());
                                                 t_93.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -21671,7 +21671,7 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         for divisor in rt::values_in(kInt32Values.p()) {
             let mut divisor_done = false;
@@ -21691,9 +21691,9 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
                                             Message::ctor(t_133.p());
                                             t_133.live()
                                         },
-                                        c"divisor".as_ptr() as *const [i8; 8],
+                                        rt::literal(b"divisor\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 divisor,
                             ),
@@ -22265,9 +22265,9 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                             Message::ctor(t_41.p());
                                             t_41.live()
                                         },
-                                        c"dividend".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"dividend\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 dividend,
                             ),
@@ -22294,9 +22294,9 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                                             Message::ctor(t_42.p());
                                                             t_42.live()
                                                         },
-                                                        c"divisor".as_ptr() as *const [i8; 8],
+                                                        rt::literal(b"divisor\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 divisor,
                                             ),
@@ -22399,9 +22399,9 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                                 Message::ctor(t_53.p());
                                                 t_53.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -22669,7 +22669,7 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         let mut shift_i: isize = 1;
         while shift_i <= 63 {
@@ -22692,9 +22692,9 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                                 Message::ctor(t_93.p());
                                                 t_93.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -22962,7 +22962,7 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
         for divisor in rt::values_in(kInt64Values.p()) {
             let mut divisor_done = false;
@@ -22982,9 +22982,9 @@ impl MachineOperatorReducerTest_Int64ModWithConstant_Test {
                                             Message::ctor(t_133.p());
                                             t_133.live()
                                         },
-                                        c"divisor".as_ptr() as *const [i8; 8],
+                                        rt::literal(b"divisor\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 divisor,
                             ),
@@ -23669,9 +23669,9 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                                             Message::ctor(t_31.p());
                                             t_31.live()
                                         },
-                                        c"dividend".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"dividend\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 dividend,
                             ),
@@ -23698,9 +23698,9 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                                                             Message::ctor(t_32.p());
                                                             t_32.live()
                                                         },
-                                                        c"divisor".as_ptr() as *const [i8; 8],
+                                                        rt::literal(b"divisor\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 divisor,
                                             ),
@@ -23807,9 +23807,9 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                                                 Message::ctor(t_44.p());
                                                 t_44.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -23905,7 +23905,7 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -24278,9 +24278,9 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                                             Message::ctor(t_31.p());
                                             t_31.live()
                                         },
-                                        c"dividend".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"dividend\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 dividend,
                             ),
@@ -24307,9 +24307,9 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                                                             Message::ctor(t_32.p());
                                                             t_32.live()
                                                         },
-                                                        c"divisor".as_ptr() as *const [i8; 8],
+                                                        rt::literal(b"divisor\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 divisor,
                                             ),
@@ -24416,9 +24416,9 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                                                 Message::ctor(t_44.p());
                                                 t_44.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -24517,7 +24517,7 @@ impl MachineOperatorReducerTest_Uint64ModWithConstant_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -26803,9 +26803,9 @@ impl MachineOperatorReducerTest_Int32AddWithOverflowWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -26833,9 +26833,9 @@ impl MachineOperatorReducerTest_Int32AddWithOverflowWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -27392,9 +27392,9 @@ impl MachineOperatorReducerTest_Int32SubWithOverflowWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -27422,9 +27422,9 @@ impl MachineOperatorReducerTest_Int32SubWithOverflowWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -29176,9 +29176,9 @@ impl MachineOperatorReducerTest_Int32MulWithOverflowWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -29206,9 +29206,9 @@ impl MachineOperatorReducerTest_Int32MulWithOverflowWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -30587,9 +30587,9 @@ impl MachineOperatorReducerTest_Int64MulWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -30616,9 +30616,9 @@ impl MachineOperatorReducerTest_Int64MulWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -30827,9 +30827,9 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32Or_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -31069,9 +31069,9 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32SarShiftOutZeros_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift0".as_ptr() as *const [i8; 7],
+                                            rt::literal(b"shift0\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift0,
                                 ),
@@ -31092,7 +31092,7 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32SarShiftOutZeros_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_2540, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2540, Message::op_shl_i32(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<7>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
+                                                }, rt::literal(b"shift1\0")), rt::literal(b" = \0")), shift1));
                                             }
                                             let _gtest_trace_2540 = rt::guard(gtest_trace_2540);
                                             while !shift1_done {
@@ -31227,14 +31227,14 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32SarShiftOutZeros_Test {
                                         }
                                     }
                                 }
-                                shift1_i = shift1_i.wrapping_add(1);
+                                shift1_i += 1;
                             }
                             shift0_done = true;
                         }
                     }
                 }
             }
-            shift0_i = shift0_i.wrapping_add(1);
+            shift0_i += 1;
         }
     }
 }
@@ -31368,9 +31368,9 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32Sar_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -31468,7 +31468,7 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32Sar_Test {
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -31599,9 +31599,9 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32SarShiftOutZeros_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift0".as_ptr() as *const [i8; 7],
+                                            rt::literal(b"shift0\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift0,
                                 ),
@@ -31622,7 +31622,7 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32SarShiftOutZeros_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_2583, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2583, Message::op_shl_i32(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<7>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
+                                                }, rt::literal(b"shift1\0")), rt::literal(b" = \0")), shift1));
                                             }
                                             let _gtest_trace_2583 = rt::guard(gtest_trace_2583);
                                             while !shift1_done {
@@ -31757,14 +31757,14 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32SarShiftOutZeros_Test {
                                         }
                                     }
                                 }
-                                shift1_i = shift1_i.wrapping_add(1);
+                                shift1_i += 1;
                             }
                             shift0_done = true;
                         }
                     }
                 }
             }
-            shift0_i = shift0_i.wrapping_add(1);
+            shift0_i += 1;
         }
     }
 }
@@ -31901,9 +31901,9 @@ impl MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift0".as_ptr() as *const [i8; 7],
+                                            rt::literal(b"shift0\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift0,
                                 ),
@@ -31924,7 +31924,7 @@ impl MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_2609, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2609, Message::op_shl_isize(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<7>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
+                                                }, rt::literal(b"shift1\0")), rt::literal(b" = \0")), shift1));
                                             }
                                             let _gtest_trace_2609 = rt::guard(gtest_trace_2609);
                                             while !shift1_done {
@@ -32059,14 +32059,14 @@ impl MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
                                         }
                                     }
                                 }
-                                shift1_i = shift1_i.wrapping_add(1);
+                                shift1_i += 1;
                             }
                             shift0_done = true;
                         }
                     }
                 }
             }
-            shift0_i = shift0_i.wrapping_add(1);
+            shift0_i += 1;
         }
     }
 }
@@ -32197,9 +32197,9 @@ impl MachineOperatorReducerTest_Uint64LessThanWithUint32Reduction_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -32220,7 +32220,7 @@ impl MachineOperatorReducerTest_Uint64LessThanWithUint32Reduction_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_2631, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2631, Message::op_shl_isize(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<4>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"rhs".as_ptr() as *const [i8; 4]), c" = ".as_ptr() as *const [i8; 4]), rhs));
+                                                }, rt::literal(b"rhs\0")), rt::literal(b" = \0")), rhs));
                                             }
                                             let _gtest_trace_2631 = rt::guard(gtest_trace_2631);
                                             while !rhs_done {
@@ -32327,14 +32327,14 @@ impl MachineOperatorReducerTest_Uint64LessThanWithUint32Reduction_Test {
                                         }
                                     }
                                 }
-                                rhs_i = rhs_i.wrapping_add(1);
+                                rhs_i += 1;
                             }
                             shift_done = true;
                         }
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -32461,9 +32461,9 @@ impl MachineOperatorReducerTest_Uint64LessThanWithInt64AddDontReduce_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"k1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k1,
                             ),
@@ -32490,9 +32490,9 @@ impl MachineOperatorReducerTest_Uint64LessThanWithInt64AddDontReduce_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"k2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"k2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 k2,
                                             ),
@@ -32679,9 +32679,9 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"k1".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"k1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 k1,
                             ),
@@ -32708,9 +32708,9 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"k2".as_ptr() as *const [i8; 3],
+                                                        rt::literal(b"k2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 k2,
                                             ),
@@ -32957,9 +32957,9 @@ impl MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift0".as_ptr() as *const [i8; 7],
+                                            rt::literal(b"shift0\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift0,
                                 ),
@@ -32980,7 +32980,7 @@ impl MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_2696, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2696, Message::op_shl_isize(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<7>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"shift1".as_ptr() as *const [i8; 7]), c" = ".as_ptr() as *const [i8; 4]), shift1));
+                                                }, rt::literal(b"shift1\0")), rt::literal(b" = \0")), shift1));
                                             }
                                             let _gtest_trace_2696 = rt::guard(gtest_trace_2696);
                                             while !shift1_done {
@@ -33115,14 +33115,14 @@ impl MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
                                         }
                                     }
                                 }
-                                shift1_i = shift1_i.wrapping_add(1);
+                                shift1_i += 1;
                             }
                             shift0_done = true;
                         }
                     }
                 }
             }
-            shift0_i = shift0_i.wrapping_add(1);
+            shift0_i += 1;
         }
     }
 }
@@ -33252,9 +33252,9 @@ impl MachineOperatorReducerTest_Int64LessThanWithInt32Reduction_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"shift".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"shift\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     shift,
                                 ),
@@ -33275,7 +33275,7 @@ impl MachineOperatorReducerTest_Int64LessThanWithInt32Reduction_Test {
                                                 ScopedTrace::ctor_Message(gtest_trace_2718, c"../../test/unittests/compiler/machine-operator-reducer-unittest.cc".as_ptr(), 2718, Message::op_shl_isize(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<4>({
                                                     Message::ctor(t_2.p());
                                                     t_2.live()
-                                                }, c"rhs".as_ptr() as *const [i8; 4]), c" = ".as_ptr() as *const [i8; 4]), rhs));
+                                                }, rt::literal(b"rhs\0")), rt::literal(b" = \0")), rhs));
                                             }
                                             let _gtest_trace_2718 = rt::guard(gtest_trace_2718);
                                             while !rhs_done {
@@ -33382,14 +33382,14 @@ impl MachineOperatorReducerTest_Int64LessThanWithInt32Reduction_Test {
                                         }
                                     }
                                 }
-                                rhs_i = rhs_i.wrapping_add(1);
+                                rhs_i += 1;
                             }
                             shift_done = true;
                         }
                     }
                 }
             }
-            shift_i = shift_i.wrapping_add(1);
+            shift_i += 1;
         }
     }
 }
@@ -34672,9 +34672,9 @@ impl MachineOperatorReducerTest_Float64DivWithPowerOfTwo_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"exponent".as_ptr() as *const [i8; 9],
+                                            rt::literal(b"exponent\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     exponent,
                                 ),
@@ -34683,8 +34683,7 @@ impl MachineOperatorReducerTest_Float64DivWithPowerOfTwo_Test {
                         let _gtest_trace_2807 = rt::guard(gtest_trace_2807);
                         while !exponent_done {
                             'next: {
-                                let divisor =
-                                    Double::new_usize(exponent.wrapping_shl(Double::kPhysicalSignificandSize as u32));
+                                let divisor = Double::new_usize(exponent << Double::kPhysicalSignificandSize);
                                 if divisor.value() == 1.0 {
                                     // Skip x / 1.0 => x.
                                     break 'next;
@@ -34778,7 +34777,7 @@ impl MachineOperatorReducerTest_Float64DivWithPowerOfTwo_Test {
                     }
                 }
             }
-            exponent_i = exponent_i.wrapping_add(1);
+            exponent_i += 1;
         }
     }
 }
@@ -34906,9 +34905,9 @@ impl MachineOperatorReducerTest_Float64AcosWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -35134,9 +35133,9 @@ impl MachineOperatorReducerTest_Float64AcoshWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -35362,9 +35361,9 @@ impl MachineOperatorReducerTest_Float64AsinWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -35590,9 +35589,9 @@ impl MachineOperatorReducerTest_Float64AsinhWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -35818,9 +35817,9 @@ impl MachineOperatorReducerTest_Float64AtanWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -36046,9 +36045,9 @@ impl MachineOperatorReducerTest_Float64AtanhWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -36274,9 +36273,9 @@ impl MachineOperatorReducerTest_Float64Atan2WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"y".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"y\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 y,
                             ),
@@ -36303,9 +36302,9 @@ impl MachineOperatorReducerTest_Float64Atan2WithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"x".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"x\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 x,
                                             ),
@@ -36791,9 +36790,9 @@ impl MachineOperatorReducerTest_Float64CosWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -37019,9 +37018,9 @@ impl MachineOperatorReducerTest_Float64CoshWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -37247,9 +37246,9 @@ impl MachineOperatorReducerTest_Float64ExpWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -37475,9 +37474,9 @@ impl MachineOperatorReducerTest_Float64LogWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -37703,9 +37702,9 @@ impl MachineOperatorReducerTest_Float64Log1pWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -37931,9 +37930,9 @@ impl MachineOperatorReducerTest_Float64PowWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -37960,9 +37959,9 @@ impl MachineOperatorReducerTest_Float64PowWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -38442,9 +38441,9 @@ impl MachineOperatorReducerTest_Float64SinWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -38670,9 +38669,9 @@ impl MachineOperatorReducerTest_Float64SinhWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -38898,9 +38897,9 @@ impl MachineOperatorReducerTest_Float64TanWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -39126,9 +39125,9 @@ impl MachineOperatorReducerTest_Float64TanhWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -39355,9 +39354,9 @@ impl MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -39384,9 +39383,9 @@ impl MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -39612,9 +39611,9 @@ impl MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -39641,9 +39640,9 @@ impl MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -39868,9 +39867,9 @@ impl MachineOperatorReducerTest_Float64EqualWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -39897,9 +39896,9 @@ impl MachineOperatorReducerTest_Float64EqualWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -40312,9 +40311,9 @@ impl MachineOperatorReducerTest_Float64EqualWithFloat32Constant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -40557,9 +40556,9 @@ impl MachineOperatorReducerTest_Float64LessThanWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -40586,9 +40585,9 @@ impl MachineOperatorReducerTest_Float64LessThanWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -41003,9 +41002,9 @@ impl MachineOperatorReducerTest_Float64LessThanWithFloat32Constant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -41138,9 +41137,9 @@ impl MachineOperatorReducerTest_Float64LessThanWithFloat32Constant_Test {
                                             Message::ctor(t_14.p());
                                             t_14.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -41384,9 +41383,9 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -41413,9 +41412,9 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"y".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"y\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 y,
                                             ),
@@ -41831,9 +41830,9 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithFloat32Constant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -41966,9 +41965,9 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithFloat32Constant_Test {
                                             Message::ctor(t_14.p());
                                             t_14.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -42213,9 +42212,9 @@ impl MachineOperatorReducerTest_Float64RoundDownWithConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -42446,9 +42445,9 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32And_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -42715,9 +42714,9 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32SarAndWord32Shl_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -42841,7 +42840,7 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32SarAndWord32Shl_Test {
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -42972,9 +42971,9 @@ impl MachineOperatorReducerTest_StoreRepWord16WithWord32And_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"x".as_ptr() as *const [i8; 2],
+                                        rt::literal(b"x\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 x,
                             ),
@@ -43241,9 +43240,9 @@ impl MachineOperatorReducerTest_StoreRepWord16WithWord32SarAndWord32Shl_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"x".as_ptr() as *const [i8; 2],
+                                            rt::literal(b"x\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     x,
                                 ),
@@ -43367,7 +43366,7 @@ impl MachineOperatorReducerTest_StoreRepWord16WithWord32SarAndWord32Shl_Test {
                     }
                 }
             }
-            x_i = x_i.wrapping_add(1);
+            x_i += 1;
         }
     }
 }
@@ -43547,9 +43546,9 @@ impl MachineOperatorReducerTest_Select_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"op".as_ptr() as *const [i8; 3],
+                                        rt::literal(b"op\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 op,
                             ),
@@ -45111,7 +45110,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Shr_Test {
         let range_1 = ValueHelper::uint32_vector();
         for x in rt::values(range_1.begin(), range_1.end()) {
             for y in 0..32u32 {
-                ReducerTester::CheckFoldBinop_i32(R, x.wrapping_shr(y) as i32, x as i32, y as i32);
+                ReducerTester::CheckFoldBinop_i32(R, (x >> y) as i32, x as i32, y as i32);
             }
         }
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
@@ -45244,7 +45243,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Shr_Test {
         let range_1 = ValueHelper::uint64_vector();
         for x in rt::values(range_1.begin(), range_1.end()) {
             for y in 0..64usize {
-                ReducerTester::CheckFoldBinop_isize(R, x.wrapping_shr(y as u32) as isize, x as isize, y as isize);
+                ReducerTester::CheckFoldBinop_isize(R, (x >> y) as isize, x as isize, y as isize);
             }
         }
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
@@ -45378,7 +45377,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Sar_Test {
         let range_1 = ValueHelper::int32_vector();
         for x in rt::values(range_1.begin(), range_1.end()) {
             for y in 0..32i32 {
-                ReducerTester::CheckFoldBinop_i32(R, x.wrapping_shr(y as u32), x, y);
+                ReducerTester::CheckFoldBinop_i32(R, x >> y, x, y);
             }
         }
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
@@ -45511,7 +45510,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Sar_Test {
         let range_1 = ValueHelper::int64_vector();
         for x in rt::values(range_1.begin(), range_1.end()) {
             for y in 0..64isize {
-                ReducerTester::CheckFoldBinop_isize(R, x.wrapping_shr(y as u32), x, y);
+                ReducerTester::CheckFoldBinop_isize(R, x >> y, x, y);
             }
         }
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
@@ -46508,7 +46507,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mul_Test {
             minus_one,
         ); // x * -1  => 0 - x
         for n in 1..31i32 {
-            let multiplier = ReducerTester::Constant_i32(R, 1i32.wrapping_shl(n as u32));
+            let multiplier = ReducerTester::Constant_i32(R, 1 << n);
             ReducerTester::CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
                 R,
                 x,
@@ -46807,7 +46806,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Div_Test {
                     // TODO(titzer): test / 0
                     continue;
                 }
-                ReducerTester::CheckFoldBinop_i32(R, rt::div(x, y) as i32, x as i32, y as i32);
+                ReducerTester::CheckFoldBinop_i32(R, (x / y) as i32, x as i32, y as i32);
             }
         }
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 41311);
@@ -46818,7 +46817,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Div_Test {
         // TODO(titzer):                            // 0 / x  => 0 if x != 0
 
         for n in 1..32u32 {
-            let divisor = ReducerTester::Constant_i32(R, 1u32.wrapping_shl(n) as i32);
+            let divisor = ReducerTester::Constant_i32(R, (1u32 << n) as i32);
             ReducerTester::CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
                 R,
                 x,
@@ -47099,7 +47098,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Mod_Test {
                     // TODO(titzer): test x % 0
                     continue;
                 }
-                ReducerTester::CheckFoldBinop_i32(R, rt::rem(x, y) as i32, x as i32, y as i32);
+                ReducerTester::CheckFoldBinop_i32(R, (x % y) as i32, x as i32, y as i32);
             }
         }
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 417);
@@ -47108,12 +47107,12 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Mod_Test {
         let one = ReducerTester::Constant_i32(R, 1);
         ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, one); // x % 1  => 0
         for n in 1..32u32 {
-            let divisor = ReducerTester::Constant_i32(R, 1u32.wrapping_shl(n) as i32);
+            let divisor = ReducerTester::Constant_i32(R, (1u32 << n) as i32);
             ReducerTester::CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
                 R,
                 x,
                 MachineOperatorBuilder::Word32And(&raw mut (*R).machine),
-                1u32.wrapping_shl(n).wrapping_sub(1) as i32,
+                ((1u32 << n) - 1) as i32,
                 x,
                 divisor,
             ); // x % 2^n => x & 2^n-1

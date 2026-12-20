@@ -727,7 +727,7 @@ impl ServerCapabilities {
     pub unsafe fn definitionProvider(this: *const Self) -> bool {
         JsonValue::ToBool(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<19>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"definitionProvider".as_ptr() as *const [i8; 19],
+            rt::literal(b"definitionProvider\0"),
         ))
     }
 
@@ -756,7 +756,7 @@ impl ServerCapabilities {
     pub unsafe fn documentSymbolProvider(this: *const Self) -> bool {
         JsonValue::ToBool(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<23>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"documentSymbolProvider".as_ptr() as *const [i8; 23],
+            rt::literal(b"documentSymbolProvider\0"),
         ))
     }
 
@@ -894,7 +894,7 @@ impl Registration {
     pub unsafe fn method(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<7>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"method".as_ptr() as *const [i8; 7],
+            rt::literal(b"method\0"),
         ))
     }
 
@@ -1042,7 +1042,7 @@ impl JsonPosition {
     pub unsafe fn line(this: *const Self) -> i32 {
         rt::f64_to_i32(JsonValue::ToNumber(JsonObject::__Cr_at_i8_array_ref_const_1162_9aa85::<5>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"line".as_ptr() as *const [i8; 5],
+            rt::literal(b"line\0"),
         )))
     }
 
@@ -1070,7 +1070,7 @@ impl JsonPosition {
     pub unsafe fn character(this: *const Self) -> i32 {
         rt::f64_to_i32(JsonValue::ToNumber(JsonObject::__Cr_at_i8_array_ref_const_1162_9aa85::<10>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"character".as_ptr() as *const [i8; 10],
+            rt::literal(b"character\0"),
         )))
     }
 
@@ -1213,7 +1213,7 @@ impl Location {
     pub unsafe fn uri(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<4>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"uri".as_ptr() as *const [i8; 4],
+            rt::literal(b"uri\0"),
         ))
     }
 
@@ -1358,7 +1358,7 @@ impl TextDocumentIdentifier {
     pub unsafe fn uri(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_9aa85::<4>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"uri".as_ptr() as *const [i8; 4],
+            rt::literal(b"uri\0"),
         ))
     }
 }
@@ -1503,7 +1503,7 @@ impl Diagnostic {
     pub unsafe fn severity(this: *const Self) -> i32 {
         rt::f64_to_i32(JsonValue::ToNumber(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<9>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"severity".as_ptr() as *const [i8; 9],
+            rt::literal(b"severity\0"),
         )))
     }
 
@@ -1532,7 +1532,7 @@ impl Diagnostic {
     pub unsafe fn message(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<8>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"message".as_ptr() as *const [i8; 8],
+            rt::literal(b"message\0"),
         ))
     }
 
@@ -1619,7 +1619,7 @@ impl PublishDiagnosticsParams {
     pub unsafe fn uri(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<4>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
-            c"uri".as_ptr() as *const [i8; 4],
+            rt::literal(b"uri\0"),
         ))
     }
 
@@ -1894,7 +1894,7 @@ impl<T: Copy> Request<T> {
     pub unsafe fn id(this: *const Self) -> i32 {
         rt::f64_to_i32(JsonValue::ToNumber(JsonObject::__Cr_at_i8_array_ref_const_1162_9aa85::<3>(
             Message::object_const(this as *const Message),
-            c"id".as_ptr() as *const [i8; 3],
+            rt::literal(b"id\0"),
         )))
     }
 
@@ -1938,7 +1938,7 @@ impl<T: Copy> Request<T> {
     pub unsafe fn ls_method_const_ee617(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<7>(
             Message::object_const(this as *const Message),
-            c"method".as_ptr() as *const [i8; 7],
+            rt::literal(b"method\0"),
         ))
     }
 
@@ -2060,7 +2060,7 @@ impl Request<bool> {
         >(
             JsonObject::__Cr_find_i8_array_less_string_0_i8_array_ref_const_1404_3bfb3(
                 Message::object_const(this as *const Message),
-                c"method".as_ptr() as *const [i8; 7],
+                rt::literal(b"method\0"),
             ),
             JsonObject::end_const::<__Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>>(
                 Message::object_const(this as *const Message),
@@ -2072,7 +2072,7 @@ impl Request<bool> {
     pub unsafe fn ls_method_const_fdad9(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_9aa85::<7>(
             Message::object_const(this as *const Message),
-            c"method".as_ptr() as *const [i8; 7],
+            rt::literal(b"method\0"),
         ))
     }
 }
@@ -2286,7 +2286,7 @@ impl<T: Copy> Response<T> {
     pub unsafe fn id(this: *const Self) -> i32 {
         rt::f64_to_i32(JsonValue::ToNumber(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<3>(
             Message::object_const(this as *const Message),
-            c"id".as_ptr() as *const [i8; 3],
+            rt::literal(b"id\0"),
         )))
     }
 

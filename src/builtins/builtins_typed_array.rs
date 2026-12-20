@@ -34,10 +34,6 @@ use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, allocation_type, kExternalUint8Array, typed_array_access_mode};
 use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::copies::lib::tuple::{
-    get_0_const_i8_ptr_0a76, get_0_const_i8_ptr_26dd, get_1_const_i8_ptr_7708, get_1_const_i8_ptr_c198,
-    get_2_const_i8_ptr_08e6, get_2_const_i8_ptr_ac90,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, DirectHandle_Number, HandleScope, handle_Smi};
@@ -765,12 +761,12 @@ pub unsafe fn SimdutfBase64OptionsVector(ret: *mut vector_c426) {
         initializer_list::<tuple_const_i8_ptr_601b> {
             __begin_: &[
                 tuple_const_i8_ptr_601b::new_i8_array_ref_i32_ref_base64_options_ref_617::<7>(
-                    c"base64".as_ptr() as *const [i8; 7],
+                    rt::literal(b"base64\0"),
                     6,
                     base64_default,
                 ),
                 tuple_const_i8_ptr_601b::new_i8_array_ref_i32_ref_base64_options_ref_617::<10>(
-                    c"base64url".as_ptr() as *const [i8; 10],
+                    rt::literal(b"base64url\0"),
                     9,
                     base64_url,
                 ),
@@ -786,17 +782,17 @@ pub unsafe fn SimdutfLastChunkHandlingOptionsVector(ret: *mut vector_a11f) {
         initializer_list::<tuple_const_i8_ptr_0dbc> {
             __begin_: &[
                 tuple_const_i8_ptr_0dbc::new_i8_array_ref_i32_ref_last_chunk_handling_option::<6>(
-                    c"loose".as_ptr() as *const [i8; 6],
+                    rt::literal(b"loose\0"),
                     5,
                     loose,
                 ),
                 tuple_const_i8_ptr_0dbc::new_i8_array_ref_i32_ref_last_chunk_handling_option::<7>(
-                    c"strict".as_ptr() as *const [i8; 7],
+                    rt::literal(b"strict\0"),
                     6,
                     strict,
                 ),
                 tuple_const_i8_ptr_0dbc::new_i8_array_ref_i32_ref_last_chunk_handling_option::<20>(
-                    c"stop-before-partial".as_ptr() as *const [i8; 20],
+                    rt::literal(b"stop-before-partial\0"),
                     19,
                     stop_before_partial,
                 ),
@@ -827,9 +823,9 @@ pub unsafe fn MapOptionToEnum_base64_options(
             let end_1 = vector_c426::end_const(allowed_options);
             while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_601b>(begin_1, end_1) {
                 let parts = begin_1.op_deref();
-                let str_val = get_0_const_i8_ptr_0a76(parts);
-                let str_size = get_1_const_i8_ptr_7708(parts);
-                let enum_val = get_2_const_i8_ptr_ac90(parts);
+                let str_val = &raw const (*parts).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
+                let str_size = &raw const (*parts).__base_.base___tuple_leaf_1_usize_0.__value_;
+                let enum_val = &raw const (*parts).__base_.base___tuple_leaf_2_base64_options_0.__value_;
                 if *str_size == length && CompareCharsEqual_u8_i8(option_string_to_compare, *str_val, *str_size) {
                     return v8_Just_T_140_d378b::<base64_options>(*enum_val);
                 }
@@ -842,9 +838,9 @@ pub unsafe fn MapOptionToEnum_base64_options(
             let end_2 = vector_c426::end_const(allowed_options);
             while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_601b>(begin_2, end_2) {
                 let parts_2 = begin_2.op_deref();
-                let str_val = get_0_const_i8_ptr_0a76(parts_2);
-                let str_size = get_1_const_i8_ptr_7708(parts_2);
-                let enum_val = get_2_const_i8_ptr_ac90(parts_2);
+                let str_val = &raw const (*parts_2).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
+                let str_size = &raw const (*parts_2).__base_.base___tuple_leaf_1_usize_0.__value_;
+                let enum_val = &raw const (*parts_2).__base_.base___tuple_leaf_2_base64_options_0.__value_;
                 if *str_size == length && CompareCharsEqual_u16_i8(option_string_to_compare, *str_val, *str_size) {
                     return v8_Just_T_140_d378b::<base64_options>(*enum_val);
                 }
@@ -891,9 +887,9 @@ pub unsafe fn MapOptionToEnum_last_chunk_handling_options(
             let end_1 = vector_a11f::end_const(allowed_options);
             while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_0dbc>(begin_1, end_1) {
                 let parts = begin_1.op_deref();
-                let str_val = get_0_const_i8_ptr_26dd(parts);
-                let str_size = get_1_const_i8_ptr_c198(parts);
-                let enum_val = get_2_const_i8_ptr_08e6(parts);
+                let str_val = &raw const (*parts).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
+                let str_size = &raw const (*parts).__base_.base___tuple_leaf_1_usize_0.__value_;
+                let enum_val = &raw const (*parts).__base_.base___tuple_leaf_2_last_chunk_handling_options_0.__value_;
                 if *str_size == length && CompareCharsEqual_u8_i8(option_string_to_compare, *str_val, *str_size) {
                     return v8_Just_T_140_d378b::<last_chunk_handling_options>(*enum_val);
                 }
@@ -906,9 +902,9 @@ pub unsafe fn MapOptionToEnum_last_chunk_handling_options(
             let end_2 = vector_a11f::end_const(allowed_options);
             while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_0dbc>(begin_2, end_2) {
                 let parts_2 = begin_2.op_deref();
-                let str_val = get_0_const_i8_ptr_26dd(parts_2);
-                let str_size = get_1_const_i8_ptr_c198(parts_2);
-                let enum_val = get_2_const_i8_ptr_08e6(parts_2);
+                let str_val = &raw const (*parts_2).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
+                let str_size = &raw const (*parts_2).__base_.base___tuple_leaf_1_usize_0.__value_;
+                let enum_val = &raw const (*parts_2).__base_.base___tuple_leaf_2_last_chunk_handling_options_0.__value_;
                 if *str_size == length && CompareCharsEqual_u16_i8(option_string_to_compare, *str_val, *str_size) {
                     return v8_Just_T_140_d378b::<last_chunk_handling_options>(*enum_val);
                 }

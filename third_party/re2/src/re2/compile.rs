@@ -248,7 +248,7 @@ impl Compiler {
             while (*this).ninst_.wrapping_add(n) > cap {
                 cap = cap.wrapping_mul(2);
             }
-            let mut inst = PODArray::<Prog_Inst>::new_i32(cap);
+            let mut inst = PODArray::<Prog_Inst>::re2_new_i32_9ff9b(cap);
             let _inst = rt::guard(&raw mut inst);
             if !(*this).inst_.data().is_null() {
                 rt::memmove(
@@ -679,7 +679,7 @@ impl Compiler {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<20>(
                 LogMessage::InternalStream(t_1.live()),
-                c"should never happen".as_ptr() as *const [i8; 20],
+                rt::literal(b"should never happen\0"),
             ));
         }
         Self::NoMatch(this)
@@ -767,7 +767,7 @@ impl Compiler {
             let max = MaxRune(i);
             if lo <= max && max < hi {
                 Self::AddRuneRangeUTF8(this, lo, max, foldcase);
-                Self::AddRuneRangeUTF8(this, max.wrapping_add(1), hi, foldcase);
+                Self::AddRuneRangeUTF8(this, max + 1, hi, foldcase);
                 return;
             }
         }
@@ -778,7 +778,7 @@ impl Compiler {
         }
         // Split range into sections that agree on leading bytes.
         for i in 1..UTFmax as i32 {
-            let m = 1i32.wrapping_shl(6i32.wrapping_mul(i) as u32).wrapping_sub(1) as u32; // last i bytes of a UTF-8 sequence
+            let m = (1i32.wrapping_shl((6 * i) as u32) - 1) as u32; // last i bytes of a UTF-8 sequence
             if (lo as u32 & !m) != (hi as u32 & !m) {
                 if (lo as u32 & m) != 0 {
                     Self::AddRuneRangeUTF8(this, lo, lo | m as i32, foldcase);
@@ -828,7 +828,7 @@ impl Compiler {
                 // continuation byte; cache anything else iff it's a single byte (XX-XX).
                 if i == 0
                     || (*(&raw mut ulo as *mut u8).offset(i as isize) == *(&raw mut uhi as *mut u8).offset(i as isize)
-                        && i != n.wrapping_sub(1))
+                        && i != n - 1)
                 {
                     id = Self::CachedRuneByteSuffix(
                         this,
@@ -872,7 +872,7 @@ impl Compiler {
                         id,
                     );
                 }
-                i = i.wrapping_sub(1);
+                i -= 1;
             }
         }
         Self::AddSuffix(this, id);
@@ -892,7 +892,7 @@ impl Compiler {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<23>(
                 LogMessage::InternalStream(t_1.live()),
-                c"Compiler::Copy called!".as_ptr() as *const [i8; 23],
+                rt::literal(b"Compiler::Copy called!\0"),
             ));
         }
         Self::NoMatch(this)
@@ -1028,7 +1028,7 @@ impl Compiler {
                     } else {
                         f = Self::Cat(this, f, f1);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return f;
             }
@@ -1053,7 +1053,7 @@ impl Compiler {
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                             LogMessage::InternalStream(t_1.live()),
-                            c"No ranges in char class".as_ptr() as *const [i8; 24],
+                            rt::literal(b"No ranges in char class\0"),
                         ));
                     }
                     return Self::NoMatch(this);
@@ -1127,7 +1127,7 @@ impl Compiler {
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
                 LogMessage::op_shl_i8_array_ref::<27>(
                     LogMessage::InternalStream(t_2.live()),
-                    c"Missing case in Compiler: ".as_ptr() as *const [i8; 27],
+                    rt::literal(b"Missing case in Compiler: \0"),
                 ),
                 &Regexp::op(re),
             ));
@@ -1153,14 +1153,14 @@ pub unsafe fn IsAnchorStart(pre: *mut *mut Regexp, depth: i32) -> bool {
         kRegexpConcat => {
             if Regexp::nsub(re) > 0 {
                 sub = Regexp::Incref(*Regexp::sub(re).add(0));
-                if IsAnchorStart(&raw mut sub, depth.wrapping_add(1)) {
-                    let mut subcopy = PODArray::<*mut Regexp>::new_i32(Regexp::nsub(re));
+                if IsAnchorStart(&raw mut sub, depth + 1) {
+                    let mut subcopy = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(Regexp::nsub(re));
                     let _subcopy = rt::guard(&raw mut subcopy);
                     *subcopy.op_index(0) = sub; // already have reference
                     let mut i: i32 = 1;
                     while i < Regexp::nsub(re) {
                         *subcopy.op_index(i) = Regexp::Incref(*Regexp::sub(re).offset(i as isize));
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     *pre = Regexp::Concat(subcopy.data(), Regexp::nsub(re), Regexp::parse_flags(re));
                     Regexp::Decref(re);
@@ -1171,7 +1171,7 @@ pub unsafe fn IsAnchorStart(pre: *mut *mut Regexp, depth: i32) -> bool {
         }
         kRegexpCapture => {
             sub = Regexp::Incref(*Regexp::sub(re).add(0));
-            if IsAnchorStart(&raw mut sub, depth.wrapping_add(1)) {
+            if IsAnchorStart(&raw mut sub, depth + 1) {
                 *pre = Regexp::Capture(sub, Regexp::parse_flags(re), Regexp::cap(re));
                 Regexp::Decref(re);
                 return true;
@@ -1205,14 +1205,14 @@ pub unsafe fn IsAnchorEnd(pre: *mut *mut Regexp, depth: i32) -> bool {
         kRegexpConcat => {
             if Regexp::nsub(re) > 0 {
                 sub = Regexp::Incref(*Regexp::sub(re).offset(Regexp::nsub(re).wrapping_sub(1) as isize));
-                if IsAnchorEnd(&raw mut sub, depth.wrapping_add(1)) {
-                    let mut subcopy = PODArray::<*mut Regexp>::new_i32(Regexp::nsub(re));
+                if IsAnchorEnd(&raw mut sub, depth + 1) {
+                    let mut subcopy = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(Regexp::nsub(re));
                     let _subcopy = rt::guard(&raw mut subcopy);
                     *subcopy.op_index(Regexp::nsub(re).wrapping_sub(1)) = sub; // already have reference
                     let mut i: i32 = 0;
                     while i < Regexp::nsub(re).wrapping_sub(1) {
                         *subcopy.op_index(i) = Regexp::Incref(*Regexp::sub(re).offset(i as isize));
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     *pre = Regexp::Concat(subcopy.data(), Regexp::nsub(re), Regexp::parse_flags(re));
                     Regexp::Decref(re);
@@ -1223,7 +1223,7 @@ pub unsafe fn IsAnchorEnd(pre: *mut *mut Regexp, depth: i32) -> bool {
         }
         kRegexpCapture => {
             sub = Regexp::Incref(*Regexp::sub(re).add(0));
-            if IsAnchorEnd(&raw mut sub, depth.wrapping_add(1)) {
+            if IsAnchorEnd(&raw mut sub, depth + 1) {
                 *pre = Regexp::Capture(sub, Regexp::parse_flags(re), Regexp::cap(re));
                 Regexp::Decref(re);
                 return true;

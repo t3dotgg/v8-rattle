@@ -884,7 +884,7 @@ impl DistributionCaller<BitGenRef> {
 
     #[inline]
     pub unsafe fn Impl(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: usize, args_4: usize) -> usize {
-        let mut arg_tuple = tuple_usize_usize::new_usize_ref_usize_ref_617(args, args_4);
+        let mut arg_tuple = tuple_usize_usize::new_usize_ref(args, args_4);
         let mut result: usize = 0;
         if !RandomMockingAccess::InvokeMock_BitGenRef(
             urbg,

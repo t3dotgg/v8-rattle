@@ -82,7 +82,7 @@ use crate::lib::tuple::{
     __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_10d45, __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_b6ab3,
     __Cr_get_tuple_string_ref_string_ref_ref_1086_1c71d, __Cr_get_tuple_string_ref_string_ref_ref_1086_c83ff,
     __Cr_get_tuple_vector_i32_ref_i32_ref_ref_1086_4c319, __Cr_get_tuple_vector_i32_ref_i32_ref_ref_1086_a1371,
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_6bd31, __Cr_tuple_78ba7, __Cr_tuple_ae173,
+    __Cr_tuple_39ed7, __Cr_tuple_5a701, __Cr_tuple_5e5fd, __Cr_tuple_6bd31, __Cr_tuple_78ba7, __Cr_tuple_ae173,
     __Cr_tuple_i32_ref_i32_ref_i32_ref_i32_ref_6d381, __Cr_tuple_i32_ref_i32_ref_vector_u8_ref_78261,
     __Cr_tuple_string_ref_string_ref_63dea, __Cr_tuple_vector_i32_ref_i32_ref_ba3ab, __tuple_impl_41d2,
     __tuple_impl_b2aa, tuple_1705, tuple_17fb, tuple_1b51, tuple_225c, tuple_243e, tuple_292b, tuple_4b37, tuple_59c5,
@@ -6260,7 +6260,7 @@ pub struct AggregatePrinter_fd57 {
 #[derive(Clone, Copy)]
 pub struct internal_AggregatePrinter_7099f<DomainT, Inner0, Inner1, T> {
     pub domain: *const DomainT,
-    pub inner: *const __Cr_tuple_273e7<Inner0, Inner1, T>,
+    pub inner: *const __Cr_tuple_5a701<Inner0, Inner1, T>,
     pub type_name: basic_string_view<i8, char_traits_i8>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
 }
@@ -9498,7 +9498,7 @@ pub type AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 =
 pub struct internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_2aa91<DomainT, Inner0, Inner1, T, U, V, W>
 {
     pub this_: *const internal_AggregatePrinter_7099f<DomainT, Inner0, Inner1, V>,
-    pub bound: *mut __Cr_tuple_273e7<*const T, *const U, W>,
+    pub bound: *mut __Cr_tuple_5a701<*const T, *const U, W>,
     pub mode: *mut PrintMode,
     pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
@@ -13587,7 +13587,7 @@ pub type VariantPrinter_fecb = internal_VariantPrinter_98591<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_VariantPrinter_56465<Inner0, Inner1, T> {
-    pub inner: *const __Cr_tuple_273e7<Inner0, Inner1, T>,
+    pub inner: *const __Cr_tuple_5a701<Inner0, Inner1, T>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
 }
 
@@ -14999,24 +14999,24 @@ pub unsafe fn ConsumeFileAndLineNumber(v: *mut basic_string_view<i8, char_traits
             return;
         }
         // Skip the colon.
-        pos = pos.wrapping_add(1);
+        pos += 1;
         if pos >= (*v).size() || isdigit(*(*v).op_index(pos) as i32) == 0 {
             // Colon not followed by a digit. Skip any subsequent colons and continue.
             while pos < (*v).size() && *(*v).op_index(pos) as u8 == b':' {
-                pos = pos.wrapping_add(1);
+                pos += 1;
             }
             continue;
         }
         // Skip the digits.
-        pos = pos.wrapping_add(1);
+        pos += 1;
         while pos < (*v).size() && isdigit(*(*v).op_index(pos) as i32) != 0 {
-            pos = pos.wrapping_add(1);
+            pos += 1;
         }
         if pos >= (*v).size() || *(*v).op_index(pos) as u8 != b' ' {
             continue;
         }
         // Skip the space.
-        pos = pos.wrapping_add(1);
+        pos += 1;
         basic_string_view::<i8, char_traits_i8>::remove_prefix(v, pos);
         return;
     }

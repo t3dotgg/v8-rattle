@@ -7625,7 +7625,7 @@ impl NodeTest_AppendAndTrim_Test {
         let last = TFGraph::NewNode(graph, kOp0.p());
         for i in 0..max {
             Node::AppendInput(last, TFGraph::zone(graph), *(&raw mut nodes as *mut *mut Node).offset(i as isize));
-            CheckInputs(last, &raw mut nodes as *mut *mut Node, i.wrapping_add(1));
+            CheckInputs(last, &raw mut nodes as *mut *mut Node, i + 1);
             for j in 0..max {
                 if j <= i {
                     let mut array: [*mut Node; 1] = [last];
@@ -7683,7 +7683,7 @@ impl NodeTest_AppendAndTrim_Test {
                     if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
                 CheckUseChain(last, &raw mut array_6 as *mut *mut Node, size_6);
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 }

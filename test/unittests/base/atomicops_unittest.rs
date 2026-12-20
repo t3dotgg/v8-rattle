@@ -415,28 +415,28 @@ pub unsafe fn TestAtomicExchange_isize() {
 pub unsafe fn TestAtomicIncrementBounds_i32() {
     // Test at 32-bit boundary for 64-bit atomic type.
     let test_val: i32 = 1 << (size_of::<i32>() * 8 / 2);
-    let mut value = test_val.wrapping_sub(1);
+    let mut value = test_val - 1;
     let new_value = Relaxed_AtomicIncrement_i32(&raw mut value, 1);
     let _cmp = CmpEQImpl_isize_isize(test_val as isize, value as isize);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(test_val) == static_cast<int64_t>(value)");
     let _cmp = CmpEQImpl_isize_isize(value as isize, new_value as isize);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(value) == static_cast<int64_t>(new_value)");
     Relaxed_AtomicIncrement_i32(&raw mut value, -1);
-    let _cmp = CmpEQImpl_isize_isize(test_val.wrapping_sub(1) as isize, value as isize);
+    let _cmp = CmpEQImpl_isize_isize((test_val - 1) as isize, value as isize);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(test_val - 1) == static_cast<int64_t>(value)");
 }
 
 pub unsafe fn TestAtomicIncrementBounds_isize() {
     // Test at 32-bit boundary for 64-bit atomic type.
     let test_val: isize = 1 << (size_of::<isize>() * 8 / 2);
-    let mut value = test_val.wrapping_sub(1);
+    let mut value = test_val - 1;
     let new_value = Relaxed_AtomicIncrement_isize(&raw mut value, 1);
     let _cmp = CmpEQImpl_isize_isize(test_val, value);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(test_val) == static_cast<int64_t>(value)");
     let _cmp = CmpEQImpl_isize_isize(value, new_value);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(value) == static_cast<int64_t>(new_value)");
     Relaxed_AtomicIncrement_isize(&raw mut value, -1);
-    let _cmp = CmpEQImpl_isize_isize(test_val.wrapping_sub(1), value);
+    let _cmp = CmpEQImpl_isize_isize(test_val - 1, value);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(test_val - 1) == static_cast<int64_t>(value)");
 }
 
@@ -1341,13 +1341,13 @@ impl Atomicops_Relaxed_Memcmp_Test {
             let p_1 = (arr1_same as *mut i8).add(i);
             *p_1 = i as i8;
             *(arr1 as *mut i8).add(i) = *p_1;
-            *(arr2 as *mut i8).add(i) = i.wrapping_add(1) as i8;
+            *(arr2 as *mut i8).add(i) = (i + 1) as i8;
         }
         for offset in 0..kLen {
             let arr1p = (arr1 as *mut i8).add(offset) as *const i8;
             let arr1_samep = (arr1_same as *mut i8).add(offset) as *const i8;
             let arr2p = (arr2 as *mut i8).add(offset) as *const i8;
-            let len = kLen.wrapping_sub(offset);
+            let len = kLen - offset;
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Relaxed_Memcmp(arr1p, arr1p, len));
             rt::check!(_cmp, V8_Fatal, c"0 == Relaxed_Memcmp(arr1p, arr1p, len)");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Relaxed_Memcmp(arr1p, arr1_samep, len));

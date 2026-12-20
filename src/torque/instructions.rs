@@ -35,6 +35,7 @@ use crate::src::torque::utils::{
     ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95, ReportError_i8_array_ref_c6b9, ReportError_string,
     Stack, StackRange, StringLiteralQuote, Worklist_Block_ptr, op_shl_BottomOffset,
 };
+use rt::offset_of;
 
 impl AbortInstruction {
     pub unsafe fn Assign(this: *mut Self, other: *const InstructionBase) {
@@ -456,9 +457,9 @@ pub unsafe fn ExpectType(expected: *const Type, actual: *const Type) {
     if expected != actual {
         {
             ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95::<15, 12>(
-                c"expected type ".as_ptr() as *const [i8; 15],
+                rt::literal(b"expected type \0"),
                 expected,
-                c" but found ".as_ptr() as *const [i8; 12],
+                rt::literal(b" but found \0"),
                 actual,
             );
             return rt::nothing();
@@ -470,9 +471,9 @@ pub unsafe fn ExpectSubtype(subtype: *const Type, supertype: *const Type) {
     if !((**(subtype as *const *const Type_vtable)).IsSubtypeOf)(subtype, supertype) {
         {
             ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95::<6, 22>(
-                c"type ".as_ptr() as *const [i8; 6],
+                rt::literal(b"type \0"),
                 subtype,
-                c" is not a subtype of ".as_ptr() as *const [i8; 22],
+                rt::literal(b" is not a subtype of \0"),
                 supertype,
             );
             return rt::nothing();
@@ -618,7 +619,7 @@ impl NamespaceConstantInstruction {
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
             Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -659,7 +660,7 @@ impl InstructionBase {
                         op_shl_char_traits_i8_i8_ptr(
                             rt::ok!(crate::src::torque::types::op_shl(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    (stream as *mut u8).add(16) as *mut ostream,
+                                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c"type ".as_ptr()
                                 ),
                                 *current
@@ -705,11 +706,11 @@ impl CallIntrinsicInstruction {
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
-                        c"parameter ".as_ptr() as *const [i8; 11],
+                        rt::literal(b"parameter \0"),
                         &raw mut i,
-                        c": expected type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b": expected type \0"),
                         parameter_type,
-                        c" but found type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b" but found type \0"),
                         arg_type,
                     );
                     return rt::nothing();
@@ -756,7 +757,7 @@ impl CallIntrinsicInstruction {
                 locations,
                 DefinitionLocation::Instruction(this as *const InstructionBase, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -824,11 +825,11 @@ impl CallCsaMacroInstruction {
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
-                        c"parameter ".as_ptr() as *const [i8; 11],
+                        rt::literal(b"parameter \0"),
                         &raw mut i,
-                        c": expected type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b": expected type \0"),
                         parameter_type,
-                        c" but found type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b" but found type \0"),
                         arg_type,
                     );
                     return rt::nothing();
@@ -896,7 +897,7 @@ impl CallCsaMacroInstruction {
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
             Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -962,11 +963,11 @@ impl CallCsaMacroAndBranchInstruction {
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
-                        c"parameter ".as_ptr() as *const [i8; 11],
+                        rt::literal(b"parameter \0"),
                         &raw mut i,
-                        c": expected type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b": expected type \0"),
                         parameter_type,
-                        c" but found type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b" but found type \0"),
                         arg_type,
                     );
                     return rt::nothing();
@@ -978,7 +979,7 @@ impl CallCsaMacroAndBranchInstruction {
             != LabelDeclarationVector::size(&raw const (*Callable::signature((*this).macro_ as *const Callable)).labels)
         {
             {
-                ReportError::<23>(c"wrong number of labels".as_ptr() as *const [i8; 23]);
+                ReportError::<23>(rt::literal(b"wrong number of labels\0"));
                 return rt::nothing();
             };
         }
@@ -1007,7 +1008,7 @@ impl CallCsaMacroAndBranchInstruction {
                     continuation_stack
                 ));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Callable::IsTransitioning((*this).macro_ as *const Callable) {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
@@ -1036,7 +1037,7 @@ impl CallCsaMacroAndBranchInstruction {
             }
             if __Cr_op_eq_T_nullopt_t_129_c3e91::<*mut Block>((*this).return_continuation, nullopt) {
                 {
-                    ReportError::<29>(c"missing return continuation.".as_ptr() as *const [i8; 29]);
+                    ReportError::<29>(rt::literal(b"missing return continuation.\0"));
                     return rt::nothing();
                 };
             }
@@ -1046,7 +1047,7 @@ impl CallCsaMacroAndBranchInstruction {
             ));
         } else if !__Cr_op_eq_T_nullopt_t_129_c3e91::<*mut Block>((*this).return_continuation, nullopt) {
             {
-                ReportError::<33>(c"unreachable return continuation.".as_ptr() as *const [i8; 33]);
+                ReportError::<33>(rt::literal(b"unreachable return continuation.\0"));
                 return rt::nothing();
             };
         }
@@ -1092,7 +1093,7 @@ impl CallCsaMacroAndBranchInstruction {
                 Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(t_2.p(), locations, count);
                 t_2.live();
             }
-            label_index = label_index.wrapping_add(1);
+            label_index += 1;
         }
         if (*this).catch_block.__Cr_to_bool_const_b2e93() {
             Stack::<DefinitionLocation>::Push_DefinitionLocation(
@@ -1258,7 +1259,7 @@ impl CallBuiltinInstruction {
             })
         } {
             {
-                ReportError::<21>(c"wrong argument types".as_ptr() as *const [i8; 21]);
+                ReportError::<21>(rt::literal(b"wrong argument types\0"));
                 return rt::nothing();
             };
         }
@@ -1311,7 +1312,7 @@ impl CallBuiltinInstruction {
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
             Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1347,7 +1348,7 @@ impl CallBuiltinPointerInstruction {
             BuiltinPointerType::DynamicCast(Stack::<*const Type>::torque_Pop_13727(stack) as *const TypeBase);
         if f.is_null() {
             {
-                ReportError::<31>(c"expected function pointer type".as_ptr() as *const [i8; 31]);
+                ReportError::<31>(rt::literal(b"expected function pointer type\0"));
                 return rt::nothing();
             };
         }
@@ -1359,7 +1360,7 @@ impl CallBuiltinPointerInstruction {
             })
         } {
             {
-                ReportError::<21>(c"wrong argument types".as_ptr() as *const [i8; 21]);
+                ReportError::<21>(rt::literal(b"wrong argument types\0"));
                 return rt::nothing();
             };
         }
@@ -1388,7 +1389,7 @@ impl CallBuiltinPointerInstruction {
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
             Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1450,7 +1451,7 @@ impl CallRuntimeInstruction {
             })
         } {
             {
-                ReportError::<21>(c"wrong argument types".as_ptr() as *const [i8; 21]);
+                ReportError::<21>(rt::literal(b"wrong argument types\0"));
                 return rt::nothing();
             };
         }
@@ -1508,7 +1509,7 @@ impl CallRuntimeInstruction {
             let mut i: usize = 0;
             while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
                 Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -1575,7 +1576,7 @@ impl BranchInstruction {
         let condition_type: *const Type = Stack::<*const Type>::torque_Pop_13727(stack);
         if condition_type != rt::ok!(TypeOracle::GetBoolType()) {
             {
-                ReportError::<32>(c"condition has to have type bool".as_ptr() as *const [i8; 32]);
+                ReportError::<32>(rt::literal(b"condition has to have type bool\0"));
                 return rt::nothing();
             };
         }
@@ -1667,7 +1668,7 @@ impl GotoExternalInstruction {
     pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         if vector_string::size(&raw const (*this).variable_names) != Stack::<*const Type>::Size(stack) {
             {
-                ReportError::<48>(c"goto external label with wrong parameter count.".as_ptr() as *const [i8; 48]);
+                ReportError::<48>(rt::literal(b"goto external label with wrong parameter count.\0"));
                 return rt::nothing();
             };
         }
@@ -1860,11 +1861,11 @@ impl MakeLazyNodeInstruction {
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
-                        c"parameter ".as_ptr() as *const [i8; 11],
+                        rt::literal(b"parameter \0"),
                         &raw mut i,
-                        c": expected type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b": expected type \0"),
                         parameter_type,
-                        c" but found type ".as_ptr() as *const [i8; 17],
+                        rt::literal(b" but found type \0"),
                         arg_type,
                     );
                     return rt::nothing();

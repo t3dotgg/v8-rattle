@@ -1790,9 +1790,9 @@ pub unsafe fn RunWasm_Int32Add(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (44i32 & ((1 << 7) - 1)) as u8,
+                44 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 5] as *const u8,
             __size_: 5,
@@ -2011,7 +2011,7 @@ pub unsafe fn RunWasm_Int32Add_P(execution_tier: TestExecutionTier) {
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
-            __begin_: &[kExprI32Const as u8, (13i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprI32Add as u8]
+            __begin_: &[kExprI32Const as u8, 13 & (1u8 << 7).wrapping_sub(1), kExprLocalGet as u8, 0, kExprI32Add as u8]
                 as *const [u8; 5] as *const u8,
             __size_: 5,
         },
@@ -2238,7 +2238,7 @@ pub unsafe fn RunWasm_Int32Add_P_fallthru(execution_tier: TestExecutionTier) {
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
-            __begin_: &[kExprI32Const as u8, (13i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprI32Add as u8]
+            __begin_: &[kExprI32Const as u8, 13 & (1u8 << 7).wrapping_sub(1), kExprLocalGet as u8, 0, kExprI32Add as u8]
                 as *const [u8; 5] as *const u8,
             __size_: 5,
         },
@@ -3256,14 +3256,14 @@ pub unsafe fn TestF32BinopOnConsts(tier: TestExecutionTier, opcode: u8, expected
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        ((i as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        ((i & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                         (((i as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((i as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((i as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((i as i32 >> 28) & ((1 << 7) - 1)) as u8,
                         kExprF32ReinterpretI32 as u8,
                         kExprI32Const as u8,
-                        ((j as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        ((j & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                         (((j as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((j as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((j as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3402,7 +3402,7 @@ pub unsafe fn TestF32BinopOnConstAndParam(tier: TestExecutionTier, opcode: u8, e
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((i as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((i & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                     (((i as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3483,7 +3483,7 @@ pub unsafe fn TestF32BinopOnParamAndConst(tier: TestExecutionTier, opcode: u8, e
                     0,
                     kExprF32ReinterpretI32 as u8,
                     kExprI32Const as u8,
-                    ((j as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((j & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                     (((j as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((j as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((j as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7269,11 +7269,11 @@ pub unsafe fn TestInt32Binop_i32(
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprReturn as u8,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 17] as *const u8,
                 __size_: 17,
             },
@@ -7312,11 +7312,11 @@ pub unsafe fn TestInt32Binop_i32(
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprReturn as u8,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 17] as *const u8,
                 __size_: 17,
             },
@@ -7344,7 +7344,7 @@ pub unsafe fn TestInt32Binop_i32(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
                     ((i & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7358,7 +7358,7 @@ pub unsafe fn TestInt32Binop_i32(
                     0,
                     kExprDrop as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 16] as *const u8,
                 __size_: 16,
             },
@@ -7386,7 +7386,7 @@ pub unsafe fn TestInt32Binop_i32(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
@@ -7400,7 +7400,7 @@ pub unsafe fn TestInt32Binop_i32(
                     0,
                     kExprDrop as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 16] as *const u8,
                 __size_: 16,
             },
@@ -7582,11 +7582,11 @@ pub unsafe fn TestInt32Binop_u32(
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprReturn as u8,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 17] as *const u8,
                 __size_: 17,
             },
@@ -7625,11 +7625,11 @@ pub unsafe fn TestInt32Binop_u32(
                     kExprIf as u8,
                     kVoidCode,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprReturn as u8,
                     kExprEnd as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 17] as *const u8,
                 __size_: 17,
             },
@@ -7657,7 +7657,7 @@ pub unsafe fn TestInt32Binop_u32(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
                     ((i & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7671,7 +7671,7 @@ pub unsafe fn TestInt32Binop_u32(
                     0,
                     kExprDrop as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 16] as *const u8,
                 __size_: 16,
             },
@@ -7699,7 +7699,7 @@ pub unsafe fn TestInt32Binop_u32(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
@@ -7713,7 +7713,7 @@ pub unsafe fn TestInt32Binop_u32(
                     0,
                     kExprDrop as u8,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 16] as *const u8,
                 __size_: 16,
             },
@@ -8869,7 +8869,7 @@ impl RunWasm_I32Binop_DivU_Lambda {
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(u32, u32) -> u32> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 { if b == 0 { 0xDEADBEEF } else { rt::div(a, b) } }
+    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 { if b == 0 { 0xDEADBEEF } else { a / b } }
 }
 
 #[repr(C)]
@@ -9319,7 +9319,7 @@ impl RunWasm_I32Binop_RemU_Lambda {
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(u32, u32) -> u32> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 { if b == 0 { 0xDEADBEEF } else { rt::rem(a, b) } }
+    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 { if b == 0 { 0xDEADBEEF } else { a % b } }
 }
 
 #[repr(C)]
@@ -10435,7 +10435,7 @@ impl RunWasm_I32Binop_ShrU_Lambda {
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(u32, u32) -> u32> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 { a.wrapping_shr(b & 0x1F) }
+    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 { a >> (b & 0x1F) }
 }
 
 #[repr(C)]
@@ -10659,7 +10659,7 @@ impl RunWasm_I32Binop_ShrS_Lambda {
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(i32, i32) -> i32> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, a: i32, b: i32) -> i32 { a.wrapping_shr((b & 0x1F) as u32) }
+    pub unsafe fn call(this: *const Self, a: i32, b: i32) -> i32 { a >> (b & 0x1F) }
 }
 
 #[repr(C)]
@@ -10883,7 +10883,7 @@ impl RunWasm_I32Binop_Ror_Lambda {
 
     #[inline]
     pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 {
-        a.wrapping_shr(b & 0x1F) | a.wrapping_shl(32u32.wrapping_sub(b) & 0x1F)
+        (a >> (b & 0x1F)) | a.wrapping_shl(32u32.wrapping_sub(b) & 0x1F)
     }
 }
 
@@ -11108,7 +11108,7 @@ impl RunWasm_I32Binop_Rol_Lambda {
 
     #[inline]
     pub unsafe fn call(this: *const Self, a: u32, b: u32) -> u32 {
-        a.wrapping_shl(b & 0x1F) | a.wrapping_shr(32u32.wrapping_sub(b) & 0x1F)
+        (a << (b & 0x1F)) | a.wrapping_shr(32u32.wrapping_sub(b) & 0x1F)
     }
 }
 
@@ -15506,7 +15506,7 @@ pub unsafe fn RunWasm_Int32DivS_byzero_const(execution_tier: TestExecutionTier) 
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (denom as i32 & ((1 << 7) - 1)) as u8,
+                    denom as u8 & (1u8 << 7).wrapping_sub(1),
                     kExprI32DivS as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -15754,7 +15754,7 @@ pub unsafe fn RunWasm_Int32DivU_byzero_const(execution_tier: TestExecutionTier) 
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (denom as i32 & ((1 << 7) - 1)) as u8,
+                    (denom & (1u32 << 7).wrapping_sub(1)) as u8,
                     kExprI32DivU as u8,
                 ] as *const [u8; 5] as *const u8,
                 __size_: 5,
@@ -16010,7 +16010,7 @@ pub unsafe fn RunWasm_Int32DivS_trap_effect(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0u8,
                 LoadStoreOpcodeOf(MachineType::Int8(), true) as u8,
@@ -16026,7 +16026,7 @@ pub unsafe fn RunWasm_Int32DivS_trap_effect(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0u8,
                 LoadStoreOpcodeOf(MachineType::Int8(), true) as u8,
@@ -17466,9 +17466,9 @@ pub unsafe fn RunWasm_Float32Neg(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float32(), false) as u8,
                 0,
                 (kMemoryElemInput as usize * size_of::<f32>()) as u8,
@@ -17949,10 +17949,10 @@ pub unsafe fn RunWasm_IfElse_P(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kI32Code,
                 /* -- */ kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 10] as *const u8,
             __size_: 10,
@@ -19119,7 +19119,7 @@ pub unsafe fn RunWasm_If_chain1(execution_tier: TestExecutionTier) {
                 kExprNop as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (15i32 & ((1 << 7) - 1)) as u8,
+                15 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
         },
@@ -19349,7 +19349,7 @@ pub unsafe fn RunWasm_If_chain_set(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                ((73i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (73 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((73i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 1u8,
@@ -19359,7 +19359,7 @@ pub unsafe fn RunWasm_If_chain_set(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                ((74i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (74 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((74i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 1u8,
@@ -19592,13 +19592,13 @@ pub unsafe fn RunWasm_IfElse_Unreachable1(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 /* -- */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kI32Code,
                 /* -- */ kExprUnreachable as u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (27i32 & ((1 << 7) - 1)) as u8,
+                27 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
@@ -19822,11 +19822,11 @@ pub unsafe fn RunWasm_IfElse_Unreachable2(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 /* -- */ kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kI32Code,
                 /* -- */ kExprI32Const as u8,
-                (28i32 & ((1 << 7) - 1)) as u8,
+                28 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprUnreachable as u8,
                 kExprEnd as u8,
@@ -20050,7 +20050,7 @@ pub unsafe fn RunWasm_Return12(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((12i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((12i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
             ] as *const [u8; 4] as *const u8,
@@ -20275,12 +20275,12 @@ pub unsafe fn RunWasm_Return17(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                ((17i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (17 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((17i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
         },
@@ -21411,7 +21411,7 @@ pub unsafe fn RunWasm_Select_s128_parameters(execution_tier: TestExecutionTier) 
     let mut g1_val = rt::room!(__Cr_array_b7f31<i32, 4>);
     for i in 0..4i32 {
         *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut g0_val, i as usize) = i;
-        *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut g1_val, i as usize) = i.wrapping_add(4);
+        *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut g1_val, i as usize) = i + 4;
     }
     TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g0, {
         rt::local!(v_1, WasmValue);
@@ -21437,7 +21437,7 @@ pub unsafe fn RunWasm_Select_s128_parameters(execution_tier: TestExecutionTier) 
                 kExprGlobalSet as u8,
                 2,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 11] as *const u8,
             __size_: 11,
         },
@@ -21681,7 +21681,7 @@ pub unsafe fn RunWasm_SelectWithType_float_parameters(execution_tier: TestExecut
                 kExprLocalGet as u8,
                 2,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kF32Code,
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
@@ -22176,7 +22176,7 @@ pub unsafe fn RunWasm_SelectWithType_double_parameters(execution_tier: TestExecu
                 kExprLocalGet as u8,
                 2,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kF64Code,
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
@@ -22414,9 +22414,9 @@ pub unsafe fn RunWasm_Select(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprSelect as u8,
@@ -22648,13 +22648,13 @@ pub unsafe fn RunWasm_SelectWithType(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
@@ -22884,15 +22884,15 @@ pub unsafe fn RunWasm_Select_strict1(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 0,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 0,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 0,
                 kExprSelect as u8,
@@ -23130,19 +23130,19 @@ pub unsafe fn RunWasm_SelectWithType_strict1(execution_tier: TestExecutionTier) 
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 0u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 0u8,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 0u8,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
                 kExprDrop as u8,
                 kExprLocalGet as u8,
@@ -23376,11 +23376,11 @@ pub unsafe fn RunWasm_Select_strict2(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (5i32 & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 1,
                 kExprI32Const as u8,
-                (6i32 & ((1 << 7) - 1)) as u8,
+                6 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 2,
                 kExprLocalGet as u8,
@@ -23620,17 +23620,17 @@ pub unsafe fn RunWasm_SelectWithType_strict2(execution_tier: TestExecutionTier) 
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (5i32 & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 1,
                 kExprI32Const as u8,
-                (6i32 & ((1 << 7) - 1)) as u8,
+                6 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 2,
                 kExprLocalGet as u8,
                 0,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
             ] as *const [u8; 13] as *const u8,
             __size_: 13,
@@ -23862,11 +23862,11 @@ pub unsafe fn RunWasm_Select_strict3(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (5i32 & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 1,
                 kExprI32Const as u8,
-                (6i32 & ((1 << 7) - 1)) as u8,
+                6 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 2,
                 kExprLocalGet as u8,
@@ -24108,11 +24108,11 @@ pub unsafe fn RunWasm_SelectWithType_strict3(execution_tier: TestExecutionTier) 
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (5i32 & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 1,
                 kExprI32Const as u8,
-                (6i32 & ((1 << 7) - 1)) as u8,
+                6 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 2,
                 kExprLocalGet as u8,
@@ -24120,7 +24120,7 @@ pub unsafe fn RunWasm_SelectWithType_strict3(execution_tier: TestExecutionTier) 
                 kExprLocalTee as u8,
                 0,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI32Code,
             ] as *const [u8; 15] as *const u8,
             __size_: 15,
@@ -24350,9 +24350,9 @@ pub unsafe fn RunWasm_Select64(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI64Const as u8,
-                (11isize & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI64Const as u8,
-                (22isize & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprSelect as u8,
@@ -24584,13 +24584,13 @@ pub unsafe fn RunWasm_Select64WithType(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI64Const as u8,
-                (11isize & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI64Const as u8,
-                (22isize & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI64Code,
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
@@ -24822,11 +24822,11 @@ pub unsafe fn RunWasm_Select64_strict1(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI64Const as u8,
-                (5isize & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 1,
                 kExprI64Const as u8,
-                (6isize & ((1 << 7) - 1)) as u8,
+                6 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 2,
                 kExprLocalGet as u8,
@@ -25068,17 +25068,17 @@ pub unsafe fn RunWasm_Select64WithType_strict1(execution_tier: TestExecutionTier
         initializer_list::<u8> {
             __begin_: &[
                 kExprI64Const as u8,
-                (5isize & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 1,
                 kExprI64Const as u8,
-                (6isize & ((1 << 7) - 1)) as u8,
+                6 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 2,
                 kExprLocalGet as u8,
                 0,
                 kExprSelectWithType as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kI64Code,
             ] as *const [u8; 13] as *const u8,
             __size_: 13,
@@ -25309,7 +25309,7 @@ pub unsafe fn RunWasm_BrIf_strict(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalTee as u8,
                 0,
@@ -25552,11 +25552,11 @@ pub unsafe fn RunWasm_Br_height(execution_tier: TestExecutionTier) {
                 0u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (9i32 & ((1 << 7) - 1)) as u8,
+                9 & (1u8 << 7).wrapping_sub(1),
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (8i32 & ((1 << 7) - 1)) as u8,
+                8 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0u8,
                 kExprEnd as u8,
@@ -26024,12 +26024,12 @@ pub unsafe fn RunWasm_BrTable0a(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprBrTable as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((91i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (91 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((91i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
@@ -26262,13 +26262,13 @@ pub unsafe fn RunWasm_BrTable0b(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprBrTable as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((92i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (92 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((92i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 15] as *const u8,
             __size_: 15,
@@ -26503,18 +26503,18 @@ pub unsafe fn RunWasm_BrTable0c(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprBrTable as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((76i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (76 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((76i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((77i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 22] as *const u8,
             __size_: 22,
@@ -26747,11 +26747,11 @@ pub unsafe fn RunWasm_BrTable1(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprBrTable as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((93i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (93 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((93i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
             ] as *const [u8; 12] as *const u8,
@@ -26991,19 +26991,19 @@ pub unsafe fn RunWasm_BrTable_loop(execution_tier: TestExecutionTier) {
                 kExprLocalTee as u8,
                 0u8,
                 kExprBrTable as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
+                2 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((98i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (98 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((98i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 28] as *const u8,
             __size_: 28,
@@ -27264,17 +27264,17 @@ pub unsafe fn RunWasm_BrTable_br(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprBrTable as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((91i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (91 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((91i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 19] as *const u8,
             __size_: 19,
@@ -27531,29 +27531,29 @@ pub unsafe fn RunWasm_BrTable_br2(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprBrTable as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
+                2 & (1u8 << 7).wrapping_sub(1),
+                3 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((85i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (85 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((85i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((86i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (86 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((86i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((87i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (87 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((87i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((88i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (88 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((88i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 35] as *const u8,
             __size_: 35,
@@ -27834,34 +27834,34 @@ pub unsafe fn RunWasm_BrTable4(execution_tier: TestExecutionTier) {
                         kExprLocalGet as u8,
                         0u8,
                         kExprBrTable as u8,
-                        (3i32 & ((1 << 7) - 1)) as u8,
-                        (cases[0] & ((1i32 << 7) - 1) as u32) as u8,
-                        (cases[1] & ((1i32 << 7) - 1) as u32) as u8,
-                        (cases[2] & ((1i32 << 7) - 1) as u32) as u8,
-                        (cases[3] & ((1i32 << 7) - 1) as u32) as u8,
+                        3 & (1u8 << 7).wrapping_sub(1),
+                        (cases[0] & (1u32 << 7).wrapping_sub(1)) as u8,
+                        (cases[1] & (1u32 << 7).wrapping_sub(1)) as u8,
+                        (cases[2] & (1u32 << 7).wrapping_sub(1)) as u8,
+                        (cases[3] & (1u32 << 7).wrapping_sub(1)) as u8,
                         kExprEnd as u8,
                         kExprI32Const as u8,
-                        ((70i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (70 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         ((70i32 >> 7) & ((1 << 7) - 1)) as u8,
                         kExprReturn as u8,
                         kExprEnd as u8,
                         kExprI32Const as u8,
-                        ((71i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (71 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         ((71i32 >> 7) & ((1 << 7) - 1)) as u8,
                         kExprReturn as u8,
                         kExprEnd as u8,
                         kExprI32Const as u8,
-                        ((72i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (72 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         ((72i32 >> 7) & ((1 << 7) - 1)) as u8,
                         kExprReturn as u8,
                         kExprEnd as u8,
                         kExprI32Const as u8,
-                        ((73i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (73 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         ((73i32 >> 7) & ((1 << 7) - 1)) as u8,
                         kExprReturn as u8,
                         kExprEnd as u8,
                         kExprI32Const as u8,
-                        ((75i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (75 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         ((75i32 >> 7) & ((1 << 7) - 1)) as u8,
                     ] as *const [u8; 42] as *const u8,
                     __size_: 42,
@@ -28108,34 +28108,34 @@ pub unsafe fn RunWasm_BrTable4x4(execution_tier: TestExecutionTier) {
                                     kExprLocalGet as u8,
                                     0u8,
                                     kExprBrTable as u8,
-                                    (3i32 & ((1 << 7) - 1)) as u8,
-                                    (cases[0] & ((1i32 << 7) - 1) as u32) as u8,
-                                    (cases[1] & ((1i32 << 7) - 1) as u32) as u8,
-                                    (cases[2] & ((1i32 << 7) - 1) as u32) as u8,
-                                    (cases[3] & ((1i32 << 7) - 1) as u32) as u8,
+                                    3 & (1u8 << 7).wrapping_sub(1),
+                                    (cases[0] & (1u32 << 7).wrapping_sub(1)) as u8,
+                                    (cases[1] & (1u32 << 7).wrapping_sub(1)) as u8,
+                                    (cases[2] & (1u32 << 7).wrapping_sub(1)) as u8,
+                                    (cases[3] & (1u32 << 7).wrapping_sub(1)) as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    ((50i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                                    (50 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                                     ((50i32 >> 7) & ((1 << 7) - 1)) as u8,
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    ((51i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                                    (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                                     ((51i32 >> 7) & ((1 << 7) - 1)) as u8,
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    ((52i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                                    (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                                     ((52i32 >> 7) & ((1 << 7) - 1)) as u8,
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    ((53i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                                    (53 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                                     ((53i32 >> 7) & ((1 << 7) - 1)) as u8,
                                     kExprReturn as u8,
                                     kExprEnd as u8,
                                     kExprI32Const as u8,
-                                    ((55i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                                    (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                                     ((55i32 >> 7) & ((1 << 7) - 1)) as u8,
                                 ] as *const [u8; 42] as *const u8,
                                 __size_: 42,
@@ -28382,11 +28382,11 @@ pub unsafe fn RunWasm_BrTable4_fallthru(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprBrTable as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
+                2 & (1u8 << 7).wrapping_sub(1),
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprLocalGet as u8,
                 1u8,
@@ -28694,13 +28694,13 @@ pub unsafe fn RunWasm_BrTable_loop_target(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprBrTable as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
+                0 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 15] as *const u8,
             __size_: 15,
@@ -28930,7 +28930,7 @@ pub unsafe fn RunWasm_I32ReinterpretF32(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float32(), false) as u8,
                 0,
                 0,
@@ -29171,7 +29171,7 @@ pub unsafe fn RunWasm_F32ReinterpretI32(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
@@ -29659,10 +29659,10 @@ pub unsafe fn RunWasm_LoadMaxUint32Offset(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(/* type */ MachineType::Int32(), false) as u8,
                 0,
-                /* offset */ ((0xFFFFFFFFu32 & ((1 << 7) - 1)) | 0x80) as u8,
+                /* offset */ (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0xFFFFFFFFu32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xFFFFFFFFu32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xFFFFFFFFu32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29893,9 +29893,9 @@ pub unsafe fn RunWasm_LoadStoreLoad(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
@@ -29903,7 +29903,7 @@ pub unsafe fn RunWasm_LoadStoreLoad(execution_tier: TestExecutionTier) {
                 0,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
@@ -30146,7 +30146,7 @@ pub unsafe fn RunWasm_UnalignedFloat32Load(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float32(), false) as u8,
                 2,
                 0,
@@ -30376,7 +30376,7 @@ pub unsafe fn RunWasm_UnalignedFloat64Load(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float64(), false) as u8,
                 3,
                 0,
@@ -30603,7 +30603,7 @@ pub unsafe fn RunWasm_UnalignedInt32Load(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 2,
                 0,
@@ -30831,14 +30831,14 @@ pub unsafe fn RunWasm_UnalignedInt32Store(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
                 2,
                 0,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
         },
@@ -31066,7 +31066,7 @@ pub unsafe fn RunWasm_UnalignedFloat32Store(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprF32Const as u8,
                 base_bit_cast_T_144_2b5b3::<f32, i32>(&(1.0f64 as f32)) as u8,
                 (base_bit_cast_T_144_2b5b3::<f32, u32>(&(1.0f64 as f32)) >> 8) as u8,
@@ -31076,7 +31076,7 @@ pub unsafe fn RunWasm_UnalignedFloat32Store(execution_tier: TestExecutionTier) {
                 2,
                 0,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
         },
@@ -31304,7 +31304,7 @@ pub unsafe fn RunWasm_UnalignedFloat64Store(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprF64Const as u8,
                 base_bit_cast_T_144_2b5b3::<f64, usize>(&1.0) as u8,
                 (base_bit_cast_T_144_2b5b3::<f64, usize>(&1.0) >> 8) as u8,
@@ -31318,7 +31318,7 @@ pub unsafe fn RunWasm_UnalignedFloat64Store(execution_tier: TestExecutionTier) {
                 3,
                 0,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 16] as *const u8,
             __size_: 16,
         },
@@ -32893,7 +32893,7 @@ pub unsafe fn RunWasm_Block_empty_brif1(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprBrIf as u8,
                 0,
                 kExprEnd as u8,
@@ -34265,12 +34265,12 @@ pub unsafe fn RunWasm_Block_If_P(execution_tier: TestExecutionTier) {
                 /* -- */ kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (51i32 & ((1 << 7) - 1)) as u8,
+                51 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (52i32 & ((1 << 7) - 1)) as u8,
+                52 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
@@ -35636,7 +35636,7 @@ pub unsafe fn RunWasm_Loop_empty_brif1(execution_tier: TestExecutionTier) {
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprBrIf as u8,
                 1,
                 kExprEnd as u8,
@@ -36346,14 +36346,14 @@ pub unsafe fn RunWasm_Block_BrIf_P(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (51i32 & ((1 << 7) - 1)) as u8,
+                51 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprBrIf as u8,
                 0,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (52i32 & ((1 << 7) - 1)) as u8,
+                52 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
@@ -36591,13 +36591,13 @@ pub unsafe fn RunWasm_Block_IfElse_P_assign(execution_tier: TestExecutionTier) {
                 /* -- */ kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                ((71i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (71 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((71i32 >> 7) & ((1 << 7) - 1)) as u8,
                 /* -- */ kExprLocalSet as u8,
                 0u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                ((72i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (72 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((72i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -36840,17 +36840,17 @@ pub unsafe fn RunWasm_Block_IfElse_P_return(execution_tier: TestExecutionTier) {
                 /* -- */ kExprIf as u8,
                 kVoidCode,
                 /* -- */ kExprI32Const as u8,
-                ((81i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (81 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((81i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                ((82i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (82 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((82i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 16] as *const u8,
             __size_: 16,
         },
@@ -37083,7 +37083,7 @@ pub unsafe fn RunWasm_Block_If_P_assign(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (61i32 & ((1 << 7) - 1)) as u8,
+                61 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 0,
                 kExprEnd as u8,
@@ -37319,11 +37319,11 @@ pub unsafe fn RunWasm_DanglingAssign(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalTee as u8,
                 0,
                 kExprEnd as u8,
@@ -37555,10 +37555,10 @@ pub unsafe fn RunWasm_ExprIf_P(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kI32Code,
                 /* -- */ kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 10] as *const u8,
             __size_: 10,
@@ -37794,7 +37794,7 @@ pub unsafe fn RunWasm_CountDown(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -38057,7 +38057,7 @@ pub unsafe fn RunWasm_CountDown_fallthru(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -38313,7 +38313,7 @@ pub unsafe fn RunWasm_WhileCountDown(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -38573,7 +38573,7 @@ pub unsafe fn RunWasm_Loop_if_break1(execution_tier: TestExecutionTier) {
                 2u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -38824,7 +38824,7 @@ pub unsafe fn RunWasm_Loop_if_break2(execution_tier: TestExecutionTier) {
                 1u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -39081,7 +39081,7 @@ pub unsafe fn RunWasm_Loop_if_break_fallthru(execution_tier: TestExecutionTier) 
                 2u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((93i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (93 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((93i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -39353,7 +39353,7 @@ pub unsafe fn RunWasm_Loop_if_break_fallthru2(execution_tier: TestExecutionTier)
                 2u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((93i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (93 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((93i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -39617,7 +39617,7 @@ pub unsafe fn RunWasm_IfBreak1(execution_tier: TestExecutionTier) {
                 kExprUnreachable as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((91i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (91 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((91i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 11] as *const u8,
             __size_: 11,
@@ -39864,12 +39864,12 @@ pub unsafe fn RunWasm_IfBreak2(execution_tier: TestExecutionTier) {
                 kExprBr as u8,
                 0,
                 kExprI32Const as u8,
-                ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((77i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((81i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (81 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((81i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
@@ -40114,7 +40114,7 @@ pub unsafe fn RunWasm_LoadMemI32(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
@@ -40384,7 +40384,7 @@ pub unsafe fn RunWasm_LoadMemI32_alignment(execution_tier: TestExecutionTier) {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                         alignment,
                         0,
@@ -40432,7 +40432,7 @@ pub unsafe fn RunWasm_LoadMemI32_alignment(execution_tier: TestExecutionTier) {
             );
             rt::check!(_cmp, V8_Fatal, c"0x7CA0B1C2 == r.Call(0)");
         }
-        alignment = alignment.wrapping_add(1);
+        alignment += 1;
     }
 }
 
@@ -40904,12 +40904,13 @@ pub unsafe fn RunWasm_LoadMem_offset_oob(execution_tier: TestExecutionTier) {
             );
             TestingModuleBuilder::RandomizeMemory(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                1116i32.wrapping_add(m as i32) as u32,
+                (1116 + m as i32) as u32,
             );
             let kOffset: u8 = 8;
-            let boundary = (kWasmPageSize - 8).wrapping_sub(
-                (*(RunWasm_LoadMem_offset_oob_machineTypes.p() as *const MachineType).add(m)).MemSize() as usize,
-            ) as u32;
+            let boundary = (kWasmPageSize
+                - 8
+                - (*(RunWasm_LoadMem_offset_oob_machineTypes.p() as *const MachineType).add(m)).MemSize() as usize)
+                as u32;
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
                 initializer_list::<u8> {
@@ -40924,7 +40925,7 @@ pub unsafe fn RunWasm_LoadMem_offset_oob(execution_tier: TestExecutionTier) {
                         kOffset,
                         kExprDrop as u8,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                     ] as *const [u8; 8] as *const u8,
                     __size_: 8,
                 },
@@ -40938,7 +40939,7 @@ pub unsafe fn RunWasm_LoadMem_offset_oob(execution_tier: TestExecutionTier) {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == r.Call(boundary)");
-            for offset in boundary.wrapping_add(1)..boundary.wrapping_add(19) {
+            for offset in boundary + 1..boundary + 19 {
                 // out of bounds.
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     0xDEADBEEF,
@@ -40952,7 +40953,7 @@ pub unsafe fn RunWasm_LoadMem_offset_oob(execution_tier: TestExecutionTier) {
                 rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(offset))) & 0xFFFFFFFF");
             }
         }
-        m = m.wrapping_add(1);
+        m += 1;
     }
 }
 
@@ -41507,7 +41508,7 @@ pub unsafe fn RunWasm_LoadMemI32_const_oob_misaligned(execution_tier: TestExecut
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        ((index as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        ((index & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                         (((index as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((index as i32 >> 14) & ((1 << 7) - 1)) as u8,
                         LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
@@ -41517,11 +41518,11 @@ pub unsafe fn RunWasm_LoadMemI32_const_oob_misaligned(execution_tier: TestExecut
                     __size_: 7,
                 },
             );
-            if ((offset as u32).wrapping_add(index) as usize).wrapping_add(size_of::<i32>()) <= kWasmPageSize {
+            if (offset as u32 + index) as usize + size_of::<i32>() <= kWasmPageSize {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     TestingModuleBuilder::raw_val_at_i32(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                        (offset as u32).wrapping_add(index) as i32,
+                        (offset as u32 + index) as i32,
                     ),
                     wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>),
                 );
@@ -41764,7 +41765,7 @@ pub unsafe fn RunWasm_LoadMemI32_const_oob(execution_tier: TestExecutionTier) {
                     initializer_list::<u8> {
                         __begin_: &[
                             kExprI32Const as u8,
-                            ((index as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                            ((index & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                             (((index as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             ((index as i32 >> 14) & ((1 << 7) - 1)) as u8,
                             LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
@@ -41774,11 +41775,11 @@ pub unsafe fn RunWasm_LoadMemI32_const_oob(execution_tier: TestExecutionTier) {
                         __size_: 7,
                     },
                 );
-                if ((offset as u32).wrapping_add(index) as usize).wrapping_add(size_of::<i32>()) <= kWasmPageSize {
+                if (offset as u32 + index) as usize + size_of::<i32>() <= kWasmPageSize {
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(
                         TestingModuleBuilder::raw_val_at_i32(
                             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            (offset as u32).wrapping_add(index) as i32,
+                            (offset as u32 + index) as i32,
                         ),
                         wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>),
                     );
@@ -41793,9 +41794,9 @@ pub unsafe fn RunWasm_LoadMemI32_const_oob(execution_tier: TestExecutionTier) {
                     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call())) & 0xFFFFFFFF");
                 }
             }
-            index = index.wrapping_add(4);
+            index += 4;
         }
-        offset = offset.wrapping_add(4);
+        offset += 4;
     }
 }
 
@@ -42021,7 +42022,7 @@ pub unsafe fn RunWasm_StoreMemI32_alignment(execution_tier: TestExecutionTier) {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprLocalGet as u8,
                         0,
                         LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
@@ -42052,7 +42053,7 @@ pub unsafe fn RunWasm_StoreMemI32_alignment(execution_tier: TestExecutionTier) {
             );
             rt::check!(_cmp, V8_Fatal, c"kWritten == r.builder().ReadMemory(&memory[0])");
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -42317,7 +42318,7 @@ pub unsafe fn RunWasm_StoreMemI32_offset(execution_tier: TestExecutionTier) {
             kWritten,
             wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
                 r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
-                i.wrapping_mul(4),
+                i * 4,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"kWritten == r.Call(i * 4)");
@@ -42561,7 +42562,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
             );
             TestingModuleBuilder::RandomizeMemory(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                1119i32.wrapping_add(m as i32) as u32,
+                (1119 + m as i32) as u32,
             );
             WasmRunnerBase::Build_initializer_list_const_u8(
                 r as *mut WasmRunnerBase,
@@ -42570,7 +42571,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
                         kExprLocalGet as u8,
                         0,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         LoadStoreOpcodeOf(
                             *(RunWasm_StoreMem_offset_oob_machineTypes.p() as *const MachineType).add(m),
                             false,
@@ -42584,13 +42585,13 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
                         0,
                         8,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                     ] as *const [u8; 12] as *const u8,
                     __size_: 12,
                 },
             );
             let memsize = (*(RunWasm_StoreMem_offset_oob_machineTypes.p() as *const MachineType).add(m)).MemSize();
-            let boundary = (kWasmPageSize - 8).wrapping_sub(memsize as usize) as u32;
+            let boundary = (kWasmPageSize - 8 - memsize as usize) as u32;
             // in bounds.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
@@ -42604,12 +42605,12 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
                 0,
                 rt::memcmp(
                     memory.add(0) as *const rt::c_void,
-                    memory.offset(8u32.wrapping_add(boundary) as isize) as *const rt::c_void,
+                    memory.offset((8 + boundary) as isize) as *const rt::c_void,
                     memsize as usize,
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == memcmp(&memory[0], &memory[8 + boundary], memsize)");
-            for offset in boundary.wrapping_add(1)..boundary.wrapping_add(19) {
+            for offset in boundary + 1..boundary + 19 {
                 // out of bounds.
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     0xDEADBEEF,
@@ -42623,7 +42624,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
                 rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(offset))) & 0xFFFFFFFF");
             }
         }
-        m = m.wrapping_add(1);
+        m += 1;
     }
 }
 
@@ -42844,7 +42845,7 @@ pub unsafe fn RunWasm_Store_i32_narrowed(execution_tier: TestExecutionTier) {
     for opcode in rt::values_in(RunWasm_Store_i32_narrowed_kOpcodes.p()) {
         stored_size_in_bytes = stored_size_in_bytes.wrapping_mul(2).max(1);
         let kBytes: i32 = 24;
-        let mut expected_memory: [u8; 24] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut expected_memory: [u8; 24] = [0; 24];
         rt::local!(r, WasmRunner_i32_i32_i32);
         WasmRunner_i32_i32_i32::wasm_ctor_TestExecutionTier_91_dde95(r, execution_tier);
         let _r = rt::guard(r);
@@ -42866,7 +42867,7 @@ pub unsafe fn RunWasm_Store_i32_narrowed(execution_tier: TestExecutionTier) {
                     0,
                     /* store */ 0,
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
             },
@@ -43123,7 +43124,7 @@ pub unsafe fn RunWasm_LoadMemI32_P(execution_tier: TestExecutionTier) {
             ),
             wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
                 r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
-                i.wrapping_mul(4),
+                i * 4,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"r.builder().ReadMemory(&memory[i]) == r.Call(i * 4)");
@@ -43364,7 +43365,7 @@ pub unsafe fn RunWasm_MemI32_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -43381,22 +43382,19 @@ pub unsafe fn RunWasm_MemI32_Sum(execution_tier: TestExecutionTier) {
     );
     // Run 4 trials.
     for i in 0..3i32 {
-        TestingModuleBuilder::RandomizeMemory(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            i.wrapping_mul(33) as u32,
-        );
+        TestingModuleBuilder::RandomizeMemory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), (i * 33) as u32);
         let mut expected: u32 = 0;
-        let mut j = kNumElems.wrapping_sub(1) as usize;
+        let mut j = (kNumElems - 1) as usize;
         while j > 0 {
             expected = expected.wrapping_add(TestingModuleBuilder::ReadMemory::<u32>(
                 WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                 memory.add(j),
             ));
-            j = j.wrapping_sub(1);
+            j -= 1;
         }
         let result = wasm_CommonWasmRunner_ed68f::<u32, i32>::wasm_Call_i32_83328(
             r as *mut wasm_CommonWasmRunner_ed68f<u32, i32>,
-            4i32.wrapping_mul(kNumElems.wrapping_sub(1)),
+            4 * (kNumElems - 1),
         );
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, result);
         rt::check!(_cmp, V8_Fatal, c"expected == result");
@@ -43659,7 +43657,7 @@ pub unsafe fn RunWasm_CheckMachIntsZero(execution_tier: TestExecutionTier) {
         0,
         wasm_CommonWasmRunner_ed68f::<u32, i32>::wasm_Call_i32_83328(
             r as *mut wasm_CommonWasmRunner_ed68f<u32, i32>,
-            kNumElems.wrapping_sub(1).wrapping_mul(4),
+            (kNumElems - 1) * 4,
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == r.Call((kNumElems - 1) * 4)");
@@ -43909,7 +43907,7 @@ pub unsafe fn RunWasm_MemF32_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -43919,7 +43917,7 @@ pub unsafe fn RunWasm_MemF32_Sum(execution_tier: TestExecutionTier) {
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 kSum,
                 LoadStoreOpcodeOf(MachineType::Float32(), true) as u8,
@@ -43935,7 +43933,7 @@ pub unsafe fn RunWasm_MemF32_Sum(execution_tier: TestExecutionTier) {
         0,
         wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
             r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
-            4i32.wrapping_mul(kSize.wrapping_sub(1)),
+            4 * (kSize - 1),
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == r.Call(4 * (kSize - 1))");
@@ -43964,8 +43962,7 @@ pub unsafe fn GenerateAndRunFold_f64(
     let _r = rt::guard(r);
     let memory = TestingModuleBuilder::AddMemoryElems::<f64>(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        (RoundUp_usize((size as usize).wrapping_mul(size_of::<f64>()), kWasmPageSize as isize) / size_of::<usize>())
-            as u32,
+        (RoundUp_usize(size as usize * size_of::<f64>(), kWasmPageSize as isize) / size_of::<usize>()) as u32,
         address_type::kI32,
     );
     for i in 0..size {
@@ -43981,7 +43978,7 @@ pub unsafe fn GenerateAndRunFold_f64(
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(memType, false) as u8,
                 0u8,
                 0u8,
@@ -44008,7 +44005,7 @@ pub unsafe fn GenerateAndRunFold_f64(
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (size_of::<f64>() as i32 & ((1 << 7) - 1)) as u8,
+                size_of::<f64>() as u8 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -44018,7 +44015,7 @@ pub unsafe fn GenerateAndRunFold_f64(
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 kAccum,
                 LoadStoreOpcodeOf(memType, true) as u8,
@@ -44032,7 +44029,7 @@ pub unsafe fn GenerateAndRunFold_f64(
     );
     wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
         r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
-        size_of::<f64>().wrapping_mul(size.wrapping_sub(1) as usize) as i32,
+        (size_of::<f64>() * size.wrapping_sub(1) as usize) as i32,
     );
     TestingModuleBuilder::ReadMemory::<f64>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0))
 }
@@ -44471,7 +44468,7 @@ pub unsafe fn RunWasm_Build_Wasm_Infinite_Loop(execution_tier: TestExecutionTier
                 0,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 7] as *const u8,
             __size_: 7,
         },
@@ -44707,14 +44704,14 @@ pub unsafe fn RunWasm_Build_Wasm_Infinite_Loop_effect(execution_tier: TestExecut
                 kExprLoop as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
                 kExprDrop as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 11] as *const u8,
             __size_: 11,
         },
@@ -44931,7 +44928,7 @@ pub unsafe fn RunWasm_Unreachable0a(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (9i32 & ((1 << 7) - 1)) as u8,
+                9 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0,
                 kExprLocalGet as u8,
@@ -45170,7 +45167,7 @@ pub unsafe fn RunWasm_Unreachable0b(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (7i32 & ((1 << 7) - 1)) as u8,
+                7 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0,
                 kExprUnreachable as u8,
@@ -46072,7 +46069,7 @@ pub unsafe fn RunWasm_Build_Wasm_UnreachableIf1(execution_tier: TestExecutionTie
                 kExprDrop as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 11] as *const u8,
             __size_: 11,
         },
@@ -46773,12 +46770,12 @@ pub unsafe fn RunWasm_BrV_Fallthrough(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (42i32 & ((1 << 7) - 1)) as u8,
+                42 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
@@ -47016,7 +47013,7 @@ pub unsafe fn RunWasm_Infinite_Loop_not_taken1(execution_tier: TestExecutionTier
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (45i32 & ((1 << 7) - 1)) as u8,
+                45 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
         },
@@ -47253,7 +47250,7 @@ pub unsafe fn RunWasm_Infinite_Loop_not_taken2(execution_tier: TestExecutionTier
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (45i32 & ((1 << 7) - 1)) as u8,
+                45 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprElse as u8,
@@ -47264,7 +47261,7 @@ pub unsafe fn RunWasm_Infinite_Loop_not_taken2(execution_tier: TestExecutionTier
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 20] as *const u8,
             __size_: 20,
@@ -47502,7 +47499,7 @@ pub unsafe fn RunWasm_Infinite_Loop_not_taken2_brif(execution_tier: TestExecutio
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (45i32 & ((1 << 7) - 1)) as u8,
+                45 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprBrIf as u8,
@@ -48230,8 +48227,7 @@ pub unsafe fn RunWasm_Int32LoadInt16_signext(execution_tier: TestExecutionTier) 
     );
     let mut i: i32 = 0;
     while i < kNumBytes {
-        let expected =
-            (*memory.offset(i as isize) as i16 | ((*memory.offset(i.wrapping_add(1) as isize) as i16) << 8)) as i32;
+        let expected = (*memory.offset(i as isize) as i16 | ((*memory.offset((i + 1) as isize) as i16) << 8)) as i32;
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected,
             wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
@@ -48240,7 +48236,7 @@ pub unsafe fn RunWasm_Int32LoadInt16_signext(execution_tier: TestExecutionTier) 
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"expected == r.Call(i)");
-        i = i.wrapping_add(2);
+        i += 2;
     }
 }
 
@@ -48472,7 +48468,7 @@ pub unsafe fn RunWasm_Int32LoadInt16_zeroext(execution_tier: TestExecutionTier) 
     );
     let mut i: i32 = 0;
     while i < kNumBytes {
-        let expected = *memory.offset(i as isize) as i32 | ((*memory.offset(i.wrapping_add(1) as isize) as i32) << 8);
+        let expected = *memory.offset(i as isize) as i32 | ((*memory.offset((i + 1) as isize) as i32) << 8);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected,
             wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
@@ -48481,7 +48477,7 @@ pub unsafe fn RunWasm_Int32LoadInt16_zeroext(execution_tier: TestExecutionTier) 
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"expected == r.Call(i)");
-        i = i.wrapping_add(2);
+        i += 2;
     }
 }
 
@@ -48702,7 +48698,7 @@ pub unsafe fn RunWasm_Int32Global(execution_tier: TestExecutionTier) {
                 kExprGlobalSet as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
         },
@@ -48731,7 +48727,7 @@ pub unsafe fn RunWasm_Int32Global(execution_tier: TestExecutionTier) {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected == r.builder().ReadGlobal(*global).to_i32()");
-        i = i.wrapping_add(111111);
+        i += 111111;
     }
 }
 
@@ -48974,7 +48970,7 @@ pub unsafe fn RunWasm_Int32Globals_DontAlias(execution_tier: TestExecutionTier) 
             *(&raw mut globals as *mut *const WasmGlobal).offset(g as isize),
             {
                 rt::local!(v_1, WasmValue);
-                WasmValue::ctor_i32(v_1, 116i32.wrapping_mul(g));
+                WasmValue::ctor_i32(v_1, 116 * g);
                 *v_1
             },
         );
@@ -49010,7 +49006,7 @@ pub unsafe fn RunWasm_Int32Globals_DontAlias(execution_tier: TestExecutionTier) 
                 );
                 rt::check!(_cmp, V8_Fatal, c"expected == r.builder().ReadGlobal(*globals[j]).to_i32()");
             }
-            i = i.wrapping_add(111113);
+            i += 111113;
         }
     }
 }
@@ -49234,7 +49230,7 @@ pub unsafe fn RunWasm_Float32Global(execution_tier: TestExecutionTier) {
                 kExprGlobalSet as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 10] as *const u8,
             __size_: 10,
         },
@@ -49264,7 +49260,7 @@ pub unsafe fn RunWasm_Float32Global(execution_tier: TestExecutionTier) {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected == r.builder().ReadGlobal(*global).to_f32()");
-        i = i.wrapping_add(1111);
+        i += 1111;
     }
 }
 
@@ -49487,7 +49483,7 @@ pub unsafe fn RunWasm_Float64Global(execution_tier: TestExecutionTier) {
                 kExprGlobalSet as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 10] as *const u8,
             __size_: 10,
         },
@@ -49517,7 +49513,7 @@ pub unsafe fn RunWasm_Float64Global(execution_tier: TestExecutionTier) {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"expected == r.builder().ReadGlobal(*global).to_f64()");
-        i = i.wrapping_add(1111);
+        i += 1111;
     }
 }
 
@@ -49744,35 +49740,35 @@ pub unsafe fn RunWasm_MixedGlobals(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0u8,
                 0u8,
                 kExprGlobalSet as u8,
                 1u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Uint32(), false) as u8,
                 0u8,
                 0u8,
                 kExprGlobalSet as u8,
                 2u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float32(), false) as u8,
                 0u8,
                 0u8,
                 kExprGlobalSet as u8,
                 3u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float64(), false) as u8,
                 0u8,
                 0u8,
                 kExprGlobalSet as u8,
                 4u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 30] as *const u8,
             __size_: 30,
         },
@@ -51015,7 +51011,7 @@ pub unsafe fn RunWasm_CallVoid(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                kMemOffset & ((1i32 << 7) - 1) as u8,
+                kMemOffset & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
                 ((kExpected & ((1 << 7) - 1)) | 0x80) as u8,
                 (((kExpected >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -51035,7 +51031,7 @@ pub unsafe fn RunWasm_CallVoid(execution_tier: TestExecutionTier) {
                 kExprCallFunction as u8,
                 WasmFunctionCompiler::function_index(t) as u8,
                 kExprI32Const as u8,
-                kMemOffset & ((1i32 << 7) - 1) as u8,
+                kMemOffset & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
@@ -51762,14 +51758,14 @@ pub unsafe fn RunWasm_Call_Float64Sub(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float64(), false) as u8,
                 0u8,
                 0u8,
                 kExprI32Const as u8,
-                (8i32 & ((1 << 7) - 1)) as u8,
+                8 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float64(), false) as u8,
                 0u8,
                 0u8,
@@ -51778,7 +51774,7 @@ pub unsafe fn RunWasm_Call_Float64Sub(execution_tier: TestExecutionTier) {
                 0u8,
                 0u8,
                 kExprI32Const as u8,
-                ((107i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (107 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((107i32 >> 7) & ((1 << 7) - 1)) as u8,
             ] as *const [u8; 19] as *const u8,
             __size_: 19,
@@ -51835,7 +51831,7 @@ pub unsafe fn factorial_u32(v: u32) -> u32 {
     let mut i = v;
     while i > 1 {
         expected = expected.wrapping_mul(i);
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     expected
 }
@@ -52063,7 +52059,7 @@ pub unsafe fn RunWasm_Regular_Factorial(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52081,7 +52077,7 @@ pub unsafe fn RunWasm_Regular_Factorial(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52095,7 +52091,7 @@ pub unsafe fn RunWasm_Regular_Factorial(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52381,7 +52377,7 @@ pub unsafe fn RunWasm_ReturnCall_Factorial(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52399,7 +52395,7 @@ pub unsafe fn RunWasm_ReturnCall_Factorial(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52413,7 +52409,7 @@ pub unsafe fn RunWasm_ReturnCall_Factorial(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52723,7 +52719,7 @@ pub unsafe fn RunWasm_ReturnCall_MutualFactorial(execution_tier: TestExecutionTi
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52741,7 +52737,7 @@ pub unsafe fn RunWasm_ReturnCall_MutualFactorial(execution_tier: TestExecutionTi
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52760,7 +52756,7 @@ pub unsafe fn RunWasm_ReturnCall_MutualFactorial(execution_tier: TestExecutionTi
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52780,7 +52776,7 @@ pub unsafe fn RunWasm_ReturnCall_MutualFactorial(execution_tier: TestExecutionTi
                 kExprLocalGet as u8,
                 1u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -52794,7 +52790,7 @@ pub unsafe fn RunWasm_ReturnCall_MutualFactorial(execution_tier: TestExecutionTi
                 kExprLocalGet as u8,
                 1u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53117,7 +53113,7 @@ pub unsafe fn RunWasm_ReturnCall_IndirectFactorial(execution_tier: TestExecution
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53141,7 +53137,7 @@ pub unsafe fn RunWasm_ReturnCall_IndirectFactorial(execution_tier: TestExecution
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53155,7 +53151,7 @@ pub unsafe fn RunWasm_ReturnCall_IndirectFactorial(execution_tier: TestExecution
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53458,7 +53454,7 @@ pub unsafe fn RunWasm_ReturnCall_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53476,7 +53472,7 @@ pub unsafe fn RunWasm_ReturnCall_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53490,7 +53486,7 @@ pub unsafe fn RunWasm_ReturnCall_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53821,7 +53817,7 @@ pub unsafe fn RunWasm_ReturnCall_Bounce_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53839,7 +53835,7 @@ pub unsafe fn RunWasm_ReturnCall_Bounce_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53853,7 +53849,7 @@ pub unsafe fn RunWasm_ReturnCall_Bounce_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53880,7 +53876,7 @@ pub unsafe fn RunWasm_ReturnCall_Bounce_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53894,7 +53890,7 @@ pub unsafe fn RunWasm_ReturnCall_Bounce_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53923,7 +53919,7 @@ pub unsafe fn RunWasm_ReturnCall_Bounce_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -53937,7 +53933,7 @@ pub unsafe fn RunWasm_ReturnCall_Bounce_Sum(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -54019,7 +54015,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
         let _code = rt::guard(&raw mut code);
         // Load the arguments.
         for i in 0..num_params {
-            let offset = i.wrapping_add(1).wrapping_mul(kElemSize);
+            let offset = (i + 1).wrapping_mul(kElemSize);
             let mut buf: [u8; 6] = [
                 kExprI32Const as u8,
                 ((offset & ((1 << 7) - 1)) | 0x80) as u8,
@@ -54029,14 +54025,14 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 0,
             ];
             for __i in 0..size_of::<[u8; 6]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
             }
         }
         // Call the selector function.
         {
             let mut buf_2: [u8; 2] = [kExprCallFunction as u8, WasmFunctionCompiler::function_index(f) as u8];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
             }
         }
         // Store the result in a local.
@@ -54044,14 +54040,14 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
         {
             let mut buf_3: [u8; 2] = [kExprLocalSet as u8, local_index];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
             }
         }
         // Store the result in memory.
         {
             let mut buf_4: [u8; 7] = [
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 local_index,
                 LoadStoreOpcodeOf(result, true) as u8,
@@ -54059,7 +54055,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 0,
             ];
             for __i in 0..size_of::<[u8; 7]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_4 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_4 as *mut u8).add(__i));
             }
         }
         // Return the expected value.
@@ -54070,7 +54066,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 ((kExpected >> 7) & ((1 << 7) - 1)) as u8,
             ];
             for __i in 0..size_of::<[u8; 3]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_5 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_5 as *mut u8).add(__i));
             }
         }
         WasmRunnerBase::Build(
@@ -54087,7 +54083,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
             rt::check!(_cmp, V8_Fatal, c"kExpected == r.Call()");
             let size = result.MemSize() as i32;
             for i in 0..size {
-                let base = which.wrapping_add(1).wrapping_mul(kElemSize);
+                let base = (which + 1).wrapping_mul(kElemSize);
                 let expected = TestingModuleBuilder::raw_mem_at_u8(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     base.wrapping_add(i),
@@ -55134,7 +55130,7 @@ pub unsafe fn RunWasm_AddCall(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 local,
@@ -55429,7 +55425,7 @@ pub unsafe fn RunMultiReturnSelect_f64(execution_tier: TestExecutionTier, inputs
     let type_ = ValueType::For(MachineTypeForC_f64());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
+    let kNumParams: usize = rt::len(&raw const storage) - kNumReturns;
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -55512,7 +55508,7 @@ pub unsafe fn RunMultiReturnSelect_f32(execution_tier: TestExecutionTier, inputs
     let type_ = ValueType::For(MachineTypeForC_f32());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
+    let kNumParams: usize = rt::len(&raw const storage) - kNumReturns;
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -55595,7 +55591,7 @@ pub unsafe fn RunMultiReturnSelect_i32(execution_tier: TestExecutionTier, inputs
     let type_ = ValueType::For(MachineTypeForC_i32());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
+    let kNumParams: usize = rt::len(&raw const storage) - kNumReturns;
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -55678,7 +55674,7 @@ pub unsafe fn RunMultiReturnSelect_isize(execution_tier: TestExecutionTier, inpu
     let type_ = ValueType::For(MachineTypeForC_isize());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
+    let kNumParams: usize = rt::len(&raw const storage) - kNumReturns;
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -56816,12 +56812,12 @@ pub unsafe fn RunWasm_ExprBlock2a(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
@@ -57058,12 +57054,12 @@ pub unsafe fn RunWasm_ExprBlock2b(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
@@ -57296,14 +57292,14 @@ pub unsafe fn RunWasm_ExprBlock2c(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprBrIf as u8,
                 0,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
@@ -57536,14 +57532,14 @@ pub unsafe fn RunWasm_ExprBlock2d(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprBrIf as u8,
                 0,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
@@ -57784,65 +57780,65 @@ pub unsafe fn RunWasm_ExprBlock_ManualSwitch(execution_tier: TestExecutionTier) 
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (5i32 & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (15i32 & ((1 << 7) - 1)) as u8,
+                15 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
             ] as *const [u8; 66] as *const u8,
@@ -58127,57 +58123,57 @@ pub unsafe fn RunWasm_ExprBlock_ManualSwitch_brif(execution_tier: TestExecutionT
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprBrIf as u8,
                 0u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprBrIf as u8,
                 0u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprBrIf as u8,
                 0u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprBrIf as u8,
                 0u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (15i32 & ((1 << 7) - 1)) as u8,
+                15 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (5i32 & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Eq as u8,
                 kExprBrIf as u8,
                 0u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                ((99i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (99 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((99i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
             ] as *const [u8; 56] as *const u8,
@@ -58458,10 +58454,10 @@ pub unsafe fn RunWasm_If_nested(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprElse as u8,
                 kExprLocalGet as u8,
@@ -58469,10 +58465,10 @@ pub unsafe fn RunWasm_If_nested(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprEnd as u8,
             ] as *const [u8; 26] as *const u8,
@@ -58714,12 +58710,12 @@ pub unsafe fn RunWasm_ExprBlock_if(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
@@ -58968,12 +58964,12 @@ pub unsafe fn RunWasm_ExprBlock_nested_ifs(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (12i32 & ((1 << 7) - 1)) as u8,
+                12 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
@@ -58983,12 +58979,12 @@ pub unsafe fn RunWasm_ExprBlock_nested_ifs(execution_tier: TestExecutionTier) {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1u8,
                 kExprEnd as u8,
@@ -59264,10 +59260,10 @@ pub unsafe fn RunWasm_SimpleCallIndirect(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((66i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((66i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprCallIndirect as u8,
@@ -59889,10 +59885,10 @@ pub unsafe fn RunWasm_CallIndirect_EmptyTable(execution_tier: TestExecutionTier)
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((66i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((66i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprCallIndirect as u8,
@@ -60181,10 +60177,10 @@ pub unsafe fn RunWasm_CallIndirect_canonical(execution_tier: TestExecutionTier) 
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((77i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprCallIndirect as u8,
@@ -60470,73 +60466,73 @@ pub unsafe fn RunWasm_Regress_PushReturns(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((2i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((3i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((4i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((5i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((6i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((8i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((9i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((11i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((11i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((11i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((11i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((11i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((12i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((12i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((12i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((12i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -60806,14 +60802,14 @@ pub unsafe fn RunWasm_Regress_EnsureArguments(execution_tier: TestExecutionTier)
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -61041,13 +61037,13 @@ pub unsafe fn RunWasm_Regress_PushControl(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -66963,14 +66959,14 @@ pub unsafe fn RunWasm_F32CopySign(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float32(), false) as u8,
                 0,
                 (kMemoryElemInput1 as usize * size_of::<f32>()) as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Float32(), false) as u8,
                 0,
                 (kMemoryElemInput2 as usize * size_of::<f32>()) as u8,
@@ -67044,19 +67040,19 @@ pub unsafe fn CompileCallIndirectMany(tier: TestExecutionTier, param: ValueType)
         for p in 0..num_params {
             let mut buf: [u8; 2] = [kExprLocalGet as u8, p];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
             }
         }
         {
             let mut buf_2: [u8; 2] = [kExprI32Const as u8, 0];
             for __i in 0..size_of::<[u8; 2]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
             }
         }
         {
             let mut buf_3: [u8; 3] = [kExprCallIndirect as u8, 1, 0];
             for __i in 0..size_of::<[u8; 3]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
             }
         }
         WasmFunctionCompiler::Build(t, base_VectorOf_T_256_c0fd9::<u8>(&raw mut code).to_Vector_const_u8_u8());
@@ -67932,7 +67928,7 @@ pub unsafe fn RunWasm_Int32RemS_dead(execution_tier: TestExecutionTier) {
                 kExprI32RemS as u8,
                 kExprDrop as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 8] as *const u8,
             __size_: 8,
         },
@@ -68202,14 +68198,14 @@ pub unsafe fn RunWasm_BrToLoopWithValue(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
                 kExprLocalGet as u8,
                 1u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 1u8,
@@ -68448,7 +68444,7 @@ pub unsafe fn RunWasm_BrToLoopWithoutValue(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 /* dec <0> */ kExprLocalSet as u8,
                 0,
@@ -68685,10 +68681,10 @@ pub unsafe fn RunWasm_LoopsWithValues(execution_tier: TestExecutionTier) {
                 kExprLoop as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
                 kExprEnd as u8,
             ] as *const [u8; 11] as *const u8,
@@ -69140,7 +69136,7 @@ pub unsafe fn RunWasm_InvalidStackAfterBr(execution_tier: TestExecutionTier) {
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
-            __begin_: &[kExprI32Const as u8, (27i32 & ((1 << 7) - 1)) as u8, kExprBr as u8, 0, kExprI32Add as u8]
+            __begin_: &[kExprI32Const as u8, 27 & (1u8 << 7).wrapping_sub(1), kExprBr as u8, 0, kExprI32Add as u8]
                 as *const [u8; 5] as *const u8,
             __size_: 5,
         },
@@ -69363,7 +69359,7 @@ pub unsafe fn RunWasm_InvalidStackAfterReturn(execution_tier: TestExecutionTier)
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
-            __begin_: &[kExprI32Const as u8, (17i32 & ((1 << 7) - 1)) as u8, kExprReturn as u8, kExprI32Add as u8]
+            __begin_: &[kExprI32Const as u8, 17 & (1u8 << 7).wrapping_sub(1), kExprReturn as u8, kExprI32Add as u8]
                 as *const [u8; 4] as *const u8,
             __size_: 4,
         },
@@ -69597,13 +69593,13 @@ pub unsafe fn RunWasm_BranchOverUnreachableCode(execution_tier: TestExecutionTie
                 kExprBlock as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0,
                 kExprI32Add as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 11] as *const u8,
             __size_: 11,
@@ -69846,13 +69842,13 @@ pub unsafe fn RunWasm_BranchOverUnreachableCodeInLoop0(execution_tier: TestExecu
                 kExprLoop as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1,
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 13] as *const u8,
             __size_: 13,
@@ -70094,15 +70090,15 @@ pub unsafe fn RunWasm_BranchOverUnreachableCodeInLoop1(execution_tier: TestExecu
                 kExprLoop as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 15] as *const u8,
             __size_: 15,
@@ -70345,14 +70341,14 @@ pub unsafe fn RunWasm_BranchOverUnreachableCodeInLoop2(execution_tier: TestExecu
                 kExprLoop as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 1,
                 kExprI32Add as u8,
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
@@ -70578,7 +70574,7 @@ pub unsafe fn RunWasm_BlockInsideUnreachable(execution_tier: TestExecutionTier) 
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprReturn as u8,
                 kExprBlock as u8,
                 kVoidCode,
@@ -70806,19 +70802,19 @@ pub unsafe fn RunWasm_IfInsideUnreachable(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (17i32 & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprReturn as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 0,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprReturn as u8,
                 kExprEnd as u8,
             ] as *const [u8; 16] as *const u8,
@@ -71049,7 +71045,7 @@ pub unsafe fn RunWasm_IndirectNull(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -71293,7 +71289,7 @@ pub unsafe fn RunWasm_IndirectNullTyped(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -71343,7 +71339,7 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                 i as u8,
             ];
             for __i in 0..size_of::<[u8; 8]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut init_locals_code, *(&raw mut buf as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut init_locals_code, *(&raw mut buf as *mut u8).add(__i));
             }
         }
         // {write_locals_code} is shared by all code generated in the loop below.
@@ -71353,8 +71349,8 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
         for i in 0..num_locals {
             let mut buf_2: [u8; 8] = [
                 kExprI32Const as u8,
-                (((size_of::<i32>() as i32).wrapping_mul(i.wrapping_add(1)) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((size_of::<i32>() as i32).wrapping_mul(i.wrapping_add(1)) >> 7) & ((1 << 7) - 1)) as u8,
+                (((size_of::<i32>() as i32).wrapping_mul(i + 1) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((size_of::<i32>() as i32).wrapping_mul(i + 1) >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalGet as u8,
                 i as u8,
                 LoadStoreOpcodeOf(type_.base.machine_type(), true) as u8,
@@ -71362,7 +71358,7 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                 0,
             ];
             for __i in 0..size_of::<[u8; 8]>() {
-                vector_JsType::__Cr_push_back_T_7444b(
+                vector_JsType::__Cr_push_back_T_6a5d9(
                     &raw mut write_locals_code,
                     *(&raw mut buf_2 as *mut u8).add(__i),
                 );
@@ -71382,14 +71378,14 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, type_);
                 }
                 rt::local!(code, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(code, &raw const init_locals_code);
+                vector_JsType::__Cr_ctor_T_02379(code, &raw const init_locals_code);
                 let _code = rt::guard(code);
                 {
                     // Store the result of the binary operation at memory[0].
                     // Return 0.
                     let mut buf_3: [u8; 12] = [
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprLocalGet as u8,
                         lhs as u8,
                         kExprLocalGet as u8,
@@ -71399,13 +71395,13 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                         0,
                         0,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                     ];
                     for __i in 0..size_of::<[u8; 12]>() {
-                        vector_JsType::__Cr_push_back_T_7444b(code, *(&raw mut buf_3 as *mut u8).add(__i));
+                        vector_JsType::__Cr_push_back_T_6a5d9(code, *(&raw mut buf_3 as *mut u8).add(__i));
                     }
                 }
-                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                     code,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(code)),
                     vector_JsType::begin(&raw mut write_locals_code),
@@ -71426,7 +71422,7 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                             } else if i == rhs {
                                 rhs_value
                             } else {
-                                i.wrapping_add(47)
+                                i + 47
                             };
                             WriteLittleEndianValue::<i32>(memory.offset(i as isize), value);
                         }
@@ -71465,11 +71461,11 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                             } else if i == rhs {
                                 rhs_value
                             } else {
-                                i.wrapping_add(47)
+                                i + 47
                             };
                             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                                 value,
-                                ReadLittleEndianValue::<i32>(memory.offset(i.wrapping_add(1) as isize)),
+                                ReadLittleEndianValue::<i32>(memory.offset((i + 1) as isize)),
                             );
                             rt::check!(_cmp, V8_Fatal, c"value == ReadLittleEndianValue<ctype>(&memory[i + 1])");
                         }
@@ -71504,7 +71500,7 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                 i as u8,
             ];
             for __i in 0..size_of::<[u8; 8]>() {
-                vector_JsType::__Cr_push_back_T_7444b(&raw mut init_locals_code, *(&raw mut buf as *mut u8).add(__i));
+                vector_JsType::__Cr_push_back_T_6a5d9(&raw mut init_locals_code, *(&raw mut buf as *mut u8).add(__i));
             }
         }
         // {write_locals_code} is shared by all code generated in the loop below.
@@ -71514,8 +71510,8 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
         for i in 0..num_locals {
             let mut buf_2: [u8; 8] = [
                 kExprI32Const as u8,
-                (((size_of::<isize>() as i32).wrapping_mul(i.wrapping_add(1)) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((size_of::<isize>() as i32).wrapping_mul(i.wrapping_add(1)) >> 7) & ((1 << 7) - 1)) as u8,
+                (((size_of::<isize>() as i32).wrapping_mul(i + 1) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((size_of::<isize>() as i32).wrapping_mul(i + 1) >> 7) & ((1 << 7) - 1)) as u8,
                 kExprLocalGet as u8,
                 i as u8,
                 LoadStoreOpcodeOf(type_.base.machine_type(), true) as u8,
@@ -71523,7 +71519,7 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                 0,
             ];
             for __i in 0..size_of::<[u8; 8]>() {
-                vector_JsType::__Cr_push_back_T_7444b(
+                vector_JsType::__Cr_push_back_T_6a5d9(
                     &raw mut write_locals_code,
                     *(&raw mut buf_2 as *mut u8).add(__i),
                 );
@@ -71543,14 +71539,14 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                     WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, type_);
                 }
                 rt::local!(code, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(code, &raw const init_locals_code);
+                vector_JsType::__Cr_ctor_T_02379(code, &raw const init_locals_code);
                 let _code = rt::guard(code);
                 {
                     // Store the result of the binary operation at memory[0].
                     // Return 0.
                     let mut buf_3: [u8; 12] = [
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                         kExprLocalGet as u8,
                         lhs as u8,
                         kExprLocalGet as u8,
@@ -71560,13 +71556,13 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                         0,
                         0,
                         kExprI32Const as u8,
-                        (0i32 & ((1 << 7) - 1)) as u8,
+                        0 & (1u8 << 7).wrapping_sub(1),
                     ];
                     for __i in 0..size_of::<[u8; 12]>() {
-                        vector_JsType::__Cr_push_back_T_7444b(code, *(&raw mut buf_3 as *mut u8).add(__i));
+                        vector_JsType::__Cr_push_back_T_6a5d9(code, *(&raw mut buf_3 as *mut u8).add(__i));
                     }
                 }
-                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_d2ea9(
                     code,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(code)),
                     vector_JsType::begin(&raw mut write_locals_code),
@@ -71587,7 +71583,7 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                             } else if i == rhs {
                                 rhs_value
                             } else {
-                                i.wrapping_add(47) as isize
+                                (i + 47) as isize
                             };
                             WriteLittleEndianValue::<isize>(memory.offset(i as isize), value);
                         }
@@ -71625,11 +71621,11 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                             } else if i == rhs {
                                 rhs_value
                             } else {
-                                i.wrapping_add(47) as isize
+                                (i + 47) as isize
                             };
                             let _cmp = CmpEQImpl_isize_isize(
                                 value,
-                                ReadLittleEndianValue::<isize>(memory.offset(i.wrapping_add(1) as isize)),
+                                ReadLittleEndianValue::<isize>(memory.offset((i + 1) as isize)),
                             );
                             rt::check!(_cmp, V8_Fatal, c"value == ReadLittleEndianValue<ctype>(&memory[i + 1])");
                         }
@@ -72841,9 +72837,7 @@ pub struct RunWasm_I32ShrSOnDifferentRegisters_Lambda {
 
 impl RunWasm_I32ShrSOnDifferentRegisters_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: i32, rhs: i32, trap: *mut bool) -> i32 {
-        lhs.wrapping_shr((rhs & 31) as u32)
-    }
+    pub unsafe fn call(this: *const Self, lhs: i32, rhs: i32, trap: *mut bool) -> i32 { lhs >> (rhs & 31) }
 }
 
 #[repr(C)]
@@ -73082,9 +73076,7 @@ pub struct RunWasm_I32ShrUOnDifferentRegisters_Lambda {
 
 impl RunWasm_I32ShrUOnDifferentRegisters_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: i32, rhs: i32, trap: *mut bool) -> u32 {
-        (lhs as u32).wrapping_shr((rhs & 31) as u32)
-    }
+    pub unsafe fn call(this: *const Self, lhs: i32, rhs: i32, trap: *mut bool) -> u32 { lhs as u32 >> (rhs & 31) }
 }
 
 #[repr(C)]
@@ -75247,9 +75239,7 @@ pub struct RunWasm_I64ShrSOnDifferentRegisters_Lambda {
 
 impl RunWasm_I64ShrSOnDifferentRegisters_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: isize, rhs: isize, trap: *mut bool) -> isize {
-        lhs.wrapping_shr((rhs & 63) as u32)
-    }
+    pub unsafe fn call(this: *const Self, lhs: isize, rhs: isize, trap: *mut bool) -> isize { lhs >> (rhs & 63) }
 }
 
 #[repr(C)]
@@ -75489,7 +75479,7 @@ pub struct RunWasm_I64ShrUOnDifferentRegisters_Lambda {
 impl RunWasm_I64ShrUOnDifferentRegisters_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs: isize, rhs: isize, trap: *mut bool) -> usize {
-        (lhs as usize).wrapping_shr((rhs & 63) as u32)
+        lhs as usize >> (rhs & 63)
     }
 }
 

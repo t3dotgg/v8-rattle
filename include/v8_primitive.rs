@@ -574,7 +574,7 @@ pub struct String__ValueView {
 
 impl String__ValueView {
     #[inline(always)]
-    pub unsafe fn data16_(&self) -> *mut *const u16 { (&raw const *self as *mut u8).add(8) as *mut *const u16 }
+    pub unsafe fn data16_(&self) -> *mut *const u16 { &raw const self.data8_ as *mut *const u16 }
 }
 
 impl rt::Destroy for String__ValueView {
@@ -716,7 +716,7 @@ impl String_ {
         if wrapper == kNullAddress {
             return std::ptr::null_mut::<String__ExternalStringResourceBase>();
         }
-        *(wrapper.wrapping_add(Internals::kExternalStringResourceWrapperResourceOffset as usize)
+        *((wrapper + Internals::kExternalStringResourceWrapperResourceOffset as usize)
             as *const *mut String__ExternalStringResourceBase)
     }
 

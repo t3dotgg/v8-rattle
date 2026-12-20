@@ -148,7 +148,7 @@ impl __specialized_algorithm___copy_14b5 {
                 __result.__ctz_ = (ddn.wrapping_add(__result.__ctz_ as usize) % bits_per_word as usize) as u32;
                 dn = dn.wrapping_sub(ddn as isize);
                 if dn > 0 {
-                    m = __trailing_mask_usize((bits_per_word as isize).wrapping_sub(dn) as u32);
+                    m = __trailing_mask_usize((bits_per_word as isize - dn) as u32);
                     *__result.__seg_ &= !m;
                     *__result.__seg_ |= b.wrapping_shr((__first.__ctz_ as usize).wrapping_add(ddn) as u32);
                     __result.__ctz_ = dn as u32;

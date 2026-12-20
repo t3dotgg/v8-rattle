@@ -78,7 +78,7 @@ impl DebugStackTraceIterator {
         Self::Advance(this);
         while !Self::Done(this) && index > 0 {
             Self::Advance(this);
-            index = index.wrapping_sub(1);
+            index -= 1;
         }
     }
 

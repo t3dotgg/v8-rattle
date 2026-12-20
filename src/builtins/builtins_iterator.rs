@@ -335,7 +335,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             if !Builtin_Impl_MathSumPrecise_Lambda_43::call(&raw const int_visitor, Smi::ToInt(obj)) {
                                 break;
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                     } else if kind == HOLEY_SMI_ELEMENTS {
                         let smi_elements = internal_Cast_T_SourceLocation_520_cef79::<FixedArrayBase, FixedArray>(
@@ -364,7 +364,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             ) {
                                 break;
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                     } else if kind == PACKED_DOUBLE_ELEMENTS {
                         let double_elements = internal_Cast_T_SourceLocation_520_cef79::<
@@ -381,7 +381,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             ) {
                                 break;
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                     } else if kind == HOLEY_DOUBLE_ELEMENTS {
                         let double_elements = internal_Cast_T_SourceLocation_520_cef79::<
@@ -415,7 +415,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             ) {
                                 break;
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                     } else {
                         let fast_elements = internal_Cast_T_SourceLocation_520_cef79::<FixedArrayBase, FixedArray>(
@@ -448,7 +448,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                                     break;
                                 }
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                     }
                 }
@@ -456,7 +456,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                     CloseFreshArrayIterator(
                         isolate,
                         DirectHandle::<JSReceiver>::new_T_669::<JSArray>(array),
-                        i.wrapping_add(1) as f64,
+                        (i + 1) as f64,
                     );
                     return MaybeDirectHandle::<Object>::new();
                 }
@@ -570,7 +570,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         let val = base_ReadUnalignedValue_usize_28_77a81::<u8>(
                             (JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                                 as usize)
-                                .wrapping_add(i.wrapping_mul(size_of::<u8>())),
+                                .wrapping_add(i * size_of::<u8>()),
                         );
                         let cast = internal_IterableForEach_0_Lambda_Lambda_Lambda_Lambda_343_a3f0b {
                             _empty: 0,
@@ -586,7 +586,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -598,7 +598,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -619,7 +619,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         let val = base_ReadUnalignedValue_usize_28_77a81::<i8>(
                             (JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                                 as usize)
-                                .wrapping_add(i.wrapping_mul(size_of::<i8>())),
+                                .wrapping_add(i * size_of::<i8>()),
                         );
                         let cast = internal_IterableForEach_0_Lambda_Lambda_Lambda_Lambda_343_a3f0b {
                             _empty: 0,
@@ -635,7 +635,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -647,7 +647,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -684,7 +684,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -696,7 +696,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -733,7 +733,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -745,7 +745,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -782,7 +782,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -794,7 +794,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -831,7 +831,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -843,7 +843,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -866,7 +866,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         let val = base_ReadUnalignedValue_usize_28_77a81::<u8>(
                             (JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                                 as usize)
-                                .wrapping_add(i.wrapping_mul(size_of::<u8>())),
+                                .wrapping_add(i * size_of::<u8>()),
                         );
                         let cast = internal_IterableForEach_0_Lambda_Lambda_Lambda_Lambda_343_a3f0b {
                             _empty: 0,
@@ -882,7 +882,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -894,7 +894,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -931,7 +931,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -943,7 +943,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -980,7 +980,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -992,7 +992,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -1022,7 +1022,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -1034,7 +1034,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                         } else {
                             len
                         };
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -1413,13 +1413,13 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                                 break;
                             }
                         }
-                        current_index = current_index.wrapping_add(1);
+                        current_index += 1;
                     }
                 }
                 if current_index < capacity {
                     JSCollectionIterator::set_index(
                         set_iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSCollectionIterator,
-                        Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(current_index.wrapping_add(1)).base),
+                        Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(current_index + 1).base),
                         UPDATE_WRITE_BARRIER,
                     );
                     IteratorClose(isolate, iterator);
@@ -1672,7 +1672,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                         let val = base_ReadUnalignedValue_usize_28_77a81::<u8>(
                             (JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                                 as usize)
-                                .wrapping_add(i.wrapping_mul(size_of::<u8>())),
+                                .wrapping_add(i * size_of::<u8>()),
                         );
                         let cast = internal_IterableForEach_1_Lambda_Lambda_Lambda_Lambda_343_e3b5f {
                             _empty: 0,
@@ -1688,7 +1688,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -1709,7 +1709,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -1730,7 +1730,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                         let val = base_ReadUnalignedValue_usize_28_77a81::<i8>(
                             (JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                                 as usize)
-                                .wrapping_add(i.wrapping_mul(size_of::<i8>())),
+                                .wrapping_add(i * size_of::<i8>()),
                         );
                         let cast = internal_IterableForEach_1_Lambda_Lambda_Lambda_Lambda_343_e3b5f {
                             _empty: 0,
@@ -1746,7 +1746,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -1767,7 +1767,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -1804,7 +1804,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -1825,7 +1825,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -1862,7 +1862,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -1883,7 +1883,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -1920,7 +1920,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -1941,7 +1941,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -1978,7 +1978,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -1999,7 +1999,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -2022,7 +2022,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                         let val = base_ReadUnalignedValue_usize_28_77a81::<u8>(
                             (JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                                 as usize)
-                                .wrapping_add(i.wrapping_mul(size_of::<u8>())),
+                                .wrapping_add(i * size_of::<u8>()),
                         );
                         let cast = internal_IterableForEach_1_Lambda_Lambda_Lambda_Lambda_343_e3b5f {
                             _empty: 0,
@@ -2038,7 +2038,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -2059,7 +2059,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -2096,7 +2096,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -2117,7 +2117,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -2154,7 +2154,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -2175,7 +2175,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,
@@ -2205,7 +2205,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             CloseFreshArrayIterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::new_T_669::<JSTypedArray>(typed_array),
-                                i.wrapping_add(1) as f64,
+                                (i + 1) as f64,
                             );
                             return MaybeDirectHandle::<Object>::new();
                         }
@@ -2226,7 +2226,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                             Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kTypedArrayDetachedErrorOperation, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"iteration".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                             return MaybeDirectHandle::<Object>::new();
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return MaybeDirectHandle::<Object>::new_T_263::<Object>(Isolate::root_handle(
                         isolate,

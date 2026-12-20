@@ -391,20 +391,20 @@ impl ParserBase_Parser {
         if (*labels).is_null() {
             *labels = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
                 Self::zone(this),
-                ZoneList::<*const AstRawString>::new_i32(1, Self::zone(this)),
+                ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
             );
             *own_labels = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
                 Self::zone(this),
-                ZoneList::<*const AstRawString>::new_i32(1, Self::zone(this)),
+                ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
             );
         } else if (*own_labels).is_null() {
             *own_labels = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
                 Self::zone(this),
-                ZoneList::<*const AstRawString>::new_i32(1, Self::zone(this)),
+                ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
             );
         }
-        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(*labels, label, Self::zone(this));
-        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(*own_labels, label, Self::zone(this));
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(*labels, label, Self::zone(this));
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(*own_labels, label, Self::zone(this));
     }
 
     #[inline]
@@ -2117,7 +2117,7 @@ impl ParserBase_Parser {
             }
             parse_property_kind::kValue => {
                 if !(*prop_info).is_computed_name
-                    && Scanner::CurrentLiteralEquals_10(Self::scanner(this), c"__proto__".as_ptr() as *const [i8; 10])
+                    && Scanner::CurrentLiteralEquals_10(Self::scanner(this), rt::literal(b"__proto__\0"))
                 {
                     if *has_seen_proto {
                         ExpressionScope::<ParserTypes_Parser, Parser>::RecordExpressionError(
@@ -3972,7 +3972,7 @@ impl ParserBase_Parser {
                         Self::impl_(this) as *mut Self,
                         *Scanner::peek_location((*this).scanner_),
                         message_template::kDeclarationMissingInitializer,
-                        c"using".as_ptr() as *const [i8; 6],
+                        rt::literal(b"using\0"),
                     );
                     return;
                 }
@@ -5250,7 +5250,7 @@ impl ParserBase_Parser {
         while Self::peek(this) == Token::kString {
             let mut use_strict = false;
             let token_loc = *Scanner::peek_location(Self::scanner(this));
-            if Scanner::NextLiteralExactlyEquals_11(Self::scanner(this), c"use strict".as_ptr() as *const [i8; 11]) {
+            if Scanner::NextLiteralExactlyEquals_11(Self::scanner(this), rt::literal(b"use strict\0")) {
                 use_strict = true;
             }
             let stat = Self::internal_ParseStatementListItem_46090(this);
@@ -5273,7 +5273,7 @@ impl ParserBase_Parser {
                         Self::impl_(this) as *mut Self,
                         token_loc,
                         message_template::kIllegalLanguageModeDirective,
-                        c"use strict".as_ptr() as *const [i8; 11],
+                        rt::literal(b"use strict\0"),
                     );
                     return;
                 }
@@ -5631,7 +5631,7 @@ impl ParserBase_Parser {
             Scope::set_start_position(Self::scope(this), (*Scanner::location(Self::scanner(this))).beg_pos);
             let block = AstNodeFactory::NewBlock(Self::factory(this), 1, false);
             let body = Self::internal_ParseFunctionDeclaration_8f0d4(this);
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(Block::statements(block), body, Self::zone(this));
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(Block::statements(block), body, Self::zone(this));
             Scope::set_end_position(Self::scope(this), Self::end_position(this));
             Block::set_scope(block, Scope::FinalizeBlockScope(Self::scope(this)));
             &raw mut (*block).base.base
@@ -6175,7 +6175,7 @@ impl ParserBase_Parser {
                 }
                 let clause = AstNodeFactory::NewCaseClause(Self::factory(this), label, &raw const statements);
                 Parser::RecordCaseClauseSourceRange(Self::impl_(this), clause, &raw const clause_range);
-                ZoneList::<*mut CaseClause>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*mut CaseClause>::internal_Add_T_Zone_ptr_b3f8d(
                     SwitchStatement::cases(switch_statement),
                     clause,
                     Self::zone(this),
@@ -6661,7 +6661,7 @@ impl ParserBase_Parser {
                 &raw mut body_block,
                 &raw mut each_variable,
             );
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(body_block),
                 body,
                 Self::zone(this),
@@ -6681,7 +6681,7 @@ impl ParserBase_Parser {
         init_block = Parser::CreateForEachStatementTDZ(Self::impl_(this), init_block, for_info);
         // Parsed for-in loop w/ variable declarations.
         if !Parser::IsNull::<Block>(init_block) {
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(init_block),
                 &raw mut (*loop_).base.base.base,
                 Self::zone(this),
@@ -6821,8 +6821,8 @@ impl ParserBase_Parser {
             //   }
             //
             let block = AstNodeFactory::NewBlock(Self::factory(this), 2, false);
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(Block::statements(block), init, Self::zone(this));
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(Block::statements(block), init, Self::zone(this));
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(block),
                 &raw mut (*loop_).base.base.base,
                 Self::zone(this),
@@ -6960,7 +6960,7 @@ impl ParserBase_Parser {
                     Self::impl_(this) as *mut Self,
                     for_info.parsing_result.bindings_loc,
                     message_template::kForInOfLoopMultiBindings,
-                    c"for-await-of".as_ptr() as *const [i8; 13],
+                    rt::literal(b"for-await-of\0"),
                 );
                 return std::ptr::null_mut::<Statement>();
             }
@@ -6970,7 +6970,7 @@ impl ParserBase_Parser {
                     Self::impl_(this) as *mut Self,
                     for_info.parsing_result.first_initializer_loc,
                     message_template::kForInOfLoopInitializer,
-                    c"for-await-of".as_ptr() as *const [i8; 13],
+                    rt::literal(b"for-await-of\0"),
                 );
                 return std::ptr::null_mut::<Statement>();
             }
@@ -7056,7 +7056,7 @@ impl ParserBase_Parser {
                     &raw mut body_block,
                     &raw mut each_variable,
                 );
-                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                     Block::statements(body_block),
                     body,
                     Self::zone(this),
@@ -7084,7 +7084,7 @@ impl ParserBase_Parser {
         let for_scope = Scope::FinalizeBlockScope(Self::scope(this));
         // Parsed for-in loop w/ variable declarations.
         if !Parser::IsNull::<Block>(init_block) {
-            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_b3f8d(
                 Block::statements(init_block),
                 &raw mut (*loop_).base.base.base.base,
                 Self::zone(this),
@@ -7278,20 +7278,20 @@ impl ParserBase_PreParser {
         if (*labels).is_null() {
             *labels = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
                 Self::zone(this),
-                ZoneList::<*const AstRawString>::new_i32(1, Self::zone(this)),
+                ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
             );
             *own_labels = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
                 Self::zone(this),
-                ZoneList::<*const AstRawString>::new_i32(1, Self::zone(this)),
+                ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
             );
         } else if (*own_labels).is_null() {
             *own_labels = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
                 Self::zone(this),
-                ZoneList::<*const AstRawString>::new_i32(1, Self::zone(this)),
+                ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(1, Self::zone(this)),
             );
         }
-        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(*labels, label, Self::zone(this));
-        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(*own_labels, label, Self::zone(this));
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(*labels, label, Self::zone(this));
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_b3f8d(*own_labels, label, Self::zone(this));
     }
 
     #[inline]
@@ -8959,7 +8959,7 @@ impl ParserBase_PreParser {
             }
             parse_property_kind::kValue => {
                 if !(*prop_info).is_computed_name
-                    && Scanner::CurrentLiteralEquals_10(Self::scanner(this), c"__proto__".as_ptr() as *const [i8; 10])
+                    && Scanner::CurrentLiteralEquals_10(Self::scanner(this), rt::literal(b"__proto__\0"))
                 {
                     if *has_seen_proto {
                         <ExpressionScope<ParserTypes_PreParser>>::RecordExpressionError(
@@ -10755,7 +10755,7 @@ impl ParserBase_PreParser {
                     Self::impl_(this) as *mut Self,
                     *Scanner::peek_location((*this).scanner_),
                     message_template::kDeclarationMissingInitializer,
-                    c"using".as_ptr() as *const [i8; 6],
+                    rt::literal(b"using\0"),
                 );
                 return;
             }
@@ -12020,7 +12020,7 @@ impl ParserBase_PreParser {
         while Self::peek(this) == Token::kString {
             let mut use_strict = false;
             let token_loc = *Scanner::peek_location(Self::scanner(this));
-            if Scanner::NextLiteralExactlyEquals_11(Self::scanner(this), c"use strict".as_ptr() as *const [i8; 11]) {
+            if Scanner::NextLiteralExactlyEquals_11(Self::scanner(this), rt::literal(b"use strict\0")) {
                 use_strict = true;
             }
             let mut stat = Self::internal_ParseStatementListItem_c9402(this);
@@ -12042,7 +12042,7 @@ impl ParserBase_PreParser {
                         Self::impl_(this) as *mut Self,
                         token_loc,
                         message_template::kIllegalLanguageModeDirective,
-                        c"use strict".as_ptr() as *const [i8; 11],
+                        rt::literal(b"use strict\0"),
                     );
                     return;
                 }
@@ -13589,7 +13589,7 @@ impl ParserBase_PreParser {
                     Self::impl_(this) as *mut Self,
                     for_info.parsing_result.bindings_loc,
                     message_template::kForInOfLoopMultiBindings,
-                    c"for-await-of".as_ptr() as *const [i8; 13],
+                    rt::literal(b"for-await-of\0"),
                 );
                 return PreParser::NullStatement();
             }
@@ -13599,7 +13599,7 @@ impl ParserBase_PreParser {
                     Self::impl_(this) as *mut Self,
                     for_info.parsing_result.first_initializer_loc,
                     message_template::kForInOfLoopInitializer,
-                    c"for-await-of".as_ptr() as *const [i8; 13],
+                    rt::literal(b"for-await-of\0"),
                 );
                 return PreParser::NullStatement();
             }
@@ -14903,7 +14903,10 @@ impl<Impl: Copy, T: Copy> ParserBase_ForInfo<Impl, T> {
         parser: *mut ParserBase<Impl, U, V, W, X, Y>,
     ) -> Self {
         Self {
-            bound_names: ZoneList::<*const AstRawString>::new_i32(1, ParserBase::<Impl, U, V, W, X, Y>::zone(parser)),
+            bound_names: ZoneList::<*const AstRawString>::internal_new_i32_Zone_ptr_73e29(
+                1,
+                ParserBase::<Impl, U, V, W, X, Y>::zone(parser),
+            ),
             mode: ForEachStatement::ENUMERATE,
             position: kNoSourcePosition,
             parsing_result: ParserBase_DeclarationParsingResult::<Impl, T>::new(),

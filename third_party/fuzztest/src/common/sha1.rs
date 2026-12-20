@@ -41,7 +41,7 @@ pub unsafe fn sha1_init(s: *mut sha1nfo) {
 }
 
 pub unsafe fn sha1_rol32(number: u32, bits: u8) -> u32 {
-    number.wrapping_shl(bits as u32) | number.wrapping_shr(32i32.wrapping_sub(bits as i32) as u32)
+    number.wrapping_shl(bits as u32) | number.wrapping_shr((32 - bits as i32) as u32)
 }
 
 pub unsafe fn sha1_hashBlock(s: *mut sha1nfo) {
@@ -54,9 +54,9 @@ pub unsafe fn sha1_hashBlock(s: *mut sha1nfo) {
     let mut i: u8 = 0;
     while i < 80 {
         if i >= 16 {
-            t = *(&raw mut (*s).buffer as *mut u32).offset(((i as i32).wrapping_add(13) & 15) as isize)
-                ^ *(&raw mut (*s).buffer as *mut u32).offset(((i as i32).wrapping_add(8) & 15) as isize)
-                ^ *(&raw mut (*s).buffer as *mut u32).offset(((i as i32).wrapping_add(2) & 15) as isize)
+            t = *(&raw mut (*s).buffer as *mut u32).offset(((i as i32 + 13) & 15) as isize)
+                ^ *(&raw mut (*s).buffer as *mut u32).offset(((i as i32 + 8) & 15) as isize)
+                ^ *(&raw mut (*s).buffer as *mut u32).offset(((i as i32 + 2) & 15) as isize)
                 ^ *(&raw mut (*s).buffer as *mut u32).offset((i & 15) as isize);
             *(&raw mut (*s).buffer as *mut u32).offset((i & 15) as isize) = sha1_rol32(t, 1);
         }
@@ -79,7 +79,7 @@ pub unsafe fn sha1_hashBlock(s: *mut sha1nfo) {
         c = sha1_rol32(b, 30);
         b = a;
         a = t;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let p_1 = &raw mut (*s).state[0];
     *p_1 = (*p_1).wrapping_add(a);
@@ -153,11 +153,13 @@ pub unsafe fn sha1_result(s: *mut sha1nfo) -> *mut u8 {
                 | ((*(&raw mut (*s).state as *mut u32).offset(i as isize) << 8) & 0x00ff0000)
                 | ((*(&raw mut (*s).state as *mut u32).offset(i as isize) >> 8) & 0x0000ff00)
                 | ((*(&raw mut (*s).state as *mut u32).offset(i as isize) >> 24) & 0x000000ff);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Return pointer to hash (20 characters)
     &raw mut (*s).state as *mut u8
 }
+
+const _: () = assert!(kShaDigestLength == 20);
 
 /// Computes the SHA1 hash of the data given by `data` and `len`, and writes the
 /// result to `out`. `out` must have at least `kShaDigestLength` bytes of space.

@@ -127,7 +127,7 @@ impl compiler_PersistentMap_7814f<i32> {
         while i < length {
             *PersistentMap_i32_i32_FocusedTree::path(tree, i) =
                 *__Cr_array_b7f31::<*const PersistentMap_i32_i32_FocusedTree, 32>::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
@@ -234,7 +234,7 @@ impl compiler_PersistentMap_7814f<u32, PersistentMapTest_Zip_Test_TestBody_bad_h
         while i < length {
             *PersistentMap_i32_u32_bad_hash_FocusedTree::path(tree, i) =
                 *__Cr_array_b7f31::<*const PersistentMap_i32_u32_bad_hash_FocusedTree, 32>::op_index(path, i as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }

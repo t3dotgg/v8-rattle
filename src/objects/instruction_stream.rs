@@ -606,25 +606,27 @@ impl InstructionStream {
     pub const ISTREAM_FIELDS_StartOffset: InstructionStream_Enum = (size_of::<TrustedObject>() - 1) as u32;
     pub const kCodeOffset: InstructionStream_Enum = Self::ISTREAM_FIELDS_StartOffset + 1;
     pub const kCodeOffsetEnd: InstructionStream_Enum =
-        (Self::kCodeOffset as usize + kProtectedPointerSize as usize - 1) as u32;
+        Self::kCodeOffset.wrapping_add(kProtectedPointerSize as u32).wrapping_sub(1);
     pub const kRelocationInfoOffset: InstructionStream_Enum = Self::kCodeOffsetEnd + 1;
     pub const kRelocationInfoOffsetEnd: InstructionStream_Enum =
-        (Self::kRelocationInfoOffset as usize + kProtectedPointerSize as usize - 1) as u32;
+        Self::kRelocationInfoOffset.wrapping_add(kProtectedPointerSize as u32).wrapping_sub(1);
     pub const kDataStart: InstructionStream_Enum = Self::kRelocationInfoOffsetEnd + 1;
-    pub const kDataStartEnd: InstructionStream_Enum = (Self::kDataStart as usize + 0 - 1) as u32;
+    pub const kDataStartEnd: InstructionStream_Enum = Self::kDataStart.wrapping_add(0).wrapping_sub(1);
     pub const kBodySizeOffset: InstructionStream_Enum = Self::kDataStartEnd + 1;
     pub const kBodySizeOffsetEnd: InstructionStream_Enum =
-        (Self::kBodySizeOffset as usize + kUInt32Size as usize - 1) as u32;
+        Self::kBodySizeOffset.wrapping_add(kUInt32Size as u32).wrapping_sub(1);
     pub const kConstantPoolOffsetOffset: InstructionStream_Enum = Self::kBodySizeOffsetEnd + 1;
     pub const kConstantPoolOffsetOffsetEnd: InstructionStream_Enum =
-        (Self::kConstantPoolOffsetOffset as usize + 0 - 1) as u32;
+        Self::kConstantPoolOffsetOffset.wrapping_add(0).wrapping_sub(1);
     pub const kUnalignedSize: InstructionStream_Enum = Self::kConstantPoolOffsetOffsetEnd + 1;
-    pub const kUnalignedSizeEnd: InstructionStream_Enum = (Self::kUnalignedSize as usize
-        + (((Self::kUnalignedSize as usize + kObjectAlignmentMask as usize) & !kObjectAlignmentMask as usize)
-            - Self::kUnalignedSize as usize)
-        - 1) as u32;
+    pub const kUnalignedSizeEnd: InstructionStream_Enum = Self::kUnalignedSize
+        .wrapping_add(
+            (Self::kUnalignedSize.wrapping_add(kObjectAlignmentMask as u32) & !kObjectAlignmentMask as u32)
+                .wrapping_sub(Self::kUnalignedSize),
+        )
+        .wrapping_sub(1);
     pub const kHeaderSize: InstructionStream_Enum = Self::kUnalignedSizeEnd + 1;
-    pub const kHeaderSizeEnd: InstructionStream_Enum = (Self::kHeaderSize as usize + 0 - 1) as u32;
+    pub const kHeaderSizeEnd: InstructionStream_Enum = Self::kHeaderSize.wrapping_add(0).wrapping_sub(1);
 
     /// We do two things to ensure kCodeAlignment of the entry address:
     /// 1) Add kCodeAlignmentMinusCodeHeader padding once in the beginning of every

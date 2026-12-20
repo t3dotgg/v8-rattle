@@ -9,7 +9,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__functional::function::__Cr_function_fn_a6b8c;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_DebugScriptScope};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::ast::modules::SourceTextModuleDescriptor;
 use crate::src::base::logging::{CmpLTImpl_i32_i32, V8_Fatal};
@@ -18,8 +18,8 @@ use crate::src::builtins::accessors::Accessors;
 use crate::src::common::globals::{
     AllocationHint, BLOCK_SCOPE, CATCH_SCOPE, CLASS_SCOPE, CONTEXT, EVAL_SCOPE, FUNCTION_SCOPE, InitializationFlag,
     LOCAL, LOOKUP, MODULE, MODULE_SCOPE, MaybeAssignedFlag, PARAMETER, REPL_GLOBAL, REPL_MODE_SCOPE, SCRIPT_SCOPE,
-    SHADOW_REALM_SCOPE, ShouldThrow, UNALLOCATED, VariableAllocationInfo, VariableMode, WITH_SCOPE, allocation_type,
-    kAcquireLoad, kDontThrow, kNoSourcePosition, kNotAssigned, variable_allocation_info, variable_mode,
+    SHADOW_REALM_SCOPE, ShouldThrow, UNALLOCATED, VariableMode, WITH_SCOPE, allocation_type, kAcquireLoad, kDontThrow,
+    kNoSourcePosition, kNotAssigned, variable_allocation_info, variable_mode,
 };
 use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpLTImpl_u32_u32};
 use crate::src::debug::debug::BreakLocation;
@@ -605,7 +605,7 @@ impl ScopeIterator {
             Self::Next(this);
         }
         while !Self::Done(this) && scope_number > 0 {
-            scope_number = scope_number.wrapping_sub(1);
+            scope_number -= 1;
             Self::Next(this);
             while !Self::Done(this) && Self::ShouldIgnore(this) {
                 Self::Next(this);
@@ -1317,12 +1317,11 @@ impl ScopeIterator {
             // TODO(bmeurer): We should refactor the general variable lookup
             // around "this", since the current way is rather hacky when the
             // receiver is context-allocated.
-            let mut parts = DebugScriptScope::receiver_info(&Self::current_scope(this));
-            let this_alloc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts);
-            let this_index = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts);
-            let receiver: Handle<Object> = if *this_alloc == variable_allocation_info::CONTEXT {
+            let pair { first: this_alloc, second: this_index } =
+                DebugScriptScope::receiver_info(&Self::current_scope(this));
+            let receiver: Handle<Object> = if this_alloc == variable_allocation_info::CONTEXT {
                 handle_Object(
-                    Context::GetNoCell((*this).context_.internal_op_arrow_const_e867b().op_arrow(), *this_index),
+                    Context::GetNoCell((*this).context_.internal_op_arrow_const_e867b().op_arrow(), this_index),
                     (*this).isolate_,
                 )
             } else if (*this).frame_inspector_.is_null() {
@@ -1347,10 +1346,9 @@ impl ScopeIterator {
             }
         }
         if DebugScriptScope::has_function_variable(&Self::current_scope(this)) {
-            let mut parts_2 = DebugScriptScope::function_variable_info(&Self::current_scope(this));
-            let fn_alloc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts_2);
-            let fn_index = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts_2);
-            if mode != scope_iterator_mode::STACK || *fn_alloc != variable_allocation_info::CONTEXT {
+            let pair { first: fn_alloc, second: fn_index } =
+                DebugScriptScope::function_variable_info(&Self::current_scope(this));
+            if mode != scope_iterator_mode::STACK || fn_alloc != variable_allocation_info::CONTEXT {
                 let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                     <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                         DebugScriptScope::function_variable_name(&Self::current_scope(this)),
@@ -1363,9 +1361,9 @@ impl ScopeIterator {
                     } else {
                         FrameInspector::GetFunction((*this).frame_inspector_)
                     })
-                } else if *fn_alloc == variable_allocation_info::CONTEXT && Self::HasContext(this) {
+                } else if fn_alloc == variable_allocation_info::CONTEXT && Self::HasContext(this) {
                     let _cmp = CmpLTImpl_u32_u32(
-                        *fn_index as u32,
+                        fn_index as u32,
                         Context::length((*this).context_.internal_op_arrow_const_e867b().op_arrow()) as u32,
                     );
                     rt::check!(
@@ -1376,7 +1374,7 @@ impl ScopeIterator {
                     indirect_handle_Isolate_ptr::<Object>(
                         Context::Get(
                             DirectHandle::<Context>::internal_new_T_674_f08ef((*this).context_),
-                            *fn_index,
+                            fn_index,
                             (*this).isolate_,
                         ),
                         (*this).isolate_,
@@ -1397,9 +1395,7 @@ impl ScopeIterator {
             }
         }
         let scope = Self::current_scope(this);
-        let mut parts_3 = DebugScriptScope::arguments_info(&raw const scope);
-        let args_alloc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts_3);
-        let args_index = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts_3);
+        let pair { first: args_alloc, second: args_index } = DebugScriptScope::arguments_info(&raw const scope);
         let mut i: i32 = 0;
         while i < DebugScriptScope::variable_count(&raw const scope) {
             'next: {
@@ -1548,7 +1544,7 @@ impl ScopeIterator {
                             value = FrameInspector::GetExpression((*this).frame_inspector_, index);
                             if IsOptimizedOut(value.internal_op_deref_const_2e33d()) {
                                 // We'll rematerialize this later.
-                                if *args_alloc == variable_allocation_info::STACK && *args_index == var.index {
+                                if args_alloc == variable_allocation_info::STACK && args_index == var.index {
                                     break 'next;
                                 }
                             } else if Self::IsLocalInTdz(this, &raw const var, value.internal_op_deref_const_2e33d()) {
@@ -1621,7 +1617,7 @@ impl ScopeIterator {
                     return true;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         false
     }
@@ -1691,11 +1687,10 @@ impl ScopeIterator {
                 // FunctionGetArguments does.
                 if !(*this).frame_inspector_.is_null() && !DebugScriptScope::is_arrow_scope(&Self::closure_scope(this))
                 {
-                    let mut parts = DebugScriptScope::arguments_info(&Self::closure_scope(this));
-                    let args_alloc = __Cr_get_T_610_8d36b::<VariableAllocationInfo, i32>(&raw mut parts);
-                    let args_index = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts);
+                    let pair { first: args_alloc, second: args_index } =
+                        DebugScriptScope::arguments_info(&Self::closure_scope(this));
                     let mut arguments_optimized_out = false;
-                    if *args_alloc == variable_allocation_info::NONE {
+                    if args_alloc == variable_allocation_info::NONE {
                         let mut i: i32 = 0;
                         while i < DebugScriptScope::variable_count(&Self::closure_scope(this)) {
                             let var = DebugScriptScope::variable(&Self::closure_scope(this), i);
@@ -1713,22 +1708,22 @@ impl ScopeIterator {
                                 }
                                 break;
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                     }
                     let frame = Self::GetFrame(this);
-                    if !arguments_optimized_out && *args_alloc == variable_allocation_info::STACK {
+                    if !arguments_optimized_out && args_alloc == variable_allocation_info::STACK {
                         if JavaScriptFrame::is_unoptimized(frame) {
-                            let _cmp = CmpGEImpl_i32_i32(*args_index, 0);
+                            let _cmp = CmpGEImpl_i32_i32(args_index, 0);
                             rt::check!(_cmp, V8_Fatal, c"args_index >= 0");
                             let _cmp = CmpLTImpl_i32_i32(
-                                *args_index,
+                                args_index,
                                 CommonFrame::ComputeExpressionsCount(frame as *const CommonFrame),
                             );
                             rt::check!(_cmp, V8_Fatal, c"args_index < frame->ComputeExpressionsCount()");
                         }
                         arguments_optimized_out = IsOptimizedOut(
-                            FrameInspector::GetExpression((*this).frame_inspector_, *args_index)
+                            FrameInspector::GetExpression((*this).frame_inspector_, args_index)
                                 .internal_op_deref_const_2e33d(),
                         );
                     }
@@ -2082,7 +2077,7 @@ impl ScopeIterator {
                 }
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         false
     }

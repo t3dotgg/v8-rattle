@@ -37,9 +37,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_Selector_Mutator, unique_ptr_Selector_const_Program,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_f64, pair_string_JsonValue,
-};
+use crate::lib::__utility::pair::{pair_const_string_f64, pair_string_JsonValue};
 use crate::lib::__vector::vector::{
     __Cr_vector_pair_string_JsonValue_da383, vector_AmplifyStrategyInfo, vector_JsonValue, vector_ParamSpec,
     vector_pair_string_f64, vector_pair_string_string, vector_string, vector_string_view, vector_unique_ptr_Reducer,
@@ -64,13 +62,13 @@ pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: *const basic_string
         while i < <basic_string<i8>>::__Cr_size_const_a6eef(text)
             && isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, i) as u8 as i32) != 0
         {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let start = i;
         while i < <basic_string<i8>>::__Cr_size_const_a6eef(text)
             && isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, i) as u8 as i32) == 0
         {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if i > start {
             {
@@ -111,7 +109,7 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
+        let key = &raw const (*parts).first;
         if !op_eq_i8_char_traits_i8_allocator_i8(key, c"strategy".as_ptr())
             && !op_eq_i8_char_traits_i8_allocator_i8(key, c"params".as_ptr())
         {
@@ -202,7 +200,7 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
         let end_2 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_2);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_2, end_2) {
             let parts_2 = begin_2.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts_2);
+            let key = &raw const (*parts_2).first;
             if __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
                 find___wrap_iter_string_ptr_string(
                     vector_string::begin(&raw mut allowed),
@@ -361,7 +359,7 @@ pub unsafe fn ReadAcceptConfig(accept: *const JsonValue, c: *mut FuzzConfig, err
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
+        let key = &raw const (*parts).first;
         if !op_eq_i8_char_traits_i8_allocator_i8(key, c"strategy".as_ptr()) {
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -438,7 +436,7 @@ pub unsafe fn ReadAmplifyConfig(amplify: *const JsonValue, c: *mut FuzzConfig, e
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
+        let key = &raw const (*parts).first;
         if !op_eq_i8_char_traits_i8_allocator_i8(key, c"strategy".as_ptr())
             && !op_eq_i8_char_traits_i8_allocator_i8(key, c"params".as_ptr())
         {
@@ -524,7 +522,7 @@ pub unsafe fn ReadCoverageConfig(coverage: *const JsonValue, c: *mut FuzzConfig,
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
+        let key = &raw const (*parts).first;
         if !op_eq_i8_char_traits_i8_allocator_i8(key, c"targets".as_ptr())
             && !op_eq_i8_char_traits_i8_allocator_i8(key, c"watch_optimized".as_ptr())
             && !op_eq_i8_char_traits_i8_allocator_i8(key, c"focus".as_ptr())
@@ -624,7 +622,7 @@ pub unsafe fn ReadCoverageConfig(coverage: *const JsonValue, c: *mut FuzzConfig,
         let end_2 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_2);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_2, end_2) {
             let parts_2 = begin_2.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts_2);
+            let key = &raw const (*parts_2).first;
             if !op_eq_i8_char_traits_i8_allocator_i8(key, c"builtins".as_ptr())
                 && !op_eq_i8_char_traits_i8_allocator_i8(key, c"optimized".as_ptr())
                 && !op_eq_i8_char_traits_i8_allocator_i8(key, c"bucket".as_ptr())
@@ -738,8 +736,8 @@ pub unsafe fn ReadSelectionConfig(
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-        let member = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+        let key = &raw const (*parts).first;
+        let member = &raw const (*parts).second;
         if op_eq_i8_char_traits_i8_allocator_i8(key, c"strategy".as_ptr()) {
             if !JsonValue::is_string(member) {
                 {
@@ -804,8 +802,8 @@ pub unsafe fn AddWeightOverrides(
     let end_1 = vector_pair_string_f64::end_const(pairs);
     while !__Cr_op_eq_T_T_1f82b::<pair_const_string_f64>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
-        let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+        let name = &raw const (*parts).first;
+        let weight = &raw const (*parts).second;
         let mut replaced = false;
         for existing in rt::each(
             vector_pair_string_f64::begin(&raw mut merged).__i_,
@@ -828,8 +826,8 @@ pub unsafe fn AddWeightOverrides(
     let end_3 = vector_pair_string_f64::end(&raw mut merged);
     while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_3, end_3) {
         let parts_2 = begin_3.op_deref() as *const pair_const_string_f64;
-        let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts_2);
-        let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts_2);
+        let name = &raw const (*parts_2).first;
+        let weight = &raw const (*parts_2).second;
         JsonObject::Add(weights, <basic_string<i8>>::to_string_view(name), *weight);
         __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_3);
     }
@@ -842,8 +840,8 @@ pub unsafe fn AddWeightOverrides(
         let end_4 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_4);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_4, end_4) {
             let parts_3 = begin_4.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts_3);
-            let member = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts_3);
+            let key = &raw const (*parts_3).first;
+            let member = &raw const (*parts_3).second;
             if !op_eq_i8_char_traits_i8_allocator_i8(key, c"weights".as_ptr()) {
                 {
                     rt::temp!(t_1, basic_string<i8>);
@@ -906,8 +904,8 @@ pub unsafe fn ReadLegacyWeights(
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let name = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-        let value = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+        let name = &raw const (*parts).first;
+        let value = &raw const (*parts).second;
         if !JsonValue::is_number(value) || JsonValue::as_number(value) < 0.0 {
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -983,7 +981,7 @@ pub unsafe fn ParseWeightList(
 ) -> bool {
     for item in rt::each(vector_string::begin_const(items).__i_, vector_string::end_const(items).__i_) {
         let eq = <basic_string<i8>>::find(item, b'=' as i8, 0);
-        if eq == usize::MAX || eq == 0 || eq.wrapping_add(1) >= <basic_string<i8>>::__Cr_size_const_a6eef(item) {
+        if eq == usize::MAX || eq == 0 || eq + 1 >= <basic_string<i8>>::__Cr_size_const_a6eef(item) {
             {
                 rt::temp!(t_1, basic_string<i8>);
                 StringPrintf(
@@ -1277,8 +1275,8 @@ pub unsafe fn ReadStages(json: *const JsonValue, c: *mut FuzzConfig, error: *mut
     let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
     while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
         let parts = begin_1.op_deref();
-        let stage_name = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-        let object = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+        let stage_name = &raw const (*parts).first;
+        let object = &raw const (*parts).second;
         let mut stage: Stage = 0;
         if !ParseStage(<basic_string<i8>>::to_string_view(stage_name), &raw mut stage) {
             {
@@ -1322,7 +1320,7 @@ pub unsafe fn ReadStages(json: *const JsonValue, c: *mut FuzzConfig, error: *mut
         let end_2 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_2);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_2, end_2) {
             let parts_2 = begin_2.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts_2);
+            let key = &raw const (*parts_2).first;
             let known = find_const_string_view_ptr_string(
                 (*ReadStages_kCommon.p()).begin(),
                 (*ReadStages_kCommon.p()).end(),
@@ -2795,8 +2793,8 @@ pub unsafe fn ApplyJson(
         let end_4 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_4);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_4, end_4) {
             let parts = begin_4.op_deref();
-            let name = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-            let value = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+            let name = &raw const (*parts).first;
+            let value = &raw const (*parts).second;
             if !JsonValue::is_number(value) {
                 {
                     rt::temp!(t_11, basic_string<i8>);
@@ -3192,7 +3190,7 @@ impl FuzzConfig {
                                 <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                                     t_26.p(),
                                     entry,
-                                    eq.wrapping_add(1),
+                                    eq + 1,
                                     usize::MAX,
                                 );
                                 t_26.live()

@@ -10,7 +10,7 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_usize};
+use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_usize_181_0ae59};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::handles::handles::DirectHandle;
@@ -124,7 +124,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
         rt::temp!(t_1, UniqueArray<u8>);
-        UniqueCopyOf_usize::<u8>(t_1.p(), data, size);
+        base_UniqueCopyOf_T_usize_181_0ae59::<u8>(t_1.p(), data, size);
         UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
     }
     let _bytes = rt::guard(bytes);

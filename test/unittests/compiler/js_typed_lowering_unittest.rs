@@ -1675,9 +1675,9 @@ impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"type".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"type\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 type_,
                             ),
@@ -2078,9 +2078,9 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"rhs".as_ptr() as *const [i8; 4],
+                                            rt::literal(b"rhs\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     rhs,
                                 ),
@@ -2198,7 +2198,7 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
                     }
                 }
             }
-            rhs_i = rhs_i + 1.0;
+            rhs_i += 1.0;
         }
     }
 }
@@ -2545,9 +2545,9 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"rhs".as_ptr() as *const [i8; 4],
+                                            rt::literal(b"rhs\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     rhs,
                                 ),
@@ -2665,7 +2665,7 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
                     }
                 }
             }
-            rhs_i = rhs_i + 1.0;
+            rhs_i += 1.0;
         }
     }
 }
@@ -3012,9 +3012,9 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"rhs".as_ptr() as *const [i8; 4],
+                                            rt::literal(b"rhs\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     rhs,
                                 ),
@@ -3132,7 +3132,7 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
                     }
                 }
             }
-            rhs_i = rhs_i + 1.0;
+            rhs_i += 1.0;
         }
     }
 }
@@ -3903,9 +3903,9 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"index".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"index\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 index,
                             ),
@@ -3933,9 +3933,9 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"immutable".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"immutable\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 immutable,
                                             ),
@@ -4316,9 +4316,9 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"index".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"index\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 index,
                             ),
@@ -4344,9 +4344,9 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"type".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"type\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 type_,
                                             ),
@@ -5313,7 +5313,7 @@ impl JSTypedLoweringTester {
                 &raw mut inputs,
                 Self::EmptyFrameState(this, Self::context(this)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if Operator::EffectInputCount(op) > 0 {
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::start(this));
@@ -5535,9 +5535,9 @@ impl JSTypedLoweringTesterTest_StringBinops_Test {
                 rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(1)");
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 2));
                 rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(2)");
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5668,7 +5668,7 @@ impl JSTypedLoweringTesterTest_AddNumber1_Test {
             rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(0)");
             let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
             rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5806,18 +5806,18 @@ impl JSTypedLoweringTesterTest_NumberBinops_Test {
                     let r = JSTypedLoweringTester::reduce(R, add);
                     JSTypedLoweringTester::CheckBinop_Operator_ptr(
                         R,
-                        *(&raw mut ops as *mut *const Operator).add(k.wrapping_add(1)),
+                        *(&raw mut ops as *mut *const Operator).add(k + 1),
                         r,
                     );
                     let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 0));
                     rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(0)");
                     let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
                     rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
-                    k = k.wrapping_add(2);
+                    k += 2;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6048,18 +6048,18 @@ impl JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
                     let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, add);
                     JSTypedLoweringTester::CheckBinop_Operator_ptr(
                         R as *mut JSTypedLoweringTester,
-                        *(&raw mut (*R).ops as *mut *const Operator).offset(k.wrapping_add(1) as isize),
+                        *(&raw mut (*R).ops as *mut *const Operator).offset((k + 1) as isize),
                         r,
                     );
                     let r0 = Node::InputAt(r, 0);
                     let r1 = Node::InputAt(r, 1);
                     CheckToI32(p0, r0, *(&raw mut (*R).signedness as *mut bool).offset(k as isize));
                     CheckToI32(p1, r1, false);
-                    k = k.wrapping_add(2);
+                    k += 2;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6273,20 +6273,20 @@ impl JSTypedLoweringTesterTest_Int32BitwiseBinops_Test {
                     let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, add);
                     JSTypedLoweringTester::CheckBinop_Operator_ptr(
                         R as *mut JSTypedLoweringTester,
-                        *(&raw mut (*R).ops as *mut *const Operator).offset(k.wrapping_add(1) as isize),
+                        *(&raw mut (*R).ops as *mut *const Operator).offset((k + 1) as isize),
                         r,
                     );
                     CheckToI32(p0, Node::InputAt(r, 0), *(&raw mut (*R).signedness as *mut bool).offset(k as isize));
                     CheckToI32(
                         p1,
                         Node::InputAt(r, 1),
-                        *(&raw mut (*R).signedness as *mut bool).offset(k.wrapping_add(1) as isize),
+                        *(&raw mut (*R).signedness as *mut bool).offset((k + 1) as isize),
                     );
-                    k = k.wrapping_add(2);
+                    k += 2;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6405,7 +6405,7 @@ impl JSTypedLoweringTesterTest_JSToNumber1_Test {
             let r = JSTypedLoweringTester::ReduceUnop(R, ton, *(kNumberTypes.p() as *mut Type).add(i));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kParameter, Node::opcode(r));
             rt::check!(_cmp, V8_Fatal, c"IrOpcode::kParameter == r->opcode()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // ToNumber(undefined)
         let r = JSTypedLoweringTester::ReduceUnop(R, ton, Type::Undefined());
@@ -6559,7 +6559,7 @@ impl JSTypedLoweringTesterTest_JSToNumber_replacement_Test {
             let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(r, Node::InputAt(add, 1));
             rt::check!(_cmp, V8_Fatal, c"r == add->InputAt(1)");
             JSTypedLoweringTester::CheckEffectInput(R, JSTypedLoweringTester::start(R), effect_use);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6697,7 +6697,7 @@ impl JSTypedLoweringTesterTest_JSToNumberOfConstant_Test {
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(convert, r);
                 rt::check!(_cmp, V8_Fatal, c"convert == r");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6823,7 +6823,7 @@ impl JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test {
             let r = JSTypedLoweringTester::ReduceUnop(R, JSOperatorBuilder::ToNumber(&raw mut (*R).javascript), t);
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kPlainPrimitiveToNumber, Node::opcode(r));
             rt::check!(_cmp, V8_Fatal, c"IrOpcode::kPlainPrimitiveToNumber == r->opcode()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -6947,7 +6947,7 @@ impl JSTypedLoweringTesterTest_JSToString1_Test {
             );
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kParameter, Node::opcode(r));
             rt::check!(_cmp, V8_Fatal, c"IrOpcode::kParameter == r->opcode()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let op = JSOperatorBuilder::ToString(&raw mut (*R).javascript);
         // ToString(undefined) => "undefined"
@@ -7136,7 +7136,7 @@ impl JSTypedLoweringTesterTest_JSToString_replacement_Test {
             let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(r, Node::InputAt(add, 1));
             rt::check!(_cmp, V8_Fatal, c"r == add->InputAt(1)");
             JSTypedLoweringTester::CheckEffectInput(R, JSTypedLoweringTester::start(R), effect_use);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7272,7 +7272,7 @@ impl JSTypedLoweringTesterTest_StringComparison_Test {
                     let r = JSTypedLoweringTester::reduce(R, cmp);
                     JSTypedLoweringTester::CheckBinop_Operator_ptr(
                         R,
-                        *(&raw mut ops as *mut *const Operator).add(k.wrapping_add(1)),
+                        *(&raw mut ops as *mut *const Operator).add(k + 1),
                         r,
                     );
                     if k >= 4 {
@@ -7288,11 +7288,11 @@ impl JSTypedLoweringTesterTest_StringComparison_Test {
                         let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
                         rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
                     }
-                    k = k.wrapping_add(2);
+                    k += 2;
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7435,11 +7435,7 @@ impl JSTypedLoweringTesterTest_NumberComparison_Test {
         while k < rt::len(&raw const ops) {
             let cmp = JSTypedLoweringTester::Binop(R, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
             let r = JSTypedLoweringTester::reduce(R, cmp);
-            JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                R,
-                *(&raw mut ops as *mut *const Operator).add(k.wrapping_add(1)),
-                r,
-            );
+            JSTypedLoweringTester::CheckBinop_Operator_ptr(R, *(&raw mut ops as *mut *const Operator).add(k + 1), r);
             if k >= 4 {
                 // GreaterThan and GreaterThanOrEqual commute the inputs
                 // and use the LessThan and LessThanOrEqual operators.
@@ -7449,7 +7445,7 @@ impl JSTypedLoweringTesterTest_NumberComparison_Test {
                 CheckIsConvertedToNumber(p0, Node::InputAt(r, 0));
                 CheckIsConvertedToNumber(p1, Node::InputAt(r, 1));
             }
-            k = k.wrapping_add(2);
+            k += 2;
         }
     }
 }
@@ -7599,9 +7595,9 @@ impl JSTypedLoweringTesterTest_MixedComparison1_Test {
                     let _cmp = base_CmpEQImpl_T_T_424_c67f9::<Operator>(Node::op(r), less_than);
                     rt::check!(_cmp, V8_Fatal, c"r->op() == less_than");
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8079,9 +8075,9 @@ impl JSTypedLoweringTesterTest_EqualityForNumbers_Test {
                 let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut simple_number_types as *mut Type).add(j), 1);
                 CheckEqualityReduction(R, true, p0, p1, IrOpcode::kNumberEqual);
                 CheckEqualityReduction(R, false, p0, p1, IrOpcode::kNumberEqual);
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8202,7 +8198,7 @@ impl JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test {
         while i < rt::len(&raw const types) {
             let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
             CheckEqualityReduction(R, true, p0, p1, IrOpcode::kReferenceEqual);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8583,7 +8579,7 @@ impl JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
                 );
                 let _B = rt::guard(B);
                 let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                    Operator::opcode(*(&raw mut ops as *mut *const Operator).add(j.wrapping_add(1))),
+                    Operator::opcode(*(&raw mut ops as *mut *const Operator).add(j + 1)),
                     Operator::opcode(Node::op((*B).result)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"ops[j + 1]->opcode() == B.result->op()->opcode()");
@@ -8592,7 +8588,7 @@ impl JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
                 BinopEffectsTester::CheckNoOp(B, 1);
                 BinopEffectsTester::CheckEffectsRemoved(B);
             }
-            j = j.wrapping_add(2);
+            j += 2;
         }
     }
 }
@@ -8711,7 +8707,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
             {
                 let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
-                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset(j.wrapping_add(1) as isize);
+                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset((j + 1) as isize);
                 rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
@@ -8723,7 +8719,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
                 );
                 let _B = rt::guard(B);
                 let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset(j.wrapping_add(1) as isize)),
+                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((j + 1) as isize)),
                     Operator::opcode(Node::op((*B).result)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"R.ops[j + 1]->opcode() == B.result->op()->opcode()");
@@ -8732,13 +8728,13 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
                 BinopEffectsTester::CheckNoOp(B, 1);
                 BinopEffectsTester::CheckEffectsRemoved(B);
             }
-            j = j.wrapping_add(2);
+            j += 2;
         }
         let mut j: i32 = 0;
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
             {
                 let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
-                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset(j.wrapping_add(1) as isize);
+                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset((j + 1) as isize);
                 rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
@@ -8750,7 +8746,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
                 );
                 let _B_2 = rt::guard(B);
                 let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset(j.wrapping_add(1) as isize)),
+                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((j + 1) as isize)),
                     Operator::opcode(Node::op((*B).result)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"R.ops[j + 1]->opcode() == B.result->op()->opcode()");
@@ -8759,7 +8755,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
                 BinopEffectsTester::CheckConvertedInput(B, NumberToI32(signed_right), 1, false);
                 BinopEffectsTester::CheckEffectsRemoved(B);
             }
-            j = j.wrapping_add(2);
+            j += 2;
         }
         let mut j: i32 = 0;
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
@@ -8780,12 +8776,12 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
                 BinopEffectsTester::CheckConvertedInput(B, IrOpcode::kPlainPrimitiveToNumber, 1, false);
                 BinopEffectsTester::CheckEffectsRemoved(B);
             }
-            j = j.wrapping_add(2);
+            j += 2;
         }
         let mut j: i32 = 0;
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
             {
-                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset(j.wrapping_add(1) as isize);
+                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset((j + 1) as isize);
                 rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
                     B,
@@ -8801,7 +8797,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
                 BinopEffectsTester::CheckConvertedInput(B, NumberToI32(signed_right), 1, false);
                 BinopEffectsTester::CheckEffectsRemoved(B);
             }
-            j = j.wrapping_add(2);
+            j += 2;
         }
         let mut j: i32 = 0;
         while j < JSBitwiseTypedLoweringTester::kNumberOps {
@@ -8821,7 +8817,7 @@ impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
                 BinopEffectsTester::CheckConvertedInput(B, IrOpcode::kPlainPrimitiveToNumber, 1, false);
                 BinopEffectsTester::CheckEffectsRemoved(B);
             }
-            j = j.wrapping_add(2);
+            j += 2;
         }
     }
 }
@@ -8969,20 +8965,18 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
                             );
                             let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, or_node);
                             let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                                Operator::opcode(
-                                    *(&raw mut (*R).ops as *mut *const Operator).offset(o.wrapping_add(1) as isize),
-                                ),
+                                Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((o + 1) as isize)),
                                 Operator::opcode(Node::op(r)),
                             );
                             rt::check!(_cmp, V8_Fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
                             let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberAdd, Node::opcode(add_node));
                             rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
-                o = o.wrapping_add(2);
+                o += 2;
             }
         }
         {
@@ -9028,20 +9022,18 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
                             );
                             let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, or_node);
                             let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                                Operator::opcode(
-                                    *(&raw mut (*R).ops as *mut *const Operator).offset(o.wrapping_add(1) as isize),
-                                ),
+                                Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((o + 1) as isize)),
                                 Operator::opcode(Node::op(r)),
                             );
                             rt::check!(_cmp, V8_Fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
                             let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberAdd, Node::opcode(add_node));
                             rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
-                o = o.wrapping_add(2);
+                o += 2;
             }
         }
         {
@@ -9061,7 +9053,7 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
                 );
                 let n1 = JSTypedLoweringTester::Parameter(
                     R as *mut JSTypedLoweringTester,
-                    I32Type(*(&raw mut (*R).signedness as *mut bool).offset(o.wrapping_add(1) as isize)),
+                    I32Type(*(&raw mut (*R).signedness as *mut bool).offset((o + 1) as isize)),
                     0,
                 );
                 let one = TFGraph::NewNode(
@@ -9088,7 +9080,7 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
                 );
                 let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, or_node);
                 let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset(o.wrapping_add(1) as isize)),
+                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((o + 1) as isize)),
                     Operator::opcode(Node::op(r)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
@@ -9096,17 +9088,13 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
                 rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
                 // Conversion to int32 should be done.
                 CheckToI32(add_node, Node::InputAt(r, 0), *(&raw mut (*R).signedness as *mut bool).offset(o as isize));
-                CheckToI32(
-                    one,
-                    Node::InputAt(r, 1),
-                    *(&raw mut (*R).signedness as *mut bool).offset(o.wrapping_add(1) as isize),
-                );
+                CheckToI32(one, Node::InputAt(r, 1), *(&raw mut (*R).signedness as *mut bool).offset((o + 1) as isize));
                 // The other use should also not be touched.
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(add_node, Node::InputAt(other_use, 0));
                 rt::check!(_cmp, V8_Fatal, c"add_node == other_use->InputAt(0)");
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(one, Node::InputAt(other_use, 1));
                 rt::check!(_cmp, V8_Fatal, c"one == other_use->InputAt(1)");
-                o = o.wrapping_add(2);
+                o += 2;
             }
         }
     }
@@ -9279,11 +9267,11 @@ impl JSTypedLoweringTesterTest_Int32Comparisons_Test {
                         let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
                         rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            o = o.wrapping_add(1);
+            o += 1;
         }
     }
 }

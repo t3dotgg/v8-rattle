@@ -37,7 +37,12 @@ impl __split_buffer_size_layout_95c8 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_7d4e(this as *mut allocator<TypedObject>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_7d4e(
+            &raw mut (*this).__front_cap_ as *mut allocator<TypedObject>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);

@@ -51,16 +51,16 @@ pub struct TraceObject_ArgValue {
 
 impl TraceObject_ArgValue {
     #[inline(always)]
-    pub unsafe fn as_int(&self) -> *mut isize { &raw const *self as *mut isize }
+    pub unsafe fn as_int(&self) -> *mut isize { &raw const self.as_uint as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn as_double(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn as_double(&self) -> *mut f64 { &raw const self.as_uint as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn as_pointer(&self) -> *mut *const rt::c_void { &raw const *self as *mut *const rt::c_void }
+    pub unsafe fn as_pointer(&self) -> *mut *const rt::c_void { &raw const self.as_uint as *mut *const rt::c_void }
 
     #[inline(always)]
-    pub unsafe fn as_string(&self) -> *mut *const i8 { &raw const *self as *mut *const i8 }
+    pub unsafe fn as_string(&self) -> *mut *const i8 { &raw const self.as_uint as *mut *const i8 }
 }
 
 impl TraceObject {

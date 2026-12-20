@@ -457,7 +457,7 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
                     }
                 }
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         Thread::Join(thread.op_arrow() as *mut Thread);
     }

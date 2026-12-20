@@ -150,7 +150,7 @@ impl WasmTyper {
                         // We do not want union of types from unreachable branches.
                         computed_type = Union(computed_type.type_, wasm_type.type_, wasm_type.module);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                     {

@@ -182,14 +182,14 @@ impl StateValuesCache {
             && virtual_node_count < SparseInputMask::kMaxSparseInputs as usize
         {
             if liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, *values_idx as i32) {
-                input_mask |= 1i32.wrapping_shl(virtual_node_count as u32) as u32;
+                input_mask |= (1i32 << virtual_node_count) as u32;
                 *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, {
                     let v_1 = *node_count;
                     *node_count = v_1.wrapping_add(1);
                     v_1
                 }) = *values.add(*values_idx);
             }
-            virtual_node_count = virtual_node_count.wrapping_add(1);
+            virtual_node_count += 1;
             *values_idx = (*values_idx).wrapping_add(1);
         }
         // Add the end marker at the end of the mask.
@@ -239,7 +239,7 @@ impl StateValuesCache {
                     break;
                 } else {
                     // Otherwise, add the values to a subtree and add that as an input.
-                    let subtree = Self::BuildTree(this, values_idx, values, count, liveness, level_.wrapping_sub(1));
+                    let subtree = Self::BuildTree(this, values_idx, values, count, liveness, level_ - 1);
                     let v_1 = node_count;
                     node_count = v_1.wrapping_add(1);
                     *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, v_1) = subtree;
@@ -533,7 +533,7 @@ impl StateValuesAccess {
         let mut it = (*this).begin_without_receiver();
         while n_skips > 0 && !StateValuesAccess_iterator::done(&raw const it) {
             StateValuesAccess_iterator::op_inc(&raw mut it);
-            n_skips = n_skips.wrapping_sub(1);
+            n_skips -= 1;
         }
         it
     }

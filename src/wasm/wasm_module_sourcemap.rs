@@ -83,7 +83,7 @@ impl WasmModuleSourceMap {
                 context,
                 Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                     v8_isolate,
-                    c"version".as_ptr() as *const [i8; 8],
+                    rt::literal(b"version\0"),
                     new_string_type::kNormal,
                 )),
             ),
@@ -105,7 +105,7 @@ impl WasmModuleSourceMap {
                 context,
                 Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                     v8_isolate,
-                    c"sources".as_ptr() as *const [i8; 8],
+                    rt::literal(b"sources\0"),
                     new_string_type::kNormal,
                 )),
             ),
@@ -122,7 +122,7 @@ impl WasmModuleSourceMap {
                 context,
                 Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                     v8_isolate,
-                    c"length".as_ptr() as *const [i8; 7],
+                    rt::literal(b"length\0"),
                     new_string_type::kNormal,
                 )),
             ),
@@ -164,7 +164,7 @@ impl WasmModuleSourceMap {
                 );
                 vector_string::emplace_back_i8_ptr_ref_1091(&raw mut (*this).filenames, &mut file_name_buf.get());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let has_valid_mappings = MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
@@ -172,7 +172,7 @@ impl WasmModuleSourceMap {
                 context,
                 Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
                     v8_isolate,
-                    c"mappings".as_ptr() as *const [i8; 9],
+                    rt::literal(b"mappings\0"),
                     new_string_type::kNormal,
                 )),
             ),

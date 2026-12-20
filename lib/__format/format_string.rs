@@ -105,8 +105,7 @@ pub unsafe fn __parse_number___wrap_iter_const_i8_ptr(
         // - Are there more than 10 digits?
         // (More than 10 digits always overflows the maximum.)
         let v =
-            (value as usize)
-                .wrapping_mul(10)
+            (value as usize * 10)
                 .wrapping_add(
                     *__wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut __begin, 0).op_deref() as usize
                 )

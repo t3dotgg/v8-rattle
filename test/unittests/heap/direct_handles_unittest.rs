@@ -34,9 +34,7 @@ use crate::src::base::small_vector::base_kInlineSize_ce903;
 use crate::src::common::globals::{allocation_type, thread_kind};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleSmallVector_HeapNumber_10, DirectHandleSmallVector_String__10, DirectHandleVector, Handle,
-};
+use crate::src::handles::handles::{DirectHandle, DirectHandleSmallVector, DirectHandleVector, Handle};
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, MaybeObjectDirectHandle, MaybeObjectHandle};
 use crate::src::heap::factory::Factory;
@@ -112,7 +110,7 @@ impl DirectHandlesTest_CreateDirectHandleFromLocal_Test {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let foo = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         );
         let direct = Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const foo), false);
@@ -1480,7 +1478,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
 
 pub unsafe fn TestContainerOfDirectHandles_c98f(
     isolate: *mut Isolate,
-    container: *mut DirectHandleSmallVector_String__10,
+    container: *mut DirectHandleSmallVector<crate::src::objects::string::String_, 10>,
     capacity: i32,
 ) {
     let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
@@ -1504,7 +1502,7 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
         ostream::op_shl_i32(os as *mut ostream, i);
         {
             rt::temp!(t_1, basic_string<i8>);
-            DirectHandleSmallVector_String__10::push_back(
+            DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::push_back(
                 container,
                 DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -1526,7 +1524,7 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
             c"static_cast<size_t>(capacity)".as_ptr(),
             c"container.size()".as_ptr(),
             &(capacity as usize),
-            &DirectHandleSmallVector_String__10::size(container),
+            &DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::size(container),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1546,8 +1544,8 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
             }
         }
     }
-    let mut begin_1 = DirectHandleSmallVector_String__10::begin(container);
-    let end_1 = DirectHandleSmallVector_String__10::end(container);
+    let mut begin_1 = DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::begin(container);
+    let end_1 = DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::end(container);
     while !begin_1.internal_op_eq_T_const_1692_47631(&raw const end_1) {
         let string = *begin_1.internal_op_deref_const_421d1();
         {
@@ -1598,10 +1596,12 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
                 c"container[i]->length()".as_ptr(),
                 c"0u".as_ptr(),
                 &crate::src::objects::string::String_::length(
-                    (*DirectHandleSmallVector_String__10::op_index(container, i as usize))
-                        .op_arrow()
-                        .internal_op_arrow_const_e867b()
-                        .op_arrow(),
+                    (*DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::op_index(
+                        container, i as usize,
+                    ))
+                    .op_arrow()
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
                 ),
                 &0,
             );
@@ -1630,9 +1630,11 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
                 c"(*container[i])->length()".as_ptr(),
                 c"0u".as_ptr(),
                 &crate::src::objects::string::String_::length(
-                    (*DirectHandleSmallVector_String__10::op_index(container, i as usize))
-                        .internal_op_deref_const_6bcd5()
-                        .op_arrow(),
+                    (*DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::op_index(
+                        container, i as usize,
+                    ))
+                    .internal_op_deref_const_6bcd5()
+                    .op_arrow(),
                 ),
                 &0,
             );
@@ -1654,8 +1656,10 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
                 }
             }
         }
-        let string =
-            Utils::ToLocal_DirectHandle_String_(*DirectHandleSmallVector_String__10::op_index(container, i as usize));
+        let string = Utils::ToLocal_DirectHandle_String_(*DirectHandleSmallVector::<
+            crate::src::objects::string::String_,
+            10,
+        >::op_index(container, i as usize));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_f64(
@@ -1912,6 +1916,8 @@ pub struct ContainerBackgroundThread<Container> {
     pub _of: std::marker::PhantomData<Container>,
 }
 
+pub type ContainerBackgroundThread_8e12 = ContainerBackgroundThread<DirectHandleSmallVector<HeapNumber, 10>>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainerBackgroundThread_vtable<Container> {
@@ -1923,25 +1929,27 @@ pub struct ContainerBackgroundThread_vtable<Container> {
     pub _of: std::marker::PhantomData<Container>,
 }
 
-pub static ContainerBackgroundThread_8e12_VTABLE: rt::Const<(
-    rt::VTable<ContainerBackgroundThread_vtable<DirectHandleSmallVector_HeapNumber_10>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ContainerBackgroundThread_vtable::<DirectHandleSmallVector_HeapNumber_10> {
-        destroy: ContainerBackgroundThread::<DirectHandleSmallVector_HeapNumber_10>::local_dtor_f633f,
-        delete: |p0| unsafe {
-            ContainerBackgroundThread::<DirectHandleSmallVector_HeapNumber_10>::local_dtor_f633f(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: ContainerBackgroundThread::<DirectHandleSmallVector_HeapNumber_10>::local_Run_49ada,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
-        _of: std::marker::PhantomData,
-    },
-},));
+pub type ContainerBackgroundThread_8e12_vtable =
+    ContainerBackgroundThread_vtable<DirectHandleSmallVector<HeapNumber, 10>>;
 
-impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
+pub static ContainerBackgroundThread_8e12_VTABLE: rt::Const<(rt::VTable<ContainerBackgroundThread_8e12_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ContainerBackgroundThread_8e12_vtable {
+            destroy: ContainerBackgroundThread_8e12::local_dtor_f633f,
+            delete: |p0| unsafe {
+                ContainerBackgroundThread_8e12::local_dtor_f633f(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            Run: ContainerBackgroundThread_8e12::local_Run_49ada,
+            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
+            Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ContainerBackgroundThread_8e12 {
     #[inline]
     pub unsafe fn local_dtor_f633f(this: *mut Self) { ParkingThread::dtor(this as *mut ParkingThread); }
 
@@ -1972,19 +1980,21 @@ impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
             rt::local!(handle_scope, LocalHandleScope);
             LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, isolate);
             let _handle_scope = rt::guard(handle_scope);
-            rt::local!(container, DirectHandleSmallVector_HeapNumber_10);
-            DirectHandleSmallVector_HeapNumber_10::ctor::<LocalIsolate, { base_kInlineSize_ce903 }>(container, isolate);
+            rt::local!(container, DirectHandleSmallVector<HeapNumber, 10>);
+            DirectHandleSmallVector::<HeapNumber, 10>::ctor::<LocalIsolate, { base_kInlineSize_ce903 }>(
+                container, isolate,
+            );
             let _container = rt::guard(container);
             let mut i: i32 = 0;
             while i < (*this).capacity_ {
-                DirectHandleSmallVector_HeapNumber_10::push_back(
+                DirectHandleSmallVector::<HeapNumber, 10>::push_back(
                     container,
                     DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<LocalFactory>::NewHeapNumber_1(
                         LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                         i as f64,
                     )),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1993,7 +2003,7 @@ impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
                     c"static_cast<size_t>(capacity_)".as_ptr(),
                     c"container.size()".as_ptr(),
                     &((*this).capacity_ as usize),
-                    &DirectHandleSmallVector_HeapNumber_10::size(container),
+                    &DirectHandleSmallVector::<HeapNumber, 10>::size(container),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2013,8 +2023,8 @@ impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
                     }
                 }
             }
-            let mut begin_1 = DirectHandleSmallVector_HeapNumber_10::begin(container);
-            let end_1 = DirectHandleSmallVector_HeapNumber_10::end(container);
+            let mut begin_1 = DirectHandleSmallVector::<HeapNumber, 10>::begin(container);
+            let end_1 = DirectHandleSmallVector::<HeapNumber, 10>::end(container);
             while !begin_1.internal_op_eq_T_const_1692_47631(&raw const end_1) {
                 let number = begin_1.internal_op_deref_const_421d1() as *const DirectHandle<HeapNumber>;
                 {
@@ -2066,7 +2076,7 @@ impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
                         c"container[i]->value()".as_ptr(),
                         &raw const i,
                         &HeapNumber::value(
-                            (*DirectHandleSmallVector_HeapNumber_10::op_index(container, i as usize))
+                            (*DirectHandleSmallVector::<HeapNumber, 10>::op_index(container, i as usize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow(),
@@ -2098,7 +2108,7 @@ impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
                         c"(*container[i])->value()".as_ptr(),
                         &raw const i,
                         &HeapNumber::value(
-                            (*DirectHandleSmallVector_HeapNumber_10::op_index(container, i as usize))
+                            (*DirectHandleSmallVector::<HeapNumber, 10>::op_index(container, i as usize))
                                 .internal_op_deref_const_6bcd5()
                                 .op_arrow(),
                         ),
@@ -2187,7 +2197,7 @@ impl ContainerBackgroundThread<DirectHandleVector<HeapNumber>> {
                         i as f64,
                     )),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -2490,11 +2500,11 @@ impl DirectHandlesContainerTest_SmallVectorSmall_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            rt::local!(vec, DirectHandleSmallVector_String__10);
-            DirectHandleSmallVector_String__10::ctor::<Isolate, { base_kInlineSize_ce903 }>(
-                vec,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            );
+            rt::local!(vec, DirectHandleSmallVector<crate::src::objects::string::String_, 10>);
+            DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::ctor::<
+                Isolate,
+                { base_kInlineSize_ce903 },
+            >(vec, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
             let _vec = rt::guard(vec);
             TestContainerOfDirectHandles_c98f(TestWithIsolate::i_isolate(this as *const TestWithIsolate), vec, 7);
         }
@@ -2601,11 +2611,11 @@ impl DirectHandlesContainerTest_SmallVectorBig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            rt::local!(vec, DirectHandleSmallVector_String__10);
-            DirectHandleSmallVector_String__10::ctor::<Isolate, { base_kInlineSize_ce903 }>(
-                vec,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            );
+            rt::local!(vec, DirectHandleSmallVector<crate::src::objects::string::String_, 10>);
+            DirectHandleSmallVector::<crate::src::objects::string::String_, 10>::ctor::<
+                Isolate,
+                { base_kInlineSize_ce903 },
+            >(vec, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
             let _vec = rt::guard(vec);
             TestContainerOfDirectHandles_c98f(TestWithIsolate::i_isolate(this as *const TestWithIsolate), vec, 42);
         }

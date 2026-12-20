@@ -307,7 +307,7 @@ pub struct ValueParserHandler_ContainerState {
 
 impl ValueParserHandler_ContainerState {
     #[inline(always)]
-    pub unsafe fn list(&self) -> *mut *mut ListValue { (&raw const *self as *mut u8).add(8) as *mut *mut ListValue }
+    pub unsafe fn list(&self) -> *mut *mut ListValue { &raw const self.dict as *mut *mut ListValue }
 }
 
 impl ValueParserHandler_ContainerState {
@@ -350,7 +350,7 @@ impl Value {
     pub unsafe fn asBinary(this: *const Self, p1: *mut Binary) -> bool { false }
 
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_JsType) {
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeNull());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeNull());
     }
 
     pub unsafe fn clone(this: *const Self) -> unique_ptr_Value { Self::null() }
@@ -394,7 +394,7 @@ impl FundamentalValue {
                 EncodeInt32(*(*this).m_integerValue(), bytes);
             }
             Value::TypeBoolean => {
-                vector_JsType::__Cr_push_back_T_780bf(
+                vector_JsType::__Cr_push_back_T_65ae3(
                     bytes,
                     if *(*this).m_boolValue() { EncodeTrue() } else { EncodeFalse() },
                 );
@@ -660,7 +660,7 @@ impl DictionaryValue {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_JsType) {
         let mut encoder = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut encoder, bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeIndefiniteLengthMapStart());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeIndefiniteLengthMapStart());
         let mut i: usize = 0;
         while i < vector_String16::size(&raw const (*this).m_order) {
             let key = vector_String16::op_index_const(&raw const (*this).m_order, i);
@@ -669,9 +669,9 @@ impl DictionaryValue {
             EncodeString(key, bytes);
             let this_1 = (*value.op_arrow()).second.op_arrow() as *const Value;
             ((**(this_1 as *const *const Value_vtable)).AppendSerialized)(this_1, bytes);
-            i = i.wrapping_add(1);
+            i += 1;
         }
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut encoder, bytes);
     }
 
@@ -694,7 +694,7 @@ impl DictionaryValue {
                     ((**(this_1 as *const *const Value_vtable)).clone)(this_1)
                 });
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         unique_ptr_Value::__Cr_new_T_192_5224d::<Self>(&raw mut result)
     }
@@ -717,15 +717,15 @@ impl ListValue {
     pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_JsType) {
         let mut encoder = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut encoder, bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeIndefiniteLengthArrayStart());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeIndefiniteLengthArrayStart());
         let mut i: usize = 0;
         while i < vector_unique_ptr_Value::size(&raw const (*this).m_data) {
             let this_1 =
                 (*vector_unique_ptr_Value::op_index_const(&raw const (*this).m_data, i)).op_arrow() as *const Value;
             ((**(this_1 as *const *const Value_vtable)).AppendSerialized)(this_1, bytes);
-            i = i.wrapping_add(1);
+            i += 1;
         }
-        vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeStop());
+        vector_JsType::__Cr_push_back_T_65ae3(bytes, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut encoder, bytes);
     }
 
@@ -1029,10 +1029,10 @@ pub struct FundamentalValue {
 
 impl FundamentalValue {
     #[inline(always)]
-    pub unsafe fn m_boolValue(&self) -> *mut bool { (&raw const *self as *mut u8).add(16) as *mut bool }
+    pub unsafe fn m_boolValue(&self) -> *mut bool { &raw const self.m_doubleValue as *mut bool }
 
     #[inline(always)]
-    pub unsafe fn m_integerValue(&self) -> *mut i32 { (&raw const *self as *mut u8).add(16) as *mut i32 }
+    pub unsafe fn m_integerValue(&self) -> *mut i32 { &raw const self.m_doubleValue as *mut i32 }
 }
 
 pub static FundamentalValue_VTABLE: rt::Const<(rt::VTable<FundamentalValue_vtable>,)> = rt::Const::new((rt::VTable {

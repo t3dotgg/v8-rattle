@@ -47569,7 +47569,7 @@ impl<NodeProcessor: Copy> GraphProcessor_ApplyPendingSplice_Lambda<NodeProcessor
                 MergePointInterpreterFrameState::set_predecessor_at(BasicBlock::state(succ), i, (*this).exit);
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

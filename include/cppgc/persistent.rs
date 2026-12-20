@@ -83,7 +83,7 @@ pub struct BasicPersistent<T, WeaknessPolicy> {
 pub type BasicPersistent_3820 = BasicPersistent<CompactableHolder<10, 10>, StrongPersistentPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicPersistent_7c3f = BasicPersistent<CompactableHolder<1>, StrongPersistentPolicy>;
+pub type BasicPersistent_7c3f = BasicPersistent<CompactableHolder<1, 1>, StrongPersistentPolicy>;
 
 #[cfg(feature = "unittests")]
 pub type BasicPersistent_73b6 = BasicPersistent<CompactableHolder<3, 3>, StrongPersistentPolicy>;

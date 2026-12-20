@@ -12,29 +12,24 @@ use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_BigO, vector_ElementOfImplCorpusType, vector_f32, vector_f64};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{tuple_f32_ref_f32_ref, tuple_f64_ref_f64_ref};
 use crate::src::base::container_utils::{
     base_sort_T_128_7d6e7, base_sort_T_128_7dbc3, sort_SmallVector_f32_16, sort_SmallVector_f64_16, vector_append,
 };
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::small_vector::{
-    SmallVector_f32_16, SmallVector_f64_16, SmallVector_u32_16, SmallVector_u32_8, SmallVector_usize_16,
-    SmallVector_usize_8, base_SmallVector_fb147, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_d7631, base_kInlineSize_ff5f3};
 use crate::src::base::vector::{
     VectorOf_265, base_VectorOf_T_256_0bc23, base_VectorOf_T_256_63da7, base_Vector_02473, base_Vector_d161b,
 };
 use crate::src::common::globals::allocation_type;
 use crate::src::compiler::turboshaft::type_parser::TypeParser;
 use crate::src::copies::lib::__utility::pair::{op_eq_f32_f32_f32_f32, op_eq_f64_f64_f64_f64};
-use crate::src::copies::lib::tuple::{tie_f32_f32, tie_f64_f64};
 use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::numbers::conversions::IsMinusZero;
@@ -44,6 +39,7 @@ use crate::src::objects::turboshaft_types::{
 };
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
+use rt::offset_of;
 
 pub unsafe fn uint64_to_high_low(value: usize) -> pair<u32, u32> {
     pair::<u32, u32>::__Cr_new_T_T_155_a811d((value >> 32) as u32, value as u32)
@@ -307,7 +303,7 @@ impl WordType<32> {
                     if !Self::Contains(other, Self::set_element::<u32>(this, i)) {
                         return false;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return true;
             }
@@ -347,26 +343,28 @@ impl WordType<32> {
                 );
             }
             // Both sides are sets. We try to construct the combined set.
-            rt::local!(result_elements, SmallVector_u32_16);
-            SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<u32, 16>);
+            <base_SmallVector_fb147<u32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
-            vector_append::<u32, 64>(result_elements, Self::set_elements::<u32>(lhs));
-            vector_append::<u32, 64>(result_elements, Self::set_elements::<u32>(rhs));
-            base_sort_T_128_7d6e7::<16, 64>(result_elements);
-            let it =
-                unique_u32_ptr(SmallVector_u32_16::begin(result_elements), SmallVector_u32_16::end(result_elements));
-            SmallVector_u32_16::base_pop_back_usize_7af63(
-                result_elements,
-                __Cr_distance_T_T_73_f178b::<u32>(it, SmallVector_u32_16::end(result_elements)) as usize,
+            vector_append::<u32>(result_elements, Self::set_elements::<u32>(lhs));
+            vector_append::<u32>(result_elements, Self::set_elements::<u32>(rhs));
+            base_sort_T_128_7d6e7::<16>(result_elements);
+            let it = unique_u32_ptr(
+                <base_SmallVector_fb147<u32, 16>>::begin(result_elements),
+                <base_SmallVector_fb147<u32, 16>>::end(result_elements),
             );
-            if SmallVector_u32_16::size(result_elements) <= turboshaft_kMaxSetSize_e2510 as usize {
-                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16, 64>(result_elements, zone);
+            <base_SmallVector_fb147<u32, 16>>::base_pop_back_usize_7af63(
+                result_elements,
+                __Cr_distance_T_T_73_f178b::<u32>(it, <base_SmallVector_fb147<u32, 16>>::end(result_elements)) as usize,
+            );
+            if <base_SmallVector_fb147<u32, 16>>::size(result_elements) <= turboshaft_kMaxSetSize_e2510 as usize {
+                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16>(result_elements, zone);
             }
             // We have to construct a range instead.
             // TODO(nicohartmann@): A wrapping range may be a better fit in some cases.
             return Self::Range(
-                *SmallVector_u32_16::front(result_elements),
-                *SmallVector_u32_16::back(result_elements),
+                *<base_SmallVector_fb147<u32, 16>>::front(result_elements),
+                *<base_SmallVector_fb147<u32, 16>>::back(result_elements),
                 zone,
             );
         } else if Self::is_set(rhs) {
@@ -397,21 +395,21 @@ impl WordType<32> {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::local!(result_elements, SmallVector_u32_16);
-            SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<u32, 16>);
+            <base_SmallVector_fb147<u32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < Self::set_size(x) {
                 let element = Self::set_element::<u32>(x, i);
                 if Self::Contains(y, element) {
-                    SmallVector_u32_16::push_back(result_elements, element);
+                    <base_SmallVector_fb147<u32, 16>>::base_push_back_T_935c9(result_elements, element);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            if SmallVector_u32_16::empty(result_elements) {
+            if <base_SmallVector_fb147<u32, 16>>::empty(result_elements) {
                 return Type::None_();
             }
-            return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16, 64>(result_elements, zone).base;
+            return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16>(result_elements, zone).base;
         }
         let lhs_wrapping = Self::turboshaft_is_wrapping_const_0242d(lhs);
         if !lhs_wrapping && !Self::turboshaft_is_wrapping_const_0242d(rhs) {
@@ -572,7 +570,7 @@ impl WordType<32> {
                 while i < Self::set_size(this) {
                     op_shl_char_traits_i8_i8_ptr(stream, if i == 0 { c"0x".as_ptr() } else { c", 0x".as_ptr() });
                     ostream::op_shl_u32(stream, Self::set_element::<u32>(this, i));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 op_shl_char_traits_i8_i8_ptr(ostream::__Cr_op_shl_fn_912af(stream, Some(dec)), c"}".as_ptr());
             }
@@ -601,7 +599,7 @@ impl WordType<32> {
                     i,
                     Self::set_element::<u32>(this, i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Handle::<TurboshaftType>::new_T_172::<TurboshaftWord32SetType>(result)
         }
@@ -618,32 +616,32 @@ impl WordType<32> {
             // (to - from + 1) <= kMaxSetSize
             if to.wrapping_sub(from) <= (turboshaft_kMaxSetSize_e2510 - 1) as u32 {
                 // Normalizing non-wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_u32_8);
-                SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                rt::local!(elements, base_SmallVector_fb147<u32, 8>);
+                <base_SmallVector_fb147<u32, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
                 let _elements = rt::guard(elements);
                 for i in from..to {
-                    SmallVector_u32_8::push_back(elements, i);
+                    <base_SmallVector_fb147<u32, 8>>::base_push_back_T_935c9(elements, i);
                 }
-                SmallVector_u32_8::push_back(elements, to);
-                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<8, 32>(elements, zone);
+                <base_SmallVector_fb147<u32, 8>>::base_push_back_T_935c9(elements, to);
+                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<8>(elements, zone);
             }
         } else {
             // (max - from + 1) + (to + 1) <= kMaxSetSize
             if u32::MAX.wrapping_sub(from).wrapping_add(to) <= (turboshaft_kMaxSetSize_e2510 - 2) as u32 {
                 // Normalizing wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_u32_8);
-                SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                rt::local!(elements, base_SmallVector_fb147<u32, 8>);
+                <base_SmallVector_fb147<u32, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
                 let _elements_2 = rt::guard(elements);
                 for i in from..u32::MAX {
-                    SmallVector_u32_8::push_back(elements, i);
+                    <base_SmallVector_fb147<u32, 8>>::base_push_back_T_935c9(elements, i);
                 }
-                SmallVector_u32_8::push_back(elements, u32::MAX);
+                <base_SmallVector_fb147<u32, 8>>::base_push_back_T_935c9(elements, u32::MAX);
                 for i in 0..to {
-                    SmallVector_u32_8::push_back(elements, i);
+                    <base_SmallVector_fb147<u32, 8>>::base_push_back_T_935c9(elements, i);
                 }
-                SmallVector_u32_8::push_back(elements, to);
-                base_sort_T_128_7d6e7::<8, 32>(elements);
-                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<8, 32>(elements, zone);
+                <base_SmallVector_fb147<u32, 8>>::base_push_back_T_935c9(elements, to);
+                base_sort_T_128_7d6e7::<8>(elements);
+                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<8>(elements, zone);
             }
         }
         {
@@ -693,7 +691,7 @@ impl WordType<32> {
             }
         } else {
             let mut p = rt::room!(Payload_OutlineSet<u32>);
-            p.array = Zone::AllocateArray::<u32>(zone, elements.size());
+            p.array = Zone::internal_AllocateArray_usize_115_76b27::<u32>(zone, elements.size());
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.op_index(i);
             }
@@ -850,7 +848,7 @@ impl WordType<64> {
                     if !Self::Contains_usize(other, Self::set_element::<usize>(this, i)) {
                         return false;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return true;
             }
@@ -894,28 +892,29 @@ impl WordType<64> {
                 );
             }
             // Both sides are sets. We try to construct the combined set.
-            rt::local!(result_elements, SmallVector_usize_16);
-            SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<usize, 16>);
+            <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
-            vector_append::<usize, 128>(result_elements, Self::set_elements::<usize>(lhs));
-            vector_append::<usize, 128>(result_elements, Self::set_elements::<usize>(rhs));
-            base_sort_T_128_7dbc3::<16, 128>(result_elements);
+            vector_append::<usize>(result_elements, Self::set_elements::<usize>(lhs));
+            vector_append::<usize>(result_elements, Self::set_elements::<usize>(rhs));
+            base_sort_T_128_7dbc3::<16>(result_elements);
             let it = unique_usize_ptr(
-                SmallVector_usize_16::begin(result_elements),
-                SmallVector_usize_16::end(result_elements),
+                <base_SmallVector_fb147<usize, 16>>::begin(result_elements),
+                <base_SmallVector_fb147<usize, 16>>::end(result_elements),
             );
-            SmallVector_usize_16::base_pop_back_usize_7af63(
+            <base_SmallVector_fb147<usize, 16>>::base_pop_back_usize_7af63(
                 result_elements,
-                __Cr_distance_T_T_73_f178b::<usize>(it, SmallVector_usize_16::end(result_elements)) as usize,
+                __Cr_distance_T_T_73_f178b::<usize>(it, <base_SmallVector_fb147<usize, 16>>::end(result_elements))
+                    as usize,
             );
-            if SmallVector_usize_16::size(result_elements) <= turboshaft_kMaxSetSize_e2510 as usize {
-                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16, 128>(result_elements, zone);
+            if <base_SmallVector_fb147<usize, 16>>::size(result_elements) <= turboshaft_kMaxSetSize_e2510 as usize {
+                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16>(result_elements, zone);
             }
             // We have to construct a range instead.
             // TODO(nicohartmann@): A wrapping range may be a better fit in some cases.
             return Self::Range_usize(
-                *SmallVector_usize_16::front(result_elements),
-                *SmallVector_usize_16::back(result_elements),
+                *<base_SmallVector_fb147<usize, 16>>::front(result_elements),
+                *<base_SmallVector_fb147<usize, 16>>::back(result_elements),
                 zone,
             );
         } else if Self::is_set(rhs) {
@@ -946,21 +945,21 @@ impl WordType<64> {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::local!(result_elements, SmallVector_usize_16);
-            SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<usize, 16>);
+            <base_SmallVector_fb147<usize, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < Self::set_size(x) {
                 let element = Self::set_element::<usize>(x, i);
                 if Self::Contains_usize(y, element) {
-                    SmallVector_usize_16::push_back(result_elements, element);
+                    <base_SmallVector_fb147<usize, 16>>::base_push_back_T_935c9(result_elements, element);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            if SmallVector_usize_16::empty(result_elements) {
+            if <base_SmallVector_fb147<usize, 16>>::empty(result_elements) {
                 return Type::None_();
             }
-            return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16, 128>(result_elements, zone).base;
+            return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16>(result_elements, zone).base;
         }
         let lhs_wrapping = Self::turboshaft_is_wrapping_const_7711f(lhs);
         if !lhs_wrapping && !Self::turboshaft_is_wrapping_const_7711f(rhs) {
@@ -1121,7 +1120,7 @@ impl WordType<64> {
                 while i < Self::set_size(this) {
                     op_shl_char_traits_i8_i8_ptr(stream, if i == 0 { c"0x".as_ptr() } else { c", 0x".as_ptr() });
                     ostream::op_shl_usize(stream, Self::set_element::<usize>(this, i));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 op_shl_char_traits_i8_i8_ptr(ostream::__Cr_op_shl_fn_912af(stream, Some(dec)), c"}".as_ptr());
             }
@@ -1134,18 +1133,14 @@ impl WordType<64> {
         factory: *mut Factory,
     ) -> Handle<TurboshaftType> {
         if Self::is_range(this) {
-            let parts = uint64_to_high_low(Self::range_from::<usize>(this));
-            let from_high = __Cr_get_T_616_81f49::<u32, u32>(&raw const parts);
-            let from_low = __Cr_get_T_616_631ff::<u32, u32>(&raw const parts);
-            let parts_2 = uint64_to_high_low(Self::range_to::<usize>(this));
-            let to_high = __Cr_get_T_616_81f49::<u32, u32>(&raw const parts_2);
-            let to_low = __Cr_get_T_616_631ff::<u32, u32>(&raw const parts_2);
+            let pair { first: from_high, second: from_low } = uint64_to_high_low(Self::range_from::<usize>(this));
+            let pair { first: to_high, second: to_low } = uint64_to_high_low(Self::range_to::<usize>(this));
             Handle::<TurboshaftType>::new_T_172::<TurboshaftWord64RangeType>(Factory::NewTurboshaftWord64RangeType(
                 factory,
-                *from_high,
-                *from_low,
-                *to_high,
-                *to_low,
+                from_high,
+                from_low,
+                to_high,
+                to_low,
                 allocation_type::kYoung,
             ))
         } else {
@@ -1153,12 +1148,10 @@ impl WordType<64> {
                 Factory::NewTurboshaftWord64SetType(factory, Self::set_size(this) as u32, allocation_type::kYoung);
             let mut i: i32 = 0;
             while i < Self::set_size(this) {
-                let parts_3 = uint64_to_high_low(Self::set_element::<usize>(this, i));
-                let high = __Cr_get_T_616_81f49::<u32, u32>(&raw const parts_3);
-                let low = __Cr_get_T_616_631ff::<u32, u32>(&raw const parts_3);
-                TurboshaftWord64SetType::set_elements_high(result.internal_op_arrow_const_e867b().op_arrow(), i, *high);
-                TurboshaftWord64SetType::set_elements_low(result.internal_op_arrow_const_e867b().op_arrow(), i, *low);
-                i = i.wrapping_add(1);
+                let pair { first: high, second: low } = uint64_to_high_low(Self::set_element::<usize>(this, i));
+                TurboshaftWord64SetType::set_elements_high(result.internal_op_arrow_const_e867b().op_arrow(), i, high);
+                TurboshaftWord64SetType::set_elements_low(result.internal_op_arrow_const_e867b().op_arrow(), i, low);
+                i += 1;
             }
             Handle::<TurboshaftType>::new_T_172::<TurboshaftWord64SetType>(result)
         }
@@ -1174,32 +1167,32 @@ impl WordType<64> {
             // (to - from + 1) <= kMaxSetSize
             if to.wrapping_sub(from) <= (turboshaft_kMaxSetSize_e2510 - 1) as usize {
                 // Normalizing non-wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_usize_8);
-                SmallVector_usize_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                rt::local!(elements, base_SmallVector_fb147<usize, 8>);
+                <base_SmallVector_fb147<usize, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
                 let _elements = rt::guard(elements);
                 for i in from..to {
-                    SmallVector_usize_8::push_back(elements, i);
+                    <base_SmallVector_fb147<usize, 8>>::base_push_back_T_935c9(elements, i);
                 }
-                SmallVector_usize_8::push_back(elements, to);
-                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<8, 64>(elements, zone);
+                <base_SmallVector_fb147<usize, 8>>::base_push_back_T_935c9(elements, to);
+                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<8>(elements, zone);
             }
         } else {
             // (max - from + 1) + (to + 1) <= kMaxSetSize
             if usize::MAX.wrapping_sub(from).wrapping_add(to) <= (turboshaft_kMaxSetSize_e2510 - 2) as usize {
                 // Normalizing wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_usize_8);
-                SmallVector_usize_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                rt::local!(elements, base_SmallVector_fb147<usize, 8>);
+                <base_SmallVector_fb147<usize, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
                 let _elements_2 = rt::guard(elements);
                 for i in from..usize::MAX {
-                    SmallVector_usize_8::push_back(elements, i);
+                    <base_SmallVector_fb147<usize, 8>>::base_push_back_T_935c9(elements, i);
                 }
-                SmallVector_usize_8::push_back(elements, usize::MAX);
+                <base_SmallVector_fb147<usize, 8>>::base_push_back_T_935c9(elements, usize::MAX);
                 for i in 0..to {
-                    SmallVector_usize_8::push_back(elements, i);
+                    <base_SmallVector_fb147<usize, 8>>::base_push_back_T_935c9(elements, i);
                 }
-                SmallVector_usize_8::push_back(elements, to);
-                base_sort_T_128_7dbc3::<8, 64>(elements);
-                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<8, 64>(elements, zone);
+                <base_SmallVector_fb147<usize, 8>>::base_push_back_T_935c9(elements, to);
+                base_sort_T_128_7dbc3::<8>(elements);
+                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<8>(elements, zone);
             }
         }
         Self::new::<Payload_Range<usize>>(word_type_sub_kind::kRange, 0, &Payload_Range::<usize> { min: from, max: to })
@@ -1227,7 +1220,7 @@ impl WordType<64> {
             Self::new::<Payload_InlineSet<usize>>(word_type_sub_kind::kSet, elements.size() as u8, &raw const p)
         } else {
             let mut p = rt::room!(Payload_OutlineSet<usize>);
-            p.array = Zone::AllocateArray::<usize>(zone, elements.size());
+            p.array = Zone::internal_AllocateArray_usize_115_76b27::<usize>(zone, elements.size());
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.op_index(i);
             }
@@ -1523,7 +1516,7 @@ impl FloatType<32> {
                             if !Self::Contains(other, Self::set_element::<f32>(this, i)) {
                                 return false;
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                         return true;
                     }
@@ -1544,31 +1537,33 @@ impl FloatType<32> {
         let lhs_finite = Self::is_set(lhs) || Self::is_only_special_values(lhs);
         let rhs_finite = Self::is_set(rhs) || Self::is_only_special_values(rhs);
         if lhs_finite && rhs_finite {
-            rt::local!(result_elements, SmallVector_f32_16);
-            SmallVector_f32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<f32, 16>);
+            <base_SmallVector_fb147<f32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             if Self::is_set(lhs) {
-                vector_append::<f32, 64>(result_elements, Self::set_elements::<f32>(lhs));
+                vector_append::<f32>(result_elements, Self::set_elements::<f32>(lhs));
             }
             if Self::is_set(rhs) {
-                vector_append::<f32, 64>(result_elements, Self::set_elements::<f32>(rhs));
+                vector_append::<f32>(result_elements, Self::set_elements::<f32>(rhs));
             }
-            if SmallVector_f32_16::empty(result_elements) {
+            if <base_SmallVector_fb147<f32, 16>>::empty(result_elements) {
                 return Self::OnlySpecialValues::<{ Self::turboshaft_KIND_e2278 }>(special_values);
             }
             sort_SmallVector_f32_16(result_elements);
-            let it =
-                unique_f32_ptr(SmallVector_f32_16::begin(result_elements), SmallVector_f32_16::end(result_elements));
-            SmallVector_f32_16::base_pop_back_usize_7af63(
-                result_elements,
-                __Cr_distance_T_T_73_f178b::<f32>(it, SmallVector_f32_16::end(result_elements)) as usize,
+            let it = unique_f32_ptr(
+                <base_SmallVector_fb147<f32, 16>>::begin(result_elements),
+                <base_SmallVector_fb147<f32, 16>>::end(result_elements),
             );
-            if SmallVector_f32_16::size(result_elements) <= turboshaft_kMaxSetSize_a5b73 as usize {
+            <base_SmallVector_fb147<f32, 16>>::base_pop_back_usize_7af63(
+                result_elements,
+                __Cr_distance_T_T_73_f178b::<f32>(it, <base_SmallVector_fb147<f32, 16>>::end(result_elements)) as usize,
+            );
+            if <base_SmallVector_fb147<f32, 16>>::size(result_elements) <= turboshaft_kMaxSetSize_a5b73 as usize {
                 return Self::Set_16(result_elements, special_values, zone);
             }
             return Self::Range_u32(
-                *SmallVector_f32_16::front(result_elements),
-                *SmallVector_f32_16::back(result_elements),
+                *<base_SmallVector_fb147<f32, 16>>::front(result_elements),
+                *<base_SmallVector_fb147<f32, 16>>::back(result_elements),
                 special_values,
                 zone,
             );
@@ -1601,18 +1596,18 @@ impl FloatType<32> {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::local!(result_elements, SmallVector_f32_16);
-            SmallVector_f32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<f32, 16>);
+            <base_SmallVector_fb147<f32, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < Self::set_size(x) {
                 let element = Self::set_element::<f32>(x, i);
                 if Self::Contains(y, element) {
-                    SmallVector_f32_16::push_back(result_elements, element);
+                    <base_SmallVector_fb147<f32, 16>>::base_push_back_T_935c9(result_elements, element);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            if SmallVector_f32_16::empty(result_elements) {
+            if <base_SmallVector_fb147<f32, 16>>::empty(result_elements) {
                 return if special_values != 0 {
                     Self::OnlySpecialValues::<{ Self::turboshaft_KIND_e2278 }>(special_values).base
                 } else {
@@ -1674,7 +1669,7 @@ impl FloatType<32> {
                         op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
                     }
                     ostream::op_shl_f32(stream, Self::set_element::<f32>(this, i));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if Self::has_special_values(this) {
                     op_shl_char_traits_i8_i8_ptr(stream, c"}|".as_ptr());
@@ -1691,9 +1686,9 @@ impl FloatType<32> {
         this: *const Self,
         factory: *mut Factory,
     ) -> Handle<TurboshaftType> {
-        let mut min: f32 = 0.0;
-        let mut max: f32 = 0.0;
         let padding: u32 = 0;
+        let min: f32;
+        let max: f32;
         if Self::is_only_special_values(this) {
             min = f32::INFINITY;
             max = -f32::INFINITY;
@@ -1706,10 +1701,7 @@ impl FloatType<32> {
                 allocation_type::kYoung,
             ))
         } else if Self::is_range(this) {
-            tuple_f32_ref_f32_ref::op_assign_f32_f32_0(
-                &mut tie_f32_f32(&raw mut min, &raw mut max),
-                &mut Self::turboshaft_minmax_const_fac19(this),
-            );
+            pair { first: min, second: max } = Self::turboshaft_minmax_const_fac19(this);
             Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64RangeType>(Factory::NewTurboshaftFloat64RangeType(
                 factory,
                 Self::special_values(this),
@@ -1732,7 +1724,7 @@ impl FloatType<32> {
                     i,
                     Self::set_element::<f32>(this, i) as f64,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64SetType>(result)
         }
@@ -1779,8 +1771,12 @@ impl FloatType<32> {
     }
 
     #[inline]
-    pub unsafe fn Set_16(elements: *const SmallVector_f32_16, special_values: u32, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_f32(base_VectorOf_T_256_63da7::<f32, 16, 64>(elements), special_values, zone)
+    pub unsafe fn Set_16(
+        elements: *const base_SmallVector_fb147<f32, 16>,
+        special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        Self::Set_Vector_const_f32(base_VectorOf_T_256_63da7::<f32, 16>(elements), special_values, zone)
     }
 
     #[inline]
@@ -1832,7 +1828,7 @@ impl FloatType<32> {
         } else {
             // Allocate storage in the zone.
             let mut p = rt::room!(Payload_OutlineSet<f32>);
-            p.array = Zone::AllocateArray::<f32>(zone, elements.size());
+            p.array = Zone::internal_AllocateArray_usize_115_76b27::<f32>(zone, elements.size());
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.op_index(i);
                 special_values |= Self::IdentifyMinusZero(p.array.add(i));
@@ -2049,7 +2045,7 @@ impl FloatType<64> {
                             if !Self::Contains_f64(other, Self::set_element::<f64>(this, i)) {
                                 return false;
                             }
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                         return true;
                     }
@@ -2070,31 +2066,33 @@ impl FloatType<64> {
         let lhs_finite = Self::is_set(lhs) || Self::is_only_special_values(lhs);
         let rhs_finite = Self::is_set(rhs) || Self::is_only_special_values(rhs);
         if lhs_finite && rhs_finite {
-            rt::local!(result_elements, SmallVector_f64_16);
-            SmallVector_f64_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<f64, 16>);
+            <base_SmallVector_fb147<f64, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             if Self::is_set(lhs) {
-                vector_append::<f64, 128>(result_elements, Self::set_elements::<f64>(lhs));
+                vector_append::<f64>(result_elements, Self::set_elements::<f64>(lhs));
             }
             if Self::is_set(rhs) {
-                vector_append::<f64, 128>(result_elements, Self::set_elements::<f64>(rhs));
+                vector_append::<f64>(result_elements, Self::set_elements::<f64>(rhs));
             }
-            if SmallVector_f64_16::empty(result_elements) {
+            if <base_SmallVector_fb147<f64, 16>>::empty(result_elements) {
                 return Self::OnlySpecialValues::<{ Self::turboshaft_KIND_275ea }>(special_values);
             }
             sort_SmallVector_f64_16(result_elements);
-            let it =
-                unique_f64_ptr(SmallVector_f64_16::begin(result_elements), SmallVector_f64_16::end(result_elements));
-            SmallVector_f64_16::base_pop_back_usize_7af63(
-                result_elements,
-                __Cr_distance_T_T_73_f178b::<f64>(it, SmallVector_f64_16::end(result_elements)) as usize,
+            let it = unique_f64_ptr(
+                <base_SmallVector_fb147<f64, 16>>::begin(result_elements),
+                <base_SmallVector_fb147<f64, 16>>::end(result_elements),
             );
-            if SmallVector_f64_16::size(result_elements) <= turboshaft_kMaxSetSize_a5b73 as usize {
+            <base_SmallVector_fb147<f64, 16>>::base_pop_back_usize_7af63(
+                result_elements,
+                __Cr_distance_T_T_73_f178b::<f64>(it, <base_SmallVector_fb147<f64, 16>>::end(result_elements)) as usize,
+            );
+            if <base_SmallVector_fb147<f64, 16>>::size(result_elements) <= turboshaft_kMaxSetSize_a5b73 as usize {
                 return Self::Set_16_SmallVector_f64_16_ref(result_elements, special_values, zone);
             }
             return Self::Range_f64_f64_u32_Zone_ptr(
-                *SmallVector_f64_16::front(result_elements),
-                *SmallVector_f64_16::back(result_elements),
+                *<base_SmallVector_fb147<f64, 16>>::front(result_elements),
+                *<base_SmallVector_fb147<f64, 16>>::back(result_elements),
                 special_values,
                 zone,
             );
@@ -2127,18 +2125,18 @@ impl FloatType<64> {
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::local!(result_elements, SmallVector_f64_16);
-            SmallVector_f64_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            rt::local!(result_elements, base_SmallVector_fb147<f64, 16>);
+            <base_SmallVector_fb147<f64, 16>>::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < Self::set_size(x) {
                 let element = Self::set_element::<f64>(x, i);
                 if Self::Contains_f64(y, element) {
-                    SmallVector_f64_16::push_back(result_elements, element);
+                    <base_SmallVector_fb147<f64, 16>>::base_push_back_T_935c9(result_elements, element);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            if SmallVector_f64_16::empty(result_elements) {
+            if <base_SmallVector_fb147<f64, 16>>::empty(result_elements) {
                 return if special_values != 0 {
                     Self::OnlySpecialValues::<{ Self::turboshaft_KIND_275ea }>(special_values).base
                 } else {
@@ -2200,7 +2198,7 @@ impl FloatType<64> {
                         op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
                     }
                     ostream::op_shl_f64(stream, Self::set_element::<f64>(this, i));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if Self::has_special_values(this) {
                     op_shl_char_traits_i8_i8_ptr(stream, c"}|".as_ptr());
@@ -2217,9 +2215,9 @@ impl FloatType<64> {
         this: *const Self,
         factory: *mut Factory,
     ) -> Handle<TurboshaftType> {
-        let mut min = 0.0f32 as f64;
-        let mut max = 0.0f32 as f64;
         let padding: u32 = 0;
+        let min: f64;
+        let max: f64;
         if Self::is_only_special_values(this) {
             min = f64::INFINITY;
             max = -f64::INFINITY;
@@ -2232,10 +2230,7 @@ impl FloatType<64> {
                 allocation_type::kYoung,
             ))
         } else if Self::is_range(this) {
-            tuple_f64_ref_f64_ref::op_assign_f64_f64_0(
-                &mut tie_f64_f64(&raw mut min, &raw mut max),
-                &mut Self::turboshaft_minmax_const_c4a08(this),
-            );
+            pair { first: min, second: max } = Self::turboshaft_minmax_const_c4a08(this);
             Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64RangeType>(Factory::NewTurboshaftFloat64RangeType(
                 factory,
                 Self::special_values(this),
@@ -2258,7 +2253,7 @@ impl FloatType<64> {
                     i,
                     Self::set_element::<f64>(this, i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64SetType>(result)
         }
@@ -2300,11 +2295,11 @@ impl FloatType<64> {
 
     #[inline]
     pub unsafe fn Set_16_SmallVector_f64_16_ref(
-        elements: *const SmallVector_f64_16,
+        elements: *const base_SmallVector_fb147<f64, 16>,
         special_values: u32,
         zone: *mut Zone,
     ) -> Self {
-        Self::Set_Vector_const_f64(base_VectorOf_T_256_63da7::<f64, 16, 128>(elements), special_values, zone)
+        Self::Set_Vector_const_f64(base_VectorOf_T_256_63da7::<f64, 16>(elements), special_values, zone)
     }
 
     #[inline]
@@ -2355,7 +2350,7 @@ impl FloatType<64> {
         } else {
             // Allocate storage in the zone.
             let mut p = rt::room!(Payload_OutlineSet<f64>);
-            p.array = Zone::AllocateArray::<f64>(zone, elements.size());
+            p.array = Zone::internal_AllocateArray_usize_115_76b27::<f64>(zone, elements.size());
             for i in 0..elements.size() {
                 *p.array.add(i) = *elements.op_index(i);
                 special_values |= Self::IdentifyMinusZero_f64_ref(p.array.add(i));
@@ -2520,7 +2515,7 @@ impl TupleType {
             if !Type::Equals(Self::element(this, i), Self::element(other, i)) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -2534,7 +2529,7 @@ impl TupleType {
             if !Type::IsSubtypeOf(Self::element(this, i), Self::element(other, i)) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -2544,11 +2539,11 @@ impl TupleType {
             return Type::Any();
         }
         let mut p = rt::room!(Payload_OutlineSet<Type>);
-        p.array = Zone::AllocateArray::<Type>(zone, Self::size(lhs) as usize);
+        p.array = Zone::internal_AllocateArray_usize_115_76b27::<Type>(zone, Self::size(lhs) as usize);
         let mut i: i32 = 0;
         while i < Self::size(lhs) {
             *p.array.offset(i as isize) = Type::LeastUpperBound(Self::element(lhs, i), Self::element(rhs, i), zone);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             rt::local!(t_1, Self);
@@ -2565,7 +2560,7 @@ impl TupleType {
                 op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
             }
             Type::PrintTo(Self::element(this, i), stream);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(stream, c")".as_ptr());
     }
@@ -2656,19 +2651,19 @@ pub struct Type {
 
 impl Type {
     #[inline(always)]
-    pub unsafe fn kind_(&self) -> *mut Type_Kind { &raw const *self as *mut Type_Kind }
+    pub unsafe fn kind_(&self) -> *mut Type_Kind { &raw const self.header_ as *mut Type_Kind }
 
     #[inline(always)]
-    pub unsafe fn sub_kind_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(1) }
+    pub unsafe fn sub_kind_(&self) -> *mut u8 { (&raw const self.header_ as *mut u8).add(1) }
 
     #[inline(always)]
-    pub unsafe fn set_size_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(2) }
+    pub unsafe fn set_size_(&self) -> *mut u8 { (&raw const self.header_ as *mut u8).add(2) }
 
     #[inline(always)]
-    pub unsafe fn reserved_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(3) }
+    pub unsafe fn reserved_(&self) -> *mut u8 { (&raw const self.header_ as *mut u8).add(3) }
 
     #[inline(always)]
-    pub unsafe fn bitfield_(&self) -> *mut u32 { (&raw const *self as *mut u8).add(4) as *mut u32 }
+    pub unsafe fn bitfield_(&self) -> *mut u32 { (&raw const self.header_ as *mut u8).add(4) as *mut u32 }
 }
 
 pub type Type_Kind = u8;
@@ -2762,7 +2757,7 @@ impl Type {
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);
-        Self::PrintTo(this, (stream as *mut u8).add(16) as *mut ostream);
+        Self::PrintTo(this, (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
         stringstream::str__const(ret, stream);
     }
 
@@ -2850,6 +2845,8 @@ impl Type {
     }
 }
 
+const _: () = assert!(size_of::<Type>() == 24);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WordType<const Bits: usize> {
@@ -2868,21 +2865,21 @@ pub const turboshaft_kMaxSetSize_e2510: i32 = 8;
 
 impl WordType<32> {
     #[inline]
-    pub unsafe fn turboshaft_Set_T_Zone_ptr_375_bf3e7<const N: usize, const M: usize>(
-        elements: *const base_SmallVector_fb147<u32, N, M>,
+    pub unsafe fn turboshaft_Set_T_Zone_ptr_375_bf3e7<const N: usize>(
+        elements: *const base_SmallVector_fb147<u32, N>,
         zone: *mut Zone,
     ) -> Self {
-        WordType::<32>::Set_Vector_const_u32(base_VectorOf_T_256_63da7::<u32, N, M>(elements), zone)
+        WordType::<32>::Set_Vector_const_u32(base_VectorOf_T_256_63da7::<u32, N>(elements), zone)
     }
 }
 
 impl WordType<64> {
     #[inline]
-    pub unsafe fn turboshaft_Set_T_Zone_ptr_375_f9aa7<const N: usize, const M: usize>(
-        elements: *const base_SmallVector_fb147<usize, N, M>,
+    pub unsafe fn turboshaft_Set_T_Zone_ptr_375_f9aa7<const N: usize>(
+        elements: *const base_SmallVector_fb147<usize, N>,
         zone: *mut Zone,
     ) -> Self {
-        WordType::<64>::Set_Vector_const_usize(base_VectorOf_T_256_63da7::<usize, N, M>(elements), zone)
+        WordType::<64>::Set_Vector_const_usize(base_VectorOf_T_256_63da7::<usize, N>(elements), zone)
     }
 
     #[inline]
@@ -3213,7 +3210,7 @@ impl TupleType {
     #[inline]
     pub unsafe fn Tuple_Type_ref(element0: *const Type, element1: *const Type, zone: *mut Zone) -> Self {
         let mut p = rt::room!(Payload_OutlineSet<Type>);
-        p.array = Zone::AllocateArray::<Type>(zone, 2);
+        p.array = Zone::internal_AllocateArray_usize_115_76b27::<Type>(zone, 2);
         *p.array.add(0) = *element0;
         *p.array.add(1) = *element1;
         {
@@ -3226,7 +3223,7 @@ impl TupleType {
     #[inline]
     pub unsafe fn Tuple(elements: base_Vector_02473<Type>, zone: *mut Zone) -> Self {
         let mut p = rt::room!(Payload_OutlineSet<Type>);
-        p.array = Zone::AllocateArray::<Type>(zone, elements.size());
+        p.array = Zone::internal_AllocateArray_usize_115_76b27::<Type>(zone, elements.size());
         for i in 0..elements.size() {
             *p.array.add(i) = *elements.op_index(i);
         }

@@ -85,9 +85,9 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
 
 #[inline]
 pub unsafe fn sincos_eval_DyadicFloat_128_ref(
-    u: *const DyadicFloat<128>,
-    sin_u: *mut DyadicFloat<128>,
-    cos_u: *mut DyadicFloat<128>,
+    u: *const DyadicFloat<128, 2>,
+    sin_u: *mut DyadicFloat<128, 2>,
+    cos_u: *mut DyadicFloat<128, 2>,
 ) {
     let u_sq = quick_mul_128(u, u);
     // sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
@@ -118,7 +118,7 @@ pub unsafe fn sincos_eval_DyadicFloat_128_ref(
 }
 
 /// sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
-pub static sincos_eval_SIN_COEFFS: rt::Const<[DyadicFloat<128>; 7]> = rt::Const::new([
+pub static sincos_eval_SIN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,
@@ -157,7 +157,7 @@ pub static sincos_eval_SIN_COEFFS: rt::Const<[DyadicFloat<128>; 7]> = rt::Const:
 ]);
 
 /// cos(u) ~ 1 - x^2/2 + x^4/4! - x^6/6! + x^8/8! - x^10/10! + x^12/12!
-pub static sincos_eval_COS_COEFFS: rt::Const<[DyadicFloat<128>; 7]> = rt::Const::new([
+pub static sincos_eval_COS_COEFFS: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,

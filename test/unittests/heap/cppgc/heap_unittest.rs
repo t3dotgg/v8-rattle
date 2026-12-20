@@ -2806,7 +2806,7 @@ impl ExpectAtomicPause {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, handle: *mut HeapHandle) {
         PrefinalizerRegistration::ctor(
-            this as *mut PrefinalizerRegistration,
+            &raw mut (*this).handle_ as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
             Some(Self::InvokePreFinalizer),
         );

@@ -482,7 +482,7 @@ impl ICU4CPluralRulesBackend_PopulateResolvedOptions_Lambda {
                 );
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

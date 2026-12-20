@@ -77,6 +77,7 @@ use crate::src::tracing::trace_event::{
 use crate::src::utils::allocation::{AlignedAllocWithRetry, AlignedFree};
 use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
+use rt::offset_of;
 
 impl CodeCreateEventRecord {
     // Include the non-inl header before the rest of the headers.
@@ -127,7 +128,7 @@ impl CodeDeoptEventRecord {
         );
         if !entry.is_null() {
             rt::local!(frames_vector, vector_CpuProfileDeoptFrame);
-            vector_CpuProfileDeoptFrame::__Cr_ctor_T_T_211_fca0f(
+            vector_CpuProfileDeoptFrame::__Cr_ctor_T_T_211_5699f(
                 frames_vector,
                 (*this).deopt_frames,
                 (*this).deopt_frames.offset((*this).deopt_frame_count as isize),
@@ -161,10 +162,7 @@ impl ReportBuiltinEventRecord {
         if (*this).builtin == builtin::JSToWasmWrapper {
             // Make sure to add the generic js-to-wasm wrapper builtin, because that
             // one is supposed to show up in profiles.
-            entry = CodeEntryStorage::Create::<11>(
-                log_event_listener_code_tag::kBuiltin,
-                c"js-to-wasm".as_ptr() as *const [i8; 11],
-            );
+            entry = CodeEntryStorage::Create::<11>(log_event_listener_code_tag::kBuiltin, rt::literal(b"js-to-wasm\0"));
             InstructionStreamMap::AddCode(
                 instruction_stream_map,
                 (*this).instruction_start,
@@ -175,10 +173,7 @@ impl ReportBuiltinEventRecord {
         if (*this).builtin == builtin::WasmToJsWrapperCSA {
             // Make sure to add the generic wasm-to-js wrapper builtin, because that
             // one is supposed to show up in profiles.
-            entry = CodeEntryStorage::Create::<11>(
-                log_event_listener_code_tag::kBuiltin,
-                c"wasm-to-js".as_ptr() as *const [i8; 11],
-            );
+            entry = CodeEntryStorage::Create::<11>(log_event_listener_code_tag::kBuiltin, rt::literal(b"wasm-to-js\0"));
             InstructionStreamMap::AddCode(
                 instruction_stream_map,
                 (*this).instruction_start,
@@ -952,16 +947,16 @@ impl CpuProfilersManager {
     }
 }
 
-pub static GetProfilersManager_object: rt::Global<LeakyObject<CpuProfilersManager, 48>> = rt::Global::zeroed();
+pub static GetProfilersManager_object: rt::Global<LeakyObject<CpuProfilersManager>> = rt::Global::zeroed();
 
 pub static GetProfilersManager_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetProfilersManager() -> *mut CpuProfilersManager {
     if GetProfilersManager_object_guard.begin() {
-        LeakyObject::<CpuProfilersManager, 48>::base_ctor_233_3f226(GetProfilersManager_object.p());
+        LeakyObject::<CpuProfilersManager>::base_ctor_233_3f226(GetProfilersManager_object.p());
         GetProfilersManager_object_guard.end();
     }
-    LeakyObject::<CpuProfilersManager, 48>::base_get_79fc9(GetProfilersManager_object.p())
+    LeakyObject::<CpuProfilersManager>::base_get_79fc9(GetProfilersManager_object.p())
 }
 
 impl CpuProfiler {
@@ -1537,36 +1532,38 @@ pub struct CodeEventsContainer {
 
 impl CodeEventsContainer {
     #[inline(always)]
-    pub unsafe fn generic(&self) -> *mut CodeEventRecord { &raw const *self as *mut CodeEventRecord }
+    pub unsafe fn generic(&self) -> *mut CodeEventRecord {
+        &raw const self.CodeDeoptEventRecord_ as *mut CodeEventRecord
+    }
 
     #[inline(always)]
     pub unsafe fn CodeCreateEventRecord_(&self) -> *mut CodeCreateEventRecord {
-        &raw const *self as *mut CodeCreateEventRecord
+        &raw const self.CodeDeoptEventRecord_ as *mut CodeCreateEventRecord
     }
 
     #[inline(always)]
     pub unsafe fn CodeMoveEventRecord_(&self) -> *mut CodeMoveEventRecord {
-        &raw const *self as *mut CodeMoveEventRecord
+        &raw const self.CodeDeoptEventRecord_ as *mut CodeMoveEventRecord
     }
 
     #[inline(always)]
     pub unsafe fn CodeDisableOptEventRecord_(&self) -> *mut CodeDisableOptEventRecord {
-        &raw const *self as *mut CodeDisableOptEventRecord
+        &raw const self.CodeDeoptEventRecord_ as *mut CodeDisableOptEventRecord
     }
 
     #[inline(always)]
     pub unsafe fn ReportBuiltinEventRecord_(&self) -> *mut ReportBuiltinEventRecord {
-        &raw const *self as *mut ReportBuiltinEventRecord
+        &raw const self.CodeDeoptEventRecord_ as *mut ReportBuiltinEventRecord
     }
 
     #[inline(always)]
     pub unsafe fn CodeDeleteEventRecord_(&self) -> *mut CodeDeleteEventRecord {
-        &raw const *self as *mut CodeDeleteEventRecord
+        &raw const self.CodeDeoptEventRecord_ as *mut CodeDeleteEventRecord
     }
 
     #[inline(always)]
     pub unsafe fn NativeContextMoveEventRecord_(&self) -> *mut NativeContextMoveEventRecord {
-        &raw const *self as *mut NativeContextMoveEventRecord
+        &raw const self.CodeDeoptEventRecord_ as *mut NativeContextMoveEventRecord
     }
 }
 
@@ -1642,18 +1639,30 @@ pub static ProfilerEventsProcessor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -48,
+        offset_to_top: -(offset_of!(ProfilerEventsProcessor, base_CodeEventObserver) as isize),
         type_info: std::ptr::null(),
         slots: CodeEventObserver_vtable {
             CodeEventHandler: |p0, p1| unsafe {
-                ProfilerEventsProcessor::CodeEventHandler((p0 as *mut u8).sub(48) as *mut ProfilerEventsProcessor, p1)
+                ProfilerEventsProcessor::CodeEventHandler(
+                    (p0 as *mut u8).sub(offset_of!(ProfilerEventsProcessor, base_CodeEventObserver))
+                        as *mut ProfilerEventsProcessor,
+                    p1,
+                )
             },
             destroy: |p0| unsafe {
-                ProfilerEventsProcessor::dtor((p0 as *mut u8).sub(48) as *mut ProfilerEventsProcessor)
+                ProfilerEventsProcessor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ProfilerEventsProcessor, base_CodeEventObserver))
+                        as *mut ProfilerEventsProcessor,
+                )
             },
             delete: |p0| unsafe {
-                ProfilerEventsProcessor::dtor((p0 as *mut u8).sub(48) as *mut ProfilerEventsProcessor);
-                rt::operator_delete((p0 as *mut u8).sub(48) as *mut rt::c_void);
+                ProfilerEventsProcessor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ProfilerEventsProcessor, base_CodeEventObserver))
+                        as *mut ProfilerEventsProcessor,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ProfilerEventsProcessor, base_CodeEventObserver)) as *mut rt::c_void
+                );
             },
         },
     },
@@ -1723,18 +1732,31 @@ pub static SamplingEventsProcessor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -48,
+        offset_to_top: -(offset_of!(SamplingEventsProcessor, base.base_CodeEventObserver) as isize),
         type_info: std::ptr::null(),
         slots: CodeEventObserver_vtable {
             CodeEventHandler: |p0, p1| unsafe {
-                ProfilerEventsProcessor::CodeEventHandler((p0 as *mut u8).sub(48) as *mut ProfilerEventsProcessor, p1)
+                ProfilerEventsProcessor::CodeEventHandler(
+                    (p0 as *mut u8).sub(offset_of!(ProfilerEventsProcessor, base_CodeEventObserver))
+                        as *mut ProfilerEventsProcessor,
+                    p1,
+                )
             },
             destroy: |p0| unsafe {
-                SamplingEventsProcessor::dtor((p0 as *mut u8).sub(48) as *mut SamplingEventsProcessor)
+                SamplingEventsProcessor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SamplingEventsProcessor, base.base_CodeEventObserver))
+                        as *mut SamplingEventsProcessor,
+                )
             },
             delete: |p0| unsafe {
-                SamplingEventsProcessor::dtor((p0 as *mut u8).sub(48) as *mut SamplingEventsProcessor);
-                SamplingEventsProcessor::op_delete((p0 as *mut u8).sub(48) as *mut rt::c_void);
+                SamplingEventsProcessor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(SamplingEventsProcessor, base.base_CodeEventObserver))
+                        as *mut SamplingEventsProcessor,
+                );
+                SamplingEventsProcessor::op_delete(
+                    (p0 as *mut u8).sub(offset_of!(SamplingEventsProcessor, base.base_CodeEventObserver))
+                        as *mut rt::c_void,
+                );
             },
         },
     },

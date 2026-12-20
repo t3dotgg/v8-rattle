@@ -4634,7 +4634,7 @@ impl ThreadTicks_ThreadNow_Test {
             }
             let mut iterations_count: i32 = 0;
             let limit_ms: i32 = 10;
-            let limit_us = limit_ms.wrapping_mul(1000);
+            let limit_us = limit_ms * 1000;
             // Some systems have low resolution thread timers, this code makes sure
             // that thread time has progressed by at least one tick.
             // Limit waiting to 10ms to prevent infinite loops.
@@ -4745,7 +4745,7 @@ impl ThreadTicks_ThreadNow_Test {
                     c"difference.InMicroseconds()".as_ptr(),
                     c"limit_us * 9 / 10".as_ptr(),
                     &TimeDelta::InMicroseconds(&raw const difference),
-                    &(limit_us.wrapping_mul(9) / 10),
+                    &(limit_us * 9 / 10),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {

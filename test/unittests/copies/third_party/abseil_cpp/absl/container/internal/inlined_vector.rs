@@ -14,7 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/inlined_vector.h
 
-use crate::lib::__algorithm::move_backward::__Cr_move_backward_T_T_T_128_95c83;
+use crate::lib::__algorithm::move_backward::__Cr_move_backward_T_T_T_128_cd9cb;
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_8171f;
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__memory::allocator::allocator;
@@ -25,8 +25,22 @@ use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple:
 };
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
     Allocation, AllocationTransaction, IteratorValueAdapter_allocator_u8_b14a, MallocAdapter, StorageView,
-    Storage_Allocated, Storage_u8_2048_allocator_u8, inlined_vector_internal_ConstructElements_T_T_T_usize_130_9b091,
+    Storage_Allocated, Storage_Inlined, Storage_u8_2048_allocator_u8,
+    inlined_vector_internal_ConstructElements_T_T_T_usize_130_9b091,
 };
+
+impl MallocAdapter<allocator<u8>> {
+    #[inline]
+    pub unsafe fn Allocate_allocator_u8_ref(
+        allocator: *mut allocator<u8>,
+        requested_capacity: usize,
+    ) -> Allocation<u8> {
+        Allocation::<u8> {
+            data: allocator_traits::<allocator<u8>>::__Cr_allocate_T_usize_80731(allocator, requested_capacity),
+            capacity: requested_capacity,
+        }
+    }
+}
 
 pub unsafe fn ConstructElements_allocator_u8_1b43(
     allocator: *mut allocator<u8>,
@@ -70,6 +84,17 @@ impl CopyValueAdapter_allocator_u8 {
 
     #[inline]
     pub unsafe fn AssignNext(this: *mut Self, assign_at: *mut u8) { *assign_at = *(*this).ptr_; }
+}
+
+impl AllocationTransaction<u8> {
+    #[inline]
+    pub unsafe fn inlined_vector_internal_Allocate_usize_1480d(this: *mut Self, requested_capacity: usize) -> *mut u8 {
+        let result =
+            MallocAdapter::<allocator<u8>>::Allocate_allocator_u8_ref(Self::GetAllocator(this), requested_capacity);
+        *Self::GetData(this) = result.data;
+        *Self::GetCapacity(this) = result.capacity;
+        result.data
+    }
 }
 
 #[repr(C)]
@@ -258,7 +283,10 @@ impl Storage_u8_2048_allocator_u8 {
             let mut move_values =
                 IteratorValueAdapter_allocator_u8_b14a::new(move_iterator::<*mut u8>::new(storage_view.data));
             let requested_capacity = Self::ComputeCapacity(storage_view.capacity, new_size);
-            let new_data = AllocationTransaction::<u8>::Allocate(&raw mut allocation_tx, requested_capacity);
+            let new_data = AllocationTransaction::<u8>::inlined_vector_internal_Allocate_usize_1480d(
+                &raw mut allocation_tx,
+                requested_capacity,
+            );
             ConstructionTransaction_allocator_u8::Construct_CopyValueAdapter_allocator_u8(
                 &raw mut construction_tx,
                 new_data.add(insert_index),
@@ -313,7 +341,7 @@ impl Storage_u8_2048_allocator_u8 {
                 &raw mut move_construction_values,
                 move_construction.size(),
             );
-            __Cr_move_backward_T_T_T_128_95c83::<u8>(
+            __Cr_move_backward_T_T_T_128_cd9cb(
                 move_assignment_values,
                 move_assignment_values.add(move_assignment.size()),
                 move_assignment.data().add(move_assignment.size()),
@@ -332,21 +360,15 @@ impl Storage_u8_2048_allocator_u8 {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Storage_u8_2048_allocator_u8_Inlined {
-    pub inlined_data: [u8; 2048],
-}
-
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct Storage_u8_2048_allocator_u8_Data {
-    pub inlined: Storage_u8_2048_allocator_u8_Inlined,
+    pub inlined: Storage_Inlined<u8, 2048>,
 }
 
 impl Storage_u8_2048_allocator_u8_Data {
     #[inline(always)]
     pub unsafe fn allocated(&self) -> *mut Storage_Allocated<u8, 2048> {
-        &raw const *self as *mut Storage_Allocated<u8, 2048>
+        &raw const self.inlined as *mut Storage_Allocated<u8, 2048>
     }
 }

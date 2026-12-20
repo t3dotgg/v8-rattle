@@ -745,9 +745,9 @@ impl StateValuesIteratorTest_TreeFromVector_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"count".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"count\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 count,
                             ),
@@ -1006,9 +1006,9 @@ impl StateValuesIteratorTest_TreeFromVectorWithLiveness_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"count".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"count\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 count,
                             ),
@@ -1307,9 +1307,9 @@ impl StateValuesIteratorTest_BuildTreeIdentical_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"count".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"count\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 count,
                             ),
@@ -1535,9 +1535,9 @@ impl StateValuesIteratorTest_BuildTreeWithLivenessIdentical_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"count".as_ptr() as *const [i8; 6],
+                                        rt::literal(b"count\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 count,
                             ),

@@ -238,7 +238,7 @@ impl SpillPlacer {
             if (*this).vreg_numbers_.is_null() {
                 // We lazily allocate these arrays because many functions don't have any
                 // values that use SpillPlacer.
-                (*this).entries_ = Zone::AllocateArray::<SpillPlacer_Entry>(
+                (*this).entries_ = Zone::internal_AllocateArray_usize_115_76b27::<SpillPlacer_Entry>(
                     (*this).zone_,
                     ZoneVector::<*mut InstructionBlock>::size(InstructionSequence::instruction_blocks(
                         RegisterAllocationData::code(Self::data(this)),
@@ -249,9 +249,12 @@ impl SpillPlacer {
                     RegisterAllocationData::code(Self::data(this)),
                 )) {
                     rt::new_at((*this).entries_.add(i), SpillPlacer_Entry::new());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
-                (*this).vreg_numbers_ = Zone::AllocateArray::<i32>((*this).zone_, Self::kValueIndicesPerEntry as usize);
+                (*this).vreg_numbers_ = Zone::internal_AllocateArray_usize_115_76b27::<i32>(
+                    (*this).zone_,
+                    Self::kValueIndicesPerEntry as usize,
+                );
             }
             if (*this).assigned_indices_ == Self::kValueIndicesPerEntry {
                 // The table is full; commit the current set of values and clear it.
@@ -277,7 +280,7 @@ impl SpillPlacer {
         let mut i: i32 = 0;
         while i < InstructionSequence::InstructionBlockCount(RegisterAllocationData::code(Self::data(this))) {
             rt::new_at((*this).entries_.offset(i as isize), SpillPlacer_Entry::new());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).first_block_ = RpoNumber::Invalid();
         (*this).last_block_ = RpoNumber::Invalid();

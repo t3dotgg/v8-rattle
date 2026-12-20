@@ -110,7 +110,7 @@ impl Table64DecodingTest {
     ) {
         // Add the wasm magic and version number automatically.
         rt::local!(module_bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             module_bytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -207,10 +207,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                 __begin_: &[
                     kTableSectionCode as u8,
                     5,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kFuncRefCode,
                     kMemory64NoMaximum,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((5i32 >> 7) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
@@ -405,13 +405,13 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                         t_20 = [
                             kTableSectionCode as u8,
                             9,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             kExternRefCode,
                             kMemory64WithMaximum,
-                            ((12i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                            (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((12i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             ((12i32 >> 14) & ((1 << 7) - 1)) as u8,
-                            ((123i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                            (123 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((123i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             ((123i32 >> 14) & ((1 << 7) - 1)) as u8,
                         ];
@@ -637,10 +637,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                         t_43 = [
                             kTableSectionCode as u8,
                             8,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             kExternRefCode,
                             kMemory64NoMaximum,
-                            ((7usize & ((1 << 7) - 1)) | 0x80) as u8,
+                            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((7usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((7usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((7usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -841,10 +841,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                         t_63 = [
                             kTableSectionCode as u8,
                             23,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             kFuncRefCode,
                             kMemory64WithMaximum,
-                            ((4usize & ((1 << 7) - 1)) | 0x80) as u8,
+                            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((4usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((4usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((4usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -854,7 +854,7 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                             (((4usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((4usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                             ((4usize >> 63) & ((1 << 7) - 1)) as u8,
-                            ((1234usize & ((1 << 7) - 1)) | 0x80) as u8,
+                            (210 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((1234usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((1234usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((1234usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1087,10 +1087,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                         t_86 = [
                             kTableSectionCode as u8,
                             9,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             kFuncRefCode,
                             kMemory64WithMaximum,
-                            (0u32 & ((1 << 7) - 1)) as u8,
+                            0 & (1u8 << 7).wrapping_sub(1),
                             (((1usize << 32) & ((1 << 7) - 1)) | 0x80) as u8,
                             ((((1usize << 32) >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             ((((1usize << 32) >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1319,10 +1319,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                         t_109 = [
                             kTableSectionCode as u8,
                             14,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             kFuncRefCode,
                             kMemory64WithMaximum,
-                            (0u32 & ((1 << 7) - 1)) as u8,
+                            0 & (1u8 << 7).wrapping_sub(1),
                             ((kMaxUInt64 & ((1 << 7) - 1)) | 0x80) as u8,
                             (((kMaxUInt64 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((kMaxUInt64 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1654,10 +1654,10 @@ impl Table64DecodingTest_InvalidTableLimits_Test {
                 __begin_: &[
                     kTableSectionCode as u8,
                     5,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kFuncRefCode,
                     kInvalidLimits,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((5i32 >> 7) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 7] as *const u8,
                 __size_: 7,
@@ -1708,7 +1708,7 @@ impl Table64DecodingTest_InvalidTableLimits_Test {
                     rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
                     rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        HasSubstr::<27>(t_6.p(), c"invalid table limits flags".as_ptr() as *const [i8; 27]);
+                        HasSubstr::<27>(t_6.p(), rt::literal(b"invalid table limits flags\0"));
                         t_6.live()
                     });
                     PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"module.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const module)));
@@ -1841,7 +1841,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
                 __begin_: &[
                     kImportSectionCode as u8,
                     18u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     1u8,
                     b'm',
                     1u8,
@@ -1849,7 +1849,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     kExternalTable,
                     kFuncRefCode,
                     kMemory64NoMaximum,
-                    ((5usize & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((5usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((5usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2052,7 +2052,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
                         t_20 = [
                             kImportSectionCode as u8,
                             18,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             1,
                             b'm',
                             1,
@@ -2060,12 +2060,12 @@ impl Table64DecodingTest_ImportedTable64_Test {
                             kExternalTable,
                             kFuncRefCode,
                             kMemory64WithMaximum,
-                            ((123usize & ((1 << 7) - 1)) | 0x80) as u8,
+                            (123 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((123usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((123usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((123usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                             ((123usize >> 28) & ((1 << 7) - 1)) as u8,
-                            ((225usize & ((1 << 7) - 1)) | 0x80) as u8,
+                            (225 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((225usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((225usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((225usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2293,7 +2293,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
                         t_43 = [
                             kImportSectionCode as u8,
                             18,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             1,
                             b'm',
                             1,
@@ -2301,7 +2301,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
                             kExternalTable,
                             kFuncRefCode,
                             kMemory64WithMaximum,
-                            ((0usize & ((1 << 7) - 1)) | 0x80) as u8,
+                            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2534,7 +2534,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
                         t_66 = [
                             kImportSectionCode as u8,
                             23,
-                            (1i32 & ((1 << 7) - 1)) as u8,
+                            1 & (1u8 << 7).wrapping_sub(1),
                             1,
                             b'm',
                             1,
@@ -2542,7 +2542,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
                             kExternalTable,
                             kFuncRefCode,
                             kMemory64WithMaximum,
-                            ((0usize & ((1 << 7) - 1)) | 0x80) as u8,
+                            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                             (((0usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((0usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                             (((0usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,

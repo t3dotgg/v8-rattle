@@ -59,7 +59,7 @@ impl SharedCoverage {
         (*this).counted_edges_ = counted_edges;
         let words = bitmap_size / 8;
         // The words that hold the edges 0..real_edges.
-        (*this).edge_words_ = words.min((real_edges / 64).wrapping_add(1));
+        (*this).edge_words_ = words.min(real_edges / 64 + 1);
         unique_ptr_atomic_usize_array::__Cr_op_assign_T_2ad63(
             &raw mut (*this).virgin_,
             &mut rt::scoped(make_unique_atomic_usize_array_0(words as usize)).0,
@@ -94,7 +94,7 @@ impl SharedCoverage {
         );
         let tail_bits = num_edges.wrapping_add(1) % 64;
         if tail_bits != 0 {
-            let tail_mask: usize = 1usize.wrapping_shl(tail_bits).wrapping_sub(1);
+            let tail_mask: usize = (1usize << tail_bits).wrapping_sub(1);
             __Cr___atomic_base_b8bb1::<usize>::fetch_and_usize(
                 (*this).virgin_.__Cr_op_index_usize_const_49957(words.wrapping_sub(1) as usize)
                     as *mut __Cr___atomic_base_b8bb1<usize>,
@@ -115,7 +115,7 @@ impl SharedCoverage {
             __Cr___atomic_base_b8bb1::<usize>::fetch_and_usize(
                 (*this).crash_virgin_.__Cr_op_index_usize_const_49957((*this).edge_words_.wrapping_sub(1) as usize)
                     as *mut __Cr___atomic_base_b8bb1<usize>,
-                1usize.wrapping_shl(crash_tail_bits).wrapping_sub(1),
+                (1usize << crash_tail_bits).wrapping_sub(1),
                 memory_order_relaxed,
             );
         }
@@ -147,7 +147,7 @@ impl SharedCoverage {
         let mut w: u32 = 0;
         while w < (*this).words_ {
             'next: {
-                let current: usize = (bitmap.add((w as usize).wrapping_mul(8)) as *const usize).read_unaligned();
+                let current: usize = (bitmap.add(w as usize * 8) as *const usize).read_unaligned();
                 if current == 0 {
                     break 'next;
                 }
@@ -177,7 +177,7 @@ impl SharedCoverage {
                     }
                 }
             }
-            w = w.wrapping_add(1);
+            w += 1;
         }
         if count != 0 {
             __Cr___atomic_base_b8bb1::<u32>::fetch_add_u32(
@@ -194,7 +194,7 @@ impl SharedCoverage {
         let mut w: u32 = 0;
         while w < (*this).words_ {
             'next: {
-                let current: usize = (bitmap.add((w as usize).wrapping_mul(8)) as *const usize).read_unaligned();
+                let current: usize = (bitmap.add(w as usize * 8) as *const usize).read_unaligned();
                 if current == 0 {
                     break 'next;
                 }
@@ -209,7 +209,7 @@ impl SharedCoverage {
                     return true;
                 }
             }
-            w = w.wrapping_add(1);
+            w += 1;
         }
         false
     }
@@ -221,7 +221,7 @@ impl SharedCoverage {
             if edge == 0 || edge > (*this).num_edges_ {
                 continue;
             }
-            let bit: usize = 1usize.wrapping_shl(edge % 64);
+            let bit: usize = 1 << (edge % 64);
             let old = __Cr___atomic_base_b8bb1::<usize>::fetch_or_usize(
                 (*this).virgin_.__Cr_op_index_usize_const_49957((edge / 64) as usize)
                     as *mut __Cr___atomic_base_b8bb1<usize>,
@@ -248,7 +248,7 @@ impl SharedCoverage {
             if edge == 0 || edge > (*this).num_edges_ {
                 continue;
             }
-            let bit: usize = 1usize.wrapping_shl(edge % 64);
+            let bit: usize = 1 << (edge % 64);
             let old = __Cr___atomic_base_b8bb1::<usize>::fetch_and_usize(
                 (*this).virgin_.__Cr_op_index_usize_const_49957((edge / 64) as usize)
                     as *mut __Cr___atomic_base_b8bb1<usize>,
@@ -273,7 +273,7 @@ impl SharedCoverage {
         if edge == 0 || edge > (*this).num_edges_ {
             return true;
         }
-        let bit: usize = 1usize.wrapping_shl(edge % 64);
+        let bit: usize = 1 << (edge % 64);
         (<__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             (*this).virgin_.__Cr_op_index_usize_const_49957((edge / 64) as usize)
                 as *const __Cr___atomic_base_65f19<usize>,
@@ -304,7 +304,7 @@ impl SharedCoverage {
                 index = index.wrapping_add(64);
                 continue;
             }
-            if (seen.wrapping_shr(index % 64) & 1) != 0 {
+            if ((seen >> (index % 64)) & 1) != 0 {
                 count = count.wrapping_add(1);
             }
             index = index.wrapping_add(1);
@@ -319,7 +319,7 @@ impl SharedCoverage {
         let mut w: u32 = 0;
         while w < (*this).edge_words_ {
             'next: {
-                let current: usize = (bitmap.add((w as usize).wrapping_mul(8)) as *const usize).read_unaligned();
+                let current: usize = (bitmap.add(w as usize * 8) as *const usize).read_unaligned();
                 if current == 0 {
                     break 'next;
                 }
@@ -342,7 +342,7 @@ impl SharedCoverage {
                     any = true;
                 }
             }
-            w = w.wrapping_add(1);
+            w += 1;
         }
         any
     }

@@ -4558,8 +4558,8 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* body size */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -5726,8 +5726,8 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (26i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 26 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -6102,15 +6102,15 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByCompiler(platform: *mut 
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
     ];
     let mut invalid_code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprI64Const as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -8482,8 +8482,8 @@ pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled1(platform: *mut MockPl
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -8840,8 +8840,8 @@ pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled2(platform: *mut MockPl
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -9196,8 +9196,8 @@ pub unsafe fn RunStream_TestAbortAfterCodeSection1(platform: *mut MockPlatform, 
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* body size */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -9550,8 +9550,8 @@ pub unsafe fn RunStream_TestAbortAfterCodeSection2(platform: *mut MockPlatform, 
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* body size */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -9902,15 +9902,15 @@ pub unsafe fn RunStream_TestAbortAfterCompilationError1(platform: *mut MockPlatf
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
     ];
     let mut invalid_code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprI64Const as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -10259,15 +10259,15 @@ pub unsafe fn RunStream_TestAbortAfterCompilationError2(platform: *mut MockPlatf
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
     ];
     let mut invalid_code: [u8; 5] = [
-        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* !!! invalid body size !!! */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprI64Const as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -11265,8 +11265,8 @@ pub unsafe fn RunStream_TestModuleWithMultipleFunctions(platform: *mut MockPlatf
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* body size */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -11616,8 +11616,8 @@ pub unsafe fn RunStream_TestModuleWithDataSection(platform: *mut MockPlatform, i
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 5] = [
-        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* body size */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,
@@ -12360,13 +12360,13 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::v_v());
         let mut store_mem: [u8; 20] = [
             kExprI32Const as u8,
-            ((0x1234i32 & ((1 << 7) - 1)) | 0x80) as u8,
+            (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x1234i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x1234i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x1234i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x1234i32 >> 28) & ((1 << 7) - 1)) as u8,
             kExprI64Const as u8,
-            ((0x123456789abcisize & ((1 << 7) - 1)) | 0x80) as u8,
+            (188 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((0x123456789abcisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x123456789abcisize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x123456789abcisize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -12388,7 +12388,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         rt::local!(code, [u8; 201]);
         for j in 0..threshold {
             rt::memcpy_inline(
-                (code as *mut u8).offset((j as u32).wrapping_mul(kStoreLength) as isize) as *mut rt::c_void,
+                (code as *mut u8).offset((j as u32 * kStoreLength) as isize) as *mut rt::c_void,
                 &raw mut store_mem as *const rt::c_void,
                 kStoreLength as usize,
             );
@@ -14278,7 +14278,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
     }
     let mut code: [u8; 5] = [
         /* body */ 4,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         kExprEnd as u8,
@@ -14781,7 +14781,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1637 { caching_was_triggered, tester };
     let mut code: [u8; 5] = [
         /* body */ 4,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         kExprEnd as u8,
@@ -15819,7 +15819,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
         RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1840 { caching_was_triggered, tester };
     let mut code: [u8; 5] = [
         /* body */ 4,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         kExprEnd as u8,
@@ -16777,9 +16777,9 @@ pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, is
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 6] = [
-        /* functions count */ (1i32 & ((1 << 7) - 1)) as u8,
-        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
-        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        /* functions count */ 1 & (1u8 << 7).wrapping_sub(1),
+        /* body size */ 4 & (1u8 << 7).wrapping_sub(1),
+        /* locals count */ 0 & (1u8 << 7).wrapping_sub(1),
         kExprLocalGet as u8,
         0,
         /* body */ kExprEnd as u8,

@@ -325,7 +325,7 @@ pub unsafe fn PrintInliningTree_JSHeapBroker_ptr(
             &raw const new_prefix,
             i == ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*node).children).wrapping_sub(1),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -368,7 +368,7 @@ pub unsafe fn PrintInliningTree(os: *mut ostream, graph: *mut Graph) {
                 i == ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*root).children).wrapping_sub(1),
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 

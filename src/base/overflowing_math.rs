@@ -51,7 +51,7 @@ pub unsafe fn NegateWithWraparound_i16(a: i16) -> i16 {
     if a == i16::MIN {
         return a;
     }
-    (a as i32).wrapping_neg() as i16
+    -(a as i32) as i16
 }
 
 #[inline]
@@ -59,5 +59,5 @@ pub unsafe fn NegateWithWraparound_i8(a: i8) -> i8 {
     if a == i8::MIN {
         return a;
     }
-    (a as i32).wrapping_neg() as i8
+    -(a as i32) as i8
 }

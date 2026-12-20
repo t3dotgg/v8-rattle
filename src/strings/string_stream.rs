@@ -16,7 +16,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::SmallVector_i8_128;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_d161b;
@@ -141,7 +141,7 @@ impl StringStream {
         while offset < format.length() {
             if *format.op_index(offset) as u8 != b'%' || elm == elms.size() {
                 Self::Put(this, *format.op_index(offset));
-                offset = offset.wrapping_add(1);
+                offset += 1;
                 continue;
             }
             // Read this formatting directive into a temporary buffer
@@ -161,7 +161,7 @@ impl StringStream {
                     format_length = v_2.wrapping_add(1);
                     v_2
                 } as usize) = *format.op_index(offset);
-                offset = offset.wrapping_add(1);
+                offset += 1;
             }
             if offset >= format.length() {
                 return;
@@ -171,7 +171,7 @@ impl StringStream {
             format_length = v_3.wrapping_add(1);
             *__Cr_array_b7f31::<i8, 24>::op_index(temp, v_3 as usize) = type_;
             *__Cr_array_b7f31::<i8, 24>::op_index(temp, format_length as usize) = 0;
-            offset = offset.wrapping_add(1);
+            offset += 1;
             let mut current = *elms.__Cr_op_index_usize_const_0f167(elm);
             elm = elm.wrapping_add(1);
             match type_ as u8 {
@@ -184,7 +184,7 @@ impl StringStream {
                     let mut i: i32 = 0;
                     while i < value.length() {
                         Self::Put(this, *value.op_index(i as usize) as i8);
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 b'o' => {
@@ -335,7 +335,7 @@ impl StringStream {
                     );
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if vector_Handle_HeapObject::size(debug_object_cache) < kMentionedObjectCacheMaxSize as usize {
                 Self::Add_i32(
@@ -448,7 +448,7 @@ impl StringStream {
                 // Output was truncated.
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -510,7 +510,7 @@ impl StringStream {
                     }
                     while len < 18 {
                         Self::Put(this, b' ' as i8);
-                        len = len.wrapping_add(1);
+                        len += 1;
                     }
                     if IsString(key) {
                         Self::Put_Tagged_String_(
@@ -576,7 +576,7 @@ impl StringStream {
                     ),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if limit >= 10 {
             Self::Add(
@@ -647,7 +647,7 @@ impl StringStream {
                         __size_: 4,
                         _of: std::marker::PhantomData,
                     },
-                    (b as i32).wrapping_add(b'A' as i32).wrapping_sub(1),
+                    b as i32 + b'A' as i32 - 1,
                 );
             }
             Self::Add(
@@ -658,7 +658,7 @@ impl StringStream {
                     _of: std::marker::PhantomData,
                 },
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if limit >= 10 {
             Self::Add(
@@ -793,7 +793,7 @@ impl StringStream {
                     limit,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1082,7 +1082,7 @@ impl FixedStringAllocator {
 #[derive(Clone, Copy)]
 pub struct SmallStringOptimizedAllocator_128 {
     pub base: StringAllocator,
-    pub vector_: *mut SmallVector_i8_128,
+    pub vector_: *mut base_SmallVector_fb147<i8, 128>,
 }
 
 #[repr(C)]
@@ -1115,7 +1115,7 @@ impl SmallStringOptimizedAllocator_128 {
     pub unsafe fn dtor(this: *mut Self) { StringAllocator::dtor(this as *mut StringAllocator); }
 
     #[inline]
-    pub unsafe fn new(vector: *mut SmallVector_i8_128) -> Self {
+    pub unsafe fn new(vector: *mut base_SmallVector_fb147<i8, 128>) -> Self {
         let mut this = Self { base: StringAllocator::new(), vector_: vector };
         this.base.vptr = &raw const SmallStringOptimizedAllocator_128_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1123,8 +1123,8 @@ impl SmallStringOptimizedAllocator_128 {
 
     #[inline]
     pub unsafe fn allocate(this: *mut Self, bytes: u32) -> *mut i8 {
-        SmallVector_i8_128::base_resize_usize_0a733((*this).vector_, bytes as usize);
-        SmallVector_i8_128::data((*this).vector_)
+        <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733((*this).vector_, bytes as usize);
+        <base_SmallVector_fb147<i8, 128>>::data((*this).vector_)
     }
 
     #[inline]
@@ -1132,11 +1132,11 @@ impl SmallStringOptimizedAllocator_128 {
         let new_bytes = (*bytes).wrapping_mul(2);
         // Check for overflow.
         if new_bytes <= *bytes {
-            return SmallVector_i8_128::data((*this).vector_);
+            return <base_SmallVector_fb147<i8, 128>>::data((*this).vector_);
         }
-        SmallVector_i8_128::base_resize_usize_0a733((*this).vector_, new_bytes as usize);
+        <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733((*this).vector_, new_bytes as usize);
         *bytes = new_bytes;
-        SmallVector_i8_128::data((*this).vector_)
+        <base_SmallVector_fb147<i8, 128>>::data((*this).vector_)
     }
 }
 
@@ -1231,24 +1231,24 @@ pub struct StringStream_FmtElm_Union {
 
 impl StringStream_FmtElm_Union {
     #[inline(always)]
-    pub unsafe fn u_int_(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn u_int_(&self) -> *mut i32 { &raw const self.u_double_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn u_c_str_(&self) -> *mut *const i8 { &raw const *self as *mut *const i8 }
+    pub unsafe fn u_c_str_(&self) -> *mut *const i8 { &raw const self.u_double_ as *mut *const i8 }
 
     #[inline(always)]
     pub unsafe fn u_lc_str_(&self) -> *mut *const base_Vector_d161b<u16> {
-        &raw const *self as *mut *const base_Vector_d161b<u16>
+        &raw const self.u_double_ as *mut *const base_Vector_d161b<u16>
     }
 
     #[inline(always)]
-    pub unsafe fn u_obj_(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn u_obj_(&self) -> *mut usize { &raw const self.u_double_ as *mut usize }
 
     #[inline(always)]
-    pub unsafe fn u_handle_(&self) -> *mut *mut usize { &raw const *self as *mut *mut usize }
+    pub unsafe fn u_handle_(&self) -> *mut *mut usize { &raw const self.u_double_ as *mut *mut usize }
 
     #[inline(always)]
-    pub unsafe fn u_pointer_(&self) -> *mut *mut rt::c_void { &raw const *self as *mut *mut rt::c_void }
+    pub unsafe fn u_pointer_(&self) -> *mut *mut rt::c_void { &raw const self.u_double_ as *mut *mut rt::c_void }
 }
 
 pub type StringStream_ObjectPrintMode = u32;

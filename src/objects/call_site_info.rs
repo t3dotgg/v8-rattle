@@ -625,12 +625,9 @@ pub unsafe fn AppendEvalOrigin(
     let mut current_script = script;
     let mut nesting: i32 = 0;
     while !IncrementalStringBuilder::HasOverflowed(builder) {
-        IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, c"eval at ".as_ptr() as *const [i8; 9]);
+        IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, rt::literal(b"eval at \0"));
         if !Script::has_eval_from_shared(current_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(
-                builder,
-                c"<anonymous>".as_ptr() as *const [i8; 12],
-            );
+            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b"<anonymous>\0"));
             break;
         }
         let eval_shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
@@ -645,10 +642,7 @@ pub unsafe fn AppendEvalOrigin(
         if String_::length(eval_name.op_arrow().internal_op_arrow_const_e867b().op_arrow()) != 0 {
             IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, eval_name);
         } else {
-            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(
-                builder,
-                c"<anonymous>".as_ptr() as *const [i8; 12],
-            );
+            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b"<anonymous>\0"));
         }
         if !IsScript_Tagged_HeapObject(SharedFunctionInfo::script(
             eval_shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -662,7 +656,7 @@ pub unsafe fn AppendEvalOrigin(
             ),
             isolate,
         );
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c" (".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b" (\0"));
         nesting = nesting.wrapping_add(1);
         if Script::has_eval_origin(eval_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             // Eval script originated from another eval.
@@ -709,17 +703,14 @@ pub unsafe fn AppendEvalOrigin(
                 IncrementalStringBuilder::AppendInt(builder, info.column.wrapping_add(1));
             }
         } else {
-            IncrementalStringBuilder::AppendCStringLiteral::<15, 15>(
-                builder,
-                c"unknown source".as_ptr() as *const [i8; 15],
-            );
+            IncrementalStringBuilder::AppendCStringLiteral::<15, 15>(builder, rt::literal(b"unknown source\0"));
         }
         break;
     }
     let mut i: i32 = 0;
     while i < nesting && !IncrementalStringBuilder::HasOverflowed(builder) {
         IncrementalStringBuilder::AppendCharacter(builder, b')');
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1037,7 +1028,7 @@ pub unsafe fn InferMethodNameFromDictionary_NameDictionary(
             if details.IsDontEnum() {
                 break 'next;
             }
-            let value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+            let value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                 { NameDictionary::kEntryValueIndex },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -1588,7 +1579,7 @@ pub unsafe fn AppendFileLocation(
         let script = CallSiteInfo::GetScript_Isolate_ptr(isolate, frame).ToHandleChecked();
         AppendEvalOrigin(isolate, script, builder);
         // Expecting source position to follow.
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c", ".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b", \0"));
     }
     if IsNonEmptyString(script_name_or_source_url) {
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
@@ -1602,7 +1593,7 @@ pub unsafe fn AppendFileLocation(
         // Source code does not originate from a file and is not native, but we
         // can still get the source position inside the source string, e.g. in
         // an eval string.
-        IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, c"<anonymous>".as_ptr() as *const [i8; 12]);
+        IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b"<anonymous>\0"));
     }
     let line_number = CallSiteInfo::GetLineNumber(frame);
     if line_number != Message::kNoLineNumberInfo {
@@ -1658,7 +1649,7 @@ pub unsafe fn StringEndsWithMethodName(
             return false;
         }
         pattern_index = pattern_index.wrapping_sub(1);
-        subject_index = subject_index.wrapping_sub(1);
+        subject_index -= 1;
         i = i.wrapping_add(1);
     }
     true
@@ -1696,7 +1687,7 @@ pub unsafe fn AppendMethodCall(
                 SourceLocation::CurrentIfDebug(),
             );
             if !StringEndsWithMethodName(isolate, function_string, method_string) {
-                IncrementalStringBuilder::AppendCStringLiteral::<6, 6>(builder, c" [as ".as_ptr() as *const [i8; 6]);
+                IncrementalStringBuilder::AppendCStringLiteral::<6, 6>(builder, rt::literal(b" [as \0"));
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, method_string);
                 IncrementalStringBuilder::AppendCharacter(builder, b']');
             }
@@ -1721,10 +1712,7 @@ pub unsafe fn AppendMethodCall(
                 ),
             );
         } else {
-            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(
-                builder,
-                c"<anonymous>".as_ptr() as *const [i8; 12],
-            );
+            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b"<anonymous>\0"));
         }
     }
 }
@@ -1736,13 +1724,13 @@ pub unsafe fn SerializeJSStackFrame(
 ) {
     let function_name = DirectHandle::<Object>::new_T_669::<PrimitiveHeapObject>(CallSiteInfo::GetFunctionName(frame));
     if CallSiteInfo::IsAsync(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        IncrementalStringBuilder::AppendCStringLiteral::<7, 7>(builder, c"async ".as_ptr() as *const [i8; 7]);
+        IncrementalStringBuilder::AppendCStringLiteral::<7, 7>(builder, rt::literal(b"async \0"));
         if CallSiteInfo::IsPromiseAll(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             || CallSiteInfo::IsPromiseAny(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             || CallSiteInfo::IsPromiseAllSettled(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         {
             if IsNonEmptyString(function_name) {
-                IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, c"Promise.".as_ptr() as *const [i8; 9]);
+                IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, rt::literal(b"Promise.\0"));
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(
                     builder,
                     internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(
@@ -1751,12 +1739,9 @@ pub unsafe fn SerializeJSStackFrame(
                     ),
                 );
             } else {
-                IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(
-                    builder,
-                    c"<anonymous>".as_ptr() as *const [i8; 12],
-                );
+                IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b"<anonymous>\0"));
             }
-            IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, c" (index ".as_ptr() as *const [i8; 9]);
+            IncrementalStringBuilder::AppendCStringLiteral::<9, 9>(builder, rt::literal(b" (index \0"));
             IncrementalStringBuilder::AppendInt(builder, CallSiteInfo::GetSourcePosition(frame));
             IncrementalStringBuilder::AppendCharacter(builder, b')');
             return;
@@ -1765,7 +1750,7 @@ pub unsafe fn SerializeJSStackFrame(
     if CallSiteInfo::IsMethodCall(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         AppendMethodCall(isolate, frame, builder);
     } else if CallSiteInfo::IsConstructor(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        IncrementalStringBuilder::AppendCStringLiteral::<5, 5>(builder, c"new ".as_ptr() as *const [i8; 5]);
+        IncrementalStringBuilder::AppendCStringLiteral::<5, 5>(builder, rt::literal(b"new \0"));
         if IsNonEmptyString(function_name) {
             IncrementalStringBuilder::AppendString_DirectHandle_String_(
                 builder,
@@ -1775,10 +1760,7 @@ pub unsafe fn SerializeJSStackFrame(
                 ),
             );
         } else {
-            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(
-                builder,
-                c"<anonymous>".as_ptr() as *const [i8; 12],
-            );
+            IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b"<anonymous>\0"));
         }
     } else if IsNonEmptyString(function_name) {
         IncrementalStringBuilder::AppendString_DirectHandle_String_(
@@ -1792,7 +1774,7 @@ pub unsafe fn SerializeJSStackFrame(
         AppendFileLocation(isolate, frame, builder);
         return;
     }
-    IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c" (".as_ptr() as *const [i8; 3]);
+    IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b" (\0"));
     AppendFileLocation(isolate, frame, builder);
     IncrementalStringBuilder::AppendCharacter(builder, b')');
 }
@@ -1834,7 +1816,7 @@ pub unsafe fn SerializeWasmStackFrame(
                 );
             }
         }
-        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c" (".as_ptr() as *const [i8; 3]);
+        IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b" (\0"));
     }
     let url = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
         CallSiteInfo::GetScriptNameOrSourceURL(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1846,14 +1828,14 @@ pub unsafe fn SerializeWasmStackFrame(
             internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(url, SourceLocation::CurrentIfDebug()),
         );
     } else {
-        IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, c"<anonymous>".as_ptr() as *const [i8; 12]);
+        IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b"<anonymous>\0"));
     }
     IncrementalStringBuilder::AppendCharacter(builder, b':');
     let wasm_func_index =
         CallSiteInfo::GetWasmFunctionIndex(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
-    IncrementalStringBuilder::AppendCStringLiteral::<15, 15>(builder, c"wasm-function[".as_ptr() as *const [i8; 15]);
+    IncrementalStringBuilder::AppendCStringLiteral::<15, 15>(builder, rt::literal(b"wasm-function[\0"));
     IncrementalStringBuilder::AppendInt(builder, wasm_func_index);
-    IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c"]:".as_ptr() as *const [i8; 3]);
+    IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, rt::literal(b"]:\0"));
     rt::local!(buffer, [i8; 16]);
     SNPrintF(
         <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_ArrayVector_T_243_ac2ff::<i8, 16>(buffer)),
@@ -1878,7 +1860,7 @@ pub unsafe fn SerializeBuiltinStackFrame(
             SourceLocation::CurrentIfDebug(),
         ),
     );
-    IncrementalStringBuilder::AppendCStringLiteral::<15, 15>(builder, c" (<anonymous>)".as_ptr() as *const [i8; 15]);
+    IncrementalStringBuilder::AppendCStringLiteral::<15, 15>(builder, rt::literal(b" (<anonymous>)\0"));
 }
 
 pub unsafe fn SerializeCallSiteInfo_IncrementalStringBuilder_ptr(

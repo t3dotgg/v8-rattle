@@ -54,6 +54,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestParamInfo, internal_ValueArray_a8cdf,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertionFailureMessage;
+use rt::offset_of;
 
 pub const scratch: Register = r10;
 
@@ -142,13 +143,24 @@ pub static TrapHandlerTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -24,
+        offset_to_top: -(offset_of!(TrapHandlerTest, base_WithParamInterface_TrapHandlerStyle) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
-            destroy: |p0| unsafe { TrapHandlerTest::dtor((p0 as *mut u8).sub(24) as *mut TrapHandlerTest) },
+            destroy: |p0| unsafe {
+                TrapHandlerTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TrapHandlerTest, base_WithParamInterface_TrapHandlerStyle))
+                        as *mut TrapHandlerTest,
+                )
+            },
             delete: |p0| unsafe {
-                TrapHandlerTest::dtor((p0 as *mut u8).sub(24) as *mut TrapHandlerTest);
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                TrapHandlerTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(TrapHandlerTest, base_WithParamInterface_TrapHandlerStyle))
+                        as *mut TrapHandlerTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(TrapHandlerTest, base_WithParamInterface_TrapHandlerStyle))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -696,19 +708,29 @@ pub static TrapHandlerTest_TestTrapHandlerRecovery_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -24,
+        offset_to_top: -(offset_of!(
+            TrapHandlerTest_TestTrapHandlerRecovery_Test,
+            base.base_WithParamInterface_TrapHandlerStyle
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                TrapHandlerTest_TestTrapHandlerRecovery_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestTrapHandlerRecovery_Test
-                )
+                TrapHandlerTest_TestTrapHandlerRecovery_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestTrapHandlerRecovery_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestTrapHandlerRecovery_Test)
             },
             delete: |p0| unsafe {
-                TrapHandlerTest_TestTrapHandlerRecovery_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestTrapHandlerRecovery_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                TrapHandlerTest_TestTrapHandlerRecovery_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestTrapHandlerRecovery_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestTrapHandlerRecovery_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestTrapHandlerRecovery_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -857,19 +879,29 @@ pub static TrapHandlerTest_TestReleaseHandlerData_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -24,
+        offset_to_top: -(offset_of!(
+            TrapHandlerTest_TestReleaseHandlerData_Test,
+            base.base_WithParamInterface_TrapHandlerStyle
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                TrapHandlerTest_TestReleaseHandlerData_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestReleaseHandlerData_Test
-                )
+                TrapHandlerTest_TestReleaseHandlerData_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestReleaseHandlerData_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestReleaseHandlerData_Test)
             },
             delete: |p0| unsafe {
-                TrapHandlerTest_TestReleaseHandlerData_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestReleaseHandlerData_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                TrapHandlerTest_TestReleaseHandlerData_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestReleaseHandlerData_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestReleaseHandlerData_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestReleaseHandlerData_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1024,19 +1056,29 @@ pub static TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test_VTABLE: rt
         },
     },
     rt::VTable {
-        offset_to_top: -24,
+        offset_to_top: -(offset_of!(
+            TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
+            base.base_WithParamInterface_TrapHandlerStyle
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test
-                )
+                TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test)
             },
             delete: |p0| unsafe {
-                TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1180,19 +1222,29 @@ pub static TrapHandlerTest_TestCrashInWasmWrongCrashType_Test_VTABLE: rt::Const<
         },
     },
     rt::VTable {
-        offset_to_top: -24,
+        offset_to_top: -(offset_of!(
+            TrapHandlerTest_TestCrashInWasmWrongCrashType_Test,
+            base.base_WithParamInterface_TrapHandlerStyle
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                TrapHandlerTest_TestCrashInWasmWrongCrashType_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestCrashInWasmWrongCrashType_Test
-                )
+                TrapHandlerTest_TestCrashInWasmWrongCrashType_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestCrashInWasmWrongCrashType_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestCrashInWasmWrongCrashType_Test)
             },
             delete: |p0| unsafe {
-                TrapHandlerTest_TestCrashInWasmWrongCrashType_Test::dtor(
-                    (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestCrashInWasmWrongCrashType_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                TrapHandlerTest_TestCrashInWasmWrongCrashType_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestCrashInWasmWrongCrashType_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                ))
+                    as *mut TrapHandlerTest_TestCrashInWasmWrongCrashType_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    TrapHandlerTest_TestCrashInWasmWrongCrashType_Test,
+                    base.base_WithParamInterface_TrapHandlerStyle
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },

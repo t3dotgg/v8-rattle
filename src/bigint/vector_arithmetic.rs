@@ -28,7 +28,7 @@ pub unsafe fn AddAndReturnOverflow(mut Z: RWDigits, mut X: Digits) -> usize {
             &raw mut carry,
         );
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) && carry != 0 {
         let a_2 = digit_add2(
@@ -37,7 +37,7 @@ pub unsafe fn AddAndReturnOverflow(mut Z: RWDigits, mut X: Digits) -> usize {
             &raw mut carry,
         );
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     carry
 }
@@ -59,7 +59,7 @@ pub unsafe fn SubAndReturnBorrow(mut Z: RWDigits, mut X: Digits) -> usize {
             &raw mut borrow,
         );
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     while i < Digits::len(&raw mut Z.base) && borrow != 0 {
         let a_2 = digit_sub(
@@ -68,7 +68,7 @@ pub unsafe fn SubAndReturnBorrow(mut Z: RWDigits, mut X: Digits) -> usize {
             &raw mut borrow,
         );
         RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_2);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     borrow
 }

@@ -142,12 +142,7 @@ pub unsafe fn StringPrintfV(ret: *mut basic_string<i8>, format: *const i8, args:
         <basic_string<i8>>::ctor_i8_ptr(ret, stack_buffer as *const i8, needed as usize, rt::zeroed!(allocator<i8>));
         return;
     }
-    <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
-        ret,
-        (needed as usize).wrapping_add(1),
-        0,
-        rt::zeroed!(allocator<i8>),
-    );
+    <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(ret, needed as usize + 1, 0, rt::zeroed!(allocator<i8>));
     let _result = rt::guard(ret);
     vsnprintf(<basic_string<i8>>::__Cr_data_2ff9e(ret), <basic_string<i8>>::__Cr_size_const_a6eef(ret), format, args);
     <basic_string<i8>>::__Cr_resize_usize_e5ae4(ret, needed as usize);

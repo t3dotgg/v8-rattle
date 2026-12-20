@@ -97,7 +97,7 @@ impl SequenceLock {
             (dst_byte as *mut usize).write_unaligned(word);
             dst_byte = dst_byte.add(size_of::<usize>());
             src = src.add(1);
-            size = size.wrapping_sub(size_of::<usize>());
+            size -= size_of::<usize>();
         }
         if size > 0 {
             let mut word = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(

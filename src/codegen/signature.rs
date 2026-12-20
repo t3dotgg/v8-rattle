@@ -4,7 +4,7 @@
 //
 // From src/codegen/signature.h
 
-use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
+use crate::lib::__algorithm::copy::{__Cr_copy_T_T_T_128_ab743, __Cr_copy_T_T_T_128_abaf9};
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::hashing::Hasher;
 use crate::src::base::logging::{CmpLTImpl_usize_usize, V8_Fatal};
@@ -88,9 +88,43 @@ impl<T: Copy> SignatureBuilder<Signature<T>, T> {
     }
 }
 
+impl SignatureBuilder_d60a {
+    #[inline]
+    pub unsafe fn internal_new_Zone_Zone_ptr_usize_usize_24_466b9(
+        storage: *mut Zone,
+        return_count: usize,
+        parameter_count: usize,
+    ) -> Self {
+        let mut this = Self {
+            return_count_: return_count,
+            parameter_count_: parameter_count,
+            rcursor_: 0,
+            pcursor_: 0,
+            sig_: std::ptr::null_mut::<Signature<u8>>(),
+            buffer_: std::ptr::null_mut::<MachineRepresentation>(),
+        };
+        // Allocate memory for the signature plus the array backing the
+        // signature.
+        let padding: usize = size_of::<Signature<u8>>() % align_of::<MachineRepresentation>();
+        let allocated_bytes: usize = (size_of::<Signature<u8>>()
+            + size_of::<Signature<u8>>() % align_of::<MachineRepresentation>())
+        .wrapping_add(size_of::<MachineRepresentation>() * return_count.wrapping_add(parameter_count));
+        let memory = Zone::Allocate(storage, allocated_bytes);
+        let rep_buffer = (memory as *mut u8).add(size_of::<Signature<u8>>()).add(padding);
+        this.buffer_ = rep_buffer as *mut MachineRepresentation;
+        this.sig_ =
+            rt::new_at(memory as *mut Signature<u8>, Signature::<u8>::new(return_count, parameter_count, this.buffer_));
+        this
+    }
+}
+
 impl SignatureBuilder<CanonicalSig, CanonicalValueType> {
     #[inline]
-    pub unsafe fn new_Zone(storage: *mut Zone, return_count: usize, parameter_count: usize) -> Self {
+    pub unsafe fn internal_new_Zone_Zone_ptr_usize_usize_24_022aa(
+        storage: *mut Zone,
+        return_count: usize,
+        parameter_count: usize,
+    ) -> Self {
         let mut this = Self {
             return_count_: return_count,
             parameter_count_: parameter_count,
@@ -258,18 +292,18 @@ pub unsafe fn hash_value_ValueType(sig: *const Signature<ValueType>) -> usize {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FixedSizeSignature_4f20b<T, const kNumReturns: usize, const kNumParams: usize, const N: usize = 2> {
+pub struct internal_FixedSizeSignature_4f20b<T, const kNumReturns: usize, const kNumParams: usize, const N: usize> {
     pub base: Signature<T>,
     pub reps_: [T; N],
 }
 
-pub type FixedSizeSignature_MachineType_0_2 = internal_FixedSizeSignature_4f20b<MachineType, 0, 2>;
+pub type FixedSizeSignature_MachineType_0_2 = internal_FixedSizeSignature_4f20b<MachineType, 0, 2, 2>;
 
 pub type FixedSizeSignature_MachineType_0_4 = internal_FixedSizeSignature_4f20b<MachineType, 0, 4, 4>;
 
 pub type FixedSizeSignature_MachineType_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 0, 1>;
 
-pub type FixedSizeSignature_MachineType_1_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 1>;
+pub type FixedSizeSignature_MachineType_1_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 1, 2>;
 
 pub type FixedSizeSignature_MachineType_1_2 = internal_FixedSizeSignature_4f20b<MachineType, 1, 2, 3>;
 
@@ -279,7 +313,7 @@ pub type FixedSizeSignature_MachineType_1_6 = internal_FixedSizeSignature_4f20b<
 
 pub type FixedSizeSignature_ValueKind_0_1 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 1, 1>;
 
-pub type FixedSizeSignature_ValueKind_0_2 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 2>;
+pub type FixedSizeSignature_ValueKind_0_2 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 2, 2>;
 
 pub type FixedSizeSignature_ValueKind_0_3 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 3, 3>;
 
@@ -291,7 +325,7 @@ pub type FixedSizeSignature_ValueKind_0_6 = internal_FixedSizeSignature_4f20b<Va
 
 pub type FixedSizeSignature_ValueKind_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 0, 1>;
 
-pub type FixedSizeSignature_ValueKind_1_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 1>;
+pub type FixedSizeSignature_ValueKind_1_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 1, 2>;
 
 pub type FixedSizeSignature_ValueKind_1_2 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 2, 3>;
 
@@ -301,7 +335,7 @@ pub type FixedSizeSignature_ValueKind_1_4 = internal_FixedSizeSignature_4f20b<Va
 
 pub type FixedSizeSignature_ValueKind_1_5 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 5, 6>;
 
-pub type FixedSizeSignature_ValueKind_2 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 0>;
+pub type FixedSizeSignature_ValueKind_2 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 0, 2>;
 
 pub type FixedSizeSignature_ValueKind_2_3 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 3, 5>;
 
@@ -311,17 +345,17 @@ pub type FixedSizeSignature_ValueKind_2_6 = internal_FixedSizeSignature_4f20b<Va
 
 pub type FixedSizeSignature_ValueType_0_1 = internal_FixedSizeSignature_4f20b<ValueType, 0, 1, 1>;
 
-pub type FixedSizeSignature_ValueType_0_2 = internal_FixedSizeSignature_4f20b<ValueType, 0, 2>;
+pub type FixedSizeSignature_ValueType_0_2 = internal_FixedSizeSignature_4f20b<ValueType, 0, 2, 2>;
 
 pub type FixedSizeSignature_ValueType_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 0, 1>;
 
-pub type FixedSizeSignature_ValueType_1_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 1>;
+pub type FixedSizeSignature_ValueType_1_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 1, 2>;
 
 pub type FixedSizeSignature_ValueType_1_2 = internal_FixedSizeSignature_4f20b<ValueType, 1, 2, 3>;
 
 pub type FixedSizeSignature_ValueType_1_3 = internal_FixedSizeSignature_4f20b<ValueType, 1, 3, 4>;
 
-pub type FixedSizeSignature_ValueType_2 = internal_FixedSizeSignature_4f20b<ValueType, 2, 0>;
+pub type FixedSizeSignature_ValueType_2 = internal_FixedSizeSignature_4f20b<ValueType, 2, 0, 2>;
 
 pub type FixedSizeSignature_ValueType_3 = internal_FixedSizeSignature_4f20b<ValueType, 3, 0, 3>;
 
@@ -603,12 +637,12 @@ impl<const kNumReturns: usize, const kNumParams: usize, const N: usize>
     pub unsafe fn ctor(this: *mut Self, returns: *const ValueKind, params: *const ValueKind) {
         *(this as *mut Signature<u8>) =
             Signature::<u8>::new(kNumReturns, kNumParams, &raw mut (*this).reps_ as *const ValueKind);
-        __Cr_copy_T_T_T_128_abaf9::<ValueKind>(
+        __Cr_copy_T_T_T_128_ab743::<ValueKind>(
             returns,
             returns.add(kNumReturns),
             &raw mut (*this).reps_ as *mut ValueKind,
         );
-        __Cr_copy_T_T_T_128_abaf9::<ValueKind>(
+        __Cr_copy_T_T_T_128_ab743::<ValueKind>(
             params,
             params.add(kNumParams),
             (&raw mut (*this).reps_ as *mut ValueKind).add(kNumReturns),

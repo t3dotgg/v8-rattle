@@ -125,7 +125,7 @@ impl LoadElimination {
                         }
                         let value = NodeProperties::GetValueInput(node, i);
                         PrintF(c"#%d:%s".as_ptr(), rt::va!(Node::id(value), Operator::mnemonic(Node::op(value))));
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     PrintF(c")".as_ptr(), rt::va!());
                 }
@@ -147,7 +147,7 @@ impl LoadElimination {
                             rt::va!(i, Node::id(effect), Operator::mnemonic(Node::op(effect))),
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -227,7 +227,7 @@ impl LoadElimination_AbstractElements {
                             element2;
                     }
                 }
-                (*that).next_index_ = (*that).next_index_ % rt::len(&raw const (*this).elements_);
+                (*that).next_index_ %= rt::len(&raw const (*this).elements_);
                 return that;
             }
         }
@@ -307,7 +307,7 @@ impl LoadElimination_AbstractElements {
                 }
             }
         }
-        (*copy).next_index_ = (*copy).next_index_ % rt::len(&raw const (*this).elements_);
+        (*copy).next_index_ %= rt::len(&raw const (*this).elements_);
         copy
     }
 
@@ -662,7 +662,7 @@ impl LoadElimination_AbstractMaps {
                     ),
                     Some(endl_i8_char_traits_i8),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             __map_const_iterator::<__tree_const_iterator_fb22>::op_inc(&raw mut begin_1);
         }
@@ -688,7 +688,7 @@ impl LoadElimination_AbstractState {
             } else if !that_field.is_null() {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -741,7 +741,7 @@ impl LoadElimination_AbstractState {
                     *this_field = std::ptr::null::<LoadElimination_AbstractField>();
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1107,7 +1107,7 @@ impl LoadElimination_AbstractState {
                 (*that).fields_count_ = (*this).const_fields_count_;
                 return that;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         LoadElimination::empty_state()
     }
@@ -1220,7 +1220,7 @@ impl LoadElimination_AbstractState {
                 PrintF(c"   field %zu:\n".as_ptr(), rt::va!(i));
                 LoadElimination_AbstractField::Print(field);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < __Cr_array_b7f31::<*const LoadElimination_AbstractField, 32>::__Cr_size_const_4e757(
@@ -1234,7 +1234,7 @@ impl LoadElimination_AbstractState {
                 PrintF(c"   const field %zu:\n".as_ptr(), rt::va!(i));
                 LoadElimination_AbstractField::Print(const_field);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1254,9 +1254,9 @@ impl LoadElimination_AbstractStateForEffectNodes {
     pub unsafe fn Set(this: *mut Self, node: *mut Node, state: *const LoadElimination_AbstractState) {
         let id = Node::id(node) as usize;
         if id >= ZoneVector::<*const LoadElimination_AbstractState>::size(&raw const (*this).info_for_node_) {
-            ZoneVector::<*const LoadElimination_AbstractState>::resize_T(
+            ZoneVector::<*const LoadElimination_AbstractState>::internal_resize_usize_T_6a373(
                 &raw mut (*this).info_for_node_,
-                id.wrapping_add(1),
+                id + 1,
                 &std::ptr::null::<LoadElimination_AbstractState>(),
             );
         }
@@ -2122,7 +2122,7 @@ impl LoadElimination {
                     &raw mut queue.base,
                     &mut Node::InputAt(node, i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const queue.base) {
@@ -2257,7 +2257,7 @@ impl LoadElimination {
                         &raw mut queue.base,
                         &mut NodeProperties::GetEffectInput(current, i),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         }
@@ -2346,7 +2346,7 @@ pub struct LoadElimination_ComputeLoopState_TransitionElementsKindInfo {
 
 impl LoadElimination {
     pub unsafe fn FieldIndexOf_i32(offset: i32, representation_size: i32) -> LoadElimination_IndexRange {
-        let field_index = (offset / kTaggedSize).wrapping_sub(1);
+        let field_index = offset / kTaggedSize - 1;
         LoadElimination_IndexRange::new_i32(field_index, representation_size / kTaggedSize)
     }
 
@@ -2497,7 +2497,7 @@ impl LoadElimination_AbstractElements {
         while i < rt::len(&raw const (*this).elements_) {
             *(&raw mut (*this).elements_ as *mut LoadElimination_AbstractElements_Element).add(i) =
                 LoadElimination_AbstractElements_Element::new();
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

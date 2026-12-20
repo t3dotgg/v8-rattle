@@ -417,16 +417,9 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test {
         RegisterState::ctor(register_state);
         let _register_state = rt::guard(register_state);
         let code_length: usize = 40;
-        let mut code: [usize; 40] = [
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0,
-        ];
+        let mut code: [usize; 40] = [0; 40];
         // We use AddCodeRange so that |code| is inserted in order.
-        Isolate::AddCodeRange(
-            i_isolate,
-            &raw mut code as *mut usize as usize,
-            code_length.wrapping_mul(size_of::<usize>()),
-        );
+        Isolate::AddCodeRange(i_isolate, &raw mut code as *mut usize as usize, code_length * size_of::<usize>());
         let pages_length = crate::include::v8_isolate::Isolate::CopyCodePages(
             isolate,
             rt::len(code_pages),
@@ -820,12 +813,9 @@ impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
         RegisterState::ctor(register_state);
         let _register_state = rt::guard(register_state);
         let code_length: usize = 40;
-        let mut code: [usize; 40] = [
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0,
-        ];
+        let mut code: [usize; 40] = [0; 40];
         code_pages[0].start = &raw mut code as *const rt::c_void;
-        code_pages[0].length_in_bytes = code_length.wrapping_mul(size_of::<usize>());
+        code_pages[0].length_in_bytes = code_length * size_of::<usize>();
         // Pretend that it takes 5 instructions to set up the frame in JSEntry.
         entry_stubs.js_entry_stub.code.start = (&raw mut code as *mut usize).add(10) as *const rt::c_void;
         entry_stubs.js_entry_stub.code.length_in_bytes = 10 * size_of::<usize>();
@@ -1014,12 +1004,9 @@ impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
         let _register_state = rt::guard(register_state);
         // Use a fake code range so that we can initialize it to 0s.
         let code_length: usize = 40;
-        let mut code: [usize; 40] = [
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0,
-        ];
+        let mut code: [usize; 40] = [0; 40];
         code_pages[0].start = &raw mut code as *const rt::c_void;
-        code_pages[0].length_in_bytes = code_length.wrapping_mul(size_of::<usize>());
+        code_pages[0].length_in_bytes = code_length * size_of::<usize>();
         // Our fake stack has three frames - one C++ frame and two JS frames (on top).
         // The stack grows from high addresses to low addresses.
         rt::local!(stack, [usize; (5 + kJSEntryFrameSpace) as usize]);
@@ -1332,9 +1319,9 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
         RegisterState::ctor(register_state);
         let _register_state = rt::guard(register_state);
         let code_length: usize = 10;
-        let mut code: [usize; 10] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut code: [usize; 10] = [0; 10];
         code_pages[0].start = &raw mut code as *const rt::c_void;
-        code_pages[0].length_in_bytes = code_length.wrapping_mul(size_of::<usize>());
+        code_pages[0].length_in_bytes = code_length * size_of::<usize>();
         let mut stack = rt::room!([usize; 3]);
         stack[0] = (&raw mut stack as *mut usize).add(2) as usize; // saved FP.
         stack[1] = 202; // saved PC.
@@ -1490,12 +1477,9 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
         let _register_state = rt::guard(register_state);
         // Use a fake code range so that we can initialize it to 0s.
         let code_length: usize = 40;
-        let mut code: [usize; 40] = [
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0,
-        ];
+        let mut code: [usize; 40] = [0; 40];
         code_pages[0].start = &raw mut code as *const rt::c_void;
-        code_pages[0].length_in_bytes = code_length.wrapping_mul(size_of::<usize>());
+        code_pages[0].length_in_bytes = code_length * size_of::<usize>();
         // Our fake stack has two frames - one C++ frame and one JS frame (on top).
         // The stack grows from high addresses to low addresses.
         rt::local!(stack, [usize; (9 + kJSEntryFrameSpace) as usize]);

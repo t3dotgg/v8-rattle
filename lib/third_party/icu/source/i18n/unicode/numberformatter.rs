@@ -63,16 +63,16 @@ impl Notation_NotationUnion {
     /// * @internal (private)
     #[inline(always)]
     pub unsafe fn scientific(&self) -> *mut Notation_NotationUnion_ScientificSettings {
-        &raw const *self as *mut Notation_NotationUnion_ScientificSettings
+        &raw const self.bytes as *mut Notation_NotationUnion_ScientificSettings
     }
 
     /// For NTN_COMPACT
     #[inline(always)]
-    pub unsafe fn compactStyle(&self) -> *mut UNumberCompactStyle { &raw const *self as *mut UNumberCompactStyle }
+    pub unsafe fn compactStyle(&self) -> *mut UNumberCompactStyle { &raw const self.bytes as *mut UNumberCompactStyle }
 
     /// For NTN_ERROR
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const *self as *mut UErrorCode }
+    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.bytes as *mut UErrorCode }
 }
 
 /// For NTN_SCIENTIFIC
@@ -153,16 +153,16 @@ impl Precision_PrecisionUnion {
     /// * @internal (private)
     #[inline(always)]
     pub unsafe fn increment(&self) -> *mut Precision_PrecisionUnion_IncrementSettings {
-        &raw const *self as *mut Precision_PrecisionUnion_IncrementSettings
+        &raw const self.fracSig as *mut Precision_PrecisionUnion_IncrementSettings
     }
 
     /// For RND_CURRENCY
     #[inline(always)]
-    pub unsafe fn currencyUsage(&self) -> *mut UCurrencyUsage { &raw const *self as *mut UCurrencyUsage }
+    pub unsafe fn currencyUsage(&self) -> *mut UCurrencyUsage { &raw const self.fracSig as *mut UCurrencyUsage }
 
     /// For RND_ERROR
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const *self as *mut UErrorCode }
+    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.fracSig as *mut UErrorCode }
 }
 
 /// * @internal (private)
@@ -263,7 +263,7 @@ pub struct IntegerWidth_Union {
 
 impl IntegerWidth_Union {
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const *self as *mut UErrorCode }
+    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.minMaxInt as *mut UErrorCode }
 }
 
 #[repr(C)]
@@ -361,7 +361,7 @@ pub struct SymbolsWrapper_Union {
 
 impl SymbolsWrapper_Union {
     #[inline(always)]
-    pub unsafe fn ns(&self) -> *mut *const NumberingSystem { &raw const *self as *mut *const NumberingSystem }
+    pub unsafe fn ns(&self) -> *mut *const NumberingSystem { &raw const self.dfs as *mut *const NumberingSystem }
 }
 
 /// Do not enclose entire Grouper with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
@@ -414,7 +414,7 @@ pub struct Padder_Union {
 
 impl Padder_Union {
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const *self as *mut UErrorCode }
+    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.padding as *mut UErrorCode }
 }
 
 #[repr(C)]

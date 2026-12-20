@@ -7,9 +7,9 @@
 use crate::include::v8_internal::kHeapObjectTag;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9, Assembler_GraphVisitor_a18e,
-    Assembler_GraphVisitor_e513, EmitProjectionReducer, EmitProjectionReducer_1d91, GraphEmitter, GraphEmitter_002e,
-    GraphEmitter_2ebf, GraphEmitter_9ba4, GraphEmitter_e6c1, ReducerBase, StackBottom,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9,
+    Assembler_GraphVisitor_a18e, Assembler_GraphVisitor_e513, EmitProjectionReducer, EmitProjectionReducer_1d91,
+    GraphEmitter, GraphEmitter_002e, GraphEmitter_2ebf, GraphEmitter_9ba4, GraphEmitter_e6c1, ReducerBase, StackBottom,
 };
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::{
     DuplicationOptimizationReducer, DuplicationOptimizationReducer_4b8e, DuplicationOptimizationReducer_926a,
@@ -1061,14 +1061,15 @@ impl<T: Copy, U: Copy>
 
 impl<Next: Copy> LoadStoreSimplificationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 
     #[inline]
     pub unsafe fn CanEncodeOffset(this: *const Self, offset: i32, tagged_base: bool) -> bool {
         // If the base is tagged we also need to subtract the kHeapObjectTag
         // eventually.
-        let min =
-            LoadStoreSimplificationConfiguration::kMinOffset.wrapping_add(if tagged_base { kHeapObjectTag } else { 0 });
+        let min = LoadStoreSimplificationConfiguration::kMinOffset + if tagged_base { kHeapObjectTag } else { 0 };
         min <= offset && offset <= LoadStoreSimplificationConfiguration::kMaxOffset
     }
 }

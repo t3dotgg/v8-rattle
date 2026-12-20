@@ -165,7 +165,7 @@ pub unsafe fn CreateDynamicFunction(
     let mut parameter_strings = DirectHandleVector::<String_>::new_T::<Isolate>(isolate);
     let _parameter_strings = rt::guard(&raw mut parameter_strings);
     if argc > 1 {
-        DirectHandleVector::<String_>::reserve(&raw mut parameter_strings, argc.wrapping_sub(1) as usize);
+        DirectHandleVector::<String_>::reserve(&raw mut parameter_strings, (argc - 1) as usize);
     }
     // A call with no arguments has nothing trustworthy to base "code-like"
     // on, so it starts false instead of true.
@@ -199,7 +199,7 @@ pub unsafe fn CreateDynamicFunction(
         IncrementalStringBuilder::ctor(builder, isolate);
         IncrementalStringBuilder::AppendCharacter(builder, b'(');
         IncrementalStringBuilder::AppendCString_i8(builder, token);
-        IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, c" anonymous(".as_ptr() as *const [i8; 12]);
+        IncrementalStringBuilder::AppendCStringLiteral::<12, 12>(builder, rt::literal(b" anonymous(\0"));
         let mut i: usize = 0;
         while i < DirectHandleVector::<String_>::size(&raw const parameter_strings) {
             if i > 0 {
@@ -209,13 +209,13 @@ pub unsafe fn CreateDynamicFunction(
                 builder,
                 *DirectHandleVector::<String_>::op_index(&raw mut parameter_strings, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         IncrementalStringBuilder::AppendCharacter(builder, b'\n');
         parameters_end_pos = IncrementalStringBuilder::Length(builder);
-        IncrementalStringBuilder::AppendCStringLiteral::<5, 5>(builder, c") {\n".as_ptr() as *const [i8; 5]);
+        IncrementalStringBuilder::AppendCStringLiteral::<5, 5>(builder, rt::literal(b") {\n\0"));
         IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, body_string);
-        IncrementalStringBuilder::AppendCStringLiteral::<4, 4>(builder, c"\n})".as_ptr() as *const [i8; 4]);
+        IncrementalStringBuilder::AppendCStringLiteral::<4, 4>(builder, rt::literal(b"\n})\0"));
         if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut source) {
             return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
@@ -459,7 +459,7 @@ pub unsafe fn DoFunctionBind(
     if args.length() > 1 {
         this_arg = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(1));
         for i in 2..args.length() {
-            *DirectHandleVector::<Object>::op_index(argv, i.wrapping_sub(2) as usize) =
+            *DirectHandleVector::<Object>::op_index(argv, (i - 2) as usize) =
                 DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(i));
         }
     }

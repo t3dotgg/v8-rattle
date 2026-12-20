@@ -83,7 +83,7 @@ use crate::lib::__memory::construct_at::{
     __Cr___construct_at_T_in_place_index_t_1_ref_list_ff33_ref_43_ed6f3,
     __Cr___construct_at_T_in_place_index_t_2_ref_list_tuple_i8_ref_43_27011,
     __Cr___construct_at_T_in_place_index_t_2_ref_list_tuple_i8_ref_43_80c23,
-    __Cr___construct_at_T_in_place_index_t_3_ref_T_43_28e39, __Cr___construct_at_T_in_place_index_t_3_ref_T_43_97085,
+    __Cr___construct_at_T_in_place_index_t_3_ref_T_43_97085,
     __Cr___construct_at___union_1_0_monostate_3ca4_ptr_in_place_index_t_4950d,
     __Cr___construct_at___union_1_0_monostate_3ca4_ptr_in_place_index_t_bce7f,
     __Cr___construct_at___union_1_0_monostate_3ca4_ptr_in_place_index_t_d31b3,
@@ -1344,7 +1344,7 @@ impl __access___union {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_in_place_index_t_1_481_2ddef<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+        __v: *mut __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
         p2: in_place_index_t<1>,
     ) -> *mut __alt<1, U> {
         Self::__access___get_alt_T_in_place_index_t_0_476_75f71::<1, U, V, 2, 3>(
@@ -1355,7 +1355,7 @@ impl __access___union {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_in_place_index_t_2_481_bf5d7<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+        __v: *mut __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
         p2: in_place_index_t<2>,
     ) -> *mut __alt<2, V> {
         Self::__access___get_alt_T_in_place_index_t_1_481_072cf::<1, U, V, 2, 3>(
@@ -1536,7 +1536,7 @@ pub struct __access___base {
 impl __access___base {
     #[inline]
     pub unsafe fn __access___get_alt_T_488_bca7b<T: Copy, U: Copy, V: Copy>(
-        __v: *const __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __v: *const __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     ) -> *const __alt<0, T> {
         __access___union::__access___get_alt_T_in_place_index_t_0_476_7310b::<0, T, U, V, 1, 2, 3>(
             &raw const (*__v).__data,
@@ -1592,7 +1592,7 @@ impl __access___base {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -1610,7 +1610,7 @@ impl __access___base {
             U,
             __variant_detail___copy_assignment_acfc9<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >,
         >,
     ) -> *const __alt<0, T> {
@@ -1669,7 +1669,7 @@ impl __access___base {
             __variant_detail___traits_205bf<T, U, V>,
             __variant_detail___copy_constructor_f4995<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >,
         >,
     ) -> *mut __alt<0, T> {
@@ -1697,7 +1697,7 @@ impl __access___base {
             __variant_detail___traits_1b87b<T, U>,
             __variant_detail___copy_constructor_de01d<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >,
         >,
     ) -> *mut __alt<0, T> {
@@ -1757,7 +1757,7 @@ impl __access___base {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_488_51aaf<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __v: *mut __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     ) -> *mut __alt<0, T> {
         __access___union::__access___get_alt_T_in_place_index_t_0_476_968cf::<0, T, U, V, 1, 2, 3>(
             &raw mut (*__v).__data,
@@ -1856,7 +1856,7 @@ impl __access___base {
             U,
             __variant_detail___copy_assignment_acfc9<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >,
         >,
     ) -> *mut __alt<0, T> {
@@ -1918,7 +1918,7 @@ impl __access___base {
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___copy_constructor_de01d<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >,
         >,
@@ -1970,7 +1970,7 @@ impl __access___base {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_488_bfbfb<T: Copy, U: Copy, V: Copy>(
-        __v: *const __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __v: *const __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     ) -> *const __alt<1, U> {
         __access___union::__access___get_alt_T_in_place_index_t_1_481_2013f::<0, T, U, V, 1, 2, 3>(
             &raw const (*__v).__data,
@@ -2023,7 +2023,7 @@ impl __access___base {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -2041,7 +2041,7 @@ impl __access___base {
             U,
             __variant_detail___copy_assignment_acfc9<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >,
         >,
     ) -> *const __alt<1, U> {
@@ -2097,7 +2097,7 @@ impl __access___base {
             __variant_detail___traits_205bf<T, U, V>,
             __variant_detail___copy_constructor_f4995<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >,
         >,
     ) -> *mut __alt<1, U> {
@@ -2123,7 +2123,7 @@ impl __access___base {
             __variant_detail___traits_1b87b<T, U>,
             __variant_detail___copy_constructor_de01d<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >,
         >,
     ) -> *mut __alt<1, U> {
@@ -2180,7 +2180,7 @@ impl __access___base {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_488_eecfb<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __v: *mut __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     ) -> *mut __alt<1, U> {
         __access___union::__access___get_alt_T_in_place_index_t_1_481_3062d::<0, T, U, V, 1, 2, 3>(
             &raw mut (*__v).__data,
@@ -2262,7 +2262,7 @@ impl __access___base {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -2280,7 +2280,7 @@ impl __access___base {
             U,
             __variant_detail___copy_assignment_acfc9<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >,
         >,
     ) -> *mut __alt<1, U> {
@@ -2339,7 +2339,7 @@ impl __access___base {
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___copy_constructor_de01d<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >,
         >,
@@ -2402,7 +2402,7 @@ impl __access___base {
                     T,
                     U,
                     *mut U,
-                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
                 >,
             >,
         >,
@@ -2425,7 +2425,7 @@ impl __access___base {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_488_6bbdf<T: Copy, U: Copy, V: Copy>(
-        __v: *const __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __v: *const __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     ) -> *const __alt<2, V> {
         __access___union::__access___get_alt_T_in_place_index_t_2_481_b5e09::<0, T, U, V, 1, 2, 3>(
             &raw const (*__v).__data,
@@ -2461,7 +2461,7 @@ impl __access___base {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -2518,7 +2518,7 @@ impl __access___base {
             __variant_detail___traits_205bf<T, U, V>,
             __variant_detail___copy_constructor_f4995<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >,
         >,
     ) -> *mut __alt<2, V> {
@@ -2585,7 +2585,7 @@ impl __access___base {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_488_a0353<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __v: *mut __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     ) -> *mut __alt<2, V> {
         __access___union::__access___get_alt_T_in_place_index_t_2_481_9eb4f::<0, T, U, V, 1, 2, 3>(
             &raw mut (*__v).__data,
@@ -2632,7 +2632,7 @@ impl __access___base {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -2696,7 +2696,7 @@ impl __access___base {
                     T,
                     U,
                     *mut U,
-                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
                 >,
             >,
         >,
@@ -3031,7 +3031,7 @@ impl __access___variant {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -3041,7 +3041,7 @@ impl __access___variant {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_495_36f33<T: Copy, U: Copy>(
-        __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     ) -> *const __alt<0, T> {
         __access___base::__access___get_alt_T_488_93aa7::<T, U>(&raw const (*__v).__impl_)
     }
@@ -3092,7 +3092,7 @@ impl __access___variant {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_495_0c8bd<T: Copy, U: Copy>(
-        __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     ) -> *mut __alt<0, T> {
         __access___base::__access___get_alt_T_488_11e7b::<T, U>(&raw mut (*__v).__impl_)
     }
@@ -3156,7 +3156,7 @@ impl __access___variant {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -3166,7 +3166,7 @@ impl __access___variant {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_495_a7427<T: Copy, U: Copy>(
-        __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     ) -> *const __alt<1, U> {
         __access___base::__access___get_alt_T_488_aa615::<T, U>(&raw const (*__v).__impl_)
     }
@@ -3225,7 +3225,7 @@ impl __access___variant {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -3235,7 +3235,7 @@ impl __access___variant {
 
     #[inline]
     pub unsafe fn __access___get_alt_T_495_c5d53<T: Copy, U: Copy>(
-        __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     ) -> *mut __alt<1, U> {
         __access___base::__access___get_alt_T_488_979a7::<T, U>(&raw mut (*__v).__impl_)
     }
@@ -3304,7 +3304,7 @@ impl __access___variant {
                     T,
                     U,
                     *mut U,
-                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
                 >,
             >,
         >,
@@ -3329,7 +3329,7 @@ impl __access___variant {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -3384,7 +3384,7 @@ impl __access___variant {
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >,
@@ -3442,7 +3442,7 @@ impl __access___variant {
                     T,
                     U,
                     *mut U,
-                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+                    __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
                 >,
             >,
         >,
@@ -4761,8 +4761,7 @@ pub struct __variant_detail___union_b9c77<const _DestructibleTrait: i32, const _
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __variant_detail___union_ee079<const _Index: usize, _Types0, _Types1, const N: usize = 2, const M: usize = 3>
-{
+pub struct __variant_detail___union_ee079<const _Index: usize, _Types0, _Types1, const N: usize, const M: usize> {
     pub __tail: __variant_detail___union_185af<N, _Types1, M>,
     pub _of: std::marker::PhantomData<_Types0>,
 }
@@ -4771,10 +4770,10 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M:
     __variant_detail___union_ee079<_Index, _Types0, _Types1, N, M>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const *self as *mut __alt<_Index, _Types0> }
+    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const self.__tail as *mut __alt<_Index, _Types0> }
 }
 
 pub type __union_0_0_i8_ElementOfImplCorpusType = __variant_detail___union_ee079<0, i8, ElementOfImplCorpusType, 1, 2>;
@@ -4832,10 +4831,10 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
     __variant_detail___union_7b3af<_Index, _Types0, _Types1, _Types2, T>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const *self as *mut __alt<_Index, _Types0> }
+    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const self.__tail as *mut __alt<_Index, _Types0> }
 }
 
 #[cfg(feature = "unittests")]
@@ -4843,7 +4842,13 @@ pub type __union_0_0_47b5 =
     __variant_detail___union_7b3af<0, ElementOfImplCorpusType, ElementOfImplCorpusType, tuple_cefd, __union_0_1_4488>;
 
 impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
-    __variant_detail___union_7b3af<0, _Types0, _Types1, _Types2, __variant_detail___union_ee079<1, _Types1, _Types2>>
+    __variant_detail___union_7b3af<
+        0,
+        _Types0,
+        _Types1,
+        _Types2,
+        __variant_detail___union_ee079<1, _Types1, _Types2, 2, 3>,
+    >
 {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_1_T_724_50fdb(
@@ -4851,7 +4856,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
         __args: _Types1,
     ) -> Self {
         Self {
-            __tail: <__variant_detail___union_ee079<1, _Types1, _Types2>>::new(in_place_index_0, __args),
+            __tail: __variant_detail___union_ee079::<1, _Types1, _Types2, 2, 3>::new(in_place_index_0, __args),
             _of: std::marker::PhantomData,
         }
     }
@@ -4859,7 +4864,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>, __args: _Types0) -> Self {
         let mut this = Self {
-            __tail: rt::room::<__variant_detail___union_ee079<1, _Types1, _Types2>>(),
+            __tail: rt::room::<__variant_detail___union_ee079<1, _Types1, _Types2, 2, 3>>(),
             _of: std::marker::PhantomData,
         };
         *this.__head() = __alt::<0, _Types0>::__variant_detail_new_in_place_t_T_684_07019(in_place, __args);
@@ -4869,8 +4874,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __variant_detail___union_39f7b<const _Index: usize, _Types0, _Types1, const N: usize = 1, const M: usize = 2>
-{
+pub struct __variant_detail___union_39f7b<const _Index: usize, _Types0, _Types1, const N: usize, const M: usize> {
     pub __head: __alt<_Index, _Types0>,
     pub _of: std::marker::PhantomData<_Types1>,
 }
@@ -4879,15 +4883,16 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M:
     __variant_detail___union_39f7b<_Index, _Types0, _Types1, N, M>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __variant_detail___union_185af<N, _Types1, M> {
-        &raw const *self as *mut __variant_detail___union_185af<N, _Types1, M>
+        &raw const self.__head as *mut __variant_detail___union_185af<N, _Types1, M>
     }
 }
 
-pub type __union_0_0_ElementOfImplCorpusType_i32 = __variant_detail___union_39f7b<0, ElementOfImplCorpusType, i32>;
+pub type __union_0_0_ElementOfImplCorpusType_i32 =
+    __variant_detail___union_39f7b<0, ElementOfImplCorpusType, i32, 1, 2>;
 
 impl<const _Index: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: usize>
     __variant_detail___union_39f7b<_Index, _Types0, _Types1, N, M>
@@ -4915,7 +4920,7 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M:
     }
 }
 
-impl<_Types0: Copy, _Types1: Copy> __variant_detail___union_39f7b<0, _Types0, _Types1> {
+impl<_Types0: Copy, _Types1: Copy> __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2> {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_T_724_b10a5(
         p1: in_place_index_t<0>,
@@ -4928,11 +4933,13 @@ impl<_Types0: Copy, _Types1: Copy> __variant_detail___union_39f7b<0, _Types0, _T
     }
 }
 
-pub type __union_0_0_ElementOfImplCorpusType_u32 = __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32>;
+pub type __union_0_0_ElementOfImplCorpusType_u32 =
+    __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>;
 
-pub type __union_0_0_ExitCodeT_SignalT = __variant_detail___union_39f7b<0, i32, i32>;
+pub type __union_0_0_ExitCodeT_SignalT = __variant_detail___union_39f7b<0, i32, i32, 1, 2>;
 
-pub type __union_0_0_i32_pair_Register_ValueKind = __variant_detail___union_39f7b<0, i32, pair<Register, ValueKind>>;
+pub type __union_0_0_i32_pair_Register_ValueKind =
+    __variant_detail___union_39f7b<0, i32, pair<Register, ValueKind>, 1, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4942,10 +4949,10 @@ pub struct __union_0_0_monostate_f731 {
 
 impl __union_0_0_monostate_f731 {
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, monostate> { &raw const *self as *mut __alt<0, monostate> }
+    pub unsafe fn __head(&self) -> *mut __alt<0, monostate> { &raw const self.__dummy as *mut __alt<0, monostate> }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut __union_0_1_038a { &raw const *self as *mut __union_0_1_038a }
+    pub unsafe fn __tail(&self) -> *mut __union_0_1_038a { &raw const self.__dummy as *mut __union_0_1_038a }
 }
 
 impl __union_0_0_monostate_f731 {
@@ -4976,7 +4983,7 @@ pub type __union_0_0_151a = __variant_detail___union_ee079<0, __Cr_tuple_39ed7<u
 
 #[cfg(feature = "unittests")]
 pub type __union_0_0_d626 =
-    __variant_detail___union_39f7b<0, __Cr_tuple_39ed7<variant_09ab>, __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
+    __variant_detail___union_39f7b<0, __Cr_tuple_39ed7<variant_09ab>, __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>, 1, 2>;
 
 pub type __union_0_0_Ok__bool_Err__TemporalError =
     __variant_detail___union_ee079<0, Ok_<bool>, Err_<temporal_rs_TemporalError>, 1, 2>;
@@ -4990,14 +4997,14 @@ pub struct __variant_detail___union_c272f<_Types0> {
 
 impl<_Types0: Copy> __variant_detail___union_c272f<_Types0> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.bytes as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, _Types0> { &raw const *self as *mut __alt<0, _Types0> }
+    pub unsafe fn __head(&self) -> *mut __alt<0, _Types0> { &raw const self.bytes as *mut __alt<0, _Types0> }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __union_0_1_Err__TemporalError {
-        &raw const *self as *mut __union_0_1_Err__TemporalError
+        &raw const self.bytes as *mut __union_0_1_Err__TemporalError
     }
 }
 
@@ -5038,7 +5045,7 @@ impl __union_0_0_Ok__TimeZone_d7b8 {
     }
 }
 
-pub type __union_0_0_cb65 = __variant_detail___union_39f7b<0, Local<WasmModuleObject>, Local<Value>>;
+pub type __union_0_0_cb65 = __variant_detail___union_39f7b<0, Local<WasmModuleObject>, Local<Value>, 1, 2>;
 
 pub type __union_0_0_078a = __variant_detail___union_7b3af<
     0,
@@ -5088,9 +5095,11 @@ pub type __union_0_0_PageIterator_22c9 = __variant_detail___union_39f7b<
     0,
     PageIteratorImpl<NormalPage, *mut NormalPage>,
     PageIteratorImpl<LargePage, *mut LargePage>,
+    1,
+    2,
 >;
 
-pub type __union_0_0_Zone_ptr_c1ff = __variant_detail___union_39f7b<0, *mut Zone, *mut AccountingAllocator>;
+pub type __union_0_0_Zone_ptr_c1ff = __variant_detail___union_39f7b<0, *mut Zone, *mut AccountingAllocator, 1, 2>;
 
 pub type __union_0_0_Wildcard_d78d =
     __variant_detail___union_7b3af<0, OptionMatch_Wildcard<u8>, u8, *mut u8, __union_0_1_Assumption_Assumption_ptr>;
@@ -5109,12 +5118,12 @@ impl<_Types1: Copy>
         OptionMatch_Wildcard<_Types1>,
         _Types1,
         *mut _Types1,
-        __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+        __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
     >
 {
     #[inline]
     pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<2>, __args: *mut _Types1) -> Self {
-        Self { __tail: <__variant_detail___union_ee079<1, _Types1, *mut _Types1>>::__variant_detail_new_in_place_index_t_1_T_724_6fb9b(in_place_index_1, __args), _of: std::marker::PhantomData }
+        Self { __tail: __variant_detail___union_ee079::<1, _Types1, *mut _Types1, 2, 3>::__variant_detail_new_in_place_index_t_1_T_724_6fb9b(in_place_index_1, __args), _of: std::marker::PhantomData }
     }
 }
 
@@ -5141,10 +5150,10 @@ pub struct __variant_detail___union_a5a5b<_Types0, _Types3> {
 
 impl<_Types0: Copy, _Types3: Copy> __variant_detail___union_a5a5b<_Types0, _Types3> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, _Types0> { &raw const *self as *mut __alt<0, _Types0> }
+    pub unsafe fn __head(&self) -> *mut __alt<0, _Types0> { &raw const self.__tail as *mut __alt<0, _Types0> }
 }
 
 pub type __union_0_0_Wildcard_9561 = __variant_detail___union_a5a5b<ValueMatch_Wildcard<FloatWithBits<32>>, f32>;
@@ -5197,28 +5206,30 @@ impl __union_0_0_Wildcard_ca23 {
 
 pub type __union_0_0_Wildcard_37b1 = __variant_detail___union_a5a5b<ValueMatch_Wildcard<WordWithBits<64>>, usize>;
 
-pub type __union_0_0_GenericKind_u32 = __variant_detail___union_39f7b<0, GenericKind, u32>;
+pub type __union_0_0_GenericKind_u32 = __variant_detail___union_39f7b<0, GenericKind, u32, 1, 2>;
 
-pub type __union_0_0_WasmValue_PrintSymbol = __variant_detail___union_39f7b<0, WasmValue, i32>;
+pub type __union_0_0_WasmValue_PrintSymbol = __variant_detail___union_39f7b<0, WasmValue, i32, 1, 2>;
 
 #[cfg(feature = "unittests")]
 pub type __union_0_0_NumType_RefType = __variant_detail___union_ee079<0, NumType, RefType, 1, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __variant_detail___union_185af<const _Index: usize, _Types0, const N: usize = 2> {
+pub struct __variant_detail___union_185af<const _Index: usize, _Types0, const N: usize> {
     pub __head: __alt<_Index, _Types0>,
 }
 
 impl<const _Index: usize, _Types0: Copy, const N: usize> __variant_detail___union_185af<_Index, _Types0, N> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __variant_detail___union_b9c77<0, N> {
-        &raw const *self as *mut __variant_detail___union_b9c77<0, N>
+        &raw const self.__head as *mut __variant_detail___union_b9c77<0, N>
     }
 }
+
+pub type __union_0_1_PrintSymbol = __variant_detail___union_185af<1, i32, 2>;
 
 impl<const _Index: usize, _Types0: Copy, const N: usize> __variant_detail___union_185af<_Index, _Types0, N> {
     #[inline]
@@ -5239,15 +5250,24 @@ impl<const _Index: usize, _Types0: Copy, const N: usize> __variant_detail___unio
 }
 
 #[cfg(feature = "unittests")]
-pub type __union_0_1_4488 = __variant_detail___union_ee079<1, ElementOfImplCorpusType, tuple_cefd>;
+pub type __union_0_1_4488 = __variant_detail___union_ee079<1, ElementOfImplCorpusType, tuple_cefd, 2, 3>;
 
-pub type __union_0_1_pair_Register_ValueKind = __variant_detail___union_185af<1, pair<Register, ValueKind>>;
+pub type __union_0_1_ElementOfImplCorpusType = __variant_detail___union_185af<1, ElementOfImplCorpusType, 2>;
 
-pub type __union_0_1_69e4 = __variant_detail___union_185af<1, __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
+pub type __union_0_1_pair_Register_ValueKind = __variant_detail___union_185af<1, pair<Register, ValueKind>, 2>;
 
-pub type __union_0_1_Err__TemporalError = __variant_detail___union_185af<1, Err_<temporal_rs_TemporalError>>;
+pub type __union_0_1_69e4 = __variant_detail___union_185af<1, __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>, 2>;
 
-pub type __union_0_1_Local_Value = __variant_detail___union_185af<1, Local<Value>>;
+#[cfg(feature = "unittests")]
+pub type __union_0_1_2f91 = __variant_detail___union_185af<1, tuple_7caf, 2>;
+
+pub type __union_0_1_Err__TemporalError = __variant_detail___union_185af<1, Err_<temporal_rs_TemporalError>, 2>;
+
+pub type __union_0_1_u32 = __variant_detail___union_185af<1, u32, 2>;
+
+pub type __union_0_1_Local_Value = __variant_detail___union_185af<1, Local<Value>, 2>;
+
+pub type __union_0_1_AccountingAllocator_ptr = __variant_detail___union_185af<1, *mut AccountingAllocator, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5257,11 +5277,11 @@ pub struct __union_0_1_038a {
 
 impl __union_0_1_038a {
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<1, u8> { &raw const *self as *mut __alt<1, u8> }
+    pub unsafe fn __head(&self) -> *mut __alt<1, u8> { &raw const self.__dummy as *mut __alt<1, u8> }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __union_0_2_BinaryOperationHint {
-        &raw const *self as *mut __union_0_2_BinaryOperationHint
+        &raw const self.__dummy as *mut __union_0_2_BinaryOperationHint
     }
 }
 
@@ -5307,9 +5327,10 @@ impl __union_0_1_b4ed {
     }
 }
 
-pub type __union_0_1_LargePageIterator = __variant_detail___union_185af<1, PageIteratorImpl<LargePage, *mut LargePage>>;
+pub type __union_0_1_LargePageIterator =
+    __variant_detail___union_185af<1, PageIteratorImpl<LargePage, *mut LargePage>, 2>;
 
-pub type __union_0_1_Assumption_Assumption_ptr = __variant_detail___union_ee079<1, u8, *mut u8>;
+pub type __union_0_1_Assumption_Assumption_ptr = __variant_detail___union_ee079<1, u8, *mut u8, 2, 3>;
 
 pub type __union_0_1_OpIndex_OpIndex_ptr_f32 =
     __variant_detail___union_7b3af<1, OpIndex, *mut OpIndex, f32, __union_0_2_OpIndex_ptr_f32>;
@@ -5348,7 +5369,7 @@ impl __union_0_1_OpIndex_OpIndex_ptr_u32 {
 pub type __union_0_1_OpIndex_OpIndex_ptr_usize =
     __variant_detail___union_7b3af<1, OpIndex, *mut OpIndex, usize, __union_0_2_OpIndex_ptr_usize>;
 
-pub type __union_0_1_OpIndex_OpIndex_ptr = __variant_detail___union_ee079<1, OpIndex, *mut OpIndex>;
+pub type __union_0_1_OpIndex_OpIndex_ptr = __variant_detail___union_ee079<1, OpIndex, *mut OpIndex, 2, 3>;
 
 impl __union_0_1_OpIndex_OpIndex_ptr {
     #[inline]
@@ -5360,9 +5381,13 @@ impl __union_0_1_OpIndex_OpIndex_ptr {
     }
 }
 
-pub type __union_0_1_17ff = __variant_detail___union_ee079<1, RegisterRepresentation, *mut RegisterRepresentation>;
+pub type __union_0_1_17ff =
+    __variant_detail___union_ee079<1, RegisterRepresentation, *mut RegisterRepresentation, 2, 3>;
 
-pub type __union_0_1_b154 = __variant_detail___union_ee079<1, WordRepresentation, *mut WordRepresentation>;
+pub type __union_0_1_b154 = __variant_detail___union_ee079<1, WordRepresentation, *mut WordRepresentation, 2, 3>;
+
+#[cfg(feature = "unittests")]
+pub type __union_0_1_RefType = __variant_detail___union_185af<1, RefType, 2>;
 
 #[cfg(feature = "unittests")]
 pub type __union_0_2_ff82 = __variant_detail___union_185af<2, tuple_cefd, 3>;
@@ -5376,12 +5401,12 @@ pub struct __union_0_2_BinaryOperationHint {
 impl __union_0_2_BinaryOperationHint {
     #[inline(always)]
     pub unsafe fn __head(&self) -> *mut __alt<2, BinaryOperationHint> {
-        &raw const *self as *mut __alt<2, BinaryOperationHint>
+        &raw const self.__dummy as *mut __alt<2, BinaryOperationHint>
     }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __variant_detail___union_b9c77<0, 3> {
-        &raw const *self as *mut __variant_detail___union_b9c77<0, 3>
+        &raw const self.__dummy as *mut __variant_detail___union_b9c77<0, 3>
     }
 }
 
@@ -5444,9 +5469,9 @@ pub struct __variant_detail___union_5e2bd<
     _Types0,
     _Types1,
     _Types2,
-    const N: usize = 1,
-    const M: usize = 2,
-    const K: usize = 3,
+    const N: usize,
+    const M: usize,
+    const K: usize,
 > {
     pub __tail: __variant_detail___union_8360d<N, _Types1, _Types2, __variant_detail___union_79a2d<M, _Types2, K>>,
     pub _of: std::marker::PhantomData<(_Types0, _Types2)>,
@@ -5456,10 +5481,10 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, _Types2: Copy, const N: 
     __variant_detail___union_5e2bd<_Index, _Types0, _Types1, _Types2, N, M, K>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const *self as *mut __alt<_Index, _Types0> }
+    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const self.__tail as *mut __alt<_Index, _Types0> }
 }
 
 #[cfg(feature = "unittests")]
@@ -5468,14 +5493,19 @@ pub type __union_1_0_CopyableAny_6f70 = __variant_detail___union_5e2bd<
     CopyableAny,
     __Cr_tuple_39ed7<list_CopyableAny>,
     __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
+    1,
+    2,
+    3,
 >;
 
-impl<_Types0: Copy, _Types1: Copy, _Types2: Copy> __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2> {
+impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
+    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>
+{
     #[inline]
     pub unsafe fn new(p1: __valueless_t) -> Self {
         let mut this = Self {
             __tail: rt::room::<
-                __variant_detail___union_8360d<1, _Types1, _Types2, __variant_detail___union_79a2d<2, _Types2>>,
+                __variant_detail___union_8360d<1, _Types1, _Types2, __variant_detail___union_79a2d<2, _Types2, 3>>,
             >(),
             _of: std::marker::PhantomData,
         };
@@ -5510,10 +5540,10 @@ impl<const _Index: usize, _Types1: Copy, _Types2: Copy, _Types3: Copy, T: Copy>
     __variant_detail___union_d70fb<_Index, _Types1, _Types2, _Types3, T>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<_Index, usize> { &raw const *self as *mut __alt<_Index, usize> }
+    pub unsafe fn __head(&self) -> *mut __alt<_Index, usize> { &raw const self.__tail as *mut __alt<_Index, usize> }
 }
 
 #[cfg(feature = "unittests")]
@@ -5570,18 +5600,6 @@ impl<T: Copy> __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_v
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: in_place_index_t<3>, __args: *const __Cr_vector_a38e9<T, allocator<T>>)
-    where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        <__variant_detail___union_c1de9<1, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::ctor(
-            &raw mut (*this).__tail,
-            in_place_index_2,
-            __args,
-        );
-    }
-
-    #[inline]
     pub unsafe fn new_in_place_index_t_3(
         p1: in_place_index_t<3>,
         __args: *mut __Cr_vector_a38e9<T, allocator<T>>,
@@ -5609,8 +5627,7 @@ pub type __union_1_0_19a5 = __variant_detail___union_d70fb<0, list_ff33, list_tu
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __variant_detail___union_12629<const _Index: usize, _Types0, _Types1, const N: usize = 1, const M: usize = 2>
-{
+pub struct __variant_detail___union_12629<const _Index: usize, _Types0, _Types1, const N: usize, const M: usize> {
     pub __tail: __variant_detail___union_79a2d<N, _Types1, M>,
     pub _of: std::marker::PhantomData<_Types0>,
 }
@@ -5619,17 +5636,17 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M:
     __variant_detail___union_12629<_Index, _Types0, _Types1, N, M>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const *self as *mut __alt<_Index, _Types0> }
+    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const self.__tail as *mut __alt<_Index, _Types0> }
 }
 
-pub type __union_1_0_i32_string = __variant_detail___union_12629<0, i32, basic_string<i8>>;
+pub type __union_1_0_i32_string = __variant_detail___union_12629<0, i32, basic_string<i8>, 1, 2>;
 
 #[cfg(feature = "unittests")]
 pub type __union_1_0_monostate_959e =
-    __variant_detail___union_5e2bd<0, monostate, __Cr_vector_Edge_d92ad, vector_ASTNode>;
+    __variant_detail___union_5e2bd<0, monostate, __Cr_vector_Edge_d92ad, vector_ASTNode, 1, 2, 3>;
 
 impl<const _Index: usize, _Types0: Copy, _Types1: Copy, T: Copy, const N: usize, const M: usize, const K: usize>
     __variant_detail___union_5e2bd<_Index, _Types0, _Types1, __Cr_vector_a38e9<T, allocator<T>>, N, M, K>
@@ -5712,10 +5729,10 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, T: Copy>
     __variant_detail___union_8360d<_Index, _Types0, _Types1, T>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut T { &raw const *self as *mut T }
+    pub unsafe fn __tail(&self) -> *mut T { &raw const self.__head as *mut T }
 }
 
 #[cfg(feature = "unittests")]
@@ -5728,8 +5745,7 @@ impl<_Types0: Copy, _Types1: Copy, T: Copy> __variant_detail___union_8360d<0, _T
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __variant_detail___union_b582d<const _Index: usize, _Types0, _Types1, const N: usize = 1, const M: usize = 2>
-{
+pub struct __variant_detail___union_b582d<const _Index: usize, _Types0, _Types1, const N: usize, const M: usize> {
     pub bytes: [u64; 4],
     pub _of: std::marker::PhantomData<(_Types0, _Types1)>,
 }
@@ -5738,19 +5754,19 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M:
     __variant_detail___union_b582d<_Index, _Types0, _Types1, N, M>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.bytes as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const *self as *mut __alt<_Index, _Types0> }
+    pub unsafe fn __head(&self) -> *mut __alt<_Index, _Types0> { &raw const self.bytes as *mut __alt<_Index, _Types0> }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __variant_detail___union_79a2d<N, _Types1, M> {
-        &raw const *self as *mut __variant_detail___union_79a2d<N, _Types1, M>
+        &raw const self.bytes as *mut __variant_detail___union_79a2d<N, _Types1, M>
     }
 }
 
 pub type __union_1_0_Ok__string_ed4d =
-    __variant_detail___union_b582d<0, Ok_<basic_string<i8>>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<basic_string<i8>>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 impl<const _Index: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: usize>
     __variant_detail___union_b582d<_Index, _Types0, _Types1, N, M>
@@ -5774,19 +5790,21 @@ impl __union_1_0_Ok__string_ed4d {
     }
 }
 
-impl<T: Copy> __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>> {
+impl<T: Copy> __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2> {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
 pub type __union_1_0_6e19 =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_Duration>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_Duration>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 impl<T: Copy>
     __variant_detail___union_b582d<
         0,
         Ok_<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         Err_<temporal_rs_TemporalError>,
+        1,
+        2,
     >
 {
     #[inline]
@@ -5800,31 +5818,32 @@ impl<T: Copy>
     }
 }
 
-pub type __union_1_0_9039 = __variant_detail___union_b582d<0, Ok_<unique_ptr_Instant>, Err_<temporal_rs_TemporalError>>;
+pub type __union_1_0_9039 =
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_Instant>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_8c1f =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_ParsedDate>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_ParsedDate>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_abd6 =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_ParsedDateTime>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_ParsedDateTime>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_fa01 =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_ParsedZonedDateTime>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_ParsedZonedDateTime>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_0bd9 =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainDate>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainDate>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_c846 =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainDateTime>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainDateTime>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_71a5 =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainMonthDay>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainMonthDay>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_f38e =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainTime>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainTime>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_4829 =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainYearMonth>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_PlainYearMonth>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_0054 =
     __variant_detail___union_8360d<0, Ok_<unique_ptr_Provider>, Err_<monostate>, __union_1_1_Err__monostate>;
@@ -5847,10 +5866,10 @@ impl __union_1_0_0054 {
 }
 
 pub type __union_1_0_f45c =
-    __variant_detail___union_b582d<0, Ok_<unique_ptr_ZonedDateTime>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<unique_ptr_ZonedDateTime>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 pub type __union_1_0_ca76 =
-    __variant_detail___union_b582d<0, Ok_<temporal_rs_OwnedRelativeTo>, Err_<temporal_rs_TemporalError>>;
+    __variant_detail___union_b582d<0, Ok_<temporal_rs_OwnedRelativeTo>, Err_<temporal_rs_TemporalError>, 1, 2>;
 
 impl __union_1_0_ca76 {
     #[inline]
@@ -5881,10 +5900,10 @@ impl<const _Index: usize, _Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
     __variant_detail___union_c1de9<_Index, _Types0, _Types1, _Types2, T>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut T { &raw const *self as *mut T }
+    pub unsafe fn __tail(&self) -> *mut T { &raw const self.__head as *mut T }
 }
 
 #[cfg(feature = "unittests")]
@@ -5937,19 +5956,6 @@ impl<T: Copy> __variant_detail___union_c1de9<1, list_ff33, list_tuple_i8, __Cr_v
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: in_place_index_t<2>, __args: *const __Cr_vector_a38e9<T, allocator<T>>)
-    where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        __variant_detail___union_8360d::<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >::ctor_in_place_index_t_1((*this).__tail(), in_place_index_1, __args);
-    }
-
-    #[inline]
     pub unsafe fn new_in_place_index_t_2(
         p1: in_place_index_t<2>,
         __args: *mut __Cr_vector_a38e9<T, allocator<T>>,
@@ -5988,17 +5994,17 @@ pub type __union_1_1_deed = __variant_detail___union_c1de9<1, list_ff33, list_tu
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __variant_detail___union_79a2d<const _Index: usize, _Types0, const N: usize = 3> {
+pub struct __variant_detail___union_79a2d<const _Index: usize, _Types0, const N: usize> {
     pub __head: __alt<_Index, _Types0>,
 }
 
 impl<const _Index: usize, _Types0: Copy, const N: usize> __variant_detail___union_79a2d<_Index, _Types0, N> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __variant_detail___union_b9c77<1, N> {
-        &raw const *self as *mut __variant_detail___union_b9c77<1, N>
+        &raw const self.__head as *mut __variant_detail___union_b9c77<1, N>
     }
 }
 
@@ -6020,12 +6026,8 @@ pub type __union_1_1_176d =
     __variant_detail___union_12629<1, __Cr_tuple_39ed7<list_c801>, __Cr_tuple_39ed7<tuple_f893>, 2, 3>;
 
 #[cfg(feature = "unittests")]
-pub type __union_1_1_vector_Edge_vector_ASTNode = __variant_detail___union_8360d<
-    1,
-    __Cr_vector_Edge_d92ad,
-    vector_ASTNode,
-    __variant_detail___union_79a2d<2, vector_ASTNode>,
->;
+pub type __union_1_1_vector_Edge_vector_ASTNode =
+    __variant_detail___union_8360d<1, __Cr_vector_Edge_d92ad, vector_ASTNode, __union_1_2_vector_ASTNode>;
 
 impl<const _Index: usize, _Types0: Copy, T: Copy, const N: usize, const M: usize>
     __variant_detail___union_8360d<
@@ -6062,11 +6064,13 @@ pub struct __union_1_1_Err__monostate {
 
 impl __union_1_1_Err__monostate {
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt_1_Err__monostate { &raw const *self as *mut __alt_1_Err__monostate }
+    pub unsafe fn __head(&self) -> *mut __alt_1_Err__monostate {
+        &raw const self.__dummy as *mut __alt_1_Err__monostate
+    }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __variant_detail___union_b9c77<1, 2> {
-        &raw const *self as *mut __variant_detail___union_b9c77<1, 2>
+        &raw const self.__dummy as *mut __variant_detail___union_b9c77<1, 2>
     }
 }
 
@@ -6128,21 +6132,6 @@ impl<T: Copy>
         __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
     >
 {
-    #[inline]
-    pub unsafe fn ctor_in_place_index_t_1(
-        this: *mut Self,
-        p1: in_place_index_t<1>,
-        __args: *const __Cr_vector_a38e9<T, allocator<T>>,
-    ) where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        __variant_detail___union_79a2d::<3, __Cr_vector_a38e9<T, allocator<T>>, 4>::ctor(
-            (*this).__tail(),
-            in_place_index_0,
-            __args,
-        );
-    }
-
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn __variant_detail_ctor_in_place_index_t_0_list_tuple_i8_ref_726_dd523(
@@ -6175,12 +6164,12 @@ pub type __union_1_2_list_tuple_i8_vector_u16 =
     __variant_detail___union_8360d<2, list_tuple_i8, vector_u16, __union_1_3_vector_u16>;
 
 #[cfg(feature = "unittests")]
-pub type __union_1_2_0fdc = __variant_detail___union_79a2d<2, __Cr_tuple_39ed7<list_tuple_string_CopyableAny>>;
+pub type __union_1_2_0fdc = __variant_detail___union_79a2d<2, __Cr_tuple_39ed7<list_tuple_string_CopyableAny>, 3>;
 
 #[cfg(feature = "unittests")]
-pub type __union_1_2_fcb4 = __variant_detail___union_79a2d<2, __Cr_tuple_39ed7<tuple_f893>>;
+pub type __union_1_2_fcb4 = __variant_detail___union_79a2d<2, __Cr_tuple_39ed7<tuple_f893>, 3>;
 
-impl<_Types0: Copy> __variant_detail___union_79a2d<2, _Types0> {
+impl<_Types0: Copy> __variant_detail___union_79a2d<2, _Types0, 3> {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_T_726_7a98d(
         p1: in_place_index_t<0>,
@@ -6189,6 +6178,9 @@ impl<_Types0: Copy> __variant_detail___union_79a2d<2, _Types0> {
         Self { __head: __alt::<2, _Types0>::__variant_detail_new_in_place_t_T_684_abd05(in_place, __args) }
     }
 }
+
+#[cfg(feature = "unittests")]
+pub type __union_1_2_vector_ASTNode = __variant_detail___union_79a2d<2, vector_ASTNode, 3>;
 
 impl<const _Index: usize, T: Copy, const N: usize>
     __variant_detail___union_79a2d<_Index, __Cr_vector_a38e9<T, allocator<T>>, N>
@@ -6216,6 +6208,9 @@ impl<const _Index: usize, T: Copy, const N: usize>
 }
 
 #[cfg(feature = "unittests")]
+pub type __union_1_2_ArrayType = __variant_detail___union_79a2d<2, ArrayType, 3>;
+
+#[cfg(feature = "unittests")]
 pub type __union_1_3_CopyableAny = __variant_detail___union_79a2d<3, CopyableAny, 4>;
 
 #[cfg(feature = "unittests")]
@@ -6223,20 +6218,6 @@ pub type __union_1_3_string_vector_IRObject =
     __variant_detail___union_8360d<3, basic_string<i8>, vector_IRObject, __union_1_4_vector_IRObject>;
 
 pub type __union_1_3_vector_u8 = __variant_detail___union_79a2d<3, vector_JsType, 4>;
-
-impl<T: Copy> __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4> {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: in_place_index_t<0>, __args: *const __Cr_vector_a38e9<T, allocator<T>>)
-    where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        __alt::<3, __Cr_vector_a38e9<T, allocator<T>>>::__variant_detail_ctor_in_place_t_T_684_ed2f1(
-            &raw mut (*this).__head,
-            in_place,
-            __args,
-        );
-    }
-}
 
 pub type __union_1_3_vector_u16 = __variant_detail___union_79a2d<3, vector_u16, 4>;
 
@@ -6285,18 +6266,18 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
         _Types0,
         _Types1,
         _Types2,
-        __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+        __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
     >
 {
     #[inline]
     pub unsafe fn __variant_detail_dtor_a8b0d(this: *mut Self) {
-        <__variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>>::dtor(&raw mut (*this).__data);
+        __variant_detail___union_5e2bd::<0, _Types0, _Types1, _Types2, 1, 2, 3>::dtor(&raw mut (*this).__data);
     }
 
     #[inline]
     pub unsafe fn __variant_detail_new___valueless_t_e4d2f(__tag: __valueless_t) -> Self {
         Self {
-            __data: <__variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>>::new(__tag),
+            __data: __variant_detail___union_5e2bd::<0, _Types0, _Types1, _Types2, 1, 2, 3>::new(__tag),
             __index: 255,
             _of: std::marker::PhantomData,
         }
@@ -6419,7 +6400,9 @@ pub type __base_1_Ok__string_Err__TemporalError =
 impl<T: Copy> __variant_detail___base_42433<1, Ok_<T>, Err_<temporal_rs_TemporalError>> {
     #[inline]
     pub unsafe fn __variant_detail_dtor_94689(this: *mut Self) {
-        <__variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>>>::dtor(&raw mut (*this).__data);
+        __variant_detail___union_b582d::<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>::dtor(
+            &raw mut (*this).__data,
+        );
     }
 
     #[inline]
@@ -6427,15 +6410,7 @@ impl<T: Copy> __variant_detail___base_42433<1, Ok_<T>, Err_<temporal_rs_Temporal
         p1: in_place_index_t<1>,
         __args: *mut Err_<temporal_rs_TemporalError>,
     ) -> Self {
-        Self {
-            __data:
-                <__variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>>>::new_in_place_index_t_1(
-                    in_place_index_1,
-                    __args,
-                ),
-            __index: 1,
-            _of: std::marker::PhantomData,
-        }
+        Self { __data: __variant_detail___union_b582d::<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>::new_in_place_index_t_1(in_place_index_1, __args), __index: 1, _of: std::marker::PhantomData }
     }
 }
 
@@ -6624,11 +6599,13 @@ impl<T: Copy>
         __args: *mut Ok_<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     ) -> Self {
         Self {
-            __data: <__variant_detail___union_b582d<
+            __data: __variant_detail___union_b582d::<
                 0,
                 Ok_<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 Err_<temporal_rs_TemporalError>,
-            >>::new(in_place_index_0, __args),
+                1,
+                2,
+            >::new(in_place_index_0, __args),
             __index: 0,
             _of: std::marker::PhantomData,
         }
@@ -6707,7 +6684,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
             _Types0,
             _Types1,
             _Types2,
-            __variant_detail___union_ee079<1, _Types1, _Types2>,
+            __variant_detail___union_ee079<1, _Types1, _Types2, 2, 3>,
         >,
     >
 {
@@ -6719,7 +6696,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
                 _Types0,
                 _Types1,
                 _Types2,
-                __variant_detail___union_ee079<1, _Types1, _Types2>,
+                __variant_detail___union_ee079<1, _Types1, _Types2, 2, 3>,
             >::new(in_place_index_0, __args),
             __index: 0,
             _of: std::marker::PhantomData,
@@ -6734,7 +6711,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
                 _Types0,
                 _Types1,
                 _Types2,
-                __variant_detail___union_ee079<1, _Types1, _Types2>,
+                __variant_detail___union_ee079<1, _Types1, _Types2, 2, 3>,
             >::__variant_detail_new_in_place_index_t_1_T_724_50fdb(in_place_index_1, __args),
             __index: 1,
             _of: std::marker::PhantomData,
@@ -6743,14 +6720,14 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
 }
 
 impl<_Types0: Copy, _Types1: Copy>
-    __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>
+    __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>>
 {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_T_741_be39d(
         p1: in_place_index_t<0>,
         __args: _Types0,
     ) -> Self {
-        Self { __data: <__variant_detail___union_39f7b<0, _Types0, _Types1>>::__variant_detail_new_in_place_index_t_0_T_724_b10a5(in_place_index_0, __args), __index: 0, _of: std::marker::PhantomData }
+        Self { __data: __variant_detail___union_39f7b::<0, _Types0, _Types1, 1, 2>::__variant_detail_new_in_place_index_t_0_T_724_b10a5(in_place_index_0, __args), __index: 0, _of: std::marker::PhantomData }
     }
 
     #[inline]
@@ -6759,7 +6736,7 @@ impl<_Types0: Copy, _Types1: Copy>
         __args: _Types1,
     ) -> Self {
         Self {
-            __data: <__variant_detail___union_39f7b<0, _Types0, _Types1>>::new_in_place_index_t_1(
+            __data: __variant_detail___union_39f7b::<0, _Types0, _Types1, 1, 2>::new_in_place_index_t_1(
                 in_place_index_1,
                 __args,
             ),
@@ -6773,7 +6750,7 @@ impl<_Types0: Copy, _Types1: Copy>
         p1: in_place_index_t<0>,
         __args: *mut _Types0,
     ) -> Self {
-        Self { __data: <__variant_detail___union_39f7b<0, _Types0, _Types1>>::__variant_detail_new_in_place_index_t_0_T_724_04623(in_place_index_0, __args), __index: 0, _of: std::marker::PhantomData }
+        Self { __data: __variant_detail___union_39f7b::<0, _Types0, _Types1, 1, 2>::__variant_detail_new_in_place_index_t_0_T_724_04623(in_place_index_0, __args), __index: 0, _of: std::marker::PhantomData }
     }
 }
 
@@ -6894,7 +6871,7 @@ impl<_Types1: Copy>
             OptionMatch_Wildcard<_Types1>,
             _Types1,
             *mut _Types1,
-            __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+            __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
         >,
     >
 {
@@ -6906,7 +6883,7 @@ impl<_Types1: Copy>
                 OptionMatch_Wildcard<_Types1>,
                 _Types1,
                 *mut _Types1,
-                __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
             >::new_in_place_index_t_2(in_place_index_2, __args),
             __index: 2,
             _of: std::marker::PhantomData,
@@ -7099,7 +7076,7 @@ impl<T: Copy, U: Copy, V: Copy>
             T,
             U,
             V,
-            __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+            __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
         >,
     >
 {
@@ -7111,7 +7088,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 T,
                 U,
                 V,
-                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
             >::new_in_place_index_t_0(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -7125,7 +7102,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 T,
                 U,
                 V,
-                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
             >::new_in_place_index_t_1(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -7140,22 +7117,22 @@ pub type __dtor_3643 = __variant_detail___dtor_c42bd<
 impl<T: Copy, U: Copy>
     __variant_detail___dtor_c42bd<
         __variant_detail___traits_1b87b<T, U>,
-        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     >
 {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_T_ad6a7(p1: in_place_index_t<0>, p2: T) -> Self {
-        Self { base: __variant_detail___base_42433::<0, T, U, __variant_detail___union_39f7b<0, T, U>>::__variant_detail_new_in_place_index_t_0_T_741_be39d(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __variant_detail___base_42433::<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>::__variant_detail_new_in_place_index_t_0_T_741_be39d(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_1_T_36a09(p1: in_place_index_t<1>, p2: U) -> Self {
-        Self { base: __variant_detail___base_42433::<0, T, U, __variant_detail___union_39f7b<0, T, U>>::__variant_detail_new_in_place_index_t_1_T_741_93429(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __variant_detail___base_42433::<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>::__variant_detail_new_in_place_index_t_1_T_741_93429(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_T_d7851(p1: in_place_index_t<0>, p2: *mut T) -> Self {
-        Self { base: __variant_detail___base_42433::<0, T, U, __variant_detail___union_39f7b<0, T, U>>::__variant_detail_new_in_place_index_t_0_T_741_c9949(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __variant_detail___base_42433::<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>::__variant_detail_new_in_place_index_t_0_T_741_c9949(p1, p2), _of: std::marker::PhantomData }
     }
 }
 
@@ -7287,7 +7264,7 @@ impl<T: Copy>
                 OptionMatch_Wildcard<T>,
                 T,
                 *mut T,
-                __variant_detail___union_ee079<1, T, *mut T>,
+                __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
             >,
         >,
     >
@@ -7305,7 +7282,7 @@ impl<T: Copy>
                     OptionMatch_Wildcard<T>,
                     T,
                     *mut T,
-                    __variant_detail___union_ee079<1, T, *mut T>,
+                    __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                 >,
             >::new_in_place_index_t_2(p1, p2),
             _of: std::marker::PhantomData,
@@ -7400,12 +7377,12 @@ impl<_Traits: Copy> __dtor___destroy_Lambda<_Traits> {
 impl<T: Copy, U: Copy, V: Copy>
     __variant_detail___dtor_ec50d<
         __variant_detail___traits_205bf<T, U, V>,
-        __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     >
 {
     #[inline]
     pub unsafe fn __variant_detail_new___valueless_t_8049d(p1: __valueless_t) -> Self {
-        Self { base: __variant_detail___base_30e35::<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>::__variant_detail_new___valueless_t_e4d2f(p1), _of: std::marker::PhantomData }
+        Self { base: __variant_detail___base_30e35::<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>::__variant_detail_new___valueless_t_e4d2f(p1), _of: std::marker::PhantomData }
     }
 }
 
@@ -8080,7 +8057,7 @@ impl<T: Copy, U: Copy, V: Copy>
         __variant_detail___traits_205bf<T, U, V>,
         __variant_detail___dtor_ec50d<
             __variant_detail___traits_205bf<T, U, V>,
-            __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+            __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
         >,
     >
 {
@@ -8089,7 +8066,7 @@ impl<T: Copy, U: Copy, V: Copy>
         Self {
             base: __variant_detail___dtor_ec50d::<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >::__variant_detail_new___valueless_t_8049d(p1),
             _of: std::marker::PhantomData,
         }
@@ -8109,7 +8086,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 T,
                 U,
                 V,
-                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
             >,
         >,
     >
@@ -8124,7 +8101,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     T,
                     U,
                     V,
-                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_8255b(p1, p2),
             _of: std::marker::PhantomData,
@@ -8141,7 +8118,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     T,
                     U,
                     V,
-                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_b2ba5(p1, p2),
             _of: std::marker::PhantomData,
@@ -8156,7 +8133,7 @@ impl<T: Copy, U: Copy>
         __variant_detail___traits_1b87b<T, U>,
         __variant_detail___dtor_c42bd<
             __variant_detail___traits_1b87b<T, U>,
-            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
         >,
     >
 {
@@ -8165,7 +8142,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___dtor_c42bd::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_0_T_ad6a7(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -8176,7 +8153,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___dtor_c42bd::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_1_T_36a09(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -8187,7 +8164,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___dtor_c42bd::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_0_T_d7851(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -8860,7 +8837,7 @@ impl<T: Copy>
                     OptionMatch_Wildcard<T>,
                     T,
                     *mut T,
-                    __variant_detail___union_ee079<1, T, *mut T>,
+                    __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                 >,
             >,
         >,
@@ -8881,7 +8858,7 @@ impl<T: Copy>
                         OptionMatch_Wildcard<T>,
                         T,
                         *mut T,
-                        __variant_detail___union_ee079<1, T, *mut T>,
+                        __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_2_T_0dac9(p1, p2),
@@ -9180,20 +9157,6 @@ impl<T: Copy>
             &raw const (*__rhs_alt).__value,
         );
     }
-
-    #[inline]
-    pub unsafe fn __variant_detail_call_T_const_834_88033(
-        this: *const Self,
-        __rhs_alt: *const __alt<3, __Cr_vector_a38e9<T, allocator<T>>>,
-    ) where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        __Cr___construct_at_T_in_place_index_t_3_ref_T_43_28e39::<T>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            in_place_index_3,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
 }
 
 #[cfg(feature = "unittests")]
@@ -9256,10 +9219,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __variant_detail_call_T_const_834_7633b(
-        this: *const Self,
-        __rhs_alt: *mut __alt<3, __Cr_vector_a38e9<T, allocator<T>>>,
-    ) {
+    pub unsafe fn call(this: *const Self, __rhs_alt: *mut __alt<3, __Cr_vector_a38e9<T, allocator<T>>>) {
         __Cr___construct_at_T_in_place_index_t_3_ref_T_43_97085::<T>(
             &raw mut (*(*this).__lhs).base.base.__data,
             in_place_index_3,
@@ -9371,7 +9331,7 @@ impl<T: Copy, U: Copy, V: Copy>
             T,
             U,
             V,
-            __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+            __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
         >,
     >
 {
@@ -9387,7 +9347,7 @@ impl<T: Copy, U: Copy, V: Copy>
                         T,
                         U,
                         V,
-                        __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                        __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_c42df(p1, p2),
@@ -9407,7 +9367,7 @@ impl<T: Copy, U: Copy, V: Copy>
                         T,
                         U,
                         V,
-                        __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                        __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_59b7f(p1, p2),
@@ -9424,7 +9384,7 @@ pub type __move_constructor_cfb5 = __variant_detail___move_constructor_6a859<
 impl<T: Copy, U: Copy>
     __variant_detail___move_constructor_6a859<
         __variant_detail___traits_1b87b<T, U>,
-        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     >
 {
     #[inline]
@@ -9434,7 +9394,7 @@ impl<T: Copy, U: Copy>
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___dtor_c42bd<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_b08a5(p1, p2),
             _of: std::marker::PhantomData,
@@ -9448,7 +9408,7 @@ impl<T: Copy, U: Copy>
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___dtor_c42bd<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_7f5d7(p1, p2),
             _of: std::marker::PhantomData,
@@ -9462,7 +9422,7 @@ impl<T: Copy, U: Copy>
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___dtor_c42bd<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_bc813(p1, p2),
             _of: std::marker::PhantomData,
@@ -9617,7 +9577,7 @@ impl<T: Copy>
                 OptionMatch_Wildcard<T>,
                 T,
                 *mut T,
-                __variant_detail___union_ee079<1, T, *mut T>,
+                __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
             >,
         >,
     >
@@ -9639,7 +9599,7 @@ impl<T: Copy>
                             OptionMatch_Wildcard<T>,
                             T,
                             *mut T,
-                            __variant_detail___union_ee079<1, T, *mut T>,
+                            __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                         >,
                     >,
                 >,
@@ -9715,7 +9675,7 @@ pub struct __variant_detail___move_constructor_0d429<_Traits, T> {
 impl<T: Copy, U: Copy, V: Copy>
     __variant_detail___move_constructor_0d429<
         __variant_detail___traits_205bf<T, U, V>,
-        __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     >
 {
     #[inline]
@@ -9725,7 +9685,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___dtor_ec50d<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >::__variant_detail_new___valueless_t_cad95(p1),
             _of: std::marker::PhantomData,
@@ -10223,7 +10183,7 @@ impl<T: Copy, U: Copy, V: Copy>
             T,
             U,
             V,
-            __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+            __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
         >,
     >
 {
@@ -10237,7 +10197,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     T,
                     U,
                     V,
-                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_23a01(p1, p2),
             _of: std::marker::PhantomData,
@@ -10254,7 +10214,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     T,
                     U,
                     V,
-                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_9f7f3(p1, p2),
             _of: std::marker::PhantomData,
@@ -10270,7 +10230,7 @@ pub type __copy_constructor_ebd4 = __variant_detail___copy_constructor_de01d<
 impl<T: Copy, U: Copy>
     __variant_detail___copy_constructor_de01d<
         __variant_detail___traits_1b87b<T, U>,
-        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     >
 {
     #[inline]
@@ -10278,7 +10238,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___move_constructor_6a859::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_0_T_4f30d(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -10289,7 +10249,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___move_constructor_6a859::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_1_T_69123(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -10300,7 +10260,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___move_constructor_6a859::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_0_T_ffd61(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -10442,7 +10402,7 @@ impl<T: Copy>
                 OptionMatch_Wildcard<T>,
                 T,
                 *mut T,
-                __variant_detail___union_ee079<1, T, *mut T>,
+                __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
             >,
         >,
     >
@@ -10462,7 +10422,7 @@ impl<T: Copy>
                         OptionMatch_Wildcard<T>,
                         T,
                         *mut T,
-                        __variant_detail___union_ee079<1, T, *mut T>,
+                        __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_2_T_4617d(p1, p2),
@@ -10546,7 +10506,7 @@ pub struct __variant_detail___copy_constructor_f4995<_Traits, T> {
 impl<T: Copy, U: Copy, V: Copy>
     __variant_detail___copy_constructor_f4995<
         __variant_detail___traits_205bf<T, U, V>,
-        __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+        __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
     >
 {
     #[inline]
@@ -10554,7 +10514,7 @@ impl<T: Copy, U: Copy, V: Copy>
         Self {
             base: __variant_detail___move_constructor_0d429::<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >::__variant_detail_new___valueless_t_e3249(p1),
             _of: std::marker::PhantomData,
         }
@@ -11054,7 +11014,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 T,
                 U,
                 V,
-                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
             >,
         >,
     >
@@ -11069,7 +11029,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     T,
                     U,
                     V,
-                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_ef6cf(p1, p2),
             _of: std::marker::PhantomData,
@@ -11086,7 +11046,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     T,
                     U,
                     V,
-                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V>>,
+                    __variant_detail___union_7b3af<0, T, U, V, __variant_detail___union_ee079<1, U, V, 2, 3>>,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_da085(p1, p2),
             _of: std::marker::PhantomData,
@@ -11102,7 +11062,7 @@ impl<T: Copy, U: Copy>
         __variant_detail___traits_1b87b<T, U>,
         __variant_detail___copy_constructor_de01d<
             __variant_detail___traits_1b87b<T, U>,
-            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
         >,
     >
 {
@@ -11111,7 +11071,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___copy_constructor_de01d::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_0_T_1aead(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -11122,7 +11082,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___copy_constructor_de01d::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_1_T_ab747(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -11133,7 +11093,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___copy_constructor_de01d::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_0_T_9c119(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -11143,7 +11103,7 @@ impl<T: Copy, U: Copy>
     pub unsafe fn __variant_detail___emplace_T_926_cff4f(this: *mut Self, __args: *mut T) -> *mut T {
         __variant_detail___dtor_c42bd::<
             __variant_detail___traits_1b87b<T, U>,
-            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
         >::__variant_detail___destroy_455b3(&raw mut (*this).base.base.base.base);
         __Cr___construct_at_T_in_place_index_t_0_ref_T_43_cb09f::<T, U>(
             &raw mut (*this).base.base.base.base.base.__data,
@@ -11838,7 +11798,7 @@ impl<T: Copy>
                     OptionMatch_Wildcard<T>,
                     T,
                     *mut T,
-                    __variant_detail___union_ee079<1, T, *mut T>,
+                    __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                 >,
             >,
         >,
@@ -11859,7 +11819,7 @@ impl<T: Copy>
                         OptionMatch_Wildcard<T>,
                         T,
                         *mut T,
-                        __variant_detail___union_ee079<1, T, *mut T>,
+                        __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_2_T_05469(p1, p2),
@@ -11964,7 +11924,7 @@ impl<T: Copy, _Args0: Copy>
         __variant_detail___traits_1b87b<T, _Args0>,
         __variant_detail___copy_constructor_de01d<
             __variant_detail___traits_1b87b<T, _Args0>,
-            __variant_detail___base_42433<0, T, _Args0, __variant_detail___union_39f7b<0, T, _Args0>>,
+            __variant_detail___base_42433<0, T, _Args0, __variant_detail___union_39f7b<0, T, _Args0, 1, 2>>,
         >,
     >
 {
@@ -11972,7 +11932,7 @@ impl<T: Copy, _Args0: Copy>
     pub unsafe fn __variant_detail___emplace_T_926_84a31(this: *mut Self, __args: *mut _Args0) -> *mut _Args0 {
         __variant_detail___dtor_c42bd::<
             __variant_detail___traits_1b87b<T, _Args0>,
-            __variant_detail___base_42433<0, T, _Args0, __variant_detail___union_39f7b<0, T, _Args0>>,
+            __variant_detail___base_42433<0, T, _Args0, __variant_detail___union_39f7b<0, T, _Args0, 1, 2>>,
         >::__variant_detail___destroy_455b3(&raw mut (*this).base.base.base.base);
         __Cr___construct_at_T_in_place_index_t_1_ref_T_43_d0a7d::<T, _Args0>(
             &raw mut (*this).base.base.base.base.base.__data,
@@ -11989,7 +11949,7 @@ impl<_Tp: Copy, T: Copy>
         __variant_detail___traits_1b87b<_Tp, T>,
         __variant_detail___copy_constructor_de01d<
             __variant_detail___traits_1b87b<_Tp, T>,
-            __variant_detail___base_42433<0, _Tp, T, __variant_detail___union_39f7b<0, _Tp, T>>,
+            __variant_detail___base_42433<0, _Tp, T, __variant_detail___union_39f7b<0, _Tp, T, 1, 2>>,
         >,
     >
 {
@@ -12108,7 +12068,7 @@ pub type __move_assignment_4ada = __variant_detail___move_assignment_d777b<
 impl<T: Copy, U: Copy>
     __variant_detail___move_assignment_d777b<
         __variant_detail___traits_1b87b<T, U>,
-        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     >
 {
     #[inline]
@@ -12118,7 +12078,7 @@ impl<T: Copy, U: Copy>
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___copy_constructor_de01d<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_47ffb(p1, p2),
             _of: std::marker::PhantomData,
@@ -12132,7 +12092,7 @@ impl<T: Copy, U: Copy>
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___copy_constructor_de01d<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_296c3(p1, p2),
             _of: std::marker::PhantomData,
@@ -12290,7 +12250,7 @@ impl<T: Copy>
                 OptionMatch_Wildcard<T>,
                 T,
                 *mut T,
-                __variant_detail___union_ee079<1, T, *mut T>,
+                __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
             >,
         >,
     >
@@ -12312,7 +12272,7 @@ impl<T: Copy>
                             OptionMatch_Wildcard<T>,
                             T,
                             *mut T,
-                            __variant_detail___union_ee079<1, T, *mut T>,
+                            __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                         >,
                     >,
                 >,
@@ -12338,7 +12298,7 @@ impl<T: Copy>
                             OptionMatch_Wildcard<T>,
                             T,
                             *mut T,
-                            __variant_detail___union_ee079<1, T, *mut T>,
+                            __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                         >,
                     >,
                 >,
@@ -12364,7 +12324,7 @@ impl<T: Copy>
                             OptionMatch_Wildcard<T>,
                             T,
                             *mut T,
-                            __variant_detail___union_ee079<1, T, *mut T>,
+                            __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                         >,
                     >,
                 >,
@@ -12713,7 +12673,7 @@ impl<T: Copy, U: Copy>
         __variant_detail___traits_1b87b<T, U>,
         __variant_detail___copy_constructor_de01d<
             __variant_detail___traits_1b87b<T, U>,
-            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
         >,
     >
 {
@@ -12724,7 +12684,7 @@ impl<T: Copy, U: Copy>
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___copy_constructor_de01d<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_296c3(p1, p2),
             _of: std::marker::PhantomData,
@@ -13092,7 +13052,7 @@ pub type __copy_assignment_6846 = __variant_detail___copy_assignment_acfc9<
 impl<T: Copy, U: Copy>
     __variant_detail___copy_assignment_acfc9<
         __variant_detail___traits_1b87b<T, U>,
-        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+        __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
     >
 {
     #[inline]
@@ -13100,7 +13060,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___move_assignment_d777b::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_0_T_e1857(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -13111,7 +13071,7 @@ impl<T: Copy, U: Copy>
         Self {
             base: __variant_detail___move_assignment_d777b::<
                 __variant_detail___traits_1b87b<T, U>,
-                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
             >::__variant_detail_new_in_place_index_t_1_T_bf713(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -13253,7 +13213,7 @@ impl<T: Copy>
                 OptionMatch_Wildcard<T>,
                 T,
                 *mut T,
-                __variant_detail___union_ee079<1, T, *mut T>,
+                __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
             >,
         >,
     >
@@ -13273,7 +13233,7 @@ impl<T: Copy>
                         OptionMatch_Wildcard<T>,
                         T,
                         *mut T,
-                        __variant_detail___union_ee079<1, T, *mut T>,
+                        __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                     >,
                 >,
             >::new_Wildcard_ref(p1, p2),
@@ -13296,7 +13256,7 @@ impl<T: Copy>
                         OptionMatch_Wildcard<T>,
                         T,
                         *mut T,
-                        __variant_detail___union_ee079<1, T, *mut T>,
+                        __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_4fd4d(p1, p2),
@@ -13319,7 +13279,7 @@ impl<T: Copy>
                         OptionMatch_Wildcard<T>,
                         T,
                         *mut T,
-                        __variant_detail___union_ee079<1, T, *mut T>,
+                        __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_2_T_62ab7(p1, p2),
@@ -13673,7 +13633,7 @@ impl<T: Copy, U: Copy>
         __variant_detail___traits_1b87b<T, U>,
         __variant_detail___copy_constructor_de01d<
             __variant_detail___traits_1b87b<T, U>,
-            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+            __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
         >,
     >
 {
@@ -13684,7 +13644,7 @@ impl<T: Copy, U: Copy>
                 __variant_detail___traits_1b87b<T, U>,
                 __variant_detail___copy_constructor_de01d<
                     __variant_detail___traits_1b87b<T, U>,
-                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U>>,
+                    __variant_detail___base_42433<0, T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
                 >,
             >::new_in_place_index_t_1_T(p1, p2),
             _of: std::marker::PhantomData,
@@ -14050,7 +14010,12 @@ impl<_Types0: Copy, _Types1: Copy>
         _Types1,
         __variant_detail___copy_assignment_acfc9<
             __variant_detail___traits_1b87b<_Types0, _Types1>,
-            __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+            __variant_detail___base_42433<
+                0,
+                _Types0,
+                _Types1,
+                __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+            >,
         >,
     >
 {
@@ -14059,7 +14024,12 @@ impl<_Types0: Copy, _Types1: Copy>
         Self {
             base: __variant_detail___copy_assignment_acfc9::<
                 __variant_detail___traits_1b87b<_Types0, _Types1>,
-                __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+                __variant_detail___base_42433<
+                    0,
+                    _Types0,
+                    _Types1,
+                    __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+                >,
             >::__variant_detail_new_in_place_index_t_0_T_3c0bd(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -14070,7 +14040,12 @@ impl<_Types0: Copy, _Types1: Copy>
         Self {
             base: __variant_detail___copy_assignment_acfc9::<
                 __variant_detail___traits_1b87b<_Types0, _Types1>,
-                __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+                __variant_detail___base_42433<
+                    0,
+                    _Types0,
+                    _Types1,
+                    __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+                >,
             >::__variant_detail_new_in_place_index_t_1_T_3a8ab(p1, p2),
             _of: std::marker::PhantomData,
         }
@@ -14082,7 +14057,12 @@ impl<_Types0: Copy, _Types1: Copy>
             __variant_detail___traits_1b87b<_Types0, _Types1>,
             __variant_detail___copy_constructor_de01d<
                 __variant_detail___traits_1b87b<_Types0, _Types1>,
-                __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+                __variant_detail___base_42433<
+                    0,
+                    _Types0,
+                    _Types1,
+                    __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+                >,
             >,
         >::__assign_alt(
             &raw mut (*this).base.base.base,
@@ -14351,7 +14331,12 @@ impl<_Types0: Copy, _Types1: Copy>
             __variant_detail___traits_1b87b<_Types0, _Types1>,
             __variant_detail___copy_constructor_de01d<
                 __variant_detail___traits_1b87b<_Types0, _Types1>,
-                __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+                __variant_detail___base_42433<
+                    0,
+                    _Types0,
+                    _Types1,
+                    __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+                >,
             >,
         >,
     >
@@ -14367,7 +14352,7 @@ impl<_Types0: Copy, _Types1: Copy>
                         0,
                         _Types0,
                         _Types1,
-                        __variant_detail___union_39f7b<0, _Types0, _Types1>,
+                        __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
                     >,
                 >,
             >::new_in_place_index_t_1_T(p1, p2),
@@ -14888,7 +14873,7 @@ impl<_Types1: Copy>
                     OptionMatch_Wildcard<_Types1>,
                     _Types1,
                     *mut _Types1,
-                    __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                    __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                 >,
             >,
         >,
@@ -14909,7 +14894,7 @@ impl<_Types1: Copy>
                         OptionMatch_Wildcard<_Types1>,
                         _Types1,
                         *mut _Types1,
-                        __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                        __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                     >,
                 >,
             >::new_Wildcard_ref(p1, p2),
@@ -14932,7 +14917,7 @@ impl<_Types1: Copy>
                         OptionMatch_Wildcard<_Types1>,
                         _Types1,
                         *mut _Types1,
-                        __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                        __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_ec31b(p1, p2),
@@ -14955,7 +14940,7 @@ impl<_Types1: Copy>
                         OptionMatch_Wildcard<_Types1>,
                         _Types1,
                         *mut _Types1,
-                        __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                        __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_2_T_83829(p1, p2),
@@ -15322,7 +15307,7 @@ pub type variant_FunctionType_a37b =
     __Cr_variant_deab1<FunctionType, StructType, ArrayType, __union_1_0_FunctionType_3b3d>;
 
 impl<_Types0: Copy, _Types1: Copy>
-    __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>
+    __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>>
 {
     #[inline]
     pub unsafe fn __Cr_new_T_1199_190ad(__arg: _Types0) -> Self {
@@ -15336,7 +15321,7 @@ impl<_Types0: Copy, _Types1: Copy>
                         0,
                         _Types0,
                         _Types1,
-                        __variant_detail___union_39f7b<0, _Types0, _Types1>,
+                        __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_4d7ef(in_place_index_0, __arg),
@@ -15356,7 +15341,7 @@ impl<_Types0: Copy, _Types1: Copy>
                         0,
                         _Types0,
                         _Types1,
-                        __variant_detail___union_39f7b<0, _Types0, _Types1>,
+                        __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_6ba39(in_place_index_1, __arg),
@@ -15376,7 +15361,7 @@ impl<_Types0: Copy, _Types1: Copy>
                         0,
                         _Types0,
                         _Types1,
-                        __variant_detail___union_39f7b<0, _Types0, _Types1>,
+                        __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_0_T_4d7ef(in_place_index_0, __args),
@@ -15396,7 +15381,7 @@ impl<_Types0: Copy, _Types1: Copy>
                         0,
                         _Types0,
                         _Types1,
-                        __variant_detail___union_39f7b<0, _Types0, _Types1>,
+                        __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
                     >,
                 >,
             >::__variant_detail_new_in_place_index_t_1_T_6ba39(in_place_index_1, __args),
@@ -15411,7 +15396,12 @@ impl<_Types0: Copy, _Types1: Copy>
             _Types1,
             __variant_detail___copy_assignment_acfc9<
                 __variant_detail___traits_1b87b<_Types0, _Types1>,
-                __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+                __variant_detail___base_42433<
+                    0,
+                    _Types0,
+                    _Types1,
+                    __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+                >,
             >,
         >::__assign(&raw mut (*this).__impl_, __arg);
         this
@@ -15423,7 +15413,12 @@ impl<_Types0: Copy, _Types1: Copy>
             __variant_detail___traits_1b87b<_Types0, _Types1>,
             __variant_detail___copy_constructor_de01d<
                 __variant_detail___traits_1b87b<_Types0, _Types1>,
-                __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+                __variant_detail___base_42433<
+                    0,
+                    _Types0,
+                    _Types1,
+                    __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+                >,
             >,
         >::__variant_detail___emplace_T_926_cff4f(&raw mut (*this).__impl_.base.base.base, __args)
     }
@@ -15434,7 +15429,12 @@ impl<_Types0: Copy, _Types1: Copy>
             __variant_detail___traits_1b87b<_Types0, _Types1>,
             __variant_detail___copy_constructor_de01d<
                 __variant_detail___traits_1b87b<_Types0, _Types1>,
-                __variant_detail___base_42433<0, _Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+                __variant_detail___base_42433<
+                    0,
+                    _Types0,
+                    _Types1,
+                    __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>,
+                >,
             >,
         >::__variant_detail___emplace_T_926_84a31(&raw mut (*this).__impl_.base.base.base, __args)
     }
@@ -15757,7 +15757,7 @@ impl<_Types1: Copy>
                     OptionMatch_Wildcard<_Types1>,
                     _Types1,
                     *mut _Types1,
-                    __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                    __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                 >,
             >,
         >,
@@ -15782,7 +15782,7 @@ impl<_Types1: Copy>
                             OptionMatch_Wildcard<_Types1>,
                             _Types1,
                             *mut _Types1,
-                            __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                            __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                         >,
                     >,
                 >,
@@ -15810,7 +15810,7 @@ impl<_Types1: Copy>
                             OptionMatch_Wildcard<_Types1>,
                             _Types1,
                             *mut _Types1,
-                            __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                            __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                         >,
                     >,
                 >,
@@ -15838,7 +15838,7 @@ impl<_Types1: Copy>
                             OptionMatch_Wildcard<_Types1>,
                             _Types1,
                             *mut _Types1,
-                            __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                            __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                         >,
                     >,
                 >,
@@ -16252,7 +16252,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
                     _Types0,
                     _Types1,
                     _Types2,
-                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
                 >,
             >,
         >,
@@ -16265,7 +16265,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
             _Types0,
             _Types1,
             _Types2,
-            __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+            __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
         >::__variant_detail_valueless_by_exception_const_c258d(
             &raw const (*this).__impl_.base.base.base.base.base.base.base.base,
         )
@@ -16278,7 +16278,7 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy>
             _Types0,
             _Types1,
             _Types2,
-            __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+            __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
         >::__variant_detail_index_const_c46d1(&raw const (*this).__impl_.base.base.base.base.base.base.base.base)
     }
 }
@@ -16429,7 +16429,7 @@ pub unsafe fn __Cr___holds_alternative_T_1340_a5585<_Types0: Copy, _Types1: Copy
                     _Types0,
                     _Types1,
                     _Types2,
-                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
                 >,
             >,
         >,
@@ -16448,7 +16448,7 @@ pub unsafe fn __Cr___holds_alternative_T_1340_a5585<_Types0: Copy, _Types1: Copy
                     _Types0,
                     _Types1,
                     _Types2,
-                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
                 >,
             >,
         >,
@@ -16621,16 +16621,16 @@ pub unsafe fn __Cr_holds_alternative_T_1345_af379<T: Copy, U: Copy, V: Copy, con
 
 #[inline]
 pub unsafe fn __Cr_holds_alternative_T_1345_975eb<_Tp: Copy, _Types1: Copy, const N: usize>(
-    __v: __Cr_variant_38731<_Tp, _Types1, __variant_detail___union_39f7b<0, _Tp, _Types1>>,
+    __v: __Cr_variant_38731<_Tp, _Types1, __variant_detail___union_39f7b<0, _Tp, _Types1, 1, 2>>,
 ) -> bool {
-    __Cr___holds_alternative_T_1340_39689::<_Tp, _Types1, __variant_detail___union_39f7b<0, _Tp, _Types1>, N>(__v)
+    __Cr___holds_alternative_T_1340_39689::<_Tp, _Types1, __variant_detail___union_39f7b<0, _Tp, _Types1, 1, 2>, N>(__v)
 }
 
 #[inline]
 pub unsafe fn __Cr___generic_get_T_1350_f881f<T: Copy, U: Copy>(
-    __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+    __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
 ) -> *const T {
-    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U>, 0>(*__v) {
+    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>, 0>(*__v) {
         if (*__v).__Cr_valueless_by_exception_const_75ea9() {
             __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
         }
@@ -16722,9 +16722,9 @@ pub unsafe fn __Cr___generic_get_T_1350_5877b<T: Copy>(
 
 #[inline]
 pub unsafe fn __Cr___generic_get_T_1350_1f4bf<T: Copy, U: Copy>(
-    __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+    __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
 ) -> *mut T {
-    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U>, 0>(*__v) {
+    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>, 0>(*__v) {
         if (*__v).__Cr_valueless_by_exception_const_75ea9() {
             __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
         }
@@ -16878,7 +16878,7 @@ pub unsafe fn __Cr___generic_get_T_1350_ab90b<T: Copy>(__v: *mut __Cr_variant_cd
     if !__Cr___holds_alternative_T_1340_53685::<
         T,
         temporal_rs_TemporalError,
-        __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>>,
+        __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
         0,
     >(__v)
     {
@@ -16922,7 +16922,7 @@ pub unsafe fn __Cr___generic_get_T_1350_160b7<T: Copy, U: Copy, V: Copy>(
             __variant_detail___traits_205bf<T, U, V>,
             __variant_detail___copy_constructor_f4995<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >,
         >,
     >,
@@ -16936,7 +16936,7 @@ pub unsafe fn __Cr___generic_get_T_1350_160b7<T: Copy, U: Copy, V: Copy>(
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >::__Cr_valueless_by_exception_const_504b5(__v)
@@ -16950,9 +16950,9 @@ pub unsafe fn __Cr___generic_get_T_1350_160b7<T: Copy, U: Copy, V: Copy>(
 
 #[inline]
 pub unsafe fn __Cr___generic_get_T_1350_65031<T: Copy, U: Copy>(
-    __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+    __v: *const __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
 ) -> *const U {
-    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U>, 1>(*__v) {
+    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>, 1>(*__v) {
         if (*__v).__Cr_valueless_by_exception_const_75ea9() {
             __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
         }
@@ -17070,7 +17070,7 @@ pub unsafe fn __Cr___generic_get_T_1350_67ce3<T: Copy, U: Copy, V: Copy>(
             __variant_detail___traits_205bf<T, U, V>,
             __variant_detail___copy_constructor_f4995<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >,
         >,
     >,
@@ -17084,7 +17084,7 @@ pub unsafe fn __Cr___generic_get_T_1350_67ce3<T: Copy, U: Copy, V: Copy>(
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >::__Cr_valueless_by_exception_const_504b5(__v)
@@ -17098,9 +17098,9 @@ pub unsafe fn __Cr___generic_get_T_1350_67ce3<T: Copy, U: Copy, V: Copy>(
 
 #[inline]
 pub unsafe fn __Cr___generic_get_T_1350_50a6d<T: Copy, U: Copy>(
-    __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U>>,
+    __v: *mut __Cr_variant_38731<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>>,
 ) -> *mut U {
-    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U>, 1>(*__v) {
+    if !__Cr___holds_alternative_T_1340_39689::<T, U, __variant_detail___union_39f7b<0, T, U, 1, 2>, 1>(*__v) {
         if (*__v).__Cr_valueless_by_exception_const_75ea9() {
             __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
         }
@@ -17269,7 +17269,7 @@ pub unsafe fn __Cr___generic_get_T_1350_03409<T: Copy>(
     if !__Cr___holds_alternative_T_1340_53685::<
         T,
         temporal_rs_TemporalError,
-        __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>>,
+        __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
         1,
     >(__v)
     {
@@ -17294,7 +17294,7 @@ pub unsafe fn __Cr___generic_get_T_1350_3bb4d<T: Copy, U: Copy>(
                 T,
                 U,
                 *mut U,
-                __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+                __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
             >,
         >,
     >,
@@ -17303,7 +17303,7 @@ pub unsafe fn __Cr___generic_get_T_1350_3bb4d<T: Copy, U: Copy>(
         T,
         U,
         *mut U,
-        __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+        __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
         1,
     >(*__v)
     {
@@ -17349,7 +17349,7 @@ pub unsafe fn __Cr___generic_get_T_1350_8844b<T: Copy, U: Copy, V: Copy>(
             __variant_detail___traits_205bf<T, U, V>,
             __variant_detail___copy_constructor_f4995<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >,
         >,
     >,
@@ -17363,7 +17363,7 @@ pub unsafe fn __Cr___generic_get_T_1350_8844b<T: Copy, U: Copy, V: Copy>(
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >::__Cr_valueless_by_exception_const_504b5(__v)
@@ -17497,7 +17497,7 @@ pub unsafe fn __Cr___generic_get_T_1350_8cd5f<T: Copy, U: Copy, V: Copy>(
             __variant_detail___traits_205bf<T, U, V>,
             __variant_detail___copy_constructor_f4995<
                 __variant_detail___traits_205bf<T, U, V>,
-                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
             >,
         >,
     >,
@@ -17511,7 +17511,7 @@ pub unsafe fn __Cr___generic_get_T_1350_8cd5f<T: Copy, U: Copy, V: Copy>(
                 __variant_detail___traits_205bf<T, U, V>,
                 __variant_detail___copy_constructor_f4995<
                     __variant_detail___traits_205bf<T, U, V>,
-                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V>>,
+                    __variant_detail___base_30e35<1, T, U, V, __variant_detail___union_5e2bd<0, T, U, V, 1, 2, 3>>,
                 >,
             >,
         >::__Cr_valueless_by_exception_const_504b5(__v)
@@ -17617,7 +17617,7 @@ pub unsafe fn __Cr___generic_get_T_1350_52571<T: Copy, U: Copy>(
                 T,
                 U,
                 *mut U,
-                __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+                __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
             >,
         >,
     >,
@@ -17626,7 +17626,7 @@ pub unsafe fn __Cr___generic_get_T_1350_52571<T: Copy, U: Copy>(
         T,
         U,
         *mut U,
-        __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U>>,
+        __variant_detail___union_7b3af<0, T, U, *mut U, __variant_detail___union_ee079<1, U, *mut U, 2, 3>>,
         2,
     >(*__v)
     {
@@ -17828,7 +17828,7 @@ pub unsafe fn __Cr___generic_get_T_1350_5c88d<T: Copy, U: Copy>(
 
 #[inline]
 pub unsafe fn __Cr_get_T_1362_c3c8f<_Types0: Copy, _Types1: Copy>(
-    __v: *mut __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+    __v: *mut __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>>,
 ) -> *mut _Types0 {
     __Cr___generic_get_T_1350_1f4bf::<_Types0, _Types1>(__v)
 }
@@ -17890,7 +17890,7 @@ pub unsafe fn __Cr_get_T_1362_0bc79<_Types0: Copy, _Types1: Copy, _Types2: Copy>
                     _Types0,
                     _Types1,
                     _Types2,
-                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
                 >,
             >,
         >,
@@ -17901,7 +17901,7 @@ pub unsafe fn __Cr_get_T_1362_0bc79<_Types0: Copy, _Types1: Copy, _Types2: Copy>
 
 #[inline]
 pub unsafe fn __Cr_get_T_1362_55f99<_Types0: Copy, _Types1: Copy>(
-    __v: *mut __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+    __v: *mut __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>>,
 ) -> *mut _Types1 {
     __Cr___generic_get_T_1350_50a6d::<_Types0, _Types1>(__v)
 }
@@ -17968,7 +17968,7 @@ pub unsafe fn __Cr_get_T_1362_ef615<_Types0: Copy, _Types1: Copy>(
                     _Types0,
                     _Types1,
                     *mut _Types1,
-                    __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                    __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                 >,
             >,
         >,
@@ -18004,7 +18004,7 @@ pub unsafe fn __Cr_get_T_1362_c6f39<_Types0: Copy, _Types1: Copy, _Types2: Copy>
                     _Types0,
                     _Types1,
                     _Types2,
-                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
                 >,
             >,
         >,
@@ -18068,7 +18068,7 @@ pub unsafe fn __Cr_get_T_1362_67a97<_Types0: Copy, _Types1: Copy>(
                     _Types0,
                     _Types1,
                     *mut _Types1,
-                    __variant_detail___union_ee079<1, _Types1, *mut _Types1>,
+                    __variant_detail___union_ee079<1, _Types1, *mut _Types1, 2, 3>,
                 >,
             >,
         >,
@@ -18193,7 +18193,7 @@ pub unsafe fn __Cr_get_T_1370_0a7ad<T: Copy>(__v: *mut __Cr_variant_cdab3<T>) ->
 
 #[inline]
 pub unsafe fn __Cr_get_T_1378_1c6b7<_Types0: Copy, _Types1: Copy>(
-    __v: *const __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+    __v: *const __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>>,
 ) -> *const _Types0 {
     __Cr___generic_get_T_1350_f881f::<_Types0, _Types1>(__v)
 }
@@ -18250,7 +18250,7 @@ pub unsafe fn __Cr_get_T_1378_a4a37<_Types0: Copy, _Types1: Copy, _Types2: Copy>
                     _Types0,
                     _Types1,
                     _Types2,
-                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
                 >,
             >,
         >,
@@ -18261,7 +18261,7 @@ pub unsafe fn __Cr_get_T_1378_a4a37<_Types0: Copy, _Types1: Copy, _Types2: Copy>
 
 #[inline]
 pub unsafe fn __Cr_get_T_1378_7ec69<_Types0: Copy, _Types1: Copy>(
-    __v: *const __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1>>,
+    __v: *const __Cr_variant_38731<_Types0, _Types1, __variant_detail___union_39f7b<0, _Types0, _Types1, 1, 2>>,
 ) -> *const _Types1 {
     __Cr___generic_get_T_1350_65031::<_Types0, _Types1>(__v)
 }
@@ -18323,7 +18323,7 @@ pub unsafe fn __Cr_get_T_1378_52a39<_Types0: Copy, _Types1: Copy, _Types2: Copy>
                     _Types0,
                     _Types1,
                     _Types2,
-                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2>,
+                    __variant_detail___union_5e2bd<0, _Types0, _Types1, _Types2, 1, 2, 3>,
                 >,
             >,
         >,
@@ -18423,14 +18423,14 @@ pub unsafe fn get_d1e7(__v: *mut variant_i32_pair_Register_ValueKind) -> *mut pa
 
 #[inline]
 pub unsafe fn __Cr_get_T_1393_53ea5<_Types0: Copy, _Tp: Copy>(
-    __v: *mut __Cr_variant_38731<_Types0, _Tp, __variant_detail___union_39f7b<0, _Types0, _Tp>>,
+    __v: *mut __Cr_variant_38731<_Types0, _Tp, __variant_detail___union_39f7b<0, _Types0, _Tp, 1, 2>>,
 ) -> *mut _Tp {
     __Cr_get_T_1362_55f99::<_Types0, _Tp>(__v)
 }
 
 #[inline]
 pub unsafe fn __Cr_get_T_1393_0fdf7<_Tp: Copy, _Types1: Copy>(
-    __v: *mut __Cr_variant_38731<_Tp, _Types1, __variant_detail___union_39f7b<0, _Tp, _Types1>>,
+    __v: *mut __Cr_variant_38731<_Tp, _Types1, __variant_detail___union_39f7b<0, _Tp, _Types1, 1, 2>>,
 ) -> *mut _Tp {
     __Cr_get_T_1362_c3c8f::<_Tp, _Types1>(__v)
 }

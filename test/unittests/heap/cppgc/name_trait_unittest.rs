@@ -534,7 +534,7 @@ impl NameTraitTest_CustomName_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let with_name = MakeGarbageCollected_ClassWithName_i8_array_ref(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            c"CustomName".as_ptr() as *const [i8; 11],
+            rt::literal(b"CustomName\0"),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1421,7 +1421,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
         }
         let class_with_name = MakeGarbageCollected_ClassWithName_i8_array_ref(
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            c"CustomName".as_ptr() as *const [i8; 11],
+            rt::literal(b"CustomName\0"),
         );
         let class_with_name_tuple = HeapObjectHeader::GetName(HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
             class_with_name as *mut rt::c_void,

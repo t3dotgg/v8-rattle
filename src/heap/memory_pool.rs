@@ -21,7 +21,7 @@ use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_PooledPage_0,
     __optional_move_base_PooledVirtualMemory_0, __optional_move_base_VirtualMemory_0,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::erase::{
     erase_if_21cf, erase_if_LargePage_ptr_5946, erase_if_PooledPage_640c, erase_if_PooledPage_78ec,
 };
@@ -60,6 +60,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_1bc9, raw_hash_set_1bc9_const_iterator,
     raw_hash_set_1bc9_iterator, raw_hash_set_6dd8, raw_hash_set_6dd8_iterator,
 };
+use rt::offset_of;
 
 impl PooledPage {
     pub unsafe fn ctor_void_ptr(
@@ -293,8 +294,8 @@ impl MemoryPool_PoolImpl<MemoryPool_PooledVirtualMemory> {
             >(&raw const begin_1, &raw const end_1)
             {
                 let parts = raw_hash_set_6dd8_iterator::container_internal_op_deref_const_d7557(&raw const begin_1);
-                let isolate = __Cr_get_T_598_adfe9::<*mut Isolate, vector_PooledVirtualMemory>(parts);
-                let entries = __Cr_get_T_598_ee0ff::<*mut Isolate, vector_PooledVirtualMemory>(parts);
+                let isolate = &raw const (*parts).first;
+                let entries = &raw mut (*parts).second;
                 erase_if_21cf(entries, collect_entries);
                 if !vector_PooledVirtualMemory::empty(entries) {
                     raw_hash_set_6dd8::emplace_Isolate_ptr_ref_0ab3(
@@ -528,8 +529,8 @@ impl MemoryPool_PoolImpl<PooledPage> {
             >(&raw const begin_1, &raw const end_1)
             {
                 let parts = raw_hash_set_1bc9_iterator::container_internal_op_deref_const_d7557(&raw const begin_1);
-                let isolate = __Cr_get_T_598_adfe9::<*mut Isolate, vector_PooledPage>(parts);
-                let entries = __Cr_get_T_598_ee0ff::<*mut Isolate, vector_PooledPage>(parts);
+                let isolate = &raw const (*parts).first;
+                let entries = &raw mut (*parts).second;
                 erase_if_PooledPage_78ec(entries, collect_entries);
                 if !vector_PooledPage::empty(entries) {
                     raw_hash_set_1bc9::emplace_Isolate_ptr_ref_dac7(
@@ -834,20 +835,23 @@ impl MemoryPool {
     /// Released shared pool pages at least as old as `release_epoch`. Returns the
     /// number of freed pages.
     pub unsafe fn ReleaseUpTo(this: *mut Self, release_epoch: usize) -> MemoryPool_ReleaseStats {
-        let parts = MemoryPool_PoolImpl::<PooledPage>::internal_ReleaseUpTo_usize_c1127(
-            &raw mut (*this).page_pool_,
-            release_epoch,
-        );
-        let parts_2 = MemoryPool_LargePagePoolImpl::ReleaseUpTo(&raw mut (*this).large_pool_, release_epoch);
-        let parts_3 = MemoryPool_PoolImpl::<MemoryPool_PooledVirtualMemory>::internal_ReleaseUpTo_usize_aac8d(
-            &raw mut (*this).zone_pool_,
-            release_epoch,
-        );
+        let MemoryPool_PoolReleaseStats { removed_entries: pages_removed, pool_emptied: normal_pools_empty } =
+            MemoryPool_PoolImpl::<PooledPage>::internal_ReleaseUpTo_usize_c1127(
+                &raw mut (*this).page_pool_,
+                release_epoch,
+            );
+        let MemoryPool_PoolReleaseStats { removed_entries: large_pages_removed, pool_emptied: large_pool_empty } =
+            MemoryPool_LargePagePoolImpl::ReleaseUpTo(&raw mut (*this).large_pool_, release_epoch);
+        let MemoryPool_PoolReleaseStats { removed_entries: zone_reservations_removed, pool_emptied: zone_pool_empty } =
+            MemoryPool_PoolImpl::<MemoryPool_PooledVirtualMemory>::internal_ReleaseUpTo_usize_aac8d(
+                &raw mut (*this).zone_pool_,
+                release_epoch,
+            );
         MemoryPool_ReleaseStats {
-            pages_removed: parts.removed_entries,
-            large_pages_removed: parts_2.removed_entries,
-            zone_reservations_removed: parts_3.removed_entries,
-            pool_emptied: parts.pool_emptied && parts_2.pool_emptied && parts_3.pool_emptied,
+            pages_removed,
+            large_pages_removed,
+            zone_reservations_removed,
+            pool_emptied: normal_pools_empty && large_pool_empty && zone_pool_empty,
         }
     }
 
@@ -1015,21 +1019,28 @@ pub static MemoryPool_ReleasePooledChunksTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(MemoryPool_ReleasePooledChunksTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
                 MemoryPool_ReleasePooledChunksTask::dtor(
-                    (p0 as *mut u8).sub(32) as *mut MemoryPool_ReleasePooledChunksTask
+                    (p0 as *mut u8).sub(offset_of!(MemoryPool_ReleasePooledChunksTask, base.base_Task))
+                        as *mut MemoryPool_ReleasePooledChunksTask,
                 )
             },
             delete: |p0| unsafe {
                 MemoryPool_ReleasePooledChunksTask::dtor(
-                    (p0 as *mut u8).sub(32) as *mut MemoryPool_ReleasePooledChunksTask
+                    (p0 as *mut u8).sub(offset_of!(MemoryPool_ReleasePooledChunksTask, base.base_Task))
+                        as *mut MemoryPool_ReleasePooledChunksTask,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(MemoryPool_ReleasePooledChunksTask, base.base_Task))
+                        as *mut rt::c_void,
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));

@@ -72,7 +72,7 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             if c < T2 as i32 {
                 break 'bad;
             }
-            l = (c.wrapping_shl(Bitx) | c1) & Rune2 as i32;
+            l = ((c << Bitx) | c1) & Rune2 as i32;
             if l <= Rune1 as i32 {
                 break 'bad;
             }
@@ -86,7 +86,7 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             break 'bad;
         }
         if c < T4 as i32 {
-            l = ((c.wrapping_shl(Bitx) | c1).wrapping_shl(Bitx) | c2) & Rune3 as i32;
+            l = ((((c << Bitx) | c1) << Bitx) | c2) & Rune3 as i32;
             if l <= Rune2 as i32 {
                 break 'bad;
             }
@@ -100,7 +100,7 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             break 'bad;
         }
         if c < T5 as i32 {
-            l = (((c.wrapping_shl(Bitx) | c1).wrapping_shl(Bitx) | c2).wrapping_shl(Bitx) | c3) & Rune4 as i32;
+            l = ((((((c << Bitx) | c1) << Bitx) | c2) << Bitx) | c3) & Rune4 as i32;
             if l <= Rune3 as i32 {
                 break 'bad;
             }

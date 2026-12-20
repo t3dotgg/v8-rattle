@@ -33,7 +33,7 @@ use crate::src::base::iterator::DerefPtrIterator;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, CmpLTImpl_i32_i32, V8_Fatal};
 use crate::src::base::macros::{RoundUp_usize, base_bit_cast_T_144_2b5b3};
 use crate::src::base::numbers::double::Double;
-use crate::src::base::small_vector::SmallVector_Block_ptr_4;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::builtins::builtins::Builtins;
@@ -558,7 +558,7 @@ impl MoveOperands {
                 op_shl_StdoutStream_a34a(
                     op_shl_i8_array_ref::<StdoutStream, 4>(
                         op_shl_StdoutStream_a34a(t_1.live(), Self::destination_const(this)),
-                        c" = ".as_ptr() as *const [i8; 4],
+                        rt::literal(b" = \0"),
                     ),
                     Self::source_const(this),
                 ) as *mut ostream,
@@ -751,7 +751,7 @@ impl Instruction {
             {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -1464,7 +1464,7 @@ pub unsafe fn op_shl_Instruction_ref(os: *mut ostream, instr: *const Instruction
             op_shl_ParallelMove_ref(os, *Instruction::parallel_moves_const(instr).offset(i as isize));
         }
         op_shl_char_traits_i8_i8_ptr(os, c") ".as_ptr());
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(os, c"\n          ".as_ptr());
     if Instruction::OutputCount(instr) == 1 {
@@ -1483,7 +1483,7 @@ pub unsafe fn op_shl_Instruction_ref(os: *mut ostream, instr: *const Instruction
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr()),
                 Instruction::OutputAt_const(instr, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os, c") = ".as_ptr());
     }
@@ -1527,7 +1527,7 @@ pub unsafe fn op_shl_Instruction_ref(os: *mut ostream, instr: *const Instruction
             op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()),
             Instruction::InputAt_const(instr, i),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     os
 }
@@ -1598,8 +1598,11 @@ impl PhiInstruction {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, virtual_register: i32, input_count: usize) {
         (*this).virtual_register_ = virtual_register;
         (*this).output_ = UnallocatedOperand::new_ExtendedPolicy_i32(UnallocatedOperand::NONE, virtual_register).base;
-        (*this).operands_ =
-            ZoneVector::<i32>::new_usize_T_Zone_ptr(input_count, InstructionOperand::kInvalidVirtualRegister, zone);
+        (*this).operands_ = ZoneVector::<i32>::internal_new_usize_T_Zone_ptr_9f577(
+            input_count,
+            InstructionOperand::kInvalidVirtualRegister,
+            zone,
+        );
     }
 
     pub unsafe fn SetInput(this: *mut Self, offset: usize, virtual_register: i32) {
@@ -1754,14 +1757,17 @@ pub unsafe fn InstructionBlockFor_Graph_ref(
         is_handler,
     );
     // Map successors and predecessors.
-    rt::local!(succs, SmallVector_Block_ptr_4);
-    SuccessorBlocks(succs, Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, graph));
-    let _succs = rt::guard(succs);
+    let mut succs = rt::room!(base_SmallVector_fb147<*mut Block, 4>);
+    SuccessorBlocks(&raw mut succs, Block::turboshaft_LastOperation_Graph_ref_const_7c866(block, graph));
+    let _succs = rt::guard(&raw mut succs);
     ZoneVector::<RpoNumber>::internal_reserve_usize_5e1d3(
         InstructionBlock::successors(instr_block),
-        SmallVector_Block_ptr_4::size(succs),
+        <base_SmallVector_fb147<*mut Block, 4>>::size(&raw const succs),
     );
-    for at_1 in rt::each(SmallVector_Block_ptr_4::begin(succs), SmallVector_Block_ptr_4::end(succs)) {
+    for at_1 in rt::each(
+        <base_SmallVector_fb147<*mut Block, 4>>::begin(&raw mut succs),
+        <base_SmallVector_fb147<*mut Block, 4>>::end(&raw mut succs),
+    ) {
         let successor = *at_1 as *const Block;
         ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
             InstructionBlock::successors(instr_block),
@@ -1901,10 +1907,10 @@ impl InstructionSequence {
         zone: *mut Zone,
         schedule: *const Schedule,
     ) -> *mut ZoneVector<*mut InstructionBlock> {
-        let blocks = Zone::AllocateArray::<ZoneVector<*mut InstructionBlock>>(zone, 1);
+        let blocks = Zone::internal_AllocateArray_usize_115_76b27::<ZoneVector<*mut InstructionBlock>>(zone, 1);
         rt::new_at(
             blocks,
-            ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(
+            ZoneVector::<*mut InstructionBlock>::internal_new_usize_T_Zone_ptr_9f577(
                 ZoneVector::<*mut BasicBlock>::size(Schedule::rpo_order_const(schedule)) as i32 as usize,
                 std::ptr::null_mut::<InstructionBlock>(),
                 zone,
@@ -1921,10 +1927,10 @@ impl InstructionSequence {
     }
 
     pub unsafe fn InstructionBlocksFor(zone: *mut Zone, graph: *const Graph) -> *mut ZoneVector<*mut InstructionBlock> {
-        let blocks = Zone::AllocateArray::<ZoneVector<*mut InstructionBlock>>(zone, 1);
+        let blocks = Zone::internal_AllocateArray_usize_115_76b27::<ZoneVector<*mut InstructionBlock>>(zone, 1);
         rt::new_at(
             blocks,
-            ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(
+            ZoneVector::<*mut InstructionBlock>::internal_new_usize_T_Zone_ptr_9f577(
                 Graph::block_count(graph) as i32 as usize,
                 std::ptr::null_mut::<InstructionBlock>(),
                 zone,
@@ -2051,7 +2057,7 @@ impl InstructionSequence {
                 };
                 rt::check!(!BitVector::Contains(definitions, vreg), V8_Fatal, c"!definitions.Contains(vreg)");
                 BitVector::Add(definitions, vreg);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -2060,7 +2066,8 @@ impl InstructionSequence {
     pub unsafe fn ComputeAssemblyOrder(this: *mut Self) {
         let mut ao: i32 = 0;
         let invalid = RpoNumber::Invalid();
-        (*this).ao_blocks_ = Zone::AllocateArray::<ZoneVector<*mut InstructionBlock>>(Self::zone(this), 1);
+        (*this).ao_blocks_ =
+            Zone::internal_AllocateArray_usize_115_76b27::<ZoneVector<*mut InstructionBlock>>(Self::zone(this), 1);
         rt::new_at((*this).ao_blocks_, ZoneVector::<*mut InstructionBlock>::new(Self::zone(this)));
         ZoneVector::<*mut InstructionBlock>::internal_reserve_usize_5e1d3(
             (*this).ao_blocks_,
@@ -2295,7 +2302,7 @@ impl InstructionSequence {
 
     pub unsafe fn MarkAsRepresentation(this: *mut Self, mut rep: MachineRepresentation, virtual_register: i32) {
         if virtual_register >= ZoneVector::<u8>::size(&raw const (*this).representations_) as i32 {
-            ZoneVector::<u8>::resize_T(
+            ZoneVector::<u8>::internal_resize_usize_T_1a58f(
                 &raw mut (*this).representations_,
                 Self::VirtualRegisterCount(this) as usize,
                 &Self::DefaultRepresentation(),
@@ -2553,7 +2560,7 @@ impl FrameStateDescriptor {
     }
 
     pub unsafe fn GetSize(this: *const Self) -> usize {
-        ((if Self::HasClosure(this) { 1i32 } else { 0i32 }).wrapping_add(Self::parameters_count(this) as i32) as usize)
+        ((if Self::HasClosure(this) { 1 } else { 0 } + Self::parameters_count(this) as i32) as usize)
             .wrapping_add(Self::locals_count(this))
             .wrapping_add(Self::stack_count(this))
             .wrapping_add(if Self::HasContext(this) { 1i32 } else { 0i32 } as usize)
@@ -2644,7 +2651,7 @@ pub unsafe fn op_shl_InstructionSequence_ref(os: *mut ostream, code: *const Inst
             ),
             c"\n".as_ptr(),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut n: i32 = 0;
     let mut it = unordered_map_i32_Constant_58c4::begin_const(&raw const (*code).constants_.base);
@@ -2675,7 +2682,7 @@ pub unsafe fn op_shl_InstructionSequence_ref(os: *mut ostream, code: *const Inst
     while i < InstructionSequence::InstructionBlockCount(code) {
         let block = InstructionSequence::InstructionBlockAt_const(code, RpoNumber::FromInt(i));
         op_shl_PrintableInstructionBlock_ref(os, &PrintableInstructionBlock { block_: block, code_: code });
-        i = i.wrapping_add(1);
+        i += 1;
     }
     os
 }
@@ -2926,7 +2933,7 @@ impl UnallocatedOperand {
         this.base.value_ |= BitField_BasicPolicy_35_1_usize::base_encode_T_98db5::<
             { BitField_BasicPolicy_35_1_usize::base_kShift_24a84 },
         >(policy);
-        this.base.value_ |= (index as usize).wrapping_shl(base_kShift_fd766 as u32);
+        this.base.value_ |= (index as usize) << base_kShift_fd766;
         this
     }
 
@@ -3091,9 +3098,7 @@ impl UnallocatedOperand {
 
     /// [fixed_slot_index]: Only for FIXED_SLOT.
     #[inline]
-    pub unsafe fn fixed_slot_index(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(base_kShift_fd766 as u32) as i32
-    }
+    pub unsafe fn fixed_slot_index(self) -> i32 { (self.base.value_ as isize >> base_kShift_fd766) as i32 }
 
     /// [fixed_register_index]: Only for FIXED_REGISTER or FIXED_FP_REGISTER.
     #[inline]
@@ -3200,7 +3205,7 @@ impl ImmediateOperand {
     pub unsafe fn new(type_: ImmediateOperand_ImmediateType, value: i32) -> Self {
         let mut this = Self { base: InstructionOperand::new_Kind(InstructionOperand::IMMEDIATE) };
         this.base.value_ |= BitField_ImmediateType_3_2_usize::base_encode_T_98db5::<{ base_kShift_26d4c }>(type_);
-        this.base.value_ |= (value as usize).wrapping_shl(base_kShift_07636 as u32);
+        this.base.value_ |= (value as usize) << base_kShift_07636;
         this
     }
 
@@ -3213,19 +3218,13 @@ impl ImmediateOperand {
     }
 
     #[inline]
-    pub unsafe fn inline_int32_value(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32
-    }
+    pub unsafe fn inline_int32_value(self) -> i32 { (self.base.value_ as isize >> base_kShift_07636) as i32 }
 
     #[inline]
-    pub unsafe fn inline_int64_value(self) -> isize {
-        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32)
-    }
+    pub unsafe fn inline_int64_value(self) -> isize { self.base.value_ as isize >> base_kShift_07636 }
 
     #[inline]
-    pub unsafe fn indexed_value(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32
-    }
+    pub unsafe fn indexed_value(self) -> i32 { (self.base.value_ as isize >> base_kShift_07636) as i32 }
 
     #[inline]
     pub unsafe fn cast_InstructionOperand_ref(op: *const InstructionOperand) -> Self { *(op as *const Self) }
@@ -3255,7 +3254,7 @@ impl PendingOperand {
             { BitField_usize_3_61_usize::base_kMask_8cb5c },
             { base_kShift_26d4c },
         >(self.base.value_);
-        shifted_value.wrapping_shl(Self::kPointerShift as u32) as *mut Self
+        (shifted_value << Self::kPointerShift) as *mut Self
     }
 
     #[inline]
@@ -3288,17 +3287,15 @@ impl LocationOperand {
         this.base.value_ |=
             BitField_LocationKind_3_1_usize::base_encode_T_98db5::<{ base_kShift_26d4c }>(location_kind);
         this.base.value_ |= BitField_MachineRepresentation_4_8_usize::base_encode_T_5e73d::<{ base_kShift_148a0 }>(rep);
-        this.base.value_ |= (index as usize).wrapping_shl(base_kShift_07636 as u32);
+        this.base.value_ |= (index as usize) << base_kShift_07636;
         this
     }
 
     #[inline]
-    pub unsafe fn index(self) -> i32 { (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32 }
+    pub unsafe fn index(self) -> i32 { (self.base.value_ as isize >> base_kShift_07636) as i32 }
 
     #[inline]
-    pub unsafe fn register_code(self) -> i32 {
-        (self.base.value_ as isize).wrapping_shr(base_kShift_07636 as u32) as i32
-    }
+    pub unsafe fn register_code(self) -> i32 { (self.base.value_ as isize >> base_kShift_07636) as i32 }
 
     #[inline]
     pub unsafe fn GetRegister(self) -> Register {
@@ -3918,7 +3915,7 @@ impl Instruction {
         );
         let mut total_extra_ops = output_count.wrapping_add(input_count).wrapping_add(temp_count);
         if total_extra_ops != 0 {
-            total_extra_ops = total_extra_ops.wrapping_sub(1);
+            total_extra_ops -= 1;
         }
         let size = RoundUp_usize(size_of::<Self>(), size_of::<InstructionOperand>() as isize)
             .wrapping_add(total_extra_ops.wrapping_mul(size_of::<InstructionOperand>())) as i32;
@@ -4021,8 +4018,7 @@ impl Instruction {
                 .wrapping_sub(1)
                 .wrapping_sub(Self::HasCallDescriptorFlag(this, CallDescriptor::kHasExceptionHandler) as usize)
                 .wrapping_sub(
-                    3i32.wrapping_mul(Self::HasCallDescriptorFlag(this, CallDescriptor::kHasEffectHandler) as i32)
-                        as usize,
+                    (3 * Self::HasCallDescriptorFlag(this, CallDescriptor::kHasEffectHandler) as i32) as usize,
                 ),
             kArchTailCallWasmIndirect => Self::InputCount(this).wrapping_sub(3),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
@@ -4038,8 +4034,7 @@ impl Instruction {
                 .wrapping_sub(1)
                 .wrapping_sub(Self::HasCallDescriptorFlag(this, CallDescriptor::kHasExceptionHandler) as usize)
                 .wrapping_sub(
-                    3i32.wrapping_mul(Self::HasCallDescriptorFlag(this, CallDescriptor::kHasEffectHandler) as i32)
-                        as usize,
+                    (3 * Self::HasCallDescriptorFlag(this, CallDescriptor::kHasEffectHandler) as i32) as usize,
                 ),
             kArchTailCallCodeObject => Self::InputCount(this).wrapping_sub(3),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
@@ -4054,9 +4049,7 @@ impl Instruction {
         Self::InputCount(this)
             .wrapping_sub(1)
             .wrapping_sub(Self::HasCallDescriptorFlag(this, CallDescriptor::kHasExceptionHandler) as usize)
-            .wrapping_sub(
-                3i32.wrapping_mul(Self::HasCallDescriptorFlag(this, CallDescriptor::kHasEffectHandler) as i32) as usize,
-            )
+            .wrapping_sub((3 * Self::HasCallDescriptorFlag(this, CallDescriptor::kHasEffectHandler) as i32) as usize)
     }
 }
 
@@ -4320,9 +4313,7 @@ pub struct StateValueDescriptor {
 
 impl StateValueDescriptor {
     #[inline(always)]
-    pub unsafe fn args_type_(&self) -> *mut CreateArgumentsType {
-        (&raw const *self as *mut u8).add(8) as *mut CreateArgumentsType
-    }
+    pub unsafe fn args_type_(&self) -> *mut CreateArgumentsType { &raw const self.id_ as *mut CreateArgumentsType }
 }
 
 impl StateValueDescriptor {
@@ -5259,7 +5250,7 @@ impl InstructionSequence {
         rt::check!(_cmp, V8_Fatal, c"permutation.size() == instruction_blocks_->size()");
         let mut block_permutation = Zone::internal_New_T_102_41a51::<ZoneVector<*mut InstructionBlock>>(
             Self::zone(this),
-            ZoneVector::<*mut InstructionBlock>::new_usize_T_Zone_ptr(
+            ZoneVector::<*mut InstructionBlock>::internal_new_usize_T_Zone_ptr_9f577(
                 permutation.size(),
                 std::ptr::null_mut::<InstructionBlock>(),
                 Self::zone(this),
@@ -5318,7 +5309,7 @@ impl InstructionSequence {
                 if !ref_map.is_null() {
                     ReferenceMap::set_instruction_position(ref_map, cur_end);
                 }
-                j = j.wrapping_add(1);
+                j += 1;
                 cur_end = cur_end.wrapping_add(1);
             }
             InstructionBlock::set_code_start(cur_block, cur_start);

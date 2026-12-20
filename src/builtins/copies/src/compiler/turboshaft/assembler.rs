@@ -18,7 +18,7 @@ use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{
-    __Cr_get_T_1086_a7505, __Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_V_Float64, tuple_V_Word32,
+    __Cr_get_T_1086_a7505, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_V_Float64, tuple_V_Word32,
     tuple_bool_LoopLabel_Label, tuple_bool_V_BigInt, tuple_bool_V_Boolean, tuple_bool_V_Float64, tuple_bool_V_Number,
     tuple_bool_V_Object, tuple_bool_V_String_, tuple_bool_V_Word32, tuple_bool_bb91, tuple_cat_tuple_bool_ref,
 };
@@ -26,10 +26,9 @@ use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::{Use, base_bit_cast_T_144_2b5b3};
 use crate::src::base::small_vector::{
-    SmallVector_Block_ptr_8, SmallVector_OpIndex_16, SmallVector_OpIndex_8, SmallVector_V_Any_8,
-    SmallVector_V_BigInt_2, SmallVector_V_Boolean_2, SmallVector_V_Float64_2, SmallVector_V_Number_2,
-    SmallVector_V_Object_2, SmallVector_V_String__2, SmallVector_V_Union_HeapNumber_Undefined_2,
-    SmallVector_V_Word32_2, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
+    SmallVector_V_Any_8, SmallVector_V_BigInt_2, SmallVector_V_Boolean_2, SmallVector_V_Float64_2,
+    SmallVector_V_Object_2, SmallVector_V_String__2, SmallVector_V_Word32_2, base_SmallVector_fb147,
+    base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{
@@ -160,6 +159,7 @@ use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::wasm::value_type::ModuleTypeIndex;
 use crate::src::zone::zone::Zone;
+use rt::offset_of;
 
 pub unsafe fn ResolveAll_be5b(
     assembler: *mut Assembler_e670,
@@ -298,7 +298,7 @@ impl turboshaft_LabelBase_e0b1d<false, BigInt> {
             ));
         }
         // Construct Phis.
-        __Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_BigInt_Vector_V_BigInt_ref_4310_2d10e(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<BigInt>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_BigInt_2>(&raw mut (*data).recorded_values))))
+        __Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_BigInt_Vector_V_BigInt_ref_4310_2d10e(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<BigInt>, 2>(__Cr_get_T_1086_a7505::<SmallVector_V_BigInt_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -346,7 +346,7 @@ impl turboshaft_LabelBase_e0b1d<false, Boolean> {
             ));
         }
         // Construct Phis.
-        __Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Boolean_Vector_V_Boolean_ref_4310_6ba75(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Boolean>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Boolean_2>(&raw mut (*data).recorded_values))))
+        __Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Boolean_Vector_V_Boolean_ref_4310_6ba75(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Boolean>, 2>(__Cr_get_T_1086_a7505::<SmallVector_V_Boolean_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -391,7 +391,7 @@ impl turboshaft_LabelBase_e0b1d<false, Object> {
             ));
         }
         // Construct Phis.
-        __Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Object_Vector_V_Object_ref_4310_c7fad(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Object>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Object_2>(&raw mut (*data).recorded_values))))
+        __Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Object_Vector_V_Object_ref_4310_c7fad(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<Object>, 2>(__Cr_get_T_1086_a7505::<SmallVector_V_Object_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -439,7 +439,7 @@ impl turboshaft_LabelBase_e0b1d<false, String_> {
             ));
         }
         // Construct Phis.
-        __Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_String__Vector_V_String__ref_4310_41391(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<String_>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_String__2>(&raw mut (*data).recorded_values))))
+        __Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_String__Vector_V_String__ref_4310_41391(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<String_>, 2>(__Cr_get_T_1086_a7505::<SmallVector_V_String__2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -481,17 +481,18 @@ impl LabelBase_0_Union_HeapNumber_Undefined {
         // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
-            return __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_7c417(
-                *SmallVector_V_Union_HeapNumber_Undefined_2::op_index(
-                    __Cr_get_T_1086_a7505::<SmallVector_V_Union_HeapNumber_Undefined_2>(
-                        &raw mut (*data).recorded_values,
-                    ),
-                    0,
+            return __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_7c417(*<base_SmallVector_fb147<
+                V_Union_HeapNumber_Undefined,
+                2,
+            >>::op_index(
+                __Cr_get_T_1086_a7505::<base_SmallVector_fb147<V_Union_HeapNumber_Undefined, 2>>(
+                    &raw mut (*data).recorded_values,
                 ),
-            );
+                0,
+            ));
         }
         // Construct Phis.
-        __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Union_HeapNumber_Undefined_Vector_V_Union_HeapNumber_Undefined_ref_4310_ec1a5(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V_Union_HeapNumber_Undefined, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Union_HeapNumber_Undefined_2>(&raw mut (*data).recorded_values))))
+        __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Union_HeapNumber_Undefined_Vector_V_Union_HeapNumber_Undefined_ref_4310_ec1a5(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V_Union_HeapNumber_Undefined, 2>(__Cr_get_T_1086_a7505::<base_SmallVector_fb147<V_Union_HeapNumber_Undefined, 2>>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -530,13 +531,15 @@ impl LabelBase_0_Number {
         // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
-            return __Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_7c417(*SmallVector_V_Number_2::op_index(
-                __Cr_get_T_1086_a7505::<SmallVector_V_Number_2>(&raw mut (*data).recorded_values),
-                0,
-            ));
+            return __Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_7c417(
+                *<base_SmallVector_fb147<V_Number, 2>>::op_index(
+                    __Cr_get_T_1086_a7505::<base_SmallVector_fb147<V_Number, 2>>(&raw mut (*data).recorded_values),
+                    0,
+                ),
+            );
         }
         // Construct Phis.
-        __Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Number_Vector_V_Number_ref_4310_f6177(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V_Number, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Number_2>(&raw mut (*data).recorded_values))))
+        __Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Number_Vector_V_Number_ref_4310_f6177(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V_Number, 2>(__Cr_get_T_1086_a7505::<base_SmallVector_fb147<V_Number, 2>>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -581,7 +584,7 @@ impl LabelBase_0_Float64 {
             ));
         }
         // Construct Phis.
-        tuple_V_Float64::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Float64_Vector_V_Float64_ref_4310_6ad07(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<FloatWithBits<64>>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Float64_2>(&raw mut (*data).recorded_values))))
+        tuple_V_Float64::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Float64_Vector_V_Float64_ref_4310_6ad07(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<FloatWithBits<64>>, 2>(__Cr_get_T_1086_a7505::<SmallVector_V_Float64_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -626,7 +629,7 @@ impl LabelBase_0_Word32 {
             ));
         }
         // Construct Phis.
-        tuple_V_Word32::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Word32_Vector_V_Word32_ref_4310_f5d42(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<WordWithBits<32>>, 2, 8>(__Cr_get_T_1086_a7505::<SmallVector_V_Word32_2>(&raw mut (*data).recorded_values))))
+        tuple_V_Word32::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Word32_Vector_V_Word32_ref_4310_f5d42(&raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &base_VectorOf_T_256_5c07f::<V<WordWithBits<32>>, 2>(__Cr_get_T_1086_a7505::<SmallVector_V_Word32_2>(&raw mut (*data).recorded_values))))
     }
 }
 
@@ -1563,9 +1566,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = AllocateOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1582,9 +1585,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = BranchOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1601,9 +1604,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = ChangeOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1620,9 +1623,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = CommentOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1639,9 +1642,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = ComparisonOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1658,9 +1661,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = ConstantOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1677,9 +1680,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = DidntThrowOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1696,9 +1699,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = FloatBinopOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1715,9 +1718,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = FloatUnaryOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1734,9 +1737,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = FrameConstantOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1753,9 +1756,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = FrameStateOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1772,9 +1775,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = GotoOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1791,9 +1794,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = LoadExternalPointerOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1810,9 +1813,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = LoadOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1829,9 +1832,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = LoadRootRegisterOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1848,9 +1851,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = MakeTupleOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1867,9 +1870,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = OverflowCheckedBinopOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1886,9 +1889,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = ParameterOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1905,9 +1908,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = PendingLoopPhiOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1924,9 +1927,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = PhiOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1943,9 +1946,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = ProjectionOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1962,9 +1965,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = RttCanonOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -1981,9 +1984,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = ShiftOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -2000,9 +2003,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = StoreOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -2019,9 +2022,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = TaggedBitcastOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -2038,9 +2041,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = TailCallOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -2057,9 +2060,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = UnreachableOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -2076,9 +2079,9 @@ impl EmitProjectionReducer_5904 {
             let _projections = rt::guard(projections);
             let reps = WordBinopOp::outputs_rep(op);
             for i in 0..reps.size() as i32 {
-                SmallVector_V_Any_8::push_back(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
+                SmallVector_V_Any_8::base_push_back_T_935c9(projections, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Any_u16_RegisterRepresentation_5b90b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, idx, i as u16, *reps.op_index(i as usize)));
             }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8, 32>(projections).to_Vector_const_V_Any_V_Any());
+            return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_MakeTuple_Vector_const_V_Any_a7fac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<V<Any>, 8>(projections).to_Vector_const_V_Any_V_Any());
         }
         idx
     }
@@ -2129,7 +2132,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2165,7 +2169,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2202,7 +2207,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2232,7 +2238,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2271,7 +2278,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2308,7 +2316,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2345,7 +2354,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2381,7 +2391,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2416,7 +2427,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2452,7 +2464,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2488,7 +2501,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2524,7 +2538,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2558,7 +2573,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2592,7 +2608,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2626,7 +2643,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2660,7 +2678,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2694,7 +2713,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2728,7 +2748,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2764,7 +2785,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2800,7 +2822,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2835,7 +2858,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2868,7 +2892,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2904,7 +2929,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2938,7 +2964,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -2968,7 +2995,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3018,7 +3046,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3048,7 +3077,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3080,7 +3110,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3116,7 +3147,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3153,7 +3185,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3187,7 +3220,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3223,7 +3257,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3258,7 +3293,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3288,7 +3324,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3324,7 +3361,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3380,7 +3418,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3416,7 +3455,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3452,7 +3492,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3482,7 +3523,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3519,7 +3561,8 @@ impl GraphEmitter_b11c {
                 Graph::source_positions(Assembler_e670::output_graph(Self::Asm(this))),
                 result,
             ) = Self::turboshaft_GetSourcePositionFor_OpIndex_4eeb8(
-                (Self::Asm(this) as *mut u8).add(32) as *mut Self,
+                (Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626))
+                    as *mut Self,
                 result,
             );
         }
@@ -3957,21 +4000,22 @@ impl ReducerBase<GraphEmitter_b11c> {
         // catch_block successor but got edge-splitted into a merge. Therefore, we
         // need to emit a phi now and can rely on the predecessors all having a
         // ReduceCatchBlockBegin and nothing else.
-        rt::local!(phi_inputs, SmallVector_OpIndex_8);
-        SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(phi_inputs);
+        rt::local!(phi_inputs, base_SmallVector_fb147<OpIndex, 8>);
+        <base_SmallVector_fb147<OpIndex, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(phi_inputs);
         let _phi_inputs = rt::guard(phi_inputs);
         {
-            rt::local!(range_1, SmallVector_Block_ptr_8);
-            Block::Predecessors(range_1, current_block);
-            let _range_1 = rt::guard(range_1);
-            for predecessor in
-                rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1))
-            {
+            let mut range_1 = rt::room!(base_SmallVector_fb147<*mut Block, 8>);
+            Block::Predecessors(&raw mut range_1, current_block);
+            let _range_1 = rt::guard(&raw mut range_1);
+            for predecessor in rt::values(
+                <base_SmallVector_fb147<*mut Block, 8>>::begin(&raw mut range_1),
+                <base_SmallVector_fb147<*mut Block, 8>>::end(&raw mut range_1),
+            ) {
                 let catch_begin = V::<Object>::new_OpIndex(Block::begin(predecessor));
-                SmallVector_OpIndex_8::push_back(phi_inputs, catch_begin.base);
+                <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(phi_inputs, catch_begin.base);
             }
         }
-        V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(phi_inputs).to_Vector_const_OpIndex_OpIndex(), RegisterRepresentation::Tagged()))
+        V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_38692(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 8>(phi_inputs).to_Vector_const_OpIndex_OpIndex(), RegisterRepresentation::Tagged()))
     }
 
     #[inline]
@@ -4064,7 +4108,7 @@ impl ReducerBase<GraphEmitter_b11c> {
 impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
     #[inline]
     pub unsafe fn turboshaft_ctor_1570_6a22c(this: *mut Self) {
-        SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).cached_parameters_);
+        <base_SmallVector_fb147<OpIndex, 16>>::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).cached_parameters_);
         rt::construct_array(
             &raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle<Code>,
             rt::len(&raw const (*this).cached_centry_stub_constants_),
@@ -5598,15 +5642,18 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
     ) -> OpIndex {
         // Parameter indices might be negative.
         let cache_location = index.wrapping_sub(kMinParameterIndex);
-        if cache_location as usize >= SmallVector_OpIndex_16::size(&raw const (*this).cached_parameters_) {
-            SmallVector_OpIndex_16::resize_T(
+        if cache_location as usize >= <base_SmallVector_fb147<OpIndex, 16>>::size(&raw const (*this).cached_parameters_)
+        {
+            <base_SmallVector_fb147<OpIndex, 16>>::resize_T(
                 &raw mut (*this).cached_parameters_,
                 cache_location.wrapping_add(1) as usize,
                 &OpIndex::new(),
             );
         }
-        let cached_param =
-            SmallVector_OpIndex_16::op_index(&raw mut (*this).cached_parameters_, cache_location as usize);
+        let cached_param = <base_SmallVector_fb147<OpIndex, 16>>::op_index(
+            &raw mut (*this).cached_parameters_,
+            cache_location as usize,
+        );
         if !(*cached_param).valid() {
             // Note: When in unreachable code, this will return OpIndex::Invalid, so
             // the cached state is unchanged.
@@ -5677,12 +5724,12 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         }
         let compiling_builtins =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
-        rt::local!(arguments, SmallVector_OpIndex_8);
-        CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_af725(arguments, args);
-        let _arguments = rt::guard(arguments);
-        SmallVector_OpIndex_8::push_back(arguments, context.base);
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_af725(&raw mut arguments, args);
+        let _arguments = rt::guard(&raw mut arguments);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(&raw mut arguments, context.base);
         let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
-        V::<Numeric>::CastIfNeeded::<Any>(Self::turboshaft_CallBuiltinImpl_Isolate_ptr_Builtin_OptionalV_LazyFrameState_Ve_cf6c2(this, isolate, builtin_NonNumberToNumeric::kFunction, frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(arguments).to_Vector_const_OpIndex_OpIndex(), builtin_Descriptor::<builtin_NonNumberToNumeric>::turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ea9b1(stub_call_mode::kCallCodeObject, Graph::graph_zone(Assembler_e670::output_graph(Self::Asm(this))), lazy_deopt_on_throw, !compiling_builtins), builtin_NonNumberToNumeric::kEffects))
+        V::<Numeric>::CastIfNeeded::<Any>(Self::turboshaft_CallBuiltinImpl_Isolate_ptr_Builtin_OptionalV_LazyFrameState_Ve_cf6c2(this, isolate, builtin_NonNumberToNumeric::kFunction, frame_state, base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut arguments).to_Vector_const_OpIndex_OpIndex(), builtin_Descriptor::<builtin_NonNumberToNumeric>::turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ea9b1(stub_call_mode::kCallCodeObject, Graph::graph_zone(Assembler_e670::output_graph(Self::Asm(this))), lazy_deopt_on_throw, !compiling_builtins), builtin_NonNumberToNumeric::kEffects))
     }
 
     #[inline]
@@ -5699,22 +5746,22 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         let result_size = (*Runtime::FunctionForId(runtime_BigIntUnaryOp::kFunction)).result_size as i32;
         let compiling_builtins =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
-        rt::local!(arguments, SmallVector_OpIndex_8);
-        CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_a8d28(arguments, args);
-        let _arguments = rt::guard(arguments);
-        let actual_argument_count = SmallVector_OpIndex_8::size(arguments);
-        SmallVector_OpIndex_8::push_back(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_a8d28(&raw mut arguments, args);
+        let _arguments = rt::guard(&raw mut arguments);
+        let actual_argument_count = <base_SmallVector_fb147<OpIndex, 8>>::size(&raw const arguments);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+            &raw mut arguments,
             Self::turboshaft_ExternalConstant_ExternalReference_767bf(
                 this,
                 ExternalReference::Create(runtime_BigIntUnaryOp::kFunction),
             ),
         );
-        SmallVector_OpIndex_8::push_back(
-            arguments,
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+            &raw mut arguments,
             Self::turboshaft_Word32Constant_i32_19092(this, actual_argument_count as i32).base,
         );
-        SmallVector_OpIndex_8::push_back(arguments, context.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(&raw mut arguments, context.base);
         let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
         let desc =
             runtime_Descriptor::<runtime_BigIntUnaryOp>::turboshaft_Create_usize_Zone_ptr_LazyDeoptOnThrow_bool_37677(
@@ -5736,7 +5783,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
                     ),
                 ),
                 frame_state,
-                base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut arguments).to_Vector_const_OpIndex_OpIndex(),
                 desc,
                 kEffects,
             ),
@@ -5757,22 +5804,22 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         let result_size = (*Runtime::FunctionForId(runtime_ReThrow::kFunction)).result_size as i32;
         let compiling_builtins =
             PipelineData::pipeline_kind(Assembler_e670::data(Self::Asm(this))) == turboshaft_pipeline_kind::kTSABuiltin;
-        rt::local!(arguments, SmallVector_OpIndex_8);
-        CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_ac1a4(arguments, args);
-        let _arguments = rt::guard(arguments);
-        let actual_argument_count = SmallVector_OpIndex_8::size(arguments);
-        SmallVector_OpIndex_8::push_back(
-            arguments,
+        let mut arguments = rt::room!(base_SmallVector_fb147<OpIndex, 8>);
+        CallDescriptorBuilder::turboshaft_ArgumentsToVector_Arguments_Arguments_ref_78_ac1a4(&raw mut arguments, args);
+        let _arguments = rt::guard(&raw mut arguments);
+        let actual_argument_count = <base_SmallVector_fb147<OpIndex, 8>>::size(&raw const arguments);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+            &raw mut arguments,
             Self::turboshaft_ExternalConstant_ExternalReference_767bf(
                 this,
                 ExternalReference::Create(runtime_ReThrow::kFunction),
             ),
         );
-        SmallVector_OpIndex_8::push_back(
-            arguments,
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(
+            &raw mut arguments,
             Self::turboshaft_Word32Constant_i32_19092(this, actual_argument_count as i32).base,
         );
-        SmallVector_OpIndex_8::push_back(arguments, context.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(&raw mut arguments, context.base);
         let isolate = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
         let desc = runtime_Descriptor::<runtime_ReThrow>::turboshaft_Create_usize_Zone_ptr_LazyDeoptOnThrow_bool_27b8d(
             actual_argument_count,
@@ -5793,7 +5840,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
                     ),
                 ),
                 frame_state,
-                base_VectorOf_T_256_5c07f::<OpIndex, 8, 32>(arguments).to_Vector_const_OpIndex_OpIndex(),
+                base_VectorOf_T_256_5c07f::<OpIndex, 8>(&raw mut arguments).to_Vector_const_OpIndex_OpIndex(),
                 desc,
                 kEffects,
             ),
@@ -6229,7 +6276,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
     #[inline]
     pub unsafe fn turboshaft_Comment_string_ref_130b7(this: *mut Self, message: *const basic_string<i8>) {
         let length = <basic_string<i8>>::__Cr_length_const_f9999(message).wrapping_add(1);
-        let zone_buffer = Zone::AllocateArray::<i8>(
+        let zone_buffer = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(
             ZoneWithName::op_arrow(PipelineData::compilation_zone(Assembler_e670::data(Self::Asm(this)))),
             length,
         );
@@ -6524,9 +6571,10 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
             loop_header,
             rt::zeroed!(__Cr_tuple_ae173),
         );
-        let mut parts =
-            turboshaft_LoopLabel_cdac9::BindLoop_622d(loop_header, Self::Asm(this), SourceLocation::CurrentIfDebug());
-        let bound = __Cr_get_T_1102_891b9::<bool>(&raw mut parts);
+        let bound =
+            turboshaft_LoopLabel_cdac9::BindLoop_622d(loop_header, Self::Asm(this), SourceLocation::CurrentIfDebug())
+                .parts()
+                .0;
         let cond = __Cr_function_fn_f9fd1::call(cond_builder);
         Self::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_4f031(
             this,
@@ -6534,7 +6582,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
             loop_exit,
             rt::zeroed!(__Cr_tuple_ae173),
         );
-        make_tuple_bool_ref_LoopLabel_Label(ret, *bound, loop_header, loop_exit);
+        make_tuple_bool_ref_LoopLabel_Label(ret, bound, loop_header, loop_exit);
     }
 
     #[inline]
@@ -7021,7 +7069,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceConvertUntaggedToJSPrimitive_V_Untagged_JSPrimitiveKind_RegisterRepresentati_85301((Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, args, args_2, args_3, args_4, args_5).base
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceConvertUntaggedToJSPrimitive_V_Untagged_JSPrimitiveKind_RegisterRepresentati_85301((Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626)) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, args, args_2, args_3, args_4, args_5).base
     }
 
     #[inline(always)]
@@ -7034,7 +7082,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceFloatIs_V_Float_NumericKind_FloatRepresentation_e422b((Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, args, args_2, args_3).base
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceFloatIs_V_Float_NumericKind_FloatRepresentation_e422b((Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626)) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, args, args_2, args_3).base
     }
 
     #[inline(always)]
@@ -7047,7 +7095,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
             return OpIndex::Invalid();
         }
-        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceFloatUnary_V_Float_Kind_FloatRepresentation_0d392((Self::Asm(this) as *mut u8).add(32) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, V::<Float>::new_T::<FloatWithBits<64>>(args), args_2, args_3).base
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer_5904>>::turboshaft_ReduceFloatUnary_V_Float_Kind_FloatRepresentation_0d392((Self::Asm(this) as *mut u8).add(offset_of!(Assembler_e670, base_NumberBuiltinsReducer_5626)) as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>>, V::<Float>::new_T::<FloatWithBits<64>>(args), args_2, args_3).base
     }
 
     #[inline(always)]
@@ -7508,7 +7556,7 @@ impl Assembler_e670 {
             // through AddPredecessor and SplitEdge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
             GraphEmitter_b11c::turboshaft_Emit_GotoOp_Block_ptr_bool_Block_ptr_bool_1208_5dc07(
-                (this as *mut u8).add(32) as *mut GraphEmitter_b11c,
+                (this as *mut u8).add(offset_of!(Self, base_NumberBuiltinsReducer_5626)) as *mut GraphEmitter_b11c,
                 block,
                 /* is_backedge */ false,
             );

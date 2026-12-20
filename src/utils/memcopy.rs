@@ -21,7 +21,7 @@ pub unsafe fn CopyImpl<T: Copy>(dst_ptr: *mut T, src_ptr: *const T, count: usize
     let kTWordSize: usize = size_of::<T>();
     // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
     // stay within `uint32_t` byte range for security reasons.
-    let byte_size = count.wrapping_mul(kTWordSize);
+    let byte_size = count * kTWordSize;
     MemCopy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size);
 }
 
@@ -201,15 +201,28 @@ pub unsafe fn Relaxed_Memset_u32(destination: *mut u32, value: u32, count: usize
     crate::src::base::memcopy::Relaxed_Memset_u32(destination, value, count);
 }
 
+/// The bytes of a vector. Loops that write a text from its start copy each short piece of it as one of these: what they write behind the piece comes later anyway, so nothing depends on the length.
+pub const BLOCK: usize = 32;
+
+/// Whether a block from here on lies on the page of the byte before it. Then it can be read if that byte or the first one can. What it has behind the text never counts, but another thread may write there: so no
+/// block goes behind a text in builds with a sanitizer, which would report that.
+#[inline(always)]
+pub fn is_on_one_page(from: usize) -> bool { !cfg!(sanitizer) && from.wrapping_sub(1) & 4095 <= 4095 - BLOCK }
+
+#[inline(always)]
+pub unsafe fn copy_block(to: *mut u8, from: usize) {
+    rt::x86::_mm256_storeu_si256(to.cast(), rt::x86::_mm256_loadu_si256(from as *const _));
+}
+
 /// Copies `$n` characters, each cut to its low byte or extended with zeros.
-macro_rules! copy_block {
+macro_rules! convert_block {
     ($src:expr => $dst:expr, $SrcType:ident => $DstType:ident, $n:literal) => {
         $dst.cast::<rt::Vector<$DstType, $n>>().write_unaligned(rt::vector::convert::<$DstType, $SrcType, $n>(
             $src.cast::<rt::Vector<$SrcType, $n>>().read_unaligned(),
         ))
     };
 }
-pub(crate) use copy_block;
+pub(crate) use convert_block;
 
 /// Characters of one width to those of the other. The last block of a size may write some characters a second time, so that none is left for a smaller one.
 macro_rules! copy_all {
@@ -217,18 +230,18 @@ macro_rules! copy_all {
         if $count >= 16 {
             let mut done = 0;
             while $count.wrapping_sub(done) >= 32 {
-                crate::src::utils::memcopy::copy_block!($src.add(done) => $dst.add(done), $SrcType => $DstType, 32);
+                crate::src::utils::memcopy::convert_block!($src.add(done) => $dst.add(done), $SrcType => $DstType, 32);
                 done = done.wrapping_add(32);
             }
             if $count.wrapping_sub(done) > 16 {
-                crate::src::utils::memcopy::copy_block!($src.add(done) => $dst.add(done), $SrcType => $DstType, 16);
+                crate::src::utils::memcopy::convert_block!($src.add(done) => $dst.add(done), $SrcType => $DstType, 16);
             }
             let last = $count.wrapping_sub(16);
-            crate::src::utils::memcopy::copy_block!($src.add(last) => $dst.add(last), $SrcType => $DstType, 16);
+            crate::src::utils::memcopy::convert_block!($src.add(last) => $dst.add(last), $SrcType => $DstType, 16);
         } else if $count >= 8 {
             let last = $count.wrapping_sub(8);
-            crate::src::utils::memcopy::copy_block!($src => $dst, $SrcType => $DstType, 8);
-            crate::src::utils::memcopy::copy_block!($src.add(last) => $dst.add(last), $SrcType => $DstType, 8);
+            crate::src::utils::memcopy::convert_block!($src => $dst, $SrcType => $DstType, 8);
+            crate::src::utils::memcopy::convert_block!($src.add(last) => $dst.add(last), $SrcType => $DstType, 8);
         } else if $count >= 4 {
             let last = $count.wrapping_sub(4);
             $copy_4($dst, $src);

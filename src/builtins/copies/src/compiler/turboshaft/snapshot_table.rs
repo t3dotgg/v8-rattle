@@ -75,7 +75,7 @@ impl SnapshotTable_OpIndex_VariableData {
                 while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
                     let entry =
                         begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_cd89f(
+                    Self::turboshaft_RecordMergeValue_T_T_u32_u32_6677d(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,

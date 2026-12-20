@@ -1359,7 +1359,7 @@ impl InterpreterTest_InterpreterLoadStoreRegisters_Test {
                         this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
                     1,
-                    i.wrapping_add(1),
+                    i + 1,
                     std::ptr::null_mut::<FeedbackVectorSpec>(),
                     SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
                 );
@@ -1387,7 +1387,7 @@ impl InterpreterTest_InterpreterLoadStoreRegisters_Test {
                     c"return_val.is_identical_to(true_value)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1475,13 +1475,13 @@ pub unsafe fn BinaryOpC(op: Token_Value, lhs: f64, rhs: f64) -> f64 {
         Token::kSar => {
             let val = DoubleToInt32(lhs);
             let count = DoubleToUint32(rhs) & 0x1F;
-            let result = val.wrapping_shr(count);
+            let result = val >> count;
             result as f64
         }
         Token::kShr => {
             let val = DoubleToUint32(lhs);
             let count = DoubleToUint32(rhs) & 0x1F;
-            let result = val.wrapping_shr(count);
+            let result = val >> count;
             result as f64
         }
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
@@ -1602,11 +1602,11 @@ impl InterpreterTest_InterpreterShiftOpsSmi_Test {
                             c"Object::SameValue(*return_value, *expected_value)"
                         );
                     }
-                    o = o.wrapping_add(1);
+                    o += 1;
                 }
-                r = r.wrapping_add(1);
+                r += 1;
             }
-            l = l.wrapping_add(1);
+            l += 1;
         }
     }
 }
@@ -1778,11 +1778,11 @@ impl InterpreterTest_InterpreterBinaryOpsSmi_Test {
                             c"Object::SameValue(*return_value, *expected_value)"
                         );
                     }
-                    o = o.wrapping_add(1);
+                    o += 1;
                 }
-                r = r.wrapping_add(1);
+                r += 1;
             }
-            l = l.wrapping_add(1);
+            l += 1;
         }
     }
 }
@@ -1955,11 +1955,11 @@ impl InterpreterTest_InterpreterBinaryOpsHeapNumber_Test {
                             c"Object::SameValue(*return_value, *expected_value)"
                         );
                     }
-                    o = o.wrapping_add(1);
+                    o += 1;
                 }
-                r = r.wrapping_add(1);
+                r += 1;
             }
-            l = l.wrapping_add(1);
+            l += 1;
         }
     }
 }
@@ -2137,11 +2137,11 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
                         // TODO(panq): Create a standalone unit test for kBigInt64.
                         rt::check!(BinaryOperationFeedback::kBigInt64 == embedded_feedback || BinaryOperationFeedback::kBigInt == embedded_feedback, V8_Fatal, c"BinaryOperationFeedback::kBigInt64 == embedded_feedback || BinaryOperationFeedback::kBigInt == embedded_feedback");
                     }
-                    o = o.wrapping_add(1);
+                    o += 1;
                 }
-                r = r.wrapping_add(1);
+                r += 1;
             }
-            l = l.wrapping_add(1);
+            l += 1;
         }
     }
 }
@@ -2208,10 +2208,10 @@ pub struct LiteralForTest {
 
 impl LiteralForTest {
     #[inline(always)]
-    pub unsafe fn number(&self) -> *mut f64 { (&raw const *self as *mut u8).add(8) as *mut f64 }
+    pub unsafe fn number(&self) -> *mut f64 { &raw const self.string as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn smi(&self) -> *mut i32 { (&raw const *self as *mut u8).add(8) as *mut i32 }
+    pub unsafe fn smi(&self) -> *mut i32 { &raw const self.string as *mut i32 }
 }
 
 pub type LiteralForTest_Type = u32;
@@ -2346,7 +2346,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 )),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<3>(
                     factory,
-                    c"ab".as_ptr() as *const [i8; 3],
+                    rt::literal(b"ab\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kString as i32,
@@ -2359,7 +2359,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 )),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<8>(
                     factory,
-                    c"aaaaaab".as_ptr() as *const [i8; 8],
+                    rt::literal(b"aaaaaab\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kString as i32,
@@ -2372,7 +2372,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 )),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<9>(
                     factory,
-                    c"aaabbbbb".as_ptr() as *const [i8; 9],
+                    rt::literal(b"aaabbbbb\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kString as i32,
@@ -2385,7 +2385,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 )),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<2>(
                     factory,
-                    c"b".as_ptr() as *const [i8; 2],
+                    rt::literal(b"b\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kString as i32,
@@ -2398,7 +2398,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 )),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<2>(
                     factory,
-                    c"a".as_ptr() as *const [i8; 2],
+                    rt::literal(b"a\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kString as i32,
@@ -2408,7 +2408,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 rhs: LiteralForTest::new(2.5),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<8>(
                     factory,
-                    c"1.112.5".as_ptr() as *const [i8; 8],
+                    rt::literal(b"1.112.5\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kAny as i32,
@@ -2418,7 +2418,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 rhs: LiteralForTest::new(2.56),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<10>(
                     factory,
-                    c"-1.112.56".as_ptr() as *const [i8; 10],
+                    rt::literal(b"-1.112.56\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kAny as i32,
@@ -2428,7 +2428,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 rhs: LiteralForTest::new(2.5),
                 expected_value: Handle::<Object>::new_T_172::<String_>(Factory::NewStringFromStaticChars::<4>(
                     factory,
-                    c"2.5".as_ptr() as *const [i8; 4],
+                    rt::literal(b"2.5\0"),
                     allocation_type::kYoung,
                 )),
                 expected_feedback: BinaryOperationFeedback::kAny as i32,
@@ -2516,7 +2516,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"test_cases[i].expected_feedback == embedded_feedback");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -7398,7 +7398,7 @@ impl InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test {
             BytecodeArrayBuilder::LoadLiteral(builder, i as f64 + 0.5);
             BytecodeArrayBuilder::BinaryOperation(builder, Token::kAdd, reg, kFeedbackIsEmbedded);
             BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         BytecodeArrayBuilder::Jump(builder, &raw mut done);
         // Emit more than 16-bit immediate operands worth of code to jump over.
@@ -7586,7 +7586,7 @@ impl InterpreterTest_InterpreterJumpWith32BitOperand_Test {
         let mut i: i32 = 1;
         while i <= 65536 {
             BytecodeArrayBuilder::LoadLiteral(builder, i as f64 + 0.5);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         BytecodeArrayBuilder::Jump(builder, &raw mut done);
         BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::zero());
@@ -7911,11 +7911,11 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                             c"CompareOperationFeedback::kSignedSmall == embedded_feedback"
                         );
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
     }
 }
@@ -8124,11 +8124,11 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                             c"CompareOperationFeedback::kNumber == embedded_feedback"
                         );
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
     }
 }
@@ -8328,11 +8328,11 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
                         );
                         rt::check!(CompareOperationFeedback::kBigInt == embedded_feedback || CompareOperationFeedback::kBigInt64 == embedded_feedback, V8_Fatal, c"CompareOperationFeedback::kBigInt == embedded_feedback || CompareOperationFeedback::kBigInt64 == embedded_feedback");
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
     }
 }
@@ -8586,11 +8586,11 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(embedded_feedback as i32, expected_feedback);
                         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(embedded_feedback) == expected_feedback");
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
     }
 }
@@ -8893,11 +8893,11 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                             }
                         }
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
     }
 }
@@ -9061,9 +9061,9 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
                     CompareC_f64(Token::kNotEqStrict, lhs, rhs, true),
                 );
                 rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == CompareC(Token::kNotEqStrict, lhs, rhs, true)");
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Test passing string types.
         let mut inputs_str: [*const i8; 6] =
@@ -9112,9 +9112,9 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
                     ),
                 );
                 rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == CompareC(Token::kNotEqStrict, inputs_str[i], inputs_str[j])");
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Test passing doubles.
         let mut inputs_number: [f64; 7] = [f64::MIN_POSITIVE, f64::MAX, -0.001, 0.01, 0.1000001, 1e99, -1e-99];
@@ -9160,9 +9160,9 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
                     ),
                 );
                 rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == CompareC(Token::kNotEqStrict, inputs_number[i], inputs_number[j])");
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9337,10 +9337,10 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
                         V8_Fatal,
                         c"Object::BooleanValue(*return_value, i_isolate()) == inputs[i].second == literal_flag"
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
-            l = l.wrapping_add(1);
+            l += 1;
         }
     }
 }
@@ -9552,7 +9552,7 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == expected_value");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -9744,7 +9744,7 @@ impl InterpreterTest_InterpreterTestIn_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"Object::BooleanValue(*return_value, i_isolate()) == expected_value");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10076,7 +10076,7 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
                     c"Object::BooleanValue(*return_value, i_isolate()) == object_type_tuples[i].second"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10180,36 +10180,36 @@ impl InterpreterTest_InterpreterTypeof_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut typeof_vals: [pair<*const i8, *const i8>; 8] = [
             make_pair_i8_array_ref_i8_array_ref_525::<25, 10>(
-                c"return typeof undefined;".as_ptr() as *const [i8; 25],
-                c"undefined".as_ptr() as *const [i8; 10],
+                rt::literal(b"return typeof undefined;\0"),
+                rt::literal(b"undefined\0"),
             ),
             make_pair_i8_array_ref_i8_array_ref_525::<20, 7>(
-                c"return typeof null;".as_ptr() as *const [i8; 20],
-                c"object".as_ptr() as *const [i8; 7],
+                rt::literal(b"return typeof null;\0"),
+                rt::literal(b"object\0"),
             ),
             make_pair_i8_array_ref_i8_array_ref_525::<20, 8>(
-                c"return typeof true;".as_ptr() as *const [i8; 20],
-                c"boolean".as_ptr() as *const [i8; 8],
+                rt::literal(b"return typeof true;\0"),
+                rt::literal(b"boolean\0"),
             ),
             make_pair_i8_array_ref_i8_array_ref_525::<21, 8>(
-                c"return typeof false;".as_ptr() as *const [i8; 21],
-                c"boolean".as_ptr() as *const [i8; 8],
+                rt::literal(b"return typeof false;\0"),
+                rt::literal(b"boolean\0"),
             ),
             make_pair_i8_array_ref_i8_array_ref_525::<19, 7>(
-                c"return typeof 9.1;".as_ptr() as *const [i8; 19],
-                c"number".as_ptr() as *const [i8; 7],
+                rt::literal(b"return typeof 9.1;\0"),
+                rt::literal(b"number\0"),
             ),
             make_pair_i8_array_ref_i8_array_ref_525::<20, 7>(
-                c"return typeof 7771;".as_ptr() as *const [i8; 20],
-                c"number".as_ptr() as *const [i8; 7],
+                rt::literal(b"return typeof 7771;\0"),
+                rt::literal(b"number\0"),
             ),
             make_pair_i8_array_ref_i8_array_ref_525::<23, 7>(
-                c"return typeof 'hello';".as_ptr() as *const [i8; 23],
-                c"string".as_ptr() as *const [i8; 7],
+                rt::literal(b"return typeof 'hello';\0"),
+                rt::literal(b"string\0"),
             ),
             make_pair_i8_array_ref_i8_array_ref_525::<34, 10>(
-                c"return typeof global_unallocated;".as_ptr() as *const [i8; 34],
-                c"undefined".as_ptr() as *const [i8; 10],
+                rt::literal(b"return typeof global_unallocated;\0"),
+                rt::literal(b"undefined\0"),
             ),
         ];
         let mut i: usize = 0;
@@ -10253,7 +10253,7 @@ impl InterpreterTest_InterpreterTypeof_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"strcmp(&actual[0], typeof_vals[i].second) == 0");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10646,52 +10646,36 @@ impl InterpreterTest_InterpreterRegExpLiterals_Test {
                 32,
                 Handle<Null>,
             >(
-                c"return /abd/.exec('cccabbdd');\n".as_ptr() as *const [i8; 32],
+                rt::literal(b"return /abd/.exec('cccabbdd');\n\0"),
                 FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 36,
                 Handle<String_>,
             >(
-                c"return /ab+d/.exec('cccabbdd')[0];\n".as_ptr() as *const [i8; 36],
-                Factory::NewStringFromStaticChars::<5>(
-                    factory,
-                    c"abbd".as_ptr() as *const [i8; 5],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return /ab+d/.exec('cccabbdd')[0];\n\0"),
+                Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"abbd\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 33,
                 Handle<String_>,
             >(
-                c"return /AbC/i.exec('ssaBC')[0];\n".as_ptr() as *const [i8; 33],
-                Factory::NewStringFromStaticChars::<4>(
-                    factory,
-                    c"aBC".as_ptr() as *const [i8; 4],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return /AbC/i.exec('ssaBC')[0];\n\0"),
+                Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"aBC\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 34,
                 Handle<String_>,
             >(
-                c"return 'ssaBC'.match(/AbC/i)[0];\n".as_ptr() as *const [i8; 34],
-                Factory::NewStringFromStaticChars::<4>(
-                    factory,
-                    c"aBC".as_ptr() as *const [i8; 4],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return 'ssaBC'.match(/AbC/i)[0];\n\0"),
+                Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"aBC\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 41,
                 Handle<String_>,
             >(
-                c"return 'ssaBCtAbC'.match(/(AbC)/gi)[1];\n".as_ptr() as *const [i8; 41],
-                Factory::NewStringFromStaticChars::<4>(
-                    factory,
-                    c"AbC".as_ptr() as *const [i8; 4],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return 'ssaBCtAbC'.match(/(AbC)/gi)[1];\n\0"),
+                Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"AbC\0"), allocation_type::kYoung),
             )),
         ];
         let mut i: usize = 0;
@@ -10727,7 +10711,7 @@ impl InterpreterTest_InterpreterRegExpLiterals_Test {
                     c"Object::SameValue(*return_value, *literals[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -10835,12 +10819,12 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
                 15,
                 Handle<Undefined>,
             >(
-                c"return [][0];\n".as_ptr() as *const [i8; 15],
+                rt::literal(b"return [][0];\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<22, Handle<Smi>>(
-                    c"return [1, 3, 2][1];\n".as_ptr() as *const [i8; 22],
+                    rt::literal(b"return [1, 3, 2][1];\n\0"),
                     handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -10848,16 +10832,12 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
                 28,
                 Handle<String_>,
             >(
-                c"return ['a', 'b', 'c'][2];\n".as_ptr() as *const [i8; 28],
-                Factory::NewStringFromStaticChars::<2>(
-                    factory,
-                    c"c".as_ptr() as *const [i8; 2],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return ['a', 'b', 'c'][2];\n\0"),
+                Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"c\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<50, Handle<Smi>>(
-                    c"var a = 100; return [a, a + 1, a + 2, a + 3][2];\n".as_ptr() as *const [i8; 50],
+                    rt::literal(b"var a = 100; return [a, a + 1, a + 2, a + 3][2];\n\0"),
                     handle_Smi(Smi::FromInt(102), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -10865,23 +10845,15 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
                 44,
                 Handle<String_>,
             >(
-                c"return [[1, 2, 3], ['a', 'b', 'c']][1][0];\n".as_ptr() as *const [i8; 44],
-                Factory::NewStringFromStaticChars::<2>(
-                    factory,
-                    c"a".as_ptr() as *const [i8; 2],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return [[1, 2, 3], ['a', 'b', 'c']][1][0];\n\0"),
+                Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"a\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 54,
                 Handle<String_>,
             >(
-                c"var t = 't'; return [[t, t + 'est'], [1 + t]][0][1];\n".as_ptr() as *const [i8; 54],
-                Factory::NewStringFromStaticChars::<5>(
-                    factory,
-                    c"test".as_ptr() as *const [i8; 5],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var t = 't'; return [[t, t + 'est'], [1 + t]][0][1];\n\0"),
+                Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"test\0"), allocation_type::kYoung),
             )),
         ];
         let mut i: usize = 0;
@@ -10917,7 +10889,7 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
                     c"Object::SameValue(*return_value, *literals[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11021,7 +10993,7 @@ impl InterpreterTest_InterpreterObjectLiterals_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut literals: [pair_const_i8_ptr_Handle_Object; 14] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<17, Handle<Undefined>>(c"return { }.name;".as_ptr() as *const [i8; 17], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<42, Handle<String_>>(c"return { name: 'string', val: 9.2 }.name;".as_ptr() as *const [i8; 42], Factory::NewStringFromStaticChars::<7>(factory, c"string".as_ptr() as *const [i8; 7], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(c"var a = 15; return { name: 'string', val: a }.val;".as_ptr() as *const [i8; 51], handle_Smi(Smi::FromInt(15), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<46, Handle<Smi>>(c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr() as *const [i8; 46], handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<54, Handle<String_>>(c"return { func: function() { return 'test' } }.func();".as_ptr() as *const [i8; 54], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<52, Handle<String_>>(c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr() as *const [i8; 52], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(c"return { get a() { return 22; } }.a;".as_ptr() as *const [i8; 37], handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<115, Handle<String_>>(c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr() as *const [i8; 115], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<33, Handle<Smi>>(c"var a = 123; return { 1: a }[1];".as_ptr() as *const [i8; 33], handle_Smi(Smi::FromInt(123), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Null>(make_pair_i8_array_ref_T_525::<51, Handle<Null>>(c"return Object.getPrototypeOf({ __proto__: null });".as_ptr() as *const [i8; 51], FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<40, Handle<Smi>>(c"var a = 'test'; return { [a]: 1 }.test;".as_ptr() as *const [i8; 40], handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<56, Handle<String_>>(c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr() as *const [i8; 56], Factory::NewStringFromStaticChars::<8>(factory, c"testing".as_ptr() as *const [i8; 8], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<101, Handle<String_>>(c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr() as *const [i8; 101], Factory::NewStringFromStaticChars::<10>(factory, c"proto_str".as_ptr() as *const [i8; 10], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<68, Handle<Smi>>(c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr() as *const [i8; 68], handle_Smi(Smi::FromInt(987), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
+        let mut literals: [pair_const_i8_ptr_Handle_Object; 14] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<17, Handle<Undefined>>(rt::literal(b"return { }.name;\0"), FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<42, Handle<String_>>(rt::literal(b"return { name: 'string', val: 9.2 }.name;\0"), Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"string\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(rt::literal(b"var a = 15; return { name: 'string', val: a }.val;\0"), handle_Smi(Smi::FromInt(15), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<46, Handle<Smi>>(rt::literal(b"var a = 5; return { val: a, val: a + 1 }.val;\0"), handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<54, Handle<String_>>(rt::literal(b"return { func: function() { return 'test' } }.func();\0"), Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"test\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<52, Handle<String_>>(rt::literal(b"return { func(a) { return a + 'st'; } }.func('te');\0"), Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"test\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(rt::literal(b"return { get a() { return 22; } }.a;\0"), handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<115, Handle<String_>>(rt::literal(b"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;\0"), Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"test\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<33, Handle<Smi>>(rt::literal(b"var a = 123; return { 1: a }[1];\0"), handle_Smi(Smi::FromInt(123), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Null>(make_pair_i8_array_ref_T_525::<51, Handle<Null>>(rt::literal(b"return Object.getPrototypeOf({ __proto__: null });\0"), FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<40, Handle<Smi>>(rt::literal(b"var a = 'test'; return { [a]: 1 }.test;\0"), handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<56, Handle<String_>>(rt::literal(b"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']\0"), Factory::NewStringFromStaticChars::<8>(factory, rt::literal(b"testing\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<101, Handle<String_>>(rt::literal(b"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var\0"), Factory::NewStringFromStaticChars::<10>(factory, rt::literal(b"proto_str\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<68, Handle<Smi>>(rt::literal(b"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];\0"), handle_Smi(Smi::FromInt(987), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
         let mut i: usize = 0;
         while i < rt::len(&raw const literals) {
             {
@@ -11055,7 +11027,7 @@ impl InterpreterTest_InterpreterObjectLiterals_Test {
                     c"Object::SameValue(*return_value, *literals[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11596,7 +11568,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
             let mut t_10 = rt::room!(Handle<Smi>);
             rt::temp!(t_1, pair_string_Handle_Smi);
             let mut t_5 = make_pair_i8_array_ref_T_525::<44, Handle<Smi>>(
-                c"var a; (function() { a = 1; })(); return a;".as_ptr() as *const [i8; 44],
+                rt::literal(b"var a; (function() { a = 1; })(); return a;\0"),
                 handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             pair_string_Handle_Object::ctor_const_i8_ptr_Handle_Smi_0(
@@ -11607,7 +11579,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                 (context_vars as *mut pair_string_Handle_Object).add(1),
                 {
                     t_6 = make_pair_i8_array_ref_T_525::<45, Handle<Smi>>(
-                        c"var a = 10; (function() { a; })(); return a;".as_ptr() as *const [i8; 45],
+                        rt::literal(b"var a = 10; (function() { a; })(); return a;\0"),
                         handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     );
                     &raw mut t_6
@@ -11617,8 +11589,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                 (context_vars as *mut pair_string_Handle_Object).add(2),
                 {
                     t_7 = make_pair_i8_array_ref_T_525::<65, Handle<Smi>>(
-                        c"var a = 20; var b = 30;\nreturn (function() { return a + b; })();".as_ptr()
-                            as *const [i8; 65],
+                        rt::literal(b"var a = 20; var b = 30;\nreturn (function() { return a + b; })();\0"),
                         handle_Smi(Smi::FromInt(50), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     );
                     &raw mut t_7
@@ -11628,8 +11599,9 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                 (context_vars as *mut pair_string_Handle_Object).add(3),
                 {
                     t_8 = make_pair_i8_array_ref_T_525::<81, Handle<Smi>>(
-                        c"'use strict'; let a = 1;\n{ let b = 2; return (function() { return a + b; })(); }".as_ptr()
-                            as *const [i8; 81],
+                        rt::literal(
+                            b"'use strict'; let a = 1;\n{ let b = 2; return (function() { return a + b; })(); }\0",
+                        ),
                         handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     );
                     &raw mut t_8
@@ -11638,11 +11610,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
             pair_string_Handle_Object::ctor_const_i8_ptr_Handle_Smi_0(
                 (context_vars as *mut pair_string_Handle_Object).add(4),
                 {
-                    t_9 = make_pair_i8_array_ref_T_525::<89, Handle<Smi>>(
-                        c"'use strict'; let a = 10;\n{ let b = 20; var c = function() { [a, b] };\n  return a + b; }"
-                            .as_ptr() as *const [i8; 89],
-                        handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-                    );
+                    t_9 = make_pair_i8_array_ref_T_525::<89, Handle<Smi>>(rt::literal(b"'use strict'; let a = 10;\n{ let b = 20; var c = function() { [a, b] };\n  return a + b; }\0"), handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
                     &raw mut t_9
                 },
             );
@@ -11713,7 +11681,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                     c"Object::SameValue(*return_value, *context_vars[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -11819,19 +11787,19 @@ impl InterpreterTest_InterpreterContextParameters_Test {
         let mut context_params: [pair_const_i8_ptr_Handle_Object; 3] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<40, Handle<Smi>>(
-                    c"return (function() { return arg1; })();".as_ptr() as *const [i8; 40],
+                    rt::literal(b"return (function() { return arg1; })();\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<43, Handle<Smi>>(
-                    c"(function() { arg1 = 4; })(); return arg1;".as_ptr() as *const [i8; 43],
+                    rt::literal(b"(function() { arg1 = 4; })(); return arg1;\0"),
                     handle_Smi(Smi::FromInt(4), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(
-                    c"(function() { arg3 = arg2 - arg1; })(); return arg3;".as_ptr() as *const [i8; 53],
+                    rt::literal(b"(function() { arg3 = arg2 - arg1; })(); return arg3;\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -11907,7 +11875,7 @@ impl InterpreterTest_InterpreterContextParameters_Test {
                     c"Object::SameValue(*return_value, *context_params[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12014,13 +11982,13 @@ impl InterpreterTest_InterpreterOuterContextVariables_Test {
         let mut context_vars: [pair_const_i8_ptr_Handle_Object; 2] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<28, Handle<Smi>>(
-                    c"return outerVar * innerArg;".as_ptr() as *const [i8; 28],
+                    rt::literal(b"return outerVar * innerArg;\0"),
                     handle_Smi(Smi::FromInt(200), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
-                    c"outerVar = innerArg; return outerVar".as_ptr() as *const [i8; 37],
+                    rt::literal(b"outerVar = innerArg; return outerVar\0"),
                     handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -12078,7 +12046,7 @@ impl InterpreterTest_InterpreterOuterContextVariables_Test {
                     c"Object::SameValue(*return_value, *context_vars[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12187,12 +12155,12 @@ impl InterpreterTest_InterpreterComma_Test {
                 21,
                 Handle<Undefined>,
             >(
-                c"var a; return 0, a;\n".as_ptr() as *const [i8; 21],
+                rt::literal(b"var a; return 0, a;\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<21, Handle<Smi>>(
-                    c"return 'a', 2.2, 3;\n".as_ptr() as *const [i8; 21],
+                    rt::literal(b"return 'a', 2.2, 3;\n\0"),
                     handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -12200,28 +12168,24 @@ impl InterpreterTest_InterpreterComma_Test {
                 23,
                 Handle<String_>,
             >(
-                c"return 'a', 'b', 'c';\n".as_ptr() as *const [i8; 23],
-                Factory::NewStringFromStaticChars::<2>(
-                    factory,
-                    c"c".as_ptr() as *const [i8; 2],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return 'a', 'b', 'c';\n\0"),
+                Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"c\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<internal_Union_e13b5<Smi, HeapNumber>>(
                 make_pair_i8_array_ref_T_525::<23, Handle_Number>(
-                    c"return 3.2, 2.3, 4.5;\n".as_ptr() as *const [i8; 23],
+                    rt::literal(b"return 3.2, 2.3, 4.5;\n\0"),
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 4.5),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<36, Handle<Smi>>(
-                    c"var a = 10; return b = a, b = b+1;\n".as_ptr() as *const [i8; 36],
+                    rt::literal(b"var a = 10; return b = a, b = b+1;\n\0"),
                     handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<44, Handle<Smi>>(
-                    c"var a = 10; return b = a, b = b+1, b + 10;\n".as_ptr() as *const [i8; 44],
+                    rt::literal(b"var a = 10; return b = a, b = b+1, b + 10;\n\0"),
                     handle_Smi(Smi::FromInt(21), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -12259,7 +12223,7 @@ impl InterpreterTest_InterpreterComma_Test {
                     c"Object::SameValue(*return_value, *literals[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12369,12 +12333,12 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
                 26,
                 Handle<Undefined>,
             >(
-                c"var a, b; return a || b;\n".as_ptr() as *const [i8; 26],
+                rt::literal(b"var a, b; return a || b;\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<31, Handle<Smi>>(
-                    c"var a, b = 10; return a || b;\n".as_ptr() as *const [i8; 31],
+                    rt::literal(b"var a, b = 10; return a || b;\n\0"),
                     handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -12382,16 +12346,12 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
                 37,
                 Handle<String_>,
             >(
-                c"var a = '0', b = 10; return a || b;\n".as_ptr() as *const [i8; 37],
-                Factory::NewStringFromStaticChars::<2>(
-                    factory,
-                    c"0".as_ptr() as *const [i8; 2],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var a = '0', b = 10; return a || b;\n\0"),
+                Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"0\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<internal_Union_e13b5<Smi, HeapNumber>>(
                 make_pair_i8_array_ref_T_525::<18, Handle_Number>(
-                    c"return 0 || 3.2;\n".as_ptr() as *const [i8; 18],
+                    rt::literal(b"return 0 || 3.2;\n\0"),
                     FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 3.2),
                 ),
             ),
@@ -12399,18 +12359,14 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
                 18,
                 Handle<String_>,
             >(
-                c"return 'a' || 0;\n".as_ptr() as *const [i8; 18],
-                Factory::NewStringFromStaticChars::<2>(
-                    factory,
-                    c"a".as_ptr() as *const [i8; 2],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return 'a' || 0;\n\0"),
+                Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"a\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<True>(make_pair_i8_array_ref_T_525::<
                 44,
                 Handle<True>,
             >(
-                c"var a = '0', b = 10; return (a == 0) || b;\n".as_ptr() as *const [i8; 44],
+                rt::literal(b"var a = '0', b = 10; return (a == 0) || b;\n\0"),
                 FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>),
             )),
         ];
@@ -12447,7 +12403,7 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
                     c"Object::SameValue(*return_value, *literals[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12556,24 +12512,24 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
                 31,
                 Handle<Undefined>,
             >(
-                c"var a, b = 10; return a && b;\n".as_ptr() as *const [i8; 31],
+                rt::literal(b"var a, b = 10; return a && b;\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<39, Handle<Smi>>(
-                    c"var a = 0, b = 10; return a && b / a;\n".as_ptr() as *const [i8; 39],
+                    rt::literal(b"var a = 0, b = 10; return a && b / a;\n\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
-                    c"var a = '0', b = 10; return a && b;\n".as_ptr() as *const [i8; 37],
+                    rt::literal(b"var a = '0', b = 10; return a && b;\n\0"),
                     handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<20, Handle<Smi>>(
-                    c"return 0.0 && 3.2;\n".as_ptr() as *const [i8; 20],
+                    rt::literal(b"return 0.0 && 3.2;\n\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -12581,27 +12537,19 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
                 20,
                 Handle<String_>,
             >(
-                c"return 'a' && 'b';\n".as_ptr() as *const [i8; 20],
-                Factory::NewStringFromStaticChars::<2>(
-                    factory,
-                    c"b".as_ptr() as *const [i8; 2],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return 'a' && 'b';\n\0"),
+                Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"b\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 30,
                 Handle<String_>,
             >(
-                c"return 'a' && 0 || 'b', 'c';\n".as_ptr() as *const [i8; 30],
-                Factory::NewStringFromStaticChars::<2>(
-                    factory,
-                    c"c".as_ptr() as *const [i8; 2],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return 'a' && 0 || 'b', 'c';\n\0"),
+                Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"c\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<43, Handle<Smi>>(
-                    c"var x = 1, y = 3; return x && 0 + 1 || y;\n".as_ptr() as *const [i8; 43],
+                    rt::literal(b"var x = 1, y = 3; return x && 0 + 1 || y;\n\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -12609,7 +12557,7 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
                 53,
                 Handle<True>,
             >(
-                c"var x = 1, y = 3; return (x == 1) && (3 == 3) || y;\n".as_ptr() as *const [i8; 53],
+                rt::literal(b"var x = 1, y = 3; return (x == 1) && (3 == 3) || y;\n\0"),
                 FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>),
             )),
         ];
@@ -12646,7 +12594,7 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
                     c"Object::SameValue(*return_value, *literals[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12748,7 +12696,7 @@ impl InterpreterTest_InterpreterTryCatch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut catches: [pair_const_i8_ptr_Handle_Object; 4] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<55, Handle<Smi>>(c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr() as *const [i8; 57], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<103, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr() as *const [i8; 103], handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
+        let mut catches: [pair_const_i8_ptr_Handle_Object; 4] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<55, Handle<Smi>>(rt::literal(b"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;\0"), handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(rt::literal(b"var a; try { undef.x } catch(e) { a = 2 }; return a;\0"), handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(rt::literal(b"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;\0"), handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<103, Handle<Smi>>(rt::literal(b"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;\0"), handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
         let mut i: usize = 0;
         while i < rt::len(&raw const catches) {
             {
@@ -12782,7 +12730,7 @@ impl InterpreterTest_InterpreterTryCatch_Test {
                     c"Object::SameValue(*return_value, *catches[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -12886,7 +12834,7 @@ impl InterpreterTest_InterpreterTryFinally_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut finallies: [pair_const_i8_ptr_Handle_Object; 9] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<64, Handle<String_>>(c"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;".as_ptr() as *const [i8; 64], Factory::NewStringFromStaticChars::<3>(factory, c"R4".as_ptr() as *const [i8; 3], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<66, Handle<String_>>(c"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;".as_ptr() as *const [i8; 66], Factory::NewStringFromStaticChars::<4>(factory, c"R23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<65, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { a = 3 }; return a;".as_ptr() as *const [i8; 65], Factory::NewStringFromStaticChars::<4>(factory, c"E23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { return a; };".as_ptr() as *const [i8; 59], Factory::NewStringFromStaticChars::<3>(factory, c"R2".as_ptr() as *const [i8; 3], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { throw 42; };".as_ptr() as *const [i8; 59], Factory::NewStringFromStaticChars::<4>(factory, c"E42".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<103, Handle<String_>>(c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;".as_ptr() as *const [i8; 103], Factory::NewStringFromStaticChars::<4>(factory, c"R13".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<106, Handle<String_>>(c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;".as_ptr() as *const [i8; 106], Factory::NewStringFromStaticChars::<4>(factory, c"R23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<104, Handle<String_>>(c"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;".as_ptr() as *const [i8; 104], Factory::NewStringFromStaticChars::<4>(factory, c"R27".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<152, Handle<String_>>(c"var func_name;function tcf2(a) {  try { throw new Error('boom');}   catch(e) {return 153; }   finally {func_name = tcf2.name;}}tcf2();return func_name;".as_ptr() as *const [i8; 152], Factory::NewStringFromStaticChars::<6>(factory, c"Rtcf2".as_ptr() as *const [i8; 6], allocation_type::kYoung)))];
+        let mut finallies: [pair_const_i8_ptr_Handle_Object; 9] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<64, Handle<String_>>(rt::literal(b"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;\0"), Factory::NewStringFromStaticChars::<3>(factory, rt::literal(b"R4\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<66, Handle<String_>>(rt::literal(b"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"R23\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<65, Handle<String_>>(rt::literal(b"var a = 1; try { a = 2; throw 23; } finally { a = 3 }; return a;\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"E23\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(rt::literal(b"var a = 1; try { a = 2; throw 23; } finally { return a; };\0"), Factory::NewStringFromStaticChars::<3>(factory, rt::literal(b"R2\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(rt::literal(b"var a = 1; try { a = 2; throw 23; } finally { throw 42; };\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"E42\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<103, Handle<String_>>(rt::literal(b"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"R13\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<106, Handle<String_>>(rt::literal(b"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"R23\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<104, Handle<String_>>(rt::literal(b"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"R27\0"), allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<152, Handle<String_>>(rt::literal(b"var func_name;function tcf2(a) {  try { throw new Error('boom');}   catch(e) {return 153; }   finally {func_name = tcf2.name;}}tcf2();return func_name;\0"), Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"Rtcf2\0"), allocation_type::kYoung)))];
         let try_wrapper: *const i8 = c"(function() { try { return 'R' + f() } catch(e) { return 'E' + e }})()".as_ptr();
         let mut i: usize = 0;
         while i < rt::len(&raw const finallies) {
@@ -12925,7 +12873,7 @@ impl InterpreterTest_InterpreterTryFinally_Test {
                     c"Object::SameValue(*wrapped, *finallies[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13033,12 +12981,12 @@ impl InterpreterTest_InterpreterThrow_Test {
                 18,
                 Handle<Undefined>,
             >(
-                c"throw undefined;\n".as_ptr() as *const [i8; 18],
+                rt::literal(b"throw undefined;\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<10, Handle<Smi>>(
-                    c"throw 1;\n".as_ptr() as *const [i8; 10],
+                    rt::literal(b"throw 1;\n\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -13046,41 +12994,29 @@ impl InterpreterTest_InterpreterThrow_Test {
                 16,
                 Handle<String_>,
             >(
-                c"throw 'Error';\n".as_ptr() as *const [i8; 16],
-                Factory::NewStringFromStaticChars::<6>(
-                    factory,
-                    c"Error".as_ptr() as *const [i8; 6],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"throw 'Error';\n\0"),
+                Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"Error\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 41,
                 Handle<String_>,
             >(
-                c"var a = true; if (a) { throw 'Error'; }\n".as_ptr() as *const [i8; 41],
-                Factory::NewStringFromStaticChars::<6>(
-                    factory,
-                    c"Error".as_ptr() as *const [i8; 6],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var a = true; if (a) { throw 'Error'; }\n\0"),
+                Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"Error\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 42,
                 Handle<Undefined>,
             >(
-                c"var a = false; if (a) { throw 'Error'; }\n".as_ptr() as *const [i8; 42],
+                rt::literal(b"var a = false; if (a) { throw 'Error'; }\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 32,
                 Handle<String_>,
             >(
-                c"throw 'Error1'; throw 'Error2'\n".as_ptr() as *const [i8; 32],
-                Factory::NewStringFromStaticChars::<7>(
-                    factory,
-                    c"Error1".as_ptr() as *const [i8; 7],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"throw 'Error1'; throw 'Error2'\n\0"),
+                Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"Error1\0"), allocation_type::kYoung),
             )),
         ];
         let try_wrapper: *const i8 = c"(function() { try { f(); } catch(e) { return e; }})()".as_ptr();
@@ -13121,7 +13057,7 @@ impl InterpreterTest_InterpreterThrow_Test {
                     c"Object::SameValue(*thrown_obj, *throws[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13230,25 +13166,25 @@ impl InterpreterTest_InterpreterCountOperators_Test {
         let mut count_ops: [pair_const_i8_ptr_Handle_Object; 21] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
-                    c"var a = 1; return ++a;".as_ptr() as *const [i8; 23],
+                    rt::literal(b"var a = 1; return ++a;\0"),
                     handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
-                    c"var a = 1; return a++;".as_ptr() as *const [i8; 23],
+                    rt::literal(b"var a = 1; return a++;\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
-                    c"var a = 5; return --a;".as_ptr() as *const [i8; 23],
+                    rt::literal(b"var a = 5; return --a;\0"),
                     handle_Smi(Smi::FromInt(4), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
-                    c"var a = 5; return a--;".as_ptr() as *const [i8; 23],
+                    rt::literal(b"var a = 5; return a--;\0"),
                     handle_Smi(Smi::FromInt(5), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -13256,105 +13192,104 @@ impl InterpreterTest_InterpreterCountOperators_Test {
                 25,
                 Handle<HeapNumber>,
             >(
-                c"var a = 5.2; return --a;".as_ptr() as *const [i8; 25],
+                rt::literal(b"var a = 5.2; return --a;\0"),
                 FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 4.2),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<
                 30,
                 Handle<HeapNumber>,
             >(
-                c"var a = 'string'; return ++a;".as_ptr() as *const [i8; 30],
+                rt::literal(b"var a = 'string'; return ++a;\0"),
                 FactoryBase::<Factory>::internal_nan_value_cf2f3(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<
                 30,
                 Handle<HeapNumber>,
             >(
-                c"var a = 'string'; return a--;".as_ptr() as *const [i8; 30],
+                rt::literal(b"var a = 'string'; return a--;\0"),
                 FactoryBase::<Factory>::internal_nan_value_cf2f3(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<26, Handle<Smi>>(
-                    c"var a = true; return ++a;".as_ptr() as *const [i8; 26],
+                    rt::literal(b"var a = true; return ++a;\0"),
                     handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<27, Handle<Smi>>(
-                    c"var a = false; return a--;".as_ptr() as *const [i8; 27],
+                    rt::literal(b"var a = false; return a--;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
-                    c"var a = { val: 11 }; return ++a.val;".as_ptr() as *const [i8; 37],
+                    rt::literal(b"var a = { val: 11 }; return ++a.val;\0"),
                     handle_Smi(Smi::FromInt(12), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
-                    c"var a = { val: 11 }; return a.val--;".as_ptr() as *const [i8; 37],
+                    rt::literal(b"var a = { val: 11 }; return a.val--;\0"),
                     handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
-                    c"var a = { val: 11 }; return ++a.val;".as_ptr() as *const [i8; 37],
+                    rt::literal(b"var a = { val: 11 }; return ++a.val;\0"),
                     handle_Smi(Smi::FromInt(12), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
-                    c"var name = 'val'; var a = { val: 22 }; return --a[name];".as_ptr() as *const [i8; 57],
+                    rt::literal(b"var name = 'val'; var a = { val: 22 }; return --a[name];\0"),
                     handle_Smi(Smi::FromInt(21), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
-                    c"var name = 'val'; var a = { val: 22 }; return a[name]++;".as_ptr() as *const [i8; 57],
+                    rt::literal(b"var name = 'val'; var a = { val: 22 }; return a[name]++;\0"),
                     handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<49, Handle<Smi>>(
-                    c"var a = 1; (function() { a = 2 })(); return ++a;".as_ptr() as *const [i8; 49],
+                    rt::literal(b"var a = 1; (function() { a = 2 })(); return ++a;\0"),
                     handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<49, Handle<Smi>>(
-                    c"var a = 1; (function() { a = 2 })(); return a--;".as_ptr() as *const [i8; 49],
+                    rt::literal(b"var a = 1; (function() { a = 2 })(); return a--;\0"),
                     handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<36, Handle<Smi>>(
-                    c"var i = 5; while(i--) {}; return i;".as_ptr() as *const [i8; 36],
+                    rt::literal(b"var i = 5; while(i--) {}; return i;\0"),
                     handle_Smi(Smi::FromInt(-1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(
-                    c"var i = 1; if(i--) { return 1; } else { return 2; };".as_ptr() as *const [i8; 53],
+                    rt::literal(b"var i = 1; if(i--) { return 1; } else { return 2; };\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<43, Handle<Smi>>(
-                    c"var i = -2; do {} while(i++) {}; return i;".as_ptr() as *const [i8; 43],
+                    rt::literal(b"var i = -2; do {} while(i++) {}; return i;\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<38, Handle<Smi>>(
-                    c"var i = -1; for(; i++; ) {}; return i".as_ptr() as *const [i8; 38],
+                    rt::literal(b"var i = -1; for(; i++; ) {}; return i\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(
-                    c"var i = 20; switch(i++) {\n  case 20: return 1;\n  default: return 2;\n}".as_ptr()
-                        as *const [i8; 70],
+                    rt::literal(b"var i = 20; switch(i++) {\n  case 20: return 1;\n  default: return 2;\n}\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -13392,7 +13327,7 @@ impl InterpreterTest_InterpreterCountOperators_Test {
                     c"Object::SameValue(*return_value, *count_ops[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13498,37 +13433,37 @@ impl InterpreterTest_InterpreterGlobalCountOperators_Test {
         let mut count_ops: [pair_const_i8_ptr_Handle_Object; 6] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<50, Handle<Smi>>(
-                    c"var global = 100;function f(){ return ++global; }".as_ptr() as *const [i8; 50],
+                    rt::literal(b"var global = 100;function f(){ return ++global; }\0"),
                     handle_Smi(Smi::FromInt(101), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(
-                    c"var global = 100; function f(){ return --global; }".as_ptr() as *const [i8; 51],
+                    rt::literal(b"var global = 100; function f(){ return --global; }\0"),
                     handle_Smi(Smi::FromInt(99), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(
-                    c"var global = 100; function f(){ return global++; }".as_ptr() as *const [i8; 51],
+                    rt::literal(b"var global = 100; function f(){ return global++; }\0"),
                     handle_Smi(Smi::FromInt(100), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
-                    c"unallocated = 200; function f(){ return ++unallocated; }".as_ptr() as *const [i8; 57],
+                    rt::literal(b"unallocated = 200; function f(){ return ++unallocated; }\0"),
                     handle_Smi(Smi::FromInt(201), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
-                    c"unallocated = 200; function f(){ return --unallocated; }".as_ptr() as *const [i8; 57],
+                    rt::literal(b"unallocated = 200; function f(){ return --unallocated; }\0"),
                     handle_Smi(Smi::FromInt(199), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
-                    c"unallocated = 200; function f(){ return unallocated++; }".as_ptr() as *const [i8; 57],
+                    rt::literal(b"unallocated = 200; function f(){ return unallocated++; }\0"),
                     handle_Smi(Smi::FromInt(200), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -13560,7 +13495,7 @@ impl InterpreterTest_InterpreterGlobalCountOperators_Test {
                     c"Object::SameValue(*return_value, *count_ops[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13667,14 +13602,14 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut compound_expr: [pair_const_i8_ptr_Handle_Object; 5] = [
             make_pair_i8_array_ref_T_525::<29, Handle<Object>>(
-                c"var a = 1; a += 2; return a;".as_ptr() as *const [i8; 29],
+                rt::literal(b"var a = 1; a += 2; return a;\0"),
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(3).base),
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
             make_pair_i8_array_ref_T_525::<30, Handle<Object>>(
-                c"var a = 10; a /= 2; return a;".as_ptr() as *const [i8; 30],
+                rt::literal(b"var a = 10; a /= 2; return a;\0"),
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(5).base),
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -13684,22 +13619,18 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
                 38,
                 Handle<String_>,
             >(
-                c"var a = 'test'; a += 'ing'; return a;".as_ptr() as *const [i8; 38],
-                Factory::NewStringFromStaticChars::<8>(
-                    factory,
-                    c"testing".as_ptr() as *const [i8; 8],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var a = 'test'; a += 'ing'; return a;\0"),
+                Factory::NewStringFromStaticChars::<8>(factory, rt::literal(b"testing\0"), allocation_type::kYoung),
             )),
             make_pair_i8_array_ref_T_525::<46, Handle<Object>>(
-                c"var a = { val: 2 }; a.val *= 2; return a.val;".as_ptr() as *const [i8; 46],
+                rt::literal(b"var a = { val: 2 }; a.val *= 2; return a.val;\0"),
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(4).base),
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
             make_pair_i8_array_ref_T_525::<58, Handle<Object>>(
-                c"var a = 1; (function f() { a = 2; })(); a += 24;return a;".as_ptr() as *const [i8; 58],
+                rt::literal(b"var a = 1; (function f() { a = 2; })(); a += 24;return a;\0"),
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(26).base),
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -13739,7 +13670,7 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
                     c"Object::SameValue(*return_value, *compound_expr[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13845,15 +13776,14 @@ impl InterpreterTest_InterpreterGlobalCompoundExpressions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut compound_expr: [pair_const_i8_ptr_Handle_Object; 2] = [
             make_pair_i8_array_ref_T_525::<63, Handle<Object>>(
-                c"var global = 100;function f() { global += 20; return global; }".as_ptr() as *const [i8; 63],
+                rt::literal(b"var global = 100;function f() { global += 20; return global; }\0"),
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(120).base),
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
             make_pair_i8_array_ref_T_525::<74, Handle<Object>>(
-                c"unallocated = 100;function f() { unallocated -= 20; return unallocated; }".as_ptr()
-                    as *const [i8; 74],
+                rt::literal(b"unallocated = 100;function f() { unallocated -= 20; return unallocated; }\0"),
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(80).base),
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -13887,7 +13817,7 @@ impl InterpreterTest_InterpreterGlobalCompoundExpressions_Test {
                     c"Object::SameValue(*return_value, *compound_expr[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -13998,72 +13928,57 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
         // Check arguments for duplicate parameters in sloppy mode.
         // check rest parameters
         let mut create_args: [pair<*const i8, i32>; 17] = [
-            make_pair_i8_array_ref_T_525::<38, i32>(
-                c"function f() { return arguments[0]; }".as_ptr() as *const [i8; 38],
-                0,
-            ),
-            make_pair_i8_array_ref_T_525::<39, i32>(
-                c"function f(a) { return arguments[0]; }".as_ptr() as *const [i8; 39],
-                0,
-            ),
-            make_pair_i8_array_ref_T_525::<38, i32>(
-                c"function f() { return arguments[2]; }".as_ptr() as *const [i8; 38],
-                2,
-            ),
-            make_pair_i8_array_ref_T_525::<39, i32>(
-                c"function f(a) { return arguments[2]; }".as_ptr() as *const [i8; 39],
-                2,
-            ),
+            make_pair_i8_array_ref_T_525::<38, i32>(rt::literal(b"function f() { return arguments[0]; }\0"), 0),
+            make_pair_i8_array_ref_T_525::<39, i32>(rt::literal(b"function f(a) { return arguments[0]; }\0"), 0),
+            make_pair_i8_array_ref_T_525::<38, i32>(rt::literal(b"function f() { return arguments[2]; }\0"), 2),
+            make_pair_i8_array_ref_T_525::<39, i32>(rt::literal(b"function f(a) { return arguments[2]; }\0"), 2),
             make_pair_i8_array_ref_T_525::<48, i32>(
-                c"function f(a, b, c, d) { return arguments[2]; }".as_ptr() as *const [i8; 48],
+                rt::literal(b"function f(a, b, c, d) { return arguments[2]; }\0"),
                 2,
             ),
             make_pair_i8_array_ref_T_525::<52, i32>(
-                c"function f(a) {'use strict'; return arguments[0]; }".as_ptr() as *const [i8; 52],
+                rt::literal(b"function f(a) {'use strict'; return arguments[0]; }\0"),
                 0,
             ),
             make_pair_i8_array_ref_T_525::<61, i32>(
-                c"function f(a, b, c, d) {'use strict'; return arguments[2]; }".as_ptr() as *const [i8; 61],
+                rt::literal(b"function f(a, b, c, d) {'use strict'; return arguments[2]; }\0"),
                 2,
             ),
             make_pair_i8_array_ref_T_525::<56, i32>(
-                c"function f(a, b, c, d) {  c = b; return arguments[2]; }".as_ptr() as *const [i8; 56],
+                rt::literal(b"function f(a, b, c, d) {  c = b; return arguments[2]; }\0"),
                 1,
             ),
             make_pair_i8_array_ref_T_525::<70, i32>(
-                c"function f(a, b, c, d) {  'use strict'; c = b; return arguments[2]; }".as_ptr() as *const [i8; 70],
+                rt::literal(b"function f(a, b, c, d) {  'use strict'; c = b; return arguments[2]; }\0"),
                 2,
             ),
-            make_pair_i8_array_ref_T_525::<45, i32>(
-                c"function f(a, a, b) { return arguments[1]; }".as_ptr() as *const [i8; 45],
-                1,
-            ),
+            make_pair_i8_array_ref_T_525::<45, i32>(rt::literal(b"function f(a, a, b) { return arguments[1]; }\0"), 1),
             make_pair_i8_array_ref_T_525::<50, i32>(
-                c"function f(...restArray) { return restArray[0]; }".as_ptr() as *const [i8; 50],
+                rt::literal(b"function f(...restArray) { return restArray[0]; }\0"),
                 0,
             ),
             make_pair_i8_array_ref_T_525::<53, i32>(
-                c"function f(a, ...restArray) { return restArray[0]; }".as_ptr() as *const [i8; 53],
+                rt::literal(b"function f(a, ...restArray) { return restArray[0]; }\0"),
                 1,
             ),
             make_pair_i8_array_ref_T_525::<53, i32>(
-                c"function f(a, ...restArray) { return arguments[0]; }".as_ptr() as *const [i8; 53],
+                rt::literal(b"function f(a, ...restArray) { return arguments[0]; }\0"),
                 0,
             ),
             make_pair_i8_array_ref_T_525::<53, i32>(
-                c"function f(a, ...restArray) { return arguments[1]; }".as_ptr() as *const [i8; 53],
+                rt::literal(b"function f(a, ...restArray) { return arguments[1]; }\0"),
                 1,
             ),
             make_pair_i8_array_ref_T_525::<53, i32>(
-                c"function f(a, ...restArray) { return restArray[1]; }".as_ptr() as *const [i8; 53],
+                rt::literal(b"function f(a, ...restArray) { return restArray[1]; }\0"),
                 2,
             ),
             make_pair_i8_array_ref_T_525::<53, i32>(
-                c"function f(a, ...arguments) { return arguments[0]; }".as_ptr() as *const [i8; 53],
+                rt::literal(b"function f(a, ...arguments) { return arguments[0]; }\0"),
                 1,
             ),
             make_pair_i8_array_ref_T_525::<56, i32>(
-                c"function f(a, b, ...restArray) { return restArray[0]; }".as_ptr() as *const [i8; 56],
+                rt::literal(b"function f(a, b, ...restArray) { return restArray[0]; }\0"),
                 2,
             ),
         ];
@@ -14092,7 +14007,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                     c"return_val.is_identical_to(factory->undefined_value())"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Test passing one argument.
         let mut i: usize = 0;
@@ -14139,7 +14054,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Test passing three argument.
         let mut i: usize = 0;
@@ -14189,7 +14104,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                     c"Object::SameValue(*return_val, *args[create_args[i].second])"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -14294,49 +14209,49 @@ impl InterpreterTest_InterpreterConditional_Test {
         let mut conditional: [pair_const_i8_ptr_Handle_Object; 8] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<21, Handle<Smi>>(
-                    c"return true ? 2 : 3;".as_ptr() as *const [i8; 21],
+                    rt::literal(b"return true ? 2 : 3;\0"),
                     handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<22, Handle<Smi>>(
-                    c"return false ? 2 : 3;".as_ptr() as *const [i8; 22],
+                    rt::literal(b"return false ? 2 : 3;\0"),
                     handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<31, Handle<Smi>>(
-                    c"var a = 1; return a ? 20 : 30;".as_ptr() as *const [i8; 31],
+                    rt::literal(b"var a = 1; return a ? 20 : 30;\0"),
                     handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<31, Handle<Smi>>(
-                    c"var a = 1; return a ? 20 : 30;".as_ptr() as *const [i8; 31],
+                    rt::literal(b"var a = 1; return a ? 20 : 30;\0"),
                     handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<38, Handle<Smi>>(
-                    c"var a = 'string'; return a ? 20 : 30;".as_ptr() as *const [i8; 38],
+                    rt::literal(b"var a = 'string'; return a ? 20 : 30;\0"),
                     handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<39, Handle<Smi>>(
-                    c"var a = undefined; return a ? 20 : 30;".as_ptr() as *const [i8; 39],
+                    rt::literal(b"var a = undefined; return a ? 20 : 30;\0"),
                     handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<26, Handle<Smi>>(
-                    c"return 1 ? 2 ? 3 : 4 : 5;".as_ptr() as *const [i8; 26],
+                    rt::literal(b"return 1 ? 2 ? 3 : 4 : 5;\0"),
                     handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<26, Handle<Smi>>(
-                    c"return 0 ? 2 ? 3 : 4 : 5;".as_ptr() as *const [i8; 26],
+                    rt::literal(b"return 0 ? 2 ? 3 : 4 : 5;\0"),
                     handle_Smi(Smi::FromInt(5), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -14374,7 +14289,7 @@ impl InterpreterTest_InterpreterConditional_Test {
                     c"Object::SameValue(*return_value, *conditional[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -14484,64 +14399,56 @@ impl InterpreterTest_InterpreterDelete_Test {
                 59,
                 Handle<Undefined>,
             >(
-                c"var a = { x:10, y:'abc', z:30.2}; delete a.x; return a.x;\n".as_ptr() as *const [i8; 59],
+                rt::literal(b"var a = { x:10, y:'abc', z:30.2}; delete a.x; return a.x;\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 59,
                 Handle<String_>,
             >(
-                c"var b = { x:10, y:'abc', z:30.2}; delete b.x; return b.y;\n".as_ptr() as *const [i8; 59],
-                Factory::NewStringFromStaticChars::<4>(
-                    factory,
-                    c"abc".as_ptr() as *const [i8; 4],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var b = { x:10, y:'abc', z:30.2}; delete b.x; return b.y;\n\0"),
+                Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"abc\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 70,
                 Handle<Undefined>,
             >(
-                c"var c = { x:10, y:'abc', z:30.2}; var d = c; delete d.x; return c.x;\n".as_ptr() as *const [i8; 70],
+                rt::literal(b"var c = { x:10, y:'abc', z:30.2}; var d = c; delete d.x; return c.x;\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
                 70,
                 Handle<String_>,
             >(
-                c"var e = { x:10, y:'abc', z:30.2}; var g = e; delete g.x; return e.y;\n".as_ptr() as *const [i8; 70],
-                Factory::NewStringFromStaticChars::<4>(
-                    factory,
-                    c"abc".as_ptr() as *const [i8; 4],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var e = { x:10, y:'abc', z:30.2}; var g = e; delete g.x; return e.y;\n\0"),
+                Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"abc\0"), allocation_type::kYoung),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 68,
                 Handle<Undefined>,
             >(
-                c"var a = { x:10, y:'abc', z:30.2};\nvar b = a;delete b.x;return b.x;\n".as_ptr() as *const [i8; 68],
+                rt::literal(b"var a = { x:10, y:'abc', z:30.2};\nvar b = a;delete b.x;return b.x;\n\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<
                 64,
                 Handle<Boolean>,
             >(
-                c"var a = {1:10};\n(function f1() {return a;});return delete a[1];".as_ptr() as *const [i8; 64],
+                rt::literal(b"var a = {1:10};\n(function f1() {return a;});return delete a[1];\0"),
                 FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<
                 20,
                 Handle<Boolean>,
             >(
-                c"return delete this;".as_ptr() as *const [i8; 20],
+                rt::literal(b"return delete this;\0"),
                 FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true),
             )),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<
                 22,
                 Handle<Boolean>,
             >(
-                c"return delete 'test';".as_ptr() as *const [i8; 22],
+                rt::literal(b"return delete 'test';\0"),
                 FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true),
             )),
         ];
@@ -14579,7 +14486,7 @@ impl InterpreterTest_InterpreterDelete_Test {
                     c"Object::SameValue(*return_value, *test_delete[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Test delete in strict mode
         let mut i: usize = 0;
@@ -14628,7 +14535,7 @@ impl InterpreterTest_InterpreterDelete_Test {
                     c"Object::SameValue(*return_value, *test_delete[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -14740,7 +14647,7 @@ impl InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test {
         // TODO(mythria) When try-catch is implemented change the tests to check
         // if delete actually deletes
         // "try{return a.x;} catch(e) {return b;}\n"
-        let mut test_delete: [pair_const_i8_ptr_Handle_Object; 3] = [make_pair_i8_array_ref_T_525::<141, Handle<Object>>(c"var sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nif (delete sloppy_a) {\n  return undefined;\n} else {\n  return sloppy_a.x;\n}\n".as_ptr() as *const [i8; 141], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_c;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
+        let mut test_delete: [pair_const_i8_ptr_Handle_Object; 3] = [make_pair_i8_array_ref_T_525::<141, Handle<Object>>(rt::literal(b"var sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nif (delete sloppy_a) {\n  return undefined;\n} else {\n  return sloppy_a.x;\n}\n\0"), Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(rt::literal(b"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nreturn sloppy_b;\0"), FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(rt::literal(b"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_c;\nreturn sloppy_b;\0"), FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_delete) {
             {
@@ -14774,7 +14681,7 @@ impl InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test {
                     c"Object::SameValue(*return_value, *test_delete[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -14880,7 +14787,7 @@ impl InterpreterTest_InterpreterGlobalDelete_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut test_global_delete: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<86, Handle<Undefined>>(c"var a = { x:10, y:'abc', z:30.2 };\nfunction f() {\n  delete a.x;\n  return a.x;\n}\nf();\n".as_ptr() as *const [i8; 86], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), make_pair_i8_array_ref_T_525::<88, Handle<Object>>(c"var b = {1:10, 2:'abc', 3:30.2 };\nfunction f() {\n  delete b[2];\n  return b[1];\n }\nf();\n".as_ptr() as *const [i8; 88], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), make_pair_i8_array_ref_T_525::<102, Handle<Object>>(c"var c = { x:10, y:'abc', z:30.2 };\nfunction f() {\n   var d = c;\n   delete d.y;\n   return d.x;\n}\nf();\n".as_ptr() as *const [i8; 102], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<65, Handle<Boolean>>(c"e = { x:10, y:'abc' };\nfunction f() {\n  return delete e;\n}\nf();\n".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<69, Handle<Boolean>>(c"var g = { x:10, y:'abc' };\nfunction f() {\n  return delete g;\n}\nf();\n".as_ptr() as *const [i8; 69], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, false))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<89, Handle<Boolean>>(c"function f() {\n  var obj = {h:10, f1() {return delete this;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 89], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<147, Handle<Boolean>>(c"function f() {\n  var obj = {h:10,\n             f1() {\n              'use strict';\n              return delete this.h;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 147], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
+        let mut test_global_delete: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<86, Handle<Undefined>>(rt::literal(b"var a = { x:10, y:'abc', z:30.2 };\nfunction f() {\n  delete a.x;\n  return a.x;\n}\nf();\n\0"), FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), make_pair_i8_array_ref_T_525::<88, Handle<Object>>(rt::literal(b"var b = {1:10, 2:'abc', 3:30.2 };\nfunction f() {\n  delete b[2];\n  return b[1];\n }\nf();\n\0"), Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), make_pair_i8_array_ref_T_525::<102, Handle<Object>>(rt::literal(b"var c = { x:10, y:'abc', z:30.2 };\nfunction f() {\n   var d = c;\n   delete d.y;\n   return d.x;\n}\nf();\n\0"), Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<65, Handle<Boolean>>(rt::literal(b"e = { x:10, y:'abc' };\nfunction f() {\n  return delete e;\n}\nf();\n\0"), FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<69, Handle<Boolean>>(rt::literal(b"var g = { x:10, y:'abc' };\nfunction f() {\n  return delete g;\n}\nf();\n\0"), FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, false))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<89, Handle<Boolean>>(rt::literal(b"function f() {\n  var obj = {h:10, f1() {return delete this;}};\n  return obj.f1();\n}\nf();\0"), FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<147, Handle<Boolean>>(rt::literal(b"function f() {\n  var obj = {h:10,\n             f1() {\n              'use strict';\n              return delete this.h;}};\n  return obj.f1();\n}\nf();\0"), FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_global_delete) {
             {
@@ -14908,7 +14815,7 @@ impl InterpreterTest_InterpreterGlobalDelete_Test {
                     c"Object::SameValue(*return_value, *test_global_delete[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -15011,7 +14918,7 @@ impl InterpreterTest_InterpreterBasicLoops_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut loops: [pair_const_i8_ptr_Handle_Object; 11] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<75, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 75], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<61, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 61], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<79, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a > 0) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 79], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<65, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a > 0; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<78, Handle<Object>>(c"var a = 10; var b = 1;\nwhile (false) {\n  b = b * 2;\n  a = a - 1;\n}\nreturn b;\n".as_ptr() as *const [i8; 78], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(1).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<108, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (true) {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;  continue;}\nreturn b;\n".as_ptr() as *const [i8; 108], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<100, Handle<HeapNumber>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(true);\nreturn b;\n".as_ptr() as *const [i8; 100], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<101, Handle<Object>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(false);\nreturn b;\n".as_ptr() as *const [i8; 101], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(2).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), make_pair_i8_array_ref_T_525::<81, Handle<Object>>(c"var a = 10; var b = 1;\nfor ( a = 1, b = 30; false; ) {\n  b = b * 2;\n}\nreturn b;\n".as_ptr() as *const [i8; 81], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(30).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
+        let mut loops: [pair_const_i8_ptr_Handle_Object; 11] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<75, Handle<HeapNumber>>(rt::literal(b"var a = 10; var b = 1;\nwhile (a) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n\0"), FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(rt::literal(b"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n\0"), handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<61, Handle<HeapNumber>>(rt::literal(b"var b = 1;\nfor ( var a = 10; a; a--) {\n  b *= 2;\n}\nreturn b;\0"), FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<79, Handle<HeapNumber>>(rt::literal(b"var a = 10; var b = 1;\nwhile (a > 0) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n\0"), FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(rt::literal(b"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n\0"), handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<65, Handle<HeapNumber>>(rt::literal(b"var b = 1;\nfor ( var a = 10; a > 0; a--) {\n  b *= 2;\n}\nreturn b;\0"), FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<78, Handle<Object>>(rt::literal(b"var a = 10; var b = 1;\nwhile (false) {\n  b = b * 2;\n  a = a - 1;\n}\nreturn b;\n\0"), Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(1).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<108, Handle<HeapNumber>>(rt::literal(b"var a = 10; var b = 1;\nwhile (true) {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;  continue;}\nreturn b;\n\0"), FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<100, Handle<HeapNumber>>(rt::literal(b"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(true);\nreturn b;\n\0"), FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<101, Handle<Object>>(rt::literal(b"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(false);\nreturn b;\n\0"), Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(2).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), make_pair_i8_array_ref_T_525::<81, Handle<Object>>(rt::literal(b"var a = 10; var b = 1;\nfor ( a = 1, b = 30; false; ) {\n  b = b * 2;\n}\nreturn b;\n\0"), Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(30).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const loops) {
             {
@@ -15045,7 +14952,7 @@ impl InterpreterTest_InterpreterBasicLoops_Test {
                     c"Object::SameValue(*return_value, *loops[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -15152,24 +15059,24 @@ impl InterpreterTest_InterpreterForIn_Test {
         // This is to test if value is loaded
         // back from accumulator before
         let mut for_in_samples: [pair<*const i8, i32>; 18] = [
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 54]>(c"var r = -1;\nfor (var a in null) { r = a; }\nreturn r;\n".as_ptr() as *const [i8; 54], -1),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 59]>(c"var r = -1;\nfor (var a in undefined) { r = a; }\nreturn r;\n".as_ptr() as *const [i8; 59], -1),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 69]>(c"var r = 0;\nfor (var a in [0,6,7,9]) { r = r + (1 << a); }\nreturn r;\n".as_ptr() as *const [i8; 69], 0xF),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 127]>(c"var r = 0;\nfor (var a in [0,6,7,9]) { r = r + (1 << a); }\nvar r = 0;\nfor (var a in [0,6,7,9]) { r = r + (1 << a); }\nreturn r;\n".as_ptr() as *const [i8; 127], 0xF),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 68]>(c"var r = 0;\nfor (var a in 'foobar') { r = r + (1 << a); }\nreturn r;\n".as_ptr() as *const [i8; 68], 0x3F),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 91]>(c"var r = 0;\nfor (var a in {1:0, 10:1, 100:2, 1000:3}) {\n  r = r + Number(a);\n }\n return r;\n".as_ptr() as *const [i8; 91], 1111),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 138]>(c"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 1) delete data[1];\n  r = r + Number(a);\n }\n return r;\n".as_ptr() as *const [i8; 138], 1111),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 141]>(c"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 10) delete data[100];\n  r = r + Number(a);\n }\n return r;\n".as_ptr() as *const [i8; 141], 1011),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 140]>(c"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 10) data[10000] = 4;\n  r = r + Number(a);\n }\n return r;\n".as_ptr() as *const [i8; 140], 1111),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 119]>(c"var r = 0;\nvar input = 'foobar';\nfor (var a in input) {\n  if (input[a] == 'b') break;\n  r = r + (1 << a);\n}\nreturn r;\n".as_ptr() as *const [i8; 119], 7),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 120]>(c"var r = 0;\nvar input = 'foobar';\nfor (var a in input) {\n if (input[a] == 'b') continue;\n r = r + (1 << a);\n}\nreturn r;\n".as_ptr() as *const [i8; 120], 0x37),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 149]>(c"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 10) {\n     data[10000] = 4;\n  }\n  r = r + Number(a);\n}\nreturn r;\n".as_ptr() as *const [i8; 149], 1111),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 101]>(c"var r = [ 3 ];\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (r[10] in data) {\n}\nreturn Number(r[10]);\n".as_ptr() as *const [i8; 101], 1000),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 107]>(c"var r = [ 3 ];\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (r['100'] in data) {\n}\nreturn Number(r['100']);\n".as_ptr() as *const [i8; 107], 1000),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 218]>(c"var obj = {}\nvar descObj = new Boolean(false);\nvar accessed = 0;\ndescObj.enumerable = true;\nObject.defineProperties(obj, { prop:descObj });\nfor (var p in obj) {\n  if (p === 'prop') { accessed = 1; }\n}\nreturn accessed;".as_ptr() as *const [i8; 218], 1),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 962]>(c"var appointment = {};\nObject.defineProperty(appointment, 'startTime', {\n    value: 1001,\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\nObject.defineProperty(appointment, 'name', {\n    value: 'NAME',\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\nvar meeting = Object.create(appointment);\nObject.defineProperty(meeting, 'conferenceCall', {\n    value: 'In-person meeting',\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\n\nvar teamMeeting = Object.create(meeting);\n\nvar flags = 0;\nfor (var p in teamMeeting) {\n    if (p === 'startTime') {\n        flags |= 1;\n    }\n    if (p === 'name') {\n        flags |= 2;\n    }\n    if (p === 'conferenceCall') {\n        flags |= 4;\n    }\n}\n\nvar hasOwnProperty = !teamMeeting.hasOwnProperty('name') &&\n    !teamMeeting.hasOwnProperty('startTime') &&\n    !teamMeeting.hasOwnProperty('conferenceCall');\nif (!hasOwnProperty) {\n    flags |= 8;\n}\nreturn flags;\n".as_ptr() as *const [i8; 962], 0),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 136]>(/* named properties. */ c"var data = {x:23, y:34};\n var result = 0;\nvar o = {};\nvar arr = [o];\nfor (arr[0].p in data)\n  result += data[arr[0].p];\nreturn result;\n".as_ptr() as *const [i8; 136], 57),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 127]>(/* storing keyed properties. */ c"var data = {x:23, y:34};\nvar result = 0;\nvar o = {};\nvar i = 0;\nfor (o[i++] in data)\n  result += data[o[i-1]];\nreturn result;\n".as_ptr() as *const [i8; 127], 57),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 54]>(rt::literal(b"var r = -1;\nfor (var a in null) { r = a; }\nreturn r;\n\0"), -1),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 59]>(rt::literal(b"var r = -1;\nfor (var a in undefined) { r = a; }\nreturn r;\n\0"), -1),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 69]>(rt::literal(b"var r = 0;\nfor (var a in [0,6,7,9]) { r = r + (1 << a); }\nreturn r;\n\0"), 0xF),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 127]>(rt::literal(b"var r = 0;\nfor (var a in [0,6,7,9]) { r = r + (1 << a); }\nvar r = 0;\nfor (var a in [0,6,7,9]) { r = r + (1 << a); }\nreturn r;\n\0"), 0xF),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 68]>(rt::literal(b"var r = 0;\nfor (var a in 'foobar') { r = r + (1 << a); }\nreturn r;\n\0"), 0x3F),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 91]>(rt::literal(b"var r = 0;\nfor (var a in {1:0, 10:1, 100:2, 1000:3}) {\n  r = r + Number(a);\n }\n return r;\n\0"), 1111),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 138]>(rt::literal(b"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 1) delete data[1];\n  r = r + Number(a);\n }\n return r;\n\0"), 1111),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 141]>(rt::literal(b"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 10) delete data[100];\n  r = r + Number(a);\n }\n return r;\n\0"), 1011),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 140]>(rt::literal(b"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 10) data[10000] = 4;\n  r = r + Number(a);\n }\n return r;\n\0"), 1111),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 119]>(rt::literal(b"var r = 0;\nvar input = 'foobar';\nfor (var a in input) {\n  if (input[a] == 'b') break;\n  r = r + (1 << a);\n}\nreturn r;\n\0"), 7),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 120]>(rt::literal(b"var r = 0;\nvar input = 'foobar';\nfor (var a in input) {\n if (input[a] == 'b') continue;\n r = r + (1 << a);\n}\nreturn r;\n\0"), 0x37),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 149]>(rt::literal(b"var r = 0;\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (var a in data) {\n  if (a == 10) {\n     data[10000] = 4;\n  }\n  r = r + Number(a);\n}\nreturn r;\n\0"), 1111),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 101]>(rt::literal(b"var r = [ 3 ];\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (r[10] in data) {\n}\nreturn Number(r[10]);\n\0"), 1000),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 107]>(rt::literal(b"var r = [ 3 ];\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (r['100'] in data) {\n}\nreturn Number(r['100']);\n\0"), 1000),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 218]>(rt::literal(b"var obj = {}\nvar descObj = new Boolean(false);\nvar accessed = 0;\ndescObj.enumerable = true;\nObject.defineProperties(obj, { prop:descObj });\nfor (var p in obj) {\n  if (p === 'prop') { accessed = 1; }\n}\nreturn accessed;\0"), 1),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 962]>(rt::literal(b"var appointment = {};\nObject.defineProperty(appointment, 'startTime', {\n    value: 1001,\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\nObject.defineProperty(appointment, 'name', {\n    value: 'NAME',\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\nvar meeting = Object.create(appointment);\nObject.defineProperty(meeting, 'conferenceCall', {\n    value: 'In-person meeting',\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\n\nvar teamMeeting = Object.create(meeting);\n\nvar flags = 0;\nfor (var p in teamMeeting) {\n    if (p === 'startTime') {\n        flags |= 1;\n    }\n    if (p === 'name') {\n        flags |= 2;\n    }\n    if (p === 'conferenceCall') {\n        flags |= 4;\n    }\n}\n\nvar hasOwnProperty = !teamMeeting.hasOwnProperty('name') &&\n    !teamMeeting.hasOwnProperty('startTime') &&\n    !teamMeeting.hasOwnProperty('conferenceCall');\nif (!hasOwnProperty) {\n    flags |= 8;\n}\nreturn flags;\n\0"), 0),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 136]>(/* named properties. */ rt::literal(b"var data = {x:23, y:34};\n var result = 0;\nvar o = {};\nvar arr = [o];\nfor (arr[0].p in data)\n  result += data[arr[0].p];\nreturn result;\n\0"), 57),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 127]>(/* storing keyed properties. */ rt::literal(b"var data = {x:23, y:34};\nvar result = 0;\nvar o = {};\nvar i = 0;\nfor (o[i++] in data)\n  result += data[o[i-1]];\nreturn result;\n\0"), 57),
         ];
         // Two passes are made for this test. On the first, 8-bit register
         // operands are employed, and on the 16-bit register operands are
@@ -15235,7 +15142,7 @@ impl InterpreterTest_InterpreterForIn_Test {
                     );
                     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(*return_val).value() == for_in_samples[i].second");
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -15341,7 +15248,7 @@ impl InterpreterTest_InterpreterForOf_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut for_of: [pair_const_i8_ptr_Handle_Object; 12] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<81, Smi>(c"function f() {\n  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n}".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<84, String_>(c"function f() {\n  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n}".as_ptr() as *const [i8; 84], Factory::NewStringFromStaticChars::<7>(factory, c"raboof".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<12>(factory, c"12undefined".as_ptr() as *const [i8; 12], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<109, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r; }".as_ptr() as *const [i8; 109], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<133, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 133], Factory::NewStringFromStaticChars::<4>(factory, c"foo".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<136, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 136], Factory::NewStringFromStaticChars::<6>(factory, c"fooar".as_ptr() as *const [i8; 6], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<7>(factory, c"125674".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<8>(factory, c"1234567".as_ptr() as *const [i8; 8], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<17>(factory, c"1234undefined567".as_ptr() as *const [i8; 17], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<346, String_>(c"function f() {\n  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n}".as_ptr() as *const [i8; 346], Factory::NewStringFromStaticChars::<5>(factory, c"dcba".as_ptr() as *const [i8; 5], allocation_type::kYoung))];
+        let mut for_of: [pair_const_i8_ptr_Handle_Object; 12] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<81, Smi>(rt::literal(b"function f() {\n  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n}\0"), handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<84, String_>(rt::literal(b"function f() {\n  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n}\0"), Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"raboof\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(rt::literal(b"function f() {\n  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n}\0"), handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(rt::literal(b"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r; }\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"123\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(rt::literal(b"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r; }\0"), Factory::NewStringFromStaticChars::<12>(factory, rt::literal(b"12undefined\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<109, String_>(rt::literal(b"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r; }\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"123\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<133, String_>(rt::literal(b"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n}\0"), Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"foo\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<136, String_>(rt::literal(b"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n}\0"), Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"fooar\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(rt::literal(b"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n}\0"), Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"125674\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(rt::literal(b"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n}\0"), Factory::NewStringFromStaticChars::<8>(factory, rt::literal(b"1234567\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(rt::literal(b"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n}\0"), Factory::NewStringFromStaticChars::<17>(factory, rt::literal(b"1234undefined567\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<346, String_>(rt::literal(b"function f() {\n  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n}\0"), Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"dcba\0"), allocation_type::kYoung))];
         let mut i: usize = 0;
         while i < rt::len(&raw const for_of) {
             {
@@ -15369,7 +15276,7 @@ impl InterpreterTest_InterpreterForOf_Test {
                     c"Object::SameValue(*return_val, *for_of[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -15474,7 +15381,7 @@ impl InterpreterTest_InterpreterSwitch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut switch_ops: [pair_const_i8_ptr_Handle_Object; 8] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: return 2;\n case 2: return 3;\n}\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<81, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 2: a = 2; break;\n case 1: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<90, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: a = 2; // fall-through\n case 2: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 90], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<87, Handle<Undefined>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n}\nreturn undefined;".as_ptr() as *const [i8; 87], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<109, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n default: return 300;\n}\nreturn undefined;".as_ptr() as *const [i8; 109], handle_Smi(Smi::FromInt(300), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<108, Handle<Smi>>(c"var a = 100;\nswitch(typeof(a)) {\n case 'string': return 1;\n case 'number': return 2;\n default: return 3;\n}\n".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<123, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case a += 20: return 1;\n case a -= 10: return 2;\n case a -= 10: return 3;\n default: return 3;\n}\n".as_ptr() as *const [i8; 123], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<164, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: \n   switch(a + 1) {\n      case 2 : a += 1; break;\n      default : a += 2; break;\n   }  // fall-through\n case 2: a += 3;\n}\nreturn a;".as_ptr() as *const [i8; 164], handle_Smi(Smi::FromInt(5), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
+        let mut switch_ops: [pair_const_i8_ptr_Handle_Object; 8] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(rt::literal(b"var a = 1;\nswitch(a) {\n case 1: return 2;\n case 2: return 3;\n}\n\0"), handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<81, Handle<Smi>>(rt::literal(b"var a = 1;\nswitch(a) {\n case 2: a = 2; break;\n case 1: a = 3; break;\n}\nreturn a;\0"), handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<90, Handle<Smi>>(rt::literal(b"var a = 1;\nswitch(a) {\n case 1: a = 2; // fall-through\n case 2: a = 3; break;\n}\nreturn a;\0"), handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<87, Handle<Undefined>>(rt::literal(b"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n}\nreturn undefined;\0"), FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<109, Handle<Smi>>(rt::literal(b"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n default: return 300;\n}\nreturn undefined;\0"), handle_Smi(Smi::FromInt(300), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<108, Handle<Smi>>(rt::literal(b"var a = 100;\nswitch(typeof(a)) {\n case 'string': return 1;\n case 'number': return 2;\n default: return 3;\n}\n\0"), handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<123, Handle<Smi>>(rt::literal(b"var a = 100;\nswitch(a) {\n case a += 20: return 1;\n case a -= 10: return 2;\n case a -= 10: return 3;\n default: return 3;\n}\n\0"), handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<164, Handle<Smi>>(rt::literal(b"var a = 1;\nswitch(a) {\n case 1: \n   switch(a + 1) {\n      case 2 : a += 1; break;\n      default : a += 2; break;\n   }  // fall-through\n case 2: a += 3;\n}\nreturn a;\0"), handle_Smi(Smi::FromInt(5), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
         let mut i: usize = 0;
         while i < rt::len(&raw const switch_ops) {
             {
@@ -15508,7 +15415,7 @@ impl InterpreterTest_InterpreterSwitch_Test {
                     c"Object::SameValue(*return_value, *switch_ops[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -15612,7 +15519,7 @@ impl InterpreterTest_InterpreterSloppyThis_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut sloppy_this: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var global_val = 100;\nfunction f() { return this.global_val; }\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(100), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<93, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val; };function f() { return g(); }\n".as_ptr() as *const [i8; 93], handle_Smi(Smi::FromInt(110), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<106, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val };function f() { 'use strict'; return g(); }\n".as_ptr() as *const [i8; 106], handle_Smi(Smi::FromInt(110), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<45, Handle<Undefined>>(c"function f() { 'use strict'; return this; }\n".as_ptr() as *const [i8; 45], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<74, Handle<Undefined>>(c"function g() { 'use strict'; return this; };function f() { return g(); }\n".as_ptr() as *const [i8; 74], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>)))];
+        let mut sloppy_this: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(rt::literal(b"var global_val = 100;\nfunction f() { return this.global_val; }\n\0"), handle_Smi(Smi::FromInt(100), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<93, Handle<Smi>>(rt::literal(b"var global_val = 110;\nfunction g() { return this.global_val; };function f() { return g(); }\n\0"), handle_Smi(Smi::FromInt(110), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<106, Handle<Smi>>(rt::literal(b"var global_val = 110;\nfunction g() { return this.global_val };function f() { 'use strict'; return g(); }\n\0"), handle_Smi(Smi::FromInt(110), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<45, Handle<Undefined>>(rt::literal(b"function f() { 'use strict'; return this; }\n\0"), FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<74, Handle<Undefined>>(rt::literal(b"function g() { 'use strict'; return this; };function f() { return g(); }\n\0"), FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const sloppy_this) {
             {
@@ -15640,7 +15547,7 @@ impl InterpreterTest_InterpreterSloppyThis_Test {
                     c"Object::SameValue(*return_value, *sloppy_this[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -15760,14 +15667,10 @@ impl InterpreterTest_InterpreterThisFunction_Test {
             Object::SameValue(
                 return_value.internal_op_deref_const_1a7e3(),
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewStringFromStaticChars::<2>(
-                        factory,
-                        c"f".as_ptr() as *const [i8; 2],
-                        allocation_type::kYoung
-                    )
-                    .internal_op_deref_const_a21ff()
-                    .base
-                    .base
+                    Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"f\0"), allocation_type::kYoung)
+                        .internal_op_deref_const_a21ff()
+                        .base
+                        .base
                 )
             ),
             V8_Fatal,
@@ -15896,14 +15799,10 @@ impl InterpreterTest_InterpreterNewTarget_Test {
             Object::SameValue(
                 new_target_name.internal_op_deref_const_1a7e3(),
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewStringFromStaticChars::<2>(
-                        factory,
-                        c"f".as_ptr() as *const [i8; 2],
-                        allocation_type::kYoung
-                    )
-                    .internal_op_deref_const_a21ff()
-                    .base
-                    .base
+                    Factory::NewStringFromStaticChars::<2>(factory, rt::literal(b"f\0"), allocation_type::kYoung)
+                        .internal_op_deref_const_a21ff()
+                        .base
+                        .base
                 )
             ),
             V8_Fatal,
@@ -16013,27 +15912,27 @@ impl InterpreterTest_InterpreterAssignmentInExpressions_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut samples: [pair<*const i8, i32>; 21] = [
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(c"function f() {\n  var x = 7;\n  var y = x + (x = 1) + (x = 2);\n  return y;\n}".as_ptr() as *const [i8; 75], 10),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(c"function f() {\n  var x = 7;\n  var y = x + (x = 1) + (x = 2);\n  return x;\n}".as_ptr() as *const [i8; 75], 2),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 76]>(c"function f() {\n  var x = 55;\n  x = x + (x = 100) + (x = 101);\n  return x;\n}".as_ptr() as *const [i8; 76], 256),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 54]>(c"function f() {\n  var x = 7;\n  return ++x + x + x++;\n}".as_ptr() as *const [i8; 54], 24),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 71]>(c"function f() {\n  var x = 7;\n  var y = 1 + ++x + x + x++;\n  return x;\n}".as_ptr() as *const [i8; 71], 9),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 67]>(c"function f() {\n  var x = 7;\n  var y = ++x + x + x++;\n  return x;\n}".as_ptr() as *const [i8; 67], 9),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 103]>(c"function f() {\n  var x = 7, y = 100, z = 1000;\n  return x + (x += 3) + y + (y *= 10) + (z *= 7) + z;\n}".as_ptr() as *const [i8; 103], 15117),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 102]>(c"function f() {\n  var inner = function (x) { return x + (x = 2) + (x = 4) + x; };\n  return inner(1);\n}".as_ptr() as *const [i8; 102], 11),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 111]>(c"function f() {\n  var x = 1, y = 2;\n  x = x + (x = 3) + y + (y = 4), y = y + (y = 5) + y + x;\n  return x + y;\n}".as_ptr() as *const [i8; 111], 10 + 24),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(c"function f() {\n  var x = 0;\n  var y = x | (x = 1) | (x = 2);\n  return x;\n}".as_ptr() as *const [i8; 75], 2),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 66]>(c"function f() {\n  var x = 0;\n  var y = x || (x = 1);\n  return x;\n}".as_ptr() as *const [i8; 66], 1),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 77]>(c"function f() {\n  var x = 1;\n  var y = x && (x = 2) && (x = 3);\n  return x;\n}".as_ptr() as *const [i8; 77], 3),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 66]>(c"function f() {\n  var x = 1;\n  var y = x || (x = 2);\n  return x;\n}".as_ptr() as *const [i8; 66], 1),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(c"function f() {\n  var x = 1;\n  x = (x << (x = 3)) | (x = 16);\n  return x;\n}".as_ptr() as *const [i8; 75], 24),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 162]>(c"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  var u = r + s + t + (r = 10) + (s = 20) +          (t = (r + s)) + r + s + t;\n  return r + s + t + u;\n}".as_ptr() as *const [i8; 162], 211),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 123]>(c"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  return r > (3 * s * (s = 1)) ? (t + (t += 1)) : (r + (r = 4));\n}".as_ptr() as *const [i8; 123], 11),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 123]>(c"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  return r > (3 * s * (s = 0)) ? (t + (t += 1)) : (r + (r = 4));\n}".as_ptr() as *const [i8; 123], 27),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 94]>(c"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  return (r + (r = 5)) > s ? r : t;\n}".as_ptr() as *const [i8; 94], 5),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 52]>(c"function f(a) {\n  return a + (arguments[0] = 10);\n}".as_ptr() as *const [i8; 52], 50),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 56]>(c"function f(a) {\n  return a + (arguments[0] = 10) + a;\n}".as_ptr() as *const [i8; 56], 60),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 67]>(c"function f(a) {\n  return a + (arguments[0] = 10) + arguments[0];\n}".as_ptr() as *const [i8; 67], 60),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(rt::literal(b"function f() {\n  var x = 7;\n  var y = x + (x = 1) + (x = 2);\n  return y;\n}\0"), 10),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(rt::literal(b"function f() {\n  var x = 7;\n  var y = x + (x = 1) + (x = 2);\n  return x;\n}\0"), 2),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 76]>(rt::literal(b"function f() {\n  var x = 55;\n  x = x + (x = 100) + (x = 101);\n  return x;\n}\0"), 256),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 54]>(rt::literal(b"function f() {\n  var x = 7;\n  return ++x + x + x++;\n}\0"), 24),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 71]>(rt::literal(b"function f() {\n  var x = 7;\n  var y = 1 + ++x + x + x++;\n  return x;\n}\0"), 9),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 67]>(rt::literal(b"function f() {\n  var x = 7;\n  var y = ++x + x + x++;\n  return x;\n}\0"), 9),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 103]>(rt::literal(b"function f() {\n  var x = 7, y = 100, z = 1000;\n  return x + (x += 3) + y + (y *= 10) + (z *= 7) + z;\n}\0"), 15117),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 102]>(rt::literal(b"function f() {\n  var inner = function (x) { return x + (x = 2) + (x = 4) + x; };\n  return inner(1);\n}\0"), 11),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 111]>(rt::literal(b"function f() {\n  var x = 1, y = 2;\n  x = x + (x = 3) + y + (y = 4), y = y + (y = 5) + y + x;\n  return x + y;\n}\0"), 10 + 24),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(rt::literal(b"function f() {\n  var x = 0;\n  var y = x | (x = 1) | (x = 2);\n  return x;\n}\0"), 2),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 66]>(rt::literal(b"function f() {\n  var x = 0;\n  var y = x || (x = 1);\n  return x;\n}\0"), 1),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 77]>(rt::literal(b"function f() {\n  var x = 1;\n  var y = x && (x = 2) && (x = 3);\n  return x;\n}\0"), 3),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 66]>(rt::literal(b"function f() {\n  var x = 1;\n  var y = x || (x = 2);\n  return x;\n}\0"), 1),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 75]>(rt::literal(b"function f() {\n  var x = 1;\n  x = (x << (x = 3)) | (x = 16);\n  return x;\n}\0"), 24),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 162]>(rt::literal(b"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  var u = r + s + t + (r = 10) + (s = 20) +          (t = (r + s)) + r + s + t;\n  return r + s + t + u;\n}\0"), 211),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 123]>(rt::literal(b"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  return r > (3 * s * (s = 1)) ? (t + (t += 1)) : (r + (r = 4));\n}\0"), 11),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 123]>(rt::literal(b"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  return r > (3 * s * (s = 0)) ? (t + (t += 1)) : (r + (r = 4));\n}\0"), 27),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 94]>(rt::literal(b"function f() {\n  var r = 7;\n  var s = 11;\n  var t = 13;\n  return (r + (r = 5)) > s ? r : t;\n}\0"), 5),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 52]>(rt::literal(b"function f(a) {\n  return a + (arguments[0] = 10);\n}\0"), 50),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 56]>(rt::literal(b"function f(a) {\n  return a + (arguments[0] = 10) + a;\n}\0"), 60),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 67]>(rt::literal(b"function f(a) {\n  return a + (arguments[0] = 10) + arguments[0];\n}\0"), 60),
         ];
         let arg_value: i32 = 40;
         let mut i: usize = 0;
@@ -16069,7 +15968,7 @@ impl InterpreterTest_InterpreterAssignmentInExpressions_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(*return_val).value() == samples[i].second");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -16173,43 +16072,7 @@ impl InterpreterTest_InterpreterToName_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut to_name_tests: [pair_const_i8_ptr_Handle_Object; 8] = [
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"var a = 'val'; var obj = {[a] : 10}; return obj.val;".as_ptr() as *const [i8; 53],
-                FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
-            ),
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<52, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"var a = 20; var obj = {[a] : 10}; return obj['20'];".as_ptr() as *const [i8; 52],
-                FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
-            ),
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"var a = 20; var obj = {[a] : 10}; return obj[20];".as_ptr() as *const [i8; 50],
-                FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
-            ),
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"var a = {val:23}; var obj = {[a] : 10}; return obj[a];".as_ptr() as *const [i8; 55],
-                FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
-            ),
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<71, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"var a = {val:23}; var obj = {[a] : 10};\nreturn obj['[object Object]'];".as_ptr() as *const [i8; 71],
-                FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
-            ),
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<83, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"var a = {toString : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;".as_ptr()
-                    as *const [i8; 83],
-                FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
-            ),
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<82, Undefined>(
-                c"var a = {valueOf : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;".as_ptr()
-                    as *const [i8; 82],
-                FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
-            ),
-            pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<95, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"var a = {[Symbol.toPrimitive] : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;"
-                    .as_ptr() as *const [i8; 95],
-                FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10),
-            ),
-        ];
+        let mut to_name_tests: [pair_const_i8_ptr_Handle_Object; 8] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"var a = 'val'; var obj = {[a] : 10}; return obj.val;\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<52, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"var a = 20; var obj = {[a] : 10}; return obj['20'];\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"var a = 20; var obj = {[a] : 10}; return obj[20];\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"var a = {val:23}; var obj = {[a] : 10}; return obj[a];\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<71, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"var a = {val:23}; var obj = {[a] : 10};\nreturn obj['[object Object]'];\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<83, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"var a = {toString : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<82, Undefined>(rt::literal(b"var a = {valueOf : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;\0"), FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<95, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"var a = {[Symbol.toPrimitive] : function() { return 'x'}};\nvar obj = {[a] : 10};\nreturn obj.x;\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 10))];
         let mut i: usize = 0;
         while i < rt::len(&raw const to_name_tests) {
             {
@@ -16243,7 +16106,7 @@ impl InterpreterTest_InterpreterToName_Test {
                     c"Object::SameValue(*return_value, *to_name_tests[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -16348,7 +16211,7 @@ impl InterpreterTest_TemporaryRegisterAllocation_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut reg_tests: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<106, internal_Union_e13b5<Smi, HeapNumber>>(c"function add(a, b, c) {   return a + b + c;}function f() {  var a = 10, b = 10;   return add(a, b++, b);}".as_ptr() as *const [i8; 106], FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 31)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<131, internal_Union_e13b5<Smi, HeapNumber>>(c"function add(a, b, c, d) {  return a + b + c + d;}function f() {  var x = 10, y = 20, z = 30;  return x + add(x, (y= x++), x, z);}".as_ptr() as *const [i8; 131], FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 71))];
+        let mut reg_tests: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<106, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"function add(a, b, c) {   return a + b + c;}function f() {  var a = 10, b = 10;   return add(a, b++, b);}\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 31)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<131, internal_Union_e13b5<Smi, HeapNumber>>(rt::literal(b"function add(a, b, c, d) {  return a + b + c + d;}function f() {  var x = 10, y = 20, z = 30;  return x + add(x, (y= x++), x, z);}\0"), FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 71))];
         let mut i: usize = 0;
         while i < rt::len(&raw const reg_tests) {
             {
@@ -16376,7 +16239,7 @@ impl InterpreterTest_TemporaryRegisterAllocation_Test {
                     c"Object::SameValue(*return_value, *reg_tests[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -16484,31 +16347,23 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
         let function_epilogue: *const i8 = c"        }; f = t;\");}f1();".as_ptr();
         let mut lookup_slot: [pair_const_i8_ptr_Handle_Object; 5] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<10, Smi>(
-                c"return x;".as_ptr() as *const [i8; 10],
+                rt::literal(b"return x;\0"),
                 handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, String_>(
-                c"return typeof x;".as_ptr() as *const [i8; 17],
-                Factory::NewStringFromStaticChars::<7>(
-                    factory,
-                    c"number".as_ptr() as *const [i8; 7],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return typeof x;\0"),
+                Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"number\0"), allocation_type::kYoung),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<21, String_>(
-                c"return typeof dummy;".as_ptr() as *const [i8; 21],
-                Factory::NewStringFromStaticChars::<10>(
-                    factory,
-                    c"undefined".as_ptr() as *const [i8; 10],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"return typeof dummy;\0"),
+                Factory::NewStringFromStaticChars::<10>(factory, rt::literal(b"undefined\0"), allocation_type::kYoung),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<18, Smi>(
-                c"x = 10; return x;".as_ptr() as *const [i8; 18],
+                rt::literal(b"x = 10; return x;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<32, Smi>(
-                c"'use strict'; x = 20; return x;".as_ptr() as *const [i8; 32],
+                rt::literal(b"'use strict'; x = 20; return x;\0"),
                 handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
@@ -16566,7 +16421,7 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
                     c"Object::SameValue(*return_value, *lookup_slot[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -16677,43 +16532,43 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
         let mut lookup_slot: [tuple_const_i8_ptr_c33f; 6] = [
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<11, 20>(
-                    c"var x = 0;".as_ptr() as *const [i8; 11],
-                    c"eval(''); return x;".as_ptr() as *const [i8; 20],
+                    rt::literal(b"var x = 0;\0"),
+                    rt::literal(b"eval(''); return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<11, 29>(
-                    c"var x = 0;".as_ptr() as *const [i8; 11],
-                    c"eval('var x = 1'); return x;".as_ptr() as *const [i8; 29],
+                    rt::literal(b"var x = 0;\0"),
+                    rt::literal(b"eval('var x = 1'); return x;\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<11, 43>(
-                    c"var x = 0;".as_ptr() as *const [i8; 11],
-                    c"'use strict'; eval('var x = 1'); return x;".as_ptr() as *const [i8; 43],
+                    rt::literal(b"var x = 0;\0"),
+                    rt::literal(b"'use strict'; eval('var x = 1'); return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<21, 10>(
-                    c"var x = 0; eval('');".as_ptr() as *const [i8; 21],
-                    c"return x;".as_ptr() as *const [i8; 10],
+                    rt::literal(b"var x = 0; eval('');\0"),
+                    rt::literal(b"return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<30, 10>(
-                    c"var x = 0; eval('var x = 1');".as_ptr() as *const [i8; 30],
-                    c"return x;".as_ptr() as *const [i8; 10],
+                    rt::literal(b"var x = 0; eval('var x = 1');\0"),
+                    rt::literal(b"return x;\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<44, 10>(
-                    c"'use strict'; var x = 0; eval('var x = 1');".as_ptr() as *const [i8; 44],
-                    c"return x;".as_ptr() as *const [i8; 10],
+                    rt::literal(b"'use strict'; var x = 0; eval('var x = 1');\0"),
+                    rt::literal(b"return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -16810,7 +16665,7 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
                     c"Object::SameValue(*return_value, *std::get<2>(lookup_slot[i]))"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -16921,43 +16776,43 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
         let mut lookup_slot: [tuple_const_i8_ptr_c33f; 6] = [
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<7, 20>(
-                    c"x = 0;".as_ptr() as *const [i8; 7],
-                    c"eval(''); return x;".as_ptr() as *const [i8; 20],
+                    rt::literal(b"x = 0;\0"),
+                    rt::literal(b"eval(''); return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<7, 29>(
-                    c"x = 0;".as_ptr() as *const [i8; 7],
-                    c"eval('var x = 1'); return x;".as_ptr() as *const [i8; 29],
+                    rt::literal(b"x = 0;\0"),
+                    rt::literal(b"eval('var x = 1'); return x;\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<7, 43>(
-                    c"x = 0;".as_ptr() as *const [i8; 7],
-                    c"'use strict'; eval('var x = 1'); return x;".as_ptr() as *const [i8; 43],
+                    rt::literal(b"x = 0;\0"),
+                    rt::literal(b"'use strict'; eval('var x = 1'); return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<17, 10>(
-                    c"x = 0; eval('');".as_ptr() as *const [i8; 17],
-                    c"return x;".as_ptr() as *const [i8; 10],
+                    rt::literal(b"x = 0; eval('');\0"),
+                    rt::literal(b"return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<26, 10>(
-                    c"x = 0; eval('var x = 1');".as_ptr() as *const [i8; 26],
-                    c"return x;".as_ptr() as *const [i8; 10],
+                    rt::literal(b"x = 0; eval('var x = 1');\0"),
+                    rt::literal(b"return x;\0"),
                     handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<40, 10>(
-                    c"'use strict'; x = 0; eval('var x = 1');".as_ptr() as *const [i8; 40],
-                    c"return x;".as_ptr() as *const [i8; 10],
+                    rt::literal(b"'use strict'; x = 0; eval('var x = 1');\0"),
+                    rt::literal(b"return x;\0"),
                     handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
@@ -17054,7 +16909,7 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
                     c"Object::SameValue(*return_value, *std::get<2>(lookup_slot[i]))"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -17159,17 +17014,17 @@ impl InterpreterTest_InterpreterCallLookupSlot_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut call_lookup: [pair_const_i8_ptr_Handle_Object; 3] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, Smi>(
-                c"g = function(){ return 2 }; eval(''); return g();".as_ptr() as *const [i8; 50],
+                rt::literal(b"g = function(){ return 2 }; eval(''); return g();\0"),
                 handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<75, Smi>(
-                c"g = function(){ return 2 }; eval('g = function() {return 3}');\nreturn g();".as_ptr()
-                    as *const [i8; 75],
+                rt::literal(b"g = function(){ return 2 }; eval('g = function() {return 3}');\nreturn g();\0"),
                 handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<92, Smi>(
-                c"g = { x: function(){ return this.y }, y: 20 };\neval('g = { x: g.x, y: 30 }');\nreturn g.x();"
-                    .as_ptr() as *const [i8; 92],
+                rt::literal(
+                    b"g = { x: function(){ return this.y }, y: 20 };\neval('g = { x: g.x, y: 30 }');\nreturn g.x();\0",
+                ),
                 handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
@@ -17206,7 +17061,7 @@ impl InterpreterTest_InterpreterCallLookupSlot_Test {
                     c"Object::SameValue(*return_value, *call_lookup[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -17364,7 +17219,7 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                 {
                     t_7 = Factory::NewStringFromStaticChars::<7>(
                         factory,
-                        c"number".as_ptr() as *const [i8; 7],
+                        rt::literal(b"number\0"),
                         allocation_type::kYoung,
                     );
                     &raw mut t_7
@@ -17452,7 +17307,7 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                     c"Object::SameValue(*return_value, *lookup_slot[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -17563,23 +17418,23 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
         let function_epilogue: *const i8 = c"        }; f = t;\");}f1();".as_ptr();
         let mut delete_lookup_slot: [pair_const_i8_ptr_Handle_Object; 5] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, False>(
-                c"return delete x;".as_ptr() as *const [i8; 17],
+                rt::literal(b"return delete x;\0"),
                 FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, True>(
-                c"return delete y;".as_ptr() as *const [i8; 17],
+                rt::literal(b"return delete y;\0"),
                 FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, False>(
-                c"return delete z;".as_ptr() as *const [i8; 17],
+                rt::literal(b"return delete z;\0"),
                 FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<23, True>(
-                c"return delete obj.val;".as_ptr() as *const [i8; 23],
+                rt::literal(b"return delete obj.val;\0"),
                 FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<37, True>(
-                c"'use strict'; return delete obj.val;".as_ptr() as *const [i8; 37],
+                rt::literal(b"'use strict'; return delete obj.val;\0"),
                 FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>),
             ),
         ];
@@ -17637,7 +17492,7 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
                     c"Object::SameValue(*return_value, *delete_lookup_slot[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -17744,7 +17599,7 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let kStep: i32 = 13;
         let mut constants: i32 = 11;
-        while constants < 256i32.wrapping_add(3i32.wrapping_mul(kStep)) {
+        while constants < 256 + 3 * kStep {
             {
                 rt::local!(filler_os, ostringstream);
                 ostringstream::ctor(filler_os);
@@ -17845,7 +17700,7 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
                     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(*return_val).value() == results[a]");
                 }
             }
-            constants = constants.wrapping_add(kStep);
+            constants += kStep;
         }
     }
 }
@@ -17954,93 +17809,68 @@ impl InterpreterTest_InterpreterEval_Test {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut eval: [pair_const_i8_ptr_Handle_Object; 16] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<19, Smi>(
-                c"return eval('1;');".as_ptr() as *const [i8; 19],
+                rt::literal(b"return eval('1;');\0"),
                 handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<26, Smi>(
-                c"return eval('100 * 20;');".as_ptr() as *const [i8; 26],
+                rt::literal(b"return eval('100 * 20;');\0"),
                 handle_Smi(Smi::FromInt(2000), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<36, Smi>(
-                c"var x = 10; return eval('x + 20;');".as_ptr() as *const [i8; 36],
+                rt::literal(b"var x = 10; return eval('x + 20;');\0"),
                 handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<39, Smi>(
-                c"var x = 10; eval('x = 33;'); return x;".as_ptr() as *const [i8; 39],
+                rt::literal(b"var x = 10; eval('x = 33;'); return x;\0"),
                 handle_Smi(Smi::FromInt(33), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<79, Smi>(
-                c"'use strict'; var x = 20; var z = 0;\neval('var x = 33; z = x;'); return x + z;".as_ptr()
-                    as *const [i8; 79],
+                rt::literal(b"'use strict'; var x = 20; var z = 0;\neval('var x = 33; z = x;'); return x + z;\0"),
                 handle_Smi(Smi::FromInt(53), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<59, Smi>(
-                c"eval('var x = 33;'); eval('var y = x + 20'); return x + y;".as_ptr() as *const [i8; 59],
+                rt::literal(b"eval('var x = 33;'); eval('var y = x + 20'); return x + y;\0"),
                 handle_Smi(Smi::FromInt(86), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, Smi>(
-                c"var x = 1; eval('for(i = 0; i < 10; i++) x = x + 1;'); return x".as_ptr() as *const [i8; 64],
+                rt::literal(b"var x = 1; eval('for(i = 0; i < 10; i++) x = x + 1;'); return x\0"),
                 handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<43, Smi>(
-                c"var x = 10; eval('var x = 20;'); return x;".as_ptr() as *const [i8; 43],
+                rt::literal(b"var x = 10; eval('var x = 20;'); return x;\0"),
                 handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(
-                c"var x = 1; eval('\"use strict\"; var x = 2;'); return x;".as_ptr() as *const [i8; 55],
+                rt::literal(b"var x = 1; eval('\"use strict\"; var x = 2;'); return x;\0"),
                 handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(
-                c"'use strict'; var x = 1; eval('var x = 2;'); return x;".as_ptr() as *const [i8; 55],
+                rt::literal(b"'use strict'; var x = 1; eval('var x = 2;'); return x;\0"),
                 handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<46, String_>(
-                c"var x = 10; eval('x + 20;'); return typeof x;".as_ptr() as *const [i8; 46],
-                Factory::NewStringFromStaticChars::<7>(
-                    factory,
-                    c"number".as_ptr() as *const [i8; 7],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var x = 10; eval('x + 20;'); return typeof x;\0"),
+                Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"number\0"), allocation_type::kYoung),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<48, String_>(
-                c"eval('var y = 10;'); return typeof unallocated;".as_ptr() as *const [i8; 48],
-                Factory::NewStringFromStaticChars::<10>(
-                    factory,
-                    c"undefined".as_ptr() as *const [i8; 10],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"eval('var y = 10;'); return typeof unallocated;\0"),
+                Factory::NewStringFromStaticChars::<10>(factory, rt::literal(b"undefined\0"), allocation_type::kYoung),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<62, String_>(
-                c"'use strict'; eval('var y = 10;'); return typeof unallocated;".as_ptr() as *const [i8; 62],
-                Factory::NewStringFromStaticChars::<10>(
-                    factory,
-                    c"undefined".as_ptr() as *const [i8; 10],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"'use strict'; eval('var y = 10;'); return typeof unallocated;\0"),
+                Factory::NewStringFromStaticChars::<10>(factory, rt::literal(b"undefined\0"), allocation_type::kYoung),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<38, String_>(
-                c"eval('var x = 10;'); return typeof x;".as_ptr() as *const [i8; 38],
-                Factory::NewStringFromStaticChars::<7>(
-                    factory,
-                    c"number".as_ptr() as *const [i8; 7],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"eval('var x = 10;'); return typeof x;\0"),
+                Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"number\0"), allocation_type::kYoung),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, String_>(
-                c"var x = {}; eval('var x = 10;'); return typeof x;".as_ptr() as *const [i8; 50],
-                Factory::NewStringFromStaticChars::<7>(
-                    factory,
-                    c"number".as_ptr() as *const [i8; 7],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"var x = {}; eval('var x = 10;'); return typeof x;\0"),
+                Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"number\0"), allocation_type::kYoung),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, String_>(
-                c"'use strict'; var x = {}; eval('var x = 10;'); return typeof x;".as_ptr() as *const [i8; 64],
-                Factory::NewStringFromStaticChars::<7>(
-                    factory,
-                    c"object".as_ptr() as *const [i8; 7],
-                    allocation_type::kYoung,
-                ),
+                rt::literal(b"'use strict'; var x = {}; eval('var x = 10;'); return typeof x;\0"),
+                Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"object\0"), allocation_type::kYoung),
             ),
         ];
         let mut i: usize = 0;
@@ -18076,7 +17906,7 @@ impl InterpreterTest_InterpreterEval_Test {
                     c"Object::SameValue(*return_value, *eval[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -18182,15 +18012,15 @@ impl InterpreterTest_InterpreterEvalParams_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut eval_params: [pair_const_i8_ptr_Handle_Object; 3] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<36, Smi>(
-                c"var x = 10; return eval('x + p1;');".as_ptr() as *const [i8; 36],
+                rt::literal(b"var x = 10; return eval('x + p1;');\0"),
                 handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<40, Smi>(
-                c"var x = 10; eval('p1 = x;'); return p1;".as_ptr() as *const [i8; 40],
+                rt::literal(b"var x = 10; eval('p1 = x;'); return p1;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<70, Smi>(
-                c"var a = 10;function inner() { return eval('a + p1;');}return inner();".as_ptr() as *const [i8; 70],
+                rt::literal(b"var a = 10;function inner() { return eval('a + p1;');}return inner();\0"),
                 handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
@@ -18259,7 +18089,7 @@ impl InterpreterTest_InterpreterEvalParams_Test {
                     c"Object::SameValue(*return_value, *eval_params[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -18362,7 +18192,7 @@ impl InterpreterTest_InterpreterEvalGlobal_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<118, Smi>(c"function add_global() { eval('function test() { z = 33; }; test()'); };function f() { add_global(); return z; }; f();".as_ptr() as *const [i8; 118], handle_Smi(Smi::FromInt(33), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<164, String_>(c"function add_global() {\n eval('\"use strict\"; function test() { y = 33; };      try { test() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr() as *const [i8; 164], Factory::NewStringFromStaticChars::<10>(factory, c"undefined".as_ptr() as *const [i8; 10], allocation_type::kYoung))];
+        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<118, Smi>(rt::literal(b"function add_global() { eval('function test() { z = 33; }; test()'); };function f() { add_global(); return z; }; f();\0"), handle_Smi(Smi::FromInt(33), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<164, String_>(rt::literal(b"function add_global() {\n eval('\"use strict\"; function test() { y = 33; };      try { test() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();\0"), Factory::NewStringFromStaticChars::<10>(factory, rt::literal(b"undefined\0"), allocation_type::kYoung))];
         let mut i: usize = 0;
         while i < rt::len(&raw const eval_global) {
             {
@@ -18390,7 +18220,7 @@ impl InterpreterTest_InterpreterEvalGlobal_Test {
                     c"Object::SameValue(*return_value, *eval_global[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -18495,7 +18325,7 @@ impl InterpreterTest_InterpreterEvalVariableDecl_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // TODO(mythria): Add tests with const declarations.
-        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, Smi>(c"function f() { eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<65, Smi>(c"function f() { var x = 20; eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 65], handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<79, Smi>(c"function f() { var x = 20; eval('\"use strict\"; var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 79], handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<75, Smi>(c"function f() { var y = 30; eval('var x = {1:20}; x[2]=y;'); return x[2]; }".as_ptr() as *const [i8; 75], handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, String_>(c"function f() { eval('var x = {name:\"test\"};'); return x.name; }".as_ptr() as *const [i8; 64], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<94, String_>(c"function f() {  eval('var x = [{name:\"test\"}, {type:\"cc\"}];');  return x[1].type+x[0].name; }".as_ptr() as *const [i8; 94], Factory::NewStringFromStaticChars::<7>(factory, c"cctest".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<162, Smi>(c"function f() {\n var x = 3;\n var get_eval_x;\n eval('\"use strict\";       var x = 20;       get_eval_x = function func() {return x;};');\n return get_eval_x() + x;\n}".as_ptr() as *const [i8; 162], handle_Smi(Smi::FromInt(23), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
+        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, Smi>(rt::literal(b"function f() { eval('var x = 10; x++;'); return x; }\0"), handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<65, Smi>(rt::literal(b"function f() { var x = 20; eval('var x = 10; x++;'); return x; }\0"), handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<79, Smi>(rt::literal(b"function f() { var x = 20; eval('\"use strict\"; var x = 10; x++;'); return x; }\0"), handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<75, Smi>(rt::literal(b"function f() { var y = 30; eval('var x = {1:20}; x[2]=y;'); return x[2]; }\0"), handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, String_>(rt::literal(b"function f() { eval('var x = {name:\"test\"};'); return x.name; }\0"), Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"test\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<94, String_>(rt::literal(b"function f() {  eval('var x = [{name:\"test\"}, {type:\"cc\"}];');  return x[1].type+x[0].name; }\0"), Factory::NewStringFromStaticChars::<7>(factory, rt::literal(b"cctest\0"), allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<162, Smi>(rt::literal(b"function f() {\n var x = 3;\n var get_eval_x;\n eval('\"use strict\";       var x = 20;       get_eval_x = function func() {return x;};');\n return get_eval_x() + x;\n}\0"), handle_Smi(Smi::FromInt(23), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const eval_global) {
             {
@@ -18523,7 +18353,7 @@ impl InterpreterTest_InterpreterEvalVariableDecl_Test {
                     c"Object::SameValue(*return_value, *eval_global[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -18626,7 +18456,7 @@ impl InterpreterTest_InterpreterEvalFunctionDecl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut eval_func_decl: [pair_const_i8_ptr_Handle_Object; 1] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n var x = 3;\n eval('var x = 20;       function get_x() {return x;};');\n return get_x() + x;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(40), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
+        let mut eval_func_decl: [pair_const_i8_ptr_Handle_Object; 1] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(rt::literal(b"function f() {\n var x = 3;\n eval('var x = 20;       function get_x() {return x;};');\n return get_x() + x;\n}\0"), handle_Smi(Smi::FromInt(40), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const eval_func_decl) {
             {
@@ -18654,7 +18484,7 @@ impl InterpreterTest_InterpreterEvalFunctionDecl_Test {
                     c"Object::SameValue(*return_value, *eval_func_decl[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -18788,9 +18618,7 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
             );
         }
         for i in 0..InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest / 2 {
-            let j = InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest
-                .wrapping_sub(i)
-                .wrapping_sub(1);
+            let j = InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest - i - 1;
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  var tmp = x".as_ptr()), j),
                 c";\n".as_ptr(),
@@ -18811,9 +18639,7 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
             );
         }
         for i in 0..InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest / 2 {
-            let j = InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest
-                .wrapping_sub(i)
-                .wrapping_sub(1);
+            let j = InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest - i - 1;
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  var tmp = x".as_ptr()), j),
                 c";\n".as_ptr(),
@@ -19010,7 +18836,7 @@ impl InterpreterTest_InterpreterCallWideRegisters_Test {
                         ),
                         c"\n".as_ptr(),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"return String.fromCharCode(".as_ptr());
                 ostream::op_shl_i32(
@@ -19022,9 +18848,9 @@ impl InterpreterTest_InterpreterCallWideRegisters_Test {
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c",".as_ptr()),
                         InterpreterTest_InterpreterCallWideRegisters_Test_TestBody_kStartChar
-                            .wrapping_add(i % InterpreterTest_InterpreterCallWideRegisters_Test_TestBody_kPeriod),
+                            + i % InterpreterTest_InterpreterCallWideRegisters_Test_TestBody_kPeriod,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c");".as_ptr());
                 rt::local!(source, basic_string<i8>);
@@ -19060,13 +18886,13 @@ impl InterpreterTest_InterpreterCallWideRegisters_Test {
                 while i < InterpreterTest_InterpreterCallWideRegisters_Test_TestBody_kLength {
                     let _cmp = base_CmpEQImpl_T_i32_455_d27ad(
                         String_::Get(return_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i as u32),
-                        65i32.wrapping_add(i % InterpreterTest_InterpreterCallWideRegisters_Test_TestBody_kPeriod),
+                        65 + i % InterpreterTest_InterpreterCallWideRegisters_Test_TestBody_kPeriod,
                     );
                     rt::check!(_cmp, V8_Fatal, c"return_string->Get(i) == 65 + (i % kPeriod)");
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
-            pass = pass.wrapping_add(1);
+            pass += 1;
         }
     }
 }
@@ -19374,7 +19200,7 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
                 ),
                 i,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c") {\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(
@@ -19403,7 +19229,7 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
                 ),
                 c";\n".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  }\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"    return sum;\n".as_ptr());
@@ -19412,7 +19238,7 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
         let mut i: i32 = 0;
         while i < *InterpreterTest_InterpreterWideParametersSummation_Test_TestBody_kParameterCount.p() {
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c",".as_ptr()), i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c");".as_ptr());
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"}\n".as_ptr());
@@ -19439,12 +19265,12 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
                 InterpreterCallableUndefinedReceiver_Handle_Object::call(&raw mut callable, arg).ToHandleChecked(),
             );
             let expected = (*InterpreterTest_InterpreterWideParametersSummation_Test_TestBody_kBaseValue.p())
-                .wrapping_add(i.wrapping_mul(i.wrapping_add(1)) / 2);
+                .wrapping_add(i.wrapping_mul(i + 1) / 2);
             let actual =
                 Cast_Smi_Object_Tagged(return_value.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug());
             let _cmp = base_CmpEQImpl_T_T_424_52daf(actual.value(), expected);
             rt::check!(_cmp, V8_Fatal, c"actual.value() == expected");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -19555,21 +19381,21 @@ impl InterpreterTest_InterpreterWithStatement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut with_stmt: [pair_const_i8_ptr_Handle_Object; 4] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<23, Smi>(
-                c"with({x:42}) return x;".as_ptr() as *const [i8; 23],
+                rt::literal(b"with({x:42}) return x;\0"),
                 handle_Smi(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<34, Smi>(
-                c"with({}) { var y = 10; return y;}".as_ptr() as *const [i8; 34],
+                rt::literal(b"with({}) { var y = 10; return y;}\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<85, Smi>(
-                c"var y = {x:42}; function inner() {   var x = 20;   with(y) return x;}return inner();".as_ptr()
-                    as *const [i8; 85],
+                rt::literal(b"var y = {x:42}; function inner() {   var x = 20;   with(y) return x;}return inner();\0"),
                 handle_Smi(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<87, Smi>(
-                c"var y = {x:42}; function inner(o) {   var x = 20;   with(o) return x;}return inner(y);".as_ptr()
-                    as *const [i8; 87],
+                rt::literal(
+                    b"var y = {x:42}; function inner(o) {   var x = 20;   with(o) return x;}return inner(y);\0",
+                ),
                 handle_Smi(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
@@ -19606,7 +19432,7 @@ impl InterpreterTest_InterpreterWithStatement_Test {
                     c"Object::SameValue(*return_value, *with_stmt[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -19708,7 +19534,7 @@ impl InterpreterTest_InterpreterClassLiterals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<104, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nreturn new C(99).method();".as_ptr() as *const [i8; 104], handle_Smi(Smi::FromInt(99), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<115, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  static static_method(x) { return x; }\n}\nreturn C.static_method(101);".as_ptr() as *const [i8; 115], handle_Smi(Smi::FromInt(101), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(c"class C {\n  get x() { return 102; }\n}\nreturn new C().x".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(102), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<56, Smi>(c"class C {\n  static get x() { return 103; }\n}\nreturn C.x".as_ptr() as *const [i8; 56], handle_Smi(Smi::FromInt(103), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<148, Smi>(c"class C {\n  constructor() { this.x_ = 0; }  set x(value) { this.x_ = value; }\n  get x() { return this.x_; }\n}\nvar c = new C();c.x = 104;return c.x;".as_ptr() as *const [i8; 148], handle_Smi(Smi::FromInt(104), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, Smi>(c"var x = 0;class C {\n  static set x(value) { x = value; }\n  static get x() { return x; }\n}\nC.x = 105;return C.x;".as_ptr() as *const [i8; 112], handle_Smi(Smi::FromInt(105), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<78, Smi>(c"var method = 'f';class C {\n  [method]() { return 106; }\n}\nreturn new C().f();".as_ptr() as *const [i8; 78], handle_Smi(Smi::FromInt(106), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
+        let mut examples: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<104, Smi>(rt::literal(b"class C {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nreturn new C(99).method();\0"), handle_Smi(Smi::FromInt(99), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<115, Smi>(rt::literal(b"class C {\n  constructor(x) { this.x_ = x; }\n  static static_method(x) { return x; }\n}\nreturn C.static_method(101);\0"), handle_Smi(Smi::FromInt(101), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(rt::literal(b"class C {\n  get x() { return 102; }\n}\nreturn new C().x\0"), handle_Smi(Smi::FromInt(102), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<56, Smi>(rt::literal(b"class C {\n  static get x() { return 103; }\n}\nreturn C.x\0"), handle_Smi(Smi::FromInt(103), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<148, Smi>(rt::literal(b"class C {\n  constructor() { this.x_ = 0; }  set x(value) { this.x_ = value; }\n  get x() { return this.x_; }\n}\nvar c = new C();c.x = 104;return c.x;\0"), handle_Smi(Smi::FromInt(104), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, Smi>(rt::literal(b"var x = 0;class C {\n  static set x(value) { x = value; }\n  static get x() { return x; }\n}\nC.x = 105;return C.x;\0"), handle_Smi(Smi::FromInt(105), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<78, Smi>(rt::literal(b"var method = 'f';class C {\n  [method]() { return 106; }\n}\nreturn new C().f();\0"), handle_Smi(Smi::FromInt(106), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const examples) {
             {
@@ -19742,7 +19568,7 @@ impl InterpreterTest_InterpreterClassLiterals_Test {
                     c"Object::SameValue(*return_value, *examples[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -19845,7 +19671,7 @@ impl InterpreterTest_InterpreterClassAndSuperClass_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<222, Smi>(c"class A {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nclass B extends A {\n   constructor(x, y) { super(x); this.y_ = y; }\n   method() { return super.method() + 1; }\n}\nreturn new B(998, 0).method();\n".as_ptr() as *const [i8; 222], handle_Smi(Smi::FromInt(999), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<197, Smi>(c"class A {\n  constructor() { this.x_ = 2; this.y_ = 3; }\n}\nclass B extends A {\n  constructor() { super(); }  method() { this.x_++; this.y_++; return this.x_ + this.y_; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 197], handle_Smi(Smi::FromInt(7), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<138, Smi>(c"var calls = 0;\nclass B {}\nB.prototype.x = 42;\nclass C extends B {\n  constructor() {\n    super();\n    calls++;\n  }\n}\nnew C;\nreturn calls;\n".as_ptr() as *const [i8; 138], handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<168, Smi>(c"class A {\n  method() { return 1; }\n  get x() { return 2; }\n}\nclass B extends A {\n  method() { return super.x === 2 ? super.method() : -1; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 168], handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<77, Smi>(c"var object = { setY(v) { super.y = v; }};\nobject.setY(10);\nreturn object.y;\n".as_ptr() as *const [i8; 77], handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
+        let mut examples: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<222, Smi>(rt::literal(b"class A {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nclass B extends A {\n   constructor(x, y) { super(x); this.y_ = y; }\n   method() { return super.method() + 1; }\n}\nreturn new B(998, 0).method();\n\0"), handle_Smi(Smi::FromInt(999), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<197, Smi>(rt::literal(b"class A {\n  constructor() { this.x_ = 2; this.y_ = 3; }\n}\nclass B extends A {\n  constructor() { super(); }  method() { this.x_++; this.y_++; return this.x_ + this.y_; }\n}\nreturn new B().method();\n\0"), handle_Smi(Smi::FromInt(7), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<138, Smi>(rt::literal(b"var calls = 0;\nclass B {}\nB.prototype.x = 42;\nclass C extends B {\n  constructor() {\n    super();\n    calls++;\n  }\n}\nnew C;\nreturn calls;\n\0"), handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<168, Smi>(rt::literal(b"class A {\n  method() { return 1; }\n  get x() { return 2; }\n}\nclass B extends A {\n  method() { return super.x === 2 ? super.method() : -1; }\n}\nreturn new B().method();\n\0"), handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<77, Smi>(rt::literal(b"var object = { setY(v) { super.y = v; }};\nobject.setY(10);\nreturn object.y;\n\0"), handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const examples) {
             {
@@ -19879,7 +19705,7 @@ impl InterpreterTest_InterpreterClassAndSuperClass_Test {
                     c"Object::SameValue(*return_value, *examples[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -19986,52 +19812,53 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
         // const declarations are block scoped.
         let mut const_decl: [pair_const_i8_ptr_Handle_Object; 12] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<23, Smi>(
-                c"const x = 3; return x;".as_ptr() as *const [i8; 23],
+                rt::literal(b"const x = 3; return x;\0"),
                 handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<34, Smi>(
-                c"let x = 10; x = x + 20; return x;".as_ptr() as *const [i8; 34],
+                rt::literal(b"let x = 10; x = x + 20; return x;\0"),
                 handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<30, Smi>(
-                c"let x = 10; x = 20; return x;".as_ptr() as *const [i8; 30],
+                rt::literal(b"let x = 10; x = 20; return x;\0"),
                 handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<25, Smi>(
-                c"let x; x = 20; return x;".as_ptr() as *const [i8; 25],
+                rt::literal(b"let x; x = 20; return x;\0"),
                 handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, Undefined>(
-                c"let x; return x;".as_ptr() as *const [i8; 17],
+                rt::literal(b"let x; return x;\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<38, Smi>(
-                c"var x = 10; { let x = 30; } return x;".as_ptr() as *const [i8; 38],
+                rt::literal(b"var x = 10; { let x = 30; } return x;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<38, Smi>(
-                c"let x = 10; { let x = 20; } return x;".as_ptr() as *const [i8; 38],
+                rt::literal(b"let x = 10; { let x = 20; } return x;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<43, Smi>(
-                c"var x = 10; eval('let x = 20;'); return x;".as_ptr() as *const [i8; 43],
+                rt::literal(b"var x = 10; eval('let x = 20;'); return x;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<45, Smi>(
-                c"var x = 10; eval('const x = 20;'); return x;".as_ptr() as *const [i8; 45],
+                rt::literal(b"var x = 10; eval('const x = 20;'); return x;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<40, Smi>(
-                c"var x = 10; { const x = 20; } return x;".as_ptr() as *const [i8; 40],
+                rt::literal(b"var x = 10; { const x = 20; } return x;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, Smi>(
-                c"var x = 10; { const x = 20; return x;} return -1;".as_ptr() as *const [i8; 50],
+                rt::literal(b"var x = 10; { const x = 20; return x;} return -1;\0"),
                 handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<82, Smi>(
-                c"var a = 10;\nfor (var i = 0; i < 10; ++i) {\n const x = i;\n a = a + x;\n}\nreturn a;\n".as_ptr()
-                    as *const [i8; 82],
+                rt::literal(
+                    b"var a = 10;\nfor (var i = 0; i < 10; ++i) {\n const x = i;\n a = a + x;\n}\nreturn a;\n\0",
+                ),
                 handle_Smi(Smi::FromInt(55), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
@@ -20069,7 +19896,7 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
                     c"Object::SameValue(*return_value, *const_decl[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Tests for strict mode.
         let mut i: usize = 0;
@@ -20118,7 +19945,7 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
                     c"Object::SameValue(*return_value, *const_decl[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -20225,19 +20052,19 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut const_decl: [pair_const_i8_ptr_Handle_Object; 4] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, Smi>(
-                c"const x = 3; function f1() {return x;}; return x;".as_ptr() as *const [i8; 50],
+                rt::literal(b"const x = 3; function f1() {return x;}; return x;\0"),
                 handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<61, Smi>(
-                c"let x = 10; x = x + 20; function f1() {return x;}; return x;".as_ptr() as *const [i8; 61],
+                rt::literal(b"let x = 10; x = x + 20; function f1() {return x;}; return x;\0"),
                 handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<52, Smi>(
-                c"let x; x = 20; function f1() {return x;}; return x;".as_ptr() as *const [i8; 52],
+                rt::literal(b"let x; x = 20; function f1() {return x;}; return x;\0"),
                 handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<44, Undefined>(
-                c"let x; function f1() {return x;}; return x;".as_ptr() as *const [i8; 44],
+                rt::literal(b"let x; function f1() {return x;}; return x;\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             ),
         ];
@@ -20275,7 +20102,7 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
                     c"Object::SameValue(*return_value, *const_decl[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Tests for strict mode.
         let mut i: usize = 0;
@@ -20324,7 +20151,7 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
                     c"Object::SameValue(*return_value, *const_decl[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -20435,27 +20262,27 @@ impl InterpreterTest_InterpreterConstInLookupContextChain_Test {
         let epilogue: *const i8 = c"      }\n    }\n    this.getInnerFunc =         function() {return new Inner().innerFunc;}\n  }\n  this.getOuterFunc =     function() {return new Outer().getInnerFunc();}}\nvar f = new OuterMost().getOuterFunc();\nf();\n".as_ptr();
         let mut const_decl: [pair_const_i8_ptr_Handle_Object; 6] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<19, Smi>(
-                c"return outerConst;".as_ptr() as *const [i8; 19],
+                rt::literal(b"return outerConst;\0"),
                 handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, Smi>(
-                c"return outerLet;".as_ptr() as *const [i8; 17],
+                rt::literal(b"return outerLet;\0"),
                 handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<32, Smi>(
-                c"outerLet = 30; return outerLet;".as_ptr() as *const [i8; 32],
+                rt::literal(b"outerLet = 30; return outerLet;\0"),
                 handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<36, Smi>(
-                c"var outerLet = 40; return outerLet;".as_ptr() as *const [i8; 36],
+                rt::literal(b"var outerLet = 40; return outerLet;\0"),
                 handle_Smi(Smi::FromInt(40), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<40, Smi>(
-                c"var outerConst = 50; return outerConst;".as_ptr() as *const [i8; 40],
+                rt::literal(b"var outerConst = 50; return outerConst;\0"),
                 handle_Smi(Smi::FromInt(50), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<48, Smi>(
-                c"try { outerConst = 30 } catch(e) { return -1; }".as_ptr() as *const [i8; 48],
+                rt::literal(b"try { outerConst = 30 } catch(e) { return -1; }\0"),
                 handle_Smi(Smi::FromInt(-1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
@@ -20513,7 +20340,7 @@ impl InterpreterTest_InterpreterConstInLookupContextChain_Test {
                     c"Object::SameValue(*return_value, *const_decl[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -20682,7 +20509,7 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
                     c"message->Equals(context(), expected_string).FromJust()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Tests for strict mode.
         let mut i: usize = 0;
@@ -20733,7 +20560,7 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
                     c"message->Equals(context(), expected_string).FromJust()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -20839,15 +20666,15 @@ impl InterpreterTest_InterpreterGenerators_Test {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut tests: [pair_const_i8_ptr_Handle_Object; 3] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<43, Undefined>(
-                c"function* f() { }; return f().next().value".as_ptr() as *const [i8; 43],
+                rt::literal(b"function* f() { }; return f().next().value\0"),
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<52, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"function* f() { yield 42 }; return f().next().value".as_ptr() as *const [i8; 52],
+                rt::literal(b"function* f() { yield 42 }; return f().next().value\0"),
                 FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 42),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<70, internal_Union_e13b5<Smi, HeapNumber>>(
-                c"function* f() { for (let x of [42]) yield x}; return f().next().value".as_ptr() as *const [i8; 70],
+                rt::literal(b"function* f() { for (let x of [42]) yield x}; return f().next().value\0"),
                 FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 42),
             ),
         ];
@@ -20884,7 +20711,7 @@ impl InterpreterTest_InterpreterGenerators_Test {
                     c"Object::SameValue(*return_value, *tests[i].second)"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

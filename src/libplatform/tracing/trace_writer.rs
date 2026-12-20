@@ -294,7 +294,7 @@ impl JSONTraceWriter {
             } else {
                 Self::AppendArgValue_u8(this, *arg_types.offset(i as isize), *arg_values.offset(i as isize));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr((*this).stream_, c"}}".as_ptr());
         // TODO(fmeawad): Add support for Flow Events.

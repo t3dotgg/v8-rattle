@@ -109,6 +109,8 @@ impl EncodedTagged {
     pub const kPageIndexBits: i32 = Self::kSize * 8 - Self::kOffsetBits;
 }
 
+const _: () = assert!(EncodedTagged::kSize as usize == size_of::<EncodedTagged>());
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodedExternalReference {

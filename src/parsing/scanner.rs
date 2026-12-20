@@ -51,6 +51,9 @@ pub unsafe fn KeywordOrIdentifierToken(input: *const u8, input_length: i32) -> T
     PerfectKeywordHash::GetToken(input as *const i8, input_length)
 }
 
+// Make sure tokens are stored as a single byte.
+const _: () = assert!(size_of::<Token_Value>() == 1);
+
 /// Table of one-character tokens, by character (0x00..0x7F only).
 pub static one_char_tokens: rt::Const<[Token_Value; 128]> = rt::Const::new([
     Token::kIllegal,
@@ -1028,22 +1031,22 @@ impl Scanner {
         // they can be created as substrings of the source instead of being copied.
         let mut value_location: *mut Scanner_Location = std::ptr::null_mut::<Scanner_Location>();
         let mut is_compile_hints = false;
-        if name_literal.op_eq(StaticOneByteVector::<10>(c"sourceURL".as_ptr() as *const [i8; 10])) {
+        if name_literal.op_eq(StaticOneByteVector::<10>(rt::literal(b"sourceURL\0"))) {
             value_location = &raw mut (*this).debug_magic_comment_locations_.source_url;
-        } else if name_literal.op_eq(StaticOneByteVector::<17>(c"sourceMappingURL".as_ptr() as *const [i8; 17])) {
+        } else if name_literal.op_eq(StaticOneByteVector::<17>(rt::literal(b"sourceMappingURL\0"))) {
             value_location = &raw mut (*this).debug_magic_comment_locations_.source_mapping_url;
             (*this).saw_source_mapping_url_magic_comment_at_sign_ = hash_or_at_sign == b'@' as u32;
         } else if !(*this).saw_non_comment_
-            && name_literal.op_eq(StaticOneByteVector::<25>(c"allFunctionsCalledOnLoad".as_ptr() as *const [i8; 25]))
+            && name_literal.op_eq(StaticOneByteVector::<25>(rt::literal(b"allFunctionsCalledOnLoad\0")))
             && hash_or_at_sign == b'#' as u32
             && (*this).c0_ != b'=' as u32
         {
             (*this).saw_magic_comment_compile_hints_all_ = true;
-        } else if name_literal.op_eq(StaticOneByteVector::<22>(c"functionsCalledOnLoad".as_ptr() as *const [i8; 22]))
+        } else if name_literal.op_eq(StaticOneByteVector::<22>(rt::literal(b"functionsCalledOnLoad\0")))
             && hash_or_at_sign == b'#' as u32
         {
             is_compile_hints = true;
-        } else if name_literal.op_eq(StaticOneByteVector::<8>(c"debugId".as_ptr() as *const [i8; 8]))
+        } else if name_literal.op_eq(StaticOneByteVector::<8>(rt::literal(b"debugId\0")))
             && hash_or_at_sign == b'#' as u32
         {
             value_location = &raw mut (*this).debug_magic_comment_locations_.debug_id;
@@ -1366,7 +1369,7 @@ impl Scanner {
             }
             x = nx as u32;
             Self::Advance_0(this);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Anything except '\0' is an octal escape sequence, illegal in strict mode.
         // Remember the position of octal escape sequences so that an error
@@ -1397,7 +1400,7 @@ impl Scanner {
             }
             x = nx as u32;
             Self::Advance_1(this);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Anything except '\0' is an octal escape sequence, illegal in strict mode.
         // Remember the position of octal escape sequences so that an error
@@ -2074,7 +2077,7 @@ impl Scanner {
     pub unsafe fn CurrentLiteralAsCString(this: *const Self, zone: *mut Zone) -> *const i8 {
         let vector = Self::literal_one_byte_string(this);
         let length = vector.length();
-        let buffer = Zone::AllocateArray::<i8>(zone, length.wrapping_add(1) as usize);
+        let buffer = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(zone, length.wrapping_add(1) as usize);
         rt::memcpy(buffer as *mut rt::c_void, vector.begin() as *const rt::c_void, length as usize);
         *buffer.offset(length as isize) = 0;
         buffer

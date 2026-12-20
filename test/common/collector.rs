@@ -159,7 +159,7 @@ impl<T: Copy> Collector<T> {
                 *destination.op_index(position as usize) =
                     *<UniqueArray<T>>::base_op_index_usize_const_9276d(&raw const (*chunk).data, j as usize);
                 position = position.wrapping_add(1);
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
         let mut i: i32 = 0;
@@ -167,7 +167,7 @@ impl<T: Copy> Collector<T> {
             *destination.op_index(position as usize) =
                 *<UniqueArray<T>>::base_op_index_usize_const_9276d(&raw const (*this).current_chunk_, i as usize);
             position = position.wrapping_add(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -183,7 +183,7 @@ impl<T: Copy> Collector<T> {
                 new_capacity = kMinCapacity;
             }
         } else {
-            let mut growth = current_length.wrapping_mul(2 - 1);
+            let mut growth = current_length * (2 - 1);
             if growth > 1048576 {
                 growth = 1048576;
             }

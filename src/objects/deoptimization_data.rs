@@ -255,7 +255,7 @@ impl DeoptimizationData {
         internal_Cast_T_SourceLocation_520_16ead::<internal_Union_e13b5<Smi, TrustedObject>>(
             TaggedArrayBase_a8fc::internal_get_u32_const_c2ed7(
                 &raw const (*this).base.base,
-                Self::IndexForEntry(i).wrapping_add(Self::kBytecodeOffsetRawOffset) as u32,
+                (Self::IndexForEntry(i) + Self::kBytecodeOffsetRawOffset) as u32,
             ),
             SourceLocation::CurrentIfDebug(),
         )
@@ -265,7 +265,7 @@ impl DeoptimizationData {
     pub unsafe fn SetBytecodeOffsetRaw(this: *mut Self, i: i32, value: Tagged_Smi) {
         TaggedArrayBase_a8fc::set_85c2(
             &raw mut (*this).base.base,
-            Self::IndexForEntry(i).wrapping_add(Self::kBytecodeOffsetRawOffset) as u32,
+            (Self::IndexForEntry(i) + Self::kBytecodeOffsetRawOffset) as u32,
             value,
         );
     }
@@ -919,8 +919,7 @@ impl DeoptTranslationIterator {
         // minus kNumTranslationOpcodes. This special-case encoding of the most common
         // opcode saves some memory.
         if opcode_byte as i32 >= kNumTranslationOpcodes {
-            (*this).remaining_ops_to_use_from_previous_translation_ =
-                (opcode_byte as i32).wrapping_sub(kNumTranslationOpcodes);
+            (*this).remaining_ops_to_use_from_previous_translation_ = opcode_byte as i32 - kNumTranslationOpcodes;
             opcode_byte = translation_opcode::MATCH_PREVIOUS_TRANSLATION as u8;
         } else if opcode_byte == translation_opcode::MATCH_PREVIOUS_TRANSLATION as u8 {
             (*this).remaining_ops_to_use_from_previous_translation_ = Self::NextOperandUnsigned(this) as i32;
@@ -942,7 +941,7 @@ impl DeoptTranslationIterator {
             let mut i: i32 = 0;
             while i < (*this).ops_since_previous_index_was_updated_ {
                 Self::SkipOpcodeAndItsOperandsAtPreviousIndex(this);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             (*this).ops_since_previous_index_was_updated_ = 0;
             opcode = Self::NextOpcodeAtPreviousIndex(this);
@@ -1039,22 +1038,22 @@ pub struct DeoptimizationLiteral {
 
 impl DeoptimizationLiteral {
     #[inline(always)]
-    pub unsafe fn number_(&self) -> *mut f64 { (&raw const *self as *mut u8).add(8) as *mut f64 }
+    pub unsafe fn number_(&self) -> *mut f64 { &raw const self.object_ as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn float32_(&self) -> *mut Float32 { (&raw const *self as *mut u8).add(8) as *mut Float32 }
+    pub unsafe fn float32_(&self) -> *mut Float32 { &raw const self.object_ as *mut Float32 }
 
     #[inline(always)]
-    pub unsafe fn float64_(&self) -> *mut Float64 { (&raw const *self as *mut u8).add(8) as *mut Float64 }
+    pub unsafe fn float64_(&self) -> *mut Float64 { &raw const self.object_ as *mut Float64 }
 
     #[inline(always)]
-    pub unsafe fn int32_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(8) as *mut i32 }
+    pub unsafe fn int32_(&self) -> *mut i32 { &raw const self.object_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn int64_(&self) -> *mut isize { (&raw const *self as *mut u8).add(8) as *mut isize }
+    pub unsafe fn int64_(&self) -> *mut isize { &raw const self.object_ as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn uint64_(&self) -> *mut usize { (&raw const *self as *mut u8).add(8) as *mut usize }
+    pub unsafe fn uint64_(&self) -> *mut usize { &raw const self.object_ as *mut usize }
 }
 
 impl DeoptimizationLiteral {

@@ -13,7 +13,7 @@ use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_string_JsonValue};
+use crate::lib::__utility::pair::pair_string_JsonValue;
 use crate::lib::__vector::vector::{__Cr_vector_pair_string_JsonValue_da383, vector_JsonValue, vector_i32, vector_string};
 use crate::lib::string::{
     basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
@@ -356,8 +356,8 @@ impl CaptureRule {
         let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
-            let member = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
+            let key = &raw const (*parts).first;
+            let member = &raw const (*parts).second;
             if op_eq_i8_char_traits_i8_allocator_i8(key, c"on".as_ptr()) {
                 let mut names = vector_string::new();
                 let _names = rt::guard(&raw mut names);
@@ -473,7 +473,7 @@ impl CaptureRule {
             if colon == usize::MAX {
                 break;
             }
-            start = colon.wrapping_add(1);
+            start = colon + 1;
         }
         if vector_string::size(&raw const parts) < 2 || vector_string::size(&raw const parts) > 4 {
             {
@@ -571,7 +571,7 @@ impl CaptureRule {
                 }
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }

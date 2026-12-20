@@ -35,7 +35,7 @@ pub unsafe fn GetNamedEdge(entry: *const HeapEntry, name: *const i8) -> *const H
             HeapGraphEdge::kElement | HeapGraphEdge::kHidden => {}
             _ => {}
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<HeapGraphEdge>()
 }
@@ -47,7 +47,7 @@ pub unsafe fn FindFirstEdgeTo(from: *const HeapEntry, to: *const HeapEntry) -> *
         if HeapGraphEdge::to(edge) as *const HeapEntry == to {
             return edge;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<HeapGraphEdge>()
 }

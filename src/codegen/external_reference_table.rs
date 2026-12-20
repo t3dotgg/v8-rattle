@@ -1211,7 +1211,7 @@ impl ExternalReferenceTable {
             + crate::builtin_definitions::CPP_COUNT as u32
         {
             return *(ExternalReferenceTable_other_names_.p() as *const *const i8)
-                .offset(i.wrapping_sub(crate::builtin_definitions::CPP_COUNT as u32) as isize);
+                .offset((i - crate::builtin_definitions::CPP_COUNT as u32) as isize);
         }
         let mut next = kFirstBuiltin;
         let mut builtin = Builtins::kFirst;
@@ -3897,3 +3897,5 @@ impl ExternalReferenceTable {
     pub const kInitializedIsolateIndependent: ExternalReferenceTable_InitializationState = 1;
     pub const kInitialized: ExternalReferenceTable_InitializationState = 2;
 }
+
+const _: () = assert!(ExternalReferenceTable::kSizeInBytes as usize == size_of::<ExternalReferenceTable>());

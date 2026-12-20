@@ -293,7 +293,7 @@ pub unsafe fn ListCaptureRegisters(limiter: *mut StackLimiter, children: *mut Zo
                 }),
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     result
 }
@@ -385,13 +385,13 @@ impl Alternative {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(nodes) {
             let node = *ZoneList::<*mut Tree>::at(nodes, i);
-            if ((**(node as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(node, budget.wrapping_sub(1)) {
+            if ((**(node as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(node, budget - 1) {
                 return true;
             }
             if ((**(node as *const *const Tree_vtable)).max_match)(node) > 0 {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         false
     }
@@ -404,13 +404,13 @@ impl Alternative {
         let mut i = ZoneList::<*mut Tree>::length(nodes).wrapping_sub(1);
         while i >= 0 {
             let node = *ZoneList::<*mut Tree>::at(nodes, i);
-            if ((**(node as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(node, budget.wrapping_sub(1)) {
+            if ((**(node as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(node, budget - 1) {
                 return true;
             }
             if ((**(node as *const *const Tree_vtable)).max_match)(node) > 0 {
                 return false;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         false
     }
@@ -425,10 +425,10 @@ impl Disjunction {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(alternatives) {
             let this_1 = *ZoneList::<*mut Tree>::at(alternatives, i);
-            if !((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget.wrapping_sub(1)) {
+            if !((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget - 1) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -441,10 +441,10 @@ impl Disjunction {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Tree>::length(alternatives) {
             let this_1 = *ZoneList::<*mut Tree>::at(alternatives, i);
-            if !((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(this_1, budget.wrapping_sub(1)) {
+            if !((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(this_1, budget - 1) {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -457,7 +457,7 @@ impl Lookaround {
         }
         Self::is_positive(this) && Self::type_(this) == Self::LOOKAHEAD && {
             let this_1 = Self::body(this);
-            ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget.wrapping_sub(1))
+            ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget - 1)
         }
     }
 }
@@ -468,7 +468,7 @@ impl Capture {
             return false;
         }
         let this_1 = Self::body(this);
-        ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget.wrapping_sub(1))
+        ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(this_1, budget - 1)
     }
 
     pub unsafe fn IsCertainlyAnchoredAtEnd(this: *mut Self, budget: i32) -> bool {
@@ -476,7 +476,7 @@ impl Capture {
             return false;
         }
         let this_1 = Self::body(this);
-        ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(this_1, budget.wrapping_sub(1))
+        ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(this_1, budget - 1)
     }
 }
 
@@ -499,7 +499,7 @@ impl Disjunction {
                 &raw const (*this).max_match_,
                 &((**(alternative as *const *const Tree_vtable)).max_match)(alternative),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -522,7 +522,7 @@ impl Alternative {
             (*this).min_match_ = IncreaseBy((*this).min_match_, node_min_match);
             let node_max_match: i32 = ((**(node as *const *const Tree_vtable)).max_match)(node);
             (*this).max_match_ = IncreaseBy((*this).max_match_, node_max_match);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -598,12 +598,14 @@ impl ClassSetExpression {
     pub unsafe fn Empty(zone: *mut Zone, is_negated: bool) -> *mut Self {
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
-            ZoneList::<CharacterRange>::new_i32(0, zone),
+            ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(0, zone),
         );
         let op = Zone::New_ClassSetOperand(zone, ranges, std::ptr::null_mut::<CharacterClassStrings>());
-        let operands =
-            Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(zone, ZoneList::<*mut Tree>::new_i32(1, zone));
-        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(operands, op as *mut Tree, zone);
+        let operands = Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
+            zone,
+            ZoneList::<*mut Tree>::internal_new_i32_Zone_ptr_73e29(1, zone),
+        );
+        ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_b3f8d(operands, op as *mut Tree, zone);
         Zone::New_ClassSetExpression(zone, class_set_expression_operation_type::kUnion, is_negated, false, operands)
     }
 }
@@ -826,7 +828,10 @@ impl CharacterRange {
 
     #[inline]
     pub unsafe fn List(zone: *mut Zone, range: Self) -> *mut ZoneList<Self> {
-        let list = Zone::internal_New_T_102_41a51::<ZoneList<Self>>(zone, ZoneList::<Self>::new_i32(1, zone));
+        let list = Zone::internal_New_T_102_41a51::<ZoneList<Self>>(
+            zone,
+            ZoneList::<Self>::internal_new_i32_Zone_ptr_73e29(1, zone),
+        );
         ZoneList::<Self>::internal_Add_T_Zone_ptr_a1ac3(list, &raw const range, zone);
         list
     }
@@ -2153,7 +2158,11 @@ impl Text {
 
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        let mut this = Self { base: Tree::new(), elements_: ZoneList::<TextElement>::new_i32(2, zone), length_: 0 };
+        let mut this = Self {
+            base: Tree::new(),
+            elements_: ZoneList::<TextElement>::internal_new_i32_Zone_ptr_73e29(2, zone),
+            length_: 0,
+        };
         this.base.vptr = &raw const Text_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -2308,12 +2317,12 @@ impl Quantifier {
             index_: index,
         };
         this.base.vptr = &raw const Quantifier_VTABLE.0.0.slots as *const rt::Table;
-        if min > 0 && ((**(body as *const *const Tree_vtable)).min_match)(body) > rt::div(Tree::kInfinity, min) {
+        if min > 0 && ((**(body as *const *const Tree_vtable)).min_match)(body) > Tree::kInfinity / min {
             this.min_match_ = Tree::kInfinity;
         } else {
             this.min_match_ = min.wrapping_mul(((**(body as *const *const Tree_vtable)).min_match)(body));
         }
-        if max > 0 && ((**(body as *const *const Tree_vtable)).max_match)(body) > rt::div(Tree::kInfinity, max) {
+        if max > 0 && ((**(body as *const *const Tree_vtable)).max_match)(body) > Tree::kInfinity / max {
             this.max_match_ = Tree::kInfinity;
         } else {
             this.max_match_ = max.wrapping_mul(((**(body as *const *const Tree_vtable)).max_match)(body));
@@ -2634,10 +2643,7 @@ impl Group {
         if budget < 0 {
             return false;
         }
-        ((**((*this).body_ as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(
-            (*this).body_,
-            budget.wrapping_sub(1),
-        )
+        ((**((*this).body_ as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)((*this).body_, budget - 1)
     }
 
     #[inline]
@@ -2645,10 +2651,7 @@ impl Group {
         if budget < 0 {
             return false;
         }
-        ((**((*this).body_ as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(
-            (*this).body_,
-            budget.wrapping_sub(1),
-        )
+        ((**((*this).body_ as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)((*this).body_, budget - 1)
     }
 
     #[inline]
@@ -2947,7 +2950,7 @@ impl BackReference {
     pub unsafe fn new(zone: *mut Zone) -> Self {
         let mut this = Self {
             base: Tree::new(),
-            captures_: ZoneList::<*mut Capture>::new_i32(1, zone),
+            captures_: ZoneList::<*mut Capture>::internal_new_i32_Zone_ptr_73e29(1, zone),
             name_: std::ptr::null::<ZoneVector<u16>>(),
         };
         this.base.vptr = &raw const BackReference_VTABLE.0.0.slots as *const rt::Table;
@@ -2958,11 +2961,11 @@ impl BackReference {
     pub unsafe fn new_Capture_ptr(capture: *mut Capture, zone: *mut Zone) -> Self {
         let mut this = Self {
             base: Tree::new(),
-            captures_: ZoneList::<*mut Capture>::new_i32(1, zone),
+            captures_: ZoneList::<*mut Capture>::internal_new_i32_Zone_ptr_73e29(1, zone),
             name_: std::ptr::null::<ZoneVector<u16>>(),
         };
         this.base.vptr = &raw const BackReference_VTABLE.0.0.slots as *const rt::Table;
-        ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_6ae47(&raw mut this.captures_, capture, zone);
+        ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_b3f8d(&raw mut this.captures_, capture, zone);
         this
     }
 
@@ -2979,7 +2982,7 @@ impl BackReference {
 
     #[inline]
     pub unsafe fn add_capture(this: *mut Self, capture: *mut Capture, zone: *mut Zone) {
-        ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).captures_, capture, zone);
+        ZoneList::<*mut Capture>::internal_Add_T_Zone_ptr_b3f8d(&raw mut (*this).captures_, capture, zone);
     }
 
     #[inline]

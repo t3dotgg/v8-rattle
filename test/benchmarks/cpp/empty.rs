@@ -25,7 +25,7 @@ pub unsafe fn start_benchmark_uniq_2_benchmark_() {
     *benchmark_uniq_2_benchmark_.start() = {
         RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
             &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<9>(
-                c"BM_Empty".as_ptr() as *const [i8; 9],
+                rt::literal(b"BM_Empty\0"),
                 &mut Some(BM_Empty as unsafe fn(*mut State)),
             ))
             .0,

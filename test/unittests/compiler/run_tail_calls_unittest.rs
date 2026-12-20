@@ -61,7 +61,7 @@ pub unsafe fn BuildCallee(isolate: *mut Isolate, call_descriptor: *mut CallDescr
         let product = TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrMul_TNode_IntPtrT(
             assembler as *mut CodeAssembler,
             CodeAssembler::UncheckedParameter::<IntPtrT>(assembler as *mut CodeAssembler, i),
-            CodeAssembler::IntPtrConstant(assembler as *mut CodeAssembler, i.wrapping_add(1) as isize),
+            CodeAssembler::IntPtrConstant(assembler as *mut CodeAssembler, (i + 1) as isize),
         ));
         sum = CodeAssembler::Signed(
             assembler as *mut CodeAssembler,
@@ -164,7 +164,7 @@ pub unsafe fn CreateDescriptorForStackArguments(zone: *mut Zone, param_slots: i3
     for i in 0..param_slots {
         SignatureBuilder_8166::AddParam_LinkageLocation(
             &raw mut locations,
-            LinkageLocation::ForCallerFrameSlot(i.wrapping_sub(param_slots), MachineType::IntPtr()),
+            LinkageLocation::ForCallerFrameSlot(i - param_slots, MachineType::IntPtr()),
         );
     }
     // kind
@@ -268,7 +268,7 @@ impl RunTailCallsTest {
         let result = DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::Call(ft).ToHandleChecked());
         let mut expected: i32 = 0;
         for i in 0..m {
-            expected = expected.wrapping_add(i.wrapping_add(1).wrapping_mul(i));
+            expected = expected.wrapping_add((i + 1).wrapping_mul(i));
         }
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             expected,

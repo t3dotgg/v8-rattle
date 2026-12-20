@@ -41,7 +41,7 @@ pub unsafe fn GetNormalPageSpaceName(ret: *mut basic_string<i8>, index: usize) {
     {
         rt::temp!(t_2, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"CustomSpace".as_ptr(), {
-            to_string_usize(t_2.p(), index.wrapping_sub(RawHeap::kNumberOfRegularSpaces));
+            to_string_usize(t_2.p(), index - RawHeap::kNumberOfRegularSpaces);
             t_2.live()
         });
     }

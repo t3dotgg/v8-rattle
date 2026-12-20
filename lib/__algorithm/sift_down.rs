@@ -54,11 +54,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
-    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
-    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
-    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference, internal_kSlotDataSize_4d82c,
-    internal_kSlotDataSize_e5c4a,
+    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
+    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
+    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
+    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference,
+    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference};
 use crate::src::objects::string::String_;
@@ -87,7 +87,7 @@ pub unsafe fn __sift_down_cb2b(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -109,7 +109,7 @@ pub unsafe fn __sift_down_cb2b(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<FastIterateArray_Entry>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -138,7 +138,7 @@ pub unsafe fn __sift_down_2315(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -170,7 +170,7 @@ pub unsafe fn __sift_down_2315(
             __first.op_add::<64>(child),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -203,7 +203,7 @@ pub unsafe fn __sift_down_d88d(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -230,7 +230,7 @@ pub unsafe fn __sift_down_d88d(
             __first.op_add::<64>(child),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -263,7 +263,7 @@ pub unsafe fn __sift_down_b235(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -292,7 +292,7 @@ pub unsafe fn __sift_down_b235(
             *const TemplateHashMapEntry_d008,
         >(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -325,7 +325,7 @@ pub unsafe fn __sift_down_2a39(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -350,7 +350,7 @@ pub unsafe fn __sift_down_2a39(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -383,7 +383,7 @@ pub unsafe fn __sift_down_d132(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -407,7 +407,7 @@ pub unsafe fn __sift_down_d132(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, u32>>(__first.offset(child)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -436,7 +436,7 @@ pub unsafe fn __sift_down_6130(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -467,7 +467,7 @@ pub unsafe fn __sift_down_6130(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -500,7 +500,7 @@ pub unsafe fn __sift_down_f75a(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -529,7 +529,7 @@ pub unsafe fn __sift_down_f75a(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut BasePage>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -562,7 +562,7 @@ pub unsafe fn __sift_down_1a4c(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -597,7 +597,7 @@ pub unsafe fn __sift_down_1a4c(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -630,7 +630,7 @@ pub unsafe fn __sift_down_58f0(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -660,7 +660,7 @@ pub unsafe fn __sift_down_58f0(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectStats_ObjectData>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -697,7 +697,7 @@ pub unsafe fn __sift_down_8bfe(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -722,7 +722,7 @@ pub unsafe fn __sift_down_8bfe(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ControlNode>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -750,7 +750,7 @@ pub unsafe fn __sift_down_d386(__first: AtomicSlot, __comp: *mut SortIndices_Lam
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -782,7 +782,7 @@ pub unsafe fn __sift_down_d386(__first: AtomicSlot, __comp: *mut SortIndices_Lam
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -815,7 +815,7 @@ pub unsafe fn __sift_down_216b(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -840,7 +840,7 @@ pub unsafe fn __sift_down_216b(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Handle<String_>>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -873,7 +873,7 @@ pub unsafe fn __sift_down_8bfc(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -894,7 +894,7 @@ pub unsafe fn __sift_down_8bfc(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Variable>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -923,7 +923,7 @@ pub unsafe fn __sift_down_004a(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -955,7 +955,7 @@ pub unsafe fn __sift_down_004a(
             u32,
         >(__first.__Cr_op_add_isize_const_972f5(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -989,7 +989,7 @@ pub unsafe fn __sift_down_5cb0(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1014,7 +1014,7 @@ pub unsafe fn __sift_down_5cb0(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Cluster>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1047,7 +1047,7 @@ pub unsafe fn __sift_down_7ba9(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1075,7 +1075,7 @@ pub unsafe fn __sift_down_7ba9(
             BuiltinsSorter_BuiltinDensitySlot,
         >(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1108,7 +1108,7 @@ pub unsafe fn __sift_down_ddd2(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1134,7 +1134,7 @@ pub unsafe fn __sift_down_ddd2(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<LiftoffStackSlots_Slot>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1167,7 +1167,7 @@ pub unsafe fn __sift_down_0398(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1197,7 +1197,7 @@ pub unsafe fn __sift_down_0398(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<unique_ptr_WasmCode>(__first.offset(child)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1230,7 +1230,7 @@ pub unsafe fn __sift_down_470e(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1255,7 +1255,7 @@ pub unsafe fn __sift_down_470e(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1288,7 +1288,7 @@ pub unsafe fn __sift_down_WasmCode_ptr_ptr<T: Copy>(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1313,7 +1313,7 @@ pub unsafe fn __sift_down_WasmCode_ptr_ptr<T: Copy>(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut WasmCode>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1346,7 +1346,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_11d4b<T: Copy>(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1366,7 +1366,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_11d4b<T: Copy>(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1395,7 +1395,7 @@ pub unsafe fn __sift_down_2584(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1417,7 +1417,7 @@ pub unsafe fn __sift_down_2584(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BreakLocation>(__first.offset(child)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1446,7 +1446,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_c9ee7<T: Copy>(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1467,7 +1467,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_c9ee7<T: Copy>(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut T>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1496,7 +1496,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_74495<T: Copy>(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -1517,7 +1517,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_74495<T: Copy>(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -1546,18 +1546,24 @@ pub unsafe fn __sift_down_1a0d(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_f64(), __first.op_index(child.wrapping_add(1)).to_f64())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_f64(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f64(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_f64(), __first.op_index(__start).to_f64()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_f64(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_f64(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1568,29 +1574,32 @@ pub unsafe fn __sift_down_1a0d(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f64>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_f64(), __first.op_index(child.wrapping_add(1)).to_f64())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_14a2f(child).to_f64(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f64(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_f64(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_f64(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -1603,18 +1612,24 @@ pub unsafe fn __sift_down_5c7d(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_f32(), __first.op_index(child.wrapping_add(1)).to_f32())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_f32(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f32(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_f32(), __first.op_index(__start).to_f32()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_f32(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_f32(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1625,29 +1640,32 @@ pub unsafe fn __sift_down_5c7d(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_f32(), __first.op_index(child.wrapping_add(1)).to_f32())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_14a2f(child).to_f32(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f32(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_f32(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_f32(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -1660,18 +1678,24 @@ pub unsafe fn __sift_down_1075(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_i32(), __first.op_index(child.wrapping_add(1)).to_i32())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_i32(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i32(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_i32(), __first.op_index(__start).to_i32()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_i32(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_i32(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1682,29 +1706,32 @@ pub unsafe fn __sift_down_1075(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_i32(), __first.op_index(child.wrapping_add(1)).to_i32())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_14a2f(child).to_i32(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i32(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_i32(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_i32(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -1717,18 +1744,24 @@ pub unsafe fn __sift_down_bf2b(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_isize(), __first.op_index(child.wrapping_add(1)).to_isize())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_isize(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_isize(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_isize(), __first.op_index(__start).to_isize()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_isize(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_isize(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1739,32 +1772,32 @@ pub unsafe fn __sift_down_bf2b(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<isize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && rt::known(*__comp)(
-                __first.op_index(child).to_isize(),
-                __first.op_index(child.wrapping_add(1)).to_isize(),
+                __first.internal_op_index_i32_const_14a2f(child).to_isize(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_isize(),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_isize(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_isize(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -1777,18 +1810,24 @@ pub unsafe fn __sift_down_9dd5(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_i16(), __first.op_index(child.wrapping_add(1)).to_i16())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_i16(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i16(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_i16(), __first.op_index(__start).to_i16()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_i16(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_i16(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1799,29 +1838,32 @@ pub unsafe fn __sift_down_9dd5(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_i16(), __first.op_index(child.wrapping_add(1)).to_i16())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_14a2f(child).to_i16(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i16(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_i16(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_i16(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -1834,18 +1876,24 @@ pub unsafe fn __sift_down_464c(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_i8(), __first.op_index(child.wrapping_add(1)).to_i8())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_50763(child).to_i8(),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_i8(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_i8(), __first.op_index(__start).to_i8()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_50763(child).to_i8(),
+        __first.internal_op_index_i32_const_50763(__start).to_i8(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1856,29 +1904,32 @@ pub unsafe fn __sift_down_464c(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_i8(), __first.op_index(child.wrapping_add(1)).to_i8())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_50763(child).to_i8(),
+                __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_i8(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_i8(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_50763(child).to_i8(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -1891,18 +1942,24 @@ pub unsafe fn __sift_down_d169(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_u8(), __first.op_index(child.wrapping_add(1)).to_u8())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_50763(child).to_u8(),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_u8(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_u8(), __first.op_index(__start).to_u8()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_50763(child).to_u8(),
+        __first.internal_op_index_i32_const_50763(__start).to_u8(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1913,29 +1970,32 @@ pub unsafe fn __sift_down_d169(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_u8(), __first.op_index(child.wrapping_add(1)).to_u8())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_50763(child).to_u8(),
+                __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_u8(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_u8(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_50763(child).to_u8(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -1948,18 +2008,24 @@ pub unsafe fn __sift_down_94f7(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_u32(), __first.op_index(child.wrapping_add(1)).to_u32())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_u32(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u32(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_u32(), __first.op_index(__start).to_u32()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_u32(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_u32(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -1970,29 +2036,32 @@ pub unsafe fn __sift_down_94f7(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_u32(), __first.op_index(child.wrapping_add(1)).to_u32())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_14a2f(child).to_u32(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u32(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_u32(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_u32(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -2005,18 +2074,24 @@ pub unsafe fn __sift_down_3804(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_usize(), __first.op_index(child.wrapping_add(1)).to_usize())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_usize(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_usize(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_usize(), __first.op_index(__start).to_usize()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_usize(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_usize(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -2027,32 +2102,32 @@ pub unsafe fn __sift_down_3804(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<usize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && rt::known(*__comp)(
-                __first.op_index(child).to_usize(),
-                __first.op_index(child.wrapping_add(1)).to_usize(),
+                __first.internal_op_index_i32_const_14a2f(child).to_usize(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_usize(),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_usize(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_usize(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -2065,7 +2140,7 @@ pub unsafe fn __sift_down_59f4(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2089,7 +2164,7 @@ pub unsafe fn __sift_down_59f4(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f64>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2121,7 +2196,7 @@ pub unsafe fn __sift_down_af0f(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2145,7 +2220,7 @@ pub unsafe fn __sift_down_af0f(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2177,7 +2252,7 @@ pub unsafe fn __sift_down_3361(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2198,7 +2273,7 @@ pub unsafe fn __sift_down_3361(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2227,7 +2302,7 @@ pub unsafe fn __sift_down_11cc(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2248,7 +2323,7 @@ pub unsafe fn __sift_down_11cc(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<isize>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2277,7 +2352,7 @@ pub unsafe fn __sift_down_343b(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2298,7 +2373,7 @@ pub unsafe fn __sift_down_343b(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i16>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2327,7 +2402,7 @@ pub unsafe fn __sift_down_f65e(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2348,7 +2423,7 @@ pub unsafe fn __sift_down_f65e(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i8>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2377,7 +2452,7 @@ pub unsafe fn __sift_down_8afa(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2398,7 +2473,7 @@ pub unsafe fn __sift_down_8afa(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u8>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2427,7 +2502,7 @@ pub unsafe fn __sift_down_f13a(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2448,7 +2523,7 @@ pub unsafe fn __sift_down_f13a(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2477,7 +2552,7 @@ pub unsafe fn __sift_down_866c(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2498,7 +2573,7 @@ pub unsafe fn __sift_down_866c(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<usize>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2527,18 +2602,24 @@ pub unsafe fn __sift_down_6e57(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
-        && rt::known(*__comp)(__first.op_index(child).to_u16(), __first.op_index(child.wrapping_add(1)).to_u16())
+        && rt::known(*__comp)(
+            __first.internal_op_index_i32_const_14a2f(child).to_u16(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u16(),
+        )
     {
         // right-child exists and is greater than left-child
         child = child.wrapping_add(1);
     }
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_u16(), __first.op_index(__start).to_u16()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_u16(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_u16(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -2549,29 +2630,32 @@ pub unsafe fn __sift_down_6e57(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
-            && rt::known(*__comp)(__first.op_index(child).to_u16(), __first.op_index(child.wrapping_add(1)).to_u16())
+            && rt::known(*__comp)(
+                __first.internal_op_index_i32_const_14a2f(child).to_u16(),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u16(),
+            )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_u16(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_u16(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -2584,7 +2668,7 @@ pub unsafe fn __sift_down_7720(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2612,7 +2696,7 @@ pub unsafe fn __sift_down_7720(
             *const CompilationDependency,
         >(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2644,7 +2728,7 @@ pub unsafe fn __sift_down_0f57(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2668,7 +2752,7 @@ pub unsafe fn __sift_down_0f57(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, usize>>(__first.offset(child)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2697,7 +2781,7 @@ pub unsafe fn __sift_down_f8fa(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2730,7 +2814,7 @@ pub unsafe fn __sift_down_f8fa(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first.offset(child)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2762,7 +2846,7 @@ pub unsafe fn __sift_down_a69f(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -2789,7 +2873,7 @@ pub unsafe fn __sift_down_a69f(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -2818,14 +2902,14 @@ pub unsafe fn __sift_down_55f6(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -2833,8 +2917,8 @@ pub unsafe fn __sift_down_55f6(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -2846,32 +2930,32 @@ pub unsafe fn __sift_down_55f6(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f64>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_f64(__first.op_index(child), top) {
+        if (*__comp).call_Reference_f64(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -2884,14 +2968,14 @@ pub unsafe fn __sift_down_203a(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -2899,8 +2983,8 @@ pub unsafe fn __sift_down_203a(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -2912,32 +2996,32 @@ pub unsafe fn __sift_down_203a(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_f32(__first.op_index(child), top) {
+        if (*__comp).call_Reference_f32(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -2950,14 +3034,14 @@ pub unsafe fn __sift_down_8370(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -2965,8 +3049,8 @@ pub unsafe fn __sift_down_8370(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -2978,32 +3062,32 @@ pub unsafe fn __sift_down_8370(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_i32(__first.op_index(child), top) {
+        if (*__comp).call_Reference_i32(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -3016,14 +3100,14 @@ pub unsafe fn __sift_down_6792(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -3031,8 +3115,8 @@ pub unsafe fn __sift_down_6792(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -3044,32 +3128,32 @@ pub unsafe fn __sift_down_6792(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<isize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_isize(__first.op_index(child), top) {
+        if (*__comp).call_Reference_isize(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -3082,14 +3166,14 @@ pub unsafe fn __sift_down_402a(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -3097,8 +3181,8 @@ pub unsafe fn __sift_down_402a(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -3110,32 +3194,32 @@ pub unsafe fn __sift_down_402a(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_i16(__first.op_index(child), top) {
+        if (*__comp).call_Reference_i16(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -3148,14 +3232,14 @@ pub unsafe fn __sift_down_13a6(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_50763(child),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -3163,8 +3247,8 @@ pub unsafe fn __sift_down_13a6(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_50763(child),
+        __first.internal_op_index_i32_const_50763(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -3176,32 +3260,32 @@ pub unsafe fn __sift_down_13a6(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_50763(child),
+                __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_i8(__first.op_index(child), top) {
+        if (*__comp).call_Reference_i8(__first.internal_op_index_i32_const_50763(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -3214,14 +3298,14 @@ pub unsafe fn __sift_down_b29b(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_50763(child),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -3229,8 +3313,8 @@ pub unsafe fn __sift_down_b29b(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_50763(child),
+        __first.internal_op_index_i32_const_50763(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -3242,32 +3326,32 @@ pub unsafe fn __sift_down_b29b(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_50763(child),
+                __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_u8(__first.op_index(child), top) {
+        if (*__comp).call_Reference_u8(__first.internal_op_index_i32_const_50763(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -3280,14 +3364,14 @@ pub unsafe fn __sift_down_5999(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -3295,8 +3379,8 @@ pub unsafe fn __sift_down_5999(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -3308,32 +3392,32 @@ pub unsafe fn __sift_down_5999(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_u32(__first.op_index(child), top) {
+        if (*__comp).call_Reference_u32(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -3346,14 +3430,14 @@ pub unsafe fn __sift_down_a177(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -3361,8 +3445,8 @@ pub unsafe fn __sift_down_a177(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -3374,32 +3458,32 @@ pub unsafe fn __sift_down_a177(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<usize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_usize(__first.op_index(child), top) {
+        if (*__comp).call_Reference_usize(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -3412,14 +3496,14 @@ pub unsafe fn __sift_down_db13(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     if child.wrapping_add(1) < __len
         && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         )
     {
         // right-child exists and is greater than left-child
@@ -3427,8 +3511,8 @@ pub unsafe fn __sift_down_db13(
     }
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -3440,32 +3524,32 @@ pub unsafe fn __sift_down_db13(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         if child.wrapping_add(1) < __len
             && (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(
-                __first.op_index(child),
-                __first.op_index(child.wrapping_add(1)),
+                __first.internal_op_index_i32_const_14a2f(child),
+                __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
             )
         {
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if (*__comp).call_Reference_u16(__first.op_index(child), top) {
+        if (*__comp).call_Reference_u16(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -3478,7 +3562,7 @@ pub unsafe fn __sift_down_ba2f(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -3500,7 +3584,7 @@ pub unsafe fn __sift_down_ba2f(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ObjectData>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3532,7 +3616,7 @@ pub unsafe fn __sift_down_48c6(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -3551,7 +3635,7 @@ pub unsafe fn __sift_down_48c6(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Capture>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3580,7 +3664,7 @@ pub unsafe fn __sift_down_d003(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -3616,7 +3700,7 @@ pub unsafe fn __sift_down_d003(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3653,7 +3737,7 @@ pub unsafe fn __sift_down_b66e(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -3689,7 +3773,7 @@ pub unsafe fn __sift_down_b66e(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3726,7 +3810,7 @@ pub unsafe fn __sift_down_4beb(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -3745,7 +3829,7 @@ pub unsafe fn __sift_down_4beb(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut LiveRange>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3774,7 +3858,7 @@ pub unsafe fn __sift_down_5a8b(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -3799,7 +3883,7 @@ pub unsafe fn __sift_down_5a8b(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut TopLevelLiveRange>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3831,7 +3915,7 @@ pub unsafe fn __sift_down_50fb(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -3853,7 +3937,7 @@ pub unsafe fn __sift_down_50fb(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut MaglevCallSiteInfo>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3882,7 +3966,7 @@ pub unsafe fn __sift_down_56a5(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -3903,7 +3987,7 @@ pub unsafe fn __sift_down_56a5(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3926,7 +4010,7 @@ pub unsafe fn __sift_down_95c9(__first: AtomicSlot, __comp: *mut SortIndices_Lam
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -3954,7 +4038,7 @@ pub unsafe fn __sift_down_95c9(__first: AtomicSlot, __comp: *mut SortIndices_Lam
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -3982,7 +4066,7 @@ pub unsafe fn __sift_down_f6d3(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4010,7 +4094,7 @@ pub unsafe fn __sift_down_f6d3(
             u32,
         >(__first.__Cr_op_add_isize_const_972f5(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4039,7 +4123,7 @@ pub unsafe fn __sift_down_dafd(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4060,7 +4144,7 @@ pub unsafe fn __sift_down_dafd(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4088,7 +4172,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_6a5ab<T: Copy>(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4106,7 +4190,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_6a5ab<T: Copy>(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4131,17 +4215,20 @@ pub unsafe fn __sift_down_751c(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_f64(),
-        __first.op_index(child.wrapping_add(1)).to_f64(),
+        __first.internal_op_index_i32_const_14a2f(child).to_f64(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f64(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_f64(), __first.op_index(__start).to_f64()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_f64(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_f64(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4152,27 +4239,27 @@ pub unsafe fn __sift_down_751c(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f64>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_f64(),
-            __first.op_index(child.wrapping_add(1)).to_f64(),
+            __first.internal_op_index_i32_const_14a2f(child).to_f64(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f64(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_f64(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_f64(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -4185,17 +4272,20 @@ pub unsafe fn __sift_down_5512(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_f32(),
-        __first.op_index(child.wrapping_add(1)).to_f32(),
+        __first.internal_op_index_i32_const_14a2f(child).to_f32(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f32(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_f32(), __first.op_index(__start).to_f32()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_f32(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_f32(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4206,27 +4296,27 @@ pub unsafe fn __sift_down_5512(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_f32(),
-            __first.op_index(child.wrapping_add(1)).to_f32(),
+            __first.internal_op_index_i32_const_14a2f(child).to_f32(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_f32(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_f32(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_f32(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -4239,17 +4329,20 @@ pub unsafe fn __sift_down_561d(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_i32(),
-        __first.op_index(child.wrapping_add(1)).to_i32(),
+        __first.internal_op_index_i32_const_14a2f(child).to_i32(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i32(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_i32(), __first.op_index(__start).to_i32()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_i32(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_i32(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4260,27 +4353,27 @@ pub unsafe fn __sift_down_561d(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_i32(),
-            __first.op_index(child.wrapping_add(1)).to_i32(),
+            __first.internal_op_index_i32_const_14a2f(child).to_i32(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i32(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_i32(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_i32(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -4293,17 +4386,20 @@ pub unsafe fn __sift_down_80f3(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_isize(),
-        __first.op_index(child.wrapping_add(1)).to_isize(),
+        __first.internal_op_index_i32_const_14a2f(child).to_isize(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_isize(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_isize(), __first.op_index(__start).to_isize()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_isize(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_isize(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4314,27 +4410,27 @@ pub unsafe fn __sift_down_80f3(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<isize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_isize(),
-            __first.op_index(child.wrapping_add(1)).to_isize(),
+            __first.internal_op_index_i32_const_14a2f(child).to_isize(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_isize(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_isize(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_isize(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -4347,17 +4443,20 @@ pub unsafe fn __sift_down_62d5(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_i16(),
-        __first.op_index(child.wrapping_add(1)).to_i16(),
+        __first.internal_op_index_i32_const_14a2f(child).to_i16(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i16(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_i16(), __first.op_index(__start).to_i16()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_i16(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_i16(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4368,27 +4467,27 @@ pub unsafe fn __sift_down_62d5(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_i16(),
-            __first.op_index(child.wrapping_add(1)).to_i16(),
+            __first.internal_op_index_i32_const_14a2f(child).to_i16(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_i16(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_i16(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_i16(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -4401,17 +4500,20 @@ pub unsafe fn __sift_down_ca33(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_i8(),
-        __first.op_index(child.wrapping_add(1)).to_i8(),
+        __first.internal_op_index_i32_const_50763(child).to_i8(),
+        __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_i8(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_i8(), __first.op_index(__start).to_i8()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_50763(child).to_i8(),
+        __first.internal_op_index_i32_const_50763(__start).to_i8(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4422,27 +4524,27 @@ pub unsafe fn __sift_down_ca33(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_i8(),
-            __first.op_index(child.wrapping_add(1)).to_i8(),
+            __first.internal_op_index_i32_const_50763(child).to_i8(),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_i8(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_i8(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_50763(child).to_i8(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -4455,17 +4557,20 @@ pub unsafe fn __sift_down_c293(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_u8(),
-        __first.op_index(child.wrapping_add(1)).to_u8(),
+        __first.internal_op_index_i32_const_50763(child).to_u8(),
+        __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_u8(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_u8(), __first.op_index(__start).to_u8()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_50763(child).to_u8(),
+        __first.internal_op_index_i32_const_50763(__start).to_u8(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4476,27 +4581,27 @@ pub unsafe fn __sift_down_c293(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_u8(),
-            __first.op_index(child.wrapping_add(1)).to_u8(),
+            __first.internal_op_index_i32_const_50763(child).to_u8(),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)).to_u8(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_u8(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_50763(child).to_u8(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -4509,17 +4614,20 @@ pub unsafe fn __sift_down_36bd(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_u32(),
-        __first.op_index(child.wrapping_add(1)).to_u32(),
+        __first.internal_op_index_i32_const_14a2f(child).to_u32(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u32(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_u32(), __first.op_index(__start).to_u32()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_u32(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_u32(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4530,27 +4638,27 @@ pub unsafe fn __sift_down_36bd(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_u32(),
-            __first.op_index(child.wrapping_add(1)).to_u32(),
+            __first.internal_op_index_i32_const_14a2f(child).to_u32(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u32(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_u32(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_u32(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -4563,17 +4671,20 @@ pub unsafe fn __sift_down_b673(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_usize(),
-        __first.op_index(child.wrapping_add(1)).to_usize(),
+        __first.internal_op_index_i32_const_14a2f(child).to_usize(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_usize(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_usize(), __first.op_index(__start).to_usize()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_usize(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_usize(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -4584,27 +4695,27 @@ pub unsafe fn __sift_down_b673(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<usize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_usize(),
-            __first.op_index(child.wrapping_add(1)).to_usize(),
+            __first.internal_op_index_i32_const_14a2f(child).to_usize(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_usize(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_usize(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_usize(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -4617,7 +4728,7 @@ pub unsafe fn __sift_down_6057(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4637,7 +4748,7 @@ pub unsafe fn __sift_down_6057(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f64>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4664,7 +4775,7 @@ pub unsafe fn __sift_down_1c40(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4684,7 +4795,7 @@ pub unsafe fn __sift_down_1c40(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4711,7 +4822,7 @@ pub unsafe fn __sift_down_8d11(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4731,7 +4842,7 @@ pub unsafe fn __sift_down_8d11(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4758,7 +4869,7 @@ pub unsafe fn __sift_down_d319(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4778,7 +4889,7 @@ pub unsafe fn __sift_down_d319(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<isize>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4805,7 +4916,7 @@ pub unsafe fn __sift_down_55f8(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4825,7 +4936,7 @@ pub unsafe fn __sift_down_55f8(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i16>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4852,7 +4963,7 @@ pub unsafe fn __sift_down_9196(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4872,7 +4983,7 @@ pub unsafe fn __sift_down_9196(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i8>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4899,7 +5010,7 @@ pub unsafe fn __sift_down_d51a(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4919,7 +5030,7 @@ pub unsafe fn __sift_down_d51a(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u8>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4946,7 +5057,7 @@ pub unsafe fn __sift_down_4ac2(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -4966,7 +5077,7 @@ pub unsafe fn __sift_down_4ac2(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -4993,7 +5104,7 @@ pub unsafe fn __sift_down_812c(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -5013,7 +5124,7 @@ pub unsafe fn __sift_down_812c(
         *__first.offset(__start) =
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<usize>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -5040,17 +5151,20 @@ pub unsafe fn __sift_down_31fe(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add(rt::known(*__comp)(
-        __first.op_index(child).to_u16(),
-        __first.op_index(child.wrapping_add(1)).to_u16(),
+        __first.internal_op_index_i32_const_14a2f(child).to_u16(),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u16(),
     ) as i32);
     // check if we are in heap-order
-    if rt::known(*__comp)(__first.op_index(child).to_u16(), __first.op_index(__start).to_u16()) {
+    if rt::known(*__comp)(
+        __first.internal_op_index_i32_const_14a2f(child).to_u16(),
+        __first.internal_op_index_i32_const_14a2f(__start).to_u16(),
+    ) {
         // we are, __start is larger than its largest child
         return;
     }
@@ -5061,27 +5175,27 @@ pub unsafe fn __sift_down_31fe(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add(rt::known(*__comp)(
-            __first.op_index(child).to_u16(),
-            __first.op_index(child.wrapping_add(1)).to_u16(),
+            __first.internal_op_index_i32_const_14a2f(child).to_u16(),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)).to_u16(),
         ) as i32);
         // check if we are in heap-order
-        if rt::known(*__comp)(__first.op_index(child).to_u16(), top) {
+        if rt::known(*__comp)(__first.internal_op_index_i32_const_14a2f(child).to_u16(), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5094,19 +5208,19 @@ pub unsafe fn __sift_down_635d(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5118,27 +5232,27 @@ pub unsafe fn __sift_down_635d(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f64>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_f64(__first.op_index(child), top) {
+        if (*__comp).call_Reference_f64(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f64>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5151,19 +5265,19 @@ pub unsafe fn __sift_down_4e10(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5175,27 +5289,27 @@ pub unsafe fn __sift_down_4e10(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<f32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_f32(__first.op_index(child), top) {
+        if (*__comp).call_Reference_f32(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<f32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5208,19 +5322,19 @@ pub unsafe fn __sift_down_adf1(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5232,27 +5346,27 @@ pub unsafe fn __sift_down_adf1(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_i32(__first.op_index(child), top) {
+        if (*__comp).call_Reference_i32(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5265,19 +5379,19 @@ pub unsafe fn __sift_down_253c(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5289,27 +5403,27 @@ pub unsafe fn __sift_down_253c(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<isize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_isize(__first.op_index(child), top) {
+        if (*__comp).call_Reference_isize(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<isize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5322,19 +5436,19 @@ pub unsafe fn __sift_down_ea4f(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5346,27 +5460,27 @@ pub unsafe fn __sift_down_ea4f(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_i16(__first.op_index(child), top) {
+        if (*__comp).call_Reference_i16(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5379,19 +5493,19 @@ pub unsafe fn __sift_down_0d45(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_50763(child),
+        __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_50763(child),
+        __first.internal_op_index_i32_const_50763(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5403,27 +5517,27 @@ pub unsafe fn __sift_down_0d45(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<i8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_50763(child),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_i8(__first.op_index(child), top) {
+        if (*__comp).call_Reference_i8(__first.internal_op_index_i32_const_50763(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<i8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -5436,19 +5550,19 @@ pub unsafe fn __sift_down_0093(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_50763(child),
+        __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_50763(child),
+        __first.internal_op_index_i32_const_50763(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5460,27 +5574,27 @@ pub unsafe fn __sift_down_0093(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u8>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_50763(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_50763(child),
+            __first.internal_op_index_i32_const_50763(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_u8(__first.op_index(child), top) {
+        if (*__comp).call_Reference_u8(__first.internal_op_index_i32_const_50763(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u8>::op_assign(&mut __first.internal_op_index_i32_const_50763(__start), top);
 }
 
 #[inline]
@@ -5493,19 +5607,19 @@ pub unsafe fn __sift_down_c1d0(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5517,27 +5631,27 @@ pub unsafe fn __sift_down_c1d0(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u32>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_u32(__first.op_index(child), top) {
+        if (*__comp).call_Reference_u32(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u32>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5550,19 +5664,19 @@ pub unsafe fn __sift_down_5eef(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5574,27 +5688,27 @@ pub unsafe fn __sift_down_5eef(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<usize>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(child as u32),
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_usize(__first.op_index(child), top) {
+        if (*__comp).call_Reference_usize(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<usize>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5607,19 +5721,19 @@ pub unsafe fn __sift_down_ecb5(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
     // right-child exists and is greater than left-child
     child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(
-        __first.op_index(child),
-        __first.op_index(child.wrapping_add(1)),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
     ) as i32);
     // check if we are in heap-order
     if (*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(
-        __first.op_index(child),
-        __first.op_index(__start),
+        __first.internal_op_index_i32_const_14a2f(child),
+        __first.internal_op_index_i32_const_14a2f(__start),
     ) {
         // we are, __start is larger than its largest child
         return;
@@ -5631,27 +5745,27 @@ pub unsafe fn __sift_down_ecb5(
     loop {
         // we are not in heap-order, swap the parent with its largest child
         UnalignedSlot_Reference::<u16>::op_assign_Reference_ref(
-            &mut __first.op_index(__start),
+            &mut __first.internal_op_index_i32_const_14a2f(__start),
             _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first.base.internal_op_add_u32_const_e0e13::<{
                 SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c
             }>(child as u32)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
         child = 2i32.wrapping_mul(child).wrapping_add(1);
         child = child.wrapping_add((*__comp).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(
-            __first.op_index(child),
-            __first.op_index(child.wrapping_add(1)),
+            __first.internal_op_index_i32_const_14a2f(child),
+            __first.internal_op_index_i32_const_14a2f(child.wrapping_add(1)),
         ) as i32);
         // check if we are in heap-order
-        if (*__comp).call_Reference_u16(__first.op_index(child), top) {
+        if (*__comp).call_Reference_u16(__first.internal_op_index_i32_const_14a2f(child), top) {
             break;
         }
     }
-    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.op_index(__start), top);
+    UnalignedSlot_Reference::<u16>::op_assign(&mut __first.internal_op_index_i32_const_14a2f(__start), top);
 }
 
 #[inline]
@@ -5664,7 +5778,7 @@ pub unsafe fn __sift_down_6037(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -5696,7 +5810,7 @@ pub unsafe fn __sift_down_6037(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -5728,7 +5842,7 @@ pub unsafe fn __sift_down_f0fa(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -5760,7 +5874,7 @@ pub unsafe fn __sift_down_f0fa(
             ),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -5792,7 +5906,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_3019(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -5827,7 +5941,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_3019(
             _IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<LoopInfo>(__first.offset(child)),
         );
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -5860,7 +5974,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_39ed(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -5881,7 +5995,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_39ed(
         *__first.offset(__start) =
             *_IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<i32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -5910,7 +6024,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_b8c1(
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
-    if __len < 2 || __len.wrapping_sub(2) / 2 < child {
+    if __len < 2 || (__len - 2) / 2 < child {
         return;
     }
     child = 2isize.wrapping_mul(child).wrapping_add(1);
@@ -5928,7 +6042,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_b8c1(
         *__first.offset(__start) =
             *_IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<i32>(__first.offset(child));
         __start = child;
-        if __len.wrapping_sub(2) / 2 < child {
+        if (__len - 2) / 2 < child {
             break;
         }
         // recompute the child based off of the updated parent
@@ -6279,8 +6393,8 @@ pub unsafe fn __floyd_sift_down_200e(__first: AtomicSlot, __comp: *mut SortIndic
     let mut child_i = __first;
     let mut child: i32 = 0;
     loop {
-        <SlotBase<AtomicSlot, u32>>::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
             child.wrapping_add(1) as u32,
         );
         child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -6292,8 +6406,8 @@ pub unsafe fn __floyd_sift_down_200e(__first: AtomicSlot, __comp: *mut SortIndic
             )
         {
             // right-child exists and is greater than left-child
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
             );
             child = child.wrapping_add(1);
         }
@@ -7865,8 +7979,8 @@ pub unsafe fn __floyd_sift_down_2467(
     let mut child_i = __first;
     let mut child: i32 = 0;
     loop {
-        <SlotBase<AtomicSlot, u32>>::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
             child.wrapping_add(1) as u32,
         );
         child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -7878,8 +7992,8 @@ pub unsafe fn __floyd_sift_down_2467(
             )
         {
             // right-child exists and is greater than left-child
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
             );
             child = child.wrapping_add(1);
         }
@@ -7906,8 +8020,8 @@ pub unsafe fn __floyd_sift_down_c0cc(
     let mut child_i = __first;
     let mut child: i32 = 0;
     loop {
-        <SlotBase<AtomicSlot, u32>>::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
             child.wrapping_add(1) as u32,
         );
         child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -7919,8 +8033,8 @@ pub unsafe fn __floyd_sift_down_c0cc(
             )
         {
             // right-child exists and is greater than left-child
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
             );
             child = child.wrapping_add(1);
         }

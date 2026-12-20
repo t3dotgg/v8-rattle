@@ -103,9 +103,9 @@ impl Regexp_ParseState {
 }
 
 /// Pseudo-operators - only on parse stack.
-pub const kLeftParen: RegexpOp = (kMaxRegexpOp as i32 + 1) as RegexpOp;
+pub const kLeftParen: RegexpOp = kMaxRegexpOp.wrapping_add(1);
 
-pub const kVerticalBar: RegexpOp = (kMaxRegexpOp as i32 + 2) as RegexpOp;
+pub const kVerticalBar: RegexpOp = kMaxRegexpOp.wrapping_add(2);
 
 impl Regexp_ParseState {
     pub unsafe fn ctor(
@@ -201,13 +201,13 @@ impl Regexp_ParseState {
                 .lo;
                 if b'A' as i32 <= r
                     && r <= b'Z' as i32
-                    && CharClassBuilder::Contains((*re).ccb_, r.wrapping_add(b'a' as i32).wrapping_sub(b'A' as i32))
+                    && CharClassBuilder::Contains((*re).ccb_, r + b'a' as i32 - b'A' as i32)
                 {
                     Regexp::Decref(re);
                     let p_2 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
                     Regexp::ctor(p_2, kRegexpLiteral, op_or((*this).flags_, Regexp::FoldCase));
                     re = p_2;
-                    *(*re).rune_() = r.wrapping_add(b'a' as i32).wrapping_sub(b'A' as i32);
+                    *(*re).rune_() = r + b'a' as i32 - b'A' as i32;
                 }
             }
         }
@@ -237,8 +237,8 @@ pub unsafe fn LookupCaseFold(mut f: *const CaseFold, mut n: i32, r: i32) -> *con
         if r < (*f.offset(m as isize)).lo {
             n = m;
         } else {
-            f = f.offset(m.wrapping_add(1) as isize);
-            n = n.wrapping_sub(m.wrapping_add(1));
+            f = f.offset((m + 1) as isize);
+            n = n.wrapping_sub(m + 1);
         }
     }
     // There is no entry that contains r, but f points
@@ -308,18 +308,10 @@ pub unsafe fn AddFoldedRangeLatin1(cc: *mut CharClassBuilder, mut lo: i32, hi: i
     while lo <= hi {
         CharClassBuilder::AddRange(cc, lo, lo);
         if b'A' as i32 <= lo && lo <= b'Z' as i32 {
-            CharClassBuilder::AddRange(
-                cc,
-                lo.wrapping_sub(b'A' as i32).wrapping_add(b'a' as i32),
-                lo.wrapping_sub(b'A' as i32).wrapping_add(b'a' as i32),
-            );
+            CharClassBuilder::AddRange(cc, lo - b'A' as i32 + b'a' as i32, lo - b'A' as i32 + b'a' as i32);
         }
         if b'a' as i32 <= lo && lo <= b'z' as i32 {
-            CharClassBuilder::AddRange(
-                cc,
-                lo.wrapping_sub(b'a' as i32).wrapping_add(b'A' as i32),
-                lo.wrapping_sub(b'a' as i32).wrapping_add(b'A' as i32),
-            );
+            CharClassBuilder::AddRange(cc, lo - b'a' as i32 + b'A' as i32, lo - b'a' as i32 + b'A' as i32);
         }
         lo = lo.wrapping_add(1);
     }
@@ -344,7 +336,7 @@ pub unsafe fn AddFoldedRange(cc: *mut CharClassBuilder, mut lo: i32, hi: i32, de
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                 LogMessage::InternalStream(t_1.live()),
-                c"AddFoldedRange recurses too much.".as_ptr() as *const [i8; 34],
+                rt::literal(b"AddFoldedRange recurses too much.\0"),
             ));
         }
         return;
@@ -390,7 +382,7 @@ pub unsafe fn AddFoldedRange(cc: *mut CharClassBuilder, mut lo: i32, hi: i32, de
                 hi1 = hi1.wrapping_add((*f).delta);
             }
         }
-        AddFoldedRange(cc, lo1, hi1, depth.wrapping_add(1));
+        AddFoldedRange(cc, lo1, hi1, depth + 1);
         // Pick up where this fold left off.
         lo = (*f).hi.wrapping_add(1);
     }
@@ -617,7 +609,7 @@ impl RepetitionWalker {
                 m = Regexp::min(re);
             }
             if m > 0 {
-                arg = rt::div(arg, m);
+                arg /= m;
             }
         }
         arg
@@ -653,7 +645,7 @@ impl RepetitionWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<36>(
                 LogMessage::InternalStream(t_1.live()),
-                c"RepetitionWalker::ShortVisit called".as_ptr() as *const [i8; 36],
+                rt::literal(b"RepetitionWalker::ShortVisit called\0"),
             ));
         }
         0
@@ -890,7 +882,7 @@ impl Regexp {
             rt::memmove(
                 sub as *mut rt::c_void,
                 sub.add(1) as *const rt::c_void,
-                ((*re).nsub_ as usize).wrapping_mul(size_of::<*mut Self>()),
+                (*re).nsub_ as usize * size_of::<*mut Self>(),
             );
             return re;
         }
@@ -934,7 +926,7 @@ impl Regexp {
         while Self::op(re) == kRegexpConcat {
             if d < rt::len(&raw const stk) {
                 let v_1 = d;
-                d = v_1.wrapping_add(1);
+                d += 1;
                 *(&raw mut stk as *mut *mut Self).add(v_1) = re;
             }
             re = *Self::sub(re).add(0);
@@ -974,7 +966,7 @@ impl Regexp {
         }
         // If re is now empty, concatenations might simplify too.
         while d > 0 {
-            d = d.wrapping_sub(1);
+            d -= 1;
             re = *(&raw mut stk as *mut *mut Self).add(d);
             let sub = Self::sub(re);
             if Self::op(*sub.add(0)) == kRegexpEmptyMatch {
@@ -995,7 +987,7 @@ impl Regexp {
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                                 LogMessage::op_shl_i8_array_ref::<11>(
                                     LogMessage::InternalStream(t_5.live()),
-                                    c"Concat of ".as_ptr() as *const [i8; 11],
+                                    rt::literal(b"Concat of \0"),
                                 ),
                                 Self::nsub(re),
                             ));
@@ -1016,7 +1008,7 @@ impl Regexp {
                         rt::memmove(
                             sub as *mut rt::c_void,
                             sub.add(1) as *const rt::c_void,
-                            ((*re).nsub_ as usize).wrapping_mul(size_of::<*mut Self>()),
+                            (*re).nsub_ as usize * size_of::<*mut Self>(),
                         );
                     }
                 }
@@ -1174,7 +1166,7 @@ impl Regexp {
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                                 LogMessage::op_shl_i8_array_ref::<16>(
                                     LogMessage::InternalStream(t_4.live()),
-                                    c"unknown round: ".as_ptr() as *const [i8; 16],
+                                    rt::literal(b"unknown round: \0"),
                                 ),
                                 *round,
                             ));
@@ -1191,7 +1183,7 @@ impl Regexp {
                                 out = v_7.wrapping_add(1);
                                 v_7
                             } as isize) = *(*sub).offset(i as isize);
-                            i = i.wrapping_add(1);
+                            i += 1;
                         }
                     }
                 }
@@ -1240,7 +1232,7 @@ impl Regexp {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
                         LogMessage::op_shl_i8_array_ref::<16>(
                             LogMessage::InternalStream(t_9.live()),
-                            c"unknown round: ".as_ptr() as *const [i8; 16],
+                            rt::literal(b"unknown round: \0"),
                         ),
                         *round,
                     ));
@@ -1279,7 +1271,7 @@ impl FactorAlternationImpl {
                             && same < nrune_i
                             && *rune.offset(same as isize) == *rune_i.offset(same as isize)
                         {
-                            same = same.wrapping_add(1);
+                            same += 1;
                         }
                         if same > 0 {
                             // Matches at least one rune in current range.  Keep going around.
@@ -1469,11 +1461,11 @@ impl FactorAlternationImpl {
                                         LogMessage::op_shl_T(
                                             LogMessage::op_shl_i8_array_ref::<21>(
                                                 LogMessage::InternalStream(t_1.live()),
-                                                c"RE2: unexpected op: ".as_ptr() as *const [i8; 21],
+                                                rt::literal(b"RE2: unexpected op: \0"),
                                             ),
                                             &Regexp::op(re),
                                         ),
-                                        c" ".as_ptr() as *const [i8; 2],
+                                        rt::literal(b" \0"),
                                     ),
                                     {
                                         Regexp::ToString(t_2.p(), re);
@@ -1531,7 +1523,7 @@ impl Regexp_ParseState {
             return;
         }
         // Construct op (alternation or concatenation), flattening op of op.
-        let mut subs = PODArray::<*mut Regexp>::new_i32(n);
+        let mut subs = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(n);
         let _subs = rt::guard(&raw mut subs);
         next = std::ptr::null_mut::<Regexp>();
         let mut i = n;
@@ -1540,13 +1532,13 @@ impl Regexp_ParseState {
             next = (*sub).down_;
             if (*sub).op_ as i32 == op as i32 {
                 let sub_subs = Regexp::sub(sub);
-                let mut k = ((*sub).nsub_ as i32).wrapping_sub(1);
+                let mut k = (*sub).nsub_ as i32 - 1;
                 while k >= 0 {
                     *subs.op_index({
                         i = i.wrapping_sub(1);
                         i
                     }) = Regexp::Incref(*sub_subs.offset(k as isize));
-                    k = k.wrapping_sub(1);
+                    k -= 1;
                 }
                 Regexp::Decref(sub);
             } else {
@@ -1636,7 +1628,7 @@ impl Regexp_ParseState {
             let mut i: i32 = 0;
             while i < *(*re1).nrunes_() {
                 Regexp::AddRuneToString(re2, *(*(*re1).runes_()).offset(i as isize));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             *(*re1).nrunes_() = 0;
             let p_1 = *(*re1).runes_();
@@ -1794,13 +1786,13 @@ pub unsafe fn IsHex(c: i32) -> i32 {
 /// Convert hex digit to value.
 pub unsafe fn UnHex(c: i32) -> i32 {
     if b'0' as i32 <= c && c <= b'9' as i32 {
-        return c.wrapping_sub(b'0' as i32);
+        return c - b'0' as i32;
     }
     if b'A' as i32 <= c && c <= b'F' as i32 {
-        return c.wrapping_sub(b'A' as i32).wrapping_add(10);
+        return c - b'A' as i32 + 10;
     }
     if b'a' as i32 <= c && c <= b'f' as i32 {
-        return c.wrapping_sub(b'a' as i32).wrapping_add(10);
+        return c - b'a' as i32 + 10;
     }
     {
         rt::temp!(t_1, LogMessage);
@@ -1808,7 +1800,7 @@ pub unsafe fn UnHex(c: i32) -> i32 {
         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
             LogMessage::op_shl_i8_array_ref::<15>(
                 LogMessage::InternalStream(t_1.live()),
-                c"Bad hex digit ".as_ptr() as *const [i8; 15],
+                rt::literal(b"Bad hex digit \0"),
             ),
             c,
         ));
@@ -2068,7 +2060,7 @@ pub unsafe fn AddUGroup(cc: *mut CharClassBuilder, g: *const UGroup, sign: i32, 
                 (*(*g).r16.offset(i as isize)).hi as i32,
                 parse_flags,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < (*g).nr32 {
@@ -2078,7 +2070,7 @@ pub unsafe fn AddUGroup(cc: *mut CharClassBuilder, g: *const UGroup, sign: i32, 
                 (*(*g).r32.offset(i as isize)).hi,
                 parse_flags,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     } else {
         if op_and(parse_flags, Regexp::FoldCase) != 0 {
@@ -2105,15 +2097,10 @@ pub unsafe fn AddUGroup(cc: *mut CharClassBuilder, g: *const UGroup, sign: i32, 
         let mut i: i32 = 0;
         while i < (*g).nr16 {
             if next < (*(*g).r16.offset(i as isize)).lo as i32 {
-                CharClassBuilder::AddRangeFlags(
-                    cc,
-                    next,
-                    ((*(*g).r16.offset(i as isize)).lo as i32).wrapping_sub(1),
-                    parse_flags,
-                );
+                CharClassBuilder::AddRangeFlags(cc, next, (*(*g).r16.offset(i as isize)).lo as i32 - 1, parse_flags);
             }
-            next = ((*(*g).r16.offset(i as isize)).hi as i32).wrapping_add(1);
-            i = i.wrapping_add(1);
+            next = (*(*g).r16.offset(i as isize)).hi as i32 + 1;
+            i += 1;
         }
         let mut i: i32 = 0;
         while i < (*g).nr32 {
@@ -2126,7 +2113,7 @@ pub unsafe fn AddUGroup(cc: *mut CharClassBuilder, g: *const UGroup, sign: i32, 
                 );
             }
             next = (*(*g).r32.offset(i as isize)).hi.wrapping_add(1);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if next <= Runemax as i32 {
             CharClassBuilder::AddRangeFlags(cc, next, Runemax as i32, parse_flags);
@@ -2215,7 +2202,7 @@ pub unsafe fn ParseUnicodeGroup(
             return kParseError;
         }
         name = basic_string_view::<i8, char_traits_i8>::new_T((*s).data(), end);
-        basic_string_view::<i8, char_traits_i8>::remove_prefix(s, end.wrapping_add(1)); // with '}'
+        basic_string_view::<i8, char_traits_i8>::remove_prefix(s, end + 1); // with '}'
         if !IsValidUTF8(name, status) {
             return kParseError;
         }
@@ -2578,7 +2565,7 @@ impl Regexp_ParseState {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"Bad call to ParseState::ParsePerlFlags".as_ptr() as *const [i8; 39],
+                    rt::literal(b"Bad call to ParseState::ParsePerlFlags\0"),
                 ));
             }
             return false;

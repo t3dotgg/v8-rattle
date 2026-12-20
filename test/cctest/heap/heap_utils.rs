@@ -230,9 +230,9 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut Dire
             if !out_handles.is_null() {
                 DirectHandleVector::<FixedArray>::push_back(out_handles, fixed_array);
             }
-            available_size = available_size.wrapping_sub(kMaxRegularHeapObjectSize);
+            available_size -= kMaxRegularHeapObjectSize;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     Heap::FreeLinearAllocationAreas(heap);
     // Allocate FixedArrays in remaining free list blocks, from largest

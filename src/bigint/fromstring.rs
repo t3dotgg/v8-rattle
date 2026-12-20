@@ -25,7 +25,7 @@ impl ProcessorImpl {
         let mut i: u32 = 1;
         while i < Digits::len(&raw mut Z.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // The {FromStringAccumulator} uses stack-allocated storage for the first
         // few parts; if heap storage is used at all then all parts are copied there.
@@ -51,7 +51,7 @@ impl ProcessorImpl {
             return;
         }
         // Parts are stored on the heap.
-        for i in 1..num_heap_parts.wrapping_sub(1) {
+        for i in 1..num_heap_parts - 1 {
             MultiplySingle(Z, already_set.base, max_multiplier);
             Add(Z, GrowableDigitsVector::op_index(&raw const (*accumulator).heap_parts_, i as usize));
             RWDigits::set_len(&raw mut already_set, Digits::len(&raw mut already_set.base).wrapping_add(1));
@@ -135,11 +135,11 @@ impl ProcessorImpl {
                 if i > 2 && m_in2 != last_multiplier {
                     RWDigits_WritableDigitReference::op_assign_WritableDigitReference_ref(
                         &mut RWDigits::op_index(&raw mut new_multipliers, i),
-                        RWDigits::op_index(&raw mut new_multipliers, i.wrapping_sub(2)),
+                        RWDigits::op_index(&raw mut new_multipliers, i - 2),
                     );
                     RWDigits_WritableDigitReference::op_assign_WritableDigitReference_ref(
                         &mut RWDigits::op_index(&raw mut new_multipliers, i.wrapping_add(1)),
-                        RWDigits::op_index(&raw mut new_multipliers, i.wrapping_sub(1)),
+                        RWDigits::op_index(&raw mut new_multipliers, i - 1),
                     );
                 } else {
                     let mut m_high: usize = 0;
@@ -200,7 +200,7 @@ impl ProcessorImpl {
                 if i > 0 {
                     let mut copied = false;
                     if i > 2 {
-                        let prev_start = i.wrapping_sub(2).wrapping_mul(part_len);
+                        let prev_start = (i - 2).wrapping_mul(part_len);
                         let m_in_prev = Digits::new_Digits(multipliers.base, prev_start, part_len);
                         let m_in2_prev =
                             Digits::new_Digits(multipliers.base, prev_start.wrapping_add(part_len), part_len);
@@ -236,11 +236,11 @@ impl ProcessorImpl {
                         &mut RWDigits::op_index(&raw mut p_out, k),
                         Digits::op_index(&raw mut p_in, k),
                     );
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
                 while k < Digits::len(&raw mut p_out.base) {
                     RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut p_out, k), 0);
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
                 k = 0;
                 while k < Digits::len(&raw mut m_in) {
@@ -248,11 +248,11 @@ impl ProcessorImpl {
                         &mut RWDigits::op_index(&raw mut m_out, k),
                         Digits::op_index(&raw mut m_in, k),
                     );
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
                 while k < Digits::len(&raw mut m_out.base) {
                     RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut m_out, k), 0);
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
                 i = i.wrapping_add(2);
             }
@@ -267,7 +267,7 @@ impl ProcessorImpl {
         let mut i = part_len;
         while i < Digits::len(&raw mut Z.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -304,7 +304,7 @@ impl ProcessorImpl {
             GrowableDigitsVector::data(&raw mut (*accumulator).heap_parts_)
         } as *const usize;
         let radix = (*accumulator).radix_;
-        let char_bits = BitLength((radix as i32).wrapping_sub(1));
+        let char_bits = BitLength(radix as i32 - 1);
         let unused_last_part_bits = (*accumulator).last_multiplier_ as i32;
         let unused_part_bits: i32 = rt::rem(kDigitBits, char_bits);
         let max_part_bits = kDigitBits.wrapping_sub(unused_part_bits);
@@ -316,12 +316,12 @@ impl ProcessorImpl {
             while part_index >= 0 {
                 let a_1 = *parts.offset(part_index as isize);
                 RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, z_index), a_1);
-                part_index = part_index.wrapping_sub(1);
+                part_index -= 1;
                 z_index = z_index.wrapping_add(1);
             }
             while z_index < Digits::len(&raw mut Z.base) {
                 RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, z_index), 0);
-                z_index = z_index.wrapping_add(1);
+                z_index += 1;
             }
             return;
         }
@@ -366,7 +366,7 @@ impl ProcessorImpl {
         }
         while z_index < Digits::len(&raw mut Z.base) {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, z_index), 0);
-            z_index = z_index.wrapping_add(1);
+            z_index += 1;
         }
     }
 
@@ -378,17 +378,17 @@ impl ProcessorImpl {
                     &mut RWDigits::op_index(&raw mut Z, i),
                     *(&raw mut (*accumulator).stack_parts_ as *mut usize).offset(i as isize),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             while i < Digits::len(&raw mut Z.base) {
                 RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*accumulator).stack_parts_used_ == 0 {
             let mut i: u32 = 0;
             while i < Digits::len(&raw mut Z.base) {
                 RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if IsPowerOfTwo((*accumulator).radix_ as i32) {
             Self::FromStringBasePowerOfTwo(this, Z, accumulator);

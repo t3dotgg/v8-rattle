@@ -12,13 +12,12 @@ use crate::lib::initializer_list::initializer_list_string_view;
 use crate::lib::map::WasmCompileControlsMap;
 use crate::lib::set::set_string_view;
 use crate::src::base::lazy_instance::{
-    DefaultConstructTrait, LazyInstanceImpl_0828, LazyInstanceImpl_1469, LazyInstanceImpl_2e52, LazyInstanceImpl_3948,
-    LazyInstanceImpl_5e58, LazyInstanceImpl_7b35, LazyInstanceImpl_82f4, LazyInstanceImpl_8e6d,
+    DefaultConstructTrait, LazyInstanceImpl, LazyInstanceImpl_0828, LazyInstanceImpl_1469, LazyInstanceImpl_2e52,
+    LazyInstanceImpl_3948, LazyInstanceImpl_5e58, LazyInstanceImpl_7b35, LazyInstanceImpl_82f4, LazyInstanceImpl_8e6d,
     LazyInstanceImpl_AvailableLocales_56a3, LazyInstanceImpl_CalendarCache_b747, LazyInstanceImpl_DateFormatCache_9311,
-    LazyInstanceImpl_ICStats_713d, LazyInstanceImpl_PatternItems_025c, LazyInstanceImpl_Pattern_09c6,
-    LazyInstanceImpl_Pattern_37b9, LazyInstanceImpl_Pattern_64a7, LazyInstanceImpl_Pattern_6f6d,
-    LazyInstanceImpl_Pattern_931b, LazyInstanceImpl_UnitFactory_8ed1, LazyInstanceImpl_ae3c, LazyInstanceImpl_cbaa,
-    LazyRecursiveMutex, LeakyObject, StaticallyAllocatedInstanceTrait, ThreadSafeInitOnceTrait,
+    LazyInstanceImpl_ICStats_713d, LazyInstanceImpl_PatternItems_025c, LazyInstanceImpl_UnitFactory_8ed1,
+    LazyInstanceImpl_ae3c, LazyInstanceImpl_cbaa, LazyRecursiveMutex, LeakyObject, StaticallyAllocatedInstanceTrait,
+    ThreadSafeInitOnceTrait,
 };
 use crate::src::base::platform::mutex::RecursiveMutex;
 use crate::src::base::virtual_address_space::VirtualAddressSpace;
@@ -369,7 +368,9 @@ impl LazyInstanceImpl_ae3c {
     #[inline]
     pub unsafe fn base_Pointer_5457b(this: *mut Self) -> *mut vector_HeapBase_ptr {
         Self::base_Init_const_916a2(this);
-        StaticallyAllocatedInstanceTrait::<vector_HeapBase_ptr>::MutableInstance::<24>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<vector_HeapBase_ptr>::MutableInstance::<24>(
+            &raw mut (*this).storage_ as *mut [i8; 24],
+        )
     }
 }
 
@@ -391,7 +392,9 @@ impl LazyRecursiveMutex {
     #[inline]
     pub unsafe fn base_Pointer_b39cb(this: *mut Self) -> *mut RecursiveMutex {
         Self::base_Init_const_ea56d(this);
-        StaticallyAllocatedInstanceTrait::<RecursiveMutex>::MutableInstance::<16>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<RecursiveMutex>::MutableInstance::<16>(
+            &raw mut (*this).storage_ as *mut [i8; 16],
+        )
     }
 }
 
@@ -416,7 +419,7 @@ impl LazyInstanceImpl_7b35 {
     pub unsafe fn base_Pointer_ada78(this: *mut Self) -> *mut ResourceAvailableCurrencies {
         Self::base_Init_const_51eff(this);
         StaticallyAllocatedInstanceTrait::<ResourceAvailableCurrencies>::MutableInstance::<24>(
-            &raw mut (*this).storage_,
+            &raw mut (*this).storage_ as *mut [i8; 24],
         )
     }
 }
@@ -439,7 +442,9 @@ impl LazyInstanceImpl_CalendarCache_b747 {
     #[inline]
     pub unsafe fn base_Pointer_b1bf0(this: *mut Self) -> *mut CalendarCache {
         Self::base_Init_const_5a050(this);
-        StaticallyAllocatedInstanceTrait::<CalendarCache>::MutableInstance::<312>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<CalendarCache>::MutableInstance::<312>(
+            &raw mut (*this).storage_ as *mut [i8; 312],
+        )
     }
 }
 
@@ -463,7 +468,9 @@ impl LazyInstanceImpl_1469 {
     #[inline]
     pub unsafe fn base_Pointer_dd01c(this: *mut Self) -> *mut CollatorAvailableLocales {
         Self::base_Init_const_2c38d(this);
-        StaticallyAllocatedInstanceTrait::<CollatorAvailableLocales>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<CollatorAvailableLocales>::MutableInstance::<32>(
+            &raw mut (*this).storage_ as *mut [i8; 32],
+        )
     }
 }
 
@@ -485,7 +492,9 @@ impl LazyInstanceImpl_DateFormatCache_9311 {
     #[inline]
     pub unsafe fn base_Pointer_9b4be(this: *mut Self) -> *mut DateFormatCache {
         Self::base_Init_const_8f5cc(this);
-        StaticallyAllocatedInstanceTrait::<DateFormatCache>::MutableInstance::<312>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<DateFormatCache>::MutableInstance::<312>(
+            &raw mut (*this).storage_ as *mut [i8; 312],
+        )
     }
 }
 
@@ -510,12 +519,12 @@ impl LazyInstanceImpl_3948 {
     pub unsafe fn base_Pointer_6e111(this: *mut Self) -> *mut DateTimePatternGeneratorCache {
         Self::base_Init_const_278b6(this);
         StaticallyAllocatedInstanceTrait::<DateTimePatternGeneratorCache>::MutableInstance::<312>(
-            &raw mut (*this).storage_,
+            &raw mut (*this).storage_ as *mut [i8; 312],
         )
     }
 }
 
-impl LazyInstanceImpl_Pattern_09c6 {
+impl LazyInstanceImpl<Pattern, H11Trait> {
     #[inline]
     pub unsafe fn base_InitInstance_void_ptr_96334(storage: *mut rt::c_void) {
         StaticallyAllocatedInstanceTrait::<Pattern>::InitStorageUsingTrait_H11Trait(storage as *mut [i8; 32]);
@@ -533,11 +542,11 @@ impl LazyInstanceImpl_Pattern_09c6 {
     #[inline]
     pub unsafe fn base_Pointer_650c5(this: *mut Self) -> *mut Pattern {
         Self::base_Init_const_304bf(this);
-        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_ as *mut [i8; 32])
     }
 }
 
-impl LazyInstanceImpl_Pattern_931b {
+impl LazyInstanceImpl<Pattern, H12Trait> {
     #[inline]
     pub unsafe fn base_InitInstance_void_ptr_00caf(storage: *mut rt::c_void) {
         StaticallyAllocatedInstanceTrait::<Pattern>::InitStorageUsingTrait_H12Trait(storage as *mut [i8; 32]);
@@ -555,11 +564,11 @@ impl LazyInstanceImpl_Pattern_931b {
     #[inline]
     pub unsafe fn base_Pointer_5cd47(this: *mut Self) -> *mut Pattern {
         Self::base_Init_const_c0a65(this);
-        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_ as *mut [i8; 32])
     }
 }
 
-impl LazyInstanceImpl_Pattern_6f6d {
+impl LazyInstanceImpl<Pattern, H23Trait> {
     #[inline]
     pub unsafe fn base_InitInstance_void_ptr_77245(storage: *mut rt::c_void) {
         StaticallyAllocatedInstanceTrait::<Pattern>::InitStorageUsingTrait_H23Trait(storage as *mut [i8; 32]);
@@ -577,11 +586,11 @@ impl LazyInstanceImpl_Pattern_6f6d {
     #[inline]
     pub unsafe fn base_Pointer_c7e86(this: *mut Self) -> *mut Pattern {
         Self::base_Init_const_c0acd(this);
-        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_ as *mut [i8; 32])
     }
 }
 
-impl LazyInstanceImpl_Pattern_37b9 {
+impl LazyInstanceImpl<Pattern, H24Trait> {
     #[inline]
     pub unsafe fn base_InitInstance_void_ptr_52b93(storage: *mut rt::c_void) {
         StaticallyAllocatedInstanceTrait::<Pattern>::InitStorageUsingTrait_H24Trait(storage as *mut [i8; 32]);
@@ -599,11 +608,11 @@ impl LazyInstanceImpl_Pattern_37b9 {
     #[inline]
     pub unsafe fn base_Pointer_f460d(this: *mut Self) -> *mut Pattern {
         Self::base_Init_const_01106(this);
-        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_ as *mut [i8; 32])
     }
 }
 
-impl LazyInstanceImpl_Pattern_64a7 {
+impl LazyInstanceImpl<Pattern, HDefaultTrait> {
     #[inline]
     pub unsafe fn base_InitInstance_void_ptr_71264(storage: *mut rt::c_void) {
         StaticallyAllocatedInstanceTrait::<Pattern>::InitStorageUsingTrait_HDefaultTrait(storage as *mut [i8; 32]);
@@ -621,7 +630,7 @@ impl LazyInstanceImpl_Pattern_64a7 {
     #[inline]
     pub unsafe fn base_Pointer_d85ad(this: *mut Self) -> *mut Pattern {
         Self::base_Init_const_be97d(this);
-        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<Pattern>::MutableInstance::<32>(&raw mut (*this).storage_ as *mut [i8; 32])
     }
 }
 
@@ -643,7 +652,9 @@ impl LazyInstanceImpl_PatternItems_025c {
     #[inline]
     pub unsafe fn base_Pointer_abaa8(this: *mut Self) -> *mut PatternItems {
         Self::base_Init_const_f175a(this);
-        StaticallyAllocatedInstanceTrait::<PatternItems>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<PatternItems>::MutableInstance::<32>(
+            &raw mut (*this).storage_ as *mut [i8; 32],
+        )
     }
 }
 
@@ -668,7 +679,7 @@ impl LazyInstanceImpl_8e6d {
     pub unsafe fn base_Pointer_2d794(this: *mut Self) -> *mut PluralRulesAvailableLocales {
         Self::base_Init_const_7745b(this);
         StaticallyAllocatedInstanceTrait::<PluralRulesAvailableLocales>::MutableInstance::<24>(
-            &raw mut (*this).storage_,
+            &raw mut (*this).storage_ as *mut [i8; 24],
         )
     }
 }
@@ -691,7 +702,9 @@ impl LazyInstanceImpl_2e52 {
     #[inline]
     pub unsafe fn base_Pointer_63e87(this: *mut Self) -> *mut SpecialTimeZoneMap {
         Self::base_Init_const_e648f(this);
-        StaticallyAllocatedInstanceTrait::<SpecialTimeZoneMap>::MutableInstance::<24>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<SpecialTimeZoneMap>::MutableInstance::<24>(
+            &raw mut (*this).storage_ as *mut [i8; 24],
+        )
     }
 }
 
@@ -713,7 +726,9 @@ impl LazyInstanceImpl_UnitFactory_8ed1 {
     #[inline]
     pub unsafe fn base_Pointer_61faa(this: *mut Self) -> *mut UnitFactory {
         Self::base_Init_const_bb425(this);
-        StaticallyAllocatedInstanceTrait::<UnitFactory>::MutableInstance::<32>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<UnitFactory>::MutableInstance::<32>(
+            &raw mut (*this).storage_ as *mut [i8; 32],
+        )
     }
 }
 
@@ -737,7 +752,7 @@ impl LazyInstanceImpl_ICStats_713d {
     #[inline]
     pub unsafe fn base_Pointer_bd6f4(this: *mut Self) -> *mut ICStats {
         Self::base_Init_const_1dec9(this);
-        StaticallyAllocatedInstanceTrait::<ICStats>::MutableInstance::<128>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<ICStats>::MutableInstance::<128>(&raw mut (*this).storage_ as *mut [i8; 128])
     }
 }
 
@@ -762,7 +777,7 @@ impl LazyInstanceImpl_5e58 {
     pub unsafe fn base_Pointer_7d5c5(this: *mut Self) -> *mut Intl_AvailableLocales<CheckCalendar> {
         Self::base_Init_const_8de9e(this);
         StaticallyAllocatedInstanceTrait::<Intl_AvailableLocales<CheckCalendar>>::MutableInstance::<24>(
-            &raw mut (*this).storage_,
+            &raw mut (*this).storage_ as *mut [i8; 24],
         )
     }
 }
@@ -787,7 +802,7 @@ impl LazyInstanceImpl_cbaa {
         this: *mut Self,
     ) -> *mut Intl_AvailableLocales<crate::src::objects::intl_objects::CheckCalendar> {
         Self::base_Init_const_edc3f(this);
-        StaticallyAllocatedInstanceTrait::<Intl_AvailableLocales<crate::src::objects::intl_objects::CheckCalendar>>::MutableInstance::<24>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<Intl_AvailableLocales<crate::src::objects::intl_objects::CheckCalendar>>::MutableInstance::<24>(&raw mut (*this).storage_ as *mut [i8; 24])
     }
 }
 
@@ -812,7 +827,7 @@ impl LazyInstanceImpl_82f4 {
     pub unsafe fn base_Pointer_24896(this: *mut Self) -> *mut Intl_AvailableLocales<CheckListPattern> {
         Self::base_Init_const_e3175(this);
         StaticallyAllocatedInstanceTrait::<Intl_AvailableLocales<CheckListPattern>>::MutableInstance::<24>(
-            &raw mut (*this).storage_,
+            &raw mut (*this).storage_ as *mut [i8; 24],
         )
     }
 }
@@ -838,7 +853,7 @@ impl LazyInstanceImpl_0828 {
     pub unsafe fn base_Pointer_3f585(this: *mut Self) -> *mut Intl_AvailableLocales<CheckNumberElements> {
         Self::base_Init_const_d6d3e(this);
         StaticallyAllocatedInstanceTrait::<Intl_AvailableLocales<CheckNumberElements>>::MutableInstance::<24>(
-            &raw mut (*this).storage_,
+            &raw mut (*this).storage_ as *mut [i8; 24],
         )
     }
 }
@@ -864,12 +879,12 @@ impl LazyInstanceImpl_AvailableLocales_56a3 {
     pub unsafe fn base_Pointer_06875(this: *mut Self) -> *mut Intl_AvailableLocales<Intl_SkipResourceCheck> {
         Self::base_Init_const_742e6(this);
         StaticallyAllocatedInstanceTrait::<Intl_AvailableLocales<Intl_SkipResourceCheck>>::MutableInstance::<24>(
-            &raw mut (*this).storage_,
+            &raw mut (*this).storage_ as *mut [i8; 24],
         )
     }
 }
 
-impl LeakyObject<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener, 8> {
+impl LeakyObject<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener> {
     #[inline]
     pub unsafe fn base_ctor_233_68d5a(this: *mut Self) {
         rt::new_at(
@@ -879,7 +894,7 @@ impl LeakyObject<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener, 8> 
     }
 }
 
-impl LeakyObject<TypeCache, 696> {
+impl LeakyObject<TypeCache> {
     #[inline]
     pub unsafe fn base_ctor_233_d9d56(this: *mut Self) { TypeCache::ctor(&raw mut (*this).storage_ as *mut TypeCache); }
 
@@ -887,14 +902,14 @@ impl LeakyObject<TypeCache, 696> {
     pub unsafe fn base_get_2f7ae(this: *mut Self) -> *const TypeCache { &raw mut (*this).storage_ as *const TypeCache }
 }
 
-impl LeakyObject<CagedHeap, 40> {
+impl LeakyObject<CagedHeap> {
     #[inline]
     pub unsafe fn ctor_PageAllocator_ref_usize_ref(this: *mut Self, args: *mut PageAllocator, args_2: usize) {
         CagedHeap::ctor(&raw mut (*this).storage_ as *mut CagedHeap, args, args_2);
     }
 }
 
-impl LeakyObject<YoungGenerationEnabler, 16> {
+impl LeakyObject<YoungGenerationEnabler> {
     #[inline]
     pub unsafe fn base_ctor_233_ccc0c(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut YoungGenerationEnabler;
@@ -903,21 +918,21 @@ impl LeakyObject<YoungGenerationEnabler, 16> {
     }
 }
 
-impl LeakyObject<InstructionTable, 6144> {
+impl LeakyObject<InstructionTable> {
     #[inline]
     pub unsafe fn base_ctor_233_1b9ab(this: *mut Self) {
         InstructionTable::ctor(&raw mut (*this).storage_ as *mut InstructionTable);
     }
 }
 
-impl LeakyObject<WasmCompileControlsMap, 24> {
+impl LeakyObject<WasmCompileControlsMap> {
     #[inline]
     pub unsafe fn base_ctor_233_05fa0(this: *mut Self) {
         WasmCompileControlsMap::ctor(&raw mut (*this).storage_ as *mut WasmCompileControlsMap);
     }
 }
 
-impl LeakyObject<set_string_view, 24> {
+impl LeakyObject<set_string_view> {
     #[inline]
     pub unsafe fn ctor_initializer_list_string_view(this: *mut Self, args: initializer_list_string_view) {
         set_string_view::ctor_initializer_list_string_view(
@@ -928,14 +943,14 @@ impl LeakyObject<set_string_view, 24> {
     }
 }
 
-impl LeakyObject<TracingController, 8> {
+impl LeakyObject<TracingController> {
     #[inline]
     pub unsafe fn base_ctor_233_9b7d5(this: *mut Self) {
         rt::new_at(&raw mut (*this).storage_ as *mut TracingController, TracingController::new());
     }
 }
 
-impl LeakyObject<crate::src::base::page_allocator::PageAllocator, 24> {
+impl LeakyObject<crate::src::base::page_allocator::PageAllocator> {
     #[inline]
     pub unsafe fn base_ctor_233_39f90(this: *mut Self) {
         crate::src::base::page_allocator::PageAllocator::ctor(
@@ -944,7 +959,7 @@ impl LeakyObject<crate::src::base::page_allocator::PageAllocator, 24> {
     }
 }
 
-impl LeakyObject<RecursiveMutex, 16> {
+impl LeakyObject<RecursiveMutex> {
     #[inline]
     pub unsafe fn base_ctor_233_b60cc(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut RecursiveMutex;
@@ -953,21 +968,21 @@ impl LeakyObject<RecursiveMutex, 16> {
     }
 }
 
-impl LeakyObject<VirtualAddressSpace, 48> {
+impl LeakyObject<VirtualAddressSpace> {
     #[inline]
     pub unsafe fn base_ctor_233_da077(this: *mut Self) {
         VirtualAddressSpace::ctor(&raw mut (*this).storage_ as *mut VirtualAddressSpace);
     }
 }
 
-impl LeakyObject<ArchDefaultRegisterConfiguration, 480> {
+impl LeakyObject<ArchDefaultRegisterConfiguration> {
     #[inline]
     pub unsafe fn base_ctor_233_74a46(this: *mut Self) {
         ArchDefaultRegisterConfiguration::ctor(&raw mut (*this).storage_ as *mut ArchDefaultRegisterConfiguration);
     }
 }
 
-impl LeakyObject<CpuProfilersManager, 48> {
+impl LeakyObject<CpuProfilersManager> {
     #[inline]
     pub unsafe fn base_ctor_233_3f226(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut CpuProfilersManager;
@@ -976,7 +991,7 @@ impl LeakyObject<CpuProfilersManager, 48> {
     }
 }
 
-impl LeakyObject<GlobalBackingStoreRegistryImpl, 48> {
+impl LeakyObject<GlobalBackingStoreRegistryImpl> {
     #[inline]
     pub unsafe fn base_ctor_233_4ba4b(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut GlobalBackingStoreRegistryImpl;
@@ -985,14 +1000,14 @@ impl LeakyObject<GlobalBackingStoreRegistryImpl, 48> {
     }
 }
 
-impl LeakyObject<PageAllocatorInitializer, 8> {
+impl LeakyObject<PageAllocatorInitializer> {
     #[inline]
     pub unsafe fn base_ctor_233_d5ee4(this: *mut Self) {
         rt::new_at(&raw mut (*this).storage_ as *mut PageAllocatorInitializer, PageAllocatorInitializer::new());
     }
 }
 
-impl LeakyObject<BasicBlockProfiler, 32> {
+impl LeakyObject<BasicBlockProfiler> {
     #[inline]
     pub unsafe fn base_ctor_233_a9f09(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut BasicBlockProfiler;
@@ -1001,14 +1016,14 @@ impl LeakyObject<BasicBlockProfiler, 32> {
     }
 }
 
-impl LeakyObject<BuiltinsCallGraph, 48> {
+impl LeakyObject<BuiltinsCallGraph> {
     #[inline]
     pub unsafe fn base_ctor_233_59a36(this: *mut Self) {
         BuiltinsCallGraph::ctor(&raw mut (*this).storage_ as *mut BuiltinsCallGraph);
     }
 }
 
-impl LeakyObject<CodeEntry, 80> {
+impl LeakyObject<CodeEntry> {
     #[inline]
     pub unsafe fn ctor_CodeTag_b1ff(
         this: *mut Self,
@@ -1035,7 +1050,7 @@ impl LeakyObject<CodeEntry, 80> {
     }
 }
 
-impl LeakyObject<CodeRangeAddressHint, 48> {
+impl LeakyObject<CodeRangeAddressHint> {
     #[inline]
     pub unsafe fn base_ctor_233_0cf91(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut CodeRangeAddressHint;
@@ -1044,7 +1059,7 @@ impl LeakyObject<CodeRangeAddressHint, 48> {
     }
 }
 
-impl LeakyObject<FutexWaitList, 520> {
+impl LeakyObject<FutexWaitList> {
     #[inline]
     pub unsafe fn base_ctor_233_6658a(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut FutexWaitList;
@@ -1053,14 +1068,14 @@ impl LeakyObject<FutexWaitList, 520> {
     }
 }
 
-impl LeakyObject<Sandbox, 104> {
+impl LeakyObject<Sandbox> {
     #[inline]
     pub unsafe fn base_ctor_233_6b80d(this: *mut Self) {
         rt::new_at(&raw mut (*this).storage_ as *mut Sandbox, Sandbox::new());
     }
 }
 
-impl LeakyObject<CommonOperatorGlobalCache, 6184> {
+impl LeakyObject<CommonOperatorGlobalCache> {
     #[inline]
     pub unsafe fn base_ctor_233_21e75(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut CommonOperatorGlobalCache;
@@ -1069,7 +1084,7 @@ impl LeakyObject<CommonOperatorGlobalCache, 6184> {
     }
 }
 
-impl LeakyObject<JSOperatorGlobalCache, 1656> {
+impl LeakyObject<JSOperatorGlobalCache> {
     #[inline]
     pub unsafe fn base_ctor_233_814c9(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut JSOperatorGlobalCache;
@@ -1078,7 +1093,7 @@ impl LeakyObject<JSOperatorGlobalCache, 1656> {
     }
 }
 
-impl LeakyObject<MachineOperatorGlobalCache, 43728> {
+impl LeakyObject<MachineOperatorGlobalCache> {
     #[inline]
     pub unsafe fn base_ctor_233_1e0f7(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut MachineOperatorGlobalCache;
@@ -1087,7 +1102,7 @@ impl LeakyObject<MachineOperatorGlobalCache, 43728> {
     }
 }
 
-impl LeakyObject<SimplifiedOperatorGlobalCache, 21160> {
+impl LeakyObject<SimplifiedOperatorGlobalCache> {
     #[inline]
     pub unsafe fn base_ctor_233_a44b2(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut SimplifiedOperatorGlobalCache;
@@ -1096,14 +1111,14 @@ impl LeakyObject<SimplifiedOperatorGlobalCache, 21160> {
     }
 }
 
-impl LeakyObject<BytecodePeepholeSequences, 144> {
+impl LeakyObject<BytecodePeepholeSequences> {
     #[inline]
     pub unsafe fn base_ctor_233_83308(this: *mut Self) {
         BytecodePeepholeSequences::ctor(&raw mut (*this).storage_ as *mut BytecodePeepholeSequences);
     }
 }
 
-impl LeakyObject<WasmCodePointerTable, 80> {
+impl LeakyObject<WasmCodePointerTable> {
     #[inline]
     pub unsafe fn base_ctor_233_97e87(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut WasmCodePointerTable;
@@ -1112,14 +1127,14 @@ impl LeakyObject<WasmCodePointerTable, 80> {
     }
 }
 
-impl LeakyObject<WasmTracesForTesting, 56> {
+impl LeakyObject<WasmTracesForTesting> {
     #[inline]
     pub unsafe fn base_ctor_233_d0465(this: *mut Self) {
         rt::new_at(&raw mut (*this).storage_ as *mut WasmTracesForTesting, WasmTracesForTesting::new());
     }
 }
 
-impl LeakyObject<SamplerManager, 48> {
+impl LeakyObject<SamplerManager> {
     #[inline]
     pub unsafe fn base_ctor_233_aba82(this: *mut Self) {
         rt::new_at(&raw mut (*this).storage_ as *mut SamplerManager, SamplerManager::new());

@@ -45,7 +45,7 @@ use crate::lib::__utility::integer_sequence::{
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
+use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector_i32, vector_u16};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::map::{__Cr_map_a2b55, __map_const_iterator, __map_iterator, map_string_usize};
 use crate::lib::set::set;
@@ -294,16 +294,16 @@ use crate::lib::__bit_reference::__bit_iterator;
 #[cfg(feature = "v8")]
 use crate::lib::__hash_table::{
     __hash_iterator_0910, __hash_iterator_0e43, __hash_iterator_1be2, __hash_iterator_2436, __hash_iterator_28a9,
-    __hash_iterator_535a, __hash_iterator_621f, __hash_iterator_65d5, __hash_iterator_7535, __hash_iterator_846e,
-    __hash_iterator_b055, __hash_iterator_b114, __hash_iterator_b36f, __hash_iterator_b9d3, __hash_iterator_ba9d,
-    __hash_iterator_cd8d, __hash_iterator_d6f5, __hash_iterator_e3ed, __hash_iterator_ffdf, __hash_node_013d,
-    __hash_node_057e, __hash_node_0605, __hash_node_0ddd, __hash_node_0e35, __hash_node_105c, __hash_node_1443,
-    __hash_node_1ab5, __hash_node_29fa, __hash_node_2e31, __hash_node_2ed0, __hash_node_301c, __hash_node_3bf9,
-    __hash_node_3fde, __hash_node_4254, __hash_node_4776, __hash_node_4798, __hash_node_4a64, __hash_node_4a94,
-    __hash_node_4d2b, __hash_node_5227, __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7,
-    __hash_node_604b, __hash_node_6213, __hash_node_639c, __hash_node_63f1, __hash_node_63ff, __hash_node_65cb,
-    __hash_node_67c9, __hash_node_6e32, __hash_node_6f99, __hash_node_7449, __hash_node_7906, __hash_node_7c43,
-    __hash_node_7c4a, __hash_node_7fb2, __hash_node_8ab7, __hash_node_8afb, __hash_node_8ce2, __hash_node_8e58,
+    __hash_iterator_322c, __hash_iterator_535a, __hash_iterator_621f, __hash_iterator_65d5, __hash_iterator_7535,
+    __hash_iterator_846e, __hash_iterator_b055, __hash_iterator_b114, __hash_iterator_b36f, __hash_iterator_b9d3,
+    __hash_iterator_ba9d, __hash_iterator_cd8d, __hash_iterator_d6f5, __hash_iterator_e3ed, __hash_iterator_ffdf,
+    __hash_node_013d, __hash_node_057e, __hash_node_0605, __hash_node_0ddd, __hash_node_0e35, __hash_node_105c,
+    __hash_node_1443, __hash_node_1ab5, __hash_node_29fa, __hash_node_2e31, __hash_node_2ed0, __hash_node_301c,
+    __hash_node_3bf9, __hash_node_3fde, __hash_node_4254, __hash_node_4776, __hash_node_4798, __hash_node_4a64,
+    __hash_node_4a94, __hash_node_4d2b, __hash_node_5227, __hash_node_54bb, __hash_node_5591, __hash_node_55d5,
+    __hash_node_5af7, __hash_node_604b, __hash_node_6213, __hash_node_639c, __hash_node_63f1, __hash_node_63ff,
+    __hash_node_65cb, __hash_node_67c9, __hash_node_6e32, __hash_node_6f99, __hash_node_7449, __hash_node_7906,
+    __hash_node_7c43, __hash_node_7c4a, __hash_node_7fb2, __hash_node_8afb, __hash_node_8ce2, __hash_node_8e58,
     __hash_node_9076, __hash_node_9117, __hash_node_911d, __hash_node_922c, __hash_node_92b2, __hash_node_9a30,
     __hash_node_9a32, __hash_node_9eb7, __hash_node_Handle_HeapObject_void_ptr, __hash_node_Handle_Module_void_ptr,
     __hash_node_Handle_String__void_ptr, __hash_node_Tagged_SourceTextModule_void_ptr, __hash_node_a67a,
@@ -362,9 +362,7 @@ use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::{
-    SmallVector_Tagged_HeapObject_1, SmallVector_u8_8, base_SmallVector_fb147, base_kInlineSize_ff5f3,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
@@ -609,7 +607,7 @@ use crate::src::maglev::maglev_ir::{
     UpdateJSArrayLength, ValueNode, VirtualObject, WeakMapPrototypeGet,
 };
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_kna_map::{KnaMap_i32_i32_4, KnaMap_iterator, maglev_KnaMap_0a1cf};
+use crate::src::maglev::maglev_kna_map::{KnaMap_ValueNode_ptr_ValueNode_ptr, KnaMap_i32_i32_4, KnaMap_iterator};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects_AvailableExpression, NodeInfo};
 #[cfg(feature = "v8")]
@@ -731,7 +729,7 @@ use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTableEntry;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_module::{AdaptiveMap, WasmExport, WasmModuleSignatureStorage, WireBytesRef};
+use crate::src::wasm::wasm_module::{AdaptiveMap, CallTarget, WasmExport, WasmModuleSignatureStorage, WireBytesRef};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_serialization::DeserializationUnit;
 #[cfg(feature = "v8")]
@@ -746,7 +744,7 @@ use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::{
-    ZoneVector, ZoneVector_pair_Phi_ptr_Key, ZoneVector_pair_Variable_OpIndex, internal_ZoneMap_b5bd3,
+    SmallZoneVector, ZoneVector, ZoneVector_pair_Phi_ptr_Key, ZoneVector_pair_Variable_OpIndex, internal_ZoneMap_b5bd3,
 };
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
@@ -760,6 +758,8 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     flat_hash_set_i32_Hash_i32_e113, flat_hash_set_string_view_8258,
 };
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::btree::{btree_iterator, btree_node_c0b6};
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     container_internal_map_slot_type_i32_GapMoveTargets_5722a,
@@ -788,6 +788,21 @@ pub type pair_FastTypeIdType_fn =
     pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>;
 
 pub type pair_FindInfo_687e = pair<FindInfo, NonIterableBitMask<u32, 16>>;
+
+#[cfg(feature = "v8")]
+pub type pair_c891 = pair<
+    btree_iterator<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>,
+    btree_iterator<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>,
+>;
+
+#[cfg(feature = "v8")]
+pub type pair_f35a = pair<btree_iterator<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>, bool>;
+
+#[cfg(feature = "v8")]
+pub type pair_4c4b = pair<
+    btree_iterator<*const pair_const_u32_SmallVector_u8_8>,
+    btree_iterator<*const pair_const_u32_SmallVector_u8_8>,
+>;
 
 #[cfg(feature = "v8")]
 pub type pair_2de6 = pair<*mut map_slot_type<*const HeapObjectHeader, TraceDescriptor>, bool>;
@@ -863,9 +878,6 @@ pub type pair_75ec = pair<*mut map_slot_type<*mut Isolate, vector_PooledPage>, b
 
 #[cfg(feature = "v8")]
 pub type pair_1007 = pair<*mut map_slot_type<*mut MutablePage, unique_ptr_TypedSlots>, bool>;
-
-#[cfg(feature = "v8")]
-pub type pair_9a22 = pair<*mut map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>, bool>;
 
 pub type pair_4c73 = pair<*mut map_slot_type<WasmCodePointer, u32>, bool>;
 
@@ -1330,26 +1342,29 @@ pub type pair_const_i32_71f1 = pair<
 >;
 
 #[cfg(feature = "v8")]
-impl<_T1: Copy, T: Copy, const N: usize, const M: usize> pair<_T1, base_SmallVector_fb147<T, N, M>> {
+pub type pair_const_i32_SmallVector_i32_32 = pair<i32, base_SmallVector_fb147<i32, 32>>;
+
+#[cfg(feature = "v8")]
+impl<_T1: Copy, T: Copy, const N: usize> pair<_T1, base_SmallVector_fb147<T, N>> {
     #[inline]
     pub unsafe fn __Cr_dtor_2b49d(this: *mut Self) {
-        base_SmallVector_fb147::<T, N, M>::base_dtor_3888b(&raw mut (*this).second);
+        <base_SmallVector_fb147<T, N>>::base_dtor_3888b(&raw mut (*this).second);
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_T_f1053<const K: usize>(this: *mut Self, p1: *mut Self) {
+    pub unsafe fn __Cr_ctor_T_f1053<const M: usize, const K: usize>(this: *mut Self, p1: *mut Self) {
         (*this).first = (*p1).first;
-        base_SmallVector_fb147::<T, N, M>::base_ctor_T_d3893::<K>(&raw mut (*this).second, &raw mut (*p1).second);
+        <base_SmallVector_fb147<T, N>>::base_ctor_T_d3893::<M, K>(&raw mut (*this).second, &raw mut (*p1).second);
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_piecewise_construct_t_T_tuple_213_d34f5<const K: usize>(
+    pub unsafe fn __Cr_ctor_piecewise_construct_t_T_tuple_213_d34f5<const M: usize>(
         this: *mut Self,
         __pc: piecewise_construct_t,
         mut __first_args: __Cr_tuple_39ed7<*const _T1>,
         __second_args: __Cr_tuple_ae173,
     ) {
-        Self::__Cr_ctor_piecewise_construct_t_T_tuple_ref___integer_seq_0c331::<K>(
+        Self::__Cr_ctor_piecewise_construct_t_T_tuple_ref___integer_seq_0c331::<M>(
             this,
             __pc,
             &raw mut __first_args,
@@ -1360,7 +1375,7 @@ impl<_T1: Copy, T: Copy, const N: usize, const M: usize> pair<_T1, base_SmallVec
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_piecewise_construct_t_T_tuple_ref___integer_seq_0c331<const K: usize>(
+    pub unsafe fn __Cr_ctor_piecewise_construct_t_T_tuple_ref___integer_seq_0c331<const M: usize>(
         this: *mut Self,
         p1: piecewise_construct_t,
         __first_args: *mut __Cr_tuple_39ed7<*const _T1>,
@@ -1369,8 +1384,8 @@ impl<_T1: Copy, T: Copy, const N: usize, const M: usize> pair<_T1, base_SmallVec
         p5: __integer_sequence_usize,
     ) {
         (*this).first = *__Cr_get_T_1086_dd313::<*const _T1>(__first_args);
-        (*this).second = rt::zeroed::<base_SmallVector_fb147<T, N, M>>();
-        base_SmallVector_fb147::<T, N, M>::ctor::<K>(&raw mut (*this).second);
+        (*this).second = rt::zeroed::<base_SmallVector_fb147<T, N>>();
+        <base_SmallVector_fb147<T, N>>::ctor::<M>(&raw mut (*this).second);
     }
 }
 
@@ -2191,6 +2206,9 @@ pub type pair_862c =
 pub type pair_const_u32_string = pair<u32, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
+pub type pair_const_u32_SmallVector_u8_8 = pair<u32, base_SmallVector_fb147<u8, 8>>;
+
+#[cfg(feature = "v8")]
 pub type pair_const_u32_e47d = pair<u32, base_Vector_02473<*mut InliningTree>>;
 
 #[cfg(feature = "v8")]
@@ -2300,6 +2318,9 @@ pub type pair_1a2e = pair<
 
 #[cfg(feature = "v8")]
 pub type pair_0cf4 = pair<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>;
+
+#[cfg(feature = "v8")]
+pub type pair_30cd = pair<Tagged_HeapObject, base_SmallVector_fb147<Tagged_HeapObject, 1>>;
 
 #[cfg(feature = "v8")]
 pub type pair_b12d = pair<Tagged_HeapObject, internal_Tagged_c3d49<Map>>;
@@ -2796,9 +2817,6 @@ pub type pair_0b09 = pair<__hash_iterator<*mut __hash_node_e118>, bool>;
 pub type pair_b5d4 = pair<__hash_iterator<*mut __hash_node_3a4c>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_7847 = pair<__hash_iterator<*mut __hash_node_8ab7>, bool>;
-
-#[cfg(feature = "v8")]
 pub type pair_1405 = pair<__hash_iterator<*mut __hash_node_0e35>, bool>;
 
 #[cfg(feature = "v8")]
@@ -3111,7 +3129,7 @@ pub type pair_214f = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_3
 pub type pair_694a = pair<__hash_map_iterator<__hash_iterator_b9d3>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_2f1f = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_8ab7>>, bool>;
+pub type pair_2f1f = pair<__hash_map_iterator<__hash_iterator_322c>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_d0f6 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_0e35>>, bool>;
@@ -3806,6 +3824,9 @@ pub type pair_60e3 = pair<pair<InstanceType, InstanceType>, pair<u32, u32>>;
 pub type pair_574f = pair<*mut pair<InstanceType, MapRef>, *mut pair<InstanceType, MapRef>>;
 
 #[cfg(feature = "v8")]
+pub type pair_d4c6 = pair<*mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>, bool>;
+
+#[cfg(feature = "v8")]
 pub type pair_673a = pair<*mut pair<*mut ValueNode, NodeInfo>, bool>;
 
 #[cfg(feature = "v8")]
@@ -3938,12 +3959,18 @@ pub type pair_3bd7 = pair<PolymorphicMatcher<HasSubstrMatcher_string>, LineAndCo
 pub type pair_u32_36f2 = pair<u32, *const ZoneVector<MachineType>>;
 
 #[cfg(feature = "v8")]
+pub type pair_u32_CallTargetVector = pair<u32, base_SmallVector_fb147<CallTarget, 4>>;
+
+#[cfg(feature = "v8")]
 pub type __Cr_pair_u32_UnresolvedForwardRef_55b09 = pair<u32, Deserializer_UnresolvedForwardRef<Isolate>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_pair_u32_UnresolvedForwardRef_a616e = pair<u32, Deserializer_UnresolvedForwardRef<LocalIsolate>>;
 
 pub type __Cr_pair_fn_void_ptr_0232b = pair<Option<unsafe fn(*mut rt::c_void, usize, usize) -> usize>, *mut rt::c_void>;
+
+#[cfg(feature = "v8")]
+pub type pair_usize_158c = pair<usize, btree_iterator<*mut pair_const_u32_SmallVector_u8_8, *mut btree_node_c0b6>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_pair_fn_void_ptr_6cd87 = pair<
@@ -4569,6 +4596,9 @@ pub type pair_BasicBlock_ptr_MaybeSnapshot =
 pub type pair_DeoptFrame_ptr_pair_Register_i32 =
     pair<*mut DeoptFrame, pair<crate::src::interpreter::bytecode_register::Register, i32>>;
 
+#[cfg(feature = "v8")]
+pub type pair_71cf = pair<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>;
+
 #[cfg(feature = "unittests")]
 pub type __Cr_pair_iterator_bool_c36cb = pair<KnaMap_iterator<i32, i32>, bool>;
 
@@ -4577,6 +4607,9 @@ pub type __Cr_pair_iterator_bool_7aaf2 = pair<KnaMap_iterator<tuple_ValueNode_pt
 
 #[cfg(feature = "v8")]
 pub type __Cr_pair_iterator_bool_10706 = pair<KnaMap_iterator<u32, KnownNodeAspects_AvailableExpression>, bool>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_pair_iterator_bool_b99f2 = pair<KnaMap_iterator<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>, bool>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_pair_iterator_bool_5d894 = pair<KnaMap_iterator<*mut ValueNode, NodeInfo>, bool>;
@@ -4589,9 +4622,6 @@ pub type pair_NodeBase_ptr_Snapshot = pair<*mut NodeBase, SnapshotTable_Snapshot
 
 #[cfg(feature = "v8")]
 pub type pair_Phi_ptr_13cd = pair<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type pair_PropertyKey_809d = pair<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type pair_ReduceResult_2416 = pair<ReduceResult, base_Vector_02473<*mut ValueNode>>;
@@ -5000,21 +5030,6 @@ impl<_T1: Copy, _T2: Copy> pair<_T1, _T2> {
             first: *__Cr_get_T_1086_dd313::<*const _T1>(__first_args),
             second: *__Cr_get_T_1086_dd313::<*const _T2>(__second_args),
         }
-    }
-}
-
-impl<T: Copy> pair<__Cr_vector_a38e9<T, allocator<T>>, vector_i32> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn ctor_vector_i32_ref(
-        this: *mut Self,
-        __t1: *const __Cr_vector_a38e9<T, allocator<T>>,
-        __t2: *const vector_i32,
-    ) where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_b7b0f(&raw mut (*this).first, __t1);
-        vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).second, __t2);
     }
 }
 
@@ -8920,7 +8935,7 @@ impl<_T1: Copy> pair<_T1, bool> {
 }
 
 #[cfg(feature = "v8")]
-impl pair<u32, SmallVector_u8_8> {
+impl pair_const_u32_SmallVector_u8_8 {
     #[inline]
     pub unsafe fn ctor_piecewise_construct_t_tuple_u32_ref_tuple_213(
         this: *mut Self,
@@ -8948,8 +8963,8 @@ impl pair<u32, SmallVector_u8_8> {
         p5: __integer_sequence_usize,
     ) {
         (*this).first = *__Cr_get_T_1086_dd313::<*mut u32>(__first_args);
-        (*this).second = rt::zeroed!(SmallVector_u8_8);
-        SmallVector_u8_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).second);
+        (*this).second = rt::zeroed!(base_SmallVector_fb147<u8, 8>);
+        <base_SmallVector_fb147<u8, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).second);
     }
 }
 
@@ -9292,108 +9307,8 @@ pub struct __get_pair_0 {
 
 impl __get_pair_0 {
     #[inline]
-    pub unsafe fn __Cr_get_T_553_1ef07<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *const _T1 {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_get_T_553_d00ff<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T1 {
-        &raw mut (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_558<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T1 { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn __Cr_get_T_563_0f675<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T1 {
-        &raw mut (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_get_T_563_e83cb<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *const _T1 {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_568<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T1 { &raw const (*__p).first }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __get_pair_1 {
-    pub _empty: u8,
-}
-
-impl __get_pair_1 {
-    #[inline]
-    pub unsafe fn get<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T2 { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_581<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T2 { &raw const (*__p).second }
-
-    #[inline]
-    pub unsafe fn __Cr_get_T_586_0d385<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T2 {
-        &raw mut (*__p).second
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_get_T_586_fd049<T: Copy, U: Copy>(__p: *mut pair<*mut T, *mut U>) -> *mut U { (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_591<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T2 { &raw const (*__p).second }
+    pub unsafe fn get<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *const _T1 { &raw const (*__p).first }
 }
 
 #[inline]
-pub unsafe fn __Cr_get_T_598_adfe9<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *const _T1 {
-    __get_pair_0::__Cr_get_T_553_1ef07::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_598_fcd71<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T1 {
-    __get_pair_0::__Cr_get_T_553_d00ff::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_598_ee0ff<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T2 {
-    __get_pair_1::get::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_604_b0417<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T1 {
-    __get_pair_0::get_558::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_604_94f2d<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T2 {
-    __get_pair_1::get_581::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_610_8d36b<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T1 {
-    __get_pair_0::__Cr_get_T_563_0f675::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_610_76855<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *const _T1 {
-    __get_pair_0::__Cr_get_T_563_e83cb::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_610_04e97<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *mut _T2 {
-    __get_pair_1::__Cr_get_T_586_0d385::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_610_df36d<T: Copy, U: Copy>(__p: *mut pair<*mut T, *mut U>) -> *mut U {
-    __get_pair_1::__Cr_get_T_586_fd049::<T, U>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_616_81f49<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T1 {
-    __get_pair_0::get_568::<_T1, _T2>(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_T_616_631ff<_T1: Copy, _T2: Copy>(__p: *const pair<_T1, _T2>) -> *const _T2 {
-    __get_pair_1::get_591::<_T1, _T2>(__p)
-}
+pub unsafe fn get<_T1: Copy, _T2: Copy>(__p: *mut pair<_T1, _T2>) -> *const _T1 { __get_pair_0::get::<_T1, _T2>(__p) }

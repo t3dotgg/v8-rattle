@@ -9,7 +9,7 @@ use crate::builtin_definitions::builtin;
 use crate::include::v8_maybe::{kNullMaybe, v8_Nothing_135_f3b17};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bit_field::{
@@ -894,17 +894,7 @@ impl JSRegExpResultIndices {
             // case we update the entry.
             if group_entry.is_found() {
                 if !IsUndefined(capture_indices.internal_op_deref_const_1a7e3()) {
-                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                        { NameDictionary::kEntryValueIndex },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                    >(
-                        group_names_dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                        group_entry,
-                        capture_indices.internal_op_deref_const_1a7e3(),
-                        UPDATE_WRITE_BARRIER,
-                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(group_names_dict.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, group_entry, capture_indices.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
                 }
             } else {
                 group_names_dict = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_DirectHandle(
@@ -1153,10 +1143,8 @@ impl RegExpData {
         if remaining == 0 {
             return false;
         }
-        let parts = Self::QuickCheckBitsetBit(*subject.op_index(index as usize));
-        let word = __Cr_get_T_616_81f49::<i32, u32>(&raw const parts);
-        let bit = __Cr_get_T_616_631ff::<i32, u32>(&raw const parts);
-        (*(&raw const (*this).quick_check_reject_bitset_ as *const u32).offset(*word as isize) & *bit) != 0
+        let pair { first: word, second: bit } = Self::QuickCheckBitsetBit(*subject.op_index(index as usize));
+        (*(&raw const (*this).quick_check_reject_bitset_ as *const u32).offset(word as isize) & bit) != 0
     }
 }
 
@@ -1383,7 +1371,7 @@ impl RegExpData {
     pub unsafe fn QuickCheckBitsetBit(c: u8) -> pair<i32, u32> {
         pair::<i32, u32>::__Cr_new_T_T_155_a811d(
             c as i32 / Self::kQuickCheckBitsetBitsPerWord,
-            1u32.wrapping_shl((c as i32 % Self::kQuickCheckBitsetBitsPerWord) as u32),
+            1 << (c as i32 % Self::kQuickCheckBitsetBitsPerWord),
         )
     }
 }

@@ -32,7 +32,7 @@ impl FromStringAccumulator {
                 if bits_left < char_bits {
                     break;
                 }
-                bits_left = bits_left.wrapping_sub(char_bits);
+                bits_left -= char_bits;
                 part = part.wrapping_shl(char_bits as u32) | d;
                 current = current.add(1);
                 if current == end {
@@ -81,7 +81,7 @@ impl FromStringAccumulator {
                 if bits_left < char_bits {
                     break;
                 }
-                bits_left = bits_left.wrapping_sub(char_bits);
+                bits_left -= char_bits;
                 part = part.wrapping_shl(char_bits as u32) | d;
                 current = current.add(1);
                 if current == end {

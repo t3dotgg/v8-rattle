@@ -51,6 +51,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
     TestParamInfo, internal_ValueArray_cb361,
 };
+use rt::offset_of;
 
 /// Execute each test with sync, async, and streaming compilation.
 pub type CompileType = u32;
@@ -99,13 +100,27 @@ pub static WasmUseCounterTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WasmUseCounterTest,
+            base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
-            destroy: |p0| unsafe { WasmUseCounterTest::dtor((p0 as *mut u8).sub(16) as *mut WasmUseCounterTest) },
+            destroy: |p0| unsafe {
+                WasmUseCounterTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest,
+                    base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest)
+            },
             delete: |p0| unsafe {
-                WasmUseCounterTest::dtor((p0 as *mut u8).sub(16) as *mut WasmUseCounterTest);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WasmUseCounterTest::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest,
+                    base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest,
+                    base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -422,19 +437,29 @@ pub static WasmUseCounterTest_SimpleModule_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WasmUseCounterTest_SimpleModule_Test,
+            base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTest_SimpleModule_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_SimpleModule_Test
-                )
+                WasmUseCounterTest_SimpleModule_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_SimpleModule_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WasmUseCounterTest_SimpleModule_Test)
             },
             delete: |p0| unsafe {
-                WasmUseCounterTest_SimpleModule_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_SimpleModule_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WasmUseCounterTest_SimpleModule_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_SimpleModule_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WasmUseCounterTest_SimpleModule_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_SimpleModule_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -547,15 +572,27 @@ pub static WasmUseCounterTest_Memory64_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WasmUseCounterTest_Memory64_Test,
+            base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTest_Memory64_Test::dtor((p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_Memory64_Test)
+                WasmUseCounterTest_Memory64_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest_Memory64_Test)
             },
             delete: |p0| unsafe {
-                WasmUseCounterTest_Memory64_Test::dtor((p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_Memory64_Test);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WasmUseCounterTest_Memory64_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest_Memory64_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -671,19 +708,29 @@ pub static WasmUseCounterTest_Memory64_Twice_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WasmUseCounterTest_Memory64_Twice_Test,
+            base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTest_Memory64_Twice_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_Memory64_Twice_Test
-                )
+                WasmUseCounterTest_Memory64_Twice_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64_Twice_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WasmUseCounterTest_Memory64_Twice_Test)
             },
             delete: |p0| unsafe {
-                WasmUseCounterTest_Memory64_Twice_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_Memory64_Twice_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WasmUseCounterTest_Memory64_Twice_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64_Twice_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WasmUseCounterTest_Memory64_Twice_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64_Twice_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -801,19 +848,29 @@ pub static WasmUseCounterTest_Memory64AndRefTypes_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WasmUseCounterTest_Memory64AndRefTypes_Test,
+            base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTest_Memory64AndRefTypes_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_Memory64AndRefTypes_Test
-                )
+                WasmUseCounterTest_Memory64AndRefTypes_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64AndRefTypes_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WasmUseCounterTest_Memory64AndRefTypes_Test)
             },
             delete: |p0| unsafe {
-                WasmUseCounterTest_Memory64AndRefTypes_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_Memory64AndRefTypes_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WasmUseCounterTest_Memory64AndRefTypes_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64AndRefTypes_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                ))
+                    as *mut WasmUseCounterTest_Memory64AndRefTypes_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_Memory64AndRefTypes_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -935,15 +992,27 @@ pub static WasmUseCounterTest_RefTest_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WasmUseCounterTest_RefTest_Test,
+            base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTest_RefTest_Test::dtor((p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_RefTest_Test)
+                WasmUseCounterTest_RefTest_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_RefTest_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest_RefTest_Test)
             },
             delete: |p0| unsafe {
-                WasmUseCounterTest_RefTest_Test::dtor((p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_RefTest_Test);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WasmUseCounterTest_RefTest_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_RefTest_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest_RefTest_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_RefTest_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1092,19 +1161,27 @@ pub static WasmUseCounterTest_StructNew_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            WasmUseCounterTest_StructNew_Test,
+            base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTest_StructNew_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_StructNew_Test
-                )
+                WasmUseCounterTest_StructNew_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_StructNew_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest_StructNew_Test)
             },
             delete: |p0| unsafe {
-                WasmUseCounterTest_StructNew_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut WasmUseCounterTest_StructNew_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                WasmUseCounterTest_StructNew_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_StructNew_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut WasmUseCounterTest_StructNew_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WasmUseCounterTest_StructNew_Test,
+                    base.base.base.base.base.base.base.base.base_WithParamInterface_CompileType
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1177,7 +1254,7 @@ impl WasmUseCounterTest_StructNew_Test {
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,

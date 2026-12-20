@@ -30,16 +30,16 @@ pub unsafe fn VLQEncodeUnsigned_Lambda(process_byte: *mut VLQEncode_allocator_u8
                         break 'write_four_bytes;
                     }
                     VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value = value.wrapping_shr(kContinueShift);
+                    value >>= kContinueShift;
                 }
                 VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value = value.wrapping_shr(kContinueShift);
+                value >>= kContinueShift;
             }
             VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value = value.wrapping_shr(kContinueShift);
+            value >>= kContinueShift;
         }
         VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value = value.wrapping_shr(kContinueShift);
+        value >>= kContinueShift;
     }
     // The last value written doesn't need a continuation bit.
     VLQEncode_allocator_u8_Lambda::call(process_byte, value as u8);
@@ -67,5 +67,5 @@ pub struct VLQEncode_allocator_u8_Lambda {
 
 impl VLQEncode_allocator_u8_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, value: u8) { vector_JsType::__Cr_push_back_T_7444b((*this).data, value); }
+    pub unsafe fn call(this: *const Self, value: u8) { vector_JsType::__Cr_push_back_T_6a5d9((*this).data, value); }
 }

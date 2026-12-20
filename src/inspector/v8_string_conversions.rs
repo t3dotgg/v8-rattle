@@ -74,7 +74,7 @@ pub unsafe fn convertUTF16ToUTF8(
                 let ch2 = *source as u32;
                 // If it's a low surrogate, convert to UChar32.
                 if ch2 >= 0xDC00 && ch2 <= 0xDFFF {
-                    ch = (ch.wrapping_sub(0xD800) << 10).wrapping_add(ch2.wrapping_sub(0xDC00)).wrapping_add(0x0010000);
+                    ch = (ch.wrapping_sub(0xD800) << 10).wrapping_add(ch2 - 0xDC00).wrapping_add(0x0010000);
                     source = source.add(1);
                 } else if strict {
                     // it's an unpaired high surrogate
@@ -387,7 +387,7 @@ pub unsafe fn convertUTF8ToUTF16(
             }
             let v_3 = target;
             target = v_3.add(1);
-            *v_3 = (character >> 10).wrapping_add(0xD7C0) as u16;
+            *v_3 = ((character >> 10) + 0xD7C0) as u16;
             let v_4 = target;
             target = v_4.add(1);
             *v_4 = ((character & 0x3FF) | 0xDC00) as u16;
@@ -446,12 +446,7 @@ pub unsafe fn UTF16ToUTF8(ret: *mut basic_string<i8>, stringStart: *const u16, l
         <basic_string<i8>>::ctor(ret);
         return;
     }
-    <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
-        ret,
-        length.wrapping_mul(3),
-        0,
-        rt::zeroed!(allocator<i8>),
-    );
+    <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(ret, length * 3, 0, rt::zeroed!(allocator<i8>));
     let _output = rt::guard(ret);
     let mut characters = stringStart;
     let characters_end = characters.add(length);

@@ -214,7 +214,7 @@ pub unsafe fn __itoa___base_10_u64_i8_ptr_usize_116b1(mut __buffer: *mut i8, mut
     if __value >= 10000000000 {
         // This function properly deterimines the first non-zero leading digit.
         __buffer = __itoa___base_10_u32_i8_ptr_u32_70881(__buffer, (__value / 10000000000) as u32);
-        __value = __value % 10000000000;
+        __value %= 10000000000;
     }
     __append10_usize(__buffer, __value)
 }
@@ -230,14 +230,14 @@ pub unsafe fn __itoa___base_10_u64_i8_ptr_usize_a4b29(mut __buffer: *mut i8, mut
     if __value >= 10000000000 {
         // This function properly deterimines the first non-zero leading digit.
         __buffer = __itoa___base_10_u32_i8_ptr_u32_e7634(__buffer, (__value / 10000000000) as u32);
-        __value = __value % 10000000000;
+        __value %= 10000000000;
     }
     crate::src::copies::lib::__charconv::to_chars_base_10::__append10_usize(__buffer, __value)
 }
 
 #[inline]
 pub unsafe fn __pow_10(__exp: i32) -> u128 {
-    *(__pow10_128.p() as *const u128).offset(__exp.wrapping_sub(__pow10_128_offset) as isize)
+    *(__pow10_128.p() as *const u128).offset((__exp - __pow10_128_offset) as isize)
 }
 
 #[cfg(feature = "tests")]

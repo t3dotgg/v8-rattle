@@ -38,7 +38,7 @@ pub unsafe fn __make_heap_5590(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_15cd(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -61,7 +61,7 @@ pub unsafe fn __make_heap_aea8(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_a1e6(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -84,7 +84,7 @@ pub unsafe fn __make_heap_baa0(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_c7ec(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -107,7 +107,7 @@ pub unsafe fn __make_heap_daa4(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d60c(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }

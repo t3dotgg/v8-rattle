@@ -69,7 +69,7 @@ impl EmbedderDataArray {
             } else {
                 EmbedderDataSlot::store_tagged_without_barrier(&raw mut dest, src.load_tagged());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         new_array
     }

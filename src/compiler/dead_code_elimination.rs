@@ -394,7 +394,7 @@ impl DeadCodeElimination {
             // control chain, they might still appear in reachable code. Remove them by
             // always choosing the first projection.
             let projection_cnt = Operator::ControlOutputCount(Node::op(node)) as usize;
-            let projections = Zone::AllocateArray::<*mut Node>((*this).zone_, projection_cnt);
+            let projections = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>((*this).zone_, projection_cnt);
             NodeProperties::CollectControlProjections(node, projections, projection_cnt);
             AdvancedReducer::Replace_Node_ptr_Node_ptr(
                 this as *mut AdvancedReducer,

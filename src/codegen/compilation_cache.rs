@@ -26,7 +26,7 @@ use crate::src::objects::compilation_cache_table::{
 };
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::fixed_array::FixedArray;
-use crate::src::objects::hash_table::{HashTable, HashTableBase, HashTableKey, internal_kMaxCapacity_4b0f4};
+use crate::src::objects::hash_table::{HashTable, HashTableBase, HashTableKey};
 use crate::src::objects::heap_object::{IsNativeContext_Tagged_HeapObject, IsRegExpDataWrapper};
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_function::JSFunction;
@@ -62,16 +62,7 @@ impl CompilationCacheEvalOrScript {
     /// Allocates the table if it didn't yet exist.
     pub unsafe fn GetTable(this: *mut Self) -> Handle<CompilationCacheTable> {
         if IsUndefined((*this).table_) {
-            return HashTable::<CompilationCacheTable, CompilationCacheShape>::New::<
-                { internal_kMaxCapacity_4b0f4 },
-                { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b },
-                { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
-            >(
-                Self::isolate(this),
-                kInitialCacheSize as u32,
-                allocation_type::kYoung,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            );
+            return HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f }>(Self::isolate(this), kInitialCacheSize as u32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
         }
         internal_handle_T_Isolate_ptr_72_3c72b::<CompilationCacheTable>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<CompilationCacheTable>(
@@ -89,19 +80,7 @@ impl CompilationCacheRegExp {
     pub unsafe fn GetTable(this: *mut Self, generation: i32) -> DirectHandle<CompilationCacheTable> {
         let result: DirectHandle<CompilationCacheTable>;
         if IsUndefined(*(&raw mut (*this).tables_ as *mut Tagged_Object).offset(generation as isize)) {
-            result = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(HashTable::<
-                CompilationCacheTable,
-                CompilationCacheShape,
-            >::New::<
-                { internal_kMaxCapacity_4b0f4 },
-                { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b },
-                { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f },
-            >(
-                Self::isolate(this),
-                kInitialCacheSize as u32,
-                allocation_type::kYoung,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
+            result = DirectHandle::<CompilationCacheTable>::internal_new_T_674_f08ef(HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kEntrySize_faf8b }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::internal_kElementsStartIndex_ba28f }>(Self::isolate(this), kInitialCacheSize as u32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
             Tagged_Object::op_assign(
                 (&raw mut (*this).tables_ as *mut Tagged_Object).offset(generation as isize),
                 result.internal_op_deref_const_6bcd5().base.base,
@@ -125,8 +104,8 @@ impl CompilationCacheRegExp {
         let mut i = Self::kGenerations - 1;
         while i > 0 {
             *(&raw mut (*this).tables_ as *mut Tagged_Object).offset(i as isize) =
-                *(&raw mut (*this).tables_ as *mut Tagged_Object).offset(i.wrapping_sub(1) as isize);
-            i = i.wrapping_sub(1);
+                *(&raw mut (*this).tables_ as *mut Tagged_Object).offset((i - 1) as isize);
+            i -= 1;
         }
         // Set the first generation as unborn.
         Tagged_Object::op_assign(
@@ -460,7 +439,7 @@ impl CompilationCacheRegExp {
             if IsRegExpDataWrapper(result.internal_op_deref_const_1a7e3()) {
                 break;
             }
-            generation = generation.wrapping_add(1);
+            generation += 1;
         }
         if IsRegExpDataWrapper(result.internal_op_deref_const_1a7e3()) {
             let data = Handle::<RegExpData>::internal_new_T_Isolate_ptr_8d6f3(

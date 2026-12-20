@@ -824,14 +824,14 @@ impl ParsingTest {
                         if *flags.offset(i as isize) == *always_true_flags.offset(j as isize) {
                             use_flag = false;
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                     let mut j: i32 = 0;
                     while use_flag && j < always_false_len {
                         if *flags.offset(i as isize) == *always_false_flags.offset(j as isize) {
                             use_flag = false;
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                     if use_flag {
                         *generated_flags.offset({
@@ -3697,7 +3697,7 @@ impl ParsingTest_ScanKeywords_Test {
                     MemMove(buffer as *mut rt::c_void, keyword as *const rt::c_void, length);
                     *(buffer as *mut i8).add(length) =
                         *(ParsingTest_ScanKeywords_Test_TestBody_chars_to_append.p() as *const i8).offset(j as isize);
-                    let mut stream = ScannerStream::ForTesting_usize(buffer as *const i8, length.wrapping_add(1));
+                    let mut stream = ScannerStream::ForTesting_usize(buffer as *const i8, length + 1);
                     let _stream_3 = rt::guard(&raw mut stream);
                     rt::local!(scanner, Scanner);
                     Scanner::ctor(scanner, stream.get(), flags);
@@ -3708,7 +3708,7 @@ impl ParsingTest_ScanKeywords_Test {
                     let _cmp = base_CmpEQImpl_T_T_424_2e9a3(Token::kEos, Scanner::Next(scanner));
                     rt::check!(_cmp, V8_Fatal, c"i::Token::kEos == scanner.Next()");
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             // Replacing characters will make keyword matching fail.
             {
@@ -4775,7 +4775,7 @@ impl ParsingTest_PreParseOverflow_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let kProgramSize = (1024i32 * 1024) as usize;
-        let mut program = unique_ptr_i8_array::new_445(NewArray::<i8>(kProgramSize.wrapping_add(1)));
+        let mut program = unique_ptr_i8_array::new_445(NewArray::<i8>(kProgramSize + 1));
         let _program = rt::guard(&raw mut program);
         rt::memset(program.get() as *mut rt::c_void, b'(' as i32, kProgramSize);
         *program.__Cr_op_index_usize_const_49957(kProgramSize) = 0;
@@ -4989,10 +4989,10 @@ impl ParsingTest_StreamScanner_Test {
                     stream3.get(),
                     &raw mut expectations3 as *mut Token_Value,
                     1,
-                    1i32.wrapping_add(i),
+                    1 + i,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -5449,9 +5449,9 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
                         rt::check!(_cmp, V8_Fatal, c"(source_data[i].expected & EVAL) != 0 == scope->AsDeclarationScope()->sloppy_eval_can_extend_vars()");
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
     }
 }
@@ -14082,8 +14082,8 @@ impl ParsingTest_TooManyArguments_Test {
             [[c"foo(".as_ptr(), c"0)".as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
         rt::local!(statement, [i8; (Code::kMaxArguments * 2 + 1) as usize]);
         for i in 0..Code::kMaxArguments {
-            *(statement as *mut i8).offset(2i32.wrapping_mul(i) as isize) = b'0' as i8;
-            *(statement as *mut i8).offset(2i32.wrapping_mul(i).wrapping_add(1) as isize) = b',' as i8;
+            *(statement as *mut i8).offset((2 * i) as isize) = b'0' as i8;
+            *(statement as *mut i8).offset((2 * i + 1) as isize) = b',' as i8;
         }
         (*statement)[0x1ffec] = 0;
         let mut statement_data: [*const i8; 2] = [statement as *const i8, std::ptr::null::<i8>()];
@@ -16563,9 +16563,9 @@ impl ParsingTest_InnerAssignment_Test {
                     let is_maybe_assigned = Variable::maybe_assigned(var) == kMaybeAssigned;
                     rt::check!(is_maybe_assigned == expected || (is_maybe_assigned && (*(&raw mut inners as *mut ParsingTest_InnerAssignment_Test_TestBody_Struct_3415).offset(j as isize)).allow_error_in_inner_function), V8_Fatal, c"is_maybe_assigned == expected || (is_maybe_assigned && inners[j].allow_error_in_inner_function)");
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -17042,7 +17042,7 @@ impl ParsingTest_MaybeAssignedParameters_Test {
                 let _cmp = CmpEQImpl_bool_bool(is_maybe_assigned, assigned);
                 rt::check!(_cmp, V8_Fatal, c"is_maybe_assigned == assigned");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -21460,7 +21460,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
                                 allow_lazy_parsing != 0,
                             );
                         }
-                        allow_lazy_parsing = allow_lazy_parsing.wrapping_add(1);
+                        allow_lazy_parsing += 1;
                     }
                     {
                         rt::temp!(t_628, Input);
@@ -21477,10 +21477,10 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
                             false,
                         );
                     }
-                    module = module.wrapping_add(1);
+                    module += 1;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: u32 = 0;
         while (i as usize) < rt::len(script_only_tests) {
@@ -21501,7 +21501,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
                             allow_lazy_parsing != 0,
                         );
                     }
-                    allow_lazy_parsing = allow_lazy_parsing.wrapping_add(1);
+                    allow_lazy_parsing += 1;
                 }
                 {
                     rt::temp!(t_631, Input);
@@ -21519,7 +21519,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -21699,14 +21699,14 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
                                     allow_lazy_parsing != 0,
                                 );
                             }
-                            allow_lazy_parsing = allow_lazy_parsing.wrapping_add(1);
+                            allow_lazy_parsing += 1;
                         }
-                        module = module.wrapping_add(1);
+                        module += 1;
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: u32 = 0;
         while (i as usize) < rt::len(&raw const prefixes) {
@@ -21749,12 +21749,12 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
                                 allow_lazy_parsing != 0,
                             );
                         }
-                        allow_lazy_parsing = allow_lazy_parsing.wrapping_add(1);
+                        allow_lazy_parsing += 1;
                     }
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -24670,7 +24670,7 @@ impl ParsingTest_BasicImportAttributesParsing_Test {
                     c"info.pending_error_handler()->has_pending_error()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -24847,7 +24847,7 @@ impl ParsingTest_ImportAttributesParsingErrors_Test {
                     c"info.pending_error_handler()->has_pending_error()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -39949,7 +39949,7 @@ impl ParsingTest_BasicImportExportParsing_Test {
                     c"info.pending_error_handler()->has_pending_error()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -40163,7 +40163,7 @@ impl ParsingTest_NamespaceExportParsing_Test {
                 );
                 rt::check!(!ParseInfo::literal(info).is_null(), V8_Fatal, c"((&info)->literal()) != nullptr");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -40387,7 +40387,7 @@ impl ParsingTest_ImportExportParsingErrors_Test {
                     c"info.pending_error_handler()->has_pending_error()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -40552,7 +40552,7 @@ impl ParsingTest_ModuleTopLevelFunctionDecl_Test {
                     c"info.pending_error_handler()->has_pending_error()"
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -56204,9 +56204,9 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
                         c"inners[i].ctxt_allocate == i::ScopeTestHelper::MustAllocateInContext(var)"
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
-            inner_ix = inner_ix.wrapping_add(1);
+            inner_ix += 1;
         }
     }
 }

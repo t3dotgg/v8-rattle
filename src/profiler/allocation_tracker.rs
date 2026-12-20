@@ -26,7 +26,7 @@ use crate::src::base::hashmap::{
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::small_vector::SmallVector_i32_32;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
@@ -347,7 +347,7 @@ impl AllocationTracker {
             );
             *(&raw mut (*this).allocation_trace_buffer_ as *mut u32).offset({
                 let v_1 = length;
-                length = v_1.wrapping_add(1);
+                length += 1;
                 v_1
             } as isize) = Self::AddFunctionInfo(this, shared, id, isolate, &raw const no_gc);
             JavaScriptStackFrameIterator::Advance(it);
@@ -356,7 +356,7 @@ impl AllocationTracker {
             let index = Self::functionInfoIndexForVMState(this, Isolate::current_vm_state(isolate));
             if index != 0 {
                 let v_2 = length;
-                length = v_2.wrapping_add(1);
+                length += 1;
                 *(&raw mut (*this).allocation_trace_buffer_ as *mut u32).offset(v_2 as isize) = index;
             }
         }
@@ -408,7 +408,7 @@ impl AllocationTracker_ScriptData {
         if !(*this).script_.base.base.IsEmpty() {
             PersistentBase::<crate::src::debug::debug_interface::Script>::ClearWeak(&raw mut (*this).script_.base);
         }
-        SmallVector_i32_32::base_dtor_3888b(&raw mut (*this).line_ends_);
+        <base_SmallVector_fb147<i32, 32>>::base_dtor_3888b(&raw mut (*this).line_ends_);
         Global::<crate::src::debug::debug_interface::Script>::dtor(&raw mut (*this).script_);
     }
 
@@ -429,7 +429,7 @@ impl AllocationTracker {
         mut script: internal_Tagged_c3d49<Script>,
         mut isolate: *mut Isolate,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) -> *mut SmallVector_i32_32 {
+    ) -> *mut base_SmallVector_fb147<i32, 32> {
         let it = unordered_map_i32_ScriptData::__Cr_find_i32_ref_9cb8f(
             &raw mut (*this).scripts_data_map_,
             &Script::id(script.op_arrow()),
@@ -668,11 +668,11 @@ impl AllocationTracker {
 pub struct AllocationTracker_ScriptData {
     pub script_: Global<crate::src::debug::debug_interface::Script>,
     pub script_id_: i32,
-    pub line_ends_: SmallVector_i32_32,
+    pub line_ends_: base_SmallVector_fb147<i32, 32>,
     pub tracker_: *mut AllocationTracker,
 }
 
 impl AllocationTracker_ScriptData {
     #[inline]
-    pub unsafe fn line_ends(this: *mut Self) -> *mut SmallVector_i32_32 { &raw mut (*this).line_ends_ }
+    pub unsafe fn line_ends(this: *mut Self) -> *mut base_SmallVector_fb147<i32, 32> { &raw mut (*this).line_ends_ }
 }

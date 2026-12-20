@@ -26,9 +26,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Job_65847, __Cr_unique_ptr_Job_f7b25, make_unique_T_712,
     unique_ptr_JobHandle,
 };
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, __Cr_make_pair_T_T_525_a8df9, pair,
-};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, __Cr_make_pair_T_T_525_a8df9, pair};
 use crate::lib::__vector::vector::{vector_035c, vector_TracedNodeBlock_ptr};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_2d9ed, __Cr_source_location___impl_value_873b4, source_location,
@@ -168,9 +166,9 @@ impl TracedNode {
         has_old_host: bool,
         is_droppable_value: bool,
     ) -> FullObjectSlot {
-        (*this).flags_ = ((needs_young_bit_update as i32).wrapping_shl(base_kShift_41d33 as u32)
-            | (has_old_host as i32).wrapping_shl(base_kShift_148a0 as u32)
-            | (is_droppable_value as i32).wrapping_shl(base_kShift_26d4c as u32)
+        (*this).flags_ = (((needs_young_bit_update as i32) << base_kShift_41d33)
+            | ((has_old_host as i32) << base_kShift_148a0)
+            | ((is_droppable_value as i32) << base_kShift_26d4c)
             | (1 << base_kShift_185f4)) as u8;
         if needs_black_allocation {
             Self::set_markbit(this);
@@ -194,16 +192,14 @@ impl TracedHandles {
         reference_handling: TracedReferenceHandling,
     ) -> FullObjectSlot {
         let object = Tagged_Object::new_usize(value);
-        let mut parts = Self::AllocateNode(this);
-        let block = __Cr_get_T_610_8d36b::<*mut TracedNodeBlock, *mut TracedNode>(&raw mut parts);
-        let node = __Cr_get_T_610_04e97::<*mut TracedNodeBlock, *mut TracedNode>(&raw mut parts);
-        let needs_young_bit_update = Self::NeedsTrackingInYoungNodes(this, object, *node);
-        let has_old_host = Self::NeedsToBeRemembered(this, object, *node, slot, store_mode);
+        let pair { first: block, second: node } = Self::AllocateNode(this);
+        let needs_young_bit_update = Self::NeedsTrackingInYoungNodes(this, object, node);
+        let has_old_host = Self::NeedsToBeRemembered(this, object, node, slot, store_mode);
         let needs_black_allocation =
             (*this).is_marking_ && store_mode != traced_reference_store_mode::kInitializingStore;
         let is_droppable = reference_handling == traced_reference_handling::kDroppable;
         let result_slot = TracedNode::Publish(
-            *node,
+            node,
             object,
             needs_young_bit_update,
             needs_black_allocation,
@@ -212,8 +208,8 @@ impl TracedHandles {
         );
         // Write barrier and young node tracking may be reordered, so move them below
         // `Publish()`.
-        if needs_young_bit_update && !TracedNodeBlock::InYoungList(*block) {
-            DoublyThreadedList::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::base_PushFront_TracedNodeBlock_ptr_ab3de(&raw mut (*this).young_blocks_, *block);
+        if needs_young_bit_update && !TracedNodeBlock::InYoungList(block) {
+            DoublyThreadedList::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::base_PushFront_TracedNodeBlock_ptr_ab3de(&raw mut (*this).young_blocks_, block);
             (*this).num_young_blocks_ = (*this).num_young_blocks_.wrapping_add(1);
         }
         if needs_black_allocation {
@@ -276,9 +272,9 @@ impl TracedNodeBlock {
         (*this).locally_freed_ = 0;
         (*this).reprocess_ = false;
         let mut i: u16 = 0;
-        while (i as i32) < ((*this).capacity_ as i32).wrapping_sub(1) {
+        while (i as i32) < (*this).capacity_ as i32 - 1 {
             TracedNode::ctor(Self::at(this, i), i, i.wrapping_add(1));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         TracedNode::ctor(
             Self::at(this, (*this).capacity_.wrapping_sub(1)),
@@ -583,7 +579,7 @@ impl TracedHandles {
             let block = *vector_TracedNodeBlock_ptr::op_index(&raw mut (*this).empty_blocks_, i);
             (*this).block_size_bytes_ = (*this).block_size_bytes_.wrapping_sub(TracedNodeBlock::size_bytes(block));
             TracedNodeBlock::Delete(block);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_TracedNodeBlock_ptr::__Cr_resize_usize_7584b(&raw mut (*this).empty_blocks_, 1);
         vector_TracedNodeBlock_ptr::shrink_to_fit(&raw mut (*this).empty_blocks_);
@@ -806,7 +802,7 @@ impl ParallelWeakHandlesProcessor_Job<ClearWeaknessProcessor> {
         while index < (*(*this).derived_).base.num_young_blocks_ {
             while current < index {
                 DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::base_op_post_inc_i32_760dc(&raw mut it, 0);
-                current = current.wrapping_add(1);
+                current += 1;
             }
             let block = DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::op_deref(
                 &raw mut it,
@@ -849,7 +845,7 @@ impl ParallelWeakHandlesProcessor_Job<ClearWeaknessProcessor> {
         while index < (*(*this).derived_).base.num_young_blocks_ {
             while current < index {
                 DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::base_op_post_inc_i32_760dc(&raw mut it, 0);
-                current = current.wrapping_add(1);
+                current += 1;
             }
             let block = DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::op_deref(
                 &raw mut it,
@@ -966,7 +962,7 @@ impl ParallelWeakHandlesProcessor_Job<ComputeWeaknessProcessor> {
         while index < (*(*this).derived_).base.num_young_blocks_ {
             while current < index {
                 DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::base_op_post_inc_i32_760dc(&raw mut it, 0);
-                current = current.wrapping_add(1);
+                current += 1;
             }
             let block = DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::op_deref(
                 &raw mut it,
@@ -1780,6 +1776,9 @@ impl TracedNode {
     }
 }
 
+// TracedNode should not take more than 2 words.
+const _: () = assert!(size_of::<TracedNode>() <= (2 * kSystemPointerSize) as usize);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedNodeBlock {
@@ -1992,7 +1991,7 @@ impl TracedNodeBlock {
 
     #[inline]
     pub unsafe fn size_bytes(this: *const Self) -> usize {
-        size_of::<Self>().wrapping_add(((*this).capacity_ as usize).wrapping_mul(size_of::<TracedNode>()))
+        size_of::<Self>() + (*this).capacity_ as usize * size_of::<TracedNode>()
     }
 
     #[inline]

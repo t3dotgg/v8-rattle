@@ -134,8 +134,8 @@ impl TreeNode {
 pub unsafe fn CreateTree(alloc_handle: *mut AllocationHandle, depth: usize) -> *mut TreeNode {
     let node = MakeGarbageCollected_TreeNode(alloc_handle);
     if depth > 0 {
-        TreeNode::set_left(node, CreateTree(alloc_handle, depth.wrapping_sub(1)));
-        TreeNode::set_right(node, CreateTree(alloc_handle, depth.wrapping_sub(1)));
+        TreeNode::set_left(node, CreateTree(alloc_handle, depth - 1));
+        TreeNode::set_right(node, CreateTree(alloc_handle, depth - 1));
     }
     node
 }
@@ -202,7 +202,7 @@ pub unsafe fn Trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
 pub unsafe fn RunBinaryTrees(heap: *mut Heap) {
     let max_depth: usize = 21;
     let alloc_handle = Heap::GetAllocationHandle(heap);
-    let stretch_depth = max_depth.wrapping_add(1);
+    let stretch_depth = max_depth + 1;
     ostream::__Cr_op_shl_fn_54236(
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(

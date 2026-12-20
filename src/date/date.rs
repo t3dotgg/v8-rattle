@@ -8,7 +8,7 @@ use crate::lib::__math::traits::{isfinite_f64, isnan_f64};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_i8_128, base_kInlineSize_2d434};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_2d434};
 use crate::src::base::timezone_cache::{
     TimezoneCache, TimezoneCache_TimeZoneDetection, TimezoneCache_vtable, timezone_cache_time_zone_detection,
 };
@@ -88,30 +88,30 @@ impl DateCache {
         }
         let save_days = days;
         days = days.wrapping_add(kDaysOffset);
-        *year = 400i32.wrapping_mul(days / kDaysIn400Years).wrapping_sub(kYearsOffset);
-        days = days % kDaysIn400Years;
+        *year = 400 * (days / kDaysIn400Years) - kYearsOffset;
+        days %= kDaysIn400Years;
         days = days.wrapping_sub(1);
         let yd1 = days / kDaysIn100Years;
-        days = days % kDaysIn100Years;
-        *year = (*year).wrapping_add(100i32.wrapping_mul(yd1));
+        days %= kDaysIn100Years;
+        *year = (*year).wrapping_add(100 * yd1);
         days = days.wrapping_add(1);
         let yd2 = days / kDaysIn4Years;
-        days = days % kDaysIn4Years;
-        *year = (*year).wrapping_add(4i32.wrapping_mul(yd2));
+        days %= kDaysIn4Years;
+        *year = (*year).wrapping_add(4 * yd2);
         days = days.wrapping_sub(1);
         let yd3 = days / 365;
-        days = days % 365;
+        days %= 365;
         *year = (*year).wrapping_add(yd3);
         let is_leap = (yd1 == 0 || yd2 != 0) && yd3 == 0;
         days = days.wrapping_add(is_leap as i32);
         // Check if the date is after February.
-        if days >= (31i32 + 28).wrapping_add(if is_leap { 1 } else { 0 }) {
-            days = days.wrapping_sub((31i32 + 28).wrapping_add(if is_leap { 1 } else { 0 }));
+        if days >= 31 + 28 + if is_leap { 1 } else { 0 } {
+            days -= 31 + 28 + if is_leap { 1 } else { 0 };
             // Find the date starting from March.
             for i in 2..12i32 {
                 if days < *(kDaysInMonths.p() as *const i8).offset(i as isize) as i32 {
                     *month = i;
-                    *day = days.wrapping_add(1);
+                    *day = days + 1;
                     break;
                 }
                 days = days.wrapping_sub(*(kDaysInMonths.p() as *const i8).offset(i as isize) as i32);
@@ -120,10 +120,10 @@ impl DateCache {
             // Check January and February.
             if days < 31 {
                 *month = 0;
-                *day = days.wrapping_add(1);
+                *day = days + 1;
             } else {
                 *month = 1;
-                *day = days.wrapping_sub(31).wrapping_add(1);
+                *day = days - 31 + 1;
             }
         }
         (*this).ymd_valid_ = true;
@@ -137,10 +137,10 @@ impl DateCache {
     /// the first day of the given month in the given year.
     pub unsafe fn DaysFromYearMonth(this: *mut Self, mut year: i32, mut month: i32) -> i32 {
         year = year.wrapping_add(month / 12);
-        month = month % 12;
+        month %= 12;
         if month < 0 {
             year = year.wrapping_sub(1);
-            month = month.wrapping_add(12);
+            month += 12;
         }
         // year_delta is an arbitrary number such that:
         // a) year_delta = -1 (mod 400)
@@ -403,7 +403,7 @@ impl DateCache {
                 }
                 // If we didn't return, we can't be in the last iteration.
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         // During the last iteration, we set middle_sec = time_ms and return via one
         // of the two return statements above. Thus, we never end up here.
@@ -513,9 +513,9 @@ pub unsafe fn MakeDay(year: f64, month: f64, date: f64) -> f64 {
         let mut y = FastD2I(year);
         let mut m = FastD2I(month);
         y = y.wrapping_add(m / 12);
-        m = m % 12;
+        m %= 12;
         if m < 0 {
-            m = m.wrapping_add(12);
+            m += 12;
             y = y.wrapping_sub(1);
         }
         // kYearDelta is an arbitrary number such that:
@@ -601,18 +601,18 @@ pub static kShortMonths: rt::Global<[*const i8; 12]> = rt::Global::new([
     c"Dec".as_ptr(),
 ]);
 
-pub unsafe fn FormatDate(ret: *mut SmallVector_i8_128, format: *const i8) {
-    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
+pub unsafe fn FormatDate(ret: *mut base_SmallVector_fb147<i8, 128>, format: *const i8) {
+    <base_SmallVector_fb147<i8, 128>>::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
     StringStream::Add(&raw mut sstream, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(format));
-    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_const_i8_ptr_43bf(
-    ret: *mut SmallVector_i8_128,
+    ret: *mut base_SmallVector_fb147<i8, 128>,
     format: *const i8,
     args: *const i8,
     args_3: *const i8,
@@ -626,7 +626,7 @@ pub unsafe fn FormatDate_const_i8_ptr_43bf(
     args_11: i32,
     args_12: *const i8,
 ) {
-    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
+    <base_SmallVector_fb147<i8, 128>>::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
@@ -645,19 +645,19 @@ pub unsafe fn FormatDate_const_i8_ptr_43bf(
         args_11,
         args_12,
     );
-    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_const_i8_ptr_65a8(
-    ret: *mut SmallVector_i8_128,
+    ret: *mut base_SmallVector_fb147<i8, 128>,
     format: *const i8,
     args: *const i8,
     args_3: *const i8,
     args_4: i32,
     args_5: i32,
 ) {
-    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
+    <base_SmallVector_fb147<i8, 128>>::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
@@ -669,12 +669,12 @@ pub unsafe fn FormatDate_const_i8_ptr_65a8(
         args_4,
         args_5,
     );
-    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_const_i8_ptr_i32_4b62(
-    ret: *mut SmallVector_i8_128,
+    ret: *mut base_SmallVector_fb147<i8, 128>,
     format: *const i8,
     args: *const i8,
     args_3: i32,
@@ -684,7 +684,7 @@ pub unsafe fn FormatDate_const_i8_ptr_i32_4b62(
     args_7: i32,
     args_8: i32,
 ) {
-    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
+    <base_SmallVector_fb147<i8, 128>>::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
@@ -699,12 +699,12 @@ pub unsafe fn FormatDate_const_i8_ptr_i32_4b62(
         args_7,
         args_8,
     );
-    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_i32_i32_i32_i8_e50b(
-    ret: *mut SmallVector_i8_128,
+    ret: *mut base_SmallVector_fb147<i8, 128>,
     format: *const i8,
     args: i32,
     args_3: i32,
@@ -714,7 +714,7 @@ pub unsafe fn FormatDate_i32_i32_i32_i8_e50b(
     args_7: i32,
     args_8: *const i8,
 ) {
-    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
+    <base_SmallVector_fb147<i8, 128>>::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
@@ -729,12 +729,12 @@ pub unsafe fn FormatDate_i32_i32_i32_i8_e50b(
         args_7,
         args_8,
     );
-    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_i32_i32_i32_i32_i32_i32_i32(
-    ret: *mut SmallVector_i8_128,
+    ret: *mut base_SmallVector_fb147<i8, 128>,
     format: *const i8,
     args: i32,
     args_3: i32,
@@ -744,7 +744,7 @@ pub unsafe fn FormatDate_i32_i32_i32_i32_i32_i32_i32(
     args_7: i32,
     args_8: i32,
 ) {
-    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
+    <base_SmallVector_fb147<i8, 128>>::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
@@ -759,13 +759,13 @@ pub unsafe fn FormatDate_i32_i32_i32_i32_i32_i32_i32(
         args_7,
         args_8,
     );
-    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    <base_SmallVector_fb147<i8, 128>>::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
     core::mem::forget(_buffer);
 }
 
 /// ES6 section 20.3.4.41.1 ToDateString(tv)
 pub unsafe fn ToDateString(
-    ret: *mut SmallVector_i8_128,
+    ret: *mut base_SmallVector_fb147<i8, 128>,
     time_val: f64,
     date_cache: *mut DateCache,
     mode: ToDateStringMode,
@@ -809,11 +809,8 @@ pub unsafe fn ToDateString(
         to_date_string_mode::kLocalDate => {
             FormatDate_const_i8_ptr_65a8(
                 ret,
-                if year < 0 {
-                    c"%s %s %02d %05d".as_ptr() as *const [i8; 16]
-                } else {
-                    c"%s %s %02d %04d".as_ptr() as *const [i8; 16]
-                } as *const i8,
+                if year < 0 { rt::literal(b"%s %s %02d %05d\0") } else { rt::literal(b"%s %s %02d %04d\0") }
+                    as *const i8,
                 *(kShortWeekDays.p() as *mut *const i8).offset(weekday as isize),
                 *(kShortMonths.p() as *mut *const i8).offset(month as isize),
                 day,
@@ -839,9 +836,9 @@ pub unsafe fn ToDateString(
             FormatDate_const_i8_ptr_43bf(
                 ret,
                 if year < 0 {
-                    c"%s %s %02d %05d %02d:%02d:%02d GMT%c%02d%02d (%s)".as_ptr() as *const [i8; 50]
+                    rt::literal(b"%s %s %02d %05d %02d:%02d:%02d GMT%c%02d%02d (%s)\0")
                 } else {
-                    c"%s %s %02d %04d %02d:%02d:%02d GMT%c%02d%02d (%s)".as_ptr() as *const [i8; 50]
+                    rt::literal(b"%s %s %02d %04d %02d:%02d:%02d GMT%c%02d%02d (%s)\0")
                 } as *const i8,
                 *(kShortWeekDays.p() as *mut *const i8).offset(weekday as isize),
                 *(kShortMonths.p() as *mut *const i8).offset(month as isize),
@@ -861,9 +858,9 @@ pub unsafe fn ToDateString(
             FormatDate_const_i8_ptr_i32_4b62(
                 ret,
                 if year < 0 {
-                    c"%s, %02d %s %05d %02d:%02d:%02d GMT".as_ptr() as *const [i8; 36]
+                    rt::literal(b"%s, %02d %s %05d %02d:%02d:%02d GMT\0")
                 } else {
-                    c"%s, %02d %s %04d %02d:%02d:%02d GMT".as_ptr() as *const [i8; 36]
+                    rt::literal(b"%s, %02d %s %04d %02d:%02d:%02d GMT\0")
                 } as *const i8,
                 *(kShortWeekDays.p() as *mut *const i8).offset(weekday as isize),
                 day,
@@ -1056,7 +1053,7 @@ impl DateCache {
     /// days = floor(time_ms / kMsPerDay).
     #[inline]
     pub unsafe fn TimeInDay(time_ms: isize, days: i32) -> i32 {
-        time_ms.wrapping_sub((days as isize).wrapping_mul(Self::kMsPerDay)) as i32
+        time_ms.wrapping_sub(days as isize * Self::kMsPerDay) as i32
     }
 
     /// Performs the success path of the ECMA 262 TimeClip operation (when the
@@ -1079,7 +1076,7 @@ impl DateCache {
     #[inline]
     pub unsafe fn Weekday(this: *mut Self, days: i32) -> i32 {
         let result = days.wrapping_add(4) % 7;
-        if result >= 0 { result } else { result.wrapping_add(7) }
+        if result >= 0 { result } else { result + 7 }
     }
 
     #[inline]
@@ -1140,14 +1137,14 @@ impl DateCache {
     #[inline]
     pub unsafe fn EquivalentTime(this: *mut Self, time_ms: isize) -> isize {
         let days = Self::DaysFromTime(time_ms);
-        let time_within_day_ms = time_ms.wrapping_sub((days as isize).wrapping_mul(Self::kMsPerDay)) as i32;
+        let time_within_day_ms = time_ms.wrapping_sub(days as isize * Self::kMsPerDay) as i32;
         let mut year: i32 = 0;
         let mut month: i32 = 0;
         let mut day: i32 = 0;
         Self::YearMonthDayFromDays(this, days, &raw mut year, &raw mut month, &raw mut day);
         let new_days =
             Self::DaysFromYearMonth(this, Self::EquivalentYear(this, year), month).wrapping_add(day).wrapping_sub(1);
-        (new_days as isize).wrapping_mul(Self::kMsPerDay).wrapping_add(time_within_day_ms as isize)
+        new_days as isize * Self::kMsPerDay + time_within_day_ms as isize
     }
 
     /// Returns an equivalent year in the range [2008-2035] matching
@@ -1157,11 +1154,10 @@ impl DateCache {
     #[inline]
     pub unsafe fn EquivalentYear(this: *mut Self, year: i32) -> i32 {
         let week_day = Self::Weekday(this, Self::DaysFromYearMonth(this, year, 0));
-        let recent_year: i32 =
-            (if Self::IsLeap(this, year) { 1956i32 } else { 1967i32 }).wrapping_add(week_day.wrapping_mul(12) % 28);
+        let recent_year: i32 = if Self::IsLeap(this, year) { 1956 } else { 1967 } + week_day.wrapping_mul(12) % 28;
         // Find the year in the range 2008..2037 that is equivalent mod 28.
         // Add 3*28 to give a positive argument to the modulus operator.
-        2008i32.wrapping_add(recent_year.wrapping_add(3 * 28).wrapping_sub(2008) % 28)
+        2008 + (recent_year + 3 * 28 - 2008) % 28
     }
 
     /// These functions are virtual so that we can override them when testing.

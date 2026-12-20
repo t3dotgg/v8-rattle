@@ -140,7 +140,7 @@ pub unsafe fn exp2_eval_frac128(idx: u32, u: *const Frac128) -> Frac128 {
     let mut i: i32 = 13;
     while i >= 0 {
         p = Frac128::op_mul(&raw const p, *u).op_add(*(EXP2_POLY_128.p() as *const Frac128).offset(i as isize));
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     // Reconstruction:
     //   u * p ~ 2^u - 1           (lsb = 2^-128)
@@ -159,7 +159,7 @@ pub unsafe fn exp2_eval_frac128(idx: u32, u: *const Frac128) -> Frac128 {
 ///   idx = k & 0x0f
 ///   2^z = 2^hi * EXP2_MID_FRAC128[idx] * (1 + u * P(u)).
 #[inline]
-pub unsafe fn exp2_df128(z: *const DyadicFloat<128>, lo: usize) -> DyadicFloat<128> {
+pub unsafe fn exp2_df128(z: *const DyadicFloat<128, 2>, lo: usize) -> DyadicFloat<128, 2> {
     // z.mantissa has lsb = 2^z.exponent, so the 2^-4 bit of |z| is at bit
     // (-4 - z.exponent) of z.mantissa, leaving
     //   shift = 128 - (-4 - z.exponent) = z.exponent + 132 bits
@@ -235,10 +235,10 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat<128>, lo: usize) -> DyadicFloat<1
     }
     // Since m_final is in [1, 2) with lsb = 2^-127, its leading bit is already
     // at bit 127, so r is normalized with exponent = hi - 127:
-    rt::local!(r, DyadicFloat<128>);
-    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(r);
+    rt::local!(r, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(r);
     (*r).sign = Sign::POS;
-    (*r).exponent = hi.wrapping_sub(127);
+    (*r).exponent = hi - 127;
     (*r).mantissa = BigInt::<128, 2>::new(m_final.base.val);
     *r
 }
@@ -253,8 +253,8 @@ pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
     let exp_x = xbits.base.get_exponent();
     // Normalize |x|'s 53-bit mantissa to [2^63, 2^64):
     let mant_x = (xbits.base.get_mantissa() | (1 << 52)) << 11;
-    rt::local!(z, DyadicFloat<128>);
-    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(z);
+    rt::local!(z, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(z);
     (*z).sign = xbits.base.base.base.internal_sign_const_a8b5d();
     let mut w0: usize = 0;
     if !log2_base.is_null() {
@@ -263,8 +263,8 @@ pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
         //   log2_base->log2_b has lsb = 2^(base_exp - 191)
         //   p = mant_x * log2_base->log2_b has lsb = 2^(exp_x + base_exp - 254)
         let mut p: BigInt<256, 4> = {
-            let mut t_1 = rt::room!(BigInt<64>);
-            <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
+            let mut t_1 = rt::room!(BigInt<64, 1>);
+            BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
             BigInt::<192, 3>::ful_mul::<256, 4>(&raw const (*log2_base).log2_b, &raw mut t_1)
         };
         // Extract the top 192 bits (p.val[3], p.val[2], p.val[1]) as
@@ -293,5 +293,5 @@ pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
             (*z).mantissa = t_4;
         } // lsb = 2^(exp_x - 127)
     }
-    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&exp2_df128(z, w0))
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&exp2_df128(z, w0))
 }

@@ -13,7 +13,7 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__tree::{__Cr___tree_node_51565, __tree_const_iterator_u8_7503};
 use crate::lib::set::set_u8;
 use crate::src::base::iterator::iterator_range;
-use crate::src::base::small_vector::SmallVector_const_BasicBlock_ptr_16;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::compiler::heap_refs::MapRef;
 use crate::src::compiler::node::{Node_Uses, Node_Uses_const_iterator};
 use crate::src::copies::lib::array::array_ExternalPointerTag_0;
@@ -49,9 +49,9 @@ pub unsafe fn begin_set_ElementsKind(__c: *const set_u8) -> __tree_const_iterato
 }
 
 #[inline]
-pub unsafe fn begin_25ce(__c: *const SmallVector_const_BasicBlock_ptr_16) -> *const *const BasicBlock {
+pub unsafe fn begin_25ce(__c: *const base_SmallVector_fb147<*const BasicBlock, 16>) -> *const *const BasicBlock {
     // --------
-    SmallVector_const_BasicBlock_ptr_16::begin_const(__c)
+    <base_SmallVector_fb147<*const BasicBlock, 16>>::begin_const(__c)
 }
 
 #[inline]
@@ -85,9 +85,9 @@ pub unsafe fn end_set_ElementsKind(__c: *const set_u8) -> __tree_const_iterator_
 }
 
 #[inline]
-pub unsafe fn end_3c02(__c: *const SmallVector_const_BasicBlock_ptr_16) -> *const *const BasicBlock {
+pub unsafe fn end_3c02(__c: *const base_SmallVector_fb147<*const BasicBlock, 16>) -> *const *const BasicBlock {
     // --------
-    SmallVector_const_BasicBlock_ptr_16::end_const(__c)
+    <base_SmallVector_fb147<*const BasicBlock, 16>>::end_const(__c)
 }
 
 #[inline]

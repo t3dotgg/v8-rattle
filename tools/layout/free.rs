@@ -53,11 +53,13 @@ pub fn free(function: &mut Function, thread: i32) -> Option<usize> {
     Some(changes.len())
 }
 
-/// The same for a definition that stays where it is. Gives its new form, or nothing if it is free already.
-pub fn free_definition(it: &Definition, thread: i32) -> Option<Option<Vec<u8>>> {
+/// The same for a definition that stays where it is, after `change`, which says whether it did anything. Gives its new form, or nothing if it is as it was.
+pub fn free_definition(it: &Definition, thread: i32, change: impl FnOnce(&mut Function) -> bool) -> Option<Option<Vec<u8>>> {
     let (code, relocations) = it.code.as_ref()?;
     let mut function = study(code, relocations)?;
-    if function.drop_tests(u32::MAX) + free(&mut function, thread)? == 0 {
+    let tests = function.drop_tests(u32::MAX);
+    let is_changed = change(&mut function);
+    if tests + free(&mut function, thread)? == 0 && !is_changed {
         return Some(None);
     }
     let order: Vec<u32> = (0..function.blocks.len() as u32).collect();

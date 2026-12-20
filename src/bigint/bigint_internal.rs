@@ -257,14 +257,14 @@ impl ProcessorImpl {
         let mut i: u32 = 0;
         while i < n {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut A, i), !0);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         while i < Digits::len(&raw mut A.base) {
             RWDigits_WritableDigitReference::op_assign(
                 &mut RWDigits::op_index(&raw mut A, i),
                 !Digits::op_index(cached_B, i.wrapping_sub(n)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut R = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
         Self::DivideSchoolbook(this, Inv, &raw mut R, &raw mut A.base, cached_B);

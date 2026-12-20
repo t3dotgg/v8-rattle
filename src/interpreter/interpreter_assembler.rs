@@ -678,7 +678,7 @@ impl InterpreterAssembler {
             Self::RegisterFrameOffset(this, CodeAssembler::Signed(this as *mut CodeAssembler, opcode)),
             CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                short_star_to_operand.wrapping_mul(kSystemPointerSize) as isize,
+                (short_star_to_operand * kSystemPointerSize) as isize,
             ),
         );
         CodeAssembler::StoreFullTaggedNoWriteBarrier_TNode_IntPtrT(
@@ -796,7 +796,7 @@ impl InterpreterAssembler {
             let machine_type: MachineType = if i == 0 { msb_type } else { MachineType::Uint8() };
             let offset = CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                relative_offset.wrapping_add(msb_offset).wrapping_add(i.wrapping_mul(kStep)) as isize,
+                relative_offset.wrapping_add(msb_offset).wrapping_add(i * kStep) as isize,
             );
             let array_offset =
                 CodeAssembler::IntPtrAdd_TNode_IntPtrT(this as *mut CodeAssembler, Self::BytecodeOffset(this), offset);

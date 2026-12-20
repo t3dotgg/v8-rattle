@@ -61,13 +61,13 @@ pub unsafe fn IsJsWhiteSpace(c: u32) -> bool {
 
 pub unsafe fn HexValue(c: u32) -> i32 {
     if c >= b'0' as u32 && c <= b'9' as u32 {
-        return c.wrapping_sub(b'0' as u32) as i32;
+        return (c - b'0' as u32) as i32;
     }
     if c >= b'a' as u32 && c <= b'f' as u32 {
-        return c.wrapping_sub(b'a' as u32).wrapping_add(10) as i32;
+        return (c - b'a' as u32 + 10) as i32;
     }
     if c >= b'A' as u32 && c <= b'F' as u32 {
-        return c.wrapping_sub(b'A' as u32).wrapping_add(10) as i32;
+        return (c - b'A' as u32 + 10) as i32;
     }
     -1
 }
@@ -876,7 +876,7 @@ impl Lexer {
         let mut p = (*this).pos_.wrapping_add(2);
         let mut value: u32 = 0;
         if p < (*this).source_.size() && *(*this).source_.op_index(p) as u8 == b'{' {
-            p = p.wrapping_add(1);
+            p += 1;
             let mut digits: i32 = 0;
             while p < (*this).source_.size() && *(*this).source_.op_index(p) as u8 != b'}' {
                 let h = HexValue(*(*this).source_.op_index(p) as u8 as u32);
@@ -888,12 +888,12 @@ impl Lexer {
                     return false;
                 }
                 digits = digits.wrapping_add(1);
-                p = p.wrapping_add(1);
+                p += 1;
             }
             if p >= (*this).source_.size() || digits == 0 {
                 return false;
             }
-            p = p.wrapping_add(1); // '}'
+            p += 1; // '}'
         } else {
             for _ in 0..4i32 {
                 if p >= (*this).source_.size() {
@@ -904,7 +904,7 @@ impl Lexer {
                     return false;
                 }
                 value = value.wrapping_mul(16).wrapping_add(h as u32);
-                p = p.wrapping_add(1);
+                p += 1;
             }
         }
         (*this).pos_ = p;
@@ -1085,7 +1085,7 @@ impl Lexer {
                         <basic_string<i8>>::__Cr_begin_97e26(legacy).__i_,
                         <basic_string<i8>>::end(legacy).__i_,
                     ) {
-                        value = value * 8.0 + (d as i32).wrapping_sub(b'0' as i32) as f64;
+                        value = value * 8.0 + (d as i32 - b'0' as i32) as f64;
                     }
                     (*this).token_.number_value = value;
                     Self::Finish(this, tok::kNumber);
@@ -1470,7 +1470,7 @@ impl Lexer {
                         }
                         if ok && low >= 0xDC00 && low <= 0xDFFF {
                             (*this).pos_ = (*this).pos_.wrapping_add(6);
-                            value = 0x10000u32.wrapping_add(value.wrapping_sub(0xD800) << 10).wrapping_add(low.wrapping_sub(0xDC00));
+                            value = 0x10000u32.wrapping_add(value.wrapping_sub(0xD800) << 10).wrapping_add(low - 0xDC00);
                         }
                     }
                 }

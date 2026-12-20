@@ -6,6 +6,7 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::logging::V8_Fatal;
+use crate::src::common::globals::kSystemPointerSize;
 use crate::src::objects::casting::{
     Cast_HeapObject_HeapObject_Tagged, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
 };
@@ -84,3 +85,5 @@ impl AllocationResult {
     #[inline]
     pub unsafe fn new_Tagged_HeapObject(heap_object: Tagged_HeapObject) -> Self { Self { object_: heap_object } }
 }
+
+const _: () = assert!(size_of::<AllocationResult>() == kSystemPointerSize as usize);

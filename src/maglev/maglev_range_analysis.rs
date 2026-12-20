@@ -11,7 +11,7 @@ use crate::lib::__ostream::basic_ostream::{
     endl_i8_char_traits_i8, op_shl_StdoutStream_PrintNodeBrief_0, op_shl_StdoutStream_Range_0, op_shl_i8_array_ref,
     op_shl_u32_ref,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::threaded_list::{
     ThreadedListBase, ThreadedListBase_Iterator_, ThreadedListBase_LessEqualConstraint_EmptyBase,
@@ -130,15 +130,15 @@ impl NodeRanges {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 33>(
                                                 t_1.live(),
-                                                c"[ranges] Initializing in Block b".as_ptr() as *const [i8; 33],
+                                                rt::literal(b"[ranges] Initializing in Block b\0"),
                                             ),
                                             BasicBlock::id(block),
                                         ),
-                                        c": ".as_ptr() as *const [i8; 3],
+                                        rt::literal(b": \0"),
                                     ),
                                     &PrintNodeBrief::new(&raw const (*node).base.base),
                                 ),
-                                c": ".as_ptr() as *const [i8; 3],
+                                rt::literal(b": \0"),
                             ),
                             &raw const range,
                         ) as *mut ostream,
@@ -167,15 +167,15 @@ impl NodeRanges {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 27>(
                                                 t_1.live(),
-                                                c"[ranges] Adding to Block b".as_ptr() as *const [i8; 27],
+                                                rt::literal(b"[ranges] Adding to Block b\0"),
                                             ),
                                             BasicBlock::id(block),
                                         ),
-                                        c": ".as_ptr() as *const [i8; 3],
+                                        rt::literal(b": \0"),
                                     ),
                                     &PrintNodeBrief::new(&raw const (*node).base.base),
                                 ),
-                                c": ".as_ptr() as *const [i8; 3],
+                                rt::literal(b": \0"),
                             ),
                             &raw const range,
                         ) as *mut ostream,
@@ -200,19 +200,19 @@ impl NodeRanges {
                                                 op_shl_u32_ref::<StdoutStream>(
                                                     op_shl_i8_array_ref::<StdoutStream, 33>(
                                                         t_2.live(),
-                                                        c"[ranges] Union update in Block b".as_ptr() as *const [i8; 33],
+                                                        rt::literal(b"[ranges] Union update in Block b\0"),
                                                     ),
                                                     BasicBlock::id(block),
                                                 ),
-                                                c": ".as_ptr() as *const [i8; 3],
+                                                rt::literal(b": \0"),
                                             ),
                                             &PrintNodeBrief::new(&raw const (*node).base.base),
                                         ),
-                                        c", from: ".as_ptr() as *const [i8; 9],
+                                        rt::literal(b", from: \0"),
                                     ),
                                     current_range,
                                 ),
-                                c" to: ".as_ptr() as *const [i8; 6],
+                                rt::literal(b" to: \0"),
                             ),
                             &raw const new_range,
                         ) as *mut ostream,
@@ -242,19 +242,18 @@ impl NodeRanges {
             HAMT::<*mut ValueNode, Range>::end(&raw mut end_1, map);
             let _end_1 = rt::guard(&raw mut end_1);
             while HAMT_Iterator_::<*mut ValueNode, Range>::op_ne(&raw const begin_1, &raw const end_1) {
-                let mut parts = HAMT_Iterator_::<*mut ValueNode, Range>::op_deref(&raw const begin_1);
-                let node = __Cr_get_T_610_8d36b::<*mut ValueNode, Range>(&raw mut parts);
-                let range = __Cr_get_T_610_04e97::<*mut ValueNode, Range>(&raw mut parts);
+                let pair { first: node, second: range } =
+                    HAMT_Iterator_::<*mut ValueNode, Range>::op_deref(&raw const begin_1);
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl(
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_PrintNodeBrief_ref(
                                 op_shl_char_traits_i8_i8_ptr(cout.p(), c"  ".as_ptr()),
-                                &PrintNodeBrief::new(&raw const (**node).base.base),
+                                &PrintNodeBrief::new(&raw const (*node).base.base),
                             ),
                             c": ".as_ptr(),
                         ),
-                        range,
+                        &raw const range,
                     ),
                     Some(endl_i8_char_traits_i8),
                 );
@@ -304,11 +303,11 @@ impl NodeRanges {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 30>(
                                                 t_1.live(),
-                                                c"[ranges] Initializing Block b".as_ptr() as *const [i8; 30],
+                                                rt::literal(b"[ranges] Initializing Block b\0"),
                                             ),
                                             BasicBlock::id(block),
                                         ),
-                                        c" from Block b".as_ptr() as *const [i8; 14],
+                                        rt::literal(b" from Block b\0"),
                                     ),
                                     BasicBlock::id(pred),
                                 ) as *mut ostream,
@@ -352,11 +351,11 @@ impl NodeRanges {
                                 op_shl_u32_ref::<StdoutStream>(
                                     op_shl_i8_array_ref::<StdoutStream, 25>(
                                         t_2.live(),
-                                        c"[ranges] Merging Block b".as_ptr() as *const [i8; 25],
+                                        rt::literal(b"[ranges] Merging Block b\0"),
                                     ),
                                     BasicBlock::id(pred),
                                 ),
-                                c" into Block b".as_ptr() as *const [i8; 14],
+                                rt::literal(b" into Block b\0"),
                             ),
                             BasicBlock::id(block),
                         ) as *mut ostream,
@@ -402,15 +401,15 @@ impl NodeRanges {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 34>(
                                                 t_1.live(),
-                                                c"[ranges] Narrow update in Block b".as_ptr() as *const [i8; 34],
+                                                rt::literal(b"[ranges] Narrow update in Block b\0"),
                                             ),
                                             BasicBlock::id(block),
                                         ),
-                                        c": ".as_ptr() as *const [i8; 3],
+                                        rt::literal(b": \0"),
                                     ),
                                     &PrintNodeBrief::new(&raw const (*node).base.base),
                                 ),
-                                c": ".as_ptr() as *const [i8; 3],
+                                rt::literal(b": \0"),
                             ),
                             &raw const narrowed_range,
                         ) as *mut ostream,
@@ -434,20 +433,19 @@ impl NodeRanges {
                                                 op_shl_u32_ref::<StdoutStream>(
                                                     op_shl_i8_array_ref::<StdoutStream, 34>(
                                                         t_2.live(),
-                                                        c"[ranges] Narrow update in Block b".as_ptr()
-                                                            as *const [i8; 34],
+                                                        rt::literal(b"[ranges] Narrow update in Block b\0"),
                                                     ),
                                                     BasicBlock::id(block),
                                                 ),
-                                                c": ".as_ptr() as *const [i8; 3],
+                                                rt::literal(b": \0"),
                                             ),
                                             &PrintNodeBrief::new(&raw const (*node).base.base),
                                         ),
-                                        c", from: ".as_ptr() as *const [i8; 9],
+                                        rt::literal(b", from: \0"),
                                     ),
                                     current_range,
                                 ),
-                                c", to: ".as_ptr() as *const [i8; 7],
+                                rt::literal(b", to: \0"),
                             ),
                             &raw const narrowed_range,
                         ) as *mut ostream,
@@ -469,18 +467,17 @@ impl NodeRanges {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 44>(
                                                 t_3.live(),
-                                                c"[ranges] Failed narrowing update in Block b".as_ptr()
-                                                    as *const [i8; 44],
+                                                rt::literal(b"[ranges] Failed narrowing update in Block b\0"),
                                             ),
                                             BasicBlock::id(block),
                                         ),
                                         &PrintNodeBrief::new(&raw const (*node).base.base),
                                     ),
-                                    c", from: ".as_ptr() as *const [i8; 9],
+                                    rt::literal(b", from: \0"),
                                 ),
                                 current_range,
                             ),
-                            c", to: ".as_ptr() as *const [i8; 7],
+                            rt::literal(b", to: \0"),
                         ),
                         &raw const narrowed_range,
                     ) as *mut ostream,
@@ -1480,7 +1477,7 @@ impl RangeProcessor {
                     op_shl_u32_ref::<StdoutStream>(
                         op_shl_i8_array_ref::<StdoutStream, 47>(
                             t_1.live(),
-                            c"[ranges] >>>> Processing backedges for Block b".as_ptr() as *const [i8; 47],
+                            rt::literal(b"[ranges] >>>> Processing backedges for Block b\0"),
                         ),
                         BasicBlock::id(block),
                     ) as *mut ostream,
@@ -1511,11 +1508,11 @@ impl RangeProcessor {
                             op_shl_StdoutStream_PrintNodeBrief_0(
                                 op_shl_i8_array_ref::<StdoutStream, 21>(
                                     t_2.live(),
-                                    c"[ranges] Processing ".as_ptr() as *const [i8; 21],
+                                    rt::literal(b"[ranges] Processing \0"),
                                 ),
                                 &PrintNodeBrief::new(&raw const (*phi).base.base),
                             ),
-                            c":".as_ptr() as *const [i8; 2],
+                            rt::literal(b":\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1529,7 +1526,7 @@ impl RangeProcessor {
                         op_shl_StdoutStream_Range_0(
                             op_shl_i8_array_ref::<StdoutStream, 23>(
                                 t_3.live(),
-                                c"[ranges]     before = ".as_ptr() as *const [i8; 23],
+                                rt::literal(b"[ranges]     before = \0"),
                             ),
                             &raw const range,
                         ) as *mut ostream,
@@ -1545,7 +1542,7 @@ impl RangeProcessor {
                         op_shl_StdoutStream_Range_0(
                             op_shl_i8_array_ref::<StdoutStream, 23>(
                                 t_4.live(),
-                                c"[ranges]     new    = ".as_ptr() as *const [i8; 23],
+                                rt::literal(b"[ranges]     new    = \0"),
                             ),
                             &raw const backedge,
                         ) as *mut ostream,
@@ -1561,7 +1558,7 @@ impl RangeProcessor {
                         op_shl_StdoutStream_Range_0(
                             op_shl_i8_array_ref::<StdoutStream, 23>(
                                 t_5.live(),
-                                c"[ranges]     widen  = ".as_ptr() as *const [i8; 23],
+                                rt::literal(b"[ranges]     widen  = \0"),
                             ),
                             &raw const widened,
                         ) as *mut ostream,
@@ -1577,7 +1574,7 @@ impl RangeProcessor {
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_i8_array_ref::<StdoutStream, 30>(
                                 t_6.live(),
-                                c"[ranges] FIXPOINT NOT REACHED".as_ptr() as *const [i8; 30],
+                                rt::literal(b"[ranges] FIXPOINT NOT REACHED\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1594,7 +1591,7 @@ impl RangeProcessor {
                         op_shl_u32_ref::<StdoutStream>(
                             op_shl_i8_array_ref::<StdoutStream, 54>(
                                 t_7.live(),
-                                c"[ranges] <<<< End of processing backedges for Block b".as_ptr() as *const [i8; 54],
+                                rt::literal(b"[ranges] <<<< End of processing backedges for Block b\0"),
                             ),
                             BasicBlock::id(block),
                         ) as *mut ostream,

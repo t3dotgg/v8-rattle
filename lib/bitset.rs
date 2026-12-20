@@ -35,7 +35,7 @@ impl<const _N_words: usize, const _Size: usize> __Cr___bitset_eb375<_N_words, _S
     pub unsafe fn __make_ref(this: *mut Self, __pos: usize) -> __bit_reference<Self> {
         __bit_reference::<__Cr___bitset_eb375<_N_words, _Size>>::new(
             (&raw mut (*this).__first_ as *mut usize).add(__pos / 64),
-            1usize.wrapping_shl((__pos % 64) as u32),
+            1 << (__pos % 64),
         )
     }
 
@@ -43,9 +43,12 @@ impl<const _N_words: usize, const _Size: usize> __Cr___bitset_eb375<_N_words, _S
     pub unsafe fn __make_ref_const(this: *const Self, __pos: usize) -> __bit_const_reference<Self> {
         __bit_const_reference::<__Cr___bitset_eb375<_N_words, _Size>>::new(
             (&raw const (*this).__first_ as *const usize).add(__pos / 64),
-            1usize.wrapping_shl((__pos % 64) as u32),
+            1 << (__pos % 64),
         )
     }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) { (*this).__first_ = [0; _N_words]; }
 }
 
 impl __Cr___bitset_eb375<2, 128> {
@@ -82,7 +85,7 @@ impl __Cr___bitset_eb375<2, 128> {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { __first_: [0, 0] } }
+    pub unsafe fn new() -> Self { Self { __first_: [0; 2] } }
 
     #[inline]
     pub unsafe fn op_and_assign(this: *mut Self, __v: *const Self) {
@@ -98,13 +101,6 @@ impl __Cr___bitset_eb375<2, 128> {
             *(&raw mut (*this).__first_ as *mut usize).add(__i) |=
                 *(&raw const (*__v).__first_ as *const usize).add(__i);
         }
-    }
-}
-
-impl __Cr___bitset_eb375<18, 1146> {
-    #[inline]
-    pub unsafe fn __Cr_ctor_27291(this: *mut Self) {
-        (*this).__first_ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     }
 }
 
@@ -199,11 +195,55 @@ pub type bitset_64 = bitset<64, __Cr___bitset_675f5<64>>;
 
 pub type bitset_8 = bitset<8, __Cr___bitset_675f5<8>>;
 
-impl bitset_1146 {
+impl<const _Size: usize, const N: usize> bitset<_Size, __Cr___bitset_eb375<N, _Size>> {
     /// 23.3.5.1 constructors:
     #[inline]
-    pub unsafe fn __Cr_ctor_b211b(this: *mut Self) {
-        __Cr___bitset_eb375::<18, 1146>::__Cr_ctor_27291(this as *mut __Cr___bitset_eb375<18, 1146>);
+    pub unsafe fn ctor(this: *mut Self) {
+        __Cr___bitset_eb375::<N, _Size>::ctor(this as *mut __Cr___bitset_eb375<N, _Size>);
+    }
+
+    // element access:
+    // TODO(LLVM 25): Remove the opt-out
+
+    #[inline]
+    pub unsafe fn op_index_const(this: *const Self, __p: usize) -> bool {
+        rt::check!(
+            __p < _Size,
+            __libcpp_verbose_abort_87ddb(
+                c"%s".as_ptr(),
+                c"bitset:686: libc++ Hardening assertion __p < _Size failed: bitset::operator[] index out of bounds\n"
+                    .as_ptr()
+            )
+        );
+        __Cr___bitset_eb375::<N, _Size>::__make_ref_const(this as *const __Cr___bitset_eb375<N, _Size>, __p).to_bool()
+    }
+
+    #[inline]
+    pub unsafe fn op_index(this: *mut Self, __p: usize) -> __bit_reference<__Cr___bitset_eb375<N, _Size>> {
+        rt::check!(
+            __p < _Size,
+            __libcpp_verbose_abort_87ddb(
+                c"%s".as_ptr(),
+                c"bitset:696: libc++ Hardening assertion __p < _Size failed: bitset::operator[] index out of bounds\n"
+                    .as_ptr()
+            )
+        );
+        __Cr___bitset_eb375::<N, _Size>::__make_ref(this as *mut __Cr___bitset_eb375<N, _Size>, __p)
+    }
+
+    pub unsafe fn set_usize(this: *mut Self, __pos: usize, __val: bool) -> *mut Self {
+        if __pos >= _Size {
+            __Cr___throw_out_of_range_i8_ptr_e8486(c"bitset set argument out of range".as_ptr());
+        }
+        __bit_reference::<__Cr___bitset_eb375<N, _Size>>::op_assign(&mut Self::op_index(this, __pos), __val);
+        this
+    }
+
+    pub unsafe fn test(this: *const Self, __pos: usize) -> bool {
+        if __pos >= _Size {
+            __Cr___throw_out_of_range_i8_ptr_e8486(c"bitset test argument out of range".as_ptr());
+        }
+        Self::op_index_const(this, __pos)
     }
 }
 
@@ -363,52 +403,6 @@ impl bitset_8 {
     #[inline]
     pub unsafe fn to_string_i8_char_traits_i8(ret: *mut basic_string<i8>, this: *const Self, __zero: i8, __one: i8) {
         Self::to_string_i8_char_traits_i8_allocator_i8(ret, this, __zero, __one);
-    }
-}
-
-impl<const _Size: usize, const N: usize> bitset<_Size, __Cr___bitset_eb375<N, _Size>> {
-    // element access:
-    // TODO(LLVM 25): Remove the opt-out
-
-    #[inline]
-    pub unsafe fn op_index_const(this: *const Self, __p: usize) -> bool {
-        rt::check!(
-            __p < _Size,
-            __libcpp_verbose_abort_87ddb(
-                c"%s".as_ptr(),
-                c"bitset:686: libc++ Hardening assertion __p < _Size failed: bitset::operator[] index out of bounds\n"
-                    .as_ptr()
-            )
-        );
-        __Cr___bitset_eb375::<N, _Size>::__make_ref_const(this as *const __Cr___bitset_eb375<N, _Size>, __p).to_bool()
-    }
-
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, __p: usize) -> __bit_reference<__Cr___bitset_eb375<N, _Size>> {
-        rt::check!(
-            __p < _Size,
-            __libcpp_verbose_abort_87ddb(
-                c"%s".as_ptr(),
-                c"bitset:696: libc++ Hardening assertion __p < _Size failed: bitset::operator[] index out of bounds\n"
-                    .as_ptr()
-            )
-        );
-        __Cr___bitset_eb375::<N, _Size>::__make_ref(this as *mut __Cr___bitset_eb375<N, _Size>, __p)
-    }
-
-    pub unsafe fn set_usize(this: *mut Self, __pos: usize, __val: bool) -> *mut Self {
-        if __pos >= _Size {
-            __Cr___throw_out_of_range_i8_ptr_e8486(c"bitset set argument out of range".as_ptr());
-        }
-        __bit_reference::<__Cr___bitset_eb375<N, _Size>>::op_assign(&mut Self::op_index(this, __pos), __val);
-        this
-    }
-
-    pub unsafe fn test(this: *const Self, __pos: usize) -> bool {
-        if __pos >= _Size {
-            __Cr___throw_out_of_range_i8_ptr_e8486(c"bitset test argument out of range".as_ptr());
-        }
-        Self::op_index_const(this, __pos)
     }
 }
 

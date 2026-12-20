@@ -35,8 +35,7 @@ use crate::third_party::inspector_protocol::crdtp::status::error;
 pub unsafe fn SplitByte(byte: u8, split: u8) -> pair<u8, u8> {
     pair::<u8, u8>::__Cr_new_i32_i32_0_i32_ref_i32_ref_155_9c0ba(
         (byte as i32).wrapping_shr(split as u32),
-        (byte as i32 & 1i32.wrapping_shl(split as u32).wrapping_sub(1))
-            .wrapping_shl(6i32.wrapping_sub(split as i32) as u32),
+        (byte as i32 & 1i32.wrapping_shl(split as u32).wrapping_sub(1)).wrapping_shl((6 - split as i32) as u32),
     )
 }
 
@@ -73,12 +72,9 @@ impl Binary {
         let mut last: u8 = 0;
         let mut n: usize = 0;
         while n < (*this).size() {
-            let split = SplitByte(
-                *vector_JsType::op_index((*this).bytes_.op_deref(), n),
-                2usize.wrapping_add(2usize.wrapping_mul(n % 3)) as u8,
-            );
+            let split = SplitByte(*vector_JsType::op_index((*this).bytes_.op_deref(), n), (2 + 2 * (n % 3)) as u8);
             u16string::push_back_u16(result, *table.offset((split.first | last) as isize) as u16);
-            n = n.wrapping_add(1);
+            n += 1;
             if n < (*this).size() && n % 3 == 0 {
                 u16string::push_back_u16(result, *table.offset(split.second as isize) as u16);
                 last = 0;
@@ -105,7 +101,7 @@ impl Binary {
         }
         let mut result = vector_JsType::new();
         let _result = rt::guard(&raw mut result);
-        vector_JsType::__Cr_reserve_usize_4df19(&raw mut result, 3usize.wrapping_mul(String16::length(base64)) / 4);
+        vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut result, 3usize.wrapping_mul(String16::length(base64)) / 4);
         let pad = b'=' as i8;
         // Iterate groups of four
         let mut i: usize = 0;
@@ -117,10 +113,7 @@ impl Binary {
             if !Maybe::<u8>::v8_To_T_const_78c1d(&DecodeByte(String16::op_index(base64, i) as i8), &raw mut a) {
                 return Self::new();
             }
-            if !Maybe::<u8>::v8_To_T_const_78c1d(
-                &DecodeByte(String16::op_index(base64, i.wrapping_add(1)) as i8),
-                &raw mut b,
-            ) {
+            if !Maybe::<u8>::v8_To_T_const_78c1d(&DecodeByte(String16::op_index(base64, i + 1) as i8), &raw mut b) {
                 return Self::new();
             }
             if !Maybe::<u8>::v8_To_T_const_78c1d(
@@ -146,12 +139,12 @@ impl Binary {
                     return Self::new();
                 }
             }
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut result, (a << 2) | (b as i32 >> 4) as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut result, (a << 2) | (b as i32 >> 4) as u8);
             if String16::op_index(base64, i.wrapping_add(2)) != b'=' as u16 {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut result, (0xFF & (b << 4)) | (c as i32 >> 2) as u8);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut result, (0xFF & (b << 4)) | (c as i32 >> 2) as u8);
             }
             if String16::op_index(base64, i.wrapping_add(3)) != b'=' as u16 {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut result, (0xFF & (c << 6)) | d);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut result, (0xFF & (c << 6)) | d);
             }
             i = i.wrapping_add(4);
         }
@@ -258,9 +251,8 @@ pub unsafe fn toProtocolStringTruncated(
         toProtocolString(ret, isolate, value);
         return;
     }
-    let mut buffer = unique_ptr_u16_array::new_445(
-        rt::operator_new(rt::array_size::<u16>(maxLength.wrapping_add(1), 0)) as *mut u16,
-    );
+    let mut buffer =
+        unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(maxLength + 1, 0)) as *mut u16);
     let _buffer = rt::guard(&raw mut buffer);
     String_::Write(
         Local::<String_>::op_arrow(&raw const value),
@@ -275,10 +267,10 @@ pub unsafe fn toProtocolStringTruncated(
     // (0xD800..0xDBFF), back off by one code unit to avoid leaving an unpaired
     // leading surrogate before the ellipsis.
     if cutIndex > 0
-        && *buffer.__Cr_op_index_usize_const_49957(cutIndex.wrapping_sub(1)) >= 0xD800
-        && *buffer.__Cr_op_index_usize_const_49957(cutIndex.wrapping_sub(1)) <= 0xDBFF
+        && *buffer.__Cr_op_index_usize_const_49957(cutIndex - 1) >= 0xD800
+        && *buffer.__Cr_op_index_usize_const_49957(cutIndex - 1) <= 0xDBFF
     {
-        cutIndex = cutIndex.wrapping_sub(1);
+        cutIndex -= 1;
     }
     let kHorizontalEllipsis: u16 = 0x2026; // U+2026 HORIZONTAL ELLIPSIS ('…')
     *buffer.__Cr_op_index_usize_const_49957(cutIndex) = kHorizontalEllipsis;
@@ -323,7 +315,7 @@ pub unsafe fn stringViewStartsWith(string: *const StringView, prefix: *const i8)
             if *StringView::characters8(string).add(i) as i32 != *prefix.add(j) as i32 {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
             j = j.wrapping_add(1);
         }
     } else {
@@ -333,7 +325,7 @@ pub unsafe fn stringViewStartsWith(string: *const StringView, prefix: *const i8)
             if *StringView::characters16(string).add(i) as i32 != *prefix.add(j) as i32 {
                 return false;
             }
-            i = i.wrapping_add(1);
+            i += 1;
             j = j.wrapping_add(1);
         }
     }
@@ -503,7 +495,7 @@ impl StringBuffer {
             return {
                 rt::temp!(t_1, vector_JsType);
                 rt::temp!(t_2, unique_ptr_StringBuffer8);
-                vector_JsType::__Cr_ctor_T_T_211_ffbdf(
+                vector_JsType::__Cr_ctor_T_T_211_f6147(
                     t_1.p(),
                     StringView::characters8(&raw const string),
                     StringView::characters8(&raw const string).add(StringView::length(&raw const string)),

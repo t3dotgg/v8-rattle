@@ -12,14 +12,12 @@ use crate::include::v8_object::{SideEffectType, side_effect_type};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_1f131, __policy_storage};
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_4e92};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::unique_ptr::unique_ptr_TemporaryObjectsTracker;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ExceptionScope_0};
 use crate::lib::__tree::{
     __Cr_op_ne_T_T_76893, __tree_const_iterator_85c9, __tree_node_5714, __tree_node_Tagged_AccessorPair_void_ptr,
 };
-use crate::lib::__utility::pair::__Cr_get_T_610_04e97;
 use crate::lib::__vector::vector::{
     __Cr_vector_BreakLocation_dc3ae, vector_7679, vector_Handle_JSFunction, vector_Handle_SharedFunctionInfo,
     vector_IsCompiledScope, vector_i32, vector_usize_ptr,
@@ -28,9 +26,7 @@ use crate::lib::map::{
     __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_iterator, map_i32_unordered_set_i32, map_usize_usize,
 };
 use crate::lib::set::set_Tagged_AccessorPair;
-use crate::lib::unordered_map::{
-    __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_u32_usize_ptr,
-};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, unordered_map_u32_usize_ptr};
 use crate::lib::unordered_set::unordered_set_i32;
 use crate::opaque::{AllowAllocationTag, CreateSourcePositionsTag, HeapObjectSizeTag, PerformHeapLimitCheckTag};
 use crate::src::api::api::{ToApiHandle, Utils};
@@ -42,7 +38,7 @@ use crate::src::base::logging::{
     base_CmpEQImpl_T_T_424_ff5e1,
 };
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::SmallVector_FrameSummary_3;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::compilation_cache::CompilationCache;
@@ -718,7 +714,7 @@ impl Debug {
                     break_points_hit_count = break_points_hit_count.wrapping_add(1);
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         *has_break_points = has_break_points_at_all;
         if break_points_hit_count == 0 {
@@ -877,7 +873,7 @@ impl BreakIterator {
             &raw mut (*this).bytecode_iterator_,
             DebugInfo::OriginalBytecodeArray(debug_info.internal_op_arrow_const_e867b().op_arrow(), Isolate::Current()),
             0,
-            this as *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+            &raw mut (*this).debug_info_ as *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeArray::length(
@@ -1010,7 +1006,7 @@ impl BreakIterator {
                 t_1.p(),
                 DebugInfo::DebugBytecodeArray((*this).debug_info_.internal_op_arrow_const_e867b().op_arrow(), isolate),
                 Self::code_offset(this),
-                this as *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+                &raw mut (*this).debug_info_ as *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
             );
             BytecodeArrayIterator::ApplyDebugBreak(t_1.live());
         }
@@ -1196,14 +1192,13 @@ impl DebugInfoCollection {
         .base
         .location();
         vector_usize_ptr::__Cr_push_back_T_7444b(&raw mut (*this).list_, location);
-        let mut parts = unordered_map_u32_usize_ptr::emplace_i32_usize_ptr_ref(
+        let inserted = unordered_map_u32_usize_ptr::emplace_i32_usize_ptr_ref(
             &raw mut (*this).map_,
             &mut SharedFunctionInfo::unique_id(sfi.op_arrow()),
             &raw mut location,
-        );
-        let inserted =
-            __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_4e92>>, bool>(&raw mut parts);
-        rt::check!(*inserted, V8_Fatal, c"inserted");
+        )
+        .second;
+        rt::check!(inserted, V8_Fatal, c"inserted");
     }
 
     pub unsafe fn Contains(this: *const Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
@@ -2131,7 +2126,7 @@ impl Debug {
             {
                 return;
             }
-            idx = idx.wrapping_sub(1);
+            idx -= 1;
         }
         let new_list = WeakArrayList::Append(
             (*this).isolate_,
@@ -2193,7 +2188,7 @@ impl Debug {
                         (*this).isolate_,
                     );
                 }
-                idx = idx.wrapping_sub(1);
+                idx -= 1;
             }
             (*this).wasm_scripts_with_break_points_ = Handle::<WeakArrayList>::new();
         }
@@ -2537,7 +2532,7 @@ impl Debug {
                 while i != 0 {
                     'next2: {
                         let summary =
-                            SmallVector_FrameSummary_3::op_index(&raw mut (*summaries).frames, i.wrapping_sub(1))
+                            <base_SmallVector_fb147<FrameSummary, 3>>::op_index(&raw mut (*summaries).frames, i - 1)
                                 as *const FrameSummary;
                         if !found_handler {
                             // We have yet to find the handler. If the frame inlines multiple
@@ -2610,7 +2605,7 @@ impl Debug {
                             return;
                         }
                     }
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                     current_frame_count = current_frame_count.wrapping_sub(1);
                 }
             }
@@ -4534,7 +4529,7 @@ impl Debug {
                         if FrameSummaries::size(summaries) == 0 {
                             break 'next;
                         }
-                        let summary = SmallVector_FrameSummary_3::back(&raw mut (*summaries).frames);
+                        let summary = <base_SmallVector_fb147<FrameSummary, 3>>::back(&raw mut (*summaries).frames);
                         let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
                             JSFunction::shared(
                                 FrameSummary_JavaScriptFrameSummary::function(FrameSummary::AsJavaScript(summary))
@@ -5624,11 +5619,8 @@ impl Debug {
         if (*v8_flags.p()).trace_side_effect_free_debug_evaluate.to_bool() {
             PrintF(
                 c"[debug-evaluate] API Native Accessor Callback (%s) '".as_ptr(),
-                rt::va!(if component == ACCESSOR_GETTER {
-                    c"getter".as_ptr() as *const [i8; 7]
-                } else {
-                    c"setter".as_ptr() as *const [i8; 7]
-                } as *const i8),
+                rt::va!(if component == ACCESSOR_GETTER { rt::literal(b"getter\0") } else { rt::literal(b"setter\0") }
+                    as *const i8),
             );
             ShortPrint__IO_FILE_ptr::<1>(
                 AccessorInfo::name(accessor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,

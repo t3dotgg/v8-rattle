@@ -58,7 +58,7 @@ impl HandlerTableBuilder {
                 HandlerTable::SetRangeData(table, table_index, (*entry).context.index());
                 table_index = table_index.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         table_byte_array
     }
@@ -100,7 +100,7 @@ impl HandlerTableBuilder {
                 HandlerTable::SetRangeData(table, table_index, (*entry).context.index());
                 table_index = table_index.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         table_byte_array
     }

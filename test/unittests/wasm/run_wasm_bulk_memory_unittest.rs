@@ -336,7 +336,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
                 2,
                 kNumericPrefix as u8,
                 kExprMemoryInit as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 0,
                 kExprI32Const as u8,
                 0,
@@ -356,7 +356,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
         let mut t_2 = rt::room!([u8; 20]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -379,7 +379,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
         let mut t_4 = rt::room!([u8; 20]);
         rt::temp!(t_3, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -402,7 +402,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
         let mut t_6 = rt::room!([u8; 20]);
         rt::temp!(t_5, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -677,7 +677,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBoundsData(execution_tier: TestExecutionTie
                 2,
                 kNumericPrefix as u8,
                 kExprMemoryInit as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 0,
                 kExprI32Const as u8,
                 0,
@@ -701,7 +701,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBoundsData(execution_tier: TestExecutionTie
         let mut t_2 = rt::room!([u8; 5]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEquals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -724,7 +724,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBoundsData(execution_tier: TestExecutionTie
         let mut t_4 = rt::room!([u8; 5]);
         rt::temp!(t_3, vector_JsType);
         CheckMemoryEquals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -978,7 +978,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBounds(execution_tier: TestExecutionTier) {
                 2,
                 kNumericPrefix as u8,
                 kExprMemoryInit as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 0,
                 kExprI32Const as u8,
                 0,
@@ -1330,7 +1330,7 @@ pub unsafe fn RunWasm_MemoryCopy(execution_tier: TestExecutionTier) {
         let mut t_2 = rt::room!([u8; 17]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -1353,7 +1353,7 @@ pub unsafe fn RunWasm_MemoryCopy(execution_tier: TestExecutionTier) {
         let mut t_4 = rt::room!([u8; 17]);
         rt::temp!(t_3, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -1648,7 +1648,7 @@ pub unsafe fn RunWasm_MemoryCopyOverlapping(execution_tier: TestExecutionTier) {
         let mut t_2 = rt::room!([u8; 5]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -1672,7 +1672,7 @@ pub unsafe fn RunWasm_MemoryCopyOverlapping(execution_tier: TestExecutionTier) {
         let mut t_4 = rt::room!([u8; 5]);
         rt::temp!(t_3, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -1940,7 +1940,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBoundsData(execution_tier: TestExecutionTie
         let mut t_2 = rt::room!([u8; 5]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEquals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -1962,7 +1962,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBoundsData(execution_tier: TestExecutionTie
         let mut t_4 = rt::room!([u8; 5]);
         rt::temp!(t_3, vector_JsType);
         CheckMemoryEquals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -1995,7 +1995,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBoundsData(execution_tier: TestExecutionTie
         let mut t_6 = rt::room!([u8; 5]);
         rt::temp!(t_5, vector_JsType);
         CheckMemoryEquals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -2028,7 +2028,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBoundsData(execution_tier: TestExecutionTie
         let mut t_8 = rt::room!([u8; 5]);
         rt::temp!(t_7, vector_JsType);
         CheckMemoryEquals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -2631,7 +2631,7 @@ pub unsafe fn RunWasm_MemoryFill(execution_tier: TestExecutionTier) {
         let mut t_2 = rt::room!([u8; 6]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -2653,7 +2653,7 @@ pub unsafe fn RunWasm_MemoryFill(execution_tier: TestExecutionTier) {
         let mut t_4 = rt::room!([u8; 8]);
         rt::temp!(t_3, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -2676,7 +2676,7 @@ pub unsafe fn RunWasm_MemoryFill(execution_tier: TestExecutionTier) {
         let mut t_6 = rt::room!([u8; 8]);
         rt::temp!(t_5, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -2952,7 +2952,7 @@ pub unsafe fn RunWasm_MemoryFillValueWrapsToByte(execution_tier: TestExecutionTi
         let mut t_2 = rt::room!([u8; 3]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEqualsFollowedByZeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -3222,7 +3222,7 @@ pub unsafe fn RunWasm_MemoryFillOutOfBoundsData(execution_tier: TestExecutionTie
         let mut t_2 = rt::room!([u8; 6]);
         rt::temp!(t_1, vector_JsType);
         CheckMemoryEquals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmPageSize - 6, {
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
@@ -3753,7 +3753,7 @@ pub unsafe fn RunWasm_DataDropTwice(execution_tier: TestExecutionTier) {
             __begin_: &[
                 kNumericPrefix as u8,
                 kExprDataDrop as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
                 0,
             ] as *const [u8; 5] as *const u8,
@@ -4005,16 +4005,16 @@ pub unsafe fn RunWasm_DataDropThenMemoryInit(execution_tier: TestExecutionTier) 
             __begin_: &[
                 kNumericPrefix as u8,
                 kExprDataDrop as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kNumericPrefix as u8,
                 kExprMemoryInit as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 0,
                 kExprI32Const as u8,
                 0,
@@ -4073,16 +4073,16 @@ pub unsafe fn TestTableCopyInbounds(execution_tier: TestExecutionTier, table_dst
             0.0,
             0,
             i,
-            kTableSize.wrapping_sub(i),
+            kTableSize - i,
         );
         CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(
             r as *mut CommonWasmRunner_u32_u32_u32_u32,
             0.0,
             i,
             0,
-            kTableSize.wrapping_sub(i),
+            kTableSize - i,
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -5019,7 +5019,8 @@ pub unsafe fn TestTableCopyElems(execution_tier: TestExecutionTier, table_dst: i
         WasmFunctionCompiler::Build_initializer_list_const_u8(
             fn_,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (i as i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
+                __begin_: &[kExprI32Const as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8] as *const [u8; 2]
+                    as *const u8,
                 __size_: 2,
             },
         );
@@ -5972,7 +5973,8 @@ pub unsafe fn TestTableCopyCalls(execution_tier: TestExecutionTier, table_dst: i
         WasmFunctionCompiler::Build_initializer_list_const_u8(
             fn_,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (i as i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
+                __begin_: &[kExprI32Const as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8] as *const [u8; 2]
+                    as *const u8,
                 __size_: 2,
             },
         );
@@ -7009,7 +7011,8 @@ pub unsafe fn TestTableCopyOobWrites(execution_tier: TestExecutionTier, table_ds
         WasmFunctionCompiler::Build_initializer_list_const_u8(
             fn_,
             initializer_list::<u8> {
-                __begin_: &[kExprI32Const as u8, (i as i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
+                __begin_: &[kExprI32Const as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8] as *const [u8; 2]
+                    as *const u8,
                 __size_: 2,
             },
         );
@@ -7988,7 +7991,7 @@ pub unsafe fn TestTableCopyOob1(execution_tier: TestExecutionTier, table_dst: i3
         3735928559.0,
         0,
         0,
-        kTableSize.wrapping_add(1),
+        kTableSize + 1,
     );
     CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(
         r as *mut CommonWasmRunner_u32_u32_u32_u32,

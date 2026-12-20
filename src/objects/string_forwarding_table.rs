@@ -354,7 +354,7 @@ impl StringForwardingTable {
             while index < StringForwardingTable_Block::capacity(block) {
                 let rec = StringForwardingTable_Block::record(block, index);
                 StringForwardingTable_TearDown_Lambda::call(callback, rec);
-                index = index.wrapping_add(1);
+                index += 1;
             }
         }
         // Handle last block separately, as it is not filled to capacity.
@@ -482,14 +482,14 @@ impl StringForwardingTable_BlockVector {
         (*this).capacity_ = capacity;
         (*this).size_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).begin_ = allocator::<*mut StringForwardingTable_Block>::__Cr_allocate_usize_4c8a3(
-            this as *mut allocator<*mut StringForwardingTable_Block>,
+            &raw mut (*this).capacity_ as *mut allocator<*mut StringForwardingTable_Block>,
             capacity,
         );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         allocator::<*mut StringForwardingTable_Block>::__Cr_deallocate_T_usize_9d1a1(
-            this as *mut allocator<*mut StringForwardingTable_Block>,
+            &raw mut (*this).capacity_ as *mut allocator<*mut StringForwardingTable_Block>,
             (*this).begin_,
             Self::capacity(this),
         );
@@ -502,7 +502,7 @@ impl StringForwardingTable_BlockVector {
         let mut i: usize = 0;
         while i < Self::size(data) {
             *(*new_data.op_arrow()).begin_.add(i) = Self::LoadBlock(data, i);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let a_1 = Self::size(data);
         atomic_usize::op_assign(&raw mut (*new_data.op_arrow()).size_, a_1);

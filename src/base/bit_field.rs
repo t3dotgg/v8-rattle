@@ -696,7 +696,7 @@ impl<T: Copy, const SHIFT: i32> BitField<StrongAlias<T, bool>, SHIFT, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_02937(value) as u32).wrapping_shl(N as u32)
+        (Self::base_to_value_T_02937(value) as u32) << N
     }
 
     /// Returns a type U with the bit field value updated.
@@ -1014,7 +1014,7 @@ impl BitField_u16_0_14_u16 {
 
     pub const base_kNumValues_a9e2f: u16 = (1i32 << Self::base_kSize_517e1) as u16;
 
-    pub const base_kMax_e0292: u16 = (Self::base_kNumValues_a9e2f as i32 - 1) as u16;
+    pub const base_kMax_e0292: u16 = Self::base_kNumValues_a9e2f.wrapping_sub(1);
 
     /// Tells whether the provided value fits into the bit field.
     #[inline]
@@ -1028,12 +1028,12 @@ impl BitField_u16_0_14_u16 {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u16_58195(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(base_kShift_185f4 as u32) as u16
+        ((Self::base_to_value_T_14a03(value) as i32) << base_kShift_185f4) as u16
     }
 
     #[inline]
     pub unsafe fn base_decode_u16_4acc4(value: u16) -> u16 {
-        ((value & Self::base_kMask_9f484) as i32).wrapping_shr(base_kShift_185f4 as u32) as u16
+        ((value & Self::base_kMask_9f484) as i32 >> base_kShift_185f4) as u16
     }
 }
 
@@ -1055,7 +1055,7 @@ impl BitField_bool_0_1_u8 {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as i32) << base_kShift_185f4) as u8
     }
 }
 
@@ -1170,7 +1170,7 @@ impl BitField_bool_2_1 {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_e82a8 as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << base_kShift_e82a8
     }
 
     #[inline]
@@ -1242,7 +1242,7 @@ impl BitField_bool_3_1 {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_26d4c as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << base_kShift_26d4c
     }
 
     #[inline]
@@ -1298,7 +1298,7 @@ impl BitField_bool_5_1 {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_aba77 as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << base_kShift_aba77
     }
 
     #[inline]
@@ -1402,7 +1402,7 @@ impl BitField_i32_0_5_u8 {
 
     pub const base_kNumValues_b6c19: u8 = (1i32 << base_kSize_cc242) as u8;
 
-    pub const base_kMax_0845a: u8 = (Self::base_kNumValues_b6c19 as i32 - 1) as u8;
+    pub const base_kMax_0845a: u8 = Self::base_kNumValues_b6c19.wrapping_sub(1);
 
     #[inline]
     pub unsafe fn base_is_valid_i32_32abd(value: i32) -> bool {
@@ -1415,7 +1415,7 @@ impl BitField_i32_0_5_u8 {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_i32_32abd(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as u8 as i32) << base_kShift_185f4) as u8
     }
 }
 
@@ -1665,7 +1665,7 @@ impl BitField_u8_3_5_u8 {
 
     pub const base_kNumValues_10c00: u8 = (1i32 << base_kSize_cc242) as u8;
 
-    pub const base_kMax_1e9e4: u8 = (Self::base_kNumValues_10c00 as i32 - 1) as u8;
+    pub const base_kMax_1e9e4: u8 = Self::base_kNumValues_10c00.wrapping_sub(1);
 
     #[inline]
     pub unsafe fn base_is_valid_u8_35e67(value: u8) -> bool {
@@ -1678,7 +1678,7 @@ impl BitField_u8_3_5_u8 {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u8_35e67(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(base_kShift_26d4c as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as i32) << base_kShift_26d4c) as u8
     }
 
     #[inline]
@@ -1738,7 +1738,7 @@ impl BitField_u32_0_3_u8 {
 
     pub const base_kNumValues_efba5: u8 = (1i32 << base_kSize_b896d) as u8;
 
-    pub const base_kMax_ab125: u8 = (Self::base_kNumValues_efba5 as i32 - 1) as u8;
+    pub const base_kMax_ab125: u8 = Self::base_kNumValues_efba5.wrapping_sub(1);
 
     #[inline]
     pub unsafe fn update_u8_u32(previous: u8, value: u32) -> u8 {
@@ -1787,7 +1787,7 @@ impl BitField_u32_0_7_u8 {
 
     pub const base_kNumValues_8a765: u8 = (1i32 << base_kSize_dabd3) as u8;
 
-    pub const base_kMax_6715a: u8 = (Self::base_kNumValues_8a765 as i32 - 1) as u8;
+    pub const base_kMax_6715a: u8 = Self::base_kNumValues_8a765.wrapping_sub(1);
 }
 
 impl BitField_u32_1_30 {
@@ -2002,7 +2002,7 @@ impl BitField_usize_1_15_u16 {
 
     pub const base_kNumValues_03477: u16 = (1i32 << base_kSize_5e869) as u16;
 
-    pub const base_kMax_3ca1b: u16 = (Self::base_kNumValues_03477 as i32 - 1) as u16;
+    pub const base_kMax_3ca1b: u16 = Self::base_kNumValues_03477.wrapping_sub(1);
 
     #[inline]
     pub unsafe fn base_is_valid_usize_29af9(value: usize) -> bool {
@@ -2015,12 +2015,12 @@ impl BitField_usize_1_15_u16 {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_usize_29af9(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as u16 as i32).wrapping_shl(base_kShift_41d33 as u32) as u16
+        ((Self::base_to_value_T_14a03(value) as u16 as i32) << base_kShift_41d33) as u16
     }
 
     #[inline]
     pub unsafe fn base_decode_u16_ccdd1(value: u16) -> usize {
-        ((value & Self::base_kMask_365cc) as i32).wrapping_shr(base_kShift_41d33 as u32) as usize
+        ((value & Self::base_kMask_365cc) as i32 >> base_kShift_41d33) as usize
     }
 }
 
@@ -2070,7 +2070,7 @@ impl BitField_u16_19_11 {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u16_88f71(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_55e82 as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << base_kShift_55e82
     }
 }
 
@@ -2489,13 +2489,12 @@ impl BitField_dd00 {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u16 as i32).wrapping_shl(base_kShift_20d63 as u32) as u16
+        ((Self::base_to_value_T_14a03(value) as u16 as i32) << base_kShift_20d63) as u16
     }
 
     #[inline]
     pub unsafe fn base_decode_u16_46ec1(value: u16) -> Variable_ForceHoleInitializationFlag {
-        ((value & Self::base_kMask_1e919) as i32).wrapping_shr(base_kShift_20d63 as u32)
-            as Variable_ForceHoleInitializationFlag
+        ((value & Self::base_kMask_1e919) as i32 >> base_kShift_20d63) as Variable_ForceHoleInitializationFlag
     }
 }
 
@@ -2645,7 +2644,7 @@ impl BitField_OpProperties_32_16_usize {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value).to_u32() as usize).wrapping_shl(base_kShift_07636 as u32)
+        (Self::base_to_value_T_14a03(value).to_u32() as usize) << base_kShift_07636
     }
 
     #[inline]
@@ -2655,7 +2654,7 @@ impl BitField_OpProperties_32_16_usize {
 
     #[inline]
     pub unsafe fn base_decode_usize_8e977(value: usize) -> OpProperties {
-        OpProperties::new((value & Self::base_kMask_e1c11).wrapping_shr(base_kShift_07636 as u32) as u32)
+        OpProperties::new(((value & Self::base_kMask_e1c11) >> base_kShift_07636) as u32)
     }
 }
 
@@ -2671,7 +2670,7 @@ impl BitField_Opcode_0_16_usize {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(base_kShift_185f4 as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << base_kShift_185f4
     }
 
     #[inline]
@@ -2681,7 +2680,7 @@ impl BitField_Opcode_0_16_usize {
 
     #[inline]
     pub unsafe fn base_decode_usize_4dcaa(value: usize) -> Opcode {
-        (value & Self::base_kMask_b790e).wrapping_shr(base_kShift_185f4 as u32) as Opcode
+        ((value & Self::base_kMask_b790e) >> base_kShift_185f4) as Opcode
     }
 }
 
@@ -2835,7 +2834,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_i32_66427::<N>(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(M as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << M
     }
 
     #[inline]
@@ -2847,7 +2846,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << N
     }
 
     #[inline]
@@ -2861,9 +2860,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE> {
     }
 
     #[inline]
-    pub unsafe fn base_decode_u32_94e85<const N: u32, const M: i32>(value: u32) -> i32 {
-        (value & N).wrapping_shr(M as u32) as i32
-    }
+    pub unsafe fn base_decode_u32_94e85<const N: u32, const M: i32>(value: u32) -> i32 { ((value & N) >> M) as i32 }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, usize> {
@@ -2878,7 +2875,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, usize> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_i32_54ee9::<N>(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(M as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << M
     }
 
     #[inline]
@@ -2890,7 +2887,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << N
     }
 
     #[inline]
@@ -2900,7 +2897,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, usize> {
 
     #[inline]
     pub unsafe fn base_decode_usize_0498b<const N: usize, const M: i32>(value: usize) -> i32 {
-        (value & N).wrapping_shr(M as u32) as i32
+        ((value & N) >> M) as i32
     }
 }
 
@@ -2919,7 +2916,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << N
     }
 
     #[inline]
@@ -2928,7 +2925,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, usize> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u8_22e81::<N>(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(M as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << M
     }
 
     #[inline]
@@ -2942,9 +2939,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, usize> {
     }
 
     #[inline]
-    pub unsafe fn base_decode_usize_b90a7<const N: usize, const M: i32>(value: usize) -> u8 {
-        (value & N).wrapping_shr(M as u32) as u8
-    }
+    pub unsafe fn base_decode_usize_b90a7<const N: usize, const M: i32>(value: usize) -> u8 { ((value & N) >> M) as u8 }
 }
 
 impl<const SHIFT: i32> BitField<u8, SHIFT, 6> {
@@ -2959,7 +2954,7 @@ impl<const SHIFT: i32> BitField<u8, SHIFT, 6> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u8_69f0b::<N>(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(M as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << M
     }
 }
 
@@ -2975,7 +2970,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, u32> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u32_68029::<N>(value), V8_Fatal, c"is_valid(value)");
-        Self::base_to_value_T_14a03(value).wrapping_shl(M as u32)
+        Self::base_to_value_T_14a03(value) << M
     }
 
     #[inline]
@@ -2987,7 +2982,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, u32> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        Self::base_to_value_T_14a03(value).wrapping_shl(N as u32)
+        Self::base_to_value_T_14a03(value) << N
     }
 
     #[inline]
@@ -3001,9 +2996,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, u32> {
     }
 
     #[inline]
-    pub unsafe fn base_decode_u32_f0a0f<const N: u32, const M: i32>(value: u32) -> u32 {
-        (value & N).wrapping_shr(M as u32)
-    }
+    pub unsafe fn base_decode_u32_f0a0f<const N: u32, const M: i32>(value: u32) -> u32 { (value & N) >> M }
 }
 
 impl<const SIZE: i32> BitField<u32, 0, SIZE, u8> {
@@ -3018,7 +3011,7 @@ impl<const SIZE: i32> BitField<u32, 0, SIZE, u8> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u32_96931::<N>(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as u8 as i32) << base_kShift_185f4) as u8
     }
 
     #[inline]
@@ -3030,12 +3023,12 @@ impl<const SIZE: i32> BitField<u32, 0, SIZE, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as u8 as i32) << base_kShift_185f4) as u8
     }
 
     #[inline]
     pub unsafe fn base_decode_u8_ce2d7<const N: u8>(value: u8) -> u32 {
-        ((value & N) as i32).wrapping_shr(base_kShift_185f4 as u32) as u32
+        ((value & N) as i32 >> base_kShift_185f4) as u32
     }
 }
 
@@ -3051,7 +3044,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_u32_e5103::<N>(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(M as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << M
     }
 
     #[inline]
@@ -3063,7 +3056,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << N
     }
 
     #[inline]
@@ -3073,7 +3066,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
 
     #[inline]
     pub unsafe fn base_decode_usize_aee8f<const N: usize, const M: i32>(value: usize) -> u32 {
-        (value & N).wrapping_shr(M as u32) as u32
+        ((value & N) >> M) as u32
     }
 }
 
@@ -3089,13 +3082,11 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_usize_6a083::<N>(value), V8_Fatal, c"is_valid(value)");
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(M as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << M
     }
 
     #[inline]
-    pub unsafe fn base_decode_u32_04ef3<const N: u32, const M: i32>(value: u32) -> usize {
-        (value & N).wrapping_shr(M as u32) as usize
-    }
+    pub unsafe fn base_decode_u32_04ef3<const N: u32, const M: i32>(value: u32) -> usize { ((value & N) >> M) as usize }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, usize> {
@@ -3110,7 +3101,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, usize> {
         // valid, since we pass them around without static value interval
         // information.
         rt::check!(Self::base_is_valid_usize_0847f::<N>(value), V8_Fatal, c"is_valid(value)");
-        Self::base_to_value_T_14a03(value).wrapping_shl(M as u32)
+        Self::base_to_value_T_14a03(value) << M
     }
 
     #[inline]
@@ -3122,9 +3113,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, usize> {
     }
 
     #[inline]
-    pub unsafe fn base_decode_usize_f7343<const N: usize, const M: i32>(value: usize) -> usize {
-        (value & N).wrapping_shr(M as u32)
-    }
+    pub unsafe fn base_decode_usize_f7343<const N: usize, const M: i32>(value: usize) -> usize { (value & N) >> M }
 }
 
 impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u8> {
@@ -3137,7 +3126,7 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as i32) << N) as u8
     }
 
     #[inline]
@@ -3159,7 +3148,7 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << N
     }
 
     #[inline]
@@ -3181,7 +3170,7 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as usize) << N
     }
 
     #[inline]
@@ -3203,7 +3192,7 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u16
+        ((Self::base_to_value_T_14a03(value) as i32) << N) as u16
     }
 
     #[inline]
@@ -3225,7 +3214,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << N
     }
 
     #[inline]
@@ -3234,9 +3223,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE> {
     }
 
     #[inline]
-    pub unsafe fn base_decode_u32_b9b77<const N: u32, const M: i32>(value: u32) -> u8 {
-        (value & N).wrapping_shr(M as u32) as u8
-    }
+    pub unsafe fn base_decode_u32_b9b77<const N: u32, const M: i32>(value: u32) -> u8 { ((value & N) >> M) as u8 }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u16> {
@@ -3249,7 +3236,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u16
+        ((Self::base_to_value_T_14a03(value) as i32) << N) as u16
     }
 
     #[inline]
@@ -3259,7 +3246,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u16> {
 
     #[inline]
     pub unsafe fn base_decode_u16_6fadb<const N: u16, const M: i32>(value: u16) -> u8 {
-        ((value & N) as i32).wrapping_shr(M as u32) as u8
+        ((value & N) as i32 >> M) as u8
     }
 }
 
@@ -3273,13 +3260,11 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u16, SHIFT, SIZE> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << N
     }
 
     #[inline]
-    pub unsafe fn base_decode_u32_0ffa9<const N: u32, const M: i32>(value: u32) -> u16 {
-        (value & N).wrapping_shr(M as u32) as u16
-    }
+    pub unsafe fn base_decode_u32_0ffa9<const N: u32, const M: i32>(value: u32) -> u16 { ((value & N) >> M) as u16 }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, u8> {
@@ -3292,7 +3277,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(N as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as u8 as i32) << N) as u8
     }
 
     #[inline]
@@ -3301,9 +3286,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, u8> {
     }
 
     #[inline]
-    pub unsafe fn base_decode_u8_e2b2f<const N: u8, const M: i32>(value: u8) -> i32 {
-        ((value & N) as i32).wrapping_shr(M as u32)
-    }
+    pub unsafe fn base_decode_u8_e2b2f<const N: u8, const M: i32>(value: u8) -> i32 { (value & N) as i32 >> M }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u8> {
@@ -3316,7 +3299,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as i32) << N) as u8
     }
 
     #[inline]
@@ -3325,9 +3308,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u8> {
     }
 
     #[inline]
-    pub unsafe fn base_decode_u8_b04bb<const N: u8, const M: i32>(value: u8) -> u8 {
-        ((value & N) as i32).wrapping_shr(M as u32) as u8
-    }
+    pub unsafe fn base_decode_u8_b04bb<const N: u8, const M: i32>(value: u8) -> u8 { ((value & N) as i32 >> M) as u8 }
 }
 
 impl<const SHIFT: i32> BitField<LanguageMode, SHIFT, 1> {
@@ -3340,7 +3321,7 @@ impl<const SHIFT: i32> BitField<LanguageMode, SHIFT, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
+        (Self::base_to_value_T_14a03(value) as u32) << N
     }
 
     #[inline]
@@ -3359,13 +3340,11 @@ impl<const SHIFT: i32> BitField<i8, SHIFT, 2, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(N as u32) as u8
+        ((Self::base_to_value_T_14a03(value) as u8 as i32) << N) as u8
     }
 
     #[inline]
-    pub unsafe fn base_decode_u8_f8263<const N: u8, const M: i32>(value: u8) -> i8 {
-        ((value & N) as i32).wrapping_shr(M as u32) as i8
-    }
+    pub unsafe fn base_decode_u8_f8263<const N: u8, const M: i32>(value: u8) -> i8 { ((value & N) as i32 >> M) as i8 }
 }
 
 impl<const SHIFT: i32> BitField<InstanceType, SHIFT, 12> {
@@ -3439,7 +3418,7 @@ impl<T: Copy, const kBitsPerItem: i32, const kBitsPerWord: i32, U: Copy>
         if items == 0 {
             return 0;
         }
-        (items.wrapping_sub(1) / N).wrapping_add(1)
+        items.wrapping_sub(1) / N + 1
     }
 
     /// The array index to look at for item.
@@ -3471,5 +3450,5 @@ impl BitSetComputer_FeedbackSlotKind_5_32_u32 {
 
 impl<const kBitsPerItem: i32, const kBitsPerWord: i32, U: Copy> BitSetComputer<u8, kBitsPerItem, kBitsPerWord, U> {
     #[inline]
-    pub unsafe fn base_shift_i32_13325<const N: i32>(item: i32) -> i32 { (item % N).wrapping_mul(kBitsPerItem) }
+    pub unsafe fn base_shift_i32_13325<const N: i32>(item: i32) -> i32 { item % N * kBitsPerItem }
 }

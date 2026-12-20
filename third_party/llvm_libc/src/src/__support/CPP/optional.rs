@@ -40,7 +40,7 @@ pub struct optional_f64_OptionalStorage_f64_0 {
 
 impl optional_f64_OptionalStorage_f64_0 {
     #[inline(always)]
-    pub unsafe fn empty(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn empty(&self) -> *mut i8 { &raw const self.stored_value as *mut i8 }
 }
 
 impl optional_f64_OptionalStorage_f64_0 {

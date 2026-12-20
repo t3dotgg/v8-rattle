@@ -9,11 +9,11 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_93dc, __tree_const_iterator_RpoNumber_8633,
-    __tree_const_iterator_ad51, __tree_iterator_02cb, __tree_iterator_0e90, __tree_iterator_8fbc, __tree_iterator_a274,
-    __tree_node_084e, __tree_node_2cbb, __tree_node_d317, __tree_node_d506,
+    __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_93dc, __tree_const_iterator_ad51,
+    __tree_iterator_02cb, __tree_iterator_0e90, __tree_iterator_8fbc, __tree_iterator_a274, __tree_node_084e,
+    __tree_node_2cbb, __tree_node_d317, __tree_node_d506,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_82aa};
 use crate::lib::map::{
     __Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_8042,
     map_RpoNumber_a069, map_RpoNumber_b94b, map_b801,
@@ -54,7 +54,7 @@ pub unsafe fn VerifyEmptyGaps(instr: *const Instruction) {
             V8_Fatal,
             c"(instr->GetParallelMove(inner_pos)) == nullptr"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -85,7 +85,7 @@ pub unsafe fn VerifyAllocatedGaps(instr: *const Instruction, caller_info: *const
                 }
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -124,21 +124,22 @@ impl RegisterAllocatorVerifier {
             // All gaps should be totally unallocated at this point.
             VerifyEmptyGaps(instr);
             let operand_count = OperandCount(instr);
-            let op_constraints =
-                Zone::AllocateArray::<RegisterAllocatorVerifier_OperandConstraint>(zone, operand_count);
+            let op_constraints = Zone::internal_AllocateArray_usize_115_76b27::<
+                RegisterAllocatorVerifier_OperandConstraint,
+            >(zone, operand_count);
             let mut count: usize = 0;
             let mut i: usize = 0;
             while i < Instruction::InputCount(instr) {
                 Self::BuildConstraint(this, Instruction::InputAt_const(instr, i), op_constraints.add(count));
                 Self::VerifyInput(op_constraints.add(count));
-                i = i.wrapping_add(1);
+                i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
             while i < Instruction::TempCount(instr) {
                 Self::BuildConstraint(this, Instruction::TempAt_const(instr, i), op_constraints.add(count));
                 Self::VerifyTemp(op_constraints.add(count));
-                i = i.wrapping_add(1);
+                i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
@@ -152,7 +153,7 @@ impl RegisterAllocatorVerifier {
                     (*op_constraints.add(count)).value_ = (*op_constraints.offset(input_index as isize)).value_;
                 }
                 Self::VerifyOutput(op_constraints.add(count));
-                i = i.wrapping_add(1);
+                i += 1;
                 count = count.wrapping_add(1);
             }
             let instr_constraint = RegisterAllocatorVerifier_InstructionConstraint {
@@ -219,19 +220,19 @@ impl RegisterAllocatorVerifier {
             let mut i: usize = 0;
             while i < Instruction::InputCount(instr) {
                 Self::CheckConstraint(this, Instruction::InputAt_const(instr, i), op_constraints.add(count));
-                i = i.wrapping_add(1);
+                i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
             while i < Instruction::TempCount(instr) {
                 Self::CheckConstraint(this, Instruction::TempAt_const(instr, i), op_constraints.add(count));
-                i = i.wrapping_add(1);
+                i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
             while i < Instruction::OutputCount(instr) {
                 Self::CheckConstraint(this, Instruction::OutputAt_const(instr, i), op_constraints.add(count));
-                i = i.wrapping_add(1);
+                i += 1;
                 count = count.wrapping_add(1);
             }
             instr_it = instr_it.add(1);
@@ -461,7 +462,7 @@ impl BlockAssessments {
                 );
                 map_b801::erase(&raw mut (*this).map_.base, it);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -888,15 +889,15 @@ impl RegisterAllocatorVerifier {
                     map_RpoNumber_b94b::end(&raw mut (*this).assessments_.base),
                 ) {
                     rt::check!(InstructionBlock::IsLoopHeader(origin), V8_Fatal, c"origin->IsLoopHeader()");
-                    let mut parts = map_RpoNumber_a069::try_emplace(
+                    let pair_82aa { first: todo_iter, second: inserted } = map_RpoNumber_a069::try_emplace(
                         &raw mut (*this).outstanding_assessments_.base,
                         &raw const pred,
                     );
-                    let todo_iter = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_a274>, bool>(&raw mut parts);
-                    let inserted = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_a274>, bool>(&raw mut parts);
-                    let set =
-                        &raw mut (*__map_iterator::<__tree_iterator_a274>::__Cr_op_arrow_const_f7497(todo_iter)).second;
-                    if *inserted {
+                    let set = &raw mut (*__map_iterator::<__tree_iterator_a274>::__Cr_op_arrow_const_f7497(
+                        &raw const todo_iter,
+                    ))
+                    .second;
+                    if inserted {
                         *set = Zone::New_DelayedAssessments(Self::zone(this), Self::zone(this));
                     }
                     RegisterAllocatorVerifier_DelayedAssessments::AddDelayedAssessment(*set, current_operand, expected);
@@ -937,13 +938,12 @@ impl RegisterAllocatorVerifier {
                         // This happens if we have a diamond feeding into another one, and
                         // the inner one never being used - other than for carrying the value.
                         let next = PendingAssessment::cast(contribution) as *const PendingAssessment;
-                        let mut parts_2 = set_RpoNumber_271b::__Cr_insert_RpoNumber_ref_6a5ab(
+                        let inserted = set_RpoNumber_271b::__Cr_insert_RpoNumber_ref_6a5ab(
                             seen as *mut set_RpoNumber_271b,
                             &raw const pred,
-                        );
-                        let inserted =
-                            __Cr_get_T_610_04e97::<__tree_const_iterator_RpoNumber_8633, bool>(&raw mut parts_2);
-                        if *inserted {
+                        )
+                        .second;
+                        if inserted {
                             queue_b848::__Cr_push_T_69f69::<32>(
                                 &raw mut worklist.base,
                                 &mut pair::<*const PendingAssessment, i32>::__Cr_new_T_T_155_a811d(next, expected),
@@ -1058,13 +1058,13 @@ impl RegisterAllocatorVerifier {
                             virtual_register,
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     count = count.wrapping_add(1);
                 }
                 let mut i: usize = 0;
                 while i < Instruction::TempCount(instr) {
                     BlockAssessments::Drop_(block_assessments, *Instruction::TempAt_const(instr, i));
-                    i = i.wrapping_add(1);
+                    i += 1;
                     count = count.wrapping_add(1);
                 }
                 if Instruction::IsCall(instr) {
@@ -1094,10 +1094,10 @@ impl RegisterAllocatorVerifier {
                         ) as *const AllocatedOperand;
                         BlockAssessments::AddDefinition(block_assessments, (*stack_op).base.base, virtual_register);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                     count = count.wrapping_add(1);
                 }
-                instr_index = instr_index.wrapping_add(1);
+                instr_index += 1;
             }
             // Now commit the assessments for this block. If there are any delayed
             // assessments, ValidatePendingAssessment should see this block, too.

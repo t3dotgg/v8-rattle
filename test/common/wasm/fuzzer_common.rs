@@ -15,15 +15,12 @@ use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_9506};
 use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
 use crate::lib::__memory::unique_ptr::{unique_ptr_DebugSideTable, unique_ptr_const_i8_array};
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ExecutionResult_0};
 use crate::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_Brief_0, op_shl_i8_array_ref};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair,
-};
+use crate::lib::__utility::pair::{pair, pair_c7ea};
 use crate::lib::__vector::vector::{
     GlobalTrace, MemoryTrace, vector_BigO, vector_ElementOfImplCorpusType, vector_WasmExport, vector_WasmFunction,
     vector_WasmGlobal, vector_WasmMemory, vector_WasmTable, vector_pair_WasmValue_WasmValue,
@@ -36,7 +33,7 @@ use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{basic_string, strstr_i8_ptr_i8_ptr_28cc0};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
-use crate::lib::unordered_map::{__hash_map_iterator, unordered_map_usize_usize};
+use crate::lib::unordered_map::unordered_map_usize_usize;
 use crate::lib::unordered_set::unordered_set_usize;
 use crate::lib::variant::{__Cr_get_T_1393_641f3, variant_WasmValue_PrintSymbol};
 use crate::opaque::SharedFlagTag;
@@ -46,7 +43,7 @@ use crate::src::base::logging::{
 };
 use crate::src::base::platform::platform::OS;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::{VectorOf_DirectHandleVector_Object_ref, base_VectorOf_T_256_260ef, base_Vector_d161b};
 use crate::src::codegen::cpu_features::{CpuFeatures, SSE4_1};
 use crate::src::execution::isolate::Isolate;
@@ -164,7 +161,7 @@ pub unsafe fn CompileAllFunctionsForReferenceExecution(native_module: *mut Nativ
             }
             NativeModule::PublishCode(native_module, NativeModule::AddCompiledCode(native_module, result));
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     true
 }
@@ -193,24 +190,22 @@ pub unsafe fn ValuesEquivalent(init_lhs: *const WasmValue, init_rhs: *const Wasm
     let CheckArray = ValuesEquivalent_Lambda_120 { cmp, lhs_map: &raw mut lhs_map };
     let CheckStruct = ValuesEquivalent_Lambda_140 { cmp, lhs_map: &raw mut lhs_map };
     while !vector_pair_WasmValue_WasmValue::empty(cmp) {
-        let parts = *vector_pair_WasmValue_WasmValue::back(cmp);
-        let lhs = __Cr_get_T_616_81f49::<WasmValue, WasmValue>(&raw const parts);
-        let rhs = __Cr_get_T_616_631ff::<WasmValue, WasmValue>(&raw const parts);
+        let pair { first: lhs, second: rhs } = *vector_pair_WasmValue_WasmValue::back(cmp);
         vector_pair_WasmValue_WasmValue::__Cr_pop_back_a6347(cmp);
-        if !WasmValue::type_(lhs).op_eq(WasmValue::type_(rhs)) {
+        if !WasmValue::type_(&raw const lhs).op_eq(WasmValue::type_(&raw const rhs)) {
             return false;
         }
         // top, bottom, void can't get here.
-        rt::check!(!WasmValue::type_(lhs).base.is_sentinel(), V8_Fatal, c"!lhs.type().is_sentinel()");
-        if WasmValue::type_(lhs).base.is_numeric() {
-            if !WasmValue::op_eq(lhs, rhs) {
+        rt::check!(!WasmValue::type_(&raw const lhs).base.is_sentinel(), V8_Fatal, c"!lhs.type().is_sentinel()");
+        if WasmValue::type_(&raw const lhs).base.is_numeric() {
+            if !WasmValue::op_eq(&raw const lhs, &raw const rhs) {
                 return false;
             }
             continue;
         }
-        rt::check!(WasmValue::type_(lhs).base.is_ref(), V8_Fatal, c"lhs.type().is_ref()");
-        let lhs_ref = WasmValue::to_ref(lhs).internal_op_deref_const_1a7e3();
-        let rhs_ref = WasmValue::to_ref(rhs).internal_op_deref_const_1a7e3();
+        rt::check!(WasmValue::type_(&raw const lhs).base.is_ref(), V8_Fatal, c"lhs.type().is_ref()");
+        let lhs_ref = WasmValue::to_ref(&raw const lhs).internal_op_deref_const_1a7e3();
+        let rhs_ref = WasmValue::to_ref(&raw const rhs).internal_op_deref_const_1a7e3();
         // Nulls and Smis can be compared by pointer equality.
         if IsNull(lhs_ref) || IsWasmNull(lhs_ref) || IsSmi_Tagged_Object(lhs_ref) {
             if rhs_ref.base.op_ne::<1>(lhs_ref.base) {
@@ -313,17 +308,17 @@ pub unsafe fn ValuesEquivalent(init_lhs: *const WasmValue, init_rhs: *const Wasm
             }
         } else {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
+                rt::temp!(t_2, StdoutStream);
+                StdoutStream::ctor(t_2.p());
                 op_shl_i8_array_ref::<StdoutStream, 2>(
                     op_shl_StdoutStream_Brief_0(
                         op_shl_i8_array_ref::<StdoutStream, 43>(
-                            t_1.live(),
-                            c"Equivalence checking not implemented for: ".as_ptr() as *const [i8; 43],
+                            t_2.live(),
+                            rt::literal(b"Equivalence checking not implemented for: \0"),
                         ),
                         &Brief::new::<1>(lhs_ref.base),
                     ),
-                    c"\n".as_ptr() as *const [i8; 2],
+                    rt::literal(b"\n\0"),
                 );
             }
             V8_Fatal(
@@ -355,16 +350,12 @@ impl ValuesEquivalent_Lambda_120 {
         lhs: internal_Tagged_c3d49<WasmArray>,
         rhs: internal_Tagged_c3d49<WasmArray>,
     ) -> bool {
-        let mut parts = unordered_map_usize_usize::__Cr_insert_T_c5501(
+        let pair_c7ea { first: iter, second: inserted } = unordered_map_usize_usize::__Cr_insert_T_c5501(
             (*this).lhs_map,
             &mut pair::<usize, usize>::__Cr_new_T_T_155_a811d(lhs.base.base.ptr(), rhs.base.base.ptr()),
         );
-        let iter =
-            __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator<*mut __hash_node_9506>>, bool>(&raw mut parts);
-        let inserted =
-            __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_9506>>, bool>(&raw mut parts);
-        if !*inserted {
-            return (*(*iter).op_arrow()).second == rhs.base.base.ptr();
+        if !inserted {
+            return (*iter.op_arrow()).second == rhs.base.base.ptr();
         }
         if !WasmTypeInfo::type_(
             Map::wasm_type_info(HeapObject::map(lhs.op_arrow() as *const HeapObject).op_arrow()).op_arrow(),
@@ -388,7 +379,7 @@ impl ValuesEquivalent_Lambda_120 {
                 &mut WasmArray::GetElement(lhs.op_arrow(), i),
                 &mut WasmArray::GetElement(rhs.op_arrow(), i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         true
     }
@@ -408,16 +399,12 @@ impl ValuesEquivalent_Lambda_140 {
         lhs: internal_Tagged_c3d49<WasmCustomMap>,
         rhs: internal_Tagged_c3d49<WasmCustomMap>,
     ) -> bool {
-        let mut parts = unordered_map_usize_usize::__Cr_insert_T_c5501(
+        let pair_c7ea { first: iter, second: inserted } = unordered_map_usize_usize::__Cr_insert_T_c5501(
             (*this).lhs_map,
             &mut pair::<usize, usize>::__Cr_new_T_T_155_a811d(lhs.base.base.ptr(), rhs.base.base.ptr()),
         );
-        let iter =
-            __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator<*mut __hash_node_9506>>, bool>(&raw mut parts);
-        let inserted =
-            __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_9506>>, bool>(&raw mut parts);
-        if !*inserted {
-            return (*(*iter).op_arrow()).second == rhs.base.base.ptr();
+        if !inserted {
+            return (*iter.op_arrow()).second == rhs.base.base.ptr();
         }
         if !WasmTypeInfo::type_(
             Map::wasm_type_info(HeapObject::map(lhs.op_arrow() as *const HeapObject).op_arrow()).op_arrow(),
@@ -450,16 +437,12 @@ impl ValuesEquivalent_Lambda_140 {
         lhs: internal_Tagged_c3d49<WasmStruct>,
         rhs: internal_Tagged_c3d49<WasmStruct>,
     ) -> bool {
-        let mut parts = unordered_map_usize_usize::__Cr_insert_T_c5501(
+        let pair_c7ea { first: iter, second: inserted } = unordered_map_usize_usize::__Cr_insert_T_c5501(
             (*this).lhs_map,
             &mut pair::<usize, usize>::__Cr_new_T_T_155_a811d(lhs.base.base.ptr(), rhs.base.base.ptr()),
         );
-        let iter =
-            __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator<*mut __hash_node_9506>>, bool>(&raw mut parts);
-        let inserted =
-            __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_9506>>, bool>(&raw mut parts);
-        if !*inserted {
-            return (*(*iter).op_arrow()).second == rhs.base.base.ptr();
+        if !inserted {
+            return (*iter.op_arrow()).second == rhs.base.base.ptr();
         }
         if !WasmTypeInfo::type_(
             Map::wasm_type_info(HeapObject::map(lhs.op_arrow() as *const HeapObject).op_arrow()).op_arrow(),
@@ -731,10 +714,7 @@ pub unsafe fn CompareAndPrintTraces_GlobalTraceEntry_fn(
                 GlobalTrace::op_index_const(ref_trace, i),
             ) {
                 op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_usize(
-                        op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()),
-                        i.wrapping_add(1),
-                    ),
+                    ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()), i + 1),
                     c"\n".as_ptr(),
                 );
                 op_shl_char_traits_i8_i8_ptr(outs, c"  Reference: ".as_ptr());
@@ -746,7 +726,7 @@ pub unsafe fn CompareAndPrintTraces_GlobalTraceEntry_fn(
                 rt::known(print_entry)(GlobalTrace::op_index_const(trace, i), native_module, outs);
             }
             op_shl_char_traits_i8_i8_ptr(outs, c"\n".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if mismatches == 0 {
             op_shl_char_traits_i8_i8_ptr(
@@ -792,7 +772,7 @@ pub unsafe fn CompareAndPrintTraces_GlobalTraceEntry_fn(
         while i < GlobalTrace::size(trace) {
             rt::known(print_entry)(GlobalTrace::op_index_const(trace, i), native_module, outs);
             op_shl_char_traits_i8_i8_ptr(outs, c"\n".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -827,7 +807,7 @@ pub unsafe fn CompareAndPrintTraces_GlobalTraceEntry_fn(
         c":\n".as_ptr(),
     );
     let start_context: usize = if first_mismatch_idx > CompareAndPrintTraces_kFirstMismatchContextSize {
-        first_mismatch_idx.wrapping_sub(CompareAndPrintTraces_kFirstMismatchContextSize)
+        first_mismatch_idx - CompareAndPrintTraces_kFirstMismatchContextSize
     } else {
         0
     };
@@ -836,10 +816,7 @@ pub unsafe fn CompareAndPrintTraces_GlobalTraceEntry_fn(
     for i in start_context..end_context {
         if !GlobalTraceEntry::op_eq(GlobalTrace::op_index_const(trace, i), GlobalTrace::op_index_const(ref_trace, i)) {
             op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_usize(
-                    op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()),
-                    i.wrapping_add(1),
-                ),
+                ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()), i + 1),
                 c"\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(outs, c"  Reference: ".as_ptr());
@@ -849,10 +826,7 @@ pub unsafe fn CompareAndPrintTraces_GlobalTraceEntry_fn(
             op_shl_char_traits_i8_i8_ptr(outs, c"\n".as_ptr());
         } else {
             op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_usize(
-                    op_shl_char_traits_i8_i8_ptr(outs, c"Match    at line ".as_ptr()),
-                    i.wrapping_add(1),
-                ),
+                ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(outs, c"Match    at line ".as_ptr()), i + 1),
                 c": ".as_ptr(),
             );
             rt::known(print_entry)(GlobalTrace::op_index_const(trace, i), native_module, outs);
@@ -872,7 +846,7 @@ pub unsafe fn CompareAndPrintTraces_GlobalTraceEntry_fn(
         // If there's a gap between this mismatch and the previous one, print
         // "[...]".
         if current_mismatch_idx
-            > (*vector_ElementOfImplCorpusType::op_index(&raw mut mismatch_indices, i.wrapping_sub(1))).wrapping_add(1)
+            > (*vector_ElementOfImplCorpusType::op_index(&raw mut mismatch_indices, i - 1)).wrapping_add(1)
         {
             op_shl_char_traits_i8_i8_ptr(outs, c"[...]\n".as_ptr());
         }
@@ -920,10 +894,7 @@ pub unsafe fn CompareAndPrintTraces_MemoryTraceEntry_fn(
                 MemoryTrace::op_index_const(ref_trace, i),
             ) {
                 op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_usize(
-                        op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()),
-                        i.wrapping_add(1),
-                    ),
+                    ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()), i + 1),
                     c"\n".as_ptr(),
                 );
                 op_shl_char_traits_i8_i8_ptr(outs, c"  Reference: ".as_ptr());
@@ -935,7 +906,7 @@ pub unsafe fn CompareAndPrintTraces_MemoryTraceEntry_fn(
                 rt::known(print_entry)(MemoryTrace::op_index_const(trace, i), native_module, outs);
             }
             op_shl_char_traits_i8_i8_ptr(outs, c"\n".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if mismatches == 0 {
             op_shl_char_traits_i8_i8_ptr(
@@ -981,7 +952,7 @@ pub unsafe fn CompareAndPrintTraces_MemoryTraceEntry_fn(
         while i < MemoryTrace::size(trace) {
             rt::known(print_entry)(MemoryTrace::op_index_const(trace, i), native_module, outs);
             op_shl_char_traits_i8_i8_ptr(outs, c"\n".as_ptr());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1016,7 +987,7 @@ pub unsafe fn CompareAndPrintTraces_MemoryTraceEntry_fn(
         c":\n".as_ptr(),
     );
     let start_context: usize = if first_mismatch_idx > CompareAndPrintTraces_kFirstMismatchContextSize {
-        first_mismatch_idx.wrapping_sub(CompareAndPrintTraces_kFirstMismatchContextSize)
+        first_mismatch_idx - CompareAndPrintTraces_kFirstMismatchContextSize
     } else {
         0
     };
@@ -1025,10 +996,7 @@ pub unsafe fn CompareAndPrintTraces_MemoryTraceEntry_fn(
     for i in start_context..end_context {
         if !MemoryTraceEntry::op_eq(MemoryTrace::op_index_const(trace, i), MemoryTrace::op_index_const(ref_trace, i)) {
             op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_usize(
-                    op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()),
-                    i.wrapping_add(1),
-                ),
+                ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(outs, c"Mismatch at line ".as_ptr()), i + 1),
                 c"\n".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(outs, c"  Reference: ".as_ptr());
@@ -1038,10 +1006,7 @@ pub unsafe fn CompareAndPrintTraces_MemoryTraceEntry_fn(
             op_shl_char_traits_i8_i8_ptr(outs, c"\n".as_ptr());
         } else {
             op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_usize(
-                    op_shl_char_traits_i8_i8_ptr(outs, c"Match    at line ".as_ptr()),
-                    i.wrapping_add(1),
-                ),
+                ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(outs, c"Match    at line ".as_ptr()), i + 1),
                 c": ".as_ptr(),
             );
             rt::known(print_entry)(MemoryTrace::op_index_const(trace, i), native_module, outs);
@@ -1061,7 +1026,7 @@ pub unsafe fn CompareAndPrintTraces_MemoryTraceEntry_fn(
         // If there's a gap between this mismatch and the previous one, print
         // "[...]".
         if current_mismatch_idx
-            > (*vector_ElementOfImplCorpusType::op_index(&raw mut mismatch_indices, i.wrapping_sub(1))).wrapping_add(1)
+            > (*vector_ElementOfImplCorpusType::op_index(&raw mut mismatch_indices, i - 1)).wrapping_add(1)
         {
             op_shl_char_traits_i8_i8_ptr(outs, c"[...]\n".as_ptr());
         }
@@ -1188,7 +1153,7 @@ pub unsafe fn CompileReferenceModule(
         rt::temp!(t_3, UniqueArray<u8, *const u8>);
         NativeModule::SetWireBytes(native_module.op_arrow(), {
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_3.p(), {
-                base_UniqueCopyOf_T_189_36b79::<u8>(t_4.p(), wire_bytes);
+                UniqueCopyOf_Vector_const_u8(t_4.p(), wire_bytes);
                 t_4.live()
             });
             t_3.live()
@@ -1819,7 +1784,7 @@ pub unsafe fn MemoriesMatch(
                         } else {
                             op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, c"   ".as_ptr());
                         }
-                        if k.wrapping_add(1) % 4 == 0 {
+                        if (k + 1) % 4 == 0 {
                             op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, c" ".as_ptr());
                         }
                     }
@@ -1861,7 +1826,7 @@ impl MemoriesMatch_Lambda {
                 ),
                 c" ".as_ptr(),
             );
-            if k.wrapping_add(1) % 4 == 0 {
+            if (k + 1) % 4 == 0 {
                 op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
             }
         }
@@ -2209,7 +2174,7 @@ pub unsafe fn ExecuteAgainstReference(
                 thrower,
                 {
                     UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                        base_UniqueCopyOf_T_189_36b79::<u8>(t_3.p(), wire_bytes);
+                        UniqueCopyOf_Vector_const_u8(t_3.p(), wire_bytes);
                         t_3.live()
                     });
                     t_2.live()
@@ -2535,7 +2500,7 @@ pub unsafe fn ResetTypeCanonicalizer(isolate: *mut crate::include::v8_isolate::I
                 crate::include::v8_isolate::Isolate::kFullGarbageCollection,
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     TypeCanonicalizer::EmptyStorageForTesting(GetTypeCanonicalizer());
     TypeCanonicalizer::ClearWasmCanonicalTypesForTesting(i_isolate);
@@ -2621,8 +2586,8 @@ impl WasmExecutionFuzzer {
             let compiler_config = configuration_byte as i32 % 3;
             tier_mask |= ((compiler_config == 0) as i32).wrapping_shl(i as u32) as u8;
             debug_mask |= ((compiler_config == 2) as i32).wrapping_shl(i as u32) as u8;
-            i = i.wrapping_add(1);
-            configuration_byte = (configuration_byte as i32 / 3) as u8;
+            i += 1;
+            configuration_byte /= 3;
         }
         configuration_byte = 0;
         // The purpose of setting the tier mask (which affects the initial
@@ -2719,7 +2684,7 @@ pub unsafe fn SyncCompileAndExecuteAgainstReference(
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_3.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_4.p(), wire_bytes);
+                    UniqueCopyOf_Vector_const_u8(t_4.p(), wire_bytes);
                     t_4.live()
                 });
                 t_3.live()

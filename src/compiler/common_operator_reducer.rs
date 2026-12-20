@@ -664,7 +664,8 @@ impl CommonOperatorReducer {
         if mswitched.base.compiler_HasResolvedValue_const_a8ed3() {
             let mut matched = false;
             let projection_count = Operator::ControlOutputCount(Node::op(node)) as usize;
-            let projections = Zone::AllocateArray::<*mut Node>((*this).zone_, projection_count);
+            let projections =
+                Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>((*this).zone_, projection_count);
             NodeProperties::CollectControlProjections(node, projections, projection_count);
             for i in 0..projection_count.wrapping_sub(1) {
                 let if_value = *projections.add(i);

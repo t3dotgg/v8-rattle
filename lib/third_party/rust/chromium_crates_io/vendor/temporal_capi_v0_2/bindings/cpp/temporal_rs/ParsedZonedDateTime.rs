@@ -29,11 +29,11 @@ pub struct temporal_rs_ParsedZonedDateTime_from_utf8_with_provider_result {
 impl temporal_rs_ParsedZonedDateTime_from_utf8_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ParsedZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 #[repr(C)]
@@ -46,11 +46,11 @@ pub struct temporal_rs_ParsedZonedDateTime_from_utf16_with_provider_result {
 impl temporal_rs_ParsedZonedDateTime_from_utf16_with_provider_result {
     #[inline(always)]
     pub unsafe fn ok(&self) -> *mut *mut crate::opaque::ParsedZonedDateTime {
-        &raw const *self as *mut *mut crate::opaque::ParsedZonedDateTime
+        &raw const self.bytes as *mut *mut crate::opaque::ParsedZonedDateTime
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const *self as *mut capi_TemporalError }
+    pub unsafe fn err(&self) -> *mut capi_TemporalError { &raw const self.bytes as *mut capi_TemporalError }
 }
 
 impl ParsedZonedDateTime {

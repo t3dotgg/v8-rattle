@@ -28,7 +28,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
-use crate::src::objects::slots::{CppHeapPointerSlot, SlotBase};
+use crate::src::objects::slots::{CppHeapPointerSlot, SlotBase_EmbedderDataSlot_usize_4};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_JSObject_bc8a;
@@ -47,7 +47,7 @@ impl EmbedderDataSlot {
         entry_index: i32,
     ) -> Self {
         Self {
-            base: <SlotBase<Self, usize>>::new(
+            base: SlotBase_EmbedderDataSlot_usize_4::new(
                 HeapObject::ptr(array.op_arrow() as *const HeapObject)
                     .wrapping_add(EmbedderDataArray::OffsetOfElementAt(entry_index) as usize)
                     .wrapping_sub(kHeapObjectTag as usize),
@@ -58,7 +58,7 @@ impl EmbedderDataSlot {
     #[inline(always)]
     pub unsafe fn new(object: internal_Tagged_c3d49<JSObject>, embedder_field_index: i32) -> Self {
         Self {
-            base: <SlotBase<Self, usize>>::new(
+            base: SlotBase_EmbedderDataSlot_usize_4::new(
                 HeapObject::ptr(object.op_arrow() as *const HeapObject)
                     .wrapping_add(JSObject::GetEmbedderFieldOffset(object.op_arrow(), embedder_field_index) as usize)
                     .wrapping_sub(kHeapObjectTag as usize),
@@ -70,19 +70,19 @@ impl EmbedderDataSlot {
     pub unsafe fn Initialize(this: *mut Self, initial_value: Tagged_Object) {
         // TODO(v8) initialize the slot with Smi::zero() instead. This'll also
         // guarantee that we don't need a write barrier.
-        CompressedObjectSlot::new((*this).base.address().wrapping_add(Self::kTaggedPayloadOffset as usize))
+        CompressedObjectSlot::new((*this).base.address() + Self::kTaggedPayloadOffset as usize)
             .Relaxed_Store(initial_value);
         Self::clear_cpp_heap_pointer_field((*this).base.address());
     }
 
     #[inline(always)]
     pub unsafe fn load_tagged(self) -> Tagged_Object {
-        CompressedObjectSlot::new(self.base.address().wrapping_add(Self::kTaggedPayloadOffset as usize)).Relaxed_Load()
+        CompressedObjectSlot::new(self.base.address() + Self::kTaggedPayloadOffset as usize).Relaxed_Load()
     }
 
     #[inline(always)]
     pub unsafe fn store_smi(this: *mut Self, value: Tagged_Smi) {
-        CompressedObjectSlot::new((*this).base.address().wrapping_add(Self::kTaggedPayloadOffset as usize))
+        CompressedObjectSlot::new((*this).base.address() + Self::kTaggedPayloadOffset as usize)
             .Relaxed_Store(Tagged_Object::new_TaggedImpl_1_usize(value.base));
         // See store_raw() for the reasons behind two stores.
         Self::clear_cpp_heap_pointer_field((*this).base.address());
@@ -99,9 +99,8 @@ impl EmbedderDataSlot {
     ) {
         rt::check!(IsSmi_Tagged_Object(value) || V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(value.base.ptr()) == V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(array.base.base.ptr()), V8_Fatal, c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(array.ptr())");
         let slot_offset = EmbedderDataArray::OffsetOfElementAt(entry_index);
-        let tagged_addr = HeapObject::ptr(array.op_arrow() as *const HeapObject)
-            .wrapping_add(slot_offset as usize)
-            .wrapping_add(Self::kTaggedPayloadOffset as usize)
+        let tagged_addr = (HeapObject::ptr(array.op_arrow() as *const HeapObject).wrapping_add(slot_offset as usize)
+            + Self::kTaggedPayloadOffset as usize)
             .wrapping_sub(kHeapObjectTag as usize);
         CompressedObjectSlot::new(tagged_addr).Relaxed_Store(value);
         WriteBarrier::ForValue_Object_CompressedMaybeObjectSlot(
@@ -127,9 +126,8 @@ impl EmbedderDataSlot {
         rt::check!(IsSmi_Tagged_Object(value) || V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(value.base.ptr()) == V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(object.base.base.ptr()), V8_Fatal, c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(object.ptr())");
         let slot_offset = JSObject::GetEmbedderFieldOffset(object.op_arrow(), embedder_field_index);
         CompressedObjectSlot::new(
-            HeapObject::ptr(object.op_arrow() as *const HeapObject)
-                .wrapping_add(slot_offset as usize)
-                .wrapping_add(Self::kTaggedPayloadOffset as usize)
+            (HeapObject::ptr(object.op_arrow() as *const HeapObject).wrapping_add(slot_offset as usize)
+                + Self::kTaggedPayloadOffset as usize)
                 .wrapping_sub(kHeapObjectTag as usize),
         )
         .Relaxed_Store(value);
@@ -137,7 +135,7 @@ impl EmbedderDataSlot {
             object.base,
             HeapObject::RawMaybeWeakField(
                 object.op_arrow() as *const HeapObject,
-                slot_offset.wrapping_add(Self::kTaggedPayloadOffset),
+                slot_offset + Self::kTaggedPayloadOffset,
             ),
             value,
             UPDATE_WRITE_BARRIER,
@@ -274,7 +272,7 @@ impl EmbedderDataSlot {
                 ptr,
             );
         }
-        CompressedObjectSlot::new((*this).base.address().wrapping_add(Self::kTaggedPayloadOffset as usize))
+        CompressedObjectSlot::new((*this).base.address() + Self::kTaggedPayloadOffset as usize)
             .Relaxed_Store(Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base));
         true
     }
@@ -332,8 +330,7 @@ impl EmbedderDataSlot {
 
     #[inline(always)]
     pub unsafe fn store_tagged_without_barrier(this: *mut Self, value: Tagged_Object) {
-        CompressedObjectSlot::new((*this).base.address().wrapping_add(Self::kTaggedPayloadOffset as usize))
-            .Relaxed_Store(value);
+        CompressedObjectSlot::new((*this).base.address() + Self::kTaggedPayloadOffset as usize).Relaxed_Store(value);
         Self::clear_cpp_heap_pointer_field((*this).base.address());
     }
 
@@ -351,7 +348,7 @@ impl EmbedderDataSlot {
         }
         let slot = CppHeapPointerSlot::new((*this).base.address().wrapping_add(Self::kCppHeapPointerOffset as usize));
         slot.Release_StoreHandle(new_handle);
-        CompressedObjectSlot::new((*this).base.address().wrapping_add(Self::kTaggedPayloadOffset as usize))
+        CompressedObjectSlot::new((*this).base.address() + Self::kTaggedPayloadOffset as usize)
             .Relaxed_Store(Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base));
         true
     }
@@ -404,7 +401,7 @@ impl EmbedderDataSlot {
         // TODO(ishell, v8:8875): revisit this once the allocation alignment
         // inconsistency is fixed.
         let lo = value as i32 as usize;
-        CompressedObjectSlot::new((*this).base.address().wrapping_add(Self::kTaggedPayloadOffset as usize))
+        CompressedObjectSlot::new((*this).base.address() + Self::kTaggedPayloadOffset as usize)
             .Relaxed_Store(Tagged_Object::new_TaggedImpl_1_usize(Tagged_Smi::new_usize(lo).base));
         let hi = (value >> 32) as u32;
         // The raw part of the payload does not contain a valid tagged value, so we
@@ -464,7 +461,7 @@ impl EmbedderDataSlotWrapper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderDataSlot {
-    pub base: SlotBase<EmbedderDataSlot, usize>,
+    pub base: SlotBase_EmbedderDataSlot_usize_4,
 }
 
 impl EmbedderDataSlot {

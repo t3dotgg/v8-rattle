@@ -191,7 +191,7 @@ pub const UCOL_STRENGTH: UColAttribute = UCOL_DECOMPOSITION_MODE + 1;
 /// to achieve the same Japanese sort order.
 ///
 /// @deprecated ICU 50 Implementation detail, cannot be set via API, was removed from implementation.
-pub const UCOL_HIRAGANA_QUATERNARY_MODE: UColAttribute = (UCOL_STRENGTH as i32 + 1) as u32;
+pub const UCOL_HIRAGANA_QUATERNARY_MODE: UColAttribute = UCOL_STRENGTH.wrapping_add(1);
 /// *
 /// When turned on, this attribute makes
 /// substrings of digits sort according to their numeric values.
@@ -209,7 +209,7 @@ pub const UCOL_HIRAGANA_QUATERNARY_MODE: UColAttribute = (UCOL_STRENGTH as i32 +
 /// There is no support for plus/minus signs, decimals, exponents, etc.
 ///
 /// @stable ICU 2.8
-pub const UCOL_NUMERIC_COLLATION: UColAttribute = (UCOL_STRENGTH as i32 + 2) as u32;
+pub const UCOL_NUMERIC_COLLATION: UColAttribute = UCOL_STRENGTH.wrapping_add(2);
 // Do not conditionalize the following with #ifndef U_HIDE_DEPRECATED_API,
 // it is needed for layout of RuleBasedCollator object.
 

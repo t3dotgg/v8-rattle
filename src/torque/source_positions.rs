@@ -99,7 +99,7 @@ impl SourceFileMap {
                     MessageBuilder::Throw({
                         torque_Error_i8_array_ref_string_ref_80_ba955::<17>(
                             t_2.p(),
-                            c"Not a .tq file: ".as_ptr() as *const [i8; 17],
+                            rt::literal(b"Not a .tq file: \0"),
                             ret,
                         );
                         t_2.live()
@@ -161,7 +161,7 @@ impl SourceFileMap {
             } {
                 vector_SourceId::__Cr_push_back_T_208ff(ret, SourceId::new(i));
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_result);
     }

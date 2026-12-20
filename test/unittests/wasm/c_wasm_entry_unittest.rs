@@ -92,7 +92,7 @@ impl CWasmEntryArgTester_f64_f64_f64 {
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_f64_f64_f64(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle::<Code>::new();
         rt::local!(code, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(code, wasm_function_bytes);
+        vector_JsType::__Cr_ctor_T_25fe7(code, wasm_function_bytes);
         let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
@@ -191,7 +191,7 @@ impl CWasmEntryArgTester<f64, f32> {
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_f64_f32(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle::<Code>::new();
         rt::local!(code, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(code, wasm_function_bytes);
+        vector_JsType::__Cr_ctor_T_25fe7(code, wasm_function_bytes);
         let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
@@ -245,7 +245,7 @@ impl CWasmEntryArgTester_f64_i32_isize_f32_f64 {
         ));
         (*this).c_wasm_entry_ = Handle::<Code>::new();
         rt::local!(code, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(code, wasm_function_bytes);
+        vector_JsType::__Cr_ctor_T_25fe7(code, wasm_function_bytes);
         let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
@@ -359,7 +359,7 @@ impl CWasmEntryArgTester<f64, isize> {
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_f64_isize(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle::<Code>::new();
         rt::local!(code, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(code, wasm_function_bytes);
+        vector_JsType::__Cr_ctor_T_25fe7(code, wasm_function_bytes);
         let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
@@ -402,7 +402,7 @@ impl CWasmEntryArgTester<i32, i32> {
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_i32_i32(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle::<Code>::new();
         rt::local!(code, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(code, wasm_function_bytes);
+        vector_JsType::__Cr_ctor_T_25fe7(code, wasm_function_bytes);
         let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
@@ -480,7 +480,7 @@ impl CWasmEntryArgTester<isize, f64> {
             WasmRunnerBase::CanonicalizeSig(WasmRunnerBase::CreateSig_isize_f64(&raw mut (*this).runner_.base.base));
         (*this).c_wasm_entry_ = Handle::<Code>::new();
         rt::local!(code, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(code, wasm_function_bytes);
+        vector_JsType::__Cr_ctor_T_25fe7(code, wasm_function_bytes);
         let _code = rt::guard(code);
         WasmRunnerBase::Build_u8_ptr(
             &raw mut (*this).runner_.base.base,
@@ -631,12 +631,12 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_int32_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (2i32 & ((1 << 7) - 1)) as u8,
+                        2 & (1u8 << 7).wrapping_sub(1),
                         kExprLocalGet as u8,
                         0,
                         kExprI32Mul as u8,
                         kExprI32Const as u8,
-                        (1i32 & ((1 << 7) - 1)) as u8,
+                        1 & (1u8 << 7).wrapping_sub(1),
                         kExprI32Add as u8,
                     ] as *const [u8; 8] as *const u8,
                     __size_: 8,

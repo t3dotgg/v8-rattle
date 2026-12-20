@@ -394,7 +394,7 @@ impl GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test {
                 initializer_list::<u8> {
                     __begin_: &[
                         kExprI32Const as u8,
-                        (6i32 & ((1 << 7) - 1)) as u8,
+                        6 & (1u8 << 7).wrapping_sub(1),
                         kExprMemoryGrow as u8,
                         0,
                         kExprDrop as u8,

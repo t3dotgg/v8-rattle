@@ -1317,17 +1317,17 @@ pub unsafe fn RunJSSelectTest(tier: TestExecutionTier, which: i32) {
                         as u8,
                 ];
                 for __i in 0..size_of::<[u8; 9]>() {
-                    vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+                    vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
                 }
             }
             {
                 let mut buf_2: [u8; 2] = [kExprCallFunction as u8, js_index as u8];
                 for __i in 0..size_of::<[u8; 2]>() {
-                    vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
+                    vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
                 }
             }
             let end = vector_JsType::size(&raw const code);
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0);
             WasmFunctionCompiler::Build(
                 t,
                 base_VectorOf_T_usize_249_a1b3f::<u8>(vector_JsType::data(&raw mut code), end).to_Vector_const_u8_u8(),
@@ -6722,18 +6722,18 @@ pub unsafe fn RunJSSelectAlignTest(tier: TestExecutionTier, num_args: i32, num_p
     for i in 0..num_params {
         let mut buf: [u8; 2] = [kExprLocalGet as u8, i as u8];
         for __i in 0..size_of::<[u8; 2]>() {
-            vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+            vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
         }
     }
     let imported_js_index: u8 = 0;
     {
         let mut buf_2: [u8; 2] = [kExprCallFunction as u8, imported_js_index];
         for __i in 0..size_of::<[u8; 2]>() {
-            vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
+            vector_JsType::__Cr_push_back_T_6a5d9(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
         }
     }
     let end = vector_JsType::size(&raw const code);
-    vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
+    vector_JsType::__Cr_push_back_T_65ae3(&raw mut code, 0);
     // Call different select JS functions.
     for which in 0..num_params {
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -8776,7 +8776,7 @@ pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
                     kExprLocalGet as u8,
                     0u8,
                     kExprI32Const as u8,
-                    ((js_index as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((js_index & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                     (((js_index as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((js_index as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((js_index as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,

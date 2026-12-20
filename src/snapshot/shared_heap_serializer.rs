@@ -366,7 +366,7 @@ impl SharedHeapSerializer {
                 Serializer::isolate(this as *const Serializer),
             );
             RootsSerializer::SerializeInObjectCache(this as *mut RootsSerializer, obj);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

@@ -1577,7 +1577,7 @@ impl PageTest_HeapObjectHeaderOnBasePageIndexing_Test {
                 &raw mut gtest_ar,
                 c"size + kLeftSpace".as_ptr(),
                 c"NormalPage::PayloadSize()".as_ptr(),
-                &size.wrapping_add(kLeftSpace),
+                &(size + kLeftSpace),
                 &NormalPage::PayloadSize(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);

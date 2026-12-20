@@ -13529,7 +13529,7 @@ pub struct detail_FirstInvalidRegisterHelper_09b6d<const N: usize, const Index: 
 impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d<N, Index> {
     #[inline]
     pub unsafe fn detail_Call_T_7e87d<const M: i32, const K: i32>(mut regs: __Cr_array_b7f31<Register, N>) -> i32 {
-        if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+        if !(*get::<N, Index>(&raw mut regs)).base.is_valid() {
             // All registers after the first invalid one have to also be invalid (this
             // DCHECK will be checked recursively).
             return M;
@@ -13541,7 +13541,7 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
     pub unsafe fn detail_Call_T_e2a8d<const M: i32, const K: usize, const L: i32, const N2: i32>(
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
-        if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+        if !(*get::<N, Index>(&raw mut regs)).base.is_valid() {
             // All registers after the first invalid one have to also be invalid (this
             // DCHECK will be checked recursively).
             return M;
@@ -13560,7 +13560,7 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
     >(
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
-        if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+        if !(*get::<N, Index>(&raw mut regs)).base.is_valid() {
             // All registers after the first invalid one have to also be invalid (this
             // DCHECK will be checked recursively).
             return M;
@@ -13581,7 +13581,7 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
     >(
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
-        if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+        if !(*get::<N, Index>(&raw mut regs)).base.is_valid() {
             // All registers after the first invalid one have to also be invalid (this
             // DCHECK will be checked recursively).
             return M;
@@ -13604,7 +13604,7 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
     >(
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
-        if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+        if !(*get::<N, Index>(&raw mut regs)).base.is_valid() {
             // All registers after the first invalid one have to also be invalid (this
             // DCHECK will be checked recursively).
             return M;
@@ -13618,7 +13618,7 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
 impl detail_FirstInvalidRegisterHelper_09b6d<6, 0> {
     #[inline]
     pub unsafe fn Call_array_Register_6(mut regs: __Cr_array_b7f31<Register, 6>) -> i32 {
-        if !(*get::<Register, 6, 0>(&raw mut regs)).base.is_valid() {
+        if !(*get::<6, 0>(&raw mut regs)).base.is_valid() {
             // All registers after the first invalid one have to also be invalid (this
             // DCHECK will be checked recursively).
             return 0;
@@ -13681,14 +13681,14 @@ impl FastNewObjectDescriptor {
 
 impl WriteBarrierDescriptor {
     #[inline]
-    pub unsafe fn ObjectRegister() -> Register { *get_548::<Register, 6, 0>(&mut Self::registers()) }
+    pub unsafe fn ObjectRegister() -> Register { *get_548::<6, 0>(&mut Self::registers()) }
 
     #[inline]
-    pub unsafe fn SlotAddressRegister() -> Register { *get_548::<Register, 6, 1>(&mut Self::registers()) }
+    pub unsafe fn SlotAddressRegister() -> Register { *get_548::<6, 1>(&mut Self::registers()) }
 
     /// A temporary register used in helpers.
     #[inline]
-    pub unsafe fn ValueRegister() -> Register { *get_548::<Register, 6, 2>(&mut Self::registers()) }
+    pub unsafe fn ValueRegister() -> Register { *get_548::<6, 2>(&mut Self::registers()) }
 
     #[inline]
     pub unsafe fn ComputeSavedRegisters(object: Register, slot_address: Register) -> RegListBase<Register> {
@@ -13709,13 +13709,13 @@ impl TrustedPointerWriteBarrierDescriptor {
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 6> { WriteBarrierDescriptor::registers() }
 
     #[inline]
-    pub unsafe fn ObjectRegister() -> Register { *get_548::<Register, 6, 0>(&mut Self::registers()) }
+    pub unsafe fn ObjectRegister() -> Register { *get_548::<6, 0>(&mut Self::registers()) }
 
     #[inline]
-    pub unsafe fn SlotAddressRegister() -> Register { *get_548::<Register, 6, 1>(&mut Self::registers()) }
+    pub unsafe fn SlotAddressRegister() -> Register { *get_548::<6, 1>(&mut Self::registers()) }
 
     #[inline]
-    pub unsafe fn TrustedPointerTagRegister() -> Register { *get_548::<Register, 6, 2>(&mut Self::registers()) }
+    pub unsafe fn TrustedPointerTagRegister() -> Register { *get_548::<6, 2>(&mut Self::registers()) }
 
     #[inline]
     pub unsafe fn ComputeSavedRegisters(object: Register, slot_address: Register) -> RegListBase<Register> {
@@ -14277,23 +14277,23 @@ impl RunMicrotasksDescriptor {
 impl WasmJSToWasmWrapperDescriptor {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn WrapperBufferRegister() -> Register { *get_548::<Register, 1, 0>(&mut Self::registers()) }
+    pub unsafe fn WrapperBufferRegister() -> Register { *get_548::<1, 0>(&mut Self::registers()) }
 }
 
 impl WasmHandleStackOverflowDescriptor {
     #[inline]
     pub unsafe fn FrameBaseRegister() -> Register {
-        *get_548::<Register, 5, 0>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
+        *get_548::<5, 0>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
     }
 
     #[inline]
     pub unsafe fn GapRegister() -> Register {
-        *get_548::<Register, 5, 1>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
+        *get_548::<5, 1>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
     }
 
     #[inline]
     pub unsafe fn ParameterSlotsSizeRegister() -> Register {
-        *get_548::<Register, 5, 2>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
+        *get_548::<5, 2>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
     }
 }
 
@@ -24106,6 +24106,8 @@ impl CallDescriptors {
 pub const kMaxBuiltinRegisterParams: i32 = 5;
 
 pub const kMaxTFSBuiltinRegisterParams: i32 = kMaxBuiltinRegisterParams;
+
+const _: () = assert!(kMaxTFSBuiltinRegisterParams <= kMaxBuiltinRegisterParams);
 
 /// Polymorphic base class for call interface descriptors, which defines getters
 /// for the various descriptor properties via a runtime-loaded

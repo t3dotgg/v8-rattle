@@ -25,6 +25,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::test_::shared::copies::lib::__memory::construct_at::{
     __construct_at_04fd, __construct_at_locale_locale_locale_ptr,
 };
+use rt::offset_of;
 
 impl __Cr___optional_destruct_base_85709<locale> {
     #[inline]
@@ -117,7 +118,11 @@ impl __optional_move_base_locale_0 {
     #[inline]
     pub unsafe fn ctor___optional_move_base_locale_0_ref(this: *mut Self, __opt: *mut Self) {
         let made_1 = __optional_copy_base_locale_0::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 9usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__optional_copy_base_locale_0, base.base.__engaged_) + size_of::<bool>(),
+        );
         __optional_storage_base_locale::__construct_from___optional_move_base_locale_0(
             &raw mut (*this).base.base,
             __opt,

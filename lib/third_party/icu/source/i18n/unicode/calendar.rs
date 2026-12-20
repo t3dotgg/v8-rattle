@@ -292,12 +292,12 @@ impl Calendar {
     /// Somehow MSVC need 3 bits for UCalendarWallTimeOption
     #[inline(always)]
     pub unsafe fn fSkippedWallTime(&self) -> UCalendarWallTimeOption {
-        rt::bits_get_wide((&raw const *self).cast(), 1224, 3) as UCalendarWallTimeOption
+        rt::bits_get_wide((&raw const self.bits_153).cast(), 0, 3) as UCalendarWallTimeOption
     }
 
     #[inline(always)]
     pub unsafe fn set_fSkippedWallTime(&mut self, value: UCalendarWallTimeOption) {
-        rt::bits_set_wide((&raw mut *self).cast(), 1224, 3, value as u64)
+        rt::bits_set_wide((&raw mut self.bits_153).cast(), 0, 3, value as u64)
     }
 
     /// *
@@ -311,36 +311,36 @@ impl Calendar {
     /// UCalendarDaysOfWeek
     #[inline(always)]
     pub unsafe fn fFirstDayOfWeek(&self) -> UCalendarDaysOfWeek {
-        rt::bits_get_wide((&raw const *self).cast(), 1227, 4) as UCalendarDaysOfWeek
+        rt::bits_get_wide((&raw const self.bits_153).cast(), 3, 4) as UCalendarDaysOfWeek
     }
 
     #[inline(always)]
     pub unsafe fn set_fFirstDayOfWeek(&mut self, value: UCalendarDaysOfWeek) {
-        rt::bits_set_wide((&raw mut *self).cast(), 1227, 4, value as u64)
+        rt::bits_set_wide((&raw mut self.bits_153).cast(), 3, 4, value as u64)
     }
 
     /// Somehow MSVC need 4 bits for
     /// UCalendarDaysOfWeek
     #[inline(always)]
     pub unsafe fn fWeekendOnset(&self) -> UCalendarDaysOfWeek {
-        rt::bits_get_wide((&raw const *self).cast(), 1231, 4) as UCalendarDaysOfWeek
+        rt::bits_get_wide((&raw const self.bits_153).cast(), 7, 4) as UCalendarDaysOfWeek
     }
 
     #[inline(always)]
     pub unsafe fn set_fWeekendOnset(&mut self, value: UCalendarDaysOfWeek) {
-        rt::bits_set_wide((&raw mut *self).cast(), 1231, 4, value as u64)
+        rt::bits_set_wide((&raw mut self.bits_153).cast(), 7, 4, value as u64)
     }
 
     /// Somehow MSVC need 4 bits for
     /// UCalendarDaysOfWeek
     #[inline(always)]
     pub unsafe fn fWeekendCease(&self) -> UCalendarDaysOfWeek {
-        rt::bits_get_wide((&raw const *self).cast(), 1235, 4) as UCalendarDaysOfWeek
+        rt::bits_get_wide((&raw const self.bits_153).cast(), 11, 4) as UCalendarDaysOfWeek
     }
 
     #[inline(always)]
     pub unsafe fn set_fWeekendCease(&mut self, value: UCalendarDaysOfWeek) {
-        rt::bits_set_wide((&raw mut *self).cast(), 1235, 4, value as u64)
+        rt::bits_set_wide((&raw mut self.bits_153).cast(), 11, 4, value as u64)
     }
 }
 

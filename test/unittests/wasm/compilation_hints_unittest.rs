@@ -22,7 +22,7 @@ use crate::lib::map::{CompilationPriorities, __map_const_iterator, map_u32_8547,
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
-use crate::src::base::small_vector::CallTargetVector;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::signature::Signature;
 use crate::src::compiler::wasm_compiler::CompileCWasmEntry;
@@ -44,7 +44,7 @@ use crate::src::wasm::wasm_code_manager::WasmCodeRefScope;
 use crate::src::wasm::wasm_constants::{
     kExternalFunction, kOptimizationPriorityNotSpecifiedSentinel_, kVoidCode, kWasmMagic, kWasmVersion,
 };
-use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_module::{CallTarget, WasmModule};
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_opcodes::{
@@ -504,7 +504,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Add as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 6] as *const u8,
@@ -520,7 +520,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                     kExprLocalGet as u8,
                     0,
                     kExprI32Const as u8,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Sub as u8,
                     kExprEnd as u8,
                 ] as *const [u8; 6] as *const u8,
@@ -1110,7 +1110,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 c"dec".as_ptr(),
                 c"call_targets_at_offset[0].function_index".as_ptr(),
                 &raw const dec,
-                &raw const (*CallTargetVector::op_index_const(call_targets_at_offset, 0)).function_index,
+                &raw const (*<base_SmallVector_fb147<CallTarget, 4>>::op_index_const(call_targets_at_offset, 0))
+                    .function_index,
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1137,7 +1138,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 c"uint32_t{66}".as_ptr(),
                 c"call_targets_at_offset[0].call_frequency_percent".as_ptr(),
                 &66,
-                &raw const (*CallTargetVector::op_index_const(call_targets_at_offset, 0)).call_frequency_percent,
+                &raw const (*<base_SmallVector_fb147<CallTarget, 4>>::op_index_const(call_targets_at_offset, 0))
+                    .call_frequency_percent,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1164,7 +1166,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 c"inc".as_ptr(),
                 c"call_targets_at_offset[1].function_index".as_ptr(),
                 &raw const inc,
-                &raw const (*CallTargetVector::op_index_const(call_targets_at_offset, 1)).function_index,
+                &raw const (*<base_SmallVector_fb147<CallTarget, 4>>::op_index_const(call_targets_at_offset, 1))
+                    .function_index,
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1191,7 +1194,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 c"uint32_t{33}".as_ptr(),
                 c"call_targets_at_offset[1].call_frequency_percent".as_ptr(),
                 &33,
-                &raw const (*CallTargetVector::op_index_const(call_targets_at_offset, 1)).call_frequency_percent,
+                &raw const (*<base_SmallVector_fb147<CallTarget, 4>>::op_index_const(call_targets_at_offset, 1))
+                    .call_frequency_percent,
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

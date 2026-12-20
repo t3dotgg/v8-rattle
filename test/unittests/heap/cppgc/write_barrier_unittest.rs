@@ -63,6 +63,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2142,11 +2143,13 @@ pub static Child_VTABLE: rt::Const<(rt::VTable<Child_vtable>, rt::VTable<Mixin_v
         slots: Child_vtable { Foo: Child::Foo, Trace: Child::Trace, Bar: Child::Bar },
     },
     rt::VTable {
-        offset_to_top: -8,
+        offset_to_top: -(offset_of!(Child, base_Mixin) as isize),
         type_info: std::ptr::null(),
         slots: Mixin_vtable {
-            Trace: |p0, p1| unsafe { Child::Trace((p0 as *const u8).sub(8) as *const Child, p1) },
-            Bar: |p0| unsafe { Child::Bar((p0 as *mut u8).sub(8) as *mut Child) },
+            Trace: |p0, p1| unsafe {
+                Child::Trace((p0 as *const u8).sub(offset_of!(Child, base_Mixin)) as *const Child, p1)
+            },
+            Bar: |p0| unsafe { Child::Bar((p0 as *mut u8).sub(offset_of!(Child, base_Mixin)) as *mut Child) },
         },
     },
 ));

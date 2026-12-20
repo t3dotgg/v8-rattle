@@ -17,6 +17,10 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
 
+// The following has to hold in order for {MarkingState::MarkBitFrom} to not
+// produce invalid {kImpossibleBitPattern} in the marking bitmap by overlapping.
+const _: () = assert!(Heap::kMinObjectSizeInTaggedWords >= 2);
+
 impl ExternalStringTableCleanerVisitor {
     pub unsafe fn VisitRootPointers(
         this: *mut Self,

@@ -544,7 +544,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                     }
                 }
             }
-            n = n.wrapping_sub(1);
+            n -= 1;
         }
         for n in 0..ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test_TestBody_kThreadCount {
             let _lock_guard_3 = rt::scoped(LockGuard::<Mutex>::new(
@@ -728,7 +728,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                     }
                 }
             }
-            n = n.wrapping_sub(1);
+            n -= 1;
         }
         for n in 0..ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test_TestBody_kThreadCount {
             Thread::Join((threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize) as *mut Thread);
@@ -1119,7 +1119,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                 while !(*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).running_ {
                     ConditionVariable::Wait(cv, mutex);
                 }
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
         }
         // Make sure that all threads are running.
@@ -1297,7 +1297,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                 }
                 // Tell the nth thread to quit.
                 (*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).running_ = false;
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             ConditionVariable::NotifyAll(cv);
         }
@@ -1397,7 +1397,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                         }
                     }
                 }
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
         }
         // Join all threads.
@@ -1709,7 +1709,7 @@ impl ConditionVariable_LoopIncrement_Test {
         ConditionVariable::ctor(cv);
         let _cv = rt::guard(cv);
         for thread_count in 1..ConditionVariable_LoopIncrement_Test_TestBody_kMaxThreadCount {
-            let limit = thread_count.wrapping_mul(10);
+            let limit = thread_count * 10;
             let mut counter: i32 = 0;
             // Setup the threads.
             let threads = rt::operator_new(rt::array_size::<*mut Thread>(thread_count as usize, 0)) as *mut *mut Thread;
@@ -1719,10 +1719,10 @@ impl ConditionVariable_LoopIncrement_Test {
                 *threads.offset(n as isize) = p_2 as *mut Thread;
             }
             // Start all threads.
-            let mut n = thread_count.wrapping_sub(1);
+            let mut n = thread_count - 1;
             while n >= 0 {
                 rt::check!(Thread::Start(*threads.offset(n as isize)), V8_Fatal, c"threads[n]->Start()");
-                n = n.wrapping_sub(1);
+                n -= 1;
             }
             // Join and cleanup all threads.
             for n in 0..thread_count {

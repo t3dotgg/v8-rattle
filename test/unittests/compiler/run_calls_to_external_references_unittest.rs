@@ -127,7 +127,7 @@ impl RunCallsToExternalReferencesTest {
             ),
         );
         let _m = rt::guard(m);
-        let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
+        let mut buffer: [u8; 8] = [0; 8];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::ExternalConstant(&raw mut (*m).base.base_RawMachineAssembler, ref_);
         RawMachineAssembler::CallCFunction_pair_MachineType_Node_ptr(
@@ -180,7 +180,7 @@ impl RunCallsToExternalReferencesTest {
             ),
         );
         let _m = rt::guard(m);
-        let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
+        let mut buffer: [u8; 8] = [0; 8];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::ExternalConstant(&raw mut (*m).base.base_RawMachineAssembler, ref_);
         RawMachineAssembler::CallCFunction_pair_MachineType_Node_ptr(
@@ -233,7 +233,7 @@ impl RunCallsToExternalReferencesTest {
             ),
         );
         let _m = rt::guard(m);
-        let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
+        let mut buffer: [u8; 8] = [0; 8];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::ExternalConstant(&raw mut (*m).base.base_RawMachineAssembler, ref_);
         BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -283,7 +283,7 @@ impl RunCallsToExternalReferencesTest {
             ),
         );
         let _m = rt::guard(m);
-        let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
+        let mut buffer: [u8; 8] = [0; 8];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::ExternalConstant(&raw mut (*m).base.base_RawMachineAssembler, ref_);
         BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -419,7 +419,7 @@ impl RunCallsToExternalReferencesTest {
             ),
         );
         let _m = rt::guard(m);
-        let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
+        let mut buffer: [u8; 8] = [0; 8];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::ExternalConstant(&raw mut (*m).base.base_RawMachineAssembler, ref_);
         RawMachineAssembler::CallCFunction_pair_MachineType_Node_ptr(
@@ -473,7 +473,7 @@ impl RunCallsToExternalReferencesTest {
             ),
         );
         let _m = rt::guard(m);
-        let mut buffer: [u8; 4] = [0, 0, 0, 0];
+        let mut buffer: [u8; 4] = [0; 4];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::ExternalConstant(&raw mut (*m).base.base_RawMachineAssembler, ref_);
         RawMachineAssembler::CallCFunction_pair_MachineType_Node_ptr(
@@ -527,7 +527,7 @@ impl RunCallsToExternalReferencesTest {
             ),
         );
         let _m = rt::guard(m);
-        let mut buffer: [u8; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut buffer: [u8; 16] = [0; 16];
         let buffer_addr = &raw mut buffer as *mut u8 as usize;
         let function = RawMachineAssembler::ExternalConstant(&raw mut (*m).base.base_RawMachineAssembler, ref_);
         RawMachineAssembler::CallCFunction_pair_MachineType_Node_ptr(

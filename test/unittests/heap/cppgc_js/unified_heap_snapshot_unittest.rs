@@ -137,6 +137,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
     CmpHelperSTREQ, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
 };
 use crate::third_party::libc__::src::src::string::to_string_i32;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -757,7 +758,7 @@ pub unsafe fn ContainsRetainingPath(
                     if 0 == strcmp(HeapEntry::name(child), <basic_string<i8>>::__Cr_c_str_const_e0295(needle)) {
                         vector_HeapEntry_ptr::__Cr_push_back_T_7444b(&raw mut new_haystack, child);
                     }
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
             }
             if vector_HeapEntry_ptr::empty(&raw const new_haystack) {
@@ -780,7 +781,7 @@ pub unsafe fn ContainsRetainingPath(
                                 if i == j { c"\t<--- not found".as_ptr() } else { rt::EMPTY.as_ptr() }
                             ),
                         );
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                     rt::fprintf(*stderr.p(), c"#\n".as_ptr(), rt::va!());
                 }
@@ -788,7 +789,7 @@ pub unsafe fn ContainsRetainingPath(
             }
             swap::<*mut HeapEntry>(haystack, &raw mut new_haystack);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     true
 }
@@ -881,15 +882,19 @@ pub static GCed_VTABLE: rt::Const<(rt::VTable<GCed_vtable>, rt::VTable<NameProvi
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(GCed, base_NameProvider) as isize),
         type_info: std::ptr::null(),
         slots: NameProvider_vtable {
-            destroy: |p0| unsafe { GCed::dtor((p0 as *mut u8).sub(16) as *mut GCed) },
+            destroy: |p0| unsafe { GCed::dtor((p0 as *mut u8).sub(offset_of!(GCed, base_NameProvider)) as *mut GCed) },
             delete: |p0| unsafe {
-                GCed::dtor((p0 as *mut u8).sub(16) as *mut GCed);
-                GarbageCollected::<BaseWithoutName>::op_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                GCed::dtor((p0 as *mut u8).sub(offset_of!(GCed, base_NameProvider)) as *mut GCed);
+                GarbageCollected::<BaseWithoutName>::op_delete(
+                    (p0 as *mut u8).sub(offset_of!(GCed, base_NameProvider)) as *mut rt::c_void,
+                );
             },
-            GetHumanReadableName: |p0| unsafe { GCed::GetHumanReadableName((p0 as *const u8).sub(16) as *const GCed) },
+            GetHumanReadableName: |p0| unsafe {
+                GCed::GetHumanReadableName((p0 as *const u8).sub(offset_of!(GCed, base_NameProvider)) as *const GCed)
+            },
         },
     },
 ));
@@ -2885,29 +2890,31 @@ impl UnifiedHeapSnapshotTest_EphemeronContainerReachableFromStack_Test {
         // Because the backing is reachable from stack, the backing object has an edge
         // to each key in it, as well as an ephemeron edge to each value.
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
-                &raw mut gtest_ar,
-                c"static_cast<int>(2 * EphemeronContainerBacking::kEphemeronCount)".as_ptr(),
-                c"backing_entry->children_count()".as_ptr(),
-                &((2 * EphemeronContainerBacking::kEphemeronCount) as i32),
-                &HeapEntry::children_count(backing_entry),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                        536,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::Compare_i32_i32(
+                    &raw mut gtest_ar,
+                    c"static_cast<int>(2 * EphemeronContainerBacking::kEphemeronCount)".as_ptr(),
+                    c"backing_entry->children_count()".as_ptr(),
+                    &((2 * EphemeronContainerBacking::kEphemeronCount) as i32),
+                    &HeapEntry::children_count(backing_entry),
+                );
+                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_12, Message);
+                        rt::temp!(t_14, AssertHelper);
+                        Message::ctor(t_12.p());
+                        let a_13 = t_12.live() as *const Message;
+                        AssertHelper::ctor(
+                            t_14.p(),
+                            TestPartResult::kNonFatalFailure,
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
+                            536,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::op_assign(t_14.live(), a_13);
+                    }
                 }
             }
         }
@@ -3042,7 +3049,9 @@ impl UnifiedHeapSnapshotTest_EphemeronContainerReachableFromStack_Test {
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
                                                     op_shl_char_traits_i8_i8_ptr(
-                                                        (expected_name as *mut u8).add(16) as *mut ostream,
+                                                        (expected_name as *mut u8)
+                                                            .add(offset_of!(stringstream, vptr_16))
+                                                            as *mut ostream,
                                                         c" / part of key (".as_ptr(),
                                                     ),
                                                     HeapEntry::name(key_entry),
@@ -3481,29 +3490,31 @@ impl UnifiedHeapSnapshotTest_EphemeronContainerNotReachableFromStack_Test {
         // The ephemeron container backing now gets ephemeron edges to values even
         // when not reachable from stack.
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
-                &raw mut gtest_ar,
-                c"static_cast<int>(EphemeronContainerBacking::kEphemeronCount)".as_ptr(),
-                c"backing_entry->children_count()".as_ptr(),
-                &(EphemeronContainerBacking::kEphemeronCount as i32),
-                &HeapEntry::children_count(backing_entry),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                        595,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::Compare_i32_i32(
+                    &raw mut gtest_ar,
+                    c"static_cast<int>(EphemeronContainerBacking::kEphemeronCount)".as_ptr(),
+                    c"backing_entry->children_count()".as_ptr(),
+                    &(EphemeronContainerBacking::kEphemeronCount as i32),
+                    &HeapEntry::children_count(backing_entry),
+                );
+                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_7, Message);
+                        rt::temp!(t_9, AssertHelper);
+                        Message::ctor(t_7.p());
+                        let a_8 = t_7.live() as *const Message;
+                        AssertHelper::ctor(
+                            t_9.p(),
+                            TestPartResult::kNonFatalFailure,
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
+                            595,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::op_assign(t_9.live(), a_8);
+                    }
                 }
             }
         }
@@ -3580,7 +3591,9 @@ impl UnifiedHeapSnapshotTest_EphemeronContainerNotReachableFromStack_Test {
                                             op_shl_char_traits_i8_i8_ptr(
                                                 op_shl_char_traits_i8_i8_ptr(
                                                     op_shl_char_traits_i8_i8_ptr(
-                                                        (expected_name as *mut u8).add(16) as *mut ostream,
+                                                        (expected_name as *mut u8)
+                                                            .add(offset_of!(stringstream, vptr_16))
+                                                            as *mut ostream,
                                                         c" / part of key (".as_ptr(),
                                                     ),
                                                     HeapEntry::name(key_entry),

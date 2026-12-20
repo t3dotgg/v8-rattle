@@ -26,12 +26,12 @@ pub unsafe fn __Cr___advance_T_isize_bidirectional_iterator_tag_46_7d30d<T: Copy
     if __n >= 0 {
         while __n > 0 {
             __list_iterator::<T>::op_inc(__i);
-            __n = __n.wrapping_sub(1);
+            __n -= 1;
         }
     } else {
         while __n < 0 {
             __list_iterator::<T>::op_dec(__i);
-            __n = __n.wrapping_add(1);
+            __n += 1;
         }
     }
 }
@@ -45,12 +45,12 @@ pub unsafe fn __Cr___advance_T_isize_bidirectional_iterator_tag_46_a219b<T: Copy
     if __n >= 0 {
         while __n > 0 {
             __tree_const_iterator::<T, *mut U>::op_inc(__i);
-            __n = __n.wrapping_sub(1);
+            __n -= 1;
         }
     } else {
         while __n < 0 {
             __tree_const_iterator::<T, *mut U>::op_dec(__i);
-            __n = __n.wrapping_add(1);
+            __n += 1;
         }
     }
 }
@@ -65,12 +65,12 @@ pub unsafe fn __advance_WriteIterator_ref<T: Copy, const N: usize>(
     if __n >= 0 {
         while __n > 0 {
             SegmentedTable_WriteIterator::<T, N>::op_inc(__i);
-            __n = __n.wrapping_sub(1);
+            __n -= 1;
         }
     } else {
         while __n < 0 {
             SegmentedTable_WriteIterator::<T, N>::op_dec(__i);
-            __n = __n.wrapping_add(1);
+            __n += 1;
         }
     }
 }

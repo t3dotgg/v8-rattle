@@ -187,7 +187,7 @@ impl GCTracer_Scope {
 
     #[inline]
     pub unsafe fn IncrementalOffset(id: GCTracer_Scope_ScopeId) -> i32 {
-        (id as i32).wrapping_sub(Self::FIRST_INCREMENTAL_SCOPE as i32)
+        id as i32 - Self::FIRST_INCREMENTAL_SCOPE as i32
     }
 }
 
@@ -1213,11 +1213,7 @@ impl GCTracer {
     pub unsafe fn Print(this: *const Self) {
         let duration = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
         let kIncrementalStatsSize: usize = 128;
-        let mut incremental_buffer: [i8; 128] = {
-            let mut v_1: [i8; 128] = [0; 128];
-            v_1[0] = 0;
-            v_1
-        };
+        let mut incremental_buffer: [i8; 128] = [0; 128];
         if (*this).current_.type_ == gc_tracer_event_type::INCREMENTAL_MARK_COMPACTOR {
             OS::SNPrintF(&raw mut incremental_buffer as *mut i8, kIncrementalStatsSize, c" (+ %.1f ms in %d steps since start of marking, biggest step %.1f ms, walltime since start of marking %.f ms)".as_ptr(), rt::va!(Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL), (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).steps, TimeDelta::InMillisecondsF(&raw const (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).longest_step), TimeDelta::InMillisecondsF(&(*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.incremental_marking_start_time))));
         }
@@ -1545,7 +1541,7 @@ impl GCTracer {
                 *(&raw mut (*this).background_scopes_ as *mut TimeDelta).offset(i as isize),
             );
             *(&raw mut (*this).background_scopes_ as *mut TimeDelta).offset(i as isize) = TimeDelta::new();
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2319,7 +2315,7 @@ impl GCTracer_Scope {
     pub const LAST_INCREMENTAL_SCOPE: GCTracer_Scope_ScopeId = Self::MC_INCREMENTAL_SWEEPING;
     pub const FIRST_SCOPE: GCTracer_Scope_ScopeId = Self::MC_INCREMENTAL;
     pub const NUMBER_OF_INCREMENTAL_SCOPES: GCTracer_Scope_ScopeId =
-        (Self::LAST_INCREMENTAL_SCOPE as i32 - Self::FIRST_INCREMENTAL_SCOPE as i32 + 1) as u32;
+        Self::LAST_INCREMENTAL_SCOPE.wrapping_sub(Self::FIRST_INCREMENTAL_SCOPE).wrapping_add(1);
     pub const FIRST_TOP_MC_SCOPE: GCTracer_Scope_ScopeId = Self::MC_CLEAR;
     pub const LAST_TOP_MC_SCOPE: GCTracer_Scope_ScopeId = Self::MC_SWEEP;
     pub const FIRST_BACKGROUND_SCOPE: GCTracer_Scope_ScopeId = Self::BACKGROUND_YOUNG_ARRAY_BUFFER_SWEEP;

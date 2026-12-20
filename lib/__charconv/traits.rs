@@ -30,7 +30,7 @@ impl __traits_base_u32 {
     #[inline]
     pub unsafe fn __width(__v: u32) -> i32 {
         let t: i32 = 32i32.wrapping_sub(__countl_zero(__v | 1)).wrapping_mul(1233) >> 12;
-        t.wrapping_sub((__v < *(__pow10_32.p() as *const u32).offset(t as isize)) as i32).wrapping_add(1)
+        t - (__v < *(__pow10_32.p() as *const u32).offset(t as isize)) as i32 + 1
     }
 
     #[inline]
@@ -54,7 +54,7 @@ impl __traits_base_usize {
     #[inline]
     pub unsafe fn __width(__v: usize) -> i32 {
         let t: i32 = 64i32.wrapping_sub(__countl_zero_usize(__v | 1)).wrapping_mul(1233) >> 12;
-        t.wrapping_sub((__v < *(__pow10_64.p() as *const usize).offset(t as isize)) as i32).wrapping_add(1)
+        t - (__v < *(__pow10_64.p() as *const usize).offset(t as isize)) as i32 + 1
     }
 
     #[inline]

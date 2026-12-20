@@ -215,7 +215,7 @@ pub unsafe fn TestBasicPageAllocation(space: *mut VirtualAddressSpace) {
             // Memory must be writable
             *(allocation as *mut usize) = size;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Windows has an allocation granularity of 64KB and macOS could have 16KB, so
     // we won't necessarily have managed to obtain all allocations, but we
@@ -395,7 +395,7 @@ pub unsafe fn TestPageAllocationAlignment(space: *mut VirtualAddressSpace) {
             }
         }
         ((**(space as *const *const VirtualAddressSpace_vtable)).FreePages)(space, allocation, size);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2637,7 +2637,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                 Message::ctor(t_9.p());
                 let a_10 = Message::op_shl_i8_array_ref::<36>(
                     t_9.live(),
-                    c"Memory region naming not supported.".as_ptr() as *const [i8; 36],
+                    rt::literal(b"Memory region naming not supported.\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_11.p(),

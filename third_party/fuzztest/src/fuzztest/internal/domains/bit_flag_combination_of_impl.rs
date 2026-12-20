@@ -86,9 +86,9 @@ impl BitFlagCombinationOfImpl_Flag {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<48>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"BitFlagCombinationOf requires a non empty list.".as_ptr() as *const [i8; 48],
+                    rt::literal(b"BitFlagCombinationOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -110,9 +110,9 @@ impl BitFlagCombinationOfImpl_Flag {
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<46>(
                         LogMessage::op_shl_i8_array_ref::<40>(
                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                            c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                            rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                         ),
-                        c"BitFlagCombinationOf requires non zero flags.".as_ptr() as *const [i8; 46],
+                        rt::literal(b"BitFlagCombinationOf requires non zero flags.\0"),
                     ));
                 }
             }
@@ -132,10 +132,9 @@ impl BitFlagCombinationOfImpl_Flag {
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<62>(
                             LogMessage::op_shl_i8_array_ref::<40>(
                                 LogMessage::InternalStream(t_3.live() as *mut LogMessage),
-                                c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                             ),
-                            c"BitFlagCombinationOf requires flags to be mutually exclusive.".as_ptr()
-                                as *const [i8; 62],
+                            rt::literal(b"BitFlagCombinationOf requires flags to be mutually exclusive.\0"),
                         ));
                     }
                 }

@@ -52,6 +52,7 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::sandbox::trusted_pointer_tag::kBytecodeArrayTrustedPointerTag;
 use crate::src::utils::memcopy::CopyBytes;
+use rt::offset_of;
 
 impl BytecodeArray {
     // Include the non-inl header before the rest of the headers.
@@ -275,8 +276,7 @@ impl BytecodeArray {
 
     #[inline]
     pub unsafe fn max_frame_size(this: *const Self) -> i32 {
-        Self::frame_size(this)
-            .wrapping_add((Self::max_arguments(this) as i32).wrapping_shl(kSystemPointerSizeLog2 as u32))
+        Self::frame_size(this).wrapping_add((Self::max_arguments(this) as i32) << kSystemPointerSizeLog2)
     }
 
     #[inline]
@@ -513,13 +513,13 @@ impl BytecodeArray {
             let _disassembly_stream = rt::guard(disassembly_stream);
             BytecodeArrayIterator::PrintCurrentBytecodeTo(
                 iterator,
-                (disassembly_stream as *mut u8).add(16) as *mut ostream,
+                (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
             if Bytecodes::IsJump(BytecodeArrayIterator::current_bytecode(iterator)) {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(
-                            (disassembly_stream as *mut u8).add(16) as *mut ostream,
+                            (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" (".as_ptr(),
                         ),
                         BytecodeArrayIterator::GetJumpTargetOffset(iterator),
@@ -528,24 +528,35 @@ impl BytecodeArray {
                 );
             }
             if Bytecodes::IsSwitch(BytecodeArrayIterator::current_bytecode(iterator)) {
-                op_shl_char_traits_i8_i8_ptr((disassembly_stream as *mut u8).add(16) as *mut ostream, c" {".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c" {".as_ptr(),
+                );
                 let mut first_entry = true;
-                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
-                let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
-                let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
-                while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
-                    let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
-                    if !first_entry {
-                        op_shl_char_traits_i8_i8_ptr(
-                            (disassembly_stream as *mut u8).add(16) as *mut ostream,
-                            c", ".as_ptr(),
+                {
+                    let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
+                    let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
+                    let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
+                    while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
+                        let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
+                        if !first_entry {
+                            op_shl_char_traits_i8_i8_ptr(
+                                (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                c", ".as_ptr(),
+                            );
+                        }
+                        first_entry = false;
+                        ostream::op_shl_i32(
+                            (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            entry.target_offset,
                         );
+                        JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
                     }
-                    first_entry = false;
-                    ostream::op_shl_i32((disassembly_stream as *mut u8).add(16) as *mut ostream, entry.target_offset);
-                    JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
                 }
-                op_shl_char_traits_i8_i8_ptr((disassembly_stream as *mut u8).add(16) as *mut ostream, c"}".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"}".as_ptr(),
+                );
             }
             {
                 rt::temp!(t_2, basic_string<i8>);
@@ -642,18 +653,18 @@ impl BytecodeArray {
                     op_shl_char_traits_i8_i8_ptr(
                         os,
                         if SourcePositionTableIterator::is_statement(source_positions) {
-                            c" S> ".as_ptr() as *const [i8; 5]
+                            rt::literal(b" S> \0")
                         } else {
-                            c" E> ".as_ptr() as *const [i8; 5]
+                            rt::literal(b" E> \0")
                         } as *const i8,
                     );
                 } else {
                     op_shl_char_traits_i8_i8_ptr(
                         os,
                         if SourcePositionTableIterator::is_statement(source_positions) {
-                            c" s> ".as_ptr() as *const [i8; 5]
+                            rt::literal(b" s> \0")
                         } else {
-                            c" e> ".as_ptr() as *const [i8; 5]
+                            rt::literal(b" e> \0")
                         } as *const i8,
                     );
                 }
@@ -823,8 +834,7 @@ impl BytecodeArray_CoverageFlags {
 impl BytecodeArray {
     #[inline]
     pub unsafe fn SizeFor(length: i32) -> i32 {
-        ((Self::kHeaderSize.wrapping_add(length) as isize).wrapping_add(kObjectAlignmentMask) & !kObjectAlignmentMask)
-            as i32
+        ((Self::kHeaderSize.wrapping_add(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
     }
 
     /// Maximal memory consumption for a single BytecodeArray.

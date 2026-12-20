@@ -61,6 +61,29 @@ pub const SKIP_SYMBOLS: PropertyFilter = 16;
 pub const PRIVATE_NAMES_ONLY: PropertyFilter = 32;
 pub const ENUMERABLE_STRINGS: PropertyFilter = ONLY_ENUMERABLE | SKIP_SYMBOLS;
 
+// Enable fast comparisons of PropertyAttributes against PropertyFilters.
+const _: () = assert!(ALL_PROPERTIES as i32 == NONE as i32);
+
+const _: () = assert!(ONLY_WRITABLE as i32 == READ_ONLY as i32);
+
+const _: () = assert!(ONLY_ENUMERABLE as i32 == DONT_ENUM as i32);
+
+const _: () = assert!(ONLY_CONFIGURABLE as i32 == DONT_DELETE as i32);
+
+const _: () = assert!(((SKIP_STRINGS as i32 | SKIP_SYMBOLS as i32) & ALL_ATTRIBUTES_MASK as i32) == 0);
+
+const _: () = assert!(ALL_PROPERTIES as i32 == crate::include::v8_object::ALL_PROPERTIES as i32);
+
+const _: () = assert!(ONLY_WRITABLE as i32 == crate::include::v8_object::ONLY_WRITABLE as i32);
+
+const _: () = assert!(ONLY_ENUMERABLE as i32 == crate::include::v8_object::ONLY_ENUMERABLE as i32);
+
+const _: () = assert!(ONLY_CONFIGURABLE as i32 == crate::include::v8_object::ONLY_CONFIGURABLE as i32);
+
+const _: () = assert!(SKIP_STRINGS as i32 == crate::include::v8_object::SKIP_STRINGS as i32);
+
+const _: () = assert!(SKIP_SYMBOLS as i32 == crate::include::v8_object::SKIP_SYMBOLS as i32);
+
 /// Order of kinds is significant.
 /// Must fit in the BitField PropertyDetails::KindField.
 pub type PropertyKind = i32;

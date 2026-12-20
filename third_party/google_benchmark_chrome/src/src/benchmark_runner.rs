@@ -254,13 +254,13 @@ impl ThreadRunnerDefault {
                 let mut t_3 = rt::room!(i32);
                 rt::temp!(t_1, thread);
                 thread::ctor_function_fn_ref_i32_0(t_1.p(), fn_, {
-                    t_3 = ti.wrapping_add(1) as i32;
+                    t_3 = (ti + 1) as i32;
                     &raw mut t_3
                 });
                 let a_2 = t_1.live();
                 thread::op_assign(vector_thread::op_index(&raw mut (*this).pool, ti), a_2);
             }
-            ti = ti.wrapping_add(1);
+            ti += 1;
         }
         // And run one thread here directly.
         // (If we were asked to run just one thread, we don't create new threads.)
@@ -309,11 +309,11 @@ pub unsafe fn ParseBenchMinTime(value: *const basic_string<i8>) -> BenchTimeType
             op_shl_string(
                 op_shl::<56>(
                     GetNullLogInstance(),
-                    c"Malformed iters value passed to --benchmark_min_time: `".as_ptr() as *const [i8; 56],
+                    rt::literal(b"Malformed iters value passed to --benchmark_min_time: `\0"),
                 ),
                 value,
             ),
-            c"`. Expected --benchmark_min_time=<integer>x.".as_ptr() as *const [i8; 45],
+            rt::literal(b"`. Expected --benchmark_min_time=<integer>x.\0"),
         );
         ret_.tag = BenchTimeType::ITERS;
         ret_.iters = num_iters;
@@ -323,11 +323,10 @@ pub unsafe fn ParseBenchMinTime(value: *const basic_string<i8>) -> BenchTimeType
     if !has_suffix {
         op_shl::<86>(
             op_shl::<4>(
-                op_shl_i32(op_shl::<8>(GetLogInstanceForLevel(0), c"-- LOG(".as_ptr() as *const [i8; 8]), &0),
-                c"): ".as_ptr() as *const [i8; 4],
+                op_shl_i32(op_shl::<8>(GetLogInstanceForLevel(0), rt::literal(b"-- LOG(\0")), &0),
+                rt::literal(b"): \0"),
             ),
-            c"Value passed to --benchmark_min_time should have a suffix. Eg., `30s` for 30-seconds.".as_ptr()
-                as *const [i8; 86],
+            rt::literal(b"Value passed to --benchmark_min_time should have a suffix. Eg., `30s` for 30-seconds.\0"),
         );
     }
     let mut p_end: *mut i8 = std::ptr::null_mut::<i8>();
@@ -340,11 +339,11 @@ pub unsafe fn ParseBenchMinTime(value: *const basic_string<i8>) -> BenchTimeType
         op_shl_string(
             op_shl::<58>(
                 GetNullLogInstance(),
-                c"Malformed seconds value passed to --benchmark_min_time: `".as_ptr() as *const [i8; 58],
+                rt::literal(b"Malformed seconds value passed to --benchmark_min_time: `\0"),
             ),
             value,
         ),
-        c"`. Expected --benchmark_min_time=<float>x.".as_ptr() as *const [i8; 43],
+        rt::literal(b"`. Expected --benchmark_min_time=<float>x.\0"),
     );
     ret_.tag = BenchTimeType::TIME;
     *ret_.time() = min_time;
@@ -406,10 +405,7 @@ impl BenchmarkRunner {
                 (BenchmarkInstance::aggregation_report_mode((*this).b) & ARM_DisplayReportAggregatesOnly) != 0;
             (*this).run_results.file_report_aggregates_only =
                 (BenchmarkInstance::aggregation_report_mode((*this).b) & ARM_FileReportAggregatesOnly) != 0;
-            op_shl::<54>(
-                GetNullLogInstance(),
-                c"Perf counters were requested but could not be set up.".as_ptr() as *const [i8; 54],
-            );
+            op_shl::<54>(GetNullLogInstance(), rt::literal(b"Perf counters were requested but could not be set up.\0"));
         }
     }
 
@@ -422,24 +418,21 @@ impl BenchmarkRunner {
                         op_shl_string(
                             op_shl::<9>(
                                 op_shl::<4>(
-                                    op_shl_i32(
-                                        op_shl::<8>(GetLogInstanceForLevel(2), c"-- LOG(".as_ptr() as *const [i8; 8]),
-                                        &2,
-                                    ),
-                                    c"): ".as_ptr() as *const [i8; 4],
+                                    op_shl_i32(op_shl::<8>(GetLogInstanceForLevel(2), rt::literal(b"-- LOG(\0")), &2),
+                                    rt::literal(b"): \0"),
                                 ),
-                                c"Running ".as_ptr() as *const [i8; 9],
+                                rt::literal(b"Running \0"),
                             ),
                             {
                                 BenchmarkName::str_(t_1.p(), BenchmarkInstance::name((*this).b));
                                 t_1.live()
                             },
                         ),
-                        c" for ".as_ptr() as *const [i8; 6],
+                        rt::literal(b" for \0"),
                     ),
                     &raw const (*this).iters,
                 ),
-                c"\n".as_ptr() as *const [i8; 2],
+                rt::literal(b"\n\0"),
             );
         }
         let mut manager = unique_ptr_ThreadManager::new_157();
@@ -476,21 +469,18 @@ impl BenchmarkRunner {
                     op_shl_f64(
                         op_shl::<8>(
                             op_shl::<4>(
-                                op_shl_i32(
-                                    op_shl::<8>(GetLogInstanceForLevel(2), c"-- LOG(".as_ptr() as *const [i8; 8]),
-                                    &2,
-                                ),
-                                c"): ".as_ptr() as *const [i8; 4],
+                                op_shl_i32(op_shl::<8>(GetLogInstanceForLevel(2), rt::literal(b"-- LOG(\0")), &2),
+                                rt::literal(b"): \0"),
                             ),
-                            c"Ran in ".as_ptr() as *const [i8; 8],
+                            rt::literal(b"Ran in \0"),
                         ),
                         &raw const (*ret).results.cpu_time_used,
                     ),
-                    c"/".as_ptr() as *const [i8; 2],
+                    rt::literal(b"/\0"),
                 ),
                 &raw const (*ret).results.real_time_used,
             ),
-            c"\n".as_ptr() as *const [i8; 2],
+            rt::literal(b"\n\0"),
         );
         // By using KeepRunningBatch a benchmark can iterate more times than
         // requested, so take the iteration count from i.results.
@@ -550,21 +540,18 @@ impl BenchmarkRunner {
                     op_shl_isize(
                         op_shl::<13>(
                             op_shl::<4>(
-                                op_shl_i32(
-                                    op_shl::<8>(GetLogInstanceForLevel(3), c"-- LOG(".as_ptr() as *const [i8; 8]),
-                                    &3,
-                                ),
-                                c"): ".as_ptr() as *const [i8; 4],
+                                op_shl_i32(op_shl::<8>(GetLogInstanceForLevel(3), rt::literal(b"-- LOG(\0")), &3),
+                                rt::literal(b"): \0"),
                             ),
-                            c"Next iters: ".as_ptr() as *const [i8; 13],
+                            rt::literal(b"Next iters: \0"),
                         ),
                         &raw const next_iters,
                     ),
-                    c", ".as_ptr() as *const [i8; 3],
+                    rt::literal(b", \0"),
                 ),
                 &raw const multiplier,
             ),
-            c"\n".as_ptr() as *const [i8; 2],
+            rt::literal(b"\n\0"),
         );
         // round up before conversion to integer.
         next_iters
@@ -825,7 +812,7 @@ pub struct BenchTimeType {
 
 impl BenchTimeType {
     #[inline(always)]
-    pub unsafe fn time(&self) -> *mut f64 { (&raw const *self as *mut u8).add(8) as *mut f64 }
+    pub unsafe fn time(&self) -> *mut f64 { &raw const self.iters as *mut f64 }
 }
 
 pub type BenchTimeType_Enum = u32;

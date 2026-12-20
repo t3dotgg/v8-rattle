@@ -409,7 +409,7 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
                 ];
                 BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

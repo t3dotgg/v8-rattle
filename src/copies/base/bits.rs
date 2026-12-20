@@ -110,14 +110,14 @@ pub unsafe fn CountTrailingZerosNonZero_u16_16(value: u16) -> u32 { rt::ctz(valu
 
 /// Returns true iff |value| is a power of 2.
 #[inline]
-pub unsafe fn IsPowerOfTwo_isize(value: isize) -> bool { value > 0 && (value & value.wrapping_sub(1)) == 0 }
+pub unsafe fn IsPowerOfTwo_isize(value: isize) -> bool { value > 0 && (value & (value - 1)) == 0 }
 
 #[inline]
-pub unsafe fn IsPowerOfTwo_u32(value: u32) -> bool { value > 0 && (value & value.wrapping_sub(1)) == 0 }
+pub unsafe fn IsPowerOfTwo_u32(value: u32) -> bool { value > 0 && (value & (value - 1)) == 0 }
 
 #[inline]
 pub unsafe fn IsPowerOfTwo_TrustedPointerTag(value: TrustedPointerTag) -> bool {
-    value > 0 && (value as i32 & (value as i32).wrapping_sub(1)) == 0
+    value > 0 && (value as i32 & (value as i32 - 1)) == 0
 }
 
 /// Identical to {CountTrailingZeros}, but only works for powers of 2.

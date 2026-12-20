@@ -20,7 +20,7 @@ use crate::opaque::SharedFlagTag;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_Node_ptr_10, base_kInlineSize_ce903};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ce903};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -128,7 +128,7 @@ impl RawMachineAssembler {
                     CommonOperatorBuilder::Parameter(Self::common(this), i as i32, std::ptr::null::<i8>()),
                     TFGraph::start(graph),
                 );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         TFGraph::SetEnd(graph, TFGraph::NewNode(graph, CommonOperatorBuilder::End(&raw mut (*this).common_, 0)));
         SourcePositionTable::AddDecorator((*this).source_positions_);
@@ -407,7 +407,7 @@ impl RawMachineAssembler {
                         Self::common(this),
                         BasicBlock::control_input(BasicBlock::PredecessorAt(block, i)),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             } else if BasicBlock::IsLoopHeader(block) {
                 // The graph()->start() inputs are just placeholders until we computed the
@@ -523,7 +523,7 @@ impl RawMachineAssembler {
                 } else {
                     __Cr_vector_BasicBlock_ptr_8c753::__Cr_push_back_T_7444b(&raw mut loop_entries, predecessor);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let entrance_count = __Cr_vector_BasicBlock_ptr_8c753::size(&raw const loop_entries) as i32;
             let backedge_count = __Cr_vector_BasicBlock_ptr_8c753::size(&raw const loop_backedges) as i32;
@@ -829,7 +829,7 @@ impl RawMachineAssembler {
                     let mut i: i32 = 0;
                     while i < Operator::ControlInputCount(Node::op(control_node)) {
                         Self::MarkControlDeferred(this, NodeProperties::GetControlInput(control_node, i));
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                     return;
                 }
@@ -930,7 +930,7 @@ impl RawMachineAssembler {
         let succ_count = case_count.wrapping_add(1);
         let switch_node =
             Self::MakeNode(this, CommonOperatorBuilder::Switch(Self::common(this), succ_count), 1, &raw const index);
-        let succ_blocks = Zone::AllocateArray::<*mut BasicBlock>(Self::zone(this), succ_count);
+        let succ_blocks = Zone::internal_AllocateArray_usize_115_76b27::<*mut BasicBlock>(Self::zone(this), succ_count);
         for i in 0..case_count {
             let case_value = *case_values.add(i);
             let case_block = Schedule::NewBasicBlock(Self::schedule(this));
@@ -1014,7 +1014,7 @@ impl RawMachineAssembler {
         let values = rt::operator_new(rt::array_size::<*mut Node>(count.wrapping_add(1) as usize, 0)) as *mut *mut Node;
         *values.add(0) = Self::Int32Constant(this, 0);
         for i in 0..count {
-            *values.offset(i.wrapping_add(1) as isize) = *vs.offset(i as isize);
+            *values.offset((i + 1) as isize) = *vs.offset(i as isize);
         }
         let ret_ = Self::MakeNode(
             this,
@@ -1132,7 +1132,7 @@ impl RawMachineAssembler {
 
     pub unsafe fn Comment(this: *mut Self, msg: *const basic_string<i8>) {
         let length = <basic_string<i8>>::__Cr_length_const_f9999(msg).wrapping_add(1);
-        let zone_buffer = Zone::AllocateArray::<i8>(Self::zone(this), length);
+        let zone_buffer = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), length);
         MemCopy(
             zone_buffer as *mut rt::c_void,
             <basic_string<i8>>::__Cr_c_str_const_e0295(msg) as *const rt::c_void,
@@ -1237,26 +1237,26 @@ pub unsafe fn CallCFunctionImpl(
         flags,
         <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
     );
-    rt::local!(nodes, SmallVector_Node_ptr_10);
-    SmallVector_Node_ptr_10::ctor_usize_T::<{ base_kInlineSize_ce903 }>(
+    rt::local!(nodes, base_SmallVector_fb147<*mut Node, 10>);
+    <base_SmallVector_fb147<*mut Node, 10>>::ctor_usize_T::<{ base_kInlineSize_ce903 }>(
         nodes,
         args.size().wrapping_add(1),
         rt::zeroed!(allocator<*mut Node>),
     );
     let _nodes = rt::guard(nodes);
-    *SmallVector_Node_ptr_10::op_index(nodes, 0) = function;
+    *<base_SmallVector_fb147<*mut Node, 10>>::op_index(nodes, 0) = function;
     transform_60ec(
         args.begin(),
         args.end(),
-        __Cr_next_T_isize_28_ca4eb::<*mut Node>(SmallVector_Node_ptr_10::begin(nodes), 1),
+        __Cr_next_T_isize_28_ca4eb::<*mut Node>(<base_SmallVector_fb147<*mut Node, 10>>::begin(nodes), 1),
         CallCFunctionImpl_Lambda { _empty: 0 },
     );
     let common = RawMachineAssembler::common(rasm);
     RawMachineAssembler::AddNode_i32(
         rasm,
         CommonOperatorBuilder::Call(common, call_descriptor),
-        SmallVector_Node_ptr_10::size(nodes) as i32,
-        SmallVector_Node_ptr_10::begin(nodes),
+        <base_SmallVector_fb147<*mut Node, 10>>::size(nodes) as i32,
+        <base_SmallVector_fb147<*mut Node, 10>>::begin(nodes),
     )
 }
 
@@ -1359,7 +1359,10 @@ impl RawMachineAssembler {
         input_count: i32,
         inputs: *const *mut Node,
     ) -> *mut Node {
-        let buffer = Zone::AllocateArray::<*mut Node>(Self::zone(this), input_count.wrapping_add(1) as usize);
+        let buffer = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+            Self::zone(this),
+            input_count.wrapping_add(1) as usize,
+        );
         __Cr_copy_T_T_T_128_abaf9::<*mut Node>(inputs, inputs.offset(input_count as isize), buffer);
         *buffer.offset(input_count as isize) = TFGraph::start(Self::graph(this));
         Self::AddNode_i32(
@@ -4182,7 +4185,7 @@ impl RawMachineAssembler {
         args_7: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 6] = [n1, args, args_4, args_5, args_6, args_7];
-        Self::AddNode_i32(this, op, 5usize.wrapping_add(1) as i32, &raw mut buffer as *const *mut Node)
+        Self::AddNode_i32(this, op, (5usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 
     #[inline]
@@ -4195,7 +4198,7 @@ impl RawMachineAssembler {
         args_5: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 4] = [n1, args, args_4, args_5];
-        Self::AddNode_i32(this, op, 3usize.wrapping_add(1) as i32, &raw mut buffer as *const *mut Node)
+        Self::AddNode_i32(this, op, (3usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 
     #[inline]
@@ -4207,7 +4210,7 @@ impl RawMachineAssembler {
         args_4: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 3] = [n1, args, args_4];
-        Self::AddNode_i32(this, op, 2usize.wrapping_add(1) as i32, &raw mut buffer as *const *mut Node)
+        Self::AddNode_i32(this, op, (2usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 
     #[inline]
@@ -4218,7 +4221,7 @@ impl RawMachineAssembler {
         args: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 2] = [n1, args];
-        Self::AddNode_i32(this, op, 1usize.wrapping_add(1) as i32, &raw mut buffer as *const *mut Node)
+        Self::AddNode_i32(this, op, (1usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 
     #[inline]

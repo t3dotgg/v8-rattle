@@ -8,7 +8,7 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_internal::{Is64, kHeapObjectTag};
 use crate::lib::__algorithm::fill::__Cr_fill_T_T_T_57_ecb6f;
 use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
-use crate::lib::__algorithm::rotate::rotate;
+use crate::lib::__algorithm::rotate::rotate_Instruction_ptr_ptr;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__optional::nullopt_t::nullopt;
@@ -16,7 +16,7 @@ use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_BitVector_0, __optional_move_base_UseMap_0,
 };
 use crate::lib::__utility::integer_sequence::__Cr_integer_sequence_9525d;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_a8df9, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_a8df9, pair};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::vector_CaseInfo;
 use crate::lib::array::__Cr_array_b7f31;
@@ -35,7 +35,7 @@ use crate::src::base::enum_set::EnumSet;
 use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
 use crate::src::base::iterator::{base_Reversed_T_104_4e1c9, base_Reversed_T_112_9e7f9, iterator_range};
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_b1995, kUnimplementedCodeMessage};
-use crate::src::base::small_vector::{SmallVector_Block_ptr_8, SmallVector_i32_2, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::bailout_reason::bailout_reason;
@@ -190,9 +190,12 @@ impl InstructionSelector {
         (*this).continuation_temps_ = ZoneVector::<InstructionOperand>::new(InstructionSequence::zone(sequence));
         BitVector::ctor_i32(&raw mut (*this).defined_, node_count as i32, zone);
         BitVector::ctor_i32(&raw mut (*this).used_, node_count as i32, zone);
-        (*this).effect_level_ = ZoneVector::<i32>::new_usize_T_Zone_ptr(node_count, 0, zone);
-        (*this).virtual_registers_ =
-            ZoneVector::<i32>::new_usize_T_Zone_ptr(node_count, InstructionOperand::kInvalidVirtualRegister, zone);
+        (*this).effect_level_ = ZoneVector::<i32>::internal_new_usize_T_Zone_ptr_9f577(node_count, 0, zone);
+        (*this).virtual_registers_ = ZoneVector::<i32>::internal_new_usize_T_Zone_ptr_9f577(
+            node_count,
+            InstructionOperand::kInvalidVirtualRegister,
+            zone,
+        );
         (*this).virtual_register_rename_ = ZoneVector::<i32>::new(zone);
         (*this).scheduler_ = std::ptr::null_mut::<InstructionScheduler>();
         (*this).enable_scheduling_ = enable_scheduling;
@@ -222,16 +225,8 @@ impl InstructionSelector {
             (*this).schedule_,
             &raw mut zone,
         );
-        __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::emplace_i32_Zone_ptr_ref_0(
-            &raw mut (*this).trapping_loads_to_remove_,
-            &mut (node_count as i32),
-            &raw mut zone,
-        );
-        __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::emplace_i32_Zone_ptr_ref_0(
-            &raw mut (*this).additional_trapping_instructions_,
-            &mut (node_count as i32),
-            &raw mut zone,
-        );
+        __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_emplace_i32_Zone_ptr_ref_0_i32_ref_Zone_ptr_ref_467_a5a17(&raw mut (*this).trapping_loads_to_remove_, &mut (node_count as i32), &raw mut zone);
+        __Cr_optional_695cf::<BitVector, __optional_move_base_BitVector_0>::__Cr_emplace_i32_Zone_ptr_ref_0_i32_ref_Zone_ptr_ref_467_a5a17(&raw mut (*this).additional_trapping_instructions_, &mut (node_count as i32), &raw mut zone);
         ZoneVector::<*mut Instruction>::internal_reserve_usize_5e1d3(&raw mut (*this).instructions_, node_count);
         ZoneVector::<InstructionOperand>::internal_reserve_usize_5e1d3(&raw mut (*this).continuation_inputs_, 5);
         ZoneVector::<InstructionOperand>::internal_reserve_usize_5e1d3(&raw mut (*this).continuation_outputs_, 2);
@@ -297,7 +292,7 @@ impl InstructionSelector {
             let mut i: usize = 0;
             while i < ZoneVector::<*mut PhiInstruction>::size(InstructionBlock::phis(instruction_block)) {
                 Self::UpdateRenamesInPhi(this, InstructionBlock::PhiAt(instruction_block, i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let end = InstructionBlock::code_end(instruction_block) as usize;
             let mut start = InstructionBlock::code_start(instruction_block) as usize;
@@ -741,7 +736,7 @@ impl InstructionSelector {
         let mut i: usize = 0;
         while i < Instruction::InputCount(instruction) {
             Self::TryRename(this, Instruction::InputAt(instruction, i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -753,7 +748,7 @@ impl InstructionSelector {
             if vreg != renamed {
                 PhiInstruction::RenameInput(phi, i, renamed);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -788,7 +783,7 @@ impl InstructionSelector {
         let vreg = Self::GetVirtualRegister(this, node);
         if vreg as usize >= ZoneVector::<i32>::size(&raw const (*this).virtual_register_rename_) {
             let invalid = InstructionOperand::kInvalidVirtualRegister;
-            ZoneVector::<i32>::resize_T(
+            ZoneVector::<i32>::internal_resize_usize_T_6a373(
                 &raw mut (*this).virtual_register_rename_,
                 vreg.wrapping_add(1) as usize,
                 &raw const invalid,
@@ -825,7 +820,7 @@ impl InstructionSelector {
                     ),
                 );
             }
-            n = n.wrapping_add(1);
+            n += 1;
         }
         core::mem::forget(_virtual_registers);
     }
@@ -1202,7 +1197,7 @@ pub unsafe fn AddOperandToStateValueDescriptor(
                         kind,
                         zone,
                     ));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return entries;
             } else {
@@ -1352,7 +1347,7 @@ impl InstructionSelector {
                 kind,
                 zone,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Context
         if FrameStateDescriptor::HasContext(descriptor) {
@@ -1385,7 +1380,7 @@ impl InstructionSelector {
                 kind,
                 zone,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Stack
         let mut i: usize = 0;
@@ -1400,7 +1395,7 @@ impl InstructionSelector {
                 kind,
                 zone,
             ));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         entries
     }
@@ -1884,7 +1879,7 @@ impl InstructionSelector {
                         }
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         // The first argument is always the callee code.
@@ -2078,7 +2073,7 @@ impl InstructionSelector {
                 );
             }
             iter = iter.add(1);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         if is_tail_call && stack_param_delta != 0 {
             // For tail calls that change the size of their parameter list and keep
@@ -2363,10 +2358,8 @@ impl InstructionSelector {
                 ZoneVector_pair_OpIndex_i32::begin(&raw mut (*this).params_to_decompress_),
                 ZoneVector_pair_OpIndex_i32::end(&raw mut (*this).params_to_decompress_),
             ) {
-                let mut parts = *at_3;
-                let node = __Cr_get_T_610_8d36b::<OpIndex, i32>(&raw mut parts);
-                let index = __Cr_get_T_610_04e97::<OpIndex, i32>(&raw mut parts);
-                let location = Linkage::GetParameterLocation(Self::linkage(this), *index);
+                let pair { first: node, second: index } = *at_3;
+                let location = Linkage::GetParameterLocation(Self::linkage(this), index);
                 let temp_op = OperandGenerator::TempLocation(&raw mut g, location);
                 Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                     this,
@@ -2385,7 +2378,7 @@ impl InstructionSelector {
                 };
                 ZoneVector_pair_OpIndex_InstructionOperand::internal_push_back_T_687cb(
                     &raw mut decompress_ops,
-                    &mut pair::<OpIndex, InstructionOperand>::__Cr_new_T_T_155_a811d(*node, use_op),
+                    &mut pair::<OpIndex, InstructionOperand>::__Cr_new_T_T_155_a811d(node, use_op),
                 );
             }
             let nop_instructions_end =
@@ -2394,17 +2387,15 @@ impl InstructionSelector {
                 ZoneVector_pair_OpIndex_InstructionOperand::begin(&raw mut decompress_ops),
                 ZoneVector_pair_OpIndex_InstructionOperand::end(&raw mut decompress_ops),
             ) {
-                let mut parts_2 = *at_4;
-                let node = __Cr_get_T_610_8d36b::<OpIndex, InstructionOperand>(&raw mut parts_2);
-                let use_op = __Cr_get_T_610_04e97::<OpIndex, InstructionOperand>(&raw mut parts_2);
-                Self::EmitDecompressTaggedParam(this, *node, *use_op);
+                let pair { first: node, second: use_op } = *at_4;
+                Self::EmitDecompressTaggedParam(this, node, use_op);
             }
             // `instructions_` is stored in reverse execution order (higher indices are
             // executed earlier in the block). Rotate so that all `kArchNop` parameter
             // definitions are at the highest indices (executed first on function
             // entry), followed by all `EmitDecompressTaggedParam` instructions, before
             // any physical parameter register can be reused as an output.
-            rotate::<*mut Instruction>(
+            rotate_Instruction_ptr_ptr(
                 ZoneVector::<*mut Instruction>::begin(&raw mut (*this).instructions_)
                     .offset((*this).param_instructions_start_ as isize),
                 ZoneVector::<*mut Instruction>::begin(&raw mut (*this).instructions_)
@@ -2771,7 +2762,7 @@ impl InstructionSelector {
     pub unsafe fn EmitTableSwitch(this: *mut Self, sw: *const SwitchInfo, index_operand: *const InstructionOperand) {
         let mut g = OperandGenerator::new(this);
         let input_count: usize = 2usize.wrapping_add(SwitchInfo::value_range(sw));
-        let inputs = Zone::AllocateArray::<InstructionOperand>(Self::zone(this), input_count);
+        let inputs = Zone::internal_AllocateArray_usize_115_76b27::<InstructionOperand>(Self::zone(this), input_count);
         *inputs.add(0) = *index_operand;
         let default_operand = OperandGenerator::Label(&raw mut g, SwitchInfo::default_branch(sw));
         __Cr_fill_T_T_T_57_ecb6f::<InstructionOperand>(
@@ -2809,7 +2800,7 @@ impl InstructionSelector {
     ) {
         let mut g = OperandGenerator::new(this);
         let input_count: usize = 2usize.wrapping_add(SwitchInfo::case_count(sw).wrapping_mul(2));
-        let inputs = Zone::AllocateArray::<InstructionOperand>(Self::zone(this), input_count);
+        let inputs = Zone::internal_AllocateArray_usize_115_76b27::<InstructionOperand>(Self::zone(this), input_count);
         *inputs.add(0) = *value_operand;
         *inputs.add(1) = OperandGenerator::Label(&raw mut g, SwitchInfo::default_branch(sw));
         let mut cases = rt::room!(vector_CaseInfo);
@@ -2822,7 +2813,7 @@ impl InstructionSelector {
                 OperandGenerator::TempImmediate(&raw mut g, (*c).value);
             *inputs.add(index.wrapping_mul(2).wrapping_add(2).wrapping_add(1)) =
                 OperandGenerator::Label(&raw mut g, (*c).branch);
-            index = index.wrapping_add(1);
+            index += 1;
         }
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
@@ -3595,7 +3586,8 @@ impl InstructionSelector {
         let return_count = CallDescriptor::ReturnCount(Linkage::GetIncomingDescriptor(Self::linkage(this)));
         let input_count: i32 =
             if return_count == 0 { 1 } else { 1i32.wrapping_add(ReturnOp::return_values(ret_).size() as i32) };
-        let value_locations = Zone::AllocateArray::<InstructionOperand>(Self::zone(this), input_count as usize);
+        let value_locations =
+            Zone::internal_AllocateArray_usize_115_76b27::<InstructionOperand>(Self::zone(this), input_count as usize);
         let pop_count = Graph::Get(Self::schedule(this), ReturnOp::pop_count(ret_).base) as *const Operation;
         if Operation::turboshaft_Is_const_1005_782df::<{ turboshaft_mask_dc9b0 }, { turboshaft_value_fdfc2 }>(pop_count)
             || Operation::turboshaft_Is_const_1005_782df::<{ turboshaft_mask_dc9b0 }, { turboshaft_value_bf85a }>(
@@ -3609,7 +3601,7 @@ impl InstructionSelector {
         }
         for i in 0..return_count {
             let loc = Linkage::GetReturnLocation(Self::linkage(this), i);
-            *value_locations.add(i.wrapping_add(1)) =
+            *value_locations.add(i + 1) =
                 OperandGenerator::UseLocation(&raw mut g, *ReturnOp::return_values(ret_).op_index(i), loc);
         }
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
@@ -3939,7 +3931,7 @@ impl InstructionSelector {
                     if max_value < (*c).value {
                         max_value = (*c).value;
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 let sw = SwitchInfo::new(&raw const cases, min_value, max_value, (*swtch).default_case);
                 Self::VisitSwitch(this, node, &raw const sw);
@@ -7359,7 +7351,7 @@ impl InstructionSelector {
                     // never use it.
                     ZoneVector::<u8>::internal_op_assign_T_d2e55(
                         &raw mut (*this).phi_states_,
-                        &mut ZoneVector::<u8>::new_usize_T_Zone_ptr(
+                        &mut ZoneVector::<u8>::internal_new_usize_T_Zone_ptr_47b1f(
                             (*this).node_count_,
                             instruction_selector_upper32_bits_state::kNotYetChecked,
                             Self::zone(this),
@@ -7387,7 +7379,7 @@ impl InstructionSelector {
                     i as usize,
                 )
                 .base;
-                if !Self::ZeroExtendsWord32ToWord64(this, input, recursion_depth.wrapping_add(1)) {
+                if !Self::ZeroExtendsWord32ToWord64(this, input, recursion_depth + 1) {
                     Self::MarkNodeAsNotZeroExtended(this, node);
                     return false;
                 }
@@ -7488,11 +7480,11 @@ impl InstructionSelector {
         // arguments than the inlined call site leading to this frame state.
         let mut iter = desc;
         while !iter.is_null() {
-            *(*this).max_unoptimized_frame_height_ = (*(*this).max_unoptimized_frame_height_).max(
-                FrameStateDescriptor::total_conservative_frame_size_in_bytes(iter).wrapping_add(
-                    (FrameStateDescriptor::max_arguments(iter) as i32).wrapping_mul(kSystemPointerSize) as usize,
-                ),
-            );
+            *(*this).max_unoptimized_frame_height_ =
+                (*(*this).max_unoptimized_frame_height_)
+                    .max(FrameStateDescriptor::total_conservative_frame_size_in_bytes(iter).wrapping_add(
+                        (FrameStateDescriptor::max_arguments(iter) as i32 * kSystemPointerSize) as usize,
+                    ));
             iter = FrameStateDescriptor::outer_state(iter);
         }
         desc
@@ -8596,9 +8588,9 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn PredecessorAt(this: *const Self, block: *const Block, index: usize) -> *mut Block {
-        rt::temp!(t_1, SmallVector_Block_ptr_8);
+        rt::temp!(t_1, base_SmallVector_fb147<*mut Block, 8>);
         Block::Predecessors(t_1.p(), block);
-        *SmallVector_Block_ptr_8::op_index(t_1.live(), index)
+        *<base_SmallVector_fb147<*mut Block, 8>>::op_index(t_1.live(), index)
     }
 
     #[inline]
@@ -8817,7 +8809,7 @@ impl InstructionSelector {
 #[derive(Clone, Copy)]
 pub struct InstructionSelector_SimdShuffleView {
     pub node_: OpIndex,
-    pub input_mapping_: SmallVector_i32_2,
+    pub input_mapping_: base_SmallVector_fb147<i32, 2>,
     pub op128_: *const Simd128ShuffleOp,
 }
 
@@ -8830,18 +8822,20 @@ impl rt::Destroy for InstructionSelector_SimdShuffleView {
 
 impl InstructionSelector_SimdShuffleView {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SmallVector_i32_2::base_dtor_3888b(&raw mut (*this).input_mapping_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <base_SmallVector_fb147<i32, 2>>::base_dtor_3888b(&raw mut (*this).input_mapping_);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *const Graph, node: OpIndex) {
         (*this).node_ = node;
-        SmallVector_i32_2::ctor::<{ base_kInlineSize_be768 }>(&raw mut (*this).input_mapping_);
+        <base_SmallVector_fb147<i32, 2>>::ctor::<{ base_kInlineSize_be768 }>(&raw mut (*this).input_mapping_);
         (*this).op128_ = Operation::Cast_const::<Simd128ShuffleOp>(Graph::Get_const(graph, node));
         // Initialize input mapping.
         let mut i: i32 = 0;
         while i < turboshaft_input_count_39490 as i32 {
-            SmallVector_i32_2::push_back(&raw mut (*this).input_mapping_, i);
-            i = i.wrapping_add(1);
+            <base_SmallVector_fb147<i32, 2>>::base_push_back_T_935c9(&raw mut (*this).input_mapping_, i);
+            i += 1;
         }
     }
 
@@ -8854,7 +8848,8 @@ impl InstructionSelector_SimdShuffleView {
     pub unsafe fn input(this: *const Self, index: i32) -> OpIndex {
         OperationT::<Simd128ShuffleOp>::turboshaft_input_usize_const_07595(
             &raw const (*(*this).op128_).base.base,
-            *SmallVector_i32_2::op_index_const(&raw const (*this).input_mapping_, index as usize) as usize,
+            *<base_SmallVector_fb147<i32, 2>>::op_index_const(&raw const (*this).input_mapping_, index as usize)
+                as usize,
         )
         .base
     }
@@ -8862,15 +8857,15 @@ impl InstructionSelector_SimdShuffleView {
     #[inline]
     pub unsafe fn SwapInputs(this: *mut Self) {
         __Cr_swap_T_T_41_4e003::<i32>(
-            SmallVector_i32_2::op_index(&raw mut (*this).input_mapping_, 0),
-            SmallVector_i32_2::op_index(&raw mut (*this).input_mapping_, 1),
+            <base_SmallVector_fb147<i32, 2>>::op_index(&raw mut (*this).input_mapping_, 0),
+            <base_SmallVector_fb147<i32, 2>>::op_index(&raw mut (*this).input_mapping_, 1),
         );
     }
 
     #[inline]
     pub unsafe fn DuplicateFirstInput(this: *mut Self) {
-        *SmallVector_i32_2::op_index(&raw mut (*this).input_mapping_, 1) =
-            *SmallVector_i32_2::op_index(&raw mut (*this).input_mapping_, 0);
+        *<base_SmallVector_fb147<i32, 2>>::op_index(&raw mut (*this).input_mapping_, 1) =
+            *<base_SmallVector_fb147<i32, 2>>::op_index(&raw mut (*this).input_mapping_, 0);
     }
 
     #[inline]

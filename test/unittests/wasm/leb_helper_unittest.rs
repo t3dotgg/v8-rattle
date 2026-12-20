@@ -9,7 +9,6 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_1c78_f1c78, make_unique_T_712, unique_ptr_0635, unique_ptr_7182, unique_ptr_7722, unique_ptr_aea2,
     unique_ptr_c809,
 };
-use crate::lib::__utility::pair::__Cr_get_T_610_8d36b;
 use crate::lib::string::basic_string;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::wasm::decoder::{Decoder, Decoder_NoName};
@@ -288,7 +287,7 @@ impl LEBHelperTest_sizeof_u32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(33);
+            i += 33;
         }
         let mut i: u32 = 1 << 21;
         while i < 1 << 24 {
@@ -319,7 +318,7 @@ impl LEBHelperTest_sizeof_u32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(33999);
+            i += 33999;
         }
         let mut i: u32 = 1 << 28;
         while i < 1 << 31 {
@@ -350,7 +349,7 @@ impl LEBHelperTest_sizeof_u32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(33997779);
+            i += 33997779;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -647,7 +646,7 @@ impl LEBHelperTest_sizeof_i32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(31);
+            i += 31;
         }
         let mut i: i32 = 1 << 20;
         while i < 1 << 22 {
@@ -678,7 +677,7 @@ impl LEBHelperTest_sizeof_i32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(31991);
+            i += 31991;
         }
         let mut i: i32 = 1 << 27;
         while i < 1 << 29 {
@@ -709,7 +708,7 @@ impl LEBHelperTest_sizeof_i32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(3199893);
+            i += 3199893;
         }
         let mut i: i32 = -(1 << 6);
         while i <= 0 {
@@ -740,7 +739,7 @@ impl LEBHelperTest_sizeof_i32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         for i in -(1 << 13)..-(1i32 << 6) {
             {
@@ -800,7 +799,7 @@ impl LEBHelperTest_sizeof_i32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(11);
+            i += 11;
         }
         let mut i: i32 = -(1 << 27);
         while i < -(1 << 25) {
@@ -831,7 +830,7 @@ impl LEBHelperTest_sizeof_i32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(11999);
+            i += 11999;
         }
         let mut i: i32 = -(1 << 30);
         while i < -(1 << 28) {
@@ -862,7 +861,7 @@ impl LEBHelperTest_sizeof_i32v_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1199999);
+            i += 1199999;
         }
     }
 }
@@ -937,30 +936,36 @@ pub unsafe fn CheckEncodeDecode_i32v(val: i32) {
         0,
     );
     let _decoder = rt::guard(decoder);
-    let mut parts = Decoder::read_i32v_NoValidationTag(
+    let result = Decoder::read_i32v_NoValidationTag(
         decoder,
         CheckEncodeDecode_i32v_buffer.p() as *const u8,
         Decoder_NoName::new(c"signed LEB32".as_ptr()),
-    );
-    let result = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+    )
+    .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), &raw const val, result);
+        EqHelper::Compare_i32_i32(
+            &raw mut gtest_ar,
+            c"val".as_ptr(),
+            c"result".as_ptr(),
+            &raw const val,
+            &raw const result,
+        );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
+                rt::temp!(t_2, Message);
+                rt::temp!(t_4, AssertHelper);
+                Message::ctor(t_2.p());
+                let a_3 = t_2.live() as *const Message;
                 AssertHelper::ctor(
-                    t_3.p(),
+                    t_4.p(),
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     103,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::op_assign(t_4.live(), a_3);
             }
         }
     }
@@ -982,30 +987,36 @@ pub unsafe fn CheckEncodeDecode_u32v(val: u32) {
         0,
     );
     let _decoder = rt::guard(decoder);
-    let mut parts = Decoder::read_u32v_NoValidationTag(
+    let result = Decoder::read_u32v_NoValidationTag(
         decoder,
         CheckEncodeDecode_u32v_buffer.p() as *const u8,
         Decoder_NoName::new(c"LEB32".as_ptr()),
-    );
-    let result = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+    )
+    .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_u32_u32(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), &raw const val, result);
+        EqHelper::Compare_u32_u32(
+            &raw mut gtest_ar,
+            c"val".as_ptr(),
+            c"result".as_ptr(),
+            &raw const val,
+            &raw const result,
+        );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
+                rt::temp!(t_2, Message);
+                rt::temp!(t_4, AssertHelper);
+                Message::ctor(t_2.p());
+                let a_3 = t_2.live() as *const Message;
                 AssertHelper::ctor(
-                    t_3.p(),
+                    t_4.p(),
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     104,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::op_assign(t_4.live(), a_3);
             }
         }
     }
@@ -1027,30 +1038,30 @@ pub unsafe fn CheckEncodeDecode_i64v(val: isize) {
         0,
     );
     let _decoder = rt::guard(decoder);
-    let mut parts = Decoder::read_i64v_NoValidationTag(
+    let result = Decoder::read_i64v_NoValidationTag(
         decoder,
         CheckEncodeDecode_i64v_buffer.p() as *const u8,
         Decoder_NoName::new(c"signed LEB64".as_ptr()),
-    );
-    let result = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
+    )
+    .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), val, *result);
+        EqHelper::Compare(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), val, result);
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
+                rt::temp!(t_2, Message);
+                rt::temp!(t_4, AssertHelper);
+                Message::ctor(t_2.p());
+                let a_3 = t_2.live() as *const Message;
                 AssertHelper::ctor(
-                    t_3.p(),
+                    t_4.p(),
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     105,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::op_assign(t_4.live(), a_3);
             }
         }
     }
@@ -1072,30 +1083,36 @@ pub unsafe fn CheckEncodeDecode_u64v(val: usize) {
         0,
     );
     let _decoder = rt::guard(decoder);
-    let mut parts = Decoder::read_u64v_NoValidationTag(
+    let result = Decoder::read_u64v_NoValidationTag(
         decoder,
         CheckEncodeDecode_u64v_buffer.p() as *const u8,
         Decoder_NoName::new(c"LEB64".as_ptr()),
-    );
-    let result = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts);
+    )
+    .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_usize_usize(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), &raw const val, result);
+        EqHelper::Compare_usize_usize(
+            &raw mut gtest_ar,
+            c"val".as_ptr(),
+            c"result".as_ptr(),
+            &raw const val,
+            &raw const result,
+        );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
+                rt::temp!(t_2, Message);
+                rt::temp!(t_4, AssertHelper);
+                Message::ctor(t_2.p());
+                let a_3 = t_2.live() as *const Message;
                 AssertHelper::ctor(
-                    t_3.p(),
+                    t_4.p(),
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     106,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::op_assign(t_4.live(), a_3);
             }
         }
     }

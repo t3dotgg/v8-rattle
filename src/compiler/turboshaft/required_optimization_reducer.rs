@@ -6,7 +6,7 @@
 
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_3cdf, Assembler_728f, Assembler_9a5c, Assembler_GraphVisitor,
+    AssemblerData, AssemblerOpInterface, Assembler_3cdf, Assembler_728f, Assembler_9a5c, Assembler_GraphVisitor,
     Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_1865, Assembler_GraphVisitor_18f2,
     Assembler_GraphVisitor_23d7, Assembler_GraphVisitor_242c, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_5b86,
     Assembler_GraphVisitor_7bc5, Assembler_GraphVisitor_8128, Assembler_GraphVisitor_81c9, Assembler_GraphVisitor_83cf,
@@ -3158,5 +3158,7 @@ impl RequiredOptimizationReducer<WasmShuffleReducer_c6d1> {
 
 impl<Next: Copy> RequiredOptimizationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

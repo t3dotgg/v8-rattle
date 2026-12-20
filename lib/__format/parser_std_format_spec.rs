@@ -349,7 +349,7 @@ pub unsafe fn __create_type_mask(__t: __type) -> u32 {
     if shift > 31 {
         __throw_format_error(c"The type does not fit in the mask".as_ptr());
     }
-    1i32.wrapping_shl(shift) as u32
+    (1i32 << shift) as u32
 }
 
 #[repr(C)]
@@ -485,16 +485,16 @@ impl __parsed_specifications_i8 {
     /// the output.
     #[inline(always)]
     pub unsafe fn __alignment_(&self) -> __alignment {
-        rt::bits_get_wide((&raw const *self).cast(), 0, 3) as __alignment
+        rt::bits_get_wide((&raw const self.__std_).cast(), 0, 3) as __alignment
     }
 
     #[inline(always)]
     pub unsafe fn set___alignment_(&mut self, value: __alignment) {
-        rt::bits_set_wide((&raw mut *self).cast(), 0, 3, value as u64)
+        rt::bits_set_wide((&raw mut self.__std_).cast(), 0, 3, value as u64)
     }
 
     #[inline(always)]
-    pub unsafe fn __chrono_(&self) -> *mut __chrono { &raw const *self as *mut __chrono }
+    pub unsafe fn __chrono_(&self) -> *mut __chrono { &raw const self.__std_ as *mut __chrono }
 }
 
 impl __parsed_specifications_i8 {

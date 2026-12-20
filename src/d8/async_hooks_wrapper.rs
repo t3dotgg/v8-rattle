@@ -52,7 +52,7 @@ pub unsafe fn UnwrapHook(info: *const FunctionCallbackInfo<Value>) -> CppGCManag
     ) {
         Isolate::ThrowError_i8_array_ref::<53, 53>(
             v8_isolate,
-            c"Invalid 'this' passed instead of AsyncHooks instance".as_ptr() as *const [i8; 53],
+            rt::literal(b"Invalid 'this' passed instead of AsyncHooks instance\0"),
         );
         return CppGCManaged_Ptr::<AsyncHooksWrap>::new();
     }
@@ -127,7 +127,7 @@ impl AsyncHooks {
             )),
             String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
                 (*this).v8_isolate_,
-                c"AsyncHook".as_ptr() as *const [i8; 10],
+                rt::literal(b"AsyncHook\0"),
                 new_string_type::kNormal,
             ),
         );
@@ -304,7 +304,7 @@ impl AsyncHooks {
         {
             Isolate::ThrowError_i8_array_ref::<39, 39>(
                 v8_isolate,
-                c"Invalid arguments passed to createHook".as_ptr() as *const [i8; 39],
+                rt::literal(b"Invalid arguments passed to createHook\0"),
             );
             return Local::<Object>::new();
         }
@@ -323,7 +323,7 @@ impl AsyncHooks {
             currentContext,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                 v8_isolate,
-                c"init".as_ptr() as *const [i8; 5],
+                rt::literal(b"init\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -340,7 +340,7 @@ impl AsyncHooks {
             currentContext,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
                 v8_isolate,
-                c"before".as_ptr() as *const [i8; 7],
+                rt::literal(b"before\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -357,7 +357,7 @@ impl AsyncHooks {
             currentContext,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<6, 6>(
                 v8_isolate,
-                c"after".as_ptr() as *const [i8; 6],
+                rt::literal(b"after\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -374,7 +374,7 @@ impl AsyncHooks {
             currentContext,
             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<15, 15>(
                 v8_isolate,
-                c"promiseResolve".as_ptr() as *const [i8; 15],
+                rt::literal(b"promiseResolve\0"),
                 new_string_type::kNormal,
             )),
         );
@@ -436,7 +436,7 @@ impl AsyncHooks {
             TryCatch::SetVerbose(try_catch, true);
             let currentContext = Isolate::GetCurrentContext(v8_isolate);
             if type_ == promise_hook_type::kInit {
-                (*hooks).current_async_id = (*hooks).current_async_id + 1.0;
+                (*hooks).current_async_id += 1.0;
                 let async_id = Integer::New(v8_isolate, rt::f64_to_i32((*hooks).current_async_id));
                 rt::check!(
                     !Maybe::<bool>::v8_ToChecked_const_dd023(&Object::HasPrivate(
@@ -514,7 +514,7 @@ impl AsyncHooks {
                             break;
                         }
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if TryCatch::HasCaught(try_catch) {
                     Shell::ReportException(v8_isolate, try_catch);
@@ -559,7 +559,7 @@ impl AsyncHooks {
                         async_id,
                         Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                             v8_isolate,
-                            c"PROMISE".as_ptr() as *const [i8; 8],
+                            rt::literal(b"PROMISE\0"),
                             new_string_type::kNormal,
                         )),
                         MaybeLocal::<Value>::ToLocalChecked(&mut Object::GetPrivate(

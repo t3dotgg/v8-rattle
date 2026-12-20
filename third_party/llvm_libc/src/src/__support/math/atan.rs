@@ -58,8 +58,7 @@ pub unsafe fn atan(x: f64) -> f64 {
     let x_sign = xbits.base.is_neg();
     xbits = xbits.base.abs();
     let x_abs = xbits.base.uintval();
-    let x_exp = (x_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as i32)
-        .wrapping_sub(FPStorage::<2, usize>::internal_EXP_BIAS_a0991);
+    let x_exp = (x_abs >> FPLayout_2::FRACTION_LEN) as i32 - FPStorage::<2, usize>::internal_EXP_BIAS_a0991;
     // |x| < 1.
     if x_exp < 0 {
         if x_exp < -26 {

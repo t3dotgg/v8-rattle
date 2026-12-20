@@ -259,7 +259,7 @@ use crate::src::ast::scopes::{ClassScope_HeritageParsingScope, Scope};
 #[cfg(feature = "v8")]
 use crate::src::base::functional::function_ref::{FunctionRef, base_FunctionRef_fn_4e4b8, base_FunctionRef_fn_84929};
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_ValueNode_ptr_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
@@ -637,6 +637,7 @@ use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_Variable_OpI
 use crate::src::zone::zone_list::ZoneList;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_string_string_e516;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -647,7 +648,7 @@ pub struct __Cr___optional_destruct_base_85709<_Tp> {
 
 impl<_Tp: Copy> __Cr___optional_destruct_base_85709<_Tp> {
     #[inline(always)]
-    pub unsafe fn __null_state_(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __null_state_(&self) -> *mut i8 { &raw const self.__val_ as *mut i8 }
 }
 
 #[cfg(feature = "v8")]
@@ -679,6 +680,10 @@ pub type __optional_destruct_base_tuple_string_0 =
 #[cfg(feature = "unittests")]
 pub type __optional_destruct_base_tuple_tuple_CopyableAny_0 =
     __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
+
+#[cfg(feature = "v8")]
+pub type __optional_destruct_base_SmallVector_ValueNode_ptr_8_0 =
+    __Cr___optional_destruct_base_85709<base_SmallVector_fb147<*mut ValueNode, 8>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_destruct_base_ZoneMap_i32_i32_0 =
@@ -1023,20 +1028,22 @@ pub struct __Cr___optional_destruct_base_48189<_Tp> {
 
 impl<_Tp: Copy> __Cr___optional_destruct_base_48189<_Tp> {
     #[inline(always)]
-    pub unsafe fn __null_state_(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __null_state_(&self) -> *mut i8 { &raw const self.__val_ as *mut i8 }
 }
 
 impl<_Tp: Copy> __Cr___optional_destruct_base_48189<_Tp> {
     #[inline]
     pub unsafe fn __Cr_op_assign_T_69acd(this: *mut Self, p1: *mut Self) -> *mut Self {
-        *(this as *mut __optional_destruct_base_Union<_Tp>) = *(p1 as *mut __optional_destruct_base_Union<_Tp>);
+        *(&raw mut (*this).__val_ as *mut __optional_destruct_base_Union<_Tp>) =
+            *(&raw mut (*p1).__val_ as *mut __optional_destruct_base_Union<_Tp>);
         (*this).__engaged_ = (*p1).__engaged_;
         this
     }
 
     #[inline]
     pub unsafe fn __Cr_op_assign_T_8506b(this: *mut Self, p1: *const Self) -> *mut Self {
-        *(this as *mut __optional_destruct_base_Union<_Tp>) = *(p1 as *const __optional_destruct_base_Union<_Tp>);
+        *(&raw mut (*this).__val_ as *mut __optional_destruct_base_Union<_Tp>) =
+            *(&raw const (*p1).__val_ as *const __optional_destruct_base_Union<_Tp>);
         (*this).__engaged_ = (*p1).__engaged_;
         this
     }
@@ -1203,7 +1210,7 @@ pub struct __optional_destruct_base_Union<_Tp> {
 
 impl<_Tp: Copy> __optional_destruct_base_Union<_Tp> {
     #[inline(always)]
-    pub unsafe fn __null_state_(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __null_state_(&self) -> *mut i8 { &raw const self.__val_ as *mut i8 }
 }
 
 impl __Cr___optional_destruct_base_48189<i32> {
@@ -3011,8 +3018,8 @@ pub type __optional_storage_base_RandomNumberGenerator =
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_SmallVector_ValueNode_ptr_8 = __optional_storage_base<
-    SmallVector_ValueNode_ptr_8,
-    __Cr___optional_destruct_base_85709<SmallVector_ValueNode_ptr_8>,
+    base_SmallVector_fb147<*mut ValueNode, 8>,
+    __optional_destruct_base_SmallVector_ValueNode_ptr_8_0,
 >;
 
 #[cfg(feature = "v8")]
@@ -4833,9 +4840,9 @@ pub type __optional_storage_base_void_ptr =
 #[cfg(feature = "v8")]
 impl<_Args1: Copy, T: Copy>
     __optional_storage_base<
-        __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+        __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
         __Cr___optional_destruct_base_48189<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
         >,
     >
 {
@@ -4858,9 +4865,9 @@ impl<_Args1: Copy, T: Copy>
 #[cfg(feature = "v8")]
 impl<T: Copy, _Args1: Copy>
     __optional_storage_base<
-        __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+        __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
         __Cr___optional_destruct_base_48189<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
         >,
     >
 {
@@ -5101,7 +5108,12 @@ impl __optional_storage_base_UnparkedScope {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> __optional_storage_base<ZoneList<T>, __Cr___optional_destruct_base_48189<ZoneList<T>>> {
+impl<T: Copy>
+    __optional_storage_base<
+        ZoneList<base_Vector_02473<T>>,
+        __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>,
+    >
+{
     #[inline]
     pub unsafe fn __construct_i32_ref(this: *mut Self, __args: i32, __args_2: *mut Zone) {
         __construct_at_T_i32_ref_Zone_ptr_ref_43::<T>(&raw mut (*this).base.__val_, __args, __args_2);
@@ -5593,7 +5605,17 @@ impl<T: Copy>
             DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
             __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
         >::__Cr_new_0e901();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 41usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            core::mem::offset_of!(
+                __optional_storage_base<
+                    DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+                    __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+                >,
+                base.__engaged_
+            ) + size_of::<bool>(),
+        );
         __optional_storage_base::<
             DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
             __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -6435,8 +6457,8 @@ pub type __optional_copy_base_RecursiveMutexGuard_0 = __Cr___optional_copy_base_
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_base_SmallVector_ValueNode_ptr_8_0 = __Cr___optional_copy_base_8e90d<
-    SmallVector_ValueNode_ptr_8,
-    __Cr___optional_destruct_base_85709<SmallVector_ValueNode_ptr_8>,
+    base_SmallVector_fb147<*mut ValueNode, 8>,
+    __optional_destruct_base_SmallVector_ValueNode_ptr_8_0,
 >;
 
 #[cfg(feature = "shell")]
@@ -9083,7 +9105,17 @@ impl<T: Copy>
             DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
             __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
         >::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 41usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            core::mem::offset_of!(
+                __Cr___optional_copy_base_8e90d<
+                    DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+                    __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+                >,
+                base.base.__engaged_
+            ) + size_of::<bool>(),
+        );
         __optional_storage_base::<
             DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
             __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -9821,7 +9853,17 @@ impl<T: Copy>
             __Cr_vector_a38e9<T, allocator<T>>,
             __Cr___optional_destruct_base_85709<__Cr_vector_a38e9<T, allocator<T>>>,
         >::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            core::mem::offset_of!(
+                __Cr___optional_copy_base_8e90d<
+                    __Cr_vector_a38e9<T, allocator<T>>,
+                    __Cr___optional_destruct_base_85709<__Cr_vector_a38e9<T, allocator<T>>>,
+                >,
+                base.base.__engaged_
+            ) + size_of::<bool>(),
+        );
         __optional_storage_base::<
             __Cr_vector_a38e9<T, allocator<T>>,
             __Cr___optional_destruct_base_85709<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9834,7 +9876,17 @@ impl<T: Copy>
             __Cr_vector_a38e9<T, allocator<T>>,
             __Cr___optional_destruct_base_85709<__Cr_vector_a38e9<T, allocator<T>>>,
         >::__Cr_new_9ed1d();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            core::mem::offset_of!(
+                __Cr___optional_copy_base_8e90d<
+                    __Cr_vector_a38e9<T, allocator<T>>,
+                    __Cr___optional_destruct_base_85709<__Cr_vector_a38e9<T, allocator<T>>>,
+                >,
+                base.base.__engaged_
+            ) + size_of::<bool>(),
+        );
         __optional_storage_base::<
             __Cr_vector_a38e9<T, allocator<T>>,
             __Cr___optional_destruct_base_85709<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9946,8 +9998,8 @@ pub type __optional_move_base_RecursiveMutexGuard_0 = __Cr___optional_move_base_
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_SmallVector_ValueNode_ptr_8_0 = __Cr___optional_move_base_b371d<
-    SmallVector_ValueNode_ptr_8,
-    __Cr___optional_destruct_base_85709<SmallVector_ValueNode_ptr_8>,
+    base_SmallVector_fb147<*mut ValueNode, 8>,
+    __optional_destruct_base_SmallVector_ValueNode_ptr_8_0,
 >;
 
 #[cfg(feature = "shell")]
@@ -11822,6 +11874,12 @@ pub type __optional_copy_assign_base_MutexGuard_0 =
 pub type __optional_copy_assign_base_RecursiveMutexGuard_0 =
     __Cr___optional_copy_assign_base_bbc01<LockGuard<RecursiveMutex>, __optional_move_base_RecursiveMutexGuard_0>;
 
+#[cfg(feature = "v8")]
+pub type __optional_copy_assign_base_SmallVector_ValueNode_ptr_8_0 = __Cr___optional_copy_assign_base_bbc01<
+    base_SmallVector_fb147<*mut ValueNode, 8>,
+    __optional_move_base_SmallVector_ValueNode_ptr_8_0,
+>;
+
 #[cfg(feature = "shell")]
 pub type __optional_copy_assign_base_UniqueArray_i8_0 =
     __Cr___optional_copy_assign_base_bbc01<UniqueArray<i8>, __optional_move_base_UniqueArray_i8_0>;
@@ -13416,6 +13474,12 @@ pub type __optional_move_assign_base_MutexGuard_0 =
 pub type __optional_move_assign_base_RecursiveMutexGuard_0 =
     __Cr___optional_move_assign_base_a32dd<LockGuard<RecursiveMutex>, __optional_move_base_RecursiveMutexGuard_0>;
 
+#[cfg(feature = "v8")]
+pub type __optional_move_assign_base_SmallVector_ValueNode_ptr_8_0 = __Cr___optional_move_assign_base_a32dd<
+    base_SmallVector_fb147<*mut ValueNode, 8>,
+    __optional_move_base_SmallVector_ValueNode_ptr_8_0,
+>;
+
 #[cfg(feature = "shell")]
 pub type __optional_move_assign_base_UniqueArray_i8_0 =
     __Cr___optional_move_assign_base_a32dd<UniqueArray<i8>, __optional_move_base_UniqueArray_i8_0>;
@@ -14726,6 +14790,10 @@ pub type optional_MutexGuard = __Cr_optional_695cf<LockGuard<Mutex>, __optional_
 
 pub type optional_RecursiveMutexGuard =
     __Cr_optional_695cf<LockGuard<RecursiveMutex>, __optional_move_base_RecursiveMutexGuard_0>;
+
+#[cfg(feature = "v8")]
+pub type optional_SmallVector_ValueNode_ptr_8 =
+    __Cr_optional_695cf<base_SmallVector_fb147<*mut ValueNode, 8>, __optional_move_base_SmallVector_ValueNode_ptr_8_0>;
 
 #[cfg(feature = "v8")]
 pub type optional_JSDispatchHandle = __Cr_optional_15d95<StrongAlias<JSDispatchHandleAliasTag, u32>>;
@@ -16259,7 +16327,12 @@ impl __Cr_optional_15d95<Type> {
     #[inline]
     pub unsafe fn __Cr_ctor_T_411_427ab<const N: usize>(this: *mut Self, __v: *mut __Cr_optional_15d95<FloatType<N>>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<Type>::__Cr_new_7d047();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_move_assign_base_0df29<Type>, base.base.base.base.base.__engaged_)
+                + size_of::<bool>(),
+        );
         __Cr___optional_storage_base_Type_34614::__Cr___construct_from_T_170_9eb55::<N>(
             &raw mut (*this).base.base.base.base.base,
             __v,
@@ -16269,7 +16342,12 @@ impl __Cr_optional_15d95<Type> {
     #[inline]
     pub unsafe fn __Cr_ctor_T_411_7a581<const N: usize>(this: *mut Self, __v: *mut __Cr_optional_15d95<WordType<N>>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<Type>::__Cr_new_7d047();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__Cr___optional_move_assign_base_0df29<Type>, base.base.base.base.base.__engaged_)
+                + size_of::<bool>(),
+        );
         __Cr___optional_storage_base_Type_34614::__Cr___construct_from_T_170_ca1b5::<N>(
             &raw mut (*this).base.base.base.base.base,
             __v,
@@ -16371,7 +16449,7 @@ impl<T: Copy> __Cr_optional_15d95<NfaInterpreter_InterpreterThread<T>> {
 
 #[cfg(feature = "v8")]
 impl<_Args1: Copy, T: Copy>
-    __Cr_optional_15d95<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>>
+    __Cr_optional_15d95<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>>
 {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -16379,22 +16457,22 @@ impl<_Args1: Copy, T: Copy>
         this: *mut Self,
         __args: *const in_place_index_t<0>,
         __args_2: *mut _Args1,
-    ) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>> {
+    ) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>> {
         __Cr___optional_destruct_base_48189::<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
         >::reset(&raw mut (*this).base.base.base.base.base.base);
         __optional_storage_base::<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
             >,
         >::__construct_in_place_index_t_0_ref_T_163(
             &raw mut (*this).base.base.base.base.base, *__args, *__args_2
         );
         __optional_storage_base::<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
+                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
             >,
         >::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base)
     }
@@ -16402,7 +16480,7 @@ impl<_Args1: Copy, T: Copy>
 
 #[cfg(feature = "v8")]
 impl<T: Copy, _Args1: Copy>
-    __Cr_optional_15d95<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>>
+    __Cr_optional_15d95<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>>
 {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -16410,22 +16488,22 @@ impl<T: Copy, _Args1: Copy>
         this: *mut Self,
         __args: *const in_place_index_t<1>,
         __args_2: *mut _Args1,
-    ) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>> {
+    ) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>> {
         __Cr___optional_destruct_base_48189::<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
         >::reset(&raw mut (*this).base.base.base.base.base.base);
         __optional_storage_base::<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
             >,
         >::__construct_in_place_index_t_1_ref_T_163(
             &raw mut (*this).base.base.base.base.base, *__args, *__args_2
         );
         __optional_storage_base::<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
+                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
             >,
         >::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base)
     }
@@ -16562,21 +16640,39 @@ impl __Cr_optional_695cf<UnparkedScope, __optional_move_base_UnparkedScope_0> {
 #[cfg(feature = "v8")]
 impl<T: Copy>
     __Cr_optional_695cf<
-        ZoneList<T>,
-        __Cr___optional_move_base_b371d<ZoneList<T>, __Cr___optional_destruct_base_48189<ZoneList<T>>>,
+        ZoneList<base_Vector_02473<T>>,
+        __Cr___optional_move_base_b371d<
+            ZoneList<base_Vector_02473<T>>,
+            __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>,
+        >,
     >
 {
     #[inline]
-    pub unsafe fn emplace_i32_ref(this: *mut Self, __args: *mut i32, __args_2: *mut *mut Zone) -> *mut ZoneList<T> {
-        __Cr___optional_destruct_base_48189::<ZoneList<T>>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<ZoneList<T>, __Cr___optional_destruct_base_48189<ZoneList<T>>>::__construct_i32_ref(
-            &raw mut (*this).base.base.base.base.base,
-            *__args,
-            *__args_2,
+    pub unsafe fn emplace_i32_ref(
+        this: *mut Self,
+        __args: *mut i32,
+        __args_2: *mut *mut Zone,
+    ) -> *mut ZoneList<base_Vector_02473<T>> {
+        __Cr___optional_destruct_base_48189::<ZoneList<base_Vector_02473<T>>>::reset(
+            &raw mut (*this).base.base.base.base.base.base,
         );
-        __optional_storage_base::<ZoneList<T>, __Cr___optional_destruct_base_48189<ZoneList<T>>>::__Cr___get_96e0b(
-            &raw mut (*this).base.base.base.base.base,
-        )
+        __optional_storage_base::<
+            ZoneList<base_Vector_02473<T>>,
+            __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>,
+        >::__construct_i32_ref(&raw mut (*this).base.base.base.base.base, *__args, *__args_2);
+        __optional_storage_base::<
+            ZoneList<base_Vector_02473<T>>,
+            __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>,
+        >::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base)
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_op_arrow_const_9997b(this: *const Self) -> *const ZoneList<base_Vector_02473<T>> {
+        rt::check!(__optional_storage_base::<ZoneList<base_Vector_02473<T>>, __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>>::__Cr_has_value_const_8f61d(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"optional.h:518: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
+        __optional_storage_base::<
+            ZoneList<base_Vector_02473<T>>,
+            __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>,
+        >::__Cr___get_const_c6d5b(&raw const (*this).base.base.base.base.base)
     }
 }
 
@@ -16650,26 +16746,6 @@ impl<T: Copy>
     pub unsafe fn __Cr_op_deref_const_85ed5(this: *const Self) -> *const FunctionRef<T> {
         rt::check!(__optional_storage_base::<FunctionRef<T>, __Cr___optional_destruct_base_48189<FunctionRef<T>>>::__Cr_has_value_const_8f61d(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"optional.h:499: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<FunctionRef<T>, __Cr___optional_destruct_base_48189<FunctionRef<T>>>::__Cr___get_const_c6d5b(&raw const (*this).base.base.base.base.base)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    __Cr_optional_695cf<
-        ZoneList<base_Vector_02473<T>>,
-        __Cr___optional_move_base_b371d<
-            ZoneList<base_Vector_02473<T>>,
-            __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn __Cr_op_arrow_const_9997b(this: *const Self) -> *const ZoneList<base_Vector_02473<T>> {
-        rt::check!(__optional_storage_base::<ZoneList<base_Vector_02473<T>>, __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>>::__Cr_has_value_const_8f61d(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"optional.h:518: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
-        __optional_storage_base::<
-            ZoneList<base_Vector_02473<T>>,
-            __Cr___optional_destruct_base_48189<ZoneList<base_Vector_02473<T>>>,
-        >::__Cr___get_const_c6d5b(&raw const (*this).base.base.base.base.base)
     }
 }
 

@@ -9,7 +9,7 @@
 // From third_party/libc++/src/include/__algorithm/copy_move_common.h
 
 use crate::lib::__algorithm::copy::__copy_impl;
-use crate::lib::__algorithm::in_out_result::__in_out_result;
+use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_5c8e};
 use crate::lib::__algorithm::move_::__move_impl__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_backward::__move_backward_impl__ClassicAlgPolicy;
 use crate::lib::__algorithm::unwrap_iter::{
@@ -29,7 +29,8 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
 use crate::lib::__string::constexpr_c_functions::{
     __Cr___constexpr_memmove_T_T___element_count_207_01237, __Cr___constexpr_memmove_T_T___element_count_207_60101,
-    __Cr___constexpr_memmove_T_T___element_count_207_c1d37, __Cr___constexpr_memmove_T_T___element_count_207_d54c1,
+    __Cr___constexpr_memmove_T_T___element_count_207_c0f4d, __Cr___constexpr_memmove_T_T___element_count_207_c1d37,
+    __Cr___constexpr_memmove_T_T___element_count_207_c4d19, __Cr___constexpr_memmove_T_T___element_count_207_d54c1,
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector__ConstructTransaction};
@@ -52,6 +53,17 @@ pub unsafe fn __Cr___copy_trivial_impl_T_T_T_58_85ca5<_In: Copy>(
 }
 
 #[inline]
+pub unsafe fn __Cr___copy_trivial_impl_T_T_T_58_37219<_In: Copy>(
+    __first: *mut _In,
+    __last: *mut _In,
+    __result: *mut _In,
+) -> __in_out_result<*mut _In, *mut _In> {
+    let n = rt::ptr_diff(__last, __first) as usize;
+    __Cr___constexpr_memmove_T_T___element_count_207_c4d19::<_In>(__result, __first, n);
+    __in_out_result::<*mut _In, *mut _In> { __in_: __last, __out_: __result.add(n) }
+}
+
+#[inline]
 pub unsafe fn __Cr___copy_trivial_impl_T_T_T_58_29b79<_In: Copy>(
     __first: *const _In,
     __last: *const _In,
@@ -59,6 +71,17 @@ pub unsafe fn __Cr___copy_trivial_impl_T_T_T_58_29b79<_In: Copy>(
 ) -> __in_out_result<*const _In, *mut _In> {
     let n = rt::ptr_diff(__last, __first) as usize;
     __Cr___constexpr_memmove_T_T___element_count_207_60101::<_In>(__result, __first, n);
+    __in_out_result::<*const _In, *mut _In> { __in_: __last, __out_: __result.add(n) }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_trivial_impl_T_T_T_58_7ccb9<_In: Copy>(
+    __first: *const _In,
+    __last: *const _In,
+    __result: *mut _In,
+) -> __in_out_result<*const _In, *mut _In> {
+    let n = rt::ptr_diff(__last, __first) as usize;
+    __Cr___constexpr_memmove_T_T___element_count_207_c0f4d::<_In>(__result, __first, n);
     __in_out_result::<*const _In, *mut _In> { __in_: __last, __out_: __result.add(n) }
 }
 
@@ -93,6 +116,18 @@ pub unsafe fn __Cr___copy_backward_trivial_impl_T_T_T_68_d3f51<_In: Copy>(
     let n = rt::ptr_diff(__last, __first) as usize;
     __result = __result.offset((n as isize).wrapping_neg());
     __Cr___constexpr_memmove_T_T___element_count_207_d54c1::<_In>(__result, __first, n);
+    __in_out_result::<*mut _In, *mut _In> { __in_: __last, __out_: __result }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_backward_trivial_impl_T_T_T_68_26665<_In: Copy>(
+    __first: *mut _In,
+    __last: *mut _In,
+    mut __result: *mut _In,
+) -> __in_out_result<*mut _In, *mut _In> {
+    let n = rt::ptr_diff(__last, __first) as usize;
+    __result = __result.offset((n as isize).wrapping_neg());
+    __Cr___constexpr_memmove_T_T___element_count_207_c4d19::<_In>(__result, __first, n);
     __in_out_result::<*mut _In, *mut _In> { __in_: __last, __out_: __result }
 }
 
@@ -153,6 +188,24 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_3411d<T: Copy>(
 ) -> __in_out_result<*const T, *mut T> {
     let range = __Cr___unwrap_range_T_T_35_8c377::<*const T>(__first, __last);
     let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_c2c5b::<T>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
+    );
+    __in_out_result::<*const T, *mut T> {
+        __in_: __Cr___rewrap_range_T_T_46_45445::<T>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_b46cf<T: Copy>(
+    __first: *const T,
+    __last: *const T,
+    __out_first: *mut T,
+) -> __in_out_result<*const T, *mut T> {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*const T>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_46115::<T>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
@@ -279,13 +332,31 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_ea8d3<T: Copy, U: Copy>(
 }
 
 #[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_c39e5<T: Copy>(
+    __first: *mut T,
+    __last: *mut T,
+    __out_first: *mut T,
+) -> __in_out_result<*mut T, *mut T> {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut T>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_34711::<T>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
+    );
+    __in_out_result::<*mut T, *mut T> {
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<T>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
 pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_07b7f<T: Copy>(
     __first: __wrap_iter<*const T>,
     __last: __wrap_iter<*const T>,
     __out_first: *mut T,
 ) -> __in_out_result<__wrap_iter<*const T>, *mut T> {
     let range = __Cr___unwrap_range_T_T_35_4158b::<*const T>(__first, __last);
-    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_c2c5b::<T>(
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_46115::<T>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
@@ -303,7 +374,7 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_1440f<T: Copy>(
     __out_first: __wrap_iter<*mut T>,
 ) -> __in_out_result<__wrap_iter<*const T>, __wrap_iter<*mut T>> {
     let range = __Cr___unwrap_range_T_T_35_4158b::<*const T>(__first, __last);
-    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_c2c5b::<T>(
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_46115::<T>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_94129::<*mut T>(__out_first),
@@ -350,13 +421,49 @@ where
 }
 
 #[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_c7373<T: Copy>(
+    __first: __wrap_iter<*const T>,
+    __last: __wrap_iter<*const T>,
+    __out_first: *mut T,
+) -> __in_out_result<__wrap_iter<*const T>, *mut T> {
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*const T>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_c2c5b::<T>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
+    );
+    __in_out_result::<__wrap_iter<*const T>, *mut T> {
+        __in_: __Cr___rewrap_range_T_T_46_6ca5d::<T>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_99fcb<T: Copy>(
+    __first: __wrap_iter<*const T>,
+    __last: __wrap_iter<*const T>,
+    __out_first: __wrap_iter<*mut T>,
+) -> __in_out_result<__wrap_iter<*const T>, __wrap_iter<*mut T>> {
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*const T>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_c2c5b::<T>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_94129::<*mut T>(__out_first),
+    );
+    __in_out_result::<__wrap_iter<*const T>, __wrap_iter<*mut T>> {
+        __in_: __Cr___rewrap_range_T_T_46_6ca5d::<T>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_b84a3::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
 pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_ab113<T: Copy>(
     __first: __wrap_iter<*mut T>,
     __last: __wrap_iter<*mut T>,
     __out_first: *mut T,
 ) -> __in_out_result<__wrap_iter<*mut T>, *mut T> {
     let range = __Cr___unwrap_range_T_T_35_4158b::<*mut T>(__first, __last);
-    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_5fc7b::<T>(
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_34711::<T>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
@@ -364,6 +471,24 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_ab113<T: Copy>(
     __in_out_result::<__wrap_iter<*mut T>, *mut T> {
         __in_: __Cr___rewrap_range_T_T_46_4586f::<T>(__first, result.__in_),
         __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_55073(
+    __first: __wrap_iter<*mut u8>,
+    __last: __wrap_iter<*mut u8>,
+    __out_first: *mut u8,
+) -> __in_out_result_5c8e {
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*mut u8>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_5fc7b::<u8>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut u8>(__out_first),
+    );
+    __in_out_result_5c8e {
+        __in_: __Cr___rewrap_range_T_T_46_4586f::<u8>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<u8>(__out_first, result.__out_),
     }
 }
 
@@ -418,6 +543,24 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_d4abf<T: Copy>(
 ) -> __in_out_result<*mut T, *mut T> {
     let range = __Cr___unwrap_range_T_T_35_8c377::<*mut T>(__first, __last);
     let result = rt::zeroed!(__move_backward_impl__ClassicAlgPolicy).__Cr_call_T_T_T_const_110_fe953::<T>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
+    );
+    __in_out_result::<*mut T, *mut T> {
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<T>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_bde57<T: Copy>(
+    __first: *mut T,
+    __last: *mut T,
+    __out_first: *mut T,
+) -> __in_out_result<*mut T, *mut T> {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut T>(__first, __last);
+    let result = rt::zeroed!(__move_backward_impl__ClassicAlgPolicy).__Cr_call_T_T_T_const_110_df1bf::<T>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
@@ -523,6 +666,24 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_77ca3<T: Copy>(
 ) -> __in_out_result<*mut T, *mut T> {
     let range = __Cr___unwrap_range_T_T_35_8c377::<*mut T>(__first, __last);
     let result = rt::zeroed!(__move_impl__ClassicAlgPolicy).__Cr_call_T_T_T_const_104_c9459::<T>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
+    );
+    __in_out_result::<*mut T, *mut T> {
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<T>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_d9811<T: Copy>(
+    __first: *mut T,
+    __last: *mut T,
+    __out_first: *mut T,
+) -> __in_out_result<*mut T, *mut T> {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut T>(__first, __last);
+    let result = rt::zeroed!(__move_impl__ClassicAlgPolicy).__Cr_call_T_T_T_const_104_2b517::<T>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),

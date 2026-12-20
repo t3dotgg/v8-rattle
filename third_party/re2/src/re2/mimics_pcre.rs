@@ -85,7 +85,7 @@ impl PCREWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<30>(
                 LogMessage::InternalStream(t_1.live()),
-                c"PCREWalker::ShortVisit called".as_ptr() as *const [i8; 30],
+                rt::literal(b"PCREWalker::ShortVisit called\0"),
             ));
         }
         a
@@ -233,7 +233,7 @@ impl EmptyStringWalker {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                 LogMessage::InternalStream(t_1.live()),
-                c"EmptyStringWalker::ShortVisit called".as_ptr() as *const [i8; 37],
+                rt::literal(b"EmptyStringWalker::ShortVisit called\0"),
             ));
         }
         a

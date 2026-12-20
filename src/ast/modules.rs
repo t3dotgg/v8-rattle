@@ -568,7 +568,7 @@ impl SourceTextModuleDescriptor {
             );
             *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
-                (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportLocalNameOffset) as usize,
+                (index as u32 + SourceTextModuleInfo::kRegularExportLocalNameOffset) as usize,
             ) = Handle::<Object>::new_T_172::<InternalizedString>(AstRawString::string(
                 (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
                     .second)
@@ -688,7 +688,7 @@ impl SourceTextModuleDescriptor {
                 );
             *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
-                (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportLocalNameOffset) as usize,
+                (index as u32 + SourceTextModuleInfo::kRegularExportLocalNameOffset) as usize,
             ) = Handle::<Object>::new_T_172::<InternalizedString>(AstRawString::string(
                 (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
                     .second)

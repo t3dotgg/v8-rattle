@@ -262,7 +262,7 @@ pub static BreakHandler_VTABLE: rt::Const<(rt::VTable<BreakHandler_vtable>,)> = 
 
 pub type BreakHandler_Action = u32;
 impl BreakHandler {
-    pub const Continue: BreakHandler_Action = (LastStepAction as i32 + 1) as u32;
+    pub const Continue: BreakHandler_Action = (LastStepAction as u32).wrapping_add(1);
     pub const StepOver: BreakHandler_Action = StepOver as u32;
     pub const StepInto: BreakHandler_Action = StepInto as u32;
     pub const StepOut: BreakHandler_Action = StepOut as u32;
@@ -705,8 +705,8 @@ pub unsafe fn wasmVec(ret: *mut vector_WasmValue) {
         __Cr_array_389e5::<WasmValue, 20> { __elems_: [__empty { _empty: 0 }; 20], _of: std::marker::PhantomData };
     vector_WasmValue::__Cr_ctor_T_T_211_53e97(
         ret,
-        <__Cr_array_389e5<WasmValue>>::begin(&raw mut arr),
-        <__Cr_array_389e5<WasmValue>>::end(&raw mut arr),
+        __Cr_array_389e5::<WasmValue, 20>::begin(&raw mut arr),
+        __Cr_array_389e5::<WasmValue, 20>::end(&raw mut arr),
     );
 }
 
@@ -793,9 +793,9 @@ pub unsafe fn RunWasm_WasmCollectPossibleBreakpoints(execution_tier: TestExecuti
             __begin_: &[
                 kExprNop as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 6] as *const u8,
             __size_: 6,
@@ -1192,9 +1192,9 @@ pub unsafe fn RunWasm_WasmSimpleBreak(execution_tier: TestExecutionTier) {
             __begin_: &[
                 kExprNop as u8,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 6] as *const u8,
             __size_: 6,
@@ -1454,7 +1454,7 @@ pub unsafe fn RunWasm_WasmNonBreakablePosition(execution_tier: TestExecutionTier
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((1024i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((1024i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
             ] as *const [u8; 4] as *const u8,
@@ -1720,9 +1720,9 @@ pub unsafe fn RunWasm_WasmSimpleStepping(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 5] as *const u8,
             __size_: 5,
@@ -2013,14 +2013,14 @@ pub unsafe fn RunWasm_WasmStepInAndOut(execution_tier: TestExecutionTier) {
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (10i32 & ((1 << 7) - 1)) as u8,
+                10 & (1u8 << 7).wrapping_sub(1),
                 kExprI32GeU as u8,
                 kExprBrIf as u8,
                 0u8,
                 kExprLocalGet as u8,
                 0u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Sub as u8,
                 kExprLocalSet as u8,
                 0u8,
@@ -2306,7 +2306,7 @@ pub unsafe fn RunWasm_WasmGetLocalsAndStack(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI64Const as u8,
-                (17isize & ((1 << 7) - 1)) as u8,
+                17 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalSet as u8,
                 1u8,
                 kExprLocalGet as u8,
@@ -2652,7 +2652,7 @@ pub unsafe fn RunWasm_WasmRemoveBreakPoint(execution_tier: TestExecutionTier) {
                 kExprNop as u8,
                 kExprNop as u8,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 7] as *const u8,
             __size_: 7,
         },
@@ -2967,7 +2967,7 @@ pub unsafe fn RunWasm_WasmRemoveLastBreakPoint(execution_tier: TestExecutionTier
                 kExprNop as u8,
                 kExprNop as u8,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 7] as *const u8,
             __size_: 7,
         },
@@ -3275,7 +3275,7 @@ pub unsafe fn RunWasm_WasmRemoveAllBreakPoint(execution_tier: TestExecutionTier)
                 kExprNop as u8,
                 kExprNop as u8,
                 kExprI32Const as u8,
-                (14i32 & ((1 << 7) - 1)) as u8,
+                14 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 7] as *const u8,
             __size_: 7,
         },
@@ -3602,9 +3602,9 @@ pub unsafe fn RunWasm_WasmBreakInPostMVP(execution_tier: TestExecutionTier) {
                 kExprBlock as u8,
                 ToByte_ModuleTypeIndex(sig_idx),
                 kExprI32Const as u8,
-                (13i32 & ((1 << 7) - 1)) as u8,
+                13 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (23i32 & ((1 << 7) - 1)) as u8,
+                23 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
                 kExprDrop as u8,
             ] as *const [u8; 8] as *const u8,
@@ -3869,7 +3869,7 @@ pub unsafe fn RunWasm_Regress10889(execution_tier: TestExecutionTier) {
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
         initializer_list::<u8> {
-            __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8] as *const [u8; 2] as *const u8,
+            __begin_: &[kExprI32Const as u8, 0 & (1u8 << 7).wrapping_sub(1)] as *const [u8; 2] as *const u8,
             __size_: 2,
         },
     );
@@ -4095,9 +4095,9 @@ pub unsafe fn RunWasm_WasmBreakpointMultipleScripts(execution_tier: TestExecutio
             __begin_: &[
                 kExprNop as u8,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 6] as *const u8,
             __size_: 6,
@@ -4613,9 +4613,9 @@ pub unsafe fn RunWasm_WasmSteppingWithSkipListHitsBreakpoint(execution_tier: Tes
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
             ] as *const [u8; 5] as *const u8,
             __size_: 5,

@@ -2690,7 +2690,7 @@ impl MergeDeserializedCodeTest {
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) {
         for index in 0..Self::kScriptObjectsCount as i32 {
-            if (sfis_to_age as i32 & 1i32.wrapping_shl(index as u32)) == 1i32.wrapping_shl(index as u32) {
+            if (sfis_to_age as i32 & (1 << index)) == 1 << index {
                 let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
                     <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         original_objects.internal_op_arrow_const_e867b().op_arrow()
@@ -2777,7 +2777,7 @@ impl MergeDeserializedCodeTest {
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) {
         for index in 0..Self::kScriptObjectsCount as i32 {
-            if (to_retain as i32 & 1i32.wrapping_shl(index as u32)) == 1i32.wrapping_shl(index as u32) {
+            if (to_retain as i32 & (1 << index)) == 1 << index {
                 let maybe = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     original_objects.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     index as u32,
@@ -5402,7 +5402,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                         SharedFunctionInfo::EnsureOldForTesting(sfi);
                     }
                 }
-                k = k.wrapping_add(1);
+                k += 1;
             }
         }
         {
@@ -6569,7 +6569,7 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                             SharedFunctionInfo::EnsureOldForTesting(sfi);
                         }
                     }
-                    k = k.wrapping_add(1);
+                    k += 1;
                 }
             }
             {

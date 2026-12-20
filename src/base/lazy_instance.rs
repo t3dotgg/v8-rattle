@@ -24,8 +24,7 @@ use crate::src::objects::intl_objects::{
 use crate::src::objects::js_collator::CollatorAvailableLocales;
 #[cfg(feature = "v8")]
 use crate::src::objects::js_date_time_format::{
-    CalendarCache, DateFormatCache, DateTimePatternGeneratorCache, H11Trait, H12Trait, H23Trait, H24Trait,
-    HDefaultTrait, Pattern, PatternItems, SpecialTimeZoneMap,
+    CalendarCache, DateFormatCache, DateTimePatternGeneratorCache, PatternItems, SpecialTimeZoneMap,
 };
 #[cfg(feature = "v8")]
 use crate::src::objects::js_list_format::CheckListPattern;
@@ -160,13 +159,12 @@ impl ThreadSafeInitOnceTrait {
 }
 
 /// TODO(pliard): Handle instances destruction (using global destructors).
-#[repr(C, align(8))]
+#[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LazyInstanceImpl<T, CreateTrait, const N: usize = 24> {
+pub struct LazyInstanceImpl<T, CreateTrait> {
     pub once_: atomic_u8,
-    pub pad_1: [u8; 7],
-    pub storage_: [i8; N],
-    pub _of: std::marker::PhantomData<(T, CreateTrait)>,
+    pub storage_: rt::Room<T>,
+    pub _of: std::marker::PhantomData<CreateTrait>,
 }
 
 #[cfg(feature = "cctest")]
@@ -175,55 +173,43 @@ pub type LazyInstanceImpl_e29e = LazyInstanceImpl<map_string_CcTest_ptr, Default
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_ae3c = LazyInstanceImpl<vector_HeapBase_ptr, DefaultConstructTrait<vector_HeapBase_ptr>>;
 
-pub type LazyMutex = LazyInstanceImpl<Mutex, DefaultConstructTrait<Mutex>, 8>;
+pub type LazyMutex = LazyInstanceImpl<Mutex, DefaultConstructTrait<Mutex>>;
 
-impl<T: Copy, const N: usize> LazyInstanceImpl<T, DefaultConstructTrait<T>, N> {
+impl<T: Copy> LazyInstanceImpl<T, DefaultConstructTrait<T>> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { once_: atomic_u8::__Cr_new_81875(), pad_1: [0; 7], storage_: [0; N], _of: std::marker::PhantomData }
+        Self {
+            once_: atomic_u8::__Cr_new_81875(),
+            storage_: rt::zeroed::<rt::Room<T>>(),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-pub type LazyRecursiveMutex = LazyInstanceImpl<RecursiveMutex, DefaultConstructTrait<RecursiveMutex>, 16>;
+pub type LazyRecursiveMutex = LazyInstanceImpl<RecursiveMutex, DefaultConstructTrait<RecursiveMutex>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_7b35 =
     LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<ResourceAvailableCurrencies>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_CalendarCache_b747 =
-    LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>, 312>;
+pub type LazyInstanceImpl_CalendarCache_b747 = LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_1469 =
-    LazyInstanceImpl<CollatorAvailableLocales, DefaultConstructTrait<CollatorAvailableLocales>, 32>;
+    LazyInstanceImpl<CollatorAvailableLocales, DefaultConstructTrait<CollatorAvailableLocales>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_DateFormatCache_9311 =
-    LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>, 312>;
+    LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_3948 =
-    LazyInstanceImpl<DateTimePatternGeneratorCache, DefaultConstructTrait<DateTimePatternGeneratorCache>, 312>;
+    LazyInstanceImpl<DateTimePatternGeneratorCache, DefaultConstructTrait<DateTimePatternGeneratorCache>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_Pattern_09c6 = LazyInstanceImpl<Pattern, H11Trait, 32>;
-
-#[cfg(feature = "v8")]
-pub type LazyInstanceImpl_Pattern_931b = LazyInstanceImpl<Pattern, H12Trait, 32>;
-
-#[cfg(feature = "v8")]
-pub type LazyInstanceImpl_Pattern_6f6d = LazyInstanceImpl<Pattern, H23Trait, 32>;
-
-#[cfg(feature = "v8")]
-pub type LazyInstanceImpl_Pattern_37b9 = LazyInstanceImpl<Pattern, H24Trait, 32>;
-
-#[cfg(feature = "v8")]
-pub type LazyInstanceImpl_Pattern_64a7 = LazyInstanceImpl<Pattern, HDefaultTrait, 32>;
-
-#[cfg(feature = "v8")]
-pub type LazyInstanceImpl_PatternItems_025c = LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>, 32>;
+pub type LazyInstanceImpl_PatternItems_025c = LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_8e6d =
@@ -233,10 +219,10 @@ pub type LazyInstanceImpl_8e6d =
 pub type LazyInstanceImpl_2e52 = LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_UnitFactory_8ed1 = LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>, 32>;
+pub type LazyInstanceImpl_UnitFactory_8ed1 = LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_ICStats_713d = LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>, 128>;
+pub type LazyInstanceImpl_ICStats_713d = LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_cbaa =
@@ -286,21 +272,20 @@ impl LazyMutex {
     #[inline]
     pub unsafe fn base_Pointer_929a2(this: *mut Self) -> *mut Mutex {
         Self::base_Init_const_94ace(this);
-        StaticallyAllocatedInstanceTrait::<Mutex>::MutableInstance::<8>(&raw mut (*this).storage_)
+        StaticallyAllocatedInstanceTrait::<Mutex>::MutableInstance::<8>(&raw mut (*this).storage_ as *mut [i8; 8])
     }
 }
 
 /// LeakyObject<T> wraps an object of type T, which is initialized in the
 /// constructor but never destructed. Thus LeakyObject<T> is trivially
 /// destructible and can be used in static (lazily initialized) variables.
-#[repr(C, align(8))]
+#[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LeakyObject<T, const N: usize> {
-    pub storage_: [i8; N],
-    pub _of: std::marker::PhantomData<T>,
+pub struct LeakyObject<T> {
+    pub storage_: rt::Room<T>,
 }
 
-impl<T: Copy, U: Copy, V: Copy> LeakyObject<__Cr_unordered_map_1adad<T, U, V, __Cr_equal_to_7c429<T>>, 40> {
+impl<T: Copy, U: Copy, V: Copy> LeakyObject<__Cr_unordered_map_1adad<T, U, V, __Cr_equal_to_7c429<T>>> {
     #[inline]
     pub unsafe fn base_ctor_233_999d1(this: *mut Self) {
         rt::new_at(
@@ -310,14 +295,14 @@ impl<T: Copy, U: Copy, V: Copy> LeakyObject<__Cr_unordered_map_1adad<T, U, V, __
     }
 }
 
-impl LeakyObject<RandomNumberGenerator, 24> {
+impl LeakyObject<RandomNumberGenerator> {
     #[inline]
     pub unsafe fn base_ctor_233_024fa(this: *mut Self) {
         RandomNumberGenerator::ctor(&raw mut (*this).storage_ as *mut RandomNumberGenerator);
     }
 }
 
-impl<T: Copy, const N: usize> LeakyObject<T, N> {
+impl<T: Copy> LeakyObject<T> {
     #[inline]
     pub unsafe fn base_get_79fc9(this: *mut Self) -> *mut T { &raw mut (*this).storage_ as *mut T }
 }

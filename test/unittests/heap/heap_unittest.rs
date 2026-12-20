@@ -84,7 +84,6 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__tree_iterator_5d76, __tree_node___value_type_usize_bool_void_ptr};
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b,
     __Cr_make_pair_T_T_525_9be21, pair, pair_const_string_const_string, pair_const_string_usize, pair_string_ByteSize,
 };
 use crate::lib::__vector::vector::{
@@ -1986,7 +1985,7 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // There are no devices with < 1GB of RAM. We only test 512MB so we can show
         // that limits remain the same.
@@ -2054,10 +2053,8 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
             let expected_old = (*old_limit).arch_64bit;
             let expected_young: usize =
                 if (*v8_flags.p()).minor_ms.to_bool() { (*young_limit).minor_ms } else { (*young_limit).scavenger };
-            let mut parts = HeapLimitsForPhysicalMemory(physical_memory);
-            let actual_old = __Cr_get_T_610_8d36b::<usize, usize>(&raw mut parts);
-            let actual_young = __Cr_get_T_610_04e97::<usize, usize>(&raw mut parts);
-            if *actual_old != expected_old || *actual_young != expected_young {
+            let pair { first: actual_old, second: actual_young } = HeapLimitsForPhysicalMemory(physical_memory);
+            if actual_old != expected_old || actual_young != expected_young {
                 rt::printf(
                     c"Error for physical memory size %dMB\n".as_ptr(),
                     rt::va!(
@@ -2071,24 +2068,24 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                     &raw mut gtest_ar,
                     c"actual_old".as_ptr(),
                     c"expected_old".as_ptr(),
-                    actual_old,
+                    &raw const actual_old,
                     &raw const expected_old,
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_16, Message);
-                        rt::temp!(t_18, AssertHelper);
-                        Message::ctor(t_16.p());
-                        let a_17 = t_16.live() as *const Message;
+                        rt::temp!(t_17, Message);
+                        rt::temp!(t_19, AssertHelper);
+                        Message::ctor(t_17.p());
+                        let a_18 = t_17.live() as *const Message;
                         AssertHelper::ctor(
-                            t_18.p(),
+                            t_19.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
                             353,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_18.live(), a_17);
+                        AssertHelper::op_assign(t_19.live(), a_18);
                     }
                 }
             }
@@ -2098,28 +2095,28 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                     &raw mut gtest_ar,
                     c"actual_young".as_ptr(),
                     c"expected_young".as_ptr(),
-                    actual_young,
+                    &raw const actual_young,
                     &raw const expected_young,
                 );
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_19, Message);
-                        rt::temp!(t_21, AssertHelper);
-                        Message::ctor(t_19.p());
-                        let a_20 = t_19.live() as *const Message;
+                        rt::temp!(t_20, Message);
+                        rt::temp!(t_22, AssertHelper);
+                        Message::ctor(t_20.p());
+                        let a_21 = t_20.live() as *const Message;
                         AssertHelper::ctor(
-                            t_21.p(),
+                            t_22.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
                             354,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_21.live(), a_20);
+                        AssertHelper::op_assign(t_22.live(), a_21);
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2606,7 +2603,7 @@ impl HeapTest_DeadArrayBufferBytesDecrementedInAtomicPause_Test {
                 Message::ctor(t_1.p());
                 let a_2 = Message::op_shl_i8_array_ref::<48>(
                     t_1.live(),
-                    c"Array buffer sweeping finished in the GC pause.".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Array buffer sweeping finished in the GC pause.\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_3.p(),
@@ -2882,7 +2879,7 @@ impl HeapTest_DeadYoungArrayBufferBytesDecrementedInAtomicPause_Test {
                 Message::ctor(t_4.p());
                 let a_5 = Message::op_shl_i8_array_ref::<48>(
                     t_4.live(),
-                    c"Array buffer sweeping finished in the GC pause.".as_ptr() as *const [i8; 48],
+                    rt::literal(b"Array buffer sweeping finished in the GC pause.\0"),
                 ) as *const Message;
                 AssertHelper::ctor(
                     t_6.p(),
@@ -6133,7 +6130,7 @@ impl HeapTest_ReadOnlySpaceContainsSlowRejectsAddressPastAreaEnd_Test {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(ReadOnlySpace::ContainsSlow(
                             ro_space,
-                            chunk_end.wrapping_sub(1),
+                            chunk_end - 1,
                         )),
                         expected_result: false,
                     };
@@ -8695,7 +8692,7 @@ impl HeapTest_ScavengerDoesntStrongifyWeakGlobals_Test {
             let _handle_scope = rt::scoped(HandleScope::new(iso));
             let str_ = Factory::NewStringFromStaticChars::<20>(
                 factory,
-                c"should be reclaimed".as_ptr() as *const [i8; 20],
+                rt::literal(b"should be reclaimed\0"),
                 allocation_type::kYoung,
             );
             PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
@@ -8864,7 +8861,7 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
     let _global = rt::guard(&raw mut global);
     let object: internal_Tagged_c3d49<crate::src::objects::string::String_> = {
         let _handle_scope = rt::scoped(HandleScope::new(iso));
-        let str_ = Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type);
+        let str_ = Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"test\0"), allocation_type);
         // Set a weak Global reference to `str` to check that it isn't reclaimed.
         // Scavenger should not strongify weak Globals.
         PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
@@ -9116,7 +9113,7 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
     let _global = rt::guard(&raw mut global);
     let object: internal_Tagged_c3d49<crate::src::objects::string::String_> = {
         let _handle_scope = rt::scoped(HandleScope::new(iso));
-        let str_ = Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type);
+        let str_ = Factory::NewStringFromStaticChars::<5>(factory, rt::literal(b"test\0"), allocation_type);
         // Set a weak Global reference to `str` to check that it isn't reclaimed.
         // Scavenger should not strongify weak Globals.
         PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
@@ -9747,82 +9744,82 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
             let a_2 = t_1.p() as *mut pair_string_ByteSize;
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<21>(
                 a_2,
-                c"v8-oom-ro-space-size".as_ptr() as *const [i8; 21],
+                rt::literal(b"v8-oom-ro-space-size\0"),
                 &raw mut (*stats).ro_space_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<25>(
                 a_2.add(1),
-                c"v8-oom-ro-space-capacity".as_ptr() as *const [i8; 25],
+                rt::literal(b"v8-oom-ro-space-capacity\0"),
                 &raw mut (*stats).ro_space_capacity,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<22>(
                 a_2.add(2),
-                c"v8-oom-new-space-size".as_ptr() as *const [i8; 22],
+                rt::literal(b"v8-oom-new-space-size\0"),
                 &raw mut (*stats).new_space_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<26>(
                 a_2.add(3),
-                c"v8-oom-new-space-capacity".as_ptr() as *const [i8; 26],
+                rt::literal(b"v8-oom-new-space-capacity\0"),
                 &raw mut (*stats).new_space_capacity,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<22>(
                 a_2.add(4),
-                c"v8-oom-old-space-size".as_ptr() as *const [i8; 22],
+                rt::literal(b"v8-oom-old-space-size\0"),
                 &raw mut (*stats).old_space_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<26>(
                 a_2.add(5),
-                c"v8-oom-old-space-capacity".as_ptr() as *const [i8; 26],
+                rt::literal(b"v8-oom-old-space-capacity\0"),
                 &raw mut (*stats).old_space_capacity,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<23>(
                 a_2.add(6),
-                c"v8-oom-code-space-size".as_ptr() as *const [i8; 23],
+                rt::literal(b"v8-oom-code-space-size\0"),
                 &raw mut (*stats).code_space_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<27>(
                 a_2.add(7),
-                c"v8-oom-code-space-capacity".as_ptr() as *const [i8; 27],
+                rt::literal(b"v8-oom-code-space-capacity\0"),
                 &raw mut (*stats).code_space_capacity,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<22>(
                 a_2.add(8),
-                c"v8-oom-map-space-size".as_ptr() as *const [i8; 22],
+                rt::literal(b"v8-oom-map-space-size\0"),
                 &raw mut (*stats).map_space_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<26>(
                 a_2.add(9),
-                c"v8-oom-map-space-capacity".as_ptr() as *const [i8; 26],
+                rt::literal(b"v8-oom-map-space-capacity\0"),
                 &raw mut (*stats).map_space_capacity,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<21>(
                 a_2.add(10),
-                c"v8-oom-lo-space-size".as_ptr() as *const [i8; 21],
+                rt::literal(b"v8-oom-lo-space-size\0"),
                 &raw mut (*stats).lo_space_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<26>(
                 a_2.add(11),
-                c"v8-oom-code-lo-space-size".as_ptr() as *const [i8; 26],
+                rt::literal(b"v8-oom-code-lo-space-size\0"),
                 &raw mut (*stats).code_lo_space_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<29>(
                 a_2.add(12),
-                c"v8-oom-memory-allocator-size".as_ptr() as *const [i8; 29],
+                rt::literal(b"v8-oom-memory-allocator-size\0"),
                 &raw mut (*stats).memory_allocator_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<33>(
                 a_2.add(13),
-                c"v8-oom-memory-allocator-capacity".as_ptr() as *const [i8; 33],
+                rt::literal(b"v8-oom-memory-allocator-capacity\0"),
                 &raw mut (*stats).memory_allocator_capacity,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<23>(
                 a_2.add(14),
-                c"v8-oom-malloced-memory".as_ptr() as *const [i8; 23],
+                rt::literal(b"v8-oom-malloced-memory\0"),
                 &raw mut (*stats).malloced_memory,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<28>(
                 a_2.add(15),
-                c"v8-oom-malloced-peak-memory".as_ptr() as *const [i8; 28],
+                rt::literal(b"v8-oom-malloced-peak-memory\0"),
                 &raw mut (*stats).malloced_peak_memory,
             );
             vector_pair_string_ByteSize::__Cr_ctor_T_8f2a5(
@@ -9838,8 +9835,8 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
         let end_1 = vector_pair_string_ByteSize::end_const(expected_byte_size_fields);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_ByteSize>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, StrongAlias<ByteSizeTag, usize>>(parts);
-            let value = __Cr_get_T_604_94f2d::<basic_string<i8>, StrongAlias<ByteSizeTag, usize>>(parts);
+            let key = &raw const (*parts).first;
+            let value = &raw const (*parts).second;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
@@ -9930,7 +9927,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     &raw mut gtest_ar,
                     c"\"1.00KB\"".as_ptr(),
                     c"crash_key_store.ValueForKey(\"v8-oom-ro-space-size\")".as_ptr(),
-                    c"1.00KB".as_ptr() as *const [i8; 7],
+                    rt::literal(b"1.00KB\0"),
                     {
                         CrashKeyStore::ValueForKey(t_12.p(), crash_key_store, {
                             <basic_string<i8>>::ctor_0(
@@ -9971,7 +9968,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     &raw mut gtest_ar,
                     c"\"1.00MB\"".as_ptr(),
                     c"crash_key_store.ValueForKey(\"v8-oom-ro-space-capacity\")".as_ptr(),
-                    c"1.00MB".as_ptr() as *const [i8; 7],
+                    rt::literal(b"1.00MB\0"),
                     {
                         CrashKeyStore::ValueForKey(t_17.p(), crash_key_store, {
                             <basic_string<i8>>::ctor_0(
@@ -10012,7 +10009,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
                     &raw mut gtest_ar,
                     c"\"1024.00MB\"".as_ptr(),
                     c"crash_key_store.ValueForKey(\"v8-oom-new-space-size\")".as_ptr(),
-                    c"1024.00MB".as_ptr() as *const [i8; 10],
+                    rt::literal(b"1024.00MB\0"),
                     {
                         CrashKeyStore::ValueForKey(t_22.p(), crash_key_store, {
                             <basic_string<i8>>::ctor_0(
@@ -10050,42 +10047,42 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
             let a_28 = t_27.p() as *mut pair_const_string_usize;
             pair_const_string_usize::ctor_i8_array_ref_T_155::<27>(
                 a_28,
-                c"v8-oom-global-handle-count".as_ptr() as *const [i8; 27],
+                rt::literal(b"v8-oom-global-handle-count\0"),
                 &raw mut (*stats).global_handle_count,
             );
             pair_const_string_usize::ctor_i8_array_ref_T_155::<32>(
                 a_28.add(1),
-                c"v8-oom-weak-global-handle-count".as_ptr() as *const [i8; 32],
+                rt::literal(b"v8-oom-weak-global-handle-count\0"),
                 &raw mut (*stats).weak_global_handle_count,
             );
             pair_const_string_usize::ctor_i8_array_ref_T_155::<35>(
                 a_28.add(2),
-                c"v8-oom-pending-global-handle-count".as_ptr() as *const [i8; 35],
+                rt::literal(b"v8-oom-pending-global-handle-count\0"),
                 &raw mut (*stats).pending_global_handle_count,
             );
             pair_const_string_usize::ctor_i8_array_ref_T_155::<38>(
                 a_28.add(3),
-                c"v8-oom-near-death-global-handle-count".as_ptr() as *const [i8; 38],
+                rt::literal(b"v8-oom-near-death-global-handle-count\0"),
                 &raw mut (*stats).near_death_global_handle_count,
             );
             pair_const_string_usize::ctor_i8_array_ref_T_155::<32>(
                 a_28.add(4),
-                c"v8-oom-free-global-handle-count".as_ptr() as *const [i8; 32],
+                rt::literal(b"v8-oom-free-global-handle-count\0"),
                 &raw mut (*stats).free_global_handle_count,
             );
             pair_const_string_usize::ctor_i8_array_ref_T_155::<21>(
                 a_28.add(5),
-                c"v8-oom-isolate-count".as_ptr() as *const [i8; 21],
+                rt::literal(b"v8-oom-isolate-count\0"),
                 &raw mut (*stats).isolate_count,
             );
             pair_const_string_usize::ctor_i8_array_ref_T_155::<28>(
                 a_28.add(6),
-                c"v8-oom-native-context-count".as_ptr() as *const [i8; 28],
+                rt::literal(b"v8-oom-native-context-count\0"),
                 &raw mut (*stats).native_context_count,
             );
             pair_const_string_usize::ctor_i8_array_ref_T_155::<21>(
                 a_28.add(7),
-                c"v8-oom-last-os-error".as_ptr() as *const [i8; 21],
+                rt::literal(b"v8-oom-last-os-error\0"),
                 &raw mut (*stats).last_os_error,
             );
             vector_pair_string_usize::__Cr_ctor_T_8f2a5(
@@ -10101,8 +10098,8 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
         let end_2 = vector_pair_string_usize::end_const(expected_size_fields);
         while !__Cr_op_eq_T_T_1f82b::<pair_const_string_usize>(begin_2, end_2) {
             let parts_2 = begin_2.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, usize>(parts_2);
-            let value = __Cr_get_T_604_94f2d::<basic_string<i8>, usize>(parts_2);
+            let key = &raw const (*parts_2).first;
+            let value = &raw const (*parts_2).second;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
@@ -10186,47 +10183,47 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
             let a_39 = t_38.p() as *mut pair_string_ByteSize;
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<22>(
                 a_39,
-                c"v8-oom-main-cage-size".as_ptr() as *const [i8; 22],
+                rt::literal(b"v8-oom-main-cage-size\0"),
                 &raw mut (*stats).main_cage.size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<27>(
                 a_39.add(1),
-                c"v8-oom-main-cage-free-size".as_ptr() as *const [i8; 27],
+                rt::literal(b"v8-oom-main-cage-free-size\0"),
                 &raw mut (*stats).main_cage.free_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<37>(
                 a_39.add(2),
-                c"v8-oom-main-cage-largest-free-region".as_ptr() as *const [i8; 37],
+                rt::literal(b"v8-oom-main-cage-largest-free-region\0"),
                 &raw mut (*stats).main_cage.largest_free_region,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<25>(
                 a_39.add(3),
-                c"v8-oom-trusted-cage-size".as_ptr() as *const [i8; 25],
+                rt::literal(b"v8-oom-trusted-cage-size\0"),
                 &raw mut (*stats).trusted_cage.size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<30>(
                 a_39.add(4),
-                c"v8-oom-trusted-cage-free-size".as_ptr() as *const [i8; 30],
+                rt::literal(b"v8-oom-trusted-cage-free-size\0"),
                 &raw mut (*stats).trusted_cage.free_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<40>(
                 a_39.add(5),
-                c"v8-oom-trusted-cage-largest-free-region".as_ptr() as *const [i8; 40],
+                rt::literal(b"v8-oom-trusted-cage-largest-free-region\0"),
                 &raw mut (*stats).trusted_cage.largest_free_region,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<22>(
                 a_39.add(6),
-                c"v8-oom-code-cage-size".as_ptr() as *const [i8; 22],
+                rt::literal(b"v8-oom-code-cage-size\0"),
                 &raw mut (*stats).code_cage.size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<27>(
                 a_39.add(7),
-                c"v8-oom-code-cage-free-size".as_ptr() as *const [i8; 27],
+                rt::literal(b"v8-oom-code-cage-free-size\0"),
                 &raw mut (*stats).code_cage.free_size,
             );
             pair_string_ByteSize::ctor_i8_array_ref_T_155::<37>(
                 a_39.add(8),
-                c"v8-oom-code-cage-largest-free-region".as_ptr() as *const [i8; 37],
+                rt::literal(b"v8-oom-code-cage-largest-free-region\0"),
                 &raw mut (*stats).code_cage.largest_free_region,
             );
             vector_pair_string_ByteSize::__Cr_ctor_T_8f2a5(
@@ -10242,8 +10239,8 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
         let end_3 = vector_pair_string_ByteSize::end_const(expected_cage_fields);
         while !__Cr_op_eq_T_T_1f82b::<pair_string_ByteSize>(begin_3, end_3) {
             let parts_3 = begin_3.op_deref();
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, StrongAlias<ByteSizeTag, usize>>(parts_3);
-            let value = __Cr_get_T_604_94f2d::<basic_string<i8>, StrongAlias<ByteSizeTag, usize>>(parts_3);
+            let key = &raw const (*parts_3).first;
+            let value = &raw const (*parts_3).second;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
@@ -10334,32 +10331,32 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
             let a_50 = t_49.p() as *mut pair_const_string_const_string;
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<23, 7>(
                 a_50,
-                c"v8-oom-main-cage-start".as_ptr() as *const [i8; 23],
-                c"0x1000".as_ptr() as *const [i8; 7],
+                rt::literal(b"v8-oom-main-cage-start\0"),
+                rt::literal(b"0x1000\0"),
             );
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<26, 7>(
                 a_50.add(1),
-                c"v8-oom-trusted-cage-start".as_ptr() as *const [i8; 26],
-                c"0x2000".as_ptr() as *const [i8; 7],
+                rt::literal(b"v8-oom-trusted-cage-start\0"),
+                rt::literal(b"0x2000\0"),
             );
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<23, 7>(
                 a_50.add(2),
-                c"v8-oom-code-cage-start".as_ptr() as *const [i8; 23],
-                c"0x3000".as_ptr() as *const [i8; 7],
+                rt::literal(b"v8-oom-code-cage-start\0"),
+                rt::literal(b"0x3000\0"),
             );
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<23, 5>(
                 a_50.add(3),
-                c"v8-oom-is-main-isolate".as_ptr() as *const [i8; 23],
-                c"true".as_ptr() as *const [i8; 5],
+                rt::literal(b"v8-oom-is-main-isolate\0"),
+                rt::literal(b"true\0"),
             );
             pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<25, 32>(
                 a_50.add(4),
-                c"v8-oom-last-few-messages".as_ptr() as *const [i8; 25],
+                rt::literal(b"v8-oom-last-few-messages\0"),
                 HeapTest_ReportStatsAsCrashKeys_Test_TestBody_kMessages.p(),
             );
             pair_const_string_const_string::ctor_i8_array_ref_i8_ptr_ref_155::<35>(
                 a_50.add(5),
-                c"v8-oom-main-cage-last-alloc-status".as_ptr() as *const [i8; 35],
+                rt::literal(b"v8-oom-main-cage-last-alloc-status\0"),
                 {
                     t_51 = ToString((*stats).main_cage.last_allocation_status);
                     &raw mut t_51
@@ -10367,7 +10364,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
             );
             pair_const_string_const_string::ctor_i8_array_ref_i8_ptr_ref_155::<38>(
                 a_50.add(6),
-                c"v8-oom-trusted-cage-last-alloc-status".as_ptr() as *const [i8; 38],
+                rt::literal(b"v8-oom-trusted-cage-last-alloc-status\0"),
                 {
                     t_52 = ToString((*stats).trusted_cage.last_allocation_status);
                     &raw mut t_52
@@ -10375,7 +10372,7 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
             );
             pair_const_string_const_string::ctor_i8_array_ref_i8_ptr_ref_155::<35>(
                 a_50.add(7),
-                c"v8-oom-code-cage-last-alloc-status".as_ptr() as *const [i8; 35],
+                rt::literal(b"v8-oom-code-cage-last-alloc-status\0"),
                 {
                     t_53 = ToString((*stats).code_cage.last_allocation_status);
                     &raw mut t_53
@@ -10394,8 +10391,8 @@ impl HeapTest_ReportStatsAsCrashKeys_Test {
         let end_4 = vector_pair_string_string::end(expected_string_fields);
         while !__Cr_op_eq_T_T_bc68b::<pair_const_string_const_string>(begin_4, end_4) {
             let parts_4 = begin_4.op_deref() as *const pair_const_string_const_string;
-            let key = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts_4);
-            let expected = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts_4);
+            let key = &raw const (*parts_4).first;
+            let expected = &raw const (*parts_4).second;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(CrashKeyStore::HasKey(crash_key_store, key)),
@@ -12777,7 +12774,7 @@ impl HeapTest_JSInterceptorMap_Test {
                             )),
                             extended_map_kind::kJSInterceptorMap,
                             instance_types::JS_OBJECT_TYPE,
-                            JSObject::kHeaderSize.wrapping_add(inobject_properties.wrapping_mul(kTaggedSize)),
+                            JSObject::kHeaderSize + inobject_properties * kTaggedSize,
                             TERMINAL_FAST_ELEMENTS_KIND,
                             inobject_properties,
                             allocation_type::kMap,
@@ -15021,7 +15018,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMapKeyed_Test {
                     ctx1,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                         isolate,
-                        c"v".as_ptr() as *const [i8; 2],
+                        rt::literal(b"v\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -15037,7 +15034,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMapKeyed_Test {
                             ctx2,
                             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                                 isolate,
-                                c"o".as_ptr() as *const [i8; 2],
+                                rt::literal(b"o\0"),
                                 new_string_type::kNormal,
                             )),
                             v,
@@ -15109,7 +15106,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMapKeyed_Test {
                             ctx2,
                             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                                 isolate,
-                                c"o".as_ptr() as *const [i8; 2],
+                                rt::literal(b"o\0"),
                                 new_string_type::kNormal,
                             )),
                             Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 0)),
@@ -15630,7 +15627,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMap_Test {
                     ctx1,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                         isolate,
-                        c"v".as_ptr() as *const [i8; 2],
+                        rt::literal(b"v\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -15646,7 +15643,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMap_Test {
                             ctx2,
                             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                                 isolate,
-                                c"o".as_ptr() as *const [i8; 2],
+                                rt::literal(b"o\0"),
                                 new_string_type::kNormal,
                             )),
                             v,
@@ -15718,7 +15715,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMap_Test {
                             ctx2,
                             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                                 isolate,
-                                c"o".as_ptr() as *const [i8; 2],
+                                rt::literal(b"o\0"),
                                 new_string_type::kNormal,
                             )),
                             Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 0)),
@@ -16024,7 +16021,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMapProto_Test {
                     ctx1,
                     Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                         isolate,
-                        c"v".as_ptr() as *const [i8; 2],
+                        rt::literal(b"v\0"),
                         new_string_type::kNormal,
                     )),
                 ),
@@ -16040,7 +16037,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMapProto_Test {
                             ctx2,
                             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                                 isolate,
-                                c"o".as_ptr() as *const [i8; 2],
+                                rt::literal(b"o\0"),
                                 new_string_type::kNormal,
                             )),
                             v,
@@ -16112,7 +16109,7 @@ impl TestWithHeapInternals_LeakNativeContextViaMapProto_Test {
                             ctx2,
                             Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
                                 isolate,
-                                c"o".as_ptr() as *const [i8; 2],
+                                rt::literal(b"o\0"),
                                 new_string_type::kNormal,
                             )),
                             Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 0)),
@@ -16362,7 +16359,7 @@ impl HeapTest_IncrementalMarkingPreservesMonomorphicConstructor_Test {
                                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                                 ),
-                                c"f".as_ptr() as *const [i8; 2],
+                                rt::literal(b"f\0"),
                                 new_string_type::kNormal,
                             )),
                         ),
@@ -19549,7 +19546,7 @@ impl HeapTest_TestSizeOfObjects_Test {
                         }
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         // The heap size should go back to initial size after a full GC, even
@@ -19818,7 +19815,7 @@ impl HeapTest_TestAlignmentCalculations_Test {
                 }
             }
         }
-        fill = MainAllocator::GetFillToAlign(base.wrapping_add(kTaggedSize as usize), kTaggedAligned);
+        fill = MainAllocator::GetFillToAlign(base + kTaggedSize as usize, kTaggedAligned);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"fill".as_ptr(), &0, &raw const fill);
@@ -19864,7 +19861,7 @@ impl HeapTest_TestAlignmentCalculations_Test {
             }
         }
         // Fill is required if address is not double aligned.
-        fill = MainAllocator::GetFillToAlign(base.wrapping_add(kTaggedSize as usize), kDoubleAligned);
+        fill = MainAllocator::GetFillToAlign(base + kTaggedSize as usize, kDoubleAligned);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -19921,7 +19918,7 @@ impl HeapTest_TestAlignmentCalculations_Test {
                 }
             }
         }
-        fill = MainAllocator::GetFillToAlign(base.wrapping_add(kTaggedSize as usize), kDoubleUnaligned);
+        fill = MainAllocator::GetFillToAlign(base + kTaggedSize as usize, kDoubleUnaligned);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"fill".as_ptr(), &0, &raw const fill);
@@ -21842,7 +21839,7 @@ impl HeapTest_RememberedSet_InsertInLargePage_Test {
             );
             <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 arr.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                count.wrapping_sub(1) as u32,
+                (count - 1) as u32,
                 number.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
             );
@@ -22976,11 +22973,8 @@ impl HeapTest_Regress670675_Test {
             );
         }
         let array_length = (128 * KB) as usize;
-        let n: usize = rt::div(
-            TestWithHeapInternals::OldGenerationSpaceAvailable(this as *mut TestWithHeapInternals),
-            array_length,
-        );
-        for _ in 0..n.wrapping_add(60) {
+        let n = TestWithHeapInternals::OldGenerationSpaceAvailable(this as *mut TestWithHeapInternals) / array_length;
+        for _ in 0..n + 60 {
             {
                 let _inner_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
                 FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
@@ -23519,7 +23513,7 @@ impl TestWithPlatform_ReinitializeStringHashSeed_Test {
         let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
         let _allocator = rt::guard(&raw mut allocator);
         for i in 1..3i32 {
-            FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).hash_seed, 1337i32.wrapping_mul(i) as usize);
+            FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).hash_seed, (1337 * i) as usize);
             rt::local!(create_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(create_params);
             let _create_params = rt::guard(create_params);
@@ -23533,7 +23527,7 @@ impl TestWithPlatform_ReinitializeStringHashSeed_Test {
                         &raw mut gtest_ar,
                         c"static_cast<uint64_t>(1337 * i)".as_ptr(),
                         c"HashSeed(reinterpret_cast<Isolate*>(isolate)).seed()".as_ptr(),
-                        &(1337i32.wrapping_mul(i) as usize),
+                        &((1337 * i) as usize),
                         &HashSeed::new_Isolate_ptr(isolate as *mut Isolate).seed(),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -23875,7 +23869,7 @@ impl HeapTest_LargeObjectSlotRecording_Test {
                         }
                     }
                 }
-                i = i.wrapping_add(kStep);
+                i += kStep;
             }
             TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, true);
             PersistentBase::<crate::include::v8_data::FixedArray>::v8_Reset_Isolate_ptr_T_465_379b9(
@@ -23997,7 +23991,7 @@ impl HeapTest_LargeObjectSlotRecording_Test {
                         }
                     }
                 }
-                i = i.wrapping_add(kStep);
+                i += kStep;
             }
         }
     }
@@ -24434,7 +24428,7 @@ pub unsafe fn TestFillersFromPersistentHandles(test: *mut WithContextMixin<TestW
             &raw mut gtest_ar,
             c"n - 6".as_ptr(),
             c"static_cast<size_t>(tail->length().value())".as_ptr(),
-            &n.wrapping_sub(6),
+            &(n - 6),
             &(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
                 tail.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             )) as usize),
@@ -25411,7 +25405,7 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                 break;
             }
             *(seen_by_index as *mut DirectHandle<JSArray>).add(idx) = candidate;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -26867,7 +26861,7 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
                     &raw mut gtest_ar,
                     c"i + 1".as_ptr(),
                     c"CountNativeContexts(heap())".as_ptr(),
-                    &i.wrapping_add(1),
+                    &(i + 1),
                     &CountNativeContexts(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -27018,7 +27012,7 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
                         &raw mut gtest_ar,
                         c"kNumTestContexts - i".as_ptr(),
                         c"CountNativeContexts(heap())".as_ptr(),
-                        &TestWithHeapInternals_TestInternalWeakLists_Test_TestBody_kNumTestContexts.wrapping_sub(i),
+                        &(TestWithHeapInternals_TestInternalWeakLists_Test_TestBody_kNumTestContexts - i),
                         &CountNativeContexts(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -27048,9 +27042,7 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
                     &raw mut gtest_ar,
                     c"kNumTestContexts - i - 1".as_ptr(),
                     c"CountNativeContexts(heap())".as_ptr(),
-                    &TestWithHeapInternals_TestInternalWeakLists_Test_TestBody_kNumTestContexts
-                        .wrapping_sub(i)
-                        .wrapping_sub(1),
+                    &(TestWithHeapInternals_TestInternalWeakLists_Test_TestBody_kNumTestContexts - i - 1),
                     &CountNativeContexts(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -30974,7 +30966,7 @@ impl TestWithPlatformAndHeapInternals_Regress538257_Test {
                 ForceEvacuationCandidate(NormalPage::FromHeapObject(
                     (*(objects as *mut Handle<FixedArray>).offset(i as isize)).internal_op_deref_const_a21ff().base,
                 ));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             HeapInternalsBase::SimulateFullSpace(old_space);
             InvokeMajorGC(i_isolate);
@@ -31444,7 +31436,7 @@ impl HeapTest_Regress507979_Test {
         FixedArray::RightTrim(
             o1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             isolate,
-            kFixedArrayLen.wrapping_sub(1) as u32,
+            (kFixedArrayLen - 1) as u32,
         );
         let mut obj = HeapObjectIterator::Next(it);
         while !obj.is_null() {
@@ -31580,7 +31572,7 @@ impl HeapTest_Regress388880_Test {
                     WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
                 >,
             ),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             allocation_type::kYoung,
         );
         name = Factory::InternalizeString_String_(
@@ -32512,7 +32504,7 @@ pub unsafe fn AddRetainedMap(isolate: *mut Isolate, context: DirectHandle<Native
             v8_ctx,
             String_::NewFromUtf8Literal_i8_array_ref::<38, 38>(
                 v8_iso,
-                c"(function () { return {x : 10}; })();".as_ptr() as *const [i8; 38],
+                rt::literal(b"(function () { return {x : 10}; })();\0"),
                 new_string_type::kNormal,
             ),
             std::ptr::null_mut::<ScriptOrigin>(),
@@ -33931,7 +33923,7 @@ impl HeapTest_NewSpaceAllocationCounter_Test {
         // Test counter overflow.
         Heap::FreeMainThreadLinearAllocationAreas(heap);
         let max_counter: usize = usize::MAX;
-        Heap::SetNewSpaceAllocationCounterForTesting(heap, max_counter.wrapping_sub(10usize.wrapping_mul(kSize)));
+        Heap::SetNewSpaceAllocationCounterForTesting(heap, max_counter.wrapping_sub(10 * kSize));
         let mut start = Heap::NewSpaceAllocationCounter(heap);
         for _ in 0..20i32 {
             AllocateInSpace(isolate, kSize, NEW_SPACE);
@@ -34161,10 +34153,7 @@ impl HeapTest_OldSpaceAllocationCounter_Test {
         }
         // Test counter overflow.
         let max_counter: usize = usize::MAX;
-        Heap::set_old_generation_allocation_counter_at_last_gc(
-            heap,
-            max_counter.wrapping_sub(10usize.wrapping_mul(kSize)),
-        );
+        Heap::set_old_generation_allocation_counter_at_last_gc(heap, max_counter.wrapping_sub(10 * kSize));
         let mut start = Heap::OldGenerationAllocationCounter(heap);
         for _ in 0..20i32 {
             AllocateInSpace(isolate, kSize, OLD_SPACE);
@@ -35348,7 +35337,7 @@ impl HeapTestWithStressCompaction_Regress589413_Test {
                         kDefaultMode,
                     );
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -35407,7 +35396,7 @@ impl HeapTestWithStressCompaction_Regress589413_Test {
                     1,
                     N,
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
         // Force allocation from the free list.
@@ -35824,7 +35813,7 @@ impl HeapTest_Regress598319_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Start incremental marking.
         {
@@ -35965,7 +35954,7 @@ impl HeapTest_Regress598319_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Now we search for a state where we are in incremental marking and have
         // only partially marked the large object.
@@ -36146,7 +36135,7 @@ impl HeapTest_Regress598319_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -37050,13 +37039,8 @@ impl HeapTest_Regress631969_Test {
         // Allocate two strings in a fresh page and mark the page as evacuation
         // candidate.
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
-        let s1 = Factory::NewStringFromStaticChars::<10>(
-            factory,
-            c"123456789".as_ptr() as *const [i8; 10],
-            allocation_type::kOld,
-        );
-        let s2 =
-            Factory::NewStringFromStaticChars::<6>(factory, c"01234".as_ptr() as *const [i8; 6], allocation_type::kOld);
+        let s1 = Factory::NewStringFromStaticChars::<10>(factory, rt::literal(b"123456789\0"), allocation_type::kOld);
+        let s2 = Factory::NewStringFromStaticChars::<6>(factory, rt::literal(b"01234\0"), allocation_type::kOld);
         TestWithHeapInternals::ForceEvacuationCandidate(
             this as *mut TestWithHeapInternals,
             NormalPage::FromHeapObject(s1.internal_op_deref_const_a21ff().base),
@@ -39726,7 +39710,7 @@ pub unsafe fn RunOutOfMemoryIneffectiveGCRunningJS() {
     // GC, which will fail as allocation is disallowed. If the test works,
     // this should call OOMCallback and terminate without crashing.
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<MaybeLocal<Value>>(&mut Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(context, String_::NewFromUtf8Literal_i8_array_ref::<115, 115>(isolate, c"\n      var array = [];\n      for(var i = 20000; i < 40000; ++i) {\n        array.push(new Array(i));\n      }\n      ".as_ptr() as *const [i8; 115], new_string_type::kNormal), std::ptr::null_mut::<ScriptOrigin>()))), context))];
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<MaybeLocal<Value>>(&mut Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(context, String_::NewFromUtf8Literal_i8_array_ref::<115, 115>(isolate, rt::literal(b"\n      var array = [];\n      for(var i = 20000; i < 40000; ++i) {\n        array.push(new Array(i));\n      }\n      \0"), new_string_type::kNormal), std::ptr::null_mut::<ScriptOrigin>()))), context))];
     }
     rt::fatal!(V8_Fatal, c"Should not get here as OOMCallback should be called")
 }
@@ -39965,17 +39949,11 @@ impl TestWithPlatform_OutOfMemoryIneffectiveGC_Test {
                                     AnyOf_674e(
                                         t_3.p(),
                                         {
-                                            HasSubstr::<22>(
-                                                t_4.p(),
-                                                c"Reached OOM callback.".as_ptr() as *const [i8; 22],
-                                            );
+                                            HasSubstr::<22>(t_4.p(), rt::literal(b"Reached OOM callback.\0"));
                                             t_4.live()
                                         },
                                         {
-                                            HasSubstr::<21>(
-                                                t_5.p(),
-                                                c"Reached end of test.".as_ptr() as *const [i8; 21],
-                                            );
+                                            HasSubstr::<21>(t_5.p(), rt::literal(b"Reached end of test.\0"));
                                             t_5.live()
                                         },
                                     );
@@ -42577,8 +42555,8 @@ impl TestWithPlatform_HugeHeapLimit_Test {
         (*create_params).array_buffer_allocator = allocator.get();
         ResourceConstraints::ConfigureDefaults(
             &raw mut (*create_params).constraints,
-            kMemoryGB.wrapping_mul(GB as usize),
-            kMemoryGB.wrapping_mul(GB as usize),
+            kMemoryGB * GB as usize,
+            kMemoryGB * GB as usize,
         );
         let isolate = crate::include::v8_isolate::Isolate::New(create_params);
         let i_isolate = isolate as *mut Isolate;
@@ -42757,8 +42735,8 @@ impl TestWithPlatform_HeapLimit_Test {
         (*create_params).array_buffer_allocator = allocator.get();
         ResourceConstraints::ConfigureDefaults(
             &raw mut (*create_params).constraints,
-            kMemoryGB.wrapping_mul(GB as usize),
-            kMemoryGB.wrapping_mul(GB as usize),
+            kMemoryGB * GB as usize,
+            kMemoryGB * GB as usize,
         );
         let isolate = crate::include::v8_isolate::Isolate::New(create_params);
         let i_isolate = isolate as *mut Isolate;
@@ -45442,7 +45420,7 @@ pub unsafe fn TestAccessorInfo(isolate: *mut Isolate) -> DirectHandle<AccessorIn
     let name = DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
         Factory::NewStringFromStaticChars::<4>(
             Isolate::factory(isolate),
-            c"get".as_ptr() as *const [i8; 4],
+            rt::literal(b"get\0"),
             allocation_type::kYoung,
         ),
     );

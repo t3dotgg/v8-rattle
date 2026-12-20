@@ -9,7 +9,7 @@ use crate::lib::__bit_reference::__bit_reference;
 use crate::lib::__math::traits::{isinf, isinf_f64, isnan, isnan_f64};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_OffsetsProvider;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     __Cr_vector_LabelInfo_450ce, vector_BigO, vector_Line, vector_RecGroup, vector_TypeDefinition,
     vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmExport, vector_WasmFunction, vector_WasmGlobal,
@@ -417,7 +417,7 @@ pub unsafe fn PrintSignatureOneLine(
         op_shl_i8_ptr(out, c" (result ".as_ptr());
         NamesProvider::PrintValueType(names, out, Signature::<ValueType>::GetReturn(sig, i));
         op_shl_i8_ptr(out, c")".as_ptr());
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -510,7 +510,7 @@ impl FunctionBodyDisassembler {
             );
             op_shl_i8_ptr(out as *mut StringBuilder, c")".as_ptr());
             MultiLineStringBuilder::NextLine(out, Decoder::pc_offset(this as *const Decoder));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Decoder::consume_bytes(this as *mut Decoder, locals_length, c"skip".as_ptr());
         MultiLineStringBuilder::set_current_line_bytecode_offset(out, Decoder::pc_offset(this as *const Decoder));
@@ -761,11 +761,10 @@ impl ImmediatesPrinter_FullValidationTag {
         let mut pc = (*imm).table;
         let mut i: u32 = 0;
         while i <= (*imm).table_count {
-            let mut parts = Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-            let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-            Self::PrintDepthAsLabel(this, *target as i32);
-            pc = pc.offset(*length as isize);
+            let pair { first: target, second: length } =
+                Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
+            Self::PrintDepthAsLabel(this, target as i32);
+            pc = pc.offset(length as isize);
             i = i.wrapping_add(1);
         }
     }
@@ -791,21 +790,17 @@ impl ImmediatesPrinter_FullValidationTag {
             pc = pc.add(1);
             op_shl_i8_ptr(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), Self::CatchKindToString(this, kind));
             if kind == kCatch || kind == kCatchRef {
-                let mut parts =
+                let pair { first: tag, second: length } =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
                 op_shl_i8_ptr((*this).out_, c" ".as_ptr());
-                NamesProvider::PrintTagName(Self::names(this), (*this).out_, *tag, NamesProvider::kDontPrintIndex);
-                pc = pc.offset(*length as isize);
+                NamesProvider::PrintTagName(Self::names(this), (*this).out_, tag, NamesProvider::kDontPrintIndex);
+                pc = pc.offset(length as isize);
             }
-            let mut parts_2 =
+            let pair { first: target, second: length } =
                 Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-            let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
-            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
-            Self::PrintDepthAsLabel(this, *target as i32);
-            pc = pc.offset(*length as isize);
-            i = i.wrapping_add(1);
+            Self::PrintDepthAsLabel(this, target as i32);
+            pc = pc.offset(length as isize);
+            i += 1;
         }
     }
 
@@ -817,25 +812,22 @@ impl ImmediatesPrinter_FullValidationTag {
             let kind =
                 Decoder::read_u8_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"expected 1 byte".as_ptr());
             pc = pc.add(1);
-            let mut parts = Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-            let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
+            let pair { first: tag, second: length } =
+                Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
             op_shl_i8_ptr((*this).out_, c"(on ".as_ptr());
-            NamesProvider::PrintTagName(Self::names(this), (*this).out_, *tag, NamesProvider::kDontPrintIndex);
+            NamesProvider::PrintTagName(Self::names(this), (*this).out_, tag, NamesProvider::kDontPrintIndex);
             op_shl_i8_ptr((*this).out_, c" ".as_ptr());
-            pc = pc.offset(*length as isize);
+            pc = pc.offset(length as isize);
             if kind == kOnSuspend {
-                let mut parts_2 =
+                let pair { first: target, second: tlen } =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
-                let tlen = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
-                Self::PrintDepthAsLabel(this, *target as i32);
-                pc = pc.offset(*tlen as isize);
+                Self::PrintDepthAsLabel(this, target as i32);
+                pc = pc.offset(tlen as isize);
                 op_shl_i8_ptr((*this).out_, c")".as_ptr());
             } else {
                 op_shl_i8_ptr((*this).out_, c" switch)".as_ptr());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1069,11 +1061,7 @@ impl ImmediatesPrinter_FullValidationTag {
             } else {
                 op_shl_i8_ptr(
                     (*this).out_,
-                    if signbit == 1 {
-                        c" -nan:".as_ptr() as *const [i8; 7]
-                    } else {
-                        c" +nan:".as_ptr() as *const [i8; 7]
-                    } as *const i8,
+                    if signbit == 1 { rt::literal(b" -nan:\0") } else { rt::literal(b" +nan:\0") } as *const i8,
                 );
                 FunctionBodyDisassembler::PrintHexNumber((*this).owner_, (*this).out_, payload as usize);
             }
@@ -1111,11 +1099,7 @@ impl ImmediatesPrinter_FullValidationTag {
             } else {
                 op_shl_i8_ptr(
                     (*this).out_,
-                    if signbit == 1 {
-                        c" -nan:".as_ptr() as *const [i8; 7]
-                    } else {
-                        c" +nan:".as_ptr() as *const [i8; 7]
-                    } as *const i8,
+                    if signbit == 1 { rt::literal(b" -nan:\0") } else { rt::literal(b" +nan:\0") } as *const i8,
                 );
                 FunctionBodyDisassembler::PrintHexNumber((*this).owner_, (*this).out_, payload);
             }
@@ -1142,10 +1126,10 @@ impl ImmediatesPrinter_FullValidationTag {
                 let mut j: i32 = 3;
                 while j >= 0 {
                     // Little endian.
-                    let b = *(&raw mut (*imm).value as *mut u8).offset(i.wrapping_mul(4).wrapping_add(j) as isize);
+                    let b = *(&raw mut (*imm).value as *mut u8).offset((i * 4).wrapping_add(j) as isize);
                     op_shl((*this).out_, *(kUpperHexChars.p() as *const i8).offset((b as i32 >> 4) as isize));
                     op_shl((*this).out_, *(kUpperHexChars.p() as *const i8).offset((b & 0xF) as isize));
-                    j = j.wrapping_sub(1);
+                    j -= 1;
                 }
             }
         }
@@ -1447,7 +1431,7 @@ impl ModuleDisassembler {
                     StructType::field(stype, i),
                 );
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c")".as_ptr());
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*type_).kind == TypeDefinition::kFunction {
             let sig = (*type_).function_sig;
@@ -1872,7 +1856,7 @@ impl ModuleDisassembler {
                         elem,
                     );
                     Self::PrintInitExpression(this, &raw const entry, (*elem).type_);
-                    j = j.wrapping_add(1);
+                    j += 1;
                 }
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c")".as_ptr());
             }

@@ -21,7 +21,21 @@ pub unsafe fn __constexpr_strlen(__str: *const i8) -> usize {
 /// to a std::memcmp(...) == 0. Since we have multiple objects contiguously in memory, we can call memcmp once instead
 /// of invoking it on every object individually.
 #[inline]
-pub unsafe fn __constexpr_memcmp_equal<_Tp: Copy>(__lhs: *const _Tp, __rhs: *const _Tp, __n: __element_count) -> bool {
+pub unsafe fn __Cr___constexpr_memcmp_equal_T_T___element_count_103_d2e51<_Tp: Copy>(
+    __lhs: *const _Tp,
+    __rhs: *const _Tp,
+    __n: __element_count,
+) -> bool {
+    let count = __n;
+    rt::memcmp(__lhs as *const rt::c_void, __rhs as *const rt::c_void, count * size_of::<_Tp>()) == 0
+}
+
+#[inline]
+pub unsafe fn __Cr___constexpr_memcmp_equal_T_T___element_count_103_e11c7<_Tp: Copy>(
+    __lhs: *const _Tp,
+    __rhs: *const _Tp,
+    __n: __element_count,
+) -> bool {
     let count = __n;
     rt::memcmp(__lhs as *const rt::c_void, __rhs as *const rt::c_void, count.wrapping_mul(size_of::<_Tp>())) == 0
 }
@@ -61,6 +75,28 @@ pub unsafe fn __Cr___constexpr_memmove_T_T___element_count_207_d54c1<_Tp: Copy>(
 }
 
 #[inline]
+pub unsafe fn __Cr___constexpr_memmove_T_T___element_count_207_c4d19<_Tp: Copy>(
+    __dest: *mut _Tp,
+    __src: *mut _Tp,
+    __n: __element_count,
+) -> *mut _Tp {
+    let count = __n;
+    rt::memmove(__dest as *mut rt::c_void, __src as *const rt::c_void, count * size_of::<_Tp>());
+    __dest
+}
+
+#[inline]
+pub unsafe fn __Cr___constexpr_memmove_T_T___element_count_207_c0f4d<_Tp: Copy>(
+    __dest: *mut _Tp,
+    __src: *const _Tp,
+    __n: __element_count,
+) -> *mut _Tp {
+    let count = __n;
+    rt::memmove(__dest as *mut rt::c_void, __src as *const rt::c_void, count * size_of::<_Tp>());
+    __dest
+}
+
+#[inline]
 pub unsafe fn __Cr___constexpr_memmove_T_T___element_count_207_c1d37<_Tp: Copy, const N: usize>(
     __dest: *mut _Tp,
     __src: *const _Tp,
@@ -71,7 +107,7 @@ pub unsafe fn __Cr___constexpr_memmove_T_T___element_count_207_c1d37<_Tp: Copy, 
         rt::memmove(
             __dest as *mut rt::c_void,
             __src as *const rt::c_void,
-            count.wrapping_sub(1).wrapping_mul(size_of::<_Tp>()).wrapping_add(N),
+            (count - 1).wrapping_mul(size_of::<_Tp>()).wrapping_add(N),
         );
     }
     __dest
@@ -88,7 +124,7 @@ pub unsafe fn __Cr___constexpr_memmove_T_T___element_count_207_01237<_Tp: Copy, 
         rt::memmove(
             __dest as *mut rt::c_void,
             __src as *const rt::c_void,
-            count.wrapping_sub(1).wrapping_mul(size_of::<_Tp>()).wrapping_add(N),
+            (count - 1).wrapping_mul(size_of::<_Tp>()).wrapping_add(N),
         );
     }
     __dest

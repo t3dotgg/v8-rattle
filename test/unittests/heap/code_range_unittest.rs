@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ba7b,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::address_region::AddressRegion;
@@ -292,7 +292,7 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
         rt::local!(parts, pair<VirtualMemory, unique_ptr_BoundedPageAllocator>);
         InitializeReservationAndAllocator(parts);
         let _parts = rt::guard(parts);
-        let allocator = __Cr_get_T_610_04e97::<VirtualMemory, unique_ptr_BoundedPageAllocator>(parts);
+        let allocator = &raw mut (*parts).second;
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());
@@ -550,7 +550,7 @@ impl RedZoneTest_SplitOnce_Test {
         rt::local!(parts, pair<VirtualMemory, unique_ptr_BoundedPageAllocator>);
         InitializeReservationAndAllocator(parts);
         let _parts = rt::guard(parts);
-        let allocator = __Cr_get_T_610_04e97::<VirtualMemory, unique_ptr_BoundedPageAllocator>(parts);
+        let allocator = &raw mut (*parts).second;
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());
@@ -809,7 +809,7 @@ impl RedZoneTest_SplitAll_Test {
         rt::local!(parts, pair<VirtualMemory, unique_ptr_BoundedPageAllocator>);
         InitializeReservationAndAllocator(parts);
         let _parts = rt::guard(parts);
-        let allocator = __Cr_get_T_610_04e97::<VirtualMemory, unique_ptr_BoundedPageAllocator>(parts);
+        let allocator = &raw mut (*parts).second;
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());
@@ -892,8 +892,7 @@ impl RedZoneTest_SplitAll_Test {
                     assertion_result: AssertionResult::new_bool_0(RedZones::TryRemove(
                         &raw mut red_zones,
                         AddressRegion::new_usize(
-                            BoundedPageAllocator::begin((*allocator).op_arrow())
-                                .wrapping_add(kPageSize.wrapping_mul(i)),
+                            BoundedPageAllocator::begin((*allocator).op_arrow()).wrapping_add(kPageSize * i),
                             kPageSize,
                         ),
                     )),

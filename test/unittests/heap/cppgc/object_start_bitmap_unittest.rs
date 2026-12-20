@@ -1307,13 +1307,13 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test {
         );
         ObjectStartBitmapTest::AllocateObject(
             this as *mut ObjectStartBitmapTest,
-            ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index.wrapping_sub(1),
+            ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index - 1,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::CheckObjectAllocated(
                     this as *mut ObjectStartBitmapTest,
-                    ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index.wrapping_sub(2),
+                    ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index - 2,
                 )),
                 expected_result: false,
             };
@@ -1452,7 +1452,7 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_Lambda {
                     c"current".as_ptr(),
                     &ObjectStartBitmapTest::ObjectAddress(
                         (*this).this_ as *const ObjectStartBitmapTest,
-                        ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index.wrapping_sub(1),
+                        ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index - 1,
                     ),
                     &raw const current,
                 );
@@ -1965,7 +1965,7 @@ impl ObjectStartBitmapTest_FindHeaderNextCell_Test {
         // This white box test makes use of the fact that cells are of type uint8_t.
         let kCellSize: usize = size_of::<u8>();
         ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 0);
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, kCellSize.wrapping_sub(1));
+        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, kCellSize - 1);
         let hint = ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, kCellSize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1973,7 +1973,7 @@ impl ObjectStartBitmapTest_FindHeaderNextCell_Test {
                 &raw mut gtest_ar,
                 c"ObjectHeader(kCellSize - 1)".as_ptr(),
                 c"bitmap().FindHeader(hint)".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize.wrapping_sub(1)),
+                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize - 1),
                 &ObjectStartBitmap::FindHeader::<0>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
                     hint,
@@ -2100,7 +2100,7 @@ impl ObjectStartBitmapTest_FindHeaderSameCell_Test {
         // This white box test makes use of the fact that cells are of type uint8_t.
         let kCellSize: usize = size_of::<u8>();
         ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 0);
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, kCellSize.wrapping_sub(1));
+        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, kCellSize - 1);
         let hint = ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, kCellSize);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2108,7 +2108,7 @@ impl ObjectStartBitmapTest_FindHeaderSameCell_Test {
                 &raw mut gtest_ar,
                 c"ObjectHeader(kCellSize - 1)".as_ptr(),
                 c"bitmap().FindHeader(hint)".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize.wrapping_sub(1)),
+                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize - 1),
                 &ObjectStartBitmap::FindHeader::<0>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
                     hint,
@@ -2138,13 +2138,10 @@ impl ObjectStartBitmapTest_FindHeaderSameCell_Test {
                 &raw mut gtest_ar,
                 c"ObjectHeader(kCellSize - 1)".as_ptr(),
                 c"bitmap().FindHeader(ObjectAddress(kCellSize - 1))".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize.wrapping_sub(1)),
+                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize - 1),
                 &ObjectStartBitmap::FindHeader::<0>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
-                    ObjectStartBitmapTest::ObjectAddress(
-                        this as *const ObjectStartBitmapTest,
-                        kCellSize.wrapping_sub(1),
-                    ),
+                    ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, kCellSize - 1),
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

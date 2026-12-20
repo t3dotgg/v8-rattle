@@ -187,8 +187,8 @@ impl SnapshotImpl {
     /// The read-only snapshot is placed first, right after the header.
     #[inline]
     pub unsafe fn ReadOnlySnapshotOffset(num_contexts: i32) -> u32 {
-        ((Self::kFirstContextOffsetOffset.wrapping_add(num_contexts.wrapping_mul(kInt32Size) as u32) as isize)
-            .wrapping_add(kPointerAlignmentMask)
+        ((Self::kFirstContextOffsetOffset.wrapping_add(num_contexts.wrapping_mul(kInt32Size) as u32) as isize
+            + kPointerAlignmentMask)
             & !kPointerAlignmentMask) as u32
     }
 
@@ -628,7 +628,7 @@ impl Snapshot {
         let mut startup_ms: f64 = 0.0;
         let mut shared_heap_ms: f64 = 0.0;
         rt::local!(context_ms, vector_f64);
-        vector_f64::__Cr_ctor_usize_T_653eb(context_ms, num_contexts as usize, &0.0);
+        vector_f64::__Cr_ctor_usize_T_ba0b3(context_ms, num_contexts as usize, &0.0);
         let _context_ms = rt::guard(context_ms);
         if profile {
             ElapsedTimer::Start(&raw mut timer);
@@ -1417,7 +1417,7 @@ impl SnapshotCreatorImpl {
             );
             (*vector_SerializableContext::op_index(&raw mut (*this).contexts_, i)).handle_location =
                 std::ptr::null_mut::<usize>();
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Isolate::Exit((*this).isolate_);
         if (*this).owns_isolate_ {
@@ -1644,7 +1644,7 @@ impl SnapshotCreatorImpl {
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     global_proxy_sizes.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                         as *mut TaggedArrayBase<FixedArray, Object>,
-                    i.wrapping_sub(Self::kFirstAddtlContextIndex) as u32,
+                    (i - Self::kFirstAddtlContextIndex) as u32,
                     Smi::FromInt(HeapObject::Size(
                         NativeContext::global_proxy(
                             Self::context_at(this, i).op_arrow().internal_op_arrow_const_e867b().op_arrow(),

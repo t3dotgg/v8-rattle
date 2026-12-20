@@ -27,7 +27,7 @@ use crate::lib::__tree::{
     __tree_iterator_c4b4, __tree_node_4bde, __tree_node___value_type_i32_u32_void_ptr,
     __tree_node___value_type_u32_u32_void_ptr,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_a8df9, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_a8df9, pair};
 use crate::lib::__vector::vector::{
     __Cr_vector_Entry_eddd7, __Cr_vector_LabelInfo_450ce, vector_BigO, vector_ElementOfImplCorpusType, vector_JsType,
     vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmFunction, vector_WasmGlobal,
@@ -589,59 +589,53 @@ impl ExtendedFunctionDis {
             );
             return;
         }
-        let mut parts = Decoder::read_u32v_FullValidationTag(
+        let pair { first: mut entries, second: length } = Decoder::read_u32v_FullValidationTag(
             this as *mut Decoder,
             (*(this as *mut Decoder)).pc_,
             c"LEB32".as_ptr(),
         );
-        let entries = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-        Self::PrintHexBytes(this, out as *mut StringBuilder, *length, (*(this as *mut Decoder)).pc_, 4);
+        Self::PrintHexBytes(this, out as *mut StringBuilder, length, (*(this as *mut Decoder)).pc_, 4);
         op_shl_i8_ptr(
-            op_shl_u32(op_shl_i8_ptr(out as *mut StringBuilder, c" // ".as_ptr()), *entries),
+            op_shl_u32(op_shl_i8_ptr(out as *mut StringBuilder, c" // ".as_ptr()), entries),
             c" entries in locals list".as_ptr(),
         );
-        (*(this as *mut Decoder)).pc_ = (*(this as *mut Decoder)).pc_.offset(*length as isize);
+        (*(this as *mut Decoder)).pc_ = (*(this as *mut Decoder)).pc_.offset(length as isize);
         MultiLineStringBuilder::NextLine(out, Decoder::pc_offset(this as *const Decoder));
         while {
-            let v_1 = *entries;
-            *entries = v_1.wrapping_sub(1);
-            v_1
+            let v_2 = entries;
+            entries = v_2.wrapping_sub(1);
+            v_2
         } > 0
         {
-            let mut parts_2 = Decoder::read_u32v_FullValidationTag(
+            let pair { first: count, second: count_length } = Decoder::read_u32v_FullValidationTag(
                 this as *mut Decoder,
                 (*(this as *mut Decoder)).pc_,
                 c"LEB32".as_ptr(),
             );
-            let count = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
-            let count_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
-            let mut parts_3 = read_value_type_FullValidationTag(
+            let pair { first: mut type_, second: type_length } = read_value_type_FullValidationTag(
                 this as *mut Decoder,
-                (*(this as *mut Decoder)).pc_.offset(*count_length as isize),
+                (*(this as *mut Decoder)).pc_.offset(count_length as isize),
                 WasmEnabledFeatures::All(),
                 (*this).base.base.detected_,
             );
-            let type_ = __Cr_get_T_610_8d36b::<ValueType, u32>(&raw mut parts_3);
-            let type_length = __Cr_get_T_610_04e97::<ValueType, u32>(&raw mut parts_3);
-            Populate_ValueType_ptr(type_, (*this).base.base.module_);
+            Populate_ValueType_ptr(&raw mut type_, (*this).base.base.module_);
             Self::PrintHexBytes(
                 this,
                 out as *mut StringBuilder,
-                (*count_length).wrapping_add(*type_length),
+                count_length.wrapping_add(type_length),
                 (*(this as *mut Decoder)).pc_,
                 4,
             );
             op_shl_i8_ptr(
                 op_shl_i8_ptr(
-                    op_shl_u32(op_shl_i8_ptr(out as *mut StringBuilder, c" // ".as_ptr()), *count),
-                    if *count != 1 { c" locals".as_ptr() } else { c" local".as_ptr() },
+                    op_shl_u32(op_shl_i8_ptr(out as *mut StringBuilder, c" // ".as_ptr()), count),
+                    if count != 1 { c" locals".as_ptr() } else { c" local".as_ptr() },
                 ),
                 c" of type ".as_ptr(),
             );
-            NamesProvider::PrintValueType((*this).base.names_, out as *mut StringBuilder, *type_);
+            NamesProvider::PrintValueType((*this).base.names_, out as *mut StringBuilder, type_);
             (*(this as *mut Decoder)).pc_ =
-                (*(this as *mut Decoder)).pc_.offset((*count_length).wrapping_add(*type_length) as isize);
+                (*(this as *mut Decoder)).pc_.offset(count_length.wrapping_add(type_length) as isize);
             MultiLineStringBuilder::NextLine(out, Decoder::pc_offset(this as *const Decoder));
         }
         // Main loop.
@@ -684,9 +678,9 @@ impl ExtendedFunctionDis {
                     MultiLineStringBuilder::line_number(out),
                     StringBuilder::length(out as *const StringBuilder),
                     {
-                        let v_2 = (*this).base.label_occurrence_index_;
-                        (*this).base.label_occurrence_index_ = v_2.wrapping_add(1);
-                        v_2
+                        let v_5 = (*this).base.label_occurrence_index_;
+                        (*this).base.label_occurrence_index_ = v_5.wrapping_add(1);
+                        v_5
                     },
                 );
             }
@@ -774,24 +768,20 @@ impl ExtendedFunctionDis {
         while (*(this as *mut Decoder)).pc_ < (*(this as *mut Decoder)).end_ && Decoder::ok(this as *const Decoder) {
             let opcode = FunctionBodyDisassembler::GetOpcode(this as *mut FunctionBodyDisassembler);
             if opcode == kExprI32Const {
-                rt::local!(imm, ImmI32Immediate);
-                ImmI32Immediate::ctor_NoValidationTag(
-                    imm,
+                let imm = ImmI32Immediate::new_NoValidationTag(
                     this as *mut Decoder,
                     (*(this as *mut Decoder)).pc_.add(1),
                     Decoder::kNoValidation,
                 );
-                InstructionStatistics::RecordImmediate(stats, opcode, (*imm).value);
+                InstructionStatistics::RecordImmediate(stats, opcode, imm.value);
             } else if opcode == kExprLocalGet || opcode == kExprGlobalGet {
-                rt::local!(imm, IndexImmediate);
-                IndexImmediate::ctor_NoValidationTag(
-                    imm,
+                let imm = IndexImmediate::new_NoValidationTag(
                     this as *mut Decoder,
                     (*(this as *mut Decoder)).pc_.add(1),
                     rt::EMPTY.as_ptr(),
                     Decoder::kNoValidation,
                 );
-                InstructionStatistics::RecordImmediate(stats, opcode, (*imm).index as i32);
+                InstructionStatistics::RecordImmediate(stats, opcode, imm.index as i32);
             }
             let length = <WasmDecoder<Decoder_FullValidationTag>>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
                 this as *mut WasmDecoder<Decoder_FullValidationTag>,
@@ -1578,8 +1568,8 @@ impl FunctionStatistics {
         let mut i: usize = 0;
         while i < vector_ElementOfImplCorpusType::size(&raw const (*this).buckets_) {
             let lower = i.wrapping_mul((*this).bucket_size_);
-            let upper = i.wrapping_add(1).wrapping_mul((*this).bucket_size_).wrapping_sub(1);
-            let last = i.wrapping_add(1) == vector_ElementOfImplCorpusType::size(&raw const (*this).buckets_);
+            let upper = (i + 1).wrapping_mul((*this).bucket_size_).wrapping_sub(1);
+            let last = i + 1 == vector_ElementOfImplCorpusType::size(&raw const (*this).buckets_);
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_i8_char_traits_i8(out, setw(max_w)), lower),
                 c" - ".as_ptr(),
@@ -1610,7 +1600,7 @@ impl FunctionStatistics {
                 ),
                 c"%)\n".as_ptr(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8(
             ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(out, c"Total function count: ".as_ptr()), fct_count),
@@ -1619,7 +1609,7 @@ impl FunctionStatistics {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(out, c"Average size per function: ".as_ptr()),
-                rt::div((*this).total_bytes_, fct_count),
+                (*this).total_bytes_ / fct_count,
             ),
             c" bytes\n".as_ptr(),
         );
@@ -1921,7 +1911,7 @@ impl FormatConverter {
             );
             while name_len < kMinNameLength {
                 op_shl_char_traits_i8_i8_ptr((*this).out_, c" ".as_ptr());
-                name_len = name_len.wrapping_add(1);
+                name_len += 1;
             }
             let length = WasmSectionIterator::section_length(&raw const it);
             op_shl_char_traits_i8_i8_ptr(
@@ -2125,7 +2115,7 @@ impl FormatConverter {
                     c"\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_u32(op_shl_char_traits_i8_i8_ptr((*this).out_, c"\n".as_ptr()), num_arrays),
@@ -2157,7 +2147,7 @@ impl FormatConverter {
                     c" fields\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_u32(op_shl_char_traits_i8_i8_ptr((*this).out_, c"\n".as_ptr()), num_funcs),
@@ -2181,7 +2171,7 @@ impl FormatConverter {
                     c" parameters\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         op_shl_char_traits_i8_i8_ptr((*this).out_, c"\n".as_ptr());
         let mut i: usize = 0;
@@ -2202,7 +2192,7 @@ impl FormatConverter {
                     c" results\n".as_ptr(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2593,13 +2583,13 @@ impl FormatConverter {
                 }
             }
             if c == b',' as i32 {
-                vector_JsType::__Cr_push_back_T_780bf(output_bytes, value as u8);
+                vector_JsType::__Cr_push_back_T_65ae3(output_bytes, value as u8);
                 state = kBeforeValue;
                 value = 0;
                 continue;
             }
             if c == b']' as i32 {
-                vector_JsType::__Cr_push_back_T_780bf(output_bytes, value as u8);
+                vector_JsType::__Cr_push_back_T_65ae3(output_bytes, value as u8);
                 return if vector_JsType::size(output_bytes) > 8 {
                     format_converter_parse_literal_result::kSuccess
                 } else {
@@ -2619,7 +2609,7 @@ impl FormatConverter {
                 continue;
             }
             let v: i32 = if c >= b'0' as i32 && c <= b'9' as i32 {
-                c.wrapping_sub(b'0' as i32)
+                c - b'0' as i32
             } else if state == kHex && (c | 0x20) >= b'a' as i32 && (c | 0x20) <= b'f' as i32 {
                 // Setting the "0x20" bit maps uppercase onto lowercase letters.
                 (c | 0x20).wrapping_sub(b'a' as i32).wrapping_add(10)
@@ -2749,10 +2739,8 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut Options)
             (*options).action = action::kInstructionStats;
         } else if strcmp(*argv.offset(i as isize), c"--function-stats".as_ptr()) == 0 {
             (*options).action = action::kFunctionStats;
-            if i < argc.wrapping_sub(1)
-                && ParseInt(*argv.offset(i.wrapping_add(1) as isize), &raw mut (*options).fct_bucket_size)
-            {
-                i = i.wrapping_add(1);
+            if i < argc - 1 && ParseInt(*argv.offset((i + 1) as isize), &raw mut (*options).fct_bucket_size) {
+                i += 1;
                 if (*options).fct_bucket_size <= 0 {
                     op_shl_char_traits_i8_i8_ptr(
                         cerr.p(),
@@ -2761,10 +2749,8 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut Options)
                     return PrintHelp(argv);
                 }
             }
-            if i < argc.wrapping_sub(1)
-                && ParseInt(*argv.offset(i.wrapping_add(1) as isize), &raw mut (*options).fct_bucket_count)
-            {
-                i = i.wrapping_add(1);
+            if i < argc - 1 && ParseInt(*argv.offset((i + 1) as isize), &raw mut (*options).fct_bucket_count) {
+                i += 1;
                 if (*options).fct_bucket_count <= 0 {
                     op_shl_char_traits_i8_i8_ptr(
                         cerr.p(),
@@ -2783,7 +2769,7 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut Options)
             (*options).action = action::kMjsunit;
         } else if strcmp(*argv.offset(i as isize), c"--single-wat".as_ptr()) == 0 {
             (*options).action = action::kSingleWat;
-            if i == argc.wrapping_sub(1)
+            if i == argc - 1
                 || !ParseInt(
                     *argv.offset({
                         i = i.wrapping_add(1);
@@ -2801,7 +2787,7 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut Options)
             }
         } else if strcmp(*argv.offset(i as isize), c"--single-hexdump".as_ptr()) == 0 {
             (*options).action = action::kSingleHexdump;
-            if i == argc.wrapping_sub(1)
+            if i == argc - 1
                 || !ParseInt(
                     *argv.offset({
                         i = i.wrapping_add(1);
@@ -2819,7 +2805,7 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut Options)
         } else if strcmp(*argv.offset(i as isize), c"--strip".as_ptr()) == 0 {
             (*options).action = action::kStrip;
         } else if strcmp(*argv.offset(i as isize), c"-o".as_ptr()) == 0 {
-            if i == argc.wrapping_sub(1) {
+            if i == argc - 1 {
                 return PrintHelp(argv);
             }
             i = i.wrapping_add(1);
@@ -2827,7 +2813,7 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut Options)
         } else if strncmp(*argv.offset(i as isize), c"-o=".as_ptr(), 3) == 0 {
             (*options).output = (*argv.offset(i as isize)).add(3);
         } else if strcmp(*argv.offset(i as isize), c"--output".as_ptr()) == 0 {
-            if i == argc.wrapping_sub(1) {
+            if i == argc - 1 {
                 return PrintHelp(argv);
             }
             i = i.wrapping_add(1);

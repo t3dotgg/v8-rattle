@@ -727,11 +727,7 @@ impl AssemblerX64Test_AssemblerX64ImulOperation_Test {
         result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 0x100000000, 0x100000000);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, result);
         rt::check!(_cmp, V8_Fatal, c"1 == result");
-        result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(
-            &raw mut f,
-            0x100000000isize.wrapping_neg(),
-            0x100000000,
-        );
+        result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, -0x100000000, 0x100000000);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, result);
         rt::check!(_cmp, V8_Fatal, c"-1 == result");
     }
@@ -2079,7 +2075,7 @@ impl AssemblerX64Test_AssemblerX64MemoryOperands_Test {
         let kStackElementSize: i32 = 8;
         Assembler::movq_Register_Operand(masm, rax, {
             rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, rbp, (-3i32).wrapping_mul(kStackElementSize));
+            Operand::ctor_Register_i32(v_1, rbp, -3 * kStackElementSize);
             *v_1
         });
         Assembler::popq_Register(masm, arg2);
@@ -2356,7 +2352,7 @@ impl AssemblerX64Test_AssemblerX64LoopImmediates_Test {
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(0x11FEED00));
         Assembler::jmp_Label_ptr(masm, &raw mut Loop2_test, Label::kFar);
         Assembler::bind(masm, &raw mut Loop2_body);
-        Assembler::addq_Register_Immediate(masm, rax, Immediate::new(0x1100i32.wrapping_neg()));
+        Assembler::addq_Register_Immediate(masm, rax, Immediate::new(-0x1100));
         Assembler::bind(masm, &raw mut Loop2_test);
         Assembler::cmpq_Register_Immediate(masm, rax, Immediate::new(0x11FE8000));
         Assembler::j_Label_ptr(masm, greater, &raw mut Loop2_body, Label::kFar);
@@ -3092,7 +3088,7 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo<Value>) {
             ))),
         );
         Assembler::shlq_Register(masm, rax, Immediate::new(0x20));
-        i = i.wrapping_add(1);
+        i += 1;
         Assembler::orq_Register_Immediate(
             masm,
             rax,

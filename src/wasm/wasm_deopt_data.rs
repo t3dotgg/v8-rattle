@@ -25,14 +25,14 @@ impl WasmDeoptView {
             .deopt_data_
             .op_add(size_of::<WasmDeoptData>())
             .op_add((*this).base_data_.translation_array_size as usize)
-            .op_add(size_of::<WasmDeoptEntry>().wrapping_mul((*this).base_data_.entry_count as usize));
+            .op_add(size_of::<WasmDeoptEntry>() * (*this).base_data_.entry_count as usize);
         let mut i: u32 = 0;
         while i < (*this).base_data_.num_deopt_literals {
             base_Vector_d161b::<u8>::op_add_assign(
                 &raw mut buffer,
                 DeoptimizationLiteral::Read(buffer, vector_DeoptimizationLiteral::data(ret).offset(i as isize)),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_deopt_literals);
     }
@@ -59,7 +59,7 @@ impl WasmDeoptDataProcessor {
             deopt_literals as *const __Cr_deque_ed089<DeoptimizationLiteral>,
         ) as u32;
         data.translation_array_size = translation_array.size() as u32;
-        let translation_array_byte_size = translation_array.size().wrapping_mul(size_of::<u8>());
+        let translation_array_byte_size = translation_array.size() * size_of::<u8>();
         let deopt_entries_byte_size = deopt_entries.size().wrapping_mul(size_of::<WasmDeoptEntry>());
         let deopt_literals_byte_size = accumulate_ec20(
             __Cr_deque_ed089::<DeoptimizationLiteral>::begin_const(
@@ -219,9 +219,7 @@ impl WasmDeoptView {
             .begin()
             .add(size_of::<WasmDeoptData>())
             .offset((*this).base_data_.translation_array_size as isize);
-        ReadUnalignedValue_WasmDeoptEntry(
-            begin.add(size_of::<WasmDeoptEntry>().wrapping_mul(deopt_index as usize)) as usize
-        )
+        ReadUnalignedValue_WasmDeoptEntry(begin.add(size_of::<WasmDeoptEntry>() * deopt_index as usize) as usize)
     }
 }
 

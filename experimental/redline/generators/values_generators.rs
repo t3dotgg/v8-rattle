@@ -3367,8 +3367,7 @@ pub unsafe fn DataViewOp(
                     {
                         <basic_string<i8>>::ctor_0(
                             t_2.p(),
-                            if is_set { c"set".as_ptr() as *const [i8; 4] } else { c"get".as_ptr() as *const [i8; 4] }
-                                as *const i8,
+                            if is_set { rt::literal(b"set\0") } else { rt::literal(b"get\0") } as *const i8,
                             rt::zeroed!(allocator<i8>),
                         );
                         t_2.live()
@@ -3841,7 +3840,7 @@ pub unsafe fn JitAccess(
     let mut k: i32 = 0;
     while k < Tunable::AsInt(kResizableBufferJitWarmupCalls.p()) {
         JitAccess_Lambda::call(&raw const call);
-        k = k.wrapping_add(1);
+        k += 1;
     }
     {
         let mut t_7 = rt::room!([*mut Expression; 1]);
@@ -5578,7 +5577,7 @@ pub unsafe fn MaybeInsertGcNative(ctx: *mut GenContext, cg: *mut CodeGen, body: 
     // Before a final return, so that the call runs.
     let mut end = __Cr_vector_Statement_ptr_35b77::size(body);
     if end > 0 && (**__Cr_vector_Statement_ptr_35b77::back(body)).base.Is::<{ ReturnStatement::kKind }>() {
-        end = end.wrapping_sub(1);
+        end -= 1;
     }
     __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_500a3(
         body,

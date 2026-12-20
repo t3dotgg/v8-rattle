@@ -5,8 +5,9 @@
 // From include/cppgc/internal/gc-info.h
 
 use crate::include::cppgc::internal::gc_info::{
-    GCInfo, GCInfoTableSection, GCInfoTrait, GCInfoTrait_CompactableHolder_10, GCInfoTrait_CompactableHolder_3,
-    GCInfoTrait_GCedWithInlinedArray_Large, GCInfoTrait_GCedWithInlinedArray_Small, gc_info_section,
+    GCInfo, GCInfoTableSection, GCInfoTrait, GCInfoTrait_CompactableHolder_1, GCInfoTrait_CompactableHolder_10,
+    GCInfoTrait_CompactableHolder_3, GCInfoTrait_GCedWithInlinedArray_Large, GCInfoTrait_GCedWithInlinedArray_Small,
+    gc_info_section,
 };
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
@@ -17,7 +18,6 @@ use crate::test_::unittests::heap::cppgc::allocation_unittest::{
     LargeObjectCheckingPayloadForZeroMemory, LargeSampledObject, MovableSampledGCed, MovableSampledHolder,
     SampledObject,
 };
-use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder;
 use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
     ConcurrentlyTraceable, GCedHolder, GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTableBacking,
     WeakTableHolder,
@@ -73,9 +73,9 @@ use crate::test_::unittests::heap::cppgc::workloads_unittest::{
 use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{GCedWithInlinedArray, ParentWithMixinPointer};
 use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
-    BaseWithoutName, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue, ExternalData,
-    ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef, GCedWithTracedReference,
-    GCedWithWeakMember, WrappedContext,
+    BaseWithoutName, CompactableHolder, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue,
+    ExternalData, ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef,
+    GCedWithTracedReference, GCedWithWeakMember, WrappedContext,
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject, Wrappable,
@@ -210,7 +210,7 @@ impl GCInfoTrait_CompactableHolder_10 {
     }
 }
 
-impl GCInfoTrait<CompactableHolder<1>> {
+impl GCInfoTrait_CompactableHolder_1 {
     #[inline(always)]
     pub unsafe fn internal_Index_8dfdd() -> u16 {
         GCInfoTableSection::Index(GCInfoTrait_CompactableHolder_1_gc_info.p())
@@ -1206,7 +1206,7 @@ impl GCInfoTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_
     }
 }
 
-impl GCInfoTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder> {
+impl GCInfoTrait<CompactableHolder> {
     #[inline(always)]
     pub unsafe fn internal_Index_86952() -> u16 { GCInfoTableSection::Index(GCInfoTrait_CompactableHolder_gc_info.p()) }
 }

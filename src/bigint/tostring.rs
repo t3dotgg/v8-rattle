@@ -49,8 +49,8 @@ pub unsafe fn digit_pow(mut base: usize, mut exponent: usize) -> usize {
 pub unsafe fn BasecaseFixedLast_10(mut chunk: usize, mut out: *mut i8) -> *mut i8 {
     while chunk != 0 {
         out = out.sub(1);
-        *out = (b'0' as usize).wrapping_add(chunk % 10) as i8;
-        chunk = chunk / 10;
+        *out = (b'0' as usize + chunk % 10) as i8;
+        chunk /= 10;
     }
     out
 }
@@ -75,22 +75,22 @@ pub unsafe fn DivideByMagic_10(mut rest: RWDigits, mut input: Digits, mut output
     } > 0
     {
         let d = Digits::op_index(&raw mut input, i);
-        let upper = remainder.wrapping_shl(kHalfDigitBits as u32) | d.wrapping_shr(kHalfDigitBits as u32);
+        let upper = (remainder << kHalfDigitBits) | (d >> kHalfDigitBits);
         let u_result = upper / chunk_divisor;
         remainder = upper % chunk_divisor;
-        let lower = remainder.wrapping_shl(kHalfDigitBits as u32) | (d & kHalfDigitMask);
+        let lower = (remainder << kHalfDigitBits) | (d & kHalfDigitMask);
         let l_result = lower / chunk_divisor;
         remainder = lower % chunk_divisor;
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut rest, i),
-            u_result.wrapping_shl(kHalfDigitBits as u32) | l_result,
+            (u_result << kHalfDigitBits) | l_result,
         );
     }
     // {remainder} is now the current chunk to be written out.
     for _ in 0..chunk_chars {
         output = output.sub(1);
-        *output = (b'0' as usize).wrapping_add(remainder % 10) as i8;
-        remainder = remainder / 10;
+        *output = (b'0' as usize + remainder % 10) as i8;
+        remainder /= 10;
     }
     output
 }
@@ -206,7 +206,7 @@ impl ToStringFormatter {
             out = out.sub(1);
             *out = *(kConversionChars.p() as *const i8).add(rt::rem(digit, (*this).radix_ as usize));
             digit = rt::div(digit, (*this).radix_ as usize);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         out
     }
@@ -263,7 +263,7 @@ impl ToStringFormatter {
                 digit = digit.wrapping_shr(bits_per_char as u32);
                 available_bits = available_bits.wrapping_sub(bits_per_char);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Take any leftover bits from the last iteration into account.
         let msd = Digits::msd(&raw mut (*this).digits_);
@@ -622,7 +622,7 @@ impl ToStringFormatter {
             let mut i: u32 = 1;
             while i < Digits::len(&raw mut right.base.base) {
                 RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut right.base, i), 0);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             let mut scratch =

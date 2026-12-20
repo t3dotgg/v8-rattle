@@ -19,6 +19,8 @@ use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kFreeLis
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 
+const _: () = assert!(kAllocationGranularity % size_of::<HeapObjectHeader>() == 0);
+
 impl HeapObjectHeader {
     pub unsafe fn CheckApiConstants(this: *mut Self) {
         const { assert!(kFullyConstructedBitMask as i32 == BitField_bool_15_1_u16::base_kMask_783fb as i32) };
@@ -112,7 +114,14 @@ impl HeapObjectHeader {
         // Essentially, gets optimized to >> 1.
         BitField_usize_1_15_u16::base_encode_usize_114db(size / kAllocationGranularity)
     }
+}
 
+const _: () = assert!(
+    kAllocationGranularity == size_of::<HeapObjectHeader>(),
+    "sizeof(HeapObjectHeader) must match allocation granularity to guarantee alignment"
+);
+
+impl HeapObjectHeader {
     #[inline]
     pub unsafe fn internal_FromObject_void_ptr_e86a1(object: *mut rt::c_void) -> *mut Self {
         (object as *mut u8).offset((size_of::<Self>() as isize).wrapping_neg()) as *mut Self

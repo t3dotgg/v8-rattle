@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_MaglevCompilationInfo, unique_ptr_MaglevCompilationJob, unique_ptr_MaglevPipelineStatistics,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair_MaybeHandle_Code_BailoutReason;
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_a99ed, __Cr_source_location___impl_value_b9e5e, source_location,
 };
@@ -290,12 +290,11 @@ impl MaglevCompilationJob {
     pub unsafe fn FinalizeJobImpl(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
         Self::BeginPhaseKind(this, c"V8.MaglevFinalizeJob".as_ptr());
         let mut code = Handle::<Code>::new();
-        let mut parts = MaglevCompiler::GenerateCode(isolate, Self::info(this));
-        let maybe_code = __Cr_get_T_610_8d36b::<MaybeHandle<Code>, BailoutReason>(&raw mut parts);
-        let bailout_reason = __Cr_get_T_610_04e97::<MaybeHandle<Code>, BailoutReason>(&raw mut parts);
-        if !(*maybe_code).internal_ToHandle_T_const_64_1503d(&raw mut code) {
+        let pair_MaybeHandle_Code_BailoutReason { first: maybe_code, second: bailout_reason } =
+            MaglevCompiler::GenerateCode(isolate, Self::info(this));
+        if !maybe_code.internal_ToHandle_T_const_64_1503d(&raw mut code) {
             Self::EndPhaseKind(this);
-            (*this).bailout_reason_ = *bailout_reason;
+            (*this).bailout_reason_ = bailout_reason;
             return CompilationJob::FAILED;
         }
         // Functions with many inline candidates are sensitive to correct call
@@ -347,7 +346,7 @@ impl MaglevCompilationJob {
                     &JSHeapBroker::target_native_context(MaglevCompilationInfo::broker(Self::info(this))),
                 )),
                 DirectHandle::<Code>::internal_new_T_674_f08ef(code),
-                base_VectorOf_T_256_5c07f::<Handle<Map>, 8, 64>(maps).to_Vector_const_Handle_Map_Handle_Map(),
+                base_VectorOf_T_256_5c07f::<Handle<Map>, 8>(maps).to_Vector_const_Handle_Map_Handle_Map(),
             );
         }
         Self::EndPhaseKind(this);

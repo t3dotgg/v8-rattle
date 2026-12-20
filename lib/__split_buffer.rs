@@ -9,13 +9,16 @@
 //
 // From third_party/libc++/src/include/__split_buffer
 
-use crate::lib::__algorithm::move_::{__Cr_move__T_T_T_118_aa873, __Cr_move__T_T_T_118_e2d17, __Cr_move__T_T_T_118_f980f};
+use crate::lib::__algorithm::move_::{
+    __Cr_move__T_T_T_118_aa873, __Cr_move__T_T_T_118_e2d17, __Cr_move__T_T_T_118_f980f, __Cr_move__T_T_T_118_fe517,
+};
 use crate::lib::__algorithm::move_backward::{__Cr_move_backward_T_T_T_128_95c83, __Cr_move_backward_T_T_T_128_c8c41};
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_400bf;
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocate_at_least::{
-    __Cr___allocate_at_least_T_usize_45_a23df, __Cr___allocate_at_least_T_usize_45_d375d, __allocation_result,
+    __Cr___allocate_at_least_T_usize_45_7b1e9, __Cr___allocate_at_least_T_usize_45_a23df,
+    __Cr___allocate_at_least_T_usize_45_d375d, __allocation_result,
 };
 use crate::lib::__memory::allocator::{
     allocator, allocator_pair_usize_const_i8_ptr, allocator_pair_usize_usize_ptr, allocator_string_view,
@@ -24,6 +27,7 @@ use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::uninitialized_algorithms::{
     __Cr___uninitialized_allocator_relocate_T_T_T_T_402_9d3c7,
+    __Cr___uninitialized_allocator_relocate_T_T_T_T_402_bff0f,
     __Cr___uninitialized_allocator_relocate_T_T_T_T_402_f3133, __uninitialized_allocator_relocate_921f,
 };
 use crate::lib::__memory::unique_ptr::{
@@ -540,6 +544,7 @@ use crate::lib::__utility::pair::{
     __Cr_pair_u32_UnresolvedForwardRef_a616e, pair_1640, pair_41d9, pair_9527, pair_Global_Context_const_i8_ptr,
     pair_Handle_Object_Handle_Object, pair_JSDispatchHandle_u16, pair_Literal_ptr_7e99, pair_Literal_ptr_f5fa,
     pair_Tagged_String__i32, pair_a11d, pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd,
+    pair_u32_CallTargetVector,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{vector_DeserializationUnit, vector_Part, vector_ValueType};
@@ -563,8 +568,6 @@ use crate::src::ast::ast::{FunctionLiteral, VariableProxy};
 use crate::src::base::discriminated_union::DiscriminatedUnion_f0d8;
 #[cfg(feature = "v8")]
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
-#[cfg(feature = "v8")]
-use crate::src::base::small_vector::CallTargetVector;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
@@ -1121,7 +1124,9 @@ impl<T: Copy> __Cr___split_buffer_pointer_layout_dd893<*mut T> {
     }
 
     #[inline]
-    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator<*mut T> { this as *mut allocator<*mut T> }
+    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator<*mut T> {
+        &raw mut (*this).__front_cap_ as *mut allocator<*mut T>
+    }
 
     #[inline]
     pub unsafe fn __set_data(this: *mut Self, __new_first: *mut *mut T) { (*this).__front_cap_ = __new_first; }
@@ -2171,8 +2176,10 @@ pub type __split_buffer_size_layout_d024 =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_pair_u32_u32_7662, pair<u32, u32>>;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_size_layout_ddd7 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_26ba, pair<u32, CallTargetVector>>;
+pub type __split_buffer_size_layout_ddd7 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<pair_u32_CallTargetVector>,
+    pair_u32_CallTargetVector,
+>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_082a = __Cr___split_buffer_size_layout_1fc79<
@@ -5590,7 +5597,9 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __Cr___split_buffer_size_layout_1fc79<_Split
     pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
 
     #[inline]
-    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator<_Tp> { this as *mut allocator<_Tp> }
+    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator<_Tp> {
+        &raw mut (*this).__front_cap_ as *mut allocator<_Tp>
+    }
 
     #[inline]
     pub unsafe fn __set_data(this: *mut Self, __new_first: *mut _Tp) { (*this).__front_cap_ = __new_first; }
@@ -5652,7 +5661,28 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __Cr___split_buffer_size_layout_1fc79<_Split
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_f3133::<allocator<_Tp>, _Tp>(
-            this as *mut allocator<_Tp>,
+            &raw mut (*this).__front_cap_ as *mut allocator<_Tp>,
+            *__first,
+            last,
+            new_begin,
+        );
+        Self::__set_valid_range(this, new_begin, Self::end(this));
+        *__n = 0;
+        Self::__swap_layouts(this, __first, __n, __capacity);
+        (*this).__front_cap_ = (*this).__begin_;
+    }
+
+    #[inline]
+    pub unsafe fn __Cr___relocate_T_usize_ref_usize_ref_79977(
+        this: *mut Self,
+        __first: *mut *mut _Tp,
+        __n: *mut usize,
+        __capacity: *mut usize,
+    ) {
+        let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
+        let last = (*__first).add(*__n);
+        __Cr___uninitialized_allocator_relocate_T_T_T_T_402_bff0f::<_Tp>(
+            &raw mut (*this).__front_cap_ as *mut allocator<_Tp>,
             *__first,
             last,
             new_begin,
@@ -5685,7 +5715,7 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __Cr___split_buffer_size_layout_1fc79<_Split
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_f3133::<allocator<_Tp>, _Tp>(
-            this as *mut allocator<_Tp>,
+            &raw mut (*this).__front_cap_ as *mut allocator<_Tp>,
             __pivot,
             last,
             Self::end(this),
@@ -5695,7 +5725,7 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __Cr___split_buffer_size_layout_1fc79<_Split
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_f3133::<allocator<_Tp>, _Tp>(
-            this as *mut allocator<_Tp>,
+            &raw mut (*this).__front_cap_ as *mut allocator<_Tp>,
             *__first,
             __pivot,
             new_begin,
@@ -5794,7 +5824,7 @@ impl<T: Copy>
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_1a4a9::<T>(
-            this as *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             *__first,
             last,
             new_begin,
@@ -5818,7 +5848,7 @@ impl<T: Copy>
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_1a4a9::<T>(
-            this as *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             __pivot,
             last,
             Self::end(this),
@@ -5828,7 +5858,7 @@ impl<T: Copy>
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_1a4a9::<T>(
-            this as *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             *__first,
             __pivot,
             new_begin,
@@ -5853,7 +5883,7 @@ impl<_Tp: Copy> __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_9d3c7::<_Tp>(
-            this as *mut allocator<_Tp>,
+            &raw mut (*this).__front_cap_ as *mut allocator<_Tp>,
             *__first,
             last,
             new_begin,
@@ -5882,7 +5912,7 @@ impl<T: Copy>
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_e3093::<T>(
-            this as *mut allocator<__Cr_list_f801f<T, allocator<T>>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<__Cr_list_f801f<T, allocator<T>>>,
             *__first,
             last,
             new_begin,
@@ -5912,7 +5942,7 @@ impl<T: Copy, U: Copy>
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_InstantiationInfo_ref::<T, U>(
-            this as *mut allocator<ParameterizedTestSuiteInfo_InstantiationInfo<T, U>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<ParameterizedTestSuiteInfo_InstantiationInfo<T, U>>,
             *__first,
             last,
             new_begin,
@@ -5936,7 +5966,7 @@ impl<T: Copy> __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<Gl
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __Cr___uninitialized_allocator_relocate_T_T_T_T_402_90275::<T>(
-            this as *mut allocator<Global<T>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Global<T>>,
             *__first,
             last,
             new_begin,
@@ -5959,7 +5989,7 @@ impl __split_buffer_size_layout_4cbd {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_921f(
-            this as *mut allocator<OS_SharedLibraryAddress>,
+            &raw mut (*this).__front_cap_ as *mut allocator<OS_SharedLibraryAddress>,
             *__first,
             last,
             new_begin,
@@ -5985,7 +6015,7 @@ impl<T: Copy>
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __Cr___uninitialized_allocator_relocate_allocator_Chunk_ref_Chunk_ptr_Chunk_ptr_Chunk_p_6fdbd::<T>(
-            this as *mut allocator<ChunkedStream_Chunk<T>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<ChunkedStream_Chunk<T>>,
             *__first,
             last,
             new_begin,
@@ -6009,7 +6039,7 @@ impl<T: Copy> __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<Co
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __Cr___uninitialized_allocator_relocate_allocator_Chunk_ref_Chunk_ptr_Chunk_ptr_Chunk_p_263cd::<T>(
-            this as *mut allocator<Collector_Chunk<T>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Collector_Chunk<T>>,
             *__first,
             last,
             new_begin,
@@ -6038,7 +6068,7 @@ impl<T: Copy>
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_JsonContinuation_ref::<T>(
-            this as *mut allocator<JsonParser_JsonContinuation<T>>,
+            &raw mut (*this).__front_cap_ as *mut allocator<JsonParser_JsonContinuation<T>>,
             *__first,
             last,
             new_begin,
@@ -6047,6 +6077,44 @@ impl<T: Copy>
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
         (*this).__front_cap_ = (*this).__begin_;
+    }
+}
+
+impl __split_buffer_size_layout_344a {
+    #[inline]
+    pub unsafe fn __Cr___relocate_with_pivot_T_T_usize_ref_usize_ref_d50b9(
+        this: *mut Self,
+        __pivot: *mut u8,
+        __first: *mut *mut u8,
+        __n: *mut usize,
+        __capacity: *mut usize,
+    ) -> *mut u8 {
+        let result = (*this).__begin_;
+        let last = (*__first).add(*__n);
+        // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
+        // buffer in a valid state.
+        __Cr___uninitialized_allocator_relocate_T_T_T_T_402_bff0f::<u8>(
+            &raw mut (*this).__front_cap_ as *mut allocator<u8>,
+            __pivot,
+            last,
+            Self::end(this),
+        );
+        let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
+        (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
+        *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
+        let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
+        __Cr___uninitialized_allocator_relocate_T_T_T_T_402_bff0f::<u8>(
+            &raw mut (*this).__front_cap_ as *mut allocator<u8>,
+            *__first,
+            __pivot,
+            new_begin,
+        );
+        (*this).__begin_ = new_begin;
+        (*this).__size_ = (*this).__size_.wrapping_add(*__n);
+        *__n = 0; // All the objects have been destroyed by relocating them.
+        Self::__swap_layouts(this, __first, __n, __capacity);
+        (*this).__front_cap_ = (*this).__begin_;
+        result
     }
 }
 
@@ -6255,9 +6323,6 @@ pub type __split_buffer_pair_u32_f64_9e20 = __Cr___split_buffer_03b59<pair<u32, 
 pub type __split_buffer_pair_u32_u8_cbd1 = __Cr___split_buffer_03b59<pair<u32, u8>>;
 
 pub type __split_buffer_pair_u32_u32_7662 = __Cr___split_buffer_03b59<pair<u32, u32>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_26ba = __Cr___split_buffer_03b59<pair<u32, CallTargetVector>>;
 
 pub type __split_buffer_3058 = __Cr___split_buffer_03b59<pair<usize, *const i8>>;
 
@@ -8124,6 +8189,43 @@ impl<_Tp: Copy> __Cr___split_buffer_03b59<_Tp> {
             __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::new(__a);
         if __cap > 0 {
             let allocation = __Cr___allocate_at_least_T_usize_45_d375d::<_Tp>(
+                __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::__get_allocator(
+                    this as *mut __Cr___split_buffer_size_layout_1fc79<Self, _Tp>,
+                ),
+                __cap,
+            );
+            __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::__set_data(
+                this as *mut __Cr___split_buffer_size_layout_1fc79<Self, _Tp>,
+                allocation.ptr,
+            );
+            __cap = allocation.count;
+        }
+        let begin = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::__front_cap(
+            this as *mut __Cr___split_buffer_size_layout_1fc79<Self, _Tp>,
+        )
+        .add(__start);
+        __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::__set_valid_range(
+            this as *mut __Cr___split_buffer_size_layout_1fc79<Self, _Tp>,
+            begin,
+            begin,
+        );
+        __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::__set_capacity(
+            this as *mut __Cr___split_buffer_size_layout_1fc79<Self, _Tp>,
+            __cap,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_ctor_usize_usize_T_7c5bb(
+        this: *mut Self,
+        mut __cap: usize,
+        __start: usize,
+        __a: allocator<_Tp>,
+    ) {
+        *(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, _Tp>) =
+            __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::new(__a);
+        if __cap > 0 {
+            let allocation = __Cr___allocate_at_least_T_usize_45_7b1e9::<_Tp>(
                 __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::__get_allocator(
                     this as *mut __Cr___split_buffer_size_layout_1fc79<Self, _Tp>,
                 ),
@@ -11350,6 +11452,64 @@ impl __Cr___split_buffer_03b59<u8> {
             );
             tx.__pos_ = tx.__pos_.add(1);
         }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __Cr_emplace_back_T_943_77523(this: *mut Self, __args: *mut u8) {
+        let mut end = __split_buffer_size_layout_344a::end(this as *mut __split_buffer_size_layout_344a);
+        if __split_buffer_size_layout_344a::__back_spare(this as *const __split_buffer_size_layout_344a) == 0 {
+            if __split_buffer_size_layout_344a::__front_spare(this as *const __split_buffer_size_layout_344a) > 0 {
+                let mut d =
+                    __split_buffer_size_layout_344a::__front_spare(this as *const __split_buffer_size_layout_344a)
+                        as isize;
+                d = d.wrapping_add(1) / 2;
+                end = __Cr_move__T_T_T_118_fe517(
+                    __split_buffer_size_layout_344a::begin(this as *mut __split_buffer_size_layout_344a),
+                    end,
+                    __split_buffer_size_layout_344a::begin(this as *mut __split_buffer_size_layout_344a)
+                        .offset(d.wrapping_neg()),
+                );
+                __split_buffer_size_layout_344a::__set_valid_range(
+                    this as *mut __split_buffer_size_layout_344a,
+                    __split_buffer_size_layout_344a::begin(this as *mut __split_buffer_size_layout_344a)
+                        .offset(d.wrapping_neg()),
+                    end,
+                );
+            } else {
+                let c: usize = 2usize
+                    .wrapping_mul(__split_buffer_size_layout_344a::capacity(
+                        this as *const __split_buffer_size_layout_344a,
+                    ))
+                    .max(1);
+                rt::local!(t, Self);
+                Self::__Cr_ctor_usize_usize_T_7c5bb(
+                    t,
+                    c,
+                    c / 4,
+                    *__split_buffer_size_layout_344a::__get_allocator(this as *mut __split_buffer_size_layout_344a),
+                );
+                let _t = rt::guard(t);
+                Self::__Cr___construct_at_end_T_T_789_ff967(
+                    t,
+                    move_iterator::<*mut u8>::new(__split_buffer_size_layout_344a::begin(
+                        this as *mut __split_buffer_size_layout_344a,
+                    )),
+                    move_iterator::<*mut u8>::new(end),
+                );
+                __split_buffer_size_layout_344a::__swap_without_allocator(
+                    this as *mut __split_buffer_size_layout_344a,
+                    t as *mut __split_buffer_size_layout_344a,
+                );
+            }
+        }
+        allocator_traits::<allocator<u8>>::__Cr_construct_T_T_T_361_17111::<allocator<u8>, u8>(
+            *__split_buffer_size_layout_344a::__get_allocator(this as *mut __split_buffer_size_layout_344a),
+            end,
+            *__args,
+        );
+        end = end.add(1);
+        __split_buffer_size_layout_344a::__set_sentinel(this as *mut __split_buffer_size_layout_344a, end);
     }
 }
 

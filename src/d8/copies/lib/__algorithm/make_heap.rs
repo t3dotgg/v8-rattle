@@ -30,7 +30,7 @@ pub unsafe fn __make_heap_6fc5(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_bde2(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }

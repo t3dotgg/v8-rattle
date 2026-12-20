@@ -39,7 +39,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_ma
 impl NoDestructor<flat_hash_map_FastTypeIdType_a1b0> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, x: *mut flat_hash_map_FastTypeIdType_a1b0) {
-        <NoDestructor_PlacementImpl<flat_hash_map_FastTypeIdType_a1b0>>::ctor_0358(&raw mut (*this).impl_, x);
+        NoDestructor_PlacementImpl::<flat_hash_map_FastTypeIdType_a1b0>::ctor_0358(&raw mut (*this).impl_, x);
     }
 
     #[inline]

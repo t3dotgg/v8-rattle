@@ -107,7 +107,7 @@ pub unsafe fn PrintSet(out: *mut ofstream, name: *const i8, set: *const UnicodeS
                 c");\n".as_ptr(),
             );
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(
         op_shl_char_traits_i8_i8_ptr(
@@ -211,7 +211,7 @@ pub unsafe fn PrintRustSet(out: *mut ofstream, name: *const i8, set: *const Unic
             ),
             c"),\n".as_ptr(),
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"];\n".as_ptr());
 }
@@ -272,7 +272,7 @@ pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
                 }
                 c = c.wrapping_add(1);
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
         // If any other character in i's equivalence class has a
         // different canonical value, then i needs special handling.  If
@@ -312,11 +312,11 @@ pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
                     rt::check!(_cmp, V8_Fatal, c"canonical == Canonicalize(c2)");
                     c2 = c2.wrapping_add(1);
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
             c = c.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     if is_rust {
         PrintRustSet(out, c"IGNORE_SET".as_ptr(), ignore);

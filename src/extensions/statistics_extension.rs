@@ -364,7 +364,7 @@ impl StatisticsExtension {
                 (*(&raw const counter_list as *const StatisticsExtension_GetCounters_StatisticsCounter).add(i)).counter,
                 (*(&raw const counter_list as *const StatisticsExtension_GetCounters_StatisticsCounter).add(i)).name,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut new_space_size: usize = 0;
         let mut new_space_available: usize = 0;
@@ -513,7 +513,7 @@ impl StatisticsExtension {
                 (*(&raw const numbers as *const StatisticsExtension_GetCounters_StatisticNumber).add(i)).number as f64,
                 (*(&raw const numbers as *const StatisticsExtension_GetCounters_StatisticNumber).add(i)).name,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         AddNumber64(
             FunctionCallbackInfo::<Value>::GetIsolate::<

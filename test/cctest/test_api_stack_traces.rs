@@ -1190,7 +1190,7 @@ pub unsafe fn StackTraceForUncaughtExceptionAndSettersListener(message: Local<Me
     );
     let stack_frame = StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 0);
     let object = Local::<Object>::v8_Cast_T_416_d5435::<Value>(value);
-    rt::check!(Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&raw const object), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<11, 11>(isolate, c"lineNumber".as_ptr() as *const [i8; 11], new_string_type::kNormal)), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&raw const stack_frame))))).v8_IsNothing_const_179c1(), V8_Fatal, c"object ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"lineNumber\"), v8::Integer::New(isolate, stack_frame->GetLineNumber())) .IsNothing()");
+    rt::check!(Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&raw const object), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<11, 11>(isolate, rt::literal(b"lineNumber\0"), new_string_type::kNormal)), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&raw const stack_frame))))).v8_IsNothing_const_179c1(), V8_Fatal, c"object ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"lineNumber\"), v8::Integer::New(isolate, stack_frame->GetLineNumber())) .IsNothing()");
 }
 
 pub unsafe fn StackTraceForUncaughtExceptionAndSettersListener_plain(p0: usize, p1: usize) {
@@ -1220,7 +1220,7 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionAndSetters() {
     CompileRun(c"throw 'exception';".as_ptr());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
     Isolate::RemoveMessageListeners(isolate, Some(StackTraceForUncaughtExceptionAndSettersListener_plain));
-    rt::check!(Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const object), Isolate::GetCurrentContext(isolate), Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<11, 11>(isolate, c"lineNumber".as_ptr() as *const [i8; 11], new_string_type::kNormal)))))), V8_Fatal, c"object ->Get(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, \"lineNumber\")) .ToLocalChecked() ->IsUndefined()");
+    rt::check!(Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const object), Isolate::GetCurrentContext(isolate), Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<11, 11>(isolate, rt::literal(b"lineNumber\0"), new_string_type::kNormal)))))), V8_Fatal, c"object ->Get(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, \"lineNumber\")) .ToLocalChecked() ->IsUndefined()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(*report_count.p(), 1);
     rt::check!(_cmp, V8_Fatal, c"report_count == 1");
 }
@@ -1962,7 +1962,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsEval() {
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_ba0b3(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
@@ -2031,7 +2031,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNewFunction() {
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_ba0b3(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
@@ -2103,7 +2103,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNestedEval() {
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 4, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_ba0b3(t_1.p(), 4, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
@@ -2286,7 +2286,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FrameLimit() {
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_ba0b3(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
@@ -2402,7 +2402,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_SkipsBuiltins() {
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 2, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_ba0b3(t_1.p(), 2, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
@@ -2466,7 +2466,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_BoundFunction() {
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_ba0b3(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
@@ -2667,7 +2667,7 @@ pub unsafe fn TestCurrentScriptData_FollowsEval() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
@@ -2772,7 +2772,7 @@ pub unsafe fn TestCurrentScriptData_FollowsNewFunction() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
@@ -2880,7 +2880,7 @@ pub unsafe fn TestCurrentScriptData_FollowsNestedEval() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).function,
@@ -3148,7 +3148,7 @@ pub unsafe fn TestCurrentScriptData_FrameLimit() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
@@ -3306,7 +3306,7 @@ pub unsafe fn TestCurrentScriptData_SkipsBuiltins() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
@@ -3412,7 +3412,7 @@ pub unsafe fn TestCurrentScriptData_BoundFunction() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
@@ -3518,7 +3518,7 @@ pub unsafe fn TestCurrentScriptData_RegExp() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
@@ -3625,7 +3625,7 @@ pub unsafe fn TestCurrentScriptData_Wasm() {
             V8_Fatal,
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,

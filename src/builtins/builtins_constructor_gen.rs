@@ -1978,7 +1978,7 @@ impl ConstructorBuiltinsAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, extension_field_done);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, extension_field_done);
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T_Zone_ptr(
+            let vars = ZoneVector::<*mut CodeAssemblerVariable>::new_T(
                 initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[offset as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                         as *const *mut CodeAssemblerVariable,

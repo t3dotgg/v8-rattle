@@ -174,7 +174,7 @@ pub unsafe fn leading_zeroes(input_num: usize) -> i32 {
 
 /// slow emulation routine for 32-bit
 #[inline(always)]
-pub unsafe fn emulu(x: u32, y: u32) -> usize { (x as usize).wrapping_mul(y as usize) }
+pub unsafe fn emulu(x: u32, y: u32) -> usize { x as usize * y as usize }
 
 #[inline(always)]
 pub unsafe fn umul128_generic(ab: usize, cd: usize, hi: *mut usize) -> usize {

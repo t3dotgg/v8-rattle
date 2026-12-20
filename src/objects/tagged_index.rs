@@ -38,6 +38,6 @@ impl TaggedIndex {
     /// Convert a value to a TaggedIndex object.
     #[inline]
     pub unsafe fn FromIntptr(value: isize) -> Tagged_TaggedIndex {
-        Tagged_TaggedIndex::new((value as usize).wrapping_shl(kSmiTagSize as u32) | kSmiTag as usize)
+        Tagged_TaggedIndex::new(((value as usize) << kSmiTagSize) | kSmiTag as usize)
     }
 }

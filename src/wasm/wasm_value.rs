@@ -32,6 +32,7 @@ use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 use crate::third_party::libc__::src::src::string::{
     to_string, to_string_f64, to_string_i32, to_string_isize, to_string_usize,
 };
+use rt::offset_of;
 
 /// A wasm value with type information.
 #[repr(C)]
@@ -342,11 +343,14 @@ impl WasmValue {
                 stringstream::ctor(stream);
                 let _stream = rt::guard(stream);
                 ostream::__Cr_op_shl_fn_912af(
-                    op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"0x".as_ptr()),
+                    op_shl_char_traits_i8_i8_ptr(
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        c"0x".as_ptr(),
+                    ),
                     Some(hex),
                 );
                 rt::local!(native_pattern, vector_JsType);
-                vector_JsType::__Cr_ctor_T_T_211_ffbdf(
+                vector_JsType::__Cr_ctor_T_T_211_f6147(
                     native_pattern,
                     &raw const (*this).bit_pattern_ as *const u8,
                     (&raw const (*this).bit_pattern_ as *const u8).add(rt::len(&raw const (*this).bit_pattern_)),
@@ -356,15 +360,26 @@ impl WasmValue {
                     vector_JsType::begin(native_pattern),
                     vector_JsType::end(native_pattern),
                 );
-                for byte in
-                    rt::values(vector_JsType::begin(native_pattern).__i_, vector_JsType::end(native_pattern).__i_)
                 {
-                    if (byte & 0xf0) == 0 {
-                        op_shl_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, b'0' as i8);
+                    for byte in
+                        rt::values(vector_JsType::begin(native_pattern).__i_, vector_JsType::end(native_pattern).__i_)
+                    {
+                        if (byte & 0xf0) == 0 {
+                            op_shl_char_traits_i8(
+                                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                b'0' as i8,
+                            );
+                        }
+                        ostream::op_shl_u32(
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            byte as u32,
+                        );
                     }
-                    ostream::op_shl_u32((stream as *mut u8).add(16) as *mut ostream, byte as u32);
                 }
-                ostream::__Cr_op_shl_fn_912af((stream as *mut u8).add(16) as *mut ostream, Some(dec));
+                ostream::__Cr_op_shl_fn_912af(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    Some(dec),
+                );
                 stringstream::str__const(ret, stream);
                 return;
             }

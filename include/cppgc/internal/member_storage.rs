@@ -41,7 +41,7 @@ pub struct CageBaseGlobal_Base {
 
 impl CageBaseGlobal_Base {
     #[inline(always)]
-    pub unsafe fn base(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn base(&self) -> *mut usize { &raw const self.cache_line as *mut usize }
 }
 
 #[repr(C)]
@@ -115,7 +115,7 @@ impl CompressedPointer {
         };
         let uptr = ptr as usize;
         // Shift the pointer and truncate.
-        let compressed = uptr.wrapping_shr(kPointerCompressionShift) as u32;
+        let compressed = (uptr >> kPointerCompressionShift) as u32;
         // Normal compressed pointers must have the MSB set. This is guaranteed by
         // the cage alignment.
         compressed
@@ -133,7 +133,7 @@ impl CompressedPointer {
         // pointers have only 1s in the base part of the address. It's also
         // important to shift the unsigned value, as otherwise it would result in
         // undefined behavior.
-        let mask = (ptr as i32 as usize).wrapping_shl(kPointerCompressionShift);
+        let mask = (ptr as i32 as usize) << kPointerCompressionShift;
         // Set the base part of the address for normal compressed pointers. Note
         // that nullptr and the sentinel value do not have 1s in the base part and
         // remain as-is in this operation.

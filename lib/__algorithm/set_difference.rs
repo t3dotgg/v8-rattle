@@ -26,7 +26,7 @@ pub unsafe fn __set_difference___less_cce6(
 ) -> __in_out_result_475a {
     while !__Cr_op_eq_T_T_bc68b::<u32>(*__first1, *__last1) && !__Cr_op_eq_T_T_bc68b::<u32>(*__first2, *__last2) {
         if (*__comp).call_u32_u32(*(*__first1).op_deref(), *(*__first2).op_deref()) {
-            back_insert_iterator::<vector_BigO>::op_assign(
+            back_insert_iterator::<vector_BigO>::__Cr_op_assign_T_6d661(
                 back_insert_iterator::<vector_BigO>::op_deref(__result),
                 *(*__first1).op_deref(),
             );

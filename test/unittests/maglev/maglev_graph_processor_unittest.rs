@@ -1240,7 +1240,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                 c"recorder.log[0]".as_ptr(),
                 c"\"First::PreProcessGraph\"".as_ptr(),
                 vector_string::op_index(&raw mut recorder.log, 0),
-                c"First::PreProcessGraph".as_ptr() as *const [i8; 23],
+                rt::literal(b"First::PreProcessGraph\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1267,7 +1267,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                 c"recorder.log[1]".as_ptr(),
                 c"\"Second::PreProcessGraph\"".as_ptr(),
                 vector_string::op_index(&raw mut recorder.log, 1),
-                c"Second::PreProcessGraph".as_ptr() as *const [i8; 24],
+                rt::literal(b"Second::PreProcessGraph\0"),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1298,7 +1298,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                     &raw mut recorder.log,
                     vector_string::size(&raw const recorder.log).wrapping_sub(2),
                 ),
-                c"Second::PostProcessGraph".as_ptr() as *const [i8; 25],
+                rt::literal(b"Second::PostProcessGraph\0"),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {

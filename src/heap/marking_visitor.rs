@@ -13,7 +13,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::opaque::{HeapObjectSizeTag, JSDispatchHandleAliasTag};
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_3247d};
-use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::globals::{
@@ -86,7 +86,9 @@ use crate::src::objects::objects_body_descriptors::{
 };
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c,
+    CppHeapPointerSlot, ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4,
+    SlotBase_CompressedObjectSlot_u32_4, SlotBase_ProtectedMaybeObjectSlot_u32_4, TrustedPointerSlot,
+    internal_kSlotDataSize_4d82c,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{
@@ -718,8 +720,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_93635(this, host, CompressedHeapObjectSlot::new_T::<CompressedMaybeObjectSlot>(slot.base), heap_object);
                 }
             }
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -760,8 +762,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_93635(this, host, CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(slot.base), heap_object);
                 }
             }
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }
@@ -793,8 +795,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
             {
                 Self::internal_ProcessWeakHeapObject_ProtectedMaybeObjectSlot_Tagged_HeapObject_ProtectedMaybeObjectSlot_Tagg_bd096(this, host, slot, heap_object);
             }
-            <SlotBase<ProtectedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<ProtectedMaybeObjectSlot, u32>,
+            SlotBase_ProtectedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_ProtectedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -1192,20 +1194,12 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let key_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
+                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                         { kEntrySize },
                         { kElementsStartIndex },
                     >(i) as u32,
                 );
-                let key = Cast_HeapObject_Object_Tagged(
-                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::KeyAt_RelaxedLoadTag::<
-                        { kEntrySize },
-                        { kElementsStartIndex },
-                    >(
-                        table.op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>, i, kRelaxedLoad
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
+                let key = Cast_HeapObject_Object_Tagged(HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_KeyAt_InternalIndex_RelaxedLoadTag_4f901::<{ kEntrySize }, { kElementsStartIndex }>(table.op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>, i, kRelaxedLoad), SourceLocation::CurrentIfDebug());
                 ConcurrentMarkingVisitor::RecordSlot_CompressedObjectSlot_1(
                     HeapVisitor::<ConcurrentMarkingVisitor>::concrete_visitor(
                         this as *mut HeapVisitor<ConcurrentMarkingVisitor>,
@@ -1275,7 +1269,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                                     &raw const key,
                                 )
                                 .first;
-                                SmallVector_Tagged_HeapObject_1::push_back(
+                                <base_SmallVector_fb147<Tagged_HeapObject, 1>>::base_push_back_T_935c9(
                                     &raw mut (*raw_hash_set_3740_iterator::op_arrow(&raw const it)).second,
                                     value,
                                 );
@@ -1956,8 +1950,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_3da42(this, host, CompressedHeapObjectSlot::new_T::<CompressedMaybeObjectSlot>(slot.base), heap_object);
                 }
             }
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -1998,8 +1992,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_3da42(this, host, CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(slot.base), heap_object);
                 }
             }
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }
@@ -2031,8 +2025,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
             {
                 Self::internal_ProcessWeakHeapObject_ProtectedMaybeObjectSlot_Tagged_HeapObject_ProtectedMaybeObjectSlot_Tagg_d646b(this, host, slot, heap_object);
             }
-            <SlotBase<ProtectedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase<ProtectedMaybeObjectSlot, u32>,
+            SlotBase_ProtectedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase_ProtectedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -2413,20 +2407,12 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let key_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
+                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                         { kEntrySize },
                         { kElementsStartIndex },
                     >(i) as u32,
                 );
-                let key = Cast_HeapObject_Object_Tagged(
-                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::KeyAt_RelaxedLoadTag::<
-                        { kEntrySize },
-                        { kElementsStartIndex },
-                    >(
-                        table.op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>, i, kRelaxedLoad
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
+                let key = Cast_HeapObject_Object_Tagged(HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_KeyAt_InternalIndex_RelaxedLoadTag_4f901::<{ kEntrySize }, { kElementsStartIndex }>(table.op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>, i, kRelaxedLoad), SourceLocation::CurrentIfDebug());
                 MainMarkingVisitor::RecordSlot_CompressedObjectSlot_1(
                     HeapVisitor::<MainMarkingVisitor>::concrete_visitor(this as *mut HeapVisitor<MainMarkingVisitor>),
                     table.base,
@@ -2492,7 +2478,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                                     &raw const key,
                                 )
                                 .first;
-                                SmallVector_Tagged_HeapObject_1::push_back(
+                                <base_SmallVector_fb147<Tagged_HeapObject, 1>>::base_push_back_T_935c9(
                                     &raw mut (*raw_hash_set_3740_iterator::op_arrow(&raw const it)).second,
                                     value,
                                 );

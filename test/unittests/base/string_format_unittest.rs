@@ -276,7 +276,7 @@ impl FormattedStringTest_SingleString_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let message = base_FormattedString_04b8e::op_shl_i8_array_ref::<4>(
             &base_FormattedString_04b8e::new(),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -284,7 +284,7 @@ impl FormattedStringTest_SingleString_Test {
                 &raw mut gtest_ar,
                 c"\"%s\"".as_ptr(),
                 c"decltype(message)::kFormat".as_ptr(),
-                c"%s".as_ptr() as *const [i8; 3],
+                rt::literal(b"%s\0"),
                 FormattedString_i8_array_kFormat.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -442,7 +442,7 @@ impl FormattedStringTest_Int_Test {
                 &raw mut gtest_ar,
                 c"\"%d\"".as_ptr(),
                 c"decltype(message)::kFormat".as_ptr(),
-                c"%d".as_ptr() as *const [i8; 3],
+                rt::literal(b"%d\0"),
                 FormattedString_i32_kFormat.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -497,7 +497,7 @@ impl FormattedStringTest_Int_Test {
                 rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    StrEq::<3>(t_8.p(), c"42".as_ptr() as *const [i8; 3]);
+                    StrEq::<3>(t_8.p(), rt::literal(b"42\0"));
                     t_8.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
@@ -663,7 +663,7 @@ impl FormattedStringTest_MaxInt_Test {
                 rt::temp!(t_6, PolymorphicMatcher<StrEqualityMatcher_string>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_5.p(), {
-                    StrEq::<11>(t_6.p(), c"2147483647".as_ptr() as *const [i8; 11]);
+                    StrEq::<11>(t_6.p(), rt::literal(b"2147483647\0"));
                     t_6.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
@@ -826,7 +826,7 @@ impl FormattedStringTest_MinInt_Test {
                 rt::temp!(t_6, PolymorphicMatcher<StrEqualityMatcher_string>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_5.p(), {
-                    StrEq::<12>(t_6.p(), c"-2147483648".as_ptr() as *const [i8; 12]);
+                    StrEq::<12>(t_6.p(), rt::literal(b"-2147483648\0"));
                     t_6.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
@@ -1015,7 +1015,7 @@ impl FormattedStringTest_SizeT_Test {
                 rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    StrEq::<3>(t_8.p(), c"42".as_ptr() as *const [i8; 3]);
+                    StrEq::<3>(t_8.p(), rt::literal(b"42\0"));
                     t_8.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
@@ -1317,15 +1317,15 @@ impl FormattedStringTest_Combination_Test {
                         &base_FormattedString_i8_array_8be71::op_shl_i32(
                             &base_FormattedString_04b8e::op_shl_i8_array_ref::<10>(
                                 &base_FormattedString_04b8e::new(),
-                                c"Expected ".as_ptr() as *const [i8; 10],
+                                rt::literal(b"Expected \0"),
                             ),
                             11,
                         ),
-                        c" got ".as_ptr() as *const [i8; 6],
+                        rt::literal(b" got \0"),
                     ),
                     42,
                 ),
-                c"!".as_ptr() as *const [i8; 2],
+                rt::literal(b"!\0"),
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1390,7 +1390,7 @@ impl FormattedStringTest_Combination_Test {
                 rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    StrEq::<20>(t_8.p(), c"Expected 11 got 42!".as_ptr() as *const [i8; 20]);
+                    StrEq::<20>(t_8.p(), rt::literal(b"Expected 11 got 42!\0"));
                     t_8.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(
@@ -1524,7 +1524,7 @@ impl FormattedStringTest_Uint32AndUint64_Test {
         let message = FormattedString_u32_i8_array::op_shl_usize(
             &FormattedString_u32::op_shl_i8_array_ref(
                 &base_FormattedString_04b8e::op_shl::<u32>(&base_FormattedString_04b8e::new(), 1),
-                c" != ".as_ptr() as *const [i8; 5],
+                rt::literal(b" != \0"),
             ),
             2,
         );
@@ -1534,7 +1534,7 @@ impl FormattedStringTest_Uint32AndUint64_Test {
                 &raw mut gtest_ar,
                 c"\"%\" \"u\" \"%s%\" \"l\" \"u\"".as_ptr(),
                 c"decltype(message)::kFormat".as_ptr(),
-                c"%u%s%lu".as_ptr() as *const [i8; 8],
+                rt::literal(b"%u%s%lu\0"),
                 FormattedString_u32_i8_array_usize_kFormat.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1589,7 +1589,7 @@ impl FormattedStringTest_Uint32AndUint64_Test {
                 rt::temp!(t_8, PolymorphicMatcher<StrEqualityMatcher_string>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6138(t_7.p(), {
-                    StrEq::<7>(t_8.p(), c"1 != 2".as_ptr() as *const [i8; 7]);
+                    StrEq::<7>(t_8.p(), rt::literal(b"1 != 2\0"));
                     t_8.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher_string>>::call_i8_ptr(

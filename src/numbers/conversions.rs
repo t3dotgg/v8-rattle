@@ -112,7 +112,7 @@ pub unsafe fn DoubleToFloat16(value: f64) -> u16 {
             // Result is not a denormal.
 
             // Remember if the result mantissa will be odd before rounding.
-            let mant_odd = in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) & 1;
+            let mant_odd = (in_ >> (kFP64MantissaBits - kFP16MantissaBits)) & 1;
             // Update the exponent and round to nearest even.
             //
             // Rounding to nearest even is handled in two parts. First, adding
@@ -122,7 +122,7 @@ pub unsafe fn DoubleToFloat16(value: f64) -> u16 {
             // mant_odd ensures ties are rounded to even.
             in_ = in_.wrapping_add(kFP64To16RebiasExponentAndRound);
             in_ = in_.wrapping_add(mant_odd);
-            in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) as u16
+            (in_ >> (kFP64MantissaBits - kFP16MantissaBits)) as u16
         }
     };
     out |= (sign >> 48) as u16;
@@ -184,7 +184,7 @@ pub unsafe fn DoubleToInteger(x: f64) -> f64 {
 /// Implements most of https://tc39.es/ecma262/#sec-toint32.
 #[inline]
 pub unsafe fn DoubleToInt32(x: f64) -> i32 {
-    if isfinite_f64(x) && x <= 2147483647.0 && x >= (-2147483647i32).wrapping_sub(1) as f64 {
+    if isfinite_f64(x) && x <= 2147483647.0 && x >= (-2147483647i32 - 1) as f64 {
         // All doubles within these limits are trivially convertable to an int.
         return rt::f64_to_i32(x);
     }
@@ -194,7 +194,7 @@ pub unsafe fn DoubleToInt32(x: f64) -> i32 {
         if exponent <= -Double::kSignificandSize {
             return 0;
         }
-        d.Significand().wrapping_shr(exponent.wrapping_neg() as u32)
+        d.Significand() >> -exponent
     } else {
         if exponent > 31 {
             return 0;
@@ -202,7 +202,7 @@ pub unsafe fn DoubleToInt32(x: f64) -> i32 {
         // Masking to a 32-bit value ensures that the result of the
         // static_cast<int64_t> below is not the minimal int64_t value,
         // which would overflow on multiplication with d.Sign().
-        d.Significand().wrapping_shl(exponent as u32) & 0xFFFFFFFF
+        (d.Significand() << exponent) & 0xFFFFFFFF
     };
     d.Sign().wrapping_mul(bits as i32)
 }
@@ -223,12 +223,12 @@ pub unsafe fn DoubleToWebIDLInt64(x: f64) -> isize {
         if exponent <= -Double::kSignificandSize {
             return 0;
         }
-        bits = d.Significand().wrapping_shr(exponent.wrapping_neg() as u32);
+        bits = d.Significand() >> -exponent;
     } else {
         if exponent > 63 {
             return 0;
         }
-        bits = d.Significand().wrapping_shl(exponent as u32);
+        bits = d.Significand() << exponent;
         let bits_int64 = bits as isize;
         if bits_int64 == isize::MIN {
             return bits_int64;
@@ -464,17 +464,17 @@ pub static kRadix100HeadTable: rt::Const<[i8; 200]> = rt::Const::new(rt::chars(b
 pub unsafe fn Convert2Digits(n: u8, buffer: *mut i8) {
     MemCopy(
         buffer as *mut rt::c_void,
-        (kRadix100Table.p() as *const i8).offset((n as i32).wrapping_mul(2) as isize) as *const rt::c_void,
+        (kRadix100Table.p() as *const i8).offset((n as i32 * 2) as isize) as *const rt::c_void,
         2,
     );
 }
 
 /// Returns count of digits written.
 pub unsafe fn ConvertHeadDigits(n: u8, buffer: *mut i8) -> u8 {
-    let digit_count = 1i32.wrapping_add((n >= 10) as i32) as u8;
+    let digit_count = (1 + (n >= 10) as i32) as u8;
     MemCopy(
         buffer as *mut rt::c_void,
-        (kRadix100HeadTable.p() as *const i8).offset((n as i32).wrapping_mul(2) as isize) as *const rt::c_void,
+        (kRadix100HeadTable.p() as *const i8).offset((n as i32 * 2) as isize) as *const rt::c_void,
         digit_count as usize,
     );
     digit_count
@@ -486,11 +486,11 @@ pub unsafe fn Convert8Digits(n: u32, buffer: *mut i8) {
     prod >>= 16;
     prod = prod.wrapping_add(1);
     Convert2Digits((prod >> 32) as u8, buffer);
-    prod = (prod & Convert8Digits_kUint32Mask as usize).wrapping_mul(100);
+    prod = (prod & Convert8Digits_kUint32Mask as usize) * 100;
     Convert2Digits((prod >> 32) as u8, buffer.add(2));
-    prod = (prod & Convert8Digits_kUint32Mask as usize).wrapping_mul(100);
+    prod = (prod & Convert8Digits_kUint32Mask as usize) * 100;
     Convert2Digits((prod >> 32) as u8, buffer.add(4));
-    prod = (prod & Convert8Digits_kUint32Mask as usize).wrapping_mul(100);
+    prod = (prod & Convert8Digits_kUint32Mask as usize) * 100;
     Convert2Digits((prod >> 32) as u8, buffer.add(6));
 }
 
@@ -506,13 +506,13 @@ pub unsafe fn ConvertUpTo9Digits(n: u32, mut buffer: *mut i8) -> u8 {
         let head_digit = (prod >> 32) as u8;
         *buffer = (b'0' as i8).wrapping_add(head_digit as i8);
         // Print remaining 8 digits.
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer.add(1));
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer.add(3));
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer.add(5));
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer.add(7));
         return 9;
     }
@@ -525,13 +525,13 @@ pub unsafe fn ConvertUpTo9Digits(n: u32, mut buffer: *mut i8) -> u8 {
         let head_digit_count = ConvertHeadDigits(head_digits, buffer);
         buffer = buffer.offset(head_digit_count as isize);
         // Print remaining 6 digits.
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer);
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer.add(2));
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer.add(4));
-        return 6i32.wrapping_add(head_digit_count as i32) as u8;
+        return (6 + head_digit_count as i32) as u8;
     }
     if n >= 10_000 {
         // 5 or 6 digits.
@@ -541,11 +541,11 @@ pub unsafe fn ConvertUpTo9Digits(n: u32, mut buffer: *mut i8) -> u8 {
         let head_digit_count = ConvertHeadDigits(head_digits, buffer);
         buffer = buffer.offset(head_digit_count as isize);
         // Print remaining 4 digits.
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer);
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer.add(2));
-        return 4i32.wrapping_add(head_digit_count as i32) as u8;
+        return (4 + head_digit_count as i32) as u8;
     }
     if n >= 100 {
         // 3 or 4 digits.
@@ -555,9 +555,9 @@ pub unsafe fn ConvertUpTo9Digits(n: u32, mut buffer: *mut i8) -> u8 {
         let head_digit_count = ConvertHeadDigits(head_digits, buffer);
         buffer = buffer.offset(head_digit_count as isize);
         // Print remaining 2 digits.
-        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize).wrapping_mul(100);
+        prod = (prod & ConvertUpTo9Digits_kUint32Mask as usize) * 100;
         Convert2Digits((prod >> 32) as u8, buffer);
-        return 2i32.wrapping_add(head_digit_count as i32) as u8;
+        return (2 + head_digit_count as i32) as u8;
     }
     // 1 or 2 digits.
     ConvertHeadDigits(n as u8, buffer)
@@ -639,7 +639,7 @@ impl SimpleStringBuilder {
     /// builder. The input string must have enough characters.
     #[inline(always)]
     pub unsafe fn AddSubstring(this: *mut Self, s: *const i8, n: usize) {
-        MemCopy((*this).cursor_ as *mut rt::c_void, s as *const rt::c_void, n.wrapping_mul(kCharSize as usize));
+        MemCopy((*this).cursor_ as *mut rt::c_void, s as *const rt::c_void, n * kCharSize as usize);
         (*this).cursor_ = (*this).cursor_.add(n);
     }
 
@@ -658,7 +658,7 @@ impl SimpleStringBuilder {
             // d1 = value / 10; d2 = value % 10;
             // 6554 = ceil(2^16 / 10)
             let d1 = (value as u32).wrapping_mul(6554) >> 16;
-            let d2 = (value as u32).wrapping_sub(10u32.wrapping_mul(d1));
+            let d2 = (value as u32).wrapping_sub(10 * d1);
             Convert2Digits(d1 as u8, (*this).cursor_);
             (*this).cursor_ = (*this).cursor_.add(2);
             Self::AddCharacter(this, (b'0' as u32).wrapping_add(d2) as i8);
@@ -666,7 +666,7 @@ impl SimpleStringBuilder {
             Convert2Digits(value as u8, (*this).cursor_);
             (*this).cursor_ = (*this).cursor_.add(2);
         } else {
-            Self::AddCharacter(this, (b'0' as i32).wrapping_add(value) as i8);
+            Self::AddCharacter(this, (b'0' as i32 + value) as i8);
         }
     }
 
@@ -769,11 +769,11 @@ pub unsafe fn InternalStringToIntDouble<const RADIX_LOG_2: i32>(
     let lim_A = b'A' as i32 + ((1 << RADIX_LOG_2) - 10);
     loop {
         let digit: i32 = if *current >= b'0' && (*current as i32) < lim_0 {
-            (*current as i8 as i32).wrapping_sub(b'0' as i32)
+            *current as i8 as i32 - b'0' as i32
         } else if *current >= b'a' && (*current as i32) < lim_a {
-            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
+            *current as i8 as i32 - b'a' as i32 + 10
         } else if *current >= b'A' && (*current as i32) < lim_A {
-            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
+            *current as i8 as i32 - b'A' as i32 + 10
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -808,7 +808,7 @@ pub unsafe fn InternalStringToIntDouble<const RADIX_LOG_2: i32>(
                 }
                 zero_tail = zero_tail && *current == b'0';
                 if exponent <= kMaxExponent {
-                    exponent = exponent.wrapping_add(RADIX_LOG_2);
+                    exponent += RADIX_LOG_2;
                 }
             }
             if !allow_trailing_junk && AdvanceToNonspace_u8(&raw mut current, end) {
@@ -870,11 +870,11 @@ pub unsafe fn InternalStringToIntDouble_u16_ptr<const RADIX_LOG_2: i32>(
     let lim_A = b'A' as i32 + ((1 << RADIX_LOG_2) - 10);
     loop {
         let digit: i32 = if *current >= b'0' as u16 && (*current as i32) < lim_0 {
-            (*current as i8 as i32).wrapping_sub(b'0' as i32)
+            *current as i8 as i32 - b'0' as i32
         } else if *current >= b'a' as u16 && (*current as i32) < lim_a {
-            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
+            *current as i8 as i32 - b'a' as i32 + 10
         } else if *current >= b'A' as u16 && (*current as i32) < lim_A {
-            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
+            *current as i8 as i32 - b'A' as i32 + 10
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -909,7 +909,7 @@ pub unsafe fn InternalStringToIntDouble_u16_ptr<const RADIX_LOG_2: i32>(
                 }
                 zero_tail = zero_tail && *current == b'0' as u16;
                 if exponent <= kMaxExponent {
-                    exponent = exponent.wrapping_add(RADIX_LOG_2);
+                    exponent += RADIX_LOG_2;
                 }
             }
             if !allow_trailing_junk && AdvanceToNonspace_u16(&raw mut current, end) {
@@ -2453,7 +2453,7 @@ pub unsafe fn DoubleToStringView(v: f64, buffer: base_Vector_02473<i8>) -> basic
             if length <= decimal_point && decimal_point <= 21 {
                 // ECMA-262 section 9.8.1 step 6.
                 SimpleStringBuilder::AddString(&raw mut builder, decimal_rep as *const i8, length as usize);
-                SimpleStringBuilder::AddPadding(&raw mut builder, b'0' as i8, decimal_point.wrapping_sub(length));
+                SimpleStringBuilder::AddPadding(&raw mut builder, b'0' as i8, decimal_point - length);
             } else if 0 < decimal_point && decimal_point <= 21 {
                 // ECMA-262 section 9.8.1 step 7.
                 SimpleStringBuilder::AddSubstring(&raw mut builder, decimal_rep as *const i8, decimal_point as usize);
@@ -2461,12 +2461,12 @@ pub unsafe fn DoubleToStringView(v: f64, buffer: base_Vector_02473<i8>) -> basic
                 SimpleStringBuilder::AddString(
                     &raw mut builder,
                     (decimal_rep as *mut i8).offset(decimal_point as isize),
-                    length.wrapping_sub(decimal_point) as usize,
+                    (length - decimal_point) as usize,
                 );
             } else if decimal_point <= 0 && decimal_point > -6 {
                 // ECMA-262 section 9.8.1 step 8.
-                SimpleStringBuilder::AddStringLiteral_3(&raw mut builder, c"0.".as_ptr() as *const [i8; 3]);
-                SimpleStringBuilder::AddPadding(&raw mut builder, b'0' as i8, decimal_point.wrapping_neg());
+                SimpleStringBuilder::AddStringLiteral_3(&raw mut builder, rt::literal(b"0.\0"));
+                SimpleStringBuilder::AddPadding(&raw mut builder, b'0' as i8, -decimal_point);
                 SimpleStringBuilder::AddString(&raw mut builder, decimal_rep as *const i8, length as usize);
             } else {
                 // ECMA-262 section 9.8.1 step 9 and 10 combined.
@@ -2476,7 +2476,7 @@ pub unsafe fn DoubleToStringView(v: f64, buffer: base_Vector_02473<i8>) -> basic
                     SimpleStringBuilder::AddString(
                         &raw mut builder,
                         (decimal_rep as *mut i8).add(1),
-                        length.wrapping_sub(1) as usize,
+                        (length - 1) as usize,
                     );
                 }
                 SimpleStringBuilder::AddCharacter(&raw mut builder, b'e' as i8);
@@ -2509,8 +2509,8 @@ pub unsafe fn IntToStringView(mut n: i32, buffer: base_Vector_02473<i8>) -> basi
     loop {
         // We ensured n <= 0, so the subtraction does the right addition.
         i = i.wrapping_sub(1);
-        *buffer.op_index(i) = (b'0' as i32).wrapping_sub(n % 10) as i8;
-        n = n / 10;
+        *buffer.op_index(i) = (b'0' as i32 - n % 10) as i8;
+        n /= 10;
         if n == 0 {
             break;
         }
@@ -2731,7 +2731,7 @@ pub unsafe fn DoubleToPrecisionStringView(
             SimpleStringBuilder::AddCharacter(&raw mut builder, b'-' as i8);
         }
         if decimal_point <= 0 {
-            SimpleStringBuilder::AddStringLiteral_3(&raw mut builder, c"0.".as_ptr() as *const [i8; 3]);
+            SimpleStringBuilder::AddStringLiteral_3(&raw mut builder, rt::literal(b"0.\0"));
             SimpleStringBuilder::AddPadding(&raw mut builder, b'0' as i8, decimal_point.wrapping_neg());
             SimpleStringBuilder::AddString(&raw mut builder, decimal_rep as *const i8, decimal_rep_length as usize);
             SimpleStringBuilder::AddPadding(&raw mut builder, b'0' as i8, p.wrapping_sub(decimal_rep_length));
@@ -2826,11 +2826,7 @@ pub unsafe fn DoubleToRadixStringView(
                         }
                         let c = *buffer.op_index(fraction_cursor);
                         // Reconstruct digit.
-                        digit = if c > b'9' as i8 {
-                            (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
-                        } else {
-                            (c as i32).wrapping_sub(b'0' as i32)
-                        };
+                        digit = if c > b'9' as i8 { c as i32 - b'a' as i32 + 10 } else { c as i32 - b'0' as i32 };
                         if digit.wrapping_add(1) < radix {
                             let v_3 = fraction_cursor;
                             fraction_cursor = v_3.wrapping_add(1);
@@ -3021,12 +3017,12 @@ pub unsafe fn IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
         let mut matches = true;
         while offset < length {
             matches &= IsDecimalDigit(*(buffer as *mut u16).offset(offset as isize) as u32);
-            offset = offset.wrapping_add(1);
+            offset += 1;
         }
         if matches {
             // Match 0 and -0.
             if *(buffer as *mut u16).offset(initial_offset as isize) == b'0' as u16 {
-                return initial_offset == length.wrapping_sub(1);
+                return initial_offset == length - 1;
             }
             return true;
         }
@@ -3138,9 +3134,9 @@ pub const kDoubleToRadixMaxChars: i32 = 2200;
 /// clamped to [INT_MIN, INT_MAX] and then rounded to an integer.
 #[inline]
 pub unsafe fn FastD2IChecked(x: f64) -> i32 {
-    if !(x >= (-2147483647i32).wrapping_sub(1) as f64) {
+    if !(x >= (-2147483647i32 - 1) as f64) {
         // Negation to catch NaNs.
-        return (-2147483647i32).wrapping_sub(1);
+        return -2147483647 - 1;
     }
     if x > 2147483647.0 {
         return i32::MAX;

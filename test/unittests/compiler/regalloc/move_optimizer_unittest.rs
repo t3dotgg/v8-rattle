@@ -199,7 +199,7 @@ impl MoveOptimizerTest {
                 op_shl_StdoutStream_04b7(
                     op_shl_i8_array_ref::<StdoutStream, 59>(
                         t_1.live(),
-                        c"----- Instruction sequence before move optimization -----\n".as_ptr() as *const [i8; 59],
+                        rt::literal(b"----- Instruction sequence before move optimization -----\n\0"),
                     ),
                     InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
                 );
@@ -221,7 +221,7 @@ impl MoveOptimizerTest {
                 op_shl_StdoutStream_04b7(
                     op_shl_i8_array_ref::<StdoutStream, 58>(
                         t_2.live(),
-                        c"----- Instruction sequence after move optimization -----\n".as_ptr() as *const [i8; 58],
+                        rt::literal(b"----- Instruction sequence after move optimization -----\n\0"),
                     ),
                     InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
                 );
@@ -2573,7 +2573,7 @@ impl MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarrowSlot
             this as *mut MoveOptimizerTest,
             last_instr,
             InstructionSequenceTest::FPReg(MoveOptimizerTest::kS128_2, InstructionSequenceTest::kSimd128),
-            InstructionSequenceTest::Slot_i32(kSimd128Slots.wrapping_sub(1), InstructionSequenceTest::kSimd128),
+            InstructionSequenceTest::Slot_i32(kSimd128Slots - 1, InstructionSequenceTest::kSimd128),
             Instruction::START,
         );
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::Last());
@@ -2606,7 +2606,7 @@ impl MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarrowSlot
                 this as *mut MoveOptimizerTest,
                 last_move,
                 InstructionSequenceTest::FPReg(MoveOptimizerTest::kS128_1, InstructionSequenceTest::kSimd128),
-                InstructionSequenceTest::Slot_i32(kSimd128Slots.wrapping_sub(1), InstructionSequenceTest::kSimd128)
+                InstructionSequenceTest::Slot_i32(kSimd128Slots - 1, InstructionSequenceTest::kSimd128)
             ),
             V8_Fatal,
             c"Contains(last_move, FPReg(kS128_1, kSimd128), Slot(kSimd128Slots - 1, kSimd128))"
@@ -2737,7 +2737,7 @@ impl MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreEliminated_Test {
         }
         InstructionSequenceTest::EmitOI(
             this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::Slot_i32(kSimd128Slots.wrapping_sub(1), InstructionSequenceTest::kSimd128),
+            InstructionSequenceTest::Slot_i32(kSimd128Slots - 1, InstructionSequenceTest::kSimd128),
             0,
             std::ptr::null_mut::<InstructionSequenceTest_TestOperand>(),
         );
@@ -2874,7 +2874,7 @@ impl MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMigration_Test {
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         InstructionSequenceTest::EmitOI(
             this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::Slot_i32(kSimd128Slots.wrapping_sub(1), InstructionSequenceTest::kSimd128),
+            InstructionSequenceTest::Slot_i32(kSimd128Slots - 1, InstructionSequenceTest::kSimd128),
             0,
             std::ptr::null_mut::<InstructionSequenceTest_TestOperand>(),
         );
@@ -3063,7 +3063,7 @@ impl MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStackMove_Test {
             this as *mut MoveOptimizerTest,
             b1_last,
             InstructionSequenceTest::FPReg(MoveOptimizerTest::kS128_1, InstructionSequenceTest::kSimd128),
-            InstructionSequenceTest::Slot_i32(kSimd128Slots.wrapping_sub(1), InstructionSequenceTest::kSimd128),
+            InstructionSequenceTest::Slot_i32(kSimd128Slots - 1, InstructionSequenceTest::kSimd128),
             Instruction::START,
         );
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
@@ -3254,19 +3254,16 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
         .base;
         let r0 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kWord32, 0).base.base;
         let slot0 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord32, 0).base.base;
-        let wide_slot = AllocatedOperand::new(
-            LocationOperand::STACK_SLOT,
-            InstructionSequenceTest::kSimd128,
-            kSimd128Slots.wrapping_sub(1),
-        )
-        .base
-        .base;
+        let wide_slot =
+            AllocatedOperand::new(LocationOperand::STACK_SLOT, InstructionSequenceTest::kSimd128, kSimd128Slots - 1)
+                .base
+                .base;
         BlockAssessments::AddDefinition(assessments, q0, 10);
         BlockAssessments::AddDefinition(assessments, r0, 11);
         for i in 0..kSimd128Slots {
             let narrow =
                 AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord32, i).base.base;
-            BlockAssessments::AddDefinition(assessments, narrow, 20i32.wrapping_add(i));
+            BlockAssessments::AddDefinition(assessments, narrow, 20 + i);
         }
         // Overwriting with a multi-slot move must drop all covered narrower slots.
         let wide_pm = Zone::internal_New_T_102_41a51::<ParallelMove>(

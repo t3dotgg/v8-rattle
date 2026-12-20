@@ -178,6 +178,7 @@ use crate::test_::cctest::jsonstream_helper::{OneByteResource, TestJSONStream};
 use crate::test_::common::copies::src::base::logging::CmpGEImpl_usize_u32;
 use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_string_ref_string_ref, CmpLTImpl_f64_f64};
 use crate::third_party::libc__::src::src::string::to_string_u32;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -236,7 +237,7 @@ impl NamedEntriesDetector {
                     vector_HeapEntry_ptr::__Cr_push_back_T_7444b(&raw mut list, child);
                     Self::CheckEntry(this, child);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -260,7 +261,7 @@ pub unsafe fn GetChildByName(node: *const HeapGraphNode, name: *const i8) -> *co
         if strcmp(name, GetName_HeapGraphNode_ptr(child)) == 0 {
             return child;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<HeapGraphNode>()
 }
@@ -273,7 +274,7 @@ pub unsafe fn GetChildByEdgeName(node: *const HeapGraphNode, name: *const i8) ->
         if strcmp(name, GetName(edge)) == 0 {
             return crate::include::v8_profiler::HeapGraphEdge::GetToNode(edge);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<HeapGraphNode>()
 }
@@ -290,7 +291,7 @@ pub unsafe fn GetEdgeByChildName(
         if strcmp(name, GetName_HeapGraphNode_ptr(child)) == 0 {
             return edge;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<crate::include::v8_profiler::HeapGraphEdge>()
 }
@@ -327,7 +328,7 @@ pub unsafe fn GetNativeContext(snapshot: *const HeapSnapshot) -> *const HeapGrap
                 return node;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
 }
@@ -402,7 +403,7 @@ pub unsafe fn GetProperty(
                 return crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop);
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<HeapGraphNode>()
 }
@@ -487,7 +488,7 @@ pub unsafe fn FindEphemeronEdge(
                 return prop;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<crate::include::v8_profiler::HeapGraphEdge>()
 }
@@ -575,7 +576,7 @@ pub unsafe fn HasString(isolate: *mut Isolate, node: *const HeapGraphNode, conte
                 return true;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     false
 }
@@ -615,7 +616,7 @@ pub unsafe fn ValidateSnapshot(snapshot: *const HeapSnapshot, depth: i32) -> boo
         );
         let ref_count = (*entry).value as usize as u32;
         (*entry).value = ref_count.wrapping_add(1) as usize as *mut rt::c_void;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut unretained_entries_count: u32 = 0;
     let entries = crate::src::profiler::heap_snapshot_generator::HeapSnapshot::entries(heap_snapshot);
@@ -1004,7 +1005,7 @@ pub unsafe fn TestHeapSnapshotEntryChildren() {
             crate::include::v8_profiler::HeapGraphEdge::GetFromNode(prop),
         );
         rt::check!(_cmp, V8_Fatal, c"global == prop->GetFromNode()");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let a = GetProperty(
         LocalContext::isolate(env),
@@ -1022,7 +1023,7 @@ pub unsafe fn TestHeapSnapshotEntryChildren() {
             crate::include::v8_profiler::HeapGraphEdge::GetFromNode(prop),
         );
         rt::check!(_cmp, V8_Fatal, c"a == prop->GetFromNode()");
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -1129,7 +1130,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
                 break;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut i: i32 = 0;
     let count = HeapGraphNode::GetChildrenCount(lazy_sfi);
@@ -1144,7 +1145,7 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
                 break;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     rt::check!(compiled_references_x, V8_Fatal, c"compiled_references_x");
     if (*v8_flags.p()).lazy.to_bool() {
@@ -1755,9 +1756,9 @@ pub unsafe fn TestHeapSnapshotExternalString() {
             ) as *mut String__ExternalOneByteStringResource,
         ))),
     );
-    let mut shared_content_1 = make_shared::<16>(c"a shared string".as_ptr() as *const [i8; 16]);
+    let mut shared_content_1 = make_shared::<16>(rt::literal(b"a shared string\0"));
     let _shared_content_1 = rt::guard(&raw mut shared_content_1);
-    let mut shared_content_2 = make_shared::<22>(c"another shared string".as_ptr() as *const [i8; 22]);
+    let mut shared_content_2 = make_shared::<22>(rt::literal(b"another shared string\0"));
     let _shared_content_2 = rt::guard(&raw mut shared_content_2);
     let mut shared_number = make_shared_usize_0();
     let _shared_number = rt::guard(&raw mut shared_number);
@@ -2041,16 +2042,9 @@ pub unsafe fn TestHeapSnapshotConsString() {
         base_CmpEQImpl_T_T_424_52daf(1, Object::InternalFieldCount(Local::<Object>::op_arrow(&raw const global)));
     rt::check!(_cmp, V8_Fatal, c"1 == global->InternalFieldCount()");
     let factory = crate::src::execution::isolate::Isolate::factory(CcTest::i_isolate());
-    let first = Factory::NewStringFromStaticChars::<11>(
-        factory,
-        c"0123456789".as_ptr() as *const [i8; 11],
-        allocation_type::kYoung,
-    );
-    let second = Factory::NewStringFromStaticChars::<11>(
-        factory,
-        c"0123456789".as_ptr() as *const [i8; 11],
-        allocation_type::kYoung,
-    );
+    let first = Factory::NewStringFromStaticChars::<11>(factory, rt::literal(b"0123456789\0"), allocation_type::kYoung);
+    let second =
+        Factory::NewStringFromStaticChars::<11>(factory, rt::literal(b"0123456789\0"), allocation_type::kYoung);
     let cons_string = DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
         FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(
             factory as *mut FactoryBase<Factory>,
@@ -2255,7 +2249,7 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
             HeapGraphNode::GetId(crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop)),
         );
         rt::check!(_cmp, V8_Fatal, c"k->GetId() != prop->GetToNode()->GetId()");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let edge_k = FindEphemeronEdge(LocalContext::isolate(env), ws_table, k);
     let edge_v = FindEphemeronEdge(LocalContext::isolate(env), ws_table, v);
@@ -2336,7 +2330,7 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
             );
             wm_ephemeron_edges_to_v = wm_ephemeron_edges_to_v.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, wm_ephemeron_edges_to_v);
     rt::check!(_cmp, V8_Fatal, c"1 == wm_ephemeron_edges_to_v");
@@ -2368,7 +2362,7 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
             );
             k_ephemeron_edges_to_v = k_ephemeron_edges_to_v.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, k_ephemeron_edges_to_v);
     rt::check!(_cmp, V8_Fatal, c"1 == k_ephemeron_edges_to_v");
@@ -2472,7 +2466,7 @@ pub unsafe fn TestHeapSnapshotCollection() {
         if to_node_id == HeapGraphNode::GetId(k) || to_node_id == HeapGraphNode::GetId(v) {
             entries = entries.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, entries);
     rt::check!(_cmp, V8_Fatal, c"2 == entries");
@@ -2522,7 +2516,7 @@ pub unsafe fn TestHeapSnapshotCollection() {
         if to_node_id == HeapGraphNode::GetId(k) || to_node_id == HeapGraphNode::GetId(v) {
             entries = entries.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, entries);
     rt::check!(_cmp, V8_Fatal, c"2 == entries");
@@ -2640,7 +2634,7 @@ pub unsafe fn IsReachable(from: *const HeapGraphNode, to: *const HeapGraphNode, 
         ) {
             return true;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     false
 }
@@ -3006,7 +3000,9 @@ pub unsafe fn TestHeapSnapshotEphemeron() {
         crate::include::v8_profiler::HeapGraphEdge::kInternal,
         c"table".as_ptr(),
     );
-    rt::check!(!weakmap_table.is_null(), V8_Fatal, c"weakmap_table");
+    {
+        rt::check!(!weakmap_table.is_null(), V8_Fatal, c"weakmap_table");
+    }
     let mut success = false;
     let mut i: i32 = 0;
     let count = HeapGraphNode::GetChildrenCount(key);
@@ -3031,7 +3027,8 @@ pub unsafe fn TestHeapSnapshotEphemeron() {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_u32(
                                     op_shl_char_traits_i8_i8_ptr(
-                                        (end_of_label as *mut u8).add(16) as *mut ostream,
+                                        (end_of_label as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                            as *mut ostream,
                                         c"/ part of key (KeyClass @".as_ptr(),
                                     ),
                                     HeapGraphNode::GetId(key),
@@ -3063,7 +3060,7 @@ pub unsafe fn TestHeapSnapshotEphemeron() {
             success = true;
             break;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     rt::check!(success, V8_Fatal, c"success");
 }
@@ -3127,7 +3124,7 @@ pub unsafe fn TestHeapSnapshotAddressReuse() {
                 wrong_count = wrong_count.wrapping_add(1);
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, wrong_count);
     rt::check!(_cmp, V8_Fatal, c"0 == wrong_count");
@@ -4074,7 +4071,7 @@ pub unsafe fn CheckChildrenIds(snapshot: *const HeapSnapshot, node: *const HeapG
         );
         rt::check!(_cmp, V8_Fatal, c"prop->GetToNode() == child");
         CheckChildrenIds(snapshot, child, level_.wrapping_add(1), max_level);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -4660,7 +4657,7 @@ pub unsafe fn GetNode(
         if HeapGraphNode::GetType(node) == type_ && strcmp(name, GetName_HeapGraphNode_ptr(node)) == 0 {
             return node;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     std::ptr::null::<HeapGraphNode>()
 }
@@ -7034,7 +7031,7 @@ pub unsafe fn HasWeakEdge(node: *const HeapGraphNode) -> bool {
         {
             return true;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     false
 }
@@ -7173,7 +7170,7 @@ pub unsafe fn TestAllStrongGcRootsHaveNames() {
             let _name = rt::guard(name);
             rt::check!(isalpha(*String__Utf8Value::op_deref(name) as i32) != 0, V8_Fatal, c"isalpha(**name)");
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -7341,9 +7338,7 @@ pub unsafe fn TestManyLocalsInSharedContext() {
     rt::check!(!context_object.is_null(), V8_Fatal, c"context_object");
     // Check the objects are not duplicated in the context.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
-        (crate::src::objects::contexts::Context::MIN_CONTEXT_EXTENDED_SLOTS as i32)
-            .wrapping_add(num_objects)
-            .wrapping_sub(1),
+        crate::src::objects::contexts::Context::MIN_CONTEXT_EXTENDED_SLOTS as i32 + num_objects - 1,
         HeapGraphNode::GetChildrenCount(context_object),
     );
     rt::check!(
@@ -7354,7 +7349,7 @@ pub unsafe fn TestManyLocalsInSharedContext() {
     // Check all the objects have got their names.
     // ... well check just every 15th because otherwise it's too slow in debug.
     let mut i: i32 = 0;
-    while i < num_objects.wrapping_sub(1) {
+    while i < num_objects - 1 {
         {
             rt::local!(var_name, __Cr_array_b7f31<i8, 100>);
             SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(var_name), c"f_%d".as_ptr(), rt::va!(i));
@@ -7366,7 +7361,7 @@ pub unsafe fn TestManyLocalsInSharedContext() {
             );
             rt::check!(!f_object.is_null(), V8_Fatal, c"f_object");
         }
-        i = i.wrapping_add(15);
+        i += 15;
     }
 }
 
@@ -7574,7 +7569,7 @@ pub unsafe fn GetNodeByPath(
                     break;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if i == count {
             return std::ptr::null::<HeapGraphNode>();
@@ -7674,7 +7669,7 @@ pub unsafe fn FindNode(
                 break;
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     node
 }
@@ -8026,9 +8021,9 @@ pub unsafe fn GetRetainersCount(snapshot: *const HeapSnapshot, node: *const Heap
             if crate::include::v8_profiler::HeapGraphEdge::GetToNode(HeapGraphNode::GetChild(parent, j)) == node {
                 count = count.wrapping_add(1);
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     count
 }
@@ -8357,7 +8352,7 @@ pub unsafe fn TestHeapSnapshotScriptContext() {
         if !foo.is_null() {
             found_foo = true;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     rt::check!(found_foo, V8_Fatal, c"found_foo");
 }
@@ -9064,7 +9059,7 @@ pub unsafe fn TestStrongHandleAnnotation() {
                 found = found.wrapping_add(1);
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, found);
     rt::check!(_cmp, V8_Fatal, c"2 == found");
@@ -9460,7 +9455,7 @@ pub unsafe fn FindAllocationProfileNode(
                 }
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     node
 }
@@ -9804,7 +9799,7 @@ pub unsafe fn TestSamplingHeapProfilerApiSamples() {
         rt::check!(_cmp, V8_Fatal, c"sample.sample_id > 0");
         unordered_set_usize::__Cr_insert_usize_ref_a9a43(&raw mut samples_set, &raw const (*sample).sample_id);
     }
-    let object_size: usize = rt::div(total_size, count);
+    let object_size = total_size / count;
     let _cmp = CmpGEImpl_usize_usize(object_size, size_of::<*mut rt::c_void>() * 2);
     rt::check!(_cmp, V8_Fatal, c"object_size >= sizeof(void*) * 2");
     HeapProfiler::StopSamplingHeapProfiler(heap_profiler);
@@ -10830,7 +10825,7 @@ pub unsafe fn TestQueryObjects() {
                 V8_Fatal,
                 c"out[i].Get(isolate)->HasOwnProperty(context, sym).FromMaybe(false)"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
     {
@@ -10882,7 +10877,7 @@ pub unsafe fn TestWeakReference() {
         Isolate::GetCurrentContext(isolate),
         String_::NewFromUtf8Literal_i8_array_ref::<18, 18>(
             isolate,
-            c"function foo() {}".as_ptr() as *const [i8; 18],
+            rt::literal(b"function foo() {}\0"),
             new_string_type::kNormal,
         ),
         std::ptr::null_mut::<ScriptOrigin>(),

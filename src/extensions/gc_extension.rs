@@ -43,6 +43,7 @@ use crate::src::heap::heap::{EmbedderStackStateScope, Heap, embedder_stack_state
 use crate::src::init::v8::V8;
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, Cancelable_Status};
+use rt::offset_of;
 
 pub static kDefaultHeapSnapshotFileName: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"heap.heapsnapshot"));
 
@@ -498,15 +499,19 @@ pub static AsyncGC_VTABLE: rt::Const<(rt::VTable<AsyncGC_vtable>, rt::VTable<Tas
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(AsyncGC, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
-            destroy: |p0| unsafe { AsyncGC::dtor((p0 as *mut u8).sub(32) as *mut AsyncGC) },
-            delete: |p0| unsafe {
-                AsyncGC::dtor((p0 as *mut u8).sub(32) as *mut AsyncGC);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+            destroy: |p0| unsafe {
+                AsyncGC::dtor((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_Task)) as *mut AsyncGC)
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            delete: |p0| unsafe {
+                AsyncGC::dtor((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_Task)) as *mut AsyncGC);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_Task)) as *mut rt::c_void);
+            },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));

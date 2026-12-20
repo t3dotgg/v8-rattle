@@ -9,7 +9,10 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__bit::bit_ceil::bit_ceil_u32;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::RoundUp;
-use crate::src::common::globals::{AllocationType, allocation_type, kOneByteSize, kTaggedSize};
+use crate::src::common::globals::{
+    AllocationType, allocation_type, kOneByteSize, kSmallOrderedHashMapMinCapacity, kSmallOrderedHashSetMinCapacity,
+    kTaggedSize,
+};
 use crate::src::common::message_template::message_template;
 use crate::src::copies::base::macros::RoundUp_i32;
 use crate::src::execution::isolate::Isolate;
@@ -49,13 +52,11 @@ use crate::src::objects::tagged::{ReadOnly, Tagged_HeapObject, Tagged_MaybeObjec
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots, RootIndex, RootsTable, root_index};
 
-impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
+impl SmallOrderedHashTableImpl<SmallOrderedHashMap> {
     #[inline(always)]
-    pub unsafe fn KeyAt<const N: i32, const M: i32, const K: i32>(
-        this: *const Self,
-        entry: InternalIndex,
-    ) -> Tagged_Object {
-        let entry_offset = Self::GetDataEntryOffset::<M, K>(this, entry.as_int(), N);
+    pub unsafe fn internal_KeyAt_InternalIndex_const_071b5(this: *const Self, entry: InternalIndex) -> Tagged_Object {
+        let entry_offset =
+            Self::internal_GetDataEntryOffset_i32_i32_const_efe27(this, entry.as_int(), SmallOrderedHashMap::kKeyIndex);
         <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             entry_offset,
@@ -63,25 +64,25 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
     }
 
     #[inline(always)]
-    pub unsafe fn GetDataEntry<const N: i32, const M: i32>(
+    pub unsafe fn internal_GetDataEntry_i32_i32_94c28(
         this: *mut Self,
         entry: i32,
         relative_index: i32,
     ) -> Tagged_Object {
-        let entry_offset = Self::GetDataEntryOffset::<N, M>(this, entry, relative_index);
+        let entry_offset = Self::internal_GetDataEntryOffset_i32_i32_const_efe27(this, entry, relative_index);
         <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             entry_offset,
         )
     }
 
-    pub unsafe fn SetDataEntry<const N: i32, const M: i32>(
+    pub unsafe fn internal_SetDataEntry_i32_i32_Tagged_Object_b05cc(
         this: *mut Self,
         entry: i32,
         relative_index: i32,
         value: Tagged_Object,
     ) {
-        let entry_offset = Self::GetDataEntryOffset::<N, M>(this, entry, relative_index);
+        let entry_offset = Self::internal_GetDataEntryOffset_i32_i32_const_efe27(this, entry, relative_index);
         <TaggedField<Object>>::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             entry_offset,
@@ -90,7 +91,7 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         WriteBarrier::ForValue_Object_CompressedMaybeObjectSlot(
             &raw mut (*this).base.base,
             HeapObject::RawMaybeWeakField(
-                <internal_Tagged_c3d49<SmallOrderedHashTableImpl<Derived>>>::new_T(this).op_arrow()
+                <internal_Tagged_c3d49<SmallOrderedHashTableImpl<SmallOrderedHashMap>>>::new_T(this).op_arrow()
                     as *const HeapObject,
                 entry_offset,
             ),
@@ -99,14 +100,647 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         );
     }
 
+    pub unsafe fn internal_Allocate_Isolate_ptr_i32_AllocationType_cfee1(
+        isolate: *mut Isolate,
+        capacity: i32,
+        allocation: AllocationType,
+    ) -> Handle<SmallOrderedHashMap> {
+        Factory::NewSmallOrderedHashMap(Isolate::factory(isolate), capacity, allocation)
+    }
+
+    pub unsafe fn internal_Initialize_Isolate_ptr_i32_67921(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
+        let num_buckets = capacity / SmallOrderedHashTable::kLoadFactor;
+        let num_chains = capacity;
+        Self::internal_SetNumberOfBuckets_i32_02400(this, num_buckets);
+        Self::internal_SetNumberOfElements_i32_eb953(this, 0);
+        Self::internal_SetNumberOfDeletedElements_i32_474d1(this, 0);
+        rt::memset_inline(
+            HeapObject::field_address(
+                &raw const (*this).base.base,
+                Self::internal_PaddingOffset_acab3::<{ SmallOrderedHashMap::kPrefixSize }>() as usize,
+            ) as *mut rt::c_void,
+            0i32,
+            Self::internal_PaddingSize_f3695::<{ SmallOrderedHashMap::kPrefixSize }>(),
+        );
+        let hashtable_start = Self::internal_GetHashTableStartAddress_i32_const_c8930(this, capacity);
+        rt::memset(
+            hashtable_start as *mut u8 as *mut rt::c_void,
+            SmallOrderedHashTable::kNotFound as i32,
+            num_buckets.wrapping_add(num_chains) as usize,
+        );
+        MemsetTagged_T::<CompressedObjectSlot>(
+            HeapObject::RawField(
+                &raw const (*this).base.base,
+                Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashMap::kPrefixSize }>(),
+            )
+            .base,
+            Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
+            ),
+            capacity.wrapping_mul(SmallOrderedHashMap::kEntrySize) as usize,
+        );
+    }
+
+    /// Returns a true if the OrderedHashTable contains the key
+    pub unsafe fn internal_HasKey_Isolate_ptr_DirectHandle_Object_26584(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        key: DirectHandle<Object>,
+    ) -> bool {
+        Self::internal_FindEntry_Isolate_ptr_Tagged_Object_510ba(this, isolate, key.internal_op_deref_const_1a7e3())
+            .is_found()
+    }
+
+    /// Returns a true value if the table contains the key and
+    /// the key has been deleted. This does not shrink the table.
+    pub unsafe fn Delete(
+        isolate: *mut Isolate,
+        table: internal_Tagged_c3d49<SmallOrderedHashMap>,
+        key: Tagged_Object,
+    ) -> bool {
+        let entry =
+            Self::internal_FindEntry_Isolate_ptr_Tagged_Object_510ba(table.op_arrow() as *mut Self, isolate, key);
+        if entry.is_not_found() {
+            return false;
+        }
+        let nof = Self::internal_NumberOfElements_const_3321b(table.op_arrow() as *const Self);
+        let nod = Self::internal_NumberOfDeletedElements_const_2bb3c(table.op_arrow() as *const Self);
+        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
+        );
+        for j in 0..SmallOrderedHashMap::kEntrySize {
+            Self::internal_SetDataEntry_i32_i32_Tagged_Object_b05cc(
+                table.op_arrow() as *mut Self,
+                entry.as_int(),
+                j,
+                the_hole,
+            );
+        }
+        Self::internal_SetNumberOfElements_i32_eb953(table.op_arrow() as *mut Self, nof.wrapping_sub(1));
+        Self::internal_SetNumberOfDeletedElements_i32_474d1(table.op_arrow() as *mut Self, nod.wrapping_add(1));
+        true
+    }
+
+    pub unsafe fn Rehash(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedHashMap>,
+        new_capacity: i32,
+    ) -> Handle<SmallOrderedHashMap> {
+        let new_table = Self::internal_Allocate_Isolate_ptr_i32_AllocationType_cfee1(
+            isolate,
+            new_capacity,
+            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
+                allocation_type::kYoung
+            } else {
+                allocation_type::kOld
+            },
+        );
+        let mut new_entry: i32 = 0;
+        let mut range_1 =
+            Self::internal_IterateEntries_21ac6(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
+        let end_1 = InternalIndex_Range::end(&raw mut range_1);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let old_entry = InternalIndex::op_deref(&raw mut begin_1);
+                let key = Self::internal_KeyAt_InternalIndex_const_071b5(
+                    table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    old_entry,
+                );
+                if IsTheHole(key) {
+                    break 'next;
+                }
+                let hash = Smi::ToInt(Object::GetHash(key));
+                let bucket = Self::internal_HashToBucket_i32_const_6da4c(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    hash,
+                );
+                let chain = Self::internal_GetFirstEntry_i32_const_029af(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    bucket,
+                );
+                Self::internal_SetFirstEntry_i32_u8_844ba(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                    bucket,
+                    new_entry as u8,
+                );
+                Self::internal_SetNextEntry_i32_i32_90e9b(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                    new_entry,
+                    chain,
+                );
+                for i in 0..SmallOrderedHashMap::kEntrySize {
+                    let value = Self::internal_GetDataEntry_i32_i32_94c28(
+                        table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                        old_entry.as_int(),
+                        i,
+                    );
+                    Self::internal_SetDataEntry_i32_i32_Tagged_Object_b05cc(
+                        new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                        new_entry,
+                        i,
+                        value,
+                    );
+                }
+                new_entry = new_entry.wrapping_add(1);
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::internal_SetNumberOfElements_i32_eb953(
+            new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            Self::internal_NumberOfElements_const_3321b(table.internal_op_arrow_const_e867b().op_arrow() as *const Self),
+        );
+        new_table
+    }
+
+    pub unsafe fn Shrink(isolate: *mut Isolate, table: Handle<SmallOrderedHashMap>) -> Handle<SmallOrderedHashMap> {
+        let nof = Self::internal_NumberOfElements_const_3321b(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        );
+        let capacity =
+            Self::internal_Capacity_const_62cd9(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        if nof >= capacity >> 2 {
+            return table;
+        }
+        SmallOrderedHashMap::Rehash(isolate, table, capacity / 2)
+    }
+
+    /// Returns an SmallOrderedHashTable (possibly |table|) with enough
+    /// space to add at least one new element. Returns empty handle if
+    /// we've already reached MaxCapacity.
+    pub unsafe fn Grow(isolate: *mut Isolate, table: Handle<SmallOrderedHashMap>) -> MaybeHandle<SmallOrderedHashMap> {
+        let capacity =
+            Self::internal_Capacity_const_62cd9(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        let mut new_capacity = capacity;
+        // Don't need to grow if we can simply clear out deleted entries instead.
+        // TODO(gsathya): Compact in place, instead of allocating a new table.
+        if Self::internal_NumberOfDeletedElements_const_2bb3c(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        ) < capacity >> 1
+        {
+            new_capacity = capacity << 1;
+            // The max capacity of our table is 254. We special case for 256 to
+            // account for our growth strategy, otherwise we would only fill up
+            // to 128 entries in our table.
+            if new_capacity == SmallOrderedHashTable::kGrowthHack {
+                new_capacity = SmallOrderedHashTable::kMaxCapacity;
+            }
+            // We need to migrate to a bigger hash table.
+            if new_capacity > SmallOrderedHashTable::kMaxCapacity {
+                return MaybeHandle::<SmallOrderedHashMap>::new();
+            }
+        }
+        MaybeHandle::<SmallOrderedHashMap>::new_T_39::<SmallOrderedHashMap>(SmallOrderedHashMap::Rehash(
+            isolate,
+            table,
+            new_capacity,
+        ))
+    }
+
+    pub unsafe fn internal_FindEntry_Isolate_ptr_Tagged_Object_510ba(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        key: Tagged_Object,
+    ) -> InternalIndex {
+        let hash = Object::GetHash(key);
+        if IsUndefined(hash) {
+            return InternalIndex::NotFound();
+        }
+        // Walk the chain in the bucket to find the key.
+        let mut raw_entry = Self::internal_HashToFirstEntry_i32_const_21a33(this, Smi::ToInt(hash));
+        while raw_entry != SmallOrderedHashTable::kNotFound as i32 {
+            let entry = InternalIndex::new(raw_entry as usize);
+            let candidate_key = Self::internal_KeyAt_InternalIndex_const_071b5(this, entry);
+            if Object::SameValueZero(candidate_key, key) {
+                return entry;
+            }
+            raw_entry = Self::internal_GetNextEntry_i32_const_ca647(this, raw_entry);
+        }
+        InternalIndex::NotFound()
+    }
+
     /// Returns total size in bytes required for a table of given
     /// capacity.
     #[inline]
-    pub unsafe fn SizeFor<const N: i32, const M: i32>(capacity: i32) -> i32 {
-        let data_table_size = Self::DataTableSizeFor::<M>(capacity);
+    pub unsafe fn internal_SizeFor_i32_688d9(capacity: i32) -> i32 {
+        let data_table_size =
+            Self::internal_DataTableSizeFor_i32_0f87d::<{ SmallOrderedHashMap::kEntrySize }>(capacity);
         let hash_table_size = capacity / SmallOrderedHashTable::kLoadFactor;
         let chain_table_size = capacity;
-        let total_size = Self::DataTableStartOffset::<N>()
+        let total_size = Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashMap::kPrefixSize }>()
+            .wrapping_add(data_table_size)
+            .wrapping_add(hash_table_size)
+            .wrapping_add(chain_table_size);
+        RoundUp_i32(total_size, kTaggedSize as isize)
+    }
+
+    /// Returns the number elements that can fit into the allocated table.
+    #[inline]
+    pub unsafe fn internal_Capacity_const_62cd9(this: *const Self) -> i32 {
+        let capacity =
+            Self::internal_NumberOfBuckets_const_06f7f(this).wrapping_mul(SmallOrderedHashTable::kLoadFactor);
+        capacity
+    }
+
+    /// Returns the number elements that are present in the table.
+    #[inline]
+    pub unsafe fn internal_NumberOfElements_const_3321b(this: *const Self) -> i32 {
+        let nof_elements = (*(this as *const SmallOrderedHashMap)).number_of_elements_ as i32;
+        nof_elements
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfDeletedElements_const_2bb3c(this: *const Self) -> i32 {
+        let nof_deleted_elements = (*(this as *const SmallOrderedHashMap)).number_of_deleted_elements_ as i32;
+        nof_deleted_elements
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfBuckets_const_06f7f(this: *const Self) -> i32 {
+        (*(this as *const SmallOrderedHashMap)).number_of_buckets_ as i32
+    }
+
+    #[inline]
+    pub unsafe fn internal_IterateEntries_21ac6(this: *mut Self) -> InternalIndex_Range {
+        InternalIndex_Range::new(Self::internal_UsedCapacity_const_b6342(this) as usize)
+    }
+
+    /// TODO(gsathya): Calculate all the various possible values for this
+    /// at compile time since capacity can only be 4 different values.
+    #[inline]
+    pub unsafe fn internal_GetBucketsStartOffset_const_7b342(this: *const Self) -> i32 {
+        let capacity = Self::internal_Capacity_const_62cd9(this);
+        let data_table_size =
+            Self::internal_DataTableSizeFor_i32_0f87d::<{ SmallOrderedHashMap::kEntrySize }>(capacity);
+        Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashMap::kPrefixSize }>()
+            .wrapping_add(data_table_size)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetHashTableStartAddress_i32_const_c8930(this: *const Self, capacity: i32) -> usize {
+        HeapObject::field_address(
+            &raw const (*this).base.base,
+            Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashMap::kPrefixSize }>().wrapping_add(
+                Self::internal_DataTableSizeFor_i32_0f87d::<{ SmallOrderedHashMap::kEntrySize }>(capacity),
+            ) as usize,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetFirstEntry_i32_u8_844ba(this: *mut Self, bucket: i32, value: u8) {
+        Self::setByte(this, Self::internal_GetBucketsStartOffset_const_7b342(this), bucket, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetFirstEntry_i32_const_029af(this: *const Self, bucket: i32) -> i32 {
+        Self::getByte(this, Self::internal_GetBucketsStartOffset_const_7b342(this), bucket) as i32
+    }
+
+    /// TODO(gsathya): Calculate all the various possible values for this
+    /// at compile time since capacity can only be 4 different values.
+    #[inline]
+    pub unsafe fn internal_GetChainTableOffset_const_86669(this: *const Self) -> i32 {
+        let nof_buckets = Self::internal_NumberOfBuckets_const_06f7f(this);
+        let capacity = nof_buckets.wrapping_mul(SmallOrderedHashTable::kLoadFactor);
+        let data_table_size =
+            Self::internal_DataTableSizeFor_i32_0f87d::<{ SmallOrderedHashMap::kEntrySize }>(capacity);
+        let hash_table_size = nof_buckets;
+        Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashMap::kPrefixSize }>()
+            .wrapping_add(data_table_size)
+            .wrapping_add(hash_table_size)
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNextEntry_i32_i32_90e9b(this: *mut Self, entry: i32, next_entry: i32) {
+        Self::setByte(this, Self::internal_GetChainTableOffset_const_86669(this), entry, next_entry as u8);
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNextEntry_i32_const_ca647(this: *const Self, entry: i32) -> i32 {
+        Self::getByte(this, Self::internal_GetChainTableOffset_const_86669(this), entry) as i32
+    }
+
+    #[inline]
+    pub unsafe fn internal_HashToBucket_i32_const_6da4c(this: *const Self, hash: i32) -> i32 {
+        hash & Self::internal_NumberOfBuckets_const_06f7f(this).wrapping_sub(1)
+    }
+
+    #[inline]
+    pub unsafe fn internal_HashToFirstEntry_i32_const_21a33(this: *const Self, hash: i32) -> i32 {
+        let bucket = Self::internal_HashToBucket_i32_const_6da4c(this, hash);
+        let entry = Self::internal_GetFirstEntry_i32_const_029af(this, bucket);
+        entry
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfBuckets_i32_02400(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedHashMap)).number_of_buckets_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfElements_i32_eb953(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedHashMap)).number_of_elements_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfDeletedElements_i32_474d1(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedHashMap)).number_of_deleted_elements_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetDataEntryOffset_i32_i32_const_efe27(
+        this: *const Self,
+        entry: i32,
+        relative_index: i32,
+    ) -> i32 {
+        let offset_in_datatable = entry.wrapping_mul(SmallOrderedHashMap::kEntrySize).wrapping_mul(kTaggedSize);
+        let offset_in_entry = relative_index.wrapping_mul(kTaggedSize);
+        Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashMap::kPrefixSize }>()
+            .wrapping_add(offset_in_datatable)
+            .wrapping_add(offset_in_entry)
+    }
+
+    #[inline]
+    pub unsafe fn internal_UsedCapacity_const_b6342(this: *const Self) -> i32 {
+        let used = Self::internal_NumberOfElements_const_3321b(this)
+            .wrapping_add(Self::internal_NumberOfDeletedElements_const_2bb3c(this));
+        used
+    }
+}
+
+impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
+    #[inline(always)]
+    pub unsafe fn internal_KeyAt_InternalIndex_const_1a3f1(this: *const Self, entry: InternalIndex) -> Tagged_Object {
+        let entry_offset =
+            Self::internal_GetDataEntryOffset_i32_i32_const_bf87c(this, entry.as_int(), SmallOrderedHashSet::kKeyIndex);
+        <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
+            entry_offset,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn internal_GetDataEntry_i32_i32_8862e(
+        this: *mut Self,
+        entry: i32,
+        relative_index: i32,
+    ) -> Tagged_Object {
+        let entry_offset = Self::internal_GetDataEntryOffset_i32_i32_const_bf87c(this, entry, relative_index);
+        <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
+            entry_offset,
+        )
+    }
+
+    pub unsafe fn internal_SetDataEntry_i32_i32_Tagged_Object_1f93f(
+        this: *mut Self,
+        entry: i32,
+        relative_index: i32,
+        value: Tagged_Object,
+    ) {
+        let entry_offset = Self::internal_GetDataEntryOffset_i32_i32_const_bf87c(this, entry, relative_index);
+        <TaggedField<Object>>::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
+            entry_offset,
+            value,
+        );
+        WriteBarrier::ForValue_Object_CompressedMaybeObjectSlot(
+            &raw mut (*this).base.base,
+            HeapObject::RawMaybeWeakField(
+                <internal_Tagged_c3d49<SmallOrderedHashTableImpl<SmallOrderedHashSet>>>::new_T(this).op_arrow()
+                    as *const HeapObject,
+                entry_offset,
+            ),
+            value,
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    pub unsafe fn internal_Allocate_Isolate_ptr_i32_AllocationType_dec7f(
+        isolate: *mut Isolate,
+        capacity: i32,
+        allocation: AllocationType,
+    ) -> Handle<SmallOrderedHashSet> {
+        Factory::NewSmallOrderedHashSet(Isolate::factory(isolate), capacity, allocation)
+    }
+
+    pub unsafe fn internal_Initialize_Isolate_ptr_i32_ccc2b(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
+        let num_buckets = capacity / SmallOrderedHashTable::kLoadFactor;
+        let num_chains = capacity;
+        Self::internal_SetNumberOfBuckets_i32_8cc82(this, num_buckets);
+        Self::internal_SetNumberOfElements_i32_3b9de(this, 0);
+        Self::internal_SetNumberOfDeletedElements_i32_12565(this, 0);
+        rt::memset_inline(
+            HeapObject::field_address(
+                &raw const (*this).base.base,
+                Self::internal_PaddingOffset_acab3::<{ SmallOrderedHashSet::kPrefixSize }>() as usize,
+            ) as *mut rt::c_void,
+            0i32,
+            Self::internal_PaddingSize_f3695::<{ SmallOrderedHashSet::kPrefixSize }>(),
+        );
+        let hashtable_start = Self::internal_GetHashTableStartAddress_i32_const_76d69(this, capacity);
+        rt::memset(
+            hashtable_start as *mut u8 as *mut rt::c_void,
+            SmallOrderedHashTable::kNotFound as i32,
+            num_buckets.wrapping_add(num_chains) as usize,
+        );
+        MemsetTagged_T::<CompressedObjectSlot>(
+            HeapObject::RawField(
+                &raw const (*this).base.base,
+                Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashSet::kPrefixSize }>(),
+            )
+            .base,
+            Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
+            ),
+            (capacity * SmallOrderedHashSet::kEntrySize) as usize,
+        );
+    }
+
+    pub unsafe fn internal_HasKey_Isolate_ptr_DirectHandle_Object_a6946(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        key: DirectHandle<Object>,
+    ) -> bool {
+        Self::internal_FindEntry_Isolate_ptr_Tagged_Object_9c139(this, isolate, key.internal_op_deref_const_1a7e3())
+            .is_found()
+    }
+
+    pub unsafe fn Delete_Tagged_SmallOrderedHashSet(
+        isolate: *mut Isolate,
+        table: internal_Tagged_c3d49<SmallOrderedHashSet>,
+        key: Tagged_Object,
+    ) -> bool {
+        let entry =
+            Self::internal_FindEntry_Isolate_ptr_Tagged_Object_9c139(table.op_arrow() as *mut Self, isolate, key);
+        if entry.is_not_found() {
+            return false;
+        }
+        let nof = Self::internal_NumberOfElements_const_f1675(table.op_arrow() as *const Self);
+        let nod = Self::internal_NumberOfDeletedElements_const_06b4b(table.op_arrow() as *const Self);
+        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
+        );
+        for j in 0..SmallOrderedHashSet::kEntrySize {
+            Self::internal_SetDataEntry_i32_i32_Tagged_Object_1f93f(
+                table.op_arrow() as *mut Self,
+                entry.as_int(),
+                j,
+                the_hole,
+            );
+        }
+        Self::internal_SetNumberOfElements_i32_3b9de(table.op_arrow() as *mut Self, nof.wrapping_sub(1));
+        Self::internal_SetNumberOfDeletedElements_i32_12565(table.op_arrow() as *mut Self, nod.wrapping_add(1));
+        true
+    }
+
+    pub unsafe fn Rehash_Handle_SmallOrderedHashSet(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedHashSet>,
+        new_capacity: i32,
+    ) -> Handle<SmallOrderedHashSet> {
+        let new_table = Self::internal_Allocate_Isolate_ptr_i32_AllocationType_dec7f(
+            isolate,
+            new_capacity,
+            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
+                allocation_type::kYoung
+            } else {
+                allocation_type::kOld
+            },
+        );
+        let mut new_entry: i32 = 0;
+        let mut range_1 =
+            Self::internal_IterateEntries_15a95(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
+        let end_1 = InternalIndex_Range::end(&raw mut range_1);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let old_entry = InternalIndex::op_deref(&raw mut begin_1);
+                let key = Self::internal_KeyAt_InternalIndex_const_1a3f1(
+                    table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    old_entry,
+                );
+                if IsTheHole(key) {
+                    break 'next;
+                }
+                let hash = Smi::ToInt(Object::GetHash(key));
+                let bucket = Self::internal_HashToBucket_i32_const_e693a(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    hash,
+                );
+                let chain = Self::internal_GetFirstEntry_i32_const_a09aa(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    bucket,
+                );
+                Self::internal_SetFirstEntry_i32_u8_56338(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                    bucket,
+                    new_entry as u8,
+                );
+                Self::internal_SetNextEntry_i32_i32_e6ce6(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                    new_entry,
+                    chain,
+                );
+                for i in 0..SmallOrderedHashSet::kEntrySize {
+                    let value = Self::internal_GetDataEntry_i32_i32_8862e(
+                        table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                        old_entry.as_int(),
+                        i,
+                    );
+                    Self::internal_SetDataEntry_i32_i32_Tagged_Object_1f93f(
+                        new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                        new_entry,
+                        i,
+                        value,
+                    );
+                }
+                new_entry = new_entry.wrapping_add(1);
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::internal_SetNumberOfElements_i32_3b9de(
+            new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            Self::internal_NumberOfElements_const_f1675(table.internal_op_arrow_const_e867b().op_arrow() as *const Self),
+        );
+        new_table
+    }
+
+    pub unsafe fn Shrink_Handle_SmallOrderedHashSet(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedHashSet>,
+    ) -> Handle<SmallOrderedHashSet> {
+        let nof = Self::internal_NumberOfElements_const_f1675(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        );
+        let capacity =
+            Self::internal_Capacity_const_5a193(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        if nof >= capacity >> 2 {
+            return table;
+        }
+        SmallOrderedHashSet::Rehash(isolate, table, capacity / 2)
+    }
+
+    pub unsafe fn Grow_Handle_SmallOrderedHashSet(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedHashSet>,
+    ) -> MaybeHandle<SmallOrderedHashSet> {
+        let capacity =
+            Self::internal_Capacity_const_5a193(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        let mut new_capacity = capacity;
+        // Don't need to grow if we can simply clear out deleted entries instead.
+        // TODO(gsathya): Compact in place, instead of allocating a new table.
+        if Self::internal_NumberOfDeletedElements_const_06b4b(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        ) < capacity >> 1
+        {
+            new_capacity = capacity << 1;
+            // The max capacity of our table is 254. We special case for 256 to
+            // account for our growth strategy, otherwise we would only fill up
+            // to 128 entries in our table.
+            if new_capacity == SmallOrderedHashTable::kGrowthHack {
+                new_capacity = SmallOrderedHashTable::kMaxCapacity;
+            }
+            // We need to migrate to a bigger hash table.
+            if new_capacity > SmallOrderedHashTable::kMaxCapacity {
+                return MaybeHandle::<SmallOrderedHashSet>::new();
+            }
+        }
+        MaybeHandle::<SmallOrderedHashSet>::new_T_39::<SmallOrderedHashSet>(SmallOrderedHashSet::Rehash(
+            isolate,
+            table,
+            new_capacity,
+        ))
+    }
+
+    pub unsafe fn internal_FindEntry_Isolate_ptr_Tagged_Object_9c139(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        key: Tagged_Object,
+    ) -> InternalIndex {
+        let hash = Object::GetHash(key);
+        if IsUndefined(hash) {
+            return InternalIndex::NotFound();
+        }
+        // Walk the chain in the bucket to find the key.
+        let mut raw_entry = Self::internal_HashToFirstEntry_i32_const_5ddd7(this, Smi::ToInt(hash));
+        while raw_entry != SmallOrderedHashTable::kNotFound as i32 {
+            let entry = InternalIndex::new(raw_entry as usize);
+            let candidate_key = Self::internal_KeyAt_InternalIndex_const_1a3f1(this, entry);
+            if Object::SameValueZero(candidate_key, key) {
+                return entry;
+            }
+            raw_entry = Self::internal_GetNextEntry_i32_const_14b5d(this, raw_entry);
+        }
+        InternalIndex::NotFound()
+    }
+
+    #[inline]
+    pub unsafe fn internal_SizeFor_i32_77b74(capacity: i32) -> i32 {
+        let data_table_size = Self::internal_DataTableSizeFor_i32_8e13e(capacity);
+        let hash_table_size = capacity / SmallOrderedHashTable::kLoadFactor;
+        let chain_table_size = capacity;
+        let total_size = Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashSet::kPrefixSize }>()
             .wrapping_add(data_table_size)
             .wrapping_add(hash_table_size)
             .wrapping_add(chain_table_size);
@@ -114,75 +748,551 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
     }
 
     #[inline]
-    pub unsafe fn GetHashTableStartAddress<const N: i32, const M: i32>(this: *const Self, capacity: i32) -> usize {
+    pub unsafe fn internal_Capacity_const_5a193(this: *const Self) -> i32 {
+        let capacity =
+            Self::internal_NumberOfBuckets_const_6c81c(this).wrapping_mul(SmallOrderedHashTable::kLoadFactor);
+        capacity
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfElements_const_f1675(this: *const Self) -> i32 {
+        let nof_elements = (*(this as *const SmallOrderedHashSet)).number_of_elements_ as i32;
+        nof_elements
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfDeletedElements_const_06b4b(this: *const Self) -> i32 {
+        let nof_deleted_elements = (*(this as *const SmallOrderedHashSet)).number_of_deleted_elements_ as i32;
+        nof_deleted_elements
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfBuckets_const_6c81c(this: *const Self) -> i32 {
+        (*(this as *const SmallOrderedHashSet)).number_of_buckets_ as i32
+    }
+
+    #[inline]
+    pub unsafe fn internal_IterateEntries_15a95(this: *mut Self) -> InternalIndex_Range {
+        InternalIndex_Range::new(Self::internal_UsedCapacity_const_9e103(this) as usize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetBucketsStartOffset_const_0dc3c(this: *const Self) -> i32 {
+        let capacity = Self::internal_Capacity_const_5a193(this);
+        let data_table_size = Self::internal_DataTableSizeFor_i32_8e13e(capacity);
+        Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashSet::kPrefixSize }>()
+            .wrapping_add(data_table_size)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetHashTableStartAddress_i32_const_76d69(this: *const Self, capacity: i32) -> usize {
         HeapObject::field_address(
             &raw const (*this).base.base,
-            Self::DataTableStartOffset::<N>().wrapping_add(Self::DataTableSizeFor::<M>(capacity)) as usize,
+            Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashSet::kPrefixSize }>()
+                .wrapping_add(Self::internal_DataTableSizeFor_i32_8e13e(capacity)) as usize,
         )
     }
 
     #[inline]
-    pub unsafe fn PrefixOffset() -> i32 { size_of::<HeapObject>() as i32 }
-
-    #[inline]
-    pub unsafe fn NumberOfElementsOffset<const N: i32>() -> i32 { Self::PrefixOffset().wrapping_add(N * kTaggedSize) }
-
-    #[inline]
-    pub unsafe fn NumberOfDeletedElementsOffset<const N: i32>() -> i32 {
-        Self::NumberOfElementsOffset::<N>().wrapping_add(kOneByteSize)
+    pub unsafe fn internal_SetFirstEntry_i32_u8_56338(this: *mut Self, bucket: i32, value: u8) {
+        Self::setByte(this, Self::internal_GetBucketsStartOffset_const_0dc3c(this), bucket, value);
     }
 
     #[inline]
-    pub unsafe fn NumberOfBucketsOffset<const N: i32>() -> i32 {
-        Self::NumberOfDeletedElementsOffset::<N>().wrapping_add(kOneByteSize)
+    pub unsafe fn internal_GetFirstEntry_i32_const_a09aa(this: *const Self, bucket: i32) -> i32 {
+        Self::getByte(this, Self::internal_GetBucketsStartOffset_const_0dc3c(this), bucket) as i32
     }
 
     #[inline]
-    pub unsafe fn PaddingOffset<const N: i32>() -> i32 { Self::NumberOfBucketsOffset::<N>().wrapping_add(kOneByteSize) }
-
-    #[inline]
-    pub unsafe fn PaddingSize<const N: i32>() -> usize {
-        RoundUp::<{ -4 }, 4>(Self::PaddingOffset::<N>()).wrapping_sub(Self::PaddingOffset::<N>()) as usize
+    pub unsafe fn internal_GetChainTableOffset_const_09974(this: *const Self) -> i32 {
+        let nof_buckets = Self::internal_NumberOfBuckets_const_6c81c(this);
+        let capacity = nof_buckets.wrapping_mul(SmallOrderedHashTable::kLoadFactor);
+        let data_table_size = Self::internal_DataTableSizeFor_i32_8e13e(capacity);
+        let hash_table_size = nof_buckets;
+        Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashSet::kPrefixSize }>()
+            .wrapping_add(data_table_size)
+            .wrapping_add(hash_table_size)
     }
 
     #[inline]
-    pub unsafe fn DataTableStartOffset<const N: i32>() -> i32 {
-        Self::PaddingOffset::<N>().wrapping_add(Self::PaddingSize::<N>() as i32)
+    pub unsafe fn internal_SetNextEntry_i32_i32_e6ce6(this: *mut Self, entry: i32, next_entry: i32) {
+        Self::setByte(this, Self::internal_GetChainTableOffset_const_09974(this), entry, next_entry as u8);
     }
 
     #[inline]
-    pub unsafe fn DataTableSizeFor<const N: i32>(capacity: i32) -> i32 {
-        capacity.wrapping_mul(N).wrapping_mul(kTaggedSize)
-    }
-
-    /// This is used for accessing the non |DataTable| part of the
-    /// structure.
-    #[inline]
-    pub unsafe fn getByte(this: *const Self, offset: i32, index: i32) -> u8 {
-        HeapObject::ReadField::<u8>(
-            &raw const (*this).base.base,
-            offset.wrapping_add(index.wrapping_mul(kOneByteSize)) as usize,
-        )
+    pub unsafe fn internal_GetNextEntry_i32_const_14b5d(this: *const Self, entry: i32) -> i32 {
+        Self::getByte(this, Self::internal_GetChainTableOffset_const_09974(this), entry) as i32
     }
 
     #[inline]
-    pub unsafe fn setByte(this: *mut Self, offset: i32, index: i32, value: u8) {
-        HeapObject::WriteField::<u8>(
-            &raw const (*this).base.base,
-            offset.wrapping_add(index.wrapping_mul(kOneByteSize)) as usize,
-            value,
-        );
+    pub unsafe fn internal_HashToBucket_i32_const_e693a(this: *const Self, hash: i32) -> i32 {
+        hash & Self::internal_NumberOfBuckets_const_6c81c(this).wrapping_sub(1)
     }
 
     #[inline]
-    pub unsafe fn GetDataEntryOffset<const N: i32, const M: i32>(
+    pub unsafe fn internal_HashToFirstEntry_i32_const_5ddd7(this: *const Self, hash: i32) -> i32 {
+        let bucket = Self::internal_HashToBucket_i32_const_e693a(this, hash);
+        let entry = Self::internal_GetFirstEntry_i32_const_a09aa(this, bucket);
+        entry
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfBuckets_i32_8cc82(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedHashSet)).number_of_buckets_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfElements_i32_3b9de(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedHashSet)).number_of_elements_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfDeletedElements_i32_12565(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedHashSet)).number_of_deleted_elements_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_DataTableSizeFor_i32_8e13e(capacity: i32) -> i32 {
+        (capacity * SmallOrderedHashSet::kEntrySize).wrapping_mul(kTaggedSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetDataEntryOffset_i32_i32_const_bf87c(
         this: *const Self,
         entry: i32,
         relative_index: i32,
     ) -> i32 {
-        let offset_in_datatable = entry.wrapping_mul(N).wrapping_mul(kTaggedSize);
+        let offset_in_datatable = (entry * SmallOrderedHashSet::kEntrySize).wrapping_mul(kTaggedSize);
         let offset_in_entry = relative_index.wrapping_mul(kTaggedSize);
-        Self::DataTableStartOffset::<M>().wrapping_add(offset_in_datatable).wrapping_add(offset_in_entry)
+        Self::internal_DataTableStartOffset_01423::<{ SmallOrderedHashSet::kPrefixSize }>()
+            .wrapping_add(offset_in_datatable)
+            .wrapping_add(offset_in_entry)
+    }
+
+    #[inline]
+    pub unsafe fn internal_UsedCapacity_const_9e103(this: *const Self) -> i32 {
+        let used = Self::internal_NumberOfElements_const_f1675(this)
+            .wrapping_add(Self::internal_NumberOfDeletedElements_const_06b4b(this));
+        used
+    }
+}
+
+impl SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
+    #[inline(always)]
+    pub unsafe fn internal_KeyAt_InternalIndex_const_e897a(this: *const Self, entry: InternalIndex) -> Tagged_Object {
+        let entry_offset = Self::internal_GetDataEntryOffset_i32_i32_const_892ce(
+            this,
+            entry.as_int(),
+            SmallOrderedNameDictionary::kKeyIndex,
+        );
+        <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
+            entry_offset,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn internal_GetDataEntry_i32_i32_7cfdf(
+        this: *mut Self,
+        entry: i32,
+        relative_index: i32,
+    ) -> Tagged_Object {
+        let entry_offset = Self::internal_GetDataEntryOffset_i32_i32_const_892ce(this, entry, relative_index);
+        <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
+            entry_offset,
+        )
+    }
+
+    pub unsafe fn internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
+        this: *mut Self,
+        entry: i32,
+        relative_index: i32,
+        value: Tagged_Object,
+    ) {
+        let entry_offset = Self::internal_GetDataEntryOffset_i32_i32_const_892ce(this, entry, relative_index);
+        <TaggedField<Object>>::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
+            entry_offset,
+            value,
+        );
+        WriteBarrier::ForValue_Object_CompressedMaybeObjectSlot(
+            &raw mut (*this).base.base,
+            HeapObject::RawMaybeWeakField(
+                <internal_Tagged_c3d49<SmallOrderedHashTableImpl<SmallOrderedNameDictionary>>>::new_T(this).op_arrow()
+                    as *const HeapObject,
+                entry_offset,
+            ),
+            value,
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    pub unsafe fn internal_Allocate_Isolate_ptr_i32_AllocationType_f7bbc(
+        isolate: *mut Isolate,
+        capacity: i32,
+        allocation: AllocationType,
+    ) -> Handle<SmallOrderedNameDictionary> {
+        Factory::NewSmallOrderedNameDictionary(Isolate::factory(isolate), capacity, allocation)
+    }
+
+    pub unsafe fn internal_Initialize_Isolate_ptr_i32_5eab0(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
+        let num_buckets = capacity / SmallOrderedHashTable::kLoadFactor;
+        let num_chains = capacity;
+        Self::internal_SetNumberOfBuckets_i32_bb392(this, num_buckets);
+        Self::internal_SetNumberOfElements_i32_9f616(this, 0);
+        Self::internal_SetNumberOfDeletedElements_i32_a6fa2(this, 0);
+        rt::memset_inline(
+            HeapObject::field_address(&raw const (*this).base.base, Self::internal_PaddingOffset_f6901() as usize)
+                as *mut rt::c_void,
+            0i32,
+            Self::internal_PaddingSize_dac3f(),
+        );
+        let hashtable_start = Self::internal_GetHashTableStartAddress_i32_const_15ac3(this, capacity);
+        rt::memset(
+            hashtable_start as *mut u8 as *mut rt::c_void,
+            SmallOrderedHashTable::kNotFound as i32,
+            num_buckets.wrapping_add(num_chains) as usize,
+        );
+        MemsetTagged_T::<CompressedObjectSlot>(
+            HeapObject::RawField(&raw const (*this).base.base, Self::internal_DataTableStartOffset_157c1()).base,
+            Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
+            ),
+            capacity.wrapping_mul(SmallOrderedNameDictionary::kEntrySize) as usize,
+        );
+    }
+
+    pub unsafe fn internal_FindEntry_Isolate_ptr_Tagged_Object_1cb79(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        key: Tagged_Object,
+    ) -> InternalIndex {
+        let raw_key =
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(key, SourceLocation::CurrentIfDebug());
+        let mut raw_entry =
+            Self::internal_HashToFirstEntry_i32_const_5daed(this, Name::hash(raw_key.op_arrow()) as i32);
+        // Walk the chain in the bucket to find the key.
+        while raw_entry != SmallOrderedHashTable::kNotFound as i32 {
+            let entry = InternalIndex::new(raw_entry as usize);
+            let candidate_key = Self::internal_KeyAt_InternalIndex_const_e897a(this, entry);
+            if candidate_key.base.op_eq::<1>(key.base) {
+                return entry;
+            }
+            raw_entry = Self::internal_GetNextEntry_i32_const_01894(this, raw_entry);
+        }
+        InternalIndex::NotFound()
+    }
+
+    pub unsafe fn Delete_Tagged_SmallOrderedNameDictionary(
+        isolate: *mut Isolate,
+        table: internal_Tagged_c3d49<SmallOrderedNameDictionary>,
+        key: Tagged_Object,
+    ) -> bool {
+        let entry =
+            Self::internal_FindEntry_Isolate_ptr_Tagged_Object_1cb79(table.op_arrow() as *mut Self, isolate, key);
+        if entry.is_not_found() {
+            return false;
+        }
+        let nof = Self::internal_NumberOfElements_const_3f986(table.op_arrow() as *const Self);
+        let nod = Self::internal_NumberOfDeletedElements_const_ef9a9(table.op_arrow() as *const Self);
+        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
+        );
+        for j in 0..SmallOrderedNameDictionary::kEntrySize {
+            Self::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
+                table.op_arrow() as *mut Self,
+                entry.as_int(),
+                j,
+                the_hole,
+            );
+        }
+        Self::internal_SetNumberOfElements_i32_9f616(table.op_arrow() as *mut Self, nof.wrapping_sub(1));
+        Self::internal_SetNumberOfDeletedElements_i32_a6fa2(table.op_arrow() as *mut Self, nod.wrapping_add(1));
+        true
+    }
+
+    pub unsafe fn Rehash_Handle_SmallOrderedNameDictionary(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedNameDictionary>,
+        new_capacity: i32,
+    ) -> Handle<SmallOrderedNameDictionary> {
+        let new_table = Self::internal_Allocate_Isolate_ptr_i32_AllocationType_f7bbc(
+            isolate,
+            new_capacity,
+            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
+                allocation_type::kYoung
+            } else {
+                allocation_type::kOld
+            },
+        );
+        let mut new_entry: i32 = 0;
+        let mut range_1 =
+            Self::internal_IterateEntries_f19ce(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
+        let end_1 = InternalIndex_Range::end(&raw mut range_1);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let old_entry = InternalIndex::op_deref(&raw mut begin_1);
+                let key = Self::internal_KeyAt_InternalIndex_const_e897a(
+                    table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    old_entry,
+                );
+                if IsTheHole(key) {
+                    break 'next;
+                }
+                let hash = Smi::ToInt(Object::GetHash(key));
+                let bucket = Self::internal_HashToBucket_i32_const_ac7d4(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    hash,
+                );
+                let chain = Self::internal_GetFirstEntry_i32_const_91059(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+                    bucket,
+                );
+                Self::internal_SetFirstEntry_i32_u8_7a251(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                    bucket,
+                    new_entry as u8,
+                );
+                Self::internal_SetNextEntry_i32_i32_83c3a(
+                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                    new_entry,
+                    chain,
+                );
+                for i in 0..SmallOrderedNameDictionary::kEntrySize {
+                    let value = Self::internal_GetDataEntry_i32_i32_7cfdf(
+                        table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                        old_entry.as_int(),
+                        i,
+                    );
+                    Self::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
+                        new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                        new_entry,
+                        i,
+                        value,
+                    );
+                }
+                new_entry = new_entry.wrapping_add(1);
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::internal_SetNumberOfElements_i32_9f616(
+            new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            Self::internal_NumberOfElements_const_3f986(table.internal_op_arrow_const_e867b().op_arrow() as *const Self),
+        );
+        new_table
+    }
+
+    pub unsafe fn Shrink_Handle_SmallOrderedNameDictionary(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedNameDictionary>,
+    ) -> Handle<SmallOrderedNameDictionary> {
+        let nof = Self::internal_NumberOfElements_const_3f986(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        );
+        let capacity =
+            Self::internal_Capacity_const_55fd3(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        if nof >= capacity >> 2 {
+            return table;
+        }
+        SmallOrderedNameDictionary::Rehash(isolate, table, capacity / 2)
+    }
+
+    pub unsafe fn Grow_Handle_SmallOrderedNameDictionary(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedNameDictionary>,
+    ) -> MaybeHandle<SmallOrderedNameDictionary> {
+        let capacity =
+            Self::internal_Capacity_const_55fd3(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        let mut new_capacity = capacity;
+        // Don't need to grow if we can simply clear out deleted entries instead.
+        // TODO(gsathya): Compact in place, instead of allocating a new table.
+        if Self::internal_NumberOfDeletedElements_const_ef9a9(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        ) < capacity >> 1
+        {
+            new_capacity = capacity << 1;
+            // The max capacity of our table is 254. We special case for 256 to
+            // account for our growth strategy, otherwise we would only fill up
+            // to 128 entries in our table.
+            if new_capacity == SmallOrderedHashTable::kGrowthHack {
+                new_capacity = SmallOrderedHashTable::kMaxCapacity;
+            }
+            // We need to migrate to a bigger hash table.
+            if new_capacity > SmallOrderedHashTable::kMaxCapacity {
+                return MaybeHandle::<SmallOrderedNameDictionary>::new();
+            }
+        }
+        MaybeHandle::<SmallOrderedNameDictionary>::new_T_39::<SmallOrderedNameDictionary>(
+            SmallOrderedNameDictionary::Rehash(isolate, table, new_capacity),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_SizeFor_i32_d615d(capacity: i32) -> i32 {
+        let data_table_size =
+            Self::internal_DataTableSizeFor_i32_0f87d::<{ SmallOrderedNameDictionary::kEntrySize }>(capacity);
+        let hash_table_size = capacity / SmallOrderedHashTable::kLoadFactor;
+        let chain_table_size = capacity;
+        let total_size = Self::internal_DataTableStartOffset_157c1()
+            .wrapping_add(data_table_size)
+            .wrapping_add(hash_table_size)
+            .wrapping_add(chain_table_size);
+        RoundUp_i32(total_size, kTaggedSize as isize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Capacity_const_55fd3(this: *const Self) -> i32 {
+        let capacity =
+            Self::internal_NumberOfBuckets_const_7c365(this).wrapping_mul(SmallOrderedHashTable::kLoadFactor);
+        capacity
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfElements_const_3f986(this: *const Self) -> i32 {
+        let nof_elements = (*(this as *const SmallOrderedNameDictionary)).number_of_elements_ as i32;
+        nof_elements
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfDeletedElements_const_ef9a9(this: *const Self) -> i32 {
+        let nof_deleted_elements = (*(this as *const SmallOrderedNameDictionary)).number_of_deleted_elements_ as i32;
+        nof_deleted_elements
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfBuckets_const_7c365(this: *const Self) -> i32 {
+        (*(this as *const SmallOrderedNameDictionary)).number_of_buckets_ as i32
+    }
+
+    #[inline]
+    pub unsafe fn internal_IterateEntries_f19ce(this: *mut Self) -> InternalIndex_Range {
+        InternalIndex_Range::new(Self::internal_UsedCapacity_const_47291(this) as usize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetBucketsStartOffset_const_f2121(this: *const Self) -> i32 {
+        let capacity = Self::internal_Capacity_const_55fd3(this);
+        let data_table_size =
+            Self::internal_DataTableSizeFor_i32_0f87d::<{ SmallOrderedNameDictionary::kEntrySize }>(capacity);
+        Self::internal_DataTableStartOffset_157c1().wrapping_add(data_table_size)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetHashTableStartAddress_i32_const_15ac3(this: *const Self, capacity: i32) -> usize {
+        HeapObject::field_address(
+            &raw const (*this).base.base,
+            Self::internal_DataTableStartOffset_157c1().wrapping_add(Self::internal_DataTableSizeFor_i32_0f87d::<
+                { SmallOrderedNameDictionary::kEntrySize },
+            >(capacity)) as usize,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetFirstEntry_i32_u8_7a251(this: *mut Self, bucket: i32, value: u8) {
+        Self::setByte(this, Self::internal_GetBucketsStartOffset_const_f2121(this), bucket, value);
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetFirstEntry_i32_const_91059(this: *const Self, bucket: i32) -> i32 {
+        Self::getByte(this, Self::internal_GetBucketsStartOffset_const_f2121(this), bucket) as i32
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetChainTableOffset_const_6d2a1(this: *const Self) -> i32 {
+        let nof_buckets = Self::internal_NumberOfBuckets_const_7c365(this);
+        let capacity = nof_buckets.wrapping_mul(SmallOrderedHashTable::kLoadFactor);
+        let data_table_size =
+            Self::internal_DataTableSizeFor_i32_0f87d::<{ SmallOrderedNameDictionary::kEntrySize }>(capacity);
+        let hash_table_size = nof_buckets;
+        Self::internal_DataTableStartOffset_157c1().wrapping_add(data_table_size).wrapping_add(hash_table_size)
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNextEntry_i32_i32_83c3a(this: *mut Self, entry: i32, next_entry: i32) {
+        Self::setByte(this, Self::internal_GetChainTableOffset_const_6d2a1(this), entry, next_entry as u8);
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNextEntry_i32_const_01894(this: *const Self, entry: i32) -> i32 {
+        Self::getByte(this, Self::internal_GetChainTableOffset_const_6d2a1(this), entry) as i32
+    }
+
+    #[inline]
+    pub unsafe fn internal_HashToBucket_i32_const_ac7d4(this: *const Self, hash: i32) -> i32 {
+        hash & Self::internal_NumberOfBuckets_const_7c365(this).wrapping_sub(1)
+    }
+
+    #[inline]
+    pub unsafe fn internal_HashToFirstEntry_i32_const_5daed(this: *const Self, hash: i32) -> i32 {
+        let bucket = Self::internal_HashToBucket_i32_const_ac7d4(this, hash);
+        let entry = Self::internal_GetFirstEntry_i32_const_91059(this, bucket);
+        entry
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfBuckets_i32_bb392(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedNameDictionary)).number_of_buckets_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfElements_i32_9f616(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedNameDictionary)).number_of_elements_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetNumberOfDeletedElements_i32_a6fa2(this: *mut Self, num: i32) {
+        (*(this as *mut SmallOrderedNameDictionary)).number_of_deleted_elements_ = num as u8;
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfElementsOffset_67653() -> i32 {
+        Self::PrefixOffset().wrapping_add(SmallOrderedNameDictionary::kPrefixSize * kTaggedSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfDeletedElementsOffset_7ebc0() -> i32 {
+        Self::internal_NumberOfElementsOffset_67653().wrapping_add(kOneByteSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfBucketsOffset_fd210() -> i32 {
+        Self::internal_NumberOfDeletedElementsOffset_7ebc0().wrapping_add(kOneByteSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_PaddingOffset_f6901() -> i32 {
+        Self::internal_NumberOfBucketsOffset_fd210().wrapping_add(kOneByteSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_PaddingSize_dac3f() -> usize {
+        RoundUp::<{ -4 }, 4>(Self::internal_PaddingOffset_f6901()).wrapping_sub(Self::internal_PaddingOffset_f6901())
+            as usize
+    }
+
+    #[inline]
+    pub unsafe fn internal_DataTableStartOffset_157c1() -> i32 {
+        Self::internal_PaddingOffset_f6901().wrapping_add(Self::internal_PaddingSize_dac3f() as i32)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetDataEntryOffset_i32_i32_const_892ce(
+        this: *const Self,
+        entry: i32,
+        relative_index: i32,
+    ) -> i32 {
+        let offset_in_datatable = entry.wrapping_mul(SmallOrderedNameDictionary::kEntrySize).wrapping_mul(kTaggedSize);
+        let offset_in_entry = relative_index.wrapping_mul(kTaggedSize);
+        Self::internal_DataTableStartOffset_157c1().wrapping_add(offset_in_datatable).wrapping_add(offset_in_entry)
+    }
+
+    #[inline]
+    pub unsafe fn internal_UsedCapacity_const_47291(this: *const Self) -> i32 {
+        let used = Self::internal_NumberOfElements_const_3f986(this)
+            .wrapping_add(Self::internal_NumberOfDeletedElements_const_ef9a9(this));
+        used
     }
 }
 
@@ -287,7 +1397,7 @@ impl SmallOrderedNameDictionary {
     /// Returns the value for entry.
     #[inline]
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        SmallOrderedHashTableImpl::<Self>::GetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_GetDataEntry_i32_i32_7cfdf(
             this as *mut SmallOrderedHashTableImpl<Self>,
             entry.as_int(),
             Self::kValueIndex,
@@ -297,7 +1407,7 @@ impl SmallOrderedNameDictionary {
     /// Set the value for entry.
     #[inline]
     pub unsafe fn ValueAtPut(this: *mut Self, entry: InternalIndex, value: Tagged_Object) {
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             this as *mut SmallOrderedHashTableImpl<Self>,
             entry.as_int(),
             Self::kValueIndex,
@@ -310,7 +1420,7 @@ impl SmallOrderedNameDictionary {
     pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
         // TODO(gsathya): Optimize the cast away. And store this in the data table.
         PropertyDetails::new_Tagged_Smi(Cast_Smi_Object_Tagged(
-            SmallOrderedHashTableImpl::<Self>::GetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+            SmallOrderedHashTableImpl::<Self>::internal_GetDataEntry_i32_i32_7cfdf(
                 this as *mut SmallOrderedHashTableImpl<Self>,
                 entry.as_int(),
                 Self::kPropertyDetailsIndex,
@@ -323,7 +1433,7 @@ impl SmallOrderedNameDictionary {
     #[inline]
     pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
         // TODO(gsathya): Optimize the cast away. And store this in the data table.
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             this as *mut SmallOrderedHashTableImpl<Self>,
             entry.as_int(),
             Self::kPropertyDetailsIndex,
@@ -924,6 +2034,49 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         new_table_candidate
     }
 
+    /// Returns a true value if the OrderedHashTable contains the key and
+    /// the key has been deleted. This does not shrink the table.
+    pub unsafe fn Delete(
+        isolate: *mut Isolate,
+        table: internal_Tagged_c3d49<OrderedHashMap>,
+        key: Tagged_Object,
+    ) -> bool {
+        let entry = Self::FindEntry::<
+            { OrderedHashMap::kPrefixSize },
+            { Self::internal_kChainOffset_4683c },
+            { Self::internal_kEntrySize_46205 },
+        >(table.op_arrow() as *mut Self, isolate, key);
+        if entry.is_not_found() {
+            return false;
+        }
+        let nof = Self::NumberOfElements::<{ OrderedHashMap::kPrefixSize }>(table.op_arrow() as *const Self);
+        let nod = Self::NumberOfDeletedElements::<{ OrderedHashMap::kPrefixSize }>(table.op_arrow() as *const Self);
+        let index = Self::EntryToIndex::<{ OrderedHashMap::kPrefixSize }, { Self::internal_kEntrySize_46205 }>(
+            table.op_arrow() as *mut Self,
+            entry,
+        );
+        let hash_table_hole = Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).hash_table_hole_value().base.base.base,
+        );
+        for i in 0..2i32 {
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                index.wrapping_add(i) as u32,
+                hash_table_hole,
+                kDefaultMode,
+            );
+        }
+        Self::SetNumberOfElements::<{ OrderedHashMap::kPrefixSize }>(
+            table.op_arrow() as *mut Self,
+            nof.wrapping_sub(1),
+        );
+        Self::SetNumberOfDeletedElements::<{ OrderedHashMap::kPrefixSize }>(
+            table.op_arrow() as *mut Self,
+            nod.wrapping_add(1),
+        );
+        true
+    }
+
     /// The extra +1 is for linking the bucket chains together.
     pub const internal_kEntrySize_46205: i32 = 2 + 1;
 
@@ -1248,12 +2401,12 @@ impl OrderedHashTable<OrderedHashSet, 1> {
                     let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *const TaggedArrayBase<FixedArray, Object>,
-                        old_index.wrapping_add(i) as u32,
+                        (old_index + i) as u32,
                     );
                     <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *mut TaggedArrayBase<FixedArray, Object>,
-                        new_index.wrapping_add(i) as u32,
+                        (new_index + i) as u32,
                         value,
                         kDefaultMode,
                     );
@@ -1358,12 +2511,12 @@ impl OrderedHashTable<OrderedHashSet, 1> {
                 for i in 0..1i32 {
                     let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        old_index.wrapping_add(i) as u32,
+                        (old_index + i) as u32,
                     );
                     <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *mut TaggedArrayBase<FixedArray, Object>,
-                        new_index.wrapping_add(i) as u32,
+                        (new_index + i) as u32,
                         value,
                         kDefaultMode,
                     );
@@ -1396,6 +2549,47 @@ impl OrderedHashTable<OrderedHashSet, 1> {
             );
         }
         new_table_candidate
+    }
+
+    pub unsafe fn Delete_Tagged_OrderedHashSet(
+        isolate: *mut Isolate,
+        table: internal_Tagged_c3d49<OrderedHashSet>,
+        key: Tagged_Object,
+    ) -> bool {
+        let entry = Self::FindEntry::<
+            { OrderedHashSet::kPrefixSize },
+            { Self::internal_kChainOffset_5f96b },
+            { Self::internal_kEntrySize_730b9 },
+        >(table.op_arrow() as *mut Self, isolate, key);
+        if entry.is_not_found() {
+            return false;
+        }
+        let nof = Self::NumberOfElements::<{ OrderedHashSet::kPrefixSize }>(table.op_arrow() as *const Self);
+        let nod = Self::NumberOfDeletedElements::<{ OrderedHashSet::kPrefixSize }>(table.op_arrow() as *const Self);
+        let index = Self::EntryToIndex::<{ OrderedHashSet::kPrefixSize }, { Self::internal_kEntrySize_730b9 }>(
+            table.op_arrow() as *mut Self,
+            entry,
+        );
+        let hash_table_hole = Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).hash_table_hole_value().base.base.base,
+        );
+        for i in 0..1i32 {
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                (index + i) as u32,
+                hash_table_hole,
+                kDefaultMode,
+            );
+        }
+        Self::SetNumberOfElements::<{ OrderedHashSet::kPrefixSize }>(
+            table.op_arrow() as *mut Self,
+            nof.wrapping_sub(1),
+        );
+        Self::SetNumberOfDeletedElements::<{ OrderedHashSet::kPrefixSize }>(
+            table.op_arrow() as *mut Self,
+            nod.wrapping_add(1),
+        );
+        true
     }
 
     pub const internal_kEntrySize_730b9: i32 = 1 + 1;
@@ -1869,8 +3063,6 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
         new_table_candidate
     }
 
-    /// Returns a true value if the OrderedHashTable contains the key and
-    /// the key has been deleted. This does not shrink the table.
     pub unsafe fn Delete_Tagged_OrderedNameDictionary(
         isolate: *mut Isolate,
         table: internal_Tagged_c3d49<OrderedNameDictionary>,
@@ -1952,34 +3144,6 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
             raw_entry = Self::NextChainEntryRaw::<M, N, K>(this, raw_entry);
         }
         InternalIndex::NotFound()
-    }
-
-    pub unsafe fn Delete<const N: i32, const M: i32, const K: i32>(
-        isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<Derived>,
-        key: Tagged_Object,
-    ) -> bool {
-        let entry = Self::FindEntry::<N, M, K>(table.op_arrow() as *mut Self, isolate, key);
-        if entry.is_not_found() {
-            return false;
-        }
-        let nof = Self::NumberOfElements::<N>(table.op_arrow() as *const Self);
-        let nod = Self::NumberOfDeletedElements::<N>(table.op_arrow() as *const Self);
-        let index = Self::EntryToIndex::<N, K>(table.op_arrow() as *mut Self, entry);
-        let hash_table_hole = Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).hash_table_hole_value().base.base.base,
-        );
-        for i in 0..ENTRYSIZE {
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                index.wrapping_add(i) as u32,
-                hash_table_hole,
-                kDefaultMode,
-            );
-        }
-        Self::SetNumberOfElements::<N>(table.op_arrow() as *mut Self, nof.wrapping_sub(1));
-        Self::SetNumberOfDeletedElements::<N>(table.op_arrow() as *mut Self, nod.wrapping_add(1));
-        true
     }
 
     /// TODO(375937549): Convert return values to uint32_t.
@@ -2912,993 +4076,6 @@ impl OrderedNameDictionary {
     }
 }
 
-impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    pub unsafe fn internal_Allocate_Isolate_ptr_i32_AllocationType_dec7f(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> Handle<SmallOrderedHashSet> {
-        Factory::NewSmallOrderedHashSet(Isolate::factory(isolate), capacity, allocation)
-    }
-
-    pub unsafe fn internal_Initialize_Isolate_ptr_i32_ccc2b(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
-        let num_buckets = capacity / SmallOrderedHashTable::kLoadFactor;
-        let num_chains = capacity;
-        Self::internal_SetNumberOfBuckets_i32_8cc82(this, num_buckets);
-        Self::internal_SetNumberOfElements_i32_3b9de(this, 0);
-        Self::internal_SetNumberOfDeletedElements_i32_12565(this, 0);
-        rt::memset_inline(
-            HeapObject::field_address(
-                &raw const (*this).base.base,
-                Self::PaddingOffset::<{ SmallOrderedHashSet::kPrefixSize }>() as usize,
-            ) as *mut rt::c_void,
-            0i32,
-            Self::PaddingSize::<{ SmallOrderedHashSet::kPrefixSize }>(),
-        );
-        let hashtable_start = Self::GetHashTableStartAddress::<
-            { SmallOrderedHashSet::kPrefixSize },
-            { SmallOrderedHashSet::kEntrySize },
-        >(this, capacity);
-        rt::memset(
-            hashtable_start as *mut u8 as *mut rt::c_void,
-            SmallOrderedHashTable::kNotFound as i32,
-            num_buckets.wrapping_add(num_chains) as usize,
-        );
-        MemsetTagged_T::<CompressedObjectSlot>(
-            HeapObject::RawField(
-                &raw const (*this).base.base,
-                Self::DataTableStartOffset::<{ SmallOrderedHashSet::kPrefixSize }>(),
-            )
-            .base,
-            Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
-            ),
-            capacity.wrapping_mul(SmallOrderedHashSet::kEntrySize) as usize,
-        );
-    }
-
-    /// Returns a true if the OrderedHashTable contains the key
-    pub unsafe fn internal_HasKey_Isolate_ptr_DirectHandle_Object_a6946(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        key: DirectHandle<Object>,
-    ) -> bool {
-        Self::internal_FindEntry_Isolate_ptr_Tagged_Object_9c139(this, isolate, key.internal_op_deref_const_1a7e3())
-            .is_found()
-    }
-
-    /// Returns a true value if the table contains the key and
-    /// the key has been deleted. This does not shrink the table.
-    pub unsafe fn Delete_Tagged_SmallOrderedHashSet(
-        isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<SmallOrderedHashSet>,
-        key: Tagged_Object,
-    ) -> bool {
-        let entry =
-            Self::internal_FindEntry_Isolate_ptr_Tagged_Object_9c139(table.op_arrow() as *mut Self, isolate, key);
-        if entry.is_not_found() {
-            return false;
-        }
-        let nof = Self::internal_NumberOfElements_const_f1675(table.op_arrow() as *const Self);
-        let nod = Self::internal_NumberOfDeletedElements_const_06b4b(table.op_arrow() as *const Self);
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
-        );
-        for j in 0..SmallOrderedHashSet::kEntrySize {
-            Self::SetDataEntry::<{ SmallOrderedHashSet::kEntrySize }, { SmallOrderedHashSet::kPrefixSize }>(
-                table.op_arrow() as *mut Self,
-                entry.as_int(),
-                j,
-                the_hole,
-            );
-        }
-        Self::internal_SetNumberOfElements_i32_3b9de(table.op_arrow() as *mut Self, nof.wrapping_sub(1));
-        Self::internal_SetNumberOfDeletedElements_i32_12565(table.op_arrow() as *mut Self, nod.wrapping_add(1));
-        true
-    }
-
-    pub unsafe fn Rehash_Handle_SmallOrderedHashSet(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedHashSet>,
-        new_capacity: i32,
-    ) -> Handle<SmallOrderedHashSet> {
-        let new_table = Self::internal_Allocate_Isolate_ptr_i32_AllocationType_dec7f(
-            isolate,
-            new_capacity,
-            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
-                allocation_type::kYoung
-            } else {
-                allocation_type::kOld
-            },
-        );
-        let mut new_entry: i32 = 0;
-        let mut range_1 =
-            Self::internal_IterateEntries_15a95(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            'next: {
-                let old_entry = InternalIndex::op_deref(&raw mut begin_1);
-                let key = Self::KeyAt::<
-                    { SmallOrderedHashSet::kKeyIndex },
-                    { SmallOrderedHashSet::kEntrySize },
-                    { SmallOrderedHashSet::kPrefixSize },
-                >(table.internal_op_arrow_const_e867b().op_arrow() as *const Self, old_entry);
-                if IsTheHole(key) {
-                    break 'next;
-                }
-                let hash = Smi::ToInt(Object::GetHash(key));
-                let bucket = Self::internal_HashToBucket_i32_const_e693a(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
-                    hash,
-                );
-                let chain = Self::internal_GetFirstEntry_i32_const_a09aa(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
-                    bucket,
-                );
-                Self::internal_SetFirstEntry_i32_u8_56338(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                    bucket,
-                    new_entry as u8,
-                );
-                Self::internal_SetNextEntry_i32_i32_e6ce6(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                    new_entry,
-                    chain,
-                );
-                for i in 0..SmallOrderedHashSet::kEntrySize {
-                    let value = Self::GetDataEntry::<
-                        { SmallOrderedHashSet::kEntrySize },
-                        { SmallOrderedHashSet::kPrefixSize },
-                    >(
-                        table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, old_entry.as_int(), i
-                    );
-                    Self::SetDataEntry::<{ SmallOrderedHashSet::kEntrySize }, { SmallOrderedHashSet::kPrefixSize }>(
-                        new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                        new_entry,
-                        i,
-                        value,
-                    );
-                }
-                new_entry = new_entry.wrapping_add(1);
-            }
-            InternalIndex::op_inc(&raw mut begin_1);
-        }
-        Self::internal_SetNumberOfElements_i32_3b9de(
-            new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-            Self::internal_NumberOfElements_const_f1675(table.internal_op_arrow_const_e867b().op_arrow() as *const Self),
-        );
-        new_table
-    }
-
-    pub unsafe fn Shrink_Handle_SmallOrderedHashSet(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedHashSet>,
-    ) -> Handle<SmallOrderedHashSet> {
-        let nof = Self::internal_NumberOfElements_const_f1675(
-            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
-        );
-        let capacity =
-            Self::internal_Capacity_const_5a193(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
-        if nof >= capacity >> 2 {
-            return table;
-        }
-        SmallOrderedHashSet::Rehash(isolate, table, capacity / 2)
-    }
-
-    /// Returns an SmallOrderedHashTable (possibly |table|) with enough
-    /// space to add at least one new element. Returns empty handle if
-    /// we've already reached MaxCapacity.
-    pub unsafe fn Grow_Handle_SmallOrderedHashSet(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedHashSet>,
-    ) -> MaybeHandle<SmallOrderedHashSet> {
-        let capacity =
-            Self::internal_Capacity_const_5a193(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
-        let mut new_capacity = capacity;
-        // Don't need to grow if we can simply clear out deleted entries instead.
-        // TODO(gsathya): Compact in place, instead of allocating a new table.
-        if Self::internal_NumberOfDeletedElements_const_06b4b(
-            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
-        ) < capacity >> 1
-        {
-            new_capacity = capacity << 1;
-            // The max capacity of our table is 254. We special case for 256 to
-            // account for our growth strategy, otherwise we would only fill up
-            // to 128 entries in our table.
-            if new_capacity == SmallOrderedHashTable::kGrowthHack {
-                new_capacity = SmallOrderedHashTable::kMaxCapacity;
-            }
-            // We need to migrate to a bigger hash table.
-            if new_capacity > SmallOrderedHashTable::kMaxCapacity {
-                return MaybeHandle::<SmallOrderedHashSet>::new();
-            }
-        }
-        MaybeHandle::<SmallOrderedHashSet>::new_T_39::<SmallOrderedHashSet>(SmallOrderedHashSet::Rehash(
-            isolate,
-            table,
-            new_capacity,
-        ))
-    }
-
-    pub unsafe fn internal_FindEntry_Isolate_ptr_Tagged_Object_9c139(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        key: Tagged_Object,
-    ) -> InternalIndex {
-        let hash = Object::GetHash(key);
-        if IsUndefined(hash) {
-            return InternalIndex::NotFound();
-        }
-        // Walk the chain in the bucket to find the key.
-        let mut raw_entry = Self::internal_HashToFirstEntry_i32_const_5ddd7(this, Smi::ToInt(hash));
-        while raw_entry != SmallOrderedHashTable::kNotFound as i32 {
-            let entry = InternalIndex::new(raw_entry as usize);
-            let candidate_key = Self::KeyAt::<
-                { SmallOrderedHashSet::kKeyIndex },
-                { SmallOrderedHashSet::kEntrySize },
-                { SmallOrderedHashSet::kPrefixSize },
-            >(this, entry);
-            if Object::SameValueZero(candidate_key, key) {
-                return entry;
-            }
-            raw_entry = Self::internal_GetNextEntry_i32_const_14b5d(this, raw_entry);
-        }
-        InternalIndex::NotFound()
-    }
-
-    /// Returns the number elements that can fit into the allocated table.
-    #[inline]
-    pub unsafe fn internal_Capacity_const_5a193(this: *const Self) -> i32 {
-        let capacity =
-            Self::internal_NumberOfBuckets_const_6c81c(this).wrapping_mul(SmallOrderedHashTable::kLoadFactor);
-        capacity
-    }
-
-    /// Returns the number elements that are present in the table.
-    #[inline]
-    pub unsafe fn internal_NumberOfElements_const_f1675(this: *const Self) -> i32 {
-        let nof_elements = (*(this as *const SmallOrderedHashSet)).number_of_elements_ as i32;
-        nof_elements
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfDeletedElements_const_06b4b(this: *const Self) -> i32 {
-        let nof_deleted_elements = (*(this as *const SmallOrderedHashSet)).number_of_deleted_elements_ as i32;
-        nof_deleted_elements
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfBuckets_const_6c81c(this: *const Self) -> i32 {
-        (*(this as *const SmallOrderedHashSet)).number_of_buckets_ as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateEntries_15a95(this: *mut Self) -> InternalIndex_Range {
-        InternalIndex_Range::new(Self::internal_UsedCapacity_const_9e103(this) as usize)
-    }
-
-    /// TODO(gsathya): Calculate all the various possible values for this
-    /// at compile time since capacity can only be 4 different values.
-    #[inline]
-    pub unsafe fn internal_GetBucketsStartOffset_const_0dc3c(this: *const Self) -> i32 {
-        let capacity = Self::internal_Capacity_const_5a193(this);
-        let data_table_size = Self::DataTableSizeFor::<{ SmallOrderedHashSet::kEntrySize }>(capacity);
-        Self::DataTableStartOffset::<{ SmallOrderedHashSet::kPrefixSize }>().wrapping_add(data_table_size)
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetFirstEntry_i32_u8_56338(this: *mut Self, bucket: i32, value: u8) {
-        Self::setByte(this, Self::internal_GetBucketsStartOffset_const_0dc3c(this), bucket, value);
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetFirstEntry_i32_const_a09aa(this: *const Self, bucket: i32) -> i32 {
-        Self::getByte(this, Self::internal_GetBucketsStartOffset_const_0dc3c(this), bucket) as i32
-    }
-
-    /// TODO(gsathya): Calculate all the various possible values for this
-    /// at compile time since capacity can only be 4 different values.
-    #[inline]
-    pub unsafe fn internal_GetChainTableOffset_const_09974(this: *const Self) -> i32 {
-        let nof_buckets = Self::internal_NumberOfBuckets_const_6c81c(this);
-        let capacity = nof_buckets.wrapping_mul(SmallOrderedHashTable::kLoadFactor);
-        let data_table_size = Self::DataTableSizeFor::<{ SmallOrderedHashSet::kEntrySize }>(capacity);
-        let hash_table_size = nof_buckets;
-        Self::DataTableStartOffset::<{ SmallOrderedHashSet::kPrefixSize }>()
-            .wrapping_add(data_table_size)
-            .wrapping_add(hash_table_size)
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNextEntry_i32_i32_e6ce6(this: *mut Self, entry: i32, next_entry: i32) {
-        Self::setByte(this, Self::internal_GetChainTableOffset_const_09974(this), entry, next_entry as u8);
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetNextEntry_i32_const_14b5d(this: *const Self, entry: i32) -> i32 {
-        Self::getByte(this, Self::internal_GetChainTableOffset_const_09974(this), entry) as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_HashToBucket_i32_const_e693a(this: *const Self, hash: i32) -> i32 {
-        hash & Self::internal_NumberOfBuckets_const_6c81c(this).wrapping_sub(1)
-    }
-
-    #[inline]
-    pub unsafe fn internal_HashToFirstEntry_i32_const_5ddd7(this: *const Self, hash: i32) -> i32 {
-        let bucket = Self::internal_HashToBucket_i32_const_e693a(this, hash);
-        let entry = Self::internal_GetFirstEntry_i32_const_a09aa(this, bucket);
-        entry
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfBuckets_i32_8cc82(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedHashSet)).number_of_buckets_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfElements_i32_3b9de(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedHashSet)).number_of_elements_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfDeletedElements_i32_12565(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedHashSet)).number_of_deleted_elements_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_UsedCapacity_const_9e103(this: *const Self) -> i32 {
-        let used = Self::internal_NumberOfElements_const_f1675(this)
-            .wrapping_add(Self::internal_NumberOfDeletedElements_const_06b4b(this));
-        used
-    }
-}
-
-impl SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    pub unsafe fn internal_Allocate_Isolate_ptr_i32_AllocationType_cfee1(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> Handle<SmallOrderedHashMap> {
-        Factory::NewSmallOrderedHashMap(Isolate::factory(isolate), capacity, allocation)
-    }
-
-    pub unsafe fn internal_Initialize_Isolate_ptr_i32_67921(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
-        let num_buckets = capacity / SmallOrderedHashTable::kLoadFactor;
-        let num_chains = capacity;
-        Self::internal_SetNumberOfBuckets_i32_02400(this, num_buckets);
-        Self::internal_SetNumberOfElements_i32_eb953(this, 0);
-        Self::internal_SetNumberOfDeletedElements_i32_474d1(this, 0);
-        rt::memset_inline(
-            HeapObject::field_address(
-                &raw const (*this).base.base,
-                Self::PaddingOffset::<{ SmallOrderedHashMap::kPrefixSize }>() as usize,
-            ) as *mut rt::c_void,
-            0i32,
-            Self::PaddingSize::<{ SmallOrderedHashMap::kPrefixSize }>(),
-        );
-        let hashtable_start = Self::GetHashTableStartAddress::<
-            { SmallOrderedHashMap::kPrefixSize },
-            { SmallOrderedHashMap::kEntrySize },
-        >(this, capacity);
-        rt::memset(
-            hashtable_start as *mut u8 as *mut rt::c_void,
-            SmallOrderedHashTable::kNotFound as i32,
-            num_buckets.wrapping_add(num_chains) as usize,
-        );
-        MemsetTagged_T::<CompressedObjectSlot>(
-            HeapObject::RawField(
-                &raw const (*this).base.base,
-                Self::DataTableStartOffset::<{ SmallOrderedHashMap::kPrefixSize }>(),
-            )
-            .base,
-            Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
-            ),
-            capacity.wrapping_mul(SmallOrderedHashMap::kEntrySize) as usize,
-        );
-    }
-
-    pub unsafe fn internal_HasKey_Isolate_ptr_DirectHandle_Object_26584(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        key: DirectHandle<Object>,
-    ) -> bool {
-        Self::internal_FindEntry_Isolate_ptr_Tagged_Object_510ba(this, isolate, key.internal_op_deref_const_1a7e3())
-            .is_found()
-    }
-
-    pub unsafe fn Delete(
-        isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<SmallOrderedHashMap>,
-        key: Tagged_Object,
-    ) -> bool {
-        let entry =
-            Self::internal_FindEntry_Isolate_ptr_Tagged_Object_510ba(table.op_arrow() as *mut Self, isolate, key);
-        if entry.is_not_found() {
-            return false;
-        }
-        let nof = Self::internal_NumberOfElements_const_3321b(table.op_arrow() as *const Self);
-        let nod = Self::internal_NumberOfDeletedElements_const_2bb3c(table.op_arrow() as *const Self);
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
-        );
-        for j in 0..SmallOrderedHashMap::kEntrySize {
-            Self::SetDataEntry::<{ SmallOrderedHashMap::kEntrySize }, { SmallOrderedHashMap::kPrefixSize }>(
-                table.op_arrow() as *mut Self,
-                entry.as_int(),
-                j,
-                the_hole,
-            );
-        }
-        Self::internal_SetNumberOfElements_i32_eb953(table.op_arrow() as *mut Self, nof.wrapping_sub(1));
-        Self::internal_SetNumberOfDeletedElements_i32_474d1(table.op_arrow() as *mut Self, nod.wrapping_add(1));
-        true
-    }
-
-    pub unsafe fn Rehash(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedHashMap>,
-        new_capacity: i32,
-    ) -> Handle<SmallOrderedHashMap> {
-        let new_table = Self::internal_Allocate_Isolate_ptr_i32_AllocationType_cfee1(
-            isolate,
-            new_capacity,
-            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
-                allocation_type::kYoung
-            } else {
-                allocation_type::kOld
-            },
-        );
-        let mut new_entry: i32 = 0;
-        let mut range_1 =
-            Self::internal_IterateEntries_21ac6(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            'next: {
-                let old_entry = InternalIndex::op_deref(&raw mut begin_1);
-                let key = Self::KeyAt::<
-                    { SmallOrderedHashMap::kKeyIndex },
-                    { SmallOrderedHashMap::kEntrySize },
-                    { SmallOrderedHashMap::kPrefixSize },
-                >(table.internal_op_arrow_const_e867b().op_arrow() as *const Self, old_entry);
-                if IsTheHole(key) {
-                    break 'next;
-                }
-                let hash = Smi::ToInt(Object::GetHash(key));
-                let bucket = Self::internal_HashToBucket_i32_const_6da4c(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
-                    hash,
-                );
-                let chain = Self::internal_GetFirstEntry_i32_const_029af(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
-                    bucket,
-                );
-                Self::internal_SetFirstEntry_i32_u8_844ba(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                    bucket,
-                    new_entry as u8,
-                );
-                Self::internal_SetNextEntry_i32_i32_90e9b(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                    new_entry,
-                    chain,
-                );
-                for i in 0..SmallOrderedHashMap::kEntrySize {
-                    let value = Self::GetDataEntry::<
-                        { SmallOrderedHashMap::kEntrySize },
-                        { SmallOrderedHashMap::kPrefixSize },
-                    >(
-                        table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, old_entry.as_int(), i
-                    );
-                    Self::SetDataEntry::<{ SmallOrderedHashMap::kEntrySize }, { SmallOrderedHashMap::kPrefixSize }>(
-                        new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                        new_entry,
-                        i,
-                        value,
-                    );
-                }
-                new_entry = new_entry.wrapping_add(1);
-            }
-            InternalIndex::op_inc(&raw mut begin_1);
-        }
-        Self::internal_SetNumberOfElements_i32_eb953(
-            new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-            Self::internal_NumberOfElements_const_3321b(table.internal_op_arrow_const_e867b().op_arrow() as *const Self),
-        );
-        new_table
-    }
-
-    pub unsafe fn Shrink(isolate: *mut Isolate, table: Handle<SmallOrderedHashMap>) -> Handle<SmallOrderedHashMap> {
-        let nof = Self::internal_NumberOfElements_const_3321b(
-            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
-        );
-        let capacity =
-            Self::internal_Capacity_const_62cd9(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
-        if nof >= capacity >> 2 {
-            return table;
-        }
-        SmallOrderedHashMap::Rehash(isolate, table, capacity / 2)
-    }
-
-    pub unsafe fn Grow(isolate: *mut Isolate, table: Handle<SmallOrderedHashMap>) -> MaybeHandle<SmallOrderedHashMap> {
-        let capacity =
-            Self::internal_Capacity_const_62cd9(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
-        let mut new_capacity = capacity;
-        // Don't need to grow if we can simply clear out deleted entries instead.
-        // TODO(gsathya): Compact in place, instead of allocating a new table.
-        if Self::internal_NumberOfDeletedElements_const_2bb3c(
-            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
-        ) < capacity >> 1
-        {
-            new_capacity = capacity << 1;
-            // The max capacity of our table is 254. We special case for 256 to
-            // account for our growth strategy, otherwise we would only fill up
-            // to 128 entries in our table.
-            if new_capacity == SmallOrderedHashTable::kGrowthHack {
-                new_capacity = SmallOrderedHashTable::kMaxCapacity;
-            }
-            // We need to migrate to a bigger hash table.
-            if new_capacity > SmallOrderedHashTable::kMaxCapacity {
-                return MaybeHandle::<SmallOrderedHashMap>::new();
-            }
-        }
-        MaybeHandle::<SmallOrderedHashMap>::new_T_39::<SmallOrderedHashMap>(SmallOrderedHashMap::Rehash(
-            isolate,
-            table,
-            new_capacity,
-        ))
-    }
-
-    pub unsafe fn internal_FindEntry_Isolate_ptr_Tagged_Object_510ba(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        key: Tagged_Object,
-    ) -> InternalIndex {
-        let hash = Object::GetHash(key);
-        if IsUndefined(hash) {
-            return InternalIndex::NotFound();
-        }
-        // Walk the chain in the bucket to find the key.
-        let mut raw_entry = Self::internal_HashToFirstEntry_i32_const_21a33(this, Smi::ToInt(hash));
-        while raw_entry != SmallOrderedHashTable::kNotFound as i32 {
-            let entry = InternalIndex::new(raw_entry as usize);
-            let candidate_key = Self::KeyAt::<
-                { SmallOrderedHashMap::kKeyIndex },
-                { SmallOrderedHashMap::kEntrySize },
-                { SmallOrderedHashMap::kPrefixSize },
-            >(this, entry);
-            if Object::SameValueZero(candidate_key, key) {
-                return entry;
-            }
-            raw_entry = Self::internal_GetNextEntry_i32_const_ca647(this, raw_entry);
-        }
-        InternalIndex::NotFound()
-    }
-
-    #[inline]
-    pub unsafe fn internal_Capacity_const_62cd9(this: *const Self) -> i32 {
-        let capacity =
-            Self::internal_NumberOfBuckets_const_06f7f(this).wrapping_mul(SmallOrderedHashTable::kLoadFactor);
-        capacity
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfElements_const_3321b(this: *const Self) -> i32 {
-        let nof_elements = (*(this as *const SmallOrderedHashMap)).number_of_elements_ as i32;
-        nof_elements
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfDeletedElements_const_2bb3c(this: *const Self) -> i32 {
-        let nof_deleted_elements = (*(this as *const SmallOrderedHashMap)).number_of_deleted_elements_ as i32;
-        nof_deleted_elements
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfBuckets_const_06f7f(this: *const Self) -> i32 {
-        (*(this as *const SmallOrderedHashMap)).number_of_buckets_ as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateEntries_21ac6(this: *mut Self) -> InternalIndex_Range {
-        InternalIndex_Range::new(Self::internal_UsedCapacity_const_b6342(this) as usize)
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetBucketsStartOffset_const_7b342(this: *const Self) -> i32 {
-        let capacity = Self::internal_Capacity_const_62cd9(this);
-        let data_table_size = Self::DataTableSizeFor::<{ SmallOrderedHashMap::kEntrySize }>(capacity);
-        Self::DataTableStartOffset::<{ SmallOrderedHashMap::kPrefixSize }>().wrapping_add(data_table_size)
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetFirstEntry_i32_u8_844ba(this: *mut Self, bucket: i32, value: u8) {
-        Self::setByte(this, Self::internal_GetBucketsStartOffset_const_7b342(this), bucket, value);
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetFirstEntry_i32_const_029af(this: *const Self, bucket: i32) -> i32 {
-        Self::getByte(this, Self::internal_GetBucketsStartOffset_const_7b342(this), bucket) as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetChainTableOffset_const_86669(this: *const Self) -> i32 {
-        let nof_buckets = Self::internal_NumberOfBuckets_const_06f7f(this);
-        let capacity = nof_buckets.wrapping_mul(SmallOrderedHashTable::kLoadFactor);
-        let data_table_size = Self::DataTableSizeFor::<{ SmallOrderedHashMap::kEntrySize }>(capacity);
-        let hash_table_size = nof_buckets;
-        Self::DataTableStartOffset::<{ SmallOrderedHashMap::kPrefixSize }>()
-            .wrapping_add(data_table_size)
-            .wrapping_add(hash_table_size)
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNextEntry_i32_i32_90e9b(this: *mut Self, entry: i32, next_entry: i32) {
-        Self::setByte(this, Self::internal_GetChainTableOffset_const_86669(this), entry, next_entry as u8);
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetNextEntry_i32_const_ca647(this: *const Self, entry: i32) -> i32 {
-        Self::getByte(this, Self::internal_GetChainTableOffset_const_86669(this), entry) as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_HashToBucket_i32_const_6da4c(this: *const Self, hash: i32) -> i32 {
-        hash & Self::internal_NumberOfBuckets_const_06f7f(this).wrapping_sub(1)
-    }
-
-    #[inline]
-    pub unsafe fn internal_HashToFirstEntry_i32_const_21a33(this: *const Self, hash: i32) -> i32 {
-        let bucket = Self::internal_HashToBucket_i32_const_6da4c(this, hash);
-        let entry = Self::internal_GetFirstEntry_i32_const_029af(this, bucket);
-        entry
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfBuckets_i32_02400(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedHashMap)).number_of_buckets_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfElements_i32_eb953(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedHashMap)).number_of_elements_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfDeletedElements_i32_474d1(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedHashMap)).number_of_deleted_elements_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_UsedCapacity_const_b6342(this: *const Self) -> i32 {
-        let used = Self::internal_NumberOfElements_const_3321b(this)
-            .wrapping_add(Self::internal_NumberOfDeletedElements_const_2bb3c(this));
-        used
-    }
-}
-
-impl SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    pub unsafe fn internal_Allocate_Isolate_ptr_i32_AllocationType_f7bbc(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> Handle<SmallOrderedNameDictionary> {
-        Factory::NewSmallOrderedNameDictionary(Isolate::factory(isolate), capacity, allocation)
-    }
-
-    pub unsafe fn internal_Initialize_Isolate_ptr_i32_5eab0(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
-        let num_buckets = capacity / SmallOrderedHashTable::kLoadFactor;
-        let num_chains = capacity;
-        Self::internal_SetNumberOfBuckets_i32_bb392(this, num_buckets);
-        Self::internal_SetNumberOfElements_i32_9f616(this, 0);
-        Self::internal_SetNumberOfDeletedElements_i32_a6fa2(this, 0);
-        rt::memset_inline(
-            HeapObject::field_address(
-                &raw const (*this).base.base,
-                Self::PaddingOffset::<{ SmallOrderedNameDictionary::kPrefixSize }>() as usize,
-            ) as *mut rt::c_void,
-            0i32,
-            Self::PaddingSize::<{ SmallOrderedNameDictionary::kPrefixSize }>(),
-        );
-        let hashtable_start = Self::GetHashTableStartAddress::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-            { SmallOrderedNameDictionary::kEntrySize },
-        >(this, capacity);
-        rt::memset(
-            hashtable_start as *mut u8 as *mut rt::c_void,
-            SmallOrderedHashTable::kNotFound as i32,
-            num_buckets.wrapping_add(num_chains) as usize,
-        );
-        MemsetTagged_T::<CompressedObjectSlot>(
-            HeapObject::RawField(
-                &raw const (*this).base.base,
-                Self::DataTableStartOffset::<{ SmallOrderedNameDictionary::kPrefixSize }>(),
-            )
-            .base,
-            Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
-            ),
-            capacity.wrapping_mul(SmallOrderedNameDictionary::kEntrySize) as usize,
-        );
-    }
-
-    pub unsafe fn internal_FindEntry_Isolate_ptr_Tagged_Object_1cb79(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        key: Tagged_Object,
-    ) -> InternalIndex {
-        let raw_key =
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(key, SourceLocation::CurrentIfDebug());
-        let mut raw_entry =
-            Self::internal_HashToFirstEntry_i32_const_5daed(this, Name::hash(raw_key.op_arrow()) as i32);
-        // Walk the chain in the bucket to find the key.
-        while raw_entry != SmallOrderedHashTable::kNotFound as i32 {
-            let entry = InternalIndex::new(raw_entry as usize);
-            let candidate_key = Self::KeyAt::<
-                { SmallOrderedNameDictionary::kKeyIndex },
-                { SmallOrderedNameDictionary::kEntrySize },
-                { SmallOrderedNameDictionary::kPrefixSize },
-            >(this, entry);
-            if candidate_key.base.op_eq::<1>(key.base) {
-                return entry;
-            }
-            raw_entry = Self::internal_GetNextEntry_i32_const_01894(this, raw_entry);
-        }
-        InternalIndex::NotFound()
-    }
-
-    pub unsafe fn Delete_Tagged_SmallOrderedNameDictionary(
-        isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<SmallOrderedNameDictionary>,
-        key: Tagged_Object,
-    ) -> bool {
-        let entry =
-            Self::internal_FindEntry_Isolate_ptr_Tagged_Object_1cb79(table.op_arrow() as *mut Self, isolate, key);
-        if entry.is_not_found() {
-            return false;
-        }
-        let nof = Self::internal_NumberOfElements_const_3f986(table.op_arrow() as *const Self);
-        let nod = Self::internal_NumberOfDeletedElements_const_ef9a9(table.op_arrow() as *const Self);
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
-        );
-        for j in 0..SmallOrderedNameDictionary::kEntrySize {
-            Self::SetDataEntry::<{ SmallOrderedNameDictionary::kEntrySize }, { SmallOrderedNameDictionary::kPrefixSize }>(
-                table.op_arrow() as *mut Self,
-                entry.as_int(),
-                j,
-                the_hole,
-            );
-        }
-        Self::internal_SetNumberOfElements_i32_9f616(table.op_arrow() as *mut Self, nof.wrapping_sub(1));
-        Self::internal_SetNumberOfDeletedElements_i32_a6fa2(table.op_arrow() as *mut Self, nod.wrapping_add(1));
-        true
-    }
-
-    pub unsafe fn Rehash_Handle_SmallOrderedNameDictionary(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedNameDictionary>,
-        new_capacity: i32,
-    ) -> Handle<SmallOrderedNameDictionary> {
-        let new_table = Self::internal_Allocate_Isolate_ptr_i32_AllocationType_f7bbc(
-            isolate,
-            new_capacity,
-            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
-                allocation_type::kYoung
-            } else {
-                allocation_type::kOld
-            },
-        );
-        let mut new_entry: i32 = 0;
-        let mut range_1 =
-            Self::internal_IterateEntries_f19ce(table.internal_op_arrow_const_e867b().op_arrow() as *mut Self);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            'next: {
-                let old_entry = InternalIndex::op_deref(&raw mut begin_1);
-                let key = Self::KeyAt::<
-                    { SmallOrderedNameDictionary::kKeyIndex },
-                    { SmallOrderedNameDictionary::kEntrySize },
-                    { SmallOrderedNameDictionary::kPrefixSize },
-                >(table.internal_op_arrow_const_e867b().op_arrow() as *const Self, old_entry);
-                if IsTheHole(key) {
-                    break 'next;
-                }
-                let hash = Smi::ToInt(Object::GetHash(key));
-                let bucket = Self::internal_HashToBucket_i32_const_ac7d4(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
-                    hash,
-                );
-                let chain = Self::internal_GetFirstEntry_i32_const_91059(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
-                    bucket,
-                );
-                Self::internal_SetFirstEntry_i32_u8_7a251(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                    bucket,
-                    new_entry as u8,
-                );
-                Self::internal_SetNextEntry_i32_i32_83c3a(
-                    new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-                    new_entry,
-                    chain,
-                );
-                for i in 0..SmallOrderedNameDictionary::kEntrySize {
-                    let value = Self::GetDataEntry::<
-                        { SmallOrderedNameDictionary::kEntrySize },
-                        { SmallOrderedNameDictionary::kPrefixSize },
-                    >(
-                        table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, old_entry.as_int(), i
-                    );
-                    Self::SetDataEntry::<
-                        { SmallOrderedNameDictionary::kEntrySize },
-                        { SmallOrderedNameDictionary::kPrefixSize },
-                    >(
-                        new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, new_entry, i, value
-                    );
-                }
-                new_entry = new_entry.wrapping_add(1);
-            }
-            InternalIndex::op_inc(&raw mut begin_1);
-        }
-        Self::internal_SetNumberOfElements_i32_9f616(
-            new_table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-            Self::internal_NumberOfElements_const_3f986(table.internal_op_arrow_const_e867b().op_arrow() as *const Self),
-        );
-        new_table
-    }
-
-    pub unsafe fn Shrink_Handle_SmallOrderedNameDictionary(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedNameDictionary>,
-    ) -> Handle<SmallOrderedNameDictionary> {
-        let nof = Self::internal_NumberOfElements_const_3f986(
-            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
-        );
-        let capacity =
-            Self::internal_Capacity_const_55fd3(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
-        if nof >= capacity >> 2 {
-            return table;
-        }
-        SmallOrderedNameDictionary::Rehash(isolate, table, capacity / 2)
-    }
-
-    pub unsafe fn Grow_Handle_SmallOrderedNameDictionary(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedNameDictionary>,
-    ) -> MaybeHandle<SmallOrderedNameDictionary> {
-        let capacity =
-            Self::internal_Capacity_const_55fd3(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
-        let mut new_capacity = capacity;
-        // Don't need to grow if we can simply clear out deleted entries instead.
-        // TODO(gsathya): Compact in place, instead of allocating a new table.
-        if Self::internal_NumberOfDeletedElements_const_ef9a9(
-            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
-        ) < capacity >> 1
-        {
-            new_capacity = capacity << 1;
-            // The max capacity of our table is 254. We special case for 256 to
-            // account for our growth strategy, otherwise we would only fill up
-            // to 128 entries in our table.
-            if new_capacity == SmallOrderedHashTable::kGrowthHack {
-                new_capacity = SmallOrderedHashTable::kMaxCapacity;
-            }
-            // We need to migrate to a bigger hash table.
-            if new_capacity > SmallOrderedHashTable::kMaxCapacity {
-                return MaybeHandle::<SmallOrderedNameDictionary>::new();
-            }
-        }
-        MaybeHandle::<SmallOrderedNameDictionary>::new_T_39::<SmallOrderedNameDictionary>(
-            SmallOrderedNameDictionary::Rehash(isolate, table, new_capacity),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Capacity_const_55fd3(this: *const Self) -> i32 {
-        let capacity =
-            Self::internal_NumberOfBuckets_const_7c365(this).wrapping_mul(SmallOrderedHashTable::kLoadFactor);
-        capacity
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfElements_const_3f986(this: *const Self) -> i32 {
-        let nof_elements = (*(this as *const SmallOrderedNameDictionary)).number_of_elements_ as i32;
-        nof_elements
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfDeletedElements_const_ef9a9(this: *const Self) -> i32 {
-        let nof_deleted_elements = (*(this as *const SmallOrderedNameDictionary)).number_of_deleted_elements_ as i32;
-        nof_deleted_elements
-    }
-
-    #[inline]
-    pub unsafe fn internal_NumberOfBuckets_const_7c365(this: *const Self) -> i32 {
-        (*(this as *const SmallOrderedNameDictionary)).number_of_buckets_ as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateEntries_f19ce(this: *mut Self) -> InternalIndex_Range {
-        InternalIndex_Range::new(Self::internal_UsedCapacity_const_47291(this) as usize)
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetBucketsStartOffset_const_f2121(this: *const Self) -> i32 {
-        let capacity = Self::internal_Capacity_const_55fd3(this);
-        let data_table_size = Self::DataTableSizeFor::<{ SmallOrderedNameDictionary::kEntrySize }>(capacity);
-        Self::DataTableStartOffset::<{ SmallOrderedNameDictionary::kPrefixSize }>().wrapping_add(data_table_size)
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetFirstEntry_i32_u8_7a251(this: *mut Self, bucket: i32, value: u8) {
-        Self::setByte(this, Self::internal_GetBucketsStartOffset_const_f2121(this), bucket, value);
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetFirstEntry_i32_const_91059(this: *const Self, bucket: i32) -> i32 {
-        Self::getByte(this, Self::internal_GetBucketsStartOffset_const_f2121(this), bucket) as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetChainTableOffset_const_6d2a1(this: *const Self) -> i32 {
-        let nof_buckets = Self::internal_NumberOfBuckets_const_7c365(this);
-        let capacity = nof_buckets.wrapping_mul(SmallOrderedHashTable::kLoadFactor);
-        let data_table_size = Self::DataTableSizeFor::<{ SmallOrderedNameDictionary::kEntrySize }>(capacity);
-        let hash_table_size = nof_buckets;
-        Self::DataTableStartOffset::<{ SmallOrderedNameDictionary::kPrefixSize }>()
-            .wrapping_add(data_table_size)
-            .wrapping_add(hash_table_size)
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNextEntry_i32_i32_83c3a(this: *mut Self, entry: i32, next_entry: i32) {
-        Self::setByte(this, Self::internal_GetChainTableOffset_const_6d2a1(this), entry, next_entry as u8);
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetNextEntry_i32_const_01894(this: *const Self, entry: i32) -> i32 {
-        Self::getByte(this, Self::internal_GetChainTableOffset_const_6d2a1(this), entry) as i32
-    }
-
-    #[inline]
-    pub unsafe fn internal_HashToBucket_i32_const_ac7d4(this: *const Self, hash: i32) -> i32 {
-        hash & Self::internal_NumberOfBuckets_const_7c365(this).wrapping_sub(1)
-    }
-
-    #[inline]
-    pub unsafe fn internal_HashToFirstEntry_i32_const_5daed(this: *const Self, hash: i32) -> i32 {
-        let bucket = Self::internal_HashToBucket_i32_const_ac7d4(this, hash);
-        let entry = Self::internal_GetFirstEntry_i32_const_91059(this, bucket);
-        entry
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfBuckets_i32_bb392(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedNameDictionary)).number_of_buckets_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfElements_i32_9f616(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedNameDictionary)).number_of_elements_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_SetNumberOfDeletedElements_i32_a6fa2(this: *mut Self, num: i32) {
-        (*(this as *mut SmallOrderedNameDictionary)).number_of_deleted_elements_ = num as u8;
-    }
-
-    #[inline]
-    pub unsafe fn internal_UsedCapacity_const_47291(this: *const Self) -> i32 {
-        let used = Self::internal_NumberOfElements_const_3f986(this)
-            .wrapping_add(Self::internal_NumberOfDeletedElements_const_ef9a9(this));
-        used
-    }
-}
-
 impl SmallOrderedHashSet {
     pub unsafe fn Add(isolate: *mut Isolate, mut table: Handle<Self>, key: DirectHandle<Object>) -> MaybeHandle<Self> {
         if Self::HasKey(table.internal_op_arrow_const_e867b().op_arrow(), isolate, key) {
@@ -3933,7 +4110,7 @@ impl SmallOrderedHashSet {
             nof.wrapping_add(SmallOrderedHashTableImpl::<Self>::internal_NumberOfDeletedElements_const_06b4b(
                 raw_table.op_arrow() as *const SmallOrderedHashTableImpl<Self>,
             ));
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_1f93f(
             raw_table.op_arrow() as *mut SmallOrderedHashTableImpl<Self>,
             new_entry,
             Self::kKeyIndex,
@@ -4009,13 +4186,13 @@ impl SmallOrderedHashMap {
             nof.wrapping_add(SmallOrderedHashTableImpl::<Self>::internal_NumberOfDeletedElements_const_2bb3c(
                 raw_table.op_arrow() as *const SmallOrderedHashTableImpl<Self>,
             ));
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_b05cc(
             raw_table.op_arrow() as *mut SmallOrderedHashTableImpl<Self>,
             new_entry,
             Self::kValueIndex,
             value.internal_op_deref_const_1a7e3(),
         );
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_b05cc(
             raw_table.op_arrow() as *mut SmallOrderedHashTableImpl<Self>,
             new_entry,
             Self::kKeyIndex,
@@ -4088,13 +4265,13 @@ impl SmallOrderedNameDictionary {
             nof.wrapping_add(SmallOrderedHashTableImpl::<Self>::internal_NumberOfDeletedElements_const_ef9a9(
                 table.internal_op_arrow_const_e867b().op_arrow() as *const SmallOrderedHashTableImpl<Self>,
             ));
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut SmallOrderedHashTableImpl<Self>,
             new_entry,
             Self::kValueIndex,
             value.internal_op_deref_const_1a7e3(),
         );
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut SmallOrderedHashTableImpl<Self>,
             new_entry,
             Self::kKeyIndex,
@@ -4102,7 +4279,7 @@ impl SmallOrderedNameDictionary {
         );
         // TODO(gsathya): PropertyDetails should be stored as part of the
         // data table to save more memory.
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             table.internal_op_arrow_const_e867b().op_arrow() as *mut SmallOrderedHashTableImpl<Self>,
             new_entry,
             Self::kPropertyDetailsIndex,
@@ -4134,13 +4311,13 @@ impl SmallOrderedNameDictionary {
         details: PropertyDetails,
     ) {
         let raw_entry = entry.as_int();
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             this as *mut SmallOrderedHashTableImpl<Self>,
             raw_entry,
             Self::kValueIndex,
             value,
         );
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             this as *mut SmallOrderedHashTableImpl<Self>,
             raw_entry,
             Self::kKeyIndex,
@@ -4148,7 +4325,7 @@ impl SmallOrderedNameDictionary {
         );
         // TODO(gsathya): PropertyDetails should be stored as part of the
         // data table to save more memory.
-        SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
+        SmallOrderedHashTableImpl::<Self>::internal_SetDataEntry_i32_i32_Tagged_Object_62c1e(
             this as *mut SmallOrderedHashTableImpl<Self>,
             raw_entry,
             Self::kPropertyDetailsIndex,
@@ -4237,11 +4414,7 @@ impl OrderedHashTableHandler<SmallOrderedHashMap, OrderedHashMap> {
         }
         // Note: Once we migrate to the a big hash table, we never migrate
         // down to a smaller hash table.
-        OrderedHashTable::<OrderedHashMap, 2>::Delete::<
-            { OrderedHashMap::kPrefixSize },
-            { OrderedHashTable::<OrderedHashMap, 2>::internal_kChainOffset_4683c },
-            { OrderedHashTable::<OrderedHashMap, 2>::internal_kEntrySize_46205 },
-        >(
+        OrderedHashTable::<OrderedHashMap, 2>::Delete(
             isolate,
             internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, OrderedHashMap>(
                 table,
@@ -4317,11 +4490,7 @@ impl OrderedHashTableHandler<SmallOrderedHashSet, OrderedHashSet> {
         }
         // Note: Once we migrate to the a big hash table, we never migrate
         // down to a smaller hash table.
-        OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-            { OrderedHashSet::kPrefixSize },
-            { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-            { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-        >(
+        OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
             isolate,
             internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, OrderedHashSet>(
                 table,
@@ -4433,11 +4602,7 @@ impl OrderedHashMapHandler {
             'next: {
                 let entry = InternalIndex::op_deref(&raw mut begin_1);
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    SmallOrderedHashTableImpl::<SmallOrderedHashMap>::KeyAt::<
-                        { SmallOrderedHashMap::kKeyIndex },
-                        { SmallOrderedHashMap::kEntrySize },
-                        { SmallOrderedHashMap::kPrefixSize },
-                    >(
+                    SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_KeyAt_InternalIndex_const_071b5(
                         table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *const SmallOrderedHashTableImpl<SmallOrderedHashMap>,
                         entry,
@@ -4448,10 +4613,7 @@ impl OrderedHashMapHandler {
                     break 'next;
                 }
                 let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    SmallOrderedHashTableImpl::<SmallOrderedHashMap>::GetDataEntry::<
-                        { SmallOrderedHashMap::kEntrySize },
-                        { SmallOrderedHashMap::kPrefixSize },
-                    >(
+                    SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_GetDataEntry_i32_i32_94c28(
                         table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *mut SmallOrderedHashTableImpl<SmallOrderedHashMap>,
                         entry.as_int(),
@@ -4494,11 +4656,7 @@ impl OrderedHashSetHandler {
             'next: {
                 let entry = InternalIndex::op_deref(&raw mut begin_1);
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    SmallOrderedHashTableImpl::<SmallOrderedHashSet>::KeyAt::<
-                        { SmallOrderedHashSet::kKeyIndex },
-                        { SmallOrderedHashSet::kEntrySize },
-                        { SmallOrderedHashSet::kPrefixSize },
-                    >(
+                    SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_KeyAt_InternalIndex_const_1a3f1(
                         table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                             as *const SmallOrderedHashTableImpl<SmallOrderedHashSet>,
                         entry,
@@ -4542,21 +4700,7 @@ impl OrderedNameDictionaryHandler {
         while begin_1.op_ne(end_1) {
             'next: {
                 let entry = InternalIndex::op_deref(&raw mut begin_1);
-                let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::KeyAt::<
-                            { SmallOrderedNameDictionary::kKeyIndex },
-                            { SmallOrderedNameDictionary::kEntrySize },
-                            { SmallOrderedNameDictionary::kPrefixSize },
-                        >(
-                            table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
-                            entry,
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    isolate,
-                );
+                let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_KeyAt_InternalIndex_const_e897a(table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>, entry), SourceLocation::CurrentIfDebug()), isolate);
                 if IsTheHole_Tagged_HeapObject(key.internal_op_deref_const_6bcd5().base) {
                     break 'next;
                 }
@@ -4886,11 +5030,7 @@ impl OrderedNameDictionaryHandler {
     pub unsafe fn KeyAt(table: Tagged_HeapObject, entry: InternalIndex) -> internal_Tagged_c3d49<Name> {
         if IsSmallOrderedNameDictionary(table) {
             return internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::KeyAt::<
-                    { SmallOrderedNameDictionary::kKeyIndex },
-                    { SmallOrderedNameDictionary::kEntrySize },
-                    { SmallOrderedNameDictionary::kPrefixSize },
-                >(
+                SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_KeyAt_InternalIndex_const_e897a(
                     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedNameDictionary>(
                         table,
                         SourceLocation::CurrentIfDebug(),
@@ -5025,7 +5165,7 @@ impl OrderedHashTableIterator<JSMapIterator, OrderedHashMap> {
                 InternalIndex::new(index as usize),
             ))
         {
-            index = index.wrapping_add(1);
+            index += 1;
         }
         JSCollectionIterator::set_index(
             this as *mut JSCollectionIterator,
@@ -5065,7 +5205,7 @@ impl OrderedHashTableIterator<JSSetIterator, OrderedHashSet> {
                 InternalIndex::new(index as usize),
             ))
         {
-            index = index.wrapping_add(1);
+            index += 1;
         }
         JSCollectionIterator::set_index(
             this as *mut JSCollectionIterator,
@@ -5210,6 +5350,63 @@ pub struct SmallOrderedHashTableImpl<Derived> {
     pub _of: std::marker::PhantomData<Derived>,
 }
 
+impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
+    #[inline]
+    pub unsafe fn PrefixOffset() -> i32 { size_of::<HeapObject>() as i32 }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfElementsOffset_5e959<const N: i32>() -> i32 {
+        Self::PrefixOffset() + N * kTaggedSize
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfDeletedElementsOffset_de6f9<const N: i32>() -> i32 {
+        Self::internal_NumberOfElementsOffset_5e959::<N>().wrapping_add(kOneByteSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_NumberOfBucketsOffset_3563b<const N: i32>() -> i32 {
+        Self::internal_NumberOfDeletedElementsOffset_de6f9::<N>().wrapping_add(kOneByteSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_PaddingOffset_acab3<const N: i32>() -> i32 {
+        Self::internal_NumberOfBucketsOffset_3563b::<N>().wrapping_add(kOneByteSize)
+    }
+
+    #[inline]
+    pub unsafe fn internal_PaddingSize_f3695<const N: i32>() -> usize {
+        RoundUp::<{ -4 }, 4>(Self::internal_PaddingOffset_acab3::<N>())
+            .wrapping_sub(Self::internal_PaddingOffset_acab3::<N>()) as usize
+    }
+
+    #[inline]
+    pub unsafe fn internal_DataTableStartOffset_01423<const N: i32>() -> i32 {
+        Self::internal_PaddingOffset_acab3::<N>().wrapping_add(Self::internal_PaddingSize_f3695::<N>() as i32)
+    }
+
+    #[inline]
+    pub unsafe fn internal_DataTableSizeFor_i32_0f87d<const N: i32>(capacity: i32) -> i32 {
+        capacity.wrapping_mul(N).wrapping_mul(kTaggedSize)
+    }
+
+    /// This is used for accessing the non |DataTable| part of the
+    /// structure.
+    #[inline]
+    pub unsafe fn getByte(this: *const Self, offset: i32, index: i32) -> u8 {
+        HeapObject::ReadField::<u8>(&raw const (*this).base.base, offset.wrapping_add(index * kOneByteSize) as usize)
+    }
+
+    #[inline]
+    pub unsafe fn setByte(this: *mut Self, offset: i32, index: i32, value: u8) {
+        HeapObject::WriteField::<u8>(
+            &raw const (*this).base.base,
+            offset.wrapping_add(index * kOneByteSize) as usize,
+            value,
+        );
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallOrderedHashSet {
@@ -5228,6 +5425,8 @@ impl SmallOrderedHashSet {
 
     pub const kPrefixSize: i32 = 0;
 }
+
+const _: () = assert!(kSmallOrderedHashSetMinCapacity == SmallOrderedHashTable::kMinCapacity);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5249,6 +5448,8 @@ impl SmallOrderedHashMap {
 
     pub const kPrefixSize: i32 = 0;
 }
+
+const _: () = assert!(kSmallOrderedHashMapMinCapacity == SmallOrderedHashTable::kMinCapacity);
 
 /// TODO(gsathya): Rename this to OrderedHashTable, after we rename
 /// OrderedHashTable to LargeOrderedHashTable. Also set up a

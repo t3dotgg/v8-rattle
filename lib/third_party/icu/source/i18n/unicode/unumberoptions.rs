@@ -16,7 +16,7 @@ pub const UNUM_ROUND_HALFEVEN: UNumberFormatRoundingMode = 4;
 /// Half-even rounding, misspelled name
 /// @deprecated, ICU 3.8
 pub const UNUM_FOUND_HALFEVEN: UNumberFormatRoundingMode = UNUM_ROUND_HALFEVEN;
-pub const UNUM_ROUND_HALFDOWN: UNumberFormatRoundingMode = (UNUM_ROUND_HALFEVEN as i32 + 1) as u32;
+pub const UNUM_ROUND_HALFDOWN: UNumberFormatRoundingMode = UNUM_ROUND_HALFEVEN.wrapping_add(1);
 pub const UNUM_ROUND_HALFUP: UNumberFormatRoundingMode = UNUM_ROUND_HALFDOWN + 1;
 /// *
 /// ROUND_UNNECESSARY reports an error if formatted result is not exact.

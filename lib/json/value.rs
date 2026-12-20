@@ -101,7 +101,7 @@ pub struct Value_CZString {
 impl Value_CZString {
     #[inline(always)]
     pub unsafe fn storage_(&self) -> *mut Value_CZString_StringStorage {
-        (&raw const *self as *mut u8).add(8) as *mut Value_CZString_StringStorage
+        &raw const self.index_ as *mut Value_CZString_StringStorage
     }
 }
 
@@ -143,20 +143,20 @@ pub struct Value_ValueHolder {
 
 impl Value_ValueHolder {
     #[inline(always)]
-    pub unsafe fn uint_(&self) -> *mut usize { &raw const *self as *mut usize }
+    pub unsafe fn uint_(&self) -> *mut usize { &raw const self.int_ as *mut usize }
 
     #[inline(always)]
-    pub unsafe fn real_(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn real_(&self) -> *mut f64 { &raw const self.int_ as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn bool_(&self) -> *mut bool { &raw const *self as *mut bool }
+    pub unsafe fn bool_(&self) -> *mut bool { &raw const self.int_ as *mut bool }
 
     /// if allocated_, ptr to { unsigned, char[] }.
     #[inline(always)]
-    pub unsafe fn string_(&self) -> *mut *mut i8 { &raw const *self as *mut *mut i8 }
+    pub unsafe fn string_(&self) -> *mut *mut i8 { &raw const self.int_ as *mut *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn map_(&self) -> *mut *mut map_CZString_Value { &raw const *self as *mut *mut map_CZString_Value }
+    pub unsafe fn map_(&self) -> *mut *mut map_CZString_Value { &raw const self.int_ as *mut *mut map_CZString_Value }
 }
 
 #[repr(C, align(4))]

@@ -17,12 +17,11 @@ use crate::lib::__memory::construct_at::{
     __Cr___construct_at_T_in_place_index_t_3_ref_T_43_97085, __construct_at___union_1_0_monostate_959e_ptr,
 };
 use crate::lib::__type_traits::invoke::{
-    __Cr___invoke_Lambda_ref_T_88_19dff, __Cr___invoke_Lambda_ref_T_88_500c7, __Cr___invoke_Lambda_ref_T_88_88903,
-    __Cr___invoke_Lambda_ref_T_88_b054f, __Cr___invoke_Lambda_ref_T_88_b0a05, __Cr___invoke_Lambda_ref_T_88_ebe9f,
-    __Cr___invoke_Lambda_ref_T_88_f43e9, __Cr___invoke_Lambda_ref_T_88_fd9f5,
-    __Cr___invoke_Lambda_ref___alt_0_monostate_ref_88_c21c5, __Cr___invoke_Lambda_ref___alt_0_monostate_ref_88_c8fb7,
-    __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_11227, __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_6d07b,
-    __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_9992b,
+    __Cr___invoke_Lambda_ref_T_88_19dff, __Cr___invoke_Lambda_ref_T_88_500c7, __Cr___invoke_Lambda_ref_T_88_b054f,
+    __Cr___invoke_Lambda_ref_T_88_b0a05, __Cr___invoke_Lambda_ref_T_88_ebe9f, __Cr___invoke_Lambda_ref_T_88_f43e9,
+    __Cr___invoke_Lambda_ref_T_88_fd9f5, __Cr___invoke_Lambda_ref___alt_0_monostate_ref_88_c21c5,
+    __Cr___invoke_Lambda_ref___alt_0_monostate_ref_88_c8fb7, __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_11227,
+    __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_6d07b, __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_9992b,
     __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_b85b9,
     __invoke_Lambda_ref___alt_0_ElementOfImplCorpusType_ref_, __invoke_Lambda_ref___alt_1_usize_ref_88,
     __invoke_Lambda_ref___alt_2_f64_ref_88,
@@ -77,16 +76,18 @@ use crate::lib::variant::{
     __move_assignment_fa7f, __move_assignment_fd60, __move_constructor_1163, __move_constructor_b07c,
     __throw_bad_variant_access, __traits_296e, __traits_4550, __traits_4b88, __traits_7b04, __traits_CopyableAny_2370,
     __traits_CopyableAny_afc7, __traits_FunctionType_17e1, __traits_e027, __traits_monostate_25bd, __union_0_0_47b5,
-    __union_0_0_GenericKind_u32, __union_0_0_i8_ElementOfImplCorpusType, __union_0_1_4488, __union_1_0_48b1,
-    __union_1_0_CopyableAny_6f70, __union_1_0_FunctionType_3b3d, __union_1_0_monostate_959e, __union_1_1_1539,
-    __union_1_1_176d, __union_1_1_CopyableAny_8b23, __union_1_1_StructType_ArrayType, __union_1_1_a35c,
-    __union_1_1_usize_f64_07af, __union_1_1_vector_Edge_vector_ASTNode, __union_1_2_0fdc,
+    __union_0_0_GenericKind_u32, __union_0_0_i8_ElementOfImplCorpusType, __union_0_1_4488, __union_1_0_19a5,
+    __union_1_0_48b1, __union_1_0_CopyableAny_6f70, __union_1_0_FunctionType_3b3d, __union_1_0_a1c4,
+    __union_1_0_monostate_959e, __union_1_1_1539, __union_1_1_176d, __union_1_1_CopyableAny_8b23,
+    __union_1_1_StructType_ArrayType, __union_1_1_a35c, __union_1_1_a5a8, __union_1_1_deed, __union_1_1_usize_f64_07af,
+    __union_1_1_vector_Edge_vector_ASTNode, __union_1_2_0fdc, __union_1_2_ArrayType,
     __union_1_2_CopyableAny_CopyableAny, __union_1_2_f64_string_vector_IRObject, __union_1_2_fcb4,
-    __union_1_3_CopyableAny, __union_1_3_string_vector_IRObject, __union_1_4_vector_IRObject, __valueless_t,
-    __variant_detail___assignment_9978_c9978, __variant_detail___copy_constructor_de01d,
-    __variant_detail___copy_constructor_f4995, __variant_detail___dtor_c42bd, __variant_detail___dtor_ec50d,
-    __variant_detail___move_constructor_0d429, __variant_detail___move_constructor_6a859,
-    __variant_detail___traits_1b87b, __variant_detail___union_79a2d, __visitation___base,
+    __union_1_2_list_tuple_i8_vector_u16, __union_1_2_list_tuple_i8_vector_u8, __union_1_2_vector_ASTNode,
+    __union_1_3_CopyableAny, __union_1_3_string_vector_IRObject, __union_1_3_vector_u16, __union_1_3_vector_u8,
+    __union_1_4_vector_IRObject, __valueless_t, __variant_detail___assignment_9978_c9978,
+    __variant_detail___copy_constructor_de01d, __variant_detail___copy_constructor_f4995,
+    __variant_detail___dtor_c42bd, __variant_detail___dtor_ec50d, __variant_detail___move_constructor_0d429,
+    __variant_detail___move_constructor_6a859, __variant_detail___traits_1b87b, __visitation___base,
     __visitation___base___dispatcher_0b739, __visitation___base___dispatcher_281e9, variant_00fe, variant_37e9,
     variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_FunctionType_a37b, variant_GenericKind_u32,
     variant_d3fa, variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType, variant_monostate_0335,
@@ -95,16 +96,16 @@ use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_in
 use crate::src::wasm::value_type::{GenericKind, RefTypeKind, ValueType};
 use crate::test_::unittests::copies::lib::__memory::construct_at::{
     __construct_at_0144, __construct_at_04e7, __construct_at_093f, __construct_at_0b0d, __construct_at_0fc9,
-    __construct_at_1094, __construct_at_1663, __construct_at_18f0, __construct_at_28c0, __construct_at_2a87,
-    __construct_at_2ec4, __construct_at_3281, __construct_at_3b8e, __construct_at_3d2c, __construct_at_45ef,
-    __construct_at_4eba, __construct_at_50f2, __construct_at_5139, __construct_at_612d, __construct_at_625f,
-    __construct_at_649d, __construct_at_6616, __construct_at_6de9, __construct_at_8122, __construct_at_84aa,
-    __construct_at_8653, __construct_at_885e, __construct_at_89ca, __construct_at_8b71, __construct_at_8d40,
-    __construct_at_92b6, __construct_at_93bf, __construct_at_9b85, __construct_at_9e41, __construct_at_a033,
-    __construct_at_a0df, __construct_at_a24e, __construct_at_a4af, __construct_at_a9ef, __construct_at_afce,
-    __construct_at_b1aa, __construct_at_b8f0, __construct_at_c01d, __construct_at_c10f, __construct_at_cc91,
-    __construct_at_d27d, __construct_at_d56f, __construct_at_de23, __construct_at_e0c2, __construct_at_f08a,
-    __construct_at_f65e, __construct_at_fe4f,
+    __construct_at_1094, __construct_at_10cd, __construct_at_1663, __construct_at_18f0, __construct_at_28c0,
+    __construct_at_2a87, __construct_at_2ec4, __construct_at_2ef6, __construct_at_3281, __construct_at_3b8e,
+    __construct_at_3d2c, __construct_at_45ef, __construct_at_4eba, __construct_at_50f2, __construct_at_5139,
+    __construct_at_612d, __construct_at_625f, __construct_at_649d, __construct_at_6616, __construct_at_6de9,
+    __construct_at_8122, __construct_at_84aa, __construct_at_8653, __construct_at_885e, __construct_at_89ca,
+    __construct_at_8b71, __construct_at_8d40, __construct_at_92b6, __construct_at_93bf, __construct_at_9b85,
+    __construct_at_9e41, __construct_at_a033, __construct_at_a0df, __construct_at_a24e, __construct_at_a4af,
+    __construct_at_a9ef, __construct_at_afce, __construct_at_b1aa, __construct_at_b8f0, __construct_at_c01d,
+    __construct_at_c10f, __construct_at_cc91, __construct_at_d27d, __construct_at_d56f, __construct_at_de23,
+    __construct_at_e0c2, __construct_at_f08a, __construct_at_f65e, __construct_at_fe4f,
 };
 use crate::test_::unittests::copies::lib::__type_traits::invoke::{
     __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_08118,
@@ -151,12 +152,12 @@ use crate::test_::unittests::copies::lib::__type_traits::invoke::{
     __invoke_Lambda___alt_2_ArrayType_ref, __invoke_Lambda___alt_2_CopyableAny,
     __invoke_Lambda___alt_2_CopyableAny_ref, __invoke_Lambda___alt_2_vector_ASTNode,
     __invoke_Lambda___alt_3_CopyableAny, __invoke_Lambda___alt_3_CopyableAny_ref, __invoke_Lambda___alt_3_string,
-    __invoke_Lambda___alt_3_string_ref, __invoke_Lambda___alt_4_vector_IRObject, __invoke_Lambda_a086,
-    __invoke_Lambda_b2ce, __invoke_Lambda_c0e8, __invoke_Lambda_c6b0, __invoke_Lambda_d597, __invoke_Lambda_e16a,
-    __invoke_Lambda_e3be, __invoke_Lambda_e4ff, __invoke_Lambda_ef1c, __invoke_Lambda_efe4, __invoke_Lambda_f1b4,
-    __invoke_Lambda_f22a, __invoke_Lambda_f9aa, __invoke_Lambda_fcdf, __invoke_Lambda_feac,
-    __invoke_OutputVisitor_3d38, __invoke_OutputVisitor_f64_ref, __invoke_OutputVisitor_string_ref,
-    __invoke_OutputVisitor_usize_ref, __invoke_d655, __invoke_fddd,
+    __invoke_Lambda___alt_3_string_ref, __invoke_Lambda___alt_3_vector_u16_ref, __invoke_Lambda___alt_3_vector_u8_ref,
+    __invoke_Lambda___alt_4_vector_IRObject, __invoke_Lambda_a086, __invoke_Lambda_b2ce, __invoke_Lambda_c0e8,
+    __invoke_Lambda_c6b0, __invoke_Lambda_d597, __invoke_Lambda_e16a, __invoke_Lambda_e3be, __invoke_Lambda_e4ff,
+    __invoke_Lambda_ef1c, __invoke_Lambda_efe4, __invoke_Lambda_f1b4, __invoke_Lambda_f22a, __invoke_Lambda_f9aa,
+    __invoke_Lambda_fcdf, __invoke_Lambda_feac, __invoke_OutputVisitor_3d38, __invoke_OutputVisitor_f64_ref,
+    __invoke_OutputVisitor_string_ref, __invoke_OutputVisitor_usize_ref, __invoke_d655, __invoke_fddd,
 };
 use crate::test_::unittests::copies::lib::__utility::in_place::in_place_index_4;
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
@@ -171,6 +172,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_i
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::RegexpDFA_Edge;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{BinaryOutputVisitor, IRObject, OutputVisitor};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3341,7 +3343,7 @@ impl __visitation___base___dispatcher_0b739<3> {
         __f: *mut __ctor_d71c___generic_construct_c408_Lambda,
         __vs: *const __base_1_49a7,
     ) {
-        __Cr___invoke_Lambda_ref_T_88_88903::<u8>(__f, __access___base::__access___get_alt_T_488_b76ef::<u8>(__vs));
+        __invoke_Lambda___alt_3_vector_u8_ref(__f, __access___base::__access___get_alt_T_488_b76ef::<u8>(__vs));
     }
 
     #[inline]
@@ -3349,7 +3351,7 @@ impl __visitation___base___dispatcher_0b739<3> {
         __f: *mut __ctor_9966___generic_construct_15e9_Lambda,
         __vs: *const __base_1_9e50,
     ) {
-        __Cr___invoke_Lambda_ref_T_88_88903::<u16>(__f, __access___base::__access___get_alt_T_488_b76ef::<u16>(__vs));
+        __invoke_Lambda___alt_3_vector_u16_ref(__f, __access___base::__access___get_alt_T_488_b76ef::<u16>(__vs));
     }
 
     #[inline]
@@ -3606,6 +3608,13 @@ impl __alt_3_string {
     }
 }
 
+impl __alt<3, vector_JsType> {
+    #[inline]
+    pub unsafe fn ctor_vector_u8_ref(this: *mut Self, p1: in_place_t, __args: *const vector_JsType) {
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).__value, __args);
+    }
+}
+
 impl __union_0_0_47b5 {
     #[inline]
     pub unsafe fn new_2_2194(p1: in_place_index_t<2>, __args: *mut tuple_cefd) -> Self {
@@ -3624,11 +3633,11 @@ pub struct __union_1_0_CopyableAny_8e33 {
 
 impl __union_1_0_CopyableAny_8e33 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
     pub unsafe fn __tail(&self) -> *mut __union_1_1_CopyableAny_8b23 {
-        &raw const *self as *mut __union_1_1_CopyableAny_8b23
+        &raw const self.__head as *mut __union_1_1_CopyableAny_8b23
     }
 }
 
@@ -3758,6 +3767,20 @@ impl __union_1_0_CopyableAny_6f70 {
     }
 }
 
+impl __union_1_0_a1c4 {
+    #[inline]
+    pub unsafe fn ctor_3_vector_u8_ref(this: *mut Self, p1: in_place_index_t<3>, __args: *const vector_JsType) {
+        __union_1_1_a5a8::ctor_2_vector_u8_ref(&raw mut (*this).__tail, in_place_index_2, __args);
+    }
+}
+
+impl __union_1_0_19a5 {
+    #[inline]
+    pub unsafe fn ctor_3_vector_u16_ref(this: *mut Self, p1: in_place_index_t<3>, __args: *const vector_u16) {
+        __union_1_1_deed::ctor_2_vector_u16_ref(&raw mut (*this).__tail, in_place_index_2, __args);
+    }
+}
+
 impl __union_1_0_monostate_959e {
     #[inline]
     pub unsafe fn __variant_detail_ctor_1_vector_Edge_ref_in_place_index_t_1_vector_Edge_ref_726_54808(
@@ -3833,10 +3856,10 @@ pub struct __union_1_0_monostate_3ca4 {
 
 impl __union_1_0_monostate_3ca4 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, monostate> { &raw const *self as *mut __alt<0, monostate> }
+    pub unsafe fn __head(&self) -> *mut __alt<0, monostate> { &raw const self.__tail as *mut __alt<0, monostate> }
 }
 
 impl __union_1_0_monostate_3ca4 {
@@ -3906,13 +3929,13 @@ pub struct __union_1_0_88a5 {
 
 impl __union_1_0_88a5 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.bytes as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, tuple_4b37> { &raw const *self as *mut __alt<0, tuple_4b37> }
+    pub unsafe fn __head(&self) -> *mut __alt<0, tuple_4b37> { &raw const self.bytes as *mut __alt<0, tuple_4b37> }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut __union_1_1_176d { &raw const *self as *mut __union_1_1_176d }
+    pub unsafe fn __tail(&self) -> *mut __union_1_1_176d { &raw const self.bytes as *mut __union_1_1_176d }
 }
 
 impl __union_1_0_88a5 {
@@ -4096,6 +4119,20 @@ impl __union_1_1_CopyableAny_8b23 {
     }
 }
 
+impl __union_1_1_a5a8 {
+    #[inline]
+    pub unsafe fn ctor_2_vector_u8_ref(this: *mut Self, p1: in_place_index_t<2>, __args: *const vector_JsType) {
+        __union_1_2_list_tuple_i8_vector_u8::ctor_1_vector_u8_ref((*this).__tail(), in_place_index_1, __args);
+    }
+}
+
+impl __union_1_1_deed {
+    #[inline]
+    pub unsafe fn ctor_2_vector_u16_ref(this: *mut Self, p1: in_place_index_t<2>, __args: *const vector_u16) {
+        __union_1_2_list_tuple_i8_vector_u16::ctor_1_vector_u16_ref((*this).__tail(), in_place_index_1, __args);
+    }
+}
+
 impl __union_1_1_a35c {
     #[inline]
     pub unsafe fn ctor_1_94c6(
@@ -4193,7 +4230,7 @@ impl __union_1_1_vector_Edge_vector_ASTNode {
         p1: in_place_index_t<1>,
         __args: *const vector_ASTNode,
     ) {
-        <__variant_detail___union_79a2d<2, vector_ASTNode>>::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_f11ce((*this).__tail(), in_place_index_0, __args);
+        __union_1_2_vector_ASTNode::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_f11ce((*this).__tail(), in_place_index_0, __args);
     }
 
     #[inline]
@@ -4202,11 +4239,7 @@ impl __union_1_1_vector_Edge_vector_ASTNode {
         p1: in_place_index_t<1>,
         __args: initializer_list<ASTNode>,
     ) {
-        <__variant_detail___union_79a2d<2, vector_ASTNode>>::ctor_initializer_list_ASTNode_ref(
-            (*this).__tail(),
-            in_place_index_0,
-            __args,
-        );
+        __union_1_2_vector_ASTNode::ctor_initializer_list_ASTNode_ref((*this).__tail(), in_place_index_0, __args);
     }
 
     #[inline]
@@ -4215,7 +4248,7 @@ impl __union_1_1_vector_Edge_vector_ASTNode {
         p1: in_place_index_t<1>,
         __args: *mut vector_ASTNode,
     ) {
-        <__variant_detail___union_79a2d<2, vector_ASTNode>>::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_41b27((*this).__tail(), in_place_index_0, __args);
+        __union_1_2_vector_ASTNode::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_41b27((*this).__tail(), in_place_index_0, __args);
     }
 
     #[inline]
@@ -4314,10 +4347,7 @@ impl __union_1_1_StructType_ArrayType {
     pub unsafe fn new_1_ArrayType_ref(p1: in_place_index_t<1>, __args: *const ArrayType) -> Self {
         let mut this = Self { bytes: [0; 4], _of: std::marker::PhantomData };
         *this.__tail() =
-            <__variant_detail___union_79a2d<2, ArrayType>>::__variant_detail_new_in_place_index_t_0_T_726_7a98d(
-                in_place_index_0,
-                __args,
-            );
+            __union_1_2_ArrayType::__variant_detail_new_in_place_index_t_0_T_726_7a98d(in_place_index_0, __args);
         this
     }
 
@@ -4403,6 +4433,20 @@ impl __union_1_2_CopyableAny_CopyableAny {
     }
 }
 
+impl __union_1_2_list_tuple_i8_vector_u8 {
+    #[inline]
+    pub unsafe fn ctor_1_vector_u8_ref(this: *mut Self, p1: in_place_index_t<1>, __args: *const vector_JsType) {
+        __union_1_3_vector_u8::ctor_vector_u8_ref((*this).__tail(), in_place_index_0, __args);
+    }
+}
+
+impl __union_1_2_list_tuple_i8_vector_u16 {
+    #[inline]
+    pub unsafe fn ctor_1_vector_u16_ref(this: *mut Self, p1: in_place_index_t<1>, __args: *const vector_u16) {
+        __union_1_3_vector_u16::ctor_vector_u16_ref((*this).__tail(), in_place_index_0, __args);
+    }
+}
+
 impl __union_1_2_0fdc {
     #[inline]
     pub unsafe fn ctor_91be(
@@ -4423,7 +4467,7 @@ impl __union_1_2_0fdc {
     }
 }
 
-impl __variant_detail___union_79a2d<2, vector_ASTNode> {
+impl __union_1_2_vector_ASTNode {
     #[inline]
     pub unsafe fn __variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_f11ce(
         this: *mut Self,
@@ -4499,6 +4543,20 @@ impl __union_1_3_string_vector_IRObject {
     #[inline]
     pub unsafe fn ctor_string(this: *mut Self, p1: in_place_index_t<0>, __args: *mut basic_string<i8>) {
         __alt_3_string::ctor_in_place_t_string_ref_684(&raw mut (*this).__head, in_place, __args);
+    }
+}
+
+impl __union_1_3_vector_u8 {
+    #[inline]
+    pub unsafe fn ctor_vector_u8_ref(this: *mut Self, p1: in_place_index_t<0>, __args: *const vector_JsType) {
+        __alt::<3, vector_JsType>::ctor_vector_u8_ref(&raw mut (*this).__head, in_place, __args);
+    }
+}
+
+impl __union_1_3_vector_u16 {
+    #[inline]
+    pub unsafe fn ctor_vector_u16_ref(this: *mut Self, p1: in_place_index_t<0>, __args: *const vector_u16) {
+        __alt::<3, vector_u16>::__variant_detail_ctor_in_place_t_T_684_ed2f1(&raw mut (*this).__head, in_place, __args);
     }
 }
 
@@ -6080,6 +6138,28 @@ impl __ctor_5be1___generic_construct_2e81_Lambda {
     }
 }
 
+impl __ctor_d71c___generic_construct_c408_Lambda {
+    #[inline]
+    pub unsafe fn call___alt_3_vector_u8_ref(this: *const Self, __rhs_alt: *const __alt<3, vector_JsType>) {
+        __construct_at_2ef6(
+            &raw mut (*(*this).__lhs).base.base.__data,
+            in_place_index_3,
+            &raw const (*__rhs_alt).__value,
+        );
+    }
+}
+
+impl __ctor_9966___generic_construct_15e9_Lambda {
+    #[inline]
+    pub unsafe fn call___alt_3_vector_u16_ref(this: *const Self, __rhs_alt: *const __alt<3, vector_u16>) {
+        __construct_at_10cd(
+            &raw mut (*(*this).__lhs).base.base.__data,
+            in_place_index_3,
+            &raw const (*__rhs_alt).__value,
+        );
+    }
+}
+
 impl __ctor_aca6___generic_construct_9479_Lambda {
     #[inline]
     pub unsafe fn call___alt_1_vector_Edge_ref(this: *const Self, __rhs_alt: *const __alt<1, __Cr_vector_Edge_d92ad>) {
@@ -6371,7 +6451,11 @@ impl __variant_detail___move_constructor_0d429<__traits_CopyableAny_2370, __base
     #[inline]
     pub unsafe fn ctor___move_constructor_b5ca_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_b4a7c(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 17usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_7157::__generic_construct_bcd9(this as *mut __ctor_7157, __that);
     }
 
@@ -6414,7 +6498,11 @@ impl __variant_detail___move_constructor_0d429<__traits_CopyableAny_afc7, __base
     #[inline]
     pub unsafe fn ctor___move_constructor_d4c0_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_e3249(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_5be1::__generic_construct_2e81(this as *mut __ctor_5be1, __that);
     }
 
@@ -6428,7 +6516,11 @@ impl __variant_detail___move_constructor_0d429<__traits_4550, __base_1_49a7> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_2606d(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_d71c::__generic_construct_ea7e(this as *mut __ctor_d71c, __that);
     }
 
@@ -6442,7 +6534,11 @@ impl __variant_detail___move_constructor_0d429<__traits_7b04, __base_1_9e50> {
     #[inline]
     pub unsafe fn ctor___move_constructor_2891_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_2606d(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_9966::__generic_construct_f2bf(this as *mut __ctor_9966, __that);
     }
 
@@ -6491,7 +6587,11 @@ impl __variant_detail___move_constructor_0d429<__traits_monostate_25bd, __base_1
     #[inline]
     pub unsafe fn ctor___move_constructor_5ebd_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_e3249(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_aca6::__generic_construct_1a17(this as *mut __ctor_aca6, __that);
     }
 
@@ -6543,7 +6643,11 @@ impl __variant_detail___move_constructor_0d429<__traits_monostate_usize_26d2, __
     #[inline]
     pub unsafe fn ctor___move_constructor_507c_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_2872d(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_fefc::__generic_construct_30a9(this as *mut __ctor_fefc, __that);
     }
 
@@ -6588,7 +6692,11 @@ impl __variant_detail___move_constructor_0d429<__traits_e027, __base_1_2ded> {
     #[inline]
     pub unsafe fn ctor___move_constructor_c3ad_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_27ba8(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 73usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_659e::__generic_construct_e9f4(this as *mut __ctor_659e, __that);
     }
 
@@ -6625,7 +6733,11 @@ impl __move_constructor_b07c {
     #[inline]
     pub unsafe fn ctor___move_constructor_b07c_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_2abc8(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_9bd8::__generic_construct_0fa4(this as *mut __ctor_9bd8, __that);
     }
 
@@ -6659,7 +6771,11 @@ impl __variant_detail___move_constructor_0d429<__traits_FunctionType_17e1, __bas
     #[inline]
     pub unsafe fn ctor___move_constructor_e406_ref(this: *mut Self, __that: *mut Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_e6b34(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 49usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_c3ab::__generic_construct_7013(this as *mut __ctor_c3ab, __that);
     }
 
@@ -6721,7 +6837,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_CopyableAny_2370, __base
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_20b5_ref_98ea3(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_b8fee(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 17usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_7157::__generic_construct_05c6(&raw mut (*this).base.base, __that);
     }
 
@@ -6766,7 +6886,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_CopyableAny_afc7, __base
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_6586_ref_3679d(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_a55f7(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_5be1::__generic_construct_7c08(&raw mut (*this).base.base, __that);
     }
 
@@ -6785,7 +6909,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_4550, __base_1_49a7> {
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_acda_ref_9c93e(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_34ecd(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_d71c::__generic_construct_c408(&raw mut (*this).base.base, __that);
     }
 
@@ -6809,7 +6937,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_7b04, __base_1_9e50> {
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_ba1f_ref_89ceb(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_34ecd(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_9966::__generic_construct_15e9(&raw mut (*this).base.base, __that);
     }
 
@@ -6865,7 +6997,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_monostate_25bd, __base_1
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_0c73_ref_bbae5(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_a55f7(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_aca6::__generic_construct_9479(&raw mut (*this).base.base, __that);
     }
 
@@ -6922,7 +7058,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_monostate_usize_26d2, __
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_54cc_ref_01c5a(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_83b98(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_fefc::__generic_construct_9641(&raw mut (*this).base.base, __that);
     }
 
@@ -6972,7 +7112,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_e027, __base_1_2ded> {
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_6182_ref_bc1a8(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_41b3c(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 73usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_659e::__generic_construct_db0e(this as *mut __ctor_659e, __that);
     }
 
@@ -7022,7 +7166,11 @@ impl __copy_constructor_822d {
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_822d_ref_342d4(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_d3717(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 33usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_9bd8::__generic_construct_38be(&raw mut (*this).base.base, __that);
     }
 
@@ -7064,7 +7212,11 @@ impl __variant_detail___copy_constructor_f4995<__traits_FunctionType_17e1, __bas
     #[inline]
     pub unsafe fn __variant_detail_ctor___copy_constructor_bb85_ref_aab4a(this: *mut Self, __that: *const Self) {
         let made_1 = Self::__variant_detail_new___valueless_t_f899b(__valueless_t { _empty: 0 });
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 49usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
+        );
         __ctor_c3ab::__generic_construct_f304(&raw mut (*this).base.base, __that);
     }
 

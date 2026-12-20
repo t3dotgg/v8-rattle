@@ -269,9 +269,9 @@ impl CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -546,9 +546,9 @@ impl CommonOperatorReducerTest_BranchWithInt32OneConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -823,9 +823,9 @@ impl CommonOperatorReducerTest_BranchWithFalseConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -1098,9 +1098,9 @@ impl CommonOperatorReducerTest_BranchWithTrueConstant_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -1373,9 +1373,9 @@ impl CommonOperatorReducerTest_BranchWithBooleanNot_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -1742,9 +1742,9 @@ impl CommonOperatorReducerTest_BranchWithSelect_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -2569,7 +2569,7 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
         rt::local!(inputs, [*mut Node; 64]);
         let input = TFGraph::NewNode(GraphTest::graph(this as *mut GraphTest), kOp0.p());
         let mut input_count_i: i32 = 2;
-        while input_count_i <= kMaxInputs.wrapping_sub(1) {
+        while input_count_i <= kMaxInputs - 1 {
             let mut input_count_done = false;
             while !input_count_done {
                 let input_count = input_count_i;
@@ -2589,9 +2589,9 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"input_count".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"input_count\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     input_count,
                                 ),
@@ -2707,7 +2707,7 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
                     }
                 }
             }
-            input_count_i = input_count_i.wrapping_add(1);
+            input_count_i += 1;
         }
     }
 }
@@ -3029,7 +3029,7 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
         rt::local!(inputs, [*mut Node; 64]);
         let input = TFGraph::NewNode(GraphTest::graph(this as *mut GraphTest), kOp0.p());
         let mut input_count_i: i32 = 2;
-        while input_count_i <= kMaxInputs.wrapping_sub(1) {
+        while input_count_i <= kMaxInputs - 1 {
             let mut input_count_done = false;
             while !input_count_done {
                 let input_count = input_count_i;
@@ -3049,9 +3049,9 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                                                 Message::ctor(t_1.p());
                                                 t_1.live()
                                             },
-                                            c"input_count".as_ptr() as *const [i8; 12],
+                                            rt::literal(b"input_count\0"),
                                         ),
-                                        c" = ".as_ptr() as *const [i8; 4],
+                                        rt::literal(b" = \0"),
                                     ),
                                     input_count,
                                 ),
@@ -3079,9 +3079,9 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"rep".as_ptr() as *const [i8; 4],
+                                                            rt::literal(b"rep\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     rep,
                                                 ),
@@ -3195,7 +3195,7 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                     }
                 }
             }
-            input_count_i = input_count_i.wrapping_add(1);
+            input_count_i += 1;
         }
     }
 }
@@ -4652,9 +4652,9 @@ impl CommonOperatorReducerTest_SelectWithSameThenAndElse_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"hint".as_ptr() as *const [i8; 5],
+                                        rt::literal(b"hint\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 hint,
                             ),
@@ -4681,9 +4681,9 @@ impl CommonOperatorReducerTest_SelectWithSameThenAndElse_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"rep".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b"rep\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 rep,
                                             ),

@@ -223,7 +223,7 @@ impl SpanTest_Empty_Test<u8> {
                 c"0u".as_ptr(),
                 c"empty.size_bytes()".as_ptr(),
                 &0,
-                &empty.size_bytes(),
+                &empty.__Cr_size_bytes_const_2662f(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -370,7 +370,7 @@ impl SpanTest_Empty_Test<u16> {
                 c"0u".as_ptr(),
                 c"empty.size_bytes()".as_ptr(),
                 &0,
-                &empty.size_bytes(),
+                &empty.__Cr_size_bytes_const_6a7a3(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -578,7 +578,7 @@ impl SpanTest_SingleItem_Test<u8> {
                 c"sizeof(TypeParam)".as_ptr(),
                 c"singular.size_bytes()".as_ptr(),
                 &size_of::<u8>(),
-                &singular.size_bytes(),
+                &singular.__Cr_size_bytes_const_2662f(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -759,7 +759,7 @@ impl SpanTest_SingleItem_Test<u16> {
                 c"sizeof(TypeParam)".as_ptr(),
                 c"singular.size_bytes()".as_ptr(),
                 &size_of::<u16>(),
-                &singular.size_bytes(),
+                &singular.__Cr_size_bytes_const_6a7a3(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -922,7 +922,7 @@ impl SpanTest_FiveItems_Test<u8> {
 
     pub unsafe fn v8_crdtp_TestBody_fd6ea(this: *mut Self) {
         rt::local!(test_input, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             test_input,
             initializer_list::<u8> { __begin_: &[31u8, 32, 33, 34, 35] as *const [u8; 5] as *const u8, __size_: 5 },
         );
@@ -1000,7 +1000,7 @@ impl SpanTest_FiveItems_Test<u8> {
                 c"sizeof(TypeParam) * 5".as_ptr(),
                 c"five_items.size_bytes()".as_ptr(),
                 &(size_of::<u8>() * 5),
-                &five_items.size_bytes(),
+                &five_items.__Cr_size_bytes_const_2662f(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1486,7 +1486,7 @@ impl SpanTest_FiveItems_Test<u16> {
                 c"sizeof(TypeParam) * 5".as_ptr(),
                 c"five_items.size_bytes()".as_ptr(),
                 &(size_of::<u16>() * 5),
-                &five_items.size_bytes(),
+                &five_items.__Cr_size_bytes_const_6a7a3(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2238,7 +2238,7 @@ impl SpanFromTest_FromVectorUint8AndUint16_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(foo, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             foo,
             initializer_list::<u8> { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
         );
@@ -2405,7 +2405,7 @@ impl SpanFromTest_FromVectorImplicit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(foo, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             foo,
             initializer_list::<u8> { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
         );

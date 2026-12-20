@@ -424,7 +424,7 @@ pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snap
                 (*v_2).uses = vector_SnapshotScopeId::new();
                 vector_VariableDefinition::push_back_VariableDefinition_ref(&raw mut data.variables, t_1.live());
             }
-            c = c.wrapping_add(1);
+            c += 1;
         }
         cv_offset = cv_offset.wrapping_add((*scope).scope_context_vars_count as usize);
         let mut u: u32 = 0;
@@ -434,7 +434,7 @@ pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snap
                 &raw mut data.uses,
                 pair::<i32, i32>::__Cr_new_T_T_141_d5787((*use_).declaring_scope_id, (*use_).slot_index),
             );
-            u = u.wrapping_add(1);
+            u += 1;
         }
         uses_offset = uses_offset.wrapping_add((*scope).scope_uses_count as usize);
         vector_SnapshotSourceScopeData::push_back_SnapshotSourceScopeData_ref(ret, &raw mut data);
@@ -998,7 +998,7 @@ impl HeapSnapshotScopesTest {
                     if HeapGraphEdge::type_(edge) == HeapGraphEdge::kContextVariable {
                         vector_const_HeapGraphEdge_ptr::__Cr_push_back_T_7444b(&raw mut context_var_edges, edge);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if !vector_VariableDefinition::empty(&raw const (*curr_scope).variables) {
                     {
@@ -1065,7 +1065,7 @@ impl HeapSnapshotScopesTest {
                                 }
                             }
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 if !IsNativeContext_Tagged_HeapObject(

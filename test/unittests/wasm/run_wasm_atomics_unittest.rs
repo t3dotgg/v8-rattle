@@ -98,7 +98,7 @@ pub unsafe fn RunU32BinOp(
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -160,9 +160,9 @@ pub unsafe fn RunU32BinOp_Const(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    ((i as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((i & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
                     (((i as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1460,7 +1460,7 @@ pub unsafe fn RunU16BinOp(
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -1522,9 +1522,9 @@ pub unsafe fn RunU16BinOp_Const(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    ((i as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (i as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((i as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2841,7 +2841,7 @@ pub unsafe fn RunU8BinOp(
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -2903,9 +2903,9 @@ pub unsafe fn RunU8BinOp_Const(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI32Const as u8,
-                    (i & ((1i32 << 7) - 1) as u8) | 0x80,
+                    (i & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     (((i as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                     (((i as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4219,7 +4219,7 @@ pub unsafe fn RunU64BinOp(
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -4281,7 +4281,7 @@ pub unsafe fn RunU64BinOp_Const(
             initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (0i32 & ((1 << 7) - 1)) as u8,
+                    0 & (1u8 << 7).wrapping_sub(1),
                     kExprI64Const as u8,
                     ((i & ((1i32 << 7) - 1) as usize) | 0x80) as u8,
                     (((i as isize >> 7) & ((1i32 << 7) - 1) as isize) | 0x80) as u8,
@@ -5790,7 +5790,7 @@ pub unsafe fn RunWasm_I32AtomicCompareExchange(execution_tier: TestExecutionTier
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprLocalGet as u8,
@@ -6056,7 +6056,7 @@ pub unsafe fn RunWasm_I32AtomicCompareExchange16U(execution_tier: TestExecutionT
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprLocalGet as u8,
@@ -6326,7 +6326,7 @@ pub unsafe fn RunWasm_I32AtomicCompareExchange8U(execution_tier: TestExecutionTi
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprLocalGet as u8,
@@ -6596,7 +6596,7 @@ pub unsafe fn RunWasm_I32AtomicCompareExchange_fail(execution_tier: TestExecutio
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kExprLocalGet as u8,
@@ -6846,7 +6846,7 @@ pub unsafe fn RunWasm_I32AtomicLoad(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicLoad as u8,
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
@@ -7090,7 +7090,7 @@ pub unsafe fn RunWasm_I32AtomicLoad16U(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicLoad16U as u8,
                 ElementSizeLog2Of(machine_representation::kWord16) as u8,
@@ -7334,7 +7334,7 @@ pub unsafe fn RunWasm_I32AtomicLoad8U(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicLoad8U as u8,
                 ElementSizeLog2Of(machine_representation::kWord8) as u8,
@@ -7582,7 +7582,7 @@ pub unsafe fn RunWasm_I32AtomicStoreLoad(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -7590,7 +7590,7 @@ pub unsafe fn RunWasm_I32AtomicStoreLoad(execution_tier: TestExecutionTier) {
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicLoad as u8,
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
@@ -7843,7 +7843,7 @@ pub unsafe fn RunWasm_I32AtomicStoreLoad16U(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -7851,7 +7851,7 @@ pub unsafe fn RunWasm_I32AtomicStoreLoad16U(execution_tier: TestExecutionTier) {
                 ElementSizeLog2Of(machine_representation::kWord16) as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicLoad16U as u8,
                 ElementSizeLog2Of(machine_representation::kWord16) as u8,
@@ -8103,7 +8103,7 @@ pub unsafe fn RunWasm_I32AtomicStoreLoad8U(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -8111,7 +8111,7 @@ pub unsafe fn RunWasm_I32AtomicStoreLoad8U(execution_tier: TestExecutionTier) {
                 ElementSizeLog2Of(machine_representation::kWord8) as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicLoad8U as u8,
                 ElementSizeLog2Of(machine_representation::kWord8) as u8,
@@ -8364,7 +8364,7 @@ pub unsafe fn RunWasm_I32AtomicStoreParameter(execution_tier: TestExecutionTier)
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -8372,7 +8372,7 @@ pub unsafe fn RunWasm_I32AtomicStoreParameter(execution_tier: TestExecutionTier)
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 0,
                 kAtomicPrefix as u8,
@@ -8615,7 +8615,7 @@ pub unsafe fn RunWasm_AtomicFence(execution_tier: TestExecutionTier) {
                 kExprAtomicFence as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 5] as *const u8,
             __size_: 5,
         },
@@ -8863,14 +8863,14 @@ pub unsafe fn RunWasm_AtomicStoreNoConsideredEffectful(execution_tier: TestExecu
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int64(), false) as u8,
                 0,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (20i32 & ((1 << 7) - 1)) as u8,
+                20 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicStore as u8,
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
@@ -8910,14 +8910,14 @@ pub unsafe fn RunNoEffectTest(execution_tier: TestExecutionTier, wasm_op: WasmOp
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int64(), false) as u8,
                 0,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (20i32 & ((1 << 7) - 1)) as u8,
+                20 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 wasm_op as u8,
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
@@ -9612,16 +9612,16 @@ pub unsafe fn RunWasm_AtomicCompareExchangeNoConsideredEffectful(execution_tier:
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0u8,
                 0u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
-                (30i32 & ((1 << 7) - 1)) as u8,
+                30 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicCompareExchange as u8,
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
@@ -9864,7 +9864,7 @@ pub unsafe fn RunWasm_I32AtomicLoad_trap(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kAtomicPrefix as u8,
@@ -10109,7 +10109,7 @@ pub unsafe fn RunWasm_I64AtomicLoad_trap(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kAtomicPrefix as u8,
@@ -10354,17 +10354,17 @@ pub unsafe fn RunWasm_I32AtomicStore_trap(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI32AtomicStore as u8,
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
         },
@@ -10603,17 +10603,17 @@ pub unsafe fn RunWasm_I64AtomicStore_trap(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprI64Const as u8,
-                (0isize & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI64AtomicStore as u8,
                 ElementSizeLog2Of(machine_representation::kWord64) as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
             ] as *const [u8; 12] as *const u8,
             __size_: 12,
         },
@@ -10854,7 +10854,7 @@ pub unsafe fn RunWasm_I32AtomicLoad_NotOptOut(execution_tier: TestExecutionTier)
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kAtomicPrefix as u8,
@@ -10862,7 +10862,7 @@ pub unsafe fn RunWasm_I32AtomicLoad_NotOptOut(execution_tier: TestExecutionTier)
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32And as u8,
             ] as *const [u8; 11] as *const u8,
             __size_: 11,
@@ -10894,11 +10894,11 @@ pub unsafe fn RunU32BinOp_OOB(execution_tier: TestExecutionTier, wasm_op: WasmOp
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 wasm_op as u8,
                 ElementSizeLog2Of(machine_representation::kWord32) as u8,
@@ -12187,11 +12187,11 @@ pub unsafe fn RunU64BinOp_OOB(execution_tier: TestExecutionTier, wasm_op: WasmOp
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprI64Const as u8,
-                (0isize & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 wasm_op as u8,
                 ElementSizeLog2Of(machine_representation::kWord64) as u8,
@@ -13688,7 +13688,7 @@ pub unsafe fn RunWasm_I32AtomicCompareExchange_trap(execution_tier: TestExecutio
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprLocalGet as u8,
@@ -13953,13 +13953,13 @@ pub unsafe fn RunWasm_I64AtomicCompareExchange_trap(execution_tier: TestExecutio
         initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
-                ((kWasmPageSize as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (kWasmPageSize as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((kWasmPageSize as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((kWasmPageSize as i32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprI64Const as u8,
-                (0isize & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI64Const as u8,
-                (0isize & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kAtomicPrefix as u8,
                 kExprI64AtomicCompareExchange as u8,
                 ElementSizeLog2Of(machine_representation::kWord64) as u8,

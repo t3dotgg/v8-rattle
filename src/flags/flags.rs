@@ -35,6 +35,7 @@ use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_Flag_ptr_Flag_ptr;
 use crate::lib::unordered_map::unordered_map_string_vector_Flag_ptr;
 use crate::src::base::abort_mode::FatalErrorsWithNoSecurityImpactShouldExit;
+use crate::src::base::build_config::kMinimumOSPageSize;
 use crate::src::base::logging::{FatalNoSecurityImpact, PrintStackTraceIfAvailable, V8_Fatal, base_CmpNEImpl_T_T_425_301d5};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::unique_array::UniqueArray;
@@ -45,7 +46,6 @@ use crate::src::copies::base::bits::IsPowerOfTwo_u32;
 use crate::src::copies::base::hashing::hash_range_const_i8_ptr;
 use crate::src::copies::lib::__optional::comparison::op_ne_bool_bool_0_optional_bool_ref;
 use crate::src::copies::lib::iomanip::quoted_i8;
-use crate::src::copies::lib::tuple::{get_0_Flag_ptr_Flag_ptr, get_1_Flag_ptr_Flag_ptr};
 use crate::src::flags::flag_definitions::{
     FLAGDEFAULT_abort_on_bad_builtin_profile_data, FLAGDEFAULT_abort_on_bad_builtin_profile_data_,
     FLAGDEFAULT_abort_on_far_code_range, FLAGDEFAULT_abort_on_far_code_range_, FLAGDEFAULT_abort_on_uncaught_exception,
@@ -469,6 +469,7 @@ use crate::src::utils::allocation::{NewArray, StrDup, internal_DeleteArray_T_63_
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF__IO_FILE_ptr;
+use rt::offset_of;
 
 /// Define {v8_flags}, declared in flags.h.
 pub static v8_flags: rt::Global<FlagValues> = rt::Global::new(FlagValues {
@@ -1519,6 +1520,15 @@ pub static v8_flags: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     run_as_sandbox_security_poc: FlagValue::<bool> { value_: false },
 });
 
+// {v8_flags} needs to be aligned to a memory page, and the size needs to be a
+// multiple of a page size. This is required for memory-protection of the memory
+// holding the {v8_flags} struct.
+// Both is guaranteed by the {alignas(kMinimumOSPageSize)} annotation on
+// {FlagValues}.
+const _: () = assert!(align_of::<FlagValues>() == kMinimumOSPageSize as usize);
+
+const _: () = assert!(size_of::<FlagValues>() % kMinimumOSPageSize as usize == 0);
+
 impl FlagHelpers {
     // Define all of our flags default values.
 
@@ -1638,11 +1648,11 @@ unsafe extern "C" fn FlagError_VTT_1(p0: *mut ostringstream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn FlagError_VTT_2(p0: *mut ios) {
-    ostringstream::dtor((p0 as *mut u8).sub(112) as *mut ostringstream)
+    ostringstream::dtor((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut ostringstream)
 }
 unsafe extern "C" fn FlagError_VTT_3(p0: *mut ios) {
-    ostringstream::dtor((p0 as *mut u8).sub(112) as *mut ostringstream);
-    rt::operator_delete((p0 as *mut u8).sub(112) as *mut rt::c_void);
+    ostringstream::dtor((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut ostringstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut rt::c_void);
 }
 unsafe extern "C" fn FlagError_VTT_4(p0: *mut ostream) { ostream::dtor(p0) }
 unsafe extern "C" fn FlagError_VTT_5(p0: *mut ostream) {
@@ -1699,22 +1709,24 @@ unsafe extern "C" fn FlagError_VTABLE_1(p0: *mut FlagError) {
     FlagError::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn FlagError_VTABLE_2(p0: *mut ios) { FlagError::dtor((p0 as *mut u8).sub(112) as *mut FlagError) }
+unsafe extern "C" fn FlagError_VTABLE_2(p0: *mut ios) {
+    FlagError::dtor((p0 as *mut u8).sub(offset_of!(FlagError, base)) as *mut FlagError)
+}
 unsafe extern "C" fn FlagError_VTABLE_3(p0: *mut ios) {
-    FlagError::dtor((p0 as *mut u8).sub(112) as *mut FlagError);
-    rt::operator_delete((p0 as *mut u8).sub(112) as *mut rt::c_void);
+    FlagError::dtor((p0 as *mut u8).sub(offset_of!(FlagError, base)) as *mut FlagError);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(FlagError, base)) as *mut rt::c_void);
 }
 pub static FlagError_VTABLE: rt::Const<(rt::VTableOf<FlagError_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [112],
+            offsets: [offset_of!(FlagError, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: FlagError_vtable { destroy: FlagError_VTABLE_0, delete: FlagError_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-112],
-            offset_to_top: -112,
+            offsets: [-(offset_of!(FlagError, base) as isize)],
+            offset_to_top: -(offset_of!(FlagError, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: FlagError_VTABLE_2, delete: FlagError_VTABLE_3 },
         },
@@ -1723,7 +1735,7 @@ pub static FlagError_VTABLE: rt::Const<(rt::VTableOf<FlagError_vtable, 1>, rt::V
 impl FlagError {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(112) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, FlagError_VTT.p() as *const *const rt::Table);
     }
 
@@ -1741,7 +1753,7 @@ impl FlagError {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) -> ! {
         Self::dtor_base(this, FlagError_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(112) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         rt::unreachable()
     }
 
@@ -1799,7 +1811,7 @@ impl Flag {
                         op_shl_FlagError_FlagName_0(
                             op_shl_i8_array_ref::<FlagError, 39>(
                                 t_1.live(),
-                                c"Contradictory value for readonly flag ".as_ptr() as *const [i8; 39],
+                                rt::literal(b"Contradictory value for readonly flag \0"),
                             ),
                             FlagName::new(Self::name(this)),
                         );
@@ -1814,11 +1826,11 @@ impl Flag {
                                 op_shl_FlagError_FlagName_0(
                                     op_shl_i8_array_ref::<FlagError, 39>(
                                         t_2.live(),
-                                        c"Contradictory value for readonly flag ".as_ptr() as *const [i8; 39],
+                                        rt::literal(b"Contradictory value for readonly flag \0"),
                                     ),
                                     FlagName::new(Self::name(this)),
                                 ),
-                                c" implied by ".as_ptr() as *const [i8; 13],
+                                rt::literal(b" implied by \0"),
                             ),
                             implied_by,
                         );
@@ -1849,16 +1861,15 @@ impl Flag {
                                             op_shl_FlagError_FlagName_0(
                                                 op_shl_i8_array_ref::<FlagError, 43>(
                                                     t_3.live(),
-                                                    c"Contradictory weak flag implications from ".as_ptr()
-                                                        as *const [i8; 43],
+                                                    rt::literal(b"Contradictory weak flag implications from \0"),
                                                 ),
                                                 FlagName::new((*this).implied_by_),
                                             ),
-                                            c" and ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b" and \0"),
                                         ),
                                         FlagName::new(implied_by),
                                     ),
-                                    c" for flag ".as_ptr() as *const [i8; 11],
+                                    rt::literal(b" for flag \0"),
                                 ),
                                 FlagName::new(Self::name(this)),
                             );
@@ -1878,16 +1889,15 @@ impl Flag {
                                             op_shl_FlagError_FlagName_0(
                                                 op_shl_i8_array_ref::<FlagError, 38>(
                                                     t_4.live(),
-                                                    c"Contradictory flag implications from ".as_ptr()
-                                                        as *const [i8; 38],
+                                                    rt::literal(b"Contradictory flag implications from \0"),
                                                 ),
                                                 FlagName::new((*this).implied_by_),
                                             ),
-                                            c" and ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b" and \0"),
                                         ),
                                         FlagName::new(implied_by),
                                     ),
-                                    c" for flag ".as_ptr() as *const [i8; 11],
+                                    rt::literal(b" for flag \0"),
                                 ),
                                 FlagName::new(Self::name(this)),
                             );
@@ -1907,15 +1917,15 @@ impl Flag {
                                             op_shl_FlagError_FlagName_0(
                                                 op_shl_i8_array_ref::<FlagError, 6>(
                                                     t_5.live(),
-                                                    c"Flag ".as_ptr() as *const [i8; 6],
+                                                    rt::literal(b"Flag \0"),
                                                 ),
                                                 FlagName::new(Self::name(this)),
                                             ),
-                                            c": value implied by ".as_ptr() as *const [i8; 20],
+                                            rt::literal(b": value implied by \0"),
                                         ),
                                         FlagName::new(implied_by),
                                     ),
-                                    c" conflicts with explicit specification".as_ptr() as *const [i8; 39],
+                                    rt::literal(b" conflicts with explicit specification\0"),
                                 );
                             }
                         } else if FlagHelpers::EqualNameWithSuffix(Self::name(this), implied_by) {
@@ -1930,7 +1940,7 @@ impl Flag {
                                     op_shl_FlagError_FlagName_0(
                                         op_shl_i8_array_ref::<FlagError, 25>(
                                             t_6.live(),
-                                            c"Invalid value for flag: ".as_ptr() as *const [i8; 25],
+                                            rt::literal(b"Invalid value for flag: \0"),
                                         ),
                                         FlagName::new(Self::name(this)),
                                     ),
@@ -1948,15 +1958,15 @@ impl Flag {
                                             op_shl_FlagError_FlagName_0(
                                                 op_shl_i8_array_ref::<FlagError, 6>(
                                                     t_7.live(),
-                                                    c"Flag ".as_ptr() as *const [i8; 6],
+                                                    rt::literal(b"Flag \0"),
                                                 ),
                                                 FlagName::new(Self::name(this)),
                                             ),
-                                            c" is implied by ".as_ptr() as *const [i8; 16],
+                                            rt::literal(b" is implied by \0"),
                                         ),
                                         FlagName::new(implied_by),
                                     ),
-                                    c" but also specified explicitly".as_ptr() as *const [i8; 31],
+                                    rt::literal(b" but also specified explicitly\0"),
                                 );
                             }
                         }
@@ -1970,11 +1980,11 @@ impl Flag {
                                     op_shl_FlagError_FlagName_0(
                                         op_shl_i8_array_ref::<FlagError, 28>(
                                             t_8.live(),
-                                            c"Command-line provided flag ".as_ptr() as *const [i8; 28],
+                                            rt::literal(b"Command-line provided flag \0"),
                                         ),
                                         FlagName::new(Self::name(this)),
                                     ),
-                                    c" specified as both true and false".as_ptr() as *const [i8; 34],
+                                    rt::literal(b" specified as both true and false\0"),
                                 );
                             }
                         } else {
@@ -1986,11 +1996,11 @@ impl Flag {
                                     op_shl_FlagError_FlagName_0(
                                         op_shl_i8_array_ref::<FlagError, 28>(
                                             t_9.live(),
-                                            c"Command-line provided flag ".as_ptr() as *const [i8; 28],
+                                            rt::literal(b"Command-line provided flag \0"),
                                         ),
                                         FlagName::new(Self::name(this)),
                                     ),
-                                    c" specified multiple times".as_ptr() as *const [i8; 26],
+                                    rt::literal(b" specified multiple times\0"),
                                 );
                             }
                         }
@@ -2109,7 +2119,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).array_destructure_bytecode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_array_destructure_bytecode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2117,7 +2127,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).test_only_unsafe as *mut rt::c_void,
             defptr_: FLAGDEFAULT_test_only_unsafe_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2125,7 +2135,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(3) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).disallow_unsafe_flags as *mut rt::c_void,
             defptr_: FLAGDEFAULT_disallow_unsafe_flags_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2133,7 +2143,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(4) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).developer_only_features as *mut rt::c_void,
             defptr_: FLAGDEFAULT_developer_only_features_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2141,7 +2151,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(5) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).disallow_developer_only_features as *mut rt::c_void,
             defptr_: FLAGDEFAULT_disallow_developer_only_features_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2149,7 +2159,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(8) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).flag_processing_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_flag_processing_mode.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2157,7 +2167,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(16) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_strict as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_strict_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2165,7 +2175,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(17) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_temporal as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_temporal_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2173,7 +2183,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(18) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_postmessage_share_immutable_arraybuffer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_postmessage_share_immutable_arraybuffer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2181,7 +2191,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(19) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).builtin_subclassing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_builtin_subclassing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2189,7 +2199,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(20) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_sharedarraybuffer_per_context as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_sharedarraybuffer_per_context_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2197,7 +2207,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(21) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_nonextensible_applies_to_private as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_nonextensible_applies_to_private_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2205,7 +2215,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(22) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).for_of_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_for_of_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2213,7 +2223,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(23) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_queue_microtask as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_queue_microtask_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2221,7 +2231,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(24) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).icu_timezone_data as *mut rt::c_void,
             defptr_: FLAGDEFAULT_icu_timezone_data_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2229,7 +2239,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(32) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).icu_datetime_compat_lang as *mut rt::c_void,
             defptr_: FLAGDEFAULT_icu_datetime_compat_lang.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2237,7 +2247,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(40) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).intl_date_time_pattern_generator_cache_eviction as *mut rt::c_void,
             defptr_: FLAGDEFAULT_intl_date_time_pattern_generator_cache_eviction_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2245,7 +2255,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(41) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_icu4x_normalizer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_icu4x_normalizer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2253,7 +2263,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(42) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ecma402_icu4x_plural_rules as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ecma402_icu4x_plural_rules_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2261,7 +2271,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(43) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_snapshot as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_snapshot_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2269,7 +2279,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(44) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lite_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lite_mode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2309,7 +2319,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(45) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).conservative_stack_scanning as *mut rt::c_void,
             defptr_: FLAGDEFAULT_conservative_stack_scanning_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2325,7 +2335,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(46) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_conservative_object_pinning as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_conservative_object_pinning_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2333,7 +2343,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(47) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_scavenger_conservative_object_pinning as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_scavenger_conservative_object_pinning_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2341,7 +2351,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(48) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_scavenger_conservative_object_pinning_random as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_scavenger_conservative_object_pinning_random_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2349,7 +2359,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(49) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_precise_object_pinning as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_precise_object_pinning_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2357,7 +2367,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(50) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_updates_allocation_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_updates_allocation_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2365,7 +2375,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(51) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).precise_object_pinning as *mut rt::c_void,
             defptr_: FLAGDEFAULT_precise_object_pinning_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2373,7 +2383,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(52) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_promote_quarantined_pages_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2381,7 +2391,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(53) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_chaos_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_chaos_mode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2389,7 +2399,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(56) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_chaos_mode_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_chaos_mode_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2397,7 +2407,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(60) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_high_survival_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_high_survival_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2405,7 +2415,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(64) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_high_survival_promotion as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_high_survival_promotion_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2413,7 +2423,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(65) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).scavenger_fast_growth as *mut rt::c_void,
             defptr_: FLAGDEFAULT_scavenger_fast_growth_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2429,7 +2439,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(66) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).force_emit_interrupt_budget_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_force_emit_interrupt_budget_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2437,7 +2447,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(67) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2445,7 +2455,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(68) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_future as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_future_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2453,7 +2463,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(69) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).optimize_on_next_call_optimizes_to_maglev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_optimize_on_next_call_optimizes_to_maglev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2461,7 +2471,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(70) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_maglev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_maglev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2469,7 +2479,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(72) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_max_small_graph_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_max_small_graph_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2477,7 +2487,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(76) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_as_top_tier as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_as_top_tier_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2485,7 +2495,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(77) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2493,7 +2503,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(78) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_disable_builtin_reducers as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_disable_builtin_reducers_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2501,7 +2511,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(79) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_loop_peeling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_loop_peeling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2509,7 +2519,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(80) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_optimistic_peeled_loops as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_optimistic_peeled_loops_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2517,7 +2527,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(84) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_loop_peeling_max_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_loop_peeling_max_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2525,7 +2535,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(88) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_loop_peeling_max_size_cumulative as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_loop_peeling_max_size_cumulative_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2533,7 +2543,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(92) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_deopt_data_on_background as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_deopt_data_on_background_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2541,7 +2551,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(93) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_build_code_on_background as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_build_code_on_background_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2549,7 +2559,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(94) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_destroy_on_background as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_destroy_on_background_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2557,7 +2567,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(95) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_inline_api_calls as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_inline_api_calls_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2565,7 +2575,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(96) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_cons_string_elision as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_cons_string_elision_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2573,7 +2583,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(97) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_poly_calls as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_poly_calls_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2581,7 +2591,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(98) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_truncation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_truncation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2589,7 +2599,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(99) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_truncation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_truncation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2597,7 +2607,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(100) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_truncated_int32_phis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_truncated_int32_phis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2605,7 +2615,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(101) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_range_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_range_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2613,7 +2623,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(102) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_range_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_range_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2621,7 +2631,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(103) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_kna as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_kna_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2629,7 +2639,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(104) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_use_unreliable_maps as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_use_unreliable_maps_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2637,7 +2647,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(105) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_range_verification as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_range_verification_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2645,7 +2655,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(106) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_verify_dominance as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_verify_dominance_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2653,7 +2663,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(108) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_maglev_max_threads as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_maglev_max_threads_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2661,7 +2671,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(112) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_maglev_high_priority_threads as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_maglev_high_priority_threads_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2669,7 +2679,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(116) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_inline_depth as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_inline_depth_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2677,7 +2687,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(120) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_hard_inline_depth as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_hard_inline_depth_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2685,7 +2695,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(124) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_inlined_bytecode_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2693,7 +2703,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(128) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_cumulative as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_inlined_bytecode_size_cumulative_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2701,7 +2711,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(132) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_small_total as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_inlined_bytecode_size_small_total_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2709,7 +2719,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(136) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_small as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_inlined_bytecode_size_small_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2717,7 +2727,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(140) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_small_with_heapnum_in_out
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_inlined_bytecode_size_small_with_heapnum_in_out_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2725,7 +2736,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(144) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).min_maglev_inlining_frequency as *mut rt::c_void,
             defptr_: FLAGDEFAULT_min_maglev_inlining_frequency_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2733,7 +2744,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(152) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_turbolev_inline_depth as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_turbolev_inline_depth_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2741,7 +2752,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(156) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_reuse_stack_slots as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_reuse_stack_slots_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2749,7 +2760,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(157) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_untagged_phis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_untagged_phis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2757,7 +2768,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(160) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_untagged_phis_bisect_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_untagged_phis_bisect_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2765,7 +2776,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(164) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_untagged_phis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_untagged_phis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2773,7 +2784,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(165) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_hoist_osr_value_phi_untagging as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_hoist_osr_value_phi_untagging_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2781,7 +2792,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(166) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_speculative_hoist_phi_untagging as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_speculative_hoist_phi_untagging_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2789,7 +2800,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(167) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_cse as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_cse_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2797,7 +2808,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(168) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_non_eager_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_non_eager_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2805,7 +2816,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(169) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_non_eager_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_non_eager_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2813,7 +2824,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(170) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_non_eager_loop_peeling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_non_eager_loop_peeling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2821,7 +2832,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(171) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_eager_loop_peeling_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_eager_loop_peeling_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2829,7 +2840,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(172) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_trace_loop_peeling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_trace_loop_peeling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2837,7 +2848,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(176) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_filter.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2845,7 +2856,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(184) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_print_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_print_filter.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2853,7 +2864,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(192) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_assert as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_assert_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2869,7 +2880,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(193) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_assert_types as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_assert_types_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2877,7 +2888,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(194) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_break_on_entry as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_break_on_entry_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2885,7 +2896,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(195) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_print_bytecode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_print_bytecode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2893,7 +2904,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(196) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_print_feedback as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_print_feedback_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2901,7 +2912,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(197) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_print_inlined as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_print_inlined_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2909,7 +2920,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(198) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_print_provenance as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_print_provenance_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2917,7 +2928,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(199) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_maglev_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_maglev_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2925,7 +2936,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(200) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_with_compilation_id as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_with_compilation_id_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2933,7 +2944,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(201) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_graph_building as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_graph_building_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2941,7 +2952,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(202) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_graph_optimizer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_graph_optimizer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2949,7 +2960,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(203) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_loop_speeling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_loop_speeling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2957,7 +2968,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(204) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2965,7 +2976,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(205) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_kna_processor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_kna_processor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2973,7 +2984,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(206) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_scope_info as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_scope_info_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2981,7 +2992,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(207) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2989,7 +3000,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(208) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_file_prefix as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_file_prefix.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -2997,7 +3008,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(216) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_maglev_deopt_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_maglev_deopt_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3005,7 +3016,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(217) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_maglev_graph as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_maglev_graph_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3013,7 +3024,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(218) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_maglev_graphs as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_maglev_graphs_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3021,7 +3032,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(219) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_phi_untagging as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_phi_untagging_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3029,7 +3040,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(220) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_regalloc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_regalloc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3037,7 +3048,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(221) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3045,7 +3056,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(222) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_stats_nvp as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_stats_nvp_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3053,7 +3064,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(223) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_function_context_specialization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_function_context_specialization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3061,7 +3072,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(224) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).additive_safe_int_feedback as *mut rt::c_void,
             defptr_: FLAGDEFAULT_additive_safe_int_feedback_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3069,7 +3080,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(225) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_additive_safe_int_feedback as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_additive_safe_int_feedback_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3085,7 +3096,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(226) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_enumerated_keyed_access_bytecode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_enumerated_keyed_access_bytecode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3101,7 +3112,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(227) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).script_context_cells as *mut rt::c_void,
             defptr_: FLAGDEFAULT_script_context_cells_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3109,7 +3120,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(228) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).function_context_cells as *mut rt::c_void,
             defptr_: FLAGDEFAULT_function_context_cells_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3117,7 +3128,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(232) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).function_context_cells_max_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_function_context_cells_max_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3125,7 +3136,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(236) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).empty_context_extension_dep as *mut rt::c_void,
             defptr_: FLAGDEFAULT_empty_context_extension_dep_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3133,7 +3144,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(237) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).json_stringify_fast_path as *mut rt::c_void,
             defptr_: FLAGDEFAULT_json_stringify_fast_path_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3141,7 +3152,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(240) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).json_parse_max_heuristically_internalized_strings as *mut rt::c_void,
             defptr_: FLAGDEFAULT_json_parse_max_heuristically_internalized_strings_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3149,7 +3160,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(244) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_json_parse_internalization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_json_parse_internalization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3157,7 +3168,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(245) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).cache_property_key_string_adds as *mut rt::c_void,
             defptr_: FLAGDEFAULT_cache_property_key_string_adds_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3165,7 +3176,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(248) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).smi_string_cache_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_smi_string_cache_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3173,7 +3184,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(252) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).double_string_cache_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_double_string_cache_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3181,7 +3192,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(256) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_number_string_cache as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_number_string_cache_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3189,7 +3200,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(257) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_inline_date_accessors as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_inline_date_accessors_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3197,7 +3208,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(258) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbofan_inline_date_accessors as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbofan_inline_date_accessors_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3205,7 +3216,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(259) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).inline_date_accessors as *mut rt::c_void,
             defptr_: FLAGDEFAULT_inline_date_accessors_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3213,7 +3224,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(260) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).extensible_ro_snapshot as *mut rt::c_void,
             defptr_: FLAGDEFAULT_extensible_ro_snapshot_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3221,7 +3232,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(264) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_opt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_opt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3229,7 +3240,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(268) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).efficiency_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_efficiency_mode.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3237,7 +3248,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(270) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).battery_saver_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_battery_saver_mode.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3245,7 +3256,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(272) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_saver_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_saver_mode.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3253,7 +3264,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(274) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).efficiency_mode_disable_turbofan as *mut rt::c_void,
             defptr_: FLAGDEFAULT_efficiency_mode_disable_turbofan_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3261,7 +3272,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(276) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).efficiency_mode_delay_turbofan_multiply as *mut rt::c_void,
             defptr_: FLAGDEFAULT_efficiency_mode_delay_turbofan_multiply_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3269,7 +3280,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(280) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_trace_native as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_trace_native.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3277,7 +3288,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(288) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).jitless as *mut rt::c_void,
             defptr_: FLAGDEFAULT_jitless_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3285,7 +3296,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(289) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).disable_optimizing_compilers as *mut rt::c_void,
             defptr_: FLAGDEFAULT_disable_optimizing_compilers_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3293,7 +3304,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(290) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_protection_keys as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_protection_keys_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3301,7 +3312,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(291) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).force_memory_protection_keys as *mut rt::c_void,
             defptr_: FLAGDEFAULT_force_memory_protection_keys_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3309,7 +3320,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(292) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).assert_types as *mut rt::c_void,
             defptr_: FLAGDEFAULT_assert_types_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3317,7 +3328,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(293) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_assert_types as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_assert_types_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3325,7 +3336,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(294) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).verify_simplified_lowering as *mut rt::c_void,
             defptr_: FLAGDEFAULT_verify_simplified_lowering_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3333,7 +3344,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(295) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_compilation_dependencies as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_compilation_dependencies_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3341,7 +3352,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(296) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).unmap_holes as *mut rt::c_void,
             defptr_: FLAGDEFAULT_unmap_holes_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3357,7 +3368,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(297) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).page_promotion as *mut rt::c_void,
             defptr_: FLAGDEFAULT_page_promotion_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3365,7 +3376,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(298) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).page_promotion_on_evacuation_failure as *mut rt::c_void,
             defptr_: FLAGDEFAULT_page_promotion_on_evacuation_failure_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3373,7 +3384,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(300) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).page_promotion_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_page_promotion_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3381,7 +3392,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(304) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms_page_promotion_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_page_promotion_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3389,7 +3400,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(308) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms_page_promotion_max_lab_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_page_promotion_max_lab_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3397,7 +3408,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(312) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms_max_page_age as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_max_page_age_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3405,7 +3416,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(316) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_page_promotions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_page_promotions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3413,7 +3424,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(317) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_resize_large_object as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_resize_large_object_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3421,7 +3432,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(318) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).track_field_types as *mut rt::c_void,
             defptr_: FLAGDEFAULT_track_field_types_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3429,7 +3440,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(319) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_block_coverage as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_block_coverage_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3437,7 +3448,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(320) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_protector_invalidation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_protector_invalidation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3445,7 +3456,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(321) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).zero_unused_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_zero_unused_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3453,7 +3464,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(322) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).high_end_android as *mut rt::c_void,
             defptr_: FLAGDEFAULT_high_end_android_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3461,7 +3472,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(324) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).high_end_android_physical_memory_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_high_end_android_physical_memory_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3485,7 +3496,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(328) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).unbox_double_arrays as *mut rt::c_void,
             defptr_: FLAGDEFAULT_unbox_double_arrays_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3501,7 +3512,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(332) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_feedback_allocation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_feedback_allocation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3509,7 +3520,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(336) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_maglev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_maglev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3517,7 +3528,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(340) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_maglev_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_maglev_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3525,7 +3536,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(344) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).osr_from_maglev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_osr_from_maglev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3533,7 +3544,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(352) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).osr_from_maglev_interrupt_scale_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_osr_from_maglev_interrupt_scale_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3541,7 +3552,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(360) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).always_osr_from_maglev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_always_osr_from_maglev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3549,7 +3560,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(364) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_turbofan as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_turbofan_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3557,7 +3568,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(368) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3565,7 +3576,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(376) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_osr_factor_while_tiering_in_progress
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_osr_factor_while_tiering_in_progress_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3573,7 +3585,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(384) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).osr_to_tierup as *mut rt::c_void,
             defptr_: FLAGDEFAULT_osr_to_tierup_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3581,7 +3593,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(388) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minimum_invocations_after_ic_update as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minimum_invocations_after_ic_update_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3589,7 +3601,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(392) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minimum_invocations_before_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minimum_invocations_before_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3597,7 +3609,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(396) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).jit_fuzzing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_jit_fuzzing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3605,7 +3617,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(397) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_std_math_pow as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_std_math_pow_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3613,7 +3625,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(398) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_ic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_ic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3621,7 +3633,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(399) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lazy_feedback_allocation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lazy_feedback_allocation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3629,7 +3641,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(400) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_ic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_ic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3637,7 +3649,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(401) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ignition_elide_noneffectful_bytecodes as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ignition_elide_noneffectful_bytecodes_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3645,7 +3657,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(402) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ignition_reo as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ignition_reo_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3653,7 +3665,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(403) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ignition_filter_expression_positions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ignition_filter_expression_positions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3661,7 +3673,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(404) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ignition_share_named_property_feedback as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ignition_share_named_property_feedback_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3669,7 +3681,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(405) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ignition_elide_redundant_tdz_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ignition_elide_redundant_tdz_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3677,7 +3689,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(406) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_bytecode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_bytecode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3685,7 +3697,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(407) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_lazy_source_positions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_lazy_source_positions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3693,7 +3705,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(408) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_lazy_source_positions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_lazy_source_positions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3701,7 +3713,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(409) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_lazy as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_lazy_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3709,7 +3721,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(416) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_bytecode_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_bytecode_filter.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3717,7 +3729,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(424) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).omit_default_ctors as *mut rt::c_void,
             defptr_: FLAGDEFAULT_omit_default_ctors_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3725,7 +3737,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(425) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_ignition_codegen as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_ignition_codegen_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3733,7 +3745,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(426) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_track_allocation_sites as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_track_allocation_sites_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3741,7 +3753,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(427) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_migration as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_migration_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3749,7 +3761,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(428) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_generalization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_generalization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3757,7 +3769,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(429) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sparkplug as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sparkplug_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3765,7 +3777,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(430) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).always_sparkplug as *mut rt::c_void,
             defptr_: FLAGDEFAULT_always_sparkplug_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3773,7 +3785,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(431) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).baseline_batch_compilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_baseline_batch_compilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3781,7 +3793,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(432) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_sparkplug as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_sparkplug_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3789,7 +3801,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(436) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_sparkplug_max_threads as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_sparkplug_max_threads_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3797,7 +3809,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(440) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_sparkplug_high_priority_threads as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_sparkplug_high_priority_threads_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3805,7 +3817,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(448) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sparkplug_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sparkplug_filter.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3813,7 +3825,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(456) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sparkplug_needs_short_builtins as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sparkplug_needs_short_builtins_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3821,7 +3833,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(460) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).baseline_batch_compilation_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_baseline_batch_compilation_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3829,7 +3841,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(464) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_baseline as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_baseline_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3837,7 +3849,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(465) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_baseline_batch_compilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_baseline_batch_compilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3845,7 +3857,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(466) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).shared_strings as *mut rt::c_void,
             defptr_: FLAGDEFAULT_shared_strings_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3869,7 +3881,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(472) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).initial_shared_heap_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_initial_shared_heap_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3877,7 +3889,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(480) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_shared_heap_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_shared_heap_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3885,7 +3897,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(488) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_builtin_generation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_builtin_generation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3893,7 +3905,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(489) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_recompilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_recompilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3901,7 +3913,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(490) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_concurrent_recompilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_concurrent_recompilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3909,7 +3921,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(492) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_recompilation_queue_length as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_recompilation_queue_length_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3917,7 +3929,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(496) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_recompilation_delay as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_recompilation_delay_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3925,7 +3937,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(500) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_recompilation_front_running as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_recompilation_front_running_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3933,7 +3945,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(504) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_turbofan_max_threads as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_turbofan_max_threads_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3941,7 +3953,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(508) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_concurrent_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_concurrent_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3949,7 +3961,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(509) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_overwrite_budget as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_overwrite_budget_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3957,7 +3969,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(510) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_overwrite_osr_budget as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_overwrite_osr_budget_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3965,7 +3977,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(511) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_concurrent_inlining_attach_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_concurrent_inlining_attach_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3973,7 +3985,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(512) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_serializer_nesting as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_serializer_nesting_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3981,7 +3993,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(516) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_heap_broker_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_heap_broker_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3989,7 +4001,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(517) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_heap_broker as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_heap_broker_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -3997,7 +4009,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(520) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_runs as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_runs_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4005,7 +4017,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(524) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).deopt_every_n_times as *mut rt::c_void,
             defptr_: FLAGDEFAULT_deopt_every_n_times_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4013,7 +4025,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(528) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_deopt_stress as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_deopt_stress_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4021,7 +4033,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(529) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).disable_loop_stack_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_disable_loop_stack_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4029,7 +4041,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(530) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbofan as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbofan_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4037,7 +4049,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(531) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_wasm_address_reassociation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_wasm_address_reassociation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4045,7 +4057,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(532) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_turbo_tracing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_turbo_tracing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4053,7 +4065,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(533) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).optimize_maglev_optimizes_to_turbofan as *mut rt::c_void,
             defptr_: FLAGDEFAULT_optimize_maglev_optimizes_to_turbofan_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4061,7 +4073,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(536) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_filter.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4069,7 +4081,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(544) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4077,7 +4089,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(552) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_path as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_path.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4085,7 +4097,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(560) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_filter.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4093,7 +4105,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(568) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_graph as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_graph_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4101,7 +4113,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(569) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_scheduled as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_scheduled_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4109,7 +4121,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(576) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_file_prefix as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_file_prefix.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4117,7 +4129,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(584) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_cfg_file as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_cfg_file.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4125,7 +4137,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(592) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_types as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_types_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4133,7 +4145,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(593) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_scheduler as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_scheduler_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4141,7 +4153,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(594) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_reduction as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_reduction_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4149,7 +4161,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(595) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_bailouts as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_bailouts_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4213,7 +4225,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(596) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_stack_accesses as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_stack_accesses_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4221,7 +4233,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(597) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fuzzing_and_concurrent_recompilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fuzzing_and_concurrent_recompilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4229,7 +4241,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(598) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_verify as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_verify_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4237,7 +4249,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(600) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_verify_machine_graph as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_verify_machine_graph.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4253,7 +4265,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(608) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_verify_csa as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_verify_csa_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4261,7 +4273,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(616) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).csa_trap_on_node as *mut rt::c_void,
             defptr_: FLAGDEFAULT_csa_trap_on_node.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4269,7 +4281,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(624) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).builtins_effects_src as *mut rt::c_void,
             defptr_: FLAGDEFAULT_builtins_effects_src.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4285,7 +4297,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(632) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4293,7 +4305,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(633) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_stats_nvp as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_stats_nvp_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4301,7 +4313,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(634) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_stats_wasm as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_stats_wasm_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4317,7 +4329,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(635) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4325,7 +4337,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(636) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).forin_enumerator_holder as *mut rt::c_void,
             defptr_: FLAGDEFAULT_forin_enumerator_holder_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4333,7 +4345,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(637) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_elide_frames as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_elide_frames_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4341,7 +4353,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(640) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_inlined_bytecode_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_inlined_bytecode_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4349,7 +4361,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(644) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_inlined_bytecode_size_cumulative as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_inlined_bytecode_size_cumulative_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4357,7 +4369,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(648) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_inlined_bytecode_size_absolute as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_inlined_bytecode_size_absolute_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4365,7 +4377,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(652) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_inlined_bytecode_size_small_total as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_inlined_bytecode_size_small_total_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4373,7 +4385,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(656) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).reserve_inline_budget_scale_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_reserve_inline_budget_scale_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4381,7 +4393,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(664) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_inlined_bytecode_size_small as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_inlined_bytecode_size_small_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4389,7 +4401,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(668) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_inlined_bytecode_size_small_with_heapnum_in_out as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_inlined_bytecode_size_small_with_heapnum_in_out_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4397,7 +4409,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(672) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_optimized_bytecode_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_optimized_bytecode_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4405,7 +4417,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(676) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_optimized_bytecode_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_optimized_bytecode_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4413,7 +4425,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(680) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).min_inlining_frequency as *mut rt::c_void,
             defptr_: FLAGDEFAULT_min_inlining_frequency_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4421,7 +4433,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(688) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_inline as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_inline_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4429,7 +4441,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(689) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4437,7 +4449,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(690) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_inline_array_builtins as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_inline_array_builtins_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4445,7 +4457,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(691) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4453,7 +4465,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(692) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4461,7 +4473,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(696) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_maglev_eager_inlined_bytecode_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_maglev_eager_inlined_bytecode_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4469,7 +4481,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(700) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_turbolev_eager_inlined_bytecode_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_turbolev_eager_inlined_bytecode_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4477,7 +4489,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(704) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4485,7 +4497,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(708) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_allocation_folding as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_allocation_folding_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4493,7 +4505,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(712) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maglev_escape_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maglev_escape_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4501,7 +4513,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(713) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_maglev_escape_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_maglev_escape_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4517,7 +4529,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(714) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4525,7 +4537,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(715) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_or_trace_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_or_trace_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4533,7 +4545,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(716) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).analyze_environment_liveness as *mut rt::c_void,
             defptr_: FLAGDEFAULT_analyze_environment_liveness_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4541,7 +4553,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(717) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_environment_liveness as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_environment_liveness_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4549,7 +4561,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(718) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_load_elimination as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_load_elimination_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4557,7 +4569,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(719) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_load_elimination as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_load_elimination_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4565,7 +4577,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(720) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_profiling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_profiling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4573,7 +4585,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(721) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_profiling_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_profiling_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4581,7 +4593,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(728) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_profiling_output as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_profiling_output.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4589,7 +4601,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(736) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).reorder_builtins as *mut rt::c_void,
             defptr_: FLAGDEFAULT_reorder_builtins_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4597,7 +4609,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(737) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).abort_on_bad_builtin_profile_data as *mut rt::c_void,
             defptr_: FLAGDEFAULT_abort_on_bad_builtin_profile_data_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4605,7 +4617,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(738) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).warn_about_builtin_profile_data as *mut rt::c_void,
             defptr_: FLAGDEFAULT_warn_about_builtin_profile_data_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4613,7 +4625,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(744) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).dump_builtins_hashes_to_file as *mut rt::c_void,
             defptr_: FLAGDEFAULT_dump_builtins_hashes_to_file.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4621,7 +4633,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(752) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_verify_allocation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_verify_allocation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4629,7 +4641,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(753) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_move_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_move_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4637,7 +4649,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(754) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_jt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_jt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4645,7 +4657,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(755) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_loop_peeling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_loop_peeling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4653,7 +4665,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(756) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_loop_variable as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_loop_variable_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4661,7 +4673,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(757) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_loop_rotation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_loop_rotation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4669,7 +4681,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(758) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_cf_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_cf_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4677,7 +4689,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(759) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_escape as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_escape_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4685,7 +4697,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(760) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_allocation_folding as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_allocation_folding_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4693,7 +4705,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(761) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_instruction_scheduling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_instruction_scheduling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4701,7 +4713,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(762) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).experimental_turbo_instruction_scheduling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_experimental_turbo_instruction_scheduling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4709,7 +4721,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(763) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_stress_instruction_scheduling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_stress_instruction_scheduling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4717,7 +4729,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(764) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbo_instruction_scheduling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbo_instruction_scheduling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4725,7 +4737,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(765) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_store_elimination as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_store_elimination_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4733,7 +4745,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(766) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_store_elimination as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_store_elimination_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4749,7 +4761,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(767) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_rewrite_far_jumps as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_rewrite_far_jumps_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4757,7 +4769,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(768) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_gc_during_compilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_gc_during_compilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4765,7 +4777,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(769) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_fast_api_calls as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_fast_api_calls_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4773,7 +4785,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(770) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fast_api_allow_float_in_sim as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fast_api_allow_float_in_sim_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4781,7 +4793,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(771) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_inline_js_wasm_calls as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_inline_js_wasm_calls_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4789,7 +4801,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(772) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_optimize_inlined_js_wasm_wrappers as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_optimize_inlined_js_wasm_wrappers_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4797,7 +4809,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(773) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_optimize_apply as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_optimize_apply_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4805,7 +4817,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(774) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_optimize_math_minmax as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_optimize_math_minmax_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4813,7 +4825,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(775) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4821,7 +4833,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(776) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_enable_debug_features as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_enable_debug_features_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4829,7 +4841,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(777) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_wasm_load_elimination as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_wasm_load_elimination_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4837,7 +4849,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(778) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_in_js_inlining_body as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_in_js_inlining_body_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4845,7 +4857,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(779) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_in_js_inlining_wrapper as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_in_js_inlining_wrapper_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4853,7 +4865,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(780) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_in_js_inlining_opt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_in_js_inlining_opt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4861,7 +4873,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(781) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_load_elimination as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_load_elimination_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4869,7 +4881,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(782) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_loop_unrolling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_loop_unrolling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4877,7 +4889,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(783) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_loop_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_loop_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4885,7 +4897,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(784) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_random_rescheduling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_random_rescheduling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4893,7 +4905,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(785) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_string_concat_escape_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_string_concat_escape_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4901,7 +4913,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(788) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_max_inline_string_equal_length as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_max_inline_string_equal_length_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4909,7 +4921,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(792) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_trusted_load_elimination as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_trusted_load_elimination_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4917,7 +4929,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(793) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turboshaft_typed_optimizations as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turboshaft_typed_optimizations_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4949,7 +4961,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(794) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4957,7 +4969,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(795) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_turbolev_frontend as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_turbolev_frontend_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4965,7 +4977,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(800) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_phase_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_phase_filter.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4973,7 +4985,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(808) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_turbolev_inline_functions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_turbolev_inline_functions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4981,7 +4993,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(809) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_future as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_future_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4989,7 +5001,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(810) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbolev_escape_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbolev_escape_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -4997,7 +5009,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(811) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_turbolev_escape_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_turbolev_escape_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5005,7 +5017,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(812) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).typed_array_length_loading as *mut rt::c_void,
             defptr_: FLAGDEFAULT_typed_array_length_loading_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5013,7 +5025,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(813) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).deduplicate_heap_number_requests as *mut rt::c_void,
             defptr_: FLAGDEFAULT_deduplicate_heap_number_requests_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5077,7 +5089,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(814) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).profile_guided_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_profile_guided_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5085,7 +5097,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(815) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).profile_guided_optimization_for_empty_feedback_vector as *mut rt::c_void,
             defptr_: FLAGDEFAULT_profile_guided_optimization_for_empty_feedback_vector_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5093,7 +5105,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(816) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_early_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_early_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5101,7 +5113,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(820) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).invocation_count_for_maglev_with_delay as *mut rt::c_void,
             defptr_: FLAGDEFAULT_invocation_count_for_maglev_with_delay_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5109,7 +5121,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(824) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).optimize_for_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_optimize_for_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5117,7 +5129,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(825) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).reopt_after_lazy_deopts as *mut rt::c_void,
             defptr_: FLAGDEFAULT_reopt_after_lazy_deopts_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5125,7 +5137,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(826) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).verify_get_js_builtin_state as *mut rt::c_void,
             defptr_: FLAGDEFAULT_verify_get_js_builtin_state_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5133,7 +5145,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(827) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).experimental_fuzzing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_experimental_fuzzing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5141,7 +5153,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(828) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).future as *mut rt::c_void,
             defptr_: FLAGDEFAULT_future_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5149,7 +5161,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(829) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).harmony as *mut rt::c_void,
             defptr_: FLAGDEFAULT_harmony_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5157,7 +5169,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(830) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_staging as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_staging_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5165,7 +5177,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(831) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_staging as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_staging_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5173,7 +5185,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(832) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_shipping as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_shipping_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5181,7 +5193,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(833) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).harmony_shipping as *mut rt::c_void,
             defptr_: FLAGDEFAULT_harmony_shipping_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5189,7 +5201,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(834) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).harmony_shadow_realm as *mut rt::c_void,
             defptr_: FLAGDEFAULT_harmony_shadow_realm_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5197,7 +5209,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(835) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).harmony_intl_best_fit_matcher as *mut rt::c_void,
             defptr_: FLAGDEFAULT_harmony_intl_best_fit_matcher_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5205,7 +5217,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(836) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_decorators as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_decorators_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5213,7 +5225,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(837) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_source_phase_imports as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_source_phase_imports_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5221,7 +5233,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(838) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sparkplug_inline_smi as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sparkplug_inline_smi_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5229,7 +5241,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(839) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_instruction_tracing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_instruction_tracing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5237,7 +5249,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(840) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_shared as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_shared_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5245,7 +5257,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(841) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_fp16 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_fp16_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5253,7 +5265,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(842) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_memory_control as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_memory_control_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5261,7 +5273,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(843) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_wasmfx as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_wasmfx_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5269,7 +5281,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(844) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_compilation_hints as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_compilation_hints_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5277,7 +5289,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(845) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_growable_stacks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_growable_stacks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5285,7 +5297,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(846) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_stringref as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_stringref_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5293,7 +5305,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(847) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_imported_strings_utf8 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_imported_strings_utf8_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5301,7 +5313,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(848) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_acquire_release as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_acquire_release_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5309,7 +5321,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(849) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_compact_imports as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_compact_imports_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5317,7 +5329,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(850) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_immutable_arraybuffer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_immutable_arraybuffer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5325,7 +5337,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(851) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_import_bytes as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_import_bytes_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5333,7 +5345,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(852) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_defer_import_eval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_defer_import_eval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5341,7 +5353,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(853) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_regexp_buffer_boundaries as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_regexp_buffer_boundaries_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5349,7 +5361,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(854) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).always_specialize_for_script_context as *mut rt::c_void,
             defptr_: FLAGDEFAULT_always_specialize_for_script_context_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5357,7 +5369,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(855) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_custom_descriptors as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_custom_descriptors_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5365,7 +5377,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(856) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_revectorize as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_revectorize_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5373,7 +5385,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(857) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_wide_arithmetic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_wide_arithmetic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5381,7 +5393,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(858) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).harmony_import_attributes as *mut rt::c_void,
             defptr_: FLAGDEFAULT_harmony_import_attributes_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5389,7 +5401,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(859) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).harmony_temporal as *mut rt::c_void,
             defptr_: FLAGDEFAULT_harmony_temporal_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5397,7 +5409,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(860) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_esm_ns_reexport as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_esm_ns_reexport_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5405,7 +5417,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(861) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_iterator_join as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_iterator_join_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5413,7 +5425,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(862) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_iterator_sequencing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_iterator_sequencing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5421,7 +5433,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(863) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_joint_iteration as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_joint_iteration_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5429,7 +5441,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(864) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_pr_3883 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_pr_3883_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5437,7 +5449,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(865) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_iterator_includes as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_iterator_includes_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5445,7 +5457,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(866) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).js_import_text as *mut rt::c_void,
             defptr_: FLAGDEFAULT_js_import_text_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5453,7 +5465,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(867) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_legacy_eh as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_legacy_eh_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5461,7 +5473,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(868) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sparkplug_plus as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sparkplug_plus_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5469,7 +5481,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(869) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).homomorphic_ic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_homomorphic_ic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5477,7 +5489,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(870) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).code_cache_source_hash_sha256 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_code_cache_source_hash_sha256_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5485,7 +5497,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(871) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_generic_wrapper as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_generic_wrapper_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5493,7 +5505,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(872) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_unsafe_fast_api_wrapper as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_unsafe_fast_api_wrapper_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5501,7 +5513,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(876) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_num_compilation_tasks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_num_compilation_tasks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5517,7 +5529,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(880) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_offheap_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_offheap_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5525,7 +5537,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(881) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_wasm_offheap_memory_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_wasm_offheap_memory_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5541,7 +5553,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(882) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_test_streaming as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_test_streaming_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5549,7 +5561,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(883) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_native_module_cache as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_native_module_cache_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5557,7 +5569,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(884) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_max_mem_pages as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_max_mem_pages_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5565,7 +5577,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(888) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_max_table_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_max_table_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5573,7 +5585,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(892) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_max_committed_code_mb as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_max_committed_code_mb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5581,7 +5593,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(896) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_max_code_space_size_mb as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_max_code_space_size_mb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5589,7 +5601,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(900) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_tier_up as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_tier_up_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5597,7 +5609,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(901) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_dynamic_tiering as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_dynamic_tiering_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5605,7 +5617,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(902) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_sync_tier_up as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_sync_tier_up_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5613,7 +5625,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(904) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_tiering_budget as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_tiering_budget_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5621,7 +5633,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(908) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_wrapper_tiering_budget as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_wrapper_tiering_budget_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5629,7 +5641,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(912) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_wasm_functions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_wasm_functions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5637,7 +5649,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(916) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_caching_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_caching_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5645,7 +5657,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(920) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_caching_hard_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_caching_hard_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5653,7 +5665,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(924) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_caching_timeout_ms as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_caching_timeout_ms_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5661,7 +5673,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(928) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_compilation_times as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_compilation_times_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5669,7 +5681,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(932) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_tier_up_filter as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_tier_up_filter_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5677,7 +5689,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(936) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_eager_tier_up_function as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_eager_tier_up_function_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5717,7 +5729,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(940) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_wasm_stack_switching as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_wasm_stack_switching_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5725,7 +5737,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(944) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_stack_switching_stack_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_stack_switching_stack_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5733,7 +5745,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(948) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_stack_pool_capacity_mb as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_stack_pool_capacity_mb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5741,7 +5753,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(952) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).liftoff as *mut rt::c_void,
             defptr_: FLAGDEFAULT_liftoff_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5749,7 +5761,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(953) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).liftoff_only as *mut rt::c_void,
             defptr_: FLAGDEFAULT_liftoff_only_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5773,7 +5785,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(954) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5781,7 +5793,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(955) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_globals as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_globals_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5789,7 +5801,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(956) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_tier_mask_for_testing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5797,7 +5809,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(960) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_debug_mask_for_testing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5805,7 +5817,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(964) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_pgo_to_file as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_pgo_to_file_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5813,7 +5825,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(965) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_pgo_from_file as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_pgo_from_file_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5829,7 +5841,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(968) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).dump_wasm_module_path as *mut rt::c_void,
             defptr_: FLAGDEFAULT_dump_wasm_module_path.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5837,7 +5849,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(976) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_fast_api as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_fast_api_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5845,7 +5857,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(977) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_assert_types as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_assert_types_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5853,7 +5865,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(978) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_deopt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_deopt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5861,7 +5873,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(984) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_deopts_per_function_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_deopts_per_function_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5869,7 +5881,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(992) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_assume_ref_cast_succeeds as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_assume_ref_cast_succeeds_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5877,7 +5889,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(993) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_ref_cast_nop as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_ref_cast_nop_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5885,7 +5897,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(994) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_skip_null_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_skip_null_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5893,7 +5905,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(995) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_skip_bounds_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_skip_bounds_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5901,7 +5913,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(996) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_js_interop as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_js_interop_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5909,7 +5921,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(997) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_custom_descriptors_permitted as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_custom_descriptors_permitted_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5917,7 +5929,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(998) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_merged_descriptors as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_merged_descriptors_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5933,7 +5945,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(999) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_bounds_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_bounds_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5941,7 +5953,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1000) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_stack_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_stack_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5949,7 +5961,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1001) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_enforce_bounds_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5957,7 +5969,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1002) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_partial_oob_writes_are_noops as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_partial_oob_writes_are_noops_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5965,7 +5977,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1003) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_math_intrinsics as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_math_intrinsics_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5973,7 +5985,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1004) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5981,7 +5993,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1008) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_inlining_budget as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_inlining_budget_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5989,7 +6001,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1016) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_inlining_max_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_inlining_max_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -5997,7 +6009,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1024) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_inlining_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_inlining_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6005,7 +6017,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1032) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_inlining_min_budget as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_inlining_min_budget_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6013,7 +6025,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1040) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_inlining_ignore_call_counts as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_inlining_ignore_call_counts_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6021,7 +6033,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1041) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6029,7 +6041,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1042) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_typer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_typer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6037,7 +6049,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1043) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_simd_shuffle as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_simd_shuffle_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6045,7 +6057,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1044) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_inlining_call_indirect as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_inlining_call_indirect_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6053,7 +6065,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1045) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_bulkmem_inlining as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_bulkmem_inlining_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6061,7 +6073,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1046) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_loop_unrolling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_loop_unrolling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6069,7 +6081,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1047) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_random_rescheduling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_random_rescheduling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6077,7 +6089,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1048) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_loop_peeling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_loop_peeling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6085,7 +6097,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1056) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_loop_peeling_max_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_loop_peeling_max_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6093,7 +6105,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1064) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_loop_peeling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_loop_peeling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6101,7 +6113,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1065) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_fuzzer_gen_test as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_fuzzer_gen_test_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6109,7 +6121,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1066) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_wasm_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_wasm_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6117,7 +6129,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1068) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_wasm_code_function_index as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_wasm_code_function_index_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6125,7 +6137,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1072) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_wasm_stub_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_wasm_stub_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6133,7 +6145,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1073) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_lazy_compilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_lazy_compilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6149,7 +6161,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1074) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_code_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_code_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6157,7 +6169,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1075) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_code_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_code_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6165,7 +6177,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1076) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_wasm_code_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_wasm_code_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6173,7 +6185,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1080) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_max_initial_code_space_reservation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_max_initial_code_space_reservation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6181,7 +6193,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1084) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_wasm_memory_moving as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_wasm_memory_moving_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6189,7 +6201,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1085) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).flush_liftoff_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_flush_liftoff_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6197,7 +6209,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1086) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_branch_hinting as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_branch_hinting_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6205,7 +6217,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1088) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_max_module_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_max_module_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6213,7 +6225,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1096) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_disassembly_max_mb as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_disassembly_max_mb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6221,7 +6233,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1104) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_capi_thread_pool_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_capi_thread_pool_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6229,7 +6241,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1108) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6245,7 +6257,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1109) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_revectorize as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_revectorize_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6253,7 +6265,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1110) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_memory64_trap_handling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_memory64_trap_handling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6269,7 +6281,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1111) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_jitless_if_available_for_testing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_jitless_if_available_for_testing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6285,7 +6297,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1112) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_allow_mixed_eh_for_testing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6293,7 +6305,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1113) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_code_coverage as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_code_coverage_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6301,7 +6313,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1114) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_compilation_hints as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_compilation_hints_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6309,7 +6321,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1115) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).wasm_generate_compilation_hints as *mut rt::c_void,
             defptr_: FLAGDEFAULT_wasm_generate_compilation_hints_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6317,7 +6329,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1116) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_wasm_generate_compilation_hints as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_wasm_generate_compilation_hints_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6325,7 +6337,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1120) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_sampling_allocation_profiler as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_sampling_allocation_profiler_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6333,7 +6345,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1124) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lazy_new_space_shrinking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lazy_new_space_shrinking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6341,7 +6353,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1128) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).min_semi_space_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_min_semi_space_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6349,7 +6361,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1136) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_semi_space_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_semi_space_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6357,7 +6369,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1144) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).semi_space_growth_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_semi_space_growth_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6365,7 +6377,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1152) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_old_space_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_old_space_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6373,7 +6385,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1160) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_heap_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_heap_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6381,7 +6393,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1168) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).initial_heap_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_initial_heap_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6389,7 +6401,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1176) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).initial_old_space_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_initial_old_space_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6397,7 +6409,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1184) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).preconfigured_old_space_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_preconfigured_old_space_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6405,7 +6417,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1192) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).gc_global as *mut rt::c_void,
             defptr_: FLAGDEFAULT_gc_global_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6413,7 +6425,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1196) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).random_gc_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_random_gc_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6421,7 +6433,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1200) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).gc_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_gc_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6429,7 +6441,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1204) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).cppgc_random_gc_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_cppgc_random_gc_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6437,7 +6449,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1208) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).dispatch_table_gc_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_dispatch_table_gc_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6445,7 +6457,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1212) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).retain_maps_for_n_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_retain_maps_for_n_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6453,7 +6465,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1216) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6461,7 +6473,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1217) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_nvp as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_nvp_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6469,7 +6481,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1218) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_ignore_scavenger as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_ignore_scavenger_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6477,7 +6489,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1219) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_memory_reducer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_memory_reducer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6485,7 +6497,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1220) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6493,7 +6505,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1221) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_freelists as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_freelists_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6501,7 +6513,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1222) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_freelists_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_freelists_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6509,7 +6521,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1223) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_heap_layout as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_heap_layout_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6517,7 +6529,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1224) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_heap_layout_ignore_minor_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_heap_layout_ignore_minor_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6525,7 +6537,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1225) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_evacuation_candidates as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_evacuation_candidates_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6533,7 +6545,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1226) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_pending_allocations as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_pending_allocations_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6541,7 +6553,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1228) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_allocation_stack_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_allocation_stack_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6549,7 +6561,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1232) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_duplicate_threshold_kb as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_duplicate_threshold_kb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6557,7 +6569,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1236) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_fragmentation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_fragmentation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6565,7 +6577,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1237) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_fragmentation_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_fragmentation_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6573,7 +6585,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1238) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms_trace_fragmentation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_trace_fragmentation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6581,7 +6593,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1239) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_evacuation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_evacuation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6589,7 +6601,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1240) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_mutator_utilization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_mutator_utilization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6597,7 +6609,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1241) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).incremental_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_incremental_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6605,7 +6617,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1242) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).incremental_marking_task as *mut rt::c_void,
             defptr_: FLAGDEFAULT_incremental_marking_task_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6613,7 +6625,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1244) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).incremental_marking_soft_trigger as *mut rt::c_void,
             defptr_: FLAGDEFAULT_incremental_marking_soft_trigger_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6621,7 +6633,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1248) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).incremental_marking_hard_trigger as *mut rt::c_void,
             defptr_: FLAGDEFAULT_incremental_marking_hard_trigger_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6629,7 +6641,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1252) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).incremental_marking_unified_schedule as *mut rt::c_void,
             defptr_: FLAGDEFAULT_incremental_marking_unified_schedule_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6637,7 +6649,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1253) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_unmapper as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_unmapper_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6645,7 +6657,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1254) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_scavenge as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_scavenge_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6653,7 +6665,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1255) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_gc_task as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_gc_task_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6661,7 +6673,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1256) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_gc_task_trigger as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_gc_task_trigger_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6669,7 +6681,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1260) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_gc_task_with_lower_priority as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_gc_task_with_lower_priority_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6677,7 +6689,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1261) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_parallel_scavenge as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_parallel_scavenge_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6685,7 +6697,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1262) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).cppgc_young_generation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_cppgc_young_generation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6693,7 +6705,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1263) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).optimize_gc_for_battery as *mut rt::c_void,
             defptr_: FLAGDEFAULT_optimize_gc_for_battery_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6701,7 +6713,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1264) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6709,7 +6721,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1268) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_marking_max_worker_num as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_marking_max_worker_num_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6717,7 +6729,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1272) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_array_buffer_sweeping_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6725,7 +6737,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1273) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_concurrent_allocation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_concurrent_allocation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6733,7 +6745,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1274) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6741,7 +6753,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1276) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ephemeron_fixpoint_iterations as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ephemeron_fixpoint_iterations_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6749,7 +6761,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1280) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_concurrent_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_concurrent_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6757,7 +6769,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1281) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_sweeping as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_sweeping_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6765,7 +6777,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1282) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_compaction as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_compaction_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6773,7 +6785,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1283) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_pointer_update as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_pointer_update_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6781,7 +6793,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1284) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_gc_clearing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_gc_clearing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6789,7 +6801,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1285) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_detect_ineffective_gcs_near_heap_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6797,7 +6809,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1286) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enforce_global_heap_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enforce_global_heap_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6805,7 +6817,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1288) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).maximum_global_heap_limit_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_maximum_global_heap_limit_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6813,7 +6825,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(1296) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ineffective_gc_size_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ineffective_gc_size_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6821,7 +6833,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(1304) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ineffective_gc_mutator_utilization_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ineffective_gc_mutator_utilization_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6829,7 +6841,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1312) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_incremental_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_incremental_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6837,7 +6849,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1313) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_gc_clearing_dependency_graph as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_gc_clearing_dependency_graph_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6845,7 +6857,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1314) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_stress_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_stress_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6853,7 +6865,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1315) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_stress_scavenge as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_stress_scavenge_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6861,7 +6873,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1316) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).track_gc_object_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_track_gc_object_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6869,7 +6881,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1317) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_object_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_object_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6877,7 +6889,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1318) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_zone_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_zone_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6885,7 +6897,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1320) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).zone_stats_tolerance as *mut rt::c_void,
             defptr_: FLAGDEFAULT_zone_stats_tolerance_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6893,7 +6905,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1328) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_zone_type_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_zone_type_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6909,7 +6921,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1332) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).gc_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_gc_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6917,7 +6929,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1336) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_gc_object_stats_all_objects as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_gc_object_stats_all_objects_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6925,7 +6937,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1337) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).track_detached_contexts as *mut rt::c_void,
             defptr_: FLAGDEFAULT_track_detached_contexts_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6933,7 +6945,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1338) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_detached_contexts as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_detached_contexts_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6957,7 +6969,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1339) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).safepoint_bump_qos_class as *mut rt::c_void,
             defptr_: FLAGDEFAULT_safepoint_bump_qos_class_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6965,7 +6977,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1340) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).freeze_forces_marking_finalization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_freeze_forces_marking_finalization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6973,7 +6985,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1341) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).move_object_start as *mut rt::c_void,
             defptr_: FLAGDEFAULT_move_object_start_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6981,7 +6993,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1342) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_reducer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_reducer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6989,7 +7001,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1343) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_reducer_for_small_heaps as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_reducer_for_small_heaps_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -6997,7 +7009,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1344) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_reducer_gc_count as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_reducer_gc_count_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7005,7 +7017,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1348) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_reducer_delay_ms as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_reducer_delay_ms_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7013,7 +7025,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1352) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).gc_memory_reducer_start_delay_ms as *mut rt::c_void,
             defptr_: FLAGDEFAULT_gc_memory_reducer_start_delay_ms_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7021,7 +7033,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1356) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_reducer_limit_based as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_reducer_limit_based_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7029,7 +7041,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(1360) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).external_memory_max_growing_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_external_memory_max_growing_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7037,7 +7049,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1368) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).external_memory_max_reasonable_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_external_memory_max_reasonable_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7045,7 +7057,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1372) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sqrt_allocation_limits as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sqrt_allocation_limits_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7053,7 +7065,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1376) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sqrt_allocation_limits_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sqrt_allocation_limits_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7061,7 +7073,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1380) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sqrt_allocation_limits_slow_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sqrt_allocation_limits_slow_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7069,7 +7081,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1384) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sqrt_allocation_limits_minimal_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sqrt_allocation_limits_minimal_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7077,7 +7089,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(1392) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sqrt_allocation_limits_min_growing_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sqrt_allocation_limits_min_growing_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7085,7 +7097,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(1400) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sqrt_allocation_limits_max_growing_factor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sqrt_allocation_limits_max_growing_factor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7093,7 +7105,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1408) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).gc_speed_uses_counters as *mut rt::c_void,
             defptr_: FLAGDEFAULT_gc_speed_uses_counters_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7101,7 +7113,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1412) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).heap_growing_percent as *mut rt::c_void,
             defptr_: FLAGDEFAULT_heap_growing_percent_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7109,7 +7121,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1416) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).v8_os_page_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_v8_os_page_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7117,7 +7129,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1420) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).allocation_buffer_parking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_allocation_buffer_parking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7125,7 +7137,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1421) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compact as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compact_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7133,7 +7145,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1422) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compact_code_space as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compact_code_space_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7141,7 +7153,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1423) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compact_on_every_full_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compact_on_every_full_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7149,7 +7161,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1424) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compaction_on_regular_gcs as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compaction_on_regular_gcs_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7157,7 +7169,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1425) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compact_with_stack as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compact_with_stack_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7165,7 +7177,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1428) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compaction_max_evacuated_bytes_mb as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compaction_max_evacuated_bytes_mb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7173,7 +7185,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1432) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compaction_max_evacuated_bytes_mb_for_reduce_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compaction_max_evacuated_bytes_mb_for_reduce_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7181,7 +7193,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1436) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compaction_max_evacuated_bytes_mb_for_optimize_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compaction_max_evacuated_bytes_mb_for_optimize_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7189,7 +7201,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1440) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compaction_target_fragmentation_percent_for_reduce_memory
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compaction_target_fragmentation_percent_for_reduce_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7197,7 +7210,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1444) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compaction_target_fragmentation_percent_for_optimize_memory
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compaction_target_fragmentation_percent_for_optimize_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7205,7 +7219,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1448) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).shortcut_strings_with_stack as *mut rt::c_void,
             defptr_: FLAGDEFAULT_shortcut_strings_with_stack_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7213,7 +7227,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1449) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_compaction as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_compaction_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7221,7 +7235,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1450) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).resize_large_object as *mut rt::c_void,
             defptr_: FLAGDEFAULT_resize_large_object_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7229,7 +7243,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1451) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_compaction_random as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_compaction_random_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7237,7 +7251,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1452) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_descriptor_array_trimming as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_descriptor_array_trimming_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7245,7 +7259,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1453) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).flush_baseline_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_flush_baseline_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7253,7 +7267,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1454) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).flush_bytecode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_flush_bytecode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7261,7 +7275,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1456) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).bytecode_old_time as *mut rt::c_void,
             defptr_: FLAGDEFAULT_bytecode_old_time_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7269,7 +7283,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1460) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_flush_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_flush_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7277,7 +7291,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1461) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_flush_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_flush_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7285,7 +7299,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1462) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_marking_progress_bar as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_marking_progress_bar_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7293,7 +7307,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1464) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fixed_margin_for_input_handling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fixed_margin_for_input_handling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7301,7 +7315,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1468) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).optimize_for_input_handling as *mut rt::c_void,
             defptr_: FLAGDEFAULT_optimize_for_input_handling_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7309,7 +7323,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1469) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_per_context_marking_worklist as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_per_context_marking_worklist_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7317,7 +7331,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1470) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_incremental_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_incremental_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7325,7 +7339,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1471) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_pool as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_pool_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7333,7 +7347,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1472) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_pool_share_memory_on_teardown as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_pool_share_memory_on_teardown_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7341,7 +7355,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1473) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_pool_release_on_malloc_failures as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_pool_release_on_malloc_failures_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7349,7 +7363,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1480) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_pool_timeout as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_pool_timeout_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7357,7 +7371,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1488) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).large_page_pool as *mut rt::c_void,
             defptr_: FLAGDEFAULT_large_page_pool_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7365,7 +7379,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(1496) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_large_page_pool_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_large_page_pool_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7373,7 +7387,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1504) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).managed_zone_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_managed_zone_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7381,7 +7395,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1505) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).managed_zone_memory_for_isolate_independent_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_managed_zone_memory_for_isolate_independent_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7389,7 +7403,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1506) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fuzzer_gc_analysis as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fuzzer_gc_analysis_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7397,7 +7411,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1508) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7405,7 +7419,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1512) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_scavenge as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_scavenge_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7413,7 +7427,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1516) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).reclaim_unmodified_wrappers as *mut rt::c_void,
             defptr_: FLAGDEFAULT_reclaim_unmodified_wrappers_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7421,7 +7435,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1517) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_reclaim_unmodified_wrappers as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_reclaim_unmodified_wrappers_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7429,7 +7443,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1518) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_marking_high_priority_threads as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_marking_high_priority_threads_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7437,7 +7451,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1519) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).disable_abortjs as *mut rt::c_void,
             defptr_: FLAGDEFAULT_disable_abortjs_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7445,7 +7459,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1520) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).randomize_all_allocations as *mut rt::c_void,
             defptr_: FLAGDEFAULT_randomize_all_allocations_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7453,7 +7467,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1521) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).manual_evacuation_candidates_selection as *mut rt::c_void,
             defptr_: FLAGDEFAULT_manual_evacuation_candidates_selection_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7461,7 +7475,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1522) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).clear_free_memory as *mut rt::c_void,
             defptr_: FLAGDEFAULT_clear_free_memory_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7469,7 +7483,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1523) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).idle_gc_on_context_disposal as *mut rt::c_void,
             defptr_: FLAGDEFAULT_idle_gc_on_context_disposal_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7477,7 +7491,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1524) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_context_disposal as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_context_disposal_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7485,7 +7499,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1525) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).cppheap_incremental_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_cppheap_incremental_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7493,7 +7507,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1526) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).cppheap_concurrent_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_cppheap_concurrent_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7501,7 +7515,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1527) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_balancer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_balancer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7509,7 +7523,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(1528) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).memory_balancer_c_value as *mut rt::c_void,
             defptr_: FLAGDEFAULT_memory_balancer_c_value_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7517,7 +7531,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1536) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_memory_balancer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_memory_balancer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7557,7 +7571,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1537) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_sse3 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_sse3_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7565,7 +7579,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1538) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_ssse3 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_ssse3_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7573,7 +7587,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1539) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_sse4_1 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_sse4_1_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7581,7 +7595,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1540) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_sse4_2 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_sse4_2_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7589,7 +7603,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1541) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_sahf as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_sahf_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7597,7 +7611,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1542) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_avx as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_avx_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7605,7 +7619,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1543) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_avx2 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_avx2_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7613,7 +7627,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1544) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_avx_vnni as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_avx_vnni_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7621,7 +7635,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1545) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_avx_vnni_int8 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_avx_vnni_int8_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7629,7 +7643,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1546) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_fma3 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_fma3_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7637,7 +7651,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1547) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_f16c as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_f16c_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7645,7 +7659,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1548) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_bmi1 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_bmi1_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7653,7 +7667,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1549) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_bmi2 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_bmi2_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7661,7 +7675,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1550) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_lzcnt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_lzcnt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7669,7 +7683,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1551) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_popcnt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_popcnt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7677,7 +7691,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1552) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).arm_arch as *mut rt::c_void,
             defptr_: FLAGDEFAULT_arm_arch.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7685,7 +7699,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1560) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).force_long_branches as *mut rt::c_void,
             defptr_: FLAGDEFAULT_force_long_branches_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7693,7 +7707,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1568) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).mcpu as *mut rt::c_void,
             defptr_: FLAGDEFAULT_mcpu.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7701,7 +7715,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1576) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).partial_constant_pool as *mut rt::c_void,
             defptr_: FLAGDEFAULT_partial_constant_pool_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7709,7 +7723,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1584) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sim_arm64_optional_features as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sim_arm64_optional_features.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7717,7 +7731,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1592) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sim_arm64_tbi as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sim_arm64_tbi_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7725,7 +7739,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1593) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).intel_jcc_erratum_mitigation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_intel_jcc_erratum_mitigation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7733,7 +7747,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1594) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_source_at_csa_bind as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_source_at_csa_bind_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7741,7 +7755,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1595) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_armv7 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_armv7.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7749,7 +7763,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1597) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_vfp3 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_vfp3.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7757,7 +7771,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1599) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_32dregs as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_32dregs.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7765,7 +7779,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1601) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_neon as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_neon.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7773,7 +7787,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1603) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_sudiv as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_sudiv.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7781,7 +7795,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1605) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_armv8 as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_armv8.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7789,7 +7803,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1607) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_regexp_unaligned_accesses as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_regexp_unaligned_accesses_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7797,7 +7811,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1608) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).script_streaming as *mut rt::c_void,
             defptr_: FLAGDEFAULT_script_streaming_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7805,7 +7819,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1609) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_background_compile as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_background_compile_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7813,7 +7827,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1610) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_cache_deserialization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_cache_deserialization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7821,7 +7835,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1611) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_merge_background_deserialized_script_with_compilation_cache_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7829,7 +7844,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1612) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).verify_code_merge as *mut rt::c_void,
             defptr_: FLAGDEFAULT_verify_code_merge_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7837,7 +7852,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1613) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7845,7 +7860,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1616) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_gc_as as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_gc_as.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7853,7 +7868,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1624) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_externalize_string as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_externalize_string_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7861,7 +7876,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1625) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_statistics as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_statistics_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7869,7 +7884,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1626) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_trigger_failure as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_trigger_failure_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7877,7 +7892,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1628) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stack_trace_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stack_trace_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7885,7 +7900,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1632) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).builtins_in_stack_traces as *mut rt::c_void,
             defptr_: FLAGDEFAULT_builtins_in_stack_traces_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7893,7 +7908,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1633) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).experimental_stack_trace_frames as *mut rt::c_void,
             defptr_: FLAGDEFAULT_experimental_stack_trace_frames_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7901,7 +7916,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1634) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).disallow_code_generation_from_strings as *mut rt::c_void,
             defptr_: FLAGDEFAULT_disallow_code_generation_from_strings_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7909,7 +7924,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1635) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_async_hooks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_async_hooks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7917,7 +7932,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1640) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_cputracemark_as as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_cputracemark_as.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7925,7 +7940,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1648) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).experimental_report_exceptions_from_callbacks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_experimental_report_exceptions_from_callbacks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7933,7 +7948,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1649) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).allow_unsafe_function_constructor as *mut rt::c_void,
             defptr_: FLAGDEFAULT_allow_unsafe_function_constructor_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7941,7 +7956,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1650) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).force_slow_path as *mut rt::c_void,
             defptr_: FLAGDEFAULT_force_slow_path_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7949,7 +7964,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1651) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).test_small_max_function_context_stub_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_test_small_max_function_context_stub_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7957,7 +7972,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1652) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fast_api_indexof as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fast_api_indexof_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7965,7 +7980,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1653) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fast_api_iterable_to_list as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fast_api_iterable_to_list_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7973,7 +7988,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1654) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).inline_new as *mut rt::c_void,
             defptr_: FLAGDEFAULT_inline_new_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7981,7 +7996,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1656) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).switch_table_spread_threshold as *mut rt::c_void,
             defptr_: FLAGDEFAULT_switch_table_spread_threshold_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7989,7 +8004,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1660) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).switch_table_min_cases as *mut rt::c_void,
             defptr_: FLAGDEFAULT_switch_table_min_cases_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -7997,7 +8012,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1664) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stress_lazy_compilation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stress_lazy_compilation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8005,7 +8020,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1668) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8013,7 +8028,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1669) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lazy as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lazy_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8021,7 +8036,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1670) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lazy_eval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lazy_eval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8029,7 +8044,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1671) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lazy_streaming as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lazy_streaming_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8037,7 +8052,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1672) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_lazy as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_lazy_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8045,7 +8060,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1673) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compile_hints_magic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compile_hints_magic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8053,7 +8068,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1674) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_opt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_opt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8061,7 +8076,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1675) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_opt_status as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_opt_status_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8069,7 +8084,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1676) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_opt_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_opt_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8077,7 +8092,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1677) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_opt_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_opt_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8085,7 +8100,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1678) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_deopt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_deopt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8093,7 +8108,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1679) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_deopt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_deopt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8101,7 +8116,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1680) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_deopt_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_deopt_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8109,7 +8124,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1681) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_file_names as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_file_names_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8117,7 +8132,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1682) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).always_osr as *mut rt::c_void,
             defptr_: FLAGDEFAULT_always_osr_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8125,7 +8140,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1683) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_serializer as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_serializer_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8133,7 +8148,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1684) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).compilation_cache as *mut rt::c_void,
             defptr_: FLAGDEFAULT_compilation_cache_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8141,7 +8156,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1685) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).cache_prototype_transitions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_cache_prototype_transitions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8149,7 +8164,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1686) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lazy_compile_dispatcher as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lazy_compile_dispatcher_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8157,7 +8172,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1688) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).lazy_compile_dispatcher_max_threads as *mut rt::c_void,
             defptr_: FLAGDEFAULT_lazy_compile_dispatcher_max_threads_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8165,7 +8180,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1692) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_compiler_dispatcher as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_compiler_dispatcher_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8173,7 +8188,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1693) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_compile_tasks_for_eager_toplevel as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_compile_tasks_for_eager_toplevel_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8181,7 +8196,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1694) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_compile_tasks_for_lazy as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_compile_tasks_for_lazy_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8189,7 +8204,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1696) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).cpu_profiler_sampling_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_cpu_profiler_sampling_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8197,7 +8212,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1700) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).simulator_debugger as *mut rt::c_void,
             defptr_: FLAGDEFAULT_simulator_debugger_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8205,7 +8220,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1701) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_side_effect_free_debug_evaluate as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_side_effect_free_debug_evaluate_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8213,7 +8228,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1702) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).hard_abort as *mut rt::c_void,
             defptr_: FLAGDEFAULT_hard_abort_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8229,7 +8244,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1703) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_colour as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_colour_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8237,7 +8252,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1704) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).expose_inspector_scripts as *mut rt::c_void,
             defptr_: FLAGDEFAULT_expose_inspector_scripts_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8245,7 +8260,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1708) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stack_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stack_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8253,7 +8268,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1712) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_stack_trace_source_length as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_stack_trace_source_length_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8261,7 +8276,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1716) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).clear_exceptions_on_js_entry as *mut rt::c_void,
             defptr_: FLAGDEFAULT_clear_exceptions_on_js_entry_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8269,7 +8284,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1717) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_original_message_for_stack_trace as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_original_message_for_stack_trace_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8277,7 +8292,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1720) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).histogram_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_histogram_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8285,7 +8300,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1724) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).heap_profiler_trace_objects as *mut rt::c_void,
             defptr_: FLAGDEFAULT_heap_profiler_trace_objects_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8293,7 +8308,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1725) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).heap_profiler_use_embedder_graph as *mut rt::c_void,
             defptr_: FLAGDEFAULT_heap_profiler_use_embedder_graph_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8301,7 +8316,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1726) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).heap_snapshot_on_oom as *mut rt::c_void,
             defptr_: FLAGDEFAULT_heap_snapshot_on_oom_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8309,7 +8324,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1728) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).heap_snapshot_path as *mut rt::c_void,
             defptr_: FLAGDEFAULT_heap_snapshot_path.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8317,7 +8332,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1736) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).heap_snapshot_on_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_heap_snapshot_on_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8325,7 +8340,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1740) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).heap_snapshot_string_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_heap_snapshot_string_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8333,7 +8348,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1744) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).profile_heap_snapshot as *mut rt::c_void,
             defptr_: FLAGDEFAULT_profile_heap_snapshot_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8341,7 +8356,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1745) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sampling_heap_profiler_suppress_randomness_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8349,7 +8364,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1746) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_ic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_ic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8365,7 +8380,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1748) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).max_valid_polymorphic_map_count as *mut rt::c_void,
             defptr_: FLAGDEFAULT_max_valid_polymorphic_map_count_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8373,7 +8388,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1752) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).clone_object_sidestep_transitions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_clone_object_sidestep_transitions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8381,7 +8396,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1756) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fast_properties_soft_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fast_properties_soft_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8389,7 +8404,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1760) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).native_code_counters as *mut rt::c_void,
             defptr_: FLAGDEFAULT_native_code_counters_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8397,7 +8412,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1761) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).super_ic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_super_ic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8405,7 +8420,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1762) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).mega_dom_ic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_mega_dom_ic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8413,7 +8428,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1764) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).homomorphic_ic_count as *mut rt::c_void,
             defptr_: FLAGDEFAULT_homomorphic_ic_count_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8421,7 +8436,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1768) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_prototype_users as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_prototype_users_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8429,7 +8444,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1769) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_for_in_enumerate as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_for_in_enumerate_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8437,7 +8452,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1770) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_maps as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_maps_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8445,7 +8460,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1771) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_maps_details as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_maps_details_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8453,7 +8468,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1772) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).allow_natives_syntax as *mut rt::c_void,
             defptr_: FLAGDEFAULT_allow_natives_syntax_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8461,7 +8476,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1773) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).allow_natives_for_differential_fuzzing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_allow_natives_for_differential_fuzzing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8469,7 +8484,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1774) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parse_only as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parse_only_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8477,7 +8492,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1775) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).async_stack_traces as *mut rt::c_void,
             defptr_: FLAGDEFAULT_async_stack_traces_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8485,7 +8500,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1776) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).stack_trace_on_illegal as *mut rt::c_void,
             defptr_: FLAGDEFAULT_stack_trace_on_illegal_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8493,7 +8508,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1777) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).abort_on_uncaught_exception as *mut rt::c_void,
             defptr_: FLAGDEFAULT_abort_on_uncaught_exception_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8501,7 +8516,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1778) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).correctness_fuzzer_suppressions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_correctness_fuzzer_suppressions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8509,7 +8524,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1779) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_correctness_fuzzer_cross_arch_suppressions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8517,7 +8532,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1780) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).rehash_snapshot as *mut rt::c_void,
             defptr_: FLAGDEFAULT_rehash_snapshot_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8525,7 +8540,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT64,
-            valptr_: (v8_flags.p() as *mut u8).add(1784) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).hash_seed as *mut rt::c_void,
             defptr_: FLAGDEFAULT_hash_seed_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8533,7 +8548,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1792) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).random_seed as *mut rt::c_void,
             defptr_: FLAGDEFAULT_random_seed_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8541,7 +8556,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1796) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fuzzer_random_seed as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fuzzer_random_seed_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8549,7 +8564,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1800) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).hashes_collide as *mut rt::c_void,
             defptr_: FLAGDEFAULT_hashes_collide_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8557,7 +8572,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1801) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_rail as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_rail_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8565,7 +8580,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1802) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_all_exceptions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_all_exceptions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8573,7 +8588,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1803) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).adjust_os_scheduling_parameters as *mut rt::c_void,
             defptr_: FLAGDEFAULT_adjust_os_scheduling_parameters_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8581,7 +8596,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1804) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).experimental_flush_embedded_blob_icache as *mut rt::c_void,
             defptr_: FLAGDEFAULT_experimental_flush_embedded_blob_icache_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8589,7 +8604,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1805) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).short_builtin_calls as *mut rt::c_void,
             defptr_: FLAGDEFAULT_short_builtin_calls_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8597,7 +8612,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1806) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_code_range_allocation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_code_range_allocation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8605,7 +8620,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1807) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).better_code_range_allocation as *mut rt::c_void,
             defptr_: FLAGDEFAULT_better_code_range_allocation_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8613,7 +8628,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1808) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).abort_on_far_code_range as *mut rt::c_void,
             defptr_: FLAGDEFAULT_abort_on_far_code_range_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8621,7 +8636,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1809) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).runtime_call_stats as *mut rt::c_void,
             defptr_: FLAGDEFAULT_runtime_call_stats_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8629,7 +8644,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1810) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).rcs as *mut rt::c_void,
             defptr_: FLAGDEFAULT_rcs_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8637,7 +8652,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1811) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).rcs_cpu_time as *mut rt::c_void,
             defptr_: FLAGDEFAULT_rcs_cpu_time_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8645,7 +8660,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1812) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).verify_snapshot_checksum as *mut rt::c_void,
             defptr_: FLAGDEFAULT_verify_snapshot_checksum_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8653,7 +8668,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1813) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).profile_deserialization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_profile_deserialization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8661,7 +8676,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1814) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_deserialization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_deserialization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8669,7 +8684,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1815) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).serialization_statistics as *mut rt::c_void,
             defptr_: FLAGDEFAULT_serialization_statistics_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8677,7 +8692,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1816) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8685,7 +8700,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1817) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_atomic_loop as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_atomic_loop_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8693,7 +8708,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1818) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_unroll as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_unroll_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8701,7 +8716,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1819) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_masked_dispatch as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_masked_dispatch_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8709,7 +8724,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1820) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_quick_check as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_quick_check_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8717,7 +8732,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1821) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_interpret_all as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_interpret_all_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8725,7 +8740,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1822) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_tier_up as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_tier_up_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8733,7 +8748,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1824) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_tier_up_ticks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_tier_up_ticks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8741,7 +8756,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1828) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_jit_all as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_jit_all_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8749,7 +8764,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1829) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_peephole_optimization as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_peephole_optimization_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8757,7 +8772,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1830) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_results_cache as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_results_cache_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8765,7 +8780,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1831) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_assemble_from_bytecode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_assemble_from_bytecode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8773,7 +8788,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1832) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_simd_in_rc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_simd_in_rc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8869,7 +8884,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1833) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_experimental_regexp_engine as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_experimental_regexp_engine_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8877,7 +8892,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1834) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).default_to_experimental_regexp_engine as *mut rt::c_void,
             defptr_: FLAGDEFAULT_default_to_experimental_regexp_engine_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8885,7 +8900,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1835) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).experimental_regexp_engine_capture_group_opt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_experimental_regexp_engine_capture_group_opt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8893,7 +8908,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT64,
-            valptr_: (v8_flags.p() as *mut u8).add(1840) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).experimental_regexp_engine_capture_group_opt_max_memory_usage
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_experimental_regexp_engine_capture_group_opt_max_memory_usage_.p()
                 as *const rt::c_void,
             owns_ptr_: false,
@@ -8902,7 +8918,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1848) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_experimental_regexp_engine as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_experimental_regexp_engine_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8910,7 +8926,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1849) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).enable_experimental_regexp_engine_on_excessive_backtracks
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_enable_experimental_regexp_engine_on_excessive_backtracks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8918,7 +8935,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1852) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_backtracks_before_fallback as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_backtracks_before_fallback_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8926,7 +8943,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1856) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).regexp_simd as *mut rt::c_void,
             defptr_: FLAGDEFAULT_regexp_simd_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8934,7 +8951,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1857) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_read_only_promotion as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_read_only_promotion_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8942,7 +8959,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1858) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_read_only_promotion_verbose as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_read_only_promotion_verbose_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8950,7 +8967,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1859) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_bool_flag as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_bool_flag_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8958,7 +8975,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_MAYBE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1860) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_maybe_bool_flag as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_maybe_bool_flag.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8966,7 +8983,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1864) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_int_flag as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_int_flag_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8974,7 +8991,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_FLOAT,
-            valptr_: (v8_flags.p() as *mut u8).add(1872) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_float_flag as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_float_flag_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8982,7 +8999,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1880) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_string_flag as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_string_flag.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8990,7 +9007,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(1888) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_prng_seed as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_prng_seed_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -8998,7 +9015,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1892) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_bool_flag_A as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_bool_flag_A_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9006,7 +9023,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1893) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_bool_flag_B as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_bool_flag_B_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9014,7 +9031,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1894) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).testing_bool_flag_C as *mut rt::c_void,
             defptr_: FLAGDEFAULT_testing_bool_flag_C_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9022,7 +9039,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1895) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).strict_termination_checks as *mut rt::c_void,
             defptr_: FLAGDEFAULT_strict_termination_checks_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9030,7 +9047,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1896) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fuzzing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fuzzing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9038,7 +9055,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1897) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).hole_fuzzing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_hole_fuzzing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9046,7 +9063,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1898) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sandbox_testing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sandbox_testing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9062,7 +9079,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1899) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).validate_generated_code_include_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_validate_generated_code_include_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9070,7 +9087,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1900) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).validate_generated_code_non_fatal as *mut rt::c_void,
             defptr_: FLAGDEFAULT_validate_generated_code_non_fatal_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9086,7 +9103,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1901) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sandbox_trap_fuzzing as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sandbox_trap_fuzzing_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9102,7 +9119,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1902) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).verify_bytecode_light as *mut rt::c_void,
             defptr_: FLAGDEFAULT_verify_bytecode_light_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9110,7 +9127,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1903) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).verify_bytecode_full as *mut rt::c_void,
             defptr_: FLAGDEFAULT_verify_bytecode_full_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9126,7 +9143,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1904) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).sandbox_prohibit_insecure_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_sandbox_prohibit_insecure_mode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9134,7 +9151,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1905) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).freeze_flags_after_init as *mut rt::c_void,
             defptr_: FLAGDEFAULT_freeze_flags_after_init_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9150,7 +9167,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1912) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).embedded_src as *mut rt::c_void,
             defptr_: FLAGDEFAULT_embedded_src.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9158,7 +9175,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1920) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).embedded_variant as *mut rt::c_void,
             defptr_: FLAGDEFAULT_embedded_variant.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9166,7 +9183,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1928) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).startup_src as *mut rt::c_void,
             defptr_: FLAGDEFAULT_startup_src.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9174,7 +9191,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1936) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).startup_blob as *mut rt::c_void,
             defptr_: FLAGDEFAULT_startup_blob.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9182,7 +9199,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1944) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).target_arch as *mut rt::c_void,
             defptr_: FLAGDEFAULT_target_arch.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9190,7 +9207,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1952) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).target_os as *mut rt::c_void,
             defptr_: FLAGDEFAULT_target_os.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9198,7 +9215,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1960) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).target_is_simulator as *mut rt::c_void,
             defptr_: FLAGDEFAULT_target_is_simulator_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9206,7 +9223,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1968) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_profiling_input as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_profiling_input.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9214,7 +9231,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(1976) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).turbo_log_builtins_count_input as *mut rt::c_void,
             defptr_: FLAGDEFAULT_turbo_log_builtins_count_input.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9222,7 +9239,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1984) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).text_is_readable as *mut rt::c_void,
             defptr_: FLAGDEFAULT_text_is_readable_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9230,7 +9247,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1985) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).trace_minor_ms_parallel_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_trace_minor_ms_parallel_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9238,7 +9255,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1986) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9246,7 +9263,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(1987) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).concurrent_minor_ms_marking as *mut rt::c_void,
             defptr_: FLAGDEFAULT_concurrent_minor_ms_marking_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9270,7 +9287,8 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1988) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms_min_new_space_capacity_for_concurrent_marking_mb
+                as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_min_new_space_capacity_for_concurrent_marking_mb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9278,7 +9296,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(1992) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms_concurrent_marking_trigger as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_concurrent_marking_trigger_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9286,7 +9304,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(2000) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).minor_ms_min_lab_size_kb as *mut rt::c_void,
             defptr_: FLAGDEFAULT_minor_ms_min_lab_size_kb_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9294,7 +9312,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2008) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).handle_weak_ref_weakly_in_minor_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_handle_weak_ref_weakly_in_minor_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9302,7 +9320,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2009) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).help as *mut rt::c_void,
             defptr_: FLAGDEFAULT_help_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9310,7 +9328,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2010) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_flag_values as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_flag_values_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9318,7 +9336,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2011) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_feature_flags_json as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_feature_flags_json_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9326,7 +9344,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2012) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).slow_histograms as *mut rt::c_void,
             defptr_: FLAGDEFAULT_slow_histograms_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9334,7 +9352,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2013) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).use_external_strings as *mut rt::c_void,
             defptr_: FLAGDEFAULT_use_external_strings_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9342,7 +9360,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(2016) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).map_counters as *mut rt::c_void,
             defptr_: FLAGDEFAULT_map_counters.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9350,7 +9368,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2024) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).mock_arraybuffer_allocator as *mut rt::c_void,
             defptr_: FLAGDEFAULT_mock_arraybuffer_allocator_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9358,7 +9376,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_SIZE_T,
-            valptr_: (v8_flags.p() as *mut u8).add(2032) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).mock_arraybuffer_allocator_limit as *mut rt::c_void,
             defptr_: FLAGDEFAULT_mock_arraybuffer_allocator_limit_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9366,7 +9384,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2040) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).multi_mapped_mock_allocator as *mut rt::c_void,
             defptr_: FLAGDEFAULT_multi_mapped_mock_allocator_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9534,7 +9552,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(2048) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).logfile as *mut rt::c_void,
             defptr_: FLAGDEFAULT_logfile.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9542,7 +9560,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2056) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).logfile_per_isolate as *mut rt::c_void,
             defptr_: FLAGDEFAULT_logfile_per_isolate_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9550,7 +9568,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2057) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9558,7 +9576,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2058) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_all as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_all_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9566,7 +9584,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2059) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_internal_timer_events as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_internal_timer_events_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9574,7 +9592,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2060) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_timer_events as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_timer_events_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9582,7 +9600,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2061) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_source_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_source_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9590,7 +9608,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2062) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_source_position as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_source_position_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9598,7 +9616,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2063) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_code as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_code_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9606,7 +9624,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2064) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_feedback_vector as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_feedback_vector_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9614,7 +9632,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2065) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_code_disassemble as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_code_disassemble_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9622,7 +9640,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2066) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).log_function_events as *mut rt::c_void,
             defptr_: FLAGDEFAULT_log_function_events_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9630,7 +9648,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2067) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).detailed_line_info as *mut rt::c_void,
             defptr_: FLAGDEFAULT_detailed_line_info_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9638,7 +9656,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2068) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).prof_include_idle as *mut rt::c_void,
             defptr_: FLAGDEFAULT_prof_include_idle_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9654,7 +9672,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_INT,
-            valptr_: (v8_flags.p() as *mut u8).add(2072) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).prof_sampling_interval as *mut rt::c_void,
             defptr_: FLAGDEFAULT_prof_sampling_interval_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9662,7 +9680,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2076) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).prof_cpp as *mut rt::c_void,
             defptr_: FLAGDEFAULT_prof_cpp_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9670,7 +9688,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2077) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).prof_browser_mode as *mut rt::c_void,
             defptr_: FLAGDEFAULT_prof_browser_mode_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9678,7 +9696,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2078) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).prof as *mut rt::c_void,
             defptr_: FLAGDEFAULT_prof_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9686,7 +9704,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2079) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).ll_prof as *mut rt::c_void,
             defptr_: FLAGDEFAULT_ll_prof_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9694,7 +9712,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2080) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_basic_prof as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_basic_prof_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9702,7 +9720,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(2088) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_basic_prof_path as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_basic_prof_path.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9710,7 +9728,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2096) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_basic_prof_only_functions as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_basic_prof_only_functions_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9718,7 +9736,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2097) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_prof as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_prof_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9726,7 +9744,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(2104) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_prof_path as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_prof_path.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9734,7 +9752,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2112) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_prof_annotate_wasm as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_prof_annotate_wasm_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9742,7 +9760,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2113) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_prof_delete_file as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_prof_delete_file_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9750,7 +9768,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2114) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).perf_prof_unwinding_info as *mut rt::c_void,
             defptr_: FLAGDEFAULT_perf_prof_unwinding_info_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9758,7 +9776,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(2120) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).gc_fake_mmap as *mut rt::c_void,
             defptr_: FLAGDEFAULT_gc_fake_mmap.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9766,7 +9784,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2128) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).redirect_code_traces as *mut rt::c_void,
             defptr_: FLAGDEFAULT_redirect_code_traces_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9774,7 +9792,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_STRING,
-            valptr_: (v8_flags.p() as *mut u8).add(2136) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).redirect_code_traces_to as *mut rt::c_void,
             defptr_: FLAGDEFAULT_redirect_code_traces_to.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9782,7 +9800,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2144) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_opt_source as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_opt_source_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9790,7 +9808,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2145) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).vtune_prof_annotate_wasm as *mut rt::c_void,
             defptr_: FLAGDEFAULT_vtune_prof_annotate_wasm_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9798,7 +9816,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2146) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).win64_unwinding_info as *mut rt::c_void,
             defptr_: FLAGDEFAULT_win64_unwinding_info_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9806,7 +9824,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2147) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).interpreted_frames_native_stack as *mut rt::c_void,
             defptr_: FLAGDEFAULT_interpreted_frames_native_stack_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9838,7 +9856,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2148) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).print_builtin_size as *mut rt::c_void,
             defptr_: FLAGDEFAULT_print_builtin_size_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9926,7 +9944,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2149) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).predictable as *mut rt::c_void,
             defptr_: FLAGDEFAULT_predictable_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9934,7 +9952,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2150) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).predictable_gc_schedule as *mut rt::c_void,
             defptr_: FLAGDEFAULT_predictable_gc_schedule_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9942,7 +9960,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2151) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).single_threaded as *mut rt::c_void,
             defptr_: FLAGDEFAULT_single_threaded_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9950,7 +9968,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2152) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).single_threaded_gc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_single_threaded_gc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9958,7 +9976,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2153) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).single_threaded_gc_in_background as *mut rt::c_void,
             defptr_: FLAGDEFAULT_single_threaded_gc_in_background_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9966,7 +9984,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2154) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).parallel_pause_for_gc_in_background as *mut rt::c_void,
             defptr_: FLAGDEFAULT_parallel_pause_for_gc_in_background_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9974,7 +9992,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2155) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).incremental_marking_for_gc_in_background as *mut rt::c_void,
             defptr_: FLAGDEFAULT_incremental_marking_for_gc_in_background_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9982,7 +10000,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2156) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).shared_heap as *mut rt::c_void,
             defptr_: FLAGDEFAULT_shared_heap_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9990,7 +10008,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2157) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).empty_shared_heap as *mut rt::c_void,
             defptr_: FLAGDEFAULT_empty_shared_heap_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -9998,7 +10016,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2158) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).proto_assign_seq_opt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_proto_assign_seq_opt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10006,7 +10024,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_UINT,
-            valptr_: (v8_flags.p() as *mut u8).add(2160) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).proto_assign_seq_opt_count as *mut rt::c_void,
             defptr_: FLAGDEFAULT_proto_assign_seq_opt_count_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10014,7 +10032,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2164) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).proto_assign_seq_lazy_func_opt as *mut rt::c_void,
             defptr_: FLAGDEFAULT_proto_assign_seq_lazy_func_opt_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10022,7 +10040,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2165) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).private_field_bytecodes as *mut rt::c_void,
             defptr_: FLAGDEFAULT_private_field_bytecodes_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10030,7 +10048,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2166) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).track_array_buffer_views as *mut rt::c_void,
             defptr_: FLAGDEFAULT_track_array_buffer_views_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10038,7 +10056,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2167) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).superspreading as *mut rt::c_void,
             defptr_: FLAGDEFAULT_superspreading_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10046,7 +10064,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2168) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).fast_proxy_ic as *mut rt::c_void,
             defptr_: FLAGDEFAULT_fast_proxy_ic_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10054,7 +10072,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2169) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).is_standalone_d8_shell as *mut rt::c_void,
             defptr_: FLAGDEFAULT_is_standalone_d8_shell_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10062,7 +10080,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2170) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).run_as_security_poc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_run_as_security_poc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -10070,7 +10088,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
         },
         Flag {
             type_: Flag::TYPE_BOOL,
-            valptr_: (v8_flags.p() as *mut u8).add(2171) as *mut rt::c_void,
+            valptr_: &raw mut (*v8_flags.p()).run_as_sandbox_security_poc as *mut rt::c_void,
             defptr_: FLAGDEFAULT_run_as_sandbox_security_poc_.p() as *const rt::c_void,
             owns_ptr_: false,
             set_by_: flag_set_by::kDefault,
@@ -11703,10 +11721,7 @@ pub unsafe fn SplitArgument(
                 *t_1.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_1.p());
                 op_shl_i8_ptr_ref::<FlagError>(
-                    op_shl_i8_array_ref::<FlagError, 24>(
-                        t_1.live(),
-                        c"Flag name is too long: ".as_ptr() as *const [i8; 24],
-                    ),
+                    op_shl_i8_array_ref::<FlagError, 24>(t_1.live(), rt::literal(b"Flag name is too long: \0")),
                     orig_arg,
                 );
             }
@@ -11807,7 +11822,7 @@ impl FlagList {
         while i < *argc {
             let mut j = i; // j > 0
             let arg = *argv.offset(i as isize) as *const i8;
-            i = i.wrapping_add(1);
+            i += 1;
             if arg.is_null() {
                 continue;
             }
@@ -11850,7 +11865,7 @@ impl FlagList {
             if Flag::type_(flag) != Flag::TYPE_BOOL && Flag::type_(flag) != Flag::TYPE_MAYBE_BOOL && value.is_null() {
                 if i < *argc {
                     value = *argv.offset(i as isize);
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 if value.is_null() {
                     PrintF__IO_FILE_ptr(
@@ -11939,7 +11954,7 @@ impl FlagList {
             if remove_flags {
                 while j < i {
                     let v_1 = j;
-                    j = v_1.wrapping_add(1);
+                    j += 1;
                     *argv.offset(v_1 as isize) = std::ptr::null_mut::<i8>();
                 }
             }
@@ -11973,7 +11988,7 @@ impl FlagList {
                     j = v_2.wrapping_add(1);
                     *argv.offset(v_2 as isize) = *argv.offset(i as isize);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             *argc = j;
         } else if return_code != 0 {
@@ -11982,7 +11997,7 @@ impl FlagList {
                 let mut i = return_code.wrapping_add(1);
                 while i < *argc {
                     PrintF__IO_FILE_ptr(*stderr.p(), c" %s".as_ptr(), rt::va!(*argv.offset(i as isize)));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 PrintF__IO_FILE_ptr(*stderr.p(), c"\n".as_ptr(), rt::va!());
             }
@@ -16206,7 +16221,7 @@ impl ImplicationProcessor {
                 FlagError::ctor(t_1.p());
                 op_shl_i8_array_ref::<FlagError, 59>(
                     t_1.live(),
-                    c"Internals::IsValidSmi(wasm_wrapper_tiering_budget.value())".as_ptr() as *const [i8; 59],
+                    rt::literal(b"Internals::IsValidSmi(wasm_wrapper_tiering_budget.value())\0"),
                 );
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -17160,7 +17175,7 @@ impl ImplicationProcessor {
                 FlagError::ctor(t_2.p());
                 op_shl_i8_array_ref::<FlagError, 52>(
                     t_2.live(),
-                    c"Internals::IsValidSmi(retain_maps_for_n_gc.value())".as_ptr() as *const [i8; 52],
+                    rt::literal(b"Internals::IsValidSmi(retain_maps_for_n_gc.value())\0"),
                 );
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -18067,7 +18082,7 @@ impl ImplicationProcessor {
                 FlagError::ctor(t_3.p());
                 op_shl_i8_array_ref::<FlagError, 49>(
                     t_3.live(),
-                    c"Internals::IsValidSmi(stack_trace_limit.value())".as_ptr() as *const [i8; 49],
+                    rt::literal(b"Internals::IsValidSmi(stack_trace_limit.value())\0"),
                 );
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -18476,7 +18491,7 @@ impl ImplicationProcessor {
                 FlagError::ctor(t_4.p());
                 op_shl_i8_array_ref::<FlagError, 55>(
                     t_4.live(),
-                    c"base::bits::IsPowerOfTwo(homomorphic_ic_count.value())".as_ptr() as *const [i8; 55],
+                    rt::literal(b"base::bits::IsPowerOfTwo(homomorphic_ic_count.value())\0"),
                 );
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -18721,7 +18736,7 @@ impl ImplicationProcessor {
                 FlagError::ctor(t_5.p());
                 op_shl_i8_array_ref::<FlagError, 52>(
                     t_5.live(),
-                    c"Internals::IsValidSmi(regexp_tier_up_ticks.value())".as_ptr() as *const [i8; 52],
+                    rt::literal(b"Internals::IsValidSmi(regexp_tier_up_ticks.value())\0"),
                 );
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -18833,7 +18848,7 @@ impl ImplicationProcessor {
                 FlagError::ctor(t_6.p());
                 op_shl_i8_array_ref::<FlagError, 65>(
                     t_6.live(),
-                    c"Internals::IsValidSmi(regexp_backtracks_before_fallback.value())".as_ptr() as *const [i8; 65],
+                    rt::literal(b"Internals::IsValidSmi(regexp_backtracks_before_fallback.value())\0"),
                 );
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -22086,24 +22101,22 @@ impl FlagList {
         let end_1 = vector_tuple_Flag_ptr_Flag_ptr::end(&raw mut contradictions);
         while !__Cr_op_eq_T_T_bc68b::<tuple_Flag_ptr_Flag_ptr>(begin_1, end_1) {
             'next: {
-                let mut parts = *begin_1.op_deref();
-                let flag1 = get_0_Flag_ptr_Flag_ptr(&raw mut parts);
-                let flag2 = get_1_Flag_ptr_Flag_ptr(&raw mut parts);
-                if (*flag1).is_null() || (*flag2).is_null() {
+                let (flag1, flag2) = (*begin_1.op_deref()).parts_a8506();
+                if flag1.is_null() || flag2.is_null() {
                     break 'next;
                 }
-                if Flag::IsDefault(*flag1) || Flag::IsDefault(*flag2) {
+                if Flag::IsDefault(flag1) || Flag::IsDefault(flag2) {
                     break 'next;
                 }
                 // Ensure we never reset the fuzzing or POC verification flags.
                 rt::check!(
-                    !Flag::PointsTo(*flag1, &raw mut (*v8_flags.p()).fuzzing as *const rt::c_void),
+                    !Flag::PointsTo(flag1, &raw mut (*v8_flags.p()).fuzzing as *const rt::c_void),
                     V8_Fatal,
                     c"!flag1->PointsTo(&v8_flags.fuzzing)"
                 );
                 rt::check!(
                     !Flag::PointsTo(
-                        *flag1,
+                        flag1,
                         &raw mut (*v8_flags.p()).correctness_fuzzer_suppressions as *const rt::c_void
                     ),
                     V8_Fatal,
@@ -22111,29 +22124,29 @@ impl FlagList {
                 );
                 rt::check!(
                     !Flag::PointsTo(
-                        *flag1,
+                        flag1,
                         &raw mut (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions as *const rt::c_void
                     ),
                     V8_Fatal,
                     c"!flag1->PointsTo(&v8_flags.correctness_fuzzer_cross_arch_suppressions)"
                 );
                 rt::check!(
-                    !Flag::PointsTo(*flag1, FlagValues_sandbox_fuzzing_.p() as *const rt::c_void),
+                    !Flag::PointsTo(flag1, FlagValues_sandbox_fuzzing_.p() as *const rt::c_void),
                     V8_Fatal,
                     c"!flag1->PointsTo(&v8_flags.sandbox_fuzzing)"
                 );
                 rt::check!(
-                    !Flag::PointsTo(*flag1, &raw mut (*v8_flags.p()).sandbox_testing as *const rt::c_void),
+                    !Flag::PointsTo(flag1, &raw mut (*v8_flags.p()).sandbox_testing as *const rt::c_void),
                     V8_Fatal,
                     c"!flag1->PointsTo(&v8_flags.sandbox_testing)"
                 );
                 rt::check!(
-                    !Flag::PointsTo(*flag1, &raw mut (*v8_flags.p()).run_as_security_poc as *const rt::c_void),
+                    !Flag::PointsTo(flag1, &raw mut (*v8_flags.p()).run_as_security_poc as *const rt::c_void),
                     V8_Fatal,
                     c"!flag1->PointsTo(&v8_flags.run_as_security_poc)"
                 );
                 rt::check!(
-                    !Flag::PointsTo(*flag1, &raw mut (*v8_flags.p()).run_as_sandbox_security_poc as *const rt::c_void),
+                    !Flag::PointsTo(flag1, &raw mut (*v8_flags.p()).run_as_sandbox_security_poc as *const rt::c_void),
                     V8_Fatal,
                     c"!flag1->PointsTo(&v8_flags.run_as_sandbox_security_poc)"
                 );
@@ -22141,13 +22154,13 @@ impl FlagList {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Warning: resetting flag --".as_ptr()),
-                            Flag::name(*flag1),
+                            Flag::name(flag1),
                         ),
                         c" due to conflicting flags".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
                 );
-                Flag::Reset(*flag1);
+                Flag::Reset(flag1);
             }
             __wrap_iter::<*mut tuple_Flag_ptr_Flag_ptr>::__Cr_op_inc_0be8d(&raw mut begin_1);
         }

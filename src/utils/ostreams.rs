@@ -26,7 +26,8 @@ use crate::src::common::globals::kSystemPointerHexDigits;
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, op_shl_MaybeRegisterRepresentation};
 use crate::src::objects::string::String_;
 use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
-use crate::src::zone::zone_containers::SmallZoneVector_LiftoffVarState_16;
+use crate::src::zone::zone_containers::SmallZoneVector;
+use rt::offset_of;
 
 impl DbgStreamBuf {
     pub unsafe fn ctor(this: *mut Self) {
@@ -52,7 +53,7 @@ impl DbgStreamBuf {
 
 impl DbgStdoutStream {
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(328) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, DbgStdoutStream_VTT.p() as *const *const rt::Table);
     }
 
@@ -91,7 +92,7 @@ impl OFStreamBase {
 
 impl OFStream {
     pub unsafe fn ctor(this: *mut Self, f: *mut _IO_FILE) {
-        ios::ctor((this as *mut u8).add(80) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, OFStream_VTT.p() as *const *const rt::Table, f);
     }
 
@@ -104,17 +105,17 @@ impl OFStream {
     }
 }
 
-pub static StdoutStream_GetStdoutMutex_object: rt::Global<LeakyObject<RecursiveMutex, 16>> = rt::Global::zeroed();
+pub static StdoutStream_GetStdoutMutex_object: rt::Global<LeakyObject<RecursiveMutex>> = rt::Global::zeroed();
 
 pub static StdoutStream_GetStdoutMutex_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl StdoutStream {
     pub unsafe fn GetStdoutMutex() -> *mut RecursiveMutex {
         if StdoutStream_GetStdoutMutex_object_guard.begin() {
-            LeakyObject::<RecursiveMutex, 16>::base_ctor_233_b60cc(StdoutStream_GetStdoutMutex_object.p());
+            LeakyObject::<RecursiveMutex>::base_ctor_233_b60cc(StdoutStream_GetStdoutMutex_object.p());
             StdoutStream_GetStdoutMutex_object_guard.end();
         }
-        LeakyObject::<RecursiveMutex, 16>::base_get_79fc9(StdoutStream_GetStdoutMutex_object.p())
+        LeakyObject::<RecursiveMutex>::base_get_79fc9(StdoutStream_GetStdoutMutex_object.p())
     }
 }
 
@@ -130,8 +131,7 @@ pub unsafe fn PrintUC16(os: *mut ostream, c: u16, pred: Option<unsafe fn(u16) ->
     let format: *const i8 = if rt::known(pred)(c) {
         c"%c".as_ptr()
     } else {
-        (if c <= 0xFF { c"\\x%02x".as_ptr() as *const [i8; 7] } else { c"\\u%04x".as_ptr() as *const [i8; 7] })
-            as *const i8
+        (if c <= 0xFF { rt::literal(b"\\x%02x\0") } else { rt::literal(b"\\u%04x\0") }) as *const i8
     };
     rt::snprintf(buf as *mut i8, size_of::<[i8; 10]>(), format, rt::va!(c as i32));
     op_shl_char_traits_i8_i8_ptr(os, buf as *const i8)
@@ -210,23 +210,16 @@ pub const op_shl_kMaxHexLength: usize = 3 + size_of::<usize>() * 2;
 
 pub unsafe fn op_shl_AsHexBytes_ref(os: *mut ostream, hex: *const AsHexBytes) -> *mut ostream {
     let mut bytes = (*hex).min_bytes;
-    while (bytes as usize) < size_of::<usize>() && (*hex).value.wrapping_shr((bytes as i32).wrapping_mul(8) as u32) != 0
-    {
-        bytes = bytes.wrapping_add(1);
+    while (bytes as usize) < size_of::<usize>() && (*hex).value >> (bytes as i32 * 8) != 0 {
+        bytes += 1;
     }
     for b in 0..bytes {
         if b != 0 {
             op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
         }
-        let printed_byte = if (*hex).byte_order == AsHexBytes::kLittleEndian {
-            b as i32
-        } else {
-            (bytes as i32).wrapping_sub(b as i32).wrapping_sub(1)
-        } as u8;
-        op_shl(
-            os,
-            &AsHex::new((*hex).value.wrapping_shr(8i32.wrapping_mul(printed_byte as i32) as u32) & 0xFF, 2, false),
-        );
+        let printed_byte =
+            if (*hex).byte_order == AsHexBytes::kLittleEndian { b as i32 } else { bytes as i32 - b as i32 - 1 } as u8;
+        op_shl(os, &AsHex::new((*hex).value.wrapping_shr((8 * printed_byte as i32) as u32) & 0xFF, 2, false));
     }
     os
 }
@@ -418,23 +411,23 @@ unsafe extern "C" fn DbgStdoutStream_VTABLE_1(p0: *mut DbgStdoutStream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn DbgStdoutStream_VTABLE_2(p0: *mut ios) {
-    DbgStdoutStream::dtor((p0 as *mut u8).sub(328) as *mut DbgStdoutStream)
+    DbgStdoutStream::dtor((p0 as *mut u8).sub(offset_of!(DbgStdoutStream, base)) as *mut DbgStdoutStream)
 }
 unsafe extern "C" fn DbgStdoutStream_VTABLE_3(p0: *mut ios) {
-    DbgStdoutStream::dtor((p0 as *mut u8).sub(328) as *mut DbgStdoutStream);
-    rt::operator_delete((p0 as *mut u8).sub(328) as *mut rt::c_void);
+    DbgStdoutStream::dtor((p0 as *mut u8).sub(offset_of!(DbgStdoutStream, base)) as *mut DbgStdoutStream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(DbgStdoutStream, base)) as *mut rt::c_void);
 }
 pub static DbgStdoutStream_VTABLE: rt::Const<(rt::VTableOf<DbgStdoutStream_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [328],
+            offsets: [offset_of!(DbgStdoutStream, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: DbgStdoutStream_vtable { destroy: DbgStdoutStream_VTABLE_0, delete: DbgStdoutStream_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-328],
-            offset_to_top: -328,
+            offsets: [-(offset_of!(DbgStdoutStream, base) as isize)],
+            offset_to_top: -(offset_of!(DbgStdoutStream, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: DbgStdoutStream_VTABLE_2, delete: DbgStdoutStream_VTABLE_3 },
         },
@@ -476,7 +469,7 @@ impl DbgStdoutStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, DbgStdoutStream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(328) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -514,22 +507,24 @@ unsafe extern "C" fn OFStream_VTABLE_1(p0: *mut OFStream) {
     OFStream::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn OFStream_VTABLE_2(p0: *mut ios) { OFStream::dtor((p0 as *mut u8).sub(80) as *mut OFStream) }
+unsafe extern "C" fn OFStream_VTABLE_2(p0: *mut ios) {
+    OFStream::dtor((p0 as *mut u8).sub(offset_of!(OFStream, base)) as *mut OFStream)
+}
 unsafe extern "C" fn OFStream_VTABLE_3(p0: *mut ios) {
-    OFStream::dtor((p0 as *mut u8).sub(80) as *mut OFStream);
-    rt::operator_delete((p0 as *mut u8).sub(80) as *mut rt::c_void);
+    OFStream::dtor((p0 as *mut u8).sub(offset_of!(OFStream, base)) as *mut OFStream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(OFStream, base)) as *mut rt::c_void);
 }
 pub static OFStream_VTABLE: rt::Const<(rt::VTableOf<OFStream_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [80],
+            offsets: [offset_of!(OFStream, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: OFStream_vtable { destroy: OFStream_VTABLE_0, delete: OFStream_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-80],
-            offset_to_top: -80,
+            offsets: [-(offset_of!(OFStream, base) as isize)],
+            offset_to_top: -(offset_of!(OFStream, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: OFStream_VTABLE_2, delete: OFStream_VTABLE_3 },
         },
@@ -571,7 +566,7 @@ impl OFStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, OFStream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(80) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -670,23 +665,23 @@ unsafe extern "C" fn StdoutStream_VTABLE_1(p0: *mut StdoutStream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn StdoutStream_VTABLE_2(p0: *mut ios) {
-    StdoutStream::dtor((p0 as *mut u8).sub(88) as *mut StdoutStream)
+    StdoutStream::dtor((p0 as *mut u8).sub(offset_of!(StdoutStream, base)) as *mut StdoutStream)
 }
 unsafe extern "C" fn StdoutStream_VTABLE_3(p0: *mut ios) {
-    StdoutStream::dtor((p0 as *mut u8).sub(88) as *mut StdoutStream);
-    rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+    StdoutStream::dtor((p0 as *mut u8).sub(offset_of!(StdoutStream, base)) as *mut StdoutStream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(StdoutStream, base)) as *mut rt::c_void);
 }
 pub static StdoutStream_VTABLE: rt::Const<(rt::VTableOf<StdoutStream_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [88],
+            offsets: [offset_of!(StdoutStream, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: StdoutStream_vtable { destroy: StdoutStream_VTABLE_0, delete: StdoutStream_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-88],
-            offset_to_top: -88,
+            offsets: [-(offset_of!(StdoutStream, base) as isize)],
+            offset_to_top: -(offset_of!(StdoutStream, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: StdoutStream_VTABLE_2, delete: StdoutStream_VTABLE_3 },
         },
@@ -696,7 +691,7 @@ impl StdoutStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, StdoutStream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(88) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -709,7 +704,7 @@ impl StdoutStream {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(88) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, StdoutStream_VTT.p() as *const *const rt::Table);
     }
 
@@ -809,23 +804,23 @@ unsafe extern "C" fn StderrStream_VTABLE_1(p0: *mut StderrStream) {
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn StderrStream_VTABLE_2(p0: *mut ios) {
-    StderrStream::dtor((p0 as *mut u8).sub(88) as *mut StderrStream)
+    StderrStream::dtor((p0 as *mut u8).sub(offset_of!(StderrStream, base)) as *mut StderrStream)
 }
 unsafe extern "C" fn StderrStream_VTABLE_3(p0: *mut ios) {
-    StderrStream::dtor((p0 as *mut u8).sub(88) as *mut StderrStream);
-    rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+    StderrStream::dtor((p0 as *mut u8).sub(offset_of!(StderrStream, base)) as *mut StderrStream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(StderrStream, base)) as *mut rt::c_void);
 }
 pub static StderrStream_VTABLE: rt::Const<(rt::VTableOf<StderrStream_vtable, 1>, rt::VTableOf<ios_vtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
-            offsets: [88],
+            offsets: [offset_of!(StderrStream, base) as isize],
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots: StderrStream_vtable { destroy: StderrStream_VTABLE_0, delete: StderrStream_VTABLE_1 },
         },
         rt::VTableOf {
-            offsets: [-88],
-            offset_to_top: -88,
+            offsets: [-(offset_of!(StderrStream, base) as isize)],
+            offset_to_top: -(offset_of!(StderrStream, base) as isize),
             type_info: std::ptr::null(),
             slots: ios_vtable { destroy: StderrStream_VTABLE_2, delete: StderrStream_VTABLE_3 },
         },
@@ -835,7 +830,7 @@ impl StderrStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::dtor_base(this, StderrStream_VTT.p() as *const *const rt::Table);
-        ios::dtor((this as *mut u8).add(88) as *mut ios);
+        ios::dtor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
@@ -848,7 +843,7 @@ impl StderrStream {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ios::ctor((this as *mut u8).add(88) as *mut ios);
+        ios::ctor((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::ctor_base(this, StderrStream_VTT.p() as *const *const rt::Table);
     }
 
@@ -1004,11 +999,11 @@ pub unsafe fn internal_PrintCollection_T_186_9badd<T: Copy>(
 }
 
 pub unsafe fn PrintCollection_7a25(
-    collection: *const SmallZoneVector_LiftoffVarState_16,
+    collection: *const SmallZoneVector<LiftoffVarState, 16>,
 ) -> PrintIteratorRange<*const LiftoffVarState> {
     PrintIteratorRange::<*const LiftoffVarState>::new(
-        __Cr_begin_T_42_7ba89::<LiftoffVarState, 16, 192>(collection),
-        __Cr_end_T_57_2fee9::<LiftoffVarState, 16, 192>(collection),
+        __Cr_begin_T_42_7ba89::<LiftoffVarState, 16>(collection),
+        __Cr_end_T_57_2fee9::<LiftoffVarState, 16>(collection),
     )
 }
 

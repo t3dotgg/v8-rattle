@@ -24,9 +24,7 @@ use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_Impl_ptr_eb42, __tree_iterator_6f39,
     __tree_iterator_bb2d, __tree_node_3428, __tree_node_bd7b,
 };
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair, pair_MachineType_0b8e,
-};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_MachineType_0b8e};
 use crate::lib::__vector::vector::{
     __Cr_vector_Node_ptr_6063a, vector_JsType, vector_a344, vector_pair_const_i8_ptr_i32, vector_vector_Node_ptr,
 };
@@ -43,7 +41,7 @@ use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::base::macros::{Use, base_bit_cast_T_144_2b5b3, base_bit_cast_T_144_78137};
 use crate::src::base::platform::platform::OS;
-use crate::src::base::small_vector::{SmallVector_i32_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::builtins::constants_table_builder::BuiltinsConstantsTableBuilder;
@@ -166,6 +164,7 @@ use crate::src::zone::zone_containers::{ZoneSet_Impl_ptr_ImplComparator, ZoneVec
 use crate::src::base::macros::implicit_cast;
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::tnode::internal_value_3bd4d;
+use rt::offset_of;
 
 impl CodeAssemblerState {
     /// Create with CallStub linkage.
@@ -6371,7 +6370,7 @@ impl CodeAssembler {
         case_labels: *mut *mut CodeAssemblerLabel,
         case_count: usize,
     ) {
-        let labels = Zone::AllocateArray::<*mut RawMachineLabel>(Self::zone(this), case_count);
+        let labels = Zone::internal_AllocateArray_usize_115_76b27::<*mut RawMachineLabel>(Self::zone(this), case_count);
         for i in 0..case_count {
             *labels.add(i) = (**case_labels.add(i)).label_;
             CodeAssemblerLabel::MergeVariables(*case_labels.add(i));
@@ -6394,22 +6393,20 @@ impl CodeAssembler {
         cases: *const initializer_list_a159,
     ) {
         let case_count = (*cases).size();
-        let labels = Zone::AllocateArray::<*mut RawMachineLabel>(Self::zone(this), case_count);
+        let labels = Zone::internal_AllocateArray_usize_115_76b27::<*mut RawMachineLabel>(Self::zone(this), case_count);
         let mut i: usize = 0;
-        rt::local!(case_values, SmallVector_i32_8);
-        SmallVector_i32_8::ctor_usize_T::<{ base_kInlineSize_ff5f3 }>(
+        rt::local!(case_values, base_SmallVector_fb147<i32, 8>);
+        <base_SmallVector_fb147<i32, 8>>::ctor_usize_T::<{ base_kInlineSize_ff5f3 }>(
             case_values,
             case_count,
             rt::zeroed!(allocator<i32>),
         );
         let _case_values = rt::guard(case_values);
         for at_1 in rt::each((*cases).begin(), (*cases).end()) {
-            let mut parts = *at_1;
-            let value = __Cr_get_T_610_8d36b::<InstanceType, *mut CodeAssemblerLabel>(&raw mut parts);
-            let label = __Cr_get_T_610_04e97::<InstanceType, *mut CodeAssemblerLabel>(&raw mut parts);
-            *labels.add(i) = (**label).label_;
-            CodeAssemblerLabel::MergeVariables(*label);
-            *SmallVector_i32_8::op_index(case_values, i) = *value as i32;
+            let pair { first: value, second: label } = *at_1;
+            *labels.add(i) = (*label).label_;
+            CodeAssemblerLabel::MergeVariables(label);
+            *<base_SmallVector_fb147<i32, 8>>::op_index(case_values, i) = value as i32;
             i = i.wrapping_add(1);
         }
         CodeAssemblerLabel::MergeVariables(default_label);
@@ -6417,7 +6414,7 @@ impl CodeAssembler {
             Self::raw_assembler(this),
             index,
             (*default_label).label_,
-            SmallVector_i32_8::data(case_values),
+            <base_SmallVector_fb147<i32, 8>>::data(case_values),
             labels,
             case_count,
         );
@@ -6595,7 +6592,7 @@ impl CodeAssemblerLabel {
                     count = 1;
                     {
                         rt::temp!(t_1, __Cr_vector_Node_ptr_6063a);
-                        __Cr_vector_Node_ptr_6063a::__Cr_ctor_usize_T_653eb(t_1.p(), 1, &raw const node);
+                        __Cr_vector_Node_ptr_6063a::__Cr_ctor_usize_T_ba0b3(t_1.p(), 1, &raw const node);
                         let a_2 = t_1.live();
                         __Cr_vector_Node_ptr_6063a::__Cr_op_assign_T_3184f(
                             map_Impl_ptr_e5d5::__Cr_op_index_Impl_ptr_ref_2b4f0(
@@ -6770,7 +6767,7 @@ impl CodeAssemblerParameterizedLabelBase {
                         *__Cr_vector_Node_ptr_6063a::op_index(inputs, i),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             let mut i: usize = 0;
@@ -6779,7 +6776,7 @@ impl CodeAssemblerParameterizedLabelBase {
                     vector_vector_Node_ptr::op_index(&raw mut (*this).phi_inputs_, i),
                     *__Cr_vector_Node_ptr_6063a::op_index(inputs, i),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -6825,7 +6822,7 @@ impl CodeAssemblerParameterizedLabelBase {
                     vector_vector_Node_ptr::op_index(&raw mut (*this).phi_inputs_, i),
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         &raw const (*this).phi_nodes_
     }
@@ -7865,14 +7862,20 @@ impl CodeAssembler {
         stringstream::ctor(message);
         let _message = rt::guard(message);
         ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c"Parameter ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"Parameter ".as_ptr(),
+            ),
             value,
         );
         if loc.to_bool() {
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" at ".as_ptr()),
+                        op_shl_char_traits_i8_i8_ptr(
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            c" at ".as_ptr(),
+                        ),
                         loc.FileName(),
                     ),
                     c":".as_ptr(),
@@ -7885,7 +7888,7 @@ impl CodeAssembler {
             stringstream::str__const(t_1.p(), message);
             <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
-        let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
         {
             rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
@@ -8792,7 +8795,7 @@ impl CodeAssemblerExceptionHandlerLabel {
         let phi_nodes: *const __Cr_vector_Node_ptr_6063a = {
             let mut t_2 = rt::room!([MachineRepresentation; 1]);
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {

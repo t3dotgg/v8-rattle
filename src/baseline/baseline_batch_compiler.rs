@@ -73,6 +73,7 @@ use crate::src::objects::union::MaybeObject;
 use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::utils::ostreams::OFStream;
 use crate::src::utils::utils::PrintF__IO_FILE_ptr;
+use rt::offset_of;
 
 pub unsafe fn CanCompileWithConcurrentBaseline(
     shared: internal_Tagged_c3d49<SharedFunctionInfo>,
@@ -164,14 +165,17 @@ impl BaselineCompilerTask {
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
             op_shl_char_traits_i8_i8_ptr(
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"[Concurrent Sparkplug Off Thread] Function ".as_ptr(),
             );
             ShortPrint::<1>(
                 (*this).shared_function_info_.internal_op_deref_const_a21ff().base.base,
-                (ss as *mut u8).add(16) as *mut ostream,
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c" installed\n".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c" installed\n".as_ptr(),
+            );
             rt::local!(os, OFStream);
             OFStream::ctor(os, CodeTracer_Scope::file(&raw const scope));
             let _os = rt::guard(os);
@@ -662,7 +666,7 @@ impl BaselineBatchCompiler {
                 Tagged_MaybeObject::new_Tagged_ClearedWeakValue(kClearedWeakValue),
                 kDefaultMode,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::ClearBatch(this);
     }

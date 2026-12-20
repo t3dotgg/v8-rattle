@@ -121,9 +121,9 @@ impl SparseArray<*mut NFA_Thread> {
         if new_max_size > Self::max_size(this) {
             let old_max_size = Self::max_size(this);
             // Construct these first for exception safety.
-            let mut a = PODArray::<i32>::new_i32(new_max_size);
+            let mut a = PODArray::<i32>::re2_new_i32_9ff9b(new_max_size);
             let _a = rt::guard(&raw mut a);
-            let mut b = PODArray::<SparseArray_IndexValue<*mut NFA_Thread>>::new_i32(new_max_size);
+            let mut b = PODArray::<SparseArray_IndexValue<*mut NFA_Thread>>::re2_new_i32_9ff9b(new_max_size);
             let _b = rt::guard(&raw mut b);
             copy_n::<i32>((*this).sparse_.data(), old_max_size, a.data());
             copy_n::<SparseArray_IndexValue<*mut NFA_Thread>>((*this).dense_.data(), old_max_size, b.data());
@@ -250,8 +250,8 @@ impl SparseArray<i32> {
     pub unsafe fn new_SparseArray_i32_ref(src: *const Self) -> Self {
         let this = Self {
             size_: (*src).size_,
-            sparse_: PODArray::<i32>::new_i32(Self::max_size(src)),
-            dense_: PODArray::<SparseArray_IndexValue<i32>>::new_i32(Self::max_size(src)),
+            sparse_: PODArray::<i32>::re2_new_i32_9ff9b(Self::max_size(src)),
+            dense_: PODArray::<SparseArray_IndexValue<i32>>::re2_new_i32_9ff9b(Self::max_size(src)),
         };
         copy_n::<i32>((*src).sparse_.data(), Self::max_size(src), this.sparse_.data());
         copy_n::<SparseArray_IndexValue<i32>>((*src).dense_.data(), Self::max_size(src), this.dense_.data());
@@ -261,8 +261,8 @@ impl SparseArray<i32> {
     pub unsafe fn new_i32(max_size: i32) -> Self {
         Self {
             size_: 0,
-            sparse_: PODArray::<i32>::new_i32(max_size),
-            dense_: PODArray::<SparseArray_IndexValue<i32>>::new_i32(max_size),
+            sparse_: PODArray::<i32>::re2_new_i32_9ff9b(max_size),
+            dense_: PODArray::<SparseArray_IndexValue<i32>>::re2_new_i32_9ff9b(max_size),
         }
     }
 

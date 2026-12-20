@@ -13,7 +13,7 @@ use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_ElementOfImplCorpusType, vector_WasmElemSegment, vector_WasmExport, vector_WasmFunction,
     vector_WasmStringRefLiteral, vector_unique_ptr_StackMemory,
@@ -28,7 +28,7 @@ use crate::src::base::macros::RoundDown_usize;
 use crate::src::base::memory::Memory;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_usize};
+use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_usize_181_0ae59};
 use crate::src::base::vector::{VectorOf_265, base_Vector_02473, base_Vector_d161b};
 use crate::src::builtins::data_view_ops::ToString;
 use crate::src::codegen::signature::Signature;
@@ -3373,7 +3373,7 @@ impl PrototypesSetup {
                         );
                         break;
                     }
-                    proto_index = proto_index.wrapping_add(1);
+                    proto_index += 1;
                 }
             }
             for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -3798,17 +3798,7 @@ impl PrototypesSetup {
             details = details.set_index(old_details.dictionary_index());
             details = details.set_cell_type(property_cell_type::kMutable);
             Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(property_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-            Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                property_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-                value.internal_op_deref_const_1a7e3(),
-                UPDATE_WRITE_BARRIER,
-            );
+            Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(property_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, value.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
             return MaybeDirectHandle::<NameDictionary>::new_T_259::<NameDictionary>(property_dictionary);
         }
         if !BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_DirectHandle(
@@ -3909,7 +3899,7 @@ impl PrototypesSetup {
             details = details.set_index(old_details.dictionary_index());
             // When setting only one accessor, keep the other if it's already present.
             if getter.is_null() || setter.is_null() {
-                let old_value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                let old_value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                     { NameDictionary::kEntryValueIndex },
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                     { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -3940,17 +3930,7 @@ impl PrototypesSetup {
                 }
             }
             Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(property_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-            Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                { NameDictionary::kEntryValueIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                property_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-                Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                UPDATE_WRITE_BARRIER,
-            );
+            Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(property_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
             return MaybeDirectHandle::<NameDictionary>::new_T_259::<NameDictionary>(property_dictionary);
         }
         if !BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_DirectHandle(
@@ -4381,7 +4361,7 @@ pub unsafe fn __RT_impl_Runtime_WasmConfigureAllPrototypes(
     if length != 0 {
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            UniqueCopyOf_usize::<u8>(
+            base_UniqueCopyOf_T_usize_181_0ae59::<u8>(
                 t_1.p(),
                 WasmArray::ElementAddress(data.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0) as *const u8,
                 length as usize,
@@ -4763,9 +4743,7 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewWtf16(
     let size_in_codeunits = NumberToUint32(args.base.op_index(3));
     let config = UnicodeConfig::new(args.base.positive_smi_value_at(4));
     let mem_size = WasmTrustedInstanceData::memory_size(trusted_instance_data.op_arrow(), memory);
-    if size_in_codeunits > kMaxUInt32 / 2
-        || !IsInBounds_usize(offset, size_in_codeunits.wrapping_mul(2) as usize, mem_size)
-    {
+    if size_in_codeunits > kMaxUInt32 / 2 || !IsInBounds_usize(offset, (size_in_codeunits * 2) as usize, mem_size) {
         return ThrowWasmError(
             isolate,
             message_template::kWasmTrapMemOutOfBounds,
@@ -5772,7 +5750,7 @@ pub unsafe fn __RT_impl_Runtime_WasmStringEncodeWtf16(
     let length = args.base.positive_smi_value_at(5);
     let mem_size = WasmTrustedInstanceData::memory_size(trusted_instance_data.op_arrow(), memory);
     const { assert!(String_::kMaxLength as usize <= usize::MAX / size_of::<u16>()) };
-    if !IsInBounds_usize(offset, (length as usize).wrapping_mul(size_of::<u16>()), mem_size) {
+    if !IsInBounds_usize(offset, length as usize * size_of::<u16>(), mem_size) {
         return ThrowWasmError(
             isolate,
             message_template::kWasmTrapMemOutOfBounds,
@@ -6156,23 +6134,19 @@ pub unsafe fn __RT_impl_Runtime_WasmAllocateContinuation(
     let _stack = rt::guard(&raw mut stack);
     let stack_obj = Factory::NewWasmStackObject(Isolate::factory(isolate), stack.get());
     let sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), sig_id);
-    let mut parts = GetBufferSizeAndAlignmentFor_CanonicalValueType(Signature::<CanonicalValueType>::parameters(
-        sig as *const Signature<CanonicalValueType>,
-    ));
-    let arg_buffer_size = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
-    let alignment = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
-    (*StackMemory::jmpbuf(stack.op_arrow())).fp = kNullAddress;
-    let arg_buffer = RoundDown_usize(
-        StackMemory::base(stack.op_arrow()).wrapping_sub(*arg_buffer_size as usize),
-        *alignment as isize,
+    let pair { first: arg_buffer_size, second: alignment } = GetBufferSizeAndAlignmentFor_CanonicalValueType(
+        Signature::<CanonicalValueType>::parameters(sig as *const Signature<CanonicalValueType>),
     );
+    (*StackMemory::jmpbuf(stack.op_arrow())).fp = kNullAddress;
+    let arg_buffer =
+        RoundDown_usize(StackMemory::base(stack.op_arrow()).wrapping_sub(arg_buffer_size as usize), alignment as isize);
     StackMemory::set_arg_buffer(stack.op_arrow(), arg_buffer);
     (*StackMemory::jmpbuf(stack.op_arrow())).sp = arg_buffer;
     // Return address slot. The wrapper returns by switching to the parent
     // jump buffer and does not actually use this slot, but it is read by the
     // profiler.
-    let p_1 = &raw mut (*StackMemory::jmpbuf(stack.op_arrow())).sp;
-    *p_1 = (*p_1).wrapping_sub(kSystemPointerSize as usize);
+    let p_2 = &raw mut (*StackMemory::jmpbuf(stack.op_arrow())).sp;
+    *p_2 = (*p_2).wrapping_sub(kSystemPointerSize as usize);
     *Memory::<usize>((*StackMemory::jmpbuf(stack.op_arrow())).sp) = kNullAddress;
     (*StackMemory::jmpbuf(stack.op_arrow())).state = JumpBuffer::Suspended;
     (*StackMemory::jmpbuf(stack.op_arrow())).stack_limit = StackMemory::jslimit(stack.op_arrow());

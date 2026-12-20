@@ -636,7 +636,7 @@ pub unsafe fn __RT_impl_Runtime_AddPrivateBrand(args: Arguments<0>, isolate: *mu
             ),
             isolate,
         );
-        depth = depth.wrapping_sub(1);
+        depth -= 1;
     }
     let added_brand = Object::AddDataProperty(
         it,
@@ -1413,7 +1413,7 @@ pub unsafe fn __RT_impl_Runtime_GetProperty(args: Arguments<0>, isolate: *mut Is
                     .kind()
                         == property_kind::kData
                 {
-                    let val = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                    let val = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                         { NameDictionary::kEntryValueIndex },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -3842,7 +3842,7 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        i = i.wrapping_add(1);
+        i += 1;
         let intrinsic_marker_or_details = TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
             properties.op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
             i as u32,

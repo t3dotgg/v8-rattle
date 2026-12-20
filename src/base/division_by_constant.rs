@@ -8,12 +8,12 @@
 /// The divisor must not be -1, 0 or 1 when interpreted as a signed value.
 pub unsafe fn SignedDivisionByConstant_u32(d: u32) -> MagicNumbersForDivision<u32> {
     let bits = size_of::<u32>() as u32 * 8;
-    let min: u32 = 1u32.wrapping_shl(bits.wrapping_sub(1));
+    let min: u32 = 1 << (bits - 1);
     let neg = (min & d) != 0;
     let ad: u32 = if neg { 0u32.wrapping_sub(d) } else { d };
-    let t = min.wrapping_add(d.wrapping_shr(bits.wrapping_sub(1)));
-    let anc = t.wrapping_sub(1).wrapping_sub(rt::rem(t, ad)); // Absolute value of nc
-    let mut p = bits.wrapping_sub(1); // Init. p.
+    let t = min + (d >> (bits - 1));
+    let anc = (t - 1).wrapping_sub(rt::rem(t, ad)); // Absolute value of nc
+    let mut p = bits - 1; // Init. p.
     let mut q1: u32 = rt::div(min, anc); // Init. q1 = 2**p/|nc|.
     let mut r1 = min.wrapping_sub(q1.wrapping_mul(anc)); // Init. r1 = rem(2**p, |nc|).
     let mut q2: u32 = rt::div(min, ad); // Init. q2 = 2**p/|d|.
@@ -46,12 +46,12 @@ pub unsafe fn SignedDivisionByConstant_u32(d: u32) -> MagicNumbersForDivision<u3
 
 pub unsafe fn SignedDivisionByConstant_usize(d: usize) -> MagicNumbersForDivision<usize> {
     let bits = size_of::<usize>() as u32 * 8;
-    let min: usize = 1usize.wrapping_shl(bits.wrapping_sub(1));
+    let min: usize = 1 << (bits - 1);
     let neg = (min & d) != 0;
     let ad: usize = if neg { 0usize.wrapping_sub(d) } else { d };
-    let t = min.wrapping_add(d.wrapping_shr(bits.wrapping_sub(1)));
-    let anc = t.wrapping_sub(1).wrapping_sub(rt::rem(t, ad)); // Absolute value of nc
-    let mut p = bits.wrapping_sub(1); // Init. p.
+    let t = min + (d >> (bits - 1));
+    let anc = (t - 1).wrapping_sub(rt::rem(t, ad)); // Absolute value of nc
+    let mut p = bits - 1; // Init. p.
     let mut q1: usize = rt::div(min, anc); // Init. q1 = 2**p/|nc|.
     let mut r1 = min.wrapping_sub(q1.wrapping_mul(anc)); // Init. r1 = rem(2**p, |nc|).
     let mut q2: usize = rt::div(min, ad); // Init. q2 = 2**p/|d|.
@@ -89,11 +89,11 @@ pub unsafe fn SignedDivisionByConstant_usize(d: usize) -> MagicNumbersForDivisio
 pub unsafe fn UnsignedDivisionByConstant_u32(d: u32, leading_zeros: u32) -> MagicNumbersForDivision<u32> {
     let bits = size_of::<u32>() as u32 * 8;
     let ones: u32 = (!0u32).wrapping_shr(leading_zeros);
-    let min: u32 = 1u32.wrapping_shl(bits.wrapping_sub(1));
+    let min: u32 = 1 << (bits - 1);
     let max: u32 = !0 >> 1;
     let nc = ones.wrapping_sub(rt::rem(ones.wrapping_sub(d), d));
     let mut a = false; // Init. "add" indicator.
-    let mut p = bits.wrapping_sub(1); // Init. p.
+    let mut p = bits - 1; // Init. p.
     let mut q1: u32 = rt::div(min, nc); // Init. q1 = 2**p/nc
     let mut r1 = min.wrapping_sub(q1.wrapping_mul(nc)); // Init. r1 = rem(2**p,nc)
     let mut q2: u32 = rt::div(max, d); // Init. q2 = (2**p - 1)/d.
@@ -122,7 +122,7 @@ pub unsafe fn UnsignedDivisionByConstant_u32(d: u32, leading_zeros: u32) -> Magi
             r2 = 2u32.wrapping_mul(r2).wrapping_add(1);
         }
         delta = d.wrapping_sub(1).wrapping_sub(r2);
-        if !(p < bits.wrapping_mul(2) && (q1 < delta || (q1 == delta && r1 == 0))) {
+        if !(p < bits * 2 && (q1 < delta || (q1 == delta && r1 == 0))) {
             break;
         }
     }
@@ -132,11 +132,11 @@ pub unsafe fn UnsignedDivisionByConstant_u32(d: u32, leading_zeros: u32) -> Magi
 pub unsafe fn UnsignedDivisionByConstant_usize(d: usize, leading_zeros: u32) -> MagicNumbersForDivision<usize> {
     let bits = size_of::<usize>() as u32 * 8;
     let ones: usize = (!0usize).wrapping_shr(leading_zeros);
-    let min: usize = 1usize.wrapping_shl(bits.wrapping_sub(1));
+    let min: usize = 1 << (bits - 1);
     let max: usize = !0 >> 1;
     let nc = ones.wrapping_sub(rt::rem(ones.wrapping_sub(d), d));
     let mut a = false; // Init. "add" indicator.
-    let mut p = bits.wrapping_sub(1); // Init. p.
+    let mut p = bits - 1; // Init. p.
     let mut q1: usize = rt::div(min, nc); // Init. q1 = 2**p/nc
     let mut r1 = min.wrapping_sub(q1.wrapping_mul(nc)); // Init. r1 = rem(2**p,nc)
     let mut q2: usize = rt::div(max, d); // Init. q2 = (2**p - 1)/d.
@@ -165,7 +165,7 @@ pub unsafe fn UnsignedDivisionByConstant_usize(d: usize, leading_zeros: u32) -> 
             r2 = 2usize.wrapping_mul(r2).wrapping_add(1);
         }
         delta = d.wrapping_sub(1).wrapping_sub(r2);
-        if !(p < bits.wrapping_mul(2) && (q1 < delta || (q1 == delta && r1 == 0))) {
+        if !(p < bits * 2 && (q1 < delta || (q1 == delta && r1 == 0))) {
             break;
         }
     }

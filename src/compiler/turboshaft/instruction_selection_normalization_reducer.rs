@@ -6,9 +6,9 @@
 
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9, Assembler_GraphVisitor_e513,
-    EmitProjectionReducer, EmitProjectionReducer_1d91, GraphEmitter, GraphEmitter_002e, GraphEmitter_2ebf,
-    GraphEmitter_e6c1, ReducerBase, StackBottom,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9,
+    Assembler_GraphVisitor_e513, EmitProjectionReducer, EmitProjectionReducer_1d91, GraphEmitter, GraphEmitter_002e,
+    GraphEmitter_2ebf, GraphEmitter_e6c1, ReducerBase, StackBottom,
 };
 use crate::src::compiler::turboshaft::index::{Any, ConstOrV_Word32_u32, Float, UntaggedUnion, V, Word, WordWithBits};
 use crate::src::compiler::turboshaft::operations::{
@@ -575,5 +575,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberi
 
 impl<T: Copy> InstructionSelectionNormalizationReducer<EmitProjectionReducer<T>> {
     #[inline]
-    pub unsafe fn Asm<U: Copy>(this: *mut Self) -> *mut U { (this as *mut u8).sub(32) as *mut U }
+    pub unsafe fn Asm<U: Copy>(this: *mut Self) -> *mut U {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut U
+    }
 }

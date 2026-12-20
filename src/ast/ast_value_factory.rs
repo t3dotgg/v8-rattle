@@ -35,7 +35,7 @@ use crate::src::base::bit_field::{BitField_u32_2_30, base_kMask_faa4e, base_kShi
 use crate::src::base::hashmap::{AstRawStringMap, DefaultAllocationPolicy, kDefaultHashMapCapacity};
 use crate::src::base::hashmap_entry::NoHashMapValue;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_u8_64, base_kInlineSize_092cb};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_092cb};
 use crate::src::base::vector::{OneByteVector, base_Vector_d161b};
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, allocation_type};
@@ -103,7 +103,7 @@ impl AstRawString {
         } else {
             let mut key = SequentialStringKey::<u16>::new_Vector_const_u16(
                 (*this).raw_hash_field_ as i32,
-                base_Vector_d161b::<u16>::base_cast_T_189_b8b93::<u8>((*this).literal_bytes_),
+                base_Vector_d161b::<u16>::cast_Vector_const_u8((*this).literal_bytes_),
                 false,
             );
             Self::set_string(this, FactoryBase::<Factory>::internal_InternalizeStringWithKey_TwoByteStringKey_TwoByteStringKey_ptr_665_c7a1f(Isolate::factory(isolate) as *mut FactoryBase<Factory>, &raw mut key));
@@ -124,7 +124,7 @@ impl AstRawString {
         } else {
             let mut key = SequentialStringKey::<u16>::new_Vector_const_u16(
                 (*this).raw_hash_field_ as i32,
-                base_Vector_d161b::<u16>::base_cast_T_189_b8b93::<u8>((*this).literal_bytes_),
+                base_Vector_d161b::<u16>::cast_Vector_const_u8((*this).literal_bytes_),
                 false,
             );
             Self::set_string(this, FactoryBase::<LocalFactory>::internal_InternalizeStringWithKey_TwoByteStringKey_TwoByteStringKey_ptr_665_e35e1(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, &raw mut key));
@@ -3966,7 +3966,7 @@ impl AstValueFactory {
             (*this).hash_seed_,
             std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
         );
-        Self::GetString_u32(this, raw_hash_field, false, base_Vector_d161b::<u8>::base_cast_T_189_0723f::<u16>(literal))
+        Self::GetString_u32(this, raw_hash_field, false, base_Vector_d161b::<u8>::base_cast_T_189_47439::<u16>(literal))
     }
 
     pub unsafe fn GetString(
@@ -3987,17 +3987,24 @@ impl AstValueFactory {
         }
         let vector = String__FlatContent::ToUC16Vector(&raw const content);
         if String_::IsOneByte(vector.begin(), vector.length() as u32) {
-            rt::local!(one_byte, SmallVector_u8_64);
-            SmallVector_u8_64::ctor_usize_T::<{ base_kInlineSize_092cb }>(
+            rt::local!(one_byte, base_SmallVector_fb147<u8, 64>);
+            <base_SmallVector_fb147<u8, 64>>::ctor_usize_allocator_u8_ref::<{ base_kInlineSize_092cb }>(
                 one_byte,
                 vector.length() as usize,
                 rt::zeroed!(allocator<u8>),
             );
             let _one_byte = rt::guard(one_byte);
-            CopyChars_u16_u8(SmallVector_u8_64::data(one_byte), vector.begin(), vector.length() as usize);
+            CopyChars_u16_u8(
+                <base_SmallVector_fb147<u8, 64>>::data(one_byte),
+                vector.begin(),
+                vector.length() as usize,
+            );
             return Self::GetOneByteStringInternal(
                 this,
-                base_Vector_d161b::<u8>::new_T_usize(SmallVector_u8_64::data(one_byte), vector.length() as usize),
+                base_Vector_d161b::<u8>::new_T_usize(
+                    <base_SmallVector_fb147<u8, 64>>::data(one_byte),
+                    vector.length() as usize,
+                ),
             );
         }
         Self::GetTwoByteStringInternal(this, vector)
@@ -4091,8 +4098,10 @@ impl AstValueFactory_GetString_Lambda_413 {
     pub unsafe fn call(this: *const Self) -> *mut AstRawString {
         // Copy literal contents for later comparison.
         let length = (*(*this).literal_bytes).length();
-        let new_literal_bytes =
-            Zone::AllocateArray::<u8>(AstValueFactory::ast_raw_string_zone((*this).this_), length as usize);
+        let new_literal_bytes = Zone::internal_AllocateArray_usize_115_61ec7::<u8>(
+            AstValueFactory::ast_raw_string_zone((*this).this_),
+            length as usize,
+        );
         rt::memcpy(
             new_literal_bytes as *mut rt::c_void,
             (*(*this).literal_bytes).begin() as *const rt::c_void,
@@ -4136,7 +4145,7 @@ pub struct AstRawString {
 impl AstRawString {
     #[inline(always)]
     pub unsafe fn string_(&self) -> *mut Handle<InternalizedString> {
-        &raw const *self as *mut Handle<InternalizedString>
+        &raw const self.next_ as *mut Handle<InternalizedString>
     }
 }
 

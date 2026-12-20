@@ -172,7 +172,7 @@ impl StringSearch<u8, u8> {
                     c
                 }
             {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -234,7 +234,7 @@ impl StringSearch<u8, u8> {
             }
             j = j.wrapping_sub(1);
             while j >= 0 && *pattern_data.offset(j as isize) == *subject_data.offset(index.wrapping_add(j) as isize) {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -394,7 +394,7 @@ impl StringSearch<u8, u16> {
                     c
                 }
             {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -461,7 +461,7 @@ impl StringSearch<u8, u16> {
                 && *pattern_data.offset(j as isize) as i32
                     == *subject_data.offset(index.wrapping_add(j) as isize) as i32
             {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -623,7 +623,7 @@ impl StringSearch<u16, u8> {
                     c
                 }
             {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -690,7 +690,7 @@ impl StringSearch<u16, u8> {
                 && *pattern_data.offset(j as isize) as i32
                     == *subject_data.offset(index.wrapping_add(j) as isize) as i32
             {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -852,7 +852,7 @@ impl StringSearch<u16, u16> {
                     c
                 }
             {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -916,7 +916,7 @@ impl StringSearch<u16, u16> {
             }
             j = j.wrapping_sub(1);
             while j >= 0 && *pattern_data.offset(j as isize) == *subject_data.offset(index.wrapping_add(j) as isize) {
-                j = j.wrapping_sub(1);
+                j -= 1;
             }
             if j < 0 {
                 return index;
@@ -1155,11 +1155,11 @@ impl<SubjectChar: Copy> StringSearch<u8, SubjectChar> {
             return;
         }
         // Find suffixes.
-        let last_char = *pattern.offset(pattern_length.wrapping_sub(1) as isize);
+        let last_char = *pattern.offset((pattern_length - 1) as isize);
         let mut suffix = pattern_length.wrapping_add(1);
         let mut i = pattern_length;
         while i > start {
-            let c = *pattern.offset(i.wrapping_sub(1) as isize);
+            let c = *pattern.offset((i - 1) as isize);
             while suffix <= pattern_length && c != *pattern.offset(suffix.wrapping_sub(1) as isize) {
                 if *shift_table.offset(suffix as isize) == length {
                     *shift_table.offset(suffix as isize) = suffix.wrapping_sub(i);
@@ -1168,22 +1168,22 @@ impl<SubjectChar: Copy> StringSearch<u8, SubjectChar> {
             }
             suffix = suffix.wrapping_sub(1);
             *suffix_table.offset({
-                i = i.wrapping_sub(1);
+                i -= 1;
                 i
             } as isize) = suffix;
             if suffix == pattern_length {
                 // No suffix to extend, so we check against last_char only.
-                while i > start && *pattern.offset(i.wrapping_sub(1) as isize) != last_char {
+                while i > start && *pattern.offset((i - 1) as isize) != last_char {
                     if *shift_table.offset(pattern_length as isize) == length {
                         *shift_table.offset(pattern_length as isize) = pattern_length.wrapping_sub(i);
                     }
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                     *suffix_table.offset(i as isize) = pattern_length;
                 }
                 if i > start {
-                    suffix = suffix.wrapping_sub(1);
+                    suffix -= 1;
                     *suffix_table.offset({
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                         i
                     } as isize) = suffix;
                 }
@@ -1260,11 +1260,11 @@ impl<SubjectChar: Copy> StringSearch<u16, SubjectChar> {
             return;
         }
         // Find suffixes.
-        let last_char = *pattern.offset(pattern_length.wrapping_sub(1) as isize);
+        let last_char = *pattern.offset((pattern_length - 1) as isize);
         let mut suffix = pattern_length.wrapping_add(1);
         let mut i = pattern_length;
         while i > start {
-            let c = *pattern.offset(i.wrapping_sub(1) as isize);
+            let c = *pattern.offset((i - 1) as isize);
             while suffix <= pattern_length && c != *pattern.offset(suffix.wrapping_sub(1) as isize) {
                 if *shift_table.offset(suffix as isize) == length {
                     *shift_table.offset(suffix as isize) = suffix.wrapping_sub(i);
@@ -1273,22 +1273,22 @@ impl<SubjectChar: Copy> StringSearch<u16, SubjectChar> {
             }
             suffix = suffix.wrapping_sub(1);
             *suffix_table.offset({
-                i = i.wrapping_sub(1);
+                i -= 1;
                 i
             } as isize) = suffix;
             if suffix == pattern_length {
                 // No suffix to extend, so we check against last_char only.
-                while i > start && *pattern.offset(i.wrapping_sub(1) as isize) != last_char {
+                while i > start && *pattern.offset((i - 1) as isize) != last_char {
                     if *shift_table.offset(pattern_length as isize) == length {
                         *shift_table.offset(pattern_length as isize) = pattern_length.wrapping_sub(i);
                     }
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                     *suffix_table.offset(i as isize) = pattern_length;
                 }
                 if i > start {
-                    suffix = suffix.wrapping_sub(1);
+                    suffix -= 1;
                     *suffix_table.offset({
-                        i = i.wrapping_sub(1);
+                        i -= 1;
                         i
                     } as isize) = suffix;
                 }

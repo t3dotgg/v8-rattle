@@ -210,13 +210,13 @@ impl Allocator {
         (*this).reg_allocator_ = unique_ptr_LinkageAllocator::new_157();
         (*this).stack_offset_ = 0;
         for i in 0..gpc {
-            vector_Register::__Cr_push_back_T_780bf(
+            vector_Register::__Cr_push_back_T_65ae3(
                 &raw mut (*this).gp_,
                 RegisterBase::<Register>::internal_from_code_i8_468cf(*gp.offset(i as isize) as i8),
             );
         }
         for i in 0..fpc {
-            vector_XMMRegister::__Cr_push_back_T_780bf(
+            vector_XMMRegister::__Cr_push_back_T_65ae3(
                 &raw mut (*this).fp_,
                 RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(*fp.offset(i as isize) as i8),
             );
@@ -235,7 +235,7 @@ impl Allocator {
                 let code = LinkageAllocator::NextFpReg((*this).reg_allocator_.op_arrow(), type_.representation());
                 LinkageLocation::ForRegister(code, type_)
             } else {
-                let offset: i32 = (-1i32).wrapping_sub((*this).stack_offset_);
+                let offset: i32 = -1 - (*this).stack_offset_;
                 (*this).stack_offset_ = (*this).stack_offset_.wrapping_add(Self::StackWords(this, type_));
                 LinkageLocation::ForCallerFrameSlot(offset, type_)
             }
@@ -245,7 +245,7 @@ impl Allocator {
                 let code = LinkageAllocator::NextGpReg((*this).reg_allocator_.op_arrow());
                 LinkageLocation::ForRegister(code, type_)
             } else {
-                let offset: i32 = (-1i32).wrapping_sub((*this).stack_offset_);
+                let offset: i32 = -1 - (*this).stack_offset_;
                 (*this).stack_offset_ = (*this).stack_offset_.wrapping_add(Self::StackWords(this, type_));
                 LinkageLocation::ForCallerFrameSlot(offset, type_)
             }
@@ -494,7 +494,7 @@ pub unsafe fn WrapWithCFunction(
         ),
     );
     // Add arguments to the call.
-    let args = Zone::AllocateArray::<*mut Node>(zone, param_count.wrapping_add(3) as usize);
+    let args = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(zone, param_count.wrapping_add(3) as usize);
     let mut index: i32 = 0;
     let v_1 = index;
     index = v_1.wrapping_add(1);
@@ -626,7 +626,7 @@ impl ArgsBuffer<f64> {
         while j < (*this).count_ && j < local_kMaxParamCount_bea8b {
             *(&raw mut (*this).input as *mut f64).offset(j as isize) =
                 256.0 + base + j as f64 + (*this).seed_.wrapping_mul(13) as f64;
-            j = j.wrapping_add(1);
+            j += 1;
         }
         (*this).output = f64::NAN;
         (*this).seed_ = (*this).seed_.wrapping_add(1);
@@ -698,7 +698,7 @@ impl ArgsBuffer<f32> {
         while j < (*this).count_ && j < local_kMaxParamCount_bea8b {
             *(&raw mut (*this).input as *mut f32).offset(j as isize) =
                 (256.0 + base + j as f64 + (*this).seed_.wrapping_mul(13) as f64) as f32;
-            j = j.wrapping_add(1);
+            j += 1;
         }
         (*this).output = f32::NAN;
         (*this).seed_ = (*this).seed_.wrapping_add(1);
@@ -758,7 +758,7 @@ impl ArgsBuffer<i32> {
             *(&raw mut (*this).input as *mut i32).offset(j as isize) =
                 256u32.wrapping_add(base).wrapping_add(j as u32).wrapping_add((*this).seed_.wrapping_mul(13) as u32)
                     as i32;
-            j = j.wrapping_add(1);
+            j += 1;
         }
         (*this).output = -1;
         (*this).seed_ = (*this).seed_.wrapping_add(1);
@@ -833,7 +833,7 @@ impl ArgsBuffer<isize> {
                 .wrapping_add(j as usize)
                 .wrapping_add((*this).seed_.wrapping_mul(13) as usize)
                 as isize;
-            j = j.wrapping_add(1);
+            j += 1;
         }
         (*this).output = -1;
         (*this).seed_ = (*this).seed_.wrapping_add(1);
@@ -975,7 +975,10 @@ impl Computer<f64> {
                     MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, num_params.wrapping_add(1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    num_params.wrapping_add(1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_1 = input_count;
                 input_count = v_1.wrapping_add(1);
@@ -1039,7 +1042,10 @@ impl Computer<f64> {
                 );
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, (local_kMaxParamCount_34b8c + 1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    (local_kMaxParamCount_34b8c + 1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_3 = input_count;
                 input_count = v_3.wrapping_add(1);
@@ -1142,7 +1148,10 @@ impl Computer<f32> {
                     MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, num_params.wrapping_add(1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    num_params.wrapping_add(1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_1 = input_count;
                 input_count = v_1.wrapping_add(1);
@@ -1206,7 +1215,10 @@ impl Computer<f32> {
                 );
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, (local_kMaxParamCount_34b8c + 1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    (local_kMaxParamCount_34b8c + 1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_3 = input_count;
                 input_count = v_3.wrapping_add(1);
@@ -1309,7 +1321,10 @@ impl Computer<i32> {
                     MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, num_params.wrapping_add(1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    num_params.wrapping_add(1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_1 = input_count;
                 input_count = v_1.wrapping_add(1);
@@ -1373,7 +1388,10 @@ impl Computer<i32> {
                 );
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, (local_kMaxParamCount_34b8c + 1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    (local_kMaxParamCount_34b8c + 1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_3 = input_count;
                 input_count = v_3.wrapping_add(1);
@@ -1476,7 +1494,10 @@ impl Computer<isize> {
                     MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, num_params.wrapping_add(1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    num_params.wrapping_add(1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_1 = input_count;
                 input_count = v_1.wrapping_add(1);
@@ -1540,7 +1561,10 @@ impl Computer<isize> {
                 );
                 let base = RawMachineAssembler::PointerConstant(raw, &raw mut (*io).input as *mut rt::c_void);
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-                let inputs = Zone::AllocateArray::<*mut Node>(zone, (local_kMaxParamCount_34b8c + 1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    zone,
+                    (local_kMaxParamCount_34b8c + 1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_3 = input_count;
                 input_count = v_3.wrapping_add(1);
@@ -1714,7 +1738,8 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
         );
         let base = RawMachineAssembler::PointerConstant(raw, input as *mut rt::c_void);
         let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-        let inputs = Zone::AllocateArray::<*mut Node>(zone, JSParameterCount(kNumParams) as usize);
+        let inputs =
+            Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(zone, JSParameterCount(kNumParams) as usize);
         let mut input_count: i32 = 0;
         let v_1 = input_count;
         input_count = v_1.wrapping_add(1);
@@ -1743,7 +1768,7 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
     for i in 0..5i32 {
         let base: u32 = 1111111111u32.wrapping_mul(i as u32);
         for j in 0..kNumParams {
-            *(input as *mut i32).offset(j as isize) = (base as i32).wrapping_add(13i32.wrapping_mul(j));
+            *(input as *mut i32).offset(j as isize) = (base as i32).wrapping_add(13 * j);
         }
         rt::memset_inline(output as *mut rt::c_void, 0i32, size_of::<[i32; 20]>());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -1843,7 +1868,7 @@ pub unsafe fn Build_Int32_WeightedSum(desc: *mut CallDescriptor, raw: *mut RawMa
             RawMachineAssembler::Int32Constant(raw, *(coeff.p() as *mut u32).offset(i as isize) as i32),
         );
         result = RawMachineAssembler::Int32Add(raw, result, term);
-        i = i.wrapping_add(1);
+        i += 1;
     }
     RawMachineAssembler::Return(raw, result);
 }
@@ -2394,7 +2419,7 @@ pub unsafe fn Test_Int32_Select_0(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_0(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2419,7 +2444,7 @@ pub unsafe fn Test_Int32_Select_11(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_11(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2444,7 +2469,7 @@ pub unsafe fn Test_Int32_Select_15(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_15(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2469,7 +2494,7 @@ pub unsafe fn Test_Int32_Select_19(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_19(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2494,7 +2519,7 @@ pub unsafe fn Test_Int32_Select_1(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_1(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2519,7 +2544,7 @@ pub unsafe fn Test_Int32_Select_2(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_2(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2544,7 +2569,7 @@ pub unsafe fn Test_Int32_Select_3(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_3(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2569,7 +2594,7 @@ pub unsafe fn Test_Int32_Select_45(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_45(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2594,7 +2619,7 @@ pub unsafe fn Test_Int32_Select_4(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_4(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2619,7 +2644,7 @@ pub unsafe fn Test_Int32_Select_5(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_5(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2644,7 +2669,7 @@ pub unsafe fn Test_Int32_Select_62(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_62(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2669,7 +2694,7 @@ pub unsafe fn Test_Int32_Select_63(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_63(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2694,7 +2719,7 @@ pub unsafe fn Test_Int32_Select_6(isolate: *mut Isolate) {
         let mut sig = Int32Signature::new(i);
         let desc = RegisterConfig::Create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
         RunSelect_i32_6(isolate, desc);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -2729,7 +2754,10 @@ pub unsafe fn Build_Select_With_Call_f64_0(desc: *mut CallDescriptor, raw: *mut 
     }
     // Build a call to the function that does the select.
     let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-    let inputs = Zone::AllocateArray::<*mut Node>(RawMachineAssembler::zone(raw), num_params.wrapping_add(1) as usize);
+    let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+        RawMachineAssembler::zone(raw),
+        num_params.wrapping_add(1) as usize,
+    );
     let mut input_count: i32 = 0;
     let v_1 = input_count;
     input_count = v_1.wrapping_add(1);
@@ -2776,7 +2804,10 @@ pub unsafe fn Build_Select_With_Call_f64_1(desc: *mut CallDescriptor, raw: *mut 
     }
     // Build a call to the function that does the select.
     let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(inner));
-    let inputs = Zone::AllocateArray::<*mut Node>(RawMachineAssembler::zone(raw), num_params.wrapping_add(1) as usize);
+    let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+        RawMachineAssembler::zone(raw),
+        num_params.wrapping_add(1) as usize,
+    );
     let mut input_count: i32 = 0;
     let v_1 = input_count;
     input_count = v_1.wrapping_add(1);
@@ -2887,7 +2918,10 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
                     MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
                 );
                 let target = RawMachineAssembler::HeapConstant(raw, Handle::<HeapObject>::new_T_172::<Code>(select));
-                let inputs = Zone::AllocateArray::<*mut Node>(wrap_zone, num_params.wrapping_add(1) as usize);
+                let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+                    wrap_zone,
+                    num_params.wrapping_add(1) as usize,
+                );
                 let mut input_count: i32 = 0;
                 let v_1 = input_count;
                 input_count = v_1.wrapping_add(1);

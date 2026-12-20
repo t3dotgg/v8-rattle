@@ -4,6 +4,7 @@
 //
 // From src/roots/roots-inl.h, src/roots/roots.cc, src/roots/roots.h
 
+use crate::include::v8_internal::Internals;
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::bounds::IsInRange_usize_usize;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_ff5e1};
@@ -17009,6 +17010,18 @@ impl ReadOnlyRoots {
     }
 }
 
+const _: () = assert!(root_index::kUndefinedValue as i32 == Internals::kUndefinedValueRootIndex);
+
+const _: () = assert!(root_index::kTheHoleValue as i32 == Internals::kTheHoleValueRootIndex);
+
+const _: () = assert!(root_index::kNullValue as i32 == Internals::kNullValueRootIndex);
+
+const _: () = assert!(root_index::kTrueValue as i32 == Internals::kTrueValueRootIndex);
+
+const _: () = assert!(root_index::kFalseValue as i32 == Internals::kFalseValueRootIndex);
+
+const _: () = assert!(root_index::kempty_string as i32 == Internals::kEmptyStringRootIndex);
+
 pub static RootsTable_root_names_: rt::Global<[*const i8; RootsTable::kEntriesCount]> = rt::Global::new([
     c"undefined_value".as_ptr(),
     c"the_hole_value".as_ptr(),
@@ -19385,11 +19398,11 @@ pub mod root_index {
     pub const kRootListLength: u16 = 1146;
     /// Helper aliases for inclusive regions of root indices.
     pub const kFirstRoot: u16 = 0;
-    pub const kLastRoot: u16 = (kRootListLength as i32 - 1) as u16;
+    pub const kLastRoot: u16 = kRootListLength.wrapping_sub(1);
     pub const kReadOnlyRootsCount: u16 = 1032;
-    pub const kImmortalImmovableRootsCount: u16 = (kReadOnlyRootsCount as i32 + 79) as u16;
+    pub const kImmortalImmovableRootsCount: u16 = kReadOnlyRootsCount.wrapping_add(79);
     pub const kFirstReadOnlyRoot: u16 = kFirstRoot;
-    pub const kLastReadOnlyRoot: u16 = (kFirstReadOnlyRoot as i32 + kReadOnlyRootsCount as i32 - 1) as u16;
+    pub const kLastReadOnlyRoot: u16 = kFirstReadOnlyRoot.wrapping_add(kReadOnlyRootsCount).wrapping_sub(1);
     pub const kFirstHeapNumberRoot: u16 = kNanValue;
     pub const kLastHeapNumberRoot: u16 = kSmiMaxValuePlusOne;
     /// Keep this in sync with the first map allocated by
@@ -19398,36 +19411,237 @@ pub mod root_index {
     pub const kSingleCharacterStringRootsCount: u16 = 256;
     pub const kFirstSingleCharacterString: u16 = kascii_nul_string;
     pub const kLastSingleCharacterString: u16 =
-        (kFirstSingleCharacterString as i32 + kSingleCharacterStringRootsCount as i32 - 1) as u16;
+        kFirstSingleCharacterString.wrapping_add(kSingleCharacterStringRootsCount).wrapping_sub(1);
     /// Use for fast protector update checks
     pub const kFirstNameForProtector: u16 = kconstructor_string;
     pub const kNameForProtectorCount: u16 = 12;
-    pub const kLastNameForProtector: u16 = (kFirstNameForProtector as i32 + kNameForProtectorCount as i32 - 1) as u16;
+    pub const kLastNameForProtector: u16 = kFirstNameForProtector.wrapping_add(kNameForProtectorCount).wrapping_sub(1);
     pub const kTrustedObjectMapRootsCount: u16 = 27;
     pub const kFirstTrustedObjectMap: u16 = kAtomRegExpDataMap;
     pub const kLastTrustedObjectMap: u16 =
-        (kFirstTrustedObjectMap as i32 + kTrustedObjectMapRootsCount as i32 - 1) as u16;
+        kFirstTrustedObjectMap.wrapping_add(kTrustedObjectMapRootsCount).wrapping_sub(1);
     pub const kSerializableTrustedObjectMapRootsCount: u16 = 7;
     pub const kFirstSerializableTrustedObjectMap: u16 = kBytecodeArrayMap;
     pub const kLastSerializableTrustedObjectMap: u16 =
-        (kFirstSerializableTrustedObjectMap as i32 + kSerializableTrustedObjectMapRootsCount as i32 - 1) as u16;
+        kFirstSerializableTrustedObjectMap.wrapping_add(kSerializableTrustedObjectMapRootsCount).wrapping_sub(1);
     /// The strong roots visited by the garbage collector (not including read-only
     /// roots).
     pub const kMutableRootsCount: u16 = 106;
-    pub const kFirstStrongRoot: u16 = (kLastReadOnlyRoot as i32 + 1) as u16;
-    pub const kLastStrongRoot: u16 = (kFirstStrongRoot as i32 + kMutableRootsCount as i32 - 1) as u16;
+    pub const kFirstStrongRoot: u16 = kLastReadOnlyRoot.wrapping_add(1);
+    pub const kLastStrongRoot: u16 = kFirstStrongRoot.wrapping_add(kMutableRootsCount).wrapping_sub(1);
     /// All of the strong roots plus the read-only roots.
     pub const kFirstStrongOrReadOnlyRoot: u16 = kFirstRoot;
     pub const kLastStrongOrReadOnlyRoot: u16 = kLastStrongRoot;
     /// All immortal immovable roots including read only ones.
     pub const kFirstImmortalImmovableRoot: u16 = kFirstReadOnlyRoot;
     pub const kLastImmortalImmovableRoot: u16 =
-        (kFirstImmortalImmovableRoot as i32 + kImmortalImmovableRootsCount as i32 - 1) as u16;
-    pub const kFirstSmiRoot: u16 = (kLastStrongRoot as i32 + 1) as u16;
+        kFirstImmortalImmovableRoot.wrapping_add(kImmortalImmovableRootsCount).wrapping_sub(1);
+    pub const kFirstSmiRoot: u16 = kLastStrongRoot.wrapping_add(1);
     pub const kLastSmiRoot: u16 = kLastRoot;
     pub const kFirstBuiltinWithSfiRoot: u16 = kProxyRevokeSharedFun;
-    pub const kLastBuiltinWithSfiRoot: u16 = (kFirstBuiltinWithSfiRoot as i32 + 28 - 1) as u16;
+    pub const kLastBuiltinWithSfiRoot: u16 = kFirstBuiltinWithSfiRoot.wrapping_add(28).wrapping_sub(1);
 }
+
+// clang-format on
+const _: () = assert!(root_index::kFirstSingleCharacterString == root_index::kascii_nul_string);
+
+const _: () = assert!(root_index::kLastSingleCharacterString == root_index::klatin1_ff_string);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kconstructor_string);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kis_concat_spreadable_symbol);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kiterator_symbol);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kmatch_all_symbol);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::knext_string);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kreplace_symbol);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kresolve_string);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kspecies_symbol);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::ksplit_symbol);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kthen_string);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kto_primitive_symbol);
+
+const _: () = assert!(root_index::kFirstNameForProtector <= root_index::kvalueOf_string);
+
+const _: () = assert!(root_index::kconstructor_string <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kis_concat_spreadable_symbol <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kiterator_symbol <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kmatch_all_symbol <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::knext_string <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kreplace_symbol <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kresolve_string <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kspecies_symbol <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::ksplit_symbol <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kthen_string <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kto_primitive_symbol <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kvalueOf_string <= root_index::kLastNameForProtector);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kAtomRegExpDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kBytecodeArrayMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kCodeMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kDebugInfoMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kAtomRegExpDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kBytecodeArrayMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kCodeMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kDebugInfoMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kInstructionStreamMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kInterpreterDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kIrRegExpDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kProtectedFixedArrayMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kProtectedWeakFixedArrayMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kRegExpDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kSharedFunctionInfoWrapperMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kTrustedByteArrayMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kTrustedFixedArrayMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kTrustedForeignMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kTrustedWeakFixedArrayMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kUncompiledDataWithPreparseDataAndJobMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kUncompiledDataWithPreparseDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kUncompiledDataWithoutPreparseDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kUncompiledDataWithoutPreparseDataWithJobMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmCapiFunctionDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmDispatchTableForImportsMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmDispatchTableMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmExportedFunctionDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmImportDataMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmInternalFunctionMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmSuspenderObjectMap);
+
+const _: () = assert!(root_index::kFirstTrustedObjectMap <= root_index::kWasmTrustedInstanceDataMap);
+
+const _: () = assert!(root_index::kInstructionStreamMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kInterpreterDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kIrRegExpDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kProtectedFixedArrayMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kProtectedWeakFixedArrayMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kRegExpDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kSharedFunctionInfoWrapperMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kTrustedByteArrayMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kTrustedFixedArrayMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kTrustedForeignMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kTrustedWeakFixedArrayMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kUncompiledDataWithPreparseDataAndJobMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kUncompiledDataWithPreparseDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kUncompiledDataWithoutPreparseDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kUncompiledDataWithoutPreparseDataWithJobMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmCapiFunctionDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmDispatchTableForImportsMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmDispatchTableMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmExportedFunctionDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmImportDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmInternalFunctionMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmSuspenderObjectMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kWasmTrustedInstanceDataMap <= root_index::kLastTrustedObjectMap);
+
+const _: () = assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kLastSerializableTrustedObjectMap);
+
+const _: () = assert!(root_index::kBytecodeArrayMap <= root_index::kLastSerializableTrustedObjectMap);
+
+const _: () = assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kBytecodeArrayMap);
+
+const _: () = assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kTrustedByteArrayMap);
+
+const _: () = assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kTrustedFixedArrayMap);
+
+const _: () =
+    assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kUncompiledDataWithPreparseDataAndJobMap);
+
+const _: () = assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kUncompiledDataWithPreparseDataMap);
+
+const _: () =
+    assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kUncompiledDataWithoutPreparseDataMap);
+
+const _: () =
+    assert!(root_index::kFirstSerializableTrustedObjectMap <= root_index::kUncompiledDataWithoutPreparseDataWithJobMap);
+
+const _: () = assert!(root_index::kTrustedByteArrayMap <= root_index::kLastSerializableTrustedObjectMap);
+
+const _: () = assert!(root_index::kTrustedFixedArrayMap <= root_index::kLastSerializableTrustedObjectMap);
+
+const _: () =
+    assert!(root_index::kUncompiledDataWithPreparseDataAndJobMap <= root_index::kLastSerializableTrustedObjectMap);
+
+const _: () = assert!(root_index::kUncompiledDataWithPreparseDataMap <= root_index::kLastSerializableTrustedObjectMap);
+
+const _: () =
+    assert!(root_index::kUncompiledDataWithoutPreparseDataMap <= root_index::kLastSerializableTrustedObjectMap);
+
+const _: () =
+    assert!(root_index::kUncompiledDataWithoutPreparseDataWithJobMap <= root_index::kLastSerializableTrustedObjectMap);
 
 /// Represents a storage of V8 heap roots.
 #[repr(C)]
@@ -19461,7 +19675,7 @@ impl RootsTable {
     }
 
     #[inline]
-    pub unsafe fn offset_of(root_index: RootIndex) -> i32 { (root_index as i32).wrapping_mul(kSystemPointerSize) }
+    pub unsafe fn offset_of(root_index: RootIndex) -> i32 { root_index as i32 * kSystemPointerSize }
 
     /// Immortal immovable root objects are allocated in OLD space and GC never
     /// moves them and the root table entries are guaranteed to not be modified

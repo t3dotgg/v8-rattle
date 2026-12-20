@@ -170,7 +170,7 @@ impl ElementAccessInfo {
     ) {
         (*this).elements_kind_ = NO_ELEMENTS;
         (*this).string_keys_ = string_keys;
-        (*this).lookup_start_object_maps_ = ZoneVector::<MapRef>::new_T_Zone_ptr(
+        (*this).lookup_start_object_maps_ = ZoneVector::<MapRef>::new_T(
             initializer_list::<MapRef> { __begin_: &[map] as *const [MapRef; 1] as *const MapRef, __size_: 1 },
             zone,
         );
@@ -189,7 +189,7 @@ impl PropertyAccessInfo {
             zone,
             Self::kNotFound,
             holder,
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -223,7 +223,7 @@ impl PropertyAccessInfo {
             field_type,
             field_owner_map,
             field_map,
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -257,7 +257,7 @@ impl PropertyAccessInfo {
             field_type,
             field_owner_map,
             field_map,
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -285,7 +285,7 @@ impl PropertyAccessInfo {
             constant,
             api_holder,
             OptionalRef::<NameRef>::new(),
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -313,7 +313,7 @@ impl PropertyAccessInfo {
             OptionalRef::<ObjectRef>::new_CellRef(cell),
             OptionalRef::<JSObjectRef>::new(),
             OptionalRef::<NameRef>::new(),
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -329,7 +329,7 @@ impl PropertyAccessInfo {
             zone,
             Self::kStringLength,
             OptionalRef::<JSObjectRef>::new(),
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -345,7 +345,7 @@ impl PropertyAccessInfo {
             zone,
             Self::kStringWrapperLength,
             OptionalRef::<JSObjectRef>::new(),
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -361,7 +361,7 @@ impl PropertyAccessInfo {
             zone,
             Self::kTypedArrayLength,
             OptionalRef::<JSObjectRef>::new(),
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -385,7 +385,7 @@ impl PropertyAccessInfo {
             zone,
             Self::kDictionaryDataField,
             holder,
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -410,7 +410,7 @@ impl PropertyAccessInfo {
             zone,
             Self::kDictionaryProtoDataConstant,
             OptionalRef::<JSObjectRef>::new_JSObjectRef(holder),
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -439,7 +439,7 @@ impl PropertyAccessInfo {
             OptionalRef::<ObjectRef>::new_ObjectRef(constant),
             api_holder,
             OptionalRef::<NameRef>::new_NameRef(property_name),
-            &mut ZoneVector::<MapRef>::new_T_Zone_ptr(
+            &mut ZoneVector::<MapRef>::new_T(
                 initializer_list::<MapRef> {
                     __begin_: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
                     __size_: 1,
@@ -862,7 +862,7 @@ impl AccessInfoFactory {
             {
                 rt::local!(t_1, ElementAccessInfo);
                 let t_2: [MapRef; 1] = [map];
-                let mut t_3 = ZoneVector::<MapRef>::new_T_Zone_ptr(
+                let mut t_3 = ZoneVector::<MapRef>::new_T(
                     initializer_list::<MapRef> { __begin_: &raw const t_2 as *const MapRef, __size_: 1 },
                     Self::zone(this),
                 );
@@ -1136,7 +1136,7 @@ impl AccessInfoFactory {
                     }
                     ElementAccessInfo::AddTransitionSource(__Cr_optional_695cf::<ElementAccessInfo, __optional_move_base_ElementAccessInfo_0>::__Cr_op_arrow_f3827(access_info), map_ref.compiler_value_const_c8d05());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             ZoneVector::<ElementAccessInfo>::push_back_ElementAccessInfo_ref(
                 access_infos,
@@ -2265,7 +2265,7 @@ impl AccessInfoFactory {
                 Self::broker(this),
                 Self::zone(this),
                 map,
-                &mut ZoneVector::<*const CompilationDependency>::new_T_Zone_ptr(
+                &mut ZoneVector::<*const CompilationDependency>::new_T(
                     initializer_list::<*const CompilationDependency>::new(),
                     Self::zone(this),
                 ),

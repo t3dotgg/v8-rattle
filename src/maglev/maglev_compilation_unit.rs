@@ -7,7 +7,7 @@
 use crate::instance_types;
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_t};
 use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_pair_ContextRef_usize};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::ScopeType;
 use crate::src::compiler::heap_refs::{
@@ -201,12 +201,10 @@ impl MaglevCompilationUnit {
     }
 
     pub unsafe fn InitializeSpecializationContextForTopLevel(this: *mut Self) {
-        let mut parts = GetIncomingContextScopeInfo(
+        let pair { first: scope_info, second: has_incoming_context_scope } = GetIncomingContextScopeInfo(
             Self::broker(this),
             (*this).shared_function_info_.compiler_op_deref_const_3823a(),
         );
-        let scope_info = __Cr_get_T_610_8d36b::<ScopeInfoRef, bool>(&raw mut parts);
-        let has_incoming_context_scope = __Cr_get_T_610_04e97::<ScopeInfoRef, bool>(&raw mut parts);
         if (*v8_flags.p()).always_specialize_for_script_context.to_bool() {
             let func_ref = MakeRefAssumeMemoryFence_JSFunction(
                 Self::broker(this),
@@ -218,13 +216,13 @@ impl MaglevCompilationUnit {
             Self::InitializeSpecializationContextFromKnownContext(
                 this,
                 JSFunctionRef::context(&raw const func_ref, Self::broker(this)),
-                *scope_info,
-                *has_incoming_context_scope,
+                scope_info,
+                has_incoming_context_scope,
                 MaglevCompilationInfo::specialize_to_function_context((*this).info_),
             );
         } else {
             (*this).incoming_context_scope_info_ = ContextScopeInfo::new_OptionalScopeInfoRef(
-                OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(*scope_info),
+                OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(scope_info),
                 __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt),
             );
         }
@@ -235,15 +233,13 @@ impl MaglevCompilationUnit {
         context: *mut ValueNode,
         function: *mut ValueNode,
     ) {
-        let mut parts = GetIncomingContextScopeInfo(
+        let pair { first: scope_info, second: has_incoming_context_scope } = GetIncomingContextScopeInfo(
             Self::broker(this),
             (*this).shared_function_info_.compiler_op_deref_const_3823a(),
         );
-        let scope_info = __Cr_get_T_610_8d36b::<ScopeInfoRef, bool>(&raw mut parts);
-        let has_incoming_context_scope = __Cr_get_T_610_04e97::<ScopeInfoRef, bool>(&raw mut parts);
-        if !(*v8_flags.p()).always_specialize_for_script_context.to_bool() || !*has_incoming_context_scope {
+        if !(*v8_flags.p()).always_specialize_for_script_context.to_bool() || !has_incoming_context_scope {
             (*this).incoming_context_scope_info_ = ContextScopeInfo::new_OptionalScopeInfoRef(
-                OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(*scope_info),
+                OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(scope_info),
                 __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt),
             );
             return;
@@ -256,8 +252,8 @@ impl MaglevCompilationUnit {
             Self::InitializeSpecializationContextFromKnownContext(
                 this,
                 ObjectRef::AsContext(&HeapConstant::ref_(constant_context).base),
-                *scope_info,
-                *has_incoming_context_scope,
+                scope_info,
+                has_incoming_context_scope,
                 (*v8_flags.p()).maglev_function_context_specialization.to_bool(),
             );
             return;
@@ -298,7 +294,7 @@ impl MaglevCompilationUnit {
                     &raw const (*optional_pair_ContextRef_usize::__Cr_op_arrow_27cff(&raw mut found)).first,
                     Self::broker(this),
                 );
-                let mut curr = *scope_info;
+                let mut curr = scope_info;
                 let mut dist: usize = 0;
                 loop {
                     if ObjectRef::equals(&raw const curr.base.base, outer_scope.base.base) {
@@ -317,7 +313,7 @@ impl MaglevCompilationUnit {
             }
         }
         (*this).incoming_context_scope_info_ = ContextScopeInfo::new_OptionalScopeInfoRef(
-            OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(*scope_info),
+            OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(scope_info),
             distance,
         );
     }

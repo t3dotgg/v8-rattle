@@ -26,7 +26,7 @@ use crate::lib::__optional::optional::{
     optional_shared_ptr_WasmWrapperHandle,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_CanonicalTypeIndex, vector_JsType, vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment,
     vector_WasmExport, vector_WasmFunction, vector_WasmGlobal, vector_WasmImport, vector_WasmMemory, vector_WasmTable,
@@ -61,9 +61,6 @@ use crate::src::copies::base::logging::{CmpEQImpl_db87, CmpGEImpl_i32_u32, CmpLT
 use crate::src::copies::lib::__algorithm::equal::equal_0429;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_WriteOutPGOTask_c1e9;
 use crate::src::copies::lib::__optional::comparison::op_eq_CFunctionWithSignature;
-use crate::src::copies::lib::tuple::{
-    get_0_const_i8_ptr_Builtin_i32, get_1_const_i8_ptr_Builtin_i32, get_2_const_i8_ptr_Builtin_i32,
-};
 use crate::src::diagnostics::code_tracer::CodeTracer_Scope;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
@@ -361,7 +358,7 @@ pub unsafe fn IsFastCallSupportedSignature(sig: *const CFunctionInfo) -> bool {
         if (*CFunctionInfo::ArgumentInfo(sig, i)).GetType() == c_type_info_type::kPointer {
             return false;
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     CanOptimizeFastSignature(sig)
 }
@@ -1742,7 +1739,7 @@ impl InstanceBuilder {
             &raw mut (*this).sanitized_imports_,
             vector_WasmImport::size(&raw const (*(*this).module_).import_table),
         );
-        vector_JsType::__Cr_reserve_usize_4df19(
+        vector_JsType::__Cr_reserve_usize_eb3ed(
             &raw mut (*this).well_known_imports_,
             (*(*this).module_).num_imported_functions as usize,
         );
@@ -2599,177 +2596,177 @@ impl InstanceBuilder {
 pub unsafe fn NameBuiltinLength(wki: WellKnownImport) -> tuple_const_i8_ptr_Builtin_i32 {
     match wki {
         well_known_import::kConfigureAllPrototypes => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<13>(
-            c"configureAll".as_ptr() as *const [i8; 13],
+            rt::literal(b"configureAll\0"),
             builtin::WebAssemblyConfigureAllPrototypes,
             4,
         ),
         well_known_import::kStringCast => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<5>(
-            c"cast".as_ptr() as *const [i8; 5],
+            rt::literal(b"cast\0"),
             builtin::WebAssemblyStringCast,
             1,
         ),
         well_known_import::kStringCastShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<5>(
-            c"cast".as_ptr() as *const [i8; 5],
+            rt::literal(b"cast\0"),
             builtin::WebAssemblyStringCast,
             1,
         ),
         well_known_import::kStringCharCodeAt => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<11>(
-            c"charCodeAt".as_ptr() as *const [i8; 11],
+            rt::literal(b"charCodeAt\0"),
             builtin::WebAssemblyStringCharCodeAt,
             2,
         ),
         well_known_import::kStringCharCodeAtShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<11>(
-            c"charCodeAt".as_ptr() as *const [i8; 11],
+            rt::literal(b"charCodeAt\0"),
             builtin::WebAssemblyStringCharCodeAt,
             2,
         ),
         well_known_import::kStringCodePointAt => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<12>(
-            c"codePointAt".as_ptr() as *const [i8; 12],
+            rt::literal(b"codePointAt\0"),
             builtin::WebAssemblyStringCodePointAt,
             2,
         ),
         well_known_import::kStringCodePointAtShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<12>(
-            c"codePointAt".as_ptr() as *const [i8; 12],
+            rt::literal(b"codePointAt\0"),
             builtin::WebAssemblyStringCodePointAt,
             2,
         ),
         well_known_import::kStringCompare => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<8>(
-            c"compare".as_ptr() as *const [i8; 8],
+            rt::literal(b"compare\0"),
             builtin::WebAssemblyStringCompare,
             2,
         ),
         well_known_import::kStringCompareShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<8>(
-            c"compare".as_ptr() as *const [i8; 8],
+            rt::literal(b"compare\0"),
             builtin::WebAssemblyStringCompare,
             2,
         ),
         well_known_import::kStringConcat => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<7>(
-            c"concat".as_ptr() as *const [i8; 7],
+            rt::literal(b"concat\0"),
             builtin::WebAssemblyStringConcat,
             2,
         ),
         well_known_import::kStringConcatShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<7>(
-            c"concat".as_ptr() as *const [i8; 7],
+            rt::literal(b"concat\0"),
             builtin::WebAssemblyStringConcat,
             2,
         ),
         well_known_import::kStringEquals => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<7>(
-            c"equals".as_ptr() as *const [i8; 7],
+            rt::literal(b"equals\0"),
             builtin::WebAssemblyStringEquals,
             2,
         ),
         well_known_import::kStringEqualsShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<7>(
-            c"equals".as_ptr() as *const [i8; 7],
+            rt::literal(b"equals\0"),
             builtin::WebAssemblyStringEquals,
             2,
         ),
         well_known_import::kStringFromCharCode => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<13>(
-            c"fromCharCode".as_ptr() as *const [i8; 13],
+            rt::literal(b"fromCharCode\0"),
             builtin::WebAssemblyStringFromCharCode,
             1,
         ),
         well_known_import::kStringFromCharCodeShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<13>(
-            c"fromCharCode".as_ptr() as *const [i8; 13],
+            rt::literal(b"fromCharCode\0"),
             builtin::WebAssemblyStringFromCharCodeShared,
             1,
         ),
         well_known_import::kStringFromCodePoint => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<14>(
-            c"fromCodePoint".as_ptr() as *const [i8; 14],
+            rt::literal(b"fromCodePoint\0"),
             builtin::WebAssemblyStringFromCodePoint,
             1,
         ),
         well_known_import::kStringFromCodePointShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<14>(
-            c"fromCodePoint".as_ptr() as *const [i8; 14],
+            rt::literal(b"fromCodePoint\0"),
             builtin::WebAssemblyStringFromCodePointShared,
             1,
         ),
         well_known_import::kStringFromUtf8Array => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<26>(
-            c"decodeStringFromUTF8Array".as_ptr() as *const [i8; 26],
+            rt::literal(b"decodeStringFromUTF8Array\0"),
             builtin::WebAssemblyStringFromUtf8Array,
             3,
         ),
         well_known_import::kStringFromUtf8ArrayShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<26>(
-            c"decodeStringFromUTF8Array".as_ptr() as *const [i8; 26],
+            rt::literal(b"decodeStringFromUTF8Array\0"),
             builtin::WebAssemblyStringFromUtf8ArrayShared,
             3,
         ),
         well_known_import::kStringFromWtf16Array => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<18>(
-            c"fromCharCodeArray".as_ptr() as *const [i8; 18],
+            rt::literal(b"fromCharCodeArray\0"),
             builtin::WebAssemblyStringFromWtf16Array,
             3,
         ),
         well_known_import::kStringFromWtf16ArrayShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<18>(
-            c"fromCharCodeArray".as_ptr() as *const [i8; 18],
+            rt::literal(b"fromCharCodeArray\0"),
             builtin::WebAssemblyStringFromWtf16ArrayShared,
             3,
         ),
         well_known_import::kStringIntoUtf8Array => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<26>(
-            c"encodeStringIntoUTF8Array".as_ptr() as *const [i8; 26],
+            rt::literal(b"encodeStringIntoUTF8Array\0"),
             builtin::WebAssemblyStringIntoUtf8Array,
             3,
         ),
         well_known_import::kStringIntoUtf8ArrayShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<26>(
-            c"encodeStringIntoUTF8Array".as_ptr() as *const [i8; 26],
+            rt::literal(b"encodeStringIntoUTF8Array\0"),
             builtin::WebAssemblyStringIntoUtf8ArrayShared,
             3,
         ),
         well_known_import::kStringLength => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<7>(
-            c"length".as_ptr() as *const [i8; 7],
+            rt::literal(b"length\0"),
             builtin::WebAssemblyStringLength,
             1,
         ),
         well_known_import::kStringLengthShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<7>(
-            c"length".as_ptr() as *const [i8; 7],
+            rt::literal(b"length\0"),
             builtin::WebAssemblyStringLength,
             1,
         ),
         well_known_import::kStringMeasureUtf8 => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<20>(
-            c"measureStringAsUTF8".as_ptr() as *const [i8; 20],
+            rt::literal(b"measureStringAsUTF8\0"),
             builtin::WebAssemblyStringMeasureUtf8,
             1,
         ),
         well_known_import::kStringMeasureUtf8Shared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<20>(
-            c"measureStringAsUTF8".as_ptr() as *const [i8; 20],
+            rt::literal(b"measureStringAsUTF8\0"),
             builtin::WebAssemblyStringMeasureUtf8,
             1,
         ),
         well_known_import::kStringSubstring => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<10>(
-            c"substring".as_ptr() as *const [i8; 10],
+            rt::literal(b"substring\0"),
             builtin::WebAssemblyStringSubstring,
             3,
         ),
         well_known_import::kStringSubstringShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<10>(
-            c"substring".as_ptr() as *const [i8; 10],
+            rt::literal(b"substring\0"),
             builtin::WebAssemblyStringSubstring,
             3,
         ),
         well_known_import::kStringTest => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<5>(
-            c"test".as_ptr() as *const [i8; 5],
+            rt::literal(b"test\0"),
             builtin::WebAssemblyStringTest,
             1,
         ),
         well_known_import::kStringTestShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<5>(
-            c"test".as_ptr() as *const [i8; 5],
+            rt::literal(b"test\0"),
             builtin::WebAssemblyStringTest,
             1,
         ),
         well_known_import::kStringToUtf8Array => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<24>(
-            c"encodeStringToUTF8Array".as_ptr() as *const [i8; 24],
+            rt::literal(b"encodeStringToUTF8Array\0"),
             builtin::WebAssemblyStringToUtf8Array,
             1,
         ),
         well_known_import::kStringToUtf8ArrayShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<24>(
-            c"encodeStringToUTF8Array".as_ptr() as *const [i8; 24],
+            rt::literal(b"encodeStringToUTF8Array\0"),
             builtin::WebAssemblyStringToUtf8ArrayShared,
             1,
         ),
         well_known_import::kStringToWtf16Array => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<18>(
-            c"intoCharCodeArray".as_ptr() as *const [i8; 18],
+            rt::literal(b"intoCharCodeArray\0"),
             builtin::WebAssemblyStringToWtf16Array,
             3,
         ),
         well_known_import::kStringToWtf16ArrayShared => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<18>(
-            c"intoCharCodeArray".as_ptr() as *const [i8; 18],
+            rt::literal(b"intoCharCodeArray\0"),
             builtin::WebAssemblyStringToWtf16ArrayShared,
             3,
         ),
@@ -2784,22 +2781,19 @@ pub unsafe fn CreateFunctionForCompileTimeImport(
     isolate: *mut Isolate,
     wki: WellKnownImport,
 ) -> DirectHandle<JSFunction> {
-    let mut parts = NameBuiltinLength(wki);
-    let name = get_0_const_i8_ptr_Builtin_i32(&raw mut parts);
-    let builtin = get_1_const_i8_ptr_Builtin_i32(&raw mut parts);
-    let length = get_2_const_i8_ptr_Builtin_i32(&raw mut parts);
+    let (name, builtin, length) = NameBuiltinLength(wki).parts_bb9b9();
     let factory = Isolate::factory(isolate);
     let context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
     let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::function_without_prototype_map(isolate));
     let name_str = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*name),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
     ));
     let info = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Factory::NewSharedFunctionInfoForBuiltin(
         factory,
         MaybeDirectHandle::<String_>::new_T_259::<String_>(name_str),
-        *builtin,
-        *length,
+        builtin,
+        length,
         kAdapt,
         function_kind::kNormalFunction,
     ));
@@ -2809,15 +2803,15 @@ pub unsafe fn CreateFunctionForCompileTimeImport(
         language_mode::kStrict,
     );
     let fun: DirectHandle<JSFunction> = {
-        rt::local!(t_1, Factory_JSFunctionBuilder);
+        rt::local!(t_2, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
-            t_1,
+            t_2,
             isolate,
             info,
             DirectHandle::<Context>::new_T_669::<NativeContext>(context),
         );
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(
-            Factory_JSFunctionBuilder::set_map(t_1, map),
+            Factory_JSFunctionBuilder::set_map(t_2, map),
         ))
     };
     fun
@@ -2998,7 +2992,7 @@ impl InstanceBuilder {
                 rt::va!(import_index, WellKnownImportName(ResolvedWasmImport::well_known_status(resolved))),
             );
         }
-        vector_JsType::__Cr_push_back_T_780bf(
+        vector_JsType::__Cr_push_back_T_65ae3(
             &raw mut (*this).well_known_imports_,
             ResolvedWasmImport::well_known_status(resolved),
         );
@@ -3987,7 +3981,7 @@ impl InstanceBuilder {
                     ) = indirect_handle_Isolate_ptr::<Object>(value, (*this).isolate_);
                 }
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         let exports_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(
             Isolate::factory((*this).isolate_),
@@ -4370,13 +4364,13 @@ impl InstanceBuilder {
                             entry_index,
                             (*table).initial_value.index(),
                         );
-                        entry_index = entry_index.wrapping_add(1);
+                        entry_index += 1;
                     }
                 } else if is_function_table && (*table).initial_value.kind() == constant_expression_kind::kRefNull {
                     let mut entry_index: u32 = 0;
                     while entry_index < (*table).initial_size {
                         SetFunctionTableNullEntry((*this).isolate_, table_object, dispatch_table, entry_index);
-                        entry_index = entry_index.wrapping_add(1);
+                        entry_index += 1;
                     }
                 } else {
                     let result = EvaluateConstantExpression(
@@ -4399,11 +4393,11 @@ impl InstanceBuilder {
                             entry_index,
                             WasmValue::to_ref(&to_value(result)),
                         );
-                        entry_index = entry_index.wrapping_add(1);
+                        entry_index += 1;
                     }
                 }
             }
-            table_index = table_index.wrapping_add(1);
+            table_index += 1;
         }
     }
 }
@@ -4447,57 +4441,53 @@ pub unsafe fn ConsumeElementSegmentEntry(
     }
     match *Decoder::pc(decoder) as WasmOpcode {
         kExprRefFunc => {
-            let mut parts =
+            let pair { first: function_index, second: length } =
                 Decoder::read_u32v_FullValidationTag(decoder, Decoder::pc(decoder).add(1), c"ref.func".as_ptr());
-            let function_index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-            if Decoder::lookahead(decoder, 1u32.wrapping_add(*length) as i32, kExprEnd as u8) {
-                Decoder::consume_bytes(decoder, (*length).wrapping_add(2), c"skip".as_ptr());
+            if Decoder::lookahead(decoder, 1u32.wrapping_add(length) as i32, kExprEnd as u8) {
+                Decoder::consume_bytes(decoder, length.wrapping_add(2), c"skip".as_ptr());
                 return {
-                    rt::local!(t_2, WasmValue);
+                    rt::local!(t_3, WasmValue);
                     if function_mode == kStrictFunctionsAndNull {
                         EvaluateConstantExpression(
                             zone,
-                            ConstantExpression::RefFunc(*function_index),
+                            ConstantExpression::RefFunc(function_index),
                             (*segment).type_,
                             module,
                             isolate,
                             trusted_instance_data,
                         )
                     } else {
-                        WasmValue::ctor_u32(t_2, *function_index);
-                        variant_WasmValue_PrintSymbol::new_WasmValue_ref(t_2)
+                        WasmValue::ctor_u32(t_3, function_index);
+                        variant_WasmValue_PrintSymbol::new_WasmValue_ref(t_3)
                     }
                 };
             }
         }
         kExprRefNull => {
             let mut detected = WasmDetectedFeatures::new();
-            let mut parts_2 = read_heap_type_FullValidationTag(
+            let pair { first: mut heap_type, second: length } = read_heap_type_FullValidationTag(
                 decoder,
                 Decoder::pc(decoder).add(1),
                 WasmEnabledFeatures::All(),
                 &raw mut detected,
             );
-            let heap_type = __Cr_get_T_610_8d36b::<HeapType, u32>(&raw mut parts_2);
-            let length = __Cr_get_T_610_04e97::<HeapType, u32>(&raw mut parts_2);
-            Populate(heap_type, module);
-            if Decoder::lookahead(decoder, 1u32.wrapping_add(*length) as i32, kExprEnd as u8) {
-                Decoder::consume_bytes(decoder, (*length).wrapping_add(2), c"skip".as_ptr());
+            Populate(&raw mut heap_type, module);
+            if Decoder::lookahead(decoder, 1u32.wrapping_add(length) as i32, kExprEnd as u8) {
+                Decoder::consume_bytes(decoder, length.wrapping_add(2), c"skip".as_ptr());
                 return {
-                    rt::local!(t_3, WasmValue);
+                    rt::local!(t_5, WasmValue);
                     if function_mode == kStrictFunctionsAndNull {
                         EvaluateConstantExpression(
                             zone,
-                            ConstantExpression::RefNull(*heap_type),
+                            ConstantExpression::RefNull(heap_type),
                             (*segment).type_,
                             module,
                             isolate,
                             trusted_instance_data,
                         )
                     } else {
-                        WasmValue::ctor_i32(t_3, -1);
-                        variant_WasmValue_PrintSymbol::new_WasmValue_ref(t_3)
+                        WasmValue::ctor_i32(t_5, -1);
+                        variant_WasmValue_PrintSymbol::new_WasmValue_ref(t_5)
                     }
                 };
             }
@@ -4623,18 +4613,16 @@ pub unsafe fn InitializeElementSegment(
                 {
                     // Not using {consume_u32v} to avoid validation overhead. At this point
                     // we already know that the segment is valid.
-                    let mut parts = Decoder::read_u32v_NoValidationTag(
+                    let pair { first: function_index, second: length } = Decoder::read_u32v_NoValidationTag(
                         decoder,
                         pc,
                         Decoder_NoName::new(c"function index".as_ptr()),
                     );
-                    let function_index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
-                    let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-                    pc = pc.offset(*length as isize);
+                    pc = pc.offset(length as isize);
                     let value = WasmTrustedInstanceData::GetOrCreateFuncRef(
                         isolate,
                         trusted_instance_data,
-                        *function_index as i32,
+                        function_index as i32,
                         precreate_external_functions,
                     );
                     <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
@@ -4644,7 +4632,7 @@ pub unsafe fn InitializeElementSegment(
                         Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -4673,7 +4661,7 @@ pub unsafe fn InitializeElementSegment(
                 WasmValue::to_ref(&to_value(value)).internal_op_deref_const_1a7e3(),
                 kDefaultMode,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
     <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(

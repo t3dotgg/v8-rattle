@@ -851,10 +851,7 @@ impl HAMTTest_LargeInsertionToTriggerBranching_Test {
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = Message::op_shl_i32(
-                            Message::op_shl_i8_array_ref::<20>(
-                                t_1.live(),
-                                c"Failed to find key ".as_ptr() as *const [i8; 20],
-                            ),
+                            Message::op_shl_i8_array_ref::<20>(t_1.live(), rt::literal(b"Failed to find key \0")),
                             (*kv).first,
                         ) as *const Message;
                         AssertHelper::ctor(
@@ -2277,7 +2274,7 @@ impl HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test {
                     this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
                 ),
                 i,
-                i.wrapping_sub(1),
+                i - 1,
             );
         }
         let allocated_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
@@ -2516,7 +2513,7 @@ impl HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollisions_Test {
         // Same hash for every key, so everything ends up in one collision chain.
         for i in 0..10i32 {
             hA = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut hA, i, i, 0x1234);
-            hB = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut hB, i, i.wrapping_sub(1), 0x1234);
+            hB = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut hB, i, i - 1, 0x1234);
         }
         let allocated_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
             this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
@@ -2729,7 +2726,7 @@ impl HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test {
                     this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
                 ),
                 i,
-                i.wrapping_sub(1),
+                i - 1,
             );
         }
         // A single key now wins the merge.
@@ -4238,7 +4235,7 @@ impl HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test {
                     this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
                 ),
                 i,
-                i.wrapping_sub(1),
+                i - 1,
             );
         }
         let allocated_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(

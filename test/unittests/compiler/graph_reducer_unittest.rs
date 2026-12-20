@@ -7732,9 +7732,9 @@ impl GraphReducerTest_SortForwardReduce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Tests combined reductions on a series of DAGs.
         for j in 0..2i32 {
-            let mut p3: [i32; 2] = [j, 1i32.wrapping_sub(j)];
+            let mut p3: [i32; 2] = [j, 1 - j];
             for m in 0..2i32 {
-                let mut p1: [i32; 2] = [m, 1i32.wrapping_sub(m)];
+                let mut p1: [i32; 2] = [m, 1 - m];
                 for k in 0..24i32 {
                     // All permutations of 0, 1, 2, 3
                     let mut p2: [i32; 4] = [-1, -1, -1, -1];
@@ -7742,17 +7742,17 @@ impl GraphReducerTest_SortForwardReduce_Test {
                     let mut d: i32 = 4;
                     while d >= 1 {
                         // Construct permutation.
-                        let mut p: i32 = rt::rem(n, d);
+                        let mut p = n % d;
                         for z in 0..4i32 {
                             if *(&raw mut p2 as *mut i32).offset(z as isize) == -1 {
                                 if p == 0 {
-                                    *(&raw mut p2 as *mut i32).offset(z as isize) = d.wrapping_sub(1);
+                                    *(&raw mut p2 as *mut i32).offset(z as isize) = d - 1;
                                 }
                                 p = p.wrapping_sub(1);
                             }
                         }
-                        n = rt::div(n, d);
-                        d = d.wrapping_sub(1);
+                        n = n / d;
+                        d -= 1;
                     }
                     GenDAG(
                         GraphReducerTest::graph(this as *mut GraphReducerTest),

@@ -54,7 +54,7 @@ impl ConservativeTracingVisitor {
                     maybe_full_ptr as *mut rt::c_void,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

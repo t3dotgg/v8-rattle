@@ -52,7 +52,7 @@ pub struct temporal_rs_TimeZone_try_from_identifier_str_with_provider_result {
 
 impl temporal_rs_TimeZone_try_from_identifier_str_with_provider_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const *self as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
 }
 
 #[repr(C)]
@@ -64,7 +64,7 @@ pub struct temporal_rs_TimeZone_try_from_offset_str_result {
 
 impl temporal_rs_TimeZone_try_from_offset_str_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const *self as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
 }
 
 #[repr(C)]
@@ -76,7 +76,7 @@ pub struct temporal_rs_TimeZone_try_from_str_with_provider_result {
 
 impl temporal_rs_TimeZone_try_from_str_with_provider_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const *self as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
 }
 
 #[repr(C)]
@@ -95,7 +95,7 @@ pub struct temporal_rs_TimeZone_utc_with_provider_result {
 
 impl temporal_rs_TimeZone_utc_with_provider_result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const *self as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
 }
 
 impl temporal_rs_TimeZone {

@@ -1056,7 +1056,7 @@ impl Operand {
     /// Offset is added to existing displacement as 32-bit signed values and
     /// this must not overflow.
     pub unsafe fn ctor(this: *mut Self, operand: Self, offset: i32) {
-        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
+        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0; 6], len: 1 };
         // Operand encodes REX ModR/M [SIB] [Disp].
         let modrm = (*Self::memory(&raw const operand)).buf[0];
         let has_sib = (modrm & 7) == 4;
@@ -1083,7 +1083,7 @@ impl Operand {
         if !is_int8(disp_value as isize) || is_baseless {
             // Need 32 bits of displacement, mode 2 or mode 1 with register rbp/r13.
             (*this).memory_.buf[0] = (modrm & 0x3F) | if is_baseless { 0i32 } else { 0x80i32 } as u8;
-            (*this).memory_.len = disp_offset.wrapping_add(4) as usize;
+            (*this).memory_.len = (disp_offset + 4) as usize;
             base_WriteUnalignedValue_usize_T_53_e5471::<i32>(
                 (&raw mut (*this).memory_.buf as *mut u8).offset(disp_offset as isize) as usize,
                 disp_value,
@@ -1091,7 +1091,7 @@ impl Operand {
         } else if disp_value != 0 || base_reg == 5 {
             // Need 8 bits of displacement.
             (*this).memory_.buf[0] = (modrm & 0x3F) | 0x40; // Mode 1.
-            (*this).memory_.len = disp_offset.wrapping_add(1) as usize;
+            (*this).memory_.len = (disp_offset + 1) as usize;
             *(&raw mut (*this).memory_.buf as *mut u8).offset(disp_offset as isize) = disp_value as u8;
         } else {
             // Need no displacement.
@@ -1331,7 +1331,7 @@ impl Assembler {
         let instruction_size = AssemblerBase::pc_offset(this as *const AssemblerBase);
         let builtin_jump_table_info_offset = instruction_size.wrapping_sub(builtin_jump_table_info_size);
         let code_comments_offset = builtin_jump_table_info_offset.wrapping_sub(code_comments_size);
-        let constant_pool_offset = code_comments_offset.wrapping_sub(Assembler_GetCode_kConstantPoolSize);
+        let constant_pool_offset = code_comments_offset - Assembler_GetCode_kConstantPoolSize;
         let handler_table_offset2: i32 =
             if handler_table_offset == Self::kNoHandlerTable { constant_pool_offset } else { handler_table_offset };
         let safepoint_table_offset: i32 = if safepoint_table_builder == *Assembler_kNoSafepointTable.p() {
@@ -1439,8 +1439,7 @@ impl Assembler {
             return;
         }
         let kJCCErratumAlignment: i32 = 32;
-        let delta =
-            kJCCErratumAlignment.wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase) & (32 - 1));
+        let delta = kJCCErratumAlignment - (AssemblerBase::pc_offset(this as *const AssemblerBase) & (32 - 1));
         if delta <= inst_size {
             Self::Nop(this, delta);
         }
@@ -1495,16 +1494,13 @@ impl Assembler {
             let mut current = (*L).pos();
             let mut next = Self::long_at(this, current) as i32;
             while next != current {
-                if current >= 4 && Self::long_at(this, current.wrapping_sub(4)) == 0 {
+                if current >= 4 && Self::long_at(this, current - 4) == 0 {
                     // Absolute address.
                     let imm64 = (*this).base.buffer_start_.offset(pos as isize) as usize as isize;
-                    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(
-                        Self::addr_at(this, current.wrapping_sub(4)),
-                        imm64,
-                    );
+                    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(Self::addr_at(this, current - 4), imm64);
                     __Cr_deque_04573::<i32>::__Cr_push_back_T_c3cdb::<128>(
                         &raw mut (*this).internal_reference_positions_,
-                        &mut current.wrapping_sub(4),
+                        &mut (current - 4),
                     );
                 } else {
                     // Relative address, relative to point after address.
@@ -1515,13 +1511,13 @@ impl Assembler {
                 next = Self::long_at(this, next) as i32;
             }
             // Fix up last fixup on linked list.
-            if current >= 4 && Self::long_at(this, current.wrapping_sub(4)) == 0 {
+            if current >= 4 && Self::long_at(this, current - 4) == 0 {
                 // Absolute address.
                 let imm64 = (*this).base.buffer_start_.offset(pos as isize) as usize as isize;
-                base_WriteUnalignedValue_usize_T_53_e5471::<isize>(Self::addr_at(this, current.wrapping_sub(4)), imm64);
+                base_WriteUnalignedValue_usize_T_53_e5471::<isize>(Self::addr_at(this, current - 4), imm64);
                 __Cr_deque_04573::<i32>::__Cr_push_back_T_c3cdb::<128>(
                     &raw mut (*this).internal_reference_positions_,
-                    &mut current.wrapping_sub(4),
+                    &mut (current - 4),
                 );
             } else {
                 // Relative address, relative to point after address.
@@ -6984,6 +6980,11 @@ impl Immediate {
     pub unsafe fn rmode(self) -> RelocInfo_Mode { self.rmode_ }
 }
 
+const _: () = assert!(
+    size_of::<Immediate>() <= kSystemPointerSize as usize,
+    "Immediate must be small enough to pass it by value"
+);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Immediate64 {
@@ -7026,7 +7027,7 @@ pub struct Operand {
 
 impl Operand {
     #[inline(always)]
-    pub unsafe fn label_(&self) -> *mut Operand_LabelOperand { &raw const *self as *mut Operand_LabelOperand }
+    pub unsafe fn label_(&self) -> *mut Operand_LabelOperand { &raw const self.memory_ as *mut Operand_LabelOperand }
 }
 const _: () =
     assert!(offset_of!(Operand_LabelOperand, is_label_operand) == offset_of!(Operand_MemoryOperand, is_label_operand));
@@ -7075,7 +7076,7 @@ impl Operand {
     /// [base + disp/r]
     #[inline(always)]
     pub unsafe fn ctor_Register_i32(this: *mut Self, base: Register, disp: i32) {
-        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
+        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0; 6], len: 1 };
         // rsp/r12(/r20/r28 in APX_F) as base register always requires a SIB byte.
         if base.low_bits() == 4 {
             Self::set_sib(this, times_1, rsp, base);
@@ -7102,7 +7103,7 @@ impl Operand {
         scale: ScaleFactor,
         disp: i32,
     ) {
-        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
+        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0; 6], len: 1 };
         Self::set_sib(this, scale, index, base);
         if disp == 0 && base.low_bits() != 5 {
             // This call to set_modrm doesn't overwrite the REX.B (or REX.X) bits
@@ -7120,7 +7121,7 @@ impl Operand {
     /// [index*scale + disp/r]
     #[inline(always)]
     pub unsafe fn ctor_Register_ScaleFactor_i32(this: *mut Self, index: Register, scale: ScaleFactor, disp: i32) {
-        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
+        (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0; 6], len: 1 };
         // The encoding generated by this constructor is longer than the
         // {register, displacement} constructor above. Hence only use this if the
         // scale factor is >1.
@@ -7135,9 +7136,7 @@ impl Operand {
     /// [rip + disp/r]
     #[inline(always)]
     pub unsafe fn new(label: *mut Label, addend: i32) -> Self {
-        let mut this = Self {
-            memory_: Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 },
-        };
+        let mut this = Self { memory_: Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0; 6], len: 1 } };
         *this.label_() =
             Operand_LabelOperand { is_label_operand: true, rex: 0, addend: 0, label: std::ptr::null_mut::<Label>() };
         (*this.label_()).label = label;
@@ -7219,7 +7218,7 @@ impl Operand {
                 .read_unaligned()
         };
         // disp is not a multiple of N, so it cannot be represented as disp8*N.
-        if (disp & (cd8_scale as i32).wrapping_sub(1)) != 0 {
+        if (disp & (cd8_scale as i32 - 1)) != 0 {
             if is_disp8 {
                 // EVEX has no un-scaled 8-bit displacement: any mod==01 disp8 is
                 // decoded as disp8*N. An operand built with a raw disp8 (the generic
@@ -7238,7 +7237,7 @@ impl Operand {
         }
         // disp is a multiple of N; the compressed byte is disp/N. If it doesn't fit
         // in an int8, keep the (unscaled) disp32 form.
-        let cdisp8: i32 = rt::div(disp, cd8_scale as i32);
+        let cdisp8 = disp / cd8_scale as i32;
         if !is_int8(cdisp8 as isize) {
             return *this;
         }
@@ -7296,6 +7295,11 @@ impl Operand256 {
         Operand::ctor_Register_Register_ScaleFactor_i32(this as *mut Operand, base, index, scale, disp);
     }
 }
+
+const _: () = assert!(
+    size_of::<Operand>() <= (2 * kSystemPointerSize) as usize,
+    "Operand must be small enough to pass it by value"
+);
 
 // Partial Constant Pool
 // Different from complete constant pool (like arm does), partial constant pool
@@ -8814,7 +8818,7 @@ impl Assembler {
             Self::kTuple1_Scalar => elt as u8,
             Self::kTuple1_Fixed_32 => 4,
             Self::kTuple1_Fixed_64 => 8,
-            Self::kTuple2 => 2i32.wrapping_mul(elt) as u8,
+            Self::kTuple2 => (2 * elt) as u8,
             Self::kMovddup => (if vlen == 16 { 8i32 } else { vlen / 2 }) as u8,
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }

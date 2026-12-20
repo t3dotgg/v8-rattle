@@ -16,7 +16,7 @@ use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_145d};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_Node_ptr_e8ba};
+use crate::lib::__utility::pair::pair_const_Node_ptr_e8ba;
 use crate::lib::__vector::vector::vector_WasmFunction;
 use crate::lib::ios::ios_base;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_Node_ptr_653b};
@@ -28,7 +28,7 @@ use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
 use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
-use crate::src::base::small_vector::{SmallVector_Node_ptr_2, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::machine_type::{
     CanBeTaggedPointer, CanBeTrustedPointer, IsAnyTagged, MachineReprToString, MachineRepresentation, MachineSemantic,
@@ -1441,8 +1441,8 @@ impl RepresentationSelector {
         let end_1 = unordered_map_Node_ptr_6cb6::end_const(range_1 as *const unordered_map_Node_ptr_6cb6);
         while !__Cr_op_eq_T_T_7a4cb::<*mut Node, ZoneVector<*mut Node>>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let constant = __Cr_get_T_604_b0417::<*mut Node, ZoneVector<*mut Node>>(parts);
-            let uses = __Cr_get_T_604_94f2d::<*mut Node, ZoneVector<*mut Node>>(parts);
+            let constant = &raw const (*parts).first;
+            let uses = &raw const (*parts).second;
             let typed_constant = Self::InsertTypeOverrideForVerifier(this, &Type::Machine(), *constant);
             for use_ in rt::values(ZoneVector::<*mut Node>::begin_const(uses), ZoneVector::<*mut Node>::end_const(uses))
             {
@@ -1451,7 +1451,7 @@ impl RepresentationSelector {
                     if Node::InputAt(use_, i) == *constant {
                         Node::ReplaceInput(use_, i, typed_constant);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             __hash_map_const_iterator::<__hash_const_iterator_edd3>::op_inc(&raw mut begin_1);
@@ -1804,7 +1804,7 @@ impl RepresentationSelector {
         let mut i = first_effect_index;
         while i < Node::InputCount(node) {
             Self::EnqueueInput_0(this, node, i, UseInfo::None_());
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -1979,7 +1979,7 @@ impl RepresentationSelector {
         let mut i: i32 = 2;
         while i < Node::InputCount(node) {
             Self::EnqueueInput_0(this, node, i, UseInfo::None_());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::SetOutput_0(this, node, output, restriction_type);
     }
@@ -2392,7 +2392,7 @@ impl RepresentationSelector {
         let mut i: i32 = 0;
         while i < Node::InputCount(node) {
             Self::ProcessInput_2(this, node, i, if i < values { input_use } else { UseInfo::None_() });
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2430,7 +2430,7 @@ impl RepresentationSelector {
         let mut i: i32 = 0;
         while i < Node::InputCount(node) {
             Self::ProcessInput_0(this, node, i, if i < values { input_use } else { UseInfo::None_() });
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2468,7 +2468,7 @@ impl RepresentationSelector {
         let mut i: i32 = 0;
         while i < Node::InputCount(node) {
             Self::ProcessInput_1(this, node, i, if i < values { input_use } else { UseInfo::None_() });
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -2840,7 +2840,7 @@ impl RepresentationSelector {
                     // Number type, since not all archs have native float16
                     // representation. Rematerialize them as float64s in deoptimization.
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if Self::lower::<2>() {
             let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
@@ -2867,7 +2867,7 @@ impl RepresentationSelector {
                 }
                 *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mask = SparseInputMaskOf(Node::op(node));
             Self::ChangeOp(this, node, CommonOperatorBuilder::TypedStateValues(Self::common(this), types, mask));
@@ -2926,7 +2926,7 @@ impl RepresentationSelector {
                 } else {
                     Self::EnqueueInput_0(this, node, i, UseInfo::Any());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if Self::lower::<0>() {
             let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
@@ -2953,7 +2953,7 @@ impl RepresentationSelector {
                 }
                 *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mask = SparseInputMaskOf(Node::op(node));
             Self::ChangeOp(this, node, CommonOperatorBuilder::TypedStateValues(Self::common(this), types, mask));
@@ -3007,7 +3007,7 @@ impl RepresentationSelector {
                     // Number type, since not all archs have native float16
                     // representation. Rematerialize them as float64s in deoptimization.
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if Self::lower::<1>() {
             let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
@@ -3034,7 +3034,7 @@ impl RepresentationSelector {
                 }
                 *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mask = SparseInputMaskOf(Node::op(node));
             Self::ChangeOp(this, node, CommonOperatorBuilder::TypedStateValues(Self::common(this), types, mask));
@@ -3342,7 +3342,7 @@ impl RepresentationSelector {
                 if !IsLargeBigInt(Self::TypeOf(this, Node::InputAt(node, i))) {
                     IsLoadFloat16ArrayElement(Node::InputAt(node, i));
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if Self::lower::<2>() {
             let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
@@ -3362,7 +3362,7 @@ impl RepresentationSelector {
                 }
                 *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Self::ChangeOp(
                 this,
@@ -3385,7 +3385,7 @@ impl RepresentationSelector {
                 } else {
                     Self::EnqueueInput_0(this, node, i, UseInfo::Any());
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if Self::lower::<0>() {
             let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
@@ -3405,7 +3405,7 @@ impl RepresentationSelector {
                 }
                 *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Self::ChangeOp(
                 this,
@@ -3424,7 +3424,7 @@ impl RepresentationSelector {
                 if !IsLargeBigInt(Self::TypeOf(this, Node::InputAt(node, i))) {
                     IsLoadFloat16ArrayElement(Node::InputAt(node, i));
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if Self::lower::<1>() {
             let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
@@ -3444,7 +3444,7 @@ impl RepresentationSelector {
                 }
                 *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Self::ChangeOp(
                 this,
@@ -6284,7 +6284,7 @@ impl RepresentationSelector {
         let mut i = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
         while i < first_effect_index {
             Self::ProcessInput_2(this, node, i, UseInfo::AnyTagged());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Effect and Control.
         Self::ProcessRemainingInputs(this, node, NodeProperties::FirstEffectIndex(node));
@@ -6346,7 +6346,7 @@ impl RepresentationSelector {
         let mut i = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
         while i < first_effect_index {
             Self::ProcessInput_0(this, node, i, UseInfo::AnyTagged());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Effect and Control.
         Self::ProcessRemainingInputs_0(this, node, NodeProperties::FirstEffectIndex(node));
@@ -6408,7 +6408,7 @@ impl RepresentationSelector {
         let mut i = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
         while i < first_effect_index {
             Self::ProcessInput_1(this, node, i, UseInfo::AnyTagged());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Effect and Control.
         Self::ProcessRemainingInputs(this, node, NodeProperties::FirstEffectIndex(node));
@@ -6452,21 +6452,25 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kFrameState
                 && Node::opcode(node) != IrOpcode::kPhi
             {
-                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
+                rt::local!(dead_inputs, base_SmallVector_fb147<*mut Node, 2>);
+                <base_SmallVector_fb147<*mut Node, 2>>::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
                 while i < Operator::ValueInputCount(Node::op(node)) {
                     let input = Node::InputAt(node, i);
                     if Self::TypeOf(this, input).IsNone() {
-                        SmallVector_Node_ptr_2::push_back(dead_inputs, input);
+                        <base_SmallVector_fb147<*mut Node, 2>>::base_push_back_T_935c9(dead_inputs, input);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
-                if SmallVector_Node_ptr_2::size(dead_inputs) > 0 {
-                    let input_count = SmallVector_Node_ptr_2::size(dead_inputs) as i32;
+                if <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) > 0 {
+                    let input_count = <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::ReplaceInput(node, i, *SmallVector_Node_ptr_2::op_index(dead_inputs, i as usize));
+                        Node::ReplaceInput(
+                            node,
+                            i,
+                            *<base_SmallVector_fb147<*mut Node, 2>>::op_index(dead_inputs, i as usize),
+                        );
                     }
                     Node::TrimInputCount(node, input_count);
                     Self::ChangeOp(
@@ -6484,8 +6488,8 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
+                rt::local!(dead_inputs, base_SmallVector_fb147<*mut Node, 2>);
+                <base_SmallVector_fb147<*mut Node, 2>>::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
@@ -6498,11 +6502,11 @@ impl RepresentationSelector {
                     while i < Operator::ValueInputCount(Node::op(node)) {
                         let input = Node::InputAt(node, i);
                         if Self::TypeOf(this, input).IsNone() {
-                            SmallVector_Node_ptr_2::push_back(dead_inputs, input);
+                            <base_SmallVector_fb147<*mut Node, 2>>::base_push_back_T_935c9(dead_inputs, input);
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
-                    let dead_input_count = SmallVector_Node_ptr_2::size(dead_inputs) as i32;
+                    let dead_input_count = <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) as i32;
                     if dead_input_count > 0 {
                         // This node is already unreachable, so handle it depending on
                         // control edge.
@@ -6518,7 +6522,11 @@ impl RepresentationSelector {
                             ReplaceEffectControlUses(node, unreachable, control_input);
                             // Now turn this node into a DeadValue.
                             for i in 0..dead_input_count {
-                                Node::ReplaceInput(node, i, *SmallVector_Node_ptr_2::op_index(dead_inputs, i as usize));
+                                Node::ReplaceInput(
+                                    node,
+                                    i,
+                                    *<base_SmallVector_fb147<*mut Node, 2>>::op_index(dead_inputs, i as usize),
+                                );
                             }
                             Node::TrimInputCount(node, dead_input_count);
                             Self::ChangeOp(
@@ -10185,7 +10193,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_2(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_2(this, node, machine_representation::kWord32, Type::Any());
             }
@@ -10199,7 +10207,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_2(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_2(this, node, machine_representation::kWord64, Type::Any());
             }
@@ -10207,7 +10215,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_2(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_2(this, node, LoadRepresentationOf(Node::op(node)).representation(), Type::Any());
             }
@@ -10248,21 +10256,25 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kFrameState
                 && Node::opcode(node) != IrOpcode::kPhi
             {
-                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
+                rt::local!(dead_inputs, base_SmallVector_fb147<*mut Node, 2>);
+                <base_SmallVector_fb147<*mut Node, 2>>::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
                 while i < Operator::ValueInputCount(Node::op(node)) {
                     let input = Node::InputAt(node, i);
                     if Self::TypeOf(this, input).IsNone() {
-                        SmallVector_Node_ptr_2::push_back(dead_inputs, input);
+                        <base_SmallVector_fb147<*mut Node, 2>>::base_push_back_T_935c9(dead_inputs, input);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
-                if SmallVector_Node_ptr_2::size(dead_inputs) > 0 {
-                    let input_count = SmallVector_Node_ptr_2::size(dead_inputs) as i32;
+                if <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) > 0 {
+                    let input_count = <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::ReplaceInput(node, i, *SmallVector_Node_ptr_2::op_index(dead_inputs, i as usize));
+                        Node::ReplaceInput(
+                            node,
+                            i,
+                            *<base_SmallVector_fb147<*mut Node, 2>>::op_index(dead_inputs, i as usize),
+                        );
                     }
                     Node::TrimInputCount(node, input_count);
                     Self::ChangeOp(
@@ -10280,8 +10292,8 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
+                rt::local!(dead_inputs, base_SmallVector_fb147<*mut Node, 2>);
+                <base_SmallVector_fb147<*mut Node, 2>>::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
@@ -10294,11 +10306,11 @@ impl RepresentationSelector {
                     while i < Operator::ValueInputCount(Node::op(node)) {
                         let input = Node::InputAt(node, i);
                         if Self::TypeOf(this, input).IsNone() {
-                            SmallVector_Node_ptr_2::push_back(dead_inputs, input);
+                            <base_SmallVector_fb147<*mut Node, 2>>::base_push_back_T_935c9(dead_inputs, input);
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
-                    let dead_input_count = SmallVector_Node_ptr_2::size(dead_inputs) as i32;
+                    let dead_input_count = <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) as i32;
                     if dead_input_count > 0 {
                         // This node is already unreachable, so handle it depending on
                         // control edge.
@@ -10314,7 +10326,11 @@ impl RepresentationSelector {
                             ReplaceEffectControlUses(node, unreachable, control_input);
                             // Now turn this node into a DeadValue.
                             for i in 0..dead_input_count {
-                                Node::ReplaceInput(node, i, *SmallVector_Node_ptr_2::op_index(dead_inputs, i as usize));
+                                Node::ReplaceInput(
+                                    node,
+                                    i,
+                                    *<base_SmallVector_fb147<*mut Node, 2>>::op_index(dead_inputs, i as usize),
+                                );
                             }
                             Node::TrimInputCount(node, dead_input_count);
                             Self::ChangeOp(
@@ -13998,7 +14014,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_0(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_0(this, node, machine_representation::kWord32, Type::Any());
             }
@@ -14012,7 +14028,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_0(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_0(this, node, machine_representation::kWord64, Type::Any());
             }
@@ -14020,7 +14036,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_0(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_0(this, node, LoadRepresentationOf(Node::op(node)).representation(), Type::Any());
             }
@@ -14061,21 +14077,25 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kFrameState
                 && Node::opcode(node) != IrOpcode::kPhi
             {
-                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
+                rt::local!(dead_inputs, base_SmallVector_fb147<*mut Node, 2>);
+                <base_SmallVector_fb147<*mut Node, 2>>::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
                 while i < Operator::ValueInputCount(Node::op(node)) {
                     let input = Node::InputAt(node, i);
                     if Self::TypeOf(this, input).IsNone() {
-                        SmallVector_Node_ptr_2::push_back(dead_inputs, input);
+                        <base_SmallVector_fb147<*mut Node, 2>>::base_push_back_T_935c9(dead_inputs, input);
                     }
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
-                if SmallVector_Node_ptr_2::size(dead_inputs) > 0 {
-                    let input_count = SmallVector_Node_ptr_2::size(dead_inputs) as i32;
+                if <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) > 0 {
+                    let input_count = <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::ReplaceInput(node, i, *SmallVector_Node_ptr_2::op_index(dead_inputs, i as usize));
+                        Node::ReplaceInput(
+                            node,
+                            i,
+                            *<base_SmallVector_fb147<*mut Node, 2>>::op_index(dead_inputs, i as usize),
+                        );
                     }
                     Node::TrimInputCount(node, input_count);
                     Self::ChangeOp(
@@ -14093,8 +14113,8 @@ impl RepresentationSelector {
             } else {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
-                rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
+                rt::local!(dead_inputs, base_SmallVector_fb147<*mut Node, 2>);
+                <base_SmallVector_fb147<*mut Node, 2>>::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
@@ -14107,11 +14127,11 @@ impl RepresentationSelector {
                     while i < Operator::ValueInputCount(Node::op(node)) {
                         let input = Node::InputAt(node, i);
                         if Self::TypeOf(this, input).IsNone() {
-                            SmallVector_Node_ptr_2::push_back(dead_inputs, input);
+                            <base_SmallVector_fb147<*mut Node, 2>>::base_push_back_T_935c9(dead_inputs, input);
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
-                    let dead_input_count = SmallVector_Node_ptr_2::size(dead_inputs) as i32;
+                    let dead_input_count = <base_SmallVector_fb147<*mut Node, 2>>::size(dead_inputs) as i32;
                     if dead_input_count > 0 {
                         // This node is already unreachable, so handle it depending on
                         // control edge.
@@ -14127,7 +14147,11 @@ impl RepresentationSelector {
                             ReplaceEffectControlUses(node, unreachable, control_input);
                             // Now turn this node into a DeadValue.
                             for i in 0..dead_input_count {
-                                Node::ReplaceInput(node, i, *SmallVector_Node_ptr_2::op_index(dead_inputs, i as usize));
+                                Node::ReplaceInput(
+                                    node,
+                                    i,
+                                    *<base_SmallVector_fb147<*mut Node, 2>>::op_index(dead_inputs, i as usize),
+                                );
                             }
                             Node::TrimInputCount(node, dead_input_count);
                             Self::ChangeOp(
@@ -17787,7 +17811,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_1(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_1(this, node, machine_representation::kWord32, Type::Any());
             }
@@ -17801,7 +17825,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_1(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_1(this, node, machine_representation::kWord64, Type::Any());
             }
@@ -17809,7 +17833,7 @@ impl RepresentationSelector {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(node) {
                     Self::ProcessInput_1(this, node, i, UseInfo::Any());
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::SetOutput_1(this, node, LoadRepresentationOf(Node::op(node)).representation(), Type::Any());
             }
@@ -18077,7 +18101,7 @@ impl RepresentationSelector {
         let mut i = index.max(NodeProperties::FirstEffectIndex(node));
         while i < Node::InputCount(node) {
             Self::EnqueueInput_0(this, node, i, UseInfo::None_());
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -18095,7 +18119,7 @@ impl RepresentationSelector {
         let mut i = first_effect_index;
         while i < Node::InputCount(node) {
             Self::EnqueueInput_0(this, node, i, UseInfo::None_());
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

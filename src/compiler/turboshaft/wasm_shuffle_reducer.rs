@@ -13,7 +13,6 @@ use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator___has
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__iterator::wrap_iter::__Cr_op_eq_T_T_1f82b;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
@@ -23,16 +22,14 @@ use crate::lib::unordered_set::{unordered_set_2766, unordered_set_OpIndex_1ff8};
 use crate::src::base::iterator::{base_Reversed_T_104_278d1, iterator_range};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
-    SmallVector_DeinterleaveLoadCandidate_8, SmallVector_DeinterleaveLoadShuffle_8, SmallVector_DeinterleaveLoad_8,
-    SmallVector_DotCandidate_2, SmallVector_DotCandidate_4, SmallVector_NarrowShuffleCandidate_4,
-    SmallVector_ShuffleWindow_8_c37c, base_SmallVector_cb3a9, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
+    base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
 };
 use crate::src::codegen::machine_type::ElementSizeInBytes;
 use crate::src::common::globals::{kSimd128HalfSize, kSimd128Size};
 use crate::src::compiler::backend::simd_shuffle::{SimdShuffle, simd_shuffle_canonical_shuffle};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_WasmShuffleReducer, EmitProjectionReducer_44f1, GraphEmitter_922e,
-    ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_WasmShuffleReducer, EmitProjectionReducer_44f1,
+    GraphEmitter_922e, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::{Graph, Graph_OpIndexIterator};
@@ -60,8 +57,8 @@ use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    SmallZoneVector, SmallZoneVector_ShuffleWindow_8, ZoneUnorderedMap_909e, ZoneUnorderedMap_const_LoadOp_ptr_f9fd,
-    ZoneUnorderedSet_OpIndex, ZoneUnorderedSet_const_Operation_ptr, ZoneVector, ZoneVector_37e7,
+    SmallZoneVector, ZoneUnorderedMap_909e, ZoneUnorderedMap_const_LoadOp_ptr_f9fd, ZoneUnorderedSet_OpIndex,
+    ZoneUnorderedSet_const_Operation_ptr, ZoneVector, ZoneVector_37e7,
 };
 
 impl DemandedByteAnalysis {
@@ -748,7 +745,9 @@ impl WasmShuffleAnalyzer_Reduction {
                         rt::va!(binop_index.id()),
                     );
                 }
-                SmallVector_DotCandidate_2::base_clear_85319(&raw mut (*this).dot_candidates_);
+                <base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 2>>::base_clear_85319(
+                    &raw mut (*this).dot_candidates_,
+                );
                 return wasm_shuffle_analyzer_reduction_search_result::kAbort;
             }
             let shuffle_left = Operation::turboshaft_TryCast_const_1024_c504d::<
@@ -770,7 +769,7 @@ impl WasmShuffleAnalyzer_Reduction {
                         rt::va!(Graph::Index(Self::input_graph(this), &raw const (*binop).base.base.base).id()),
                     );
                 }
-                SmallVector_DotCandidate_2::emplace_back_OpIndex_V_Simd128_V_Simd128(
+                <base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 2>>::emplace_back_OpIndex_V_Simd128_V_Simd128(
                     &raw mut (*this).dot_candidates_,
                     &mut Graph::Index(Self::input_graph(this), &raw const (*binop).base.base.base),
                     &mut Simd128ShuffleOp::left(shuffle_left),
@@ -854,7 +853,7 @@ impl WasmShuffleAnalyzer {
         }
         let mut processed = Graph::block_count(Self::input_graph(this));
         while processed > 0 {
-            let block_index = BlockIndex::new_u32(processed.wrapping_sub(1));
+            let block_index = BlockIndex::new_u32(processed - 1);
             if (*v8_flags.p()).trace_wasm_simd_shuffle.to_bool() {
                 PrintF(c"BLOCK %d\n".as_ptr(), rt::va!(block_index.id()));
             }
@@ -874,7 +873,7 @@ impl WasmShuffleAnalyzer {
             DemandedByteAnalysis::Revisit(&raw mut (*this).demanded_byte_analysis_);
             // TODO(sparker): Reset the state after each block? Currently our testing
             // requires being able to look at demanded_bytes.
-            processed = processed.wrapping_sub(1);
+            processed -= 1;
         }
     }
 
@@ -1046,7 +1045,7 @@ pub unsafe fn GetWindows(
                 let input_begin = (shuffle_out_window.LowestInputByte() as i32 % kSimd128Size) as u8;
                 // InputDemanded will round up to the nearest power of two, so ensure that
                 // the range is still in-bounds.
-                if (input_begin as i32).wrapping_add(input_demanded.bytes() as i32) > kSimd128Size {
+                if input_begin as i32 + input_demanded.bytes() as i32 > kSimd128Size {
                     break 'next;
                 }
                 let shuffle_in_window = WasmShuffleAnalyzer_ShuffleWindow::new(shuffle_in, input_begin, input_demanded);
@@ -1226,13 +1225,13 @@ impl WasmShuffleAnalyzer {
                     if shuffle_out_window.InputRequiresShift() {
                         // shuffle_in needs to write the selected shuffle_in_demanded_bytes of
                         // bytes into its LSBs.
-                        SmallVector_ShuffleWindow_8_c37c::base_emplace_back_T_219_08e09(
+                        base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::base_emplace_back_T_219_08e09(
                             &raw mut (*this).shuffles_to_shift_.base,
                             &raw mut shuffle_in_window,
                         );
                         // shuffle_out.shuffle will need to be updated to read the modified
                         // shuffle_in.
-                        SmallVector_ShuffleWindow_8_c37c::base_emplace_back_T_219_08e09(
+                        base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::base_emplace_back_T_219_08e09(
                             &raw mut (*this).shuffles_to_read_shifted_.base,
                             &raw mut shuffle_out_window,
                         );
@@ -1323,7 +1322,7 @@ impl WasmShuffleAnalyzer {
         mut kind: Simd128LoadPairDeinterleaveOp_Kind,
     ) {
         if Self::CouldLoadPair(this, left, right) {
-            SmallVector_DeinterleaveLoadCandidate_8::emplace_back_Kind_ref_a845(
+            <base_SmallVector_fb147<WasmShuffleAnalyzer_DeinterleaveLoadCandidate, 8>>::emplace_back_Kind_ref_a845(
                 &raw mut (*this).deinterleave_load_candidates_,
                 &raw mut kind,
                 left,
@@ -1456,7 +1455,7 @@ impl WasmShuffleAnalyzer_ProcessShuffleOfLoads_Lambda {
         is_even: bool,
         kind: Simd128LoadPairDeinterleaveOp_Kind,
     ) {
-        <base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>>::push_back(
+        base_SmallVector_cb3a9::<*const Simd128ShuffleOp, 8>::push_back(
             shuffles as *mut base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>,
             (*this).shuffle,
         );
@@ -1506,7 +1505,7 @@ impl WasmShuffleAnalyzer {
         for i in 0..count as u32 {
             let index = *__Cr_array_b7f31::<u8, 16>::op_index_const(
                 &raw const (*shuffle).shuffle,
-                (start_index as u32).wrapping_add(i) as usize,
+                (start_index as u32 + i) as usize,
             );
             if InRange(index, side) {
                 max = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(
@@ -1651,14 +1650,14 @@ impl GetNarrowShuffleMask_Lambda<1> {
             let source_offset = if (source_lane as i32) < lanes_per_input {
                 source_lane as i32
             } else {
-                kSimd128Size.wrapping_add((source_lane as i32).wrapping_sub(lanes_per_input))
+                kSimd128Size + (source_lane as i32 - lanes_per_input)
             } as u8;
             let replacement_byte_offset = output_byte_offset.wrapping_add(output_lane);
             // Select each byte of the original lane.
             for byte in 0..1i32 {
                 *__Cr_array_b7f31::<u8, 16>::op_index(
                     (*this).replacement_mask,
-                    replacement_byte_offset.wrapping_add(byte) as usize,
+                    (replacement_byte_offset + byte) as usize,
                 ) = source_offset.wrapping_add(byte as u8);
             }
         }
@@ -1678,11 +1677,11 @@ impl GetNarrowShuffleMask_Lambda<2> {
             let source_lane = *__Cr_array_b7f31::<u8, 8>::op_index_const(lanes, output_lane as usize);
             // Second widened vector's indices start after the first's indices.
             let source_offset = if (source_lane as i32) < lanes_per_input {
-                (source_lane as i32).wrapping_mul(2)
+                source_lane as i32 * 2
             } else {
-                kSimd128Size.wrapping_add((source_lane as i32).wrapping_sub(lanes_per_input).wrapping_mul(2))
+                kSimd128Size + (source_lane as i32 - lanes_per_input) * 2
             } as u8;
-            let replacement_byte_offset = output_byte_offset.wrapping_add(output_lane.wrapping_mul(2));
+            let replacement_byte_offset = output_byte_offset.wrapping_add(output_lane * 2);
             // Select each byte of the original lane.
             for byte in 0..2i32 {
                 *__Cr_array_b7f31::<u8, 16>::op_index(
@@ -1763,7 +1762,7 @@ impl WasmShuffleAnalyzer {
             }
             GetNarrowShuffleMask_2(&raw const lower_mask, &raw const upper_mask)
         };
-        SmallVector_NarrowShuffleCandidate_4::push_back(
+        <base_SmallVector_fb147<WasmShuffleAnalyzer_NarrowShuffleCandidate, 4>>::base_push_back_T_935c9(
             &raw mut (*this).narrow_shuffle_candidates_,
             WasmShuffleAnalyzer_NarrowShuffleCandidate {
                 narrow: Graph::Index(Self::input_graph(this), &raw const (*binop).base.base.base),
@@ -1852,7 +1851,7 @@ impl DemandedBytes {
 
     #[inline]
     pub unsafe fn LowFromMaxShuffleIndex(index: u8) -> Self {
-        Self::Low_u8(bit_ceil_u8(1i32.wrapping_add(index as i32 % kSimd128Size) as u8))
+        Self::Low_u8(bit_ceil_u8((1 + index as i32 % kSimd128Size) as u8))
     }
 
     /// Halve the number of demanded low bytes, to a limit.
@@ -2130,8 +2129,8 @@ pub struct WasmShuffleAnalyzer {
     pub input_graph_: *const Graph,
     pub demanded_byte_analysis_: DemandedByteAnalysis,
     pub use_map_: *mut Simd128UseMap,
-    pub shuffles_to_shift_: SmallZoneVector_ShuffleWindow_8,
-    pub shuffles_to_read_shifted_: SmallZoneVector_ShuffleWindow_8,
+    pub shuffles_to_shift_: SmallZoneVector<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+    pub shuffles_to_read_shifted_: SmallZoneVector<WasmShuffleAnalyzer_ShuffleWindow, 8>,
     pub load_lane_candidates_: ZoneUnorderedMap_const_LoadOp_ptr_f9fd,
     pub load_lanes_: ZoneUnorderedMap_909e,
     pub even_64x2_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
@@ -2142,10 +2141,10 @@ pub struct WasmShuffleAnalyzer {
     pub odd_16x8_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
     pub even_8x16_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
     pub odd_8x16_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
-    pub deinterleave_load_candidates_: SmallVector_DeinterleaveLoadCandidate_8,
+    pub deinterleave_load_candidates_: base_SmallVector_fb147<WasmShuffleAnalyzer_DeinterleaveLoadCandidate, 8>,
     pub dot_candidate_nodes_: ZoneUnorderedSet_OpIndex,
-    pub dot_candidates_: SmallVector_DotCandidate_4,
-    pub narrow_shuffle_candidates_: SmallVector_NarrowShuffleCandidate_4,
+    pub dot_candidates_: base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 4>,
+    pub narrow_shuffle_candidates_: base_SmallVector_fb147<WasmShuffleAnalyzer_NarrowShuffleCandidate, 4>,
 }
 
 impl rt::Destroy for WasmShuffleAnalyzer {
@@ -2156,10 +2155,16 @@ impl rt::Destroy for WasmShuffleAnalyzer {
 impl WasmShuffleAnalyzer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_NarrowShuffleCandidate_4::base_dtor_3888b(&raw mut (*this).narrow_shuffle_candidates_);
-        SmallVector_DotCandidate_4::base_dtor_3888b(&raw mut (*this).dot_candidates_);
+        <base_SmallVector_fb147<WasmShuffleAnalyzer_NarrowShuffleCandidate, 4>>::base_dtor_3888b(
+            &raw mut (*this).narrow_shuffle_candidates_,
+        );
+        <base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 4>>::base_dtor_3888b(
+            &raw mut (*this).dot_candidates_,
+        );
         ZoneUnorderedSet_OpIndex::dtor(&raw mut (*this).dot_candidate_nodes_);
-        SmallVector_DeinterleaveLoadCandidate_8::base_dtor_3888b(&raw mut (*this).deinterleave_load_candidates_);
+        <base_SmallVector_fb147<WasmShuffleAnalyzer_DeinterleaveLoadCandidate, 8>>::base_dtor_3888b(
+            &raw mut (*this).deinterleave_load_candidates_,
+        );
         ZoneUnorderedMap_909e::internal_dtor_01029(&raw mut (*this).load_lanes_);
         ZoneUnorderedMap_const_LoadOp_ptr_f9fd::internal_dtor_01029(&raw mut (*this).load_lane_candidates_);
         DemandedByteAnalysis::dtor(&raw mut (*this).demanded_byte_analysis_);
@@ -2248,7 +2253,7 @@ pub struct WasmShuffleAnalyzer_ShuffleWindow_ReadShifted_Lambda {
 impl WasmShuffleAnalyzer_ShuffleWindow_ReadShifted_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, original: u8) -> i32 {
-        (*(*this).base as i32).wrapping_add(original as i32).wrapping_sub(*(*this).input_lsb as i32)
+        *(*this).base as i32 + original as i32 - *(*this).input_lsb as i32
     }
 }
 
@@ -2276,7 +2281,7 @@ impl WasmShuffleAnalyzer_ShuffleWindow {
     /// Pointer to the past-the-end element of the window.
     #[inline]
     pub unsafe fn end(self) -> *const u8 {
-        if (self.begin_index() as i32).wrapping_add(self.OutputDemanded().bytes() as i32) >= kSimd128Size {
+        if self.begin_index() as i32 + self.OutputDemanded().bytes() as i32 >= kSimd128Size {
             return __Cr_array_b7f31::<u8, 16>::data_const(&raw const (*self.shuffle()).shuffle)
                 .offset(kSimd128Size as isize);
         }
@@ -2325,7 +2330,7 @@ pub struct WasmShuffleAnalyzer_Reduction {
     /// are: I32x4Add, I32x4DotI8x16S and Phis.
     pub nodes_: ZoneUnorderedSet_OpIndex,
     /// The list of candidates that this search discovers.
-    pub dot_candidates_: SmallVector_DotCandidate_2,
+    pub dot_candidates_: base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 2>,
 }
 
 pub type WasmShuffleAnalyzer_Reduction_SearchResult = i32;
@@ -2346,8 +2351,8 @@ impl WasmShuffleAnalyzer {
         node: OpIndex,
     ) -> __Cr_optional_15d95<WasmShuffleAnalyzer_DotCandidate> {
         for candidate in rt::each(
-            SmallVector_DotCandidate_4::begin(&raw mut (*this).dot_candidates_),
-            SmallVector_DotCandidate_4::end(&raw mut (*this).dot_candidates_),
+            <base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 4>>::begin(&raw mut (*this).dot_candidates_),
+            <base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 4>>::end(&raw mut (*this).dot_candidates_),
         ) {
             if (*candidate).dot.op_eq(node) {
                 return __Cr_optional_15d95::<WasmShuffleAnalyzer_DotCandidate>::__Cr_new_T_389_124fd(*candidate);
@@ -2362,8 +2367,12 @@ impl WasmShuffleAnalyzer {
         node: OpIndex,
     ) -> __Cr_optional_15d95<WasmShuffleAnalyzer_NarrowShuffleCandidate> {
         for candidate in rt::each(
-            SmallVector_NarrowShuffleCandidate_4::begin_const(&raw const (*this).narrow_shuffle_candidates_),
-            SmallVector_NarrowShuffleCandidate_4::end_const(&raw const (*this).narrow_shuffle_candidates_),
+            <base_SmallVector_fb147<WasmShuffleAnalyzer_NarrowShuffleCandidate, 4>>::begin_const(
+                &raw const (*this).narrow_shuffle_candidates_,
+            ),
+            <base_SmallVector_fb147<WasmShuffleAnalyzer_NarrowShuffleCandidate, 4>>::end_const(
+                &raw const (*this).narrow_shuffle_candidates_,
+            ),
         ) {
             if (*candidate).narrow.op_eq(node) {
                 return __Cr_optional_15d95::<WasmShuffleAnalyzer_NarrowShuffleCandidate>::__Cr_new_T_389_bd653(
@@ -2380,11 +2389,11 @@ impl WasmShuffleAnalyzer {
         (*this).input_graph_ = input_graph;
         DemandedByteAnalysis::ctor(&raw mut (*this).demanded_byte_analysis_, (*this).phase_zone_, (*this).input_graph_);
         (*this).use_map_ = std::ptr::null_mut::<Simd128UseMap>();
-        SmallZoneVector_ShuffleWindow_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<WasmShuffleAnalyzer_ShuffleWindow, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).shuffles_to_shift_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_ShuffleWindow_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<WasmShuffleAnalyzer_ShuffleWindow, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).shuffles_to_read_shifted_,
             (*this).phase_zone_,
         );
@@ -2394,44 +2403,46 @@ impl WasmShuffleAnalyzer {
             0,
         );
         ZoneUnorderedMap_909e::ctor_Zone_ptr(&raw mut (*this).load_lanes_, (*this).phase_zone_, 0);
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_64x2_shuffles_,
             (*this).phase_zone_,
         );
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_64x2_shuffles_,
             (*this).phase_zone_,
         );
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_32x4_shuffles_,
             (*this).phase_zone_,
         );
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_32x4_shuffles_,
             (*this).phase_zone_,
         );
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_16x8_shuffles_,
             (*this).phase_zone_,
         );
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_16x8_shuffles_,
             (*this).phase_zone_,
         );
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_8x16_shuffles_,
             (*this).phase_zone_,
         );
-        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+        SmallZoneVector::<*const Simd128ShuffleOp, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_8x16_shuffles_,
             (*this).phase_zone_,
         );
-        SmallVector_DeinterleaveLoadCandidate_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <base_SmallVector_fb147<WasmShuffleAnalyzer_DeinterleaveLoadCandidate, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).deinterleave_load_candidates_,
         );
         ZoneUnorderedSet_OpIndex::ctor(&raw mut (*this).dot_candidate_nodes_, (*this).phase_zone_, 0);
-        SmallVector_DotCandidate_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).dot_candidates_);
-        SmallVector_NarrowShuffleCandidate_4::ctor::<{ base_kInlineSize_b0ac7 }>(
+        <base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(
+            &raw mut (*this).dot_candidates_,
+        );
+        <base_SmallVector_fb147<WasmShuffleAnalyzer_NarrowShuffleCandidate, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(
             &raw mut (*this).narrow_shuffle_candidates_,
         );
     }
@@ -2439,12 +2450,20 @@ impl WasmShuffleAnalyzer {
     #[inline]
     pub unsafe fn ShouldReduce(this: *const Self) -> bool {
         !ZoneVector_37e7::empty(DemandedByteAnalysis::demanded_bytes(&raw const (*this).demanded_byte_analysis_))
-            || !SmallVector_DotCandidate_4::empty(&raw const (*this).dot_candidates_)
-            || !SmallVector_NarrowShuffleCandidate_4::empty(&raw const (*this).narrow_shuffle_candidates_)
-            || !SmallVector_DeinterleaveLoadCandidate_8::empty(&raw const (*this).deinterleave_load_candidates_)
+            || !<base_SmallVector_fb147<WasmShuffleAnalyzer_DotCandidate, 4>>::empty(&raw const (*this).dot_candidates_)
+            || !<base_SmallVector_fb147<WasmShuffleAnalyzer_NarrowShuffleCandidate, 4>>::empty(
+                &raw const (*this).narrow_shuffle_candidates_,
+            )
+            || !<base_SmallVector_fb147<WasmShuffleAnalyzer_DeinterleaveLoadCandidate, 8>>::empty(
+                &raw const (*this).deinterleave_load_candidates_,
+            )
             || !unordered_map_const_LoadOp_ptr_bb07::empty(&raw const (*this).load_lane_candidates_.base)
-            || !SmallVector_ShuffleWindow_8_c37c::empty(&raw const (*this).shuffles_to_read_shifted_.base)
-            || !SmallVector_ShuffleWindow_8_c37c::empty(&raw const (*this).shuffles_to_shift_.base)
+            || !base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::empty(
+                &raw const (*this).shuffles_to_read_shifted_.base,
+            )
+            || !base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::empty(
+                &raw const (*this).shuffles_to_shift_.base,
+            )
     }
 
     #[inline]
@@ -2457,8 +2476,8 @@ impl WasmShuffleAnalyzer {
         let range_1 = Self::ops_to_reduce(this);
         for at_1 in rt::each(ZoneVector_37e7::begin_const(range_1), ZoneVector_37e7::end_const(range_1)) {
             let parts = at_1;
-            let narrow_op = __Cr_get_T_604_b0417::<*const Operation, DemandedBytes>(parts);
-            let bytes = __Cr_get_T_604_94f2d::<*const Operation, DemandedBytes>(parts);
+            let narrow_op = &raw const (*parts).first;
+            let bytes = &raw const (*parts).second;
             if op == *narrow_op {
                 return *bytes;
             }
@@ -2518,8 +2537,12 @@ impl WasmShuffleAnalyzer {
         shuffle: *const Simd128ShuffleOp,
     ) -> *const WasmShuffleAnalyzer_ShuffleWindow {
         for window in rt::each(
-            SmallVector_ShuffleWindow_8_c37c::begin_const(&raw const (*this).shuffles_to_shift_.base),
-            SmallVector_ShuffleWindow_8_c37c::end_const(&raw const (*this).shuffles_to_shift_.base),
+            base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::begin_const(
+                &raw const (*this).shuffles_to_shift_.base,
+            ),
+            base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::end_const(
+                &raw const (*this).shuffles_to_shift_.base,
+            ),
         ) {
             if (*window).shuffle() == shuffle {
                 return window;
@@ -2534,13 +2557,16 @@ impl WasmShuffleAnalyzer {
     }
 
     #[inline]
-    pub unsafe fn shuffles_to_shift(this: *const Self) -> *const SmallZoneVector_ShuffleWindow_8 {
+    pub unsafe fn shuffles_to_shift(this: *const Self) -> *const SmallZoneVector<WasmShuffleAnalyzer_ShuffleWindow, 8> {
         &raw const (*this).shuffles_to_shift_
     }
 
     #[inline]
-    pub unsafe fn shuffles_to_read_shifted(ret: *mut SmallZoneVector_ShuffleWindow_8, this: *const Self) {
-        SmallZoneVector_ShuffleWindow_8::ctor_SmallZoneVector_ShuffleWindow_8_ref(
+    pub unsafe fn shuffles_to_read_shifted(
+        ret: *mut SmallZoneVector<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+        this: *const Self,
+    ) {
+        SmallZoneVector::<WasmShuffleAnalyzer_ShuffleWindow, 8>::ctor_SmallZoneVector_ShuffleWindow_8_ref(
             ret,
             &raw const (*this).shuffles_to_read_shifted_,
         );
@@ -2557,10 +2583,10 @@ impl WasmShuffleAnalyzer {
         shuffles: *const SmallZoneVector<*const Simd128ShuffleOp, 8>,
     ) -> __Cr_optional_15d95<*const Simd128ShuffleOp> {
         for shuffle in rt::values(
-            <base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>>::begin_const(
+            base_SmallVector_cb3a9::<*const Simd128ShuffleOp, 8>::begin_const(
                 shuffles as *const base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>,
             ),
-            <base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>>::end_const(
+            base_SmallVector_cb3a9::<*const Simd128ShuffleOp, 8>::end_const(
                 shuffles as *const base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>,
             ),
         ) {
@@ -2585,8 +2611,8 @@ impl WasmShuffleAnalyzer {
 pub struct WasmShuffleReducer_c6d1 {
     pub base: EmitProjectionReducer_44f1,
     pub analyzer_: *mut WasmShuffleAnalyzer,
-    pub combined_loads_: SmallVector_DeinterleaveLoad_8,
-    pub deinterleave_load_shuffles_: SmallVector_DeinterleaveLoadShuffle_8,
+    pub combined_loads_: base_SmallVector_fb147<WasmShuffleReducer_c6d1_DeinterleaveLoad, 8>,
+    pub deinterleave_load_shuffles_: base_SmallVector_fb147<WasmShuffleReducer_c6d1_DeinterleaveLoadShuffle, 8>,
 }
 
 impl WasmShuffleReducer_c6d1 {
@@ -2594,22 +2620,28 @@ impl WasmShuffleReducer_c6d1 {
     pub unsafe fn ctor(this: *mut Self) {
         EmitProjectionReducer_44f1::turboshaft_ctor_e756c(this as *mut EmitProjectionReducer_44f1);
         (*this).analyzer_ = std::ptr::null_mut::<WasmShuffleAnalyzer>();
-        SmallVector_DeinterleaveLoad_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).combined_loads_);
-        SmallVector_DeinterleaveLoadShuffle_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <base_SmallVector_fb147<WasmShuffleReducer_c6d1_DeinterleaveLoad, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).combined_loads_,
+        );
+        <base_SmallVector_fb147<WasmShuffleReducer_c6d1_DeinterleaveLoadShuffle, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).deinterleave_load_shuffles_,
         );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_DeinterleaveLoadShuffle_8::base_dtor_3888b(&raw mut (*this).deinterleave_load_shuffles_);
-        SmallVector_DeinterleaveLoad_8::base_dtor_3888b(&raw mut (*this).combined_loads_);
+        <base_SmallVector_fb147<WasmShuffleReducer_c6d1_DeinterleaveLoadShuffle, 8>>::base_dtor_3888b(
+            &raw mut (*this).deinterleave_load_shuffles_,
+        );
+        <base_SmallVector_fb147<WasmShuffleReducer_c6d1_DeinterleaveLoad, 8>>::base_dtor_3888b(
+            &raw mut (*this).combined_loads_,
+        );
         EmitProjectionReducer_44f1::turboshaft_dtor_1f635(this as *mut EmitProjectionReducer_44f1);
     }
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_WasmShuffleReducer {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_WasmShuffleReducer
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_WasmShuffleReducer
     }
 
     #[inline]
@@ -2751,8 +2783,7 @@ impl WasmShuffleReducer_c6d1 {
                 Simd128ShuffleOp::right(shuffle),
                 -1,
             );
-            let mut shuffle_bytes =
-                __Cr_array_b7f31::<u8, 16> { __elems_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+            let mut shuffle_bytes = __Cr_array_b7f31::<u8, 16> { __elems_: [0; 16] };
             __Cr_copy_T_T_T_128_0edff::<u8>(
                 __Cr_array_b7f31::<u8, 16>::begin_const(&raw const (*shuffle).shuffle),
                 __Cr_array_b7f31::<u8, 16>::end_const(&raw const (*shuffle).shuffle),
@@ -2764,11 +2795,15 @@ impl WasmShuffleReducer_c6d1 {
             // For the shuffles that have shifted shuffles as operands, we need to
             // update the shuffle to read from the LSBs.
             {
-                rt::local!(range_1, SmallZoneVector_ShuffleWindow_8);
+                rt::local!(range_1, SmallZoneVector<WasmShuffleAnalyzer_ShuffleWindow, 8>);
                 WasmShuffleAnalyzer::shuffles_to_read_shifted(range_1, (*this).analyzer_);
                 for shuffle_window in rt::each(
-                    SmallVector_ShuffleWindow_8_c37c::begin_const(range_1 as *const SmallVector_ShuffleWindow_8_c37c),
-                    SmallVector_ShuffleWindow_8_c37c::end_const(range_1 as *const SmallVector_ShuffleWindow_8_c37c),
+                    base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::begin_const(
+                        range_1 as *const base_SmallVector_cb3a9<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+                    ),
+                    base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::end_const(
+                        range_1 as *const base_SmallVector_cb3a9<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+                    ),
                 ) {
                     if (*shuffle_window).shuffle() == shuffle {
                         // Update the shuffle bytes to read the shifted input.
@@ -2784,8 +2819,12 @@ impl WasmShuffleReducer_c6d1 {
             // shuffle of an outer one.
             let range_2 = WasmShuffleAnalyzer::shuffles_to_shift((*this).analyzer_);
             for shuffle_window in rt::each(
-                SmallVector_ShuffleWindow_8_c37c::begin_const(range_2 as *const SmallVector_ShuffleWindow_8_c37c),
-                SmallVector_ShuffleWindow_8_c37c::end_const(range_2 as *const SmallVector_ShuffleWindow_8_c37c),
+                base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::begin_const(
+                    range_2 as *const base_SmallVector_cb3a9<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+                ),
+                base_SmallVector_cb3a9::<WasmShuffleAnalyzer_ShuffleWindow, 8>::end_const(
+                    range_2 as *const base_SmallVector_cb3a9<WasmShuffleAnalyzer_ShuffleWindow, 8>,
+                ),
             ) {
                 if (*shuffle_window).shuffle() == shuffle {
                     (*shuffle_window).Shift(&raw mut shuffle_bytes);

@@ -23,12 +23,35 @@ pub const kHasIndependentSimd128Regs: bool = kFPAliasing == aliasing_kind::kInde
 pub type RegClass = u8;
 pub const kGpReg: RegClass = 0;
 pub const kFpReg: RegClass = 1;
-pub const kNoReg: RegClass =
-    (kFpReg as i32 + 1 + kNeedI64RegPair as i32 + kNeedS128RegPair as i32 + kHasIndependentSimd128Regs as i32) as u8;
-pub const kSimd128Reg: RegClass = if kHasIndependentSimd128Regs { (kFpReg as i32 + 1) as u8 } else { kNoReg };
-pub const kGpRegPair: RegClass = if kNeedI64RegPair { (kFpReg as i32 + 1) as u8 } else { kNoReg };
+pub const kNoReg: RegClass = kFpReg
+    .wrapping_add(1)
+    .wrapping_add(kNeedI64RegPair as u8)
+    .wrapping_add(kNeedS128RegPair as u8)
+    .wrapping_add(kHasIndependentSimd128Regs as u8);
+pub const kSimd128Reg: RegClass = if kHasIndependentSimd128Regs { kFpReg.wrapping_add(1) } else { kNoReg };
+pub const kGpRegPair: RegClass = if kNeedI64RegPair { kFpReg.wrapping_add(1) } else { kNoReg };
 pub const kFpRegPair: RegClass =
-    if kNeedS128RegPair { (kFpReg as i32 + 1 + kNeedI64RegPair as i32) as u8 } else { kNoReg };
+    if kNeedS128RegPair { kFpReg.wrapping_add(1).wrapping_add(kNeedI64RegPair as u8) } else { kNoReg };
+
+const _: () = assert!(
+    !kHasIndependentSimd128Regs || (kGpRegPair as i32 == kNoReg as i32 && kFpRegPair as i32 == kNoReg as i32),
+    "If simd128 registers are independent, no reg pairs exist"
+);
+
+const _: () = assert!(
+    kNeedI64RegPair as i32 == (kGpRegPair as i32 != kNoReg as i32) as i32,
+    "kGpRegPair equals kNoReg if unused"
+);
+
+const _: () = assert!(
+    kNeedS128RegPair as i32 == (kFpRegPair as i32 != kNoReg as i32) as i32,
+    "kFpRegPair equals kNoReg if unused"
+);
+
+const _: () = assert!(
+    kHasIndependentSimd128Regs as i32 == (kSimd128Reg as i32 != kNoReg as i32) as i32,
+    "kSimd128Reg equals kNoReg if unused"
+);
 
 pub type RegPairHalf = u8;
 pub const kLowWord: RegPairHalf = 0;
@@ -108,6 +131,8 @@ pub const kBitsPerGpRegCode: i32 = 4;
 
 pub const kBitsPerFpRegCode: i32 = 3;
 
+const _: () = assert!(2 * kBitsPerGpRegCode >= kBitsPerFpRegCode, "encoding for gp pair and fp pair collides");
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffRegister {
@@ -120,7 +145,7 @@ impl LiftoffRegister {
 
     #[inline]
     pub unsafe fn new_XMMRegister(reg: XMMRegister) -> Self {
-        Self::new(kAfterMaxLiftoffGpRegCode.wrapping_add(reg.base.code() as i32) as u8)
+        Self::new((kAfterMaxLiftoffGpRegCode + reg.base.code() as i32) as u8)
     }
 
     #[inline]
@@ -168,7 +193,7 @@ impl LiftoffRegister {
     #[inline]
     pub unsafe fn ForPair(low: Register, high: Register) -> Self {
         let combined_code = (low.base.code() as i32
-            | (high.base.code() as i32).wrapping_shl(kBitsPerGpRegCode as u32)
+            | ((high.base.code() as i32) << kBitsPerGpRegCode)
             | (1 << (2 * kBitsPerGpRegCode))) as u8;
         Self::new(combined_code)
     }
@@ -238,8 +263,7 @@ impl LiftoffRegister {
     #[inline]
     pub unsafe fn high_gp(self) -> Register {
         RegisterBase::<Register>::internal_from_code_i8_468cf(
-            ((self.code_ as i32).wrapping_shr(kBitsPerGpRegCode as u32) & LiftoffRegister_high_gp_kCodeMask as i32)
-                as i8,
+            ((self.code_ as i32 >> kBitsPerGpRegCode) & LiftoffRegister_high_gp_kCodeMask as i32) as i8,
         )
     }
 }
@@ -272,16 +296,12 @@ impl LiftoffRegister {
 
     #[inline]
     pub unsafe fn fp(self) -> XMMRegister {
-        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
-            (self.code_ as i32).wrapping_sub(kAfterMaxLiftoffGpRegCode) as i8,
-        )
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e((self.code_ as i32 - kAfterMaxLiftoffGpRegCode) as i8)
     }
 
     #[inline]
     pub unsafe fn simd128(self) -> XMMRegister {
-        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
-            (self.code_ as i32).wrapping_sub(kAfterMaxLiftoffFpRegCode) as i8,
-        )
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e((self.code_ as i32 - kAfterMaxLiftoffFpRegCode) as i8)
     }
 
     #[inline]

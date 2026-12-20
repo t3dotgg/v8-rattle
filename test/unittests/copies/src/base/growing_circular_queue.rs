@@ -137,7 +137,7 @@ impl base_GrowingCircularQueue_213cd<unique_ptr_i32> {
     pub unsafe fn base_Grow_31765(this: *mut Self) {
         if (*this).buffer_.is_null() {
             (*this).buffer_ = allocator::<unique_ptr_i32>::__Cr_allocate_usize_4c8a3(
-                this as *mut allocator<unique_ptr_i32>,
+                &raw mut (*this).buffer_ as *mut allocator<unique_ptr_i32>,
                 kInitialCapacity,
             );
             (*this).buffer_end_ = (*this).buffer_.add(kInitialCapacity);
@@ -149,14 +149,14 @@ impl base_GrowingCircularQueue_213cd<unique_ptr_i32> {
         rt::check!(_cmp, V8_Fatal, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
         let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
         let new_buffer = allocator::<unique_ptr_i32>::__Cr_allocate_usize_4c8a3(
-            this as *mut allocator<unique_ptr_i32>,
+            &raw mut (*this).buffer_ as *mut allocator<unique_ptr_i32>,
             new_capacity,
         );
         let mid = uninitialized_move_b6d6((*this).head_, (*this).buffer_end_, new_buffer);
         (*this).tail_ = uninitialized_move_b6d6((*this).buffer_, (*this).head_, mid);
         destroy_unique_ptr_i32_ptr((*this).buffer_, (*this).buffer_end_);
         allocator::<unique_ptr_i32>::__Cr_deallocate_T_usize_9d1a1(
-            this as *mut allocator<unique_ptr_i32>,
+            &raw mut (*this).buffer_ as *mut allocator<unique_ptr_i32>,
             (*this).buffer_,
             old_capacity,
         );
@@ -181,7 +181,7 @@ impl base_GrowingCircularQueue_213cd<unique_ptr_i32> {
     pub unsafe fn base_FreeStorage_4593c(this: *mut Self) {
         Self::DestroyElements(this);
         allocator::<unique_ptr_i32>::__Cr_deallocate_T_usize_9d1a1(
-            this as *mut allocator<unique_ptr_i32>,
+            &raw mut (*this).buffer_ as *mut allocator<unique_ptr_i32>,
             (*this).buffer_,
             Self::capacity(this),
         );
@@ -239,8 +239,10 @@ impl base_GrowingCircularQueue_213cd<i32> {
     #[inline]
     pub unsafe fn base_Grow_a6f75(this: *mut Self) {
         if (*this).buffer_.is_null() {
-            (*this).buffer_ =
-                allocator::<i32>::__Cr_allocate_usize_4c8a3(this as *mut allocator<i32>, kInitialCapacity);
+            (*this).buffer_ = allocator::<i32>::__Cr_allocate_usize_4c8a3(
+                &raw mut (*this).buffer_ as *mut allocator<i32>,
+                kInitialCapacity,
+            );
             (*this).buffer_end_ = (*this).buffer_.add(kInitialCapacity);
             (*this).tail_ = (*this).buffer_;
             return;
@@ -249,10 +251,15 @@ impl base_GrowingCircularQueue_213cd<i32> {
         let _cmp = CmpLEImpl_usize_usize(old_capacity, usize::MAX / 2);
         rt::check!(_cmp, V8_Fatal, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
         let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
-        let new_buffer = allocator::<i32>::__Cr_allocate_usize_4c8a3(this as *mut allocator<i32>, new_capacity);
+        let new_buffer =
+            allocator::<i32>::__Cr_allocate_usize_4c8a3(&raw mut (*this).buffer_ as *mut allocator<i32>, new_capacity);
         let mid = __Cr_uninitialized_move_T_T_T_263_ec7d7::<i32>((*this).head_, (*this).buffer_end_, new_buffer);
         (*this).tail_ = __Cr_uninitialized_move_T_T_T_263_ec7d7::<i32>((*this).buffer_, (*this).head_, mid);
-        allocator::<i32>::__Cr_deallocate_T_usize_9d1a1(this as *mut allocator<i32>, (*this).buffer_, old_capacity);
+        allocator::<i32>::__Cr_deallocate_T_usize_9d1a1(
+            &raw mut (*this).buffer_ as *mut allocator<i32>,
+            (*this).buffer_,
+            old_capacity,
+        );
         (*this).buffer_ = new_buffer;
         (*this).buffer_end_ = new_buffer.add(new_capacity);
         (*this).head_ = new_buffer;
@@ -261,7 +268,7 @@ impl base_GrowingCircularQueue_213cd<i32> {
     #[inline(never)]
     pub unsafe fn base_FreeStorage_96066(this: *mut Self) {
         allocator::<i32>::__Cr_deallocate_T_usize_9d1a1(
-            this as *mut allocator<i32>,
+            &raw mut (*this).buffer_ as *mut allocator<i32>,
             (*this).buffer_,
             Self::capacity(this),
         );

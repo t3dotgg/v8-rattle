@@ -63,6 +63,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, Ma
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
+use rt::offset_of;
 
 // In official builds we drop the message in CHECK_WITH_MSG so we cannot check
 // for it in these tests.
@@ -222,14 +223,14 @@ impl BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -379,14 +380,14 @@ impl BytecodeVerifierTest_JumpToInvalidOffset_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kJump, 0xff] as *const [u8; 2] as *const u8, __size_: 2 },
         );
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -580,7 +581,7 @@ impl BytecodeVerifierTest_JumpToNegativeOffset_Test {
         // kJumpLoop takes an unsigned operand, but the jump is backwards.
         // JumpLoop 0x80 -> target = current - 0x80.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kJumpLoop, 0x80] as *const [u8; 2] as *const u8,
@@ -590,7 +591,7 @@ impl BytecodeVerifierTest_JumpToNegativeOffset_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -782,7 +783,7 @@ impl BytecodeVerifierTest_JumpToMisalignedOffset_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kJump, 1, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -792,7 +793,7 @@ impl BytecodeVerifierTest_JumpToMisalignedOffset_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -993,7 +994,7 @@ impl BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test {
         // processed). This would then lead to invalid machine code. As such, we rely
         // on the bytecode verifier to forbid such jumps.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kJump, 0, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -1003,7 +1004,7 @@ impl BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1208,7 +1209,7 @@ impl BytecodeVerifierTest_SwitchToInvalidOffset_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -1224,7 +1225,7 @@ impl BytecodeVerifierTest_SwitchToInvalidOffset_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1421,7 +1422,7 @@ impl BytecodeVerifierTest_SwitchToMisalignedOffset_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -1437,7 +1438,7 @@ impl BytecodeVerifierTest_SwitchToMisalignedOffset_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1629,7 +1630,7 @@ impl BytecodeVerifierTest_JumpConstantToInvalidIndex_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kJumpConstant, 0xff] as *const [u8; 2] as *const u8,
@@ -1639,7 +1640,7 @@ impl BytecodeVerifierTest_JumpConstantToInvalidIndex_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -1848,7 +1849,7 @@ impl BytecodeVerifierTest_JumpConstantToNonSmi_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kJumpConstant, 0] as *const [u8; 2] as *const u8,
@@ -1858,7 +1859,7 @@ impl BytecodeVerifierTest_JumpConstantToNonSmi_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2050,7 +2051,7 @@ impl BytecodeVerifierTest_SwitchToInvalidIndex_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -2066,7 +2067,7 @@ impl BytecodeVerifierTest_SwitchToInvalidIndex_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2273,7 +2274,7 @@ impl BytecodeVerifierTest_SwitchToNonSmi_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -2289,7 +2290,7 @@ impl BytecodeVerifierTest_SwitchToNonSmi_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2491,14 +2492,14 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test {
             HandlerTable::SetRangeData(table, 0, 0);
         }
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2685,7 +2686,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kLdaZero, bytecode::kReturn] as *const [u8; 2] as *const u8,
@@ -2716,7 +2717,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test {
         }
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -2902,7 +2903,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kLdaZero, bytecode::kReturn] as *const [u8; 2] as *const u8,
@@ -2932,7 +2933,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test {
         }
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3119,7 +3120,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kLdaZero, bytecode::kReturn] as *const [u8; 2] as *const u8,
@@ -3149,7 +3150,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test {
         }
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3354,14 +3355,14 @@ impl BytecodeVerifierTest_HandlerTableEntryWithNegativeRange_Test {
             HandlerTable::SetRangeData(table, 0, 0);
         }
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3566,14 +3567,14 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Test {
             HandlerTable::SetRangeData(table, 0, 0);
         }
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3780,7 +3781,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test {
         // kLdaConstant takes 1 operand (1 byte), so it is 2 bytes long.
         // Offset 1 is inside the instruction.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kLdaConstant, 0, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -3790,7 +3791,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -3986,7 +3987,7 @@ impl BytecodeVerifierTest_StackStoreOutOfBounds_Test {
         );
         // Star0 writes to register 0.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kStar0, bytecode::kReturn] as *const [u8; 2] as *const u8,
@@ -3998,7 +3999,7 @@ impl BytecodeVerifierTest_StackStoreOutOfBounds_Test {
         let kFrameSize: i32 = 0;
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -4192,7 +4193,7 @@ impl BytecodeVerifierTest_RegisterLoadOutOfBounds_Test {
         // Ldar register 100. (Frame size 0 means 0 registers).
         let reg_operand = Register::new(100).ToOperand() as u8;
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kLdar, reg_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -4203,7 +4204,7 @@ impl BytecodeVerifierTest_RegisterLoadOutOfBounds_Test {
         let kFrameSize: i32 = 0;
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -4397,7 +4398,7 @@ impl BytecodeVerifierTest_ParameterLoadOutOfBounds_Test {
         // Ldar parameter 2. (Parameter count 2 means 0,1 valid).
         let param_operand = Register::FromParameterIndex(2).ToOperand() as u8;
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kLdar, param_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -4409,7 +4410,7 @@ impl BytecodeVerifierTest_ParameterLoadOutOfBounds_Test {
         let kParameterCount = kJSArgcReceiverSlots;
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -4605,7 +4606,7 @@ impl BytecodeVerifierTest_ParameterLoadSpecialRegister_Test {
         {
             let reg_operand = Register::current_context().ToOperand() as u8;
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[bytecode::kLdar, reg_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -4615,7 +4616,7 @@ impl BytecodeVerifierTest_ParameterLoadSpecialRegister_Test {
             let _kRawBytes = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_1, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -4638,7 +4639,7 @@ impl BytecodeVerifierTest_ParameterLoadSpecialRegister_Test {
         {
             let reg_operand = Register::feedback_vector().ToOperand() as u8;
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[bytecode::kLdar, reg_operand, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -4648,7 +4649,7 @@ impl BytecodeVerifierTest_ParameterLoadSpecialRegister_Test {
             let _kRawBytes_2 = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_2, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_2.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_2.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -4842,7 +4843,7 @@ impl BytecodeVerifierTest_InvalidWideBytecode_Test {
         );
         // Star0 cannot be scaled.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kWide, bytecode::kStar0, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -4852,7 +4853,7 @@ impl BytecodeVerifierTest_InvalidWideBytecode_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5045,7 +5046,7 @@ impl BytecodeVerifierTest_InvalidExtraWideBytecode_Test {
         );
         // Star0 cannot be scaled.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kExtraWide, bytecode::kStar0, bytecode::kReturn] as *const [u8; 3] as *const u8,
@@ -5055,7 +5056,7 @@ impl BytecodeVerifierTest_InvalidExtraWideBytecode_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5249,7 +5250,7 @@ impl BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test {
         );
         // StaGlobal, index 0, slot 0.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -5264,7 +5265,7 @@ impl BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5460,14 +5461,14 @@ impl BytecodeVerifierTest_FinalInstructionPartiallyOutOfBounds_Test {
         );
         // kJump offset being read out-of-bounds.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kJump] as *const [u8; 1] as *const u8, __size_: 1 },
         );
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5665,14 +5666,14 @@ impl BytecodeVerifierTest_InvalidFinalInstruction_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kLdaZero] as *const [u8; 1] as *const u8, __size_: 1 },
         );
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -5869,7 +5870,7 @@ impl BytecodeVerifierTest_WritingToSpecialRegister_Test {
         // Test writing to a special register (context).
         let reg_operand = Register::current_context().ToOperand() as u8;
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[bytecode::kLdaZero, bytecode::kStar, reg_operand, bytecode::kReturn] as *const [u8; 4]
@@ -5880,7 +5881,7 @@ impl BytecodeVerifierTest_WritingToSpecialRegister_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6034,41 +6035,52 @@ pub struct BytecodeVerifierForbiddenRuntimeFunctionTest_vtable {
 pub static BytecodeVerifierForbiddenRuntimeFunctionTest_VTABLE: rt::Const<(
     rt::VTable<BytecodeVerifierForbiddenRuntimeFunctionTest_vtable>,
     rt::VTable<WithParamInterface_vtable<i32>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: BytecodeVerifierForbiddenRuntimeFunctionTest_vtable {
-            destroy: BytecodeVerifierForbiddenRuntimeFunctionTest::dtor,
-            delete: |p0| unsafe {
-                BytecodeVerifierForbiddenRuntimeFunctionTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: BytecodeVerifierForbiddenRuntimeFunctionTest_vtable {
+                destroy: BytecodeVerifierForbiddenRuntimeFunctionTest::dtor,
+                delete: |p0| unsafe {
+                    BytecodeVerifierForbiddenRuntimeFunctionTest::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+                TestBody: |p0| rt::pure_virtual(),
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -176,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<i32> {
-            destroy: |p0| unsafe {
-                BytecodeVerifierForbiddenRuntimeFunctionTest::dtor(
-                    (p0 as *mut u8).sub(176) as *mut BytecodeVerifierForbiddenRuntimeFunctionTest
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(
+                BytecodeVerifierForbiddenRuntimeFunctionTest,
+                base_WithParamInterface_FunctionId
+            ) as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<i32> {
+                destroy: |p0| unsafe {
+                    BytecodeVerifierForbiddenRuntimeFunctionTest::dtor((p0 as *mut u8).sub(offset_of!(
+                        BytecodeVerifierForbiddenRuntimeFunctionTest,
+                        base_WithParamInterface_FunctionId
+                    ))
+                        as *mut BytecodeVerifierForbiddenRuntimeFunctionTest)
+                },
+                delete: |p0| unsafe {
+                    BytecodeVerifierForbiddenRuntimeFunctionTest::dtor((p0 as *mut u8).sub(offset_of!(
+                        BytecodeVerifierForbiddenRuntimeFunctionTest,
+                        base_WithParamInterface_FunctionId
+                    ))
+                        as *mut BytecodeVerifierForbiddenRuntimeFunctionTest);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        BytecodeVerifierForbiddenRuntimeFunctionTest,
+                        base_WithParamInterface_FunctionId
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                BytecodeVerifierForbiddenRuntimeFunctionTest::dtor(
-                    (p0 as *mut u8).sub(176) as *mut BytecodeVerifierForbiddenRuntimeFunctionTest
-                );
-                rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl BytecodeVerifierForbiddenRuntimeFunctionTest {
     #[inline]
@@ -6127,19 +6139,29 @@ pub static BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test_VTABLE: rt::C
         },
     },
     rt::VTable {
-        offset_to_top: -176,
+        offset_to_top: -(offset_of!(
+            BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test,
+            base.base_WithParamInterface_FunctionId
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
-                BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test::dtor(
-                    (p0 as *mut u8).sub(176) as *mut BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test
-                )
+                BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test,
+                    base.base_WithParamInterface_FunctionId
+                ))
+                    as *mut BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test)
             },
             delete: |p0| unsafe {
-                BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test::dtor(
-                    (p0 as *mut u8).sub(176) as *mut BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+                BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test,
+                    base.base_WithParamInterface_FunctionId
+                ))
+                    as *mut BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test,
+                    base.base_WithParamInterface_FunctionId
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -6210,7 +6232,7 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
         }
         let runtime_id_val = runtime_id as u16;
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -6227,7 +6249,7 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6432,7 +6454,7 @@ impl BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test {
         // ExtraWide prefix and casting the value to int, resulting in a forward jump:
         // -0xFFFFFFF3 becomes -(-13) and offset 13 is within the bytecode bounds.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -6458,7 +6480,7 @@ impl BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6657,7 +6679,7 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test {
         let runtime_id = Runtime::kIsSmi as u16;
         // CallRuntime bytecode with RegCount overflowing signed int range.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -6681,7 +6703,7 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -6881,7 +6903,7 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test {
         let reg_operand = Register::new(0).ToOperand();
         // CallRuntime bytecode with RegCount range end overflowing signed int range.
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -6905,7 +6927,7 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test {
         let _kRawBytes = rt::guard(kRawBytes);
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -7111,7 +7133,7 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
             allocation_type::kTrusted,
         );
         rt::local!(kRawBytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             kRawBytes,
             initializer_list::<u8> { __begin_: &[bytecode::kReturn] as *const [u8; 1] as *const u8, __size_: 1 },
         );
@@ -7119,7 +7141,7 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
         // 1. Test special register (context).
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -7203,7 +7225,7 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
         // 2. Test out-of-bounds parameter.
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_6, vector_JsType);
-            vector_JsType::__Cr_ctor_T_b7b0f(t_6.p(), kRawBytes);
+            vector_JsType::__Cr_ctor_T_02379(t_6.p(), kRawBytes);
             BytecodeVerifierTest::MakeBytecodeArray(
                 this as *mut BytecodeVerifierTest,
                 isolate,
@@ -7703,7 +7725,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // 1. Output register triple (kForInPrepare) in parameter registers fails.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[bytecode::kForInPrepare, param2_operand, 0, bytecode::kReturn] as *const [u8; 4]
@@ -7714,7 +7736,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
             let _kRawBytes = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_1, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -7796,7 +7818,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // even with count == 1.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[bytecode::kResumeGenerator, reg0_operand, param0_operand, 1, bytecode::kReturn]
@@ -7807,7 +7829,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
             let _kRawBytes_2 = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_6, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_6.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_6.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -7889,7 +7911,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // fails.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[
@@ -7906,7 +7928,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
             let _kRawBytes_3 = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_11, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_11.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_11.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -7991,7 +8013,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // registers succeeds.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[
@@ -8008,7 +8030,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
             let _kRawBytes_4 = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_16, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_16.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_16.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -8029,7 +8051,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
         // 5. Empty register list with non-zero start register fails.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[
@@ -8046,7 +8068,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
             let _kRawBytes_5 = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_17, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_17.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_17.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -8254,7 +8276,7 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
         // 1. kSuspendGenerator with parameter generator register fails.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[bytecode::kSuspendGenerator, param0_operand, reg0_operand, 1, 0, bytecode::kReturn]
@@ -8265,7 +8287,7 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
             let _kRawBytes = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_1, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_1.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -8346,7 +8368,7 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
         // 2. kResumeGenerator with parameter generator register fails.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[bytecode::kResumeGenerator, context_operand, reg0_operand, 1, bytecode::kReturn]
@@ -8357,7 +8379,7 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
             let _kRawBytes_2 = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_6, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_6.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_6.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,
@@ -8438,7 +8460,7 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
         // 3. kSwitchOnGeneratorState with parameter generator register fails.
         {
             rt::local!(kRawBytes, vector_JsType);
-            vector_JsType::__Cr_ctor_T_494ed(
+            vector_JsType::__Cr_ctor_T_25fe7(
                 kRawBytes,
                 initializer_list::<u8> {
                     __begin_: &[bytecode::kSwitchOnGeneratorState, param0_operand, 0, 1, bytecode::kReturn]
@@ -8449,7 +8471,7 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
             let _kRawBytes_3 = rt::guard(kRawBytes);
             let bc: Handle<BytecodeArray> = {
                 rt::temp!(t_11, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(t_11.p(), kRawBytes);
+                vector_JsType::__Cr_ctor_T_02379(t_11.p(), kRawBytes);
                 BytecodeVerifierTest::MakeBytecodeArray(
                     this as *mut BytecodeVerifierTest,
                     isolate,

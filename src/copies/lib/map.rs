@@ -41,19 +41,19 @@ use crate::lib::__tree::{
     __tree_const_iterator_e8ab, __tree_const_iterator_e979, __tree_const_iterator_f790, __tree_const_iterator_feec,
     __tree_const_iterator_ff28, __tree_d122, __tree_d3a3, __tree_d40f, __tree_d41f, __tree_d519, __tree_d801,
     __tree_d895, __tree_dd07, __tree_dd27, __tree_dd37, __tree_e066, __tree_e08b, __tree_e27c, __tree_e423,
-    __tree_e626, __tree_e684, __tree_end_node___tree_node_base_void_ptr_ptr, __tree_f258, __tree_f2f9, __tree_f63c,
-    __tree_f9f2, __tree_fa61, __tree_ffef, __tree_iterator_02cb, __tree_iterator_0811, __tree_iterator_0941,
-    __tree_iterator_0e90, __tree_iterator_2329, __tree_iterator_26cf, __tree_iterator_3062, __tree_iterator_3734,
-    __tree_iterator_398c, __tree_iterator_3d01, __tree_iterator_401f, __tree_iterator_48e7, __tree_iterator_4a4b,
-    __tree_iterator_4a96, __tree_iterator_50e4, __tree_iterator_5588, __tree_iterator_5bfd, __tree_iterator_5dd4,
-    __tree_iterator_6757, __tree_iterator_6f39, __tree_iterator_730f, __tree_iterator_7fcd, __tree_iterator_846b,
-    __tree_iterator_85ef, __tree_iterator_8a06, __tree_iterator_8c32, __tree_iterator_8fad, __tree_iterator_9571,
-    __tree_iterator_96fd, __tree_iterator_9e58, __tree_iterator_a2d6, __tree_iterator_a7fc, __tree_iterator_a99e,
-    __tree_iterator_af71, __tree_iterator_ba7b, __tree_iterator_bb2d, __tree_iterator_be99, __tree_iterator_ce59,
-    __tree_iterator_d127, __tree_iterator_d174, __tree_iterator_d237, __tree_iterator_d404, __tree_iterator_d90d,
-    __tree_iterator_db61, __tree_iterator_e025, __tree_iterator_e942, __tree_iterator_e97e, __tree_iterator_e9f8,
-    __tree_iterator_f3ff, __tree_iterator_f943, __tree_iterator_fd13, __tree_iterator_ff84, __tree_node_11e7,
-    __tree_node_5714, __tree_node___value_type_i32_i32_void_ptr, __tree_node_a337, __tree_node_adf4, __tree_node_b2bc,
+    __tree_e626, __tree_e684, __tree_f258, __tree_f2f9, __tree_f63c, __tree_f9f2, __tree_fa61, __tree_ffef,
+    __tree_iterator_02cb, __tree_iterator_0811, __tree_iterator_0941, __tree_iterator_0e90, __tree_iterator_2329,
+    __tree_iterator_26cf, __tree_iterator_3062, __tree_iterator_3734, __tree_iterator_398c, __tree_iterator_3d01,
+    __tree_iterator_401f, __tree_iterator_48e7, __tree_iterator_4a4b, __tree_iterator_4a96, __tree_iterator_50e4,
+    __tree_iterator_5588, __tree_iterator_5bfd, __tree_iterator_5dd4, __tree_iterator_6757, __tree_iterator_6f39,
+    __tree_iterator_730f, __tree_iterator_7fcd, __tree_iterator_846b, __tree_iterator_85ef, __tree_iterator_8a06,
+    __tree_iterator_8c32, __tree_iterator_8fad, __tree_iterator_9571, __tree_iterator_96fd, __tree_iterator_9e58,
+    __tree_iterator_a2d6, __tree_iterator_a7fc, __tree_iterator_a99e, __tree_iterator_af71, __tree_iterator_ba7b,
+    __tree_iterator_bb2d, __tree_iterator_be99, __tree_iterator_ce59, __tree_iterator_d127, __tree_iterator_d174,
+    __tree_iterator_d237, __tree_iterator_d404, __tree_iterator_d90d, __tree_iterator_db61, __tree_iterator_e025,
+    __tree_iterator_e942, __tree_iterator_e97e, __tree_iterator_e9f8, __tree_iterator_f3ff, __tree_iterator_f943,
+    __tree_iterator_fd13, __tree_iterator_ff84, __tree_node_11e7, __tree_node_5714,
+    __tree_node___value_type_i32_i32_void_ptr, __tree_node_a337, __tree_node_adf4, __tree_node_b2bc,
     __tree_node_base_void_ptr,
 };
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
@@ -62,17 +62,16 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_synth_three_way_comparator_less_u8_u8, __lazy_synth_three_way_comparator_less_usize_usize,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_598_ee0ff, __Cr_get_T_598_fcd71, __Cr_get_T_610_df36d, __Cr_pair_0767_10767, pair, pair_012b, pair_0a1b,
-    pair_0e50, pair_1b37, pair_1f71, pair_1ffd, pair_242c, pair_298f, pair_2a61, pair_3357, pair_36ac, pair_3821,
-    pair_3839, pair_4c09, pair_537f, pair_542e, pair_5e38, pair_5efe, pair_6494, pair_64d8, pair_7043, pair_7720,
-    pair_7ec6, pair_82a9, pair_82aa, pair_8305, pair_8664, pair_8881, pair_897a, pair_8d4e, pair_8d97,
-    pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef, pair_a1bc, pair_a41a, pair_af7f, pair_b314, pair_b505,
-    pair_b5d2, pair_bc55, pair_c26d, pair_c35d, pair_cc80, pair_const_MapRef_ZoneVector_MapRef,
-    pair_const_Node_ptr_e8ba, pair_const_Vector_const_u32_Tree_ptr, pair_const_pair_isize_isize_i32,
-    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
-    pair_const_u32_NameMap, pair_const_usize_0dee, pair_d1c9, pair_d44d, pair_d632, pair_d660, pair_d741, pair_da25,
-    pair_e197, pair_e2bc, pair_ea04, pair_ee4d, pair_f221, pair_f45c, pair_f4f5, pair_f571, pair_f590, pair_f75d,
-    pair_fa6c, pair_fdb2, pair_ffea,
+    __Cr_pair_0767_10767, pair, pair_012b, pair_0a1b, pair_0e50, pair_1b37, pair_1f71, pair_1ffd, pair_242c, pair_298f,
+    pair_2a61, pair_3357, pair_36ac, pair_3821, pair_3839, pair_4c09, pair_537f, pair_542e, pair_5e38, pair_5efe,
+    pair_6494, pair_64d8, pair_7043, pair_7720, pair_7ec6, pair_82a9, pair_82aa, pair_8305, pair_8664, pair_8881,
+    pair_897a, pair_8d4e, pair_8d97, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef, pair_a1bc, pair_a41a,
+    pair_af7f, pair_b314, pair_b505, pair_b5d2, pair_bc55, pair_c26d, pair_c35d, pair_cc80,
+    pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba, pair_const_Vector_const_u32_Tree_ptr,
+    pair_const_pair_isize_isize_i32, pair_const_string_OrderedStats, pair_const_string_PhaseStats,
+    pair_const_string_const_string, pair_const_u32_NameMap, pair_const_usize_0dee, pair_d1c9, pair_d44d, pair_d632,
+    pair_d660, pair_d741, pair_da25, pair_e197, pair_e2bc, pair_ea04, pair_ee4d, pair_f221, pair_f45c, pair_f4f5,
+    pair_f571, pair_f590, pair_f75d, pair_fa6c, pair_fdb2, pair_ffea,
 };
 use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::__vector::vector::{__Cr_vector_Node_ptr_6063a, vector_i32};
@@ -1244,18 +1243,15 @@ impl map_i32_i32_less_i32_9142 {
     }
 
     pub unsafe fn at(this: *const Self, __k: *const i32) -> *const i32 {
-        let mut parts = __tree_6390::__find_equal_i32_ref_const_1437(&raw const (*this).__tree_, __k);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
-        if (*child).is_null() {
+        let __child = __tree_6390::__find_equal_i32_ref_const_1437(&raw const (*this).__tree_, __k).second;
+        if (*__child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
         }
         &raw const (*__tree_node___value_type_i32_i32_void_ptr::__get_value(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __tree_node___value_type_i32_i32_void_ptr,
-            >(*child),
+            >(*__child),
         ))
         .second
     }
@@ -2195,10 +2191,10 @@ impl map_ValueNode_ptr_2be6 {
     ) -> pair_da25 {
         let mut result = __tree_e27c::__Cr___emplace_unique_T_T_1076_afe97(&raw mut (*this).__tree_, __k, __v);
         let parts = &raw mut result;
-        let iter = __Cr_get_T_598_fcd71::<__tree_iterator_d404, bool>(parts);
-        let inserted = __Cr_get_T_598_ee0ff::<__tree_iterator_d404, bool>(parts);
-        if !*inserted {
-            (*__tree_iterator_d404::__Cr_op_arrow_const_e5f95(iter)).second = *__v;
+        let __iter = &raw mut (*parts).first;
+        let __inserted = &raw mut (*parts).second;
+        if !*__inserted {
+            (*__tree_iterator_d404::__Cr_op_arrow_const_e5f95(__iter)).second = *__v;
         }
         pair_da25::__Cr_new_T_185_7f1c3(result)
     }
@@ -2547,17 +2543,14 @@ impl WasmCompileControlsMap {
     }
 
     pub unsafe fn at_Isolate_ptr_ref(this: *mut Self, __k: *const *mut Isolate) -> *mut WasmCompileControls {
-        let mut parts = __tree_a276::__Cr___find_equal_T_1944_fda33(&raw mut (*this).__tree_, __k);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
-        if (*child).is_null() {
+        let __child = __tree_a276::__Cr___find_equal_T_1944_fda33(&raw mut (*this).__tree_, __k).second;
+        if (*__child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
         }
         &raw mut (*__tree_node_adf4::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __tree_node_adf4,
-        >(*child)))
+        >(*__child)))
         .second
     }
 }

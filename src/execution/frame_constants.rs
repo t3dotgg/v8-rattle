@@ -356,7 +356,7 @@ impl JSToWasmWrapperFrameConstants {
         Self::kWrapperBufferGPReturnRegister1 + kSystemPointerSize as usize;
 
     /// Size of the wrapper buffer
-    pub const kWrapperBufferSize: i32 = (Self::kWrapperBufferGPReturnRegister2 + kSystemPointerSize as usize) as i32;
+    pub const kWrapperBufferSize: i32 = (Self::kWrapperBufferGPReturnRegister2 as i32).wrapping_add(kSystemPointerSize);
 }
 
 /// Fixed frame slots used by the ReturnPromiseOnSuspendAsm wrapper

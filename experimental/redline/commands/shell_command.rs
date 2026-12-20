@@ -85,13 +85,13 @@ pub unsafe fn Split(ret: *mut vector_string, line: *const basic_string<i8>) {
         while i < <basic_string<i8>>::__Cr_size_const_a6eef(line)
             && isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(line, i) as u8 as i32) != 0
         {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let start = i;
         while i < <basic_string<i8>>::__Cr_size_const_a6eef(line)
             && isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(line, i) as u8 as i32) == 0
         {
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if i > start {
             {
@@ -172,7 +172,7 @@ pub unsafe fn PrintLineDiff(before: *const basic_string<i8>, after: *const basic
         let t_2: u16 = 0;
         rt::temp!(t_1, vector_u16);
         vector_vector_u16::__Cr_ctor_usize_T_13443(lcs, n.wrapping_add(1), {
-            vector_u16::__Cr_ctor_usize_T_653eb(t_1.p(), m.wrapping_add(1), &raw const t_2);
+            vector_u16::__Cr_ctor_usize_T_ba0b3(t_1.p(), m.wrapping_add(1), &raw const t_2);
             t_1.live()
         });
     }
@@ -215,18 +215,18 @@ pub unsafe fn PrintLineDiff(before: *const basic_string<i8>, after: *const basic
                 vector_string::op_index(b, j),
             )
         {
-            i = i.wrapping_add(1);
-            j = j.wrapping_add(1);
+            i += 1;
+            j += 1;
         } else if i < n
             && (j == m
-                || *vector_u16::op_index(vector_vector_u16::op_index(lcs, i.wrapping_add(1)), j)
+                || *vector_u16::op_index(vector_vector_u16::op_index(lcs, i + 1), j)
                     >= *vector_u16::op_index(vector_vector_u16::op_index(lcs, i), j.wrapping_add(1)))
         {
             rt::printf(
                 c"- %s\n".as_ptr(),
                 rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(a, i))),
             );
-            i = i.wrapping_add(1);
+            i += 1;
             changes = changes.wrapping_add(1);
         } else {
             rt::printf(
@@ -615,8 +615,7 @@ impl Shell {
             rt::va!(
                 <basic_string<i8>>::__Cr_c_str_const_e0295(step),
                 Program::node_count((*this).current_.op_arrow()),
-                if accepted { c"accepts".as_ptr() as *const [i8; 8] } else { c"REJECTS".as_ptr() as *const [i8; 8] }
-                    as *const i8,
+                if accepted { rt::literal(b"accepts\0") } else { rt::literal(b"REJECTS\0") } as *const i8,
                 if accepted { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
                 if accepted { rt::EMPTY.as_ptr() } else { <basic_string<i8>>::__Cr_c_str_const_e0295(message) }
             ),
@@ -884,11 +883,8 @@ impl Shell {
                 rt::printf(
                     c"V8 %s (%.2f ms)%s%s\n".as_ptr(),
                     rt::va!(
-                        if ok {
-                            c"accepts the program".as_ptr() as *const [i8; 20]
-                        } else {
-                            c"REJECTS the program".as_ptr() as *const [i8; 20]
-                        } as *const i8,
+                        if ok { rt::literal(b"accepts the program\0") } else { rt::literal(b"REJECTS the program\0") }
+                            as *const i8,
                         Stopwatch::ElapsedUs(&raw const sw) as f64 / 1000.0,
                         if ok { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
                         <basic_string<i8>>::__Cr_c_str_const_e0295(message)
@@ -957,7 +953,7 @@ impl Shell {
                 let mut i: i32 = 0;
                 while i < n.max(1) {
                     Self::RandomMutation(this, Self::NextSeed(this));
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"reduce".as_ptr()) {
@@ -1064,18 +1060,18 @@ impl Shell {
                 rt::printf(
                     c"  %zu. %s  (%zu nodes)\n".as_ptr(),
                     rt::va!(
-                        i.wrapping_add(1),
+                        i + 1,
                         <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut (*this).steps_, i)),
-                        if i.wrapping_add(1) < vector_ProgramPtr::size(&raw const (*this).history_) {
+                        if i + 1 < vector_ProgramPtr::size(&raw const (*this).history_) {
                             Program::node_count(
-                                (*vector_ProgramPtr::op_index(&raw mut (*this).history_, i.wrapping_add(1))).op_arrow(),
+                                (*vector_ProgramPtr::op_index(&raw mut (*this).history_, i + 1)).op_arrow(),
                             )
                         } else {
                             Program::node_count((*this).current_.op_arrow())
                         }
                     ),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if vector_string::empty(&raw const (*this).steps_) {
                 rt::printf(c"  (no steps yet)\n".as_ptr(), rt::va!());
@@ -1232,8 +1228,7 @@ impl Shell {
             rt::va!(
                 Program::node_count((*this).current_.op_arrow()),
                 <basic_string<i8>>::__Cr_size_const_a6eef(Program::source((*this).current_.op_arrow())),
-                if ok { c"accepts".as_ptr() as *const [i8; 8] } else { c"REJECTS".as_ptr() as *const [i8; 8] }
-                    as *const i8,
+                if ok { rt::literal(b"accepts\0") } else { rt::literal(b"REJECTS\0") } as *const i8,
                 if ok { rt::EMPTY.as_ptr() } else { c" - ".as_ptr() },
                 if ok { rt::EMPTY.as_ptr() } else { <basic_string<i8>>::__Cr_c_str_const_e0295(message) }
             ),
@@ -1574,7 +1569,7 @@ impl Shell {
                     __Cr_vector_Statement_ptr_35b77::__Cr_clear_b473f(&raw mut out);
                 }
             }
-            attempt = attempt.wrapping_add(1);
+            attempt += 1;
         }
         if !generated {
             rt::printf(
@@ -1760,7 +1755,7 @@ impl Shell {
                     c"  stdout: %s\n".as_ptr(),
                     rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(out, i))),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let mut i: usize = 0;
             while i < vector_string::size(err) && i < 20 {
@@ -1768,7 +1763,7 @@ impl Shell {
                     c"  stderr: %s\n".as_ptr(),
                     rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(err, i))),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*execution).fuzzout) {
                 {
@@ -1810,7 +1805,7 @@ impl Shell {
             if !Execution::succeeded(execution) {
                 rt::printf(
                     c"run %d: %s; only successful runs count as coverage\n".as_ptr(),
-                    rt::va!(i.wrapping_add(1), Self::OutcomeName((*execution).outcome)),
+                    rt::va!(i + 1, Self::OutcomeName((*execution).outcome)),
                 );
                 return;
             }
@@ -1898,8 +1893,7 @@ impl Shell {
             c"vs the previous program: %zu deterministic edges gained -> %s by `new-edges`\n".as_ptr(),
             rt::va!(
                 gained,
-                if gained > 0 { c"accepted".as_ptr() as *const [i8; 9] } else { c"rejected".as_ptr() as *const [i8; 9] }
-                    as *const i8
+                if gained > 0 { rt::literal(b"accepted\0") } else { rt::literal(b"rejected\0") } as *const i8
             ),
         );
     }

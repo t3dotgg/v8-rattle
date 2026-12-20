@@ -57,11 +57,9 @@ pub unsafe fn __Cr_begin_T_35_91639<T: Copy>(__c: *mut __Cr_vector_a38e9<T, allo
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_begin_T_35_7404d<T: Copy, const N: usize, const M: usize>(
-    __c: *mut base_SmallVector_fb147<T, N, M>,
-) -> *mut T {
+pub unsafe fn __Cr_begin_T_35_7404d<T: Copy, const N: usize>(__c: *mut base_SmallVector_fb147<T, N>) -> *mut T {
     // --------
-    base_SmallVector_fb147::<T, N, M>::begin(__c)
+    <base_SmallVector_fb147<T, N>>::begin(__c)
 }
 
 #[cfg(feature = "v8")]
@@ -113,11 +111,9 @@ pub unsafe fn __Cr_begin_T_42_cfe99<T: Copy>(__c: base_Vector_02473<T>) -> *mut 
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_begin_T_42_7ba89<T: Copy, const N: usize, const M: usize>(
-    __c: *const SmallZoneVector<T, N, M>,
-) -> *const T {
+pub unsafe fn __Cr_begin_T_42_7ba89<T: Copy, const N: usize>(__c: *const SmallZoneVector<T, N>) -> *const T {
     // --------
-    base_SmallVector_cb3a9::<T, N, M>::begin_const(__c as *const base_SmallVector_cb3a9<T, N, M>)
+    base_SmallVector_cb3a9::<T, N>::begin_const(__c as *const base_SmallVector_cb3a9<T, N>)
 }
 
 #[inline]
@@ -128,11 +124,9 @@ pub unsafe fn __Cr_end_T_50_592b3<T: Copy>(__c: *mut __Cr_vector_a38e9<T, alloca
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_end_T_50_18a4d<T: Copy, const N: usize, const M: usize>(
-    __c: *mut base_SmallVector_fb147<T, N, M>,
-) -> *mut T {
+pub unsafe fn __Cr_end_T_50_18a4d<T: Copy, const N: usize>(__c: *mut base_SmallVector_fb147<T, N>) -> *mut T {
     // --------
-    base_SmallVector_fb147::<T, N, M>::end(__c)
+    <base_SmallVector_fb147<T, N>>::end(__c)
 }
 
 #[cfg(feature = "v8")]
@@ -191,11 +185,9 @@ pub unsafe fn __Cr_end_T_57_b37cf<T: Copy>(__c: base_Vector_02473<T>) -> *mut T 
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_end_T_57_2fee9<T: Copy, const N: usize, const M: usize>(
-    __c: *const SmallZoneVector<T, N, M>,
-) -> *const T {
+pub unsafe fn __Cr_end_T_57_2fee9<T: Copy, const N: usize>(__c: *const SmallZoneVector<T, N>) -> *const T {
     // --------
-    base_SmallVector_cb3a9::<T, N, M>::end_const(__c as *const base_SmallVector_cb3a9<T, N, M>)
+    base_SmallVector_cb3a9::<T, N>::end_const(__c as *const base_SmallVector_cb3a9<T, N>)
 }
 
 #[cfg(feature = "v8")]

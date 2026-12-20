@@ -40,18 +40,15 @@ pub unsafe fn op_shl_PropertyAttributes_ref(os: *mut ostream, attributes: *const
     op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr());
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if (*attributes & READ_ONLY) == 0 { c"W".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
-            as *const i8,
+        if (*attributes & READ_ONLY) == 0 { rt::literal(b"W\0") } else { rt::literal(b"_\0") } as *const i8,
     ); // writable
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if (*attributes & DONT_ENUM) == 0 { c"E".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
-            as *const i8,
+        if (*attributes & DONT_ENUM) == 0 { rt::literal(b"E\0") } else { rt::literal(b"_\0") } as *const i8,
     ); // enumerable
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if (*attributes & DONT_DELETE) == 0 { c"C".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
-            as *const i8,
+        if (*attributes & DONT_DELETE) == 0 { rt::literal(b"C\0") } else { rt::literal(b"_\0") } as *const i8,
     ); // configurable
     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
     os
@@ -320,7 +317,7 @@ impl Descriptor {
     ) -> Self {
         Self::DataField_DirectHandle_Name_i32_PropertyAttributes_Proper(
             key,
-            (storage.offset_in_words as i32).wrapping_mul(kTaggedSize),
+            storage.offset_in_words as i32 * kTaggedSize,
             attributes,
             constness,
             representation,

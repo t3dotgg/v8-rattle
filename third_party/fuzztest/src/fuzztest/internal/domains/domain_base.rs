@@ -165,14 +165,12 @@ use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{FPrintF, FPrintF_string};
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78, variant_NumType_RefType};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_068a;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl_DriverActionKind, ElementOfImpl_EdgeKind, ElementOfImpl_GenericKind, ElementOfImpl_OpKind,
     ElementOfImpl_SyntheticModuleKind, ElementOfImpl_ThenSettleKind, ElementOfImpl_WasmOpcode,
     ElementOfImpl_WrapperKind,
 };
-use crate::test_::unittests::json::json_unittest::ArbitraryJsonPrimitive_Lambda;
 use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytes_Lambda;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
@@ -181,6 +179,7 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
 use crate::third_party::abseil_cpp::absl::status::status::{InvalidArgumentError, Status, status_to_string_mode};
 use crate::third_party::abseil_cpp::absl::status::statusor::{
     StatusOr, StatusOr_5edc, StatusOr_bool, StatusOr_i8, StatusOr_tuple_bool, StatusOr_tuple_i8, StatusOr_tuple_string,
+    StatusOr_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     DomainBuilder_IndirectDomain_Value, DomainBuilder_OwningDomain_Value,
@@ -555,7 +554,7 @@ impl domain_implementor_DomainBase_0147_a0147 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -760,7 +759,7 @@ impl DomainBase_f898 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -984,7 +983,7 @@ impl DomainBase_8546 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -1210,7 +1209,7 @@ impl DomainBase_5722 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -1436,7 +1435,7 @@ impl DomainBase_92b0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -1655,7 +1654,7 @@ impl DomainBase_f0e4 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -1880,7 +1879,7 @@ impl DomainBase_dc40 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -2110,7 +2109,7 @@ impl DomainBase_2360 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -2317,7 +2316,7 @@ impl DomainBase_7ff8 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -2527,7 +2526,7 @@ impl DomainBase_29c2 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -2743,7 +2742,7 @@ impl DomainBase_04c2 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -2964,7 +2963,7 @@ impl DomainBase_49a0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -3185,7 +3184,7 @@ impl DomainBase_e618 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -3414,7 +3413,7 @@ impl DomainBase_2799 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -3688,7 +3687,7 @@ impl DomainBase_7be0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -3881,7 +3880,7 @@ impl DomainBase_0ac7 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -4082,7 +4081,7 @@ impl DomainBase_052d {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -4301,7 +4300,7 @@ impl DomainBase_58c0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -4527,7 +4526,7 @@ impl DomainBase_adc5 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -4741,7 +4740,7 @@ impl DomainBase_f3e1 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -4968,7 +4967,7 @@ impl DomainBase_4868 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -5195,7 +5194,7 @@ impl DomainBase_10e0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -5410,7 +5409,7 @@ impl DomainBase_af1a {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -5617,7 +5616,7 @@ impl DomainBase_b87e {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -5831,7 +5830,7 @@ impl DomainBase_d879 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -6039,7 +6038,7 @@ impl DomainBase_cc43 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -6242,7 +6241,7 @@ impl DomainBase_c587 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -6468,7 +6467,7 @@ impl DomainBase_5a85 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -6689,7 +6688,7 @@ impl DomainBase_1172 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -6895,7 +6894,7 @@ impl DomainBase_1f4d {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -7100,7 +7099,7 @@ impl DomainBase_ee4a {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -7297,7 +7296,7 @@ impl DomainBase_ab03 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -7498,7 +7497,7 @@ impl DomainBase_7e63 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -7716,7 +7715,7 @@ impl DomainBase_2741 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -7929,7 +7928,7 @@ impl DomainBase_e3a6 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -8129,7 +8128,7 @@ impl DomainBase_33c5 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -8353,7 +8352,7 @@ impl DomainBase_0d2b {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -8544,7 +8543,7 @@ impl DomainBase_9550 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -8809,23 +8808,6 @@ impl<Derived: Copy, CorpusType: Copy>
     }
 
     #[inline]
-    pub unsafe fn domain_implementor_ctor_T_2fe49(this: *mut Self, p1: *const Self)
-    where
-        vector__ConstructTransaction<
-            CorpusType,
-            allocator<CorpusType>,
-            __Cr_vector_a38e9<CorpusType, allocator<CorpusType>>,
-        >: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<CorpusType, allocator<CorpusType>>::__Cr_ctor_T_b7b0f(
-            &raw mut (*this).seeds_,
-            &raw const (*p1).seeds_,
-        );
-        (*this).seed_provider_ =
-            <__Cr_function_703b7<*mut vector_i8>>::__Cr_new_function_fn_ref_5f6e2(&raw const (*p1).seed_provider_);
-    }
-
-    #[inline]
     pub unsafe fn domain_implementor_dtor_82bd1(this: *mut Self) {
         <__Cr_function_703b7<*mut vector_i8>>::__Cr_dtor_328c9(&raw mut (*this).seed_provider_);
         __Cr_vector_a38e9::<CorpusType, allocator<CorpusType>>::__Cr_dtor_6810b(&raw mut (*this).seeds_);
@@ -8856,6 +8838,28 @@ impl<Derived: Copy, CorpusType: Copy>
         );
         FPrintF(*stderr.p(), &FormatSpecTemplate::new(c"}\n".as_ptr()));
         exit(1)
+    }
+}
+
+impl<Derived: Copy> DomainBase<Derived, i8, i8, vector_i8, vector_i8> {
+    #[inline]
+    pub unsafe fn domain_implementor_ctor_T_2fe49(this: *mut Self, p1: *const Self) {
+        vector_i8::__Cr_ctor_T_02379(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
+        (*this).seed_provider_ =
+            <__Cr_function_703b7<*mut vector_i8>>::__Cr_new_function_fn_ref_5f6e2(&raw const (*p1).seed_provider_);
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_ParseCorpus_IRObject_ref_const_6f761(
+        this: *const Self,
+        obj: *const IRObject,
+    ) -> __Cr_optional_15d95<i8> {
+        IRObject::ToCorpus_i8(obj)
+    }
+
+    #[inline]
+    pub unsafe fn SerializeCorpus_i8_ref(ret: *mut IRObject, this: *const Self, v: i8) {
+        IRObject::FromCorpus_i8(ret, v);
     }
 }
 
@@ -9016,7 +9020,7 @@ impl DomainBase_ArbitraryImpl_f64_f64 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -9199,7 +9203,7 @@ impl<Derived: Copy, CorpusType: Copy>
 impl<Derived: Copy> DomainBase<Derived, u8, u8, vector_JsType, vector_JsType> {
     #[inline]
     pub unsafe fn domain_implementor_ctor_T_0e187(this: *mut Self, p1: *const Self) {
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
         (*this).seed_provider_ =
             <__Cr_function_703b7<*mut vector_JsType>>::__Cr_new_function_fn_ref_91541(&raw const (*p1).seed_provider_);
     }
@@ -9695,7 +9699,7 @@ impl DomainBase_83d0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -9930,7 +9934,7 @@ impl DomainBase_ee10 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -10132,7 +10136,7 @@ impl DomainBase_d061 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -10339,7 +10343,7 @@ impl DomainBase_a74b {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -10380,6 +10384,25 @@ impl DomainBase_a74b {
 }
 
 pub type DomainBase_ElementOfImpl_i8_7875 = DomainBase<ElementOfImpl<i8>, i8, ElementOfImplCorpusType>;
+
+impl<Derived: Copy, CorpusType: Copy> DomainBase<Derived, i8, CorpusType> {
+    #[inline]
+    pub unsafe fn domain_implementor_ctor_T_c6b23(this: *mut Self, p1: *const Self)
+    where
+        vector__ConstructTransaction<
+            CorpusType,
+            allocator<CorpusType>,
+            __Cr_vector_a38e9<CorpusType, allocator<CorpusType>>,
+        >: rt::Destroy,
+    {
+        __Cr_vector_a38e9::<CorpusType, allocator<CorpusType>>::__Cr_ctor_T_b7b0f(
+            &raw mut (*this).seeds_,
+            &raw const (*p1).seeds_,
+        );
+        (*this).seed_provider_ =
+            <__Cr_function_703b7<*mut vector_i8>>::__Cr_new_function_fn_ref_5f6e2(&raw const (*p1).seed_provider_);
+    }
+}
 
 pub type DomainBase_529d = DomainBase<ElementOfImpl<i32>, i32, ElementOfImplCorpusType>;
 
@@ -10478,7 +10501,7 @@ impl DomainBase_f526 {
         this: *mut Self,
         prng: BitGenRef,
     ) {
-        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_31d48(
             ret,
             Self::derived(this),
             Self::domain_implementor_GetRandomCorpusValue_BitGenRef_01fa7(Self::derived(this) as *mut Self, prng),
@@ -10579,7 +10602,7 @@ impl DomainBase_f526 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -10682,7 +10705,7 @@ impl DomainBase_0517 {
         this: *mut Self,
         prng: BitGenRef,
     ) {
-        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_fe7f9(
             ret,
             Self::derived(this),
             Self::domain_implementor_GetRandomCorpusValue_BitGenRef_0c144(Self::derived(this) as *mut Self, prng),
@@ -10734,7 +10757,7 @@ impl DomainBase_0517 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -10939,7 +10962,7 @@ impl DomainBase_51e0 {
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
             ElementOfImpl::<DefaultExportKind, vector_JsType>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -11165,7 +11188,7 @@ impl DomainBase_317a {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -11388,7 +11411,7 @@ impl DomainBase_25d2 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -11606,7 +11629,7 @@ impl DomainBase_345e {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -11835,7 +11858,7 @@ impl DomainBase_9756 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -12064,7 +12087,7 @@ impl DomainBase_6bb3 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -12287,7 +12310,7 @@ impl DomainBase_f5fa {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -12464,7 +12487,7 @@ impl DomainBase_ed6c {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -12711,7 +12734,7 @@ impl DomainBase_89a5 {
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
             <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -12907,7 +12930,7 @@ impl DomainBase_8c46 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -13130,7 +13153,7 @@ impl DomainBase_86e0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -13352,7 +13375,7 @@ impl DomainBase_34b5 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -13575,7 +13598,7 @@ impl DomainBase_13ac {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -13804,7 +13827,7 @@ impl DomainBase_8136 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -13998,7 +14021,7 @@ impl DomainBase_FilterImpl_Flags_f0f9 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -14217,7 +14240,7 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -14264,29 +14287,358 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
 
 pub type DomainBase_2914 = DomainBase<MapImpl_Lambda_ArbitraryImpl_bool, Value, __Cr_tuple_39ed7<bool>>;
 
-impl<T: Copy, U: Copy>
-    DomainBase<internal_MapImpl_1f82f<ArbitraryJsonPrimitive_Lambda<T>, U, Value, T>, Value, __Cr_tuple_39ed7<T>>
-{
+impl DomainBase_2914 {
     #[inline]
-    pub unsafe fn domain_implementor_ctor_T_b3f77(this: *mut Self, p1: *const Self)
-    where
-        vector__ConstructTransaction<
-            __Cr_tuple_39ed7<T>,
-            allocator<__Cr_tuple_39ed7<T>>,
-            __Cr_vector_a38e9<__Cr_tuple_39ed7<T>, allocator<__Cr_tuple_39ed7<T>>>,
-        >: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<__Cr_tuple_39ed7<T>, allocator<__Cr_tuple_39ed7<T>>>::__Cr_ctor_T_0fdd7(
-            &raw mut (*this).seeds_,
-            &raw const (*p1).seeds_,
-        );
+    pub unsafe fn ctor_DomainBase_2914_ref(this: *mut Self, p1: *const Self) {
+        vector_tuple_bool::__Cr_ctor_T_60ff5(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
         (*this).seed_provider_ = <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_new_function_fn_ref_2b2d9(
             &raw const (*p1).seed_provider_,
         );
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_new_0b293() -> Self {
+        let this = Self {
+            seeds_: vector_tuple_bool::new(),
+            seed_provider_: <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_new_f8b6b(),
+            _of: std::marker::PhantomData,
+        };
+        // Check that the interface of `Derived` matches the requirements for a
+        // domain implementation. We check these inside the constructor of
+        // `DomainBase`, where `Derived` is already fully defined. If we try to
+        // check them at class scope we would see an incomplete `Derived` class and
+        // the checks would not work.
+        // Check that `Derived` type-checks against the type-erased `Domain<T>`
+        // interface by forcing the `DomainModel` template specialization.
+        let domain: *mut MapImpl_Lambda_ArbitraryImpl_bool = std::ptr::null_mut::<MapImpl_Lambda_ArbitraryImpl_bool>();
+        if !domain.is_null() {
+            {
+                rt::temp!(t_1, DomainModel<MapImpl_Lambda_ArbitraryImpl_bool, Value>);
+                DomainModel::<MapImpl_Lambda_ArbitraryImpl_bool, Value>::internal_ctor_MapImpl_Lambda_ArbitraryImpl_bool_ref_c8c2b(t_1.p(), domain);
+                t_1.live();
+            }
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_9e3b7(ret: *mut Value, this: *mut Self, prng: BitGenRef) {
+        MapImpl_Lambda_ArbitraryImpl_bool::GetValue_tuple_bool_ref(
+            ret,
+            Self::derived(this),
+            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_67820(Self::derived(this) as *mut Self, prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_8db8(
+        ret: *mut StatusOr_tuple_bool,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_bool>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<MapImpl_Lambda_ArbitraryImpl_bool>::status(
+                &raw mut status_value,
+                ctx as *const TraversalContext<MapImpl_Lambda_ArbitraryImpl_bool>,
+            );
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                StatusOr_tuple_bool::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
+                return;
+            }
+        }
+        StatusOr_tuple_bool::absl_ctor_T_442_07089(
+            ret,
+            MapImpl_Lambda_ArbitraryImpl_bool::internal_Init_BitGenRef_7b2c3(Self::derived(this), prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_WithSeeds_vector_Value_ref_304e7(
+        this: *mut Self,
+        seeds: *const __Cr_vector_Value_e452e,
+    ) -> *mut MapImpl_Lambda_ArbitraryImpl_bool {
+        vector_tuple_bool::__Cr_reserve_usize_eb3ed(
+            &raw mut (*this).seeds_,
+            vector_tuple_bool::size(&raw const (*this).seeds_).wrapping_add(__Cr_vector_Value_e452e::size(seeds)),
+        );
+        for seed in
+            rt::each(__Cr_vector_Value_e452e::begin_const(seeds).__i_, __Cr_vector_Value_e452e::end_const(seeds).__i_)
+        {
+            let mut corpus_value =
+                MapImpl_Lambda_ArbitraryImpl_bool::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
+            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                {
+                    rt::temp!(t_1, Status);
+                    InvalidArgumentError(
+                        t_1.p(),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
+                            __size_: 56,
+                            _of: std::marker::PhantomData,
+                        },
+                        SourceLocation::current(
+                            rt::zeroed!(SourceLocation_PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::ReportBadSeedAndExit(seed, t_1.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            MapImpl_Lambda_ArbitraryImpl_bool::ValidateCorpusValue_tuple_bool_ref(
+                &raw mut valid,
+                Self::derived(this),
+                optional_tuple_bool::__Cr_op_deref_6bdcb(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::ReportBadSeedAndExit(seed, &raw const valid);
+            }
+            vector_tuple_bool::__Cr_push_back_T_65ae3(
+                &raw mut (*this).seeds_,
+                *optional_tuple_bool::__Cr_op_deref_5f06d(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_67820(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> __Cr_tuple_39ed7<bool> {
+        let mut corpus_val =
+            MapImpl_Lambda_ArbitraryImpl_bool::internal_Init_BitGenRef_7b2c3(Self::derived(this), prng);
+        // Mutate a random number of times (including zero times). This eliminates
+        // potential cyclicity issues (e.g., even number of mutations cancel out)
+        // and allows returning an initial value with small but positive
+        // probability.
+        let kMaxMutations: i32 = 1000;
+        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
+        while i > 0 {
+            MapImpl_Lambda_ArbitraryImpl_bool::Mutate_tuple_bool_ref(
+                Self::derived(this),
+                &raw mut corpus_val,
+                prng,
+                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                /* only_shrink= */ false,
+            );
+            i -= 1;
+        }
+        corpus_val
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_31060(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> optional_tuple_bool {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut __Cr_vector_Value_e452e, *const __policy_storage>(
+            &raw const (*this).seed_provider_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            {
+                rt::temp!(t_1, __Cr_vector_Value_e452e);
+                invoke_function_fn_ref::<__Cr_vector_Value_e452e>(t_1.p(), &raw mut (*this).seed_provider_);
+                Self::domain_implementor_WithSeeds_vector_Value_ref_304e7(this, t_1.live());
+            }
+            <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_op_assign_mutrtcvoid_c7067(
+                &raw mut (*this).seed_provider_,
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+        }
+        if vector_tuple_bool::empty(&raw const (*this).seeds_)
+            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
+        {
+            return optional_tuple_bool::__Cr_new_nullopt_t_5c5bd(nullopt);
+        }
+        optional_tuple_bool::__Cr_new_T_389_979e9(*vector_tuple_bool::op_index(
+            &raw mut (*this).seeds_,
+            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_bool::size(&raw const (*this).seeds_)),
+        ))
+    }
 }
 
 pub type DomainBase_0b2a = DomainBase<MapImpl_Lambda_ArbitraryImpl_f64, Value, __Cr_tuple_39ed7<f64>>;
+
+impl DomainBase_0b2a {
+    #[inline]
+    pub unsafe fn ctor_DomainBase_0b2a_ref(this: *mut Self, p1: *const Self) {
+        vector_tuple_f64::__Cr_ctor_T_0fdd7(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
+        (*this).seed_provider_ = <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_new_function_fn_ref_2b2d9(
+            &raw const (*p1).seed_provider_,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_new_a0f27() -> Self {
+        let this = Self {
+            seeds_: vector_tuple_f64::new(),
+            seed_provider_: <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_new_f8b6b(),
+            _of: std::marker::PhantomData,
+        };
+        // Check that the interface of `Derived` matches the requirements for a
+        // domain implementation. We check these inside the constructor of
+        // `DomainBase`, where `Derived` is already fully defined. If we try to
+        // check them at class scope we would see an incomplete `Derived` class and
+        // the checks would not work.
+        // Check that `Derived` type-checks against the type-erased `Domain<T>`
+        // interface by forcing the `DomainModel` template specialization.
+        let domain: *mut MapImpl_Lambda_ArbitraryImpl_f64 = std::ptr::null_mut::<MapImpl_Lambda_ArbitraryImpl_f64>();
+        if !domain.is_null() {
+            {
+                rt::temp!(t_1, DomainModel<MapImpl_Lambda_ArbitraryImpl_f64, Value>);
+                DomainModel::<MapImpl_Lambda_ArbitraryImpl_f64, Value>::internal_ctor_MapImpl_Lambda_ArbitraryImpl_f64_ref_34103(t_1.p(), domain);
+                t_1.live();
+            }
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_9bcc4(ret: *mut Value, this: *mut Self, prng: BitGenRef) {
+        MapImpl_Lambda_ArbitraryImpl_f64::GetValue_tuple_f64_ref(
+            ret,
+            Self::derived(this),
+            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_e3429(Self::derived(this) as *mut Self, prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64(
+        ret: *mut StatusOr<__Cr_tuple_39ed7<f64>>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_f64>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<MapImpl_Lambda_ArbitraryImpl_f64>::status(
+                &raw mut status_value,
+                ctx as *const TraversalContext<MapImpl_Lambda_ArbitraryImpl_f64>,
+            );
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                <StatusOr<__Cr_tuple_39ed7<f64>>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                return;
+            }
+        }
+        <StatusOr<__Cr_tuple_39ed7<f64>>>::absl_ctor_T_442_15f49(
+            ret,
+            MapImpl_Lambda_ArbitraryImpl_f64::internal_Init_BitGenRef_b034c(Self::derived(this), prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_WithSeeds_vector_Value_ref_d99a2(
+        this: *mut Self,
+        seeds: *const __Cr_vector_Value_e452e,
+    ) -> *mut MapImpl_Lambda_ArbitraryImpl_f64 {
+        vector_tuple_f64::__Cr_reserve_usize_4df19(
+            &raw mut (*this).seeds_,
+            vector_tuple_f64::size(&raw const (*this).seeds_).wrapping_add(__Cr_vector_Value_e452e::size(seeds)),
+        );
+        for seed in
+            rt::each(__Cr_vector_Value_e452e::begin_const(seeds).__i_, __Cr_vector_Value_e452e::end_const(seeds).__i_)
+        {
+            let mut corpus_value =
+                MapImpl_Lambda_ArbitraryImpl_f64::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
+            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                {
+                    rt::temp!(t_1, Status);
+                    InvalidArgumentError(
+                        t_1.p(),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
+                            __size_: 56,
+                            _of: std::marker::PhantomData,
+                        },
+                        SourceLocation::current(
+                            rt::zeroed!(SourceLocation_PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::ReportBadSeedAndExit(seed, t_1.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            MapImpl_Lambda_ArbitraryImpl_f64::ValidateCorpusValue_tuple_f64_ref(
+                &raw mut valid,
+                Self::derived(this),
+                optional_tuple_f64::__Cr_op_deref_6bdcb(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::ReportBadSeedAndExit(seed, &raw const valid);
+            }
+            vector_tuple_f64::__Cr_push_back_T_780bf(
+                &raw mut (*this).seeds_,
+                *optional_tuple_f64::__Cr_op_deref_5f06d(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_e3429(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> __Cr_tuple_39ed7<f64> {
+        let mut corpus_val = MapImpl_Lambda_ArbitraryImpl_f64::internal_Init_BitGenRef_b034c(Self::derived(this), prng);
+        // Mutate a random number of times (including zero times). This eliminates
+        // potential cyclicity issues (e.g., even number of mutations cancel out)
+        // and allows returning an initial value with small but positive
+        // probability.
+        let kMaxMutations: i32 = 1000;
+        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
+        while i > 0 {
+            MapImpl_Lambda_ArbitraryImpl_f64::Mutate_tuple_f64_ref(
+                Self::derived(this),
+                &raw mut corpus_val,
+                prng,
+                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                /* only_shrink= */ false,
+            );
+            i -= 1;
+        }
+        corpus_val
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_34e62(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> optional_tuple_f64 {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut __Cr_vector_Value_e452e, *const __policy_storage>(
+            &raw const (*this).seed_provider_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            {
+                rt::temp!(t_1, __Cr_vector_Value_e452e);
+                invoke_function_fn_ref::<__Cr_vector_Value_e452e>(t_1.p(), &raw mut (*this).seed_provider_);
+                Self::domain_implementor_WithSeeds_vector_Value_ref_d99a2(this, t_1.live());
+            }
+            <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_op_assign_mutrtcvoid_c7067(
+                &raw mut (*this).seed_provider_,
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+        }
+        if vector_tuple_f64::empty(&raw const (*this).seeds_)
+            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
+        {
+            return optional_tuple_f64::__Cr_new_nullopt_t_5c5bd(nullopt);
+        }
+        optional_tuple_f64::__Cr_new_T_389_979e9(*vector_tuple_f64::op_index(
+            &raw mut (*this).seeds_,
+            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_f64::size(&raw const (*this).seeds_)),
+        ))
+    }
+}
 
 pub type DomainBase_1879 = DomainBase<MapImpl_Lambda_ArbitraryImpl_string, Value, __Cr_tuple_39ed7<basic_string<i8>>>;
 
@@ -14452,7 +14804,7 @@ impl DomainBase_1879 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -14642,7 +14994,7 @@ impl DomainBase_8c57 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -14685,53 +15037,355 @@ impl DomainBase_8c57 {
 pub type DomainBase_97b8 =
     DomainBase<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8, __Cr_tuple_39ed7<i8>, vector_tuple_i8, vector_JsType>;
 
-impl<T: Copy, U: Copy>
-    DomainBase<
-        internal_MapImpl_1f82f<ArbitraryBytes_Lambda<u8>, T, u8, U, vector_JsType>,
-        u8,
-        __Cr_tuple_39ed7<U>,
-        __Cr_vector_a38e9<__Cr_tuple_39ed7<U>, allocator<__Cr_tuple_39ed7<U>>>,
-        vector_JsType,
-    >
-{
+impl DomainBase_97b8 {
     #[inline]
-    pub unsafe fn domain_implementor_ctor_T_dac51(this: *mut Self, p1: *const Self)
-    where
-        vector__ConstructTransaction<
-            __Cr_tuple_39ed7<U>,
-            allocator<__Cr_tuple_39ed7<U>>,
-            __Cr_vector_a38e9<__Cr_tuple_39ed7<U>, allocator<__Cr_tuple_39ed7<U>>>,
-        >: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<__Cr_tuple_39ed7<U>, allocator<__Cr_tuple_39ed7<U>>>::__Cr_ctor_T_0fdd7(
-            &raw mut (*this).seeds_,
-            &raw const (*p1).seeds_,
-        );
+    pub unsafe fn ctor_DomainBase_97b8_ref(this: *mut Self, p1: *const Self) {
+        vector_tuple_i8::__Cr_ctor_T_60ff5(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
         (*this).seed_provider_ =
             <__Cr_function_703b7<*mut vector_JsType>>::__Cr_new_function_fn_ref_91541(&raw const (*p1).seed_provider_);
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_new_a0f00() -> Self {
+        let this = Self {
+            seeds_: vector_tuple_i8::new(),
+            seed_provider_: <__Cr_function_703b7<*mut vector_JsType>>::__Cr_new_9a5fa(),
+            _of: std::marker::PhantomData,
+        };
+        // Check that the interface of `Derived` matches the requirements for a
+        // domain implementation. We check these inside the constructor of
+        // `DomainBase`, where `Derived` is already fully defined. If we try to
+        // check them at class scope we would see an incomplete `Derived` class and
+        // the checks would not work.
+        // Check that `Derived` type-checks against the type-erased `Domain<T>`
+        // interface by forcing the `DomainModel` template specialization.
+        let domain: *mut internal_MapImpl_Lambda_InRangeImpl_i8_69b67 =
+            std::ptr::null_mut::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>();
+        if !domain.is_null() {
+            {
+                rt::temp!(t_1, DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8>);
+                DomainModel::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8>::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_3b3bf(t_1.p(), domain);
+                t_1.live();
+            }
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_4ac50(this: *mut Self, prng: BitGenRef) -> u8 {
+        internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_GetValue_tuple_i8_ref_const_da7f8(
+            Self::derived(this),
+            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_54c22(Self::derived(this) as *mut Self, prng),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_InitWithTraversalCtx_BitGenRef_InitTraversalContext_MapImpl_Lambda_I_44092(
+        ret: *mut StatusOr_tuple_i8,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>::status(
+                &raw mut status_value,
+                ctx as *const TraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>,
+            );
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                StatusOr_tuple_i8::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
+                return;
+            }
+        }
+        StatusOr_tuple_i8::absl_ctor_T_442_07089(
+            ret,
+            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_Init_BitGenRef_402e3(Self::derived(this), prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_WithSeeds_vector_u8_ref_c6a46(
+        this: *mut Self,
+        seeds: *const vector_JsType,
+    ) -> *mut internal_MapImpl_Lambda_InRangeImpl_i8_69b67 {
+        vector_tuple_i8::__Cr_reserve_usize_eb3ed(
+            &raw mut (*this).seeds_,
+            vector_tuple_i8::size(&raw const (*this).seeds_).wrapping_add(vector_JsType::size(seeds)),
+        );
+        for seed in rt::each(vector_JsType::begin_const(seeds).__i_, vector_JsType::end_const(seeds).__i_) {
+            let mut corpus_value = internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_FromValue_T_const_3b5e9(
+                Self::derived(this),
+                seed,
+            );
+            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                {
+                    rt::temp!(t_1, Status);
+                    InvalidArgumentError(
+                        t_1.p(),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
+                            __size_: 56,
+                            _of: std::marker::PhantomData,
+                        },
+                        SourceLocation::current(
+                            rt::zeroed!(SourceLocation_PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::ReportBadSeedAndExit_u8_ref(seed, t_1.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::ValidateCorpusValue(
+                &raw mut valid,
+                Self::derived(this),
+                optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::ReportBadSeedAndExit_u8_ref(seed, &raw const valid);
+            }
+            vector_tuple_i8::__Cr_push_back_T_65ae3(
+                &raw mut (*this).seeds_,
+                *optional_tuple_i8::__Cr_op_deref_5f06d(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_54c22(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> __Cr_tuple_39ed7<i8> {
+        let mut corpus_val =
+            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_Init_BitGenRef_402e3(Self::derived(this), prng);
+        // Mutate a random number of times (including zero times). This eliminates
+        // potential cyclicity issues (e.g., even number of mutations cancel out)
+        // and allows returning an initial value with small but positive
+        // probability.
+        let kMaxMutations: i32 = 1000;
+        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
+        while i > 0 {
+            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::Mutate(
+                Self::derived(this),
+                &raw mut corpus_val,
+                prng,
+                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                /* only_shrink= */ false,
+            );
+            i -= 1;
+        }
+        corpus_val
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_9950b(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> optional_tuple_i8 {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_JsType, *const __policy_storage>(
+            &raw const (*this).seed_provider_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            {
+                rt::temp!(t_1, vector_JsType);
+                invoke_function_fn_ref::<vector_JsType>(t_1.p(), &raw mut (*this).seed_provider_);
+                Self::domain_implementor_WithSeeds_vector_u8_ref_c6a46(this, t_1.live());
+            }
+            <__Cr_function_703b7<*mut vector_JsType>>::__Cr_op_assign_mutrtcvoid_6e979(
+                &raw mut (*this).seed_provider_,
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+        }
+        if vector_tuple_i8::empty(&raw const (*this).seeds_)
+            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
+        {
+            return optional_tuple_i8::__Cr_new_nullopt_t_5c5bd(nullopt);
+        }
+        optional_tuple_i8::__Cr_new_T_389_979e9(*vector_tuple_i8::op_index(
+            &raw mut (*this).seeds_,
+            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_i8::size(&raw const (*this).seeds_)),
+        ))
     }
 }
 
 pub type DomainBase_2aef = DomainBase<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16, __Cr_tuple_39ed7<i8>>;
 
-impl<T: Copy, U: Copy>
-    DomainBase<internal_MapImpl_1f82f<ArbitraryBytes_Lambda<u16>, T, u16, U>, u16, __Cr_tuple_39ed7<U>>
-{
+impl DomainBase_2aef {
     #[inline]
-    pub unsafe fn domain_implementor_ctor_T_c3efd(this: *mut Self, p1: *const Self)
-    where
-        vector__ConstructTransaction<
-            __Cr_tuple_39ed7<U>,
-            allocator<__Cr_tuple_39ed7<U>>,
-            __Cr_vector_a38e9<__Cr_tuple_39ed7<U>, allocator<__Cr_tuple_39ed7<U>>>,
-        >: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<__Cr_tuple_39ed7<U>, allocator<__Cr_tuple_39ed7<U>>>::__Cr_ctor_T_0fdd7(
-            &raw mut (*this).seeds_,
-            &raw const (*p1).seeds_,
-        );
+    pub unsafe fn ctor_DomainBase_2aef_ref(this: *mut Self, p1: *const Self) {
+        vector_tuple_i8::__Cr_ctor_T_60ff5(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
         (*this).seed_provider_ =
             <__Cr_function_703b7<*mut vector_u16>>::__Cr_new_function_fn_ref_575ab(&raw const (*p1).seed_provider_);
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_new_610c9() -> Self {
+        let this = Self {
+            seeds_: vector_tuple_i8::new(),
+            seed_provider_: <__Cr_function_703b7<*mut vector_u16>>::__Cr_new_4394e(),
+            _of: std::marker::PhantomData,
+        };
+        // Check that the interface of `Derived` matches the requirements for a
+        // domain implementation. We check these inside the constructor of
+        // `DomainBase`, where `Derived` is already fully defined. If we try to
+        // check them at class scope we would see an incomplete `Derived` class and
+        // the checks would not work.
+        // Check that `Derived` type-checks against the type-erased `Domain<T>`
+        // interface by forcing the `DomainModel` template specialization.
+        let domain: *mut internal_MapImpl_Lambda_InRangeImpl_i8_ff510 =
+            std::ptr::null_mut::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>();
+        if !domain.is_null() {
+            {
+                rt::temp!(t_1, DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16>);
+                DomainModel::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16>::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_a4bf7(t_1.p(), domain);
+                t_1.live();
+            }
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_c18f1(this: *mut Self, prng: BitGenRef) -> u16 {
+        internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_GetValue_tuple_i8_ref_const_339c3(
+            Self::derived(this),
+            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_548c6(Self::derived(this) as *mut Self, prng),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_InitWithTraversalCtx_BitGenRef_InitTraversalContext_MapImpl_Lambda_I_188c0(
+        ret: *mut StatusOr_tuple_i8,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>::status(
+                &raw mut status_value,
+                ctx as *const TraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>,
+            );
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                StatusOr_tuple_i8::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
+                return;
+            }
+        }
+        StatusOr_tuple_i8::absl_ctor_T_442_07089(
+            ret,
+            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_Init_BitGenRef_7ef36(Self::derived(this), prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_WithSeeds_vector_u16_ref_2d302(
+        this: *mut Self,
+        seeds: *const vector_u16,
+    ) -> *mut internal_MapImpl_Lambda_InRangeImpl_i8_ff510 {
+        vector_tuple_i8::__Cr_reserve_usize_eb3ed(
+            &raw mut (*this).seeds_,
+            vector_tuple_i8::size(&raw const (*this).seeds_).wrapping_add(vector_u16::size(seeds)),
+        );
+        for seed in rt::each(vector_u16::begin_const(seeds).__i_, vector_u16::end_const(seeds).__i_) {
+            let mut corpus_value = internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_FromValue_T_const_3b5e9(
+                Self::derived(this),
+                seed,
+            );
+            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                {
+                    rt::temp!(t_1, Status);
+                    InvalidArgumentError(
+                        t_1.p(),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
+                            __size_: 56,
+                            _of: std::marker::PhantomData,
+                        },
+                        SourceLocation::current(
+                            rt::zeroed!(SourceLocation_PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::ReportBadSeedAndExit_u16_ref(seed, t_1.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::ValidateCorpusValue(
+                &raw mut valid,
+                Self::derived(this),
+                optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::ReportBadSeedAndExit_u16_ref(seed, &raw const valid);
+            }
+            vector_tuple_i8::__Cr_push_back_T_65ae3(
+                &raw mut (*this).seeds_,
+                *optional_tuple_i8::__Cr_op_deref_5f06d(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_548c6(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> __Cr_tuple_39ed7<i8> {
+        let mut corpus_val =
+            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_Init_BitGenRef_7ef36(Self::derived(this), prng);
+        // Mutate a random number of times (including zero times). This eliminates
+        // potential cyclicity issues (e.g., even number of mutations cancel out)
+        // and allows returning an initial value with small but positive
+        // probability.
+        let kMaxMutations: i32 = 1000;
+        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
+        while i > 0 {
+            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::Mutate(
+                Self::derived(this),
+                &raw mut corpus_val,
+                prng,
+                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                /* only_shrink= */ false,
+            );
+            i -= 1;
+        }
+        corpus_val
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_78572(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> optional_tuple_i8 {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_u16, *const __policy_storage>(
+            &raw const (*this).seed_provider_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            {
+                rt::temp!(t_1, vector_u16);
+                invoke_function_fn_ref::<vector_u16>(t_1.p(), &raw mut (*this).seed_provider_);
+                Self::domain_implementor_WithSeeds_vector_u16_ref_2d302(this, t_1.live());
+            }
+            <__Cr_function_703b7<*mut vector_u16>>::__Cr_op_assign_mutrtcvoid_eadfe(
+                &raw mut (*this).seed_provider_,
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+        }
+        if vector_tuple_i8::empty(&raw const (*this).seeds_)
+            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
+        {
+            return optional_tuple_i8::__Cr_new_nullopt_t_5c5bd(nullopt);
+        }
+        optional_tuple_i8::__Cr_new_T_389_979e9(*vector_tuple_i8::op_index(
+            &raw mut (*this).seeds_,
+            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_i8::size(&raw const (*this).seeds_)),
+        ))
     }
 }
 
@@ -14743,7 +15397,357 @@ pub type DomainBase_8c62 = DomainBase<
     vector_JsType,
 >;
 
+impl DomainBase_8c62 {
+    #[inline]
+    pub unsafe fn ctor_DomainBase_8c62_ref(this: *mut Self, p1: *const Self) {
+        vector_7609::__Cr_ctor_T_0fdd7(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
+        (*this).seed_provider_ =
+            <__Cr_function_703b7<*mut vector_JsType>>::__Cr_new_function_fn_ref_91541(&raw const (*p1).seed_provider_);
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_new_8386a() -> Self {
+        let this = Self {
+            seeds_: vector_7609::new(),
+            seed_provider_: <__Cr_function_703b7<*mut vector_JsType>>::__Cr_new_9a5fa(),
+            _of: std::marker::PhantomData,
+        };
+        // Check that the interface of `Derived` matches the requirements for a
+        // domain implementation. We check these inside the constructor of
+        // `DomainBase`, where `Derived` is already fully defined. If we try to
+        // check them at class scope we would see an incomplete `Derived` class and
+        // the checks would not work.
+        // Check that `Derived` type-checks against the type-erased `Domain<T>`
+        // interface by forcing the `DomainModel` template specialization.
+        let domain: *mut MapImpl_Lambda_06ff = std::ptr::null_mut::<MapImpl_Lambda_06ff>();
+        if !domain.is_null() {
+            {
+                rt::temp!(t_1, DomainModel<MapImpl_Lambda_06ff, u8>);
+                DomainModel::<MapImpl_Lambda_06ff, u8>::ctor_MapImpl_Lambda_06ff_ref(t_1.p(), domain);
+                t_1.live();
+            }
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_01082(this: *mut Self, prng: BitGenRef) -> u8 {
+        MapImpl_Lambda_06ff::internal_GetValue_tuple_e895_ref_const_3e374(
+            Self::derived(this),
+            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_364eb(Self::derived(this) as *mut Self, prng),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_0965(
+        ret: *mut StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<MapImpl_Lambda_06ff>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<MapImpl_Lambda_06ff>::status(
+                &raw mut status_value,
+                ctx as *const TraversalContext<MapImpl_Lambda_06ff>,
+            );
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_Status_ref_374_736bf(
+                    ret,
+                    &raw const status_value,
+                );
+                return;
+            }
+        }
+        <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_T_442_15f49(
+            ret,
+            MapImpl_Lambda_06ff::internal_Init_BitGenRef_ff75d(Self::derived(this), prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_WithSeeds_vector_u8_ref_832d9(
+        this: *mut Self,
+        seeds: *const vector_JsType,
+    ) -> *mut MapImpl_Lambda_06ff {
+        vector_7609::__Cr_reserve_usize_4df19(
+            &raw mut (*this).seeds_,
+            vector_7609::size(&raw const (*this).seeds_).wrapping_add(vector_JsType::size(seeds)),
+        );
+        for seed in rt::each(vector_JsType::begin_const(seeds).__i_, vector_JsType::end_const(seeds).__i_) {
+            let mut corpus_value = MapImpl_Lambda_06ff::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
+            if !__optional_storage_base_3bfe::__Cr_has_value_const_8f61d(
+                &raw const corpus_value.base.base.base.base.base,
+            ) {
+                {
+                    rt::temp!(t_1, Status);
+                    InvalidArgumentError(
+                        t_1.p(),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
+                            __size_: 56,
+                            _of: std::marker::PhantomData,
+                        },
+                        SourceLocation::current(
+                            rt::zeroed!(SourceLocation_PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::ReportBadSeedAndExit_u8_ref(seed, t_1.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            MapImpl_Lambda_06ff::ValidateCorpusValue_tuple_e895_ref(
+                &raw mut valid,
+                Self::derived(this),
+                optional_f4fa::__Cr_op_deref_6b635(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::ReportBadSeedAndExit_u8_ref(seed, &raw const valid);
+            }
+            vector_7609::__Cr_push_back_T_780bf(
+                &raw mut (*this).seeds_,
+                *optional_f4fa::__Cr_op_deref_b3fa7(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_364eb(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType> {
+        let mut corpus_val = MapImpl_Lambda_06ff::internal_Init_BitGenRef_ff75d(Self::derived(this), prng);
+        // Mutate a random number of times (including zero times). This eliminates
+        // potential cyclicity issues (e.g., even number of mutations cancel out)
+        // and allows returning an initial value with small but positive
+        // probability.
+        let kMaxMutations: i32 = 1000;
+        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
+        while i > 0 {
+            MapImpl_Lambda_06ff::Mutate_tuple_e895_ref(
+                Self::derived(this),
+                &raw mut corpus_val,
+                prng,
+                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                /* only_shrink= */ false,
+            );
+            i -= 1;
+        }
+        corpus_val
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_65ed2(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> optional_f4fa {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_JsType, *const __policy_storage>(
+            &raw const (*this).seed_provider_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            {
+                rt::temp!(t_1, vector_JsType);
+                invoke_function_fn_ref::<vector_JsType>(t_1.p(), &raw mut (*this).seed_provider_);
+                Self::domain_implementor_WithSeeds_vector_u8_ref_832d9(this, t_1.live());
+            }
+            <__Cr_function_703b7<*mut vector_JsType>>::__Cr_op_assign_mutrtcvoid_6e979(
+                &raw mut (*this).seed_provider_,
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+        }
+        if vector_7609::empty(&raw const (*this).seeds_)
+            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
+        {
+            return optional_f4fa::__Cr_new_nullopt_t_5c5bd(nullopt);
+        }
+        optional_f4fa::__Cr_new_T_389_979e9(*vector_7609::op_index(
+            &raw mut (*this).seeds_,
+            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_7609::size(&raw const (*this).seeds_)),
+        ))
+    }
+}
+
 pub type DomainBase_7676 = DomainBase<MapImpl_Lambda_3ac6, u16, __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>;
+
+impl DomainBase_7676 {
+    #[inline]
+    pub unsafe fn ctor_DomainBase_7676_ref(this: *mut Self, p1: *const Self) {
+        vector_7609::__Cr_ctor_T_0fdd7(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
+        (*this).seed_provider_ =
+            <__Cr_function_703b7<*mut vector_u16>>::__Cr_new_function_fn_ref_575ab(&raw const (*p1).seed_provider_);
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_new_1ee10() -> Self {
+        let this = Self {
+            seeds_: vector_7609::new(),
+            seed_provider_: <__Cr_function_703b7<*mut vector_u16>>::__Cr_new_4394e(),
+            _of: std::marker::PhantomData,
+        };
+        // Check that the interface of `Derived` matches the requirements for a
+        // domain implementation. We check these inside the constructor of
+        // `DomainBase`, where `Derived` is already fully defined. If we try to
+        // check them at class scope we would see an incomplete `Derived` class and
+        // the checks would not work.
+        // Check that `Derived` type-checks against the type-erased `Domain<T>`
+        // interface by forcing the `DomainModel` template specialization.
+        let domain: *mut MapImpl_Lambda_3ac6 = std::ptr::null_mut::<MapImpl_Lambda_3ac6>();
+        if !domain.is_null() {
+            {
+                rt::temp!(t_1, DomainModel<MapImpl_Lambda_3ac6, u16>);
+                DomainModel::<MapImpl_Lambda_3ac6, u16>::ctor_MapImpl_Lambda_3ac6_ref(t_1.p(), domain);
+                t_1.live();
+            }
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_f24b5(this: *mut Self, prng: BitGenRef) -> u16 {
+        MapImpl_Lambda_3ac6::internal_GetValue_tuple_e895_ref_const_7290e(
+            Self::derived(this),
+            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_42a26(Self::derived(this) as *mut Self, prng),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_687d(
+        ret: *mut StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<MapImpl_Lambda_3ac6>,
+    ) {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<MapImpl_Lambda_3ac6>::status(
+                &raw mut status_value,
+                ctx as *const TraversalContext<MapImpl_Lambda_3ac6>,
+            );
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_Status_ref_374_736bf(
+                    ret,
+                    &raw const status_value,
+                );
+                return;
+            }
+        }
+        <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_T_442_15f49(
+            ret,
+            MapImpl_Lambda_3ac6::internal_Init_BitGenRef_6c538(Self::derived(this), prng),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_WithSeeds_vector_u16_ref_7805b(
+        this: *mut Self,
+        seeds: *const vector_u16,
+    ) -> *mut MapImpl_Lambda_3ac6 {
+        vector_7609::__Cr_reserve_usize_4df19(
+            &raw mut (*this).seeds_,
+            vector_7609::size(&raw const (*this).seeds_).wrapping_add(vector_u16::size(seeds)),
+        );
+        for seed in rt::each(vector_u16::begin_const(seeds).__i_, vector_u16::end_const(seeds).__i_) {
+            let mut corpus_value = MapImpl_Lambda_3ac6::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
+            if !__optional_storage_base_3bfe::__Cr_has_value_const_8f61d(
+                &raw const corpus_value.base.base.base.base.base,
+            ) {
+                {
+                    rt::temp!(t_1, Status);
+                    InvalidArgumentError(
+                        t_1.p(),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
+                            __size_: 56,
+                            _of: std::marker::PhantomData,
+                        },
+                        SourceLocation::current(
+                            rt::zeroed!(SourceLocation_PrivateTag),
+                            190,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
+                        ),
+                    );
+                    Self::ReportBadSeedAndExit_u16_ref(seed, t_1.live());
+                }
+            }
+            let mut valid = rt::room!(Status);
+            MapImpl_Lambda_3ac6::ValidateCorpusValue_tuple_e895_ref(
+                &raw mut valid,
+                Self::derived(this),
+                optional_f4fa::__Cr_op_deref_6b635(&raw mut corpus_value),
+            );
+            let _valid = rt::guard(&raw mut valid);
+            if !Status::ok(&raw const valid) {
+                Self::ReportBadSeedAndExit_u16_ref(seed, &raw const valid);
+            }
+            vector_7609::__Cr_push_back_T_780bf(
+                &raw mut (*this).seeds_,
+                *optional_f4fa::__Cr_op_deref_b3fa7(&raw mut corpus_value),
+            );
+        }
+        Self::derived(this)
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_42a26(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType> {
+        let mut corpus_val = MapImpl_Lambda_3ac6::internal_Init_BitGenRef_6c538(Self::derived(this), prng);
+        // Mutate a random number of times (including zero times). This eliminates
+        // potential cyclicity issues (e.g., even number of mutations cancel out)
+        // and allows returning an initial value with small but positive
+        // probability.
+        let kMaxMutations: i32 = 1000;
+        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
+        while i > 0 {
+            MapImpl_Lambda_3ac6::Mutate_tuple_e895_ref(
+                Self::derived(this),
+                &raw mut corpus_val,
+                prng,
+                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
+                /* only_shrink= */ false,
+            );
+            i -= 1;
+        }
+        corpus_val
+    }
+
+    #[inline]
+    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_1ef8d(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> optional_f4fa {
+        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_u16, *const __policy_storage>(
+            &raw const (*this).seed_provider_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            {
+                rt::temp!(t_1, vector_u16);
+                invoke_function_fn_ref::<vector_u16>(t_1.p(), &raw mut (*this).seed_provider_);
+                Self::domain_implementor_WithSeeds_vector_u16_ref_7805b(this, t_1.live());
+            }
+            <__Cr_function_703b7<*mut vector_u16>>::__Cr_op_assign_mutrtcvoid_eadfe(
+                &raw mut (*this).seed_provider_,
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+        }
+        if vector_7609::empty(&raw const (*this).seeds_)
+            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
+        {
+            return optional_f4fa::__Cr_new_nullopt_t_5c5bd(nullopt);
+        }
+        optional_f4fa::__Cr_new_T_389_979e9(*vector_7609::op_index(
+            &raw mut (*this).seeds_,
+            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_7609::size(&raw const (*this).seeds_)),
+        ))
+    }
+}
 
 pub type DomainBase_dcb6 =
     DomainBase<MapImpl_Lambda_InRangeImpl_i32, bool, __Cr_tuple_39ed7<i32>, vector_tuple_i32, vector_bool>;
@@ -14894,7 +15898,7 @@ impl DomainBase_dcb6 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -15104,7 +16108,7 @@ impl DomainBase_477f {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -15291,7 +16295,7 @@ impl DomainBase_8d27 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -15510,7 +16514,7 @@ impl DomainBase_6998 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -15717,7 +16721,7 @@ impl DomainBase_0266 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -15922,7 +16926,7 @@ impl DomainBase_9dba {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -16129,7 +17133,7 @@ impl DomainBase_dafb {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -16381,7 +17385,7 @@ impl DomainBase_b413 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -16589,7 +17593,7 @@ impl DomainBase_5e44 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -16798,7 +17802,7 @@ impl DomainBase_bd3e {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -17017,7 +18021,7 @@ impl DomainBase_9140 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -17244,7 +18248,7 @@ impl DomainBase_35d0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -17496,7 +18500,7 @@ impl DomainBase_e16f {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -17734,7 +18738,7 @@ impl DomainBase_4eac {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -17954,7 +18958,7 @@ impl DomainBase_4325 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -18233,7 +19237,7 @@ impl DomainBase_5dd0 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -18443,7 +19447,7 @@ impl DomainBase_ca60 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -18500,7 +19504,7 @@ pub type DomainBase_1dfc = DomainBase<
 impl DomainBase_1dfc {
     #[inline]
     pub unsafe fn ctor_DomainBase_1dfc_ref(this: *mut Self, p1: *const Self) {
-        vector_vector_u8::__Cr_ctor_T_1e377(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
+        vector_vector_u8::ctor_vector_vector_u8_ref(&raw mut (*this).seeds_, &raw const (*p1).seeds_);
         (*this).seed_provider_ = <__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_new_function_fn_ref_467a4(
             &raw const (*p1).seed_provider_,
         );
@@ -18546,14 +19550,18 @@ impl DomainBase_1dfc {
     ) {
         {
             rt::temp!(t_1, vector_JsType);
-            ContainerOfImplBase_911b::GetValue(ret, Self::derived(this) as *const ContainerOfImplBase_911b, {
-                Self::domain_implementor_GetRandomCorpusValue_BitGenRef_66a29(
-                    t_1.p(),
-                    Self::derived(this) as *mut Self,
-                    prng,
-                );
-                t_1.live()
-            });
+            ContainerOfImplBase_911b::GetValue_vector_u8_ref(
+                ret,
+                Self::derived(this) as *const ContainerOfImplBase_911b,
+                {
+                    Self::domain_implementor_GetRandomCorpusValue_BitGenRef_66a29(
+                        t_1.p(),
+                        Self::derived(this) as *mut Self,
+                        prng,
+                    );
+                    t_1.live()
+                },
+            );
         }
     }
 
@@ -18568,7 +19576,7 @@ impl DomainBase_1dfc {
         );
         for seed in rt::each(vector_vector_u8::begin_const(seeds).__i_, vector_vector_u8::end_const(seeds).__i_) {
             let mut corpus_value = rt::room!(__Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>);
-            ContainerOfImplBase_911b::internal_FromValue_T_const_1274d(
+            ContainerOfImplBase_911b::FromValue_vector_u8_ref(
                 &raw mut corpus_value,
                 Self::derived(this) as *const ContainerOfImplBase_911b,
                 seed,
@@ -18643,7 +19651,7 @@ impl DomainBase_1dfc {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -18676,17 +19684,7 @@ impl DomainBase_1dfc {
             );
             return;
         }
-        __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_ctor_T_389_dab4d(
-            ret,
-            vector_vector_u8::op_index(
-                &raw mut (*this).seeds_,
-                Uniform_void_BitGenRef_ref_u32_usize(
-                    &raw mut prng,
-                    0,
-                    vector_vector_u8::size(&raw const (*this).seeds_),
-                ),
-            ),
-        );
+        __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_ctor_vector_u8_ref_0_vector_u8_ref_389_f1184(ret, vector_vector_u8::op_index(&raw mut (*this).seeds_, Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_vector_u8::size(&raw const (*this).seeds_))));
     }
 }
 
@@ -18891,7 +19889,7 @@ impl DomainBase_c53e {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -19141,7 +20139,7 @@ impl DomainBase_0ed8 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -19339,7 +20337,7 @@ impl DomainBase_5ae9 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -19542,7 +20540,7 @@ impl DomainBase_793b {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -19745,7 +20743,7 @@ impl DomainBase_e9ab {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -19944,7 +20942,7 @@ impl DomainBase_e71a {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -20142,7 +21140,7 @@ impl domain_implementor_DomainBase_0147_00147 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -20348,7 +21346,7 @@ impl DomainBase_fff4 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -20555,7 +21553,7 @@ impl DomainBase_8806 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -20762,7 +21760,7 @@ impl DomainBase_b825 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -20964,7 +21962,7 @@ impl DomainBase_63e2 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -21166,7 +22164,7 @@ impl DomainBase_d883 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -21376,7 +22374,7 @@ impl DomainBase_d4a1 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -21584,7 +22582,7 @@ impl DomainBase_af7a {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -21795,7 +22793,7 @@ impl DomainBase_9fc2 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -21996,7 +22994,7 @@ impl DomainBase_21bd {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -22106,7 +23104,7 @@ impl DomainBase_5c71 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -22178,7 +23176,7 @@ impl DomainBase_57a8 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -22248,7 +23246,7 @@ impl DomainBase_ArbitraryImpl_i8_i8 {
         this: *mut Self,
         seeds: *const vector_i8,
     ) -> *mut ArbitraryImpl<i8> {
-        vector_i8::__Cr_reserve_usize_4df19(
+        vector_i8::__Cr_reserve_usize_eb3ed(
             &raw mut (*this).seeds_,
             vector_i8::size(&raw const (*this).seeds_).wrapping_add(vector_i8::size(seeds)),
         );
@@ -22283,7 +23281,7 @@ impl DomainBase_ArbitraryImpl_i8_i8 {
             if !Status::ok(&raw const valid) {
                 Self::ReportBadSeedAndExit_i8_ref(seed, &raw const valid);
             }
-            vector_i8::__Cr_push_back_T_780bf(
+            vector_i8::__Cr_push_back_T_65ae3(
                 &raw mut (*this).seeds_,
                 *__Cr_optional_15d95::<i8>::__Cr_op_deref_cb595(&raw mut corpus_value),
             );
@@ -22496,7 +23494,7 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_u8(
-        ret: *mut StatusOr<u8, StatusOrData_u8>,
+        ret: *mut StatusOr_u8,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<ArbitraryImpl<u8>>,
@@ -22509,11 +23507,11 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr::<u8, StatusOrData_u8>::ctor_const_Status_0(ret, &raw const status_value);
+                StatusOr_u8::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
                 return;
             }
         }
-        StatusOr::<u8, StatusOrData_u8>::ctor_u8_0(
+        StatusOr_u8::absl_ctor_T_442_07089(
             ret,
             ArbitraryImpl::<u8>::internal_Init_BitGenRef_4a400(Self::derived(this), prng),
         );
@@ -22524,7 +23522,7 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
         this: *mut Self,
         seeds: *const vector_JsType,
     ) -> *mut ArbitraryImpl<u8> {
-        vector_JsType::__Cr_reserve_usize_4df19(
+        vector_JsType::__Cr_reserve_usize_eb3ed(
             &raw mut (*this).seeds_,
             vector_JsType::size(&raw const (*this).seeds_).wrapping_add(vector_JsType::size(seeds)),
         );
@@ -22559,7 +23557,7 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
             if !Status::ok(&raw const valid) {
                 Self::ReportBadSeedAndExit_u8_ref(seed, &raw const valid);
             }
-            vector_JsType::__Cr_push_back_T_780bf(
+            vector_JsType::__Cr_push_back_T_65ae3(
                 &raw mut (*this).seeds_,
                 *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut corpus_value),
             );
@@ -22871,7 +23869,7 @@ impl DomainBase_1128 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -23034,7 +24032,7 @@ impl DomainBase_ElementOfImpl_i8_7875 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -23201,7 +24199,7 @@ impl DomainBase_529d {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -23369,7 +24367,7 @@ impl DomainBase_603d {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -23473,7 +24471,7 @@ impl DomainBase_InRangeImpl_i8_i8 {
         this: *mut Self,
         seeds: *const vector_i8,
     ) -> *mut InRangeImpl<i8> {
-        vector_i8::__Cr_reserve_usize_4df19(
+        vector_i8::__Cr_reserve_usize_eb3ed(
             &raw mut (*this).seeds_,
             vector_i8::size(&raw const (*this).seeds_).wrapping_add(vector_i8::size(seeds)),
         );
@@ -23508,7 +24506,7 @@ impl DomainBase_InRangeImpl_i8_i8 {
             if !Status::ok(&raw const valid) {
                 Self::ReportBadSeedAndExit_i8_ref(seed, &raw const valid);
             }
-            vector_i8::__Cr_push_back_T_780bf(
+            vector_i8::__Cr_push_back_T_65ae3(
                 &raw mut (*this).seeds_,
                 *__Cr_optional_15d95::<i8>::__Cr_op_deref_cb595(&raw mut corpus_value),
             );
@@ -23721,7 +24719,7 @@ impl DomainBase_InRangeImpl_u8_u8 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_InRangeImpl_u8(
-        ret: *mut StatusOr<u8, StatusOrData_u8>,
+        ret: *mut StatusOr_u8,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<InRangeImpl<u8>>,
@@ -23734,11 +24732,11 @@ impl DomainBase_InRangeImpl_u8_u8 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr::<u8, StatusOrData_u8>::ctor_const_Status_0(ret, &raw const status_value);
+                StatusOr_u8::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
                 return;
             }
         }
-        StatusOr::<u8, StatusOrData_u8>::ctor_u8_0(
+        StatusOr_u8::absl_ctor_T_442_07089(
             ret,
             InRangeImpl::<u8>::internal_Init_BitGenRef_8b47b(Self::derived(this), prng),
         );
@@ -23749,7 +24747,7 @@ impl DomainBase_InRangeImpl_u8_u8 {
         this: *mut Self,
         seeds: *const vector_JsType,
     ) -> *mut InRangeImpl<u8> {
-        vector_JsType::__Cr_reserve_usize_4df19(
+        vector_JsType::__Cr_reserve_usize_eb3ed(
             &raw mut (*this).seeds_,
             vector_JsType::size(&raw const (*this).seeds_).wrapping_add(vector_JsType::size(seeds)),
         );
@@ -23784,7 +24782,7 @@ impl DomainBase_InRangeImpl_u8_u8 {
             if !Status::ok(&raw const valid) {
                 Self::ReportBadSeedAndExit_u8_ref(seed, &raw const valid);
             }
-            vector_JsType::__Cr_push_back_T_780bf(
+            vector_JsType::__Cr_push_back_T_65ae3(
                 &raw mut (*this).seeds_,
                 *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut corpus_value),
             );
@@ -23961,1013 +24959,6 @@ impl DomainBase_InRangeImpl_u32_u32 {
     }
 }
 
-impl DomainBase_2914 {
-    #[inline]
-    pub unsafe fn domain_implementor_new_0b293() -> Self {
-        let this = Self {
-            seeds_: vector_tuple_bool::new(),
-            seed_provider_: <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_new_f8b6b(),
-            _of: std::marker::PhantomData,
-        };
-        // Check that the interface of `Derived` matches the requirements for a
-        // domain implementation. We check these inside the constructor of
-        // `DomainBase`, where `Derived` is already fully defined. If we try to
-        // check them at class scope we would see an incomplete `Derived` class and
-        // the checks would not work.
-        // Check that `Derived` type-checks against the type-erased `Domain<T>`
-        // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut MapImpl_Lambda_ArbitraryImpl_bool = std::ptr::null_mut::<MapImpl_Lambda_ArbitraryImpl_bool>();
-        if !domain.is_null() {
-            {
-                rt::temp!(t_1, DomainModel<MapImpl_Lambda_ArbitraryImpl_bool, Value>);
-                DomainModel::<MapImpl_Lambda_ArbitraryImpl_bool, Value>::internal_ctor_MapImpl_Lambda_ArbitraryImpl_bool_ref_c8c2b(t_1.p(), domain);
-                t_1.live();
-            }
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_9e3b7(ret: *mut Value, this: *mut Self, prng: BitGenRef) {
-        MapImpl_Lambda_ArbitraryImpl_bool::GetValue_tuple_bool_ref(
-            ret,
-            Self::derived(this),
-            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_67820(Self::derived(this) as *mut Self, prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_8db8(
-        ret: *mut StatusOr_tuple_bool,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_bool>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<MapImpl_Lambda_ArbitraryImpl_bool>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<MapImpl_Lambda_ArbitraryImpl_bool>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                StatusOr_tuple_bool::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
-                return;
-            }
-        }
-        StatusOr_tuple_bool::absl_ctor_T_442_07089(
-            ret,
-            MapImpl_Lambda_ArbitraryImpl_bool::internal_Init_BitGenRef_7b2c3(Self::derived(this), prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_WithSeeds_vector_Value_ref_304e7(
-        this: *mut Self,
-        seeds: *const __Cr_vector_Value_e452e,
-    ) -> *mut MapImpl_Lambda_ArbitraryImpl_bool {
-        vector_tuple_bool::__Cr_reserve_usize_4df19(
-            &raw mut (*this).seeds_,
-            vector_tuple_bool::size(&raw const (*this).seeds_).wrapping_add(__Cr_vector_Value_e452e::size(seeds)),
-        );
-        for seed in
-            rt::each(__Cr_vector_Value_e452e::begin_const(seeds).__i_, __Cr_vector_Value_e452e::end_const(seeds).__i_)
-        {
-            let mut corpus_value =
-                MapImpl_Lambda_ArbitraryImpl_bool::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
-            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                {
-                    rt::temp!(t_1, Status);
-                    InvalidArgumentError(
-                        t_1.p(),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
-                            __size_: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(SourceLocation_PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    Self::ReportBadSeedAndExit(seed, t_1.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            MapImpl_Lambda_ArbitraryImpl_bool::ValidateCorpusValue_tuple_bool_ref(
-                &raw mut valid,
-                Self::derived(this),
-                optional_tuple_bool::__Cr_op_deref_6bdcb(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                Self::ReportBadSeedAndExit(seed, &raw const valid);
-            }
-            vector_tuple_bool::__Cr_push_back_T_780bf(
-                &raw mut (*this).seeds_,
-                *optional_tuple_bool::__Cr_op_deref_5f06d(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_67820(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<bool> {
-        let mut corpus_val =
-            MapImpl_Lambda_ArbitraryImpl_bool::internal_Init_BitGenRef_7b2c3(Self::derived(this), prng);
-        // Mutate a random number of times (including zero times). This eliminates
-        // potential cyclicity issues (e.g., even number of mutations cancel out)
-        // and allows returning an initial value with small but positive
-        // probability.
-        let kMaxMutations: i32 = 1000;
-        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
-        while i > 0 {
-            MapImpl_Lambda_ArbitraryImpl_bool::Mutate_tuple_bool_ref(
-                Self::derived(this),
-                &raw mut corpus_val,
-                prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                /* only_shrink= */ false,
-            );
-            i = i.wrapping_sub(1);
-        }
-        corpus_val
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_31060(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> optional_tuple_bool {
-        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut __Cr_vector_Value_e452e, *const __policy_storage>(
-            &raw const (*this).seed_provider_,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t_1, __Cr_vector_Value_e452e);
-                invoke_function_fn_ref::<__Cr_vector_Value_e452e>(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::domain_implementor_WithSeeds_vector_Value_ref_304e7(this, t_1.live());
-            }
-            <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_op_assign_mutrtcvoid_c7067(
-                &raw mut (*this).seed_provider_,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector_tuple_bool::empty(&raw const (*this).seeds_)
-            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
-        {
-            return optional_tuple_bool::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        optional_tuple_bool::__Cr_new_T_389_979e9(*vector_tuple_bool::op_index(
-            &raw mut (*this).seeds_,
-            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_bool::size(&raw const (*this).seeds_)),
-        ))
-    }
-}
-
-impl DomainBase_0b2a {
-    #[inline]
-    pub unsafe fn domain_implementor_new_a0f27() -> Self {
-        let this = Self {
-            seeds_: vector_tuple_f64::new(),
-            seed_provider_: <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_new_f8b6b(),
-            _of: std::marker::PhantomData,
-        };
-        // Check that the interface of `Derived` matches the requirements for a
-        // domain implementation. We check these inside the constructor of
-        // `DomainBase`, where `Derived` is already fully defined. If we try to
-        // check them at class scope we would see an incomplete `Derived` class and
-        // the checks would not work.
-        // Check that `Derived` type-checks against the type-erased `Domain<T>`
-        // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut MapImpl_Lambda_ArbitraryImpl_f64 = std::ptr::null_mut::<MapImpl_Lambda_ArbitraryImpl_f64>();
-        if !domain.is_null() {
-            {
-                rt::temp!(t_1, DomainModel<MapImpl_Lambda_ArbitraryImpl_f64, Value>);
-                DomainModel::<MapImpl_Lambda_ArbitraryImpl_f64, Value>::internal_ctor_MapImpl_Lambda_ArbitraryImpl_f64_ref_34103(t_1.p(), domain);
-                t_1.live();
-            }
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_9bcc4(ret: *mut Value, this: *mut Self, prng: BitGenRef) {
-        MapImpl_Lambda_ArbitraryImpl_f64::GetValue_tuple_f64_ref(
-            ret,
-            Self::derived(this),
-            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_e3429(Self::derived(this) as *mut Self, prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64(
-        ret: *mut StatusOr<__Cr_tuple_39ed7<f64>>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_f64>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<MapImpl_Lambda_ArbitraryImpl_f64>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<MapImpl_Lambda_ArbitraryImpl_f64>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<__Cr_tuple_39ed7<f64>>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
-                return;
-            }
-        }
-        <StatusOr<__Cr_tuple_39ed7<f64>>>::absl_ctor_T_442_15f49(
-            ret,
-            MapImpl_Lambda_ArbitraryImpl_f64::internal_Init_BitGenRef_b034c(Self::derived(this), prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_WithSeeds_vector_Value_ref_d99a2(
-        this: *mut Self,
-        seeds: *const __Cr_vector_Value_e452e,
-    ) -> *mut MapImpl_Lambda_ArbitraryImpl_f64 {
-        vector_tuple_f64::__Cr_reserve_usize_4df19(
-            &raw mut (*this).seeds_,
-            vector_tuple_f64::size(&raw const (*this).seeds_).wrapping_add(__Cr_vector_Value_e452e::size(seeds)),
-        );
-        for seed in
-            rt::each(__Cr_vector_Value_e452e::begin_const(seeds).__i_, __Cr_vector_Value_e452e::end_const(seeds).__i_)
-        {
-            let mut corpus_value =
-                MapImpl_Lambda_ArbitraryImpl_f64::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
-            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                {
-                    rt::temp!(t_1, Status);
-                    InvalidArgumentError(
-                        t_1.p(),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
-                            __size_: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(SourceLocation_PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    Self::ReportBadSeedAndExit(seed, t_1.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            MapImpl_Lambda_ArbitraryImpl_f64::ValidateCorpusValue_tuple_f64_ref(
-                &raw mut valid,
-                Self::derived(this),
-                optional_tuple_f64::__Cr_op_deref_6bdcb(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                Self::ReportBadSeedAndExit(seed, &raw const valid);
-            }
-            vector_tuple_f64::__Cr_push_back_T_780bf(
-                &raw mut (*this).seeds_,
-                *optional_tuple_f64::__Cr_op_deref_5f06d(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_e3429(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<f64> {
-        let mut corpus_val = MapImpl_Lambda_ArbitraryImpl_f64::internal_Init_BitGenRef_b034c(Self::derived(this), prng);
-        // Mutate a random number of times (including zero times). This eliminates
-        // potential cyclicity issues (e.g., even number of mutations cancel out)
-        // and allows returning an initial value with small but positive
-        // probability.
-        let kMaxMutations: i32 = 1000;
-        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
-        while i > 0 {
-            MapImpl_Lambda_ArbitraryImpl_f64::Mutate_tuple_f64_ref(
-                Self::derived(this),
-                &raw mut corpus_val,
-                prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                /* only_shrink= */ false,
-            );
-            i = i.wrapping_sub(1);
-        }
-        corpus_val
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_34e62(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> optional_tuple_f64 {
-        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut __Cr_vector_Value_e452e, *const __policy_storage>(
-            &raw const (*this).seed_provider_,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t_1, __Cr_vector_Value_e452e);
-                invoke_function_fn_ref::<__Cr_vector_Value_e452e>(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::domain_implementor_WithSeeds_vector_Value_ref_d99a2(this, t_1.live());
-            }
-            <__Cr_function_703b7<*mut __Cr_vector_Value_e452e>>::__Cr_op_assign_mutrtcvoid_c7067(
-                &raw mut (*this).seed_provider_,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector_tuple_f64::empty(&raw const (*this).seeds_)
-            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
-        {
-            return optional_tuple_f64::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        optional_tuple_f64::__Cr_new_T_389_979e9(*vector_tuple_f64::op_index(
-            &raw mut (*this).seeds_,
-            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_f64::size(&raw const (*this).seeds_)),
-        ))
-    }
-}
-
-impl DomainBase_97b8 {
-    #[inline]
-    pub unsafe fn domain_implementor_new_a0f00() -> Self {
-        let this = Self {
-            seeds_: vector_tuple_i8::new(),
-            seed_provider_: <__Cr_function_703b7<*mut vector_JsType>>::__Cr_new_9a5fa(),
-            _of: std::marker::PhantomData,
-        };
-        // Check that the interface of `Derived` matches the requirements for a
-        // domain implementation. We check these inside the constructor of
-        // `DomainBase`, where `Derived` is already fully defined. If we try to
-        // check them at class scope we would see an incomplete `Derived` class and
-        // the checks would not work.
-        // Check that `Derived` type-checks against the type-erased `Domain<T>`
-        // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut internal_MapImpl_Lambda_InRangeImpl_i8_69b67 =
-            std::ptr::null_mut::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>();
-        if !domain.is_null() {
-            {
-                rt::temp!(t_1, DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8>);
-                DomainModel::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8>::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_3b3bf(t_1.p(), domain);
-                t_1.live();
-            }
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_4ac50(this: *mut Self, prng: BitGenRef) -> u8 {
-        internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_GetValue_tuple_i8_ref_const_da7f8(
-            Self::derived(this),
-            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_54c22(Self::derived(this) as *mut Self, prng),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_InitWithTraversalCtx_BitGenRef_InitTraversalContext_MapImpl_Lambda_I_44092(
-        ret: *mut StatusOr_tuple_i8,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                StatusOr_tuple_i8::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
-                return;
-            }
-        }
-        StatusOr_tuple_i8::absl_ctor_T_442_07089(
-            ret,
-            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_Init_BitGenRef_402e3(Self::derived(this), prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_WithSeeds_vector_u8_ref_c6a46(
-        this: *mut Self,
-        seeds: *const vector_JsType,
-    ) -> *mut internal_MapImpl_Lambda_InRangeImpl_i8_69b67 {
-        vector_tuple_i8::__Cr_reserve_usize_4df19(
-            &raw mut (*this).seeds_,
-            vector_tuple_i8::size(&raw const (*this).seeds_).wrapping_add(vector_JsType::size(seeds)),
-        );
-        for seed in rt::each(vector_JsType::begin_const(seeds).__i_, vector_JsType::end_const(seeds).__i_) {
-            let mut corpus_value = internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_FromValue_T_const_3b5e9(
-                Self::derived(this),
-                seed,
-            );
-            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                {
-                    rt::temp!(t_1, Status);
-                    InvalidArgumentError(
-                        t_1.p(),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
-                            __size_: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(SourceLocation_PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    Self::ReportBadSeedAndExit_u8_ref(seed, t_1.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::ValidateCorpusValue(
-                &raw mut valid,
-                Self::derived(this),
-                optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                Self::ReportBadSeedAndExit_u8_ref(seed, &raw const valid);
-            }
-            vector_tuple_i8::__Cr_push_back_T_780bf(
-                &raw mut (*this).seeds_,
-                *optional_tuple_i8::__Cr_op_deref_5f06d(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_54c22(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<i8> {
-        let mut corpus_val =
-            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_Init_BitGenRef_402e3(Self::derived(this), prng);
-        // Mutate a random number of times (including zero times). This eliminates
-        // potential cyclicity issues (e.g., even number of mutations cancel out)
-        // and allows returning an initial value with small but positive
-        // probability.
-        let kMaxMutations: i32 = 1000;
-        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
-        while i > 0 {
-            internal_MapImpl_Lambda_InRangeImpl_i8_69b67::Mutate(
-                Self::derived(this),
-                &raw mut corpus_val,
-                prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                /* only_shrink= */ false,
-            );
-            i = i.wrapping_sub(1);
-        }
-        corpus_val
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_9950b(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> optional_tuple_i8 {
-        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_JsType, *const __policy_storage>(
-            &raw const (*this).seed_provider_,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t_1, vector_JsType);
-                invoke_function_fn_ref::<vector_JsType>(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::domain_implementor_WithSeeds_vector_u8_ref_c6a46(this, t_1.live());
-            }
-            <__Cr_function_703b7<*mut vector_JsType>>::__Cr_op_assign_mutrtcvoid_6e979(
-                &raw mut (*this).seed_provider_,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector_tuple_i8::empty(&raw const (*this).seeds_)
-            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
-        {
-            return optional_tuple_i8::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        optional_tuple_i8::__Cr_new_T_389_979e9(*vector_tuple_i8::op_index(
-            &raw mut (*this).seeds_,
-            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_i8::size(&raw const (*this).seeds_)),
-        ))
-    }
-}
-
-impl DomainBase_2aef {
-    #[inline]
-    pub unsafe fn domain_implementor_new_610c9() -> Self {
-        let this = Self {
-            seeds_: vector_tuple_i8::new(),
-            seed_provider_: <__Cr_function_703b7<*mut vector_u16>>::__Cr_new_4394e(),
-            _of: std::marker::PhantomData,
-        };
-        // Check that the interface of `Derived` matches the requirements for a
-        // domain implementation. We check these inside the constructor of
-        // `DomainBase`, where `Derived` is already fully defined. If we try to
-        // check them at class scope we would see an incomplete `Derived` class and
-        // the checks would not work.
-        // Check that `Derived` type-checks against the type-erased `Domain<T>`
-        // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut internal_MapImpl_Lambda_InRangeImpl_i8_ff510 =
-            std::ptr::null_mut::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>();
-        if !domain.is_null() {
-            {
-                rt::temp!(t_1, DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16>);
-                DomainModel::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16>::internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_a4bf7(t_1.p(), domain);
-                t_1.live();
-            }
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_c18f1(this: *mut Self, prng: BitGenRef) -> u16 {
-        internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_GetValue_tuple_i8_ref_const_339c3(
-            Self::derived(this),
-            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_548c6(Self::derived(this) as *mut Self, prng),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_InitWithTraversalCtx_BitGenRef_InitTraversalContext_MapImpl_Lambda_I_188c0(
-        ret: *mut StatusOr_tuple_i8,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                StatusOr_tuple_i8::absl_ctor_Status_ref_374_9f517(ret, &raw const status_value);
-                return;
-            }
-        }
-        StatusOr_tuple_i8::absl_ctor_T_442_07089(
-            ret,
-            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_Init_BitGenRef_7ef36(Self::derived(this), prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_WithSeeds_vector_u16_ref_2d302(
-        this: *mut Self,
-        seeds: *const vector_u16,
-    ) -> *mut internal_MapImpl_Lambda_InRangeImpl_i8_ff510 {
-        vector_tuple_i8::__Cr_reserve_usize_4df19(
-            &raw mut (*this).seeds_,
-            vector_tuple_i8::size(&raw const (*this).seeds_).wrapping_add(vector_u16::size(seeds)),
-        );
-        for seed in rt::each(vector_u16::begin_const(seeds).__i_, vector_u16::end_const(seeds).__i_) {
-            let mut corpus_value = internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_FromValue_T_const_3b5e9(
-                Self::derived(this),
-                seed,
-            );
-            if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                {
-                    rt::temp!(t_1, Status);
-                    InvalidArgumentError(
-                        t_1.p(),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
-                            __size_: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(SourceLocation_PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    Self::ReportBadSeedAndExit_u16_ref(seed, t_1.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::ValidateCorpusValue(
-                &raw mut valid,
-                Self::derived(this),
-                optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                Self::ReportBadSeedAndExit_u16_ref(seed, &raw const valid);
-            }
-            vector_tuple_i8::__Cr_push_back_T_780bf(
-                &raw mut (*this).seeds_,
-                *optional_tuple_i8::__Cr_op_deref_5f06d(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_548c6(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<i8> {
-        let mut corpus_val =
-            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_Init_BitGenRef_7ef36(Self::derived(this), prng);
-        // Mutate a random number of times (including zero times). This eliminates
-        // potential cyclicity issues (e.g., even number of mutations cancel out)
-        // and allows returning an initial value with small but positive
-        // probability.
-        let kMaxMutations: i32 = 1000;
-        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
-        while i > 0 {
-            internal_MapImpl_Lambda_InRangeImpl_i8_ff510::Mutate(
-                Self::derived(this),
-                &raw mut corpus_val,
-                prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                /* only_shrink= */ false,
-            );
-            i = i.wrapping_sub(1);
-        }
-        corpus_val
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_78572(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> optional_tuple_i8 {
-        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_u16, *const __policy_storage>(
-            &raw const (*this).seed_provider_,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t_1, vector_u16);
-                invoke_function_fn_ref::<vector_u16>(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::domain_implementor_WithSeeds_vector_u16_ref_2d302(this, t_1.live());
-            }
-            <__Cr_function_703b7<*mut vector_u16>>::__Cr_op_assign_mutrtcvoid_eadfe(
-                &raw mut (*this).seed_provider_,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector_tuple_i8::empty(&raw const (*this).seeds_)
-            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
-        {
-            return optional_tuple_i8::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        optional_tuple_i8::__Cr_new_T_389_979e9(*vector_tuple_i8::op_index(
-            &raw mut (*this).seeds_,
-            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_tuple_i8::size(&raw const (*this).seeds_)),
-        ))
-    }
-}
-
-impl DomainBase_8c62 {
-    #[inline]
-    pub unsafe fn domain_implementor_new_8386a() -> Self {
-        let this = Self {
-            seeds_: vector_7609::new(),
-            seed_provider_: <__Cr_function_703b7<*mut vector_JsType>>::__Cr_new_9a5fa(),
-            _of: std::marker::PhantomData,
-        };
-        // Check that the interface of `Derived` matches the requirements for a
-        // domain implementation. We check these inside the constructor of
-        // `DomainBase`, where `Derived` is already fully defined. If we try to
-        // check them at class scope we would see an incomplete `Derived` class and
-        // the checks would not work.
-        // Check that `Derived` type-checks against the type-erased `Domain<T>`
-        // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut MapImpl_Lambda_06ff = std::ptr::null_mut::<MapImpl_Lambda_06ff>();
-        if !domain.is_null() {
-            {
-                rt::temp!(t_1, DomainModel<MapImpl_Lambda_06ff, u8>);
-                DomainModel::<MapImpl_Lambda_06ff, u8>::ctor_MapImpl_Lambda_06ff_ref(t_1.p(), domain);
-                t_1.live();
-            }
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_01082(this: *mut Self, prng: BitGenRef) -> u8 {
-        MapImpl_Lambda_06ff::internal_GetValue_tuple_e895_ref_const_3e374(
-            Self::derived(this),
-            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_364eb(Self::derived(this) as *mut Self, prng),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_0965(
-        ret: *mut StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<MapImpl_Lambda_06ff>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<MapImpl_Lambda_06ff>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<MapImpl_Lambda_06ff>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_Status_ref_374_736bf(
-                    ret,
-                    &raw const status_value,
-                );
-                return;
-            }
-        }
-        <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_T_442_15f49(
-            ret,
-            MapImpl_Lambda_06ff::internal_Init_BitGenRef_ff75d(Self::derived(this), prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_WithSeeds_vector_u8_ref_832d9(
-        this: *mut Self,
-        seeds: *const vector_JsType,
-    ) -> *mut MapImpl_Lambda_06ff {
-        vector_7609::__Cr_reserve_usize_4df19(
-            &raw mut (*this).seeds_,
-            vector_7609::size(&raw const (*this).seeds_).wrapping_add(vector_JsType::size(seeds)),
-        );
-        for seed in rt::each(vector_JsType::begin_const(seeds).__i_, vector_JsType::end_const(seeds).__i_) {
-            let mut corpus_value = MapImpl_Lambda_06ff::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
-            if !__optional_storage_base_3bfe::__Cr_has_value_const_8f61d(
-                &raw const corpus_value.base.base.base.base.base,
-            ) {
-                {
-                    rt::temp!(t_1, Status);
-                    InvalidArgumentError(
-                        t_1.p(),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
-                            __size_: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(SourceLocation_PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    Self::ReportBadSeedAndExit_u8_ref(seed, t_1.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            MapImpl_Lambda_06ff::ValidateCorpusValue_tuple_e895_ref(
-                &raw mut valid,
-                Self::derived(this),
-                optional_f4fa::__Cr_op_deref_6b635(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                Self::ReportBadSeedAndExit_u8_ref(seed, &raw const valid);
-            }
-            vector_7609::__Cr_push_back_T_780bf(
-                &raw mut (*this).seeds_,
-                *optional_f4fa::__Cr_op_deref_b3fa7(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_364eb(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType> {
-        let mut corpus_val = MapImpl_Lambda_06ff::internal_Init_BitGenRef_ff75d(Self::derived(this), prng);
-        // Mutate a random number of times (including zero times). This eliminates
-        // potential cyclicity issues (e.g., even number of mutations cancel out)
-        // and allows returning an initial value with small but positive
-        // probability.
-        let kMaxMutations: i32 = 1000;
-        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
-        while i > 0 {
-            MapImpl_Lambda_06ff::Mutate_tuple_e895_ref(
-                Self::derived(this),
-                &raw mut corpus_val,
-                prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                /* only_shrink= */ false,
-            );
-            i = i.wrapping_sub(1);
-        }
-        corpus_val
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_65ed2(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> optional_f4fa {
-        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_JsType, *const __policy_storage>(
-            &raw const (*this).seed_provider_,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t_1, vector_JsType);
-                invoke_function_fn_ref::<vector_JsType>(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::domain_implementor_WithSeeds_vector_u8_ref_832d9(this, t_1.live());
-            }
-            <__Cr_function_703b7<*mut vector_JsType>>::__Cr_op_assign_mutrtcvoid_6e979(
-                &raw mut (*this).seed_provider_,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector_7609::empty(&raw const (*this).seeds_)
-            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
-        {
-            return optional_f4fa::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        optional_f4fa::__Cr_new_T_389_979e9(*vector_7609::op_index(
-            &raw mut (*this).seeds_,
-            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_7609::size(&raw const (*this).seeds_)),
-        ))
-    }
-}
-
-impl DomainBase_7676 {
-    #[inline]
-    pub unsafe fn domain_implementor_new_1ee10() -> Self {
-        let this = Self {
-            seeds_: vector_7609::new(),
-            seed_provider_: <__Cr_function_703b7<*mut vector_u16>>::__Cr_new_4394e(),
-            _of: std::marker::PhantomData,
-        };
-        // Check that the interface of `Derived` matches the requirements for a
-        // domain implementation. We check these inside the constructor of
-        // `DomainBase`, where `Derived` is already fully defined. If we try to
-        // check them at class scope we would see an incomplete `Derived` class and
-        // the checks would not work.
-        // Check that `Derived` type-checks against the type-erased `Domain<T>`
-        // interface by forcing the `DomainModel` template specialization.
-        let domain: *mut MapImpl_Lambda_3ac6 = std::ptr::null_mut::<MapImpl_Lambda_3ac6>();
-        if !domain.is_null() {
-            {
-                rt::temp!(t_1, DomainModel<MapImpl_Lambda_3ac6, u16>);
-                DomainModel::<MapImpl_Lambda_3ac6, u16>::ctor_MapImpl_Lambda_3ac6_ref(t_1.p(), domain);
-                t_1.live();
-            }
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_f24b5(this: *mut Self, prng: BitGenRef) -> u16 {
-        MapImpl_Lambda_3ac6::internal_GetValue_tuple_e895_ref_const_7290e(
-            Self::derived(this),
-            &Self::domain_implementor_GetRandomCorpusValue_BitGenRef_42a26(Self::derived(this) as *mut Self, prng),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_687d(
-        ret: *mut StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<MapImpl_Lambda_3ac6>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<MapImpl_Lambda_3ac6>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<MapImpl_Lambda_3ac6>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_Status_ref_374_736bf(
-                    ret,
-                    &raw const status_value,
-                );
-                return;
-            }
-        }
-        <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ctor_T_442_15f49(
-            ret,
-            MapImpl_Lambda_3ac6::internal_Init_BitGenRef_6c538(Self::derived(this), prng),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_WithSeeds_vector_u16_ref_7805b(
-        this: *mut Self,
-        seeds: *const vector_u16,
-    ) -> *mut MapImpl_Lambda_3ac6 {
-        vector_7609::__Cr_reserve_usize_4df19(
-            &raw mut (*this).seeds_,
-            vector_7609::size(&raw const (*this).seeds_).wrapping_add(vector_u16::size(seeds)),
-        );
-        for seed in rt::each(vector_u16::begin_const(seeds).__i_, vector_u16::end_const(seeds).__i_) {
-            let mut corpus_value = MapImpl_Lambda_3ac6::internal_FromValue_T_const_3b5e9(Self::derived(this), seed);
-            if !__optional_storage_base_3bfe::__Cr_has_value_const_8f61d(
-                &raw const corpus_value.base.base.base.base.base,
-            ) {
-                {
-                    rt::temp!(t_1, Status);
-                    InvalidArgumentError(
-                        t_1.p(),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Seed could not be converted to the internal corpus value".as_ptr(),
-                            __size_: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(SourceLocation_PrivateTag),
-                            190,
-                            c"../../third_party/fuzztest/src/fuzztest/internal/domains/domain_base.h".as_ptr(),
-                        ),
-                    );
-                    Self::ReportBadSeedAndExit_u16_ref(seed, t_1.live());
-                }
-            }
-            let mut valid = rt::room!(Status);
-            MapImpl_Lambda_3ac6::ValidateCorpusValue_tuple_e895_ref(
-                &raw mut valid,
-                Self::derived(this),
-                optional_f4fa::__Cr_op_deref_6b635(&raw mut corpus_value),
-            );
-            let _valid = rt::guard(&raw mut valid);
-            if !Status::ok(&raw const valid) {
-                Self::ReportBadSeedAndExit_u16_ref(seed, &raw const valid);
-            }
-            vector_7609::__Cr_push_back_T_780bf(
-                &raw mut (*this).seeds_,
-                *optional_f4fa::__Cr_op_deref_b3fa7(&raw mut corpus_value),
-            );
-        }
-        Self::derived(this)
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_42a26(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType> {
-        let mut corpus_val = MapImpl_Lambda_3ac6::internal_Init_BitGenRef_6c538(Self::derived(this), prng);
-        // Mutate a random number of times (including zero times). This eliminates
-        // potential cyclicity issues (e.g., even number of mutations cancel out)
-        // and allows returning an initial value with small but positive
-        // probability.
-        let kMaxMutations: i32 = 1000;
-        let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
-        while i > 0 {
-            MapImpl_Lambda_3ac6::Mutate_tuple_e895_ref(
-                Self::derived(this),
-                &raw mut corpus_val,
-                prng,
-                &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                /* only_shrink= */ false,
-            );
-            i = i.wrapping_sub(1);
-        }
-        corpus_val
-    }
-
-    #[inline]
-    pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_1ef8d(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> optional_f4fa {
-        if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_u16, *const __policy_storage>(
-            &raw const (*this).seed_provider_,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            {
-                rt::temp!(t_1, vector_u16);
-                invoke_function_fn_ref::<vector_u16>(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::domain_implementor_WithSeeds_vector_u16_ref_7805b(this, t_1.live());
-            }
-            <__Cr_function_703b7<*mut vector_u16>>::__Cr_op_assign_mutrtcvoid_eadfe(
-                &raw mut (*this).seed_provider_,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-        }
-        if vector_7609::empty(&raw const (*this).seeds_)
-            || !Bernoulli_BitGenRef_ref(&raw mut prng, DomainBase_MaybeGetRandomSeed_kProbabilityToReturnSeed)
-        {
-            return optional_f4fa::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        optional_f4fa::__Cr_new_T_389_979e9(*vector_7609::op_index(
-            &raw mut (*this).seeds_,
-            Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_7609::size(&raw const (*this).seeds_)),
-        ))
-    }
-}
-
 impl DomainBase_b566 {
     #[inline]
     pub unsafe fn domain_implementor_new_fc1a7() -> Self {
@@ -25107,7 +25098,7 @@ impl DomainBase_b566 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -25275,7 +25266,7 @@ impl DomainBase_1a5a {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -25438,7 +25429,7 @@ impl DomainBase_9b20 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -25610,7 +25601,7 @@ impl DomainBase_20f1 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -25778,7 +25769,7 @@ impl DomainBase_4bd9 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -25956,7 +25947,7 @@ impl DomainBase_37e8 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -26126,7 +26117,7 @@ impl DomainBase_b357 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -26295,7 +26286,7 @@ impl DomainBase_e4a2 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         corpus_val
     }
@@ -26463,7 +26454,7 @@ impl DomainBase_9fdc {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -26636,7 +26627,7 @@ impl DomainBase_1034 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -26813,7 +26804,7 @@ impl DomainBase_5831 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -26992,7 +26983,7 @@ impl DomainBase_70c2 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -27169,7 +27160,7 @@ impl DomainBase_b453 {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -27348,7 +27339,7 @@ impl DomainBase_861d {
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
                 /* only_shrink= */ false,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         core::mem::forget(_corpus_val);
     }
@@ -27398,21 +27389,6 @@ impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, Val
     #[inline]
     pub unsafe fn FromValue(this: *const Self, v: ValueType) -> __Cr_optional_15d95<ValueType> {
         __Cr_optional_15d95::<ValueType>::__Cr_new_T_389_124fd(v)
-    }
-}
-
-impl<Derived: Copy> DomainBase<Derived, i8, i8, vector_i8, vector_i8> {
-    #[inline]
-    pub unsafe fn domain_implementor_ParseCorpus_IRObject_ref_const_6f761(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> __Cr_optional_15d95<i8> {
-        IRObject::ToCorpus_i8(obj)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_i8_ref(ret: *mut IRObject, this: *const Self, v: i8) {
-        IRObject::FromCorpus_i8(ret, v);
     }
 }
 

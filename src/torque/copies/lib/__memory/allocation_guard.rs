@@ -10,8 +10,9 @@
 // From third_party/libc++/src/include/__memory/allocation_guard.h
 
 use crate::lib::__memory::allocation_guard::{__Cr___allocation_guard_ca2b_5ca2b, __allocation_guard_7845};
-use crate::lib::__memory::allocator::{allocator, allocator_de51};
-use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_6e03};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::{allocator_traits_133e, allocator_traits_6e03};
+use crate::lib::__memory::shared_ptr::__shared_ptr_emplace;
 use crate::lib::list::__list_node;
 use crate::src::torque::cfg::Block;
 use crate::src::torque::implementation_visitor::LocationReference;
@@ -58,9 +59,8 @@ impl __Cr___allocation_guard_ca2b_5ca2b {
 impl __allocation_guard_7845 {
     #[inline]
     pub unsafe fn ctor_allocator_LocationReference(this: *mut Self, __alloc: allocator<LocationReference>, __n: usize) {
-        _ = allocator_de51::new::<LocationReference>(__alloc);
+        _ = allocator::<__shared_ptr_emplace<LocationReference>>::new::<LocationReference>(__alloc);
         (*this).__n_ = __n;
-        (*this).__ptr_ =
-            allocator_traits::<allocator_de51>::__Cr_allocate_T_usize_3aed9(&raw mut (*this).__alloc_, (*this).__n_);
+        (*this).__ptr_ = allocator_traits_133e::__Cr_allocate_T_usize_3aed9(&raw mut (*this).__alloc_, (*this).__n_);
     }
 }

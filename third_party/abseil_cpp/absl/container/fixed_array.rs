@@ -36,9 +36,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::memory::memory::{
     ConstructRange_53ac, ConstructRange_allocator_InstCond_InstCond_ptr, ConstructRange_allocator_i32_i32_ptr_i32,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple::{
-    CompressedTuple, CompressedTuple_usize_allocator_string_view,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple::CompressedTuple;
 use crate::third_party::re2::src::re2::onepass::InstCond;
 
 pub const kFixedArrayUseDefault: usize = usize::MAX;
@@ -62,26 +60,25 @@ pub const kFixedArrayUseDefault: usize = usize::MAX;
 /// `std::vector`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedArray<T, const N: usize = 128, U = FixedArray_NonEmptyInlinedStorage<T, N>> {
-    pub storage_: FixedArray_Storage<T, N, U>,
+pub struct FixedArray<T, const N: usize> {
+    pub storage_: FixedArray_Storage<T, N>,
 }
 
-impl rt::Destroy for FixedArray<i32> {
+impl rt::Destroy for FixedArray<i32, 128> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FixedArray<i32>) {
-        <FixedArray<i32>>::dtor::<{ <FixedArray<i32>>::absl_inline_elements_251f3 }>(this)
+    unsafe fn destroy(this: *mut FixedArray<i32, 128>) {
+        FixedArray::<i32, 128>::dtor::<{ FixedArray::<i32, 128>::absl_inline_elements_251f3 }>(this)
     }
 }
 
 impl rt::Destroy for FixedArray<InstCond, 64> {
     #[inline(always)]
     unsafe fn destroy(this: *mut FixedArray<InstCond, 64>) {
-        <FixedArray<InstCond, 64>>::dtor::<{ <FixedArray<InstCond, 64>>::absl_inline_elements_059b1 }>(this)
+        FixedArray::<InstCond, 64>::dtor::<{ FixedArray::<InstCond, 64>::absl_inline_elements_059b1 }>(this)
     }
 }
 
-pub type FixedArray_string_view_17 =
-    FixedArray<basic_string_view<i8, char_traits_i8>, 17, FixedArray_string_view_17_NonEmptyInlinedStorage>;
+pub type FixedArray_string_view_17 = FixedArray<basic_string_view<i8, char_traits_i8>, 17>;
 
 impl rt::Destroy for FixedArray_string_view_17 {
     #[inline(always)]
@@ -96,34 +93,34 @@ impl rt::Destroy for FixedArray_string_view_17 {
 /// elements or allocate out of line.
 pub const kInlineBytesDefault: usize = 48;
 
-impl<T: Copy, const N: usize, U: Copy> FixedArray<T, N, U> {
+impl<T: Copy, const N: usize> FixedArray<T, N> {
     #[inline]
     pub unsafe fn DefaultConstructorIsNonTrivial<const M: bool>() -> bool { M }
 
     #[inline]
     pub unsafe fn dtor<const M: usize>(this: *mut Self) {
-        FixedArray_Storage::<T, N, U>::dtor::<M>(&raw mut (*this).storage_);
+        FixedArray_Storage::<T, N>::dtor::<M>(&raw mut (*this).storage_);
     }
 
     /// Overload of FixedArray::data() to return a T* pointer to elements of the
     /// fixed array. This pointer can be used to access and modify the contained
     /// elements.
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut T { FixedArray_Storage::<T, N, U>::begin(&raw const (*this).storage_) }
+    pub unsafe fn data(this: *mut Self) -> *mut T { FixedArray_Storage::<T, N>::begin(&raw const (*this).storage_) }
 }
 
-impl FixedArray<i32> {
+impl FixedArray<i32, 128> {
     pub const absl_inline_elements_251f3: usize =
         if 128 == kFixedArrayUseDefault { kInlineBytesDefault / size_of::<i32>() } else { 128 };
 
     /// Creates an array initialized with `n` copies of `val`.
     #[inline]
     pub unsafe fn ctor_i32_ref(this: *mut Self, n: usize, val: *const i32, a: allocator<i32>) {
-        <FixedArray_Storage<i32>>::ctor::<{ Self::absl_inline_elements_251f3 }>(&raw mut (*this).storage_, n, a);
+        FixedArray_Storage::<i32, 128>::ctor::<{ Self::absl_inline_elements_251f3 }>(&raw mut (*this).storage_, n, a);
         ConstructRange_allocator_i32_i32_ptr_i32(
-            <FixedArray_Storage<i32>>::alloc_(&raw mut (*this).storage_),
-            <FixedArray_Storage<i32>>::begin(&raw const (*this).storage_),
-            <FixedArray_Storage<i32>>::end(&raw const (*this).storage_),
+            FixedArray_Storage::<i32, 128>::alloc_(&raw mut (*this).storage_),
+            FixedArray_Storage::<i32, 128>::begin(&raw const (*this).storage_),
+            FixedArray_Storage::<i32, 128>::end(&raw const (*this).storage_),
             val,
         );
     }
@@ -137,16 +134,16 @@ impl FixedArray<InstCond, 64> {
     /// Note that trivially constructible elements will be uninitialized.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, n: usize, a: allocator<InstCond>) {
-        <FixedArray_Storage<InstCond, 64>>::ctor::<{ Self::absl_inline_elements_059b1 }>(
+        FixedArray_Storage::<InstCond, 64>::ctor::<{ Self::absl_inline_elements_059b1 }>(
             &raw mut (*this).storage_,
             n,
             a,
         );
         if Self::DefaultConstructorIsNonTrivial::<false>() {
             ConstructRange_allocator_InstCond_InstCond_ptr(
-                <FixedArray_Storage<InstCond, 64>>::alloc_(&raw mut (*this).storage_),
-                <FixedArray_Storage<InstCond, 64>>::begin(&raw const (*this).storage_),
-                <FixedArray_Storage<InstCond, 64>>::end(&raw const (*this).storage_),
+                FixedArray_Storage::<InstCond, 64>::alloc_(&raw mut (*this).storage_),
+                FixedArray_Storage::<InstCond, 64>::begin(&raw const (*this).storage_),
+                FixedArray_Storage::<InstCond, 64>::end(&raw const (*this).storage_),
             );
         }
     }
@@ -161,7 +158,11 @@ impl FixedArray_string_view_17 {
 
     #[inline]
     pub unsafe fn ctor_allocator_string_view_ref(this: *mut Self, n: usize, a: allocator_string_view) {
-        FixedArray_string_view_17_Storage::ctor_allocator_string_view_ref(&raw mut (*this).storage_, n, a);
+        FixedArray_string_view_17_Storage::ctor::<{ Self::absl_inline_elements_46eb5 }>(
+            &raw mut (*this).storage_,
+            n,
+            a,
+        );
         if Self::DefaultConstructorIsNonTrivial::<true>() {
             ConstructRange_53ac(
                 FixedArray_string_view_17_Storage::alloc_(&raw mut (*this).storage_),
@@ -172,29 +173,18 @@ impl FixedArray_string_view_17 {
     }
 }
 
-#[repr(C, align(4))]
+#[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedArray_NonEmptyInlinedStorage<T, const N: usize = 128> {
-    pub buff_: [u8; 512],
-    pub _of: std::marker::PhantomData<T>,
+pub struct FixedArray_NonEmptyInlinedStorage<T, const N: usize> {
+    pub buff_: rt::Room<[T; N]>,
 }
 
-#[repr(C, align(8))]
-#[derive(Clone, Copy)]
-pub struct FixedArray_string_view_17_NonEmptyInlinedStorage {
-    pub buff_: [u8; 272],
-}
+pub type FixedArray_string_view_17_NonEmptyInlinedStorage =
+    FixedArray_NonEmptyInlinedStorage<basic_string_view<i8, char_traits_i8>, 17>;
 
 impl<T: Copy, const N: usize> FixedArray_NonEmptyInlinedStorage<T, N> {
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut T { &raw mut (*this).buff_ as *mut T }
-}
-
-impl FixedArray_string_view_17_NonEmptyInlinedStorage {
-    #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut basic_string_view<i8, char_traits_i8> {
-        &raw mut (*this).buff_ as *mut basic_string_view<i8, char_traits_i8>
-    }
 }
 
 /// Storage
@@ -207,53 +197,22 @@ impl FixedArray_string_view_17_NonEmptyInlinedStorage {
 ///
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedArray_Storage<T, const N: usize = 128, U = FixedArray_NonEmptyInlinedStorage<T, N>> {
-    pub base: U,
+pub struct FixedArray_Storage<T, const N: usize> {
+    pub base: FixedArray_NonEmptyInlinedStorage<T, N>,
     /// `CompressedTuple` takes advantage of EBCO for stateless `allocator_type`s
     pub size_alloc_: CompressedTuple<usize, allocator<T>, usize, 0>,
     pub data_: *mut T,
 }
 
-pub type FixedArray_string_view_17_Storage =
-    FixedArray_Storage<basic_string_view<i8, char_traits_i8>, 17, FixedArray_string_view_17_NonEmptyInlinedStorage>;
+pub type FixedArray_string_view_17_Storage = FixedArray_Storage<basic_string_view<i8, char_traits_i8>, 17>;
 
 impl<T: Copy, const N: usize> FixedArray_Storage<T, N> {
     #[inline]
     pub unsafe fn ctor<const M: usize>(this: *mut Self, n: usize, a: allocator<T>) {
         (*this).size_alloc_ = CompressedTuple::<usize, allocator<T>, usize, 0>::new_usize_ref(n, a);
-        (*this).data_ = Self::absl_InitializeData_2d6db::<M>(this);
+        (*this).data_ = Self::InitializeData::<M>(this);
     }
 
-    #[inline]
-    pub unsafe fn absl_InitializeData_2d6db<const M: usize>(this: *mut Self) -> *mut T {
-        if Self::UsingInlinedStorage::<M>(Self::size(this)) {
-            FixedArray_NonEmptyInlinedStorage::<T, N>::data(this as *mut FixedArray_NonEmptyInlinedStorage<T, N>)
-        } else {
-            allocator_traits::<allocator<T>>::__Cr_allocate_T_usize_1ae15(Self::alloc_(this), Self::size(this))
-        }
-    }
-}
-
-impl FixedArray_string_view_17_Storage {
-    #[inline]
-    pub unsafe fn ctor_allocator_string_view_ref(this: *mut Self, n: usize, a: allocator_string_view) {
-        (*this).size_alloc_ = CompressedTuple_usize_allocator_string_view::new_usize_ref(n, a);
-        (*this).data_ = Self::absl_InitializeData_fb38e(this);
-    }
-
-    #[inline]
-    pub unsafe fn absl_InitializeData_fb38e(this: *mut Self) -> *mut basic_string_view<i8, char_traits_i8> {
-        if Self::UsingInlinedStorage::<{ FixedArray_string_view_17::absl_inline_elements_46eb5 }>(Self::size(this)) {
-            FixedArray_string_view_17_NonEmptyInlinedStorage::data(
-                this as *mut FixedArray_string_view_17_NonEmptyInlinedStorage,
-            )
-        } else {
-            allocator_traits::<allocator_string_view>::__Cr_allocate_T_usize_1ae15(Self::alloc_(this), Self::size(this))
-        }
-    }
-}
-
-impl<T: Copy, const N: usize, U: Copy> FixedArray_Storage<T, N, U> {
     #[inline]
     pub unsafe fn dtor<const M: usize>(this: *mut Self) {
         if !Self::UsingInlinedStorage::<M>(Self::size(this)) {
@@ -287,4 +246,13 @@ impl<T: Copy, const N: usize, U: Copy> FixedArray_Storage<T, N, U> {
 
     #[inline]
     pub unsafe fn UsingInlinedStorage<const M: usize>(n: usize) -> bool { n <= M }
+
+    #[inline]
+    pub unsafe fn InitializeData<const M: usize>(this: *mut Self) -> *mut T {
+        if Self::UsingInlinedStorage::<M>(Self::size(this)) {
+            FixedArray_NonEmptyInlinedStorage::<T, N>::data(this as *mut FixedArray_NonEmptyInlinedStorage<T, N>)
+        } else {
+            allocator_traits::<allocator<T>>::__Cr_allocate_T_usize_1ae15(Self::alloc_(this), Self::size(this))
+        }
+    }
 }

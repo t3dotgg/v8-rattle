@@ -10,14 +10,16 @@ use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::ast_value_factory::{AstConsString, AstRawString, AstValueFactory};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::pointer_with_payload::{PointerWithPayload_const_AstRawString_NameType_2, base_kPayloadMask_c993f};
-use crate::src::base::small_vector::{SmallVector_Name_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::copies::base::logging::CmpGTImpl_usize_i32;
 use crate::src::strings::unicode::Uppercase;
 
 impl FuncNameInferrer {
     pub unsafe fn ctor(this: *mut Self, ast_value_factory: *mut AstValueFactory) {
         (*this).ast_value_factory_ = ast_value_factory;
-        SmallVector_Name_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).names_stack_);
+        <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
+            &raw mut (*this).names_stack_,
+        );
         (*this).funcs_to_infer_ = vector_FunctionLiteral_ptr::new();
         (*this).scope_depth_ = 0;
     }
@@ -28,7 +30,7 @@ impl FuncNameInferrer {
         // that it is really a constructor, we check that it is not empty
         // and starts with a capital letter.
         if !AstRawString::IsEmpty(name) && Uppercase::Is(AstRawString::FirstCharacter(name) as u32) {
-            SmallVector_Name_8::push_back(
+            <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::base_push_back_T_935c9(
                 &raw mut (*this).names_stack_,
                 FuncNameInferrer_Name::new_AstRawString_ptr(name, Self::kEnclosingConstructorName),
             );
@@ -38,7 +40,7 @@ impl FuncNameInferrer {
     /// Pushes an encountered name onto names stack when in collection state.
     pub unsafe fn PushLiteralName(this: *mut Self, name: *const AstRawString) {
         if Self::IsOpen(this) && name != AstValueFactory::prototype_string((*this).ast_value_factory_) {
-            SmallVector_Name_8::push_back(
+            <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::base_push_back_T_935c9(
                 &raw mut (*this).names_stack_,
                 FuncNameInferrer_Name::new_AstRawString_ptr(name, Self::kLiteralName),
             );
@@ -47,7 +49,7 @@ impl FuncNameInferrer {
 
     pub unsafe fn PushVariableName(this: *mut Self, name: *const AstRawString) {
         if Self::IsOpen(this) && name != AstValueFactory::dot_result_string((*this).ast_value_factory_) {
-            SmallVector_Name_8::push_back(
+            <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::base_push_back_T_935c9(
                 &raw mut (*this).names_stack_,
                 FuncNameInferrer_Name::new_AstRawString_ptr(name, Self::kVariableName),
             );
@@ -56,33 +58,39 @@ impl FuncNameInferrer {
 
     pub unsafe fn RemoveAsyncKeywordFromEnd(this: *mut Self) {
         if Self::IsOpen(this) {
-            let _cmp = CmpGTImpl_usize_i32(SmallVector_Name_8::size(&raw const (*this).names_stack_), 0);
+            let _cmp = CmpGTImpl_usize_i32(
+                <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::size(&raw const (*this).names_stack_),
+                0,
+            );
             rt::check!(_cmp, V8_Fatal, c"names_stack_.size() > 0");
             rt::check!(
                 AstRawString::IsOneByteEqualTo(
-                    (*SmallVector_Name_8::back(&raw mut (*this).names_stack_)).name(),
+                    (*<base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::back(&raw mut (*this).names_stack_)).name(),
                     c"async".as_ptr()
                 ),
                 V8_Fatal,
                 c"names_stack_.back().name()->IsOneByteEqualTo(\"async\")"
             );
-            SmallVector_Name_8::base_pop_back_usize_7af63(&raw mut (*this).names_stack_, 1);
+            <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::base_pop_back_usize_7af63(
+                &raw mut (*this).names_stack_,
+                1,
+            );
         }
     }
 
     /// Constructs a full name in dotted notation from gathered names.
     pub unsafe fn MakeNameFromStack(this: *mut Self) -> *mut AstConsString {
-        if SmallVector_Name_8::empty(&raw const (*this).names_stack_) {
+        if <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::empty(&raw const (*this).names_stack_) {
             return AstValueFactory::empty_cons_string((*this).ast_value_factory_);
         }
         let result = AstValueFactory::NewConsString((*this).ast_value_factory_);
-        let mut it = SmallVector_Name_8::begin(&raw mut (*this).names_stack_);
-        while it != SmallVector_Name_8::end(&raw mut (*this).names_stack_) {
+        let mut it = <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::begin(&raw mut (*this).names_stack_);
+        while it != <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::end(&raw mut (*this).names_stack_) {
             // Advance the iterator to be able to peek the next value.
             let current = it;
             it = it.add(1);
             // Skip consecutive variable declarations.
-            if it != SmallVector_Name_8::end(&raw mut (*this).names_stack_)
+            if it != <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::end(&raw mut (*this).names_stack_)
                 && (*current).type_() == Self::kVariableName
                 && (*it).type_() == Self::kVariableName
             {
@@ -125,7 +133,7 @@ impl FuncNameInferrer {
 #[derive(Clone, Copy)]
 pub struct FuncNameInferrer {
     pub ast_value_factory_: *mut AstValueFactory,
-    pub names_stack_: SmallVector_Name_8,
+    pub names_stack_: base_SmallVector_fb147<FuncNameInferrer_Name, 8>,
     pub funcs_to_infer_: vector_FunctionLiteral_ptr,
     pub scope_depth_: usize,
 }
@@ -134,7 +142,7 @@ impl FuncNameInferrer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_FunctionLiteral_ptr::__Cr_dtor_6810b(&raw mut (*this).funcs_to_infer_);
-        SmallVector_Name_8::base_dtor_3888b(&raw mut (*this).names_stack_);
+        <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::base_dtor_3888b(&raw mut (*this).names_stack_);
     }
 }
 
@@ -155,14 +163,20 @@ impl rt::Destroy for FuncNameInferrer_State {
 impl FuncNameInferrer_State {
     #[inline]
     pub unsafe fn new(fni: *mut FuncNameInferrer) -> Self {
-        let this = Self { fni_: fni, top_: SmallVector_Name_8::size(&raw const (*fni).names_stack_) };
+        let this = Self {
+            fni_: fni,
+            top_: <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::size(&raw const (*fni).names_stack_),
+        };
         (*this.fni_).scope_depth_ = (*this.fni_).scope_depth_.wrapping_add(1);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_Name_8::base_resize_usize_12041(&raw mut (*(*this).fni_).names_stack_, (*this).top_);
+        <base_SmallVector_fb147<FuncNameInferrer_Name, 8>>::base_resize_usize_12041(
+            &raw mut (*(*this).fni_).names_stack_,
+            (*this).top_,
+        );
         (*(*this).fni_).scope_depth_ = (*(*this).fni_).scope_depth_.wrapping_sub(1);
     }
 }

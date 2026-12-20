@@ -28,7 +28,7 @@ impl DoubleWide_usize {
 /// Converts an unsigned value into a DoubleWide<half_width_t<T>>.
 #[inline(always)]
 pub unsafe fn split_u128(value: u128) -> DoubleWide_usize {
-    DoubleWide_usize::new(value as usize, value.wrapping_shr(numeric_limits_impl_usize_1::digits as u32) as usize)
+    DoubleWide_usize::new(value as usize, (value >> numeric_limits_impl_usize_1::digits) as usize)
 }
 
 /// The high part of a DoubleWide value.
@@ -143,7 +143,7 @@ pub struct multiply_with_carry_Lambda<const O: usize, const M: usize> {
 impl<const O: usize, const M: usize> multiply_with_carry_Lambda<O, M> {
     #[inline]
     pub unsafe fn call(this: *const Self, i: usize) {
-        let lower_idx: usize = if i < 1 { 0 } else { i.wrapping_sub(1).wrapping_add(1) };
+        let lower_idx: usize = if i < 1 { 0 } else { i - 1 + 1 };
         let upper_idx: usize = if i < M { i } else { M - 1 };
         let mut carry: usize = 0;
         let mut j = lower_idx;
@@ -181,20 +181,20 @@ pub unsafe fn quick_mul_hi<const N: usize, const M: usize>(
         carry = carry.wrapping_add(mul_add_with_carry_usize_2(
             &raw mut acc.base,
             *array::<N>::op_index_const(lhs, i),
-            *array::<N>::op_index_const(rhs, (N - 1).wrapping_sub(i)),
+            *array::<N>::op_index_const(rhs, N - 1 - i),
         ));
     }
     for i in N..2usize * N - 1 {
         Accumulator_usize::advance(&raw mut acc, carry);
         carry = 0;
-        for j in i.wrapping_sub(N).wrapping_add(1)..N {
+        for j in i - N + 1..N {
             carry = carry.wrapping_add(mul_add_with_carry_usize_2(
                 &raw mut acc.base,
                 *array::<N>::op_index_const(lhs, j),
-                *array::<N>::op_index_const(rhs, i.wrapping_sub(j)),
+                *array::<N>::op_index_const(rhs, i - j),
             ));
         }
-        *array::<N>::op_index(dst, i.wrapping_sub(N)) = Accumulator_usize::sum(&raw const acc);
+        *array::<N>::op_index(dst, i - N) = Accumulator_usize::sum(&raw const acc);
     }
     *array::<N>::back::<M>(dst) = Accumulator_usize::carry(&raw const acc);
 }
@@ -221,14 +221,10 @@ pub unsafe fn shift_0_0_usize_4(mut array: array<4>, offset: usize) -> array<4> 
     let bit_offset = offset % WORD_BITS;
     let mut out = array::<4> { Data: [0; 4] };
     for index in 0..4usize {
-        let part1 = shift_Lambda_334::<0>::multiword_call_usize_const_90cb0(
-            &raw const safe_get_at,
-            index.wrapping_add(index_offset),
-        );
-        let part2 = shift_Lambda_334::<0>::multiword_call_usize_const_90cb0(
-            &raw const safe_get_at,
-            index.wrapping_add(index_offset).wrapping_add(1),
-        );
+        let part1 =
+            shift_Lambda_334::<0>::multiword_call_usize_const_90cb0(&raw const safe_get_at, index + index_offset);
+        let part2 =
+            shift_Lambda_334::<0>::multiword_call_usize_const_90cb0(&raw const safe_get_at, index + index_offset + 1);
         let dst = array::<4>::op_index(
             &raw mut out,
             shift_Lambda_328::<0>::multiword_call_usize_const_6bc60(&raw const at, index) as u32 as usize,
@@ -236,8 +232,7 @@ pub unsafe fn shift_0_0_usize_4(mut array: array<4>, offset: usize) -> array<4> 
         if bit_offset == 0 {
             *dst = part1; // no crosstalk between parts.
         } else {
-            *dst =
-                part1.wrapping_shl(bit_offset as u32) | part2.wrapping_shr(WORD_BITS.wrapping_sub(bit_offset) as u32);
+            *dst = (part1 << bit_offset) | (part2 >> (WORD_BITS - bit_offset));
         }
     }
     out
@@ -262,14 +257,10 @@ pub unsafe fn shift_1_0_usize_4(mut array: array<4>, offset: usize) -> array<4> 
     let bit_offset = offset % WORD_BITS;
     let mut out = array::<4> { Data: [0; 4] };
     for index in 0..4usize {
-        let part1 = shift_Lambda_334::<1>::multiword_call_usize_const_a0081(
-            &raw const safe_get_at,
-            index.wrapping_add(index_offset),
-        );
-        let part2 = shift_Lambda_334::<1>::multiword_call_usize_const_a0081(
-            &raw const safe_get_at,
-            index.wrapping_add(index_offset).wrapping_add(1),
-        );
+        let part1 =
+            shift_Lambda_334::<1>::multiword_call_usize_const_a0081(&raw const safe_get_at, index + index_offset);
+        let part2 =
+            shift_Lambda_334::<1>::multiword_call_usize_const_a0081(&raw const safe_get_at, index + index_offset + 1);
         let dst = array::<4>::op_index(
             &raw mut out,
             shift_Lambda_328::<1>::multiword_call_usize_const_54350(&raw const at, index) as u32 as usize,
@@ -277,8 +268,7 @@ pub unsafe fn shift_1_0_usize_4(mut array: array<4>, offset: usize) -> array<4> 
         if bit_offset == 0 {
             *dst = part1; // no crosstalk between parts.
         } else {
-            *dst =
-                part1.wrapping_shr(bit_offset as u32) | part2.wrapping_shl(WORD_BITS.wrapping_sub(bit_offset) as u32);
+            *dst = (part1 >> bit_offset) | (part2 << (WORD_BITS - bit_offset));
         }
     }
     out
@@ -349,7 +339,7 @@ pub unsafe fn countl_zero<const N: usize>(val: *const array<N>) -> i32 {
     // iterating backward
     let mut bit_count: i32 = 0;
     for i in 0..N {
-        let word_count = countl_zero_usize(*array::<N>::op_index_const(val, N.wrapping_sub(i).wrapping_sub(1)));
+        let word_count = countl_zero_usize(*array::<N>::op_index_const(val, N - i - 1));
         bit_count = bit_count.wrapping_add(word_count);
         if word_count != numeric_limits_impl_usize_1::digits {
             break;
@@ -360,7 +350,7 @@ pub unsafe fn countl_zero<const N: usize>(val: *const array<N>) -> i32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BigInt<const Bits: usize, const N: usize = 1> {
+pub struct BigInt<const Bits: usize, const N: usize> {
     pub val: array<N>,
 }
 
@@ -501,7 +491,7 @@ impl BigInt<256, 4> {
 
 pub const WORD_SIZE: usize = size_of::<usize>() * 8;
 
-impl BigInt<64> {
+impl BigInt<64, 1> {
     pub const __llvm_libc_cr_WORD_COUNT_a7428: usize = 64 / WORD_SIZE;
 
     /// Fast hi part of the full product.  The normal product `operator*` returns
@@ -627,7 +617,10 @@ impl<const Bits: usize, const N: usize> BigInt<Bits, N> {
 
     /// Return the full product.
     #[inline]
-    pub unsafe fn ful_mul<const M: usize, const K: usize>(this: *const Self, other: *const BigInt<64>) -> BigInt<M, K> {
+    pub unsafe fn ful_mul<const M: usize, const K: usize>(
+        this: *const Self,
+        other: *const BigInt<64, 1>,
+    ) -> BigInt<M, K> {
         let mut result: BigInt<M, K> = rt::zeroed::<BigInt<M, K>>();
         multiply_with_carry::<K, N>(&raw mut result.val, &raw const (*this).val, &raw const (*other).val);
         result

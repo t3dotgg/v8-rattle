@@ -18,7 +18,7 @@ use crate::lib::__iterator::wrap_iter::{
 use crate::lib::__math::traits::isfinite_f64;
 use crate::lib::__memory::unique_ptr::unique_ptr_FeatureWeights;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_BigO, vector_JsonValue, vector_Region, vector_f32, vector_pair_u32_f64, vector_pair_u32_u32,
 };
@@ -64,18 +64,18 @@ impl FeatureWeights {
         let features = CoverageMap::num_edges(coverage);
         let edges = CoverageMap::real_edges(coverage);
         rt::local!(region, vector_f32);
-        vector_f32::__Cr_ctor_usize_T_653eb(region, (edges as usize).wrapping_add(1), &1.0);
+        vector_f32::__Cr_ctor_usize_T_ba0b3(region, edges as usize + 1, &1.0);
         let _region = rt::guard(region);
         // Whether each edge is an optimized code feature.
         let kOptimizedRegion = true;
         rt::local!(region_kind, vector_bool);
-        vector_bool::ctor_bool_ref(region_kind, (edges as usize).wrapping_add(1), &false);
+        vector_bool::ctor_bool_ref(region_kind, edges as usize + 1, &false);
         let _region_kind = rt::guard(region_kind);
         // With a focus: whether each edge is in the focus.
         let mut edge_focus = vector_bool::new();
         let _edge_focus = rt::guard(&raw mut edge_focus);
         if !vector_pair_u32_u32::empty(focus) {
-            vector_bool::assign(&raw mut edge_focus, (edges as usize).wrapping_add(1), &false);
+            vector_bool::assign(&raw mut edge_focus, edges as usize + 1, &false);
         }
         let range_1 = CoverageMap::regions(coverage);
         for r in rt::each(vector_Region::begin_const(range_1).__i_, vector_Region::end_const(range_1).__i_) {
@@ -103,15 +103,15 @@ impl FeatureWeights {
                         true,
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let mut begin_2 = vector_pair_u32_u32::begin_const(focus);
         let end_2 = vector_pair_u32_u32::end_const(focus);
         while !__Cr_op_eq_T_T_1f82b::<pair<u32, u32>>(begin_2, end_2) {
             let parts = begin_2.op_deref();
-            let first = __Cr_get_T_604_b0417::<u32, u32>(parts);
-            let last = __Cr_get_T_604_94f2d::<u32, u32>(parts);
+            let first = &raw const (*parts).first;
+            let last = &raw const (*parts).second;
             let mut edge = (*first).max(1);
             while edge <= (*last).min(edges) {
                 if !vector_bool::op_index(&raw mut edge_focus, edge as usize).to_bool() {
@@ -132,15 +132,15 @@ impl FeatureWeights {
             vector_bool::clear(&raw mut edge_focus);
         }
         rt::local!(target, vector_f32);
-        vector_f32::__Cr_ctor_usize_T_653eb(target, (edges as usize).wrapping_add(1), &0.0);
+        vector_f32::__Cr_ctor_usize_T_ba0b3(target, edges as usize + 1, &0.0);
         let _target = rt::guard(target);
         let mut begin_3 = vector_pair_u32_f64::begin_const(targets);
         let end_3 = vector_pair_u32_f64::end_const(targets);
         while !__Cr_op_eq_T_T_1f82b::<pair<u32, f64>>(begin_3, end_3) {
             'next: {
                 let parts_2 = begin_3.op_deref();
-                let mut edge = __Cr_get_T_604_b0417::<u32, f64>(parts_2);
-                let weight = __Cr_get_T_604_94f2d::<u32, f64>(parts_2);
+                let mut edge = &raw const (*parts_2).first;
+                let weight = &raw const (*parts_2).second;
                 if *edge == 0 || *edge > edges {
                     break 'next;
                 }
@@ -165,12 +165,12 @@ impl FeatureWeights {
             }
             edge = edge.wrapping_add(1);
         }
-        vector_f32::assign_usize_T(&raw mut (*result.op_arrow()).weights_, (features as usize).wrapping_add(1), &1.0);
-        vector_bool::assign(&raw mut (*result.op_arrow()).is_target_, (features as usize).wrapping_add(1), &false);
+        vector_f32::__Cr_assign_usize_T_9111d(&raw mut (*result.op_arrow()).weights_, features as usize + 1, &1.0);
+        vector_bool::assign(&raw mut (*result.op_arrow()).is_target_, features as usize + 1, &false);
         if !vector_bool::empty(&raw const edge_focus) {
-            vector_bool::assign(&raw mut (*result.op_arrow()).in_focus_, (features as usize).wrapping_add(1), &false);
+            vector_bool::assign(&raw mut (*result.op_arrow()).in_focus_, features as usize + 1, &false);
         } else if !(*params).optimized_in_focus {
-            vector_bool::assign(&raw mut (*result.op_arrow()).in_focus_, (features as usize).wrapping_add(1), &true);
+            vector_bool::assign(&raw mut (*result.op_arrow()).in_focus_, features as usize + 1, &true);
         }
         let mut f: u32 = 1;
         while f <= features {

@@ -14,8 +14,8 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/container_mutation_helpers.h
 
-use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_0edff;
-use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_1290d;
+use crate::lib::__algorithm::copy::{__Cr_copy_T_T_T_128_0e451, __Cr_copy_T_T_T_128_0edff};
+use crate::lib::__algorithm::equal::{__Cr_equal_T_T_T_T_315_1290d, __Cr_equal_T_T_T_T_315_3d94b};
 use crate::lib::__iterator::next::{__Cr_next_T_isize_28_0b063, __Cr_next_T_isize_28_989f9};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
@@ -130,7 +130,7 @@ pub unsafe fn CopyPart_0_vector_i32(
     if to_segment_end_offset > vector_i32::size(to) {
         mutated = true;
         vector_i32::__Cr_resize_usize_f75e0(to, to_segment_end_offset);
-    } else if !__Cr_equal_T_T_T_T_315_1290d::<i32>(
+    } else if !__Cr_equal_T_T_T_T_315_3d94b::<i32>(
         __Cr_next_T_isize_28_989f9::<i32>(vector_i32::begin(to), to_segment_start_offset as isize),
         __Cr_next_T_isize_28_989f9::<i32>(vector_i32::begin(to), to_segment_end_offset as isize),
         __Cr_next_T_isize_28_0b063::<i32>(vector_i32::begin_const(from), from_segment_start_offset as isize),
@@ -141,7 +141,7 @@ pub unsafe fn CopyPart_0_vector_i32(
     if !mutated {
         return mutated;
     }
-    __Cr_copy_T_T_T_128_0edff::<i32>(
+    __Cr_copy_T_T_T_128_0e451::<i32>(
         __Cr_next_T_isize_28_0b063::<i32>(vector_i32::begin_const(from), from_segment_start_offset as isize),
         __Cr_next_T_isize_28_0b063::<i32>(vector_i32::begin_const(from), from_segment_end_offset as isize),
         __Cr_next_T_isize_28_989f9::<i32>(vector_i32::begin(to), to_segment_start_offset as isize),
@@ -216,7 +216,7 @@ pub unsafe fn CopyPart_0_vector_u16(
     if to_segment_end_offset > vector_u16::size(to) {
         mutated = true;
         vector_u16::__Cr_resize_usize_6be5e(to, to_segment_end_offset);
-    } else if !__Cr_equal_T_T_T_T_315_1290d::<u16>(
+    } else if !__Cr_equal_T_T_T_T_315_3d94b::<u16>(
         __Cr_next_T_isize_28_989f9::<u16>(vector_u16::begin(to), to_segment_start_offset as isize),
         __Cr_next_T_isize_28_989f9::<u16>(vector_u16::begin(to), to_segment_end_offset as isize),
         __Cr_next_T_isize_28_0b063::<u16>(vector_u16::begin_const(from), from_segment_start_offset as isize),
@@ -227,7 +227,7 @@ pub unsafe fn CopyPart_0_vector_u16(
     if !mutated {
         return mutated;
     }
-    __Cr_copy_T_T_T_128_0edff::<u16>(
+    __Cr_copy_T_T_T_128_0e451::<u16>(
         __Cr_next_T_isize_28_0b063::<u16>(vector_u16::begin_const(from), from_segment_start_offset as isize),
         __Cr_next_T_isize_28_0b063::<u16>(vector_u16::begin_const(from), from_segment_end_offset as isize),
         __Cr_next_T_isize_28_989f9::<u16>(vector_u16::begin(to), to_segment_start_offset as isize),
@@ -319,6 +319,39 @@ where
             __Cr_vector_a38e9::<T, allocator<T>>::begin_const(from),
             from_segment_end_offset as isize,
         ),
+    );
+    mutated
+}
+
+pub unsafe fn InsertPart_0_vector_u8(
+    from: *const vector_JsType,
+    to: *mut vector_JsType,
+    from_segment_start_offset: usize,
+    from_segment_size: usize,
+    to_segment_start_offset: usize,
+    max_size: usize,
+) -> bool {
+    let mut mutated = false;
+    if from_segment_size == 0 {
+        return mutated;
+    }
+    let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
+    if from_segment_start_offset >= vector_JsType::size(from)
+        || to_segment_start_offset > vector_JsType::size(to)
+        || from_segment_end_offset > vector_JsType::size(from)
+        || from_segment_size > max_size.wrapping_sub(vector_JsType::size(to))
+    {
+        return mutated;
+    }
+    mutated = true;
+    vector_JsType::insert___wrap_iter_const_u8_ptr_0(
+        to,
+        __wrap_iter::<*const u8>::new_T_56(__Cr_next_T_isize_28_989f9::<u8>(
+            vector_JsType::begin(to),
+            to_segment_start_offset as isize,
+        )),
+        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_start_offset as isize),
+        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_end_offset as isize),
     );
     mutated
 }
@@ -538,7 +571,7 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vecto
             rt::temp!(t_1, DictionaryEntry<vector_JsType>);
             let v_2 = t_1.p();
             (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*v_2).value, val);
+            vector_JsType::__Cr_ctor_T_02379(&raw mut (*v_2).value, val);
             optional_DictionaryEntry_vector_u8::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
         }
     }
@@ -637,6 +670,26 @@ where
     )
 }
 
+pub unsafe fn InsertFromDictionaryEntry_0_vector_u8(
+    dict_entry: *const DictionaryEntry<vector_JsType>,
+    prng: BitGenRef,
+    val: *mut vector_JsType,
+    max_size: usize,
+) -> bool {
+    if vector_JsType::size(val).wrapping_add(vector_JsType::size(&raw const (*dict_entry).value)) > max_size {
+        return false;
+    }
+    let position_hint = GetOrGuessPositionHint((*dict_entry).position_hint, vector_JsType::size(val), prng);
+    InsertPart_0_vector_u8(
+        &raw const (*dict_entry).value,
+        val,
+        0,
+        vector_JsType::size(&raw const (*dict_entry).value),
+        position_hint,
+        max_size,
+    )
+}
+
 /// The same as above, but set `permanent_dict_candidate` iff successfully
 /// mutated.
 pub unsafe fn InsertFromDictionaryEntry_0_string_optional_DictionaryEntry_string_ref(
@@ -722,6 +775,37 @@ where
                     __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
                 >,
             >::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
+        }
+    }
+    mutated
+}
+
+pub unsafe fn InsertFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vector_u8_ref(
+    dict_entry: *const DictionaryEntry<vector_JsType>,
+    prng: BitGenRef,
+    val: *mut vector_JsType,
+    max_size: usize,
+    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u8,
+) -> bool {
+    if vector_JsType::size(val).wrapping_add(vector_JsType::size(&raw const (*dict_entry).value)) > max_size {
+        return false;
+    }
+    let position_hint = GetOrGuessPositionHint((*dict_entry).position_hint, vector_JsType::size(val), prng);
+    let mutated = InsertPart_0_vector_u8(
+        &raw const (*dict_entry).value,
+        val,
+        0,
+        vector_JsType::size(&raw const (*dict_entry).value),
+        position_hint,
+        max_size,
+    );
+    if mutated {
+        {
+            rt::temp!(t_1, DictionaryEntry<vector_JsType>);
+            let v_2 = t_1.p();
+            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
+            vector_JsType::__Cr_ctor_T_02379(&raw mut (*v_2).value, val);
+            optional_DictionaryEntry_vector_u8::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
         }
     }
     mutated
@@ -973,6 +1057,19 @@ impl<T: Copy> ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<__Cr_v
     }
 }
 
+impl ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<vector_JsType> {
+    #[inline]
+    pub unsafe fn internal_call_const_15d5c(this: *const Self) {
+        *(*this).mutated = InsertFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vector_u8_ref(
+            (*this).entry,
+            *(*this).prng,
+            (*this).val,
+            *(*this).max_size,
+            (*this).permanent_dict_candidate,
+        );
+    }
+}
+
 /// Replace or insert the dictionary contents to position hints.
 pub unsafe fn MemoryDictionaryMutation_string(
     val: *mut basic_string<i8>,
@@ -988,10 +1085,10 @@ pub unsafe fn MemoryDictionaryMutation_string(
     let can_use_manual_dictionary = !ContainerDictionary::<basic_string<i8>>::IsEmpty(manual_dict);
     let can_use_temporary_dictionary = !ContainerDictionary::<basic_string<i8>>::IsEmpty(temporary_dict);
     let can_use_permanent_dictionary = !ContainerDictionary::<basic_string<i8>>::IsEmpty(permanent_dict);
-    let dictionary_action_count = (can_use_manual_dictionary as i32)
-        .wrapping_add(can_use_temporary_dictionary as i32)
-        .wrapping_add(can_use_permanent_dictionary as i32)
-        .wrapping_add(if cmp_tables.is_null() { 0 } else { 1 });
+    let dictionary_action_count = can_use_manual_dictionary as i32
+        + can_use_temporary_dictionary as i32
+        + can_use_permanent_dictionary as i32
+        + if cmp_tables.is_null() { 0 } else { 1 };
     let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
     if can_use_temporary_dictionary && {
         let v_1 = dictionary_action;
@@ -1083,10 +1180,10 @@ pub unsafe fn MemoryDictionaryMutation_vector_i32(
     let can_use_manual_dictionary = !ContainerDictionary::<vector_i32>::IsEmpty(manual_dict);
     let can_use_temporary_dictionary = !ContainerDictionary::<vector_i32>::IsEmpty(temporary_dict);
     let can_use_permanent_dictionary = !ContainerDictionary::<vector_i32>::IsEmpty(permanent_dict);
-    let dictionary_action_count = (can_use_manual_dictionary as i32)
-        .wrapping_add(can_use_temporary_dictionary as i32)
-        .wrapping_add(can_use_permanent_dictionary as i32)
-        .wrapping_add(if cmp_tables.is_null() { 0 } else { 1 });
+    let dictionary_action_count = can_use_manual_dictionary as i32
+        + can_use_temporary_dictionary as i32
+        + can_use_permanent_dictionary as i32
+        + if cmp_tables.is_null() { 0 } else { 1 };
     let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
     if can_use_temporary_dictionary && {
         let v_1 = dictionary_action;
@@ -1183,10 +1280,10 @@ pub unsafe fn MemoryDictionaryMutation_vector_u8(
     let can_use_manual_dictionary = !ContainerDictionary::<vector_JsType>::IsEmpty(manual_dict);
     let can_use_temporary_dictionary = !ContainerDictionary::<vector_JsType>::IsEmpty(temporary_dict);
     let can_use_permanent_dictionary = !ContainerDictionary::<vector_JsType>::IsEmpty(permanent_dict);
-    let dictionary_action_count = (can_use_manual_dictionary as i32)
-        .wrapping_add(can_use_temporary_dictionary as i32)
-        .wrapping_add(can_use_permanent_dictionary as i32)
-        .wrapping_add(if cmp_tables.is_null() { 0 } else { 1 });
+    let dictionary_action_count = can_use_manual_dictionary as i32
+        + can_use_temporary_dictionary as i32
+        + can_use_permanent_dictionary as i32
+        + if cmp_tables.is_null() { 0 } else { 1 };
     let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
     if can_use_temporary_dictionary && {
         let v_1 = dictionary_action;
@@ -1283,10 +1380,10 @@ pub unsafe fn MemoryDictionaryMutation_vector_u16(
     let can_use_manual_dictionary = !ContainerDictionary::<vector_u16>::IsEmpty(manual_dict);
     let can_use_temporary_dictionary = !ContainerDictionary::<vector_u16>::IsEmpty(temporary_dict);
     let can_use_permanent_dictionary = !ContainerDictionary::<vector_u16>::IsEmpty(permanent_dict);
-    let dictionary_action_count = (can_use_manual_dictionary as i32)
-        .wrapping_add(can_use_temporary_dictionary as i32)
-        .wrapping_add(can_use_permanent_dictionary as i32)
-        .wrapping_add(if cmp_tables.is_null() { 0 } else { 1 });
+    let dictionary_action_count = can_use_manual_dictionary as i32
+        + can_use_temporary_dictionary as i32
+        + can_use_permanent_dictionary as i32
+        + if cmp_tables.is_null() { 0 } else { 1 };
     let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
     if can_use_temporary_dictionary && {
         let v_1 = dictionary_action;
@@ -1469,6 +1566,18 @@ impl<T: Copy> MemoryDictionaryMutation_Lambda_240<__Cr_vector_a38e9<T, allocator
     }
 }
 
+impl MemoryDictionaryMutation_Lambda_240<vector_JsType> {
+    #[inline]
+    pub unsafe fn internal_call_const_eb780(this: *const Self) {
+        *(*this).mutated = InsertFromDictionaryEntry_0_vector_u8(
+            ContainerDictionary::<vector_JsType>::GetRandomSavedEntry((*this).permanent_dict, *(*this).prng),
+            *(*this).prng,
+            (*this).val,
+            *(*this).max_size,
+        );
+    }
+}
+
 /// Randomly erases a contiguous chunk of at least 1 and at most half the
 /// elements in `val`. The chunk's size is sampled from a distribution that makes
 /// smaller chunks more likely. The final size of `val` will be at least
@@ -1527,6 +1636,31 @@ pub unsafe fn EraseRandomChunk<T: Copy>(
         val,
         __wrap_iter::<*const T>::new_T_56(it_start),
         __wrap_iter::<*const T>::new_T_56(it_end),
+    );
+}
+
+pub unsafe fn EraseRandomChunk_vector_u8(val: *mut vector_JsType, mut prng: BitGenRef, min_size: usize) {
+    if vector_JsType::size(val) <= min_size {
+        return;
+    }
+    let min_final_size = min_size.max(vector_JsType::size(val) / 2);
+    let chunk_size: usize = if min_final_size.wrapping_add(1) == vector_JsType::size(val) {
+        1
+    } else {
+        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
+            &raw mut prng,
+            vector_JsType::size(val).wrapping_sub(min_final_size).wrapping_sub(1),
+            2.0,
+            1.0,
+        ))
+    };
+    let chunk_offset = ChooseOffset(vector_JsType::size(val).wrapping_sub(chunk_size).wrapping_add(1), prng);
+    let it_start = __Cr_next_T_isize_28_989f9::<u8>(vector_JsType::begin(val), chunk_offset as isize);
+    let it_end = __Cr_next_T_isize_28_989f9::<u8>(it_start, chunk_size as isize);
+    vector_JsType::erase___wrap_iter_const_u8_ptr(
+        val,
+        __wrap_iter::<*const u8>::new_T_56(it_start),
+        __wrap_iter::<*const u8>::new_T_56(it_end),
     );
 }
 
@@ -1605,6 +1739,43 @@ pub unsafe fn InsertRandomChunk<T: Copy>(
             val,
             __wrap_iter::<*const T>::new_T_56(__Cr_next_T_isize_28_989f9::<T>(
                 __Cr_vector_a38e9::<T, allocator<T>>::begin(val),
+                chunk_offset as isize,
+            )),
+            &raw const new_element_val,
+        );
+    }
+}
+
+pub unsafe fn InsertRandomChunk_vector_u8_u8(
+    val: *mut vector_JsType,
+    mut prng: BitGenRef,
+    max_size: usize,
+    new_element_val: u8,
+) {
+    if vector_JsType::size(val) >= max_size {
+        return;
+    }
+    let mut chunk_size: usize = if vector_JsType::size(val).wrapping_add(1) == max_size {
+        1
+    } else {
+        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
+            &raw mut prng,
+            max_size.wrapping_sub(vector_JsType::size(val)).wrapping_sub(1),
+            2.0,
+            1.0,
+        ))
+    };
+    let chunk_offset = ChooseOffset(vector_JsType::size(val).wrapping_add(1), prng);
+    while {
+        let v_1 = chunk_size;
+        chunk_size = v_1.wrapping_sub(1);
+        v_1
+    } != 0
+    {
+        vector_JsType::insert___wrap_iter_const_u8_ptr_u8_ref(
+            val,
+            __wrap_iter::<*const u8>::new_T_56(__Cr_next_T_isize_28_989f9::<u8>(
+                vector_JsType::begin(val),
                 chunk_offset as isize,
             )),
             &raw const new_element_val,

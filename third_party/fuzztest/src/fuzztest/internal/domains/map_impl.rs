@@ -203,7 +203,7 @@ impl rt::Destroy for MapImpl_Lambda_ArbitraryImpl_bool {
 impl MapImpl_Lambda_ArbitraryImpl_bool {
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_bool_ref_3ae06(this: *mut Self, p1: *const Self) {
-        DomainBase_2914::domain_implementor_ctor_T_b3f77(this as *mut DomainBase_2914, p1 as *const DomainBase_2914);
+        DomainBase_2914::ctor_DomainBase_2914_ref(this as *mut DomainBase_2914, p1 as *const DomainBase_2914);
         __Cr_tuple_39ed7::<ArbitraryImpl_bool>::ctor_tuple_ArbitraryImpl_bool_ref(
             &raw mut (*this).inner_,
             &raw const (*p1).inner_,
@@ -323,7 +323,7 @@ impl rt::Destroy for MapImpl_Lambda_ArbitraryImpl_f64 {
 impl MapImpl_Lambda_ArbitraryImpl_f64 {
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_f64_ref_5a1ac(this: *mut Self, p1: *const Self) {
-        DomainBase_0b2a::domain_implementor_ctor_T_b3f77(this as *mut DomainBase_0b2a, p1 as *const DomainBase_0b2a);
+        DomainBase_0b2a::ctor_DomainBase_0b2a_ref(this as *mut DomainBase_0b2a, p1 as *const DomainBase_0b2a);
         __Cr_tuple_39ed7::<ArbitraryImpl_f64>::ctor_tuple_ArbitraryImpl_f64_ref(
             &raw mut (*this).inner_,
             &raw const (*p1).inner_,
@@ -729,7 +729,7 @@ impl rt::Destroy for internal_MapImpl_Lambda_InRangeImpl_i8_ff510 {
 impl internal_MapImpl_Lambda_InRangeImpl_i8_69b67 {
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_9b115(this: *mut Self, p1: *const Self) {
-        DomainBase_97b8::domain_implementor_ctor_T_dac51(this as *mut DomainBase_97b8, p1 as *const DomainBase_97b8);
+        DomainBase_97b8::ctor_DomainBase_97b8_ref(this as *mut DomainBase_97b8, p1 as *const DomainBase_97b8);
         __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_ctor_tuple_InRangeImpl_i8_ref_6d0bf(
             &raw mut (*this).inner_,
             &raw const (*p1).inner_,
@@ -793,7 +793,7 @@ impl internal_MapImpl_Lambda_InRangeImpl_i8_69b67 {
 impl internal_MapImpl_Lambda_InRangeImpl_i8_ff510 {
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_8fd4b(this: *mut Self, p1: *const Self) {
-        DomainBase_2aef::domain_implementor_ctor_T_c3efd(this as *mut DomainBase_2aef, p1 as *const DomainBase_2aef);
+        DomainBase_2aef::ctor_DomainBase_2aef_ref(this as *mut DomainBase_2aef, p1 as *const DomainBase_2aef);
         __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_ctor_tuple_InRangeImpl_i8_ref_6d0bf(
             &raw mut (*this).inner_,
             &raw const (*p1).inner_,
@@ -882,7 +882,7 @@ impl rt::Destroy for MapImpl_Lambda_3ac6 {
 impl MapImpl_Lambda_06ff {
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_06ff_ref_4b329(this: *mut Self, p1: *const Self) {
-        DomainBase_8c62::domain_implementor_ctor_T_dac51(this as *mut DomainBase_8c62, p1 as *const DomainBase_8c62);
+        DomainBase_8c62::ctor_DomainBase_8c62_ref(this as *mut DomainBase_8c62, p1 as *const DomainBase_8c62);
         __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_ctor_tuple_dfb1_ref_def31(
             &raw mut (*this).inner_,
             &raw const (*p1).inner_,
@@ -949,7 +949,7 @@ impl MapImpl_Lambda_06ff {
 impl MapImpl_Lambda_3ac6 {
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_3ac6_ref_d82d2(this: *mut Self, p1: *const Self) {
-        DomainBase_7676::domain_implementor_ctor_T_c3efd(this as *mut DomainBase_7676, p1 as *const DomainBase_7676);
+        DomainBase_7676::ctor_DomainBase_7676_ref(this as *mut DomainBase_7676, p1 as *const DomainBase_7676);
         __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_ctor_tuple_dfb1_ref_def31(
             &raw mut (*this).inner_,
             &raw const (*p1).inner_,

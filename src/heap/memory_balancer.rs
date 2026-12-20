@@ -18,6 +18,7 @@ use crate::src::flags::flags::v8_flags;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_controller::HeapLimits;
 use crate::src::tasks::cancelable_task::CancelableTask;
+use rt::offset_of;
 
 impl MemoryBalancer {
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, startup_time: TimeTicks) {
@@ -275,15 +276,27 @@ pub static HeartbeatTask_VTABLE: rt::Const<(rt::VTable<HeartbeatTask_vtable>, rt
             },
         },
         rt::VTable {
-            offset_to_top: -32,
+            offset_to_top: -(offset_of!(HeartbeatTask, base.base_Task) as isize),
             type_info: std::ptr::null(),
             slots: Task_vtable {
-                destroy: |p0| unsafe { HeartbeatTask::dtor((p0 as *mut u8).sub(32) as *mut HeartbeatTask) },
-                delete: |p0| unsafe {
-                    HeartbeatTask::dtor((p0 as *mut u8).sub(32) as *mut HeartbeatTask);
-                    rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                destroy: |p0| unsafe {
+                    HeartbeatTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_Task)) as *mut HeartbeatTask
+                    )
                 },
-                Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+                delete: |p0| unsafe {
+                    HeartbeatTask::dtor(
+                        (p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_Task)) as *mut HeartbeatTask
+                    );
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_Task)) as *mut rt::c_void
+                    );
+                },
+                Run: |p0| unsafe {
+                    CancelableTask::Run(
+                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask
+                    )
+                },
             },
         },
     ));

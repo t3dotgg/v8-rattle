@@ -117,7 +117,7 @@ pub unsafe fn LocalDateTimeString(ret: *mut basic_string<i8>) {
         GetNullLogInstance();
     } else {
         gmtime_r(&raw const now, &raw mut timeinfo);
-        strncpy(tz_offset as *mut i8, c"-00:00".as_ptr(), kTzOffsetLen.wrapping_add(1));
+        strncpy(tz_offset as *mut i8, c"-00:00".as_ptr(), kTzOffsetLen + 1);
     }
     let timestamp_len = strftime(storage as *mut i8, size_of::<[i8; 128]>(), c"%Y-%m-%dT%H:%M:%S".as_ptr(), timeinfo_p);
     GetNullLogInstance();

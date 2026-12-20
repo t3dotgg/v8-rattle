@@ -69,7 +69,7 @@ pub unsafe fn __allocate_unique_temporary_buffer<_Tp: Copy>(
         if !ptr.is_null() {
             break;
         }
-        __count = __count / 2;
+        __count /= 2;
     }
     <__Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>>>::new_T_T_176(
         ptr,

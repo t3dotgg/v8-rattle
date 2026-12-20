@@ -102,7 +102,7 @@ pub struct TrustedPointerPublishingScope {
 impl TrustedPointerPublishingScope {
     #[inline(always)]
     pub unsafe fn vector_(&self) -> *mut *mut vector_TrustedPointerTableEntry_ptr {
-        (&raw const *self as *mut u8).add(8) as *mut *mut vector_TrustedPointerTableEntry_ptr
+        &raw const self.singleton_ as *mut *mut vector_TrustedPointerTableEntry_ptr
     }
 }
 

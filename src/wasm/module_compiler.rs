@@ -40,8 +40,7 @@ use crate::lib::__tree::{
     __Cr___tree_node_51565, __tree_const_iterator_e556, __tree_const_iterator_i32_50d3, __tree_node_fa79,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_76855, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21,
-    make_pair_T_i8_array_ref_525, pair, pair_CompilationPhase_31b6,
+    __Cr_make_pair_T_T_525_9be21, make_pair_T_i8_array_ref_525, pair, pair_CompilationPhase_31b6,
 };
 use crate::lib::__vector::vector::{
     vector_JsType, vector_UnpublishedWasmCode, vector_WasmCode_ptr, vector_WasmCompilationResult,
@@ -79,7 +78,7 @@ use crate::src::base::macros::Use;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::SmallVector_UseCounterFeature_26;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{
@@ -171,6 +170,7 @@ use crate::src::wasm::wasm_tier::{DebugState, ExecutionTier, execution_tier, kFo
 use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperHandle};
 use crate::src::wasm::well_known_imports::{WellKnownImport, WellKnownImportsList, well_known_import};
 use crate::src::zone::zone::Zone;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -201,7 +201,7 @@ impl BackgroundCompileScope {
 pub type CompilationPhase = u32;
 pub const kBlockingLiftoff: CompilationPhase = 0;
 pub const kNonblocking: CompilationPhase = 1;
-pub const kNumPhases: CompilationPhase = (kNonblocking as i32 + 1) as u32;
+pub const kNumPhases: CompilationPhase = kNonblocking.wrapping_add(1);
 
 /// A set of work-stealing queues (vectors of units). Each background compile
 /// task owns one of the queues and steals from all others once its own queue
@@ -279,12 +279,12 @@ impl CompilationUnitQueues {
         let _queues_guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).queues_mutex_));
         let mut num_queues = vector_unique_ptr_QueueImpl::size(&raw const (*this).queues_) as i32;
         while num_queues < required_queues {
-            let steal_from = num_queues.wrapping_add(1);
+            let steal_from = num_queues + 1;
             vector_unique_ptr_QueueImpl::__Cr_emplace_back_T_1091_e9251(
                 &raw mut (*this).queues_,
                 &mut rt::scoped(make_unique_QueueImpl_0(steal_from)).0,
             );
-            num_queues = num_queues.wrapping_add(1);
+            num_queues += 1;
         }
         // Update the {publish_limit}s of all queues.
 
@@ -653,7 +653,7 @@ impl CompilationUnitQueues {
                 if unit.__Cr_to_bool_const_b2e93() {
                     return unit;
                 }
-                steal_trials = steal_trials.wrapping_add(1);
+                steal_trials += 1;
                 steal_task_id = steal_task_id.wrapping_add(1);
             }
         }
@@ -745,7 +745,7 @@ impl CompilationUnitQueues {
                 if unit.__Cr_to_bool_const_b2e93() {
                     return unit;
                 }
-                steal_trials = steal_trials.wrapping_add(1);
+                steal_trials += 1;
                 steal_task_id = steal_task_id.wrapping_add(1);
             }
         }
@@ -901,8 +901,7 @@ impl CompilationUnitQueues {
             );
         }
         // For {top_tier_compiled_}.
-        result = result
-            .wrapping_add(size_of::<__Cr_atomic_d82f7<bool>>().wrapping_mul((*this).num_declared_functions_ as usize));
+        result = result.wrapping_add(size_of::<__Cr_atomic_d82f7<bool>>() * (*this).num_declared_functions_ as usize);
         result
     }
 }
@@ -1163,8 +1162,7 @@ impl CompilationStateImpl {
         // instead: {compilation_progress_} contains an entry for every declared
         // function in the module...
         result = result.wrapping_add(
-            size_of::<u8>()
-                .wrapping_mul((*NativeModule::module((*this).native_module_)).num_declared_functions as usize),
+            size_of::<u8>() * (*NativeModule::module((*this).native_module_)).num_declared_functions as usize,
         );
         // ...and there are typically no more than a handful of {callbacks_}.
         // Concrete subclasses of CompilationEventCallback will be bigger, but we
@@ -1715,7 +1713,7 @@ impl FeedbackMaker {
         while insertion_index < (*this).cache_usage_
             && *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut (*this).counts_cache_, insertion_index as usize) >= count
         {
-            insertion_index = insertion_index.wrapping_add(1);
+            insertion_index += 1;
         }
         let mut shifted_index = (*this).cache_usage_.wrapping_sub(1);
         while shifted_index >= insertion_index {
@@ -1807,7 +1805,7 @@ impl FeedbackMaker {
                     *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut (*this).targets_cache_, i as usize);
                 (*polymorphic.offset(i as isize)).absolute_call_frequency =
                     *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut (*this).counts_cache_, i as usize);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             Self::AddResult(
                 this,
@@ -1952,7 +1950,7 @@ impl TransitiveTypeFeedbackProcessor {
             );
             let second_slot = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 feedback.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i.wrapping_add(1),
+                i + 1,
             );
             if sentinel_or_target != FunctionTypeFeedback::kCallRef
                 && sentinel_or_target != FunctionTypeFeedback::kCallIndirect
@@ -2020,7 +2018,7 @@ impl TransitiveTypeFeedbackProcessor {
                         );
                         let count = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             polymorphic.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            j.wrapping_add(1),
+                            j + 1,
                         ));
                         FeedbackMaker::AddCallRefCandidate(&raw mut fm, target, count);
                         j = j.wrapping_add(FeedbackConstants::kSlotsPerInstruction as u32);
@@ -2034,7 +2032,7 @@ impl TransitiveTypeFeedbackProcessor {
                         );
                         let count = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             polymorphic.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            j.wrapping_add(1),
+                            j + 1,
                         ));
                         FeedbackMaker::AddCallIndirectCandidate(&raw mut fm, target, count);
                         j = j.wrapping_add(FeedbackConstants::kSlotsPerInstruction as u32);
@@ -2090,7 +2088,7 @@ impl TransitiveTypeFeedbackProcessor {
                             // has_non_inlineable_targets_ would need to be updated here to
                             // reflect that.
                         }
-                        j = j.wrapping_add(1);
+                        j += 1;
                     }
                 }
             }
@@ -2231,35 +2229,33 @@ pub unsafe fn PublishDetectedFeatures(
 ) {
     // Check that every staging or shipping feature has a use counter as that is
     // the main point of tracking used features.
-    rt::local!(use_counter_features, SmallVector_UseCounterFeature_26);
-    SmallVector_UseCounterFeature_26::ctor::<{ SmallVector_UseCounterFeature_26::base_kInlineSize_0eba9 }>(
-        use_counter_features,
-    );
+    rt::local!(use_counter_features, base_SmallVector_fb147<Isolate_UseCounterFeature, 26>);
+    <base_SmallVector_fb147<Isolate_UseCounterFeature, 26>>::ctor::<
+        { <base_SmallVector_fb147<Isolate_UseCounterFeature, 26>>::base_kInlineSize_0eba9 },
+    >(use_counter_features);
     let _use_counter_features = rt::guard(use_counter_features);
     if is_initial_compilation {
         // Always set the WasmModuleCompilation feature as a baseline for the other
         // features. Note that we also track instantiation, but the number of
         // compilations and instantiations are pretty unrelated.
-        SmallVector_UseCounterFeature_26::push_back(
+        <base_SmallVector_fb147<Isolate_UseCounterFeature, 26>>::base_push_back_T_935c9(
             use_counter_features,
             crate::include::v8_isolate::Isolate::kWasmModuleCompilation,
         );
     }
     for at_1 in rt::each_in(PublishDetectedFeatures_kUseCounters.p()) {
-        let mut parts = *at_1;
-        let wasm_feature = __Cr_get_T_610_8d36b::<WasmDetectedFeature, Isolate_UseCounterFeature>(&raw mut parts);
-        let feature = __Cr_get_T_610_04e97::<WasmDetectedFeature, Isolate_UseCounterFeature>(&raw mut parts);
-        if !detected_features.base.contains_WasmDetectedFeature(*wasm_feature) {
+        let pair { first: wasm_feature, second: feature } = *at_1;
+        if !detected_features.base.contains_WasmDetectedFeature(wasm_feature) {
             continue;
         }
-        SmallVector_UseCounterFeature_26::push_back(use_counter_features, *feature);
+        <base_SmallVector_fb147<Isolate_UseCounterFeature, 26>>::base_push_back_T_935c9(use_counter_features, feature);
     }
-    if SmallVector_UseCounterFeature_26::empty(use_counter_features) {
+    if <base_SmallVector_fb147<Isolate_UseCounterFeature, 26>>::empty(use_counter_features) {
         return;
     }
     Isolate::CountUsage_Vector_const_UseCounterFeature(
         isolate,
-        base_VectorOf_T_256_5c07f::<Isolate_UseCounterFeature, 26, 104>(use_counter_features)
+        base_VectorOf_T_256_5c07f::<Isolate_UseCounterFeature, 26>(use_counter_features)
             .to_Vector_const_UseCounterFeature_UseCounterFeature(),
     );
     // Help differential fuzzers avoid detecting known/intentional platform-
@@ -2375,8 +2371,8 @@ pub static PublishDetectedFeatures_kUseCounters: rt::Const<[pair<i32, u32>; 25]>
 /// import). So we scan backwards as long as we find non-last LEB bytes there.
 pub unsafe fn ImportStartOffset(wire_bytes: base_Vector_d161b<u8>, module_name_start: u32) -> u32 {
     let mut offset = module_name_start.wrapping_sub(1); // Last byte of the string length.
-    while offset > 0 && (*wire_bytes.op_index(offset.wrapping_sub(1) as usize) & 0x80) != 0 {
-        offset = offset.wrapping_sub(1);
+    while offset > 0 && (*wire_bytes.op_index((offset - 1) as usize) & 0x80) != 0 {
+        offset -= 1;
     }
     offset
 }
@@ -2396,7 +2392,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
     }
     let mut statuses = vector_JsType::new();
     let _statuses = rt::guard(&raw mut statuses);
-    vector_JsType::__Cr_reserve_usize_4df19(&raw mut statuses, (*module).num_imported_functions as usize);
+    vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut statuses, (*module).num_imported_functions as usize);
     let mut i: usize = 0;
     while i < vector_WasmImport::size(&raw const (*module).import_table) {
         'next: {
@@ -2445,9 +2441,9 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                 .SubVector((*import).module_name.offset() as usize, (*import).module_name.end_offset() as usize);
             let kMinInterestingLength: usize = 10;
             if module_name.size() < kMinInterestingLength
-                || !module_name.SubVector(0, 5).op_eq(StaticOneByteVector::<6>(c"wasm:".as_ptr() as *const [i8; 6]))
+                || !module_name.SubVector(0, 5).op_eq(StaticOneByteVector::<6>(rt::literal(b"wasm:\0")))
             {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut statuses, well_known_import::kUninstantiated);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut statuses, well_known_import::kUninstantiated);
                 break 'next;
             }
             let collection = module_name.SubVectorFrom(5);
@@ -2459,10 +2455,10 @@ pub unsafe fn ValidateAndSetBuiltinImports(
             // Not a loop; we just want to use `break` instead of very long else-if
             // cascades.
             'once: {
-                if collection.op_eq(StaticOneByteVector::<10>(c"js-string".as_ptr() as *const [i8; 10]))
+                if collection.op_eq(StaticOneByteVector::<10>(rt::literal(b"js-string\0")))
                     && CompileTimeImports::contains(imports, compile_time_import::kJsString)
                 {
-                    if name.op_eq(StaticOneByteVector::<5>(c"cast".as_ptr() as *const [i8; 5])) {
+                    if name.op_eq(StaticOneByteVector::<5>(rt::literal(b"cast\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_e_r) {
                             status = well_known_import::kStringCast;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2508,7 +2504,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<5>(c"test".as_ptr() as *const [i8; 5])) {
+                    if name.op_eq(StaticOneByteVector::<5>(rt::literal(b"test\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_r) {
                             status = well_known_import::kStringTest;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2554,7 +2550,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<13>(c"fromCharCode".as_ptr() as *const [i8; 13])) {
+                    if name.op_eq(StaticOneByteVector::<13>(rt::literal(b"fromCharCode\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_e_i) {
                             status = well_known_import::kStringFromCharCode;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2600,7 +2596,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<14>(c"fromCodePoint".as_ptr() as *const [i8; 14])) {
+                    if name.op_eq(StaticOneByteVector::<14>(rt::literal(b"fromCodePoint\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_e_i) {
                             status = well_known_import::kStringFromCodePoint;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2646,7 +2642,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<11>(c"charCodeAt".as_ptr() as *const [i8; 11])) {
+                    if name.op_eq(StaticOneByteVector::<11>(rt::literal(b"charCodeAt\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_ri) {
                             status = well_known_import::kStringCharCodeAt;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2692,7 +2688,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<12>(c"codePointAt".as_ptr() as *const [i8; 12])) {
+                    if name.op_eq(StaticOneByteVector::<12>(rt::literal(b"codePointAt\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_ri) {
                             status = well_known_import::kStringCodePointAt;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2738,7 +2734,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<7>(c"length".as_ptr() as *const [i8; 7])) {
+                    if name.op_eq(StaticOneByteVector::<7>(rt::literal(b"length\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_r) {
                             status = well_known_import::kStringLength;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2784,7 +2780,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<7>(c"concat".as_ptr() as *const [i8; 7])) {
+                    if name.op_eq(StaticOneByteVector::<7>(rt::literal(b"concat\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_e_rr) {
                             status = well_known_import::kStringConcat;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2830,7 +2826,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<10>(c"substring".as_ptr() as *const [i8; 10])) {
+                    if name.op_eq(StaticOneByteVector::<10>(rt::literal(b"substring\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_e_rii) {
                             status = well_known_import::kStringSubstring;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2876,7 +2872,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<7>(c"equals".as_ptr() as *const [i8; 7])) {
+                    if name.op_eq(StaticOneByteVector::<7>(rt::literal(b"equals\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_rr) {
                             status = well_known_import::kStringEquals;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2922,7 +2918,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<8>(c"compare".as_ptr() as *const [i8; 8])) {
+                    if name.op_eq(StaticOneByteVector::<8>(rt::literal(b"compare\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_rr) {
                             status = well_known_import::kStringCompare;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -2968,7 +2964,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<18>(c"fromCharCodeArray".as_ptr() as *const [i8; 18])) {
+                    if name.op_eq(StaticOneByteVector::<18>(rt::literal(b"fromCharCodeArray\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_e_a16ii) {
                             status = well_known_import::kStringFromWtf16Array;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -3014,7 +3010,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<18>(c"intoCharCodeArray".as_ptr() as *const [i8; 18])) {
+                    if name.op_eq(StaticOneByteVector::<18>(rt::literal(b"intoCharCodeArray\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_ra16i) {
                             status = well_known_import::kStringToWtf16Array;
                             WasmDetectedFeatures::add_imported_strings(detected);
@@ -3059,10 +3055,10 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                } else if collection.op_eq(StaticOneByteVector::<13>(c"text-encoder".as_ptr() as *const [i8; 13]))
+                } else if collection.op_eq(StaticOneByteVector::<13>(rt::literal(b"text-encoder\0")))
                     && CompileTimeImports::contains(imports, compile_time_import::kTextEncoder)
                 {
-                    if name.op_eq(StaticOneByteVector::<20>(c"measureStringAsUTF8".as_ptr() as *const [i8; 20])) {
+                    if name.op_eq(StaticOneByteVector::<20>(rt::literal(b"measureStringAsUTF8\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_r) {
                             status = well_known_import::kStringMeasureUtf8;
                             WasmDetectedFeatures::add_imported_strings_utf8(detected);
@@ -3108,7 +3104,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<26>(c"encodeStringIntoUTF8Array".as_ptr() as *const [i8; 26])) {
+                    if name.op_eq(StaticOneByteVector::<26>(rt::literal(b"encodeStringIntoUTF8Array\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_i_ra8i) {
                             status = well_known_import::kStringIntoUtf8Array;
                             WasmDetectedFeatures::add_imported_strings_utf8(detected);
@@ -3154,7 +3150,7 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                    if name.op_eq(StaticOneByteVector::<24>(c"encodeStringToUTF8Array".as_ptr() as *const [i8; 24])) {
+                    if name.op_eq(StaticOneByteVector::<24>(rt::literal(b"encodeStringToUTF8Array\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_n8_r) {
                             status = well_known_import::kStringToUtf8Array;
                             WasmDetectedFeatures::add_imported_strings_utf8(detected);
@@ -3200,10 +3196,10 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                } else if collection.op_eq(StaticOneByteVector::<13>(c"text-decoder".as_ptr() as *const [i8; 13]))
+                } else if collection.op_eq(StaticOneByteVector::<13>(rt::literal(b"text-decoder\0")))
                     && CompileTimeImports::contains(imports, compile_time_import::kTextDecoder)
                 {
-                    if name.op_eq(StaticOneByteVector::<26>(c"decodeStringFromUTF8Array".as_ptr() as *const [i8; 26])) {
+                    if name.op_eq(StaticOneByteVector::<26>(rt::literal(b"decodeStringFromUTF8Array\0"))) {
                         if sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_e_a8ii) {
                             status = well_known_import::kStringFromUtf8Array;
                             WasmDetectedFeatures::add_imported_strings_utf8(detected);
@@ -3249,10 +3245,10 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                             return;
                         }
                     }
-                } else if collection.op_eq(StaticOneByteVector::<14>(c"js-prototypes".as_ptr() as *const [i8; 14]))
+                } else if collection.op_eq(StaticOneByteVector::<14>(rt::literal(b"js-prototypes\0")))
                     && CompileTimeImports::contains(imports, compile_time_import::kJsPrototypes)
                 {
-                    if name.op_eq(StaticOneByteVector::<13>(c"configureAll".as_ptr() as *const [i8; 13])) {
+                    if name.op_eq(StaticOneByteVector::<13>(rt::literal(b"configureAll\0"))) {
                         if !sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_configureAll) {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
@@ -3292,9 +3288,9 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                     }
                 }
             }
-            vector_JsType::__Cr_push_back_T_7444b(&raw mut statuses, status);
+            vector_JsType::__Cr_push_back_T_6a5d9(&raw mut statuses, status);
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // We're operating on a fresh WasmModule instance here, so we don't need to
     // check for incompatibilities with previously seen imports.
@@ -3928,17 +3924,27 @@ pub static AsyncCompileJob_CompileTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(AsyncCompileJob_CompileTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                AsyncCompileJob_CompileTask::dtor((p0 as *mut u8).sub(32) as *mut AsyncCompileJob_CompileTask)
+                AsyncCompileJob_CompileTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(AsyncCompileJob_CompileTask, base.base_Task))
+                        as *mut AsyncCompileJob_CompileTask,
+                )
             },
             delete: |p0| unsafe {
-                AsyncCompileJob_CompileTask::dtor((p0 as *mut u8).sub(32) as *mut AsyncCompileJob_CompileTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                AsyncCompileJob_CompileTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(AsyncCompileJob_CompileTask, base.base_Task))
+                        as *mut AsyncCompileJob_CompileTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(AsyncCompileJob_CompileTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -4917,10 +4923,7 @@ impl AsyncCompileJob_CompilationStateCallback {
                         (*(*this).job_).isolate_specific_info_.isolate_,
                     ))
                     .0 as *mut shared_ptr<NativeModule>;
-                    AsyncCompileJob::DoSync::<32>(
-                        (*this).job_,
-                        c"CompilationStateCallback failed".as_ptr() as *const [i8; 32],
-                    );
+                    AsyncCompileJob::DoSync::<32>((*this).job_, rt::literal(b"CompilationStateCallback failed\0"));
                 }
             }
             _ => {}
@@ -6015,7 +6018,7 @@ impl AsyncStreamingProcessor {
             );
             (*this).owns_cache_entry_ = false;
             if failed {
-                AsyncCompileJob::DoSync::<24>((*this).job_, c"CompilationState failed".as_ptr() as *const [i8; 24]);
+                AsyncCompileJob::DoSync::<24>((*this).job_, rt::literal(b"CompilationState failed\0"));
                 return;
             }
         }
@@ -6259,9 +6262,8 @@ impl CompilationStateImpl {
             { base_kShift_e82a8 },
         >(*progress, new_nonblocking_tier);
         // Update counter for outstanding blocking units.
-        (*this).outstanding_blocking_units_ = (*this)
-            .outstanding_blocking_units_
-            .wrapping_add(1i32.wrapping_sub((old_blocking_tier != execution_tier::kNone) as i32));
+        (*this).outstanding_blocking_units_ =
+            (*this).outstanding_blocking_units_.wrapping_add(1 - (old_blocking_tier != execution_tier::kNone) as i32);
     }
 
     /// Apply a compilation priority hint to initial compilation progress,
@@ -6304,9 +6306,8 @@ impl CompilationStateImpl {
             { base_kShift_e82a8 },
         >(*progress, new_nonblocking_tier);
         // Update counter for outstanding blocking units.
-        (*this).outstanding_blocking_units_ = (*this)
-            .outstanding_blocking_units_
-            .wrapping_add(1i32.wrapping_sub((old_blocking_tier != execution_tier::kNone) as i32));
+        (*this).outstanding_blocking_units_ =
+            (*this).outstanding_blocking_units_.wrapping_add(1 - (old_blocking_tier != execution_tier::kNone) as i32);
     }
 
     /// Use PGO information to choose a better initial compilation progress
@@ -6504,16 +6505,15 @@ impl CompilationStateImpl {
                     CompilationPriorities::end_const::<__tree_node_fa79>(&raw const (*module).compilation_priorities);
                 while __Cr_op_ne_T_T_02a41::<u32, CompilationPriority, __tree_node_fa79>(begin_1, end_1) {
                     'next: {
-                        let mut parts = *__map_const_iterator::<__tree_const_iterator_e556>::__Cr_op_deref_const_cfabb(
-                            &raw const begin_1,
-                        );
-                        let function_index = __Cr_get_T_610_76855::<u32, CompilationPriority>(&raw mut parts);
-                        let compilation_priority = __Cr_get_T_610_04e97::<u32, CompilationPriority>(&raw mut parts);
+                        let pair { first: function_index, second: compilation_priority } =
+                            *__map_const_iterator::<__tree_const_iterator_e556>::__Cr_op_deref_const_cfabb(
+                                &raw const begin_1,
+                            );
                         // If an imported function has a compilation hint, ignore it.
-                        if *function_index < (*module).num_imported_functions {
+                        if function_index < (*module).num_imported_functions {
                             break 'next;
                         }
-                        let declared_function_index = (*function_index).wrapping_sub((*module).num_imported_functions);
+                        let declared_function_index = function_index.wrapping_sub((*module).num_imported_functions);
                         // If a function index is out of bounds, ignore it.
                         if declared_function_index >= (*module).num_declared_functions {
                             break 'next;
@@ -6521,7 +6521,7 @@ impl CompilationStateImpl {
                         Self::ApplyCompilationPriorityToInitialProgress(
                             this,
                             declared_function_index as usize,
-                            *compilation_priority,
+                            compilation_priority,
                         );
                     }
                     __map_const_iterator::<__tree_const_iterator_e556>::op_inc(&raw mut begin_1);
@@ -7022,17 +7022,17 @@ impl CompilationStateImpl {
             *(&raw mut t_1 as *mut pair<CompilationEvent, *const i8>) =
                 make_pair_T_i8_array_ref_525::<CompilationEvent, 23>(
                     compilation_event::kFailedCompilation,
-                    c"wasm.CompilationFailed".as_ptr() as *const [i8; 23],
+                    rt::literal(b"wasm.CompilationFailed\0"),
                 );
             *(&raw mut t_1 as *mut pair<CompilationEvent, *const i8>).add(1) =
                 make_pair_T_i8_array_ref_525::<CompilationEvent, 33>(
                     compilation_event::kFinishedBlockingCompilation,
-                    c"wasm.BlockingCompilationFinished".as_ptr() as *const [i8; 33],
+                    rt::literal(b"wasm.BlockingCompilationFinished\0"),
                 );
             *(&raw mut t_1 as *mut pair<CompilationEvent, *const i8>).add(2) =
                 make_pair_T_i8_array_ref_525::<CompilationEvent, 30>(
                     compilation_event::kFinishedCompilationChunk,
-                    c"wasm.CompilationChunkFinished".as_ptr() as *const [i8; 30],
+                    rt::literal(b"wasm.CompilationChunkFinished\0"),
                 );
             let range_1 = initializer_list_13e5 {
                 __begin_: &raw mut t_1 as *const pair<CompilationEvent, *const i8>,
@@ -7619,7 +7619,7 @@ impl TransitiveTypeFeedbackProcessor {
                     }
                     set_i32::__Cr_insert_i32_ref_4ba5f(&raw mut (*this).queue_, &raw const func);
                 }
-                j = j.wrapping_add(1);
+                j += 1;
             }
         }
     }

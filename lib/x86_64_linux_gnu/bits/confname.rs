@@ -226,7 +226,7 @@ pub const _SC_LEVEL4_CACHE_ASSOC: Enum = _SC_LEVEL4_CACHE_SIZE + 1;
 pub const _SC_LEVEL4_CACHE_LINESIZE: Enum = _SC_LEVEL4_CACHE_ASSOC + 1;
 // Leave room here, maybe we need a few more cache levels some day.
 
-pub const _SC_IPV6: Enum = (_SC_LEVEL1_ICACHE_SIZE as i32 + 50) as u32;
+pub const _SC_IPV6: Enum = _SC_LEVEL1_ICACHE_SIZE.wrapping_add(50);
 pub const _SC_RAW_SOCKETS: Enum = _SC_IPV6 + 1;
 pub const _SC_V7_ILP32_OFF32: Enum = _SC_RAW_SOCKETS + 1;
 pub const _SC_V7_ILP32_OFFBIG: Enum = _SC_V7_ILP32_OFF32 + 1;

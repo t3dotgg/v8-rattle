@@ -45,7 +45,7 @@ pub unsafe fn SpecialCompare(a_high: usize, mut A: Digits, mut B: Digits) -> i32
         i = i.wrapping_sub(1);
     }
     while i >= 0 && Digits::op_index(&raw mut A, i as u32) == Digits::op_index(&raw mut B, i as u32) {
-        i = i.wrapping_sub(1);
+        i -= 1;
     }
     if i < 0 {
         return 0;
@@ -57,7 +57,7 @@ pub unsafe fn SetOnes(mut X: RWDigits) {
     rt::memset(
         RWDigits::digits(&raw mut X) as *mut rt::c_void,
         0xFFi32,
-        (Digits::len(&raw mut X.base) as usize).wrapping_mul(size_of::<usize>()),
+        Digits::len(&raw mut X.base) as usize * size_of::<usize>(),
     );
 }
 
@@ -156,7 +156,7 @@ impl BZ {
             r1_high = r1_high.wrapping_add(AddAndReturnCarry(R1, A2, B1));
         }
         // 4. Compute D = Qhat * B2 using (Karatsuba) multiplication.
-        let D = RWDigits::new(Storage::get(&raw mut (*this).scratch_mem_), 2u32.wrapping_mul(n));
+        let D = RWDigits::new(Storage::get(&raw mut (*this).scratch_mem_), 2 * n);
         ProcessorImpl::Multiply((*this).proc_, D, Qhat.base, B2);
         if ProcessorImpl::should_terminate((*this).proc_) {
             return;
@@ -299,7 +299,7 @@ impl ProcessorImpl {
             if Self::should_terminate(this) {
                 return;
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if Digits::len(&raw mut R.base) != 0 {
             let mut Ri_part = Digits::new_Digits(Ri.base, digit_shift, Digits::len(&raw mut Ri.base));

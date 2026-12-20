@@ -153,7 +153,7 @@ impl WasmExportWrapperCache {
                 }
                 let value = TaggedArrayBase_0a70::internal_get_u32_const_1d3fa(
                     cache.op_arrow() as *const TaggedArrayBase_0a70,
-                    i.wrapping_add(1),
+                    i + 1,
                 );
                 if value.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                     break 'next;

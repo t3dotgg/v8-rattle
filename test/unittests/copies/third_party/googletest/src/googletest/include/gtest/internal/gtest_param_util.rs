@@ -6526,7 +6526,7 @@ impl ValuesInIteratorRangeGenerator_SharedFlag {
     ) {
         *(this as *mut ParamGeneratorInterface_SharedFlag) = ParamGeneratorInterface_SharedFlag::internal_new_101d8();
         (*this).base.vptr = &raw const ValuesInIteratorRangeGenerator_SharedFlag_VTABLE.0.0.slots as *const rt::Table;
-        vector_SharedFlag::__Cr_ctor_T_T_211_49019(&raw mut (*this).container_, begin, end);
+        vector_SharedFlag::__Cr_ctor_T_T_211_1a8e7(&raw mut (*this).container_, begin, end);
     }
 
     #[inline]
@@ -6616,7 +6616,7 @@ impl ValuesInIteratorRangeGenerator<u8, vector_JsType> {
         *(this as *mut ParamGeneratorInterface<u8>) = ParamGeneratorInterface::<u8>::internal_new_776f3();
         (*this).base.vptr =
             &raw const ValuesInIteratorRangeGenerator_MachineRepresentation_VTABLE.0.0.slots as *const rt::Table;
-        vector_JsType::__Cr_ctor_T_T_211_ffbdf(&raw mut (*this).container_, begin, end);
+        vector_JsType::__Cr_ctor_T_T_211_f6147(&raw mut (*this).container_, begin, end);
     }
 
     #[inline]
@@ -6624,14 +6624,14 @@ impl ValuesInIteratorRangeGenerator<u8, vector_JsType> {
         *(this as *mut ParamGeneratorInterface<u8>) = ParamGeneratorInterface::<u8>::internal_new_619b3();
         (*this).base.vptr =
             &raw const ValuesInIteratorRangeGenerator_WriteBarrierKind_VTABLE.0.0.slots as *const rt::Table;
-        vector_JsType::__Cr_ctor_T_T_211_49019(&raw mut (*this).container_, begin, end);
+        vector_JsType::__Cr_ctor_T_T_211_1a8e7(&raw mut (*this).container_, begin, end);
     }
 
     #[inline]
     pub unsafe fn ctor_c7a8(this: *mut Self, begin: __wrap_iter<*const u8>, end: __wrap_iter<*const u8>) {
         *(this as *mut ParamGeneratorInterface<u8>) = ParamGeneratorInterface::<u8>::internal_new_43e8d();
         (*this).base.vptr = &raw const ValuesInIteratorRangeGenerator_AddressType_VTABLE.0.0.slots as *const rt::Table;
-        vector_JsType::__Cr_ctor_T_T_211_49019(&raw mut (*this).container_, begin, end);
+        vector_JsType::__Cr_ctor_T_T_211_1a8e7(&raw mut (*this).container_, begin, end);
     }
 
     #[inline]
@@ -33001,7 +33001,7 @@ impl internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5> {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        vector_SharedFlag::__Cr_ctor_T_494ed(
+        vector_SharedFlag::__Cr_ctor_T_25fe7(
             ret,
             initializer_list_SharedFlag {
                 __begin_: &[
@@ -33151,7 +33151,7 @@ impl ValueArray_SharedFlag_SharedFlag {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        vector_SharedFlag::__Cr_ctor_T_494ed(
+        vector_SharedFlag::__Cr_ctor_T_25fe7(
             ret,
             initializer_list_SharedFlag {
                 __begin_: &[
@@ -33418,7 +33418,7 @@ impl internal_ValueArray_a8cdf<WriteBarrierKind, FlatTupleBase_15f7> {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             ret,
             initializer_list::<u8> {
                 __begin_: &[
@@ -33460,7 +33460,7 @@ impl internal_ValueArray_a8cdf<AddressType, FlatTupleBase_7021> {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             ret,
             initializer_list::<u8> {
                 __begin_: &[

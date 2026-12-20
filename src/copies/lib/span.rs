@@ -36,6 +36,9 @@ impl __Cr_span_af3c9<u8, *const u8> {
             _of: std::marker::PhantomData,
         }
     }
+
+    #[inline]
+    pub unsafe fn __Cr_size_bytes_const_2662f(self) -> usize { self.__size_ * size_of::<u8>() }
 }
 
 impl __Cr_span_af3c9<i32, *const i32> {

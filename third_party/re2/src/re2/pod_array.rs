@@ -5,7 +5,7 @@
 // From third_party/re2/src/re2/pod_array.h
 
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_5c72d;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_5c72d, unique_ptr_u8_array_Deleter};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -34,7 +34,7 @@ impl<T: Copy> PODArray<T> {
     pub unsafe fn new() -> Self { Self { ptr_: __Cr_unique_ptr_5c72d::<PODArray_Deleter<T>, T>::__Cr_new_435_15299() } }
 
     #[inline]
-    pub unsafe fn new_i32(len: i32) -> Self {
+    pub unsafe fn re2_new_i32_9ff9b(len: i32) -> Self {
         Self {
             ptr_: __Cr_unique_ptr_5c72d::<PODArray_Deleter<T>, T>::new_Deleter_ref(
                 allocator::<T>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed::<allocator<T>>(), len as usize),
@@ -53,6 +53,18 @@ impl<T: Copy> PODArray<T> {
 
     #[inline]
     pub unsafe fn op_index(self, pos: i32) -> *mut T { self.ptr_.__Cr_op_index_usize_const_5084d(pos as usize) }
+}
+
+impl PODArray<u8> {
+    #[inline]
+    pub unsafe fn re2_new_i32_0cfef(len: i32) -> Self {
+        Self {
+            ptr_: unique_ptr_u8_array_Deleter::new_Deleter_ref(
+                allocator::<u8>::__Cr_allocate_usize_7a77b(&mut rt::zeroed!(allocator<u8>), len as usize),
+                PODArray_Deleter::<u8>::new_i32(len),
+            ),
+        }
+    }
 }
 
 #[repr(C)]

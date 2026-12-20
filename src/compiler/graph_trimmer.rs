@@ -42,7 +42,7 @@ impl GraphTrimmer {
                 Self::MarkAsLive(this, input);
                 Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Remove dead->live edges.
         for live in rt::values(
@@ -68,15 +68,15 @@ impl GraphTrimmer {
                                                 op_shl_StdoutStream_Node_0(
                                                     op_shl_i8_array_ref::<StdoutStream, 11>(
                                                         t_1.live(),
-                                                        c"DeadLink: ".as_ptr() as *const [i8; 11],
+                                                        rt::literal(b"DeadLink: \0"),
                                                     ),
                                                     user,
                                                 ),
-                                                c"(".as_ptr() as *const [i8; 2],
+                                                rt::literal(b"(\0"),
                                             ),
                                             edge.index(),
                                         ),
-                                        c") -> ".as_ptr() as *const [i8; 6],
+                                        rt::literal(b") -> \0"),
                                     ),
                                     live,
                                 ) as *mut ostream,

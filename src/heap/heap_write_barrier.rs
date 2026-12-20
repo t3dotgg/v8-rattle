@@ -52,7 +52,8 @@ use crate::src::objects::objects::{
     UPDATE_WRITE_BARRIER, WriteBarrierMode,
 };
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c,
+    CppHeapPointerSlot, ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4,
+    SlotBase_CompressedObjectSlot_u32_4, TrustedPointerSlot, internal_kSlotDataSize_4d82c,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{
@@ -1426,8 +1427,8 @@ pub unsafe fn ForRangeImpl_CompressedMaybeObjectSlot<const kModeMask: i32, const
                 }
             }
         }
-        <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+        SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
         );
     }
 }
@@ -1503,8 +1504,8 @@ pub unsafe fn ForRangeImpl<const kModeMask: i32, const N: u32>(
                 }
             }
         }
-        <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
+        SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
         );
     }
 }

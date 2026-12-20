@@ -12,7 +12,7 @@ use crate::include::v8_local_handle::HandleScope;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::macros::Use;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::handles::handles::DirectHandle;
@@ -92,7 +92,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_3.p(), wire_bytes.module_bytes());
+                    UniqueCopyOf_Vector_const_u8(t_3.p(), wire_bytes.module_bytes());
                     t_3.live()
                 });
                 t_2.live()

@@ -40,7 +40,7 @@ pub const P_ERR: f64 = 4.440892098500626e-16;
 ///     return "0x" + "'".join(x) + "_u128"
 /// (s, m, e) = RealField(128)(2).log10().sign_exponent_mantissa();
 /// print(format_hex(m));
-pub static LOG10_2: rt::Const<DyadicFloat<128>> = rt::Const::new(DyadicFloat::<128, 2> {
+pub static LOG10_2: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat::<128, 2> {
     sign: Sign { is_negative: false },
     exponent: -129,
     mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10342896614695014776, 11106046577046714264] } },
@@ -3121,7 +3121,7 @@ pub static LOG10_TABLE: rt::Aligned<rt::Align16<()>, rt::Const<LogRR>> = rt::Ali
 /// > P;
 /// > dirtyinfnorm(log10(1 + x)/x - P, [-0x1.0002143p-29 , 0x1p-29]);
 /// 0x1.64fb8...p-123
-pub static BIG_COEFFS: rt::Const<[DyadicFloat<128>; 4]> = rt::Const::new([
+pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -131,
@@ -3148,10 +3148,13 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat<128>; 4]> = rt::Const::new([
 /// -2^-8 <= m_x < 2^-7
 #[inline]
 pub unsafe fn log10_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
-    rt::local!(e_x_f128, DyadicFloat<128>);
-    <DyadicFloat<128>>::ctor_f32_0(e_x_f128, e_x as f32);
+    rt::local!(e_x_f128, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor_f32_0(e_x_f128, e_x as f32);
     let mut sum = quick_mul_128(LOG10_2.p(), e_x_f128);
-    sum = quick_add_128(sum, *(&raw const (*LOG10_TABLE.p()).step_1 as *const DyadicFloat<128>).offset(index as isize));
+    sum = quick_add_128(
+        sum,
+        *(&raw const (*LOG10_TABLE.p()).step_1 as *const DyadicFloat<128, 2>).offset(index as isize),
+    );
     let v_f128 = log_range_reduction(m_x, LOG10_TABLE.p(), &raw mut sum);
     // Polynomial approximation
     let mut p = quick_mul_128(&raw const v_f128, &raw const (*BIG_COEFFS.p())[0]);
@@ -3159,7 +3162,7 @@ pub unsafe fn log10_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
     p = quick_mul_128(&raw const v_f128, &quick_add_128(p, (*BIG_COEFFS.p())[2]));
     p = quick_mul_128(&raw const v_f128, &quick_add_128(p, (*BIG_COEFFS.p())[3]));
     let r = quick_add_128(sum, p);
-    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
 }
 
 #[inline]

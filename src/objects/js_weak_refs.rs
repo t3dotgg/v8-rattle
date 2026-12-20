@@ -227,17 +227,18 @@ impl JSFinalizationRegistry {
             key,
         );
         if entry.is_found() {
-            let value = Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAt::<
-                { SimpleNumberDictionary::kEntryValueIndex },
-                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-                {
-                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
-                },
-            >(
-                key_map.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-                entry,
-            );
+            let value =
+                Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                    { SimpleNumberDictionary::kEntryValueIndex },
+                    { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
+                    {
+                        HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
+                    },
+                >(
+                    key_map.internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
+                    entry,
+                );
             let existing_weak_cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakCell>(
                 value,
                 SourceLocation::CurrentIfDebug(),
@@ -332,14 +333,16 @@ impl JSFinalizationRegistry {
         if entry.is_not_found() {
             return false;
         }
-        let mut value = Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAt::<
-            { SimpleNumberDictionary::kEntryValueIndex },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 },
-        >(
-            key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-            entry,
-        );
+        let mut value =
+            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                { SimpleNumberDictionary::kEntryValueIndex },
+                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
+                {
+                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
+                },
+            >(
+                key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry
+            );
         let mut was_present = false;
         let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
@@ -445,32 +448,8 @@ impl JSFinalizationRegistry {
             );
             HashTableBase::ElementRemoved(key_map.op_arrow() as *mut HashTableBase);
         } else {
-            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAtPut::<
-                { SimpleNumberDictionary::kEntryValueIndex },
-                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-                {
-                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
-                },
-            >(
-                key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-                entry,
-                Tagged_Object::new_TaggedImpl_1_usize(new_key_list_head.base.base),
-                write_barrier_mode,
-            );
-            MarkCompactCollector_ProcessJSWeakRefs_Lambda::call(
-                &raw const gc_notify_updated_slot,
-                key_map.base,
-                Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::RawFieldOfValueAt::<
-                    { SimpleNumberDictionary::kEntryValueIndex },
-                    { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-                    {
-                        HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
-                    },
-                >(
-                    key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry
-                ),
-                new_key_list_head.base,
-            );
+            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ SimpleNumberDictionary::kEntryValueIndex }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(new_key_list_head.base.base), write_barrier_mode);
+            MarkCompactCollector_ProcessJSWeakRefs_Lambda::call(&raw const gc_notify_updated_slot, key_map.base, Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_RawFieldOfValueAt_InternalIndex_70cb7::<{ SimpleNumberDictionary::kEntryValueIndex }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry), new_key_list_head.base);
         }
         was_present
     }
@@ -512,14 +491,16 @@ impl JSFinalizationRegistry {
         if entry.is_not_found() {
             return false;
         }
-        let mut value = Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAt::<
-            { SimpleNumberDictionary::kEntryValueIndex },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 },
-        >(
-            key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-            entry,
-        );
+        let mut value =
+            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                { SimpleNumberDictionary::kEntryValueIndex },
+                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
+                {
+                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
+                },
+            >(
+                key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry
+            );
         let mut was_present = false;
         let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
@@ -625,32 +606,8 @@ impl JSFinalizationRegistry {
             );
             HashTableBase::ElementRemoved(key_map.op_arrow() as *mut HashTableBase);
         } else {
-            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAtPut::<
-                { SimpleNumberDictionary::kEntryValueIndex },
-                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-                {
-                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
-                },
-            >(
-                key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-                entry,
-                Tagged_Object::new_TaggedImpl_1_usize(new_key_list_head.base.base),
-                write_barrier_mode,
-            );
-            ScavengerWeakObjectsProcessor_ProcessWeakCells_Lambda_222::call(
-                &raw const gc_notify_updated_slot,
-                key_map.base,
-                Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::RawFieldOfValueAt::<
-                    { SimpleNumberDictionary::kEntryValueIndex },
-                    { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-                    {
-                        HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
-                    },
-                >(
-                    key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry
-                ),
-                new_key_list_head.base,
-            );
+            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ SimpleNumberDictionary::kEntryValueIndex }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(new_key_list_head.base.base), write_barrier_mode);
+            ScavengerWeakObjectsProcessor_ProcessWeakCells_Lambda_222::call(&raw const gc_notify_updated_slot, key_map.base, Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_RawFieldOfValueAt_InternalIndex_70cb7::<{ SimpleNumberDictionary::kEntryValueIndex }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry), new_key_list_head.base);
         }
         was_present
     }
@@ -692,14 +649,16 @@ impl JSFinalizationRegistry {
         if entry.is_not_found() {
             return false;
         }
-        let mut value = Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAt::<
-            { SimpleNumberDictionary::kEntryValueIndex },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 },
-        >(
-            key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-            entry,
-        );
+        let mut value =
+            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                { SimpleNumberDictionary::kEntryValueIndex },
+                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
+                {
+                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
+                },
+            >(
+                key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry
+            );
         let mut was_present = false;
         let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
@@ -789,18 +748,7 @@ impl JSFinalizationRegistry {
             );
             HashTableBase::ElementRemoved(key_map.op_arrow() as *mut HashTableBase);
         } else {
-            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAtPut::<
-                { SimpleNumberDictionary::kEntryValueIndex },
-                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-                {
-                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
-                },
-            >(
-                key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-                entry,
-                Tagged_Object::new_TaggedImpl_1_usize(new_key_list_head.base.base),
-                write_barrier_mode,
-            );
+            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ SimpleNumberDictionary::kEntryValueIndex }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(new_key_list_head.base.base), write_barrier_mode);
         }
         was_present
     }
@@ -1439,18 +1387,7 @@ impl JSFinalizationRegistry {
                     Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Undefined>(undefined),
                     SKIP_WRITE_BARRIER,
                 );
-                Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAtPut::<
-                    { SimpleNumberDictionary::kEntryValueIndex },
-                    { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-                    {
-                        HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
-                    },
-                >(
-                    key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-                    entry,
-                    Tagged_Object::new_TaggedImpl_1_usize(next.base.base),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ SimpleNumberDictionary::kEntryValueIndex }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(next.base.base), UPDATE_WRITE_BARRIER);
             }
         } else {
             // weak_cell is somewhere in the middle of its key list.

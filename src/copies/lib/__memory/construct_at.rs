@@ -41,15 +41,15 @@ use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_6
 use crate::lib::__hash_table::{
     __hash_node, __hash_node_013d, __hash_node_08ec, __hash_node_0e35, __hash_node_29fa, __hash_node_301c,
     __hash_node_4776, __hash_node_4a94, __hash_node_4e92, __hash_node_5227, __hash_node_54bb, __hash_node_5591,
-    __hash_node_55d5, __hash_node_63f1, __hash_node_67c9, __hash_node_7615, __hash_node_8ab7, __hash_node_911d,
-    __hash_node_98e3, __hash_node_a6ad, __hash_node_b561, __hash_node_bd3b, __hash_node_be0e, __hash_node_d494,
-    __hash_node_d8d5, __hash_node_e151, __hash_node_ebb4, __hash_node_f869, __hash_node_string_void_ptr,
+    __hash_node_55d5, __hash_node_63f1, __hash_node_67c9, __hash_node_7615, __hash_node_911d, __hash_node_98e3,
+    __hash_node_a6ad, __hash_node_b561, __hash_node_bd3b, __hash_node_be0e, __hash_node_d494, __hash_node_d8d5,
+    __hash_node_e151, __hash_node_ebb4, __hash_node_f869, __hash_node_string_void_ptr,
 };
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::{
     allocator, allocator_0066, allocator_28b7, allocator_2b16, allocator_3772, allocator_37d1, allocator_4deb,
-    allocator_55cf, allocator_5c83, allocator_6b4e, allocator_6c1c, allocator_8a49, allocator_9b4d,
+    allocator_55cf, allocator_5c83, allocator_6b4e, allocator_6c1c, allocator_85cf, allocator_8a49, allocator_9b4d,
     allocator___hash_node_String16_void_ptr, allocator___hash_node_u32_void_ptr,
     allocator___tree_node_String16_void_ptr, allocator_c2e5, allocator_c6d6, allocator_ce01, allocator_ce6d,
     allocator_dbf3, allocator_e3d5, allocator_e916, allocator_f4fb, allocator_f909, allocator_fb1f, allocator_fc35,
@@ -87,30 +87,30 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::thread::thread;
 use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __tree_const_iterator_Segment_007c, __tree_node_05fb, __tree_node_0f1e, __tree_node_1ad7,
-    __tree_node_2b94, __tree_node_3bdf, __tree_node_3e1f, __tree_node_4a0d, __tree_node_53ab, __tree_node_5e68,
-    __tree_node_73e4, __tree_node_817c, __tree_node_84b9, __tree_node_97ae, __tree_node_97bc,
-    __tree_node___value_type_i32_i32_void_ptr, __tree_node___value_type_u32_bool_void_ptr,
-    __tree_node___value_type_u8_u8_void_ptr, __tree_node_a66a, __tree_node_adf4, __tree_node_b09d, __tree_node_b1f7,
-    __tree_node_b6a4, __tree_node_bc6c, __tree_node_cc8f, __tree_node_e851, __tree_node_f711, __tree_node_f713,
-    __tree_node_string_void_ptr,
+    __tree_node_2b94, __tree_node_3bdf, __tree_node_3e1f, __tree_node_53ab, __tree_node_5e68, __tree_node_73e4,
+    __tree_node_817c, __tree_node_84b9, __tree_node_97ae, __tree_node_97bc, __tree_node___value_type_i32_i32_void_ptr,
+    __tree_node___value_type_u32_bool_void_ptr, __tree_node___value_type_u8_u8_void_ptr, __tree_node_a66a,
+    __tree_node_adf4, __tree_node_b09d, __tree_node_b1f7, __tree_node_b6a4, __tree_node_bc6c, __tree_node_cc8f,
+    __tree_node_e851, __tree_node_f711, __tree_node_f713, __tree_node_string_void_ptr,
 };
 use crate::lib::__utility::pair::{
-    pair, pair_0cf4, pair_1640, pair_3afd, pair_6a94, pair_82de, pair_9527, pair_Global_Context_const_i8_ptr,
-    pair_Handle_String__Handle_Cell, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef,
-    pair_const_JSDispatchHandle_u32, pair_const_RpoNumber_2ac4, pair_const_String16_041c, pair_const_i32_71f1,
-    pair_const_i32_Global_Value, pair_const_i32_Handle_ScopeInfo, pair_const_i32_Handle_Script,
-    pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e, pair_const_pair_i32_String16_f64,
-    pair_const_pair_i32_String16_i32, pair_const_pair_usize_usize_u32, pair_const_string_InstanceType,
-    pair_const_string_MeasureUnit, pair_const_string_OrderedStats, pair_const_string_PhaseStats,
-    pair_const_string_const_string, pair_const_string_d470, pair_const_string_efc8, pair_const_string_i32,
-    pair_const_string_pair_usize_usize, pair_const_string_unique_ptr_Calendar, pair_const_string_usize,
-    pair_const_string_vector_Flag_ptr, pair_const_u32_NameMap, pair_const_u32_e47d, pair_const_usize_Global_Context,
-    pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd,
+    pair, pair_0cf4, pair_1640, pair_3afd, pair_6a94, pair_71cf, pair_82de, pair_9527,
+    pair_Global_Context_const_i8_ptr, pair_Handle_String__Handle_Cell, pair_Isolate_ptr_3e0a,
+    pair_Node_ptr_ZoneCompactSet_MapRef, pair_const_JSDispatchHandle_u32, pair_const_RpoNumber_2ac4,
+    pair_const_String16_041c, pair_const_i32_71f1, pair_const_i32_Global_Value, pair_const_i32_Handle_ScopeInfo,
+    pair_const_i32_Handle_Script, pair_const_i32_SmallVector_i32_32, pair_const_i32_Tagged_ScopeInfo,
+    pair_const_i32_f71e, pair_const_pair_i32_String16_f64, pair_const_pair_i32_String16_i32,
+    pair_const_pair_usize_usize_u32, pair_const_string_InstanceType, pair_const_string_MeasureUnit,
+    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
+    pair_const_string_d470, pair_const_string_efc8, pair_const_string_i32, pair_const_string_pair_usize_usize,
+    pair_const_string_unique_ptr_Calendar, pair_const_string_usize, pair_const_string_vector_Flag_ptr,
+    pair_const_u32_NameMap, pair_const_u32_e47d, pair_const_usize_Global_Context, pair_shared_ptr_NativeModule_bool,
+    pair_span_const_u8_f2cd, pair_u32_CallTargetVector,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Chunk_c13ac, __Cr_vector_pair_fn_void_ptr_13e9a, vector_BigO, vector_DeserializationUnit, vector_Part,
-    vector_UniqueArray_i8, vector_WeakScriptHandle, vector_pair_u32_CallTargetVector,
+    __Cr_vector_Chunk_c13ac, __Cr_vector_pair_fn_void_ptr_13e9a, vector_BigO, vector_DeserializationUnit,
+    vector_JsType, vector_Part, vector_UniqueArray_i8, vector_WeakScriptHandle, vector_pair_u32_CallTargetVector,
 };
 use crate::lib::forward_list::__forward_list_node;
 use crate::lib::list::{__list_node, __list_node_base};
@@ -149,11 +149,11 @@ use crate::opaque::{
     __hash_value_type_Handle_String__Handle_Object, __hash_value_type_JSDispatchHandle_u32,
     __hash_value_type_RpoNumber_ZoneVector_Record, __hash_value_type_String16_716b, __hash_value_type_a458,
     __hash_value_type_c768, __hash_value_type_i32_948b, __hash_value_type_i32_Global_Value,
-    __hash_value_type_i32_Handle_ScopeInfo, __hash_value_type_i32_Tagged_ScopeInfo,
-    __hash_value_type_i32_shared_ptr_WasmWrapperHandle, __hash_value_type_string_InstanceType,
-    __hash_value_type_string_i32, __hash_value_type_string_vector_Flag_ptr, __hash_value_type_usize_Global_Context,
-    __value_type_Capture_ptr_ZoneList_i32_ptr, __value_type_Isolate_ptr_b0c6,
-    __value_type_Node_ptr_ZoneCompactSet_MapRef, __value_type_const_string_MeasureUnit,
+    __hash_value_type_i32_Handle_ScopeInfo, __hash_value_type_i32_SmallVector_i32_32,
+    __hash_value_type_i32_Tagged_ScopeInfo, __hash_value_type_i32_shared_ptr_WasmWrapperHandle,
+    __hash_value_type_string_InstanceType, __hash_value_type_string_i32, __hash_value_type_string_vector_Flag_ptr,
+    __hash_value_type_usize_Global_Context, __value_type_Capture_ptr_ZoneList_i32_ptr, __value_type_Isolate_ptr_b0c6,
+    __value_type_Node_ptr_ZoneCompactSet_MapRef, __value_type_bf72, __value_type_const_string_MeasureUnit,
     __value_type_const_string_const_string, __value_type_i32_Handle_Script, __value_type_pair_i32_String16_f64,
     __value_type_pair_i32_String16_i32, __value_type_pair_usize_usize_u32, __value_type_string_OrderedStats,
     __value_type_string_PhaseStats, __value_type_string_pair_usize_usize, __value_type_string_usize,
@@ -172,7 +172,7 @@ use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
 use crate::src::base::platform::platform::{Stack_StackSlot, Thread_Priority};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::small_map::SmallMap_map_OpIndex_OpIndex_4_equal_key;
-use crate::src::base::small_vector::{CallTargetVector, SmallVector_OpIndex_2, SmallVector_i32_32, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -415,8 +415,8 @@ use crate::src::wasm::wasm_js::{
     AsyncInstantiateCompileResultResolver_vtable, WasmModuleCompilation_Impl_Resolver,
 };
 use crate::src::wasm::wasm_module::{
-    AdaptiveMap, FunctionTypeFeedback, TypeDefinition, WasmDataSegment, WasmFunction, WasmMemory, WasmModule,
-    WasmStringRefLiteral, WasmTable, WireBytesRef,
+    AdaptiveMap, CallTarget, FunctionTypeFeedback, TypeDefinition, WasmDataSegment, WasmFunction, WasmMemory,
+    WasmModule, WasmStringRefLiteral, WasmTable, WireBytesRef,
 };
 use crate::src::wasm::wasm_objects::WasmDispatchTableData;
 use crate::src::wasm::wasm_serialization::DeserializationUnit;
@@ -425,13 +425,10 @@ use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_allocator::{
-    ZoneAllocator, ZoneAllocator_0bbb, ZoneAllocator_19d4, ZoneAllocator_2b9a, ZoneAllocator_3017, ZoneAllocator_7cd5,
-    ZoneAllocator_92ec, ZoneAllocator_f9a1,
+    ZoneAllocator, ZoneAllocator_0b7b, ZoneAllocator_0bbb, ZoneAllocator_19d4, ZoneAllocator_2b9a, ZoneAllocator_3017,
+    ZoneAllocator_7cd5, ZoneAllocator_92ec, ZoneAllocator_f9a1,
 };
-use crate::src::zone::zone_containers::{
-    SmallZoneVector_InlinedAllocation_ptr_2, ZoneSet, ZoneVector, ZoneVector_pair_Variable_OpIndex,
-    internal_ZoneMap_10317,
-};
+use crate::src::zone::zone_containers::{ZoneSet, ZoneVector, ZoneVector_pair_Variable_OpIndex, internal_ZoneMap_10317};
 use crate::src::zone::zone_list::ZoneList;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_i32_Hash_i32_e113;
 use crate::third_party::inspector_protocol::crdtp::cbor::EnvelopeEncoder;
@@ -674,26 +671,30 @@ pub unsafe fn construct_at_24ea(
 
 #[inline]
 pub unsafe fn construct_at_6bfe(
-    __location: *mut __hash_node_8ab7,
+    __location: *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
     __hash: usize,
-    __na: allocator<__hash_node_8ab7>,
+    __na: allocator_85cf,
     __args: piecewise_construct_t,
     __args_2: __Cr_tuple_39ed7<*const i32>,
     __args_3: __Cr_tuple_ae173,
-) -> *mut __hash_node_8ab7 {
-    __hash_node_8ab7::ctor_d6f9(__location, __hash, __na, __args, __args_2, __args_3);
+) -> *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32> {
+    __hash_node::<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>::ctor_d6f9(
+        __location, __hash, __na, __args, __args_2, __args_3,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_ef86(
-    __location: *mut __hash_node_8ab7,
+    __location: *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
     __hash: usize,
-    __na: allocator<__hash_node_8ab7>,
+    __na: allocator_85cf,
     __args: i32,
-    __args_2: *mut SmallVector_i32_32,
-) -> *mut __hash_node_8ab7 {
-    __hash_node_8ab7::ctor_6879(__location, __hash, __na, __args, __args_2);
+    __args_2: *mut base_SmallVector_fb147<i32, 32>,
+) -> *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32> {
+    __hash_node::<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>::ctor_6879(
+        __location, __hash, __na, __args, __args_2,
+    );
     __location
 }
 
@@ -1831,24 +1832,24 @@ pub unsafe fn construct_at_ac62(
 
 #[inline]
 pub unsafe fn construct_at_3d8e(
-    __location: *mut __tree_node_4a0d,
-    __na: *mut ZoneAllocator<__tree_node_4a0d>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
+    __na: *mut ZoneAllocator_0b7b,
     __args: piecewise_construct_t,
     __args_2: __Cr_tuple_39ed7<*const *mut InlinedAllocation>,
     __args_3: __Cr_tuple_39ed7<*mut *mut Zone>,
-) -> *mut __tree_node_4a0d {
-    __tree_node_4a0d::ctor_c9db(__location, __na, __args, __args_2, __args_3);
+) -> *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf> {
+    __Cr___tree_node_c55ed::<__value_type_bf72, pair_71cf>::ctor_c9db(__location, __na, __args, __args_2, __args_3);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_8a3d(
-    __location: *mut __tree_node_4a0d,
-    __na: *mut ZoneAllocator<__tree_node_4a0d>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
+    __na: *mut ZoneAllocator_0b7b,
     __args: *mut InlinedAllocation,
     __args_2: *mut Zone,
-) -> *mut __tree_node_4a0d {
-    __tree_node_4a0d::ctor_836a(__location, __na, __args, __args_2);
+) -> *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf> {
+    __Cr___tree_node_c55ed::<__value_type_bf72, pair_71cf>::ctor_836a(__location, __na, __args, __args_2);
     __location
 }
 
@@ -1994,11 +1995,11 @@ pub unsafe fn construct_at_6e91(
 
 #[inline]
 pub unsafe fn construct_at_2a76(
-    __location: *mut pair<i32, SmallVector_i32_32>,
+    __location: *mut pair_const_i32_SmallVector_i32_32,
     __u1: i32,
-    __u2: *mut SmallVector_i32_32,
-) -> *mut pair<i32, SmallVector_i32_32> {
-    pair::<i32, SmallVector_i32_32>::ctor_i32_ref_SmallVector_i32_32_0(__location, __u1, __u2);
+    __u2: *mut base_SmallVector_fb147<i32, 32>,
+) -> *mut pair_const_i32_SmallVector_i32_32 {
+    pair_const_i32_SmallVector_i32_32::ctor_i32_ref_SmallVector_i32_32_0(__location, __u1, __u2);
     __location
 }
 
@@ -2411,11 +2412,11 @@ pub unsafe fn construct_at_2315(
 
 #[inline]
 pub unsafe fn construct_at_ac5f(
-    __location: *mut pair<u32, CallTargetVector>,
+    __location: *mut pair_u32_CallTargetVector,
     __u1: u32,
-    __u2: *mut CallTargetVector,
-) -> *mut pair<u32, CallTargetVector> {
-    pair::<u32, CallTargetVector>::ctor_u32_ref_CallTargetVector_ref_0(__location, __u1, __u2);
+    __u2: *mut base_SmallVector_fb147<CallTarget, 4>,
+) -> *mut pair_u32_CallTargetVector {
+    pair_u32_CallTargetVector::ctor_u32_ref_CallTargetVector_ref_0(__location, __u1, __u2);
     __location
 }
 
@@ -2456,27 +2457,22 @@ pub unsafe fn construct_at_55c7(
 
 #[inline]
 pub unsafe fn construct_at_6e05(
-    __location: *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __location: *mut pair_71cf,
     __pc: piecewise_construct_t,
     __first_args: __Cr_tuple_39ed7<*const *mut InlinedAllocation>,
     __second_args: __Cr_tuple_39ed7<*mut *mut Zone>,
-) -> *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
-    pair::<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>::ctor_d084(
-        __location,
-        __pc,
-        __first_args,
-        __second_args,
-    );
+) -> *mut pair_71cf {
+    pair_71cf::ctor_d084(__location, __pc, __first_args, __second_args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_2bb8(
-    __location: *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __location: *mut pair_71cf,
     __u1: *mut InlinedAllocation,
     __u2: *mut Zone,
-) -> *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
-    pair::<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>::ctor_49a2(__location, __u1, __u2);
+) -> *mut pair_71cf {
+    pair_71cf::ctor_49a2(__location, __u1, __u2);
     __location
 }
 
@@ -2562,6 +2558,25 @@ pub unsafe fn construct_at_361d(
 }
 
 #[inline]
+pub unsafe fn construct_at_vector_u8_vector_u8_ptr___wrap_iter_const_u8_ptr(
+    __location: *mut vector_JsType,
+    __first: __wrap_iter<*const u8>,
+    __last: __wrap_iter<*const u8>,
+) -> *mut vector_JsType {
+    vector_JsType::__Cr_ctor_T_T_211_1a8e7(__location, __first, __last);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_vector_u8_vector_u8_ptr(
+    __location: *mut vector_JsType,
+    __x: *const vector_JsType,
+) -> *mut vector_JsType {
+    vector_JsType::__Cr_ctor_T_02379(__location, __x);
+    __location
+}
+
+#[inline]
 pub unsafe fn construct_at_bfa8(
     __location: *mut CompiledWasmModule,
     p1: *mut CompiledWasmModule,
@@ -2597,9 +2612,11 @@ pub unsafe fn construct_at_42f0(__location: *mut RandomNumberGenerator, seed: is
 }
 
 #[inline]
-pub unsafe fn construct_at_e4b0(__location: *mut SmallVector_OpIndex_2) -> *mut SmallVector_OpIndex_2 {
-    *__location = rt::zeroed!(SmallVector_OpIndex_2);
-    SmallVector_OpIndex_2::ctor::<{ base_kInlineSize_be768 }>(__location);
+pub unsafe fn construct_at_e4b0(
+    __location: *mut base_SmallVector_fb147<OpIndex, 2>,
+) -> *mut base_SmallVector_fb147<OpIndex, 2> {
+    *__location = rt::zeroed!(base_SmallVector_fb147<OpIndex, 2>);
+    <base_SmallVector_fb147<OpIndex, 2>>::ctor::<{ base_kInlineSize_be768 }>(__location);
     __location
 }
 
@@ -3870,24 +3887,24 @@ pub unsafe fn __construct_at_5035(
 
 #[inline]
 pub unsafe fn __construct_at_1cf9(
-    __location: *mut __hash_node_8ab7,
+    __location: *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
     __args: usize,
-    __args_3: allocator<__hash_node_8ab7>,
+    __args_3: allocator_85cf,
     __args_4: piecewise_construct_t,
     __args_5: __Cr_tuple_39ed7<*const i32>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_8ab7 {
+) -> *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32> {
     construct_at_6bfe(__location, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
 #[inline]
 pub unsafe fn __construct_at_f967(
-    __location: *mut __hash_node_8ab7,
+    __location: *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
     __args: usize,
-    __args_3: allocator<__hash_node_8ab7>,
+    __args_3: allocator_85cf,
     __args_4: i32,
-    __args_5: *mut SmallVector_i32_32,
-) -> *mut __hash_node_8ab7 {
+    __args_5: *mut base_SmallVector_fb147<i32, 32>,
+) -> *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32> {
     construct_at_ef86(__location, __args, __args_3, __args_4, __args_5)
 }
 
@@ -4911,22 +4928,22 @@ pub unsafe fn __construct_at_39c2(
 
 #[inline]
 pub unsafe fn __construct_at_0089(
-    __location: *mut __tree_node_4a0d,
-    __args: *mut ZoneAllocator<__tree_node_4a0d>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
+    __args: *mut ZoneAllocator_0b7b,
     __args_3: piecewise_construct_t,
     __args_4: __Cr_tuple_39ed7<*const *mut InlinedAllocation>,
     __args_5: __Cr_tuple_39ed7<*mut *mut Zone>,
-) -> *mut __tree_node_4a0d {
+) -> *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf> {
     construct_at_3d8e(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_b853(
-    __location: *mut __tree_node_4a0d,
-    __args: *mut ZoneAllocator<__tree_node_4a0d>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
+    __args: *mut ZoneAllocator_0b7b,
     __args_3: *mut InlinedAllocation,
     __args_4: *mut Zone,
-) -> *mut __tree_node_4a0d {
+) -> *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf> {
     construct_at_8a3d(__location, __args, __args_3, __args_4)
 }
 
@@ -5153,10 +5170,10 @@ pub unsafe fn __construct_at_96ca(
 
 #[inline]
 pub unsafe fn __construct_at_583a(
-    __location: *mut pair<i32, SmallVector_i32_32>,
+    __location: *mut pair_const_i32_SmallVector_i32_32,
     __args: i32,
-    __args_3: *mut SmallVector_i32_32,
-) -> *mut pair<i32, SmallVector_i32_32> {
+    __args_3: *mut base_SmallVector_fb147<i32, 32>,
+) -> *mut pair_const_i32_SmallVector_i32_32 {
     construct_at_2a76(__location, __args, __args_3)
 }
 
@@ -5810,10 +5827,10 @@ pub unsafe fn __construct_at_40e8(
 
 #[inline]
 pub unsafe fn __construct_at_a735(
-    __location: *mut pair<u32, CallTargetVector>,
+    __location: *mut pair_u32_CallTargetVector,
     __args: u32,
-    __args_3: *mut CallTargetVector,
-) -> *mut pair<u32, CallTargetVector> {
+    __args_3: *mut base_SmallVector_fb147<CallTarget, 4>,
+) -> *mut pair_u32_CallTargetVector {
     construct_at_ac5f(__location, __args, __args_3)
 }
 
@@ -6019,20 +6036,20 @@ pub unsafe fn __construct_at_4937(
 
 #[inline]
 pub unsafe fn __construct_at_56f0(
-    __location: *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __location: *mut pair_71cf,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_39ed7<*const *mut InlinedAllocation>,
     __args_4: __Cr_tuple_39ed7<*mut *mut Zone>,
-) -> *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
+) -> *mut pair_71cf {
     construct_at_6e05(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_91e0(
-    __location: *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __location: *mut pair_71cf,
     __args: *mut InlinedAllocation,
     __args_3: *mut Zone,
-) -> *mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
+) -> *mut pair_71cf {
     construct_at_2bb8(__location, __args, __args_3)
 }
 
@@ -6196,6 +6213,23 @@ pub unsafe fn __construct_at_cf63(
 }
 
 #[inline]
+pub unsafe fn __construct_at_vector_u8_1c87(
+    __location: *mut vector_JsType,
+    __args: *const vector_JsType,
+) -> *mut vector_JsType {
+    construct_at_vector_u8_vector_u8_ptr(__location, __args)
+}
+
+#[inline]
+pub unsafe fn __construct_at_vector_u8_d4f8(
+    __location: *mut vector_JsType,
+    __args: __wrap_iter<*const u8>,
+    __args_3: __wrap_iter<*const u8>,
+) -> *mut vector_JsType {
+    construct_at_vector_u8_vector_u8_ptr___wrap_iter_const_u8_ptr(__location, __args, __args_3)
+}
+
+#[inline]
 pub unsafe fn __construct_at_a91a(
     __location: *mut weak_ptr<NativeModule>,
     __args: weak_ptr<NativeModule>,
@@ -6342,7 +6376,9 @@ pub unsafe fn __construct_at_8491(
 }
 
 #[inline]
-pub unsafe fn __construct_at_e1e3(__location: *mut SmallVector_OpIndex_2) -> *mut SmallVector_OpIndex_2 {
+pub unsafe fn __construct_at_e1e3(
+    __location: *mut base_SmallVector_fb147<OpIndex, 2>,
+) -> *mut base_SmallVector_fb147<OpIndex, 2> {
     construct_at_e4b0(__location)
 }
 
@@ -7387,6 +7423,18 @@ pub unsafe fn __construct_at_Zone_b0d4(
 }
 
 #[inline]
+pub unsafe fn __construct_at_ZoneList_bool_f9b6(
+    __location: *mut ZoneList<bool>,
+    __args: i32,
+    __args_3: *mut Zone,
+) -> *mut ZoneList<bool> {
+    __Cr_construct_at_T_T_35_d9053::<ZoneList<bool>>(
+        __location,
+        ZoneList::<bool>::internal_new_i32_Zone_ptr_a117b(__args, __args_3),
+    )
+}
+
+#[inline]
 pub unsafe fn __construct_at_ZoneMap_i32_i32_7aac(
     __location: *mut internal_ZoneMap_10317<i32, i32>,
     __args: *mut Zone,
@@ -7427,7 +7475,7 @@ pub unsafe fn __construct_at_ZoneVector_u8_7904(
 ) -> *mut ZoneVector<u8> {
     __Cr_construct_at_T_T_35_d9053::<ZoneVector<u8>>(
         __location,
-        ZoneVector::<u8>::internal_new_T_T_Zone_ptr_102_9f7c7(__args, __args_3, __args_4),
+        ZoneVector::<u8>::new_const_u8_ptr_6ac1(__args, __args_3, __args_4),
     )
 }
 
@@ -9212,8 +9260,8 @@ pub unsafe fn __destroy_at_Resolver(__loc: *mut WasmModuleCompilation_Impl_Resol
 pub unsafe fn __destroy_at_WasmStreaming(__loc: *mut WasmStreaming) { WasmStreaming::dtor(__loc); }
 
 #[inline]
-pub unsafe fn __destroy_at_SmallVector_OpIndex_2(__loc: *mut SmallVector_OpIndex_2) {
-    SmallVector_OpIndex_2::base_dtor_3888b(__loc);
+pub unsafe fn __destroy_at_SmallVector_OpIndex_2(__loc: *mut base_SmallVector_fb147<OpIndex, 2>) {
+    <base_SmallVector_fb147<OpIndex, 2>>::base_dtor_3888b(__loc);
 }
 
 #[inline]

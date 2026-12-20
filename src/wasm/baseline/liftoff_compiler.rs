@@ -28,7 +28,7 @@ use crate::lib::__ostream::basic_ostream::{
     op_shl_StdoutStream_isize_0, op_shl_StdoutStream_usize_0, op_shl_i8_array_ref,
 };
 use crate::lib::__tree::__tree_iterator_0d40;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_f590};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{
     __Cr_vector_Entry_37bb5, __Cr_vector_Value_ee7f6, vector_BigO, vector_EntryBuilder, vector_LiftoffVarState,
@@ -49,10 +49,10 @@ use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedC
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::SmallVector_LiftoffVarState_be21;
+use crate::src::base::small_vector::base_SmallVector_cb3a9;
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_vector_u32, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8, UniqueCopyOf_vector_u32};
 use crate::src::base::vector::{
     base_ArrayVector_T_243_66e3b, base_VectorOf_T_256_aec57, base_Vector_02473, base_Vector_d161b,
 };
@@ -892,8 +892,8 @@ impl PrototypeSetupSequenceDetector {
         // Look back: we must just have gotten two i32 constants (probably via
         // i32.const, but as long as they're on the value stack we don't care
         // how they got there).
-        let start1 = SmallVector_LiftoffVarState_be21::end(&raw mut (*cache_state).stack_state.base).offset(-2)
-            as *const LiftoffVarState;
+        let start1 = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(&raw mut (*cache_state).stack_state.base)
+            .offset(-2) as *const LiftoffVarState;
         if !(*start1).is_const() {
             return false;
         }
@@ -901,8 +901,8 @@ impl PrototypeSetupSequenceDetector {
             return false;
         }
         *__Cr_array_b7f31::<u32, 9>::op_index(&raw mut (*this).recorded_constants_, 0) = (*start1).i32_const() as u32;
-        let length1 = SmallVector_LiftoffVarState_be21::end(&raw mut (*cache_state).stack_state.base).offset(-1)
-            as *const LiftoffVarState;
+        let length1 = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(&raw mut (*cache_state).stack_state.base)
+            .offset(-1) as *const LiftoffVarState;
         if !(*length1).is_const() {
             return false;
         }
@@ -1348,7 +1348,7 @@ impl LiftoffCompiler_MostlySmallValueKindSig {
     ) -> *mut ValueKind {
         let size = Signature::<ValueType>::parameter_count(sig).wrapping_add(Signature::<ValueType>::return_count(sig));
         if size > Self::kInlineStorage {
-            storage = Zone::AllocateArray::<ValueKind>(zone, size);
+            storage = Zone::internal_AllocateArray_usize_115_61ec7::<ValueKind>(zone, size);
         }
         transform_96fb(
             Signature::<ValueType>::all(sig).begin(),
@@ -1636,9 +1636,9 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray<u8>, this: *const Self) {
-        base_UniqueCopyOf_T_189_36b79::<u8>(
+        UniqueCopyOf_Vector_const_u8(
             ret,
-            base_Vector_d161b::<u8>::base_cast_T_189_0723f::<TrappingInstructionData>(base_VectorOf_T_256_aec57::<
+            base_Vector_d161b::<u8>::base_cast_T_189_47439::<TrappingInstructionData>(base_VectorOf_T_256_aec57::<
                 TrappingInstructionData,
             >(
                 &raw const (*this).trapping_instructions_,
@@ -1745,8 +1745,7 @@ impl LiftoffCompiler {
                 StdoutStream::ctor(t_1.p());
                 op_shl_i8_array_ref::<StdoutStream, 80>(
                     t_1.live(),
-                    c"hint: add --trace-wasm-decoder to also see the wasm instructions being decoded\n".as_ptr()
-                        as *const [i8; 80],
+                    rt::literal(b"hint: add --trace-wasm-decoder to also see the wasm instructions being decoded\n\0"),
                 );
             }
         }
@@ -2107,7 +2106,7 @@ impl LiftoffCompiler {
             ) {
                 return;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Parameter 0 is the instance data.
         let num_params = Signature::<ValueType>::parameter_count((*decoder).base.sig_) as u32;
@@ -2150,7 +2149,7 @@ impl LiftoffCompiler {
                 let kind = LiftoffAssembler::local_kind(&raw mut (*this).asm_, param_idx);
                 has_refs |= is_reference(kind);
                 LiftoffAssembler::PushStack(&raw mut (*this).asm_, kind);
-                param_idx = param_idx.wrapping_add(1);
+                param_idx += 1;
             }
             let spill_size = LiftoffAssembler::TopSpillOffset(&raw const (*this).asm_).wrapping_sub(params_size);
             LiftoffAssembler::FillStackSlotsWithZero(&raw mut (*this).asm_, params_size, spill_size);
@@ -2175,7 +2174,7 @@ impl LiftoffCompiler {
                     if type_.base.is_ref() {
                         LiftoffAssembler::Spill_i32_LiftoffRegister_ValueKind(
                             &raw mut (*this).asm_,
-                            (*SmallVector_LiftoffVarState_be21::op_index(
+                            (*base_SmallVector_cb3a9::<LiftoffVarState, 16>::op_index(
                                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                                 local_index as usize,
                             ))
@@ -2188,7 +2187,7 @@ impl LiftoffCompiler {
                             type_.base.kind(),
                         );
                     }
-                    local_index = local_index.wrapping_add(1);
+                    local_index += 1;
                 }
             }
         } else {
@@ -2197,7 +2196,7 @@ impl LiftoffCompiler {
                 let kind = LiftoffAssembler::local_kind(&raw mut (*this).asm_, param_idx);
                 // Anything which is not i32, i64, f32, or f64 requires spilling.
                 LiftoffAssembler::PushConstant(&raw mut (*this).asm_, kind, 0);
-                param_idx = param_idx.wrapping_add(1);
+                param_idx += 1;
             }
         }
         if !(*this).debug_sidetable_builder_.is_null() {
@@ -2414,7 +2413,7 @@ impl LiftoffCompiler {
             // don't start at offset '0' but at offset '-1' (or
             // {-kSystemPointerSize}). Therefore we have to add another '+ 1' to the
             // index of the first spill slot.
-            let index = (total_frame_size / kSystemPointerSize).wrapping_add(2);
+            let index = total_frame_size / kSystemPointerSize + 2;
             LiftoffAssembler::RecordSpillsInSafepoint(
                 &raw mut (*this).asm_,
                 safepoint,
@@ -2594,7 +2593,7 @@ impl LiftoffCompiler {
             length_reg,
             input.gp(),
             no_reg,
-            (offset_of!(String_, length_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(String_, length_) as i32).wrapping_sub(kHeapObjectTag),
             kI32,
             false,
             false,
@@ -2638,10 +2637,10 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, stack_idx, pinned),
         );
-        let kind = (*SmallVector_LiftoffVarState_be21::end(
+        let kind = (*base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
-        .offset((-1i32).wrapping_sub(stack_idx) as isize))
+        .offset((-1 - stack_idx) as isize))
         .kind();
         Self::FuzzerChargeSteps_LiftoffRegister(this, decoder, reg, kind, pinned);
     }
@@ -3021,7 +3020,7 @@ impl LiftoffCompiler {
         );
         let caught_tag = Self::GetExceptionProperty(
             this,
-            SmallVector_LiftoffVarState_be21::back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             ),
             root_index::kwasm_exception_tag_symbol,
@@ -3108,7 +3107,7 @@ impl LiftoffCompiler {
                 js_tag.gp(),
                 js_tag.gp(),
                 no_reg,
-                (offset_of!(WasmTagObject, tag_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(WasmTagObject, tag_) as i32).wrapping_sub(kHeapObjectTag),
                 std::ptr::null_mut::<u32>(),
                 false,
             );
@@ -3147,7 +3146,7 @@ impl LiftoffCompiler {
                 Self::GetExceptionValues(
                     this,
                     decoder,
-                    SmallVector_LiftoffVarState_be21::back(
+                    base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                         &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                     ),
                     (*imm).tag,
@@ -3207,7 +3206,7 @@ impl LiftoffCompiler {
             Self::GetExceptionValues(
                 this,
                 decoder,
-                SmallVector_LiftoffVarState_be21::back(
+                base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 ),
                 (*imm).tag,
@@ -3260,7 +3259,7 @@ impl LiftoffCompiler {
                 Self::Rethrow_LiftoffVarState_ref(
                     this,
                     decoder,
-                    SmallVector_LiftoffVarState_be21::back(
+                    base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                         &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                     ),
                 );
@@ -3304,7 +3303,7 @@ impl LiftoffCompiler {
     ) {
         let index = LiftoffAssembler_CacheState::stack_height(&raw const (*(*try_block).try_info).catch_state)
             .wrapping_sub(1) as i32;
-        let exception = SmallVector_LiftoffVarState_be21::op_index(
+        let exception = base_SmallVector_cb3a9::<LiftoffVarState, 16>::op_index(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             index as usize,
         );
@@ -3369,7 +3368,7 @@ impl LiftoffCompiler {
         }
         let caught_tag = Self::GetExceptionProperty(
             this,
-            SmallVector_LiftoffVarState_be21::back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             ),
             root_index::kwasm_exception_tag_symbol,
@@ -3407,7 +3406,7 @@ impl LiftoffCompiler {
             std::ptr::null_mut::<u32>(),
             false,
         );
-        let exn = *SmallVector_LiftoffVarState_be21::back(
+        let exn = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if Signature::<ValueType>::parameter_count((*(*catch_case).maybe_tag.tag_imm.tag).sig) == 1
@@ -3463,7 +3462,7 @@ impl LiftoffCompiler {
                 js_tag.gp(),
                 js_tag.gp(),
                 no_reg,
-                (offset_of!(WasmTagObject, tag_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(WasmTagObject, tag_) as i32).wrapping_sub(kHeapObjectTag),
                 std::ptr::null_mut::<u32>(),
                 false,
             );
@@ -3502,7 +3501,7 @@ impl LiftoffCompiler {
                 Self::GetExceptionValues(
                     this,
                     decoder,
-                    SmallVector_LiftoffVarState_be21::back(
+                    base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                         &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                     ),
                     (*catch_case).maybe_tag.tag_imm.tag,
@@ -3563,7 +3562,7 @@ impl LiftoffCompiler {
             Self::GetExceptionValues(
                 this,
                 decoder,
-                SmallVector_LiftoffVarState_be21::back(
+                base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 ),
                 (*catch_case).maybe_tag.tag_imm.tag,
@@ -3806,13 +3805,13 @@ impl LiftoffCompiler {
         // Binary comparison of i32 values.
         cond = Negate(GetCompareCondition((*this).outstanding_op_));
         (*this).outstanding_op_ = Self::kNoOutstandingOp;
-        let rhs_slot = *SmallVector_LiftoffVarState_be21::back(
+        let rhs_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if rhs_slot.is_const() {
             // Compare to a constant.
             let rhs_imm = rhs_slot.i32_const();
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -3829,13 +3828,13 @@ impl LiftoffCompiler {
             return;
         }
         let rhs = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new()).gp();
-        let lhs_slot = *SmallVector_LiftoffVarState_be21::back(
+        let lhs_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if lhs_slot.is_const() {
             // Compare a constant to an arbitrary value.
             let lhs_imm = lhs_slot.i32_const();
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -6573,7 +6572,7 @@ impl LiftoffCompiler {
                 Self::EmitIsNull(this, opcode, (*value).type_);
             }
             kExprAnyConvertExtern => {
-                let input_state = *SmallVector_LiftoffVarState_be21::back(
+                let input_state = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 );
                 let is_shared = (*value).type_.base.is_shared();
@@ -6612,7 +6611,7 @@ impl LiftoffCompiler {
                 );
             }
             kExprExternConvertAny => {
-                let input_state = *SmallVector_LiftoffVarState_be21::back(
+                let input_state = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 );
                 {
@@ -6714,12 +6713,12 @@ impl LiftoffCompiler_UnOp_Lambda_2832 {
 impl LiftoffCompiler {
     #[inline]
     pub unsafe fn EmitBinOpImm_1_1_member_member(this: *mut Self, fn_: rt::MemberFn, fnImm: rt::MemberFn) {
-        let rhs_slot = *SmallVector_LiftoffVarState_be21::back(
+        let rhs_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -6760,12 +6759,12 @@ impl LiftoffCompiler {
         fn_: LiftoffCompiler_EmitI64Shift_member_member_Lambda,
         fnImm: rt::MemberFn,
     ) {
-        let rhs_slot = *SmallVector_LiftoffVarState_be21::back(
+        let rhs_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -6806,12 +6805,12 @@ impl LiftoffCompiler {
         fn_: rt::MemberFn,
         fnImm: rt::MemberFn,
     ) {
-        let rhs_slot = *SmallVector_LiftoffVarState_be21::back(
+        let rhs_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -6856,12 +6855,12 @@ impl LiftoffCompiler {
         fn_: rt::MemberFn,
         fnImm: rt::MemberFn,
     ) {
-        let rhs_slot = *SmallVector_LiftoffVarState_be21::back(
+        let rhs_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -8797,7 +8796,7 @@ impl LiftoffCompiler_TraceFunctionExit {
         let param_reg =
             StaticCallInterfaceDescriptor::<WasmTraceExitDescriptor>::internal_GetRegisterParameter_i32_ac0f9(0);
         if num_returns == 1 {
-            let return_slot = SmallVector_LiftoffVarState_be21::back(
+            let return_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
                 &raw mut (*LiftoffAssembler::cache_state((*this).asm_)).stack_state.base,
             );
             if (*return_slot).is_const() {
@@ -8920,16 +8919,16 @@ impl LiftoffCompiler {
         result: *mut ValueBase_NoValidationTag,
         imm: IndexImmediate,
     ) {
-        let local_slot = *SmallVector_LiftoffVarState_be21::op_index(
+        let local_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::op_index(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             imm.index as usize,
         );
-        SmallVector_LiftoffVarState_be21::emplace_back_ValueKind_ref_i32_ref_219(
+        base_SmallVector_cb3a9::<LiftoffVarState, 16>::emplace_back_ValueKind_ref_i32_ref_219(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             &mut local_slot.kind(),
             &mut LiftoffAssembler::NextSpillOffset(&raw mut (*this).asm_, local_slot.kind()),
         );
-        let slot = SmallVector_LiftoffVarState_be21::back(
+        let slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if local_slot.is_reg() {
@@ -8956,7 +8955,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn LocalSetFromStackSlot(this: *mut Self, dst_slot: *mut LiftoffVarState, local_index: u32) {
         let state = LiftoffAssembler::cache_state(&raw mut (*this).asm_);
-        let src_slot = SmallVector_LiftoffVarState_be21::back(&raw mut (*state).stack_state.base);
+        let src_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(&raw mut (*state).stack_state.base);
         let kind = (*dst_slot).kind();
         if (*dst_slot).is_reg() {
             let slot_reg = (*dst_slot).reg();
@@ -8981,9 +8980,11 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn LocalSet(this: *mut Self, local_index: u32, is_tee: bool) {
         let state = LiftoffAssembler::cache_state(&raw mut (*this).asm_);
-        let source_slot = SmallVector_LiftoffVarState_be21::back(&raw mut (*state).stack_state.base);
-        let target_slot =
-            SmallVector_LiftoffVarState_be21::op_index(&raw mut (*state).stack_state.base, local_index as usize);
+        let source_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(&raw mut (*state).stack_state.base);
+        let target_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::op_index(
+            &raw mut (*state).stack_state.base,
+            local_index as usize,
+        );
         match (*source_slot).loc() {
             kRegister => {
                 if (*target_slot).is_reg() {
@@ -9006,7 +9007,7 @@ impl LiftoffCompiler {
             _ => {}
         }
         if !is_tee {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -9648,7 +9649,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new()),
         )
         .gp();
-        let kind = (*SmallVector_LiftoffVarState_be21::end(
+        let kind = (*base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1))
@@ -9830,17 +9831,16 @@ impl LiftoffCompiler {
         mut br_depth: u32,
         br_targets: *mut internal_ZoneMap_10317<u32, MovableLabel>,
     ) {
-        let mut parts = map_u32_MovableLabel_763d::emplace_u32_ref_Zone_ptr_ref(
-            br_targets as *mut map_u32_MovableLabel_763d,
-            &raw mut br_depth,
-            &raw mut (*this).zone_,
-        );
-        let iterator = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_0d40>, bool>(&raw mut parts);
-        let is_new_target = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_0d40>, bool>(&raw mut parts);
+        let pair_f590 { first: iterator, second: is_new_target } =
+            map_u32_MovableLabel_763d::emplace_u32_ref_Zone_ptr_ref(
+                br_targets as *mut map_u32_MovableLabel_763d,
+                &raw mut br_depth,
+                &raw mut (*this).zone_,
+            );
         let label = MovableLabel::get(
-            &raw mut (*__map_iterator::<__tree_iterator_0d40>::__Cr_op_arrow_const_d543d(iterator)).second,
+            &raw mut (*__map_iterator::<__tree_iterator_0d40>::__Cr_op_arrow_const_d543d(&raw const iterator)).second,
         );
-        if *is_new_target {
+        if is_new_target {
             Assembler::bind(&raw mut (*this).asm_.base, label);
             Self::BrOrRet(this, decoder, br_depth);
         } else {
@@ -9906,16 +9906,16 @@ impl LiftoffCompiler {
         );
         // All targets must have the same arity (checked by validation), so
         // we can just sample any of them to find that arity.
-        let mut parts = Decoder::read_u32v_NoValidationTag(
+        let sample_depth = Decoder::read_u32v_NoValidationTag(
             decoder as *mut Decoder,
             (*imm).table,
             Decoder_NoName::new(c"first depth".as_ptr()),
-        );
-        let sample_depth = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        )
+        .first;
         LiftoffAssembler::PrepareForBranch(
             &raw mut (*this).asm_,
             (*wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::br_merge(
-                WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(decoder, *sample_depth)
+                WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(decoder, sample_depth)
                     as *mut wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
             ))
             .arity,
@@ -10010,7 +10010,7 @@ impl LiftoffCompiler {
         let e = LiftoffAssembler_CacheState::stack_height(LiftoffAssembler::cache_state(&raw mut (*this).asm_));
         while i < e {
             'next: {
-                let slot = SmallVector_LiftoffVarState_be21::op_index(
+                let slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::op_index(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                     i as usize,
                 );
@@ -10027,7 +10027,7 @@ impl LiftoffCompiler {
                 );
                 LiftoffAssembler::RecordUsedSpillOffset(&raw mut (*this).asm_, (*slot).offset());
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         spilled
     }
@@ -10632,12 +10632,12 @@ impl LiftoffCompiler {
         let rc = reg_class_for(kind);
         // Only look at the slot, do not pop it yet (will happen in PopToRegister
         // below, if this is not a statically-in-bounds index).
-        let index_slot = SmallVector_LiftoffVarState_be21::back(
+        let index_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
         if Self::IndexStaticallyInBounds(this, (*imm).memory, *index_slot, type_.size() as i32, &raw mut offset) {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -10957,12 +10957,12 @@ impl LiftoffCompiler {
         }
         let mut offset = (*imm).offset;
         let mut index = no_reg;
-        let index_slot = SmallVector_LiftoffVarState_be21::back(
+        let index_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
         if Self::IndexStaticallyInBounds(this, (*imm).memory, *index_slot, type_.size() as i32, &raw mut offset) {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -11363,7 +11363,9 @@ impl LiftoffCompiler {
         let stack_state = &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state;
         <UniqueArray<DebugSideTable_Entry_Value>>::base_NewForOverwrite_usize_bf2b1(
             ret,
-            SmallVector_LiftoffVarState_be21::size(stack_state as *const SmallVector_LiftoffVarState_be21),
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::size(
+                stack_state as *const base_SmallVector_cb3a9<LiftoffVarState, 16>,
+            ),
         );
         let _values = rt::guard(ret);
         let mut index: i32 = 0;
@@ -11375,7 +11377,7 @@ impl LiftoffCompiler {
         while j >= 0 {
             let control = WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(decoder, j as u32);
             let next_control: *mut LiftoffCompiler_Control = if j > 0 {
-                WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(decoder, j.wrapping_sub(1) as u32)
+                WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(decoder, (j - 1) as u32)
             } else {
                 std::ptr::null_mut::<LiftoffCompiler_Control>()
             };
@@ -11394,8 +11396,8 @@ impl LiftoffCompiler {
                 control as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
             );
             while index < end_index {
-                let slot = SmallVector_LiftoffVarState_be21::op_index(
-                    stack_state as *mut SmallVector_LiftoffVarState_be21,
+                let slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::op_index(
+                    stack_state as *mut base_SmallVector_cb3a9<LiftoffVarState, 16>,
                     index as usize,
                 ) as *const LiftoffVarState;
                 let value =
@@ -11433,9 +11435,9 @@ impl LiftoffCompiler {
                     }
                     _ => {}
                 }
-                index = index.wrapping_add(1);
+                index += 1;
             }
-            j = j.wrapping_sub(1);
+            j -= 1;
         }
         core::mem::forget(_values);
     }
@@ -11819,12 +11821,12 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn EmitSimdShiftOp_member_member(this: *mut Self, fn_: rt::MemberFn, fnImm: rt::MemberFn) {
-        let rhs_slot = *SmallVector_LiftoffVarState_be21::back(
+        let rhs_slot = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         // Check if the RHS is an immediate.
         if rhs_slot.is_const() {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             );
@@ -16173,9 +16175,9 @@ impl LiftoffCompiler {
         let sig = (*(*imm).tag).sig;
         let mut param_idx = Signature::<ValueType>::parameter_count(sig);
         while param_idx > 0 {
-            let type_ = Signature::<ValueType>::GetParam(sig, param_idx.wrapping_sub(1));
+            let type_ = Signature::<ValueType>::GetParam(sig, param_idx - 1);
             Self::StoreExceptionValue(this, type_, values_array.gp(), &raw mut index, pinned);
-            param_idx = param_idx.wrapping_sub(1);
+            param_idx -= 1;
         }
         // Load the exception tag.
         let exception_tag = LiftoffRegList::set_LiftoffRegister(
@@ -16255,7 +16257,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new()),
         );
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
-        let index_slot = SmallVector_LiftoffVarState_be21::back(
+        let index_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         let mut offset = (*imm).offset;
@@ -16268,7 +16270,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             ); // Pop index.
@@ -16326,7 +16328,7 @@ impl LiftoffCompiler {
     ) {
         let kind = type_.value_type().base.kind();
         let i64_offset = WasmMemory::is_memory64((*imm).memory);
-        let index_slot = SmallVector_LiftoffVarState_be21::back(
+        let index_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         let mut offset = (*imm).offset;
@@ -16339,7 +16341,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             ); // Pop index.
@@ -16417,7 +16419,7 @@ impl LiftoffCompiler {
                 pinned,
             ),
         );
-        let index_slot = SmallVector_LiftoffVarState_be21::back(
+        let index_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         let mut offset = (*imm).offset;
@@ -16430,7 +16432,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             ); // Pop index.
@@ -16479,7 +16481,7 @@ impl LiftoffCompiler {
                 pinned,
             ),
         );
-        let index_slot = SmallVector_LiftoffVarState_be21::back(
+        let index_slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         let mut offset = (*imm).offset;
@@ -16492,7 +16494,7 @@ impl LiftoffCompiler {
             type_.size() as i32,
             &raw mut offset,
         ) {
-            SmallVector_LiftoffVarState_be21::pop_back(
+            base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
             ); // Pop index.
@@ -16583,7 +16585,7 @@ impl LiftoffCompiler {
         );
         // Convert the top value of the stack (the timeout) from I64 to a BigInt,
         // which we can then pass to the atomic.wait builtin.
-        let i64_timeout = *SmallVector_LiftoffVarState_be21::back(
+        let i64_timeout = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         {
@@ -16615,7 +16617,7 @@ impl LiftoffCompiler {
         let expected: Register = if kind == kI32 {
             LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, 1, LiftoffRegList::new()).gp()
         } else {
-            let i64_expected = *SmallVector_LiftoffVarState_be21::end(
+            let i64_expected = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             )
             .offset(-2);
@@ -16688,7 +16690,7 @@ impl LiftoffCompiler {
                 );
             }
         }
-        let timeout = *SmallVector_LiftoffVarState_be21::end(
+        let timeout = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -17889,10 +17891,9 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned),
         );
-        let mut parts = Self::null_checks_for_struct_op(this, (*struct_object).type_, (*field).field_imm.index as i32);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_check {
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*struct_object).type_, (*field).field_imm.index as i32);
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*struct_object).type_);
         }
         // Skip the non-atomic implementation special case on ia32 as it is not needed
@@ -17922,7 +17923,7 @@ impl LiftoffCompiler {
                 offset,
                 field_kind,
                 false,
-                *implicit_check,
+                implicit_check,
                 pinned,
             );
             let new_value: LiftoffRegister = if opcode == kExprStructAtomicExchange {
@@ -18084,7 +18085,7 @@ impl LiftoffCompiler {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
-        if *implicit_check {
+        if implicit_check {
             Self::RegisterTrappingInstruction(this, decoder, trapping_load_pc);
         }
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, unpacked(field_kind), result_reg);
@@ -18105,9 +18106,8 @@ impl LiftoffCompiler {
         let struct_type = (*field).struct_imm.struct_type;
         let field_kind = StructType::field(struct_type, (*field).field_imm.index).base.kind();
         let offset = Self::StructFieldOffset(this, struct_type, (*field).field_imm.index as i32);
-        let mut parts = Self::null_checks_for_struct_op(this, (*struct_object).type_, (*field).field_imm.index as i32);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*struct_object).type_, (*field).field_imm.index as i32);
         let mut pinned = LiftoffRegList::new();
         let new_value = LiftoffRegList::set_LiftoffRegister(
             &raw mut pinned,
@@ -18121,7 +18121,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned),
         );
-        if *explicit_check {
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*struct_object).type_);
         }
         // Special implementation for unshared objects which don't guarantee aligned
@@ -18146,7 +18146,7 @@ impl LiftoffCompiler {
                 offset,
                 field_kind,
                 false,
-                *implicit_check,
+                implicit_check,
                 pinned,
             );
             let mut end = Label::new();
@@ -18212,7 +18212,7 @@ impl LiftoffCompiler {
                 LiftoffAssembler::kNative,
             );
         }
-        if *implicit_check {
+        if implicit_check {
             Self::RegisterTrappingInstruction(this, decoder, trapping_load_pc);
         }
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, unpacked(field_kind), result_reg);
@@ -18256,7 +18256,7 @@ impl LiftoffCompiler {
         }
         let mut timeout =
             LiftoffVarState::new_LiftoffRegister(kRef, LiftoffRegister::new_Register(kReturnRegister0), 0);
-        let mut expected_value = *SmallVector_LiftoffVarState_be21::back(
+        let mut expected_value = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if kind == kI64 {
@@ -18385,7 +18385,7 @@ impl LiftoffCompiler {
         }
         let mut timeout =
             LiftoffVarState::new_LiftoffRegister(kRef, LiftoffRegister::new_Register(kReturnRegister0), 0);
-        let mut expected_value = *SmallVector_LiftoffVarState_be21::back(
+        let mut expected_value = *base_SmallVector_cb3a9::<LiftoffVarState, 16>::back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if kind == kI64 {
@@ -18976,10 +18976,10 @@ impl LiftoffCompiler {
         stack_index: i32,
         pinned: *mut LiftoffRegList,
     ) -> LiftoffVarState {
-        let slot = SmallVector_LiftoffVarState_be21::end(
+        let slot = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
-        .offset((-1i32).wrapping_sub(stack_index) as isize);
+        .offset((-1 - stack_index) as isize);
         let is_mem64 = (*slot).kind() == kI64;
         // For memory32 on a 32-bit system or memory64 on a 64-bit system, there is
         // nothing to do.
@@ -19527,9 +19527,9 @@ impl LiftoffCompiler {
             std::ptr::null_mut::<u32>(),
             false,
         );
-        let length_field_size = (WasmTableObject::kCurrentLengthOffsetEnd as usize
-            - offset_of!(WasmTableObject, current_length_)
-            + 1) as i32;
+        let length_field_size = WasmTableObject::kCurrentLengthOffsetEnd
+            .wrapping_sub(offset_of!(WasmTableObject, current_length_) as i32)
+            .wrapping_add(1);
         let result = table;
         LiftoffAssembler::Load(
             &raw mut (*this).asm_,
@@ -19644,10 +19644,9 @@ impl LiftoffCompiler {
             }
             return descriptor;
         }
-        let mut parts = Self::null_checks_for_struct_op(this, (*descriptor_value).type_, 0);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_check {
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*descriptor_value).type_, 0);
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, descriptor.gp(), pinned, (*descriptor_value).type_);
         }
         let rtt = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned);
@@ -19660,7 +19659,7 @@ impl LiftoffCompiler {
             WasmStruct::kHeaderSize - kHeapObjectTag,
             kRef,
             false,
-            *implicit_check,
+            implicit_check,
             pinned,
         );
         rtt
@@ -19678,7 +19677,7 @@ impl LiftoffCompiler {
         if initial_values_on_stack && StructTypeBase::first_field_can_be_prototype(struct_type as *const StructTypeBase)
         {
             let slot = StructTypeBase::field_count(struct_type as *const StructTypeBase).wrapping_neg() as i32;
-            return *SmallVector_LiftoffVarState_be21::end(
+            return *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             )
             .offset(slot as isize);
@@ -19788,7 +19787,7 @@ impl LiftoffCompiler {
             || FlagValues::single_generation.to_bool();
         let mut i = StructTypeBase::field_count((*imm).struct_type as *const StructTypeBase);
         while i > 0 {
-            i = i.wrapping_sub(1);
+            i -= 1;
             let offset = Self::StructFieldOffset(this, (*imm).struct_type, i as i32);
             let field_type = StructType::field((*imm).struct_type, i);
             let value = LiftoffRegList::set_LiftoffRegister(
@@ -19893,10 +19892,9 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned),
         );
-        let mut parts = Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_check {
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*struct_obj).type_);
         }
         let value = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
@@ -19913,7 +19911,7 @@ impl LiftoffCompiler {
             offset,
             field_kind,
             is_signed,
-            *implicit_check,
+            implicit_check,
             pinned,
         );
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, unpacked(field_kind), value);
@@ -19937,10 +19935,9 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned),
         );
-        let mut parts = Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_check {
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*struct_obj).type_);
         }
         let value = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
@@ -19957,7 +19954,7 @@ impl LiftoffCompiler {
             offset,
             field_kind,
             is_signed,
-            *implicit_check,
+            implicit_check,
             memory_order,
             pinned,
         );
@@ -19984,10 +19981,9 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned),
         );
-        let mut parts = Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_check {
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*struct_obj).type_);
         }
         Self::StoreObjectField(
@@ -19997,7 +19993,7 @@ impl LiftoffCompiler {
             no_reg,
             offset,
             value,
-            *implicit_check,
+            implicit_check,
             pinned,
             field_kind,
             kFullWriteBarrier,
@@ -20027,10 +20023,9 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned),
         );
-        let mut parts = Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_check {
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*struct_obj).type_, (*field).field_imm.index as i32);
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*struct_obj).type_);
         }
         Self::StoreAtomicObjectField(
@@ -20040,7 +20035,7 @@ impl LiftoffCompiler {
             no_reg,
             offset,
             value,
-            *implicit_check,
+            implicit_check,
             pinned,
             field_kind,
             memory_order,
@@ -20058,7 +20053,7 @@ impl LiftoffCompiler {
         // Max length check.
         let length = LiftoffAssembler::LoadToRegister(
             &raw mut (*this).asm_,
-            *SmallVector_LiftoffVarState_be21::end(
+            *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             )
             .offset(-1),
@@ -20104,7 +20099,7 @@ impl LiftoffCompiler {
                     __begin_: &[
                         LiftoffVarState::new_LiftoffRegister(kRef, rtt, 0),
                         /* length */
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
@@ -20233,7 +20228,7 @@ impl LiftoffCompiler {
             array_length,
             array_reg.gp(),
             no_reg,
-            (offset_of!(WasmArray, length_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(WasmArray, length_) as i32).wrapping_sub(kHeapObjectTag),
             kI32,
             false,
             implicit_null_check,
@@ -20523,7 +20518,7 @@ impl LiftoffCompiler {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*array_obj).type_);
         }
         let len = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned);
-        let kLengthOffset = (offset_of!(WasmArray, length_) - kHeapObjectTag as usize) as i32;
+        let kLengthOffset = (offset_of!(WasmArray, length_) as i32).wrapping_sub(kHeapObjectTag);
         let implicit_null_check =
             (*array_obj).type_.base.is_nullable() && (*this).null_check_strategy_ == null_check_strategy::kTrapHandler;
         // is_signed
@@ -20570,23 +20565,23 @@ impl LiftoffCompiler {
                 t_1 as *const Signature<u8>,
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-4),
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-5),
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-3),
@@ -20685,7 +20680,7 @@ impl LiftoffCompiler {
                 elem_kind,
                 write_barrier,
             );
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
             LiftoffAssembler::AtomicFence(&raw mut (*this).asm_, atomic_memory_order::kAcqRel);
@@ -20818,7 +20813,7 @@ impl LiftoffCompiler {
                         &raw mut (*this).asm_,
                         buffer.gp(),
                         no_reg,
-                        i.wrapping_mul(kInt32Size) as usize,
+                        (i * kInt32Size) as usize,
                         temp,
                         StoreType::new(StoreType::kI32Store),
                         pinned,
@@ -20948,12 +20943,12 @@ impl LiftoffCompiler {
                     __begin_: &[
                         /* segment */ LiftoffVarState::new_i32(kI32, (*segment_imm).index as i32, 0),
                         /* offset */
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
                         /* length */
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
@@ -21017,21 +21012,21 @@ impl LiftoffCompiler {
                 t_1 as *const Signature<u8>,
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-3),
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
                         LiftoffVarState::new_LiftoffRegister(kSmiKind, segment_index_reg, 0),
                         LiftoffVarState::new_LiftoffRegister(kSmiKind, is_element_reg, 0),
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-4),
@@ -21133,10 +21128,9 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new()),
         );
-        let mut parts = Self::null_checks_for_struct_op(this, (*ref_val).type_, 0);
-        let explicit_check = __Cr_get_T_610_8d36b::<bool, bool>(&raw mut parts);
-        let implicit_check = __Cr_get_T_610_04e97::<bool, bool>(&raw mut parts);
-        if *explicit_check {
+        let pair { first: explicit_check, second: implicit_check } =
+            Self::null_checks_for_struct_op(this, (*ref_val).type_, 0);
+        if explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, ref_.gp(), pinned, (*ref_val).type_);
         }
         let value = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned);
@@ -21144,7 +21138,7 @@ impl LiftoffCompiler {
         // offsets.
         let protected_load_pc = AssemblerBase::pc_offset(&raw const (*this).asm_.base.base) as u32;
         MacroAssembler::LoadMap(&raw mut (*this).asm_ as *mut MacroAssembler, value.gp(), ref_.gp());
-        if *implicit_check {
+        if implicit_check {
             Self::RegisterTrappingInstruction(this, decoder, protected_load_pc);
         }
         if !(*v8_flags.p()).wasm_merged_descriptors.to_bool() {
@@ -21154,7 +21148,7 @@ impl LiftoffCompiler {
                 value,
                 value.gp(),
                 no_reg,
-                (offset_of!(Map, instance_descriptors_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(Map, instance_descriptors_) as i32).wrapping_sub(kHeapObjectTag),
                 kRef,
                 false,
                 false,
@@ -21338,14 +21332,14 @@ impl LiftoffCompiler {
                     tmp1,
                     tmp1,
                     no_reg,
-                    (offset_of!(Map, dependent_code_) - kHeapObjectTag as usize) as i32,
+                    (offset_of!(Map, dependent_code_) as i32).wrapping_sub(kHeapObjectTag),
                     std::ptr::null_mut::<u32>(),
                     false,
                 );
             } else {
                 // Load the WasmTypeInfo into {tmp1}.
-                let kTypeInfoOffset =
-                    (offset_of!(Map, constructor_or_back_pointer_or_native_context_) - kHeapObjectTag as usize) as i32;
+                let kTypeInfoOffset = (offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32)
+                    .wrapping_sub(kHeapObjectTag);
                 LiftoffAssembler::LoadTaggedPointer(
                     &raw mut (*this).asm_,
                     tmp1,
@@ -21355,7 +21349,7 @@ impl LiftoffCompiler {
                     std::ptr::null_mut::<u32>(),
                     false,
                 );
-                let kLengthOffset = (offset_of!(WasmTypeInfo, supertypes_length_) - kHeapObjectTag as usize) as i32;
+                let kLengthOffset = (offset_of!(WasmTypeInfo, supertypes_length_) as i32).wrapping_sub(kHeapObjectTag);
                 // Check the list's length if needed.
                 let rtt_depth = GetSubtypingDepth(module, target_type.ref_index()) as u32;
                 if rtt_depth >= kMinimumSupertypeArraySize {
@@ -21482,7 +21476,7 @@ impl LiftoffCompiler {
                 &raw mut t_2 as *const Signature<u8>,
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
@@ -21695,7 +21689,7 @@ impl LiftoffCompiler {
                 &raw mut t_2 as *const Signature<u8>,
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
@@ -22039,7 +22033,7 @@ impl LiftoffCompiler {
                 &raw mut t_2 as *const Signature<u8>,
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
@@ -23364,7 +23358,7 @@ impl LiftoffCompiler {
         );
         Self::LoadSmi(this, config_reg, config.raw_as_int());
         let config_var = LiftoffVarState::new_LiftoffRegister(kSmiKind, config_reg, 0);
-        let size_var = SmallVector_LiftoffVarState_be21::end(
+        let size_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -23415,7 +23409,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-3),
@@ -23454,12 +23448,12 @@ impl LiftoffCompiler {
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
                         /* start */
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
                         /* end */
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
@@ -23471,7 +23465,7 @@ impl LiftoffCompiler {
                 WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder),
             );
         }
-        SmallVector_LiftoffVarState_be21::pop_back(
+        base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             3,
         );
@@ -23499,7 +23493,7 @@ impl LiftoffCompiler {
         let config = UnicodeConfig::new_SharedFlag((*(*imm).memory).is_shared, (*result).type_.base.is_shared());
         Self::LoadSmi(this, config_reg, config.raw_as_int());
         let config_var = LiftoffVarState::new_LiftoffRegister(kSmiKind, config_reg, 0);
-        let size_var = SmallVector_LiftoffVarState_be21::end(
+        let size_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -23549,7 +23543,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-3),
@@ -23585,12 +23579,12 @@ impl LiftoffCompiler {
                     __begin_: &[
                         array_var,
                         /* start */
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
                         /* end */
-                        *SmallVector_LiftoffVarState_be21::end(
+                        *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
@@ -23601,7 +23595,7 @@ impl LiftoffCompiler {
                 WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder),
             );
         }
-        SmallVector_LiftoffVarState_be21::pop_back(
+        base_SmallVector_cb3a9::<LiftoffVarState, 16>::pop_back(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
             3,
         );
@@ -23718,7 +23712,7 @@ impl LiftoffCompiler {
             value,
             string_reg.gp(),
             no_reg,
-            (offset_of!(String_, length_) - kHeapObjectTag as usize) as i32,
+            (offset_of!(String_, length_) as i32).wrapping_sub(kHeapObjectTag),
             kI32,
             false,
             false,
@@ -23743,7 +23737,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -23800,7 +23794,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -23813,7 +23807,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-3),
@@ -23823,7 +23817,7 @@ impl LiftoffCompiler {
         Self::MaybeEmitNullCheck(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::FuzzerChargeStringLength(this, decoder, string_reg, pinned);
         let string_var = LiftoffVarState::new_LiftoffRegister(kRef, string_reg, 0);
-        let start_var = SmallVector_LiftoffVarState_be21::end(
+        let start_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -23878,7 +23872,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -23932,7 +23926,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -23945,7 +23939,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-3),
@@ -23955,7 +23949,7 @@ impl LiftoffCompiler {
         Self::MaybeEmitNullCheck(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::FuzzerChargeStringLength(this, decoder, string_reg, pinned);
         let string_var = LiftoffVarState::new_LiftoffRegister(kRef, string_reg, 0);
-        let start_var = SmallVector_LiftoffVarState_be21::end(
+        let start_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -24218,11 +24212,11 @@ impl LiftoffCompiler {
         result: *mut ValueBase_NoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let bytes_var = SmallVector_LiftoffVarState_be21::end(
+        let bytes_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
-        let pos_var = SmallVector_LiftoffVarState_be21::end(
+        let pos_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-2);
@@ -24230,7 +24224,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-3),
@@ -24284,11 +24278,11 @@ impl LiftoffCompiler {
     ) {
         Self::FuzzerChargeSteps(this, decoder, 0, LiftoffRegList::new());
         let mut pinned = LiftoffRegList::new();
-        let bytes_var = SmallVector_LiftoffVarState_be21::end(
+        let bytes_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
-        let pos_var = SmallVector_LiftoffVarState_be21::end(
+        let pos_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-2);
@@ -24297,7 +24291,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-4),
@@ -24364,11 +24358,11 @@ impl LiftoffCompiler {
         result: *mut ValueBase_NoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let end_var = SmallVector_LiftoffVarState_be21::end(
+        let end_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
-        let start_var = SmallVector_LiftoffVarState_be21::end(
+        let start_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-2);
@@ -24376,7 +24370,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-3),
@@ -24504,11 +24498,11 @@ impl LiftoffCompiler {
     ) {
         Self::FuzzerChargeSteps(this, decoder, 0, LiftoffRegList::new());
         let mut pinned = LiftoffRegList::new();
-        let codeunits_var = SmallVector_LiftoffVarState_be21::end(
+        let codeunits_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
-        let pos_var = SmallVector_LiftoffVarState_be21::end(
+        let pos_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-2);
@@ -24517,7 +24511,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-4),
@@ -24696,7 +24690,7 @@ impl LiftoffCompiler {
         result: *mut ValueBase_NoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let codepoints_var = SmallVector_LiftoffVarState_be21::end(
+        let codepoints_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -24704,7 +24698,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -24744,7 +24738,7 @@ impl LiftoffCompiler {
         result: *mut ValueBase_NoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let codepoints_var = SmallVector_LiftoffVarState_be21::end(
+        let codepoints_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -24752,7 +24746,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -24792,7 +24786,7 @@ impl LiftoffCompiler {
         result: *mut ValueBase_NoValidationTag,
     ) {
         let mut pinned = LiftoffRegList::new();
-        let codepoints_var = SmallVector_LiftoffVarState_be21::end(
+        let codepoints_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -24800,7 +24794,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -24845,7 +24839,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-1),
@@ -24859,7 +24853,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-2),
@@ -24899,7 +24893,7 @@ impl LiftoffCompiler {
         code_point: *const ValueBase_NoValidationTag,
         result: *mut ValueBase_NoValidationTag,
     ) {
-        let codepoint_var = SmallVector_LiftoffVarState_be21::end(
+        let codepoint_var = base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         )
         .offset(-1);
@@ -24938,7 +24932,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::LoadToRegister(
                 &raw mut (*this).asm_,
-                *SmallVector_LiftoffVarState_be21::end(
+                *base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 )
                 .offset(-1),
@@ -25432,8 +25426,8 @@ impl LiftoffCompiler {
                 // Constant-time subtyping check: load exactly one candidate RTT from
                 // the supertypes list.
                 // Step 1: load the WasmTypeInfo.
-                let kTypeInfoOffset =
-                    (offset_of!(Map, constructor_or_back_pointer_or_native_context_) - kHeapObjectTag as usize) as i32;
+                let kTypeInfoOffset = (offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32)
+                    .wrapping_sub(kHeapObjectTag);
                 let mut type_info = ScopedTempRegister::new(&raw mut real_rtt);
                 let _type_info = rt::guard(&raw mut type_info);
                 LiftoffAssembler::LoadTaggedPointer(
@@ -25450,7 +25444,7 @@ impl LiftoffCompiler {
                 if rtt_depth >= kMinimumSupertypeArraySize {
                     let mut list_length = ScopedTempRegister::new_TempRegisterScope_ref(&raw mut temps, kGpReg);
                     let _list_length = rt::guard(&raw mut list_length);
-                    let offset = (offset_of!(WasmTypeInfo, supertypes_length_) - kHeapObjectTag as usize) as i32;
+                    let offset = (offset_of!(WasmTypeInfo, supertypes_length_) as i32).wrapping_sub(kHeapObjectTag);
                     LiftoffAssembler::LoadSmiAsInt32(
                         &raw mut (*this).asm_,
                         ScopedTempRegister::reg(&raw const list_length),
@@ -25678,12 +25672,12 @@ impl LiftoffCompiler {
             let v_2 = t_1.p();
             (*v_2).wire_bytes_offset = Decoder::pc_offset(decoder as *const Decoder);
             (*v_2).pc_offset = AssemblerBase::pc_offset(&raw const (*this).asm_.base.base) as u32;
-            vector_LiftoffVarState::__Cr_ctor_T_T_211_fca0f(
+            vector_LiftoffVarState::__Cr_ctor_T_T_211_5699f(
                 &raw mut (*v_2).var_state,
-                SmallVector_LiftoffVarState_be21::begin(
+                base_SmallVector_cb3a9::<LiftoffVarState, 16>::begin(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 ),
-                SmallVector_LiftoffVarState_be21::end(
+                base_SmallVector_cb3a9::<LiftoffVarState, 16>::end(
                     &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 ),
             );
@@ -25835,7 +25829,7 @@ impl LiftoffCompiler {
                 &raw mut (*this).asm_,
                 internal_function,
                 func_ref,
-                (offset_of!(WasmFuncRef, trusted_internal_) - kHeapObjectTag as usize) as i32,
+                (offset_of!(WasmFuncRef, trusted_internal_) as i32).wrapping_sub(kHeapObjectTag),
                 kWasmInternalFunctionTrustedPointerTag,
             );
             // Load the implicit argument (WasmTrustedInstanceData or WasmImportData)
@@ -25964,7 +25958,7 @@ impl LiftoffCompiler {
             return;
         }
         let length = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned);
-        let kLengthOffset = (offset_of!(WasmArray, length_) - kHeapObjectTag as usize) as i32;
+        let kLengthOffset = (offset_of!(WasmArray, length_) as i32).wrapping_sub(kHeapObjectTag);
         let mut trapping_instruction_pc: u32 = 0;
         LiftoffAssembler::Load(
             &raw mut (*this).asm_,
@@ -26453,7 +26447,7 @@ impl LiftoffCompiler {
             if control_depth != -1 {
                 PrintF(c"; ".as_ptr(), rt::va!());
             }
-            control_depth = control_depth.wrapping_sub(1);
+            control_depth -= 1;
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"\n".as_ptr());
     }
@@ -26542,7 +26536,7 @@ pub unsafe fn NewLiftoffAssemblerBuffer(func_body_size: i32) -> unique_ptr_Assem
     // generation. Overflows when casting to int are fine, as we will allocate at
     // least {AssemblerBase::kMinimalBufferSize} anyway, so in the worst case we
     // have to grow more often.
-    let initial_buffer_size = 128usize.wrapping_add(code_size_estimate.wrapping_mul(4) / 3) as i32;
+    let initial_buffer_size = (128 + code_size_estimate.wrapping_mul(4) / 3) as i32;
     NewAssemblerBuffer(initial_buffer_size)
 }
 
@@ -26691,15 +26685,15 @@ pub unsafe fn ExecuteLiftoffCompilation(
                                                         op_shl_StdoutStream_const_void_ptr_0(
                                                             op_shl_i8_array_ref::<StdoutStream, 19>(
                                                                 t_3.live(),
-                                                                c"Compiled function ".as_ptr() as *const [i8; 19],
+                                                                rt::literal(b"Compiled function \0"),
                                                             ),
                                                             (*env).module as *const rt::c_void,
                                                         ),
-                                                        c"#".as_ptr() as *const [i8; 2],
+                                                        rt::literal(b"#\0"),
                                                     ),
                                                     (*compiler_options).func_index,
                                                 ),
-                                                c" using Liftoff, took ".as_ptr() as *const [i8; 22],
+                                                rt::literal(b" using Liftoff, took \0"),
                                             ),
                                             TimeDelta::InMicroseconds(&raw const time),
                                         ),
@@ -26707,11 +26701,11 @@ pub unsafe fn ExecuteLiftoffCompilation(
                                     ),
                                     Zone::allocation_size(zone),
                                 ),
-                                c" bytes; bodysize ".as_ptr() as *const [i8; 18],
+                                rt::literal(b" bytes; bodysize \0"),
                             ),
                             func_body_size,
                         ),
-                        c" codesize ".as_ptr() as *const [i8; 11],
+                        rt::literal(b" codesize \0"),
                     ),
                     codesize,
                 ) as *mut ostream,

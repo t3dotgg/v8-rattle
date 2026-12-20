@@ -4,7 +4,9 @@
 //
 // From src/sandbox/trusted-pointer-table-inl.h, src/sandbox/trusted-pointer-table.cc, src/sandbox/trusted-pointer-table.h
 
-use crate::include::v8_internal::{TagRange, kNullAddress, kNullTrustedPointerHandle, kTrustedPointerHandleShift};
+use crate::include::v8_internal::{
+    TagRange, kNullAddress, kNullTrustedPointerHandle, kTrustedPointerHandleShift, kTrustedPointerTableEntrySize,
+};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{__atomic_base_0b20, atomic_c8a1};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
@@ -460,13 +462,13 @@ impl TrustedPointerTable_IterateActiveEntriesIn_Lambda_Lambda {
 impl TrustedPointerTable {
     #[inline]
     pub unsafe fn HandleToIndex(this: *const Self, handle: u32) -> u32 {
-        let index = handle.wrapping_shr(kTrustedPointerHandleShift);
+        let index = handle >> kTrustedPointerHandleShift;
         index
     }
 
     #[inline]
     pub unsafe fn IndexToHandle(this: *const Self, index: u32) -> u32 {
-        let handle = index.wrapping_shl(kTrustedPointerHandleShift);
+        let handle = index << kTrustedPointerHandleShift;
         handle
     }
 
@@ -648,6 +650,8 @@ impl TrustedPointerTableEntry {
     pub const kTagAndMarkBitMask: usize =
         TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagAndMarkBitMask_733ab;
 }
+
+const _: () = assert!(size_of::<TrustedPointerTableEntry>() == kTrustedPointerTableEntrySize as usize);
 
 /// *
 /// A table containing (full) pointers to TrustedObjects.

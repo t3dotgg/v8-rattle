@@ -65,7 +65,7 @@ impl seed_seq {
                 n.wrapping_sub(1) / 2
             };
             let p = n.wrapping_sub(t) / 2;
-            let q = p.wrapping_add(t);
+            let q = p + t;
             let m = s.wrapping_add(1).max(n);
             // __k = 0;
             let mut r: u32 =

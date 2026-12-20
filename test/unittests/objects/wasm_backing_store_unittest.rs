@@ -1340,7 +1340,7 @@ impl GrowerThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let max_length = ((*this).max_ as usize).wrapping_mul(kWasmPageSize);
+        let max_length = (*this).max_ as usize * kWasmPageSize;
         loop {
             let current_length = BackingStore::byte_length((*this).backing_store_.op_arrow(), memory_order_relaxed);
             if current_length >= max_length {
@@ -1360,7 +1360,7 @@ impl GrowerThread {
                     *__Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut result),
                 );
                 rt::check!(_cmp, V8_Fatal, c"current_length / wasm::kWasmPageSize <= result.value()");
-                let _cmp = CmpGEImpl_usize_usize(new_length, current_length.wrapping_add((*this).increment_ as usize));
+                let _cmp = CmpGEImpl_usize_usize(new_length, current_length + (*this).increment_ as usize);
                 rt::check!(_cmp, V8_Fatal, c"new_length >= current_length + increment_");
             } else {
                 let _cmp = CmpEQImpl_usize_usize(max_length, new_length);

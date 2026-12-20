@@ -31,7 +31,7 @@ pub unsafe fn __make_heap_b9ed(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_9c0a(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }
@@ -54,7 +54,7 @@ pub unsafe fn __make_heap_bd90(
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_c1be(__first, comp_ref, sift_down_n, start);
-            start = start.wrapping_sub(1);
+            start -= 1;
         }
     }
 }

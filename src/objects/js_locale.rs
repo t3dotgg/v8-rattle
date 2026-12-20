@@ -547,7 +547,7 @@ impl JSLocale {
             if !IsAlphanum(value.__Cr_substr_usize_usize_const_620df(0, found_dash), 3, 8) {
                 return false;
             }
-            value = value.__Cr_substr_usize_usize_const_620df(found_dash.wrapping_add(1), usize::MAX);
+            value = value.__Cr_substr_usize_usize_const_620df(found_dash + 1, usize::MAX);
         }
     }
 
@@ -575,9 +575,9 @@ impl JSLocale {
                     value.op_index(token_start),
                     token_end.wrapping_sub(token_start),
                 );
-                token_start = token_end.wrapping_add(1);
+                token_start = token_end + 1;
             }
-            token_end = token_end.wrapping_add(1);
+            token_end += 1;
         }
         if token_start != token_end {
             vector_string_view::__Cr_emplace_back_const_i8_ptr_usize_i8_ptr_ref_usize_ref_1091_91f09(
@@ -614,7 +614,7 @@ impl JSLocale {
             if !IsUnicodeVariantSubtag(*vector_string_view::op_index(&raw mut tokens, index)) {
                 return false;
             }
-            index = index.wrapping_add(1);
+            index += 1;
         }
         true
     }
@@ -2055,7 +2055,7 @@ impl JSLocale {
         let mut length: i32 = 0;
         let mut i: i32 = 1;
         while i <= 7 {
-            let day: UCalendarDaysOfWeek = if i == 7 { UCAL_SUNDAY } else { i.wrapping_add(1) as UCalendarDaysOfWeek };
+            let day: UCalendarDaysOfWeek = if i == 7 { UCAL_SUNDAY } else { (i + 1) as UCalendarDaysOfWeek };
             let this_3 = calendar.op_arrow() as *const Calendar;
             if UCAL_WEEKDAY
                 != ((**(this_3 as *const *const Calendar_vtable)).getDayOfWeekType)(this_3, day, &raw mut status)
@@ -2069,7 +2069,7 @@ impl JSLocale {
                 let _cmp = CmpLEImpl_i32_i32(length, 2);
                 rt::check!(_cmp, V8_Fatal, c"length <= 2");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if length != 2 {
             wi = FixedArray::RightTrimOrEmpty_Handle(isolate, wi, length as u32);

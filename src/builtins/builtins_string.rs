@@ -93,7 +93,7 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
     // characters.
     let mut one_byte_buffer = vector_JsType::new();
     let _one_byte_buffer = rt::guard(&raw mut one_byte_buffer);
-    vector_JsType::__Cr_reserve_usize_4df19(&raw mut one_byte_buffer, length as usize);
+    vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut one_byte_buffer, length as usize);
     let mut code: u32 = 0;
     let mut index: i32 = 0;
     while index < length {
@@ -106,8 +106,8 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
         if code > String_::kMaxOneByteCharCode as u32 {
             break;
         }
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut one_byte_buffer, code as u8);
-        index = index.wrapping_add(1);
+        vector_JsType::__Cr_push_back_T_65ae3(&raw mut one_byte_buffer, code as u8);
+        index += 1;
     }
     if index == length {
         let mut result = Handle::<String_>::new();
@@ -307,7 +307,7 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
                 );
             }
             IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, element_string);
-            i = i.wrapping_add(1);
+            i += 1;
             arg_i = arg_i.wrapping_add(1);
         }
     }

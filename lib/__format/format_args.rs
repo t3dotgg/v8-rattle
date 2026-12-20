@@ -26,7 +26,7 @@ pub struct basic_format_args_format_context {
 impl basic_format_args_format_context {
     #[inline(always)]
     pub unsafe fn __args_(&self) -> *mut *const basic_format_arg_format_context {
-        (&raw const *self as *mut u8).add(8) as *mut *const basic_format_arg_format_context
+        &raw const self.__values_ as *mut *const basic_format_arg_format_context
     }
 }
 

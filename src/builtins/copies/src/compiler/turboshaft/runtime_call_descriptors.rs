@@ -6,13 +6,13 @@
 
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
-use crate::src::base::small_vector::SmallVector_OpIndex_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag_0};
-use crate::src::compiler::turboshaft::index::V;
+use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::compiler::turboshaft::operations::TSCallDescriptor;
 use crate::src::compiler::turboshaft::runtime_call_descriptors::{
     runtime_BigIntUnaryOp, runtime_BigIntUnaryOp_Arguments, runtime_Descriptor, runtime_ReThrow,
@@ -102,11 +102,11 @@ impl runtime_BigIntUnaryOp_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_BigInt(
         this: *const Self,
         arg: V<BigInt>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
         Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
@@ -114,11 +114,11 @@ impl runtime_BigIntUnaryOp_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -127,10 +127,10 @@ impl runtime_ReThrow_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }

@@ -91,6 +91,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::gtest_type_params_MinorGCTestForType_;
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 pub unsafe fn IsHeapObjectYoung(obj: *mut rt::c_void) -> bool {
     HeapObjectHeader::IsYoung_0(HeapObjectHeader::internal_FromObject_void_ptr_e86a1(obj))
@@ -182,7 +183,11 @@ impl SimpleGCed<131072> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         let made_1 = SimpleGCedBase::new();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 12usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(SimpleGCedBase, next) + size_of::<BasicMember_SimpleGCedBase_9e4f>(),
+        );
         (*this).vptr = &raw const Large_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -212,7 +217,11 @@ impl SimpleGCed<16> {
             array: [0; 16],
         };
         let made_1 = SimpleGCedBase::new();
-        rt::copy_bytes(&raw mut this as *mut u8, &raw const made_1 as *const u8, 12usize);
+        rt::copy_bytes(
+            &raw mut this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(SimpleGCedBase, next) + size_of::<BasicMember_SimpleGCedBase_9e4f>(),
+        );
         this.vptr = &raw const SimpleGCed_16_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -243,7 +252,11 @@ impl SimpleGCed<64> {
             array: [0; 64],
         };
         let made_1 = SimpleGCedBase::new();
-        rt::copy_bytes(&raw mut this as *mut u8, &raw const made_1 as *const u8, 12usize);
+        rt::copy_bytes(
+            &raw mut this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(SimpleGCedBase, next) + size_of::<BasicMember_SimpleGCedBase_9e4f>(),
+        );
         this.vptr = &raw const Small_VTABLE.0.0.slots as *const rt::Table;
         this
     }

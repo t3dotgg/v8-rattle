@@ -8,12 +8,10 @@ use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __Cr_optional_Snapshot_1e592, __optional_move_base_4c2e};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_const_BlockIndex_035c};
+use crate::lib::__utility::pair::{pair, pair_const_BlockIndex_035c};
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::intrusive_set::{IntrusiveSet_Variable_fc91, IntrusiveSet_Variable_fc91_iterator};
-use crate::src::base::small_vector::{
-    SmallVector_OpIndex_32, SmallVector_const_FrameStateOp_ptr_32, base_kInlineSize_ac348,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::vector::{
     VectorOf_265, VectorOf_Vector_const_OpIndex_ref, base_VectorOf_T_256_5c07f, base_VectorOf_T_256_de741,
     base_Vector_d161b,
@@ -194,18 +192,16 @@ impl VariableReducer<EmitProjectionReducer_5904> {
                 ZoneVector_pair_Variable_OpIndex::begin(range_1),
                 ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
-                let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
+                let pair { first: var, second: pending_phi_idx } = *at_1;
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_e670::Get(
                     Self::Asm::<Assembler_e670>(this),
-                    *pending_phi_idx,
+                    pending_phi_idx,
                 ));
                 Graph::Replace_PhiOp_9800(
                     Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)),
-                    *pending_phi_idx,
+                    pending_phi_idx,
                     VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, *var)]
+                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
                             as *const [OpIndex; 2] as *const OpIndex,
                         __size_: 2,
                     }),
@@ -250,12 +246,15 @@ impl VariableReducer<EmitProjectionReducer_5904> {
         this: *mut Self,
         frame_states_indices: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
-        rt::local!(frame_states, SmallVector_const_FrameStateOp_ptr_32);
-        SmallVector_const_FrameStateOp_ptr_32::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
+        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
+        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
         let _frame_states = rt::guard(frame_states);
-        SmallVector_const_FrameStateOp_ptr_32::base_reserve_usize_1a041(frame_states, frame_states_indices.size());
+        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
+            frame_states,
+            frame_states_indices.size(),
+        );
         for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            SmallVector_const_FrameStateOp_ptr_32::push_back(
+            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
                 frame_states,
                 Operation::Cast::<FrameStateOp>(Graph::Get(
                     Assembler_e670::output_graph(Self::Asm::<Assembler_e670>(this)),
@@ -263,9 +262,9 @@ impl VariableReducer<EmitProjectionReducer_5904> {
                 )),
             );
         }
-        let first_frame = *SmallVector_const_FrameStateOp_ptr_32::op_index(frame_states, 0);
-        rt::local!(new_inputs, SmallVector_OpIndex_32);
-        SmallVector_OpIndex_32::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
+        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
+        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
+        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
         let _new_inputs = rt::guard(new_inputs);
         // Merging the parent frame states.
         if (*first_frame).inlined {
@@ -273,8 +272,8 @@ impl VariableReducer<EmitProjectionReducer_5904> {
                 ZoneVector::<OpIndex>::new(Assembler_e670::phase_zone(Self::Asm::<Assembler_e670>(this)));
             let mut all_parent_frame_states_are_the_same = true;
             for frame_state in rt::values(
-                SmallVector_const_FrameStateOp_ptr_32::begin(frame_states),
-                SmallVector_const_FrameStateOp_ptr_32::end(frame_states),
+                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
+                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
             ) {
                 ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
                     &raw mut indices_to_merge,
@@ -286,13 +285,16 @@ impl VariableReducer<EmitProjectionReducer_5904> {
                         .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
             }
             if all_parent_frame_states_are_the_same {
-                SmallVector_OpIndex_32::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
+                    new_inputs,
+                    FrameStateOp::parent_frame_state(first_frame).base,
+                );
             } else {
                 let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_98e59(
                     this,
                     base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
                 );
-                SmallVector_OpIndex_32::push_back(new_inputs, merged_parent_frame_state);
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
             }
         }
         // Merging the state values.
@@ -302,8 +304,8 @@ impl VariableReducer<EmitProjectionReducer_5904> {
                 ZoneVector::<OpIndex>::new(Assembler_e670::phase_zone(Self::Asm::<Assembler_e670>(this)));
             let mut all_inputs_are_the_same = true;
             for frame_state in rt::values(
-                SmallVector_const_FrameStateOp_ptr_32::begin(frame_states),
-                SmallVector_const_FrameStateOp_ptr_32::end(frame_states),
+                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
+                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
             ) {
                 ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
                     &raw mut indices_to_merge,
@@ -316,7 +318,10 @@ impl VariableReducer<EmitProjectionReducer_5904> {
             if all_inputs_are_the_same {
                 // This input does not need to be merged, since its identical for all of
                 // the frame states.
-                SmallVector_OpIndex_32::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
+                    new_inputs,
+                    FrameStateOp::state_value(first_frame, i as usize),
+                );
             } else {
                 let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
                 let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_12ad0(
@@ -324,11 +329,11 @@ impl VariableReducer<EmitProjectionReducer_5904> {
                     base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
                     rep.base,
                 );
-                SmallVector_OpIndex_32::push_back(new_inputs, new_input);
+                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_e9331(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32, 128>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_e9331(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
     }
 }
 

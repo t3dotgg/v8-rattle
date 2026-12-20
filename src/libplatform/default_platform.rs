@@ -193,7 +193,7 @@ impl DefaultPlatform {
                             .offset(i as isize))
                         .op_arrow(),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
             }
             let mut begin_1 = map_Isolate_ptr_b792::begin::<
@@ -249,7 +249,7 @@ impl DefaultPlatform {
                 ))
                 .0,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

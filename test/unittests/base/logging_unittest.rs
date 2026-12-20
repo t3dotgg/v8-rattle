@@ -2328,15 +2328,14 @@ pub mod test_enum6 {
 pub unsafe fn op_shl(str_: *mut ostream, val: TestEnum5) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(
         str_,
-        if val == TEST_A { c"A".as_ptr() as *const [i8; 2] } else { c"B".as_ptr() as *const [i8; 2] } as *const i8,
+        if val == TEST_A { rt::literal(b"A\0") } else { rt::literal(b"B\0") } as *const i8,
     )
 }
 
 pub unsafe fn op_shl_TestEnum6(str_: *mut ostream, val: TestEnum6) {
     op_shl_char_traits_i8_i8_ptr(
         str_,
-        if val == test_enum6::TEST_C { c"C".as_ptr() as *const [i8; 2] } else { c"D".as_ptr() as *const [i8; 2] }
-            as *const i8,
+        if val == test_enum6::TEST_C { rt::literal(b"C\0") } else { rt::literal(b"D\0") } as *const i8,
     );
 }
 
@@ -2982,7 +2981,7 @@ impl LoggingDeathTest_OutputLongValues_Test {
         while <basic_string<i8>>::__Cr_length_const_f9999(str1) < kMaxInlineLength {
             <basic_string<i8>>::push_back(
                 str1,
-                (b'a' as usize).wrapping_add(<basic_string<i8>>::__Cr_length_const_f9999(str1) % 26) as i8,
+                (b'a' as usize + <basic_string<i8>>::__Cr_length_const_f9999(str1) % 26) as i8,
             );
         }
         rt::local!(str2, basic_string<i8>);
@@ -4110,7 +4109,7 @@ impl LoggingDeathTest_CollectionsOfUnprintable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
         rt::local!(list, vector_TestClass1);
-        vector_TestClass1::__Cr_ctor_usize_7e17f(list, 1);
+        vector_TestClass1::__Cr_ctor_usize_4d379(list, 1);
         let _list = rt::guard(list);
         loop {
             if jump == 0 && AlwaysTrue() {

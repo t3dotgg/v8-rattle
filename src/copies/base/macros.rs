@@ -104,7 +104,7 @@ pub unsafe fn RoundUp_4294967296_usize(x: usize) -> usize {
 }
 
 #[inline]
-pub unsafe fn RoundUp_64_u32(x: u32) -> u32 { RoundDown_64_u32(x.wrapping_add((64isize - 1) as u32)) }
+pub unsafe fn RoundUp_64_u32(x: u32) -> u32 { RoundDown_64_u32((x as isize + (64 - 1)) as u32) }
 
 #[inline]
 pub unsafe fn RoundUp_64_usize(x: usize) -> usize { RoundDown_64_usize(x.wrapping_add((64isize - 1) as usize)) }

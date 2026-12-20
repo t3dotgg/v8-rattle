@@ -8,7 +8,7 @@ use crate::include::v8_internal::{ExternalPointerTag, TagRange};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::flags::Flags;
-use crate::src::base::small_vector::{SmallVector_usize_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
@@ -24,7 +24,7 @@ use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArray
 use crate::src::compiler::simplified_operator::{
     ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
-use crate::src::compiler::turboshaft::assembler::Assembler_ee4f;
+use crate::src::compiler::turboshaft::assembler::{AssemblerData, Assembler_ee4f};
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{
@@ -292,7 +292,7 @@ use crate::src::zone::zone_containers::ZoneVector;
 pub struct ExplicitTruncationReducer_14fc {
     pub base: UniformReducerAdapter<SimplifiedOptimizationReducer_52fc>,
     pub inputs_rep_storage_: ZoneVector<MaybeRegisterRepresentation>,
-    pub storage_: SmallVector_usize_32,
+    pub storage_: base_SmallVector_fb147<usize, 32>,
 }
 
 impl ExplicitTruncationReducer_14fc {
@@ -303,19 +303,21 @@ impl ExplicitTruncationReducer_14fc {
         );
         (*this).inputs_rep_storage_ =
             ZoneVector::<MaybeRegisterRepresentation>::new(Assembler_ee4f::phase_zone(Self::Asm(this)));
-        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).storage_);
+        <base_SmallVector_fb147<usize, 32>>::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).storage_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_usize_32::base_dtor_3888b(&raw mut (*this).storage_);
+        <base_SmallVector_fb147<usize, 32>>::base_dtor_3888b(&raw mut (*this).storage_);
         UniformReducerAdapter::<SimplifiedOptimizationReducer_52fc>::turboshaft_dtor_175c6(
             this as *mut UniformReducerAdapter<SimplifiedOptimizationReducer_52fc>,
         );
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_ee4f { (this as *mut u8).sub(32) as *mut Assembler_ee4f }
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_ee4f {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_ee4f
+    }
 
     #[inline]
     pub unsafe fn ReduceOperation_114_3316(this: *mut Self, args: V<String_>) -> OpIndex {

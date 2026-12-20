@@ -38,7 +38,7 @@ impl RE2_Set {
         let mut i: usize = 0;
         while i < vector_pair_string_Regexp_ptr::size(&raw const (*this).elem_) {
             Regexp::Decref((*vector_pair_string_Regexp_ptr::op_index(&raw mut (*this).elem_, i)).second);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         unique_ptr_Prog::__Cr_dtor_0105b(&raw mut (*this).prog_);
         vector_pair_string_Regexp_ptr::__Cr_dtor_b8547(&raw mut (*this).elem_);
@@ -96,7 +96,7 @@ impl RE2_Set {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<39>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"RE2::Set::Add() called after compiling".as_ptr() as *const [i8; 39],
+                    rt::literal(b"RE2::Set::Add() called after compiling\0"),
                 ));
             }
             return -1;
@@ -123,11 +123,11 @@ impl RE2_Set {
                             op_shl_string_view(
                                 LogMessage::op_shl_i8_array_ref::<16>(
                                     LogMessage::InternalStream(t_3.live()),
-                                    c"Error parsing '".as_ptr() as *const [i8; 16],
+                                    rt::literal(b"Error parsing '\0"),
                                 ),
                                 pattern,
                             ),
-                            c"': ".as_ptr() as *const [i8; 4],
+                            rt::literal(b"': \0"),
                         ),
                         {
                             RegexpStatus::Text(t_4.p(), &raw const status);
@@ -143,7 +143,7 @@ impl RE2_Set {
         let m = Regexp::HaveMatch(n, pf);
         if Regexp::op(re) == kRegexpConcat {
             let nsub = Regexp::nsub(re);
-            let mut sub = PODArray::<*mut Regexp>::new_i32(nsub.wrapping_add(1));
+            let mut sub = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(nsub.wrapping_add(1));
             let _sub = rt::guard(&raw mut sub);
             for i in 0..nsub {
                 *sub.op_index(i) = Regexp::Incref(*Regexp::sub(re).offset(i as isize));
@@ -185,7 +185,7 @@ impl RE2_Set {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"RE2::Set::Compile() called more than once".as_ptr() as *const [i8; 42],
+                    rt::literal(b"RE2::Set::Compile() called more than once\0"),
                 ));
             }
             return false;
@@ -199,12 +199,12 @@ impl RE2_Set {
             vector_pair_string_Regexp_ptr::end(&raw mut (*this).elem_),
             RE2_Set_Compile_Lambda { _empty: 0 },
         );
-        let mut sub = PODArray::<*mut Regexp>::new_i32((*this).size_);
+        let mut sub = PODArray::<*mut Regexp>::re2_new_i32_9ff9b((*this).size_);
         let _sub = rt::guard(&raw mut sub);
         let mut i: i32 = 0;
         while i < (*this).size_ {
             *sub.op_index(i) = (*vector_pair_string_Regexp_ptr::op_index(&raw mut (*this).elem_, i as usize)).second;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_pair_string_Regexp_ptr::__Cr_clear_198a7(&raw mut (*this).elem_);
         vector_pair_string_Regexp_ptr::shrink_to_fit(&raw mut (*this).elem_);
@@ -267,7 +267,7 @@ impl RE2_Set {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                     LogMessage::InternalStream(t_1.live()),
-                    c"RE2::Set::Match() called before compiling".as_ptr() as *const [i8; 42],
+                    rt::literal(b"RE2::Set::Match() called before compiling\0"),
                 ));
             }
             return false;
@@ -308,21 +308,21 @@ impl RE2_Set {
                                                 LogMessage::op_shl_i8_array_ref::<14>(
                                                     LogMessage::op_shl_i8_array_ref::<20>(
                                                         LogMessage::InternalStream(t_3.live()),
-                                                        c"DFA out of memory: ".as_ptr() as *const [i8; 20],
+                                                        rt::literal(b"DFA out of memory: \0"),
                                                     ),
-                                                    c"program size ".as_ptr() as *const [i8; 14],
+                                                    rt::literal(b"program size \0"),
                                                 ),
                                                 Prog::size((*this).prog_.op_arrow()),
                                             ),
-                                            c", ".as_ptr() as *const [i8; 3],
+                                            rt::literal(b", \0"),
                                         ),
-                                        c"list count ".as_ptr() as *const [i8; 12],
+                                        rt::literal(b"list count \0"),
                                     ),
                                     Prog::list_count((*this).prog_.op_arrow()),
                                 ),
-                                c", ".as_ptr() as *const [i8; 3],
+                                rt::literal(b", \0"),
                             ),
-                            c"bytemap range ".as_ptr() as *const [i8; 15],
+                            rt::literal(b"bytemap range \0"),
                         ),
                         Prog::bytemap_range((*this).prog_.op_arrow()),
                     ));
@@ -354,7 +354,7 @@ impl RE2_Set {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<51>(
                         LogMessage::InternalStream(t_4.live()),
-                        c"RE2::Set::Match() matched, but no matches returned".as_ptr() as *const [i8; 51],
+                        rt::literal(b"RE2::Set::Match() matched, but no matches returned\0"),
                     ));
                 }
                 return false;

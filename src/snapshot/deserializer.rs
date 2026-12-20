@@ -19,8 +19,7 @@ use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_pt
 use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
 use crate::lib::__utility::exchange::__Cr_exchange_T_T_42_dec93;
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_pair_u32_UnresolvedForwardRef_55b09,
-    __Cr_pair_u32_UnresolvedForwardRef_a616e, pair,
+    __Cr_pair_u32_UnresolvedForwardRef_55b09, __Cr_pair_u32_UnresolvedForwardRef_a616e, pair,
 };
 use crate::lib::__vector::vector::{
     __Cr_vector_UnresolvedForwardRef_42873, __Cr_vector_UnresolvedForwardRef_b43bc, __Cr_vector_a38e9,
@@ -106,7 +105,7 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, MemsetTagged_T, SlotBase,
+    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, MemsetTagged_T, SlotBase_CompressedMaybeObjectSlot_u32_4,
     SlotBase_FullMaybeObjectSlot_usize_8, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
@@ -717,8 +716,8 @@ impl Deserializer<Isolate> {
         let end_1 = __Cr_vector_pair_u32_UnresolvedForwardRef_2e3d5::end(&raw mut (*this).trusted_export_refs_);
         while !__Cr_op_eq_T_T_bc68b::<__Cr_pair_u32_UnresolvedForwardRef_55b09>(begin_1, end_1) {
             let parts = begin_1.op_deref() as *const __Cr_pair_u32_UnresolvedForwardRef_55b09;
-            let index = __Cr_get_T_604_b0417::<u32, Deserializer_UnresolvedForwardRef<Isolate>>(parts);
-            let ref_ = __Cr_get_T_604_94f2d::<u32, Deserializer_UnresolvedForwardRef<Isolate>>(parts);
+            let index = &raw const (*parts).first;
+            let ref_ = &raw const (*parts).second;
             Self::WriteHeapPointer_SlotAccessorForHeapObject_Tagged_HeapObject_Ref(
                 this,
                 SlotAccessorForHeapObject::ForSlotOffset((*ref_).object, (*ref_).offset),
@@ -1294,7 +1293,7 @@ impl Deserializer<Isolate> {
         MemsetTagged_T::<CompressedObjectSlot>(
             HeapObject::RawField(raw_obj.op_arrow(), kTaggedSize).base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Smi::uninitialized_deserialization_value()),
-            size_in_tagged.wrapping_sub(1) as usize,
+            (size_in_tagged - 1) as usize,
         );
         let obj = handle_HeapObject(raw_obj, Self::isolate(this));
         vector_Handle_HeapObject::__Cr_push_back_T_7444b(&raw mut (*this).back_refs_, obj);
@@ -1797,9 +1796,9 @@ impl Deserializer<Isolate> {
         slot_accessor: SlotAccessorForHandle<Isolate>,
     ) -> i32 {
         let encoded = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
-        let chunk_index = encoded.wrapping_shr(SerializerDeserializer::kReadOnlyHeapRefOffsetBits as u32);
-        let chunk_offset = (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1))
-            .wrapping_shl(kObjectAlignmentBits as u32);
+        let chunk_index = encoded >> SerializerDeserializer::kReadOnlyHeapRefOffsetBits;
+        let chunk_offset =
+            (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1)) << kObjectAlignmentBits;
         let read_only_space = Heap::read_only_space(Isolate::heap(Self::isolate(this)));
         let page =
             *vector_ReadOnlyPage_ptr::op_index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);
@@ -1828,9 +1827,9 @@ impl Deserializer<Isolate> {
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
         let encoded = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
-        let chunk_index = encoded.wrapping_shr(SerializerDeserializer::kReadOnlyHeapRefOffsetBits as u32);
-        let chunk_offset = (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1))
-            .wrapping_shl(kObjectAlignmentBits as u32);
+        let chunk_index = encoded >> SerializerDeserializer::kReadOnlyHeapRefOffsetBits;
+        let chunk_offset =
+            (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1)) << kObjectAlignmentBits;
         let read_only_space = Heap::read_only_space(Isolate::heap(Self::isolate(this)));
         let page =
             *vector_ReadOnlyPage_ptr::op_index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);
@@ -1859,9 +1858,9 @@ impl Deserializer<Isolate> {
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
         let encoded = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
-        let chunk_index = encoded.wrapping_shr(SerializerDeserializer::kReadOnlyHeapRefOffsetBits as u32);
-        let chunk_offset = (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1))
-            .wrapping_shl(kObjectAlignmentBits as u32);
+        let chunk_index = encoded >> SerializerDeserializer::kReadOnlyHeapRefOffsetBits;
+        let chunk_offset =
+            (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1)) << kObjectAlignmentBits;
         let read_only_space = Heap::read_only_space(Isolate::heap(Self::isolate(this)));
         let page =
             *vector_ReadOnlyPage_ptr::op_index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);
@@ -3623,7 +3622,10 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
                 (*this).trusted_payload_.begin() as *const DiscriminatedUnion_f0d8,
                 count as usize,
             );
-        base_Vector_d161b::<u8>::op_add_assign(&raw mut (*this).trusted_payload_, entries.size_bytes());
+        base_Vector_d161b::<u8>::op_add_assign(
+            &raw mut (*this).trusted_payload_,
+            entries.__Cr_size_bytes_const_6a7a3(),
+        );
         vector_1b58::__Cr_assign_T_T_319_90273(
             &raw mut (*this).external_references_,
             entries.begin(),
@@ -4513,7 +4515,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // The slot_accessor points to the slot after HeapObject::map field, so the
         // ExtendedMap object address is one slot before the slot_accessor location.
         let extended_map =
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
+            SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
                 .base
                 .location() as *mut ExtendedMap;
         ExtendedMap::set_bit_field_ex(extended_map, ExtendedMap_BitsEx::new_u8(bit_field_ex));
@@ -4535,7 +4537,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // The slot_accessor points to the slot after HeapObject::map field, so the
         // ExtendedMap object address is one slot before the slot_accessor location.
         let extended_map =
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
+            SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
                 .base
                 .location() as *mut ExtendedMap;
         ExtendedMap::set_bit_field_ex(extended_map, ExtendedMap_BitsEx::new_u8(bit_field_ex));
@@ -5014,8 +5016,8 @@ impl Deserializer<LocalIsolate> {
         let end_1 = __Cr_vector_pair_u32_UnresolvedForwardRef_bf14a::end(&raw mut (*this).trusted_export_refs_);
         while !__Cr_op_eq_T_T_bc68b::<__Cr_pair_u32_UnresolvedForwardRef_a616e>(begin_1, end_1) {
             let parts = begin_1.op_deref() as *const __Cr_pair_u32_UnresolvedForwardRef_a616e;
-            let index = __Cr_get_T_604_b0417::<u32, Deserializer_UnresolvedForwardRef<LocalIsolate>>(parts);
-            let ref_ = __Cr_get_T_604_94f2d::<u32, Deserializer_UnresolvedForwardRef<LocalIsolate>>(parts);
+            let index = &raw const (*parts).first;
+            let ref_ = &raw const (*parts).second;
             Self::WriteHeapPointer_SlotAccessorForHeapObject_Tagged_HeapObject_Ref(
                 this,
                 SlotAccessorForHeapObject::ForSlotOffset((*ref_).object, (*ref_).offset),
@@ -5480,7 +5482,7 @@ impl Deserializer<LocalIsolate> {
         MemsetTagged_T::<CompressedObjectSlot>(
             HeapObject::RawField(raw_obj.op_arrow(), kTaggedSize).base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Smi::uninitialized_deserialization_value()),
-            size_in_tagged.wrapping_sub(1) as usize,
+            (size_in_tagged - 1) as usize,
         );
         let obj = handle_HeapObject_LocalIsolate_ptr(raw_obj, Self::isolate(this));
         vector_Handle_HeapObject::__Cr_push_back_T_7444b(&raw mut (*this).back_refs_, obj);
@@ -5974,9 +5976,9 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessorForHandle<LocalIsolate>,
     ) -> i32 {
         let encoded = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
-        let chunk_index = encoded.wrapping_shr(SerializerDeserializer::kReadOnlyHeapRefOffsetBits as u32);
-        let chunk_offset = (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1))
-            .wrapping_shl(kObjectAlignmentBits as u32);
+        let chunk_index = encoded >> SerializerDeserializer::kReadOnlyHeapRefOffsetBits;
+        let chunk_offset =
+            (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1)) << kObjectAlignmentBits;
         let read_only_space = LocalHeap::read_only_space(LocalIsolate::heap(Self::isolate(this)));
         let page =
             *vector_ReadOnlyPage_ptr::op_index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);
@@ -6005,9 +6007,9 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
         let encoded = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
-        let chunk_index = encoded.wrapping_shr(SerializerDeserializer::kReadOnlyHeapRefOffsetBits as u32);
-        let chunk_offset = (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1))
-            .wrapping_shl(kObjectAlignmentBits as u32);
+        let chunk_index = encoded >> SerializerDeserializer::kReadOnlyHeapRefOffsetBits;
+        let chunk_offset =
+            (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1)) << kObjectAlignmentBits;
         let read_only_space = LocalHeap::read_only_space(LocalIsolate::heap(Self::isolate(this)));
         let page =
             *vector_ReadOnlyPage_ptr::op_index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);
@@ -6036,9 +6038,9 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
         let encoded = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
-        let chunk_index = encoded.wrapping_shr(SerializerDeserializer::kReadOnlyHeapRefOffsetBits as u32);
-        let chunk_offset = (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1))
-            .wrapping_shl(kObjectAlignmentBits as u32);
+        let chunk_index = encoded >> SerializerDeserializer::kReadOnlyHeapRefOffsetBits;
+        let chunk_offset =
+            (encoded & ((1 << SerializerDeserializer::kReadOnlyHeapRefOffsetBits) - 1)) << kObjectAlignmentBits;
         let read_only_space = LocalHeap::read_only_space(LocalIsolate::heap(Self::isolate(this)));
         let page =
             *vector_ReadOnlyPage_ptr::op_index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);

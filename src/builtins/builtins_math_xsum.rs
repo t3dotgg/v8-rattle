@@ -120,14 +120,14 @@ impl Xsum {
             while u >= 0 {
                 // Here, u should be a multiple of 4 minus one, and at least 3.
                 if (*__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, u as usize)
-                    | *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, u.wrapping_sub(1) as usize)
-                    | *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, u.wrapping_sub(2) as usize)
-                    | *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, u.wrapping_sub(3) as usize))
+                    | *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, (u - 1) as usize)
+                    | *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, (u - 2) as usize)
+                    | *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, (u - 3) as usize))
                     != 0
                 {
                     break;
                 }
-                u = u.wrapping_sub(4);
+                u -= 4;
             }
             // Number is zero.
             if u < 0 {
@@ -137,7 +137,7 @@ impl Xsum {
             if *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, u as usize) != 0 {
                 break 'once;
             }
-            u = u.wrapping_sub(1);
+            u -= 1;
             if *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, u as usize) != 0 {
                 break 'once;
             }
@@ -179,7 +179,7 @@ impl Xsum {
                     }
                     c = *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, i as usize);
                 }
-                let chigh = c.wrapping_shr(Self::kLowMantissaBits as u32);
+                let chigh = c >> Self::kLowMantissaBits;
                 if chigh == 0 {
                     uix = i;
                     i = i.wrapping_add(1);
@@ -219,10 +219,10 @@ impl Xsum {
         // While the uppermost chunk is negative, with value -1, combine it with
         // the chunk below.
         while *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, uix as usize) == -1 && uix > 0 {
-            let p_2 = __Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, uix.wrapping_sub(1) as usize);
+            let p_2 = __Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, (uix - 1) as usize);
             *p_2 = (*p_2).wrapping_add(-1 * (1 << Self::kLowMantissaBits));
             *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, uix as usize) = 0;
-            uix = uix.wrapping_sub(1);
+            uix -= 1;
         }
         (*this).adds_until_propagate_ = Self::kSmallCarryTerms - 1;
         uix
@@ -266,13 +266,13 @@ impl Xsum {
         }
         let fltv = ivalue as f64;
         let mut intv = base_bit_cast_T_144_2b5b3::<f64, isize>(&raw const fltv);
-        let mut e = (intv.wrapping_shr(Self::kMantissaBits as u32) & Self::kExpMask) as i32;
+        let mut e = ((intv >> Self::kMantissaBits) & Self::kExpMask) as i32;
         let mut more: i32 = (2 + Self::kMantissaBits + Self::kExpBias as i32).wrapping_sub(e);
         ivalue = ivalue.wrapping_mul(1isize.wrapping_shl(more as u32));
         let mut j = i.wrapping_sub(1);
         let mut lower = *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, j as usize);
         if more >= Self::kLowMantissaBits {
-            more = more.wrapping_sub(Self::kLowMantissaBits);
+            more -= Self::kLowMantissaBits;
             ivalue = ivalue.wrapping_add(lower.wrapping_shl(more as u32));
             j = j.wrapping_sub(1);
             lower =
@@ -291,7 +291,7 @@ impl Xsum {
                 } else {
                     if lower == 0 {
                         while j > 0 {
-                            j = j.wrapping_sub(1);
+                            j -= 1;
                             if *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, j as usize) != 0 {
                                 lower = 1;
                                 break;
@@ -320,7 +320,7 @@ impl Xsum {
             } else if (ivalue & 3) > 1 && (ivalue & 4) != 0 {
                 if lower == 0 {
                     while j > 0 {
-                        j = j.wrapping_sub(1);
+                        j -= 1;
                         if *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, j as usize) != 0 {
                             lower = 1;
                             break;
@@ -341,15 +341,13 @@ impl Xsum {
         }
         ivalue >>= 2;
         e = e.wrapping_add(
-            i.wrapping_shl(Self::kLowExpBits as u32)
-                .wrapping_sub(Self::kExpBias as i32)
-                .wrapping_sub(Self::kMantissaBits),
+            (i << Self::kLowExpBits).wrapping_sub(Self::kExpBias as i32).wrapping_sub(Self::kMantissaBits),
         );
         if e as isize >= Self::kExpMask {
             intv |= Self::kExpMask << Self::kMantissaBits;
             return base_bit_cast_T_144_2b5b3::<isize, f64>(&raw const intv);
         }
-        intv = intv.wrapping_add((e as isize).wrapping_shl(Self::kMantissaBits as u32));
+        intv = intv.wrapping_add((e as isize) << Self::kMantissaBits);
         intv = intv.wrapping_add(ivalue & Self::kMantissaMask);
         base_bit_cast_T_144_2b5b3::<isize, f64>(&raw const intv)
     }
@@ -462,9 +460,9 @@ impl Xsum {
     #[inline]
     pub unsafe fn Add1NoCarry_f64(this: *mut Self, value: f64) {
         let ivalue = base_bit_cast_T_144_2b5b3::<f64, isize>(&{ value });
-        let mut exp = ivalue.wrapping_shr(Self::kMantissaBits as u32) & Self::kExpMask;
+        let mut exp = (ivalue >> Self::kMantissaBits) & Self::kExpMask;
         let mut mantissa = ivalue & Self::kMantissaMask;
-        let high_exp = exp.wrapping_shr(Self::kLowExpBits as u32);
+        let high_exp = exp >> Self::kLowExpBits;
         let mut low_exp = exp & Self::kLowExpMask as isize;
         if exp == 0 {
             // Zero or denormalized.

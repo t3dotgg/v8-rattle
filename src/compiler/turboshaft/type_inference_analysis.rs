@@ -643,7 +643,7 @@ impl TypeInferenceAnalysis {
                 ),
             );
             result_type = Type::LeastUpperBound(&raw const result_type, &raw const input_type, (*this).graph_zone_);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         result_type
     }

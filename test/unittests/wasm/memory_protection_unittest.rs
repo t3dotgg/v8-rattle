@@ -19,7 +19,7 @@ use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_a67a9};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_0cccf};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_u8_array_ref};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::wasm::code_space_access::CodeSpaceWriteScope;
@@ -72,6 +72,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, Ma
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, FLAGS_gtest_death_test_style, ForkingDeathTest,
 };
+use rt::offset_of;
 
 // TODO(clemensb): Extend this to other OSes.
 
@@ -254,7 +255,7 @@ impl MemoryProtectionTest {
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_189_0cccf::<u8, 24>(t_1.p(), MemoryProtectionTest_CompileNativeModule_module_bytes.p());
+            UniqueCopyOf_u8_array_ref::<24>(t_1.p(), MemoryProtectionTest_CompileNativeModule_module_bytes.p());
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
         let _bytes = rt::guard(bytes);
@@ -708,19 +709,29 @@ pub static ParameterizedMemoryProtectionTestWithSignalHandling_VTABLE: rt::Const
         },
     },
     rt::VTable {
-        offset_to_top: -144,
+        offset_to_top: -(offset_of!(
+            ParameterizedMemoryProtectionTestWithSignalHandling,
+            base_WithParamInterface_tuple_bool_bool
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_bool_bool> {
             destroy: |p0| unsafe {
-                ParameterizedMemoryProtectionTestWithSignalHandling::dtor(
-                    (p0 as *mut u8).sub(144) as *mut ParameterizedMemoryProtectionTestWithSignalHandling
-                )
+                ParameterizedMemoryProtectionTestWithSignalHandling::dtor((p0 as *mut u8).sub(offset_of!(
+                    ParameterizedMemoryProtectionTestWithSignalHandling,
+                    base_WithParamInterface_tuple_bool_bool
+                ))
+                    as *mut ParameterizedMemoryProtectionTestWithSignalHandling)
             },
             delete: |p0| unsafe {
-                ParameterizedMemoryProtectionTestWithSignalHandling::dtor(
-                    (p0 as *mut u8).sub(144) as *mut ParameterizedMemoryProtectionTestWithSignalHandling
-                );
-                rt::operator_delete((p0 as *mut u8).sub(144) as *mut rt::c_void);
+                ParameterizedMemoryProtectionTestWithSignalHandling::dtor((p0 as *mut u8).sub(offset_of!(
+                    ParameterizedMemoryProtectionTestWithSignalHandling,
+                    base_WithParamInterface_tuple_bool_bool
+                ))
+                    as *mut ParameterizedMemoryProtectionTestWithSignalHandling);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    ParameterizedMemoryProtectionTestWithSignalHandling,
+                    base_WithParamInterface_tuple_bool_bool
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -992,21 +1003,33 @@ pub static ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler
         },
     },
     rt::VTable {
-        offset_to_top: -144,
+        offset_to_top: -(offset_of!(
+            ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test,
+            base.base_WithParamInterface_tuple_bool_bool
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_bool_bool> {
             destroy: |p0| unsafe {
-                ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test::dtor(
-                    (p0 as *mut u8).sub(144)
-                        as *mut ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test,
+                ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test,
+                        base.base_WithParamInterface_tuple_bool_bool
+                    ),
                 )
+                    as *mut ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test)
             },
             delete: |p0| unsafe {
-                ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test::dtor(
-                    (p0 as *mut u8).sub(144)
-                        as *mut ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test,
-                );
-                rt::operator_delete((p0 as *mut u8).sub(144) as *mut rt::c_void);
+                ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test::dtor((p0 as *mut u8).sub(
+                    offset_of!(
+                        ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test,
+                        base.base_WithParamInterface_tuple_bool_bool
+                    ),
+                )
+                    as *mut ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test,
+                    base.base_WithParamInterface_tuple_bool_bool
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1126,16 +1149,16 @@ impl ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test 
                             MakeDeathTestMatcher_Matcher_string_ref(t_1.p(), {
                                 VariadicMatcher_AnyOfMatcherImpl_a380::to_Matcher_string_ref_string_ref(t_2.p(), {
                                     AnyOf_22a8(t_3.p(), {
-                                        EndsWith::<18>(t_4.p(), c"Writing to code.\n".as_ptr() as *const [i8; 18]);
+                                        EndsWith::<18>(t_4.p(), rt::literal(b"Writing to code.\n\0"));
                                         t_4.live()
                                     }, {
-                                        HasSubstr::<47>(t_5.p(), c"Writing to code.\nAddressSanitizer:DEADLYSIGNAL".as_ptr() as *const [i8; 47]);
+                                        HasSubstr::<47>(t_5.p(), rt::literal(b"Writing to code.\nAddressSanitizer:DEADLYSIGNAL\0"));
                                         t_5.live()
                                     }, {
-                                        HasSubstr::<46>(t_6.p(), c"Writing to code.\nMemorySanitizer:DEADLYSIGNAL".as_ptr() as *const [i8; 46]);
+                                        HasSubstr::<46>(t_6.p(), rt::literal(b"Writing to code.\nMemorySanitizer:DEADLYSIGNAL\0"));
                                         t_6.live()
                                     }, {
-                                        HasSubstr::<57>(t_7.p(), c"Writing to code.\nUndefinedBehaviorSanitizer:DEADLYSIGNAL".as_ptr() as *const [i8; 57]);
+                                        HasSubstr::<57>(t_7.p(), rt::literal(b"Writing to code.\nUndefinedBehaviorSanitizer:DEADLYSIGNAL\0"));
                                         t_7.live()
                                     });
                                     t_3.live()

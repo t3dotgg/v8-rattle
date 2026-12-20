@@ -9,7 +9,7 @@ use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::copies::base::bits::{CountLeadingZeros_u32_32, CountLeadingZeros_usize_64, CountTrailingZeros_u32_32};
 
 pub unsafe fn SignedMulHigh32(lhs: i32, rhs: i32) -> i32 {
-    let value = (lhs as isize).wrapping_mul(rhs as isize);
+    let value = lhs as isize * rhs as isize;
     base_bit_cast_T_144_2b5b3::<u32, i32>(&((base_bit_cast_T_144_2b5b3::<isize, usize>(&raw const value) >> 32) as u32))
 }
 
@@ -21,12 +21,12 @@ pub unsafe fn SignedMulHigh64(u: isize, v: isize) -> isize {
     let u1 = u >> 32;
     let v0 = (v & 0xFFFFFFFF) as usize;
     let v1 = v >> 32;
-    let w0 = u0.wrapping_mul(v0);
+    let w0 = u0 * v0;
     let t = (u1 as usize).wrapping_mul(v0).wrapping_add(w0 >> 32) as isize;
     let mut w1 = t & 0xFFFFFFFF;
     let w2 = t >> 32;
     w1 = (u0 as isize).wrapping_mul(v1).wrapping_add(w1);
-    u1.wrapping_mul(v1).wrapping_add(w2).wrapping_add(w1 >> 32)
+    u1 * v1 + w2 + (w1 >> 32)
 }
 
 /// The algorithm used is described in section 8.2 of
@@ -36,16 +36,16 @@ pub unsafe fn UnsignedMulHigh64(u: usize, v: usize) -> usize {
     let u1 = u >> 32;
     let v0 = v & 0xFFFFFFFF;
     let v1 = v >> 32;
-    let w0 = u0.wrapping_mul(v0);
-    let t = u1.wrapping_mul(v0).wrapping_add(w0 >> 32);
+    let w0 = u0 * v0;
+    let t = u1 * v0 + (w0 >> 32);
     let mut w1 = t & 0xFFFFFFFF;
     let w2 = t >> 32;
-    w1 = u0.wrapping_mul(v1).wrapping_add(w1);
-    u1.wrapping_mul(v1).wrapping_add(w2).wrapping_add(w1 >> 32)
+    w1 = (u0 * v1).wrapping_add(w1);
+    u1 * v1 + w2 + (w1 >> 32)
 }
 
 pub unsafe fn UnsignedMulHigh32(lhs: u32, rhs: u32) -> u32 {
-    let value = (lhs as usize).wrapping_mul(rhs as usize);
+    let value = lhs as usize * rhs as usize;
     (value >> 32) as u32
 }
 
@@ -139,10 +139,10 @@ pub unsafe fn CountTrailingZeros64(value: usize) -> u32 { CountTrailingZeros_usi
 
 /// Returns true iff |value| is a power of 2.
 #[inline]
-pub unsafe fn IsPowerOfTwo_i32(value: i32) -> bool { value > 0 && (value & value.wrapping_sub(1)) == 0 }
+pub unsafe fn IsPowerOfTwo_i32(value: i32) -> bool { value > 0 && (value & (value - 1)) == 0 }
 
 #[inline]
-pub unsafe fn IsPowerOfTwo_usize(value: usize) -> bool { value > 0 && (value & value.wrapping_sub(1)) == 0 }
+pub unsafe fn IsPowerOfTwo_usize(value: usize) -> bool { value > 0 && (value & (value - 1)) == 0 }
 
 /// Identical to {CountTrailingZeros}, but only works for powers of 2.
 #[inline]
@@ -219,19 +219,19 @@ pub unsafe fn UnsignedAddOverflow32(lhs: u32, rhs: u32, val: *mut u32) -> bool {
 /// UnsignedDiv32(lhs, rhs) divides |lhs| by |rhs| and returns the quotient
 /// truncated to uint32. If |rhs| is zero, then zero is returned.
 #[inline]
-pub unsafe fn UnsignedDiv32(lhs: u32, rhs: u32) -> u32 { if rhs != 0 { rt::div(lhs, rhs) } else { 0 } }
+pub unsafe fn UnsignedDiv32(lhs: u32, rhs: u32) -> u32 { if rhs != 0 { lhs / rhs } else { 0 } }
 
 /// UnsignedDiv64(lhs, rhs) divides |lhs| by |rhs| and returns the quotient
 /// truncated to uint64. If |rhs| is zero, then zero is returned.
 #[inline]
-pub unsafe fn UnsignedDiv64(lhs: usize, rhs: usize) -> usize { if rhs != 0 { rt::div(lhs, rhs) } else { 0 } }
+pub unsafe fn UnsignedDiv64(lhs: usize, rhs: usize) -> usize { if rhs != 0 { lhs / rhs } else { 0 } }
 
 /// UnsignedMod32(lhs, rhs) divides |lhs| by |rhs| and returns the remainder
 /// truncated to uint32. If |rhs| is zero, then zero is returned.
 #[inline]
-pub unsafe fn UnsignedMod32(lhs: u32, rhs: u32) -> u32 { if rhs != 0 { rt::rem(lhs, rhs) } else { 0 } }
+pub unsafe fn UnsignedMod32(lhs: u32, rhs: u32) -> u32 { if rhs != 0 { lhs % rhs } else { 0 } }
 
 /// UnsignedMod64(lhs, rhs) divides |lhs| by |rhs| and returns the remainder
 /// truncated to uint64. If |rhs| is zero, then zero is returned.
 #[inline]
-pub unsafe fn UnsignedMod64(lhs: usize, rhs: usize) -> usize { if rhs != 0 { rt::rem(lhs, rhs) } else { 0 } }
+pub unsafe fn UnsignedMod64(lhs: usize, rhs: usize) -> usize { if rhs != 0 { lhs % rhs } else { 0 } }

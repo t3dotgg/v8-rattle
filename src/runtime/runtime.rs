@@ -3282,7 +3282,7 @@ pub unsafe fn InitializeIntrinsicFunctionNames() {
             IntrinsicFunctionIdentifier::Hash(identifier),
         );
         (*entry).value = function as *mut rt::c_void;
-        i = i.wrapping_add(1);
+        i += 1;
     }
     *kRuntimeFunctionNameMap.p() = function_name_map;
 }

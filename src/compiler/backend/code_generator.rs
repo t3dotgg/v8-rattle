@@ -39,7 +39,7 @@ use crate::src::base::logging::{
 };
 use crate::src::base::small_vector::{SmallVector_Handle_Map_8, base_kInlineSize_ff5f3};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_d3509};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_u8};
 use crate::src::base::vector::{
     VectorOf_UniqueArray_WasmDeoptEntry_ref, base_VectorOf_T_256_63da7, base_VectorOf_T_256_de741, base_Vector_02473,
     base_Vector_d161b,
@@ -185,7 +185,7 @@ impl CodeGenerator {
         (*this).instructions_ = instructions;
         UnwindingInfoWriter::ctor(&raw mut (*this).unwinding_info_writer_, codegen_zone);
         (*this).info_ = info;
-        (*this).labels_ = Zone::AllocateArray::<Label>(
+        (*this).labels_ = Zone::internal_AllocateArray_usize_115_76b27::<Label>(
             codegen_zone,
             InstructionSequence::InstructionBlockCount(instructions) as usize,
         );
@@ -245,7 +245,7 @@ impl CodeGenerator {
         let mut i: i32 = 0;
         while i < InstructionSequence::InstructionBlockCount(instructions) {
             rt::new_at((*this).labels_.offset(i as isize), Label::new());
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::CreateFrameAccessState(this, frame);
         let _cmp = CmpEQImpl_bool_bool(
@@ -713,7 +713,7 @@ impl CodeGenerator {
                     (*ZoneVector::<CodeGenerator_HandlerInfo>::op_index(&raw mut (*this).handlers_, i)).pc_offset,
                     pos,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         Assembler::FinalizeJumpOptimizationInfo(Self::masm(this) as *mut Assembler);
@@ -753,7 +753,7 @@ impl CodeGenerator {
     }
 
     pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray<u8>, this: *mut Self) {
-        base_UniqueCopyOf_T_189_d3509::<u8>(
+        UniqueCopyOf_Vector_u8(
             ret,
             base_Vector_02473::<u8>::cast_TrappingInstructionData(
                 base_VectorOf_T_256_de741::<TrappingInstructionData>(&raw mut (*this).trapping_instructions_),
@@ -974,7 +974,7 @@ impl CodeGenerator {
             if result != Self::kSuccess {
                 return result;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::kSuccess
     }
@@ -1055,7 +1055,7 @@ impl CodeGenerator {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // For now, only support a set of continuous pushes at the end of the list.
         let push_count_upper_bound = ZoneVector::<*mut MoveOperands>::size(pushes);
@@ -1417,7 +1417,7 @@ impl CodeGenerator {
             if !move_.is_null() {
                 GapResolver::Resolve(Self::resolver(this), move_);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1700,7 +1700,7 @@ impl CodeGenerator {
                         .index,
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         core::mem::forget(_bytes);
     }
@@ -1740,9 +1740,8 @@ impl CodeGenerator {
                 if !tag_index.is_switch() {
                     let mut sig = CanonicalTypeIndex {
                         base: TypeIndex {
-                            index: i
-                                .ToConstant(Instruction::InputAt(instr, handler_idx.wrapping_add(1) as usize))
-                                .ToInt32() as u32,
+                            index: i.ToConstant(Instruction::InputAt(instr, (handler_idx + 1) as usize)).ToInt32()
+                                as u32,
                         },
                     };
                     let handler_rpo = i.ToConstant(Instruction::InputAt(instr, handler_idx as usize)).ToRpoNumber();
@@ -2677,7 +2676,7 @@ impl CodeGenerator {
 
     #[inline]
     pub unsafe fn retained_maps(this: *const Self) -> base_Vector_d161b<Handle<Map>> {
-        base_VectorOf_T_256_63da7::<Handle<Map>, 8, 64>(&raw const (*this).retained_maps_)
+        base_VectorOf_T_256_63da7::<Handle<Map>, 8>(&raw const (*this).retained_maps_)
     }
 
     #[inline]

@@ -9,14 +9,15 @@
 //
 // From third_party/libc++/src/include/__format/buffer.h
 
-use crate::lib::__algorithm::copy_n::{__Cr_copy_n_T_usize_T_85_60261, __Cr_copy_n_T_usize_T_85_fb7cf};
+use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_fb7cf;
 use crate::lib::__algorithm::fill_n::fill_n_T_usize_T_67;
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_cf9af, __wrap_iter};
-use crate::lib::__memory::allocate_at_least::__Cr___allocate_at_least_T_usize_45_d375d;
+use crate::lib::__memory::allocate_at_least::__Cr___allocate_at_least_T_usize_45_7b1e9;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
+use crate::test_::shared::copies::lib::__algorithm::copy_n::copy_n_i8_ptr_usize_i8_ptr_0;
 use crate::test_::shared::copies::lib::__algorithm::transform::transform___wrap_iter_i8_ptr_i8_ptr_fn;
 
 /// A helper to limit the total size of code units written.
@@ -374,8 +375,8 @@ impl __allocating_buffer_i8 {
         // _CharT is an implicit lifetime type so can be used without explicit
         // construction or destruction.
         let mut alloc_ = rt::room!(allocator<i8>);
-        let result = __Cr___allocate_at_least_T_usize_45_d375d::<i8>(&raw mut alloc_, __capacity);
-        __Cr_copy_n_T_usize_T_85_60261::<i8>(
+        let result = __Cr___allocate_at_least_T_usize_45_7b1e9::<i8>(&raw mut alloc_, __capacity);
+        copy_n_i8_ptr_usize_i8_ptr_0(
             (*this).__ptr_,
             __output_buffer_i8::__size(this as *const __output_buffer_i8),
             result.ptr,

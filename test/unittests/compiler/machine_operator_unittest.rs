@@ -54,6 +54,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     internal_DefaultParamName_T_384_a79d7, internal_ValueArray_a8cdf,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -95,19 +96,24 @@ pub static MachineOperatorTestWithParam_4707_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(MachineOperatorTestWithParam_4707, base_WithParamInterface_0b51) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
                 MachineOperatorTestWithParam_4707::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineOperatorTestWithParam_4707
+                    (p0 as *mut u8).sub(offset_of!(MachineOperatorTestWithParam_4707, base_WithParamInterface_0b51))
+                        as *mut MachineOperatorTestWithParam_4707,
                 )
             },
             delete: |p0| unsafe {
                 MachineOperatorTestWithParam_4707::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineOperatorTestWithParam_4707
+                    (p0 as *mut u8).sub(offset_of!(MachineOperatorTestWithParam_4707, base_WithParamInterface_0b51))
+                        as *mut MachineOperatorTestWithParam_4707,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(MachineOperatorTestWithParam_4707, base_WithParamInterface_0b51))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -174,15 +180,24 @@ pub static MachineLoadOperatorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(MachineLoadOperatorTest, base_WithParamInterface_3ae1) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest)
+                MachineLoadOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MachineLoadOperatorTest, base_WithParamInterface_3ae1))
+                        as *mut MachineLoadOperatorTest,
+                )
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineLoadOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MachineLoadOperatorTest, base_WithParamInterface_3ae1))
+                        as *mut MachineLoadOperatorTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(MachineLoadOperatorTest, base_WithParamInterface_3ae1))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -286,19 +301,29 @@ pub static MachineLoadOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::C
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            MachineLoadOperatorTest_InstancesAreGloballyShared_Test,
+            base.base_WithParamInterface_3ae1
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_InstancesAreGloballyShared_Test
-                )
+                MachineLoadOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineLoadOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_3ae1
+                ))
+                    as *mut MachineLoadOperatorTest_InstancesAreGloballyShared_Test)
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_InstancesAreGloballyShared_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineLoadOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineLoadOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_3ae1
+                ))
+                    as *mut MachineLoadOperatorTest_InstancesAreGloballyShared_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MachineLoadOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base_WithParamInterface_3ae1
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -452,19 +477,29 @@ pub static MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Con
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test,
+            base.base_WithParamInterface_3ae1
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_ce01> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test
-                )
+                MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_3ae1
+                ))
+                    as *mut MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test)
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_3ae1
+                ))
+                    as *mut MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base_WithParamInterface_3ae1
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -749,41 +784,50 @@ pub struct MachineLoadOperatorTest_OpcodeIsCorrect_Test_vtable {
 pub static MachineLoadOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable<MachineLoadOperatorTest_OpcodeIsCorrect_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<tuple_ce01>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MachineLoadOperatorTest_OpcodeIsCorrect_Test_vtable {
-            destroy: MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor,
-            delete: |p0| unsafe {
-                MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: MachineLoadOperatorTest_OpcodeIsCorrect_Test_vtable {
+                destroy: MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor,
+                delete: |p0| unsafe {
+                    MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+                TestBody: MachineLoadOperatorTest_OpcodeIsCorrect_Test::TestBody,
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MachineLoadOperatorTest_OpcodeIsCorrect_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -120,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<tuple_ce01> {
-            destroy: |p0| unsafe {
-                MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_OpcodeIsCorrect_Test
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(MachineLoadOperatorTest_OpcodeIsCorrect_Test, base.base_WithParamInterface_3ae1)
+                as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<tuple_ce01> {
+                destroy: |p0| unsafe {
+                    MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        MachineLoadOperatorTest_OpcodeIsCorrect_Test,
+                        base.base_WithParamInterface_3ae1
+                    ))
+                        as *mut MachineLoadOperatorTest_OpcodeIsCorrect_Test)
+                },
+                delete: |p0| unsafe {
+                    MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        MachineLoadOperatorTest_OpcodeIsCorrect_Test,
+                        base.base_WithParamInterface_3ae1
+                    ))
+                        as *mut MachineLoadOperatorTest_OpcodeIsCorrect_Test);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        MachineLoadOperatorTest_OpcodeIsCorrect_Test,
+                        base.base_WithParamInterface_3ae1
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                MachineLoadOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_OpcodeIsCorrect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl MachineLoadOperatorTest_OpcodeIsCorrect_Test {
     #[inline]
@@ -901,41 +945,52 @@ pub struct MachineLoadOperatorTest_ParameterIsCorrect_Test_vtable {
 pub static MachineLoadOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
     rt::VTable<MachineLoadOperatorTest_ParameterIsCorrect_Test_vtable>,
     rt::VTable<WithParamInterface_vtable<tuple_ce01>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MachineLoadOperatorTest_ParameterIsCorrect_Test_vtable {
-            destroy: MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor,
-            delete: |p0| unsafe {
-                MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: MachineLoadOperatorTest_ParameterIsCorrect_Test_vtable {
+                destroy: MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor,
+                delete: |p0| unsafe {
+                    MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+                TestBody: MachineLoadOperatorTest_ParameterIsCorrect_Test::TestBody,
+                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MachineLoadOperatorTest_ParameterIsCorrect_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -120,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<tuple_ce01> {
-            destroy: |p0| unsafe {
-                MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_ParameterIsCorrect_Test
-                )
+        rt::VTable {
+            offset_to_top: -(offset_of!(
+                MachineLoadOperatorTest_ParameterIsCorrect_Test,
+                base.base_WithParamInterface_3ae1
+            ) as isize),
+            type_info: std::ptr::null(),
+            slots: WithParamInterface_vtable::<tuple_ce01> {
+                destroy: |p0| unsafe {
+                    MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        MachineLoadOperatorTest_ParameterIsCorrect_Test,
+                        base.base_WithParamInterface_3ae1
+                    ))
+                        as *mut MachineLoadOperatorTest_ParameterIsCorrect_Test)
+                },
+                delete: |p0| unsafe {
+                    MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                        MachineLoadOperatorTest_ParameterIsCorrect_Test,
+                        base.base_WithParamInterface_3ae1
+                    ))
+                        as *mut MachineLoadOperatorTest_ParameterIsCorrect_Test);
+                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                        MachineLoadOperatorTest_ParameterIsCorrect_Test,
+                        base.base_WithParamInterface_3ae1
+                    )) as *mut rt::c_void);
+                },
+                _of: std::marker::PhantomData,
             },
-            delete: |p0| unsafe {
-                MachineLoadOperatorTest_ParameterIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineLoadOperatorTest_ParameterIsCorrect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
         },
-    },
-));
+    ));
 
 impl MachineLoadOperatorTest_ParameterIsCorrect_Test {
     #[inline]
@@ -1167,15 +1222,24 @@ pub static MachineStoreOperatorTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(MachineStoreOperatorTest, base.base_WithParamInterface_0b51) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest)
+                MachineStoreOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MachineStoreOperatorTest, base.base_WithParamInterface_0b51))
+                        as *mut MachineStoreOperatorTest,
+                )
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTest::dtor((p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest);
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineStoreOperatorTest::dtor(
+                    (p0 as *mut u8).sub(offset_of!(MachineStoreOperatorTest, base.base_WithParamInterface_0b51))
+                        as *mut MachineStoreOperatorTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(MachineStoreOperatorTest, base.base_WithParamInterface_0b51))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -1244,19 +1308,29 @@ pub static MachineStoreOperatorTest_InstancesAreGloballyShared_Test_VTABLE: rt::
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            MachineStoreOperatorTest_InstancesAreGloballyShared_Test,
+            base.base.base_WithParamInterface_0b51
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_InstancesAreGloballyShared_Test
-                )
+                MachineStoreOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_InstancesAreGloballyShared_Test)
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTest_InstancesAreGloballyShared_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_InstancesAreGloballyShared_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineStoreOperatorTest_InstancesAreGloballyShared_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_InstancesAreGloballyShared_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_InstancesAreGloballyShared_Test,
+                    base.base.base_WithParamInterface_0b51
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1410,19 +1484,29 @@ pub static MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test_VTABLE: rt::Co
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test,
+            base.base.base_WithParamInterface_0b51
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test
-                )
+                MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test)
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test,
+                    base.base.base_WithParamInterface_0b51
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1724,19 +1808,29 @@ pub static MachineStoreOperatorTest_OpcodeIsCorrect_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            MachineStoreOperatorTest_OpcodeIsCorrect_Test,
+            base.base.base_WithParamInterface_0b51
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_OpcodeIsCorrect_Test
-                )
+                MachineStoreOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_OpcodeIsCorrect_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_OpcodeIsCorrect_Test)
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTest_OpcodeIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_OpcodeIsCorrect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineStoreOperatorTest_OpcodeIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_OpcodeIsCorrect_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_OpcodeIsCorrect_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_OpcodeIsCorrect_Test,
+                    base.base.base_WithParamInterface_0b51
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -1876,19 +1970,29 @@ pub static MachineStoreOperatorTest_ParameterIsCorrect_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -120,
+        offset_to_top: -(offset_of!(
+            MachineStoreOperatorTest_ParameterIsCorrect_Test,
+            base.base.base_WithParamInterface_0b51
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<tuple_d5eb> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTest_ParameterIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_ParameterIsCorrect_Test
-                )
+                MachineStoreOperatorTest_ParameterIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_ParameterIsCorrect_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_ParameterIsCorrect_Test)
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTest_ParameterIsCorrect_Test::dtor(
-                    (p0 as *mut u8).sub(120) as *mut MachineStoreOperatorTest_ParameterIsCorrect_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(120) as *mut rt::c_void);
+                MachineStoreOperatorTest_ParameterIsCorrect_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_ParameterIsCorrect_Test,
+                    base.base.base_WithParamInterface_0b51
+                ))
+                    as *mut MachineStoreOperatorTest_ParameterIsCorrect_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    MachineStoreOperatorTest_ParameterIsCorrect_Test,
+                    base.base.base_WithParamInterface_0b51
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2930,9 +3034,9 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"machine_rep1".as_ptr() as *const [i8; 13],
+                                        rt::literal(b"machine_rep1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 machine_rep1,
                             ),
@@ -2969,9 +3073,9 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                                                 Message::ctor(t_2.p());
                                                                 t_2.live()
                                                             },
-                                                            c"machine_rep2".as_ptr() as *const [i8; 13],
+                                                            rt::literal(b"machine_rep2\0"),
                                                         ),
-                                                        c" = ".as_ptr() as *const [i8; 4],
+                                                        rt::literal(b" = \0"),
                                                     ),
                                                     machine_rep2,
                                                 ),
@@ -2992,7 +3096,7 @@ impl MachinePureOperatorTest_PureOperators_Test {
                                                                 ScopedTrace::ctor_Message(gtest_trace_270, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 270, Message::op_shl_PureOperator(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<4>({
                                                                     Message::ctor(t_3.p());
                                                                     t_3.live()
-                                                                }, c"pop".as_ptr() as *const [i8; 4]), c" = ".as_ptr() as *const [i8; 4]), &raw const pop));
+                                                                }, rt::literal(b"pop\0")), rt::literal(b" = \0")), &raw const pop));
                                                             }
                                                             let _gtest_trace_270 = rt::guard(gtest_trace_270);
                                                             while !pop_done {
@@ -3372,9 +3476,9 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"pop".as_ptr() as *const [i8; 4],
+                                        rt::literal(b"pop\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const pop,
                             ),
@@ -3400,9 +3504,9 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"machine_rep1".as_ptr() as *const [i8; 13],
+                                                        rt::literal(b"machine_rep1\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 machine_rep1,
                                             ),
@@ -3423,7 +3527,7 @@ impl MachineOptionalOperatorTest_OptionalOperators_Test {
                                                             ScopedTrace::ctor_Message(gtest_trace_330, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 330, Message::op_shl_MachineRepresentation(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<13>({
                                                                 Message::ctor(t_3.p());
                                                                 t_3.live()
-                                                            }, c"machine_rep2".as_ptr() as *const [i8; 13]), c" = ".as_ptr() as *const [i8; 4]), machine_rep2));
+                                                            }, rt::literal(b"machine_rep2\0")), rt::literal(b" = \0")), machine_rep2));
                                                         }
                                                         let _gtest_trace_330 = rt::guard(gtest_trace_330);
                                                         while !machine_rep2_done {

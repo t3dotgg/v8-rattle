@@ -21,7 +21,7 @@ use crate::opaque::ClearRecordedSlotsTag;
 use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u8, BitField_bool_2_1_u8};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::Stack_StackSlot;
-use crate::src::base::small_vector::{SmallVector_GCRootsProvider_ptr_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::common::globals::{AllocationAlignment, AllocationHint, AllocationType, ThreadKind, thread_kind};
@@ -36,7 +36,9 @@ use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult};
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::collection_barrier::{CollectionBarrier, CollectionBarrier_AwaitCollectionBackground_Lambda};
-use crate::src::heap::gc_callbacks::{GCCallbacksInSafepoint, GCCallbacksInSafepoint_GCType, GCRootsProvider_vtable};
+use crate::src::heap::gc_callbacks::{
+    GCCallbacksInSafepoint, GCCallbacksInSafepoint_GCType, GCRootsProvider, GCRootsProvider_vtable,
+};
 use crate::src::heap::gc_tracer::{GCTracer_Scope, GCTracer_Scope_ScopeId};
 use crate::src::heap::heap::{Heap, IgnoreLocalGCRequests};
 use crate::src::heap::heap_allocator::HeapAllocator;
@@ -1528,7 +1530,9 @@ impl LocalHeap {
         (*this).marking_barrier_ = unique_ptr_MarkingBarrier::new_157();
         (*this).boostable_priority_ = unique_ptr_ScopedBoostablePriority::new_157();
         (*this).gc_epilogue_callbacks_ = GCCallbacksInSafepoint::new();
-        SmallVector_GCRootsProvider_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).roots_providers_);
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(
+            &raw mut (*this).roots_providers_,
+        );
         HeapAllocator::ctor(&raw mut (*this).heap_allocator_, this);
         (*this).saved_marking_barrier_ = std::ptr::null_mut::<MarkingBarrier>();
         Stack::ctor(&raw mut (*this).stack_);
@@ -1614,7 +1618,7 @@ impl LocalHeap {
         );
         Stack::dtor(&raw mut (*this).stack_);
         HeapAllocator::dtor(&raw mut (*this).heap_allocator_);
-        SmallVector_GCRootsProvider_ptr_4::base_dtor_3888b(&raw mut (*this).roots_providers_);
+        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::base_dtor_3888b(&raw mut (*this).roots_providers_);
         GCCallbacksInSafepoint::dtor(&raw mut (*this).gc_epilogue_callbacks_);
         unique_ptr_ScopedBoostablePriority::__Cr_dtor_87555(&raw mut (*this).boostable_priority_);
         unique_ptr_MarkingBarrier::__Cr_dtor_61800(&raw mut (*this).marking_barrier_);
@@ -1947,8 +1951,8 @@ impl LocalHeap {
     pub unsafe fn Iterate(this: *mut Self, visitor: *mut RootVisitor) {
         LocalHandles::Iterate((*this).handles_.op_arrow(), visitor);
         for provider in rt::values(
-            SmallVector_GCRootsProvider_ptr_4::begin(&raw mut (*this).roots_providers_),
-            SmallVector_GCRootsProvider_ptr_4::end(&raw mut (*this).roots_providers_),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::begin(&raw mut (*this).roots_providers_),
+            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::end(&raw mut (*this).roots_providers_),
         ) {
             ((**(provider as *const *const GCRootsProvider_vtable)).Iterate)(provider, visitor);
         }
@@ -1995,7 +1999,7 @@ pub struct LocalHeap {
     pub marking_barrier_: unique_ptr_MarkingBarrier,
     pub boostable_priority_: unique_ptr_ScopedBoostablePriority,
     pub gc_epilogue_callbacks_: GCCallbacksInSafepoint,
-    pub roots_providers_: SmallVector_GCRootsProvider_ptr_4,
+    pub roots_providers_: base_SmallVector_fb147<*mut GCRootsProvider, 4>,
     pub heap_allocator_: HeapAllocator,
     pub saved_marking_barrier_: *mut MarkingBarrier,
     /// Stack information for the thread using this local heap.

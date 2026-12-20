@@ -51,7 +51,7 @@ impl __split_buffer_size_layout_5f7f {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_5264(
-            this as *mut allocator<TryExecuteBundle_ExecutionItem>,
+            &raw mut (*this).__front_cap_ as *mut allocator<TryExecuteBundle_ExecutionItem>,
             *__first,
             last,
             new_begin,
@@ -74,7 +74,7 @@ impl __split_buffer_size_layout_89b6 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_7cd9(
-            this as *mut allocator<pair_Global_String__Global_Module>,
+            &raw mut (*this).__front_cap_ as *mut allocator<pair_Global_String__Global_Module>,
             *__first,
             last,
             new_begin,
@@ -97,7 +97,7 @@ impl __split_buffer_size_layout_7a5a {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_3945(
-            this as *mut allocator<tuple_Global_Promise_67ea>,
+            &raw mut (*this).__front_cap_ as *mut allocator<tuple_Global_Promise_67ea>,
             *__first,
             last,
             new_begin,
@@ -119,7 +119,12 @@ impl __split_buffer_size_layout_a3cf {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_d7f3(this as *mut allocator<BundlePart>, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_d7f3(
+            &raw mut (*this).__front_cap_ as *mut allocator<BundlePart>,
+            *__first,
+            last,
+            new_begin,
+        );
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -138,7 +143,7 @@ impl __split_buffer_size_layout_d764 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_allocator_Realm_Realm_ptr(
-            this as *mut allocator<Realm>,
+            &raw mut (*this).__front_cap_ as *mut allocator<Realm>,
             *__first,
             last,
             new_begin,

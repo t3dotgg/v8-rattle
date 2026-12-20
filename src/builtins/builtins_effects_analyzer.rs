@@ -130,9 +130,9 @@ impl BuiltinsEffectsAnalyzer {
                         op_shl_char_traits_i8_i8_ptr(
                             out as *mut ostream,
                             if (*effects).can_allocate == builtin_allocate_effect::kYes {
-                                c"    true,  // ".as_ptr() as *const [i8; 15]
+                                rt::literal(b"    true,  // \0")
                             } else {
-                                c"    false, // ".as_ptr() as *const [i8; 15]
+                                rt::literal(b"    false, // \0")
                             } as *const i8,
                         ),
                         Builtins::name(id as Builtin),

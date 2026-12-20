@@ -877,7 +877,7 @@ impl WorkListTest_SegmentIsFull_Test {
                 segment.__Cr_op_arrow_const_84ff0(),
                 std::ptr::null_mut::<SomeObject>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1102,7 +1102,7 @@ impl WorkListTest_SegmentClear_Test {
                 segment.__Cr_op_arrow_const_84ff0(),
                 std::ptr::null_mut::<SomeObject>(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

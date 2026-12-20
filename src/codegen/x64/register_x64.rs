@@ -64,6 +64,8 @@ impl TaggedRegister {
     pub unsafe fn reg(this: *mut Self) -> Register { (*this).reg_ }
 }
 
+const _: () = assert!(size_of::<Register>() <= size_of::<i32>(), "Register can efficiently be passed by value");
+
 /// Assign |source| value to |no_reg| and return the |source|'s previous value.
 #[inline]
 pub unsafe fn ReassignRegister_XMMRegister(source: *mut XMMRegister) -> XMMRegister {
@@ -163,6 +165,8 @@ impl XMMRegister {
     pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::<Self>::new(code) } }
 }
 
+const _: () = assert!(size_of::<XMMRegister>() <= size_of::<i32>(), "XMMRegister can efficiently be passed by value");
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct YMMRegister {
@@ -185,6 +189,8 @@ impl YMMRegister {
     #[inline]
     pub unsafe fn new(code: i32) -> Self { Self { base: XMMRegister::new(code) } }
 }
+
+const _: () = assert!(size_of::<YMMRegister>() <= size_of::<i32>(), "YMMRegister can efficiently be passed by value");
 
 pub const xmm0: XMMRegister =
     XMMRegister { base: RegisterBase::<XMMRegister> { reg_code_: 0, _of: std::marker::PhantomData } };

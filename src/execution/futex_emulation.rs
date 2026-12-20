@@ -20,7 +20,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_Task_abff1, op_eq, unique_ptr_AsyncState,
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_05b6f, __Cr_source_location___impl_value_2a6d7,
     __Cr_source_location___impl_value_a912e, source_location,
@@ -71,6 +71,7 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::objects::tagged_field::TaggedField;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, CancelableTaskManager, try_abort_result};
+use rt::offset_of;
 
 /// A {FutexWaitList} manages all contexts waiting (synchronously or
 /// asynchronously) on any address.
@@ -174,17 +175,17 @@ pub struct FutexWaitList_HeadAndTail {
 }
 
 /// {GetWaitList} returns the lazily initialized global wait list.
-pub static GetWaitList_object: rt::Global<LeakyObject<FutexWaitList, 520>> = rt::Global::zeroed();
+pub static GetWaitList_object: rt::Global<LeakyObject<FutexWaitList>> = rt::Global::zeroed();
 
 pub static GetWaitList_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetWaitList() -> *mut FutexWaitList {
     // {GetWaitList} returns the lazily initialized global wait list.
     if GetWaitList_object_guard.begin() {
-        LeakyObject::<FutexWaitList, 520>::base_ctor_233_6658a(GetWaitList_object.p());
+        LeakyObject::<FutexWaitList>::base_ctor_233_6658a(GetWaitList_object.p());
         GetWaitList_object_guard.end();
     }
-    LeakyObject::<FutexWaitList, 520>::base_get_79fc9(GetWaitList_object.p())
+    LeakyObject::<FutexWaitList>::base_get_79fc9(GetWaitList_object.p())
 }
 
 impl FutexWaitListNode {
@@ -251,17 +252,27 @@ pub static ResolveAsyncWaiterPromisesTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                ResolveAsyncWaiterPromisesTask::dtor((p0 as *mut u8).sub(32) as *mut ResolveAsyncWaiterPromisesTask)
+                ResolveAsyncWaiterPromisesTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_Task))
+                        as *mut ResolveAsyncWaiterPromisesTask,
+                )
             },
             delete: |p0| unsafe {
-                ResolveAsyncWaiterPromisesTask::dtor((p0 as *mut u8).sub(32) as *mut ResolveAsyncWaiterPromisesTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                ResolveAsyncWaiterPromisesTask::dtor(
+                    (p0 as *mut u8).sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_Task))
+                        as *mut ResolveAsyncWaiterPromisesTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -317,17 +328,23 @@ pub static AsyncWaiterTimeoutTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(AsyncWaiterTimeoutTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                AsyncWaiterTimeoutTask::dtor((p0 as *mut u8).sub(32) as *mut AsyncWaiterTimeoutTask)
+                AsyncWaiterTimeoutTask::dtor((p0 as *mut u8).sub(offset_of!(AsyncWaiterTimeoutTask, base.base_Task))
+                    as *mut AsyncWaiterTimeoutTask)
             },
             delete: |p0| unsafe {
-                AsyncWaiterTimeoutTask::dtor((p0 as *mut u8).sub(32) as *mut AsyncWaiterTimeoutTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                AsyncWaiterTimeoutTask::dtor((p0 as *mut u8).sub(offset_of!(AsyncWaiterTimeoutTask, base.base_Task))
+                    as *mut AsyncWaiterTimeoutTask);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(AsyncWaiterTimeoutTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -401,19 +418,17 @@ impl FutexEmulation {
 
 impl FutexWaitList {
     pub unsafe fn AddNode(this: *mut Self, node: *mut FutexWaitListNode) {
-        let mut parts = SmallMap_e939::insert(
+        let pair { first: it, second: inserted } = SmallMap_e939::insert(
             &raw mut (*this).location_lists_,
             &pair::<*mut rt::c_void, FutexWaitList_HeadAndTail>::__Cr_new_T_T_155_a811d(
                 (*node).wait_location_,
                 FutexWaitList_HeadAndTail { head: node, tail: node },
             ),
         );
-        let it = __Cr_get_T_610_8d36b::<SmallMap_e939_iterator, bool>(&raw mut parts);
-        let inserted = __Cr_get_T_610_04e97::<SmallMap_e939_iterator, bool>(&raw mut parts);
-        if !*inserted {
-            (*(*SmallMap_e939_iterator::base_op_arrow_const_945fd(it)).second.tail).next_ = node;
-            (*node).prev_ = (*SmallMap_e939_iterator::base_op_arrow_const_945fd(it)).second.tail;
-            (*SmallMap_e939_iterator::base_op_arrow_const_945fd(it)).second.tail = node;
+        if !inserted {
+            (*(*SmallMap_e939_iterator::base_op_arrow_const_945fd(&raw const it)).second.tail).next_ = node;
+            (*node).prev_ = (*SmallMap_e939_iterator::base_op_arrow_const_945fd(&raw const it)).second.tail;
+            (*SmallMap_e939_iterator::base_op_arrow_const_945fd(&raw const it)).second.tail = node;
         }
         Self::Verify(this);
     }
@@ -1793,7 +1808,7 @@ impl FutexEmulation {
                 }
                 node = next_node;
                 if num_waiters_to_wake != Self::kWakeAll {
-                    num_waiters_to_wake = num_waiters_to_wake.wrapping_sub(1);
+                    num_waiters_to_wake -= 1;
                 }
                 num_waiters_woken = num_waiters_woken.wrapping_add(1);
                 continue;
@@ -1850,7 +1865,7 @@ impl FutexEmulation {
             ConditionVariable::NotifyOne(&raw mut (*node).cond_);
             node = (*node).next_;
             if num_waiters_to_wake != Self::kWakeAll {
-                num_waiters_to_wake = num_waiters_to_wake.wrapping_sub(1);
+                num_waiters_to_wake -= 1;
             }
             num_waiters_woken = num_waiters_woken.wrapping_add(1);
         }
@@ -1895,11 +1910,7 @@ impl FutexEmulation {
                 ),
                 isolate,
             );
-            OrderedHashTable::<OrderedHashSet, 1>::Delete::<
-                { OrderedHashSet::kPrefixSize },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kChainOffset_5f96b },
-                { OrderedHashTable::<OrderedHashSet, 1>::internal_kEntrySize_730b9 },
-            >(
+            OrderedHashTable::<OrderedHashSet, 1>::Delete_Tagged_OrderedHashSet(
                 isolate,
                 promises.internal_op_deref_const_6bcd5(),
                 Tagged_Object::new_TaggedImpl_1_usize(promise.internal_op_deref_const_6bcd5().base.base),

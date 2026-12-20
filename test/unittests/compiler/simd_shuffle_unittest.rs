@@ -15,16 +15,12 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_bd9a, unique_ptr_be9f, unique_ptr_c131, unique_ptr_db66, unique_ptr_e6af,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_CanonicalShuffle_d4ca, pair_CanonicalShuffle_d4f0,
-};
+use crate::lib::__utility::pair::{pair_CanonicalShuffle_d4ca, pair_CanonicalShuffle_d4f0};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::tuple_i32_i32_i32_i32;
-use crate::src::compiler::backend::simd_shuffle::{
-    SimdShuffle, SimdShuffle_CanonicalShuffle, simd_shuffle_canonical_shuffle,
-};
+use crate::src::compiler::backend::simd_shuffle::{SimdShuffle, simd_shuffle_canonical_shuffle};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::ElementsAre_i32_i32_i32_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SimdShuffleTest;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
@@ -92,7 +88,7 @@ impl SimdShuffleTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdShuffleTest_TestShuffle<const Size: i32, const N: usize = 16> {
+pub struct SimdShuffleTest_TestShuffle<const Size: i32, const N: usize> {
     pub non_canonical: __Cr_array_b7f31<u8, N>,
     pub canonical: __Cr_array_b7f31<u8, N>,
     pub needs_swap: bool,
@@ -282,7 +278,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         // Non-canonical identity requires a swap.
         // General shuffle, canonical is unchanged.
         // Non-canonical shuffle requires a swap.
-        let mut test_shuffles: [SimdShuffleTest_TestShuffle<16>; 4] = [
+        let mut test_shuffles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
             SimdShuffleTest_TestShuffle::<16, 16> {
                 non_canonical: __Cr_array_b7f31::<u8, 16> {
                     __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -326,7 +322,8 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_shuffles) {
-            let mut shuffle = (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).non_canonical;
+            let mut shuffle =
+                (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
                 !kInputsEqual,
                 &raw mut shuffle,
@@ -340,7 +337,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"shuffle".as_ptr(),
                     c"test_shuffles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).canonical,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).canonical,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -367,7 +364,8 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_shuffles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).needs_swap,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
+                        .needs_swap,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -394,7 +392,8 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_shuffles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).is_swizzle,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
+                        .is_swizzle,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -414,14 +413,14 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Test canonicalization when inputs are equal (explicit swizzle).
         // Identity is canonical.
         // Non-canonical identity requires a swap.
         // Canonicalized to swizzle.
         // Canonicalized to swizzle.
-        let mut test_swizzles: [SimdShuffleTest_TestShuffle<16>; 4] = [
+        let mut test_swizzles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
             SimdShuffleTest_TestShuffle::<16, 16> {
                 non_canonical: __Cr_array_b7f31::<u8, 16> {
                     __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -461,7 +460,8 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_swizzles) {
-            let mut shuffle = (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).non_canonical;
+            let mut shuffle =
+                (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
                 kInputsEqual,
                 &raw mut shuffle,
@@ -475,7 +475,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"shuffle".as_ptr(),
                     c"test_swizzles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).canonical,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).canonical,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -502,7 +502,8 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_swizzles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).needs_swap,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
+                        .needs_swap,
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -529,7 +530,8 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_swizzles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).is_swizzle,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
+                        .is_swizzle,
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -549,7 +551,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -779,7 +781,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Test canonicalization when inputs are equal (explicit swizzle).
         // Identity is canonical.
@@ -917,7 +919,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -8194,8 +8196,8 @@ impl SimdShuffleTest_CanonicalMatchers_Test {
         );
         while !__Cr_op_eq_T_T_1f82b::<pair_CanonicalShuffle_d4f0>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let canonical = __Cr_get_T_604_b0417::<SimdShuffle_CanonicalShuffle, __Cr_array_b7f31<u8, 16>>(parts);
-            let shuffle = __Cr_get_T_604_94f2d::<SimdShuffle_CanonicalShuffle, __Cr_array_b7f31<u8, 16>>(parts);
+            let canonical = &raw const (*parts).first;
+            let shuffle = &raw const (*parts).second;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
@@ -9281,7 +9283,7 @@ impl SimdShufflePackTest_Pack16Lanes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut arr: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-        let mut imms: [u32; 4] = [0, 0, 0, 0];
+        let mut imms: [u32; 4] = [0; 4];
         SimdShuffle::Pack16Lanes(&raw mut imms as *mut u32, &raw mut arr as *const u8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);

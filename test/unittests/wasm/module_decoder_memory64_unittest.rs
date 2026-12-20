@@ -97,7 +97,7 @@ impl Memory64DecodingTest {
     ) -> shared_ptr<WasmModule, *const WasmModule> {
         // Add the wasm magic and version number automatically.
         rt::local!(module_bytes, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(
+        vector_JsType::__Cr_ctor_T_25fe7(
             module_bytes,
             initializer_list::<u8> {
                 __begin_: &[
@@ -240,9 +240,9 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                 __begin_: &[
                     kMemorySectionCode as u8,
                     4,
-                    (1i32 & ((1 << 7) - 1)) as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
                     kMemory64NoMaximum,
-                    ((5i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                     ((5i32 >> 7) & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 6] as *const u8,
                 __size_: 6,
@@ -416,11 +416,11 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     __begin_: &[
                         kMemorySectionCode as u8,
                         6,
-                        (1i32 & ((1 << 7) - 1)) as u8,
+                        1 & (1u8 << 7).wrapping_sub(1),
                         kMemory64WithMaximum,
-                        ((7i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         ((7i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        ((47i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                        (47 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         ((47i32 >> 7) & ((1 << 7) - 1)) as u8,
                     ] as *const [u8; 8] as *const u8,
                     __size_: 8,
@@ -622,9 +622,9 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     __begin_: &[
                         kMemorySectionCode as u8,
                         12,
-                        (1i32 & ((1 << 7) - 1)) as u8,
+                        1 & (1u8 << 7).wrapping_sub(1),
                         kMemory64NoMaximum,
-                        ((2usize & ((1 << 7) - 1)) | 0x80) as u8,
+                        (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -807,9 +807,9 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     __begin_: &[
                         kMemorySectionCode as u8,
                         22u8,
-                        (1i32 & ((1 << 7) - 1)) as u8,
+                        1 & (1u8 << 7).wrapping_sub(1),
                         kMemory64WithMaximum,
-                        ((2usize & ((1 << 7) - 1)) | 0x80) as u8,
+                        (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -819,7 +819,7 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                         (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((2usize >> 63) & ((1 << 7) - 1)) as u8,
-                        ((6usize & ((1 << 7) - 1)) | 0x80) as u8,
+                        (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                         (((6usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((6usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((6usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,

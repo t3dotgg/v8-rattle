@@ -793,7 +793,7 @@ impl WasmCapiTest_Reflect_Test {
             } else {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

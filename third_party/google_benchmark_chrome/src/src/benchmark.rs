@@ -341,8 +341,8 @@ impl State {
         (*this).manager_ = manager;
         (*this).perf_counters_measurement_ = perf_counters_measurement;
         (*this).profiler_manager_ = profiler_manager;
-        op_shl::<35>(GetNullLogInstance(), c"At least one iteration must be run".as_ptr() as *const [i8; 35]);
-        op_shl::<39>(GetNullLogInstance(), c"thread_index must be less than threads".as_ptr() as *const [i8; 39]);
+        op_shl::<35>(GetNullLogInstance(), rt::literal(b"At least one iteration must be run\0"));
+        op_shl::<39>(GetNullLogInstance(), rt::literal(b"thread_index must be less than threads\0"));
         // Add counters with correct flag now.  If added with `counters[name]` in
         // `PauseTiming`, a new `Counter` will be inserted the first time, which
         // won't have the flag.  Inserting them now also reduces the allocations
@@ -373,7 +373,7 @@ impl State {
                     CheckHandler::ctor(t_1.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"reinterpret_cast<const char*>(&skipped_) - reinterpret_cast<const char*>(this) <= 64 - static_cast<std::ptrdiff_t>(sizeof(skipped_))".as_ptr(), __size_: 132, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"../../third_party/google_benchmark_chrome/src/src/benchmark.cc".as_ptr(), __size_: 62, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(c"State".as_ptr()), 234);
                     CheckHandler::GetLog(t_1.live())
                 },
-                c"the commonly accessed members of State must fit in the first cache line".as_ptr() as *const [i8; 72],
+                rt::literal(b"the commonly accessed members of State must fit in the first cache line\0"),
             );
         }
     }
@@ -388,7 +388,7 @@ impl State {
             let mut measurements = vector_pair_string_f64::new();
             let _measurements = rt::guard(&raw mut measurements);
             if !PerfCountersMeasurement::Stop((*this).perf_counters_measurement_, &raw mut measurements) {
-                op_shl::<37>(GetNullLogInstance(), c"Perf counters read the value failed.".as_ptr() as *const [i8; 37]);
+                op_shl::<37>(GetNullLogInstance(), rt::literal(b"Perf counters read the value failed.\0"));
             }
             for name_and_measurement in rt::each(
                 vector_pair_string_f64::begin(&raw mut measurements).__i_,
@@ -650,7 +650,7 @@ pub unsafe fn RunBenchmarks(
         // The use of performance counters with threads would be unintuitive for
         // the average user so we need to warn them about this case
         if benchmarks_with_threads > 0 && PerfCountersMeasurement::num_counters(perfcounters) > 0 {
-            op_shl::<107>(op_shl_usize(op_shl::<30>(op_shl_i32(op_shl::<25>(GetErrorLogInstance(), c"***WARNING*** There are ".as_ptr() as *const [i8; 25]), &raw const benchmarks_with_threads), c" benchmarks with threads and ".as_ptr() as *const [i8; 30]), &PerfCountersMeasurement::num_counters(perfcounters)), c" performance counters were requested. Beware counters will reflect the combined usage across all threads.\n".as_ptr() as *const [i8; 107]);
+            op_shl::<107>(op_shl_usize(op_shl::<30>(op_shl_i32(op_shl::<25>(GetErrorLogInstance(), rt::literal(b"***WARNING*** There are \0")), &raw const benchmarks_with_threads), rt::literal(b" benchmarks with threads and \0")), &PerfCountersMeasurement::num_counters(perfcounters)), rt::literal(b" performance counters were requested. Beware counters will reflect the combined usage across all threads.\n\0"));
         }
         let mut repetition_indices = vector_ElementOfImplCorpusType::new();
         let _repetition_indices = rt::guard(&raw mut repetition_indices);

@@ -25,12 +25,12 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, EqualElement_5e64, EqualElement_FastTypeIdType_9acc, EqualElement_SnapshotScopeId_b327,
-    EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8, EqualElement_string_StringEq,
-    EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16, EqualElement_u8_equal_to_u8, HashElement_583b,
-    HashElement_Hash_DictionaryEntry_string_1_0, HashElement_Hash_FastTypeIdType_1_0,
-    HashElement_Hash_SnapshotScopeId_1_0, HashElement_Hash_u16_1_0, HashElement_Hash_u8_1_0,
-    HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, HashElement_StringHash_1_0,
+    EqualElement, EqualElement_0d02, EqualElement_5e64, EqualElement_FastTypeIdType_9acc,
+    EqualElement_SnapshotScopeId_b327, EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8,
+    EqualElement_string_StringEq, EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16,
+    EqualElement_u8_equal_to_u8, HashElement_583b, HashElement_Hash_DictionaryEntry_string_1_0,
+    HashElement_Hash_FastTypeIdType_1_0, HashElement_Hash_SnapshotScopeId_1_0, HashElement_Hash_u16_1_0,
+    HashElement_Hash_u8_1_0, HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, HashElement_StringHash_1_0,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
     hash_policy_traits, hash_policy_traits_0297, hash_policy_traits_0bb6, hash_policy_traits_357f,
@@ -164,6 +164,11 @@ impl hash_policy_traits_0297 {
 }
 
 impl hash_policy_traits_9e87 {
+    #[inline]
+    pub unsafe fn apply_d9f4(f: *mut EqualElement_0d02, ts: *mut DictionaryEntry<vector_JsType>) -> bool {
+        FlatHashSetPolicy::<DictionaryEntry<vector_JsType>>::apply_7db9(f, ts)
+    }
+
     #[inline]
     pub unsafe fn apply_4c89(f: *mut HashElement_583b, ts: *mut DictionaryEntry<vector_JsType>) -> usize {
         FlatHashSetPolicy::<DictionaryEntry<vector_JsType>>::apply_bc7f(f, ts)

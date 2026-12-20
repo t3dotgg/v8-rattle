@@ -79,11 +79,11 @@ pub unsafe fn __Cr_rbegin_T_50_96cbd<T: Copy>(
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_rbegin_T_50_4b6e1<T: Copy, const N: usize, const M: usize>(
-    __c: *mut base_SmallVector_fb147<T, N, M>,
+pub unsafe fn __Cr_rbegin_T_50_4b6e1<T: Copy, const N: usize>(
+    __c: *mut base_SmallVector_fb147<T, N>,
 ) -> reverse_iterator<*mut T> {
     // --------
-    base_SmallVector_fb147::<T, N, M>::rbegin(__c)
+    <base_SmallVector_fb147<T, N>>::rbegin(__c)
 }
 
 #[cfg(feature = "v8")]
@@ -183,11 +183,11 @@ pub unsafe fn __Cr_rend_T_64_7f7bb<T: Copy>(
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_rend_T_64_be621<T: Copy, const N: usize, const M: usize>(
-    __c: *mut base_SmallVector_fb147<T, N, M>,
+pub unsafe fn __Cr_rend_T_64_be621<T: Copy, const N: usize>(
+    __c: *mut base_SmallVector_fb147<T, N>,
 ) -> reverse_iterator<*mut T> {
     // --------
-    base_SmallVector_fb147::<T, N, M>::rend(__c)
+    <base_SmallVector_fb147<T, N>>::rend(__c)
 }
 
 #[cfg(feature = "v8")]

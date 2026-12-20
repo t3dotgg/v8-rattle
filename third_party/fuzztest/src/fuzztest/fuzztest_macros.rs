@@ -46,6 +46,7 @@ use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::O
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::Runtime;
+use rt::offset_of;
 
 pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr<basic_string<i8>>, entry: basic_string_view<i8, char_traits_i8>) {
     // We can't use absl::CUnescape directly on the string, because it assumes hex
@@ -255,28 +256,30 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
     path::ctor_string_view_void(fs_dir, dir, path::auto_format);
     let _fs_dir = rt::guard(fs_dir);
     {
-        rt::temp!(t_1, LogMessageFatal);
-        rt::temp!(t_2, basic_string<i8>);
-        if !is_directory(fs_dir) {
-            ctor_i8_ptr_i32_i8_ptr(
-                t_1.p(),
-                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                89,
-                c"std::filesystem::is_directory(fs_dir)".as_ptr(),
-            );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                LogMessage::op_shl_i8_array_ref::<18>(
-                    LogMessage::op_shl_i8_array_ref::<40>(
-                        LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+        {
+            rt::temp!(t_1, LogMessageFatal);
+            rt::temp!(t_2, basic_string<i8>);
+            if !is_directory(fs_dir) {
+                ctor_i8_ptr_i32_i8_ptr(
+                    t_1.p(),
+                    c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
+                    89,
+                    c"std::filesystem::is_directory(fs_dir)".as_ptr(),
+                );
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
+                    LogMessage::op_shl_i8_array_ref::<18>(
+                        LogMessage::op_shl_i8_array_ref::<40>(
+                            LogMessage::InternalStream(t_1.live() as *mut LogMessage),
+                            rt::literal(b"[Failed precondition] Incorrect usage: \0"),
+                        ),
+                        rt::literal(b"Not a directory: \0"),
                     ),
-                    c"Not a directory: ".as_ptr() as *const [i8; 18],
-                ),
-                {
-                    path::string(t_2.p(), fs_dir);
-                    t_2.live()
-                },
-            ));
+                    {
+                        path::string(t_2.p(), fs_dir);
+                        t_2.live()
+                    },
+                ));
+            }
         }
     }
     {
@@ -324,9 +327,9 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                             LogMessage::op_shl_i8_array_ref::<25>(
                                 LogMessage::op_shl_i8_array_ref::<40>(
                                     LogMessage::InternalStream(t_4.live() as *mut LogMessage),
-                                    c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                    rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                                 ),
-                                c"Cannot read input file: ".as_ptr() as *const [i8; 25],
+                                rt::literal(b"Cannot read input file: \0"),
                             ),
                             {
                                 path::string(t_5.p(), directory_entry::path(entry));
@@ -339,7 +342,7 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                 stringstream::ctor(buffer);
                 let _buffer = rt::guard(buffer);
                 ostream::op_shl_streambuf_ptr(
-                    (buffer as *mut u8).add(16) as *mut ostream,
+                    (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     ifstream::rdbuf(stream) as *mut streambuf,
                 );
                 {
@@ -458,7 +461,7 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr<vector_string>, text: basic_str
             }
             // Skip characters outside quotations.
             let entry = line.__Cr_substr_usize_usize_const_620df(
-                first_index.wrapping_add(1),
+                first_index + 1,
                 last_index.wrapping_sub(first_index).wrapping_sub(1),
             );
             rt::local!(parsed_entry, StatusOr<basic_string<i8>>);
@@ -550,9 +553,9 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: b
                 LogMessage::op_shl_i8_array_ref::<13>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Not a file: ".as_ptr() as *const [i8; 13],
+                    rt::literal(b"Not a file: \0"),
                 ),
                 dictionary_file,
             ));
@@ -578,9 +581,9 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: b
                 LogMessage::op_shl_i8_array_ref::<32>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_3.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"Error reading dictionary file: ".as_ptr() as *const [i8; 32],
+                    rt::literal(b"Error reading dictionary file: \0"),
                 ),
                 {
                     path::string(t_4.p(), fs_path);
@@ -593,7 +596,7 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: b
     stringstream::ctor(buffer);
     let _buffer = rt::guard(buffer);
     ostream::op_shl_streambuf_ptr(
-        (buffer as *mut u8).add(16) as *mut ostream,
+        (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         ifstream::rdbuf(stream) as *mut streambuf,
     );
     rt::local!(parsed_entries, StatusOr<vector_string>);
@@ -619,16 +622,16 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: b
                         LogMessage::op_shl_i8_array_ref::<33>(
                             LogMessage::op_shl_i8_array_ref::<40>(
                                 LogMessage::InternalStream(t_6.live() as *mut LogMessage),
-                                c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                             ),
-                            c"Could not parse dictionary file ".as_ptr() as *const [i8; 33],
+                            rt::literal(b"Could not parse dictionary file \0"),
                         ),
                         {
                             path::string(t_7.p(), fs_path);
                             t_7.live()
                         },
                     ),
-                    c": ".as_ptr() as *const [i8; 3],
+                    rt::literal(b": \0"),
                 ),
                 <StatusOr<vector_string>>::status_const(parsed_entries),
             ));

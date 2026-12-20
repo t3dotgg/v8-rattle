@@ -605,7 +605,7 @@ impl SegmentedTableBase {
         // If this check fails during snapshot generation increase the read-only
         // reservation part of the table.
         let _cmp = CmpLTImpl_usize_usize(
-            ((*this).read_only_segments_used_ as usize).wrapping_mul(Self::kSegmentSize),
+            (*this).read_only_segments_used_ as usize * Self::kSegmentSize,
             (*this).read_only_reservation_size_,
         );
         rt::check!(_cmp, V8_Fatal, c"read_only_segments_used_ * kSegmentSize < read_only_reservation_size_");

@@ -182,7 +182,7 @@ impl FormatConversionSpecImpl {
 
 #[inline]
 pub unsafe fn FormatConversionCharToConvInt(c: FormatConversionChar) -> usize {
-    1usize.wrapping_shl(1i32.wrapping_add(c as i32) as u32)
+    1usize.wrapping_shl((1 + c as i32) as u32)
 }
 
 /// Checks whether all the characters in `c` are contained in `set`

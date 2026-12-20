@@ -2273,7 +2273,7 @@ pub unsafe fn call_as_function(info: *const FunctionCallbackInfo<Value>) {
     if !Value::IsFunction(Local::<Value>::op_arrow(&raw const result)) {
         crate::include::v8_isolate::Isolate::ThrowError_i8_array_ref::<32, 32>(
             isolate,
-            c"Target function is not callable".as_ptr() as *const [i8; 32],
+            rt::literal(b"Target function is not callable\0"),
         );
         return;
     }
@@ -2782,15 +2782,14 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintGeneric(args: Arguments<0>, isolate: *
     if value_type != debug_print_value_type::kTagged {
         for i in 0..__RT_impl_Runtime_DebugPrintGeneric_kNum16BitChunks {
             value <<= 16;
-            if !IsSmi_Tagged_Object(args.op_index(2i32.wrapping_add(i))) {
+            if !IsSmi_Tagged_Object(args.op_index(2 + i)) {
                 if (*v8_flags.p()).fuzzing.to_bool() {
                     return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
                 } else {
                     V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsSmi(args[2 + i])".as_ptr()));
                 }
             }
-            let chunk = Cast_Smi_Object_Tagged(args.op_index(2i32.wrapping_add(i)), SourceLocation::CurrentIfDebug())
-                .value() as u32;
+            let chunk = Cast_Smi_Object_Tagged(args.op_index(2 + i), SourceLocation::CurrentIfDebug()).value() as u32;
             // We encode 16 bit per chunk only!
             if (chunk & 0xFFFF0000) != 0 {
                 if (*v8_flags.p()).fuzzing.to_bool() {
@@ -2898,7 +2897,7 @@ pub unsafe fn Runtime_DebugPrintWord(args_length: i32, args_object: *mut usize, 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_DebugPrintWord(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     // Args are: <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>, stream.
-    if args.length() != __RT_impl_Runtime_DebugPrintWord_kNum16BitChunks.wrapping_add(1) {
+    if args.length() != __RT_impl_Runtime_DebugPrintWord_kNum16BitChunks + 1 {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
         } else {
@@ -2976,7 +2975,7 @@ pub unsafe fn Runtime_DebugPrintFloat(args_length: i32, args_object: *mut usize,
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_DebugPrintFloat(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     // Args are: <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>, stream.
-    if args.length() != __RT_impl_Runtime_DebugPrintFloat_kNum16BitChunks.wrapping_add(1) {
+    if args.length() != __RT_impl_Runtime_DebugPrintFloat_kNum16BitChunks + 1 {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
         } else {
@@ -5076,7 +5075,7 @@ pub unsafe fn __RT_impl_Runtime_EnableCodeLoggingForTesting(
     // {true} on {is_listening_to_code_events()}. Feel free to add assertions to
     // any method to further test the code logging callbacks.
     if __RT_impl_Runtime_EnableCodeLoggingForTesting_noop_listener_guard.begin() {
-        LeakyObject::<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener, 8>::base_ctor_233_68d5a(
+        LeakyObject::<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener>::base_ctor_233_68d5a(
             __RT_impl_Runtime_EnableCodeLoggingForTesting_noop_listener.p(),
         );
         __RT_impl_Runtime_EnableCodeLoggingForTesting_noop_listener_guard.end();
@@ -5084,7 +5083,7 @@ pub unsafe fn __RT_impl_Runtime_EnableCodeLoggingForTesting(
     WasmEngine::EnableCodeLogging(GetWasmEngine(), isolate);
     Logger::AddListener(
         Isolate::logger(isolate),
-        LeakyObject::<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener, 8>::base_get_79fc9(
+        LeakyObject::<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener>::base_get_79fc9(
             __RT_impl_Runtime_EnableCodeLoggingForTesting_noop_listener.p(),
         ) as *mut LogEventListener,
     );
@@ -5401,7 +5400,7 @@ impl __RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener {
 }
 
 pub static __RT_impl_Runtime_EnableCodeLoggingForTesting_noop_listener: rt::Global<
-    LeakyObject<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener, 8>,
+    LeakyObject<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener>,
 > = rt::Global::zeroed();
 
 pub static __RT_impl_Runtime_EnableCodeLoggingForTesting_noop_listener_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -7032,7 +7031,7 @@ pub unsafe fn __RT_impl_Runtime_GetCodeCache(args: Arguments<0>, isolate: *mut I
         0,
         source_length,
     );
-    vector_JsType::__Cr_assign_T_T_319_c2439(
+    vector_JsType::__Cr_assign_T_T_319_87c73(
         &raw mut (*entry.op_arrow()).header_and_trusted_section,
         cache.begin(),
         untrusted_payload.begin(),

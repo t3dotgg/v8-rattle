@@ -20,6 +20,7 @@ use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{AddressSpaceReservation, OS, OS_MemoryPermission, os_memory_permission};
 use crate::src::base::region_allocator::{RegionAllocator, region_allocator_region_state};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use rt::offset_of;
 
 pub unsafe fn ToMemoryPermission(permissions: PagePermissions) -> OS_MemoryPermission {
     match permissions {
@@ -63,7 +64,11 @@ impl VirtualAddressSpace {
             usize::MAX,
             page_permissions::kReadWriteExecute,
         );
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 44usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(VirtualAddressSpaceBase, base.max_page_permissions_) + size_of::<PagePermissions>(),
+        );
         (*this).base.base.vptr = &raw const VirtualAddressSpace_VTABLE.0.0.slots as *const rt::Table;
     }
 

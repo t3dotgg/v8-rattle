@@ -3773,7 +3773,7 @@ impl ThreadTerminationTest_TerminateConsole_Test {
             let _inner_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"console".as_ptr() as *const [i8; 8],
+                rt::literal(b"console\0"),
                 new_string_type::kInternalized,
             );
             let console = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -4052,7 +4052,7 @@ impl ThreadTerminationTest_TerminationClearArrayJoinStack_Test {
                     rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
                 let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    c"console".as_ptr() as *const [i8; 8],
+                    rt::literal(b"console\0"),
                     new_string_type::kInternalized,
                 );
                 let console = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(

@@ -404,9 +404,9 @@ pub unsafe fn __RT_impl_Runtime_ConstructInternalAggregateErrorHelper(
         *e_1 = DirectHandle::<Object>::new()
     });
     let num_message_args: i32 = 0;
-    while num_message_args < kMaxMessageArgs && args.length() > num_message_args.wrapping_add(1) {
+    while num_message_args < kMaxMessageArgs && args.length() > num_message_args + 1 {
         *(&raw mut message_args as *mut DirectHandle<Object>).offset(num_message_args as isize) =
-            DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(num_message_args.wrapping_add(1)));
+            DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(num_message_args + 1));
     }
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(if args.length() >= 5 {
         args.at::<Object>(4)

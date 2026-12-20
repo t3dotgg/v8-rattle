@@ -77,6 +77,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
+use rt::offset_of;
 
 pub const kMaxPageSize: usize = 16384;
 
@@ -880,7 +881,7 @@ impl OS_GetSharedLibraryAddresses_Test {
                 c"shared_library_addresses[0].library_path".as_ptr(),
                 c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"".as_ptr(),
                 &raw const (*vector_SharedLibraryAddress::op_index(shared_library_addresses, 0)).library_path,
-                c"/lib/x86_64-linux-gnu/libc-2.33.so".as_ptr() as *const [i8; 35],
+                rt::literal(b"/lib/x86_64-linux-gnu/libc-2.33.so\0"),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -934,7 +935,7 @@ impl OS_GetSharedLibraryAddresses_Test {
                 c"shared_library_addresses[1].library_path".as_ptr(),
                 c"\"/path/to/SomeApplication.apk\"".as_ptr(),
                 &raw const (*vector_SharedLibraryAddress::op_index(shared_library_addresses, 1)).library_path,
-                c"/path/to/SomeApplication.apk".as_ptr() as *const [i8; 29],
+                rt::literal(b"/path/to/SomeApplication.apk\0"),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1626,7 +1627,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                         );
                         t_15.live()
                     },
-                    c"r-xp".as_ptr() as *const [i8; 5],
+                    rt::literal(b"r-xp\0"),
                 );
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -1894,7 +1895,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                         );
                         t_44.live()
                     },
-                    c"r--p".as_ptr() as *const [i8; 5],
+                    rt::literal(b"r--p\0"),
                 );
             }
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -3180,39 +3181,44 @@ pub struct ThreadLocalStorageTest_vtable {
 pub static ThreadLocalStorageTest_VTABLE: rt::Const<(
     rt::VTable<ThreadLocalStorageTest_vtable>,
     rt::VTable<Test_vtable>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ThreadLocalStorageTest_vtable {
-            destroy: ThreadLocalStorageTest::dtor,
-            delete: |p0| unsafe {
-                ThreadLocalStorageTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots: ThreadLocalStorageTest_vtable {
+                destroy: ThreadLocalStorageTest::dtor,
+                delete: |p0| unsafe {
+                    ThreadLocalStorageTest::dtor(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                Run: ThreadLocalStorageTest::Run,
+                NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
+                Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
             },
-            Run: ThreadLocalStorageTest::Run,
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
         },
-    },
-    rt::VTable {
-        offset_to_top: -48,
-        type_info: std::ptr::null(),
-        slots: Test_vtable {
-            destroy: |p0| unsafe {
-                ThreadLocalStorageTest::dtor((p0 as *mut u8).sub(48) as *mut ThreadLocalStorageTest)
+        rt::VTable {
+            offset_to_top: -(offset_of!(ThreadLocalStorageTest, base_Test) as isize),
+            type_info: std::ptr::null(),
+            slots: Test_vtable {
+                destroy: |p0| unsafe {
+                    ThreadLocalStorageTest::dtor((p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest, base_Test))
+                        as *mut ThreadLocalStorageTest)
+                },
+                delete: |p0| unsafe {
+                    ThreadLocalStorageTest::dtor((p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest, base_Test))
+                        as *mut ThreadLocalStorageTest);
+                    rt::operator_delete(
+                        (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest, base_Test)) as *mut rt::c_void
+                    );
+                },
+                SetUp: |p0| unsafe { Test::SetUp(p0) },
+                TearDown: |p0| unsafe { Test::TearDown(p0) },
+                TestBody: |p0| rt::pure_virtual(),
+                Setup: |p0| unsafe { Test::Setup(p0) },
             },
-            delete: |p0| unsafe {
-                ThreadLocalStorageTest::dtor((p0 as *mut u8).sub(48) as *mut ThreadLocalStorageTest);
-                rt::operator_delete((p0 as *mut u8).sub(48) as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0) },
-            TearDown: |p0| unsafe { Test::TearDown(p0) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0) },
         },
-    },
-));
+    ));
 
 impl ThreadLocalStorageTest {
     #[inline]
@@ -3224,7 +3230,7 @@ impl ThreadLocalStorageTest {
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
             *(&raw mut (*this).keys_ as *mut i32).add(i) = Thread::CreateThreadLocalKey();
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3235,7 +3241,7 @@ impl ThreadLocalStorageTest {
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
             Thread::DeleteThreadLocalKey(*(&raw mut (*this).keys_ as *mut i32).add(i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Test::dtor(&raw mut (*this).base_Test);
         Thread::dtor(this as *mut Thread);
@@ -3250,12 +3256,12 @@ impl ThreadLocalStorageTest {
                 V8_Fatal,
                 c"!Thread::HasThreadLocal(keys_[i])"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
             Thread::SetThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i), Self::GetValue(i));
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
@@ -3264,7 +3270,7 @@ impl ThreadLocalStorageTest {
                 V8_Fatal,
                 c"Thread::HasThreadLocal(keys_[i])"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
@@ -3278,15 +3284,15 @@ impl ThreadLocalStorageTest {
                 Thread::GetExistingThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
             );
             rt::check!(_cmp, V8_Fatal, c"GetValue(i) == Thread::GetExistingThreadLocal(keys_[i])");
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
             Thread::SetThreadLocal(
                 *(&raw mut (*this).keys_ as *mut i32).add(i),
-                Self::GetValue(rt::len(&raw const (*this).keys_).wrapping_sub(i).wrapping_sub(1)),
+                Self::GetValue(rt::len(&raw const (*this).keys_) - i - 1),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
@@ -3295,12 +3301,12 @@ impl ThreadLocalStorageTest {
                 V8_Fatal,
                 c"Thread::HasThreadLocal(keys_[i])"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let mut i: usize = 0;
         while i < rt::len(&raw const (*this).keys_) {
             let _cmp = CmpEQImpl_void_ptr_void_ptr(
-                Self::GetValue(rt::len(&raw const (*this).keys_).wrapping_sub(i).wrapping_sub(1)),
+                Self::GetValue(rt::len(&raw const (*this).keys_) - i - 1),
                 Thread::GetThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
             );
             rt::check!(
@@ -3309,7 +3315,7 @@ impl ThreadLocalStorageTest {
                 c"GetValue((sizeof(ArraySizeHelper(keys_))) - i - 1) == Thread::GetThreadLocal(keys_[i])"
             );
             let _cmp = CmpEQImpl_void_ptr_void_ptr(
-                Self::GetValue(rt::len(&raw const (*this).keys_).wrapping_sub(i).wrapping_sub(1)),
+                Self::GetValue(rt::len(&raw const (*this).keys_) - i - 1),
                 Thread::GetExistingThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
             );
             rt::check!(
@@ -3317,7 +3323,7 @@ impl ThreadLocalStorageTest {
                 V8_Fatal,
                 c"GetValue((sizeof(ArraySizeHelper(keys_))) - i - 1) == Thread::GetExistingThreadLocal(keys_[i])"
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -3362,25 +3368,31 @@ pub static ThreadLocalStorageTest_DoTest_Test_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -48,
+        offset_to_top: -(offset_of!(ThreadLocalStorageTest_DoTest_Test, base.base_Test) as isize),
         type_info: std::ptr::null(),
         slots: Test_vtable {
             destroy: |p0| unsafe {
                 ThreadLocalStorageTest_DoTest_Test::dtor(
-                    (p0 as *mut u8).sub(48) as *mut ThreadLocalStorageTest_DoTest_Test
+                    (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest_DoTest_Test, base.base_Test))
+                        as *mut ThreadLocalStorageTest_DoTest_Test,
                 )
             },
             delete: |p0| unsafe {
                 ThreadLocalStorageTest_DoTest_Test::dtor(
-                    (p0 as *mut u8).sub(48) as *mut ThreadLocalStorageTest_DoTest_Test
+                    (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest_DoTest_Test, base.base_Test))
+                        as *mut ThreadLocalStorageTest_DoTest_Test,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(48) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest_DoTest_Test, base.base_Test))
+                        as *mut rt::c_void,
+                );
             },
             SetUp: |p0| unsafe { Test::SetUp(p0) },
             TearDown: |p0| unsafe { Test::TearDown(p0) },
             TestBody: |p0| unsafe {
                 ThreadLocalStorageTest_DoTest_Test::TestBody(
-                    (p0 as *mut u8).sub(48) as *mut ThreadLocalStorageTest_DoTest_Test
+                    (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest_DoTest_Test, base.base_Test))
+                        as *mut ThreadLocalStorageTest_DoTest_Test,
                 )
             },
             Setup: |p0| unsafe { Test::Setup(p0) },

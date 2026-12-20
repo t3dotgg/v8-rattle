@@ -25,7 +25,6 @@ use crate::lib::__iterator::move_iterator::{move_iterator, op_eq};
 use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_string_view_ptr};
 use crate::lib::__memory::allocator::{
     allocator, allocator_1ee2, allocator_772a, allocator_Local, allocator_pair_i32_String16,
-    allocator_pair_u32_CallTargetVector,
 };
 use crate::lib::__memory::allocator_traits::{
     allocator_traits, allocator_traits_allocator_NameMap, allocator_traits_allocator_UniqueArray_i8,
@@ -64,13 +63,14 @@ use crate::lib::__memory::uninitialized_algorithms::{
     _AllocatorDestroyRangeReverse_allocator_string_string_ptr, _AllocatorDestroyRangeReverse_allocator_u16_u16_ptr,
     _AllocatorDestroyRangeReverse_allocator_u8_u8_ptr, _AllocatorDestroyRangeReverse_b4e1,
     _AllocatorDestroyRangeReverse_b52f, _AllocatorDestroyRangeReverse_b8e0, _AllocatorDestroyRangeReverse_bb55,
-    _AllocatorDestroyRangeReverse_d407, _AllocatorDestroyRangeReverse_d753, _AllocatorDestroyRangeReverse_dd4f,
-    _AllocatorDestroyRangeReverse_e20c, _AllocatorDestroyRangeReverse_e708, _AllocatorDestroyRangeReverse_e735,
-    _AllocatorDestroyRangeReverse_e867, _AllocatorDestroyRangeReverse_ed30, _AllocatorDestroyRangeReverse_f265,
-    _AllocatorDestroyRangeReverse_f658, _AllocatorDestroyRangeReverse_fb76, _AllocatorDestroyRangeReverse_fb8e,
-    __Cr__AllocatorDestroyRangeReverse_allocator_Chunk_Chunk_ptr_efab9,
+    _AllocatorDestroyRangeReverse_d407, _AllocatorDestroyRangeReverse_d4e8, _AllocatorDestroyRangeReverse_d753,
+    _AllocatorDestroyRangeReverse_dd4f, _AllocatorDestroyRangeReverse_e20c, _AllocatorDestroyRangeReverse_e708,
+    _AllocatorDestroyRangeReverse_e735, _AllocatorDestroyRangeReverse_e867, _AllocatorDestroyRangeReverse_ed30,
+    _AllocatorDestroyRangeReverse_f265, _AllocatorDestroyRangeReverse_f658, _AllocatorDestroyRangeReverse_fb76,
+    _AllocatorDestroyRangeReverse_fb8e, __Cr__AllocatorDestroyRangeReverse_allocator_Chunk_Chunk_ptr_efab9,
     __Cr__AllocatorDestroyRangeReverse_allocator_Entry_Entry_ptr_733ed,
-    __Cr___uninitialized_allocator_copy_impl_T_T_T_T_328_e917b, __always_false,
+    __Cr___uninitialized_allocator_copy_impl_T_T_T_T_328_e917b,
+    __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_b6c3f, __always_false,
     __uninitialized_default_construct_Lambda, __uninitialized_move_Lambda,
     __uninitialized_value_construct_n_4c7f_Lambda, __uninitialized_value_construct_n_Lambda, uninitialized_move_Lambda,
 };
@@ -84,14 +84,16 @@ use crate::lib::__utility::exception_guard::{
 };
 use crate::lib::__utility::pair::{
     pair, pair_Global_Context_const_i8_ptr, pair_const_string_const_string, pair_span_const_u8_span_const_u8,
+    pair_u32_CallTargetVector,
 };
+use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::regex::__state_i8;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::unordered_map::unordered_map_9342;
-use crate::src::base::small_vector::{CallTargetVector, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::base_kInlineSize_b0ac7;
 use crate::src::base::threaded_list::ThreadedListBase_LessEqualConstraint_EmptyBase;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_d161b;
@@ -352,7 +354,7 @@ pub unsafe fn __uninitialized_value_construct_n_3266(
     while __n > 0 {
         ThreadedListBase_LessEqualConstraint_EmptyBase::ctor(idx);
         idx = idx.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __exception_guard_noexceptions::<
         __uninitialized_value_construct_n_Lambda<ThreadedListBase_LessEqualConstraint_EmptyBase>,
@@ -374,7 +376,7 @@ pub unsafe fn __uninitialized_value_construct_n_4c7f(
     while __n > 0 {
         rt::new_at(idx, HAMT::<*mut ValueNode, Range>::new());
         idx = idx.add(1);
-        __n = __n.wrapping_sub(1);
+        __n -= 1;
     }
     __exception_guard_noexceptions::<__uninitialized_value_construct_n_4c7f_Lambda>::__complete(&raw mut guard);
     idx
@@ -730,6 +732,28 @@ pub unsafe fn __uninitialized_allocator_copy_impl_f557(
         __first2 = __first2.add(1);
     }
     __exception_guard_noexceptions::<_AllocatorDestroyRangeReverse_54c5>::__complete(&raw mut guard);
+    __first2
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_impl_44d6(
+    __alloc: *mut allocator<vector_JsType>,
+    mut __first1: *const vector_JsType,
+    __last1: *const vector_JsType,
+    mut __first2: *mut vector_JsType,
+) -> *mut vector_JsType {
+    let mut destruct_first = __first2;
+    let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_d4e8>);
+    __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_d4e8>(
+        &raw mut guard,
+        _AllocatorDestroyRangeReverse_d4e8::new(__alloc, &raw mut destruct_first, &raw mut __first2),
+    );
+    while __first1 != __last1 {
+        allocator_traits::<allocator<vector_JsType>>::construct_vector_u8_vector_u8_ref_0(*__alloc, __first2, __first1);
+        __first1 = __first1.add(1);
+        __first2 = __first2.add(1);
+    }
+    __exception_guard_noexceptions::<_AllocatorDestroyRangeReverse_d4e8>::__complete(&raw mut guard);
     __first2
 }
 
@@ -1165,6 +1189,23 @@ pub unsafe fn __uninitialized_allocator_copy_f3e6(
 }
 
 #[inline]
+pub unsafe fn __uninitialized_allocator_copy_11a0(
+    __alloc: *mut allocator<vector_JsType>,
+    __first1: *const vector_JsType,
+    __last1: *const vector_JsType,
+    __first2: *mut vector_JsType,
+) -> *mut vector_JsType {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const vector_JsType>(__first1, __last1);
+    let result = __uninitialized_allocator_copy_impl_44d6(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut vector_JsType>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<vector_JsType>(__first2, result)
+}
+
+#[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_u8_a712(
     __alloc: *mut allocator<u8>,
     __first1: *const i8,
@@ -1224,6 +1265,23 @@ pub unsafe fn __uninitialized_allocator_copy_allocator_u8_d3ba(
 ) -> *mut u8 {
     let unwrapped_range = __Cr___unwrap_range_T_T_35_4158b::<*const u16>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_allocator_u8_c7e2(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut u8>(__first2),
+    );
+    __Cr___rewrap_iter_T_T_75_3dc93::<u8>(__first2, result)
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy_allocator_u8_9747(
+    __alloc: allocator<u8>,
+    __first1: *mut u8,
+    __last1: *mut u8,
+    __first2: *mut u8,
+) -> *mut u8 {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*mut u8>(__first1, __last1);
+    let result = __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_b6c3f(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
@@ -1659,10 +1717,10 @@ pub unsafe fn __uninitialized_allocator_relocate_df02(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_cc64(
-    __alloc: *mut allocator_pair_u32_CallTargetVector,
-    __first: *mut pair<u32, CallTargetVector>,
-    __last: *mut pair<u32, CallTargetVector>,
-    mut __result: *mut pair<u32, CallTargetVector>,
+    __alloc: *mut allocator<pair_u32_CallTargetVector>,
+    __first: *mut pair_u32_CallTargetVector,
+    __last: *mut pair_u32_CallTargetVector,
+    mut __result: *mut pair_u32_CallTargetVector,
 ) {
     {
         let mut destruct_first = __result;
@@ -1673,8 +1731,9 @@ pub unsafe fn __uninitialized_allocator_relocate_cc64(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator_pair_u32_CallTargetVector>::__Cr_construct_T_T_T_361_fbfa7::<
+            allocator_traits::<allocator<pair_u32_CallTargetVector>>::__Cr_construct_T_T_T_361_fbfa7::<
                 { base_kInlineSize_b0ac7 },
+                32,
             >(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);

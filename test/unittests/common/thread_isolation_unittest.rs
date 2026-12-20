@@ -88,14 +88,14 @@ impl ThreadIsolation_ReuseJitPage_Test {
         let address1: usize = 0x4100000;
         let size: usize = 0x1000;
         ThreadIsolation::RegisterJitPage(address1, size);
-        let address2 = address1.wrapping_add(size);
+        let address2 = address1 + size;
         ThreadIsolation::RegisterJitPage(address2, size);
         ThreadIsolation::UnregisterJitPage(address1, size);
         ThreadIsolation::RegisterJitPage(address1, size);
         ThreadIsolation::UnregisterJitPage(address1, size);
         ThreadIsolation::UnregisterJitPage(address2, size);
-        ThreadIsolation::RegisterJitPage(address1, 2usize.wrapping_mul(size));
-        ThreadIsolation::UnregisterJitPage(address1, 2usize.wrapping_mul(size));
+        ThreadIsolation::RegisterJitPage(address1, 2 * size);
+        ThreadIsolation::UnregisterJitPage(address1, 2 * size);
     }
 
     #[inline]
@@ -235,7 +235,7 @@ impl ThreadIsolation_CatchJitPageOverlap_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                ThreadIsolation::RegisterJitPage(address1.wrapping_add(size).wrapping_sub(1), 1);
+                                ThreadIsolation::RegisterJitPage(address1 + size - 1, 1);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -365,10 +365,10 @@ impl ThreadIsolation_JitAllocation_Test {
         let address1: usize = 0x4100000;
         let size: usize = 0x1000;
         ThreadIsolation::RegisterJitPage(address1, size);
-        let address2 = address1.wrapping_add(size);
+        let address2 = address1 + size;
         ThreadIsolation::RegisterJitPage(address2, size);
         ThreadIsolation::RegisterJitAllocationForTesting(
-            address2.wrapping_add(size).wrapping_sub(1),
+            address2 + size - 1,
             1,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
@@ -379,7 +379,7 @@ impl ThreadIsolation_JitAllocation_Test {
         );
         // An allocation spanning two pages.
         ThreadIsolation::RegisterJitAllocationForTesting(
-            address2.wrapping_sub(1),
+            address2 - 1,
             2,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
@@ -525,7 +525,7 @@ impl ThreadIsolation_CatchOOBJitAllocation_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 ThreadIsolation::RegisterJitAllocationForTesting(
-                                    address1.wrapping_add(size),
+                                    address1 + size,
                                     1,
                                     thread_isolation_jit_allocation_type::kInstructionStream,
                                 );
@@ -657,26 +657,26 @@ impl ThreadIsolation_MergeJitPages_Test {
         InitializeThreadIsolation();
         let address1: usize = 0x4100000;
         let size: usize = 0x1000;
-        let address2 = address1.wrapping_add(size);
-        let address3 = address2.wrapping_add(size);
+        let address2 = address1 + size;
+        let address3 = address2 + size;
         ThreadIsolation::RegisterJitPage(address2, size);
         ThreadIsolation::RegisterJitPage(address1, size);
         ThreadIsolation::RegisterJitPage(address3, size);
         ThreadIsolation::RegisterJitAllocationForTesting(
             address1,
-            3usize.wrapping_mul(size),
+            3 * size,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
-        ThreadIsolation::UnregisterJitAllocationForTesting(address1, 3usize.wrapping_mul(size));
+        ThreadIsolation::UnregisterJitAllocationForTesting(address1, 3 * size);
         // Test merge in both directions
         ThreadIsolation::UnregisterJitPage(address2, size);
         ThreadIsolation::RegisterJitPage(address2, size);
         ThreadIsolation::RegisterJitAllocationForTesting(
             address1,
-            3usize.wrapping_mul(size),
+            3 * size,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
-        ThreadIsolation::UnregisterJitAllocationForTesting(address1, 3usize.wrapping_mul(size));
+        ThreadIsolation::UnregisterJitAllocationForTesting(address1, 3 * size);
         ThreadIsolation::UnregisterJitPage(address2, size);
         ThreadIsolation::UnregisterJitPage(address1, size);
         ThreadIsolation::UnregisterJitPage(address3, size);
@@ -782,13 +782,13 @@ impl ThreadIsolation_FreeRange_Test {
         InitializeThreadIsolation();
         let address1: usize = 0x4100000;
         let size: usize = 0x1000;
-        let address2 = address1.wrapping_add(size);
-        let address3 = address2.wrapping_add(size);
+        let address2 = address1 + size;
+        let address3 = address2 + size;
         ThreadIsolation::RegisterJitPage(address1, size);
         ThreadIsolation::RegisterJitPage(address2, size);
         ThreadIsolation::RegisterJitPage(address3, size);
         ThreadIsolation::RegisterJitAllocationForTesting(
-            address2.wrapping_sub(1),
+            address2 - 1,
             1,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
@@ -798,12 +798,12 @@ impl ThreadIsolation_FreeRange_Test {
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
         ThreadIsolation::RegisterJitAllocationForTesting(
-            address2.wrapping_add(1),
-            size.wrapping_sub(2),
+            address2 + 1,
+            size - 2,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
         ThreadIsolation::RegisterJitAllocationForTesting(
-            address3.wrapping_sub(1),
+            address3 - 1,
             1,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
@@ -1436,24 +1436,24 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
         InitializeThreadIsolation();
         let address1: usize = 0x4100000;
         let size: usize = 0x1000;
-        let address2 = address1.wrapping_add(2usize.wrapping_mul(size));
+        let address2 = address1 + 2 * size;
         ThreadIsolation::RegisterJitPage(address1, size);
         ThreadIsolation::RegisterJitPage(address2, size);
-        let alloc1 = address1.wrapping_add(0x100);
+        let alloc1 = address1 + 0x100;
         let alloc1_size: usize = 0x80;
         ThreadIsolation::RegisterJitAllocationForTesting(
             alloc1,
             alloc1_size,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
-        let alloc2 = address2.wrapping_add(0x200);
+        let alloc2 = address2 + 0x200;
         let alloc2_size: usize = 0x40;
         ThreadIsolation::RegisterJitAllocationForTesting(
             alloc2,
             alloc2_size,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
-        let wasm_alloc = address1.wrapping_add(0x300);
+        let wasm_alloc = address1 + 0x300;
         let wasm_alloc_size: usize = 0x60;
         ThreadIsolation::RegisterJitAllocationForTesting(
             wasm_alloc,
@@ -1463,7 +1463,7 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
         // Outside any JIT page.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_optional_usize_nullopt_t(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 - 1, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::TryLookupStartOfJitAllocationAt(address1.wrapping_sub(1), thread_isolation_jit_allocation_type::kInstructionStream), nullopt_.p());
+            EqHelper::Compare_optional_usize_nullopt_t(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 - 1, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::TryLookupStartOfJitAllocationAt(address1 - 1, thread_isolation_jit_allocation_type::kInstructionStream), nullopt_.p());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1484,7 +1484,7 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_optional_usize_nullopt_t(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 + size, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::TryLookupStartOfJitAllocationAt(address1.wrapping_add(size), thread_isolation_jit_allocation_type::kInstructionStream), nullopt_.p());
+            EqHelper::Compare_optional_usize_nullopt_t(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 + size, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::TryLookupStartOfJitAllocationAt(address1 + size, thread_isolation_jit_allocation_type::kInstructionStream), nullopt_.p());
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {

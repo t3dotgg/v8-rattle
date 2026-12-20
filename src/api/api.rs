@@ -54,7 +54,7 @@ use crate::include::v8_isolate::{
     Isolate_DisallowJavascriptExecutionScope, Isolate_DisallowJavascriptExecutionScope_OnFailure,
     Isolate_GarbageCollectionType, Isolate_Priority, Isolate_Scope, Isolate_SuppressMicrotaskExecutionScope,
     Isolate_TimeZoneDetection, Isolate_UseCounterFeature, MemoryPressureLevel, ResourceConstraints, context_dependants,
-    isolate_priority,
+    isolate_priority, isolate_time_zone_detection,
 };
 use crate::include::v8_json::JSON;
 use crate::include::v8_local_handle::{EscapableHandleScopeBase, Local, LocalVector, MaybeLocal, SealHandleScope};
@@ -211,10 +211,11 @@ use crate::src::base::numerics::safe_conversions::{checked_cast_i32_CheckOnFailu
 use crate::src::base::platform::memory::{Free, Realloc};
 use crate::src::base::platform::platform::{OS, Stack};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::small_vector::SmallVector_i8_128;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_66395};
+use crate::src::base::timezone_cache::timezone_cache_time_zone_detection;
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_span_const_u8};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{base_VectorOf_T_256_260ef, base_Vector_02473, base_Vector_d161b};
 use crate::src::builtins::accessors::Accessors;
@@ -233,11 +234,11 @@ use crate::src::common::globals::{
     AllocationHint, CallApiCallbackMode, FIRST_SPACE, IsImmutableLexicalVariableMode, LAST_SPACE, NEW_SPACE,
     NOT_NATIVES_CODE, PtrComprCageBase, RO_SPACE, ShouldThrow, ToString_AllocationSpace, TrustedPointerMode,
     USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, blocking_behavior, call_api_callback_mode,
-    garbage_collection_reason, kAcquireLoad, kDontThrow, kExternalBigInt64Array, kExternalBigUint64Array,
-    kExternalFloat16Array, kExternalFloat32Array, kExternalFloat64Array, kExternalInt16Array, kExternalInt32Array,
-    kExternalInt8Array, kExternalUint16Array, kExternalUint32Array, kExternalUint8Array, kExternalUint8ClampedArray,
-    kGlobalHandleZapValue, kMaxUInt32, kMaximalCodeRangeSize, kPlatformRequiresCodeRange, kReleaseStore,
-    kStartAtPrototype, kStartAtReceiver, kThrowOnError, language_mode, new_js_object_type, store_origin,
+    garbage_collection_reason, kAcquireLoad, kDontThrow, kEmbedderDataSlotSize, kExternalBigInt64Array,
+    kExternalBigUint64Array, kExternalFloat16Array, kExternalFloat32Array, kExternalFloat64Array, kExternalInt16Array,
+    kExternalInt32Array, kExternalInt8Array, kExternalUint16Array, kExternalUint32Array, kExternalUint8Array,
+    kExternalUint8ClampedArray, kGlobalHandleZapValue, kMaxUInt32, kMaximalCodeRangeSize, kPlatformRequiresCodeRange,
+    kReleaseStore, kStartAtPrototype, kStartAtReceiver, kThrowOnError, language_mode, new_js_object_type, store_origin,
     to_primitive_hint,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template};
@@ -422,7 +423,10 @@ use crate::src::objects::prototype::PrototypeIterator;
 use crate::src::objects::scope_info::{ScopeInfo, ScopeInfo_LocalNamesRange, ScopeInfo_LocalNamesRange_Iterator_, op_ne};
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag, script_type};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::slots::{ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c};
+use crate::src::objects::slots::{
+    ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4,
+    TrustedPointerSlot, internal_kSlotDataSize_4d82c,
+};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModuleInfo};
 use crate::src::objects::string::{
@@ -3612,6 +3616,16 @@ pub unsafe fn CopyTracedReference(from: *const *const usize, to: *mut *mut usize
 
 pub unsafe fn DisposeTracedReference(location: *mut usize) { TracedHandles::Destroy(location); }
 
+const _: () = assert!(crate::static_roots::UndefinedValue == crate::static_roots::UndefinedValue);
+
+const _: () = assert!(crate::static_roots::TheHoleValue == crate::static_roots::TheHoleValue);
+
+const _: () = assert!(crate::static_roots::FalseValue == crate::static_roots::FalseValue);
+
+const _: () = assert!(crate::static_roots::TrueValue == crate::static_roots::TrueValue);
+
+const _: () = assert!(crate::static_roots::NullValue == crate::static_roots::NullValue);
+
 pub unsafe fn GlobalizeReference(i_isolate: *mut Isolate, value: usize) -> *mut usize {
     let result = GlobalHandles::Create(Isolate::global_handles(i_isolate), value);
     result.base.location()
@@ -3876,6 +3890,10 @@ impl Context_BackupIncumbentScope {
         Isolate::set_top_backup_incumbent_scope(i_isolate, (*this).prev_);
     }
 }
+
+const _: () = assert!(Internals::kEmbedderDataSlotSize == kEmbedderDataSlotSize);
+
+const _: () = assert!(Internals::kEmbedderDataSlotCppHeapPointerOffset == EmbedderDataSlot::kCppHeapPointerOffset);
 
 pub unsafe fn EmbedderDataFor(
     context: *mut Context,
@@ -4513,7 +4531,7 @@ impl FunctionTemplate {
         // parameters. Since the number of overloads is supposed to be small, just
         // comparing them with each other should be fine.
         for i in 0..(*c_function_overloads).size() {
-            for j in i.wrapping_add(1)..(*c_function_overloads).size() {
+            for j in i + 1..(*c_function_overloads).size() {
                 let _cmp = base_CmpNEImpl_T_T_425_f95b9(
                     (*(*c_function_overloads).data().add(i)).ArgumentCount(),
                     (*(*c_function_overloads).data().add(j)).ArgumentCount(),
@@ -6193,7 +6211,7 @@ impl crate::include::v8_script::Script {
                 );
                 rt::check!(IsSmi_Tagged_Object(item), V8_Fatal, c"IsSmi(item)");
                 vector_i32::__Cr_push_back_T_780bf(ret, Smi::ToInt(item));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         core::mem::forget(_result);
@@ -6253,7 +6271,7 @@ impl CompileHintsCollector {
                 );
                 rt::check!(IsSmi_Tagged_Object(item), V8_Fatal, c"IsSmi(item)");
                 vector_i32::__Cr_push_back_T_780bf(ret, Smi::ToInt(item));
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         core::mem::forget(_result);
@@ -6888,7 +6906,7 @@ impl crate::include::v8_script::Module {
                 false,
             );
             DirectHandleVector::<JSPromise>::push_back(&raw mut promises, promise_handle);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // TODO(caiolima): The call to native Promise "then" is yet to be approved
         // on https://github.com/tc39/proposal-defer-import-eval/pull/77. Revisit it
@@ -16747,8 +16765,8 @@ impl ObjectVisitorDeepFreezer {
                     return;
                 }
             }
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut current as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut current as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
             );
         }
     }
@@ -16771,8 +16789,8 @@ impl ObjectVisitorDeepFreezer {
                     return;
                 }
             }
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut current as *mut SlotBase<CompressedObjectSlot, u32>,
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut current as *mut SlotBase_CompressedObjectSlot_u32_4,
             );
         }
     }
@@ -17367,8 +17385,8 @@ pub unsafe fn GetSerializedDataFromFixedArray(
             // the first element, because we don't want to end up with a non-canonical
             // empty FixedArray).
             let mut last = list_len;
-            while last > 0 && FixedArray::is_the_hole(list.op_arrow(), i_isolate, last.wrapping_sub(1)) {
-                last = last.wrapping_sub(1);
+            while last > 0 && FixedArray::is_the_hole(list.op_arrow(), i_isolate, last - 1) {
+                last -= 1;
             }
             if last > 0 {
                 FixedArray::RightTrim(list.op_arrow(), i_isolate, last);
@@ -17766,6 +17784,8 @@ pub unsafe fn NewString_Vector_const_u16(
     }
     Factory::NewStringFromTwoByte(factory, string, allocation_type::kYoung)
 }
+
+const _: () = assert!(crate::include::v8_primitive::String_::kMaxLength as u32 == String_::kMaxLength);
 
 impl crate::include::v8_primitive::String_ {
     pub unsafe fn NewFromUtf8Literal(
@@ -18214,17 +18234,7 @@ pub unsafe fn AddPropertiesAndElementsToObject_NameDictionary(
                 );
             } else {
                 // Overwrite the {entry} with the {value}.
-                Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    (*properties).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                    value.internal_op_deref_const_1a7e3(),
-                    UPDATE_WRITE_BARRIER,
-                );
+                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>((*properties).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, value.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
             }
         }
     }
@@ -18534,7 +18544,7 @@ impl Date {
         let jsdate =
             internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSDate>(obj, SourceLocation::CurrentIfDebug());
         let i_isolate = Isolate::Current();
-        rt::local!(buffer, SmallVector_i8_128);
+        rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
         ToDateString(
             buffer,
             JSDate::value(jsdate.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -18546,8 +18556,8 @@ impl Date {
             Factory::NewStringFromUtf8(
                 Isolate::factory(i_isolate),
                 basic_string_view::<i8, char_traits_i8>::new_T(
-                    SmallVector_i8_128::data(buffer),
-                    SmallVector_i8_128::size(buffer),
+                    <base_SmallVector_fb147<i8, 128>>::data(buffer),
+                    <base_SmallVector_fb147<i8, 128>>::size(buffer),
                 ),
                 allocation_type::kYoung,
             )
@@ -18563,7 +18573,7 @@ impl Date {
         let jsdate =
             internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSDate>(obj, SourceLocation::CurrentIfDebug());
         let i_isolate = Isolate::Current();
-        rt::local!(buffer, SmallVector_i8_128);
+        rt::local!(buffer, base_SmallVector_fb147<i8, 128>);
         ToDateString(
             buffer,
             JSDate::value(jsdate.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -18575,8 +18585,8 @@ impl Date {
             Factory::NewStringFromUtf8(
                 Isolate::factory(i_isolate),
                 basic_string_view::<i8, char_traits_i8>::new_T(
-                    SmallVector_i8_128::data(buffer),
-                    SmallVector_i8_128::size(buffer),
+                    <base_SmallVector_fb147<i8, 128>>::data(buffer),
+                    <base_SmallVector_fb147<i8, 128>>::size(buffer),
                 ),
                 allocation_type::kYoung,
             )
@@ -18585,6 +18595,10 @@ impl Date {
         Utils::ToLocal_DirectHandle_String_(str_)
     }
 }
+
+const _: () = assert!(isolate_time_zone_detection::kSkip == timezone_cache_time_zone_detection::kSkip);
+
+const _: () = assert!(isolate_time_zone_detection::kRedetect == timezone_cache_time_zone_detection::kRedetect);
 
 impl RegExp {
     /// *
@@ -18671,7 +18685,27 @@ impl RegExp {
             i_isolate,
         ))
     }
+}
 
+const _: () = assert!(RegExp::kNone as i32 == JSRegExp::kNone as i32);
+
+const _: () = assert!(RegExp::kGlobal as i32 == JSRegExp::kGlobal as i32);
+
+const _: () = assert!(RegExp::kIgnoreCase as i32 == JSRegExp::kIgnoreCase as i32);
+
+const _: () = assert!(RegExp::kMultiline as i32 == JSRegExp::kMultiline as i32);
+
+const _: () = assert!(RegExp::kSticky as i32 == JSRegExp::kSticky as i32);
+
+const _: () = assert!(RegExp::kUnicode as i32 == JSRegExp::kUnicode as i32);
+
+const _: () = assert!(RegExp::kHasIndices as i32 == JSRegExp::kHasIndices as i32);
+
+const _: () = assert!(RegExp::kLinear as i32 == JSRegExp::kLinear as i32);
+
+const _: () = assert!(RegExp::kUnicodeSets as i32 == JSRegExp::kUnicodeSets as i32);
+
+impl RegExp {
     /// *
     /// Returns the flags bit field.
     pub unsafe fn GetFlags(this: *const Self) -> RegExp_Flags {
@@ -18981,7 +19015,7 @@ pub unsafe fn FastIterateArray(
                         if result != array_callback_result::kContinue {
                             return result;
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -19040,7 +19074,7 @@ pub unsafe fn FastIterateArray(
                         if result != array_callback_result::kContinue {
                             return result;
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -19107,7 +19141,7 @@ pub unsafe fn FastIterateArray(
                         if result != array_callback_result::kContinue {
                             return result;
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -19138,7 +19172,7 @@ pub unsafe fn FastIterateArray(
             while begin_1.op_ne(end_1) {
                 'next: {
                     let mut i = InternalIndex::op_deref(&raw mut begin_1);
-                    let key = HashTable::<NumberDictionary, NumberDictionaryShape>::KeyAt::<
+                    let key = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                         { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                     >(
@@ -19185,7 +19219,7 @@ pub unsafe fn FastIterateArray(
                         let entry =
                             __Cr_vector_Entry_7506d::op_index(&raw mut sorted, i) as *const FastIterateArray_Entry;
                         let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                            Dictionary::<NumberDictionary, NumberDictionaryShape>::ValueAt::<
+                            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                                 { NumberDictionary::kEntryValueIndex },
                                 { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                                 {
@@ -19206,7 +19240,7 @@ pub unsafe fn FastIterateArray(
                         if result != array_callback_result::kContinue {
                             return result;
                         }
-                        i = i.wrapping_add(1);
+                        i += 1;
                     }
                 }
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
@@ -19331,7 +19365,7 @@ impl Array {
             if result == array_callback_result::kBreak {
                 return JustVoid();
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         JustVoid()
     }
@@ -20458,7 +20492,7 @@ impl crate::include::v8_wasm::WasmModuleObject {
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_189_66395::<u8>(t_1.p(), wire_bytes);
+            UniqueCopyOf_span_const_u8(t_1.p(), wire_bytes);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
         let _bytes = rt::guard(bytes);
@@ -20557,7 +20591,7 @@ impl WasmMemoryMapDescriptor {
         }
         crate::include::v8_isolate::Isolate::ThrowError_i8_array_ref::<64, 64>(
             v8_isolate,
-            c"Incompatible receiver, expected WebAssembly.MemoryMapDescriptor".as_ptr() as *const [i8; 64],
+            rt::literal(b"Incompatible receiver, expected WebAssembly.MemoryMapDescriptor\0"),
         );
         false
     }
@@ -21327,6 +21361,11 @@ impl TypedArray {
         }
     }
 }
+
+const _: () = assert!(
+    TypedArray::kMaxByteLength == JSTypedArray::kMaxByteLength,
+    "v8::TypedArray::kMaxByteLength must match i::JSTypedArray::kMaxByteLength"
+);
 
 impl BigInt64Array {
     pub unsafe fn New(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Self> {
@@ -22271,8 +22310,8 @@ impl crate::include::v8_isolate::Isolate {
         // Try to check for unreasonably large or small values from the embedder;
         if (*v8_flags.p()).external_memory_max_reasonable_size.to_i32() > 0 {
             let kMaxReasonableBytes =
-                ((*v8_flags.p()).external_memory_max_reasonable_size.to_i32() as isize).wrapping_mul(GB as isize);
-            let kMinReasonableBytes = kMaxReasonableBytes.wrapping_neg();
+                (*v8_flags.p()).external_memory_max_reasonable_size.to_i32() as isize * GB as isize;
+            let kMinReasonableBytes = -kMaxReasonableBytes;
             let _cmp = CmpLEImpl_isize_isize(kMinReasonableBytes, change_in_bytes);
             rt::check!(_cmp, V8_Fatal, c"kMinReasonableBytes <= change_in_bytes");
             let _cmp = CmpLTImpl_isize_isize(change_in_bytes, kMaxReasonableBytes);
@@ -24615,7 +24654,7 @@ impl crate::include::v8_isolate::Isolate {
                     );
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 

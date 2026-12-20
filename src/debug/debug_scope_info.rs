@@ -124,6 +124,9 @@ pub struct ScopeRecord {
     pub var_count: i32,
 }
 
+// Ensure ScopeRecord has no padding. Update when adding new fields.
+const _: () = assert!(size_of::<ScopeRecord>() == 20);
+
 /// Packed so that the entry stays 14 bytes instead of being padded to 16. The
 /// struct is only ever read and written as a whole via
 /// base::ReadUnalignedValue/base::WriteUnalignedValue, so the reduced alignment
@@ -143,17 +146,19 @@ impl DebugVariableEntry {
     /// exceed 2^16. Negative values are meaningful: -1 for unallocated variables
     /// and for the receiver, and module imports use negative indices.
     #[inline(always)]
-    pub unsafe fn slot_index(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn slot_index(&self) -> *mut i32 { &raw const self.slot_index_bytes as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn location_mode_flags(&self) -> *mut u16 { (&raw const *self as *mut u8).add(4) as *mut u16 }
+    pub unsafe fn location_mode_flags(&self) -> *mut u16 { &raw const self.location_mode_flags_bytes as *mut u16 }
 
     #[inline(always)]
-    pub unsafe fn initializer_position(&self) -> *mut i32 { (&raw const *self as *mut u8).add(6) as *mut i32 }
+    pub unsafe fn initializer_position(&self) -> *mut i32 { &raw const self.initializer_position_bytes as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn name_index(&self) -> *mut i32 { (&raw const *self as *mut u8).add(10) as *mut i32 }
+    pub unsafe fn name_index(&self) -> *mut i32 { &raw const self.name_index_bytes as *mut i32 }
 }
+
+const _: () = assert!(size_of::<DebugVariableEntry>() == 14);
 
 /// Encodes receiver, arguments, or function variable allocation info into a
 /// 32-bit word:
@@ -178,12 +183,12 @@ pub unsafe fn EncodeAllocInfo(info: VariableAllocationInfo, index: i32) -> i32 {
     // plausible-looking but wrong slot index.
     let _cmp = CmpLEImpl_i32_i32(index, kMaxAllocInfoIndex);
     rt::check!(_cmp, V8_Fatal, c"index <= kMaxAllocInfoIndex");
-    (index as u32).wrapping_shl(kAllocInfoIndexShift as u32) as i32 | info
+    ((index as u32) << kAllocInfoIndexShift) as i32 | info
 }
 
 pub unsafe fn DecodeAllocInfo(val: i32) -> pair<i32, i32> {
     // C++20 guarantees an arithmetic (sign-extending) shift for signed types.
-    pair::<i32, i32>::__Cr_new_T_T_155_a811d(val & 3, val.wrapping_shr(kAllocInfoIndexShift as u32))
+    pair::<i32, i32>::__Cr_new_T_T_155_a811d(val & 3, val >> kAllocInfoIndexShift)
 }
 
 pub unsafe fn GetScopeCount(info: internal_Tagged_c3d49<DebugScriptScopeInfo>) -> i32 {
@@ -683,7 +688,7 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
             ))),
         ));
         total_size = total_size.wrapping_add((var_count as usize).wrapping_mul(size_of::<DebugVariableEntry>()));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     // Stage 2: Allocate a ByteArray and write directly into it with
     // ByteArrayWriter.
@@ -703,7 +708,7 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
     let mut i: usize = 0;
     while i < __Cr_vector_Scope_ptr_7c8f0::size(&raw const all_scopes) {
         ByteArrayWriter::Write::<u32>(&raw mut header_writer, *vector_BigO::op_index(&raw mut offsets, i));
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let mut i: usize = 0;
     while i < __Cr_vector_Scope_ptr_7c8f0::size(&raw const all_scopes) {
@@ -900,15 +905,15 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
             });
             <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
         }
-        let expected_size: usize = (if i.wrapping_add(1) < __Cr_vector_Scope_ptr_7c8f0::size(&raw const all_scopes) {
-            *vector_BigO::op_index(&raw mut offsets, i.wrapping_add(1)) as usize
+        let expected_size: usize = (if i + 1 < __Cr_vector_Scope_ptr_7c8f0::size(&raw const all_scopes) {
+            *vector_BigO::op_index(&raw mut offsets, i + 1) as usize
         } else {
             total_size
         })
         .wrapping_sub(*vector_BigO::op_index(&raw mut offsets, i) as usize);
         let _cmp = CmpEQImpl_usize_usize(writer.cursor(), record.wrapping_add(expected_size));
         rt::check!(_cmp, V8_Fatal, c"writer.cursor() == record + expected_size");
-        i = i.wrapping_add(1);
+        i += 1;
     }
     let final_string_table: DirectHandle<FixedArray> =
         if ZoneVector::<*const AstRawString>::empty(&raw const string_table) {
@@ -1271,13 +1276,13 @@ pub unsafe fn IsDebuggerVisibleParent(child: *const DebugScriptScope, parent: *c
                         break 'outer;
                     }
                 }
-                c = c.wrapping_add(1);
+                c += 1;
             }
             if !redeclared {
                 return true;
             }
         }
-        p = p.wrapping_add(1);
+        p += 1;
     }
     false
 }

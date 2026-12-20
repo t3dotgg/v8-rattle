@@ -7,7 +7,8 @@
 use crate::include::v8_local_handle::{Local, LocalVector};
 use crate::include::v8_value::Value;
 use crate::lib::__algorithm::equal::{
-    __Cr_equal_T_T_T_T_315_1a62f, __Cr_equal_T_T_T_T_315_5e23b, __Cr_equal_T_T_T_T_315_943d9,
+    __Cr_equal_T_T_T_T_315_1a62f, __Cr_equal_T_T_T_T_315_5e23b, __Cr_equal_T_T_T_T_315_6a32d,
+    __Cr_equal_T_T_T_T_315_943d9,
 };
 use crate::lib::__fwd::span::dynamic_extent;
 use crate::lib::__iterator::data::{
@@ -34,7 +35,7 @@ use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::algorithm::Copy_;
+use crate::src::base::algorithm::base_Copy__T_T_T_31_963a7;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::unique_array::UniqueArray;
@@ -230,8 +231,13 @@ impl<T: Copy> base_Vector_02473<T> {
     }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn base_op_eq_T_const_6c55f(self, other: Self) -> bool {
         __Cr_equal_T_T_T_T_315_1a62f::<T>(self.begin(), self.end(), other.begin(), other.end())
+    }
+
+    #[inline]
+    pub unsafe fn base_op_eq_T_const_c8ab9(self, other: Self) -> bool {
+        __Cr_equal_T_T_T_T_315_6a32d::<T>(self.begin(), self.end(), other.begin(), other.end())
     }
 
     #[inline]
@@ -326,7 +332,7 @@ impl<T: Copy> base_Vector_d161b<T> {
     pub unsafe fn base_cast_T_189_0723f<S: Copy>(input: base_Vector_d161b<S>) -> Self {
         // Casting is potentially dangerous, so be really restrictive here. This
         // might be lifted once we have use cases for that.
-        Self::new_T_usize(input.begin() as *const T, input.size().wrapping_mul(size_of::<S>()))
+        Self::new_T_usize(input.begin() as *const T, input.size() * size_of::<S>())
     }
 
     #[inline]
@@ -334,6 +340,13 @@ impl<T: Copy> base_Vector_d161b<T> {
         // Casting is potentially dangerous, so be really restrictive here. This
         // might be lifted once we have use cases for that.
         Self::new_T_usize(input.begin() as *const T, input.size().wrapping_mul(size_of::<S>()) / size_of::<T>())
+    }
+
+    #[inline]
+    pub unsafe fn cast_Vector_const_u8(input: base_Vector_d161b<u8>) -> Self {
+        // Casting is potentially dangerous, so be really restrictive here. This
+        // might be lifted once we have use cases for that.
+        Self::new_T_usize(input.begin() as *const T, input.size() * size_of::<u8>() / size_of::<T>())
     }
 
     #[inline]
@@ -345,7 +358,7 @@ impl<T: Copy> base_Vector_d161b<T> {
 impl base_Vector_02473<OpIndex> {
     #[inline]
     pub unsafe fn OverwriteWith_const_OpIndex(this: *mut Self, other: base_Vector_d161b<OpIndex>) {
-        Copy_::<OpIndex>(other.begin(), other.end(), (*this).begin());
+        base_Copy__T_T_T_31_963a7::<OpIndex>(other.begin(), other.end(), (*this).begin());
     }
 
     /// Implicit conversion from Vector<T> to Vector<const U> if
@@ -610,7 +623,14 @@ impl base_Vector_d161b<u8> {
     pub unsafe fn cast_const_u8(input: Self) -> Self {
         // Casting is potentially dangerous, so be really restrictive here. This
         // might be lifted once we have use cases for that.
-        Self::new_T_usize(input.begin(), input.size().wrapping_mul(size_of::<u8>()))
+        Self::new_T_usize(input.begin(), input.size() * size_of::<u8>())
+    }
+
+    #[inline]
+    pub unsafe fn base_cast_T_189_47439<S: Copy>(input: base_Vector_d161b<S>) -> Self {
+        // Casting is potentially dangerous, so be really restrictive here. This
+        // might be lifted once we have use cases for that.
+        Self::new_T_usize(input.begin() as *const u8, input.size().wrapping_mul(size_of::<S>()))
     }
 }
 
@@ -681,7 +701,7 @@ pub unsafe fn base_VectorOf_T_usize_249_128b5<T: Copy>(start: *const T, size: us
 /// Construct a Vector from anything compatible with std::data and std::size (ie,
 /// an array, or a container providing a {data()} and {size()} accessor).
 #[inline]
-pub unsafe fn base_VectorOf_T_256_a7b35<T: Copy>(c: __Cr_array_8103f<T>) -> base_Vector_d161b<T> {
+pub unsafe fn base_VectorOf_T_256_a7b35<T: Copy>(c: __Cr_array_8103f<T, 1>) -> base_Vector_d161b<T> {
     base_VectorOf_T_usize_249_128b5::<T>(__Cr_data_T_31_2a697::<T>(c), __Cr_size_T_29_0350b::<T>(c))
 }
 
@@ -723,10 +743,10 @@ pub unsafe fn base_VectorOf_T_256_28c37<T: Copy, const N: usize>(c: *const [T; N
 }
 
 #[inline]
-pub unsafe fn base_VectorOf_T_256_63da7<T: Copy, const N: usize, const M: usize>(
-    c: *const base_SmallVector_fb147<T, N, M>,
+pub unsafe fn base_VectorOf_T_256_63da7<T: Copy, const N: usize>(
+    c: *const base_SmallVector_fb147<T, N>,
 ) -> base_Vector_d161b<T> {
-    base_VectorOf_T_usize_249_128b5::<T>(__Cr_data_T_31_d8397::<T, N, M>(c), __Cr_size_T_29_462f9::<T, N, M>(c))
+    base_VectorOf_T_usize_249_128b5::<T>(__Cr_data_T_31_d8397::<T, N>(c), __Cr_size_T_29_462f9::<T, N>(c))
 }
 
 #[inline]
@@ -815,10 +835,10 @@ pub unsafe fn VectorOf_LocalVector_Value_ref(c: *mut LocalVector<Value>) -> base
 }
 
 #[inline]
-pub unsafe fn base_VectorOf_T_256_5c07f<T: Copy, const N: usize, const M: usize>(
-    c: *mut base_SmallVector_fb147<T, N, M>,
+pub unsafe fn base_VectorOf_T_256_5c07f<T: Copy, const N: usize>(
+    c: *mut base_SmallVector_fb147<T, N>,
 ) -> base_Vector_02473<T> {
-    base_VectorOf_T_usize_249_a1b3f::<T>(__Cr_data_T_25_42f5f::<T, N, M>(c), __Cr_size_T_29_462f9::<T, N, M>(c))
+    base_VectorOf_T_usize_249_a1b3f::<T>(__Cr_data_T_25_42f5f::<T, N>(c), __Cr_size_T_29_462f9::<T, N>(c))
 }
 
 #[inline]
@@ -860,13 +880,10 @@ pub unsafe fn VectorOf_ResizableBuffer_u8_ref(c: *mut ResizableBuffer_u8) -> bas
 }
 
 #[inline]
-pub unsafe fn base_VectorOf_T_256_3829b<T: Copy, const N: usize, const M: usize>(
-    c: *mut DirectHandleSmallVector<T, N, M>,
+pub unsafe fn base_VectorOf_T_256_3829b<T: Copy, const N: usize>(
+    c: *mut DirectHandleSmallVector<T, N>,
 ) -> base_Vector_02473<DirectHandle<T>> {
-    base_VectorOf_T_usize_249_a1b3f::<DirectHandle<T>>(
-        __Cr_data_T_25_7f2cf::<T, N, M>(c),
-        __Cr_size_T_29_aa825::<T, N, M>(c),
-    )
+    base_VectorOf_T_usize_249_a1b3f::<DirectHandle<T>>(__Cr_data_T_25_7f2cf::<T, N>(c), __Cr_size_T_29_aa825::<T, N>(c))
 }
 
 #[inline]
@@ -880,10 +897,10 @@ pub unsafe fn VectorOf_DirectHandleVector_Object_ref(
 }
 
 #[inline]
-pub unsafe fn base_VectorOf_T_256_6f4f1<T: Copy, const N: usize, const M: usize>(
-    c: *mut SmallZoneVector<T, N, M>,
+pub unsafe fn base_VectorOf_T_256_6f4f1<T: Copy, const N: usize>(
+    c: *mut SmallZoneVector<T, N>,
 ) -> base_Vector_02473<T> {
-    base_VectorOf_T_usize_249_a1b3f::<T>(__Cr_data_T_25_f162d::<T, N, M>(c), __Cr_size_T_29_60165::<T, N, M>(c))
+    base_VectorOf_T_usize_249_a1b3f::<T>(__Cr_data_T_25_f162d::<T, N>(c), __Cr_size_T_29_60165::<T, N>(c))
 }
 
 #[inline]

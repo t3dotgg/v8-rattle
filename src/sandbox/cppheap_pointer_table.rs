@@ -323,19 +323,19 @@ impl CppHeapPointerTable {
 
     #[inline]
     pub unsafe fn IsValidHandle(handle: u32) -> bool {
-        let index = handle.wrapping_shr(kCppHeapPointerIndexShift);
-        handle == index.wrapping_shl(kCppHeapPointerIndexShift)
+        let index = handle >> kCppHeapPointerIndexShift;
+        handle == index << kCppHeapPointerIndexShift
     }
 
     #[inline]
     pub unsafe fn HandleToIndex(handle: u32) -> u32 {
-        let index = handle.wrapping_shr(kCppHeapPointerIndexShift);
+        let index = handle >> kCppHeapPointerIndexShift;
         index
     }
 
     #[inline]
     pub unsafe fn IndexToHandle(index: u32) -> u32 {
-        let handle = index.wrapping_shl(kCppHeapPointerIndexShift);
+        let handle = index << kCppHeapPointerIndexShift;
         handle
     }
 }
@@ -572,6 +572,9 @@ impl CppHeapPointerTableEntry {
         __atomic_base_e7bb::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 }
+
+//  We expect CppHeapPointerTable entries to consist of a single 64-bit word.
+const _: () = assert!(size_of::<CppHeapPointerTableEntry>() == 8);
 
 /// *
 /// Trait used to implement table compaction for CppHeapPointerTableEntry.

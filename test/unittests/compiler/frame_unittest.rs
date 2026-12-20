@@ -3683,7 +3683,7 @@ impl FrameTest_AlignFrame_Test {
                 &raw mut gtest_ar,
                 c"kReturn3 + 1".as_ptr(),
                 c"frame.GetReturnSlotCount()".as_ptr(),
-                &kReturn3.wrapping_add(1),
+                &(kReturn3 + 1),
                 &Frame::GetReturnSlotCount(frame),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);

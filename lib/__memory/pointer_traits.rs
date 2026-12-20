@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/__memory/pointer_traits.h
 
+use crate::lib::__functional::function::__Cr_function_fn_d0930;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace, shared_ptr};
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_i8_array};
@@ -20,12 +21,13 @@ use crate::lib::__utility::pair::{
     pair_const_string_pair_usize_usize, pair_const_string_usize, pair_const_string_view_i32, pair_const_u32_string,
 };
 use crate::lib::__vector::vector::{
-    vector_BigO, vector_ElementOfImplCorpusType, vector_JsType, vector_i32, vector_pair_i32_i32, vector_pair_u32_u8,
+    vector_BigO, vector_ElementOfImplCorpusType, vector_i32, vector_pair_i32_i32, vector_pair_u32_u8,
     vector_pair_usize_usize,
 };
 use crate::lib::list::{__list_node, __list_node_base};
 use crate::lib::map::map_i32_u32;
 use crate::lib::set::set_i32;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::lib::unordered_map::{unordered_map_i32_set_Builtin, unordered_map_string_i32};
 use crate::lib::unordered_set::unordered_set_i32;
@@ -52,19 +54,9 @@ use crate::lib::__utility::pair::{pair_const_string_CcTest_ptr, pair_const_strin
 #[cfg(feature = "cctest")]
 use crate::opaque::{__value_type_string_CcTest_ptr, __value_type_string_SymbolInfo};
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::test_api::{
-    CustomInSandboxAllocator, MetricsRecorder, TestWasmAbortStreamingAfterContextDisposal_Resolver,
-};
-#[cfg(feature = "cctest")]
-use crate::test_::cctest::test_api_array_buffer::{DummyAllocator, NullptrAllocator};
-#[cfg(feature = "cctest")]
 use crate::test_::cctest::test_sampler_api::SamplingTestHelper_CodeEventEntry;
-#[cfg(feature = "fuzzers")]
-use crate::test_::fuzzer::wasm::async_::AsyncFuzzerResolver;
 #[cfg(feature = "mksnapshot")]
 use crate::lib::list::list_RootIndex;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::corpus::corpus::RarityState;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::engine::fuzzer::Fuzzer_SignatureInfo;
 #[cfg(feature = "redline")]
@@ -81,22 +73,12 @@ use crate::opaque::{
 use crate::lib::__utility::pair::{pair_4c43, pair_9589, pair_Global_Function_Global_Context, pair_ef31};
 #[cfg(feature = "shell")]
 use crate::opaque::{__value_type_0e08, __value_type_1711, __value_type_73d7};
-#[cfg(feature = "shell")]
-use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
-#[cfg(feature = "shell")]
-use crate::src::d8::d8::{ModuleEmbedderData, Worker};
-#[cfg(feature = "shell")]
-use crate::src::d8::d8_platforms::DelayedTasksPlatform_DelayedTaskRunner;
 #[cfg(feature = "testing")]
 use crate::lib::__utility::pair::{pair_const_i32_deb7, pair_const_string_fc4f, pair_const_vector_u16_Global_Module};
 #[cfg(feature = "testing")]
 use crate::lib::__vector::vector::vector_Global_Context;
 #[cfg(feature = "testing")]
 use crate::opaque::{__value_type_i32_fd3b, __value_type_string_2407, __value_type_vector_u16_Global_Module};
-#[cfg(feature = "testing")]
-use crate::src::wasm::c_api::{FuncData, ManagedData};
-#[cfg(feature = "testing")]
-use crate::test_::inspector::frontend_channel::FrontendChannelImpl;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
     Expectation, UntypedFunctionMockerBase,
@@ -105,8 +87,6 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_
 use crate::third_party::googletest::src::googlemock::src::gmock_spec_builders::MockObjectState;
 #[cfg(feature = "testing")]
 use crate::tools::wasm::module_inspector::InstructionStatistics_Entry;
-#[cfg(feature = "tests")]
-use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 #[cfg(feature = "torque_base")]
 use crate::lib::__memory::unique_ptr::unique_ptr_InstanceTypeTree;
 #[cfg(feature = "torque_base")]
@@ -133,19 +113,21 @@ use crate::opaque::{
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ast::{Expression, Identifier};
 #[cfg(feature = "torque_base")]
-use crate::src::torque::declarable::{Callable, Declarable, Value};
+use crate::src::torque::declarable::{Callable, Declarable};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::earley_parser::Item;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::global_context::{CppInclude, GlobalContext_PerFileStreams};
-#[cfg(feature = "torque_base")]
-use crate::src::torque::implementation_visitor::LocationReference;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::instance_type_generator::InstanceTypeTree;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::SourceId;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::{ClassType, Field, Type};
+#[cfg(feature = "unittests")]
+use crate::lib::__functional::function::{
+    __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194, __Cr_function_fn_ccfbc,
+};
 #[cfg(feature = "unittests")]
 use crate::lib::__utility::pair::{
     pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_string_5cdf,
@@ -154,11 +136,6 @@ use crate::lib::__utility::pair::{
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__vector::vector::{vector_AllocatedOperand, vector_ConstantOperand};
-#[cfg(feature = "unittests")]
-use crate::lib::tuple::{
-    tuple_016c, tuple_ParameterType_i32, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_bool_bool,
-    tuple_ce01, tuple_d5eb, tuple_i32_TestCaseData,
-};
 #[cfg(feature = "unittests")]
 use crate::opaque::{
     __value_type_ShuffleKey_const_array_i8_16, __value_type_i32_MoveOnlyType_i32,
@@ -169,57 +146,21 @@ use crate::opaque::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterState_Key;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler_dispatcher::compiler_dispatcher_unittest::MockPlatform_MockForegroundTaskRunner;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::variant::variant_09ab;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::heap_unittest::DeleteNative;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::libplatform::default_platform_unittest::DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::objects::managed_unittest::{DeleteCounter, WithSharedManagedTag};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::objects::value_serializer_unittest::{
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-    ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-    ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-    ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::streaming_compilation_unittest::MockPlatform_MockTaskRunner;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::streaming_decoder_unittest::EmptyResolver;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::wasm_compile_module::WasmCompileHelper_TestResolver;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::wasm_metrics_unittest::CompileResolver;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable};
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    OnceAction_fn, OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
+    OnceAction, OnceAction_IgnoreIncomingArguments, ReturnAction_Maybe_u32_OnceImpl_Maybe_u32,
 };
 #[cfg(feature = "v8")]
 use crate::gen_::src::inspector::protocol::Runtime::PropertyPreview;
 #[cfg(feature = "v8")]
-use crate::include::cppgc::default_platform::DefaultPlatform;
-#[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
-use crate::include::v8_wasm::WasmStreaming;
+use crate::include::v8_persistent_handle::Global;
+#[cfg(feature = "v8")]
+use crate::include::v8_value::Value;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::unique_ptr::{
     unique_ptr_4834, unique_ptr_AllocationNode, unique_ptr_AsyncCompileJob, unique_ptr_BytecodeSequenceNode,
@@ -231,7 +172,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::optional_weak_ptr_NativeModule;
 #[cfg(feature = "v8")]
 use crate::lib::__utility::pair::{
-    pair_265f, pair_6a94, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_b17a,
+    pair_265f, pair_6a94, pair_71cf, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_b17a,
     pair_Node_ptr_d203, pair_a2f2, pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba,
     pair_const_Vector_const_u32_Tree_ptr, pair_const_i32_5ad5, pair_const_i32_Handle_Script, pair_const_i32_cecd,
     pair_const_pair_i32_String16_f64, pair_const_pair_i32_String16_i32, pair_const_string_MeasureUnit,
@@ -241,8 +182,7 @@ use crate::lib::__utility::pair::{
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{
-    ProfileStackTrace, __Cr_vector_Chunk_72ce0, __Cr_vector_Chunk_9d677, __Cr_vector_Chunk_a85c2,
-    __Cr_vector_Chunk_c13ac, __Cr_vector_Node_ptr_6063a, vector_GeneratorSplitEdge, vector_Sampler_ptr,
+    ProfileStackTrace, __Cr_vector_Node_ptr_6063a, vector_GeneratorSplitEdge, vector_Sampler_ptr,
     vector_UniqueArray_i8, vector_WasmCode_ptr, vector_WeakScriptHandle, vector_const_NodeBase_ptr,
     vector_pair_u32_CallTargetVector,
 };
@@ -250,10 +190,6 @@ use crate::lib::__vector::vector::{
 use crate::lib::forward_list::{__forward_begin_node, __forward_list_node};
 #[cfg(feature = "v8")]
 use crate::lib::map::map_i32_V8InspectorSessionImpl_ptr;
-#[cfg(feature = "v8")]
-use crate::lib::third_party::icu::source::i18n::unicode::numberformatter::LocalizedNumberFormatter;
-#[cfg(feature = "v8")]
-use crate::lib::third_party::icu::source::i18n::unicode::reldatefmt::RelativeDateTimeFormatter;
 #[cfg(feature = "v8")]
 use crate::lib::tuple::{tuple_SlotKind_i32_const_void_ptr, tuple_ValueNode_ptr_i32};
 #[cfg(feature = "v8")]
@@ -265,11 +201,12 @@ use crate::opaque::{
     __value_type_5775, __value_type_9c3c, __value_type_Capture_ptr_ZoneList_i32_ptr, __value_type_Isolate_ptr_b0c6,
     __value_type_MapRef_ZoneVector_MapRef, __value_type_Node_ptr_1ca8, __value_type_Node_ptr_ZoneCompactSet_MapRef,
     __value_type_Node_ptr_ZoneVector_Node_ptr, __value_type_Node_ptr_ebf7, __value_type_Vector_const_u32_Tree_ptr,
-    __value_type_a3a9, __value_type_const_string_MeasureUnit, __value_type_i32_216e, __value_type_i32_47e8,
-    __value_type_i32_Handle_Script, __value_type_pair_Node_ptr_usize_NodeWithType, __value_type_pair_i32_String16_f64,
-    __value_type_pair_i32_String16_i32, __value_type_string_43e6, __value_type_string_800c,
-    __value_type_string_OrderedStats, __value_type_string_PhaseStats, __value_type_string_unique_ptr_Calendar,
-    __value_type_u32_NameMap, __value_type_u32_Vector_InliningTree_ptr, __value_type_u32_f1ab, __value_type_usize_f017,
+    __value_type_a3a9, __value_type_bf72, __value_type_const_string_MeasureUnit, __value_type_i32_216e,
+    __value_type_i32_47e8, __value_type_i32_Handle_Script, __value_type_pair_Node_ptr_usize_NodeWithType,
+    __value_type_pair_i32_String16_f64, __value_type_pair_i32_String16_i32, __value_type_string_43e6,
+    __value_type_string_800c, __value_type_string_OrderedStats, __value_type_string_PhaseStats,
+    __value_type_string_unique_ptr_Calendar, __value_type_u32_NameMap, __value_type_u32_Vector_InliningTree_ptr,
+    __value_type_u32_f1ab, __value_type_usize_f017,
 };
 #[cfg(feature = "v8")]
 use crate::src::ast::ast::CaseClause;
@@ -283,8 +220,6 @@ use crate::src::ast::modules::{SourceTextModuleDescriptor_AstModuleRequest, Sour
 use crate::src::ast::scopes::Scope;
 #[cfg(feature = "v8")]
 use crate::src::base::small_map::SmallMap_map_OpIndex_OpIndex_4_equal_key;
-#[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_i32_32;
 #[cfg(feature = "v8")]
 use crate::src::builtins::builtins::Builtin;
 #[cfg(feature = "v8")]
@@ -339,8 +274,6 @@ use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 use crate::src::compiler::node_observer::NodeObservation;
 #[cfg(feature = "v8")]
-use crate::src::compiler::osr::OsrHelper;
-#[cfg(feature = "v8")]
 use crate::src::compiler::processed_feedback::ProcessedFeedback;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::graph::Block;
@@ -361,7 +294,7 @@ use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
 #[cfg(feature = "v8")]
 use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
 #[cfg(feature = "v8")]
-use crate::src::execution::futex_emulation::{FutexManagedObjectWaitList, FutexWaitList_HeadAndTail};
+use crate::src::execution::futex_emulation::FutexWaitList_HeadAndTail;
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate_PerIsolateThreadData;
 #[cfg(feature = "v8")]
@@ -379,15 +312,11 @@ use crate::src::heap::cppgc_internal::marking_worklists::MarkingWorklists_WeakCa
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::page_memory::PageMemoryRegion;
 #[cfg(feature = "v8")]
-use crate::src::heap::cppgc_js::cpp_heap::CppgcPlatformAdapter;
-#[cfg(feature = "v8")]
 use crate::src::heap::memory_chunk::MemoryChunk;
 #[cfg(feature = "v8")]
 use crate::src::heap::mutable_page::MutablePage;
 #[cfg(feature = "v8")]
 use crate::src::heap::normal_page::NormalPage;
-#[cfg(feature = "v8")]
-use crate::src::inspector::injected_script::InjectedScript;
 #[cfg(feature = "v8")]
 use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
@@ -395,27 +324,13 @@ use crate::src::inspector::v8_console_message::V8ConsoleMessageStorage_PerContex
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_debugger_agent_impl::{V8DebuggerAgentImpl, V8DebuggerAgentImpl_BreakpointInfo};
 #[cfg(feature = "v8")]
-use crate::src::inspector::v8_debugger_barrier::V8DebuggerBarrier;
-#[cfg(feature = "v8")]
 use crate::src::inspector::v8_debugger_id::V8DebuggerId;
-#[cfg(feature = "v8")]
-use crate::src::inspector::v8_heap_profiler_agent_impl::V8HeapProfilerAgentImpl_AsyncCallbacks;
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_runtime_agent_impl::V8RuntimeAgentImpl;
 #[cfg(feature = "v8")]
-use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
-#[cfg(feature = "v8")]
-use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner;
-#[cfg(feature = "v8")]
-use crate::src::libplatform::default_job::DefaultJobState;
-#[cfg(feature = "v8")]
-use crate::src::libplatform::default_worker_threads_task_runner::DefaultWorkerThreadsTaskRunner;
-#[cfg(feature = "v8")]
-use crate::src::logging::counters::Counters;
-#[cfg(feature = "v8")]
-use crate::src::logging::metrics::Recorder;
+use crate::src::inspector::v8_stack_trace_impl::AsyncStackTrace;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 #[cfg(feature = "v8")]
@@ -436,8 +351,6 @@ use crate::src::maglev::maglev_range::Range;
 #[cfg(feature = "v8")]
 use crate::src::objects::instance_type::InstanceType;
 #[cfg(feature = "v8")]
-use crate::src::objects::intl_objects::IcuBreakIteratorWithText;
-#[cfg(feature = "v8")]
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Smi};
 #[cfg(feature = "v8")]
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler_MessageDetails;
@@ -454,11 +367,7 @@ use crate::src::regexp::regexp_bytecodes::Bytecode;
 #[cfg(feature = "v8")]
 use crate::src::roots::roots::RootIndex;
 #[cfg(feature = "v8")]
-use crate::src::runtime::runtime_test::CodeCacheForTesting;
-#[cfg(feature = "v8")]
 use crate::src::runtime::runtime_test_wasm::WasmCompileControls;
-#[cfg(feature = "v8")]
-use crate::src::sandbox::sandbox::DefaultInSandboxAllocator;
 #[cfg(feature = "v8")]
 use crate::src::snapshot::references::SerializerReference;
 #[cfg(feature = "v8")]
@@ -466,21 +375,15 @@ use crate::src::snapshot::sort_builtins::{CallProbability, Cluster};
 #[cfg(feature = "v8")]
 use crate::src::tasks::cancelable_task::Cancelable;
 #[cfg(feature = "v8")]
-use crate::src::tasks::operations_barrier::OperationsBarrier;
-#[cfg(feature = "v8")]
 use crate::src::wasm::baseline::liftoff_compiler::MovableLabel;
 #[cfg(feature = "v8")]
 use crate::src::wasm::branch_hint_map::BranchHintMap;
 #[cfg(feature = "v8")]
 use crate::src::wasm::module_compiler::AsyncCompileJob;
 #[cfg(feature = "v8")]
-use crate::src::wasm::streaming_decoder::StreamingDecoder_SectionBuffer;
-#[cfg(feature = "v8")]
 use crate::src::wasm::value_type::ValueType;
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_code_coverage::WasmModuleCoverageData;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_code_manager::{NativeModule, NativeModuleWireBytesStorage, WasmCode};
+use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_debug::DebugInfoImpl_PerIsolateDebugData;
 #[cfg(feature = "v8")]
@@ -488,21 +391,13 @@ use crate::src::wasm::wasm_engine::{
     NativeModuleCache_Key, WasmEngine_IsolateInfo_CodeToLogPerModule, WasmGCForegroundTask,
 };
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_js::{
-    AsyncCompilationResolver, AsyncInstantiateCompileResultResolver, WasmModuleCompilation_Impl_Resolver,
-};
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_module::{CompilationPriority, FunctionTypeFeedback, WasmModule, WireBytesRef};
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_objects::WasmDispatchTableData;
+use crate::src::wasm::wasm_module::{CompilationPriority, FunctionTypeFeedback, WireBytesRef};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
-#[cfg(feature = "v8")]
 use crate::src::zone::zone::{Zone, ZoneObject};
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{SmallZoneVector_InlinedAllocation_ptr_2, ZoneUnorderedSet_InlinedAllocation_ptr};
+use crate::src::zone::zone_containers::ZoneUnorderedSet_InlinedAllocation_ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -706,329 +601,30 @@ pub type pointer_traits_e2d5 =
 #[cfg(feature = "unittests")]
 pub type pointer_traits_909d = pointer_traits<*mut __list_node_base<__Cr_tuple_39ed7<variant_09ab>>>;
 
-#[cfg(feature = "cctest")]
-pub type pointer_traits_8d42 = pointer_traits<*mut __shared_ptr_emplace<MetricsRecorder, 40>>;
+pub type pointer_traits_384a = pointer_traits<*mut __shared_ptr_emplace<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
-pub type pointer_traits_b85f =
-    pointer_traits<*mut __shared_ptr_emplace<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda, 8>>;
+pub type pointer_traits_e256 = pointer_traits<*mut __shared_ptr_emplace<OnceAction<__Cr_function_fn_ccfbc>>>;
 
 #[cfg(feature = "unittests")]
-pub type pointer_traits_f0a6 = pointer_traits<*mut __shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, 8>>;
+pub type pointer_traits_514b = pointer_traits<*mut __shared_ptr_emplace<OnceAction<__Cr_function_fn_1027a>>>;
 
 #[cfg(feature = "unittests")]
-pub type pointer_traits_c5cd = pointer_traits<
-    *mut __shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293, 8>,
+pub type pointer_traits_8204 = pointer_traits<
+    *mut __shared_ptr_emplace<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type pointer_traits_ba52 = pointer_traits<
-    *mut __shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298, 8>,
->;
+pub type pointer_traits_3116 = pointer_traits<*mut __shared_ptr_emplace<OnceAction<__Cr_function_fn_96194>>>;
 
 #[cfg(feature = "unittests")]
-pub type pointer_traits_ccdc = pointer_traits<
-    *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-        1,
-    >,
->;
+pub type pointer_traits_ef96 = pointer_traits<*mut __shared_ptr_emplace<OnceAction<__Cr_function_fn_3eedd>>>;
 
 #[cfg(feature = "unittests")]
-pub type pointer_traits_2e52 = pointer_traits<
-    *mut __shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335, 1>,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_c0e9 = pointer_traits<
-    *mut __shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343, 8>,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_cf9f = pointer_traits<
-    *mut __shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349, 8>,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_8c7e = pointer_traits<
-    *mut __shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367, 1>,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_61c1 = pointer_traits<
-    *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-        1,
-    >,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_90b7 = pointer_traits<
-    *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-        8,
-    >,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_332e = pointer_traits<
-    *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-        8,
-    >,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_bc26 = pointer_traits<
-    *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-        8,
-    >,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_0973 = pointer_traits<
-    *mut __shared_ptr_emplace<
-        ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-        8,
-    >,
->;
-
-#[cfg(feature = "cctest")]
-pub type pointer_traits_626f = pointer_traits<*mut __shared_ptr_emplace<CustomInSandboxAllocator, 24>>;
-
-#[cfg(feature = "cctest")]
-pub type pointer_traits_9923 = pointer_traits<*mut __shared_ptr_emplace<DummyAllocator, 24>>;
-
-#[cfg(feature = "cctest")]
-pub type pointer_traits_7033 = pointer_traits<*mut __shared_ptr_emplace<NullptrAllocator, 8>>;
-
-#[cfg(feature = "cctest")]
-pub type pointer_traits_58c0 =
-    pointer_traits<*mut __shared_ptr_emplace<TestWasmAbortStreamingAfterContextDisposal_Resolver, 8>>;
-
-pub type pointer_traits_c7bc = pointer_traits<*mut __shared_ptr_emplace<bool, 1>>;
-
-#[cfg(feature = "samples")]
-pub type pointer_traits_4e5c = pointer_traits<*mut __shared_ptr_emplace<DefaultPlatform, 16>>;
-
-#[cfg(feature = "tests")]
-pub type pointer_traits_ae17 = pointer_traits<*mut __shared_ptr_emplace<TestPlatform, 24>>;
+pub type pointer_traits_d1fd = pointer_traits<*mut __shared_ptr_emplace<OnceAction<__Cr_function_fn_d0930>>>;
 
 #[cfg(feature = "v8")]
-pub type pointer_traits_35c8 = pointer_traits<*mut __shared_ptr_emplace<RelativeDateTimeFormatter, 88>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_f42f = pointer_traits<*mut __shared_ptr_emplace<LocalizedNumberFormatter, 312>>;
-
-#[cfg(feature = "redline")]
-pub type pointer_traits_a5e7 = pointer_traits<*mut __shared_ptr_emplace<RarityState, 288>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_0335 = pointer_traits<*mut __shared_ptr_emplace<tuple_bool_bool, 2>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_0b74 = pointer_traits<*mut __shared_ptr_emplace<tuple_i32_TestCaseData, 32>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_f890 = pointer_traits<*mut __shared_ptr_emplace<tuple_d5eb, 3>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_8180 = pointer_traits<*mut __shared_ptr_emplace<tuple_ce01, 3>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_85dd = pointer_traits<*mut __shared_ptr_emplace<tuple_016c, 2>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_73e9 = pointer_traits<*mut __shared_ptr_emplace<tuple_ParameterType_i32, 8>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_5e57 = pointer_traits<*mut __shared_ptr_emplace<tuple_ValueType_bool_SharedFlag, 8>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_f53a = pointer_traits<*mut __shared_ptr_emplace<tuple_ValueType_SharedFlag, 8>>;
-
-pub type pointer_traits_2fee = pointer_traits<*mut __shared_ptr_emplace<vector_JsType, 24>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_7eba = pointer_traits<*mut __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_cf59 = pointer_traits<*mut __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_99f3 = pointer_traits<*mut __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_453d = pointer_traits<*mut __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_aec8 = pointer_traits<*mut __shared_ptr_emplace<OnceAction_fn, 32>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_14c2 =
-    pointer_traits<*mut __shared_ptr_emplace<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, 16>>;
-
-pub type pointer_traits_a3fd = pointer_traits<*mut __shared_ptr_emplace<usize, 8>>;
-
-#[cfg(feature = "shell")]
-pub type pointer_traits_8055 = pointer_traits<*mut __shared_ptr_emplace<ModuleEmbedderData, 176>>;
-
-#[cfg(feature = "shell")]
-pub type pointer_traits_ac65 = pointer_traits<*mut __shared_ptr_emplace<AsyncHooksWrap, 48>>;
-
-#[cfg(feature = "shell")]
-pub type pointer_traits_b316 = pointer_traits<*mut __shared_ptr_emplace<DelayedTasksPlatform_DelayedTaskRunner, 32>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_5e18 = pointer_traits<*mut __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_7085 = pointer_traits<*mut __shared_ptr_emplace<WasmStreaming, 8>>;
-
-#[cfg(feature = "shell")]
-pub type pointer_traits_a391 = pointer_traits<*mut __shared_ptr_emplace<Worker, 208>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_b769 = pointer_traits<*mut __shared_ptr_emplace<AsyncCompilationResolver, 40>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_1d2c = pointer_traits<*mut __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_f077 = pointer_traits<*mut __shared_ptr_emplace<CodeCacheForTesting, 48>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_e37e = pointer_traits<*mut __shared_ptr_emplace<CppgcPlatformAdapter, 40>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_efa7 = pointer_traits<*mut __shared_ptr_emplace<DefaultInSandboxAllocator, 40>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_992a = pointer_traits<*mut __shared_ptr_emplace<DeleteNative, 1>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_1d07 = pointer_traits<*mut __shared_ptr_emplace<MockPlatform_MockForegroundTaskRunner, 16>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_5d96 = pointer_traits<*mut __shared_ptr_emplace<MockTaskRunner, 24>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_fa35 = pointer_traits<*mut __shared_ptr_emplace<Counters, 8944>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_1069 = pointer_traits<*mut __shared_ptr_emplace<DeleteCounter, 8>>;
-
-#[cfg(feature = "testing")]
-pub type pointer_traits_af34 = pointer_traits<*mut __shared_ptr_emplace<FrontendChannelImpl, 48>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_6a5e = pointer_traits<*mut __shared_ptr_emplace<FutexManagedObjectWaitList, 16>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_6052 = pointer_traits<*mut __shared_ptr_emplace<IcuBreakIteratorWithText, 16>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_a307 = pointer_traits<*mut __shared_ptr_emplace<OperationsBarrier, 32>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_3f71 = pointer_traits<*mut __shared_ptr_emplace<WasmDispatchTableData, 40>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_9ede = pointer_traits<*mut __shared_ptr_emplace<WithSharedManagedTag, 4>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_f358 = pointer_traits<*mut __shared_ptr_emplace<OsrHelper, 16>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_297b = pointer_traits<
-    *mut __shared_ptr_emplace<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner, 24>,
->;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_f78f = pointer_traits<*mut __shared_ptr_emplace<Recorder, 104>>;
-
-#[cfg(feature = "torque_base")]
-pub type pointer_traits_67ed = pointer_traits<*mut __shared_ptr_emplace<LocationReference, 528>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_94c2 = pointer_traits<*mut __shared_ptr_emplace<CompileResolver, 40>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_1ddb = pointer_traits<*mut __shared_ptr_emplace<MockPlatform_MockTaskRunner, 136>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_793c = pointer_traits<
-    *mut __shared_ptr_emplace<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner, 64>,
->;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_edf9 = pointer_traits<*mut __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_b9dc = pointer_traits<*mut __shared_ptr_emplace<TestResolver, 32>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_13ef = pointer_traits<
-    *mut __shared_ptr_emplace<crate::test_::unittests::wasm::streaming_compilation_unittest::TestResolver, 40>,
->;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_649c = pointer_traits<*mut __shared_ptr_emplace<EmptyResolver, 8>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_46ba = pointer_traits<
-    *mut __shared_ptr_emplace<crate::test_::unittests::wasm::wasm_metrics_unittest::MetricsRecorder, 80>,
->;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_2a64 = pointer_traits<*mut __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>>;
-
-#[cfg(feature = "unittests")]
-pub type pointer_traits_35ad = pointer_traits<*mut __shared_ptr_emplace<WasmCompileHelper_TestResolver, 16>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_2708 = pointer_traits<*mut __shared_ptr_emplace<WasmModule, 824>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_39b2 = pointer_traits<*mut __shared_ptr_emplace<WasmModuleCoverageData, 24>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_cfb2 = pointer_traits<*mut __shared_ptr_emplace<WasmWrapperHandle, 16>>;
-
-#[cfg(feature = "fuzzers")]
-pub type pointer_traits_f2e3 = pointer_traits<*mut __shared_ptr_emplace<AsyncFuzzerResolver, 32>>;
-
-#[cfg(feature = "fuzzers")]
-pub type pointer_traits_45c8 =
-    pointer_traits<*mut __shared_ptr_emplace<crate::test_::fuzzer::wasm::streaming::TestResolver, 64>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_pointer_traits_6895_16895 = pointer_traits<*mut __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_92ee = pointer_traits<*mut __shared_ptr_emplace<DefaultJobState, 104>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_6e95 = pointer_traits<*mut __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_7a9f = pointer_traits<*mut __shared_ptr_emplace<InjectedScript, 208>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_30de = pointer_traits<*mut __shared_ptr_emplace<StackFrame, 88>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_9763 = pointer_traits<*mut __shared_ptr_emplace<V8DebuggerBarrier, 16>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_043f = pointer_traits<*mut __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>>;
-
-#[cfg(feature = "testing")]
-pub type pointer_traits_c78a = pointer_traits<*mut __shared_ptr_emplace<FuncData, 48>>;
-
-#[cfg(feature = "testing")]
-pub type pointer_traits_3537 = pointer_traits<*mut __shared_ptr_emplace<ManagedData, 16>>;
+pub type pointer_traits_df14 = pointer_traits<*mut __shared_ptr_emplace<Global<Value>>>;
 
 #[cfg(feature = "unittests")]
 pub type pointer_traits_e920 =
@@ -1364,7 +960,7 @@ pub type pointer_traits_869c = pointer_traits<
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_pointer_traits_6895_46895 = pointer_traits<
+pub type pointer_traits_6895 = pointer_traits<
     *mut __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_ZoneCompactSet_MapRef>,
 >;
 
@@ -1379,6 +975,9 @@ pub type pointer_traits_522b =
 #[cfg(feature = "v8")]
 pub type pointer_traits_e2ef =
     pointer_traits<*mut __Cr___tree_node_c55ed<__value_type_Node_ptr_ebf7, pair_Node_ptr_d203>>;
+
+#[cfg(feature = "v8")]
+pub type pointer_traits_c132 = pointer_traits<*mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>>;
 
 #[cfg(feature = "v8")]
 pub type pointer_traits_f8f2 =
@@ -1520,9 +1119,6 @@ pub type pointer_traits_00ae = pointer_traits<*mut pair<i32, vector_Sampler_ptr>
 pub type pointer_traits_pair_const_i32_u32_ptr = pointer_traits<*mut pair<i32, u32>>;
 
 pub type pointer_traits_pair_const_i32_usize_ptr = pointer_traits<*mut pair<i32, usize>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_08e1 = pointer_traits<*mut pair<i32, SmallVector_i32_32>>;
 
 #[cfg(feature = "v8")]
 pub type pointer_traits_pair_const_i32_ScriptData_ptr = pointer_traits<*mut pair<i32, AllocationTracker_ScriptData>>;
@@ -1867,7 +1463,8 @@ pub type pointer_traits_e786 = pointer_traits<*mut pair<SourceId, vector_Declara
 pub type pointer_traits_c089 = pointer_traits<*mut pair<SourceId, GlobalContext_PerFileStreams>>;
 
 #[cfg(feature = "torque_base")]
-pub type pointer_traits_pair_const_Value_ptr_usize_ptr = pointer_traits<*mut pair<*const Value, usize>>;
+pub type pointer_traits_pair_const_Value_ptr_usize_ptr =
+    pointer_traits<*mut pair<*const crate::src::torque::declarable::Value, usize>>;
 
 #[cfg(feature = "v8")]
 pub type pointer_traits_e26d = pointer_traits<*mut pair<NativeModuleCache_Key, optional_weak_ptr_NativeModule>>;
@@ -1998,10 +1595,6 @@ pub type pointer_traits_831a = pointer_traits<*mut pair<*mut TopLevelLiveRange, 
 
 #[cfg(feature = "v8")]
 pub type pointer_traits_2422 = pointer_traits<*mut pair<*mut TopLevelLiveRange, *mut AllocatedOperand>>;
-
-#[cfg(feature = "v8")]
-pub type pointer_traits_213d =
-    pointer_traits<*mut pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>>;
 
 #[cfg(feature = "v8")]
 pub type pointer_traits_b268 =

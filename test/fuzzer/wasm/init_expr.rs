@@ -19,7 +19,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, kUnimplementedCodeMessage,
 };
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::allocation_type;
 use crate::src::copies::base::logging::{CmpEQImpl_isize_isize, CmpEQImpl_usize_u32};
@@ -74,6 +74,7 @@ use crate::test_::common::wasm::fuzzer_common::{
     ValuesEquivalent,
 };
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
+use rt::offset_of;
 
 pub unsafe fn IsNullOrWasmNull(obj: Tagged_Object) -> bool { IsNull(obj) || IsWasmNull(obj) }
 
@@ -192,7 +193,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
             thrower,
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_3.p(), {
-                    base_UniqueCopyOf_T_189_36b79::<u8>(t_4.p(), bytes);
+                    UniqueCopyOf_Vector_const_u8(t_4.p(), bytes);
                     t_4.live()
                 });
                 t_3.live()
@@ -219,8 +220,10 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
         MaybeDirectHandle::<Map>::new(),
     )
     .ToHandleChecked();
-    let _cmp = CmpEQImpl_usize_u32(expression_count, (*module).num_declared_functions);
-    rt::check!(_cmp, V8_Fatal, c"expression_count == module->num_declared_functions");
+    {
+        let _cmp = CmpEQImpl_usize_u32(expression_count, (*module).num_declared_functions);
+        rt::check!(_cmp, V8_Fatal, c"expression_count == module->num_declared_functions");
+    }
     let mut i: usize = 0;
     while i < expression_count {
         {
@@ -370,11 +373,17 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
                         IsUndefined(function_result.internal_op_deref_const_1a7e3()),
                     );
                     rt::check!(_cmp, V8_Fatal, c"IsUndefined(*global_val) == IsUndefined(*function_result)");
-                    let _cmp = CmpEQImpl_bool_bool(
-                        IsNullOrWasmNull(global_val.internal_op_deref_const_1a7e3()),
-                        IsNullOrWasmNull(function_result.internal_op_deref_const_1a7e3()),
-                    );
-                    rt::check!(_cmp, V8_Fatal, c"IsNullOrWasmNull(*global_val) == IsNullOrWasmNull(*function_result)");
+                    {
+                        let _cmp = CmpEQImpl_bool_bool(
+                            IsNullOrWasmNull(global_val.internal_op_deref_const_1a7e3()),
+                            IsNullOrWasmNull(function_result.internal_op_deref_const_1a7e3()),
+                        );
+                        rt::check!(
+                            _cmp,
+                            V8_Fatal,
+                            c"IsNullOrWasmNull(*global_val) == IsNullOrWasmNull(*function_result)"
+                        );
+                    }
                     if !IsNullOrWasmNull(global_val.internal_op_deref_const_1a7e3()) {
                         if IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
                             WasmGlobalObject::unsafe_type(global.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -425,19 +434,25 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
                                 op_shl_char_traits_i8_i8_ptr(
                                     ostream::op_shl_usize(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (str_ as *mut u8).add(16) as *mut ostream,
+                                            (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"Equality check failed for global #".as_ptr(),
                                         ),
                                         i,
                                     ),
                                     c". Global value: ".as_ptr(),
                                 );
-                                PrintValue((str_ as *mut u8).add(16) as *mut ostream, &raw const global_value);
+                                PrintValue(
+                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                    &raw const global_value,
+                                );
                                 op_shl_char_traits_i8_i8_ptr(
-                                    (str_ as *mut u8).add(16) as *mut ostream,
+                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c", Function value:   ".as_ptr(),
                                 );
-                                PrintValue((str_ as *mut u8).add(16) as *mut ostream, func_value);
+                                PrintValue(
+                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                    func_value,
+                                );
                                 {
                                     rt::temp!(t_5, basic_string<i8>);
                                     V8_Fatal(
@@ -457,7 +472,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
                 }
             }
         }
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 

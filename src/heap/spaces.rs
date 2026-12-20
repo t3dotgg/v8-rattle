@@ -4,82 +4,42 @@
 //
 // From src/heap/spaces-inl.h, src/heap/spaces.cc, src/heap/spaces.h
 
-use crate::lib::__memory::unique_ptr::{unique_ptr_FreeList, unique_ptr_ObjectIterator};
-use crate::lib::variant::{__Cr_get_T_1393_0fdf7, __Cr_get_T_1393_53ea5, variant_PageIterator_LargePageIterator};
+use crate::lib::__atomic::atomic::atomic_isize;
+use crate::lib::__memory::unique_ptr::unique_ptr_ObjectIterator;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::{AllocationSpace, FIRST_MUTABLE_SPACE, LAST_MUTABLE_SPACE};
+use crate::src::common::globals::{AllocationSpace, FIRST_MUTABLE_SPACE, LAST_MUTABLE_SPACE, kSystemPointerSize};
+#[cfg(feature = "v8")]
+use crate::lib::__memory::unique_ptr::unique_ptr_FreeList;
+#[cfg(feature = "v8")]
+use crate::lib::variant::{__Cr_get_T_1393_0fdf7, __Cr_get_T_1393_53ea5, variant_PageIterator_LargePageIterator};
+#[cfg(feature = "v8")]
 use crate::src::heap::base_page::BasePage;
+#[cfg(feature = "v8")]
 use crate::src::heap::base_space::{BaseSpace, BaseSpace_vtable};
+#[cfg(feature = "v8")]
 use crate::src::heap::free_list::FreeList;
+#[cfg(feature = "v8")]
 use crate::src::heap::heap::Heap;
+#[cfg(feature = "v8")]
 use crate::src::heap::large_page::LargePage;
+#[cfg(feature = "v8")]
 use crate::src::heap::large_spaces::LargeObjectSpace;
+#[cfg(feature = "v8")]
 use crate::src::heap::list::{List, ListNode};
+#[cfg(feature = "v8")]
 use crate::src::heap::main_allocator::{AllocatorPolicy, MainAllocator};
+#[cfg(feature = "v8")]
 use crate::src::heap::mutable_page::MutablePage;
+#[cfg(feature = "v8")]
 use crate::src::heap::normal_page::NormalPage;
+#[cfg(feature = "v8")]
 use crate::src::heap::paged_spaces::{OldGenerationMemoryChunkIterator, PagedSpaceBase};
+#[cfg(feature = "v8")]
 use crate::src::objects::tagged::Tagged_HeapObject;
+#[cfg(feature = "v8")]
 use crate::src::utils::allocation::Malloced;
 
-impl PageIteratorImpl<LargePage> {
-    // Include the non-inl header before the rest of the headers.
-
-    #[inline]
-    pub unsafe fn internal_op_inc_3275c(this: *mut Self) -> *mut Self {
-        (*this).p_ = LargePage::next_page_const((*this).p_);
-        this
-    }
-}
-
-impl PageIteratorImpl<NormalPage> {
-    #[inline]
-    pub unsafe fn internal_op_inc_91afd(this: *mut Self) -> *mut Self {
-        (*this).p_ = NormalPage::next_page_const((*this).p_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_op_post_inc_i32_32e5e(this: *mut Self, p1: i32) -> Self {
-        let tmp = *this;
-        Self::internal_op_inc_91afd(this);
-        tmp
-    }
-
-    #[inline]
-    pub unsafe fn op_eq(self, rhs: Self) -> bool { rhs.p_ == self.p_ }
-}
-
-impl PageIteratorImpl<LargePage, *mut LargePage> {
-    #[inline]
-    pub unsafe fn internal_op_inc_79d15(this: *mut Self) -> *mut Self {
-        (*this).p_ = LargePage::next_page((*this).p_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_op_post_inc_i32_b3744(this: *mut Self, p1: i32) -> Self {
-        let tmp = *this;
-        Self::internal_op_inc_79d15(this);
-        tmp
-    }
-}
-
-impl PageIteratorImpl<NormalPage, *mut NormalPage> {
-    #[inline]
-    pub unsafe fn internal_op_inc_eee87(this: *mut Self) -> *mut Self {
-        (*this).p_ = NormalPage::next_page((*this).p_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_op_post_inc_i32_97e02(this: *mut Self, p1: i32) -> Self {
-        let tmp = *this;
-        Self::internal_op_inc_eee87(this);
-        tmp
-    }
-}
-
+#[cfg(feature = "v8")]
 impl OldGenerationMemoryChunkIterator {
     #[inline]
     pub unsafe fn new(heap: *mut Heap) -> Self {
@@ -242,6 +202,7 @@ impl OldGenerationMemoryChunkIterator {
     }
 }
 
+#[cfg(feature = "v8")]
 impl MemoryChunkIterator {
     #[inline(always)]
     pub unsafe fn HasNext(this: *mut Self) -> bool {
@@ -266,6 +227,7 @@ impl MemoryChunkIterator {
     }
 }
 
+#[cfg(feature = "v8")]
 impl SpaceWithLinearArea {
     /// Creates this space and uses the existing `allocator`. It doesn't create a
     /// new MainAllocator instance.
@@ -276,6 +238,7 @@ impl SpaceWithLinearArea {
     }
 }
 
+#[cfg(feature = "v8")]
 impl SpaceIterator {
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         (*this).vptr = &raw const SpaceIterator_VTABLE.0.0.slots as *const rt::Table;
@@ -312,6 +275,7 @@ impl SpaceIterator {
 /// ----------------------------------------------------------------------------
 /// Space is the abstract superclass for all allocation spaces that are not
 /// sealed after startup (i.e. not ReadOnlySpace).
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Space_vtable {
@@ -333,6 +297,7 @@ pub struct Space_vtable {
     pub NotifyBlackAreaDestroyed: unsafe fn(*mut Space, usize),
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Space {
@@ -342,6 +307,7 @@ pub struct Space {
     pub free_list_: unique_ptr_FreeList,
 }
 
+#[cfg(feature = "v8")]
 pub static Space_VTABLE: rt::Const<(rt::VTable<Space_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -368,6 +334,7 @@ pub static Space_VTABLE: rt::Const<(rt::VTable<Space_vtable>,)> = rt::Const::new
     },
 },));
 
+#[cfg(feature = "v8")]
 impl Space {
     #[inline]
     pub unsafe fn new(heap: *mut Heap, id: AllocationSpace, mut free_list: unique_ptr_FreeList) -> Self {
@@ -438,10 +405,13 @@ impl Space {
     }
 }
 
+const _: () = assert!(size_of::<atomic_isize>() == kSystemPointerSize as usize);
+
 // -----------------------------------------------------------------------------
 // Interface for heap object iterator to be implemented by all object space
 // object iterators.
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectIterator_vtable {
@@ -456,6 +426,7 @@ pub struct ObjectIterator {
     pub vptr: *const rt::Table,
 }
 
+#[cfg(feature = "v8")]
 pub static ObjectIterator_VTABLE: rt::Const<(rt::VTable<ObjectIterator_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -470,6 +441,7 @@ pub static ObjectIterator_VTABLE: rt::Const<(rt::VTable<ObjectIterator_vtable>,)
 },));
 
 impl ObjectIterator {
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: &raw const ObjectIterator_VTABLE.0.0.slots as *const rt::Table } }
 
@@ -506,6 +478,7 @@ impl<PageType: Copy> PageIteratorImpl<PageType, *mut PageType> {
     pub unsafe fn internal_op_ne_T_const_55b61(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageRange {
@@ -513,6 +486,7 @@ pub struct PageRange {
     pub end_: *mut NormalPage,
 }
 
+#[cfg(feature = "v8")]
 impl PageRange {
     #[inline]
     pub unsafe fn new(begin: *mut NormalPage, end: *mut NormalPage) -> Self { Self { begin_: begin, end_: end } }
@@ -528,6 +502,7 @@ impl PageRange {
     }
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstPageRange {
@@ -535,6 +510,7 @@ pub struct ConstPageRange {
     pub end_: *const NormalPage,
 }
 
+#[cfg(feature = "v8")]
 impl ConstPageRange {
     #[inline]
     pub unsafe fn new(begin: *const NormalPage, end: *const NormalPage) -> Self { Self { begin_: begin, end_: end } }
@@ -550,6 +526,7 @@ impl ConstPageRange {
     }
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpaceWithLinearArea_vtable {
@@ -572,12 +549,14 @@ pub struct SpaceWithLinearArea_vtable {
     pub CreateAllocatorPolicy: unsafe fn(*mut SpaceWithLinearArea, *mut MainAllocator) -> *mut AllocatorPolicy,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpaceWithLinearArea {
     pub base: Space,
 }
 
+#[cfg(feature = "v8")]
 pub static SpaceWithLinearArea_VTABLE: rt::Const<(rt::VTable<SpaceWithLinearArea_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -606,11 +585,13 @@ pub static SpaceWithLinearArea_VTABLE: rt::Const<(rt::VTable<SpaceWithLinearArea
         },
     },));
 
+#[cfg(feature = "v8")]
 impl SpaceWithLinearArea {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Space::dtor(this as *mut Space); }
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpaceIterator_vtable {
@@ -618,6 +599,7 @@ pub struct SpaceIterator_vtable {
     pub delete: unsafe fn(*mut SpaceIterator),
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpaceIterator {
@@ -627,11 +609,13 @@ pub struct SpaceIterator {
     pub current_space_: i32,
 }
 
+#[cfg(feature = "v8")]
 impl rt::Destroy for SpaceIterator {
     #[inline(always)]
     unsafe fn destroy(this: *mut SpaceIterator) { SpaceIterator::dtor(this) }
 }
 
+#[cfg(feature = "v8")]
 pub static SpaceIterator_VTABLE: rt::Const<(rt::VTable<SpaceIterator_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -645,6 +629,7 @@ pub static SpaceIterator_VTABLE: rt::Const<(rt::VTable<SpaceIterator_vtable>,)> 
 },));
 
 /// Iterates over all memory chunks in the heap (across all spaces).
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryChunkIterator {
@@ -652,11 +637,13 @@ pub struct MemoryChunkIterator {
     pub current_chunk_: *mut MutablePage,
 }
 
+#[cfg(feature = "v8")]
 impl rt::Destroy for MemoryChunkIterator {
     #[inline(always)]
     unsafe fn destroy(this: *mut MemoryChunkIterator) { MemoryChunkIterator::dtor(this) }
 }
 
+#[cfg(feature = "v8")]
 impl MemoryChunkIterator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { SpaceIterator::dtor(&raw mut (*this).space_iterator_); }

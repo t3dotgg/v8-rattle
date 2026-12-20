@@ -31,9 +31,9 @@ pub unsafe fn Hash_Span_const_u8(ret: *mut basic_string<i8>, span: Span<u8>) {
     const { assert!(kHashLen == 2 * kShaDigestLength) };
     rt::local!(sha1_hex_text, [i8; kHashLen]);
     for i in 0..kShaDigestLength {
-        *(sha1_hex_text as *mut i8).add(i.wrapping_mul(2)) =
+        *(sha1_hex_text as *mut i8).add(i * 2) =
             *(Hash_hex.p() as *const i8).offset((*(sha1 as *mut u8).add(i) as i32 / 16) as isize);
-        *(sha1_hex_text as *mut i8).add(i.wrapping_mul(2).wrapping_add(1)) =
+        *(sha1_hex_text as *mut i8).add(i * 2 + 1) =
             *(Hash_hex.p() as *const i8).offset((*(sha1 as *mut u8).add(i) as i32 % 16) as isize);
     }
     <basic_string<i8>>::ctor_i8_ptr_0(

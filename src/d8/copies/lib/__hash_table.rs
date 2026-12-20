@@ -202,11 +202,13 @@ impl __hash_table_bf6b {
 
     #[inline]
     pub unsafe fn key_eq(this: *mut Self) -> *mut __unordered_map_equal_Global_Module_2dee {
-        this as *mut __unordered_map_equal_Global_Module_2dee
+        &raw mut (*this).__bucket_list_ as *mut __unordered_map_equal_Global_Module_2dee
     }
 
     #[inline]
-    pub unsafe fn __node_alloc(this: *mut Self) -> *mut allocator_c5a5 { this as *mut allocator_c5a5 }
+    pub unsafe fn __node_alloc(this: *mut Self) -> *mut allocator_c5a5 {
+        &raw mut (*this).__bucket_list_ as *mut allocator_c5a5
+    }
 
     #[inline]
     pub unsafe fn __emplace_unique_pair_Global_Module_string(
@@ -1228,13 +1230,13 @@ impl __hash_table_6f07 {
         );
         __Cr_swap_T_T_41_4e003::<usize>(&raw mut (*this).__size_, &raw mut (*__u).__size_);
         __Cr_swap_T_T_41_18827::<hash<shared_ptr<Worker>>>(
-            this as *mut hash<shared_ptr<Worker>>,
-            __u as *mut hash<shared_ptr<Worker>>,
+            &raw mut (*this).__bucket_list_ as *mut hash<shared_ptr<Worker>>,
+            &raw mut (*__u).__bucket_list_ as *mut hash<shared_ptr<Worker>>,
         );
         __Cr_swap_T_T_41_4e003::<f32>(&raw mut (*this).__max_load_factor_, &raw mut (*__u).__max_load_factor_);
         __Cr_swap_T_T_41_b1c91::<shared_ptr<Worker>>(
-            this as *mut __Cr_equal_to_7c429<shared_ptr<Worker>>,
-            __u as *mut __Cr_equal_to_7c429<shared_ptr<Worker>>,
+            &raw mut (*this).__bucket_list_ as *mut __Cr_equal_to_7c429<shared_ptr<Worker>>,
+            &raw mut (*__u).__bucket_list_ as *mut __Cr_equal_to_7c429<shared_ptr<Worker>>,
         );
         if *Self::size(this) > 0 {
             *unique_ptr_b4c7::__Cr_op_index_usize_const_8e651(

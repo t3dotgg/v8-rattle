@@ -87,6 +87,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, Ge
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2452,15 +2453,28 @@ pub static ExperimentalFlagImplicationTest_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(ExperimentalFlagImplicationTest, base.base_WithParamInterface_FlagAndName)
+            as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<FlagAndName> {
             destroy: |p0| unsafe {
-                ExperimentalFlagImplicationTest::dtor((p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest)
+                ExperimentalFlagImplicationTest::dtor(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(ExperimentalFlagImplicationTest, base.base_WithParamInterface_FlagAndName))
+                        as *mut ExperimentalFlagImplicationTest,
+                )
             },
             delete: |p0| unsafe {
-                ExperimentalFlagImplicationTest::dtor((p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest);
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                ExperimentalFlagImplicationTest::dtor(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(ExperimentalFlagImplicationTest, base.base_WithParamInterface_FlagAndName))
+                        as *mut ExperimentalFlagImplicationTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(ExperimentalFlagImplicationTest, base.base_WithParamInterface_FlagAndName))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -2521,19 +2535,29 @@ pub static ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_VTABL
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test,
+            base.base.base_WithParamInterface_FlagAndName
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<FlagAndName> {
             destroy: |p0| unsafe {
-                ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test
-                )
+                ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test,
+                    base.base.base_WithParamInterface_FlagAndName
+                ))
+                    as *mut ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test)
             },
             delete: |p0| unsafe {
-                ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test,
+                    base.base.base_WithParamInterface_FlagAndName
+                ))
+                    as *mut ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test,
+                    base.base.base_WithParamInterface_FlagAndName
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2595,12 +2619,13 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
         // experimental flags explicitly set. In such cases, i.e., if experimental was
         // already enabled, this test must take it into account.
         let already_in_experimental = (*v8_flags.p()).experimental.to_bool();
-        let parts = *WithParamInterface::<FlagAndName>::testing_GetParam_97cbe();
-        let _cmp = CmpEQImpl_bool_bool(parts.value.is_null(), parts.name.is_null());
+        let FlagAndName { value: flag_value, name: flag_name, .. } =
+            *WithParamInterface::<FlagAndName>::testing_GetParam_97cbe();
+        let _cmp = CmpEQImpl_bool_bool(flag_value.is_null(), flag_name.is_null());
         rt::check!(_cmp, V8_Fatal, c"flag_value == nullptr == flag_name == nullptr");
-        if !parts.name.is_null() {
+        if !flag_name.is_null() {
             let mut argc: i32 = 2;
-            let mut argv: [*const i8; 2] = [rt::EMPTY.as_ptr(), parts.name];
+            let mut argv: [*const i8; 2] = [rt::EMPTY.as_ptr(), flag_name];
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 FlagList::SetFlagsFromCommandLine(
@@ -2615,7 +2640,7 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
                 V8_Fatal,
                 c"0 == FlagList::SetFlagsFromCommandLine( &argc, const_cast<char**>(argv), false)"
             );
-            rt::check!((*parts.value).to_bool(), V8_Fatal, c"*flag_value");
+            rt::check!((*flag_value).to_bool(), V8_Fatal, c"*flag_value");
         }
         // Always enforce implications before checking if --experimental is set.
         FlagList::EnforceFlagImplications();
@@ -2627,10 +2652,10 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
             return;
         }
         if (*v8_flags.p()).experimental.to_bool() {
-            if parts.value.is_null() {
+            if flag_value.is_null() {
                 rt::fatal!(V8_Fatal, c"--experimental is enabled by default");
             } else {
-                V8_Fatal(c"--experimental is implied by %s".as_ptr(), rt::va!(parts.name));
+                V8_Fatal(c"--experimental is implied by %s".as_ptr(), rt::va!(flag_name));
             }
         }
     }
@@ -2692,19 +2717,29 @@ pub static ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_VTABLE: rt:
         },
     },
     rt::VTable {
-        offset_to_top: -16,
+        offset_to_top: -(offset_of!(
+            ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test,
+            base.base.base_WithParamInterface_FlagAndName
+        ) as isize),
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<FlagAndName> {
             destroy: |p0| unsafe {
-                ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test
-                )
+                ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test,
+                    base.base.base_WithParamInterface_FlagAndName
+                ))
+                    as *mut ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test)
             },
             delete: |p0| unsafe {
-                ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test::dtor(
-                    (p0 as *mut u8).sub(16) as *mut ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test
-                );
-                rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
+                ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test::dtor((p0 as *mut u8).sub(offset_of!(
+                    ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test,
+                    base.base.base_WithParamInterface_FlagAndName
+                ))
+                    as *mut ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test,
+                    base.base.base_WithParamInterface_FlagAndName
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
@@ -2761,12 +2796,13 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
         // In case unittests are executed with an unsafe flag (e.g. on PKU bots with
         // --force-memory-protection-keys), this test must take it into account.
         let already_in_unsafe = (*v8_flags.p()).test_only_unsafe.to_bool();
-        let parts = *WithParamInterface::<FlagAndName>::testing_GetParam_97cbe();
-        let _cmp = CmpEQImpl_bool_bool(parts.value.is_null(), parts.name.is_null());
+        let FlagAndName { value: flag_value, name: flag_name, .. } =
+            *WithParamInterface::<FlagAndName>::testing_GetParam_97cbe();
+        let _cmp = CmpEQImpl_bool_bool(flag_value.is_null(), flag_name.is_null());
         rt::check!(_cmp, V8_Fatal, c"flag_value == nullptr == flag_name == nullptr");
-        if !parts.name.is_null() {
+        if !flag_name.is_null() {
             let mut argc: i32 = 2;
-            let mut argv: [*const i8; 2] = [rt::EMPTY.as_ptr(), parts.name];
+            let mut argv: [*const i8; 2] = [rt::EMPTY.as_ptr(), flag_name];
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 FlagList::SetFlagsFromCommandLine(
@@ -2781,7 +2817,7 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
                 V8_Fatal,
                 c"0 == FlagList::SetFlagsFromCommandLine( &argc, const_cast<char**>(argv), false)"
             );
-            rt::check!((*parts.value).to_bool(), V8_Fatal, c"*flag_value");
+            rt::check!((*flag_value).to_bool(), V8_Fatal, c"*flag_value");
             FlagList::EnforceFlagImplications();
         }
         if already_in_unsafe {
@@ -2791,10 +2827,10 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
             return;
         }
         if (*v8_flags.p()).test_only_unsafe.to_bool() {
-            if parts.value.is_null() {
+            if flag_value.is_null() {
                 rt::fatal!(V8_Fatal, c"--test-only-unsafe is enabled by default");
             } else {
-                V8_Fatal(c"--test-only-unsafe is implied by %s".as_ptr(), rt::va!(parts.name));
+                V8_Fatal(c"--test-only-unsafe is implied by %s".as_ptr(), rt::va!(flag_name));
             }
         }
     }
@@ -3260,9 +3296,9 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"smaller".as_ptr() as *const [i8; 8],
+                                        rt::literal(b"smaller\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 smaller,
                             ),
@@ -3288,9 +3324,9 @@ impl FlagHelpersTest_CompareDifferentFlags_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"larger".as_ptr() as *const [i8; 7],
+                                                        rt::literal(b"larger\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 larger,
                                             ),

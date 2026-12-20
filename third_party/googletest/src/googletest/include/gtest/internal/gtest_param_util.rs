@@ -40,7 +40,7 @@ use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_4200};
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::map::map_string_1d64;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_5e5fd};
+use crate::lib::tuple::{__Cr_tuple_5a701, __Cr_tuple_5e5fd};
 use crate::lib::unordered_map::unordered_map_string_usize;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::strong_alias::StrongAlias;
@@ -979,8 +979,8 @@ pub type ValueArray_0687 = internal_ValueArray_8966d<IndependentValueType, Indep
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CartesianProductGenerator<T0, T1, T, U> {
-    pub base: ParamGeneratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
-    pub generators_: __Cr_tuple_273e7<ParamGenerator<T0>, ParamGenerator<T1>, U>,
+    pub base: ParamGeneratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
+    pub generators_: __Cr_tuple_5a701<ParamGenerator<T0>, ParamGenerator<T1>, U>,
     pub _of: std::marker::PhantomData<(T0, T1, T)>,
 }
 
@@ -995,10 +995,10 @@ pub struct CartesianProductGenerator_vtable<T0, T1, T, U> {
     pub delete: unsafe fn(*mut CartesianProductGenerator<T0, T1, T, U>),
     pub Begin: unsafe fn(
         *const CartesianProductGenerator<T0, T1, T, U>,
-    ) -> *mut ParamIteratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
+    ) -> *mut ParamIteratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
     pub End: unsafe fn(
         *const CartesianProductGenerator<T0, T1, T, U>,
-    ) -> *mut ParamIteratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
+    ) -> *mut ParamIteratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
     pub _of: std::marker::PhantomData<(T0, T1, T)>,
 }
 
@@ -1057,12 +1057,12 @@ pub type CartesianProductGenerator_ValueType_SharedFlag_vtable =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CartesianProductGenerator_IteratorImpl<T0, T1, T, U> {
-    pub base: ParamIteratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
-    pub base_: *const ParamGeneratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
-    pub begin_: __Cr_tuple_273e7<ParamIterator<T0>, ParamIterator<T1>, U>,
-    pub end_: __Cr_tuple_273e7<ParamIterator<T0>, ParamIterator<T1>, U>,
-    pub current_: __Cr_tuple_273e7<ParamIterator<T0>, ParamIterator<T1>, U>,
-    pub current_value_: shared_ptr<__Cr_tuple_273e7<T0, T1, T>>,
+    pub base: ParamIteratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
+    pub base_: *const ParamGeneratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
+    pub begin_: __Cr_tuple_5a701<ParamIterator<T0>, ParamIterator<T1>, U>,
+    pub end_: __Cr_tuple_5a701<ParamIterator<T0>, ParamIterator<T1>, U>,
+    pub current_: __Cr_tuple_5a701<ParamIterator<T0>, ParamIterator<T1>, U>,
+    pub current_value_: shared_ptr<__Cr_tuple_5a701<T0, T1, T>>,
     pub _of: std::marker::PhantomData<(T0, T1, T)>,
 }
 
@@ -1077,16 +1077,16 @@ pub struct CartesianProductGenerator_IteratorImpl_vtable<T0, T1, T, U> {
     pub delete: unsafe fn(*mut CartesianProductGenerator_IteratorImpl<T0, T1, T, U>),
     pub BaseGenerator: unsafe fn(
         *const CartesianProductGenerator_IteratorImpl<T0, T1, T, U>,
-    ) -> *const ParamGeneratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
+    ) -> *const ParamGeneratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
     pub Advance: unsafe fn(*mut CartesianProductGenerator_IteratorImpl<T0, T1, T, U>),
     pub Clone_: unsafe fn(
         *const CartesianProductGenerator_IteratorImpl<T0, T1, T, U>,
-    ) -> *mut ParamIteratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
+    ) -> *mut ParamIteratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
     pub Current:
-        unsafe fn(*const CartesianProductGenerator_IteratorImpl<T0, T1, T, U>) -> *const __Cr_tuple_273e7<T0, T1, T>,
+        unsafe fn(*const CartesianProductGenerator_IteratorImpl<T0, T1, T, U>) -> *const __Cr_tuple_5a701<T0, T1, T>,
     pub Equals: unsafe fn(
         *const CartesianProductGenerator_IteratorImpl<T0, T1, T, U>,
-        *const ParamIteratorInterface<__Cr_tuple_273e7<T0, T1, T>>,
+        *const ParamIteratorInterface<__Cr_tuple_5a701<T0, T1, T>>,
     ) -> bool,
     pub _of: std::marker::PhantomData<(T0, T1)>,
 }
@@ -1176,7 +1176,7 @@ pub type CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_seq
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_CartesianProductHolder_283b1<Gen0, Gen1, T> {
-    pub generators_: __Cr_tuple_273e7<Gen0, Gen1, T>,
+    pub generators_: __Cr_tuple_5a701<Gen0, Gen1, T>,
     pub _of: std::marker::PhantomData<(Gen0, Gen1)>,
 }
 

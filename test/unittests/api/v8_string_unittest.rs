@@ -73,17 +73,17 @@ impl StringApiTest_IsInStringTable_Test {
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let foo = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         );
         let foo2 = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"foo".as_ptr() as *const [i8; 4],
+            rt::literal(b"foo\0"),
             new_string_type::kNormal,
         );
         let bar = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"bar".as_ptr() as *const [i8; 4],
+            rt::literal(b"bar\0"),
             new_string_type::kNormal,
         );
         // Initially, neither is in the table if they were created with kNormal

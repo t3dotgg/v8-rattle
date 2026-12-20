@@ -588,7 +588,7 @@ impl EffectGraphReducer {
         tick_counter: *mut TickCounter,
         zone: *mut Zone,
     ) {
-        (*this).kNumStates = (effect_graph_reducer_state::kVisited as i32 + 1) as u8;
+        (*this).kNumStates = effect_graph_reducer_state::kVisited.wrapping_add(1);
         (*this).graph_ = graph;
         NodeMarker::<u8>::ctor(&raw mut (*this).state_, graph, (*this).kNumStates as u32);
         (*this).revisit_ = ZoneStack::<*mut Node>::new(zone);

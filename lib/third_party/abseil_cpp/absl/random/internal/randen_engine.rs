@@ -114,7 +114,7 @@ impl randen_engine_usize {
             let mut dst = kBufferSize;
             while dst > 7 {
                 // leave the odd bucket as-is.
-                dst = dst.wrapping_sub(4);
+                dst -= 4;
                 let mut src = dst >> 1;
                 // swap 128-bits into the even bucket
                 dst = dst.wrapping_sub(1);

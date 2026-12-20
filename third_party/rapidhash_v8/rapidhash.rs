@@ -35,7 +35,6 @@
 // From third_party/rapidhash-v8/rapidhash.h
 
 use crate::lib::__utility::pair::pair;
-use crate::lib::tuple::{tie_usize_ref_usize_ref_1142, tuple_usize_ref_usize_ref};
 
 /// Chromium has some local modifications to upstream rapidhash,
 /// mostly around the concept of HashReaders (including slightly
@@ -158,9 +157,6 @@ pub unsafe fn rapid_mul128(A: usize, B: usize) -> pair<usize, usize> {
 /// Returns 64-bit xor between high and low 64 bits of C.
 #[inline]
 pub unsafe fn rapid_mix(mut A: usize, mut B: usize) -> usize {
-    tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
-        &mut tie_usize_ref_usize_ref_1142(&raw mut A, &raw mut B),
-        &mut rapid_mul128(A, B),
-    );
+    pair { first: A, second: B } = rapid_mul128(A, B);
     A ^ B
 }

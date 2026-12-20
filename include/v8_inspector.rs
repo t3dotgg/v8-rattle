@@ -36,7 +36,7 @@ pub struct StringView {
 
 impl StringView {
     #[inline(always)]
-    pub unsafe fn m_characters16(&self) -> *mut *const u16 { (&raw const *self as *mut u8).add(16) as *mut *const u16 }
+    pub unsafe fn m_characters16(&self) -> *mut *const u16 { &raw const self.m_characters8 as *mut *const u16 }
 }
 
 impl StringView {

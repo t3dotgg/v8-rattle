@@ -16,11 +16,7 @@ use crate::lib::__hash_table::{__hash_iterator, __hash_node_013d};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_IncrementalMarkingJob;
 use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
-use crate::lib::__tuple::ignore::ignore_;
 use crate::lib::__utility::pair::pair;
-use crate::lib::tuple::{
-    tie_usize_ref___ignore_type_ref_1142, tuple_TimeDelta_ref_usize_ref, tuple_usize_ref___ignore_type_ref,
-};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_MutablePage_ptr_55cf};
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::V8_Fatal;
@@ -31,7 +27,6 @@ use crate::src::common::globals::{
     garbage_collection_reason, garbage_collector, thread_kind,
 };
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_IncrementalMarkingJob_0;
-use crate::src::copies::lib::tuple::tie_TimeDelta_usize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::vm_state::VMState;
@@ -222,7 +217,7 @@ impl IncrementalMarking {
         if (*v8_flags.p()).trace_incremental_marking.to_bool() {
             let old_generation_size_mb = Heap::OldGenerationSizeOfObjects(Self::heap(this)) / MB as usize;
             let old_generation_waste_mb = Heap::OldGenerationWastedBytes(Self::heap(this)) / MB as usize;
-            let old_generation_allocated_mb = old_generation_size_mb.wrapping_add(old_generation_waste_mb);
+            let old_generation_allocated_mb = old_generation_size_mb + old_generation_waste_mb;
             let old_generation_limit_mb =
                 HeapLimits::old_generation_allocation_limit(Heap::limits(Self::heap(this))) / MB as usize;
             let old_generation_slack_mb: usize = if old_generation_allocated_mb > old_generation_limit_mb {
@@ -232,7 +227,7 @@ impl IncrementalMarking {
             };
             let global_size_mb = Heap::GlobalSizeOfObjects(Self::heap(this)) / MB as usize;
             let global_waste_mb = Heap::GlobalWastedBytes(Self::heap(this)) / MB as usize;
-            let global_allocated_mb = global_size_mb.wrapping_add(global_waste_mb);
+            let global_allocated_mb = global_size_mb + global_waste_mb;
             let global_limit_mb = HeapLimits::global_allocation_limit(Heap::limits(Self::heap(this))) / MB as usize;
             let global_slack_mb: usize = if global_allocated_mb > global_limit_mb {
                 0
@@ -970,8 +965,6 @@ impl IncrementalMarking {
 
         // Start with a CppHeap step as there's objects on CppHeap that must be marked
         // on the main thread.
-        let mut cpp_heap_duration = TimeDelta::new();
-        let mut cpp_heap_marked_bytes: usize = 0;
         let mut cpp_heap_marked_bytes_limit = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
         if (*v8_flags.p()).incremental_marking_unified_schedule.to_bool() {
             __Cr_optional_15d95::<usize>::__Cr_emplace_T_467_7cb11(
@@ -979,11 +972,8 @@ impl IncrementalMarking {
                 &raw mut marked_bytes_limit,
             );
         }
-        let mut t_2 = Self::CppHeapStep(this, max_duration, cpp_heap_marked_bytes_limit, step_origin);
-        tuple_TimeDelta_ref_usize_ref::op_assign_TimeDelta_usize_0(
-            &mut tie_TimeDelta_usize(&raw mut cpp_heap_duration, &raw mut cpp_heap_marked_bytes),
-            &raw mut t_2,
-        );
+        let pair { first: cpp_heap_duration, second: cpp_heap_marked_bytes } =
+            Self::CppHeapStep(this, max_duration, cpp_heap_marked_bytes_limit, step_origin);
         // Add an optional V8 step if we are not exceeding our limits.
         let mut v8_marked_bytes: usize = 0;
         let mut v8_time = TimeDelta::new();
@@ -999,15 +989,12 @@ impl IncrementalMarking {
             } else {
                 marked_bytes_limit
             };
-            let mut t_4 = MarkCompactCollector::ProcessMarkingWorklist_0(
+            v8_marked_bytes = MarkCompactCollector::ProcessMarkingWorklist_0(
                 (*this).major_collector_,
                 max_duration.op_sub(cpp_heap_duration),
                 v8_marked_bytes_limit,
-            );
-            tuple_usize_ref___ignore_type_ref::__Cr_op_assign_usize_usize_0_pair_usize_usize_ref_924_bf8c5(
-                &mut tie_usize_ref___ignore_type_ref_1142(&raw mut v8_marked_bytes, ignore_.p()),
-                &raw mut t_4,
-            );
+            )
+            .first;
             v8_time = TimeTicks::Now().base.op_sub_TimeTicks(v8_start);
             GCTracer::AddIncrementalMarkingStep(
                 Heap::tracer((*this).heap_),
@@ -1044,6 +1031,16 @@ impl IncrementalMarking {
 
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { Heap::isolate((*this).heap_) }
 }
+
+// The allocation observer step size determines the LAB size when marking is on.
+// Objects in the LAB are not marked until the LAB bounds are reset in marking
+// steps. As a result, the concurrent marker may pick up this many bytes. If
+// kStepSizeWhenNotMakingProgress is too small, we would consider marking
+// objects in the LAB as making progress which means we would not finalize as
+// long as we allocate objects in the LAB between steps.
+const _: () = assert!(
+    IncrementalMarkingSchedule::kStepSizeWhenNotMakingProgress >= kMajorGCYoungGenerationAllocationObserverStep
+);
 
 /// Describes in which context IncrementalMarking::Step() is used in. This
 /// information is used when marking finishes and for marking progress

@@ -83,7 +83,7 @@ impl SmiStringCache {
         let entry_index = entry.as_uint32().wrapping_mul(Self::kEntrySize);
         let key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
+            entry_index + Self::kEntryKeyIndex as u32,
         );
         let match_ = key.base.op_eq::<1>(number.base);
         if (*v8_flags.p()).native_code_counters.to_bool() {
@@ -129,7 +129,7 @@ impl SmiStringCache {
             && <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
-                entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
+                entry_index + Self::kEntryKeyIndex as u32,
             )
             .base
             .op_ne::<1>(Self::kEmptySentinel.base)
@@ -150,7 +150,7 @@ impl SmiStringCache {
         }
         <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
+            entry_index + Self::kEntryKeyIndex as u32,
             number,
         );
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
@@ -317,7 +317,7 @@ impl DoubleStringCache {
         Relaxed_MemsetTagged(
             data,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Self::kEmptySentinel),
-            (Self::capacity(this) as usize).wrapping_mul(size_of::<DoubleStringCache_Entry>() / kTaggedSize as usize),
+            Self::capacity(this) as usize * (size_of::<DoubleStringCache_Entry>() / kTaggedSize as usize),
         );
     }
 }
@@ -334,7 +334,7 @@ impl SmiStringCache {
             let entry_index = entry.as_uint32().wrapping_mul(Self::kEntrySize);
             let key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
-                entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
+                entry_index + Self::kEntryKeyIndex as u32,
             );
             if key.base.op_ne::<1>(Self::kEmptySentinel.base) {
                 count = count.wrapping_add(1);
@@ -417,13 +417,14 @@ impl DoubleStringCache {
 
     #[inline]
     pub unsafe fn SizeFor(length: i32) -> i32 {
-        ((Self::OffsetOfElementAt(length) as isize).wrapping_add(kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
+        ((Self::OffsetOfElementAt(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
     }
 
     #[inline]
     pub unsafe fn OffsetOfElementAt(index: i32) -> i32 {
-        (size_of::<HeapObject>() + kUInt32Size as usize)
-            .wrapping_add((index as usize).wrapping_mul(size_of::<DoubleStringCache_Entry>())) as i32
+        (size_of::<HeapObject>() as i32)
+            .wrapping_add(kUInt32Size)
+            .wrapping_add(index.wrapping_mul(size_of::<DoubleStringCache_Entry>() as i32))
     }
 
     #[inline]

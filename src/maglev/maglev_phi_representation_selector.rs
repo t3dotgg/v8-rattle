@@ -19,7 +19,7 @@ use crate::lib::string::basic_string;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_3247d, kUnimplementedCodeMessage};
 use crate::src::base::numbers::double::double_to_uint64;
-use crate::src::base::small_vector::{SmallVector_BasicBlock_ptr_2, SmallVector_u8_8, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ff5f3};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::compiler::heap_refs::{HeapNumberRef, ObjectRef};
@@ -190,16 +190,16 @@ impl MaglevPhiRepresentationSelector {
 
     pub unsafe fn CanHoistUntaggingTo(this: *mut Self, block: *mut BasicBlock) -> bool {
         if {
-            rt::temp!(t_1, SmallVector_BasicBlock_ptr_2);
+            rt::temp!(t_1, base_SmallVector_fb147<*mut BasicBlock, 2>);
             BasicBlock::successors(t_1.p(), block);
-            SmallVector_BasicBlock_ptr_2::size(t_1.live()) != 1
+            <base_SmallVector_fb147<*mut BasicBlock, 2>>::size(t_1.live()) != 1
         } {
             return false;
         }
         let next: *mut BasicBlock = {
-            rt::temp!(t_2, SmallVector_BasicBlock_ptr_2);
+            rt::temp!(t_2, base_SmallVector_fb147<*mut BasicBlock, 2>);
             BasicBlock::successors(t_2.p(), block);
-            *SmallVector_BasicBlock_ptr_2::op_index(t_2.live(), 0)
+            *<base_SmallVector_fb147<*mut BasicBlock, 2>>::op_index(t_2.live(), 0)
         };
         // A stateless successor is a peeled loop-header clone, never an edge-split.
         // To be able to hoist above resumable loops we would have to be able to
@@ -232,7 +232,7 @@ impl MaglevPhiRepresentationSelector {
                     op_shl_StdoutStream_PrintNodeLabel_0(
                         op_shl_i8_array_ref::<StdoutStream, 28>(
                             t_1.live(),
-                            c"Considering for untagging: ".as_ptr() as *const [i8; 28],
+                            rt::literal(b"Considering for untagging: \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*node).base.base),
                     ) as *mut ostream,
@@ -243,10 +243,10 @@ impl MaglevPhiRepresentationSelector {
         // {input_mask} represents the ValueRepresentation that {node} could have,
         // based on the ValueRepresentation of its inputs.
         let mut input_reprs = EnumSet::<u8, i8>::base_new_cc213();
-        rt::local!(untagging_kinds, SmallVector_u8_8);
-        SmallVector_u8_8::ctor::<{ base_kInlineSize_ff5f3 }>(untagging_kinds);
+        rt::local!(untagging_kinds, base_SmallVector_fb147<u8, 8>);
+        <base_SmallVector_fb147<u8, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(untagging_kinds);
         let _untagging_kinds = rt::guard(untagging_kinds);
-        SmallVector_u8_8::resize_T(
+        <base_SmallVector_fb147<u8, 8>>::resize_UntaggingKind_ref(
             untagging_kinds,
             NodeBase::input_count(&raw const (*node).base.base) as usize,
             &maglev_phi_representation_selector_untagging_kind::kNone,
@@ -262,14 +262,14 @@ impl MaglevPhiRepresentationSelector {
                     // later allow ourselves to promote Int32 to Float64 if needed (but we
                     // never downgrade Float64 to Int32, as it could cause deopt loops).
                     EnumSet::<u8, i8>::Add_ValueRepresentation(&raw mut input_reprs, value_representation::kInt32);
-                    *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                    *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                         maglev_phi_representation_selector_untagging_kind::kSmiConstant;
                 } else if NodeBase::Is::<{ NodeBase::opcode_of_Float64Constant }>(&raw const (*input).base.base) {
                     // TODO(victorgomes): maybe we should check if the float64 constant is
                     // actually an integer and treat it as such.
                     has_float64_constant_input = true;
                     EnumSet::<u8, i8>::Add_ValueRepresentation(&raw mut input_reprs, value_representation::kFloat64);
-                    *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                    *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                         maglev_phi_representation_selector_untagging_kind::kKnownNumber;
                 } else {
                     let constant = NodeBase::TryCast::<HeapConstant, { NodeBase::opcode_of_HeapConstant }>(
@@ -282,7 +282,7 @@ impl MaglevPhiRepresentationSelector {
                                 &raw mut input_reprs,
                                 value_representation::kFloat64,
                             );
-                            *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                            *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                 maglev_phi_representation_selector_untagging_kind::kHeapNumberConstant;
                         } else if ObjectRef::IsUndefined(&HeapConstant::object(constant).base) {
                             // 'undefined' can flow into a HoleyFloat64 phi as the undefined NaN
@@ -292,7 +292,7 @@ impl MaglevPhiRepresentationSelector {
                                 &raw mut input_reprs,
                                 value_representation::kHoleyFloat64,
                             );
-                            *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                            *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                 maglev_phi_representation_selector_untagging_kind::kUndefinedConstant;
                         } else {
                             // Not a HeapConstant that we can untag.
@@ -308,7 +308,7 @@ impl MaglevPhiRepresentationSelector {
                             &raw mut input_reprs,
                             value_representation::kHoleyFloat64,
                         );
-                        *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                        *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                             maglev_phi_representation_selector_untagging_kind::kUndefinedConstant;
                     } else if NodeBase::is_conversion(&raw const (*input).base.base)
                         || NodeBase::Is::<{ NodeBase::opcode_of_ReturnedValue }>(&raw const (*input).base.base)
@@ -323,7 +323,7 @@ impl MaglevPhiRepresentationSelector {
                             &raw mut input_reprs,
                             NodeBase::properties(&raw const (*unwrapped_conv_input).base.base).value_representation(),
                         );
-                        *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                        *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                             maglev_phi_representation_selector_untagging_kind::kConversion;
                     } else {
                         let input_phi =
@@ -335,7 +335,7 @@ impl MaglevPhiRepresentationSelector {
                                     &raw mut input_reprs,
                                     ValueNode::value_representation(input_phi as *const ValueNode),
                                 );
-                                *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                                *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                     maglev_phi_representation_selector_untagging_kind::kUntaggedPhi;
                                 break 'next;
                             } else if Phi::is_backedge_offset(node, i) && input_phi == node {
@@ -345,7 +345,7 @@ impl MaglevPhiRepresentationSelector {
                                 // TODO(dmercadier): if there are only 2 inputs and the backedge
                                 // points to the Phi itself, then we should just remove this Phi and
                                 // replace it with an Identity to its first input.
-                                *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                                *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                     maglev_phi_representation_selector_untagging_kind::kSelfBackedge;
                                 break 'outer;
                             } else if Phi::is_backedge_offset(node, i)
@@ -356,7 +356,7 @@ impl MaglevPhiRepresentationSelector {
                                 // This is the backedge of a loop that has a peeled iteration. We
                                 // ignore it and speculatively assume that it will be the same as
                                 // the 1st input.
-                                *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                                *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                     maglev_phi_representation_selector_untagging_kind::kSpeculativePhiBackedge;
                                 break 'outer;
                             }
@@ -373,7 +373,7 @@ impl MaglevPhiRepresentationSelector {
                                 &raw mut input_reprs,
                                 value_representation::kInt32,
                             );
-                            *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                            *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                 maglev_phi_representation_selector_untagging_kind::kKnownSmi;
                             break 'next;
                         }
@@ -382,7 +382,7 @@ impl MaglevPhiRepresentationSelector {
                                 &raw mut input_reprs,
                                 value_representation::kFloat64,
                             );
-                            *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                            *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                 maglev_phi_representation_selector_untagging_kind::kKnownNumber;
                             break 'next;
                         }
@@ -398,7 +398,7 @@ impl MaglevPhiRepresentationSelector {
                             && Self::CanHoistUntaggingTo(this, *Graph::begin((*this).graph_))
                             && !Graph::has_resumable_generator((*this).graph_)
                         {
-                            *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                            *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                 maglev_phi_representation_selector_untagging_kind::kSpeculativeOSRValue;
                             break 'next;
                         }
@@ -416,7 +416,7 @@ impl MaglevPhiRepresentationSelector {
                                     if NodeBase::Is::<{ NodeBase::opcode_of_CheckpointedJump }>(
                                         BasicBlock::control_node(pred) as *const NodeBase,
                                     ) {
-                                        *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
+                                        *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize) =
                                             maglev_phi_representation_selector_untagging_kind::kSpeculativeAny;
                                         break 'next;
                                     }
@@ -438,7 +438,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let default_result: MaglevPhiRepresentationSelector_ProcessPhiResult =
             if has_tagged_phi_input { Self::kRetryOnChange } else { Self::kNone };
@@ -458,13 +458,10 @@ impl MaglevPhiRepresentationSelector {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 18>(
                             op_shl_StdoutStream_e02d(
-                                op_shl_i8_array_ref::<StdoutStream, 17>(
-                                    t_2.live(),
-                                    c"  + use_reprs : ".as_ptr() as *const [i8; 17],
-                                ),
+                                op_shl_i8_array_ref::<StdoutStream, 17>(t_2.live(), rt::literal(b"  + use_reprs : \0")),
                                 use_reprs,
                             ),
-                            c" (same loop only)".as_ptr() as *const [i8; 18],
+                            rt::literal(b" (same loop only)\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -481,11 +478,11 @@ impl MaglevPhiRepresentationSelector {
                             op_shl_StdoutStream_e02d(
                                 op_shl_i8_array_ref::<StdoutStream, 18>(
                                     t_3.live(),
-                                    c"  + use_reprs  : ".as_ptr() as *const [i8; 18],
+                                    rt::literal(b"  + use_reprs  : \0"),
                                 ),
                                 use_reprs,
                             ),
-                            c" (all uses)".as_ptr() as *const [i8; 12],
+                            rt::literal(b" (all uses)\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -510,10 +507,7 @@ impl MaglevPhiRepresentationSelector {
                 StdoutStream::ctor(t_4.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_fa68(
-                        op_shl_i8_array_ref::<StdoutStream, 18>(
-                            t_4.live(),
-                            c"  + input_reprs: ".as_ptr() as *const [i8; 18],
-                        ),
+                        op_shl_i8_array_ref::<StdoutStream, 18>(t_4.live(), rt::literal(b"  + input_reprs: \0")),
                         input_reprs,
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
@@ -524,7 +518,7 @@ impl MaglevPhiRepresentationSelector {
             {
                 rt::temp!(t_5, StdoutStream);
                 StdoutStream::ctor(t_5.p());
-                op_shl_i8_array_ref::<StdoutStream, 19>(t_5.live(), c"Untagging kinds: {".as_ptr() as *const [i8; 19]);
+                op_shl_i8_array_ref::<StdoutStream, 19>(t_5.live(), rt::literal(b"Untagging kinds: {\0"));
             }
             let mut is_first = true;
             let mut i: i32 = 0;
@@ -533,7 +527,7 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_6, StdoutStream);
                         StdoutStream::ctor(t_6.p());
-                        op_shl_i8_array_ref::<StdoutStream, 3>(t_6.live(), c", ".as_ptr() as *const [i8; 3]);
+                        op_shl_i8_array_ref::<StdoutStream, 3>(t_6.live(), rt::literal(b", \0"));
                     }
                 }
                 is_first = false;
@@ -542,16 +536,16 @@ impl MaglevPhiRepresentationSelector {
                     StdoutStream::ctor(t_7.p());
                     op_shl_StdoutStream_UntaggingKind_0(
                         t_7.live(),
-                        *SmallVector_u8_8::op_index(untagging_kinds, i as usize),
+                        *<base_SmallVector_fb147<u8, 8>>::op_index(untagging_kinds, i as usize),
                     );
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             {
                 rt::temp!(t_8, StdoutStream);
                 StdoutStream::ctor(t_8.p());
                 ostream::__Cr_op_shl_fn_54236(
-                    op_shl_i8_array_ref::<StdoutStream, 2>(t_8.live(), c"}".as_ptr() as *const [i8; 2]) as *mut ostream,
+                    op_shl_i8_array_ref::<StdoutStream, 2>(t_8.live(), rt::literal(b"}\0")) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
             }
@@ -571,7 +565,7 @@ impl MaglevPhiRepresentationSelector {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 40>(
                             t_9.live(),
-                            c"  => Leaving tagged [incompatible uses]".as_ptr() as *const [i8; 40],
+                            rt::literal(b"  => Leaving tagged [incompatible uses]\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -591,7 +585,7 @@ impl MaglevPhiRepresentationSelector {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 46>(
                             t_10.live(),
-                            c"  => Leaving tagged [tagged or intptr inputs]".as_ptr() as *const [i8; 46],
+                            rt::literal(b"  => Leaving tagged [tagged or intptr inputs]\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -650,7 +644,7 @@ impl MaglevPhiRepresentationSelector {
                     op_shl_StdoutStream_fa68(
                         op_shl_i8_array_ref::<StdoutStream, 25>(
                             t_11.live(),
-                            c"  + intersection reprs: ".as_ptr() as *const [i8; 25],
+                            rt::literal(b"  + intersection reprs: \0"),
                         ),
                         intersection,
                     ) as *mut ostream,
@@ -670,10 +664,8 @@ impl MaglevPhiRepresentationSelector {
                     rt::temp!(t_12, StdoutStream);
                     StdoutStream::ctor(t_12.p());
                     ostream::__Cr_op_shl_fn_54236(
-                        op_shl_i8_array_ref::<StdoutStream, 24>(
-                            t_12.live(),
-                            c"  => Untagging to Int32".as_ptr() as *const [i8; 24],
-                        ) as *mut ostream,
+                        op_shl_i8_array_ref::<StdoutStream, 24>(t_12.live(), rt::literal(b"  => Untagging to Int32\0"))
+                            as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
                 }
@@ -695,7 +687,7 @@ impl MaglevPhiRepresentationSelector {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 33>(
                             t_13.live(),
-                            c"  => Untagging to TruncatedInt32".as_ptr() as *const [i8; 33],
+                            rt::literal(b"  => Untagging to TruncatedInt32\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -717,7 +709,7 @@ impl MaglevPhiRepresentationSelector {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 27>(
                             t_14.live(),
-                            c"  => Untagging to kFloat64".as_ptr() as *const [i8; 27],
+                            rt::literal(b"  => Untagging to kFloat64\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -733,7 +725,7 @@ impl MaglevPhiRepresentationSelector {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 31>(
                             t_15.live(),
-                            c"  => Untagging to HoleyFloat64".as_ptr() as *const [i8; 31],
+                            rt::literal(b"  => Untagging to HoleyFloat64\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -750,7 +742,7 @@ impl MaglevPhiRepresentationSelector {
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 47>(
                         t_16.live(),
-                        c"  => Leaving tagged [incompatible inputs/uses]".as_ptr() as *const [i8; 47],
+                        rt::literal(b"  => Leaving tagged [incompatible inputs/uses]\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -1093,17 +1085,17 @@ impl MaglevPhiRepresentationSelector {
                                             op_shl_StdoutStream_i32_0(
                                                 op_shl_i8_array_ref::<StdoutStream, 13>(
                                                     t_1.live(),
-                                                    c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b"    @ Input \0"),
                                                 ),
                                                 input_index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*input).base.base),
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 ),
-                                c": Making Int32 instead of Smi".as_ptr() as *const [i8; 30],
+                                rt::literal(b": Making Int32 instead of Smi\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1128,17 +1120,17 @@ impl MaglevPhiRepresentationSelector {
                                             op_shl_StdoutStream_i32_0(
                                                 op_shl_i8_array_ref::<StdoutStream, 13>(
                                                     t_2.live(),
-                                                    c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b"    @ Input \0"),
                                                 ),
                                                 input_index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*input).base.base),
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 ),
-                                c": Making Float64 instead of Smi".as_ptr() as *const [i8; 32],
+                                rt::literal(b": Making Float64 instead of Smi\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1170,17 +1162,17 @@ impl MaglevPhiRepresentationSelector {
                                             op_shl_StdoutStream_i32_0(
                                                 op_shl_i8_array_ref::<StdoutStream, 13>(
                                                     t_3.live(),
-                                                    c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b"    @ Input \0"),
                                                 ),
                                                 input_index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*input).base.base),
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 ),
-                                c": Making HoleyFloat64 instead of Smi".as_ptr() as *const [i8; 37],
+                                rt::literal(b": Making HoleyFloat64 instead of Smi\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1230,17 +1222,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Making Float64 instead of HeapConstant".as_ptr() as *const [i8; 41],
+                            rt::literal(b": Making Float64 instead of HeapConstant\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1271,17 +1263,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_2.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Making HoleyFloat64 instead of HeapConstant".as_ptr() as *const [i8; 46],
+                            rt::literal(b": Making HoleyFloat64 instead of HeapConstant\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1314,17 +1306,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_3.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Making TruncatedInt32 instead of HeapConstant".as_ptr() as *const [i8; 48],
+                            rt::literal(b": Making TruncatedInt32 instead of HeapConstant\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1350,17 +1342,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_4.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Making Int32 instead of HeapConstant".as_ptr() as *const [i8; 39],
+                            rt::literal(b": Making Int32 instead of HeapConstant\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1403,17 +1395,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Bypassing conversion".as_ptr() as *const [i8; 23],
+                            rt::literal(b": Bypassing conversion\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1493,17 +1485,17 @@ impl MaglevPhiRepresentationSelector {
                                                 op_shl_StdoutStream_i32_0(
                                                     op_shl_i8_array_ref::<StdoutStream, 13>(
                                                         t_2.live(),
-                                                        c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                        rt::literal(b"    @ Input \0"),
                                                     ),
                                                     input_index,
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
                                             &PrintNodeLabel::new(&raw const (*input).base.base),
                                         ),
-                                        c")".as_ptr() as *const [i8; 2],
+                                        rt::literal(b")\0"),
                                     ),
-                                    c": Bypassing conversion".as_ptr() as *const [i8; 23],
+                                    rt::literal(b": Bypassing conversion\0"),
                                 ) as *mut ostream,
                                 Some(endl_i8_char_traits_i8),
                             );
@@ -1633,17 +1625,17 @@ impl MaglevPhiRepresentationSelector {
                                     op_shl_StdoutStream_i32_0(
                                         op_shl_i8_array_ref::<StdoutStream, 13>(
                                             t_1.live(),
-                                            c"    @ Input ".as_ptr() as *const [i8; 13],
+                                            rt::literal(b"    @ Input \0"),
                                         ),
                                         input_index,
                                     ),
-                                    c" (".as_ptr() as *const [i8; 3],
+                                    rt::literal(b" (\0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*input).base.base),
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ),
-                        c": Eagerly untagging Phi on backedge".as_ptr() as *const [i8; 36],
+                        rt::literal(b": Eagerly untagging Phi on backedge\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -1674,17 +1666,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Keeping untagged Phi input as-is".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Keeping untagged Phi input as-is\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1722,17 +1714,17 @@ impl MaglevPhiRepresentationSelector {
                                             op_shl_StdoutStream_i32_0(
                                                 op_shl_i8_array_ref::<StdoutStream, 13>(
                                                     t_2.live(),
-                                                    c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b"    @ Input \0"),
                                                 ),
                                                 input_index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*input).base.base),
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 ),
-                                c": Converting phi input with a ChangeInt32ToFloat64".as_ptr() as *const [i8; 51],
+                                rt::literal(b": Converting phi input with a ChangeInt32ToFloat64\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1764,17 +1756,17 @@ impl MaglevPhiRepresentationSelector {
                                             op_shl_StdoutStream_i32_0(
                                                 op_shl_i8_array_ref::<StdoutStream, 13>(
                                                     t_3.live(),
-                                                    c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b"    @ Input \0"),
                                                 ),
                                                 input_index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*input).base.base),
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 ),
-                                c": Converting phi input with a ChangeInt32ToHoleyFloat64".as_ptr() as *const [i8; 56],
+                                rt::literal(b": Converting phi input with a ChangeInt32ToHoleyFloat64\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1810,17 +1802,17 @@ impl MaglevPhiRepresentationSelector {
                                             op_shl_StdoutStream_i32_0(
                                                 op_shl_i8_array_ref::<StdoutStream, 13>(
                                                     t_4.live(),
-                                                    c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                    rt::literal(b"    @ Input \0"),
                                                 ),
                                                 input_index,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
                                         &PrintNodeLabel::new(&raw const (*input).base.base),
                                     ),
-                                    c")".as_ptr() as *const [i8; 2],
+                                    rt::literal(b")\0"),
                                 ),
-                                c": Converting phi input with a TruncateFloat64ToInt32".as_ptr() as *const [i8; 53],
+                                rt::literal(b": Converting phi input with a TruncateFloat64ToInt32\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -1852,17 +1844,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_StdoutStream_i32_0(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_5.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Converting phi input with a TruncateHoleyFloat64ToInt32".as_ptr() as *const [i8; 58],
+                            rt::literal(b": Converting phi input with a TruncateHoleyFloat64ToInt32\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1894,17 +1886,17 @@ impl MaglevPhiRepresentationSelector {
                                     op_shl_StdoutStream_i32_0(
                                         op_shl_i8_array_ref::<StdoutStream, 13>(
                                             t_6.live(),
-                                            c"    @ Input ".as_ptr() as *const [i8; 13],
+                                            rt::literal(b"    @ Input \0"),
                                         ),
                                         input_index,
                                     ),
-                                    c" (".as_ptr() as *const [i8; 3],
+                                    rt::literal(b" (\0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*input).base.base),
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ),
-                        c": Converting phi input with a ChangeFloat64ToHoleyFloat64".as_ptr() as *const [i8; 58],
+                        rt::literal(b": Converting phi input with a ChangeFloat64ToHoleyFloat64\0"),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
                 );
@@ -1918,7 +1910,7 @@ impl MaglevPhiRepresentationSelector {
         this: *mut Self,
         phi: *mut Phi,
         repr: ValueRepresentation,
-        untagging_kinds: *const SmallVector_u8_8,
+        untagging_kinds: *const base_SmallVector_fb147<u8, 8>,
         truncating: bool,
     ) {
         // We currently only support Int32, Float64, and HoleyFloat64 untagged phis.
@@ -1926,7 +1918,7 @@ impl MaglevPhiRepresentationSelector {
         let mut input_index: i32 = 0;
         while input_index < NodeBase::input_count(&raw const (*phi).base.base) {
             let input = NodeBase::input(&raw mut (*phi).base.base, input_index).node();
-            match *SmallVector_u8_8::op_index_const(untagging_kinds, input_index as usize) {
+            match *<base_SmallVector_fb147<u8, 8>>::op_index_const(untagging_kinds, input_index as usize) {
                 maglev_phi_representation_selector_untagging_kind::kSmiConstant => {
                     Self::UntagSmiConstantInput(
                         this,
@@ -1967,17 +1959,17 @@ impl MaglevPhiRepresentationSelector {
                                                     op_shl_StdoutStream_i32_0(
                                                         op_shl_i8_array_ref::<StdoutStream, 13>(
                                                             t_1.live(),
-                                                            c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                            rt::literal(b"    @ Input \0"),
                                                         ),
                                                         input_index,
                                                     ),
-                                                    c" (".as_ptr() as *const [i8; 3],
+                                                    rt::literal(b" (\0"),
                                                 ),
                                                 &PrintNodeLabel::new(&raw const (*input).base.base),
                                             ),
-                                            c")".as_ptr() as *const [i8; 2],
+                                            rt::literal(b")\0"),
                                         ),
-                                        c": Making Int32 0 instead of undefined".as_ptr() as *const [i8; 38],
+                                        rt::literal(b": Making Int32 0 instead of undefined\0"),
                                     ) as *mut ostream,
                                     Some(endl_i8_char_traits_i8),
                                 );
@@ -2003,18 +1995,17 @@ impl MaglevPhiRepresentationSelector {
                                                 op_shl_StdoutStream_i32_0(
                                                     op_shl_i8_array_ref::<StdoutStream, 13>(
                                                         t_2.live(),
-                                                        c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                        rt::literal(b"    @ Input \0"),
                                                     ),
                                                     input_index,
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
                                             &PrintNodeLabel::new(&raw const (*input).base.base),
                                         ),
-                                        c")".as_ptr() as *const [i8; 2],
+                                        rt::literal(b")\0"),
                                     ),
-                                    c": Making undefined-pattern HoleyFloat64 instead of undefined".as_ptr()
-                                        as *const [i8; 61],
+                                    rt::literal(b": Making undefined-pattern HoleyFloat64 instead of undefined\0"),
                                 ) as *mut ostream,
                                 Some(endl_i8_char_traits_i8),
                             );
@@ -2066,7 +2057,7 @@ impl MaglevPhiRepresentationSelector {
                         truncating,
                         input_index,
                         input,
-                        *SmallVector_u8_8::op_index_const(untagging_kinds, input_index as usize),
+                        *<base_SmallVector_fb147<u8, 8>>::op_index_const(untagging_kinds, input_index as usize),
                     );
                 }
                 maglev_phi_representation_selector_untagging_kind::kNone => {
@@ -2083,17 +2074,17 @@ impl MaglevPhiRepresentationSelector {
                                                 op_shl_StdoutStream_i32_0(
                                                     op_shl_i8_array_ref::<StdoutStream, 13>(
                                                         t_3.live(),
-                                                        c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                        rt::literal(b"    @ Input \0"),
                                                     ),
                                                     input_index,
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
                                             &PrintNodeLabel::new(&raw const (*input).base.base),
                                         ),
-                                        c")".as_ptr() as *const [i8; 2],
+                                        rt::literal(b")\0"),
                                     ),
-                                    c": Invalid input for untagged phi".as_ptr() as *const [i8; 33],
+                                    rt::literal(b": Invalid input for untagged phi\0"),
                                 ) as *mut ostream,
                                 Some(endl_i8_char_traits_i8),
                             );
@@ -2126,17 +2117,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_ChangeFloat64ToHoleyFloat64),
                     ) as *mut ostream,
@@ -2173,17 +2164,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_ChangeInt32ToFloat64),
                     ) as *mut ostream,
@@ -2220,17 +2211,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_ChangeInt32ToHoleyFloat64),
                     ) as *mut ostream,
@@ -2267,17 +2258,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_ChangeUint32ToFloat64),
                     ) as *mut ostream,
@@ -2314,17 +2305,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_ChangeUint32ToHoleyFloat64),
                     ) as *mut ostream,
@@ -2361,17 +2352,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_TruncateFloat64ToInt32),
                     ) as *mut ostream,
@@ -2408,17 +2399,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_TruncateHoleyFloat64ToInt32),
                     ) as *mut ostream,
@@ -2455,17 +2446,17 @@ impl MaglevPhiRepresentationSelector {
                                         op_shl_u32_ref::<StdoutStream>(
                                             op_shl_i8_array_ref::<StdoutStream, 13>(
                                                 t_1.live(),
-                                                c"    @ Input ".as_ptr() as *const [i8; 13],
+                                                rt::literal(b"    @ Input \0"),
                                             ),
                                             input_index,
                                         ),
-                                        c" (".as_ptr() as *const [i8; 3],
+                                        rt::literal(b" (\0"),
                                     ),
                                     &PrintNodeLabel::new(&raw const (*input).base.base),
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ),
-                            c": Replacing old conversion with a ".as_ptr() as *const [i8; 35],
+                            rt::literal(b": Replacing old conversion with a \0"),
                         ),
                         OpcodeToString(NodeBase::opcode_of_TruncateUint32ToInt32),
                     ) as *mut ostream,
@@ -4032,7 +4023,7 @@ impl MaglevPhiRepresentationSelector {
                         BasicBlock::predecessor_at(new_block, i),
                     ),
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let merge_taggings = MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1829 {
@@ -4160,12 +4151,13 @@ impl MaglevPhiRepresentationSelector {
                                             op_shl_StdoutStream_i32_0(
                                                 op_shl_i8_array_ref::<StdoutStream, 51>(
                                                     t_1.live(),
-                                                    c"[maglev-phi-untag-bisect] SKIPPING Untagging Phi #".as_ptr()
-                                                        as *const [i8; 51],
+                                                    rt::literal(
+                                                        b"[maglev-phi-untag-bisect] SKIPPING Untagging Phi #\0",
+                                                    ),
                                                 ),
                                                 current,
                                             ),
-                                            c" (owner: ".as_ptr() as *const [i8; 10],
+                                            rt::literal(b" (owner: \0"),
                                         ),
                                         {
                                             Register::ToString(t_2.p(), {
@@ -4175,7 +4167,7 @@ impl MaglevPhiRepresentationSelector {
                                             t_2.live()
                                         },
                                     ),
-                                    c") in function ".as_ptr() as *const [i8; 15],
+                                    rt::literal(b") in function \0"),
                                 ),
                                 MaglevCompilationInfo::function_name(Graph::compilation_info((*this).graph_)),
                             ) as *mut ostream,
@@ -4231,7 +4223,7 @@ impl MaglevPhiRepresentationSelector {
                 StdoutStream::ctor(t_1.p());
                 op_shl_i8_array_ref::<StdoutStream, 34>(
                     t_1.live(),
-                    c"\nMaglevPhiRepresentationSelector\n".as_ptr() as *const [i8; 34],
+                    rt::literal(b"\nMaglevPhiRepresentationSelector\n\0"),
                 );
             }
         }
@@ -4244,7 +4236,7 @@ impl MaglevPhiRepresentationSelector {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                op_shl_i8_array_ref::<StdoutStream, 2>(t_1.live(), c"\n".as_ptr() as *const [i8; 2]);
+                op_shl_i8_array_ref::<StdoutStream, 2>(t_1.live(), rt::literal(b"\n\0"));
             }
         }
     }
@@ -4404,7 +4396,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4439,7 +4431,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4675,7 +4667,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4713,7 +4705,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4751,7 +4743,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4789,7 +4781,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4828,7 +4820,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4866,7 +4858,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4904,7 +4896,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }
@@ -4942,7 +4934,7 @@ impl MaglevPhiRepresentationSelector {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         process_result::kContinue
     }

@@ -107,6 +107,7 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::ostreams::{internal_PrintCollection_T_186_9badd, op_shl_usize_ptr};
 use crate::src::utils::utils::PrintF;
+use rt::offset_of;
 
 pub static object_stats_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 
@@ -411,19 +412,21 @@ pub struct FieldStatsCollector_JSObjectFieldStats {
 
 impl FieldStatsCollector_JSObjectFieldStats {
     #[inline(always)]
-    pub unsafe fn embedded_fields_count_(&self) -> u32 { rt::bits_get_wide((&raw const *self).cast(), 0, 10) as u32 }
-
-    #[inline(always)]
-    pub unsafe fn set_embedded_fields_count_(&mut self, value: u32) {
-        rt::bits_set_wide((&raw mut *self).cast(), 0, 10, value as u64)
+    pub unsafe fn embedded_fields_count_(&self) -> u32 {
+        rt::bits_get_wide((&raw const self.bits).cast(), 0, 10) as u32
     }
 
     #[inline(always)]
-    pub unsafe fn smi_fields_count_(&self) -> u32 { rt::bits_get_wide((&raw const *self).cast(), 10, 10) as u32 }
+    pub unsafe fn set_embedded_fields_count_(&mut self, value: u32) {
+        rt::bits_set_wide((&raw mut self.bits).cast(), 0, 10, value as u64)
+    }
+
+    #[inline(always)]
+    pub unsafe fn smi_fields_count_(&self) -> u32 { rt::bits_get_wide((&raw const self.bits).cast(), 10, 10) as u32 }
 
     #[inline(always)]
     pub unsafe fn set_smi_fields_count_(&mut self, value: u32) {
-        rt::bits_set_wide((&raw mut *self).cast(), 10, 10, value as u64)
+        rt::bits_set_wide((&raw mut self.bits).cast(), 10, 10, value as u64)
     }
 }
 
@@ -538,7 +541,7 @@ pub unsafe fn PrintJSONArray(array: *mut usize, len: i32) {
     PrintF(c"[ ".as_ptr(), rt::va!());
     for i in 0..len {
         PrintF(c"%zu".as_ptr(), rt::va!(*array.offset(i as isize)));
-        if i != len.wrapping_sub(1) {
+        if i != len - 1 {
             PrintF(c", ".as_ptr(), rt::va!());
         }
     }
@@ -548,7 +551,7 @@ pub unsafe fn PrintJSONArray(array: *mut usize, len: i32) {
 #[inline(never)]
 pub unsafe fn DumpJSONArray(stream: *mut stringstream, array: *mut usize, len: i32) {
     op_shl_usize_ptr(
-        (stream as *mut u8).add(16) as *mut ostream,
+        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         &internal_PrintCollection_T_186_9badd::<usize>(base_Vector_02473::<usize>::new_T_usize(array, len as usize)),
     );
 }
@@ -647,7 +650,7 @@ impl ObjectStats {
         Self::PrintKeyAndId(this, key, gc_count);
         PrintF(c"\"type\": \"bucket_sizes\", \"sizes\": [ ".as_ptr(), rt::va!());
         for i in 0..Self::kNumberOfBuckets {
-            PrintF(c"%d".as_ptr(), rt::va!(1i32.wrapping_shl(Self::kFirstBucketShift.wrapping_add(i) as u32)));
+            PrintF(c"%d".as_ptr(), rt::va!(1i32 << (Self::kFirstBucketShift + i)));
             if i != Self::kNumberOfBuckets - 1 {
                 PrintF(c", ".as_ptr(), rt::va!());
             }
@@ -3419,28 +3422,40 @@ impl ObjectStats {
     pub unsafe fn DumpInstanceTypeData(this: *mut Self, stream: *mut stringstream, name: *const i8, index: i32) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\"".as_ptr(),
+                ),
                 name,
             ),
             c"\":{".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"type\":".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\"type\":".as_ptr(),
+                ),
                 index,
             ),
             c",".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"overall\":".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\"overall\":".as_ptr(),
+                ),
                 *(&raw mut (*this).object_sizes_ as *mut usize).offset(index as isize),
             ),
             c",".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"count\":".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\"count\":".as_ptr(),
+                ),
                 *(&raw mut (*this).object_counts_ as *mut usize).offset(index as isize),
             ),
             c",".as_ptr(),
@@ -3448,21 +3463,24 @@ impl ObjectStats {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
-                    (stream as *mut u8).add(16) as *mut ostream,
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\"over_allocated\":".as_ptr(),
                 ),
                 *(&raw mut (*this).over_allocated_ as *mut usize).offset(index as isize),
             ),
             c",".as_ptr(),
         );
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"histogram\":".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"\"histogram\":".as_ptr(),
+        );
         DumpJSONArray(
             stream,
             (&raw mut (*this).size_histogram_ as *mut [usize; 16]).offset(index as isize) as *mut usize,
             Self::kNumberOfBuckets,
         );
         op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c",\"over_allocated_histogram\":".as_ptr(),
         );
         DumpJSONArray(
@@ -3470,85 +3488,124 @@ impl ObjectStats {
             (&raw mut (*this).over_allocated_histogram_ as *mut [usize; 16]).offset(index as isize) as *mut usize,
             Self::kNumberOfBuckets,
         );
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"},".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"},".as_ptr(),
+        );
     }
 
     pub unsafe fn Dump(this: *mut Self, stream: *mut stringstream) {
         let time = Isolate::time_millis_since_init(Self::isolate(this));
         let gc_count = Heap::gc_count(Self::heap(this));
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"{".as_ptr(),
+        );
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_void_ptr(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"isolate\":\"".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\"isolate\":\"".as_ptr(),
+                ),
                 Self::isolate(this) as *const rt::c_void,
             ),
             c"\",".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
             op_shl::<GCEpochTag>(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"id\":".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\"id\":".as_ptr(),
+                ),
                 &raw const gc_count,
             ),
             c",".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_f64(
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"time\":".as_ptr()),
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c"\"time\":".as_ptr(),
+                ),
                 time,
             ),
             c",".as_ptr(),
         );
         // field_data
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"field_data\":{".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"\"field_data\":{".as_ptr(),
+        );
         ostream::op_shl_usize(
-            op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"tagged_fields\":".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c"\"tagged_fields\":".as_ptr(),
+            ),
             (*this).tagged_fields_count_.wrapping_mul(kTaggedSize as usize),
         );
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c",\"embedder_fields\":".as_ptr(),
             ),
             (*this).embedder_fields_count_.wrapping_mul(kEmbedderDataSlotSize as usize),
         );
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c",\"inobject_smi_fields\": ".as_ptr(),
             ),
             (*this).inobject_smi_fields_count_.wrapping_mul(kTaggedSize as usize),
         );
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c",\"boxed_double_fields\": ".as_ptr(),
             ),
             (*this).boxed_double_fields_count_.wrapping_mul(kDoubleSize as usize),
         );
         ostream::op_shl_usize(
-            op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c",\"string_data\": ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c",\"string_data\": ".as_ptr(),
+            ),
             (*this).string_data_count_.wrapping_mul(kTaggedSize as usize),
         );
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c",\"other_raw_fields\":".as_ptr(),
             ),
             (*this).raw_fields_count_.wrapping_mul(kSystemPointerSize as usize),
         );
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"}, ".as_ptr());
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"bucket_sizes\":[".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"}, ".as_ptr(),
+        );
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"\"bucket_sizes\":[".as_ptr(),
+        );
         for i in 0..Self::kNumberOfBuckets {
             ostream::op_shl_i32(
-                (stream as *mut u8).add(16) as *mut ostream,
-                1i32.wrapping_shl(Self::kFirstBucketShift.wrapping_add(i) as u32),
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                1 << (Self::kFirstBucketShift + i),
             );
             if i != Self::kNumberOfBuckets - 1 {
-                op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c",".as_ptr());
+                op_shl_char_traits_i8_i8_ptr(
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    c",".as_ptr(),
+                );
             }
         }
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"],".as_ptr());
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"type_data\":{".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"],".as_ptr(),
+        );
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"\"type_data\":{".as_ptr(),
+        );
         Self::DumpInstanceTypeData(
             this,
             stream,
@@ -5708,7 +5765,10 @@ impl ObjectStats {
             c"WEAK_NEW_SPACE_OBJECT_TO_CODE_TYPE".as_ptr(),
             Self::FIRST_VIRTUAL_TYPE + object_stats_virtual_instance_type::WEAK_NEW_SPACE_OBJECT_TO_CODE_TYPE,
         );
-        op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"\"END\":{}}}".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"\"END\":{}}}".as_ptr(),
+        );
     }
 
     pub unsafe fn CheckpointObjectStats(this: *mut Self) {
@@ -5923,6 +5983,29 @@ impl ObjectStatsCollectorImpl {
     }
 
     /// For HashTable it is possible to compute over allocated memory.
+    pub unsafe fn RecordHashTableVirtualObjectStats_GlobalDictionary(
+        this: *mut Self,
+        parent: Tagged_HeapObject,
+        hash_table: internal_Tagged_c3d49<GlobalDictionary>,
+        type_: ObjectStats_VirtualInstanceType,
+    ) {
+        let over_allocated = (HashTableBase::Capacity(hash_table.op_arrow() as *const HashTableBase).wrapping_sub(
+            HashTableBase::NumberOfElements(hash_table.op_arrow() as *const HashTableBase)
+                .wrapping_add(HashTableBase::NumberOfDeletedElements(hash_table.op_arrow() as *const HashTableBase)),
+        ) * HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153
+            as u32)
+            .wrapping_mul(kTaggedSize as u32) as usize;
+        Self::RecordVirtualObjectStats(
+            this,
+            parent,
+            hash_table.base,
+            type_,
+            HeapObject::Size(hash_table.op_arrow() as *const HeapObject) as usize,
+            over_allocated,
+            Self::kCheckCow,
+        );
+    }
+
     pub unsafe fn RecordHashTableVirtualObjectStats<Dictionary: Copy, const N: i32>(
         this: *mut Self,
         parent: Tagged_HeapObject,
@@ -6009,7 +6092,7 @@ impl ObjectStatsCollectorImpl {
         );
         // It should be possible to pack PropertyDetails into one byte.
         let wasted_details_space =
-            (DescriptorArray::number_of_all_descriptors(obj.op_arrow()) as i32).wrapping_mul(kTaggedSize - 1);
+            DescriptorArray::number_of_all_descriptors(obj.op_arrow()) as i32 * (kTaggedSize - 1);
         ObjectStats::RecordVirtualObjectStats(
             (*this).stats_,
             obj.base,
@@ -6140,10 +6223,12 @@ impl ObjectStatsCollectorImpl {
     pub unsafe fn RecordVirtualJSGlobalObjectDetails(this: *mut Self, object: internal_Tagged_c3d49<JSGlobalObject>) {
         // Properties.
         let properties = JSGlobalObject::global_dictionary(object.op_arrow(), kAcquireLoad);
-        Self::RecordHashTableVirtualObjectStats::<
-            GlobalDictionary,
-            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
-        >(this, object.base, properties, object_stats_virtual_instance_type::GLOBAL_PROPERTIES_TYPE);
+        Self::RecordHashTableVirtualObjectStats_GlobalDictionary(
+            this,
+            object.base,
+            properties,
+            object_stats_virtual_instance_type::GLOBAL_PROPERTIES_TYPE,
+        );
         // Elements.
         let elements = JSObject::elements(object.op_arrow() as *const JSObject);
         Self::RecordSimpleVirtualObjectStats(
@@ -6251,7 +6336,7 @@ impl ObjectStatsCollectorImpl {
                     )
                     .op_arrow(),
                 )));
-                let over_allocated = (elements_len.wrapping_sub(length) as usize).wrapping_mul(element_size);
+                let over_allocated = elements_len.wrapping_sub(length) as usize * element_size;
                 Self::RecordVirtualObjectStats(
                     this,
                     object.base,
@@ -6428,7 +6513,7 @@ impl ObjectStatsCollectorImpl {
                         );
                     }
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         let _cmp = CmpEQImpl_usize_i32(calculated_size, HeapObject::Size(vector.op_arrow() as *const HeapObject));

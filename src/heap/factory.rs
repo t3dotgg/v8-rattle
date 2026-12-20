@@ -170,8 +170,7 @@ use crate::src::objects::function_kind::{
 };
 use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
 use crate::src::objects::hash_table::{
-    HashTable, ObjectHashTable, ObjectHashTableShape, RegisteredSymbolTable, internal_kMaxCapacity_4b0f4,
-    kElementsStartIndex, kEntrySize,
+    HashTable, ObjectHashTable, ObjectHashTableShape, RegisteredSymbolTable, kElementsStartIndex, kEntrySize,
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
@@ -2615,10 +2614,7 @@ impl Factory {
         // field of this object.
         capacity = bit_ceil_u32(SmallOrderedHashTable::kMinCapacity.max(capacity) as u32) as i32;
         capacity = capacity.min(SmallOrderedHashTable::kMaxCapacity);
-        let size = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::SizeFor::<
-            { SmallOrderedHashMap::kPrefixSize },
-            { SmallOrderedHashMap::kEntrySize },
-        >(capacity);
+        let size = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::internal_SizeFor_i32_688d9(capacity);
         let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation, map.internal_op_deref_const_6bcd5(), kTaggedAligned, AllocationHint::new());
         let table = Handle::<SmallOrderedHashMap>::internal_new_T_Isolate_ptr_8d6f3(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedHashMap>(
@@ -2648,10 +2644,7 @@ impl Factory {
         // field of this object.
         capacity = bit_ceil_u32(SmallOrderedHashTable::kMinCapacity.max(capacity) as u32) as i32;
         capacity = capacity.min(SmallOrderedHashTable::kMaxCapacity);
-        let size = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::SizeFor::<
-            { SmallOrderedHashSet::kPrefixSize },
-            { SmallOrderedHashSet::kEntrySize },
-        >(capacity);
+        let size = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::internal_SizeFor_i32_77b74(capacity);
         let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation, map.internal_op_deref_const_6bcd5(), kTaggedAligned, AllocationHint::new());
         let table = Handle::<SmallOrderedHashSet>::internal_new_T_Isolate_ptr_8d6f3(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedHashSet>(
@@ -2681,10 +2674,7 @@ impl Factory {
         // field of this object.
         capacity = bit_ceil_u32(SmallOrderedHashTable::kMinCapacity.max(capacity) as u32) as i32;
         capacity = capacity.min(SmallOrderedHashTable::kMaxCapacity);
-        let size = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::SizeFor::<
-            { SmallOrderedNameDictionary::kPrefixSize },
-            { SmallOrderedNameDictionary::kEntrySize },
-        >(capacity);
+        let size = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_SizeFor_i32_d615d(capacity);
         let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation, map.internal_op_deref_const_6bcd5(), kTaggedAligned, AllocationHint::new());
         let table = Handle::<SmallOrderedNameDictionary>::internal_new_T_Isolate_ptr_8d6f3(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedNameDictionary>(
@@ -5853,7 +5843,7 @@ impl Factory {
             // dictionary.  Check whether we already have the string in the string
             // table to prevent creation of many unnecessary strings.
             let c1 = String_::Get(str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(), begin);
-            let c2 = String_::Get(str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(), begin.wrapping_add(1));
+            let c2 = String_::Get(str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(), begin + 1);
             return FactoryBase::<Self>::internal_MakeOrFindTwoCharacterString_u16_u16_59e64(
                 this as *mut FactoryBase<Self>,
                 c1,
@@ -6923,7 +6913,7 @@ impl Factory {
                     WasmTypeInfo::supertypes_i32(parent_type_info.op_arrow(), i),
                     UPDATE_WRITE_BARRIER,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             WasmTypeInfo::set_supertypes(
                 result.op_arrow(),
@@ -6945,7 +6935,7 @@ impl Factory {
                 ),
                 UPDATE_WRITE_BARRIER,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         WasmTypeInfo::set_canonical_type(result.op_arrow(), type_.base.raw_bit_field());
         WasmTypeInfo::set_canonical_element_type(result.op_arrow(), element_type.base.raw_bit_field());
@@ -7682,7 +7672,7 @@ impl Factory {
                     WasmValue::to_ref(args.offset(i as isize)).internal_op_deref_const_1a7e3(),
                 );
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WasmStruct>(result, Self::isolate(this))
     }
@@ -8838,7 +8828,7 @@ pub unsafe fn InitEmbedderFields(obj: internal_Tagged_c3d49<JSObject>, initial_v
     let mut i: i32 = 0;
     while i < JSObject::GetEmbedderFieldCount(obj.op_arrow()) {
         EmbedderDataSlot::Initialize(&mut EmbedderDataSlot::new(obj, i), initial_value);
-        i = i.wrapping_add(1);
+        i += 1;
     }
 }
 
@@ -10998,19 +10988,7 @@ impl Factory {
             ),
             Self::isolate(this),
         );
-        let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<
-            ObjectHashTable,
-            ObjectHashTableShape,
-        >::New::<
-            { internal_kMaxCapacity_4b0f4 },
-            { kEntrySize },
-            { kElementsStartIndex },
-        >(
-            Self::isolate(this),
-            SourceTextModuleInfo::RegularExportCount(module_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            allocation_type::kYoung,
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(Self::isolate(this), SourceTextModuleInfo::RegularExportCount(module_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()), allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
         let regular_exports = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
             FactoryBase::<Self>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
                 this as *mut FactoryBase<Self>,
@@ -11153,16 +11131,7 @@ impl Factory {
         let exports_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             export_names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        let exports =
-            DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::New::<
-                    { internal_kMaxCapacity_4b0f4 },
-                    { kEntrySize },
-                    { kElementsStartIndex },
-                >(
-                    Self::isolate(this), exports_len, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY
-                ),
-            );
+        let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__bd885::<{ kEntrySize }, { kElementsStartIndex }>(Self::isolate(this), exports_len, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY));
         let evaluation_steps_foreign = DirectHandle::<Foreign>::internal_new_T_674_f08ef(Self::NewForeign::<82>(
             this,
             rt::fn_address(evaluation_steps),
@@ -11950,7 +11919,7 @@ impl Factory {
                     (*bound_args.op_index(i as usize)).internal_op_deref_const_1a7e3(),
                     kDefaultMode,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         // Setup the map for the JSBoundFunction instance.
@@ -12357,8 +12326,8 @@ impl Factory {
             *buffer.op_index(i as usize) = 0;
             loop {
                 i = i.wrapping_sub(1);
-                *buffer.op_index(i as usize) = (b'0' as usize).wrapping_add(value_copy % 10) as i8;
-                value_copy = value_copy / 10;
+                *buffer.op_index(i as usize) = (b'0' as usize + value_copy % 10) as i8;
+                value_copy /= 10;
                 if value_copy <= 0 {
                     break;
                 }
@@ -13769,8 +13738,7 @@ impl Factory {
     ) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
         let gc_interval = Heap::dispatch_table_gc_interval(Isolate::heap(Self::isolate(this)));
         if gc_interval > 0 {
-            if rt::rem(Heap::increment_dispatch_table_allocations(Isolate::heap(Self::isolate(this))), gc_interval) == 0
-            {
+            if Heap::increment_dispatch_table_allocations(Isolate::heap(Self::isolate(this))) % gc_interval == 0 {
                 Heap::CollectAllGarbage(
                     Isolate::heap(Self::isolate(this)),
                     <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),

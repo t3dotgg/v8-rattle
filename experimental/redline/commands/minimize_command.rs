@@ -386,7 +386,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                     log_level::kError,
                     kLog.p() as *const i8,
                     c"the program is not deterministic (re-run %d did not succeed)".as_ptr(),
-                    rt::va!(i.wrapping_add(1)),
+                    rt::va!(i + 1),
                 );
                 return kExitFailure;
             }
@@ -583,7 +583,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     let mut attempt: i32 = 0;
     while attempt < 3 && !holds {
         holds = <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_call_T_const_a7ced(&raw const oracle, minimized);
-        attempt = attempt.wrapping_add(1);
+        attempt += 1;
     }
     rt::local!(out_path, basic_string<i8>);
     {

@@ -864,7 +864,7 @@ impl RawMachineAssemblerTester_i32 {
         let mut i: usize = 0;
         while i < CallDescriptor::ParameterCount(DataHolder::call_descriptor(&raw mut (*this).base_DataHolder)) {
             Self::Parameter(this, i as i32);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -973,7 +973,7 @@ impl RawMachineAssemblerTester_u32 {
         let mut i: usize = 0;
         while i < CallDescriptor::ParameterCount(DataHolder::call_descriptor(&raw mut (*this).base_DataHolder)) {
             Self::Parameter(this, i as i32);
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -1063,7 +1063,7 @@ impl BufferedRawMachineAssemblerTester<f64> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, i as i32),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).return_param_ = RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, 4);
     }
@@ -1221,7 +1221,7 @@ impl BufferedRawMachineAssemblerTester<f32> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, i as i32),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).return_param_ = RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, 4);
     }
@@ -1375,7 +1375,7 @@ impl BufferedRawMachineAssemblerTester<u32> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, i as i32),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).return_param_ = RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, 4);
     }
@@ -1529,7 +1529,7 @@ impl BufferedRawMachineAssemblerTester<usize> {
                 *__Cr_array_b7f31::<MachineType, 4>::op_index(&raw mut p_arr, i),
                 RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, i as i32),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         (*this).return_param_ = RawMachineAssemblerTester_i32::Parameter(this as *mut RawMachineAssemblerTester_i32, 4);
     }

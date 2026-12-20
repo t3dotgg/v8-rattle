@@ -401,7 +401,7 @@ impl Benchmark {
                 (*vector_pair_isize_isize::op_index_const(ranges, i)).second,
                 (*this).range_multiplier_,
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::ArgsProduct(this, arglists);
         this
@@ -431,7 +431,7 @@ impl Benchmark {
                         *vector_ElementOfImplCorpusType::op_index(indices, arg),
                     ),
                 );
-                arg = arg.wrapping_add(1);
+                arg += 1;
             }
             vector_vector_isize::__Cr_push_back_T_eda07(&raw mut (*this).args_, &raw const args);
             vector_isize::__Cr_clear_b473f(&raw mut args);
@@ -631,19 +631,13 @@ impl Benchmark {
     }
 
     pub unsafe fn UseRealTime(this: *mut Self) -> *mut Self {
-        op_shl::<57>(
-            GetNullLogInstance(),
-            c"Cannot set UseRealTime and UseManualTime simultaneously.".as_ptr() as *const [i8; 57],
-        );
+        op_shl::<57>(GetNullLogInstance(), rt::literal(b"Cannot set UseRealTime and UseManualTime simultaneously.\0"));
         (*this).use_real_time_ = true;
         this
     }
 
     pub unsafe fn UseManualTime(this: *mut Self) -> *mut Self {
-        op_shl::<57>(
-            GetNullLogInstance(),
-            c"Cannot set UseRealTime and UseManualTime simultaneously.".as_ptr() as *const [i8; 57],
-        );
+        op_shl::<57>(GetNullLogInstance(), rt::literal(b"Cannot set UseRealTime and UseManualTime simultaneously.\0"));
         (*this).use_manual_time_ = true;
         this
     }

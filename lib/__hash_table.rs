@@ -240,9 +240,9 @@ use crate::lib::__memory::allocator::{
     allocator_1a09, allocator_1cc5, allocator_2f98, allocator_41f3, allocator_426d, allocator_5343, allocator_5690,
     allocator_56b4, allocator_5ccd, allocator_5ddb, allocator_5e86, allocator_6513, allocator_67d2, allocator_7305,
     allocator_790f, allocator_791e, allocator_7eb1, allocator_8323, allocator_8424, allocator_865b, allocator_8678,
-    allocator_88f0, allocator_8969, allocator_8e36, allocator_9684, allocator_a47a, allocator_aed3, allocator_bcc2,
-    allocator_bcf2, allocator_d30f, allocator_dc2c, allocator_dfe6, allocator_ebca, allocator_ec6d, allocator_effc,
-    allocator_f120, allocator_pair_const_Builtin_Cluster_ptr, allocator_pair_const_DeoptFrame_ptr_i32,
+    allocator_8969, allocator_8e36, allocator_9684, allocator_a47a, allocator_aed3, allocator_bcc2, allocator_bcf2,
+    allocator_d30f, allocator_dc2c, allocator_dfe6, allocator_ebca, allocator_ec6d, allocator_effc, allocator_f120,
+    allocator_pair_const_Builtin_Cluster_ptr, allocator_pair_const_DeoptFrame_ptr_i32,
     allocator_pair_const_MutablePage_ptr_isize, allocator_pair_const_Scope_ptr_i32,
     allocator_pair_const_String16_vector_i32, allocator_pair_const_VirtualObject_ptr_i32,
     allocator_pair_const_i32_ProfileStackTrace, allocator_pair_const_i32_ScriptData,
@@ -272,10 +272,11 @@ use crate::lib::__utility::pair::{
     pair_const_Node_ptr_e8ba, pair_const_OpIndex_99ac, pair_const_OpIndex_dd4e, pair_const_RpoNumber_2ac4,
     pair_const_String16_041c, pair_const_Tagged_Map_7408, pair_const_i32_3936, pair_const_i32_3b35,
     pair_const_i32_534b, pair_const_i32_5d17, pair_const_i32_6dc7, pair_const_i32_71f1, pair_const_i32_Global_Value,
-    pair_const_i32_Handle_Object, pair_const_i32_Handle_ScopeInfo, pair_const_i32_Tagged_ScopeInfo,
-    pair_const_i32_f71e, pair_const_pair_i32_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr,
-    pair_const_string_InstanceType, pair_const_string_vector_Flag_ptr, pair_const_u32_acfb, pair_const_usize_418c,
-    pair_const_usize_Global_Context, pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d290, pair_d8d8,
+    pair_const_i32_Handle_Object, pair_const_i32_Handle_ScopeInfo, pair_const_i32_SmallVector_i32_32,
+    pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e, pair_const_pair_i32_i8_Node_ptr,
+    pair_const_pair_isize_i8_Node_ptr, pair_const_string_InstanceType, pair_const_string_vector_Flag_ptr,
+    pair_const_u32_acfb, pair_const_usize_418c, pair_const_usize_Global_Context, pair_const_void_ptr_43a2,
+    pair_const_void_ptr_c98d, pair_d290, pair_d8d8,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__utility::try_key_extraction::{
@@ -413,7 +414,7 @@ use crate::opaque::{
     __hash_value_type_a458, __hash_value_type_c768, __hash_value_type_const_void_ptr_38e5, __hash_value_type_ebdf,
     __hash_value_type_eca0, __hash_value_type_i32_948b, __hash_value_type_i32_Global_Value,
     __hash_value_type_i32_Handle_Object, __hash_value_type_i32_Handle_ScopeInfo,
-    __hash_value_type_i32_Tagged_ScopeInfo, __hash_value_type_i32_f312,
+    __hash_value_type_i32_SmallVector_i32_32, __hash_value_type_i32_Tagged_ScopeInfo, __hash_value_type_i32_f312,
     __hash_value_type_i32_shared_ptr_InjectedScript, __hash_value_type_i32_shared_ptr_InspectedContext,
     __hash_value_type_i32_shared_ptr_WasmWrapperHandle, __hash_value_type_i32_weak_ptr_AsyncStackTrace,
     __hash_value_type_i32_weak_ptr_V8DebuggerBarrier, __hash_value_type_pair_i32_i8_Node_ptr,
@@ -425,7 +426,7 @@ use crate::opaque::{
 #[cfg(feature = "v8")]
 use crate::src::ast::scopes::Scope;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVector_i32_32;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 #[cfg(feature = "v8")]
 use crate::src::base::unique_array::UniqueArray;
 #[cfg(feature = "v8")]
@@ -680,6 +681,10 @@ pub type __hash_node_base_d668 =
 
 #[cfg(feature = "v8")]
 pub type __hash_node_base_8480 = __hash_node_base<*mut __hash_node<__hash_value_type_i32_948b, pair_const_i32_71f1>>;
+
+#[cfg(feature = "v8")]
+pub type __hash_node_base_b968 =
+    __hash_node_base<*mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_node_base_90ec =
@@ -1108,9 +1113,6 @@ pub type __hash_node_e6e8 = __hash_node<__hash_value_type<i32, ProfileStackTrace
 pub type __hash_node_e118 = __hash_node<__hash_value_type<i32, vector_Sampler_ptr>, pair<i32, vector_Sampler_ptr>>;
 
 pub type __hash_node_3a4c = __hash_node<__hash_value_type<i32, usize>, pair<i32, usize>>;
-
-#[cfg(feature = "v8")]
-pub type __hash_node_8ab7 = __hash_node<__hash_value_type<i32, SmallVector_i32_32>, pair<i32, SmallVector_i32_32>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_node_0e35 =
@@ -2296,10 +2298,10 @@ impl<T: Copy> __hash_node<shared_ptr<T>, shared_ptr<T>> {
 }
 
 #[inline]
-pub unsafe fn __Cr___is_hash_power2_usize_9e0d9(__bc: usize) -> bool { __bc > 2 && (__bc & __bc.wrapping_sub(1)) == 0 }
+pub unsafe fn __Cr___is_hash_power2_usize_9e0d9(__bc: usize) -> bool { __bc > 2 && (__bc & (__bc - 1)) == 0 }
 
 #[inline]
-pub unsafe fn __Cr___is_hash_power2_usize_fbbcd(__bc: usize) -> bool { __bc > 2 && (__bc & __bc.wrapping_sub(1)) == 0 }
+pub unsafe fn __Cr___is_hash_power2_usize_fbbcd(__bc: usize) -> bool { __bc > 2 && (__bc & (__bc - 1)) == 0 }
 
 #[inline]
 pub unsafe fn __Cr___constrain_hash_usize_usize_50bfb(__h: usize, __bc: usize) -> usize {
@@ -2325,12 +2327,12 @@ pub unsafe fn __Cr___constrain_hash_usize_usize_de357(__h: usize, __bc: usize) -
 
 #[inline]
 pub unsafe fn __Cr___next_hash_pow2_usize_06013(__n: usize) -> usize {
-    if __n < 2 { __n } else { 1usize.wrapping_shl(64i32.wrapping_sub(__countl_zero_usize(__n.wrapping_sub(1))) as u32) }
+    if __n < 2 { __n } else { 1usize.wrapping_shl(64i32.wrapping_sub(__countl_zero_usize(__n - 1)) as u32) }
 }
 
 #[inline]
 pub unsafe fn __Cr___next_hash_pow2_usize_6a6e2(__n: usize) -> usize {
-    if __n < 2 { __n } else { 1usize.wrapping_shl(64i32.wrapping_sub(__countl_zero_usize(__n.wrapping_sub(1))) as u32) }
+    if __n < 2 { __n } else { 1usize.wrapping_shl(64i32.wrapping_sub(__countl_zero_usize(__n - 1)) as u32) }
 }
 
 #[repr(C)]
@@ -2418,6 +2420,10 @@ pub type __hash_iterator_452b =
 
 #[cfg(feature = "v8")]
 pub type __hash_iterator_b9d3 = __hash_iterator<*mut __hash_node<__hash_value_type_i32_948b, pair_const_i32_71f1>>;
+
+#[cfg(feature = "v8")]
+pub type __hash_iterator_322c =
+    __hash_iterator<*mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_iterator_9b64 =
@@ -3158,10 +3164,6 @@ pub type __bucket_list_deallocator_89fc =
     __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base<*mut __hash_node_3a4c>>>;
 
 #[cfg(feature = "v8")]
-pub type __bucket_list_deallocator_4004 =
-    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base<*mut __hash_node_8ab7>>>;
-
-#[cfg(feature = "v8")]
 pub type __bucket_list_deallocator_5bbf =
     __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base<*mut __hash_node_0e35>>>;
 
@@ -3560,7 +3562,7 @@ impl<T: Copy, U: Copy> __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __has
 
     #[inline]
     pub unsafe fn __alloc(this: *mut Self) -> *mut allocator<*mut __hash_node_base<*mut __hash_node<T, U>>> {
-        this as *mut allocator<*mut __hash_node_base<*mut __hash_node<T, U>>>
+        &raw mut (*this).__size_ as *mut allocator<*mut __hash_node_base<*mut __hash_node<T, U>>>
     }
 
     #[inline]
@@ -4351,10 +4353,10 @@ pub type __hash_table_7a35 = __Cr___hash_table_51e7d<
 
 #[cfg(feature = "v8")]
 pub type __hash_table_ff4b = __Cr___hash_table_761e3<
-    __hash_value_type<i32, SmallVector_i32_32>,
+    __hash_value_type_i32_SmallVector_i32_32,
     __unordered_map_hasher_i32_35a8,
     __unordered_map_equal_i32_592d,
-    pair<i32, SmallVector_i32_32>,
+    pair_const_i32_SmallVector_i32_32,
 >;
 
 #[cfg(feature = "v8")]
@@ -5708,10 +5710,12 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
     pub unsafe fn size_const(this: *const Self) -> usize { (*this).__size_ }
 
     #[inline]
-    pub unsafe fn hash_function(this: *mut Self) -> *mut _Hash { this as *mut _Hash }
+    pub unsafe fn hash_function(this: *mut Self) -> *mut _Hash { &raw mut (*this).__bucket_list_ as *mut _Hash }
 
     #[inline]
-    pub unsafe fn hash_function_const(this: *const Self) -> *const _Hash { this as *const _Hash }
+    pub unsafe fn hash_function_const(this: *const Self) -> *const _Hash {
+        &raw const (*this).__bucket_list_ as *const _Hash
+    }
 
     #[inline]
     pub unsafe fn max_load_factor(this: *mut Self) -> *mut f32 { &raw mut (*this).__max_load_factor_ }
@@ -5720,14 +5724,16 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
     pub unsafe fn max_load_factor_const(this: *const Self) -> f32 { (*this).__max_load_factor_ }
 
     #[inline]
-    pub unsafe fn key_eq(this: *mut Self) -> *mut _Equal { this as *mut _Equal }
+    pub unsafe fn key_eq(this: *mut Self) -> *mut _Equal { &raw mut (*this).__bucket_list_ as *mut _Equal }
 
     #[inline]
-    pub unsafe fn key_eq_const(this: *const Self) -> *const _Equal { this as *const _Equal }
+    pub unsafe fn key_eq_const(this: *const Self) -> *const _Equal {
+        &raw const (*this).__bucket_list_ as *const _Equal
+    }
 
     #[inline]
     pub unsafe fn __node_alloc(this: *mut Self) -> *mut allocator<__hash_node<_Tp, T>> {
-        this as *mut allocator<__hash_node<_Tp, T>>
+        &raw mut (*this).__bucket_list_ as *mut allocator<__hash_node<_Tp, T>>
     }
 
     #[inline]
@@ -6265,19 +6271,23 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_51e7d<_Tp,
     pub unsafe fn size_const(this: *const Self) -> usize { (*this).__size_ }
 
     #[inline]
-    pub unsafe fn hash_function(this: *mut Self) -> *mut _Hash { this as *mut _Hash }
+    pub unsafe fn hash_function(this: *mut Self) -> *mut _Hash { &raw mut (*this).__bucket_list_ as *mut _Hash }
 
     #[inline]
-    pub unsafe fn hash_function_const(this: *const Self) -> *const _Hash { this as *const _Hash }
+    pub unsafe fn hash_function_const(this: *const Self) -> *const _Hash {
+        &raw const (*this).__bucket_list_ as *const _Hash
+    }
 
     #[inline]
     pub unsafe fn max_load_factor(this: *mut Self) -> *mut f32 { &raw mut (*this).__max_load_factor_ }
 
     #[inline]
-    pub unsafe fn key_eq(this: *mut Self) -> *mut _Equal { this as *mut _Equal }
+    pub unsafe fn key_eq(this: *mut Self) -> *mut _Equal { &raw mut (*this).__bucket_list_ as *mut _Equal }
 
     #[inline]
-    pub unsafe fn key_eq_const(this: *const Self) -> *const _Equal { this as *const _Equal }
+    pub unsafe fn key_eq_const(this: *const Self) -> *const _Equal {
+        &raw const (*this).__bucket_list_ as *const _Equal
+    }
 
     #[inline]
     pub unsafe fn __node_alloc(this: *mut Self) -> *mut ZoneAllocator<__hash_node<_Tp, T>> {
@@ -15360,21 +15370,21 @@ pub type __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_792 =
 #[cfg(feature = "v8")]
 pub type __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792 =
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d<
-        __hash_value_type<i32, SmallVector_i32_32>,
+        __hash_value_type_i32_SmallVector_i32_32,
         __unordered_map_hasher_i32_35a8,
         __unordered_map_equal_i32_592d,
-        allocator_88f0,
+        allocator<pair_const_i32_SmallVector_i32_32>,
         *mut i32,
-        SmallVector_i32_32,
+        base_SmallVector_fb147<i32, 32>,
         __hash_table_ff4b,
     >;
 
 #[cfg(feature = "v8")]
 pub type __hash_table_ff4b___emplace_unique_7993_Lambda_792 = __Cr___hash_table___emplace_unique_Lambda_792_2493f<
-    __hash_value_type<i32, SmallVector_i32_32>,
+    __hash_value_type_i32_SmallVector_i32_32,
     __unordered_map_hasher_i32_35a8,
     __unordered_map_equal_i32_592d,
-    allocator_88f0,
+    allocator<pair_const_i32_SmallVector_i32_32>,
     __Cr_tuple_39ed7<*const i32>,
     __Cr_tuple_ae173,
     __hash_table_ff4b,
@@ -34161,10 +34171,10 @@ pub type __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_841 =
 
 #[cfg(feature = "v8")]
 pub type __hash_table_ff4b___emplace_unique_7993_Lambda_841 = __Cr___hash_table___emplace_unique_Lambda_841_7a869<
-    __hash_value_type<i32, SmallVector_i32_32>,
+    __hash_value_type_i32_SmallVector_i32_32,
     __unordered_map_hasher_i32_35a8,
     __unordered_map_equal_i32_592d,
-    allocator_88f0,
+    allocator<pair_const_i32_SmallVector_i32_32>,
     __Cr_tuple_39ed7<*const i32>,
     __Cr_tuple_ae173,
     __hash_table_ff4b,
@@ -34173,12 +34183,12 @@ pub type __hash_table_ff4b___emplace_unique_7993_Lambda_841 = __Cr___hash_table_
 #[cfg(feature = "v8")]
 pub type __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_841 =
     __Cr___hash_table___emplace_unique_Lambda_841_955df<
-        __hash_value_type<i32, SmallVector_i32_32>,
+        __hash_value_type_i32_SmallVector_i32_32,
         __unordered_map_hasher_i32_35a8,
         __unordered_map_equal_i32_592d,
-        allocator_88f0,
+        allocator<pair_const_i32_SmallVector_i32_32>,
         *mut i32,
-        SmallVector_i32_32,
+        base_SmallVector_fb147<i32, 32>,
         __hash_table_ff4b,
     >;
 

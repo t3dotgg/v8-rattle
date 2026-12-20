@@ -32,7 +32,7 @@ impl EhFrameWriter {
         ostream::put(stream, EhFrameConstants::kSData4 as i8 | EhFrameConstants::kDataRel as i8);
         // Dummy pointers and 0 entries in the lookup table.
         let dummy_data: [i8; (EhFrameConstants::kEhFrameHdrSize - 4) as usize] =
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            [0; (EhFrameConstants::kEhFrameHdrSize - 4) as usize];
         ostream::write(
             stream,
             &raw const dummy_data[0],
@@ -51,7 +51,7 @@ impl EhFrameWriter {
 
     /// Write the CIE and FDE header. Call it before any other method.
     pub unsafe fn Initialize(this: *mut Self) {
-        ZoneVector::<u8>::internal_reserve_usize_5e1d3(&raw mut (*this).eh_frame_buffer_, 128);
+        ZoneVector::<u8>::internal_reserve_usize_880ad(&raw mut (*this).eh_frame_buffer_, 128);
         (*this).writer_state_ = eh_frame_writer_internal_state::kInitialized;
         Self::WriteCie(this);
         Self::WriteFdeHeader(this);
@@ -551,7 +551,7 @@ impl EhFrameWriter {
 
     #[inline]
     pub unsafe fn WriteByte(this: *mut Self, value: u8) {
-        ZoneVector::<u8>::internal_push_back_T_8c5cf(&raw mut (*this).eh_frame_buffer_, &raw const value);
+        ZoneVector::<u8>::internal_push_back_T_13f07(&raw mut (*this).eh_frame_buffer_, &raw const value);
     }
 
     #[inline]
@@ -559,7 +559,7 @@ impl EhFrameWriter {
 
     #[inline]
     pub unsafe fn WriteBytes(this: *mut Self, start: *const u8, size: i32) {
-        ZoneVector::<u8>::internal_insert_T_T_T_332_303ed(
+        ZoneVector::<u8>::insert_const_u8_ptr_4284(
             &raw mut (*this).eh_frame_buffer_,
             ZoneVector::<u8>::end(&raw mut (*this).eh_frame_buffer_),
             start,

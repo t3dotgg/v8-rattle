@@ -98,7 +98,7 @@ impl Type {
             let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 min = rt::min(min, Self::Min(&(*Self::AsUnion(this)).base.Get(i)));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let bitset = (*Self::AsUnion(this)).base.Get(0);
             if !Self::Is(&raw const bitset, Self::NaN()) {
@@ -122,7 +122,7 @@ impl Type {
             let n = (*Self::AsUnion(this)).base.Length();
             while i < n {
                 max = rt::max(max, Self::Max(&(*Self::AsUnion(this)).base.Get(i)));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             let bitset = (*Self::AsUnion(this)).base.Get(0);
             if !Self::Is(&raw const bitset, Self::NaN()) {
@@ -171,7 +171,7 @@ impl Type {
             while i < n {
                 // Other elements only contribute their semantic part.
                 lub |= Self::BitsetLub(&(*Self::AsUnion(this)).base.Get(i));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return lub;
         }
@@ -782,7 +782,7 @@ impl BitsetType {
             if (bits & (*boundaries.add(i)).internal) != 0 {
                 bits |= (*boundaries.add(i)).external;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         bits
     }
@@ -798,7 +798,7 @@ impl BitsetType {
                     return lub;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         lub | (*mins.add(Self::BoundariesSize().wrapping_sub(1))).internal
     }
@@ -835,7 +835,7 @@ impl BitsetType {
             if Self::Is((*mins.add(i)).internal, bits) {
                 return if mz { rt::min(0.0f64, (*mins.add(i)).min) } else { (*mins.add(i)).min };
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         0.0
     }
@@ -917,7 +917,7 @@ impl Type {
                 if !Self::Equals(&(*this_tuple).Element(i), (*that_tuple).Element(i)) {
                     return false;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return true;
         }
@@ -941,7 +941,7 @@ impl Type {
                 if !Self::Is(&(*Self::AsUnion(this)).base.Get(i), that) {
                     return false;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return true;
         }
@@ -957,7 +957,7 @@ impl Type {
                     // Shortcut.
                     return false;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return false;
         }
@@ -996,7 +996,7 @@ impl Type {
                 if Self::Maybe(&(*Self::AsUnion(this)).base.Get(i), that) {
                     return true;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return false;
         }
@@ -1008,7 +1008,7 @@ impl Type {
                 if Self::Maybe(this, (*Self::AsUnion(&raw const that)).base.Get(i)) {
                     return true;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return false;
         }
@@ -1134,7 +1134,7 @@ impl Type {
     pub unsafe fn UpdateRange(range: Self, result: *mut UnionType, mut size: i32, zone: *mut Zone) -> i32 {
         if size == 1 {
             StructuralType::Set(result as *mut StructuralType, size, range);
-            size = size.wrapping_add(1);
+            size += 1;
         } else {
             // Make space for the range.
             StructuralType::Set(result as *mut StructuralType, size, (*result).base.Get(1));
@@ -1145,10 +1145,10 @@ impl Type {
         let mut i: i32 = 2;
         while i < size {
             if Self::Is(&(*result).base.Get(i), range) {
-                size = size.wrapping_sub(1);
+                size -= 1;
                 StructuralType::Set(result as *mut StructuralType, i, (*result).base.Get(size));
             } else {
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
         size
@@ -1181,7 +1181,7 @@ impl Type {
             let n = (*Self::AsUnion(&raw const lhs)).base.Length();
             while i < n {
                 size = Self::IntersectAux((*Self::AsUnion(&raw const lhs)).base.Get(i), rhs, result, size, lims, zone);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return size;
         }
@@ -1190,7 +1190,7 @@ impl Type {
             let n = (*Self::AsUnion(&raw const rhs)).base.Length();
             while i < n {
                 size = Self::IntersectAux(lhs, (*Self::AsUnion(&raw const rhs)).base.Get(i), result, size, lims, zone);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return size;
         }
@@ -1400,7 +1400,7 @@ impl Type {
             let n = (*Self::AsUnion(&raw const type_)).base.Length();
             while i < n {
                 size = Self::AddToUnion((*Self::AsUnion(&raw const type_)).base.Get(i), result, size, zone);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return size;
         }
@@ -1445,7 +1445,7 @@ impl Type {
                 if (*Self::AsUnion(this)).base.Get(i).IsHeapConstant() {
                     result = result.wrapping_add(1);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             result
         } else {
@@ -1589,7 +1589,7 @@ impl BitsetType {
                 op_shl_char_traits_i8_i8_ptr(os, Self::Name(subset));
                 bits = bits.wrapping_sub(subset);
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
@@ -1752,7 +1752,7 @@ impl Type {
                     op_shl_char_traits_i8_i8_ptr(os, c" | ".as_ptr());
                 }
                 op_shl(os, type_i);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
         } else if (*this).IsTuple() {
@@ -1765,7 +1765,7 @@ impl Type {
                     op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
                 }
                 op_shl(os, type_i);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
         } else if (*this).IsWasm() {
@@ -1888,7 +1888,7 @@ impl Type {
                     )),
                     allocation_type::kYoung,
                 ));
-                i = i.wrapping_add(1);
+                i += 1;
             }
             result
         } else if (*this).IsHeapConstant() {
@@ -2714,7 +2714,7 @@ impl StructuralType {
         Self {
             base: TypeBase::new(kind),
             length_: length,
-            elements_: Zone::AllocateArray::<Type>(zone, length as usize),
+            elements_: Zone::internal_AllocateArray_usize_115_76b27::<Type>(zone, length as usize),
         }
     }
 }

@@ -14,7 +14,8 @@ use crate::lib::__algorithm::find_end::__Cr___find_end_classic_T_T_T_T_fn_ref_18
 use crate::lib::__algorithm::find_first_of::__find_first_of_ce;
 use crate::lib::__functional::identity::__identity;
 use crate::lib::__string::constexpr_c_functions::{
-    __Cr___constexpr_memmove_T_T___element_count_207_60101, __constexpr_memchr_i8_ptr, __constexpr_strlen,
+    __Cr___constexpr_memmove_T_T___element_count_207_60101, __Cr___constexpr_memmove_T_T___element_count_207_c0f4d,
+    __constexpr_memchr_i8_ptr, __constexpr_strlen,
 };
 use crate::lib::__utility::is_pointer_in_range::__is_pointer_in_range;
 use crate::lib::cwchar::{
@@ -111,19 +112,19 @@ impl char_traits_i8 {
 
     #[inline]
     pub unsafe fn __Cr_move__i8_ptr_i8_ptr_usize_3f7cf(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 {
-        __Cr___constexpr_memmove_T_T___element_count_207_60101::<i8>(__s1, __s2, __n)
+        __Cr___constexpr_memmove_T_T___element_count_207_c0f4d::<i8>(__s1, __s2, __n)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr_move__i8_ptr_i8_ptr_usize_1df7a(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 {
-        __Cr___constexpr_memmove_T_T___element_count_207_60101::<i8>(__s1, __s2, __n)
+        __Cr___constexpr_memmove_T_T___element_count_207_c0f4d::<i8>(__s1, __s2, __n)
     }
 
     #[inline]
     pub unsafe fn __Cr_copy_i8_ptr_i8_ptr_usize_cf16c(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 {
         rt::check!(!__is_pointer_in_range::<i8>(__s1, __s1.add(__n), __s2), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"char_traits.h:148: libc++ Hardening assertion !std::__is_pointer_in_range(__s1, __s1 + __n, __s2) failed: char_traits::copy: source and destination ranges overlap\n".as_ptr()));
-        __Cr___constexpr_memmove_T_T___element_count_207_60101::<i8>(__s1, __s2, __n);
+        __Cr___constexpr_memmove_T_T___element_count_207_c0f4d::<i8>(__s1, __s2, __n);
         __s1
     }
 
@@ -131,7 +132,7 @@ impl char_traits_i8 {
     #[inline]
     pub unsafe fn __Cr_copy_i8_ptr_i8_ptr_usize_78697(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 {
         rt::check!(!__is_pointer_in_range::<i8>(__s1, __s1.add(__n), __s2), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"char_traits.h:148: libc++ Hardening assertion !std::__is_pointer_in_range(__s1, __s1 + __n, __s2) failed: char_traits::copy: source and destination ranges overlap\n".as_ptr()));
-        __Cr___constexpr_memmove_T_T___element_count_207_60101::<i8>(__s1, __s2, __n);
+        __Cr___constexpr_memmove_T_T___element_count_207_c0f4d::<i8>(__s1, __s2, __n);
         __s1
     }
 
@@ -269,7 +270,7 @@ impl char_traits_u16 {
             if __char_traits_base::<u16, u16>::lt(*__s2, *__s1) {
                 return 1;
             }
-            __n = __n.wrapping_sub(1);
+            __n -= 1;
             __s1 = __s1.add(1);
             __s2 = __s2.add(1);
         }
@@ -469,7 +470,7 @@ pub unsafe fn __str_rfind_i8_usize_b88c(__p: *const i8, __sz: usize, __c: i8, mu
         return usize::MAX;
     }
     if __pos < __sz {
-        __pos = __pos.wrapping_add(1);
+        __pos += 1;
     } else {
         __pos = __sz;
     }
@@ -489,7 +490,7 @@ pub unsafe fn __str_rfind_i32_usize_4eea(__p: *const i32, __sz: usize, __c: i32,
         return usize::MAX;
     }
     if __pos < __sz {
-        __pos = __pos.wrapping_add(1);
+        __pos += 1;
     } else {
         __pos = __sz;
     }
@@ -617,7 +618,7 @@ pub unsafe fn __str_find_last_of_i8_usize_29d4(
 ) -> usize {
     if __n != 0 {
         if __pos < __sz {
-            __pos = __pos.wrapping_add(1);
+            __pos += 1;
         } else {
             __pos = __sz;
         }
@@ -643,7 +644,7 @@ pub unsafe fn __str_find_last_of_i32_usize_9eeb(
 ) -> usize {
     if __n != 0 {
         if __pos < __sz {
-            __pos = __pos.wrapping_add(1);
+            __pos += 1;
         } else {
             __pos = __sz;
         }
@@ -712,7 +713,7 @@ pub unsafe fn __str_find_last_not_of_i8_usize_838a(
     __n: usize,
 ) -> usize {
     if __pos < __sz {
-        __pos = __pos.wrapping_add(1);
+        __pos += 1;
     } else {
         __pos = __sz;
     }
@@ -735,7 +736,7 @@ pub unsafe fn __str_find_last_not_of_i32_usize_52ed(
     __n: usize,
 ) -> usize {
     if __pos < __sz {
-        __pos = __pos.wrapping_add(1);
+        __pos += 1;
     } else {
         __pos = __sz;
     }
@@ -751,5 +752,5 @@ pub unsafe fn __str_find_last_not_of_i32_usize_52ed(
 
 #[inline]
 pub unsafe fn __do_string_hash(__p: *const i8, __e: *const i8) -> usize {
-    __hash_memory(__p as *const rt::c_void, (rt::ptr_diff(__e, __p) as usize).wrapping_mul(size_of::<i8>()))
+    __hash_memory(__p as *const rt::c_void, rt::ptr_diff(__e, __p) as usize * size_of::<i8>())
 }

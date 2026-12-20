@@ -213,8 +213,8 @@ pub unsafe fn op_shl_u32(sb: *mut StringBuilder, mut n: u32) -> *mut StringBuild
     let mut out = end;
     while n != 0 {
         out = out.sub(1);
-        *out = (b'0' as u32).wrapping_add(n % 10) as i8;
-        n = n / 10;
+        *out = (b'0' as u32 + n % 10) as i8;
+        n /= 10;
     }
     StringBuilder::write(sb, out, rt::ptr_diff(end, out) as usize);
     sb

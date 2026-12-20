@@ -51,9 +51,7 @@ use crate::src::objects::elements::{ElementsAccessor, ElementsAccessor_vtable};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{
-    HashTable, HashTableBase, ObjectHashSet, ObjectHashSetShape, internal_kMaxCapacity_f9eeb,
-};
+use crate::src::objects::hash_table::{HashTable, HashTableBase, ObjectHashSet, ObjectHashSetShape};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     HeapObject, IsFixedArray, IsJSDeferredModuleNamespace_Tagged_HeapObject, IsJSGlobalObject_Tagged_HeapObject,
@@ -598,12 +596,7 @@ impl KeyAccumulator {
             return;
         }
         if (*this).shadowing_keys_.base.is_null() {
-            (*this).shadowing_keys_ =
-                HashTable::<ObjectHashSet, ObjectHashSetShape>::New::<
-                    { internal_kMaxCapacity_f9eeb },
-                    { HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kEntrySize_12a2c },
-                    { HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 },
-                >((*this).isolate_, 16, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
+            (*this).shadowing_keys_ = HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<{ HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kEntrySize_12a2c }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 }>((*this).isolate_, 16, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
         }
         (*this).shadowing_keys_ = ObjectHashSet::Add(Self::isolate(this), (*this).shadowing_keys_, key);
     }

@@ -39,7 +39,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_5040};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_cca7, pair_const_string_9b1d};
+use crate::lib::__utility::pair::{pair_cca7, pair_const_string_9b1d};
 use crate::lib::__vector::vector::{vector_i32, vector_string};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_string_unique_ptr_vector_i32};
@@ -288,8 +288,8 @@ impl ScriptTest {
             TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let _parts = rt::guard(parts);
-        let stalled_modules = __Cr_get_T_610_8d36b::<LocalVector<Module>, LocalVector<Message>>(parts);
-        let stalled_messages = __Cr_get_T_610_04e97::<LocalVector<Module>, LocalVector<Message>>(parts);
+        let stalled_modules = &raw mut (*parts).first;
+        let stalled_messages = &raw mut (*parts).second;
         let _cmp =
             CmpEQImpl_usize_usize(vector_string::size(expected_stalled), LocalVector::<Module>::size(stalled_modules));
         rt::check!(_cmp, V8_Fatal, c"expected_stalled.size() == stalled_modules.size()");
@@ -378,7 +378,7 @@ impl ScriptTest {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"1 == message->GetEndColumn(context).ToChecked()");
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -923,7 +923,7 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
                     c"\"foo.js.map\"".as_ptr(),
                     c"from_v8_string( isolate(), script->GetUnboundScript()->GetSourceMappingURL().As<String>())"
                         .as_ptr(),
-                    c"foo.js.map".as_ptr() as *const [i8; 11],
+                    rt::literal(b"foo.js.map\0"),
                     {
                         from_v8_string(
                             t_1.p(),
@@ -1300,7 +1300,7 @@ impl ScriptTest_IgnoreOriginSourceMapEmptyString_Test {
                     c"\"foo.js.map\"".as_ptr(),
                     c"from_v8_string( isolate(), script->GetUnboundScript()->GetSourceMappingURL().As<String>())"
                         .as_ptr(),
-                    c"foo.js.map".as_ptr() as *const [i8; 11],
+                    rt::literal(b"foo.js.map\0"),
                     {
                         from_v8_string(
                             t_1.p(),

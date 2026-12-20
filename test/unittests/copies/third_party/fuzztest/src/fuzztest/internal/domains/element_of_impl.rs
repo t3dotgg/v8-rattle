@@ -100,9 +100,9 @@ impl ElementOfImpl<Value> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -173,9 +173,9 @@ impl ElementOfImpl<bool, vector_bool> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -298,11 +298,11 @@ impl ElementOfImpl<i8> {
 
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_i8_ref(this: *mut Self, p1: *const Self) {
-        DomainBase_ElementOfImpl_i8_7875::domain_implementor_ctor_T_2fe49(
+        DomainBase_ElementOfImpl_i8_7875::domain_implementor_ctor_T_c6b23(
             this as *mut DomainBase_ElementOfImpl_i8_7875,
             p1 as *const DomainBase_ElementOfImpl_i8_7875,
         );
-        vector_i8::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_i8::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -328,9 +328,9 @@ impl ElementOfImpl<i8> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -416,9 +416,9 @@ impl ElementOfImpl<i32> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -479,7 +479,7 @@ impl ElementOfImpl<vector_JsType> {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_vector_u8_ref(this: *mut Self, p1: *const Self) {
         DomainBase_f526::ctor_DomainBase_f526_ref(this as *mut DomainBase_f526, p1 as *const DomainBase_f526);
-        vector_vector_u8::__Cr_ctor_T_1e377(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_vector_u8::ctor_vector_vector_u8_ref(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -504,9 +504,9 @@ impl ElementOfImpl<vector_JsType> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -520,6 +520,15 @@ impl ElementOfImpl<vector_JsType> {
             return *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut seed);
         }
         Uniform_usize_BitGenRef_ref(&raw mut prng, 0, vector_vector_u8::size(&raw const (*this).values_))
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetValue_ElementOfImplCorpusType_const_31d48(
+        ret: *mut vector_JsType,
+        this: *const Self,
+        value: ElementOfImplCorpusType,
+    ) {
+        vector_JsType::__Cr_ctor_T_02379(ret, vector_vector_u8::op_index_const(&raw const (*this).values_, value));
     }
 
     #[inline]
@@ -571,9 +580,9 @@ impl ElementOfImpl<vector_u16> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -587,6 +596,15 @@ impl ElementOfImpl<vector_u16> {
             return *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut seed);
         }
         Uniform_usize_BitGenRef_ref(&raw mut prng, 0, vector_vector_u16::size(&raw const (*this).values_))
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetValue_ElementOfImplCorpusType_const_fe7f9(
+        ret: *mut vector_u16,
+        this: *const Self,
+        value: ElementOfImplCorpusType,
+    ) {
+        vector_u16::__Cr_ctor_T_b7b0f(ret, vector_vector_u16::op_index_const(&raw const (*this).values_, value));
     }
 }
 
@@ -635,9 +653,9 @@ impl ElementOfImpl<u32, vector_BigO> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -698,7 +716,7 @@ impl ElementOfImpl<DefaultExportKind, vector_JsType> {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_DefaultExportKind_ref(this: *mut Self, p1: *const Self) {
         DomainBase_51e0::ctor_DomainBase_51e0_ref(this as *mut DomainBase_51e0, p1 as *const DomainBase_51e0);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -723,9 +741,9 @@ impl ElementOfImpl<DefaultExportKind, vector_JsType> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -766,7 +784,7 @@ impl ElementOfImpl_DriverActionKind {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_DriverActionKind_ref(this: *mut Self, p1: *const Self) {
         DomainBase_317a::ctor_DomainBase_317a_ref(this as *mut DomainBase_317a, p1 as *const DomainBase_317a);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -791,9 +809,9 @@ impl ElementOfImpl_DriverActionKind {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -927,7 +945,7 @@ impl ElementOfImpl_EdgeKind {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_EdgeKind_ref(this: *mut Self, p1: *const Self) {
         DomainBase_25d2::ctor_DomainBase_25d2_ref(this as *mut DomainBase_25d2, p1 as *const DomainBase_25d2);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -952,9 +970,9 @@ impl ElementOfImpl_EdgeKind {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -1088,7 +1106,7 @@ impl ElementOfImpl_OpKind {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_OpKind_ref(this: *mut Self, p1: *const Self) {
         DomainBase_345e::ctor_DomainBase_345e_ref(this as *mut DomainBase_345e, p1 as *const DomainBase_345e);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -1113,9 +1131,9 @@ impl ElementOfImpl_OpKind {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -1249,7 +1267,7 @@ impl ElementOfImpl_SyntheticModuleKind {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_SyntheticModuleKind_ref(this: *mut Self, p1: *const Self) {
         DomainBase_9756::ctor_DomainBase_9756_ref(this as *mut DomainBase_9756, p1 as *const DomainBase_9756);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -1274,9 +1292,9 @@ impl ElementOfImpl_SyntheticModuleKind {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -1410,7 +1428,7 @@ impl ElementOfImpl_ThenSettleKind {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_ThenSettleKind_ref(this: *mut Self, p1: *const Self) {
         DomainBase_6bb3::ctor_DomainBase_6bb3_ref(this as *mut DomainBase_6bb3, p1 as *const DomainBase_6bb3);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -1435,9 +1453,9 @@ impl ElementOfImpl_ThenSettleKind {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -1571,7 +1589,7 @@ impl ElementOfImpl_WrapperKind {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_WrapperKind_ref(this: *mut Self, p1: *const Self) {
         DomainBase_f5fa::ctor_DomainBase_f5fa_ref(this as *mut DomainBase_f5fa, p1 as *const DomainBase_f5fa);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -1596,9 +1614,9 @@ impl ElementOfImpl_WrapperKind {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -1726,7 +1744,7 @@ impl ElementOfImpl_SharedFlag {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_SharedFlag_ref(this: *mut Self, p1: *const Self) {
         DomainBase_ed6c::ctor_DomainBase_ed6c_ref(this as *mut DomainBase_ed6c, p1 as *const DomainBase_ed6c);
-        vector_SharedFlag::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_SharedFlag::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -1751,9 +1769,9 @@ impl ElementOfImpl_SharedFlag {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -1815,9 +1833,9 @@ impl ElementOfImpl<FuzzExtMulPairwiseTree> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -1883,9 +1901,9 @@ impl ElementOfImpl_GenericKind {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -2013,7 +2031,7 @@ impl ElementOfImpl<Nullability> {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_Nullability_ref(this: *mut Self, p1: *const Self) {
         DomainBase_86e0::ctor_DomainBase_86e0_ref(this as *mut DomainBase_86e0, p1 as *const DomainBase_86e0);
-        vector_Nullability::__Cr_ctor_T_b7b0f(&raw mut (*this).values_, &raw const (*p1).values_);
+        vector_Nullability::__Cr_ctor_T_02379(&raw mut (*this).values_, &raw const (*p1).values_);
     }
 
     #[inline]
@@ -2038,9 +2056,9 @@ impl ElementOfImpl<Nullability> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -2100,9 +2118,9 @@ impl ElementOfImpl<ValueType> {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }
@@ -2168,9 +2186,9 @@ impl ElementOfImpl_WasmOpcode {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<37>(
                     LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
-                    c"ElementOf requires a non empty list.".as_ptr() as *const [i8; 37],
+                    rt::literal(b"ElementOf requires a non empty list.\0"),
                 ));
             }
         }

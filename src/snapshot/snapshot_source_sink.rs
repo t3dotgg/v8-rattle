@@ -51,7 +51,7 @@ impl SnapshotByteSink {
     }
 
     pub unsafe fn PutRaw(this: *mut Self, data: *const u8, number_of_bytes: usize, description: *const i8) {
-        vector_JsType::__Cr_insert_T_T_T_542_8ec91(
+        vector_JsType::insert_const_u8_ptr_0(
             &raw mut (*this).data_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
             data,
@@ -60,7 +60,7 @@ impl SnapshotByteSink {
     }
 
     pub unsafe fn Append(this: *mut Self, other: *const Self) {
-        vector_JsType::__Cr_insert_T_T_T_542_3e311(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
             &raw mut (*this).data_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
             vector_JsType::begin_const(&raw const (*other).data_),
@@ -166,10 +166,10 @@ impl SnapshotByteSource {
         answer |= (*(*this).data_.add((*this).position_.wrapping_add(1)) as u32) << 8;
         answer |= (*(*this).data_.add((*this).position_.wrapping_add(2)) as u32) << 16;
         answer |= (*(*this).data_.add((*this).position_.wrapping_add(3)) as u32) << 24;
-        let bytes = (answer & 3).wrapping_add(1) as i32;
+        let bytes = ((answer & 3) + 1) as i32;
         Self::Advance(this, bytes);
         let mut mask: u32 = 0xffffffff;
-        mask = mask.wrapping_shr(32i32.wrapping_sub(bytes << 3) as u32);
+        mask = mask.wrapping_shr((32 - (bytes << 3)) as u32);
         answer &= mask;
         answer >>= 2;
         answer
@@ -216,7 +216,7 @@ impl SnapshotByteSink {
 
     #[inline]
     pub unsafe fn Put(this: *mut Self, b: u8, description: *const i8) {
-        vector_JsType::__Cr_push_back_T_7444b(&raw mut (*this).data_, b);
+        vector_JsType::__Cr_push_back_T_6a5d9(&raw mut (*this).data_, b);
     }
 
     #[inline]

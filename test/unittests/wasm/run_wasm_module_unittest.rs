@@ -43,7 +43,7 @@ use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_Cmp
 use crate::src::base::memory::{ReadLittleEndianValue_usize, WriteLittleEndianValue_usize};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_d3509};
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_u8};
 use crate::src::base::vector::{
     base_ArrayVector_T_243_ac2ff, base_VectorOf_T_256_260ef, base_VectorOf_T_256_28c37, base_Vector_d161b,
 };
@@ -354,10 +354,10 @@ impl RunWasmModuleTest_Run_WasmModule_CallAdd_Test {
             ExportAsMain(f2);
             let mut code2: [u8; 7] = [
                 kExprI32Const as u8,
-                ((77i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((77i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
-                (22i32 & ((1 << 7) - 1)) as u8,
+                22 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 WasmFunctionBuilder::func_index(f1) as u8,
             ];
@@ -483,7 +483,7 @@ impl RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test {
             let mut code: [u8; 5] = [
                 kExprI32Const as u8,
                 RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_TestBody_kDataSegmentDest0
-                    & ((1i32 << 7) - 1) as u8,
+                    & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
@@ -645,7 +645,7 @@ impl RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (-1i32 & ((1 << 7) - 1)) as u8,
+                255 & (1u8 << 7).wrapping_sub(1),
                 kExprBr as u8,
                 3,
                 kExprElse as u8,
@@ -662,7 +662,7 @@ impl RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test {
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                (11i32 & ((1 << 7) - 1)) as u8,
+                11 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 40]>() as u32);
@@ -790,7 +790,7 @@ impl RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
             ExportAsMain(f);
             let mut code: [u8; 32] = [
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
                 0,
                 0,
@@ -799,12 +799,12 @@ impl RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
                 kExprLocalGet as u8,
                 localIndex as u8,
                 kExprI32Const as u8,
-                (5i32 & ((1 << 7) - 1)) as u8,
+                5 & (1u8 << 7).wrapping_sub(1),
                 kExprI32LtS as u8,
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprLocalGet as u8,
                 localIndex as u8,
                 kExprI32Const as u8,
@@ -819,7 +819,7 @@ impl RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
                 0,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                (55i32 & ((1 << 7) - 1)) as u8,
+                55 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
             ];
             WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 32]>() as u32);
@@ -950,11 +950,11 @@ impl RunWasmModuleTest_Run_WasmModule_Global_Test {
             ExportAsMain(f2);
             let mut code2: [u8; 11] = [
                 kExprI32Const as u8,
-                (56i32 & ((1 << 7) - 1)) as u8,
+                56 & (1u8 << 7).wrapping_sub(1),
                 kExprGlobalSet as u8,
                 global1 as u8,
                 kExprI32Const as u8,
-                (41i32 & ((1 << 7) - 1)) as u8,
+                41 & (1u8 << 7).wrapping_sub(1),
                 kExprGlobalSet as u8,
                 global2 as u8,
                 kExprCallFunction as u8,
@@ -1206,7 +1206,7 @@ impl RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test {
             ExportAsMain(f);
             let mut code: [u8; 7] = [
                 kExprI32Const as u8,
-                (10i32 & ((1 << 7) - 1)) as u8,
+                10 & (1u8 << 7).wrapping_sub(1),
                 kExprMemoryGrow as u8,
                 0,
                 kExprDrop as u8,
@@ -1337,7 +1337,7 @@ impl RunWasmModuleTest_MemoryGrowZero_Test {
             ExportAsMain(f);
             let mut code: [u8; 8] = [
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1582,7 +1582,7 @@ impl RunWasmModuleTest_TestInterruptLoop_Test {
                 kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Const as u8,
                 ((InterruptThread::signal_value_ & ((1 << 7) - 1)) | 0x80) as u8,
                 (((InterruptThread::signal_value_ >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1597,7 +1597,7 @@ impl RunWasmModuleTest_TestInterruptLoop_Test {
                 kExprEnd as u8,
                 kExprEnd as u8,
                 kExprI32Const as u8,
-                ((121i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (121 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((121i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((121i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((121i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -1888,7 +1888,7 @@ impl Regress577353387TwoByteResource {
         let _disposed = rt::guard(&raw mut disposed);
         *(this as *mut String__ExternalStringResource) = String__ExternalStringResource::new();
         (*this).base.base.vptr = &raw const Regress577353387TwoByteResource_VTABLE.0.0.slots as *const rt::Table;
-        vector_u16::__Cr_ctor_usize_T_653eb(&raw mut (*this).data_, length, &raw const ch);
+        vector_u16::__Cr_ctor_usize_T_ba0b3(&raw mut (*this).data_, length, &raw const ch);
         (*this).disposed_ = <shared_ptr<bool>>::__Cr_new_T_8c1f9(&raw mut disposed);
     }
 
@@ -2327,37 +2327,37 @@ impl RunWasmModuleTest_Regress577353387_Test {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 1,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 2,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 3,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 4,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 5,
                 kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprI32Add as u8,
@@ -2374,37 +2374,37 @@ impl RunWasmModuleTest_Regress577353387_Test {
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 1,
                 kExprI32Const as u8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                2 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 2,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 3,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 4,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprLocalGet as u8,
                 5,
                 kExprI32Const as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
+                4 & (1u8 << 7).wrapping_sub(1),
                 kExprCallFunction as u8,
                 char_code_at_idx as u8,
                 kExprI32Add as u8,
@@ -2418,14 +2418,14 @@ impl RunWasmModuleTest_Regress577353387_Test {
                 kExprLocalGet as u8,
                 loop_i as u8,
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprI32Add as u8,
                 kExprLocalSet as u8,
                 loop_i as u8,
                 kExprLocalGet as u8,
                 loop_i as u8,
                 kExprI32Const as u8,
-                (3i32 & ((1 << 7) - 1)) as u8,
+                3 & (1u8 << 7).wrapping_sub(1),
                 kExprI32LtS as u8,
                 kExprBrIf as u8,
                 0,
@@ -2459,7 +2459,7 @@ impl RunWasmModuleTest_Regress577353387_Test {
                     thrower,
                     {
                         UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                            base_UniqueCopyOf_T_189_d3509::<u8>(t_3.p(), VectorOf_ZoneBuffer_ref(&raw mut buffer));
+                            UniqueCopyOf_Vector_u8(t_3.p(), VectorOf_ZoneBuffer_ref(&raw mut buffer));
                             t_3.live()
                         });
                         t_2.live()
@@ -2933,7 +2933,7 @@ impl RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
             ExportAsMain(f);
             let mut code: [u8; 24] = [
                 kExprI32Const as u8,
-                ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2941,7 +2941,7 @@ impl RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
                 kExprIf as u8,
                 kI32Code,
                 kExprI32Const as u8,
-                ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -2950,7 +2950,7 @@ impl RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
                 0,
                 kExprElse as u8,
                 kExprI32Const as u8,
-                ((12i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((12i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((12i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((12i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3080,7 +3080,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test {
             ExportAsMain(f);
             let mut code: [u8; 19] = [
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprMemoryGrow as u8,
                 0,
                 kExprI32Const as u8,
@@ -3444,7 +3444,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
             ExportAsMain(f);
             let mut code: [u8; 21] = [
                 kExprI32Const as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
                 kExprMemoryGrow as u8,
                 0,
                 kExprDrop as u8,
@@ -3485,12 +3485,8 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
                 let mut params: [DirectHandle<Object>; 1] =
                     [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
                         Smi::FromInt(
-                            16i32
-                                .wrapping_add(i)
-                                .wrapping_mul(
-                                    RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize,
-                                )
-                                .wrapping_sub(3),
+                            (16 + i) * RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize
+                                - 3,
                         ),
                         isolate,
                     ))];
@@ -3512,12 +3508,8 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
                 let mut params: [DirectHandle<Object>; 1] =
                     [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
                         Smi::FromInt(
-                            20i32
-                                .wrapping_add(i)
-                                .wrapping_mul(
-                                    RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize,
-                                )
-                                .wrapping_sub(4),
+                            (20 + i) * RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize
+                                - 4,
                         ),
                         isolate,
                     ))];
@@ -3750,22 +3742,12 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f64(type_: ValueType, expected: f64) {
             let builder = Zone::New_WasmModuleBuilder(zone, zone);
             for i in 0..padding {
                 // pad global before
-                WasmModuleBuilder::AddGlobal(
-                    builder,
-                    kWasmI32.to_ValueType(),
-                    false,
-                    WasmInitExpr::new_i32(i.wrapping_add(20000)),
-                );
+                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 20000));
             }
             let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new_f64(expected));
             for i in 0..padding {
                 // pad global after
-                WasmModuleBuilder::AddGlobal(
-                    builder,
-                    kWasmI32.to_ValueType(),
-                    false,
-                    WasmInitExpr::new_i32(i.wrapping_add(30000)),
-                );
+                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 30000));
             }
             let f1 = WasmModuleBuilder::AddFunction(builder, &raw const sig);
             let mut code: [u8; 2] = [kExprGlobalGet as u8, global as u8];
@@ -3793,22 +3775,12 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f32(type_: ValueType, expected: f32) {
             let builder = Zone::New_WasmModuleBuilder(zone, zone);
             for i in 0..padding {
                 // pad global before
-                WasmModuleBuilder::AddGlobal(
-                    builder,
-                    kWasmI32.to_ValueType(),
-                    false,
-                    WasmInitExpr::new_i32(i.wrapping_add(20000)),
-                );
+                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 20000));
             }
             let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new(expected));
             for i in 0..padding {
                 // pad global after
-                WasmModuleBuilder::AddGlobal(
-                    builder,
-                    kWasmI32.to_ValueType(),
-                    false,
-                    WasmInitExpr::new_i32(i.wrapping_add(30000)),
-                );
+                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 30000));
             }
             let f1 = WasmModuleBuilder::AddFunction(builder, &raw const sig);
             let mut code: [u8; 2] = [kExprGlobalGet as u8, global as u8];
@@ -3836,22 +3808,12 @@ pub unsafe fn RunWasmModuleGlobalInitTest_i32(type_: ValueType, expected: i32) {
             let builder = Zone::New_WasmModuleBuilder(zone, zone);
             for i in 0..padding {
                 // pad global before
-                WasmModuleBuilder::AddGlobal(
-                    builder,
-                    kWasmI32.to_ValueType(),
-                    false,
-                    WasmInitExpr::new_i32(i.wrapping_add(20000)),
-                );
+                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 20000));
             }
             let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new_i32(expected));
             for i in 0..padding {
                 // pad global after
-                WasmModuleBuilder::AddGlobal(
-                    builder,
-                    kWasmI32.to_ValueType(),
-                    false,
-                    WasmInitExpr::new_i32(i.wrapping_add(30000)),
-                );
+                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 30000));
             }
             let f1 = WasmModuleBuilder::AddFunction(builder, &raw const sig);
             let mut code: [u8; 2] = [kExprGlobalGet as u8, global as u8];
@@ -4234,21 +4196,21 @@ impl RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
                 (kWasmVersion >> 16) as u8,
                 (kWasmVersion >> 24) as u8,
                 /* -- */ kMemorySectionCode as u8,
-                /* section size */ (4i32 & ((1 << 7) - 1)) as u8,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section size */ 4 & (1u8 << 7).wrapping_sub(1),
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* -- */ kWithMaximum,
                 /* initial size */ 1,
                 /* maximum size */ 2,
                 /* -- */ kDataSectionCode as u8,
-                /* section size */ (9i32 & ((1 << 7) - 1)) as u8,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section size */ 9 & (1u8 << 7).wrapping_sub(1),
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* linear memory index */ 0,
                 /* destination offset */ kExprI32Const as u8,
-                ((0xFFFFi32 & ((1 << 7) - 1)) | 0x80) as u8,
+                (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0xFFFFi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((0xFFFFi32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                /* source size */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* source size */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* data bytes */ b'c',
             ];
             CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 25>(&raw const data));
@@ -4376,19 +4338,19 @@ impl RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
                 (kWasmVersion >> 16) as u8,
                 (kWasmVersion >> 24) as u8,
                 /* -- */ kMemorySectionCode as u8,
-                /* section size */ (4i32 & ((1 << 7) - 1)) as u8,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section size */ 4 & (1u8 << 7).wrapping_sub(1),
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* -- */ kWithMaximum,
                 /* initial size */ 0,
                 /* maximum size */ 0,
                 /* -- */ kDataSectionCode as u8,
-                /* section size */ (7i32 & ((1 << 7) - 1)) as u8,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section size */ 7 & (1u8 << 7).wrapping_sub(1),
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* linear memory index */ 0,
                 /* destination offset */ kExprI32Const as u8,
-                (8i32 & ((1 << 7) - 1)) as u8,
+                8 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
-                /* source size */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* source size */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* data bytes */ b'c',
             ];
             CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 23>(&raw const data));
@@ -4514,19 +4476,19 @@ impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
                 (kWasmVersion >> 16) as u8,
                 (kWasmVersion >> 24) as u8,
                 /* -- */ kMemorySectionCode as u8,
-                /* section size */ (4i32 & ((1 << 7) - 1)) as u8,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section size */ 4 & (1u8 << 7).wrapping_sub(1),
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* -- */ kWithMaximum,
                 /* initial size */ 0,
                 /* maximum size */ 0,
                 /* -- */ kDataSectionCode as u8,
-                /* section size */ (6i32 & ((1 << 7) - 1)) as u8,
-                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* section size */ 6 & (1u8 << 7).wrapping_sub(1),
+                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* linear memory index */ 0,
                 /* destination offset */ kExprI32Const as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
                 kExprEnd as u8,
-                /* source size */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* source size */ 0 & (1u8 << 7).wrapping_sub(1),
             ];
             CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 22>(&raw const data));
             // It should be possible to instantiate this module.

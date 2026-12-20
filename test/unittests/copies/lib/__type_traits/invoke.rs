@@ -48,6 +48,7 @@ use crate::lib::__utility::pair::pair;
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, vector_ASTNode, vector_FuzzBinopOp, vector_IRObject, vector_JsType, vector_i16, vector_i32,
+    vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
@@ -93,9 +94,10 @@ use crate::lib::variant::{
     __assignment_a117___generic_assign_d70a_Lambda, __ctor_5be1___generic_construct_2e81_Lambda,
     __ctor_5be1___generic_construct_7c08_Lambda, __ctor_659e___generic_construct_db0e_Lambda,
     __ctor_659e___generic_construct_e9f4_Lambda, __ctor_7157___generic_construct_05c6_Lambda,
-    __ctor_7157___generic_construct_bcd9_Lambda, __ctor_aca6___generic_construct_1a17_Lambda,
-    __ctor_aca6___generic_construct_9479_Lambda, __ctor_c3ab___generic_construct_7013_Lambda,
-    __ctor_c3ab___generic_construct_f304_Lambda, __ctor_fefc___generic_construct_30a9_Lambda,
+    __ctor_7157___generic_construct_bcd9_Lambda, __ctor_9966___generic_construct_15e9_Lambda,
+    __ctor_aca6___generic_construct_1a17_Lambda, __ctor_aca6___generic_construct_9479_Lambda,
+    __ctor_c3ab___generic_construct_7013_Lambda, __ctor_c3ab___generic_construct_f304_Lambda,
+    __ctor_d71c___generic_construct_c408_Lambda, __ctor_fefc___generic_construct_30a9_Lambda,
     __ctor_fefc___generic_construct_9641_Lambda, __dtor___destroy_Lambda, __traits_CopyableAny_afc7,
     __traits_FunctionType_17e1, __traits_e027, __traits_monostate_25bd, variant_5f3a, variant_ExitCodeT_SignalT,
 };
@@ -5178,6 +5180,22 @@ pub unsafe fn __invoke_Lambda___alt_3_string_ref(
     __args_2: *const __alt_3_string,
 ) {
     __ctor_fefc___generic_construct_9641_Lambda::call___alt_3_string_ref(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_Lambda___alt_3_vector_u8_ref(
+    __args: *mut __ctor_d71c___generic_construct_c408_Lambda,
+    __args_2: *const __alt<3, vector_JsType>,
+) {
+    __ctor_d71c___generic_construct_c408_Lambda::call___alt_3_vector_u8_ref(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_Lambda___alt_3_vector_u16_ref(
+    __args: *mut __ctor_9966___generic_construct_15e9_Lambda,
+    __args_2: *const __alt<3, vector_u16>,
+) {
+    __ctor_9966___generic_construct_15e9_Lambda::call___alt_3_vector_u16_ref(__args, __args_2);
 }
 
 #[inline]

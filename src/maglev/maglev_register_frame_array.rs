@@ -32,10 +32,12 @@ impl RegisterFrameArray<ContextScopeInfo> {
         // so the entire frame state including parameters is the number of locals
         // and parameters, plus the number of slots between them.
         let frame_size_between_params_and_locals: i32 = 9;
-        let size = (MaglevCompilationUnit::parameter_count(info) as i32)
-            .wrapping_add(frame_size_between_params_and_locals)
+        let size = (MaglevCompilationUnit::parameter_count(info) as i32 + frame_size_between_params_and_locals)
             .wrapping_add(MaglevCompilationUnit::register_count(info));
-        let frame = Zone::AllocateArray::<ContextScopeInfo>(MaglevCompilationUnit::zone(info), size as usize);
+        let frame = Zone::internal_AllocateArray_usize_115_76b27::<ContextScopeInfo>(
+            MaglevCompilationUnit::zone(info),
+            size as usize,
+        );
         uninitialized_fill_n::<ContextScopeInfo>(frame, size, &ContextScopeInfo::new());
         // Set frame_start_ to a "butterfly" pointer into the middle of the above
         // Zone-allocated array, so that locals start at zero.
@@ -55,10 +57,12 @@ impl RegisterFrameArray<*mut ValueNode> {
         // so the entire frame state including parameters is the number of locals
         // and parameters, plus the number of slots between them.
         let frame_size_between_params_and_locals: i32 = 9;
-        let size = (MaglevCompilationUnit::parameter_count(info) as i32)
-            .wrapping_add(frame_size_between_params_and_locals)
+        let size = (MaglevCompilationUnit::parameter_count(info) as i32 + frame_size_between_params_and_locals)
             .wrapping_add(MaglevCompilationUnit::register_count(info));
-        let frame = Zone::AllocateArray::<*mut ValueNode>(MaglevCompilationUnit::zone(info), size as usize);
+        let frame = Zone::internal_AllocateArray_usize_115_76b27::<*mut ValueNode>(
+            MaglevCompilationUnit::zone(info),
+            size as usize,
+        );
         uninitialized_fill_n::<*mut ValueNode>(frame, size, &std::ptr::null_mut::<ValueNode>());
         // Set frame_start_ to a "butterfly" pointer into the middle of the above
         // Zone-allocated array, so that locals start at zero.

@@ -9,8 +9,8 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, check_for_minus_zero_mode};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_728f, Assembler_GraphVisitor_242c, Assembler_ee4f, EmitProjectionReducer,
-    GraphEmitter_12ff, GraphEmitter_2384, GraphEmitter_dc6c, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_728f, Assembler_GraphVisitor_242c, Assembler_ee4f,
+    EmitProjectionReducer, GraphEmitter_12ff, GraphEmitter_2384, GraphEmitter_dc6c, ReducerBase,
 };
 use crate::src::compiler::turboshaft::index::{
     Any, ConstOrV_Float64_f64, ConstOrV_Word32_u32, EagerFrameState, Float, FloatWithBits, OpIndex, UntaggedUnion, V,
@@ -1465,5 +1465,7 @@ impl SimplifiedOptimizationReducer_52fc {
 
 impl<Next: Copy> SimplifiedOptimizationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
 }

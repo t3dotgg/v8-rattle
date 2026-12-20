@@ -116,21 +116,21 @@ pub unsafe fn Relaxed_Memcpy(mut dst: *mut i8, mut src: *const i8, mut bytes: us
         Relaxed_Store_i8(dst, Relaxed_Load_i8(src));
         dst = dst.add(1);
         src = src.add(1);
-        bytes = bytes.wrapping_sub(1);
+        bytes -= 1;
     }
     if IsAligned_usize_usize(src as usize, kAtomicWordSize) && IsAligned_usize_usize(dst as usize, kAtomicWordSize) {
         while bytes >= kAtomicWordSize {
             Relaxed_Store_isize(dst as *mut isize, Relaxed_Load_isize(src as *const isize));
             dst = dst.add(kAtomicWordSize);
             src = src.add(kAtomicWordSize);
-            bytes = bytes.wrapping_sub(kAtomicWordSize);
+            bytes -= kAtomicWordSize;
         }
     }
     while bytes > 0 {
         Relaxed_Store_i8(dst, Relaxed_Load_i8(src));
         dst = dst.add(1);
         src = src.add(1);
-        bytes = bytes.wrapping_sub(1);
+        bytes -= 1;
     }
 }
 
@@ -151,13 +151,13 @@ pub unsafe fn Relaxed_Memmove(mut dst: *mut i8, mut src: *const i8, mut bytes: u
         dst = dst.sub(1);
         src = src.sub(1);
         Relaxed_Store_i8(dst, Relaxed_Load_i8(src));
-        bytes = bytes.wrapping_sub(1);
+        bytes -= 1;
     }
     if IsAligned_usize_usize(src as usize, kAtomicWordSize) && IsAligned_usize_usize(dst as usize, kAtomicWordSize) {
         while bytes >= kAtomicWordSize {
             dst = dst.offset((kAtomicWordSize as isize).wrapping_neg());
             src = src.offset((kAtomicWordSize as isize).wrapping_neg());
-            bytes = bytes.wrapping_sub(kAtomicWordSize);
+            bytes -= kAtomicWordSize;
             Relaxed_Store_isize(dst as *mut isize, Relaxed_Load_isize(src as *const isize));
         }
     }
@@ -165,7 +165,7 @@ pub unsafe fn Relaxed_Memmove(mut dst: *mut i8, mut src: *const i8, mut bytes: u
         dst = dst.sub(1);
         src = src.sub(1);
         Relaxed_Store_i8(dst, Relaxed_Load_i8(src));
-        bytes = bytes.wrapping_sub(1);
+        bytes -= 1;
     }
 }
 
@@ -199,7 +199,7 @@ pub unsafe fn Relaxed_Memcmp(mut s1: *const i8, mut s2: *const i8, mut len: usiz
         if u1 != u2 {
             return MemcmpNotEqualFundamental(u1, u2);
         }
-        len = len.wrapping_sub(1);
+        len -= 1;
     }
     if IsAligned_usize_usize(s1 as usize, kAtomicWordSize) && IsAligned_usize_usize(s2 as usize, kAtomicWordSize) {
         while len >= kAtomicWordSize {
@@ -210,7 +210,7 @@ pub unsafe fn Relaxed_Memcmp(mut s1: *const i8, mut s2: *const i8, mut len: usiz
             }
             s1 = s1.add(kAtomicWordSize);
             s2 = s2.add(kAtomicWordSize);
-            len = len.wrapping_sub(kAtomicWordSize);
+            len -= kAtomicWordSize;
         }
     }
     while len > 0 {
@@ -221,7 +221,7 @@ pub unsafe fn Relaxed_Memcmp(mut s1: *const i8, mut s2: *const i8, mut len: usiz
         if u1 != u2 {
             return MemcmpNotEqualFundamental(u1, u2);
         }
-        len = len.wrapping_sub(1);
+        len -= 1;
     }
     0
 }

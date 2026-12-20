@@ -285,9 +285,9 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -319,9 +319,9 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -596,9 +596,9 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -630,9 +630,9 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -1697,9 +1697,9 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -2263,9 +2263,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -2297,9 +2297,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -2317,7 +2317,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                         ScopedTrace::ctor_Message(gtest_trace_248, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 248, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
+                                                        }, rt::literal(b"mode\0")), rt::literal(b" = \0")), mode));
                                                     }
                                                     let _gtest_trace_248 = rt::guard(gtest_trace_248);
                                                     while !mode_done {
@@ -2603,9 +2603,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -2637,9 +2637,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -2657,7 +2657,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                         ScopedTrace::ctor_Message(gtest_trace_277, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 277, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
+                                                        }, rt::literal(b"mode\0")), rt::literal(b" = \0")), mode));
                                                     }
                                                     let _gtest_trace_277 = rt::guard(gtest_trace_277);
                                                     while !mode_done {
@@ -2944,9 +2944,9 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -2978,9 +2978,9 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -3251,9 +3251,9 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -3285,9 +3285,9 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -3556,9 +3556,9 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -3590,9 +3590,9 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -3864,9 +3864,9 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -3898,9 +3898,9 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -4172,9 +4172,9 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -4206,9 +4206,9 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -4226,7 +4226,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                         ScopedTrace::ctor_Message(gtest_trace_412, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 412, Message::op_shl_CheckTaggedInputMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
+                                                        }, rt::literal(b"mode\0")), rt::literal(b" = \0")), mode));
                                                     }
                                                     let _gtest_trace_412 = rt::guard(gtest_trace_412);
                                                     while !mode_done {
@@ -4513,9 +4513,9 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -4547,9 +4547,9 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -4828,9 +4828,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -4862,9 +4862,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -4882,7 +4882,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                         ScopedTrace::ctor_Message(gtest_trace_470, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 470, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
+                                                        }, rt::literal(b"mode\0")), rt::literal(b" = \0")), mode));
                                                     }
                                                     let _gtest_trace_470 = rt::guard(gtest_trace_470);
                                                     while !mode_done {
@@ -5169,9 +5169,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -5203,9 +5203,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -5223,7 +5223,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                         ScopedTrace::ctor_Message(gtest_trace_497, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 497, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
+                                                        }, rt::literal(b"mode\0")), rt::literal(b" = \0")), mode));
                                                     }
                                                     let _gtest_trace_497 = rt::guard(gtest_trace_497);
                                                     while !mode_done {
@@ -5513,9 +5513,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -5547,9 +5547,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -5567,7 +5567,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                         ScopedTrace::ctor_Message(gtest_trace_526, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 526, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
+                                                        }, rt::literal(b"mode\0")), rt::literal(b" = \0")), mode));
                                                     }
                                                     let _gtest_trace_526 = rt::guard(gtest_trace_526);
                                                     while !mode_done {
@@ -5853,9 +5853,9 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -5887,9 +5887,9 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -6161,9 +6161,9 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -6195,9 +6195,9 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -6470,9 +6470,9 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -6504,9 +6504,9 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -6524,7 +6524,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                         ScopedTrace::ctor_Message(gtest_trace_609, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 609, Message::op_shl_CheckTaggedInputMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
+                                                        }, rt::literal(b"mode\0")), rt::literal(b" = \0")), mode));
                                                     }
                                                     let _gtest_trace_609 = rt::guard(gtest_trace_609);
                                                     while !mode_done {
@@ -6806,9 +6806,9 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -6840,9 +6840,9 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -7114,9 +7114,9 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -7148,9 +7148,9 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -7423,9 +7423,9 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -7457,9 +7457,9 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -7728,9 +7728,9 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -7762,9 +7762,9 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -8035,9 +8035,9 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -8069,9 +8069,9 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -8344,9 +8344,9 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -8378,9 +8378,9 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -8649,9 +8649,9 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -8683,9 +8683,9 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -8967,9 +8967,9 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -9001,9 +9001,9 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -9381,9 +9381,9 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -9415,9 +9415,9 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -9804,9 +9804,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -9838,9 +9838,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -10218,9 +10218,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -10252,9 +10252,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -10645,9 +10645,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -10679,9 +10679,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -11065,9 +11065,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -11099,9 +11099,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -11489,9 +11489,9 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -11518,9 +11518,9 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -11833,9 +11833,9 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -11862,9 +11862,9 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -12194,9 +12194,9 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -12223,9 +12223,9 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -12538,9 +12538,9 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -12567,9 +12567,9 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -12899,9 +12899,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -12928,9 +12928,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -13243,9 +13243,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -13272,9 +13272,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -13607,9 +13607,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -13636,9 +13636,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -13955,9 +13955,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback".as_ptr() as *const [i8; 9],
+                                        rt::literal(b"feedback\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback,
                             ),
@@ -13984,9 +13984,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"hint".as_ptr() as *const [i8; 5],
+                                                        rt::literal(b"hint\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 hint,
                                             ),
@@ -14316,9 +14316,9 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -14350,9 +14350,9 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -14370,7 +14370,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                         ScopedTrace::ctor_Message(gtest_trace_1291, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1291, Message::op_shl_NumberOperationHint(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"hint".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), hint));
+                                                        }, rt::literal(b"hint\0")), rt::literal(b" = \0")), hint));
                                                     }
                                                     let _gtest_trace_1291 = rt::guard(gtest_trace_1291);
                                                     while !hint_done {
@@ -14688,9 +14688,9 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                             Message::ctor(t_1.p());
                                             t_1.live()
                                         },
-                                        c"feedback1".as_ptr() as *const [i8; 10],
+                                        rt::literal(b"feedback1\0"),
                                     ),
-                                    c" = ".as_ptr() as *const [i8; 4],
+                                    rt::literal(b" = \0"),
                                 ),
                                 &raw const feedback1,
                             ),
@@ -14722,9 +14722,9 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
                                                         },
-                                                        c"feedback2".as_ptr() as *const [i8; 10],
+                                                        rt::literal(b"feedback2\0"),
                                                     ),
-                                                    c" = ".as_ptr() as *const [i8; 4],
+                                                    rt::literal(b" = \0"),
                                                 ),
                                                 &raw const feedback2,
                                             ),
@@ -14742,7 +14742,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                         ScopedTrace::ctor_Message(gtest_trace_1319, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1319, Message::op_shl_NumberOperationHint(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
-                                                        }, c"hint".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), hint));
+                                                        }, rt::literal(b"hint\0")), rt::literal(b" = \0")), hint));
                                                     }
                                                     let _gtest_trace_1319 = rt::guard(gtest_trace_1319);
                                                     while !hint_done {

@@ -776,7 +776,7 @@ impl ConstantInDictionaryPrototypeChainDependency_GetHolderIfValid_Lambda {
             return constant_in_dictionary_prototype_chain_dependency_get_holder_if_valid_validation_result::kFoundIncorrect;
         }
         let dictionary_value =
-            Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+            Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
                 { NameDictionary::kEntryValueIndex },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
@@ -924,21 +924,21 @@ impl OwnConstantDataPropertyDependency {
                                                             JSHeapBroker::Trace(t_2.p(), (*this).broker_);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"Map change detected in ".as_ptr() as *const [i8; 24],
+                                                    rt::literal(b"Map change detected in \0"),
                                                 ),
                                                 JSObjectRef::object(&raw const (*this).holder_),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47],
+                                        rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 472,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -973,26 +973,25 @@ impl OwnConstantDataPropertyDependency {
                                                                     JSHeapBroker::Trace(t_4.p(), (*this).broker_);
                                                                     t_4.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"Constant property value changed in ".as_ptr()
-                                                                as *const [i8; 36],
+                                                            rt::literal(b"Constant property value changed in \0"),
                                                         ),
                                                         JSObjectRef::object(&raw const (*this).holder_),
                                                     ),
-                                                    c" at FieldIndex ".as_ptr() as *const [i8; 16],
+                                                    rt::literal(b" at FieldIndex \0"),
                                                 ),
                                                 (*this).index_.property_index(),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47],
+                                        rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 481,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1111,21 +1110,21 @@ impl OwnConstantDoublePropertyDependency {
                                                             JSHeapBroker::Trace(t_2.p(), (*this).broker_);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"Map change detected in ".as_ptr() as *const [i8; 24],
+                                                    rt::literal(b"Map change detected in \0"),
                                                 ),
                                                 JSObjectRef::object(&raw const (*this).holder_),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47],
+                                        rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 526,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1169,26 +1168,27 @@ impl OwnConstantDoublePropertyDependency {
                                                                     JSHeapBroker::Trace(t_4.p(), (*this).broker_);
                                                                     t_4.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"Constant Double property value changed in ".as_ptr()
-                                                                as *const [i8; 43],
+                                                            rt::literal(
+                                                                b"Constant Double property value changed in \0",
+                                                            ),
                                                         ),
                                                         JSObjectRef::object(&raw const (*this).holder_),
                                                     ),
-                                                    c" at FieldIndex ".as_ptr() as *const [i8; 16],
+                                                    rt::literal(b" at FieldIndex \0"),
                                                 ),
                                                 (*this).index_.property_index(),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47],
+                                        rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 539,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1301,21 +1301,21 @@ impl OwnConstantDictionaryPropertyDependency {
                                                             JSHeapBroker::Trace(t_2.p(), broker);
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"Map change detected in ".as_ptr() as *const [i8; 24],
+                                                    rt::literal(b"Map change detected in \0"),
                                                 ),
                                                 JSObjectRef::object(&raw const (*this).holder_),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47],
+                                        rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 589,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1348,24 +1348,23 @@ impl OwnConstantDictionaryPropertyDependency {
                                                                 JSHeapBroker::Trace(t_4.p(), broker);
                                                                 t_4.live()
                                                             }),
-                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                            rt::literal(b"Missing \0"),
                                                         ),
                                                         JSObjectRef::object(&raw const (*this).holder_),
                                                     ),
-                                                    c"has a value that might not safe to read at index ".as_ptr()
-                                                        as *const [i8; 50],
+                                                    rt::literal(b"has a value that might not safe to read at index \0"),
                                                 ),
                                                 (*this).index_.as_int(),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47],
+                                        rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 600,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -1396,26 +1395,25 @@ impl OwnConstantDictionaryPropertyDependency {
                                                                     JSHeapBroker::Trace(t_8.p(), broker);
                                                                     t_8.live()
                                                                 }),
-                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                                rt::literal(b"Missing \0"),
                                                             ),
-                                                            c"Constant property value changed in ".as_ptr()
-                                                                as *const [i8; 36],
+                                                            rt::literal(b"Constant property value changed in \0"),
                                                         ),
                                                         JSObjectRef::object(&raw const (*this).holder_),
                                                     ),
-                                                    c" at InternalIndex ".as_ptr() as *const [i8; 19],
+                                                    rt::literal(b" at InternalIndex \0"),
                                                 ),
                                                 (*this).index_.as_int(),
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47],
+                                        rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 608,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2021,22 +2019,21 @@ impl GlobalPropertyDependency {
                                                                 JSHeapBroker::Trace(t_2.p(), broker);
                                                                 t_2.live()
                                                             }),
-                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                            rt::literal(b"Missing \0"),
                                                         ),
-                                                        c"Value map change detected in ".as_ptr() as *const [i8; 30],
+                                                        rt::literal(b"Value map change detected in \0"),
                                                     ),
                                                     cell,
                                                 ),
-                                                c" (".as_ptr() as *const [i8; 3],
+                                                rt::literal(b" (\0"),
                                             ),
-                                            c"../../src/compiler/compilation-dependencies.cc".as_ptr()
-                                                as *const [i8; 47],
+                                            rt::literal(b"../../src/compiler/compilation-dependencies.cc\0"),
                                         ),
-                                        c":".as_ptr() as *const [i8; 2],
+                                        rt::literal(b":\0"),
                                     ),
                                     869,
                                 ),
-                                c")".as_ptr() as *const [i8; 2],
+                                rt::literal(b")\0"),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
                         );
@@ -3509,9 +3506,8 @@ impl CompilationDependencies {
 impl SlackTrackingPrediction {
     pub unsafe fn ctor(this: *mut Self, initial_map: MapRef, instance_size: i32) {
         (*this).instance_size_ = instance_size;
-        (*this).inobject_property_count_ = instance_size
-            .wrapping_shr(kTaggedSizeLog2 as u32)
-            .wrapping_sub(MapRef::GetInObjectPropertiesStartInWords(&raw const initial_map) as i32);
+        (*this).inobject_property_count_ = (instance_size >> kTaggedSizeLog2)
+            - MapRef::GetInObjectPropertiesStartInWords(&raw const initial_map) as i32;
     }
 }
 

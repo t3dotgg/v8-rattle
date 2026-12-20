@@ -18,7 +18,7 @@ use crate::lib::__tree::{
     __tree_b5b3___emplace_unique_c2bb_Lambda_1090, __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_d769,
     __tree_node_base_void_ptr, __tree_node_destructor,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_8d36b, __Cr_get_T_610_df36d, pair, pair_const_string_Counter};
+use crate::lib::__utility::pair::{pair, pair_const_string_Counter};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
@@ -85,26 +85,20 @@ impl __tree_b5b3___emplace_unique_c2bb_Lambda_1078 {
         __args2_3: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args2_4: *mut __Cr_tuple_ae173,
     ) -> pair<__tree_iterator_d769, bool> {
-        let mut parts = __tree_b5b3::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __tree_b5b3::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_b5b3::__construct_node_6ed4((*this).this_, __args2, __args2_3, __args2_4);
             let _h = rt::guard(&raw mut h);
             __tree_b5b3::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
                     __tree_node_base_void_ptr,

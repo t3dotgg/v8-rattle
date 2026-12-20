@@ -84,9 +84,7 @@ impl Register {
     pub unsafe fn FromOperand(operand: i32) -> Self { Self::new(Self::kRegisterFileStartOffset.wrapping_sub(operand)) }
 
     #[inline]
-    pub unsafe fn FromShortStar(bytecode: Bytecode) -> Self {
-        Self::new((bytecode::kStar0 as i32).wrapping_sub(bytecode as i32))
-    }
+    pub unsafe fn FromShortStar(bytecode: Bytecode) -> Self { Self::new(bytecode::kStar0 as i32 - bytecode as i32) }
 
     #[inline]
     pub unsafe fn TryToShortStar(self) -> __Cr_optional_15d95<u8> {

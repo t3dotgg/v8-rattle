@@ -205,7 +205,6 @@ use crate::test_::unittests::copies::lib::__utility::in_place::{
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78, variant_NumType_RefType};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_068a;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl_DriverActionKind, ElementOfImpl_EdgeKind, ElementOfImpl_GenericKind, ElementOfImpl_OpKind,
@@ -223,7 +222,7 @@ use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::{
     StatusOr, StatusOr_5edc, StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_bool, StatusOr_i8,
-    StatusOr_tuple_bool, StatusOr_tuple_i8, StatusOr_tuple_string, StatusOr_tuple_tuple_CopyableAny,
+    StatusOr_tuple_bool, StatusOr_tuple_i8, StatusOr_tuple_string, StatusOr_tuple_tuple_CopyableAny, StatusOr_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     DomainBuilder_IndirectDomain_Value, DomainBuilder_OwningDomain_Value,
@@ -21575,7 +21574,7 @@ impl DomainModel<ArbitraryImpl_bool, bool> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -21879,7 +21878,7 @@ impl DomainModel_ArbitraryImpl_i8 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -22181,7 +22180,7 @@ impl DomainModel<ArbitraryImpl_f64, f64> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -22485,7 +22484,7 @@ impl DomainModel_ArbitraryImpl_i32 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -22560,7 +22559,7 @@ impl DomainModel_ArbitraryImpl_u8 {
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut value_or_157 = rt::room!(StatusOr_u8);
         {
             rt::temp!(t_1, InitTraversalContext<ArbitraryImpl<u8>>);
             InitTraversalContext::<ArbitraryImpl<u8>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -22572,15 +22571,15 @@ impl DomainModel_ArbitraryImpl_u8 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const value_or_157) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_2.p(), &raw mut value_or_157);
+                StatusOr_u8::absl_status_667df(t_2.p(), &raw mut value_or_157);
                 <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        let res = *OperatorBase::<u8>::internal_statusor_value_6b8cb(&raw mut value_or_157 as *mut OperatorBase<u8>);
+        let res = *OperatorBase::<u8>::internal_statusor_value_a9903(&raw mut value_or_157 as *mut OperatorBase<u8>);
         <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_u8_u8(in_place_type_u8, res)).0,
@@ -22789,7 +22788,7 @@ impl DomainModel_ArbitraryImpl_u8 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -23093,7 +23092,7 @@ impl DomainModel_ArbitraryImpl_u32 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -23397,7 +23396,7 @@ impl DomainModel_ArbitraryImpl_u16 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -23719,7 +23718,7 @@ impl DomainModel_f511 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -24058,7 +24057,7 @@ impl DomainModel<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, set_i32> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -24368,7 +24367,7 @@ impl DomainModel<BitFlagCombinationOfImpl_Flag, Flag> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -24685,7 +24684,7 @@ impl DomainModel_ElementOfImpl_Value {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -24990,7 +24989,7 @@ impl DomainModel_ElementOfImpl_bool {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -25292,7 +25291,7 @@ impl DomainModel_ElementOfImpl_i8 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -25594,7 +25593,7 @@ impl DomainModel_ElementOfImpl_i32 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -25749,7 +25748,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_31d48(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -25909,7 +25908,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -26062,7 +26061,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_fe7f9(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -26222,7 +26221,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -26527,7 +26526,7 @@ impl DomainModel_ElementOfImpl_u32 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -26838,7 +26837,7 @@ impl DomainModel_ElementOfImpl_DefaultExportKind {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -27168,7 +27167,7 @@ impl DomainModel_ElementOfImpl_DriverActionKind {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -27490,7 +27489,7 @@ impl DomainModel_ElementOfImpl_EdgeKind {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -27811,7 +27810,7 @@ impl DomainModel_ElementOfImpl_OpKind {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -28139,7 +28138,7 @@ impl DomainModel_40b4 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -28469,7 +28468,7 @@ impl DomainModel_ElementOfImpl_ThenSettleKind {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -28796,7 +28795,7 @@ impl DomainModel_ElementOfImpl_WrapperKind {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -29106,7 +29105,7 @@ impl DomainModel_ElementOfImpl_SharedFlag {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -29428,7 +29427,7 @@ impl DomainModel_7451 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -29755,7 +29754,7 @@ impl DomainModel_ElementOfImpl_GenericKind {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -30061,7 +30060,7 @@ impl DomainModel_ElementOfImpl_Nullability {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -30369,7 +30368,7 @@ impl DomainModel_ElementOfImpl_ValueType {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -30693,7 +30692,7 @@ impl DomainModel_ElementOfImpl_WasmOpcode {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -31678,7 +31677,7 @@ impl DomainModel_InRangeImpl_i8 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -31980,7 +31979,7 @@ impl DomainModel_InRangeImpl_i32 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -32053,7 +32052,7 @@ impl DomainModel_InRangeImpl_u8 {
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr<u8, StatusOrData_u8>);
+        let mut value_or_157 = rt::room!(StatusOr_u8);
         {
             rt::temp!(t_1, InitTraversalContext<InRangeImpl<u8>>);
             InitTraversalContext::<InRangeImpl<u8>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -32065,15 +32064,15 @@ impl DomainModel_InRangeImpl_u8 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const value_or_157) {
+        if !StatusOr_u8::absl_ok_const_85209(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_2.p(), &raw mut value_or_157);
+                StatusOr_u8::absl_status_667df(t_2.p(), &raw mut value_or_157);
                 <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        let res = *OperatorBase::<u8>::internal_statusor_value_6b8cb(&raw mut value_or_157 as *mut OperatorBase<u8>);
+        let res = *OperatorBase::<u8>::internal_statusor_value_a9903(&raw mut value_or_157 as *mut OperatorBase<u8>);
         <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_u8_u8(in_place_type_u8, res)).0,
@@ -32282,7 +32281,7 @@ impl DomainModel_InRangeImpl_u8 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -32584,7 +32583,7 @@ impl DomainModel_InRangeImpl_u32 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -32896,7 +32895,7 @@ impl DomainModel_InRegexpImpl {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -33226,7 +33225,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_bool, Value> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -33561,7 +33560,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_f64, Value> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -33913,7 +33912,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -34231,7 +34230,7 @@ impl DomainModel_114c {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -34565,7 +34564,7 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -34853,7 +34852,7 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -35181,7 +35180,7 @@ impl DomainModel<MapImpl_Lambda_3ac6, u16> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -35463,7 +35462,7 @@ impl DomainModel<MapImpl_Lambda_06ff, u8> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -35778,7 +35777,7 @@ impl DomainModel<MapImpl_Lambda_InRangeImpl_i32, bool> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -36082,7 +36081,7 @@ impl DomainModel<MapImpl_Lambda_e246, FuzzExtMulPairwiseTree> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -36383,7 +36382,7 @@ impl DomainModel<MapImpl_Lambda_e38c, ValType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -36708,7 +36707,7 @@ impl DomainModel<MapImpl_Lambda_8872, FuzzBinopOp> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -37004,7 +37003,7 @@ impl DomainModel<MapImpl_Lambda_3383, RefType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -37319,7 +37318,7 @@ impl DomainModel<MapImpl_Lambda_4042, SubType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -37622,7 +37621,7 @@ impl DomainModel<MapImpl_Lambda_5faa, ValType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -37939,7 +37938,7 @@ impl DomainModel<MapImpl_fn_9d1d, Value> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -38258,7 +38257,7 @@ impl DomainModel<MapImpl_fn_fb3d, Value> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -38590,7 +38589,7 @@ impl DomainModel_MapImpl_fn_Domain_Value {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -38934,7 +38933,7 @@ impl DomainModel<OneOfImpl_Domain_Value_566e, Value> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -39282,7 +39281,7 @@ impl DomainModel<OneOfImpl_Domain_Value_48b3, Value> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -39596,7 +39595,7 @@ impl DomainModel<OneOfImpl_8399, RecursionGroup> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -39895,7 +39894,7 @@ impl DomainModel<OneOfImpl_9ab7, Flag> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -40191,7 +40190,7 @@ impl DomainModel<OneOfImpl_2538, i32> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -40504,7 +40503,7 @@ impl DomainModel<OneOfImpl_9a48, vector_JsType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -40813,7 +40812,7 @@ impl DomainModel<OneOfImpl_2674, vector_u16> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -41109,7 +41108,7 @@ impl DomainModel<OneOfImpl_bebd, u32> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -41419,7 +41418,7 @@ impl DomainModel<OneOfImpl_9f26, FuzzExtMulPairwiseTree> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -41730,7 +41729,7 @@ impl DomainModel<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8, i8> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -42024,7 +42023,7 @@ impl DomainModel<OneOfImpl_a0e3, ValType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -42347,7 +42346,7 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -42671,7 +42670,7 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -43013,7 +43012,7 @@ impl DomainModel_c2e2 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -43355,7 +43354,7 @@ impl DomainModel_10b8 {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -43697,7 +43696,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_Value_Domain_Value, __Cr_vector_
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -44041,7 +44040,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, vector_i32>
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -44213,7 +44212,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8, vector_JsTy
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ContainerOfImplBase_911b::GetValue(
+        ContainerOfImplBase_911b::GetValue_vector_u8_ref(
             ret,
             &raw const (*this).domain_ as *const ContainerOfImplBase_911b,
             AnyBase::GetAs_vector_u8_const(v as *const AnyBase),
@@ -44227,7 +44226,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8, vector_JsTy
         v: *const vector_JsType,
     ) {
         let mut c = rt::room!(__Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>);
-        ContainerOfImplBase_911b::internal_FromValue_T_const_1274d(
+        ContainerOfImplBase_911b::FromValue_vector_u8_ref(
             &raw mut c,
             &raw const (*this).domain_ as *const ContainerOfImplBase_911b,
             v,
@@ -44390,7 +44389,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8, vector_JsTy
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -44751,7 +44750,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_7bbb, vector_JsType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -45099,7 +45098,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_8317, vector_JsType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -45443,7 +45442,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, vector_u1
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -45800,7 +45799,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fd77, vector_u16> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -46144,7 +46143,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fa3a, vector_u16> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -46473,7 +46472,7 @@ impl DomainModel<SequenceContainerOfImpl_cccd, vector_DriverActionSpec> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -46800,7 +46799,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_EdgeSpec_0b25, vector_EdgeSpec> 
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -47149,7 +47148,7 @@ impl DomainModel<SequenceContainerOfImpl_4edc, vector_SourceModuleSpec> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -47496,7 +47495,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_StmtSpec_3667, vector_StmtSpec> 
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -47819,7 +47818,7 @@ impl DomainModel<SequenceContainerOfImpl_0fef, vector_JsType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -48171,7 +48170,7 @@ impl DomainModel<SequenceContainerOfImpl_a678, vector_FuzzBinopOp> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -48518,7 +48517,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_FieldType_ad7d, vector_FieldType
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -48853,7 +48852,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_Module_Domain_Module, vector_Mod
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -49202,7 +49201,7 @@ impl DomainModel<SequenceContainerOfImpl_6df2, vector_RecursionGroup> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -49548,7 +49547,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_SubType_db79, vector_SubType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -49894,7 +49893,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_ValType_dc8a, vector_ValType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -50208,7 +50207,7 @@ impl DomainModel<VariantOfImpl_53a7, variant_GenericKind_u32> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -50534,7 +50533,7 @@ impl DomainModel<VariantOfImpl_fd79, variant_FunctionType_a37b> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -50843,7 +50842,7 @@ impl DomainModel<VariantOfImpl_8c94, variant_NumType_RefType> {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }
@@ -51169,7 +51168,7 @@ impl DomainModel_InGrammarImpl_PatternNode {
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<71>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                c"PrintFormattedAggregateValue() can only be called on AggregatePrinter!".as_ptr() as *const [i8; 71],
+                rt::literal(b"PrintFormattedAggregateValue() can only be called on AggregatePrinter!\0"),
             ));
         }
     }

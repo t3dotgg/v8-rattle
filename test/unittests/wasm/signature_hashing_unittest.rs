@@ -258,7 +258,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
         let _distinct_hashes = rt::guard(distinct_hashes);
         let mut j: usize = 0;
         while j < vector_ElementOfImplCorpusType::size(distinct_hashes) {
-            let mut k = j.wrapping_add(1);
+            let mut k = j + 1;
             while k < vector_ElementOfImplCorpusType::size(distinct_hashes) {
                 let hash_j = *vector_ElementOfImplCorpusType::op_index(distinct_hashes, j);
                 let hash_k = *vector_ElementOfImplCorpusType::op_index(distinct_hashes, k);
@@ -292,9 +292,9 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                         }
                     }
                 }
-                k = k.wrapping_add(1);
+                k += 1;
             }
-            j = j.wrapping_add(1);
+            j += 1;
         }
     }
 
@@ -436,7 +436,7 @@ impl WasmSignatureHashingTest_NoPaddingSlotCollision_Test {
                     Message::ctor(t_1.p());
                     let a_2 = Message::op_shl_i8_array_ref::<49>(
                         t_1.live(),
-                        c"arm64 padding slot counted as tagged stack param".as_ptr() as *const [i8; 49],
+                        rt::literal(b"arm64 padding slot counted as tagged stack param\0"),
                     ) as *const Message;
                     AssertHelper::ctor(
                         t_3.p(),

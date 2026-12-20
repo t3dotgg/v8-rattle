@@ -9,7 +9,8 @@ use crate::src::common::globals::speculation_mode;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, Assembler_GraphVisitor_8128, EmitProjectionReducer, GraphEmitter_924c, ReducerBase,
+    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_8128, EmitProjectionReducer, GraphEmitter_924c,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::index::{EagerFrameState, None_, V};
 use crate::src::compiler::turboshaft::phase::PipelineData;
@@ -42,7 +43,7 @@ impl LoopOptimizationReducer_e641 {
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_8128 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_8128
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_8128
     }
 
     /// TODO(nicohartmann): This is currently only used for testing. Actual

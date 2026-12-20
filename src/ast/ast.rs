@@ -369,11 +369,11 @@ impl FunctionLiteral {
             }
             let mut i: i32 = 0;
             while i < AstRawString::length(string) {
-                vector_i8::__Cr_push_back_T_780bf(
+                vector_i8::__Cr_push_back_T_65ae3(
                     &raw mut result_vec,
                     *AstRawString::raw_data(string).offset(i as isize) as i8,
                 );
-                i = i.wrapping_add(1);
+                i += 1;
             }
             __forward_list_iterator::<*mut __forward_list_node<*const AstRawString>>::op_inc(&raw mut begin_1);
         }
@@ -615,7 +615,7 @@ impl ObjectLiteral {
                     (*entry).value = i;
                 }
             }
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
     }
 }
@@ -654,7 +654,7 @@ impl ObjectLiteralBoilerplateBuilder {
                 Self::set_has_null_protoype(this, true);
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 
@@ -724,7 +724,7 @@ impl ObjectLiteralBoilerplateBuilder {
                 }
                 nof_properties = nof_properties.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         LiteralBoilerplateBuilder::set_depth(this as *mut LiteralBoilerplateBuilder, depth_acc);
         LiteralBoilerplateBuilder::set_is_simple(this as *mut LiteralBoilerplateBuilder, is_simple);
@@ -770,7 +770,7 @@ impl ObjectLiteralBoilerplateBuilder {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let boilerplate_description = FactoryBase::<Factory>::internal_NewObjectBoilerplateDescription_u32_u32_16bff(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -835,7 +835,7 @@ impl ObjectLiteralBoilerplateBuilder {
                 );
                 position = position.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ObjectBoilerplateDescription::set_flags(
             boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),
@@ -877,7 +877,7 @@ impl ObjectLiteralBoilerplateBuilder {
                     }
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         let boilerplate_description =
             FactoryBase::<LocalFactory>::internal_NewObjectBoilerplateDescription_u32_u32_2d47d(
@@ -944,7 +944,7 @@ impl ObjectLiteralBoilerplateBuilder {
                 );
                 position = position.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         ObjectBoilerplateDescription::set_flags(
             boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),
@@ -1086,7 +1086,7 @@ impl ArrayLiteralBoilerplateBuilder {
                     }
                 }
             }
-            array_index = array_index.wrapping_add(1);
+            array_index += 1;
         }
         if is_holey {
             kind = GetHoleyElementsKind(kind);
@@ -1198,7 +1198,7 @@ impl ArrayLiteralBoilerplateBuilder {
                     );
                 }
             }
-            array_index = array_index.wrapping_add(1);
+            array_index += 1;
         } // namespace internal
         // Simple and shallow arrays can be lazily copied, we transform the
         // elements array to a copy-on-write array.
@@ -1319,7 +1319,7 @@ impl ArrayLiteralBoilerplateBuilder {
                     );
                 }
             }
-            array_index = array_index.wrapping_add(1);
+            array_index += 1;
         } // namespace internal
         // Simple and shallow arrays can be lazily copied, we transform the
         // elements array to a copy-on-write array.
@@ -1755,7 +1755,7 @@ impl CallBase {
             if (**ZoneList::<*mut Expression>::at(&raw const (*this).arguments_, first_spread_index)).base.IsSpread() {
                 break;
             }
-            first_spread_index = first_spread_index.wrapping_add(1);
+            first_spread_index += 1;
         }
         let position: CallBase_SpreadPosition = if first_spread_index == arguments_length.wrapping_sub(1) {
             Self::kHasFinalSpread
@@ -2381,7 +2381,7 @@ impl Block {
     ) -> Self {
         let mut this = Self {
             base: BreakableStatement::new(kNoSourcePosition, AstNode::kBlock),
-            statements_: ZoneList::<*mut Statement>::new_i32(capacity, zone),
+            statements_: ZoneList::<*mut Statement>::internal_new_i32_Zone_ptr_73e29(capacity, zone),
             scope_: std::ptr::null_mut::<Scope>(),
         };
         this.base.base.base.bit_field_ |=
@@ -2642,11 +2642,7 @@ impl ForEachStatement {
 
     #[inline]
     pub unsafe fn VisitModeString(mode: ForEachStatement_VisitMode) -> *const i8 {
-        (if mode == Self::ITERATE {
-            c"for-of".as_ptr() as *const [i8; 7]
-        } else {
-            c"for-in".as_ptr() as *const [i8; 7]
-        }) as *const i8
+        (if mode == Self::ITERATE { rt::literal(b"for-of\0") } else { rt::literal(b"for-in\0") }) as *const i8
     }
 
     #[inline]
@@ -2911,7 +2907,7 @@ impl SwitchStatement {
         Self {
             base: BreakableStatement::new(pos, AstNode::kSwitchStatement),
             tag_: tag,
-            cases_: ZoneList::<*mut CaseClause>::new_i32(4, zone),
+            cases_: ZoneList::<*mut CaseClause>::internal_new_i32_Zone_ptr_73e29(4, zone),
         }
     }
 }
@@ -3192,21 +3188,19 @@ pub struct Literal {
 
 impl Literal {
     #[inline(always)]
-    pub unsafe fn cons_string_(&self) -> *mut *mut AstConsString {
-        (&raw const *self as *mut u8).add(8) as *mut *mut AstConsString
-    }
+    pub unsafe fn cons_string_(&self) -> *mut *mut AstConsString { &raw const self.string_ as *mut *mut AstConsString }
 
     #[inline(always)]
-    pub unsafe fn smi_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(8) as *mut i32 }
+    pub unsafe fn smi_(&self) -> *mut i32 { &raw const self.string_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn number_(&self) -> *mut f64 { (&raw const *self as *mut u8).add(8) as *mut f64 }
+    pub unsafe fn number_(&self) -> *mut f64 { &raw const self.string_ as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn bigint_(&self) -> *mut AstBigInt { (&raw const *self as *mut u8).add(8) as *mut AstBigInt }
+    pub unsafe fn bigint_(&self) -> *mut AstBigInt { &raw const self.string_ as *mut AstBigInt }
 
     #[inline(always)]
-    pub unsafe fn boolean_(&self) -> *mut bool { (&raw const *self as *mut u8).add(8) as *mut bool }
+    pub unsafe fn boolean_(&self) -> *mut bool { &raw const self.string_ as *mut bool }
 }
 
 pub type Literal_Type = u32;
@@ -3908,7 +3902,7 @@ pub struct VariableProxy {
 impl VariableProxy {
     /// if is_resolved_
     #[inline(always)]
-    pub unsafe fn var_(&self) -> *mut *mut Variable { (&raw const *self as *mut u8).add(8) as *mut *mut Variable }
+    pub unsafe fn var_(&self) -> *mut *mut Variable { &raw const self.raw_name_ as *mut *mut Variable }
 }
 
 impl VariableProxy {
@@ -5340,7 +5334,7 @@ pub struct ClassLiteralProperty {
 impl ClassLiteralProperty {
     #[inline(always)]
     pub unsafe fn auto_accessor_info_(&self) -> *mut *mut AutoAccessorInfo {
-        (&raw const *self as *mut u8).add(24) as *mut *mut AutoAccessorInfo
+        &raw const self.private_or_computed_name_proxy_ as *mut *mut AutoAccessorInfo
     }
 }
 
@@ -5401,7 +5395,7 @@ pub struct ClassLiteralStaticElement {
 
 impl ClassLiteralStaticElement {
     #[inline(always)]
-    pub unsafe fn static_block_(&self) -> *mut *mut Block { (&raw const *self as *mut u8).add(8) as *mut *mut Block }
+    pub unsafe fn static_block_(&self) -> *mut *mut Block { &raw const self.property_ as *mut *mut Block }
 }
 
 pub type ClassLiteralStaticElement_Kind = u8;

@@ -26,9 +26,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter_pair_S
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_60b0, __tree_iterator_a6a2};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_598_ee0ff, __Cr_get_T_598_fcd71, pair, pair_const_string_vector_Hit, pair_const_string_view_i32,
-};
+use crate::lib::__utility::pair::{pair, pair_const_string_vector_Hit, pair_const_string_view_i32};
 use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Slot_60d2d,
     __Cr_vector_Statement_ptr_35b77, vector_ExploreProbe, vector_Hit, vector_Variable, vector_const_Variable_ptr,
@@ -523,7 +521,7 @@ impl ProbingMutator {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut probed, &raw const (*probe).variable);
                 vector_ExploreProbe::push_back_ExploreProbe_ref(&raw mut (*ctx).probes, probe);
             }
-            attempt = attempt.wrapping_add(1);
+            attempt += 1;
         }
         if vector_ExploreProbe::empty(&raw const (*ctx).probes) {
             return false;
@@ -537,8 +535,8 @@ impl ProbingMutator {
         let end_3 = vector_pair_Slot_Statement_ptr::end(&raw mut insertions);
         while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(begin_3, end_3) {
             let parts = begin_3.op_deref();
-            let slot = __Cr_get_T_598_fcd71::<Builder_Slot, *mut Statement>(parts);
-            let statement = __Cr_get_T_598_ee0ff::<Builder_Slot, *mut Statement>(parts);
+            let slot = &raw mut (*parts).first;
+            let statement = &raw mut (*parts).second;
             Builder::Insert(b, slot, *statement);
             __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut begin_3);
         }
@@ -907,14 +905,13 @@ impl ProbingMutator {
                 let mut cg = CodeGen::new(gen_);
                 let found =
                     &raw mut (*__map_iterator::<__tree_iterator_60b0>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-                let install: i32 = 1i32.wrapping_add(
-                    if vector_Hit::size(found) > 1 && Random::Chance(r, Tunable::call(kProbingSecondInstallChance.p()))
-                    {
-                        1
-                    } else {
-                        0
-                    },
-                );
+                let install: i32 = 1 + if vector_Hit::size(found) > 1
+                    && Random::Chance(r, Tunable::call(kProbingSecondInstallChance.p()))
+                {
+                    1
+                } else {
+                    0
+                };
                 rt::local!(done, set_string);
                 set_string::ctor(done);
                 let _done = rt::guard(done);

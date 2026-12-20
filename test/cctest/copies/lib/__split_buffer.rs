@@ -49,7 +49,7 @@ impl __split_buffer_size_layout_71aa {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_c296(
-            this as *mut allocator<DynamicScriptCompiledEvent>,
+            &raw mut (*this).__front_cap_ as *mut allocator<DynamicScriptCompiledEvent>,
             *__first,
             last,
             new_begin,
@@ -72,7 +72,7 @@ impl __split_buffer_size_layout_ccc5 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_c3f0(
-            this as *mut allocator<PersistentScriptData>,
+            &raw mut (*this).__front_cap_ as *mut allocator<PersistentScriptData>,
             *__first,
             last,
             new_begin,
@@ -95,7 +95,7 @@ impl __split_buffer_size_layout_9ff2 {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_318b(
-            this as *mut allocator<RegexParser_SymbolVectorElem>,
+            &raw mut (*this).__front_cap_ as *mut allocator<RegexParser_SymbolVectorElem>,
             *__first,
             last,
             new_begin,

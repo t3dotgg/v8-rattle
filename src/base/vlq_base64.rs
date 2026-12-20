@@ -45,5 +45,5 @@ pub unsafe fn VLQBase64Decode(start: *const i8, sz: usize, pos: *mut usize) -> i
             break;
         }
     }
-    (if (res & 1) != 0 { ((res >> 1) as i32).wrapping_neg() as u32 } else { res >> 1 }) as i32
+    (if (res & 1) != 0 { -((res >> 1) as i32) as u32 } else { res >> 1 }) as i32
 }

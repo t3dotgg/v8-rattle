@@ -4,6 +4,7 @@
 //
 // From src/base/vector.h
 
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_9379d;
 use crate::lib::array::{__Cr_array_389e5, __Cr_array_b7f31};
 use crate::lib::span::{__Cr_span_a3ba1, __Cr_span_af3c9};
 use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_02473, base_Vector_d161b};
@@ -11,7 +12,9 @@ use crate::src::common::simd128::Simd128;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::wasm_debug::DebugSideTable_Entry_Value;
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
-use crate::test_::unittests::copies::lib::__algorithm::equal::equal_const_Value_ptr_const_Value_ptr;
+use crate::test_::unittests::copies::lib::__algorithm::equal::{
+    equal_const_Value_ptr_const_Value_ptr, equal_i32_ptr_const_i32_ptr,
+};
 use crate::test_::unittests::copies::lib::__iterator::data::data_array_NonTrivial_i32_0;
 use crate::test_::unittests::copies::lib::__iterator::size::size_array_NonTrivial_i32_0;
 use crate::test_::unittests::wasm::run_wasm_f16_unittest::FMOperation;
@@ -20,6 +23,11 @@ impl base_Vector_02473<i32> {
     #[inline]
     pub unsafe fn new_i32_3(span: __Cr_span_a3ba1<i32, 3>) -> Self {
         Self { span_: <__Cr_span_af3c9<i32>>::__Cr_new_T_468_d3d23(span), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn op_eq_i32(self, other: base_Vector_d161b<i32>) -> bool {
+        equal_i32_ptr_const_i32_ptr(self.begin(), self.end(), other.begin(), other.end())
     }
 }
 
@@ -37,6 +45,11 @@ impl base_Vector_d161b<i32> {
     #[inline]
     pub unsafe fn last(self, count: usize) -> Self {
         Self::base_new_T_59_857cb(self.span_.__Cr_last_usize_const_4ad58(count))
+    }
+
+    #[inline]
+    pub unsafe fn op_eq_Vector_const_i32_ref(self, other: Self) -> bool {
+        __Cr_equal_T_T_T_T_315_9379d::<i32>(self.begin(), self.end(), other.begin(), other.end())
     }
 }
 

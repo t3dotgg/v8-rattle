@@ -243,7 +243,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             Self::internal_FirstProbe_u32_u32_60065::<{ kDoHashSpreading }, { kHashBits }>(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<M, K>(this, entry);
+                let element = Self::internal_KeyAt_InternalIndex_11b59::<M, K>(this, entry);
                 // Empty entry. Uses raw unchecked accessors because it is called by the
                 // string table during bootstrapping.
                 if IsUndefined(element) {
@@ -275,7 +275,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             Self::internal_FirstProbe_u32_u32_60065::<{ kDoHashSpreading }, { kHashBits }>(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<N, M>(this, entry);
+                let element = Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, entry);
                 // Empty entry. Uses raw unchecked accessors because it is called by the
                 // string table during bootstrapping.
                 if IsUndefined(element) {
@@ -294,7 +294,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     }
 
     #[inline]
-    pub unsafe fn internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b<const N: i32, const M: i32>(
+    pub unsafe fn internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_c708b<const N: i32>(
         this: *mut Self,
         roots: ReadOnlyRoots,
         key: DirectHandle<Object>,
@@ -309,7 +309,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         >(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<N, M>(this, entry);
+                let element = Self::internal_KeyAt_InternalIndex_11b59::<N, { kElementsStartIndex }>(this, entry);
                 // Empty entry. Uses raw unchecked accessors because it is called by the
                 // string table during bootstrapping.
                 if IsUndefined(element) {
@@ -327,12 +327,34 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
     }
 
-    pub unsafe fn FindInsertionEntry_Isolate_ptr<const N: bool, const M: u32, const K: i32, const L: i32>(
+    pub unsafe fn internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7<
+        const N: bool,
+        const M: u32,
+        const K: i32,
+        const L: i32,
+    >(
         this: *mut Self,
         isolate: *mut Isolate,
         hash: u32,
     ) -> InternalIndex {
         Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<N, M, K, L>(
+            this,
+            ReadOnlyRoots::new_Isolate_ptr(isolate),
+            hash,
+        )
+    }
+
+    pub unsafe fn internal_FindInsertionEntry_Isolate_ptr_u32_171_97c5f<
+        const N: bool,
+        const M: u32,
+        const K: i32,
+        const L: i32,
+    >(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        hash: u32,
+    ) -> InternalIndex {
+        Self::internal_FindInsertionEntry_ReadOnlyRoots_u32_cec1d::<N, M, K, L>(
             this,
             ReadOnlyRoots::new_Isolate_ptr(isolate),
             hash,
@@ -364,7 +386,26 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         entry: InternalIndex,
         out_k: *mut Tagged_Object,
     ) -> bool {
-        let k = Self::KeyAt::<N, M>(this, entry);
+        let k = Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, entry);
+        if !Self::IsKey(roots, k) {
+            return false;
+        }
+        *out_k = BaseShape::<T>::Unwrap(k);
+        true
+    }
+
+    #[inline]
+    pub unsafe fn internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_41877<
+        T: Copy,
+        const N: i32,
+        const M: i32,
+    >(
+        this: *mut Self,
+        roots: ReadOnlyRoots,
+        entry: InternalIndex,
+        out_k: *mut Tagged_Object,
+    ) -> bool {
+        let k = Self::internal_KeyAt_InternalIndex_a94f5::<N, M>(this, entry);
         if !Self::IsKey(roots, k) {
             return false;
         }
@@ -378,7 +419,21 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         entry: InternalIndex,
         out_k: *mut Tagged_Object,
     ) -> bool {
-        let k = Self::KeyAt::<N, M>(this, entry);
+        let k = Self::internal_KeyAt_InternalIndex_11b59::<N, M>(this, entry);
+        if !Self::IsKey(GetReadOnlyRoots(), k) {
+            return false;
+        }
+        *out_k = BaseShape::<T>::Unwrap(k);
+        true
+    }
+
+    #[inline]
+    pub unsafe fn internal_ToKey_InternalIndex_Tagged_Object_ptr_b5049<T: Copy, const N: i32, const M: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+        out_k: *mut Tagged_Object,
+    ) -> bool {
+        let k = Self::internal_KeyAt_InternalIndex_a94f5::<N, M>(this, entry);
         if !Self::IsKey(GetReadOnlyRoots(), k) {
             return false;
         }
@@ -388,34 +443,81 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     /// Returns the key at entry.
     #[inline]
-    pub unsafe fn KeyAt<const N: i32, const M: i32>(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
+    pub unsafe fn internal_KeyAt_InternalIndex_11b59<const N: i32, const M: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+    ) -> Tagged_Object {
         <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base,
-            Self::EntryToIndex::<N, M>(entry).wrapping_add(kEntryKeyIndex) as u32,
+            (Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(entry) + kEntryKeyIndex) as u32,
         )
     }
 
     #[inline]
-    pub unsafe fn KeyAt_RelaxedLoadTag<const N: i32, const M: i32>(
+    pub unsafe fn internal_KeyAt_InternalIndex_a94f5<const N: i32, const M: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+    ) -> Tagged_Object {
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            &raw const (*this).base.base.base,
+            (Self::internal_EntryToIndex_InternalIndex_74eb3::<N, M>(entry) + kEntryKeyIndex) as u32,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_KeyAt_InternalIndex_RelaxedLoadTag_4f901<const N: i32, const M: i32>(
         this: *mut Self,
         entry: InternalIndex,
         tag: RelaxedLoadTag,
     ) -> Tagged_Object {
         <TaggedArrayBase<FixedArray, Object>>::get_RelaxedLoadTag(
             &raw const (*this).base.base.base,
-            Self::EntryToIndex::<N, M>(entry).wrapping_add(kEntryKeyIndex) as u32,
+            (Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(entry) + kEntryKeyIndex) as u32,
             tag,
         )
     }
 
     #[inline]
-    pub unsafe fn SetKeyAt<const N: i32, const M: i32>(
+    pub unsafe fn internal_KeyAt_InternalIndex_RelaxedLoadTag_813ab<const N: i32, const M: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+        tag: RelaxedLoadTag,
+    ) -> Tagged_Object {
+        <TaggedArrayBase<FixedArray, Object>>::get_RelaxedLoadTag(
+            &raw const (*this).base.base.base,
+            (Self::internal_EntryToIndex_InternalIndex_74eb3::<N, M>(entry) + kEntryKeyIndex) as u32,
+            tag,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetKeyAt_InternalIndex_Tagged_Object_WriteBarrierMode_1f6db<const N: i32, const M: i32>(
         this: *mut Self,
         entry: InternalIndex,
         value: Tagged_Object,
         mode: WriteBarrierMode,
     ) {
-        Self::set_key_WriteBarrierMode(this, Self::EntryToIndex::<N, M>(entry), value, mode);
+        Self::set_key_WriteBarrierMode(
+            this,
+            Self::internal_EntryToIndex_InternalIndex_1ad61::<N, M>(entry),
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetKeyAt_InternalIndex_Tagged_Object_WriteBarrierMode_17235<const N: i32, const M: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+        value: Tagged_Object,
+        mode: WriteBarrierMode,
+    ) {
+        Self::set_key_WriteBarrierMode(
+            this,
+            Self::internal_EntryToIndex_InternalIndex_74eb3::<N, M>(entry),
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -463,14 +565,19 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         // If the hash only has N bits and size is large, the hashes will all be
         // clustered at the beginning of the hash table. This distributes the
         // items more evenly and makes the lookup chains shorter.
-        let coefficient = size.wrapping_shr(M);
-        InternalIndex::new((hash.wrapping_mul(coefficient) & size.wrapping_sub(1)) as usize)
+        let coefficient = size >> M;
+        InternalIndex::new((hash.wrapping_mul(coefficient) & (size - 1)) as usize)
     }
 
     /// Returns the index for an entry (of the key)
     #[inline]
-    pub unsafe fn EntryToIndex<const N: i32, const M: i32>(entry: InternalIndex) -> i32 {
+    pub unsafe fn internal_EntryToIndex_InternalIndex_1ad61<const N: i32, const M: i32>(entry: InternalIndex) -> i32 {
         entry.as_int().wrapping_mul(N).wrapping_add(M)
+    }
+
+    #[inline]
+    pub unsafe fn internal_EntryToIndex_InternalIndex_74eb3<const N: i32, const M: i32>(entry: InternalIndex) -> i32 {
+        (entry.as_int() * N).wrapping_add(M)
     }
 
     /// Returns the entry for an index (of the key)
@@ -544,7 +651,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         >(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<
+                let element = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_faf8b },
                     { Self::internal_kElementsStartIndex_ba28f },
                 >(this, entry);
@@ -601,7 +708,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
             Self::internal_FirstProbe_u32_u32_60065::<{ kDoHashSpreading }, { kHashBits }>(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<
+                let element = Self::internal_KeyAt_InternalIndex_a94f5::<
                     { Self::internal_kEntrySize_99153 },
                     { Self::internal_kElementsStartIndex_1c5bf },
                 >(this, entry);
@@ -629,9 +736,10 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
         entry: InternalIndex,
         out_k: *mut Tagged_Object,
     ) -> bool {
-        let k = Self::KeyAt::<{ Self::internal_kEntrySize_99153 }, { Self::internal_kElementsStartIndex_1c5bf }>(
-            this, entry,
-        );
+        let k = Self::internal_KeyAt_InternalIndex_a94f5::<
+            { Self::internal_kEntrySize_99153 },
+            { Self::internal_kElementsStartIndex_1c5bf },
+        >(this, entry);
         if !Self::IsKey(roots, k) {
             return false;
         }
@@ -645,9 +753,10 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
         entry: InternalIndex,
         out_k: *mut Tagged_Object,
     ) -> bool {
-        let k = Self::KeyAt::<{ Self::internal_kEntrySize_99153 }, { Self::internal_kElementsStartIndex_1c5bf }>(
-            this, entry,
-        );
+        let k = Self::internal_KeyAt_InternalIndex_a94f5::<
+            { Self::internal_kEntrySize_99153 },
+            { Self::internal_kElementsStartIndex_1c5bf },
+        >(this, entry);
         if !Self::IsKey(GetReadOnlyRoots(), k) {
             return false;
         }
@@ -738,7 +847,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
         >(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<
+                let element = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_28394 },
                     { Self::internal_kElementsStartIndex_cb8d6 },
                 >(this, entry);
@@ -792,7 +901,7 @@ impl HashTable<StringSet, StringSetShape> {
         >(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<
+                let element = Self::internal_KeyAt_InternalIndex_a94f5::<
                     { Self::internal_kEntrySize_30037 },
                     { Self::internal_kElementsStartIndex_24ae1 },
                 >(this, entry);
@@ -832,7 +941,8 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         let mut entry = Self::internal_FirstProbe_u32_u32_b7059(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(this, entry);
+                let element =
+                    Self::internal_KeyAt_InternalIndex_11b59::<{ kEntrySize }, { kElementsStartIndex }>(this, entry);
                 // Empty entry. Uses raw unchecked accessors because it is called by the
                 // string table during bootstrapping.
                 if IsUndefined(element) {
@@ -856,16 +966,14 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
 
     #[inline]
     pub unsafe fn internal_FirstProbe_u32_u32_b7059(hash: u32, size: u32) -> InternalIndex {
-        if !EphemeronHashTableShape::kDoHashSpreading
-            || size <= 1u32.wrapping_shl(*EphemeronHashTableShape_kHashBits.p())
-        {
+        if !EphemeronHashTableShape::kDoHashSpreading || size <= 1 << *EphemeronHashTableShape_kHashBits.p() {
             return InternalIndex::new((hash & size.wrapping_sub(1)) as usize);
         }
         // If the hash only has N bits and size is large, the hashes will all be
         // clustered at the beginning of the hash table. This distributes the
         // items more evenly and makes the lookup chains shorter.
-        let coefficient = size.wrapping_shr(*EphemeronHashTableShape_kHashBits.p());
-        InternalIndex::new((hash.wrapping_mul(coefficient) & size.wrapping_sub(1)) as usize)
+        let coefficient = size >> *EphemeronHashTableShape_kHashBits.p();
+        InternalIndex::new((hash.wrapping_mul(coefficient) & (size - 1)) as usize)
     }
 }
 
@@ -886,7 +994,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
         >(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::KeyAt::<
+                let element = Self::internal_KeyAt_InternalIndex_11b59::<
                     { Self::internal_kEntrySize_e199b },
                     { Self::internal_kElementsStartIndex_6ed33 },
                 >(this, entry);
@@ -926,13 +1034,59 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
     pub const internal_kEntrySize_e199b: i32 = NameToIndexShape::kEntrySize;
 }
 
+impl HashTable<ObjectHashSet, ObjectHashSetShape> {
+    #[inline]
+    pub unsafe fn internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_5abd0(
+        this: *mut Self,
+        roots: ReadOnlyRoots,
+        key: DirectHandle<Object>,
+        hash: i32,
+    ) -> InternalIndex {
+        let capacity = HashTableBase::Capacity(this as *const HashTableBase);
+        let mut count: u32 = 1;
+        // EnsureCapacity will guarantee the hash table is never full.
+        let mut entry = Self::internal_FirstProbe_u32_u32_60065::<
+            { ObjectHashTableShape::kDoHashSpreading },
+            { ObjectHashTableShape::kHashBits },
+        >(hash as u32, capacity);
+        loop {
+            'next: {
+                let element = Self::internal_KeyAt_InternalIndex_a94f5::<
+                    { Self::internal_kEntrySize_12a2c },
+                    { Self::internal_kElementsStartIndex_d7850 },
+                >(this, entry);
+                // Empty entry. Uses raw unchecked accessors because it is called by the
+                // string table during bootstrapping.
+                if IsUndefined(element) {
+                    return InternalIndex::NotFound();
+                }
+                if ObjectHashTableShapeBase::kMatchNeedsHoleCheck && IsTheHole(element) {
+                    break 'next;
+                }
+                if ObjectHashTableShapeBase::IsMatch(key, element) {
+                    return entry;
+                }
+            }
+            entry = HashTableBase::NextProbe(entry, count, capacity);
+            count = count.wrapping_add(1);
+        }
+    }
+
+    pub const internal_kElementsStartIndex_d7850: i32 =
+        HashTableBase::kPrefixStartIndex + ObjectHashSetShape::kPrefixSize;
+
+    pub const internal_kEntrySize_12a2c: i32 = ObjectHashSetShape::kEntrySize;
+}
+
 impl ObjectHashSet {
     #[inline]
     pub unsafe fn Has_i32(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>, hash: i32) -> bool {
-        HashTable::<Self, ObjectHashSetShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<
-            { HashTable::<Self, ObjectHashSetShape>::internal_kEntrySize_12a2c },
-            { HashTable::<Self, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 },
-        >(this as *mut HashTable<Self, ObjectHashSetShape>, ReadOnlyRoots::new_Isolate_ptr(isolate), key, hash)
+        HashTable::<Self, ObjectHashSetShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_5abd0(
+            this as *mut HashTable<Self, ObjectHashSetShape>,
+            ReadOnlyRoots::new_Isolate_ptr(isolate),
+            key,
+            hash,
+        )
         .is_found()
     }
 
@@ -942,10 +1096,7 @@ impl ObjectHashSet {
         if !HeapObject::IsSmi_Object(hash) {
             return false;
         }
-        HashTable::<Self, ObjectHashSetShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<
-            { HashTable::<Self, ObjectHashSetShape>::internal_kEntrySize_12a2c },
-            { HashTable::<Self, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 },
-        >(
+        HashTable::<Self, ObjectHashSetShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_5abd0(
             this as *mut HashTable<Self, ObjectHashSetShape>,
             ReadOnlyRoots::new_Isolate_ptr(isolate),
             key,
@@ -1032,7 +1183,7 @@ impl NameToIndexHashTable {
         );
         let raw_table = table.internal_op_deref_const_a21ff();
         // Compute the key object.
-        let entry = HashTable::<Self, NameToIndexShape>::FindInsertionEntry_Isolate_ptr::<
+        let entry = HashTable::<Self, NameToIndexShape>::internal_FindInsertionEntry_Isolate_ptr_u32_171_35ba7::<
             { NameToIndexShape::kDoHashSpreading },
             { NameToIndexShape::kHashBits },
             { HashTable::<Self, NameToIndexShape>::internal_kEntrySize_e199b },
@@ -1044,7 +1195,7 @@ impl NameToIndexHashTable {
         );
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            HashTable::<Self, NameToIndexShape>::EntryToIndex::<
+            HashTable::<Self, NameToIndexShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<Self, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<Self, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
             >(entry) as u32,
@@ -1083,7 +1234,7 @@ impl NameToIndexHashTable {
         );
         <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            HashTable::<Self, NameToIndexShape>::EntryToIndex::<
+            HashTable::<Self, NameToIndexShape>::internal_EntryToIndex_InternalIndex_1ad61::<
                 { HashTable::<Self, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<Self, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
             >(entry) as u32,
@@ -1189,13 +1340,6 @@ pub struct HashTable<Derived, ShapeT> {
 
 pub const kElementsStartIndex: i32 = HashTableBase::kPrefixStartIndex + ObjectHashTableShapeBase::kPrefixSize;
 
-impl HashTable<ObjectHashSet, ObjectHashSetShape> {
-    pub const internal_kElementsStartIndex_d7850: i32 =
-        HashTableBase::kPrefixStartIndex + ObjectHashSetShape::kPrefixSize;
-
-    pub const internal_kEntrySize_12a2c: i32 = ObjectHashSetShape::kEntrySize;
-}
-
 impl HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> {
     pub const internal_kElementsStartIndex_862f2: i32 =
         HashTableBase::kPrefixStartIndex + SimpleNameDictionaryShape::kPrefixSize;
@@ -1215,6 +1359,12 @@ pub const kEntrySize: i32 = ObjectHashTableShapeBase::kEntrySize;
 impl HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape_2> {
     pub const internal_kEntrySize_36f10: i32 = ObjectMultiHashTableShape_2::kEntrySize;
 }
+
+const _: () = assert!(HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 > 0);
+
+const _: () = assert!(HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_kEntrySize_e199b > 0);
+
+const _: () = assert!(HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::internal_kEntrySize_28394 > 0);
 
 pub const kEntryKeyIndex: i32 = 0;
 
@@ -1333,8 +1483,7 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
     /// Returns the index to the value of an entry.
     #[inline]
     pub unsafe fn EntryToValueIndex(entry: InternalIndex) -> i32 {
-        HashTable::<Derived, Shape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(entry)
-            .wrapping_add(ObjectHashTableShapeBase::kEntryValueIndex)
+        HashTable::<Derived, Shape>::internal_EntryToIndex_InternalIndex_1ad61::<{ kEntrySize }, { kElementsStartIndex }>(entry).wrapping_add(ObjectHashTableShapeBase::kEntryValueIndex)
     }
 }
 
@@ -1376,7 +1525,7 @@ pub struct ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
 impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
     #[inline]
     pub unsafe fn EntryToValueIndexStart(entry: InternalIndex) -> i32 {
-        HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::EntryToIndex::<
+        HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_EntryToIndex_InternalIndex_1ad61::<
             { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
             { kElementsStartIndex },
         >(entry)
@@ -1439,7 +1588,7 @@ impl NameToIndexHashTable {
 
     #[inline]
     pub unsafe fn EntryToValueIndex(entry: InternalIndex) -> i32 {
-        HashTable::<Self, NameToIndexShape>::EntryToIndex::<
+        HashTable::<Self, NameToIndexShape>::internal_EntryToIndex_InternalIndex_1ad61::<
             { HashTable::<Self, NameToIndexShape>::internal_kEntrySize_e199b },
             { HashTable::<Self, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
         >(entry)
@@ -1476,7 +1625,7 @@ pub struct RegisteredSymbolTable {
 impl RegisteredSymbolTable {
     #[inline]
     pub unsafe fn EntryToValueIndex(entry: InternalIndex) -> i32 {
-        HashTable::<Self, RegisteredSymbolTableShape>::EntryToIndex::<
+        HashTable::<Self, RegisteredSymbolTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
             { HashTable::<Self, RegisteredSymbolTableShape>::internal_kEntrySize_28394 },
             { HashTable::<Self, RegisteredSymbolTableShape>::internal_kElementsStartIndex_cb8d6 },
         >(entry)

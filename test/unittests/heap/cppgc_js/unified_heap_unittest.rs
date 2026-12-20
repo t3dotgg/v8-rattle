@@ -4822,7 +4822,7 @@ impl UnifiedHeapTest_WrapperWithTracedReferenceData_Test {
                     isolate,
                     String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                         isolate,
-                        c"test".as_ptr() as *const [i8; 5],
+                        rt::literal(b"test\0"),
                         new_string_type::kNormal,
                     ),
                 ),
@@ -4842,7 +4842,7 @@ impl UnifiedHeapTest_WrapperWithTracedReferenceData_Test {
                 Local::<String_>::op_arrow(&name.v8_As_const_432_fa655::<String_>()),
                 String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                     isolate,
-                    c"test".as_ptr() as *const [i8; 5],
+                    rt::literal(b"test\0"),
                     new_string_type::kNormal
                 )
             ),
@@ -5757,7 +5757,7 @@ impl UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test {
                 isolate,
                 String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
                     isolate,
-                    c"test".as_ptr() as *const [i8; 5],
+                    rt::literal(b"test\0"),
                     new_string_type::kNormal,
                 ),
             ),
@@ -5924,7 +5924,7 @@ impl UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test {
                     UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_TestBody_kAllocationSize as u32,
                 ),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5941,7 +5941,7 @@ impl UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
-                    let a_2 = Message::op_shl_i8_array_ref::<98>(t_1.live(), c"GC should have been triggered when allocation limits are reached even without incremental marking".as_ptr() as *const [i8; 98]) as *const Message;
+                    let a_2 = Message::op_shl_i8_array_ref::<98>(t_1.live(), rt::literal(b"GC should have been triggered when allocation limits are reached even without incremental marking\0")) as *const Message;
                     AssertHelper::ctor(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,

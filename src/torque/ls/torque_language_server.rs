@@ -38,7 +38,7 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
     let mut i: i32 = 1;
     while i < argc {
         if strcmp(c"-l".as_ptr(), *argv.offset(i as isize)) == 0 {
-            i = i.wrapping_add(1);
+            i += 1;
             {
                 rt::temp!(t_1, basic_string<i8>);
                 Logger::Enable({

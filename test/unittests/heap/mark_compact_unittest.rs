@@ -2950,14 +2950,14 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                             .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         0,
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i.wrapping_sub(1)))
+                            (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i - 1))
                                 .internal_op_deref_const_a21ff()
                                 .base
                                 .base,
                         ),
                         kDefaultMode,
                     );
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     root_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -3521,14 +3521,14 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                             .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         0,
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i.wrapping_sub(1)))
+                            (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i - 1))
                                 .internal_op_deref_const_a21ff()
                                 .base
                                 .base,
                         ),
                         kDefaultMode,
                     );
-                    i = i.wrapping_sub(1);
+                    i -= 1;
                 }
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     root_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,

@@ -22,7 +22,6 @@ use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_u8;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::tuple_Node_ptr_ref_Node_ptr_ref;
 use crate::lib::unordered_set::unordered_set_Handle_String__b2e5;
 use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
 use crate::src::api::api::ApiFunction;
@@ -114,7 +113,6 @@ use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kMapWriteBarri
 use crate::src::copies::base::iterator::zip_1200;
 use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
 use crate::src::copies::lib::__algorithm::remove_if::remove_if_MapRef_ptr_Lambda;
-use crate::src::copies::lib::tuple::{get_0_MapRef_ref_6c16, get_1_MapRef_ref_f2fc, tie_Node_ptr_Node_ptr};
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
@@ -1474,22 +1472,21 @@ impl JSNativeContextSpecialization {
                                                             JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"usable data for ".as_ptr() as *const [i8; 17],
+                                                    rt::literal(b"usable data for \0"),
                                                 ),
                                                 property_cell,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/js-native-context-specialization.cc".as_ptr()
-                                            as *const [i8; 55],
+                                        rt::literal(b"../../src/compiler/js-native-context-specialization.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 1018,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -2163,9 +2160,8 @@ impl JSNativeContextSpecialization {
                 let end_3 =
                     iterator_range::<TupleIterator_const_MapRef_ptr_33e1>::base_end_const_5cd47(&raw const range_3);
                 while TupleIterator_const_MapRef_ptr_33e1::op_ne_bc55(&raw const begin_3, &raw const end_3) {
-                    let parts = TupleIterator_const_MapRef_ptr_33e1::base_op_deref_const_d3b7e(&raw const begin_3);
-                    let m = get_0_MapRef_ref_6c16(&raw const parts);
-                    let h = get_1_MapRef_ref_f2fc(&raw const parts);
+                    let (m, h) = TupleIterator_const_MapRef_ptr_33e1::base_op_deref_const_d3b7e(&raw const begin_3)
+                        .parts_01ab3();
                     if ObjectRef::equals(&raw const (*m).base.base, map.base.base) {
                         handler = *h;
                         break;
@@ -2189,14 +2185,14 @@ impl JSNativeContextSpecialization {
             rt::local!(access_info_factory, AccessInfoFactory);
             AccessInfoFactory::ctor(access_info_factory, Self::broker(this), TFGraph::zone(Self::graph(this)));
             if {
-                rt::local!(t_1, ZoneVector<PropertyAccessInfo>);
+                rt::local!(t_2, ZoneVector<PropertyAccessInfo>);
                 ZoneVector::<PropertyAccessInfo>::ctor_ZoneVector_PropertyAccessInfo_ref(
-                    t_1,
+                    t_2,
                     &raw const access_infos_for_feedback,
                 );
                 !AccessInfoFactory::FinalizePropertyAccessInfos(
                     access_info_factory,
-                    t_1,
+                    t_2,
                     access_mode,
                     &raw mut access_infos,
                 )
@@ -2731,7 +2727,7 @@ impl JSNativeContextSpecialization {
                         &raw mut continuation
                     )),
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
             // Generate the final merge point for all (polymorphic) branches.
             let control_count = ZoneVector::<*mut Node>::size(&raw const controls) as i32;
@@ -3987,7 +3983,7 @@ impl JSNativeContextSpecialization {
                     &raw mut controls,
                     &mut JSNativeContextSpecialization_ValueEffectControl::control(&raw const continuation),
                 );
-                j = j.wrapping_add(1);
+                j += 1;
             }
             // Generate the final merge point for all (polymorphic) branches.
             let control_count = ZoneVector::<*mut Node>::size(&raw const controls) as i32;
@@ -4947,23 +4943,21 @@ impl JSNativeContextSpecialization {
                                                             JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                                             t_2.live()
                                                         }),
-                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                        rt::literal(b"Missing \0"),
                                                     ),
-                                                    c"call code for function template info ".as_ptr()
-                                                        as *const [i8; 38],
+                                                    rt::literal(b"call code for function template info \0"),
                                                 ),
                                                 function_template_info,
                                             ),
-                                            c" (".as_ptr() as *const [i8; 3],
+                                            rt::literal(b" (\0"),
                                         ),
-                                        c"../../src/compiler/js-native-context-specialization.cc".as_ptr()
-                                            as *const [i8; 55],
+                                        rt::literal(b"../../src/compiler/js-native-context-specialization.cc\0"),
                                     ),
-                                    c":".as_ptr() as *const [i8; 2],
+                                    rt::literal(b":\0"),
                                 ),
                                 3039,
                             ),
-                            c")".as_ptr() as *const [i8; 2],
+                            rt::literal(b")\0"),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
@@ -6862,11 +6856,7 @@ impl JSNativeContextSpecialization {
                 )
                 .to_Node_ptr();
             }
-            let mut t_8 = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
-            tuple_Node_ptr_ref_Node_ptr_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_e7b3a(
-                &mut tie_Node_ptr_Node_ptr(&raw mut effect, &raw mut control),
-                &raw mut t_8,
-            );
+            pair { first: effect, second: control } = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
             // Load the base pointer for the {receiver}. This will always be Smi
             // zero unless we allow on-heap TypedArrays, which is only the case
             // for Chrome. Node and Electron both set this limit to 0. Setting
@@ -7009,10 +6999,10 @@ impl JSNativeContextSpecialization {
                 ));
                 rt::local!(assembler, JSGraphAssembler);
                 {
-                    let mut t_10 = rt::room!(
+                    let mut t_9 = rt::room!(
                         JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169
                     );
-                    rt::temp!(t_9, __Cr_optional_function_fn_e5b47);
+                    rt::temp!(t_8, __Cr_optional_function_fn_e5b47);
                     JSGraphAssembler::ctor(
                         assembler,
                         Self::broker(this),
@@ -7020,11 +7010,11 @@ impl JSNativeContextSpecialization {
                         Self::zone(this),
                         branch_semantics::kJS,
                         {
-                            __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_da5a4(t_9.p(), {
-                                t_10 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169 { this_: this };
-                                &raw mut t_10
+                            __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_da5a4(t_8.p(), {
+                                t_9 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169 { this_: this };
+                                &raw mut t_9
                             });
-                            t_9.live()
+                            t_8.live()
                         },
                         false,
                     );
@@ -7051,8 +7041,7 @@ impl JSNativeContextSpecialization {
                     )
                     .to_Node_ptr(),
                 );
-                let mut t_12 = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
-                tuple_Node_ptr_ref_Node_ptr_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_e7b3a(&mut tie_Node_ptr_Node_ptr(&raw mut effect, &raw mut control), &raw mut t_12);
+                pair { first: effect, second: control } = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
                 kHandleOOB_SmiAndRangeCheckComputed
             } else {
                 // Check that the {index} is in the valid range for the {receiver}.
@@ -7326,8 +7315,8 @@ impl JSNativeContextSpecialization {
                 if situation == kHandleOOB_SmiAndRangeCheckComputed {
                     rt::local!(assembler, JSGraphAssembler);
                     {
-                        let mut t_14 = rt::room!(JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336);
-                        rt::temp!(t_13, __Cr_optional_function_fn_e5b47);
+                        let mut t_12 = rt::room!(JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336);
+                        rt::temp!(t_11, __Cr_optional_function_fn_e5b47);
                         JSGraphAssembler::ctor(
                             assembler,
                             Self::broker(this),
@@ -7335,11 +7324,11 @@ impl JSNativeContextSpecialization {
                             Self::zone(this),
                             branch_semantics::kJS,
                             {
-                                __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_55f60(t_13.p(), {
-                                    t_14 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336 { this_: this };
-                                    &raw mut t_14
+                                __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_55f60(t_11.p(), {
+                                    t_12 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336 { this_: this };
+                                    &raw mut t_12
                                 });
-                                t_13.live()
+                                t_11.live()
                             },
                             false,
                         );
@@ -7347,24 +7336,24 @@ impl JSNativeContextSpecialization {
                     let _assembler_4 = rt::guard(assembler);
                     GraphAssembler::InitializeEffectControl(assembler as *mut GraphAssembler, effect, control);
                     {
-                        rt::temp!(t_15, JSGraphAssembler_IfBuilder1<Boolean, Word32T>);
-                        rt::temp!(t_16, __Cr_function_7c2b3<TNode<Boolean>>);
-                        rt::temp!(t_17, __Cr_function_7c2b3<TNode<Boolean>>);
+                        rt::temp!(t_13, JSGraphAssembler_IfBuilder1<Boolean, Word32T>);
+                        rt::temp!(t_14, __Cr_function_7c2b3<TNode<Boolean>>);
+                        rt::temp!(t_15, __Cr_function_7c2b3<TNode<Boolean>>);
                         JSGraphAssembler::MachineSelectIf_Boolean(
-                            t_15.p(),
+                            t_13.p(),
                             assembler,
                             TNode::<Word32T>::new_T::<BoolT>(check),
                         );
-                        value = JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_Boolean }>(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::ExpectTrue(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Else_function_fn_ref_de61a(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Then_function_fn_ref_22d94(t_15.live(), {
-                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_615c8(t_16.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4339 { assembler });
-                            t_16.live()
+                        value = JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_Boolean }>(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::ExpectTrue(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Else_function_fn_ref_de61a(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Then_function_fn_ref_22d94(t_13.live(), {
+                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_615c8(t_14.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4339 { assembler });
+                            t_14.live()
                         }), {
-                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_b8e5d(t_17.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4340 { assembler });
-                            t_17.live()
+                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_b8e5d(t_15.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4340 { assembler });
+                            t_15.live()
                         }))).to_Node_ptr();
                     }
-                    let mut t_19 = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
-                    tuple_Node_ptr_ref_Node_ptr_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_e7b3a(&mut tie_Node_ptr_Node_ptr(&raw mut effect, &raw mut control), &raw mut t_19);
+                    pair { first: effect, second: control } =
+                        Self::ReleaseEffectAndControlFromAssembler(this, assembler);
                 } else {
                     // For has-property on a typed array, all we need is a bounds check.
                     value = JSGraph::TrueConstant(Self::jsgraph(this)).to_Node_ptr();
@@ -7629,8 +7618,7 @@ impl JSNativeContextSpecialization {
         // for intermediate states of chains of property additions. That makes
         // it unclear what the best approach is here.
         let offset = MapRef::NextFreeFieldStorageLocation(&raw const map);
-        let length =
-            (offset.offset_in_words as i32).wrapping_sub(FixedArray::OffsetOfDataStart_FixedArray() / kTaggedSize);
+        let length = offset.offset_in_words as i32 - FixedArray::OffsetOfDataStart_FixedArray() / kTaggedSize;
         // Under normal circumstances, NextFreeFieldStorageLocation()'s offset will
         // always be larger than OFFSET_OF_DATA_START(FixedArray) / kTaggedSize.
         // However, an attacker able to corrupt heap memory can break this invariant,
@@ -7638,7 +7626,7 @@ impl JSNativeContextSpecialization {
         // violation. This CHECK defends against that.
         let _cmp = CmpGEImpl_i32_i32(length, 0);
         rt::check!(_cmp, V8_Fatal, c"length >= 0");
-        let new_length = length.wrapping_add(JSObject::kFieldsAdded);
+        let new_length = length + JSObject::kFieldsAdded;
         // Find the descriptor index corresponding to the first out-of-object
         // property.
         let descs = MapRef::instance_descriptors(&raw const map, Self::broker(this));
@@ -7702,7 +7690,7 @@ impl JSNativeContextSpecialization {
                 &raw mut values,
                 &mut pair::<*mut Node, Representation>::__Cr_new_T_T_155_a811d(value, repr),
             );
-            i = i.wrapping_add(1);
+            i += 1;
             InternalIndex::op_inc(&raw mut descriptor);
         }
         // Initialize the new fields to undefined.

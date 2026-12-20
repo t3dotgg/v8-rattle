@@ -67,11 +67,10 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_synth_three_way_comparator_less_usize_usize, __lazy_synth_three_way_comparator_less_usize_usize_usize,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_8d36b, __Cr_get_T_610_df36d, pair, pair_const_i32_string, pair_const_pair_isize_isize_i32,
-    pair_const_pair_usize_usize_bool, pair_const_pair_usize_usize_u32, pair_const_string_4bbf, pair_const_string_9b1d,
-    pair_const_string_TimeTicks, pair_const_string_const_string, pair_const_string_i32,
-    pair_const_string_map_string_usize, pair_const_string_pair_usize_usize, pair_const_string_usize,
-    pair_const_string_view_i32, pair_const_u32_string,
+    pair, pair_const_i32_string, pair_const_pair_isize_isize_i32, pair_const_pair_usize_usize_bool,
+    pair_const_pair_usize_usize_u32, pair_const_string_4bbf, pair_const_string_9b1d, pair_const_string_TimeTicks,
+    pair_const_string_const_string, pair_const_string_i32, pair_const_string_map_string_usize,
+    pair_const_string_pair_usize_usize, pair_const_string_usize, pair_const_string_view_i32, pair_const_u32_string,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
@@ -414,7 +413,7 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
 };
 #[cfg(feature = "v8")]
 use crate::lib::__utility::pair::{
-    pair_265f, pair_6a94, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_b17a,
+    pair_265f, pair_6a94, pair_71cf, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_b17a,
     pair_Node_ptr_d203, pair_a2f2, pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba,
     pair_const_Vector_const_u32_Tree_ptr, pair_const_i32_5ad5, pair_const_i32_Handle_Script, pair_const_i32_cecd,
     pair_const_pair_i32_String16_f64, pair_const_pair_i32_String16_i32, pair_const_string_MeasureUnit,
@@ -495,11 +494,12 @@ use crate::opaque::{
     __value_type_5775, __value_type_9c3c, __value_type_Capture_ptr_ZoneList_i32_ptr, __value_type_Isolate_ptr_b0c6,
     __value_type_MapRef_ZoneVector_MapRef, __value_type_Node_ptr_1ca8, __value_type_Node_ptr_ZoneCompactSet_MapRef,
     __value_type_Node_ptr_ZoneVector_Node_ptr, __value_type_Node_ptr_ebf7, __value_type_Vector_const_u32_Tree_ptr,
-    __value_type_a3a9, __value_type_const_string_MeasureUnit, __value_type_i32_216e, __value_type_i32_47e8,
-    __value_type_i32_Handle_Script, __value_type_pair_Node_ptr_usize_NodeWithType, __value_type_pair_i32_String16_f64,
-    __value_type_pair_i32_String16_i32, __value_type_string_43e6, __value_type_string_800c,
-    __value_type_string_OrderedStats, __value_type_string_PhaseStats, __value_type_string_unique_ptr_Calendar,
-    __value_type_u32_NameMap, __value_type_u32_Vector_InliningTree_ptr, __value_type_u32_f1ab, __value_type_usize_f017,
+    __value_type_a3a9, __value_type_bf72, __value_type_const_string_MeasureUnit, __value_type_i32_216e,
+    __value_type_i32_47e8, __value_type_i32_Handle_Script, __value_type_pair_Node_ptr_usize_NodeWithType,
+    __value_type_pair_i32_String16_f64, __value_type_pair_i32_String16_i32, __value_type_string_43e6,
+    __value_type_string_800c, __value_type_string_OrderedStats, __value_type_string_PhaseStats,
+    __value_type_string_unique_ptr_Calendar, __value_type_u32_NameMap, __value_type_u32_Vector_InliningTree_ptr,
+    __value_type_u32_f1ab, __value_type_usize_f017,
 };
 #[cfg(feature = "v8")]
 use crate::src::ast::ast::{
@@ -696,9 +696,9 @@ use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::src::zone::zone::{Zone, ZoneObject};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::{
-    RecyclingZoneAllocator, ZoneAllocator, ZoneAllocator_039b, ZoneAllocator_04bd, ZoneAllocator_1244,
-    ZoneAllocator_1476, ZoneAllocator_17cb, ZoneAllocator_1edb, ZoneAllocator_2195, ZoneAllocator_256d,
-    ZoneAllocator_2b9a, ZoneAllocator_399b, ZoneAllocator_3cb0, ZoneAllocator_3cfb, ZoneAllocator_415e,
+    RecyclingZoneAllocator, ZoneAllocator, ZoneAllocator_039b, ZoneAllocator_04bd, ZoneAllocator_0b7b,
+    ZoneAllocator_1244, ZoneAllocator_1476, ZoneAllocator_17cb, ZoneAllocator_1edb, ZoneAllocator_2195,
+    ZoneAllocator_256d, ZoneAllocator_2b9a, ZoneAllocator_3cb0, ZoneAllocator_3cfb, ZoneAllocator_415e,
     ZoneAllocator_4765, ZoneAllocator_4ad9, ZoneAllocator_5099, ZoneAllocator_523c, ZoneAllocator_5c3c,
     ZoneAllocator_5c99, ZoneAllocator_62fd, ZoneAllocator_6b34, ZoneAllocator_6d3c, ZoneAllocator_70a8,
     ZoneAllocator_70c4, ZoneAllocator_7cd5, ZoneAllocator_808d, ZoneAllocator_8638, ZoneAllocator_87f0,
@@ -720,9 +720,10 @@ use crate::src::zone::zone_allocator::{
     internal_ZoneAllocator_pair_const_Node_ptr_FieldInfo_d0dfd,
 };
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{SmallZoneVector_InlinedAllocation_ptr_2, ZoneVector};
+use crate::src::zone::zone_containers::ZoneVector;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
+use rt::offset_of;
 
 //
 // _NodePtr algorithms
@@ -1601,12 +1602,6 @@ pub type __tree_node_97bc = __Cr___tree_node_c55ed<
 pub type __tree_node_bc6c = __Cr___tree_node_51565<__value_type<OpIndex, OpIndex>, pair<OpIndex, OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __tree_node_4a0d = __Cr___tree_node_c55ed<
-    __value_type<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
-    pair<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
->;
-
-#[cfg(feature = "v8")]
 pub type __tree_node_daaa = __Cr___tree_node_c55ed<
     __value_type<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>,
     pair<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>,
@@ -1750,7 +1745,11 @@ impl<_Tp: Copy> __Cr___tree_node_51565<_Tp> {
     #[inline]
     pub unsafe fn __Cr_ctor_T_T_617_11981(this: *mut Self, __na: allocator<Self>, __args: _Tp) {
         let made_1 = __tree_node_base_void_ptr::new();
-        rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 25usize);
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made_1 as *const u8,
+            offset_of!(__tree_node_base_void_ptr, __is_black_) + size_of::<bool>(),
+        );
         allocator_traits::<allocator<__Cr___tree_node_51565<_Tp>>>::__Cr_construct_T_T_T_361_17111::<
             allocator<__Cr___tree_node_51565<_Tp>>,
             _Tp,
@@ -3799,10 +3798,8 @@ pub type __tree_iterator_96fd =
 pub type __tree_iterator_3734 = __tree_iterator<__value_type<OpIndex, OpIndex>, *mut __tree_node_bc6c>;
 
 #[cfg(feature = "v8")]
-pub type __tree_iterator_3dda = __tree_iterator<
-    __value_type<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
-    *mut __tree_node_4a0d,
->;
+pub type __tree_iterator_3dda =
+    __tree_iterator<__value_type_bf72, *mut __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>>;
 
 #[cfg(feature = "v8")]
 pub type __tree_iterator_00b2 = __tree_iterator<
@@ -6360,12 +6357,8 @@ pub type __tree_7e15 = __Cr___tree_16ad7<
 >;
 
 #[cfg(feature = "v8")]
-pub type __tree_b11a = __Cr___tree_07227<
-    __value_type<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
-    __map_value_compare_1a96,
-    ZoneAllocator_399b,
-    ZoneAllocator<__tree_node_4a0d>,
->;
+pub type __tree_b11a =
+    __Cr___tree_07227<__value_type_bf72, __map_value_compare_1a96, ZoneAllocator<pair_71cf>, ZoneAllocator_0b7b>;
 
 #[cfg(feature = "v8")]
 pub type __tree_adf9 = __Cr___tree_07227<
@@ -6786,19 +6779,25 @@ impl<_Tp: Copy, _Compare: Copy, _Allocator: Copy> __Cr___tree_16ad7<_Tp, _Compar
     }
 
     #[inline]
-    pub unsafe fn __node_alloc<T: Copy>(this: *mut Self) -> *mut T { this as *mut T }
+    pub unsafe fn __node_alloc<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).__begin_node_ as *mut T }
 
     #[inline]
-    pub unsafe fn __node_alloc_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+    pub unsafe fn __node_alloc_const<T: Copy>(this: *const Self) -> *const T {
+        &raw const (*this).__begin_node_ as *const T
+    }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).__size_ }
 
     #[inline]
-    pub unsafe fn __Cr_value_comp_675a7(this: *mut Self) -> *mut _Compare { this as *mut _Compare }
+    pub unsafe fn __Cr_value_comp_675a7(this: *mut Self) -> *mut _Compare {
+        &raw mut (*this).__begin_node_ as *mut _Compare
+    }
 
     #[inline]
-    pub unsafe fn value_comp_const(this: *const Self) -> *const _Compare { this as *const _Compare }
+    pub unsafe fn value_comp_const(this: *const Self) -> *const _Compare {
+        &raw const (*this).__begin_node_ as *const _Compare
+    }
 
     #[inline]
     pub unsafe fn __root<T: Copy>(this: *const Self) -> *mut T {
@@ -7236,10 +7235,12 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy, U: Copy> __Cr___tree_07227<_Tp, _Compar
     pub unsafe fn size(this: *const Self) -> usize { (*this).__size_ }
 
     #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut _Compare { this as *mut _Compare }
+    pub unsafe fn value_comp(this: *mut Self) -> *mut _Compare { &raw mut (*this).__begin_node_ as *mut _Compare }
 
     #[inline]
-    pub unsafe fn value_comp_const(this: *const Self) -> *const _Compare { this as *const _Compare }
+    pub unsafe fn value_comp_const(this: *const Self) -> *const _Compare {
+        &raw const (*this).__begin_node_ as *const _Compare
+    }
 
     #[inline]
     pub unsafe fn ctor_T_T(this: *mut Self, __comp: _Compare, __a: ZoneAllocator<T>) {
@@ -7299,7 +7300,7 @@ impl<_Tp: Copy> __Cr___tree_16ad7<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>> {
 
     #[inline]
     pub unsafe fn __Cr_destroy_T_cd85f(this: *mut Self, __nd: *mut __Cr___tree_node_51565<_Tp>) {
-        __tree___tree_deleter::<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>, allocator<__Cr___tree_node_51565<_Tp>>>::__Cr_call_T_3ba21(&mut __tree___tree_deleter::<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>, allocator<__Cr___tree_node_51565<_Tp>>>::new(this as *mut allocator<__Cr___tree_node_51565<_Tp>>), __nd);
+        __tree___tree_deleter::<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>, allocator<__Cr___tree_node_51565<_Tp>>>::__Cr_call_T_3ba21(&mut __tree___tree_deleter::<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>, allocator<__Cr___tree_node_51565<_Tp>>>::new(&raw mut (*this).__begin_node_ as *mut allocator<__Cr___tree_node_51565<_Tp>>), __nd);
     }
 
     pub unsafe fn __Cr___move_assign_T_true_type_6430f(this: *mut Self, __t: *mut Self, p2: integral_constant<bool>) {
@@ -7314,8 +7315,8 @@ impl<_Tp: Copy> __Cr___tree_16ad7<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>> {
         Self::__move_assign_alloc(this, __t);
         (*this).__size_ = (*__t).__size_;
         __Cr_less_755af::<_Tp>::__Cr_op_assign_T_73195(
-            this as *mut __Cr_less_755af<_Tp>,
-            *(__t as *mut __Cr_less_755af<_Tp>),
+            &raw mut (*this).__begin_node_ as *mut __Cr_less_755af<_Tp>,
+            *(&raw mut (*__t).__begin_node_ as *mut __Cr_less_755af<_Tp>),
         );
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);
@@ -7392,8 +7393,8 @@ impl<T: Copy, U: Copy>
         Self::__move_assign_alloc(this, __t);
         (*this).__size_ = (*__t).__size_;
         __map_value_compare::<T, pair<T, U>, __Cr_less_755af<T>>::__Cr_op_assign_T_696b5(
-            this as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
-            __t as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
+            &raw mut (*this).__begin_node_ as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
+            &raw mut (*__t).__begin_node_ as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
         );
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);
@@ -7790,12 +7791,13 @@ impl<T: Copy>
                     >,
                 >,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<
-                        __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-                        pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<
+                            __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
+                            pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
+                        >,
                     >,
-                >,
             ),
             __nd,
         );
@@ -7816,7 +7818,7 @@ impl<T: Copy>
         (*this).__end_node_ = (*__t).__end_node_;
         Self::__move_assign_alloc(this, __t);
         (*this).__size_ = (*__t).__size_;
-        __map_value_compare::<SourceId, pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>, __Cr_less_755af<SourceId>>::__Cr_op_assign_T_696b5(this as *mut __map_value_compare<SourceId, pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>, __Cr_less_755af<SourceId>>, __t as *mut __map_value_compare<SourceId, pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>, __Cr_less_755af<SourceId>>);
+        __map_value_compare::<SourceId, pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>, __Cr_less_755af<SourceId>>::__Cr_op_assign_T_696b5(&raw mut (*this).__begin_node_ as *mut __map_value_compare<SourceId, pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>, __Cr_less_755af<SourceId>>, &raw mut (*__t).__begin_node_ as *mut __map_value_compare<SourceId, pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>, __Cr_less_755af<SourceId>>);
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);
         } else {
@@ -7982,18 +7984,14 @@ impl<_Compare: Copy> __Cr___tree_16ad7<basic_string<i8>, _Compare, allocator<bas
         this: *mut Self,
         __key: *const basic_string<i8>,
     ) -> __tree_iterator_string_d3f1 {
-        let mut parts = Self::__Cr___find_equal_string_ref_1944_8ac23(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_string_ref_1944_8ac23(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__tree_node_string_void_ptr>(this);
         }
         __tree_iterator_string_d3f1::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __tree_node_string_void_ptr,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -8012,7 +8010,7 @@ impl<_Compare: Copy> __Cr___tree_16ad7<basic_string<i8>, _Compare, allocator<bas
                 _Compare,
                 allocator<basic_string<i8>>,
                 allocator<__tree_node_string_void_ptr>,
-            >::new(this as *mut allocator<__tree_node_string_void_ptr>),
+            >::new(&raw mut (*this).__begin_node_ as *mut allocator<__tree_node_string_void_ptr>),
             __nd,
         );
     }
@@ -8148,12 +8146,12 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
 
     #[inline]
     pub unsafe fn __Cr_destroy_T_057d3(this: *mut Self, __nd: *mut __Cr___tree_node_51565<_Tp, T>) {
-        __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_51565<_Tp, T>>>::__Cr_call_T_e5f09(&mut __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_51565<_Tp, T>>>::new(this as *mut allocator<__Cr___tree_node_51565<_Tp, T>>), __nd);
+        __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_51565<_Tp, T>>>::__Cr_call_T_e5f09(&mut __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_51565<_Tp, T>>>::new(&raw mut (*this).__begin_node_ as *mut allocator<__Cr___tree_node_51565<_Tp, T>>), __nd);
     }
 
     #[inline]
     pub unsafe fn __Cr_destroy_T_33ed9(this: *mut Self, __nd: *mut __Cr___tree_node_c55ed<_Tp, T>) {
-        __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_c55ed<_Tp, T>>>::__Cr_call_T_9bcff(&mut __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(this as *mut allocator<__Cr___tree_node_c55ed<_Tp, T>>), __nd);
+        __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_c55ed<_Tp, T>>>::__Cr_call_T_9bcff(&mut __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(&raw mut (*this).__begin_node_ as *mut allocator<__Cr___tree_node_c55ed<_Tp, T>>), __nd);
     }
 
     #[inline]
@@ -8205,7 +8203,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
                 __construct,
             ),
             __tree___tree_deleter::<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_51565<_Tp, T>>>::new(
-                this as *mut allocator<__Cr___tree_node_51565<_Tp, T>>,
+                &raw mut (*this).__begin_node_ as *mut allocator<__Cr___tree_node_51565<_Tp, T>>,
             ),
         );
         let _left = rt::guard(&raw mut left);
@@ -8477,7 +8475,7 @@ impl<_Tp: Copy, _Compare: Copy> __Cr___tree_16ad7<_Tp, _Compare, allocator<_Tp>>
 
     #[inline]
     pub unsafe fn __Cr_destroy_T_4cbcb(this: *mut Self, __nd: *mut __Cr___tree_node_c55ed<_Tp, _Tp>) {
-        __tree___tree_deleter::<_Tp, _Compare, allocator<_Tp>, allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>>::__Cr_call_T_dc951(&mut __tree___tree_deleter::<_Tp, _Compare, allocator<_Tp>, allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>>::new(this as *mut allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>), __nd);
+        __tree___tree_deleter::<_Tp, _Compare, allocator<_Tp>, allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>>::__Cr_call_T_dc951(&mut __tree___tree_deleter::<_Tp, _Compare, allocator<_Tp>, allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>>::new(&raw mut (*this).__begin_node_ as *mut allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>), __nd);
     }
 
     pub unsafe fn __Cr_clear_73883(this: *mut Self) {
@@ -8624,7 +8622,7 @@ impl<T: Copy>
                 __map_value_compare<basic_string<i8>, pair_const_string_const_string, T>,
                 allocator<pair_const_string_const_string>,
                 allocator_37d1,
-            >::new(this as *mut allocator_37d1),
+            >::new(&raw mut (*this).__begin_node_ as *mut allocator_37d1),
             __nd,
         );
     }
@@ -8670,9 +8668,10 @@ impl<T: Copy>
                 allocator<pair<T, basic_string<i8>>>,
                 allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
-                >,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
+                    >,
             ),
             __nd,
         );
@@ -8695,9 +8694,10 @@ impl<T: Copy>
                 allocator<pair<T, basic_string<i8>>>,
                 allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
-                >,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
+                    >,
             ),
             __nd,
         );
@@ -8815,12 +8815,13 @@ impl<T: Copy, U: Copy>
                     >,
                 >,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<
-                        __value_type<T, unique_ptr_InstanceTypeTree>,
-                        pair<T, unique_ptr_InstanceTypeTree>,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<
+                            __value_type<T, unique_ptr_InstanceTypeTree>,
+                            pair<T, unique_ptr_InstanceTypeTree>,
+                        >,
                     >,
-                >,
             ),
             __nd,
         );
@@ -8963,12 +8964,8 @@ impl<T: Copy>
         __value_type<pair<i32, String16>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>,
     > {
-        let mut parts = Self::__find_equal_pair_i32_String16_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_pair_i32_String16_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<
                 __Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>,
             >(this);
@@ -8979,7 +8976,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -8999,9 +8996,10 @@ impl<T: Copy>
                 allocator<pair<pair<i32, String16>, T>>,
                 allocator<__Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>>,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>,
-                >,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>,
+                    >,
             ),
             __nd,
         );
@@ -9252,12 +9250,13 @@ impl<T: Copy>
                     >,
                 >,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<
-                        __value_type<pair_const_string_i32, Global<T>>,
-                        pair<pair_const_string_i32, Global<T>>,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<
+                            __value_type<pair_const_string_i32, Global<T>>,
+                            pair<pair_const_string_i32, Global<T>>,
+                        >,
                     >,
-                >,
             ),
             __nd,
         );
@@ -9631,12 +9630,8 @@ impl<T: Copy>
         __value_type<basic_string<i8>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     > {
-        let mut parts = Self::__Cr___find_equal_string_ref_1944_0ce85(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_string_ref_1944_0ce85(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(
                 this,
             );
@@ -9647,7 +9642,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[cfg(feature = "torque_base")]
@@ -9659,13 +9654,8 @@ impl<T: Copy>
         __value_type<basic_string<i8>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     > {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
-            Self::__Cr___find_equal_string_ref_1944_fccd9(this, __key);
-        let match_: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_string_ref_1944_fccd9(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(
                 this,
             );
@@ -9676,7 +9666,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[cfg(feature = "builtins")]
@@ -9688,12 +9678,8 @@ impl<T: Copy>
         __value_type<basic_string<i8>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     > {
-        let mut parts = Self::__find_equal_i8_ptr_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_i8_ptr_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(
                 this,
             );
@@ -9704,7 +9690,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -9715,12 +9701,8 @@ impl<T: Copy>
         __value_type<basic_string<i8>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     > {
-        let mut parts = Self::__Cr___find_equal_i8_array_ref_1944_eff19::<N>(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_i8_array_ref_1944_eff19::<N>(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(
                 this,
             );
@@ -9731,7 +9713,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -9742,12 +9724,8 @@ impl<T: Copy>
         __value_type<basic_string<i8>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     > {
-        let mut parts = Self::__Cr___find_equal_string_ref_const_1437_7ce4f(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_string_ref_const_1437_7ce4f(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const::<
                 __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
             >(this);
@@ -9758,7 +9736,7 @@ impl<T: Copy>
         >::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[cfg(feature = "torque_base")]
@@ -9770,13 +9748,8 @@ impl<T: Copy>
         __value_type<basic_string<i8>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     > {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
-            Self::__Cr___find_equal_string_ref_const_1437_9d9e9(this, __key);
-        let match_: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_string_ref_const_1437_9d9e9(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const::<
                 __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
             >(this);
@@ -9787,7 +9760,7 @@ impl<T: Copy>
         >::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -9832,9 +9805,10 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, T>>,
                 allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-                >,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+                    >,
             ),
             __nd,
         );
@@ -9857,9 +9831,10 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, T>>,
                 allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-                >,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+                    >,
             ),
             __nd,
         );
@@ -10403,7 +10378,7 @@ impl __tree_2d39 {
         __nd: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
     ) {
         __tree_2d39___tree_deleter::call___tree_node_7f6d_ptr(
-            &mut __tree_2d39___tree_deleter::new(this as *mut allocator_37d1),
+            &mut __tree_2d39___tree_deleter::new(&raw mut (*this).__begin_node_ as *mut allocator_37d1),
             __nd,
         );
     }
@@ -10459,12 +10434,13 @@ impl<T: Copy, U: Copy, V: Copy>
                     >,
                 >,
             >::new(
-                this as *mut allocator<
-                    __Cr___tree_node_c55ed<
-                        __value_type<T, __Cr_vector_a38e9<U, allocator<U>>>,
-                        pair<T, __Cr_vector_a38e9<U, allocator<U>>>,
+                &raw mut (*this).__begin_node_
+                    as *mut allocator<
+                        __Cr___tree_node_c55ed<
+                            __value_type<T, __Cr_vector_a38e9<U, allocator<U>>>,
+                            pair<T, __Cr_vector_a38e9<U, allocator<U>>>,
+                        >,
                     >,
-                >,
             ),
             __nd,
         );
@@ -10619,9 +10595,10 @@ impl<T: Copy>
                 ThreadIsolation_StlAllocator<pair<usize, T>>,
                 ThreadIsolation_StlAllocator<__Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>,
             >::new(
-                this as *mut ThreadIsolation_StlAllocator<
-                    __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>,
-                >,
+                &raw mut (*this).__begin_node_
+                    as *mut ThreadIsolation_StlAllocator<
+                        __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>,
+                    >,
             ),
             __nd,
         );
@@ -10796,7 +10773,9 @@ impl<T: Copy> __Cr___tree_16ad7<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, a
                 __Cr_less_755af<shared_ptr<T>>,
                 allocator<shared_ptr<T>>,
                 allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>,
-            >::new(this as *mut allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>),
+            >::new(
+                &raw mut (*this).__begin_node_ as *mut allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>,
+            ),
             __nd,
         );
     }
@@ -10906,7 +10885,9 @@ impl __tree_string_f36e {
         __nd: *mut __tree_node_string_void_ptr,
     ) {
         __tree_string_f36e___tree_deleter::__Cr_call___tree_node_string_void_ptr_ptr_f2577(
-            &mut __tree_string_f36e___tree_deleter::new(this as *mut allocator<__tree_node_string_void_ptr>),
+            &mut __tree_string_f36e___tree_deleter::new(
+                &raw mut (*this).__begin_node_ as *mut allocator<__tree_node_string_void_ptr>,
+            ),
             __nd,
         );
     }
@@ -11033,19 +11014,15 @@ impl<T: Copy> __Cr___tree_16ad7<*const T, __Cr_less_755af<*const T>, allocator<*
         this: *mut Self,
         __key: *const *const T,
     ) -> __tree_iterator<*const T, *mut __Cr___tree_node_c55ed<*const T, *const T>> {
-        let mut parts = Self::__Cr___find_equal_T_1944_09099(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_T_1944_09099(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<*const T, *const T>>(this);
         }
         __tree_iterator::<*const T, *mut __Cr___tree_node_c55ed<*const T, *const T>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<*const T, *const T>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -11277,19 +11254,15 @@ impl<T: Copy> __Cr___tree_16ad7<*mut T, __Cr_less_755af<*mut T>, allocator<*mut 
         this: *mut Self,
         __key: *const *mut T,
     ) -> __tree_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>> {
-        let mut parts = Self::__Cr___find_equal_T_1944_54ea9(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_T_1944_54ea9(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<*mut T, *mut T>>(this);
         }
         __tree_iterator::<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<*mut T, *mut T>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -11521,19 +11494,15 @@ impl<T: Copy>
         this: *mut Self,
         __key: *const i32,
     ) -> __tree_iterator<__value_type<i32, T>, *mut __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>> {
-        let mut parts = Self::__Cr___find_equal_i32_ref_1944_9b9b5(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_i32_ref_1944_9b9b5(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>(this);
         }
         __tree_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -11544,15 +11513,11 @@ impl<T: Copy>
         __key: *const i32,
     ) -> __tree_const_iterator<__value_type<i32, T>, *mut __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>
     {
-        let mut parts = Self::__find_equal_i32_ref_const_1437(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_i32_ref_const_1437(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const(this);
         }
-        __tree_const_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>(*match_))
+        __tree_const_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>(*__match))
     }
 
     #[inline]
@@ -12345,12 +12310,8 @@ impl<T: Copy>
         __value_type<i32, *mut T>,
         *mut __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     > {
-        let mut parts = Self::__Cr___find_equal_i32_ref_1944_b03a5(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_i32_ref_1944_b03a5(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>(this);
         }
         __tree_iterator::<
@@ -12359,7 +12320,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __Cr___find_equal_i32_ref_1944_b03a5(
@@ -12606,12 +12567,8 @@ impl<T: Copy>
         __value_type<pair<*mut Node, usize>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
     > {
-        let mut parts = Self::__find_equal_pair_Node_ptr_usize_ref_1944(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_pair_Node_ptr_usize_ref_1944(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<
                 __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
             >(this);
@@ -12622,7 +12579,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -12633,12 +12590,8 @@ impl<T: Copy>
         __value_type<pair<*mut Node, usize>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
     > {
-        let mut parts = Self::__find_equal_pair_Node_ptr_usize_ref_const_1437(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_pair_Node_ptr_usize_ref_const_1437(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const(this);
         }
         __tree_const_iterator::<
@@ -12647,7 +12600,7 @@ impl<T: Copy>
         >::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -14008,19 +13961,15 @@ impl<T: Copy>
         this: *mut Self,
         __key: *const u32,
     ) -> __tree_iterator<__value_type<u32, T>, *mut __Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>> {
-        let mut parts = Self::__Cr___find_equal_u32_ref_1944_c6163(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_u32_ref_1944_c6163(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>>(this);
         }
         __tree_iterator::<__value_type<u32, T>, *mut __Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -14031,15 +13980,11 @@ impl<T: Copy>
         __key: *const u32,
     ) -> __tree_const_iterator<__value_type<u32, T>, *mut __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>
     {
-        let mut parts = Self::__Cr___find_equal_u32_ref_const_1437_88d9b(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_u32_ref_const_1437_88d9b(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const::<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>(this);
         }
-        __tree_const_iterator::<__value_type<u32, T>, *mut __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>(*match_))
+        __tree_const_iterator::<__value_type<u32, T>, *mut __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>(*__match))
     }
 
     #[cfg(feature = "v8")]
@@ -14407,12 +14352,8 @@ impl<T: Copy>
             pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
         >,
     > {
-        let mut parts = Self::__Cr___find_equal_u32_ref_const_1437_fb935(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_u32_ref_const_1437_fb935(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const::<
                 __Cr___tree_node_c55ed<
                     __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
@@ -14432,7 +14373,7 @@ impl<T: Copy>
                 __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
                 pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
             >,
-        >(*match_))
+        >(*__match))
     }
 
     #[cfg(feature = "v8")]
@@ -14620,12 +14561,8 @@ impl<T: Copy>
         __value_type<usize, *mut T>,
         *mut __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
     > {
-        let mut parts = Self::__find_equal_usize_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_usize_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>>(this);
         }
         __tree_iterator::<
@@ -14634,7 +14571,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_usize_ref(
@@ -15216,12 +15153,8 @@ impl<T: Copy>
             pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     > {
-        let mut parts = Self::__find_equal_MachineRepresentation_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_MachineRepresentation_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<
                 __Cr___tree_node_c55ed<
                     __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -15241,7 +15174,7 @@ impl<T: Copy>
                 __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
-        >(*match_))
+        >(*__match))
     }
 
     #[cfg(feature = "unittests")]
@@ -15582,12 +15515,8 @@ impl<T: Copy>
         __value_type<MoveKey, T>,
         *mut __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
     > {
-        let mut parts = Self::__find_equal_MoveKey_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_MoveKey_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>>(this);
         }
         __tree_iterator::<
@@ -15596,7 +15525,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_MoveKey_ref(
@@ -15750,12 +15679,8 @@ impl<T: Copy>
         __value_type<HeapObjectRef, *mut T>,
         *mut __Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>,
     > {
-        let mut parts = Self::__find_equal_HeapObjectRef_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_HeapObjectRef_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>>(
                 this,
             );
@@ -15766,7 +15691,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_HeapObjectRef_ref(
@@ -16065,15 +15990,11 @@ impl<T: Copy, U: Copy>
         __key: *const *mut T,
     ) -> __tree_iterator<__value_type<*mut T, U>, *mut __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>
     {
-        let mut parts = Self::__Cr___find_equal_T_1944_245dd(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_T_1944_245dd(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>(this);
         }
-        __tree_iterator::<__value_type<*mut T, U>, *mut __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>(*match_))
+        __tree_iterator::<__value_type<*mut T, U>, *mut __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>(*__match))
     }
 
     pub unsafe fn __Cr___find_equal_T_1944_245dd(
@@ -16223,12 +16144,8 @@ impl<T: Copy>
         __value_type<InstructionOperand, T>,
         *mut __Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>,
     > {
-        let mut parts = Self::__find_equal_InstructionOperand_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_InstructionOperand_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>>(
                 this,
             );
@@ -16239,7 +16156,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_InstructionOperand_ref(
@@ -16445,12 +16362,8 @@ impl<T: Copy>
         __value_type<*mut Node, T>,
         *mut __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
     > {
-        let mut parts = Self::__find_equal_Node_ptr_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_Node_ptr_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const(this);
         }
         __tree_const_iterator::<
@@ -16459,7 +16372,7 @@ impl<T: Copy>
         >::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -16567,12 +16480,8 @@ impl<T: Copy>
         __value_type<RpoNumber, *mut T>,
         *mut __Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>,
     > {
-        let mut parts = Self::__find_equal_RpoNumber_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_RpoNumber_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>>(this);
         }
         __tree_iterator::<
@@ -16581,7 +16490,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_RpoNumber_ref(
@@ -16715,18 +16624,14 @@ impl<T: Copy, const N: i32>
 
     #[inline]
     pub unsafe fn find_Capture_ptr_ref(this: *mut Self, __key: *const *mut Capture) -> __tree_iterator_42b5 {
-        let mut parts = Self::__find_equal_Capture_ptr_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_Capture_ptr_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>>(this);
         }
         __tree_iterator_42b5::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_Capture_ptr_ref(
@@ -16924,18 +16829,14 @@ impl __tree_Region_ptr_83a4 {
         this: *mut Self,
         __key: *const *mut RegionAllocator_Region,
     ) -> __tree_iterator_Region_ptr_6d94 {
-        let mut parts = Self::__Cr___find_equal_Region_ptr_Region_ptr_ref_1944_e9be5(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_Region_ptr_Region_ptr_ref_1944_e9be5(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>>(this);
         }
         __tree_iterator_Region_ptr_6d94::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -17085,15 +16986,11 @@ impl<T: Copy, const N: usize>
         this: *mut Self,
         __key: *const SegmentedTable_Segment<T, N>,
     ) -> __tree_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>> {
-        let mut parts = Self::__find_equal_Segment_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_Segment_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>(this);
         }
-        __tree_iterator::<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>(*match_))
+        __tree_iterator::<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>(*__match))
     }
 
     pub unsafe fn __find_equal_Segment_ref(
@@ -21061,9 +20958,9 @@ pub type __tree_b5e7___emplace_unique_248c_Lambda_1078 = __Cr___tree___emplace_u
 
 #[cfg(feature = "v8")]
 pub type __tree_b11a___emplace_unique_9e2a_Lambda_1078 = __Cr___tree___emplace_unique_Lambda_1078_ba33b<
-    __value_type<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __value_type_bf72,
     __map_value_compare_1a96,
-    ZoneAllocator_399b,
+    ZoneAllocator<pair_71cf>,
     __Cr_tuple_39ed7<*const *mut InlinedAllocation>,
     __Cr_tuple_39ed7<*mut *mut Zone>,
     __tree_b11a,
@@ -21071,9 +20968,9 @@ pub type __tree_b11a___emplace_unique_9e2a_Lambda_1078 = __Cr___tree___emplace_u
 
 #[cfg(feature = "v8")]
 pub type __tree_b11a___emplace_unique_1803_Lambda_1078 = __Cr___tree___emplace_unique_Lambda_1078_f72ff<
-    __value_type<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __value_type_bf72,
     __map_value_compare_1a96,
-    ZoneAllocator_399b,
+    ZoneAllocator<pair_71cf>,
     *mut *mut InlinedAllocation,
     *mut Zone,
     __tree_b11a,
@@ -21126,26 +21023,20 @@ impl<_Args0: Copy>
         __key: *const u16,
         __args2: *mut u16,
     ) -> pair<__tree_iterator_u16_be7a, bool> {
-        let mut parts = __tree_u16_less_u16_allocator_u16::__find_equal_u16_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __tree_u16_less_u16_allocator_u16::__find_equal_u16_ref((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_51565<u16>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_u16_less_u16_allocator_u16::__Cr___construct_node_T_2042_db0f1((*this).this_, *__args2);
             let _h = rt::guard(&raw mut h);
             __tree_u16_less_u16_allocator_u16::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<__Cr___tree_node_51565<u16>, __tree_node_base_void_ptr>(
                     unique_ptr_bdbe::__Cr_get_const_01239(&raw const h),
                 ),
@@ -21179,26 +21070,23 @@ impl<T: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*const T, *const T>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__Cr___find_equal_T_1944_09099((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
+            *const T,
+            __Cr_less_755af<*const T>,
+            allocator<*const T>,
+        >::__Cr___find_equal_T_1944_09099((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<*const T, *const T>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
             let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<*const T, *const T>,
                     __tree_node_base_void_ptr,
@@ -21242,30 +21130,23 @@ impl<T: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
         >: rt::Destroy,
     {
-        let mut parts =
-            __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___find_equal_T_1944_54ea9(
-                (*this).this_,
-                __key,
-            );
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
+            *mut T,
+            __Cr_less_755af<*mut T>,
+            allocator<*mut T>,
+        >::__Cr___find_equal_T_1944_54ea9((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<*mut T, *mut T>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
             let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<*mut T, *mut T>,
                     __tree_node_base_void_ptr,
@@ -21309,30 +21190,23 @@ impl<T: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
         >: rt::Destroy,
     {
-        let mut parts =
-            __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___find_equal_T_1944_54ea9(
-                (*this).this_,
-                __key,
-            );
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
+            *mut T,
+            __Cr_less_755af<*mut T>,
+            allocator<*mut T>,
+        >::__Cr___find_equal_T_1944_54ea9((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<*mut T, *mut T>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
             let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<*mut T, *mut T>,
                     __tree_node_base_void_ptr,
@@ -21387,25 +21261,19 @@ impl<T: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
-            __value_type<i32, T>,
-            __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
-            ZoneAllocator<pair<i32, T>>,
-            ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
-        >::__Cr___find_equal_i32_ref_1944_9b9b5((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_07227::<
+                __value_type<i32, T>,
+                __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
+                ZoneAllocator<pair<i32, T>>,
+                ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
+            >::__Cr___find_equal_i32_ref_1944_9b9b5((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<i32, T>,
                 __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
@@ -21420,8 +21288,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
                     __tree_node_base_void_ptr,
@@ -21472,25 +21340,19 @@ impl<T: Copy, _Args0: Copy, _Args1: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
-            __value_type<i32, T>,
-            __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
-            ZoneAllocator<pair<i32, T>>,
-            ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
-        >::__Cr___find_equal_i32_ref_1944_9b9b5((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_07227::<
+                __value_type<i32, T>,
+                __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
+                ZoneAllocator<pair<i32, T>>,
+                ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
+            >::__Cr___find_equal_i32_ref_1944_9b9b5((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<i32, T>,
                 __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
@@ -21505,8 +21367,8 @@ impl<T: Copy, _Args0: Copy, _Args1: Copy>
                 ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
                     __tree_node_base_void_ptr,
@@ -21557,24 +21419,18 @@ impl<T: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<i32, *mut T>,
-            __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
-            allocator<pair<i32, *mut T>>,
-        >::__Cr___find_equal_i32_ref_1944_06cab((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<i32, *mut T>,
+                __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
+                allocator<pair<i32, *mut T>>,
+            >::__Cr___find_equal_i32_ref_1944_06cab((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21587,8 +21443,8 @@ impl<T: Copy>
                 allocator<pair<i32, *mut T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
                     __tree_node_base_void_ptr,
@@ -21656,24 +21512,18 @@ impl<T: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<i32, *mut T>,
-            __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
-            allocator<pair<i32, *mut T>>,
-        >::__Cr___find_equal_i32_ref_1944_06cab((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<i32, *mut T>,
+                __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
+                allocator<pair<i32, *mut T>>,
+            >::__Cr___find_equal_i32_ref_1944_06cab((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21691,8 +21541,8 @@ impl<T: Copy>
                 allocator<pair<i32, *mut T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
                     __tree_node_base_void_ptr,
@@ -21761,25 +21611,19 @@ impl<T: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
-            __value_type<i32, *mut T>,
-            __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
-            ZoneAllocator<pair<i32, *mut T>>,
-            ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>,
-        >::__Cr___find_equal_i32_ref_1944_b03a5((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_07227::<
+                __value_type<i32, *mut T>,
+                __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
+                ZoneAllocator<pair<i32, *mut T>>,
+                ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>,
+            >::__Cr___find_equal_i32_ref_1944_b03a5((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21799,8 +21643,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
                     __tree_node_base_void_ptr,
@@ -21870,25 +21714,19 @@ impl<T: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
-            __value_type<i32, *mut T>,
-            __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
-            ZoneAllocator<pair<i32, *mut T>>,
-            ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>,
-        >::__Cr___find_equal_i32_ref_1944_b03a5((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_07227::<
+                __value_type<i32, *mut T>,
+                __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
+                ZoneAllocator<pair<i32, *mut T>>,
+                ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>,
+            >::__Cr___find_equal_i32_ref_1944_b03a5((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21903,8 +21741,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
                     __tree_node_base_void_ptr,
@@ -21993,7 +21831,7 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
             __value_type<pair_const_string_i32, Global<T>>,
             __map_value_compare<
                 pair_const_string_i32,
@@ -22002,22 +21840,15 @@ impl<T: Copy>
             >,
             allocator<pair<pair_const_string_i32, Global<T>>>,
         >::__Cr___find_equal_T_1944_01619((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<pair_const_string_i32, Global<T>>,
                 pair<pair_const_string_i32, Global<T>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<pair_const_string_i32, Global<T>>,
                 __map_value_compare<
@@ -22038,8 +21869,8 @@ impl<T: Copy>
                 allocator<pair<pair_const_string_i32, Global<T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<pair_const_string_i32, Global<T>>,
@@ -22140,27 +21971,21 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
-            __value_type<pair<*mut Node, usize>, T>,
-            __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
-            ZoneAllocator<pair<pair<*mut Node, usize>, T>>,
-            ZoneAllocator<
-                __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
-            >,
-        >::__find_equal_pair_Node_ptr_usize_ref_1944((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_07227::<
+                __value_type<pair<*mut Node, usize>, T>,
+                __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
+                ZoneAllocator<pair<pair<*mut Node, usize>, T>>,
+                ZoneAllocator<
+                    __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
+                >,
+            >::__find_equal_pair_Node_ptr_usize_ref_1944((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<pair<*mut Node, usize>, T>,
                 __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
@@ -22179,8 +22004,8 @@ impl<T: Copy>
                 >,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
                     __tree_node_base_void_ptr,
@@ -22266,27 +22091,21 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
-            __value_type<pair<*mut Node, usize>, T>,
-            __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
-            ZoneAllocator<pair<pair<*mut Node, usize>, T>>,
-            ZoneAllocator<
-                __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
-            >,
-        >::__find_equal_pair_Node_ptr_usize_ref_1944((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_07227::<
+                __value_type<pair<*mut Node, usize>, T>,
+                __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
+                ZoneAllocator<pair<pair<*mut Node, usize>, T>>,
+                ZoneAllocator<
+                    __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
+                >,
+            >::__find_equal_pair_Node_ptr_usize_ref_1944((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<pair<*mut Node, usize>, T>,
                 __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
@@ -22305,8 +22124,8 @@ impl<T: Copy>
                 >,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
                     __tree_node_base_void_ptr,
@@ -22387,27 +22206,19 @@ impl<T: Copy, _Args1: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
+        let pair { first: __parent, second: __child } =
             __Cr___tree_16ad7::<
                 __value_type<basic_string<i8>, T>,
                 __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
                 allocator<pair<basic_string<i8>, T>>,
             >::__Cr___find_equal_string_ref_1944_fccd9((*this).this_, __key);
-        let parent: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
         let mut r: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> =
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-            >(*child);
+            >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h: __Cr_unique_ptr_b539b<
                 __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
                 __tree_node_destructor<
@@ -22425,8 +22236,8 @@ impl<T: Copy, _Args1: Copy>
                 allocator<pair<basic_string<i8>, T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
                     __tree_node_base_void_ptr,
@@ -22497,27 +22308,19 @@ impl<T: Copy, _Args1: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
+        let pair { first: __parent, second: __child } =
             __Cr___tree_16ad7::<
                 __value_type<basic_string<i8>, T>,
                 __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
                 allocator<pair<basic_string<i8>, T>>,
             >::__Cr___find_equal_string_ref_1944_fccd9((*this).this_, __key);
-        let parent: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
         let mut r: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> =
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-            >(*child);
+            >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h: __Cr_unique_ptr_b539b<
                 __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
                 __tree_node_destructor<
@@ -22535,8 +22338,8 @@ impl<T: Copy, _Args1: Copy>
                 allocator<pair<basic_string<i8>, T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
                     __tree_node_base_void_ptr,
@@ -22610,33 +22413,22 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
-            __Cr___tree_16ad7::<
-                __value_type<basic_string<i8>, *const T>,
-                __map_value_compare<
-                    basic_string<i8>,
-                    pair<basic_string<i8>, *const T>,
-                    __Cr_less_755af<basic_string<i8>>,
-                >,
-                allocator<pair<basic_string<i8>, *const T>>,
-            >::__Cr___find_equal_string_ref_1944_fccd9((*this).this_, __key);
-        let parent: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
+            __value_type<basic_string<i8>, *const T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, *const T>>,
+        >::__Cr___find_equal_string_ref_1944_fccd9(
+            (*this).this_, __key
+        );
         let mut r: *mut __Cr___tree_node_c55ed<
             __value_type<basic_string<i8>, *const T>,
             pair<basic_string<i8>, *const T>,
         > = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h: __Cr_unique_ptr_b539b<
                 __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
                 __tree_node_destructor<
@@ -22672,8 +22464,8 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, *const T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
                     __tree_node_base_void_ptr,
@@ -22773,31 +22565,25 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-            __map_value_compare<
-                basic_string<i8>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                __Cr_less_755af<basic_string<i8>>,
-            >,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                __map_value_compare<
+                    basic_string<i8>,
+                    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    __Cr_less_755af<basic_string<i8>>,
+                >,
+                allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
+            >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 __map_value_compare<
@@ -22818,8 +22604,8 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
@@ -22935,31 +22721,25 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __map_value_compare<
-                basic_string<i8>,
-                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<basic_string<i8>>,
-            >,
-            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __map_value_compare<
+                    basic_string<i8>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __Cr_less_755af<basic_string<i8>>,
+                >,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
@@ -22985,8 +22765,8 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
@@ -23099,31 +22879,25 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __map_value_compare<
-                basic_string<i8>,
-                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<basic_string<i8>>,
-            >,
-            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __map_value_compare<
+                    basic_string<i8>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __Cr_less_755af<basic_string<i8>>,
+                >,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
@@ -23144,8 +22918,8 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
@@ -23261,31 +23035,25 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __map_value_compare<
-                basic_string<i8>,
-                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<basic_string<i8>>,
-            >,
-            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __map_value_compare<
+                    basic_string<i8>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __Cr_less_755af<basic_string<i8>>,
+                >,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
@@ -23311,8 +23079,8 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
@@ -23381,20 +23149,14 @@ impl __tree_ae29___emplace_unique_c497_Lambda_1078 {
         __args2_3: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args2_4: *mut __Cr_tuple_ae173,
     ) -> pair<__tree_iterator_f3e2, bool> {
-        let mut parts = __tree_ae29::__Cr___find_equal_string_ref_1944_a90bb((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __tree_ae29::__Cr___find_equal_string_ref_1944_a90bb((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_ae29::__Cr___construct_node_piecewise_construct_t_ref_tuple_string_ref_ref__ce339(
                 (*this).this_,
                 __args2,
@@ -23404,8 +23166,8 @@ impl __tree_ae29___emplace_unique_c497_Lambda_1078 {
             let _h = rt::guard(&raw mut h);
             __tree_ae29::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
                     __tree_node_base_void_ptr,
@@ -23451,24 +23213,18 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<basic_string<i8>, T>,
-            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
-            allocator<pair<basic_string<i8>, T>>,
-        >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<basic_string<i8>, T>,
+                __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+                allocator<pair<basic_string<i8>, T>>,
+            >::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<basic_string<i8>, T>,
                 __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
@@ -23481,8 +23237,8 @@ impl<T: Copy>
                 allocator<pair<basic_string<i8>, T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
                     __tree_node_base_void_ptr,
@@ -23546,24 +23302,18 @@ impl<T: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<u32, T>,
-            __map_value_compare<u32, pair<u32, T>, __Cr_less_755af<u32>>,
-            allocator<pair<u32, T>>,
-        >::__Cr___find_equal_u32_ref_1944_76ddb((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<u32, T>,
+                __map_value_compare<u32, pair<u32, T>, __Cr_less_755af<u32>>,
+                allocator<pair<u32, T>>,
+            >::__Cr___find_equal_u32_ref_1944_76ddb((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<u32, T>,
                 __map_value_compare<u32, pair<u32, T>, __Cr_less_755af<u32>>,
@@ -23576,8 +23326,8 @@ impl<T: Copy>
                 allocator<pair<u32, T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
                     __tree_node_base_void_ptr,
@@ -23652,31 +23402,25 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
-            __map_value_compare<
-                u32,
-                pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
-                __Cr_less_755af<u32>,
-            >,
-            allocator<pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>>,
-        >::__Cr___find_equal_u32_ref_1944_c6163((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
+                __map_value_compare<
+                    u32,
+                    pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
+                    __Cr_less_755af<u32>,
+                >,
+                allocator<pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>>,
+            >::__Cr___find_equal_u32_ref_1944_c6163((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
                 pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
                 __map_value_compare<
@@ -23702,8 +23446,8 @@ impl<T: Copy>
                 allocator<pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
@@ -23797,24 +23541,18 @@ impl<_Args1: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, _Args1>, pair<u32, _Args1>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<u32, _Args1>,
-            __map_value_compare<u32, pair<u32, _Args1>, __Cr_less_755af<u32>>,
-            allocator<pair<u32, _Args1>>,
-        >::__Cr___find_equal_u32_ref_1944_76ddb((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<u32, _Args1>,
+                __map_value_compare<u32, pair<u32, _Args1>, __Cr_less_755af<u32>>,
+                allocator<pair<u32, _Args1>>,
+            >::__Cr___find_equal_u32_ref_1944_76ddb((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_51565<__value_type<u32, _Args1>, pair<u32, _Args1>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<u32, _Args1>,
                 __map_value_compare<u32, pair<u32, _Args1>, __Cr_less_755af<u32>>,
@@ -23827,8 +23565,8 @@ impl<_Args1: Copy>
                 allocator<pair<u32, _Args1>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_51565<__value_type<u32, _Args1>, pair<u32, _Args1>>,
                     __tree_node_base_void_ptr,
@@ -23879,23 +23617,18 @@ impl<_Args0: Copy>
         __args2: *mut usize,
         __args2_3: *mut *mut ThreadIsolation_JitPage,
     ) -> pair<__tree_iterator_1fab, bool> {
-        let mut parts = __tree_9fc5::__Cr___find_equal_usize_ref_1944_cb483((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
-        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_93b1>(*child);
+        let pair { first: __parent, second: __child } =
+            __tree_9fc5::__Cr___find_equal_usize_ref_1944_cb483((*this).this_, __key);
+        let mut r =
+            __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_93b1>(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_9fc5::__construct_node_usize_ref((*this).this_, __args2, __args2_3);
             let _h = rt::guard(&raw mut h);
             __tree_9fc5::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_93b1, __tree_node_base_void_ptr>(
                     unique_ptr_969b::__Cr_get_const_01239(&raw const h),
                 ),
@@ -23944,25 +23677,18 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<usize, *mut T>,
             __map_value_compare<usize, pair<usize, *mut T>, __Cr_less_755af<usize>>,
             ZoneAllocator<pair<usize, *mut T>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>>,
         >::__find_equal_usize_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<usize, *mut T>,
                 __map_value_compare<usize, pair<usize, *mut T>, __Cr_less_755af<usize>>,
@@ -23977,8 +23703,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
                     __tree_node_base_void_ptr,
@@ -24058,27 +23784,20 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
             __value_type<*mut T, FutexWaitList_HeadAndTail>,
             __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
             allocator<pair<*mut T, FutexWaitList_HeadAndTail>>,
         >::__Cr___find_equal_T_1944_fda33((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<*mut T, FutexWaitList_HeadAndTail>,
                 pair<*mut T, FutexWaitList_HeadAndTail>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<*mut T, FutexWaitList_HeadAndTail>,
                 __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
@@ -24091,8 +23810,8 @@ impl<T: Copy>
                 allocator<pair<*mut T, FutexWaitList_HeadAndTail>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<*mut T, FutexWaitList_HeadAndTail>,
@@ -24197,27 +23916,20 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
             __value_type<*mut T, FutexWaitList_HeadAndTail>,
             __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
             allocator<pair<*mut T, FutexWaitList_HeadAndTail>>,
         >::__Cr___find_equal_T_1944_fda33((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<*mut T, FutexWaitList_HeadAndTail>,
                 pair<*mut T, FutexWaitList_HeadAndTail>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<*mut T, FutexWaitList_HeadAndTail>,
                 __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
@@ -24230,8 +23942,8 @@ impl<T: Copy>
                 allocator<pair<*mut T, FutexWaitList_HeadAndTail>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<*mut T, FutexWaitList_HeadAndTail>,
@@ -24348,31 +24060,25 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            __map_value_compare<
-                MachineRepresentation,
-                pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_less_755af<u8>,
-            >,
-            allocator<pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>>,
-        >::__find_equal_MachineRepresentation_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
+                __map_value_compare<
+                    MachineRepresentation,
+                    pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
+                    __Cr_less_755af<u8>,
+                >,
+                allocator<pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>>,
+            >::__find_equal_MachineRepresentation_ref((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 __map_value_compare<
@@ -24398,8 +24104,8 @@ impl<T: Copy>
                 allocator<pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -24515,31 +24221,25 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
-            __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            __map_value_compare<
-                MachineRepresentation,
-                pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_less_755af<u8>,
-            >,
-            allocator<pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>>,
-        >::__find_equal_MachineRepresentation_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_16ad7::<
+                __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
+                __map_value_compare<
+                    MachineRepresentation,
+                    pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
+                    __Cr_less_755af<u8>,
+                >,
+                allocator<pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>>,
+            >::__find_equal_MachineRepresentation_ref((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<
                 __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 __map_value_compare<
@@ -24560,8 +24260,8 @@ impl<T: Copy>
                 allocator<pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -24654,25 +24354,18 @@ impl<T: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<MoveKey, T>,
             __map_value_compare<MoveKey, pair<MoveKey, T>, __Cr_less_755af<MoveKey>>,
             ZoneAllocator<pair<MoveKey, T>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>>,
         >::__find_equal_MoveKey_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<MoveKey, T>,
                 __map_value_compare<MoveKey, pair<MoveKey, T>, __Cr_less_755af<MoveKey>>,
@@ -24687,8 +24380,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
                     __tree_node_base_void_ptr,
@@ -24760,25 +24453,18 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<HeapObjectRef, *mut T>,
             __map_value_compare<HeapObjectRef, pair<HeapObjectRef, *mut T>, __Cr_less_755af<HeapObjectRef>>,
             ZoneAllocator<pair<HeapObjectRef, *mut T>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>>,
         >::__find_equal_HeapObjectRef_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<HeapObjectRef, *mut T>,
                 __map_value_compare<HeapObjectRef, pair<HeapObjectRef, *mut T>, __Cr_less_755af<HeapObjectRef>>,
@@ -24793,8 +24479,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>,
                     __tree_node_base_void_ptr,
@@ -24863,25 +24549,18 @@ impl<T: Copy, U: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<*mut T, U>,
             __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
             ZoneAllocator<pair<*mut T, U>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
         >::__Cr___find_equal_T_1944_245dd((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -24896,8 +24575,8 @@ impl<T: Copy, U: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
                     __tree_node_base_void_ptr,
@@ -24965,25 +24644,19 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
-            __value_type<InstructionOperand, T>,
-            __map_value_compare<InstructionOperand, pair<InstructionOperand, T>, OperandAsKeyLess>,
-            ZoneAllocator<pair<InstructionOperand, T>>,
-            ZoneAllocator<__Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>>,
-        >::__find_equal_InstructionOperand_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } =
+            __Cr___tree_07227::<
+                __value_type<InstructionOperand, T>,
+                __map_value_compare<InstructionOperand, pair<InstructionOperand, T>, OperandAsKeyLess>,
+                ZoneAllocator<pair<InstructionOperand, T>>,
+                ZoneAllocator<__Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>>,
+            >::__find_equal_InstructionOperand_ref((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<InstructionOperand, T>,
                 __map_value_compare<InstructionOperand, pair<InstructionOperand, T>, OperandAsKeyLess>,
@@ -24998,8 +24671,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>,
                     __tree_node_base_void_ptr,
@@ -25054,23 +24727,18 @@ impl<T: Copy>
         __key: *const InstructionOperand,
         __args2: *mut pair<InstructionOperand, *mut T>,
     ) -> pair<__tree_iterator_02cb, bool> {
-        let mut parts = __tree_22e9::__find_equal_InstructionOperand_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
-        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_084e>(*child);
+        let pair { first: __parent, second: __child } =
+            __tree_22e9::__find_equal_InstructionOperand_ref((*this).this_, __key);
+        let mut r =
+            __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_084e>(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_22e9::__Cr___construct_node_T_2042_79c67::<T>((*this).this_, __args2);
             let _h = rt::guard(&raw mut h);
             __tree_22e9::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_084e, __tree_node_base_void_ptr>(
                     unique_ptr_1716::__Cr_get_const_01239(&raw const h),
                 ),
@@ -25112,25 +24780,18 @@ impl<T: Copy, U: Copy, _Args0: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<*mut T, U>,
             __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
             ZoneAllocator<pair<*mut T, U>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
         >::__Cr___find_equal_T_1944_245dd((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -25145,8 +24806,8 @@ impl<T: Copy, U: Copy, _Args0: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
                     __tree_node_base_void_ptr,
@@ -25211,25 +24872,18 @@ impl<T: Copy, U: Copy, V: Copy, _Args1: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<*mut T, U>,
             __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
             ZoneAllocator<pair<*mut T, U>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
         >::__Cr___find_equal_T_1944_245dd((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -25244,8 +24898,8 @@ impl<T: Copy, U: Copy, V: Copy, _Args1: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
                     __tree_node_base_void_ptr,
@@ -25315,25 +24969,18 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<*mut Node, T>,
             __map_value_compare<*mut Node, pair<*mut Node, T>, __Cr_less_755af<*mut Node>>,
             ZoneAllocator<pair<*mut Node, T>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>>,
         >::__Cr___find_equal_T_1944_245dd((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<*mut Node, T>,
                 __map_value_compare<*mut Node, pair<*mut Node, T>, __Cr_less_755af<*mut Node>>,
@@ -25348,8 +24995,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
                     __tree_node_base_void_ptr,
@@ -25422,25 +25069,18 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<RpoNumber, *mut T>,
             __map_value_compare<RpoNumber, pair<RpoNumber, *mut T>, __Cr_less_755af<RpoNumber>>,
             ZoneAllocator<pair<RpoNumber, *mut T>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>>,
         >::__find_equal_RpoNumber_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<RpoNumber, *mut T>,
                 __map_value_compare<RpoNumber, pair<RpoNumber, *mut T>, __Cr_less_755af<RpoNumber>>,
@@ -25460,8 +25100,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>,
                     __tree_node_base_void_ptr,
@@ -25528,25 +25168,18 @@ impl<T: Copy, U: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type<*mut T, U>,
             __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
             ZoneAllocator<pair<*mut T, U>>,
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
         >::__Cr___find_equal_T_1944_245dd((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -25561,8 +25194,8 @@ impl<T: Copy, U: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
                     __tree_node_base_void_ptr,
@@ -25619,25 +25252,18 @@ impl<T: Copy, const N: i32>
         __args2_3: *mut __Cr_tuple_39ed7<*const *mut Capture>,
         __args2_4: *mut __Cr_tuple_39ed7<*mut *mut ZoneList<i32>>,
     ) -> pair<__tree_iterator_42b5, bool> {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             __value_type_Capture_ptr_ZoneList_i32_ptr,
             __map_value_compare<*mut Capture, pair_6a94, ParserImpl_CaptureNameLess<T, N>>,
             ZoneAllocator<pair_6a94>,
             ZoneAllocator_2b9a,
         >::__find_equal_Capture_ptr_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 __value_type_Capture_ptr_ZoneList_i32_ptr,
                 __map_value_compare<*mut Capture, pair_6a94, ParserImpl_CaptureNameLess<T, N>>,
@@ -25657,8 +25283,8 @@ impl<T: Copy, const N: i32>
                 ZoneAllocator_2b9a,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                     __tree_node_base_void_ptr,
@@ -25723,24 +25349,15 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
-            __Cr___tree_16ad7::<
-                __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-                __map_value_compare<
-                    SourceId,
-                    pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-                    __Cr_less_755af<SourceId>,
-                >,
-                allocator<pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>>,
-            >::__find_equal_SourceId_ref((*this).this_, __key);
-        let parent: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
+            __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
+            __map_value_compare<
+                SourceId,
+                pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
+                __Cr_less_755af<SourceId>,
+            >,
+            allocator<pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>>,
+        >::__find_equal_SourceId_ref((*this).this_, __key);
         let mut r: *mut __Cr___tree_node_c55ed<
             __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
             pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -25750,9 +25367,9 @@ impl<T: Copy>
                 __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
                 pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h: __Cr_unique_ptr_b539b<
                 __Cr___tree_node_c55ed<
                     __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -25791,8 +25408,8 @@ impl<T: Copy>
                 allocator<pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -25874,23 +25491,20 @@ impl<T: Copy>
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>::__Cr___find_equal_T_1944_13ad9((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
+            shared_ptr<T>,
+            __Cr_less_755af<shared_ptr<T>>,
+            allocator<shared_ptr<T>>,
+        >::__Cr___find_equal_T_1944_13ad9((*this).this_, __key);
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>::__Cr___construct_node_T_2042_f426f((*this).this_, __args2);
             let _h = rt::guard(&raw mut h);
-            __Cr___tree_16ad7::<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>::__insert_node_at((*this).this_, *parent, child, __Cr___static_fancy_pointer_cast_T_245_164bf::<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>, __tree_node_base_void_ptr>(<__Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>>>::__Cr_get_const_01239(&raw const h)));
+            __Cr___tree_16ad7::<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>::__insert_node_at((*this).this_, __parent, __child, __Cr___static_fancy_pointer_cast_T_245_164bf::<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>, __tree_node_base_void_ptr>(<__Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>>>::__Cr_get_const_01239(&raw const h)));
             r = <__Cr_unique_ptr_b539b<
                 __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
                 __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>,
@@ -25908,27 +25522,20 @@ impl __tree_Region_ptr_aff2___emplace_unique_Region_ptr_ref_Lambda_1078 {
         __key: *const *mut RegionAllocator_Region,
         __args2: *const *mut RegionAllocator_Region,
     ) -> pair<__tree_iterator_Region_ptr_6d94, bool> {
-        let mut parts =
+        let pair { first: __parent, second: __child } =
             __tree_Region_ptr_aff2::__Cr___find_equal_Region_ptr_Region_ptr_ref_1944_edb6b((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_Region_ptr_aff2::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
             let _h = rt::guard(&raw mut h);
             __tree_Region_ptr_aff2::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
                     __tree_node_base_void_ptr,
@@ -25951,27 +25558,20 @@ impl __tree_Region_ptr_83a4___emplace_unique_Region_ptr_ref_Lambda_1078 {
         __key: *const *mut RegionAllocator_Region,
         __args2: *const *mut RegionAllocator_Region,
     ) -> pair<__tree_iterator_Region_ptr_6d94, bool> {
-        let mut parts =
+        let pair { first: __parent, second: __child } =
             __tree_Region_ptr_83a4::__Cr___find_equal_Region_ptr_Region_ptr_ref_1944_e9be5((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __tree_Region_ptr_83a4::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
             let _h = rt::guard(&raw mut h);
             __tree_Region_ptr_83a4::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
                     __tree_node_base_void_ptr,
@@ -26016,24 +25616,17 @@ impl<T: Copy, const N: usize>
             __tree_node_destructor<allocator<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_16ad7::<
+        let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
             SegmentedTable_Segment<T, N>,
             __Cr_less_755af<SegmentedTable_Segment<T, N>>,
             allocator<SegmentedTable_Segment<T, N>>,
         >::__find_equal_Segment_ref((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_16ad7::<
                 SegmentedTable_Segment<T, N>,
                 __Cr_less_755af<SegmentedTable_Segment<T, N>>,
@@ -26046,8 +25639,8 @@ impl<T: Copy, const N: usize>
                 allocator<SegmentedTable_Segment<T, N>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
                     __tree_node_base_void_ptr,
@@ -26093,25 +25686,18 @@ impl<T: Copy>
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
         >: rt::Destroy,
     {
-        let mut parts = __Cr___tree_07227::<
+        let pair { first: __parent, second: __child } = __Cr___tree_07227::<
             *mut T,
             __Cr_less_755af<*mut T>,
             ZoneAllocator<*mut T>,
             ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
         >::__Cr___find_equal_T_1944_48061((*this).this_, __key);
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<*mut T, *mut T>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             let mut h = __Cr___tree_07227::<
                 *mut T,
                 __Cr_less_755af<*mut T>,
@@ -26126,8 +25712,8 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
             >::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<*mut T, *mut T>,
                     __tree_node_base_void_ptr,
@@ -29840,9 +29426,9 @@ pub type __tree_b5e7___emplace_unique_248c_Lambda_1090 = __Cr___tree___emplace_u
 
 #[cfg(feature = "v8")]
 pub type __tree_b11a___emplace_unique_9e2a_Lambda_1090 = __Cr___tree___emplace_unique_Lambda_1090_9ee13<
-    __value_type<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __value_type_bf72,
     __map_value_compare_1a96,
-    ZoneAllocator_399b,
+    ZoneAllocator<pair_71cf>,
     __Cr_tuple_39ed7<*const *mut InlinedAllocation>,
     __Cr_tuple_39ed7<*mut *mut Zone>,
     __tree_b11a,
@@ -29850,9 +29436,9 @@ pub type __tree_b11a___emplace_unique_9e2a_Lambda_1090 = __Cr___tree___emplace_u
 
 #[cfg(feature = "v8")]
 pub type __tree_b11a___emplace_unique_1803_Lambda_1090 = __Cr___tree___emplace_unique_Lambda_1090_189bb<
-    __value_type<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    __value_type_bf72,
     __map_value_compare_1a96,
-    ZoneAllocator_399b,
+    ZoneAllocator<pair_71cf>,
     *mut *mut InlinedAllocation,
     *mut Zone,
     __tree_b11a,
@@ -29908,24 +29494,17 @@ impl<T: Copy>
     ) -> pair<__tree_iterator_8fad, bool> {
         let mut h = __tree_48ae::__construct_node_Vector_u32_ref((*this).this_, __args2, __args2_2);
         let _h = rt::guard(&raw mut h);
-        let mut parts = __tree_48ae::__find_equal_7862((*this).this_, __Cr___tree_node_c55ed::<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>::__get_value(__Cr_unique_ptr_a04f_ba04f::__Cr_op_arrow_const_1ffd7(&raw const h)));
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
+        let pair { first: __parent, second: __child } = __tree_48ae::__find_equal_7862((*this).this_, __Cr___tree_node_c55ed::<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>::__get_value(__Cr_unique_ptr_a04f_ba04f::__Cr_op_arrow_const_1ffd7(&raw const h)));
         let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>,
-        >(*child);
+        >(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             __tree_48ae::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
                     __Cr___tree_node_c55ed<
                         __value_type_Vector_const_u32_Tree_ptr,
@@ -29960,24 +29539,18 @@ impl<T: Copy, U: Copy>
     ) -> pair<__tree_iterator_914e, bool> {
         let mut h = __tree_3773::__Cr___construct_node_T_T_2042_1588f::<T, U>((*this).this_, __args2, __args2_2);
         let _h = rt::guard(&raw mut h);
-        let mut parts = __tree_3773::__find_equal_a4f2(
+        let pair { first: __parent, second: __child } = __tree_3773::__find_equal_a4f2(
             (*this).this_,
             __tree_node_3bdf::__get_value(unique_ptr_5794::__Cr_op_arrow_const_1ffd7(&raw const h)),
         );
-        let parent = __Cr_get_T_610_8d36b::<
-            *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
-        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_3bdf>(*child);
+        let mut r =
+            __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_3bdf>(*__child);
         let mut inserted = false;
-        if (*child).is_null() {
+        if (*__child).is_null() {
             __tree_3773::__insert_node_at(
                 (*this).this_,
-                *parent,
-                child,
+                __parent,
+                __child,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_3bdf, __tree_node_base_void_ptr>(
                     unique_ptr_5794::__Cr_get_const_01239(&raw const h),
                 ),
@@ -30501,26 +30074,20 @@ impl<T: Copy>
                 __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
             >>::release(&raw mut nd);
         } else {
-            let mut parts =
-                __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___find_equal_T_1944_54ea9(
-                    (*this).this_,
-                    __key,
-                );
-            let parent = __Cr_get_T_610_8d36b::<
-                *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-                *mut *mut __tree_node_base_void_ptr,
-            >(&raw mut parts);
-            let child = __Cr_get_T_610_df36d::<
-                __tree_end_node___tree_node_base_void_ptr_ptr,
-                *mut __tree_node_base_void_ptr,
-            >(&raw mut parts);
-            if (*child).is_null() {
+            let pair { first: __parent, second: __child } = __Cr___tree_16ad7::<
+                *mut T,
+                __Cr_less_755af<*mut T>,
+                allocator<*mut T>,
+            >::__Cr___find_equal_T_1944_54ea9(
+                (*this).this_, __key
+            );
+            if (*__child).is_null() {
                 let mut nd_2 = __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__val);
                 let _nd_2 = rt::guard(&raw mut nd_2);
                 __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_node_at(
                     (*this).this_,
-                    *parent,
-                    child,
+                    __parent,
+                    __child,
                     __Cr___static_fancy_pointer_cast_T_245_164bf::<
                         __Cr___tree_node_c55ed<*mut T, *mut T>,
                         __tree_node_base_void_ptr,
@@ -30599,21 +30166,14 @@ impl<T: Copy>
                 __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
             >>::release(&raw mut nd);
         } else {
-            let mut parts = __Cr___tree_07227::<
-                *mut T,
-                __Cr_less_755af<*mut T>,
-                ZoneAllocator<*mut T>,
-                ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
-            >::__Cr___find_equal_T_1944_48061((*this).this_, __key);
-            let parent = __Cr_get_T_610_8d36b::<
-                *mut __tree_end_node___tree_node_base_void_ptr_ptr,
-                *mut *mut __tree_node_base_void_ptr,
-            >(&raw mut parts);
-            let child = __Cr_get_T_610_df36d::<
-                __tree_end_node___tree_node_base_void_ptr_ptr,
-                *mut __tree_node_base_void_ptr,
-            >(&raw mut parts);
-            if (*child).is_null() {
+            let pair { first: __parent, second: __child } =
+                __Cr___tree_07227::<
+                    *mut T,
+                    __Cr_less_755af<*mut T>,
+                    ZoneAllocator<*mut T>,
+                    ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
+                >::__Cr___find_equal_T_1944_48061((*this).this_, __key);
+            if (*__child).is_null() {
                 let mut nd_2 = __Cr___tree_07227::<
                     *mut T,
                     __Cr_less_755af<*mut T>,
@@ -30628,8 +30188,8 @@ impl<T: Copy>
                     ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
                 >::__insert_node_at(
                     (*this).this_,
-                    *parent,
-                    child,
+                    __parent,
+                    __child,
                     __Cr___static_fancy_pointer_cast_T_245_164bf::<
                         __Cr___tree_node_c55ed<*mut T, *mut T>,
                         __tree_node_base_void_ptr,
@@ -30913,15 +30473,11 @@ impl<T: Copy, U: Copy>
         __key: *const *mut T,
     ) -> __tree_iterator<__value_type<*mut T, U>, *mut __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>
     {
-        let mut parts = Self::__Cr___find_equal_T_1944_fda33(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_T_1944_fda33(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>(this);
         }
-        __tree_iterator::<__value_type<*mut T, U>, *mut __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>(*match_))
+        __tree_iterator::<__value_type<*mut T, U>, *mut __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>(*__match))
     }
 
     pub unsafe fn __Cr___find_equal_T_1944_fda33(
@@ -31011,12 +30567,8 @@ impl<T: Copy>
         __value_type<basic_string<i8>, T>,
         *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     > {
-        let mut parts = Self::__find_equal_string_view_ref_1944(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_string_view_ref_1944(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(
                 this,
             );
@@ -31027,7 +30579,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __Cr___find_equal_T_1944_a2103(
@@ -31255,12 +30807,8 @@ impl<T: Copy, U: Copy>
         __value_type<*const T, U>,
         *mut __Cr___tree_node_c55ed<__value_type<*const T, U>, pair<*const T, U>>,
     > {
-        let mut parts = Self::__Cr___find_equal_T_1944_46ebf(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_T_1944_46ebf(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<*const T, U>, pair<*const T, U>>>(this);
         }
         __tree_iterator::<
@@ -31269,7 +30817,7 @@ impl<T: Copy, U: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*const T, U>, pair<*const T, U>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -31422,12 +30970,8 @@ impl<T: Copy>
         __value_type<*const AstRawString, T>,
         *mut __Cr___tree_node_c55ed<__value_type<*const AstRawString, T>, pair<*const AstRawString, T>>,
     > {
-        let mut parts = Self::__find_equal_AstRawString_ptr_ref_1944(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_AstRawString_ptr_ref_1944(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<
                 __Cr___tree_node_c55ed<__value_type<*const AstRawString, T>, pair<*const AstRawString, T>>,
             >(this);
@@ -31438,7 +30982,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<*const AstRawString, T>, pair<*const AstRawString, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[cfg(feature = "unittests")]
@@ -31511,19 +31055,15 @@ impl<T: Copy>
         this: *mut Self,
         __key: *const i32,
     ) -> __tree_iterator<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>> {
-        let mut parts = Self::__Cr___find_equal_i32_ref_1944_44631(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_i32_ref_1944_44631(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>(this);
         }
         __tree_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -31611,19 +31151,15 @@ impl<T: Copy>
         this: *mut Self,
         __key: *const i32,
     ) -> __tree_iterator<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>> {
-        let mut parts = Self::__Cr___find_equal_i32_ref_1944_140f9(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_i32_ref_1944_140f9(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>(this);
         }
         __tree_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -31633,19 +31169,15 @@ impl<T: Copy>
         this: *mut Self,
         __key: *const i32,
     ) -> __tree_iterator<__value_type<i32, T>, *mut __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>> {
-        let mut parts = Self::__Cr___find_equal_i32_ref_1944_6bd21(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_i32_ref_1944_6bd21(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>(this);
         }
         __tree_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -31655,19 +31187,15 @@ impl<T: Copy>
         this: *mut Self,
         __key: *const i32,
     ) -> __tree_iterator<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>> {
-        let mut parts = Self::__Cr___find_equal_i32_ref_1944_06cab(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_i32_ref_1944_06cab(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>(this);
         }
         __tree_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -31678,15 +31206,11 @@ impl<T: Copy>
         __key: *const i32,
     ) -> __tree_const_iterator<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>
     {
-        let mut parts = Self::__find_equal_i32_ref_const_1437(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_i32_ref_const_1437(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const::<__Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>(this);
         }
-        __tree_const_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>(*match_))
+        __tree_const_iterator::<__value_type<i32, T>, *mut __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<i32, T>, pair<i32, T>>>(*__match))
     }
 
     #[cfg(feature = "v8")]
@@ -31932,12 +31456,8 @@ impl<T: Copy>
         __value_type<pair_const_string_i32, T>,
         *mut __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, T>, pair<pair_const_string_i32, T>>,
     > {
-        let mut parts = Self::__Cr___find_equal_T_1944_01619(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_T_1944_01619(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<
                 __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, T>, pair<pair_const_string_i32, T>>,
             >(this);
@@ -31948,7 +31468,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, T>, pair<pair_const_string_i32, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     #[cfg(feature = "shell")]
@@ -32037,19 +31557,15 @@ impl<T: Copy>
         this: *mut Self,
         __key: *const u32,
     ) -> __tree_iterator<__value_type<u32, T>, *mut __Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>> {
-        let mut parts = Self::__Cr___find_equal_u32_ref_1944_949e5(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_u32_ref_1944_949e5(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>>(this);
         }
         __tree_iterator::<__value_type<u32, T>, *mut __Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>>::new_T(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type<u32, T>, pair<u32, T>>,
-            >(*match_),
+            >(*__match),
         )
     }
 
@@ -32141,12 +31657,8 @@ impl<T: Copy>
         __value_type<u32, *mut T>,
         *mut __Cr___tree_node_c55ed<__value_type<u32, *mut T>, pair<u32, *mut T>>,
     > {
-        let mut parts = Self::__Cr___find_equal_u32_ref_1944_17a15(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_u32_ref_1944_17a15(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<u32, *mut T>, pair<u32, *mut T>>>(this);
         }
         __tree_iterator::<
@@ -32155,7 +31667,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<u32, *mut T>, pair<u32, *mut T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __Cr___find_equal_u32_ref_1944_17a15(
@@ -32243,15 +31755,11 @@ impl<T: Copy, _Allocator: Copy>
         __key: *const usize,
     ) -> __tree_iterator<__value_type<usize, T>, *mut __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>
     {
-        let mut parts = Self::__Cr___find_equal_usize_ref_1944_cb483(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_usize_ref_1944_cb483(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>(this);
         }
-        __tree_iterator::<__value_type<usize, T>, *mut __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>(*match_))
+        __tree_iterator::<__value_type<usize, T>, *mut __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>(*__match))
     }
 
     #[cfg(feature = "v8")]
@@ -32261,15 +31769,11 @@ impl<T: Copy, _Allocator: Copy>
         __key: *const usize,
     ) -> __tree_iterator<__value_type<usize, T>, *mut __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>
     {
-        let mut parts = Self::__Cr___find_equal_usize_ref_1944_75e4d(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__Cr___find_equal_usize_ref_1944_75e4d(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>(this);
         }
-        __tree_iterator::<__value_type<usize, T>, *mut __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>(*match_))
+        __tree_iterator::<__value_type<usize, T>, *mut __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>(*__match))
     }
 
     #[cfg(feature = "v8")]
@@ -32604,12 +32108,8 @@ impl<T: Copy>
             pair<*mut CodeAssemblerVariable_Impl, T>,
         >,
     > {
-        let mut parts = Self::__find_equal_Impl_ptr_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_Impl_ptr_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<
                 __Cr___tree_node_c55ed<
                     __value_type<*mut CodeAssemblerVariable_Impl, T>,
@@ -32629,7 +32129,7 @@ impl<T: Copy>
                 __value_type<*mut CodeAssemblerVariable_Impl, T>,
                 pair<*mut CodeAssemblerVariable_Impl, T>,
             >,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_Impl_ptr_ref(
@@ -32717,13 +32217,8 @@ impl<T: Copy>
         __value_type<SourceId, T>,
         *mut __Cr___tree_node_c55ed<__value_type<SourceId, T>, pair<SourceId, T>>,
     > {
-        let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
-            Self::__find_equal_SourceId_ref(this, __key);
-        let match_: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_SourceId_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<SourceId, T>, pair<SourceId, T>>>(this);
         }
         __tree_iterator::<
@@ -32732,7 +32227,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<SourceId, T>, pair<SourceId, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_SourceId_ref(
@@ -32832,12 +32327,8 @@ impl<T: Copy>
         __value_type<String16, T>,
         *mut __Cr___tree_node_c55ed<__value_type<String16, T>, pair<String16, T>>,
     > {
-        let mut parts = Self::__find_equal_String16_ref(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_String16_ref(this, __key).second;
+        if (*__match).is_null() {
             return Self::end::<__Cr___tree_node_c55ed<__value_type<String16, T>, pair<String16, T>>>(this);
         }
         __tree_iterator::<
@@ -32846,7 +32337,7 @@ impl<T: Copy>
         >::new_T(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type<String16, T>, pair<String16, T>>,
-        >(*match_))
+        >(*__match))
     }
 
     pub unsafe fn __find_equal_String16_ref(
@@ -32928,12 +32419,8 @@ impl __tree_9077 {
         this: *const Self,
         __key: *const basic_string_view<i8, char_traits_i8>,
     ) -> __tree_const_iterator_717c {
-        let mut parts = Self::__find_equal_string_view_ref_const_1437(this, __key);
-        let match_ = __Cr_get_T_610_df36d::<
-            __tree_end_node___tree_node_base_void_ptr_ptr,
-            *mut __tree_node_base_void_ptr,
-        >(&raw mut parts);
-        if (*match_).is_null() {
+        let __match = Self::__find_equal_string_view_ref_const_1437(this, __key).second;
+        if (*__match).is_null() {
             return Self::end_const::<
                 __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
             >(this);
@@ -32941,7 +32428,7 @@ impl __tree_9077 {
         __tree_const_iterator_717c::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(*match_))
+        >(*__match))
     }
 
     #[inline]
@@ -37499,8 +36986,8 @@ impl<T: Copy, U: Copy, _Allocator: Copy>
         );
         __Cr_swap_T_T_41_4e003::<usize>(&raw mut (*this).__size_, &raw mut (*__t).__size_);
         swap::<T, U>(
-            this as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
-            __t as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
+            &raw mut (*this).__begin_node_ as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
+            &raw mut (*__t).__begin_node_ as *mut __map_value_compare<T, pair<T, U>, __Cr_less_755af<T>>,
         );
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);

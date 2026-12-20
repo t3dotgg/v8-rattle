@@ -109,12 +109,12 @@ use crate::lib::__hash_table::{
     __bucket_list_deallocator_417e, __hash_node, __hash_node_057e, __hash_node_0605, __hash_node_08ec,
     __hash_node_0e35, __hash_node_1443, __hash_node_2ed0, __hash_node_4a94, __hash_node_5227, __hash_node_54bb,
     __hash_node_5591, __hash_node_55d5, __hash_node_5af7, __hash_node_67c9, __hash_node_6e32, __hash_node_6f99,
-    __hash_node_7c4a, __hash_node_8ab7, __hash_node_911d, __hash_node_9a30, __hash_node_a6ad, __hash_node_bd3b,
-    __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_destructor, __hash_node_df8d,
-    __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5,
+    __hash_node_7c4a, __hash_node_911d, __hash_node_9a30, __hash_node_a6ad, __hash_node_bd3b, __hash_node_c54d,
+    __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_destructor, __hash_node_df8d, __hash_node_eaaf,
+    __hash_node_ebb4, __hash_node_f2e5,
 };
 use crate::lib::__memory::allocator::{
-    allocator, allocator_37d1, allocator_4deb, allocator_54da, allocator_6b4e, allocator_6c1c,
+    allocator, allocator_37d1, allocator_4deb, allocator_54da, allocator_6b4e, allocator_6c1c, allocator_85cf,
     allocator___hash_node_String16_void_ptr, allocator___tree_node_String16_void_ptr, allocator_beea, allocator_c6d6,
     allocator_dbf3, allocator_e3d5, allocator_ecf5, allocator_f4fb, allocator_f909, allocator_fc35,
 };
@@ -397,11 +397,11 @@ use crate::lib::__tree::{
     __tree_node_e851, __tree_node_f711, __tree_node_f73a, __tree_usize_less_usize_allocator_usize___tree_deleter,
 };
 use crate::lib::__utility::pair::{
-    pair_0cf4, pair_3afd, pair_Isolate_ptr_3e0a, pair_const_String16_041c, pair_const_string_MeasureUnit,
-    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
-    pair_const_string_d470, pair_const_string_efc8, pair_const_string_unique_ptr_Calendar,
-    pair_const_string_vector_Flag_ptr, pair_const_u32_NameMap, pair_span_const_u8_f2cd,
-    pair_span_const_u8_span_const_u8,
+    pair_0cf4, pair_3afd, pair_Isolate_ptr_3e0a, pair_const_String16_041c, pair_const_i32_SmallVector_i32_32,
+    pair_const_string_MeasureUnit, pair_const_string_OrderedStats, pair_const_string_PhaseStats,
+    pair_const_string_const_string, pair_const_string_d470, pair_const_string_efc8,
+    pair_const_string_unique_ptr_Calendar, pair_const_string_vector_Flag_ptr, pair_const_u32_NameMap,
+    pair_span_const_u8_f2cd, pair_span_const_u8_span_const_u8,
 };
 use crate::lib::__utility::private_constructor_tag::__private_constructor_tag;
 use crate::lib::__vector::vector::{
@@ -458,10 +458,10 @@ use crate::lib::unordered_map::unordered_map_i32_shared_ptr_InspectedContext;
 use crate::lib::unordered_set::unordered_set_Tagged_HeapObject_Hasher;
 use crate::opaque::{
     GCEpochTag, __hash_value_type_String16_716b, __hash_value_type_a458, __hash_value_type_c768,
-    __hash_value_type_string_vector_Flag_ptr, __value_type_Isolate_ptr_b0c6, __value_type_const_string_MeasureUnit,
-    __value_type_const_string_const_string, __value_type_string_43e6, __value_type_string_800c,
-    __value_type_string_OrderedStats, __value_type_string_PhaseStats, __value_type_string_unique_ptr_Calendar,
-    __value_type_u32_NameMap,
+    __hash_value_type_i32_SmallVector_i32_32, __hash_value_type_string_vector_Flag_ptr, __value_type_Isolate_ptr_b0c6,
+    __value_type_const_string_MeasureUnit, __value_type_const_string_const_string, __value_type_string_43e6,
+    __value_type_string_800c, __value_type_string_OrderedStats, __value_type_string_PhaseStats,
+    __value_type_string_unique_ptr_Calendar, __value_type_u32_NameMap,
 };
 use crate::src::ast::ast::{FunctionLiteral, HoleCheckMode};
 use crate::src::ast::ast_value_factory::AstValueFactory;
@@ -476,7 +476,7 @@ use crate::src::base::enum_set::EnumSet;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::platform::platform::{OS_MemoryMappedFile, OS_MemoryMappedFile_vtable, Thread_Priority};
 use crate::src::base::region_allocator::RegionAllocator;
-use crate::src::base::small_vector::{SmallVector_ParallelItem_ptr_4, base_kInlineSize_b0ac7};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::base::virtual_address_space_page_allocator::{
@@ -16677,18 +16677,23 @@ impl unique_ptr_0ee4 {
 impl unique_ptr_b348 {
     #[inline]
     pub unsafe fn __Cr_dtor_bea72(this: *mut Self) {
-        Self::reset___hash_node_8ab7_ptr(this, std::ptr::null_mut::<__hash_node_8ab7>());
+        Self::reset___hash_node_8ab7_ptr(
+            this,
+            std::ptr::null_mut::<
+                __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___hash_node_8ab7_ptr(this: *mut Self, __p: *mut __hash_node_8ab7) {
+    pub unsafe fn reset___hash_node_8ab7_ptr(
+        this: *mut Self,
+        __p: *mut __hash_node<__hash_value_type_i32_SmallVector_i32_32, pair_const_i32_SmallVector_i32_32>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node_8ab7>>::call___hash_node_8ab7_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __hash_node_destructor::<allocator_85cf>::call___hash_node_8ab7_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -24286,10 +24291,10 @@ pub unsafe fn make_unique_ParallelClearingJob_0(
 pub unsafe fn make_unique_ParallelItem_18c2(
     __args: *const i8,
     __args_2: *mut __Cr_function_fn_06830,
-    __args_3: *mut SmallVector_ParallelItem_ptr_4,
+    __args_3: *mut base_SmallVector_fb147<*mut ParallelItem, 4>,
 ) -> unique_ptr_ParallelItem {
     rt::temp!(t_3, __Cr_function_fn_06830);
-    rt::temp!(t_2, SmallVector_ParallelItem_ptr_4);
+    rt::temp!(t_2, base_SmallVector_fb147<*mut ParallelItem, 4>);
     let p_1 = rt::operator_new(size_of::<ParallelItem>()) as *mut ParallelItem;
     ParallelItem::ctor(
         p_1,
@@ -24299,7 +24304,10 @@ pub unsafe fn make_unique_ParallelItem_18c2(
             t_3.live()
         },
         {
-            SmallVector_ParallelItem_ptr_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(t_2.p(), __args_3);
+            <base_SmallVector_fb147<*mut ParallelItem, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 32>(
+                t_2.p(),
+                __args_3,
+            );
             t_2.live()
         },
     );

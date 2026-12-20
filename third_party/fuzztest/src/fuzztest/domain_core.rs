@@ -199,7 +199,7 @@ impl DomainBuilder {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Finalize() has been called!".as_ptr() as *const [i8; 28],
+                    rt::literal(b"Finalize() has been called!\0"),
                 ));
             }
         }
@@ -230,7 +230,7 @@ impl DomainBuilder {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Finalize() has been called!".as_ptr() as *const [i8; 28],
+                    rt::literal(b"Finalize() has been called!\0"),
                 ));
             }
         }
@@ -246,7 +246,7 @@ impl DomainBuilder {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
                     LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                    c"Cannot set the same domain twice!".as_ptr() as *const [i8; 34],
+                    rt::literal(b"Cannot set the same domain twice!\0"),
                 ));
             }
         }
@@ -281,7 +281,7 @@ impl DomainBuilder {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"Finalize() has been called!".as_ptr() as *const [i8; 28],
+                    rt::literal(b"Finalize() has been called!\0"),
                 ));
             }
         }
@@ -297,7 +297,7 @@ impl DomainBuilder {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl_string_view(
                     LogMessage::op_shl_i8_array_ref::<50>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                        c"Finalize() has been called with an unknown name: ".as_ptr() as *const [i8; 50],
+                        rt::literal(b"Finalize() has been called with an unknown name: \0"),
                     ),
                     name,
                 ));
@@ -339,7 +339,7 @@ impl DomainBuilder {
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                         LogMessage::InternalStream(t_3.live() as *mut LogMessage),
-                        c"Some domain is not set yet!".as_ptr() as *const [i8; 28],
+                        rt::literal(b"Some domain is not set yet!\0"),
                     ));
                 }
             }
@@ -390,7 +390,7 @@ impl DomainBuilder {
                 );
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<66>(
                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                    c"The indirection must either be empty or hold a value of Domain<T>".as_ptr() as *const [i8; 66],
+                    rt::literal(b"The indirection must either be empty or hold a value of Domain<T>\0"),
                 ));
             }
         }
@@ -764,7 +764,7 @@ pub unsafe fn ElementOf_DefaultExportKind(
 ) {
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_JsType::__Cr_ctor_T_25fe7(t_1.p(), values);
         ElementOfImpl::<DefaultExportKind, vector_JsType>::ctor_vector_DefaultExportKind(ret, t_1.live());
     }
 }
@@ -772,7 +772,7 @@ pub unsafe fn ElementOf_DefaultExportKind(
 pub unsafe fn ElementOf_DriverActionKind(ret: *mut ElementOfImpl_DriverActionKind, values: initializer_list<u8>) {
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_JsType::__Cr_ctor_T_25fe7(t_1.p(), values);
         ElementOfImpl_DriverActionKind::ctor(ret, t_1.live());
     }
 }
@@ -780,7 +780,7 @@ pub unsafe fn ElementOf_DriverActionKind(ret: *mut ElementOfImpl_DriverActionKin
 pub unsafe fn ElementOf_EdgeKind(ret: *mut ElementOfImpl_EdgeKind, values: initializer_list<u8>) {
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_JsType::__Cr_ctor_T_25fe7(t_1.p(), values);
         ElementOfImpl_EdgeKind::ctor(ret, t_1.live());
     }
 }
@@ -788,7 +788,7 @@ pub unsafe fn ElementOf_EdgeKind(ret: *mut ElementOfImpl_EdgeKind, values: initi
 pub unsafe fn ElementOf_OpKind(ret: *mut ElementOfImpl_OpKind, values: initializer_list<u8>) {
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_JsType::__Cr_ctor_T_25fe7(t_1.p(), values);
         ElementOfImpl_OpKind::ctor(ret, t_1.live());
     }
 }
@@ -796,7 +796,7 @@ pub unsafe fn ElementOf_OpKind(ret: *mut ElementOfImpl_OpKind, values: initializ
 pub unsafe fn ElementOf_SyntheticModuleKind(ret: *mut ElementOfImpl_SyntheticModuleKind, values: initializer_list<u8>) {
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_JsType::__Cr_ctor_T_25fe7(t_1.p(), values);
         ElementOfImpl_SyntheticModuleKind::ctor(ret, t_1.live());
     }
 }
@@ -804,7 +804,7 @@ pub unsafe fn ElementOf_SyntheticModuleKind(ret: *mut ElementOfImpl_SyntheticMod
 pub unsafe fn ElementOf_ThenSettleKind(ret: *mut ElementOfImpl_ThenSettleKind, values: initializer_list<u8>) {
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_JsType::__Cr_ctor_T_25fe7(t_1.p(), values);
         ElementOfImpl_ThenSettleKind::ctor(ret, t_1.live());
     }
 }
@@ -812,7 +812,7 @@ pub unsafe fn ElementOf_ThenSettleKind(ret: *mut ElementOfImpl_ThenSettleKind, v
 pub unsafe fn ElementOf_WrapperKind(ret: *mut ElementOfImpl_WrapperKind, values: initializer_list<u8>) {
     {
         rt::temp!(t_1, vector_JsType);
-        vector_JsType::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_JsType::__Cr_ctor_T_25fe7(t_1.p(), values);
         ElementOfImpl_WrapperKind::ctor(ret, t_1.live());
     }
 }
@@ -820,7 +820,7 @@ pub unsafe fn ElementOf_WrapperKind(ret: *mut ElementOfImpl_WrapperKind, values:
 pub unsafe fn ElementOf_Nullability(ret: *mut ElementOfImpl<Nullability>, values: initializer_list<bool>) {
     {
         rt::temp!(t_1, vector_Nullability);
-        vector_Nullability::__Cr_ctor_T_494ed(t_1.p(), values);
+        vector_Nullability::__Cr_ctor_T_25fe7(t_1.p(), values);
         <ElementOfImpl<Nullability>>::ctor_vector_Nullability(ret, t_1.live());
     }
 }
@@ -900,7 +900,7 @@ pub unsafe fn Just_i8(ret: *mut ElementOfImpl<i8>, val: i8) {
     {
         let mut t_2 = rt::room!([i8; 1]);
         rt::temp!(t_1, vector_i8);
-        vector_i8::__Cr_ctor_T_494ed(
+        vector_i8::__Cr_ctor_T_25fe7(
             t_1.p(),
             initializer_list::<i8> {
                 __begin_: {
@@ -918,7 +918,7 @@ pub unsafe fn Just_vector_u8(ret: *mut ElementOfImpl<vector_JsType>, val: *mut v
     {
         rt::temp!(t_2, [vector_JsType; 1]);
         rt::temp!(t_1, vector_vector_u8);
-        vector_vector_u8::__Cr_ctor_T_721cd(
+        vector_vector_u8::ctor_initializer_list_vector_u8(
             t_1.p(),
             initializer_list::<vector_JsType> {
                 __begin_: {
@@ -936,7 +936,7 @@ pub unsafe fn Just_vector_u16(ret: *mut ElementOfImpl<vector_u16>, val: *mut vec
     {
         rt::temp!(t_2, [vector_u16; 1]);
         rt::temp!(t_1, vector_vector_u16);
-        vector_vector_u16::__Cr_ctor_T_721cd(
+        vector_vector_u16::ctor_initializer_list_vector_u16(
             t_1.p(),
             initializer_list::<vector_u16> {
                 __begin_: {
@@ -972,7 +972,7 @@ pub unsafe fn Just_SharedFlag(ret: *mut ElementOfImpl_SharedFlag, val: StrongAli
     {
         let mut t_2 = rt::room!([StrongAlias<SharedFlagTag, bool>; 1]);
         rt::temp!(t_1, vector_SharedFlag);
-        vector_SharedFlag::__Cr_ctor_T_494ed(
+        vector_SharedFlag::__Cr_ctor_T_25fe7(
             t_1.p(),
             initializer_list_SharedFlag {
                 __begin_: {

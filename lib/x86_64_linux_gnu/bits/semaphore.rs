@@ -26,5 +26,5 @@ pub struct sem_t {
 
 impl sem_t {
     #[inline(always)]
-    pub unsafe fn __align(&self) -> *mut isize { &raw const *self as *mut isize }
+    pub unsafe fn __align(&self) -> *mut isize { &raw const self.__size as *mut isize }
 }

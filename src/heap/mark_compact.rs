@@ -28,8 +28,7 @@ use crate::lib::__optional::optional::{
     __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf,
     __optional_move_base_ProfilingMigrationObserver_0, __optional_move_base_RwxMemoryWriteScope_0, optional_MutexGuard,
 };
-use crate::lib::__tuple::ignore::ignore_;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_36a5};
 use crate::lib::__vector::vector::{
     __Cr_vector_NormalPage_ptr_f8e8a, vector_ElementOfImplCorpusType, vector_Handle_NativeContext,
     vector_LargePage_ptr, vector_MigrationObserver_ptr, vector_ParallelItem_ptr, vector_Tagged_WeakArrayList,
@@ -41,7 +40,6 @@ use crate::lib::source_location::{
     __Cr_source_location___impl_value_7c60e, source_location,
 };
 use crate::lib::sstream::stringstream;
-use crate::lib::tuple::tuple___ignore_type_ref_usize_ref;
 use crate::lib::unordered_map::unordered_map_5a3f;
 use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag, JSDispatchHandleAliasTag};
 use crate::src::base::enum_set::EnumSet;
@@ -50,9 +48,7 @@ use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::{
-    SmallVector_ParallelItem_ptr_4, SmallVector_Tagged_HeapObject_1, base_kInlineSize_b0ac7,
-};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::builtins::builtins::Builtins;
@@ -71,7 +67,6 @@ use crate::src::copies::lib::__memory::unique_ptr::{
     make_unique_10e4, make_unique_5c65, make_unique_Evacuator_0, make_unique_Local_0, make_unique_Local_da1e,
     make_unique_MainMarkingVisitor_0, make_unique_ParallelClearingJob_0, make_unique_ParallelItem_18c2,
 };
-use crate::src::copies::lib::tuple::tie_const___ignore_type_usize;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_d8b2;
 use crate::src::deoptimizer::deoptimize_reason::lazy_deoptimize_reason;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
@@ -201,9 +196,10 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::kInvalidEnumCacheSentinel;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, UncompiledData, UncompiledDataWithoutPreparseData};
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, MemsetTagged_T, SlotBase,
-    SlotBase_FullObjectSlot_usize_8, SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot, WriteProtectedSlot,
-    WriteProtectedSlot_ProtectedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, MemsetTagged_T, SlotBase_CompressedMaybeObjectSlot_u32_4,
+    SlotBase_CompressedObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8, SlotBase_OffHeapObjectSlot_u32_4,
+    TrustedPointerSlot, WriteProtectedSlot, WriteProtectedSlot_ProtectedPointerSlot, internal_kSlotDataSize_4d82c,
+    internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ExternalString, String_, ThinString};
@@ -239,9 +235,9 @@ use crate::src::utils::utils::{PrintF, PrintIsolate, TimedScope};
 use crate::src::wasm::wasm_code_pointer_table::{
     GetProcessWideWasmCodePointerTable, WasmCodePointerTable, WasmCodePointerTableEntry,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_3705};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy_2488, flat_hash_map_3705};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_NormalPage_ptr_31cc};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_2485;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, container_internal_op_ne_iterator_ref_iterator_ref_c0f7f,
     container_internal_raw_hash_set_60269, raw_hash_set_3740, raw_hash_set_3740_iterator,
@@ -1469,7 +1465,7 @@ impl MarkCompactCollector {
                     BasePage::set_forced_evacuation_candidate_for_testing(p as *mut BasePage, false);
                     Self::AddEvacuationCandidate(this, p);
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if (*v8_flags.p()).stress_compaction_random.to_bool() {
             let fraction = RandomNumberGenerator::NextDouble(Isolate::fuzzer_rng(Heap::isolate((*this).heap_)));
@@ -1506,7 +1502,7 @@ impl MarkCompactCollector {
                 total_live_bytes = total_live_bytes
                     .wrapping_add((*vector_pair_usize_NormalPage_ptr::op_index(&raw mut pages, i)).first);
                 Self::AddEvacuationCandidate(this, p);
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else {
             // The following approach determines the pages that should be evacuated.
@@ -1533,7 +1529,7 @@ impl MarkCompactCollector {
                 if (*v8_flags.p()).trace_fragmentation_verbose.to_bool() {
                     PrintIsolate(Heap::isolate((*this).heap_) as *mut rt::c_void, c"compaction-selection-page: space=%s free_bytes_page=%zu fragmentation_limit_kb=%zu fragmentation_limit_percent=%d sum_compaction_kb=%zu compaction_limit_kb=%zu\n".as_ptr(), rt::va!(ToString_AllocationSpace(BaseSpace::identity(space as *const BaseSpace)), area_size.wrapping_sub(live_bytes) / KB as usize, free_bytes_threshold / KB as usize, target_fragmentation_percent, total_live_bytes / KB as usize, max_evacuated_bytes / KB as usize));
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
             // How many pages we will allocated for the evacuated objects
             // in the worst case: ceil(total_live_bytes / area_size)
@@ -1972,7 +1968,7 @@ impl MarkCompactCollector_CustomRootBodyMarkingVisitor {
                     this as *const ObjectVisitorWithCageBases,
                 )),
             );
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
     }
 
@@ -2287,7 +2283,7 @@ impl MarkCompactCollector_SharedHeapObjectVisitor {
                 p,
                 p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(&raw const (*this).base.base)),
             );
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
     }
 
@@ -2311,7 +2307,7 @@ impl MarkCompactCollector_SharedHeapObjectVisitor {
         while p.base.op_lt(end.base) {
             // The map slot should be handled in VisitMapPointer.
             Self::VisitPointer_CompressedMaybeObjectSlot(this, host, p);
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
     }
 
@@ -3170,7 +3166,7 @@ impl RecordMigratedSlotVisitor {
     ) {
         while start.base.op_lt(end.base) {
             Self::VisitPointer(this, host, start);
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut start.base);
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut start.base);
         }
     }
 
@@ -3183,7 +3179,7 @@ impl RecordMigratedSlotVisitor {
     ) {
         while start.base.op_lt(end.base) {
             Self::VisitPointer_CompressedMaybeObjectSlot(this, host, start);
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut start.base);
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut start.base);
         }
     }
 
@@ -4601,12 +4597,7 @@ impl MarkCompactCollector {
             Self::ProcessCppHeapWorklist(this);
             // Drain marking worklist and push discovered ephemerons into
             // next_ephemerons.
-            let mut objects_processed: usize = 0;
-            let mut t_2 = Self::ProcessMarkingWorklist_0(this, TimeDelta::Max(), usize::MAX);
-            tuple___ignore_type_ref_usize_ref::__Cr_op_assign_usize_usize_0_pair_usize_usize_ref_924_0248b(
-                &mut tie_const___ignore_type_usize(ignore_.p(), &raw mut objects_processed),
-                &raw mut t_2,
-            );
+            let objects_processed = Self::ProcessMarkingWorklist_0(this, TimeDelta::Max(), usize::MAX).second;
             total_objects_processed = total_objects_processed.wrapping_add(objects_processed);
             if !(!MarkingWorklists_Local::IsEmpty((*this).local_marking_worklists_.op_arrow())
                 || !IsCppHeapMarkingFinished((*this).heap_, (*this).local_marking_worklists_.get()))
@@ -4623,12 +4614,7 @@ impl MarkCompactCollector {
             Self::ProcessCppHeapWorklist(this);
             // Drain marking worklist and push discovered ephemerons into
             // next_ephemerons.
-            let mut objects_processed: usize = 0;
-            let mut t_2 = Self::ProcessMarkingWorklist_1(this, TimeDelta::Max(), usize::MAX);
-            tuple___ignore_type_ref_usize_ref::__Cr_op_assign_usize_usize_0_pair_usize_usize_ref_924_0248b(
-                &mut tie_const___ignore_type_usize(ignore_.p(), &raw mut objects_processed),
-                &raw mut t_2,
-            );
+            let objects_processed = Self::ProcessMarkingWorklist_1(this, TimeDelta::Max(), usize::MAX).second;
             total_objects_processed = total_objects_processed.wrapping_add(objects_processed);
             if !(!MarkingWorklists_Local::IsEmpty((*this).local_marking_worklists_.op_arrow())
                 || !IsCppHeapMarkingFinished((*this).heap_, (*this).local_marking_worklists_.get()))
@@ -4667,7 +4653,7 @@ impl MarkCompactCollector {
                     &raw const ephemeron.key,
                 )
                 .first;
-                SmallVector_Tagged_HeapObject_1::push_back(
+                <base_SmallVector_fb147<Tagged_HeapObject, 1>>::base_push_back_T_935c9(
                     &raw mut (*raw_hash_set_3740_iterator::op_arrow(&raw const it)).second,
                     ephemeron.value,
                 );
@@ -4822,20 +4808,17 @@ impl MarkCompactCollector {
             let it =
                 raw_hash_set_3740::find_Tagged_HeapObject(&raw mut (*this).key_to_values_.base.base, &raw const object);
             if container_internal_op_ne_iterator_ref_iterator_ref_c0f7f::<
-                FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+                FlatHashMapPolicy_2488,
                 Object_Hasher,
                 Object_KeyEqualSafe,
-                map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+                map_slot_type_2485,
             >(
-                &raw const it,
-                &raw_hash_set_3740::end::<map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>>(
-                    &raw mut (*this).key_to_values_.base.base,
-                ),
+                &raw const it, &raw_hash_set_3740::end::<map_slot_type_2485>(&raw mut (*this).key_to_values_.base.base)
             ) {
                 let range_1 = &raw mut (*raw_hash_set_3740_iterator::op_arrow(&raw const it)).second;
                 for value in rt::values(
-                    SmallVector_Tagged_HeapObject_1::begin(range_1),
-                    SmallVector_Tagged_HeapObject_1::end(range_1),
+                    <base_SmallVector_fb147<Tagged_HeapObject, 1>>::begin(range_1),
+                    <base_SmallVector_fb147<Tagged_HeapObject, 1>>::end(range_1),
                 ) {
                     let target_worklist = MarkingHelper::ShouldMarkObject((*this).heap_, value);
                     if target_worklist.__Cr_to_bool_const_b2e93() {
@@ -5087,7 +5070,7 @@ impl MarkCompactCollector {
                         ) {
                             break 'next;
                         }
-                        let age = WeakArrayList::Get(retained_maps.op_arrow(), i.wrapping_add(1)).base.ToSmi().value();
+                        let age = WeakArrayList::Get(retained_maps.op_arrow(), i + 1).base.ToSmi().value();
                         let map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
                             map_heap_object,
                             SourceLocation::CurrentIfDebug(),
@@ -5109,13 +5092,13 @@ impl MarkCompactCollector {
                                     );
                                 }
                             }
-                            if age > 0 { age.wrapping_sub(1) } else { 0 }
+                            if age > 0 { age - 1 } else { 0 }
                         } else {
                             (*v8_flags.p()).retain_maps_for_n_gc.to_i32()
                         };
                         // Compact the array and update the age.
                         if new_age != age {
-                            WeakArrayList::Set(retained_maps.op_arrow(), i.wrapping_add(1), Smi::FromInt(new_age));
+                            WeakArrayList::Set(retained_maps.op_arrow(), i + 1, Smi::FromInt(new_age));
                         }
                     }
                     i = i.wrapping_add(2);
@@ -5240,8 +5223,8 @@ impl MarkCompactCollector {
 #[derive(Clone, Copy)]
 pub struct ParallelItem {
     pub name_: *const i8,
-    pub successors_: SmallVector_ParallelItem_ptr_4,
-    pub predecessors_: SmallVector_ParallelItem_ptr_4,
+    pub successors_: base_SmallVector_fb147<*mut ParallelItem, 4>,
+    pub predecessors_: base_SmallVector_fb147<*mut ParallelItem, 4>,
     pub finished_predecessors: usize,
     pub trace_id_: usize,
     pub action_: __Cr_function_fn_06830,
@@ -5252,8 +5235,8 @@ impl ParallelItem {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __Cr_function_fn_06830::__Cr_dtor_4a6b9(&raw mut (*this).action_);
-        SmallVector_ParallelItem_ptr_4::base_dtor_3888b(&raw mut (*this).predecessors_);
-        SmallVector_ParallelItem_ptr_4::base_dtor_3888b(&raw mut (*this).successors_);
+        <base_SmallVector_fb147<*mut Self, 4>>::base_dtor_3888b(&raw mut (*this).predecessors_);
+        <base_SmallVector_fb147<*mut Self, 4>>::base_dtor_3888b(&raw mut (*this).successors_);
     }
 
     #[inline]
@@ -5261,11 +5244,11 @@ impl ParallelItem {
         this: *mut Self,
         name: *const i8,
         action: *mut __Cr_function_fn_06830,
-        dependencies: *mut SmallVector_ParallelItem_ptr_4,
+        dependencies: *mut base_SmallVector_fb147<*mut Self, 4>,
     ) {
         (*this).name_ = name;
-        SmallVector_ParallelItem_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).successors_);
-        SmallVector_ParallelItem_ptr_4::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }>(
+        <base_SmallVector_fb147<*mut Self, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).successors_);
+        <base_SmallVector_fb147<*mut Self, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 32>(
             &raw mut (*this).predecessors_,
             dependencies,
         );
@@ -5274,8 +5257,8 @@ impl ParallelItem {
         (*this).action_ = __Cr_function_fn_06830::__Cr_new_function_fn_ref_2a9e5(action);
         (*this).is_done_ = false;
         for item in rt::values(
-            SmallVector_ParallelItem_ptr_4::begin(&raw mut (*this).predecessors_),
-            SmallVector_ParallelItem_ptr_4::end(&raw mut (*this).predecessors_),
+            <base_SmallVector_fb147<*mut Self, 4>>::begin(&raw mut (*this).predecessors_),
+            <base_SmallVector_fb147<*mut Self, 4>>::end(&raw mut (*this).predecessors_),
         ) {
             Self::add_successor(item, this);
         }
@@ -5287,12 +5270,12 @@ impl ParallelItem {
     }
 
     #[inline]
-    pub unsafe fn successors(this: *const Self) -> *const SmallVector_ParallelItem_ptr_4 {
+    pub unsafe fn successors(this: *const Self) -> *const base_SmallVector_fb147<*mut Self, 4> {
         &raw const (*this).successors_
     }
 
     #[inline]
-    pub unsafe fn predecessors(this: *const Self) -> *const SmallVector_ParallelItem_ptr_4 {
+    pub unsafe fn predecessors(this: *const Self) -> *const base_SmallVector_fb147<*mut Self, 4> {
         &raw const (*this).predecessors_
     }
 
@@ -5307,13 +5290,13 @@ impl ParallelItem {
 
     #[inline]
     pub unsafe fn add_successor(this: *mut Self, item: *mut Self) {
-        SmallVector_ParallelItem_ptr_4::push_back(&raw mut (*this).successors_, item);
+        <base_SmallVector_fb147<*mut Self, 4>>::base_push_back_T_935c9(&raw mut (*this).successors_, item);
     }
 
     #[inline]
     pub unsafe fn AllPredecessorFinished(this: *mut Self) -> bool {
         (*this).finished_predecessors = (*this).finished_predecessors.wrapping_add(1);
-        (*this).finished_predecessors == SmallVector_ParallelItem_ptr_4::size(&raw const (*this).predecessors_)
+        (*this).finished_predecessors == <base_SmallVector_fb147<*mut Self, 4>>::size(&raw const (*this).predecessors_)
     }
 }
 
@@ -5385,8 +5368,8 @@ impl ParallelClearingJob {
             vector_ParallelItem_ptr::__Cr_pop_back_a6347(&raw mut (*this).ready_items_);
             let range_1 = ParallelItem::predecessors(item);
             for dependency in rt::values(
-                SmallVector_ParallelItem_ptr_4::begin_const(range_1),
-                SmallVector_ParallelItem_ptr_4::end_const(range_1),
+                <base_SmallVector_fb147<*mut ParallelItem, 4>>::begin_const(range_1),
+                <base_SmallVector_fb147<*mut ParallelItem, 4>>::end_const(range_1),
             ) {
                 rt::check!(ParallelItem::is_done(dependency), V8_Fatal, c"dependency->is_done()");
             }
@@ -5400,8 +5383,8 @@ impl ParallelClearingJob {
             ParallelItem::SetDone(item);
             let range_2 = ParallelItem::successors(item);
             for dependent_item in rt::values(
-                SmallVector_ParallelItem_ptr_4::begin_const(range_2),
-                SmallVector_ParallelItem_ptr_4::end_const(range_2),
+                <base_SmallVector_fb147<*mut ParallelItem, 4>>::begin_const(range_2),
+                <base_SmallVector_fb147<*mut ParallelItem, 4>>::end_const(range_2),
             ) {
                 if ParallelItem::AllPredecessorFinished(dependent_item) {
                     vector_ParallelItem_ptr::__Cr_push_back_T_7444b(&raw mut (*this).ready_items_, dependent_item);
@@ -5429,7 +5412,7 @@ impl ParallelClearingJob {
     #[inline]
     pub unsafe fn Enqueue(this: *mut Self, mut item: unique_ptr_ParallelItem) -> *mut ParallelItem {
         let _item = rt::guard(&raw mut item);
-        if SmallVector_ParallelItem_ptr_4::empty(ParallelItem::predecessors(item.op_arrow())) {
+        if <base_SmallVector_fb147<*mut ParallelItem, 4>>::empty(ParallelItem::predecessors(item.op_arrow())) {
             vector_ParallelItem_ptr::__Cr_push_back_T_780bf(&raw mut (*this).ready_items_, item.get());
         }
         let result = item.get();
@@ -5461,8 +5444,8 @@ impl ParallelClearingJob {
             );
             let range_2 = ParallelItem::successors((*item).op_arrow());
             for dependent in rt::each(
-                SmallVector_ParallelItem_ptr_4::begin_const(range_2),
-                SmallVector_ParallelItem_ptr_4::end_const(range_2),
+                <base_SmallVector_fb147<*mut ParallelItem, 4>>::begin_const(range_2),
+                <base_SmallVector_fb147<*mut ParallelItem, 4>>::end_const(range_2),
             ) {
                 PrintF(c"  \"%p\" -> \"%p\";\n".as_ptr(), rt::va!((*item).get(), *dependent));
             }
@@ -5476,7 +5459,7 @@ impl ParallelClearingJob {
 pub struct ParallelItemBuilder {
     pub name_: *const i8,
     pub action_: __Cr_function_fn_06830,
-    pub dependencies_: SmallVector_ParallelItem_ptr_4,
+    pub dependencies_: base_SmallVector_fb147<*mut ParallelItem, 4>,
 }
 
 impl rt::Destroy for ParallelItemBuilder {
@@ -5487,7 +5470,7 @@ impl rt::Destroy for ParallelItemBuilder {
 impl ParallelItemBuilder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_ParallelItem_ptr_4::base_dtor_3888b(&raw mut (*this).dependencies_);
+        <base_SmallVector_fb147<*mut ParallelItem, 4>>::base_dtor_3888b(&raw mut (*this).dependencies_);
         __Cr_function_fn_06830::__Cr_dtor_4a6b9(&raw mut (*this).action_);
     }
 
@@ -5495,7 +5478,9 @@ impl ParallelItemBuilder {
     pub unsafe fn ctor(this: *mut Self, name: *const i8, action: *mut __Cr_function_fn_06830) {
         (*this).name_ = name;
         (*this).action_ = __Cr_function_fn_06830::__Cr_new_function_fn_ref_84cf4(action);
-        SmallVector_ParallelItem_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(&raw mut (*this).dependencies_);
+        <base_SmallVector_fb147<*mut ParallelItem, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(
+            &raw mut (*this).dependencies_,
+        );
     }
 
     #[inline]
@@ -5503,7 +5488,10 @@ impl ParallelItemBuilder {
         if dependency.is_null() || !enable_if {
             return this;
         }
-        SmallVector_ParallelItem_ptr_4::push_back(&raw mut (*this).dependencies_, dependency);
+        <base_SmallVector_fb147<*mut ParallelItem, 4>>::base_push_back_T_935c9(
+            &raw mut (*this).dependencies_,
+            dependency,
+        );
         this
     }
 
@@ -7188,7 +7176,7 @@ impl MarkCompactCollector {
             while begin_1.op_ne(end_1) {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let key = Cast_HeapObject_Object_Tagged(
-                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::KeyAt::<
+                    HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_KeyAt_InternalIndex_11b59::<
                         { kEntrySize },
                         { kElementsStartIndex },
                     >(
@@ -8166,19 +8154,28 @@ pub static PointersUpdatingVisitor_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -24,
+        offset_to_top: -(offset_of!(PointersUpdatingVisitor, base_RootVisitor) as isize),
         type_info: std::ptr::null(),
         slots: RootVisitor_vtable {
             destroy: |p0| unsafe {
-                PointersUpdatingVisitor::dtor((p0 as *mut u8).sub(24) as *mut PointersUpdatingVisitor)
+                PointersUpdatingVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(PointersUpdatingVisitor, base_RootVisitor))
+                        as *mut PointersUpdatingVisitor,
+                )
             },
             delete: |p0| unsafe {
-                PointersUpdatingVisitor::dtor((p0 as *mut u8).sub(24) as *mut PointersUpdatingVisitor);
-                rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
+                PointersUpdatingVisitor::dtor(
+                    (p0 as *mut u8).sub(offset_of!(PointersUpdatingVisitor, base_RootVisitor))
+                        as *mut PointersUpdatingVisitor,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(PointersUpdatingVisitor, base_RootVisitor)) as *mut rt::c_void
+                );
             },
             VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
                 PointersUpdatingVisitor::VisitRootPointers(
-                    (p0 as *mut u8).sub(24) as *mut PointersUpdatingVisitor,
+                    (p0 as *mut u8).sub(offset_of!(PointersUpdatingVisitor, base_RootVisitor))
+                        as *mut PointersUpdatingVisitor,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -8187,7 +8184,8 @@ pub static PointersUpdatingVisitor_VTABLE: rt::Const<(
             },
             VisitRootPointer: |p0, p1, p2, p3| unsafe {
                 PointersUpdatingVisitor::VisitRootPointer(
-                    (p0 as *mut u8).sub(24) as *mut PointersUpdatingVisitor,
+                    (p0 as *mut u8).sub(offset_of!(PointersUpdatingVisitor, base_RootVisitor))
+                        as *mut PointersUpdatingVisitor,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -8195,7 +8193,8 @@ pub static PointersUpdatingVisitor_VTABLE: rt::Const<(
             },
             VisitCompressedRootPointers: |p0, p1, p2, p3, p4| unsafe {
                 PointersUpdatingVisitor::VisitCompressedRootPointers(
-                    (p0 as *mut u8).sub(24) as *mut PointersUpdatingVisitor,
+                    (p0 as *mut u8).sub(offset_of!(PointersUpdatingVisitor, base_RootVisitor))
+                        as *mut PointersUpdatingVisitor,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -8261,7 +8260,7 @@ impl PointersUpdatingVisitor {
                 ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases),
                 p,
             );
-            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
     }
 
@@ -8278,7 +8277,7 @@ impl PointersUpdatingVisitor {
                 ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases),
                 p,
             );
-            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
     }
 
@@ -8677,11 +8676,9 @@ impl LiveObjectVisitor {
         let mut begin_1 = LiveObjectRange::<0>::internal_begin_129a0(&raw mut range_1);
         let end_1 = LiveObjectRange::<0>::end(&raw mut range_1);
         while LiveObjectRange_iterator::<0>::op_ne(&raw const begin_1, end_1) {
-            let mut parts = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
-            let object = __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            let size = __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            if !EvacuateNewSpaceVisitor::Visit(visitor, *object, *size) {
-                *failed_object = *object;
+            let pair_36a5 { first: object, second: size } = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
+            if !EvacuateNewSpaceVisitor::Visit(visitor, object, size) {
+                *failed_object = object;
                 return false;
             }
             LiveObjectRange_iterator::<0>::internal_op_inc_a3102(&raw mut begin_1);
@@ -8698,11 +8695,9 @@ impl LiveObjectVisitor {
         let mut begin_1 = LiveObjectRange::<0>::internal_begin_129a0(&raw mut range_1);
         let end_1 = LiveObjectRange::<0>::end(&raw mut range_1);
         while LiveObjectRange_iterator::<0>::op_ne(&raw const begin_1, end_1) {
-            let mut parts = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
-            let object = __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            let size = __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            if !EvacuateOldSpaceVisitor::Visit(visitor, *object, *size) {
-                *failed_object = *object;
+            let pair_36a5 { first: object, second: size } = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
+            if !EvacuateOldSpaceVisitor::Visit(visitor, object, size) {
+                *failed_object = object;
                 return false;
             }
             LiveObjectRange_iterator::<0>::internal_op_inc_a3102(&raw mut begin_1);
@@ -8721,10 +8716,8 @@ impl LiveObjectVisitor {
         let mut begin_1 = LiveObjectRange::<0>::internal_begin_129a0(&raw mut range_1);
         let end_1 = LiveObjectRange::<0>::end(&raw mut range_1);
         while LiveObjectRange_iterator::<0>::op_ne(&raw const begin_1, end_1) {
-            let mut parts = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
-            let object = __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            let size = __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            EvacuateNewToOldSpacePageVisitor::Visit(visitor, *object, *size);
+            let pair_36a5 { first: object, second: size } = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
+            EvacuateNewToOldSpacePageVisitor::Visit(visitor, object, size);
             LiveObjectRange_iterator::<0>::internal_op_inc_a3102(&raw mut begin_1);
         }
     }
@@ -8737,10 +8730,8 @@ impl LiveObjectVisitor {
         let mut begin_1 = LiveObjectRange::<0>::internal_begin_129a0(&raw mut range_1);
         let end_1 = LiveObjectRange::<0>::end(&raw mut range_1);
         while LiveObjectRange_iterator::<0>::op_ne(&raw const begin_1, end_1) {
-            let mut parts = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
-            let object = __Cr_get_T_610_8d36b::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            let size = __Cr_get_T_610_04e97::<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>(&raw mut parts);
-            EvacuateRecordOnlyVisitor::Visit(visitor, *object, *size);
+            let pair_36a5 { first: object, second: size } = LiveObjectRange_iterator::<0>::op_deref(&raw mut begin_1);
+            EvacuateRecordOnlyVisitor::Visit(visitor, object, size);
             LiveObjectRange_iterator::<0>::internal_op_inc_a3102(&raw mut begin_1);
         }
     }
@@ -8937,7 +8928,7 @@ impl PageEvacuationJob {
                 {
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -9657,7 +9648,7 @@ impl PointersUpdatingJob {
                 {
                     return;
                 }
-                i = i.wrapping_add(1);
+                i += 1;
             }
         }
     }
@@ -11051,7 +11042,7 @@ impl MarkCompactCollector {
             __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::__Cr_new_5e35f();
         let _scope = rt::guard(&raw mut scope);
         if BasePage::is_executable(page as *const BasePage) {
-            __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::emplace_i8_array_ref::<19>(&raw mut scope, c"For writing flags.".as_ptr() as *const [i8; 19]);
+            __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::emplace_i8_array_ref::<19>(&raw mut scope, rt::literal(b"For writing flags.\0"));
         }
         NormalPage::ClearBlackAllocation(page);
         PagedSpaceBase::IncreaseAllocatedBytes(

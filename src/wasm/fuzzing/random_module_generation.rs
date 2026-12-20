@@ -4,7 +4,7 @@
 //
 // From src/wasm/fuzzing/random-module-generation.cc, src/wasm/fuzzing/random-module-generation.h
 
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_fb7cf;
+use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_46153;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_31f13, reverse_iterator};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
@@ -17,9 +17,7 @@ use crate::lib::__tree::{
     __Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_357b, __tree_const_iterator_u32_9018,
     __tree_node___value_type_u8_u8_void_ptr,
 };
-use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair,
-};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{
     vector_ExportData, vector_JsType, vector_ModuleTypeIndex, vector_ValueType, vector_WasmFunctionBuilder_ptr,
     vector_WasmInitExpr, vector_i32, vector_string, vector_vector_ValueType,
@@ -36,7 +34,7 @@ use crate::opaque::SharedFlagTag;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::iterator::base_Reversed_T_104_58065;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::small_vector::{SmallVector_ValueType_32, base_kInlineSize_ac348};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -56,7 +54,6 @@ use crate::src::copies::lib::__algorithm::all_of::{
     __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_8a29c,
     __Cr_all_of_const_ValueType_ptr_Lambda_ValueType_ptr_ValueType_ptr_Lambda_39_d7e9c,
 };
-use crate::src::copies::lib::tuple::{get_0_vector_ValueType_vector_u8, get_1_vector_ValueType_vector_u8};
 use crate::src::flags::flags::v8_flags;
 use crate::src::wasm::struct_types::{
     ArrayType, StructType, StructTypeBase, StructTypeBase_BuilderImpl_StructType_ValueType_Zone, kComputeOffsets,
@@ -458,16 +455,16 @@ pub unsafe fn GetValueTypeHelper(
     include_s128: IncludeS128,
 ) -> ValueType {
     // Create and fill a vector of potential types to choose from.
-    rt::local!(types, SmallVector_ValueType_32);
-    SmallVector_ValueType_32::ctor::<{ base_kInlineSize_ac348 }>(types);
+    rt::local!(types, base_SmallVector_fb147<ValueType, 32>);
+    <base_SmallVector_fb147<ValueType, 32>>::ctor::<{ base_kInlineSize_ac348 }>(types);
     let _types = rt::guard(types);
     // Numeric non-wasmGC types.
     if include_numeric_types != 0 {
         // Many "general-purpose" instructions return i32, so give that a higher
         // probability (such as 3x).
-        SmallVector_ValueType_32::insert_ValueType_ptr(
+        <base_SmallVector_fb147<ValueType, 32>>::insert_ValueType_ptr(
             types,
-            SmallVector_ValueType_32::end(types),
+            <base_SmallVector_fb147<ValueType, 32>>::end(types),
             initializer_list::<ValueType> {
                 __begin_: &[
                     kWasmI32.to_ValueType(),
@@ -482,7 +479,7 @@ pub unsafe fn GetValueTypeHelper(
         );
         // SIMD type.
         if options.generate_simd() && include_s128 != 0 {
-            SmallVector_ValueType_32::push_back(types, kWasmS128.to_ValueType());
+            <base_SmallVector_fb147<ValueType, 32>>::base_push_back_T_935c9(types, kWasmS128.to_ValueType());
         }
     }
     // The MVP types: apart from numeric types, contains only the non-nullable
@@ -490,16 +487,16 @@ pub unsafe fn GetValueTypeHelper(
     // initialiser expressions where we need wasmGC types. Also, externRef is not
     // really useful for the MVP fuzzer, as there is nothing that we could
     // generate.
-    SmallVector_ValueType_32::push_back(types, kWasmFuncRef.base.to_ValueType());
+    <base_SmallVector_fb147<ValueType, 32>>::base_push_back_T_935c9(types, kWasmFuncRef.base.to_ValueType());
     // WasmGC types (including user-defined types).
     // Decide if the return type will be nullable or not.
     let nullable: bool = if options.generate_wasm_gc() { DataRange::get_bool(data) } else { false };
     if options.generate_wasm_gc() {
-        SmallVector_ValueType_32::push_back(types, kWasmI31Ref.base.to_ValueType());
+        <base_SmallVector_fb147<ValueType, 32>>::base_push_back_T_935c9(types, kWasmI31Ref.base.to_ValueType());
         if include_numeric_types != 0 && include_packed_types != 0 {
-            SmallVector_ValueType_32::insert_ValueType_ptr(
+            <base_SmallVector_fb147<ValueType, 32>>::insert_ValueType_ptr(
                 types,
-                SmallVector_ValueType_32::end(types),
+                <base_SmallVector_fb147<ValueType, 32>>::end(types),
                 initializer_list::<ValueType> {
                     __begin_: &[kWasmI8.to_ValueType(), kWasmI16.to_ValueType()] as *const [ValueType; 2]
                         as *const ValueType,
@@ -508,9 +505,9 @@ pub unsafe fn GetValueTypeHelper(
             );
         }
         if nullable {
-            SmallVector_ValueType_32::insert_ValueType_ptr(
+            <base_SmallVector_fb147<ValueType, 32>>::insert_ValueType_ptr(
                 types,
-                SmallVector_ValueType_32::end(types),
+                <base_SmallVector_fb147<ValueType, 32>>::end(types),
                 initializer_list::<ValueType> {
                     __begin_: &[
                         kWasmNullRef.base.to_ValueType(),
@@ -522,9 +519,9 @@ pub unsafe fn GetValueTypeHelper(
             );
         }
         if nullable || include_all_generics != 0 {
-            SmallVector_ValueType_32::insert_ValueType_ptr(
+            <base_SmallVector_fb147<ValueType, 32>>::insert_ValueType_ptr(
                 types,
-                SmallVector_ValueType_32::end(types),
+                <base_SmallVector_fb147<ValueType, 32>>::end(types),
                 initializer_list::<ValueType> {
                     __begin_: &[
                         kWasmStructRef.base.to_ValueType(),
@@ -546,15 +543,17 @@ pub unsafe fn GetValueTypeHelper(
     // random one among them.
     let chosen_id = rt::rem(
         DataRange::get_u8(data) as usize,
-        SmallVector_ValueType_32::size(types).wrapping_add(num_user_defined_types as usize),
+        <base_SmallVector_fb147<ValueType, 32>>::size(types).wrapping_add(num_user_defined_types as usize),
     ) as u32;
     let nullability: Nullability = if nullable { kNullable } else { kNonNullable };
-    if chosen_id as usize >= SmallVector_ValueType_32::size(types) {
+    if chosen_id as usize >= <base_SmallVector_fb147<ValueType, 32>>::size(types) {
         // Return user-defined type.
         // unknown
         return ValueType::RefMaybeNull_ModuleTypeIndex(
             ModuleTypeIndex {
-                base: TypeIndex { index: chosen_id.wrapping_sub(SmallVector_ValueType_32::size(types) as u32) },
+                base: TypeIndex {
+                    index: chosen_id.wrapping_sub(<base_SmallVector_fb147<ValueType, 32>>::size(types) as u32),
+                },
             },
             nullability,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
@@ -562,14 +561,14 @@ pub unsafe fn GetValueTypeHelper(
         );
     }
     // If returning a reference type, fix its nullability according to {nullable}.
-    if (*SmallVector_ValueType_32::op_index(types, chosen_id as usize)).base.is_ref() {
+    if (*<base_SmallVector_fb147<ValueType, 32>>::op_index(types, chosen_id as usize)).base.is_ref() {
         return ValueType::RefMaybeNull(
-            (*SmallVector_ValueType_32::op_index(types, chosen_id as usize)).heap_type(),
+            (*<base_SmallVector_fb147<ValueType, 32>>::op_index(types, chosen_id as usize)).heap_type(),
             nullability,
         );
     }
     // Otherwise, just return the picked type.
-    *SmallVector_ValueType_32::op_index(types, chosen_id as usize)
+    *<base_SmallVector_fb147<ValueType, 32>>::op_index(types, chosen_id as usize)
 }
 
 pub unsafe fn GetValueType(options: WasmModuleGenerationOptions, data: *mut DataRange, num_types: u32) -> ValueType {
@@ -749,9 +748,9 @@ pub struct GeneratorAlternativesPerOption<
     const kNumMVP: usize,
     const kAdditionalSimd: usize,
     const kAdditionalWasmGC: usize,
-    const N: usize = 122,
-    const M: usize = 111,
-    const K: usize = 112,
+    const N: usize,
+    const M: usize,
+    const K: usize,
 > {
     pub mvp_: __Cr_array_b7f31<rt::MemberFn, kNumMVP>,
     pub simd_: __Cr_array_b7f31<rt::MemberFn, N>,
@@ -765,7 +764,7 @@ pub type GeneratorAlternativesPerOption_42_1_2 = GeneratorAlternativesPerOption<
 
 pub type GeneratorAlternativesPerOption_43_5_8 = GeneratorAlternativesPerOption<43, 5, 8, 48, 51, 56>;
 
-pub type GeneratorAlternativesPerOption_94_1_17 = GeneratorAlternativesPerOption<94, 1, 17, 95>;
+pub type GeneratorAlternativesPerOption_94_1_17 = GeneratorAlternativesPerOption<94, 1, 17, 95, 111, 112>;
 
 impl<
     const kNumMVP: usize,
@@ -833,7 +832,7 @@ impl BodyGen {
         vector_ModuleTypeIndex::__Cr_ctor_T_b7b0f(&raw mut (*this).function_types_, &raw const (*p1).function_types_);
         vector_ValueType::__Cr_ctor_T_b7b0f(&raw mut (*this).locals_, &raw const (*p1).locals_);
         vector_ValueType::__Cr_ctor_T_b7b0f(&raw mut (*this).globals_, &raw const (*p1).globals_);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).mutable_globals_, &raw const (*p1).mutable_globals_);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).mutable_globals_, &raw const (*p1).mutable_globals_);
         (*this).recursion_depth = (*p1).recursion_depth;
         vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*this).catch_blocks_, &raw const (*p1).catch_blocks_);
         (*this).structs_ = (*p1).structs_;
@@ -1717,7 +1716,7 @@ impl BodyGen {
         data: *mut DataRange,
     ) {
         // int counter = `kLoopConstant`;
-        let kLoopConstant = (DataRange::get_u8(data) as i32 % 8).wrapping_add(1);
+        let kLoopConstant = DataRange::get_u8(data) as i32 % 8 + 1;
         let counter = WasmFunctionBuilder::AddLocal((*this).builder_, kWasmI32.to_ValueType());
         WasmFunctionBuilder::EmitI32Const((*this).builder_, kLoopConstant);
         WasmFunctionBuilder::EmitSetLocal((*this).builder_, counter);
@@ -2145,12 +2144,12 @@ impl BodyGen {
             ((*catch_cases.op_index(i)).kind == kCatchAllRef || (*catch_cases.op_index(i)).kind == kCatchRef) as i32;
         let return_count: usize = (if has_tag != 0 { Signature::<ValueType>::parameter_count(type_) } else { 0usize })
             .wrapping_add(if has_ref != 0 { 1i32 } else { 0i32 } as usize);
-        let block_returns = Zone::AllocateVector::<ValueType>(
+        let block_returns = Zone::internal_AllocateVector_usize_126_c0b9f::<ValueType>(
             WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)),
             return_count,
         );
         if has_tag != 0 {
-            __Cr_copy_n_T_usize_T_85_fb7cf::<ValueType>(
+            __Cr_copy_n_T_usize_T_85_46153::<ValueType>(
                 Signature::<ValueType>::parameters(type_).begin(),
                 Signature::<ValueType>::parameter_count(type_),
                 block_returns.begin(),
@@ -2184,7 +2183,7 @@ impl BodyGen {
         data: *mut DataRange,
     ) {
         let num_catch = (DataRange::get_u8(data) as i32 % kMaxCatchCases) as u8;
-        let catch_cases = Zone::AllocateVector::<BodyGen_CatchCase>(
+        let catch_cases = Zone::internal_AllocateVector_usize_126_c0b9f::<BodyGen_CatchCase>(
             WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder_)),
             num_catch as usize,
         );
@@ -2284,7 +2283,7 @@ impl BodyGen {
         data: *mut DataRange,
     ) {
         let available_cases: u8 = 6;
-        let block_type = rt::rem(DataRange::get_u8(data) as i32, available_cases as i32) as u8;
+        let block_type = (DataRange::get_u8(data) as i32 % available_cases as i32) as u8;
         match block_type {
             0 => {
                 Self::block(this, param_types, return_types, data);
@@ -2908,7 +2907,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn br_table(this: *mut Self, result_type: ValueType, data: *mut DataRange) {
-        let block_count = 1i32.wrapping_add(DataRange::get_u8(data) as i32 % 8) as u8;
+        let block_count = (1 + DataRange::get_u8(data) as i32 % 8) as u8;
         // Generate the block entries.
         let mut entry_bits =
             if block_count > 4 { DataRange::get_u16(data) as i32 } else { DataRange::get_u8(data) as i32 } as u16;
@@ -2934,12 +2933,12 @@ impl BodyGen {
         Self::Generate_ValueType(this, result_type, data);
         Self::Generate_ValueType(this, kWasmI32.to_ValueType(), data);
         WasmFunctionBuilder::Emit((*this).builder_, kExprBrTable);
-        let entry_count = 1i32.wrapping_add(DataRange::get_u8(data) as i32 % 8) as u32;
+        let entry_count = (1 + DataRange::get_u8(data) as i32 % 8) as u32;
         WasmFunctionBuilder::EmitU32V((*this).builder_, entry_count);
-        for _ in 0..entry_count.wrapping_add(1) as usize {
+        for _ in 0..(entry_count + 1) as usize {
             WasmFunctionBuilder::EmitU32V(
                 (*this).builder_,
-                rt::rem(DataRange::get_u8(data) as i32, block_count as i32) as u32,
+                (DataRange::get_u8(data) as i32 % block_count as i32) as u32,
             );
         }
         // Generate the block ends.
@@ -3101,7 +3100,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(42) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(42) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(42) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3163,7 +3162,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(56) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(56) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(56) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3225,7 +3224,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(43) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(43) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(43) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -3287,7 +3286,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(57) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(57) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(57) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4915,7 +4914,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(46) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(46) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(46) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -4977,7 +4976,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(47) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(47) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(47) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5039,7 +5038,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(44) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(44) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(44) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5101,7 +5100,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(45) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(45) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(45) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5163,7 +5162,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(40) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(40) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(40) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5225,7 +5224,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(54) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(54) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(54) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5287,7 +5286,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(59) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(59) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(59) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -5349,7 +5348,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(58) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(58) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(58) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7499,7 +7498,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(50) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(50) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(50) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7561,7 +7560,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(51) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(51) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(51) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7623,7 +7622,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(52) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(52) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(52) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7685,7 +7684,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(53) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(53) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(53) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7747,7 +7746,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(48) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(48) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(48) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7809,7 +7808,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(49) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(49) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(49) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7871,7 +7870,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(41) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(41) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(41) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7933,7 +7932,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(55) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(55) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(55) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -7995,7 +7994,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(61) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(61) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(61) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8057,7 +8056,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(62) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(62) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(62) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8119,7 +8118,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(60) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(60) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(60) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8181,7 +8180,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(MEMORY_OP) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(MEMORY_OP) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(MEMORY_OP) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8337,7 +8336,7 @@ impl BodyGen {
             } {
                 return true;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         for i in 0..index {
             if {
@@ -8428,7 +8427,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64776) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64776) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64776) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8490,7 +8489,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64771) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64771) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64771) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8552,7 +8551,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64772) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64772) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64772) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8614,7 +8613,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64777) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64777) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64777) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8676,7 +8675,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64860) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64860) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64860) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8738,7 +8737,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64773) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64773) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64773) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8800,7 +8799,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64774) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64774) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64774) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8862,7 +8861,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64778) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64778) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64778) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8924,7 +8923,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64861) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64861) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64861) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -8986,7 +8985,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64775) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64775) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64775) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -9048,7 +9047,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64769) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64769) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64769) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -9110,7 +9109,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64770) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64770) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64770) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -9172,7 +9171,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64768) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64768) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64768) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -9234,7 +9233,7 @@ impl BodyGen {
         let align = if is_atomic {
             Self::max_alignment(64779) as i32
         } else {
-            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64779) as i32).wrapping_add(1)
+            DataRange::getPseudoRandom_u8_1(data) as i32 % (Self::max_alignment(64779) as i32 + 1)
         } as u8;
         let memory_index = rt::rem(
             DataRange::get_u8(data) as i32,
@@ -11080,7 +11079,7 @@ impl BodyGen {
         let table_count = WasmModuleBuilder::NumTables(WasmFunctionBuilder::builder((*this).builder_));
         let start: i32 = rt::rem(DataRange::get_u8(data) as i32, table_count);
         for i in 0..table_count {
-            let index: i32 = rt::rem(start.wrapping_add(i), table_count);
+            let index = start.wrapping_add(i) % table_count;
             if WasmModuleBuilder::GetTableType(WasmFunctionBuilder::builder((*this).builder_), index as u32)
                 .base
                 .is_reference_to(generic_kind::kFunc)
@@ -11105,7 +11104,7 @@ impl BodyGen {
         let mut i: usize = 0;
         while i < Signature::<ValueType>::parameter_count(sig) {
             Self::Generate_ValueType(this, Signature::<ValueType>::GetParam(sig, i), data);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Emit call.
         // If the return types of the callee happen to match the return types of the
@@ -11130,7 +11129,7 @@ impl BodyGen {
             let mut i: usize = 0;
             while i < Signature::<ValueType>::return_count(sig) {
                 WasmFunctionBuilder::Emit((*this).builder_, kExprDrop);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return;
         }
@@ -11154,7 +11153,7 @@ impl BodyGen {
         let mut i: usize = 0;
         while i < Signature::<ValueType>::parameter_count(sig) {
             Self::Generate_ValueType(this, Signature::<ValueType>::GetParam(sig, i), data);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         // Emit call.
         // If the return types of the callee happen to match the return types of the
@@ -11238,7 +11237,7 @@ impl BodyGen {
             let mut i: usize = 0;
             while i < Signature::<ValueType>::return_count(sig) {
                 WasmFunctionBuilder::Emit((*this).builder_, kExprDrop);
-                i = i.wrapping_add(1);
+                i += 1;
             }
             return;
         }
@@ -11285,7 +11284,7 @@ impl BodyGen {
         if locals_count == 0 {
             return BodyGen_Var::new();
         }
-        let start_index = rt::rem(DataRange::get_u8(data) as usize, locals_count) as u32;
+        let start_index = (DataRange::get_u8(data) as usize % locals_count) as u32;
         let mut index = start_index;
         // TODO(14034): Ideally we would check for subtyping here over type
         // equality, but we don't have a module.
@@ -11293,7 +11292,7 @@ impl BodyGen {
             && !Self::local_type(this, index).op_eq(type_)
             && !Self::AsNullable(this, Self::local_type(this, index)).op_eq(type_)
         {
-            index = rt::rem(index.wrapping_add(1) as usize, locals_count) as u32;
+            index = (index.wrapping_add(1) as usize % locals_count) as u32;
             if index == start_index {
                 return BodyGen_Var::new();
             }
@@ -11343,21 +11342,22 @@ impl BodyGen {
     /// in local 0, but only after multiple iterations of the loop.
     #[inline]
     pub unsafe fn shift_locals_to(this: *mut Self, data: *mut DataRange, start_local: BodyGen_Var) {
-        let max_shift = (DataRange::get_u8(data) as i32 % 8).wrapping_add(2) as u32;
-        let parts = start_local;
+        let max_shift = (DataRange::get_u8(data) as i32 % 8 + 2) as u32;
+        let start_index = start_local.index;
+        let type_ = start_local.type_;
         let locals_count = Self::all_locals_count(this);
-        let mut previous_index = parts.index;
-        let mut index = parts.index;
+        let mut previous_index = start_index;
+        let mut index = start_index;
         for _ in 0..max_shift {
             loop {
                 index = rt::rem(index.wrapping_add(1) as usize, locals_count) as u32;
-                if Self::local_type(this, index).op_eq(parts.type_) {
+                if Self::local_type(this, index).op_eq(type_) {
                     break;
                 }
             }
             // Never emit more than one shift over all same-typed locals.
             // (In many cases we might end up with only one local with the same type.)
-            if index == parts.index {
+            if index == start_index {
                 break;
             }
             WasmFunctionBuilder::EmitGetLocal((*this).builder_, index);
@@ -11839,7 +11839,7 @@ impl BodyGen {
                     WasmFunctionBuilder::EmitWithU32V((*this).builder_, kExprRefFunc, absolute_func_index);
                     return true;
                 }
-                declared_func_index = rt::rem(declared_func_index.wrapping_add(1) as usize, num_functions) as u32;
+                declared_func_index = (declared_func_index.wrapping_add(1) as usize % num_functions) as u32;
             }
             // We did not find a function matching the requested signature.
             WasmFunctionBuilder::EmitWithI32V((*this).builder_, kExprRefNull, index.base.index as i32);
@@ -11883,7 +11883,7 @@ impl BodyGen {
                 *vector_ValueType::op_index(types, i) =
                     WasmModuleBuilder::GetTableType(WasmFunctionBuilder::builder((*this).builder_), index);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Self::Generate_Vector_const_ValueType(
             this,
@@ -11955,98 +11955,67 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn table_set(this: *mut Self, data: *mut DataRange) {
-        let mut parts = Self::select_random_table(this, data);
-        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
-        let address_type = __Cr_get_T_610_04e97::<i32, ValueType>(&raw mut parts);
+        let pair { first: table_index, second: address_type } = Self::select_random_table(this, data);
         {
-            let mut t_2 = rt::room!([ValueType; 2]);
-            rt::temp!(t_1, vector_ValueType);
-            Self::table_op(
-                this,
-                *table_index as u32,
-                {
-                    vector_ValueType::__Cr_ctor_T_494ed(
-                        t_1.p(),
-                        initializer_list::<ValueType> {
-                            __begin_: {
-                                t_2 = [*address_type, kWasmFuncRef.base.to_ValueType()];
-                                &raw const t_2
-                            } as *const ValueType,
-                            __size_: 2,
-                        },
-                    );
-                    t_1.live()
+            let mut t_3 = rt::room!([ValueType; 2]);
+            rt::temp!(t_2, vector_ValueType);
+            vector_ValueType::__Cr_ctor_T_494ed(
+                t_2.p(),
+                initializer_list::<ValueType> {
+                    __begin_: {
+                        t_3 = [address_type, kWasmFuncRef.base.to_ValueType()];
+                        &raw const t_3
+                    } as *const ValueType,
+                    __size_: 2,
                 },
-                data,
-                kExprTableSet,
             );
+            Self::table_op(this, table_index as u32, t_2.live(), data, kExprTableSet);
         }
     }
 
     #[inline]
     pub unsafe fn table_size(this: *mut Self, data: *mut DataRange) {
-        let mut parts = Self::select_random_table(this, data);
-        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
-        Self::table_op(this, *table_index as u32, &mut rt::scoped(vector_ValueType::new()).0, data, kExprTableSize);
+        let table_index = Self::select_random_table(this, data).first;
+        Self::table_op(this, table_index as u32, &mut rt::scoped(vector_ValueType::new()).0, data, kExprTableSize);
     }
 
     #[inline]
     pub unsafe fn table_grow(this: *mut Self, data: *mut DataRange) {
-        let mut parts = Self::select_random_table(this, data);
-        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
-        let address_type = __Cr_get_T_610_04e97::<i32, ValueType>(&raw mut parts);
+        let pair { first: table_index, second: address_type } = Self::select_random_table(this, data);
         {
-            let mut t_2 = rt::room!([ValueType; 2]);
-            rt::temp!(t_1, vector_ValueType);
-            Self::table_op(
-                this,
-                *table_index as u32,
-                {
-                    vector_ValueType::__Cr_ctor_T_494ed(
-                        t_1.p(),
-                        initializer_list::<ValueType> {
-                            __begin_: {
-                                t_2 = [kWasmFuncRef.base.to_ValueType(), *address_type];
-                                &raw const t_2
-                            } as *const ValueType,
-                            __size_: 2,
-                        },
-                    );
-                    t_1.live()
+            let mut t_3 = rt::room!([ValueType; 2]);
+            rt::temp!(t_2, vector_ValueType);
+            vector_ValueType::__Cr_ctor_T_494ed(
+                t_2.p(),
+                initializer_list::<ValueType> {
+                    __begin_: {
+                        t_3 = [kWasmFuncRef.base.to_ValueType(), address_type];
+                        &raw const t_3
+                    } as *const ValueType,
+                    __size_: 2,
                 },
-                data,
-                kExprTableGrow,
             );
+            Self::table_op(this, table_index as u32, t_2.live(), data, kExprTableGrow);
         }
     }
 
     #[inline]
     pub unsafe fn table_fill(this: *mut Self, data: *mut DataRange) {
-        let mut parts = Self::select_random_table(this, data);
-        let table_index = __Cr_get_T_610_8d36b::<i32, ValueType>(&raw mut parts);
-        let address_type = __Cr_get_T_610_04e97::<i32, ValueType>(&raw mut parts);
+        let pair { first: table_index, second: address_type } = Self::select_random_table(this, data);
         {
-            let mut t_2 = rt::room!([ValueType; 3]);
-            rt::temp!(t_1, vector_ValueType);
-            Self::table_op(
-                this,
-                *table_index as u32,
-                {
-                    vector_ValueType::__Cr_ctor_T_494ed(
-                        t_1.p(),
-                        initializer_list::<ValueType> {
-                            __begin_: {
-                                t_2 = [*address_type, kWasmFuncRef.base.to_ValueType(), *address_type];
-                                &raw const t_2
-                            } as *const ValueType,
-                            __size_: 3,
-                        },
-                    );
-                    t_1.live()
+            let mut t_3 = rt::room!([ValueType; 3]);
+            rt::temp!(t_2, vector_ValueType);
+            vector_ValueType::__Cr_ctor_T_494ed(
+                t_2.p(),
+                initializer_list::<ValueType> {
+                    __begin_: {
+                        t_3 = [address_type, kWasmFuncRef.base.to_ValueType(), address_type];
+                        &raw const t_3
+                    } as *const ValueType,
+                    __size_: 3,
                 },
-                data,
-                kExprTableFill,
             );
+            Self::table_op(this, table_index as u32, t_2.live(), data, kExprTableFill);
         }
     }
 
@@ -12805,8 +12774,8 @@ impl BodyGen {
         }
         let parts =
             optional_pair_ModuleTypeIndex_u32::__Cr_op_deref_6bdcb(&raw mut field) as *const pair<ModuleTypeIndex, u32>;
-        let struct_index = __Cr_get_T_604_b0417::<ModuleTypeIndex, u32>(parts);
-        let field_index = __Cr_get_T_604_94f2d::<ModuleTypeIndex, u32>(parts);
+        let struct_index = &raw const (*parts).first;
+        let field_index = &raw const (*parts).second;
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
@@ -12893,8 +12862,8 @@ impl BodyGen {
         }
         let parts =
             optional_pair_ModuleTypeIndex_u32::__Cr_op_deref_6bdcb(&raw mut field) as *const pair<ModuleTypeIndex, u32>;
-        let struct_index = __Cr_get_T_604_b0417::<ModuleTypeIndex, u32>(parts);
-        let field_index = __Cr_get_T_604_94f2d::<ModuleTypeIndex, u32>(parts);
+        let struct_index = &raw const (*parts).first;
+        let field_index = &raw const (*parts).second;
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
@@ -12977,8 +12946,8 @@ impl BodyGen {
         }
         let parts =
             optional_pair_ModuleTypeIndex_u32::__Cr_op_deref_6bdcb(&raw mut field) as *const pair<ModuleTypeIndex, u32>;
-        let struct_index = __Cr_get_T_604_b0417::<ModuleTypeIndex, u32>(parts);
-        let field_index = __Cr_get_T_604_94f2d::<ModuleTypeIndex, u32>(parts);
+        let struct_index = &raw const (*parts).first;
+        let field_index = &raw const (*parts).second;
         Self::GenerateRef_HeapType(
             this,
             HeapType::Index(
@@ -13486,8 +13455,8 @@ impl BodyGen {
         let use_descriptor = (config & 2) != 0;
         let source_is_nullable = (config & 4) != 0;
         let mut target_is_nullable = (config & 8) != 0;
-        rt::local!(fallthrough_types, SmallVector_ValueType_32);
-        SmallVector_ValueType_32::base_ctor_T_T_5ce51::<{ base_kInlineSize_ac348 }>(
+        rt::local!(fallthrough_types, base_SmallVector_fb147<ValueType, 32>);
+        <base_SmallVector_fb147<ValueType, 32>>::base_ctor_T_T_5ce51::<{ base_kInlineSize_ac348 }>(
             fallthrough_types,
             __Cr_span_af3c9::<ValueType, *const ValueType>::__Cr_new_T_465_db797(break_types),
             rt::zeroed!(allocator<ValueType>),
@@ -13504,7 +13473,7 @@ impl BodyGen {
             // Fallthrough: The type has been up-cast to the source type of the
             // br_on_cast instruction! (If the type on the stack was more specific,
             // this loses type information.)
-            *SmallVector_ValueType_32::back(fallthrough_types) =
+            *<base_SmallVector_fb147<ValueType, 32>>::back(fallthrough_types) =
                 ValueType::RefMaybeNull(source_type, if source_is_nullable { kNullable } else { kNonNullable });
         } else {
             opcode = kExprBrOnCastFail;
@@ -13512,7 +13481,7 @@ impl BodyGen {
             target_is_nullable = source_is_nullable && (!break_type.base.is_nullable() || target_is_nullable);
             target_type = Self::choose_sub_type(this, source_type, data);
             // Fallthrough: The type has been cast to the target type.
-            *SmallVector_ValueType_32::back(fallthrough_types) =
+            *<base_SmallVector_fb147<ValueType, 32>>::back(fallthrough_types) =
                 ValueType::RefMaybeNull(target_type, if target_is_nullable { kNullable } else { kNonNullable });
         }
         Self::GenerateRef_HeapType(this, source_type, data, if source_is_nullable { kNullable } else { kNonNullable });
@@ -13548,7 +13517,7 @@ impl BodyGen {
         WasmFunctionBuilder::EmitHeapType((*this).builder_, target_type);
         Self::ConsumeAndGenerate(
             this,
-            base_VectorOf_T_256_5c07f::<ValueType, 32, 128>(fallthrough_types).to_Vector_const_ValueType_ValueType(),
+            base_VectorOf_T_256_5c07f::<ValueType, 32>(fallthrough_types).to_Vector_const_ValueType_ValueType(),
             base_Vector_d161b::<ValueType>::new(),
             data,
         );
@@ -14017,7 +13986,7 @@ impl BodyGen {
         (*this).function_types_ = vector_ModuleTypeIndex::new();
         (*this).locals_ = vector_ValueType::new();
         vector_ValueType::__Cr_ctor_T_b7b0f(&raw mut (*this).globals_, globals);
-        vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).mutable_globals_, mutable_globals);
+        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).mutable_globals_, mutable_globals);
         (*this).recursion_depth = 0;
         (*this).catch_blocks_ = vector_i32::new();
         (*this).structs_ = structs;
@@ -14034,7 +14003,7 @@ impl BodyGen {
                 vector_vector_ValueType::back(&raw mut (*this).blocks_),
                 Signature::<ValueType>::GetReturn(sig, i),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
         vector_ValueType::__Cr_resize_usize_4351d(
             &raw mut (*this).locals_,
@@ -14342,8 +14311,8 @@ impl BodyGen {
             // distribute them evenly over the possible bit lengths. In particular,
             // for values used as indices into something else, smaller values are
             // more likely to be useful.
-            let size = 1i32.wrapping_add((DataRange::getPseudoRandom_u8_1(data) & 31) as i32) as u8;
-            let mask = kMaxUInt32.wrapping_shr(32i32.wrapping_sub(size as i32) as u32);
+            let size = (1 + (DataRange::getPseudoRandom_u8_1(data) & 31) as i32) as u8;
+            let mask = kMaxUInt32.wrapping_shr((32 - size as i32) as u32);
             WasmFunctionBuilder::EmitI32Const(
                 (*this).builder_,
                 (DataRange::local_getPseudoRandom_154_0eff5::<4>(data) & mask) as i32,
@@ -16164,16 +16133,15 @@ impl BodyGen {
                     as u8;
                 let emit_i31ref: u8 = 2;
                 let fallback_to_anyref: u8 = 2;
-                let mut random = rt::rem(
-                    DataRange::get_u8(data) as i32,
-                    (num_data_types as i32).wrapping_add(emit_i31ref as i32).wrapping_add(fallback_to_anyref as i32),
-                ) as u8;
+                let mut random = (DataRange::get_u8(data) as i32
+                    % (num_data_types as i32 + emit_i31ref as i32 + fallback_to_anyref as i32))
+                    as u8;
                 // We have to compute this first so in case GenerateOneOf fails
                 // we will continue to fall back on an alternative that is guaranteed
                 // to generate a value of the wanted type.
                 // In order to know which alternative to fall back to in case
                 // GenerateOneOf failed, the random variable is recomputed.
-                if random as i32 >= (num_data_types as i32).wrapping_add(emit_i31ref as i32) {
+                if random as i32 >= num_data_types as i32 + emit_i31ref as i32 {
                     if Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_func_any.p(),
@@ -16183,10 +16151,7 @@ impl BodyGen {
                     ) {
                         return;
                     }
-                    random = rt::rem(
-                        DataRange::get_u8(data) as i32,
-                        (num_data_types as i32).wrapping_add(emit_i31ref as i32),
-                    ) as u8;
+                    random = (DataRange::get_u8(data) as i32 % (num_data_types as i32 + emit_i31ref as i32)) as u8;
                 }
                 if (random as usize) < vector_ModuleTypeIndex::size((*this).structs_) {
                     Self::GenerateRef_HeapType(this, kWasmStructRef.to_HeapType(), data, nullability);
@@ -16272,13 +16237,12 @@ impl BodyGen {
                     .wrapping_add(vector_ModuleTypeIndex::size((*this).structs_)) as u8;
                 let emit_i31ref: u8 = 2;
                 let fallback_to_eqref: u8 = 1;
-                let mut random = rt::rem(
-                    DataRange::get_u8(data) as i32,
-                    (num_types as i32).wrapping_add(emit_i31ref as i32).wrapping_add(fallback_to_eqref as i32),
-                ) as u8;
+                let mut random = (DataRange::get_u8(data) as i32
+                    % (num_types as i32 + emit_i31ref as i32 + fallback_to_eqref as i32))
+                    as u8;
                 // Try generating one of the alternatives
                 // and continue to the rest of the methods in case it fails.
-                if random as i32 >= (num_types as i32).wrapping_add(emit_i31ref as i32) {
+                if random as i32 >= num_types as i32 + emit_i31ref as i32 {
                     if Self::GenerateOneOf_HeapType::<12>(
                         this,
                         BodyGen_GenerateRef_alternatives_other.p(),
@@ -16288,9 +16252,7 @@ impl BodyGen {
                     ) {
                         return;
                     }
-                    random =
-                        rt::rem(DataRange::get_u8(data) as i32, (num_types as i32).wrapping_add(emit_i31ref as i32))
-                            as u8;
+                    random = (DataRange::get_u8(data) as i32 % (num_types as i32 + emit_i31ref as i32)) as u8;
                 }
                 if random < num_types {
                     // Using `HeapType(random)` here relies on the assumption that struct
@@ -16675,7 +16637,7 @@ impl BodyGen {
                         (*this).types_fixer_,
                         vector_ValueType::op_index(&raw mut param_types, i),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 Self::Generate_Vector_const_ValueType(
                     this,
@@ -16785,21 +16747,21 @@ impl BodyGen {
                 *param_types.op_index(bottom_primitives as usize),
             )
         {
-            bottom_primitives = bottom_primitives.wrapping_add(1);
+            bottom_primitives += 1;
         }
         let return_index: i32 =
-            if bottom_primitives > 0 { rt::rem(DataRange::get_u8(data) as i32, bottom_primitives) } else { -1 };
+            if bottom_primitives > 0 { DataRange::get_u8(data) as i32 % bottom_primitives } else { -1 };
         let mut i = param_types.size().wrapping_sub(1) as i32;
         while i > return_index {
             Self::Consume(this, *param_types.op_index(i as usize));
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         let mut i = return_index;
         while i > 0 {
-            Self::Convert(this, *param_types.op_index(i as usize), *param_types.op_index(i.wrapping_sub(1) as usize));
+            Self::Convert(this, *param_types.op_index(i as usize), *param_types.op_index((i - 1) as usize));
             WasmFunctionBuilder::EmitI32Const((*this).builder_, 0);
             WasmFunctionBuilder::Emit((*this).builder_, kExprSelect);
-            i = i.wrapping_sub(1);
+            i -= 1;
         }
         if return_index >= 0 {
             Self::Convert(this, *param_types.op_index(0), *return_types.op_index(0));
@@ -16902,7 +16864,7 @@ impl ModuleGen {
     /// Generates and adds random number of memories.
     #[inline]
     pub unsafe fn GenerateRandomMemories(this: *mut Self) {
-        let num_memories: i32 = 1i32.wrapping_add(DataRange::get_u8((*this).module_range_) as i32 % kMaxMemories);
+        let num_memories: i32 = 1 + DataRange::get_u8((*this).module_range_) as i32 % kMaxMemories;
         for _ in 0..num_memories {
             let random_byte = DataRange::get_u8((*this).module_range_);
             let mem64 = (random_byte & 1) != 0;
@@ -16914,7 +16876,7 @@ impl ModuleGen {
                 // With a 50% chance, choose a very small number of pages.
                 // This allows the differential fuzzing to compare the entire memory
                 // ranges without decreasing the performance of the fuzzing too much.
-                min_pages = (min_pages % 10).wrapping_add(1);
+                min_pages = min_pages % 10 + 1;
             } else if min_pages == 127 {
                 // With a 1/256 chance, choose a potentially very large number of pages.
                 min_pages = rt::rem(
@@ -16973,12 +16935,8 @@ impl ModuleGen {
                     rt::rem(diceroll as i32, (*this).num_types_.wrapping_sub(group_start as i32)).wrapping_add(1) as u8
                 };
                 let mut i = group_start;
-                while (i as i32) < (group_start as i32).wrapping_add(group_size as i32) {
-                    map_u8_u8::emplace_u8_ref_i32(
-                        ret,
-                        &raw mut i,
-                        &mut (group_start as i32).wrapping_add(group_size as i32).wrapping_sub(1),
-                    );
+                while (i as i32) < group_start as i32 + group_size as i32 {
+                    map_u8_u8::emplace_u8_ref_i32(ret, &raw mut i, &mut (group_start as i32 + group_size as i32 - 1));
                     i = i.wrapping_add(1);
                 }
                 WasmModuleBuilder::AddRecursiveTypeGroup((*this).builder_, group_start as u32, group_size as u32);
@@ -17039,7 +16997,7 @@ impl ModuleGen {
             } else if existing_struct_types > 0 && have_supertype {
                 supertype = *vector_ModuleTypeIndex::op_index(
                     struct_types,
-                    rt::rem(maybe_supertype as u32, existing_struct_types) as usize,
+                    (maybe_supertype as u32 % existing_struct_types) as usize,
                 );
                 // A non-descriptor type can't inherit from a descriptor. Fix that
                 // if necessary by going back. Due to the way we generate descriptor
@@ -17049,7 +17007,7 @@ impl ModuleGen {
                     maybe_supertype = maybe_supertype.wrapping_sub(1);
                     supertype = *vector_ModuleTypeIndex::op_index(
                         struct_types,
-                        rt::rem(maybe_supertype as u32, existing_struct_types) as usize,
+                        (maybe_supertype as u32 % existing_struct_types) as usize,
                     );
                 }
                 // If the chosen supertype is final, it can't be a supertype.
@@ -17061,7 +17019,7 @@ impl ModuleGen {
             // the last struct type, or if the chosen supertype has no descriptor.
             let can_have_descriptor = (*v8_flags.p()).wasm_custom_descriptors.to_bool()
                 && current_type_index != current_rec_group_end
-                && (current_type_index as i32) < (last_struct_type_index as i32).wrapping_sub(1)
+                && (current_type_index as i32) < last_struct_type_index as i32 - 1
                 && (supertype.op_eq(kNoSuperType)
                     || TypeDefinition::has_descriptor(WasmModuleBuilder::GetType_Unsafe((*this).builder_, supertype)));
             have_descriptor = have_descriptor && can_have_descriptor;
@@ -17108,7 +17066,7 @@ impl ModuleGen {
                         StructTypeBase::mutability(parent as *const StructTypeBase, field_index),
                         0,
                     );
-                    field_index = field_index.wrapping_add(1);
+                    field_index += 1;
                 }
             }
             while field_index < num_fields as u32 {
@@ -17146,7 +17104,7 @@ impl ModuleGen {
                     mutability,
                     0,
                 );
-                field_index = field_index.wrapping_add(1);
+                field_index += 1;
             }
             let struct_fuz = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::wasm_Build_ComputeOffsets_0acf5(
                 &raw mut struct_builder,
@@ -17288,7 +17246,7 @@ impl ModuleGen {
             let sig = Self::GenerateSig(
                 this,
                 Self::kFunctionSig,
-                if reference_existing_types { (current_rec_group_end as i32).wrapping_add(1) } else { 0 },
+                if reference_existing_types { current_rec_group_end as i32 + 1 } else { 0 },
             );
             let signature_index = WasmModuleBuilder::ForceAddSignature((*this).builder_, sig, kIsFinal, kNoSuperType);
             vector_ModuleTypeIndex::__Cr_push_back_T_7444b(function_signatures, signature_index);
@@ -17866,7 +17824,7 @@ impl ModuleGen {
         struct_types: *const vector_ModuleTypeIndex,
         types_fixer: *const TypesFixer,
     ) {
-        let num_tables = (DataRange::get_u8((*this).module_range_) as i32 % kMaxTables).wrapping_add(1);
+        let num_tables = DataRange::get_u8((*this).module_range_) as i32 % kMaxTables + 1;
         let mut are_table64 = DataRange::get_u8((*this).module_range_) as i32;
         const { assert!(kMaxTables <= 8, "Too many tables. Use more random bits to choose their address type.") };
         let max_table_size = MaxTableSize();
@@ -17983,7 +17941,7 @@ impl ModuleGen {
         let mut mutable_globals = vector_JsType::new();
         let _mutable_globals = rt::guard(&raw mut mutable_globals);
         vector_ValueType::__Cr_reserve_usize_4df19(&raw mut globals, num_globals as usize);
-        vector_JsType::__Cr_reserve_usize_4df19(&raw mut mutable_globals, num_globals as usize);
+        vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut mutable_globals, num_globals as usize);
         for i in 0..num_globals {
             let mut type_ = GetValueType((*this).options_, (*this).module_range_, (*this).num_types_ as u32);
             TypesFixer::FixupValueType(types_fixer, &raw mut type_);
@@ -18005,7 +17963,7 @@ impl ModuleGen {
             );
             vector_ValueType::__Cr_push_back_T_7444b(&raw mut globals, type_);
             if mutability {
-                vector_JsType::__Cr_push_back_T_780bf(&raw mut mutable_globals, i as u8);
+                vector_JsType::__Cr_push_back_T_65ae3(&raw mut mutable_globals, i as u8);
             }
         }
         tuple_vector_ValueType_vector_u8::ctor_6558(ret, &raw mut globals, &raw mut mutable_globals);
@@ -18107,7 +18065,7 @@ pub unsafe fn GenerateArrayInitExpr(
             // to prevent having to create too many such elements on the value
             // stack. (With multiple non-nullable references, this can explode
             // in size very quickly.)
-            element_count = element_count % 2;
+            element_count %= 2;
         }
         let elements =
             Zone::internal_New_T_102_41a51::<ZoneVector<WasmInitExpr>>(zone, ZoneVector::<WasmInitExpr>::new(zone));
@@ -18162,7 +18120,7 @@ pub unsafe fn GenerateInitExpr(
                         let num_globals = WasmModuleBuilder::NumGlobals(builder);
                         let start_index: i32 = rt::rem(DataRange::get_u8(range) as i32, num_globals);
                         for i in 0..num_globals {
-                            let index: i32 = rt::rem(start_index.wrapping_add(i), num_globals);
+                            let index = start_index.wrapping_add(i) % num_globals;
                             if WasmModuleBuilder::GetGlobalType(builder, index as u32).op_eq(type_)
                                 && !WasmModuleBuilder::IsMutableGlobal(builder, index as u32)
                             {
@@ -18191,7 +18149,7 @@ pub unsafe fn GenerateInitExpr(
                             kWasmI32.to_ValueType(),
                             structs,
                             arrays,
-                            recursion_depth.wrapping_add(1),
+                            recursion_depth + 1,
                         ),
                         GenerateInitExpr(
                             zone,
@@ -18200,7 +18158,7 @@ pub unsafe fn GenerateInitExpr(
                             kWasmI32.to_ValueType(),
                             structs,
                             arrays,
-                            recursion_depth.wrapping_add(1),
+                            recursion_depth + 1,
                         ),
                     );
                 }
@@ -18232,7 +18190,7 @@ pub unsafe fn GenerateInitExpr(
                             kWasmI64.to_ValueType(),
                             structs,
                             arrays,
-                            recursion_depth.wrapping_add(1),
+                            recursion_depth + 1,
                         ),
                         GenerateInitExpr(
                             zone,
@@ -18241,7 +18199,7 @@ pub unsafe fn GenerateInitExpr(
                             kWasmI64.to_ValueType(),
                             structs,
                             arrays,
-                            recursion_depth.wrapping_add(1),
+                            recursion_depth + 1,
                         ),
                     );
                 }
@@ -18250,7 +18208,7 @@ pub unsafe fn GenerateInitExpr(
         kF16 | kF32 => return WasmInitExpr::new(0.0),
         kF64 => return WasmInitExpr::new_f64(0.0),
         kS128 => {
-            let mut s128_const: [u8; kSimd128Size as usize] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            let mut s128_const: [u8; kSimd128Size as usize] = [0; kSimd128Size as usize];
             return {
                 rt::local!(v_1, WasmInitExpr);
                 WasmInitExpr::ctor(v_1, &raw mut s128_const as *mut u8);
@@ -18334,7 +18292,7 @@ pub unsafe fn GenerateInitExpr(
                                         ValueType::RefMaybeNull(kWasmExternRef.to_HeapType(), type_.base.nullability()),
                                         structs,
                                         arrays,
-                                        recursion_depth.wrapping_add(1),
+                                        recursion_depth + 1,
                                     ),
                                 );
                             }
@@ -18480,9 +18438,8 @@ pub unsafe fn GenerateRandomWasmModule(
     if options.generate_wasm_gc() {
         // We need at least one struct and one array in order to support
         // WasmInitExpr for abstract types.
-        num_structs = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxStructs);
-        num_arrays =
-            (kNumDefaultArrayTypesForWasmGC as i32).wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxArrays);
+        num_structs = 1 + DataRange::get_u8(module_range) as i32 % kMaxStructs;
+        num_arrays = kNumDefaultArrayTypesForWasmGC as i32 + DataRange::get_u8(module_range) as i32 % kMaxArrays;
     }
     let num_signatures = num_functions;
     let mut gen_module =
@@ -18560,7 +18517,7 @@ pub unsafe fn GenerateRandomWasmModule(
         reference_existing_types,
     );
     // Add exceptions.
-    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxExceptions);
+    let num_exceptions: i32 = 1 + DataRange::get_u8(module_range) as i32 % kMaxExceptions;
     ModuleGen::GenerateRandomExceptions(&raw mut gen_module, num_exceptions);
     // In case of WasmGC expressions:
     // Add the "wasm:js-string" imports to the module. They may or may not be
@@ -18655,8 +18612,8 @@ pub unsafe fn GenerateRandomWasmModule(
         &raw const types_fixer,
     );
     let _parts = rt::guard(&raw mut parts);
-    let globals = get_0_vector_ValueType_vector_u8(&raw mut parts);
-    let mutable_globals = get_1_vector_ValueType_vector_u8(&raw mut parts);
+    let globals = &raw mut parts.__base_.base___tuple_leaf_0_vector_ValueType_0.__value_;
+    let mutable_globals = &raw mut parts.__base_.base___tuple_leaf_1_vector_u8_0.__value_;
     // Add passive data segments.
     let num_data_segments = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
     for _ in 0..num_data_segments {
@@ -18668,7 +18625,7 @@ pub unsafe fn GenerateRandomWasmModule(
         // On the last function don't split the DataRange but just use the
         // existing DataRange.
         let mut function_range = rt::room!(DataRange);
-        if i != num_functions.wrapping_sub(1) {
+        if i != num_functions - 1 {
             DataRange::split(&raw mut function_range, &raw mut functions_range);
         } else {
             function_range = DataRange::new(&raw mut functions_range);
@@ -18746,13 +18703,13 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
     let _array_types = rt::guard(&raw mut array_types);
     let mut struct_types = vector_ModuleTypeIndex::new();
     let _struct_types = rt::guard(&raw mut struct_types);
-    let num_globals: i32 = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % (kMaxGlobals + 1));
+    let num_globals: i32 = 1 + DataRange::get_u8(module_range) as i32 % (kMaxGlobals + 1);
     let num_functions = num_globals as u8;
     *count = num_functions as usize;
     // We need at least one struct and one array in order to support
     // WasmInitExpr for abstract types.
-    let num_structs = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxStructs) as u8;
-    let num_arrays = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxArrays) as u8;
+    let num_structs = (1 + DataRange::get_u8(module_range) as i32 % kMaxStructs) as u8;
+    let num_arrays = (1 + DataRange::get_u8(module_range) as i32 % kMaxArrays) as u8;
     let num_types = (num_functions as u16).wrapping_add(num_structs as u16).wrapping_add(num_arrays as u16);
     let mut current_type_index: u8 = 0;
     // Add random-generated types.
@@ -18763,7 +18720,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
         let existing_struct_types = current_type_index as u32;
         if existing_struct_types > 0 && DataRange::get_bool(module_range) {
             supertype = ModuleTypeIndex {
-                base: TypeIndex { index: rt::rem(DataRange::get_u8(module_range) as u32, existing_struct_types) },
+                base: TypeIndex { index: DataRange::get_u8(module_range) as u32 % existing_struct_types },
             };
             num_fields = num_fields.wrapping_add(StructTypeBase::field_count(
                 WasmModuleBuilder::GetStructType_ModuleTypeIndex(builder, supertype) as *const StructTypeBase,
@@ -18788,7 +18745,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
                     StructTypeBase::mutability(parent as *const StructTypeBase, field_index),
                     0,
                 );
-                field_index = field_index.wrapping_add(1);
+                field_index += 1;
             }
         }
         while field_index < num_fields as u32 {
@@ -18815,7 +18772,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
                 mutability,
                 0,
             );
-            field_index = field_index.wrapping_add(1);
+            field_index += 1;
         }
         let struct_fuz = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::wasm_Build_ComputeOffsets_0acf5(
             &raw mut struct_builder,
@@ -18823,9 +18780,9 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
         );
         let index = WasmModuleBuilder::AddStructType(builder, struct_fuz, false, supertype);
         vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut struct_types, index);
-        current_type_index = current_type_index.wrapping_add(1);
+        current_type_index += 1;
     }
-    while (current_type_index as i32) < (num_structs as i32).wrapping_add(num_arrays as i32) {
+    while (current_type_index as i32) < num_structs as i32 + num_arrays as i32 {
         let mut type_ = GetValueTypeHelper(
             options,
             module_range,
@@ -18853,7 +18810,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
         );
         let index = WasmModuleBuilder::AddArrayType(builder, array_fuz, false, supertype);
         vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut array_types, index);
-        current_type_index = current_type_index.wrapping_add(1);
+        current_type_index += 1;
     }
     let mut types_fixer = TypesFixer::new();
     let _types_fixer = rt::guard(&raw mut types_fixer);
@@ -18875,8 +18832,8 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
         let mut return_type = GetValueTypeHelper(
             options,
             module_range,
-            (num_types as i32).wrapping_sub(num_globals) as u32,
-            (num_types as i32).wrapping_sub(num_globals) as u32,
+            (num_types as i32 - num_globals) as u32,
+            (num_types as i32 - num_globals) as u32,
             kIncludeNumericTypes,
             kExcludePackedTypes,
             kIncludeAllGenerics,
@@ -18895,7 +18852,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             kNoSuperType,
         );
         vector_ModuleTypeIndex::__Cr_push_back_T_7444b(&raw mut function_signatures, signature_index);
-        current_type_index = current_type_index.wrapping_add(1);
+        current_type_index += 1;
     }
     let mut functions = vector_WasmFunctionBuilder_ptr::new();
     let _functions = rt::guard(&raw mut functions);
@@ -18915,7 +18872,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
     let mut init_exprs = vector_WasmInitExpr::new();
     let _init_exprs = rt::guard(&raw mut init_exprs);
     vector_WasmInitExpr::__Cr_reserve_usize_4df19(&raw mut init_exprs, num_globals as usize);
-    vector_JsType::__Cr_reserve_usize_4df19(&raw mut mutable_globals, num_globals as usize);
+    vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut mutable_globals, num_globals as usize);
     let _cmp = CmpEQImpl_usize_i32(vector_ValueType::size(&raw const globals), num_globals);
     rt::check!(_cmp, V8_Fatal, c"globals.size() == num_globals");
     let mut mutabilities = DataRange::get_usize(module_range);
@@ -18927,7 +18884,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
         let init_expr =
             GenerateInitExpr(zone, module_range, builder, type_, &raw const struct_types, &raw const array_types, 0);
         vector_WasmInitExpr::__Cr_push_back_T_e0fab(&raw mut init_exprs, &raw const init_expr);
-        let mut buffer = Zone::AllocateVector::<i8>(zone, 8);
+        let mut buffer = Zone::internal_AllocateVector_usize_126_00eeb::<i8>(zone, 8);
         let len = SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"g%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExportedGlobal(
             builder,
@@ -18937,7 +18894,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len),
         );
         if mutability {
-            vector_JsType::__Cr_push_back_T_780bf(&raw mut mutable_globals, i as u8);
+            vector_JsType::__Cr_push_back_T_65ae3(&raw mut mutable_globals, i as u8);
         }
     }
     // Create functions containing the initializer of each global as its function
@@ -18948,7 +18905,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             f,
             vector_WasmInitExpr::op_index(&raw mut init_exprs, i as usize),
         );
-        let mut buffer = Zone::AllocateVector::<i8>(zone, 8);
+        let mut buffer = Zone::internal_AllocateVector_usize_126_00eeb::<i8>(zone, 8);
         let len = SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"f%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
     }
@@ -18995,8 +18952,8 @@ pub unsafe fn EmitDeoptAndReturnValues(
     }
     // Tail calls can only be emitted if the return types match.
     let same_returns = HasSameReturns(target_sig, WasmFunctionBuilder::signature(f));
-    let option_count = (same_returns as i32).wrapping_add(1).wrapping_mul(2) as usize;
-    match rt::rem(DataRange::get_u8(data) as usize, option_count) {
+    let option_count = ((same_returns as i32 + 1) * 2) as usize;
+    match DataRange::get_u8(data) as usize % option_count {
         0 => {
             // Emit call_ref.
             WasmFunctionBuilder::Emit(f, kExprTableGet);
@@ -19056,8 +19013,8 @@ pub unsafe fn EmitCallAndReturnValues(
     BodyGen::Generate_Vector_const_ValueType(gen_body, Signature::<ValueType>::parameters(callee_sig), data);
     // Tail calls can only be emitted if the return types match.
     let same_returns = HasSameReturns(callee_sig, WasmFunctionBuilder::signature(f));
-    let option_count = (same_returns as i32).wrapping_add(1).wrapping_mul(3) as usize;
-    match rt::rem(DataRange::get_u8(data) as usize, option_count) {
+    let option_count = ((same_returns as i32 + 1) * 3) as usize;
+    match DataRange::get_u8(data) as usize % option_count {
         0 => {
             WasmFunctionBuilder::EmitWithU32V(f, kExprCallFunction, callee_index);
         }
@@ -19140,14 +19097,14 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     let kMaxCallTargets: i32 = 5;
     let kMaxInlinees: i32 = 3;
     // We need at least 2 call targets to be able to trigger a deopt.
-    let num_call_targets: i32 = 2i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxCallTargets.wrapping_sub(1));
-    let num_inlinees = DataRange::get_u8(range) as i32 % kMaxInlinees.wrapping_add(1);
+    let num_call_targets: i32 = 2 + DataRange::get_u8(range) as i32 % (kMaxCallTargets - 1);
+    let num_inlinees = DataRange::get_u8(range) as i32 % (kMaxInlinees + 1);
     // 1 main function + x inlinees + x callees.
-    let num_functions = 1i32.wrapping_add(num_inlinees).wrapping_add(num_call_targets) as u8;
+    let num_functions = (1 + num_inlinees + num_call_targets) as u8;
     // 1 signature for all the callees, 1 signature for the main function +
     // 1 signature per inlinee.
-    let num_signatures = 2i32.wrapping_add(num_inlinees) as u8;
-    let num_structs = 1i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxStructs) as u8;
+    let num_signatures = (2 + num_inlinees) as u8;
+    let num_structs = (1 + DataRange::get_u8(range) as i32 % kMaxStructs) as u8;
     // In case of WasmGC expressions:
     // We always add two default array types with mutable i8 and i16 elements,
     // respectively.
@@ -19223,7 +19180,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     // to emit return calls.
     let use_same_return = DataRange::get_u8(range);
     for i in 0..num_inlinees {
-        if (use_same_return as i32 & 1i32.wrapping_shl(i as u32)) == 0 {
+        if (use_same_return as i32 & (1 << i)) == 0 {
             {
                 rt::temp!(t_2, vector_ValueType);
                 GenerateTypes(t_2.p(), options, range, num_types as u32);
@@ -19264,7 +19221,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         WasmModuleBuilder::ForceAddSignature(builder, main_sig, kIsFinal, kNoSuperType),
     );
     // This needs to be done after the signatures are added.
-    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(range) as i32 % kMaxExceptions);
+    let num_exceptions: i32 = 1 + DataRange::get_u8(range) as i32 % kMaxExceptions;
     ModuleGen::GenerateRandomExceptions(&raw mut gen_module, num_exceptions);
     let strings = ModuleGen::AddImportedStringImports(&raw mut gen_module);
     let mut types_fixer = TypesFixer::new();
@@ -19283,7 +19240,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             ),
         );
     }
-    let num_entries = num_call_targets.wrapping_add(num_inlinees) as u32;
+    let num_entries = (num_call_targets + num_inlinees) as u32;
     let use_table64 = DataRange::get_bool(range);
     let address_type: AddressType = if use_table64 { address_type::kI64 } else { address_type::kI32 };
     let table_index = WasmModuleBuilder::AddTable_ValueType_u32_u32_AddressType(
@@ -19335,7 +19292,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     );
     // Create inlinee bodies.
     for i in 0..num_inlinees {
-        let declared_func_index = i.wrapping_add(num_call_targets) as u32;
+        let declared_func_index = (i + num_call_targets) as u32;
         let f = *vector_WasmFunctionBuilder_ptr::op_index(&raw mut functions, declared_func_index as usize);
         let mut function_range = rt::room!(DataRange);
         DataRange::split(&raw mut function_range, range);
@@ -19374,7 +19331,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             }
         } else {
             // All other inlinees call the previous inlinee.
-            let callee_declared_index = declared_func_index.wrapping_sub(1);
+            let callee_declared_index = declared_func_index - 1;
             {
                 rt::temp!(t_6, BodyGen);
                 BodyGen::ctor(t_6.p(), gen_body);
@@ -19389,7 +19346,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             }
         }
         WasmFunctionBuilder::Emit(f, kExprEnd);
-        let mut buffer = Zone::AllocateVector::<i8>(zone, 32);
+        let mut buffer = Zone::internal_AllocateVector_usize_126_00eeb::<i8>(zone, 32);
         let mut len =
             SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"inlinee_%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
@@ -19440,7 +19397,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             }
         } else {
             // Otherwise call the "outer-most" inlinee.
-            let callee_declared_index = declared_func_index.wrapping_sub(1);
+            let callee_declared_index = declared_func_index - 1;
             {
                 rt::temp!(t_8, BodyGen);
                 BodyGen::ctor(t_8.p(), gen_body);
@@ -19497,7 +19454,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         BodyGen::InitializeNonDefaultableLocals(gen_body, &raw mut function_range);
         BodyGen::Generate_Vector_const_ValueType(gen_body, target_return_types, &raw mut function_range);
         WasmFunctionBuilder::Emit(f, kExprEnd);
-        let mut buffer = Zone::AllocateVector::<i8>(zone, 32);
+        let mut buffer = Zone::internal_AllocateVector_usize_126_00eeb::<i8>(zone, 32);
         let mut len =
             SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"callee_%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
@@ -19590,7 +19547,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: base_Vector_d161
         );
     }
     // Add exceptions.
-    let num_exceptions: i32 = 1i32.wrapping_add(DataRange::get_u8(module_range) as i32 % kMaxExceptions);
+    let num_exceptions: i32 = 1 + DataRange::get_u8(module_range) as i32 % kMaxExceptions;
     ModuleGen::GenerateRandomExceptions(&raw mut gen_module, num_exceptions);
     let strings: StringImports = rt::zeroed!(StringImports);
     let mut types_fixer = TypesFixer::new();
@@ -19626,8 +19583,8 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: base_Vector_d161
         &raw const types_fixer,
     );
     let _parts = rt::guard(&raw mut parts);
-    let globals = get_0_vector_ValueType_vector_u8(&raw mut parts);
-    let mutable_globals = get_1_vector_ValueType_vector_u8(&raw mut parts);
+    let globals = &raw mut parts.__base_.base___tuple_leaf_0_vector_ValueType_0.__value_;
+    let mutable_globals = &raw mut parts.__base_.base___tuple_leaf_1_vector_u8_0.__value_;
     // Add passive data segments.
     let num_data_segments = DataRange::get_u8(module_range) as i32 % kMaxPassiveDataSegments;
     for _ in 0..num_data_segments {
@@ -19643,7 +19600,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: base_Vector_d161
         // On the last function don't split the DataRange but just use the
         // existing DataRange.
         let mut function_range = rt::room!(DataRange);
-        if i != (num_functions as i32).wrapping_sub(1) {
+        if i != num_functions as i32 - 1 {
             DataRange::split(&raw mut function_range, &raw mut functions_range);
         } else {
             function_range = DataRange::new(&raw mut functions_range);

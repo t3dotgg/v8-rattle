@@ -129,7 +129,7 @@ pub unsafe fn RegisterHandlerData(
             size_of::<CodeProtectionInfoListEntry>().wrapping_mul(new_size.wrapping_sub(*gNumCodeObjects.p())),
         );
         for j in *gNumCodeObjects.p()..new_size {
-            (*(*gCodeObjects.p()).add(j)).next_free = j.wrapping_add(1);
+            (*(*gCodeObjects.p()).add(j)).next_free = j + 1;
         }
         *gNumCodeObjects.p() = new_size;
     }

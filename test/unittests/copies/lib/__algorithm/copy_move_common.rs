@@ -11,8 +11,9 @@
 use crate::experimental::fuzztests::modules_fuzztest::SourceModuleSpec;
 use crate::lib::__algorithm::copy::__copy_impl;
 use crate::lib::__algorithm::in_out_result::{
-    __in_out_result, __in_out_result_47f3, __in_out_result_48cd, __in_out_result_52a0, __in_out_result_710b,
-    __in_out_result_9b43, __in_out_result_bd83, __in_out_result_const_i8_ptr_88eb,
+    __in_out_result, __in_out_result_2c3e, __in_out_result_47f3, __in_out_result_48cd, __in_out_result_52a0,
+    __in_out_result_710b, __in_out_result_9b43, __in_out_result_bd83, __in_out_result_const_i8_ptr_88eb,
+    __in_out_result_const_u8_ptr_eb6d,
 };
 use crate::lib::__algorithm::move_::__move_impl__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_backward::__move_backward_impl__ClassicAlgPolicy;
@@ -28,6 +29,7 @@ use crate::lib::__algorithm::unwrap_range::{
 use crate::lib::__bit_reference::{__bit_iterator, __bit_iterator_vector_bool_0};
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr};
+use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::json::value::Value;
 use crate::lib::string::basic_string;
@@ -110,6 +112,24 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_25dd(
 }
 
 #[inline]
+pub unsafe fn __copy_move_unwrap_iters___copy_impl_c287(
+    __first: *const u8,
+    __last: *const u8,
+    __out_first: back_insert_iterator<vector_JsType>,
+) -> __in_out_result_const_u8_ptr_eb6d {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*const u8>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).call_const_u8_ptr_5ca6(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_4b333::<back_insert_iterator<vector_JsType>>(__out_first),
+    );
+    __in_out_result_const_u8_ptr_eb6d {
+        __in_: __Cr___rewrap_range_T_T_46_45445::<u8>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<back_insert_iterator<vector_JsType>>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_11ad(
     __first: *const NonTrivial_i32,
     __last: *const NonTrivial_i32,
@@ -178,6 +198,24 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_94f9(
     __in_out_result_52a0 {
         __in_: __Cr___rewrap_range_T_T_46_6ca5d::<DictionaryEntry<basic_string<i8>>>(__first, result.__in_),
         __out_: __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<basic_string<i8>>>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
+pub unsafe fn __copy_move_unwrap_iters___copy_impl_4066(
+    __first: __wrap_iter<*const DictionaryEntry<vector_JsType>>,
+    __last: __wrap_iter<*const DictionaryEntry<vector_JsType>>,
+    __out_first: *mut DictionaryEntry<vector_JsType>,
+) -> __in_out_result_2c3e {
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*const DictionaryEntry<vector_JsType>>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).call_b112(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<vector_JsType>>(__out_first),
+    );
+    __in_out_result_2c3e {
+        __in_: __Cr___rewrap_range_T_T_46_6ca5d::<DictionaryEntry<vector_JsType>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<vector_JsType>>(__out_first, result.__out_),
     }
 }
 

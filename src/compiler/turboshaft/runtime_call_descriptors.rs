@@ -6,13 +6,13 @@
 
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
-use crate::src::base::small_vector::SmallVector_OpIndex_8;
+use crate::src::base::small_vector::base_SmallVector_fb147;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag_0};
-use crate::src::compiler::turboshaft::index::{OptionalV, V, V_Number};
+use crate::src::compiler::turboshaft::index::{OpIndex, OptionalV, V, V_Number};
 use crate::src::compiler::turboshaft::operations::{EffectDimensions, OpEffects, TSCallDescriptor};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -1057,7 +1057,7 @@ impl runtime_Abort_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1068,11 +1068,11 @@ impl runtime_Abort_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1104,7 +1104,7 @@ impl runtime_BigIntUnaryOp_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1115,7 +1115,7 @@ impl runtime_BigIntUnaryOp_Arguments {
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_1(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
@@ -1179,7 +1179,7 @@ impl runtime_StackGuardWithGap_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1190,11 +1190,11 @@ impl runtime_StackGuardWithGap_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1256,7 +1256,7 @@ impl runtime_ReThrow_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1291,7 +1291,7 @@ impl runtime_StringCharCodeAt_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1302,18 +1302,18 @@ impl runtime_StringCharCodeAt_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_String_(
         this: *const Self,
         arg: V<String_>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
         Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_1(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
@@ -1324,11 +1324,11 @@ impl runtime_StringCharCodeAt_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Number(
         this: *const Self,
         arg: V_Number,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1358,7 +1358,7 @@ impl runtime_StringToUpperCaseIntl_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1369,11 +1369,11 @@ impl runtime_StringToUpperCaseIntl_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_String_(
         this: *const Self,
         arg: V<String_>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1403,7 +1403,7 @@ impl runtime_SymbolDescriptiveString_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1414,11 +1414,11 @@ impl runtime_SymbolDescriptiveString_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Symbol(
         this: *const Self,
         arg: V<Symbol>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1465,7 +1465,7 @@ impl runtime_TransitionElementsKind_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1476,18 +1476,18 @@ impl runtime_TransitionElementsKind_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_HeapObject(
         this: *const Self,
         arg: V<HeapObject>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
         Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_1(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
@@ -1498,11 +1498,11 @@ impl runtime_TransitionElementsKind_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Map(
         this: *const Self,
         arg: V<Map>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1532,7 +1532,7 @@ impl runtime_TryMigrateInstance_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1543,11 +1543,11 @@ impl runtime_TryMigrateInstance_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_HeapObject(
         this: *const Self,
         arg: V<HeapObject>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1577,7 +1577,7 @@ impl runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1588,11 +1588,11 @@ impl runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_HeapObject(
         this: *const Self,
         arg: V<HeapObject>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1622,7 +1622,7 @@ impl runtime_ThrowAccessedUninitializedVariable_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1633,11 +1633,11 @@ impl runtime_ThrowAccessedUninitializedVariable_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1684,7 +1684,7 @@ impl runtime_ThrowNotSuperConstructor_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1695,18 +1695,18 @@ impl runtime_ThrowNotSuperConstructor_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
         Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_1(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
@@ -1717,11 +1717,11 @@ impl runtime_ThrowNotSuperConstructor_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1782,7 +1782,7 @@ impl runtime_ThrowCalledNonCallable_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1793,11 +1793,11 @@ impl runtime_ThrowCalledNonCallable_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1848,7 +1848,7 @@ impl runtime_ThrowTypeError_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1858,7 +1858,7 @@ impl runtime_ThrowTypeError_Arguments {
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_1(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
@@ -1868,7 +1868,7 @@ impl runtime_ThrowTypeError_Arguments {
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_2(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
@@ -1878,7 +1878,7 @@ impl runtime_ThrowTypeError_Arguments {
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_3(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<3>,
     ) {
@@ -1914,7 +1914,7 @@ impl runtime_NewClosure_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1925,18 +1925,18 @@ impl runtime_NewClosure_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_SharedFunctionInfo(
         this: *const Self,
         arg: V<SharedFunctionInfo>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
         Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_1(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
@@ -1947,11 +1947,11 @@ impl runtime_NewClosure_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_FeedbackCell(
         this: *const Self,
         arg: V<FeedbackCell>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -1982,7 +1982,7 @@ impl runtime_HasInPrototypeChain_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -1993,18 +1993,18 @@ impl runtime_HasInPrototypeChain_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
         Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn CollectArguments_IndexTag_1(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
@@ -2015,11 +2015,11 @@ impl runtime_HasInPrototypeChain_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -2073,7 +2073,7 @@ impl runtime_ArrayIsArray_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -2084,11 +2084,11 @@ impl runtime_ArrayIsArray_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 
@@ -2120,7 +2120,7 @@ impl runtime_WasmExternConvertAny_Arguments {
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
@@ -2131,11 +2131,11 @@ impl runtime_WasmExternConvertAny_Arguments {
     pub unsafe fn CollectArgumentsImpl_V_Object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut SmallVector_OpIndex_8,
+        args: *mut base_SmallVector_fb147<OpIndex, 8>,
         p3: bool,
         p4: IndexTag_0,
     ) {
-        SmallVector_OpIndex_8::push_back(args, arg.base);
+        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
     }
 }
 

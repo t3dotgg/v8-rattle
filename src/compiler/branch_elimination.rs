@@ -5,7 +5,7 @@
 // From src/compiler/branch-elimination.cc, src/compiler/branch-elimination.h
 
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{SmallVector_Node_ptr_2, base_kInlineSize_be768};
+use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
 use crate::src::codegen::machine_type::machine_representation;
 use crate::src::compiler::common_operator::{
     BranchParametersOf, BranchSemantics, CommonOperatorBuilder, DeoptimizeParameters, DeoptimizeParametersOf,
@@ -104,8 +104,8 @@ impl BranchElimination {
         let condition = Node::InputAt(branch, 0);
         let semantics = BranchElimination_SimplifyBranchCondition_Lambda::call(&raw const SemanticsOf, branch);
         let graph = MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph);
-        rt::local!(phi_inputs, SmallVector_Node_ptr_2);
-        SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(phi_inputs);
+        rt::local!(phi_inputs, base_SmallVector_fb147<*mut Node, 2>);
+        <base_SmallVector_fb147<*mut Node, 2>>::ctor::<{ base_kInlineSize_be768 }>(phi_inputs);
         let _phi_inputs = rt::guard(phi_inputs);
         let inputs = Node::inputs(merge);
         let input_count = inputs.count();
@@ -132,12 +132,12 @@ impl BranchElimination {
             }
             let condition_value = branch_condition.is_true;
             if semantics == branch_semantics::kJS {
-                SmallVector_Node_ptr_2::emplace_back_TNode_Boolean(
+                <base_SmallVector_fb147<*mut Node, 2>>::emplace_back_TNode_Boolean(
                     phi_inputs,
                     &mut JSGraph::BooleanConstant(Self::jsgraph(this), condition_value),
                 );
             } else {
-                SmallVector_Node_ptr_2::base_emplace_back_T_219_b70d1(
+                <base_SmallVector_fb147<*mut Node, 2>>::base_emplace_back_T_219_b70d1(
                     phi_inputs,
                     &mut if condition_value {
                         TFGraph::NewNode(
@@ -160,7 +160,7 @@ impl BranchElimination {
             }
             i = i.wrapping_add(1);
         }
-        SmallVector_Node_ptr_2::base_emplace_back_T_219_b70d1(phi_inputs, &raw mut merge);
+        <base_SmallVector_fb147<*mut Node, 2>>::base_emplace_back_T_219_b70d1(phi_inputs, &raw mut merge);
         let new_phi = TFGraph::NewNode_i32(
             graph,
             CommonOperatorBuilder::Phi(
@@ -173,7 +173,7 @@ impl BranchElimination {
                 input_count,
             ),
             input_count.wrapping_add(1),
-            SmallVector_Node_ptr_2::at(phi_inputs, 0),
+            <base_SmallVector_fb147<*mut Node, 2>>::at(phi_inputs, 0),
             false,
         );
         // Replace the branch condition with the new phi.
@@ -254,7 +254,7 @@ impl BranchElimination {
         let merge_inputs = Node::inputs(merge);
         let predecessor0 = merge_inputs.op_index(0);
         let predecessor1 = merge_inputs.op_index(1);
-        let projections = Zone::AllocateArray::<*mut Node>(
+        let projections = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
             AdvancedReducerWithControlPathState::<BranchCondition, 0>::zone(
                 this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             ),

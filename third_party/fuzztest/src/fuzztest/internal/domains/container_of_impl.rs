@@ -82,7 +82,7 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_59c5, tuple_5bd2, tuple_ElementOfImplCorpusType_u8, tuple_d73d,
+    __Cr_tuple_39ed7, __Cr_tuple_5a701, tuple_59c5, tuple_5bd2, tuple_ElementOfImplCorpusType_u8, tuple_d73d,
     tuple_f893, tuple_string_CopyableAny, tuple_u8_ElementOfImplCorpusType,
 };
 use crate::lib::variant::{variant_37e9, variant_i8_ElementOfImplCorpusType};
@@ -92,7 +92,6 @@ use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::StrFormat_usize_usize;
 use crate::test_::unittests::copies::lib::tuple::__tuple_impl_2773;
 use crate::test_::unittests::copies::lib::variant::variant_09ab;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::InvalidArgumentError_string_void;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_068a;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl_SyntheticModuleKind;
@@ -101,7 +100,7 @@ use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::Fuz
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, Module, RecursionGroup, SubType, ValType};
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
-use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, StatusOr_i8, StatusOr_tuple_i8};
+use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, StatusOr_i8, StatusOr_tuple_i8, StatusOr_u8};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImpl_22b7, AggregateOfImpl_DriverActionSpec_3f17, AggregateOfImpl_EdgeSpec_1_4dbe,
@@ -109,9 +108,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::{
-    EraseRandomChunk, EraseRandomChunk_string, InsertRandomChunk, InsertRandomChunk_string_i8,
-    MemoryDictionaryMutation_string, MemoryDictionaryMutation_vector_i32, MemoryDictionaryMutation_vector_u16,
-    MemoryDictionaryMutation_vector_u8,
+    EraseRandomChunk, EraseRandomChunk_string, EraseRandomChunk_vector_u8, InsertRandomChunk,
+    InsertRandomChunk_string_i8, InsertRandomChunk_vector_u8_u8, MemoryDictionaryMutation_string,
+    MemoryDictionaryMutation_vector_i32, MemoryDictionaryMutation_vector_u16, MemoryDictionaryMutation_vector_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
@@ -354,11 +353,11 @@ impl ContainerOfImplBase_7ef9 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_tuple_string_CopyableAny::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -383,15 +382,15 @@ impl ContainerOfImplBase_7ef9 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_tuple_string_CopyableAny::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -403,10 +402,7 @@ impl ContainerOfImplBase_7ef9 {
         let can_change = list_tuple_string_CopyableAny::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -818,11 +814,11 @@ impl ContainerOfImplBase_9389 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_i32::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -845,15 +841,15 @@ impl ContainerOfImplBase_9389 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_i32::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -867,10 +863,7 @@ impl ContainerOfImplBase_9389 {
             && Self::internal_container_has_memory_dict_62fd1
             && can_change
             && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -1259,11 +1252,11 @@ impl ContainerOfImplBase_80f1 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 <basic_string<i8>>::__Cr_size_const_a6eef(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -1288,15 +1281,15 @@ impl ContainerOfImplBase_80f1 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         <basic_string<i8>>::__Cr_size_const_a6eef(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -1310,10 +1303,7 @@ impl ContainerOfImplBase_80f1 {
             && Self::internal_container_has_memory_dict_6515f
             && can_change
             && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -1637,11 +1627,11 @@ impl ContainerOfImplBase_1892 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 <basic_string<i8>>::__Cr_size_const_a6eef(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -1666,15 +1656,15 @@ impl ContainerOfImplBase_1892 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         <basic_string<i8>>::__Cr_size_const_a6eef(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -1688,10 +1678,7 @@ impl ContainerOfImplBase_1892 {
             && Self::internal_container_has_memory_dict_752b7
             && can_change
             && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -1999,11 +1986,11 @@ impl ContainerOfImplBase_69ee {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_CopyableAny::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -2028,15 +2015,15 @@ impl ContainerOfImplBase_69ee {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_CopyableAny::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -2048,10 +2035,7 @@ impl ContainerOfImplBase_69ee {
         let can_change = list_CopyableAny::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -2470,11 +2454,11 @@ impl ContainerOfImplBase_1da4 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 vector_i32::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -2497,15 +2481,15 @@ impl ContainerOfImplBase_1da4 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         vector_i32::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -2519,10 +2503,7 @@ impl ContainerOfImplBase_1da4 {
             && Self::internal_container_has_memory_dict_bab2f
             && can_change
             && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -2834,14 +2815,23 @@ impl ContainerOfImplBase_911b {
         (*this).min_size_ = (*p1).min_size_;
         (*this).max_size_ = (*p1).max_size_;
         (*this).validate_max_size_ = (*p1).validate_max_size_;
-        ContainerDictionary::<vector_JsType>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        ContainerDictionary::<vector_JsType>::ctor(&raw mut (*this).manual_dict_, &raw const (*p1).manual_dict_);
+        ContainerDictionary::<vector_JsType>::ctor_ContainerDictionary_vector_u8_ref(
+            &raw mut (*this).temporary_dict_,
+            &raw const (*p1).temporary_dict_,
+        );
+        ContainerDictionary::<vector_JsType>::ctor_ContainerDictionary_vector_u8_ref(
+            &raw mut (*this).manual_dict_,
+            &raw const (*p1).manual_dict_,
+        );
         __Cr_optional_function_fn_ec40c::__Cr_ctor_optional_function_fn_ref_9ff78(
             &raw mut (*this).manual_dict_provider_,
             &raw const (*p1).manual_dict_provider_,
         );
-        ContainerDictionary::<vector_JsType>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
-        optional_DictionaryEntry_vector_u8::__Cr_ctor_T_a4283(
+        ContainerDictionary::<vector_JsType>::ctor_ContainerDictionary_vector_u8_ref(
+            &raw mut (*this).permanent_dict_,
+            &raw const (*p1).permanent_dict_,
+        );
+        optional_DictionaryEntry_vector_u8::ctor_optional_DictionaryEntry_vector_u8_ref(
             &raw mut (*this).permanent_dict_candidate_,
             &raw const (*p1).permanent_dict_candidate_,
         );
@@ -2923,11 +2913,11 @@ impl ContainerOfImplBase_911b {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 vector_JsType::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -2952,15 +2942,15 @@ impl ContainerOfImplBase_911b {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         vector_JsType::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -2974,10 +2964,7 @@ impl ContainerOfImplBase_911b {
             && Self::internal_container_has_memory_dict_1801f
             && can_change
             && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -2986,7 +2973,7 @@ impl ContainerOfImplBase_911b {
             let is_3 = action == 0;
             action = action.wrapping_sub(1);
             if is_3 {
-                EraseRandomChunk::<u8>(val, prng, Self::min_size(this));
+                EraseRandomChunk_vector_u8(val, prng, Self::min_size(this));
                 return;
             }
         }
@@ -2995,7 +2982,7 @@ impl ContainerOfImplBase_911b {
             action = action.wrapping_sub(1);
             if is_4 {
                 let element_val = ArbitraryImpl::<u8>::internal_Init_BitGenRef_4a400(&raw mut (*this).inner_, prng);
-                InsertRandomChunk::<u8>(val, prng, Self::max_size(this), element_val);
+                InsertRandomChunk_vector_u8_u8(val, prng, Self::max_size(this), element_val);
                 return;
             }
         }
@@ -3036,7 +3023,7 @@ impl ContainerOfImplBase_911b {
             action = action.wrapping_sub(1);
             if is_6 {
                 rt::local!(old_val, vector_JsType);
-                vector_JsType::__Cr_ctor_T_b7b0f(old_val, val);
+                vector_JsType::__Cr_ctor_T_02379(old_val, val);
                 let _old_val = rt::guard(old_val);
                 let mut mutated = MemoryDictionaryMutation_vector_u8(
                     val,
@@ -3111,6 +3098,52 @@ impl ContainerOfImplBase_911b {
     }
 
     #[inline]
+    pub unsafe fn WithDictionary_Span_const_vector_u8(
+        this: *mut Self,
+        manual_dict: Span<vector_JsType>,
+    ) -> *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8 {
+        for entry in rt::each(manual_dict.begin(), manual_dict.end()) {
+            {
+                rt::temp!(t_1, LogMessageFatal);
+                if vector_JsType::size(entry) > Self::max_size(this) {
+                    ctor_i8_ptr_i32_i8_ptr(
+                        t_1.p(),
+                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
+                        260,
+                        c"entry.size() <= max_size()".as_ptr(),
+                    );
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<65>(
+                        LogMessage::InternalStream(t_1.live() as *mut LogMessage),
+                        rt::literal(b"At least one dictionary entry is larger than max container size.\0"),
+                    ));
+                }
+            }
+            {
+                rt::temp!(t_2, DictionaryEntry<vector_JsType>);
+                let v_3 = t_2.p();
+                (*v_3).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+                vector_JsType::__Cr_ctor_T_02379(&raw mut (*v_3).value, entry);
+                ContainerDictionary::<vector_JsType>::AddEntry(&raw mut (*this).manual_dict_, t_2.live());
+            }
+        }
+        Self::Self_(this)
+    }
+
+    #[inline]
+    pub unsafe fn GetValue_vector_u8_ref(ret: *mut vector_JsType, this: *const Self, value: *const vector_JsType) {
+        vector_JsType::__Cr_ctor_T_02379(ret, value);
+    }
+
+    #[inline]
+    pub unsafe fn FromValue_vector_u8_ref(
+        ret: *mut __Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>,
+        this: *const Self,
+        value: *const vector_JsType,
+    ) {
+        __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_ctor_vector_u8_ref_0_vector_u8_ref_389_f8178(ret, value);
+    }
+
+    #[inline]
     pub unsafe fn internal_ParseCorpus_IRObject_ref_const_31ec5(
         ret: *mut __Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>,
         this: *const Self,
@@ -3141,7 +3174,7 @@ impl ContainerOfImplBase_911b {
                 __Cr_optional_function_fn_ec40c::__Cr_op_deref_6c06b(&raw mut (*this).manual_dict_provider_),
             );
             let _manual_dict = rt::guard(&raw mut manual_dict);
-            Self::WithDictionary(
+            Self::WithDictionary_Span_const_vector_u8(
                 this,
                 <Span<vector_JsType>>::new_T_usize(
                     vector_vector_u8::data(&raw mut manual_dict),
@@ -3256,11 +3289,11 @@ impl ContainerOfImplBase_d4a7 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_tuple_i8::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -3285,15 +3318,15 @@ impl ContainerOfImplBase_d4a7 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_tuple_i8::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -3305,10 +3338,7 @@ impl ContainerOfImplBase_d4a7 {
         let can_change = list_tuple_i8::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -3375,7 +3405,7 @@ impl ContainerOfImplBase_d4a7 {
         let end_1 = list_tuple_i8::end_const(value);
         while __Cr_op_ne_T_T_7f2bb::<__Cr_tuple_39ed7<i8>>(begin_1, end_1) {
             let v = begin_1.op_deref();
-            vector_JsType::__Cr_insert_T_T_500a3(
+            vector_JsType::__Cr_insert_T_T_3760f(
                 ret,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
                 &mut internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_GetValue_tuple_i8_ref_const_da7f8(
@@ -3478,11 +3508,11 @@ impl ContainerOfImplBase_128c {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_ff33::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -3505,15 +3535,15 @@ impl ContainerOfImplBase_128c {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_ff33::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -3525,10 +3555,7 @@ impl ContainerOfImplBase_128c {
         let can_change = list_ff33::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -3591,7 +3618,7 @@ impl ContainerOfImplBase_128c {
         let end_1 = list_ff33::end_const(value);
         while __Cr_op_ne_T_T_7f2bb::<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>(begin_1, end_1) {
             let v = begin_1.op_deref();
-            vector_JsType::__Cr_insert_T_T_500a3(
+            vector_JsType::__Cr_insert_T_T_3760f(
                 ret,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
                 &mut MapImpl_Lambda_06ff::internal_GetValue_tuple_e895_ref_const_3e374(&raw const (*this).inner_, v),
@@ -3708,11 +3735,11 @@ impl ContainerOfImplBase_c3e7 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 vector_u16::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -3735,15 +3762,15 @@ impl ContainerOfImplBase_c3e7 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         vector_u16::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -3757,10 +3784,7 @@ impl ContainerOfImplBase_c3e7 {
             && Self::internal_container_has_memory_dict_b7d51
             && can_change
             && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -4040,11 +4064,11 @@ impl ContainerOfImplBase_4c38 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_tuple_i8::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -4069,15 +4093,15 @@ impl ContainerOfImplBase_4c38 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_tuple_i8::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -4089,10 +4113,7 @@ impl ContainerOfImplBase_4c38 {
         let can_change = list_tuple_i8::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -4262,11 +4283,11 @@ impl ContainerOfImplBase_0466 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_ff33::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -4289,15 +4310,15 @@ impl ContainerOfImplBase_0466 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_ff33::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -4309,10 +4330,7 @@ impl ContainerOfImplBase_0466 {
         let can_change = list_ff33::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -4485,11 +4503,11 @@ impl ContainerOfImplBase_2a4c {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_tuple_ElementOfImplCorpusType_u8::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -4514,15 +4532,15 @@ impl ContainerOfImplBase_2a4c {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_tuple_ElementOfImplCorpusType_u8::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -4534,10 +4552,7 @@ impl ContainerOfImplBase_2a4c {
         let can_change = list_tuple_ElementOfImplCorpusType_u8::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -4933,11 +4948,11 @@ impl ContainerOfImplBase_89a0 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_tuple_u8_ElementOfImplCorpusType::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -4962,15 +4977,15 @@ impl ContainerOfImplBase_89a0 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_tuple_u8_ElementOfImplCorpusType::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -4982,10 +4997,7 @@ impl ContainerOfImplBase_89a0 {
         let can_change = list_tuple_u8_ElementOfImplCorpusType::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -5381,11 +5393,11 @@ impl ContainerOfImplBase_db18 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_6dd3::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -5408,15 +5420,15 @@ impl ContainerOfImplBase_db18 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_6dd3::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -5428,10 +5440,7 @@ impl ContainerOfImplBase_db18 {
         let can_change = list_6dd3::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -5822,11 +5831,11 @@ impl ContainerOfImplBase_72c1 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_db77::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -5849,15 +5858,15 @@ impl ContainerOfImplBase_72c1 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_db77::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -5869,10 +5878,7 @@ impl ContainerOfImplBase_72c1 {
         let can_change = list_db77::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -6248,11 +6254,11 @@ impl ContainerOfImplBase_eb73 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_ElementOfImplCorpusType::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -6277,15 +6283,15 @@ impl ContainerOfImplBase_eb73 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_ElementOfImplCorpusType::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -6297,10 +6303,7 @@ impl ContainerOfImplBase_eb73 {
         let can_change = list_ElementOfImplCorpusType::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -6367,7 +6370,7 @@ impl ContainerOfImplBase_eb73 {
         let end_1 = list_ElementOfImplCorpusType::end_const(value);
         while __Cr_op_ne_T_T_7f2bb::<ElementOfImplCorpusType>(begin_1, end_1) {
             let v = begin_1.op_deref();
-            vector_JsType::__Cr_insert_T_T_500a3(
+            vector_JsType::__Cr_insert_T_T_3760f(
                 ret,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
                 &mut ElementOfImpl_SyntheticModuleKind::GetValue(&raw const (*this).inner_, *v),
@@ -6690,11 +6693,11 @@ impl ContainerOfImplBase_d0f4 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_CopyableAny::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -6719,15 +6722,15 @@ impl ContainerOfImplBase_d0f4 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_CopyableAny::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -6739,10 +6742,7 @@ impl ContainerOfImplBase_d0f4 {
         let can_change = list_CopyableAny::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -7136,11 +7136,11 @@ impl ContainerOfImplBase_806d {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_c801::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -7163,15 +7163,15 @@ impl ContainerOfImplBase_806d {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_c801::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -7183,10 +7183,7 @@ impl ContainerOfImplBase_806d {
         let can_change = list_c801::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -7560,11 +7557,11 @@ impl ContainerOfImplBase_4c63 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_CopyableAny::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -7589,15 +7586,15 @@ impl ContainerOfImplBase_4c63 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_CopyableAny::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -7609,10 +7606,7 @@ impl ContainerOfImplBase_4c63 {
         let can_change = list_CopyableAny::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -8003,11 +7997,11 @@ impl ContainerOfImplBase_7eda {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_24c3::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -8030,15 +8024,15 @@ impl ContainerOfImplBase_7eda {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_24c3::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -8050,10 +8044,7 @@ impl ContainerOfImplBase_7eda {
         let can_change = list_24c3::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -8429,11 +8420,11 @@ impl ContainerOfImplBase_3ae1 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_c7b7::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -8456,15 +8447,15 @@ impl ContainerOfImplBase_3ae1 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_c7b7::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -8476,10 +8467,7 @@ impl ContainerOfImplBase_3ae1 {
         let can_change = list_c7b7::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -8860,11 +8848,11 @@ impl ContainerOfImplBase_3040 {
                             LogMessage::op_shl_usize(
                                 LogMessage::op_shl_i8_array_ref::<6>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"Size ".as_ptr() as *const [i8; 6],
+                                    rt::literal(b"Size \0"),
                                 ),
                                 list_98dd::size(val),
                             ),
-                            c" is smaller than min size ".as_ptr() as *const [i8; 27],
+                            rt::literal(b" is smaller than min size \0"),
                         ),
                         Self::min_size(this),
                     ));
@@ -8887,15 +8875,15 @@ impl ContainerOfImplBase_3040 {
                                     LogMessage::op_shl_usize(
                                         LogMessage::op_shl_i8_array_ref::<6>(
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
-                                            c"Size ".as_ptr() as *const [i8; 6],
+                                            rt::literal(b"Size \0"),
                                         ),
                                         list_98dd::size(val),
                                     ),
-                                    c" is not between ".as_ptr() as *const [i8; 17],
+                                    rt::literal(b" is not between \0"),
                                 ),
                                 Self::min_size(this),
                             ),
-                            c" and ".as_ptr() as *const [i8; 6],
+                            rt::literal(b" and \0"),
                         ),
                         Self::max_size(this),
                     ));
@@ -8907,10 +8895,7 @@ impl ContainerOfImplBase_3040 {
         let can_change = list_98dd::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && container_has_memory_dict && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = (can_shrink as i32)
-            .wrapping_add(can_grow as i32)
-            .wrapping_add(can_change as i32)
-            .wrapping_add(can_use_memory_dict as i32);
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
             return;
         }
@@ -9265,7 +9250,7 @@ impl<InnerDomainT: Copy>
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<65>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"At least one dictionary entry is larger than max container size.".as_ptr() as *const [i8; 65],
+                        rt::literal(b"At least one dictionary entry is larger than max container size.\0"),
                     ));
                 }
             }
@@ -9372,13 +9357,13 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy, V: Copy, W: Copy>
                             LogMessage::op_shl_i8_array_ref::<14>(
                                 LogMessage::op_shl_i8_array_ref::<40>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                    rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                                 ),
-                                c"Minimal size ".as_ptr() as *const [i8; 14],
+                                rt::literal(b"Minimal size \0"),
                             ),
                             s,
                         ),
-                        c" cannot be larger than maximal size ".as_ptr() as *const [i8; 37],
+                        rt::literal(b" cannot be larger than maximal size \0"),
                     ),
                     *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut (*this).max_size_),
                 ));
@@ -9408,13 +9393,13 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy, V: Copy, W: Copy>
                             LogMessage::op_shl_i8_array_ref::<14>(
                                 LogMessage::op_shl_i8_array_ref::<40>(
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                                    c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
+                                    rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                                 ),
-                                c"Maximal size ".as_ptr() as *const [i8; 14],
+                                rt::literal(b"Maximal size \0"),
                             ),
                             s,
                         ),
-                        c" cannot be smaller than minimal size ".as_ptr() as *const [i8; 38],
+                        rt::literal(b" cannot be smaller than minimal size \0"),
                     ),
                     (*this).min_size_,
                 ));
@@ -9488,7 +9473,7 @@ impl<T: Copy, InnerDomainT: Copy>
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<65>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
-                        c"At least one dictionary entry is larger than max container size.".as_ptr() as *const [i8; 65],
+                        rt::literal(b"At least one dictionary entry is larger than max container size.\0"),
                     ));
                 }
             }
@@ -10253,7 +10238,7 @@ pub const kPermanentDictMaxSize: usize = 512;
 pub struct AssociativeContainerOfImpl<
     T,
     InnerDomain,
-    U = __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+    U = __Cr_tuple_5a701<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
 > {
     pub base: ContainerOfImplBase<
         AssociativeContainerOfImpl<T, InnerDomain, U>,
@@ -10497,7 +10482,7 @@ impl AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7> {
                 list_tuple_string_CopyableAny::__Cr_push_back_tuple_string_CopyableAny_ref_c2223(val, new_element);
                 return;
             } else {
-                failures_allowed = failures_allowed.wrapping_sub(1);
+                failures_allowed -= 1;
             }
         }
         // Give up and put the element back.
@@ -10723,7 +10708,7 @@ impl AssociativeContainerOfImpl_set_i32_InRangeImpl_i32 {
                 list_i32::__Cr_push_back_i32_ref_5a43b(val, &raw mut new_element);
                 return;
             } else {
-                failures_allowed = failures_allowed.wrapping_sub(1);
+                failures_allowed -= 1;
             }
         }
         // Give up and put the element back.
@@ -11583,7 +11568,7 @@ impl SequenceContainerOfImplBase_d233 {
             if __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                vector_JsType::__Cr_ctor_T_b7b0f(
+                vector_JsType::__Cr_ctor_T_02379(
                     ret,
                     __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_op_deref_6c06b(
                         &raw mut seed,
@@ -11596,7 +11581,7 @@ impl SequenceContainerOfImplBase_d233 {
         *ret = vector_JsType::new();
         let _val = rt::guard(ret);
         while vector_JsType::size(ret) < size {
-            vector_JsType::__Cr_insert_T_T_500a3(
+            vector_JsType::__Cr_insert_T_T_3760f(
                 ret,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
                 &mut ArbitraryImpl::<u8>::internal_Init_BitGenRef_4a400(&raw mut (*this).base.inner_, prng),
@@ -11666,7 +11651,7 @@ impl SequenceContainerOfImplBase_d233 {
         let mut val = vector_JsType::new();
         let _val = rt::guard(&raw mut val);
         while vector_JsType::size(&raw const val) < size {
-            let mut elem = rt::room!(StatusOr<u8, StatusOrData_u8>);
+            let mut elem = rt::room!(StatusOr_u8);
             DomainBase_ArbitraryImpl_u8_u8::InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_u8(
                 &raw mut elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_ArbitraryImpl_u8_u8,
@@ -11677,7 +11662,7 @@ impl SequenceContainerOfImplBase_d233 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr::<u8, StatusOrData_u8>::absl_ok_const_265d6(&raw const elem) {
+            if !StatusOr_u8::absl_ok_const_85209(&raw const elem) {
                 if vector_JsType::size(&raw const val)
                     >= ContainerOfImplBase_911b::min_size(this as *const ContainerOfImplBase_911b)
                 {
@@ -11686,15 +11671,15 @@ impl SequenceContainerOfImplBase_d233 {
                 }
                 {
                     rt::temp!(t_2, Status);
-                    StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_2.p(), &raw mut elem);
+                    StatusOr_u8::absl_status_667df(t_2.p(), &raw mut elem);
                     <StatusOr<vector_JsType>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
                 }
                 return;
             }
-            vector_JsType::__Cr_insert_T_T_500a3(
+            vector_JsType::__Cr_insert_T_T_3760f(
                 &raw mut val,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut val)),
-                OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut elem as *mut OperatorBase<u8>),
+                OperatorBase::<u8>::internal_statusor_op_deref_c126d(&raw mut elem as *mut OperatorBase<u8>),
             );
         }
         <StatusOr<vector_JsType>>::absl_ctor_T_442_8166d(ret, &raw mut val);

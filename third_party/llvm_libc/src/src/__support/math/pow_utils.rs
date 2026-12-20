@@ -192,7 +192,7 @@ pub static LOG2_R_DD: rt::Const<[NumberPair_f64; 128]> = rt::Const::new([
 /// value into the subnormal value.
 #[inline]
 pub unsafe fn ziv_test_denorm_0(hi: i32, mid: f64, lo: f64, mut err: f64, is_neg: bool) -> optional_f64 {
-    let scale_u = (hi.wrapping_add(2045) as usize).wrapping_shl(FPLayout_2::FRACTION_LEN as u32);
+    let scale_u = (hi.wrapping_add(2045) as usize) << FPLayout_2::FRACTION_LEN;
     let exp_scale = bit_cast::<usize, f64>(&raw const scale_u);
     let mid_hi = mid * exp_scale;
     let lo_scaled = lo * exp_scale;
@@ -521,7 +521,7 @@ pub unsafe fn is_exact_rounding_boundary(x: f64, y: f64, exact_m: *mut usize, ex
             return false;
         }
         // Check if m^(2^f) is an integer by taking repeated square roots -f times.
-        let count = f.wrapping_neg();
+        let count = -f;
         let mut cur = m;
         for _ in 0..count {
             let s: usize = rt::f64_to_usize(sqrt_f64_f64(cur as f64));

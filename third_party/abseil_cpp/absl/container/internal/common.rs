@@ -20,6 +20,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__utility::pair::{
     __Cr_pair_const_i32_GapMoveTargets_11e30, __Cr_pair_const_i32_GapMoveTargets_a75c9, pair,
 };
+use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::maglev::maglev_code_generator::{
     ParallelMoveResolver_GapMoveTargets, ParallelMoveResolver_Register_1_GapMoveTargets,
 };
@@ -38,33 +39,19 @@ use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_trait
 /// The node_handle concept from C++17.
 /// We specialize node_handle for sets and maps. node_handle_base holds the
 /// common API of both.
-#[repr(C, align(8))]
+#[repr(C)]
 #[derive(Clone, Copy)]
-pub struct node_handle_base<PolicyTraits, Alloc> {
-    pub alloc_: __Cr_optional_15d95<Alloc>,
-    pub pad_2: [u8; 6],
-    pub slot_space_: [u8; 48],
-    pub _of: std::marker::PhantomData<PolicyTraits>,
+pub struct node_handle_base<T> {
+    pub alloc_: __Cr_optional_15d95<allocator<pair<i32, T>>>,
+    pub slot_space_: rt::Room<map_slot_type<i32, T>>,
 }
 
-pub type node_handle_base_b413 = node_handle_base<
-    hash_policy_traits<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>,
-    allocator<__Cr_pair_const_i32_GapMoveTargets_a75c9>,
->;
-
-pub type node_handle_base_847a = node_handle_base<
-    hash_policy_traits<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4>,
-    allocator<__Cr_pair_const_i32_GapMoveTargets_11e30>,
->;
-
-impl<T: Copy> node_handle_base<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>> {
+impl<T: Copy> node_handle_base<T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
             alloc_: __Cr_optional_15d95::<allocator<pair<i32, T>>>::__Cr_new_0c043(),
-            pad_2: [0; 6],
-            slot_space_: [0; 48],
-            _of: std::marker::PhantomData,
+            slot_space_: rt::bit_cast([0u8; 48]),
         }
     }
 
@@ -87,12 +74,7 @@ impl<T: Copy> node_handle_base<hash_policy_traits<FlatHashMapPolicy<i32, T>>, al
     }
 }
 
-impl<T: Copy>
-    node_handle_base<
-        hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-    >
-{
+impl<T: Copy> node_handle_base<ParallelMoveResolver_GapMoveTargets<T>> {
     #[inline]
     pub unsafe fn container_internal_dtor_083ab(this: *mut Self) { Self::container_internal_destroy_b41dd(this); }
 
@@ -110,7 +92,7 @@ impl<T: Copy>
             __Cr_optional_15d95::<allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>>::__Cr_new_T_389_124fd(
                 a,
             );
-        (*this).slot_space_ = [0; 48];
+        *(&raw mut (*this).slot_space_ as *mut [u8; 48]) = [0; 48];
         common_policy_traits::<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>::transfer_allocator_pair_const_i32_GapMoveTargets_ptr(Self::alloc_(this), Self::slot(this), s);
     }
 
@@ -123,7 +105,7 @@ impl<T: Copy>
     }
 }
 
-impl node_handle_base<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets> {
+impl node_handle_base<ParallelMoveResolver_Register_1_GapMoveTargets> {
     #[inline]
     pub unsafe fn container_internal_dtor_9db6d(this: *mut Self) { Self::container_internal_destroy_77ef5(this); }
 
@@ -135,7 +117,7 @@ impl node_handle_base<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveT
         s: *mut map_slot_type<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
     ) {
         (*this).alloc_ = __Cr_optional_15d95::<allocator_pair_const_i32_GapMoveTargets>::__Cr_new_T_389_124fd(a);
-        (*this).slot_space_ = [0; 48];
+        *(&raw mut (*this).slot_space_ as *mut [u8; 48]) = [0; 48];
         common_policy_traits_afba::transfer_4c95(Self::alloc_(this), Self::slot(this), s);
     }
 
@@ -168,27 +150,18 @@ pub type node_handle_base_847a_transfer_tag_t = node_handle_base_transfer_tag_t<
 /// For maps.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct node_handle<Policy, Alloc> {
-    pub base: node_handle_base<hash_policy_traits<Policy>, Alloc>,
-    pub _of: std::marker::PhantomData<Policy>,
+pub struct node_handle<T> {
+    pub base: node_handle_base<T>,
 }
 
-pub type node_handle_fd18 = node_handle<
-    container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d,
-    allocator<__Cr_pair_const_i32_GapMoveTargets_a75c9>,
->;
-
-impl rt::Destroy for node_handle_fd18 {
+impl rt::Destroy for node_handle<ParallelMoveResolver_GapMoveTargets<Register>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut node_handle_fd18) { node_handle_fd18::container_internal_dtor_9a0f7(this) }
+    unsafe fn destroy(this: *mut node_handle<ParallelMoveResolver_GapMoveTargets<Register>>) {
+        node_handle::<ParallelMoveResolver_GapMoveTargets<Register>>::container_internal_dtor_9a0f7(this)
+    }
 }
 
-impl<T: Copy>
-    node_handle<
-        FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-        allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-    >
-{
+impl<T: Copy> node_handle<ParallelMoveResolver_GapMoveTargets<T>> {
     #[inline]
     pub unsafe fn container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_ca355(
         this: *mut Self,
@@ -199,45 +172,25 @@ impl<T: Copy>
         p2: allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
         p3: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
     ) {
-        node_handle_base::<
-            hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_bd841(
-            this as *mut node_handle_base<
-                hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-                allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-            >,
-            p1,
-            p2,
-            p3,
-        );
+        node_handle_base::<ParallelMoveResolver_GapMoveTargets<T>>::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_bd841(this as *mut node_handle_base<ParallelMoveResolver_GapMoveTargets<T>>, p1, p2, p3);
     }
 
     #[inline]
     pub unsafe fn container_internal_dtor_9a0f7(this: *mut Self) {
-        node_handle_base::<
-            hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >::container_internal_dtor_083ab(
-            this as *mut node_handle_base<
-                hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-                allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-            >,
+        node_handle_base::<ParallelMoveResolver_GapMoveTargets<T>>::container_internal_dtor_083ab(
+            this as *mut node_handle_base<ParallelMoveResolver_GapMoveTargets<T>>,
         );
     }
 }
 
-pub type node_handle_67ec = node_handle<
-    FlatHashMapPolicy<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
-    allocator_pair_const_i32_GapMoveTargets,
->;
-
-impl rt::Destroy for node_handle_67ec {
+impl rt::Destroy for node_handle<ParallelMoveResolver_Register_1_GapMoveTargets> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut node_handle_67ec) { node_handle_67ec::container_internal_dtor_63ea5(this) }
+    unsafe fn destroy(this: *mut node_handle<ParallelMoveResolver_Register_1_GapMoveTargets>) {
+        node_handle::<ParallelMoveResolver_Register_1_GapMoveTargets>::container_internal_dtor_63ea5(this)
+    }
 }
 
-impl node_handle_67ec {
+impl node_handle<ParallelMoveResolver_Register_1_GapMoveTargets> {
     #[inline]
     pub unsafe fn container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_81df5(
         this: *mut Self,
@@ -245,44 +198,33 @@ impl node_handle_67ec {
         p2: allocator_pair_const_i32_GapMoveTargets,
         p3: *mut map_slot_type<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
     ) {
-        node_handle_base::<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets>::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_6e055(this as *mut node_handle_base<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets>, p1, p2, p3);
+        node_handle_base::<ParallelMoveResolver_Register_1_GapMoveTargets>::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_6e055(this as *mut node_handle_base<ParallelMoveResolver_Register_1_GapMoveTargets>, p1, p2, p3);
     }
 
     #[inline]
     pub unsafe fn container_internal_dtor_63ea5(this: *mut Self) {
-        node_handle_base::<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets>::container_internal_dtor_9db6d(this as *mut node_handle_base<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets>);
+        node_handle_base::<ParallelMoveResolver_Register_1_GapMoveTargets>::container_internal_dtor_9db6d(
+            this as *mut node_handle_base<ParallelMoveResolver_Register_1_GapMoveTargets>,
+        );
     }
 }
 
-pub type node_handle_35d7 = node_handle<
-    container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4,
-    allocator<__Cr_pair_const_i32_GapMoveTargets_11e30>,
->;
-
-impl rt::Destroy for node_handle_35d7 {
+impl rt::Destroy for node_handle<ParallelMoveResolver_GapMoveTargets<XMMRegister>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut node_handle_35d7) { node_handle_35d7::container_internal_dtor_9a0f7(this) }
+    unsafe fn destroy(this: *mut node_handle<ParallelMoveResolver_GapMoveTargets<XMMRegister>>) {
+        node_handle::<ParallelMoveResolver_GapMoveTargets<XMMRegister>>::container_internal_dtor_9a0f7(this)
+    }
 }
 
-impl<T: Copy> node_handle<FlatHashMapPolicy<i32, T>, allocator<pair<i32, T>>> {
+impl<T: Copy> node_handle<T> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            base: node_handle_base::<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>::new(),
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn new() -> Self { Self { base: node_handle_base::<T>::new() } }
 
     #[inline]
     pub unsafe fn mapped(this: *const Self) -> *mut T {
         hash_policy_traits::<FlatHashMapPolicy<i32, T>>::value(
             common_policy_traits::<FlatHashMapPolicy<i32, T>>::container_internal_element_T_85_aed8b(
-                node_handle_base::<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>::slot(
-                    this as *const node_handle_base<
-                        hash_policy_traits<FlatHashMapPolicy<i32, T>>,
-                        allocator<pair<i32, T>>,
-                    >,
-                ),
+                node_handle_base::<T>::slot(this as *const node_handle_base<T>),
             ),
         )
     }
@@ -298,44 +240,19 @@ pub struct CommonAccess {
 impl CommonAccess {
     #[inline]
     pub unsafe fn Transfer<T: Copy>(
-        ret: *mut node_handle<
-            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >,
+        ret: *mut node_handle<ParallelMoveResolver_GapMoveTargets<T>>,
         args: allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
         args_2: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
     ) {
-        node_handle::<
-            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        >::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_ca355(
-            ret,
-            node_handle_base_transfer_tag_t::<
-                hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-                allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-            > {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-            args,
-            args_2,
-        );
+        node_handle::<ParallelMoveResolver_GapMoveTargets<T>>::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_ca355(ret, node_handle_base_transfer_tag_t::<hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>, allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>> { _empty: 0, _of: std::marker::PhantomData }, args, args_2);
     }
 
     #[inline]
     pub unsafe fn Transfer_0987(
-        ret: *mut node_handle_67ec,
+        ret: *mut node_handle<ParallelMoveResolver_Register_1_GapMoveTargets>,
         args: allocator_pair_const_i32_GapMoveTargets,
         args_2: *mut map_slot_type<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
     ) {
-        node_handle_67ec::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_81df5(
-            ret,
-            node_handle_base_transfer_tag_t::<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-            args,
-            args_2,
-        );
+        node_handle::<ParallelMoveResolver_Register_1_GapMoveTargets>::container_internal_ctor_transfer_tag_t_allocator_pair_const_i32_GapMove_81df5(ret, node_handle_base_transfer_tag_t::<hash_policy_traits_815f, allocator_pair_const_i32_GapMoveTargets> { _empty: 0, _of: std::marker::PhantomData }, args, args_2);
     }
 }

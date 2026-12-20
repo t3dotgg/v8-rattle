@@ -651,7 +651,7 @@ impl TryCatchNestedTest {
             TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             TryCatch::SetVerbose(try_catch, true);
-            Self::TryCatchNested1Helper(this, depth.wrapping_sub(1));
+            Self::TryCatchNested1Helper(this, depth - 1);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
@@ -708,7 +708,7 @@ impl TryCatchNestedTest {
             TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             TryCatch::SetVerbose(try_catch, true);
-            Self::TryCatchNested2Helper(this, depth.wrapping_sub(1));
+            Self::TryCatchNested2Helper(this, depth - 1);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),

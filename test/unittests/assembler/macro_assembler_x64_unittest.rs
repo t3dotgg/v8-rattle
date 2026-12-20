@@ -769,7 +769,7 @@ impl MacroAssemblerX64Test_SmiMove_Test {
         TestMoveSmi(masm, &raw mut exit, 13, Smi::FromInt(-256));
         TestMoveSmi(masm, &raw mut exit, 14, Smi::FromInt(-257));
         TestMoveSmi(masm, &raw mut exit, 15, Smi::FromInt(-0xFFFF + 1));
-        TestMoveSmi(masm, &raw mut exit, 16, Smi::FromInt(0xFFFFi32.wrapping_neg()));
+        TestMoveSmi(masm, &raw mut exit, 16, Smi::FromInt(-0xFFFF));
         TestMoveSmi(masm, &raw mut exit, 17, Smi::FromInt(-0xFFFF - 1));
         TestMoveSmi(masm, &raw mut exit, 18, Smi::FromInt(Smi::kMinValue));
         Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax); // Success.
@@ -1144,7 +1144,7 @@ impl MacroAssemblerX64Test_SmiTag_Test {
             MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(Smi::kMinValue).base.ptr() as isize);
             Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, target, rdx);
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-            i = i.wrapping_add(1);
+            i += 1;
         }
         Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax); // Success.
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
@@ -1365,7 +1365,7 @@ pub unsafe fn TestSmiIndex(masm: *mut MacroAssembler, exit: *mut Label, id: i32,
             c"index.reg == rcx || index.reg == rdx"
         );
         Assembler::shlq_Register(masm as *mut Assembler, index.reg, Immediate::new(index.scale as i32));
-        MacroAssembler::Move_Register_isize(masm, r8, (x as isize).wrapping_shl(i as u32));
+        MacroAssembler::Move_Register_isize(masm, r8, (x as isize) << i);
         Assembler::cmpq_Register_Register(masm as *mut Assembler, index.reg, r8);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -1373,7 +1373,7 @@ pub unsafe fn TestSmiIndex(masm: *mut MacroAssembler, exit: *mut Label, id: i32,
         index = MacroAssembler::SmiToIndex(masm, rcx, rcx, i);
         rt::check!(index.reg.base.op_eq(rcx.base), V8_Fatal, c"index.reg == rcx");
         Assembler::shlq_Register(masm as *mut Assembler, rcx, Immediate::new(index.scale as i32));
-        MacroAssembler::Move_Register_isize(masm, r8, (x as isize).wrapping_shl(i as u32));
+        MacroAssembler::Move_Register_isize(masm, r8, (x as isize) << i);
         Assembler::cmpq_Register_Register(masm as *mut Assembler, rcx, r8);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -1730,7 +1730,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(data, [u32; 256]);
         for i in 0..256u32 {
-            *(data as *mut u32).offset(i as isize) = i.wrapping_mul(0x01010101);
+            *(data as *mut u32).offset(i as isize) = i * 0x01010101;
         }
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handles = rt::scoped(HandleScope::new(isolate));
@@ -5396,7 +5396,7 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
                 *(&raw mut left as *mut f64).offset(i as isize) =
                     *__Cr_array_b7f31::<f64, 8>::op_index_const(arr, i as usize);
                 *(&raw mut right as *mut f64).offset(i as isize) =
-                    *__Cr_array_b7f31::<f64, 8>::op_index_const(arr, i.wrapping_add(4) as usize);
+                    *__Cr_array_b7f31::<f64, 8>::op_index_const(arr, (i + 4) as usize);
             }
             GeneratedCode_i32_f64_ptr_f64_ptr_f64_ptr::Call_f64_ptr(
                 &raw mut f,
@@ -5588,7 +5588,7 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
                 *(&raw mut left as *mut f64).offset(i as isize) =
                     *__Cr_array_b7f31::<f64, 8>::op_index_const(arr, i as usize);
                 *(&raw mut right as *mut f64).offset(i as isize) =
-                    *__Cr_array_b7f31::<f64, 8>::op_index_const(arr, i.wrapping_add(4) as usize);
+                    *__Cr_array_b7f31::<f64, 8>::op_index_const(arr, (i + 4) as usize);
             }
             GeneratedCode_i32_f64_ptr_f64_ptr_f64_ptr::Call_f64_ptr(
                 &raw mut f,
@@ -5822,7 +5822,7 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
             for i in 0..8i32 {
                 *(left as *mut f32).offset(i as isize) = *__Cr_array_b7f31::<f32, 16>::op_index_const(arr, i as usize);
                 *(right as *mut f32).offset(i as isize) =
-                    *__Cr_array_b7f31::<f32, 16>::op_index_const(arr, i.wrapping_add(8) as usize);
+                    *__Cr_array_b7f31::<f32, 16>::op_index_const(arr, (i + 8) as usize);
             }
             GeneratedCode_i32_f32_ptr_f32_ptr_f32_ptr::Call_f32_ptr(
                 &raw mut f,
@@ -6053,7 +6053,7 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
             for i in 0..8i32 {
                 *(left as *mut f32).offset(i as isize) = *__Cr_array_b7f31::<f32, 16>::op_index_const(arr, i as usize);
                 *(right as *mut f32).offset(i as isize) =
-                    *__Cr_array_b7f31::<f32, 16>::op_index_const(arr, i.wrapping_add(8) as usize);
+                    *__Cr_array_b7f31::<f32, 16>::op_index_const(arr, (i + 8) as usize);
             }
             GeneratedCode_i32_f32_ptr_f32_ptr_f32_ptr::Call_f32_ptr(
                 &raw mut f,
@@ -6236,7 +6236,7 @@ impl MacroAssemblerX64Test_I16x8ExtMulHighI8x16SWithDstAliasingSrc2_Test {
             for i in 0..16i32 {
                 *(left as *mut i8).offset(i as isize) = *__Cr_array_b7f31::<i8, 32>::op_index_const(arr, i as usize);
                 *(right as *mut i8).offset(i as isize) =
-                    *__Cr_array_b7f31::<i8, 32>::op_index_const(arr, i.wrapping_add(16) as usize);
+                    *__Cr_array_b7f31::<i8, 32>::op_index_const(arr, (i + 16) as usize);
             }
             GeneratedCode_i32_i8_ptr_i8_ptr_i16_ptr::Call_i8_ptr(
                 &raw mut f,
@@ -6246,8 +6246,8 @@ impl MacroAssemblerX64Test_I16x8ExtMulHighI8x16SWithDstAliasingSrc2_Test {
             );
             for i in 0..8i32 {
                 let _cmp = CmpEQImpl_i16_i16(
-                    (*(left as *mut i8).offset(i.wrapping_add(8) as isize) as i16)
-                        .wrapping_mul(*(right as *mut i8).offset(i.wrapping_add(8) as isize) as i16),
+                    (*(left as *mut i8).offset((i + 8) as isize) as i16)
+                        .wrapping_mul(*(right as *mut i8).offset((i + 8) as isize) as i16),
                     *(output as *mut i16).offset(i as isize),
                 );
                 rt::check!(_cmp, V8_Fatal, c"static_cast<int16_t>(left[i + 8] * right[i + 8]) == output[i]");
@@ -6375,8 +6375,8 @@ pub unsafe fn RunExtMulTest_i32_isize_fn(isolate: *mut Isolate, expected_op: Opt
             let lane_x = x as usize & mask;
             let lane_y = y as usize & mask;
             for i in 0..(kSimd128Size as usize / size_of::<i32>()) as i32 / 2 {
-                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<i32>()).wrapping_mul(i as usize) as u32);
-                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<i32>()).wrapping_mul(i as usize) as u32);
+                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<i32>() * i as usize) as u32);
+                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<i32>() * i as usize) as u32);
             }
             left[1] = left[0];
             right[1] = right[0];
@@ -6482,8 +6482,8 @@ pub unsafe fn RunExtMulTest_i16_i32_fn(isolate: *mut Isolate, expected_op: Optio
             let lane_x = x as usize & mask;
             let lane_y = y as usize & mask;
             for i in 0..(kSimd128Size as usize / size_of::<i16>()) as i32 / 2 {
-                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<i16>()).wrapping_mul(i as usize) as u32);
-                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<i16>()).wrapping_mul(i as usize) as u32);
+                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<i16>() * i as usize) as u32);
+                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<i16>() * i as usize) as u32);
             }
             left[1] = left[0];
             right[1] = right[0];
@@ -6589,8 +6589,8 @@ pub unsafe fn RunExtMulTest_i8_i16_fn(isolate: *mut Isolate, expected_op: Option
             let lane_x = x as usize & mask;
             let lane_y = y as usize & mask;
             for i in 0..(kSimd128Size as usize / size_of::<i8>()) as i32 / 2 {
-                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<i8>()).wrapping_mul(i as usize) as u32);
-                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<i8>()).wrapping_mul(i as usize) as u32);
+                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<i8>() * i as usize) as u32);
+                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<i8>() * i as usize) as u32);
             }
             left[1] = left[0];
             right[1] = right[0];
@@ -6696,8 +6696,8 @@ pub unsafe fn RunExtMulTest_u8_u16_fn(isolate: *mut Isolate, expected_op: Option
             let lane_x = x as usize & mask;
             let lane_y = y as usize & mask;
             for i in 0..(kSimd128Size as usize / size_of::<u8>()) as i32 / 2 {
-                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<u8>()).wrapping_mul(i as usize) as u32);
-                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<u8>()).wrapping_mul(i as usize) as u32);
+                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<u8>() * i as usize) as u32);
+                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<u8>() * i as usize) as u32);
             }
             left[1] = left[0];
             right[1] = right[0];
@@ -6803,8 +6803,8 @@ pub unsafe fn RunExtMulTest_u32_usize_fn(isolate: *mut Isolate, expected_op: Opt
             let lane_x = x as usize & mask;
             let lane_y = y as usize & mask;
             for i in 0..(kSimd128Size as usize / size_of::<u32>()) as i32 / 2 {
-                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<u32>()).wrapping_mul(i as usize) as u32);
-                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<u32>()).wrapping_mul(i as usize) as u32);
+                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<u32>() * i as usize) as u32);
+                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<u32>() * i as usize) as u32);
             }
             left[1] = left[0];
             right[1] = right[0];
@@ -6910,8 +6910,8 @@ pub unsafe fn RunExtMulTest_u16_u32_fn(isolate: *mut Isolate, expected_op: Optio
             let lane_x = x as usize & mask;
             let lane_y = y as usize & mask;
             for i in 0..(kSimd128Size as usize / size_of::<u16>()) as i32 / 2 {
-                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<u16>()).wrapping_mul(i as usize) as u32);
-                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<u16>()).wrapping_mul(i as usize) as u32);
+                left[0] = left[0] | lane_x.wrapping_shl((8 * size_of::<u16>() * i as usize) as u32);
+                right[0] = right[0] | lane_y.wrapping_shl((8 * size_of::<u16>() * i as usize) as u32);
             }
             left[1] = left[0];
             right[1] = right[0];
@@ -7562,13 +7562,11 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16S_Test {
             }
             GeneratedCode_i32_i16_ptr_i32_ptr::Call_i16_ptr(&raw mut f, input as *mut i16, output as *mut i32);
             for i in 0..8i32 {
-                let _cmp =
-                    base_CmpEQImpl_T_T_424_52daf(
-                        *(output as *mut i32).offset(i as isize),
-                        (*(input as *mut i16).offset(2i32.wrapping_mul(i) as isize) as i32).wrapping_add(
-                            *(input as *mut i16).offset(2i32.wrapping_mul(i).wrapping_add(1) as isize) as i32,
-                        ),
-                    );
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                    *(output as *mut i32).offset(i as isize),
+                    *(input as *mut i16).offset((2 * i) as isize) as i32
+                        + *(input as *mut i16).offset((2 * i + 1) as isize) as i32,
+                );
                 rt::check!(_cmp, V8_Fatal, c"output[i] == (int32_t)(input[2 * i] + input[2 * i + 1])");
             }
         }
@@ -7760,8 +7758,8 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32S_Test {
             for i in 0..16i32 {
                 let _cmp = CmpEQImpl_i16_i16(
                     *(output as *mut i16).offset(i as isize),
-                    (*(input as *mut i8).offset(2i32.wrapping_mul(i) as isize) as i16)
-                        .wrapping_add(*(input as *mut i8).offset(2i32.wrapping_mul(i).wrapping_add(1) as isize) as i16),
+                    (*(input as *mut i8).offset((2 * i) as isize) as i16)
+                        .wrapping_add(*(input as *mut i8).offset((2 * i + 1) as isize) as i16),
                 );
                 rt::check!(_cmp, V8_Fatal, c"output[i] == (int16_t)(input[2 * i] + input[2 * i + 1])");
             }
@@ -7939,13 +7937,11 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16U_Test {
             }
             GeneratedCode_i32_u16_ptr_u32_ptr::Call_u16_ptr_u32_ptr(&raw mut f, input as *mut u16, output as *mut u32);
             for i in 0..8i32 {
-                let _cmp =
-                    base_CmpEQImpl_T_T_424_88ed3(
-                        *(output as *mut u32).offset(i as isize),
-                        (*(input as *mut u16).offset(2i32.wrapping_mul(i) as isize) as u32).wrapping_add(
-                            *(input as *mut u16).offset(2i32.wrapping_mul(i).wrapping_add(1) as isize) as u32,
-                        ),
-                    );
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                    *(output as *mut u32).offset(i as isize),
+                    (*(input as *mut u16).offset((2 * i) as isize) as u32)
+                        .wrapping_add(*(input as *mut u16).offset((2 * i + 1) as isize) as u32),
+                );
                 rt::check!(_cmp, V8_Fatal, c"output[i] == (uint32_t)(input[2 * i] + input[2 * i + 1])");
             }
         }
@@ -8131,8 +8127,8 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32U_Test {
             for i in 0..16i32 {
                 let _cmp = base_CmpEQImpl_T_T_424_eb435(
                     *(output as *mut u16).offset(i as isize),
-                    (*(input as *mut u8).offset(2i32.wrapping_mul(i) as isize) as u16)
-                        .wrapping_add(*(input as *mut u8).offset(2i32.wrapping_mul(i).wrapping_add(1) as isize) as u16),
+                    (*(input as *mut u8).offset((2 * i) as isize) as u16)
+                        .wrapping_add(*(input as *mut u8).offset((2 * i + 1) as isize) as u16),
                 );
                 rt::check!(_cmp, V8_Fatal, c"output[i] == (uint16_t)(input[2 * i] + input[2 * i + 1])");
             }
@@ -9726,7 +9722,7 @@ impl MacroAssemblerX64Test_I8x16ShrS_SignReplication_7_Test_TestBody_Lambda {
             },
         );
         let mut input: [i8; 16] = [1, -2, 127, -128, 0, -1, 42, -42, 10, -20, 30, -40, 50, -60, 70, -80];
-        let mut output: [i8; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut output: [i8; 16] = [0; 16];
         GeneratedCode_i32_i8_ptr_i8_ptr::Call_i8_ptr_i8_ptr(
             &raw mut f,
             &raw mut input as *mut i8,
@@ -10341,7 +10337,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                 TestingAssemblerBuffer::start(this_54),
             );
             let mut input: [u32; 4] = [0x12345678, 0x9ABCDEF0, 0x13579BDF, 0x2468ACE0];
-            let mut output: [u32; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            let mut output: [u32; 16] = [0; 16];
             GeneratedCode_void_const_u32_ptr_u32_ptr::Call_u32_ptr(
                 &raw mut f,
                 &raw mut input as *const u32,

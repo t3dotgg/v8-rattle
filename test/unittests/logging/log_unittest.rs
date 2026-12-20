@@ -309,7 +309,7 @@ impl ScopedLoggerInitializer {
             if all_terms_found {
                 return i;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         usize::MAX
     }
@@ -344,7 +344,7 @@ impl ScopedLoggerInitializer {
                             i
                         ))),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 rt::printf(c" -- mismatch\n".as_ptr(), rt::va!());
                 rt::printf(c"Log contents:\n".as_ptr(), rt::va!());
@@ -357,11 +357,11 @@ impl ScopedLoggerInitializer {
                             start
                         ))),
                     );
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 return false;
             }
-            start = next.wrapping_add(1); // Skip the found line.
+            start = next + 1; // Skip the found line.
         }
         true
     }
@@ -411,7 +411,7 @@ impl ScopedLoggerInitializer {
             rt::local!(columns, vector_string);
             Split(columns, current_line, b',' as i8);
             let _columns = rt::guard(columns);
-            current = current.wrapping_add(1); // Skip the found line.
+            current += 1; // Skip the found line.
             // TODO(crbug.com/v8/8084): These two continue lines should really be
             // errors. But on Windows the log is sometimes mysteriously cut off at the
             // end. If the cut-off point happens to fall in the address field, the
@@ -796,7 +796,7 @@ impl TestWithIsolate_Issue23768_Test {
         // Script needs to have a name in order to trigger InitLineEnds execution.
         let origin = String_::NewFromUtf8Literal_i8_array_ref::<17, 17>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"issue-23768-test".as_ptr() as *const [i8; 17],
+            rt::literal(b"issue-23768-test\0"),
             new_string_type::kNormal,
         );
         let evil_script = TestWithIsolate::CompileWithOrigin(this as *mut TestWithIsolate, source, origin, false);
@@ -3031,8 +3031,8 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                         <basic_string<i8>>::ctor_0(t_2.p(), c"f1".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     }),
-                    1i32.wrapping_add(if (*v8_flags.p()).stress_background_compile.to_bool() { 1 } else { 0 })
-                        .wrapping_add(if (*v8_flags.p()).always_sparkplug.to_bool() { 1 } else { 0 }),
+                    1 + if (*v8_flags.p()).stress_background_compile.to_bool() { 1 } else { 0 }
+                        + if (*v8_flags.p()).always_sparkplug.to_bool() { 1 } else { 0 },
                 )
             };
             rt::check!(_cmp, V8_Fatal, c"code_event_handler.CountLines(\"Function\", \"f1\") == 1 + (i::v8_flags.stress_background_compile ? 1 : 0) + (i::v8_flags.always_sparkplug ? 1 : 0)");
@@ -3045,8 +3045,8 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                         <basic_string<i8>>::ctor_0(t_4.p(), c"f2".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     }),
-                    1i32.wrapping_add(if (*v8_flags.p()).stress_background_compile.to_bool() { 1 } else { 0 })
-                        .wrapping_add(if (*v8_flags.p()).always_sparkplug.to_bool() { 1 } else { 0 }),
+                    1 + if (*v8_flags.p()).stress_background_compile.to_bool() { 1 } else { 0 }
+                        + if (*v8_flags.p()).always_sparkplug.to_bool() { 1 } else { 0 },
                 )
             };
             rt::check!(_cmp, V8_Fatal, c"code_event_handler.CountLines(\"Function\", \"f2\") == 1 + (i::v8_flags.stress_background_compile ? 1 : 0) + (i::v8_flags.always_sparkplug ? 1 : 0)");
@@ -4267,7 +4267,7 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                 let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
                 let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    c"console".as_ptr() as *const [i8; 8],
+                    rt::literal(b"console\0"),
                     new_string_type::kInternalized,
                 );
                 let context = Isolate::GetCurrentContext(TestWithIsolate::isolate(this as *const TestWithIsolate));

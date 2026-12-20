@@ -5,7 +5,7 @@
 // From src/compiler/backend/block-position.cc, src/compiler/backend/block-position.h
 
 use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_RpoNumber_8633};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__utility::pair::pair;
 use crate::lib::set::set_RpoNumber;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::backend::instruction::{InstructionBlock, InstructionSequence, RpoNumber};
@@ -61,16 +61,14 @@ impl BlockPositionNumberer {
             'next: {
                 let index = *__tree_const_iterator_RpoNumber_8633::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let block = Self::InstructionBlockAt(this, index) as *const InstructionBlock;
-                let mut parts = Self::GetBestSuccessor(this, block, visited);
-                let succ = __Cr_get_T_610_8d36b::<*const InstructionBlock, usize>(&raw mut parts);
-                let succ_count = __Cr_get_T_610_04e97::<*const InstructionBlock, usize>(&raw mut parts);
-                if (*succ).is_null() {
+                let pair { first: succ, second: succ_count } = Self::GetBestSuccessor(this, block, visited);
+                if succ.is_null() {
                     break 'next;
                 }
                 //  We dont miss succ with zero count.
-                if *succ_count > best_execution_count || best_succ.is_null() {
-                    best_execution_count = *succ_count;
-                    best_succ = *succ;
+                if succ_count > best_execution_count || best_succ.is_null() {
+                    best_execution_count = succ_count;
+                    best_succ = succ;
                 }
             }
             __tree_const_iterator_RpoNumber_8633::op_inc(&raw mut begin_1);
@@ -94,7 +92,7 @@ impl BlockPositionNumberer {
             while !next.is_null() {
                 rt::check!(index < ZoneVector::<i32>::size(ret), V8_Fatal, c"index < block_permutation.size()");
                 let v_1 = index;
-                index = v_1.wrapping_add(1);
+                index += 1;
                 *ZoneVector::<i32>::op_index(ret, v_1) = InstructionBlock::rpo_number(next).ToInt();
                 set_RpoNumber::__Cr_insert_RpoNumber_ref_458c2(visited, &mut InstructionBlock::rpo_number(next));
                 let result = Self::GetBestSuccessor(this, next, visited);

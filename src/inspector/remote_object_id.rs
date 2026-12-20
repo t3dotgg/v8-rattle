@@ -55,7 +55,7 @@ impl RemoteObjectIdBase {
         if !ok {
             return false;
         }
-        firstDotPos = firstDotPos.wrapping_add(1);
+        firstDotPos += 1;
         let mut secondDotPos = String16::find(objectId, dot, firstDotPos);
         if secondDotPos == String16::kNotFound {
             return false;
@@ -68,7 +68,7 @@ impl RemoteObjectIdBase {
         if !ok {
             return false;
         }
-        secondDotPos = secondDotPos.wrapping_add(1);
+        secondDotPos += 1;
         let id: i32 = {
             rt::temp!(t_3, String16);
             String16::substring(t_3.p(), objectId, secondDotPos, (2147483647u32 * 2 + 1) as usize);

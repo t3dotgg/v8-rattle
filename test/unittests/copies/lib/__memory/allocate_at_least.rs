@@ -33,5 +33,5 @@ pub unsafe fn __allocate_at_least_ZoneIntAllocator_cccf(
     __alloc: *mut ZoneAllocator<i32>,
     __n: usize,
 ) -> __allocation_result<*mut i32> {
-    __allocation_result::<*mut i32>::new(ZoneAllocator::<i32>::allocate(__alloc, __n), __n)
+    __allocation_result::<*mut i32>::new(ZoneAllocator::<i32>::internal_allocate_usize_bbc71(__alloc, __n), __n)
 }

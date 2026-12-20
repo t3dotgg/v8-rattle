@@ -13,12 +13,20 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::string::basic_string;
+#[cfg(feature = "v8")]
+use crate::src::base::small_vector::base_SmallVector_fb147;
+#[cfg(feature = "v8")]
+use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler_ScheduleGraphNode;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct back_insert_iterator<_Container> {
     pub container: *mut _Container,
 }
+
+#[cfg(feature = "v8")]
+pub type back_insert_iterator_bf2d =
+    back_insert_iterator<base_SmallVector_fb147<*mut InstructionScheduler_ScheduleGraphNode, 8>>;
 
 impl<_Container: Copy> back_insert_iterator<_Container> {
     #[inline]
@@ -40,9 +48,19 @@ impl back_insert_iterator<basic_string<i8>> {
 }
 
 impl<T: Copy> back_insert_iterator<__Cr_vector_a38e9<T, allocator<T>>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __Cr_op_assign_T_6d237(this: *mut Self, __value: T) -> *mut Self
+    where
+        __Cr___split_buffer_03b59<T>: rt::Destroy,
+    {
+        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_push_back_T_6a5d9((*this).container, __value);
+        this
+    }
+
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, __value: T) -> *mut Self
+    pub unsafe fn __Cr_op_assign_T_6d661(this: *mut Self, __value: T) -> *mut Self
     where
         __Cr___split_buffer_03b59<T>: rt::Destroy,
     {

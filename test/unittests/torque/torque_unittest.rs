@@ -86,6 +86,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo, TempDir,
 };
 use crate::third_party::libc__::src::src::string::to_string_i32;
+use rt::offset_of;
 
 /// This is a simplified version of the basic Torque type definitions.
 /// Some class types are replaced by abstact types to keep it self-contained and
@@ -710,7 +711,7 @@ impl Torque_TypeNamingConventionLintError_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<6>(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
+                HasSubstr::<6>(t_2.p(), rt::literal(b"\"foo\"\0"));
                 t_2.live()
             });
         }
@@ -819,7 +820,7 @@ impl Torque_StructNamingConventionLintError_Test {
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_1.p(), c"\n    struct foo {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<6>(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
+                HasSubstr::<6>(t_2.p(), rt::literal(b"\"foo\"\0"));
                 t_2.live()
             });
         }
@@ -1145,7 +1146,7 @@ impl Torque_ConditionalFields_Test {
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_2.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(TRUE_FOR_TESTING) a: int8;\n    @if(FALSE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(FALSE_FOR_TESTING) e: int8;\n    @ifnot(TRUE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                HasSubstr::<8>(t_3.p(), c"aligned".as_ptr() as *const [i8; 8]);
+                HasSubstr::<8>(t_3.p(), rt::literal(b"aligned\0"));
                 t_3.live()
             });
         }
@@ -1261,10 +1262,7 @@ impl Torque_ConstexprLetBindingDoesNotCrash_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<48>(
-                    t_2.p(),
-                    c"Use 'const' instead of 'let' for variable 'foo'".as_ptr() as *const [i8; 48],
-                );
+                HasSubstr::<48>(t_2.p(), rt::literal(b"Use 'const' instead of 'let' for variable 'foo'\0"));
                 t_2.live()
             });
         }
@@ -1376,7 +1374,7 @@ impl Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test {
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<65>(
                     t_2.p(),
-                    c"Cannot find non-constexpr type corresponding to constexpr kValue".as_ptr() as *const [i8; 65],
+                    rt::literal(b"Cannot find non-constexpr type corresponding to constexpr kValue\0"),
                 );
                 t_2.live()
             });
@@ -1493,7 +1491,7 @@ impl Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<12>(t_2.p(), c"Lexer Error".as_ptr() as *const [i8; 12]);
+                HasSubstr::<12>(t_2.p(), rt::literal(b"Lexer Error\0"));
                 t_2.live()
             });
         }
@@ -1607,7 +1605,7 @@ impl Torque_UnusedLetBindingLintError_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<28>(t_2.p(), c"Variable 'x' is never used.".as_ptr() as *const [i8; 28]);
+                HasSubstr::<28>(t_2.p(), rt::literal(b"Variable 'x' is never used.\0"));
                 t_2.live()
             });
         }
@@ -1837,7 +1835,7 @@ impl Torque_UsingUnderscorePrefixedIdentifierError_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<25>(t_2.p(), c"Trying to reference '_x'".as_ptr() as *const [i8; 25]);
+                HasSubstr::<25>(t_2.p(), rt::literal(b"Trying to reference '_x'\0"));
                 t_2.live()
             });
         }
@@ -1953,7 +1951,7 @@ impl Torque_UnusedArgumentLintError_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<28>(t_2.p(), c"Variable 'x' is never used.".as_ptr() as *const [i8; 28]);
+                HasSubstr::<28>(t_2.p(), rt::literal(b"Variable 'x' is never used.\0"));
                 t_2.live()
             });
         }
@@ -2180,7 +2178,7 @@ impl Torque_UnusedLabelLintError_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<27>(t_2.p(), c"Label 'Bar' is never used.".as_ptr() as *const [i8; 27]);
+                HasSubstr::<27>(t_2.p(), rt::literal(b"Label 'Bar' is never used.\0"));
                 t_2.live()
             });
         }
@@ -2627,7 +2625,7 @@ impl Torque_ImportNonExistentFile_Test {
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_1.p(), c"import \"foo/bar.tq\"".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<29>(t_2.p(), c"File 'foo/bar.tq' not found.".as_ptr() as *const [i8; 29]);
+                HasSubstr::<29>(t_2.p(), rt::literal(b"File 'foo/bar.tq' not found.\0"));
                 t_2.live()
             });
         }
@@ -2743,7 +2741,7 @@ impl Torque_LetShouldBeConstLintError_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<35>(t_2.p(), c"Variable 'x' is never assigned to.".as_ptr() as *const [i8; 35]);
+                HasSubstr::<35>(t_2.p(), rt::literal(b"Variable 'x' is never assigned to.\0"));
                 t_2.live()
             });
         }
@@ -2967,7 +2965,7 @@ impl Torque_GenericAbstractType_Test {
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_2.p(), c"\n    type Foo<T: type> extends HeapObject;\n    macro F1<T: type>(x: Foo<T>): void {}\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1<HeapObject>(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                HasSubstr::<30>(t_3.p(), c"cannot find suitable callable".as_ptr() as *const [i8; 30]);
+                HasSubstr::<30>(t_3.p(), rt::literal(b"cannot find suitable callable\0"));
                 t_3.live()
             });
         }
@@ -2976,7 +2974,7 @@ impl Torque_GenericAbstractType_Test {
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_4.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(Foo<HeapObject>): void;\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                HasSubstr::<30>(t_5.p(), c"cannot find suitable callable".as_ptr() as *const [i8; 30]);
+                HasSubstr::<30>(t_5.p(), rt::literal(b"cannot find suitable callable\0"));
                 t_5.live()
             });
         }
@@ -3413,7 +3411,7 @@ impl Torque_Enums_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                HasSubstr::<21>(t_3.p(), c"unexpected token \"}\"".as_ptr() as *const [i8; 21]);
+                HasSubstr::<21>(t_3.p(), rt::literal(b"unexpected token \"}\"\0"));
                 t_3.live()
             });
         }
@@ -3743,7 +3741,7 @@ impl Torque_ConstClassFields_Test {
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                HasSubstr::<29>(t_3.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
+                HasSubstr::<29>(t_3.p(), rt::literal(b"cannot assign to const value\0"));
                 t_3.live()
             });
         }
@@ -3757,7 +3755,7 @@ impl Torque_ConstClassFields_Test {
             rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_5.p(), c"\n    class Foo extends HeapObject {\n      const s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_5.live(), {
-                HasSubstr::<29>(t_6.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
+                HasSubstr::<29>(t_6.p(), rt::literal(b"cannot assign to const value\0"));
                 t_6.live()
             });
         }
@@ -3766,7 +3764,7 @@ impl Torque_ConstClassFields_Test {
             rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_7.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_7.live(), {
-                HasSubstr::<29>(t_8.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
+                HasSubstr::<29>(t_8.p(), rt::literal(b"cannot assign to const value\0"));
                 t_8.live()
             });
         }
@@ -3881,7 +3879,7 @@ impl Torque_References_Test {
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<69>(
                     t_3.p(),
-                    c"cannot use expression of type const &int32 as a value of type &int32".as_ptr() as *const [i8; 69],
+                    rt::literal(b"cannot use expression of type const &int32 as a value of type &int32\0"),
                 );
                 t_3.live()
             });
@@ -3891,7 +3889,7 @@ impl Torque_References_Test {
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      *constRefX = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                HasSubstr::<29>(t_5.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
+                HasSubstr::<29>(t_5.p(), rt::literal(b"cannot assign to const value\0"));
                 t_5.live()
             });
         }
@@ -4001,7 +3999,7 @@ impl Torque_CatchFirstHandler_Test {
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<63>(
                     t_2.p(),
-                    c"catch handler always has to be first, before any label handler".as_ptr() as *const [i8; 63],
+                    rt::literal(b"catch handler always has to be first, before any label handler\0"),
                 );
                 t_2.live()
             });
@@ -4114,7 +4112,7 @@ impl Torque_OverlappingBitFieldInitializers_Test {
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), source);
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<36>(t_2.p(), c"Overlapping bitfield initializer: b".as_ptr() as *const [i8; 36]);
+                HasSubstr::<36>(t_2.p(), rt::literal(b"Overlapping bitfield initializer: b\0"));
                 t_2.live()
             });
         }
@@ -4397,7 +4395,7 @@ impl Torque_FieldAccessOnNonClassType_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<4>(t_2.p(), c"map".as_ptr() as *const [i8; 4]);
+                HasSubstr::<4>(t_2.p(), rt::literal(b"map\0"));
                 t_2.live()
             });
         }
@@ -4511,7 +4509,7 @@ impl Torque_UnusedImplicit_Test {
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_2.p(), c"\n    macro Test1(implicit c: Smi)(_a: Object): Smi { return c; }\n    @export\n    macro Test2(b: Smi): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                HasSubstr::<99>(t_3.p(), c"undefined expression of type Smi: the implicit parameter 'c' is not defined when invoking Test1 at".as_ptr() as *const [i8; 99]);
+                HasSubstr::<99>(t_3.p(), rt::literal(b"undefined expression of type Smi: the implicit parameter 'c' is not defined when invoking Test1 at\0"));
                 t_3.live()
             });
         }
@@ -4520,7 +4518,7 @@ impl Torque_UnusedImplicit_Test {
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_4.p(), c"\n    extern macro Test3(implicit c: Smi)(Object): Smi;\n    @export\n    macro Test4(b: Smi): void { Test3(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                HasSubstr::<141>(t_5.p(), c"unititialized implicit parameters can only be passed to Torque-defined macros: the implicit parameter 'c' is not defined when invoking Test3".as_ptr() as *const [i8; 141]);
+                HasSubstr::<141>(t_5.p(), rt::literal(b"unititialized implicit parameters can only be passed to Torque-defined macros: the implicit parameter 'c' is not defined when invoking Test3\0"));
                 t_5.live()
             });
         }
@@ -4534,7 +4532,7 @@ impl Torque_UnusedImplicit_Test {
             rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_7.p(), c"\n    macro Test6<T: type>(_o: T): T;\n    macro Test6<T: type>(implicit c: T)(_o: T): T {\n      return c;\n    }\n    macro Test7<T: type>(o: T): Smi;\n    Test7<Smi>(o: Smi): Smi { return Test6<Smi>(o); }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_7.live(), {
-                HasSubstr::<102>(t_8.p(), c"\nambiguous callable : \n  Test6(Smi)\ncandidates are:\n  Test6(Smi): Smi\n  Test6(implicit Smi)(Smi): Smi".as_ptr() as *const [i8; 102]);
+                HasSubstr::<102>(t_8.p(), rt::literal(b"\nambiguous callable : \n  Test6(Smi)\ncandidates are:\n  Test6(Smi): Smi\n  Test6(implicit Smi)(Smi): Smi\0"));
                 t_8.live()
             });
         }
@@ -4649,7 +4647,7 @@ impl Torque_ImplicitTemplateParameterInference_Test {
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_2.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Smi)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                HasSubstr::<19>(t_3.p(), c"ambiguous callable".as_ptr() as *const [i8; 19]);
+                HasSubstr::<19>(t_3.p(), rt::literal(b"ambiguous callable\0"));
                 t_3.live()
             });
         }
@@ -4658,7 +4656,7 @@ impl Torque_ImplicitTemplateParameterInference_Test {
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_4.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Map)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                HasSubstr::<19>(t_5.p(), c"ambiguous callable".as_ptr() as *const [i8; 19]);
+                HasSubstr::<19>(t_5.p(), rt::literal(b"ambiguous callable\0"));
                 t_5.live()
             });
         }
@@ -4766,10 +4764,7 @@ impl Torque_BuiltinReturnsNever_Test {
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_1.p(), c"builtin Never(): never {}".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                HasSubstr::<59>(
-                    t_2.p(),
-                    c"control reaches end of builtin, expected return of a value".as_ptr() as *const [i8; 59],
-                );
+                HasSubstr::<59>(t_2.p(), rt::literal(b"control reaches end of builtin, expected return of a value\0"));
                 t_2.live()
             });
         }
@@ -4782,10 +4777,7 @@ impl Torque_BuiltinReturnsNever_Test {
                 rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_3.live(), {
-                HasSubstr::<53>(
-                    t_4.p(),
-                    c"cannot return from a function with return type never".as_ptr() as *const [i8; 53],
-                );
+                HasSubstr::<53>(t_4.p(), rt::literal(b"cannot return from a function with return type never\0"));
                 t_4.live()
             });
         }
@@ -4794,7 +4786,7 @@ impl Torque_BuiltinReturnsNever_Test {
             rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
             <basic_string<i8>>::ctor_0(t_5.p(), c"\n    extern macro Throw(): never;\n    builtin Never(): never {\n      Throw();\n    }\n    builtin CallsNever(): Smi {\n      Never();\n      return 1;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_5.live(), {
-                HasSubstr::<40>(t_6.p(), c"statement after non-returning statement".as_ptr() as *const [i8; 40]);
+                HasSubstr::<40>(t_6.p(), rt::literal(b"statement after non-returning statement\0"));
                 t_6.live()
             });
         }
@@ -4893,7 +4885,7 @@ pub unsafe fn TestConfig(ret: *mut basic_string<i8>) {
                                     op_shl_char_traits_i8_i8_ptr(
                                         ostream::op_shl_i32(
                                             op_shl_char_traits_i8_i8_ptr(
-                                                (s as *mut u8).add(16) as *mut ostream,
+                                                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                                 c"\"config\": {\"tagged_size\": ".as_ptr(),
                                             ),
                                             kTaggedSize,
@@ -4948,16 +4940,16 @@ pub unsafe fn TestLayoutJson(
     let _s = rt::guard(s);
     {
         rt::temp!(t_1, basic_string<i8>);
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": ".as_ptr()), schema_version), c", ".as_ptr()), {
+        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{\"schema_version\": ".as_ptr()), schema_version), c", ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
-        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestLayout\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"".as_ptr()), type_a), c"\"}}".as_ptr());
+        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestLayout\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3 * t), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"".as_ptr()), type_a), c"\"}}".as_ptr());
     }
     if !type_override_a.is_null() {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    (s as *mut u8).add(16) as *mut ostream,
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c", \"annotations\": [{\"name\": \"V8_TQ_TYPE\", \"arg\": \"".as_ptr(),
                 ),
                 type_override_a,
@@ -4975,13 +4967,13 @@ pub unsafe fn TestLayoutJson(
                                 ostream::op_shl_usize(
                                     op_shl_char_traits_i8_i8_ptr(
                                         op_shl_char_traits_i8_i8_ptr(
-                                            (s as *mut u8).add(16) as *mut ostream,
+                                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"}, ".as_ptr(),
                                         ),
                                         c"{\"cpp_name\": \"b_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": "
                                             .as_ptr(),
                                     ),
-                                    2usize.wrapping_mul(t).wrapping_add(offset_b_delta),
+                                    (2 * t).wrapping_add(offset_b_delta),
                                 ),
                                 c", \"size\": ".as_ptr(),
                             ),
@@ -6791,7 +6783,7 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
                 rt::temp!(t_7, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_6, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_6.p(), {
-                    HasSubstr::<7>(t_7.p(), c"a: Smi".as_ptr() as *const [i8; 7]);
+                    HasSubstr::<7>(t_7.p(), rt::literal(b"a: Smi\0"));
                     t_7.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_6.live(), c"mismatches[0]".as_ptr(), vector_string::op_index(&raw mut mismatches, 0));
@@ -6820,7 +6812,7 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
                 rt::temp!(t_12, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_11, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_11.p(), {
-                    HasSubstr::<14>(t_12.p(), c"a: HeapObject".as_ptr() as *const [i8; 14]);
+                    HasSubstr::<14>(t_12.p(), rt::literal(b"a: HeapObject\0"));
                     t_12.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_11.live(), c"mismatches[0]".as_ptr(), vector_string::op_index(&raw mut mismatches, 0));
@@ -6849,7 +6841,7 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
                 rt::temp!(t_17, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_16, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_16.p(), {
-                    HasSubstr::<7>(t_17.p(), c"b: Map".as_ptr() as *const [i8; 7]);
+                    HasSubstr::<7>(t_17.p(), rt::literal(b"b: Map\0"));
                     t_17.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_16.live(), c"mismatches[1]".as_ptr(), vector_string::op_index(&raw mut mismatches, 1));
@@ -6878,7 +6870,7 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
                 rt::temp!(t_22, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_21, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_21.p(), {
-                    HasSubstr::<7>(t_22.p(), c"b: Smi".as_ptr() as *const [i8; 7]);
+                    HasSubstr::<7>(t_22.p(), rt::literal(b"b: Smi\0"));
                     t_22.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_21.live(), c"mismatches[1]".as_ptr(), vector_string::op_index(&raw mut mismatches, 1));
@@ -6981,16 +6973,16 @@ pub unsafe fn TestTailJson(ret: *mut basic_string<i8>, length_field: *const i8, 
     let _s = rt::guard(s);
     {
         rt::temp!(t_1, basic_string<i8>);
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
+        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
-        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestBlob\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"length_\", \"cpp_type\": \"TaggedMember<Smi>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_CONST\"}]}], ".as_ptr()), c"\"tail\": {\"cpp_name\": \"flexible_array_member_data_\", ".as_ptr()), c"\"cpp_element_type\": \"uint8_t\", ".as_ptr()), c"\"offset\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"element_size\": 1, ".as_ptr()), c"\"element_storage\": {\"kind\": \"int\", \"width\": 1, \"signed\": false}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_NAME\", \"arg\": \"bytes\"}]}, ".as_ptr()), c"\"annotations\": [".as_ptr());
+        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestBlob\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2 * t), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"length_\", \"cpp_type\": \"TaggedMember<Smi>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_CONST\"}]}], ".as_ptr()), c"\"tail\": {\"cpp_name\": \"flexible_array_member_data_\", ".as_ptr()), c"\"cpp_element_type\": \"uint8_t\", ".as_ptr()), c"\"offset\": ".as_ptr()), 2 * t), c", \"element_size\": 1, ".as_ptr()), c"\"element_storage\": {\"kind\": \"int\", \"width\": 1, \"signed\": false}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_NAME\", \"arg\": \"bytes\"}]}, ".as_ptr()), c"\"annotations\": [".as_ptr());
     }
     if !length_field.is_null() {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    (s as *mut u8).add(16) as *mut ostream,
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"{\"name\": \"V8_TQ_TAIL_LENGTH\", \"arg\": \"".as_ptr(),
                 ),
                 length_field,
@@ -7000,11 +6992,20 @@ pub unsafe fn TestTailJson(ret: *mut basic_string<i8>, length_field: *const i8, 
     }
     if no_tail {
         if !length_field.is_null() {
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
+            op_shl_char_traits_i8_i8_ptr(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c", ".as_ptr(),
+            );
         }
-        op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"name\": \"V8_TQ_NO_TAIL\"}".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(
+            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            c"{\"name\": \"V8_TQ_NO_TAIL\"}".as_ptr(),
+        );
     }
-    op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"]}]}".as_ptr());
+    op_shl_char_traits_i8_i8_ptr(
+        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        c"]}]}".as_ptr(),
+    );
     stringstream::str__const(ret, s);
 }
 
@@ -7020,10 +7021,10 @@ pub unsafe fn TestNamedExtentJson(ret: *mut basic_string<i8>) {
     let _s = rt::guard(s);
     {
         rt::temp!(t_1, basic_string<i8>);
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
+        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
-        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestExtent\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, \"array_extent\": 2, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_EXTENT_NAME\", ".as_ptr()), c"\"arg\": \"kTestExtent\"}]}]}]}".as_ptr());
+        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestExtent\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3 * t), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2 * t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, \"array_extent\": 2, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_EXTENT_NAME\", ".as_ptr()), c"\"arg\": \"kTestExtent\"}]}]}]}".as_ptr());
     }
     stringstream::str__const(ret, s);
 }
@@ -7085,7 +7086,11 @@ pub unsafe fn TestScalarJson(
                                                                     op_shl_char_traits_i8_i8_ptr(
                                                                         op_shl_i8_char_traits_i8_allocator_i8(
                                                                             op_shl_char_traits_i8_i8_ptr(
-                                                                                (s as *mut u8).add(16) as *mut ostream,
+                                                                                (s as *mut u8).add(offset_of!(
+                                                                                    stringstream,
+                                                                                    vptr_16
+                                                                                ))
+                                                                                    as *mut ostream,
                                                                                 c"{\"schema_version\": 1, ".as_ptr(),
                                                                             ),
                                                                             {
@@ -7129,11 +7134,17 @@ pub unsafe fn TestScalarJson(
     }
     if !annotations.is_null() {
         op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c", \"annotations\": ".as_ptr()),
+            op_shl_char_traits_i8_i8_ptr(
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                c", \"annotations\": ".as_ptr(),
+            ),
             annotations,
         );
     }
-    op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"}]}]}".as_ptr());
+    op_shl_char_traits_i8_i8_ptr(
+        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        c"}]}]}".as_ptr(),
+    );
     stringstream::str__const(ret, s);
 }
 
@@ -8749,7 +8760,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                 rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_7.p(), {
-                    HasSubstr::<24>(t_8.p(), c"unexpected end of input".as_ptr() as *const [i8; 24]);
+                    HasSubstr::<24>(t_8.p(), rt::literal(b"unexpected end of input\0"));
                     t_8.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_7.live(), c"message.message".as_ptr(), &raw const (*message).message);
@@ -8832,7 +8843,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                     (*__Cr_optional_15d95::<SourcePosition>::__Cr_op_arrow_const_ae4a1(&raw const (*message).position))
                         .source,
                 ),
-                c"src/objects/test-layout.h".as_ptr() as *const [i8; 26],
+                rt::literal(b"src/objects/test-layout.h\0"),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9030,7 +9041,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                 rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_7.p(), {
-                    HasSubstr::<24>(t_8.p(), c"unexpected end of input".as_ptr() as *const [i8; 24]);
+                    HasSubstr::<24>(t_8.p(), rt::literal(b"unexpected end of input\0"));
                     t_8.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_7.live(), c"message.message".as_ptr(), &raw const (*message).message);
@@ -9109,7 +9120,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                 rt::temp!(t_17, PolymorphicMatcher<EndsWithMatcher_string>);
                 rt::temp!(t_16, PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>>);
                 MakePredicateFormatterFromMatcher_2cd2(t_16.p(), {
-                    EndsWith::<4>(t_17.p(), c".tq".as_ptr() as *const [i8; 4]);
+                    EndsWith::<4>(t_17.p(), rt::literal(b".tq\0"));
                     t_17.live()
                 });
                 PredicateFormatterFromMatcher::<PolymorphicMatcher<EndsWithMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_23844(&raw mut gtest_ar, t_16.live(), c"SourceFileMap::PathFromV8Root(message.position->source)".as_ptr(), SourceFileMap::PathFromV8Root((*__Cr_optional_15d95::<SourcePosition>::__Cr_op_arrow_const_ae4a1(&raw const (*message).position)).source));
@@ -12046,16 +12057,16 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
             rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((json as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
+            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((json as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
                 TestConfig(t_1.p());
                 t_1.live()
-            }), c"\"classes\": [".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestBase\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", \"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t.wrapping_add(1)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"value_\", \"offset\": ".as_ptr()), t), c", \"size\": 1, \"storage\": ".as_ptr()), {
+            }), c"\"classes\": [".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestBase\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", \"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t + 1), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"value_\", \"offset\": ".as_ptr()), t), c", \"size\": 1, \"storage\": ".as_ptr()), {
                 TestBitFieldStorage(t_2.p(), {
                     <basic_string<i8>>::ctor_0(t_3.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
-            }), c"}]}, ".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestScalar\", ".as_ptr()), c"\"base\": \"v8::internal::TestBase\", \"base_size\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": ".as_ptr()), t.wrapping_add(2)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"other_\", \"offset\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": 1, \"storage\": {\"kind\": \"int\", \"width\": 1, ".as_ptr()), c"\"signed\": false}}]}]}".as_ptr());
+            }), c"}]}, ".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestScalar\", ".as_ptr()), c"\"base\": \"v8::internal::TestBase\", \"base_size\": ".as_ptr()), t + 1), c", \"size\": ".as_ptr()), t + 2), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"other_\", \"offset\": ".as_ptr()), t + 1), c", \"size\": 1, \"storage\": {\"kind\": \"int\", \"width\": 1, ".as_ptr()), c"\"signed\": false}}]}]}".as_ptr());
         }
         {
             rt::temp!(t_4, basic_string<i8>);

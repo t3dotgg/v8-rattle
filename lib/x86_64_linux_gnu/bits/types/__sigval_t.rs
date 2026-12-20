@@ -28,5 +28,5 @@ pub struct sigval {
 
 impl sigval {
     #[inline(always)]
-    pub unsafe fn sival_int(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn sival_int(&self) -> *mut i32 { &raw const self.sival_ptr as *mut i32 }
 }

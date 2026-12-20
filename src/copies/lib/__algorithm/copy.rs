@@ -85,7 +85,7 @@ impl __copy_impl {
         mut __result: *mut vector_JsType,
     ) -> __in_out_result<*const vector_JsType, *mut vector_JsType> {
         while __first != __last {
-            vector_JsType::__Cr_op_assign_T_d372b(__result, __first);
+            vector_JsType::__Cr_op_assign_T_13919(__result, __first);
             __first = __first.add(1);
             __result = __result.add(1);
         }

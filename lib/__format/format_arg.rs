@@ -231,52 +231,52 @@ pub struct __basic_format_arg_value_format_context {
 
 impl __basic_format_arg_value_format_context {
     #[inline(always)]
-    pub unsafe fn __monostate_(&self) -> *mut monostate { &raw const *self as *mut monostate }
+    pub unsafe fn __monostate_(&self) -> *mut monostate { &raw const self.__i128_ as *mut monostate }
 
     #[inline(always)]
-    pub unsafe fn __boolean_(&self) -> *mut bool { &raw const *self as *mut bool }
+    pub unsafe fn __boolean_(&self) -> *mut bool { &raw const self.__i128_ as *mut bool }
 
     #[inline(always)]
-    pub unsafe fn __char_type_(&self) -> *mut i8 { &raw const *self as *mut i8 }
+    pub unsafe fn __char_type_(&self) -> *mut i8 { &raw const self.__i128_ as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __int_(&self) -> *mut i32 { &raw const *self as *mut i32 }
+    pub unsafe fn __int_(&self) -> *mut i32 { &raw const self.__i128_ as *mut i32 }
 
     #[inline(always)]
-    pub unsafe fn __unsigned_(&self) -> *mut u32 { &raw const *self as *mut u32 }
+    pub unsafe fn __unsigned_(&self) -> *mut u32 { &raw const self.__i128_ as *mut u32 }
 
     #[inline(always)]
-    pub unsafe fn __long_long_(&self) -> *mut i64 { &raw const *self as *mut i64 }
+    pub unsafe fn __long_long_(&self) -> *mut i64 { &raw const self.__i128_ as *mut i64 }
 
     #[inline(always)]
-    pub unsafe fn __unsigned_long_long_(&self) -> *mut u64 { &raw const *self as *mut u64 }
+    pub unsafe fn __unsigned_long_long_(&self) -> *mut u64 { &raw const self.__i128_ as *mut u64 }
 
     #[inline(always)]
-    pub unsafe fn __u128_(&self) -> *mut u128 { &raw const *self as *mut u128 }
+    pub unsafe fn __u128_(&self) -> *mut u128 { &raw const self.__i128_ as *mut u128 }
 
     #[inline(always)]
-    pub unsafe fn __float_(&self) -> *mut f32 { &raw const *self as *mut f32 }
+    pub unsafe fn __float_(&self) -> *mut f32 { &raw const self.__i128_ as *mut f32 }
 
     #[inline(always)]
-    pub unsafe fn __double_(&self) -> *mut f64 { &raw const *self as *mut f64 }
+    pub unsafe fn __double_(&self) -> *mut f64 { &raw const self.__i128_ as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn __long_double_(&self) -> *mut rt::f80 { &raw const *self as *mut rt::f80 }
+    pub unsafe fn __long_double_(&self) -> *mut rt::f80 { &raw const self.__i128_ as *mut rt::f80 }
 
     #[inline(always)]
-    pub unsafe fn __const_char_type_ptr_(&self) -> *mut *const i8 { &raw const *self as *mut *const i8 }
+    pub unsafe fn __const_char_type_ptr_(&self) -> *mut *const i8 { &raw const self.__i128_ as *mut *const i8 }
 
     #[inline(always)]
     pub unsafe fn __string_view_(&self) -> *mut basic_string_view<i8, char_traits_i8> {
-        &raw const *self as *mut basic_string_view<i8, char_traits_i8>
+        &raw const self.__i128_ as *mut basic_string_view<i8, char_traits_i8>
     }
 
     #[inline(always)]
-    pub unsafe fn __ptr_(&self) -> *mut *const rt::c_void { &raw const *self as *mut *const rt::c_void }
+    pub unsafe fn __ptr_(&self) -> *mut *const rt::c_void { &raw const self.__i128_ as *mut *const rt::c_void }
 
     #[inline(always)]
     pub unsafe fn __handle_(&self) -> *mut __basic_format_arg_value_format_context___handle {
-        &raw const *self as *mut __basic_format_arg_value_format_context___handle
+        &raw const self.__i128_ as *mut __basic_format_arg_value_format_context___handle
     }
 }
 

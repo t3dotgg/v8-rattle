@@ -836,9 +836,9 @@ impl MachineOperatorReducer {
                         let k = (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
                             Int32BinopMatcher::right(mleft) as *const ValueMatcher<i32, 27>,
                         ) & 0x1F) as u32;
-                        if c < kMaxInt.wrapping_shr(k) as u32 {
+                        if c < (kMaxInt >> k) as u32 {
                             Node::ReplaceInput(node, 0, (*Int32BinopMatcher::left(mleft)).base.base.node());
-                            Node::ReplaceInput(node, 1, Self::Uint32Constant(this, c.wrapping_shl(k)));
+                            Node::ReplaceInput(node, 1, Self::Uint32Constant(this, c << k));
                             return Reducer::Changed(node);
                         }
                         // TODO(turbofan): else the comparison is always true.
@@ -2557,7 +2557,7 @@ pub unsafe fn CanRevertLeftShiftWithRightShift_i32(value: i32, shift: i32) -> bo
         // This shift would be UB in C++
         return false;
     }
-    if ((value as u32).wrapping_shl(shift as u32) as i32).wrapping_shr(shift as u32) != value {
+    if ((value as u32) << shift) as i32 >> shift != value {
         return false;
     }
     true
@@ -2568,7 +2568,7 @@ pub unsafe fn CanRevertLeftShiftWithRightShift_isize(value: isize, shift: isize)
         // This shift would be UB in C++
         return false;
     }
-    if ((value as usize).wrapping_shl(shift as u32) as isize).wrapping_shr(shift as u32) != value {
+    if ((value as usize) << shift) as isize >> shift != value {
         return false;
     }
     true
@@ -3141,12 +3141,9 @@ impl MachineOperatorReducer {
                 this,
                 (*ValueMatcher::<u32, 27>::compiler_ResolvedValue_const_d18cd(
                     Uint32BinopMatcher::left(m) as *const ValueMatcher<u32, 27>
-                ))
-                .wrapping_shr(
-                    *ValueMatcher::<u32, 27>::compiler_ResolvedValue_const_d18cd(
-                        Uint32BinopMatcher::right(m) as *const ValueMatcher<u32, 27>
-                    ) & 31,
-                ) as i32,
+                ) >> (*ValueMatcher::<u32, 27>::compiler_ResolvedValue_const_d18cd(
+                    Uint32BinopMatcher::right(m) as *const ValueMatcher<u32, 27>
+                ) & 31)) as i32,
             );
         }
         if (*Uint32BinopMatcher::left(m)).base.base.IsWord32And()
@@ -3161,7 +3158,7 @@ impl MachineOperatorReducer {
                 let mask = *ValueMatcher::<u32, 27>::compiler_ResolvedValue_const_d18cd(
                     Uint32BinopMatcher::right(mleft) as *const ValueMatcher<u32, 27>,
                 );
-                if mask.wrapping_shr(shift) == 0 {
+                if mask >> shift == 0 {
                     // (m >>> s) == 0 implies ((x & m) >>> s) == 0
                     return Self::ReplaceInt32(this, 0);
                 }
@@ -3183,12 +3180,9 @@ impl MachineOperatorReducer {
                 this,
                 (*ValueMatcher::<usize, 28>::compiler_ResolvedValue_const_3004d(
                     Uint64BinopMatcher::left(m) as *const ValueMatcher<usize, 28>
-                ))
-                .wrapping_shr(
-                    (*ValueMatcher::<usize, 28>::compiler_ResolvedValue_const_3004d(
-                        Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, 28>
-                    ) & 63) as u32,
-                ) as isize,
+                ) >> (*ValueMatcher::<usize, 28>::compiler_ResolvedValue_const_3004d(
+                    Uint64BinopMatcher::right(m) as *const ValueMatcher<usize, 28>
+                ) & 63)) as isize,
             );
         }
         Reducer::NoChange()
@@ -3205,14 +3199,11 @@ impl MachineOperatorReducer {
             // K >> K => K  (K stands for arbitrary constants)
             return Self::ReplaceInt32(
                 this,
-                (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
+                *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
                     Int32BinopMatcher::left(m) as *const ValueMatcher<i32, 27>
-                ))
-                .wrapping_shr(
-                    (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
-                        Int32BinopMatcher::right(m) as *const ValueMatcher<i32, 27>
-                    ) & 31) as u32,
-                ),
+                ) >> (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
+                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, 27>
+                ) & 31),
             );
         }
         if (*Int32BinopMatcher::left(m)).base.base.IsWord32Shl() {
@@ -3259,14 +3250,11 @@ impl MachineOperatorReducer {
         if Int64BinopMatcher::compiler_IsFoldable_const_8dc67::<isize, 28>(m) {
             return Self::ReplaceInt64(
                 this,
-                (*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
+                *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
                     Int64BinopMatcher::left(m) as *const ValueMatcher<isize, 28>
-                ))
-                .wrapping_shr(
-                    (*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
-                        Int64BinopMatcher::right(m) as *const ValueMatcher<isize, 28>
-                    ) & 63) as u32,
-                ),
+                ) >> (*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
+                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, 28>
+                ) & 63),
             );
         }
         Reducer::NoChange()

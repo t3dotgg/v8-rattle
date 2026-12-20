@@ -208,7 +208,7 @@ impl vector_JsType {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_i8(this: *mut Self, __args: i8) -> *mut u8 {
         rt::local!(v, __Cr___split_buffer_03b59<u8>);
-        __Cr___split_buffer_03b59::<u8>::__Cr_ctor_usize_usize_T_32af3(
+        __Cr___split_buffer_03b59::<u8>::__Cr_ctor_usize_usize_T_7c5bb(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -224,7 +224,7 @@ impl vector_JsType {
         );
         end = end.add(1);
         __split_buffer_size_layout_344a::__set_sentinel(v as *mut __split_buffer_size_layout_344a, end);
-        __vector_layout_JsType_allocator_JsType::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<u8>>(
+        __vector_layout_JsType_allocator_JsType::__Cr___relocate_T_9f4ef::<__Cr___split_buffer_03b59<u8>>(
             &raw mut (*this).__layout_,
             v,
         );

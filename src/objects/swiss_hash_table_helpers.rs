@@ -126,16 +126,51 @@ pub const kDeleted: Ctrl = -2;
 /// 0b11111111
 pub const kSentinel: Ctrl = -1;
 
+const _: () = assert!(
+    (kEmpty as i32 & kDeleted as i32 & kSentinel as i32 & 0x80) != 0,
+    "Special markers need to have the MSB to make checking for them efficient"
+);
+
+const _: () = assert!(
+    (kEmpty as i32) < kSentinel as i32 && (kDeleted as i32) < kSentinel as i32,
+    "kEmpty and kDeleted must be smaller than kSentinel to make the SIMD test of IsEmptyOrDeleted() efficient"
+);
+
+const _: () = assert!(
+    kSentinel as i32 == -1,
+    "kSentinel must be -1 to elide loading it from memory into SIMD registers (pcmpeqd xmm, xmm)"
+);
+
+const _: () = assert!(
+    kEmpty as i32 == -128,
+    "kEmpty must be -128 to make the SIMD check for its existence efficient (psignb xmm, xmm)"
+);
+
+const _: () = assert!(
+    (!(kEmpty as i32) & !(kDeleted as i32) & kSentinel as i32 & 0x7F) != 0,
+    "kEmpty and kDeleted must share an unset bit that is not shared by kSentinel to make the scalar test for MatchEmptyOrDeleted() efficient"
+);
+
+const _: () = assert!(
+    kDeleted as i32 == -2,
+    "kDeleted must be -2 to make the implementation of ConvertSpecialToEmptyAndFullToDeleted efficient"
+);
+
 /// See below for explanation of H2. Just here for documentation purposes, Swiss
 /// Table implementations rely on this being 7.
 pub const kH2Bits: i32 = 7;
 
 pub const kNotFullMask: i32 = 1 << kH2Bits;
 
+const _: () = assert!(
+    (kEmpty as i32 & kDeleted as i32 & kSentinel as i32 & kNotFullMask) != 0,
+    "Special markers need to have the MSB to make checking for them efficient"
+);
+
 /// Extracts H1 from the given overall hash, which means discarding the lowest 7
 /// bits of the overall hash. H1 is used to determine the first group to probe.
 #[inline]
-pub unsafe fn H1(hash: u32) -> u32 { hash.wrapping_shr(kH2Bits as u32) }
+pub unsafe fn H1(hash: u32) -> u32 { hash >> kH2Bits }
 
 /// Extracts H2 from the given overall hash, which means using only the lowest 7
 /// bits of the overall hash. H2 is stored in the control table byte for each
@@ -198,7 +233,7 @@ impl GroupSse2Polyfill {
         let mut mask: u32 = 0;
         for i in 0..Self::kWidth {
             if *(&raw const self.ctrl_ as *const i8).add(i) as u8 == hash {
-                mask |= 1u32.wrapping_shl(i as u32);
+                mask |= 1 << i;
             }
         }
         <BitMask<u32, 16>>::new(mask)
@@ -245,7 +280,7 @@ impl GroupPortableImpl {
         //   v = 0x1716151413121110
         //   hash = 0x12
         //   retval = (v - lsbs) & ~v & msbs = 0x0000000080800000
-        let x = self.ctrl ^ Self::kLsbs.wrapping_mul(hash as usize);
+        let x = self.ctrl ^ (Self::kLsbs * hash as usize);
         BitMask_usize_8_3::new(x.wrapping_sub(Self::kLsbs) & !x & Self::kMsbs)
     }
 

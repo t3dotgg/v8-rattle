@@ -252,6 +252,6 @@ impl RawMachineAssembler {
         args: TNode<Int32T>,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 2] = [n1, args.to_Node_ptr()];
-        Self::AddNode_i32(this, op, 1usize.wrapping_add(1) as i32, &raw mut buffer as *const *mut Node)
+        Self::AddNode_i32(this, op, (1usize + 1) as i32, &raw mut buffer as *const *mut Node)
     }
 }

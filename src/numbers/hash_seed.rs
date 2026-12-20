@@ -101,3 +101,5 @@ impl HashSeed {
     #[inline]
     pub unsafe fn new(data: *const HashSeed_Data) -> Self { Self { data_: data } }
 }
+
+const _: () = assert!(align_of::<HashSeed_Data>() == align_of::<usize>());

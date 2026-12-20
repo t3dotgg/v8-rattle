@@ -82,7 +82,7 @@ pub unsafe fn ConstructJSFinalizationRegistry(isolate: *mut Isolate) -> DirectHa
     let finalization_registry_name =
         DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<21>(
             factory,
-            c"FinalizationRegistry".as_ptr() as *const [i8; 21],
+            rt::literal(b"FinalizationRegistry\0"),
             allocation_type::kYoung,
         ));
     let global = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSGlobalObject>(
@@ -179,7 +179,7 @@ pub unsafe fn CreateKey(key_prop_value: *const i8, isolate: *mut Isolate) -> Dir
     let factory = Isolate::factory(isolate);
     let key_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<11>(
         factory,
-        c"key_string".as_ptr() as *const [i8; 11],
+        rt::literal(b"key_string\0"),
         allocation_type::kYoung,
     ));
     let key = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
@@ -221,7 +221,7 @@ pub unsafe fn FinalizationRegistryRegister_DirectHandle_Object(
             DirectHandle::<JSAny>::new_T_669::<JSFinalizationRegistry>(finalization_registry),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::NewStringFromStaticChars::<9>(
                 factory,
-                c"register".as_ptr() as *const [i8; 9],
+                rt::literal(b"register\0"),
                 allocation_type::kYoung,
             )),
         )
@@ -404,7 +404,7 @@ pub unsafe fn VerifyWeakCellChain(isolate: *mut Isolate, list_head: Tagged_Objec
             );
             rt::check!(_cmp, V8_Fatal, c"next->prev() == current");
             current = next;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(
             IsUndefined_Tagged_HeapObject(WeakCell::next(current.op_arrow()).base),
@@ -449,14 +449,16 @@ pub unsafe fn VerifyWeakCellKeyChain(
             Tagged_Object::new_usize(rt::va_arg::<usize>(&raw mut args as *mut rt::VaList)),
             SourceLocation::CurrentIfDebug(),
         );
-        let list_head = Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ValueAt::<
-            { SimpleNumberDictionary::kEntryValueIndex },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
-            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 },
-        >(
-            key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
-            entry,
-        );
+        let list_head =
+            Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
+                { SimpleNumberDictionary::kEntryValueIndex },
+                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
+                {
+                    HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57
+                },
+            >(
+                key_map.op_arrow() as *mut Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, entry
+            );
         let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<WeakCell>(current, list_head);
         rt::check!(_cmp, V8_Fatal, c"current == list_head");
         rt::check!(
@@ -481,7 +483,7 @@ pub unsafe fn VerifyWeakCellKeyChain(
             );
             rt::check!(_cmp, V8_Fatal, c"next->key_list_prev() == current");
             current = next;
-            i = i.wrapping_add(1);
+            i += 1;
         }
         rt::check!(
             IsUndefined_Tagged_HeapObject(WeakCell::key_list_next(current.op_arrow()).base),

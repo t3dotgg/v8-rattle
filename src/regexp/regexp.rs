@@ -222,8 +222,7 @@ pub unsafe fn HasFewDifferentCharacters(pattern: DirectHandle<String_>) -> bool 
     let mut different: u32 = 0;
     rt::memset_inline(&raw mut (*character_found)[0] as *mut rt::c_void, 0i32, size_of::<[bool; 128]>());
     for i in 0..length {
-        let ch = String_::Get(pattern.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i) as i32
-            & kMod.wrapping_sub(1);
+        let ch = String_::Get(pattern.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i) as i32 & (kMod - 1);
         if !*(character_found as *mut bool).offset(ch as isize) {
             *(character_found as *mut bool).offset(ch as isize) = true;
             different = different.wrapping_add(1);
@@ -264,7 +263,7 @@ pub unsafe fn CountAdditionalEscapeChars_u8(source: DirectHandle<String_>, needs
                 escapes = escapes.wrapping_sub(1);
             } else {
                 // Escape. Skip next character, which will be copied verbatim;
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if c == b'/' && !in_character_class {
             // Not escaped forward-slash needs escape.
@@ -311,7 +310,7 @@ pub unsafe fn CountAdditionalEscapeChars_u16(source: DirectHandle<String_>, need
                 escapes = escapes.wrapping_sub(1);
             } else {
                 // Escape. Skip next character, which will be copied verbatim;
-                i = i.wrapping_add(1);
+                i += 1;
             }
         } else if c == b'/' as u16 && !in_character_class {
             // Not escaped forward-slash needs escape.
@@ -1029,8 +1028,8 @@ impl RegExp {
                 );
                 RegExpMatchInfo::set_capture(
                     result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    i.wrapping_add(1),
-                    *match_.offset(i.wrapping_add(1) as isize),
+                    i + 1,
+                    *match_.offset((i + 1) as isize),
                 );
                 i = i.wrapping_add(2);
             }
@@ -1093,7 +1092,7 @@ pub unsafe fn AtomExecRawImpl_u8_u8(
         } else {
             *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index; // match end
+            *output.offset((i + 1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -1127,7 +1126,7 @@ pub unsafe fn AtomExecRawImpl_u8_u16(
         } else {
             *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index; // match end
+            *output.offset((i + 1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -1156,7 +1155,7 @@ pub unsafe fn AtomExecRawImpl_u16_u8(
             if Utf16::IsTrailSurrogate(*subject.op_index(index as usize) as i32)
                 && Utf16::IsLeadSurrogate(*subject.op_index(index.wrapping_sub(1) as usize) as i32)
             {
-                index = index.wrapping_sub(1);
+                index -= 1;
             }
         }
         if index > max_index {
@@ -1170,7 +1169,7 @@ pub unsafe fn AtomExecRawImpl_u16_u8(
         } else {
             *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index; // match end
+            *output.offset((i + 1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -1199,7 +1198,7 @@ pub unsafe fn AtomExecRawImpl_u16_u16(
             if Utf16::IsTrailSurrogate(*subject.op_index(index as usize) as i32)
                 && Utf16::IsLeadSurrogate(*subject.op_index(index.wrapping_sub(1) as usize) as i32)
             {
-                index = index.wrapping_sub(1);
+                index -= 1;
             }
         }
         if index > max_index {
@@ -1213,7 +1212,7 @@ pub unsafe fn AtomExecRawImpl_u16_u16(
         } else {
             *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index; // match end
+            *output.offset((i + 1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -2319,7 +2318,7 @@ impl ResultsCache {
         let mut index = (hash as i32 & cache_size.wrapping_sub(1) & !(Self::kArrayEntriesPerCacheEntry - 1)) as u32;
         if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            index.wrapping_add(Self::kStringOffset as u32),
+            index + Self::kStringOffset as u32,
         )
         .base
         .op_ne::<1>(key_string.base.base)
@@ -2333,7 +2332,7 @@ impl ResultsCache {
             index = ((index as i32).wrapping_add(Self::kArrayEntriesPerCacheEntry) & cache_size.wrapping_sub(1)) as u32;
             if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                index.wrapping_add(Self::kStringOffset as u32),
+                index + Self::kStringOffset as u32,
             )
             .base
             .op_ne::<1>(key_string.base.base)
@@ -2398,14 +2397,14 @@ impl ResultsCache {
         let index = (hash as i32 & cache_size.wrapping_sub(1) & !(Self::kArrayEntriesPerCacheEntry - 1)) as u32;
         if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            index.wrapping_add(Self::kStringOffset as u32),
+            index + Self::kStringOffset as u32,
         )
         .base
         .op_eq::<1>(Smi::zero().base)
         {
             <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                index.wrapping_add(Self::kStringOffset as u32),
+                index + Self::kStringOffset as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(key_string.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
@@ -2433,7 +2432,7 @@ impl ResultsCache {
             if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
-                index2.wrapping_add(Self::kStringOffset as u32),
+                index2 + Self::kStringOffset as u32,
             )
             .base
             .op_eq::<1>(Smi::zero().base)
@@ -2441,7 +2440,7 @@ impl ResultsCache {
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                         as *mut TaggedArrayBase<FixedArray, Object>,
-                    index2.wrapping_add(Self::kStringOffset as u32),
+                    index2 + Self::kStringOffset as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(key_string.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
@@ -2470,7 +2469,7 @@ impl ResultsCache {
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                         as *mut TaggedArrayBase<FixedArray, Object>,
-                    index2.wrapping_add(Self::kStringOffset as u32),
+                    index2 + Self::kStringOffset as u32,
                     Smi::zero(),
                 );
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
@@ -2494,7 +2493,7 @@ impl ResultsCache {
                 <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                         as *mut TaggedArrayBase<FixedArray, Object>,
-                    index.wrapping_add(Self::kStringOffset as u32),
+                    index + Self::kStringOffset as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(key_string.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
@@ -2643,7 +2642,7 @@ impl ResultsCache {
                 i as u32,
                 Smi::zero(),
             );
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

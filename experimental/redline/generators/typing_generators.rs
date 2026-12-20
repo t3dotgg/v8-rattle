@@ -1452,7 +1452,7 @@ pub unsafe fn GenForOfPattern(
             1i32.wrapping_add(Random::Index(r, Tunable::AsInt(kForOfPatternMaxElements.p()) as usize) as i32);
         let mut has_target = false;
         for i in 0..count {
-            if Random::Chance(r, Tunable::call(kForOfPatternElementChance.p())) || i == count.wrapping_sub(1) {
+            if Random::Chance(r, Tunable::call(kForOfPatternElementChance.p())) || i == count - 1 {
                 __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
                     &raw mut (*p).elements,
                     GenForOfPattern_Lambda_492::call(

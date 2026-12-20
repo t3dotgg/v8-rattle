@@ -24,12 +24,12 @@ use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 pub unsafe fn AsByteSpan_string(blob: *const basic_string<i8>) -> Span<u8> {
     <Span<u8>>::new_T_usize(
         <basic_string<i8>>::__Cr_data_const_40dc9(blob) as *const u8,
-        <basic_string<i8>>::__Cr_size_const_a6eef(blob).wrapping_mul(size_of::<i8>()),
+        <basic_string<i8>>::__Cr_size_const_a6eef(blob) * size_of::<i8>(),
     )
 }
 
 pub unsafe fn AsByteSpan_string_view(blob: basic_string_view<i8, char_traits_i8>) -> Span<u8> {
-    <Span<u8>>::new_T_usize(blob.data() as *const u8, blob.size().wrapping_mul(size_of::<i8>()))
+    <Span<u8>>::new_T_usize(blob.data() as *const u8, blob.size() * size_of::<i8>())
 }
 
 /// Reinterprets a `ByteSpan` as a string_view pointing at the same data. The

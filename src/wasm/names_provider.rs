@@ -254,7 +254,7 @@ pub unsafe fn SanitizeUnicodeName(out: *mut StringBuilder, utf8_src: *const u8, 
         if c < 32 || c >= 127 {
             op_shl(out, b'_' as i8);
         } else {
-            op_shl(out, *(kIdentifierChar.p() as *const i8).offset((c as i32).wrapping_sub(32) as isize));
+            op_shl(out, *(kIdentifierChar.p() as *const i8).offset((c as i32 - 32) as isize));
         }
     }
 }

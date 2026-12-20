@@ -15,7 +15,6 @@ use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_39b01, __Cr_source_location___impl_value_4c1cf, source_location,
 };
-use crate::lib::tuple::tuple_6dc3;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
@@ -24,17 +23,17 @@ use crate::src::copies::lib::__memory::unique_ptr::{
     make_unique_LimitBasedMemoryReducer_0, make_unique_MemoryReducer_0, make_unique_TimerTask_0,
     make_unique_TimerTask_0_LimitBasedMemoryReducer_ptr,
 };
-use crate::src::copies::lib::tuple::tie_e81a;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::gc_tracer::GCTracer;
-use crate::src::heap::heap::{Heap, Heap_IncrementalMarkingLimit, gc_flag, heap_incremental_marking_limit};
+use crate::src::heap::heap::{Heap, gc_flag, heap_incremental_marking_limit};
 use crate::src::heap::heap_allocator::HeapAllocator;
 use crate::src::heap::heap_controller::HeapLimits;
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::local_heap::SetCurrentLocalHeapScope;
 use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::tasks::cancelable_task::CancelableTask;
+use rt::offset_of;
 
 pub unsafe fn GetCommitedSize(heap: *mut Heap) -> usize {
     Heap::CommittedOldGenerationMemory(heap)
@@ -117,11 +116,8 @@ impl MemoryReducer_TimerTask {
                 c"Memory reducer: %s, %s\n".as_ptr(),
                 rt::va!(
                     if low_allocation_rate { c"low alloc".as_ptr() } else { c"high alloc".as_ptr() },
-                    if optimize_for_memory {
-                        c"background".as_ptr() as *const [i8; 11]
-                    } else {
-                        c"foreground".as_ptr() as *const [i8; 11]
-                    } as *const i8
+                    if optimize_for_memory { rt::literal(b"background\0") } else { rt::literal(b"foreground\0") }
+                        as *const i8
                 ),
             );
         }
@@ -477,9 +473,9 @@ impl LimitBasedMemoryReducer_TimerTask {
                 &HeapLimits::AtMostCurrentLimits(Heap::limits(heap)),
                 c"MemoryReducer".as_ptr(),
             );
-            let mut limit: Heap_IncrementalMarkingLimit = 0;
-            let mut t_2 = Heap::IncrementalMarkingLimitReached(heap);
-            tuple_6dc3::op_assign_2082(&mut tie_e81a(&raw mut limit, &raw mut reason), &raw mut t_2);
+            let t_1 = Heap::IncrementalMarkingLimitReached(heap);
+            let limit = t_1.first;
+            reason = t_1.second;
             limit != heap_incremental_marking_limit::kNoLimit
         };
         if should_start_marking {
@@ -772,17 +768,23 @@ pub static MemoryReducer_TimerTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(MemoryReducer_TimerTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
-                MemoryReducer_TimerTask::dtor((p0 as *mut u8).sub(32) as *mut MemoryReducer_TimerTask)
+                MemoryReducer_TimerTask::dtor((p0 as *mut u8).sub(offset_of!(MemoryReducer_TimerTask, base.base_Task))
+                    as *mut MemoryReducer_TimerTask)
             },
             delete: |p0| unsafe {
-                MemoryReducer_TimerTask::dtor((p0 as *mut u8).sub(32) as *mut MemoryReducer_TimerTask);
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                MemoryReducer_TimerTask::dtor((p0 as *mut u8).sub(offset_of!(MemoryReducer_TimerTask, base.base_Task))
+                    as *mut MemoryReducer_TimerTask);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(MemoryReducer_TimerTask, base.base_Task)) as *mut rt::c_void
+                );
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));
@@ -869,21 +871,26 @@ pub static LimitBasedMemoryReducer_TimerTask_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -32,
+        offset_to_top: -(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task) as isize),
         type_info: std::ptr::null(),
         slots: Task_vtable {
             destroy: |p0| unsafe {
                 LimitBasedMemoryReducer_TimerTask::dtor(
-                    (p0 as *mut u8).sub(32) as *mut LimitBasedMemoryReducer_TimerTask
+                    (p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task))
+                        as *mut LimitBasedMemoryReducer_TimerTask,
                 )
             },
             delete: |p0| unsafe {
                 LimitBasedMemoryReducer_TimerTask::dtor(
-                    (p0 as *mut u8).sub(32) as *mut LimitBasedMemoryReducer_TimerTask
+                    (p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task))
+                        as *mut LimitBasedMemoryReducer_TimerTask,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(32) as *mut rt::c_void);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task))
+                    as *mut rt::c_void);
             },
-            Run: |p0| unsafe { CancelableTask::Run((p0 as *mut u8).sub(32) as *mut CancelableTask) },
+            Run: |p0| unsafe {
+                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            },
         },
     },
 ));

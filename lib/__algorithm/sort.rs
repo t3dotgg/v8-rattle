@@ -98,11 +98,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
-    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
-    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
-    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference, internal_kSlotDataSize_4d82c,
-    internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
+    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
+    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
+    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
+    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference,
+    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference, op_sub};
 use crate::src::objects::string::String_;
@@ -6235,13 +6235,11 @@ pub unsafe fn __insertion_sort_8524(__first: AtomicSlot, __last: AtomicSlot, __c
         return;
     }
     let mut i = __first;
-    <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-        &raw mut i as *mut SlotBase<AtomicSlot, u32>,
-    );
+    SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut i as *mut SlotBase_AtomicSlot_u32_4);
     while i.base.op_ne(__last.base) {
         let mut j = i;
-        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut j as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut j as *mut SlotBase_AtomicSlot_u32_4,
         );
         if SortIndices_Lambda::call(__comp, i.op_deref().to_u32(), j.op_deref().to_u32()) {
             let t = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(i).to_u32();
@@ -6257,8 +6255,8 @@ pub unsafe fn __insertion_sort_8524(__first: AtomicSlot, __last: AtomicSlot, __c
                     && SortIndices_Lambda::call(
                         __comp,
                         t,
-                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -6269,8 +6267,8 @@ pub unsafe fn __insertion_sort_8524(__first: AtomicSlot, __last: AtomicSlot, __c
             }
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -8307,13 +8305,11 @@ pub unsafe fn __insertion_sort_b6ad(
         return;
     }
     let mut i = __first;
-    <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-        &raw mut i as *mut SlotBase<AtomicSlot, u32>,
-    );
+    SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut i as *mut SlotBase_AtomicSlot_u32_4);
     while i.base.op_ne(__last.base) {
         let mut j = i;
-        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut j as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut j as *mut SlotBase_AtomicSlot_u32_4,
         );
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
@@ -8333,8 +8329,8 @@ pub unsafe fn __insertion_sort_b6ad(
                     && EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                         __comp,
                         t,
-                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -8345,8 +8341,8 @@ pub unsafe fn __insertion_sort_b6ad(
             }
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -8360,13 +8356,11 @@ pub unsafe fn __insertion_sort_1963(
         return;
     }
     let mut i = __first;
-    <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-        &raw mut i as *mut SlotBase<AtomicSlot, u32>,
-    );
+    SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut i as *mut SlotBase_AtomicSlot_u32_4);
     while i.base.op_ne(__last.base) {
         let mut j = i;
-        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut j as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut j as *mut SlotBase_AtomicSlot_u32_4,
         );
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
@@ -8386,8 +8380,8 @@ pub unsafe fn __insertion_sort_1963(
                     && EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                         __comp,
                         t,
-                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -8398,8 +8392,8 @@ pub unsafe fn __insertion_sort_1963(
             }
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -8934,7 +8928,7 @@ pub unsafe fn __insertion_sort_unguarded_9312(
     let mut i = __first.base.internal_op_add_u32_const_32ef9(1);
     while i.base.op_ne(__last.base) {
         let mut j =
-            <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase<AtomicSlot, u32>, 1);
+            SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase_AtomicSlot_u32_4, 1);
         if SortIndices_Lambda::call(__comp, i.op_deref().to_u32(), j.op_deref().to_u32()) {
             let t = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(i).to_u32();
             let mut k = j;
@@ -8949,8 +8943,8 @@ pub unsafe fn __insertion_sort_unguarded_9312(
                 if !SortIndices_Lambda::call(
                     __comp,
                     t,
-                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -8960,8 +8954,8 @@ pub unsafe fn __insertion_sort_unguarded_9312(
             } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -10834,7 +10828,7 @@ pub unsafe fn __insertion_sort_unguarded_1484(
     let mut i = __first.base.internal_op_add_u32_const_32ef9(1);
     while i.base.op_ne(__last.base) {
         let mut j =
-            <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase<AtomicSlot, u32>, 1);
+            SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase_AtomicSlot_u32_4, 1);
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
             i.op_deref().to_u32(),
@@ -10853,8 +10847,8 @@ pub unsafe fn __insertion_sort_unguarded_1484(
                 if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                     __comp,
                     t,
-                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -10864,8 +10858,8 @@ pub unsafe fn __insertion_sort_unguarded_1484(
             } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -10882,7 +10876,7 @@ pub unsafe fn __insertion_sort_unguarded_cf7f(
     let mut i = __first.base.internal_op_add_u32_const_32ef9(1);
     while i.base.op_ne(__last.base) {
         let mut j =
-            <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase<AtomicSlot, u32>, 1);
+            SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase_AtomicSlot_u32_4, 1);
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
             i.op_deref().to_u32(),
@@ -10901,8 +10895,8 @@ pub unsafe fn __insertion_sort_unguarded_cf7f(
                 if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                     __comp,
                     t,
-                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -10912,8 +10906,8 @@ pub unsafe fn __insertion_sort_unguarded_cf7f(
             } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -12065,8 +12059,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
         2 => {
             if SortIndices_Lambda::call(
                 __comp,
-                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -12080,8 +12074,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
             __sort3_8c78(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -12092,8 +12086,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -12105,8 +12099,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(3),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -12134,8 +12128,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
                     && SortIndices_Lambda::call(
                         __comp,
                         t,
-                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -12147,16 +12141,16 @@ pub unsafe fn __insertion_sort_incomplete_f553(
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
             count = count.wrapping_add(1);
             if count == limit {
-                return (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+                return (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .base
                 .op_eq(__last.base);
             }
         }
         j = i;
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
     true
@@ -16588,8 +16582,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
         2 => {
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
-                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -16603,8 +16597,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
             __sort3_090b(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -16615,8 +16609,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -16628,8 +16622,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(3),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -16661,8 +16655,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
                     && EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                         __comp,
                         t,
-                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -16674,16 +16668,16 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
             count = count.wrapping_add(1);
             if count == limit {
-                return (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+                return (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .base
                 .op_eq(__last.base);
             }
         }
         j = i;
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
     true
@@ -16699,8 +16693,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
         2 => {
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
-                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -16714,8 +16708,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
             __sort3_1729(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -16726,8 +16720,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -16739,8 +16733,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(3),
-                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ),
                 __comp,
             );
@@ -16772,8 +16766,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
                     && EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                         __comp,
                         t,
-                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
+                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -16785,16 +16779,16 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
             count = count.wrapping_add(1);
             if count == limit {
-                return (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+                return (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .base
                 .op_eq(__last.base);
             }
         }
         j = i;
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
     true
@@ -17199,7 +17193,7 @@ pub unsafe fn __populate_left_bitset_greater_i32_ref_i32_ptr_i32(
     while j < __block_size as i32 {
         let comp_result = !(*__comp).call_i32_ref(*iter, *__pivot);
         *__left_bitset |= (comp_result as usize).wrapping_shl(j as u32);
-        j = j.wrapping_add(1);
+        j += 1;
         iter = iter.add(1);
     }
 }
@@ -17218,7 +17212,7 @@ pub unsafe fn __populate_right_bitset_greater_i32_ref_i32_ptr_i32(
     while j < __block_size as i32 {
         let comp_result = (*__comp).call_i32_ref(*iter, *__pivot);
         *__right_bitset |= (comp_result as usize).wrapping_shl(j as u32);
-        j = j.wrapping_add(1);
+        j += 1;
         iter = iter.sub(1);
     }
 }
@@ -19337,8 +19331,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
         );
         rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
         if !SortIndices_Lambda::call(__comp, __first.op_deref().to_u32(), pivot) {
@@ -19347,14 +19341,14 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     }
     // Find the last element less than the pivot.
     if begin.base.op_eq(
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1)
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1)
             .base,
     ) {
         while __first.base.op_lt(__last.base)
             && !SortIndices_Lambda::call(
                 __comp,
-                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -19365,8 +19359,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
         // Guarded.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if SortIndices_Lambda::call(__comp, __last.op_deref().to_u32(), pivot) {
                 break;
@@ -19383,8 +19377,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if !SortIndices_Lambda::call(__comp, __first.op_deref().to_u32(), pivot) {
@@ -19393,8 +19387,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if SortIndices_Lambda::call(__comp, __last.op_deref().to_u32(), pivot) {
                 break;
@@ -19403,7 +19397,7 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     }
     // Move the pivot to its correct position.
     let pivot_pos =
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -19426,8 +19420,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
         );
         rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
         if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -19440,14 +19434,14 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     }
     // Find the last element less than the pivot.
     if begin.base.op_eq(
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1)
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1)
             .base,
     ) {
         while __first.base.op_lt(__last.base)
             && !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
-                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -19458,8 +19452,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
         // Guarded.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -19480,8 +19474,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -19494,8 +19488,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -19508,7 +19502,7 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     }
     // Move the pivot to its correct position.
     let pivot_pos =
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -19531,8 +19525,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
-        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
         );
         rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
         if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -19545,14 +19539,14 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     }
     // Find the last element less than the pivot.
     if begin.base.op_eq(
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1)
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1)
             .base,
     ) {
         while __first.base.op_lt(__last.base)
             && !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
-                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -19563,8 +19557,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
         // Guarded.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -19585,8 +19579,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -19599,8 +19593,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -19613,7 +19607,7 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     }
     // Move the pivot to its correct position.
     let pivot_pos =
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -24176,14 +24170,14 @@ pub unsafe fn __partition_with_equals_on_left_1840(
     if SortIndices_Lambda::call(
         __comp,
         pivot,
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase<AtomicSlot, u32>, 1)
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase_AtomicSlot_u32_4, 1)
             .op_deref()
             .to_u32(),
     ) {
         // Guarded.
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if SortIndices_Lambda::call(__comp, pivot, __first.op_deref().to_u32()) {
@@ -24191,8 +24185,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
             }
         }
     } else {
-        while (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+        while (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
         ))
         .base
         .op_lt(__last.base)
@@ -24204,8 +24198,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
         // median-of-three before calling this.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if !SortIndices_Lambda::call(__comp, pivot, __last.op_deref().to_u32()) {
                 break;
@@ -24215,8 +24209,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if SortIndices_Lambda::call(__comp, pivot, __first.op_deref().to_u32()) {
@@ -24225,8 +24219,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if !SortIndices_Lambda::call(__comp, pivot, __last.op_deref().to_u32()) {
                 break;
@@ -24234,7 +24228,7 @@ pub unsafe fn __partition_with_equals_on_left_1840(
         }
     }
     let pivot_pos =
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -24256,14 +24250,14 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
     if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
         __comp,
         pivot,
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase<AtomicSlot, u32>, 1)
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase_AtomicSlot_u32_4, 1)
             .op_deref()
             .to_u32(),
     ) {
         // Guarded.
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -24275,8 +24269,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
             }
         }
     } else {
-        while (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+        while (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
         ))
         .base
         .op_lt(__last.base)
@@ -24292,8 +24286,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
         // median-of-three before calling this.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -24307,8 +24301,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -24321,8 +24315,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -24334,7 +24328,7 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
         }
     }
     let pivot_pos =
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -24356,14 +24350,14 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
     if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
         __comp,
         pivot,
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase<AtomicSlot, u32>, 1)
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase_AtomicSlot_u32_4, 1)
             .op_deref()
             .to_u32(),
     ) {
         // Guarded.
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -24375,8 +24369,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
             }
         }
     } else {
-        while (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+        while (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
         ))
         .base
         .op_lt(__last.base)
@@ -24392,8 +24386,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
         // median-of-three before calling this.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -24407,8 +24401,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -24421,8 +24415,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
             );
             if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -24434,7 +24428,7 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
         }
     }
     let pivot_pos =
-        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
+        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -27160,14 +27154,9 @@ pub unsafe fn __introsort_a549(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_7734(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_7734(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_7734(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_7734(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_7734(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_7734(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_7734(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(
                 __first,
                 __first.offset(half_len),
@@ -27291,22 +27280,12 @@ pub unsafe fn __introsort_6725(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_95c9(__first, __first.op_add::<64>(half_len), __last.op_sub(1), __comp);
+            __sort3_95c9(__first.op_add::<64>(1), __first.op_add::<64>(half_len - 1), __last.op_sub(2), __comp);
+            __sort3_95c9(__first.op_add::<64>(2), __first.op_add::<64>(half_len + 1), __last.op_sub(3), __comp);
             __sort3_95c9(
-                __first.op_add::<64>(1),
-                __first.op_add::<64>(half_len.wrapping_sub(1)),
-                __last.op_sub(2),
-                __comp,
-            );
-            __sort3_95c9(
-                __first.op_add::<64>(2),
-                __first.op_add::<64>(half_len.wrapping_add(1)),
-                __last.op_sub(3),
-                __comp,
-            );
-            __sort3_95c9(
-                __first.op_add::<64>(half_len.wrapping_sub(1)),
+                __first.op_add::<64>(half_len - 1),
                 __first.op_add::<64>(half_len),
-                __first.op_add::<64>(half_len.wrapping_add(1)),
+                __first.op_add::<64>(half_len + 1),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(
@@ -27436,22 +27415,12 @@ pub unsafe fn __introsort_b904(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_d55f(__first, __first.op_add::<64>(half_len), __last.op_sub(1), __comp);
+            __sort3_d55f(__first.op_add::<64>(1), __first.op_add::<64>(half_len - 1), __last.op_sub(2), __comp);
+            __sort3_d55f(__first.op_add::<64>(2), __first.op_add::<64>(half_len + 1), __last.op_sub(3), __comp);
             __sort3_d55f(
-                __first.op_add::<64>(1),
-                __first.op_add::<64>(half_len.wrapping_sub(1)),
-                __last.op_sub(2),
-                __comp,
-            );
-            __sort3_d55f(
-                __first.op_add::<64>(2),
-                __first.op_add::<64>(half_len.wrapping_add(1)),
-                __last.op_sub(3),
-                __comp,
-            );
-            __sort3_d55f(
-                __first.op_add::<64>(half_len.wrapping_sub(1)),
+                __first.op_add::<64>(half_len - 1),
                 __first.op_add::<64>(half_len),
-                __first.op_add::<64>(half_len.wrapping_add(1)),
+                __first.op_add::<64>(half_len + 1),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(
@@ -27585,14 +27554,9 @@ pub unsafe fn __introsort_fcad(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_3f55(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_3f55(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_3f55(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_3f55(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_3f55(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_3f55(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_3f55(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(
                 __first,
                 __first.offset(half_len),
@@ -27722,14 +27686,9 @@ pub unsafe fn __introsort_eeb0(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_4f8c(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_4f8c(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_4f8c(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_4f8c(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_4f8c(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_4f8c(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_4f8c(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__first, __first.offset(half_len));
         } else {
             __sort3_4f8c(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -27856,14 +27815,9 @@ pub unsafe fn __introsort_a15f(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_2283(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_2283(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_2283(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_2283(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_2283(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_2283(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_2283(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__first, __first.offset(half_len));
         } else {
             __sort3_2283(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -27994,14 +27948,9 @@ pub unsafe fn __introsort_8bc6(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_2172(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_2172(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_2172(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_2172(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_2172(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_2172(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_2172(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(
                 __first,
                 __first.offset(half_len),
@@ -28131,14 +28080,9 @@ pub unsafe fn __introsort_4ea5(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_236d(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_236d(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_236d(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_236d(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_236d(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_236d(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_236d(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(
                 __first,
                 __first.offset(half_len),
@@ -28272,14 +28216,9 @@ pub unsafe fn __introsort_6ae2(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_32fb(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_32fb(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_32fb(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_32fb(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_32fb(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_32fb(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_32fb(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(
                 __first,
                 __first.offset(half_len),
@@ -28411,14 +28350,9 @@ pub unsafe fn __introsort_4f42(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_ea64(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_ea64(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_ea64(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_ea64(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_ea64(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_ea64(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_ea64(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(
                 __first,
                 __first.offset(half_len),
@@ -28550,14 +28484,9 @@ pub unsafe fn __introsort_d5cc(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_9150(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_9150(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_9150(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_9150(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_9150(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_9150(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_9150(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(
                 __first,
                 __first.offset(half_len),
@@ -28622,8 +28551,8 @@ pub unsafe fn __introsort_bbaf(
             2 => {
                 if SortIndices_Lambda::call(
                     __comp,
-                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -28637,8 +28566,8 @@ pub unsafe fn __introsort_bbaf(
                 __sort3_8c78(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -28649,8 +28578,8 @@ pub unsafe fn __introsort_bbaf(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -28662,8 +28591,8 @@ pub unsafe fn __introsort_bbaf(
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
                     __first.base.internal_op_add_u32_const_32ef9(3),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -28693,34 +28622,34 @@ pub unsafe fn __introsort_bbaf(
             __sort3_8c78(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 ),
                 __comp,
             );
             __sort3_8c78(
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                __first.base.internal_op_add_u32_const_32ef9((half_len - 1) as u32),
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     2,
                 ),
                 __comp,
             );
             __sort3_8c78(
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                __first.base.internal_op_add_u32_const_32ef9((half_len + 1) as u32),
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     3,
                 ),
                 __comp,
             );
             __sort3_8c78(
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
+                __first.base.internal_op_add_u32_const_32ef9((half_len - 1) as u32),
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
+                __first.base.internal_op_add_u32_const_32ef9((half_len + 1) as u32),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(
@@ -28731,8 +28660,8 @@ pub unsafe fn __introsort_bbaf(
             __sort3_8c78(
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
                 __first,
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 ),
                 __comp,
@@ -28749,8 +28678,8 @@ pub unsafe fn __introsort_bbaf(
         if !__leftmost
             && !SortIndices_Lambda::call(
                 __comp,
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 )
                 .op_deref()
@@ -28775,8 +28704,8 @@ pub unsafe fn __introsort_bbaf(
                 __last = i;
                 continue;
             } else if fs {
-                __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+                __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
                 );
                 continue;
             }
@@ -28784,8 +28713,8 @@ pub unsafe fn __introsort_bbaf(
         // Sort the left partiton recursively and the right partition with tail recursion elimination.
         __introsort_bbaf(__first, i, __comp, __depth, __leftmost);
         __leftmost = false;
-        __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -28873,14 +28802,9 @@ pub unsafe fn __introsort_5fa3(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_1f2c(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_1f2c(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_1f2c(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_1f2c(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_1f2c(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_1f2c(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_1f2c(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(
                 __first,
                 __first.offset(half_len),
@@ -29010,14 +28934,9 @@ pub unsafe fn __introsort_a265(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_fc4c(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_fc4c(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_fc4c(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_fc4c(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_fc4c(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_fc4c(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_fc4c(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(
                 __first,
                 __first.offset(half_len),
@@ -29147,14 +29066,9 @@ pub unsafe fn __introsort_f516(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_8dd4(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_8dd4(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_8dd4(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_8dd4(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_8dd4(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_8dd4(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_8dd4(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__first, __first.offset(half_len));
         } else {
             __sort3_8dd4(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -29285,14 +29199,9 @@ pub unsafe fn __introsort_4050(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_69bb(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_69bb(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_69bb(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_69bb(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_69bb(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_69bb(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_69bb(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(
                 __first,
                 __first.offset(half_len),
@@ -29422,14 +29331,9 @@ pub unsafe fn __introsort_922e(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_f8f0(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_f8f0(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_f8f0(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_f8f0(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_f8f0(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_f8f0(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_f8f0(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(
                 __first,
                 __first.offset(half_len),
@@ -29561,14 +29465,9 @@ pub unsafe fn __introsort_ca9f(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_96e3(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_96e3(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_96e3(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_96e3(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_96e3(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_96e3(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_96e3(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_96e3(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -29695,14 +29594,9 @@ pub unsafe fn __introsort_3c07(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_1e5c(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_1e5c(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_1e5c(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_1e5c(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_1e5c(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_1e5c(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_1e5c(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__first, __first.offset(half_len));
         } else {
             __sort3_1e5c(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -29829,22 +29723,12 @@ pub unsafe fn __introsort_WasmCode_ptr_ptr<T: Copy>(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_WasmCode_ptr_ptr::<T>(__first, __first.offset(half_len), __last.sub(1), __comp);
+            __sort3_WasmCode_ptr_ptr::<T>(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_WasmCode_ptr_ptr::<T>(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
             __sort3_WasmCode_ptr_ptr::<T>(
-                __first.add(1),
-                __first.offset(half_len.wrapping_sub(1)),
-                __last.sub(2),
-                __comp,
-            );
-            __sort3_WasmCode_ptr_ptr::<T>(
-                __first.add(2),
-                __first.offset(half_len.wrapping_add(1)),
-                __last.sub(3),
-                __comp,
-            );
-            __sort3_WasmCode_ptr_ptr::<T>(
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(
@@ -29983,20 +29867,20 @@ pub unsafe fn __Cr___introsort_T_T_fn_ref_isize_bool_717_2838d<T: Copy>(
             __Cr___sort3_T_T_T_fn_ref_112_770a3::<T>(__first, __first.offset(half_len), __last.sub(1), __comp);
             __Cr___sort3_T_T_T_fn_ref_112_770a3::<T>(
                 __first.add(1),
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __last.sub(2),
                 __comp,
             );
             __Cr___sort3_T_T_T_fn_ref_112_770a3::<T>(
                 __first.add(2),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __last.sub(3),
                 __comp,
             );
             __Cr___sort3_T_T_T_fn_ref_112_770a3::<T>(
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__first, __first.offset(half_len));
@@ -30130,14 +30014,9 @@ pub unsafe fn __introsort_0f3a(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_ef01(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_ef01(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_ef01(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_ef01(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_ef01(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_ef01(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_ef01(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_ef01(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -30271,20 +30150,20 @@ pub unsafe fn __Cr___introsort_T_T_fn_ref_isize_bool_717_65d39<T: Copy>(
             __Cr___sort3_T_T_T_fn_ref_112_3bb13::<T>(__first, __first.offset(half_len), __last.sub(1), __comp);
             __Cr___sort3_T_T_T_fn_ref_112_3bb13::<T>(
                 __first.add(1),
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __last.sub(2),
                 __comp,
             );
             __Cr___sort3_T_T_T_fn_ref_112_3bb13::<T>(
                 __first.add(2),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __last.sub(3),
                 __comp,
             );
             __Cr___sort3_T_T_T_fn_ref_112_3bb13::<T>(
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__first, __first.offset(half_len));
@@ -30420,20 +30299,20 @@ pub unsafe fn __Cr___introsort_T_T_fn_ref_isize_bool_717_c7239<T: Copy>(
             __Cr___sort3_T_T_T_fn_ref_112_d085f::<T>(__first, __first.offset(half_len), __last.sub(1), __comp);
             __Cr___sort3_T_T_T_fn_ref_112_d085f::<T>(
                 __first.add(1),
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __last.sub(2),
                 __comp,
             );
             __Cr___sort3_T_T_T_fn_ref_112_d085f::<T>(
                 __first.add(2),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __last.sub(3),
                 __comp,
             );
             __Cr___sort3_T_T_T_fn_ref_112_d085f::<T>(
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__first, __first.offset(half_len));
@@ -30541,9 +30420,9 @@ pub unsafe fn __introsort_91d5(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_e414(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 1), __comp);
-            __sort3_e414(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 2), __comp);
-            __sort3_e414(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 3), __comp);
-            __sort3_e414(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_e414(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 2), __comp);
+            __sort3_e414(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 3), __comp);
+            __sort3_e414(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32));
         } else {
             __sort3_e414(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), __first, SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 1), __comp);
@@ -30658,9 +30537,9 @@ pub unsafe fn __introsort_6ceb(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_9c60(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 1), __comp);
-            __sort3_9c60(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 2), __comp);
-            __sort3_9c60(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 3), __comp);
-            __sort3_9c60(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_9c60(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 2), __comp);
+            __sort3_9c60(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 3), __comp);
+            __sort3_9c60(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32));
         } else {
             __sort3_9c60(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), __first, SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 1), __comp);
@@ -30775,9 +30654,9 @@ pub unsafe fn __introsort_698a(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_d8d7(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 1), __comp);
-            __sort3_d8d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 2), __comp);
-            __sort3_d8d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 3), __comp);
-            __sort3_d8d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_d8d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len - 1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 2), __comp);
+            __sort3_d8d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len + 1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 3), __comp);
+            __sort3_d8d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32));
         } else {
             __sort3_d8d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), __first, SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 1), __comp);
@@ -30892,9 +30771,9 @@ pub unsafe fn __introsort_8e13(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_d2ad(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 1), __comp);
-            __sort3_d2ad(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 2), __comp);
-            __sort3_d2ad(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 3), __comp);
-            __sort3_d2ad(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_d2ad(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 2), __comp);
+            __sort3_d2ad(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 3), __comp);
+            __sort3_d2ad(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32));
         } else {
             __sort3_d2ad(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), __first, SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 1), __comp);
@@ -31009,9 +30888,9 @@ pub unsafe fn __introsort_eaff(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_4be2(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 1), __comp);
-            __sort3_4be2(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 2), __comp);
-            __sort3_4be2(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 3), __comp);
-            __sort3_4be2(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_4be2(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 2), __comp);
+            __sort3_4be2(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 3), __comp);
+            __sort3_4be2(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32));
         } else {
             __sort3_4be2(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), __first, SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 1), __comp);
@@ -31126,9 +31005,9 @@ pub unsafe fn __introsort_ad63(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_0128(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 1), __comp);
-            __sort3_0128(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 2), __comp);
-            __sort3_0128(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 3), __comp);
-            __sort3_0128(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_0128(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 2), __comp);
+            __sort3_0128(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 3), __comp);
+            __sort3_0128(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32));
         } else {
             __sort3_0128(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), __first, SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 1), __comp);
@@ -31243,9 +31122,9 @@ pub unsafe fn __introsort_98e9(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_ca49(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 1), __comp);
-            __sort3_ca49(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 2), __comp);
-            __sort3_ca49(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 3), __comp);
-            __sort3_ca49(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_ca49(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 2), __comp);
+            __sort3_ca49(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 3), __comp);
+            __sort3_ca49(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32));
         } else {
             __sort3_ca49(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), __first, SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 1), __comp);
@@ -31394,9 +31273,7 @@ pub unsafe fn __introsort_771b(
             );
             __sort3_15b4(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(1),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len - 1) as u32),
                 SlotBase_UnalignedSlot_u32_u32_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
                     2,
@@ -31405,9 +31282,7 @@ pub unsafe fn __introsort_771b(
             );
             __sort3_15b4(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(2),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len + 1) as u32),
                 SlotBase_UnalignedSlot_u32_u32_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
                     3,
@@ -31415,13 +31290,9 @@ pub unsafe fn __introsort_771b(
                 __comp,
             );
             __sort3_15b4(
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len - 1) as u32),
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(half_len as u32),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len + 1) as u32),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(
@@ -31590,9 +31461,7 @@ pub unsafe fn __introsort_eea1(
             );
             __sort3_95f4(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(1),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len - 1) as u32),
                 SlotBase_UnalignedSlot_usize_usize_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_e5c4a }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
                     2,
@@ -31601,9 +31470,7 @@ pub unsafe fn __introsort_eea1(
             );
             __sort3_95f4(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(2),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len + 1) as u32),
                 SlotBase_UnalignedSlot_usize_usize_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_e5c4a }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
                     3,
@@ -31611,13 +31478,9 @@ pub unsafe fn __introsort_eea1(
                 __comp,
             );
             __sort3_95f4(
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len - 1) as u32),
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(half_len as u32),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len + 1) as u32),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(
@@ -31778,14 +31641,9 @@ pub unsafe fn __introsort_10ff(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_f6f7(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_f6f7(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_f6f7(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_f6f7(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_f6f7(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_f6f7(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_f6f7(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__first, __first.offset(half_len));
         } else {
             __sort3_f6f7(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -31917,14 +31775,9 @@ pub unsafe fn __introsort_3cb9(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_4fe1(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_4fe1(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_4fe1(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_4fe1(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_4fe1(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_4fe1(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_4fe1(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__first, __first.offset(half_len));
         } else {
             __sort3_4fe1(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -32056,14 +31909,9 @@ pub unsafe fn __introsort_0904(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_4ec2(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_4ec2(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_4ec2(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_4ec2(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_4ec2(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_4ec2(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_4ec2(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__first, __first.offset(half_len));
         } else {
             __sort3_4ec2(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -32195,14 +32043,9 @@ pub unsafe fn __introsort_4b33(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_07ff(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_07ff(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_07ff(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_07ff(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_07ff(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_07ff(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_07ff(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__first, __first.offset(half_len));
         } else {
             __sort3_07ff(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -32334,14 +32177,9 @@ pub unsafe fn __introsort_68c3(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_3055(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_3055(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_3055(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_3055(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_3055(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_3055(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_3055(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__first, __first.offset(half_len));
         } else {
             __sort3_3055(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -32473,14 +32311,9 @@ pub unsafe fn __introsort_d6ff(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_9ab5(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_9ab5(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_9ab5(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_9ab5(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_9ab5(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_9ab5(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_9ab5(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__first, __first.offset(half_len));
         } else {
             __sort3_9ab5(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -32612,14 +32445,9 @@ pub unsafe fn __introsort_d13c(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_31c6(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_31c6(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_31c6(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_31c6(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_31c6(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_31c6(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_31c6(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__first, __first.offset(half_len));
         } else {
             __sort3_31c6(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -32751,14 +32579,9 @@ pub unsafe fn __introsort_243b(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_4dfa(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_4dfa(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_4dfa(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_4dfa(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_4dfa(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_4dfa(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_4dfa(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__first, __first.offset(half_len));
         } else {
             __sort3_4dfa(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -32890,14 +32713,9 @@ pub unsafe fn __introsort_d139(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_68ff(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_68ff(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_68ff(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_68ff(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_68ff(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_68ff(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_68ff(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__first, __first.offset(half_len));
         } else {
             __sort3_68ff(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -33003,9 +32821,9 @@ pub unsafe fn __introsort_f95c(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_04d7(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 1), __comp);
-            __sort3_04d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 2), __comp);
-            __sort3_04d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 3), __comp);
-            __sort3_04d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_04d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len - 1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 2), __comp);
+            __sort3_04d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len + 1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 3), __comp);
+            __sort3_04d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32));
         } else {
             __sort3_04d7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), __first, SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 1), __comp);
@@ -33145,14 +32963,9 @@ pub unsafe fn __introsort_a1eb(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_d0e9(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_d0e9(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_d0e9(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_d0e9(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_d0e9(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_d0e9(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_d0e9(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(
                 __first,
                 __first.offset(half_len),
@@ -33284,14 +33097,9 @@ pub unsafe fn __introsort_ccbc(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_4474(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_4474(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_4474(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_4474(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_4474(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_4474(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_4474(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__first, __first.offset(half_len));
         } else {
             __sort3_4474(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -33419,14 +33227,9 @@ pub unsafe fn __introsort_5e10(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_3cd4(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_3cd4(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_3cd4(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_3cd4(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_3cd4(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_3cd4(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_3cd4(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_3cd4(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -33556,14 +33359,9 @@ pub unsafe fn __introsort_4841(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_16e4(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_16e4(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_16e4(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_16e4(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_16e4(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_16e4(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_16e4(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_16e4(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -33668,9 +33466,9 @@ pub unsafe fn __introsort_1dfb(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_6127(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 1), __comp);
-            __sort3_6127(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 2), __comp);
-            __sort3_6127(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 3), __comp);
-            __sort3_6127(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_6127(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 2), __comp);
+            __sort3_6127(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 3), __comp);
+            __sort3_6127(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32));
         } else {
             __sort3_6127(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(half_len as u32), __first, SlotBase_UnalignedSlot_f64_f64_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1, 1), __comp);
@@ -33783,9 +33581,9 @@ pub unsafe fn __introsort_499c(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_6064(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 1), __comp);
-            __sort3_6064(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 2), __comp);
-            __sort3_6064(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 3), __comp);
-            __sort3_6064(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_6064(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 2), __comp);
+            __sort3_6064(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 3), __comp);
+            __sort3_6064(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32));
         } else {
             __sort3_6064(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(half_len as u32), __first, SlotBase_UnalignedSlot_f32_f32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1, 1), __comp);
@@ -33898,9 +33696,9 @@ pub unsafe fn __introsort_3fed(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_3395(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 1), __comp);
-            __sort3_3395(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 2), __comp);
-            __sort3_3395(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 3), __comp);
-            __sort3_3395(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_3395(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len - 1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 2), __comp);
+            __sort3_3395(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len + 1) as u32), SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 3), __comp);
+            __sort3_3395(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32));
         } else {
             __sort3_3395(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(half_len as u32), __first, SlotBase_UnalignedSlot_i32_i32_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1, 1), __comp);
@@ -34013,9 +33811,9 @@ pub unsafe fn __introsort_6f70(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_9670(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 1), __comp);
-            __sort3_9670(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 2), __comp);
-            __sort3_9670(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 3), __comp);
-            __sort3_9670(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_9670(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 2), __comp);
+            __sort3_9670(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 3), __comp);
+            __sort3_9670(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32));
         } else {
             __sort3_9670(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(half_len as u32), __first, SlotBase_UnalignedSlot_isize_isize_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_isize_isize_1, 1), __comp);
@@ -34128,9 +33926,9 @@ pub unsafe fn __introsort_6017(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_afe7(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 1), __comp);
-            __sort3_afe7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 2), __comp);
-            __sort3_afe7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 3), __comp);
-            __sort3_afe7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_afe7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 2), __comp);
+            __sort3_afe7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 3), __comp);
+            __sort3_afe7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32));
         } else {
             __sort3_afe7(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(half_len as u32), __first, SlotBase_UnalignedSlot_i16_i16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1, 1), __comp);
@@ -34243,9 +34041,9 @@ pub unsafe fn __introsort_86fe(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_f37f(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 1), __comp);
-            __sort3_f37f(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 2), __comp);
-            __sort3_f37f(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 3), __comp);
-            __sort3_f37f(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_f37f(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 2), __comp);
+            __sort3_f37f(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 3), __comp);
+            __sort3_f37f(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32));
         } else {
             __sort3_f37f(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(half_len as u32), __first, SlotBase_UnalignedSlot_i8_i8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1, 1), __comp);
@@ -34358,9 +34156,9 @@ pub unsafe fn __introsort_a867(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_8b8d(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 1), __comp);
-            __sort3_8b8d(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 2), __comp);
-            __sort3_8b8d(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 3), __comp);
-            __sort3_8b8d(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_8b8d(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len - 1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 2), __comp);
+            __sort3_8b8d(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len + 1) as u32), SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 3), __comp);
+            __sort3_8b8d(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32));
         } else {
             __sort3_8b8d(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(half_len as u32), __first, SlotBase_UnalignedSlot_u8_u8_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1, 1), __comp);
@@ -34507,9 +34305,7 @@ pub unsafe fn __introsort_77a5(
             );
             __sort3_7c2e(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(1),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len - 1) as u32),
                 SlotBase_UnalignedSlot_u32_u32_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
                     2,
@@ -34518,9 +34314,7 @@ pub unsafe fn __introsort_77a5(
             );
             __sort3_7c2e(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(2),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len + 1) as u32),
                 SlotBase_UnalignedSlot_u32_u32_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
                     3,
@@ -34528,13 +34322,9 @@ pub unsafe fn __introsort_77a5(
                 __comp,
             );
             __sort3_7c2e(
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len - 1) as u32),
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(half_len as u32),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_4d82c }>((half_len + 1) as u32),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(
@@ -34701,9 +34491,7 @@ pub unsafe fn __introsort_9359(
             );
             __sort3_67ae(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(1),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len - 1) as u32),
                 SlotBase_UnalignedSlot_usize_usize_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_e5c4a }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
                     2,
@@ -34712,9 +34500,7 @@ pub unsafe fn __introsort_9359(
             );
             __sort3_67ae(
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(2),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len + 1) as u32),
                 SlotBase_UnalignedSlot_usize_usize_1::internal_op_sub_u32_61a9d::<{ internal_kSlotDataSize_e5c4a }>(
                     &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
                     3,
@@ -34722,13 +34508,9 @@ pub unsafe fn __introsort_9359(
                 __comp,
             );
             __sort3_67ae(
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_sub(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len - 1) as u32),
                 __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(half_len as u32),
-                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>(
-                    half_len.wrapping_add(1) as u32,
-                ),
+                __first.base.internal_op_add_u32_const_e0e13::<{ internal_kSlotDataSize_e5c4a }>((half_len + 1) as u32),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(
@@ -34861,9 +34643,9 @@ pub unsafe fn __introsort_6fdf(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_f06b(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 1), __comp);
-            __sort3_f06b(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_sub(1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 2), __comp);
-            __sort3_f06b(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_add(1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 3), __comp);
-            __sort3_f06b(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_sub(1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len.wrapping_add(1) as u32), __comp);
+            __sort3_f06b(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(1), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len - 1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 2), __comp);
+            __sort3_f06b(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(2), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len + 1) as u32), SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 3), __comp);
+            __sort3_f06b(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len - 1) as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>((half_len + 1) as u32), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__first, __first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32));
         } else {
             __sort3_f06b(__first.base.internal_op_add_u32_const_e0e13::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(half_len as u32), __first, SlotBase_UnalignedSlot_u16_u16_1::internal_op_sub_u32_61a9d::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(&raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1, 1), __comp);
@@ -35000,14 +34782,9 @@ pub unsafe fn __introsort_7cf8(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_d8f4(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_d8f4(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_d8f4(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_d8f4(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_d8f4(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_d8f4(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_d8f4(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(
                 __first,
                 __first.offset(half_len),
@@ -35138,14 +34915,9 @@ pub unsafe fn __introsort_df43(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_a2ed(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_a2ed(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_a2ed(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_a2ed(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_a2ed(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_a2ed(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_a2ed(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__first, __first.offset(half_len));
         } else {
             __sort3_a2ed(__first.offset(half_len), __first, __last.sub(1), __comp);
@@ -35207,8 +34979,8 @@ pub unsafe fn __introsort_c76d(
             2 => {
                 if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                     __comp,
-                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -35222,8 +34994,8 @@ pub unsafe fn __introsort_c76d(
                 __sort3_090b(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -35234,8 +35006,8 @@ pub unsafe fn __introsort_c76d(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -35247,8 +35019,8 @@ pub unsafe fn __introsort_c76d(
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
                     __first.base.internal_op_add_u32_const_32ef9(3),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -35278,34 +35050,34 @@ pub unsafe fn __introsort_c76d(
             __sort3_090b(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 ),
                 __comp,
             );
             __sort3_090b(
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                __first.base.internal_op_add_u32_const_32ef9((half_len - 1) as u32),
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     2,
                 ),
                 __comp,
             );
             __sort3_090b(
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                __first.base.internal_op_add_u32_const_32ef9((half_len + 1) as u32),
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     3,
                 ),
                 __comp,
             );
             __sort3_090b(
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
+                __first.base.internal_op_add_u32_const_32ef9((half_len - 1) as u32),
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
+                __first.base.internal_op_add_u32_const_32ef9((half_len + 1) as u32),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(
@@ -35316,8 +35088,8 @@ pub unsafe fn __introsort_c76d(
             __sort3_090b(
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
                 __first,
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 ),
                 __comp,
@@ -35334,8 +35106,8 @@ pub unsafe fn __introsort_c76d(
         if !__leftmost
             && !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 )
                 .op_deref()
@@ -35360,8 +35132,8 @@ pub unsafe fn __introsort_c76d(
                 __last = i;
                 continue;
             } else if fs {
-                __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+                __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
                 );
                 continue;
             }
@@ -35369,8 +35141,8 @@ pub unsafe fn __introsort_c76d(
         // Sort the left partiton recursively and the right partition with tail recursion elimination.
         __introsort_c76d(__first, i, __comp, __depth, __leftmost);
         __leftmost = false;
-        __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -35393,8 +35165,8 @@ pub unsafe fn __introsort_8fc1(
             2 => {
                 if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                     __comp,
-                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -35408,8 +35180,8 @@ pub unsafe fn __introsort_8fc1(
                 __sort3_1729(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -35420,8 +35192,8 @@ pub unsafe fn __introsort_8fc1(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -35433,8 +35205,8 @@ pub unsafe fn __introsort_8fc1(
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
                     __first.base.internal_op_add_u32_const_32ef9(3),
-                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     ),
                     __comp,
                 );
@@ -35464,34 +35236,34 @@ pub unsafe fn __introsort_8fc1(
             __sort3_1729(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 ),
                 __comp,
             );
             __sort3_1729(
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                __first.base.internal_op_add_u32_const_32ef9((half_len - 1) as u32),
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     2,
                 ),
                 __comp,
             );
             __sort3_1729(
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                __first.base.internal_op_add_u32_const_32ef9((half_len + 1) as u32),
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     3,
                 ),
                 __comp,
             );
             __sort3_1729(
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
+                __first.base.internal_op_add_u32_const_32ef9((half_len - 1) as u32),
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
+                __first.base.internal_op_add_u32_const_32ef9((half_len + 1) as u32),
                 __comp,
             );
             _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(
@@ -35502,8 +35274,8 @@ pub unsafe fn __introsort_8fc1(
             __sort3_1729(
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
                 __first,
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 ),
                 __comp,
@@ -35520,8 +35292,8 @@ pub unsafe fn __introsort_8fc1(
         if !__leftmost
             && !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
-                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
-                    &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
+                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
+                    &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
                     1,
                 )
                 .op_deref()
@@ -35546,8 +35318,8 @@ pub unsafe fn __introsort_8fc1(
                 __last = i;
                 continue;
             } else if fs {
-                __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+                __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
                 );
                 continue;
             }
@@ -35555,8 +35327,8 @@ pub unsafe fn __introsort_8fc1(
         // Sort the left partiton recursively and the right partition with tail recursion elimination.
         __introsort_8fc1(__first, i, __comp, __depth, __leftmost);
         __leftmost = false;
-        __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+        __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
         );
     }
 }
@@ -35645,14 +35417,9 @@ pub unsafe fn __introsort_e6d4(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_83fc(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_83fc(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_83fc(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_83fc(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_83fc(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_83fc(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_83fc(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(
                 __first,
                 __first.offset(half_len),
@@ -35783,14 +35550,9 @@ pub unsafe fn __introsort_ea0b(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3_b2bf(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_b2bf(__first.add(1), __first.offset(half_len.wrapping_sub(1)), __last.sub(2), __comp);
-            __sort3_b2bf(__first.add(2), __first.offset(half_len.wrapping_add(1)), __last.sub(3), __comp);
-            __sort3_b2bf(
-                __first.offset(half_len.wrapping_sub(1)),
-                __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
-                __comp,
-            );
+            __sort3_b2bf(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3_b2bf(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
+            __sort3_b2bf(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(
                 __first,
                 __first.offset(half_len),
@@ -35920,22 +35682,12 @@ pub unsafe fn __introsort__RangeAlgPolicy_3bce(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3__RangeAlgPolicy_66a8(__first, __first.offset(half_len), __last.sub(1), __comp);
+            __sort3__RangeAlgPolicy_66a8(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3__RangeAlgPolicy_66a8(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
             __sort3__RangeAlgPolicy_66a8(
-                __first.add(1),
-                __first.offset(half_len.wrapping_sub(1)),
-                __last.sub(2),
-                __comp,
-            );
-            __sort3__RangeAlgPolicy_66a8(
-                __first.add(2),
-                __first.offset(half_len.wrapping_add(1)),
-                __last.sub(3),
-                __comp,
-            );
-            __sort3__RangeAlgPolicy_66a8(
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __comp,
             );
             _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__first, __first.offset(half_len));
@@ -36066,22 +35818,12 @@ pub unsafe fn __introsort__RangeAlgPolicy_1301(
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
             __sort3__RangeAlgPolicy_8f41(__first, __first.offset(half_len), __last.sub(1), __comp);
+            __sort3__RangeAlgPolicy_8f41(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
+            __sort3__RangeAlgPolicy_8f41(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
             __sort3__RangeAlgPolicy_8f41(
-                __first.add(1),
-                __first.offset(half_len.wrapping_sub(1)),
-                __last.sub(2),
-                __comp,
-            );
-            __sort3__RangeAlgPolicy_8f41(
-                __first.add(2),
-                __first.offset(half_len.wrapping_add(1)),
-                __last.sub(3),
-                __comp,
-            );
-            __sort3__RangeAlgPolicy_8f41(
-                __first.offset(half_len.wrapping_sub(1)),
+                __first.offset(half_len - 1),
                 __first.offset(half_len),
-                __first.offset(half_len.wrapping_add(1)),
+                __first.offset(half_len + 1),
                 __comp,
             );
             _IterOps__RangeAlgPolicy::iter_swap.call(__first, __first.offset(half_len));

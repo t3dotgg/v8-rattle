@@ -125,7 +125,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
         rt::local!(src, rt::Align16<[i8; 16]>);
         (*src).0 = [-128, -64, -1, 0, 1, 64, 127, -5, 10, -100, 120, -127, 42, -42, 0, 127];
         rt::local!(dst, rt::Align16<[i8; 16]>);
-        (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        (*dst).0 = [0; 16];
         rt::local!(expected, rt::Align16<[i8; 16]>);
         for i in 0..16i32 {
             *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
@@ -306,7 +306,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test {
         rt::local!(src, rt::Align16<[i8; 16]>);
         (*src).0 = [-128, -64, -1, 0, 1, 64, 127, -5, 10, -100, 120, -127, 42, -42, 0, 127];
         rt::local!(dst, rt::Align16<[i8; 16]>);
-        (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        (*dst).0 = [0; 16];
         rt::local!(expected, rt::Align16<[i8; 16]>);
         for i in 0..16i32 {
             *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
@@ -478,7 +478,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
         rt::local!(src, rt::Align16<[i8; 16]>);
         (*src).0 = [-128, -64, -1, 0, 1, 64, 127, -5, 10, -100, 120, -127, 42, -42, 0, 127];
         rt::local!(dst, rt::Align16<[i8; 16]>);
-        (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        (*dst).0 = [0; 16];
         {
             rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;
@@ -673,7 +673,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
         rt::local!(src, rt::Align16<[i16; 8]>);
         (*src).0 = [-32768, -16384, -1, 0, 1, 16384, 32767, -42];
         rt::local!(dst, rt::Align16<[i16; 8]>);
-        (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0];
+        (*dst).0 = [0; 8];
         rt::local!(expected, rt::Align16<[i16; 8]>);
         for i in 0..8i32 {
             *(&raw mut (*expected).0 as *mut i16).offset(i as isize) =
@@ -854,7 +854,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test {
         rt::local!(src, rt::Align16<[i16; 8]>);
         (*src).0 = [-32768, -16384, -1, 0, 1, 16384, 32767, -42];
         rt::local!(dst, rt::Align16<[i16; 8]>);
-        (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0];
+        (*dst).0 = [0; 8];
         rt::local!(expected, rt::Align16<[i16; 8]>);
         for i in 0..8i32 {
             *(&raw mut (*expected).0 as *mut i16).offset(i as isize) =
@@ -1026,7 +1026,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
         rt::local!(src, rt::Align16<[i16; 8]>);
         (*src).0 = [-32768, -16384, -1, 0, 1, 16384, 32767, -42];
         rt::local!(dst, rt::Align16<[i16; 8]>);
-        (*dst).0 = [0, 0, 0, 0, 0, 0, 0, 0];
+        (*dst).0 = [0; 8];
         {
             rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;
@@ -1220,9 +1220,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
             .base,
         );
         let mut src = rt::room!(rt::Align16<[i32; 4]>);
-        src.0 = [(-2147483647i32).wrapping_sub(1), -1000, 0, i32::MAX];
+        src.0 = [-2147483647 - 1, -1000, 0, i32::MAX];
         let mut dst = rt::room!(rt::Align16<[i32; 4]>);
-        dst.0 = [0, 0, 0, 0];
+        dst.0 = [0; 4];
         let mut expected = rt::room!(rt::Align16<[i32; 4]>);
         for i in 0..4i32 {
             *(&raw mut expected.0 as *mut i32).offset(i as isize) =
@@ -1401,9 +1401,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test {
             .base,
         );
         let mut src = rt::room!(rt::Align16<[i32; 4]>);
-        src.0 = [(-2147483647i32).wrapping_sub(1), -1000, 0, i32::MAX];
+        src.0 = [-2147483647 - 1, -1000, 0, i32::MAX];
         let mut dst = rt::room!(rt::Align16<[i32; 4]>);
-        dst.0 = [0, 0, 0, 0];
+        dst.0 = [0; 4];
         let mut expected = rt::room!(rt::Align16<[i32; 4]>);
         for i in 0..4i32 {
             *(&raw mut expected.0 as *mut i32).offset(i as isize) =
@@ -1573,9 +1573,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
             .base,
         );
         let mut src = rt::room!(rt::Align16<[i32; 4]>);
-        src.0 = [(-2147483647i32).wrapping_sub(1), -1000, 0, i32::MAX];
+        src.0 = [-2147483647 - 1, -1000, 0, i32::MAX];
         let mut dst = rt::room!(rt::Align16<[i32; 4]>);
-        dst.0 = [0, 0, 0, 0];
+        dst.0 = [0; 4];
         {
             rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;
@@ -1768,9 +1768,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
             .base,
         );
         let mut src = rt::room!(rt::Align16<[isize; 2]>);
-        src.0 = [(-i64::MAX).wrapping_sub(1) as isize, isize::MAX];
+        src.0 = [(-i64::MAX - 1) as isize, isize::MAX];
         let mut dst = rt::room!(rt::Align16<[isize; 2]>);
-        dst.0 = [0, 0];
+        dst.0 = [0; 2];
         let mut expected = rt::room!(rt::Align16<[isize; 2]>);
         for i in 0..2i32 {
             *(&raw mut expected.0 as *mut isize).offset(i as isize) =
@@ -1949,9 +1949,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test {
             .base,
         );
         let mut src = rt::room!(rt::Align16<[isize; 2]>);
-        src.0 = [(-i64::MAX).wrapping_sub(1) as isize, isize::MAX];
+        src.0 = [(-i64::MAX - 1) as isize, isize::MAX];
         let mut dst = rt::room!(rt::Align16<[isize; 2]>);
-        dst.0 = [0, 0];
+        dst.0 = [0; 2];
         let mut expected = rt::room!(rt::Align16<[isize; 2]>);
         for i in 0..2i32 {
             *(&raw mut expected.0 as *mut isize).offset(i as isize) =
@@ -2121,9 +2121,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test {
             .base,
         );
         let mut src = rt::room!(rt::Align16<[isize; 2]>);
-        src.0 = [(-i64::MAX).wrapping_sub(1) as isize, isize::MAX];
+        src.0 = [(-i64::MAX - 1) as isize, isize::MAX];
         let mut dst = rt::room!(rt::Align16<[isize; 2]>);
-        dst.0 = [0, 0];
+        dst.0 = [0; 2];
         {
             rt::local!(t_1, [i32; 7]);
             *(t_1 as *mut i32) = 0;

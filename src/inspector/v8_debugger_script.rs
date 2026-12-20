@@ -65,7 +65,7 @@ pub unsafe fn calculateHash(ret: *mut String16, isolate: *mut Isolate, source: L
         buffer.get(),
         String__WriteFlags::kNone as i32,
     );
-    let sizeInBytes: usize = size_of::<u16>().wrapping_mul(length as usize);
+    let sizeInBytes: usize = size_of::<u16>() * length as usize;
     let data = buffer.get() as *const u8;
     rt::local!(hash, [u8; kSizeOfSha256Digest]);
     SHA256_hash(data as *const rt::c_void, sizeInBytes, hash as *mut u8);
@@ -242,7 +242,7 @@ impl V8DebuggerScript {
                 __Cr_vector_BreakLocation_10815::__Cr_push_back_T_7444b(locations, current);
                 current = *__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         __Cr_vector_BreakLocation_10815::__Cr_push_back_T_7444b(locations, current);
         true

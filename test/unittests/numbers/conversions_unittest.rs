@@ -2809,7 +2809,7 @@ impl ConversionsTest_IntToStringView_Test {
                     return;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -2999,7 +2999,7 @@ impl ConversionsTest_DoubleToStringView_Test {
                     return;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3156,7 +3156,7 @@ impl ConversionsTest_DoubleToInt32_Test {
                     return;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }
@@ -3237,7 +3237,7 @@ pub static double_int64_pairs: rt::Global<[DoubleInt64Pair; 15]> = rt::Global::n
     DoubleInt64Pair { number: 9007199254740992.0, integer: kMaxSafeIntegerUint64 as isize + 1 },
     DoubleInt64Pair { number: -9.223372036854776e18, integer: isize::MIN },
     DoubleInt64Pair { number: 9.223372036854776e18, integer: isize::MIN },
-    DoubleInt64Pair { number: 9.223372036854775e18, integer: ((1u64 << 63) - 1024) as isize },
+    DoubleInt64Pair { number: 9.223372036854775e18, integer: (1isize << 63).wrapping_sub(1024) },
 ]);
 
 #[repr(C)]
@@ -3314,7 +3314,7 @@ impl ConversionsTest_DoubleToWebIDLInt64_Test {
                     return;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
     }
 }

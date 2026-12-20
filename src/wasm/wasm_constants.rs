@@ -266,6 +266,8 @@ pub const kWasmPageSize: usize = 0x10000;
 
 pub const kWasmPageSizeLog2: u32 = 16;
 
+const _: () = assert!(kWasmPageSize == 1 << kWasmPageSizeLog2, "consistency");
+
 pub const kExceptionAttribute: u32 = 0;
 
 pub const kAnonymousFuncIndex: i32 = -1;

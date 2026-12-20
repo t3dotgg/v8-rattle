@@ -19,17 +19,17 @@ use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __tree_0a7e, __tree_0e98, __tree_2a69, __tree_36c3, __tree_5310, __tree_5370, __tree_5dee,
     __tree_6a1b, __tree_a712, __tree_a9f2, __tree_adff, __tree_b22f, __tree_b4ae, __tree_b5e7, __tree_b927,
     __tree_cd45, __tree_const_iterator_17de, __tree_const_iterator_6732, __tree_const_iterator_8b6e,
-    __tree_const_iterator_ff28, __tree_dc5d, __tree_dd3b, __tree_e42e, __tree_ec7b, __tree_eda1,
-    __tree_end_node___tree_node_base_void_ptr_ptr, __tree_f332, __tree_f4a3, __tree_f6fe, __tree_iterator_03f3,
-    __tree_iterator_0c80, __tree_iterator_1821, __tree_iterator_33c5, __tree_iterator_42c5, __tree_iterator_5292,
-    __tree_iterator_5447, __tree_iterator_5d76, __tree_iterator_730f, __tree_iterator_988f, __tree_iterator_a877,
-    __tree_iterator_b2cb, __tree_iterator_e863, __tree_iterator_f4c3, __tree_node___value_type_Key_Key_void_ptr,
-    __tree_node___value_type_i32_i32_void_ptr, __tree_node_base_void_ptr, __tree_node_c9a1,
+    __tree_const_iterator_ff28, __tree_dc5d, __tree_dd3b, __tree_e42e, __tree_ec7b, __tree_eda1, __tree_f332,
+    __tree_f4a3, __tree_f6fe, __tree_iterator_03f3, __tree_iterator_0c80, __tree_iterator_1821, __tree_iterator_33c5,
+    __tree_iterator_42c5, __tree_iterator_5292, __tree_iterator_5447, __tree_iterator_5d76, __tree_iterator_730f,
+    __tree_iterator_988f, __tree_iterator_a877, __tree_iterator_b2cb, __tree_iterator_e863, __tree_iterator_f4c3,
+    __tree_node___value_type_Key_Key_void_ptr, __tree_node___value_type_i32_i32_void_ptr, __tree_node_base_void_ptr,
+    __tree_node_c9a1,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_df36d, pair, pair_1a71, pair_21b3, pair_2a92, pair_391d, pair_4185, pair_6dad, pair_81b1, pair_9053,
-    pair_a98b, pair_abeb, pair_b5d2, pair_c1c7, pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32,
-    pair_const_i32_string, pair_const_string_CapturedOperation, pair_const_string_Value, pair_const_string_i32,
+    pair, pair_1a71, pair_21b3, pair_2a92, pair_391d, pair_4185, pair_6dad, pair_81b1, pair_9053, pair_a98b, pair_abeb,
+    pair_b5d2, pair_c1c7, pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_i32_string,
+    pair_const_string_CapturedOperation, pair_const_string_Value, pair_const_string_i32,
     pair_const_usize_MoveOnlyType_usize, pair_e2bc,
 };
 use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
@@ -747,17 +747,14 @@ impl map_40e3 {
         this: *const Self,
         __k: *const *const AstRawString,
     ) -> *const *const SourceTextModuleDescriptor_Entry {
-        let mut parts = __tree_a9f2::__find_equal_AstRawString_ptr_ref_const_1437(&raw const (*this).__tree_, __k);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
-        if (*child).is_null() {
+        let __child = __tree_a9f2::__find_equal_AstRawString_ptr_ref_const_1437(&raw const (*this).__tree_, __k).second;
+        if (*__child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
         }
         &raw const (*__tree_node_c9a1::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
             __tree_node_c9a1,
-        >(*child)))
+        >(*__child)))
         .second
     }
 }
@@ -767,18 +764,15 @@ impl map_ff67 {
         this: *const Self,
         __k: *const *const AstRawString,
     ) -> *const pair<*const AstRawString, Scanner_Location> {
-        let mut parts = __tree_6a1b::__find_equal_const_AstRawString_ptr_const(&raw const (*this).__tree_, __k);
-        let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
-            &raw mut parts,
-        );
-        if (*child).is_null() {
+        let __child = __tree_6a1b::__find_equal_const_AstRawString_ptr_const(&raw const (*this).__tree_, __k).second;
+        if (*__child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
         }
         &raw const (*__Cr___tree_node_c55ed::<__value_type_9c3c, pair_e2bc>::__get_value(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
                 __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
-            >(*child),
+            >(*__child),
         ))
         .second
     }
